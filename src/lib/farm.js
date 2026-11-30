@@ -1,7 +1,8 @@
 /* Monster farming, energy from real discipline, skill tree, discipline chests and the workshop.
  * Everything runs on the "rpg" item (data.farm …), so it syncs like the rest of the game. */
 import { isNight, isFullMoon, NIGHT } from './timeOfDay'
-import { CARD_DROP, GLOW_CARD_MULT, GLOW_CARD, addCard } from './cards'
+import { CARD_DROP, GLOW_CARD, addCard } from './cards'
+import { glowBoosted } from './rarity'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, monPower, BOSS_AFTER, bossOf, eliteOf, normalsOf } from './farmData'
 import { addDays } from './habits'
 
@@ -257,7 +258,7 @@ export function huntMaps(f, { level, realmTier, power, fx }) {
 /** the two items a map's rare slot can give (half and half) */
 export const rareOf = (map) => (map.id === 'meadow' || map.id === 'forest' ? ['crystal', 'ink'] : ['page', 'ink'])
 export const RARE_ODDS = { normal: 0.02, elite: 0.08, boss: 0.3 }
-export const LOOT = { trophy: 0.34, mat: 0.29, shard: { normal: 0.0045, elite: 0.009, boss: 0.015 }, mcrystal: { normal: 0.02, elite: 0.065, boss: 0.2 } }
+export const LOOT = { trophy: 0.34, mat: 0.29, shard: { normal: 0.0045, elite: 0.0045, boss: 0.0045 }, mcrystal: { normal: 0.02, elite: 0.065, boss: 0.2 } }
 /** one fight. f = data.farm (mutated copy), day = today's usage (mana is spent here). returns a log entry */
 export function fight(f, day, ctx, mapId = f.map) {
   const map = MAP_BY_ID[mapId] || MAP_BY_ID[f.map], sk = ctx.skills, fx = ctx.fx, procs = [], used = [], cf = fx.card || {}
@@ -290,22 +291,24 @@ export function fight(f, day, ctx, mapId = f.map) {
     f.dex[mon.id] = (f.dex[mon.id] || 0) + 1
     const big = mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1
     // slot 1: its own trophy
-    const gm = glow ? NIGHT.glowDrop : 1 // a glowing monster drops everything more often
-    if (glow) { add(`t:${mon.id}`, NIGHT.glowTrophy); f.glowDex = { ...(f.glowDex || {}), [mon.id]: (f.glowDex?.[mon.id] || 0) + 1 } } // a glowing one always drops, doubled
+    const gm = glow ? NIGHT.glowDrop : 1 // a glowing monster drops common and uncommon items more often (rarity.js)
+    if (glow) { add(`t:${mon.id}`, glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1); f.glowDex = { ...(f.glowDex || {}), [mon.id]: (f.glowDex?.[mon.id] || 0) + 1 } } // a glowing one always drops its trophy (common ones doubled)
     else if (mon.kind !== 'normal' || rnd() < (LOOT.trophy + (fx.shadowTrophy || 0) / 100) * (1 + (cf.trophyDrop || 0) / 100)) add(`t:${mon.id}`, 1 + (meteor ? 1 : 0))
     // slot 2: materials (a second piece needs luck)
     const matChance = (1 + (cf.mat || 0) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
     const mat = () => map.mats[Math.floor(rnd() * map.mats.length)]
-    if (rnd() < matChance) { add(mat(), big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) add(mat(), 1) }
+    // the glow boost applies to common materials only: a rare one picked by a boosted roll is kept 1 time in gm
+    const matOk = (k) => gm === 1 || glowBoosted(k) || rnd() < 1 / gm
+    if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
     if (proc('hawk')) add(mat(), 1)
     // slot 3: something rare
-    const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + (cf.rare || 0) / 100) * gm
+    const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + (cf.rare || 0) / 100)
     if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
     // gold shards (very rare) and magic crystals for enhancing gear
-    if (rnd() < LOOT.shard[mon.kind] * (glow ? NIGHT.glowShard : 1)) add('shard', 1)
-    if (rnd() < LOOT.mcrystal[mon.kind] * (1 + (cf.crystal || 0) / 100) * gm) add('mcrystal', 1)
-    // collector cards: as rare as a gold shard (×3 from a glowing monster, which may also drop its glowing card)
-    if (rnd() < CARD_DROP[mon.kind] * (glow ? GLOW_CARD_MULT : 1)) { card = { id: mon.id, res: addCard(f, mon.id) } }
+    if (rnd() < LOOT.shard[mon.kind]) add('shard', 1)
+    if (rnd() < LOOT.mcrystal[mon.kind] * (1 + (cf.crystal || 0) / 100)) add('mcrystal', 1)
+    // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
+    if (rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } }
     if (glow && rnd() < GLOW_CARD) { glowCard = { id: mon.id, res: addCard(f, mon.id, true) } }
     // the pet brings something back
     if (fx.rl_snack && rnd() < fx.rl_snack / 100) { add(mat(), 1); procs.push('สัตว์เลี้ยงคาบของมา') }

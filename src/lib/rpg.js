@@ -875,14 +875,15 @@ export function useRpg() {
   const cardShopToday = (() => {
     const sun = sundayOf(new Date()); if (!sun) return null
     const open = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok)
-    const f = rpg.farm, bought = f.cardShop?.date === sun ? f.cardShop.bought || [] : []
-    return { date: sun, items: shopCards(sun, open).map((c, i) => ({ ...c, i, sold: bought.includes(i) })) }
+    // the stock depends on the album, so it is kept once you buy (a card bought or dropped must not reshuffle the shelf)
+    const f = rpg.farm, kept = f.cardShop?.date === sun ? f.cardShop : null, bought = kept?.bought || []
+    return { date: sun, items: (kept?.items || shopCards(sun, open, f)).map((c, i) => ({ ...c, i, sold: bought.includes(i) })) }
   })()
   const buyCard = (i) => {
     const shop = cardShopToday, c = shop?.items[i]
     if (!c || c.sold || fiat < c.price) return null
     const f = F(), res = addCard(f, c.id, c.glow)
-    f.cardShop = { date: shop.date, bought: [...(f.cardShop?.date === shop.date ? f.cardShop.bought || [] : []), i] }
+    f.cardShop = { date: shop.date, items: shop.items.map(({ id, glow, price, fresh }) => ({ id, glow, price, fresh })), bought: [...(f.cardShop?.date === shop.date ? f.cardShop.bought || [] : []), i] }
     pay(-c.price, 0, { icon: '🃏', text: `ซื้อการ์ด${c.glow ? 'เรืองแสง' : ''} ${MON_BY_ID[c.id]?.name} จากพ่อค้าวันอาทิตย์` }, { farm: f }); sfx('coin'); return res
   }
   /** sell spare copies (only cards already at level 10, or a second glowing card) */

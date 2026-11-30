@@ -197,3 +197,8 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @keyframes tarotBob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 .tarot-in { animation: tarotIn 0.6s ease-out; transform-origin: center; }
 @keyframes tarotIn { 0% { transform: perspective(600px) rotateY(90deg) scale(.9) } 100% { transform: perspective(600px) rotateY(0) scale(1) } }
+
+/* legendary items: a slow gold shimmer on the frame (rarity.js) */
+@keyframes tierShine { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .0); } 50% { box-shadow: 0 0 6px 1px rgba(245, 158, 11, .75); } }
+.tier-shine { animation: tierShine 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tier-shine { animation: none; box-shadow: 0 0 4px 1px rgba(245, 158, 11, .6); } }
