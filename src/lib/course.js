@@ -87,6 +87,28 @@ const detone = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const loose = (r) => r.replace(/\s+/g, '').replace(/ā/g, 'aa').replace(/ī/g, 'ii').replace(/ū/g, 'uu').replace(/ē/g, 'ee').replace(/ō/g, 'ou').replace(/oo/g, 'ou').replace(/ou/g, 'o')
   .replace(/wa/g, 'ha').replace(/wo/g, 'o').replace(/he/g, 'e').replace(/n'/g, 'n').replace(/m(?=[bmp])/g, 'n')
 
+/* hangul → Revised Romanization (spelling + linking only), so a learner without a Korean keyboard can type it */
+const KI = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h']
+const KV = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i']
+const KF = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't']
+const KF_LINK = ['', 'g', 'kk', 'gs', 'n', 'nj', 'n', 'd', 'r', 'lg', 'lm', 'lb', 'ls', 'lt', 'lp', 'r', 'm', 'b', 'bs', 's', 'ss', 'ng', 'j', 'ch', 'k', 't', 'p', '']
+export function hangulRom(s = '', sound = true) {
+  const cs = [...String(s)]; let out = ''
+  for (let i = 0; i < cs.length; i++) {
+    const c = cs[i].charCodeAt(0) - 0xac00
+    if (c < 0 || c > 11171) { out += cs[i]; continue }
+    const ini = Math.floor(c / 588), v = Math.floor((c % 588) / 28), f = c % 28
+    const nx = (cs[i + 1] || '').charCodeAt(0) - 0xac00
+    const nextSilent = nx >= 0 && nx <= 11171 && Math.floor(nx / 588) === 11
+    out += KI[ini] + KV[v]
+    const nasal = sound && nx >= 0 && nx <= 11171 && [2, 6].includes(Math.floor(nx / 588)) // 합니다 = hamnida
+    if (f) out += nextSilent ? KF_LINK[f] : nasal ? ({ k: 'ng', p: 'm', t: 'n' }[KF[f]] || KF[f]) : KF[f] // a final before a silent ㅇ links over: 한국어 = hangugeo
+  }
+  return out
+}
+/* loose compare for typed romanization: voicing and l/r written either way, ae=e, oe=we=wae */
+const kloose = (r) => String(r).toLowerCase().replace(/[^a-z]/g, '').replace(/wae|oe/g, 'we').replace(/ae/g, 'e').replace(/k/g, 'g').replace(/t/g, 'd').replace(/p/g, 'b').replace(/l/g, 'r').replace(/(.)\1/g, '$1')
+
 /* ---------- answer checking ---------- */
 const CONTRACT = [[/\bi'm\b/g, 'i am'], [/\byou're\b/g, 'you are'], [/\bwe're\b/g, 'we are'], [/\bthey're\b/g, 'they are'], [/\bhe's\b/g, 'he is'], [/\bshe's\b/g, 'she is'], [/\bit's\b/g, 'it is'],
   [/\bwhat's\b/g, 'what is'], [/\bwho's\b/g, 'who is'], [/\bwhere's\b/g, 'where is'], [/\bthat's\b/g, 'that is'], [/\bisn't\b/g, 'is not'], [/\baren't\b/g, 'are not'], [/\bdon't\b/g, 'do not'],
@@ -110,6 +132,8 @@ export function accepts(ans, accepted = []) {
     if (norm(rubyPlain(a)) === n || norm(rubyKana(a)) === n) return true
     // typed pinyin (with or without tone marks / numbers) for a Chinese answer
     if (/[\u4e00-\u9fff]/.test(rubyPlain(a)) && /[a-zü]/i.test(rubyKana(a)) && /^[a-z0-9üv' -]+$/.test(n)) return detone(rubyKana(a)) === detone(n)
+    // typed romanization for a Korean answer
+    if (/[\uac00-\ud7af]/.test(rubyPlain(a)) && /^[a-z' -]+$/.test(n)) { const h = norm(rubyPlain(a)); return [hangulRom(h), hangulRom(h, false)].some((r) => kloose(r) === kloose(n)) }
     // typed in romaji for a Japanese answer
     return /^[a-z' āīūēō-]+$/.test(n) && /[\u3040-\u30ff]/.test(rubyKana(a)) && /^[\u3040-\u30ffー\s]+$/.test(norm(rubyKana(a))) && loose(romaji(norm(rubyKana(a)))) === loose(n)
   })

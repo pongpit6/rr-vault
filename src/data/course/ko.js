@@ -1,3 +1,7 @@
+import K1 from './ko1.js'
+import K2 from './ko2.js'
+import K3 from './ko3.js'
+import K4 from './ko4.js'
 // Lesson map for KO (titles, goals and tasks from the owner's curriculum file). Bodies are added section by section.
 const META = [
 {
@@ -321,7 +325,7 @@ const META = [
 "task": "ฟัง/อ่านข้อมูลใหม่ สนทนา 3–5 นาทีและเขียนข้อความ 6–10 ประโยค"
 }
 ]
-const BODY = {}
+const BODY = { ...K1, ...K2, ...K3, ...K4 }
 export default {
   LANG: 'ko',
   SECTIONS: {"1": "ฮันกึล เสียง และการแนะนำตัว", "2": "ครอบครัว ตัวเลข เวลา และกิจวัตร", "3": "ทำธุระและบทสนทนาประจำวัน", "4": "ส่วนต่อยอดและการบูรณาการ"},
