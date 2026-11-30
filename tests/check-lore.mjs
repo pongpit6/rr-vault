@@ -270,7 +270,8 @@ const required = {
     "snow",
     "volcano",
     "shadow",
-    "town"
+    "town",
+    "core"
   ],
   "realms": [
     "0",

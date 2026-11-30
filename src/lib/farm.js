@@ -3,7 +3,7 @@
 import { isNight, isFullMoon, NIGHT } from './timeOfDay'
 import { CARD_DROP, GLOW_CARD, addCard } from './cards'
 import { glowBoosted } from './rarity'
-import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, monPower, BOSS_AFTER, bossOf, eliteOf, normalsOf } from './farmData'
+import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, monPower, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP } from './farmData'
 import { addDays } from './habits'
 
 /* ---------------- energy: real discipline is the fuel ---------------- */
@@ -310,8 +310,8 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   if (rnd() < LOOT.shard[mon.kind]) add('shard', 1)
   if (rnd() < LOOT.mcrystal[mon.kind] * (1 + (cf.crystal || 0) / 100)) add('mcrystal', 1)
   // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
-  if (rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } }
-  if (glow && rnd() < GLOW_CARD) { glowCard = { id: mon.id, res: addCard(f, mon.id, true) } }
+  if (mon.map !== 'core' && rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } } // the core's own monsters have no cards
+  if (mon.map !== 'core' && glow && rnd() < GLOW_CARD) { glowCard = { id: mon.id, res: addCard(f, mon.id, true) } }
   // the pet brings something back
   if (fx.rl_snack && rnd() < fx.rl_snack / 100) { add(mat(), 1); procs.push('สัตว์เลี้ยงคาบของมา') }
   if (proc('storm')) for (const k of Object.keys(drops)) drops[k] *= 2
@@ -346,7 +346,9 @@ export function fight(f, day, ctx, mapId = f.map) {
 }
 
 /* ---------------- เขตแกนผลึกเวท (crystal core): packs of 2–5 glowing monsters from every map ---------------- */
-export const CORE = { id: 'core', name: 'เขตแกนผลึกเวท', emoji: '💎', tier: 9, core: true }
+export const CORE = CORE_MAP
+export const CORE_ELITE = 0.12 // chance the crystal shard knight leads a pack
+export const ARAN_COST = 5 // stamina for the story fight with Aran (once a day)
 export const PACK_ODDS = [[2, 0.55], [3, 0.3], [4, 0.12], [5, 0.03]]
 export const PACK_KIND = [['normal', 0.87], ['elite', 0.1], ['boss', 0.03]]
 export const CORE_POW = 2 // every monster here is twice as strong
@@ -357,11 +359,38 @@ export function coreWinRate(power, fx) {
   for (const m of MAPS.flatMap((x) => x.mons)) { const p = Object.fromEntries(PACK_KIND)[m.kind] / MAPS.length / (m.kind === 'normal' ? 13 : 1); t += p; w += p * coreWinChance(power, m, fx) }
   return w / t
 }
+/**
+ * the story fight with Aran (after the Core Warden falls once): ARAN_COST stamina, once a day, no fatigue, comebacks allowed.
+ * Winning opens the last chapters of the core story. Returns one log entry like a pack of one.
+ */
+export const aranOpen = (f) => (f.core?.warden || 0) > 0
+export function fightAran(f, day, ctx) {
+  const kit = combatKit(day, ctx), mon = MON_BY_ID.aran, at = ctx.at || new Date(), night = isNight(at)
+  let win = rnd() < winChance(ctx.power, mon, kit.fx), meteor = false
+  if (!win && kit.proc('meteor')) { win = true; meteor = true }
+  if (!win && comeback(f, kit)) win = true
+  potionTick(f, kit)
+  f.core = { ...(f.core || {}), aranTries: (f.core?.aranTries || 0) + 1, aranDay: at.toISOString().slice(0, 10) }
+  let loot = { drops: {} }
+  if (win) { f.core.aranWins = (f.core.aranWins || 0) + 1; f.kills.core = (f.kills.core || 0) + 1; loot = lootFor(f, mon, CORE_MAP, kit, ctx, { glow: true, night, nm: 1, meteor }) }
+  return { mon: 'aran', map: 'core', src: 'core', win, drops: loot.drops, note: kit.procs.join(' · '), skills: [...kit.used], glow: true, story: true, pack: { id: `aran${f.runs}`, ids: ['aran'], i: 0 } }
+}
 /** opens after the Shadow Lord falls in the Shadow Castle */
 export const coreOpen = (f) => (f.bossKills?.shadow || 0) > 0
 const pickW = (list) => { let x = rnd(); for (const [k, p] of list) { if (x < p) return k; x -= p } return list[list.length - 1][0] }
-/** a new pack: size by PACK_ODDS, each slot normal/elite/boss by PACK_KIND, no monster twice */
-export function rollPack() {
+/**
+ * a new pack: size by PACK_ODDS, each slot normal/elite/boss by PACK_KIND, no monster twice.
+ * Every BOSS_AFTER wins in the core the Core Warden comes with two escorts (it fights last);
+ * otherwise CORE_ELITE of packs are led by the crystal shard knight (also last).
+ */
+export function rollPack(f = {}) {
+  const wins = f.core?.wins || 0, warden = f.core?.warden || 0
+  if (wins >= BOSS_AFTER * (warden + 1)) { const pool = MAPS.flatMap((m) => normalsOf(m)), a = pool[Math.floor(rnd() * pool.length)]; let b = a; while (b === a) b = pool[Math.floor(rnd() * pool.length)]; return [a.id, b.id, 'core_warden'] }
+  const ids = rollMixed()
+  if (rnd() < CORE_ELITE) { if (ids.length >= 5) ids.pop(); ids.push('core_knight') }
+  return ids
+}
+function rollMixed() {
   const n = pickW(PACK_ODDS), ids = []
   for (let t = 0; ids.length < n && t < 40; t++) {
     const kind = pickW(PACK_KIND), pool = MAPS.flatMap((m) => m.mons.filter((x) => x.kind === kind && !ids.includes(x.id)))
@@ -370,19 +399,19 @@ export function rollPack() {
   return ids
 }
 /** win chance against one core monster (×CORE_POW, after `beaten` monsters of the same pack) */
-export const coreWinChance = (power, mon, fx, beaten = 0) => winChance(power * Math.max(0.5, 1 - CORE_FATIGUE * beaten) / CORE_POW, mon, fx)
+export const coreWinChance = (power, mon, fx, beaten = 0) => winChance(power * Math.max(0.5, 1 - CORE_FATIGUE * beaten) / (mon.map === 'core' ? 1 : CORE_POW), mon, fx) // the core's own monsters are already at full strength
 /**
  * Fight a whole pack, one monster after another, while stamina lasts (spend() takes 1 stamina or returns false).
  * Lost in the middle: the party falls back and keeps what it already won. Meteor (vs elite/boss) and each comeback
  * work once per pack. Returns one log entry per monster faced (map: 'core', src: its home map).
  */
-export function fightPack(f, day, ctx, spend, ids = rollPack()) {
+export function fightPack(f, day, ctx, spend, ids = rollPack(f)) {
   const kit = combatKit(day, ctx), once = {}, out = [], packId = `${Date.now().toString(36)}${Math.floor(rnd() * 1e4)}`
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   f.core = { ...(f.core || {}), packs: (f.core?.packs || 0) + 1 }
   for (let i = 0; i < ids.length; i++) {
     if (!spend()) break
-    const mon = MON_BY_ID[ids[i]], src = MAP_BY_ID[mon.map]
+    const mon = MON_BY_ID[ids[i]], src = MAP_BY_ID[mon.map] // materials from its home (the core's own monsters: core materials)
     kit.procs.length = 0; kit.used.length = 0
     let win = rnd() < coreWinChance(ctx.power, mon, kit.fx, i), meteor = false
     if (mon.kind !== 'normal' && !once.meteor && kit.proc('meteor')) { win = true; meteor = true; once.meteor = true }
@@ -390,7 +419,7 @@ export function fightPack(f, day, ctx, spend, ids = rollPack()) {
     potionTick(f, kit)
     let loot = { drops: {}, card: null, glowCard: null }
     if (win) {
-      f.core = { ...f.core, wins: (f.core.wins || 0) + 1, ...(mon.kind === 'boss' ? { bosses: (f.core.bosses || 0) + 1 } : {}) }
+      f.core = { ...f.core, wins: (f.core.wins || 0) + 1, ...(mon.kind === 'boss' ? { bosses: (f.core.bosses || 0) + 1 } : {}), ...(mon.id === 'core_warden' ? { warden: (f.core.warden || 0) + 1 } : {}) }
       f.kills.core = (f.kills.core || 0) + 1 // counts toward the hunt totals; the home map's own count and boss chapters stay untouched
       loot = lootFor(f, mon, src, kit, ctx, { glow: true, night, nm, meteor })
     }

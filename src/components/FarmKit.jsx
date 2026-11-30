@@ -9,12 +9,12 @@ import CardAlbum from './CardAlbum'
 import HuntFull from './HuntFull'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
-import { CORE_LORE, CORE_STORY, CORE_STEPS } from '../lib/crystalLore'
+import { CORE_LORE, CORE_STORY, CORE_STEPS, CORE_CAST } from '../lib/crystalLore'
 import { TierChip, DropList, TierFrame } from './Rarity'
 import { useStore } from '../store'
 import { LANG_TH } from '../lib/course'
 import ItemGrid, { DetailHead } from './ItemGrid'
-import { CORE, coreOpen, coreWinRate, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND } from '../lib/farm'
+import { CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND } from '../lib/farm'
 import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMon, toggleFaceFix, faceFixes, clearFaceFixes } from '../lib/farmData'
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
@@ -159,7 +159,9 @@ function Hunt({ rpg }) {
           {!rpg.staminaLeft && <div className="absolute left-2 top-[50px] whitespace-nowrap text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" data-testid="replay-badge">{recent.length ? '▶ รีเพลย์การล่าล่าสุด' : 'ซ้อมกับหุ่นฝึก'} · พลังกายหมด +1 ในอีก {Math.ceil(rpg.nextHourIn / 60000)} นาที</div>}
         </div>
         <div className="p-3 space-y-2">
-          {inCore ? <div className="text-[11px] text-slate-500" data-testid="core-stats">{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · บอสในเขตแกน {f.core?.bosses || 0}</div>
+          {inCore && <div className="text-[11px] text-slate-500" data-testid="core-stats">{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · อัศวินเศษผลึกนำฝูงบางครั้ง · ผู้พิทักษ์แกนผลึกจะออกมาพร้อมผู้ติดตาม 2 ตัวเมื่อชนะครบ {BOSS_AFTER * ((f.core?.warden || 0) + 1)} ตัว (ล้มแล้ว {f.core?.warden || 0} ครั้ง)</div>}
+          {inCore && <Bar pct={Math.min(1, ((f.core?.wins || 0) - BOSS_AFTER * (f.core?.warden || 0)) / BOSS_AFTER)} color="#22d3ee" />}
+          {inCore ? null
             : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
           <Bar pct={kills / bossNext} color="#ef4444" /></>}
           <TarotStrip t={rpg.tarot} />
@@ -498,13 +500,15 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos }) {
 
 /** the story of each map, told in three chapters that open as you hunt there */
 /** story of เขตแกนผลึกเวท (its own text file: crystalLore.js) */
-function CoreStory({ f }) {
-  const u = coreOpen(f), open = [u, u && (f.core?.wins || 0) >= 100, u && (f.core?.bosses || 0) > 0]
+function CoreStory({ f, rpg }) {
+  const u = coreOpen(f), open = [u, u && (f.core?.wins || 0) >= 100, u && (f.core?.warden || 0) > 0, u && (f.core?.aranWins || 0) > 0]
+  const today = new Date().toISOString().slice(0, 10), triedToday = f.core?.aranDay === today
+  const [msg, setMsg] = useState('')
   return (
     <section className="px-card overflow-hidden" data-testid="story-core">
       <div className="h-20 relative" style={{ backgroundImage: 'url(./sprites/map_core.png)', backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }}>
         <div className="absolute left-2 bottom-2 bg-slate-900/80 text-white px-2 py-1 text-sm font-bold"><Emo e={CORE.emoji} size={16} /> {CORE.name}</div>
-        <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/3</div>
+        <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/{open.length}</div>
       </div>
       <div className="p-3 space-y-2.5">
         <div className="text-[12px] text-slate-600 italic">{u ? CORE_LORE : 'ปลดล็อกหลังชนะเจ้าแห่งเงาในปราสาทเงา'}</div>
@@ -512,8 +516,20 @@ function CoreStory({ f }) {
           <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
             <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {CORE_STEPS[i]}</>}</div>
             {open[i] ? <div className="text-sm whitespace-pre-line">{text}</div> : <div className="text-sm text-slate-400">…</div>}
+            {CORE_CAST[i]?.length > 0 && <div className="flex flex-wrap gap-1 mt-1.5">{CORE_CAST[i].map((id) => <div key={id} title={MON_BY_ID[id].name}><Portrait sprite={`mon_${id}`} size={i >= 2 ? 48 : 30} dim={!open[i] || !f.dex?.[id]} /></div>)}</div>}
           </div>
         ))}
+        {aranOpen(f) && (
+          <div className="px-inner p-2.5" style={{ background: '#0f172a' }} data-testid="aran-fight">
+            <div className="text-[11px] font-bold text-cyan-200 mb-1">เผชิญหน้าอารัน · พลัง {monPower(MON_BY_ID.aran).toLocaleString()} · ใช้พลังกาย {ARAN_COST} · วันละครั้ง</div>
+            <div className="text-[11px] text-slate-300 mb-2">ชนะแล้ว {f.core?.aranWins || 0} ครั้ง จากที่ลอง {f.core?.aranTries || 0} ครั้ง · โอกาสชนะตอนนี้ ~{Math.round(winChance(rpg.power, MON_BY_ID.aran, rpg.relicFx || {}) * 100)}%</div>
+            <button className="px-btn text-xs" disabled={triedToday || rpg.staminaLeft < ARAN_COST} data-testid="aran-go"
+              onClick={() => { const l = rpg.farmFight(1, null, { aran: true })[0]; setMsg(l ? (l.win ? 'ชนะอารัน! เปิดบทถัดไปแล้ว ดูผลการสู้ในฉากล่า' : 'อารันยังยืนอยู่… พรุ่งนี้ลองใหม่') : 'ยังสู้ไม่ได้') }}>
+              {triedToday ? 'วันนี้ลองแล้ว' : rpg.staminaLeft < ARAN_COST ? `พลังกายไม่พอ (ต้องมี ${ARAN_COST})` : 'เผชิญหน้า'}
+            </button>
+            {msg && <div className="text-[11px] text-amber-200 mt-1" data-testid="aran-msg">{msg}</div>}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -554,7 +570,7 @@ function Story({ rpg }) {
           </section>
         )
       })}
-      <CoreStory f={f} />
+      <CoreStory f={f} rpg={rpg} />
     </div>
   )
 }
