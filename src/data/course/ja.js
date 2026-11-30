@@ -1,3 +1,4 @@
+import J1 from './ja1.js'
 // Lesson map for JA (titles, goals and tasks from the owner's curriculum file). Bodies are added section by section.
 const META = [
 {
@@ -321,7 +322,7 @@ const META = [
 "task": "ฟัง/อ่านข้อมูลใหม่ สนทนา 3–5 นาทีและเขียนข้อความ 6–10 ประโยคตามงาน"
 }
 ]
-const BODY = {}
+const BODY = { ...J1 }
 export default {
   LANG: 'ja',
   SECTIONS: {"1": "เสียง คานะ และการพบกันครั้งแรก", "2": "เวลา สถานที่ และกิจวัตร", "3": "ทำธุระ ชวน และเล่าอดีต", "4": "ส่วนต่อยอดและการบูรณาการ"},

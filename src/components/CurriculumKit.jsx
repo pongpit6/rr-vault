@@ -8,12 +8,23 @@ import { LANGS, speak, canSpeak, grade, loadBank } from '../lib/vocab'
 import { todayISO } from '../lib/format'
 import {
   COURSE_LANGS, STEPS, RUBRIC, RECHECK_PASS, LESSON_XP, CHECKPOINT_XP, PASS_SIDE, loadPath, pathNow, progOf, lessonState, nextUp, rubricOk,
-  isRight, keyOf, orderTokens, levelOf, recheckSet, logLine, sectionDone,
+  isRight, keyOf, orderTokens, levelOf, recheckSet, logLine, sectionDone, rubyKana, rubyPlain, rubyParts,
 } from '../lib/course'
 
 /* The curriculum: a daily plan, the 32-lesson map per language, and the lesson player (4 steps). */
 
 const V = () => useStore.getState().items.vocab?.data || {}
+/** read aloud: Japanese/Chinese markup is spoken by its reading */
+const say = (t, lang) => speak(rubyKana(t), lang)
+/** text with optional ruby (furigana / pinyin) — toggled in the lesson header */
+export function Tx({ t }) {
+  const on = useStore((s) => s.items.vocab?.data?.pathPrefs?.furi !== false)
+  if (t == null) return null
+  const str = String(t)
+  if (!str.includes('{')) return str
+  if (!on) return rubyPlain(str)
+  return rubyParts(str).map(([b, r], i) => (r ? <ruby key={i}>{b}<rt className="text-[0.6em] text-slate-500">{r}</rt></ruby> : <span key={i}>{b}</span>))
+}
 const setPath = (H, lang, id, patch) => {
   const v = V(), path = v.path || {}, lp = path[lang] || {}
   H.saveVocab({ path: { ...path, [lang]: { ...lp, [id]: { ...(lp[id] || {}), ...patch } } } })
@@ -137,7 +148,7 @@ function LessonView({ H, lang, path, lesson: l, onClose }) {
       <button className="ui-link text-xs" onClick={onClose}>‹ กลับไปหน้าหลักสูตร</button>
       <div className="px-card p-3 space-y-1">
         <div className="text-[11px] text-slate-500">{l.id} · ช่วง {l.sec}{l.check ? ' · จุดตรวจ' : ''}</div>
-        <b className="text-base">{l.title}</b>
+        <div className="flex items-start gap-2"><b className="text-base flex-1">{l.title}</b>{(lang === 'ja' || lang === 'zh') && <FuriToggle H={H} lang={lang} />}</div>
         <div className="text-xs"><b>เมื่อจบบทนี้:</b> {l.goal}</div>
         <div className="text-[11px] text-slate-500"><b>เนื้อหา:</b> {l.topics}</div>
         <div className="text-[11px] text-slate-500"><b>ภารกิจท้ายบท:</b> {l.task}</div>
@@ -166,6 +177,11 @@ function LessonView({ H, lang, path, lesson: l, onClose }) {
   )
 }
 
+function FuriToggle({ H, lang }) {
+  const on = (H.vocab?.pathPrefs?.furi) !== false
+  return <button className="px-btn !py-0.5 !px-2 text-[10px] shrink-0" onClick={() => H.saveVocab({ pathPrefs: { ...(V().pathPrefs || {}), furi: !on } })} data-testid="furi-toggle">{lang === 'ja' ? 'ฟุริงานะ' : 'พินอิน'}: {on ? 'เปิด' : 'ปิด'}</button>
+}
+
 function RubricView({ rub }) {
   return (
     <div className="px-inner p-2 text-[11px] space-y-0.5" data-testid="rubric-view">
@@ -182,7 +198,7 @@ function StepOne({ H, lang, l, onDone, onBack }) {
   const [res, setRes] = useState(null)
   const playAll = () => playLines(b.dialog.lines, lang)
   return (
-    <StepFrame title="ช่วง 1 · รับรู้" l={l} onBack={onBack}>
+    <StepFrame H={H} title="ช่วง 1 · รับรู้" l={l} onBack={onBack}>
       {phase === 'listen' && <div className="space-y-3 text-center">
         <div className="text-sm">ฟังบทสนทนาก่อน <b>ยังไม่ต้องดูข้อความ</b> จับว่า ใคร อยู่ไหน ต้องการอะไร</div>
         <Button onClick={playAll} data-testid="s1-play"><Volume2 size={16} /> เปิดฟังบทสนทนา</Button>
@@ -197,10 +213,10 @@ function StepOne({ H, lang, l, onDone, onBack }) {
       </div>}
       {phase === 'words' && <div className="space-y-2">
         <div className="text-xs text-slate-500">คำและวลีของบท (กดฟัง) จะเข้าระบบทบทวนให้อัตโนมัติ</div>
-        {b.words.map(([w, read, th, ex, exTh, col]) => (
+        {b.words.map(([w, read, th, ex, exTh, col, alt]) => (
           <div key={w} className="px-inner p-2 text-xs space-y-0.5" data-testid="s1-word">
-            <div className="flex items-center gap-2"><button onClick={() => speak(w.split(' / ')[0], lang)} aria-label="ฟัง"><Volume2 size={16} /></button><b className="text-sm">{w}</b><span className="text-slate-500">{read}</span><span className="ml-auto">{th}</span></div>
-            {ex && <div className="text-slate-600"><button className="mr-1 align-middle" onClick={() => speak(ex, lang)} aria-label="ฟังประโยค"><Volume2 size={12} /></button>{ex} <span className="text-slate-400">· {exTh}</span></div>}
+            <div className="flex items-center gap-2"><button onClick={() => say(alt || w.split(' / ')[0], lang)} aria-label="ฟัง"><Volume2 size={16} /></button><b className="text-sm">{w}</b>{alt && alt !== w && <span className="text-slate-500">{alt}</span>}<span className="text-slate-500">{read}</span><span className="ml-auto">{th}</span></div>
+            {ex && <div className="text-slate-600"><button className="mr-1 align-middle" onClick={() => say(ex, lang)} aria-label="ฟังประโยค"><Volume2 size={12} /></button><Tx t={ex} /> <span className="text-slate-400">· {exTh}</span></div>}
             {col && <div className="text-[10px] text-slate-500">มักใช้คู่กับ: {col}</div>}
           </div>
         ))}
@@ -213,10 +229,10 @@ function StepOne({ H, lang, l, onDone, onBack }) {
 
 /** meaning questions over the lesson words; grades them into the review boxes */
 function WordPractice({ H, lang, words, onDone }) {
-  const qs = useMemo(() => words.map(([w, , th], i) => {
+  const qs = useMemo(() => words.map(([w, , th, , , , alt], i) => {
     const others = words.filter((x) => x[0] !== w).map((x) => x[2]).sort(() => Math.random() - 0.5).slice(0, 3)
     const o = [th, ...others].sort(() => Math.random() - 0.5)
-    return i % 2 ? { k: 'listen', say: w.split(' / ')[0], q: 'ฟังแล้วเลือกความหมาย', o, a: o.indexOf(th), wid: `${lang}:${w}` } : { k: 'choose', q: w, o, a: o.indexOf(th), wid: `${lang}:${w}` }
+    return i % 2 ? { k: 'listen', say: alt || w.split(' / ')[0], q: 'ฟังแล้วเลือกความหมาย', o, a: o.indexOf(th), wid: `${lang}:${w}` } : { k: 'choose', q: alt && alt !== w ? `{${w}|${alt}}` : w, o, a: o.indexOf(th), wid: `${lang}:${w}` }
   }), [words, lang])
   useEffect(() => { loadBank(lang) }, [lang])
   return <QuestionRunner lang={lang} qs={qs} intro="เลือกความหมาย" onAnswer={(q, ok) => H.saveVocab(grade(V(), q.wid, ok))} onDone={onDone} />
@@ -228,14 +244,14 @@ function StepTwo({ H, lang, l, onDone, onBack }) {
   const [phase, setPhase] = useState(0)
   const g = b.grammar
   return (
-    <StepFrame title="ช่วง 2 · ฝึกมีตัวช่วย" l={l} onBack={onBack}>
+    <StepFrame H={H} title="ช่วง 2 · ฝึกมีตัวช่วย" l={l} onBack={onBack}>
       {phase < g.length ? (
         <div className="space-y-2" data-testid="s2-grammar">
           <div className="text-[11px] text-slate-500">รูปประโยค {phase + 1}/{g.length}</div>
           <div className="px-inner p-3 space-y-2">
             <b className="text-sm">{g[phase].h}</b>
-            <div className="text-xs leading-relaxed">{g[phase].body}</div>
-            {g[phase].ex.map(([t, th], i) => <div key={i} className="text-xs flex items-start gap-1.5"><button onClick={() => speak(t.replace(/[✓✗↗↘]/g, ''), lang)} aria-label="ฟัง"><Volume2 size={14} /></button><span><b>{t}</b>{th && <span className="text-slate-500"> · {th}</span>}</span></div>)}
+            <div className="text-xs leading-relaxed"><Tx t={g[phase].body} /></div>
+            {g[phase].ex.map(([t, th], i) => <div key={i} className="text-xs flex items-start gap-1.5"><button onClick={() => say(t.replace(/[✓✗↗↘]/g, ''), lang)} aria-label="ฟัง"><Volume2 size={14} /></button><span><b><Tx t={t} /></b>{th && <span className="text-slate-500"> · {th}</span>}</span></div>)}
           </div>
           <Button className="w-full" onClick={() => setPhase(phase + 1)} data-testid="s2-next">{phase + 1 < g.length ? 'ต่อ' : 'ไปทำแบบฝึก'}</Button>
         </div>
@@ -266,16 +282,16 @@ function StepThree({ H, lang, l, p, onDone, onBack }) {
     onDone({ rub, tv: variant, stuck, written })
   }
   return (
-    <StepFrame title="ช่วง 3 · ใช้เอง" l={l} onBack={onBack}>
+    <StepFrame H={H} title="ช่วง 3 · ใช้เอง" l={l} onBack={onBack}>
       {phase === 'task' && <div className="space-y-2">
-        <div className="px-inner p-2 text-xs"><b>ภารกิจ:</b> {task.brief}{task.data && <div className="mt-1 text-slate-600 whitespace-pre-line" data-testid="task-data">{task.data}</div>}</div>
+        <div className="px-inner p-2 text-xs"><b>ภารกิจ:</b> {task.brief}{task.data && <div className="mt-1 text-slate-600 whitespace-pre-line" data-testid="task-data"><Tx t={task.data} /></div>}</div>
         <QuestionRunner lang={lang} qs={qs} intro="ทำภารกิจด้วยข้อมูลชุดนี้ (ทุกครั้งที่ทำซ้ำจะได้ชุดใหม่)" onDone={(r) => { setRes(r); setPhase('speak') }} />
       </div>}
       {phase === 'speak' && <SpeakPart lang={lang} speak={b.speak} onDone={() => setPhase('write')} />}
       {phase === 'write' && <div className="space-y-2" data-testid="s3-write">
         <div className="px-inner p-2 text-xs"><b>เขียน:</b> {b.write.prompt}</div>
         <textarea className="field min-h-[90px]" value={written} onChange={(e) => setWritten(e.target.value)} placeholder="พิมพ์เป็นภาษาเป้าหมาย" data-testid="s3-text" />
-        <details className="px-inner p-2 text-xs"><summary className="cursor-pointer">ดูตัวอย่างและเช็กลิสต์ (หลังเขียนเสร็จ)</summary><div className="mt-1 whitespace-pre-line"><b>ตัวอย่าง:</b> {b.write.model}</div><ul className="list-disc ml-4 mt-1">{b.write.check.map((c) => <li key={c}>{c}</li>)}</ul></details>
+        <details className="px-inner p-2 text-xs"><summary className="cursor-pointer">ดูตัวอย่างและเช็กลิสต์ (หลังเขียนเสร็จ)</summary><div className="mt-1 whitespace-pre-line"><b>ตัวอย่าง:</b> <Tx t={b.write.model} /></div><ul className="list-disc ml-4 mt-1">{b.write.check.map((c) => <li key={c}>{c}</li>)}</ul></details>
         <Button className="w-full" onClick={() => setPhase('rub')} disabled={written.trim().length < 3} data-testid="s3-towrub">ต่อ: ประเมินตัวเอง</Button>
       </div>}
       {phase === 'rub' && <div className="space-y-2" data-testid="s3-rubric">
@@ -320,7 +336,7 @@ function SpeakPart({ lang, speak: sp, onDone }) {
   return (
     <div className="space-y-2" data-testid="s3-speak">
       <div className="px-inner p-2 text-xs"><b>พูดตาม:</b> กดฟังทีละประโยคแล้วพูดตามช้า ๆ</div>
-      {sp.repeat.map((t) => <div key={t} className="flex items-center gap-2 text-sm"><button onClick={() => speak(t, lang)} aria-label="ฟัง"><Volume2 size={16} /></button>{t}</div>)}
+      {sp.repeat.map((t) => <div key={t} className="flex items-center gap-2 text-sm"><button onClick={() => say(t, lang)} aria-label="ฟัง"><Volume2 size={16} /></button><Tx t={t} /></div>)}
       <div className="px-inner p-2 text-xs"><b>พูดเอง:</b> {sp.prompt}</div>
       <div className="flex gap-2 flex-wrap">
         {canRec && (rec ? <Button onClick={stop} data-testid="rec-stop">หยุดอัด</Button> : <Button variant="ghost" onClick={start} data-testid="rec-start">อัดเสียงตัวเอง</Button>)}
@@ -328,7 +344,7 @@ function SpeakPart({ lang, speak: sp, onDone }) {
         {SR && <Button variant="ghost" onClick={listen}>ให้เครื่องลองฟัง</Button>}
       </div>
       {heard && <div className="text-[11px]">เครื่องได้ยินว่า: <b>{heard}</b> <span className="text-slate-500">(ใช้เช็กว่าพูดคำครบ ไม่ใช่คะแนนสำเนียง)</span></div>}
-      <details className="text-xs"><summary className="cursor-pointer">ดูตัวอย่างคำตอบ</summary><div className="mt-1 flex items-start gap-1"><button onClick={() => speak(sp.model, lang)}><Volume2 size={14} /></button>{sp.model}</div></details>
+      <details className="text-xs"><summary className="cursor-pointer">ดูตัวอย่างคำตอบ</summary><div className="mt-1 flex items-start gap-1"><button onClick={() => say(sp.model, lang)}><Volume2 size={14} /></button><Tx t={sp.model} /></div></details>
       <Button className="w-full" onClick={onDone} data-testid="s3-tospeakdone">พูดแล้ว ต่อ: เขียน</Button>
     </div>
   )
@@ -347,7 +363,7 @@ function Recheck({ H, lang, l, p, onDone, onBack }) {
     if (ok) sfx('levelup')
   }
   return (
-    <StepFrame title="ทบทวนวันถัดไป" l={l} onBack={onBack}>
+    <StepFrame H={H} title="ทบทวนวันถัดไป" l={l} onBack={onBack}>
       {!res ? <QuestionRunner lang={lang} qs={qs} intro="โจทย์ใหม่ 5 ข้อ ต้องถูก 70% ขึ้นไป" onDone={save} /> : (
         <div className="text-center space-y-3 py-4" data-testid="recheck-result">
           <div className="flex justify-center"><PxIcon name={res.right / res.total >= RECHECK_PASS ? 'GraduationCap' : 'BookOpen'} size={48} /></div>
@@ -405,10 +421,11 @@ function LogSheet({ v, onClose }) {
 }
 
 /* ---------- shared pieces ---------- */
-function StepFrame({ title, l, onBack, children }) {
+function StepFrame({ H, title, l, onBack, children }) {
+  const lang = l.id.slice(0, 2).toLowerCase()
   return (
     <div className="space-y-3" data-testid="step-frame">
-      <div className="flex items-center gap-2"><button className="ui-link text-xs" onClick={onBack}>‹ {l.id}</button><b className="text-sm flex-1 text-right">{title}</b></div>
+      <div className="flex items-center gap-2"><button className="ui-link text-xs" onClick={onBack}>‹ {l.id}</button><b className="text-sm flex-1 text-right">{title}</b>{(lang === 'ja' || lang === 'zh') && H && <FuriToggle H={H} lang={lang} />}</div>
       {children}
     </div>
   )
@@ -416,7 +433,7 @@ function StepFrame({ title, l, onBack, children }) {
 function Dialog({ lines, lang }) {
   return (
     <div className="px-inner p-2 space-y-1.5" data-testid="dialog-text">
-      {lines.map(([who, t, th], i) => <div key={i} className="text-xs flex gap-1.5"><b className="w-4 shrink-0">{who}</b><button onClick={() => speak(t, lang)} aria-label="ฟัง"><Volume2 size={14} /></button><div><div>{t}</div><div className="text-slate-500">{th}</div></div></div>)}
+      {lines.map(([who, t, th], i) => <div key={i} className="text-xs flex gap-1.5"><b className="w-4 shrink-0">{who}</b><button onClick={() => say(t, lang)} aria-label="ฟัง"><Volume2 size={14} /></button><div><div><Tx t={t} /></div><div className="text-slate-500">{th}</div></div></div>)}
     </div>
   )
 }
@@ -427,10 +444,10 @@ function playLines(lines, lang) {
     s.cancel()
     const voices = s.getVoices().filter((v) => v.lang?.replace('_', '-').startsWith((LANGS[lang]?.voice || 'en-US').slice(0, 2)))
     lines.forEach(([who, t]) => {
-      const u = new SpeechSynthesisUtterance(t); u.lang = LANGS[lang]?.voice || 'en-US'; u.rate = 0.85
+      const u = new SpeechSynthesisUtterance(rubyKana(t)); u.lang = LANGS[lang]?.voice || 'en-US'; u.rate = 0.85
       const vv = voices[who === 'B' && voices.length > 1 ? 1 : 0]; if (vv) u.voice = vv
       u.pitch = who === 'B' ? 1.15 : 0.95
-      s.speak(u)
+      s.say(u)
     })
   } catch { /* no voice */ }
 }
@@ -456,7 +473,7 @@ export function QuestionRunner({ lang, qs, intro, extra, onDone, onAnswer }) {
   const [built, setBuilt] = useState([])
   const [acc, setAcc] = useState({ right: 0, total: 0, wrong: [], listenRight: 0, listenTotal: 0 })
   const q = qs[i]
-  useEffect(() => { setAns(null); setTyped(''); setBuilt([]); if (q?.k === 'listen' && q.say) setTimeout(() => speak(q.say, lang), 250) }, [i]) // eslint-disable-line
+  useEffect(() => { setAns(null); setTyped(''); setBuilt([]); if (q?.k === 'listen' && q.say) setTimeout(() => say(q.say, lang), 250) }, [i]) // eslint-disable-line
   const toks = useMemo(() => (q?.k === 'order' ? orderTokens(q, i + 7) : []), [q, i])
   if (!q) return null
   const answered = ans !== null
@@ -475,24 +492,24 @@ export function QuestionRunner({ lang, qs, intro, extra, onDone, onAnswer }) {
       <div className="flex items-center text-[11px] text-slate-500"><span className="flex-1">{intro}</span><span>{i + 1}/{qs.length}</span></div>
       {extra}
       <div className="px-inner p-3 space-y-2">
-        {q.k === 'listen' && <button className="px-btn !py-1 text-xs" onClick={() => speak(q.say, lang)} data-testid="q-play"><Volume2 size={14} /> ฟัง</button>}
-        {q.q && <div className="text-sm font-semibold whitespace-pre-line" data-testid="q-text">{q.q}</div>}
+        {q.k === 'listen' && <button className="px-btn !py-1 text-xs" onClick={() => say(q.say, lang)} data-testid="q-play"><Volume2 size={14} /> ฟัง</button>}
+        {q.q && <div className="text-sm font-semibold whitespace-pre-line" data-testid="q-text"><Tx t={q.q} /></div>}
         {(q.k === 'choose' || q.k === 'listen') && <div className="grid gap-1.5">{q.o.map((o, n) => (
           <button key={n} onClick={() => submit(n)} data-testid={`q-opt-${n}`}
-            className={`text-left text-sm px-3 py-2 rounded border-2 ${!answered ? 'border-slate-200' : n === q.a ? 'border-emerald-500 bg-emerald-50' : n === ans ? 'border-rose-400 bg-rose-50' : 'border-slate-100 opacity-60'}`}>{o}</button>))}</div>}
+            className={`text-left text-sm px-3 py-2 rounded border-2 ${!answered ? 'border-slate-200' : n === q.a ? 'border-emerald-500 bg-emerald-50' : n === ans ? 'border-rose-400 bg-rose-50' : 'border-slate-100 opacity-60'}`}><Tx t={o} /></button>))}</div>}
         {q.k === 'type' && <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) submit(typed) }} className="flex gap-2">
           <input className="field flex-1" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={answered} autoCapitalize="off" autoCorrect="off" spellCheck={false} data-testid="q-input" placeholder="พิมพ์คำตอบ" />
           {!answered && <Button type="submit" data-testid="q-submit">ตอบ</Button>}
         </form>}
         {q.k === 'order' && <div className="space-y-2">
-          <div className="min-h-[38px] px-2 py-1.5 rounded border-2 border-dashed border-slate-300 flex flex-wrap gap-1" data-testid="q-built">{built.map((n, k) => <button key={k} disabled={answered} onClick={() => setBuilt(built.filter((_, j) => j !== k))} className="px-2 py-0.5 rounded bg-slate-800 text-white text-sm">{toks[n]}</button>)}</div>
-          <div className="flex flex-wrap gap-1">{toks.map((t, n) => built.includes(n) ? null : <button key={n} disabled={answered} onClick={() => setBuilt([...built, n])} className="px-2 py-0.5 rounded border-2 border-slate-300 text-sm" data-testid={`q-tok-${n}`}>{t}</button>)}</div>
+          <div className="min-h-[38px] px-2 py-1.5 rounded border-2 border-dashed border-slate-300 flex flex-wrap gap-1" data-testid="q-built">{built.map((n, k) => <button key={k} disabled={answered} onClick={() => setBuilt(built.filter((_, j) => j !== k))} className="px-2 py-0.5 rounded bg-slate-800 text-white text-sm"><Tx t={toks[n]} /></button>)}</div>
+          <div className="flex flex-wrap gap-1">{toks.map((t, n) => built.includes(n) ? null : <button key={n} disabled={answered} onClick={() => setBuilt([...built, n])} className="px-2 py-0.5 rounded border-2 border-slate-300 text-sm" data-testid={`q-tok-${n}`}><Tx t={t} /></button>)}</div>
           {!answered && <Button disabled={built.length !== toks.length} onClick={() => submit(built.map((n) => toks[n]).join(' '))} data-testid="q-submit">ตอบ</Button>}
         </div>}
         {answered && <div className={`text-xs rounded p-2 ${ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`} data-testid="q-feedback">
-          {ok ? 'ถูกต้อง' : 'ยังไม่ถูก'}{(q.k === 'type' || q.k === 'order') && (keyOf(q) ? <> · คำตอบตัวอย่าง: <b>{keyOf(q)}</b>{q.k === 'type' && !ok && <span> (คำตอบอื่นที่ความหมายและรูปถูกก็ใช้ได้)</span>}</> : <> · ข้อนี้ตอบได้หลายแบบตามข้อมูลของคุณ</>)}
-          {q.why && <div className="mt-0.5">{q.why}</div>}
-          {q.k === 'listen' && <div className="mt-0.5 text-slate-600">ประโยคที่ได้ยิน: {q.say}</div>}
+          {ok ? 'ถูกต้อง' : 'ยังไม่ถูก'}{(q.k === 'type' || q.k === 'order') && (keyOf(q) ? <> · คำตอบตัวอย่าง: <b><Tx t={keyOf(q)} /></b>{q.k === 'type' && !ok && <span> (คำตอบอื่นที่ความหมายและรูปถูกก็ใช้ได้)</span>}</> : <> · ข้อนี้ตอบได้หลายแบบตามข้อมูลของคุณ</>)}
+          {q.why && <div className="mt-0.5"><Tx t={q.why} /></div>}
+          {q.k === 'listen' && <div className="mt-0.5 text-slate-600">ประโยคที่ได้ยิน: <Tx t={q.say} /></div>}
         </div>}
       </div>
       {answered && <Button className="w-full" onClick={next} data-testid="q-next">{i + 1 >= qs.length ? 'เสร็จ' : 'ข้อต่อไป'}</Button>}

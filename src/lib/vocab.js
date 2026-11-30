@@ -76,10 +76,11 @@ export async function loadBank(lang) {
   try {
     const { loadPath } = await import('./course')
     const path = await loadPath(lang), byW = new Map(bank.map((w) => [w.w.toLowerCase(), w]))
-    for (const l of path.LESSONS) for (const [w, read, th, ex, exTh, col] of l.body?.words || []) {
+    for (const l of path.LESSONS) for (const [w, read, th, ex0, exTh, col, alt = ''] of l.body?.words || []) {
+      const ex = String(ex0 || '').replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1')
       const hit = byW.get(w.toLowerCase())
       if (hit) { hit.lesson ||= l.id; if (col && !hit.col) hit.col = col; continue }
-      const x = { id: `${lang}:${w}`, lang, w, alt: '', read, th, cat: 'talk', lv: 1, ex, exTh, col, lesson: l.id }
+      const x = { id: `${lang}:${w}`, lang, w, alt, read, th, cat: 'talk', lv: 1, ex, exTh, col, lesson: l.id }
       bank.push(x); byW.set(w.toLowerCase(), x)
     }
   } catch { /* the course is optional */ }

@@ -55,6 +55,36 @@ export async function loadPath(lang) {
 }
 export const pathNow = (lang) => cache[lang] || null
 
+/* ---------- ruby markup for Japanese/Chinese: {漢字|かんじ} ---------- */
+const RUBY = /\{([^|{}]+)\|([^{}]+)\}/g
+export const rubyPlain = (s = '') => String(s).replace(RUBY, '$1')
+export const rubyKana = (s = '') => String(s).replace(RUBY, '$2')
+/** split into [[base, reading|null], ...] for rendering */
+export function rubyParts(s = '') {
+  const out = []; let last = 0; String(s).replace(RUBY, (m, b, r, i) => { if (i > last) out.push([s.slice(last, i), null]); out.push([b, r]); last = i + m.length; return m })
+  if (last < String(s).length) out.push([String(s).slice(last), null])
+  return out
+}
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/
+/* kana → Hepburn romaji, so a learner without a Japanese keyboard can type romaji */
+const K1 = 'あa い i う u え e お o か ka き ki く ku け ke こ ko さ sa し shi す su せ se そ so た ta ち chi つ tsu て te と to な na に ni ぬ nu ね ne の no は ha ひ hi ふ fu へ he ほ ho ま ma み mi む mu め me も mo や ya ゆ yu よ yo ら ra り ri る ru れ re ろ ro わ wa を wo ん n が ga ぎ gi ぐ gu げ ge ご go ざ za じ ji ず zu ぜ ze ぞ zo だ da ぢ ji づ zu で de ど do ば ba び bi ぶ bu べ be ぼ bo ぱ pa ぴ pi ぷ pu ぺ pe ぽ po ぁ a ぃ i ぅ u ぇ e ぉ o'.replace('あa', 'あ a').split(' ')
+const KMAP = {}; for (let i = 0; i < K1.length; i += 2) KMAP[K1[i]] = K1[i + 1]
+const kata2hira = (s) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+export function romaji(kana = '') {
+  const s = kata2hira(kana); let out = ''
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], nx = s[i + 1]
+    if (c === 'っ') { const r = KMAP[nx] || ''; out += r.startsWith('ch') ? 't' : r[0] || ''; continue }
+    if (c === 'ー') { out += out.slice(-1); continue }
+    if ('ゃゅょ'.includes(nx || '_') && KMAP[c]) { const base = KMAP[c], y = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[nx]; out += /^(shi|chi|ji)$/.test(base) ? base.slice(0, -1) + y : base.slice(0, -1) + 'y' + y; i++; continue }
+    out += KMAP[c] ?? c
+  }
+  return out
+}
+/* loose romaji compare: particles and long vowels written either way */
+const loose = (r) => r.replace(/\s+/g, '').replace(/ā/g, 'aa').replace(/ī/g, 'ii').replace(/ū/g, 'uu').replace(/ē/g, 'ee').replace(/ō/g, 'ou').replace(/oo/g, 'ou').replace(/ou/g, 'o')
+  .replace(/wa/g, 'ha').replace(/wo/g, 'o').replace(/he/g, 'e').replace(/n'/g, 'n').replace(/m(?=[bmp])/g, 'n')
+
 /* ---------- answer checking ---------- */
 const CONTRACT = [[/\bi'm\b/g, 'i am'], [/\byou're\b/g, 'you are'], [/\bwe're\b/g, 'we are'], [/\bthey're\b/g, 'they are'], [/\bhe's\b/g, 'he is'], [/\bshe's\b/g, 'she is'], [/\bit's\b/g, 'it is'],
   [/\bwhat's\b/g, 'what is'], [/\bwho's\b/g, 'who is'], [/\bwhere's\b/g, 'where is'], [/\bthat's\b/g, 'that is'], [/\bisn't\b/g, 'is not'], [/\baren't\b/g, 'are not'], [/\bdon't\b/g, 'do not'],
@@ -62,24 +92,29 @@ const CONTRACT = [[/\bi'm\b/g, 'i am'], [/\byou're\b/g, 'you are'], [/\bwe're\b/
   [/\bi'll\b/g, 'i will'], [/\bwe'll\b/g, 'we will'], [/\bi've\b/g, 'i have'], [/\bthere's\b/g, 'there is'], [/\bhow's\b/g, 'how is'], [/\bwhen's\b/g, 'when is'], [/\bcan't\b/g, 'cannot'], [/\bcan not\b/g, 'cannot'], [/\bi'd\b/g, 'i would'], [/\blet's\b/g, 'let us']]
 export function norm(s = '') {
   let t = String(s).toLowerCase().normalize('NFKC').replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"')
-  t = t.replace(/[.!?。！？、,，;:"]/g, ' ').replace(/\s+/g, ' ').trim()
+  t = t.replace(/[.!?。！？、,，;:"「」『』（）()]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (CJK.test(t)) return t.replace(/\s+/g, '') // spaces mean nothing in Japanese/Chinese answers
   for (const [re, to] of CONTRACT) t = t.replace(re, to)
   return t
 }
 /** true when the answer matches any accepted form */
 export function accepts(ans, accepted = []) {
-  const n = norm(ans)
+  const n = norm(rubyPlain(ans))
   if (!n) return false
   return accepted.some((a) => {
     if (typeof a === 'string' && a.length > 2 && a.startsWith('/') && a.lastIndexOf('/') > 0) {
       const i = a.lastIndexOf('/'); try { return new RegExp(a.slice(1, i), a.slice(i + 1) || 'i').test(n) } catch { return false }
     }
-    return norm(a) === n
+    if (norm(rubyPlain(a)) === n || norm(rubyKana(a)) === n) return true
+    // typed in romaji for a Japanese answer
+    return /^[a-z' āīūēō-]+$/.test(n) && /[\u3040-\u30ff]/.test(rubyKana(a)) && /^[\u3040-\u30ffー\s]+$/.test(norm(rubyKana(a))) && loose(romaji(norm(rubyKana(a)))) === loose(n)
   })
 }
 export const isRight = (q, ans) => (q.k === 'choose' || q.k === 'listen' ? ans === q.a : accepts(ans, q.a))
 /** the answer to show under the question */
 export const keyOf = (q) => (q.k === 'choose' || q.k === 'listen' ? q.o[q.a] : (q.a || []).filter((x) => !String(x).startsWith('/'))[0] || '')
+/** the key without ruby markup (for comparing a rebuilt order answer) */
+export const keyPlain = (q) => rubyPlain(keyOf(q))
 /** words of an order question, shuffled (stable per seed) */
 export function orderTokens(q, seed = 1) {
   const toks = keyOf(q).split(/\s+/).filter(Boolean)
