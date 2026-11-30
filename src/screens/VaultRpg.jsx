@@ -1,5 +1,5 @@
 import { Emo, EmoText, PxIcon } from '../components/px'
-import { LoreBlock, LoreButton } from '../components/Lore'
+import { LoreBlock } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
 import PixelSummary from '../components/PixelSummary'
 import { useState } from 'react'
@@ -22,7 +22,7 @@ import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/Mont
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
 import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
-import FarmTab, { SkillTree, ShadowCard } from '../components/FarmKit'
+import FarmTab, { SkillTree, ShadowCard, ParallelCard } from '../components/FarmKit'
 import { enhStep, ENH_FX } from '../lib/farm'
 
 function Section({ icon: I, title, right, children }) {
@@ -214,8 +214,9 @@ function DayLog({ rpg }) {
 function PartyTab({ rpg }) {
   return (
     <div className="space-y-3">
-      <ShadowCard rpg={rpg} />
       <PartyGrid rpg={rpg} />
+      <ParallelCard rpg={rpg} />
+      <ShadowCard rpg={rpg} />
       {rpg.growth?.pet && (
         <section className="px-card p-3.5 flex items-center gap-3" data-testid="growth-pet">
           <div className="w-14 h-14 grid place-items-center border-2 border-slate-800 bg-amber-50 shrink-0"><Portrait sprite={rpg.pet.sprite} size={[30, 38, 48][rpg.growth.pet.stage - 1]} /></div>
@@ -327,16 +328,7 @@ function GearList({ rpg }) {
 
 /* ---------------- skills ---------------- */
 function SkillsTab({ rpg }) {
-  return (
-    <div className="space-y-3">
-      <SkillTree rpg={rpg} />
-      <div className="text-[11px] text-slate-500 px-1">สกิลจากชีวิตจริง (ทำงานเองเมื่อทำเรื่องจริง และวันนั้นได้โบนัสการล่า: จ่ายหนี้ → พลังทีม +10%, ออม/ลงทุน → ดรอปวัสดุ +10%)</div>
-      <section className="px-card p-4" data-testid="real-skills"><div className="flex flex-wrap gap-1.5">{rpg.skills.filter((k) => k.unlocked).map((k) => <div key={k.id} className="px-inner px-2 py-1 text-[11px]">
-          <div title={`เมื่อคุณ ${k.how} → ${k.does}`}><Emo k={`sk_${k.id}`} e={k.icon} size={14} /> {k.name}</div>
-          <LoreButton category="lifeSkills" id={k.id} title={k.name} description={`เมื่อคุณ ${k.how} → ${k.does}`} label="รายละเอียดและที่มา" />
-        </div>)}</div></section>
-    </div>
-  )
+  return <div className="space-y-3"><SkillTree rpg={rpg} /></div>
 }
 
 /* ---------------- shop ---------------- */

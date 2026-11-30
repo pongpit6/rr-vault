@@ -155,11 +155,14 @@ function RateSheet({ N, item, onClose }) {
   )
 }
 
+/** BaZi page sections: the overview stays on top, the rest is split so the page stays short */
+const BAZI_SECS = [['today', 'วันนี้', 'Sun'], ['chart', 'ผังดวง', 'ft_yinyang'], ['cal', 'ปฏิทิน', 'CalendarDays'], ['long', 'ระยะยาว', 'History']]
 export default function BaziTab({ birth, onEdit }) {
   const N = useMemo(() => natal(birth), [birth])
   const np = nowParts()
   const [ym, setYm] = useState([np.y, np.m])
   const [focus, setFocus] = useState('day')
+  const [sec, setSec] = useState('today'), [allUp, setAllUp] = useState(false)
   const [pil, setPil] = useState(null), [day, setDay] = useState(null), [item, setItem] = useState(null), [showEv, setShowEv] = useState(false)
   const luck = useMemo(() => luckPillars(N, birth.sex), [N, birth.sex])
   const todayC = dayIdx(np.y, np.m, np.d), todayR = rate(N, todayC, { label: 'วัน' })
@@ -198,12 +201,18 @@ export default function BaziTab({ birth, onEdit }) {
           ))}
         </div>
         <PeriodReading N={N} {...overview} testid="bazi-overview-reading" />
-        <button type="button" className="text-xs ui-link" onClick={overview.open}>{overview.more}</button>
+        <button type="button" className="px-more" onClick={overview.open}>{overview.more}</button>
       </section>
+      <div className="grid grid-cols-4 gap-1" role="tablist" data-testid="bazi-sections">{BAZI_SECS.map(([id, label, ic]) => (
+        <button key={id} type="button" role="tab" aria-selected={sec === id} onClick={() => setSec(id)} className={`px-tab !px-1 justify-center flex-col !gap-0.5 text-[11px] ${sec === id ? 'on' : ''}`} data-testid={`bazi-sec-${id}`}><PxIcon name={ic} size={18} />{label}</button>
+      ))}</div>
+      {sec === 'today' && <>
       <section className="px-card p-3 space-y-2" data-testid="bazi-alert">
         <div className="flex items-center gap-2"><PxIcon name="ev_alert" size={22} /><b className="text-sm flex-1">แจ้งเตือนวันนี้</b><Guide which="bazi" /></div>
         {todayEv.length ? todayEv.map((e, i) => <EventBox key={i} e={e} />) : <div className="text-xs text-slate-500">วันนี้ไม่พบปฏิกิริยาพิเศษในผัง ดูคำอ่านวันนี้ด้านบนเพื่อดูว่าควรโฟกัสเรื่องไหน</div>}
       </section>
+      </>}
+      {sec === 'chart' && <>
       <section className="px-card p-4" data-testid="bazi-chart">
         <div className="flex items-center gap-2 mb-3"><PxIcon name="ft_yinyang" size={22} /><b className="text-sm">ดวงสี่เสา</b><span className="ml-auto text-[11px] text-slate-500">แตะเสาเพื่อดูคำอธิบาย</span></div>
         <div className="grid grid-cols-4 gap-2">{order.map((k) => { const p = N.pillars.find((x) => x.key === k); return p ? (
@@ -213,7 +222,7 @@ export default function BaziTab({ birth, onEdit }) {
             <Stem s={p.s} size={30} /><div className="flex justify-center"><PxIcon name={EL_ICON[stemEl(p.s)]} size={16} /></div>
             <Branch b={p.b} size={30} /><div className="flex justify-center"><PxIcon name={ZODIAC_ICON[p.b]} size={22} /></div>
             <div className="text-[9px] text-slate-500 leading-tight mt-1">{p.hidden.map((h) => STEMS[h.s]).join(' ')}</div>
-          </button>) : <div key={k} className="px-inner p-2 text-center text-[10px] text-slate-400 grid place-items-center">ไม่ทราบเวลาเกิด<button className="ui-link" onClick={onEdit}>ใส่เวลา</button></div> })}</div>
+          </button>) : <div key={k} className="px-inner p-2 text-center text-[10px] text-slate-400 grid place-items-center">ไม่ทราบเวลาเกิด<button className="px-more" onClick={onEdit}>ใส่เวลา</button></div> })}</div>
         <div className="text-[11px] text-slate-500 mt-2">เกิด {thDT(N.ms, N.known)} · ปีเปลี่ยนที่ลิบชุน เดือนเปลี่ยนที่สารท 節 วันเปลี่ยน 23:00 ตามเวลาไทย</div>
       </section>
 
@@ -221,7 +230,7 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="flex items-center gap-2"><Stem s={N.dm} size={30} /><b className="text-sm">ดิถีของคุณ: {STEMS[N.dm]} {STEM_TH[N.dm]}</b></div>
         <div className="text-sm leading-relaxed whitespace-pre-line">{DM_TEXT[N.dm]} ดิถีคือธาตุที่ปาจื้อใช้แทนคุณในผัง</div>
         <div className="px-inner p-3 text-xs space-y-1">
-          <div className="flex items-center gap-2"><b>กำลัง<T k="ดิถี" />:</b> {N.strength === 'strong' ? 'แข็ง' : N.strength === 'weak' ? 'อ่อน' : 'ค่อนข้างกลาง'} <span className="text-slate-400">(คะแนนตามสูตร {N.score})</span><button className="ui-link ml-auto" onClick={() => setShowEv(!showEv)}>{showEv ? 'ซ่อนเหตุผล' : 'ดูเหตุผล'}</button></div>
+          <div className="flex items-center gap-2"><b>กำลัง<T k="ดิถี" />:</b> {N.strength === 'strong' ? 'แข็ง' : N.strength === 'weak' ? 'อ่อน' : 'ค่อนข้างกลาง'} <span className="text-slate-400">(คะแนนตามสูตร {N.score})</span><button className="px-more ml-auto" onClick={() => setShowEv(!showEv)}>{showEv ? 'ซ่อนเหตุผล' : 'ดูเหตุผล'}</button></div>
           <div>{STRENGTH_TEXT[N.strength]}</div>
           {showEv && <ul className="list-disc pl-4 text-slate-600">{N.ev.map((e, i) => <li key={i}>{e}</li>)}</ul>}
         </div>
@@ -246,27 +255,36 @@ export default function BaziTab({ birth, onEdit }) {
           {!reacts.some((c) => GROUPS.find((g) => g[0] === grp)[2].includes(c.kind)) && <div className="text-xs text-slate-500">ไม่มีในดวงเดิม</div>}</div>
       </section>
 
+      </>}
+      {sec === 'today' && <>
       <section className="px-card p-4 space-y-2" data-testid="bazi-upcoming">
         <div className="flex items-center gap-2"><PxIcon name="ev_alert" size={20} /><b className="text-sm">เหตุการณ์ 30 วันข้างหน้า</b></div>
-        {upcoming.length ? upcoming.map((u) => (
+        {upcoming.length ? upcoming.slice(0, allUp ? 30 : 7).map((u) => (
           <button key={u.i} onClick={() => setDay([u.y, u.m, u.d])} className="w-full text-left flex gap-2 items-start border-b border-slate-100 pb-1.5">
             <div className="w-14 shrink-0 text-xs font-bold">{u.i === 0 ? 'วันนี้' : u.i === 1 ? 'พรุ่งนี้' : TH_D(u.y, u.m, u.d)}</div>
             <div className="flex-1 flex flex-wrap gap-1">{u.ev.map((e, j) => <span key={j} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: TONE_BG[e.tone], color: TONE_COLOR[e.tone] }}><PxIcon name={e.icon} size={14} />{e.title}</span>)}</div>
           </button>)) : <div className="text-xs text-slate-500">ช่วงนี้ไม่มีเหตุการณ์ใหญ่</div>}
+        {upcoming.length > 7 && !allUp && <button type="button" className="px-more" onClick={() => setAllUp(true)} data-testid="bazi-upcoming-all">ดูทั้ง 30 วัน ({upcoming.length} วันที่มีเหตุการณ์)</button>}
       </section>
 
+      </>}
+      {sec === 'long' && <>
       <section className="px-card p-4 space-y-2" data-testid="bazi-chart-years">
         <div className="flex items-center gap-2"><PxIcon name="ev_chart" size={20} /><b className="text-sm">กราฟดวงรายปี 12 ปีข้างหน้า</b></div>
         <BlockChart testid="bazi-c12" levels={RATE} items={yearBars.map((x, i) => ({ v: x.r.score, lvl: x.r.lvl, title: `ปี ${pillarName(x.c)} (${x.y + 543})`, sub: `ปี${ZODIAC[x.c % 12]} · ${thDT(lichun(x.y), false)} – ${thDT(lichun(x.y + 1), false)}`, text: chartReading(N, x.r, x.c, 'ปี'), icon: ZODIAC_ICON[x.c % 12], bottom: String(x.y + 543), now: i === 0, onOpen: () => setItem(yearItem(x)) }))} />
         <Legend levels={RATE.map((r) => ({ ...r }))} />
       </section>
 
+      </>}
+      {sec === 'today' && <>
       <section className="px-card p-4 space-y-2" data-testid="bazi-today">
         <div className="flex items-center gap-2"><PxIcon name="Sun" size={20} /><b className="text-sm">กราฟยามวันนี้</b></div>
         <div className="text-[11px] text-slate-500">ยามทั้งวัน (แตะหรือลากนิ้วเพื่อดูแต่ละยาม)</div>
         <BlockChart compact testid="bazi-chours" levels={RATE} items={hrsToday.map((h) => ({ v: h.score, lvl: h.lvl, title: `${h.label} · ยาม${ZODIAC[h.c % 12]}`, sub: `เสายาม ${pillarName(h.c)}${h.late ? ' (นับเป็นวันถัดไป)' : ''}`, text: chartReading(N, h, h.c, 'ยาม'), icon: ZODIAC_ICON[h.c % 12], bottom: h.late ? '23' : h.label.slice(0, 2), now: h.h === curH, onOpen: () => setItem(hourItem(h)) }))} />
       </section>
 
+      </>}
+      {sec === 'cal' && <>
       <section className="px-card p-4" data-testid="bazi-cal">
         <div className="flex items-center gap-2 mb-2"><PxIcon name="CalendarDays" size={20} />
           <button className="px-btn px-2 text-xs" onClick={() => shiftM(-1)}>◀</button><b className="text-sm flex-1 text-center">{TH_MONTH[ym[1] - 1]} {ym[0] + 543}</b><button className="px-btn px-2 text-xs" onClick={() => shiftM(1)}>▶</button></div>
@@ -284,6 +302,8 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="flex flex-wrap gap-2 mt-2 text-[10px]">{RATE.map((r, i) => <span key={i} className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm" style={{ background: r.color }} />{r.th}</span>)}<span className="flex items-center gap-1"><PxIcon name="ev_triad" size={12} />ไอคอนมุม = เหตุการณ์พิเศษ</span><span className="text-slate-500">· แตะวันเพื่อดูเหตุผลและยามทั้ง 24 ชม.</span></div>
       </section>
 
+      </>}
+      {sec === 'long' && <>
       <section className="px-card p-4 space-y-2" data-testid="bazi-years">
         <div className="flex items-center gap-2"><PxIcon name="Star" size={20} /><b className="text-sm">ปีนี้และปีหน้า (เปลี่ยนปีที่ลิบชุน)</b></div>
         {years.map((x) => (
@@ -294,7 +314,7 @@ export default function BaziTab({ birth, onEdit }) {
 
       <section className="px-card p-4 space-y-2" data-testid="bazi-luck">
         <div className="flex items-center gap-2"><PxIcon name="History" size={20} /><b className="text-sm"><T k="เสาโชค">เสาโชค 10 ปี (大運)</T></b></div>
-        {!luck ? <div className="text-xs text-slate-500">{!N.known ? 'ต้องทราบเวลาเกิดจึงคำนวณอายุเริ่มเสาโชคได้' : 'ใส่เพศในข้อมูลเกิดเพื่อหาทิศเดินเสาโชค (ตามสูตรดั้งเดิม)'} <button className="ui-link" onClick={onEdit}>แก้ข้อมูลเกิด</button></div> : <>
+        {!luck ? <div className="text-xs text-slate-500">{!N.known ? 'ต้องทราบเวลาเกิดจึงคำนวณอายุเริ่มเสาโชคได้' : 'ใส่เพศในข้อมูลเกิดเพื่อหาทิศเดินเสาโชค (ตามสูตรดั้งเดิม)'} <button className="px-more" onClick={onEdit}>แก้ข้อมูลเกิด</button></div> : <>
           <div className="text-[11px] text-slate-500">เดิน{luck.fwd ? 'หน้า' : 'ถอยหลัง'} · เริ่มเสาแรกอายุ {luck.start.y} ปี {luck.start.m} เดือน {luck.start.d} วัน ({thDT(luck.start.ms, false)})</div>
           <BlockChart testid="bazi-cluck" levels={RATE} items={luck.list.map((l) => ({ v: l.score, lvl: l.lvl, title: `เสาโชค ${pillarName(l.c)} อายุ ${l.age}–${l.age + 10}`, sub: `${thDT(l.from, false)} – ${thDT(l.to, false)}`, text: chartReading(N, l, l.c, 'เสาโชค'), icon: ZODIAC_ICON[l.c % 12], bottom: `อายุ ${l.age}`, now: l === curLuck, onOpen: () => setItem({ title: `เสาโชค ${pillarName(l.c)} อายุ ${l.age}–${l.age + 10}`, c: l.c, r: l, what: 'เสาโชค', sub: `${thDT(l.from, false)} – ${thDT(l.to, false)}` }) }))} />
           <div className="flex gap-1.5 overflow-x-auto pb-1" data-testid="bazi-luck-cards">{luck.list.map((l) => (
@@ -304,6 +324,7 @@ export default function BaziTab({ birth, onEdit }) {
         </>}
       </section>
 
+      </>}
       <PillarSheet N={N} p={pil} onClose={() => setPil(null)} />
       <DaySheet N={N} ymd={day} onClose={() => setDay(null)} />
       <RateSheet N={N} item={item} onClose={() => setItem(null)} />

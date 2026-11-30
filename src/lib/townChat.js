@@ -243,6 +243,19 @@ export function townChats(rpg) {
   if ((core.warden || 0) > 0) add(3, [by('smith', 'guard')], [[by('smith', 'guard'), 'ตัวหนีบทองเหลืองบนหัวใจผลึกนั่น ช่างที่ทำต้องฝีมือสูงมาก'], ['hero', 'ในโรงช่างกลางผามีเครื่องมือวางเรียงไว้เหมือนเจ้าของยังใช้ทุกวัน'], [by('smith', 'guard'), 'ช่างที่ดีไม่ทิ้งเครื่องมือหรอก เขาคงยังอยู่ที่นั่น']])
   if ((core.aranWins || 0) > 0) add(3, [by('apprentice', 'bard')], [[by('apprentice', 'bard'), 'ปิ่นเขียนชื่อน้องสาวของอารันไว้ในสมุดแล้วนะ'], ['hero', 'ยังไม่มีใครรู้ว่าเสียงในแกนคือเธอจริงหรือเปล่า'], [by('apprentice', 'bard'), 'บางเรื่องก็ต้องให้เวลาค่อย ๆ หาคำตอบ เหมือนการจดบัญชีทีละวันนั่นแหละ']])
   if (Object.keys(f.bag || {}).some((k) => k === 'shard' || k === 'star')) add(1, [by('banker', 'guard')], [[by('banker', 'guard'), 'กรอบสีทองในกระเป๋าท่านคือของระดับตำนาน เก็บไว้ดี ๆ'], ['hero', 'กรอบเทาคือของทั่วไป เขียวดี ฟ้าหายาก ม่วงล้ำค่า ทองตำนาน ใช่ไหม'], [by('banker', 'guard'), 'ถูกต้อง ตัวเรืองแสงให้ของกรอบเทากับเขียวเยอะขึ้น แต่ของกรอบทองยังหายากเท่าเดิม']])
+  // legendary skills from real habits: awake / asleep (never scolding)
+  for (const L of (rpg.legends || []).filter((x) => x.tier > 0)) {
+    if (L.awake) add(2, [by('guard', 'bard', 'farmer')], [[by('guard', 'bard', 'farmer'), `สกิลตำนาน “${L.name}” ตื่นเต็มที่เลยนะช่วงนี้`], ['hero', `ก็แค่${L.from}ต่อเนื่องทุกวัน มันเลยติดตัวมาถึงสนามล่า`], [by('guard', 'bard', 'farmer'), 'ทำต่อไปแบบนี้แหละ ไม่ต้องรีบ']])
+    else add(1, [by('bard', 'farmer')], [[by('bard', 'farmer'), `ช่วงนี้ “${L.name}” ดูง่วง ๆ ไปนิดนะ`], ['hero', `ไม่เป็นไร ขอ${L.from}อีกสัก ${Math.max(1, 4 - L.week)} วันก็ตื่นแล้ว`], [by('bard', 'farmer'), 'พักบ้างก็ได้ วันไหนพร้อมค่อยกลับมาทำ']])
+  }
+  // parallel selves (language degrees)
+  const par = rpg.parallel?.on || []
+  if (par.length) add(2, [by('teacher', 'apprentice', 'bard')], [[by('teacher', 'apprentice', 'bard'), `เมื่อวานข้าเห็นคนหน้าเหมือนท่านเดินออกมาจากประตูแสง ใส่ชุดแบบ${par[par.length - 1].world.replace('โลกแห่ง', '')}`], ['hero', `นั่นคือข้าจาก${par[par.length - 1].world} ทุกภาษาที่เรียนจบเปิดทางให้อีกคนมาช่วย`], [by('teacher', 'apprentice', 'bard'), 'งั้นเรียนให้ครบสี่ภาษา ทั้งสี่คนคงมาพร้อมกันได้']])
+  // prosperity (happiness above 100)
+  const pt = rpg.town?.prosperTier || 0
+  if (pt >= 1) add(1, [by('merchant', 'bard')], [[by('merchant', 'bard'), 'ธงสีพวกนี้ใครแขวนกันนะ เมืองคึกคักขึ้นเยอะเลย'], ['hero', 'ความสุขเต็มแล้วยังแต่งเมืองต่อ ทุกชิ้นกลายเป็นความรุ่งเรือง'], [by('merchant', 'bard'), 'พ่อค้าการ์ดวันอาทิตย์เลยยอมลดราคาให้ ฮ่า ๆ']])
+  if (pt >= 2) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'คาราวานนักเดินทางแวะเมืองเราทุกสัปดาห์แล้วนะ ของหายากทั้งนั้น'], ['hero', 'ชื่อเสียงเมืองไปไกลกว่าที่คิด'], [by('merchant', 'guard'), 'ของเปลี่ยนทุกวันจันทร์ อย่าลืมแวะดู']])
+  if (pt >= 3) add(3, [by('bard', 'farmer')], [[by('bard', 'farmer'), 'โคมทองแขวนทั้งเมือง คนเดินทางเรียกที่นี่ว่านครตำนานแล้วนะ'], ['hero', 'เริ่มจากที่ดินว่าง ๆ แปลงเดียวเอง'], [by('bard', 'farmer'), 'ทุกเช้าข้ารู้สึกมีแรงขึ้นเลย']])
   const specials = (rpg.achievements || []).filter((a) => a.life && a.special && (a.unlockedAt || a.ready))
   if (specials.length) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ข่าวว่าท่านได้สกิลพิเศษ “${SPECIALS[specials[specials.length - 1].special]?.name || 'ใหม่'}” จากวินัยในชีวิตจริง`], ['hero', 'ทำสิ่งเดิมทุกวันจนครบ สุดท้ายมันก็ติดตัวมาถึงสนามล่า'], [by('guard', 'bard'), 'นั่นแหละที่ข้านับถือ']])
   if ((rpg.huntXpToday || 0) > 0) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), `วันนี้ทีมได้ประสบการณ์จากการล่า ${rpg.huntXpToday.toLocaleString()} XP แล้ว`], ['hero', 'ทุกคนที่ออกล่าด้วยกันได้เท่ากัน ใครเลเวลขึ้นก็ได้แต้มสกิลของสายตัวเอง'], [by('guard', 'farmer'), 'ส่วนวินัยในชีวิตจริงยังเป็นพลังกายให้ทีมออกล่าได้มากขึ้นนะ']])

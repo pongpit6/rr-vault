@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { frame, still } from './BattleScene'
 import { MON_BY_ID, MAP_BY_ID, mirrorMon } from '../lib/farmData'
 import { itemName, TREE_BY_ID } from '../lib/farm'
+import { LEGEND_BY_ID } from '../lib/legend'
 import { popDmg, drawDmg, fmtDmg } from './dmgFx'
 import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
@@ -48,10 +49,11 @@ const AMBIENT = {
 const drawAmbient = (g, mapId, layer, now, phase) => drawAmbientList(g, AMBIENT[mapId], layer, now, phase, { W, GY, still })
 const MON_H = { normal: 64, elite: 80, boss: 100 }
 /** which chance skill gets the cast animation when several fired in one fight */
-const CAST_ORDER = ['meteor', 'revive', 'storm', 'hawk', 'bless']
+const CAST_ORDER = ['lg_dawn', 'lg_quake', 'meteor', 'revive', 'storm', 'hawk', 'bless']
+const skillOf = (id) => TREE_BY_ID[id] || LEGEND_BY_ID[id]
 /** a looping effect sheet frame (fx_*_anim) or a still */
 const fxFrame = (name, i) => frame(`${name}_anim`, i) || still(name)
-;['fx_slash', 'fx_hit', 'fx_arrow', 'fx_orb', 'fx_meteor', 'fx_aura', 'fx_star'].forEach(still)
+;['fx_slash', 'fx_hit', 'fx_arrow', 'fx_orb', 'fx_meteor', 'fx_aura', 'fx_star', 'fx_dawn', 'fx_unison', 'fx_tome', 'fx_trail'].forEach(still)
 /** steady skill per member (drawn as a faint aura when ranked) */
 const STEADY = { knight: 'blade', mage: 'arcane', ranger: 'eye', healer: 'bless' }
 /** RO-style skill banner over the caster: pops in, holds, fades */
@@ -70,11 +72,11 @@ const SLOT = { ranger: 0, mage: 1, healer: 2, knight: 3 } // the hero stands at 
  * (sword, staff light, fireball, arrow), the monster flashes and shakes, damage pops up,
  * then it falls and its drops float up (or it strikes back when the party loses).
  */
-export default function FarmScene({ mapId, party = [], shadows = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {} }) {
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {} }) {
   const cv = useRef(null)
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, recent, live, onMon, power, skills }
+  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -98,7 +100,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
   }, [])
 
   function draw(g, now, dt) {
-    const s = S.current, { mapId, party, hue, shadows, recent, live } = P.current
+    const s = S.current, { mapId, party, hue, shadows, parallel = [], recent, live } = P.current
     // nothing new and no stamina: replay the last fights (or train on a dummy) so the party never just stands there
     if (!s.cur && !s.queue.length) {
       if (!s.idleSince) s.idleSince = now
@@ -111,8 +113,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
     if (!s.cur && s.queue.length) {
       const e = s.queue.shift()
       const members = party.filter((p) => p.joined).map((p) => p.id)
-      const cast = CAST_ORDER.find((id) => (e.skills || []).includes(id) && members.includes(TREE_BY_ID[id].member))
-      s.cur = { ...e, shadow: shadows.length && Math.random() < 0.35 ? Math.floor(Math.random() * shadows.length) : -1, t: 0, dur: cast ? 2200 : s.queue.length > 2 ? 650 : 1100, who: cast ? TREE_BY_ID[cast].member : members[Math.floor(Math.random() * members.length)] || 'knight', cast, dmg: 0, hitDone: false }
+      const cast = CAST_ORDER.find((id) => (e.skills || []).includes(id) && members.includes(skillOf(id).member))
+      s.nf = (s.nf || 0) + 1
+      s.cur = { ...e, par: parallel.length ? parallel[s.nf % parallel.length] : null, unison: (e.skills || []).includes('unison') && parallel.length > 1, shadow: shadows.length && Math.random() < 0.35 ? Math.floor(Math.random() * shadows.length) : -1, t: 0, dur: cast ? 2200 : s.queue.length > 2 ? 650 : 1100, who: cast ? skillOf(cast).member : members[Math.floor(Math.random() * members.length)] || 'knight', cast, dmg: 0, hitDone: false }
       s.monId = e.mon; s.bg = e.map || s.bg
       P.current.onMon?.(e.mon)
     }
@@ -147,6 +150,29 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
         popDmg(s.dmg, fmtDmg((P.current.power || 50) * (0.3 + Math.random() * 0.2)), mx0 + 46, GY - 70, 'sky', 60)
       }
     })
+    // parallel selves (language degrees): one steps out of a portal per fight and strikes; all four at once for the four-world strike
+    {
+      const show = c?.unison ? parallel : c?.par ? [c.par] : parallel.length ? [parallel[(s.nf || 0) % parallel.length]] : []
+      show.forEach((id, i) => {
+        const SZ = 50, x0 = c?.unison ? 150 + i * 34 : 226, y = GY - 6 - SZ
+        const fade = !c ? 0.85 : k0 < 0.12 ? k0 / 0.12 : k0 > 0.9 ? (1 - k0) / 0.1 : 1
+        const lunge = c && k > 0.28 && k < 0.62, a = lunge ? (k - 0.28) / 0.34 : 0
+        const x = x0 + (lunge ? Math.sin(a * Math.PI) * (W - 120 - x0) : 0)
+        if (c && (k0 < 0.18 || k0 > 0.86)) { const po = fxFrame('fx_portal', Math.floor(now / 70) + i); if (po) { g.globalAlpha = 0.9; g.drawImage(po, Math.round(x0 - 4), y - 4, SZ + 8, SZ + 8); g.globalAlpha = 1 } }
+        const fi = lunge ? Math.floor(a * 8.99) : Math.floor(now / 180 + i) % 6
+        const im = frame(lunge ? `${id}_atk` : `${id}_idle`, fi, 'normal', 0)
+        if (im) { g.globalAlpha = Math.max(0, fade); g.drawImage(im, Math.round(x), y, SZ, SZ); g.globalAlpha = 1 }
+        if (lunge && a > 0.45 && !(c.parHit || {})[i]) {
+          c.parHit = { ...(c.parHit || {}), [i]: true }
+          const sl = still('fx_slash'); if (sl) s.fx.push({ kind: 'img', im: sl, x: W - 80, y: GY - 44, life: 260 })
+          popDmg(s.dmg, fmtDmg((P.current.power || 50) * (c.unison ? 0.6 : 0.35) * (0.8 + Math.random() * 0.4)), W - 74, GY - 74 - i * 8, 'gold', 40 + i * 70)
+        }
+      })
+      if (c?.unison) {
+        if (k0 < 0.3) banner(g, 'ท่าร่วมสี่โลก!!', 200, GY - 70, k0 / 0.3)
+        if (k > 0.3 && k < 0.75) { const im = still('fx_unison'); if (im) { const z = 60 + Math.sin(k * 20) * 6; g.globalAlpha = 0.95; g.drawImage(im, Math.round(W - 74 - z / 2), Math.round(GY - 50 - z / 2), z, z); g.globalAlpha = 1 } }
+      }
+    }
     // party
     const members = party.filter((p) => p.joined).sort((a, b) => (SLOT[a.id] ?? 0) - (SLOT[b.id] ?? 0)) // back row first, the hero drawn last (in front)
     const pos = {}
@@ -172,7 +198,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
     })
 
     // the skill name over the caster while the circle glows
-    if (casting && pos[c.who]) banner(g, `${TREE_BY_ID[c.cast].name}!!`, pos[c.who].x, pos[c.who].top - 6, k0 / CP)
+    if (casting && pos[c.who]) banner(g, `${skillOf(c.cast).name}!!`, pos[c.who].x, pos[c.who].top - 6, k0 / CP)
     const mon0 = MON_BY_ID[s.monId] || MON_BY_ID[idleMon], mh = MON_H[mon0?.kind] || 64
     const mx = W - mh / 2 - 14, my = GY - mh / 2 // monster centre
     // normal attacks: PixelLab projectiles for ranged members
@@ -194,7 +220,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
       if (c.cast === 'hawk' && k < 0.75) { const a = k / 0.75, im = fxFrame('fx_hawk', Math.floor(now / 60)); const x = a < 0.6 ? -30 + (mx + 30) * (a / 0.6) : mx - (a - 0.6) / 0.4 * 200, y = a < 0.6 ? 30 + (my - 30) * (a / 0.6) : my - (a - 0.6) / 0.4 * 90; if (im) { g.save(); if (a >= 0.6) { g.translate(x, 0); g.scale(-1, 1); g.translate(-x, 0) } g.drawImage(im, Math.round(x - 20), Math.round(y - 20), 40, 40); g.restore() } }
       if (c.cast === 'revive' && k < 0.8) Object.values(pos).forEach((q) => { const im = frame('fx_pillar_anim', fi(k / 0.8)); if (im) { g.globalAlpha = 0.85; g.drawImage(im, Math.round(q.x - 20), GY - 110, 40, 110); g.globalAlpha = 1 } })
       if (c.cast === 'bless' && k < 0.9) Object.values(pos).forEach((q, i) => { const im = fxFrame('fx_halo', Math.floor(now / 80) + i); if (im) g.drawImage(im, Math.round(q.x - 18), Math.round(q.top - 14), 36, 36) })
-      if ((c.cast === 'revive' || c.cast === 'bless') && !c.healDone && k > 0.2) { c.healDone = true; Object.values(pos).forEach((q, i) => popDmg(s.dmg, `+${fmtDmg(pw * 0.2 * (0.8 + Math.random() * 0.4))}`, q.x, q.top, 'heal', i * 80)) }
+      if (c.cast === 'lg_quake' && k > 0.35 && k < 0.9) { const im = frame('fx_quake_anim', fi((k - 0.35) / 0.55)); if (im) g.drawImage(im, Math.round(mx - 44), Math.round(GY - 80), 88, 88) }
+      if (c.cast === 'lg_dawn' && k < 0.9) Object.values(pos).forEach((q, i) => { const im = still('fx_dawn'); if (im) { g.globalAlpha = 0.9 * Math.min(1, (0.9 - k) / 0.2); g.drawImage(im, Math.round(q.x - 20), Math.round(q.top - 26 - Math.sin(k * 3 + i) * 3), 40, 40); g.globalAlpha = 1 } })
+      if ((c.cast === 'revive' || c.cast === 'bless' || c.cast === 'lg_dawn') && !c.healDone && k > 0.2) { c.healDone = true; Object.values(pos).forEach((q, i) => popDmg(s.dmg, `+${fmtDmg(pw * 0.2 * (0.8 + Math.random() * 0.4))}`, q.x, q.top, 'heal', i * 80)) }
     }
 
     // เขตแกนผลึกเวท: the rest of the pack waits in a back row, smaller, glowing (up to 4 behind the one fighting)

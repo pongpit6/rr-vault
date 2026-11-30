@@ -18,6 +18,7 @@ import { traceList } from './TownTraces'
 import { townLines, storyOf, APPRENTICE } from '../lib/townTalk'
 import { townChats, speakers } from '../lib/townChat'
 import { happyBonusChance } from '../lib/farm'
+import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT } from '../lib/prosperity'
 import { MessageCircle, BookOpen } from './px'
 import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice } from '../lib/town'
 
@@ -281,15 +282,52 @@ export default function TownTab({ rpg }) {
         </div>
       </Section>
 
-      <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง">
+      <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<b className="num text-sm" data-testid="happy-now">{T.happiness}%</b>}>
         <div className="space-y-1 text-xs">
           {T.happyParts.map(([k, v]) => <div key={k} className="flex justify-between"><span>{k}</span><span className={`num font-semibold ${v < 0 ? 'text-rose' : 'text-emerald-700'}`}>{v > 0 ? '+' : ''}{v}</span></div>)}
-          <div className="text-[11px] text-slate-500 pt-1">ความสุขยิ่งสูง รายได้รายวันยิ่งมาก (×{T.happyMult.toFixed(2)}) และทุกชั่วโมงมีโอกาส {Math.round(happyBonusChance(T.happiness) * 100)}% ได้พลังกายเพิ่ม +1 · บ้านเยอะเกินอาคารอื่นจะแออัด</div>
+          <div className="flex justify-between border-t-2 border-slate-800/10 pt-1 font-bold"><span>รวม</span><span className="num">{T.happyRaw} → นับเป็นความสุข {T.happiness}% (เต็มที่ 100)</span></div>
+          <div className="px-inner p-2 mt-1 space-y-0.5" data-testid="happy-effects">
+            <div className="text-[10px] font-bold text-slate-500">ความสุข {T.happiness}% ทำให้</div>
+            <div>• รายได้เมืองรายวัน ×{T.happyMult.toFixed(2)} <span className="text-slate-400">(0% = ×0.60 · 100% = ×1.00)</span></div>
+            <div>• ทุกชั่วโมงมีโอกาส {Math.round(happyBonusChance(T.happiness) * 100)}% ได้พลังกายโบนัส +1 <span className="text-slate-400">(100% = 50%)</span></div>
+          </div>
+          <div className="text-[11px] text-slate-500">บ้านมากกว่าอาคารอื่นจะแออัด −3 ต่อหลังที่เกิน</div>
         </div>
       </Section>
+      <ProsperityCard rpg={rpg} T={T} />
 
       <PlotSheet rpg={rpg} sel={sel} onClose={() => setSel(null)} ok={ok} />
     </div>
+  )
+}
+
+/** ความรุ่งเรือง: happiness above 100 keeps counting (prosperity.js) */
+function ProsperityCard({ rpg, T }) {
+  const showToast = useStore((s) => s.showToast)
+  const p = T.prosperity, next = PROSPER_TIERS.find((t) => p < t.at), cv = rpg.caravan
+  return (
+    <Section icon={TrendingUp} title="PROSPERITY · ความรุ่งเรือง" right={<b className="num text-sm" data-testid="prosper-now">{p}</b>}>
+      <div className="text-[11px] text-slate-500 mb-2">ความสุขที่เกิน 100 ไม่หายไปไหน แต่สะสมเป็นความรุ่งเรือง ของตกแต่ง NPC และวัดทุกชิ้นจึงยังมีความหมายแม้ความสุขเต็มแล้ว</div>
+      <div className="px-inner p-2 text-xs mb-2" data-testid="prosper-income">ทุก {PROSPER_STEP} แต้ม รายได้เมือง +1% · ตอนนี้ <b className="text-emerald-700">+{T.prosperPct}%</b> <span className="text-slate-400">(สูงสุด +{PROSPER_MAX_PCT}%)</span></div>
+      <div className="space-y-1.5">{PROSPER_TIERS.map((t, i) => {
+        const on = T.prosperTier > i
+        return <div key={t.at} className={`px-inner p-2 flex items-center gap-2 text-xs ${on ? 'bg-amber-50 ring-2 ring-amber-400' : ''}`} data-testid={`prosper-tier-${i + 1}`}>
+          <span style={{ filter: on ? undefined : 'grayscale(1)', opacity: on ? 1 : 0.5 }}><PxIcon name={t.icon} size={30} /></span>
+          <div className="flex-1 min-w-0"><div className="font-bold">ขั้น {i + 1} · {t.name} <span className="font-normal text-slate-500">({t.at} แต้ม)</span></div><div className="text-slate-600">{t.text}</div></div>
+          {on ? <span className="text-emerald-700 font-bold shrink-0">✓</span> : <span className="text-slate-400 shrink-0 num">อีก {t.at - p}</span>}
+        </div>
+      })}</div>
+      {!next && <div className="text-[11px] text-amber-700 mt-2">ปลดครบทุกขั้นแล้ว · แต้มที่เกินยังเพิ่มรายได้ได้จนถึง +{PROSPER_MAX_PCT}%</div>}
+      {cv && <div className="mt-3" data-testid="caravan">
+        <div className="flex items-center gap-2 mb-1.5"><PxIcon name="pr_cart" size={26} /><b className="text-sm flex-1">คาราวานนักเดินทาง</b><span className="text-[10px] text-slate-500">ของเปลี่ยนทุกวันจันทร์</span></div>
+        <div className="grid grid-cols-3 gap-1.5">{cv.items.map((o) => <div key={o.id} className="px-inner p-1.5 text-center text-[11px]">
+          <div className="grid place-items-center"><PxIcon name={`mat_${o.k}`} size={30} /></div>
+          <div className="font-semibold truncate">{o.name} ×{o.n}</div>
+          <button className="px-btn w-full justify-center !py-0.5 !px-1 text-[10px] mt-1" disabled={o.sold || rpg.fiat < o.price} data-testid={`caravan-buy-${o.k}`}
+            onClick={() => showToast(rpg.buyCaravan(o.id) ? `ได้${o.name} ×${o.n}` : 'FIAT ไม่พอ')}>{o.sold ? 'ซื้อแล้ว' : `${o.price.toLocaleString()} FIAT`}</button>
+        </div>)}</div>
+      </div>}
+    </Section>
   )
 }
 

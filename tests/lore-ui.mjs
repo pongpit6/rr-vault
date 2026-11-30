@@ -53,15 +53,18 @@ for (const width of sizes) {
   }
 
   await load('tree')
-  for (const id of ['blade', 'storm', 'bless', 'revive', 'arcane', 'meteor', 'eye', 'hawk']) {
+  for (const [id, member] of [['blade', 'knight'], ['storm', 'knight'], ['bless', 'healer'], ['revive', 'healer'], ['arcane', 'mage'], ['meteor', 'mage'], ['eye', 'ranger'], ['hawk', 'ranger']]) {
+    await page.getByTestId('skill-tab-' + member).click()
     await page.getByTestId('lore-open-skills-' + id).click()
     check(await page.getByTestId('lore-skills-' + id).locator('p').isVisible(), 'skill readable')
     await fits(); await quiet(); await close()
   }
-  await page.getByTestId('skill-tree').getByRole('button').filter({ hasText: /^\+ \(/ }).first().click()
+  await page.getByTestId('skill-tab-knight').click()
+  await page.getByTestId('skill-tree').getByRole('button').filter({ hasText: /^อัป/ }).first().click()
   check(await page.evaluate(() => window.__mutations) === 1, 'upgrade still works')
 
   await load('skills')
+  await page.getByTestId('skill-tab-special').click()
   await page.getByTestId('lore-open-lifeSkills-slash').click()
   check(await page.getByTestId('lore-lifeSkills-slash').locator('p').isVisible(), 'life skill readable on touch')
   await fits(); await quiet(); await close()
