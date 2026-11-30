@@ -1,5 +1,7 @@
 import Z1 from './zh1.js'
 import Z2 from './zh2.js'
+import Z3 from './zh3.js'
+import Z4 from './zh4.js'
 // Lesson map for ZH (titles, goals and tasks from the owner's curriculum file). Bodies are added section by section.
 const META = [
 {
@@ -323,7 +325,7 @@ const META = [
 "task": "ฟัง/อ่านข้อมูลใหม่ สนทนา 3–5 นาทีและเขียน/พิมพ์ข้อความ 6–10 ประโยค"
 }
 ]
-const BODY = { ...Z1, ...Z2 }
+const BODY = { ...Z1, ...Z2, ...Z3, ...Z4 }
 export default {
   LANG: 'zh',
   SECTIONS: {"1": "เสียง พินอิน อักษร และตัวตน", "2": "ครอบครัว เวลา สถานที่ และกิจวัตร", "3": "ทำธุระและสื่อสารในเมือง", "4": "ส่วนต่อยอดและการบูรณาการ"},
