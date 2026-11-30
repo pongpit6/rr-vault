@@ -10,7 +10,10 @@ import BattleScene from '../components/BattleScene'
 import { useBattleEvents, SpriteImg, XpBar, ChestCard, sceneProps, Portrait } from '../components/RpgBits'
 import { Avatar, Icon, Money, Sheet } from '../components/ui'
 import { useProfile, useStore } from '../store'
-import { useRpg, REALMS } from '../lib/rpg'
+import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
+
+/** special skills unlocked by real-life milestones */
+const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { SHOP, GEAR_TIERS } from '../lib/party'
 import { money, compact, todayISO, shortDate } from '../lib/format'
 import TownTab, { Wallet, Price } from '../components/TownTab'
@@ -498,7 +501,7 @@ function Achievements({ list }) {
                 : <div className="text-slate-500">ยังไม่ได้รับ</div>}
               {sel.prog && <div className="mt-2"><div className="flex justify-between text-[11px] text-slate-500"><span>ความคืบหน้า</span><span className="num">{Math.min(sel.prog[0], sel.prog[1]).toLocaleString()}/{sel.prog[1].toLocaleString()}</span></div><div className="px-xp !h-2 mt-1"><div style={{ width: `${Math.min(1, sel.prog[0] / sel.prog[1]) * 100}%`, background: '#14b8a6' }} /></div></div>}
             </div>
-            <div className="text-[11px] text-slate-500">{sel.group && sel.group !== 'degree' ? 'ถ้วยฝั่งเกมและดวงชะตาเป็นเกียรติยศอย่างเดียว ไม่ได้ GOLD และ XP (สองอย่างนี้ได้จากวินัยในชีวิตจริงเป็นหลัก)' : 'รางวัล: +3 GOLD และ +50 XP เมื่อได้รับ'}</div>
+            <div className="text-[11px] text-slate-500">{sel.group && sel.group !== 'degree' ? 'ถ้วยฝั่งเกมและดวงชะตาเป็นเกียรติยศอย่างเดียว ไม่ได้ GOLD และ FIAT' : sel.life ? `รางวัล: ${sel.fiat.toLocaleString()} FIAT + แต้มสกิลอิสระ 1${sel.special ? ` + สกิลพิเศษ “${SPECIALS[sel.special].name}” (${SPECIALS[sel.special].text})` : ''}` : 'รางวัล: +3 GOLD และ +100 FIAT เมื่อได้รับ'}</div>
           </div>
         </Sheet>
       )}
@@ -536,13 +539,18 @@ function StatusTab({ rpg, go }) {
       <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
         <Achievements list={rpg.achievements} />
       </Section>
-      <Section icon={Sparkles} title="XP · ที่มาของค่าประสบการณ์">
-        {rpg.xpParts.length ? (
-          <details data-testid="xp-parts"><summary className="cursor-pointer text-sm flex items-center gap-2"><span className="flex-1">รวม <b className="num">{rpg.xpParts.reduce((t, [, v]) => t + v, 0).toLocaleString()}</b> XP · มากสุดจาก{[...rpg.xpParts].sort((a, b) => b[1] - a[1])[0][0]}</span><span className="text-[11px] ui-link">ดูที่มา</span></summary>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs mt-2">{rpg.xpParts.map(([label, v]) => <div key={label} className="flex justify-between gap-1"><span className="text-slate-600 truncate">{label}</span><span className="px-font text-[9px] text-amber-600 shrink-0">+{v}</span></div>)}</div>
-          </details>
-        ) : <div className="text-sm text-slate-500">เริ่มบันทึกรายการเพื่อรับ XP แรก</div>}
-        <div className="text-[11px] text-slate-500 mt-2">XP ส่วนใหญ่มาจากชีวิตจริง (บันทึกรายการ จ่ายหนี้ ออม ลงทุน นิสัย หนังสือ คำศัพท์) · การล่าให้ชนะตัวละ 1 สูงสุดวันละ 30 · ทุกเลเวลได้แต้มสกิล 1 แต้ม (หีบวินัยให้เพิ่มอีก 1–2)</div>
+      <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">
+        <div className="space-y-1.5" data-testid="member-levels">
+          {rpg.party.map((p) => (
+            <div key={p.id} className={`flex items-center gap-2 text-xs ${p.joined ? '' : 'opacity-50'}`}>
+              <span className="w-20 truncate font-semibold">{p.name}</span><span className="px-font text-[9px] w-10">Lv.{p.lv}</span>
+              <div className="flex-1"><XpBar into={p.into} need={p.need} /></div>
+              <span className="text-[10px] text-slate-500 w-24 text-right num">{p.into.toLocaleString()}/{p.need.toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+        {LIFE_SPECIALS(rpg).length > 0 && <div className="mt-2 text-xs"><b>สกิลพิเศษจากชีวิตจริง:</b> {LIFE_SPECIALS(rpg).map((x) => `${x.name} (${x.text})`).join(' · ')}</div>}
+        <div className="text-[11px] text-slate-500 mt-2">EXP ได้จากการล่า: ทุกคนที่อยู่ในทีมได้ XP ของทุกตัวที่ชนะ · ใครเลเวลอัปได้แต้มสกิล 1 แต้มของสายตัวเอง · เลเวลฮีโร่ใช้เปิดแผนที่ ช่องของติดตัว และช่องทหารเงา · วินัยในชีวิตจริงให้พลังกายสำหรับออกล่า และให้รางวัลผ่าน Achievement (FIAT แต้มสกิลอิสระ และสกิลพิเศษ)</div>
       </Section>
     </div>
   )

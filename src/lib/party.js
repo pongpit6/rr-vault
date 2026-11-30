@@ -3,6 +3,7 @@
  * Nothing here is random: every line in the log points back to a transaction or a milestone.
  */
 import { freeSkin } from './hero'
+import { levelFromXp, xpAt } from './levels'
 import { SKIN_PERK } from './town'
 import { money, round2, todayISO } from './format'
 
@@ -74,7 +75,7 @@ export const PET_DEFAULT = { id: 'pet_fox', name: 'จิ้งจอกมิ�
 /* ---------------- compute ---------------- */
 const localDay = (iso) => { if (!iso) return null; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-export function computeParty({ growthG = {}, accounts, txns, summary, portfolio, settings, catById = {}, level, into, need, streak, bestStreak, goodMonths, months, data, privacy }) {
+export function computeParty({ growthG = {}, accounts, txns, summary, portfolio, settings, catById = {}, level, into, need, streak, bestStreak, goodMonths, months, data, privacy, farm = {} }) {
   const accById = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const isType = (id, ...types) => types.includes(accById[id]?.type)
   const invTotal = round2((summary.byType.invest || 0) + (portfolio?.value || 0))
@@ -109,7 +110,11 @@ export function computeParty({ growthG = {}, accounts, txns, summary, portfolio,
     mage: (() => { const r = tableLevel(invTotal, MONEY_LV); return { ...r, nextText: r.next ? `เงินลงทุนรวมถึง ${money(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
     ranger: (() => { const lv = 1 + Math.floor(bestStreak / 5) + goodMonths * 2; const nx = (Math.floor(bestStreak / 5) + 1) * 5; return { lv, pct: (bestStreak % 5) / 5, nextText: `บันทึกต่อเนื่องให้ถึง ${nx} วัน (ตอนนี้ ${streak} วัน) หรือออมให้ได้ 20% อีก 1 เดือน` } })(),
   }
-  const party = MEMBERS.map((m) => ({ ...m, joined: !!(cond[m.id] || joinedData[m.id]), joinedAt: joinedData[m.id] || null, ready: cond[m.id], ...lvOf[m.id] }))
+  // levels now come from hunting (levels.js): each member starts from the level they had under the old real-life rules
+  // (frozen in farm.lvBase the first time the farm is saved) and adds the XP of every win they take part in (farm.mxp)
+  const lvBase = Object.fromEntries(MEMBERS.map((m) => [m.id, farm.lvBase?.[m.id] ?? xpAt(Math.max(1, lvOf[m.id].lv || 1), lvOf[m.id].pct || 0)]))
+  const huntLv = Object.fromEntries(MEMBERS.map((m) => { const x = levelFromXp(lvBase[m.id] + (farm.mxp?.[m.id] || 0)); return [m.id, { lv: x.level, into: x.into, need: x.need, pct: x.into / x.need, nextText: `อีก ${(x.need - x.into).toLocaleString()} XP จากการล่า` }] }))
+  const party = MEMBERS.map((m) => ({ ...m, joined: !!(cond[m.id] || joinedData[m.id]), joinedAt: joinedData[m.id] || null, ready: cond[m.id], ...huntLv[m.id] }))
   const pm = Object.fromEntries(party.map((p) => [p.id, p]))
   const newlyJoined = party.filter((p) => p.id !== 'knight' && p.ready && !joinedData[p.id]).map((p) => p.id)
 
@@ -161,7 +166,7 @@ export function computeParty({ growthG = {}, accounts, txns, summary, portfolio,
   const decos = { deco_flowers: !!tdec.flowers, deco_lanterns: !!tdec.lamp, deco_banner: !!tdec.banner }
 
   const log = buildLog({ txns, accById, catById, pm, gearBy, has, data, privacy, avgDaily: avgExp / 30, summary })
-  return { party, newlyJoined, gear, gearBy, skills, owned, equip, pet, skin, decos, log, totals: { debtPaid, reserveIn, investIn, savingIn, incomes, invTotal, emergencyMonths } }
+  return { party, lvBase, newlyJoined, gear, gearBy, skills, owned, equip, pet, skin, decos, log, totals: { debtPaid, reserveIn, investIn, savingIn, incomes, invTotal, emergencyMonths } }
 }
 
 /* ---------------- adventure log ---------------- */
@@ -219,7 +224,7 @@ function buildLog({ txns, accById, catById, pm, gearBy, has, data, privacy, avgD
   }
   // milestones kept in the rpg item
   for (const [id, at] of Object.entries(data.joined || {})) if (pm[id]) push(localDay(at), { at, who: id, icon: '✨', tone: 'gold', text: `${pm[id].name} ${pm[id].role.split(' ')[0]} เข้าร่วมปาร์ตี้แล้ว!` })
-  for (const l of data.levels || []) push(localDay(l.at), { at: l.at, who: 'knight', icon: '⬆️', tone: 'gold', text: `เลเวลอัป! ปาร์ตี้ขึ้นเป็นเลเวล ${l.lv}` })
+  for (const l of data.levels || []) push(localDay(l.at), { at: l.at, who: 'knight', icon: '⬆️', tone: 'gold', text: `เลเวลอัป! ${l.who ? '' : 'ฮีโร่'}ขึ้นเป็นเลเวล ${l.lv}` })
   for (const r of data.realms || []) push(localDay(r.at), { at: r.at, who: 'knight', icon: '🗺️', tone: 'gold', text: r.down ? `ถอยกลับไปที่ “${r.name}” — มูลค่าสุทธิลดลง` : `เดินทางถึง “${r.name}”!` })
   for (const [id, at] of Object.entries(data.unlocked || {})) push(localDay(at), { at, who: 'knight', icon: '🏅', tone: 'gold', text: `ได้รับฉายา “${ACH_NAMES[id] || id}”` })
   for (const c of data.chestLog || []) push(localDay(c.at), { at: c.at, who: 'pet', icon: '🎁', tone: 'gold', text: `เปิดหีบสมบัติรายวัน${c.rare ? ' (หายาก!)' : ''}`, amount: c.ccy === 'fiat' ? `+${c.gain} FIAT` : `+${c.gain * 10} FIAT` })

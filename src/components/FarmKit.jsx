@@ -8,12 +8,12 @@ import FarmScene from './FarmScene'
 import CardAlbum from './CardAlbum'
 import HuntFull from './HuntFull'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct } from '../lib/cards'
-import { glowBoosted, tierInfo } from '../lib/rarity'
+import { glowBoosted } from '../lib/rarity'
 import { TierChip, DropList, TierFrame } from './Rarity'
 import { useStore } from '../store'
 import { LANG_TH } from '../lib/course'
 import ItemGrid, { DetailHead } from './ItemGrid'
-import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_PER_WIN, HUNT_XP_DAY } from '../lib/farm'
+import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND } from '../lib/farm'
 import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMon, toggleFaceFix, faceFixes, clearFaceFixes } from '../lib/farmData'
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
@@ -115,7 +115,7 @@ function Hunt({ rpg }) {
       <AwayCard rpg={rpg} />
       <Energy rpg={rpg} />
       <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
-        <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะได้ XP ตัวละ {HUNT_XP_PER_WIN} สูงสุดวันละ {HUNT_XP_DAY} (วันนี้ {rpg.huntXpToday}/{HUNT_XP_DAY}) · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
+        <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
         <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
           {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
         </div>
@@ -525,21 +525,21 @@ export function SkillTree({ rpg }) {
   const showToast = useStore((s) => s.showToast)
   const f = rpg.farm, bag = f.bag || {}
   return (
-    <Card icon={Sparkles} title="SKILL TREE · ต้นไม้สกิล" testid="skill-tree" right={<span className="text-[11px]">แต้มเหลือ <b>{rpg.skillPts}</b></span>}>
-      <div className="text-[11px] text-slate-500 mb-2">ได้ 1 แต้มทุกเลเวล + จากหีบวินัย · ขั้น 4–5 ใช้หน้าคัมภีร์และหมึกเวท ขั้น 5 ใช้ดาวแห่งวินัย · ทุกสกิลทำงานเอง ไม่ต้องกด · สกิลแบบมีโอกาสใช้มานาจากวินัยวันนี้ · สกิลของเพื่อนร่วมทีมทำงานเมื่อเขาเข้าทีมแล้ว</div>
+    <Card icon={Sparkles} title="SKILL TREE · ต้นไม้สกิล" testid="skill-tree" right={<span className="text-[11px]">แต้มอิสระ <b data-testid="free-pts">{rpg.freePts}</b></span>}>
+      <div className="text-[11px] text-slate-500 mb-2">ตัวละครแต่ละคนได้ 1 แต้มทุกเลเวลของตัวเอง ใช้ได้เฉพาะสายตัวเอง · แต้มอิสระ (จากหีบวินัยและ Achievement ชีวิตจริง) ใช้กับสายไหนก็ได้ · ขั้น 4–5 ใช้หน้าคัมภีร์และหมึกเวท ขั้น 5 ใช้ดาวแห่งวินัย · ทุกสกิลทำงานเอง ไม่ต้องกด · สกิลแบบมีโอกาสใช้มานาจากวินัยวันนี้</div>
       <div className="space-y-1.5">
         {TREE.map((t) => {
           const r = f.skills?.[t.id] || 0, c = rankCost(r + 1)
-          const member = rpg.party.find((p) => p.id === t.member)
+          const member = rpg.party.find((p) => p.id === t.member), pts = (rpg.memberPts?.[t.member] || 0) + rpg.freePts
           return (
             <div key={t.id} className={`px-inner p-2 flex items-center gap-2 ${member?.joined ? '' : 'opacity-60'}`}>
               <Emo k={t.icon} size={30} />
-              <div className="flex-1 min-w-0 text-xs"><div className="font-semibold text-sm">{t.name} <span className="text-slate-400 font-normal">{member?.name} · {t.kind === 'chance' ? `ทำงานเองตามโอกาส · ใช้ ${t.mana} มานาเมื่อทำงาน` : 'ทำงานตลอด'}</span></div>
+              <div className="flex-1 min-w-0 text-xs"><div className="font-semibold text-sm">{t.name} <span className="text-slate-400 font-normal">{member?.name} Lv.{member?.lv} · แต้ม {rpg.memberPts?.[t.member] || 0} · {t.kind === 'chance' ? `ทำงานเองตามโอกาส · ใช้ ${t.mana} มานาเมื่อทำงาน` : 'ทำงานตลอด'}</span></div>
                 <div className="flex flex-wrap items-center gap-x-2"><div className="text-slate-600">{r ? t.text(r) : `ขั้น 1: ${t.text(1)}`}</div>
                   <LoreButton category="skills" id={t.id} title={t.name} art={<Emo k={t.icon} size={56} />} description={r ? t.text(r) : `ขั้น 1: ${t.text(1)}`} label="ที่มาวิชา" />
                 </div>
                 <div className="flex gap-0.5 mt-0.5">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}</div></div>
-              {r < 5 && <button className="px-btn !py-1 text-xs shrink-0" disabled={rpg.skillPts < c.pts || (c.page && (bag.page || 0) < c.page) || (c.ink && (bag.ink || 0) < c.ink) || (c.star && (bag.star || 0) < c.star)}
+              {r < 5 && <button className="px-btn !py-1 text-xs shrink-0" disabled={pts < c.pts || (c.page && (bag.page || 0) < c.page) || (c.ink && (bag.ink || 0) < c.ink) || (c.star && (bag.star || 0) < c.star)}
                 onClick={() => showToast(rpg.rankUp(t.id) ? `${t.name} ขั้น ${r + 1}` : 'แต้มหรือวัสดุไม่พอ')}>+ ({c.pts}{c.page ? ` · คัมภีร์ ${c.page} · หมึก ${c.ink}` : ''}{c.star ? ' · ดาว 1' : ''})</button>}
             </div>
           )
