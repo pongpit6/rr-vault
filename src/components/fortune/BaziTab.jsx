@@ -3,7 +3,7 @@ import { Sheet } from '../ui'
 import { PxIcon } from '../px'
 import {
   natal, STEMS, BRANCHES, STEM_TH, STEM_PIN, BRANCH_PIN, ZODIAC, ZODIAC_ICON, EL, EL_ICON, EL_COLOR, stemEl, BRANCH_EL, GOD, GOD_TH, RATE, rate, hoursOf,
-  luckPillars, yearPillar, lichun, dayIdx, pillarName,
+  luckPillars, yearPillar, lichun, dayIdx, pillarName, pillarsAt, branchRel, stemRel, godOf,
 } from '../../lib/fortune/bazi'
 import { DM_TEXT, GOD_TEXT, PALACE, EL_ADVICE, STRENGTH_TEXT, STRUCT_TEXT } from '../../lib/fortune/baziText'
 import { thDT } from './TaksaTab'
@@ -155,6 +155,78 @@ function RateSheet({ N, item, onClose }) {
   )
 }
 
+
+/* ---------- ดวงสี่เสาตอนนี้ (流): the year, month, day and hour pillars right now, each read against your natal pillars ---------- */
+const NOW_KEYS = [['hour', 'เสายามนี้', 'ยาม'], ['day', 'เสาวันนี้', 'วัน'], ['month', 'เสาเดือนนี้', 'เดือน'], ['year', 'เสาปีนี้', 'ปี']]
+const AREA = { year: 'ครอบครัว ผู้ใหญ่ และสังคมรอบตัว', month: 'งาน รายได้ และสภาพแวดล้อมรอบตัว', day: 'ตัวคุณเองและคนใกล้ชิด/คู่ครอง', hour: 'แผนระยะยาว ผลงาน และคนรุ่นถัดไป' }
+const REL_HINT = {
+  '沖': 'มีแรงขยับหรือเปลี่ยนแปลง ควรคุยให้ชัดและไม่ตัดสินใจเร็วเกินไป',
+  '六合': 'ประสานกันดี ตกลงและร่วมมือได้ง่ายขึ้น',
+  '半合': 'มีแรงหนุนบางส่วน ทำเรื่องที่เริ่มไว้ให้คืบได้',
+  '會': 'ธาตุเดียวกันมารวมตัว เรื่องนี้จะเด่นขึ้น',
+  '害': 'ระวังความเข้าใจผิดเล็ก ๆ หรือคำพูดที่ถูกตีความผิด',
+  '破': 'แผนเดิมอาจต้องปรับบางส่วน เช็กรายละเอียดอีกรอบ',
+  '刑': 'ระวังแรงกดดันหรือข้อผูกมัดที่รับไว้เร็วเกินไป',
+  '自刑': 'ระวังคิดวนหรือกดดันตัวเองเกินจำเป็น',
+  '合': 'ดึงความสนใจเข้าหากัน เหมาะกับการร่วมมือ',
+}
+function NowSheet({ N, cur, onClose }) {
+  if (!cur) return null
+  const s = cur.c % 10, b = cur.c % 12, god = godOf(N.dm, s), r = rate(N, cur.c, { label: cur.what })
+  const se = stemEl(s), be = BRANCH_EL[b]
+  const word = (e) => (N.fav.includes(e) ? 'ธาตุที่ช่วยคุณ' : N.unfav.includes(e) ? 'ธาตุที่ควรอ่านอย่างระวัง' : 'ธาตุกลาง ๆ สำหรับผังคุณ')
+  const hits = N.pillars.map((p) => ({ p, rels: [...branchRel(b, p.b).map((x) => ({ ...x, on: 'กิ่ง', a: BRANCHES[b], z: BRANCHES[p.b] })), ...stemRel(s, p.s).map((x) => ({ ...x, on: 'ก้าน', a: STEMS[s], z: STEMS[p.s] }))] }))
+  const ev = eventsOf(N, cur.c, cur.what)
+  return (
+    <Sheet open onClose={onClose} title={`${cur.label} ${pillarName(cur.c)}`}>
+      <div className="space-y-3 text-sm" data-testid="now-sheet">
+        <div className="flex items-center gap-2 text-xs"><span className="flex-1 text-slate-500">ปี{ZODIAC[b]} · {cur.sub}</span><Chip lvl={r.lvl} /></div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="px-inner p-2.5 text-center"><Stem s={s} size={36} /><div className="text-[11px] mt-1">{STEM_TH[s]} · {word(se)}</div><div className="text-[11px] text-slate-500">ต่อคุณคือ {GOD_TH[god]} ({GOD[god]})</div></div>
+          <div className="px-inner p-2.5 text-center"><div className="flex justify-center items-center gap-1"><Branch b={b} size={36} /><PxIcon name={ZODIAC_ICON[b]} size={28} /></div><div className="text-[11px] mt-1">ธาตุ{EL[be]} · {word(be)}</div></div>
+        </div>
+        <div className="px-inner p-3 text-xs leading-relaxed"><b>{GOD_TH[god]} ({GOD[god]}) เข้ามาในช่วง{cur.what}นี้:</b> {GOD_TEXT[god].period}</div>
+        <div>
+          <div className="text-[11px] font-bold text-slate-500 mb-1">เสานี้ส่งผลกับเสาไหนของคุณ</div>
+          <div className="space-y-1.5" data-testid="now-hits">{hits.map(({ p, rels }) => (
+            <div key={p.key} className={`px-inner p-2 text-xs ${rels.some((x) => x.w < 0) ? 'border-l-4 !border-l-orange-400' : rels.length ? 'border-l-4 !border-l-emerald-500' : ''}`} data-testid={`now-hit-${p.key}`}>
+              <div className="flex items-center gap-1.5"><b>{PALACE[p.key].th}เกิด {p.name}</b><span className="text-slate-500">· เรื่อง{AREA[p.key]}</span></div>
+              {rels.length ? rels.map((x, i) => <div key={i} className="mt-0.5"><span className="font-semibold" style={{ color: x.w < 0 ? '#ea580c' : '#16a34a' }}>{x.on} {x.a} {x.t} {x.z}</span> — {REL_HINT[x.zh] || ''}</div>)
+                : <div className="text-slate-400 mt-0.5">ไม่มีปฏิกิริยาโดยตรงกับเสานี้</div>}
+            </div>
+          ))}</div>
+        </div>
+        {ev.length > 0 && <div className="space-y-1.5"><div className="text-[11px] font-bold text-slate-500">เกณฑ์พิเศษที่เข้าในช่วงนี้</div>{ev.map((e, i) => <EventBox key={i} e={e} small />)}</div>}
+      </div>
+    </Sheet>
+  )
+}
+function NowPillars({ N }) {
+  const [sel, setSel] = useState(null)
+  const P = pillarsAt(Date.now(), true)
+  const list = NOW_KEYS.map(([k, label, what]) => ({ k, label, what, c: P[k], sub: { hour: 'เปลี่ยนทุก 2 ชั่วโมง', day: 'เปลี่ยนตอน 23:00', month: 'เปลี่ยนที่สารท (節)', year: 'เปลี่ยนที่ลิบชุน' }[k] }))
+  return (
+    <section className="px-card p-4" data-testid="bazi-now">
+      <div className="flex items-center gap-2 mb-1"><PxIcon name="CalendarClock" size={22} /><b className="text-sm">ดวงสี่เสาตอนนี้ (流)</b><span className="ml-auto text-[11px] text-slate-500">แตะเสาเพื่อดูผลกับผังเกิด</span></div>
+      <div className="text-[11px] text-slate-500 mb-2">ปี เดือน วัน และยามที่กำลังเดินอยู่ เทียบกับดวงสี่เสาของคุณด้านบน</div>
+      <div className="grid grid-cols-4 gap-2">{list.map((x) => {
+        const s = x.c % 10, b = x.c % 12, r = rate(N, x.c, { label: x.what }), hit = N.pillars.some((p) => branchRel(b, p.b).length || stemRel(s, p.s).length)
+        return (
+          <button key={x.k} onClick={() => setSel(x)} className="px-inner p-2 text-center relative" data-testid={`now-${x.k}`}>
+            <div className="text-[10px] text-slate-500">{x.label}</div>
+            <div className="text-[10px] h-4 truncate">{GOD[godOf(N.dm, s)]}</div>
+            <Stem s={s} size={30} /><div className="flex justify-center"><PxIcon name={EL_ICON[stemEl(s)]} size={16} /></div>
+            <Branch b={b} size={30} /><div className="flex justify-center"><PxIcon name={ZODIAC_ICON[b]} size={22} /></div>
+            <div className="mt-1 flex justify-center"><Chip lvl={r.lvl} small /></div>
+            {hit && <span className="absolute top-1 right-1 w-2 h-2 bg-amber-500" title="มีปฏิกิริยากับผังเกิด" />}
+          </button>
+        )
+      })}</div>
+      <NowSheet N={N} cur={sel} onClose={() => setSel(null)} />
+    </section>
+  )
+}
+
 /** BaZi page sections: the overview stays on top, the rest is split so the page stays short */
 const BAZI_SECS = [['today', 'วันนี้', 'Sun'], ['chart', 'ผังดวง', 'ft_yinyang'], ['cal', 'ปฏิทิน', 'CalendarDays'], ['long', 'ระยะยาว', 'History']]
 export default function BaziTab({ birth, onEdit }) {
@@ -226,6 +298,7 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="text-[11px] text-slate-500 mt-2">เกิด {thDT(N.ms, N.known)} · ปีเปลี่ยนที่ลิบชุน เดือนเปลี่ยนที่สารท 節 วันเปลี่ยน 23:00 ตามเวลาไทย</div>
       </section>
 
+      <NowPillars N={N} />
       <section className="px-card p-4 space-y-3" data-testid="bazi-read">
         <div className="flex items-center gap-2"><Stem s={N.dm} size={30} /><b className="text-sm">ดิถีของคุณ: {STEMS[N.dm]} {STEM_TH[N.dm]}</b></div>
         <div className="text-sm leading-relaxed whitespace-pre-line">{DM_TEXT[N.dm]} ดิถีคือธาตุที่ปาจื้อใช้แทนคุณในผัง</div>
