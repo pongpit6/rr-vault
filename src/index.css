@@ -202,3 +202,16 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @keyframes tierShine { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .0); } 50% { box-shadow: 0 0 6px 1px rgba(245, 158, 11, .75); } }
 .tier-shine { animation: tierShine 2.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tier-shine { animation: none; box-shadow: 0 0 4px 1px rgba(245, 158, 11, .6); } }
+
+/* story / lore openers: white pixel frame with a book icon (same frame as relic slots) */
+.lore-ico { border: 2px solid var(--px-ink, #1e293b); background: var(--px-card, #fff); box-shadow: 2px 2px 0 rgb(30 41 59 / .2); }
+.lore-ico:hover, .lore-chip:hover { filter: brightness(.96); }
+.lore-ico:active, .lore-chip:active { transform: translate(1px, 1px); box-shadow: none; }
+.lore-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-top: 2px; padding: 0 6px; border: 2px solid var(--px-ink, #1e293b); background: var(--px-card, #fff); font-size: 11px; font-weight: 600; color: inherit; box-shadow: 2px 2px 0 rgb(30 41 59 / .2); }
+
+/* "read more" actions in the fortune room: a small pixel frame instead of a web-style text link */
+.px-more { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 2px solid var(--px-ink, #1e293b); background: var(--px-card, #fff); font-size: 11px; font-weight: 700; color: inherit; box-shadow: 2px 2px 0 rgb(30 41 59 / .2); }
+.px-more::after { content: '›'; font-size: 13px; line-height: 1; }
+.px-more:active { transform: translate(1px, 1px); box-shadow: none; }
+/* the fortune room follows the pixel look: square chips and boxes (no web-style pills) */
+.fortune-px .rounded, .fortune-px .rounded-sm, .fortune-px .rounded-md, .fortune-px .rounded-lg, .fortune-px .rounded-xl, .fortune-px .rounded-2xl, .fortune-px .rounded-full, .fortune-px .rounded-t, .fortune-px .fortune-status { border-radius: 0 !important; }

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { Segmented } from '../components/ui'
 import { PxIcon } from '../components/px'
 import { BirthSheet, useFortune } from '../components/fortune/FortuneKit'
 import TarotTab from '../components/fortune/TarotTab'
@@ -16,7 +15,7 @@ export default function Fortune({ opt }) {
   const { birth } = useFortune()
   const pick = (t) => { setTab(t); setUi({ fortuneTab: t }) }
   return (
-    <div className="space-y-4" data-testid="fortune-screen">
+    <div className="space-y-4 fortune-px" data-testid="fortune-screen">
       <section className="hero p-5 relative overflow-hidden">
         <div className="flex items-center gap-3">
           <PxIcon name="ft_ball" size={44} />
@@ -30,8 +29,11 @@ export default function Fortune({ opt }) {
           </button>
         </div>
       </section>
-      <Segmented className="ui-subtabs sticky top-0 z-20" value={tab} onChange={pick}
-        options={[{ value: 'bazi', label: 'BaZi' }, { value: 'taksa', label: 'ดาวเสวยอายุ' }, { value: 'tarot', label: 'ไพ่ยิปซี' }]} />
+      <div className="grid grid-cols-3 gap-1.5" role="tablist" data-testid="fortune-tabs">
+        {[['bazi', 'BaZi', 'ft_yinyang'], ['taksa', 'ดาวเสวยอายุ', 'pl_sun'], ['tarot', 'ไพ่ยิปซี', 'tr_back']].map(([v, label, ic]) => (
+          <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => pick(v)} className={`px-tab justify-center ${tab === v ? 'on' : ''}`}><PxIcon name={ic} size={16} /> {label}</button>
+        ))}
+      </div>
       {tab === 'tarot' ? <TarotTab /> : !birth?.date ? (
         <div className="px-card p-5 text-center space-y-3" data-testid="need-birth">
           <PxIcon name="CalendarDays" size={40} />

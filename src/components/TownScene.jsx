@@ -322,6 +322,16 @@ export function drawTown(g, t, now, o = {}) {
       at[sp] = [x, GY + 16 + (k % 3) * 5 - 36]
     })
     const hx2 = HALL_X * 2
+    // ความรุ่งเรือง: bunting from ขั้น 1, gold lanterns, an arch and twinkling confetti at ขั้น 3 (นครตำนาน)
+    if ((t.prosperTier || 0) >= 1) {
+      const bu = still('pr_bunting'); if (bu) for (let x = 0; x < W2; x += 44) g.drawImage(bu, x, 2 + (Math.floor(x / 44) % 2) * 3, 44, 22)
+      if (t.prosperTier >= 3) {
+        const la = still('pr_lantern'), ar = still('pr_goldarch'), cf = still('pr_confetti')
+        if (la) for (let x = 60; x < W2; x += 120) g.drawImage(la, x, 18 + Math.sin(now / 600 + x) * 2, 22, 22)
+        if (ar) g.drawImage(ar, Math.round(hx2 + 70), GY - 52, 56, 56)
+        if (cf) for (let i = 0; i < 3; i++) { const k = ((now / 2600 + i / 3) % 1); g.globalAlpha = 1 - k; g.drawImage(cf, Math.round((i * 397 + now / 40) % W2), Math.round(10 + k * 60), 20, 20); g.globalAlpha = 1 }
+      }
+    }
     const gr = o.growth
     growthAura(g, hx2 + 8, GY + 18, gr?.members?.knight?.stage, MEMBER_COLOR.knight, now, 50)
     ;(o.party || []).forEach((id, k) => growthAura(g, hx2 + 171 + k * 26, GY + 18, gr?.members?.[id]?.stage, MEMBER_COLOR[id] || '#14b8a6', now, 38))

@@ -52,7 +52,7 @@ export default function TaksaTab({ birth, onEdit }) {
   const at = useMemo(() => taksaAt(birthMs, now, bp), [birthMs, bp]) // eslint-disable-line
   const yr = bkkParts(now).y
   const years = useMemo(() => [yr, yr + 1].map((y) => ({ y, list: taksaRange(birthMs, bkkMs(`${y}-01-01`), bkkMs(`${y + 1}-01-01`), bp) })), [birthMs, bp, yr])
-  if (!at) return <div className="px-card p-5 text-sm">วันเกิดอยู่ในอนาคต ตรวจข้อมูลเกิดอีกครั้ง <button className="ui-link" onClick={onEdit}>แก้ไข</button></div>
+  if (!at) return <div className="px-card p-5 text-sm">วันเกิดอยู่ในอนาคต ตรวจข้อมูลเกิดอีกครั้ง <button className="px-more" onClick={onEdit}>แก้ไข</button></div>
   const wd = bkkParts(birthMs).wd
   const lifeSubs = at.mains.slice(0, 8).flatMap((m) => subPeriods(m))
   const Y = 365.2425 * 864e5, ten = lifeSubs.filter((x) => x.end > now && x.start < now + 10 * Y)
@@ -82,7 +82,7 @@ export default function TaksaTab({ birth, onEdit }) {
           <div className="px-inner p-2"><div className="text-slate-500">ดาวแทรก {PLANET[at.sub.planet].name}</div><b>{thDT(at.sub.start)} – {thDT(at.sub.end)}</b><div className="text-slate-500">ถัดไป {PLANET[at.next.planet].name}แทรก ในอีก {left(at.sub.end)}</div></div>
         </div>
         <div className="px-inner p-3"><ReadingTopics rows={taksaTopics(at.main.planet, at.sub.planet, bp)} testid="taksa-current-reading" /></div>
-        <button className="text-xs ui-link" onClick={() => setPair(at.sub)}>ดูที่มาของคำอ่าน</button>
+        <button className="px-more" onClick={() => setPair(at.sub)}>ดูที่มาของคำอ่าน</button>
       </section>
 
       <section className="px-card p-4 space-y-2" data-testid="taksa-chart10">

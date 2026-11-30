@@ -52,7 +52,7 @@ function Detail({ it, l, onPrev, onNext, testid }) {
       </div>
       {it.sub && <div className="text-slate-500">{it.sub}{it.now ? ' · ตอนนี้' : ''}</div>}
       {it.text && <div className="line-clamp-3">{it.text}</div>}
-      {it.onOpen && <button className="ui-link text-[11px]" onClick={it.onOpen} data-testid={`${testid}-open`}>อ่านเต็ม ›</button>}
+      {it.onOpen && <button className="px-more" onClick={it.onOpen} data-testid={`${testid}-open`}>อ่านเต็ม ›</button>}
     </div>
   )
 }

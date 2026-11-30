@@ -46,16 +46,16 @@ export const rankCost = (r) => (r <= 3 ? { pts: 1 } : r === 4 ? { pts: 1, page: 
 
 /* ---------------- relics: villagers make them from materials; they work on their own while hunting ---------------- */
 export const RELICS = [
-  { id: 'rl_sword', npc: 'npc_smith', name: 'ดาบล่าสัตว์', eff: [8, 14, 20], text: (v) => `พลังทีม +${v}%`, need: [{ iron: 4, wood: 4 }, { iron: 8, crystal: 2 }, { iron: 12, crystal: 5, ink: 2 }] },
-  { id: 'rl_shield', npc: 'npc_smith', name: 'โล่ไม้โอ๊ก', eff: [5, 10, 15], text: (v) => `โอกาสไม่แพ้ +${v}%`, need: [{ wood: 6, stone: 4 }, { wood: 10, iron: 4 }, { wood: 14, iron: 8, crystal: 2 }] },
-  { id: 'rl_flask', npc: 'npc_alchemist', name: 'ขวดยาวิเศษ', eff: [15, 11, 8], text: (v) => `ได้ยาฟื้นพลังเองทุก ${v} รอบ`, need: [{ herb: 6, crystal: 1 }, { herb: 10, crystal: 3 }, { herb: 15, crystal: 5, ink: 2 }] },
-  { id: 'rl_dust', npc: 'npc_alchemist', name: 'ผงเรืองแสง', eff: [1, 2, 3], text: (v) => `มานาต่อวัน +${v}`, need: [{ crystal: 2, fiber: 4 }, { crystal: 4, ink: 2 }, { crystal: 6, ink: 4, page: 1 }] },
-  { id: 'rl_badge', npc: 'npc_guild', name: 'ตรานักล่า', eff: [26, 23, 20], text: (v) => `บอสแผนที่ออกเมื่อล่าครบ ${v} ตัว`, need: [{ hide: 4, stone: 4 }, { hide: 8, iron: 4 }, { hide: 12, iron: 6, crystal: 3 }] },
-  { id: 'rl_map', npc: 'npc_guild', name: 'แผนที่ขุมทรัพย์', eff: [3, 6, 10], text: (v) => `โอกาสของหายาก +${v}%`, need: [{ cloth: 3, ink: 1 }, { cloth: 6, ink: 3 }, { cloth: 9, ink: 5, page: 2 }] },
-  { id: 'rl_bag', npc: 'npc_shopgirl', name: 'กระเป๋าใบใหญ่', eff: [10, 20, 30], text: (v) => `โอกาสได้วัสดุชิ้นที่สอง +${v}%`, need: [{ hide: 4, fiber: 4 }, { hide: 8, cloth: 3 }, { hide: 12, cloth: 6, dye: 3 }] },
-  { id: 'rl_cloak', npc: 'npc_shopgirl', name: 'เสื้อคลุมพราง', eff: [5, 8, 10], text: (v) => `เจอหัวหน้าบ่อยขึ้น +${v}% (ดรอปดีกว่า)`, need: [{ cloth: 3, dye: 1 }, { cloth: 6, dye: 3 }, { cloth: 9, dye: 5, feather: 4 }] },
-  { id: 'rl_snack', npc: 'npc_farmer', name: 'ขนมสัตว์ชั้นดี', eff: [5, 10, 15], text: (v) => `สัตว์เลี้ยงคาบของมาเพิ่ม 1 ชิ้น โอกาส ${v}%`, need: [{ fruit: 4, herb: 4 }, { fruit: 8, herb: 6 }, { fruit: 12, herb: 10, feather: 3 }] },
-  { id: 'rl_glasses', npc: 'npc_teacher', name: 'แว่นนักปราชญ์', eff: [1, 1, 2], text: (v) => `แต้มสกิลจากหีบวินัย +${v}`, need: [{ ink: 2, crystal: 1 }, { ink: 4, page: 2 }, { ink: 6, page: 4, star: 1 }] },
+  { id: 'rl_sword', npc: 'npc_smith', name: 'ดาบล่าสัตว์', eff: [8, 14, 20], text: (v) => `พลังทีม +${v}% · ชนะง่ายขึ้นทุกแผนที่`, need: [{ iron: 4, wood: 4 }, { iron: 8, crystal: 2 }, { iron: 12, crystal: 5, ink: 2 }] },
+  { id: 'rl_shield', npc: 'npc_smith', name: 'โล่ไม้โอ๊ก', eff: [5, 10, 15], text: (v) => `โอกาสชนะทุกไฟต์ +${v} แต้ม (เช่น 60% → ${60 + v}%)`, need: [{ wood: 6, stone: 4 }, { wood: 10, iron: 4 }, { wood: 14, iron: 8, crystal: 2 }] },
+  { id: 'rl_flask', npc: 'npc_alchemist', name: 'ขวดยาวิเศษ', eff: [15, 11, 8], text: (v) => `ได้ยาฟื้นพลังฟรี 1 ขวดทุก ${v} ไฟต์ · ยาใช้เองตอนแพ้ เปลี่ยนเป็นชนะ`, need: [{ herb: 6, crystal: 1 }, { herb: 10, crystal: 3 }, { herb: 15, crystal: 5, ink: 2 }] },
+  { id: 'rl_dust', npc: 'npc_alchemist', name: 'ผงเรืองแสง', eff: [1, 2, 3], text: (v) => `มานา +${v} ต่อวัน · มานาทำให้สกิลแบบสุ่มได้ทำงาน`, need: [{ crystal: 2, fiber: 4 }, { crystal: 4, ink: 2 }, { crystal: 6, ink: 4, page: 1 }] },
+  { id: 'rl_badge', npc: 'npc_guild', name: 'ตรานักล่า', eff: [26, 23, 20], text: (v) => `บอสแผนที่ออกทุก ${v} ตัว (ปกติ ${BOSS_AFTER} ตัว)`, need: [{ hide: 4, stone: 4 }, { hide: 8, iron: 4 }, { hide: 12, iron: 6, crystal: 3 }] },
+  { id: 'rl_map', npc: 'npc_guild', name: 'แผนที่ขุมทรัพย์', eff: [3, 6, 10], text: (v) => `ของหายาก +${v} แต้ม (มอนทั่วไป ${RARE_ODDS.normal * 100}% → ${RARE_ODDS.normal * 100 + v}%)`, need: [{ cloth: 3, ink: 1 }, { cloth: 6, ink: 3 }, { cloth: 9, ink: 5, page: 2 }] },
+  { id: 'rl_bag', npc: 'npc_shopgirl', name: 'กระเป๋าใบใหญ่', eff: [10, 20, 30], text: (v) => `ได้วัสดุชิ้นที่ 2: 15% → ${15 + v}% ทุกครั้งที่ดรอปวัสดุ`, need: [{ hide: 4, fiber: 4 }, { hide: 8, cloth: 3 }, { hide: 12, cloth: 6, dye: 3 }] },
+  { id: 'rl_cloak', npc: 'npc_shopgirl', name: 'เสื้อคลุมพราง', eff: [5, 8, 10], text: (v) => `เจอหัวหน้า 10% → ${10 + v}% ต่อไฟต์ · หัวหน้าดรอปวัสดุ ×2`, need: [{ cloth: 3, dye: 1 }, { cloth: 6, dye: 3 }, { cloth: 9, dye: 5, feather: 4 }] },
+  { id: 'rl_snack', npc: 'npc_farmer', name: 'ขนมสัตว์ชั้นดี', eff: [5, 10, 15], text: (v) => `ชนะแต่ละตัว สัตว์เลี้ยงมีโอกาส ${v}% คาบวัสดุมาให้อีก 1 ชิ้น`, need: [{ fruit: 4, herb: 4 }, { fruit: 8, herb: 6 }, { fruit: 12, herb: 10, feather: 3 }] },
+  { id: 'rl_glasses', npc: 'npc_teacher', name: 'แว่นนักปราชญ์', eff: [1, 1, 2], text: (v) => `แต้มสกิลอิสระ +${v} ทุกครั้งที่เปิดหีบวินัย`, need: [{ ink: 2, crystal: 1 }, { ink: 4, page: 2 }, { ink: 6, page: 4, star: 1 }] },
 ]
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map((r) => [r.id, r]))
 export const NPC_INFO = {
@@ -108,7 +108,7 @@ export function chestLoot(chest) {
 
 /* ---------------- workshop ---------------- */
 export const RECIPES = [
-  { id: 'potion', npc: 'npc_alchemist', name: 'ยาฟื้นพลัง', icon: 'Pill', need: { herb: 3 }, gives: "กันแพ้ 1 ครั้ง (ใช้อัตโนมัติ)" },
+  { id: 'potion', npc: 'npc_alchemist', name: 'ยาฟื้นพลัง', icon: 'Pill', need: { herb: 3 }, gives: "ใช้เองตอนแพ้ เปลี่ยนเป็นชนะ 1 ครั้ง" },
   { id: 'kit', npc: 'npc_smith', name: 'ชุดวัสดุก่อสร้าง', icon: 'Hammer', need: { wood: 6, stone: 6, iron: 2 }, gives: "สร้าง/อัปเกรดอาคารครั้งถัดไป ลด FIAT 40%" },
   { id: 'cr_garden', npc: 'npc_smith', name: 'สวนสมุนไพร', icon: 'Sprout', need: { herb: 6, fruit: 4, wood: 4 }, decor: true, gives: "ของตกแต่งเมือง · ความสุข +6" },
   { id: 'cr_totem', npc: 'npc_smith', name: 'เสาโทเท็มนักล่า', icon: 'Trophy', need: { wood: 8, feather: 4, hide: 4 }, decor: true, gives: "ของตกแต่งเมือง · ความสุข +8" },
@@ -167,7 +167,7 @@ export const shadowSlots = (level) => SHADOW_SLOT_LV.filter((l) => level >= l).l
 /** effect totals of the shadow soldiers you field */
 export function shadowFx(f) {
   const fx = {}
-  for (const id of f.shadowWorn || []) { const x = SHADOW_BY_ID[id]; if (x && (f.shadows || {})[id]) fx[x.key] = (fx[x.key] || 0) + x.val }
+  for (const id of f.shadowWorn || []) { const x = SHADOW_BY_ID[id]; if (x && !x.deg && (f.shadows || {})[id]) fx[x.key] = (fx[x.key] || 0) + x.val } // language heroes are parallel selves now (parallel.js), never in a slot
   return fx
 }
 
@@ -200,19 +200,22 @@ const hourRoll = (hourIdx) => { let x = Math.imul(hourIdx ^ 0x9e3779b9, 26544357
 /** the hourly bank right now: what's banked + whole hours since it was last counted (+ the happiness bonus for those hours) */
 export function hourlyOf(f, now = Date.now(), happiness = 0, tarot = null) {
   const h = f.hourly
-  if (!h?.at) return { bank: 0, at: new Date(now).toISOString(), nextIn: HOUR_MS, bonus: 0, bonusToday: 0, tarot: 0 }
+  if (!h?.at) return { bank: 0, at: new Date(now).toISOString(), nextIn: HOUR_MS, bonus: 0, bonusToday: 0, tarot: 0, gained: 0, hourToday: 0, tarotToday: 0 }
   const start = new Date(h.at).getTime(), since = Math.max(0, now - start), gained = Math.floor(since / HOUR_MS)
   const chance = happyBonusChance(happiness), today = new Date(now).toDateString()
-  let bonus = 0, bonusNewToday = 0, tb = 0
+  let bonus = 0, bonusNewToday = 0, tb = 0, hourNewToday = 0, tarotNewToday = 0
   for (let i = 1; i <= gained; i++) {
     const t = start + i * HOUR_MS, hi = Math.floor(t / HOUR_MS)
-    if (hourRoll(hi) < chance) { bonus++; if (new Date(t).toDateString() === today) bonusNewToday++ }
+    const isToday = new Date(t).toDateString() === today
+    if (isToday) hourNewToday++
+    if (hourRoll(hi) < chance) { bonus++; if (isToday) bonusNewToday++ }
     // today's tarot card: a chance every hour (after the draw) for 1–3 free stamina
     const ts = tarot && tarot[new Date(t + 7 * HOUR_MS).toISOString().slice(0, 10)]
-    if (ts && t >= ts.from && hourRoll(hi + 7777) < ts.chance / 100) tb += ts.min + Math.floor(hourRoll(hi + 9191) * (ts.max - ts.min + 1))
+    if (ts && t >= ts.from && hourRoll(hi + 7777) < ts.chance / 100) { const g = ts.min + Math.floor(hourRoll(hi + 9191) * (ts.max - ts.min + 1)); tb += g; if (isToday) tarotNewToday += g }
   }
-  const prevToday = h.bonusDay === today ? h.bonusN || 0 : 0
-  return { bank: (h.bank || 0) + gained + bonus + tb, at: new Date(start + gained * HOUR_MS).toISOString(), nextIn: HOUR_MS - (since % HOUR_MS), bonus, bonusToday: prevToday + bonusNewToday, bonusDay: today, tarot: tb }
+  const same = h.bonusDay === today, prevToday = same ? h.bonusN || 0 : 0
+  return { bank: (h.bank || 0) + gained + bonus + tb, at: new Date(start + gained * HOUR_MS).toISOString(), nextIn: HOUR_MS - (since % HOUR_MS), bonus, bonusToday: prevToday + bonusNewToday, bonusDay: today, tarot: tb, gained,
+    hourToday: (same ? h.hourN || 0 : 0) + hourNewToday, tarotToday: (same ? h.tarotN || 0 : 0) + tarotNewToday }
 }
 /**
  * Character XP comes from hunting: every party member in the team gets the XP of each win.
@@ -272,12 +275,17 @@ function combatKit(day, ctx) {
   const has = (m) => m === 'knight' || ctx.joined.includes(m)
   const rank = (id) => (has(TREE_BY_ID[id].member) ? sk[id] || 0 : 0)
   const proc = (id) => { const t = TREE_BY_ID[id], r = rank(id); if (!r || day.mana + t.mana > manaCap || rnd() >= t.chance(r) * (1 + (fx.card?.proc || 0) / 100) + (fx.shadowProc || 0) / 100) return false; day.mana += t.mana; procs.push(t.name); used.push(id); return true }
-  return { fx, cf, procs, used, rank, proc }
+  return { fx, cf, procs, used, rank, proc, day, manaCap }
 }
 /** the comebacks when a fight is lost (revive skill, blessing, second-chance cards, potions); once = which ones were already used */
 function comeback(f, kit, once = null) {
   const { rank, proc, cf, procs, used } = kit, ok = (k) => !once || !once[k]
   const mark = (k) => { if (once) once[k] = true; return true }
+  const { fx, day, manaCap } = kit
+  // legendary skill (Luna, from meditation / sleeping on time): the first losses of each day become wins
+  if (ok('dawn') && fx.legendDawn && (day.dawn || 0) < fx.legendDawn) { day.dawn = (day.dawn || 0) + 1; procs.push('รุ่งอรุณแห่งสติ'); used.push('lg_dawn'); return mark('dawn') }
+  // the four parallel selves at the doctorate: a chance to strike together (1 mana)
+  if (ok('unison') && fx.legendUnison && day.mana + 1 <= manaCap && rnd() < fx.legendUnison / 100) { day.mana += 1; procs.push('ท่าร่วมสี่โลก'); used.push('unison'); return mark('unison') }
   if (ok('revive') && proc('revive')) return mark('revive')
   if (ok('bless') && rank('bless') && rnd() < rank('bless') * 0.06) { procs.push('พรคุ้มครอง'); used.push('bless'); return mark('bless') }
   if (ok('second') && cf.second && rnd() < cf.second / 100) { procs.push('การ์ดพลิกเกม'); return mark('second') }
@@ -297,17 +305,17 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   if (glow) { add(`t:${mon.id}`, glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1); f.glowDex = { ...(f.glowDex || {}), [mon.id]: (f.glowDex?.[mon.id] || 0) + 1 } } // a glowing one always drops its trophy (common ones doubled)
   else if (mon.kind !== 'normal' || rnd() < (LOOT.trophy + (fx.shadowTrophy || 0) / 100) * (1 + (cf.trophyDrop || 0) / 100)) add(`t:${mon.id}`, 1 + (meteor ? 1 : 0))
   // slot 2: materials (a second piece needs luck)
-  const matChance = (1 + (cf.mat || 0) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
+  const matChance = (1 + ((cf.mat || 0) + (fx.legendMat || 0)) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
   const mat = () => map.mats[Math.floor(rnd() * map.mats.length)]
   // the glow boost applies to common materials only: a rare one picked by a boosted roll is kept 1 time in gm
   const matOk = (k) => gm === 1 || glowBoosted(k) || rnd() < 1 / gm
   if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
   if (proc('hawk')) add(mat(), 1)
   // slot 3: something rare
-  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + (cf.rare || 0) / 100)
+  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + ((cf.rare || 0) + (fx.legendRare || 0)) / 100)
   if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
   // gold shards (very rare) and magic crystals for enhancing gear
-  if (rnd() < LOOT.shard[mon.kind]) add('shard', 1)
+  if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards
   if (rnd() < LOOT.mcrystal[mon.kind] * (1 + (cf.crystal || 0) / 100)) add('mcrystal', 1)
   // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
   if (mon.map !== 'core' && rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } } // the core's own monsters have no cards
@@ -368,7 +376,7 @@ export function fightAran(f, day, ctx) {
   const kit = combatKit(day, ctx), mon = MON_BY_ID.aran, at = ctx.at || new Date(), night = isNight(at)
   let win = rnd() < winChance(ctx.power, mon, kit.fx), meteor = false
   if (!win && kit.proc('meteor')) { win = true; meteor = true }
-  if (!win && comeback(f, kit)) win = true
+  if (!win && comeback(f, kit, { dawn: true, unison: true })) win = true
   potionTick(f, kit)
   f.core = { ...(f.core || {}), aranTries: (f.core?.aranTries || 0) + 1, aranDay: at.toISOString().slice(0, 10) }
   let loot = { drops: {} }
@@ -446,7 +454,7 @@ export function defendRaid(f, raid, ctx) {
     const add = (k, n) => { res.drops[k] = (res.drops[k] || 0) + n; f.bag[k] = (f.bag[k] || 0) + n }
     if (mon.kind !== 'normal' || rnd() < LOOT.trophy) add(`t:${mon.id}`, 1)
     if (rnd() < LOOT.mat) add(map.mats[Math.floor(rnd() * map.mats.length)], 1)
-    if (rnd() < LOOT.shard[mon.kind]) add('shard', 1)
+    if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards
     if (rnd() < LOOT.mcrystal[mon.kind]) add('mcrystal', 1)
   }
   return res

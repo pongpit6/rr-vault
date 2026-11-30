@@ -144,7 +144,7 @@ export default function TarotTab() {
                 <div className="text-lg font-bold leading-tight">{CARD_BY_ID[d.id].en}</div>
                 <div className="text-sm text-slate-600">{CARD_BY_ID[d.id].th} · {d.rev ? 'กลับหัว' : 'ตั้งตรง'}</div>
                 <Luck id={d.id} rev={d.rev} />
-                <button className="text-xs ui-link" onClick={() => setSheet({ id: d.id, rev: d.rev, day: today })}>ดูคำอธิบายเต็ม</button>
+                <button className="px-more" onClick={() => setSheet({ id: d.id, rev: d.rev, day: today })}>ดูคำอธิบายเต็ม</button>
               </div>
             </div>
             <Reading id={d.id} rev={d.rev} />

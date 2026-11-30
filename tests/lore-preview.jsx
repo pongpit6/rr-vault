@@ -35,7 +35,7 @@ const rpg = {
   pet: { id: 'pet_fox', name: 'จิ้งจอกมิ้นต์', sprite: 'pet_fox' }, growth: { pet: { stage: 2, days: 20, nextAt: 30 } },
   party, gear, skills: SKILLS.map(k => ({ ...k, unlocked: true, lockText: 'เกณฑ์เดิม' })),
   farm: { bag: { mcrystal: 10, page: 10, ink: 10, star: 10 }, enh: {}, skills: {}, shadowWorn: [], shadows: { sh_ninja: 1 } },
-  fiat: 10000, gold: 1000, skillPts: 20, shadowSlots: 3,
+  fiat: 10000, gold: 1000, skillPts: 20, freePts: 20, shadowSlots: 3, achievements: [], legends: [],
   owned: { grad_en: true, bday_30: true }, realmNet: 0, realm: { tier: 1 }, vault: { summary: { net: 0 } },
   town: { skinPerk: {}, shopDiscount: 0, town: { hall: 1 }, plots: [{ type: 'farm', lv: 1 }, null], plotCount: 6, count: () => 0 },
   shopPrice: () => ({ fiat: 10, gold: 0 }), afford: () => true, hallPrice: () => ({ fiat: 10, gold: 1 }), buildPrice: () => ({ fiat: 10, gold: 0 }),

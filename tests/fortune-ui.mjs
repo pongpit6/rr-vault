@@ -45,6 +45,7 @@ for (const width of [320, 390, 768, 1280]) {
 
   for (const birth of ['1992-03-11&sex=m', '1990-01-01&sex=f', '2000-12-31&sex=m']) {
     await load('bazi&date=' + birth)
+    await page.getByTestId('bazi-sec-long').click()
     const cards = page.getByTestId('bazi-luck-cards').locator('button')
     check(await cards.count() >= 8, 'luck pillars render')
     await chipsFit('[data-testid="bazi-luck-cards"] > button'); await fits()
@@ -73,6 +74,7 @@ for (const width of [320, 390, 768, 1280]) {
         await page.keyboard.press('Escape')
       }
       check(new Set(texts).size === 3, 'day, year and current hour use their own readings')
+      await page.getByTestId('bazi-sec-cal').click()
       await page.getByTestId('cal-1').click()
       const dayReading = page.getByTestId('bazi-day-reading')
       await hasTopics(dayReading, 'calendar day')
@@ -88,6 +90,7 @@ for (const width of [320, 390, 768, 1280]) {
     }
   }
   await load('bazi&unknown=1')
+  await page.getByTestId('bazi-sec-long').click()
   check(await page.getByTestId('bazi-luck').textContent().then(text => text.includes('ต้องทราบเวลาเกิด')), 'unknown time still explained')
   await fits()
 

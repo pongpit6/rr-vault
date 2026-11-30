@@ -11,6 +11,9 @@ import { useWeather, loadWeather, sceneWeather, thaiEvent, isThaiHoliday, moneyM
 import { doubleDay, decorOnSale } from './festivals'
 import { setHeroStage, setHeroSkin, setPetStage } from './heroStage'
 import { tarotBuff, tarotStam } from './fortune/tarot'
+import { legendState } from './legend'
+import { CARD_SHOP_OFF, LEGEND_STAMINA, caravanOf } from './prosperity'
+import { parallelState, PARALLEL_IDS } from './parallel'
 /** today's tarot card adds its buff on top of the card album (outside the album caps) */
 const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for (const [k, v] of Object.entries(t.fx)) o[k] = Math.round(((o[k] || 0) + v) * 100) / 100; return o }
 import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
@@ -359,6 +362,11 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const lifeAch = { pts: lifeGot.length }
   const specialFx = {}
   for (const a of lifeGot) if (a.special) { const x = SPECIALS[a.special]; specialFx[x.key] = (specialFx[x.key] || 0) + x.val }
+  // legendary skills (real habits) and the parallel selves (language degrees) add to the same fight fx
+  const legends = legendState({ days: habitDays, noSpend: noSpendMarks, logged: new Set(txns.map(loggedDay)), today })
+  const parallel = parallelState(h?.path?.degree || {}, COURSE_LANGS.every((l) => (h?.path?.degree?.[l] || 0) >= 4))
+  for (const L of legends) for (const [k, v] of Object.entries(L.fxv)) specialFx[k] = (specialFx[k] || 0) + v
+  for (const [k, v] of Object.entries(parallel.fx)) specialFx[k] = (specialFx[k] || 0) + v
   const newlyUnlocked = achievements.filter((a) => a.ready && !a.unlockedAt).map((a) => a.id)
   const unlockedCount = achievements.filter((a) => a.unlockedAt || a.ready).length
 
@@ -561,7 +569,8 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const tarot = tarotBuff(fortune)
   const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
-  const energy = { ...energy0, stamina: energy0.stamina + (fxR.shadowStamina || 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
+  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA]].filter(Boolean)
+  const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
   // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
   const spentBy = {}
   for (const [id, r] of Object.entries(farm.skills || {})) { const m = TREE_BY_ID[id]?.member; if (m) spentBy[m] = (spentBy[m] || 0) + [0, 1, 2, 3, 4, 6][r] }
@@ -576,8 +585,8 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const chests = chestsDue({ habits: h, rpg: { noSpendStreak, monthBoss, quests, bosses, budgetMonth: budgetMonthOk ? lmKey : null }, today }).filter((c) => !(farm.chests || {})[c.key])
 
   return {
-    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
-    staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
+    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
+    staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),
     inventory: portfolio.open, portfolioValue: portfolio.value,
     xp, xpParts, ...lv, title: title[1], titleEn: title[2], stats, bosses, quests, achievements, newlyUnlocked,
@@ -813,6 +822,7 @@ export function useRpg() {
     const f = { ...emptyFarm(), ...(fresh().farm || {}) }
     if (f.skillsV !== SKILLS_V) { f.skills = {}; f.skillsV = SKILLS_V }
     if (f.bond > 0) { f.bag = { ...f.bag, fruit: (f.bag.fruit || 0) + f.bond * 2, herb: (f.bag.herb || 0) + f.bond }; f.bond = 0 } // pet treats were retired: their materials come back
+    if ((f.shadowWorn || []).some((id) => PARALLEL_IDS.has(id))) f.shadowWorn = f.shadowWorn.filter((id) => !PARALLEL_IDS.has(id)) // language heroes left the shadow slots: they are parallel selves now
     return f
   }
   const dayOf = (f) => (f.day?.date === todayISO() ? { ...f.day } : { date: todayISO(), runs: 0, mana: 0 })
@@ -854,11 +864,17 @@ export function useRpg() {
       const m = maps[(f.runs || 0) % maps.length]
       // a catch-up replays the fights at the times they happened (one every IDLE_AWAY_MS), so night hunts count as night
       const atMs = away ? Math.min(nowMs, new Date(away).getTime() + (i + 1) * IDLE_AWAY_MS) : nowMs
-      const l = fight(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }, m.id)
+      const fctx = { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }
+      const l = fight(f, day, fctx, m.id)
       logs.push({ ...l, seq: f.runs, at: new Date(atMs).toISOString() })
+      // legendary skill (hero, from exercise): after a win, a chance to strike the next monster for free (no stamina)
+      if (l.win && fx.legendQuake && Math.random() < fx.legendQuake / 100) {
+        const q = fight(f, day, { ...fctx, free: true }, m.id)
+        logs.push({ ...q, free: true, note: ['ปฐพีสะท้าน', q.note].filter(Boolean).join(' · '), skills: ['lg_quake', ...(q.skills || [])], seq: f.runs, at: new Date(atMs).toISOString() })
+      }
     }
     if (!logs.length) return []
-    f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
+    f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday, hourN: hr.hourToday, tarotN: hr.tarotToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
     // character XP: every member in the team gets the XP of each win (library and collected outfits add a %)
     const xpPct = 1 + ((rpg.town.xpBonus || 0) + (rpg.town.skinPerk?.xpPct || 0) + (rpg.specialFx?.xpPct || 0)) / 100
     const gain = Math.round(logs.reduce((t, l) => t + (l.win ? huntXpOf(MON_BY_ID[l.mon], l.glow) : 0), 0) * xpPct)
@@ -874,7 +890,7 @@ export function useRpg() {
     if (away && logs.length >= 2) {
       const drops = {}
       for (const l of logs) for (const [k, v] of Object.entries(l.drops)) drops[k] = (drops[k] || 0) + v
-      f.away = { from: away, to: f.last, n: logs.length, wins: logs.filter((l) => l.win).length, drops, night: logs.filter((l) => l.night).length, moon: logs.some((l) => l.moon), glow: logs.filter((l) => l.glow && l.win).map((l) => l.mon), cards: logs.flatMap((l) => [l.card && { id: l.card.id }, l.glowCard && { id: l.glowCard.id, glow: true }].filter(Boolean)) }
+      f.away = { from: away, to: f.last, stam: { hour: hr.gained, happy: hr.bonus, tarot: hr.tarot }, n: logs.length, wins: logs.filter((l) => l.win).length, drops, night: logs.filter((l) => l.night).length, moon: logs.some((l) => l.moon), glow: logs.filter((l) => l.glow && l.win).map((l) => l.mon), cards: logs.flatMap((l) => [l.card && { id: l.card.id }, l.glowCard && { id: l.glowCard.id, glow: true }].filter(Boolean)) }
     }
     saveFarm(f)
     return logs
@@ -950,14 +966,27 @@ export function useRpg() {
     const open = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok)
     // the stock depends on the album, so it is kept once you buy (a card bought or dropped must not reshuffle the shelf)
     const f = rpg.farm, kept = f.cardShop?.date === sun ? f.cardShop : null, bought = kept?.bought || []
-    return { date: sun, items: (kept?.items || shopCards(sun, open, f)).map((c, i) => ({ ...c, i, sold: bought.includes(i) })) }
+    const off = rpg.town.prosperTier >= 1 ? CARD_SHOP_OFF : 0 // ความรุ่งเรือง ขั้น 1
+    return { date: sun, off, items: (kept?.items || shopCards(sun, open, f)).map((c, i) => ({ ...c, i, sold: bought.includes(i), full: c.price, price: Math.round(c.price * (1 - off / 100)) })) }
   })()
   const buyCard = (i) => {
     const shop = cardShopToday, c = shop?.items[i]
     if (!c || c.sold || fiat < c.price) return null
     const f = F(), res = addCard(f, c.id, c.glow)
-    f.cardShop = { date: shop.date, items: shop.items.map(({ id, glow, price, fresh }) => ({ id, glow, price, fresh })), bought: [...(f.cardShop?.date === shop.date ? f.cardShop.bought || [] : []), i] }
+    f.cardShop = { date: shop.date, items: shop.items.map(({ id, glow, full, fresh }) => ({ id, glow, price: full, fresh })), bought: [...(f.cardShop?.date === shop.date ? f.cardShop.bought || [] : []), i] }
     pay(-c.price, 0, { icon: '🃏', text: `ซื้อการ์ด${c.glow ? 'เรืองแสง' : ''} ${MON_BY_ID[c.id]?.name} จากพ่อค้าวันอาทิตย์` }, { farm: f }); sfx('coin'); return res
+  }
+  /** ความรุ่งเรือง ขั้น 2: the travelling caravan (3 offers a week, each once) */
+  const caravan = (() => {
+    if (rpg.town.prosperTier < 2) return null
+    const week = weekKey(), bought = data.caravan?.week === week ? data.caravan.bought || [] : []
+    return { week, items: caravanOf(week).map((o) => ({ ...o, sold: bought.includes(o.id) })) }
+  })()
+  const buyCaravan = (id) => {
+    const o = caravan?.items.find((x) => x.id === id)
+    if (!o || o.sold || fiat < o.price) return false
+    const f = F(); f.bag = { ...f.bag, [o.k]: (f.bag[o.k] || 0) + o.n }
+    pay(-o.price, 0, { icon: '🛒', text: `ซื้อ${o.name} ×${o.n} จากคาราวานนักเดินทาง` }, { farm: f, caravan: { week: caravan.week, bought: [...(data.caravan?.week === caravan.week ? data.caravan.bought || [] : []), id] } }); sfx('coin'); return true
   }
   /** sell spare copies (only cards already at level 10, or a second glowing card) */
   const sellCard = (id, glow = false) => {
@@ -1067,7 +1096,7 @@ export function useRpg() {
   }, [rpg.newlyUnlocked.join(), rpg.newlyJoined.join(), rpg.level, rpg.realm.tier, rpg.act.free, Math.round(v.summary.net / 1000)]) // eslint-disable-line
 
   const api = {
-    ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
+    ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
     inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, hire, dismiss, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
     bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
