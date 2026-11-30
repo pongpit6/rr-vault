@@ -1,3 +1,4 @@
+import { tierInfo } from '../lib/rarity'
 import { useEffect, useRef } from 'react'
 import { frame, still } from './BattleScene'
 import { MON_BY_ID, MAP_BY_ID, mirrorMon } from '../lib/farmData'
@@ -247,7 +248,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
       if (c && k >= 0.78 && !c.dropDone) {
         c.dropDone = true
         if (c.train) s.fx.push({ kind: 'num', text: 'ซ้อมดี!', x: W - 80, y: GY - 40, life: 1000, color: '#93c5fd' })
-        else if (c.win) Object.entries(c.drops || {}).forEach(([key, v], i) => s.fx.push({ kind: 'num', text: `+${itemName(key)}${v > 1 ? ` ×${v}` : ''}`, x: W - 80, y: GY - 40 - i * 14, life: 1300, color: '#86efac' }))
+        else if (c.win) Object.entries(c.drops || {}).forEach(([key, v], i) => s.fx.push({ kind: 'num', text: `+${itemName(key)}${v > 1 ? ` ×${v}` : ''}`, x: W - 80, y: GY - 40 - i * 14, life: 1300, color: tierInfo(key).light }))
         else s.fx.push({ kind: 'num', text: 'แพ้…', x: 120, y: GY - 70, life: 900, color: '#fca5a5' })
       }
     }

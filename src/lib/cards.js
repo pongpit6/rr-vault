@@ -1,11 +1,11 @@
 /**
  * Collector's Album (สมุดสะสมการ์ด): one card per monster (120) plus one glowing card each.
- * - Cards drop as rarely as gold shards (normal 0.45%, elite 0.9%, boss 1.5% per win); a glowing monster gives ×3 and
- *   has a GLOW_CARD chance of its glowing card.
+ * - Cards drop at 0.1% per win from every monster (CARD_DROP); a glowing monster also has a GLOW_CARD chance (0.1%)
+ *   of its glowing card.
  * - Every card has its own ability (CARD_ABILITY). Copies stack up to level 10: level 1 = the ability's unit,
  *   +10% of it a level, level 10 = 2 × unit (elite ×2, boss ×3). Glowing cards: one level, 3 × unit (× kind).
  * - Copies beyond level 10 (and spare glowing cards) can be sold.
- * - Every Sunday the merchant brings 5 random cards (rarer cards sometimes).
+ * - Every Sunday the merchant brings 5 cards: mostly cards you already own (to level them up), SHOP_NEW of them new.
  */
 import { MAPS, MAP_BY_ID, MON_BY_ID } from './farmData'
 
@@ -43,8 +43,8 @@ export const CARD_MAX = 10
 export const KIND_MULT = { normal: 1, elite: 2, boss: 3 }
 /** a glowing card: its ability at 1.5 × the level-10 value, one level only */
 export const GLOW_CARD_MULT_PCT = 3
-export const CARD_DROP = { normal: 0.0045, elite: 0.009, boss: 0.015 } // same as a gold shard
-export const GLOW_CARD_MULT = 3, GLOW_CARD = 0.25
+export const CARD_DROP = { normal: 0.001, elite: 0.001, boss: 0.001 } // the same for every monster
+export const GLOW_CARD = 0.001 // glowing card, per win against a glowing monster
 export const SELL_RATE = 0.3
 
 /** % bonus of one card at a level */
@@ -83,23 +83,37 @@ export function addCard(f, id, glow = false) {
 }
 
 /* ---------------- the Sunday card merchant ---------------- */
-export const SHOP_ODDS = [['glow', 0.02], ['boss', 0.05], ['elite', 0.15], ['normal', 0.78]]
+/** odds for a card you don't have yet (per slot); the rest are cards you own, to level them up */
+export const SHOP_NEW = 0.05
+const NEW_ODDS = [['glow', 0.02], ['boss', 0.05], ['elite', 0.15], ['normal', 0.78]]
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 /** the Sunday (yyyy-mm-dd, local) of the week a date is in, or null if it is not Sunday */
 export const sundayOf = (d = new Date()) => (d.getDay() === 0 ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null)
-/** 5 cards for a Sunday from the maps you can hunt in (the same on every device) */
-export function shopCards(sunday, openMaps) {
+/**
+ * 5 cards for a Sunday from the maps you can hunt in (seeded by the date, the same on every device).
+ * Each slot: SHOP_NEW chance of a card you don't have; otherwise one you own that can still level up.
+ * With nothing owned to level, the slot falls back to a new card.
+ */
+export function shopCards(sunday, openMaps, f = {}) {
   const r = seeded(Number(sunday.replace(/-/g, ''))), maps = openMaps.length ? openMaps : [MAPS[0]], out = []
+  const mons = maps.flatMap((m) => m.mons), cards = f.cards || {}, glows = f.glowCards || {}
+  const owned = mons.filter((m) => cards[m.id] && cards[m.id] < CARD_MAX).sort((a, b) => (a.id < b.id ? -1 : 1))
   const seen = new Set()
-  for (let i = 0, tries = 0; i < 5 && tries < 60; tries++) {
-    let x = r(), rar = 'normal'
-    for (const [k, p] of SHOP_ODDS) { if (x < p) { rar = k; break } x -= p }
-    const map = maps[Math.floor(r() * maps.length)], kind = rar === 'glow' ? (r() < 0.8 ? 'normal' : r() < 0.7 ? 'elite' : 'boss') : rar
-    const pool = map.mons.filter((m) => m.kind === kind), mon = pool[Math.floor(r() * pool.length)]
-    const key = `${mon.id}${rar === 'glow' ? '*' : ''}`
+  for (let i = 0, tries = 0; i < 5 && tries < 80; tries++) {
+    let c = null
+    if (r() >= SHOP_NEW && owned.length) c = { mon: owned[Math.floor(r() * owned.length)], glow: false }
+    else {
+      let x = r(), rar = 'normal'
+      for (const [k, p] of NEW_ODDS) { if (x < p) { rar = k; break } x -= p }
+      const glow = rar === 'glow', kind = glow ? (r() < 0.8 ? 'normal' : r() < 0.7 ? 'elite' : 'boss') : rar
+      const pool = mons.filter((m) => m.kind === kind && !(glow ? glows[m.id] : cards[m.id]))
+      if (pool.length) c = { mon: pool[Math.floor(r() * pool.length)], glow }
+    }
+    if (!c) continue
+    const key = `${c.mon.id}${c.glow ? '*' : ''}`
     if (seen.has(key)) continue // no two of the same card in one Sunday
     seen.add(key); i++
-    out.push({ id: mon.id, glow: rar === 'glow', price: cardPrice(mon, rar === 'glow') })
+    out.push({ id: c.mon.id, glow: c.glow, price: cardPrice(c.mon, c.glow), fresh: !(c.glow ? glows[c.mon.id] : cards[c.mon.id]) })
   }
   return out
 }

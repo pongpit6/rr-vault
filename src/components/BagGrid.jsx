@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { tierInfo } from '../lib/rarity'
 
 // Inventory grid in the style of classic MMO bags: square slots, item icon, stack count in the corner,
 // empty slots filling the rows. Hover (mouse) shows a name tooltip; tap/click selects the slot and the
@@ -26,12 +27,12 @@ export default function BagGrid({ items, icon, tip, selected, onSelect, minRows 
         {Array.from({ length: total }, (_, i) => {
           const it = items[i]
           if (!it) return <div key={`e${i}`} className="aspect-square rounded-[3px] border border-amber-200 bg-amber-50/60" style={{ boxShadow: 'inset 1px 1px 0 rgba(0,0,0,.08)' }} />
-          const on = selected === it.k
+          const on = selected === it.k, t = tierInfo(it.k) // slot frame in the item's rarity colour
           return (
-            <button key={it.k} onClick={() => onSelect(on ? null : it.k)} data-testid={testid && `${testid}-${it.k.replace(':', '_')}`}
+            <button key={it.k} onClick={() => onSelect(on ? null : it.k)} data-testid={testid && `${testid}-${it.k.replace(':', '_')}`} data-tier={t.en.toLowerCase()}
               onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
-              className={`relative aspect-square rounded-[3px] border grid place-items-center ${on ? 'border-sky-500 bg-sky-50' : 'border-amber-300 bg-amber-50 hover:bg-amber-100'}`}
-              style={{ boxShadow: on ? '0 0 0 2px #0ea5e9' : 'inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(0,0,0,.08)' }}
+              className={`relative aspect-square rounded-[3px] grid place-items-center hover:brightness-95 ${t.rank === 5 && !on ? 'tier-shine' : ''}`}
+              style={{ border: `2px solid ${on ? '#0ea5e9' : t.color}`, background: on ? '#f0f9ff' : t.bg, boxShadow: on ? '0 0 0 2px #0ea5e9' : 'inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(0,0,0,.08)' }}
               aria-label={`${it.name} ×${it.n}`}>
               {icon(it.k, Math.round(cell * 0.68))}
               <span className="absolute right-0.5 bottom-0 text-[10px] font-bold text-white leading-none tabular-nums" style={{ textShadow: '1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000' }}>{it.n > 999 ? '999+' : it.n}</span>
