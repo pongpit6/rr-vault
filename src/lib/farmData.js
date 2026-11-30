@@ -97,8 +97,19 @@ MAPS.forEach((m) => m.mons.forEach((x, i) => { x.map = m.id; x.kind = i === m.mo
 export const bossOf = (map) => map.mons[map.mons.length - 1]
 export const eliteOf = (map) => map.mons[map.mons.length - 2]
 export const normalsOf = (map) => map.mons.slice(0, -2)
-export const MON_BY_ID = Object.fromEntries(MAPS.flatMap((m) => m.mons.map((x) => [x.id, x])))
-export const MAP_BY_ID = Object.fromEntries(MAPS.map((m) => [m.id, m]))
+/**
+ * เขตแกนผลึกเวท: not one of the 8 MAPS (it is reached from a picked card and its packs come from every map),
+ * but it has its own elite, its own boss and the story boss Aran. They live in MON_BY_ID / MAP_BY_ID only,
+ * so the "x/120" monster book and card album still count the 8 maps.
+ */
+export const CORE_MAP = { id: 'core', name: 'เขตแกนผลึกเวท', emoji: '💎', tier: 9, core: true, mats: ['crystal', 'iron', 'stone', 'ink'], mons: [
+  { id: 'core_knight', name: 'อัศวินเศษผลึก', trophy: 'เกล็ดเกราะผลึก', art: 'crystal shard knight', kind: 'elite' },
+  { id: 'core_warden', name: 'ผู้พิทักษ์แกนผลึก', trophy: 'หัวใจผลึกที่ถูกยึด', art: 'crystal core guardian golem', kind: 'boss' },
+  { id: 'aran', name: 'อารัน', trophy: 'แว่นช่างผลึกของอารัน', art: 'aran the crystal smith', kind: 'boss', story: true },
+] }
+CORE_MAP.mons.forEach((x) => { x.map = 'core' })
+export const MON_BY_ID = Object.fromEntries([...MAPS, CORE_MAP].flatMap((m) => m.mons.map((x) => [x.id, x])))
+export const MAP_BY_ID = Object.fromEntries([...MAPS, CORE_MAP].map((m) => [m.id, m]))
 
 /** shared materials: every one has a use at the workshop, and can be sold */
 export const MATS = {
@@ -128,6 +139,7 @@ export const BOSS_AFTER = 30 // kills in a map before its boss shows up
 
 /** monsters whose PixelLab art faces right; the hunt scene mirrors them so every monster faces the party (left) */
 export const FACES_RIGHT = new Set([
+  'core_knight', 'core_warden',
   'slime_g', 'spider', 'sand_golem', 'ice_golem', 'wraith', 'tumble', 'rabbit', 'bee', 'boar', 'crow', 'snail', 'goblin',
   'fox_fire', 'beetle', 'deer', 'raccoon', 'pixie', 'bandit', 'mole', 'skeleton', 'worm', 'kobold', 'drill', 'dwarf',
   'crystal_wyrm', 'leech', 'croc', 'lizard', 'turtle_s', 'bog_zombie', 'dragonfly', 'scorpion', 'mummy', 'vulture', 'jackal', 'camel',

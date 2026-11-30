@@ -8,6 +8,7 @@ import { useStore } from '../store'
 import { NPC_BY_ID, RESIDENTS } from './town'
 import { visitorFor } from './festivals'
 import { MON_BY_ID, MAP_BY_ID } from './farmData'
+import { SPECIALS } from './specials'
 import { SHADOW_BY_ID } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -235,6 +236,15 @@ export function townChats(rpg) {
   if (T.happiness != null && T.happiness < 40) add(2, [by('bard', 'farmer')], [[by('bard', 'farmer'), 'ชาวเมืองดูเหงา ๆ นะช่วงนี้'], ['hero', 'เดี๋ยวหาของตกแต่งกับนักกวีมาเพิ่มความสุข']])
   if ((rpg.happyBonusToday || 0) > 0) add(2, [by('bard', 'farmer')], [[by('bard', 'farmer'), `เมืองเราครึกครื้น ทีมเลยได้พลังกายเพิ่มวันนี้ ${rpg.happyBonusToday} แต้ม`], ['hero', 'ความสุขของชาวเมืองช่วยทีมได้จริง ๆ'], [by('bard', 'farmer'), 'ของตกแต่งกับ NPC ที่จ้างมาช่วยเพิ่มความสุขนะ']])
   if (T.happiness >= 70) add(1, ['merchant', 'farmer'], [['merchant', 'ช่วงนี้ชาวเมืองยิ้มกันทั้งวันเลย'], ['farmer', 'เมืองสุข รายได้เมืองก็ดี ทีมก็มีแรงล่ามากขึ้น'], ['hero', 'งั้นต้องรักษาความสุขไว้ให้ดี']])
+  // เขตแกนผลึกเวท, item rarity and special skills
+  const core = f.core || {}
+  if ((f.bossKills?.shadow || 0) > 0 && !core.packs) add(3, [by('mage', 'guard', 'bard')], [[by('mage', 'guard', 'bard'), 'แนวผลึกที่เห็นจากหอคอยปราสาทลอดออกไปทางเหนือ เลยขอบแผนที่กิลด์ไปอีก'], ['hero', 'ร่องผานั่นสินะ ข้าจะไปดูให้เห็นกับตา'], [by('mage', 'guard', 'bard'), 'ระวังด้วย ข่าวว่ามอนสเตอร์ที่นั่นเรืองแสงทุกตัว และไม่เคยเดินมาตัวเดียว']])
+  if ((core.wins || 0) > 0) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ยินว่าทีมท่านล้มของเรืองแสงในเขตแกนไปแล้ว ${core.wins.toLocaleString()} ตัว`], ['hero', 'มันมากันเป็นฝูง ตัวหลังรอจังหวะให้เราเหนื่อยก่อน'], [by('guard', 'bard'), 'งั้นก็อย่าฝืนสู้ทั้งฝูงตอนพลังเหลือน้อยนะ ถอยแล้วกลับไปใหม่ได้เสมอ']])
+  if ((core.warden || 0) > 0) add(3, [by('smith', 'guard')], [[by('smith', 'guard'), 'ตัวหนีบทองเหลืองบนหัวใจผลึกนั่น ช่างที่ทำต้องฝีมือสูงมาก'], ['hero', 'ในโรงช่างกลางผามีเครื่องมือวางเรียงไว้เหมือนเจ้าของยังใช้ทุกวัน'], [by('smith', 'guard'), 'ช่างที่ดีไม่ทิ้งเครื่องมือหรอก เขาคงยังอยู่ที่นั่น']])
+  if ((core.aranWins || 0) > 0) add(3, [by('apprentice', 'bard')], [[by('apprentice', 'bard'), 'ปิ่นเขียนชื่อน้องสาวของอารันไว้ในสมุดแล้วนะ'], ['hero', 'ยังไม่มีใครรู้ว่าเสียงในแกนคือเธอจริงหรือเปล่า'], [by('apprentice', 'bard'), 'บางเรื่องก็ต้องให้เวลาค่อย ๆ หาคำตอบ เหมือนการจดบัญชีทีละวันนั่นแหละ']])
+  if (Object.keys(f.bag || {}).some((k) => k === 'shard' || k === 'star')) add(1, [by('banker', 'guard')], [[by('banker', 'guard'), 'กรอบสีทองในกระเป๋าท่านคือของระดับตำนาน เก็บไว้ดี ๆ'], ['hero', 'กรอบเทาคือของทั่วไป เขียวดี ฟ้าหายาก ม่วงล้ำค่า ทองตำนาน ใช่ไหม'], [by('banker', 'guard'), 'ถูกต้อง ตัวเรืองแสงให้ของกรอบเทากับเขียวเยอะขึ้น แต่ของกรอบทองยังหายากเท่าเดิม']])
+  const specials = (rpg.achievements || []).filter((a) => a.life && a.special && (a.unlockedAt || a.ready))
+  if (specials.length) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ข่าวว่าท่านได้สกิลพิเศษ “${SPECIALS[specials[specials.length - 1].special]?.name || 'ใหม่'}” จากวินัยในชีวิตจริง`], ['hero', 'ทำสิ่งเดิมทุกวันจนครบ สุดท้ายมันก็ติดตัวมาถึงสนามล่า'], [by('guard', 'bard'), 'นั่นแหละที่ข้านับถือ']])
   if ((rpg.huntXpToday || 0) > 0) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), `วันนี้ทีมได้ประสบการณ์จากการล่า ${rpg.huntXpToday.toLocaleString()} XP แล้ว`], ['hero', 'ทุกคนที่ออกล่าด้วยกันได้เท่ากัน ใครเลเวลขึ้นก็ได้แต้มสกิลของสายตัวเอง'], [by('guard', 'farmer'), 'ส่วนวินัยในชีวิตจริงยังเป็นพลังกายให้ทีมออกล่าได้มากขึ้นนะ']])
   if (rpg.world?.birthday?.week) add(3, ['farmer', 'merchant'], [['farmer', `สัปดาห์นี้ทั้งเมืองฉลองวันเกิดท่าน${me}!`], ['merchant', 'ข้าลดราคาให้วันเดียว ฮ่า ๆ'], ['hero', 'ขอบคุณทุกคนมาก ปีนี้จะดีกว่าปีที่แล้ว']])
   if ((rpg.gold || 0) >= 1 && rpg.exchangeRate) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ตอนนี้เรตแลก GOLD อยู่ที่ ${fmt(rpg.exchangeRate)} FIAT`], ['hero', 'ทองหายาก เก็บไว้ใช้กับของสำคัญ']])

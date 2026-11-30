@@ -13,6 +13,7 @@ const PLACES = [
   { id: 'snow', name: 'ภูเขาหิมะนิรันดร์', location: 'เหนือทะเลทราย' },
   { id: 'volcano', name: 'ภูเขาไฟเพลิงกาฬ', location: 'ตะวันตกของแนวเขาหิมะ' },
   { id: 'shadow', name: 'ปราสาทเงา', location: 'ที่ราบสูงระหว่างหิมะกับภูเขาไฟ' },
+  { id: 'core', name: 'เขตแกนผลึกเวท', location: 'ร่องผาเหนือปราสาทเงา · เลยขอบแผนที่กิลด์' },
 ]
 
 export default function IslandAtlas() {

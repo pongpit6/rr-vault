@@ -16,7 +16,7 @@ const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for
 import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
-import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen } from './farm'
+import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
@@ -135,16 +135,8 @@ export const ACHIEVEMENTS = [
  * Real-life milestones (they replaced real-life XP when levels moved to hunting). Each pays FIAT and 1 free skill point
  * (no GOLD: GOLD stays with the older habit/money trophies); some also unlock a special skill (SPECIALS).
  */
-export const SPECIALS = {
-  iron_heart: { name: 'ใจเหล็ก', key: 'shadowPower', val: 5, text: 'พลังทีม +5%' },
-  thrift_hand: { name: 'มือออม', key: 'shadowMat', val: 5, text: 'โอกาสดรอปวัสดุ +5%' },
-  debt_hunter: { name: 'นักปราบหนี้', key: 'shadowBoss', val: 5, text: 'ชนะหัวหน้าและบอส +5%' },
-  patient_eye: { name: 'สายตานักลงทุน', key: 'shadowRare', val: 3, text: 'โอกาสของหายาก +3%' },
-  still_mind: { name: 'สมาธิแน่วแน่', key: 'shadowProc', val: 3, text: 'สกิลสุ่มทำงาน +3%' },
-  book_sage: { name: 'ปัญญาจากตำรา', key: 'xpPct', val: 10, text: 'EXP จากการล่า +10%' },
-  polyglot: { name: 'พหุภาษา', key: 'shadowMana', val: 2, text: 'มานา +2 ต่อวัน' },
-  chronicler: { name: 'ตำนานผู้บันทึก', key: 'shadowStamina', val: 3, text: 'พลังกาย +3 ต่อวัน' },
-}
+import { SPECIALS } from './specials'
+export { SPECIALS }
 const LIFE = [
   // [metric, need, name, icon, fiat, special, habit]
   ['logdays', 30, 'บันทึกครบ 30 วัน', 'book', 300], ['logdays', 100, 'บันทึกครบ 100 วัน', 'book', 1000], ['logdays', 365, 'บันทึกครบหนึ่งปี', 'award', 3000, 'iron_heart'], ['logdays', 1000, 'บันทึกครบพันวัน', 'award', 10000, 'chronicler'],
@@ -827,7 +819,7 @@ export function useRpg() {
   // the first save after the hunting-XP update freezes every member's starting level (levels.js)
   const saveFarm = (f) => save({ farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } })
   /** n idle fights: today's discipline stamina first, then the hourly bank. away = a catch-up after time away (kept as a summary) */
-  const farmFight = (n = 1, away = null) => {
+  const farmFight = (n = 1, away = null, opt = {}) => {
     const f = F(); f.bag = { ...f.bag }; f.kills = { ...f.kills }; f.dex = { ...f.dex }
     const day = dayOf(f), logs = [], nowMs = Date.now()
     const fortune = useStore.getState().items.fortune?.data || null
@@ -838,16 +830,26 @@ export function useRpg() {
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
     const spend = () => { if (day.runs < rpg.energy.stamina) { day.runs++; return true } if (bank > 0) { bank--; return true } return false }
+    // the story fight with Aran: ARAN_COST stamina, once a day, only when asked for
+    if (opt.aran) {
+      const left = Math.max(0, rpg.energy.stamina - day.runs) + bank
+      if (!aranOpen(f) || f.core?.aranDay === new Date(nowMs).toISOString().slice(0, 10) || left < ARAN_COST) return []
+      for (let k = 0; k < ARAN_COST; k++) spend()
+      const l = fightAran(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, nowMs)) }, at: new Date(nowMs) })
+      logs.push({ ...l, seq: f.runs, at: new Date(nowMs).toISOString() })
+      n = 0
+    }
     // เขตแกนผลึกเวท: a picked destination only (never in the auto modes); each round is a pack of 2–5, one stamina per monster faced
-    if (f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)) {
-      for (let i = 0; i < n && logs.length < n; i++) {
+    if (!opt.aran && f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)) {
+      const capM = n === 1 ? 5 : n // a live tick plays one whole pack; a catch-up plays up to n monsters
+      for (let i = 0; i < n && logs.length < capM; i++) {
         const atMs = away ? Math.min(nowMs, new Date(away).getTime() + (logs.length + 1) * IDLE_AWAY_MS) : nowMs
-        const got = fightPack(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }, () => logs.length + 1 <= n && spend())
+        const got = fightPack(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }, () => logs.length + 1 <= capM && spend())
         if (!got.length) break
         got.forEach((l, j) => logs.push({ ...l, seq: f.runs - got.length + 1 + j, at: new Date(atMs).toISOString() }))
       }
     }
-    for (let i = 0; i < n && !(f.map === 'core' && coreOpen(f)); i++) {
+    for (let i = 0; i < n && !opt.aran && !(f.map === 'core' && coreOpen(f)); i++) {
       if (!spend()) break
       const m = maps[(f.runs || 0) % maps.length]
       // a catch-up replays the fights at the times they happened (one every IDLE_AWAY_MS), so night hunts count as night
