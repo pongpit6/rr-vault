@@ -214,8 +214,14 @@ export function hourlyOf(f, now = Date.now(), happiness = 0, tarot = null) {
   const prevToday = h.bonusDay === today ? h.bonusN || 0 : 0
   return { bank: (h.bank || 0) + gained + bonus + tb, at: new Date(start + gained * HOUR_MS).toISOString(), nextIn: HOUR_MS - (since % HOUR_MS), bonus, bonusToday: prevToday + bonusNewToday, bonusDay: today, tarot: tb }
 }
-/** hunting gives a little XP too: 1 per win, at most this many a day (real life stays the main source) */
-export const HUNT_XP_PER_WIN = 1, HUNT_XP_DAY = 30
+/**
+ * Character XP comes from hunting: every party member in the team gets the XP of each win.
+ * XP of one win = (map tier + 1) × kind (elite ×3, boss ×10) × glowing ×2, scaled by HUNT_XP_MULT (tuned in the balance sim).
+ */
+export const HUNT_XP_MULT = 1
+export const HUNT_XP_KIND = { normal: 1, elite: 3, boss: 10 }
+export const huntXpOf = (mon, glow = false) => Math.max(1, Math.round(((MAP_BY_ID[mon.map]?.tier || 1) + 1) * HUNT_XP_KIND[mon.kind] * (glow ? 2 : 1) * HUNT_XP_MULT))
+export const MEMBERS = ['knight', 'healer', 'mage', 'ranger']
 export const IDLE_AWAY_MS = 5 * 60e3 // with the app closed the party fights about once every 5 minutes
 export const IDLE_LIVE_MS = 8e3 // while you watch the hunt it fights every 8 seconds
 export const MAP_MODES = [

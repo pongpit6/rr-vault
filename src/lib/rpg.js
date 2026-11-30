@@ -16,7 +16,7 @@ const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for
 import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
-import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, HUNT_XP_PER_WIN, HUNT_XP_DAY } from './farm'
+import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
@@ -49,12 +49,8 @@ export const REALMS = [
   { min: 1000000, name: 'อาณาจักรทองคำ', en: 'Golden Kingdom', tier: 4 },
 ]
 
-export const xpNeed = (lvl) => 80 + 40 * lvl
-export function levelFromXp(xp) {
-  let lvl = 1, rest = xp
-  while (rest >= xpNeed(lvl)) { rest -= xpNeed(lvl); lvl++ }
-  return { level: lvl, into: rest, need: xpNeed(lvl) }
-}
+import { legacyLevel } from './levels'
+export { xpNeed, levelFromXp } from './levels'
 
 const BOSS_KIND = {
   credit: { sprite: 'dragon', name: 'มังกรดอกเบี้ย', en: 'Interest Dragon' },
@@ -135,8 +131,46 @@ export const ACHIEVEMENTS = [
   { id: 'deg_doctor', name: `${DOCTOR}สี่ภาษา`, desc: 'จบหลักสูตรครบ 32 บททั้ง 4 ภาษา · ได้ชุดดุษฎีบัณฑิตฟรี', group: 'degree', px: 'Award' },
 ]
 
+/**
+ * Real-life milestones (they replaced real-life XP when levels moved to hunting). Each pays FIAT and 1 free skill point
+ * (no GOLD: GOLD stays with the older habit/money trophies); some also unlock a special skill (SPECIALS).
+ */
+export const SPECIALS = {
+  iron_heart: { name: 'ใจเหล็ก', key: 'shadowPower', val: 5, text: 'พลังทีม +5%' },
+  thrift_hand: { name: 'มือออม', key: 'shadowMat', val: 5, text: 'โอกาสดรอปวัสดุ +5%' },
+  debt_hunter: { name: 'นักปราบหนี้', key: 'shadowBoss', val: 5, text: 'ชนะหัวหน้าและบอส +5%' },
+  patient_eye: { name: 'สายตานักลงทุน', key: 'shadowRare', val: 3, text: 'โอกาสของหายาก +3%' },
+  still_mind: { name: 'สมาธิแน่วแน่', key: 'shadowProc', val: 3, text: 'สกิลสุ่มทำงาน +3%' },
+  book_sage: { name: 'ปัญญาจากตำรา', key: 'xpPct', val: 10, text: 'EXP จากการล่า +10%' },
+  polyglot: { name: 'พหุภาษา', key: 'shadowMana', val: 2, text: 'มานา +2 ต่อวัน' },
+  chronicler: { name: 'ตำนานผู้บันทึก', key: 'shadowStamina', val: 3, text: 'พลังกาย +3 ต่อวัน' },
+}
+const LIFE = [
+  // [metric, need, name, icon, fiat, special, habit]
+  ['logdays', 30, 'บันทึกครบ 30 วัน', 'book', 300], ['logdays', 100, 'บันทึกครบ 100 วัน', 'book', 1000], ['logdays', 365, 'บันทึกครบหนึ่งปี', 'award', 3000, 'iron_heart'], ['logdays', 1000, 'บันทึกครบพันวัน', 'award', 10000, 'chronicler'],
+  ['pays', 10, 'ชำระหนี้ 10 ครั้ง', 'shield', 300], ['pays', 50, 'ชำระหนี้ 50 ครั้ง', 'shield', 1000, 'debt_hunter'], ['pays', 100, 'ชำระหนี้ 100 ครั้ง', 'shield', 3000],
+  ['leftover', 3, 'เงินเหลือ 3 เดือน', 'piggy', 300], ['leftover', 12, 'เงินเหลือ 12 เดือน', 'piggy', 1000], ['leftover', 36, 'เงินเหลือ 36 เดือน', 'piggy', 3000],
+  ['save20', 6, 'ออม 20% ได้ 6 เดือน', 'piggy', 1000], ['save20', 12, 'ออม 20% ได้ 12 เดือน', 'piggy', 3000, 'thrift_hand'], ['save20', 24, 'ออม 20% ได้ 24 เดือน', 'piggy', 6000],
+  ['invest', 10000, 'ส่งเงินลงทุนรวม ฿10,000', 'trending', 300], ['invest', 100000, 'ส่งเงินลงทุนรวม ฿100,000', 'trending', 1000, 'patient_eye'], ['invest', 1000000, 'ส่งเงินลงทุนรวม ฿1,000,000', 'trending', 6000],
+  ['buys', 10, 'ซื้อสินทรัพย์ 10 ครั้ง', 'gem', 300], ['buys', 50, 'ซื้อสินทรัพย์ 50 ครั้ง', 'gem', 1000],
+  ['habits', 100, 'ทำนิสัย 100 ครั้ง', 'sparkles', 300, null, true], ['habits', 500, 'ทำนิสัย 500 ครั้ง', 'sparkles', 1000, null, true], ['habits', 2000, 'ทำนิสัย 2,000 ครั้ง', 'sparkles', 3000, 'still_mind', true],
+  ['books', 5, 'อ่านจบ 5 เล่ม', 'book', 1000, null, true], ['books', 25, 'อ่านจบ 25 เล่ม', 'book', 3000, 'book_sage', true],
+  ['words', 1000, 'จำศัพท์ได้ 1,000 คำ', 'edu', 1000, null, true], ['words', 3000, 'จำศัพท์ได้ 3,000 คำ', 'edu', 3000, null, true],
+  ['lessons', 10, 'ผ่านบทเรียนภาษา 10 บท', 'edu', 300, null, true], ['lessons', 50, 'ผ่านบทเรียนภาษา 50 บท', 'edu', 1000, 'polyglot', true], ['lessons', 128, 'ผ่านบทเรียนครบทั้ง 128 บท', 'edu', 3000, null, true],
+]
+export const LIFE_ACH = LIFE.map(([metric, need, name, icon, fiat, special, habit]) => ({
+  id: `life_${metric}_${need}`, name, icon, metric, need, fiat, special: special || null, life: true, ...(habit ? { habit: true } : {}),
+  desc: `${name} · รางวัล ${fiat.toLocaleString()} FIAT + แต้มสกิลอิสระ 1${special ? ` · ปลดล็อกสกิลพิเศษ “${SPECIALS[special].name}” (${SPECIALS[special].text})` : ''}`,
+}))
+ACHIEVEMENTS.push(...LIFE_ACH)
+const LIFE_BY_ID = Object.fromEntries(LIFE_ACH.map((a) => [a.id, a]))
+
+/** habit, money and degree trophies pay this FIAT too (it replaced their +50 XP) */
+const ACH_FIAT = 100
+/** add two effect maps key by key (relics, shadows and special skills can share a key) */
+const sumFx = (a = {}, b = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = (o[k] || 0) + v; return o }
 /** game and fortune trophies pay no GOLD (GOLD stays scarce; the hunt already rewards those) */
-const ACH_NO_GOLD = new Set(ACHIEVEMENTS.filter((a) => a.group && a.group !== 'degree').map((a) => a.id))
+const ACH_NO_GOLD = new Set(ACHIEVEMENTS.filter((a) => (a.group && a.group !== 'degree') || a.life).map((a) => a.id))
 
 const addDaysISO = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
 
@@ -321,7 +355,18 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     deg_doctor: COURSE_LANGS.every((l) => (h?.path?.degree?.[l] || 0) >= 4),
     birth_set: !!ft.birth?.date, tarot_first: tarotDays.length > 0, tarot30: tarotDays.length >= 30, tarot_review10: reviews >= 10,
   })
+  // real-life milestones (LIFE_ACH): progress from the same numbers the old XP used
+  const lifeVal = {
+    logdays: days.size, pays: payments, leftover: Object.values(months).filter((m) => m.inc > m.exp && m.inc > 0).length, save20: goodMonths,
+    invest: investIn, buys: txns.filter((t) => t.kind === 'trade' && t.side === 'buy').length,
+    habits: h ? Object.values(h.by).reduce((t, x) => t + (x.total || 0), 0) : 0, books: h ? h.finished.length : 0, words: h ? h.learnt : 0, lessons: h?.path?.lessons || 0,
+  }
+  for (const a of LIFE_ACH) { cond[a.id] = lifeVal[a.metric] >= a.need; prog[a.id] = [lifeVal[a.metric], a.need] }
   const achievements = ACHIEVEMENTS.map((a) => ({ ...a, unlockedAt: unlocked[a.id] || null, ready: !!cond[a.id], prog: prog[a.id] || null }))
+  const lifeGot = achievements.filter((a) => a.life && (a.unlockedAt || a.ready))
+  const lifeAch = { pts: lifeGot.length }
+  const specialFx = {}
+  for (const a of lifeGot) if (a.special) { const x = SPECIALS[a.special]; specialFx[x.key] = (specialFx[x.key] || 0) + x.val }
   const newlyUnlocked = achievements.filter((a) => a.ready && !a.unlockedAt).map((a) => a.id)
   const unlockedCount = achievements.filter((a) => a.unlockedAt || a.ready).length
 
@@ -353,8 +398,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const town = computeTown(data, { realmTier: realmNow.tier, streak })
   if (town.xpBonus) add(`ห้องสมุด +${town.xpBonus}%`, (xp * town.xpBonus) / 100)
   if (town.skinPerk?.xpPct) add(`ชุดที่สะสม +${town.skinPerk.xpPct}%`, (xp * town.skinPerk.xpPct) / 100)
-  const lv = levelFromXp(xp)
-  const title = [...TITLES].reverse().find(([min]) => lv.level >= min)
+  const legacy = legacyLevel(xp) // the old real-life XP: only the starting level of the party in the hunting-XP system
 
   // ---------- stats 0..99 ----------
   const cur = months[monthKey(today)] || { inc: 0, exp: 0 }
@@ -459,7 +503,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   })
 
   // ---------- wallet ----------
-  const wallet = computeWallet({ days, txns, data, achievementsUnlocked: Object.keys(unlocked).filter((id) => !ACH_NO_GOLD.has(id)).length, bossesDefeated: bosses.filter((b) => b.defeated).length, habits, habitBoost: town.habitBoost })
+  const wallet = computeWallet({ days, txns, data, achievementsUnlocked: Object.keys(unlocked).filter((id) => !ACH_NO_GOLD.has(id)).length, achFiat: Object.keys(unlocked).reduce((t, id) => t + (LIFE_BY_ID[id]?.fiat || (ACH_NO_GOLD.has(id) ? 0 : ACH_FIAT)), 0), bossesDefeated: bosses.filter((b) => b.defeated).length, habits, habitBoost: town.habitBoost })
 
   // weather mirrors this month's money: overspending brings storms, otherwise the Thai season
   const mo = new Date().getMonth() + 1
@@ -496,7 +540,10 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
 
   const realm = realmNow
   const nextRealm = REALMS.find((r) => r.min > realmNet)
-  const party = computeParty({ growthG: growth.g, accounts, txns, summary, portfolio, settings, catById, level: lv.level, into: lv.into, need: lv.need, streak, bestStreak, goodMonths, months, data: { ...data, unlocked }, privacy })
+  const party = computeParty({ growthG: growth.g, accounts, txns, summary, portfolio, settings, catById, level: legacy.level, into: legacy.into, need: legacy.need, streak, bestStreak, goodMonths, months, data: { ...data, unlocked }, privacy, farm: data.farm || {} })
+  // the hero's level (from hunting) opens maps, relic and shadow slots, titles and outfits
+  const heroM = party.party.find((p) => p.id === 'knight'), lv = { level: heroM.lv, into: heroM.into, need: heroM.need }
+  const title = [...TITLES].reverse().find(([min]) => lv.level >= min)
   // ---------- the living world: real weather, Thai calendar, money mood, market mood ----------
   const budgetStates = budgetStatus(budgets, txns)
   const event = evNow
@@ -520,17 +567,24 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   if (farm.skillsV !== SKILLS_V) farm.skills = {} // skills were rebalanced: every point comes back
   const fortune = useStore.getState().items.fortune?.data || null
   const tarot = tarotBuff(fortune)
-  const fxR = { ...relicFx(farm), ...shadowFx(farm), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot) }
+  const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
   const energy = { ...energy0, stamina: energy0.stamina + (fxR.shadowStamina || 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
-  const skillPts = lv.level + (farm.bonusPts || 0) - Object.values(farm.skills || {}).reduce((s, r) => s + [0, 1, 2, 3, 4, 6][r], 0)
+  // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
+  const spentBy = {}
+  for (const [id, r] of Object.entries(farm.skills || {})) { const m = TREE_BY_ID[id]?.member; if (m) spentBy[m] = (spentBy[m] || 0) + [0, 1, 2, 3, 4, 6][r] }
+  const ownLv = Object.fromEntries(party.party.map((p) => [p.id, p.lv]))
+  const overflow = MEMBER_IDS.reduce((t, m) => t + Math.max(0, (spentBy[m] || 0) - (ownLv[m] || 1)), 0)
+  const freePts = Math.max(0, (farm.bonusPts || 0) + lifeAch.pts - overflow)
+  const memberPts = Object.fromEntries(MEMBER_IDS.map((m) => [m, Math.max(0, (ownLv[m] || 1) - (spentBy[m] || 0))]))
+  const skillPts = MEMBER_IDS.reduce((t, m) => t + memberPts[m], 0) + freePts
   const power = partyPower({ level: lv.level, gear: party.gear, party: party.party, skills: farm.skills, traces, fx: fxR })
   const used = farm.day?.date === today ? farm.day : { date: today, runs: 0, mana: 0 }
   const hourly = hourlyOf(farm, Date.now(), town.happiness, tarotStam(fortune))
   const chests = chestsDue({ habits: h, rpg: { noSpendStreak, monthBoss, quests, bosses, budgetMonth: budgetMonthOk ? lmKey : null }, today }).filter((c) => !(farm.chests || {})[c.key])
 
   return {
-    outfit, condition, shadow, act, birthday, energy, farm, skillPts, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
+    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),
     inventory: portfolio.open, portfolioValue: portfolio.value,
@@ -770,7 +824,8 @@ export function useRpg() {
     return f
   }
   const dayOf = (f) => (f.day?.date === todayISO() ? { ...f.day } : { date: todayISO(), runs: 0, mana: 0 })
-  const saveFarm = (f) => save({ farm: f })
+  // the first save after the hunting-XP update freezes every member's starting level (levels.js)
+  const saveFarm = (f) => save({ farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } })
   /** n idle fights: today's discipline stamina first, then the hourly bank. away = a catch-up after time away (kept as a summary) */
   const farmFight = (n = 1, away = null) => {
     const f = F(); f.bag = { ...f.bag }; f.kills = { ...f.kills }; f.dex = { ...f.dex }
@@ -778,7 +833,7 @@ export function useRpg() {
     const fortune = useStore.getState().items.fortune?.data || null
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
-    const fx = { ...relicFx(f), ...shadowFx(f), enh: f.enh || {}, card: cardFx(f) }, baseCard = fx.card
+    const fx = { ...sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), enh: f.enh || {}, card: cardFx(f) }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     for (let i = 0; i < n; i++) {
@@ -793,10 +848,16 @@ export function useRpg() {
     }
     if (!logs.length) return []
     f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
-    // a little XP from hunting: 1 per win, capped per day
+    // character XP: every member in the team gets the XP of each win (library and collected outfits add a %)
+    const xpPct = 1 + ((rpg.town.xpBonus || 0) + (rpg.town.skinPerk?.xpPct || 0) + (rpg.specialFx?.xpPct || 0)) / 100
+    const gain = Math.round(logs.reduce((t, l) => t + (l.win ? huntXpOf(MON_BY_ID[l.mon], l.glow) : 0), 0) * xpPct)
     const tday = todayISO(), hx = f.huntXp?.date === tday ? { ...f.huntXp } : { date: tday, day: 0, total: f.huntXp?.total || 0 }
-    const gain = Math.min(HUNT_XP_DAY - hx.day, logs.filter((l) => l.win).length * HUNT_XP_PER_WIN)
-    if (gain > 0) { hx.day += gain; hx.total += gain }
+    if (gain > 0) {
+      hx.day += gain; hx.total += gain
+      f.mxp = { ...(f.mxp || {}) }
+      for (const m of new Set(['knight', ...ctx.joined])) f.mxp[m] = (f.mxp[m] || 0) + gain
+      for (const l of logs) if (l.win) l.xp = Math.round(huntXpOf(MON_BY_ID[l.mon], l.glow) * xpPct)
+    }
     f.huntXp = hx
     f.recent = [...(f.recent || []), ...logs].slice(-30)
     if (away && logs.length >= 2) {
@@ -825,7 +886,8 @@ export function useRpg() {
   }
   const rankUp = (id) => {
     const f = F(), r = ((f.skills || {})[id] || 0) + 1, c = rankCost(r), bag = { ...f.bag }
-    if (r > 5 || rpg.skillPts < c.pts) return false
+    const m = TREE_BY_ID[id]?.member
+    if (r > 5 || (rpg.memberPts[m] || 0) + rpg.freePts < c.pts) return false
     for (const k of ['page', 'ink', 'star']) if ((bag[k] || 0) < (c[k] || 0)) return false
     for (const k of ['page', 'ink', 'star']) if (c[k]) bag[k] -= c[k]
     saveFarm({ ...f, bag, skills: { ...(f.skills || {}), [id]: r }, skillsV: SKILLS_V }); sfx('levelup'); return true

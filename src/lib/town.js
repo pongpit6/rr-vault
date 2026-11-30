@@ -195,7 +195,7 @@ export function priceOf([fiat, gold], data, { discount = 0 } = {}) {
  * Wallet: derived earnings + stored adjustments.
  * days: Map(localDay → number of txns logged that day); txns for slip bonus.
  */
-export function computeWallet({ days, txns, data = {}, achievementsUnlocked = 0, bossesDefeated = 0, habits = null, habitBoost = 0 }) {
+export function computeWallet({ days, txns, data = {}, achievementsUnlocked = 0, achFiat = 0, bossesDefeated = 0, habits = null, habitBoost = 0 }) {
   let logFiat = 0
   for (const n of days.values()) logFiat += Math.min(5, n) * 10
   const slipFiat = Math.min(2000, txns.filter((t) => t.fromSlip).length * 5)
@@ -204,9 +204,9 @@ export function computeWallet({ days, txns, data = {}, achievementsUnlocked = 0,
   const bossGold = bossesDefeated * 10
   const habitGold = habits ? habits.gold : 0
   const profitGold = Math.floor((data.profitPeak || 0) / 10000)
-  const fiat = Math.max(0, Math.round(logFiat + slipFiat + habitFiat + (data.fiat || 0)))
+  const fiat = Math.max(0, Math.round(logFiat + slipFiat + habitFiat + achFiat + (data.fiat || 0)))
   const gold = Math.max(0, Math.round(achGold + bossGold + habitGold + profitGold + (data.gold || 0)))
-  return { fiat, gold, parts: { logFiat, slipFiat, habitFiat, achGold, bossGold, habitGold, profitGold } }
+  return { fiat, gold, parts: { logFiat, slipFiat, habitFiat, achFiat, achGold, bossGold, habitGold, profitGold } }
 }
 
 /** Exchange FIAT → GOLD: rate rises with inflation, max 1 GOLD a week (GOLD should stay scarce). */
