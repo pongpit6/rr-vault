@@ -292,6 +292,18 @@ function comeback(f, kit, once = null) {
   if (ok('potion') && (f.potions || 0) > 0) { f.potions--; procs.push('ยาฟื้นพลัง'); return mark('potion') }
   return false
 }
+/**
+ * the last bosses (ผู้พิทักษ์แกนผลึก, อารัน) allow only ONE comeback roll per fight: Luna's revive if she has it, otherwise her blessing,
+ * and it lands less often when the party is much weaker than the boss (× party power ÷ boss power, up to 1).
+ * No potions, no daily dawn, no four-world strike, and no second roll — the fight is decided by the party's power.
+ */
+export const BOSS_COMEBACK = 1 // rolls allowed against the last bosses
+function bossComeback(kit, power, mon) {
+  const { rank, proc, procs, used } = kit, reach = Math.min(1, power / monPower(mon)) // a weaker party gets up less often
+  if (rank('revive')) return proc('revive') && rnd() < reach
+  if (rank('bless') && rnd() < rank('bless') * 0.06 * reach) { procs.push('พรคุ้มครอง'); used.push('bless'); return true }
+  return false
+}
 /** everything a beaten monster drops (mutates f: dex, glowing dex, cards, bag). map = where its materials come from */
 function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   const { fx, cf, rank, proc, procs } = kit
@@ -374,9 +386,8 @@ export function coreWinRate(power, fx) {
 export const aranOpen = (f) => (f.core?.warden || 0) > 0
 export function fightAran(f, day, ctx) {
   const kit = combatKit(day, ctx), mon = MON_BY_ID.aran, at = ctx.at || new Date(), night = isNight(at)
-  let win = rnd() < winChance(ctx.power, mon, kit.fx), meteor = false
-  if (!win && kit.proc('meteor')) { win = true; meteor = true }
-  if (!win && comeback(f, kit, { dawn: true, unison: true })) win = true
+  let win = rnd() < winChance(ctx.power, mon, kit.fx), meteor = false // อารันกันเวทอุกกาบาตด้วยแผ่นผลึก (no meteor)
+  if (!win && bossComeback(kit, ctx.power, mon)) win = true
   potionTick(f, kit)
   f.core = { ...(f.core || {}), aranTries: (f.core?.aranTries || 0) + 1, aranDay: at.toISOString().slice(0, 10) }
   let loot = { drops: {} }
@@ -422,8 +433,9 @@ export function fightPack(f, day, ctx, spend, ids = rollPack(f)) {
     const mon = MON_BY_ID[ids[i]], src = MAP_BY_ID[mon.map] // materials from its home (the core's own monsters: core materials)
     kit.procs.length = 0; kit.used.length = 0
     let win = rnd() < coreWinChance(ctx.power, mon, kit.fx, i), meteor = false
+    const last = mon.id === 'core_warden'
     if (mon.kind !== 'normal' && !once.meteor && kit.proc('meteor')) { win = true; meteor = true; once.meteor = true }
-    if (!win && comeback(f, kit, once)) win = true
+    if (!win && (last ? bossComeback(kit, ctx.power, mon) : comeback(f, kit, once))) win = true // the Warden: one roll only (Luna), no potions
     potionTick(f, kit)
     let loot = { drops: {}, card: null, glowCard: null }
     if (win) {

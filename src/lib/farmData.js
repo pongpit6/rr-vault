@@ -105,7 +105,7 @@ export const normalsOf = (map) => map.mons.slice(0, -2)
 export const CORE_MAP = { id: 'core', name: 'เขตแกนผลึกเวท', emoji: '💎', tier: 9, core: true, mats: ['crystal', 'iron', 'stone', 'ink'], mons: [
   { id: 'core_knight', name: 'อัศวินเศษผลึก', trophy: 'เกล็ดเกราะผลึก', art: 'crystal shard knight', kind: 'elite' },
   { id: 'core_warden', name: 'ผู้พิทักษ์แกนผลึก', trophy: 'หัวใจผลึกที่ถูกยึด', art: 'crystal core guardian golem', kind: 'boss' },
-  { id: 'aran', name: 'อารัน', trophy: 'แว่นช่างผลึกของอารัน', art: 'aran the crystal smith', kind: 'boss', story: true },
+  { id: 'aran', name: 'อารัน', trophy: 'แว่นช่างผลึกของอารัน', art: 'aran the crystal smith', kind: 'boss', story: true, pow: 1.2 },
 ] }
 CORE_MAP.mons.forEach((x) => { x.map = 'core' })
 export const MON_BY_ID = Object.fromEntries([...MAPS, CORE_MAP].flatMap((m) => m.mons.map((x) => [x.id, x])))
@@ -134,7 +134,7 @@ export const MATS = {
 /** trophy sell price (FIAT): grows with the map; elites ×2, bosses ×5 */
 export const trophyPrice = (mon) => { const t = MAP_BY_ID[mon.map].tier; const base = 1.5 + t * 0.55; return Math.round(base * (mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1)) }
 /** monster power (party needs about this much to win reliably) */
-export const monPower = (mon) => { const t = MAP_BY_ID[mon.map].tier; return Math.round((12 + t * t * 9) * (mon.kind === 'boss' ? 2.2 : mon.kind === 'elite' ? 1.5 : 1)) }
+export const monPower = (mon) => { const t = MAP_BY_ID[mon.map].tier; return Math.round((12 + t * t * 9) * (mon.kind === 'boss' ? 2.2 : mon.kind === 'elite' ? 1.5 : 1) * (mon.pow || 1)) } // pow: a story boss can be tougher than its tier
 export const BOSS_AFTER = 30 // kills in a map before its boss shows up
 
 /** monsters whose PixelLab art faces right; the hunt scene mirrors them so every monster faces the party (left) */
