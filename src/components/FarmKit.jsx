@@ -718,6 +718,7 @@ function CoreStoryBody({ f, rpg }) {
         {aranOpen(f) && (
           <div className="px-inner p-2.5" style={{ background: '#0f172a' }} data-testid="aran-fight">
             <div className="text-[11px] font-bold text-cyan-200 mb-1">เผชิญหน้าอารัน · พลัง {monPower(MON_BY_ID.aran).toLocaleString()} · ใช้พลังกาย {ARAN_COST} · วันละครั้ง</div>
+            <div className="text-[10px] text-cyan-100/80 mb-1">อารันใช้แผ่นผลึกกันอุกกาบาต และลูน่าช่วยพลิกเกมได้แค่ครั้งเดียวต่อการสู้ (ยาฟื้นพลังใช้ไม่ได้) · ทีมยิ่งแกร่ง ยิ่งพลิกสำเร็จง่าย</div>
             <div className="text-[11px] text-slate-300 mb-2">ชนะแล้ว {f.core?.aranWins || 0} ครั้ง จากที่ลอง {f.core?.aranTries || 0} ครั้ง · โอกาสชนะตอนนี้ ~{Math.round(winChance(rpg.power, MON_BY_ID.aran, rpg.relicFx || {}) * 100)}%</div>
             <button className="px-btn text-xs" disabled={triedToday || rpg.staminaLeft < ARAN_COST} data-testid="aran-go"
               onClick={() => { const l = rpg.farmFight(1, null, { aran: true })[0]; setMsg(l ? (l.win ? 'ชนะอารัน! เปิดบทถัดไปแล้ว ดูผลการสู้ในฉากล่า' : 'อารันยังยืนอยู่… พรุ่งนี้ลองใหม่') : 'ยังสู้ไม่ได้') }}>
