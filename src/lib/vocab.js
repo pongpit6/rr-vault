@@ -43,11 +43,13 @@ export const nextDue = (box, from = todayISO()) => addDays(from, BOX_DAYS[Math.m
 export const isWordId = (id) => !id.includes(':char:')
 
 /* ---------- banks ---------- */
+// a bank can span several files; they are joined in order
+const join = (...ps) => Promise.all(ps).then((ms) => ({ default: ms.map((m) => m.default).join('\n') }))
 const loaders = {
-  en: () => import('../data/vocab/en.js'),
-  ja: () => import('../data/vocab/ja.js'),
-  zh: () => import('../data/vocab/zh.js'),
-  ko: () => import('../data/vocab/ko.js'),
+  en: () => join(import('../data/vocab/en.js'), import('../data/vocab/en2.js')),
+  ja: () => join(import('../data/vocab/ja.js'), import('../data/vocab/ja2.js')),
+  zh: () => join(import('../data/vocab/zh.js'), import('../data/vocab/zh2.js')),
+  ko: () => join(import('../data/vocab/ko.js'), import('../data/vocab/ko2.js')),
 }
 const banks = {}
 const courseLoaders = {
@@ -62,7 +64,8 @@ export async function loadCourse(lang) {
   return (courses[lang] = await courseLoaders[lang]())
 }
 export function parseBank(lang, raw) {
-  return raw.trim().split('\n').map((line) => line.trim()).filter((l) => l && !l.startsWith('#')).map((line) => {
+  const seen = new Set() // the first entry of a word wins, so ids stay unique
+  return raw.trim().split('\n').map((line) => line.trim()).filter((l) => l && !l.startsWith('#') && l.includes('|')).filter((l) => { const w = l.split('|')[0].trim().toLowerCase(); return !seen.has(w) && seen.add(w) }).map((line) => {
     const [w, alt, read, th, cat, lv, ex, exTh] = line.split('|').map((x) => (x || '').trim())
     return { id: `${lang}:${w}`, lang, w, alt, read, th, cat: CATS[cat] ? cat : 'daily', lv: +lv || 1, ex, exTh }
   })
@@ -78,10 +81,12 @@ export async function loadBank(lang) {
     const path = await loadPath(lang), byW = new Map(bank.map((w) => [w.w.toLowerCase(), w]))
     for (const l of path.LESSONS) for (const [w, read, th, ex0, exTh, col, alt = ''] of l.body?.words || []) {
       const ex = String(ex0 || '').replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1')
-      const hit = byW.get(w.toLowerCase())
+      // words written with ruby markup ({何|なん}) show the plain word; the id keeps the markup so saved progress still matches
+      const plain = String(w).replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1'), kana = String(w).replace(/\{[^|{}]+\|([^{}]+)\}/g, '$1')
+      const hit = byW.get(plain.toLowerCase())
       if (hit) { hit.lesson ||= l.id; if (col && !hit.col) hit.col = col; continue }
-      const x = { id: `${lang}:${w}`, lang, w, alt, read, th, cat: 'talk', lv: 1, ex, exTh, col, lesson: l.id }
-      bank.push(x); byW.set(w.toLowerCase(), x)
+      const x = { id: `${lang}:${w}`, lang, w: plain, alt: alt || (kana !== plain ? kana : ''), read, th, cat: 'talk', lv: 1, ex, exTh, col, lesson: l.id }
+      bank.push(x); byW.set(plain.toLowerCase(), x)
     }
   } catch { /* the course is optional */ }
   return (banks[lang] = bank)
