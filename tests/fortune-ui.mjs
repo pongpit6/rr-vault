@@ -5,7 +5,7 @@ const tarotCards = JSON.parse(await readFile(new URL('../src/lib/fortune/tarotCa
 const tarotTopics = JSON.parse(await readFile(new URL('../src/lib/fortune/tarotTopics.json', import.meta.url), 'utf8'))
 const topics = ['work', 'money', 'love', 'health']
 const { chromium } = await import(process.env.LORE_PLAYWRIGHT_MODULE || 'playwright')
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, ...(process.env.LORE_CHROME ? { executablePath: process.env.LORE_CHROME } : {}) })
 let assertions = 0
 const check = (value, message) => { assert.ok(value, message); assertions++ }
 await mkdir('test-results', { recursive: true })
