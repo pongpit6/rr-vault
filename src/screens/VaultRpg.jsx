@@ -151,34 +151,60 @@ function dayTitle(d) {
 function AdventureLog({ rpg }) {
   return <div className="space-y-4"><MonthRecapCard rpg={rpg} /><DayLog rpg={rpg} /></div>
 }
+/** totals of FIAT and XP written in the log lines of one day */
+function dayTotals(items) {
+  let fiat = 0, xp = 0
+  for (const e of items) for (const m of String(e.amount || '').matchAll(/([+\-−]?)\s*([\d,]+)\s*(FIAT|XP)/g)) {
+    const v = +m[2].replace(/,/g, '') * (m[1] === '-' || m[1] === '−' ? -1 : 1)
+    if (m[3] === 'FIAT') fiat += v; else xp += v
+  }
+  return { fiat, xp }
+}
+function LogLine({ e, rpg }) {
+  return (
+    <div className="flex gap-2 items-start">
+      <div className={`w-7 h-7 grid place-items-center shrink-0 border-2 border-slate-800 ${e.tone === 'bad' ? 'bg-rose-50' : e.tone === 'gold' ? 'bg-amber-50' : 'bg-teal-50'}`}>
+        {e.who === 'pet' ? <Portrait sprite={rpg.pet.sprite} size={22} /> : WHO_SPRITE[e.who] === 'dragon' ? <Emo e={e.icon} size={18} /> : <Portrait sprite={WHO_SPRITE[e.who]} size={24} hue={e.who === 'knight' ? rpg.skin?.hue : 0} />}
+      </div>
+      <div className="flex-1 min-w-0 text-[13px] leading-snug pt-0.5"><span className="mr-1"><Emo e={e.icon} size={14} /></span>{e.text}</div>
+      {e.amount && <span className={`text-[11px] font-semibold num shrink-0 pt-1 ${e.tone === 'bad' ? 'text-rose-600' : e.tone === 'gold' ? 'text-amber-600' : 'text-emerald-700'}`}>{e.amount}</span>}
+    </div>
+  )
+}
+/** one day: a single summary line; tap it to read every line of that day */
+function DayCard({ d, rpg, first }) {
+  const [open, setOpen] = useState(false), [more, setMore] = useState(false)
+  const { fiat, xp } = dayTotals(d.items), icons = [...new Set(d.items.map((e) => e.icon))].slice(0, 7)
+  const shown = open ? (more ? d.items : d.items.slice(0, 8)) : first ? d.items.slice(0, 3) : []
+  return (
+    <section className="px-card p-3" data-testid="log-day">
+      <button type="button" onClick={() => setOpen(!open)} className="w-full text-left" aria-expanded={open} data-testid="log-day-head">
+        <div className="flex items-baseline gap-2">
+          <h3 className="font-bold">{dayTitle(d.day)}</h3>
+          <span className="text-xs text-slate-400 flex-1">{shortDate(d.day)}</span>
+          {(d.out > 0 || d.inc > 0) && <span className="text-[11px] text-slate-500">{d.out > 0 && <>จ่าย <Money value={d.out} decimals={false} /></>}{d.inc > 0 && <> · รับ <Money value={d.inc} decimals={false} className="text-emerald-600" /></>}</span>}
+        </div>
+        <div className="flex items-center gap-1.5 mt-1 text-[11px]">
+          <span className="flex gap-0.5 flex-1 min-w-0 overflow-hidden">{icons.map((ic) => <Emo key={ic} e={ic} size={16} />)}</span>
+          <span className="text-slate-500 shrink-0">{d.items.length} เหตุการณ์</span>
+          {fiat !== 0 && <b className={`num shrink-0 ${fiat < 0 ? 'text-rose-600' : 'text-amber-600'}`}>{fiat > 0 ? '+' : ''}{fiat.toLocaleString()} FIAT</b>}
+          {xp > 0 && <b className="num shrink-0 text-emerald-700">+{xp.toLocaleString()} XP</b>}
+          <span className="shrink-0 text-slate-400" aria-hidden="true"><PxIcon name={open ? "ChevronUp" : "ChevronDown"} size={14} /></span>
+        </div>
+      </button>
+      {shown.length > 0 && <div className="space-y-1.5 mt-2.5 pt-2 border-t border-slate-200">{shown.map((e, i) => <LogLine key={i} e={e} rpg={rpg} />)}</div>}
+      {!open && first && d.items.length > 3 && <button className="text-[11px] text-slate-500 mt-1.5" onClick={() => setOpen(true)}>แตะเพื่อดูอีก {d.items.length - 3} รายการ</button>}
+      {open && !more && d.items.length > 8 && <button className="px-btn w-full justify-center text-[11px] mt-2" onClick={() => setMore(true)}>ดูทั้งหมด {d.items.length} รายการ</button>}
+    </section>
+  )
+}
 function DayLog({ rpg }) {
-  const [n, setN] = useState(5)
+  const [n, setN] = useState(7)
   if (!rpg.log.length) return <Section icon={BookOpen} title="ADVENTURE LOG"><div className="text-sm text-slate-500">ยังไม่มีเรื่องราว — นำเข้าสลิปหรือบันทึกรายการแรก แล้วปาร์ตี้จะเริ่มออกผจญภัย</div></Section>
   return (
-    <div className="space-y-3" data-testid="adventure-log">
-      {rpg.log.slice(0, n).map((d) => (
-        <section key={d.day} className="px-card p-3.5">
-          <div className="flex items-baseline gap-2 mb-2">
-            <h3 className="font-bold">{dayTitle(d.day)}</h3>
-            <span className="text-xs text-slate-400 flex-1">{shortDate(d.day)}</span>
-            {(d.out > 0 || d.inc > 0) && <span className="text-[11px] text-slate-500">{d.out > 0 && <>จ่าย <Money value={d.out} decimals={false} /></>}{d.inc > 0 && <> · รับ <Money value={d.inc} decimals={false} className="text-emerald-600" /></>}</span>}
-          </div>
-          <div className="space-y-2">
-            {d.items.map((e, i) => (
-              <div key={i} className="flex gap-2.5 items-start">
-                <div className={`w-9 h-9 grid place-items-center shrink-0 border-2 border-slate-800 ${e.tone === 'bad' ? 'bg-rose-50' : e.tone === 'gold' ? 'bg-amber-50' : 'bg-teal-50'}`}>
-                  {e.who === 'pet' ? <Portrait sprite={rpg.pet.sprite} size={28} /> : WHO_SPRITE[e.who] === 'dragon' ? <Emo e={e.icon} size={22} /> : <Portrait sprite={WHO_SPRITE[e.who]} size={32} hue={e.who === 'knight' ? rpg.skin?.hue : 0} />}
-                </div>
-                <div className="flex-1 min-w-0 text-sm leading-snug pt-0.5">
-                  <span className="mr-1"><Emo e={e.icon} size={16} /></span>{e.text}
-                </div>
-                {e.amount && <span className={`text-xs font-semibold num shrink-0 pt-1 ${e.tone === 'bad' ? 'text-rose-600' : e.tone === 'gold' ? 'text-amber-600' : 'text-emerald-700'}`}>{e.amount}</span>}
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-      {rpg.log.length > n && <button onClick={() => setN(n + 7)} className="w-full py-2.5 text-sm font-semibold px-card">ย้อนดูวันก่อนหน้า</button>}
+    <div className="space-y-2" data-testid="adventure-log">
+      {rpg.log.slice(0, n).map((d, i) => <DayCard key={d.day} d={d} rpg={rpg} first={i === 0} />)}
+      {rpg.log.length > n && <button onClick={() => setN(n + 7)} className="px-btn w-full justify-center text-sm">ย้อนดูวันก่อนหน้า</button>}
       <div className="text-[11px] text-slate-400 px-1">ทุกบรรทัดมาจากรายการเงินจริงของคุณ: ชำระหนี้ = ฟันบอส · บิลบัตรเลยกำหนด = บอสบัตรตื่น · กันเงินจ่ายหนี้ = โล่ · ส่งเงินลงทุน = เวทไฟ · บันทึกรายการ = ลาดตระเวน</div>
     </div>
   )

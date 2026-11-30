@@ -48,7 +48,7 @@ export default function FarmTab({ rpg }) {
   return (
     <div className="space-y-3" data-testid="farm-tab">
       <div className="flex gap-1.5 flex-wrap">
-        {[['hunt', 'ล่า', Swords], ['bag', 'กระเป๋า', Backpack], ['craft', 'ชาวเมือง', Hammer], ['dex', 'สมุดมอนสเตอร์', BookOpen], ['cards', 'การ์ด', CardIco], ['story', 'เรื่องราว', ScrollText]].map(([id, label, I]) => (
+        {[['hunt', 'ล่า', Swords], ['bag', 'กระเป๋า', Backpack], ['craft', 'ชาวเมือง', Hammer], ['dex', 'สมุดภาพ', BookOpen], ['cards', 'การ์ด', CardIco], ['story', 'เรื่องราว', ScrollText]].map(([id, label, I]) => (
           <button key={id} onClick={() => setSub(id)} className={`px-tab ${sub === id ? 'on' : ''}`} data-testid={`farm-sub-${id}`}><I size={14} /> {label}{id === 'craft' && rpg.chests.length > 0 && <span className="dot" />}</button>
         ))}
       </div>
@@ -185,22 +185,43 @@ function Hunt({ rpg }) {
   )
 }
 
-/** monsters raid the town in the background (up to 5 times a day); this is what happened */
-function RaidLog({ rpg }) {
-  const list = [...(rpg.farm.raids || [])].reverse().slice(0, 15)
+/** monsters raid the town in the background (up to 5 times a day): one line per raid, tap a line for its drops */
+const raidDay = (r) => new Date(r.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+const raidTime = (r) => new Date(r.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+function RaidRow({ r, day = true }) {
+  const [open, setOpen] = useState(false), n = Object.values(r.drops || {}).reduce((a, v) => a + v, 0)
+  const tone = r.won === r.mons.length ? 'text-emerald-600' : r.won ? 'text-amber-600' : 'text-rose-500'
   return (
-    <Card icon={Castle2} title="RAIDS · มอนสเตอร์บุกเมือง" testid="raid-log">
-      <div className="text-[11px] text-slate-500 mb-2">เกิดเองเบื้องหลัง วันละ 0–5 ครั้ง ครั้งละ 1–5 ตัว ไม่ใช้พลังกาย · ทหารยามใช้พลังทีม 70% (+10% ต่อระดับหอสังเกตการณ์)</div>
-      {list.length ? <div className="space-y-1.5">{list.map((r) => {
-        const d = new Date(r.at)
-        return (
-          <div key={r.id} className="px-inner p-2 text-xs">
-            <div className="flex items-center gap-2"><b>{d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} {r.at.slice(11, 16)} น.</b><span className="text-slate-500"><Emo e={MAP_BY_ID[r.map]?.emoji} size={16} /> {r.mons.length} ตัวบุก</span><span className={`ml-auto font-bold ${r.won === r.mons.length ? 'text-emerald-600' : r.won ? 'text-amber-600' : 'text-rose-500'}`}>ชนะ {r.won}/{r.mons.length}</span></div>
-            <div className="flex gap-0.5 my-1">{r.mons.map((m, i) => <Portrait key={i} sprite={`mon_${m}`} size={24} />)}</div>
-            <div className="text-slate-600">{Object.keys(r.drops).length ? <>ได้: <DropList drops={r.drops} /></> : 'ไม่ได้ของ'}</div>
-          </div>
-        )
-      })}</div> : <div className="text-sm text-slate-400">ยังไม่มีมอนสเตอร์มาบุก</div>}
+    <button type="button" onClick={() => setOpen(!open)} className="px-inner w-full text-left px-2 py-1.5 text-xs block" data-testid="raid-row" aria-expanded={open}>
+      <div className="flex items-center gap-1.5">
+        <span className="num text-slate-500 shrink-0">{day ? `${raidDay(r)} ` : ''}{raidTime(r)}</span>
+        <Emo e={MAP_BY_ID[r.map]?.emoji} size={14} />
+        <span className="flex -space-x-1 flex-1 min-w-0 overflow-hidden">{r.mons.map((m, i) => <Portrait key={i} sprite={`mon_${m}`} size={20} />)}</span>
+        {n > 0 && <span className="text-[10px] text-slate-500 shrink-0 flex items-center gap-0.5"><Emo k="em_moneybag" size={12} />{n}</span>}
+        <b className={`shrink-0 w-9 text-right ${tone}`}>{r.won}/{r.mons.length}</b>
+      </div>
+      {open && <div className="text-slate-600 mt-1">{n ? <>ได้: <DropList drops={r.drops} /></> : 'ไม่ได้ของ'}</div>}
+    </button>
+  )
+}
+function RaidLog({ rpg }) {
+  const [all, setAll] = useState(false)
+  const list = [...(rpg.farm.raids || [])].sort((a, b) => (a.at < b.at ? 1 : -1))
+  const today = new Date().toDateString(), td = list.filter((r) => new Date(r.at).toDateString() === today)
+  const tw = td.reduce((a, r) => a + r.won, 0), tm = td.reduce((a, r) => a + r.mons.length, 0)
+  const days = []
+  for (const r of list) { const k = raidDay(r), last = days[days.length - 1]; if (last?.k === k) last.list.push(r); else days.push({ k, list: [r] }) }
+  return (
+    <Card icon={Castle2} title="RAIDS · มอนสเตอร์บุกเมือง" testid="raid-log" right={<span className="text-[11px] text-slate-500" data-testid="raid-today">วันนี้ {td.length} ครั้ง{tm ? ` · ชนะ ${tw}/${tm}` : ''}</span>}>
+      <div className="text-[10px] text-slate-500 mb-2">บุกเองวันละ 0–5 ครั้ง ไม่ใช้พลังกาย · ทหารยามใช้พลังทีม 70% (+10% ต่อระดับหอสังเกตการณ์) · แตะแถวเพื่อดูของที่ได้</div>
+      {list.length ? <div className="space-y-1">{list.slice(0, 3).map((r) => <RaidRow key={r.id} r={r} />)}</div> : <div className="text-sm text-slate-400">ยังไม่มีมอนสเตอร์มาบุก</div>}
+      {list.length > 3 && <button className="px-btn w-full justify-center text-xs mt-2" onClick={() => setAll(true)} data-testid="raid-history">ดูย้อนหลัง 7 วัน ({list.length} ครั้ง)</button>}
+      {all && <Sheet open onClose={() => setAll(false)} title="ประวัติมอนสเตอร์บุกเมือง">
+        <div className="space-y-3" data-testid="raid-sheet">{days.map((d) => {
+          const w = d.list.reduce((a, r) => a + r.won, 0), m = d.list.reduce((a, r) => a + r.mons.length, 0)
+          return <div key={d.k}><div className="flex text-[11px] font-bold mb-1"><span className="flex-1">{d.k}</span><span className="text-slate-500 font-normal">{d.list.length} ครั้ง · ชนะ {w}/{m}</span></div><div className="space-y-1">{d.list.map((r) => <RaidRow key={r.id} r={r} day={false} />)}</div></div>
+        })}</div>
+      </Sheet>}
     </Card>
   )
 }
@@ -306,73 +327,228 @@ function Craft({ rpg }) {
           return <div key={i} className={`w-12 h-12 grid place-items-center border-2 ${open ? 'border-slate-700 bg-white' : 'border-dashed border-slate-300 bg-slate-50'}`} title={id ? RELIC_BY_ID[id].name : open ? 'ว่าง' : i === 3 ? 'เลเวล 20' : 'เลเวล 40'}>{id ? <Emo k={id} size={34} /> : open ? '' : <Lock size={14} />}</div>
         })}</div>
       </Card>
-      {Object.entries(NPC_INFO).map(([npc, info]) => {
-        const rel = RELICS.filter((r) => r.npc === npc), rec = RECIPES.filter((r) => r.npc === npc)
-        return (
-          <section key={npc} className="px-card p-4" data-testid={`npc-${npc}`}>
-            <div className="flex items-center gap-3 mb-2"><Portrait sprite={npc} size={44} /><div><div className="font-bold text-sm">{info.name}</div><div className="text-[11px] text-slate-500">“{info.line}”</div></div></div>
-            <LoreBlock category="npcs" id={npc} />
-            <div className="space-y-1.5">
-              {rel.map((r) => {
-                const t = (rpg.farm.relics || {})[r.id] || 0, need = r.need[t], worn = (rpg.farm.worn || []).includes(r.id)
-                const ok = need && Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
-                return (
-                  <div key={r.id} className={`px-inner p-2 flex items-center gap-2 ${worn ? 'ring-2 ring-amber-400' : ''}`} data-testid={`relic-${r.id}`}>
-                    <button disabled={!t} onClick={() => { if (!rpg.wearRelic(r.id)) showToast('ช่องเต็มแล้ว ถอดชิ้นอื่นก่อน') }} className={t ? '' : 'opacity-40'}><Emo k={r.id} size={32} /></button>
-                    <div className="flex-1 min-w-0 text-xs">
-                      <div className="font-semibold text-sm">{r.name} {t ? <span className="text-amber-600">{'★'.repeat(t)}</span> : null}{worn && <span className="text-[10px] text-amber-700"> · สวมอยู่</span>}</div>
-                      <div className="text-slate-600">{t ? r.text(r.eff[t - 1]) : `ระดับ 1: ${r.text(r.eff[0])}`}{t && t < 3 ? ` → ระดับ ${t + 1}: ${r.text(r.eff[t])}` : ''}</div>
-                      <LoreButton category="relics" id={r.id} title={r.name} art={<Emo k={r.id} size={56} />} />
-                      {need && <div>{Object.entries(need).map(([k, v]) => <span key={k} className={`mr-2 ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{MATS[k].name} {bag[k] || 0}/{v}</span>)}</div>}
-                    </div>
-                    {need ? <button className="px-btn !py-1 text-xs shrink-0" disabled={!ok} onClick={() => showToast(rpg.makeRelic(r.id) ? (t ? `อัป ${r.name} เป็นระดับ ${t + 1}` : `ได้ ${r.name}`) : 'วัสดุไม่พอ')}>{t ? 'อัป' : 'ส่งของ'}</button> : <span className="text-[10px] text-amber-700 shrink-0">สูงสุด</span>}
-                  </div>
-                )
-              })}
-              {rec.map((r) => {
-                const ok = Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v), done = r.decor && rpg.town.decor.includes(r.id)
-                return (
-                  <div key={r.id} className="px-inner p-2 flex items-center gap-2" data-testid={`recipe-${r.id}`}>
-                    {r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}
-                    <div className="flex-1 min-w-0 text-xs"><div className="font-semibold text-sm">{r.name}</div><div className="text-slate-500">{r.gives}</div>
-                      <LoreButton category={r.decor ? 'decor' : 'recipes'} id={r.id} title={r.name} />
-                      <div>{Object.entries(r.need).map(([k, v]) => <span key={k} className={`mr-2 ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{MATS[k].name} {bag[k] || 0}/{v}</span>)}</div></div>
-                    <button className="px-btn !py-1 text-xs shrink-0" disabled={!ok || done} onClick={() => showToast(rpg.craft(r.id) ? `ได้ “${r.name}” แล้ว` : 'วัสดุไม่พอ')}>{done ? 'มีแล้ว' : 'ส่งของ'}</button>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        )
-      })}
+      <NpcWorkshop rpg={rpg} bag={bag} showToast={showToast} />
       <div className="text-[11px] text-slate-500 px-1">ตอนนี้มี: ยาฟื้นพลัง {rpg.farm.potions || 0} · ชุดวัสดุก่อสร้าง {rpg.farm.kit || 0}</div>
     </div>
   )
 }
 
+/** villagers who make things: pick one at a time, each order is one compact row */
+const Need = ({ need, bag }) => <div className="text-[10px] leading-tight">{Object.entries(need).map(([k, v]) => <span key={k} className={`mr-1.5 whitespace-nowrap ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{MATS[k].name} {bag[k] || 0}/{v}</span>)}</div>
+function RecipeRow({ r, rpg, bag, showToast }) {
+  const ok = Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v), done = r.decor && rpg.town.decor.includes(r.id)
+  return (
+    <div className="px-inner px-2 py-1.5 flex items-center gap-2" data-testid={`recipe-row-${r.id}`}>
+      <span className="shrink-0">{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</span>
+      <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{r.name}</div><div className="text-slate-500 text-[11px] leading-tight">{r.gives}</div>{!done && <Need need={r.need} bag={bag} />}</div>
+      {!r.decor && <LoreButton category="recipes" id={r.id} title={r.name} icon />}
+      <button className="px-btn !py-1 !px-2 text-xs shrink-0" disabled={!ok || done} onClick={() => showToast(rpg.craft(r.id) ? `ได้ “${r.name}” แล้ว` : 'วัสดุไม่พอ')}>{done ? 'มีแล้ว' : 'ส่งของ'}</button>
+    </div>
+  )
+}
+function NpcWorkshop({ rpg, bag, showToast }) {
+  const ids = Object.keys(NPC_INFO)
+  const ready = (npc) => RELICS.some((r) => r.npc === npc && r.need[(rpg.farm.relics || {})[r.id] || 0] && Object.entries(r.need[(rpg.farm.relics || {})[r.id] || 0]).every(([k, v]) => (bag[k] || 0) >= v))
+    || RECIPES.some((r) => r.npc === npc && !(r.decor && rpg.town.decor.includes(r.id)) && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v))
+  const [npc, setNpc] = useState(() => ids.find(ready) || ids[0])
+  const info = NPC_INFO[npc], rel = RELICS.filter((r) => r.npc === npc), rec = RECIPES.filter((r) => r.npc === npc), deco = rec.filter((r) => r.decor)
+  const [pick, setPick] = useState(null)
+  return (
+    <section className="px-card p-3" data-testid="npc-workshop">
+      <div className="grid gap-1.5 mb-2.5" style={{ gridTemplateColumns: `repeat(${ids.length}, minmax(0, 1fr))` }}>
+        {ids.map((id) => <button key={id} onClick={() => setNpc(id)} className={`px-inner p-1 text-center relative ${id === npc ? 'ring-2 ring-slate-900 bg-amber-50' : ''}`} data-testid={`npc-tab-${id}`} aria-pressed={id === npc}>
+          <Portrait sprite={id} size={34} /><div className="text-[9px] truncate">{NPC_INFO[id].name}</div>{ready(id) && <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500" title="มีของที่ทำได้" />}</button>)}
+      </div>
+      <div className="flex items-start gap-2 mb-2" data-testid={`npc-${npc}`}>
+        <div className="flex-1 min-w-0"><div className="font-bold text-sm">{info.name}</div><div className="text-[11px] text-slate-500 leading-snug">“{info.line}”</div></div>
+        <LoreButton category="npcs" id={npc} title={info.name} art={<Portrait sprite={npc} size={64} />} icon />
+      </div>
+      <div className="space-y-1">
+        {rel.map((r) => {
+          const t = (rpg.farm.relics || {})[r.id] || 0, need = r.need[t], worn = (rpg.farm.worn || []).includes(r.id)
+          const ok = need && Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
+          return (
+            <div key={r.id} className={`px-inner px-2 py-1.5 flex items-center gap-2 ${worn ? 'ring-2 ring-amber-400' : ''}`} data-testid={`relic-${r.id}`}>
+              <button disabled={!t} onClick={() => { if (!rpg.wearRelic(r.id)) showToast('ช่องเต็มแล้ว ถอดชิ้นอื่นก่อน') }} className={`shrink-0 ${t ? '' : 'opacity-40'}`} aria-label={worn ? `ถอด ${r.name}` : `สวม ${r.name}`}><Emo k={r.id} size={28} /></button>
+              <div className="flex-1 min-w-0 text-xs">
+                <div className="font-semibold truncate">{r.name} {t ? <span className="text-amber-600">{'★'.repeat(t)}</span> : null}{worn && <span className="text-[10px] text-amber-700"> · สวมอยู่</span>}</div>
+                <div className="text-slate-600 text-[11px] leading-tight">{t ? r.text(r.eff[t - 1]) : `ระดับ 1: ${r.text(r.eff[0])}`}{t && t < 3 ? ` → ${r.text(r.eff[t])}` : ''}</div>
+                {need && <Need need={need} bag={bag} />}
+              </div>
+              <LoreButton category="relics" id={r.id} title={r.name} art={<Emo k={r.id} size={56} />} icon />
+              {need ? <button className="px-btn !py-1 !px-2 text-xs shrink-0" disabled={!ok} onClick={() => showToast(rpg.makeRelic(r.id) ? (t ? `อัป ${r.name} เป็นระดับ ${t + 1}` : `ได้ ${r.name}`) : 'วัสดุไม่พอ')}>{t ? 'อัป' : 'ส่งของ'}</button> : <span className="text-[10px] text-amber-700 shrink-0">สูงสุด</span>}
+            </div>
+          )
+        })}
+        {rec.filter((r) => !r.decor).map((r) => <RecipeRow key={r.id} r={r} rpg={rpg} bag={bag} showToast={showToast} />)}
+      </div>
+      {deco.length > 0 && <>
+        <div className="text-[11px] font-bold mt-3 mb-1.5 flex"><span className="flex-1">ของตกแต่งเมือง</span><span className="text-slate-500 font-normal">มีแล้ว {deco.filter((r) => rpg.town.decor.includes(r.id)).length}/{deco.length} · แตะเพื่อดูวัสดุ</span></div>
+        <div className="grid grid-cols-5 gap-1.5" data-testid="decor-grid">{deco.map((r) => {
+          const done = rpg.town.decor.includes(r.id), ok = !done && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v)
+          return <button key={r.id} onClick={() => setPick(r)} className={`px-inner p-1 text-center relative ${done ? 'bg-emerald-50' : ''}`} title={r.name} data-testid={`recipe-${r.id}`}>
+            <div className="grid place-items-center h-8">{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</div>
+            <div className="text-[9px] truncate">{r.name}</div>
+            {done ? <span className="absolute top-0 right-0.5 text-[10px] text-emerald-600 font-bold">✓</span> : ok && <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500" title="ทำได้แล้ว" />}
+          </button>
+        })}</div>
+      </>}
+      {pick && <Sheet open onClose={() => setPick(null)} title={pick.name}>
+        <div className="space-y-2" data-testid="decor-sheet"><RecipeRow r={pick} rpg={rpg} bag={bag} showToast={showToast} /><LoreBlock category="decor" id={pick.id} defaultOpen /></div>
+      </Sheet>}
+    </section>
+  )
+}
+
 const ALL_MONS = MAPS.flatMap((m) => m.mons)
+const DEX_MAPS = [...MAPS, CORE]
+const KIND_SHORT = { normal: 'ทั่วไป', elite: 'หัวหน้า', boss: 'บอส' }
+/** where an item drops, read from the live drop tables (farm.js lootFor): [{ map, rows: [{ mons, odds }] }] plus other sources */
+function itemSources(k) {
+  const out = [], other = []
+  const byKind = (map, odds) => ['normal', 'elite', 'boss'].map((kind) => ({ kind, mons: map.mons.filter((x) => x.kind === kind), odds: odds(kind) })).filter((r) => r.mons.length && r.odds)
+  if (k.startsWith('t:')) {
+    const mon = MON_BY_ID[k.slice(2)]
+    if (mon) out.push({ map: MAP_BY_ID[mon.map], rows: [{ kind: mon.kind, mons: [mon], odds: mon.kind === 'normal' && mon.map !== 'core' ? `${pct(LOOT.trophy)} (ตัวเรืองแสง 100%)` : 'ทุกครั้ง' }] })
+    return { out, other }
+  }
+  for (const map of DEX_MAPS) {
+    const n = map.mats.length, asMat = map.mats.includes(k), asRare = rareOf(map).includes(k)
+    if (asMat || asRare) out.push({ map, rows: byKind(map, (kind) => [asMat && `${pct(LOOT.mat / n)} ×${kind === 'boss' ? 4 : kind === 'elite' ? 2 : 1}`, asRare && `${pct(RARE_ODDS[kind] / 2)}${asMat ? '' : ' (ของหายาก)'}`].filter(Boolean).join(' + ')) })
+  }
+  if (k === 'mcrystal') other.push(`มอนสเตอร์ทุกตัวทุกแผนที่ · ทั่วไป ${pct(LOOT.mcrystal.normal)} · หัวหน้า ${pct(LOOT.mcrystal.elite)} · บอส ${pct(LOOT.mcrystal.boss)}`)
+  if (k === 'shard') other.push(`มอนสเตอร์ทุกตัวทุกแผนที่ · โอกาส ${pct(LOOT.shard.normal)} เท่ากันทุกตัว`)
+  if (k === 'page') other.push('หีบวินัย: ได้ทุกหีบ (หีบเงิน 2 · หีบทอง 3 · หีบตำนาน 4)')
+  if (k === 'star') other.push('หีบวินัยระดับหีบทองขึ้นไป (จากวินัยในชีวิตจริงเท่านั้น)')
+  if (['crystal', 'ink', 'iron', 'hide', 'cloth', 'dye', 'feather'].includes(k)) other.push('หีบวินัยสุ่มให้วัสดุนี้ได้')
+  if (out.length) other.push('มอนสเตอร์ที่บุกเมืองดรอปของจากแผนที่บ้านเกิดเหมือนกัน')
+  return { out, other }
+}
+const itemKnown = (k, dex) => !k.startsWith('t:') || (dex[k.slice(2)] || 0) > 0
+
+function ItemSheet({ k, rpg, onClose, onMon }) {
+  if (!k) return null
+  const dex = rpg.farm.dex || {}, known = itemKnown(k, dex), mon = k.startsWith('t:') ? MON_BY_ID[k.slice(2)] : null
+  const { out, other } = itemSources(k), have = rpg.farm.bag?.[k] || 0
+  return (
+    <Sheet open onClose={onClose} title={known ? itemName(k) : '??? (ยังไม่เคยเจอ)'}>
+      <div className="space-y-3 text-xs" data-testid="item-sheet">
+        <div className="flex items-center gap-3">
+          <TierFrame k={k}><span style={{ filter: known ? undefined : 'brightness(0)', opacity: known ? 1 : 0.5 }}><ItemIcon k={k} size={48} /></span></TierFrame>
+          <div className="flex-1 min-w-0 space-y-0.5">
+            <div className="text-sm font-bold">{known ? itemName(k) : '???'} <TierChip k={k} /></div>
+            <div className="text-slate-500">{mon ? 'ของประจำตัวมอนสเตอร์ · ขายร้านได้อย่างเดียว' : k === 'shard' ? 'ขายไม่ได้ · ใช้หลอม GOLD' : 'วัสดุ'}{itemPrice(k) ? ` · ${itemPrice(k).toLocaleString()} FIAT/ชิ้น` : ''}</div>
+            <div>มีในกระเป๋า <b>{have.toLocaleString()}</b> ชิ้น</div>
+          </div>
+        </div>
+        <div className="px-inner p-3 text-sm leading-relaxed">{known ? (mon ? TROPHY_LORE[mon.id] : MAT_LORE[k]) : `ล่า${mon?.kind === 'boss' ? 'บอส' : 'มอนสเตอร์'}ตัวนี้ให้ได้สักครั้งเพื่ออ่านเรื่องของมัน`}</div>
+        {!mon && <div className="px-inner p-2">{matUse(k)}</div>}
+        <div>
+          <div className="text-[11px] text-slate-500 mb-1">ดรอปจาก (โอกาสต่อตัว ก่อนโบนัส)</div>
+          <div className="space-y-1.5" data-testid="item-sources">
+            {out.map(({ map, rows }) => (
+              <div key={map.id} className="px-inner p-2">
+                <div className="font-semibold mb-1 flex items-center gap-1"><Emo e={map.emoji} size={14} /> {map.name}</div>
+                {rows.map((r) => (
+                  <div key={r.kind} className="flex items-center gap-1.5 mt-0.5">
+                    <span className="w-12 shrink-0 text-slate-500">{KIND_SHORT[r.kind]}</span>
+                    <span className="flex flex-wrap gap-0.5 flex-1 min-w-0">{r.mons.map((x) => <button key={x.id} onClick={() => onMon(x)} title={dex[x.id] ? x.name : '???'} data-testid={`src-${x.id}`}><Portrait sprite={`mon_${x.id}`} size={26} dim={!dex[x.id]} /></button>)}</span>
+                    <span className="shrink-0 text-right num">{r.odds}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+            {other.map((t) => <div key={t} className="px-inner p-2 text-slate-600">{t}</div>)}
+          </div>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
+/** search box shared by the monster and item books */
+function DexSearch({ q, setQ }) {
+  return (
+    <label className="px-inner flex items-center gap-2 px-2 py-1.5" data-testid="dex-search-box">
+      <PxIcon name="Search" size={16} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหามอนสเตอร์ ไอเทม หรือแผนที่" className="flex-1 min-w-0 bg-transparent outline-none text-sm" data-testid="dex-search" />
+      {q && <button type="button" onClick={() => setQ('')} className="text-slate-400 px-1" aria-label="ล้างคำค้น">✕</button>}
+    </label>
+  )
+}
+const ItemTile = ({ k, n, known, onOpen }) => (
+  <button onClick={() => onOpen(k)} className="px-inner p-1 text-center relative" title={known ? itemName(k) : '???'} data-testid={`idex-${k}`}>
+    <div className="grid place-items-center"><TierFrame k={k}><span style={{ filter: known ? undefined : 'brightness(0)', opacity: known ? 1 : 0.45 }}><ItemIcon k={k} size={30} /></span></TierFrame></div>
+    <div className="text-[9px] truncate mt-0.5">{known ? itemName(k) : '???'}</div>
+    {n > 0 && <span className="absolute top-0 right-0.5 text-[9px] font-bold num text-slate-700">{n > 999 ? '999+' : n}</span>}
+  </button>
+)
+const MonTile = ({ x, dex, gdex, onOpen }) => (
+  <button onClick={() => onOpen(x)} className="px-inner p-1 text-center" title={dex[x.id] ? x.name : '???'} data-testid={`dex-${x.id}`}><div className="relative"><Portrait sprite={`mon_${x.id}`} size={44} dim={!dex[x.id]} />{gdex[x.id] > 0 && <span className="absolute -top-1 -right-1" title="เคยเจอตัวเรืองแสง"><Emo k="em_glow" size={14} /></span>}</div><div className="text-[9px] truncate">{dex[x.id] ? x.name : '???'}</div></button>
+)
+
 function Dex({ rpg }) {
-  const dex = rpg.farm.dex || {}, gdex = rpg.farm.glowDex || {}
+  const dex = rpg.farm.dex || {}, gdex = rpg.farm.glowDex || {}, bag = rpg.farm.bag || {}
   const glowAll = Object.values(gdex).filter((v) => v > 0).length
-  const [open, setOpen] = useState(null), [face, setFace] = useState(false)
+  const [open, setOpen] = useState(null), [face, setFace] = useState(false), [item, setItem] = useState(null)
+  const [mode, setMode] = useState('mon'), [q, setQ] = useState(''), [mapSel, setMapSel] = useState(() => (MAP_BY_ID[rpg.farm.map] ? rpg.farm.map : null))
+  const query = q.trim().toLowerCase()
+  const hit = (t) => String(t || '').toLowerCase().includes(query)
+  const openMon = (x) => { setItem(null); setOpen(x) }
+  const nav = DEX_MAPS.flatMap((m) => m.mons)
+  const monSheet = <MonSheet mon={open} seen={open ? dex[open.id] || 0 : 0} glow={open ? gdex[open.id] || 0 : 0} onClose={() => setOpen(null)} onItem={(k) => { setOpen(null); setItem(k) }}
+    pos={open ? `${MAP_BY_ID[open.map].name} · ตัวที่ ${nav.indexOf(open) + 1}/${nav.length}` : ''}
+    onNav={(d) => setOpen((o) => nav[(nav.indexOf(o) + d + nav.length) % nav.length])} />
+  const itemSheet = <ItemSheet k={item} rpg={rpg} onClose={() => setItem(null)} onMon={openMon} />
+  const mats = Object.keys(MATS)
+  let results = null
+  if (query) {
+    const mons = nav.filter((x) => (dex[x.id] && hit(x.name)) || hit(MAP_BY_ID[x.map].name))
+    const items = [...mats.filter((k) => hit(MATS[k].name)), ...nav.filter((x) => dex[x.id] && (hit(x.trophy) || hit(MAP_BY_ID[x.map].name))).map((x) => `t:${x.id}`)]
+    results = (
+      <div className="space-y-3" data-testid="dex-results">
+        <Card icon={BookOpen} title={`มอนสเตอร์ · ${mons.length}`}>{mons.length ? <div className="grid grid-cols-5 gap-1.5">{mons.slice(0, 40).map((x) => <MonTile key={x.id} x={x} dex={dex} gdex={gdex} onOpen={setOpen} />)}</div> : <div className="text-xs text-slate-400">ไม่พบ (มอนสเตอร์ที่ยังไม่เคยเจอจะค้นด้วยชื่อแผนที่ได้)</div>}</Card>
+        <Card icon={Backpack} title={`ไอเทม · ${items.length}`}>{items.length ? <div className="grid grid-cols-5 gap-1.5">{items.slice(0, 40).map((k) => <ItemTile key={k} k={k} n={bag[k] || 0} known onOpen={setItem} />)}</div> : <div className="text-xs text-slate-400">ไม่พบ</div>}</Card>
+      </div>
+    )
+  }
+  const seenAll = nav.filter((x) => dex[x.id]).length
   return (
     <div className="space-y-3">
-      <button onClick={() => setFace(true)} className="px-btn w-full text-[12px]" data-testid="face-open">ตรวจทิศหน้ามอนสเตอร์ (แตะตัวที่หันผิด)</button>
-      {face && <FacingCheck onClose={() => setFace(false)} />}
-      <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div>{MOON_LEGEND}<div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
-      <MonSheet mon={open} seen={open ? dex[open.id] || 0 : 0} glow={open ? rpg.farm.glowDex?.[open.id] || 0 : 0} onClose={() => setOpen(null)}
-        pos={open ? `${MAP_BY_ID[open.map].name} · ตัวที่ ${ALL_MONS.indexOf(open) + 1}/${ALL_MONS.length}` : ''}
-        onNav={(d) => setOpen((o) => ALL_MONS[(ALL_MONS.indexOf(o) + d + ALL_MONS.length) % ALL_MONS.length])} />
-      {MAPS.map((m) => {
-        const seen = m.mons.filter((x) => dex[x.id]).length, glowN = m.mons.filter((x) => gdex[x.id]).length
-        return (
-          <Card key={m.id} icon={BookOpen} title={`${m.name}`} right={<span className="text-[11px] text-slate-500 flex items-center gap-1">{seen}/{m.mons.length}{seen === m.mons.length ? ' 🏅' : ''} · <Emo k="em_glow" size={12} />{glowN}/{m.mons.length}</span>}>
-            <div className="grid grid-cols-5 gap-1.5">
-              {m.mons.map((x) => <button key={x.id} onClick={() => setOpen(x)} className="px-inner p-1 text-center" title={x.name} data-testid={`dex-${x.id}`}><div className="relative"><Portrait sprite={`mon_${x.id}`} size={44} dim={!dex[x.id]} />{gdex[x.id] > 0 && <span className="absolute -top-1 -right-1" title="เคยเจอตัวเรืองแสง"><Emo k="em_glow" size={14} /></span>}</div><div className="text-[9px] truncate">{dex[x.id] ? x.name : '???'}</div></button>)}
-            </div>
+      <DexSearch q={q} setQ={setQ} />
+      {!query && <div className="flex gap-1.5">
+        <button className={`px-tab flex-1 justify-center ${mode === 'mon' ? 'on' : ''}`} onClick={() => setMode('mon')} data-testid="dex-mode-mon"><BookOpen size={14} /> มอนสเตอร์ {seenAll}/{nav.length}</button>
+        <button className={`px-tab flex-1 justify-center ${mode === 'item' ? 'on' : ''}`} onClick={() => setMode('item')} data-testid="dex-mode-item"><Backpack size={14} /> ไอเทม</button>
+      </div>}
+      {monSheet}{itemSheet}
+      {results}
+      {!query && mode === 'mon' && <>
+        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div>{MOON_LEGEND}<div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
+        <div className="flex gap-1 flex-wrap" data-testid="dex-maps">{DEX_MAPS.map((m) => { const s = m.mons.filter((x) => dex[x.id]).length
+          return <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`dex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {s}/{m.mons.length}</button> })}</div>
+        {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => {
+          const seen = m.mons.filter((x) => dex[x.id]).length, glowN = m.mons.filter((x) => gdex[x.id]).length
+          return (
+            <Card key={m.id} icon={BookOpen} title={`${m.name}`} right={<span className="text-[11px] text-slate-500 flex items-center gap-1">{seen}/{m.mons.length}{seen === m.mons.length ? ' 🏅' : ''}{m.id !== 'core' && <> · <Emo k="em_glow" size={12} />{glowN}/{m.mons.length}</>}</span>}>
+              <div className="grid grid-cols-5 gap-1.5">{m.mons.map((x) => <MonTile key={x.id} x={x} dex={dex} gdex={gdex} onOpen={setOpen} />)}</div>
+            </Card>
+          )
+        })}
+        <button onClick={() => setFace(true)} className="px-btn w-full text-[12px]" data-testid="face-open">ตรวจทิศหน้ามอนสเตอร์ (แตะตัวที่หันผิด)</button>
+        {face && <FacingCheck onClose={() => setFace(false)} />}
+      </>}
+      {!query && mode === 'item' && <div className="space-y-3" data-testid="item-dex">
+        <Card icon={Hammer} title={`MATERIALS · วัสดุ ${mats.length}`}>
+          <div className="text-[11px] text-slate-500 mb-2">แตะไอเทมเพื่อดูว่าดรอปจากมอนสเตอร์ตัวไหน แผนที่ไหน และใช้ทำอะไร</div>
+          <div className="grid grid-cols-5 gap-1.5">{mats.map((k) => <ItemTile key={k} k={k} n={bag[k] || 0} known onOpen={setItem} />)}</div>
+        </Card>
+        <div className="flex gap-1 flex-wrap">{DEX_MAPS.map((m) => <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`idex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {m.mons.filter((x) => dex[x.id]).length}/{m.mons.length}</button>)}</div>
+        {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => (
+          <Card key={m.id} icon={Backpack} title={`ของประจำตัว · ${m.name}`} right={<span className="text-[11px] text-slate-500">{m.mons.filter((x) => dex[x.id]).length}/{m.mons.length}</span>}>
+            <div className="grid grid-cols-5 gap-1.5">{m.mons.map((x) => <ItemTile key={x.id} k={`t:${x.id}`} n={bag[`t:${x.id}`] || 0} known={!!dex[x.id]} onOpen={setItem} />)}</div>
           </Card>
-        )
-      })}
+        ))}
+      </div>}
     </div>
   )
 }
@@ -441,7 +617,7 @@ function MonAnim({ id, glow, size, dim }) {
   return <div className={moving ? 'card-anim' : ''} data-testid="mon-anim" style={{ width: size, height: size, backgroundImage: `url(./sprites/${name}${moving ? '_anim' : ''}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', imageRendering: 'pixelated', transform: mirrorMon(id, glow) ? 'scaleX(-1)' : undefined, filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
 }
 
-function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos }) {
+function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
   const [form, setForm] = useState('normal')
   useEffect(() => setForm('normal'), [mon?.id])
   if (!mon) return null
@@ -481,14 +657,14 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos }) {
         <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานของมอนสเตอร์</div>{known ? MON_LORE[mon.id] : 'ล่ามันให้ได้สักครั้งเพื่ออ่านตำนาน'}</div>
         <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ดินแดน: {map.name}</div>{MAP_LORE[map.id]}</div>
         <div>
-          <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอป</div>
-          <div className="space-y-1.5">
-            <div className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
-            {map.mats.map((k) => <div key={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · วัสดุ{mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}<div className="text-slate-500">โอกาส {pct(LOOT.mat)}+ (สุ่ม 1 ใน {map.mats.length} ชนิด) · {matUse(k)}</div></div></div>)}
+          <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอป{onItem ? ' · แตะไอเทมเพื่อดูว่าได้จากที่ไหนอีก' : ''}</div>
+          <div className="space-y-1.5" onClick={(e) => { const el = e.target.closest('[data-k]'); if (el && onItem) onItem(el.dataset.k) }}>
+            <div data-k={`t:${mon.id}`} className={`px-inner p-2 flex items-center gap-2 text-xs ${onItem ? 'cursor-pointer' : ''}`}><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
+            {map.mats.map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · วัสดุ{mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}<div className="text-slate-500">โอกาส {pct(LOOT.mat)}+ (สุ่ม 1 ใน {map.mats.length} ชนิด) · {matUse(k)}</div></div></div>)}
             <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b className="inline-flex items-center gap-1">ตัวเรืองแสง <Emo k="em_glow" size={12} /></b> · ออกเฉพาะกลางคืน (ดูแท็บร่างเรืองแสง)<div className="text-slate-500">โอกาส {pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}) · ดรอป{mon.trophy} 100% · วัสดุทั่วไปดรอปง่ายขึ้น</div></div></div>
-            {rareOf(map).map((k) => <div key={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · ของหายาก<div className="text-slate-500">โอกาส {pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×{NIGHT.rare}, คืนเพ็ญ ×{1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · {matUse(k)}</div></div></div>)}
-            <div className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k="mcrystal"><ItemIcon k="mcrystal" /></TierFrame><div className="flex-1"><b>{MATS.mcrystal.name}</b> · ใช้ตีบวก<div className="text-slate-500">โอกาส {pct(LOOT.mcrystal[mon.kind])} · {matUse('mcrystal')}</div></div></div>
-            <div className="px-inner p-2 flex items-center gap-2 text-xs bg-amber-50"><TierFrame k="shard"><ItemIcon k="shard" /></TierFrame><div className="flex-1"><b>{MATS.shard.name}</b> · หายากมาก<div className="text-slate-500">โอกาส {pct(LOOT.shard[mon.kind])} · {matUse('shard')}</div></div></div>
+            {rareOf(map).map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · ของหายาก<div className="text-slate-500">โอกาส {pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×{NIGHT.rare}, คืนเพ็ญ ×{1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · {matUse(k)}</div></div></div>)}
+            <div data-k="mcrystal" className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k="mcrystal"><ItemIcon k="mcrystal" /></TierFrame><div className="flex-1"><b>{MATS.mcrystal.name}</b> · ใช้ตีบวก<div className="text-slate-500">โอกาส {pct(LOOT.mcrystal[mon.kind])} · {matUse('mcrystal')}</div></div></div>
+            <div data-k="shard" className="px-inner p-2 flex items-center gap-2 text-xs bg-amber-50"><TierFrame k="shard"><ItemIcon k="shard" /></TierFrame><div className="flex-1"><b>{MATS.shard.name}</b> · หายากมาก<div className="text-slate-500">โอกาส {pct(LOOT.shard[mon.kind])} · {matUse('shard')}</div></div></div>
             <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><PxIcon name="em_card" size={28} /><div className="flex-1"><b>การ์ด{mon.name}</b> · {abilityOf(mon)?.name} +{cardPct(mon, 1)}% → +{cardPct(mon, 10)}% (ขั้น 1→10)<div className="text-slate-500">โอกาส {pct(CARD_DROP[mon.kind])} · ดูในแท็บ “การ์ด”</div></div></div>
           </div>
         </div>
@@ -500,12 +676,12 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos }) {
 
 /** the story of each map, told in three chapters that open as you hunt there */
 /** story of เขตแกนผลึกเวท (its own text file: crystalLore.js) */
-function CoreStory({ f, rpg }) {
+function CoreStoryBody({ f, rpg }) {
   const u = coreOpen(f), open = [u, u && (f.core?.wins || 0) >= 100, u && (f.core?.warden || 0) > 0, u && (f.core?.aranWins || 0) > 0]
   const today = new Date().toISOString().slice(0, 10), triedToday = f.core?.aranDay === today
   const [msg, setMsg] = useState('')
   return (
-    <section className="px-card overflow-hidden" data-testid="story-core">
+    <section className="px-card overflow-hidden" data-testid="story-body-core">
       <div className="h-20 relative" style={{ backgroundImage: 'url(./sprites/map_core.png)', backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }}>
         <div className="absolute left-2 bottom-2 bg-slate-900/80 text-white px-2 py-1 text-sm font-bold"><Emo e={CORE.emoji} size={16} /> {CORE.name}</div>
         <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/{open.length}</div>
@@ -535,42 +711,68 @@ function CoreStory({ f, rpg }) {
   )
 }
 
+const storyOpen = (m, f, rpg) => {
+  const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok
+  return [u, u && (f.kills?.[m.id] || 0) >= 15, u && (f.bossKills?.[m.id] || 0) > 0]
+}
+const coreStoryOpen = (f) => { const u = coreOpen(f); return [u, u && (f.core?.wins || 0) >= 100, u && (f.core?.warden || 0) > 0, u && (f.core?.aranWins || 0) > 0] }
+function MapStoryBody({ m, f, rpg }) {
+  const open = storyOpen(m, f, rpg), u = open[0]
+  const nm = normalsOf(m), half = Math.ceil(nm.length / 2)
+  const cast = (i) => (i === 0 ? nm.slice(0, half) : i === 1 ? [...nm.slice(half), eliteOf(m)] : [bossOf(m)])
+  const gl = m.mons.filter((x) => f.glowDex?.[x.id]), on = gl.length > 0
+  return (
+    <div className="space-y-2.5" data-testid={`story-body-${m.id}`}>
+      <div className="h-24 border-2 border-slate-800" style={{ backgroundImage: `url(./sprites/map_${m.id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }} />
+      <div className="text-[12px] text-slate-600 italic">{MAP_LORE[m.id]}</div>
+      {STORY[m.id].map((text, i) => (
+        <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
+          <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {i === 0 ? 'ปลดล็อกแผนที่ก่อน' : STORY_STEPS[i]}</>}</div>
+          {open[i] ? <div className="text-sm whitespace-pre-line">{text}</div> : <div className="text-sm text-slate-400">…</div>}
+          <div className="flex flex-wrap gap-1 mt-1.5">{cast(i).map((x) => <div key={x.id} title={x.name}><Portrait sprite={`mon_${x.id}`} size={i === 2 ? 48 : 30} dim={!open[i] || !f.dex?.[x.id]} /></div>)}</div>
+        </div>
+      ))}
+      <div style={{ background: '#1e1b4b' }} className={`px-inner p-2.5 text-indigo-100 ${on ? '' : 'opacity-80'}`} data-testid={`story-night-${m.id}`}>
+        <div className="text-[11px] font-bold mb-1 flex items-center gap-1 text-amber-200"><Emo k="em_night" size={14} /> บทพิเศษ: ยามราตรี {on ? '' : <>· <PxIcon name="Lock" size={11} /> เจอตัวเรืองแสงในแผนที่นี้สักตัว</>}</div>
+        {on ? <div className="text-sm">{MAP_NIGHT[m.id]}</div> : <div className="text-sm text-indigo-300">…</div>}
+        <div className="flex flex-wrap gap-1 mt-1.5">{gl.map((x) => <div key={x.id} title={`${x.name} (เรืองแสง)`}><Portrait sprite={`mon_${x.id}_glow`} size={30} /></div>)}</div>
+      </div>
+    </div>
+  )
+}
+/** one row per land: backdrop strip, chapters opened, night chapter; tap to read */
+function StoryRow({ id, name, emoji, open, night, extra, onOpen, locked }) {
+  const n = open.filter(Boolean).length
+  return (
+    <button type="button" onClick={onOpen} className="px-card w-full text-left flex items-stretch overflow-hidden" data-testid={`story-${id}`}>
+      <div className="w-20 shrink-0 border-r-2 border-slate-800" style={{ backgroundImage: `url(./sprites/map_${id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: locked ? 'grayscale(1) brightness(.6)' : 'none' }} />
+      <div className="flex-1 min-w-0 p-2">
+        <div className="text-sm font-bold flex items-center gap-1"><Emo e={emoji} size={16} /> <span className="truncate">{name}</span></div>
+        <div className="flex items-center gap-1 mt-1">
+          {open.map((o, i) => <span key={i} className={`w-4 h-1.5 ${o ? 'bg-amber-500' : 'bg-slate-200'}`} />)}
+          <span className="text-[10px] text-slate-500 ml-1">บท {n}/{open.length}</span>
+          {night !== undefined && <span className={`text-[10px] ml-1 flex items-center gap-0.5 ${night ? 'text-indigo-700' : 'text-slate-300'}`}><Emo k="em_night" size={12} />{night ? 'ยามราตรี' : ''}</span>}
+        </div>
+        {extra && <div className="text-[10px] text-cyan-700 mt-0.5">{extra}</div>}
+      </div>
+      <div className="grid place-items-center pr-2 text-slate-400"><PxIcon name={locked ? 'Lock' : 'ChevronRight'} size={14} /></div>
+    </button>
+  )
+}
 function Story({ rpg }) {
   const f = rpg.farm
+  const [sel, setSel] = useState(null)
+  const m = sel && sel !== 'core' ? MAP_BY_ID[sel] : null
+  const today = new Date().toISOString().slice(0, 10), aranReady = aranOpen(f) && f.core?.aranDay !== today
+  const total = MAPS.reduce((a, x) => a + storyOpen(x, f, rpg).filter(Boolean).length, 0) + coreStoryOpen(f).filter(Boolean).length
   return (
-    <div className="space-y-3" data-testid="farm-story">
-      {MAPS.map((m) => {
-        const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok
-        const kills = f.kills?.[m.id] || 0, boss = f.bossKills?.[m.id] || 0
-        const open = [u, u && kills >= 15, u && boss > 0]
-        const nm = normalsOf(m), half = Math.ceil(nm.length / 2)
-        const cast = (i) => (i === 0 ? nm.slice(0, half) : i === 1 ? [...nm.slice(half), eliteOf(m)] : [bossOf(m)])
-        return (
-          <section key={m.id} className="px-card overflow-hidden">
-            <div className="h-20 relative" style={{ backgroundImage: `url(./sprites/map_${m.id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }}>
-              <div className="absolute left-2 bottom-2 bg-slate-900/80 text-white px-2 py-1 text-sm font-bold"><Emo e={m.emoji} size={16} /> {m.name}</div>
-              <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/3</div>
-            </div>
-            <div className="p-3 space-y-2.5">
-              <div className="text-[12px] text-slate-600 italic">{MAP_LORE[m.id]}</div>
-              {STORY[m.id].map((text, i) => (
-                <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
-                  <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {i === 0 ? 'ปลดล็อกแผนที่ก่อน' : STORY_STEPS[i]}</>}</div>
-                  {open[i] ? <div className="text-sm whitespace-pre-line">{text}</div> : <div className="text-sm text-slate-400">…</div>}
-                  <div className="flex flex-wrap gap-1 mt-1.5">{cast(i).map((x) => <div key={x.id} title={x.name}><Portrait sprite={`mon_${x.id}`} size={i === 2 ? 48 : 30} dim={!open[i] || !f.dex?.[x.id]} /></div>)}</div>
-                </div>
-              ))}
-              {(() => { const gl = m.mons.filter((x) => f.glowDex?.[x.id]); const on = gl.length > 0
-                return <div style={{ background: '#1e1b4b' }} className={`px-inner p-2.5 text-indigo-100 ${on ? '' : 'opacity-80'}`} data-testid={`story-night-${m.id}`}>
-                  <div className="text-[11px] font-bold mb-1 flex items-center gap-1 text-amber-200"><Emo k="em_night" size={14} /> บทพิเศษ: ยามราตรี {on ? '' : <>· <PxIcon name="Lock" size={11} /> เจอตัวเรืองแสงในแผนที่นี้สักตัว</>}</div>
-                  {on ? <div className="text-sm">{MAP_NIGHT[m.id]}</div> : <div className="text-sm text-indigo-300">…</div>}
-                  <div className="flex flex-wrap gap-1 mt-1.5">{gl.map((x) => <div key={x.id} title={`${x.name} (เรืองแสง)`}><Portrait sprite={`mon_${x.id}_glow`} size={30} /></div>)}</div>
-                </div> })()}
-            </div>
-          </section>
-        )
-      })}
-      <CoreStory f={f} rpg={rpg} />
+    <div className="space-y-1.5" data-testid="farm-story">
+      <div className="text-[11px] text-slate-500 px-1">เปิดอ่านแล้ว {total}/{MAPS.length * 3 + 4} บท · แตะดินแดนเพื่ออ่านเรื่อง</div>
+      {MAPS.map((x) => { const o = storyOpen(x, f, rpg); return <StoryRow key={x.id} id={x.id} name={x.name} emoji={x.emoji} open={o} locked={!o[0]} night={x.mons.some((y) => f.glowDex?.[y.id])} onOpen={() => setSel(x.id)} /> })}
+      {(() => { const o = coreStoryOpen(f); return <StoryRow id="core" name={CORE.name} emoji={CORE.emoji} open={o} locked={!o[0]} extra={aranReady ? 'อารันรออยู่ · เผชิญหน้าได้วันนี้' : ''} onOpen={() => setSel('core')} /> })()}
+      {sel && <Sheet open onClose={() => setSel(null)} title={sel === 'core' ? CORE.name : m.name}>
+        {sel === 'core' ? <CoreStoryBody f={f} rpg={rpg} /> : <MapStoryBody m={m} f={f} rpg={rpg} />}
+      </Sheet>}
     </div>
   )
 }
