@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 const { chromium } = await import(process.env.LORE_PLAYWRIGHT_MODULE || 'playwright')
 import { mkdir } from 'node:fs/promises'
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, ...(process.env.LORE_CHROME ? { executablePath: process.env.LORE_CHROME } : {}) })
 const sizes = [320, 390, 1280]
 let assertions = 0
 await mkdir('test-results', { recursive: true })
@@ -30,7 +30,7 @@ for (const width of sizes) {
   const close = async () => { await page.keyboard.press('Escape'); await page.locator('.ui-sheet').waitFor({ state: 'detached' }) }
 
   await load('catalog')
-  check(await page.locator('details[data-testid^="lore-"]').count() === 243, 'all lore entries rendered')
+  check(await page.locator('details[data-testid^="lore-"]').count() === 244, 'all lore entries rendered')
   for (const section of await page.locator('section[data-category]').all()) {
     const first = section.locator('details').first()
     await first.locator('summary').click()
