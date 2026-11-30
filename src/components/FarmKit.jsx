@@ -9,11 +9,12 @@ import CardAlbum from './CardAlbum'
 import HuntFull from './HuntFull'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
+import { CORE_LORE, CORE_STORY, CORE_STEPS } from '../lib/crystalLore'
 import { TierChip, DropList, TierFrame } from './Rarity'
 import { useStore } from '../store'
 import { LANG_TH } from '../lib/course'
 import ItemGrid, { DetailHead } from './ItemGrid'
-import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND } from '../lib/farm'
+import { CORE, coreOpen, coreWinRate, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND } from '../lib/farm'
 import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMon, toggleFaceFix, faceFixes, clearFaceFixes } from '../lib/farmData'
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
@@ -96,6 +97,18 @@ function AwayCard({ rpg }) {
   )
 }
 
+/** เขตแกนผลึกเวท on the map grid: locked until the Shadow Lord falls; a picked destination only */
+function CoreCard({ rpg, on, fx }) {
+  const f = rpg.farm, open = coreOpen(f), rate = Math.round(coreWinRate(rpg.power, fx) * 100)
+  return (
+    <button disabled={!open} onClick={() => rpg.setFarm({ map: 'core', mapMode: 'pick' })} data-testid="map-core"
+      className={`px-inner p-2 text-left col-span-2 sm:col-span-4 ${on ? 'ring-2 ring-cyan-400' : ''} ${open ? '' : 'opacity-50'}`} style={open ? { background: 'linear-gradient(90deg,#ecfeff,#f5f3ff)' } : undefined}>
+      <div className="text-sm font-semibold"><Emo e={CORE.emoji} size={16} /> {CORE.name} <span className="text-[10px] text-cyan-700 font-normal">· ฝูง 2–5 ตัว · ร่างเรืองแสงทั้งหมด</span></div>
+      <div className="text-[10px] text-slate-500">{open ? `ชนะตัวแรกของฝูง ~${rate}% (ตัวถัดไปยากขึ้นเพราะทีมล้า) · ชนะแล้ว ${(f.core?.wins || 0).toLocaleString()} ตัว · ต้องเลือกเอง โหมดอัตโนมัติจะไม่พามา` : <><Lock size={10} /> ปลดล็อก: ชนะเจ้าแห่งเงาในปราสาทเงา</>}</div>
+    </button>
+  )
+}
+
 function Hunt({ rpg }) {
   const [full, setFull] = useState(false)
   const f = rpg.farm
@@ -105,9 +118,10 @@ function Hunt({ rpg }) {
   const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
   const recent = f.recent || []
   const lastL = recent[recent.length - 1]
-  const map = MAP_BY_ID[lastL?.map] || maps[0]
+  const inCore = f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)
+  const map = inCore ? { ...CORE, mons: [] } : MAP_BY_ID[lastL?.map] || maps[0]
   const [shown, setShown] = useState(null)
-  const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0])
+  const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   const mode = f.mapMode || 'pick'
   return (
@@ -131,21 +145,23 @@ function Hunt({ rpg }) {
               </button>
             )
           })}
+          <CoreCard rpg={rpg} on={inCore} fx={fx} />
         </div>
       </Card>
       <section className="px-card overflow-hidden" data-testid="farm-battle">
         <div className="relative">
-          <FarmScene mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={f.shadowWorn || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={map.mons[0].id} />
+          <FarmScene mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={f.shadowWorn || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ ดูเต็มจอ</button>
-          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={f.shadowWorn || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={map.mons[0].id} />}
+          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={f.shadowWorn || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           <div className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5">พลังทีม {rpg.power}</div>
           <PhaseBadge />
           <div className="absolute right-2 top-2 text-[11px] bg-white/85 px-1.5 py-0.5"><b>{last.name}</b> · พลัง {monPower(last)}{last.kind !== 'normal' && <span className="text-rose-600"> · {last.kind === 'boss' ? 'บอส' : 'หัวหน้า'}</span>}</div>
           {!rpg.staminaLeft && <div className="absolute left-2 top-[50px] whitespace-nowrap text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" data-testid="replay-badge">{recent.length ? '▶ รีเพลย์การล่าล่าสุด' : 'ซ้อมกับหุ่นฝึก'} · พลังกายหมด +1 ในอีก {Math.ceil(rpg.nextHourIn / 60000)} นาที</div>}
         </div>
         <div className="p-3 space-y-2">
-          <div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
-          <Bar pct={kills / bossNext} color="#ef4444" />
+          {inCore ? <div className="text-[11px] text-slate-500" data-testid="core-stats">{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · บอสในเขตแกน {f.core?.bosses || 0}</div>
+            : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
+          <Bar pct={kills / bossNext} color="#ef4444" /></>}
           <TarotStrip t={rpg.tarot} />
           <div className="flex gap-1 flex-wrap text-[10px]" data-testid="farm-passives">
             {TREE.filter((t) => (f.skills?.[t.id] || 0) > 0).map((t) => <span key={t.id} className="px-inner px-1.5 py-0.5 flex items-center gap-1"><Emo k={t.icon} size={14} />{t.name} {t.kind === 'chance' ? `${Math.round(t.chance(f.skills[t.id]) * 100)}%` : `ขั้น ${f.skills[t.id]}`}</span>)}
@@ -481,6 +497,28 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos }) {
 }
 
 /** the story of each map, told in three chapters that open as you hunt there */
+/** story of เขตแกนผลึกเวท (its own text file: crystalLore.js) */
+function CoreStory({ f }) {
+  const u = coreOpen(f), open = [u, u && (f.core?.wins || 0) >= 100, u && (f.core?.bosses || 0) > 0]
+  return (
+    <section className="px-card overflow-hidden" data-testid="story-core">
+      <div className="h-20 relative" style={{ backgroundImage: 'url(./sprites/map_core.png)', backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }}>
+        <div className="absolute left-2 bottom-2 bg-slate-900/80 text-white px-2 py-1 text-sm font-bold"><Emo e={CORE.emoji} size={16} /> {CORE.name}</div>
+        <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/3</div>
+      </div>
+      <div className="p-3 space-y-2.5">
+        <div className="text-[12px] text-slate-600 italic">{u ? CORE_LORE : 'ปลดล็อกหลังชนะเจ้าแห่งเงาในปราสาทเงา'}</div>
+        {CORE_STORY.map((text, i) => (
+          <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
+            <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {CORE_STEPS[i]}</>}</div>
+            {open[i] ? <div className="text-sm whitespace-pre-line">{text}</div> : <div className="text-sm text-slate-400">…</div>}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function Story({ rpg }) {
   const f = rpg.farm
   return (
@@ -516,6 +554,7 @@ function Story({ rpg }) {
           </section>
         )
       })}
+      <CoreStory f={f} />
     </div>
   )
 }

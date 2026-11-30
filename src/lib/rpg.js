@@ -16,7 +16,7 @@ const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for
 import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
-import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS } from './farm'
+import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
@@ -836,10 +836,19 @@ export function useRpg() {
     const fx = { ...sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), enh: f.enh || {}, card: cardFx(f) }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
-    for (let i = 0; i < n; i++) {
-      if (day.runs < rpg.energy.stamina) day.runs++
-      else if (bank > 0) bank--
-      else break
+    // stamina: today's first, then the hourly bank; one per monster faced
+    const spend = () => { if (day.runs < rpg.energy.stamina) { day.runs++; return true } if (bank > 0) { bank--; return true } return false }
+    // เขตแกนผลึกเวท: a picked destination only (never in the auto modes); each round is a pack of 2–5, one stamina per monster faced
+    if (f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)) {
+      for (let i = 0; i < n && logs.length < n; i++) {
+        const atMs = away ? Math.min(nowMs, new Date(away).getTime() + (logs.length + 1) * IDLE_AWAY_MS) : nowMs
+        const got = fightPack(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }, () => logs.length + 1 <= n && spend())
+        if (!got.length) break
+        got.forEach((l, j) => logs.push({ ...l, seq: f.runs - got.length + 1 + j, at: new Date(atMs).toISOString() }))
+      }
+    }
+    for (let i = 0; i < n && !(f.map === 'core' && coreOpen(f)); i++) {
+      if (!spend()) break
       const m = maps[(f.runs || 0) % maps.length]
       // a catch-up replays the fights at the times they happened (one every IDLE_AWAY_MS), so night hunts count as night
       const atMs = away ? Math.min(nowMs, new Date(away).getTime() + (i + 1) * IDLE_AWAY_MS) : nowMs
