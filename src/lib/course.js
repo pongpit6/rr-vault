@@ -81,6 +81,8 @@ export function romaji(kana = '') {
   }
   return out
 }
+/* pinyin compare without tones: nǐ hǎo = ni hao = ni3 hao3 = nihao */
+const detone = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-züv]/g, '').replace(/[üv]/g, 'u')
 /* loose romaji compare: particles and long vowels written either way */
 const loose = (r) => r.replace(/\s+/g, '').replace(/ā/g, 'aa').replace(/ī/g, 'ii').replace(/ū/g, 'uu').replace(/ē/g, 'ee').replace(/ō/g, 'ou').replace(/oo/g, 'ou').replace(/ou/g, 'o')
   .replace(/wa/g, 'ha').replace(/wo/g, 'o').replace(/he/g, 'e').replace(/n'/g, 'n').replace(/m(?=[bmp])/g, 'n')
@@ -106,6 +108,8 @@ export function accepts(ans, accepted = []) {
       const i = a.lastIndexOf('/'); try { return new RegExp(a.slice(1, i), a.slice(i + 1) || 'i').test(n) } catch { return false }
     }
     if (norm(rubyPlain(a)) === n || norm(rubyKana(a)) === n) return true
+    // typed pinyin (with or without tone marks / numbers) for a Chinese answer
+    if (/[\u4e00-\u9fff]/.test(rubyPlain(a)) && /[a-zü]/i.test(rubyKana(a)) && /^[a-z0-9üv' -]+$/.test(n)) return detone(rubyKana(a)) === detone(n)
     // typed in romaji for a Japanese answer
     return /^[a-z' āīūēō-]+$/.test(n) && /[\u3040-\u30ff]/.test(rubyKana(a)) && /^[\u3040-\u30ffー\s]+$/.test(norm(rubyKana(a))) && loose(romaji(norm(rubyKana(a)))) === loose(n)
   })

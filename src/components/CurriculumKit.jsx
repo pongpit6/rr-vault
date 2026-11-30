@@ -15,7 +15,7 @@ import {
 
 const V = () => useStore.getState().items.vocab?.data || {}
 /** read aloud: Japanese/Chinese markup is spoken by its reading */
-const say = (t, lang) => speak(rubyKana(t), lang)
+const say = (t, lang) => speak(lang === 'zh' ? rubyPlain(t) : rubyKana(t), lang)
 /** text with optional ruby (furigana / pinyin) — toggled in the lesson header */
 export function Tx({ t }) {
   const on = useStore((s) => s.items.vocab?.data?.pathPrefs?.furi !== false)
@@ -23,7 +23,7 @@ export function Tx({ t }) {
   const str = String(t)
   if (!str.includes('{')) return str
   if (!on) return rubyPlain(str)
-  return rubyParts(str).map(([b, r], i) => (r ? <ruby key={i}>{b}<rt className="text-[0.6em] text-slate-500">{r}</rt></ruby> : <span key={i}>{b}</span>))
+  return rubyParts(str).map(([b, r], i) => (r ? <ruby key={i} className="mx-[0.12em]">{b}<rt className="text-[0.6em] text-slate-500 whitespace-nowrap">{r}</rt></ruby> : <span key={i}>{b}</span>))
 }
 const setPath = (H, lang, id, patch) => {
   const v = V(), path = v.path || {}, lp = path[lang] || {}
@@ -215,7 +215,7 @@ function StepOne({ H, lang, l, onDone, onBack }) {
         <div className="text-xs text-slate-500">คำและวลีของบท (กดฟัง) จะเข้าระบบทบทวนให้อัตโนมัติ</div>
         {b.words.map(([w, read, th, ex, exTh, col, alt]) => (
           <div key={w} className="px-inner p-2 text-xs space-y-0.5" data-testid="s1-word">
-            <div className="flex items-center gap-2"><button onClick={() => say(alt || w.split(' / ')[0], lang)} aria-label="ฟัง"><Volume2 size={16} /></button><b className="text-sm">{w}</b>{alt && alt !== w && <span className="text-slate-500">{alt}</span>}<span className="text-slate-500">{read}</span><span className="ml-auto">{th}</span></div>
+            <div className="flex items-center gap-2"><button onClick={() => say(alt && alt !== w ? `{${w.split(' / ')[0]}|${alt}}` : w.split(' / ')[0], lang)} aria-label="ฟัง"><Volume2 size={16} /></button><b className="text-sm">{w}</b>{alt && alt !== w && <span className="text-slate-500">{alt}</span>}<span className="text-slate-500">{read}</span><span className="ml-auto">{th}</span></div>
             {ex && <div className="text-slate-600"><button className="mr-1 align-middle" onClick={() => say(ex, lang)} aria-label="ฟังประโยค"><Volume2 size={12} /></button><Tx t={ex} /> <span className="text-slate-400">· {exTh}</span></div>}
             {col && <div className="text-[10px] text-slate-500">มักใช้คู่กับ: {col}</div>}
           </div>
@@ -232,7 +232,7 @@ function WordPractice({ H, lang, words, onDone }) {
   const qs = useMemo(() => words.map(([w, , th, , , , alt], i) => {
     const others = words.filter((x) => x[0] !== w).map((x) => x[2]).sort(() => Math.random() - 0.5).slice(0, 3)
     const o = [th, ...others].sort(() => Math.random() - 0.5)
-    return i % 2 ? { k: 'listen', say: alt || w.split(' / ')[0], q: 'ฟังแล้วเลือกความหมาย', o, a: o.indexOf(th), wid: `${lang}:${w}` } : { k: 'choose', q: alt && alt !== w ? `{${w}|${alt}}` : w, o, a: o.indexOf(th), wid: `${lang}:${w}` }
+    return i % 2 ? { k: 'listen', say: alt && alt !== w ? `{${w.split(' / ')[0]}|${alt}}` : w.split(' / ')[0], q: 'ฟังแล้วเลือกความหมาย', o, a: o.indexOf(th), wid: `${lang}:${w}` } : { k: 'choose', q: alt && alt !== w ? `{${w}|${alt}}` : w, o, a: o.indexOf(th), wid: `${lang}:${w}` }
   }), [words, lang])
   useEffect(() => { loadBank(lang) }, [lang])
   return <QuestionRunner lang={lang} qs={qs} intro="เลือกความหมาย" onAnswer={(q, ok) => H.saveVocab(grade(V(), q.wid, ok))} onDone={onDone} />
@@ -444,7 +444,7 @@ function playLines(lines, lang) {
     s.cancel()
     const voices = s.getVoices().filter((v) => v.lang?.replace('_', '-').startsWith((LANGS[lang]?.voice || 'en-US').slice(0, 2)))
     lines.forEach(([who, t]) => {
-      const u = new SpeechSynthesisUtterance(rubyKana(t)); u.lang = LANGS[lang]?.voice || 'en-US'; u.rate = 0.85
+      const u = new SpeechSynthesisUtterance(lang === 'zh' ? rubyPlain(t) : rubyKana(t)); u.lang = LANGS[lang]?.voice || 'en-US'; u.rate = 0.85
       const vv = voices[who === 'B' && voices.length > 1 ? 1 : 0]; if (vv) u.voice = vv
       u.pitch = who === 'B' ? 1.15 : 0.95
       s.say(u)
