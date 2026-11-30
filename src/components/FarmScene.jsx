@@ -27,7 +27,7 @@ function flashOf(im, key) {
   return (flashCache[key] = c)
 }
 /** row of each map backdrop (200×120) where feet stand: the sand, grass, cave floor… */
-const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102 }
+const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
 /* ambient life on each map (PixelLab sprites am_*): [sprite, count, size, motion, layer, phases] — drawn from time, no state.
    phases: letters of the times of day it appears in (m morning, d day, e evening, n night); default all day */
 const AMBIENT = {
@@ -197,11 +197,31 @@ export default function FarmScene({ mapId, party = [], shadows = [], recent = []
       if ((c.cast === 'revive' || c.cast === 'bless') && !c.healDone && k > 0.2) { c.healDone = true; Object.values(pos).forEach((q, i) => popDmg(s.dmg, `+${fmtDmg(pw * 0.2 * (0.8 + Math.random() * 0.4))}`, q.x, q.top, 'heal', i * 80)) }
     }
 
+    // เขตแกนผลึกเวท: the rest of the pack waits in a back row, smaller, glowing (up to 4 behind the one fighting)
+    if (c && c.pack) s.pk = { ids: c.pack.ids, i: c.pack.i, over: !c.win || c.pack.i >= c.pack.ids.length - 1 }
+    else if (c) s.pk = null
+    const pk = c && c.pack ? { ids: c.pack.ids, from: c.pack.i + 1 } : !c && s.pk && !s.pk.over ? { ids: s.pk.ids, from: s.pk.i + 2 } : null
+    if (pk) {
+      const rest = pk.ids.slice(pk.from), g8w = Math.floor(now / 140) % 8
+      rest.forEach((id, j) => {
+        const m2 = MON_BY_ID[id]; if (!m2) return
+        const im2 = frame(`mon_${id}_glow_anim`, (g8w + j * 3) % 8) || still(`mon_${id}_glow`) || still(`mon_${id}`)
+        const h2 = Math.round(Math.min(56, (MON_H[m2.kind] || 64) * 0.75)), x2 = W - h2 + 4 - j * 28, y2 = GY - h2 - 34 - (j % 2) * 8
+        if (!im2) return
+        g.save(); g.globalAlpha = 0.8; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(103,232,249,.16)'; g.beginPath(); g.ellipse(x2 + h2 / 2, y2 + h2 / 2, h2 * 0.6, h2 * 0.55, 0, 0, 7); g.fill(); g.restore()
+        g.save(); g.globalAlpha = 0.92
+        if (mirrorMon(id, true)) { g.translate(x2 + h2, y2); g.scale(-1, 1); g.drawImage(im2, 0, 0, h2, h2) } else g.drawImage(im2, x2, y2, h2, h2)
+        g.restore()
+      })
+      if (c && c.pack.i === 0 && !c.packSaid) { c.packSaid = true; c.glowSaid = true; s.fx.push({ kind: 'num', text: `💎 ฝูง ${c.pack.ids.length} ตัว!`, x: W - 120, y: GY - 92, life: 1600, color: '#67e8f9' }) }
+      if (c && c.pack.i > 0) c.glowSaid = true
+    }
+
     // monster
     const mon = MON_BY_ID[s.monId] || MON_BY_ID[idleMon]
     if (mon) {
       // PixelLab idle animation (8-frame strip) when it exists, else the still; a glowing night monster has its own art
-      const g8 = Math.floor(now / 140) % 8, gl = c && c.glow
+      const g8 = Math.floor(now / 140) % 8, gl = c ? c.glow : mapId === 'core' // everything in the crystal core glows
       const im = (gl && (frame(`mon_${mon.id}_glow_anim`, g8) || still(`mon_${mon.id}_glow`))) || frame(`mon_${mon.id}_anim`, g8) || still(`mon_${mon.id}`)
       const h = MON_H[mon.kind] || 64
       let x = W - h - 14, y = GY - h + (Math.floor(now / 400) % 2), alpha = 1, mode = false

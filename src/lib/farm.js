@@ -265,13 +265,64 @@ export function huntMaps(f, { level, realmTier, power, fx }) {
 export const rareOf = (map) => (map.id === 'meadow' || map.id === 'forest' ? ['crystal', 'ink'] : ['page', 'ink'])
 export const RARE_ODDS = { normal: 0.02, elite: 0.08, boss: 0.3 }
 export const LOOT = { trophy: 0.34, mat: 0.29, shard: { normal: 0.0045, elite: 0.0045, boss: 0.0045 }, mcrystal: { normal: 0.02, elite: 0.065, boss: 0.2 } }
-/** one fight. f = data.farm (mutated copy), day = today's usage (mana is spent here). returns a log entry */
-export function fight(f, day, ctx, mapId = f.map) {
-  const map = MAP_BY_ID[mapId] || MAP_BY_ID[f.map], sk = ctx.skills, fx = ctx.fx, procs = [], used = [], cf = fx.card || {}
+/** skills, mana and procs for one fight (or one pack): proc() rolls a chance skill and spends mana */
+function combatKit(day, ctx) {
+  const sk = ctx.skills, fx = ctx.fx, procs = [], used = [], cf = fx.card || {}
   const manaCap = ctx.mana * (1 + (cf.mana || 0) / 100) // mana cards
   const has = (m) => m === 'knight' || ctx.joined.includes(m)
   const rank = (id) => (has(TREE_BY_ID[id].member) ? sk[id] || 0 : 0)
   const proc = (id) => { const t = TREE_BY_ID[id], r = rank(id); if (!r || day.mana + t.mana > manaCap || rnd() >= t.chance(r) * (1 + (fx.card?.proc || 0) / 100) + (fx.shadowProc || 0) / 100) return false; day.mana += t.mana; procs.push(t.name); used.push(id); return true }
+  return { fx, cf, procs, used, rank, proc }
+}
+/** the comebacks when a fight is lost (revive skill, blessing, second-chance cards, potions); once = which ones were already used */
+function comeback(f, kit, once = null) {
+  const { rank, proc, cf, procs, used } = kit, ok = (k) => !once || !once[k]
+  const mark = (k) => { if (once) once[k] = true; return true }
+  if (ok('revive') && proc('revive')) return mark('revive')
+  if (ok('bless') && rank('bless') && rnd() < rank('bless') * 0.06) { procs.push('พรคุ้มครอง'); used.push('bless'); return mark('bless') }
+  if (ok('second') && cf.second && rnd() < cf.second / 100) { procs.push('การ์ดพลิกเกม'); return mark('second') }
+  if (ok('potion') && (f.potions || 0) > 0) { f.potions--; procs.push('ยาฟื้นพลัง'); return mark('potion') }
+  return false
+}
+/** everything a beaten monster drops (mutates f: dex, glowing dex, cards, bag). map = where its materials come from */
+function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
+  const { fx, cf, rank, proc, procs } = kit
+  const drops = {}
+  let card = null, glowCard = null
+  const add = (k, n) => { drops[k] = (drops[k] || 0) + n }
+  f.dex[mon.id] = (f.dex[mon.id] || 0) + 1
+  const big = mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1
+  // slot 1: its own trophy
+  const gm = glow ? NIGHT.glowDrop : 1 // a glowing monster drops common and uncommon items more often (rarity.js)
+  if (glow) { add(`t:${mon.id}`, glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1); f.glowDex = { ...(f.glowDex || {}), [mon.id]: (f.glowDex?.[mon.id] || 0) + 1 } } // a glowing one always drops its trophy (common ones doubled)
+  else if (mon.kind !== 'normal' || rnd() < (LOOT.trophy + (fx.shadowTrophy || 0) / 100) * (1 + (cf.trophyDrop || 0) / 100)) add(`t:${mon.id}`, 1 + (meteor ? 1 : 0))
+  // slot 2: materials (a second piece needs luck)
+  const matChance = (1 + (cf.mat || 0) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
+  const mat = () => map.mats[Math.floor(rnd() * map.mats.length)]
+  // the glow boost applies to common materials only: a rare one picked by a boosted roll is kept 1 time in gm
+  const matOk = (k) => gm === 1 || glowBoosted(k) || rnd() < 1 / gm
+  if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
+  if (proc('hawk')) add(mat(), 1)
+  // slot 3: something rare
+  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + (cf.rare || 0) / 100)
+  if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
+  // gold shards (very rare) and magic crystals for enhancing gear
+  if (rnd() < LOOT.shard[mon.kind]) add('shard', 1)
+  if (rnd() < LOOT.mcrystal[mon.kind] * (1 + (cf.crystal || 0) / 100)) add('mcrystal', 1)
+  // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
+  if (rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } }
+  if (glow && rnd() < GLOW_CARD) { glowCard = { id: mon.id, res: addCard(f, mon.id, true) } }
+  // the pet brings something back
+  if (fx.rl_snack && rnd() < fx.rl_snack / 100) { add(mat(), 1); procs.push('สัตว์เลี้ยงคาบของมา') }
+  if (proc('storm')) for (const k of Object.keys(drops)) drops[k] *= 2
+  for (const [k, v] of Object.entries(drops)) f.bag[k] = (f.bag[k] || 0) + v
+  return { drops, card, glowCard }
+}
+const potionTick = (f, kit) => { f.runs = (f.runs || 0) + 1; if (kit.fx.rl_flask && f.runs % kit.fx.rl_flask === 0) { f.potions = (f.potions || 0) + 1; kit.procs.push('ได้ยาใหม่') } }
+
+/** one fight. f = data.farm (mutated copy), day = today's usage (mana is spent here). returns a log entry */
+export function fight(f, day, ctx, mapId = f.map) {
+  const map = MAP_BY_ID[mapId] || MAP_BY_ID[f.map], kit = combatKit(day, ctx), { fx, cf, procs, used, proc } = kit
   const kills = f.kills[map.id] || 0, bossKills = f.bossKills?.[map.id] || 0
   const bossAfter = fx.rl_badge || BOSS_AFTER
   const norm = normalsOf(map)
@@ -282,46 +333,72 @@ export function fight(f, day, ctx, mapId = f.map) {
   let win = rnd() < winChance(night ? ctx.power / NIGHT.monPow : ctx.power, mon, fx)
   let meteor = false
   if (mon.kind !== 'normal' && proc('meteor')) { win = true; meteor = true }
-  if (!win && proc('revive')) win = true
-  if (!win && rank('bless') && rnd() < rank('bless') * 0.06) { win = true; procs.push('พรคุ้มครอง'); used.push('bless') }
-  if (!win && cf.second && rnd() < cf.second / 100) { win = true; procs.push('การ์ดพลิกเกม') }
-  if (!win && (f.potions || 0) > 0) { win = true; f.potions--; procs.push('ยาฟื้นพลัง') }
-  f.runs = (f.runs || 0) + 1
-  if (fx.rl_flask && f.runs % fx.rl_flask === 0) { f.potions = (f.potions || 0) + 1; procs.push('ได้ยาใหม่') }
-  const drops = {}
-  let card = null, glowCard = null
-  const add = (k, n) => { drops[k] = (drops[k] || 0) + n }
+  if (!win && comeback(f, kit)) win = true
+  potionTick(f, kit)
+  let loot = { drops: {}, card: null, glowCard: null }
   if (win) {
     f.kills[map.id] = kills + 1
     if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: bossKills + 1 }
-    f.dex[mon.id] = (f.dex[mon.id] || 0) + 1
-    const big = mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1
-    // slot 1: its own trophy
-    const gm = glow ? NIGHT.glowDrop : 1 // a glowing monster drops common and uncommon items more often (rarity.js)
-    if (glow) { add(`t:${mon.id}`, glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1); f.glowDex = { ...(f.glowDex || {}), [mon.id]: (f.glowDex?.[mon.id] || 0) + 1 } } // a glowing one always drops its trophy (common ones doubled)
-    else if (mon.kind !== 'normal' || rnd() < (LOOT.trophy + (fx.shadowTrophy || 0) / 100) * (1 + (cf.trophyDrop || 0) / 100)) add(`t:${mon.id}`, 1 + (meteor ? 1 : 0))
-    // slot 2: materials (a second piece needs luck)
-    const matChance = (1 + (cf.mat || 0) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
-    const mat = () => map.mats[Math.floor(rnd() * map.mats.length)]
-    // the glow boost applies to common materials only: a rare one picked by a boosted roll is kept 1 time in gm
-    const matOk = (k) => gm === 1 || glowBoosted(k) || rnd() < 1 / gm
-    if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
-    if (proc('hawk')) add(mat(), 1)
-    // slot 3: something rare
-    const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + (cf.rare || 0) / 100)
-    if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
-    // gold shards (very rare) and magic crystals for enhancing gear
-    if (rnd() < LOOT.shard[mon.kind]) add('shard', 1)
-    if (rnd() < LOOT.mcrystal[mon.kind] * (1 + (cf.crystal || 0) / 100)) add('mcrystal', 1)
-    // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
-    if (rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } }
-    if (glow && rnd() < GLOW_CARD) { glowCard = { id: mon.id, res: addCard(f, mon.id, true) } }
-    // the pet brings something back
-    if (fx.rl_snack && rnd() < fx.rl_snack / 100) { add(mat(), 1); procs.push('สัตว์เลี้ยงคาบของมา') }
-    if (proc('storm')) for (const k of Object.keys(drops)) drops[k] *= 2
-    for (const [k, v] of Object.entries(drops)) f.bag[k] = (f.bag[k] || 0) + v
+    loot = lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor })
   }
+  const { drops, card, glowCard } = loot
   return { mon: mon.id, map: map.id, win, drops, note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}) }
+}
+
+/* ---------------- เขตแกนผลึกเวท (crystal core): packs of 2–5 glowing monsters from every map ---------------- */
+export const CORE = { id: 'core', name: 'เขตแกนผลึกเวท', emoji: '💎', tier: 9, core: true }
+export const PACK_ODDS = [[2, 0.55], [3, 0.3], [4, 0.12], [5, 0.03]]
+export const PACK_KIND = [['normal', 0.87], ['elite', 0.1], ['boss', 0.03]]
+export const CORE_POW = 2 // every monster here is twice as strong
+export const CORE_FATIGUE = 0.08 // the party loses this much power for each monster already beaten in the pack
+/** average win chance against the first monster of a pack (all 120 equally likely by kind) */
+export function coreWinRate(power, fx) {
+  let t = 0, w = 0
+  for (const m of MAPS.flatMap((x) => x.mons)) { const p = Object.fromEntries(PACK_KIND)[m.kind] / MAPS.length / (m.kind === 'normal' ? 13 : 1); t += p; w += p * coreWinChance(power, m, fx) }
+  return w / t
+}
+/** opens after the Shadow Lord falls in the Shadow Castle */
+export const coreOpen = (f) => (f.bossKills?.shadow || 0) > 0
+const pickW = (list) => { let x = rnd(); for (const [k, p] of list) { if (x < p) return k; x -= p } return list[list.length - 1][0] }
+/** a new pack: size by PACK_ODDS, each slot normal/elite/boss by PACK_KIND, no monster twice */
+export function rollPack() {
+  const n = pickW(PACK_ODDS), ids = []
+  for (let t = 0; ids.length < n && t < 40; t++) {
+    const kind = pickW(PACK_KIND), pool = MAPS.flatMap((m) => m.mons.filter((x) => x.kind === kind && !ids.includes(x.id)))
+    ids.push(pool[Math.floor(rnd() * pool.length)].id)
+  }
+  return ids
+}
+/** win chance against one core monster (×CORE_POW, after `beaten` monsters of the same pack) */
+export const coreWinChance = (power, mon, fx, beaten = 0) => winChance(power * Math.max(0.5, 1 - CORE_FATIGUE * beaten) / CORE_POW, mon, fx)
+/**
+ * Fight a whole pack, one monster after another, while stamina lasts (spend() takes 1 stamina or returns false).
+ * Lost in the middle: the party falls back and keeps what it already won. Meteor (vs elite/boss) and each comeback
+ * work once per pack. Returns one log entry per monster faced (map: 'core', src: its home map).
+ */
+export function fightPack(f, day, ctx, spend, ids = rollPack()) {
+  const kit = combatKit(day, ctx), once = {}, out = [], packId = `${Date.now().toString(36)}${Math.floor(rnd() * 1e4)}`
+  const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
+  f.core = { ...(f.core || {}), packs: (f.core?.packs || 0) + 1 }
+  for (let i = 0; i < ids.length; i++) {
+    if (!spend()) break
+    const mon = MON_BY_ID[ids[i]], src = MAP_BY_ID[mon.map]
+    kit.procs.length = 0; kit.used.length = 0
+    let win = rnd() < coreWinChance(ctx.power, mon, kit.fx, i), meteor = false
+    if (mon.kind !== 'normal' && !once.meteor && kit.proc('meteor')) { win = true; meteor = true; once.meteor = true }
+    if (!win && comeback(f, kit, once)) win = true
+    potionTick(f, kit)
+    let loot = { drops: {}, card: null, glowCard: null }
+    if (win) {
+      f.core = { ...f.core, wins: (f.core.wins || 0) + 1, ...(mon.kind === 'boss' ? { bosses: (f.core.bosses || 0) + 1 } : {}) }
+      f.kills.core = (f.kills.core || 0) + 1 // counts toward the hunt totals; the home map's own count and boss chapters stay untouched
+      loot = lootFor(f, mon, src, kit, ctx, { glow: true, night, nm, meteor })
+    }
+    out.push({ mon: mon.id, map: 'core', src: src.id, win, drops: loot.drops, note: kit.procs.join(' · '), skills: [...kit.used], glow: true, pack: { id: packId, ids, i },
+      ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(loot.card ? { card: loot.card } : {}), ...(loot.glowCard ? { glowCard: loot.glowCard } : {}) })
+    if (!win) break // the rest of the pack drives the party back
+  }
+  return out
 }
 
 /** a raid on the town: each monster is fought by the town guard with part of the party's power (no stamina, no skills) */

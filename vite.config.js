@@ -41,6 +41,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2}', '*.{png,jpg,svg}'],
         globIgnores: ['icons-px.png', 'push/**'],
         navigateFallback: 'index.html',
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the main bundle passed 2 MB with the course and lore text
         importScripts: ['share-target.js'],
         runtimeCaching: [
           {
