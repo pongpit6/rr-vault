@@ -4,15 +4,26 @@ import { loreOf } from '../lib/worldLore'
 import PixelSummary from './PixelSummary'
 import { PxIcon } from './px'
 
-/** Compact optional reading inside existing details. */
-export function LoreBlock({ category, id, title = 'เรื่องราว', defaultOpen = false }) {
+/** the full text of a story, as plain paragraphs (used inside sheets) */
+export function LoreText({ category, id }) {
   const text = loreOf(category, id)
   if (!text) return null
+  return <div className="px-inner p-3" data-testid={'lore-' + category + '-' + id}><div className="text-[10px] font-bold text-slate-500 mb-1">เรื่องราว</div><p className="text-sm leading-relaxed text-slate-700 break-words whitespace-pre-line">{text}</p></div>
+}
+
+/** One tap to read: the first two lines show at once, "อ่านต่อ" opens the whole story. Inside a sheet (defaultOpen) it is the full text. */
+export function LoreBlock({ category, id, title = 'เรื่องราว', defaultOpen = false }) {
+  const [open, setOpen] = useState(false)
+  const text = loreOf(category, id)
+  if (!text) return null
+  if (defaultOpen) return <LoreText category={category} id={id} />
   return (
-    <details key={category + ':' + id} open={defaultOpen || undefined} className="px-inner mt-2 p-3 text-left min-w-0" data-testid={'lore-' + category + '-' + id}>
-      <PixelSummary className="text-xs font-semibold text-teal-700 py-1">{title}</PixelSummary>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600 break-words whitespace-pre-line">{text}</p>
-    </details>
+    <div className="px-inner mt-2 p-2.5 text-left min-w-0" data-testid={'lore-' + category + '-' + id}>
+      <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1"><PxIcon name="BookOpen" size={11} /> {title}</div>
+      <p className="text-xs leading-relaxed text-slate-600 break-words line-clamp-2">{text}</p>
+      <button type="button" className="px-more mt-1" onClick={() => setOpen(true)} data-testid={'lore-more-' + category + '-' + id}>อ่านต่อ</button>
+      {open && <Sheet open onClose={() => setOpen(false)} title={title}><div data-testid="lore-reader"><LoreText category={category} id={id} /></div></Sheet>}
+    </div>
   )
 }
 

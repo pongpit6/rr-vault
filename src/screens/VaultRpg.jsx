@@ -1,3 +1,6 @@
+import EffectTags from '../components/EffectTags'
+import { coreOpen, mapUnlocked } from '../lib/farm'
+import { MAP_BY_ID } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
@@ -222,6 +225,8 @@ function PartyTab({ rpg }) {
           <div className="w-14 h-14 grid place-items-center border-2 border-slate-800 bg-amber-50 shrink-0"><Portrait sprite={rpg.pet.sprite} size={[30, 38, 48][rpg.growth.pet.stage - 1]} /></div>
           <div className="flex-1 min-w-0 text-sm"><b>{rpg.pet.name}</b> <span className="px-font text-[8px] text-amber-600">{'★'.repeat(rpg.growth.pet.stage)}{'☆'.repeat(3 - rpg.growth.pet.stage)}</span>
             <div className="flex gap-1.5 my-1">{[1, 2, 3].map((n) => <div key={n} className={`px-inner p-0.5 ${n === rpg.growth.pet.stage ? 'ring-2 ring-amber-400' : ''}`}><Portrait sprite={`${rpg.pet.sprite}_${n}`} size={30} dim={n > rpg.growth.pet.stage} /></div>)}</div>
+            <EffectTags hunt look className="!mb-1 mt-1" />
+            {rpg.petPerk?.text && <div className="text-[11px] font-semibold text-emerald-700" data-testid="pet-perk"><PxIcon name="Swords" size={11} /> ช่วยล่า: {rpg.petPerk.text}</div>}
             <div className="text-[11px] text-slate-500">โตตามความสม่ำเสมอ: ทำนิสัยมาแล้ว {rpg.growth.pet.days} วัน{rpg.growth.pet.nextAt ? ` · โตขั้นถัดไปที่ ${rpg.growth.pet.nextAt} วัน` : ' · โตเต็มวัยแล้ว'}</div>
             <LoreBlock category="pets" id={rpg.pet.id} />
             <LoreBlock category="petStages" id={`${rpg.pet.id}:${rpg.growth.pet.stage}`} title="เรื่องของร่างปัจจุบัน" />
@@ -374,7 +379,7 @@ function MapTab({ rpg, onPreview, privacy }) {
   const net = rpg.realmNet ?? rpg.vault.summary.net
   return (
     <div className="space-y-0">
-      <IslandAtlas />
+      <IslandAtlas open={(id) => id === 'town' || (id === 'core' ? coreOpen(rpg.farm) : !!MAP_BY_ID[id] && mapUnlocked(MAP_BY_ID[id], { level: rpg.level, realmTier: rpg.realm.tier }).ok)} />
       <div className="text-[11px] text-slate-500 mb-2 px-1">ดูเส้นทางที่กิลด์สำรวจบนทวีปได้ด้านบน ส่วนภาพด้านล่างคือระดับการเติบโตของเมืองตามมูลค่าสุทธิสูงสุด ตลาดลงชั่วคราวจะไม่ทำให้ถอยกลับ · ฉากเปลี่ยนตามเวลาจริง เช้า กลางวัน เย็น และกลางคืน</div>
       {[...REALMS].reverse().map((r, i, arr) => {
         const here = r.tier === rpg.realm.tier

@@ -30,11 +30,13 @@ for (const width of sizes) {
   const close = async () => { await page.keyboard.press('Escape'); await page.locator('.ui-sheet').waitFor({ state: 'detached' }) }
 
   await load('catalog')
-  check(await page.locator('details[data-testid^="lore-"]').count() === 244, 'all lore entries rendered')
+  check(await page.locator('div[data-testid^="lore-"]:not([data-testid^="lore-more"])').count() === 244, 'all lore entries rendered')
   for (const section of await page.locator('section[data-category]').all()) {
-    const first = section.locator('details').first()
-    await first.locator('summary').click()
-    check(await first.locator('p').isVisible(), 'category readable')
+    const first = section.locator('div[data-testid^="lore-"]').first()
+    check(await first.locator('p').isVisible(), 'category preview readable')
+    await first.locator('button[data-testid^="lore-more-"]').click()
+    check(await page.getByTestId('lore-reader').locator('p').isVisible(), 'category opens in one tap')
+    await close()
   }
   await fits(); await quiet()
 
@@ -48,7 +50,7 @@ for (const width of sizes) {
   await load('hero')
   for (const name of ['ชุดเดินทางผ้าฝ้าย', 'ชุดหนังนักผจญภัย', 'ชุดนักสะสม', 'ชุดพ่อค้าเดินทาง', 'ชุดขุนนางนักเดินทาง', 'ชุดผู้พิทักษ์เส้นทาง']) {
     await page.getByRole('button', { name: 'อ่านเรื่องราว: ' + name, exact: true }).click()
-    check(await page.locator('.ui-sheet details[open] p').isVisible(), 'outfit readable: ' + name)
+    check(await page.locator('.ui-sheet [data-testid^="lore-"] p').first().isVisible(), 'outfit readable: ' + name)
     await fits(); await quiet(); await close()
   }
 
@@ -71,7 +73,6 @@ for (const width of sizes) {
 
   await load('shadows')
   await page.getByTestId('shadow-sh_ninja').click()
-  await page.getByTestId('lore-shadows-sh_ninja').locator('summary').click()
   check(await page.getByTestId('lore-shadows-sh_ninja').locator('p').isVisible(), 'shadow readable')
   check(await page.getByRole('button', { name: 'ส่งออกรบ', exact: true }).isVisible(), 'equip action remains separate')
   await fits(); await quiet()
@@ -81,20 +82,15 @@ for (const width of sizes) {
   await load('party')
   for (const id of ['knight', 'healer', 'mage', 'ranger']) {
     await page.getByTestId('party-' + id).click()
-    await page.getByTestId('lore-party-' + id).locator('summary').click()
     check(await page.getByTestId('lore-party-' + id).locator('p').isVisible(), 'party history readable')
     if (id === 'mage') check((await page.getByTestId('party-sheet').textContent()).includes('จะเข้าร่วมเมื่อ'), 'locked member stays locked')
     await fits(); await quiet(); await close()
   }
-  await page.getByTestId('lore-pets-pet_fox').locator('summary').click()
-  await page.getByTestId('lore-petStages-pet_fox:2').locator('summary').click()
   await fits(); await quiet()
 
   await load('gear')
   await page.getByTestId('enh-weapon').click()
-  await page.getByTestId('lore-gear-weapon:1').locator('summary').click()
   await page.getByText('ที่มาของอุปกรณ์ขั้นอื่น', { exact: true }).click()
-  await page.getByTestId('lore-gear-weapon:4').locator('summary').click()
   check(await page.getByTestId('lore-gear-weapon:4').locator('p').isVisible(), 'other gear tiers readable')
   await fits(); await quiet()
   await page.getByTestId('enh-go').click()
@@ -103,24 +99,22 @@ for (const width of sizes) {
 
   await load('shop')
   await page.getByTestId('shop-pet').locator('button').first().click()
-  await page.getByTestId('lore-pets-pet_fox').locator('summary').click()
   await fits(); await quiet(); await close()
   await page.getByRole('button', { name: /นกฮูกหิมะ/ }).click()
   const buy = page.getByRole('button', { name: /^ซื้อ / })
   const priceBefore = await buy.textContent()
   check(priceBefore.includes('10'), 'purchase price is visible')
-  await page.getByTestId('lore-pets-pet_owl').locator('summary').click()
   check(await buy.textContent() === priceBefore, 'reading keeps price unchanged')
   await fits(); await quiet(); await close()
   await page.getByRole('button', { name: /ชุดวันเกิดอายุ 30/ }).click()
-  await page.getByTestId('lore-skins-bday_30').locator('summary').click()
   check(await page.getByTestId('lore-skins-bday_30').locator('p').isVisible(), 'birthday fallback readable')
   await fits(); await quiet(); await close()
 
   await load('map')
-  await page.getByTestId('island-atlas').locator(':scope > summary').click()
-  for (const id of ['town', 'meadow', 'forest', 'mine', 'swamp', 'desert', 'snow', 'volcano', 'shadow']) {
+  check(await page.getByTestId('world-map').locator('img').evaluate(img => img.complete && img.naturalWidth > 0), 'world map loads')
+  for (const id of ['town', 'meadow', 'forest', 'mine', 'swamp', 'desert', 'snow', 'volcano', 'shadow', 'core']) {
     await page.getByTestId('atlas-' + id).click()
+    if (!(await page.locator('.ui-sheet').count())) { check(await page.getByTestId('atlas-peek').isVisible(), 'place preview shows'); await page.getByTestId('atlas-read').click() }
     check(await page.getByTestId('lore-places-' + id).locator('p').isVisible(), 'place readable')
     await page.waitForFunction(() => [...document.querySelectorAll('.ui-sheet img')].every(img => img.complete && img.naturalWidth > 0))
     check(await page.locator('.ui-sheet img').evaluate(img => img.complete && img.naturalWidth > 0), 'existing map asset loads')
@@ -129,22 +123,18 @@ for (const width of sizes) {
   await page.screenshot({ path: 'test-results/atlas-' + width + '.png', fullPage: true })
 
   await load('festival')
-  const rows = await page.getByTestId('festival-calendar').locator(':scope > details').all()
+  const rows = await page.getByTestId('festival-calendar').locator(':scope > button').all()
   check(rows.length === 8, 'all festivals present')
   for (const row of rows) {
-    await row.locator(':scope > summary').click()
-    const lore = row.locator('details')
-    await lore.locator('summary').click()
-    check(await lore.locator('p').isVisible(), 'festival lore readable')
+    await row.click()
+    check(await page.getByTestId('festival-sheet').locator('[data-testid^="lore-festivals-"] p').isVisible(), 'festival lore readable in one tap')
+    await fits(); await quiet(); await close()
   }
-  await fits(); await quiet()
 
   await load('building')
   await page.getByRole('button', { name: 'เปิดศาลากลาง', exact: true }).click()
-  await page.getByTestId('lore-buildings-hall').locator('summary').click()
   await fits(); await quiet(); await close()
   await page.getByRole('button', { name: 'เปิดฟาร์ม', exact: true }).click()
-  await page.getByTestId('lore-buildings-farm').locator('summary').click()
   await fits(); await quiet(); await close()
 
   check(errors.length === 0, 'browser errors: ' + errors.join(' / '))

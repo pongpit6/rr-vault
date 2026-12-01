@@ -1,6 +1,6 @@
+import EffectTags from './EffectTags'
 import ItemGrid, { DetailHead } from './ItemGrid'
-import { LoreBlock } from './Lore'
-import PixelSummary from './PixelSummary'
+import { LoreBlock, LoreText } from './Lore'
 import { Emo, EmoText, PxIcon } from './px'
 import { useState, useEffect , useRef} from 'react'
 import TownFull from './TownFull'
@@ -283,6 +283,7 @@ export default function TownTab({ rpg }) {
       </Section>
 
       <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<b className="num text-sm" data-testid="happy-now">{T.happiness}%</b>}>
+        <EffectTags hunt town />
         <div className="space-y-1 text-xs">
           {T.happyParts.map(([k, v]) => <div key={k} className="flex justify-between"><span>{k}</span><span className={`num font-semibold ${v < 0 ? 'text-rose' : 'text-emerald-700'}`}>{v > 0 ? '+' : ''}{v}</span></div>)}
           <div className="flex justify-between border-t-2 border-slate-800/10 pt-1 font-bold"><span>รวม</span><span className="num">{T.happyRaw} → นับเป็นความสุข {T.happiness}% (เต็มที่ 100)</span></div>
@@ -307,6 +308,7 @@ function ProsperityCard({ rpg, T }) {
   const p = T.prosperity, next = PROSPER_TIERS.find((t) => p < t.at), cv = rpg.caravan
   return (
     <Section icon={TrendingUp} title="PROSPERITY · ความรุ่งเรือง" right={<b className="num text-sm" data-testid="prosper-now">{p}</b>}>
+      <EffectTags hunt town />
       <div className="text-[11px] text-slate-500 mb-2">ความสุขที่เกิน 100 ไม่หายไปไหน แต่สะสมเป็นความรุ่งเรือง ของตกแต่ง NPC และวัดทุกชิ้นจึงยังมีความหมายแม้ความสุขเต็มแล้ว</div>
       <div className="px-inner p-2 text-xs mb-2" data-testid="prosper-income">ทุก {PROSPER_STEP} แต้ม รายได้เมือง +1% · ตอนนี้ <b className="text-emerald-700">+{T.prosperPct}%</b> <span className="text-slate-400">(สูงสุด +{PROSPER_MAX_PCT}%)</span></div>
       <div className="space-y-1.5">{PROSPER_TIERS.map((t, i) => {
@@ -478,27 +480,31 @@ export function TownHomeCard({ rpg, onOpen }) {
 /** what each festival brings, and which limited pieces you already own */
 function FestivalCalendar({ T }) {
   const rows = [['newyear', '29 ธ.ค.–3 ม.ค.'], ['cny', 'ช่วงตรุษจีน'], ['songkran', '12–16 เม.ย.'], ['phansa', '30 วันแรกของพรรษา'], ['loy', 'ช่วงลอยกระทง'], ['xmas', '18–28 ธ.ค.'], ['payday', 'วันเงินเดือนออก']]
+  const [fest, setFest] = useState(null)
   const piece = (ev) => EVENT_DECOR.find((d) => d.event === ev)
   return (
     <Section icon={Sparkles} title="FESTIVALS · ปฏิทินเทศกาล">
       <div className="space-y-1 text-xs" data-testid="festival-calendar">
-        <div className="text-[10px] text-slate-500">แตะชื่อเทศกาลเพื่อดูโบนัสและของเฉพาะเทศกาล</div>
-        {rows.map(([id, when]) => {
-          const e = EVENTS[id], d = piece(id)
-          return (
-            <details key={id} className="px-inner px-2 py-1">
-              <PixelSummary><span className="flex flex-wrap items-center gap-2"><Emo e={e.emoji} size={16} /><b className="flex-1">{e.name}</b><span className="text-slate-500">{when}</span></span></PixelSummary>
-              <div className="text-[10px] text-slate-500 mt-1">{e.bonus}<EmoText size={12} text={d ? ` · ของเฉพาะเทศกาล: ${d.emoji} ${d.name}${T.decor.includes(d.id) ? ' ✓ มีแล้ว' : ''}` : ''} /></div>
-              <LoreBlock category="festivals" id={id} />
-            </details>
-          )
-        })}
-        <details className="px-inner px-2 py-1">
-          <PixelSummary><span className="flex flex-wrap items-center gap-2"><PxIcon name="ShoppingBag" size={16} /><b className="flex-1">วันเลขเบิ้ล</b><span className="text-slate-500">1.1 ถึง 12.12</span></span></PixelSummary>
-          <div><div className="text-[10px] text-slate-500 mt-1">ร้านในเมืองลด 10–30% (11.11 ลดมากสุด) · ไม่ใช้เงินในวันนั้นรับ +1 GOLD · ของเฉพาะ: <PxIcon name="em_sign" size={12} /> ป้าย “ไม่ช้อปก็รวยได้”</div></div>
-          <LoreBlock category="festivals" id="sale" />
-        </details>
+        <EffectTags town />
+        <div className="text-[10px] text-slate-500">แตะเทศกาลเพื่ออ่านเรื่องราวและดูของเฉพาะเทศกาล</div>
+        {[...rows.map(([id, when]) => { const e = EVENTS[id], d = piece(id); return { id, when, name: e.name, icon: <Emo e={e.emoji} size={20} />, bonus: e.bonus, decor: d ? <><EmoText size={12} text={`${d.emoji} ${d.name}`} />{T.decor.includes(d.id) ? ' ✓ มีแล้ว' : ''}</> : null } }),
+          { id: 'sale', when: '1.1 ถึง 12.12', name: 'วันเลขเบิ้ล', icon: <PxIcon name="ShoppingBag" size={20} />, bonus: 'ร้านในเมืองลด 10–30% (11.11 ลดมากสุด) · ไม่ใช้เงินในวันนั้นรับ +1 GOLD', decor: <><PxIcon name="em_sign" size={12} /> ป้าย “ไม่ช้อปก็รวยได้”</> }].map((x) => (
+          <button type="button" key={x.id} onClick={() => setFest(x)} className="px-inner px-2 py-1.5 w-full text-left flex items-center gap-2" data-testid={`festival-${x.id}`}>
+            <span className="shrink-0">{x.icon}</span>
+            <span className="flex-1 min-w-0"><span className="flex items-baseline gap-2"><b className="flex-1">{x.name}</b><span className="text-slate-500 text-[11px] shrink-0">{x.when}</span></span>
+              <span className="block text-[10px] text-slate-500 truncate">{x.bonus}</span></span>
+            <PxIcon name="ChevronRight" size={14} />
+          </button>
+        ))}
       </div>
+      {fest && <Sheet open onClose={() => setFest(null)} title={fest.name}>
+        <div className="space-y-2.5 text-sm" data-testid="festival-sheet">
+          <div className="flex items-center gap-2 text-xs text-slate-500">{fest.icon}<span>{fest.when}</span></div>
+          <div className="px-inner p-2.5 text-xs"><div className="text-[10px] font-bold text-slate-500">โบนัส</div>{fest.bonus}</div>
+          {fest.decor && <div className="px-inner p-2.5 text-xs"><div className="text-[10px] font-bold text-slate-500">ของเฉพาะเทศกาล</div>{fest.decor}</div>}
+          <LoreText category="festivals" id={fest.id} />
+        </div>
+      </Sheet>}
     </Section>
   )
 }

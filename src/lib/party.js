@@ -55,8 +55,19 @@ export const SKILLS = [
 ]
 
 /* ---------------- shop ---------------- */
+/** every pet helps a little on the hunt (all small, none better than another: pick the one you like) */
+export const PET_PERK = {
+  pet_fox: { fx: { legendMat: 2 }, text: 'จมูกไว: ดรอปวัสดุ +2%' },
+  pet_owl: { fx: { legendRare: 3 }, text: 'ตาคมยามค่ำ: ของหายาก +3%' },
+  pet_drake: { fx: { shadowPower: 1 }, text: 'พ่นไฟช่วย: พลังทีม +1%' },
+  pet_cat: { fx: { shadowGuard: 1 }, text: 'หลบเก่ง: โอกาสชนะ +1 แต้ม' },
+  pet_bunny: { fx: { xpPct: 3 }, text: 'กระโดดนำทาง: EXP จากการล่า +3%' },
+  pet_turtle: { fx: { shadowMana: 1 }, text: 'ใจเย็น: มานา +1 ต่อวัน' },
+  pet_piggy: { stamina: 1, text: 'ออมแรง: พลังกายรายวัน +1' },
+  pet_phoenix: { fx: { legendQuake: 1 }, text: 'ปีกเพลิง: ชนะแล้วโอกาส 1% ฟันตัวถัดไปฟรี' },
+}
 export const SHOP = [
-  { id: 'pet_owl', type: 'pet', name: 'นกฮูกหิมะ', desc: "ลูกนกจากค่ายพักภูเขาหิมะ คุ้นแสงตะเกียงคน · สัตว์เลี้ยงเดินตามปาร์ตี้", price: 60, sprite: 'pet_owl' },
+  { id: 'pet_owl', type: 'pet', name: 'นกฮูกหิมะ', desc: "ลูกนกจากค่ายพักภูเขาหิมะ คุ้นแสงตะเกียงคน · สัตว์เลี้ยงเดินตามปาร์ตี้ · " + PET_PERK['pet_owl'].text, price: 60, sprite: 'pet_owl' },
   { id: 'pet_drake', type: 'pet', name: 'มังกรน้อยทองคำ', desc: "มังกรน้อยจากสายพันธุ์ผู้เฝ้าแร่ ชอบนอนข้างเตาช่างเมือง · สัตว์เลี้ยงหายาก", price: 150, sprite: 'pet_drake' },
   { id: 'pet_cat', type: 'pet', name: 'แมวส้มขี้อ้อน', desc: "แมวประจำโรงเตี๊ยม ชอบหลับในกระเป๋าคาราวาน · สัตว์เลี้ยงโตได้ 3 ร่าง", price: 60, sprite: 'pet_cat' },
   { id: 'pet_bunny', type: 'pet', name: 'กระต่ายหิมะ', desc: "กระต่ายจากค่ายเยติ จำลายปมเชือกของคนเลี้ยงได้ · สัตว์เลี้ยงโตได้ 3 ร่าง", price: 60, sprite: 'pet_bunny' },

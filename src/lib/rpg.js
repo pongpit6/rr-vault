@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { useVault } from './useVault'
 import { postingsOf, cardCycle } from './ledger'
 import { round2, todayISO, monthKey } from './format'
-import { computeParty } from './party'
+import { computeParty, PET_PERK } from './party'
 import { computeHabits } from './habits'
 import { selectList } from '../store'
 import { useWeather, loadWeather, sceneWeather, thaiEvent, isThaiHoliday, moneyMood } from './world'
@@ -362,6 +362,9 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const lifeAch = { pts: lifeGot.length }
   const specialFx = {}
   for (const a of lifeGot) if (a.special) { const x = SPECIALS[a.special]; specialFx[x.key] = (specialFx[x.key] || 0) + x.val }
+  // the pet's small perk (party.js PET_PERK)
+  const petId = data.equip?.pet && (data.owned || {})[data.equip.pet] ? data.equip.pet : 'pet_fox', petPerk = PET_PERK[petId] || {}
+  for (const [k, v] of Object.entries(petPerk.fx || {})) specialFx[k] = (specialFx[k] || 0) + v
   // legendary skills (real habits) and the parallel selves (language degrees) add to the same fight fx
   const legends = legendState({ days: habitDays, noSpend: noSpendMarks, logged: new Set(txns.map(loggedDay)), today })
   const parallel = parallelState(h?.path?.degree || {}, COURSE_LANGS.every((l) => (h?.path?.degree?.[l] || 0) >= 4))
@@ -569,7 +572,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const tarot = tarotBuff(fortune)
   const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
-  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA]].filter(Boolean)
+  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && ['สัตว์เลี้ยง (ออมแรง)', petPerk.stamina]].filter(Boolean)
   const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
   // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
   const spentBy = {}
@@ -585,7 +588,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const chests = chestsDue({ habits: h, rpg: { noSpendStreak, monthBoss, quests, bosses, budgetMonth: budgetMonthOk ? lmKey : null }, today }).filter((c) => !(farm.chests || {})[c.key])
 
   return {
-    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
+    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),
     inventory: portfolio.open, portfolioValue: portfolio.value,

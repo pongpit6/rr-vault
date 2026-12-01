@@ -1,3 +1,4 @@
+import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
 import { useEffect, useState } from 'react'
 import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem } from './px'
@@ -271,6 +272,43 @@ function sortBag(list, sort, price) {
   return out
 }
 
+/** worn relics (bag tab): tier badge on each slot; hover shows what it does, tap opens it to wear / take off */
+function RelicTip({ r, t }) {
+  return <span className="pointer-events-none absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-1 w-44 bg-slate-900 text-white text-[10px] leading-snug p-1.5 hidden group-hover:block">
+    <b>{r.name} {'★'.repeat(t)}</b><br />{r.text(r.eff[t - 1])}</span>
+}
+export function RelicsCard({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm, worn = f.worn || [], made = RELICS.filter((r) => (f.relics || {})[r.id])
+  const [sel, setSel] = useState(null)
+  const tOf = (id) => (f.relics || {})[id] || 0
+  const R = sel && RELIC_BY_ID[sel], t = sel ? tOf(sel) : 0, on = sel && worn.includes(sel)
+  return (
+    <Card icon={Sparkles} title="RELICS · ของติดตัว" testid="relic-slots" right={<span className="text-[11px]">สวม {worn.length}/{rpg.relicSlots} · ทำแล้ว {made.length}/{RELICS.length}</span>}>
+      <EffectTags hunt /><div className="text-[11px] text-slate-500 mb-2">ชิ้นที่สวมทำงานเองตลอดตอนล่า · ช่องเพิ่มที่เลเวล 20 และ 40 · แตะเพื่อดูว่าช่วยอะไรและสวม/ถอด · ทำหรืออัปได้ที่แท็บชาวเมือง</div>
+      <div className="flex gap-1.5">{Array.from({ length: 5 }, (_, i) => {
+        const id = worn[i], open = i < rpg.relicSlots, r = id && RELIC_BY_ID[id]
+        return <button type="button" key={i} disabled={!id} onClick={() => id && setSel(id)} className={`group relative w-12 h-12 grid place-items-center border-2 ${open ? 'border-slate-700 bg-white' : 'border-dashed border-slate-300 bg-slate-50'}`} data-testid={`relic-slot-${i}`} aria-label={r ? `${r.name} ขั้น ${tOf(id)}` : open ? 'ช่องว่าง' : i === 3 ? 'ปลดที่เลเวล 20' : 'ปลดที่เลเวล 40'}>
+          {r ? <><Emo k={id} size={34} /><span className="absolute -bottom-1 -right-1 text-[9px] font-bold bg-amber-400 text-slate-900 border border-slate-800 px-0.5 leading-tight">★{tOf(id)}</span><RelicTip r={r} t={tOf(id)} /></> : open ? <span className="text-[9px] text-slate-400">ว่าง</span> : <span className="text-[8px] text-slate-400 leading-tight text-center"><Lock size={12} /><br />Lv.{i === 3 ? 20 : 40}</span>}
+        </button>
+      })}</div>
+      {made.length > worn.length && <>
+        <div className="text-[10px] font-bold text-slate-500 mt-2.5 mb-1">ทำแล้วแต่ยังไม่ได้สวม</div>
+        <div className="flex flex-wrap gap-1.5">{made.filter((r) => !worn.includes(r.id)).map((r) => <button type="button" key={r.id} onClick={() => setSel(r.id)} className="group relative w-10 h-10 grid place-items-center border-2 border-slate-300 bg-white" data-testid={`relic-own-${r.id}`}><Emo k={r.id} size={28} /><span className="absolute -bottom-1 -right-1 text-[9px] font-bold bg-slate-200 border border-slate-500 px-0.5 leading-tight">★{tOf(r.id)}</span><RelicTip r={r} t={tOf(r.id)} /></button>)}</div>
+      </>}
+      <div className="text-[10px] text-slate-500 mt-2">ยาฟื้นพลังที่มี <b>{f.potions || 0}</b> ขวด (ใช้เองตอนแพ้) · ชุดวัสดุก่อสร้าง <b>{f.kit || 0}</b></div>
+      {R && <Sheet open onClose={() => setSel(null)} title={R.name}>
+        <div className="space-y-2.5 text-sm" data-testid="relic-sheet">
+          <div className="flex items-center gap-3"><Emo k={R.id} size={56} /><div><div className="font-bold">{R.name} <span className="text-amber-600">{'★'.repeat(t)}{'☆'.repeat(3 - t)}</span></div><div className="text-xs text-slate-500">ขั้น {t}/3 · ทำโดย{NPC_INFO[R.npc]?.name}</div></div></div>
+          <div className="px-inner p-2.5"><div className="text-[10px] font-bold text-slate-500">ตอนนี้ช่วย</div>{R.text(R.eff[t - 1])}</div>
+          {t < 3 && <div className="px-inner p-2.5 text-slate-500"><div className="text-[10px] font-bold">ขั้น {t + 1} จะได้</div>{R.text(R.eff[t])}</div>}
+          <button className={`px-btn w-full justify-center ${on ? '' : 'ready'}`} onClick={() => { if (!rpg.wearRelic(R.id)) showToast('ช่องเต็มแล้ว ถอดชิ้นอื่นก่อน'); else setSel(null) }} data-testid="relic-toggle">{on ? 'ถอดออก' : 'สวม'}</button>
+        </div>
+      </Sheet>}
+    </Card>
+  )
+}
+
 function Bag({ rpg }) {
   const showToast = useStore((s) => s.showToast)
   const [sort, nextSort] = useBagSort()
@@ -311,6 +349,7 @@ function Bag({ rpg }) {
   }
   return (
     <div className="space-y-3">
+      <RelicsCard rpg={rpg} />
       <Card icon={Backpack} title="TROPHIES · ของประจำตัวมอนสเตอร์" testid="farm-trophies" right={<div className="flex gap-1.5"><SortBtn />{trophies.length > 0 && <button className="px-btn !py-1 text-xs" onClick={() => { sell(trophies.map((x) => x.k)); setSel(null) }} data-testid="sell-trophies">ขายทั้งหมด {value.toLocaleString()}</button>}</div>}>
         <div className="text-[11px] text-slate-500 mb-2">ขายคืนร้านได้อย่างเดียว · ชี้หรือแตะช่องเพื่อดูรายละเอียด</div>
         <BagGrid items={trophies} icon={icon} tip={tip} selected={sel} onSelect={setSel} testid="bag-trophies" />
@@ -339,29 +378,23 @@ function Craft({ rpg }) {
             <button className="px-btn !py-1 text-xs" onClick={() => { const L = rpg.openDiscipline(c); if (L) showToast(`ได้ ${L.fiat} FIAT · แต้มสกิล +${L.points} · หน้าคัมภีร์ ${L.page}${L.star ? ' · ดาวแห่งวินัย 1' : ''}`) }}>เปิด</button></div>
         )) : <div className="text-sm text-slate-400">ยังไม่มีหีบรอเปิด</div>}
       </Card>
-      <Card icon={Sparkles} title="RELICS · ของติดตัว" testid="relic-slots" right={<span className="text-[11px]">สวม {(rpg.farm.worn || []).length}/{rpg.relicSlots}</span>}>
-        <div className="text-[11px] text-slate-500 mb-2">ทำงานเองตลอดตอนล่า · ช่องเพิ่มที่เลเวล 20 และ 40 · แตะชิ้นที่ทำแล้วเพื่อสวม/ถอด</div>
-        <div className="flex gap-1.5">{Array.from({ length: 5 }, (_, i) => {
-          const id = (rpg.farm.worn || [])[i], open = i < rpg.relicSlots
-          return <div key={i} className={`w-12 h-12 grid place-items-center border-2 ${open ? 'border-slate-700 bg-white' : 'border-dashed border-slate-300 bg-slate-50'}`} title={id ? RELIC_BY_ID[id].name : open ? 'ว่าง' : i === 3 ? 'เลเวล 20' : 'เลเวล 40'}>{id ? <Emo k={id} size={34} /> : open ? '' : <Lock size={14} />}</div>
-        })}</div>
-      </Card>
       <NpcWorkshop rpg={rpg} bag={bag} showToast={showToast} />
-      <div className="text-[11px] text-slate-500 px-1">ตอนนี้มี: ยาฟื้นพลัง {rpg.farm.potions || 0} · ชุดวัสดุก่อสร้าง {rpg.farm.kit || 0}</div>
     </div>
   )
 }
 
 /** villagers who make things: pick one at a time, each order is one compact row */
+const missingOf = (need, bag) => Object.entries(need).reduce((t, [k, v]) => t + Math.max(0, v - (bag[k] || 0)), 0)
 const Need = ({ need, bag }) => <div className="text-[10px] leading-tight">{Object.entries(need).map(([k, v]) => <span key={k} className={`mr-1.5 whitespace-nowrap ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{MATS[k].name} {bag[k] || 0}/{v}</span>)}</div>
 function RecipeRow({ r, rpg, bag, showToast }) {
   const ok = Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v), done = r.decor && rpg.town.decor.includes(r.id)
   return (
-    <div className="px-inner px-2 py-1.5 flex items-center gap-2" data-testid={`recipe-row-${r.id}`}>
+    <div className={`px-inner px-2 py-1.5 flex items-center gap-2 ${ok && !done ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`} data-testid={`recipe-row-${r.id}`}>
       <span className="shrink-0">{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</span>
       <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{r.name}</div><div className="text-slate-500 text-[11px] leading-tight">{r.gives}</div>{!done && <Need need={r.need} bag={bag} />}</div>
       {!r.decor && <LoreButton category="recipes" id={r.id} title={r.name} icon />}
-      <button className="px-btn !py-1 !px-2 text-xs shrink-0" disabled={!ok || done} onClick={() => showToast(rpg.craft(r.id) ? `ได้ “${r.name}” แล้ว` : 'วัสดุไม่พอ')}>{done ? 'มีแล้ว' : 'ส่งของ'}</button>
+      {done ? <span className="text-[10px] font-bold text-amber-700 border-2 border-amber-500 px-1 shrink-0">มีแล้ว ✓</span>
+        : <button className={`px-btn !py-1 !px-2 text-xs shrink-0 ${ok ? 'ready' : ''}`} disabled={!ok} data-state={ok ? 'ready' : 'missing'} onClick={() => showToast(rpg.craft(r.id) ? `ได้ “${r.name}” แล้ว` : 'วัสดุไม่พอ')}>{ok ? 'ส่งของ ✓' : `ขาด ${missingOf(r.need, bag)}`}</button>}
     </div>
   )
 }
@@ -370,7 +403,12 @@ function NpcWorkshop({ rpg, bag, showToast }) {
   const ready = (npc) => RELICS.some((r) => r.npc === npc && r.need[(rpg.farm.relics || {})[r.id] || 0] && Object.entries(r.need[(rpg.farm.relics || {})[r.id] || 0]).every(([k, v]) => (bag[k] || 0) >= v))
     || RECIPES.some((r) => r.npc === npc && !(r.decor && rpg.town.decor.includes(r.id)) && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v))
   const [npc, setNpc] = useState(() => ids.find(ready) || ids[0])
-  const info = NPC_INFO[npc], rel = RELICS.filter((r) => r.npc === npc), rec = RECIPES.filter((r) => r.npc === npc), deco = rec.filter((r) => r.decor)
+  const can = (need) => need && Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
+  const rank = (ready, done) => (ready ? 0 : done ? 2 : 1)
+  const info = NPC_INFO[npc]
+  const rel = RELICS.filter((r) => r.npc === npc).sort((a, b) => { const ta = (rpg.farm.relics || {})[a.id] || 0, tb = (rpg.farm.relics || {})[b.id] || 0; return rank(can(a.need[ta]), !a.need[ta]) - rank(can(b.need[tb]), !b.need[tb]) })
+  const rec = RECIPES.filter((r) => r.npc === npc), isDone = (r) => r.decor && rpg.town.decor.includes(r.id)
+  const deco = rec.filter((r) => r.decor).sort((a, b) => rank(!isDone(a) && can(a.need), isDone(a)) - rank(!isDone(b) && can(b.need), isDone(b)))
   const [pick, setPick] = useState(null)
   return (
     <section className="px-card p-3" data-testid="npc-workshop">
@@ -387,7 +425,7 @@ function NpcWorkshop({ rpg, bag, showToast }) {
           const t = (rpg.farm.relics || {})[r.id] || 0, need = r.need[t], worn = (rpg.farm.worn || []).includes(r.id)
           const ok = need && Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
           return (
-            <div key={r.id} className={`px-inner px-2 py-1.5 flex items-center gap-2 ${worn ? 'ring-2 ring-amber-400' : ''}`} data-testid={`relic-${r.id}`}>
+            <div key={r.id} className={`px-inner px-2 py-1.5 flex items-center gap-2 ${worn ? 'ring-2 ring-amber-400' : ok ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`} data-testid={`relic-${r.id}`}>
               <button disabled={!t} onClick={() => { if (!rpg.wearRelic(r.id)) showToast('ช่องเต็มแล้ว ถอดชิ้นอื่นก่อน') }} className={`shrink-0 ${t ? '' : 'opacity-40'}`} aria-label={worn ? `ถอด ${r.name}` : `สวม ${r.name}`}><Emo k={r.id} size={28} /></button>
               <div className="flex-1 min-w-0 text-xs">
                 <div className="font-semibold truncate">{r.name} {t ? <span className="text-amber-600">{'★'.repeat(t)}</span> : null}{worn && <span className="text-[10px] text-amber-700"> · สวมอยู่</span>}</div>
@@ -396,7 +434,7 @@ function NpcWorkshop({ rpg, bag, showToast }) {
                 {need && <Need need={need} bag={bag} />}
               </div>
               <LoreButton category="relics" id={r.id} title={r.name} art={<Emo k={r.id} size={56} />} icon />
-              {need ? <button className="px-btn !py-1 !px-2 text-xs shrink-0" disabled={!ok} onClick={() => showToast(rpg.makeRelic(r.id) ? (t ? `อัป ${r.name} เป็นระดับ ${t + 1}` : `ได้ ${r.name}`) : 'วัสดุไม่พอ')}>{t ? 'อัป' : 'ส่งของ'}</button> : <span className="text-[10px] text-amber-700 shrink-0">สูงสุด</span>}
+              {need ? <button className={`px-btn !py-1 !px-2 text-xs shrink-0 ${ok ? 'ready' : ''}`} disabled={!ok} data-state={ok ? 'ready' : 'missing'} onClick={() => showToast(rpg.makeRelic(r.id) ? (t ? `อัป ${r.name} เป็นระดับ ${t + 1}` : `ได้ ${r.name}`) : 'วัสดุไม่พอ')}>{ok ? (t ? 'อัปได้ ✓' : 'ส่งของ ✓') : `ขาด ${missingOf(need, bag)}`}</button> : <span className="text-[10px] font-bold text-amber-700 border-2 border-amber-500 px-1 shrink-0">สูงสุด</span>}
             </div>
           )
         })}
@@ -406,10 +444,10 @@ function NpcWorkshop({ rpg, bag, showToast }) {
         <div className="text-[11px] font-bold mt-3 mb-1.5 flex"><span className="flex-1">ของตกแต่งเมือง</span><span className="text-slate-500 font-normal">มีแล้ว {deco.filter((r) => rpg.town.decor.includes(r.id)).length}/{deco.length} · แตะเพื่อดูวัสดุ</span></div>
         <div className="grid grid-cols-5 gap-1.5" data-testid="decor-grid">{deco.map((r) => {
           const done = rpg.town.decor.includes(r.id), ok = !done && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v)
-          return <button key={r.id} onClick={() => setPick(r)} className={`px-inner p-1 text-center relative ${done ? 'bg-emerald-50' : ''}`} title={r.name} data-testid={`recipe-${r.id}`}>
+          return <button key={r.id} onClick={() => setPick(r)} className={`px-inner p-1 text-center relative ${ok ? 'ring-2 ring-emerald-500 bg-emerald-50' : done ? 'bg-amber-50' : ''}`} style={{ opacity: !ok && !done ? 0.55 : 1 }} title={r.name} data-testid={`recipe-${r.id}`}>
             <div className="grid place-items-center h-8">{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</div>
             <div className="text-[9px] truncate">{r.name}</div>
-            {done ? <span className="absolute top-0 right-0.5 text-[10px] text-emerald-600 font-bold">✓</span> : ok && <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500" title="ทำได้แล้ว" />}
+            {done ? <span className="absolute top-0 right-0.5 text-[10px] text-amber-600 font-bold">✓</span> : ok && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[8px] font-bold bg-emerald-500 text-white px-1">ทำได้</span>}
           </button>
         })}</div>
       </>}
@@ -788,6 +826,7 @@ function Story({ rpg }) {
   const total = MAPS.reduce((a, x) => a + storyOpen(x, f, rpg).filter(Boolean).length, 0) + coreStoryOpen(f).filter(Boolean).length
   return (
     <div className="space-y-1.5" data-testid="farm-story">
+      <EffectTags look className="px-1" />
       <div className="text-[11px] text-slate-500 px-1">เปิดอ่านแล้ว {total}/{MAPS.length * 3 + 4} บท · แตะดินแดนเพื่ออ่านเรื่อง</div>
       {MAPS.map((x) => { const o = storyOpen(x, f, rpg); return <StoryRow key={x.id} id={x.id} name={x.name} emoji={x.emoji} open={o} locked={!o[0]} night={x.mons.some((y) => f.glowDex?.[y.id])} onOpen={() => setSel(x.id)} /> })}
       {(() => { const o = coreStoryOpen(f); return <StoryRow id="core" name={CORE.name} emoji={CORE.emoji} open={o} locked={!o[0]} extra={aranReady ? 'อารันรออยู่ · เผชิญหน้าได้วันนี้' : ''} onOpen={() => setSel('core')} /> })()}
@@ -842,6 +881,7 @@ export function SkillTree({ rpg }) {
   const m = rpg.party.find((p) => p.id === tab), L = (rpg.legends || []).find((x) => x.member === tab)
   return (
     <Card icon={Sparkles} title="SKILLS · สกิล" testid="skill-tree" right={<span className="text-[11px]">แต้มอิสระ <b data-testid="free-pts">{rpg.freePts}</b></span>}>
+      <EffectTags hunt />
       <div className="grid grid-cols-5 gap-1 mb-2.5">{MEMBER_TABS.map(([id, label]) => {
         const p = rpg.party.find((x) => x.id === id)
         return <button key={id} onClick={() => setTab(id)} className={`px-inner p-1 text-center relative ${tab === id ? 'ring-2 ring-slate-900 bg-amber-50' : ''} ${p && !p.joined ? 'opacity-50' : ''}`} data-testid={`skill-tab-${id}`} aria-pressed={tab === id}>
@@ -891,7 +931,7 @@ export function ParallelCard({ rpg }) {
   if (!par) return null
   return (
     <Card icon={Sparkles} title="PARALLEL SELVES · ตัวคุณจากโลกคู่ขนาน" testid="parallel-card" right={<span className="text-[11px]">มาช่วย {par.on.length}/4</span>}>
-      <div className="text-[11px] text-slate-500 mb-2">ตัวคุณอีกสี่คนจากโลกของแต่ละภาษา มาช่วยล่าทันทีที่ได้ปริญญาตรีของภาษานั้น ไม่ต้องใช้ช่องทหารเงา · ในฉากล่าจะผลัดกันก้าวออกจากประตูมิติทีละคน · เก่งขึ้นเมื่อได้ปริญญาโท และเมื่อเป็นดุษฎีบัณฑิตครบสี่ภาษา</div>
+      <EffectTags hunt /><div className="text-[11px] text-slate-500 mb-2">ตัวคุณอีกสี่คนจากโลกของแต่ละภาษา มาช่วยล่าทันทีที่ได้ปริญญาตรีของภาษานั้น ไม่ต้องใช้ช่องทหารเงา · ในฉากล่าจะผลัดกันก้าวออกจากประตูมิติทีละคน · เก่งขึ้นเมื่อได้ปริญญาโท และเมื่อเป็นดุษฎีบัณฑิตครบสี่ภาษา</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">{par.list.map((p) => (
         <div key={p.id} className={`px-inner p-2 flex items-center gap-2 text-xs ${p.tier ? 'bg-violet-50' : ''}`} data-testid={`parallel-${p.id}`}>
           <Portrait sprite={p.id} size={44} dim={!p.tier} />

@@ -47,6 +47,14 @@ function townLife(g, now, w, G, phase) {
 }
 
 /** Draw the whole town onto a context already scaled ×2 (half-res coords). Returns a full-res foreground painter. */
+/** distant props on the hills for each prosperity tier (x = share of the width, s = size in low-res px) */
+const PROSPER_SCENE = [
+  { t: 1, k: 'ps_tent_red', x: 0.08, s: 16 }, { t: 1, k: 'ps_tent_blue', x: 0.15, s: 14, y: 1 }, { t: 1, k: 'ps_pole', x: 0.22, s: 14 }, { t: 1, k: 'ps_stall', x: 0.86, s: 13, y: 1 }, { t: 1, k: 'ps_tent_red', x: 0.92, s: 13, y: 1 },
+  { t: 1, k: 'ps_balloon', x: 0.3, s: 14, sky: true, y: 4 },
+  { t: 2, k: 'ps_wagon', x: 0.73, s: 15, y: 1 }, { t: 2, k: 'ps_camp', x: 0.79, s: 14, y: 1 }, { t: 2, k: 'ps_banner', x: 0.69, s: 14 }, { t: 2, k: 'ps_banner2', x: 0.96, s: 13 }, { t: 2, k: 'ps_crates', x: 0.28, s: 11, y: 2 },
+  { t: 3, k: 'ps_wall', x: 0.38, s: 22, y: 2 }, { t: 3, k: 'ps_dome', x: 0.46, s: 26, y: 1 }, { t: 3, k: 'ps_spire', x: 0.55, s: 24 }, { t: 3, k: 'ps_obelisk', x: 0.6, s: 18, y: 1 }, { t: 3, k: 'ps_gbanner', x: 0.33, s: 14 },
+  { t: 3, k: 'ps_gballoon', x: 0.7, s: 15, sky: true, y: 0 },
+]
 export function drawTown(g, t, now, o = {}) {
   const w = townWidth(t.plotCount, (t.decor || []).length)
   const hour = o.hour ?? new Date().getHours()
@@ -84,6 +92,18 @@ export function drawTown(g, t, now, o = {}) {
     // backdrop for this time of day (PixelLab variants town_bg_morning/_evening/_night), cross-fading near the change
     const tod = o.dark ? { id: 'night', blend: 0 } : o.hour != null ? { id: o.hour >= 19 || o.hour < 5 ? 'night' : o.hour < 10 ? 'morning' : o.hour < 17 ? 'day' : 'evening', blend: 0 } : todOf()
     drawPhased(g, 'town_bg', still, (im) => tile(im, G - im.height + 4, im.height), tod)
+    // ความรุ่งเรือง: the distant hills fill up with festival tents (ขั้น 1), a caravan camp (ขั้น 2) and a golden city (ขั้น 3) — PixelLab props
+    const pt = t.prosperTier || 0
+    if (pt) {
+      g.save(); g.filter = tod.id === 'night' ? 'brightness(.5) saturate(.7)' : tod.id === 'evening' ? 'brightness(.85) sepia(.25)' : tod.id === 'morning' ? 'brightness(.95) sepia(.1)' : 'none'
+      for (const p of PROSPER_SCENE) {
+        if (p.t > pt) continue
+        const im = still(p.k); if (!im) continue
+        const y = p.sky ? 8 + p.y + Math.sin(now / 1600 + p.x * 9) * 2 : G - 23 - p.s + (p.y || 0)
+        g.drawImage(im, Math.round(p.x * w + (p.sky ? Math.sin(now / 4000 + p.x) * 6 : 0)), Math.round(y), p.s, p.s)
+      }
+      g.restore()
+    }
     const painted = still(phaseArt('town_bg', tod.id)) && tod.id !== 'day'
     if (night && painted) { g.fillStyle = 'rgba(15,23,42,.18)'; g.fillRect(0, 0, w, G + 4) }
     else if (night) { g.fillStyle = 'rgba(15,23,42,.55)'; g.fillRect(0, 0, w, G + 4); for (let i = 0; i < 40; i++) { const x = (i * 73) % w, y = (i * 37) % 50; if (Math.sin(now / 500 + i) > -0.2) R('#e0f2fe', x, y, 1, 1) } R('#fef9c3', w - 40, 10, 7, 7) }

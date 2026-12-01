@@ -87,7 +87,7 @@ export function debtTarget(accounts, bal) {
  */
 export function computeReceivables(txns, accById = {}) {
   const by = {}
-  const P = (who) => (by[who] ||= { who, owed: 0, viaCard: 0, items: [], repaid: 0 })
+  const P = (who) => (by[who] ||= { who, owed: 0, viaCard: 0, items: [], repaid: 0, repays: [] })
   const sorted = [...txns].sort((x, y) => (x.date + (x.createdAt || '')).localeCompare(y.date + (y.createdAt || '')))
   for (const t of sorted) {
     if (t.kind === 'expense' && t.reimb?.who && t.reimb.amount > 0) {
@@ -97,12 +97,17 @@ export function computeReceivables(txns, accById = {}) {
       p.items.push({ id: t.id, date: t.date, amount: t.reimb.amount, note: t.note, category: t.category, card, account: t.account })
     }
     if (t.kind === 'lend' && t.who) { const p = P(t.who); p.owed = round2(p.owed + t.amount); p.items.push({ id: t.id, date: t.date, amount: t.amount, note: t.note || 'ให้ยืมเงิน', lend: true }) }
-    if (t.kind === 'repay' && t.who) { const p = P(t.who); p.owed = round2(p.owed - t.amount); p.repaid = round2(p.repaid + t.amount); p.viaCard = round2(Math.max(0, p.viaCard - t.amount)) }
+    if (t.kind === 'repay' && t.who) { const p = P(t.who); p.owed = round2(p.owed - t.amount); p.repaid = round2(p.repaid + t.amount); p.repays.push({ amount: t.amount, items: t.items || [] }); p.viaCard = round2(Math.max(0, p.viaCard - t.amount)) }
   }
-  // mark which items are still open (repayments settle the oldest first)
+  // mark which items are still open: a repayment settles the items it names first (repay.items), the rest the oldest first
   for (const p of Object.values(by)) {
-    let left = p.repaid
-    for (const it of p.items) { const used = Math.min(left, it.amount); it.open = round2(it.amount - used); left = round2(left - used) }
+    for (const it of p.items) it.open = it.amount
+    const use = (it, left) => { const u = Math.min(left, it.open); it.open = round2(it.open - u); return round2(left - u) }
+    for (const r of p.repays) {
+      let left = r.amount
+      for (const id of r.items) { const it = p.items.find((x) => x.id === id); if (it && left > 0) left = use(it, left) }
+      for (const it of p.items) if (left > 0) left = use(it, left)
+    }
     p.owed = round2(Math.max(0, p.owed)); p.open = p.items.filter((i) => i.open > 0)
   }
   const list = Object.values(by).filter((p) => p.owed > 0 || p.items.length)

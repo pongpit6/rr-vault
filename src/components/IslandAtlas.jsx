@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Sheet } from './ui'
 import { LoreBlock } from './Lore'
-import PixelSummary from './PixelSummary'
+import { PxIcon } from './px'
 
 const PLACES = [
   { id: 'town', name: 'หมู่บ้านเริ่มต้น', location: 'หุบเขาตอนใต้', image: 'town_bg_morning' },
@@ -16,27 +16,45 @@ const PLACES = [
   { id: 'core', name: 'เขตแกนผลึกเวท', location: 'ร่องผาเหนือปราสาทเงา · เลยขอบแผนที่กิลด์' },
 ]
 
-export default function IslandAtlas() {
-  const [selected, setSelected] = useState(null)
+/** where each place sits on the PixelLab world map (share of width / height) */
+const PIN = { town: [0.24, 0.72], meadow: [0.43, 0.6], forest: [0.73, 0.58], mine: [0.68, 0.385], swamp: [0.78, 0.81], desert: [0.885, 0.29], snow: [0.73, 0.1], volcano: [0.18, 0.21], shadow: [0.43, 0.22], core: [0.49, 0.05] }
+const art = (p) => './sprites/' + (p.image || 'map_' + p.id) + '.png'
+
+/** WORLD MAP: one island picture; point at a place (or tap it) to see its scene, tap again or "อ่านเรื่อง" to read it */
+export default function IslandAtlas({ open: isOpen = () => true }) {
+  const [hover, setHover] = useState(null), [selected, setSelected] = useState(null)
+  const cur = hover && PLACES.find((p) => p.id === hover)
+  const tap = (p) => { if (hover === p.id) setSelected(p); else setHover(p.id) }
   return (
-    <details className="px-card p-3 mb-3" data-testid="island-atlas">
-      <PixelSummary className="py-1 text-sm font-bold">ภูมิศาสตร์และเส้นทางบนทวีป</PixelSummary>
-      <p className="text-xs leading-relaxed text-slate-500 my-2">แผนที่ฉบับนี้เริ่มจากหมู่บ้านทางใต้ของทวีป แล้วตามทางเกวียนไปยังทุ่งและป่าทางตะวันออก แตะสถานที่เพื่ออ่านเรื่องของแต่ละชุมชน เส้นทางนอกขอบแผนที่ยังรอรายงานจากผู้เดินทาง</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {PLACES.map((place) => (
-          <button type="button" key={place.id} onClick={() => setSelected(place)} className="px-inner p-2 text-left min-w-0" data-testid={'atlas-' + place.id}>
-            <img src={'./sprites/' + (place.image || 'map_' + place.id) + '.png'} alt="" loading="lazy" className="w-full h-20 object-cover border border-slate-300 mb-1.5" style={{ imageRendering: 'pixelated' }} />
-            <div className="text-xs font-semibold break-words">{place.name}</div>
-            <div className="text-[11px] leading-relaxed text-slate-500 mt-1">{place.location}</div>
-          </button>
-        ))}
+    <section className="px-card p-3 mb-3" data-testid="island-atlas">
+      <div className="flex items-center gap-2 mb-1"><PxIcon name="Map" size={18} /><b className="text-sm flex-1">WORLD MAP · แผนที่ทวีป</b></div>
+      <p className="text-[11px] text-slate-500 mb-2">ชี้หรือแตะจุดบนแผนที่เพื่อดูฉากของที่นั้น แตะอีกครั้งเพื่ออ่านเรื่อง · จุดสีเทาคือที่ที่ปาร์ตี้ยังไปไม่ถึง</p>
+      <div className="relative border-2 border-slate-800 select-none" style={{ aspectRatio: '384 / 240' }} onMouseLeave={() => setHover(null)} data-testid="world-map">
+        <img src="./sprites/world_map.png" alt="แผนที่ทวีป" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} draggable={false} />
+        {PLACES.map((p) => {
+          const [x, y] = PIN[p.id], ok = isOpen(p.id), on = hover === p.id
+          return (
+            <button type="button" key={p.id} onMouseEnter={() => setHover(p.id)} onFocus={() => setHover(p.id)} onClick={() => tap(p)}
+              className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center" style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: on ? 20 : 10 }} aria-label={p.name} data-testid={'atlas-' + p.id}>
+              <span className={`${on ? '' : 'hidden sm:block'} text-[9px] sm:text-[10px] font-bold px-1 leading-tight border whitespace-nowrap ${on ? 'bg-amber-300 border-slate-900 text-slate-900' : ok ? 'bg-white/90 border-slate-800 text-slate-800' : 'bg-slate-300/90 border-slate-500 text-slate-500'}`}>{p.name}</span>
+              <span className={`w-3 h-3 sm:w-2.5 sm:h-2.5 border-2 border-slate-900 mt-px ${on ? 'bg-amber-400 animate-pulse' : ok ? 'bg-rose-500' : 'bg-slate-400'}`} />
+            </button>
+          )
+        })}
+        {cur && (
+          <div className={`absolute z-30 w-40 sm:w-48 bg-white border-2 border-slate-900 shadow-[3px_3px_0_rgba(15,23,42,.35)] pointer-events-auto`} data-testid="atlas-peek"
+            style={{ left: `${Math.min(Math.max(PIN[cur.id][0] * 100, 22), 78)}%`, top: PIN[cur.id][1] > 0.5 ? 'auto' : `${PIN[cur.id][1] * 100 + 3}%`, bottom: PIN[cur.id][1] > 0.5 ? `${(1 - PIN[cur.id][1]) * 100 + 9}%` : 'auto', transform: 'translateX(-50%)' }}>
+            <img src={art(cur)} alt="" className="w-full h-16 sm:h-20 object-cover border-b-2 border-slate-900" style={{ imageRendering: 'pixelated', filter: isOpen(cur.id) ? 'none' : 'grayscale(1) brightness(.75)' }} />
+            <div className="p-1.5"><div className="text-[11px] font-bold leading-tight">{cur.name}</div><div className="text-[10px] text-slate-500 leading-tight">{cur.location}</div>
+              <button type="button" className="px-more mt-1 !min-h-6" onClick={() => setSelected(cur)} data-testid="atlas-read">อ่านเรื่อง</button></div>
+          </div>
+        )}
       </div>
-      <p className="text-[11px] leading-relaxed text-slate-500 mt-3">ด้านล่างคือระดับดินแดนตามฐานะของเมือง ส่วนแผนที่นี้รวบรวมถิ่นที่กิลด์สำรวจได้แล้ว</p>
       {selected && <Sheet open onClose={() => setSelected(null)} title={selected.name}>
-        <img src={'./sprites/' + (selected.image || 'map_' + selected.id) + '.png'} alt={selected.name} className="w-full h-32 object-cover border-2 border-slate-800 mb-3" style={{ imageRendering: 'pixelated' }} />
+        <img src={art(selected)} alt={selected.name} className="w-full h-32 object-cover border-2 border-slate-800 mb-3" style={{ imageRendering: 'pixelated' }} />
         <div className="text-xs text-slate-500">{selected.location}</div>
         <LoreBlock category="places" id={selected.id} defaultOpen />
       </Sheet>}
-    </details>
+    </section>
   )
 }
