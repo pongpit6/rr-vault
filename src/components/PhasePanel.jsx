@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
 import { money } from '../lib/format'
-import { PHASES, EMERGENCY_STEPS, isEssential, finSettings } from '../lib/waterfall'
+import { PHASES, EMERGENCY_STEPS, isEssential, finSettings, rebalancePlan } from '../lib/waterfall'
+import { todayISO } from '../lib/format'
 import { Sheet, Icon } from './ui'
 import { PxIcon } from './px'
 
@@ -11,16 +12,28 @@ import { PxIcon } from './px'
  * the high-interest line, the freedom multiplier and which categories count as essential.
  */
 export default function PhasePanel() {
-  const { fin, settings, categories } = useVault()
+  const { fin, settings, categories, balances, accById } = useVault()
   const put = useStore((s) => s.put)
   const showToast = useStore((s) => s.showToast)
   const [cats, setCats] = useState(false)
+  const [rb, setRb] = useState(false)
   const S = finSettings(settings)
   const setFin = (patch) => put('settings', { ...settings, finance: { ...(settings.finance || {}), ...patch } })
-  const createEmergency = () => {
+  const createEmergency = (quiet) => {
     put('account', { id: 'acc-emergency', name: 'เงินสำรองฉุกเฉิน', type: 'emergency', icon: 'vault', color: '#16a34a', opening: 0, order: 3.5 })
     put('settings', { ...settings, allocation: { ...settings.allocation, targets: { ...settings.allocation.targets, emergency: 'acc-emergency' } } })
-    showToast('สร้างกระเป๋าเงินสำรองฉุกเฉินแล้ว')
+    if (!quiet) showToast('สร้างกระเป๋าเงินสำรองฉุกเฉินแล้ว')
+    return 'acc-emergency'
+  }
+  // re-sort money already in the living wallet to match the phase: transfers only, totals never change
+  const T = settings.allocation.targets, cashId = T.cash, investId = T.invest
+  const plan = rebalancePlan(fin, balances[cashId] || 0)
+  const applyRebalance = () => {
+    const em = fin.emergencyWallets[0]?.id || (T.emergency && accById[T.emergency]?.type === 'emergency' ? T.emergency : null) || createEmergency(true)
+    const base = { kind: 'transfer', date: todayISO(), account: cashId, category: 'cat-transfer', createdAt: new Date().toISOString(), note: `จัดเงินที่มีอยู่ตาม Phase ${fin.phase} · ${fin.P.name}` }
+    if (plan.emergency > 0) put('txn', { ...base, amount: plan.emergency, to: em })
+    if (plan.invest > 0 && investId && investId !== cashId) put('txn', { ...base, amount: plan.invest, to: investId })
+    setRb(false); showToast(`จัดเงินแล้ว: สำรอง ${money(plan.emergency)} · ลงทุน ${money(plan.invest)}`)
   }
   const expense = categories.filter((c) => c.kind === 'expense' && c.id !== 'cat-uncat')
   return (
@@ -37,9 +50,23 @@ export default function PhasePanel() {
       </div>
       <div className="text-xs text-slate-600">เงินสำรองตอนนี้ <b className="num">{money(fin.emergency, { decimals: false })}</b> = <b>{fin.months >= 99 ? 'เต็ม' : fin.months.toFixed(1)} เดือน</b> ของ {money(fin.monthly, { decimals: false })}/เดือน (ค่าใช้จ่ายจำเป็น {money(fin.essMonthly, { decimals: false })} + ค่างวดหนี้ {money(fin.debtMonthly, { decimals: false })})</div>
       {!fin.emergencyWallets.length && (
-        <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2" onClick={createEmergency} data-testid="create-emergency">
+        <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2" onClick={() => createEmergency()} data-testid="create-emergency">
           <Icon name="vault" size={16} /> สร้างกระเป๋าเงินสำรองฉุกเฉิน</button>
       )}
+      {plan.emergency + plan.invest >= 1 && (
+        <button type="button" className="w-full rounded-xl border-2 border-emerald-500 bg-emerald-50 px-3 py-2 text-left text-sm" onClick={() => setRb(true)} data-testid="rebalance-open">
+          <b>จัดเงินที่มีอยู่ให้ตรงกับ Phase {fin.phase}</b><div className="text-xs text-slate-600">เงินใน{accById[cashId]?.name || 'บัญชีใช้จ่าย'} {money(plan.pool)} → แบ่งไปสำรอง {money(plan.emergency)} · ลงทุน {money(plan.invest)} (แค่โอนระหว่างกระเป๋า)</div></button>
+      )}
+      {rb && <Sheet open onClose={() => setRb(false)} title="จัดเงินที่มีอยู่ตาม Phase">
+        <div className="space-y-2 text-sm" data-testid="rebalance-sheet">
+          <div className="text-xs text-slate-600">บันทึกเป็น “โอนระหว่างกระเป๋า” เท่านั้น ยอดรวมไม่เปลี่ยน เงินกันหนี้และเงินลงทุนเดิมไม่ถูกแตะ</div>
+          {[['ใช้ชีวิต (คงไว้)', plan.living, '#059669'], ['→ สำรองฉุกเฉิน', plan.emergency, '#16a34a'], ['→ ลงทุน', plan.invest, '#0284c7']].map(([k, v, c]) => (
+            <div key={k} className="flex"><span className="flex-1" style={{ color: c }}>{k}</span><b className="num">{money(v)}</b></div>))}
+          <div className="text-[11px] text-slate-500">ใช้ชีวิตเก็บไว้อย่างน้อยค่าใช้จ่ายจำเป็นถึงวันเงินเข้า (วันที่ {S.payday}) อีก {plan.days} วัน ≈ {money(plan.floor)}{plan.floorWins ? ' ซึ่งมากกว่า 50% จึงใช้ยอดนี้' : ''}</div>
+          {!fin.emergencyWallets.length && <div className="text-[11px] text-amber-700">จะสร้างกระเป๋า “เงินสำรองฉุกเฉิน” ให้ด้วย</div>}
+          <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold" onClick={applyRebalance} data-testid="rebalance-go">ยืนยันจัดเงิน</button>
+        </div>
+      </Sheet>}
       <div>
         <div className="text-xs font-semibold mb-1">เป้าเงินสำรองระยะยาว (เข้า Phase 4)</div>
         <div className="flex gap-1.5">{[6, 9, 12].map((m) => (
@@ -50,6 +77,8 @@ export default function PhasePanel() {
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs">หนี้ดอกเบี้ยสูง ตั้งแต่ (%/ปี)
           <input className="field !py-1.5 num mt-1" inputMode="decimal" value={S.aprHigh} onChange={(e) => setFin({ aprHigh: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0 })} data-testid="apr-high" /></label>
+        <label className="text-xs">เงินเดือนเข้าทุกวันที่
+          <input className="field !py-1.5 num mt-1" inputMode="numeric" value={S.payday} onChange={(e) => setFin({ payday: Math.min(31, Math.max(1, Number(e.target.value.replace(/[^0-9]/g, '')) || 28)) })} data-testid="payday" /></label>
         <label className="text-xs">เป้าอิสรภาพ = รายจ่ายต่อปี ×
           <input className="field !py-1.5 num mt-1" inputMode="decimal" value={S.fiMult} onChange={(e) => setFin({ fiMult: Number(e.target.value.replace(/[^0-9.]/g, '')) || 25 })} data-testid="fi-mult" /></label>
       </div>

@@ -2,10 +2,11 @@
  * Financial Waterfall + Dynamic Allocation (the owner's spec, Dec 2026).
  * Every baht has one job: Debt (the reserve), Living (spendable), Emergency (its own wallet), Investment.
  * Income first fills what the debt reserve still misses; the rest is split by the security phase:
- *   phase 1  emergency < 1 month            living 50 · emergency 50 · invest 0
- *   phase 2  1 to under 3 months            50 · 40 · 10
- *   phase 3  3 months to under the target   50 · 30 · 20
+ *   phase 1  emergency < 1 month            living 50 · emergency 40 · invest 10
+ *   phase 2  1 to under 3 months            50 · 30 · 20
+ *   phase 3  3 months to under the target   50 · 20 · 30
  *   phase 4  target reached                 50 · 0 · 50
+ * Security and investing grow together from phase 1: the safer life gets, the bigger the investing share, without cutting living.
  * Living takes more than 50% when this month's essential spending is not covered yet.
  * Emergency months = emergency wallets ÷ (essential spending + loan installments) per month, without counting anything twice.
  * Money other people owe you is not cash and never counts toward the debt reserve.
@@ -13,14 +14,14 @@
  */
 import { round2, monthKey, shiftMonth, todayISO } from './format'
 
-export const FIN_DEFAULTS = { emergencyMonths: 6, aprHigh: 15, fiMult: 25 }
+export const FIN_DEFAULTS = { emergencyMonths: 6, aprHigh: 15, fiMult: 25, payday: 28 }
 export const EMERGENCY_STEPS = [1, 3, 6, 9, 12]
 export const INVEST_MILESTONES = [100000, 500000, 1000000]
 export const PHASES = [
   null,
-  { n: 1, name: 'ตั้งหลัก', living: 50, emergency: 50, invest: 0, when: 'เงินสำรองต่ำกว่า 1 เดือน' },
-  { n: 2, name: 'สร้างเกราะ', living: 50, emergency: 40, invest: 10, when: 'เงินสำรอง 1 ถึงไม่ถึง 3 เดือน' },
-  { n: 3, name: 'มั่นคง', living: 50, emergency: 30, invest: 20, when: 'เงินสำรอง 3 เดือนขึ้นไป แต่ยังไม่ถึงเป้า' },
+  { n: 1, name: 'ตั้งหลัก', living: 50, emergency: 40, invest: 10, when: 'เงินสำรองต่ำกว่า 1 เดือน' },
+  { n: 2, name: 'สร้างเกราะ', living: 50, emergency: 30, invest: 20, when: 'เงินสำรอง 1 ถึงไม่ถึง 3 เดือน' },
+  { n: 3, name: 'มั่นคง', living: 50, emergency: 20, invest: 30, when: 'เงินสำรอง 3 เดือนขึ้นไป แต่ยังไม่ถึงเป้า' },
   { n: 4, name: 'สร้างอิสรภาพ', living: 50, emergency: 0, invest: 50, when: 'เงินสำรองครบเป้าแล้ว' },
 ]
 /** categories that are essential unless the owner changes them (category.essential overrides); uncategorized counts as essential to stay on the safe side */
@@ -90,4 +91,26 @@ export function waterfallSplit(amount, F, cashNow = F.cash) {
   const emergency = F.emergencyWallets.length ? emShare : 0 // no emergency wallet yet: that share stays spendable until one exists
   const livingFinal = round2(amt - reserve - emergency - invest)
   return { reserve, living: livingFinal, emergency, invest, payDebtFirst: invest > 0 && F.highDebt.length ? F.highDebt[0] : null, livingBoost: living > rest * F.P.living / 100 + 0.005 }
+}
+
+/** days from today until the next payday (day of month, clamped to month end) */
+export function daysToPayday(payday = 28, today = todayISO()) {
+  const [y, m, d] = today.split('-').map(Number)
+  const at = (yy, mm) => new Date(yy, mm - 1, Math.min(payday, new Date(yy, mm, 0).getDate()))
+  const now = new Date(y, m - 1, d), next = d < Math.min(payday, new Date(y, m, 0).getDate()) ? at(y, m) : at(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1)
+  return Math.max(1, Math.round((next - now) / 86400000))
+}
+/**
+ * One-time re-sort of money already in the living wallet so it matches the current phase (no income, no expense: only transfers).
+ * Living keeps max(50%, essential spending until the next payday); the rest goes emergency : investment by the phase ratio.
+ * Debt reserve and existing investment are never touched.
+ */
+export function rebalancePlan(F, cash, today = todayISO()) {
+  const days = daysToPayday(F.S.payday, today)
+  const floor = round2(F.essMonthly * days / 30)
+  const pool = Math.max(0, round2(cash))
+  const living = round2(Math.min(pool, Math.max(pool * F.P.living / 100, floor)))
+  const left = round2(pool - living), w = F.P.emergency + F.P.invest
+  const emergency = w > 0 ? round2(left * F.P.emergency / w) : 0
+  return { days, floor, pool, living, emergency, invest: round2(left - emergency), floorWins: floor > pool * F.P.living / 100 }
 }
