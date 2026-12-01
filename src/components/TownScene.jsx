@@ -341,6 +341,12 @@ export function drawTown(g, t, now, o = {}) {
       drawStill(g, sp, x, GY + 16 + (k % 3) * 5 - hop, 34, flip)
       at[sp] = [x, GY + 16 + (k % 3) * 5 - 36]
     })
+    // pets you own but did not bring along wander the street, small and close to the ground
+    ;(o.pets || []).forEach((sp, k) => {
+      const ph = now / (4200 + k * 700) + k * 2.3, x = 90 + ((Math.sin(ph) + 1) / 2) * (W2 - 180)
+      const hop = Math.sin(now / 160 + k * 2) > 0.5 ? 2 : 0
+      drawStill(g, sp, x, GY + 22 + (k % 2) * 4 - hop, 18, Math.cos(ph) < 0)
+    })
     const hx2 = HALL_X * 2
     // ความรุ่งเรือง: bunting from ขั้น 1, gold lanterns, an arch and twinkling confetti at ขั้น 3 (นครตำนาน)
     if ((t.prosperTier || 0) >= 1) {
@@ -392,10 +398,10 @@ function speech(g, text, x, y, W2) {
 }
 
 /** Canvas wrapper: animates at ~8 fps, horizontally scrollable, tap a plot to select it. */
-export default function TownScene({ town, party = [], pet, hue, dark, selected, onSelect, height = 220, world = null, traces = null, extra = null, growth = null }) {
+export default function TownScene({ town, party = [], pet, pets = [], hue, dark, selected, onSelect, height = 220, world = null, traces = null, extra = null, growth = null }) {
   const cv = useRef(null), box = useRef(null)
   const O = useRef({})
-  O.current = { town, party, pet, hue, dark, selected, world, traces, extra, growth }
+  O.current = { town, party, pet, pets, hue, dark, selected, world, traces, extra, growth }
   const w = townWidth(town.plotCount, (town.decor || []).length)
   useEffect(() => {
     const c = cv.current, g = c.getContext('2d')
@@ -406,7 +412,7 @@ export default function TownScene({ town, party = [], pet, hue, dark, selected, 
       if (document.visibilityState === 'visible') {
         const o = O.current, now = performance.now()
         g.setTransform(2, 0, 0, 2, 0, 0)
-        const fg = drawTown(g, o.town, now, { party: o.party, pet: o.pet, hue: o.hue, dark: o.dark, selected: o.selected, world: o.world, traces: o.traces, extra: o.extra, growth: o.growth })
+        const fg = drawTown(g, o.town, now, { party: o.party, pet: o.pet, pets: o.pets, hue: o.hue, dark: o.dark, selected: o.selected, world: o.world, traces: o.traces, extra: o.extra, growth: o.growth })
         g.setTransform(1, 0, 0, 1, 0, 0)
         fg()
       }

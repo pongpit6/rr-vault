@@ -156,6 +156,15 @@ export const Zap = make('Zap')
 
 /** an emoji spot that has pixel art: pass the art key (k); falls back to the emoji */
 export const hasPx = (k) => k in IDX
+/** draw one atlas icon onto a canvas (for scenes); false until the atlas has loaded or when the icon is missing */
+let ATLAS = null
+export function drawPxIcon(g, name, x, y, size) {
+  if (!ATLAS && typeof Image !== 'undefined') { ATLAS = new Image(); ATLAS.src = URL }
+  const i = IDX[name]
+  if (i == null || !ATLAS?.complete || !ATLAS.naturalWidth) return false
+  g.drawImage(ATLAS, (i % COLS) * 32, Math.floor(i / COLS) * 32, 32, 32, Math.round(x), Math.round(y), size, size)
+  return true
+}
 /** emoji used across the game → its PixelLab icon (keys in the atlas) */
 export const EMOJI_PX = {
   '🪙': 'em_gold', '💵': 'em_fiat', '💰': 'em_moneybag', '💸': 'em_moneybag', '🪷': 'em_lotus', '🧧': 'em_angpao', '🎆': 'em_fireworks', '💦': 'em_splash', '🎄': 'em_xmas',

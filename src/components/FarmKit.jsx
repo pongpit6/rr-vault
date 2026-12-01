@@ -125,11 +125,16 @@ function CoreCard({ rpg, on, fx }) {
   )
 }
 
-function Hunt({ rpg }) {
+/** wide screens: true at the desktop breakpoint, where the hunt scene moves to the left column beside the tabs */
+export function useWide(q = '(min-width: 1024px)') {
+  const [m, setM] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches)
+  useEffect(() => { const mq = window.matchMedia?.(q); if (!mq) return; const on = () => setM(mq.matches); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on) }, [q])
+  return m
+}
+/** the live hunt: scene, boss progress, today's card, buffs and the latest fights (left column on desktop, inside the hunt tab on phones) */
+export function HuntBattleCard({ rpg }) {
   const [full, setFull] = useState(false)
   const f = rpg.farm
-  const setUi = useStore((s) => s.setUi)
-  useEffect(() => { setUi({ huntOpen: true }); return () => setUi({ huntOpen: false }) }, []) // eslint-disable-line
   const fx = { ...rpg.relicFx }
   const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
   const recent = f.recent || []
@@ -139,36 +144,12 @@ function Hunt({ rpg }) {
   const [shown, setShown] = useState(null)
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
-  const mode = f.mapMode || 'pick'
   return (
-    <div className="space-y-3">
-      <AwayCard rpg={rpg} />
-      <Energy rpg={rpg} />
-      <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
-        <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
-        <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
-          {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
-        </div>
-        <div className="text-[11px] text-slate-500 mb-2">{MAP_MODES.find((m) => m.id === mode).text}{mode === 'pick' ? ' · แตะแผนที่เพื่อปักหมุด' : ` · ตอนนี้: ${maps.map((m) => m.name).join(', ')}`}</div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {MAPS.map((m) => {
-            const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier })
-            const on = maps.includes(m), rate = Math.round(mapWinRate(m, rpg.power, fx) * 100)
-            return (
-              <button key={m.id} disabled={!u.ok} onClick={() => rpg.setFarm({ map: m.id, mapMode: 'pick' })} className={`px-inner p-2 text-left ${on ? 'ring-2 ring-emerald-500' : ''} ${u.ok ? '' : 'opacity-50'}`} data-testid={`map-${m.id}`}>
-                <div className="text-sm font-semibold"><Emo e={m.emoji} size={16} /> {m.name}</div>
-                <div className="text-[10px] text-slate-500">{u.ok ? `โอกาสชนะ ~${rate}% · ล่าแล้ว ${f.kills[m.id] || 0}` : <><Lock size={10} /> ปลดล็อก: {u.why}</>}</div>
-              </button>
-            )
-          })}
-          <CoreCard rpg={rpg} on={inCore} fx={fx} />
-        </div>
-      </Card>
-      <section className="px-card overflow-hidden" data-testid="farm-battle">
+    <section className="px-card overflow-hidden" data-testid="farm-battle">
         <div className="relative">
-          <FarmScene mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />
+          <FarmScene pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ ดูเต็มจอ</button>
-          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
+          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           <div className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5">พลังทีม {rpg.power}</div>
           <PhaseBadge />
           <div className="absolute right-2 top-2 text-[11px] bg-white/85 px-1.5 py-0.5"><b>{last.name}</b> · พลัง {monPower(last)}{last.kind !== 'normal' && <span className="text-rose-600"> · {last.kind === 'boss' ? 'บอส' : 'หัวหน้า'}</span>}</div>
@@ -196,6 +177,46 @@ function Hunt({ rpg }) {
           </div>
         </div>
       </section>
+  )
+}
+
+function Hunt({ rpg }) {
+  const f = rpg.farm
+  const setUi = useStore((s) => s.setUi)
+  useEffect(() => { setUi({ huntOpen: true }); return () => setUi({ huntOpen: false }) }, []) // eslint-disable-line
+  const fx = { ...rpg.relicFx }
+  const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
+  const recent = f.recent || []
+  const lastL = recent[recent.length - 1]
+  const inCore = f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)
+  const map = inCore ? { ...CORE, mons: [] } : MAP_BY_ID[lastL?.map] || maps[0]
+  const wide = useWide()
+  const mode = f.mapMode || 'pick'
+  return (
+    <div className="space-y-3">
+      <AwayCard rpg={rpg} />
+      <Energy rpg={rpg} />
+      <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
+        <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
+        <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
+          {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
+        </div>
+        <div className="text-[11px] text-slate-500 mb-2">{MAP_MODES.find((m) => m.id === mode).text}{mode === 'pick' ? ' · แตะแผนที่เพื่อปักหมุด' : ` · ตอนนี้: ${maps.map((m) => m.name).join(', ')}`}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {MAPS.map((m) => {
+            const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier })
+            const on = maps.includes(m), rate = Math.round(mapWinRate(m, rpg.power, fx) * 100)
+            return (
+              <button key={m.id} disabled={!u.ok} onClick={() => rpg.setFarm({ map: m.id, mapMode: 'pick' })} className={`px-inner p-2 text-left ${on ? 'ring-2 ring-emerald-500' : ''} ${u.ok ? '' : 'opacity-50'}`} data-testid={`map-${m.id}`}>
+                <div className="text-sm font-semibold"><Emo e={m.emoji} size={16} /> {m.name}</div>
+                <div className="text-[10px] text-slate-500">{u.ok ? `โอกาสชนะ ~${rate}% · ล่าแล้ว ${f.kills[m.id] || 0}` : <><Lock size={10} /> ปลดล็อก: {u.why}</>}</div>
+              </button>
+            )
+          })}
+          <CoreCard rpg={rpg} on={inCore} fx={fx} />
+        </div>
+      </Card>
+      {!wide && <HuntBattleCard rpg={rpg} />}
       <RaidLog rpg={rpg} />
     </div>
   )
@@ -400,7 +421,7 @@ function QuestBoard({ rpg, bag, showToast }) {
           className={`w-full px-inner px-2 py-1.5 flex items-center gap-2 text-left ${x.ready ? 'ring-2 ring-emerald-400' : x.done ? 'bg-amber-50' : ''}`}>
           <Portrait sprite={x.giver} size={30} />
           <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{x.name}</div>
-            <div className="flex items-center gap-1 flex-wrap mt-0.5">{Object.entries(x.need).map(([k, v]) => <span key={k} className={`inline-flex items-center gap-0.5 text-[10px] ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-slate-500'}`}><ItemIcon k={k} size={16} />{Math.min(bag[k] || 0, v)}/{v}</span>)}</div>
+            <div className="flex items-center gap-1 flex-wrap mt-0.5">{Object.entries(x.need).map(([k, v]) => <ItemLink key={k} k={k} className={`inline-flex items-center gap-0.5 text-[10px] !no-underline ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-slate-500'}`}><ItemIcon k={k} size={16} />{Math.min(bag[k] || 0, v)}/{v}</ItemLink>)}</div>
             <div className="text-[10px] text-amber-700 truncate">รางวัล: {rewardText(x.reward)}</div></div>
           <span className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${x.done ? 'bg-amber-400 text-white' : x.ready ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{x.done ? <><PxIcon name="qb_stamp" size={12} /> ส่งแล้ว</> : x.ready ? 'ส่งได้ ✓' : `ขาด ${missingN(x.need, bag)}`}</span>
         </button>))}</div>
@@ -409,7 +430,8 @@ function QuestBoard({ rpg, bag, showToast }) {
           <div className="flex items-center gap-2"><Portrait sprite={q.giver} size={48} /><div><b>{QUEST_GIVERS[q.giver]}</b><div className="text-slate-500">{MAP_BY_ID[q.map]?.name}</div></div></div>
           {q.why && <div className="italic text-slate-600">“{q.why}”</div>}
           <div className="grid grid-cols-2 gap-1">{Object.entries(q.need).map(([k, v]) => { const have = bag[k] || 0; return (
-            <div key={k} className={`flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b></div>) })}</div>
+            <ItemLink key={k} k={k} className={`!no-underline flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b><span className="text-[9px] text-slate-400">ⓘ</span></ItemLink>) })}</div>
+          <div className="text-[10px] text-slate-400">แตะไอเทมเพื่อดูว่าดรอปจากไหน</div>
           <div className="text-amber-700 font-semibold">รางวัล: {rewardText(q.reward)}</div>
           {q.done ? <div className="text-amber-700 font-bold">ส่งแล้ว ✓</div>
             : <button className={`px-btn w-full justify-center ${q.ready ? 'ready' : ''}`} disabled={!q.ready} data-testid="quest-go" onClick={() => { if (rpg.turnInQuest(q)) { showToast(`ส่งเควส “${q.name}” แล้ว · ${rewardText(q.reward)}`); setSel(null) } }}>{q.ready ? 'ส่งของ ✓' : `ขาดของอีก ${missingN(q.need, bag)} ชิ้น`}</button>}
@@ -421,7 +443,17 @@ function QuestBoard({ rpg, bag, showToast }) {
 
 /** villagers who make things: pick one at a time, each order is one compact row */
 const missingOf = (need, bag) => Object.entries(need).reduce((t, [k, v]) => t + Math.max(0, v - (bag[k] || 0)), 0)
-const Need = ({ need, bag }) => <div className="text-[10px] leading-tight">{Object.entries(need).map(([k, v]) => <span key={k} className={`mr-1.5 whitespace-nowrap ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{MATS[k].name} {bag[k] || 0}/{v}</span>)}</div>
+/** tap any required item to see where it drops (opens the item sheet over whatever is open) */
+export const openItem = (k) => useStore.getState().setUi({ itemKey: k })
+export function ItemLink({ k, children, className = '' }) {
+  const go = (e) => { e.stopPropagation(); e.preventDefault(); openItem(k) }
+  return <span role="button" tabIndex={0} onClick={go} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)} className={`cursor-pointer underline decoration-dotted underline-offset-2 ${className}`} title="แตะเพื่อดูว่าหาได้จากไหน" data-testid={`need-${k}`}>{children}</span>
+}
+export function GlobalItemSheet({ rpg }) {
+  const k = useStore((s) => s.ui.itemKey)
+  return k ? <ItemSheet k={k} rpg={rpg} onClose={() => openItem(null)} /> : null
+}
+const Need = ({ need, bag }) => <div className="text-[10px] leading-tight">{Object.entries(need).map(([k, v]) => <ItemLink key={k} k={k} className={`mr-1.5 whitespace-nowrap ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{itemName(k)} {bag[k] || 0}/{v}</ItemLink>)}</div>
 function RecipeRow({ r, rpg, bag, showToast }) {
   const ok = Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v), done = r.decor && rpg.town.decor.includes(r.id)
   return (
@@ -531,7 +563,7 @@ function ItemSheet({ k, rpg, onClose, onMon }) {
           <TierFrame k={k}><span style={{ filter: known ? undefined : 'brightness(0)', opacity: known ? 1 : 0.5 }}><ItemIcon k={k} size={48} /></span></TierFrame>
           <div className="flex-1 min-w-0 space-y-0.5">
             <div className="text-sm font-bold">{known ? itemName(k) : '???'} <TierChip k={k} /></div>
-            <div className="text-slate-500">{mon ? 'ของประจำตัวมอนสเตอร์ · ขายร้านได้อย่างเดียว' : k === 'shard' ? 'ขายไม่ได้ · ใช้หลอม GOLD' : 'วัสดุ'}{itemPrice(k) ? ` · ${itemPrice(k).toLocaleString()} FIAT/ชิ้น` : ''}</div>
+            <div className="text-slate-500">{mon ? 'ของประจำตัวมอนสเตอร์ · ขาย ใช้อัปขั้น NPC หรือส่งเควสที่กระดานเควส' : k === 'shard' ? 'ขายไม่ได้ · ใช้หลอม GOLD' : 'วัสดุ'}{itemPrice(k) ? ` · ${itemPrice(k).toLocaleString()} FIAT/ชิ้น` : ''}</div>
             <div>มีในกระเป๋า <b>{have.toLocaleString()}</b> ชิ้น</div>
           </div>
         </div>
@@ -546,7 +578,7 @@ function ItemSheet({ k, rpg, onClose, onMon }) {
                 {rows.map((r) => (
                   <div key={r.kind} className="flex items-center gap-1.5 mt-0.5">
                     <span className="w-12 shrink-0 text-slate-500">{KIND_SHORT[r.kind]}</span>
-                    <span className="flex flex-wrap gap-0.5 flex-1 min-w-0">{r.mons.map((x) => <button key={x.id} onClick={() => onMon(x)} title={dex[x.id] ? x.name : '???'} data-testid={`src-${x.id}`}><Portrait sprite={`mon_${x.id}`} size={26} dim={!dex[x.id]} /></button>)}</span>
+                    <span className="flex flex-wrap gap-0.5 flex-1 min-w-0">{r.mons.map((x) => <button key={x.id} onClick={() => onMon && onMon(x)} title={dex[x.id] ? x.name : '???'} data-testid={`src-${x.id}`}><Portrait sprite={`mon_${x.id}`} size={26} dim={!dex[x.id]} /></button>)}</span>
                     <span className="shrink-0 text-right num">{r.odds}</span>
                   </div>
                 ))}
@@ -578,7 +610,7 @@ const ItemTile = ({ k, n, known, onOpen }) => (
   </button>
 )
 const MonTile = ({ x, dex, gdex, onOpen }) => (
-  <button onClick={() => onOpen(x)} className="px-inner p-1 text-center" title={dex[x.id] ? x.name : '???'} data-testid={`dex-${x.id}`}><div className="relative"><Portrait sprite={`mon_${x.id}`} size={44} dim={!dex[x.id]} />{gdex[x.id] > 0 && <span className="absolute -top-1 -right-1" title="เคยเจอตัวเรืองแสง"><Emo k="em_glow" size={14} /></span>}{masteryOf(x, dex[x.id] || 0).tier > 0 && <span className="absolute -bottom-1 -left-1"><MasteryBadge tier={masteryOf(x, dex[x.id] || 0).tier} /></span>}</div><div className="text-[9px] truncate">{dex[x.id] ? x.name : '???'}</div></button>
+  <button onClick={() => onOpen(x)} className="px-inner p-1 text-center" title={dex[x.id] ? x.name : '???'} data-testid={`dex-${x.id}`}><div className="relative"><MonAnim id={x.id} size={44} dim={!dex[x.id]} />{gdex[x.id] > 0 && <span className="absolute -top-1 -right-1" title="เคยเจอตัวเรืองแสง"><Emo k="em_glow" size={14} /></span>}{masteryOf(x, dex[x.id] || 0).tier > 0 && <span className="absolute -bottom-1 -left-1"><MasteryBadge tier={masteryOf(x, dex[x.id] || 0).tier} /></span>}</div><div className="text-[9px] truncate">{dex[x.id] ? x.name : '???'}</div></button>
 )
 
 function Dex({ rpg }) {
@@ -905,7 +937,7 @@ function SkillRow({ t, rpg }) {
         <div className="text-slate-700 leading-tight">{r ? t.text(r) : <><span className="text-slate-400">ขั้น 1: </span>{t.text(1)}</>}</div>
         {r > 0 && r < 5 && <div className="text-[10px] text-slate-400 leading-tight">ขั้น {r + 1}: {t.text(r + 1)}</div>}
         <div className="flex items-center gap-0.5 mt-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}
-          {r < 5 && <span className="ml-1.5 text-[10px] text-slate-500" data-testid={`skill-cost-${t.id}`}>ขั้น {r + 1} ใช้ {[`${c.pts} แต้ม`, c.page && `คัมภีร์ ${c.page}`, c.ink && `หมึก ${c.ink}`, c.star && `ดาว ${c.star}`].filter(Boolean).join(' · ')}</span>}</div>
+          {r < 5 && <span className="ml-1.5 text-[10px] text-slate-500" data-testid={`skill-cost-${t.id}`}>ขั้น {r + 1} ใช้ <span className={pts >= c.pts ? 'text-emerald-700' : 'text-rose-500'}>{c.pts} แต้ม</span>{[['page', c.page], ['ink', c.ink], ['star', c.star]].filter(([, n]) => n).map(([k, n]) => <span key={k}> · <ItemLink k={k} className={(bag[k] || 0) >= n ? 'text-emerald-700' : 'text-rose-500'}>{itemName(k)} {bag[k] || 0}/{n}</ItemLink></span>)}</span>}</div>
       </div>
       <LoreButton category="skills" id={t.id} title={t.name} art={<Emo k={t.icon} size={56} />} description={r ? t.text(r) : `ขั้น 1: ${t.text(1)}`} icon />
       {r < 5 ? <button className={`px-btn !py-1 !px-2 text-[11px] shrink-0 leading-tight min-w-[64px] justify-center ${miss ? '' : 'ready'}`} disabled={!!miss} data-testid={`skill-up-${t.id}`}
@@ -936,6 +968,9 @@ export function SkillTree({ rpg }) {
   const m = rpg.party.find((p) => p.id === tab), L = (rpg.legends || []).find((x) => x.member === tab)
   return (
     <Card icon={Sparkles} title="SKILLS · สกิล" testid="skill-tree" right={<span className="text-[11px]">แต้มอิสระ <b data-testid="free-pts">{rpg.freePts}</b></span>}>
+      <div className="flex flex-wrap gap-1.5 mb-2" data-testid="skill-mats">{['page', 'ink', 'star'].map((k) => (
+        <ItemLink key={k} k={k} className="!no-underline px-inner px-2 py-1 flex items-center gap-1 text-xs"><ItemIcon k={k} size={18} />{itemName(k)} <b className="num">{(rpg.farm.bag?.[k] || 0).toLocaleString()}</b></ItemLink>))}
+        <span className="text-[10px] text-slate-400 self-center">ขั้น 4–5 ต้องใช้ · แตะเพื่อดูว่าหาจากไหน</span></div>
       <EffectTags hunt />
       <div className="grid grid-cols-5 gap-1 mb-2.5">{MEMBER_TABS.map(([id, label]) => {
         const p = rpg.party.find((x) => x.id === id)

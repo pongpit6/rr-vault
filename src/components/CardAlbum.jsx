@@ -24,11 +24,23 @@ export function MonCard({ mon, glow = false, lv = 0, size = 88, dim = false, ani
         <div className={moving ? 'card-anim' : ''} style={{ position: 'absolute', left: '8%', right: '8%', bottom: '2%', aspectRatio: '1', backgroundImage: moving ? `url(${sp}_anim.png)` : `url(${sp}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
       </div>
       <img src={`./sprites/card_${frame}.png`} alt="" className="absolute inset-0 w-full h-full pointer-events-none" style={{ imageRendering: 'pixelated' }} />
-      {!dim && size >= 56 && <span className="absolute" style={{ left: '12%', top: '9%' }} title={abilityOf(mon)?.name}><Emo k={abilityOf(mon)?.icon} size={Math.max(12, size / 7)} /></span>}
-      <div className="absolute left-0 right-0 text-center leading-none" style={{ bottom: '8%', fontSize: Math.max(8, size / 9) }}>
-        <div className={`font-bold truncate px-[12%] ${glow ? 'text-fuchsia-200' : mon.kind === 'boss' ? 'text-amber-200' : 'text-slate-100'}`} style={{ textShadow: '0 1px 0 #000, 0 0 2px #000' }}>{dim ? '???' : mon.name}</div>
-        {!dim && <div className="text-amber-300 mt-0.5" style={{ textShadow: '0 1px 0 #000', fontSize: Math.max(7, size / 11) }}>{glow ? (lv ? '✦ เรืองแสง' : '✦ ใหม่!') : lv ? `ขั้น ${lv}/${CARD_MAX}` : 'ใหม่!'}</div>}
+      {/* name plate + level pips (the ability shows on the back, not on the art) */}
+      <div className="absolute left-[11%] right-[11%] flex flex-col items-center" style={{ bottom: '6.5%', gap: Math.max(1, size / 70) }}>
+        <div className="w-full text-center truncate font-semibold leading-tight" data-testid="card-name"
+          style={{ fontSize: Math.max(8, size / 11), padding: `${Math.max(1, size / 80)}px 3px`, background: '#0f172a', color: glow ? '#f5d0fe' : mon.kind === 'boss' ? '#fde68a' : mon.kind === 'elite' ? '#e9d5ff' : '#f1f5f9', boxShadow: `inset 0 0 0 ${Math.max(1, Math.round(size / 100))}px ${glow ? '#c026d3' : mon.kind === 'boss' ? '#d97706' : mon.kind === 'elite' ? '#7c3aed' : '#64748b'}` }}>{dim ? '???' : mon.name}</div>
+        {!dim && <CardPips lv={lv} glow={glow} size={size} />}
       </div>
+    </div>
+  )
+}
+
+/** card level as pixel pips: 10 for a normal card (gold = reached), one star for a glowing card */
+function CardPips({ lv, glow, size }) {
+  const d = Math.max(3, Math.round(size / 26)), gap = Math.max(1, Math.round(d / 3))
+  if (glow) return <div style={{ width: d * 2, height: d * 2, background: lv ? '#e879f9' : '#475569', boxShadow: '0 0 0 1px #0f172a' }} title={lv ? 'การ์ดเรืองแสง' : 'ใหม่'} />
+  return (
+    <div className="flex" style={{ gap }} title={lv ? `ขั้น ${lv}/${CARD_MAX}` : 'ใหม่'} data-testid="card-pips">
+      {Array.from({ length: CARD_MAX }, (_, i) => <span key={i} style={{ width: d, height: d, background: i < lv ? '#fbbf24' : '#334155', boxShadow: '0 0 0 1px #0f172a' }} />)}
     </div>
   )
 }
@@ -47,11 +59,12 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
         <button className="mx-auto block" onClick={() => setBack((b) => !b)} data-testid="card-flip" title="แตะเพื่อพลิกการ์ด">
           {!back ? <MonCard mon={mon} glow={glow} lv={lv} size={200} dim={!lv} />
             : <div className="relative text-left text-[12px] text-slate-100 p-5" style={{ width: 200, height: 267, backgroundImage: `url(./sprites/card_${glow ? 'glow' : mon.kind}.png)`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
-                <div className="absolute inset-[7%] bg-slate-900/90 p-2.5 space-y-1.5 overflow-hidden">
-                  <div className="flex items-center gap-1 font-bold text-amber-200"><Emo k={st.icon} size={14} /> {st.name}</div>
-                  <div>ตอนนี้ <b className="text-emerald-300">+{now}%</b>{next != null && <> · ขั้นถัดไป +{+next.toFixed(2)}%</>}</div>
-                  <div className="text-slate-300">{glow ? `การ์ดเรืองแสงมีขั้นเดียว +${glowCardPct(mon)}%` : `ขั้น 1 = ${cardPct(mon, 1)}% · ขั้น 10 = ${cardPct(mon, CARD_MAX)}% (${KIND_TH[mon.kind]} ×${KIND_MULT[mon.kind]})`}</div>
-                  <div className="text-slate-300 text-[11px] leading-snug">{lv ? (glow ? MON_GLOW_LORE[mon.id] : MON_LORE[mon.id]) : 'ยังไม่มีการ์ดใบนี้'}</div>
+                <div className="absolute inset-[9%] bg-slate-900/92 flex flex-col items-center text-center px-3 py-4 gap-2" data-testid="card-back">
+                  <Emo k={st.icon} size={40} />
+                  <div className="font-semibold text-amber-200 text-[13px] leading-tight">{st.name}</div>
+                  <div className="px-font text-2xl text-emerald-300 leading-none">+{now}%</div>
+                  <CardPips lv={lv} glow={glow} size={200} />
+                  <div className="text-[10px] text-slate-400 leading-tight mt-auto">{glow ? 'เรืองแสง มีขั้นเดียว' : lv < CARD_MAX ? `ขั้น ${lv}/${CARD_MAX} · ขั้นถัดไป +${+(next || 0).toFixed(2)}%` : `ขั้นสูงสุด ${CARD_MAX}/${CARD_MAX}`}</div>
                 </div>
               </div>}
         </button>
@@ -63,7 +76,8 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
         <div className="px-inner p-3 text-sm space-y-1">
           <div><b>{KIND_TH[mon.kind]}</b> · <Emo e={MAP_BY_ID[mon.map].emoji} size={14} /> {MAP_BY_ID[mon.map].name}</div>
           <div className="flex items-center gap-1"><Emo k={st.icon} size={14} /> {st.name} <b>+{now}%</b>{CARD_CAP[st.key] ? ` (รวมทุกใบสูงสุด ${CARD_CAP[st.key]}%)` : ''}</div>
-          <div className="text-[12px] text-slate-500">ตอนนี้ทั้งสมุดให้{st.name}รวม +{rpg.cardFx?.[st.key] || 0}%</div>
+          <div className="text-[12px] text-slate-500">ตอนนี้ทั้งสมุดให้{st.name}รวม +{rpg.cardFx?.[st.key] || 0}%{!glow && ` · ขั้น 1 = ${cardPct(mon, 1)}% · ขั้น 10 = ${cardPct(mon, CARD_MAX)}% (${KIND_TH[mon.kind]} ×${KIND_MULT[mon.kind]})`}</div>
+          {lv > 0 && <div className="text-[12px] text-slate-600 leading-snug pt-1" data-testid="card-lore">{glow ? MON_GLOW_LORE[mon.id] : MON_LORE[mon.id]}</div>}
           <div className="text-[12px] text-slate-500">{glow ? `ได้จากตัวเรืองแสงเท่านั้น (${pct(GLOW_CARD)} ต่อครั้งที่ล่าชนะ) หรือพ่อค้าวันอาทิตย์` : `ดรอป ${pct(CARD_DROP[mon.kind])} ต่อการชนะ · ใส่ทับเพื่ออัปขั้น สูงสุด ${CARD_MAX} ขั้น`} · ราคาที่พ่อค้า {cardPrice(mon, glow).toLocaleString()} FIAT</div>
           {spare > 0 && <div className="flex items-center gap-2 pt-1"><span className="flex-1">การ์ดซ้ำเกินขั้นสูงสุด ×{spare}</span><button className="px-btn !py-1 !px-2 text-xs" onClick={sell} data-testid="card-sell"><PxIcon name="em_sell" size={14} /> ขาย {(sellPrice(mon, glow) * spare).toLocaleString()} FIAT</button></div>}
         </div>

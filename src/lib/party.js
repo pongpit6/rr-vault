@@ -179,6 +179,8 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
   const owned = data.owned || {}
   const equip = data.equip || {}
   const pet = SHOP.find((i) => i.id === equip.pet && owned[i.id]) || PET_DEFAULT
+  // pets you own but are not walking with stroll around town instead
+  const idlePets = [PET_DEFAULT, ...SHOP.filter((i) => i.type === 'pet' && owned[i.id])].filter((p) => p.id !== pet.id).map((p) => p.sprite)
   const skin = SHOP.find((i) => i.id === equip.skin && owned[i.id]) || (owned[equip.skin] ? freeSkin(equip.skin) : null)
   // the battle scene shows the town's flowers, lamps and banner (decorations are bought in the town now)
   const tdec = { ...((data.town || {}).decor || {}) }
@@ -188,7 +190,7 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
   const decos = { deco_flowers: !!tdec.flowers, deco_lanterns: !!tdec.lamp, deco_banner: !!tdec.banner }
 
   const log = buildLog({ txns, accById, catById, pm, gearBy, has, data, privacy, avgDaily: avgExp / 30, summary })
-  return { party, lvBase, newlyJoined, gear, gearBy, skills, owned, equip, pet, skin, decos, log, totals: { debtPaid, reserveIn, investIn, savingIn, incomes, invTotal, emergencyMonths } }
+  return { party, lvBase, newlyJoined, gear, gearBy, skills, owned, equip, pet, idlePets, skin, decos, log, totals: { debtPaid, reserveIn, investIn, savingIn, incomes, invTotal, emergencyMonths } }
 }
 
 /* ---------------- adventure log ---------------- */

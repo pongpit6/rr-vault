@@ -3,7 +3,7 @@ import { SKIN_PERK } from '../lib/town'
 import { Emo, PxIcon } from './px'
 import { PHASE_STAMINA } from '../lib/rpg'
 import { LoreBlock, LoreButton } from './Lore'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shirt, Ghost, Images, Cake, Flag, SLOT_ICON } from './px'
 import { Portrait } from './RpgBits'
 import { Money, Sheet } from './ui'
@@ -156,13 +156,21 @@ export function AlbumCard({ rpg }) {
   const defFrom = [...keys].reverse().find((k) => k <= target) || keys[0]
   const [from, setFrom] = useState(null)
   const a = pages[from || defFrom], b = pages[mkNow] || pages[keys[keys.length - 1]]
+  const strip = useRef(null), fk0 = from || defFrom
+  // keep the chosen month in view (the strip scrolls sideways on narrow screens)
+  useEffect(() => { strip.current?.querySelector('[data-on="1"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [fk0])
   if (!keys.length || !a || !b) return null
-  const fk = from || defFrom
+  const fk = fk0
+  const months = keys.filter((k) => k !== mkNow), at = months.indexOf(fk)
   return (
     <Section icon={Images} title="ALBUM · อัลบั้มการเติบโต" testid="growth-album">
       <EffectTags look note="ภาพความทรงจำรายเดือน ไม่มีผลกับตัวเลขในเกม" />
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-        {keys.filter((k) => k !== mkNow).map((k) => <button key={k} onClick={() => setFrom(k)} className={`px-tab shrink-0 !py-1 ${k === fk ? 'on' : ''}`}>{mkLabel(k)}</button>)}
+      <div className="flex items-center gap-1.5">
+        <button type="button" className="px-btn !px-2 !py-1 shrink-0" disabled={at <= 0} onClick={() => setFrom(months[at - 1])} aria-label="เดือนก่อนหน้า" data-testid="album-prev">◀</button>
+        <div ref={strip} className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 flex-1 min-w-0" data-testid="album-months">
+          {months.map((k) => <button key={k} data-on={k === fk ? '1' : '0'} onClick={() => setFrom(k)} className={`px-tab shrink-0 !py-1 ${k === fk ? 'on' : ''}`}>{mkLabel(k)}</button>)}
+        </div>
+        <button type="button" className="px-btn !px-2 !py-1 shrink-0" disabled={at >= months.length - 1} onClick={() => setFrom(months[at + 1])} aria-label="เดือนถัดไป" data-testid="album-next">▶</button>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end mt-3 text-center">
         <div><div className="mx-auto w-fit"><Portrait sprite={`hero${a.outfit || 1}`} size={56} /></div><div className="text-xs font-semibold mt-1">{mkLabel(fk)}</div>{a.outfit && <div className="text-[10px] text-slate-500">{OUTFITS[a.outfit - 1]?.name}</div>}</div>
