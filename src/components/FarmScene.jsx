@@ -1,6 +1,8 @@
 import { tierInfo } from '../lib/rarity'
 import { useEffect, useRef } from 'react'
-import { frame, still } from './BattleScene'
+import { frame, still, drawStill } from './BattleScene'
+import { drawPxIcon } from './px'
+import { itemIcon } from '../lib/farm'
 import { MON_BY_ID, MAP_BY_ID, mirrorMon } from '../lib/farmData'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { LEGEND_BY_ID } from '../lib/legend'
@@ -72,11 +74,11 @@ const SLOT = { ranger: 0, mage: 1, healer: 2, knight: 3 } // the hero stands at 
  * (sword, staff light, fireball, arrow), the monster flashes and shakes, damage pops up,
  * then it falls and its drops float up (or it strikes back when the party loses).
  */
-export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {} }) {
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1 }) {
   const cv = useRef(null)
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills }
+  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -197,6 +199,12 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (im) g.drawImage(im, Math.round(x), GY - h, h, h)
     })
 
+    // the walking pet trots at the hero's feet and hops when the party wins
+    if (P.current.pet && pos.knight) {
+      const ps = [18, 22, 27][(P.current.petStage || 1) - 1], cheer = c && c.win && k > 0.7 ? Math.abs(Math.sin(now / 90)) * 6 : 0
+      drawStill(g, P.current.pet, pos.knight.x - 40, GY - (Math.floor(now / 380) % 2) - cheer, ps)
+    }
+    s.heroAt = pos.knight ? { x: pos.knight.x, y: pos.knight.top + 30 } : { x: 160, y: GY - 30 }
     // the skill name over the caster while the circle glows
     if (casting && pos[c.who]) banner(g, `${skillOf(c.cast).name}!!`, pos[c.who].x, pos[c.who].top - 6, k0 / CP)
     const mon0 = MON_BY_ID[s.monId] || MON_BY_ID[idleMon], mh = MON_H[mon0?.kind] || 64
@@ -296,7 +304,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (c && k >= 0.78 && !c.dropDone) {
         c.dropDone = true
         if (c.train) s.fx.push({ kind: 'num', text: 'ซ้อมดี!', x: W - 80, y: GY - 40, life: 1000, color: '#93c5fd' })
-        else if (c.win) Object.entries(c.drops || {}).forEach(([key, v], i) => s.fx.push({ kind: 'num', text: `+${itemName(key)}${v > 1 ? ` ×${v}` : ''}`, x: W - 80, y: GY - 40 - i * 14, life: 1300, color: tierInfo(key).light }))
+        if (c.win && !c.train) Object.keys(c.drops || {}).slice(0, 6).forEach((key, i) => s.fx.push({ kind: 'loot', key, age: -i * 110, life: 1500 + i * 110, x0: mx - 6 + (i - 1) * 6, y0: my, gx: mx - 24 - i * 13, rare: (tierInfo(key)?.rank || 1) >= 3 }))
+        if (c.win) Object.entries(c.drops || {}).forEach(([key, v], i) => s.fx.push({ kind: 'num', text: `+${itemName(key)}${v > 1 ? ` ×${v}` : ''}`, x: W - 80, y: GY - 40 - i * 14, life: 1300, color: tierInfo(key).light }))
         else s.fx.push({ kind: 'num', text: 'แพ้…', x: 120, y: GY - 70, life: 900, color: '#fca5a5' })
       }
     }
@@ -308,6 +317,17 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     s.fx = s.fx.filter((p) => (p.life -= dt) > 0)
     for (const p of s.fx) {
       if (p.kind === 'img') { const a = p.life / 260; g.globalAlpha = a; g.drawImage(p.im, Math.round(p.x - 22 - (1 - a) * 6), Math.round(p.y - 22 - (1 - a) * 6), 44 + (1 - a) * 12, 44 + (1 - a) * 12); g.globalAlpha = 1 }
+      else if (p.kind === 'loot') {
+        // the drop pops out of the monster, bounces on the ground, then flies in an arc to the hero
+        p.age += dt; if (p.age < 0) continue
+        const T1 = 520, T2 = 1300, to = s.heroAt || { x: 160, y: GY - 30 }
+        let x, y, sz = 20
+        if (p.age < T1) { const a = p.age / T1; x = p.x0 + (p.gx - p.x0) * a; y = p.y0 + (GY - 8 - p.y0) * a - Math.sin(a * Math.PI) * 34 - (a > 0.8 ? Math.sin((a - 0.8) / 0.2 * Math.PI) * 6 : 0) }
+        else { const a = Math.min(1, (p.age - T1) / (T2 - T1)), e = a * a * (3 - 2 * a); x = p.gx + (to.x - p.gx) * e; y = GY - 8 + (to.y - GY + 8) * e - Math.sin(e * Math.PI) * 40; sz = 20 - e * 8 }
+        if (p.age > T2) { if (!p.got) { p.got = 1; for (let i = 0; i < 5; i++) s.fx.push({ kind: 'spark', x: to.x, y: to.y, vx: (Math.random() - 0.5) * 0.2, vy: -Math.random() * 0.2, life: 300 }) } continue }
+        if (p.rare) { g.globalAlpha = 0.35 + 0.25 * Math.sin(now / 80); g.fillStyle = '#fde047'; g.beginPath(); g.arc(x, y, sz * 0.8, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1 }
+        if (!drawPxIcon(g, itemIcon(p.key), x - sz / 2, y - sz / 2, sz) && p.key.startsWith('t:')) { const im = still(`mon_${p.key.slice(2)}`); if (im) g.drawImage(im, Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz) }
+      }
       else if (p.kind === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; g.fillStyle = '#fde047'; g.fillRect(Math.round(p.x), Math.round(p.y), 3, 3) }
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }

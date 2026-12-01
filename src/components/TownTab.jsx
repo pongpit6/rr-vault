@@ -23,6 +23,7 @@ import { MessageCircle, BookOpen } from './px'
 import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice, NPC_MAX_LV, npcAt, NPC_BY_ID } from '../lib/town'
 import { npcUpCost, haveAll, missingN } from '../lib/npcQuest'
 import ItemIcon from './ItemIcon'
+import { ItemLink } from './FarmKit'
 import { itemName } from '../lib/farm'
 
 const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
@@ -138,7 +139,8 @@ function NpcUpgrade({ rpg, id, ok }) {
       <div><b>อัปเป็นขั้น {lv + 1}</b> → <span className="text-teal-700 font-semibold">{next.perkText}</span> <span className="text-slate-500">· ค่าจ้าง {next.wage}/วัน</span></div>
       <div className="text-[11px] text-slate-500">ใช้ของจาก{c.map.name} (ล่าที่แผนที่นี้เพื่อหาของ)</div>
       <div className="grid grid-cols-2 gap-1">{Object.entries(c.need).map(([k, v]) => { const have = bag[k] || 0; return (
-        <div key={k} className={`flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b></div>) })}</div>
+        <ItemLink key={k} k={k} className={`!no-underline flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b><span className="text-[9px] text-slate-400">ⓘ</span></ItemLink>) })}</div>
+      <div className="text-[10px] text-slate-400">แตะไอเทมเพื่อดูว่าดรอปจากมอนตัวไหน</div>
       <button className={`px-btn w-full justify-center ${can ? 'ready' : ''}`} disabled={!can} data-testid="npc-up-go" onClick={() => ok(rpg.upgradeNpc(id), `${NPC_BY_ID[id].name}ขึ้นขั้น ${lv + 1}!`)}>
         {can ? <><PxIcon name="npc_up" size={14} /> อัปขั้น ✓ · <Price p={p} rpg={rpg} /></> : short ? `ขาดของอีก ${short} ชิ้น` : <>FIAT ไม่พอ · <Price p={p} rpg={rpg} /></>}</button>
     </div>
@@ -199,10 +201,10 @@ export default function TownTab({ rpg }) {
           <Wallet rpg={rpg} />
         </div>
         <div className="relative">
-          <TownScene town={T} party={party} pet={rpg.pet.sprite} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} selected={typeof sel === 'number' ? sel : null} onSelect={setSel} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
+          <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} selected={typeof sel === 'number' ? sel : null} onSelect={setSel} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-2 px-2 py-1 text-xs font-bold bg-slate-900/80 text-white" data-testid="town-full-open">⛶ ดูเต็มจอ</button>
         </div>
-        {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} selected={typeof sel === 'number' ? sel : null} onSelect={(x) => { setFull(false); setSel(x) }} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
+        {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} selected={typeof sel === 'number' ? sel : null} onSelect={(x) => { setFull(false); setSel(x) }} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
         <TodayTraces rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800" />
         <TownTalk rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800/10" />
         <div className="grid grid-cols-4 text-center text-[11px] border-t-2 border-slate-800">
@@ -494,7 +496,7 @@ export function TownHomeCard({ rpg, onOpen }) {
         <Wallet rpg={rpg} />
       </div>
       <div onClick={onOpen} className="cursor-pointer">
-        <TownScene town={T} party={party} pet={rpg.pet.sprite} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} height={150} world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
+        <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} height={150} world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
       </div>
       <TodayTraces rpg={rpg} compact className="px-3 py-1.5 border-t-2 border-slate-800" />
       <TownTalk rpg={rpg} className="px-3 py-1.5 border-t-2 border-slate-800/10" />

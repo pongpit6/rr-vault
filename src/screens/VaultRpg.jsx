@@ -24,7 +24,7 @@ import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/Mont
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
 import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
-import FarmTab, { SkillTree, ShadowCard, ParallelCard } from '../components/FarmKit'
+import FarmTab, { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet } from '../components/FarmKit'
 import { enhStep, ENH_FX } from '../lib/farm'
 
 function Section({ icon: I, title, right, children }) {
@@ -76,6 +76,7 @@ export default function VaultRpg({ onAdd, go }) {
   const { events, consume } = useBattleEvents(rpg)
   const [preview, setPreview] = useState(null)
   const setTab = (t) => setUi({ rpgTab: t })
+  const wide = useWide()
   const joined = rpg.party.filter((p) => p.joined).length
 
   return (
@@ -89,7 +90,7 @@ export default function VaultRpg({ onAdd, go }) {
       </div>
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start">
-        <div className="space-y-4 lg:sticky lg:top-4">
+        <div className={`space-y-4 ${tab === 'farm' && wide ? '' : 'lg:sticky lg:top-4'}`}>
           <section className="px-card overflow-hidden">
             <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
               previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
@@ -110,6 +111,7 @@ export default function VaultRpg({ onAdd, go }) {
             </div>
           </section>
           <div id="daily-chest"><ChestCard rpg={rpg} onAdd={onAdd} /></div>
+          {tab === 'farm' && wide && <HuntBattleCard rpg={rpg} />}
         </div>
 
         <div className="space-y-4 min-w-0">
@@ -126,6 +128,7 @@ export default function VaultRpg({ onAdd, go }) {
           </div>
 
           <MonthEndSheet rpg={rpg} />
+          <GlobalItemSheet rpg={rpg} />
           {tab === 'town' && <TownTab rpg={rpg} />}
           {tab === 'log' && <AdventureLog rpg={rpg} />}
           {tab === 'farm' && <FarmTab rpg={rpg} />}
@@ -597,14 +600,18 @@ function Achievements({ list }) {
 }
 
 /* ---------------- status: stats, inventory, achievements, xp ---------------- */
+const STATUS_TABS = [['life', 'ค่าพลัง'], ['ach', 'ถ้วยรางวัล'], ['inv', 'คลังสมบัติ'], ['album', 'อัลบั้ม'], ['me', 'วันเกิด · เลเวล']]
 function StatusTab({ rpg, go }) {
   const unlocked = rpg.achievements.filter((a) => a.unlockedAt || a.ready).length
+  const [st, setSt] = useState('life')
   return (
     <div className="space-y-4">
-      <BirthdayCard rpg={rpg} />
-      <AlbumCard rpg={rpg} />
-      <LifeStatsCard rpg={rpg} />
-      <Section icon={Backpack} title="INVENTORY · คลังสมบัติ" right={<span className="px-font text-[9px] text-slate-500">{rpg.inventory.length} ITEMS</span>}>
+      <div className="flex flex-wrap gap-1.5" role="tablist" data-testid="status-tabs">{STATUS_TABS.map(([id, label]) => (
+        <button key={id} type="button" role="tab" aria-selected={st === id} onClick={() => setSt(id)} className={`px-tab !text-xs ${st === id ? 'on' : ''}`} data-testid={`status-tab-${id}`}>{label}{id === 'ach' && <span className="ml-1 text-[10px] opacity-70">{unlocked}/{rpg.achievements.length}</span>}{id === 'ach' && rpg.achievements.some((a) => a.ready && !a.unlockedAt) && <span className="dot" />}</button>))}</div>
+      {st === 'me' && <BirthdayCard rpg={rpg} />}
+      {st === 'album' && <AlbumCard rpg={rpg} />}
+      {st === 'life' && <LifeStatsCard rpg={rpg} />}
+      {st === 'inv' && <Section icon={Backpack} title="INVENTORY · คลังสมบัติ" right={<span className="px-font text-[9px] text-slate-500">{rpg.inventory.length} ITEMS</span>}>
         <EffectTags look note="พอร์ตลงทุนจริงของคุณ · แหวนขึ้นขั้นจากเงินที่ส่งลงทุนสะสม ไม่ใช่ราคาตลาด" />
         <div className="grid grid-cols-4 gap-2">
           <div className="px-inner p-1.5 text-center" title="เงินสดรอลงทุน">
@@ -623,12 +630,12 @@ function StatusTab({ rpg, go }) {
             </button>
           ))}
         </div>
-      </Section>
-      <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
+      </Section>}
+      {st === 'ach' && <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
         <EffectTags town note="ถ้วยนิสัย/เงิน/ปริญญาให้ XP, FIAT, GOLD · ถ้วยชีวิตจริงให้ FIAT + แต้มสกิล · ถ้วยเกมเป็นเกียรติยศ" />
         <Achievements list={rpg.achievements} />
-      </Section>
-      <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">
+      </Section>}
+      {st === 'me' && <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">
         <div className="space-y-1.5" data-testid="member-levels">
           {rpg.party.map((p) => (
             <div key={p.id} className={`flex items-center gap-2 text-xs ${p.joined ? '' : 'opacity-50'}`}>
@@ -640,7 +647,7 @@ function StatusTab({ rpg, go }) {
         </div>
         {LIFE_SPECIALS(rpg).length > 0 && <div className="mt-2 text-xs"><b>สกิลพิเศษจากชีวิตจริง:</b> {LIFE_SPECIALS(rpg).map((x) => `${x.name} (${x.text})`).join(' · ')}</div>}
         <div className="text-[11px] text-slate-500 mt-2">EXP ได้จากการล่า: ทุกคนที่อยู่ในทีมได้ XP ของทุกตัวที่ชนะ · ใครเลเวลอัปได้แต้มสกิล 1 แต้มของสายตัวเอง · เลเวลฮีโร่ใช้เปิดแผนที่ ช่องของติดตัว และช่องทหารเงา · วินัยในชีวิตจริงให้พลังกายสำหรับออกล่า และให้รางวัลผ่าน Achievement (FIAT แต้มสกิลอิสระ และสกิลพิเศษ)</div>
-      </Section>
+      </Section>}
     </div>
   )
 }
