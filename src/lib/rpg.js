@@ -4,7 +4,8 @@ import { useStore } from '../store'
 import { useVault } from './useVault'
 import { postingsOf, cardCycle } from './ledger'
 import { round2, todayISO, monthKey } from './format'
-import { computeParty, PET_PERK, petPerkOf } from './party'
+import { computeParty, petPerkOf } from './party'
+import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuests, haveAll } from './npcQuest'
 import { computeHabits } from './habits'
 import { selectList } from '../store'
 import { useWeather, loadWeather, sceneWeather, thaiEvent, isThaiHoliday, moneyMood } from './world'
@@ -26,7 +27,7 @@ import { loadXau } from './market'
 import { budgetStatus } from './plan'
 import { lifeStats, growthOf, lifeBuffs } from './growth'
 import { monthStats, monthChapter, CHALLENGE_BY_ID, challengeTarget, suggestChallenges, prevMonth } from './chronicle'
-import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey } from './town'
+import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey, NPC_MAX_LV } from './town'
 
 /**
  * Everything RPG is derived from real data, so it syncs with no extra storage.
@@ -573,7 +574,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   if (farm.skillsV !== SKILLS_V) farm.skills = {} // skills were rebalanced: every point comes back
   const fortune = useStore.getState().items.fortune?.data || null
   const tarot = tarotBuff(fortune)
-  const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot) }
+  const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
   const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina]].filter(Boolean)
   const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
@@ -590,7 +591,14 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const hourly = hourlyOf(farm, Date.now(), town.happiness, tarotStam(fortune))
   const chests = chestsDue({ habits: h, rpg: { noSpendStreak, monthBoss, quests, bosses, budgetMonth: budgetMonthOk ? lmKey : null }, today }).filter((c) => !(farm.chests || {})[c.key])
 
+  // workshop quests (npcQuest.js): story quests for maps you can hunt in, plus 3 a week
+  const openMaps = MAPS.filter((m) => mapUnlocked(m, { level: lv.level, realmTier: realm.tier }).ok)
+  const qDone = data.npcQuests || {}, bagNow = farm.bag || {}
+  const qOf = (q) => ({ ...q, done: qDone[q.id] || null, ready: !qDone[q.id] && haveAll(q.need, bagNow) })
+  const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly: weeklyQuests(weekKey(), openMaps).map(qOf), week: weekKey() }
+
   return {
+    npcQuests,
     outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),
@@ -841,7 +849,7 @@ export function useRpg() {
     const fortune = useStore.getState().items.fortune?.data || null
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
-    const fx = { ...sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), enh: f.enh || {}, card: cardFx(f) }, baseCard = fx.card
+    const fx = { ...sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f) }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
@@ -883,13 +891,14 @@ export function useRpg() {
     f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday, hourN: hr.hourToday, tarotN: hr.tarotToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
     // character XP: every member in the team gets the XP of each win (library and collected outfits add a %)
     const xpPct = 1 + ((rpg.town.xpBonus || 0) + (rpg.town.skinPerk?.xpPct || 0) + (rpg.specialFx?.xpPct || 0)) / 100
-    const gain = Math.round(logs.reduce((t, l) => t + (l.win ? huntXpOf(MON_BY_ID[l.mon], l.glow) : 0), 0) * xpPct)
+    const mxp = (l) => 1 + (fx.mastery?.[l.mon]?.xp || 0) / 100 // hunting mastery adds a little EXP for that monster
+    const gain = Math.round(logs.reduce((t, l) => t + (l.win ? huntXpOf(MON_BY_ID[l.mon], l.glow) * mxp(l) : 0), 0) * xpPct)
     const tday = todayISO(), hx = f.huntXp?.date === tday ? { ...f.huntXp } : { date: tday, day: 0, total: f.huntXp?.total || 0 }
     if (gain > 0) {
       hx.day += gain; hx.total += gain
       f.mxp = { ...(f.mxp || {}) }
       for (const m of new Set(['knight', ...ctx.joined])) f.mxp[m] = (f.mxp[m] || 0) + gain
-      for (const l of logs) if (l.win) l.xp = Math.round(huntXpOf(MON_BY_ID[l.mon], l.glow) * xpPct)
+      for (const l of logs) if (l.win) l.xp = Math.round(huntXpOf(MON_BY_ID[l.mon], l.glow) * mxp(l) * xpPct)
     }
     f.huntXp = hx
     f.recent = [...(f.recent || []), ...logs].slice(-30)
@@ -1012,6 +1021,32 @@ export function useRpg() {
     if (CRAFT_DECOR[id]) { const town = { hall: 1, plots: [], decor: {}, npcs: {}, ...(d.town || {}) }; if (town.decor[id]) return false; patch.town = { ...town, decor: { ...town.decor, [id]: now() } } }
     save(patch); sfx('levelup'); return true
   }
+  /** grow a hired NPC one level with monster trophies + a little FIAT (npcQuest.js npcUpCost) */
+  const upgradeNpc = (id) => {
+    const d = fresh(), town = townOf(d), lv = town.npcLv?.[id] || 1
+    if (!town.npcs?.[id] || lv >= NPC_MAX_LV) return false
+    const c = npcUpCost(id, lv + 1), p = priceOf([c.fiat, 0], data)
+    const f = { ...emptyFarm(), ...(d.farm || {}) }, bag = { ...f.bag }
+    if (!haveAll(c.need, bag) || !afford(p)) return false
+    for (const [k, v] of Object.entries(c.need)) bag[k] -= v
+    pay(-p.fiat, 0, { icon: '🤝', text: `${NPC_BY_ID[id].name}ขึ้นขั้น ${lv + 1} (ใช้ของจาก${c.map.name})` }, { farm: { ...f, bag }, town: { ...town, npcLv: { ...(town.npcLv || {}), [id]: lv + 1 } } })
+    sfx('levelup'); return true
+  }
+  /** hand in a workshop quest: the items leave the bag, the rewards arrive (skill points, potions, shards, materials) */
+  const turnInQuest = (q) => {
+    const d = fresh(), done = d.npcQuests || {}
+    if (!q || done[q.id]) return false
+    const f = { ...emptyFarm(), ...(d.farm || {}) }, bag = { ...f.bag }
+    if (!haveAll(q.need, bag)) return false
+    for (const [k, v] of Object.entries(q.need)) bag[k] -= v
+    const nf = { ...f, bag }
+    for (const [k, v] of Object.entries(q.reward)) {
+      if (k === 'pts') nf.bonusPts = (f.bonusPts || 0) + v
+      else if (k === 'potion') nf.potions = (f.potions || 0) + v
+      else bag[k] = (bag[k] || 0) + v
+    }
+    save({ farm: nf, npcQuests: { ...done, [q.id]: now() } }); sfx('levelup'); return true
+  }
   const openDiscipline = (c) => {
     const f = F(); if ((f.chests || {})[c.key]) return null
     const L = chestLoot(c), bag = { ...f.bag }
@@ -1103,7 +1138,7 @@ export function useRpg() {
 
   const api = {
     ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
-    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, hire, dismiss, buyDecor,
+    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
     bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,

@@ -20,7 +20,10 @@ import { townChats, speakers } from '../lib/townChat'
 import { happyBonusChance } from '../lib/farm'
 import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT } from '../lib/prosperity'
 import { MessageCircle, BookOpen } from './px'
-import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice } from '../lib/town'
+import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice, NPC_MAX_LV, npcAt, NPC_BY_ID } from '../lib/town'
+import { npcUpCost, haveAll, missingN } from '../lib/npcQuest'
+import ItemIcon from './ItemIcon'
+import { itemName } from '../lib/farm'
 
 const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
 /** the living-world props every town scene gets */
@@ -122,6 +125,26 @@ export function GoldChip({ v, className = '' }) { return <span className={`px-ch
 export function Wallet({ rpg }) { return <><FiatChip v={rpg.fiat} /><GoldChip v={rpg.gold} /></> }
 
 /** "💵 120 · 🪙 2", red when you can't afford that part. */
+/** can this hired NPC go up a level right now (items in the bag + FIAT) */
+const npcUpReady = (rpg, id) => { const lv = rpg.town.npcLv(id); if (lv >= NPC_MAX_LV) return false; const c = npcUpCost(id, lv + 1); return haveAll(c.need, rpg.farm.bag || {}) && rpg.afford(priceOf([c.fiat, 0], rpg.econData)) }
+/** the next level of a hired NPC: what it gives, what it costs (have/need per item), one green or grey button */
+function NpcUpgrade({ rpg, id, ok }) {
+  const lv = rpg.town.npcLv(id)
+  if (lv >= NPC_MAX_LV) return <div className="px-inner p-2 text-amber-700 font-semibold" data-testid="npc-up-max">ขั้นสูงสุดแล้ว ({NPC_MAX_LV}/{NPC_MAX_LV})</div>
+  const c = npcUpCost(id, lv + 1), p = priceOf([c.fiat, 0], rpg.econData), bag = rpg.farm.bag || {}, next = npcAt(id, lv + 1)
+  const can = haveAll(c.need, bag) && rpg.afford(p), short = missingN(c.need, bag)
+  return (
+    <div className={`px-inner p-2 space-y-1.5 ${can ? 'ring-2 ring-emerald-400' : ''}`} data-testid="npc-up">
+      <div><b>อัปเป็นขั้น {lv + 1}</b> → <span className="text-teal-700 font-semibold">{next.perkText}</span> <span className="text-slate-500">· ค่าจ้าง {next.wage}/วัน</span></div>
+      <div className="text-[11px] text-slate-500">ใช้ของจาก{c.map.name} (ล่าที่แผนที่นี้เพื่อหาของ)</div>
+      <div className="grid grid-cols-2 gap-1">{Object.entries(c.need).map(([k, v]) => { const have = bag[k] || 0; return (
+        <div key={k} className={`flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b></div>) })}</div>
+      <button className={`px-btn w-full justify-center ${can ? 'ready' : ''}`} disabled={!can} data-testid="npc-up-go" onClick={() => ok(rpg.upgradeNpc(id), `${NPC_BY_ID[id].name}ขึ้นขั้น ${lv + 1}!`)}>
+        {can ? <><PxIcon name="npc_up" size={14} /> อัปขั้น ✓ · <Price p={p} rpg={rpg} /></> : short ? `ขาดของอีก ${short} ชิ้น` : <>FIAT ไม่พอ · <Price p={p} rpg={rpg} /></>}</button>
+    </div>
+  )
+}
+
 export function Price({ p, rpg }) {
   if (!p) return null
   return (
@@ -224,12 +247,14 @@ export default function TownTab({ rpg }) {
         {!T.npcSlots && <div className="text-xs text-slate-500 mb-2">สร้าง <PxIcon name="Beer" size={13} /> โรงเตี๊ยมก่อน เพื่อมีที่พักให้ NPC ที่จ้างมา</div>}
         <ItemGrid testid="npc-grid" perPage={8} items={[
           ...RESIDENTS.map((n) => ({ id: n.id, n, res: true, owned: true, name: n.name, art: <Portrait sprite={n.sprite} size={36} />, badge: <span className="text-slate-500">ชาวบ้าน</span> })),
-          ...NPCS.map((n) => { const hired = T.npcs.includes(n.id); return { id: n.id, n, hired, owned: hired, testid: `npc-${n.id}`, dim: !hired && !T.npcSlots, name: n.name, art: <Portrait sprite={n.sprite} size={36} dim={!hired && !T.npcSlots} />, badge: hired ? <span className="text-teal-700">ทำงานอยู่</span> : <Price p={priceOf(n.cost, rpg.econData)} rpg={rpg} /> } }),
+          ...NPCS.map((n) => { const hired = T.npcs.includes(n.id); return { id: n.id, n, hired, owned: hired, testid: `npc-${n.id}`, dim: !hired && !T.npcSlots, name: n.name, art: <Portrait sprite={n.sprite} size={36} dim={!hired && !T.npcSlots} />, badge: hired ? <span className="text-teal-700">ทำงานอยู่ · ขั้น {T.npcLv(n.id)}</span> : <Price p={priceOf(n.cost, rpg.econData)} rpg={rpg} />,
+            ...(hired && T.npcLv(n.id) < NPC_MAX_LV && npcUpReady(rpg, n.id) ? { tone: 'ready', foot: 'อัปขั้นได้ ✓' } : hired && T.npcLv(n.id) >= NPC_MAX_LV ? { tone: 'done', foot: 'ขั้นสูงสุด' } : {}) } }),
         ]} detail={({ n, res, hired }, close) => {
           const p = !res && priceOf(n.cost, rpg.econData)
           return (
             <div className="space-y-2 text-xs">
-              <DetailHead art={<Portrait sprite={n.sprite} size={64} />} lines={res ? ['ชาวบ้านดั้งเดิมของเมือง'] : [<span key="p" className="text-teal-700 font-semibold">{n.perkText}</span>, `ค่าจ้าง ${n.wage} FIAT/วัน (ถ้าเงินไม่พอก็ยังทำงาน)`]} />
+              {(() => { const a = !res && npcAt(n.id, T.npcLv(n.id)); return <DetailHead art={<Portrait sprite={n.sprite} size={64} />} lines={res ? ['ชาวบ้านดั้งเดิมของเมือง'] : [<span key="p" className="text-teal-700 font-semibold">{a.perkText}</span>, `ค่าจ้าง ${a.wage} FIAT/วัน (ถ้าเงินไม่พอก็ยังทำงาน)`, <span key="l" className="font-semibold">ขั้น {a.lv}/{NPC_MAX_LV}</span>]} /> })()}
+              {hired && <NpcUpgrade rpg={rpg} id={n.id} ok={ok} />}
               {(res || hired) && <div className="italic text-slate-600">“{townLines(rpg).find((l) => l.id === n.id)?.text || n.line || ''}”</div>}
               {!res && !hired && <button className={`${btn} w-full bg-violet-500 text-white flex items-center justify-center gap-1 [&_span]:!text-white`} disabled={T.npcs.length >= T.npcSlots || !rpg.afford(p)} onClick={() => { ok(rpg.hire(n.id), `${n.name}ย้ายเข้าเมืองแล้ว!`); close() }} data-testid="npc-hire">จ้าง <Price p={p} rpg={rpg} /></button>}
               {!res && !hired && T.npcs.length >= T.npcSlots && <div className="text-slate-500">{T.npcSlots ? 'ที่พักเต็มแล้ว ขยายโรงเตี๊ยมเพื่อเพิ่มที่' : 'ต้องสร้างโรงเตี๊ยมก่อน'}</div>}

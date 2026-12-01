@@ -263,6 +263,14 @@ export function townChats(rpg) {
   if (rpg.world?.birthday?.week) add(3, ['farmer', 'merchant'], [['farmer', `สัปดาห์นี้ทั้งเมืองฉลองวันเกิดท่าน${me}!`], ['merchant', 'ข้าลดราคาให้วันเดียว ฮ่า ๆ'], ['hero', 'ขอบคุณทุกคนมาก ปีนี้จะดีกว่าปีที่แล้ว']])
   if ((rpg.gold || 0) >= 1 && rpg.exchangeRate) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ตอนนี้เรตแลก GOLD อยู่ที่ ${fmt(rpg.exchangeRate)} FIAT`], ['hero', 'ทองหายาก เก็บไว้ใช้กับของสำคัญ']])
 
+  // ---------- quest board, NPC levels, hunting mastery (npcQuest.js) ----------
+  const qReady = [...(rpg.npcQuests?.weekly || []), ...(rpg.npcQuests?.story || [])].find((q) => q.ready)
+  if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควส “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควส`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
+  const upNpc = (rpg.town.npcs || []).find((id) => (rpg.town.npcLv?.(id) || 1) >= 2 && S[id])
+  if (upNpc) add(2, [upNpc], [[upNpc, `ขอบคุณที่ช่วยหาของมาให้ ตอนนี้ข้าทำงานได้ดีขึ้นแล้ว (ขั้น ${rpg.town.npcLv(upNpc)})`], ['hero', 'ของจากการล่าเอามาใช้แบบนี้ดีกว่าขายทิ้ง'], [upNpc, 'ข้าก็คิดอย่างนั้น']])
+  const mast = Object.entries(f.dex || {}).map(([id, n]) => ({ m: MON_BY_ID[id], n })).filter((x) => x.m && x.m.map !== 'core' && x.n >= ({ normal: 100, elite: 25, boss: 10 }[x.m.kind] || 100)).sort((a, b) => b.n - a.n)[0]
+  if (mast) add(2, ['guild'], [['guild', `ล่า${mast.m.name}ไปแล้ว ${fmt(mast.n)} ตัว ตอนนี้ทีมอ่านท่าทางมันออกหมดแล้ว`], ['hero', 'เลยสู้ตัวนี้ง่ายขึ้นใช่ไหม'], ['guild', 'ใช่ ดูขั้นความเชี่ยวชาญได้ในสมุดมอนสเตอร์']])
+
   // ---------- villagers among themselves ----------
   add(1, ['merchant', 'farmer'], [['merchant', 'ลุง ซื้อจอบใหม่ไหม รุ่นล่าสุดเลย'], ['farmer', "จอบนี่ช่างคนเดิมทำจากแร่เหมืองรุ่นก่อนปิดงาน ข้าจะเอาไปให้เขาซ่อมด้าม"], ['merchant', 'ลุงไม่เคยซื้ออะไรจากข้าเลย!'], ['farmer', "ข้ายังซื้อแป้งจากเจ้าอยู่นี่นา แต่ต้องเก็บให้พ้นเป็ดก่อนถึงจะได้กิน"]])
   if (S.bard) add(1, ['bard', 'guard'].filter((id) => S[id]).length === 2 ? ['bard', 'guard'] : ['bard'], S.guard
