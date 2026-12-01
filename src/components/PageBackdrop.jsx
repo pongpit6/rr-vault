@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { frame, drawStill, drawRealm, skyFor, mix, GROUND, still, setHeroStage } from './BattleScene'
 import { setHeroSkin } from '../lib/heroStage'
 import { outfitOf, freeSkin } from '../lib/hero'
-import { drawTown, plotX } from './TownScene'
+import { drawTown, LW } from './TownScene'
 import { computeTown } from '../lib/town'
 
 /**
@@ -44,14 +44,13 @@ const SCENES = {
   home(g, now, o) {
     // once you've built something, the home page shows your own town, slowly panning
     if (o.town && o.town.built.length) {
-      // pan across the built part only (hall → last building)
-      const last = o.town.plots.reduce((m, b, i) => (b ? i : m), 0)
-      const span = Math.max(0, plotX(last) + 70 - 200)
+      // the town street (Land backdrop at ¾ size), slowly panning left and right
+      const k = 0.75, span = LW * k - 200
       const off = Math.round(((Math.sin(now / 24000) + 1) / 2) * span)
-      g.save(); g.translate(-off, 0)
+      g.save(); g.translate(-off, 0); g.scale(k, k)
       const fg = drawTown(g, o.town, now, { party: o.party.filter((p) => p !== 'knight'), pet: o.pet, hue: o.hue, dark: o.dark, world: o.world })
       g.restore()
-      return () => { g.save(); g.translate(-off * 2, 0); fg(); g.restore() }
+      return () => { g.save(); g.translate(-off * 2, 0); g.scale(k, k); fg(); g.restore() }
     }
     const night = o.dark || skyFor(new Date().getHours()).night > 0.2
     const s = night ? skyFor(22) : skyFor(new Date().getHours())

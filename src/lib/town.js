@@ -39,6 +39,15 @@ export const LEVEL_REQ = {
   library: { 2: { req: (h) => h.finished.length >= 3, text: 'อ่านจบ 3 เล่ม' }, 3: { req: (h) => h.finished.length >= 10, text: 'อ่านจบ 10 เล่ม' } },
 }
 export const HOUSE_RENT = 2 // FIAT a day per resident living in a house
+/** ระดับเมือง (Land): the whole backdrop changes, plus a small buff. cost = [FIAT, GOLD] to reach that level */
+export const LAND = [null,
+  { lv: 1, name: 'หมู่บ้านชายป่า', note: 'ทางดิน บ้านไม้ไม่กี่หลัง', cost: null, townPct: 0, stamina: 0 },
+  { lv: 2, name: 'หมู่บ้านไร่กังหัน', note: 'ถนนหิน ไร่ข้าวสาลี กังหันลมกลางทุ่ง', cost: [2000, 10], townPct: 2, stamina: 0 },
+  { lv: 3, name: 'เมืองกำแพงหิน', note: 'กำแพงเมือง ประตูโค้ง ธงประจำเมือง', cost: [5000, 20], townPct: 4, stamina: 1 },
+  { lv: 4, name: 'นครคลองหลวง', note: 'ปราสาทหอนาฬิกา คลองน้ำใสกลางเมือง', cost: [10000, 35], townPct: 6, stamina: 1 },
+  { lv: 5, name: 'นครคริสตัล', note: 'โคมคริสตัล เรือเหาะลอยเหนือเมือง', cost: [20000, 50], townPct: 8, stamina: 2 },
+]
+export const LAND_MAX = 5
 export const HALL = { name: 'ศาลากลาง', emoji: '🏛️', cost: [null, [1000, 10], [2500, 25]], plots: [6, 9, 12] }
 
 /* NPCs: a one-time hiring price, then a small daily wage paid when the town income is collected.
@@ -161,7 +170,7 @@ export const weekKey = (date = new Date()) => { const d = new Date(date); const 
 export const monthsSince = (iso) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / (30.44 * 86400_000))) : 0)
 export const inflationMult = (data) => Math.min(INFLATION_CAP, Math.pow(1 + INFLATION, monthsSince(data.econStart)))
 
-export function emptyTown() { return { hall: 1, plots: [], decor: {}, npcs: {} } }
+export function emptyTown() { return { hall: 1, land: 1, plots: [], decor: {}, npcs: {} } }
 
 /** Town state → numbers the rest of the game uses. */
 export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
@@ -197,13 +206,14 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   const npcFiat = npcs.reduce((s, id) => s + (N(id).perk.fiat || 0), 0)
   const wages = npcs.reduce((s, id) => s + (N(id).wage || 0), 0)
   const rentFiat = tenants * HOUSE_RENT
-  const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100))
+  const landLv = Math.max(1, Math.min(LAND_MAX, town.land || 1)), L = LAND[landLv]
+  const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100) * (1 + L.townPct / 100))
   const bank = perk('bank')
   const bankBoost = 1 + npcs.reduce((s, id) => s + (N(id).perk.bankBoost || 0), 0) / 100
   const goldChance = 0 // GOLD no longer comes from luck
   const buildDiscount = npcs.reduce((s, id) => s + (N(id).perk.discount || 0), 0)
   return {
-    town, plots, plotCount, built, npcs, npcLv: (id) => N(id)?.lv || 1, npcAt: N, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
+    town, landLv, land: L, landPct: L.townPct, landStamina: L.stamina, plots, plotCount, built, npcs, npcLv: (id) => N(id)?.lv || 1, npcAt: N, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
     dailyFiat, farmFiat, npcFiat, wages, marketFiat: mk ? mk[0] : 0, shopDiscount: (mk ? mk[1] : 0) + (skinPerk.shopPct || 0), skinPerk,
     bankRate: bank ? bank[0] : 0, bankCap: bank ? Math.round(bank[1] * bankBoost) : 0, goldChance, buildDiscount, rentFiat, habitBoost: (perk('gym') || 0) + (skinPerk.habitPct || 0),
     xpBonus: (perk('library') || 0) + (perk('school') || 0), npcSlots: perk('tavern') || 0, towerGold: perk('tower') || 0, lvOf,
