@@ -10,11 +10,12 @@ const hash = (i, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5
 
 export const RANK_FLAG = { novice: '#94a3b8', saver: '#10b981', sage: '#8b5cf6', legend: '#fbbf24' }
 
-export function worldBack(g, now, { w, G, night, world }) {
+export function worldBack(g, now, { w, G, night, world, deck = true }) {
   if (!world) return
   const wx = world.weather
-  // cloud deck: more and darker with cloud/rain/storm/gloom
-  const dense = wx === 'storm' || world.mood === 'gloom' ? 9 : wx === 'rain' ? 7 : wx === 'cloud' || world.mood === 'cloudy' ? 6 : 0
+  // cloud deck: more and darker with cloud/rain/storm/gloom (the Land backdrop draws its own sprite clouds)
+  const dense0 = wx === 'storm' || world.mood === 'gloom' ? 9 : wx === 'rain' ? 7 : wx === 'cloud' || world.mood === 'cloudy' ? 6 : 0
+  const dense = deck ? dense0 : 0
   if (dense) {
     const col = wx === 'storm' || world.mood === 'gloom' ? (night ? '#1e293b' : '#64748b') : night ? '#334155' : '#cbd5e1'
     for (let i = 0; i < dense; i++) { const x = ((now / (300 + i * 20) + i * 83) % (w + 60)) - 40; const y = 6 + (i % 4) * 9; R(g, col, x, y, 26, 4); R(g, col, x + 5, y - 2, 14, 2); R(g, col, x + 9, y + 4, 12, 2) }
@@ -28,9 +29,9 @@ export function worldBack(g, now, { w, G, night, world }) {
     }
   }
   // shooting star every ~20 s at night
-  if (night && !dense) { const k = (now / 20000) % 1; if (k < 0.12) { const x = w * 0.2 + (hash(Math.floor(now / 20000)) * w * 0.6) + k * 160, y = 6 + k * 60; R(g, '#fff', x, y, 2, 1); R(g, 'rgba(255,255,255,.5)', x - 6, y - 3, 6, 1) } }
+  if (night && !dense0) { const k = (now / 20000) % 1; if (k < 0.12) { const x = w * 0.2 + (hash(Math.floor(now / 20000)) * w * 0.6) + k * 160, y = 6 + k * 60; R(g, '#fff', x, y, 2, 1); R(g, 'rgba(255,255,255,.5)', x - 6, y - 3, 6, 1) } }
   // birds by day (none in rain), bats at night
-  if (!dense && wx !== 'rain' && wx !== 'storm') {
+  if (!dense0 && wx !== 'rain' && wx !== 'storm') {
     const n = night ? 2 : 4, col = night ? '#0f172a' : '#1e293b'
     for (let i = 0; i < n; i++) { const x = ((now / (90 + i * 15) + i * 140) % (w + 30)) - 15, y = 18 + i * 8 + Math.sin(now / 400 + i) * 3, f = Math.floor(now / 160 + i) % 2; R(g, col, x, y + f, 2, 1); R(g, col, x + 2, y, 2, 1); R(g, col, x + 4, y + f, 2, 1) }
   }

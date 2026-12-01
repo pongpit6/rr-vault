@@ -20,7 +20,7 @@ import { townChats, speakers } from '../lib/townChat'
 import { happyBonusChance } from '../lib/farm'
 import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT } from '../lib/prosperity'
 import { MessageCircle, BookOpen } from './px'
-import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice, NPC_MAX_LV, npcAt, NPC_BY_ID } from '../lib/town'
+import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, LAND, LAND_MAX, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice, NPC_MAX_LV, npcAt, NPC_BY_ID } from '../lib/town'
 import { npcUpCost, haveAll, missingN } from '../lib/npcQuest'
 import ItemIcon from './ItemIcon'
 import { ItemLink } from './FarmKit'
@@ -187,6 +187,7 @@ export default function TownTab({ rpg }) {
   const [sel, setSel] = useState(null) // plot index | 'hall' | null
   const [full, setFull] = useState(false)
   const [res, setRes] = useState(null)
+  const [sub, setSub] = useState('over') // over = the street · in = ในเมือง (land level, buildings, NPCs, decor)
   const party = rpg.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)
   const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
 
@@ -195,16 +196,16 @@ export default function TownTab({ rpg }) {
       <section className="px-card overflow-hidden">
         <div className="p-3 flex items-center gap-2 flex-wrap">
           <div className="flex-1 min-w-0">
-            <div className="font-bold">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">HALL LV.{T.town.hall}</span></div>
-            <div className="text-[11px] text-slate-500">แตะแปลงที่ดินในฉาก (หรือรายการด้านล่าง) เพื่อสร้าง/อัปเกรด · เลื่อนซ้ายขวาดูทั้งเมือง</div>
+            <div className="font-bold">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-xs font-semibold text-slate-600">{T.land.name}</span></div>
+            <div className="text-[11px] text-slate-500">ถนนในเมือง เพื่อน ๆ และชาวเมืองเดินเล่นอยู่ · อาคารและของแต่งอยู่ในแท็บ “ในเมือง”</div>
           </div>
           <Wallet rpg={rpg} />
         </div>
         <div className="relative">
-          <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} selected={typeof sel === 'number' ? sel : null} onSelect={setSel} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
+          <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-2 px-2 py-1 text-xs font-bold bg-slate-900/80 text-white" data-testid="town-full-open">⛶ ดูเต็มจอ</button>
         </div>
-        {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} selected={typeof sel === 'number' ? sel : null} onSelect={(x) => { setFull(false); setSel(x) }} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
+        {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
         <TodayTraces rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800" />
         <TownTalk rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800/10" />
         <div className="grid grid-cols-4 text-center text-[11px] border-t-2 border-slate-800">
@@ -216,6 +217,13 @@ export default function TownTab({ rpg }) {
         </div>
       </section>
 
+      <div className="flex gap-1.5" data-testid="town-subtabs">
+        {[['over', 'ถนนในเมือง', 'em_basket'], ['in', 'ในเมือง', 'Hammer']].map(([k, label, ic]) => (
+          <button key={k} onClick={() => setSub(k)} className={`px-tab flex-1 justify-center flex items-center gap-1 ${sub === k ? 'on' : ''}`} data-testid={`town-sub-${k}`}><PxIcon name={ic} size={14} /> {label}{k === 'in' && rpg.landReady ? <span className="dot" /> : null}</button>
+        ))}
+      </div>
+
+      {sub === 'over' && <>
       {/* daily collection */}
       <section className="px-card p-3.5 flex items-center gap-3" data-testid="town-collect">
         <PxIcon name="em_basket" size={36} />
@@ -229,7 +237,37 @@ export default function TownTab({ rpg }) {
 
       <TownStory rpg={rpg} />
 
-      <Section icon={Hammer} title={`LAND · ที่ดิน ${T.built.length}/${T.plotCount}`}>
+      <FestivalCalendar T={T} />
+
+      <Section icon={Repeat} title="EXCHANGE · แลกเงิน">
+        <div className="text-sm">แลก <b>FIAT → GOLD</b> เรต <b className="num">{rpg.exchangeRate}</b> : 1 · สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</div>
+        <div className="text-[11px] text-slate-500 mt-1">เรตอิงราคาทองโลก (XAUUSD){xauPrice() ? ` $${Math.round(xauPrice()).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · การล่าไม่ดรอป GOLD เป็นเหรียญ มีแค่เศษทองคำ (10 เศษ = 1 GOLD)</div>
+        <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1"><TrendingUp size={12} className="text-rose" /> เงินเฟ้อสะสม +{Math.round((rpg.inflation - 1) * 100)}% · ราคาที่จ่ายด้วย FIAT ขึ้น 2% ทุกเดือน (สูงสุด +20%) — เก็บ FIAT ไว้เฉย ๆ ค่าจะลดลง ส่วน GOLD ไม่เฟ้อ{T.bankRate ? ` · ธนาคารให้ดอกเบี้ย ${T.bankRate}%/วัน` : ''}</div>
+        <div className="mt-2 flex gap-2">
+          {[1, 2].map((n) => <button key={n} className={`${btn} bg-amber-400`} disabled={rpg.exchangedThisWeek + n > EXCHANGE_WEEKLY || rpg.fiat < rpg.exchangeRate * n} onClick={() => ok(rpg.exchange(n), `แลกได้ ${n} GOLD`)}>แลก {n} <PxIcon name="em_gold" size={13} /> ({(rpg.exchangeRate * n).toLocaleString()} <PxIcon name="em_fiat" size={13} />)</button>)}
+        </div>
+      </Section>
+
+      <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<b className="num text-sm" data-testid="happy-now">{T.happiness}%</b>}>
+        <EffectTags hunt town />
+        <div className="space-y-1 text-xs">
+          {T.happyParts.map(([k, v]) => <div key={k} className="flex justify-between"><span>{k}</span><span className={`num font-semibold ${v < 0 ? 'text-rose' : 'text-emerald-700'}`}>{v > 0 ? '+' : ''}{v}</span></div>)}
+          <div className="flex justify-between border-t-2 border-slate-800/10 pt-1 font-bold"><span>รวม</span><span className="num">{T.happyRaw} → นับเป็นความสุข {T.happiness}% (เต็มที่ 100)</span></div>
+          <div className="px-inner p-2 mt-1 space-y-0.5" data-testid="happy-effects">
+            <div className="text-[10px] font-bold text-slate-500">ความสุข {T.happiness}% ทำให้</div>
+            <div>• รายได้เมืองรายวัน ×{T.happyMult.toFixed(2)} <span className="text-slate-400">(0% = ×0.60 · 100% = ×1.00)</span></div>
+            <div>• ทุกชั่วโมงมีโอกาส {Math.round(happyBonusChance(T.happiness) * 100)}% ได้พลังกายโบนัส +1 <span className="text-slate-400">(100% = 50%)</span></div>
+          </div>
+          <div className="text-[11px] text-slate-500">บ้านมากกว่าอาคารอื่นจะแออัด −3 ต่อหลังที่เกิน</div>
+        </div>
+      </Section>
+      <ProsperityCard rpg={rpg} T={T} />
+
+      </>}
+
+      {sub === 'in' && <>
+      <LandCard rpg={rpg} T={T} ok={ok} />
+      <Section icon={Hammer} title={`BUILDINGS · อาคาร ${T.built.length}/${T.plotCount} แปลง`}>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
           <button onClick={() => setSel('hall')} className="px-inner p-2 text-center hover:bg-teal-50" data-testid="plot-hall">
             <Art name={`bld_hall_${T.town.hall}`} size={34} fallback={HALL.emoji} /><div className="text-[11px] font-semibold">{HALL.name}</div><div className="px-font text-[8px] text-amber-600">{'★'.repeat(T.town.hall)}</div>
@@ -242,7 +280,7 @@ export default function TownTab({ rpg }) {
             </button>
           ))}
         </div>
-        <div className="text-[11px] text-slate-500 mt-2">เมืองตั้งอยู่ในหุบเขาตอนใต้ ทางเกวียนตะวันออกออกสู่ทุ่ง · ที่ดินเพิ่มเมื่อขยายศาลากลางและเมื่อระดับดินแดนสูงขึ้นตามมูลค่าสุทธิ</div>
+        <div className="text-[11px] text-slate-500 mt-2">เมืองตั้งอยู่ในหุบเขาตอนใต้ ทางเกวียนตะวันออกออกสู่ทุ่ง · แปลงเพิ่มเมื่อขยายศาลากลางและเมื่อระดับดินแดนสูงขึ้นตามมูลค่าสุทธิ</div>
       </Section>
 
       <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`}>
@@ -303,34 +341,49 @@ export default function TownTab({ rpg }) {
         ))}
       </Section>
 
-      <FestivalCalendar T={T} />
-
-      <Section icon={Repeat} title="EXCHANGE · แลกเงิน">
-        <div className="text-sm">แลก <b>FIAT → GOLD</b> เรต <b className="num">{rpg.exchangeRate}</b> : 1 · สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</div>
-        <div className="text-[11px] text-slate-500 mt-1">เรตอิงราคาทองโลก (XAUUSD){xauPrice() ? ` $${Math.round(xauPrice()).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · การล่าไม่ดรอป GOLD เป็นเหรียญ มีแค่เศษทองคำ (10 เศษ = 1 GOLD)</div>
-        <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1"><TrendingUp size={12} className="text-rose" /> เงินเฟ้อสะสม +{Math.round((rpg.inflation - 1) * 100)}% · ราคาที่จ่ายด้วย FIAT ขึ้น 2% ทุกเดือน (สูงสุด +20%) — เก็บ FIAT ไว้เฉย ๆ ค่าจะลดลง ส่วน GOLD ไม่เฟ้อ{T.bankRate ? ` · ธนาคารให้ดอกเบี้ย ${T.bankRate}%/วัน` : ''}</div>
-        <div className="mt-2 flex gap-2">
-          {[1, 2].map((n) => <button key={n} className={`${btn} bg-amber-400`} disabled={rpg.exchangedThisWeek + n > EXCHANGE_WEEKLY || rpg.fiat < rpg.exchangeRate * n} onClick={() => ok(rpg.exchange(n), `แลกได้ ${n} GOLD`)}>แลก {n} <PxIcon name="em_gold" size={13} /> ({(rpg.exchangeRate * n).toLocaleString()} <PxIcon name="em_fiat" size={13} />)</button>)}
-        </div>
-      </Section>
-
-      <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<b className="num text-sm" data-testid="happy-now">{T.happiness}%</b>}>
-        <EffectTags hunt town />
-        <div className="space-y-1 text-xs">
-          {T.happyParts.map(([k, v]) => <div key={k} className="flex justify-between"><span>{k}</span><span className={`num font-semibold ${v < 0 ? 'text-rose' : 'text-emerald-700'}`}>{v > 0 ? '+' : ''}{v}</span></div>)}
-          <div className="flex justify-between border-t-2 border-slate-800/10 pt-1 font-bold"><span>รวม</span><span className="num">{T.happyRaw} → นับเป็นความสุข {T.happiness}% (เต็มที่ 100)</span></div>
-          <div className="px-inner p-2 mt-1 space-y-0.5" data-testid="happy-effects">
-            <div className="text-[10px] font-bold text-slate-500">ความสุข {T.happiness}% ทำให้</div>
-            <div>• รายได้เมืองรายวัน ×{T.happyMult.toFixed(2)} <span className="text-slate-400">(0% = ×0.60 · 100% = ×1.00)</span></div>
-            <div>• ทุกชั่วโมงมีโอกาส {Math.round(happyBonusChance(T.happiness) * 100)}% ได้พลังกายโบนัส +1 <span className="text-slate-400">(100% = 50%)</span></div>
-          </div>
-          <div className="text-[11px] text-slate-500">บ้านมากกว่าอาคารอื่นจะแออัด −3 ต่อหลังที่เกิน</div>
-        </div>
-      </Section>
-      <ProsperityCard rpg={rpg} T={T} />
+      </>}
 
       <PlotSheet rpg={rpg} sel={sel} onClose={() => setSel(null)} ok={ok} />
     </div>
+  )
+}
+
+/** ระดับเมือง (Land L1–L5): the street backdrop grows from a forest village to a crystal city, with a small buff */
+function LandCard({ rpg, T, ok }) {
+  const lv = T.landLv, next = LAND[lv + 1], p = rpg.landPrice(), can = p && rpg.afford(p)
+  const buff = (L) => [L.townPct && `รายได้เมือง +${L.townPct}%`, L.stamina && `พลังกาย +${L.stamina}/วัน`].filter(Boolean).join(' · ') || 'ยังไม่มีบัฟ'
+  return (
+    <Section icon={Hammer} title={`TOWN LEVEL · ระดับเมือง ${lv}/${LAND_MAX}`}>
+      <div className="grid grid-cols-5 gap-1 mb-2" data-testid="land-ladder">
+        {LAND.slice(1).map((L) => (
+          <div key={L.lv} className={`px-inner p-0.5 text-center ${L.lv === lv ? 'ring-2 ring-amber-400' : L.lv < lv ? '' : 'opacity-50 grayscale'}`} data-testid={`land-step-${L.lv}`}>
+            <img src={`./sprites/land${L.lv}_day.png`} alt="" className="w-full" style={{ imageRendering: 'pixelated', aspectRatio: '5 / 2', objectFit: 'cover' }} />
+            <div className="px-font text-[8px] mt-0.5">L{L.lv}</div>
+          </div>
+        ))}
+      </div>
+      <div className="px-inner p-2 text-xs space-y-0.5" data-testid="land-now">
+        <div><b>{T.land.name}</b> <span className="text-slate-500">· {T.land.note}</span></div>
+        <div className="text-teal-700 font-semibold">{buff(T.land)}</div>
+      </div>
+      {next ? (
+        <div className={`px-inner p-2 mt-2 text-xs space-y-1.5 ${can ? 'ring-2 ring-emerald-400' : ''}`} data-testid="land-next">
+          <div className="flex gap-2 items-center">
+            <img src={`./sprites/land${next.lv}_day.png`} alt="" className="w-28 shrink-0" style={{ imageRendering: 'pixelated' }} />
+            <div className="min-w-0">
+              <div className="font-bold">ขั้นต่อไป L{next.lv} · {next.name}</div>
+              <div className="text-slate-500">{next.note}</div>
+              <div className="text-teal-700 font-semibold">{buff(next)} <span className="text-slate-400 font-normal">(แทนของเดิม)</span></div>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Price p={p} rpg={rpg} />
+            <button className={`px-btn ${can ? 'ready' : ''}`} disabled={!can} onClick={() => ok(rpg.upgradeLand(), `เมืองขยายเป็น ${next.name}!`)} data-testid="land-up"><ArrowUpCircle size={13} className="inline -mt-0.5" /> ขยายเมือง</button>
+          </div>
+        </div>
+      ) : <div className="px-inner p-2 mt-2 text-amber-700 font-semibold text-xs" data-testid="land-max">ระดับเมืองสูงสุดแล้ว</div>}
+      <div className="text-[11px] text-slate-500 mt-2">ฉากถนนด้านบนเปลี่ยนตามระดับเมือง · บัฟรายได้คูณรวมกับความสุขและความรุ่งเรือง · พลังกายนับรวมในพลังกายรายวัน</div>
+    </Section>
   )
 }
 

@@ -13,34 +13,45 @@ const NIGHT_BG = ['meadow', 'forest', 'swamp', 'desert', 'snow', 'volcano']
 const pct = (x) => `${+(x * 100).toFixed(2)}%`
 const KIND_TH = { normal: 'ทั่วไป', elite: 'หัวหน้า', boss: 'บอส' }
 
-/** one card: map backdrop, the monster moving (8-frame PixelLab strip), PixelLab frame by rarity, name + level */
+/** one card (PixelLab art): silver frame with a gem by rarity (purple elite, gold boss, magenta glow), the map backdrop with
+ * the monster moving in the window, a brown name plate and gold hexagon pips on the silver panel below */
+const PX = { imageRendering: 'pixelated' }
 export function MonCard({ mon, glow = false, lv = 0, size = 88, dim = false, anim = true }) {
   const h = Math.round(size * 4 / 3), frame = glow ? 'glow' : mon.kind
   const bg = `./sprites/map_${mon.map}${glow && NIGHT_BG.includes(mon.map) ? '_night' : ''}.png`
   const sp = `./sprites/mon_${mon.id}${glow ? '_glow' : ''}`, moving = anim && !dim && !!SHEETS[`mon_${mon.id}${glow ? '_glow' : ''}_anim`]
   return (
-    <div className="relative select-none" style={{ width: size, height: h, imageRendering: 'pixelated' }}>
-      <div className="absolute overflow-hidden" style={{ left: '9%', right: '9%', top: '7%', bottom: '24%', backgroundImage: `url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center bottom', filter: dim ? 'grayscale(1) brightness(.35)' : undefined }}>
-        <div className={moving ? 'card-anim' : ''} style={{ position: 'absolute', left: '8%', right: '8%', bottom: '2%', aspectRatio: '1', backgroundImage: moving ? `url(${sp}_anim.png)` : `url(${sp}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
+    <div className="relative select-none" style={{ width: size, height: h, ...PX }}>
+      <div className="absolute overflow-hidden" style={{ left: '6.5%', right: '7%', top: '10%', bottom: '31%', backgroundImage: `url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center bottom', filter: dim ? 'grayscale(1) brightness(.35)' : undefined }}>
+        <div className={moving ? 'card-anim' : ''} style={{ position: 'absolute', left: '10%', right: '10%', bottom: '2%', aspectRatio: '1', backgroundImage: moving ? `url(${sp}_anim.png)` : `url(${sp}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
       </div>
-      <img src={`./sprites/card_${frame}.png`} alt="" className="absolute inset-0 w-full h-full pointer-events-none" style={{ imageRendering: 'pixelated' }} />
-      {/* name plate + level pips (the ability shows on the back, not on the art) */}
-      <div className="absolute left-[11%] right-[11%] flex flex-col items-center" style={{ bottom: '6.5%', gap: Math.max(1, size / 70) }}>
-        <div className="w-full text-center truncate font-semibold leading-tight" data-testid="card-name"
-          style={{ fontSize: Math.max(8, size / 11), padding: `${Math.max(1, size / 80)}px 3px`, background: '#0f172a', color: glow ? '#f5d0fe' : mon.kind === 'boss' ? '#fde68a' : mon.kind === 'elite' ? '#e9d5ff' : '#f1f5f9', boxShadow: `inset 0 0 0 ${Math.max(1, Math.round(size / 100))}px ${glow ? '#c026d3' : mon.kind === 'boss' ? '#d97706' : mon.kind === 'elite' ? '#7c3aed' : '#64748b'}` }}>{dim ? '???' : mon.name}</div>
+      <img src={`./sprites/cardf_${frame}.png`} alt="" className="absolute inset-0 w-full h-full pointer-events-none" style={PX} />
+      {/* name plate + level pips (the ability shows on the back) */}
+      <div className="absolute left-[9%] right-[10%] flex flex-col items-center justify-center" style={{ top: '70.5%', bottom: '8%', gap: Math.max(1, size / 60) }}>
+        <Plate size={size} testid="card-name" color="#fdf4e3">{dim ? '???' : mon.name}</Plate>
         {!dim && <CardPips lv={lv} glow={glow} size={size} />}
       </div>
     </div>
   )
 }
 
-/** card level as pixel pips: 10 for a normal card (gold = reached), one star for a glowing card */
+/** the dark-brown PixelLab name plate with a line of text on it */
+function Plate({ size, children, testid, color = '#fdf4e3', fs }) {
+  const f = fs || Math.max(8, size / 11)
+  return (
+    <div className="w-full text-center truncate font-semibold leading-none" data-testid={testid}
+      style={{ fontSize: f, color, padding: `${Math.max(2, f * 0.32)}px ${Math.max(4, f * 0.6)}px`, backgroundImage: 'url(./sprites/card_plate.png)', backgroundSize: '100% 100%', ...PX }}>{children}</div>
+  )
+}
+
+/** card level as PixelLab hexagon pips: 10 for a normal card (gold = reached), one magenta pip for a glowing card */
 function CardPips({ lv, glow, size }) {
-  const d = Math.max(3, Math.round(size / 26)), gap = Math.max(1, Math.round(d / 3))
-  if (glow) return <div style={{ width: d * 2, height: d * 2, background: lv ? '#e879f9' : '#475569', boxShadow: '0 0 0 1px #0f172a' }} title={lv ? 'การ์ดเรืองแสง' : 'ใหม่'} />
+  const d = Math.max(3, Math.min(Math.round(size / 15), Math.floor((size * 0.78) / CARD_MAX))), gap = d >= 10 ? 1 : 0
+  const pip = (on, k, extra) => <img key={k} src={`./sprites/card_pip_${on ? 'on' : 'off'}.png`} alt="" width={d} height={d} style={{ ...PX, ...extra }} />
+  if (glow) return <div title={lv ? 'การ์ดเรืองแสง' : 'ใหม่'}>{pip(!!lv, 0, { width: d * 1.6, height: d * 1.6, filter: lv ? 'hue-rotate(280deg) saturate(1.6)' : undefined })}</div>
   return (
     <div className="flex" style={{ gap }} title={lv ? `ขั้น ${lv}/${CARD_MAX}` : 'ใหม่'} data-testid="card-pips">
-      {Array.from({ length: CARD_MAX }, (_, i) => <span key={i} style={{ width: d, height: d, background: i < lv ? '#fbbf24' : '#334155', boxShadow: '0 0 0 1px #0f172a' }} />)}
+      {Array.from({ length: CARD_MAX }, (_, i) => pip(i < lv, i))}
     </div>
   )
 }
@@ -58,13 +69,13 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
       <div className="space-y-3" data-testid="card-sheet">
         <button className="mx-auto block" onClick={() => setBack((b) => !b)} data-testid="card-flip" title="แตะเพื่อพลิกการ์ด">
           {!back ? <MonCard mon={mon} glow={glow} lv={lv} size={200} dim={!lv} />
-            : <div className="relative text-left text-[12px] text-slate-100 p-5" style={{ width: 200, height: 267, backgroundImage: `url(./sprites/card_${glow ? 'glow' : mon.kind}.png)`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
-                <div className="absolute inset-[9%] bg-slate-900/92 flex flex-col items-center text-center px-3 py-4 gap-2" data-testid="card-back">
-                  <Emo k={st.icon} size={40} />
-                  <div className="font-semibold text-amber-200 text-[13px] leading-tight">{st.name}</div>
-                  <div className="px-font text-2xl text-emerald-300 leading-none">+{now}%</div>
-                  <CardPips lv={lv} glow={glow} size={200} />
-                  <div className="text-[10px] text-slate-400 leading-tight mt-auto">{glow ? 'เรืองแสง มีขั้นเดียว' : lv < CARD_MAX ? `ขั้น ${lv}/${CARD_MAX} · ขั้นถัดไป +${+(next || 0).toFixed(2)}%` : `ขั้นสูงสุด ${CARD_MAX}/${CARD_MAX}`}</div>
+            : <div className="relative" style={{ width: 200, height: 267, backgroundImage: `url(./sprites/cardb_${glow ? 'glow' : mon.kind}.png)`, backgroundSize: '100% 100%', ...PX }}>
+                <div className="absolute flex flex-col items-center text-center gap-2.5" style={{ left: '13%', right: '13%', top: '15%', bottom: '12%' }} data-testid="card-back">
+                  <Emo k={st.icon} size={56} />
+                  <Plate size={200} fs={13} testid="card-ability">{st.name}</Plate>
+                  <div className="w-full font-bold text-[20px] leading-none py-2 text-[#5b3a1e]" style={{ backgroundImage: 'url(./sprites/card_box.png)', backgroundSize: '100% 100%', ...PX }} data-testid="card-value">+{now}%</div>
+                  <CardPips lv={lv} glow={glow} size={150} />
+                  <div className="text-[10px] text-[#7c5a3a] leading-tight mt-auto">{glow ? 'เรืองแสง มีขั้นเดียว' : lv < CARD_MAX ? `ขั้น ${lv}/${CARD_MAX} · ขั้นถัดไป +${+(next || 0).toFixed(2)}%` : `ขั้นสูงสุด ${CARD_MAX}/${CARD_MAX}`}</div>
                 </div>
               </div>}
         </button>

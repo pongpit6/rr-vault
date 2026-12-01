@@ -28,7 +28,7 @@ import { budgetStatus } from './plan'
 import { lifeStats, growthOf, lifeBuffs } from './growth'
 import { financeState } from './waterfall'
 import { monthStats, monthChapter, CHALLENGE_BY_ID, challengeTarget, suggestChallenges, prevMonth } from './chronicle'
-import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey, NPC_MAX_LV } from './town'
+import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey, NPC_MAX_LV, LAND, LAND_MAX } from './town'
 
 /**
  * Everything RPG is derived from real data, so it syncs with no extra storage.
@@ -588,7 +588,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const tarot = tarotBuff(fortune)
   const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
-  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]]].filter(Boolean)
+  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina]].filter(Boolean)
   const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
   // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
   const spentBy = {}
@@ -781,6 +781,14 @@ export function useRpg() {
     const d = fresh(), town = townOf(d)
     sfx('levelup')
     pay(-p.fiat, -p.gold, { icon: '🏛️', text: `ขยายศาลากลางเป็นระดับ ${town.hall + 1} — ได้ที่ดินเพิ่ม` }, { town: { ...town, hall: town.hall + 1 } })
+    return true
+  }
+  const landPrice = () => (T.landLv < LAND_MAX ? priceOf(LAND[T.landLv + 1].cost, data) : null)
+  const upgradeLand = () => {
+    const p = landPrice(); if (!p || !afford(p)) return false
+    const d = fresh(), town = townOf(d), next = Math.min(LAND_MAX, (town.land || 1) + 1)
+    sfx('levelup')
+    pay(-p.fiat, -p.gold, { icon: '🏰', text: `ขยายเมืองเป็นระดับ ${next} · ${LAND[next].name}` }, { town: { ...town, land: next } })
     return true
   }
   const hire = (id) => {
@@ -1150,7 +1158,7 @@ export function useRpg() {
 
   const api = {
     ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
-    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
+    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
     bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
