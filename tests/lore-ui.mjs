@@ -142,7 +142,7 @@ for (const width of sizes) {
   check(await page.evaluate(() => window.__mutations) === 1, 'realm preview still works')
 
   await load('festival')
-  const rows = await page.getByTestId('festival-calendar').locator(':scope > button').all()
+  const rows = await page.getByTestId('festival-calendar').locator('button[data-testid^="festival-"]').all()
   check(rows.length === 8, 'all festivals present')
   for (const row of rows) {
     await row.click()

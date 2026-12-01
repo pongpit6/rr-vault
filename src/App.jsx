@@ -40,7 +40,7 @@ const NAV = [
   { id: 'money', label: 'เงิน', icon: Wallet },
   { id: 'habits', label: 'นิสัย', icon: Sprout },
   { id: 'portfolio', label: 'ลงทุน', icon: LineChart },
-  { id: 'vault', label: 'เมือง', icon: Swords },
+  { id: 'vault', label: 'เกม', icon: Swords },
   { id: 'fortune', label: 'ดวงชะตา', icon: CrystalBall },
   { id: 'settings', label: 'ตั้งค่า', icon: Cog },
 ]

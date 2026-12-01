@@ -11,6 +11,7 @@ import AuthPanel from '../components/AuthPanel'
 import { LockSettings } from '../components/Lock'
 import EmailAuto from '../components/EmailAuto'
 import GameSettings from '../components/GameSettings'
+import FinanceSettings from '../components/FinanceSettings'
 import { useStore, useProfile } from '../store'
 import { useVault } from '../lib/useVault'
 import { ICON_KEYS, COLORS } from '../lib/icons'
@@ -108,6 +109,9 @@ export default function Settings({ opt }) {
 
       <div className="text-sm text-slate-500 px-1">เงินเดือนและเมือง</div>
       <LifeCard />
+
+      <div className="text-sm text-slate-500 px-1">การเงิน · ระบบแบ่งเงิน</div>
+      <FinanceSettings />
 
       <div className="text-sm text-slate-500 px-1">การใช้งาน</div>
       <section className="card divide-y divide-slate-100">
