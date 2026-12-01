@@ -12,15 +12,15 @@ export const AREAS = [
   { id: 'mind', name: 'การเรียนรู้', emoji: '📖', color: '#4f46e5', member: 'mage', parts: ['read', 'vocab'] },
   { id: 'calm', name: 'พักและจิตใจ', emoji: '🧘', color: '#0d9488', member: 'healer', parts: ['meditate', 'ontime'] },
   { id: 'money', name: 'จัดการเงิน', emoji: '🏹', color: '#d97706', member: 'ranger', parts: ['nospend', 'logged'] },
-  { id: 'secure', name: 'ความมั่นคง', emoji: '🛡️', color: '#16a34a', member: 'hero', parts: ['save', 'cover'] },
+  { id: 'secure', name: 'ความมั่นคง', emoji: '🛡️', color: '#16a34a', member: 'hero', parts: ['cover', 'emerg', 'save'] },
 ]
-const PART_NAME = { exercise: 'ออกกำลังกาย', nocarb: 'ไม่กินแป้ง', read: 'อ่านหนังสือ', vocab: 'ท่องศัพท์', meditate: 'สมาธิ', ontime: 'นอนตรงเวลา', nospend: 'วันไม่ใช้เงิน', logged: 'วันที่จดบัญชี', save: 'ออม 10% ของรายรับ', cover: 'กันเงินจ่ายหนี้ครบ' }
+const PART_NAME = { exercise: 'ออกกำลังกาย', nocarb: 'ไม่กินแป้ง', read: 'อ่านหนังสือ', vocab: 'ท่องศัพท์', meditate: 'สมาธิ', ontime: 'นอนตรงเวลา', nospend: 'วันไม่ใช้เงิน', logged: 'วันที่จดบัญชี', save: 'ออม 10% ของรายรับ', cover: 'กันเงินจ่ายหนี้ครบ', emerg: 'เงินสำรองถึงเป้า' }
 
 /**
  * @param days habit days map, noSpend marks, loggedDays Set (days with a money entry),
  * saveRate (this or last month, 0..1 | null), coverage (0..1 | null when no debt)
  */
-export function lifeStats({ days = {}, noSpend = {}, loggedDays = new Set(), saveRate = null, coverage = null, today }) {
+export function lifeStats({ days = {}, noSpend = {}, loggedDays = new Set(), saveRate = null, coverage = null, emergency = null, today }) {
   const counts = { exercise: 0, nocarb: 0, read: 0, vocab: 0, meditate: 0, ontime: 0, nospend: 0, logged: 0 }
   let rest = 0, seen = false
   for (let i = 0; i < 30; i++) {
@@ -37,6 +37,7 @@ export function lifeStats({ days = {}, noSpend = {}, loggedDays = new Set(), sav
   for (const k of Object.keys(counts)) pct[k] = Math.min(1, counts[k] / Math.max(1, Math.round(AREA_TARGETS[k] * scale)))
   pct.save = saveRate == null ? null : Math.min(1, saveRate / 0.1)
   pct.cover = coverage == null ? null : Math.min(1, coverage)
+  pct.emerg = emergency == null ? null : Math.min(1, emergency) // emergency wallet toward its target (waterfall.js)
   const areas = AREAS.map((a) => {
     const vals = a.parts.map((p) => pct[p]).filter((v) => v != null)
     return {

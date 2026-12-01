@@ -26,6 +26,7 @@ import { usePrices } from './prices'
 import { loadXau } from './market'
 import { budgetStatus } from './plan'
 import { lifeStats, growthOf, lifeBuffs } from './growth'
+import { financeState } from './waterfall'
 import { monthStats, monthChapter, CHALLENGE_BY_ID, challengeTarget, suggestChallenges, prevMonth } from './chronicle'
 import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey, NPC_MAX_LV } from './town'
 
@@ -152,8 +153,14 @@ const LIFE = [
   ['habits', 100, 'ทำนิสัย 100 ครั้ง', 'sparkles', 300, null, true], ['habits', 500, 'ทำนิสัย 500 ครั้ง', 'sparkles', 1000, null, true], ['habits', 2000, 'ทำนิสัย 2,000 ครั้ง', 'sparkles', 3000, 'still_mind', true],
   ['books', 5, 'อ่านจบ 5 เล่ม', 'book', 1000, null, true], ['books', 25, 'อ่านจบ 25 เล่ม', 'book', 3000, 'book_sage', true],
   ['words', 1000, 'จำศัพท์ได้ 1,000 คำ', 'edu', 1000, null, true], ['words', 3000, 'จำศัพท์ได้ 3,000 คำ', 'edu', 3000, null, true],
+  ['phase', 2, 'ถึง Phase 2 · สร้างเกราะ', 'shield', 500], ['phase', 3, 'ถึง Phase 3 · มั่นคง', 'shield', 1500], ['phase', 4, 'ถึง Phase 4 · สร้างอิสรภาพ', 'award', 4000],
+  ['emerg', 1, 'เงินสำรองฉุกเฉิน 1 เดือน', 'vault', 300], ['emerg', 3, 'เงินสำรองฉุกเฉิน 3 เดือน', 'vault', 800], ['emerg', 6, 'เงินสำรองฉุกเฉิน 6 เดือน', 'vault', 2000], ['emerg', 9, 'เงินสำรองฉุกเฉิน 9 เดือน', 'vault', 3000], ['emerg', 12, 'เงินสำรองฉุกเฉิน 12 เดือน', 'vault', 5000],
+  ['investv', 100000, 'เงินลงทุนรวม ฿100,000', 'trending', 1000], ['investv', 500000, 'เงินลงทุนรวม ฿500,000', 'trending', 3000], ['investv', 1000000, 'เงินลงทุนรวม ฿1,000,000', 'gem', 6000],
+  ['fi', 10, 'อิสรภาพทางการเงิน 10%', 'target', 1000], ['fi', 25, 'อิสรภาพทางการเงิน 25%', 'target', 3000], ['fi', 50, 'อิสรภาพทางการเงิน 50%', 'target', 6000], ['fi', 100, 'อิสรภาพทางการเงิน 100%', 'award', 10000],
   ['lessons', 10, 'ผ่านบทเรียนภาษา 10 บท', 'edu', 300, null, true], ['lessons', 50, 'ผ่านบทเรียนภาษา 50 บท', 'edu', 1000, 'polyglot', true], ['lessons', 128, 'ผ่านบทเรียนครบทั้ง 128 บท', 'edu', 3000, null, true],
 ]
+/** daily stamina from the security phase (Financial Waterfall): the more secure your real money, the more the party can hunt */
+export const PHASE_STAMINA = [0, 0, 1, 2, 3]
 export const LIFE_ACH = LIFE.map(([metric, need, name, icon, fiat, special, habit]) => ({
   id: `life_${metric}_${need}`, name, icon, metric, need, fiat, special: special || null, life: true, ...(habit ? { habit: true } : {}),
   desc: `${name} · รางวัล ${fiat.toLocaleString()} FIAT + แต้มสกิลอิสระ 1${special ? ` · ปลดล็อกสกิลพิเศษ “${SPECIALS[special].name}” (${SPECIALS[special].text})` : ''}`,
@@ -190,14 +197,16 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
       }
     }
     let owed = Math.max(0, -(balances[a.id] || 0))
-    // a card you pay in full each cycle is not debt: its boss is only the part that went past the due date
-    if (a.type === 'credit') { const cy = cardCycle(a, txns, accById, settings, todayISO()); if (cy) { owed = cy.overdue ? cy.billDue : 0; peak = owed } }
+    // Financial Waterfall: card spending is a burden the moment you swipe, so the card dragon heals with every swipe
+    // (its HP is the whole unpaid card balance); past the due date it is enraged (overdue)
+    let overdue = false
+    if (a.type === 'credit') { const cy = cardCycle(a, txns, accById, settings, todayISO()); overdue = !!cy?.overdue }
     const kind = BOSS_KIND[a.type]
     return {
       id: a.id, account: a, sprite: kind.sprite, name: `${kind.name}`, en: kind.en, accName: a.name,
       hp: owed, maxHp: Math.max(peak, owed), damage: round2(dmg), hits,
       level: Math.max(1, Math.ceil(Math.max(peak, owed) / 5000)),
-      defeated: peak > 0 && owed <= 0, active: owed > 0,
+      defeated: peak > 0 && owed <= 0, active: owed > 0, overdue,
     }
   }).filter((b) => b.maxHp > 0)
   // ---------- goal bosses: each savings goal is a creature you defeat by filling it ----------
@@ -286,6 +295,8 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   // ---------- achievements (persisted once unlocked) ----------
   const goodMonths = Object.values(months).filter((m) => m.inc > 0 && (m.inc - m.exp) / m.inc >= 0.2).length
   const h = habits
+  // Financial Waterfall (waterfall.js): phase, emergency months, investment and freedom drive gear, buffs and milestones
+  const fin = financeState({ accounts, balances, summary, txns, catById, settings, portfolioValue: portfolio?.value || 0, today })
   const cond = {
     read_first: !!(h && h.by.read.total > 0),
     book1: !!(h && h.finished.length >= 1),
@@ -356,6 +367,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     logdays: days.size, pays: payments, leftover: Object.values(months).filter((m) => m.inc > m.exp && m.inc > 0).length, save20: goodMonths,
     invest: investIn, buys: txns.filter((t) => t.kind === 'trade' && t.side === 'buy').length,
     habits: h ? Object.values(h.by).reduce((t, x) => t + (x.total || 0), 0) : 0, books: h ? h.finished.length : 0, words: h ? h.learnt : 0, lessons: h?.path?.lessons || 0,
+    phase: fin.phase, emerg: fin.emergency > 0 ? Math.floor(fin.months * 10) / 10 : 0, investv: fin.invest, fi: Math.floor(fin.fiPct * 100),
   }
   for (const a of LIFE_ACH) { cond[a.id] = lifeVal[a.metric] >= a.need; prog[a.id] = [lifeVal[a.metric], a.need] }
   const achievements = ACHIEVEMENTS.map((a) => ({ ...a, unlockedAt: unlocked[a.id] || null, ready: !!cond[a.id], prog: prog[a.id] || null }))
@@ -368,7 +380,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const petId = data.equip?.pet && (data.owned || {})[data.equip.pet] ? data.equip.pet : 'pet_fox', petPerk = petPerkOf(petId, growth.pet.stage)
   for (const [k, v] of Object.entries(petPerk.fx || {})) specialFx[k] = (specialFx[k] || 0) + v
   // the five life areas (last 30 days, STATUS card) give a small daily buff, up to the full value at 100%
-  const life = lifeStats({ days: habitDays, noSpend: noSpendMarks, loggedDays: new Set(txns.map(loggedDay)), saveRate: thisMonthRatio ?? lastMonthRatio, coverage: summary.target > 0 ? summary.coverage : null, today })
+  const life = lifeStats({ days: habitDays, noSpend: noSpendMarks, loggedDays: new Set(txns.map(loggedDay)), saveRate: thisMonthRatio ?? lastMonthRatio, coverage: summary.target > 0 ? summary.coverage : null, emergency: fin.emergencyPct, today })
   life.buffs = lifeBuffs(life)
   for (const b of life.buffs) if (b.value) specialFx[b.key] = (specialFx[b.key] || 0) + b.value
   // legendary skills (real habits) and the parallel selves (language degrees) add to the same fight fx
@@ -547,7 +559,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
 
   const realm = realmNow
   const nextRealm = REALMS.find((r) => r.min > realmNet)
-  const party = computeParty({ growthG: growth.g, accounts, txns, summary, portfolio, settings, catById, level: legacy.level, into: legacy.into, need: legacy.need, streak, bestStreak, goodMonths, months, data: { ...data, unlocked }, privacy, farm: data.farm || {} })
+  const party = computeParty({ emMonths: fin.emergency > 0 ? fin.months : 0, growthG: growth.g, accounts, txns, summary, portfolio, settings, catById, level: legacy.level, into: legacy.into, need: legacy.need, streak, bestStreak, goodMonths, months, data: { ...data, unlocked }, privacy, farm: data.farm || {} })
   // the hero's level (from hunting) opens maps, relic and shadow slots, titles and outfits
   const heroM = party.party.find((p) => p.id === 'knight'), lv = { level: heroM.lv, into: heroM.into, need: heroM.need }
   const title = [...TITLES].reverse().find(([min]) => lv.level >= min)
@@ -576,7 +588,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const tarot = tarotBuff(fortune)
   const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
-  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina]].filter(Boolean)
+  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]]].filter(Boolean)
   const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
   // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
   const spentBy = {}
@@ -598,7 +610,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly: weeklyQuests(weekKey(), openMaps).map(qOf), week: weekKey() }
 
   return {
-    npcQuests,
+    fin, npcQuests,
     outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),

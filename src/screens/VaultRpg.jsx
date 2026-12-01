@@ -207,7 +207,7 @@ function DayLog({ rpg }) {
     <div className="space-y-2" data-testid="adventure-log">
       {rpg.log.slice(0, n).map((d, i) => <DayCard key={d.day} d={d} rpg={rpg} first={i === 0} />)}
       {rpg.log.length > n && <button onClick={() => setN(n + 7)} className="px-btn w-full justify-center text-sm">ย้อนดูวันก่อนหน้า</button>}
-      <div className="text-[11px] text-slate-400 px-1">ทุกบรรทัดมาจากรายการเงินจริงของคุณ: ชำระหนี้ = ฟันบอส · บิลบัตรเลยกำหนด = บอสบัตรตื่น · กันเงินจ่ายหนี้ = โล่ · ส่งเงินลงทุน = เวทไฟ · บันทึกรายการ = ลาดตระเวน</div>
+      <div className="text-[11px] text-slate-400 px-1">ทุกบรรทัดมาจากรายการเงินจริงของคุณ: ชำระหนี้ = ฟันบอส · รูดบัตร = มังกรดอกเบี้ยฟื้นเลือดทันที · บิลเลยกำหนด = มังกรคลั่ง · กันเงินจ่ายหนี้ = โล่ · ส่งเงินลงทุน = เวทไฟ · บันทึกรายการ = ลาดตระเวน</div>
     </div>
   )
 }
