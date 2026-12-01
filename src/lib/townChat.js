@@ -288,6 +288,12 @@ export function townChats(rpg) {
   // ---------- quest board, NPC levels, hunting mastery (npcQuest.js) ----------
   const qReady = [...(rpg.npcQuests?.weekly || []), ...(rpg.npcQuests?.story || [])].find((q) => q.ready)
   if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควส “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควส`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
+  // weekly board: pick your own map, and the guild's lucky wheel
+  const hard = (rpg.npcQuests?.weekly || []).find((q) => !q.done && q.win != null && q.win < 0.5)
+  if (hard) add(3, ['guild'], [['guild', `เควส “${hard.name}” อยู่ที่${MAP_BY_ID[hard.map]?.name || 'แมพที่ยาก'}นะ ตอนนี้ทีมเจ้าชนะที่นั่นได้ไม่ถึงครึ่ง`], ['hero', 'งั้นข้าขอเปลี่ยนไปส่งที่แมพที่สู้ไหวก่อน'], ['guild', 'ได้เลย แตะเควสบนกระดานแล้วเลือกแมพเอง แมพยากกว่าค่อยให้รางวัลมากกว่า']])
+  const spun = (rpg.npcQuests?.weekly || []).map((q) => q.done?.spin).find((x) => x && (x.k === 'gold' || x.k === 'shard'))
+  if (spun) add(3, ['guild'], [['guild', spun.k === 'gold' ? 'วงล้อของกิลด์หยุดที่ช่องทองคำ! ข้าไม่เห็นมาหลายปีแล้ว' : 'วงล้อสัปดาห์นี้ให้เศษทองคำกับเจ้าด้วย โชคเข้าข้างคนที่ไม่ยอมแพ้บอสนะ'], ['hero', 'เก็บไว้รวมเป็นทองดีกว่า ไม่รีบใช้']])
+  else add(1, ['guild'], [['guild', 'ส่งเควสสัปดาห์ครบช่องไหน ข้าให้หมุนวงล้อนำโชคหนึ่งครั้งเสมอ'], ['hero', 'ช่องทองคำมีแค่ในวงล้อภารกิจบอสใช่ไหม'], ['guild', 'ใช่ และยากมากด้วย ส่วนใหญ่จะได้ของใช้กับ FIAT']])
   const upNpc = (rpg.town.npcs || []).find((id) => (rpg.town.npcLv?.(id) || 1) >= 2 && S[id])
   if (upNpc) add(2, [upNpc], [[upNpc, `ขอบคุณที่ช่วยหาของมาให้ ตอนนี้ข้าทำงานได้ดีขึ้นแล้ว (ขั้น ${rpg.town.npcLv(upNpc)})`], ['hero', 'ของจากการล่าเอามาใช้แบบนี้ดีกว่าขายทิ้ง'], [upNpc, 'ข้าก็คิดอย่างนั้น']])
   const mast = Object.entries(f.dex || {}).map(([id, n]) => ({ m: MON_BY_ID[id], n })).filter((x) => x.m && x.m.map !== 'core' && x.n >= ({ normal: 100, elite: 25, boss: 10 }[x.m.kind] || 100)).sort((a, b) => b.n - a.n)[0]

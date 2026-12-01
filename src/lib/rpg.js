@@ -5,7 +5,7 @@ import { useVault } from './useVault'
 import { postingsOf, cardCycle } from './ledger'
 import { round2, todayISO, monthKey } from './format'
 import { computeParty, petPerkOf } from './party'
-import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuests, haveAll } from './npcQuest'
+import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuest, haveAll, WQ_SLOTS, slotMon, AUTO_WIN, spinWheel } from './npcQuest'
 import { computeHabits } from './habits'
 import { selectList } from '../store'
 import { useWeather, loadWeather, sceneWeather, thaiEvent, isThaiHoliday, moneyMood } from './world'
@@ -20,7 +20,7 @@ const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for
 import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
-import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST } from './farm'
+import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
@@ -630,7 +630,18 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const openMaps = MAPS.filter((m) => mapUnlocked(m, { level: lv.level, realmTier: realm.tier }).ok)
   const qDone = data.npcQuests || {}, bagNow = farm.bag || {}
   const qOf = (q) => ({ ...q, done: qDone[q.id] || null, ready: !qDone[q.id] && haveAll(q.need, bagNow) })
-  const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly: weeklyQuests(weekKey(), openMaps).map(qOf), week: weekKey() }
+  // weekly: you pick the map for each slot; until you do, the hardest map you beat at least AUTO_WIN of the time
+  const wk = weekKey(), wqPick = data.wqPick?.week === wk ? data.wqPick : {}
+  const qMaps = openMaps.length ? openMaps : [MAPS[0]]
+  const slotWin = (slot, m) => (slot === 'a' ? mapWinRate(m, power, fxR) : winChance(power, slotMon(slot, m), fxR))
+  const wqOdds = Object.fromEntries(qMaps.map((m) => [m.id, Object.fromEntries(WQ_SLOTS.map((sl) => [sl, slotWin(sl, m)]))]))
+  const autoMap = (slot) => [...qMaps].reverse().find((m) => wqOdds[m.id][slot] >= AUTO_WIN) || qMaps[0]
+  const weekly = WQ_SLOTS.map((slot) => {
+    const id = `wq_${wk}_${slot}`, doneMap = qDone[id]?.map, chosen = MAP_BY_ID[wqPick[slot]]
+    const m = MAP_BY_ID[doneMap] || (chosen && qMaps.includes(chosen) ? chosen : autoMap(slot))
+    return { ...qOf(weeklyQuest(wk, slot, m)), picked: !!(chosen && !doneMap), auto: autoMap(slot).id, win: wqOdds[m.id]?.[slot] ?? null }
+  })
+  const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly, week: wk, odds: wqOdds, maps: qMaps.map((m) => m.id) }
 
   return {
     fin, npcQuests, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
@@ -1083,12 +1094,28 @@ export function useRpg() {
     if (!haveAll(q.need, bag)) return false
     for (const [k, v] of Object.entries(q.need)) bag[k] -= v
     const nf = { ...f, bag }
-    for (const [k, v] of Object.entries(q.reward)) {
-      if (k === 'pts') nf.bonusPts = (f.bonusPts || 0) + v
-      else if (k === 'potion') nf.potions = (f.potions || 0) + v
+    let dF = 0, dG = 0
+    const give = (r) => { for (const [k, v] of Object.entries(r)) {
+      if (k === 'pts') nf.bonusPts = (nf.bonusPts || 0) + v
+      else if (k === 'potion') nf.potions = (nf.potions || 0) + v
+      else if (k === 'fiat') dF += v
+      else if (k === 'gold') dG += v
+      else if (k === 'card') addCard(nf, v)
       else bag[k] = (bag[k] || 0) + v
-    }
-    save({ farm: nf, npcQuests: { ...done, [q.id]: now() } }); sfx('levelup'); return true
+    } }
+    give(q.reward)
+    // weekly quests: one spin of the lucky wheel (a real random roll at hand-in; cheats don't touch it)
+    const spin = q.slot ? spinWheel(q) : null
+    if (spin) give(spin.gives)
+    const rec = q.slot ? { at: now(), map: q.map, spin } : now()
+    pay(dF, dG, { icon: '📜', text: `ส่งเควส: ${q.name}${spin ? ' · หมุนวงล้อ' : ''}` }, { farm: nf, npcQuests: { ...done, [q.id]: rec } }); sfx('levelup')
+    return spin ? { spin } : true
+  }
+  /** weekly quest board: choose the map for a slot (until that slot is handed in) */
+  const setQuestMap = (slot, mapId) => {
+    const d = fresh(), wk = weekKey(), cur = d.wqPick?.week === wk ? d.wqPick : { week: wk }
+    if ((d.npcQuests || {})[`wq_${wk}_${slot}`]) return false
+    save({ wqPick: { ...cur, week: wk, [slot]: mapId } }); return true
   }
   const openDiscipline = (c) => {
     const f = F(); if ((f.chests || {})[c.key]) return null
@@ -1182,7 +1209,7 @@ export function useRpg() {
 
   const api = {
     ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
-    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
+    setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
     bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
