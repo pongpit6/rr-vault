@@ -59,12 +59,16 @@ for (const width of [320, 390, 768, 1280]) {
       const overview = page.getByTestId('bazi-overview')
       const overviewReading = overview.getByTestId('bazi-overview-reading')
       const texts = []
-      for (const [label, more] of [
-        ['วันนี้', 'ดูปฏิกิริยาและยามของวันนี้'],
-        ['ปีนี้', 'ดูปฏิกิริยาและช่วงวันที่ของปีนี้'],
-        ['ยามนี้', 'ดูปฏิกิริยาของยามนี้'],
+      const tabs = await overview.locator('[data-testid^="bazi-focus-"]:not([data-testid*="lvl"])').allTextContents()
+      check(tabs.length === 4 && tabs[0].startsWith('ยามนี้') && tabs[1].startsWith('วันนี้') && tabs[2].startsWith('เดือนนี้') && tabs[3].startsWith('ปีนี้'), 'overview tabs: hour, day, month, year')
+      for (const id of ['hour', 'day', 'month', 'year']) check((await overview.getByTestId('bazi-focus-lvl-' + id).textContent()).length > 1, 'status colour on tab ' + id)
+      for (const [label, more, id] of [
+        ['วันนี้', 'ดูปฏิกิริยาและยามของวันนี้', 'day'],
+        ['ปีนี้', 'ดูปฏิกิริยาและช่วงวันที่ของปีนี้', 'year'],
+        ['ยามนี้', 'ดูปฏิกิริยาของยามนี้', 'hour'],
+        ['เดือนนี้', 'ดูปฏิกิริยาของเดือนนี้', 'month'],
       ]) {
-        await overview.getByRole('button', { name: label, exact: true }).click()
+        await overview.getByTestId('bazi-focus-' + id).click()
         await hasTopics(overviewReading, label)
         texts.push(await overviewReading.getByTestId('reading-topics').textContent())
         await overview.getByRole('button', { name: more }).click()
@@ -73,7 +77,7 @@ for (const width of [320, 390, 768, 1280]) {
         check(await period.getByTestId('reading-topics').textContent() === texts.at(-1), label + ' agrees with its detail')
         await page.keyboard.press('Escape')
       }
-      check(new Set(texts).size === 3, 'day, year and current hour use their own readings')
+      check(new Set(texts.slice(0, 3)).size === 3, 'day, year and current hour use their own readings')
       await page.getByTestId('bazi-sec-cal').click()
       await page.getByTestId('cal-1').click()
       const dayReading = page.getByTestId('bazi-day-reading')

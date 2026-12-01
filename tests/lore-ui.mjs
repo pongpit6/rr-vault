@@ -62,6 +62,9 @@ for (const width of sizes) {
     await fits(); await quiet(); await close()
   }
   await page.getByTestId('skill-tab-knight').click()
+  check(await page.getByTestId('skill-up-blade').textContent() === 'อัป ✓', 'affordable skill shows a green ready button')
+  check(await page.getByTestId('skill-up-blade').evaluate(el => el.classList.contains('ready') && !el.disabled), 'ready skill button is enabled and green')
+  check((await page.getByTestId('skill-cost-blade').textContent()).includes('แต้ม'), 'skill cost shown beside the bar')
   await page.getByTestId('skill-tree').getByRole('button').filter({ hasText: /^อัป/ }).first().click()
   check(await page.evaluate(() => window.__mutations) === 1, 'upgrade still works')
 
@@ -87,11 +90,20 @@ for (const width of sizes) {
     await fits(); await quiet(); await close()
   }
   await fits(); await quiet()
+  check(await page.getByTestId('lore-petStages-pet_fox:2').locator('p').isVisible(), 'current pet stage story shows without a tap')
+  await page.getByTestId('pet-stage-1').click()
+  check(await page.getByTestId('lore-petStages-pet_fox:1').locator('p').isVisible(), 'other pet stage readable in one tap')
+  await page.getByTestId('pet-stage-3').click()
+  check(await page.getByTestId('lore-petStages-pet_fox:3').locator('p').isVisible(), 'future pet stage readable in one tap')
+  await fits(); await quiet()
 
   await load('gear')
   await page.getByTestId('enh-weapon').click()
-  await page.getByText('ที่มาของอุปกรณ์ขั้นอื่น', { exact: true }).click()
-  check(await page.getByTestId('lore-gear-weapon:4').locator('p').isVisible(), 'other gear tiers readable')
+  check(await page.getByTestId('lore-gear-weapon:1').locator('p').isVisible(), 'current gear tier story visible at once')
+  await page.getByTestId('gear-tier-4').click()
+  check(await page.getByTestId('lore-gear-weapon:4').locator('p').isVisible(), 'other gear tiers readable in one tap')
+  check((await page.getByTestId('gear-tier-how').textContent()).includes('40'), 'tier threshold shown')
+  check(await page.getByTestId('enh-go').evaluate(el => el.classList.contains('ready')), 'enhance button green when affordable')
   await fits(); await quiet()
   await page.getByTestId('enh-go').click()
   check(await page.evaluate(() => window.__mutations) === 1, 'enhancement still works')
@@ -121,6 +133,13 @@ for (const width of sizes) {
     await fits(); await quiet(); await close()
   }
   await page.screenshot({ path: 'test-results/atlas-' + width + '.png', fullPage: true })
+  check(await page.getByTestId('realm-current').isVisible(), 'current realm card shows')
+  check(await page.locator('[data-testid^="realm-row-"]').count() === 4, 'other realms are one-line rows')
+  await page.getByTestId('realm-row-4').click()
+  check(await page.getByTestId('realm-sheet').locator('[data-testid^="lore-realms-"] p, p').first().isVisible(), 'realm detail opens in one tap')
+  await fits(); await quiet()
+  await page.getByTestId('realm-preview').click()
+  check(await page.evaluate(() => window.__mutations) === 1, 'realm preview still works')
 
   await load('festival')
   const rows = await page.getByTestId('festival-calendar').locator(':scope > button').all()

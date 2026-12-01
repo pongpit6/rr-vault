@@ -2,9 +2,8 @@ import EffectTags from '../components/EffectTags'
 import { coreOpen, mapUnlocked } from '../lib/farm'
 import { MAP_BY_ID } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
-import { LoreBlock } from '../components/Lore'
+import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
-import PixelSummary from '../components/PixelSummary'
 import { useState } from 'react'
 import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
@@ -220,21 +219,34 @@ function PartyTab({ rpg }) {
       <PartyGrid rpg={rpg} />
       <ParallelCard rpg={rpg} />
       <ShadowCard rpg={rpg} />
-      {rpg.growth?.pet && (
-        <section className="px-card p-3.5 flex items-center gap-3" data-testid="growth-pet">
-          <div className="w-14 h-14 grid place-items-center border-2 border-slate-800 bg-amber-50 shrink-0"><Portrait sprite={rpg.pet.sprite} size={[30, 38, 48][rpg.growth.pet.stage - 1]} /></div>
-          <div className="flex-1 min-w-0 text-sm"><b>{rpg.pet.name}</b> <span className="px-font text-[8px] text-amber-600">{'★'.repeat(rpg.growth.pet.stage)}{'☆'.repeat(3 - rpg.growth.pet.stage)}</span>
-            <div className="flex gap-1.5 my-1">{[1, 2, 3].map((n) => <div key={n} className={`px-inner p-0.5 ${n === rpg.growth.pet.stage ? 'ring-2 ring-amber-400' : ''}`}><Portrait sprite={`${rpg.pet.sprite}_${n}`} size={30} dim={n > rpg.growth.pet.stage} /></div>)}</div>
-            <EffectTags hunt look className="!mb-1 mt-1" />
-            {rpg.petPerk?.text && <div className="text-[11px] font-semibold text-emerald-700" data-testid="pet-perk"><PxIcon name="Swords" size={11} /> ช่วยล่า: {rpg.petPerk.text}</div>}
-            <div className="text-[11px] text-slate-500">โตตามความสม่ำเสมอ: ทำนิสัยมาแล้ว {rpg.growth.pet.days} วัน{rpg.growth.pet.nextAt ? ` · โตขั้นถัดไปที่ ${rpg.growth.pet.nextAt} วัน` : ' · โตเต็มวัยแล้ว'}</div>
-            <LoreBlock category="pets" id={rpg.pet.id} />
-            <LoreBlock category="petStages" id={`${rpg.pet.id}:${rpg.growth.pet.stage}`} title="เรื่องของร่างปัจจุบัน" />
-          </div>
-        </section>
-      )}
+      {rpg.growth?.pet && <PetCard rpg={rpg} />}
       <div className="text-[11px] text-slate-400 px-1">สมาชิกที่เข้าร่วมแล้วจะยืนอยู่ในฉากและช่วยกันสู้ แตะตัวละครในฉากเพื่อให้พูดได้</div>
     </div>
+  )
+}
+
+/** pet: perk up front; tap a stage to read that stage's story in place; one button for the pet's own story */
+function PetCard({ rpg }) {
+  const st = rpg.growth.pet.stage
+  const [v, setV] = useState(st)
+  return (
+    <section className="px-card p-3.5" data-testid="growth-pet">
+      <div className="flex items-start gap-3">
+        <div className="w-14 h-14 grid place-items-center border-2 border-slate-800 bg-amber-50 shrink-0"><Portrait sprite={rpg.pet.sprite} size={[30, 38, 48][st - 1]} /></div>
+        <div className="flex-1 min-w-0 text-sm">
+          <div className="flex items-center gap-1.5"><b>{rpg.pet.name}</b> <span className="px-font text-[8px] text-amber-600">{'★'.repeat(st)}{'☆'.repeat(3 - st)}</span>
+            <span className="ml-auto"><LoreButton category="pets" id={rpg.pet.id} title={rpg.pet.name} art={<Portrait sprite={rpg.pet.sprite} size={56} />} icon /></span></div>
+          <EffectTags hunt look className="!mb-1 mt-1" />
+          {rpg.petPerk?.text && <div className="text-[11px] font-semibold text-emerald-700" data-testid="pet-perk"><PxIcon name="Swords" size={11} /> ช่วยล่า: {rpg.petPerk.text}</div>}
+          <div className="text-[11px] text-slate-500">โตตามความสม่ำเสมอ: ทำนิสัยมาแล้ว {rpg.growth.pet.days} วัน{rpg.growth.pet.nextAt ? ` · โตขั้นถัดไปที่ ${rpg.growth.pet.nextAt} วัน` : ' · โตเต็มวัยแล้ว'}</div>
+        </div>
+      </div>
+      <div className="flex gap-1.5 mt-2" role="tablist" aria-label="ร่างของสัตว์เลี้ยง">{[1, 2, 3].map((n) => (
+        <button key={n} type="button" role="tab" aria-selected={v === n} onClick={() => setV(n)} data-testid={`pet-stage-${n}`}
+          className={`px-inner p-1 flex-1 flex items-center gap-1 justify-center text-[10px] ${v === n ? 'ring-2 ring-amber-400 bg-amber-50 font-bold' : ''}`}>
+          <Portrait sprite={`${rpg.pet.sprite}_${n}`} size={28} dim={n > st} />{n > st ? <Lock size={10} /> : n === st ? 'ตอนนี้' : `ร่าง ${n}`}</button>))}</div>
+      <LoreBlock key={v} category="petStages" id={`${rpg.pet.id}:${v}`} title={v === st ? 'เรื่องของร่างปัจจุบัน' : `เรื่องของร่าง ${v}${v > st ? ' (ยังไม่ถึง)' : ''}`} />
+    </section>
   )
 }
 
@@ -318,16 +330,35 @@ function GearList({ rpg }) {
               <b>ตีบวก +{n}</b> · {ENH_FX[g.slot]} +{n}%
               <div className="text-slate-600">{st ? `ต่อไป +${n + 1}: โอกาส ${Math.round(st.p * 100)}% · คริสตัล ${st.c} · ${st.fiat} FIAT${st.down ? ' · พลาดลด 1 ขั้น' : ''}` : 'ตีบวกสูงสุดแล้ว'}</div>
               <div className="text-[10px] text-slate-500">ไม่มีแตก · ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น</div>
-              {st && <button className="px-btn w-full justify-center" disabled={(bag.mcrystal || 0) < st.c || rpg.fiat < st.fiat} onClick={() => { const r = rpg.enhance(g.slot); if (r) showToast(r.ok ? `สำเร็จ! ${g.name} +${r.to}` : `ไม่สำเร็จ${r.to < r.from ? ` ลดเหลือ +${r.to}` : ''}`) }} data-testid="enh-go">ตีบวก</button>}
+              {st && <button className={`px-btn w-full justify-center ${(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat ? 'ready' : ''}`} disabled={(bag.mcrystal || 0) < st.c || rpg.fiat < st.fiat} onClick={() => { const r = rpg.enhance(g.slot); if (r) showToast(r.ok ? `สำเร็จ! ${g.name} +${r.to}` : `ไม่สำเร็จ${r.to < r.from ? ` ลดเหลือ +${r.to}` : ''}`) }} data-testid="enh-go">{(bag.mcrystal || 0) < st.c ? `คริสตัลไม่พอ (มี ${bag.mcrystal || 0}/${st.c})` : rpg.fiat < st.fiat ? `FIAT ไม่พอ (ขาด ${st.fiat - rpg.fiat})` : `ตีบวกเป็น +${n + 1} ✓`}</button>}
             </div>
-            <LoreBlock category="gear" id={`${g.slot}:${g.tier}`} />
-            <details className="mt-2 text-xs"><PixelSummary className="py-2 text-slate-500">ที่มาของอุปกรณ์ขั้นอื่น</PixelSummary>
-              {GEAR_TIERS.map((tier, index) => index !== g.tier && <LoreBlock key={tier.name} category="gear" id={`${g.slot}:${index}`} title={g.names[index]} />)}
-            </details>
+            <GearTiers g={g} />
           </div>
         </Sheet>
       )}
     </Section>
+  )
+}
+
+/** the 5 tiers of one gear piece as pictures; tap one to see how it is earned and its story, all in one place */
+function GearTiers({ g }) {
+  const [v, setV] = useState(g.tier)
+  const th = g.th[v], fmtTh = g.unit === 'money' ? money(th, { decimals: false }) : g.unit === 'months' ? `${th} เดือน` : g.unit === 'days' ? `${th} วัน` : `${th} คะแนน`
+  return (
+    <div className="space-y-1.5" data-testid="gear-tiers">
+      <div className="text-[11px] font-bold">ทุกขั้นของ{g.label} · แตะรูปเพื่อดู</div>
+      <div className="grid grid-cols-5 gap-1">{GEAR_TIERS.map((t, i) => (
+        <button key={i} type="button" onClick={() => setV(i)} aria-pressed={v === i} data-testid={`gear-tier-${i}`}
+          className={`px-inner p-1 grid place-items-center relative ${v === i ? 'ring-2 ring-amber-400' : ''} ${i <= g.tier ? '' : 'bg-slate-50'}`} title={g.names[i]}>
+          <span style={{ filter: i > g.tier ? 'grayscale(1)' : undefined, opacity: i > g.tier ? 0.5 : 1 }}><GearIcon slot={g.slot} tier={i} size={30} /></span>
+          <span className="text-[8px] font-bold mt-0.5" style={{ color: i <= g.tier ? t.color : '#94a3b8' }}>{i === g.tier ? 'ตอนนี้' : i < g.tier ? '✓' : t.name}</span>
+        </button>))}</div>
+      <div className="px-inner p-2">
+        <div className="text-xs font-bold">{g.names[v]} <span className="font-normal text-[10px]" style={{ color: GEAR_TIERS[v].color }}>· ขั้น{GEAR_TIERS[v].name}</span></div>
+        <div className="text-[11px] text-slate-600" data-testid="gear-tier-how">{v <= g.tier ? (v === g.tier ? 'ขั้นที่ใช้อยู่ตอนนี้' : 'ผ่านขั้นนี้มาแล้ว') : v === g.tier + 1 ? `ได้เมื่อ: ${g.toNext}` : `ได้เมื่อ${g.how}ถึง ${fmtTh}`}</div>
+        <LoreBlock key={v} category="gear" id={`${g.slot}:${v}`} />
+      </div>
+    </div>
   )
 }
 
@@ -377,36 +408,49 @@ function ShopTab({ rpg }) {
 /* ---------------- world map ---------------- */
 function MapTab({ rpg, onPreview, privacy }) {
   const net = rpg.realmNet ?? rpg.vault.summary.net
+  const [sel, setSel] = useState(null)
+  const cur = rpg.realm.tier, next = REALMS[cur + 1]
+  const prev = REALMS[cur]
+  const base = Math.max(prev.min, 0), pct = !next ? 1 : next.min > base ? Math.max(0, Math.min(1, (net - base) / (next.min - base))) : 0
+  const left = (r) => privacy ? '฿•••' : money(r.min - net, { decimals: false })
+  const need = (r) => Number.isFinite(r.min) ? `${money(r.min, { decimals: false })}+` : 'ติดลบ'
+  const R = sel != null && REALMS[sel]
   return (
-    <div className="space-y-0">
+    <div className="space-y-3" data-testid="realm-tab">
       <IslandAtlas open={(id) => id === 'town' || (id === 'core' ? coreOpen(rpg.farm) : !!MAP_BY_ID[id] && mapUnlocked(MAP_BY_ID[id], { level: rpg.level, realmTier: rpg.realm.tier }).ok)} />
-      <div className="text-[11px] text-slate-500 mb-2 px-1">ดูเส้นทางที่กิลด์สำรวจบนทวีปได้ด้านบน ส่วนภาพด้านล่างคือระดับการเติบโตของเมืองตามมูลค่าสุทธิสูงสุด ตลาดลงชั่วคราวจะไม่ทำให้ถอยกลับ · ฉากเปลี่ยนตามเวลาจริง เช้า กลางวัน เย็น และกลางคืน</div>
-      {[...REALMS].reverse().map((r, i, arr) => {
-        const here = r.tier === rpg.realm.tier
-        const reached = r.tier <= rpg.realm.tier
-        const prev = REALMS[r.tier - 1]
-        const pct = here || reached ? 1 : prev && Number.isFinite(prev.min) ? Math.max(0, (net - Math.max(prev.min, 0)) / (r.min - Math.max(prev.min, 0))) : 0
-        return (
-          <div key={r.tier}>
-            <section className={`px-card p-3.5 ${here ? 'ring-2 ring-teal-500' : ''} ${reached ? '' : 'bg-slate-50'}`}>
-              <div className="flex items-start gap-3">
-                <div className={`w-11 h-11 grid place-items-center shrink-0 border-2 border-slate-800 font-bold ${here ? 'bg-teal-500 text-white' : reached ? 'bg-teal-100' : 'bg-slate-200 text-slate-500'}`}>{reached ? (here ? <MapPin size={18} /> : <Check size={18} />) : <Lock size={16} />}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2"><span className="font-bold">{r.name}</span><span className="px-font text-[8px] text-slate-400">{r.en.toUpperCase()}</span></div>
-                  <div className="text-xs text-slate-500">{Number.isFinite(r.min) ? `มูลค่าสุทธิ ${money(r.min, { decimals: false })} ขึ้นไป` : 'มูลค่าสุทธิติดลบ'}{here && ' · คุณอยู่ที่นี่'}</div>
-                  <div className="text-xs text-slate-600 mt-1">{REALM_INFO[r.tier]}</div>
-                  <LoreBlock category="realms" id={r.tier} />
-                  {!reached && (
-                    <div className="mt-2"><Bar pct={pct} /><div className="text-[11px] text-slate-500 mt-1">อีก {privacy ? '฿•••' : money(r.min - net, { decimals: false })} จะถึงระดับดินแดนนี้</div></div>
-                  )}
-                </div>
-              </div>
-              {!here && <button onClick={() => onPreview(r.tier)} className="mt-2.5 w-full py-1.5 text-xs font-semibold border-2 border-slate-800 bg-white flex items-center justify-center gap-1.5"><Eye size={13} /> ดูตัวอย่างดินแดนนี้</button>}
-            </section>
-            {i < arr.length - 1 && <div className="h-4 w-1 bg-slate-300 ml-8" />}
-          </div>
-        )
-      })}
+      <section className="px-card p-3 space-y-2.5" data-testid="realm-ladder">
+        <div className="flex items-center gap-2"><Castle size={16} /><b className="text-sm flex-1">ระดับดินแดน</b><span className="text-[10px] text-slate-500">ตามมูลค่าสุทธิสูงสุด · ไม่ถอยกลับ</span></div>
+        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${REALMS.length}, minmax(0,1fr))` }}>{REALMS.map((r) => {
+          const here = r.tier === cur, done = r.tier < cur
+          return <button key={r.tier} type="button" onClick={() => setSel(r.tier)} data-testid={`realm-step-${r.tier}`}
+            className={`px-inner p-1 text-center min-w-0 ${here ? 'ring-2 ring-teal-500 bg-teal-50' : done ? 'bg-teal-50/40' : 'bg-slate-50'}`}>
+            <div className={`w-6 h-6 mx-auto grid place-items-center border-2 border-slate-800 ${here ? 'bg-teal-500 text-white' : done ? 'bg-teal-100' : 'bg-slate-200 text-slate-500'}`}>{here ? <MapPin size={12} /> : done ? <Check size={12} /> : <Lock size={11} />}</div>
+            <div className={`text-[9px] leading-tight mt-0.5 truncate ${here ? 'font-bold' : 'text-slate-500'}`}>{r.name}</div>
+          </button>
+        })}</div>
+        <div className="px-inner p-2.5" data-testid="realm-current">
+          <div className="flex items-center gap-2"><b>{REALMS[cur].name}</b><span className="px-font text-[8px] text-slate-400">{REALMS[cur].en.toUpperCase()}</span><span className="ml-auto text-[10px] bg-teal-500 text-white px-1.5">คุณอยู่ที่นี่</span></div>
+          <div className="text-xs text-slate-600 mt-1">{REALM_INFO[cur]}</div>
+          {next ? <div className="mt-2"><Bar pct={pct} /><div className="text-[11px] text-slate-500 mt-1">อีก {left(next)} จะถึง “{next.name}”</div></div> : <div className="text-[11px] text-amber-700 mt-1">ถึงดินแดนสูงสุดแล้ว</div>}
+          <LoreBlock category="realms" id={cur} />
+        </div>
+        <div className="space-y-1">{[...REALMS].reverse().filter((r) => r.tier !== cur).map((r) => (
+          <button key={r.tier} type="button" onClick={() => setSel(r.tier)} className="w-full px-inner px-2 py-1.5 flex items-center gap-2 text-left text-xs" data-testid={`realm-row-${r.tier}`}>
+            {r.tier < cur ? <Check size={13} className="text-teal-600 shrink-0" /> : <Lock size={12} className="text-slate-400 shrink-0" />}
+            <b className={`flex-1 truncate ${r.tier > cur ? 'text-slate-500' : ''}`}>{r.name}</b>
+            <span className="text-[10px] text-slate-500 shrink-0">{r.tier > cur ? `อีก ${left(r)}` : `ผ่านแล้ว · ${need(r)}`}</span>
+            <span className="text-slate-400 shrink-0 font-bold" aria-hidden>›</span>
+          </button>))}</div>
+        <div className="text-[10px] text-slate-400">ฉากเมืองเปลี่ยนตามดินแดนและตามเวลาจริง เช้า กลางวัน เย็น และกลางคืน · แตะดินแดนเพื่อดูรายละเอียดและตัวอย่างฉาก</div>
+      </section>
+      {R && <Sheet open onClose={() => setSel(null)} title={R.name}>
+        <div className="space-y-2 text-xs" data-testid="realm-sheet">
+          <div className="text-slate-500">มูลค่าสุทธิ {Number.isFinite(R.min) ? `${money(R.min, { decimals: false })} ขึ้นไป` : 'ติดลบ'}{R.tier === cur ? ' · คุณอยู่ที่นี่' : R.tier > cur ? ` · อีก ${left(R)}` : ' · ผ่านแล้ว'}</div>
+          <div className="text-slate-700">{REALM_INFO[R.tier]}</div>
+          <LoreBlock category="realms" id={R.tier} defaultOpen />
+          {R.tier !== cur && <button onClick={() => { setSel(null); onPreview(R.tier) }} className="px-btn w-full justify-center" data-testid="realm-preview"><Eye size={13} /> ดูตัวอย่างฉากดินแดนนี้</button>}
+        </div>
+      </Sheet>}
     </div>
   )
 }

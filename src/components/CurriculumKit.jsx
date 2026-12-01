@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Volume2, Lock, Check } from './px'
 import { PxIcon, FlagImg } from './px'
 import { Button, Sheet } from './ui'
@@ -15,7 +15,7 @@ import {
 
 const V = () => useStore.getState().items.vocab?.data || {}
 /** read aloud: Japanese/Chinese markup is spoken by its reading */
-const say = (t, lang) => speak(lang === 'zh' ? rubyPlain(t) : rubyKana(t), lang)
+const say = (t, lang, slow) => speak(lang === 'zh' ? rubyPlain(t) : rubyKana(t), lang, slow)
 /** text with optional ruby (furigana / pinyin) — toggled in the lesson header */
 export function Tx({ t }) {
   const on = useStore((s) => s.items.vocab?.data?.pathPrefs?.furi !== false)
@@ -302,50 +302,36 @@ function StepThree({ H, lang, l, p, onDone, onBack }) {
             {r.lv.map((t, n) => <button key={n} onClick={() => setSelf((s) => ({ ...s, [r.k]: n }))} data-testid={`rub-${r.k}-${n}`} className={`w-full text-left text-[11px] px-2 py-1 rounded border ${self[r.k] === n ? 'border-slate-900 bg-slate-100 font-semibold' : 'border-slate-200'}`}>{n} · {t}</button>)}
           </div>
         ))}
-        <div className="text-[11px] text-slate-500">การออกเสียง: ยังไม่ประเมิน (ฟังเสียงที่อัดไว้เทียบกับตัวอย่างเอง)</div>
+        <div className="text-[11px] text-slate-500">การออกเสียง: ยังไม่ประเมิน (ฟังตัวอย่างแล้วพูดตามเทียบเอง)</div>
         <Button className="w-full" disabled={self.t == null || self.i == null} onClick={finish} data-testid="s3-finish">บันทึกผล</Button>
       </div>}
     </StepFrame>
   )
 }
 
-/** listen → repeat (record and compare) → answer the open prompt. Pronunciation is never auto-graded. */
+/** listen → say it aloud (normal or slow audio, tick each line) → answer the open prompt aloud. No microphone: works on every device. */
 function SpeakPart({ lang, speak: sp, onDone }) {
-  const [rec, setRec] = useState(null)
-  const [url, setUrl] = useState(null)
-  const [heard, setHeard] = useState('')
-  const mr = useRef(null)
-  const canRec = typeof window !== 'undefined' && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia
-  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
-  const start = async () => {
-    try {
-      const st = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const m = new MediaRecorder(st), chunks = []
-      m.ondataavailable = (e) => chunks.push(e.data)
-      m.onstop = () => { setUrl(URL.createObjectURL(new Blob(chunks, { type: m.mimeType }))); st.getTracks().forEach((t) => t.stop()) }
-      m.start(); mr.current = m; setRec(true)
-    } catch { useStore.getState().showToast('เปิดไมค์ไม่ได้ ข้ามส่วนอัดเสียงได้') }
-  }
-  const stop = () => { mr.current?.stop(); setRec(false) }
-  const listen = () => {
-    try {
-      const r = new SR(); r.lang = LANGS[lang]?.voice || 'en-US'; r.interimResults = false
-      r.onresult = (e) => setHeard(e.results[0][0].transcript); r.onerror = () => setHeard('(ฟังไม่ได้ ลองใหม่)'); r.start()
-    } catch { setHeard('(เครื่องนี้ไม่รองรับ)') }
-  }
+  const [done, setDone] = useState({})
+  const [said, setSaid] = useState(false)
+  const n = sp.repeat.filter((t) => done[t]).length
   return (
     <div className="space-y-2" data-testid="s3-speak">
-      <div className="px-inner p-2 text-xs"><b>พูดตาม:</b> กดฟังทีละประโยคแล้วพูดตามช้า ๆ</div>
-      {sp.repeat.map((t) => <div key={t} className="flex items-center gap-2 text-sm"><button onClick={() => say(t, lang)} aria-label="ฟัง"><Volume2 size={16} /></button><Tx t={t} /></div>)}
-      <div className="px-inner p-2 text-xs"><b>พูดเอง:</b> {sp.prompt}</div>
-      <div className="flex gap-2 flex-wrap">
-        {canRec && (rec ? <Button onClick={stop} data-testid="rec-stop">หยุดอัด</Button> : <Button variant="ghost" onClick={start} data-testid="rec-start">อัดเสียงตัวเอง</Button>)}
-        {url && <audio src={url} controls className="h-8" />}
-        {SR && <Button variant="ghost" onClick={listen}>ให้เครื่องลองฟัง</Button>}
-      </div>
-      {heard && <div className="text-[11px]">เครื่องได้ยินว่า: <b>{heard}</b> <span className="text-slate-500">(ใช้เช็กว่าพูดคำครบ ไม่ใช่คะแนนสำเนียง)</span></div>}
-      <details className="text-xs"><summary className="cursor-pointer">ดูตัวอย่างคำตอบ</summary><div className="mt-1 flex items-start gap-1"><button onClick={() => say(sp.model, lang)}><Volume2 size={14} /></button><Tx t={sp.model} /></div></details>
-      <Button className="w-full" onClick={onDone} data-testid="s3-tospeakdone">พูดแล้ว ต่อ: เขียน</Button>
+      <div className="px-inner p-2 text-xs"><b>พูดตาม:</b> กดฟัง (หรือฟังช้า) แล้วพูดออกเสียงตามดัง ๆ 2–3 รอบ จากนั้นติ๊กว่าพูดแล้ว</div>
+      {sp.repeat.map((t, i) => (
+        <div key={t} className={`px-inner px-2 py-1.5 flex items-center gap-2 text-sm ${done[t] ? 'bg-emerald-50' : ''}`} data-testid={`say-row-${i}`}>
+          <button type="button" onClick={() => say(t, lang)} aria-label="ฟัง" className="shrink-0"><Volume2 size={16} /></button>
+          <button type="button" onClick={() => say(t, lang, true)} className="shrink-0 text-[10px] font-semibold border border-slate-300 px-1" data-testid={`say-slow-${i}`}>ช้า</button>
+          <span className="flex-1 min-w-0"><Tx t={t} /></span>
+          <button type="button" onClick={() => setDone((d) => ({ ...d, [t]: !d[t] }))} aria-pressed={!!done[t]} data-testid={`said-${i}`}
+            className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 border-2 ${done[t] ? 'bg-emerald-500 border-emerald-700 text-white' : 'border-slate-300 text-slate-500'}`}>{done[t] ? 'พูดแล้ว ✓' : 'พูดแล้ว'}</button>
+        </div>
+      ))}
+      <div className="text-[11px] text-slate-500">พูดตามแล้ว {n}/{sp.repeat.length}</div>
+      <div className="px-inner p-2 text-xs"><b>พูดเอง:</b> {sp.prompt}
+        <div className="text-[11px] text-slate-500 mt-1">ลองพูดคำตอบของคุณออกเสียงก่อน แล้วค่อยเปิดดูตัวอย่าง</div></div>
+      {said ? <div className="px-inner p-2 text-xs" data-testid="speak-model"><b>ตัวอย่างคำตอบ</b><div className="mt-1 flex items-start gap-1"><button onClick={() => say(sp.model, lang)} aria-label="ฟัง"><Volume2 size={14} /></button><button type="button" onClick={() => say(sp.model, lang, true)} className="text-[10px] font-semibold border border-slate-300 px-1">ช้า</button><Tx t={sp.model} /></div></div>
+        : <Button variant="ghost" className="w-full" onClick={() => setSaid(true)} data-testid="speak-reveal">พูดคำตอบแล้ว · ดูตัวอย่าง</Button>}
+      <Button className="w-full" onClick={onDone} data-testid="s3-tospeakdone">ไปต่อ: เขียน</Button>
     </div>
   )
 }

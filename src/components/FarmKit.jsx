@@ -441,13 +441,13 @@ function NpcWorkshop({ rpg, bag, showToast }) {
         {rec.filter((r) => !r.decor).map((r) => <RecipeRow key={r.id} r={r} rpg={rpg} bag={bag} showToast={showToast} />)}
       </div>
       {deco.length > 0 && <>
-        <div className="text-[11px] font-bold mt-3 mb-1.5 flex"><span className="flex-1">ของตกแต่งเมือง</span><span className="text-slate-500 font-normal">มีแล้ว {deco.filter((r) => rpg.town.decor.includes(r.id)).length}/{deco.length} · แตะเพื่อดูวัสดุ</span></div>
-        <div className="grid grid-cols-5 gap-1.5" data-testid="decor-grid">{deco.map((r) => {
-          const done = rpg.town.decor.includes(r.id), ok = !done && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v)
-          return <button key={r.id} onClick={() => setPick(r)} className={`px-inner p-1 text-center relative ${ok ? 'ring-2 ring-emerald-500 bg-emerald-50' : done ? 'bg-amber-50' : ''}`} style={{ opacity: !ok && !done ? 0.55 : 1 }} title={r.name} data-testid={`recipe-${r.id}`}>
-            <div className="grid place-items-center h-8">{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</div>
+        <div className="text-[11px] font-bold mt-3 mb-1.5 flex"><span className="flex-1">ของตกแต่งเมือง</span><span className="text-slate-500 font-normal" data-testid="decor-count">มีแล้ว {deco.filter(isDone).length}/{deco.length} · สร้างได้ {deco.filter((r) => !isDone(r) && can(r.need)).length}</span></div>
+        <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5" data-testid="decor-grid">{deco.map((r) => {
+          const done = isDone(r), ok = !done && can(r.need), miss = done ? 0 : missingOf(r.need, bag)
+          return <button key={r.id} onClick={() => setPick(r)} className={`px-inner p-1 text-center relative ${ok ? 'ring-2 ring-emerald-500 bg-emerald-50' : done ? 'bg-amber-50 ring-1 ring-amber-400' : 'bg-slate-50'}`} title={r.name} data-testid={`recipe-${r.id}`} data-state={done ? 'done' : ok ? 'ready' : 'missing'}>
+            <div className="grid place-items-center h-8" style={{ filter: !ok && !done ? 'grayscale(1)' : undefined, opacity: !ok && !done ? 0.6 : 1 }}>{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</div>
             <div className="text-[9px] truncate">{r.name}</div>
-            {done ? <span className="absolute top-0 right-0.5 text-[10px] text-amber-600 font-bold">✓</span> : ok && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[8px] font-bold bg-emerald-500 text-white px-1">ทำได้</span>}
+            <div className={`text-[9px] font-bold mt-0.5 ${done ? 'bg-amber-400 text-white' : ok ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{done ? 'มีแล้ว ✓' : ok ? 'สร้างได้' : `ขาด ${miss}`}</div>
           </button>
         })}</div>
       </>}
@@ -843,18 +843,21 @@ function SkillRow({ t, rpg }) {
   const showToast = useStore((s) => s.showToast)
   const f = rpg.farm, bag = f.bag || {}, r = f.skills?.[t.id] || 0, c = rankCost(r + 1)
   const pts = (rpg.memberPts?.[t.member] || 0) + rpg.freePts
+  const short = [[c.pts, pts, 'แต้ม'], [c.page, bag.page || 0, 'คัมภีร์'], [c.ink, bag.ink || 0, 'หมึก'], [c.star, bag.star || 0, 'ดาว']].find(([need, have]) => need && have < need)
+  const miss = short ? `ขาด${short[2]} ${short[0] - short[1]}` : ''
   return (
-    <div className="px-inner px-2 py-1.5 flex items-center gap-2" data-testid={`skill-${t.id}`}>
+    <div className={`px-inner px-2 py-1.5 flex items-center gap-2 ${r < 5 && !miss ? 'ring-2 ring-emerald-400' : ''}`} data-testid={`skill-${t.id}`}>
       <Emo k={t.icon} size={30} />
       <div className="flex-1 min-w-0 text-xs">
         <div className="font-semibold text-sm">{t.name} <span className="text-[10px] font-normal text-slate-500">{t.kind === 'chance' ? `สุ่มทำงาน · ใช้ ${t.mana} มานา` : 'ทำงานตลอด'}</span></div>
         <div className="text-slate-700 leading-tight">{r ? t.text(r) : <><span className="text-slate-400">ขั้น 1: </span>{t.text(1)}</>}</div>
         {r > 0 && r < 5 && <div className="text-[10px] text-slate-400 leading-tight">ขั้น {r + 1}: {t.text(r + 1)}</div>}
-        <div className="flex gap-0.5 mt-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}</div>
+        <div className="flex items-center gap-0.5 mt-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}
+          {r < 5 && <span className="ml-1.5 text-[10px] text-slate-500" data-testid={`skill-cost-${t.id}`}>ขั้น {r + 1} ใช้ {[`${c.pts} แต้ม`, c.page && `คัมภีร์ ${c.page}`, c.ink && `หมึก ${c.ink}`, c.star && `ดาว ${c.star}`].filter(Boolean).join(' · ')}</span>}</div>
       </div>
       <LoreButton category="skills" id={t.id} title={t.name} art={<Emo k={t.icon} size={56} />} description={r ? t.text(r) : `ขั้น 1: ${t.text(1)}`} icon />
-      {r < 5 ? <button className="px-btn !py-1 !px-2 text-[11px] shrink-0 leading-tight" disabled={pts < c.pts || (c.page && (bag.page || 0) < c.page) || (c.ink && (bag.ink || 0) < c.ink) || (c.star && (bag.star || 0) < c.star)}
-        onClick={() => showToast(rpg.rankUp(t.id) ? `${t.name} ขั้น ${r + 1}` : 'แต้มหรือวัสดุไม่พอ')}>อัป<br />{c.pts} แต้ม{c.page ? <><br />คัมภีร์ {c.page} หมึก {c.ink}</> : ''}{c.star ? <><br />ดาว 1</> : ''}</button> : <span className="text-[10px] text-amber-700 shrink-0">สูงสุด</span>}
+      {r < 5 ? <button className={`px-btn !py-1 !px-2 text-[11px] shrink-0 leading-tight min-w-[64px] justify-center ${miss ? '' : 'ready'}`} disabled={!!miss} data-testid={`skill-up-${t.id}`}
+        onClick={() => showToast(rpg.rankUp(t.id) ? `${t.name} ขั้น ${r + 1}` : 'แต้มหรือวัสดุไม่พอ')}>{miss ? miss : 'อัป ✓'}</button> : <span className="text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-400 px-1.5 py-0.5 shrink-0">สูงสุด</span>}
     </div>
   )
 }

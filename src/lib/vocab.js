@@ -173,7 +173,7 @@ export function statsFor(vocab, lang, bank = []) {
 }
 
 /* ---------- speech (the phone's own voices, works offline) ---------- */
-export function speak(text, lang = 'en') {
+export function speak(text, lang = 'en', slow = false) {
   try {
     const s = window.speechSynthesis
     if (!s || !text) return false
@@ -182,7 +182,7 @@ export function speak(text, lang = 'en') {
     u.lang = LANGS[lang]?.voice || 'en-US'
     const v = s.getVoices().find((x) => x.lang?.replace('_', '-').startsWith(u.lang)) || s.getVoices().find((x) => x.lang?.startsWith(u.lang.slice(0, 2)))
     if (v) u.voice = v
-    u.rate = lang === 'en' ? 0.9 : 0.8
+    u.rate = (lang === 'en' ? 0.9 : 0.8) * (slow ? 0.65 : 1)
     s.speak(u)
     return true
   } catch { return false }

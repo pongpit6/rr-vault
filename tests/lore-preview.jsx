@@ -29,7 +29,7 @@ if (new URLSearchParams(location.search).get('panel') === 'tarot-today') {
   })
 }
 const party = MEMBERS.map((p, i) => ({ ...p, joined: i !== 2, lv: 4, pct: 0.4, nextText: 'ข้อมูลขั้นถัดไป', color: p.color }))
-const gear = ['weapon', 'armor', 'boots', 'satchel', 'ring'].map((slot) => ({ slot, tier: 1, name: slot, label: slot, tierName: 'เหล็ก', names: ['ไม้', 'เหล็ก', 'เงิน', 'ทองคำ', 'ตำนาน'], how: 'เกณฑ์เดิม', valueText: '10', nextName: 'เงิน', toNext: '20', pct: 0.4 }))
+const gear = ['weapon', 'armor', 'boots', 'satchel', 'ring'].map((slot) => ({ slot, tier: 1, name: slot, label: slot, tierName: 'เหล็ก', names: ['ไม้', 'เหล็ก', 'เงิน', 'ทองคำ', 'ตำนาน'], how: 'เกณฑ์เดิม', th: [0, 10, 20, 30, 40], unit: 'days', valueText: '10', nextName: 'เงิน', toNext: '20', pct: 0.4 }))
 const rpg = {
   outfit: outfitOf(10), condition: null, title: 'นักสะสม', skin: null, level: 10,
   pet: { id: 'pet_fox', name: 'จิ้งจอกมิ้นต์', sprite: 'pet_fox' }, growth: { pet: { stage: 2, days: 20, nextAt: 30 } },

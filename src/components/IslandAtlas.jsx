@@ -29,28 +29,27 @@ export default function IslandAtlas({ open: isOpen = () => true }) {
     <section className="px-card p-3 mb-3" data-testid="island-atlas">
       <div className="flex items-center gap-2 mb-1"><PxIcon name="Map" size={18} /><b className="text-sm flex-1">WORLD MAP · แผนที่ทวีป</b></div>
       <p className="text-[11px] text-slate-500 mb-2">ชี้หรือแตะจุดบนแผนที่เพื่อดูฉากของที่นั้น แตะอีกครั้งเพื่ออ่านเรื่อง · จุดสีเทาคือที่ที่ปาร์ตี้ยังไปไม่ถึง</p>
-      <div className="relative border-2 border-slate-800 select-none" style={{ aspectRatio: '384 / 240' }} onMouseLeave={() => setHover(null)} data-testid="world-map">
+      <div className="relative border-2 border-slate-800 select-none" style={{ aspectRatio: '384 / 240' }} data-testid="world-map">
         <img src="./sprites/world_map.png" alt="แผนที่ทวีป" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} draggable={false} />
         {PLACES.map((p) => {
           const [x, y] = PIN[p.id], ok = isOpen(p.id), on = hover === p.id
           return (
-            <button type="button" key={p.id} onMouseEnter={() => setHover(p.id)} onFocus={() => setHover(p.id)} onClick={() => tap(p)}
+            <button type="button" key={p.id} onMouseEnter={() => setHover(p.id)} onFocus={(e) => { if (e.target.matches(':focus-visible')) setHover(p.id) }} onClick={() => tap(p)}
               className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center" style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: on ? 20 : 10 }} aria-label={p.name} data-testid={'atlas-' + p.id}>
               <span className={`${on ? '' : 'hidden sm:block'} text-[9px] sm:text-[10px] font-bold px-1 leading-tight border whitespace-nowrap ${on ? 'bg-amber-300 border-slate-900 text-slate-900' : ok ? 'bg-white/90 border-slate-800 text-slate-800' : 'bg-slate-300/90 border-slate-500 text-slate-500'}`}>{p.name}</span>
               <span className={`w-3 h-3 sm:w-2.5 sm:h-2.5 border-2 border-slate-900 mt-px ${on ? 'bg-amber-400 animate-pulse' : ok ? 'bg-rose-500' : 'bg-slate-400'}`} />
             </button>
           )
         })}
-        {cur && (
-          <div className={`absolute z-30 w-40 sm:w-48 bg-white border-2 border-slate-900 shadow-[3px_3px_0_rgba(15,23,42,.35)] pointer-events-auto`} data-testid="atlas-peek"
-            style={{ left: `${Math.min(Math.max(PIN[cur.id][0] * 100, 22), 78)}%`, top: PIN[cur.id][1] > 0.5 ? 'auto' : `${PIN[cur.id][1] * 100 + 3}%`, bottom: PIN[cur.id][1] > 0.5 ? `${(1 - PIN[cur.id][1]) * 100 + 9}%` : 'auto', transform: 'translateX(-50%)' }}>
-            <img src={art(cur)} alt="" className="w-full h-16 sm:h-20 object-cover border-b-2 border-slate-900" style={{ imageRendering: 'pixelated', filter: isOpen(cur.id) ? 'none' : 'grayscale(1) brightness(.75)' }} />
-            <div className="p-1.5"><div className="text-[11px] font-bold leading-tight">{cur.name}</div><div className="text-[10px] text-slate-500 leading-tight">{cur.location}</div>
-              <button type="button" className="px-more mt-1 !min-h-6" onClick={() => setSelected(cur)} data-testid="atlas-read">อ่านเรื่อง</button></div>
-          </div>
-        )}
       </div>
-      {selected && <Sheet open onClose={() => setSelected(null)} title={selected.name}>
+      <div className="mt-2 px-inner p-1.5 flex items-center gap-2 min-h-[64px]" data-testid={cur ? 'atlas-peek' : 'atlas-peek-empty'} aria-live="polite">
+        {cur ? <>
+          <img src={art(cur)} alt="" className="w-24 h-14 object-cover border-2 border-slate-900 shrink-0" style={{ imageRendering: 'pixelated', filter: isOpen(cur.id) ? 'none' : 'grayscale(1) brightness(.75)' }} />
+          <div className="flex-1 min-w-0"><div className="text-[11px] font-bold leading-tight">{cur.name}{!isOpen(cur.id) && <span className="text-slate-400 font-normal"> · ยังไปไม่ถึง</span>}</div><div className="text-[10px] text-slate-500 leading-tight line-clamp-2">{cur.location}</div></div>
+          <button type="button" className="px-more shrink-0" onClick={() => setSelected(cur)} data-testid="atlas-read">อ่านเรื่อง</button>
+        </> : <div className="text-[11px] text-slate-400 px-1">ชี้หรือแตะจุดบนแผนที่เพื่อดูฉากของที่นั้น</div>}
+      </div>
+      {selected && <Sheet open onClose={() => { setSelected(null); setHover(null) }} title={selected.name}>
         <img src={art(selected)} alt={selected.name} className="w-full h-32 object-cover border-2 border-slate-800 mb-3" style={{ imageRendering: 'pixelated' }} />
         <div className="text-xs text-slate-500">{selected.location}</div>
         <LoreBlock category="places" id={selected.id} defaultOpen />
