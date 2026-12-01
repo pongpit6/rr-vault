@@ -52,6 +52,24 @@ export const NPCS = [
   { id: 'banker', sprite: 'npc_banker', name: 'นักเวทนายธนาคาร', cost: [0, 10], wage: 20, perk: { bankBoost: 100 }, perkText: 'เพดานดอกเบี้ยธนาคาร ×2', line: "ถ้ามีเรื่องบัญชีค้างอยู่เอามาเรียงบนโต๊ะได้ ข้าจะช่วยดูทีละรายการ เริ่มจากฉบับที่ลงวันที่ชัดที่สุดก่อน" },
 ]
 export const NPC_BY_ID = Object.fromEntries(NPCS.map((n) => [n.id, n]))
+/** hired NPCs grow 1→5 with monster trophies (costs in npcQuest.js): each level adds `step` to the perk and `wage` to the daily wage */
+export const NPC_MAX_LV = 5
+export const NPC_UP = {
+  guard: { step: { happy: 3 }, wage: 1, text: (lv) => `ความสุข +${12 + 3 * (lv - 1)}` },
+  fisher: { step: { fiat: 10 }, wage: 2, text: (lv) => `+${35 + 10 * (lv - 1)} FIAT/วัน · ความสุข +3` },
+  baker: { step: { fiat: 10 }, wage: 2, text: (lv) => `+${45 + 10 * (lv - 1)} FIAT/วัน` },
+  bard: { step: { happy: 3 }, wage: 1, text: (lv) => `ความสุข +${18 + 3 * (lv - 1)}` },
+  smith: { step: { discount: 2 }, wage: 2, text: (lv) => `ค่าก่อสร้าง FIAT −${15 + 2 * (lv - 1)}%` },
+  banker: { step: { bankBoost: 25 }, wage: 2, text: (lv) => `เพดานดอกเบี้ยธนาคาร ×${+(2 + 0.25 * (lv - 1)).toFixed(2)}` },
+}
+/** an NPC's perk and wage at its level */
+export function npcAt(id, lv = 1) {
+  const n = NPC_BY_ID[id], U = NPC_UP[id], k = Math.max(1, Math.min(NPC_MAX_LV, lv || 1)) - 1
+  if (!n) return null
+  const perk = { ...n.perk }
+  for (const [key, v] of Object.entries(U?.step || {})) perk[key] = (perk[key] || 0) + v * k
+  return { ...n, lv: k + 1, perk, wage: n.wage + (U?.wage || 0) * k, perkText: U ? U.text(k + 1) : n.perkText }
+}
 // villagers who live in town for free
 /** the workshop villagers (crafting tab, NPC_INFO in farm.js) live in town too; the farmer is already a resident */
 export const WORKSHOP = { smith: 'npc_smith', alchemist: 'npc_alchemist', guild: 'npc_guild', tailor: 'npc_shopgirl', teacher: 'npc_teacher' }
@@ -154,6 +172,7 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   const lvOf = (type) => Math.max(0, ...built.filter((b) => b.type === type).map((b) => b.lv))
   const perk = (type) => { const lv = lvOf(type); return lv ? BUILDINGS[type].perk[lv - 1] : null }
   const npcs = Object.keys(town.npcs || {}).filter((id) => NPC_BY_ID[id])
+  const N = (id) => npcAt(id, town.npcLv?.[id])
   const legacy = Object.keys(data.owned || {}).map((k) => LEGACY_DECO[k]).filter(Boolean)
   const decor = [...new Set([...Object.keys(town.decor || {}), ...legacy])].filter((id) => DECOR_BY_ID[id])
   const skinPerk = skinPerks(data.owned)
@@ -162,7 +181,7 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   const pop = 2 + tenants + npcs.length + RESIDENTS.length
   const happyParts = [['พื้นฐาน', 40]]
   const dh = decor.reduce((s, id) => s + DECOR_BY_ID[id].happy, 0); if (dh) happyParts.push(['ของตกแต่ง', dh])
-  const nh = npcs.reduce((s, id) => s + (NPC_BY_ID[id].perk.happy || 0), 0); if (nh) happyParts.push(['NPC', nh])
+  const nh = npcs.reduce((s, id) => s + (N(id).perk.happy || 0), 0); if (nh) happyParts.push(['NPC', nh])
   if (perk('temple')) happyParts.push(['วัดบนเขา', perk('temple')])
   if (streak) happyParts.push(['บันทึกต่อเนื่อง', Math.min(20, streak)])
   const crowd = Math.max(0, built.filter((b) => b.type === 'house').length - built.filter((b) => b.type !== 'house').length - 1) * 3
@@ -175,16 +194,16 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
 
   const farmFiat = built.filter((b) => b.type === 'farm').reduce((s, b) => s + BUILDINGS.farm.perk[b.lv - 1], 0)
   const mk = perk('market')
-  const npcFiat = npcs.reduce((s, id) => s + (NPC_BY_ID[id].perk.fiat || 0), 0)
-  const wages = npcs.reduce((s, id) => s + (NPC_BY_ID[id].wage || 0), 0)
+  const npcFiat = npcs.reduce((s, id) => s + (N(id).perk.fiat || 0), 0)
+  const wages = npcs.reduce((s, id) => s + (N(id).wage || 0), 0)
   const rentFiat = tenants * HOUSE_RENT
   const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100))
   const bank = perk('bank')
-  const bankBoost = 1 + npcs.reduce((s, id) => s + (NPC_BY_ID[id].perk.bankBoost || 0), 0) / 100
+  const bankBoost = 1 + npcs.reduce((s, id) => s + (N(id).perk.bankBoost || 0), 0) / 100
   const goldChance = 0 // GOLD no longer comes from luck
-  const buildDiscount = npcs.reduce((s, id) => s + (NPC_BY_ID[id].perk.discount || 0), 0)
+  const buildDiscount = npcs.reduce((s, id) => s + (N(id).perk.discount || 0), 0)
   return {
-    town, plots, plotCount, built, npcs, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
+    town, plots, plotCount, built, npcs, npcLv: (id) => N(id)?.lv || 1, npcAt: N, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
     dailyFiat, farmFiat, npcFiat, wages, marketFiat: mk ? mk[0] : 0, shopDiscount: (mk ? mk[1] : 0) + (skinPerk.shopPct || 0), skinPerk,
     bankRate: bank ? bank[0] : 0, bankCap: bank ? Math.round(bank[1] * bankBoost) : 0, goldChance, buildDiscount, rentFiat, habitBoost: (perk('gym') || 0) + (skinPerk.habitPct || 0),
     xpBonus: (perk('library') || 0) + (perk('school') || 0), npcSlots: perk('tavern') || 0, towerGold: perk('tower') || 0, lvOf,

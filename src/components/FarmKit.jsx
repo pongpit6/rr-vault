@@ -20,6 +20,8 @@ import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMo
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
+import ItemIcon from './ItemIcon'
+import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY } from '../lib/npcQuest'
 import { Sheet } from './ui'
 import { LoreBlock, LoreButton } from './Lore'
 import { AWAKE_NEED } from '../lib/legend'
@@ -37,12 +39,6 @@ function Card({ icon: I, title, right, children, testid }) {
       {children}
     </section>
   )
-}
-const ItemIcon = ({ k, size = 28 }) => {
-  const key = itemIcon(k)
-  if (hasPx(key)) return <PxIcon name={key} size={size} />
-  if (k.startsWith('t:')) return <Portrait sprite={`mon_${k.slice(2)}`} size={size} />
-  return <span style={{ fontSize: size * 0.7 }}>📦</span>
 }
 
 const CardIco = ({ size = 14 }) => <PxIcon name="em_card" size={size} />
@@ -378,8 +374,48 @@ function Craft({ rpg }) {
             <button className="px-btn !py-1 text-xs" onClick={() => { const L = rpg.openDiscipline(c); if (L) showToast(`ได้ ${L.fiat} FIAT · แต้มสกิล +${L.points} · หน้าคัมภีร์ ${L.page}${L.star ? ' · ดาวแห่งวินัย 1' : ''}`) }}>เปิด</button></div>
         )) : <div className="text-sm text-slate-400">ยังไม่มีหีบรอเปิด</div>}
       </Card>
+      <QuestBoard rpg={rpg} bag={bag} showToast={showToast} />
       <NpcWorkshop rpg={rpg} bag={bag} showToast={showToast} />
     </div>
+  )
+}
+
+const QBoardIco = ({ size = 16 }) => <PxIcon name="qb_board" size={size + 4} />
+/** workshop quests: hand in monster trophies (elite and boss ones above all) for rare rewards; weekly ones renew every Monday */
+function QuestBoard({ rpg, bag, showToast }) {
+  const Q = rpg.npcQuests || { story: [], weekly: [] }
+  const [tab, setTab] = useState('weekly'), [sel, setSel] = useState(null)
+  const list = (tab === 'weekly' ? Q.weekly : Q.story).slice().sort((a, b) => (a.done ? 2 : a.ready ? 0 : 1) - (b.done ? 2 : b.ready ? 0 : 1))
+  const ready = [...Q.weekly, ...Q.story].filter((q) => q.ready).length
+  const q = sel && [...Q.weekly, ...Q.story].find((x) => x.id === sel)
+  return (
+    <Card icon={QBoardIco} title="QUEST BOARD · กระดานเควส" testid="quest-board" right={<span className="text-[11px]">ส่งได้ {ready}</span>}>
+      <EffectTags hunt town note="ใช้ของจากมอนสเตอร์ (โดยเฉพาะหัวหน้าและบอส) แลกของหายาก" />
+      <div className="flex gap-1.5 mb-2">{[['weekly', `ประจำสัปดาห์ ${Q.weekly.filter((x) => x.done).length}/${Q.weekly.length}`, 'qb_week'], ['story', `เนื้อเรื่อง ${Q.story.filter((x) => x.done).length}/${Q.story.length}`, 'qb_scroll']].map(([id, label, ic]) => (
+        <button key={id} type="button" onClick={() => setTab(id)} className={`px-tab flex-1 justify-center !text-xs ${tab === id ? 'on' : ''}`} data-testid={`quest-tab-${id}`}><PxIcon name={ic} size={16} />{label}</button>))}</div>
+      {tab === 'weekly' && <div className="text-[10px] text-slate-500 mb-1.5">เปลี่ยนชุดใหม่ทุกวันจันทร์ · มาจากแผนที่ที่ไปได้แล้ว</div>}
+      {tab === 'story' && !list.length && <div className="text-xs text-slate-400">ปลดแผนที่ก่อน แล้วชาวเมืองจะมีเรื่องขอให้ช่วย</div>}
+      <div className="space-y-1.5">{list.map((x) => (
+        <button key={x.id} type="button" onClick={() => setSel(x.id)} data-testid={`quest-${x.id}`} data-state={x.done ? 'done' : x.ready ? 'ready' : 'missing'}
+          className={`w-full px-inner px-2 py-1.5 flex items-center gap-2 text-left ${x.ready ? 'ring-2 ring-emerald-400' : x.done ? 'bg-amber-50' : ''}`}>
+          <Portrait sprite={x.giver} size={30} />
+          <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{x.name}</div>
+            <div className="flex items-center gap-1 flex-wrap mt-0.5">{Object.entries(x.need).map(([k, v]) => <span key={k} className={`inline-flex items-center gap-0.5 text-[10px] ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-slate-500'}`}><ItemIcon k={k} size={16} />{Math.min(bag[k] || 0, v)}/{v}</span>)}</div>
+            <div className="text-[10px] text-amber-700 truncate">รางวัล: {rewardText(x.reward)}</div></div>
+          <span className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${x.done ? 'bg-amber-400 text-white' : x.ready ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{x.done ? <><PxIcon name="qb_stamp" size={12} /> ส่งแล้ว</> : x.ready ? 'ส่งได้ ✓' : `ขาด ${missingN(x.need, bag)}`}</span>
+        </button>))}</div>
+      {q && <Sheet open onClose={() => setSel(null)} title={q.name}>
+        <div className="space-y-2 text-xs" data-testid="quest-sheet">
+          <div className="flex items-center gap-2"><Portrait sprite={q.giver} size={48} /><div><b>{QUEST_GIVERS[q.giver]}</b><div className="text-slate-500">{MAP_BY_ID[q.map]?.name}</div></div></div>
+          {q.why && <div className="italic text-slate-600">“{q.why}”</div>}
+          <div className="grid grid-cols-2 gap-1">{Object.entries(q.need).map(([k, v]) => { const have = bag[k] || 0; return (
+            <div key={k} className={`flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b></div>) })}</div>
+          <div className="text-amber-700 font-semibold">รางวัล: {rewardText(q.reward)}</div>
+          {q.done ? <div className="text-amber-700 font-bold">ส่งแล้ว ✓</div>
+            : <button className={`px-btn w-full justify-center ${q.ready ? 'ready' : ''}`} disabled={!q.ready} data-testid="quest-go" onClick={() => { if (rpg.turnInQuest(q)) { showToast(`ส่งเควส “${q.name}” แล้ว · ${rewardText(q.reward)}`); setSel(null) } }}>{q.ready ? 'ส่งของ ✓' : `ขาดของอีก ${missingN(q.need, bag)} ชิ้น`}</button>}
+        </div>
+      </Sheet>}
+    </Card>
   )
 }
 
@@ -542,7 +578,7 @@ const ItemTile = ({ k, n, known, onOpen }) => (
   </button>
 )
 const MonTile = ({ x, dex, gdex, onOpen }) => (
-  <button onClick={() => onOpen(x)} className="px-inner p-1 text-center" title={dex[x.id] ? x.name : '???'} data-testid={`dex-${x.id}`}><div className="relative"><Portrait sprite={`mon_${x.id}`} size={44} dim={!dex[x.id]} />{gdex[x.id] > 0 && <span className="absolute -top-1 -right-1" title="เคยเจอตัวเรืองแสง"><Emo k="em_glow" size={14} /></span>}</div><div className="text-[9px] truncate">{dex[x.id] ? x.name : '???'}</div></button>
+  <button onClick={() => onOpen(x)} className="px-inner p-1 text-center" title={dex[x.id] ? x.name : '???'} data-testid={`dex-${x.id}`}><div className="relative"><Portrait sprite={`mon_${x.id}`} size={44} dim={!dex[x.id]} />{gdex[x.id] > 0 && <span className="absolute -top-1 -right-1" title="เคยเจอตัวเรืองแสง"><Emo k="em_glow" size={14} /></span>}{masteryOf(x, dex[x.id] || 0).tier > 0 && <span className="absolute -bottom-1 -left-1"><MasteryBadge tier={masteryOf(x, dex[x.id] || 0).tier} /></span>}</div><div className="text-[9px] truncate">{dex[x.id] ? x.name : '???'}</div></button>
 )
 
 function Dex({ rpg }) {
@@ -675,6 +711,21 @@ function MonAnim({ id, glow, size, dim }) {
   return <div className={moving ? 'card-anim' : ''} data-testid="mon-anim" style={{ width: size, height: size, backgroundImage: `url(./sprites/${name}${moving ? '_anim' : ''}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', imageRendering: 'pixelated', transform: mirrorMon(id, glow) ? 'scaleX(-1)' : undefined, filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
 }
 
+/** hunting mastery of one monster: kills toward 100 / 500 / 1000 (less for elites and bosses), each tier = more power against it + a little EXP */
+export const MasteryBadge = ({ tier, size = 14 }) => tier ? <PxIcon name={`ms_${tier}`} size={size} title={`ความเชี่ยวชาญขั้น${MASTERY_NAME[tier]}`} /> : null
+function MasteryBox({ mon, kills }) {
+  const m = masteryOf(mon, kills), T = MASTERY[mon.kind] || MASTERY.normal, prev = m.tier ? T[m.tier - 1] : 0
+  return (
+    <div className={`px-inner p-2 text-xs ${m.tier ? 'bg-amber-50' : ''}`} data-testid="mastery">
+      <div className="flex items-center gap-1.5"><b className="flex-1">ความเชี่ยวชาญการล่า</b>{m.tier ? <><MasteryBadge tier={m.tier} size={18} /><span className="font-bold text-amber-700">ขั้น{MASTERY_NAME[m.tier]}</span></> : <span className="text-slate-400">ยังไม่มีขั้น</span>}</div>
+      {m.tier > 0 && <div className="text-emerald-700 font-semibold">เจอตัวนี้: ทีมแรงขึ้น +{m.power}% · EXP +{m.xp}%</div>}
+      {m.next ? <><div className="px-xp !h-2 mt-1"><div style={{ width: `${Math.min(1, (kills - prev) / (m.next - prev)) * 100}%`, background: '#f59e0b' }} /></div>
+        <div className="text-[11px] text-slate-500 mt-0.5">ล่าแล้ว {kills.toLocaleString()}/{m.next.toLocaleString()} → ขั้น{MASTERY_NAME[m.tier + 1]}: แรงขึ้น +{MASTERY_FX[m.tier + 1].power}% · EXP +{MASTERY_FX[m.tier + 1].xp}%</div></>
+        : <div className="text-[11px] text-amber-700">ขั้นสูงสุดแล้ว</div>}
+      <div className="text-[10px] text-slate-400 mt-0.5">เกณฑ์{mon.kind === 'normal' ? '' : ` (${KIND_TH[mon.kind]}เจอน้อยกว่า)`}: {T.map((x) => x.toLocaleString()).join(' / ')} ตัว · ผลใช้เฉพาะตัวนี้</div>
+    </div>
+  )
+}
 function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
   const [form, setForm] = useState('normal')
   useEffect(() => setForm('normal'), [mon?.id])
@@ -701,6 +752,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             {!g && glow > 0 && <div className="text-amber-600 flex items-center gap-1"><Emo k="em_glow" size={14} /> เจอตัวเรืองแสง <b>{glow}</b> ครั้ง</div>}
           </div>
         </div>
+        {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
         {g ? <>
           <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div>{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div>
           <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">{map.name} ยามราตรี</div>{MAP_NIGHT[map.id]}</div>

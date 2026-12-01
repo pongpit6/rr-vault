@@ -248,7 +248,8 @@ export function partyPower({ level, gear = [], party = [], skills = {}, traces =
 }
 const rnd = () => Math.random()
 /** chance to beat one monster with this power (relics, enhanced armor and shadows help) */
-export function winChance(power, mon, fx = {}) {
+export function winChance(power0, mon, fx = {}) {
+  const power = power0 * (1 + (fx.mastery?.[mon.id]?.power || 0) / 100) // hunting mastery of this monster (npcQuest.js)
   const mp = monPower(mon) * (1 - (fx.card?.weaken || 0) / 100) // snow cards weaken monsters
   return Math.max(0.05, Math.min(0.97, 0.5 + (power - mp) / (2 * mp) + ((fx.rl_shield || 0) + (fx.enh?.armor || 0) + (fx.shadowGuard || 0) + (mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0)) / 100))
 }
