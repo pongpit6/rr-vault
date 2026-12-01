@@ -14,7 +14,7 @@ export const AREAS = [
   { id: 'money', name: 'จัดการเงิน', emoji: '🏹', color: '#d97706', member: 'ranger', parts: ['nospend', 'logged'] },
   { id: 'secure', name: 'ความมั่นคง', emoji: '🛡️', color: '#16a34a', member: 'hero', parts: ['cover', 'emerg', 'save'] },
 ]
-const PART_NAME = { exercise: 'ออกกำลังกาย', nocarb: 'ไม่กินแป้ง', read: 'อ่านหนังสือ', vocab: 'ท่องศัพท์', meditate: 'สมาธิ', ontime: 'นอนตรงเวลา', nospend: 'วันไม่ใช้เงิน', logged: 'วันที่จดบัญชี', save: 'ออม 10% ของรายรับ', cover: 'กันเงินจ่ายหนี้ครบ', emerg: 'เงินสำรองถึงเป้า' }
+export const PART_NAME = { exercise: 'ออกกำลังกาย', nocarb: 'ไม่กินแป้ง', read: 'อ่านหนังสือ', vocab: 'ท่องศัพท์', meditate: 'สมาธิ', ontime: 'นอนตรงเวลา', nospend: 'วันไม่ใช้เงิน', logged: 'วันที่จดบัญชี', save: 'ออม 10% ของรายรับ', cover: 'กันเงินจ่ายหนี้ครบ', emerg: 'เงินสำรองถึงเป้า' }
 
 /**
  * @param days habit days map, noSpend marks, loggedDays Set (days with a money entry),

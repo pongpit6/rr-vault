@@ -5,6 +5,7 @@ import { loadChart } from '../lib/market'
 import { EXCHANGE_WEEKLY, INFLATION, INFLATION_CAP, monthsSince, xauPrice } from '../lib/town'
 import { PxIcon, Repeat } from './px'
 import { useXHover, ChartTip } from './Charts'
+import { GuideBtn } from './GameGuide'
 
 const rateOf = (xau) => Math.max(300, Math.min(900, Math.round(xau / 8)))
 const pctTxt = (x) => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`
@@ -62,7 +63,7 @@ export default function ExchangeCard({ rpg, ok, btn }) {
   const fmtD = (d) => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
   return (
     <section className="px-card p-3.5 space-y-2.5" data-testid="exchange-card">
-      <div className="flex items-center gap-2"><Repeat size={16} /><b className="flex-1 text-sm">แลก FIAT → GOLD</b><span className="text-[11px] text-slate-500">สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</span></div>
+      <div className="flex items-center gap-2"><Repeat size={16} /><b className="flex-1 text-sm">แลก FIAT → GOLD</b><GuideBtn to="town.exchange" /><span className="text-[11px] text-slate-500">สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</span></div>
       <div className="grid grid-cols-3 gap-1.5 text-center" data-testid="xau-stats">
         <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">เรตตอนนี้</div><div className="font-bold num text-lg leading-tight">{rate}</div><div className="text-[10px] text-slate-500">FIAT / 1 GOLD</div></div>
         <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">เทียบเมื่อวาน</div><div className={`font-bold num text-lg leading-tight ${dDay == null ? '' : tone(dDay)}`}>{dDay == null ? '–' : pctTxt(dDay)}</div><div className="text-[10px] text-slate-500">7 วัน {dWeek == null ? '–' : <span className={tone(dWeek)}>{pctTxt(dWeek)}</span>}</div></div>

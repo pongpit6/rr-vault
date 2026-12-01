@@ -4,6 +4,8 @@ import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
 import { LAND } from '../lib/town'
 import { weatherTH } from '../lib/world'
+import { useGuide } from './GameGuide'
+import { PxIcon } from './px'
 
 const Seg = ({ value, options, onChange, testid }) => (
   <div className="flex flex-wrap gap-1" data-testid={testid}>
@@ -22,11 +24,18 @@ const Toggle = ({ on, onClick, title, sub, testid }) => (
 export default function GameSettings() {
   const ui = useStore((s) => s.ui), setUi = useStore((s) => s.setUi)
   const rpg = useRpg()
+  const showGuide = useGuide((s) => s.show)
   const cv = ui.cheatView || {}
   const setCv = (p) => setUi({ cheatView: { ...cv, ...p } })
   const ch = rpg?.cheat || {}
   return (
     <section className="card p-4 space-y-4" data-testid="game-settings">
+      <button type="button" onClick={() => showGuide()} className="w-full flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-left hover:bg-emerald-100" data-testid="open-guide">
+        <PxIcon name="BookOpen" size={28} />
+        <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">ตำราเกม</span><span className="block text-[11px] text-slate-600">วิธีเล่น ค่าแต่ละค่าทำอะไร ตัวเลขตรงกับเกมจริง และค่าของคุณตอนนี้</span></span>
+        <span className="text-slate-400">›</span>
+      </button>
+
       <div>
         <div className="font-semibold">ตัวเลือกเกม</div>
         <Toggle on={!ui.noBubbles} onClick={() => setUi({ noBubbles: !ui.noBubbles })} title="บับเบิลคำพูดในฉากเมือง" sub="ชาวเมืองพูดเหนือหัวตามบทสนทนา" testid="opt-bubbles" />

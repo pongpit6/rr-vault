@@ -27,6 +27,7 @@ import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import FarmTab, { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet } from '../components/FarmKit'
 import { enhStep, ENH_FX } from '../lib/farm'
+import { useGuide } from '../components/GameGuide'
 
 function Section({ icon: I, title, right, children }) {
   return (
@@ -78,6 +79,7 @@ export default function VaultRpg({ onAdd, go }) {
   const [preview, setPreview] = useState(null)
   const setTab = (t) => setUi({ rpgTab: t })
   const wide = useWide()
+  const showGuide = useGuide((g) => g.show)
   const joined = rpg.party.filter((p) => p.joined).length
 
   return (
@@ -87,6 +89,7 @@ export default function VaultRpg({ onAdd, go }) {
         <div className="flex items-center gap-2">
           {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
           <Wallet rpg={rpg} />
+          <button type="button" onClick={() => showGuide()} className="px-chip text-slate-700" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
           {rpg.streak > 0 && <div className="px-chip text-orange-600"><Flame size={14} /> {rpg.streak} วัน</div>}
         </div>
       </div>

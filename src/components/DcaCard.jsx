@@ -4,6 +4,7 @@ import { useVault } from '../lib/useVault'
 import { dcaStatus, finSettings, ammoCapOf } from '../lib/waterfall'
 import { money, shortDate } from '../lib/format'
 import { Icon } from './ui'
+import { GuideBtn } from './GameGuide'
 
 export default function DcaCard({ onTrade }) {
   const { settings, accById, balances, txns } = useVault()
@@ -17,7 +18,7 @@ export default function DcaCard({ onTrade }) {
   const ammoUses = txns.filter((t) => t.kind === 'trade' && t.side === 'buy' && t.account === ammo.id).length
   return (
     <section className="card p-3.5 space-y-2" data-testid="dca-card">
-      <div className="flex items-center gap-2"><Icon name="trending" size={18} /><b className="flex-1 text-sm">ลงทุน DCA + กระสุนรอจังหวะ</b></div>
+      <div className="flex items-center gap-2"><Icon name="trending" size={18} /><b className="flex-1 text-sm">ลงทุน DCA + กระสุนรอจังหวะ</b><GuideBtn to="life.dca" /></div>
       <div className={`rounded-xl border px-3 py-2 text-xs ${st.doneNow ? 'border-emerald-300 bg-emerald-50' : 'border-sky-300 bg-sky-50'}`} data-testid="dca-now" data-done={st.doneNow ? '1' : '0'}>
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
