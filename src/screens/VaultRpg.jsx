@@ -18,7 +18,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate } from '../lib/format'
-import TownTab, { Wallet, Price } from '../components/TownTab'
+import TownTab, { Wallet, Price, TownSide } from '../components/TownTab'
 import { LifeStatsCard } from '../components/GrowthKit'
 import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/MonthKit'
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
@@ -84,13 +84,14 @@ export default function VaultRpg({ onAdd, go }) {
       <div className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-bold">เมือง <span className="px-font text-sm text-teal-600 align-middle">LifeQuest</span></h1>
         <div className="flex items-center gap-2">
+          {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
           <Wallet rpg={rpg} />
           {rpg.streak > 0 && <div className="px-chip text-orange-600"><Flame size={14} /> {rpg.streak} วัน</div>}
         </div>
       </div>
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start">
-        <div className={`space-y-4 ${tab === 'farm' && wide ? '' : 'lg:sticky lg:top-4'}`}>
+        <div className={`space-y-4 ${(tab === 'farm' || tab === 'town') && wide ? '' : 'lg:sticky lg:top-4'}`}>
           <section className="px-card overflow-hidden">
             <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
               previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
@@ -112,6 +113,7 @@ export default function VaultRpg({ onAdd, go }) {
           </section>
           <div id="daily-chest"><ChestCard rpg={rpg} onAdd={onAdd} /></div>
           {tab === 'farm' && wide && <HuntBattleCard rpg={rpg} />}
+          {tab === 'town' && wide && <TownSide rpg={rpg} />}
         </div>
 
         <div className="space-y-4 min-w-0">

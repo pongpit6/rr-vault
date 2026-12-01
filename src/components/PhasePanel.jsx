@@ -77,8 +77,8 @@ export default function PhasePanel() {
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs">หนี้ดอกเบี้ยสูง ตั้งแต่ (%/ปี)
           <input className="field !py-1.5 num mt-1" inputMode="decimal" value={S.aprHigh} onChange={(e) => setFin({ aprHigh: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0 })} data-testid="apr-high" /></label>
-        <label className="text-xs">เงินเดือนเข้าทุกวันที่
-          <input className="field !py-1.5 num mt-1" inputMode="numeric" value={S.payday} onChange={(e) => setFin({ payday: Math.min(31, Math.max(1, Number(e.target.value.replace(/[^0-9]/g, '')) || 28)) })} data-testid="payday" /></label>
+        <div className="text-xs">เงินเดือนเข้าทุกวันที่
+          <a href="#settings" className="field !py-1.5 num mt-1 flex items-center justify-between" data-testid="payday" title="ตั้งที่หน้าตั้งค่า → วันเงินเดือนออก">{S.payday} <span className="text-[10px] text-sky-600">แก้ที่ตั้งค่า</span></a></div>
         <label className="text-xs">เป้าอิสรภาพ = รายจ่ายต่อปี ×
           <input className="field !py-1.5 num mt-1" inputMode="decimal" value={S.fiMult} onChange={(e) => setFin({ fiMult: Number(e.target.value.replace(/[^0-9.]/g, '')) || 25 })} data-testid="fi-mult" /></label>
       </div>

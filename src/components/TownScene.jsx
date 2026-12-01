@@ -40,9 +40,12 @@ const PROSPER_ROAD = [
 export function drawTown(g, t, now, o = {}) {
   const w = LW, G = STREET
   const hour = o.hour ?? new Date().getHours()
-  const tod = landTod({ dark: o.dark, hour: o.hour })
+  // สูตรดูอย่างเดียว (Settings → เกม): preview another town level, time of day or weather; the save is untouched
+  const cv = useStore.getState().ui.cheatView || {}
+  const tod = cv.tod || landTod({ dark: o.dark, hour: o.hour })
   const night = tod === 'night'
-  const L = t.landLv || 1
+  const L = cv.land || t.landLv || 1
+  if (cv.weather && o.world) o = { ...o, world: { ...o.world, weather: cv.weather, mood: cv.weather === 'sun' ? 'normal' : o.world.mood } }
   if (!drawLandBack(g, L, now, { tod, weather: o.world?.weather, mood: o.world?.mood })) {
     const S = skyFor(night ? 22 : hour); g.fillStyle = S.top; g.fillRect(0, 0, w, G); g.fillStyle = '#a8a29e'; g.fillRect(0, G, w, LH - G)
   }
@@ -107,7 +110,7 @@ export function drawTown(g, t, now, o = {}) {
     if (o.pet) { const ps = [22, 27, 33][(gr?.pet?.stage || 1) - 1]; drawStill(g, o.pet, hx2 - 30 - (ps - 22), fy - (Math.floor(now / 400) % 2), ps) }
     // whoever is talking in the town chat gets a speech bubble
     const tk = useStore.getState().ui.townTalk
-    if (tk && Date.now() - tk.at < 5000) {
+    if (tk && Date.now() - tk.at < 5000 && !useStore.getState().ui.noBubbles) {
       const sp = tk.who === 'hero' ? 'hero' : ['healer', 'mage', 'ranger'].includes(tk.who) ? tk.who : tk.who === 'apprentice' ? 'npc_apprentice' : tk.who === 'visitor' ? (o.extra || []).find((e) => e.startsWith('visitor_')) : (RESIDENTS.find((r) => r.id === tk.who) || NPC_BY_ID[tk.who])?.sprite
       const p = at[sp]
       if (p) speech(g, tk.text, p[0], p[1], W2)
@@ -136,7 +139,7 @@ function speech(g, text, x, y, W2) {
 }
 
 /** Canvas wrapper: animates at ~8 fps, horizontally scrollable on narrow screens. */
-export default function TownScene({ town, party = [], pet, pets = [], hue, dark, height = 220, world = null, traces = null, extra = null, growth = null }) {
+export default function TownScene({ town, party = [], pet, pets = [], hue, dark, height = 220, fill = false, world = null, traces = null, extra = null, growth = null }) {
   const cv = useRef(null)
   const O = useRef({})
   O.current = { town, party, pet, pets, hue, dark, world, traces, extra, growth }
@@ -152,14 +155,15 @@ export default function TownScene({ town, party = [], pet, pets = [], hue, dark,
         g.setTransform(1, 0, 0, 1, 0, 0)
         fg()
       }
-      timer = setTimeout(draw, 125)
+      timer = setTimeout(draw, useStore.getState().ui.lowAnim ? 400 : 125)
     }
     draw()
     return () => { alive = false; clearTimeout(timer) }
   }, [])
   return (
-    <div className="town-scroll overflow-x-auto no-scrollbar" data-testid="town-scene">
-      <canvas ref={cv} width={LW * 2} height={LH * 2} data-land={town.landLv || 1} style={{ height, width: (LW * height) / LH, imageRendering: 'pixelated', display: 'block' }} />
+    <div className={fill ? '' : 'town-scroll overflow-x-auto no-scrollbar'} data-testid="town-scene">
+      {/* fill: stretch to the card's width (height follows the 5:2 picture); otherwise a fixed height that scrolls sideways (full screen) */}
+      <canvas ref={cv} width={LW * 2} height={LH * 2} data-land={town.landLv || 1} style={fill ? { width: '100%', height: 'auto', imageRendering: 'pixelated', display: 'block' } : { height, width: (LW * height) / LH, imageRendering: 'pixelated', display: 'block' }} />
     </div>
   )
 }

@@ -336,6 +336,7 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   // the pet brings something back
   if (fx.rl_snack && rnd() < fx.rl_snack / 100) { add(mat(), 1); procs.push('สัตว์เลี้ยงคาบของมา') }
   if (proc('storm')) for (const k of Object.keys(drops)) drops[k] *= 2
+  if (fx.cheatDrop) for (const k of Object.keys(drops)) if (k !== 'shard') drops[k] *= 2 // สูตรดรอป ×2 never touches gold shards
   for (const [k, v] of Object.entries(drops)) f.bag[k] = (f.bag[k] || 0) + v
   return { drops, card, glowCard }
 }

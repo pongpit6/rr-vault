@@ -211,7 +211,7 @@ export default function PageBackdrop({ tab, tier = 1, party = [], pet = 'pet_fox
         g.setTransform(1, 0, 0, 1, 0, 0)
         fg?.()
       }
-      timer = setTimeout(draw, 125)
+      timer = setTimeout(draw, useStore.getState().ui.lowAnim ? 400 : 125)
     }
     draw()
     return () => { alive = false; clearTimeout(timer) }

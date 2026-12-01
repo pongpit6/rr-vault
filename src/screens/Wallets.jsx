@@ -60,7 +60,7 @@ export default function Wallets({ onEdit, go }) {
         </div>
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-5">
+      <div className="grid lg:grid-cols-2 gap-5 items-start">
         <div className="space-y-5">
           {groups.map((g) => (
             <section key={g.title}>
@@ -98,6 +98,7 @@ export default function Wallets({ onEdit, go }) {
           )}
         </div>
 
+        <div className="space-y-5 min-w-0">
         <Receivables />
 
         <section>
@@ -124,6 +125,7 @@ export default function Wallets({ onEdit, go }) {
               ลำดับคือ ① กันหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตาม Phase · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นจะคืนไม่นับ · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
           </div>
         </section>
+        </div>
       </div>
 
       <AccountForm open={!!editAcc} initial={editAcc} onClose={() => setEditAcc(null)} />
