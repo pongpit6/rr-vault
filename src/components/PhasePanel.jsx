@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { money } from '../lib/format'
 import { PHASES, EMERGENCY_STEPS, isEssential, finSettings } from '../lib/waterfall'
 import { Sheet, Icon } from './ui'
+import { PxIcon } from './px'
 
 /**
  * Wallets → the allocation rules: the four phases (current one highlighted), the emergency target (6 / 9 / 12 months, changeable any time),
@@ -28,7 +29,7 @@ export default function PhasePanel() {
       <div className="space-y-1.5">
         {PHASES.slice(1).map((P) => (
           <div key={P.n} className={`rounded-xl border px-3 py-2 text-xs ${P.n === fin.phase ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-300' : 'border-slate-200'}`} data-testid={`phase-${P.n}`}>
-            <div className="flex items-center gap-2"><b>Phase {P.n} · {P.name}</b>{P.n === fin.phase && <span className="ml-auto text-[10px] font-bold bg-emerald-500 text-white px-1.5 rounded">ตอนนี้</span>}</div>
+            <div className="flex items-center gap-2"><PxIcon name={`ph_${P.n}`} size={20} /><b>Phase {P.n} · {P.name}</b>{P.n === fin.phase && <span className="ml-auto text-[10px] font-bold bg-emerald-500 text-white px-1.5 rounded">ตอนนี้</span>}</div>
             <div className="text-slate-500">{P.n === 3 ? `เงินสำรอง 3 เดือนขึ้นไป แต่ยังไม่ถึง ${S.emergencyMonths} เดือน` : P.n === 4 ? `เงินสำรองครบ ${S.emergencyMonths} เดือนแล้ว` : P.when}</div>
             <div className="mt-0.5 num">ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
           </div>

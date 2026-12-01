@@ -2,6 +2,7 @@ import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
 import { money } from '../lib/format'
 import { INVEST_MILESTONES } from '../lib/waterfall'
+import { PxIcon } from './px'
 
 /**
  * Home → "สุขภาพการเงิน": the questions the Financial Waterfall answers —
@@ -26,16 +27,17 @@ export default function FinanceHealth({ onPay, onOpen }) {
   return (
     <section className="card p-4 space-y-3" data-testid="finance-health">
       <button type="button" onClick={onOpen} className="w-full flex items-center gap-2 text-left">
+        <PxIcon name="fin_fall" size={34} />
         <div className="flex-1"><div className="font-semibold">สุขภาพการเงิน</div><div className="text-xs text-slate-500">Financial Waterfall · เงินทุกบาทมีหน้าที่</div></div>
-        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-600 text-white" data-testid="fh-phase">Phase {P.n} · {P.name}</span>
+        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-600 text-white" data-testid="fh-phase"><PxIcon name={`ph_${P.n}`} size={16} className="mr-1" />Phase {P.n} · {P.name}</span>
       </button>
       <div>
-        <div className="flex text-xs"><span className="flex-1">เงินสำรองฉุกเฉิน <b>{months(fin.months)}</b> / เป้า {fin.target} เดือน</span><b className="num">{m(fin.emergency)}</b></div>
+        <div className="flex items-center text-xs"><PxIcon name="fin_vault" size={18} className="mr-1" /><span className="flex-1">เงินสำรองฉุกเฉิน <b>{months(fin.months)}</b> / เป้า {fin.target} เดือน</span><b className="num">{m(fin.emergency)}</b></div>
         <Bar v={fin.emergencyPct} color="#16a34a" />
         <div className="text-[10px] text-slate-500 mt-0.5">{!fin.emergencyWallets.length ? 'ยังไม่มีกระเป๋าสำรองฉุกเฉิน · สร้างได้ที่หน้ากระเป๋า' : fin.nextStep ? `ขั้นถัดไป ${fin.nextStep} เดือน = ${m(fin.monthly * fin.nextStep)}` : 'ครบทุกขั้นแล้ว'} · เงินเข้าครั้งหน้าแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}% (หลังกันหนี้)</div>
       </div>
       <div>
-        <div className="flex text-xs"><span className="flex-1">สู่อิสรภาพทางการเงิน <b>{Math.round(fin.fiPct * 100)}%</b></span><span className="num text-slate-500">{m(fin.invest)} / {m(fin.fiTarget)}</span></div>
+        <div className="flex items-center text-xs"><PxIcon name="fin_key" size={18} className="mr-1" /><span className="flex-1">สู่อิสรภาพทางการเงิน <b>{Math.round(fin.fiPct * 100)}%</b></span><span className="num text-slate-500">{m(fin.invest)} / {m(fin.fiTarget)}</span></div>
         <Bar v={fin.fiPct} color="#0284c7" />
         <div className="text-[10px] text-slate-500 mt-0.5">เป้า = รายจ่ายต่อปี {m(fin.spendMonthly * 12)} × {fin.S.fiMult} · หมุด {INVEST_MILESTONES.map((x) => (x >= 1e6 ? `${x / 1e6} ล้าน` : `${x / 1000}k`)).join(' / ')}</div>
       </div>
@@ -50,7 +52,7 @@ export default function FinanceHealth({ onPay, onOpen }) {
       </div>
       {fin.highDebt.length > 0 && (
         <button type="button" onClick={() => onPay(fin.highDebt[0].id)} className="w-full text-left rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700" data-testid="fh-highdebt">
-          <b>หนี้ดอกเบี้ยสูงมาก่อนการลงทุน:</b> {fin.highDebt.map((d) => `${d.name} ${d.apr}%/ปี (${m(d.owed)})`).join(' · ')} · แตะเพื่อบันทึกการโปะหนี้
+          <PxIcon name="fin_card" size={16} className="mr-1" /><b>หนี้ดอกเบี้ยสูงมาก่อนการลงทุน:</b> {fin.highDebt.map((d) => `${d.name} ${d.apr}%/ปี (${m(d.owed)})`).join(' · ')} · แตะเพื่อบันทึกการโปะหนี้
         </button>
       )}
     </section>

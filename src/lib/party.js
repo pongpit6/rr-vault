@@ -33,7 +33,7 @@ export const GEAR_TIERS = [
 ]
 const GEAR = [
   { slot: 'weapon', label: 'อาวุธ', names: ['ดาบไม้ฝึกหัด', 'ดาบเหล็ก', 'ดาบเงินพิฆาตดอกเบี้ย', 'ดาบทองคำ', 'ดาบตำนาน “ปลดหนี้”'], th: [0, 3000, 15000, 50000, 150000], unit: 'money', how: 'ยอดชำระหนี้สะสม' },
-  { slot: 'armor', label: 'เกราะ', names: ['เสื้อผ้าป่าน', 'เกราะเหล็ก', 'เกราะเงิน', 'เกราะทองคำ', 'เกราะตำนาน “ป้อมปราการ”'], th: [0, 1, 3, 6, 12], unit: 'months', how: 'เงินสำรองพอใช้กี่เดือน' },
+  { slot: 'armor', label: 'เกราะ', names: ['เสื้อผ้าป่าน', 'เกราะเหล็ก', 'เกราะเงิน', 'เกราะทองคำ', 'เกราะตำนาน “ป้อมปราการ”'], th: [0, 1, 3, 6, 12], unit: 'months', how: 'เงินสำรองฉุกเฉินพอใช้กี่เดือน' },
   { slot: 'boots', label: 'รองเท้า', names: ['รองเท้าผ้า', 'รองเท้าหนัง', 'รองเท้าเดินป่า', 'รองเท้าทองคำ', 'รองเท้าตำนาน “ก้าวไม่หยุด”'], th: [0, 10, 30, 60, 100], unit: 'days', how: 'วันออกกำลังกายสะสม' },
   { slot: 'satchel', label: 'กระเป๋า', names: ['ย่ามผ้า', 'กระเป๋าหนัง', 'กระเป๋าคัมภีร์', 'กระเป๋าทองคำ', 'กระเป๋าตำนาน “ห้องสมุดพกพา”'], th: [0, 20, 60, 120, 200], unit: 'pts', how: 'คะแนนความรู้ (อ่านจบเล่มละ 20 + คำศัพท์ที่จำได้ทุก 10 คำ + วันที่อ่าน)' },
   { slot: 'ring', label: 'แหวน', names: ['แหวนเชือก', 'แหวนเหล็ก', 'แหวนเงิน', 'แหวนทองคำ', 'แหวนตำนาน “ดอกเบี้ยทบต้น”'], th: [0, 10000, 50000, 200000, 1000000], unit: 'money', how: 'เงินที่ส่งเข้าลงทุนสะสม (ไม่ขึ้นลงตามราคาตลาด)' },
@@ -96,14 +96,15 @@ export const PET_DEFAULT = { id: 'pet_fox', name: 'จิ้งจอกมิ�
 /* ---------------- compute ---------------- */
 const localDay = (iso) => { if (!iso) return null; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-export function computeParty({ growthG = {}, accounts, txns, summary, portfolio, settings, catById = {}, level, into, need, streak, bestStreak, goodMonths, months, data, privacy, farm = {} }) {
+export function computeParty({ emMonths = null, growthG = {}, accounts, txns, summary, portfolio, settings, catById = {}, level, into, need, streak, bestStreak, goodMonths, months, data, privacy, farm = {} }) {
   const accById = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const isType = (id, ...types) => types.includes(accById[id]?.type)
   const invTotal = round2((summary.byType.invest || 0) + (portfolio?.value || 0))
   const monthsArr = Object.values(months)
   const avgExp = monthsArr.length ? monthsArr.reduce((s, m) => s + m.exp, 0) / monthsArr.length : 0
   const safeCash = (summary.byType.cash || 0) + (summary.byType.savings || 0) + (summary.byType.saving || 0) + Math.max(0, (summary.reserve || 0) - (summary.target || 0))
-  const emergencyMonths = avgExp > 0 ? Math.max(0, safeCash) / avgExp : 0
+  // armor follows the emergency wallets ÷ (essential spending + loan installments) per month (waterfall.js); the old estimate is only a fallback
+  const emergencyMonths = emMonths != null ? Math.min(99, emMonths) : avgExp > 0 ? Math.max(0, safeCash) / avgExp : 0
   let debtPaid = 0, reserveIn = 0, investIn = 0, buys = 0, incomes = 0, savingIn = 0
   for (const t of txns) {
     if (t.kind === 'transfer' && isType(t.to, 'saving') && !isType(t.account, 'saving')) savingIn += t.amount
@@ -273,7 +274,10 @@ export function statusLines(rpg) {
   const today = rpg.log[0]?.day === todayISO() ? rpg.log[0] : null
   if (today) today.items.slice(0, 3).forEach((e) => L.push(`${e.icon} ${e.text}${e.amount ? ` (${e.amount})` : ''}`))
   const boss = rpg.bosses.find((b) => b.active)
-  if (boss) L.push(`🐉 ${boss.name}ยังเหลือพลัง — ชำระ${boss.accName}เพื่อให้ฮีโร่ฟัน`)
+  const mad = rpg.bosses.find((b) => b.active && b.overdue)
+  if (mad) L.push(`🐉 ${mad.name}คลั่ง! บิล${mad.accName}เลยกำหนด — จ่ายด่วนเพื่อสงบมัน`)
+  if (boss) L.push(`🐉 ${boss.name}ยังเหลือพลัง — ชำระ${boss.accName}เพื่อให้ฮีโร่ฟัน${boss.account?.type === 'credit' ? ' (รูดบัตรเพิ่ม = มันฟื้นเลือด)' : ''}`)
+  if (rpg.fin) L.push(`🛡 Phase ${rpg.fin.phase} · ${rpg.fin.P.name} — เงินสำรอง ${rpg.fin.months >= 99 ? 'เต็ม' : rpg.fin.months.toFixed(1)}/${rpg.fin.target} เดือน`)
   else L.push('🟢 ไม่มีบอสหนี้ ปาร์ตี้กำลังฝึกซ้อมกับสไลม์')
   const waiting = rpg.party.find((p) => !p.joined)
   if (waiting) L.push(`👤 ${waiting.name} (${waiting.role}) รอเข้าปาร์ตี้: ${waiting.join}`)

@@ -263,6 +263,19 @@ export function townChats(rpg) {
   if (rpg.world?.birthday?.week) add(3, ['farmer', 'merchant'], [['farmer', `สัปดาห์นี้ทั้งเมืองฉลองวันเกิดท่าน${me}!`], ['merchant', 'ข้าลดราคาให้วันเดียว ฮ่า ๆ'], ['hero', 'ขอบคุณทุกคนมาก ปีนี้จะดีกว่าปีที่แล้ว']])
   if ((rpg.gold || 0) >= 1 && rpg.exchangeRate) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ตอนนี้เรตแลก GOLD อยู่ที่ ${fmt(rpg.exchangeRate)} FIAT`], ['hero', 'ทองหายาก เก็บไว้ใช้กับของสำคัญ']])
 
+  // ---------- Financial Waterfall: phase, emergency wallet, freedom, card burden (waterfall.js) ----------
+  const F = rpg.fin
+  if (F) {
+    const sp = by('banker', 'merchant')
+    if (F.phase === 1) add(2, [sp], [[sp, `ตอนนี้ยังอยู่ Phase 1 นะ เงินสำรองไม่ถึงเดือน เงินเข้าครั้งหน้าแบ่งครึ่งเข้ากระเป๋าสำรองก่อน`], ['hero', 'ไม่ลงทุนเลยเหรอ'], [sp, 'ยังก่อน ต้องมีเกราะสักเดือนก่อน แล้วระบบจะเริ่มแบ่งไปลงทุนเอง']])
+    else add(2, [sp], [[sp, `ท่านอยู่ Phase ${F.phase} “${F.P.name}” แล้ว เงินสำรองพอใช้ ${F.months >= 99 ? 'อีกนาน' : F.months.toFixed(1) + ' เดือน'}`], ['hero', 'ทีมเลยมีแรงล่ามากขึ้นด้วย'], [sp, 'ใช่ เงินจริงมั่นคง ทีมก็ไม่ต้องกังวล']])
+    if (!F.emergencyWallets.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), 'ข้าเห็นว่าท่านยังไม่มีกระเป๋าเงินสำรองฉุกเฉินแยกไว้'], ['hero', 'สร้างได้ที่หน้ากระเป๋าใช่ไหม'], [by('guard', 'merchant'), 'ใช่ เงินกันหนี้กับเงินสำรองต้องแยกกัน จะได้ไม่หยิบผิดตอนฉุกเฉิน']])
+    if (F.highDebt.length) add(3, ['smith'], [['smith', `หนี้ ${F.highDebt[0].name} ดอก ${F.highDebt[0].apr}% ต่อปีนั่น ร้อนกว่าเตาข้าอีก`], ['hero', 'เลยควรโปะก่อนลงทุนสินะ'], ['smith', 'ดับไฟก่อน แล้วค่อยตีเหล็กชิ้นใหม่']])
+    if (F.fiPct >= 0.01) add(1, ['teacher'], [['teacher', `ข้าคำนวณให้แล้ว ท่านเดินมาได้ ${Math.round(F.fiPct * 100)}% ของทางสู่อิสรภาพทางการเงิน`], ['hero', 'อีกไกลแต่เห็นปลายทางแล้ว'], ['teacher', 'ปลายทางที่เห็นได้ เดินง่ายกว่าเสมอ']])
+  }
+  const swiped = (rpg.bosses || []).find((b) => b.account?.type === 'credit' && b.active && !b.overdue)
+  if (swiped) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `มังกรดอกเบี้ยตัวใหญ่ขึ้นทุกครั้งที่รูดบัตรนะ ตอนนี้ ${privacyless(swiped.hp)}`], ['hero', 'แต่เงินกันหนี้ครบอยู่แล้ว'], [by('guard', 'farmer'), 'ดีแล้ว จ่ายตามรอบมันก็หายไป อย่าปล่อยให้เลยกำหนดก็พอ']])
+
   // ---------- quest board, NPC levels, hunting mastery (npcQuest.js) ----------
   const qReady = [...(rpg.npcQuests?.weekly || []), ...(rpg.npcQuests?.story || [])].find((q) => q.ready)
   if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควส “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควส`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
