@@ -204,7 +204,6 @@ export default function Home({ onAdd, onEdit, go }) {
 
           <FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} />
           <TownHomeCard rpg={rpg} onOpen={() => go('vault')} />
-          <HabitsToday compact />
         </div>
 
         <div className="space-y-4">
@@ -214,6 +213,7 @@ export default function Home({ onAdd, onEdit, go }) {
               {todos.map((t) => <Todo key={t.key} {...t} />)}
             </section>
           )}
+          <HabitsToday compact />
 
           <HomeInsightCard />
           {/* recent */}

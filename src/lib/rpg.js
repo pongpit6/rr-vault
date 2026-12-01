@@ -161,6 +161,8 @@ const LIFE = [
 ]
 /** daily stamina from the security phase (Financial Waterfall): the more secure your real money, the more the party can hunt */
 export const PHASE_STAMINA = [0, 0, 1, 2, 3]
+/** สูตรโกง (Settings → เกม): stamina ×2, drops ×2 (never gold shards), game FIAT ×2 (town income, item sales). GOLD is never touched. */
+export const cheatOf = (data = {}) => ({ stam: !!data.cheat?.stam, drop: !!data.cheat?.drop, fiat: !!data.cheat?.fiat })
 export const LIFE_ACH = LIFE.map(([metric, need, name, icon, fiat, special, habit]) => ({
   id: `life_${metric}_${need}`, name, icon, metric, need, fiat, special: special || null, life: true, ...(habit ? { habit: true } : {}),
   desc: `${name} · รางวัล ${fiat.toLocaleString()} FIAT + แต้มสกิลอิสระ 1${special ? ` · ปลดล็อกสกิลพิเศษ “${SPECIALS[special].name}” (${SPECIALS[special].text})` : ''}`,
@@ -589,7 +591,10 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
   const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina]].filter(Boolean)
-  const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
+  const cheat = cheatOf(data)
+  const stam0 = energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0)
+  if (cheat.stam) stamExtra.push(['สูตร พลังกาย ×2', stam0])
+  const energy = { ...energy0, extra: stamExtra, stamina: stam0 * (cheat.stam ? 2 : 1), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
   // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
   const spentBy = {}
   for (const [id, r] of Object.entries(farm.skills || {})) { const m = TREE_BY_ID[id]?.member; if (m) spentBy[m] = (spentBy[m] || 0) + [0, 1, 2, 3, 4, 6][r] }
@@ -610,7 +615,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly: weeklyQuests(weekKey(), openMaps).map(qOf), week: weekKey() }
 
   return {
-    fin, npcQuests,
+    fin, npcQuests, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
     outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),
@@ -811,7 +816,7 @@ export function useRpg() {
   // income piles up for every active day since the last collection (max 7), nothing is lost by not opening the app
   const collectDays = pendingDays(rpg.days, data.collectLast, todayISO())
   const collectReady = collectDays > 0 && (T.dailyFiat > 0 || T.bankRate > 0 || T.wages > 0)
-  const collectAmount = Math.round(T.dailyFiat * collectDays * (rpg.world.event?.id === 'xmas' ? 1.5 : 1))
+  const collectAmount = Math.round(T.dailyFiat * collectDays * (rpg.world.event?.id === 'xmas' ? 1.5 : 1) * (rpg.cheat.fiat ? 2 : 1))
   const collect = () => {
     if (!collectReady) return null
     const interest = T.bankRate ? Math.min(T.bankCap * collectDays, Math.round((fiat * T.bankRate * collectDays) / 100)) : 0
@@ -869,7 +874,7 @@ export function useRpg() {
     const fortune = useStore.getState().items.fortune?.data || null
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
-    const fx = { ...sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f) }, baseCard = fx.card
+    const fx = { ...sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
@@ -988,7 +993,7 @@ export function useRpg() {
     for (const k of keys) {
       if (!itemPrice(k)) continue // unsellable (gold shards)
       const have = bag[k] || 0, n = qty == null ? have : Math.min(have, qty)
-      got += Math.round(itemPrice(k) * (k.startsWith('t:') ? tm : sm) * n)
+      got += Math.round(itemPrice(k) * (k.startsWith('t:') ? tm : sm) * n * (rpg.cheat.fiat ? 2 : 1))
       if (n >= have) delete bag[k]; else bag[k] = have - n
     }
     if (!got) return 0
@@ -1084,7 +1089,8 @@ export function useRpg() {
   useEffect(() => {
     const tick = () => {
       const st = useStore.getState(), nowMs = Date.now()
-      if ((st.session && !st.pulled) || !v.txns.length || nowMs - IDLE_LOCK.t < 6000) return
+      const live = IDLE_LIVE_MS / (st.ui.cheatView?.speed || 1) // สูตรดูอย่างเดียว: the watched hunt plays faster, stamina per fight unchanged
+      if ((st.session && !st.pulled) || !v.txns.length || nowMs - IDLE_LOCK.t < Math.min(6000, live - 500)) return
       const r = R.current
       if (!r) return
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
@@ -1093,9 +1099,9 @@ export function useRpg() {
       const f = r.farm, lastMs = f.idleAt ? new Date(f.idleAt).getTime() : nowMs - IDLE_AWAY_MS
       const gap = nowMs - lastMs, watching = !!st.ui.huntOpen && document.visibilityState === 'visible'
       if (gap >= 2 * IDLE_AWAY_MS) r.farmFight(Math.min(r.staminaLeft, Math.floor(gap / IDLE_AWAY_MS)), f.idleAt || new Date(lastMs).toISOString())
-      else if (gap >= (watching ? IDLE_LIVE_MS : IDLE_AWAY_MS)) r.farmFight(1)
+      else if (gap >= (watching ? live : IDLE_AWAY_MS)) r.farmFight(1)
     }
-    const first = setTimeout(tick, 1500), id = setInterval(tick, 4000)
+    const first = setTimeout(tick, 1500), id = setInterval(tick, 1000)
     return () => { clearTimeout(first); clearInterval(id) }
   }, [v.txns.length > 0]) // eslint-disable-line
 
@@ -1158,7 +1164,7 @@ export function useRpg() {
 
   const api = {
     ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
-    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
+    inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
     bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,

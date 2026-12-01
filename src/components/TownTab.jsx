@@ -23,7 +23,7 @@ import { MessageCircle, BookOpen } from './px'
 import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, LAND, LAND_MAX, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice, NPC_MAX_LV, npcAt, NPC_BY_ID } from '../lib/town'
 import { npcUpCost, haveAll, missingN } from '../lib/npcQuest'
 import ItemIcon from './ItemIcon'
-import { ItemLink } from './FarmKit'
+import { ItemLink, useWide } from './FarmKit'
 import { itemName } from '../lib/farm'
 
 const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
@@ -178,6 +178,27 @@ const DECOR_GROUPS = [
   { key: 'event', tab: 'เทศกาล', note: 'วางขายเฉพาะช่วงเทศกาลนั้น ซื้อแล้วเก็บไว้ตลอดไป', list: DECOR.filter((d) => d.event) },
 ]
 
+/** town income + the town story: under the hero on wide screens (VaultRpg left column), in the street tab on phones */
+export function TownSide({ rpg }) {
+  const T = rpg.town
+  const [res, setRes] = useState(null)
+  return (
+    <>
+      <section className="px-card p-3.5 flex items-center gap-3" data-testid="town-collect">
+        <PxIcon name="em_basket" size={36} />
+        <div className="flex-1 min-w-0 text-sm">
+          {res ? <div className="anim-pop font-semibold text-emerald-700">เก็บได้ +{res.fiat} FIAT ({res.days} วัน){res.interest ? ` · ดอกเบี้ย ${res.interest}` : ''}{res.wage ? ` · หักค่าจ้าง NPC ${res.wage}` : ''}</div>
+            : rpg.collectReady ? <div><b>รายได้เมืองสะสม {rpg.collectDays} วัน</b> <span className="num text-emerald-700">+{rpg.collectAmount}</span>{T.wages ? <span className="text-[11px] text-slate-500"> · ค่าจ้าง NPC −{T.wages * rpg.collectDays}</span> : null}<div className="text-xs text-slate-500">ฟาร์ม ตลาด NPC{T.bankRate ? ' + ดอกเบี้ยธนาคาร' : ''} · เก็บไว้ได้สูงสุด 7 วัน ไม่หายไปไหน</div></div>
+            : <div className="text-slate-500">{T.dailyFiat || T.bankRate ? 'เก็บครบแล้ว รายได้จะสะสมทุกวันที่คุณทำอะไรสักอย่าง' : 'สร้างฟาร์ม ตลาด หรือจ้าง NPC เพื่อมีรายได้รายวัน'}</div>}
+        </div>
+        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => setRes(rpg.collect())}>เก็บ</button>
+      </section>
+
+      <TownStory rpg={rpg} />
+    </>
+  )
+}
+
 export default function TownTab({ rpg }) {
   useEffect(() => { loadCycle().then(shareWithTown).catch(() => {}) }, [])
   const T = rpg.town
@@ -186,7 +207,7 @@ export default function TownTab({ rpg }) {
   const theme = useActiveTheme()
   const [sel, setSel] = useState(null) // plot index | 'hall' | null
   const [full, setFull] = useState(false)
-  const [res, setRes] = useState(null)
+  const wide = useWide()
   const [sub, setSub] = useState('over') // over = the street · in = ในเมือง (land level, buildings, NPCs, decor)
   const party = rpg.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)
   const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
@@ -199,10 +220,9 @@ export default function TownTab({ rpg }) {
             <div className="font-bold">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-xs font-semibold text-slate-600">{T.land.name}</span></div>
             <div className="text-[11px] text-slate-500">ถนนในเมือง เพื่อน ๆ และชาวเมืองเดินเล่นอยู่ · อาคารและของแต่งอยู่ในแท็บ “ในเมือง”</div>
           </div>
-          <Wallet rpg={rpg} />
         </div>
         <div className="relative">
-          <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
+          <TownScene fill town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-2 px-2 py-1 text-xs font-bold bg-slate-900/80 text-white" data-testid="town-full-open">⛶ ดูเต็มจอ</button>
         </div>
         {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
@@ -224,18 +244,7 @@ export default function TownTab({ rpg }) {
       </div>
 
       {sub === 'over' && <>
-      {/* daily collection */}
-      <section className="px-card p-3.5 flex items-center gap-3" data-testid="town-collect">
-        <PxIcon name="em_basket" size={36} />
-        <div className="flex-1 min-w-0 text-sm">
-          {res ? <div className="anim-pop font-semibold text-emerald-700">เก็บได้ +{res.fiat} FIAT ({res.days} วัน){res.interest ? ` · ดอกเบี้ย ${res.interest}` : ''}{res.wage ? ` · หักค่าจ้าง NPC ${res.wage}` : ''}</div>
-            : rpg.collectReady ? <div><b>รายได้เมืองสะสม {rpg.collectDays} วัน</b> <span className="num text-emerald-700">+{rpg.collectAmount}</span>{T.wages ? <span className="text-[11px] text-slate-500"> · ค่าจ้าง NPC −{T.wages * rpg.collectDays}</span> : null}<div className="text-xs text-slate-500">ฟาร์ม ตลาด NPC{T.bankRate ? ' + ดอกเบี้ยธนาคาร' : ''} · เก็บไว้ได้สูงสุด 7 วัน ไม่หายไปไหน</div></div>
-            : <div className="text-slate-500">{T.dailyFiat || T.bankRate ? 'เก็บครบแล้ว รายได้จะสะสมทุกวันที่คุณทำอะไรสักอย่าง' : 'สร้างฟาร์ม ตลาด หรือจ้าง NPC เพื่อมีรายได้รายวัน'}</div>}
-        </div>
-        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => setRes(rpg.collect())}>เก็บ</button>
-      </section>
-
-      <TownStory rpg={rpg} />
+      {!wide && <TownSide rpg={rpg} />}
 
       <FestivalCalendar T={T} />
 
@@ -543,13 +552,13 @@ export function TownHomeCard({ rpg, onOpen }) {
     <section className="px-card overflow-hidden" data-testid="home-town">
       <div className="px-3 pt-3 pb-2 flex items-center gap-2">
         <button onClick={onOpen} className="flex-1 min-w-0 text-left">
-          <div className="font-bold text-sm">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LV.{rpg.level}</span></div>
+          <div className="font-bold text-sm">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-[11px] font-semibold text-slate-600">{T.land.name}</span></div>
           <div className="text-[11px] text-slate-500 truncate"><EmoText size={12} text={(rpg.world.event ? `${rpg.world.event.emoji} ${rpg.world.event.name} · ` : '') + (rpg.world.wx ? `${W[rpg.world.weather] || ''} ${weatherTH(rpg.world.weather)}${rpg.world.temp != null ? ` ${Math.round(rpg.world.temp)}°` : ''} · ` : '')} /><Emo e={rpg.rank.emoji} size={16} /> {rpg.rank.name}</div>
         </button>
         <Wallet rpg={rpg} />
       </div>
       <div onClick={onOpen} className="cursor-pointer">
-        <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} height={150} world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
+        <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} fill world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
       </div>
       <TodayTraces rpg={rpg} compact className="px-3 py-1.5 border-t-2 border-slate-800" />
       <TownTalk rpg={rpg} className="px-3 py-1.5 border-t-2 border-slate-800/10" />

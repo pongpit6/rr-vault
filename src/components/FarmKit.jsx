@@ -740,7 +740,7 @@ function PhaseBadge() {
 /** the monster moving (8-frame PixelLab strip), facing the same way as in the hunt; silhouette when unknown */
 function MonAnim({ id, glow, size, dim }) {
   const name = `mon_${id}${glow ? '_glow' : ''}`, moving = !dim && !!SHEETS[`${name}_anim`]
-  return <div className={moving ? 'card-anim' : ''} data-testid="mon-anim" style={{ width: size, height: size, backgroundImage: `url(./sprites/${name}${moving ? '_anim' : ''}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', imageRendering: 'pixelated', transform: mirrorMon(id, glow) ? 'scaleX(-1)' : undefined, filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
+  return <div className={moving ? 'card-anim' : ''} data-testid="mon-anim" style={{ width: size, height: size, margin: '0 auto', backgroundImage: `url(./sprites/${name}${moving ? '_anim' : ''}.png)`, backgroundSize: moving ? '800% 100%' : '100% 100%', backgroundRepeat: 'no-repeat', imageRendering: 'pixelated', transform: mirrorMon(id, glow) ? 'scaleX(-1)' : undefined, filter: dim ? 'brightness(0)' : undefined, opacity: dim ? 0.55 : 1 }} />
 }
 
 /** hunting mastery of one monster: kills toward 100 / 500 / 1000 (less for elites and bosses), each tier = more power against it + a little EXP */

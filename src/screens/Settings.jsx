@@ -10,6 +10,7 @@ import AvatarEditor from '../components/AvatarEditor'
 import AuthPanel from '../components/AuthPanel'
 import { LockSettings } from '../components/Lock'
 import EmailAuto from '../components/EmailAuto'
+import GameSettings from '../components/GameSettings'
 import { useStore, useProfile } from '../store'
 import { useVault } from '../lib/useVault'
 import { ICON_KEYS, COLORS } from '../lib/icons'
@@ -70,7 +71,7 @@ export default function Settings({ opt }) {
   }
 
   return (
-    <div className="space-y-5 max-w-2xl">
+    <div className="space-y-5">
       <h1 className="text-2xl font-bold pt-2">ตั้งค่า <span className="text-[11px] font-normal text-slate-400 align-middle" data-testid="build-stamp">เวอร์ชัน {__BUILD__}</span>
         <button className="ml-2 align-middle text-[11px] font-normal px-2 py-0.5 rounded border border-slate-300 text-slate-500" data-testid="force-update"
           onClick={async () => { try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); for (const k of await caches.keys()) if (k !== 'vault-share') await caches.delete(k) } catch { /* offline or unsupported */ } location.reload() }}>อัปเดตแอปเดี๋ยวนี้</button></h1>
@@ -88,6 +89,8 @@ export default function Settings({ opt }) {
         <button onClick={() => setNameEdit(profile.name)} className="p-2 rounded-full hover:bg-slate-900/[.06]"><Pencil size={18} /></button>
       </section>
 
+      <div className="grid lg:grid-cols-2 gap-5 items-start" data-testid="settings-grid">
+      <div className="space-y-3">
       <div className="text-sm text-slate-500 px-1">การซิงก์ข้อมูล</div>
       <section className="card divide-y divide-slate-100">
         {session ? (
@@ -107,11 +110,6 @@ export default function Settings({ opt }) {
       <LifeCard />
 
       <div className="text-sm text-slate-500 px-1">การใช้งาน</div>
-      <ThemePicker />
-      <AccentPicker />
-
-      <section className="card"><InsightsToggle /></section>
-
       <section className="card divide-y divide-slate-100">
         <Row icon="sparkles" color="#a78bfa" title="ซ่อนตัวเลข" sub="เหมาะกับการเปิดแอปในที่สาธารณะ"
           right={<div className={`w-11 h-6 rounded-full p-0.5 transition ${privacy ? 'bg-ac' : 'bg-slate-900/10'}`}><div className={`w-5 h-5 rounded-full bg-white transition ${privacy ? 'translate-x-5' : ''}`} /></div>}
@@ -130,6 +128,18 @@ export default function Settings({ opt }) {
         <Row icon="receipt" color="#14b8a6" title="นำเข้าข้อมูล" sub="กู้คืนจากไฟล์สำรอง" right={<Upload size={16} className="text-slate-500" />} onClick={() => fileRef.current?.click()} />
       </section>
       <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importJson} />
+      </div>
+
+      <div className="space-y-3">
+      <div className="text-sm text-slate-500 px-1">หน้าตาแอป</div>
+      <ThemePicker />
+      <AccentPicker />
+      <section className="card"><InsightsToggle /></section>
+
+      <div className="text-sm text-slate-500 px-1">เกม</div>
+      <GameSettings />
+      </div>
+      </div>
 
       <div className="text-center text-xs text-slate-400 pt-2 pb-6">LifeQuest · Ronnakrit's Journey · v3</div>
 

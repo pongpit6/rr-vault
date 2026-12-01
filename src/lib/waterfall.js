@@ -27,7 +27,8 @@ export const PHASES = [
 /** categories that are essential unless the owner changes them (category.essential overrides); uncategorized counts as essential to stay on the safe side */
 export const DEFAULT_ESSENTIAL = new Set(['cat-food', 'cat-travel', 'cat-fuel', 'cat-grocery', 'cat-bills', 'cat-phone', 'cat-home', 'cat-health', 'cat-edu', 'cat-fee', 'cat-uncat'])
 export const isEssential = (c) => (c ? (typeof c.essential === 'boolean' ? c.essential : DEFAULT_ESSENTIAL.has(c.id)) : false)
-export const finSettings = (settings) => ({ ...FIN_DEFAULTS, ...(settings?.finance || {}) })
+/** payday comes from Settings → วันเงินเดือนออก (one place for the whole app) */
+export const finSettings = (settings) => ({ ...FIN_DEFAULTS, ...(settings?.finance || {}), payday: settings?.payday?.day || settings?.finance?.payday || FIN_DEFAULTS.payday })
 
 /** average monthly spending (all, essential) over the last 3 finished months that have spending; falls back to this month's pace */
 export function spendingPace(txns, catById, today = todayISO()) {
