@@ -249,9 +249,12 @@ export default function BaziTab({ birth, onEdit }) {
   const yearItem = (x) => ({ title: `ปี ${pillarName(x.c)} (${x.y + 543})`, c: x.c, r: x.r, what: 'ปี', sub: `${thDT(x.from)} – ${thDT(x.to)}` })
   const hourItem = (h) => ({ title: `${h.label} · ยาม${ZODIAC[h.c % 12]}`, c: h.c, r: h, what: 'ยาม', sub: `เสายาม ${pillarName(h.c)}${h.late ? ' · นับเป็นวันถัดไป' : ''}` })
   const currentYear = years[0]
+  const monthC = pillarsAt(Date.now(), true).month, monthR = rate(N, monthC, { label: 'เดือน' })
+  const monthItem = { title: `เดือน ${pillarName(monthC)} · ${TH_MONTH[np.m - 1]}`, c: monthC, r: monthR, what: 'เดือน', sub: 'เดือนปาจื้อเปลี่ยนที่สารท (節) ราววันที่ 4–8 ของเดือนสากล' }
   const overview = {
     day: { c: todayC, r: todayR, period: 'วัน', title: `วันนี้ · ${TH_D(np.y, np.m, np.d)}`, open: () => setDay([np.y, np.m, np.d]), more: 'ดูปฏิกิริยาและยามของวันนี้' },
     year: { c: currentYear.c, r: currentYear.r, period: 'ปี', title: `ปีนี้ · พ.ศ. ${currentYear.y + 543}`, open: () => setItem(yearItem(currentYear)), more: 'ดูปฏิกิริยาและช่วงวันที่ของปีนี้' },
+    month: { c: monthC, r: monthR, period: 'เดือน', title: `เดือนนี้ · ${pillarName(monthC)}`, open: () => setItem(monthItem), more: 'ดูปฏิกิริยาของเดือนนี้' },
     hour: { c: hourNow.c, r: hourNow, period: 'ยาม', title: `ยามนี้ · ${hourNow.label}`, open: () => setItem(hourItem(hourNow)), more: 'ดูปฏิกิริยาของยามนี้' },
   }[focus]
   const curLuck = luck?.list.find((l) => l.from <= Date.now() && Date.now() < l.to)
@@ -267,9 +270,12 @@ export default function BaziTab({ birth, onEdit }) {
   return (
     <div className="space-y-4" data-testid="bazi-tab">
       <section className="px-card p-3 space-y-2" data-testid="bazi-overview">
-        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="ช่วงคำอ่านปาจื้อ">
-          {[['day', 'วันนี้'], ['year', 'ปีนี้'], ['hour', 'ยามนี้']].map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setFocus(id)} aria-pressed={id === focus} className={`px-tab justify-center ${id === focus ? 'on' : ''}`}>{label}</button>
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="ช่วงคำอ่านปาจื้อ">
+          {[['hour', 'ยามนี้', hourNow], ['day', 'วันนี้', todayR], ['month', 'เดือนนี้', monthR], ['year', 'ปีนี้', currentYear.r]].map(([id, label, r]) => (
+            <button key={id} type="button" onClick={() => setFocus(id)} aria-pressed={id === focus} data-testid={`bazi-focus-${id}`} className={`px-tab !px-1 justify-center flex-col !gap-0.5 ${id === focus ? 'on' : ''}`}>
+              <span className="text-xs">{label}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold" data-testid={`bazi-focus-lvl-${id}`}><span className="w-2.5 h-2.5 shrink-0" style={{ background: RATE[r.lvl].color, boxShadow: '0 0 0 1px #fff' }} />{RATE[r.lvl].th}</span>
+            </button>
           ))}
         </div>
         <PeriodReading N={N} {...overview} testid="bazi-overview-reading" />

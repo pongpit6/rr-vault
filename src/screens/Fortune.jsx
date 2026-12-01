@@ -1,3 +1,4 @@
+import EffectTags from '../components/EffectTags'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { PxIcon } from '../components/px'
@@ -34,6 +35,7 @@ export default function Fortune({ opt }) {
           <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => pick(v)} className={`px-tab justify-center ${tab === v ? 'on' : ''}`}><PxIcon name={ic} size={16} /> {label}</button>
         ))}
       </div>
+      {tab === 'tarot' ? <EffectTags hunt look note="ไพ่ประจำวันให้โบนัสการล่าทั้งวัน" /> : <EffectTags look note="อ่านเพื่อวางแผนชีวิต ไม่มีผลกับตัวเลขในเกม" />}
       {tab === 'tarot' ? <TarotTab /> : !birth?.date ? (
         <div className="px-card p-5 text-center space-y-3" data-testid="need-birth">
           <PxIcon name="CalendarDays" size={40} />

@@ -1,3 +1,5 @@
+import EffectTags from './EffectTags'
+import { SKIN_PERK } from '../lib/town'
 import { Emo } from './px'
 import { LoreBlock, LoreButton } from './Lore'
 import { useMemo, useState } from 'react'
@@ -35,14 +37,15 @@ export function HeroCard({ rpg }) {
   const [viewOutfit, setViewOutfit] = useState(null)
   return (
     <Section icon={Shirt} title="HERO · ตัวคุณในเกม" testid="hero-card">
+      <EffectTags hunt look note="ชุดเพื่อความสวยงาม · สภาพร่างกายฟิตให้พลังกาย" />
       <div className="flex gap-3">
         <div className="w-24 h-24 grid place-items-center border-2 border-slate-800 bg-emerald-50 shrink-0"><Portrait sprite="hero" size={84} hue={rpg.skin?.hue || 0} /></div>
         <div className="flex-1 min-w-0">
-          <div className="text-xs text-slate-500">ชุดขั้น {o.stage}/{o.of} · ตามยศ “{rpg.title}”</div>
+          <div className="text-xs text-slate-500">ชุดขั้น {o.stage}/{o.of} · ตามยศ “{rpg.title}” · เพื่อความสวยงาม</div>
           <div className="font-bold leading-tight">{o.name}</div>
           <div className="text-[11px] text-slate-500 mt-0.5">{o.look}</div>
           {o.next ? <div className="text-[11px] text-slate-600 mt-1">ชุดถัดไป “{o.next.name}” ที่เลเวล {o.next.lv} (ตอนนี้ {rpg.level})</div> : <div className="text-[11px] text-amber-700 mt-1">ชุดสูงสุดแล้ว 👑</div>}
-          {rpg.skin && <div className="text-[11px] text-violet-700 mt-0.5">สวมสกิน: {rpg.skin.name}</div>}
+          {rpg.skin && <div className="text-[11px] text-violet-700 mt-0.5">สวมสกิน: {rpg.skin.name}{SKIN_PERK[rpg.skin.id] ? ` · ${SKIN_PERK[rpg.skin.id].text} (ไม่เกี่ยวกับการล่า)` : ''}</div>}
         </div>
       </div>
       <div className="grid grid-cols-6 gap-1 mt-3" data-testid="outfit-strip">{OUTFITS.map((x, i) => (
@@ -66,10 +69,11 @@ export function HeroCard({ rpg }) {
           <div className="flex-1">
             <div><b>สภาพร่างกาย 7 วัน: {c.name}</b>{c.score != null && <span className="text-slate-500"> · {Math.round(c.score * 100)}%</span>}</div>
             <div className="text-slate-500">นอนตรงเวลา {c.ontime} คืน · ออกกำลังกาย {c.ex} วัน · สมาธิ {c.med} วัน — {c.tip}</div>
+            <div className={`mt-1 font-semibold ${c.id === 'fit' ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="hero-condition-effect">{c.id === 'fit' ? 'ผลตอนนี้: พลังกายรายวัน +5 · หีบรายวัน +3 FIAT' : c.id === 'worn' ? 'ผลตอนนี้: ไม่มีบทลงโทษในการล่า (ฮีโร่แค่เดินช้าลง) · ฟิตแล้วจะได้พลังกาย +5/วัน' : 'ผลตอนนี้: ยังไม่มีโบนัส · ถึงขั้น “ฟิตพร้อมลุย” จะได้พลังกาย +5/วัน และหีบรายวัน +3 FIAT'}</div>
           </div>
         </div>
       )}
-      <div className="text-[11px] text-slate-400 mt-2">ชุดเปลี่ยนตามยศ และเปลี่ยนลุคได้ด้วยสกินในร้านค้า · อุปกรณ์แต่ละชิ้นอยู่ในการ์ด GEAR ด้านล่าง</div>
+      <div className="text-[11px] text-slate-400 mt-2">ชุดเปลี่ยนตามยศ (เลเวลปาร์ตี้) และเปลี่ยนลุคได้ด้วยสกินในร้านค้า · พลังในการล่ามาจากอุปกรณ์ในการ์ด GEAR ด้านล่าง</div>
     </Section>
   )
 }

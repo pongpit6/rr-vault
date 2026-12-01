@@ -14,6 +14,7 @@ export default function Receivables() {
   const { receivables, people, accById, settings, catById } = useVault()
   const privacy = useStore((s) => s.ui.privacy)
   const [repay, setRepay] = useState(null) // person id
+  const [pick, setPick] = useState(null) // item ids to settle first
   const [lend, setLend] = useState(false)
   const nameOf = (id) => people.find((p) => p.id === id)?.name || 'ไม่ระบุ'
   const open = receivables.list.filter((p) => p.owed > 0)
@@ -36,23 +37,24 @@ export default function Receivables() {
           </div>
           <div className="mt-1.5 space-y-0.5">
             {p.open.map((it) => (
-              <div key={it.id} className="flex justify-between text-[11px] text-slate-500">
-                <span className="truncate">{tDate(it.date)} · {it.lend ? 'ให้ยืม' : catById[it.category]?.name || ''}{it.note ? ` · ${it.note}` : ''}{it.card ? ' · 💳' : ''}</span>
-                <span className="num shrink-0 ml-2">{M(it.open)}{daysAgo(it.date) >= 7 ? ` · ${daysAgo(it.date)} วัน` : ''}</span>
-              </div>
+              <button type="button" key={it.id} onClick={() => { setPick([it.id]); setRepay(p.who) }} className="w-full flex justify-between items-center text-[11px] text-slate-500 hover:bg-slate-50 py-0.5" data-testid="recv-item" title="รับคืนเฉพาะรายการนี้">
+                <span className="truncate text-left">{tDate(it.date)} · {it.lend ? 'ให้ยืม' : catById[it.category]?.name || ''}{it.note ? ` · ${it.note}` : ''}{it.card ? ' · 💳' : ''}</span>
+                <span className="num shrink-0 ml-2">{M(it.open)}{it.open < it.amount ? <span className="text-emerald-600"> (คืนแล้ว {M(round2(it.amount - it.open))})</span> : ''}{daysAgo(it.date) >= 7 ? ` · ${daysAgo(it.date)} วัน` : ''} ›</span>
+              </button>
             ))}
           </div>
-          <Button className="w-full mt-2.5 !py-2 text-sm" onClick={() => setRepay(p.who)} data-testid="recv-repay">ได้รับคืนแล้ว</Button>
+          <Button className="w-full mt-2.5 !py-2 text-sm" onClick={() => { setPick(null); setRepay(p.who) }} data-testid="recv-repay">รับคืน (ทั้งหมดหรือบางส่วน)</Button>
+          <div className="text-[10px] text-slate-400 mt-1 text-center">แตะรายการด้านบนเพื่อรับคืนเฉพาะรายการนั้น</div>
         </div>
       ))}
       <button onClick={() => setLend(true)} className="ui-link text-xs font-semibold flex items-center gap-1"><Plus size={14} /> ให้ยืมเงินสด</button>
-      <RepaySheet who={repay} onClose={() => setRepay(null)} person={receivables.by[repay]} name={repay ? nameOf(repay) : ''} />
+      <RepaySheet key={repay + String(pick)} who={repay} pick={pick} onClose={() => setRepay(null)} person={receivables.by[repay]} name={repay ? nameOf(repay) : ''} catById={catById} M={M} />
       <LendSheet open={lend} onClose={() => setLend(false)} />
     </section>
   )
 }
 
-function RepaySheet({ who, onClose, person, name }) {
+function RepaySheet({ who, pick, onClose, person, name, catById = {}, M = money }) {
   const { accounts, settings, accById } = useVault()
   const put = useStore((s) => s.put)
   const showToast = useStore((s) => s.showToast)
@@ -60,15 +62,18 @@ function RepaySheet({ who, onClose, person, name }) {
   const owed = person?.owed || 0
   // card spending → the repayment goes to the debt reserve (it pays that bill); otherwise to spendable cash
   const def = person?.viaCard > 0 && T.reserve ? T.reserve : T.cash
+  const openItems = person?.open || []
+  const [sel, setSel] = useState(() => pick || openItems.map((i) => i.id))
+  const selSum = round2(openItems.filter((i) => sel.includes(i.id)).reduce((t, i) => t + i.open, 0))
   const [amt, setAmt] = useState('')
   const [acc, setAcc] = useState(null)
   const [date, setDate] = useState(todayISO())
   if (!who) return null
-  const a = round2(Number(amt || owed) || 0)
+  const a = round2(Number(amt || selSum) || 0)
   const to = acc || def
   const save = () => {
     if (!(a > 0)) return
-    put('txn', { kind: 'repay', who, amount: a, account: to, date, note: `${name} คืนเงิน`, category: 'cat-repay', createdAt: new Date().toISOString() })
+    put('txn', { kind: 'repay', who, amount: a, items: sel, account: to, date, note: `${name} คืนเงิน`, category: 'cat-repay', createdAt: new Date().toISOString() })
     sfx('coin'); showToast(`🤝 รับคืนจาก${name} ${money(a)} เข้า ${accById[to]?.name}`); setAmt(''); setAcc(null); onClose()
   }
   const pickable = accounts.filter((x) => !x.archived && ['cash', 'reserve', 'saving', 'invest'].includes(x.type))
@@ -76,10 +81,23 @@ function RepaySheet({ who, onClose, person, name }) {
     <Sheet open={!!who} onClose={onClose} title={`รับคืนจาก ${name}`}
       footer={<Button className="w-full" onClick={save} disabled={!(a > 0)} data-testid="repay-save">บันทึกรับคืน {money(a)}</Button>}>
       <div className="space-y-3">
-        <div className="text-sm">ค้างอยู่ <b className="num">{money(owed)}</b></div>
-        <label className="text-[11px] text-slate-500 block">จำนวนที่ได้รับ
-          <input className="field num mt-0.5" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(owed)} data-testid="repay-amt" />
+        <div className="text-sm">ค้างทั้งหมด <b className="num">{M(owed)}</b></div>
+        <div>
+          <div className="text-[11px] text-slate-500 mb-1">คืนรายการไหน (เลือกได้หลายรายการ)</div>
+          <div className="space-y-1" data-testid="repay-items">{openItems.map((it) => {
+            const on = sel.includes(it.id)
+            return <button type="button" key={it.id} onClick={() => { setSel(on ? sel.filter((x) => x !== it.id) : [...sel, it.id]); setAmt('') }}
+              className={`w-full flex items-center gap-2 text-xs px-2.5 py-2 rounded-xl border text-left ${on ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>
+              <span className={`w-4 h-4 grid place-items-center border-2 shrink-0 ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}`}>{on ? '✓' : ''}</span>
+              <span className="flex-1 truncate">{tDate(it.date)} · {it.lend ? 'ให้ยืม' : catById[it.category]?.name || ''}{it.note ? ` · ${it.note}` : ''}</span>
+              <span className="num shrink-0">{M(it.open)}</span>
+            </button>
+          })}</div>
+        </div>
+        <label className="text-[11px] text-slate-500 block">จำนวนที่ได้รับจริง <span className="text-slate-400">(คืนมาไม่เต็ม พิมพ์เฉพาะยอดที่ได้ ส่วนที่เหลือยังค้างไว้)</span>
+          <input className="field num mt-0.5" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(selSum)} data-testid="repay-amt" />
         </label>
+        {a > 0 && a < owed && <div className="text-[11px] text-amber-700" data-testid="repay-left">หลังบันทึกยังค้างอยู่ {M(round2(owed - a))}</div>}
         <div>
           <div className="text-[11px] text-slate-500 mb-1">เงินเข้า</div>
           <div className="flex flex-wrap gap-1.5">
