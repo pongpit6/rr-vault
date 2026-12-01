@@ -21,7 +21,8 @@ import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
-import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY } from '../lib/npcQuest'
+import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
+import { NPC_BY_ID as HIRE_NPC, NPC_MAX_LV as NPC_TOP } from '../lib/town'
 import { Sheet } from './ui'
 import { LoreBlock, LoreButton } from './Lore'
 import { AWAKE_NEED } from '../lib/legend'
@@ -340,7 +341,9 @@ function Bag({ rpg }) {
   const icon = (k, size) => <ItemIcon k={k} size={size} />
   const tip = (it) => {
     const mon = it.k.startsWith('t:') ? MON_BY_ID[it.k.slice(2)] : null
-    return <><div className="font-bold">{it.name} ×{it.n}</div><div className="text-slate-500">{mon ? `ดรอปจาก${mon.name} · ${MAP_BY_ID[mon.map].name}` : matSource(it.k)}</div><div>{itemPrice(it.k) ? `ขายชิ้นละ ${price(it.k).toLocaleString()} FIAT` : 'ขายไม่ได้'}</div></>
+    const uses = itemUsesOf(it.k, rpg).filter((u) => u.state === 'open'), need = uses.reduce((t, u) => t + u.n, 0)
+    return <><div className="font-bold">{it.name} ×{it.n}</div><div className="text-slate-500">{mon ? `ดรอปจาก${mon.name} · ${MAP_BY_ID[mon.map].name}` : matSource(it.k)}</div><div>{itemPrice(it.k) ? `ขายชิ้นละ ${price(it.k).toLocaleString()} FIAT` : 'ขายไม่ได้'}</div>
+      {uses.length > 0 && <div className="text-emerald-700 font-semibold" data-testid="bag-tip-uses">ใช้ส่งเควส/อัป NPC ได้ {uses.length} รายการ (รวม ×{need}){it.n <= need ? ' · อย่าเพิ่งขาย' : ''}</div>}</>
   }
   const SortBtn = () => <button className="px-btn !py-1 text-[11px]" onClick={nextSort} data-testid="bag-sort" title="กดเพื่อเปลี่ยนการจัดเรียง"><PxIcon name="ListFilter" size={14} /> {SORTS.find((x) => x[0] === sort)[1]}</button>
   const selIt = [...trophies, ...mats].find((x) => x.k === sel)
@@ -354,6 +357,7 @@ function Bag({ rpg }) {
         <div className="leading-relaxed" data-testid="bag-lore">{mon ? TROPHY_LORE[mon.id] : MAT_LORE[it.k]}</div>
         {mon ? <div className="flex items-center gap-2 text-slate-600"><Portrait sprite={`mon_${mon.id}`} size={28} /><span>ดรอปจาก <b>{mon.name}</b> ({KIND_TH[mon.kind]}) · {MAP_BY_ID[mon.map].name}</span></div>
           : <><div className="text-slate-600"><b>ได้จาก:</b> {matSource(it.k)}</div><div className="text-slate-600">{matUse(it.k)}</div></>}
+        <ItemUses k={it.k} rpg={rpg} />
         <div className="flex gap-2">
           {it.k === 'shard'
             ? <button className="px-btn flex-1 justify-center text-xs" disabled={it.n < SHARDS_PER_GOLD} onClick={() => { const n = rpg.combineShards(); if (n) showToast(`หลอมได้ ${n} GOLD`) }} data-testid="combine-shards">หลอม {Math.floor(it.n / SHARDS_PER_GOLD)} GOLD</button>
@@ -551,6 +555,39 @@ function itemSources(k) {
   if (out.length) other.push('มอนสเตอร์ที่บุกเมืองดรอปของจากแผนที่บ้านเกิดเหมือนกัน')
   return { out, other }
 }
+/** every quest and NPC level that asks for this item: story quests (all maps), this week's quests, NPC upgrades 2→5 */
+export function itemUsesOf(k, rpg) {
+  const done = Object.fromEntries((rpg?.npcQuests?.story || []).map((q) => [q.id, q.done]))
+  const open = new Set((rpg?.npcQuests?.story || []).map((q) => q.id))
+  const rows = []
+  for (const q of STORY_QUESTS) if (q.need[k]) rows.push({ id: q.id, kind: 'เควสเรื่องราว', name: q.name, by: QUEST_GIVERS[q.giver], n: q.need[k], state: done[q.id] ? 'done' : open.has(q.id) ? 'open' : 'locked' })
+  for (const q of rpg?.npcQuests?.weekly || []) if (q.need[k]) rows.push({ id: q.id, kind: 'เควสสัปดาห์นี้', name: q.name, by: QUEST_GIVERS[q.giver], n: q.need[k], state: q.done ? 'done' : 'open' })
+  for (const id of Object.keys(NPC_MAPS)) for (let to = 2; to <= NPC_TOP; to++) {
+    const c = npcUpCost(id, to); if (!c?.need[k]) continue
+    const hired = rpg?.town?.npcs?.includes(id), lv = hired ? (rpg.town.town?.npcLv?.[id] || 1) : 0
+    rows.push({ id: `${id}${to}`, kind: 'อัปขั้น NPC', name: `${HIRE_NPC[id]?.name || id} ขั้น ${to}`, n: c.need[k], state: lv >= to ? 'done' : hired ? 'open' : 'locked' })
+  }
+  return rows
+}
+function ItemUses({ k, rpg }) {
+  const rows = itemUsesOf(k, rpg)
+  if (!rows.length) return <div className="text-[11px] text-slate-500" data-testid="item-uses">ไม่มีเควสหรือ NPC ที่ใช้ชิ้นนี้</div>
+  const have = rpg?.farm?.bag?.[k] || 0
+  const st = { done: ['ส่งแล้ว ✓', 'text-amber-700'], open: ['', 'text-emerald-700'], locked: ['ยังไม่เปิด', 'text-slate-400'] }
+  return (
+    <div className="space-y-1" data-testid="item-uses">
+      <div className="text-[11px] text-slate-500">ใช้ส่งเควส / อัปขั้น NPC ({rows.filter((r) => r.state === 'open').length} รายการที่ทำได้ตอนนี้)</div>
+      {rows.map((r) => (
+        <div key={r.id} className={`flex items-center gap-1.5 text-[11px] ${r.state === 'locked' ? 'opacity-60' : ''}`} data-state={r.state}>
+          <span className="px-1 border border-slate-300 text-[10px] shrink-0">{r.kind}</span>
+          <span className="flex-1 min-w-0 truncate"><b>{r.name}</b>{r.by ? ` · ${r.by}` : ''}</span>
+          <span className="num shrink-0">×{r.n}</span>
+          <span className={`shrink-0 font-semibold ${st[r.state][1]}`}>{r.state === 'open' ? (have >= r.n ? 'พอแล้ว ✓' : `ขาด ${r.n - have}`) : st[r.state][0]}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
 const itemKnown = (k, dex) => !k.startsWith('t:') || (dex[k.slice(2)] || 0) > 0
 
 function ItemSheet({ k, rpg, onClose, onMon }) {
@@ -570,6 +607,7 @@ function ItemSheet({ k, rpg, onClose, onMon }) {
         </div>
         <div className="px-inner p-3 text-sm leading-relaxed">{known ? (mon ? TROPHY_LORE[mon.id] : MAT_LORE[k]) : `ล่า${mon?.kind === 'boss' ? 'บอส' : 'มอนสเตอร์'}ตัวนี้ให้ได้สักครั้งเพื่ออ่านเรื่องของมัน`}</div>
         {!mon && <div className="px-inner p-2">{matUse(k)}</div>}
+        {known && <div className="px-inner p-2"><ItemUses k={k} rpg={rpg} /></div>}
         <div>
           <div className="text-[11px] text-slate-500 mb-1">ดรอปจาก (โอกาสต่อตัว ก่อนโบนัส)</div>
           <div className="space-y-1.5" data-testid="item-sources">

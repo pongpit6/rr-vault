@@ -33,9 +33,10 @@ function Spark({ c, up, w = 72, h = 26 }) {
   if (!c || c.length < 3) return <div style={{ width: w, height: h }} className="grid place-items-center text-[9px] text-slate-300">—</div>
   const lo = Math.min(...c), hi = Math.max(...c), rg = hi - lo || 1
   const pts = c.map((v, i) => `${((i / (c.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - lo) / rg) * (h - 4)).toFixed(1)}`).join(' ')
-  const col = up ? '#10b981' : '#f43f5e'
+  const col = up ? '#10b981' : '#f43f5e', chg = ((c[c.length - 1] - c[0]) / (c[0] || 1)) * 100
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0" aria-hidden="true">
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0" role="img" aria-label={`1 เดือน ${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%`}>
+      <title>{`1 เดือน: ${chg >= 0 ? '+' : ''}${chg.toFixed(1)}% · ต่ำสุด ${lo.toLocaleString()} · สูงสุด ${hi.toLocaleString()} · แตะเพื่อดูกราฟเต็ม`}</title>
       <polyline points={`0,${h} ${pts} ${w},${h}`} fill={col} opacity=".1" />
       <polyline points={pts} fill="none" stroke={col} strokeWidth="1.6" strokeLinejoin="round" />
     </svg>

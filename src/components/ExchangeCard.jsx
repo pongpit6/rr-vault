@@ -4,25 +4,37 @@ import { useEffect, useState } from 'react'
 import { loadChart } from '../lib/market'
 import { EXCHANGE_WEEKLY, INFLATION, INFLATION_CAP, monthsSince, xauPrice } from '../lib/town'
 import { PxIcon, Repeat } from './px'
+import { useXHover, ChartTip } from './Charts'
 
 const rateOf = (xau) => Math.max(300, Math.min(900, Math.round(xau / 8)))
 const pctTxt = (x) => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`
 const tone = (x) => (x > 0.05 ? 'text-rose-600' : x < -0.05 ? 'text-emerald-700' : 'text-slate-500') // a higher rate costs more FIAT
 
-function Spark({ pts, avg }) {
-  const W = 300, H = 64, P = 4
+function Spark({ pts, avg, dates = [], xau = [] }) {
+  const W = 300, H = 92, P = 6
+  const { ref, hover, handlers } = useXHover(pts.length, W, P, P)
   const lo = Math.min(...pts, avg), hi = Math.max(...pts, avg), k = (H - 2 * P) / Math.max(1, hi - lo)
   const X = (i) => P + (i * (W - 2 * P)) / Math.max(1, pts.length - 1), Y = (v) => H - P - (v - lo) * k
   const d = pts.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')
-  const last = pts[pts.length - 1]
+  const last = pts[pts.length - 1], h = hover
+  const vs = h != null ? ((pts[h] - avg) / avg) * 100 : 0
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-16" role="img" aria-label="เรตแลก GOLD 30 วันล่าสุด" data-testid="xau-spark">
-      <line x1={P} x2={W - P} y1={Y(avg)} y2={Y(avg)} stroke="#94a3b8" strokeDasharray="4 3" strokeWidth="1" />
-      <path d={`${d} L${X(pts.length - 1)},${H - P} L${X(0)},${H - P} Z`} fill="rgba(245,158,11,.12)" />
-      <path d={d} fill="none" stroke="#d97706" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx={X(pts.length - 1)} cy={Y(last)} r="3.5" fill="#d97706" stroke="#fff" strokeWidth="1.5" />
-      <text x={W - P} y={Math.max(10, Y(avg) - 3)} textAnchor="end" fontSize="9" fill="#64748b">เฉลี่ย 30 วัน {Math.round(avg)}</text>
-    </svg>
+    <div className="relative select-none">
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="w-full h-[92px] touch-none outline-none cursor-crosshair" role="img" aria-label="เรตแลก GOLD 30 วันล่าสุด · ชี้หรือแตะเพื่อดูแต่ละวัน" data-testid="xau-spark" {...handlers}>
+        <line x1={P} x2={W - P} y1={Y(avg)} y2={Y(avg)} stroke="#94a3b8" strokeDasharray="4 3" strokeWidth="1" />
+        <path d={`${d} L${X(pts.length - 1)},${H - P} L${X(0)},${H - P} Z`} fill="rgba(245,158,11,.12)" />
+        <path d={d} fill="none" stroke="#d97706" strokeWidth="2" strokeLinejoin="round" />
+        <circle cx={X(pts.length - 1)} cy={Y(last)} r="3.5" fill="#d97706" stroke="#fff" strokeWidth="1.5" />
+        {h == null && <text x={W - P} y={Math.max(10, Y(avg) - 3)} textAnchor="end" fontSize="9" fill="#64748b">เฉลี่ย 30 วัน {Math.round(avg)}</text>}
+        {h != null && <><line x1={X(h)} x2={X(h)} y1={P} y2={H - P} stroke="#64748b" strokeDasharray="3 3" /><circle cx={X(h)} cy={Y(pts[h])} r="4" fill="#fff" stroke="#d97706" strokeWidth="2" /></>}
+      </svg>
+      {h != null && <ChartTip x={X(h)} W={W} testid="xau-tip">
+        <div className="text-white/60">{dates[h] ? new Date(dates[h]).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : `วันที่ ${h + 1}`}{h === pts.length - 1 ? ' · ล่าสุด' : ''}</div>
+        <div><b className="num">{pts[h]}</b> FIAT / 1 GOLD</div>
+        {xau[h] ? <div className="text-white/70">ทองโลก ${Math.round(xau[h]).toLocaleString()}/ออนซ์</div> : null}
+        <div className={vs <= -2 ? 'text-emerald-300' : vs >= 2 ? 'text-rose-300' : 'text-white/70'}>{vs > 0 ? '+' : ''}{vs.toFixed(1)}% เทียบเฉลี่ย 30 วัน</div>
+      </ChartTip>}
+    </div>
   )
 }
 
@@ -30,9 +42,11 @@ export default function ExchangeCard({ rpg, ok, btn }) {
   const [hist, setHist] = useState(null)
   useEffect(() => { let alive = true; loadChart('GC=F', '3mo').then((d) => { if (alive && d?.c?.length) setHist(d) }); return () => { alive = false } }, [])
   const rate = rpg.exchangeRate, xau = xauPrice()
-  const closes = (hist?.c || []).filter((x) => x > 0)
+  const rows = (hist?.c || []).map((c, i) => [c, hist.t?.[i]]).filter(([c]) => c > 0)
+  const closes = rows.map((r) => r[0])
   const rates = closes.map(rateOf)
   const last30 = rates.slice(-22) // ~30 calendar days of trading days
+  const ms = (t) => (t == null ? null : t < 1e11 ? t * 1000 : t) // the price service sends seconds
   const avg30 = last30.length ? last30.reduce((a, b) => a + b, 0) / last30.length : rate
   const prev = rates.length > 1 ? rates[rates.length - 2] : null
   const wk = rates.length > 6 ? rates[rates.length - 6] : null
@@ -54,7 +68,7 @@ export default function ExchangeCard({ rpg, ok, btn }) {
         <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">เทียบเมื่อวาน</div><div className={`font-bold num text-lg leading-tight ${dDay == null ? '' : tone(dDay)}`}>{dDay == null ? '–' : pctTxt(dDay)}</div><div className="text-[10px] text-slate-500">7 วัน {dWeek == null ? '–' : <span className={tone(dWeek)}>{pctTxt(dWeek)}</span>}</div></div>
         <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">30 วัน ต่ำ–สูง</div><div className="font-bold num text-sm leading-tight mt-1">{lo30}–{hi30}</div><div className="text-[10px] text-slate-500">ห่างเฉลี่ย <span className={tone(vsAvg)}>{pctTxt(vsAvg)}</span></div></div>
       </div>
-      {last30.length > 2 ? <Spark pts={last30} avg={avg30} /> : <div className="text-[11px] text-slate-400">กำลังโหลดกราฟราคาทองโลก…</div>}
+      {last30.length > 2 ? <Spark pts={last30} avg={avg30} dates={rows.slice(-22).map((r) => ms(r[1]))} xau={closes.slice(-22)} /> : <div className="text-[11px] text-slate-400">กำลังโหลดกราฟราคาทองโลก…</div>}
       {signal && <div className={`px-2 py-1.5 text-xs font-semibold ring-1 ${signal.c}`} data-testid="xau-signal">{signal.t}</div>}
       <div className="text-[11px] text-slate-500 leading-snug">อิงราคาทองโลกจริง (XAUUSD){xau ? ` $${Math.round(xau).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · เรตต่ำ = ใช้ FIAT น้อยลงต่อ 1 GOLD · การล่าไม่ดรอป GOLD เป็นเหรียญ มีแค่เศษทองคำ (10 เศษ = 1 GOLD)</div>
       <div className="flex gap-2">
