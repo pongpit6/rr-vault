@@ -76,7 +76,7 @@ function RepaySheet({ who, pick, onClose, person, name, catById = {}, M = money 
     put('txn', { kind: 'repay', who, amount: a, items: sel, account: to, date, note: `${name} คืนเงิน`, category: 'cat-repay', createdAt: new Date().toISOString() })
     sfx('coin'); showToast(`🤝 รับคืนจาก${name} ${money(a)} เข้า ${accById[to]?.name}`); setAmt(''); setAcc(null); onClose()
   }
-  const pickable = accounts.filter((x) => !x.archived && ['cash', 'reserve', 'saving', 'invest'].includes(x.type))
+  const pickable = accounts.filter((x) => !x.archived && ['cash', 'reserve', 'emergency', 'saving', 'invest'].includes(x.type))
   return (
     <Sheet open={!!who} onClose={onClose} title={`รับคืนจาก ${name}`}
       footer={<Button className="w-full" onClick={save} disabled={!(a > 0)} data-testid="repay-save">บันทึกรับคืน {money(a)}</Button>}>
@@ -136,7 +136,7 @@ function LendSheet({ open, onClose }) {
           <input className="field !py-1 !w-36 text-xs" placeholder="หรือพิมพ์ชื่อใหม่" value={name} onChange={(e) => { setName(e.target.value); setWho('') }} />
         </div>
         <input className="field num" inputMode="decimal" placeholder="จำนวนเงิน" value={amt} onChange={(e) => setAmt(e.target.value)} />
-        <div className="flex flex-wrap gap-1.5">{accounts.filter((x) => !x.archived && ['cash', 'saving'].includes(x.type)).map((x) => <button key={x.id} onClick={() => setAcc(x.id)} className={`text-xs px-3 py-1.5 rounded-xl border ${acc === x.id ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200'}`}>จาก {x.name}</button>)}</div>
+        <div className="flex flex-wrap gap-1.5">{accounts.filter((x) => !x.archived && ['cash', 'emergency', 'saving'].includes(x.type)).map((x) => <button key={x.id} onClick={() => setAcc(x.id)} className={`text-xs px-3 py-1.5 rounded-xl border ${acc === x.id ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200'}`}>จาก {x.name}</button>)}</div>
         <input className="field" placeholder="บันทึก (ไม่ใส่ก็ได้)" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
     </Sheet>

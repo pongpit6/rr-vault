@@ -271,8 +271,8 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     const typeOf = (id) => accById[id]?.type
     for (const t of txns) {
       if (monthKey(t.date) !== mk) continue
-      if (t.kind === 'income') { inc += t.amount; if (t.split) for (const [k, v] of Object.entries(t.split)) if (['saving', 'invest', 'reserve'].includes(typeOf(k))) sav += v }
-      if (t.kind === 'transfer' && ['saving', 'invest', 'reserve'].includes(typeOf(t.to)) && !['saving', 'invest', 'reserve'].includes(typeOf(t.account))) sav += t.amount
+      if (t.kind === 'income') { inc += t.amount; if (t.split) for (const [k, v] of Object.entries(t.split)) if (['saving', 'emergency', 'invest', 'reserve'].includes(typeOf(k))) sav += v }
+      if (t.kind === 'transfer' && ['saving', 'emergency', 'invest', 'reserve'].includes(typeOf(t.to)) && !['saving', 'emergency', 'invest', 'reserve'].includes(typeOf(t.account))) sav += t.amount
       if (t.kind === 'trade' && t.side === 'buy' && t.account && !['invest'].includes(typeOf(t.account))) sav += t.total || t.amount || 0
     }
     return inc > 0 ? Math.min(1, sav / inc) : null
@@ -524,7 +524,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
 
   // ---------- today's traces: what you did today leaves marks in town until midnight ----------
   const typeOfAcc = (id) => accById[id]?.type
-  const SAVE_T = ['saving', 'invest', 'reserve']
+  const SAVE_T = ['saving', 'emergency', 'invest', 'reserve']
   const todayTx = txns.filter((t) => t.date === today)
   const traces = {
     read: !!h?.by.read.today, exercise: (h?.by.exercise.today || 0) >= 1, meditate: !!h?.by.meditate.today, vocab: !!h?.by.vocab.today,

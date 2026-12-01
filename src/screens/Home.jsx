@@ -15,6 +15,7 @@ import { budgetStatus } from '../lib/plan'
 import { assetLabel } from '../lib/portfolio'
 import { useStore, useProfile, selectList } from '../store'
 import { useVault } from '../lib/useVault'
+import FinanceHealth from '../components/FinanceHealth'
 import { bankCheck } from '../lib/bankcheck'
 import { greeting, money, todayISO, monthKey, round2, shortDate } from '../lib/format'
 
@@ -95,10 +96,11 @@ export default function Home({ onAdd, onEdit, go }) {
   }, [txns, month])
   const cash = summary.byType.cash || 0
   // real money in accounts (cash + reserve + saving + invest-cash); credit/loan and the market value of holdings stay out
-  const liquid = round2(Math.max(0, (summary.byType.cash || 0) + (summary.byType.reserve || 0) + (summary.byType.saving || 0) + (summary.byType.invest || 0)))
+  const liquid = round2(Math.max(0, (summary.byType.cash || 0) + (summary.byType.reserve || 0) + (summary.byType.emergency || 0) + (summary.byType.saving || 0) + (summary.byType.invest || 0)))
   const split = [
     { key: 'cash', label: 'ใช้ได้เลย', v: Math.max(0, cash), color: '#ffffff', onClick: () => go('money') },
     { key: 'reserve', label: 'กันจ่ายหนี้', v: Math.max(0, summary.byType.reserve || 0), color: '#c4b5fd', onClick: () => go('money', 'plan') },
+    { key: 'emergency', label: 'สำรองฉุกเฉิน', v: Math.max(0, summary.byType.emergency || 0), color: '#86efac', onClick: () => go('money') },
     { key: 'saving', label: 'ออมไว้', v: Math.max(0, summary.byType.saving || 0), color: '#99f6e4', onClick: () => go('money', 'plan') },
     { key: 'invest', label: 'รอลงทุน', v: Math.max(0, summary.byType.invest || 0), color: '#7dd3fc', onClick: () => go('portfolio') },
   ].filter((x) => x.v > 0)
@@ -200,6 +202,7 @@ export default function Home({ onAdd, onEdit, go }) {
             <ChevronRight size={20} className="text-slate-300 shrink-0" />
           </button>
 
+          <FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} />
           <TownHomeCard rpg={rpg} onOpen={() => go('vault')} />
           <HabitsToday compact />
         </div>

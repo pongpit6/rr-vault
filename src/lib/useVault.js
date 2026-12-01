@@ -4,6 +4,7 @@ import { computeBalances, summarize, cardCycle, computeReceivables, rebalanceRes
 import { computePortfolio } from './portfolio'
 import { usePrices } from './prices'
 import { round2, todayISO } from './format'
+import { financeState } from './waterfall'
 
 export function useVault() {
   const accounts = useAccounts()
@@ -38,5 +39,7 @@ export function useVault() {
   const accById = useMemo(() => Object.fromEntries(accounts.map((a) => [a.id, a])), [accKey]) // eslint-disable-line
   const catById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [JSON.stringify(categories)]) // eslint-disable-line
   const assetById = useMemo(() => Object.fromEntries(assets.map((a) => [a.id, a])), [assets])
-  return { accounts, txns, settings, categories, balances, rawBalances, summary, cycles, accById, catById, assets, assetById, portfolio, quotes, receivables, people }
+  // Financial Waterfall state: phase, months of safety, debt readiness, investment, freedom (waterfall.js)
+  const fin = useMemo(() => financeState({ accounts, balances, summary, txns, catById, settings, portfolioValue: portfolio.value }), [accKey, balances, summary, txKey, catById, setKey, portfolio.value]) // eslint-disable-line
+  return { fin, accounts, txns, settings, categories, balances, rawBalances, summary, cycles, accById, catById, assets, assetById, portfolio, quotes, receivables, people }
 }
