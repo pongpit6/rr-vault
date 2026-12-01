@@ -2,6 +2,7 @@
  * (the same ชำระหนี้ entry as บันทึกรายการ), and the boss loses HP by itself. Card-installment loans are billed onto the card automatically. */
 import { money, shortDate, todayISO } from '../lib/format'
 import { PxIcon } from './px'
+import { GuideBtn } from './GameGuide'
 
 export default function DebtDue({ bosses = [], onAdd, compact = false }) {
   const today = todayISO()
@@ -14,7 +15,7 @@ export default function DebtDue({ bosses = [], onAdd, compact = false }) {
   const days = (d) => Math.round((Date.parse(d) - Date.parse(today)) / 86400000)
   return (
     <section className="card p-3.5 space-y-2" data-testid="debt-due">
-      <div className="flex items-center gap-2"><PxIcon name="fin_card" size={20} /><b className="flex-1 text-sm">หนี้ที่ต้องจ่ายเดือนนี้</b></div>
+      <div className="flex items-center gap-2"><PxIcon name="fin_card" size={20} /><b className="flex-1 text-sm">หนี้ที่ต้องจ่ายเดือนนี้</b><GuideBtn to="boss.debt" /></div>
       {cards.map((b) => {
         const c = b.cycle, due = c.billDue > 0, left = days(c.dueDate)
         const tone = c.overdue ? 'border-rose-300 bg-rose-50' : due && left <= 7 ? 'border-amber-300 bg-amber-50' : due ? 'border-slate-200' : 'border-emerald-300 bg-emerald-50'

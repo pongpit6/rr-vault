@@ -32,6 +32,7 @@ import { assetLabel } from './lib/portfolio'
 import { processDueSubs } from './lib/subs'
 import { processInstallments } from './lib/installments'
 import { useSlipReminder } from './lib/slipSummary'
+import GameGuide from './components/GameGuide'
 
 /** ดวงชะตา uses the PixelLab crystal ball from the icon atlas */
 function CrystalBall({ size = 18, className = '' }) { return <PxIcon name="ft_ball" size={size} className={className} /> }
@@ -257,6 +258,7 @@ export default function App() {
         <div className={`relative z-10 max-w-6xl mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary>{screen}</ErrorBoundary></div>
       </main>
 
+      <GameGuide />
       {/* mobile bottom nav */}
       <nav className="ui-nav md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-white/90 backdrop-blur-xl border-t border-slate-200">
         <div className="grid grid-cols-7 items-center h-16 px-0.5">

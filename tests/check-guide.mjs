@@ -1,0 +1,51 @@
+// ตำราเกม: render every section to text and check that its numbers come from the game constants
+// (no hand-typed numbers that drift after a rebalance), and that nothing renders "undefined" / "NaN".
+// Run: node tests/check-guide.mjs
+import { createServer } from 'vite'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const s = await createServer({ server: { middlewareMode: true }, logLevel: 'error', appType: 'custom', ssr: { external: ['react', 'react-dom', 'zustand'] } })
+const load = (p) => s.ssrLoadModule(p)
+let fails = 0, n = 0
+const ok = (c, msg) => { n++; if (!c) { fails++; console.log('FAIL', msg) } }
+try {
+  const { GUIDE } = await load('/src/components/GameGuide.jsx')
+  const farm = await load('/src/lib/farm.js'), town = await load('/src/lib/town.js'), pros = await load('/src/lib/prosperity.js')
+  const npcQ = await load('/src/lib/npcQuest.js'), legend = await load('/src/lib/legend.js'), wf = await load('/src/lib/waterfall.js'), rpgM = await load('/src/lib/rpg.js')
+  const { NIGHT } = await load('/src/lib/timeOfDay.js')
+
+  const fakeRpg = { level: 23, fiat: 4567, gold: 7, inflation: 1.06, exchangeRate: 512, energy: { stamina: 31, mana: 9 },
+    town: { happiness: 92, happyMult: 0.6 + 92 / 250, prosperity: 140, prosperPct: 7, landLv: 3, land: town.LAND[3] }, fin: { phase: 3, months: 4.2 } }
+  const text = {}, html = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+  for (const c of GUIDE) for (const sec of c.sections) {
+    for (const [tag, rpg] of [['none', null], ['me', fakeRpg]]) {
+      let t = ''
+      try { t = html(React.createElement(React.Fragment, null, sec.body({ rpg }))) } catch (e) { ok(false, `${c.id}.${sec.id} (${tag}) throws: ${e.message}`) }
+      ok(!/undefined|NaN|\[object/.test(t), `${c.id}.${sec.id} (${tag}) has undefined/NaN: ${t.match(/.{30}(undefined|NaN|\[object).{10}/)?.[0]}`)
+      if (tag === 'me') text[`${c.id}.${sec.id}`] = t
+    }
+  }
+  ok(GUIDE.length === 11, `11 chapters (got ${GUIDE.length})`)
+  const ids = GUIDE.flatMap((c) => c.sections.map((x) => `${c.id}.${x.id}`)); ok(new Set(ids).size === ids.length, 'section ids are unique')
+  const has = (id, ...needles) => { for (const x of needles) ok(text[id]?.includes(String(x)), `${id} shows "${x}"`) }
+
+  // numbers that must match the code
+  has('stats.stamina', `ฐาน ${farm.STAMINA_BASE}`, ...farm.ENERGY_PTS.map(([, name, pts]) => `${name} +${pts}`), 'พลังกายรายวัน 31')
+  has('stats.money', `${farm.SHARDS_PER_GOLD} เศษ = 1 GOLD`, `สัปดาห์ละ ${town.EXCHANGE_WEEKLY}`, `${town.INFLATION * 100}% ทุกเดือน`)
+  has('hunt.drops', `${+(farm.RARE_ODDS.boss * 100).toFixed(0)}%`, `${+(farm.LOOT.mcrystal.elite * 100).toFixed(1)}%`, `${+(farm.LOOT.trophy * 100).toFixed(0)}%`)
+  has('hunt.night', `${Math.round((NIGHT.monPow - 1) * 100)}%`, `×${NIGHT.rare}`)
+  has('hunt.mastery', ...[0, 1, 2].map((i) => `${npcQ.MASTERY.normal[i]} ตัว`), `พลัง +${npcQ.MASTERY_FX[3].power}%`)
+  has('gear.enh', ...farm.ENH.slice(1).map((e) => `${Math.round(e.p * 100)}%`))
+  has('town.happy', '×0.60', '×1.00', `${farm.happyBonusChance(100) * 100}%`, `×${fakeRpg.town.happyMult.toFixed(2)}`, `${Math.round(farm.happyBonusChance(92) * 100)}%`)
+  has('town.prosper', ...pros.PROSPER_TIERS.map((t) => t.name), `+${pros.PROSPER_MAX_PCT}%`, `ทุก ${pros.PROSPER_STEP} แต้ม`)
+  has('town.land', ...town.LAND.slice(2).map((l) => `${l.cost[0].toLocaleString()} FIAT + ${l.cost[1]} GOLD`))
+  has('town.npc', ...town.NPCS.map((x) => x.perkText))
+  has('party.legend', ...legend.LEGEND_TIERS)
+  has('life.phase', ...wf.PHASES.slice(1).map((p) => `${p.living} / ${p.emergency} / ${p.invest}`))
+  has('life.dca', `${wf.FIN_DEFAULTS.dcaPct}:${100 - wf.FIN_DEFAULTS.dcaPct}`, `${wf.FIN_DEFAULTS.ammoCapMonths} เท่า`)
+  has('collect.ach', ...rpgM.LIFE_ACH.map((a) => a.name))
+  has('collect.realm', ...rpgM.REALMS.map((r) => r.name))
+} finally { await s.close() }
+console.log(`check-guide: ${n - fails}/${n} ok`)
+process.exit(fails ? 1 : 0)

@@ -1,0 +1,260 @@
+/* ตำราเกม: the in-app handbook. Open from Settings → เกม, the "?" in the game header, or a "?" on a card (deep link to a section).
+ * Every number is read from the game's own constants, so a rebalance updates the book by itself; "ของคุณตอนนี้" boxes show the
+ * player's live values. tests/check-guide.mjs checks that the numbers match the code. */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { create } from 'zustand'
+import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
+import { ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
+import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV } from '../lib/town'
+import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT, LEGEND_STAMINA } from '../lib/prosperity'
+import { LIFE_BUFF, AREAS, PART_NAME } from '../lib/growth'
+import { PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS } from '../lib/party'
+import { ABILITY, CARD_MAX, CARD_DROP, GLOW_CARD, SELL_RATE } from '../lib/cards'
+import { MASTERY, MASTERY_FX, MASTERY_NAME } from '../lib/npcQuest'
+import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
+import { PARALLEL, UNISON } from '../lib/parallel'
+import { PHASES, FIN_DEFAULTS } from '../lib/waterfall'
+import { NIGHT } from '../lib/timeOfDay'
+import { X, Search } from 'lucide-react'
+import { Emo, PxIcon } from './px'
+
+const pct = (x, d = 1) => `${+(x * 100).toFixed(d)}%`
+const n = (x) => Number(x).toLocaleString()
+
+/* ---------- small building blocks ---------- */
+const P = ({ children }) => <p className="text-sm leading-relaxed text-slate-700">{children}</p>
+const Ul = ({ items }) => <ul className="list-disc pl-5 text-sm leading-relaxed text-slate-700 space-y-0.5">{items.filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul>
+function Tbl({ head, rows }) {
+  return (
+    <div className="overflow-x-auto"><table className="w-full text-xs border-collapse">
+      <thead><tr>{head.map((h) => <th key={h} className="text-left font-semibold text-slate-600 bg-slate-50 border-b border-slate-200 px-2 py-1.5">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i} className="border-b border-slate-100">{r.map((c, j) => <td key={j} className="px-2 py-1.5 align-top">{c}</td>)}</tr>)}</tbody>
+    </table></div>
+  )
+}
+/** the player's own numbers for this topic */
+const Me = ({ children }) => <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900" data-testid="guide-me"><b>ของคุณตอนนี้ · </b>{children}</div>
+const Tip = ({ children }) => <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"><PxIcon name="Lightbulb" size={14} className="-mt-0.5 mr-1" />{children}</div>
+
+/* ---------- the book: chapters → sections. kw = extra words for search ---------- */
+export const GUIDE = [
+  { id: 'start', title: 'เริ่มเล่น', icon: 'Sprout', sections: [
+    { id: 'what', h: 'เกมนี้คืออะไร', kw: 'แนวคิด หลักการ ชีวิตจริง', body: () => <>
+      <P>LifeQuest คือเกม RPG ที่ใช้ <b>ชีวิตจริงเป็นเชื้อเพลิง</b> ยิ่งมีวินัยจริงมาก ตัวละครยิ่งแข็ง เมืองยิ่งรวย ไม่มีปุ่มกดสู้ ทุกอย่างเดินเองจากสิ่งที่คุณบันทึก</P>
+      <Ul items={['บันทึกรายรับรายจ่าย นิสัย การอ่าน การออกกำลังกาย → ได้ XP พลังกาย และแต้มวินัย', 'พลังกายใช้ล่ามอนสเตอร์อัตโนมัติ → ได้ FIAT ของประจำตัว วัสดุ', 'FIAT ใช้สร้างเมือง จ้าง NPC ตีบวกอุปกรณ์ · GOLD หายาก ใช้กับของชั้นสูง', 'หนี้จริงคือบอส: จ่ายหนี้จริง = ตีบอส · มูลค่าสุทธิจริงกำหนดดินแดนที่คุณอยู่']} />
+    </> },
+    { id: 'loop', h: 'วันหนึ่งเล่นยังไง', kw: 'ขั้นตอน รายวัน', body: () => <Ul items={['บันทึกรายการเงินและติ๊กนิสัยของวันนี้', 'เปิดหีบรายวัน และกด "เก็บ" รายได้เมือง (สะสมได้สูงสุด ' + COLLECT_DAYS_MAX + ' วัน)', 'ปล่อยปาร์ตี้ล่าเอง · ตอนเปิดดูจะสู้ทุก ' + IDLE_LIVE_MS / 1000 + ' วินาที ปิดแอปอยู่ราว ' + IDLE_AWAY_MS / 60000 + ' นาทีต่อครั้ง', 'ขายของ ส่งเควส อัปสกิล สร้างเมือง ตามที่ปุ่มขึ้นสีเขียว']} /> },
+    { id: 'colors', h: 'สีของปุ่ม', kw: 'เขียว เทา ทอง', body: () => <Ul items={['เขียว = ทำได้ตอนนี้', 'เทา = ยังทำไม่ได้ (บอกว่าขาดอะไร เช่น "ขาดหมึก 1")', 'ทอง = ทำแล้ว หรือเต็มขั้นแล้ว']} /> },
+  ] },
+  { id: 'stats', title: 'ค่าหลัก', icon: 'BarChart3', sections: [
+    { id: 'xp', h: 'XP และเลเวล', kw: 'ประสบการณ์ level', body: ({ rpg }) => <>
+      <P>เลเวลของปาร์ตี้มาจาก <b>ชีวิตจริงเท่านั้น</b> (บันทึก นิสัย อ่านหนังสือ ลงทุน จ่ายหนี้ ความสำเร็จ) ส่วนเลเวลการล่าของสมาชิกแต่ละคนมาจาก EXP ที่ได้ตอนล่า: (ระดับแผนที่ + 1) × ชนิด (ธรรมดา ×{HUNT_XP_KIND.normal} หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss}) และตัวเรืองแสง ×2</P>
+      {rpg && <Me>เลเวล {rpg.level}</Me>}
+    </> },
+    { id: 'stamina', h: 'พลังกาย', kw: 'stamina พลัง วินัย แต้ม รายชั่วโมง ความสุข Phase', body: ({ rpg }) => <>
+      <P>ล่า 1 ครั้งใช้พลังกาย 1 แต้ม พลังกายรายวัน = ฐาน {STAMINA_BASE} + แต้มวินัยของวันนี้ (+ บัฟอื่น ๆ) รีเซ็ตเที่ยงคืน และมีพลังกายรายชั่วโมงเพิ่ม +1 ทุกชั่วโมง สะสมไว้ในคลัง (เมืองยิ่งมีความสุข ยิ่งมีโอกาสได้โบนัส ดูบท "เมือง")</P>
+      <Tbl head={['วินัยวันนี้', 'แต้ม']} rows={ENERGY_PTS.map(([, name, pts]) => [name, `+${pts}`])} />
+      <P>บัฟพลังกายรายวันอื่น ๆ: Phase การเงิน {PHASE_STAMINA.slice(2).map((v, i) => `P${i + 2} +${v}`).join(' · ')} · ระดับเมือง {LAND.slice(1).filter((l) => l.stamina).map((l) => `L${l.lv} +${l.stamina}`).join(' · ')} · ความรุ่งเรืองขั้น{PROSPER_TIERS[2].name} +{LEGEND_STAMINA} · {PET_PERK.pet_piggy.name} (สัตว์เลี้ยง) {PET_PERK.pet_piggy.what(PET_PERK.pet_piggy.base)}</P>
+      {rpg?.energy && <Me>พลังกายรายวัน {rpg.energy.stamina} แต้ม · มานา {rpg.energy.mana}</Me>}
+    </> },
+    { id: 'mana', h: 'มานา', kw: 'mana สกิล', body: () => <P>มานาใช้จ่ายเมื่อสกิลแบบสุ่มทำงาน (ใช้เองอัตโนมัติ) ได้จากแต้มวินัย ÷ 2 + 3 และของช่วยอย่างฝุ่นเรืองแสง ทหารเงา การ์ดมานา เต่า</P> },
+    { id: 'money', h: 'FIAT, GOLD และเศษทอง', kw: 'เงิน ทอง gold fiat shard เงินเฟ้อ แลก', body: ({ rpg }) => <>
+      <Ul items={['FIAT = เงินหลักในเกม ได้จากการล่า ขายของ รายได้เมือง ความสำเร็จ', `GOLD = หายาก ไม่ดรอปเป็นเหรียญ มีแค่ "เศษทองคำ" (${SHARDS_PER_GOLD} เศษ = 1 GOLD) แลก FIAT เป็น GOLD ได้สัปดาห์ละ ${EXCHANGE_WEEKLY}`, `เงินเฟ้อ: ราคาที่จ่ายด้วย FIAT ขึ้น ${INFLATION * 100}% ทุกเดือน สูงสุด +${Math.round((INFLATION_CAP - 1) * 100)}% · GOLD ไม่เฟ้อ`]} />
+      {rpg && <Me>FIAT {n(rpg.fiat)} · GOLD {rpg.gold} · เงินเฟ้อ +{Math.round((rpg.inflation - 1) * 100)}% · เรตแลก {rpg.exchangeRate}</Me>}
+    </> },
+  ] },
+  { id: 'hunt', title: 'การล่า', icon: 'Swords', sections: [
+    { id: 'auto', h: 'ล่าอัตโนมัติและโหมดแผนที่', kw: 'idle แผนที่', body: () => <>
+      <P>ปาร์ตี้ล่าเองเมื่อมีพลังกาย ไม่มีปุ่มสู้ เปิดแอปหลังหายไปนาน การล่าที่พลาดไปจะคำนวณให้ทันที (ตามพลังกายที่มี)</P>
+      <Tbl head={['โหมด', 'ทำอะไร']} rows={MAP_MODES.map((m) => [m.name, m.text])} />
+    </> },
+    { id: 'drops', h: 'ของดรอปและโอกาส', kw: 'loot ดรอป หายาก ผลึก การ์ด', body: () => <Tbl head={['ของ', 'ธรรมดา', 'หัวหน้า', 'บอส']} rows={[
+      ['ของประจำตัว', pct(LOOT.trophy, 0), 'ทุกครั้ง', 'ทุกครั้ง'], ['วัสดุ', pct(LOOT.mat, 0), pct(LOOT.mat, 0), pct(LOOT.mat, 0)],
+      ['ช่องของหายาก', pct(RARE_ODDS.normal, 0), pct(RARE_ODDS.elite, 0), pct(RARE_ODDS.boss, 0)],
+      ['ผลึกเวท', pct(LOOT.mcrystal.normal), pct(LOOT.mcrystal.elite), pct(LOOT.mcrystal.boss)],
+      ['เศษทองคำ', pct(LOOT.shard.normal, 2), pct(LOOT.shard.elite, 2), pct(LOOT.shard.boss, 2)],
+      ['การ์ด', pct(CARD_DROP.normal), pct(CARD_DROP.elite), pct(CARD_DROP.boss)]]} /> },
+    { id: 'night', h: 'กลางคืน ตัวเรืองแสง พระจันทร์เต็มดวง', kw: 'night glow moon', body: () => <Ul items={[`กลางคืน (19:00–04:59) มอนสเตอร์แข็งขึ้น ${Math.round((NIGHT.monPow - 1) * 100)}% แต่โอกาสของหายาก ×${NIGHT.rare}`, `มอนสเตอร์กลางคืน ${pct(NIGHT.glow, 0)} เป็นตัวเรืองแสง: ดรอปของประจำตัวเสมอ (ของทั่วไป ×${NIGHT.glowTrophy}) ของดรอปอื่นออกบ่อยขึ้น ×${NIGHT.glowDrop} · การ์ดเรืองแสง ${pct(GLOW_CARD)}`, `คืนพระจันทร์เต็มดวง: โบนัสกลางคืนแรงขึ้น ×${NIGHT.moonMult} (เรืองแสง ${pct(NIGHT.glow * NIGHT.moonMult, 0)})`, 'การล่าตอนคุณนอนก็นับเป็นกลางคืน ไม่ต้องอดนอน']} /> },
+    { id: 'mastery', h: 'ความชำนาญการล่า', kw: 'mastery ฆ่า', body: () => <Tbl head={['ขั้น', 'ธรรมดา', 'หัวหน้า', 'บอส', 'ผลกับมอนตัวนั้น']} rows={[1, 2, 3].map((t) => [MASTERY_NAME[t], `${MASTERY.normal[t - 1]} ตัว`, `${MASTERY.elite[t - 1]} ตัว`, `${MASTERY.boss[t - 1]} ตัว`, `พลัง +${MASTERY_FX[t].power}% · EXP +${MASTERY_FX[t].xp}%`])} /> },
+  ] },
+  { id: 'party', title: 'ปาร์ตี้และสกิล', icon: 'Users', sections: [
+    { id: 'members', h: 'สมาชิกและสกิลฝึก', kw: 'ฮีโร่ ลูน่า ไพร์ ฟิน skill', body: () => <>
+      <P>สกิลทำงานเองทั้งหมด แบบ "ตลอด" ใช้เสมอ แบบ "สุ่ม" ทอยทุกไฟต์และใช้มานา แต้มสกิลได้ 1 แต้มต่อเลเวลการล่าของสมาชิกคนนั้น</P>
+      <Tbl head={['สมาชิก', 'สกิล', 'ชนิด', 'ระดับ 1']} rows={TREE.map((s) => [MEMBERS.find((m) => m.id === s.member)?.name, s.name, s.kind === 'steady' ? 'ตลอด' : `สุ่ม (มานา ${s.mana})`, s.text(1)])} />
+      <P>ค่าอัปขั้น: ขั้น 1–3 ใช้แต้มสกิล {rankCost(1).pts} แต้ม · ขั้น 4 ใช้แต้ม {rankCost(4).pts} + หน้าคัมภีร์ {rankCost(4).page} + หมึก {rankCost(4).ink} (ขั้นสูงกว่านั้นแพงขึ้น)</P>
+    </> },
+    { id: 'legend', h: 'สกิลตำนาน', kw: 'legend นิสัย ตื่น', body: () => <>
+      <P>ปลดล็อกจากนิสัยจริงสะสมครบ {LEGEND_TIERS.join(' / ')} วัน (ขั้น 1/2/3) · "ตื่นเต็มพลัง" เมื่อทำนิสัยนั้น {AWAKE_NEED} วันใน 7 วันล่าสุด ไม่งั้นได้ครึ่งเดียว</P>
+      <Tbl head={['สกิล', 'จากนิสัย', 'ขั้น 3 (ตื่น)']} rows={LEGENDS.map((l) => [l.name, l.from, l.text(l.full[2])])} />
+    </> },
+    { id: 'parallel', h: 'ตัวตนคู่ขนาน (ภาษา)', kw: 'ภาษา ปริญญา', body: () => <>
+      <P>จบปริญญาตรีภาษาไหน ตัวตนจากโลกนั้นมาร่วมทีม เก่งขึ้นตอนปริญญาโทและเอก</P>
+      <Tbl head={['ภาษา', 'ชื่อ', 'ตรี / โท / เอก']} rows={PARALLEL.map((p) => [p.lang.toUpperCase(), p.name, p.vals.map((v) => p.text(v)).join(' · ')])} />
+      <P>ปริญญาเอกครบ 4 ภาษา: {UNISON.text}</P>
+    </> },
+    { id: 'pets', h: 'สัตว์เลี้ยง', kw: 'pet', body: () => <>
+      <P>นับเฉพาะตัวที่พาเดินด้วย ขั้น 2 (นิสัย 30 วัน) ×{PET_STAGE_MULT[1]} · ขั้น 3 (100 วัน) ×{PET_STAGE_MULT[2]}</P>
+      <Tbl head={['ความสามารถ', 'ขั้น 1']} rows={Object.values(PET_PERK).map((p) => [p.name, p.what(p.base)])} />
+    </> },
+  ] },
+  { id: 'gear', title: 'อุปกรณ์และของช่วย', icon: 'Shield', sections: [
+    { id: 'tiers', h: 'ระดับอุปกรณ์', kw: 'gear เกราะ แหวน', body: () => <P>อุปกรณ์มี {GEAR_TIERS.length} ระดับ ({GEAR_TIERS.map((g) => g.name).join(' → ')}) และขึ้นตามชีวิตจริงของแต่ละด้าน (ดูได้ที่การ์ดสมาชิกแต่ละคน) ไม่ได้ซื้อด้วยเงินในเกม</P> },
+    { id: 'enh', h: 'ตีบวก', kw: 'enhance ผลึกเวท', body: () => <>
+      <P>ใช้ผลึกเวท + FIAT ไม่มีวันพัง ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น · ผลของแต่ละช่อง: {Object.values(ENH_FX).join(' · ')}</P>
+      <Tbl head={['ขั้น', 'โอกาสสำเร็จ', 'ผลึก', 'FIAT']} rows={ENH.slice(1).map((e, i) => [`+${i} → +${i + 1}`, pct(e.p, 0), e.c, e.fiat])} />
+    </> },
+    { id: 'relic', h: 'เครื่องราง และทหารเงา', kw: 'relic shadow', body: ({ rpg }) => <Ul items={[`เครื่องราง: ชาวเมืองทำจากวัสดุ ใส่ได้ 3 ช่อง (+1 ที่เลเวล 20 และ 40)${rpg ? ` · ตอนนี้ ${relicSlots(rpg.level)} ช่อง` : ''}`, `ทหารเงา: ซื้อด้วย GOLD + FIAT ช่องปลดที่เลเวล ${SHADOW_SLOT_LV.join(' / ')}`]} /> },
+  ] },
+  { id: 'town', title: 'เมือง', icon: 'em_village', sections: [
+    { id: 'buildings', h: 'อาคาร', kw: 'building ฟาร์ม บ้าน ศาลากลาง แปลง', body: () => <>
+      <P>ศาลากลางกำหนดจำนวนแปลง ({HALL.plots.join(' / ')} แปลง) · บ้านพักได้ค่าเช่าคนละ {HOUSE_RENT} FIAT/วัน แต่บ้านมากกว่าอาคารอื่นจะหักความสุข</P>
+      <Tbl head={['อาคาร', 'ขั้น 1 → สูงสุด']} rows={Object.values(BUILDINGS).filter((b) => b.perkText).map((b) => [b.name, `${b.perkText(b.perk[0])} → ${b.perkText(b.perk[b.perk.length - 1])}`])} />
+    </> },
+    { id: 'happy', h: 'ความสุข (Happiness)', kw: 'happiness ความสุข', body: ({ rpg }) => {
+      const T = rpg?.town
+      return <>
+        <P>ความสุขมาจาก: พื้นฐาน 40 · บันทึกต่อเนื่อง (+1/วัน สูงสุด 20) · ของแต่ง · NPC · วัดบนเขา · บ้านมากกว่าอาคารอื่นเกิน 1 หลัง หักหลังละ −3 · แสดงสูงสุด 100%</P>
+        <Tbl head={['ผลของความสุข', 'สูตร', '0%', '50%', '100%']} rows={[
+          ['รายได้เมืองรายวัน', '× (0.6 + ความสุข ÷ 250)', '×0.60', '×0.80', '×1.00'],
+          ['พลังกายโบนัสรายชั่วโมง', 'โอกาส ความสุข ÷ 2', pct(happyBonusChance(0), 0), pct(happyBonusChance(50), 0), pct(happyBonusChance(100), 0)]]} />
+        <P>ส่วนที่เกิน 100 ไม่หายไปไหน กลายเป็นความรุ่งเรือง</P>
+        {T && <Me>ความสุข {T.happiness}% → รายได้เมือง ×{T.happyMult.toFixed(2)} · ทุกชั่วโมงมีโอกาส {pct(happyBonusChance(T.happiness), 0)} ได้พลังกาย +1</Me>}
+      </>
+    } },
+    { id: 'prosper', h: 'ความรุ่งเรือง', kw: 'prosperity คาราวาน ความสุข รายได้เมือง', body: ({ rpg }) => <>
+      <P>ทุก {PROSPER_STEP} แต้ม รายได้เมือง +1% (สูงสุด +{PROSPER_MAX_PCT}%)</P>
+      <Tbl head={['แต้ม', 'ขั้น', 'ได้อะไร']} rows={PROSPER_TIERS.map((t) => [t.at, t.name, t.text])} />
+      {rpg?.town && <Me>ความรุ่งเรือง {rpg.town.prosperity} แต้ม · รายได้เมือง +{rpg.town.prosperPct}%</Me>}
+    </> },
+    { id: 'land', h: 'ระดับเมือง (Land)', kw: 'land ขยายเมือง รายได้เมือง พลังกาย', body: ({ rpg }) => <>
+      <P>เปลี่ยนฉากถนนทั้งเมือง และให้บัฟเล็กน้อย (บัฟระดับใหม่แทนของเดิม ไม่บวกซ้อน)</P>
+      <Tbl head={['ระดับ', 'ชื่อ', 'ค่าขยาย', 'บัฟ']} rows={LAND.slice(1).map((l) => [`L${l.lv}`, l.name, l.cost ? `${n(l.cost[0])} FIAT + ${l.cost[1]} GOLD` : '—', [l.townPct && `รายได้เมือง +${l.townPct}%`, l.stamina && `พลังกาย +${l.stamina}/วัน`].filter(Boolean).join(' · ') || '—'])} />
+      {rpg?.town && <Me>ระดับ {rpg.town.landLv} · {rpg.town.land.name}</Me>}
+    </> },
+    { id: 'npc', h: 'NPC และการอัปขั้น', kw: 'npc จ้าง ค่าแรง', body: () => <>
+      <P>จ้างครั้งเดียว แล้วจ่ายค่าแรงรายวันตอนกดเก็บรายได้ (FIAT ไม่พอก็แค่ข้าม NPC ยังทำงาน) · อัปขั้นได้ถึง {NPC_MAX_LV} ด้วยของประจำตัวจากมอนสเตอร์ + วัสดุ + FIAT</P>
+      <Tbl head={['NPC', 'ค่าจ้าง', 'ค่าแรง/วัน', 'ผล']} rows={NPCS.map((x) => [x.name, x.cost[1] ? `${x.cost[1]} GOLD` : `${x.cost[0]} FIAT`, x.wage, x.perkText])} />
+    </> },
+    { id: 'exchange', h: 'แลกเงินและเงินเฟ้อ', kw: 'exchange gold xau เงินเฟ้อ ราคาทอง', body: () => <Ul items={['เรต = ราคาทองโลกจริง (XAUUSD) ÷ 8 จำกัด 300–900 FIAT ต่อ 1 GOLD', `แลกได้สัปดาห์ละ ${EXCHANGE_WEEKLY} GOLD`, 'เรตต่ำกว่าค่าเฉลี่ย 30 วัน = ใช้ FIAT น้อยลงต่อ 1 GOLD (ชี้กราฟในการ์ดแลกเงินเพื่อดูรายวัน)', `เงินเฟ้อ FIAT +${INFLATION * 100}%/เดือน สูงสุด +${Math.round((INFLATION_CAP - 1) * 100)}% · ถ้าตั้งใจซื้ออะไรด้วย FIAT ซื้อก่อนวันขึ้นราคาถูกกว่า`]} /> },
+  ] },
+  { id: 'boss', title: 'บอสและเควส', icon: 'em_dragon', sections: [
+    { id: 'debt', h: 'บอสหนี้', kw: 'หนี้ บัตรเครดิต มังกร โกเลม จ่ายหนี้', body: () => <Ul items={['HP บอส = ยอดหนี้จริง บันทึก "ชำระหนี้" เมื่อไร บอสเลือดลดเอง ไม่ต้องกดโจมตีในเกม', 'มังกรบัตรเครดิต: HP = ยอดค้างในบัตรทั้งหมด รูดเพิ่มก็ฟื้นเลือด เลยกำหนดชำระจะคลั่ง', 'โกเลมผ่อนผ่านบัตร: ระบบตัดงวดเข้าบิลบัตรให้เองทุกวันตัดรอบ คุณแค่จ่ายบิลบัตร', 'การ์ด "หนี้ที่ต้องจ่ายเดือนนี้" บอกยอดบิล วันครบกำหนด และสถานะ']} /> },
+    { id: 'quests', h: 'เควสเรื่องราวและเควสรายสัปดาห์', kw: 'quest ส่งของ', body: () => <Ul items={['เควสเรื่องราว: ส่งของประจำตัวของหัวหน้าและบอสแต่ละแผนที่ ทำครั้งเดียว ได้แต้มสกิล เศษทอง ผลึกเวท หมึก หน้าคัมภีร์', 'เควสรายสัปดาห์: 3 เควสจากแผนที่ที่เปิดแล้ว ได้ผลึกเวท หมึก หน้าคัมภีร์ ยา (ไม่มี GOLD)', 'แตะไอเทมไหนก็ได้เพื่อดูว่าใช้ส่งเควสหรืออัป NPC อะไรได้บ้าง · ชี้ไอเทมในกระเป๋าจะบอก "อย่าเพิ่งขาย" ถ้าต้องใช้หมด']} /> },
+    { id: 'chests', h: 'หีบวินัย', kw: 'chest หีบ', body: () => <Ul items={['ออกกำลังกาย 14 วันติด · ไม่กินแป้ง 7 วันติด · นั่งสมาธิ 21 วันติด · ไม่ใช้เงิน 7 วันติด', 'อ่านหนังสือจบเล่ม · ชนะบอสประจำเดือน · ออมได้ 20% ทั้งเดือน · ปลดหนี้ก้อนหนึ่งได้', 'หีบไม่ให้ GOLD']} /> },
+  ] },
+  { id: 'collect', title: 'สะสม', icon: 'em_album', sections: [
+    { id: 'cards', h: 'การ์ด', kw: 'card อัลบั้ม', body: () => <>
+      <P>มอนสเตอร์ละ 1 ใบ (และใบเรืองแสง) ดรอป {pct(CARD_DROP.normal)} ต่อชัยชนะ เลเวลสูงสุด {CARD_MAX} · ใบเกินเต็มขายได้ {Math.round(SELL_RATE * 100)}% ของราคาพ่อค้า · หัวหน้า ×2 บอส ×3</P>
+      <Tbl head={['ความสามารถการ์ด', 'ต่อใบ (เลเวล 1)', 'เพดานรวม']} rows={Object.values(ABILITY).map((a) => [a.name, `${a.unit}%`, a.cap ? `${a.cap}%` : '—'])} />
+    </> },
+    { id: 'realm', h: 'ดินแดน', kw: 'realm มูลค่าสุทธิ', body: () => <Tbl head={['ดินแดน', 'มูลค่าสุทธิสูงสุดที่เคยถึง']} rows={REALMS.map((r) => [r.name, !Number.isFinite(r.min) ? 'ติดลบ' : `${n(r.min)} บาทขึ้นไป`])} /> },
+    { id: 'ach', h: 'ความสำเร็จชีวิต', kw: 'achievement รางวัล', body: () => <>
+      <P>ความสำเร็จชีวิตจริงให้ FIAT + แต้มสกิลอิสระ 1 แต้ม ไม่มี GOLD · ความสำเร็จนิสัย/เงินให้ GOLD 3 · ความสำเร็จในเกมเป็นเกียรติอย่างเดียว</P>
+      <Tbl head={['ความสำเร็จ', 'FIAT']} rows={LIFE_ACH.map((a) => [a.name, n(a.fiat)])} />
+    </> },
+  ] },
+  { id: 'life', title: 'ชีวิตจริงกับเกม', icon: 'em_moneybag', sections: [
+    { id: 'phase', h: 'Phase การเงิน (Financial Waterfall)', kw: 'phase แบ่งเงิน สำรอง พลังกาย ลงทุน', body: ({ rpg }) => <>
+      <P>ทุกครั้งที่เงินเข้า ระบบเติมเงินกันหนี้ให้ครบก่อน แล้วแบ่งที่เหลือตาม Phase (ตั้งปลายทางได้ที่ ตั้งค่า → การเงิน) · เป้าเงินสำรองเริ่มต้น {FIN_DEFAULTS.emergencyMonths} เดือน</P>
+      <Tbl head={['Phase', 'เงื่อนไข', 'ใช้ชีวิต / สำรอง / ลงทุน', 'พลังกาย']} rows={PHASES.slice(1).map((p) => [`${p.n} ${p.name}`, p.when, `${p.living} / ${p.emergency} / ${p.invest}`, PHASE_STAMINA[p.n] ? `+${PHASE_STAMINA[p.n]}` : '—'])} />
+      {rpg?.fin && <Me>Phase {rpg.fin.phase} · เงินสำรอง {rpg.fin.months >= 99 ? 'เต็ม' : rpg.fin.months.toFixed(1)} เดือน</Me>}
+    </> },
+    { id: 'dca', h: 'ลงทุน DCA และกระสุนรอจังหวะ', kw: 'dca กระสุน ไม้สอง', body: () => <Ul items={['เปิดใช้ที่ ตั้งค่า → การเงิน → แบ่งเงินลงทุน', `ส่วนลงทุนแบ่งต่อ DCA : กระสุน (เริ่มต้น ${FIN_DEFAULTS.dcaPct}:${100 - FIN_DEFAULTS.dcaPct}) กระสุนเต็มเพดาน (${FIN_DEFAULTS.ammoCapMonths} เท่าของส่วน DCA) แล้วไหลเข้า DCA`, 'รอบ DCA = จากวันเงินเดือนเข้าถึงรอบถัดไป ซื้ออะไรก็ได้จากกระเป๋า DCA ถือว่าทำรอบนั้นแล้ว', 'ใช้กระสุนตอนไหนคุณตัดสินใจเอง ไม่มีสัญญาณเตือน']} /> },
+    { id: 'areas', h: 'บัฟ 5 ด้านชีวิต', kw: 'status radar ร่างกาย', body: () => <>
+      <P>คะแนนแต่ละด้าน (30 วันล่าสุด) × ค่าสูงสุด = บัฟการล่ารายวัน</P>
+      <Tbl head={['ด้าน', 'มาจาก', 'บัฟสูงสุด']} rows={AREAS.map((a) => [a.name, a.parts.map((x) => PART_NAME[x] || x).join(', '), LIFE_BUFF[a.id]?.what(LIFE_BUFF[a.id].max)])} />
+    </> },
+    { id: 'receivables', h: 'เงินที่คนอื่นจะคืน', kw: 'รอรับคืน ยกให้ ลูกหนี้', body: () => <Ul items={['รับคืนได้ทั้งหมดหรือบางส่วน เลือกรายการได้', 'คืนไม่ครบและไม่ต้องคืนแล้ว: ติ๊ก "ยกส่วนที่เหลือให้" ส่วนนั้นกลายเป็นรายจ่ายของคุณ ประวัติยังอยู่', 'เงินที่จะได้คืนไม่นับเป็นเงินกันหนี้']} /> },
+  ] },
+  { id: 'settings', title: 'ตั้งค่าและสูตร', icon: 'Settings', sections: [
+    { id: 'options', h: 'ตัวเลือกเกม', kw: 'บับเบิล แบตเตอรี่', body: () => <Ul items={['บับเบิลคำพูดในฉากเมือง เปิด/ปิด', 'ประหยัดแบตเตอรี่: ฉากเมืองและพื้นหลังขยับช้าลง']} /> },
+    { id: 'cheats', h: 'สูตร', kw: 'cheat โกง', body: () => <Ul items={['ดูอย่างเดียว (เครื่องนี้ ไม่แตะเซฟ): ความเร็วล่า ×2/×4 · ลองดูฉากเมือง L1–L5 · เลือกช่วงเวลาและอากาศ', 'โกงจริง (ซิงก์ทุกเครื่อง): พลังกาย ×2 · ดรอป ×2 (ยกเว้นเศษทอง) · FIAT ในเกม ×2 · มีป้าย "ใช้สูตรอยู่"', 'GOLD เศษทอง และรางวัลชีวิตจริงไม่ถูกคูณเลย ปิดสูตรเมื่อไรกลับปกติทันที']} /> },
+  ] },
+  { id: 'words', title: 'อภิธานศัพท์', icon: 'hb_vocab', sections: [
+    { id: 'glossary', h: 'คำในเกม', kw: 'คำศัพท์ ความหมาย', body: () => <Tbl head={['คำ', 'ความหมาย']} rows={[
+      ['กันชำระหนี้', 'กระเป๋าที่กันเงินไว้จ่ายหนี้ ห้ามใช้'], ['ของประจำตัว (trophy)', 'ของที่มอนสเตอร์แต่ละตัวดรอป ขายได้ หรือใช้ส่งเควส/อัป NPC'],
+      ['ความชำนาญ', 'บัฟต่อมอนสเตอร์ตัวที่ล่าบ่อย'], ['ความรุ่งเรือง', 'ความสุขส่วนที่เกิน 100'], ['ตัวเรืองแสง', 'มอนสเตอร์กลางคืนที่หายาก ดรอปดีกว่า'],
+      ['ผลึกเวท', 'ใช้ตีบวกอุปกรณ์'], ['เศษทองคำ', `${SHARDS_PER_GOLD} เศษ = 1 GOLD`], ['Phase', 'ขั้นความมั่นคงการเงิน 1–4 ตามเงินสำรอง'],
+      ['สูตร', 'ตัวโกงในตั้งค่า → เกม'], ['หัวหน้า (elite)', 'มอนสเตอร์ที่แข็งกว่า ดรอปดีกว่า']].sort((a, b) => a[0].localeCompare(b[0], 'th'))} /> },
+  ] },
+]
+
+/** which page is open (not saved: a reload starts with the book closed) */
+export const useGuide = create((set) => ({ open: null, show: (to) => set({ open: to || 'start' }), close: () => set({ open: null }) }))
+
+/** small "?" that opens the book at a section, e.g. <GuideBtn to="town.happy" /> */
+export function GuideBtn({ to = null, className = '' }) {
+  const show = useGuide((s) => s.show)
+  return <button type="button" onClick={(e) => { e.stopPropagation(); show(to) }} className={`w-5 h-5 shrink-0 grid place-items-center rounded-full border border-slate-300 text-[11px] font-bold text-slate-500 hover:bg-slate-100 ${className}`} aria-label="เปิดตำราเกม" title="ตำราเกม" data-testid={`guide-btn${to ? `-${to}` : ''}`}>?</button>
+}
+
+/** the book window (mounted once in the app; opens when ui.guide is set) */
+export default function GameGuide() {
+  const open = useGuide((s) => s.open), close = useGuide((s) => s.close)
+  const rpg = useRpg()
+  const [q, setQ] = useState('')
+  const [ch, setCh] = useState('start')
+  const body = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const [c, s] = String(open).split('.')
+    if (GUIDE.some((x) => x.id === c)) setCh(c)
+    setQ('')
+    setTimeout(() => { const el = s && document.getElementById(`guide-${c}-${s}`); if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, 0) }, 30)
+  }, [open])
+  useEffect(() => {
+    if (!open) return
+    const k = (e) => e.key === 'Escape' && close()
+    window.addEventListener('keydown', k)
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = prev }
+  }, [open, close])
+  // keep the open chapter's tab in view on phones (the contents are a scrolling row there)
+  useEffect(() => { if (open) document.querySelector(`[data-testid="guide-ch-${ch}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [open, ch])
+  const hits = useMemo(() => {
+    const t = q.trim().toLowerCase(); if (!t) return null
+    return GUIDE.flatMap((c) => c.sections.filter((s) => `${c.title} ${s.h} ${s.kw}`.toLowerCase().includes(t)).map((s) => ({ c, s })))
+  }, [q])
+  if (!open) return null
+  const C = GUIDE.find((x) => x.id === ch) || GUIDE[0]
+  const ctx = { rpg }
+  const go = (c, s) => { setCh(c); setQ(''); setTimeout(() => document.getElementById(`guide-${c}-${s}`)?.scrollIntoView({ block: 'start' }), 30) }
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" data-testid="game-guide">
+      <div className="absolute inset-0 bg-slate-900/25 backdrop-blur-sm anim-fade" onClick={close} />
+      <div className="ui-sheet relative w-full md:max-w-4xl h-[92dvh] md:h-[86vh] bg-white border border-slate-200 rounded-t-[28px] md:rounded-[28px] shadow-2xl flex flex-col overflow-hidden anim-sheet md:anim-pop">
+        <div className="flex items-center gap-2 px-4 pt-3 pb-2 border-b border-slate-100">
+          <PxIcon name="BookOpen" size={22} /><h3 className="font-bold text-lg flex-1">ตำราเกม LifeQuest</h3>
+          <button onClick={close} className="p-2 rounded-full hover:bg-slate-100" aria-label="ปิด" data-testid="guide-close"><X size={20} /></button>
+        </div>
+        <div className="px-4 py-2 border-b border-slate-100">
+          <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-1.5"><Search size={15} className="text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา เช่น พลังกาย, ความสุข, GOLD" className="flex-1 outline-none text-sm bg-transparent" data-testid="guide-search" /></label>
+        </div>
+        <div className="flex-1 min-h-0 flex flex-col md:flex-row">
+          {/* contents: a row of tabs on phones, a sidebar on wide screens */}
+          <nav className="md:w-52 shrink-0 border-b md:border-b-0 md:border-r border-slate-100 flex md:flex-col overflow-x-auto md:overflow-y-auto no-scrollbar p-1.5 gap-1" data-testid="guide-toc">
+            {GUIDE.map((c) => <button key={c.id} onClick={() => { setCh(c.id); setQ(''); body.current?.scrollTo(0, 0) }} className={`shrink-0 text-left text-sm px-2.5 py-1.5 rounded-lg whitespace-nowrap ${c.id === ch && !hits ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700'}`} data-testid={`guide-ch-${c.id}`}><Emo k={c.icon} size={16} className="-mt-0.5 mr-1" />{c.title}</button>)}
+          </nav>
+          <div ref={body} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5" data-testid="guide-body">
+            {hits ? (
+              <div className="space-y-1.5" data-testid="guide-hits">
+                <div className="text-xs text-slate-500">พบ {hits.length} หัวข้อ</div>
+                {hits.map(({ c, s }) => <button key={`${c.id}.${s.id}`} onClick={() => go(c.id, s.id)} className="w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm"><span className="text-slate-500"><Emo k={c.icon} size={14} className="-mt-0.5 mr-1" />{c.title} › </span><b>{s.h}</b></button>)}
+              </div>
+            ) : <>
+              <h2 className="text-xl font-bold flex items-center gap-2"><Emo k={C.icon} size={24} />{C.title}</h2>
+              {C.sections.map((s) => (
+                <section key={s.id} id={`guide-${C.id}-${s.id}`} className="space-y-2 scroll-mt-2" data-testid={`guide-sec-${C.id}-${s.id}`}>
+                  <h3 className="font-semibold text-base border-l-4 border-emerald-400 pl-2">{s.h}</h3>
+                  {s.body(ctx)}
+                </section>
+              ))}
+            </>}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}

@@ -26,6 +26,7 @@ import { npcUpCost, haveAll, missingN } from '../lib/npcQuest'
 import ItemIcon from './ItemIcon'
 import { ItemLink, useWide } from './FarmKit'
 import { itemName } from '../lib/farm'
+import { GuideBtn } from './GameGuide'
 
 const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
 /** the living-world props every town scene gets */
@@ -251,7 +252,7 @@ export default function TownTab({ rpg }) {
 
       {sub === 'econ' && <>
       <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
-      <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<b className="num text-sm" data-testid="happy-now">{T.happiness}%</b>}>
+      <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<span className="flex items-center gap-1.5"><b className="num text-sm" data-testid="happy-now">{T.happiness}%</b><GuideBtn to="town.happy" /></span>}>
         <EffectTags hunt town />
         <div className="space-y-1 text-xs">
           {T.happyParts.map(([k, v]) => <div key={k} className="flex justify-between"><span>{k}</span><span className={`num font-semibold ${v < 0 ? 'text-rose' : 'text-emerald-700'}`}>{v > 0 ? '+' : ''}{v}</span></div>)}
@@ -271,7 +272,7 @@ export default function TownTab({ rpg }) {
 
       {sub === 'in' && <>
       <LandCard rpg={rpg} T={T} ok={ok} />
-      <Section icon={Hammer} title={`BUILDINGS · อาคาร ${T.built.length}/${T.plotCount} แปลง`}>
+      <Section icon={Hammer} title={`BUILDINGS · อาคาร ${T.built.length}/${T.plotCount} แปลง`} right={<GuideBtn to="town.buildings" />}>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
           <button onClick={() => setSel('hall')} className="px-inner p-2 text-center hover:bg-teal-50" data-testid="plot-hall">
             <Art name={`bld_hall_${T.town.hall}`} size={34} fallback={HALL.emoji} /><div className="text-[11px] font-semibold">{HALL.name}</div><div className="px-font text-[8px] text-amber-600">{'★'.repeat(T.town.hall)}</div>
@@ -287,7 +288,7 @@ export default function TownTab({ rpg }) {
         <div className="text-[11px] text-slate-500 mt-2">เมืองตั้งอยู่ในหุบเขาตอนใต้ ทางเกวียนตะวันออกออกสู่ทุ่ง · แปลงเพิ่มเมื่อขยายศาลากลางและเมื่อระดับดินแดนสูงขึ้นตามมูลค่าสุทธิ</div>
       </Section>
 
-      <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`}>
+      <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
         {!T.npcSlots && <div className="text-xs text-slate-500 mb-2">สร้าง <PxIcon name="Beer" size={13} /> โรงเตี๊ยมก่อน เพื่อมีที่พักให้ NPC ที่จ้างมา</div>}
         <ItemGrid testid="npc-grid" perPage={8} items={[
           ...RESIDENTS.map((n) => ({ id: n.id, n, res: true, owned: true, name: n.name, art: <Portrait sprite={n.sprite} size={36} />, badge: <span className="text-slate-500">ชาวบ้าน</span> })),
@@ -357,7 +358,7 @@ function LandCard({ rpg, T, ok }) {
   const lv = T.landLv, next = LAND[lv + 1], p = rpg.landPrice(), can = p && rpg.afford(p)
   const buff = (L) => [L.townPct && `รายได้เมือง +${L.townPct}%`, L.stamina && `พลังกาย +${L.stamina}/วัน`].filter(Boolean).join(' · ') || 'ยังไม่มีบัฟ'
   return (
-    <Section icon={Hammer} title={`TOWN LEVEL · ระดับเมือง ${lv}/${LAND_MAX}`}>
+    <Section icon={Hammer} title={`TOWN LEVEL · ระดับเมือง ${lv}/${LAND_MAX}`} right={<GuideBtn to="town.land" />}>
       <div className="grid grid-cols-5 gap-1 mb-2" data-testid="land-ladder">
         {LAND.slice(1).map((L) => (
           <div key={L.lv} className={`px-inner p-0.5 text-center ${L.lv === lv ? 'ring-2 ring-amber-400' : L.lv < lv ? '' : 'opacity-50 grayscale'}`} data-testid={`land-step-${L.lv}`}>
@@ -396,7 +397,7 @@ function ProsperityCard({ rpg, T }) {
   const showToast = useStore((s) => s.showToast)
   const p = T.prosperity, next = PROSPER_TIERS.find((t) => p < t.at), cv = rpg.caravan
   return (
-    <Section icon={TrendingUp} title="PROSPERITY · ความรุ่งเรือง" right={<b className="num text-sm" data-testid="prosper-now">{p}</b>}>
+    <Section icon={TrendingUp} title="PROSPERITY · ความรุ่งเรือง" right={<span className="flex items-center gap-1.5"><b className="num text-sm" data-testid="prosper-now">{p}</b><GuideBtn to="town.prosper" /></span>}>
       <EffectTags hunt town />
       <div className="text-[11px] text-slate-500 mb-2">ความสุขที่เกิน 100 ไม่หายไปไหน แต่สะสมเป็นความรุ่งเรือง ของตกแต่ง NPC และวัดทุกชิ้นจึงยังมีความหมายแม้ความสุขเต็มแล้ว</div>
       <div className="px-inner p-2 text-xs mb-2" data-testid="prosper-income">ทุก {PROSPER_STEP} แต้ม รายได้เมือง +1% · ตอนนี้ <b className="text-emerald-700">+{T.prosperPct}%</b> <span className="text-slate-400">(สูงสุด +{PROSPER_MAX_PCT}%)</span></div>
