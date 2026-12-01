@@ -17,6 +17,17 @@ export default function FinanceSettings() {
   const setFin = (patch) => put('settings', { ...settings, finance: { ...(settings.finance || {}), ...patch } })
   const alloc = settings.allocation
   const saveAlloc = (patch) => put('settings', { ...settings, allocation: { ...alloc, ...patch } })
+  const T = alloc.targets
+  const ammoOn = !!(T.ammo && accounts.some((a) => a.id === T.ammo && !a.archived))
+  // one tap: create the ammo wallet and point the split at it; the old investment wallet becomes the DCA wallet
+  const enableAmmo = () => {
+    const id = 'acc-ammo'
+    if (!accounts.some((a) => a.id === id)) put('account', { id, name: 'กระสุนรอจังหวะ', type: 'invest', icon: 'target', color: '#f59e0b', opening: 0, order: 3 })
+    else { const a = accounts.find((x) => x.id === id); if (a.archived) put('account', { ...a, archived: false }) }
+    const inv = accounts.find((a) => a.id === T.invest)
+    if (inv && inv.name === 'เงินลงทุน') put('account', { ...inv, name: 'ลงทุน DCA' })
+    put('settings', { ...settings, allocation: { ...alloc, targets: { ...T, ammo: id } }, finance: { ...(settings.finance || {}), dcaPct: S.dcaPct, ammoCapMonths: S.ammoCapMonths } })
+  }
   const expense = categories.filter((c) => c.kind === 'expense' && c.id !== 'cat-uncat')
   return (
     <div className="space-y-3" data-testid="finance-settings">
@@ -42,9 +53,30 @@ export default function FinanceSettings() {
             <Icon name={c.icon} size={15} /><span className="flex-1 truncate">{c.name}</span><span className={`text-[10px] font-bold ${on ? 'text-emerald-700' : 'text-slate-400'}`}>{on ? 'จำเป็น' : 'ไม่จำเป็น'}</span></button>) })}</div>
       </Sheet>}
       </div>
+          <div className="card p-4 space-y-3" data-testid="invest-split">
+            <div className="text-sm font-medium">แบ่งเงินลงทุน · DCA + กระสุนรอจังหวะ</div>
+            <div className="text-xs text-slate-500">ส่วนลงทุนที่แบ่งได้แต่ละครั้ง ซอยต่อเป็น <b>ลงทุน DCA</b> (ซื้อทุกรอบเงินเดือนเข้า วันที่ {S.payday}) กับ <b>กระสุนรอจังหวะ</b> (เก็บไว้ช้อนตอนราคาลงแรง เลือกจังหวะเอง) · ซื้ออะไรก็ได้ ไม่บังคับสินทรัพย์</div>
+            {!ammoOn ? (
+              <button type="button" className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold" onClick={enableAmmo} data-testid="ammo-enable">เปิดใช้: สร้างกระเป๋า "กระสุนรอจังหวะ"</button>
+            ) : <>
+              <div>
+                <div className="text-xs font-semibold mb-1">สัดส่วน DCA : กระสุน</div>
+                <div className="grid grid-cols-5 gap-1.5" data-testid="dca-pct">
+                  {[30, 40, 50, 60, 70].map((v) => <button key={v} type="button" onClick={() => setFin({ dcaPct: v })} className={`py-1.5 rounded-xl border text-xs font-semibold ${S.dcaPct === v ? 'bg-sky-600 text-white border-sky-600' : 'border-slate-200'}`}>{v}:{100 - v}</button>)}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold mb-1">เพดานกระสุน</div>
+                <div className="grid grid-cols-3 gap-1.5" data-testid="ammo-cap">
+                  {[[6, '6 เดือน'], [12, '12 เดือน'], [0, 'ไม่มีเพดาน']].map(([v, l]) => <button key={v} type="button" onClick={() => setFin({ ammoCapMonths: v })} className={`py-1.5 rounded-xl border text-xs font-semibold ${S.ammoCapMonths === v ? 'bg-sky-600 text-white border-sky-600' : 'border-slate-200'}`}>{l}</button>)}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1">{S.ammoCapMonths ? `กระสุนเก็บได้ถึง ${S.ammoCapMonths} เท่าของส่วน DCA ที่เข้าแต่ละครั้ง (ราว ${S.ammoCapMonths} เดือน) เกินจากนั้นไหลเข้า DCA เอง ไม่ปล่อยเงินจม` : 'กระสุนสะสมได้ไม่จำกัด'}</div>
+              </div>
+            </>}
+          </div>
           <div className="card p-4 space-y-3" data-testid="alloc-targets">
             <div className="text-sm font-medium">ปลายทางของแต่ละส่วน</div>
-            {[['reserve', '① กันชำระหนี้'], ['cash', '② ใช้ชีวิต'], ['emergency', '③ สำรองฉุกเฉิน'], ['invest', '④ ลงทุน']].map(([k, label]) => (
+            {[['reserve', '① กันชำระหนี้'], ['cash', '② ใช้ชีวิต'], ['emergency', '③ สำรองฉุกเฉิน'], ['invest', ammoOn ? '④ ลงทุน DCA' : '④ ลงทุน'], ...(ammoOn ? [['ammo', '④ กระสุนรอจังหวะ']] : [])].map(([k, label]) => (
               <div key={k} className="flex items-center gap-3">
                 <span className="text-sm text-slate-600 w-28 shrink-0">{label}</span>
                 <select className="field !py-2" value={alloc.targets[k] || (k === 'emergency' ? fin.emergencyWallets[0]?.id || '' : '')} onChange={(e) => saveAlloc({ targets: { ...alloc.targets, [k]: e.target.value } })} data-testid={`target-${k}`}>

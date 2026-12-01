@@ -14,7 +14,7 @@
  */
 import { round2, monthKey, shiftMonth, todayISO } from './format'
 
-export const FIN_DEFAULTS = { emergencyMonths: 6, aprHigh: 15, fiMult: 25, payday: 28 }
+export const FIN_DEFAULTS = { emergencyMonths: 6, aprHigh: 15, fiMult: 25, payday: 28, dcaPct: 50, ammoCapMonths: 12 }
 export const EMERGENCY_STEPS = [1, 3, 6, 9, 12]
 export const INVEST_MILESTONES = [100000, 500000, 1000000]
 export const PHASES = [
@@ -92,6 +92,47 @@ export function waterfallSplit(amount, F, cashNow = F.cash) {
   const emergency = F.emergencyWallets.length ? emShare : 0 // no emergency wallet yet: that share stays spendable until one exists
   const livingFinal = round2(amt - reserve - emergency - invest)
   return { reserve, living: livingFinal, emergency, invest, payDebtFirst: invest > 0 && F.highDebt.length ? F.highDebt[0] : null, livingBoost: living > rest * F.P.living / 100 + 0.005 }
+}
+
+/**
+ * The investment part splits again: DCA (buy on schedule) and กระสุนรอจังหวะ (cash kept for a deep dip, "ไม้สอง").
+ * The ammo wallet stops filling at ammoCapMonths × the DCA part of this income (≈ that many months of DCA when pay comes monthly);
+ * past the cap the money flows to DCA so it never sits idle. Off when no ammo wallet is set.
+ */
+export function investSplit(invest, S, ammoBal = 0, on = true) {
+  const amt = round2(invest || 0)
+  if (!on || !(amt > 0)) return { dca: amt, ammo: 0, overflow: 0, cap: null }
+  const dca0 = round2(amt * (S.dcaPct ?? 50) / 100), ammo0 = round2(amt - dca0)
+  const cap = S.ammoCapMonths > 0 && dca0 > 0 ? round2(S.ammoCapMonths * dca0) : null
+  const room = cap == null ? ammo0 : Math.max(0, round2(cap - Math.max(0, ammoBal)))
+  const ammo = round2(Math.min(ammo0, room))
+  return { dca: round2(amt - ammo), ammo, overflow: round2(ammo0 - ammo), cap }
+}
+/** the ammo cap as set by the latest income that was split (stored on it) */
+export const ammoCapOf = (txns) => { const t = txns.filter((x) => x.kind === 'income' && x.alloc?.ammoCap > 0).sort((a, b) => b.date.localeCompare(a.date))[0]; return t ? t.alloc.ammoCap : 0 }
+/** the payday cycles (start dates, newest first) going back n cycles from today */
+export function paydayCycles(payday = 28, n = 14, today = todayISO()) {
+  const [y, m, d] = today.split('-').map(Number)
+  const at = (yy, mm) => { const x = new Date(Date.UTC(yy, mm - 1, Math.min(payday, new Date(yy, mm, 0).getDate()))); return x.toISOString().slice(0, 10) }
+  let yy = y, mm = m
+  if (today < at(y, m)) { mm -= 1; if (mm < 1) { mm = 12; yy -= 1 } }
+  const out = []
+  for (let i = 0; i < n; i++) { out.push(at(yy, mm)); mm -= 1; if (mm < 1) { mm = 12; yy -= 1 } }
+  void d
+  return out
+}
+/**
+ * DCA status: was something bought from the DCA wallet in this payday cycle, and how many cycles in a row (the current cycle
+ * only counts once done, so an unfinished current cycle never breaks the streak).
+ */
+export function dcaStatus(txns, dcaAcc, payday = 28, today = todayISO()) {
+  const cy = paydayCycles(payday, 25, today)
+  const buys = txns.filter((t) => t.kind === 'trade' && t.side === 'buy' && t.account === dcaAcc && !t.backfill).map((t) => t.date)
+  const hit = (i) => buys.some((d) => d >= cy[i] && (i === 0 ? d <= today : d < cy[i - 1]))
+  const doneNow = hit(0)
+  let streak = doneNow ? 1 : 0
+  for (let i = 1; i < cy.length; i++) { if (hit(i)) streak++; else break }
+  return { cycleStart: cy[0], doneNow, streak }
 }
 
 /** days from today until the next payday (day of month, clamped to month end) */
