@@ -16,7 +16,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
-import { SHOP, GEAR_TIERS } from '../lib/party'
+import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate } from '../lib/format'
 import TownTab, { Wallet, Price } from '../components/TownTab'
 import { LifeStatsCard } from '../components/GrowthKit'
@@ -237,7 +237,7 @@ function PetCard({ rpg }) {
           <div className="flex items-center gap-1.5"><b>{rpg.pet.name}</b> <span className="px-font text-[8px] text-amber-600">{'★'.repeat(st)}{'☆'.repeat(3 - st)}</span>
             <span className="ml-auto"><LoreButton category="pets" id={rpg.pet.id} title={rpg.pet.name} art={<Portrait sprite={rpg.pet.sprite} size={56} />} icon /></span></div>
           <EffectTags hunt look className="!mb-1 mt-1" />
-          {rpg.petPerk?.text && <div className="text-[11px] font-semibold text-emerald-700" data-testid="pet-perk"><PxIcon name="Swords" size={11} /> ช่วยล่า: {rpg.petPerk.text}</div>}
+          {rpg.petPerk?.text && <div className="text-[11px] font-semibold text-emerald-700" data-testid="pet-perk"><PxIcon name="Swords" size={11} /> ช่วยล่า ({['ร่าง 1', 'ร่าง 2 ×1.5', 'ร่าง 3 ×2'][st - 1]}): {rpg.petPerk.text}</div>}
           <div className="text-[11px] text-slate-500">โตตามความสม่ำเสมอ: ทำนิสัยมาแล้ว {rpg.growth.pet.days} วัน{rpg.growth.pet.nextAt ? ` · โตขั้นถัดไปที่ ${rpg.growth.pet.nextAt} วัน` : ' · โตเต็มวัยแล้ว'}</div>
         </div>
       </div>
@@ -245,9 +245,29 @@ function PetCard({ rpg }) {
         <button key={n} type="button" role="tab" aria-selected={v === n} onClick={() => setV(n)} data-testid={`pet-stage-${n}`}
           className={`px-inner p-1 flex-1 flex items-center gap-1 justify-center text-[10px] ${v === n ? 'ring-2 ring-amber-400 bg-amber-50 font-bold' : ''}`}>
           <Portrait sprite={`${rpg.pet.sprite}_${n}`} size={28} dim={n > st} />{n > st ? <Lock size={10} /> : n === st ? 'ตอนนี้' : `ร่าง ${n}`}</button>))}</div>
+      <div className="text-[11px] mt-1.5" data-testid="pet-stage-perk">ร่าง {v}: <b className={v > st ? 'text-slate-500' : 'text-emerald-700'}>{petPerkOf(rpg.pet.id, v).text}</b>{v > st && <span className="text-slate-400"> · ยังไม่ถึง</span>}</div>
+      <PetTable rpg={rpg} />
       <LoreBlock key={v} category="petStages" id={`${rpg.pet.id}:${v}`} title={v === st ? 'เรื่องของร่างปัจจุบัน' : `เรื่องของร่าง ${v}${v > st ? ' (ยังไม่ถึง)' : ''}`} />
     </section>
   )
+}
+
+/** every pet × stage, so the choice is visible without the shop */
+function PetTable({ rpg }) {
+  const [open, setOpen] = useState(false)
+  const pets = [PET_DEFAULT, ...SHOP.filter((x) => x.type === 'pet')]
+  return <>
+    <button type="button" className="px-more mt-1.5" onClick={() => setOpen(true)} data-testid="pet-table-open">ดูความสามารถสัตว์ทุกตัว</button>
+    {open && <Sheet open onClose={() => setOpen(false)} title="สัตว์เลี้ยงช่วยล่า">
+      <div className="text-[11px] text-slate-500 mb-2">พาได้ทีละตัว · โตตามจำนวนวันที่ทำนิสัยอะไรก็ได้: ร่าง 2 ที่ 30 วัน ร่าง 3 ที่ 100 วัน (ร่างนับรวมทุกตัว เปลี่ยนตัวแล้วไม่ต้องเริ่มใหม่)</div>
+      <table className="w-full text-[11px]" data-testid="pet-table"><thead><tr className="text-left text-slate-500"><th className="py-1">สัตว์</th><th>ร่าง 1</th><th>ร่าง 2</th><th>ร่าง 3</th></tr></thead>
+        <tbody>{pets.map((p) => { const on = p.id === rpg.pet.id, has = p.id === 'pet_fox' || rpg.owned?.[p.id]; return (
+          <tr key={p.id} className={`border-t border-slate-200 ${on ? 'bg-amber-50 font-semibold' : ''}`}>
+            <td className="py-1 pr-1"><span className="inline-flex items-center gap-1"><Portrait sprite={p.sprite} size={22} dim={!has} />{p.name}{on && ' ✓'}</span></td>
+            {[1, 2, 3].map((n) => <td key={n} className={n === rpg.growth.pet.stage && on ? 'text-emerald-700' : ''}>{PET_PERK[p.id].what(petPerkOf(p.id, n).value)}</td>)}
+          </tr>) })}</tbody></table>
+    </Sheet>}
+  </>
 }
 
 /** party members as compact tiles; tap one for the full card (skills, next level) */
@@ -585,6 +605,7 @@ function StatusTab({ rpg, go }) {
       <AlbumCard rpg={rpg} />
       <LifeStatsCard rpg={rpg} />
       <Section icon={Backpack} title="INVENTORY · คลังสมบัติ" right={<span className="px-font text-[9px] text-slate-500">{rpg.inventory.length} ITEMS</span>}>
+        <EffectTags look note="พอร์ตลงทุนจริงของคุณ · แหวนขึ้นขั้นจากเงินที่ส่งลงทุนสะสม ไม่ใช่ราคาตลาด" />
         <div className="grid grid-cols-4 gap-2">
           <div className="px-inner p-1.5 text-center" title="เงินสดรอลงทุน">
             <div className="h-11 grid place-items-center"><ItemSprite name="cash" size={36} /></div>
@@ -604,6 +625,7 @@ function StatusTab({ rpg, go }) {
         </div>
       </Section>
       <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
+        <EffectTags town note="ถ้วยนิสัย/เงิน/ปริญญาให้ XP, FIAT, GOLD · ถ้วยชีวิตจริงให้ FIAT + แต้มสกิล · ถ้วยเกมเป็นเกียรติยศ" />
         <Achievements list={rpg.achievements} />
       </Section>
       <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">

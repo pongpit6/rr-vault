@@ -43,9 +43,10 @@ export default function BagGrid({ items, icon, tip, selected, onSelect, minRows 
       </div>
       {hv && (() => {
         const r = Math.floor(hover / cols), c = hover % cols
-        const left = Math.min(Math.max(c * (cell + 4) + cell / 2 - 110, 0), w - 220)
+        const left = Math.min(Math.max(c * (cell + 4) + cell / 2 - 110, 0), Math.max(0, w - 220))
+        const rows = Math.ceil(total / cols), up = rows > 1 && r >= rows / 2 // lower rows open upwards so the card edge never cuts the text
         return (
-          <div className="absolute z-20 pointer-events-none w-[220px] rounded-md border-2 border-slate-800 bg-white p-2 text-[11px] leading-snug shadow-lg" style={{ left, top: (r + 1) * (cell + 4) + 2 }} data-testid="bag-tip">
+          <div className="absolute z-20 pointer-events-none w-[220px] rounded-md border-2 border-slate-800 bg-white p-2 text-[11px] leading-snug shadow-lg" style={up ? { left, bottom: (rows - r) * (cell + 4) + 2 } : { left, top: (r + 1) * (cell + 4) + 2 }} data-testid="bag-tip" data-up={up ? '1' : '0'}>
             {tip(hv)}
           </div>
         )

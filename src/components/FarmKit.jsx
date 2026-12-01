@@ -535,8 +535,8 @@ function DexSearch({ q, setQ }) {
   )
 }
 const ItemTile = ({ k, n, known, onOpen }) => (
-  <button onClick={() => onOpen(k)} className="px-inner p-1 text-center relative" title={known ? itemName(k) : '???'} data-testid={`idex-${k}`}>
-    <div className="grid place-items-center"><TierFrame k={k}><span style={{ filter: known ? undefined : 'brightness(0)', opacity: known ? 1 : 0.45 }}><ItemIcon k={k} size={30} /></span></TierFrame></div>
+  <button onClick={() => onOpen(k)} className={`px-inner p-1 text-center relative ${known && !n ? 'bg-slate-50' : ''}`} title={known ? itemName(k) + (n ? '' : ' · ตอนนี้ไม่มีในกระเป๋า') : '???'} data-testid={`idex-${k}`} data-state={!known ? 'unknown' : n ? 'have' : 'none'}>
+    <div className="grid place-items-center"><TierFrame k={k}><span style={{ filter: !known ? 'brightness(0)' : n ? undefined : 'grayscale(1)', opacity: !known ? 0.45 : n ? 1 : 0.5 }}><ItemIcon k={k} size={30} /></span></TierFrame></div>
     <div className="text-[9px] truncate mt-0.5">{known ? itemName(k) : '???'}</div>
     {n > 0 && <span className="absolute top-0 right-0.5 text-[9px] font-bold num text-slate-700">{n > 999 ? '999+' : n}</span>}
   </button>
@@ -597,7 +597,7 @@ function Dex({ rpg }) {
       </>}
       {!query && mode === 'item' && <div className="space-y-3" data-testid="item-dex">
         <Card icon={Hammer} title={`MATERIALS · วัสดุ ${mats.length}`}>
-          <div className="text-[11px] text-slate-500 mb-2">แตะไอเทมเพื่อดูว่าดรอปจากมอนสเตอร์ตัวไหน แผนที่ไหน และใช้ทำอะไร</div>
+          <div className="text-[11px] text-slate-500 mb-2">แตะไอเทมเพื่อดูว่าดรอปจากมอนสเตอร์ตัวไหน แผนที่ไหน และใช้ทำอะไร · สีปกติ = มีในกระเป๋า · สีเทา = ตอนนี้ไม่มี · เงาดำ = ยังไม่เคยพบ</div>
           <div className="grid grid-cols-5 gap-1.5">{mats.map((k) => <ItemTile key={k} k={k} n={bag[k] || 0} known onOpen={setItem} />)}</div>
         </Card>
         <div className="flex gap-1 flex-wrap">{DEX_MAPS.map((m) => <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`idex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {m.mons.filter((x) => dex[x.id]).length}/{m.mons.length}</button>)}</div>

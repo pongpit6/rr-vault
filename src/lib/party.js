@@ -56,18 +56,27 @@ export const SKILLS = [
 
 /* ---------------- shop ---------------- */
 /** every pet helps a little on the hunt (all small, none better than another: pick the one you like) */
+/** each pet's perk at stage 1; stage 2 = ×1.5, stage 3 = ×2 (the pet grows with days of any habit: 30 / 100). Whole-number perks (mana, stamina) round down. */
 export const PET_PERK = {
-  pet_fox: { fx: { legendMat: 2 }, text: 'จมูกไว: ดรอปวัสดุ +2%' },
-  pet_owl: { fx: { legendRare: 3 }, text: 'ตาคมยามค่ำ: ของหายาก +3%' },
-  pet_drake: { fx: { shadowPower: 1 }, text: 'พ่นไฟช่วย: พลังทีม +1%' },
-  pet_cat: { fx: { shadowGuard: 1 }, text: 'หลบเก่ง: โอกาสชนะ +1 แต้ม' },
-  pet_bunny: { fx: { xpPct: 3 }, text: 'กระโดดนำทาง: EXP จากการล่า +3%' },
-  pet_turtle: { fx: { shadowMana: 1 }, text: 'ใจเย็น: มานา +1 ต่อวัน' },
-  pet_piggy: { stamina: 1, text: 'ออมแรง: พลังกายรายวัน +1' },
-  pet_phoenix: { fx: { legendQuake: 1 }, text: 'ปีกเพลิง: ชนะแล้วโอกาส 1% ฟันตัวถัดไปฟรี' },
+  pet_fox: { key: 'legendMat', base: 2, name: 'จมูกไว', what: (v) => `ดรอปวัสดุ +${v}%` },
+  pet_owl: { key: 'legendRare', base: 3, name: 'ตาคมยามค่ำ', what: (v) => `ของหายาก +${v}%` },
+  pet_drake: { key: 'shadowPower', base: 1, name: 'พ่นไฟช่วย', what: (v) => `พลังทีม +${v}%` },
+  pet_cat: { key: 'shadowGuard', base: 1, name: 'หลบเก่ง', what: (v) => `โอกาสชนะ +${v} แต้ม` },
+  pet_bunny: { key: 'xpPct', base: 3, name: 'กระโดดนำทาง', what: (v) => `EXP จากการล่า +${v}%` },
+  pet_turtle: { key: 'shadowMana', base: 1, whole: true, name: 'ใจเย็น', what: (v) => `มานา +${v} ต่อวัน` },
+  pet_piggy: { key: 'stamina', base: 1, whole: true, name: 'ออมแรง', what: (v) => `พลังกายรายวัน +${v}` },
+  pet_phoenix: { key: 'legendQuake', base: 1, name: 'ปีกเพลิง', what: (v) => `ชนะแล้วโอกาส ${v}% ฟันตัวถัดไปฟรี` },
+}
+export const PET_STAGE_MULT = [1, 1.5, 2]
+/** the perk of a pet at a growth stage: { fx, stamina, value, text } */
+export function petPerkOf(id, stage = 1) {
+  const P = PET_PERK[id]
+  if (!P) return { fx: {}, stamina: 0, value: 0, text: '' }
+  const raw = P.base * PET_STAGE_MULT[Math.max(1, Math.min(3, stage)) - 1], value = P.whole ? Math.floor(raw) : raw
+  return { fx: P.key === 'stamina' ? {} : { [P.key]: value }, stamina: P.key === 'stamina' ? value : 0, value, text: `${P.name}: ${P.what(value)}` }
 }
 export const SHOP = [
-  { id: 'pet_owl', type: 'pet', name: 'นกฮูกหิมะ', desc: "ลูกนกจากค่ายพักภูเขาหิมะ คุ้นแสงตะเกียงคน · สัตว์เลี้ยงเดินตามปาร์ตี้ · " + PET_PERK['pet_owl'].text, price: 60, sprite: 'pet_owl' },
+  { id: 'pet_owl', type: 'pet', name: 'นกฮูกหิมะ', desc: "ลูกนกจากค่ายพักภูเขาหิมะ คุ้นแสงตะเกียงคน · สัตว์เลี้ยงเดินตามปาร์ตี้", price: 60, sprite: 'pet_owl' },
   { id: 'pet_drake', type: 'pet', name: 'มังกรน้อยทองคำ', desc: "มังกรน้อยจากสายพันธุ์ผู้เฝ้าแร่ ชอบนอนข้างเตาช่างเมือง · สัตว์เลี้ยงหายาก", price: 150, sprite: 'pet_drake' },
   { id: 'pet_cat', type: 'pet', name: 'แมวส้มขี้อ้อน', desc: "แมวประจำโรงเตี๊ยม ชอบหลับในกระเป๋าคาราวาน · สัตว์เลี้ยงโตได้ 3 ร่าง", price: 60, sprite: 'pet_cat' },
   { id: 'pet_bunny', type: 'pet', name: 'กระต่ายหิมะ', desc: "กระต่ายจากค่ายเยติ จำลายปมเชือกของคนเลี้ยงได้ · สัตว์เลี้ยงโตได้ 3 ร่าง", price: 60, sprite: 'pet_bunny' },
@@ -81,6 +90,7 @@ export const SHOP = [
     ['skin_arctic', 'ชุดนักสำรวจขั้วโลก', 120], ['skin_hood', 'ชุดนักฆ่าฮู้ดดำ', 120], ['skin_alchemist', 'ชุดนักเล่นแร่แปรธาตุ', 110], ['skin_hunter', 'ชุดนายพรานขนสัตว์', 100],
   ].map(([id, name, price]) => ({ id, type: 'skin', name, desc: `${SKIN_PERK[id].text} · ติดตัวถาวรเมื่อซื้อ · งานช่างตัดเสื้อจากแบบผู้เดินทางต่างถิ่น`, price, art: true })),
 ]
+for (const it of SHOP) if (it.type === 'pet') it.desc += ` · ช่วยล่า ${petPerkOf(it.id).text} (ร่าง 2 ×1.5 · ร่าง 3 ×2)`
 export const PET_DEFAULT = { id: 'pet_fox', name: 'จิ้งจอกมิ้นต์', sprite: 'pet_fox' }
 
 /* ---------------- compute ---------------- */

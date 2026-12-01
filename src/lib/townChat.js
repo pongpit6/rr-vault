@@ -5,11 +5,11 @@
  */
 import { CARD_BY_ID as TAROT } from './fortune/tarot'
 import { useStore } from '../store'
-import { NPC_BY_ID, RESIDENTS } from './town'
+import { NPC_BY_ID, RESIDENTS, WORKSHOP } from './town'
 import { visitorFor } from './festivals'
 import { MON_BY_ID, MAP_BY_ID } from './farmData'
 import { SPECIALS } from './specials'
-import { SHADOW_BY_ID } from './farm'
+import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
 
@@ -24,6 +24,7 @@ export function speakers(rpg) {
   const hero = { name: (prof.name || 'ฮีโร่').trim().split(/\s+/)[0] || 'ฮีโร่', sprite: 'hero', hero: true }
   const out = { hero }
   for (const r of RESIDENTS) out[r.id] = { name: r.name, sprite: r.sprite }
+  for (const [id, sp] of Object.entries(WORKSHOP)) out[id] = { name: NPC_INFO[sp].name, sprite: sp }
   for (const id of rpg.town.npcs || []) if (NPC_BY_ID[id]) out[id] = { name: NPC_BY_ID[id].name, sprite: NPC_BY_ID[id].sprite }
   for (const p of rpg.party || []) if (p.joined && PARTY[p.id]) out[p.id] = PARTY[p.id]
   if (storyOf(rpg.habits).arrived) out.apprentice = { name: 'ปิ่น', sprite: APPRENTICE.sprite }
@@ -271,6 +272,10 @@ export function townChats(rpg) {
   if (S.banker) add(1, ['banker', 'merchant'], [['merchant', 'ท่านนายธนาคาร ฝากเงินได้ดอกเท่าไหร่'], ['banker', 'ตามเงื่อนไขธนาคารเมืองเรา ข้าจดไว้ให้ตรวจทุกครั้งที่เก็บรายได้'], ['merchant', 'ช้าไปสำหรับข้า'], ['banker', 'เร็วช้าอย่างเดียวบอกไม่ได้ ต้องดูด้วยว่ากำลังไปไหนและรับอะไรไหว']])
   if (S.apprentice) add(1, ['apprentice'], [['apprentice', `คุณ${me} ผมกำลังอ่านเรื่องเชือกที่ผูกในป่า คนขับเกวียนบอกว่าเป็นกับดัก แต่บางเส้นอาจเป็นป้ายของคนที่อยู่ที่นั่น`], ['hero', "งั้นต้องดูให้รู้ว่าเส้นไหนมีไว้ทำอะไร"], ['apprentice', "ใช่เลย ครูบอกให้จดเฉพาะสิ่งที่รู้จริง ผมเลยต้องลบไปสามหน้าแล้ว"]])
   if ((rpg.gold || 0) >= 5) add(1, ['merchant'], [['merchant', `ท่านมีทอง ${rpg.gold} เหรียญเลยเหรอ`], ['hero', 'ค่อย ๆ เก็บมาจากวินัยทั้งนั้น'], ['merchant', 'ข้าขายของได้เป็นปียังไม่มีเท่านั้นเลย']])
+  add(1, ['alchemist'], [['alchemist', 'สมุนไพรที่ท่านเก็บมาข้าตากไว้หลังร้านแล้ว กลิ่นแรงไปหน่อยนะ'], ['hero', 'ทำยาฟื้นพลังได้กี่ขวดล่ะ'], ['alchemist', 'ดูที่แท็บชาวเมืองเลย ปุ่มเขียวคือทำได้ทันที']])
+  add(1, ['guild', 'hero'], [['guild', 'นักล่าที่เก่งไม่ใช่คนที่ล่าเร็ว แต่คือคนที่กลับมาทุกวัน'], ['hero', 'เหมือนออมเงินเลยนะ'], ['guild', 'ใช่ ทีละน้อยแต่ไม่หยุด']])
+  add(1, ['tailor'], [['tailor', 'ผ้าจากการล่าครั้งก่อนสีสวยมาก ข้าเก็บไว้ทำชุดให้ท่าน'], ['hero', 'ชุดใหม่ช่วยล่าไหม'], ['tailor', 'ชุดจากร้านข้าเพื่อความสวยงามเป็นหลัก แต่บางชุดมีความสามารถติดตัวนะ ดูในร้านได้']])
+  add(1, ['teacher'], [['teacher', 'วันนี้ท่องศัพท์หรือยัง ห้องสมุดเปิดรออยู่'], ['hero', 'เดี๋ยวพูดตามบทเรียนสักบท'], ['teacher', 'พูดออกเสียงดัง ๆ นะ ไม่ต้องอัด แค่พูดให้ปากชินก็พอ']])
   add(1, ['farmer'], [['hero', 'ลุงว่าการเก็บเงินที่ยากที่สุดคืออะไร'], ['farmer', 'สำหรับข้าคือยอมกลับมาดูในวันที่ไม่เป็นตามแผน แล้วค่อยเริ่มจากสิ่งที่ทำไหว'], ['hero', 'งั้นวันไหนสะดุด ข้าก็กลับมาคุยกับลุงได้สินะ']])
   return C
 }

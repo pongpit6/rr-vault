@@ -249,9 +249,14 @@ export default function TownTab({ rpg }) {
             <div className="text-[10px] text-slate-500 mb-1.5">{grp.note}</div>
             <ItemGrid testid={`decor-grid-${grp.key}`} items={grp.list.map((d) => {
               const own = T.decor.includes(d.id), onSale = !d.event || decorOnSale(d, rpg.world)
-              return { id: d.id, d, own, onSale, owned: own, dim: !own && (d.craft || !onSale), name: d.name, art: <Art name={DECOR_ART[d.id] || d.id} size={32} fallback={d.emoji} />,
+              const pr = rpg.decorPrice ? rpg.decorPrice(d) : priceOf(d.cost, rpg.econData), can = !own && !d.craft && onSale && rpg.afford(pr)
+              const short = [pr.fiat > rpg.fiat && `${(pr.fiat - rpg.fiat).toLocaleString()} FIAT`, pr.gold > rpg.gold && `${pr.gold - rpg.gold} GOLD`].filter(Boolean).join(' ')
+              const cost = [pr.fiat > 0 && pr.fiat.toLocaleString(), pr.gold > 0 && `${pr.gold} GOLD`].filter(Boolean).join(' + ') || 'ฟรี'
+              const tone = own ? 'done' : can ? 'ready' : 'missing'
+              const foot = own ? 'ติดตั้งแล้ว ✓' : d.craft ? 'ทำที่ชาวเมือง' : !onSale ? 'รอเทศกาล' : can ? `ซื้อ ${cost}` : `ขาด ${short}`
+              return { id: d.id, d, own, onSale, tone, foot, dim: !own && !can, name: d.name, art: <Art name={DECOR_ART[d.id] || d.id} size={32} fallback={d.emoji} />,
                 badge: <span className="text-teal-700">+{d.happy}</span> }
-            })} detail={({ d, own, onSale }, close) => {
+            }).sort((a, b) => ({ ready: 0, missing: 1, done: 2 }[a.tone] - { ready: 0, missing: 1, done: 2 }[b.tone]))} detail={({ d, own, onSale }, close) => {
               const p = rpg.decorPrice ? rpg.decorPrice(d) : priceOf(d.cost, rpg.econData)
               return (
                 <div className="space-y-2">

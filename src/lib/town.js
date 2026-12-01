@@ -53,6 +53,8 @@ export const NPCS = [
 ]
 export const NPC_BY_ID = Object.fromEntries(NPCS.map((n) => [n.id, n]))
 // villagers who live in town for free
+/** the workshop villagers (crafting tab, NPC_INFO in farm.js) live in town too; the farmer is already a resident */
+export const WORKSHOP = { smith: 'npc_smith', alchemist: 'npc_alchemist', guild: 'npc_guild', tailor: 'npc_shopgirl', teacher: 'npc_teacher' }
 export const RESIDENTS = [{ id: 'farmer', sprite: 'npc_farmer', name: 'ชาวนา', line: "จะออกไปทุ่งหรือ ดูกังหันข้างแปลงข้าเป็นหลักนะ ส่วนถ้าเจอสไลม์เฝ้าเมล็ดให้เว้นที่มันหน่อย ช่วงนี้กำลังเลี้ยงลูก" }, { id: 'merchant', sprite: 'npc_merchant', name: 'พ่อค้า', line: "แวะดูหรือแวะคุยก็ได้ ข้าเพิ่งได้ข่าวจากคาราวานมาอีกเรื่อง แต่ช่วยดูถุงเหรียญให้ที อีกาแถวนี้ชอบของแวววาว" }]
 
 // every decoration also shows up in the battle scene (flowers, lanterns, banner); price per happiness point stays ~30 FIAT

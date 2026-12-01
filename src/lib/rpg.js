@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { useVault } from './useVault'
 import { postingsOf, cardCycle } from './ledger'
 import { round2, todayISO, monthKey } from './format'
-import { computeParty, PET_PERK } from './party'
+import { computeParty, PET_PERK, petPerkOf } from './party'
 import { computeHabits } from './habits'
 import { selectList } from '../store'
 import { useWeather, loadWeather, sceneWeather, thaiEvent, isThaiHoliday, moneyMood } from './world'
@@ -24,7 +24,7 @@ import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, alb
 import { usePrices } from './prices'
 import { loadXau } from './market'
 import { budgetStatus } from './plan'
-import { lifeStats, growthOf } from './growth'
+import { lifeStats, growthOf, lifeBuffs } from './growth'
 import { monthStats, monthChapter, CHALLENGE_BY_ID, challengeTarget, suggestChallenges, prevMonth } from './chronicle'
 import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey } from './town'
 
@@ -363,8 +363,13 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const specialFx = {}
   for (const a of lifeGot) if (a.special) { const x = SPECIALS[a.special]; specialFx[x.key] = (specialFx[x.key] || 0) + x.val }
   // the pet's small perk (party.js PET_PERK)
-  const petId = data.equip?.pet && (data.owned || {})[data.equip.pet] ? data.equip.pet : 'pet_fox', petPerk = PET_PERK[petId] || {}
+  const growth = growthOf({ habits: h, noSpendTotal })
+  const petId = data.equip?.pet && (data.owned || {})[data.equip.pet] ? data.equip.pet : 'pet_fox', petPerk = petPerkOf(petId, growth.pet.stage)
   for (const [k, v] of Object.entries(petPerk.fx || {})) specialFx[k] = (specialFx[k] || 0) + v
+  // the five life areas (last 30 days, STATUS card) give a small daily buff, up to the full value at 100%
+  const life = lifeStats({ days: habitDays, noSpend: noSpendMarks, loggedDays: new Set(txns.map(loggedDay)), saveRate: thisMonthRatio ?? lastMonthRatio, coverage: summary.target > 0 ? summary.coverage : null, today })
+  life.buffs = lifeBuffs(life)
+  for (const b of life.buffs) if (b.value) specialFx[b.key] = (specialFx[b.key] || 0) + b.value
   // legendary skills (real habits) and the parallel selves (language degrees) add to the same fight fx
   const legends = legendState({ days: habitDays, noSpend: noSpendMarks, logged: new Set(txns.map(loggedDay)), today })
   const parallel = parallelState(h?.path?.degree || {}, COURSE_LANGS.every((l) => (h?.path?.degree?.[l] || 0) >= 4))
@@ -419,8 +424,6 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   ]
 
   // ---------- life areas (last 30 days, as share of the plan kept) + permanent growth of the party ----------
-  const life = lifeStats({ days: habitDays, noSpend: noSpendMarks, loggedDays: new Set(txns.map(loggedDay)), saveRate: thisMonthRatio ?? lastMonthRatio, coverage: summary.target > 0 ? summary.coverage : null, today })
-  const growth = growthOf({ habits: h, noSpendTotal })
 
   // ---------- quests (rewards: FIAT for daily, GOLD for weekly / monthly / main) ----------
   const startOfWeek = weekKey()
@@ -572,7 +575,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const tarot = tarotBuff(fortune)
   const fxR = { ...sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
-  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && ['สัตว์เลี้ยง (ออมแรง)', petPerk.stamina]].filter(Boolean)
+  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina]].filter(Boolean)
   const energy = { ...energy0, extra: stamExtra, stamina: energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0), mana: energy0.mana + (fxR.rl_dust || 0) + (fxR.shadowMana || 0) }
   // skill points: each member gets 1 per own level for their own branch; points from chests and achievements (free) fill any branch
   const spentBy = {}
