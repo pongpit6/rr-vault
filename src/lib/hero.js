@@ -100,7 +100,7 @@ export const gradSkin = (id) => (GRAD_SKINS[id] ? { id, type: 'skin', ...GRAD_SK
 export const freeSkin = (id) => bdaySkin(id) || gradSkin(id)
 
 /* ---------------- one year of the adventure (birthday to birthday) ---------------- */
-const SAVE_T = ['saving', 'invest', 'reserve']
+const SAVE_T = ['saving', 'emergency', 'invest', 'reserve']
 export function rangeStats(from, to, { txns = [], accounts = [], days = {}, noSpend = {}, books = [] }) {
   const inR = (d) => d && d >= from && d <= to
   const typeOf = Object.fromEntries(accounts.map((a) => [a.id, a.type]))

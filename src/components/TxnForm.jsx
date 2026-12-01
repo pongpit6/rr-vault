@@ -11,6 +11,7 @@ import { useVault } from '../lib/useVault'
 import { evalAmount, todayISO, round2, money } from '../lib/format'
 import { allocate, computeBalances, summarize, rebalance, rebalanceReserve, normPct } from '../lib/ledger'
 import { isDebt } from '../lib/defaults'
+import { waterfallSplit } from '../lib/waterfall'
 
 const KINDS = [
   { value: 'expense', label: 'รายจ่าย', color: '#fb7185' },
@@ -69,7 +70,7 @@ export default function TxnForm({ open, onClose, initial }) {
   const put = useStore((s) => s.put)
   const remove = useStore((s) => s.remove)
   const showToast = useStore((s) => s.showToast)
-  const { accounts, txns, settings, categories, balances, rawBalances, accById, cycles, receivables } = useVault()
+  const { accounts, txns, settings, categories, balances, rawBalances, accById, cycles, receivables, fin } = useVault()
   const items = useStore((s) => s.items)
   const people = useMemo(() => selectList(items, 'person'), [items])
   const editing = !!initial?.id
@@ -136,7 +137,12 @@ export default function TxnForm({ open, onClose, initial }) {
   const orderedCats = cats.slice().sort((a, b) => { const ra = recentCats.indexOf(a.id), rb = recentCats.indexOf(b.id); return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb) })
   if (f.category && !orderedCats.slice(0, 10).some((c) => c.id === f.category) && !allCats) { const sel = orderedCats.find((c) => c.id === f.category); if (sel) orderedCats.unshift(sel) }
   const T = settings.allocation.targets
-  const split = f.kind === 'income' && f.autoSplit && valid ? allocate(amount, { pct: f.pct, capReserveAtGap: f.cap }, baseSummary.gap) : null
+  const emAcc = T.emergency && accById[T.emergency] && !accById[T.emergency].archived ? T.emergency : fin.emergencyWallets[0]?.id
+  const wfF = { ...fin, gap: baseSummary.gap }
+  const wf0 = f.kind === 'income' && f.autoSplit && valid ? waterfallSplit(amount, wfF, (balances[T.cash] || 0)) : null
+  // manual edits of emergency / invest; living absorbs the difference so the total always equals the income
+  const wf = wf0 && f.wfEdit ? (() => { const room = round2(amount - wf0.reserve), em = Math.min(room, Math.max(0, f.wfEdit.emergency ?? wf0.emergency)), inv = Math.min(round2(room - em), Math.max(0, f.wfEdit.invest ?? wf0.invest)); return { ...wf0, emergency: emAcc ? em : 0, invest: inv, living: round2(room - (emAcc ? em : 0) - inv), edited: true } })() : wf0
+  const split = wf ? { reserve: wf.reserve, cash: wf.living, invest: wf.invest, emergency: wf.emergency } : null
   const selAcc = accById[f.account]
   const debtTo = accById[f.to]
 
@@ -166,14 +172,12 @@ export default function TxnForm({ open, onClose, initial }) {
     }
     else if (f.kind === 'income') {
       t = { ...base, category: f.category }
-      if (f.autoSplit) {
-        const sp = allocate(amount, { pct: f.pct, capReserveAtGap: f.cap }, baseSummary.gap)
-        t.split = { [T.reserve]: sp.reserve, [T.cash]: sp.cash, [T.invest]: sp.invest }
-        // merge if two buckets point at the same account
+      if (f.autoSplit && wf) {
+        // Financial Waterfall: ① debt gap ② living ③ emergency / investment by phase (waterfall.js); merge buckets that share an account
         const merged = {}
-        ;[[T.reserve, sp.reserve], [T.cash, sp.cash], [T.invest, sp.invest]].forEach(([k, v]) => { merged[k] = round2((merged[k] || 0) + v) })
+        ;[[T.reserve, wf.reserve], [T.cash, wf.living], [emAcc || T.cash, wf.emergency], [T.invest, wf.invest]].forEach(([k, v]) => { if (k && v) merged[k] = round2((merged[k] || 0) + v) })
         t.split = merged
-        t.alloc = { pct: f.pct, cap: f.cap }
+        t.alloc = { wf: 1, phase: fin.phase, edited: wf.edited || undefined }
         t.account = T.cash
       } else t.account = f.account
     } else {
@@ -315,7 +319,7 @@ export default function TxnForm({ open, onClose, initial }) {
               options={[{ value: 'auto', label: 'แบ่งอัตโนมัติ' }, { value: 'one', label: 'เข้าที่เดียว' }]} />
           </div>
           {f.autoSplit ? (
-            <AllocationEditor pct={f.pct} onPct={(pct) => set({ pct })} split={split} gap={baseSummary.gap} compact />
+            <WaterfallBox fin={fin} wf={wf} gap={baseSummary.gap} hasEm={!!emAcc} onEdit={(k, v) => set({ wfEdit: { ...(f.wfEdit || {}), [k]: v } })} onReset={() => set({ wfEdit: null })} />
           ) : (
             <AccountChips accounts={accounts} balances={balances} value={f.account} onChange={(v) => set({ account: v })} filter={(a) => !isDebt(a)} />
           )}
@@ -460,6 +464,37 @@ export function AllocationEditor({ pct: pct0, onPct, split, gap, compact = false
           <div className="text-[11px] text-slate-500">ลาก พิมพ์ หรือเลือกสไตล์ได้ ค่าที่เปลี่ยนเป็นแค่ร่าง จนกว่าจะกด “ยืนยัน”</div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** the Financial Waterfall for one income: debt gap first, then living / emergency / investment by phase; emergency and investment can be changed */
+const WF_ROWS = [
+  ['reserve', '① กันชำระหนี้ (ได้ก่อนเสมอ)', 'shield', '#7c3aed'],
+  ['living', '② ใช้ชีวิต', 'wallet', '#059669'],
+  ['emergency', '③ สำรองฉุกเฉิน', 'vault', '#16a34a'],
+  ['invest', '④ ลงทุน', 'trending', '#0284c7'],
+]
+export function WaterfallBox({ fin, wf, gap, hasEm, onEdit, onReset }) {
+  const P = fin.P
+  return (
+    <div className="rounded-2xl bg-slate-900/[.025] border border-slate-200/70 p-3 space-y-2" data-testid="waterfall-box">
+      <div className="text-xs text-slate-600">Phase {P.n} · <b>{P.name}</b> · เงินสำรอง {fin.months >= 99 ? 'เต็ม' : fin.months.toFixed(1)} เดือน → ส่วนที่เหลือหลังกันหนี้แบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
+      {WF_ROWS.map(([k, label, icon, color]) => (
+        <div key={k} className="flex items-center gap-2 text-sm" data-testid={`wf-${k}`}>
+          <span style={{ color }} className="shrink-0"><Icon name={icon} size={15} /></span>
+          <span className="flex-1" style={{ color }}>{label}</span>
+          {wf && (k === 'emergency' || k === 'invest') && (k !== 'emergency' || hasEm)
+            ? <input inputMode="decimal" className="w-28 h-8 rounded-lg border border-slate-200 bg-white text-right px-2 text-sm font-semibold num" value={wf[k]} data-testid={`wf-in-${k}`}
+                onChange={(e) => onEdit(k, Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
+            : <span className="text-sm font-semibold num">{wf ? money(wf[k]) : '—'}</span>}
+        </div>
+      ))}
+      {gap > 0 && <div className="text-[11px] text-violet-700">ตอนนี้เงินกันหนี้ยังขาด {money(gap)} · เงินที่คนอื่นจะคืนไม่นับเป็นเงินกันหนี้</div>}
+      {wf?.livingBoost && <div className="text-[11px] text-emerald-700">ใช้ชีวิตได้มากกว่า {P.living}% เพราะค่าใช้จ่ายจำเป็นเดือนนี้ยังไม่พอ</div>}
+      {!hasEm && P.emergency > 0 && <div className="text-[11px] text-amber-700">ยังไม่มีกระเป๋าสำรองฉุกเฉิน ส่วนนี้จะอยู่ในเงินใช้ได้ไปก่อน · สร้างได้ที่หน้ากระเป๋า</div>}
+      {wf?.payDebtFirst && <div className="text-[11px] text-rose-700 font-semibold" data-testid="wf-paydebt">มีหนี้ดอกเบี้ยสูง ({wf.payDebtFirst.name} {wf.payDebtFirst.apr}%/ปี) แนะนำใช้ส่วนลงทุนโปะหนี้ก่อน · ใส่ 0 ในช่องลงทุนเพื่อเก็บไว้จ่ายหนี้</div>}
+      {wf?.edited && <button type="button" className="text-[11px] underline text-slate-500" onClick={onReset}>กลับไปใช้ตัวเลขตาม Phase</button>}
     </div>
   )
 }

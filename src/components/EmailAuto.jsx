@@ -59,7 +59,7 @@ export default function EmailAuto({ open, onClose }) {
   const [copied, setCopied] = useState(false)
   const mails = useMemo(() => txns.filter((t) => t.src === 'email'), [txns])
   const check = useMemo(() => bankCheck(accounts, txns, settings), [accounts, txns, settings])
-  const pockets = accounts.filter((a) => !a.archived && ['cash', 'reserve', 'saving', 'invest'].includes(a.type))
+  const pockets = accounts.filter((a) => !a.archived && ['cash', 'reserve', 'emergency', 'saving', 'invest'].includes(a.type))
   const save = (patch) => {
     const cur = useStore.getState().items.settings?.data || settings
     put('settings', { ...cur, emailAuto: { ...emailCfg(cur), ...patch } })

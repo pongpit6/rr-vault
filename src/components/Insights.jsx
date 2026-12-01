@@ -75,7 +75,7 @@ export function HomeInsightCard() {
         <div className="flex-1 min-w-0">
           <div className="text-[11px] font-semibold text-violet-600">สรุป 30 วันพร้อมแล้ว</div>
           <div className="font-bold leading-tight">สไตล์ของคุณ: {last.cls.name}</div>
-          <div className="text-xs text-slate-500 truncate">ใช้ไป {money(last.expense, { decimals: false })}{last.suggestion?.worth ? ' · มีคำแนะนำปรับสัดส่วน' : ''}</div>
+          <div className="text-xs text-slate-500 truncate">ใช้ไป {money(last.expense, { decimals: false })}</div>
         </div>
         <ChevronRight size={18} className="text-slate-400" />
       </button>
@@ -169,7 +169,7 @@ export function ReportSheet({ open, onClose }) {
           )}
           {r.big.length > 0 && <div className="text-sm"><div className="font-semibold mb-1">รายจ่ายก้อนใหญ่</div>{r.big.map((b) => <div key={b.date + b.note} className="flex justify-between text-slate-600 py-0.5"><span>{b.note} · {shortDate(b.date)}</span><span>{money(b.amount, { decimals: false })}</span></div>)}</div>}
           <div className="text-sm bg-amber-50 text-amber-800 rounded-xl p-3">ข้อควรระวัง: {r.cls.watch}{r.tight?.negative ? ` · เงินใช้ได้ติดลบ ${r.tight.negative} วัน` : ''}</div>
-          {r.suggestion && (
+          {false && r.suggestion && ( /* replaced by the Financial Waterfall phases (waterfall.js) */
             <div className="rounded-xl p-3 border border-emerald-300 bg-emerald-50/60">
               <div className="font-semibold text-sm">{r.suggestion.worth ? 'คำแนะนำสัดส่วนแบ่งเงิน' : 'สัดส่วนที่ใช้อยู่เหมาะแล้ว'}</div>
               <div className="text-sm mt-1">หลังกันหนี้ครบ: ใช้ได้ {normPct(r.suggestion.pct).cash}% · ลงทุน {normPct(r.suggestion.pct).invest}%</div>

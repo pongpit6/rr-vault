@@ -126,8 +126,8 @@ export function rebalanceReserve(accounts, bal, settings, recv = null) {
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const cash = byId[T.cash], res = byId[T.reserve]
   const target = debtTarget(accounts, bal)
-  const incoming = recv ? Math.min(recv.viaCard, target) : 0
-  const need = Math.max(0, round2(target - incoming))
+  // money other people owe you is not cash: it never lowers what the debt reserve must hold (Financial Waterfall)
+  const need = Math.max(0, round2(target))
   if (!cash || !res || cash.id === res.id || cash.archived || res.archived || !ACCOUNT_TYPES[cash.type]?.asset || !ACCOUNT_TYPES[res.type]?.asset) return { bal, moved: 0, need }
   const pool = round2((bal[cash.id] || 0) + (bal[res.id] || 0))
   const earmark = round2(Math.min(need, Math.max(0, pool)))
@@ -147,8 +147,8 @@ export function summarize(accounts, bal, recv = null) {
   }
   const reserve = byType.reserve || 0
   const target = debtTarget(accounts, bal)
-  // card spending someone will pay back counts toward the reserve: that repayment is earmarked for the bill
-  const incoming = recv ? Math.min(recv.viaCard, Math.max(0, target - reserve)) : 0
+  // money other people owe you is not cash and does not count toward the debt reserve (it still counts in net worth)
+  const incoming = 0
   const receivable = recv ? recv.total : 0
   return {
     assets: round2(assets + receivable), debts: round2(debts), net: round2(assets + receivable - debts), byType: { ...byType, receivable },

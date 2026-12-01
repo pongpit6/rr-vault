@@ -3,7 +3,8 @@ export const ACCOUNT_TYPES = {
   cash: { label: 'เงินใช้ได้', short: 'ใช้ได้', icon: 'wallet', color: '#10b981', asset: true, desc: 'เงินในบัญชีที่ใช้จ่ายได้จริง' },
   invest: { label: 'เงินลงทุน', short: 'ลงทุน', icon: 'trending', color: '#38bdf8', asset: true, desc: 'เงินสดที่แยกไว้รอลงทุน' },
   reserve: { label: 'กันชำระหนี้', short: 'กันหนี้', icon: 'shield', color: '#a78bfa', asset: true, desc: 'เงินที่กันไว้จ่ายหนี้ ห้ามแตะ' },
-  saving: { label: 'เงินออม/เป้าหมาย', short: 'ออม', icon: 'piggy', color: '#14b8a6', asset: true, desc: 'เงินเก็บสำหรับเป้าหมาย' },
+  emergency: { label: 'เงินสำรองฉุกเฉิน', short: 'สำรอง', icon: 'vault', color: '#16a34a', asset: true, desc: 'เงินสำรองยามฉุกเฉิน แยกจากเงินกันหนี้ ไม่ใช้ลงทุน' },
+  saving: { label: 'เงินออม/เป้าหมาย', short: 'ออม', icon: 'piggy', color: '#14b8a6', asset: true, desc: 'เงินเก็บสำหรับเป้าหมายเฉพาะ อยู่นอกการจัดสรรหลัก (ระบบไม่แบ่งเงินเข้ามาให้)' },
   credit: { label: 'บัตรเครดิต', short: 'บัตร', icon: 'card', color: '#fb7185', asset: false, desc: 'ยอดค้างชำระบัตรเครดิต' },
   loan: { label: 'เงินกู้/ผ่อนชำระ', short: 'เงินกู้', icon: 'bank', color: '#f97316', asset: false, desc: 'สินเชื่อที่ผ่อนเป็นงวด' },
 }

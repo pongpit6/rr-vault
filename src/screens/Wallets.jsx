@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import Receivables from '../components/Receivables'
 import { Plus, Pencil, Scale, Archive, Trash2, Check, Info } from '../components/px'
 import { Sheet, Button, Money, IconBadge, Label, IconPicker, ColorPicker, Segmented, Progress } from '../components/ui'
-import { AllocationEditor } from '../components/TxnForm'
-import { StyleCard } from '../components/Insights'
+import PhasePanel from '../components/PhasePanel'
+import { finSettings } from '../lib/waterfall'
 import TxnRow from '../components/TxnRow'
 import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
@@ -13,7 +13,7 @@ import { evalAmount, money, round2, todayISO, shortDate, monthLabel, shiftMonth 
 import { postingsOf } from '../lib/ledger'
 
 export default function Wallets({ onEdit, go }) {
-  const { accounts, balances, summary, settings, txns, catById, accById, cycles } = useVault()
+  const { accounts, balances, summary, settings, txns, catById, accById, cycles, fin } = useVault()
   const put = useStore((s) => s.put)
   const [editAcc, setEditAcc] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -27,7 +27,6 @@ export default function Wallets({ onEdit, go }) {
   const linkedOwed = (card) => accounts.filter((l) => l.viaCard === card.id && !l.archived).reduce((t, l) => t + Math.max(0, -(balances[l.id] || 0)), 0)
   const instLeft = (l) => { const owed = Math.max(0, -(balances[l.id] || 0)); return l.instPrincipal > 0 ? Math.ceil(owed / l.instPrincipal - 1e-9) : '-' }
   const alloc = settings.allocation
-  const [suggest, setSuggest] = useState(null)
   const saveAlloc = (patch) => put('settings', { ...settings, allocation: { ...alloc, ...patch } })
 
   return (
@@ -102,18 +101,16 @@ export default function Wallets({ onEdit, go }) {
         <Receivables />
 
         <section>
-          <div className="px-1 mb-2 text-sm text-slate-500">ระบบแบ่งเงินอัตโนมัติ (ค่าเริ่มต้นทุกครั้งที่มีรายรับ)</div>
-          <AllocationEditor pct={alloc.pct} gap={summary.gap}
-            onPct={(pct) => saveAlloc({ pct })}
-            split={null} confirm suggestion={suggest} />
-          <div className="mt-3"><StyleCard onSuggest={(pct) => { setSuggest({ pct, at: Date.now() }); document.querySelector('[data-testid=alloc-editor]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} /></div>
+          <div className="px-1 mb-2 text-sm text-slate-500">ระบบแบ่งเงิน · Financial Waterfall</div>
+          <PhasePanel />
           <div className="card mt-3 p-4 space-y-3">
             <div className="text-sm font-medium">ปลายทางของแต่ละส่วน</div>
-            {[['reserve', '① กันชำระหนี้'], ['cash', '② เงินใช้ได้'], ['invest', '③ ลงทุน']].map(([k, label]) => (
+            {[['reserve', '① กันชำระหนี้'], ['cash', '② ใช้ชีวิต'], ['emergency', '③ สำรองฉุกเฉิน'], ['invest', '④ ลงทุน']].map(([k, label]) => (
               <div key={k} className="flex items-center gap-3">
                 <span className="text-sm text-slate-600 w-28 shrink-0">{label}</span>
-                <select className="field !py-2" value={alloc.targets[k]} onChange={(e) => saveAlloc({ targets: { ...alloc.targets, [k]: e.target.value } })}>
-                  {accounts.filter((a) => !isDebt(a) && !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                <select className="field !py-2" value={alloc.targets[k] || (k === 'emergency' ? fin.emergencyWallets[0]?.id || '' : '')} onChange={(e) => saveAlloc({ targets: { ...alloc.targets, [k]: e.target.value } })} data-testid={`target-${k}`}>
+                  {k === 'emergency' && !fin.emergencyWallets.length && <option value="">ยังไม่มีกระเป๋าสำรองฉุกเฉิน</option>}
+                  {accounts.filter((a) => !isDebt(a) && !a.archived && (k !== 'emergency' || a.type === 'emergency')).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </div>
             ))}
@@ -124,7 +121,7 @@ export default function Wallets({ onEdit, go }) {
               </select>
             </div>
             <div className="flex gap-2 text-xs text-slate-500 pt-1"><Info size={14} className="shrink-0 mt-0.5" />
-              ลำดับคือ ① กันหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ได้ ③ ลงทุน · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · ปรับ % เฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
+              ลำดับคือ ① กันหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตาม Phase · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นจะคืนไม่นับ · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
           </div>
         </section>
       </div>
@@ -272,6 +269,7 @@ export function AccountForm({ open, initial, onClose }) {
     if (f.type === 'credit') { data.limit = evalAmount(f.limit) || 0; data.dueDay = Number(f.dueDay) || undefined; data.statementDay = Number(f.statementDay) || undefined }
     if (f.type === 'loan') {
       data.installment = evalAmount(f.installment) || 0; data.dueDay = Number(f.dueDay) || undefined
+      data.apr = evalAmount(f.apr) || undefined // interest %/year: at or above the high-interest line it is paid before investing
       if (f.viaCard) {
         Object.assign(data, { viaCard: f.viaCard, instPrincipal: evalAmount(f.instPrincipal) || 0, instInterest: evalAmount(f.instInterest) || 0, instCount: Number(f.instCount) || 0, instStart: f.instStart || undefined })
         data.installment = data.instPrincipal + data.instInterest
@@ -331,6 +329,13 @@ export function AccountForm({ open, initial, onClose }) {
           <div className="col-span-2">
             <Label>วงเงินบัตร</Label>
             <input className="field num" inputMode="decimal" placeholder="เช่น 50000" value={f.limit || ''} onChange={(e) => set({ limit: e.target.value })} />
+          </div>
+        )}
+        {f.type === 'loan' && (
+          <div className="col-span-2">
+            <Label>ดอกเบี้ยต่อปี (%)</Label>
+            <input className="field num" inputMode="decimal" placeholder="เช่น 25" value={f.apr || ''} onChange={(e) => set({ apr: e.target.value })} data-testid="acc-apr" />
+            <div className="text-[11px] text-slate-500 mt-1">ตั้งแต่ {finSettings(settings).aprHigh}% ขึ้นไปนับเป็นหนี้ดอกเบี้ยสูง ระบบจะแนะนำให้โปะก่อนลงทุน</div>
           </div>
         )}
         {f.type === 'loan' && (
