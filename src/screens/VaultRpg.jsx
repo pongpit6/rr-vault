@@ -19,6 +19,7 @@ const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.specia
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate } from '../lib/format'
 import TownTab, { Wallet, Price, TownSide } from '../components/TownTab'
+import DebtDue from '../components/DebtDue'
 import { LifeStatsCard } from '../components/GrowthKit'
 import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/MonthKit'
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
@@ -82,7 +83,7 @@ export default function VaultRpg({ onAdd, go }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-bold">เมือง <span className="px-font text-sm text-teal-600 align-middle">LifeQuest</span></h1>
+        <h1 className="text-2xl font-bold">เกม <span className="px-font text-sm text-teal-600 align-middle">LifeQuest</span></h1>
         <div className="flex items-center gap-2">
           {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
           <Wallet rpg={rpg} />
@@ -92,13 +93,21 @@ export default function VaultRpg({ onAdd, go }) {
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start">
         <div className={`space-y-4 ${(tab === 'farm' || tab === 'town') && wide ? '' : 'lg:sticky lg:top-4'}`}>
+          {/* top scene: the hunt on every tab (scene only); the debt-boss scene lives on the boss tab and in realm previews */}
+          {preview != null || tab === 'quests' ? (
+            <section className="px-card overflow-hidden" data-testid="boss-scene">
+              <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
+                previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
+                onChest={() => document.getElementById('daily-chest')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+              {preview != null && (
+                <button onClick={() => setPreview(null)} className="w-full py-2 text-sm font-semibold bg-amber-100 text-amber-800 flex items-center justify-center gap-1.5"><Eye size={15} /> กำลังดูตัวอย่าง “{REALMS[preview].name}” · แตะเพื่อกลับดินแดนจริง</button>
+              )}
+            </section>
+          ) : tab === 'farm' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : <HuntBattleCard rpg={rpg} sceneOnly />}
+          {events.length > 0 && tab !== 'quests' && preview == null && (
+            <button onClick={() => setTab('quests')} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
+          )}
           <section className="px-card overflow-hidden">
-            <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
-              previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
-              onChest={() => document.getElementById('daily-chest')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
-            {preview != null && (
-              <button onClick={() => setPreview(null)} className="w-full py-2 text-sm font-semibold bg-amber-100 text-amber-800 flex items-center justify-center gap-1.5"><Eye size={15} /> กำลังดูตัวอย่าง “{REALMS[preview].name}” · แตะเพื่อกลับดินแดนจริง</button>
-            )}
             <div className="p-3.5 flex items-center gap-3">
               <div className="px-avatar"><Avatar size={52} ring={false} /></div>
               <div className="flex-1 min-w-0">
@@ -112,7 +121,6 @@ export default function VaultRpg({ onAdd, go }) {
             </div>
           </section>
           <div id="daily-chest"><ChestCard rpg={rpg} onAdd={onAdd} /></div>
-          {tab === 'farm' && wide && <HuntBattleCard rpg={rpg} />}
           {tab === 'town' && wide && <TownSide rpg={rpg} />}
         </div>
 
@@ -487,6 +495,7 @@ function QuestsTab({ rpg, onAdd }) {
   const qTabNow = qTab || groups.find((g) => rpg.quests.some((q) => q.tier === g && q.claimable)) || groups.find((g) => rpg.quests.some((q) => q.tier === g && !q.done)) || groups[0]
   return (
     <div className="space-y-4">
+      <DebtDue bosses={rpg.bosses} onAdd={onAdd} />
       <ActCard rpg={rpg} />
       <MonthBossCard rpg={rpg} />
       <RankCard rpg={rpg} />
@@ -505,9 +514,10 @@ function QuestsTab({ rpg, onAdd }) {
                   <div className="flex items-center gap-2"><span className="font-semibold text-sm truncate">{b.name}</span><span className="px-font text-[8px] text-rose-600">LV.{b.level}</span></div>
                   <div className="text-xs text-slate-500 truncate">{b.accName}</div>
                   <div className="px-hp mt-1.5"><div style={{ width: `${(b.hp / b.maxHp) * 100}%` }} /></div>
-                  <div className="flex justify-between text-[11px] text-slate-500 mt-1"><span>HP <Money value={b.hp} decimals={false} /></span><span>ดาเมจรวม <Money value={b.damage} decimals={false} /></span></div>
+                  <div className="flex justify-between text-[11px] text-slate-500 mt-1"><span>HP <Money value={b.hp} decimals={false} /></span><span>{b.inst ? 'ตัดงวดแล้ว' : 'ดาเมจรวม'} <Money value={b.damage} decimals={false} /></span></div>
+                  {b.inst && <div className="text-[11px] text-sky-700 mt-0.5" data-testid="boss-inst">ตัดงวดอัตโนมัติผ่าน{b.inst.card} · งวด {b.inst.done}/{b.inst.count}{b.inst.next ? ` · งวดหน้า ${shortDate(b.inst.next.date)} ฿${b.inst.next.amount.toLocaleString()}` : ''}</div>}
                 </div>
-                {b.active && <button onClick={() => onAdd(b.isGoal ? { kind: 'transfer', to: b.goal.account } : { kind: 'payment', to: b.id })} className="px-btn shrink-0" title={b.isGoal ? 'โอนเงินเข้าเป้าหมาย' : 'บันทึกชำระหนี้'}><Swords size={15} /><span className="hidden sm:inline">โจมตี</span></button>}
+                {b.active && !b.inst && <button onClick={() => onAdd(b.isGoal ? { kind: 'transfer', to: b.goal.account } : { kind: 'payment', to: b.id })} className="px-btn shrink-0" title={b.isGoal ? 'โอนเงินเข้าเป้าหมาย' : 'บันทึกชำระหนี้'}><Swords size={15} /><span className="hidden sm:inline">โจมตี</span></button>}
               </div>
             ))}
           </div>

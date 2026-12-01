@@ -63,8 +63,8 @@ export function drawLandBack(g, L, now, { tod = 'day', weather = null, mood = nu
   const ct = heavy ? (tod === 'night' ? 'greynight' : weather === 'storm' || mood === 'gloom' ? 'storm' : 'grey') : tod
   CL.slice(0, heavy || 3).forEach(([n, sp, y, o]) => sky.push([n, ((t * sp + o) % (LW + 90)) - 80, y + Math.sin(t / 3 + o) * 1, heavy ? 1 : 0.8, false, ct]))
   if (FX.airships) {
-    sky.push(['land_airship_big', ((t * 5 + 60) % (LW + 110)) - 90, 8 + Math.sin(t / 2) * 1.5, 0.7, true, tod])
-    sky.push(['land_airship_small', LW + 40 - ((t * 8 + 200) % (LW + 90)), 30 + Math.sin(t / 1.6 + 1) * 1.5, 0.6, false, tod])
+    sky.push(['land_airship_big', ((t * 5 + 60) % (LW + 110)) - 90, 8 + Math.sin(t / 2) * 1.5, 0.7, false, tod]) // nose points right: flies right
+    sky.push(['land_airship_small', LW + 40 - ((t * 8 + 200) % (LW + 90)), 30 + Math.sin(t / 1.6 + 1) * 1.5, 0.6, true, tod]) // mirrored: flies left nose first
   }
   for (const [n, x, y, k, flip, tk] of sky) {
     const im = tinted(n, tk); if (!im) continue

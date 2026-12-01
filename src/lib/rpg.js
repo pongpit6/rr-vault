@@ -24,6 +24,7 @@ import { mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, c
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
+import { schedule as instSchedule } from './installments'
 import { budgetStatus } from './plan'
 import { lifeStats, growthOf, lifeBuffs } from './growth'
 import { financeState } from './waterfall'
@@ -195,20 +196,25 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
         if (p.acc !== a.id) continue
         bal = round2(bal + p.amt)
         peak = Math.max(peak, -bal)
-        if (p.amt > 0 && t.kind === 'payment') { dmg += p.amt; hits++ }
+        if (p.amt > 0 && (t.kind === 'payment' || (a.viaCard && t.instOf === a.id))) { dmg += p.amt; hits++ } // a card-installment loan is hit by each installment billed to the card
       }
     }
     let owed = Math.max(0, -(balances[a.id] || 0))
     // Financial Waterfall: card spending is a burden the moment you swipe, so the card dragon heals with every swipe
     // (its HP is the whole unpaid card balance); past the due date it is enraged (overdue)
-    let overdue = false
-    if (a.type === 'credit') { const cy = cardCycle(a, txns, accById, settings, todayISO()); overdue = !!cy?.overdue }
+    let overdue = false, cycle = null, inst = null
+    if (a.type === 'credit') { cycle = cardCycle(a, txns, accById, settings, todayISO()); overdue = !!cycle?.overdue }
+    if (a.viaCard) {
+      // paid through the card: no direct attack; each statement date moves one installment onto the card bill
+      const sch = instSchedule(a, accById[a.viaCard]), t0 = todayISO(), next = sch.find((x) => x.date > t0)
+      inst = { card: accById[a.viaCard]?.name || 'บัตรเครดิต', done: sch.filter((x) => x.date <= t0).length, count: sch.length, next: next ? { date: next.date, amount: round2((Number(a.instPrincipal) || 0) + (Number(a.instInterest) || 0)) } : null }
+    }
     const kind = BOSS_KIND[a.type]
     return {
       id: a.id, account: a, sprite: kind.sprite, name: `${kind.name}`, en: kind.en, accName: a.name,
       hp: owed, maxHp: Math.max(peak, owed), damage: round2(dmg), hits,
       level: Math.max(1, Math.ceil(Math.max(peak, owed) / 5000)),
-      defeated: peak > 0 && owed <= 0, active: owed > 0, overdue,
+      defeated: peak > 0 && owed <= 0, active: owed > 0, overdue, cycle, inst,
     }
   }).filter((b) => b.maxHp > 0)
   // ---------- goal bosses: each savings goal is a creature you defeat by filling it ----------

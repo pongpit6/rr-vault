@@ -4,6 +4,7 @@ import { LoreBlock, LoreText } from './Lore'
 import { Emo, EmoText, PxIcon } from './px'
 import { useState, useEffect , useRef} from 'react'
 import TownFull from './TownFull'
+import ExchangeCard from './ExchangeCard'
 import { useActiveTheme } from '../lib/theme'
 import { Hammer, Users, Smile, Coins, ArrowUpCircle, Trash2, Sparkles, Repeat, TrendingUp } from './px'
 import TownScene from './TownScene'
@@ -238,25 +239,18 @@ export default function TownTab({ rpg }) {
       </section>
 
       <div className="flex gap-1.5" data-testid="town-subtabs">
-        {[['over', 'ถนนในเมือง', 'em_basket'], ['in', 'ในเมือง', 'Hammer']].map(([k, label, ic]) => (
-          <button key={k} onClick={() => setSub(k)} className={`px-tab flex-1 justify-center flex items-center gap-1 ${sub === k ? 'on' : ''}`} data-testid={`town-sub-${k}`}><PxIcon name={ic} size={14} /> {label}{k === 'in' && rpg.landReady ? <span className="dot" /> : null}</button>
+        {[['over', 'ถนน', 'em_basket'], ['in', 'ในเมือง', 'Hammer'], ['econ', 'เศรษฐกิจ', 'em_gold'], ['fest', 'เทศกาล', 'Sparkles']].map(([k, label, ic]) => (
+          <button key={k} onClick={() => setSub(k)} className={`px-tab flex-1 justify-center flex items-center gap-1 !px-1 ${sub === k ? 'on' : ''}`} data-testid={`town-sub-${k}`}><PxIcon name={ic} size={14} /> {label}{k === 'in' && rpg.landReady ? <span className="dot" /> : null}</button>
         ))}
       </div>
 
       {sub === 'over' && <>
       {!wide && <TownSide rpg={rpg} />}
+      {wide && <div className="text-[11px] text-slate-500 px-1">เก็บรายได้เมืองและเรื่องเล่าอยู่ใต้หีบรายวันฝั่งซ้าย · อาคาร ของแต่ง เศรษฐกิจ และเทศกาลอยู่ในแท็บด้านบน</div>}
+      </>}
 
-      <FestivalCalendar T={T} />
-
-      <Section icon={Repeat} title="EXCHANGE · แลกเงิน">
-        <div className="text-sm">แลก <b>FIAT → GOLD</b> เรต <b className="num">{rpg.exchangeRate}</b> : 1 · สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</div>
-        <div className="text-[11px] text-slate-500 mt-1">เรตอิงราคาทองโลก (XAUUSD){xauPrice() ? ` $${Math.round(xauPrice()).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · การล่าไม่ดรอป GOLD เป็นเหรียญ มีแค่เศษทองคำ (10 เศษ = 1 GOLD)</div>
-        <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1"><TrendingUp size={12} className="text-rose" /> เงินเฟ้อสะสม +{Math.round((rpg.inflation - 1) * 100)}% · ราคาที่จ่ายด้วย FIAT ขึ้น 2% ทุกเดือน (สูงสุด +20%) — เก็บ FIAT ไว้เฉย ๆ ค่าจะลดลง ส่วน GOLD ไม่เฟ้อ{T.bankRate ? ` · ธนาคารให้ดอกเบี้ย ${T.bankRate}%/วัน` : ''}</div>
-        <div className="mt-2 flex gap-2">
-          {[1, 2].map((n) => <button key={n} className={`${btn} bg-amber-400`} disabled={rpg.exchangedThisWeek + n > EXCHANGE_WEEKLY || rpg.fiat < rpg.exchangeRate * n} onClick={() => ok(rpg.exchange(n), `แลกได้ ${n} GOLD`)}>แลก {n} <PxIcon name="em_gold" size={13} /> ({(rpg.exchangeRate * n).toLocaleString()} <PxIcon name="em_fiat" size={13} />)</button>)}
-        </div>
-      </Section>
-
+      {sub === 'econ' && <>
+      <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
       <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<b className="num text-sm" data-testid="happy-now">{T.happiness}%</b>}>
         <EffectTags hunt town />
         <div className="space-y-1 text-xs">
@@ -271,8 +265,9 @@ export default function TownTab({ rpg }) {
         </div>
       </Section>
       <ProsperityCard rpg={rpg} T={T} />
-
       </>}
+
+      {sub === 'fest' && <FestivalCalendar T={T} rpgEvent={rpg.world.event?.id || null} />}
 
       {sub === 'in' && <>
       <LandCard rpg={rpg} T={T} ok={ok} />
@@ -572,7 +567,7 @@ export function TownHomeCard({ rpg, onOpen }) {
 }
 
 /** what each festival brings, and which limited pieces you already own */
-function FestivalCalendar({ T }) {
+function FestivalCalendar({ T, rpgEvent = null }) {
   const rows = [['newyear', '29 ธ.ค.–3 ม.ค.'], ['cny', 'ช่วงตรุษจีน'], ['songkran', '12–16 เม.ย.'], ['phansa', '30 วันแรกของพรรษา'], ['loy', 'ช่วงลอยกระทง'], ['xmas', '18–28 ธ.ค.'], ['payday', 'วันเงินเดือนออก']]
   const [fest, setFest] = useState(null)
   const piece = (ev) => EVENT_DECOR.find((d) => d.event === ev)
@@ -580,16 +575,17 @@ function FestivalCalendar({ T }) {
     <Section icon={Sparkles} title="FESTIVALS · ปฏิทินเทศกาล">
       <div className="space-y-1 text-xs" data-testid="festival-calendar">
         <EffectTags town />
-        <div className="text-[10px] text-slate-500">แตะเทศกาลเพื่ออ่านเรื่องราวและดูของเฉพาะเทศกาล</div>
+        <div className="text-[10px] text-slate-500">แตะเทศกาลเพื่ออ่านโบนัส เรื่องราว และของเฉพาะเทศกาล</div>
+        <div className="grid grid-cols-4 gap-1.5">
         {[...rows.map(([id, when]) => { const e = EVENTS[id], d = piece(id); return { id, when, name: e.name, icon: <Emo e={e.emoji} size={20} />, bonus: e.bonus, decor: d ? <><EmoText size={12} text={`${d.emoji} ${d.name}`} />{T.decor.includes(d.id) ? ' ✓ มีแล้ว' : ''}</> : null } }),
           { id: 'sale', when: '1.1 ถึง 12.12', name: 'วันเลขเบิ้ล', icon: <PxIcon name="ShoppingBag" size={20} />, bonus: 'ร้านในเมืองลด 10–30% (11.11 ลดมากสุด) · ไม่ใช้เงินในวันนั้นรับ +1 GOLD', decor: <><PxIcon name="em_sign" size={12} /> ป้าย “ไม่ช้อปก็รวยได้”</> }].map((x) => (
-          <button type="button" key={x.id} onClick={() => setFest(x)} className="px-inner px-2 py-1.5 w-full text-left flex items-center gap-2" data-testid={`festival-${x.id}`}>
+          <button type="button" key={x.id} onClick={() => setFest(x)} className={`px-inner p-1.5 text-center flex flex-col items-center gap-0.5 ${rpgEvent === x.id ? 'ring-2 ring-amber-400 bg-amber-50' : ''}`} data-testid={`festival-${x.id}`}>
             <span className="shrink-0">{x.icon}</span>
-            <span className="flex-1 min-w-0"><span className="flex items-baseline gap-2"><b className="flex-1">{x.name}</b><span className="text-slate-500 text-[11px] shrink-0">{x.when}</span></span>
-              <span className="block text-[10px] text-slate-500 truncate">{x.bonus}</span></span>
-            <PxIcon name="ChevronRight" size={14} />
+            <b className="text-[11px] leading-tight">{x.name}</b>
+            <span className="text-slate-500 text-[9px] leading-tight">{x.when}</span>
           </button>
         ))}
+        </div>
       </div>
       {fest && <Sheet open onClose={() => setFest(null)} title={fest.name}>
         <div className="space-y-2.5 text-sm" data-testid="festival-sheet">

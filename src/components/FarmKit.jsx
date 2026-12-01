@@ -132,8 +132,10 @@ export function useWide(q = '(min-width: 1024px)') {
   return m
 }
 /** the live hunt: scene, boss progress, today's card, buffs and the latest fights (left column on desktop, inside the hunt tab on phones) */
-export function HuntBattleCard({ rpg }) {
+export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const [full, setFull] = useState(false)
+  const setUiH = useStore((s) => s.setUi)
+  useEffect(() => { setUiH({ huntOpen: true }); return () => setUiH({ huntOpen: false }) }, []) // eslint-disable-line -- the hunt is on screen: fight at the live pace
   const f = rpg.farm
   const fx = { ...rpg.relicFx }
   const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
@@ -145,7 +147,7 @@ export function HuntBattleCard({ rpg }) {
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
-    <section className="px-card overflow-hidden" data-testid="farm-battle">
+    <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative">
           <FarmScene pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ ดูเต็มจอ</button>
@@ -155,7 +157,7 @@ export function HuntBattleCard({ rpg }) {
           <div className="absolute right-2 top-2 text-[11px] bg-white/85 px-1.5 py-0.5"><b>{last.name}</b> · พลัง {monPower(last)}{last.kind !== 'normal' && <span className="text-rose-600"> · {last.kind === 'boss' ? 'บอส' : 'หัวหน้า'}</span>}</div>
           {!rpg.staminaLeft && <div className="absolute left-2 top-[50px] whitespace-nowrap text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" data-testid="replay-badge">{recent.length ? '▶ รีเพลย์การล่าล่าสุด' : 'ซ้อมกับหุ่นฝึก'} · พลังกายหมด +1 ในอีก {Math.ceil(rpg.nextHourIn / 60000)} นาที</div>}
         </div>
-        <div className="p-3 space-y-2">
+        {!sceneOnly && <div className="p-3 space-y-2">
           {inCore && <div className="text-[11px] text-slate-500" data-testid="core-stats">{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · อัศวินเศษผลึกนำฝูงบางครั้ง · ผู้พิทักษ์แกนผลึกจะออกมาพร้อมผู้ติดตาม 2 ตัวเมื่อชนะครบ {BOSS_AFTER * ((f.core?.warden || 0) + 1)} ตัว (ล้มแล้ว {f.core?.warden || 0} ครั้ง)</div>}
           {inCore && <Bar pct={Math.min(1, ((f.core?.wins || 0) - BOSS_AFTER * (f.core?.warden || 0)) / BOSS_AFTER)} color="#22d3ee" />}
           {inCore ? null
@@ -175,7 +177,7 @@ export function HuntBattleCard({ rpg }) {
             })}
             {!recent.length && <div className="text-slate-400">ยังไม่มีการล่า ทีมจะเริ่มเองเมื่อมีพลังกาย</div>}
           </div>
-        </div>
+        </div>}
       </section>
   )
 }
@@ -183,7 +185,6 @@ export function HuntBattleCard({ rpg }) {
 function Hunt({ rpg }) {
   const f = rpg.farm
   const setUi = useStore((s) => s.setUi)
-  useEffect(() => { setUi({ huntOpen: true }); return () => setUi({ huntOpen: false }) }, []) // eslint-disable-line
   const fx = { ...rpg.relicFx }
   const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
   const recent = f.recent || []

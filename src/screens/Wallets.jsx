@@ -104,26 +104,6 @@ export default function Wallets({ onEdit, go }) {
         <section>
           <div className="px-1 mb-2 text-sm text-slate-500">ระบบแบ่งเงิน · Financial Waterfall</div>
           <PhasePanel />
-          <div className="card mt-3 p-4 space-y-3">
-            <div className="text-sm font-medium">ปลายทางของแต่ละส่วน</div>
-            {[['reserve', '① กันชำระหนี้'], ['cash', '② ใช้ชีวิต'], ['emergency', '③ สำรองฉุกเฉิน'], ['invest', '④ ลงทุน']].map(([k, label]) => (
-              <div key={k} className="flex items-center gap-3">
-                <span className="text-sm text-slate-600 w-28 shrink-0">{label}</span>
-                <select className="field !py-2" value={alloc.targets[k] || (k === 'emergency' ? fin.emergencyWallets[0]?.id || '' : '')} onChange={(e) => saveAlloc({ targets: { ...alloc.targets, [k]: e.target.value } })} data-testid={`target-${k}`}>
-                  {k === 'emergency' && !fin.emergencyWallets.length && <option value="">ยังไม่มีกระเป๋าสำรองฉุกเฉิน</option>}
-                  {accounts.filter((a) => !isDebt(a) && !a.archived && (k !== 'emergency' || a.type === 'emergency')).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-              </div>
-            ))}
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-slate-600 w-28 shrink-0">ดึงเงินมากันหนี้จาก</span>
-              <select className="field !py-2" value={settings.earmarkFrom} onChange={(e) => put('settings', { ...settings, earmarkFrom: e.target.value })}>
-                {accounts.filter((a) => !isDebt(a) && !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-            </div>
-            <div className="flex gap-2 text-xs text-slate-500 pt-1"><Info size={14} className="shrink-0 mt-0.5" />
-              ลำดับคือ ① กันหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตาม Phase · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นจะคืนไม่นับ · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
-          </div>
         </section>
         </div>
       </div>
