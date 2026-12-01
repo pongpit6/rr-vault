@@ -54,21 +54,94 @@ export const STORY_QUESTS = MAPS.flatMap((m) => {
       need: { [`t:${bo.id}`]: 2, [`t:${el.id}`]: 2, [m.mats[m.mats.length - 1]]: 10 }, reward: { pts: 1, shard: 2, mcrystal: 2 } },
   ]
 })
-/** 3 quests a week, the same on every device, from maps you can hunt in */
-const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
-export function weeklyQuests(week, openMaps) {
-  const maps = openMaps.length ? openMaps : [MAPS[0]], h = hash(week), out = []
-  const pick = (k) => maps[(h >>> (k * 3)) % maps.length]
-  // a: everyday trophies, b: the elite, c: the boss (from the hardest open map)
-  const a = pick(0), na = normalsOf(a), ta = na[h % na.length], tb = na[(h >>> 5) % na.length]
-  out.push({ id: `wq_${week}_a`, map: a.id, giver: GIVER_BY_MAP[a.id], name: `ของฝากจาก${a.name}`, need: ta.id === tb.id ? { [`t:${ta.id}`]: 10 } : { [`t:${ta.id}`]: 6, [`t:${tb.id}`]: 6 }, reward: { mcrystal: 1, ink: 1 } })
-  const b = pick(1)
-  out.push({ id: `wq_${week}_b`, map: b.id, giver: GIVER_BY_MAP[b.id], name: `ล่า${eliteOf(b).name}`, need: { [`t:${eliteOf(b).id}`]: 2, [b.mats[(h >>> 7) % b.mats.length]]: 6 }, reward: { mcrystal: 2, page: 1 } })
-  const c = maps[maps.length - 1]
-  out.push({ id: `wq_${week}_c`, map: c.id, giver: GIVER_BY_MAP[c.id], name: `ภารกิจบอส${bossOf(c).name}`, need: { [`t:${bossOf(c).id}`]: 1, [`t:${eliteOf(c).id}`]: 1 }, reward: { potion: 1, page: 2, ink: 2 } })
-  return out
+/* ---------------- weekly quests: 3 slots, you pick the map for each ---------------- */
+/** map tier → reward band: 1 early maps (tier 1–3), 2 middle (4–5), 3 late (6–8) */
+export const questBand = (tier) => (tier >= 6 ? 3 : tier >= 4 ? 2 : 1)
+export const WQ_SLOTS = ['a', 'b', 'c']
+export const WQ_SLOT_NAME = { a: 'ของฝาก', b: 'ล่าหัวหน้า', c: 'ภารกิจบอส' }
+/** the sure reward of each slot by band (index 0 = band 1), plus FIAT = WQ_FIAT[slot] × map tier */
+export const WQ_ITEMS = {
+  a: [{ mcrystal: 1, ink: 1 }, { mcrystal: 2, ink: 1 }, { mcrystal: 3, ink: 2 }],
+  b: [{ mcrystal: 2, page: 1 }, { mcrystal: 3, page: 2 }, { mcrystal: 4, page: 2 }],
+  c: [{ potion: 1, page: 2, ink: 2 }, { potion: 1, page: 3, ink: 3 }, { potion: 2, page: 4, ink: 4 }],
 }
-export const REWARD_NAME = { ink: 'หมึกเวท', page: 'หน้าคัมภีร์', mcrystal: 'คริสตัลเวท', shard: 'เศษทองคำ', pts: 'แต้มสกิลอิสระ', potion: 'ยาฟื้นพลัง' }
+export const WQ_FIAT = { a: 40, b: 60, c: 100 }
+export const AUTO_WIN = 0.7 // the map the board picks for you: the hardest one you beat this often
+/** win chance that matters for a slot: everyday monsters, the elite, the boss */
+export const slotMon = (slot, map) => (slot === 'c' ? bossOf(map) : slot === 'b' ? eliteOf(map) : null)
+
+/** the lucky wheel spun on every weekly hand-in. w = chance in % by band (fiat takes what is left), n = amount by band.
+ *  Only the boss slot has GOLD and gold shards. The face has 10 slices: `at` lists the slices each prize sits on. */
+export const WHEEL = {
+  a: [
+    { k: 'bigfiat', name: 'FIAT ก้อนใหญ่', w: [3, 3, 3], n: [1.5, 1.5, 1.5], at: [0] },
+    { k: 'mcrystal', w: [18, 18, 18], n: [1, 1, 2], at: [1] },
+    { k: 'ink', w: [16, 16, 16], n: [1, 1, 2], at: [2] },
+    { k: 'card', name: 'การ์ด', w: [0.5, 1, 1.5], n: [1, 1, 1], at: [3] },
+    { k: 'mat', name: 'วัสดุ', w: [22, 22, 22], n: [2, 3, 4], at: [4, 8] },
+    { k: 'page', w: [14, 14, 14], n: [1, 1, 1], at: [5] },
+    { k: 'potion', w: [4, 4, 4], n: [1, 1, 1], at: [6] },
+    { k: 'fiat', name: 'FIAT', w: null, n: [0.5, 0.5, 0.5], at: [7, 9] },
+  ],
+  b: [
+    { k: 'bigfiat', name: 'FIAT ก้อนใหญ่', w: [3, 3, 3], n: [1.5, 1.5, 1.5], at: [0] },
+    { k: 'mcrystal', w: [20, 20, 20], n: [1, 2, 3], at: [1] },
+    { k: 'ink', w: [16, 16, 16], n: [1, 2, 2], at: [2] },
+    { k: 'card', name: 'การ์ด', w: [1, 1.5, 2], n: [1, 1, 1], at: [3] },
+    { k: 'mat', name: 'วัสดุ', w: [20, 20, 20], n: [3, 4, 5], at: [4, 8] },
+    { k: 'page', w: [16, 16, 16], n: [1, 1, 2], at: [5] },
+    { k: 'potion', w: [5, 5, 5], n: [1, 1, 1], at: [6] },
+    { k: 'fiat', name: 'FIAT', w: null, n: [0.5, 0.5, 0.5], at: [7, 9] },
+  ],
+  c: [
+    { k: 'gold', name: 'GOLD', w: [0.25, 0.5, 1], n: [1, 1, 1], at: [0] },
+    { k: 'mcrystal', w: [18, 18, 18], n: [2, 3, 4], at: [1] },
+    { k: 'scroll', name: 'หมึก + หน้าคัมภีร์', w: [18, 18, 18], n: [1, 2, 3], at: [2] },
+    { k: 'card', name: 'การ์ด', w: [2, 3, 4], n: [1, 1, 1], at: [3] },
+    { k: 'mat', name: 'วัสดุ', w: [20, 20, 20], n: [3, 4, 5], at: [4] },
+    { k: 'shard', w: [2.5, 5, 7.5], n: [1, 1, 1], at: [5] },
+    { k: 'potion', w: [12, 12, 12], n: [1, 1, 2], at: [6] },
+    { k: 'fiat', name: 'FIAT', w: null, n: [0.5, 0.5, 0.5], at: [7, 9, 8] },
+  ],
+}
+export const WHEEL_SLICES = 10
+/** the chance (%) of each prize for a slot and band; FIAT gets the rest */
+export function wheelOdds(slot, band) {
+  const list = WHEEL[slot], fixed = list.reduce((t, p) => t + (p.w ? p.w[band - 1] : 0), 0)
+  return list.map((p) => ({ ...p, pct: +(p.w ? p.w[band - 1] : 100 - fixed).toFixed(2), amt: p.n[band - 1] }))
+}
+/** spin: r in [0,1) → the prize, what it gives, and which slice the wheel stops on (r2 picks among a prize's slices) */
+export function spinWheel(q, r = Math.random(), r2 = Math.random()) {
+  const odds = wheelOdds(q.slot, q.band), map = MAP_BY_ID[q.map]
+  let acc = 0, p = odds[odds.length - 1]
+  for (const o of odds) { acc += o.pct / 100; if (r < acc) { p = o; break } }
+  const fiat = q.reward.fiat || 0, slice = p.at[Math.floor(r2 * p.at.length) % p.at.length]
+  const gives = p.k === 'fiat' || p.k === 'bigfiat' ? { fiat: Math.round(fiat * p.amt) }
+    : p.k === 'scroll' ? { ink: p.amt, page: p.amt }
+    : p.k === 'mat' ? { [map.mats[Math.floor(r2 * 997) % map.mats.length]]: p.amt }
+    : p.k === 'card' ? { card: map.mons[Math.floor(r2 * 991) % map.mons.length].id }
+    : { [p.k]: p.amt }
+  return { k: p.k, slice, gives }
+}
+
+/** 3 quests a week. pick = { a, b, c } maps chosen for each slot; what to bring is fixed for the week and map */
+const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
+export function weeklyQuest(week, slot, map) {
+  const h = hash(`${week}|${slot}|${map.id}`), band = questBand(map.tier)
+  const reward = { ...WQ_ITEMS[slot][band - 1], fiat: WQ_FIAT[slot] * map.tier }
+  const base = { id: `wq_${week}_${slot}`, slot, band, tier: map.tier, map: map.id, giver: GIVER_BY_MAP[map.id], reward }
+  if (slot === 'a') {
+    const na = normalsOf(map), ta = na[h % na.length], tb = na[(h >>> 5) % na.length]
+    return { ...base, name: `ของฝากจาก${map.name}`, need: ta.id === tb.id ? { [`t:${ta.id}`]: 10 } : { [`t:${ta.id}`]: 6, [`t:${tb.id}`]: 6 } }
+  }
+  if (slot === 'b') return { ...base, name: `ล่า${eliteOf(map).name}`, need: { [`t:${eliteOf(map).id}`]: 2, [map.mats[(h >>> 7) % map.mats.length]]: 6 } }
+  return { ...base, name: `ภารกิจบอส${bossOf(map).name}`, need: { [`t:${bossOf(map).id}`]: 1, [`t:${eliteOf(map).id}`]: 1 } }
+}
+export function weeklyQuests(week, openMaps, pick = {}) {
+  const maps = openMaps.length ? openMaps : [MAPS[0]]
+  return WQ_SLOTS.map((slot) => weeklyQuest(week, slot, pick[slot] || maps[0]))
+}
+export const REWARD_NAME = { fiat: 'FIAT', gold: 'GOLD', ink: 'หมึกเวท', page: 'หน้าคัมภีร์', mcrystal: 'คริสตัลเวท', shard: 'เศษทองคำ', pts: 'แต้มสกิลอิสระ', potion: 'ยาฟื้นพลัง' }
 export const rewardText = (r) => Object.entries(r).map(([k, v]) => `${REWARD_NAME[k] || MATS[k]?.name || k} ${v}`).join(' · ')
 export const haveAll = (need, bag) => Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
 export const missingN = (need, bag) => Object.entries(need).reduce((t, [k, v]) => t + Math.max(0, v - (bag[k] || 0)), 0)

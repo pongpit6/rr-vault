@@ -21,6 +21,8 @@ import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
+import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
+import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
 import { NPC_BY_ID as HIRE_NPC, NPC_MAX_LV as NPC_TOP } from '../lib/town'
 import { Sheet } from './ui'
@@ -410,7 +412,7 @@ const QBoardIco = ({ size = 16 }) => <PxIcon name="qb_board" size={size + 4} />
 /** workshop quests: hand in monster trophies (elite and boss ones above all) for rare rewards; weekly ones renew every Monday */
 function QuestBoard({ rpg, bag, showToast }) {
   const Q = rpg.npcQuests || { story: [], weekly: [] }
-  const [tab, setTab] = useState('weekly'), [sel, setSel] = useState(null)
+  const [tab, setTab] = useState('weekly'), [sel, setSel] = useState(null), [wheel, setWheel] = useState(null)
   const list = (tab === 'weekly' ? Q.weekly : Q.story).slice().sort((a, b) => (a.done ? 2 : a.ready ? 0 : 1) - (b.done ? 2 : b.ready ? 0 : 1))
   const ready = [...Q.weekly, ...Q.story].filter((q) => q.ready).length
   const q = sel && [...Q.weekly, ...Q.story].find((x) => x.id === sel)
@@ -419,7 +421,7 @@ function QuestBoard({ rpg, bag, showToast }) {
       <EffectTags hunt town note="ใช้ของจากมอนสเตอร์ (โดยเฉพาะหัวหน้าและบอส) แลกของหายาก" />
       <div className="flex gap-1.5 mb-2">{[['weekly', `ประจำสัปดาห์ ${Q.weekly.filter((x) => x.done).length}/${Q.weekly.length}`, 'qb_week'], ['story', `เนื้อเรื่อง ${Q.story.filter((x) => x.done).length}/${Q.story.length}`, 'qb_scroll']].map(([id, label, ic]) => (
         <button key={id} type="button" onClick={() => setTab(id)} className={`px-tab flex-1 justify-center !text-xs ${tab === id ? 'on' : ''}`} data-testid={`quest-tab-${id}`}><PxIcon name={ic} size={16} />{label}</button>))}</div>
-      {tab === 'weekly' && <div className="text-[10px] text-slate-500 mb-1.5">เปลี่ยนชุดใหม่ทุกวันจันทร์ · มาจากแผนที่ที่ไปได้แล้ว</div>}
+      {tab === 'weekly' && <div className="text-[10px] text-slate-500 mb-1.5">เปลี่ยนชุดใหม่ทุกวันจันทร์ · แตะเควสเพื่อเลือกแมพเอง แมพยากได้รางวัลมากกว่า · ส่งแล้วหมุนวงล้อนำโชค 1 ครั้ง</div>}
       {tab === 'story' && !list.length && <div className="text-xs text-slate-400">ปลดแผนที่ก่อน แล้วชาวเมืองจะมีเรื่องขอให้ช่วย</div>}
       <div className="space-y-1.5">{list.map((x) => (
         <button key={x.id} type="button" onClick={() => setSel(x.id)} data-testid={`quest-${x.id}`} data-state={x.done ? 'done' : x.ready ? 'ready' : 'missing'}
@@ -427,7 +429,8 @@ function QuestBoard({ rpg, bag, showToast }) {
           <Portrait sprite={x.giver} size={30} />
           <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{x.name}</div>
             <div className="flex items-center gap-1 flex-wrap mt-0.5">{Object.entries(x.need).map(([k, v]) => <ItemLink key={k} k={k} className={`inline-flex items-center gap-0.5 text-[10px] !no-underline ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-slate-500'}`}><ItemIcon k={k} size={16} />{Math.min(bag[k] || 0, v)}/{v}</ItemLink>)}</div>
-            <div className="text-[10px] text-amber-700 truncate">รางวัล: {rewardText(x.reward)}</div></div>
+            {x.slot && <div className="text-[10px] text-slate-500 truncate" data-testid="quest-map">{WQ_SLOT_NAME[x.slot]} · {MAP_BY_ID[x.map]?.name} · ขั้น {x.band}{x.win != null && !x.done ? <> · ชนะ <WinPct v={x.win} /></> : null}</div>}
+            <div className="text-[10px] text-amber-700 truncate">รางวัล: {rewardText(x.reward)}{x.slot ? ' + หมุนวงล้อ' : ''}</div></div>
           <span className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${x.done ? 'bg-amber-400 text-white' : x.ready ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{x.done ? <><PxIcon name="qb_stamp" size={12} /> ส่งแล้ว</> : x.ready ? 'ส่งได้ ✓' : `ขาด ${missingN(x.need, bag)}`}</span>
         </button>))}</div>
       {q && <Sheet open onClose={() => setSel(null)} title={q.name}>
@@ -437,12 +440,31 @@ function QuestBoard({ rpg, bag, showToast }) {
           <div className="grid grid-cols-2 gap-1">{Object.entries(q.need).map(([k, v]) => { const have = bag[k] || 0; return (
             <ItemLink key={k} k={k} className={`!no-underline flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b><span className="text-[9px] text-slate-400">ⓘ</span></ItemLink>) })}</div>
           <div className="text-[10px] text-slate-400">แตะไอเทมเพื่อดูว่าดรอปจากไหน</div>
+          {q.slot && !q.done && <MapPick q={q} rpg={rpg} />}
           <div className="text-amber-700 font-semibold">รางวัล: {rewardText(q.reward)}</div>
+          {q.slot && <WheelOdds q={q} />}
+          {q.slot && q.done?.spin && <div className="text-[11px] text-emerald-700" data-testid="quest-spun">วงล้อออก: {givesTextOf(q.done.spin.gives)}</div>}
           {q.done ? <div className="text-amber-700 font-bold">ส่งแล้ว ✓</div>
-            : <button className={`px-btn w-full justify-center ${q.ready ? 'ready' : ''}`} disabled={!q.ready} data-testid="quest-go" onClick={() => { if (rpg.turnInQuest(q)) { showToast(`ส่งเควส “${q.name}” แล้ว · ${rewardText(q.reward)}`); setSel(null) } }}>{q.ready ? 'ส่งของ ✓' : `ขาดของอีก ${missingN(q.need, bag)} ชิ้น`}</button>}
+            : <button className={`px-btn w-full justify-center ${q.ready ? 'ready' : ''}`} disabled={!q.ready} data-testid="quest-go" onClick={() => { const r = rpg.turnInQuest(q); if (r) { if (r.spin) setWheel({ q, spin: r.spin }); else showToast(`ส่งเควส “${q.name}” แล้ว · ${rewardText(q.reward)}`); setSel(null) } }}>{q.ready ? 'ส่งของ ✓' : `ขาดของอีก ${missingN(q.need, bag)} ชิ้น`}</button>}
         </div>
       </Sheet>}
+      {wheel && <QuestWheel q={wheel.q} spin={wheel.spin} onClose={() => { showToast(`ส่งเควส “${wheel.q.name}” แล้ว · วงล้อออก ${givesTextOf(wheel.spin.gives)}`); setWheel(null) }} />}
     </Card>
+  )
+}
+const WinPct = ({ v }) => <b className={v >= 0.7 ? 'text-emerald-700' : v >= 0.5 ? 'text-amber-600' : 'text-rose-600'}>{Math.round(v * 100)}%</b>
+/** weekly quest: choose which open map to hand this slot in at (win chance for this slot, reward band, FIAT) */
+function MapPick({ q, rpg }) {
+  const Q = rpg.npcQuests
+  return (
+    <div className="space-y-1" data-testid="quest-mappick">
+      <div className="font-semibold text-[11px]">เลือกแมพ <span className="font-normal text-slate-500">· โอกาสชนะ{q.slot === 'a' ? 'มอนทั่วไป' : q.slot === 'b' ? 'หัวหน้า' : 'บอส'}ของปาร์ตี้ตอนนี้ · ถ้ายังไม่เลือก ระบบเลือกแมพยากสุดที่ชนะได้ 70% ขึ้นไปให้</span></div>
+      <div className="grid grid-cols-2 gap-1">{Q.maps.map((id) => { const m = MAP_BY_ID[id], on = id === q.map, w = Q.odds[id][q.slot]; return (
+        <button key={id} type="button" onClick={() => rpg.setQuestMap(q.slot, id)} className={`text-left px-1.5 py-1 border text-[10px] leading-tight ${on ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-400' : 'border-slate-200 hover:bg-slate-50'}`} data-testid={`qmap-${id}`} data-on={on || undefined}>
+          <div className="flex items-center gap-1"><Emo e={m.emoji} size={14} /><b className="flex-1 truncate">{m.name}</b>{id === q.auto && <span className="text-[9px] text-sky-600">แนะนำ</span>}</div>
+          <div className="flex items-center gap-1 text-slate-500">ชนะ <WinPct v={w} /><span className="ml-auto">ขั้น {questBand(m.tier)} · {WQ_FIAT[q.slot] * m.tier} FIAT</span></div>
+        </button>) })}</div>
+    </div>
   )
 }
 

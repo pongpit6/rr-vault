@@ -45,6 +45,17 @@ try {
   has('life.phase', ...wf.PHASES.slice(1).map((p) => `${p.living} / ${p.emergency} / ${p.invest}`))
   has('life.dca', `${wf.FIN_DEFAULTS.dcaPct}:${100 - wf.FIN_DEFAULTS.dcaPct}`, `${wf.FIN_DEFAULTS.ammoCapMonths} เท่า`)
   has('collect.ach', ...rpgM.LIFE_ACH.map((a) => a.name))
+  const wq = await load('/src/lib/npcQuest.js')
+  has('boss.weekly', ...[1, 2, 3].map((b) => `${wq.wheelOdds('c', b)[0].pct}%`), ...[1, 2, 3].map((b) => `${wq.wheelOdds('c', b).find((p) => p.k === 'shard').pct}%`), `${wq.WQ_FIAT.c} × ระดับแมพ`, `${Math.round(wq.AUTO_WIN * 100)}%`)
+  // the wheel: gold 1% and shards 7.5% at band 3, half of that at band 2…; no gold/shards outside the boss slot; every band sums to 100
+  ok(wq.wheelOdds('c', 3).find((p) => p.k === 'gold').pct === 1 && wq.wheelOdds('c', 3).find((p) => p.k === 'shard').pct === 7.5, 'boss wheel band 3: GOLD 1%, shards 7.5%')
+  for (const sl of wq.WQ_SLOTS) for (const b of [1, 2, 3]) { const o = wq.wheelOdds(sl, b); ok(Math.abs(o.reduce((t, p) => t + p.pct, 0) - 100) < 1e-6 && o.every((p) => p.pct >= 0), `wheel ${sl} band ${b} sums to 100`) }
+  ok(['a', 'b'].every((sl) => wq.WHEEL[sl].every((p) => p.k !== 'gold' && p.k !== 'shard')), 'no GOLD or shards outside the boss wheel')
+  const slices = (sl) => wq.WHEEL[sl].flatMap((p) => p.at).sort((x, y) => x - y).join(); ok(wq.WQ_SLOTS.every((sl) => slices(sl) === '0,1,2,3,4,5,6,7,8,9'), 'every wheel fills its 10 slices once')
+  // spin distribution matches the odds (100k spins)
+  { const q = wq.weeklyQuest('2026-11-30', 'c', farm.MAPS[7]); const n0 = 100000, c = {}; for (let i = 0; i < n0; i++) { const r = wq.spinWheel(q, i / n0 + 0.5 / n0, (i * 7919 % n0) / n0); c[r.k] = (c[r.k] || 0) + 1 }
+    for (const p of wq.wheelOdds('c', 3)) ok(Math.abs(c[p.k] / n0 * 100 - p.pct) < 0.05, `spin ${p.k} ≈ ${p.pct}% (got ${(c[p.k] / n0 * 100).toFixed(2)})`)
+    ok(q.band === 3 && q.reward.fiat === 800 && q.reward.potion === 2, 'boss quest at the shadow castle: band 3, 800 FIAT') }
   has('collect.realm', ...rpgM.REALMS.map((r) => r.name))
 } finally { await s.close() }
 console.log(`check-guide: ${n - fails}/${n} ok`)
