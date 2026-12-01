@@ -1,4 +1,5 @@
-import { Sparkles, Emo } from './px'
+import { Sparkles, Emo, PxIcon } from './px'
+import EffectTags from './EffectTags'
 
 /** five-axis radar, pure SVG, pixel-ish (square points) */
 function Radar({ areas, size = 200 }) {
@@ -26,6 +27,7 @@ export function LifeStatsCard({ rpg }) {
         <Sparkles size={16} className="text-teal-600" />
         <h2 className="px-font text-[11px] tracking-wide flex-1">STATUS · ค่าพลัง 5 ด้านของชีวิต</h2>
       </div>
+      <EffectTags hunt note="แต่ละด้านให้บัฟการล่าทุกวันตาม % ของด้านนั้น" />
       <div className="text-[11px] text-slate-500 mb-2">คิดจากการทำตามเป้า 30 วันล่าสุด แต่ละเป้าเต็มที่ 100% ทำเกินไม่ได้คะแนนเพิ่ม{L.rest ? ` · ไม่นับวันพัก ${L.rest} วัน` : ''}</div>
       {!L.enough ? <div className="text-sm text-slate-500 py-4 text-center">ข้อมูลยังไม่พอ ลองบันทึกนิสัยหรือรายการสักสองสามวัน</div> : (
         <div className="grid sm:grid-cols-[200px_1fr] gap-4 items-center">
@@ -35,6 +37,7 @@ export function LifeStatsCard({ rpg }) {
               <div key={a.id}>
                 <div className="flex items-baseline gap-2 text-sm"><span><Emo e={a.emoji} size={16} /></span><span className="flex-1 font-semibold">{a.name}</span><span className="px-font text-[11px]">{a.score == null ? '—' : `${Math.round(a.score * 100)}%`}</span></div>
                 <div className="px-seg mt-1">{Array.from({ length: 20 }, (_, i) => <span key={i} className={i < Math.round((a.score || 0) * 20) ? 'on' : ''} />)}</div>
+                {(() => { const b = L.buffs?.find((x) => x.area === a.id); return b && <div className={`text-[11px] font-semibold mt-0.5 ${b.value ? 'text-emerald-700' : 'text-slate-400'}`} data-testid={`life-buff-${a.id}`}><PxIcon name="Swords" size={11} /> บัฟวันนี้: {b.text} <span className="font-normal text-slate-400">· ที่ 100%: {b.full}</span></div> })()}
                 <div className="text-[10px] text-slate-500 mt-0.5 flex flex-wrap gap-x-3">
                   {a.parts.map((p) => <span key={p.id}>{p.name} {p.pct == null ? 'ยังไม่ทราบ' : p.target ? `${p.count}/${p.target}` : `${Math.round(p.pct * 100)}%`}</span>)}
                 </div>

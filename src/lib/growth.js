@@ -47,6 +47,21 @@ export function lifeStats({ days = {}, noSpend = {}, loggedDays = new Set(), sav
   return { areas, enough: seen, rest }
 }
 
+/** daily hunting buff from each life area: value = score × max (one decimal). Shown on the STATUS card. */
+export const LIFE_BUFF = {
+  body: { key: 'shadowPower', max: 2, what: (v) => `พลังทีม +${v}%` },
+  mind: { key: 'xpPct', max: 2, what: (v) => `EXP จากการล่า +${v}%` },
+  calm: { key: 'shadowGuard', max: 1, what: (v) => `โอกาสชนะ +${v} แต้ม` },
+  money: { key: 'legendMat', max: 2, what: (v) => `ดรอปวัสดุ +${v}%` },
+  secure: { key: 'legendRare', max: 2, what: (v) => `ของหายาก +${v}%` },
+}
+export function lifeBuffs(life) {
+  return (life?.areas || []).map((a) => {
+    const B = LIFE_BUFF[a.id], value = a.score == null ? 0 : Math.round(a.score * B.max * 10) / 10
+    return { area: a.id, key: B.key, max: B.max, value, text: B.what(value), full: B.what(B.max) }
+  })
+}
+
 /* ---------- permanent growth stages (1–3) per party member, from lifetime totals ---------- */
 export const STAGES = {
   knight: { area: 'body', name: ['นักเดินทางฝึกหัด', 'นักผจญภัยเหล็ก', 'นักผจญภัยเพลิง'], next: ['ออกกำลังกายรวม 30 วัน', 'ออกกำลังกายรวม 100 วัน'], pts: (g) => g.exerciseDays + Math.floor(g.nocarbDays / 2), at: [30, 100] },

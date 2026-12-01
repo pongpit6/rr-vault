@@ -3,7 +3,7 @@ import { Sheet } from './ui'
 
 /**
  * Compact paged grid: small tiles (art + short name + one badge line), tap a tile for the details sheet.
- * items: [{ id, art, name, badge?, on?, owned?, dim?, testid? }]
+ * items: [{ id, art, name, badge?, on?, owned?, dim?, testid?, tone?: 'ready'|'missing'|'done', foot?: status line }]
  * detail(item) → JSX for the sheet body (title = item.name). perPage tiles per page with ◀ ▶.
  */
 export default function ItemGrid({ items, detail, perPage = 12, cols = 4, testid, page: pageIn }) {
@@ -18,11 +18,13 @@ export default function ItemGrid({ items, detail, perPage = 12, cols = 4, testid
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {shown.map((it) => (
           <button key={it.id} onClick={() => setSel(it.id)} data-testid={it.testid}
-            className={`relative px-inner p-1.5 flex flex-col items-center text-center min-w-0 ${it.on ? 'ring-2 ring-teal-500' : ''} ${it.dim ? 'opacity-60' : ''}`}>
+            data-state={it.tone}
+            className={`relative px-inner p-1.5 flex flex-col items-center text-center min-w-0 ${it.on ? 'ring-2 ring-teal-500' : ''} ${it.tone === 'ready' ? 'ring-2 ring-emerald-500 bg-emerald-50' : it.tone === 'done' ? 'bg-amber-50 ring-1 ring-amber-400' : ''} ${it.dim && !it.foot ? 'opacity-60' : ''}`}>
             {it.owned && <span className="absolute top-0.5 right-1 text-[10px] font-bold text-teal-600">✓</span>}
-            <div className="h-10 grid place-items-center">{it.art}</div>
+            <div className="h-10 grid place-items-center" style={it.dim && it.foot ? { filter: 'grayscale(1)', opacity: 0.6 } : undefined}>{it.art}</div>
             <div className="text-[10px] font-semibold leading-tight mt-0.5 w-full truncate">{it.name}</div>
             {it.badge != null && <div className="text-[10px] leading-tight w-full truncate">{it.badge}</div>}
+            {it.foot && <div className={`text-[9px] font-bold leading-tight w-full truncate mt-0.5 px-0.5 py-px ${it.tone === 'ready' ? 'bg-emerald-500 text-white' : it.tone === 'done' ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-600'}`}>{it.foot}</div>}
           </button>
         ))}
       </div>

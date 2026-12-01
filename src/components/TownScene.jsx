@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { still, drawStill, frame, skyFor, mix, GROUND } from './BattleScene'
 import { DECOR_BY_ID } from '../lib/town'
-import { NPC_BY_ID, RESIDENTS } from '../lib/town'
+import { NPC_BY_ID, RESIDENTS, WORKSHOP } from '../lib/town'
 import { useStore } from '../store'
 import { worldBack, worldFront } from './WorldFx'
 import { prop } from './propArt'
@@ -328,7 +328,7 @@ export function drawTown(g, t, now, o = {}) {
   // full-res foreground: walking villagers + the party at the hall
   return () => {
     const W2 = w * 2, GY = G * 2 + 4
-    const walkers = [...RESIDENTS.map((r) => r.sprite), ...(o.extra || []), ...t.npcs.map((id) => NPC_BY_ID[id]?.sprite).filter(Boolean)]
+    const walkers = [...new Set([...RESIDENTS.map((r) => r.sprite), ...Object.values(WORKSHOP), ...(o.extra || []), ...t.npcs.map((id) => NPC_BY_ID[id]?.sprite).filter(Boolean)])]
     const at = {} // where each speaker stands this frame (for the chat bubble)
     const resting = (o.world && o.world.holiday) || (hour >= 22 || hour < 6)
     walkers.forEach((sp, k) => {

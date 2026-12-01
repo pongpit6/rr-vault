@@ -149,6 +149,7 @@ export function AlbumCard({ rpg }) {
   const fk = from || defFrom
   return (
     <Section icon={Images} title="ALBUM · อัลบั้มการเติบโต" testid="growth-album">
+      <EffectTags look note="ภาพความทรงจำรายเดือน ไม่มีผลกับตัวเลขในเกม" />
       <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
         {keys.filter((k) => k !== mkNow).map((k) => <button key={k} onClick={() => setFrom(k)} className={`px-tab shrink-0 !py-1 ${k === fk ? 'on' : ''}`}>{mkLabel(k)}</button>)}
       </div>
@@ -198,6 +199,7 @@ export function BirthdayCard({ rpg }) {
   }
   return (
     <Section icon={Cake} title="BIRTHDAY · วันเกิด" testid="birthday-card" right={<button className="text-xs ui-link" onClick={() => { if (confirm('ล้างวันเกิดที่บันทึกไว้?')) put('settings', { ...v.settings, birthday: null }) }}>แก้ไข</button>}>
+      <EffectTags town look note="สัปดาห์วันเกิดรับชุดประจำปี + 1 GOLD ได้ครั้งเดียวต่อปี" />
       {b.isToday && <div className="text-center text-lg font-bold text-rose-600 mb-2">🎉 สุขสันต์วันเกิดอายุ {b.age} ปี! 🎂</div>}
       <div className="text-sm">อายุ <b>{b.age}</b> ปี · {b.daysTo === 0 ? 'วันนี้คือวันเกิด' : <>อีก <b>{b.daysTo}</b> วันถึงวันเกิดอายุ {b.age + 1} ({thDate(b.next)})</>}</div>
       {rpg.bdayReady && (
