@@ -27,7 +27,7 @@ import { loadXau } from './market'
 import { schedule as instSchedule } from './installments'
 import { budgetStatus } from './plan'
 import { lifeStats, growthOf, lifeBuffs } from './growth'
-import { financeState } from './waterfall'
+import { financeState, finSettings, dcaStatus, ammoCapOf } from './waterfall'
 import { monthStats, monthChapter, CHALLENGE_BY_ID, challengeTarget, suggestChallenges, prevMonth } from './chronicle'
 import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey, NPC_MAX_LV, LAND, LAND_MAX } from './town'
 
@@ -158,6 +158,8 @@ const LIFE = [
   ['emerg', 1, 'เงินสำรองฉุกเฉิน 1 เดือน', 'vault', 300], ['emerg', 3, 'เงินสำรองฉุกเฉิน 3 เดือน', 'vault', 800], ['emerg', 6, 'เงินสำรองฉุกเฉิน 6 เดือน', 'vault', 2000], ['emerg', 9, 'เงินสำรองฉุกเฉิน 9 เดือน', 'vault', 3000], ['emerg', 12, 'เงินสำรองฉุกเฉิน 12 เดือน', 'vault', 5000],
   ['investv', 100000, 'เงินลงทุนรวม ฿100,000', 'trending', 1000], ['investv', 500000, 'เงินลงทุนรวม ฿500,000', 'trending', 3000], ['investv', 1000000, 'เงินลงทุนรวม ฿1,000,000', 'gem', 6000],
   ['fi', 10, 'อิสรภาพทางการเงิน 10%', 'target', 1000], ['fi', 25, 'อิสรภาพทางการเงิน 25%', 'target', 3000], ['fi', 50, 'อิสรภาพทางการเงิน 50%', 'target', 6000], ['fi', 100, 'อิสรภาพทางการเงิน 100%', 'award', 10000],
+  ['dca', 3, 'DCA ตรงรอบติดกัน 3 รอบ', 'trending', 500], ['dca', 6, 'DCA ตรงรอบติดกัน 6 รอบ', 'trending', 1500], ['dca', 12, 'DCA ตรงรอบครบ 12 รอบติด', 'trending', 4000],
+  ['ammo', 1, 'ใช้กระสุนรอจังหวะไม้แรก', 'target', 300], ['ammo', 5, 'ใช้กระสุนรอจังหวะครบ 5 ไม้', 'target', 1000], ['ammofull', 1, 'กระสุนเต็มเพดาน', 'target', 1000],
   ['lessons', 10, 'ผ่านบทเรียนภาษา 10 บท', 'edu', 300, null, true], ['lessons', 50, 'ผ่านบทเรียนภาษา 50 บท', 'edu', 1000, 'polyglot', true], ['lessons', 128, 'ผ่านบทเรียนครบทั้ง 128 บท', 'edu', 3000, null, true],
 ]
 /** daily stamina from the security phase (Financial Waterfall): the more secure your real money, the more the party can hunt */
@@ -171,6 +173,15 @@ export const LIFE_ACH = LIFE.map(([metric, need, name, icon, fiat, special, habi
 ACHIEVEMENTS.push(...LIFE_ACH)
 const LIFE_BY_ID = Object.fromEntries(LIFE_ACH.map((a) => [a.id, a]))
 
+/** DCA streak (payday cycles in a row with a buy from the DCA wallet), buys from the ammo wallet, ammo wallet at its cap */
+function investLife(txns, settings, balances) {
+  const T = settings.allocation?.targets || {}, S = finSettings(settings)
+  const dca = T.invest ? dcaStatus(txns, T.invest, S.payday).streak : 0
+  if (!T.ammo) return { dca, ammo: 0, ammofull: 0 }
+  const ammo = txns.filter((t) => t.kind === 'trade' && t.side === 'buy' && t.account === T.ammo).length
+  const cap = ammoCapOf(txns)
+  return { dca, ammo, ammofull: cap > 0 && (balances[T.ammo] || 0) >= cap - 0.5 ? 1 : 0 }
+}
 /** habit, money and degree trophies pay this FIAT too (it replaced their +50 XP) */
 const ACH_FIAT = 100
 /** add two effect maps key by key (relics, shadows and special skills can share a key) */
@@ -376,6 +387,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     invest: investIn, buys: txns.filter((t) => t.kind === 'trade' && t.side === 'buy').length,
     habits: h ? Object.values(h.by).reduce((t, x) => t + (x.total || 0), 0) : 0, books: h ? h.finished.length : 0, words: h ? h.learnt : 0, lessons: h?.path?.lessons || 0,
     phase: fin.phase, emerg: fin.emergency > 0 ? Math.floor(fin.months * 10) / 10 : 0, investv: fin.invest, fi: Math.floor(fin.fiPct * 100),
+    ...investLife(txns, settings, balances),
   }
   for (const a of LIFE_ACH) { cond[a.id] = lifeVal[a.metric] >= a.need; prog[a.id] = [lifeVal[a.metric], a.need] }
   const achievements = ACHIEVEMENTS.map((a) => ({ ...a, unlockedAt: unlocked[a.id] || null, ready: !!cond[a.id], prog: prog[a.id] || null }))

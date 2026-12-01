@@ -1,4 +1,5 @@
 import DebtDue from '../components/DebtDue'
+import DcaCard from '../components/DcaCard'
 import { Emo } from '../components/px'
 import { HomeInsightCard } from '../components/Insights'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -205,6 +206,7 @@ export default function Home({ onAdd, onEdit, go }) {
 
           <FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} />
           <DebtDue bosses={rpg.bosses} onAdd={onAdd} compact />
+          <DcaCard onTrade={onEdit} />
           <TownHomeCard rpg={rpg} onOpen={() => go('vault')} />
         </div>
 

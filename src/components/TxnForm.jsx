@@ -11,7 +11,7 @@ import { useVault } from '../lib/useVault'
 import { evalAmount, todayISO, round2, money } from '../lib/format'
 import { allocate, computeBalances, summarize, rebalance, rebalanceReserve, normPct } from '../lib/ledger'
 import { isDebt } from '../lib/defaults'
-import { waterfallSplit } from '../lib/waterfall'
+import { waterfallSplit, investSplit, finSettings } from '../lib/waterfall'
 
 const KINDS = [
   { value: 'expense', label: 'รายจ่าย', color: '#fb7185' },
@@ -143,6 +143,9 @@ export default function TxnForm({ open, onClose, initial }) {
   // manual edits of emergency / invest; living absorbs the difference so the total always equals the income
   const wf = wf0 && f.wfEdit ? (() => { const room = round2(amount - wf0.reserve), em = Math.min(room, Math.max(0, f.wfEdit.emergency ?? wf0.emergency)), inv = Math.min(round2(room - em), Math.max(0, f.wfEdit.invest ?? wf0.invest)); return { ...wf0, emergency: emAcc ? em : 0, invest: inv, living: round2(room - (emAcc ? em : 0) - inv), edited: true } })() : wf0
   const split = wf ? { reserve: wf.reserve, cash: wf.living, invest: wf.invest, emergency: wf.emergency } : null
+  // investment part → DCA wallet + ammo wallet (กระสุนรอจังหวะ), when an ammo wallet is set
+  const ammoOn = !!(T.ammo && accById[T.ammo] && !accById[T.ammo].archived && T.ammo !== T.invest)
+  const inv2 = wf ? investSplit(wf.invest, finSettings(settings), balances[T.ammo] || 0, ammoOn) : null
   const selAcc = accById[f.account]
   const debtTo = accById[f.to]
 
@@ -175,9 +178,9 @@ export default function TxnForm({ open, onClose, initial }) {
       if (f.autoSplit && wf) {
         // Financial Waterfall: ① debt gap ② living ③ emergency / investment by phase (waterfall.js); merge buckets that share an account
         const merged = {}
-        ;[[T.reserve, wf.reserve], [T.cash, wf.living], [emAcc || T.cash, wf.emergency], [T.invest, wf.invest]].forEach(([k, v]) => { if (k && v) merged[k] = round2((merged[k] || 0) + v) })
+        ;[[T.reserve, wf.reserve], [T.cash, wf.living], [emAcc || T.cash, wf.emergency], [T.invest, inv2.dca], [T.ammo, inv2.ammo]].forEach(([k, v]) => { if (k && v) merged[k] = round2((merged[k] || 0) + v) })
         t.split = merged
-        t.alloc = { wf: 1, phase: fin.phase, edited: wf.edited || undefined }
+        t.alloc = { wf: 1, phase: fin.phase, edited: wf.edited || undefined, ammoCap: ammoOn && inv2.cap ? inv2.cap : undefined }
         t.account = T.cash
       } else t.account = f.account
     } else {
@@ -319,7 +322,7 @@ export default function TxnForm({ open, onClose, initial }) {
               options={[{ value: 'auto', label: 'แบ่งอัตโนมัติ' }, { value: 'one', label: 'เข้าที่เดียว' }]} />
           </div>
           {f.autoSplit ? (
-            <WaterfallBox fin={fin} wf={wf} gap={baseSummary.gap} hasEm={!!emAcc} onEdit={(k, v) => set({ wfEdit: { ...(f.wfEdit || {}), [k]: v } })} onReset={() => set({ wfEdit: null })} />
+            <WaterfallBox fin={fin} wf={wf} inv2={ammoOn ? inv2 : null} gap={baseSummary.gap} hasEm={!!emAcc} onEdit={(k, v) => set({ wfEdit: { ...(f.wfEdit || {}), [k]: v } })} onReset={() => set({ wfEdit: null })} />
           ) : (
             <AccountChips accounts={accounts} balances={balances} value={f.account} onChange={(v) => set({ account: v })} filter={(a) => !isDebt(a)} />
           )}
@@ -475,7 +478,7 @@ const WF_ROWS = [
   ['emergency', '③ สำรองฉุกเฉิน', 'vault', '#16a34a'],
   ['invest', '④ ลงทุน', 'trending', '#0284c7'],
 ]
-export function WaterfallBox({ fin, wf, gap, hasEm, onEdit, onReset }) {
+export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset }) {
   const P = fin.P
   return (
     <div className="rounded-2xl bg-slate-900/[.025] border border-slate-200/70 p-3 space-y-2" data-testid="waterfall-box">
@@ -490,6 +493,7 @@ export function WaterfallBox({ fin, wf, gap, hasEm, onEdit, onReset }) {
             : <span className="text-sm font-semibold num">{wf ? money(wf[k]) : '—'}</span>}
         </div>
       ))}
+      {inv2 && wf?.invest > 0 && <div className="text-[11px] text-sky-700 pl-6" data-testid="wf-invest-split">→ ลงทุน DCA <b className="num">{money(inv2.dca)}</b> · กระสุนรอจังหวะ <b className="num">{money(inv2.ammo)}</b>{inv2.overflow > 0 ? ` (กระสุนเต็มเพดาน ${money(inv2.cap)} แล้ว ส่วนเกิน ${money(inv2.overflow)} ไป DCA)` : ''}</div>}
       {gap > 0 && <div className="text-[11px] text-violet-700">ตอนนี้เงินกันหนี้ยังขาด {money(gap)} · เงินที่คนอื่นจะคืนไม่นับเป็นเงินกันหนี้</div>}
       {wf?.livingBoost && <div className="text-[11px] text-emerald-700">ใช้ชีวิตได้มากกว่า {P.living}% เพราะค่าใช้จ่ายจำเป็นเดือนนี้ยังไม่พอ</div>}
       {!hasEm && P.emergency > 0 && <div className="text-[11px] text-amber-700">ยังไม่มีกระเป๋าสำรองฉุกเฉิน ส่วนนี้จะอยู่ในเงินใช้ได้ไปก่อน · สร้างได้ที่หน้ากระเป๋า</div>}

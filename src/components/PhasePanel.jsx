@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
 import { money } from '../lib/format'
-import { PHASES, EMERGENCY_STEPS, isEssential, finSettings, rebalancePlan } from '../lib/waterfall'
+import { PHASES, EMERGENCY_STEPS, isEssential, finSettings, rebalancePlan, investSplit } from '../lib/waterfall'
 import { todayISO } from '../lib/format'
 import { Sheet, Icon } from './ui'
 import { PxIcon } from './px'
@@ -33,7 +33,12 @@ export default function PhasePanel() {
     const em = fin.emergencyWallets[0]?.id || (T.emergency && accById[T.emergency]?.type === 'emergency' ? T.emergency : null) || createEmergency(true)
     const base = { kind: 'transfer', date: todayISO(), account: cashId, category: 'cat-transfer', createdAt: new Date().toISOString(), note: `จัดเงินที่มีอยู่ตาม Phase ${fin.phase} · ${fin.P.name}` }
     if (plan.emergency > 0) put('txn', { ...base, amount: plan.emergency, to: em })
-    if (plan.invest > 0 && investId && investId !== cashId) put('txn', { ...base, amount: plan.invest, to: investId })
+    if (plan.invest > 0 && investId && investId !== cashId) {
+      const ammoOn = !!(T.ammo && accById[T.ammo] && !accById[T.ammo].archived && T.ammo !== investId)
+      const sp = investSplit(plan.invest, S, balances[T.ammo] || 0, ammoOn)
+      if (sp.dca > 0) put('txn', { ...base, amount: sp.dca, to: investId })
+      if (sp.ammo > 0) put('txn', { ...base, amount: sp.ammo, to: T.ammo })
+    }
     setRb(false); showToast(`จัดเงินแล้ว: สำรอง ${money(plan.emergency)} · ลงทุน ${money(plan.invest)}`)
   }
   const expense = categories.filter((c) => c.kind === 'expense' && c.id !== 'cat-uncat')

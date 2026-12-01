@@ -2,6 +2,30 @@ import { useMemo, useRef, useState } from 'react'
 import { money, compact, shortDate, monthLabel } from '../lib/format'
 import { useStore } from '../store'
 
+/** shared hover for x-series charts: index under the pointer (mouse, touch or keyboard ←/→) */
+export function useXHover(n, W, padL = 0, padR = 0) {
+  const ref = useRef(null)
+  const [hover, setHover] = useState(null)
+  const pick = (clientX) => {
+    const r = ref.current?.getBoundingClientRect(); if (!r || n < 1) return
+    const cx = ((clientX - r.left) / r.width) * W
+    setHover(Math.max(0, Math.min(n - 1, Math.round(((cx - padL) / Math.max(1, W - padL - padR)) * (n - 1)))))
+  }
+  const handlers = {
+    onMouseMove: (e) => pick(e.clientX), onMouseLeave: () => setHover(null),
+    onTouchStart: (e) => pick(e.touches[0].clientX), onTouchMove: (e) => pick(e.touches[0].clientX), onTouchEnd: () => setTimeout(() => setHover(null), 1500),
+    tabIndex: 0, onKeyDown: (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setHover((h) => Math.max(0, Math.min(n - 1, (h ?? n - 1) + (e.key === 'ArrowLeft' ? -1 : 1)))) } }, onBlur: () => setHover(null),
+  }
+  return { ref, hover, handlers }
+}
+/** a dark tooltip placed over an svg x position (0..W) */
+export function ChartTip({ x, W, children, testid }) {
+  return (
+    <div className="absolute top-0 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs pointer-events-none whitespace-nowrap z-10" data-testid={testid}
+      style={{ left: `${(x / W) * 100}%`, transform: `translateX(${x > W * 0.7 ? '-100%' : x < W * 0.3 ? '0' : '-50%'})` }}>{children}</div>
+  )
+}
+
 /** Minimal area chart for net worth. Hover/touch shows the value of a day. */
 export function AreaChart({ data, height = 180 }) {
   const ref = useRef(null)
@@ -64,15 +88,24 @@ export function AreaChart({ data, height = 180 }) {
 /** Paired bars: income vs expense per month. */
 export function MonthBars({ months, height = 160 }) {
   const privacy = useStore((s) => s.ui.privacy)
+  const [hov, setHov] = useState(null)
   const max = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]))
+  const hm = hov != null ? months[hov] : null
   return (
-    <div>
-      <div className="flex items-end gap-2" style={{ height }}>
-        {months.map((m) => (
-          <div key={m.key} className="flex-1 flex flex-col items-center gap-1 h-full justify-end group">
+    <div className="relative">
+      {hm && <div className="absolute -top-1 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs pointer-events-none whitespace-nowrap z-10" data-testid="monthbars-tip"
+        style={{ left: `${((hov + 0.5) / months.length) * 100}%`, transform: `translateX(${hov > months.length * 0.6 ? '-100%' : hov < months.length * 0.4 ? '0' : '-50%'})` }}>
+        <div className="text-white/60">{monthLabel(hm.key)}</div>
+        <div>รายรับ <b className="num text-emerald-300">{privacy ? '••••' : money(hm.inc)}</b></div>
+        <div>รายจ่าย <b className="num text-rose-300">{privacy ? '••••' : money(hm.exp)}</b></div>
+        <div>คงเหลือ <b className="num">{privacy ? '••••' : money(hm.inc - hm.exp)}</b></div>
+      </div>}
+      <div className="flex items-end gap-2" style={{ height }} onMouseLeave={() => setHov(null)}>
+        {months.map((m, i) => (
+          <div key={m.key} className={`flex-1 flex flex-col items-center gap-1 h-full justify-end group rounded-md cursor-default ${hov === i ? 'bg-slate-900/[.05]' : ''}`} onMouseEnter={() => setHov(i)} onClick={() => setHov(hov === i ? null : i)}>
             <div className="flex items-end gap-1 w-full justify-center h-full">
-              <div className="w-[38%] max-w-[18px] rounded-t-md bg-emerald-400 transition-all" style={{ height: `${(m.inc / max) * 100}%` }} title={privacy ? '' : `รายรับ ${money(m.inc)}`} />
-              <div className="w-[38%] max-w-[18px] rounded-t-md bg-rose-400 transition-all" style={{ height: `${(m.exp / max) * 100}%` }} title={privacy ? '' : `รายจ่าย ${money(m.exp)}`} />
+              <div className="w-[38%] max-w-[18px] rounded-t-md bg-emerald-400 transition-all" style={{ height: `${(m.inc / max) * 100}%` }} />
+              <div className="w-[38%] max-w-[18px] rounded-t-md bg-rose-400 transition-all" style={{ height: `${(m.exp / max) * 100}%` }} />
             </div>
           </div>
         ))}

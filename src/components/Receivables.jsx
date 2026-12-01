@@ -68,18 +68,47 @@ function RepaySheet({ who, pick, onClose, person, name, catById = {}, M = money 
   const [amt, setAmt] = useState('')
   const [acc, setAcc] = useState(null)
   const [date, setDate] = useState(todayISO())
+  const [forgive, setForgive] = useState(false)
+  const [fCat, setFCat] = useState('cat-gift')
+  const { categories = [] } = useVault()
   if (!who) return null
-  const a = round2(Number(amt || selSum) || 0)
+  // with "ยกให้" on, an empty amount means nothing came back (0); otherwise it means the whole selection
+  const a = round2(Number(amt || (forgive ? 0 : selSum)) || 0)
   const to = acc || def
+  // what stays open on each chosen item after this repayment (the chosen items are settled oldest first)
+  const left = (() => { let r = a; return openItems.filter((i) => sel.includes(i.id)).map((i) => { const u = Math.min(r, i.open); r = round2(r - u); return { ...i, rest: round2(i.open - u) } }).filter((i) => i.rest > 0) })()
+  const forgiveSum = round2(left.reduce((t, i) => t + i.rest, 0))
+  const hasLend = left.some((i) => i.lend)
+  const can = a > 0 || (forgive && forgiveSum > 0)
   const save = () => {
-    if (!(a > 0)) return
-    put('txn', { kind: 'repay', who, amount: a, items: sel, account: to, date, note: `${name} คืนเงิน`, category: 'cat-repay', createdAt: new Date().toISOString() })
-    sfx('coin'); showToast(`🤝 รับคืนจาก${name} ${money(a)} เข้า ${accById[to]?.name}`); setAmt(''); setAcc(null); onClose()
+    if (!can) return
+    const now = new Date().toISOString()
+    if (a > 0) put('txn', { kind: 'repay', who, amount: a, items: sel, account: to, date, note: `${name} คืนเงิน`, category: 'cat-repay', createdAt: now })
+    if (forgive && forgiveSum > 0) {
+      // ยกให้: the rest becomes your own spending. Card/cash items: the shared part moves into your share (the card already paid it,
+      // and the debt reserve now sets your share aside); cash you lent becomes an expense from the same wallet. Nothing is deleted.
+      const items = useStore.getState().items
+      for (const it of left) {
+        const t = items[it.id]?.data; if (!t) continue
+        if (it.lend) {
+          if (it.rest >= t.amount - 0.005) put('txn', { ...t, kind: 'expense', category: fCat, note: `${t.note || 'ให้ยืมเงิน'} · ยกให้${name}`, forgiven: { who, amount: it.rest, at: date } })
+          else {
+            put('txn', { ...t, amount: round2(t.amount - it.rest) })
+            put('txn', { kind: 'expense', amount: it.rest, account: t.account, date, category: fCat, note: `ยกให้${name} (จากที่ให้ยืม ${tDate(t.date)})`, forgiven: { who, amount: it.rest, at: date, from: t.id }, createdAt: now })
+          }
+        } else if (t.reimb) {
+          put('txn', { ...t, amount: round2(t.amount + it.rest), reimb: { ...t.reimb, amount: round2(t.reimb.amount - it.rest), forgiven: round2((t.reimb.forgiven || 0) + it.rest), forgivenAt: date } })
+        }
+      }
+    }
+    sfx('coin')
+    showToast(a > 0 && forgive && forgiveSum > 0 ? `🤝 รับคืน ${money(a)} · ยกให้${name} ${money(forgiveSum)}` : a > 0 ? `🤝 รับคืนจาก${name} ${money(a)} เข้า ${accById[to]?.name}` : `💝 ยกให้${name} ${money(forgiveSum)} แล้ว`)
+    setAmt(''); setAcc(null); onClose()
   }
   const pickable = accounts.filter((x) => !x.archived && ['cash', 'reserve', 'emergency', 'saving', 'invest'].includes(x.type))
   return (
     <Sheet open={!!who} onClose={onClose} title={`รับคืนจาก ${name}`}
-      footer={<Button className="w-full" onClick={save} disabled={!(a > 0)} data-testid="repay-save">บันทึกรับคืน {money(a)}</Button>}>
+      footer={<Button className="w-full" onClick={save} disabled={!can} data-testid="repay-save">{a > 0 ? `บันทึกรับคืน ${money(a)}` : ''}{a > 0 && forgive && forgiveSum > 0 ? ' · ' : ''}{forgive && forgiveSum > 0 ? `ยกให้ ${money(forgiveSum)}` : ''}{!can ? 'บันทึกรับคืน' : ''}</Button>}>
       <div className="space-y-3">
         <div className="text-sm">ค้างทั้งหมด <b className="num">{M(owed)}</b></div>
         <div>
@@ -95,9 +124,22 @@ function RepaySheet({ who, pick, onClose, person, name, catById = {}, M = money 
           })}</div>
         </div>
         <label className="text-[11px] text-slate-500 block">จำนวนที่ได้รับจริง <span className="text-slate-400">(คืนมาไม่เต็ม พิมพ์เฉพาะยอดที่ได้ ส่วนที่เหลือยังค้างไว้)</span>
-          <input className="field num mt-0.5" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(selSum)} data-testid="repay-amt" />
+          <input className="field num mt-0.5" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={forgive ? '0' : String(selSum)} data-testid="repay-amt" />
         </label>
-        {a > 0 && a < owed && <div className="text-[11px] text-amber-700" data-testid="repay-left">หลังบันทึกยังค้างอยู่ {M(round2(owed - a))}</div>}
+        {!forgive && a > 0 && a < owed && <div className="text-[11px] text-amber-700" data-testid="repay-left">หลังบันทึกยังค้างอยู่ {M(round2(owed - a))}</div>}
+        <button type="button" onClick={() => setForgive(!forgive)} className={`w-full flex items-start gap-2 text-left text-xs px-2.5 py-2 rounded-xl border ${forgive ? 'border-rose-300 bg-rose-50' : 'border-slate-200'}`} data-testid="repay-forgive">
+          <span className={`w-4 h-4 mt-0.5 grid place-items-center border-2 shrink-0 ${forgive ? 'border-rose-500 bg-rose-500 text-white' : 'border-slate-300'}`}>{forgive ? '✓' : ''}</span>
+          <span className="flex-1"><b>ยกส่วนที่เหลือให้ (ไม่ต้องคืน)</b>
+            <span className="block text-[11px] text-slate-500">{forgive ? (forgiveSum > 0 ? `ยกให้ ${M(forgiveSum)} จาก ${left.length} รายการที่เลือก · กลายเป็นรายจ่ายของคุณ ยอดค้างหายไป ประวัติยังอยู่` : 'รายการที่เลือกคืนครบแล้ว ไม่มีส่วนที่เหลือให้ยก') : 'คืนไม่ครบและไม่ต้องคืนแล้ว ติ๊กที่นี่ · ไม่ได้รับคืนเลยก็ได้ (เว้นช่องจำนวนว่าง)'}</span></span>
+        </button>
+        {forgive && hasLend && (
+          <label className="text-[11px] text-slate-500 block">ส่วนที่ให้ยืมเงินสด บันทึกเป็นรายจ่ายหมวด
+            <select className="field mt-0.5" value={fCat} onChange={(e) => setFCat(e.target.value)} data-testid="forgive-cat">
+              {categories.filter((c) => c.kind === 'expense' && c.id !== 'cat-uncat').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
+        {forgive && left.some((i) => !i.lend) && <div className="text-[11px] text-slate-500">ส่วนที่รูดบัตร/จ่ายแทนไว้ จะนับเป็นรายจ่ายของคุณในหมวดเดิมของรายการนั้น และระบบกันเงินจ่ายบัตรส่วนนี้จากเงินใช้จ่ายของคุณแทน</div>}
         <div>
           <div className="text-[11px] text-slate-500 mb-1">เงินเข้า</div>
           <div className="flex flex-wrap gap-1.5">

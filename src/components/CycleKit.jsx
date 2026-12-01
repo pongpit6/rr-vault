@@ -1,5 +1,6 @@
 import { Emo } from './px'
 import { useEffect, useMemo, useState } from 'react'
+import { useXHover, ChartTip } from './Charts'
 import { ChevronRight } from './px'
 import { useCycle, cycleZone, gauges, levels, verdictTh, loadCycleHistory, loadChecklist, ZONE_COLOR, ZONE_TH } from '../lib/btcCycle'
 
@@ -114,18 +115,24 @@ function GaugeHistory({ g }) {
     const ys = pts.map((p) => p[1]).concat(g.refs.map((r) => r[0]))
     const lo = Math.min(...ys), hi = Math.max(...ys), t0 = pts[0][0], t1 = pts[pts.length - 1][0]
     const x = (t) => P + ((t - t0) / Math.max(1, t1 - t0)) * (W - 2 * P), y = (v) => Hh - P - ((v - lo) / Math.max(1e-9, hi - lo)) * (Hh - 2 * P)
-    return { path: pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(''), refs: g.refs.map(([v, l]) => ({ y: y(v), l, v })), t0, t1, last: pts[pts.length - 1] }
+    return { x, y, path: pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(''), refs: g.refs.map(([v, l]) => ({ y: y(v), l, v })), t0, t1, last: pts[pts.length - 1] }
   }, [pts, g])
+  const hv = useXHover(pts?.length || 0, W, P, P)
+  const hp = view && hv.hover != null && pts[hv.hover] ? { t: pts[hv.hover][0], v: pts[hv.hover][1], x: view.x(pts[hv.hover][0]), y: view.y(pts[hv.hover][1]) } : null
   return (
     <div className="card p-3 mt-2" data-testid="gauge-history">
       <div className="text-sm font-semibold">{g.histName || g.name}</div>
       <div className="text-[11px] text-slate-500">{g.about}</div>
       <div className="flex gap-1 mt-2">{RANGES.map(([k, l]) => <button key={k} onClick={() => setRange(k)} className={`px-2 py-0.5 rounded-lg text-xs ${range === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>{l}</button>)}</div>
       {!view ? <div className="h-[180px] grid place-items-center text-xs text-slate-400">{pts ? 'ไม่มีข้อมูลย้อนหลัง' : 'กำลังโหลด…'}</div> : (
-        <svg viewBox={`0 0 ${W} ${Hh}`} className="w-full h-[180px] mt-1">
+        <div className="relative select-none">
+        <svg ref={hv.ref} viewBox={`0 0 ${W} ${Hh}`} className="w-full h-[180px] mt-1 touch-none outline-none cursor-crosshair" {...hv.handlers} data-testid="gauge-chart">
           {view.refs.map((r, i) => <g key={i}><line x1={0} x2={W} y1={r.y} y2={r.y} stroke="#94a3b8" strokeDasharray="4 4" strokeWidth="1" /><text x={W - 4} y={r.y - 3} textAnchor="end" fontSize="11" fill="#64748b">{r.l} {r.v}</text></g>)}
           <path d={view.path} fill="none" stroke="#0f766e" strokeWidth="2" />
+          {hp && <><line x1={hp.x} x2={hp.x} y1={0} y2={Hh} stroke="#64748b" strokeDasharray="3 3" /><circle cx={hp.x} cy={hp.y} r="4.5" fill="#fff" stroke="#0f766e" strokeWidth="2" /></>}
         </svg>
+        {hp && <ChartTip x={hp.x} W={W} testid="gauge-tip"><div className="text-white/60">{new Date(hp.t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })}</div><b className="num">{Number(hp.v).toFixed(2)}</b></ChartTip>}
+        </div>
       )}
       {view && <div className="flex justify-between text-[10px] text-slate-400"><span>{new Date(view.t0).getFullYear()}</span><span>ล่าสุด {Number(view.last[1]).toFixed(2)}</span><span>{new Date(view.t1).toLocaleDateString('th-TH', { month: 'short', year: '2-digit' })}</span></div>}
     </div>

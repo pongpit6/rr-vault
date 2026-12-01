@@ -1,20 +1,31 @@
+import { useState } from 'react'
 import { Sparkles, Emo, PxIcon } from './px'
 import EffectTags from './EffectTags'
 
 /** five-axis radar, pure SVG, pixel-ish (square points) */
 function Radar({ areas, size = 200 }) {
+  const [hov, setHov] = useState(null)
   const c = size / 2, r = size / 2 - 28, n = areas.length
   const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [c + Math.cos(a) * r * v, c + Math.sin(a) * r * v] }
   const ring = (v) => areas.map((_, i) => pt(i, v).join(',')).join(' ')
   const shape = areas.map((a, i) => pt(i, a.score ?? 0).join(',')).join(' ')
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }} className="mx-auto block" data-testid="life-radar">
+    <div className="relative mx-auto" style={{ maxWidth: size }} onMouseLeave={() => setHov(null)}>
+    <svg viewBox={`0 0 ${size} ${size}`} width="100%" className="block" data-testid="life-radar">
       {[0.25, 0.5, 0.75, 1].map((v) => <polygon key={v} points={ring(v)} fill="none" stroke="rgba(15,23,42,.12)" strokeWidth="1" />)}
       {areas.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgba(15,23,42,.08)" /> })}
       <polygon points={shape} fill="rgba(20,184,166,.25)" stroke="#0d9488" strokeWidth="2" strokeLinejoin="round" />
-      {areas.map((a, i) => { const [x, y] = pt(i, a.score ?? 0); return <rect key={a.id} x={x - 3} y={y - 3} width="6" height="6" fill={a.color} stroke="#1e293b" strokeWidth="1" /> })}
+      {areas.map((a, i) => { const [x, y] = pt(i, a.score ?? 0); return <rect key={a.id} x={x - 3} y={y - 3} width="6" height="6" fill={a.color} stroke="#1e293b" strokeWidth={hov === i ? 2 : 1} /> })}
+      {/* big invisible hit areas along each axis: point or tap to read that area */}
+      {areas.map((a, i) => { const [x, y] = pt(i, 1.05); return <line key={'h' + a.id} x1={c} y1={c} x2={x} y2={y} stroke="transparent" strokeWidth="26" onMouseEnter={() => setHov(i)} onClick={() => setHov(hov === i ? null : i)} style={{ cursor: 'pointer' }} /> })}
       {areas.map((a, i) => { const [x, y] = pt(i, 1.2); return <g key={a.id}><foreignObject x={x - 21} y={y - 8} width={16} height={16}><Emo e={a.emoji} size={16} /></foreignObject><text x={x + 6} y={y + 4} textAnchor="middle" fontSize="11" fill="currentColor">{a.score == null ? '—' : Math.round(a.score * 100)}</text></g> })}
     </svg>
+    {hov != null && (() => { const a = areas[hov], [x, y] = pt(hov, 0.55); return (
+      <div className="absolute px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs pointer-events-none whitespace-nowrap z-10" style={{ left: `${(x / size) * 100}%`, top: `${(y / size) * 100}%`, transform: 'translate(-50%,-50%)' }} data-testid="radar-tip">
+        <div className="font-semibold">{a.name} · {a.score == null ? 'ยังไม่ทราบ' : `${Math.round(a.score * 100)}%`}</div>
+        {(a.parts || []).map((p) => <div key={p.id} className="text-white/70">{p.name} {p.pct == null ? 'ยังไม่ทราบ' : p.target ? `${p.count}/${p.target}` : `${Math.round(p.pct * 100)}%`}</div>)}
+      </div>) })()}
+    </div>
   )
 }
 
