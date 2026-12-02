@@ -898,7 +898,7 @@ function CoreStoryBody({ f, rpg }) {
         <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/{open.length}</div>
       </div>
       <div className="p-3 space-y-2.5">
-        <div className="text-[12px] text-slate-600 italic">{u ? CORE_LORE : 'ปลดล็อกหลังชนะเจ้าแห่งเงาในปราสาทเงา'}</div>
+        <div className="text-[12px] text-slate-600 italic whitespace-pre-line">{u ? CORE_LORE : 'ปลดล็อกหลังชนะเจ้าแห่งเงาในปราสาทเงา'}</div>
         {CORE_STORY.map((text, i) => (
           <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
             <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {CORE_STEPS[i]}</>}</div>
@@ -936,7 +936,7 @@ function MapStoryBody({ m, f, rpg }) {
   return (
     <div className="space-y-2.5" data-testid={`story-body-${m.id}`}>
       <div className="h-24 border-2 border-slate-800" style={{ backgroundImage: `url(./sprites/map_${m.id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }} />
-      <div className="text-[12px] text-slate-600 italic">{MAP_LORE[m.id]}</div>
+      <div className="text-[12px] text-slate-600 italic whitespace-pre-line">{MAP_LORE[m.id]}</div>
       {STORY[m.id].map((text, i) => (
         <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
           <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {i === 0 ? 'ปลดล็อกแผนที่ก่อน' : STORY_STEPS[i]}</>}</div>
@@ -946,7 +946,7 @@ function MapStoryBody({ m, f, rpg }) {
       ))}
       <div style={{ background: '#1e1b4b' }} className={`px-inner p-2.5 text-indigo-100 ${on ? '' : 'opacity-80'}`} data-testid={`story-night-${m.id}`}>
         <div className="text-[11px] font-bold mb-1 flex items-center gap-1 text-amber-200"><Emo k="em_night" size={14} /> บทพิเศษ: ยามราตรี {on ? '' : <>· <PxIcon name="Lock" size={11} /> เจอตัวเรืองแสงในแผนที่นี้สักตัว</>}</div>
-        {on ? <div className="text-sm">{MAP_NIGHT[m.id]}</div> : <div className="text-sm text-indigo-300">…</div>}
+        {on ? <div className="text-sm whitespace-pre-line">{MAP_NIGHT[m.id]}</div> : <div className="text-sm text-indigo-300">…</div>}
         <div className="flex flex-wrap gap-1 mt-1.5">{gl.map((x) => <div key={x.id} title={`${x.name} (เรืองแสง)`}><Portrait sprite={`mon_${x.id}_glow`} size={30} /></div>)}</div>
       </div>
     </div>
