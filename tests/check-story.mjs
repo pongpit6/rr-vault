@@ -4,6 +4,7 @@ import { MAP_LORE, MON_LORE, STORY } from '../src/lib/farmLore.js'
 import { MAP_NIGHT, MON_GLOW_LORE } from '../src/lib/glowLore.js'
 import { MAT_LORE, TROPHY_LORE } from '../src/lib/itemLore.js'
 import { TAROT_LORE } from '../src/lib/fortune/tarotLore.js'
+import { TAROT_LORE_V2 } from '../src/lib/fortune/tarotLoreV2.js'
 import { DM_TEXT, GOD_TEXT, EL_ADVICE } from '../src/lib/fortune/baziText.js'
 import { natal, rate } from '../src/lib/fortune/bazi.js'
 import { eventsOf } from '../src/lib/fortune/baziReact.js'
@@ -27,6 +28,18 @@ for (const [id, text] of Object.entries(MAP_LORE)) {
 }
 assert.deepEqual(keys(TAROT_LORE), cards.map(card => card.id).sort(), 'all 78 cards need both stories')
 assert.ok(Object.values(TAROT_LORE).every(pair => pair.length === 2), 'traditional and game stories stay separate')
+// Draft V2 is intentionally migrated in batches; require complete 78-card coverage before merge.
+for (const [id, story] of Object.entries(TAROT_LORE_V2)) {
+  assert.ok(TAROT_LORE[id], 'unknown tarot card: ' + id)
+  assert.deepEqual(keys(story), ['reversed', 'upright'])
+  for (const orientation of [story.upright, story.reversed]) {
+    assert.deepEqual(keys(orientation), ['lifequest', 'rws'])
+    assert.ok(orientation.rws.split('\n\n').length >= 3, id + ' RWS needs at least three paragraphs')
+    assert.ok(orientation.lifequest.split('\n\n').length >= 4, id + ' LifeQuest needs at least four paragraphs')
+  }
+  assert.notEqual(story.upright.rws, story.reversed.rws, id + ' RWS must change with direction')
+  assert.notEqual(story.upright.lifequest, story.reversed.lifequest, id + ' LifeQuest story must change with direction')
+}
 assert.deepEqual(keys(tarotTopics), cards.map(card => card.id).sort())
 for (const [id, { upright, reversed }] of Object.entries(tarotTopics)) {
   for (const orientation of [upright, reversed]) {
@@ -70,7 +83,7 @@ assert.ok(readings.some(({ rows }) => rows[2].reason?.includes('ชงกิ่�
 assert.ok(readings.some(({ rows }) => rows[1].reason?.includes('คลังทรัพย์')))
 assert.ok(readings.some(({ rows }) => rows[3].headline === 'ยังไม่มีประเด็นสุขภาพเด่น'))
 
-const all = { world, MAP_LORE, MAP_NIGHT, MON_LORE, MON_GLOW_LORE, STORY, MAT_LORE, TROPHY_LORE, TAROT_LORE, tarotTopics, DM_TEXT, GOD_TEXT, EL_ADVICE, MAIN_TEXT, SUB_FOCUS, PAIR_TEXT }
+const all = { world, MAP_LORE, MAP_NIGHT, MON_LORE, MON_GLOW_LORE, STORY, MAT_LORE, TROPHY_LORE, TAROT_LORE, TAROT_LORE_V2, tarotTopics, DM_TEXT, GOD_TEXT, EL_ADVICE, MAIN_TEXT, SUB_FOCUS, PAIR_TEXT }
 let strings = 0
 function walk(value) {
   if (typeof value === 'string') {
