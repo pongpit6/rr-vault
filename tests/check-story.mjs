@@ -24,9 +24,9 @@ assert.deepEqual(keys(MAP_LORE), keys(MAP_NIGHT), 'day and night places must mat
 assert.deepEqual(keys(MAP_LORE), keys(STORY), 'every hunt map needs its chapters')
 assert.deepEqual(keys(MON_LORE), keys(MON_GLOW_LORE), 'all creatures need night lore')
 assert.deepEqual(keys(MON_LORE), keys(TROPHY_LORE), 'every trophy needs its creature')
-// V2 migration: complete meadow, forest, mine and swamp. Extend this list as other regions are authored.
-const expandedMonsters = ['slime_g', 'rabbit', 'mushroom', 'bee', 'boar', 'crow', 'sprout', 'snail', 'scarecrow', 'king_slime', 'wolf', 'spider', 'treant', 'owlbear', 'goblin', 'fox_fire', 'beetle', 'bat', 'bandit', 'ent', 'mole', 'rockling', 'cave_bat', 'skeleton', 'gem_crab', 'worm', 'kobold', 'ooze', 'iron_golem', 'crystal_wyrm', 'frog', 'leech', 'croc', 'wisp', 'lizard', 'mosquito', 'hag', 'toad_king', 'turtle_s', 'eel', 'bog_zombie', 'dragonfly', 'snake_s', 'hydra_jr', 'bog_lord']
-const expandedBosses = new Set(['scarecrow', 'king_slime', 'bandit', 'ent', 'iron_golem', 'crystal_wyrm', 'toad_king', 'bog_lord'])
+// V2 migration: 60 creatures across meadow, forest, mine, swamp and desert. The first three regions still have five supplemental creatures each. Extend as remaining entries are authored.
+const expandedMonsters = ['slime_g', 'rabbit', 'mushroom', 'bee', 'boar', 'crow', 'sprout', 'snail', 'scarecrow', 'king_slime', 'wolf', 'spider', 'treant', 'owlbear', 'goblin', 'fox_fire', 'beetle', 'bat', 'bandit', 'ent', 'mole', 'rockling', 'cave_bat', 'skeleton', 'gem_crab', 'worm', 'kobold', 'ooze', 'iron_golem', 'crystal_wyrm', 'frog', 'leech', 'croc', 'wisp', 'lizard', 'mosquito', 'hag', 'toad_king', 'turtle_s', 'eel', 'bog_zombie', 'dragonfly', 'snake_s', 'hydra_jr', 'bog_lord', 'scorpion', 'mummy', 'cactus', 'vulture', 'sandworm', 'djinn', 'jackal', 'beetle_s', 'pharaoh', 'sphinx', 'camel', 'lizard_d', 'tumble', 'cobra', 'sand_golem']
+const expandedBosses = new Set(['scarecrow', 'king_slime', 'bandit', 'ent', 'iron_golem', 'crystal_wyrm', 'toad_king', 'bog_lord', 'pharaoh', 'sphinx'])
 const creatureStories = []
 for (const id of expandedMonsters) {
   assert.ok(MON_LORE[id] && MON_GLOW_LORE[id] && TROPHY_LORE[id], id + ' all three stories required')
