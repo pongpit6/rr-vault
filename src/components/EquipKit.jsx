@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { Sheet, Button } from './ui'
 import { Portrait } from './RpgBits'
 import { MUSEUM_LORE, BUYER_LORE, MERCHANT_LORE } from '../lib/eqLore'
-import { originOf, BUYERS, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
+import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
 
@@ -287,10 +287,10 @@ export function Market({ rpg }) {
           </div>) }) : <div className="text-[12px] text-slate-500">ยังไม่มีของวางขาย · แตะอุปกรณ์ในกระเป๋า แล้วกด "วางขาย"</div>}
         {(eq.sales || []).length > 0 && <div className="text-[11px] text-slate-600 space-y-0.5" data-testid="sales">
           <div className="font-semibold">ขายได้ล่าสุด</div>
-          {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i}>{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</div>)}
+          {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i} className="flex items-start gap-1.5" data-testid="market-sale">{buyerArt(x.buyer) && <img src={buyerArt(x.buyer)} alt="" width={24} height={24} className="shrink-0" style={{ imageRendering: 'pixelated' }} />}<span className="flex-1">{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span></div>)}
         </div>}
       </div>
-      <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm">ผู้ซื้อประจำตลาด ({BUYERS.length} คน)</summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b}><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div>)}</div></details>
+      <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm">ผู้ซื้อประจำตลาด ({BUYERS.length} คน)</summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b} className="flex items-start gap-2" data-testid="buyer-row"><img src={buyerArt(b)} alt="" width={40} height={40} className="shrink-0 px-inner" style={{ imageRendering: 'pixelated' }} /><div><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div></div>)}</div></details>
       <div className="px-card p-3 space-y-2" data-testid="eq-merchant">
         <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm">พ่อค้าอุปกรณ์วันอาทิตย์</b><div className="text-[11px] text-slate-500">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแมพที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</div></div></div>
         <div className="text-[12px] text-slate-600" data-testid="merchant-lore">{MERCHANT_LORE}</div>
