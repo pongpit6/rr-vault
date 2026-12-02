@@ -4,6 +4,7 @@ import { Sheet } from '../ui'
 import { PxIcon } from '../px'
 import { useFortune, saveFortune } from './FortuneKit'
 import { TAROT_LORE } from '../../lib/fortune/tarotLore'
+import { TAROT_LORE_V2 } from '../../lib/fortune/tarotLoreV2'
 import { CARDS, CARD_BY_ID, SUITS, suitOf, cardArt, drawCard, bkkDate, effectOf, effectLines, LUCK_TEXT, LUCK_COLOR } from '../../lib/fortune/tarot'
 import TAROT_TOPICS from '../../lib/fortune/tarotTopics.json'
 import { topicRows } from '../../lib/fortune/readingTopics'
@@ -69,7 +70,8 @@ export function CardSheet({ open, onClose, id, rev = false, both = false, day })
   const c = CARD_BY_ID[cur], s = suitOf(cur), showRev = all ? r : rev
   const k = CARDS.findIndex((x) => x.id === cur)
   const go = (d) => { setCur(CARDS[(k + d + CARDS.length) % CARDS.length].id); if (!all) { setAll(true); setR(false) } }
-  const lore = TAROT_LORE[cur]
+  const expanded = TAROT_LORE_V2[cur]?.[showRev ? 'reversed' : 'upright']
+  const lore = expanded ? [expanded.rws, expanded.lifequest] : TAROT_LORE[cur]
   return (
     <Sheet open onClose={onClose} title={`${c.en} · ${c.th}`}>
       <div className="space-y-3" data-testid="tarot-sheet">
@@ -91,8 +93,8 @@ export function CardSheet({ open, onClose, id, rev = false, both = false, day })
         <Reading id={cur} rev={showRev} />
         {lore && (
           <div className="space-y-2" data-testid="tarot-lore">
-            <div className="px-inner p-2.5 text-xs leading-relaxed"><div className="flex items-center gap-1.5 font-bold mb-1"><PxIcon name="BookOpen" size={16} /> ภาพและสัญลักษณ์ในสำรับ RWS</div>{lore[0]}</div>
-            <div className="px-inner p-2.5 text-xs leading-relaxed"><div className="flex items-center gap-1.5 font-bold mb-1"><PxIcon name="Castle" size={16} /> ตำนานในโลก LifeQuest</div>{lore[1]}</div>
+            <div className="px-inner p-2.5 text-xs leading-relaxed"><div className="flex items-center gap-1.5 font-bold mb-1"><PxIcon name="BookOpen" size={16} /> ภาพและสัญลักษณ์ในสำรับ RWS</div><div className="whitespace-pre-line" data-testid="tarot-rws-story">{lore[0]}</div></div>
+            <div className="px-inner p-2.5 text-xs leading-relaxed"><div className="flex items-center gap-1.5 font-bold mb-1"><PxIcon name="Castle" size={16} /> ตำนานในโลก LifeQuest</div><div className="whitespace-pre-line" data-testid="tarot-lifequest-story">{lore[1]}</div></div>
           </div>
         )}
         <Effect id={cur} rev={showRev} />
