@@ -28,18 +28,24 @@ for (const [id, text] of Object.entries(MAP_LORE)) {
 }
 assert.deepEqual(keys(TAROT_LORE), cards.map(card => card.id).sort(), 'all 78 cards need both stories')
 assert.ok(Object.values(TAROT_LORE).every(pair => pair.length === 2), 'traditional and game stories stay separate')
-// Draft V2 is intentionally migrated in batches; require complete 78-card coverage before merge.
+assert.deepEqual(keys(TAROT_LORE_V2), cards.map(card => card.id).sort(), 'V2 must cover all 78 cards')
+const narrativeTexts = []
 for (const [id, story] of Object.entries(TAROT_LORE_V2)) {
   assert.ok(TAROT_LORE[id], 'unknown tarot card: ' + id)
   assert.deepEqual(keys(story), ['reversed', 'upright'])
   for (const orientation of [story.upright, story.reversed]) {
     assert.deepEqual(keys(orientation), ['lifequest', 'rws'])
-    assert.ok(orientation.rws.split('\n\n').length >= 3, id + ' RWS needs at least three paragraphs')
-    assert.ok(orientation.lifequest.split('\n\n').length >= 4, id + ' LifeQuest needs at least four paragraphs')
+    const rwsParagraphs = orientation.rws.split('\n\n').filter(p => p.trim()).length
+    const lifeParagraphs = orientation.lifequest.split('\n\n').filter(p => p.trim()).length
+    assert.ok(rwsParagraphs >= 3 && rwsParagraphs <= 5, id + ' RWS needs 3–5 paragraphs')
+    assert.ok(lifeParagraphs >= 4 && lifeParagraphs <= 6, id + ' LifeQuest needs 4–6 paragraphs')
+    narrativeTexts.push(orientation.rws, orientation.lifequest)
   }
   assert.notEqual(story.upright.rws, story.reversed.rws, id + ' RWS must change with direction')
   assert.notEqual(story.upright.lifequest, story.reversed.lifequest, id + ' LifeQuest story must change with direction')
 }
+assert.equal(narrativeTexts.length, 312, '78 cards × two orientations × two story types')
+assert.equal(new Set(narrativeTexts).size, 312, 'all tarot narratives must be distinct')
 assert.deepEqual(keys(tarotTopics), cards.map(card => card.id).sort())
 for (const [id, { upright, reversed }] of Object.entries(tarotTopics)) {
   for (const orientation of [upright, reversed]) {
