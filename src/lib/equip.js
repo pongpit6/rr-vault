@@ -95,6 +95,7 @@ export function dropEquip(f, mon, rnd = Math.random) {
   else if (act === 'salvage') eq.shards = (eq.shards || 0) + RARITY[r].salvage
   else eq.bag = [...eq.bag, it]
   eq.found = (eq.found || 0) + 1
+  eq.seen = { ...(eq.seen || {}), [b]: Math.max(eq.seen?.[b] ?? -1, r) } // the equipment book: best rarity seen of each item
   return { b, r, act, u: it.u }
 }
 

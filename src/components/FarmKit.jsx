@@ -21,7 +21,8 @@ import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
-import { EQ_BY_ID, RARITY } from '../lib/equip'
+import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf } from '../lib/equip'
+import { EqIcon } from './EquipKit'
 import { CampScene, CampCard } from './CampKit'
 import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
 import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
@@ -732,6 +733,7 @@ function Dex({ rpg }) {
           <div className="text-[11px] text-slate-500 mb-2">แตะไอเทมเพื่อดูว่าดรอปจากมอนสเตอร์ตัวไหน แผนที่ไหน และใช้ทำอะไร · สีปกติ = มีในกระเป๋า · สีเทา = ตอนนี้ไม่มี · เงาดำ = ยังไม่เคยพบ</div>
           <div className="grid grid-cols-5 gap-1.5">{mats.map((k) => <ItemTile key={k} k={k} n={bag[k] || 0} known onOpen={setItem} />)}</div>
         </Card>
+        <EquipBook rpg={rpg} />
         <div className="flex gap-1 flex-wrap">{DEX_MAPS.map((m) => <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`idex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {m.mons.filter((x) => dex[x.id]).length}/{m.mons.length}</button>)}</div>
         {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => (
           <Card key={m.id} icon={Backpack} title={`ของประจำตัว · ${m.name}`} right={<span className="text-[11px] text-slate-500">{m.mons.filter((x) => dex[x.id]).length}/{m.mons.length}</span>}>
@@ -871,6 +873,8 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             {rareOf(map).map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · ของหายาก<div className="text-slate-500">โอกาส {pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×{NIGHT.rare}, คืนเพ็ญ ×{1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · {matUse(k)}</div></div></div>)}
             <div data-k="mcrystal" className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k="mcrystal"><ItemIcon k="mcrystal" /></TierFrame><div className="flex-1"><b>{MATS.mcrystal.name}</b> · ใช้ตีบวก<div className="text-slate-500">โอกาส {pct(LOOT.mcrystal[mon.kind])} · {matUse('mcrystal')}</div></div></div>
             <div data-k="shard" className="px-inner p-2 flex items-center gap-2 text-xs bg-amber-50"><TierFrame k="shard"><ItemIcon k="shard" /></TierFrame><div className="flex-1"><b>{MATS.shard.name}</b> · หายากมาก<div className="text-slate-500">โอกาส {pct(LOOT.shard[mon.kind])} · {matUse('shard')}</div></div></div>
+            {!map.core && <div className="px-inner p-2 text-xs" data-testid="mon-eq-drop"><div className="flex items-center gap-2"><EqIcon b={`eq_${map.id}_sword`} r={1} size={28} /><div className="flex-1"><b>อุปกรณ์ประจำ{map.name}</b> · 1 ใน 12 ชิ้น<div className="text-slate-500">โอกาส {pct(EQ_DROP[mon.kind])} ต่อการชนะ · ความแรร์ {RARITY.slice(0, 4).map((R) => `${R.name} ${R.drop}%`).join(' · ')}</div></div></div>
+              <div className="flex gap-0.5 mt-1 flex-wrap">{EQ_ITEMS.filter((x) => x.map === map.id).map((x) => <span key={x.id} title={x.name}><EqIcon b={x.id} r={0} size={22} /></span>)}</div></div>}
             <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><PxIcon name="em_card" size={28} /><div className="flex-1"><b>การ์ด{mon.name}</b> · {abilityOf(mon)?.name} +{cardPct(mon, 1)}% → +{cardPct(mon, 10)}% (ขั้น 1→10)<div className="text-slate-500">โอกาส {pct(CARD_DROP[mon.kind])} · ดูในแท็บ “การ์ด”</div></div></div>
           </div>
         </div>
@@ -1151,6 +1155,29 @@ export function ShadowCard({ rpg }) {
           <LoreBlock category="shadows" id={x.id} />
         </div>
       )} />
+    </Card>
+  )
+}
+
+/** สมุดอุปกรณ์: the 96 items by map; seen ones in their best rarity, the rest as silhouettes; tap for where they drop */
+function EquipBook({ rpg }) {
+  const [map, setMap] = useState(MAPS[0].id), [sel, setSel] = useState(null)
+  const seen = rpg.eq?.seen || {}, n = Object.keys(seen).length
+  const it = sel && EQ_BY_ID[sel], have = it ? (rpg.eq?.bag || []).filter((x) => x.b === sel).length : 0
+  return (
+    <Card icon={Gem} title={`EQUIPMENT · อุปกรณ์ ${n}/${EQ_ITEMS.length}`} testid="equip-book">
+      <div className="flex gap-1 mb-2 overflow-x-auto no-scrollbar">{MAPS.map((m) => <button key={m.id} onClick={() => setMap(m.id)} className={`px-tab !text-[11px] shrink-0 ${map === m.id ? 'on' : ''}`}>{m.name} {EQ_ITEMS.filter((x) => x.map === m.id && seen[x.id] != null).length}/12</button>)}</div>
+      <div className="grid grid-cols-6 gap-1.5">{EQ_ITEMS.filter((x) => x.map === map).map((x) => (
+        <button key={x.id} onClick={() => setSel(x.id)} className="flex flex-col items-center" data-testid="equip-book-item"><EqIcon b={x.id} r={Math.max(0, seen[x.id] ?? 0)} size={40} dark={seen[x.id] == null} /><span className="text-[9px] text-slate-500 truncate w-full text-center">{seen[x.id] != null ? x.name : '???'}</span></button>))}</div>
+      {it && (
+        <Sheet open onClose={() => setSel(null)} title={seen[sel] != null ? it.name : 'ยังไม่เคยพบ'}>
+          <div className="space-y-2 text-sm" data-testid="equip-book-sheet">
+            <div className="flex items-center gap-3"><EqIcon b={it.id} r={Math.max(0, seen[sel] ?? 0)} size={56} dark={seen[sel] == null} />
+              <div><b>{seen[sel] != null ? it.name : '???'}</b> · {KIND_NAME[it.kind]}<div className="text-[11px] text-slate-500">พลัง Common +{powerOf({ b: it.id, r: 0 })} → Legend +{powerOf({ b: it.id, r: 3 })} → Immortal +{powerOf({ b: it.id, r: 4 })}{seen[sel] != null ? ` · เคยพบสูงสุด ${RARITY[seen[sel]].name} · มีอยู่ ${have} ชิ้น` : ''}</div></div></div>
+            <div className="px-inner p-2 text-[12px]">ดรอปจากมอนสเตอร์ทุกตัวใน{MAP_BY_ID[it.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} ต่อการชนะ (สุ่ม 1 ใน 12 ชิ้นของแมพ)</div>
+          </div>
+        </Sheet>
+      )}
     </Card>
   )
 }

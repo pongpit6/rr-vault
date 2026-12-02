@@ -125,6 +125,18 @@ export const ACHIEVEMENTS = [
   { id: 'relic_first', name: 'ของติดตัวชิ้นแรก', desc: 'ให้ชาวเมืองทำของติดตัวชิ้นแรก', px: 'rl_badge', group: 'game' },
   { id: 'chest_first', name: 'หีบแห่งวินัย', desc: 'เปิดหีบวินัยใบแรก', px: 'Gift', group: 'game' },
   { id: 'decor_first', name: 'แต่งเมือง', desc: 'สร้างของตกแต่งเมืองจากวัสดุชิ้นแรก', px: 'dc_fountain', group: 'game' },
+  { id: 'eq_first', name: 'ของสวมใส่ชิ้นแรก', desc: 'ได้อุปกรณ์จากมอนสเตอร์ชิ้นแรก', px: 'eq_meadow_sword', group: 'game' },
+  { id: 'eq_epic', name: 'ประกายสีม่วง', desc: 'ได้อุปกรณ์ระดับ Epic ขึ้นไป', px: 'eq_snow_staff1', group: 'game' },
+  { id: 'eq_legend', name: 'ของในตำนาน', desc: 'ได้อุปกรณ์ระดับ Legend', px: 'eq_shadow_headTop', group: 'game' },
+  { id: 'eq_immortal', name: 'อมตะ', desc: 'ทำพิธีอมตะสำเร็จ', px: 'eq_volcano_staff1', group: 'game' },
+  { id: 'eq_fullset', name: 'ชุดครบสิบช่อง', desc: 'ใส่อุปกรณ์ครบ 10 ช่องให้สมาชิก 1 คน', px: 'eq_forest_body', group: 'game' },
+  { id: 'eq_book48', name: 'นักสำรวจคลังอาวุธ', desc: 'สมุดอุปกรณ์พบครบ 48 ชิ้น', px: 'BookOpen', group: 'game' },
+  { id: 'museum_hall', name: 'ภัณฑารักษ์', desc: 'พิพิธภัณฑ์ครบ 12 ชิ้นของแมพใดก็ได้', px: 'eq_desert_acc', group: 'game' },
+  { id: 'camp_first', name: 'คืนแรกใต้ดวงดาว', desc: 'ตั้งแคมป์ครั้งแรก', px: 'camp_tent', group: 'game' },
+  { id: 'ls5', name: 'มือใหม่หัดทำ', desc: 'ทักษะชีวิตใดก็ได้ถึงเลเวล 5', px: 'camp_anvil', group: 'game' },
+  { id: 'ls10', name: 'ปรมาจารย์', desc: 'ทักษะชีวิตใดก็ได้ถึงเลเวล 10', px: 'camp_anvil', group: 'game' },
+  { id: 'ls_all5', name: 'สารพัดช่าง', desc: 'ทักษะชีวิตครบ 8 อย่างถึงเลเวล 5', px: 'camp_pot', group: 'game' },
+  { id: 'wheel_gold', name: 'โชคทองคำ', desc: 'วงล้อนำโชคหยุดที่ช่อง GOLD', px: 'em_gold', group: 'game' },
   { id: 'story_full', name: 'นักเล่าตำนาน', desc: 'เปิดเรื่องราวครบ 3 บทของแผนที่ใดก็ได้', px: 'ScrollText', group: 'game' },
   // fortune
   { id: 'birth_set', name: 'รู้จักดวงตัวเอง', desc: 'ใส่ข้อมูลวันเกิดในเมนูดวงชะตา', px: 'ft_yinyang', group: 'fortune' },
@@ -366,7 +378,13 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const glowN = Object.values(fm.glowDex || {}).filter((v) => v > 0).length
   const cardN = Object.values(fm.cards || {}).filter((v) => v > 0).length, cardTop = Math.max(0, ...Object.values(fm.cards || {}))
   const enhTop = Math.max(0, ...Object.values(fm.enh || {})), tarotDays = Object.values(ft.tarot || {}), reviews = tarotDays.filter((x) => x.review).length
+  const eqd = fm.eq || {}, eqAll = [...(eqd.bag || []), ...Object.values(eqd.museum || {})]
+  const eqSeen = Object.keys(eqd.seen || {}).length, eqTop = Math.max(-1, ...Object.values(eqd.seen || {}), ...eqAll.map((x) => x.r))
+  const museumMap = Math.max(0, ...MAPS.map((m) => Object.keys(eqd.museum || {}).filter((b) => b.startsWith(`eq_${m.id}_`)).length))
+  const lsLv = ROUTINES.map((r) => lsLevel((fm.life || {})[r.id] || 0).lv), lsTop = Math.max(...lsLv), ls5n = lsLv.filter((v) => v >= 5).length
+  const fullSet = Math.max(0, ...Object.values(eqd.worn || {}).map((sl) => Object.values(sl || {}).filter((u) => (eqd.bag || []).some((x) => x.u === u)).length))
   const prog = {
+    eq_book48: [eqSeen, 48], museum_hall: [museumMap, 12], ls5: [lsTop, 5], ls10: [lsTop, 10], ls_all5: [ls5n, 8], eq_fullset: [fullSet, 10],
     hunt100: [kills, 100], hunt1000: [kills, 1000], boss_all: [bossMaps, MAPS.length], dex_map: [dexMap, 15], dex_all: [dexN, MON_COUNT],
     glow10: [glowN, 10], card50: [cardN, 50], card_max: [cardTop, CARD_MAX], enh5: [enhTop, 5], enh10: [enhTop, 10], tarot30: [tarotDays.length, 30], tarot_review10: [reviews, 10],
     ...Object.fromEntries(COURSE_LANGS.flatMap((lang) => [1, 2, 3, 4].map((k) => [`deg_${lang}${k}`, [Math.min(k, h?.path?.degree?.[lang] || 0), k]]))),
@@ -378,6 +396,9 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     card_first: cardN > 0, card50: cardN >= 50, card_max: cardTop >= CARD_MAX, card_glow: Object.values(fm.glowCards || {}).some(Boolean),
     gold_smelt: (fm.goldMade || 0) > 0, enh5: enhTop >= 5, enh10: enhTop >= 10, relic_first: Object.values(fm.relics || {}).some((v) => v > 0),
     chest_first: Object.keys(fm.chests || {}).length > 0, decor_first: Object.keys(data.town?.decor || {}).some((k) => CRAFT_DECOR[k]),
+    eq_first: (eqd.found || 0) > 0 || eqAll.length > 0, eq_epic: eqTop >= 2, eq_legend: eqTop >= 3, eq_immortal: eqTop >= 4, eq_fullset: fullSet >= 10,
+    eq_book48: eqSeen >= 48, museum_hall: museumMap >= 12, camp_first: !!fm.camp?.since, ls5: lsTop >= 5, ls10: lsTop >= 10, ls_all5: ls5n >= 8,
+    wheel_gold: Object.values(data.npcQuests || {}).some((x) => x?.spin?.k === 'gold'),
     story_full: MAPS.some((m) => (fm.kills || {})[m.id] >= 15 && (fm.bossKills || {})[m.id] > 0),
     ...Object.fromEntries(COURSE_LANGS.flatMap((lang) => [1, 2, 3, 4].map((k) => [`deg_${lang}${k}`, (h?.path?.degree?.[lang] || 0) >= k]))),
     deg_doctor: COURSE_LANGS.every((l) => (h?.path?.degree?.[l] || 0) >= 4),
