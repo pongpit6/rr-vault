@@ -24,6 +24,18 @@ assert.deepEqual(keys(MAP_LORE), keys(MAP_NIGHT), 'day and night places must mat
 assert.deepEqual(keys(MAP_LORE), keys(STORY), 'every hunt map needs its chapters')
 assert.deepEqual(keys(MON_LORE), keys(MON_GLOW_LORE), 'all creatures need night lore')
 assert.deepEqual(keys(MON_LORE), keys(TROPHY_LORE), 'every trophy needs its creature')
+// V2 migration: complete meadow and forest. Extend this list as other regions are authored.
+const expandedMonsters = ['slime_g', 'rabbit', 'mushroom', 'bee', 'boar', 'crow', 'sprout', 'snail', 'scarecrow', 'king_slime', 'wolf', 'spider', 'treant', 'owlbear', 'goblin', 'fox_fire', 'beetle', 'bat', 'bandit', 'ent']
+const expandedBosses = new Set(['scarecrow', 'king_slime', 'bandit', 'ent'])
+const creatureStories = []
+for (const id of expandedMonsters) {
+  assert.ok(MON_LORE[id] && MON_GLOW_LORE[id] && TROPHY_LORE[id], id + ' all three stories required')
+  assert.ok(paragraphs(MON_LORE[id]) >= (expandedBosses.has(id) ? 5 : 3), id + ' normal story length')
+  assert.ok(paragraphs(MON_GLOW_LORE[id]) >= 3 && paragraphs(MON_GLOW_LORE[id]) <= 5, id + ' glow story length')
+  assert.ok(paragraphs(TROPHY_LORE[id]) >= 1 && paragraphs(TROPHY_LORE[id]) <= 3, id + ' trophy story length')
+  creatureStories.push(MON_LORE[id], MON_GLOW_LORE[id], TROPHY_LORE[id])
+}
+assert.equal(new Set(creatureStories).size, expandedMonsters.length * 3, 'expanded creature stories must be distinct')
 for (const [id, text] of Object.entries(MAP_LORE)) {
   assert.equal(world.places[id], text, 'atlas and hunting geography drifted: ' + id)
   assert.equal(STORY[id].length, 3, 'chapter count must match existing unlocks')
