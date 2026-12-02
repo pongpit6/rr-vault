@@ -74,9 +74,9 @@ export function townLines(rpg) {
 
   if (hired.has('guard')) {
     const hit = rpg.bosses.filter((b) => !b.isGoal && b.damage > 0).sort((a, b) => b.damage - a.damage)[0]
-    say('guard', tr.paid ? 'วันนี้ท่านฟันบอสหนี้อีกแผล! ข้าเห็นกับตาจากบนกำแพง' : hit ? `ตั้งแต่เริ่ม ท่านฟัน${hit.name}ไปแล้ว ฿${fmt(hit.damage)} ข้านับไว้ทุกแผล` : NPC_BY_ID.guard.line)
+    say('guard', tr.paid ? 'ข้าเห็นท่านจดรายการชำระหนี้แล้ว พอเช็กยอดครั้งถัดไปก็จะเห็นว่าพลังบอสลดลงเท่าไร' : hit ? `บันทึกเวรระบุว่าท่านลดพลัง${hit.name}ไปแล้ว ฿${fmt(hit.damage)} ข้าขีดไว้ข้างยอดเดิม จะได้เห็นว่ามาไกลแค่ไหน` : NPC_BY_ID.guard.line)
   }
-  if (hired.has('fisher')) say('fisher', tr.saved ? 'วันนี้ท่านโยนเหยื่อลงบ่อออมทรัพย์อีกแล้ว ตกปลาต้องใจเย็น ปลาใหญ่มาทีหลังเสมอ' : `ยศนักออมของท่านตอนนี้คือ “${rpg.rank.name}” ค่อย ๆ ไป น้ำนิ่งไหลลึก`)
+  if (hired.has('fisher')) say('fisher', tr.saved ? 'วันนี้จดเงินออมเพิ่มแล้วหรือ ข้าก็เพิ่งจดว่าซ่อมอวนเสร็จไปอีกผืน ไว้พรุ่งนี้ค่อยทำส่วนที่ยังเหลือ' : `ป้ายหน้าเรือเขียนว่าท่านได้ยศ “${rpg.rank.name}” แล้วนะ แวะมาเล่าได้ว่าคราวนี้ท่านเริ่มจากอะไร`)
   if (hired.has('baker')) {
     const nc = h?.by.nocarb.streak || 0
     say('baker', nc >= 2 ? `${nc} วันแล้วที่ท่านไม่แตะขนมปังของข้า ฮ่า ๆ ข้าอบผักย่างให้แทนดีไหม` : NPC_BY_ID.baker.line)

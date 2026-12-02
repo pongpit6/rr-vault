@@ -42,7 +42,7 @@ for (const [id, text] of Object.entries(MAP_LORE)) {
   assert.equal(STORY[id].length, 3, 'chapter count must match existing unlocks')
   assert.ok(paragraphs(text) >= 4, id + ' region history needs four paragraphs')
   assert.ok(paragraphs(MAP_NIGHT[id]) >= 4, id + ' night story needs four paragraphs')
-  assert.ok(STORY[id].every(chapter => paragraphs(chapter) >= 5), id + ' each chapter needs five paragraphs')
+  assert.ok(STORY[id].every(chapter => paragraphs(chapter) >= 6 && paragraphs(chapter) <= 10), id + ' each chapter needs six to ten paragraphs')
 }
 assert.equal(world.places.core, CORE_LORE, 'core atlas and hunt lore must agree')
 assert.equal(CORE_STORY.length, 4)
