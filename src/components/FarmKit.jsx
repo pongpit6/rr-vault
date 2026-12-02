@@ -715,7 +715,7 @@ function Dex({ rpg }) {
       {monSheet}{itemSheet}
       {results}
       {!query && mode === 'mon' && <>
-        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div>{MOON_LEGEND}<div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
+        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div><div className="whitespace-pre-line">{MOON_LEGEND}</div><div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
         <div className="flex gap-1 flex-wrap" data-testid="dex-maps">{DEX_MAPS.map((m) => { const s = m.mons.filter((x) => dex[x.id]).length
           return <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`dex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {s}/{m.mons.length}</button> })}</div>
         {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => {
