@@ -2,6 +2,7 @@
  * An item = a base (map + kind) + a rarity rolled at drop + up to 5 option lines rolled later with equipment shards.
  * Drops add only power; options come from rerolling. GOLD and gold shards never come from this system.
  * Stored in farm.eq = { bag: [item], worn: { member: { slot: uid } }, shards, museum: { baseId: item }, auto: { r: 'keep'|'sell'|'salvage' }, pend } */
+import { ITEM_LORE } from './eqLore'
 import { MAPS, MAP_BY_ID } from './farmData'
 
 export const EQ_KINDS = ['sword', 'bow', 'staff2', 'staff1', 'body', 'pants', 'cloak', 'boots', 'headTop', 'headMid', 'headLow', 'acc']
@@ -138,7 +139,10 @@ export const KIND_LORE = {
   body: 'เครื่องแต่งกายหลักของนักผจญภัยที่ต้องผ่านสภาพแวดล้อมหลากหลาย', pants: 'เครื่องแต่งกายสำหรับออกเดินทาง รอยเย็บมักเผยให้เห็นฝีมือของช่างในแต่ละถิ่น', cloak: 'ผ้าคลุมที่นักเดินทางหยิบติดตัวก่อนออกจากบ้าน ลวดลายมักบอกได้ว่ามาจากดินแดนใด',
   boots: 'รองเท้าคู่เดินทางที่ค่อย ๆ เก็บร่องรอยของถนนและสถานที่ที่เคยผ่าน', headTop: 'เครื่องแต่งกายส่วนศีรษะที่สะท้อนเอกลักษณ์ของช่างและผู้สวม', headMid: 'เครื่องแต่งกายระดับดวงตาที่พบได้ในวิถีชีวิตของผู้คนแต่ละถิ่น', headLow: 'เครื่องแต่งกายช่วงปากและจมูก ซึ่งแต่ละดินแดนมีรูปแบบเป็นของตัวเอง', acc: 'เครื่องประดับชิ้นเล็กที่อาจเก็บความทรงจำของผู้เดินทางไว้ สวมได้ 2 ชิ้นพร้อมกัน',
 }
-export const loreOf = (b) => { const x = EQ_BY_ID[b]; return x ? `${KIND_LORE[x.kind]} · ${MAP_EQ_LORE[x.map]}` : '' }
+/** where a piece comes from in general (kind + map) */
+export const originOf = (b) => { const x = EQ_BY_ID[b]; return x ? `${KIND_LORE[x.kind]} · ${MAP_EQ_LORE[x.map]}` : '' }
+/** the piece's own story (eqLore.js, from docs/EQUIPMENT_CAMP_MARKET_LORE_TH.md), or the general origin */
+export const loreOf = (b) => ITEM_LORE[b] || originOf(b)
 
 /* ---- the market: your own stall (NPC adventurers buy) ---- */
 export const STALL_SLOTS = 5, STALL_FEE = 0.05, PRICE_MIN = 0.5, PRICE_MAX = 1.5

@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { Sheet, Button } from './ui'
 import { Portrait } from './RpgBits'
-import { EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
+import { MUSEUM_LORE, BUYER_LORE, MERCHANT_LORE } from '../lib/eqLore'
+import { originOf, BUYERS, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
 
@@ -43,7 +44,7 @@ export function EquipPage({ rpg }) {
   return (
     <div className="space-y-3" data-testid="equip-page">
       <div className="px-card p-3">
-        <div className="flex gap-1 mb-2 overflow-x-auto no-scrollbar">{members.map((p) => <button key={p.id} onClick={() => setMem(p.id)} className={`px-tab ${mem === p.id ? 'on' : ''}`} data-testid={`eq-mem-${p.id}`}><Portrait sprite={p.sprite} size={18} /> {p.name}</button>)}</div>
+        <div className="flex gap-1 mb-2 flex-wrap">{members.map((p) => <button key={p.id} onClick={() => setMem(p.id)} className={`px-tab ${mem === p.id ? 'on' : ''}`} data-testid={`eq-mem-${p.id}`}><Portrait sprite={p.sprite} size={18} /> {p.name}</button>)}</div>
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
           <div className="space-y-1">{EQ_SLOTS.slice(0, 5).map((s) => <Slot key={s} slot={s} />)}</div>
           <div className="flex flex-col items-center gap-1 px-1">
@@ -125,6 +126,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
         </div>
         <div className="px-inner p-2 text-[12px] text-slate-600 space-y-1" data-testid="eq-lore">
           <div>{loreOf(it.b)}</div>
+          <div className="text-[11px] text-slate-500">{originOf(it.b)}</div>
           <div className="text-[11px]">ใส่ได้: {rpg.party.filter((p) => canWear(p.id, base.kind)).map((p) => p.name).join(', ') || '-'} · ช่อง {slotsFor(base.kind).map((x) => SLOT_NAME[x]).join(' / ')}</div>
           <div className="text-[11px]">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[base.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)}{it.at ? ` · ได้มาเมื่อ ${new Date(it.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}` : ''}</div>
           <div className="text-[11px]">ใช้ทำอะไรได้: ใส่เพิ่มพลัง · สุ่มออฟชั่น · ตีขึ้นขั้น{it.r === 3 ? ' · พิธีอมตะ' : ''}{it.r === 4 ? ' · ตั้งพิพิธภัณฑ์' : ''} · ย่อยเป็นเศษ · ขายคืนร้าน · วางขายที่แผงตลาด</div>
@@ -217,7 +219,8 @@ export function Museum({ rpg }) {
     <div className="space-y-2" data-testid="museum">
       <div className="px-card p-3">
         <div className="flex items-center gap-2 mb-2"><b className="flex-1 text-sm">พิพิธภัณฑ์อุปกรณ์อมตะ</b><span className="text-[11px]">สะสม <b>{n}/{EQ_ITEMS.length}</b> · พลังทีม +{Math.min(MUSEUM_CAP, n * MUSEUM_PCT).toFixed(1)}%</span></div>
-        <div className="flex gap-1 mb-2 overflow-x-auto no-scrollbar">{MAPS.map((m) => { const c = EQ_ITEMS.filter((x) => x.map === m.id && mus[x.id]).length; return <button key={m.id} onClick={() => setMap(m.id)} className={`px-tab !text-[11px] shrink-0 ${map === m.id ? 'on' : ''}`} data-testid={`museum-map-${m.id}`}>{m.name}{c ? ` ${c}/12` : ''}</button> })}</div>
+        <div className="flex gap-1 mb-2 flex-wrap">{MAPS.map((m) => { const c = EQ_ITEMS.filter((x) => x.map === m.id && mus[x.id]).length; return <button key={m.id} onClick={() => setMap(m.id)} className={`px-tab !text-[11px] ${map === m.id ? 'on' : ''}`} data-testid={`museum-map-${m.id}`}>{m.name}{c ? ` ${c}/12` : ''}</button> })}</div>
+        <details className="px-inner p-2 mb-2 text-[12px] text-slate-600" data-testid="museum-lore"><summary className="font-semibold cursor-pointer">เรื่องของพิพิธภัณฑ์</summary><div className="mt-1 space-y-1"><div>{MUSEUM_LORE.hall}</div><div className="italic text-center">“{MUSEUM_LORE.motto}”</div><div>{MUSEUM_LORE.rite}</div></div></details>
         <div className="relative w-full overflow-hidden rounded" style={{ aspectRatio: '320 / 192' }}>
           <img src="./sprites/museum_hall.png" alt="" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} />
           {spots.map(([k, [x, y]]) => { const id = `eq_${map}_${k}`, got = mus[id]; return (
@@ -235,6 +238,7 @@ export function Museum({ rpg }) {
               <div><b>{shown ? it.name : '???'}</b> · {KIND_NAME[it.kind]} · {MAP_BY_ID[it.map].name}</div>
               {shown ? <>
                 <div className="text-[11px] text-slate-500">ตั้งเมื่อ {new Date(shown.at).toLocaleDateString('th-TH')}</div>
+                <div className="text-[12px] text-slate-600">{loreOf(it.id)}</div>
                 {(shown.o || []).map((o, i) => <div key={i} className="text-[12px]">{optText(o)}</div>)}
               </> : <div className="text-[12px] text-slate-500">ทำให้ชิ้นนี้เป็น Immortal ด้วยพิธีอมตะ แล้วนำมาตั้งที่นี่ เพื่อพลังทีม +{MUSEUM_PCT}% ถาวร</div>}
             </div>
@@ -286,8 +290,10 @@ export function Market({ rpg }) {
           {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i}>{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</div>)}
         </div>}
       </div>
+      <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm">ผู้ซื้อประจำตลาด ({BUYERS.length} คน)</summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b}><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div>)}</div></details>
       <div className="px-card p-3 space-y-2" data-testid="eq-merchant">
         <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm">พ่อค้าอุปกรณ์วันอาทิตย์</b><div className="text-[11px] text-slate-500">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแมพที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</div></div></div>
+        <div className="text-[12px] text-slate-600" data-testid="merchant-lore">{MERCHANT_LORE}</div>
         {!shop ? <div className="text-[12px] text-slate-500">ยังไม่ใช่วันอาทิตย์ พ่อค้าจะมาวันอาทิตย์นี้</div>
           : !shop.items.length ? <div className="text-[12px] text-slate-500">ยังไม่มีแมพที่ชนะได้ {Math.round(MERCHANT_WIN * 100)}% พ่อค้าเลยไม่มีของมาขายสัปดาห์นี้</div>
           : shop.items.map((x) => (
@@ -309,7 +315,8 @@ export function EqInfoSheet({ b, r = 0, onClose }) {
     <Sheet open onClose={onClose} title={x.name}>
       <div className="space-y-2 text-sm" data-testid="eq-info">
         <div className="flex items-center gap-3"><EqIcon b={b} r={r} size={56} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออฟชั่นสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
-        <div className="text-[12px] text-slate-600">{loreOf(b)}</div>
+        <div className="text-[12px] text-slate-600" data-testid="eq-info-lore">{loreOf(b)}</div>
+        <div className="text-[11px] text-slate-500">{originOf(b)}</div>
         <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ แท็บอุปกรณ์ → ชุดอุปกรณ์</div>
       </div>
     </Sheet>
