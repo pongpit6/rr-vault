@@ -131,12 +131,10 @@ for (const width of [320, 390, 768, 1280]) {
       await button.click()
       const text = await areas.textContent()
       check(tarotTopics[card.id][orientation].flat().every(part => text.includes(part)), orientation + ' advice for all four topics: ' + card.id)
-      const story = TAROT_LORE_V2[card.id]?.[orientation]
-      if (story) {
-        check(await tarotSheet.getByTestId('tarot-rws-story').textContent() === story.rws, orientation + ' complete RWS story: ' + card.id)
-        check(await tarotSheet.getByTestId('tarot-lifequest-story').textContent() === story.lifequest, orientation + ' complete LifeQuest story: ' + card.id)
-        await fits()
-      }
+      const story = TAROT_LORE_V2[card.id][orientation]
+      check(await tarotSheet.getByTestId('tarot-rws-story').textContent() === story.rws, orientation + ' complete RWS story: ' + card.id)
+      check(await tarotSheet.getByTestId('tarot-lifequest-story').textContent() === story.lifequest, orientation + ' complete LifeQuest story: ' + card.id)
+      await fits()
       check(await areas.locator('[data-topic]').count() === 4, orientation + ' has four topic rows')
     }
     await fits()
