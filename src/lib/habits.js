@@ -53,6 +53,11 @@ export function doneOf(h, day = {}, ctx = {}) {
   }
 }
 
+/** a partial exercise day keeps the streak alive from this share of the sets */
+export const EX_STREAK_MIN = 0.5
+/** Does this day count toward streaks, totals and chests? Exercise needs half the sets; the rest any amount. */
+export const countsOf = (h, day = {}, ctx = {}) => (h === 'exercise' ? doneOf(h, day, ctx) >= EX_STREAK_MIN : doneOf(h, day, ctx) > 0)
+
 /** FIAT for one habit on one day (before streak multiplier and the daily cap). */
 export function fiatOf(h, day = {}, ctx = {}) {
   switch (h) {
@@ -81,10 +86,10 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
   for (const h of HABITS) {
     // current streak: today counts if done, otherwise it is still "open" and yesterday's run stands
     let cur = 0
-    let d = doneOf(h.id, get(today), ctx) > 0 ? today : addDays(today, -1)
+    let d = countsOf(h.id, get(today), ctx) ? today : addDays(today, -1)
     for (let guard = 0; guard < 2000 && d >= first; guard++) {
       const day = get(d)
-      if (doneOf(h.id, day, ctx) > 0) cur++
+      if (countsOf(h.id, day, ctx)) cur++
       else if (!restOf(h.id, day)) break
       d = addDays(d, -1)
     }
@@ -92,12 +97,12 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
     let best = 0, run = 0, total = 0
     for (let x = first, guard = 0; x <= today && guard < 4000; x = addDays(x, 1), guard++) {
       const day = get(x)
-      if (doneOf(h.id, day, ctx) > 0) { total++; run++; best = Math.max(best, run) } else if (!restOf(h.id, day) && x !== today) run = 0
+      if (countsOf(h.id, day, ctx)) { total++; run++; best = Math.max(best, run) } else if (!restOf(h.id, day) && x !== today) run = 0
     }
     best = Math.max(best, cur)
     // last 30 days hit-rate (rest days are left out of the count)
     let hit = 0, counted = 0
-    for (let i = 0; i < 30; i++) { const day = get(addDays(today, -i)); if (restOf(h.id, day)) continue; counted++; hit += doneOf(h.id, day, ctx) > 0 ? 1 : 0 }
+    for (let i = 0; i < 30; i++) { const day = get(addDays(today, -i)); if (restOf(h.id, day)) continue; counted++; hit += countsOf(h.id, day, ctx) ? 1 : 0 }
     out[h.id] = { ...h, today: doneOf(h.id, get(today), ctx), rest: restOf(h.id, get(today)), streak: cur, best, total, rate30: counted ? hit / counted : 0, gold: streakGold(best) }
   }
   // FIAT: per day, capped, with a streak multiplier from that day's run (approximated by the current streak for today)
@@ -150,7 +155,7 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
   return {
     by: out, activeDays, fiat, todayFiat, mult, gold, weeklyGold, thisWeek, thisWeekGoal, paused: !!days[today]?.pause, life, lifeRank,
     reading, finished, pagesTotal, reps, medMin, sleeps, avgSleep, learnt, sleeping: state.sleeping || null,
-    lastMeal: state.lastMeal || null, fastHours: state.fastHours || 16, path: pathStats(vocab),
+    lastMeal: state.lastMeal || null, eating: state.eating || null, fastHours: state.fastHours || 16, path: pathStats(vocab),
   }
 }
 
@@ -169,13 +174,22 @@ export function useHabits() {
   const dayOf = (d = today) => ({ date: d, ...(useStore.getState().items[dayId(d)]?.data || {}) })
   const patchDay = (patch, d = today) => { const cur = dayOf(d); put('habitday', { ...cur, ...(typeof patch === 'function' ? patch(cur) : patch), id: dayId(d), date: d }) }
   const patchState = (p) => put('habit-state', { ...(useStore.getState().items['habit-state']?.data || {}), ...p, id: 'habit-state' })
+  const allMeals = () => mealsOf(Object.fromEntries(selectList(useStore.getState().items, 'habitday').map((d) => [d.date, d])))
+  const addMeal = (start, end) => {
+    const last = useStore.getState().items['habit-state']?.data?.lastMeal
+    if (!last || end > last) patchState({ lastMeal: end })
+    const m = start ? { start, end } : end
+    patchDay((c) => ({ meals: [...(c.meals || []), m].sort((x, y) => mealOf(x).end.localeCompare(mealOf(y).end)).slice(-8) }), isoOf(new Date(start || end)))
+  }
 
   return {
     ...H, days, books, vocab, state, today, dayOf, patchDay,
     // exercise: +1 set of a move (or set exact), rest day toggle
     addSet: (move, d) => patchDay((c) => ({ exercise: { ...(c.exercise || {}), rest: false, [move]: Math.min(SETS, ((c.exercise || {})[move] || 0) + 1) } }), d),
     setSets: (move, n, d) => patchDay((c) => ({ exercise: { ...(c.exercise || {}), rest: false, [move]: Math.max(0, Math.min(SETS, n)) } }), d),
-    allSets: (d) => patchDay({ exercise: { push: SETS, squat: SETS, sit: SETS, rest: false } }, d),
+    allSets: (d) => patchDay({ exercise: { push: SETS, squat: SETS, sit: SETS, rest: false, done: true } }, d),
+    // "จบวันนี้แค่นี้": lock today's sets as final (partial days still pay their share); call again to edit
+    finishExercise: (d) => patchDay((c) => ({ exercise: { ...(c.exercise || {}), rest: false, done: !(c.exercise || {}).done } }), d),
     restDay: (d) => patchDay((c) => ({ exercise: { ...(c.exercise || {}), rest: !(c.exercise || {}).rest } }), d),
     addMeditation: (min, d) => patchDay((c) => ({ meditate: Math.round((c.meditate || 0) + min) }), d),
     togglePause: (d) => patchDay((c) => ({ pause: !c.pause }), d),
@@ -199,11 +213,22 @@ export function useHabits() {
       const b = hm(bed), onTime = b >= 18 * 60 ? b <= minsOf(SLEEP_TARGET) : false
       patchDay({ sleep: { bed, wake, hours: Math.round(hours * 10) / 10, onTime } }, isoOf(new Date(wake)))
     },
-    // a meal logged later ("กินไปตอน…") only moves the fasting clock if it is the latest one
-    ateNow: (at = new Date().toISOString()) => {
-      const last = useStore.getState().items['habit-state']?.data?.lastMeal
-      if (!last || at > last) patchState({ lastMeal: at })
-      patchDay((c) => ({ meals: [...(c.meals || []), at].sort().slice(-8) }), isoOf(new Date(at)))
+    // meals: { start, end } (old saves keep a bare end time). The fasting clock runs from the latest meal's end.
+    ateNow: (at = new Date().toISOString()) => addMeal(null, at),
+    addMeal: (start, end) => addMeal(start, end),
+    startMeal: (at = new Date().toISOString()) => patchState({ eating: at }),
+    finishMeal: (at = new Date().toISOString()) => {
+      const st = useStore.getState().items['habit-state']?.data?.eating
+      if (!st) return null
+      const end = at < st ? st : at
+      addMeal(st, end); patchState({ eating: null })
+      return { start: st, end, mins: Math.round((new Date(end) - new Date(st)) / 60000) }
+    },
+    cancelMeal: () => patchState({ eating: null }),
+    removeMeal: (d, i) => {
+      patchDay((c) => ({ meals: (c.meals || []).filter((_, j) => j !== i) }), d)
+      // the fasting clock follows whatever meal is now the latest
+      setTimeout(() => { const all = allMeals(); patchState({ lastMeal: all.length ? all[all.length - 1].end : null }) }, 0)
     },
     // backfill: mark a habit done / not done on a day in the last 7 days (forgot to tap)
     canBackfill: (d) => d <= today && d >= addDays(today, -BACKFILL_DAYS),
@@ -243,6 +268,17 @@ export function useHabits() {
     saveVocab: (v) => put('vocab', { ...(useStore.getState().items.vocab?.data || {}), ...v, id: 'vocab' }),
     vocabRound: (correct, total, d = today) => patchDay((c) => ({ vocab: { rounds: (c.vocab?.rounds || 0) + 1, correct: (c.vocab?.correct || 0) + correct, total: (c.vocab?.total || 0) + total } }), d),
   }
+}
+
+/** a stored meal: { start, end } or (older saves) a bare end time */
+export const mealOf = (x) => (typeof x === 'string' ? { start: null, end: x } : x)
+/** every meal in date order, each with how long it took and how long you had fasted before it */
+export function mealsOf(days = {}) {
+  const all = Object.entries(days).flatMap(([d, day]) => (day.meals || []).map((x, i) => ({ ...mealOf(x), date: d, i }))).sort((a, b) => a.end.localeCompare(b.end))
+  return all.map((m, k) => {
+    const prev = all[k - 1], from = m.start || m.end
+    return { ...m, mins: m.start ? Math.round((new Date(m.end) - new Date(m.start)) / 60000) : null, fastBefore: prev ? Math.max(0, (new Date(from) - new Date(prev.end)) / 3600000) : null }
+  })
 }
 
 /** Hours since the last meal and when the eating window opens again. */

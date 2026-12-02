@@ -5,7 +5,7 @@
  *   Asleep it still works at half power, and wakes again the day the habit comes back.
  * Effects go into the fight fx (farm.js): legendQuake, legendDawn, legendMat, legendRare, plus xpPct and shadowMana.
  */
-import { doneOf, addDays } from './habits'
+import { doneOf, countsOf, addDays } from './habits'
 
 export const LEGEND_TIERS = [30, 100, 365]
 export const AWAKE_NEED = 4
@@ -13,7 +13,7 @@ export const AWAKE_NEED = 4
 export const LEGENDS = [
   {
     id: 'lg_quake', member: 'knight', name: 'ปฐพีสะท้าน', from: 'ออกกำลังกาย',
-    day: (d, x) => doneOf('exercise', x.days[d] || {}) > 0,
+    day: (d, x) => countsOf('exercise', x.days[d] || {}),
     full: [3, 4, 6], half: [2, 2, 3],
     fx: (v) => ({ legendQuake: v }),
     text: (v) => `ชนะแล้วมีโอกาส ${v}% ฟันมอนสเตอร์ตัวถัดไปฟรี (ได้ของเพิ่ม ไม่ใช้พลังกาย · ตัวฟรีไม่ดรอปเศษทอง)`,

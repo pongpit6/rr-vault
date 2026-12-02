@@ -1,4 +1,4 @@
-import { doneOf, addDays } from './habits'
+import { doneOf, countsOf, addDays } from './habits'
 
 /* ---------------- the hero = you ----------------
  * Outfit grows with your rank (the same steps as TITLES). Each outfit has an art brief for PixelLab;
@@ -33,7 +33,7 @@ export function condition7(days = {}, today) {
     const day = { date: d, ...(raw || {}) }
     if (day.pause) { rest++; continue }
     if (day.sleep?.onTime) ontime++
-    if (doneOf('exercise', day) > 0) ex++
+    if (countsOf('exercise', day)) ex++
     if (doneOf('meditate', day) > 0) med++
   }
   if (!seen) return null
@@ -119,7 +119,7 @@ export function rangeStats(from, to, { txns = [], accounts = [], days = {}, noSp
     if (!inR(d)) continue
     const day = { date: d, ...raw }
     let any = false
-    for (const id of ['exercise', 'read', 'meditate', 'vocab']) if (doneOf(id, day) > 0) { h[id]++; any = true }
+    for (const id of ['exercise', 'read', 'meditate', 'vocab']) if (countsOf(id, day)) { h[id]++; any = true }
     if (day.sleep?.onTime) h.ontime++
     if (any) active++
     pages += day.read?.pages || 0
