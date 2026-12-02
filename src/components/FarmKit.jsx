@@ -361,7 +361,7 @@ function Bag({ rpg }) {
       <div className="px-inner p-3 mt-2 space-y-2 text-xs" data-testid="bag-detail">
         <div className="flex items-center gap-2"><TierFrame k={it.k}><ItemIcon k={it.k} size={36} /></TierFrame><div className="flex-1 min-w-0"><div className="font-bold text-sm">{it.name} <span className="text-slate-500 font-normal">×{it.n}</span> <TierChip k={it.k} /></div><div className="text-slate-500">{mon ? `ของประจำตัว · ${p.toLocaleString()} FIAT/ชิ้น` : it.k === 'shard' ? 'ขายไม่ได้ · ใช้หลอม GOLD' : `วัสดุ · ${p.toLocaleString()} FIAT/ชิ้น`}</div></div>
           <button className="text-slate-400 px-1" onClick={() => setSel(null)} aria-label="ปิด">✕</button></div>
-        <div className="leading-relaxed" data-testid="bag-lore">{mon ? TROPHY_LORE[mon.id] : MAT_LORE[it.k]}</div>
+        <div className="leading-relaxed whitespace-pre-line" data-testid="bag-lore">{mon ? TROPHY_LORE[mon.id] : MAT_LORE[it.k]}</div>
         {mon ? <div className="flex items-center gap-2 text-slate-600"><Portrait sprite={`mon_${mon.id}`} size={28} /><span>ดรอปจาก <b>{mon.name}</b> ({KIND_TH[mon.kind]}) · {MAP_BY_ID[mon.map].name}</span></div>
           : <><div className="text-slate-600"><b>ได้จาก:</b> {matSource(it.k)}</div><div className="text-slate-600">{matUse(it.k)}</div></>}
         <ItemUses k={it.k} rpg={rpg} />
@@ -632,7 +632,7 @@ function ItemSheet({ k, rpg, onClose, onMon }) {
             <div>มีในกระเป๋า <b>{have.toLocaleString()}</b> ชิ้น</div>
           </div>
         </div>
-        <div className="px-inner p-3 text-sm leading-relaxed">{known ? (mon ? TROPHY_LORE[mon.id] : MAT_LORE[k]) : `ล่า${mon?.kind === 'boss' ? 'บอส' : 'มอนสเตอร์'}ตัวนี้ให้ได้สักครั้งเพื่ออ่านเรื่องของมัน`}</div>
+        <div className="px-inner p-3 text-sm leading-relaxed whitespace-pre-line">{known ? (mon ? TROPHY_LORE[mon.id] : MAT_LORE[k]) : `ล่า${mon?.kind === 'boss' ? 'บอส' : 'มอนสเตอร์'}ตัวนี้ให้ได้สักครั้งเพื่ออ่านเรื่องของมัน`}</div>
         {!mon && <div className="px-inner p-2">{matUse(k)}</div>}
         {known && <div className="px-inner p-2"><ItemUses k={k} rpg={rpg} /></div>}
         <div>
@@ -853,7 +853,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
         </div>
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
         {g ? <>
-          <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div>{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div>
+          <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div><div className="whitespace-pre-line">{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div></div>
           <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">{map.name} ยามราตรี</div>{MAP_NIGHT[map.id]}</div>
           <div>
             <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอปจากร่างเรืองแสง</div>
@@ -863,12 +863,12 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             </div>
           </div>
         </> : <>
-        <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานของมอนสเตอร์</div>{known ? MON_LORE[mon.id] : 'ล่ามันให้ได้สักครั้งเพื่ออ่านตำนาน'}</div>
+        <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานของมอนสเตอร์</div><div className="whitespace-pre-line">{known ? MON_LORE[mon.id] : 'ล่ามันให้ได้สักครั้งเพื่ออ่านตำนาน'}</div></div>
         <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ดินแดน: {map.name}</div>{MAP_LORE[map.id]}</div>
         <div>
           <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอป{onItem ? ' · แตะไอเทมเพื่อดูว่าได้จากที่ไหนอีก' : ''}</div>
           <div className="space-y-1.5" onClick={(e) => { const el = e.target.closest('[data-k]'); if (el && onItem) onItem(el.dataset.k) }}>
-            <div data-k={`t:${mon.id}`} className={`px-inner p-2 flex items-center gap-2 text-xs ${onItem ? 'cursor-pointer' : ''}`}><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
+            <div data-k={`t:${mon.id}`} className={`px-inner p-2 flex items-center gap-2 text-xs ${onItem ? 'cursor-pointer' : ''}`}><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600 whitespace-pre-line" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
             {map.mats.map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · วัสดุ{mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}<div className="text-slate-500">โอกาส {pct(LOOT.mat)}+ (สุ่ม 1 ใน {map.mats.length} ชนิด) · {matUse(k)}</div></div></div>)}
             <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b className="inline-flex items-center gap-1">ตัวเรืองแสง <Emo k="em_glow" size={12} /></b> · ออกเฉพาะกลางคืน (ดูแท็บร่างเรืองแสง)<div className="text-slate-500">โอกาส {pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}) · ดรอป{mon.trophy} 100% · วัสดุทั่วไปดรอปง่ายขึ้น</div></div></div>
             {rareOf(map).map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · ของหายาก<div className="text-slate-500">โอกาส {pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×{NIGHT.rare}, คืนเพ็ญ ×{1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · {matUse(k)}</div></div></div>)}
