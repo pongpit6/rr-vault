@@ -176,7 +176,7 @@ const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disable
 
 const DECOR_GROUPS = [
   { key: 'basic', tab: 'ทั่วไป', note: 'ซื้อได้ตลอด', list: DECOR.filter((d) => !d.craft && !d.event) },
-  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่แท็บชาวเมือง (ล่า → ชาวเมือง) ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
+  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่ ตลาด → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
   { key: 'event', tab: 'เทศกาล', note: 'วางขายเฉพาะช่วงเทศกาลนั้น ซื้อแล้วเก็บไว้ตลอดไป', list: DECOR.filter((d) => d.event) },
 ]
 
@@ -201,6 +201,14 @@ export function TownSide({ rpg }) {
   )
 }
 
+/** jump to a game tab (and sub-tab) */
+export const goGame = (tab, sub) => { const st = useStore.getState(); st.setUi({ rpgTab: tab, ...(sub ? { rpgSub: { ...(st.ui.rpgSub || {}), [tab]: sub } } : {}) }) }
+/** แลกเงิน FIAT → GOLD, shown in the ตลาด tab */
+export function ExchangeBox({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
+  return <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
+}
 export default function TownTab({ rpg }) {
   useEffect(() => { loadCycle().then(shareWithTown).catch(() => {}) }, [])
   const T = rpg.town
@@ -251,7 +259,7 @@ export default function TownTab({ rpg }) {
       </>}
 
       {sub === 'econ' && <>
-      <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
+      <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('market', 'exchange')} data-testid="town-exchange-link">แลกเงิน FIAT ↔ GOLD ย้ายไปอยู่ที่แท็บ “ตลาด → แลกเงิน” แตะเพื่อไป</button>
       <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<span className="flex items-center gap-1.5"><b className="num text-sm" data-testid="happy-now">{T.happiness}%</b><GuideBtn to="town.happy" /></span>}>
         <EffectTags hunt town />
         <div className="space-y-1 text-xs">
@@ -335,7 +343,7 @@ export default function TownTab({ rpg }) {
                     d.event && <span key="e" className={onSale ? 'text-rose-600 font-semibold' : 'text-slate-500'}>{onSale ? 'ขายอยู่ตอนนี้ · ' : ''}ของเทศกาล{d.event === 'sale' ? 'วันเลขเบิ้ล' : EVENTS[d.event]?.name || ''}</span>,
                   ]} />
                   {own ? <div className="text-sm text-teal-700 font-semibold">ติดตั้งแล้ว ✓</div>
-                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่แท็บชาวเมือง (ล่า → ชาวเมือง) ไม่มีขายในร้าน</div>
+                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่ ตลาด → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน</div>
                     : !onSale ? <div className="text-xs text-slate-600">รอเทศกาลรอบหน้า</div>
                     : <button className={`${btn} w-full bg-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.buyDecor(d.id), `ติดตั้ง${d.name}แล้ว`); close() }} data-testid="decor-buy">ซื้อและติดตั้ง <Price p={p} rpg={rpg} /></button>}
                   <LoreBlock category="decor" id={d.id} />

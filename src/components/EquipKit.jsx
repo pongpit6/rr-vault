@@ -317,7 +317,7 @@ export function EqInfoSheet({ b, r = 0, onClose }) {
         <div className="flex items-center gap-3"><EqIcon b={b} r={r} size={56} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออฟชั่นสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
         <div className="text-[12px] text-slate-600" data-testid="eq-info-lore">{loreOf(b)}</div>
         <div className="text-[11px] text-slate-500">{originOf(b)}</div>
-        <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ แท็บอุปกรณ์ → ชุดอุปกรณ์</div>
+        <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ ปาร์ตี้ → อุปกรณ์ → ชุดอุปกรณ์</div>
       </div>
     </Sheet>
   )

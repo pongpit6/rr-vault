@@ -96,7 +96,7 @@ export function townChats(rpg) {
     }
     // collector cards and the Sunday card merchant
     const nCards = Object.keys(f.cards || {}).length, maxed = Object.values(f.cards || {}).filter((v) => v >= 10).length
-    if (new Date().getDay() === 0) { const sp = by0('merchant', 'banker', 'farmer'); if (sp) add(3, [sp], [[sp, 'วันอาทิตย์แล้ว! ข้าเอาการ์ดมอนสเตอร์มาขาย 5 ใบ ไปดูที่แท็บการ์ดนะ'], ['hero', 'มีใบหายาก ๆ ไหม'], [sp, 'บางสัปดาห์ก็มีบอส หรือแม้แต่ใบเรืองแสงนะ ลุ้นเอา']]) }
+    if (new Date().getDay() === 0) { const sp = by0('merchant', 'banker', 'farmer'); if (sp) add(3, [sp], [[sp, 'วันอาทิตย์แล้ว! ข้าเอาการ์ดมอนสเตอร์มาขาย 5 ใบ ไปดูที่คลังสะสม แท็บการ์ดนะ'], ['hero', 'มีใบหายาก ๆ ไหม'], [sp, 'บางสัปดาห์ก็มีบอส หรือแม้แต่ใบเรืองแสงนะ ลุ้นเอา']]) }
     else { const sp = by0('merchant', 'farmer'); if (sp) add(1, [sp], [['hero', 'พ่อค้าการ์ดมาวันไหนนะ'], [sp, 'ทุกวันอาทิตย์ มาทีละ 5 ใบ เก็บ FIAT ไว้ให้พอนะ']]) }
     if (nCards > 0) { const sp = by0('bard', 'apprentice', 'farmer'); if (sp) add(2, [sp], [[sp, `สมุดการ์ดของท่านมี ${nCards} ใบแล้วนะ!`], ['hero', "รอยจากมอนสเตอร์ติดอยู่ในแผ่นผลึกเหมือนภาพเลย ปิ่นบอกว่าจะช่วยเรียงตามถิ่น"], [sp, 'ใส่ใบซ้ำทับ ความสามารถก็แรงขึ้นเรื่อย ๆ']]) }
     else { const sp = by0('bard', 'farmer'); if (sp) add(1, [sp], [[sp, "ผลึกจากมอนสเตอร์บางตัวเก็บภาพไว้เป็นการ์ด กิลด์ใส่กรอบให้สะสม หายากพอ ๆ กับเศษทองเลย"], ['hero', 'ถ้าได้มาจะเอาใส่สมุดสะสมไว้']]) }
@@ -179,13 +179,13 @@ export function townChats(rpg) {
   const f2 = rpg.farm || {}, bag = f2.bag || {}, v = rpg.vault || {}, sum = v.summary || {}
   const cur = rpg.chronicle?.cur, prevS = rpg.chronicle?.prevSame
   // level, skills, chests and quests
-  if ((rpg.skillPts || 0) > 0) add(2, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ท่านมีแต้มสกิลค้างอยู่ ${rpg.skillPts} แต้มนะ`], ['hero', 'ลืมไปเลย เดี๋ยวไปลงที่แท็บสกิล'], [by('banker', 'merchant'), 'เลือกตอนที่รู้ว่าทีมต้องการอะไรก็ได้ ช่างเองยังดูชิ้นงานก่อนยกค้อนเลย']])
+  if ((rpg.skillPts || 0) > 0) add(2, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ท่านมีแต้มสกิลค้างอยู่ ${rpg.skillPts} แต้มนะ`], ['hero', 'ลืมไปเลย เดี๋ยวไปลงที่ปาร์ตี้ แท็บสกิล'], [by('banker', 'merchant'), 'เลือกตอนที่รู้ว่าทีมต้องการอะไรก็ได้ ช่างเองยังดูชิ้นงานก่อนยกค้อนเลย']])
   if (S.mage && (rpg.skillPts || 0) > 0) add(2, ['mage'], [['mage', 'ข้าอยากได้อุกกาบาตขั้นต่อไปจัง แต้มสกิลยังเหลือไหม'], ['hero', `เหลือ ${rpg.skillPts} แต้ม เดี๋ยวลงให้`]])
-  if ((rpg.chests || []).length) add(3, ['farmer'], [['farmer', `มีหีบวินัยรอท่านอยู่ ${rpg.chests.length} ใบนะ อยู่ในแท็บชาวเมืองของหน้าล่า`], ['hero', 'เป็นร่องรอยของวันที่ได้ลงมือจริง ๆ เดี๋ยวไปเปิดดู'], ['farmer', 'หีบนี้เงินซื้อไม่ได้ ได้จากความอดทนเท่านั้น']])
+  if ((rpg.chests || []).length) add(3, ['farmer'], [['farmer', `มีหีบวินัยรอท่านอยู่ ${rpg.chests.length} ใบนะ อยู่ในเควสต์ แท็บหีบวินัย`], ['hero', 'เป็นร่องรอยของวันที่ได้ลงมือจริง ๆ เดี๋ยวไปเปิดดู'], ['farmer', 'หีบนี้เงินซื้อไม่ได้ ได้จากความอดทนเท่านั้น']])
   if (rpg.chestReady) add(2, ['merchant'], [['merchant', 'หีบรายวันของท่านยังไม่ได้เปิดเลยนะ'], ['hero', 'จริงด้วย เดี๋ยวไปเปิด'], ['merchant', 'เปิดฟรีทุกวัน พร้อมแล้วค่อยไปเปิดดูนะ']])
   if (rpg.collectReady) add(2, [by('farmer')], [['farmer', `รายได้เมืองสะสมไว้ ${rpg.collectDays} วันแล้ว (+${fmt(rpg.collectAmount || 0)} FIAT)`], ['hero', 'เก็บได้ที่ไหนนะ'], ['farmer', 'กดเก็บใต้ฉากเมืองเลย เก็บไว้ได้สูงสุด 7 วัน']])
   const claimable = (rpg.quests || []).filter((q) => q.done && !q.claimedAt)
-  if (claimable.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), `เควสต์ “${claimable[0].name}” ทำสำเร็จแล้ว รอรับรางวัลอยู่นะ`], ['hero', 'ไปรับที่แท็บบอสและเควสต์ใช่ไหม'], [by('guard', 'merchant'), 'ใช่แล้ว ข้าจดไว้ให้ กลับจากพักแล้วค่อยไปรับก็ได้']])
+  if (claimable.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), `เควสต์ “${claimable[0].name}” ทำสำเร็จแล้ว รอรับรางวัลอยู่นะ`], ['hero', 'ไปรับที่แท็บเควสต์ใช่ไหม'], [by('guard', 'merchant'), 'ใช่แล้ว ข้าจดไว้ให้ กลับจากพักแล้วค่อยไปรับก็ได้']])
   if (rpg.monthBoss && !rpg.monthBoss.chosen && (rpg.monthBoss.options || []).length) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'เดือนนี้ท่านยังไม่ได้เลือกบอสประจำเดือนเลย'], ['hero', 'มีให้เลือกอะไรบ้างนะ'], [by('guard', 'farmer'), 'ทุกตัวสูงกว่าเดือนก่อนแค่ก้าวเดียว เลือกตัวที่ท้าทายแต่ทำได้']])
   if (rpg.monthBoss?.chosen && !rpg.monthBoss.done) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `บอสประจำเดือน “${rpg.monthBoss.chosen.name}” ทำไปแล้ว ${fmt(rpg.monthBoss.progress)}/${fmt(rpg.monthBoss.chosen.target)}`], ['hero', 'เห็นระยะที่เดินมาแล้ว เดี๋ยวค่อยดูว่าจะเดินต่ออย่างไร']])
   if (rpg.monthBoss?.done) add(3, [by('bard', 'merchant')], [[by('bard', 'merchant'), `ท่านปราบบอสประจำเดือน “${rpg.monthBoss.chosen.name}” แล้ว!`], ['hero', 'ขอบคุณที่อยู่ด้วยกัน เดือนหน้าค่อยดูว่าแรงพอรับเรื่องไหน']])
@@ -320,7 +320,7 @@ export function townChats(rpg) {
   if (S.banker) add(1, ['banker', 'merchant'], [['merchant', 'ท่านนายธนาคาร ฝากเงินได้ดอกเท่าไหร่'], ['banker', 'ตามเงื่อนไขธนาคารเมืองเรา ข้าจดไว้ให้ตรวจทุกครั้งที่เก็บรายได้'], ['merchant', 'ช้าไปสำหรับข้า'], ['banker', 'เร็วช้าอย่างเดียวบอกไม่ได้ ต้องดูด้วยว่ากำลังไปไหนและรับอะไรไหว']])
   if (S.apprentice) add(1, ['apprentice'], [['apprentice', `คุณ${me}คะ ดูเชือกที่วาดไว้เส้นนี้สิ คนขับเกวียนจดว่าเป็นกับดัก แต่ฟินบอกว่าเส้นที่แขวนหม้อมีไว้บอกว่ามีแขกมา`], ['hero', "งั้นต้องดูให้รู้ว่าเส้นไหนมีไว้ทำอะไร"], ['apprentice', "นั่นสิคะ ครูถามว่าปิ่นเคยเห็นกับตาหรือยัง ปิ่นเลยต้องลบตั้งสามหน้า"]])
   if ((rpg.gold || 0) >= 5) add(1, ['merchant'], [['merchant', `ท่านมีทอง ${rpg.gold} เหรียญเลยเหรอ`], ['hero', 'ค่อย ๆ เก็บมาจากวินัยทั้งนั้น'], ['merchant', 'ข้าขายของได้เป็นปียังไม่มีเท่านั้นเลย']])
-  add(1, ['alchemist'], [['alchemist', 'สมุนไพรที่ท่านเก็บมาข้าตากไว้หลังร้านแล้ว กลิ่นแรงไปหน่อยนะ'], ['hero', 'ทำยาฟื้นพลังได้กี่ขวดล่ะ'], ['alchemist', 'ดูที่แท็บชาวเมืองเลย ปุ่มเขียวคือทำได้ทันที']])
+  add(1, ['alchemist'], [['alchemist', 'สมุนไพรที่ท่านเก็บมาข้าตากไว้หลังร้านแล้ว กลิ่นแรงไปหน่อยนะ'], ['hero', 'ทำยาฟื้นพลังได้กี่ขวดล่ะ'], ['alchemist', 'ดูที่ตลาด แท็บชาวเมืองประดิษฐ์เลย ปุ่มเขียวคือทำได้ทันที']])
   add(1, ['guild', 'hero'], [['guild', 'นักล่าที่เก่งไม่ใช่คนที่ล่าเร็ว แต่คือคนที่กลับมาทุกวัน'], ['hero', 'เหมือนออมเงินเลยนะ'], ['guild', 'ใช่ ทีละน้อยแต่ไม่หยุด']])
   add(1, ['tailor'], [['tailor', 'ผ้าจากการล่าครั้งก่อนสีสวยมาก ข้าเก็บไว้ทำชุดให้ท่าน'], ['hero', 'ชุดใหม่ช่วยล่าไหม'], ['tailor', 'ชุดจากร้านข้าเพื่อความสวยงามเป็นหลัก แต่บางชุดมีความสามารถติดตัวนะ ดูในร้านได้']])
   add(1, ['teacher'], [['teacher', 'วันนี้ท่องศัพท์หรือยัง ห้องสมุดเปิดรออยู่'], ['hero', 'เดี๋ยวพูดตามบทเรียนสักบท'], ['teacher', 'พูดออกเสียงดัง ๆ นะ ไม่ต้องอัด แค่พูดให้ปากชินก็พอ']])
