@@ -7,6 +7,7 @@ import { heroSheet } from '../lib/heroStage'
 import { todOf, phaseArt } from '../lib/timeOfDay'
 import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP } from '../lib/camp'
 import { MATS } from '../lib/farmData'
+import { CAMP_LORE } from '../lib/eqLore'
 import { Portrait } from './RpgBits'
 import { Sheet } from './ui'
 import { IDLE_LIVE_MS, IDLE_AWAY_MS } from '../lib/farm'
@@ -237,6 +238,7 @@ function WorkBar({ rpg, p }) {
       {open && (
         <Sheet open onClose={() => setOpen(false)} title={`${p.name} · ${R.name}`}>
           <div className="space-y-2 text-sm" data-testid="camp-work-sheet">
+            {CAMP_LORE[R.id] && <div className="px-inner p-2 text-[12px] text-slate-600" data-testid="camp-lore"><b>{CAMP_LORE[R.id].place}</b> · {CAMP_LORE[R.id].story}<div className="mt-1 italic">{CAMP_LORE[R.id].who}: “{CAMP_LORE[R.id].line}”</div></div>}
             <div>เริ่มตั้งแต่ {w?.since ? new Date(w.since).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '-'} · ทำไปแล้ว <b>{w?.n || 0}</b> ครั้ง (ใช้พลัง {w?.n || 0})</div>
             <div>EXP ทักษะที่ได้ <b>+{w?.xp || 0}</b> · ตอนนี้เลเวล {s.lv}{s.need ? ` (${s.into}/${s.need})` : ' (สูงสุด)'}</div>
             <div className="px-xp"><div style={{ width: `${s.need ? (s.into / s.need) * 100 : 100}%` }} /></div>

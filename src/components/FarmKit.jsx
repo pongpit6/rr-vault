@@ -21,7 +21,7 @@ import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
-import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf } from '../lib/equip'
+import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf, loreOf } from '../lib/equip'
 import { EqIcon, EqInfoSheet } from './EquipKit'
 import { CampScene, CampCard } from './CampKit'
 import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
@@ -1167,7 +1167,7 @@ function EquipBook({ rpg }) {
   const it = sel && EQ_BY_ID[sel], have = it ? (rpg.eq?.bag || []).filter((x) => x.b === sel).length : 0
   return (
     <Card icon={Gem} title={`EQUIPMENT · อุปกรณ์ ${n}/${EQ_ITEMS.length}`} testid="equip-book">
-      <div className="flex gap-1 mb-2 overflow-x-auto no-scrollbar">{MAPS.map((m) => <button key={m.id} onClick={() => setMap(m.id)} className={`px-tab !text-[11px] shrink-0 ${map === m.id ? 'on' : ''}`}>{m.name} {EQ_ITEMS.filter((x) => x.map === m.id && seen[x.id] != null).length}/12</button>)}</div>
+      <div className="flex gap-1 mb-2 flex-wrap" data-testid="equip-book-maps">{MAPS.map((m) => <button key={m.id} onClick={() => setMap(m.id)} data-testid={`equip-book-map-${m.id}`} className={`px-tab !text-[11px] ${map === m.id ? 'on' : ''}`}>{m.name} {EQ_ITEMS.filter((x) => x.map === m.id && seen[x.id] != null).length}/12</button>)}</div>
       <div className="grid grid-cols-6 gap-1.5">{EQ_ITEMS.filter((x) => x.map === map).map((x) => (
         <button key={x.id} onClick={() => setSel(x.id)} className="flex flex-col items-center" data-testid="equip-book-item"><EqIcon b={x.id} r={Math.max(0, seen[x.id] ?? 0)} size={40} dark={seen[x.id] == null} /><span className="text-[9px] text-slate-500 truncate w-full text-center">{seen[x.id] != null ? x.name : '???'}</span></button>))}</div>
       {it && (
@@ -1175,6 +1175,7 @@ function EquipBook({ rpg }) {
           <div className="space-y-2 text-sm" data-testid="equip-book-sheet">
             <div className="flex items-center gap-3"><EqIcon b={it.id} r={Math.max(0, seen[sel] ?? 0)} size={56} dark={seen[sel] == null} />
               <div><b>{seen[sel] != null ? it.name : '???'}</b> · {KIND_NAME[it.kind]}<div className="text-[11px] text-slate-500">พลัง Common +{powerOf({ b: it.id, r: 0 })} → Legend +{powerOf({ b: it.id, r: 3 })} → Immortal +{powerOf({ b: it.id, r: 4 })}{seen[sel] != null ? ` · เคยพบสูงสุด ${RARITY[seen[sel]].name} · มีอยู่ ${have} ชิ้น` : ''}</div></div></div>
+            <div className="px-inner p-2 text-[12px] text-slate-600" data-testid="equip-book-lore">{seen[sel] != null ? loreOf(it.id) : 'ยังไม่เคยพบชิ้นนี้ เรื่องราวของมันจะเปิดเมื่อได้ครอบครองครั้งแรก'}</div>
             <div className="px-inner p-2 text-[12px]">ดรอปจากมอนสเตอร์ทุกตัวใน{MAP_BY_ID[it.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} ต่อการชนะ (สุ่ม 1 ใน 12 ชิ้นของแมพ)</div>
           </div>
         </Sheet>
