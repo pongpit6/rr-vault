@@ -56,7 +56,7 @@ export const REALMS = [
 ]
 
 import { legacyLevel } from './levels'
-import { lifeFx, smithBonus, mealPct, rollSupplies, doRoutine, ROUTINE_BY_ID, CAMP_SUP_DAYS, lsLevel, ROUTINES } from './camp'
+import { lifeFx, smithBonus, mealPct, rollSupplies, campTick, ROUTINE_BY_ID, CAMP_SUP_DAYS, lsLevel, ROUTINES, REST_DAY_MAX, restShare } from './camp'
 import { newUid as newUidEq } from './equip'
 import { marketTick, merchantStock, MERCHANT_WIN, STALL_SLOTS, PRICE_MIN, PRICE_MAX, valueOf as eqValue, EQ_BAG_MAX } from './equip'
 import { eqFx, EQ_BY_ID, RARITY, canWear, slotsFor, rollOpt, rerollCost, upgradeCost, IMMORTAL, shopPrice, powerOf, eqPoints } from './equip'
@@ -135,6 +135,7 @@ export const ACHIEVEMENTS = [
   { id: 'eq_book48', name: 'นักสำรวจคลังอาวุธ', desc: 'สมุดอุปกรณ์พบครบ 48 ชิ้น', px: 'BookOpen', group: 'game' },
   { id: 'museum_hall', name: 'ภัณฑารักษ์', desc: 'พิพิธภัณฑ์ครบ 12 ชิ้นของแมพใดก็ได้', px: 'eq_desert_acc', group: 'game' },
   { id: 'camp_first', name: 'คืนแรกใต้ดวงดาว', desc: 'ตั้งแคมป์ครั้งแรก', px: 'camp_tent', group: 'game' },
+  { id: 'camp_rest7', name: 'นอนเต็มอิ่ม', desc: 'พักฟื้นในแคมป์ได้ 8 แต้มขึ้นไปในวันเดียว ครบ 7 วัน', px: 'camp_tent', group: 'game' },
   { id: 'ls5', name: 'มือใหม่หัดทำ', desc: 'ทักษะชีวิตใดก็ได้ถึงเลเวล 5', px: 'camp_anvil', group: 'game' },
   { id: 'ls10', name: 'ปรมาจารย์', desc: 'ทักษะชีวิตใดก็ได้ถึงเลเวล 10', px: 'camp_anvil', group: 'game' },
   { id: 'ls_all5', name: 'สารพัดช่าง', desc: 'ทักษะชีวิตครบ 8 อย่างถึงเลเวล 5', px: 'camp_pot', group: 'game' },
@@ -388,7 +389,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const lsLv = ROUTINES.map((r) => lsLevel((fm.life || {})[r.id] || 0).lv), lsTop = Math.max(...lsLv), ls5n = lsLv.filter((v) => v >= 5).length
   const fullSet = Math.max(0, ...Object.values(eqd.worn || {}).map((sl) => Object.values(sl || {}).filter((u) => (eqd.bag || []).some((x) => x.u === u)).length))
   const prog = {
-    eq_book48: [eqSeen, 48], museum_hall: [museumMap, 12], ls5: [lsTop, 5], ls10: [lsTop, 10], ls_all5: [ls5n, 8], eq_fullset: [fullSet, 10],
+    eq_book48: [eqSeen, 48], museum_hall: [museumMap, 12], ls5: [lsTop, 5], ls10: [lsTop, 10], camp_rest7: [fm.camp?.restFull || 0, 7], ls_all5: [ls5n, 8], eq_fullset: [fullSet, 10],
     hunt100: [kills, 100], hunt1000: [kills, 1000], boss_all: [bossMaps, MAPS.length], dex_map: [dexMap, 15], dex_all: [dexN, MON_COUNT],
     glow10: [glowN, 10], card50: [cardN, 50], card_max: [cardTop, CARD_MAX], enh5: [enhTop, 5], enh10: [enhTop, 10], tarot30: [tarotDays.length, 30], tarot_review10: [reviews, 10],
     ...Object.fromEntries(COURSE_LANGS.flatMap((lang) => [1, 2, 3, 4].map((k) => [`deg_${lang}${k}`, [Math.min(k, h?.path?.degree?.[lang] || 0), k]]))),
@@ -401,7 +402,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     gold_smelt: (fm.goldMade || 0) > 0, enh5: enhTop >= 5, enh10: enhTop >= 10, relic_first: Object.values(fm.relics || {}).some((v) => v > 0),
     chest_first: Object.keys(fm.chests || {}).length > 0, decor_first: Object.keys(data.town?.decor || {}).some((k) => CRAFT_DECOR[k]),
     eq_first: (eqd.found || 0) > 0 || eqAll.length > 0, eq_epic: eqTop >= 2, eq_legend: eqTop >= 3, eq_immortal: eqTop >= 4, eq_fullset: fullSet >= 10,
-    eq_book48: eqSeen >= 48, museum_hall: museumMap >= 12, camp_first: !!fm.camp?.since, ls5: lsTop >= 5, ls10: lsTop >= 10, ls_all5: ls5n >= 8,
+    eq_book48: eqSeen >= 48, museum_hall: museumMap >= 12, camp_first: !!fm.camp?.since, camp_rest7: (fm.camp?.restFull || 0) >= 7, ls5: lsTop >= 5, ls10: lsTop >= 10, ls_all5: ls5n >= 8,
     wheel_gold: Object.values(data.npcQuests || {}).some((x) => x?.spin?.k === 'gold'),
     market_sale: (eqd.sales || []).length > 0, merchant_buy: (fm.eqShop?.bought || []).length > 0 || !!fm.eqBought,
     story_full: MAPS.some((m) => (fm.kills || {})[m.id] >= 15 && (fm.bossKills || {})[m.id] > 0),
@@ -672,7 +673,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly, week: wk, odds: wqOdds, maps: qMaps.map((m) => m.id) }
 
   return {
-    fin, npcQuests, camp: { on: false, sup: 0, work: {}, ...(farm.camp || {}), cap: CAMP_SUP_DAYS * (energy?.stamina || 0), meals: farm.meals || 0, mealPct: mealPct(farm.life), skills: ROUTINES.map((r) => ({ ...r, xp: farm.life?.[r.id] || 0, ...lsLevel(farm.life?.[r.id] || 0) })) }, eq: { bag: [], worn: {}, shards: 0, museum: {}, auto: {}, ...(farm.eq || {}), points: eqPoints(farm), fx: eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id)) }, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
+    fin, npcQuests, camp: { on: false, sup: 0, work: {}, ...(farm.camp || {}), cap: CAMP_SUP_DAYS * (energy?.stamina || 0), restGot: farm.camp?.restDay?.date === localDate(new Date()) ? farm.camp.restDay.got : 0, restMax: REST_DAY_MAX, asleep: !!habits?.sleeping, share: restShare(['knight', ...party.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)], farm.camp?.work || {}), meals: farm.meals || 0, mealPct: mealPct(farm.life), skills: ROUTINES.map((r) => ({ ...r, xp: farm.life?.[r.id] || 0, ...lsLevel(farm.life?.[r.id] || 0) })) }, eq: { bag: [], worn: {}, shards: 0, museum: {}, auto: {}, ...(farm.eq || {}), points: eqPoints(farm), fx: eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id)) }, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
     outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     dailyLeft: Math.max(0, energy.stamina - used.runs), hourlyNextAt: Date.now() + (hourly.nextIn ?? 36e5), hourlyBank: hourly.bank,
@@ -687,6 +688,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
 }
 
 /** one idle runner for the whole app, however many screens use the hook */
+const CAMP_TICK = { t: 0 }
 const IDLE_LOCK = { t: 0 }
 
 export function useRpg() {
@@ -943,30 +945,28 @@ export function useRpg() {
     const spend = () => { if (day.runs < rpg.energy.stamina) { day.runs++; return true } if ((f.camp?.sup || 0) > 0) { f.camp.sup--; return true } if (bank > 0) { bank--; return true } return false }
     const keepCamp = () => { if (f.camp?.on) f.camp.rec = { date: day.date, stam: rpg.energy.stamina, runs: day.runs } }
     if (f.camp?.on && !opt.aran) {
-      // camping: no hunting. Members sent to work take turns, one action per tick; everyone else rests (stamina is kept)
-      const crew = Object.entries(f.camp.work || {}).filter(([m, r]) => r && ROUTINE_BY_ID[r] && (m === 'knight' || ctx.joined.includes(m)))
-      const done = []
-      for (let i = 0; i < n && crew.length; i++) {
-        const [m, r] = crew[(f.camp.turn || 0) % crew.length]
-        f.camp.turn = (f.camp.turn || 0) + 1
-        if (r === 'cook' && !(f.bag.herb > 0) && !(f.bag.fruit > 0)) continue // nothing to cook with: no stamina spent
-        if (!spend()) break
-        const w = doRoutine(f, m, r, rpg.traces)
-        if (w) { // this member's running tally since they started this routine (the camp card shows it)
-          const ws = { ...(f.camp.wses || {}) }, cur = ws[m]?.rid === r ? { ...ws[m], got: { ...ws[m].got } } : { rid: r, since: new Date(nowMs).toISOString(), n: 0, xp: 0, got: {} }
-          cur.n += 1; cur.xp += w.xp; cur.last = new Date(nowMs).toISOString()
-          for (const [k, v] of Object.entries(w.got)) cur.got[k] = (cur.got[k] || 0) + v
-          ws[m] = cur; f.camp.wses = ws
-        }
-        if (w) done.push({ ...w, at: new Date(away ? Math.min(nowMs, new Date(away).getTime() + (i + 1) * IDLE_AWAY_MS) : nowMs).toISOString() })
+      // camping (camp.js campTick): no hunting. Resting members recover stamina into the hourly bank; workers act on their own
+      // 1.5-hour clocks (no stamina). Time is counted from what was last counted, so catch-up after time away is exact.
+      const its = useStore.getState().items, sleeping = its['habit-state']?.data?.sleeping
+      const sleeps = selectList(its, 'habitday').filter((d) => d.sleep?.bed && d.sleep?.wake && d.date >= addDaysISO(day.date, -9)).map((d) => [new Date(d.sleep.bed).getTime(), new Date(d.sleep.wake).getTime()])
+      if (sleeping) sleeps.push([new Date(sleeping).getTime(), nowMs])
+      f.camp = { ...f.camp }
+      const tk = campTick(f, nowMs, { members: [...new Set(['knight', ...ctx.joined])], habits: rpg.traces, sleeps })
+      bank += tk.rest
+      for (const w of tk.done) { // this member's running tally since they started this routine (the camp card shows it)
+        const ws = { ...(f.camp.wses || {}) }, cur = ws[w.member]?.rid === w.rid ? { ...ws[w.member], got: { ...ws[w.member].got } } : { rid: w.rid, since: w.at, n: 0, xp: 0, got: {} }
+        cur.n += 1; cur.xp += w.xp; cur.last = w.at
+        for (const [k, v] of Object.entries(w.got)) cur.got[k] = (cur.got[k] || 0) + v
+        ws[w.member] = cur; f.camp.wses = ws
       }
       keepCamp()
       f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday, hourN: hr.hourToday, tarotN: hr.tarotToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
-      if (!done.length && !campDirty) return [] // resting: nothing to save this tick
-      if (done.length) {
-        f.camp.log = [...(f.camp.log || []), ...done].slice(-20)
-        if (away && done.length >= 2) { const got = {}; for (const w of done) for (const [k, v] of Object.entries(w.got)) got[k] = (got[k] || 0) + v; f.camp.away = { from: away, to: f.last, n: done.length, got } }
+      if (!tk.changed && !campDirty) return [] // resting between counts: nothing to save this tick
+      if (tk.done.length) {
+        f.camp.log = [...(f.camp.log || []), ...tk.done].slice(-20)
+        if (tk.done.length >= 2) { const got = {}; for (const w of tk.done) for (const [k, v] of Object.entries(w.got)) got[k] = (got[k] || 0) + v; f.camp.away = { from: tk.done[0].at, to: f.last, n: tk.done.length, got } }
       }
+      if (tk.rest) f.camp.restLog = [...(f.camp.restLog || []), { at: f.last, n: tk.rest }].slice(-10)
       saveFarm(f)
       return []
     }
@@ -1038,7 +1038,7 @@ export function useRpg() {
   const campToggle = () => {
     const f = F(), c = f.camp || {}, day = dayOf(f)
     const on = !c.on
-    const nc = on ? { ...c, on: true, since: new Date().toISOString(), rec: { date: day.date, stam: rpg.energy.stamina, runs: day.runs } } : { ...c, on: false, rec: null, away: null }
+    const nc = on ? { ...c, on: true, since: new Date().toISOString(), restAt: new Date().toISOString(), restAcc: 0, wt: {}, rec: { date: day.date, stam: rpg.energy.stamina, runs: day.runs } } : { ...c, on: false, rec: null, away: null }
     // breaking camp restarts the idle clock, so the hours spent camping are not replayed as catch-up hunts
     saveFarm({ ...f, camp: nc, ...(on ? {} : { idleAt: new Date().toISOString() }) }); sfx('click'); return on
   }
@@ -1330,6 +1330,7 @@ export function useRpg() {
       if (!r) return
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
       if (r.eqMarketDue()) r.eqMarketRun() // the stall sells by the hour, even with no stamina
+      if (r.farm.camp?.on) { if (nowMs - CAMP_TICK.t >= 60e3) { CAMP_TICK.t = nowMs; IDLE_LOCK.t = nowMs; r.farmFight(1) } return } // camping: rest and work run on the clock, not on stamina
       if (r.staminaLeft <= 0) return
       IDLE_LOCK.t = nowMs
       const f = r.farm, lastMs = f.idleAt ? new Date(f.idleAt).getTime() : nowMs - IDLE_AWAY_MS

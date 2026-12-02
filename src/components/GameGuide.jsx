@@ -6,10 +6,10 @@ import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
 import { ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
-import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV } from '../lib/town'
+import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV, GEM_TO_FIAT } from '../lib/town'
 import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT, LEGEND_STAMINA } from '../lib/prosperity'
 import { LIFE_BUFF, AREAS, PART_NAME } from '../lib/growth'
-import { PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS } from '../lib/party'
+import { PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS, SHOP } from '../lib/party'
 import { ABILITY, CARD_MAX, CARD_DROP, GLOW_CARD, SELL_RATE } from '../lib/cards'
 import { MASTERY, MASTERY_FX, MASTERY_NAME, WQ_SLOTS, WQ_SLOT_NAME, WQ_ITEMS, WQ_FIAT, WHEEL, wheelOdds, AUTO_WIN, REWARD_NAME, rewardText } from '../lib/npcQuest'
 import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
@@ -17,7 +17,7 @@ import { PARALLEL, UNISON } from '../lib/parallel'
 import { PHASES, FIN_DEFAULTS } from '../lib/waterfall'
 import { NIGHT } from '../lib/timeOfDay'
 import * as EQM from '../lib/equip'
-import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS } from '../lib/camp'
+import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX } from '../lib/camp'
 import { MATS as MATS_ } from '../lib/farmData'
 import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
 import { X, Search } from 'lucide-react'
@@ -49,6 +49,15 @@ export const GUIDE = [
       <Ul items={['เริ่มจากบันทึกรายรับรายจ่ายและกิจวัตรในชีวิตจริง เช่น อ่านหนังสือหรือออกกำลังกาย เพื่อรับ XP พลังกาย และแต้มวินัย', 'ปาร์ตี้ใช้พลังกายออกล่ามอนสเตอร์อัตโนมัติ เพื่อสะสม FIAT ของประจำตัว และวัสดุ', 'ใช้ FIAT เพื่อพัฒนาเมือง จ้าง NPC และตีบวกอุปกรณ์ ส่วน GOLD เป็นทรัพยากรหายากสำหรับของระดับสูง', 'หนี้ในชีวิตจริงคือบอสที่คุณต้องเผชิญ ทุกครั้งที่จ่ายหนี้คือการโจมตีบอส ส่วนมูลค่าสุทธิจริงจะกำหนดดินแดนที่คุณอยู่']} />
     </> },
     { id: 'loop', h: 'วันหนึ่งเล่นยังไง', kw: 'ขั้นตอน รายวัน', body: () => <Ul items={['เริ่มวันด้วยการบันทึกรายการเงิน แล้วเช็กกิจวัตรที่คุณทำสำเร็จ', 'เปิดหีบรายวัน และกด "เก็บ" รายได้เมือง (สะสมได้สูงสุด ' + COLLECT_DAYS_MAX + ' วัน)', 'ให้ปาร์ตี้ออกล่าเอง เมื่อเปิดดูเกมจะสู้ทุก ' + IDLE_LIVE_MS / 1000 + ' วินาที เมื่อปิดแอปจะล่าราว ' + IDLE_AWAY_MS / 60000 + ' นาทีต่อครั้ง', 'เมื่อเห็นปุ่มสีเขียว ลองขายของ ส่งเควส อัปสกิล หรือพัฒนาเมืองตามที่ระบบเปิดให้ทำ']} /> },
+    { id: 'tabs', h: 'แท็บในเกมอยู่ตรงไหน', kw: 'แท็บ เมนู หา ตลาด ผจญภัย คลังสะสม', body: () => <Tbl head={['แท็บ', 'ข้างในมี']} rows={[
+      ['เมือง', 'ฉากเมือง ความสุข ความรุ่งเรือง ที่ดิน อาคาร ชาวเมือง ตกแต่ง เทศกาล'],
+      ['ผจญภัย', 'ล่า (พลังกาย บุกเมือง) · แคมป์ · แผนที่โลก · บันทึกการผจญภัย'],
+      ['ปาร์ตี้', 'สมาชิกและตัวคุณจากโลกคู่ขนาน · สกิล · อุปกรณ์ (ชุดอุปกรณ์ ตราชีวิตและตีบวก ของติดตัว) · สัตว์เลี้ยงและทหารเงา'],
+      ['ตลาด', 'ร้านค้า (สัตว์เลี้ยง ชุดฮีโร่) · กระเป๋าและขายของ · ชาวเมืองประดิษฐ์ · แผงตลาดและพ่อค้าวันอาทิตย์ · แลกเงิน FIAT ↔ GOLD'],
+      ['เควสต์', 'บอสหนี้ บอสประจำเดือน เควสต์เรื่องราว · เควสรายสัปดาห์และหีบวินัย'],
+      ['คลังสะสม', 'สมุดภาพ · การ์ด · พิพิธภัณฑ์ · เรื่องราว · อัลบั้ม'],
+      ['สถานะ', 'ค่าพลัง · ถ้วยรางวัล · คลังสมบัติ · วันเกิดและเลเวล'],
+    ]} /> },
     { id: 'colors', h: 'สีของปุ่ม', kw: 'เขียว เทา ทอง', body: () => <Ul items={['เขียว — พร้อมทำได้เลย', 'เทา — ยังไม่พร้อม ระบบจะบอกว่าขาดอะไร (เช่น "ขาดหมึก 1")', 'ทอง — ทำสำเร็จแล้วหรือถึงขั้นสูงสุด']} /> },
   ] },
   { id: 'stats', title: 'ค่าหลัก', icon: 'BarChart3', sections: [
@@ -99,7 +108,8 @@ export const GUIDE = [
     </> },
     { id: 'pets', h: 'สัตว์เลี้ยง', kw: 'pet', body: () => <>
       <P>ความสามารถจะมีผลเฉพาะสัตว์เลี้ยงที่พาออกเดินทางด้วย ขั้น 2 (นิสัย 30 วัน) ×{PET_STAGE_MULT[1]} · ขั้น 3 (100 วัน) ×{PET_STAGE_MULT[2]}</P>
-      <Tbl head={['ความสามารถ', 'ขั้น 1']} rows={Object.values(PET_PERK).map((p) => [p.name, p.what(p.base)])} />
+      <Tbl head={['สัตว์เลี้ยง', 'ราคา', 'ขั้น 1']} rows={Object.entries(PET_PERK).map(([id, p]) => { const it = SHOP.find((x) => x.id === id); return [`${it?.name || 'จิ้งจอกมิ้นต์'} · ${p.name}`, it ? `${(it.price * GEM_TO_FIAT).toLocaleString()} FIAT` : 'ฟรี', p.what(p.base)] })} />
+      <P>ตัวที่ราคาสูงกว่าช่วยได้มากกว่า ราคาจริงในร้านขยับตามเงินเฟ้อของเมืองและส่วนลด</P>
     </> },
   ] },
   { id: 'gear', title: 'อุปกรณ์และของช่วย', icon: 'Shield', sections: [
@@ -191,11 +201,12 @@ export const GUIDE = [
       <Tbl head={['ด้าน', 'มาจาก', 'บัฟสูงสุด']} rows={AREAS.map((a) => [a.name, a.parts.map((x) => PART_NAME[x] || x).join(', '), LIFE_BUFF[a.id]?.what(LIFE_BUFF[a.id].max)])} />
     </> },
     { id: 'camp', h: 'ตั้งแคมป์และกิจวัตร', kw: 'camp แคมป์ พัก เสบียง ทำงาน ทักษะชีวิต ตีเหล็ก ทำไร่ ขุดเหมือง ทำอาหาร', body: ({ rpg }) => <>
-      <P>เมื่อกางแคมป์ ปาร์ตี้หยุดล่าและเก็บพลังกายรายวันที่เหลือตอนเที่ยงคืนเป็นเสบียง เก็บได้สูงสุด {CAMP_SUP_DAYS} เท่าของพลังกายรายวัน เมื่อกลับไปล่า ทีมใช้พลังกายรายวันก่อน ตามด้วยเสบียงและคลังรายชั่วโมง</P>
-      <P>มอบหมายกิจวัตรให้สมาชิกได้ โดยใช้พลังครั้งละ 1 แต้ม เพื่อรับของเล็กน้อยและ EXP ทักษะ {LS_XP} (ทำนิสัยจริงวันนั้น ×2) · เลเวล 1→{LS_MAX} ใช้ EXP รวม {n(LS_TOTAL)}</P>
+      <P>เมื่อกางแคมป์ ปาร์ตี้หยุดล่าและพักฟื้น สมาชิกที่พักทำให้ได้พลังกาย +1 ทุก {REST_H} ชั่วโมง และ +1 ทุก {REST_SLEEP_H} ชั่วโมงในช่วงที่กด “เข้านอน” ในหน้านิสัย สูงสุดวันละ {REST_DAY_MAX} แต้ม (คิดตามสัดส่วนคนที่พัก) พลังที่ได้เข้าคลังรายชั่วโมง พลังกายรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง สูงสุด {CAMP_SUP_DAYS} เท่าของพลังรายวัน</P>
+      <P>เก็บแคมป์เมื่อพร้อมลุย ทีมใช้พลังกายรายวันก่อน ตามด้วยเสบียงและคลังรายชั่วโมง เหมาะกับการเก็บแรงไว้ฟาร์มแมพที่ต้องการหรือช่วงเวลาที่อยากล่าหนัก ๆ</P>
+      <P>มอบหมายกิจวัตรให้สมาชิกได้โดยไม่ใช้พลังกาย แต่ละคนทำ 1 ครั้งทุก 1.5 ชั่วโมง วันละไม่เกิน {WORK_DAY} ครั้ง ได้ของเล็กน้อยและ EXP ทักษะ {LS_XP} (ทำนิสัยจริงวันนั้น ×2) คนที่ทำงานไม่นับเป็นคนพัก · เลเวล 1→{LS_MAX} ใช้ EXP รวม {n(LS_TOTAL)} ราว 6–9 เดือนต่อทักษะ</P>
       <Tbl head={['กิจวัตร', 'ได้ของ', 'ผลที่เลเวล ' + LS_MAX, 'EXP ×2 เมื่อ']} rows={ROUTINES.map((r) => [r.name, r.out.map(([k, p]) => `${k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS_[k]?.name || k} ${Math.round(p * 100)}%`).join(', ') || '—', r.perk(perkAt(r, LS_MAX)), r.habitName])} />
       <P>แตะสมาชิกที่กำลังทำกิจวัตรในแคมป์เพื่อชมสถานที่ทำงาน (โรงตีเหล็ก ไร่นา สวน ปากเหมือง ครัว ลานฝึก ศาลา ห้องสมุด) ฉากเปลี่ยนตามช่วงเวลาจริง</P>
-      {rpg?.camp && <Me>{rpg.camp.on ? 'ตั้งแคมป์อยู่' : 'ไม่ได้ตั้งแคมป์'} · เสบียง {rpg.camp.sup || 0} · อาหาร {rpg.camp.meals} จาน</Me>}
+      {rpg?.camp && <Me>{rpg.camp.on ? 'ตั้งแคมป์อยู่' : 'ไม่ได้ตั้งแคมป์'} · พักฟื้นวันนี้ +{rpg.camp.restGot}/{rpg.camp.restMax} · เสบียง {rpg.camp.sup || 0} · อาหาร {rpg.camp.meals} จาน</Me>}
     </> },
     { id: 'receivables', h: 'เงินที่คนอื่นจะคืน', kw: 'รอรับคืน ยกให้ ลูกหนี้', body: () => <Ul items={['เมื่อมีคนคืนเงิน คุณสามารถเลือกรายการและบันทึกยอดที่ได้รับคืนทั้งหมดหรือบางส่วนได้', 'คืนไม่ครบและไม่ต้องคืนแล้ว: ติ๊ก "ยกส่วนที่เหลือให้" ยอดส่วนที่ยกให้จะถูกบันทึกเป็นรายจ่ายของคุณ โดยประวัติรายการเดิมยังอยู่', 'เงินที่จะได้คืนไม่นับเป็นเงินกันหนี้']} /> },
   ] },

@@ -1,10 +1,19 @@
-/* ตั้งแคมป์ (camp): the party stops hunting. Leftover daily stamina is kept as camp supplies (up to CAMP_SUP_DAYS days'
- * worth) and spent later when hunting again (today's stamina → supplies → the hourly bank). Members can instead be sent to
- * daily routines: each action costs 1 stamina, yields a little of something and life-skill XP (doubled on days the real
- * habit behind it was done). Life skills 1–10 give small permanent perks. No GOLD or gold shards anywhere here.
- * Stored in farm.camp = { on, since, work: { member: routineId }, sup, rec: { date, stam, runs }, turn, log: [] } and farm.life = { routineId: xp } */
+/* ตั้งแคมป์ (camp): the party stops hunting and rests. Leftover daily stamina is kept as camp supplies (up to CAMP_SUP_DAYS days'
+ * worth) and spent later when hunting again (today's stamina → supplies → the hourly bank). Resting also recovers stamina into the
+ * hourly bank: +1 per REST_H hours, +1 per hour while you are really asleep (the habit tab's เข้านอน), shared by how many members rest,
+ * up to REST_DAY_MAX a day. Members can instead be sent to daily routines: no stamina, one action every WORK_MS, up to WORK_DAY a day each,
+ * a little of something and life-skill XP (doubled on days the real habit behind it was done). Life skills 1–10 give small permanent
+ * perks (6–9 months to max one). No GOLD or gold shards anywhere here.
+ * Stored in farm.camp = { on, since, work: { member: routineId }, wt: { member: { next, day, n } }, sup, rec: { date, stam, runs },
+ * restAt, restAcc, restDay: { date, got }, wses, log: [] } and farm.life = { routineId: xp } */
 
 export const CAMP_SUP_DAYS = 3
+export const WORK_MS = 90 * 60e3 // one routine action every 1.5 hours
+export const WORK_DAY = 5 // actions per member per day
+export const REST_H = 2 // resting: +1 stamina per 2 hours …
+export const REST_SLEEP_H = 1 // … or per hour while really asleep
+export const REST_DAY_MAX = 10 // rest stamina per day
+export const REST_FULL = 8 // a day with this much rest counts as a full night's rest (achievement)
 export const LS_XP = 10 // life-skill XP per action (×2 with the real habit that day)
 export const LS_MAX = 10
 export const lsNeed = (lv) => 300 * lv // XP from level lv to lv+1
@@ -69,4 +78,58 @@ export function doRoutine(f, member, rid, habits = {}, rnd = Math.random) {
   const xp = LS_XP * (habits[r.habit] ? 2 : 1)
   f.life = { ...(f.life || {}), [rid]: (f.life?.[rid] || 0) + xp }
   return { member, rid, got, xp }
+}
+
+const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+/** ms of [a, b) spent inside any of the sleep intervals [[from, to], …] */
+const overlap = (a, b, sleeps) => sleeps.reduce((t, [x, y]) => t + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0)
+/** the share of the party that rests (members not sent to work) */
+export const restShare = (members, work = {}) => (members.length ? members.filter((m) => !work[m]).length / members.length : 1)
+
+/**
+ * time passing in camp, from what was last counted up to nowMs (mutates f.camp, f.bag, f.life, f.eq, f.meals):
+ * rest stamina (returned as rest, to go into the hourly bank) and each worker's actions on their own clock.
+ * sleeps: [[fromMs, toMs]] when the owner was really asleep. Returns { rest, done: [work results with at], changed }.
+ */
+export function campTick(f, nowMs, { members = [], habits = {}, sleeps = [], rnd = Math.random } = {}) {
+  const c = f.camp, done = []
+  let changed = false, rest = 0
+  // resting: counted hour by hour (the day cap is per calendar day); fractions carry over
+  const share = restShare(members, c.work)
+  let t = c.restAt ? new Date(c.restAt).getTime() : new Date(c.since || nowMs).getTime()
+  t = Math.max(t, nowMs - 8 * 864e5)
+  let acc = c.restAcc || 0, rd = { ...(c.restDay || {}) }
+  while (t < nowMs) {
+    const next = Math.min(nowMs, t + 36e5), key = dayKey(t)
+    if (rd.date !== key) rd = { date: key, got: 0 }
+    const slept = overlap(t, next, sleeps), awake = next - t - slept
+    acc += share * (awake / (REST_H * 36e5) + slept / (REST_SLEEP_H * 36e5))
+    const whole = Math.min(Math.floor(acc), REST_DAY_MAX - rd.got)
+    if (whole > 0) { const was = rd.got; rd.got += whole; rest += whole; if (was < REST_FULL && rd.got >= REST_FULL) c.restFull = (c.restFull || 0) + 1 }
+    if (rd.got >= REST_DAY_MAX) acc = 0; else acc -= Math.floor(acc)
+    t = next
+  }
+  if (rest > 0 || rd.date !== c.restDay?.date) { c.restAt = new Date(nowMs).toISOString(); c.restAcc = acc; c.restDay = rd; changed = true }
+  // working: each member on their own 1.5-hour clock, up to WORK_DAY actions a calendar day
+  const wt = { ...(c.wt || {}) }
+  for (const [m, rid] of Object.entries(c.work || {})) {
+    if (!rid || !ROUTINE_BY_ID[rid] || !members.includes(m)) continue
+    let w = wt[m] && wt[m].rid === rid ? { ...wt[m] } : { rid, next: nowMs + WORK_MS, day: dayKey(nowMs), n: 0 }
+    if (typeof w.next === 'string') w.next = new Date(w.next).getTime()
+    if (!wt[m] || wt[m].rid !== rid) changed = true
+    for (let guard = 0; w.next <= nowMs && guard < 200; guard++) {
+      const at = w.next, key = dayKey(at)
+      if (w.day !== key) { w.day = key; w.n = 0 }
+      w.next += WORK_MS
+      if (w.n >= WORK_DAY) continue
+      const r = doRoutine(f, m, rid, habits, rnd)
+      changed = true
+      if (!r || r.idle) continue // nothing to cook with: the turn passes
+      w.n++
+      done.push({ ...r, at: new Date(at).toISOString() })
+    }
+    wt[m] = { ...w, next: new Date(w.next).toISOString() }
+  }
+  c.wt = wt
+  return { rest, done, changed }
 }

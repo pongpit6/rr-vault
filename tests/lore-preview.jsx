@@ -4,7 +4,7 @@ import '../src/index.css'
 import '../src/themes.css'
 import { LoreBlock, LoreButton } from '../src/components/Lore'
 import { HeroCard } from '../src/components/HeroKit'
-import { PartyTab, GearList, SkillsTab, ShopTab, MapTab } from '../src/screens/VaultRpg'
+import { PartyTab, PetCard, GearList, SkillsTab, ShopTab, MapTab } from '../src/screens/VaultRpg'
 import { SkillTree, ShadowCard } from '../src/components/FarmKit'
 import { PlotSheet, FestivalCalendar } from '../src/components/TownTab'
 import { MEMBERS, SKILLS } from '../src/lib/party'
@@ -54,7 +54,7 @@ function Preview() {
     tarot: <CardSheet open id="maj_00" both onClose={() => {}} />,
     'tarot-today': <TarotTab />,
     statuses: <div className="flex gap-1.5 overflow-x-auto">{RATE.map(level => <div key={level.th} className="px-inner p-1.5 shrink-0 w-14 text-center" data-testid="status-card"><FortuneStatus level={level} small /></div>)}</div>,
-    hero: <HeroCard rpg={rpg} />, party: <PartyTab rpg={rpg} />, gear: <GearList rpg={rpg} />,
+    hero: <HeroCard rpg={rpg} />, party: <><PartyTab rpg={rpg} />{rpg.growth?.pet && <PetCard rpg={rpg} />}</>, gear: <GearList rpg={rpg} />,
     skills: <SkillsTab rpg={rpg} />, tree: <SkillTree rpg={rpg} />, shadows: <ShadowCard rpg={rpg} />,
     shop: <ShopTab rpg={rpg} />, map: <MapTab rpg={rpg} onPreview={mutation} privacy={false} />,
     festival: <FestivalCalendar T={{ decor: [] }} />, atlas: <IslandAtlas />,

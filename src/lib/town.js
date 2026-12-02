@@ -140,22 +140,22 @@ export const DECOR = [
 export const LEGACY_DECO = { deco_flowers: 'flowers', deco_lanterns: 'lamp', deco_banner: 'banner' }
 // hero outfits: every outfit you own keeps its small perk forever; wearing one only changes the look
 export const SKIN_PERK = {
-  skin_royal: { townPct: 5, text: 'รายได้เมือง +5%' },
-  skin_flame: { habitPct: 5, text: 'FIAT จากนิสัย +5%' },
-  skin_ninja: { chestPct: 5, text: 'FIAT จากหีบรายวัน +5%' },
-  skin_ranger: { nospendPct: 10, text: 'รางวัลวันไม่ใช้เงิน +10%' },
-  skin_samurai: { questPct: 5, text: 'FIAT จากเควสต์ +5%' },
-  skin_scholar: { xpPct: 3, text: 'XP +3%' },
-  skin_pirate: { shopPct: 3, text: 'ส่วนลดร้านค้า 3%' },
+  skin_royal: { townPct: 2, text: 'รายได้เมือง +2%' },
+  skin_flame: { habitPct: 2, text: 'FIAT จากนิสัย +2%' },
+  skin_ninja: { chestPct: 3, text: 'FIAT จากหีบรายวัน +3%' },
+  skin_ranger: { nospendPct: 5, text: 'รางวัลวันไม่ใช้เงิน +5%' },
+  skin_samurai: { questPct: 3, text: 'FIAT จากเควสต์ +3%' },
+  skin_scholar: { xpPct: 2, text: 'XP +2%' },
+  skin_pirate: { shopPct: 2, text: 'ส่วนลดร้านค้า 2%' },
   skin_thai: { townPct: 3, text: 'รายได้เมือง +3%' },
-  skin_paladin: { habitPct: 3, text: 'FIAT จากนิสัย +3%' },
-  skin_dark: { chestPct: 3, text: 'FIAT จากหีบรายวัน +3%' },
-  skin_nomad: { nospendPct: 5, text: 'รางวัลวันไม่ใช้เงิน +5%' },
-  skin_aviator: { questPct: 3, text: 'FIAT จากเควสต์ +3%' },
-  skin_arctic: { xpPct: 2, text: 'XP +2%' },
-  skin_hood: { shopPct: 2, text: 'ส่วนลดร้านค้า 2%' },
-  skin_alchemist: { townPct: 2, text: 'รายได้เมือง +2%' },
-  skin_hunter: { habitPct: 2, text: 'FIAT จากนิสัย +2%' },
+  skin_paladin: { habitPct: 5, text: 'FIAT จากนิสัย +5%' },
+  skin_dark: { chestPct: 5, text: 'FIAT จากหีบรายวัน +5%' },
+  skin_nomad: { nospendPct: 10, text: 'รางวัลวันไม่ใช้เงิน +10%' },
+  skin_aviator: { questPct: 5, text: 'FIAT จากเควสต์ +5%' },
+  skin_arctic: { xpPct: 3, text: 'XP +3%' },
+  skin_hood: { shopPct: 3, text: 'ส่วนลดร้านค้า 3%' },
+  skin_alchemist: { townPct: 5, text: 'รายได้เมือง +5%' },
+  skin_hunter: { habitPct: 3, text: 'FIAT จากนิสัย +3%' },
 }
 /** all perks of the outfits you own, added up */
 export function skinPerks(owned = {}) {

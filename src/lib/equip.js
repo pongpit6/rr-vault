@@ -151,6 +151,8 @@ export const saleChance = (ratio) => Math.min(0.35, 0.028 * Math.exp(-6 * (ratio
 export const saleHours = (ratio) => Math.round(1 / saleChance(ratio))
 export const verdictOf = (ratio) => (ratio <= 0.85 ? { t: 'ถูก', c: '#16a34a', note: 'ขายออกเร็ว' } : ratio <= 1.1 ? { t: 'พอดี', c: '#2563eb', note: 'ราคาตลาด' } : ratio <= 1.3 ? { t: 'แพง', c: '#d97706', note: 'อาจต้องรอหลายวัน' } : { t: 'แพงมาก', c: '#dc2626', note: 'โอกาสขายออกน้อย' })
 export const BUYERS = ['ไลอ้อน นักดาบพเนจร', 'มีรา นักธนูหน้าใหม่', 'ทอร์ก ช่างตีเหล็กต่างเมือง', 'เซรีน นักเวทฝึกหัด', 'บาโร พ่อค้าของเก่า', 'นีน่า นักสำรวจถ้ำ', 'กัส ทหารรับจ้าง', 'ลิลลี่ นักสะสมของหายาก']
+/** a buyer's PixelLab portrait (public/sprites/buyer_<index>.png, 32px) */
+export const buyerArt = (name) => { const i = BUYERS.indexOf(name); return i >= 0 ? `./sprites/buyer_${i}.png` : null }
 /** run the stall up to now: each listing rolls once per full hour since it was last checked (mutates eq); returns sales */
 export function marketTick(eq, now = Date.now(), rnd = Math.random) {
   const sold = []
