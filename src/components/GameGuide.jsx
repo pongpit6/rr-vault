@@ -6,10 +6,10 @@ import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
 import { ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
-import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV } from '../lib/town'
+import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV, GEM_TO_FIAT } from '../lib/town'
 import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT, LEGEND_STAMINA } from '../lib/prosperity'
 import { LIFE_BUFF, AREAS, PART_NAME } from '../lib/growth'
-import { PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS } from '../lib/party'
+import { PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS, SHOP } from '../lib/party'
 import { ABILITY, CARD_MAX, CARD_DROP, GLOW_CARD, SELL_RATE } from '../lib/cards'
 import { MASTERY, MASTERY_FX, MASTERY_NAME, WQ_SLOTS, WQ_SLOT_NAME, WQ_ITEMS, WQ_FIAT, WHEEL, wheelOdds, AUTO_WIN, REWARD_NAME, rewardText } from '../lib/npcQuest'
 import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
@@ -99,7 +99,8 @@ export const GUIDE = [
     </> },
     { id: 'pets', h: 'สัตว์เลี้ยง', kw: 'pet', body: () => <>
       <P>ความสามารถจะมีผลเฉพาะสัตว์เลี้ยงที่พาออกเดินทางด้วย ขั้น 2 (นิสัย 30 วัน) ×{PET_STAGE_MULT[1]} · ขั้น 3 (100 วัน) ×{PET_STAGE_MULT[2]}</P>
-      <Tbl head={['ความสามารถ', 'ขั้น 1']} rows={Object.values(PET_PERK).map((p) => [p.name, p.what(p.base)])} />
+      <Tbl head={['สัตว์เลี้ยง', 'ราคา', 'ขั้น 1']} rows={Object.entries(PET_PERK).map(([id, p]) => { const it = SHOP.find((x) => x.id === id); return [`${it?.name || 'จิ้งจอกมิ้นต์'} · ${p.name}`, it ? `${(it.price * GEM_TO_FIAT).toLocaleString()} FIAT` : 'ฟรี', p.what(p.base)] })} />
+      <P>ตัวที่ราคาสูงกว่าช่วยได้มากกว่า ราคาจริงในร้านขยับตามเงินเฟ้อของเมืองและส่วนลด</P>
     </> },
   ] },
   { id: 'gear', title: 'อุปกรณ์และของช่วย', icon: 'Shield', sections: [
