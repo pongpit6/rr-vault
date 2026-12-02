@@ -17,14 +17,14 @@ export function lsLevel(xp = 0) {
 
 /** routines: what an action yields (item → chance), the real habit that doubles its XP, its perk per level, where it is shown */
 export const ROUTINES = [
-  { id: 'smith', name: 'ฝึกตีดาบ / ตีเหล็ก', prop: 'anvil', scene: null, habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['eqshard', 0.15]], per: 5 / 9, perk: (v) => `ตีบวกและตีขึ้นขั้นอุปกรณ์สำเร็จ +${v}%` },
-  { id: 'farm', name: 'ทำไร่นา', prop: 'crop', scene: 'meadow', habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['herb', 0.45], ['fruit', 0.35]], per: 5 / 9, perk: (v) => `วัสดุดรอป +${v}%` },
-  { id: 'garden', name: 'ทำสวน', prop: 'sapling', scene: 'forest', habit: 'nospend', habitName: 'วันไม่ใช้เงิน', out: [['wood', 0.45], ['fiber', 0.35]], per: 3 / 9, perk: (v) => `รายได้เมือง +${v}%` },
-  { id: 'mine', name: 'ขุดเหมือง', prop: 'ore', scene: 'mine', habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['stone', 0.5], ['iron', 0.25], ['crystal', 0.05], ['mcrystal', 0.02]], per: 5 / 9, perk: (v) => `ผลึกเวทดรอป +${v}%` },
-  { id: 'cook', name: 'ทำอาหาร', prop: 'pot', scene: null, habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['meal', 1]], per: 4 / 9, base: 2, perk: (v) => `อาหาร 1 จาน = พลัง +${v}% ใน 1 การล่า` },
-  { id: 'train', name: 'ฝึกยิงธนู / ฝึกเวท', prop: 'target', scene: 'desert', habit: 'read', habitName: 'อ่านหนังสือ', out: [], per: 3 / 9, perk: (v) => `สกิลทำงาน +${v}%` },
-  { id: 'pray', name: 'สวดมนต์ / สมาธิ', prop: 'altar', scene: 'snow', habit: 'meditate', habitName: 'นั่งสมาธิ', out: [], per: 2 / 9, floor: true, perk: (v) => `มานา +${v}` },
-  { id: 'study', name: 'อ่านคัมภีร์', prop: 'lectern', scene: 'shadow', habit: 'vocab', habitName: 'ท่องศัพท์', out: [['ink', 0.04]], per: 5 / 9, perk: (v) => `EXP การล่า +${v}%` },
+  { id: 'smith', name: 'ฝึกตีดาบ / ตีเหล็ก', prop: 'anvil', scene: 'ws_smith', habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['eqshard', 0.15]], per: 5 / 9, perk: (v) => `ตีบวกและตีขึ้นขั้นอุปกรณ์สำเร็จ +${v}%` },
+  { id: 'farm', name: 'ทำไร่นา', prop: 'crop', scene: 'ws_farm', habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['herb', 0.45], ['fruit', 0.35]], per: 5 / 9, perk: (v) => `วัสดุดรอป +${v}%` },
+  { id: 'garden', name: 'ทำสวน', prop: 'sapling', scene: 'ws_garden', habit: 'nospend', habitName: 'วันไม่ใช้เงิน', out: [['wood', 0.45], ['fiber', 0.35]], per: 3 / 9, perk: (v) => `รายได้เมือง +${v}%` },
+  { id: 'mine', name: 'ขุดเหมือง', prop: 'ore', scene: 'ws_mine', habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['stone', 0.5], ['iron', 0.25], ['crystal', 0.05], ['mcrystal', 0.02]], per: 5 / 9, perk: (v) => `ผลึกเวทดรอป +${v}%` },
+  { id: 'cook', name: 'ทำอาหาร', prop: 'pot', scene: 'ws_cook', habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['meal', 1]], per: 4 / 9, base: 2, perk: (v) => `อาหาร 1 จาน = พลัง +${v}% ใน 1 การล่า` },
+  { id: 'train', name: 'ฝึกยิงธนู / ฝึกเวท', prop: 'target', scene: 'ws_train', habit: 'read', habitName: 'อ่านหนังสือ', out: [], per: 3 / 9, perk: (v) => `สกิลทำงาน +${v}%` },
+  { id: 'pray', name: 'สวดมนต์ / สมาธิ', prop: 'altar', scene: 'ws_pray', habit: 'meditate', habitName: 'นั่งสมาธิ', out: [], per: 2 / 9, floor: true, perk: (v) => `มานา +${v}` },
+  { id: 'study', name: 'อ่านคัมภีร์', prop: 'lectern', scene: 'ws_study', habit: 'vocab', habitName: 'ท่องศัพท์', out: [['ink', 0.04]], per: 5 / 9, perk: (v) => `EXP การล่า +${v}%` },
 ]
 export const ROUTINE_BY_ID = Object.fromEntries(ROUTINES.map((r) => [r.id, r]))
 /** the perk value of a routine at a level: nothing at level 1, the full value at level 10 (cook: power of one meal, 2% to start) */

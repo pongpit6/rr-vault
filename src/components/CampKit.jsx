@@ -13,6 +13,61 @@ const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
 /** frames of the PixelLab sit-down loops (64×64 strips) */
 const SIT = { hero: 5, healer: 5, mage: 5, ranger: 5 }
+/* the work scenes (PixelLab, one per routine, 4 times of day): feet row (of 120) and the spots that move.
+   fx: [type, x, y, size/extra] with x, y as fractions of the picture. glow = lamp/fire/crystal light, spark = rising embers,
+   smoke = rising puffs, twinkle = crystal glints, dust = motes in a light beam, shimmer = light on water.
+   amb: [PixelLab ambient sprite, count, size, motion, times of day] */
+export const WS = {
+  mine: { ground: 101, fx: [['glow', 0.14, 0.42, 16, '#fbbf24'], ['glow', 0.755, 0.43, 16, '#fbbf24'], ['glow', 0.955, 0.43, 16, '#fbbf24'], ['twinkle', 0.68, 0.24], ['twinkle', 0.92, 0.12], ['twinkle', 0.47, 0.61], ['twinkle', 0.02, 0.7], ['glow', 0.68, 0.26, 14, '#7dd3fc'], ['glow', 0.47, 0.62, 12, '#7dd3fc'], ['shimmer', 0.33, 0.5, 0.05], ['shimmer', 0.3, 0.6, 0.06]], amb: [['am_bird', 2, 18, 'fly', 'md'], ['am_bat', 2, 16, 'fly', 'en'], ['am_firefly', 4, 12, 'flutter', 'n']] },
+  train: { ground: 101, fx: [['glow', 0.46, 0.27, 40, '#38bdf8'], ['glow', 0.34, 0.35, 20, '#38bdf8'], ['glow', 0.585, 0.36, 20, '#38bdf8'], ['twinkle', 0.46, 0.18], ['twinkle', 0.5, 0.36], ['twinkle', 0.36, 0.3], ['glow', 0.15, 0.46, 14, '#fbbf24'], ['glow', 0.855, 0.32, 14, '#fbbf24']], amb: [['am_bird', 2, 18, 'fly', 'md'], ['am_butterfly', 2, 15, 'flutter', 'd'], ['am_firefly', 5, 12, 'flutter', 'n']] },
+  pray: { ground: 101, fx: [['glow', 0.07, 0.36, 14, '#fbbf24'], ['glow', 0.265, 0.37, 14, '#fbbf24'], ['glow', 0.07, 0.66, 14, '#fbbf24'], ['glow', 0.765, 0.52, 14, '#fbbf24'], ['shimmer', 0.8, 0.66, 0.08], ['shimmer', 0.9, 0.69, 0.06], ['shimmer', 0.59, 0.47, 0.03]], amb: [['am_petal', 6, 12, 'fall', 'mde'], ['am_butterfly', 2, 15, 'flutter', 'md'], ['am_dragonfly', 1, 16, 'fly', 'de'], ['am_firefly', 6, 12, 'flutter', 'n']] },
+  study: { ground: 102, indoor: true, fx: [['glow', 0.3, 0.26, 18, '#fbbf24'], ['glow', 0.69, 0.26, 18, '#fbbf24'], ['glow', 0.765, 0.44, 10, '#fde68a'], ['glow', 0.79, 0.42, 10, '#fde68a'], ['glow', 0.965, 0.53, 16, '#60a5fa'], ['twinkle', 0.965, 0.5], ['dust', 0.33, 0.35, 0.14], ['dust', 0.4, 0.5, 0.12]], amb: [['am_moth', 1, 12, 'flutter', 'en']] },
+  smith: { ground: 98, fx: [['glow', 0.84, 0.62, 30, '#f97316'], ['spark', 0.84, 0.6], ['smoke', 0.89, 0.07], ['glow', 0.955, 0.4, 14, '#fbbf24'], ['shimmer', 0.24, 0.66, 0.06], ['shimmer', 0.585, 0.6, 0.01]], amb: [['am_bird', 2, 18, 'fly', 'md'], ['am_chicken', 1, 16, 'walk', 'md'], ['am_ember', 3, 10, 'rise', 'mden'], ['am_firefly', 4, 12, 'flutter', 'n']] },
+  farm: { ground: 96, fx: [['shimmer', 0.42, 0.55, 0.1], ['shimmer', 0.5, 0.6, 0.1], ['shimmer', 0.38, 0.62, 0.08], ['glow', 0.1, 0.5, 12, '#fbbf24']], amb: [['am_butterfly', 3, 15, 'flutter', 'md'], ['am_bird', 2, 18, 'fly', 'md'], ['am_dragonfly', 2, 16, 'fly', 'de'], ['am_duck', 1, 16, 'walk', 'md'], ['am_firefly', 8, 12, 'flutter', 'n']] },
+  garden: { ground: 101, fx: [['shimmer', 0.11, 0.66, 0.03], ['glow', 0.82, 0.58, 12, '#fde68a']], amb: [['am_butterfly', 4, 15, 'flutter', 'md'], ['am_bee', 3, 11, 'flutter', 'd'], ['am_leaf', 4, 12, 'fall', 'mde'], ['am_bird', 1, 18, 'fly', 'md'], ['am_firefly', 8, 12, 'flutter', 'n']] },
+  cook: { ground: 101, fx: [['glow', 0.13, 0.48, 26, '#f97316'], ['spark', 0.13, 0.45], ['smoke', 0.085, 0.2], ['glow', 0.255, 0.42, 14, '#fbbf24'], ['glow', 0.945, 0.42, 14, '#fbbf24']], amb: [['am_butterfly', 2, 15, 'flutter', 'md'], ['am_bird', 2, 18, 'fly', 'md'], ['am_cat', 1, 16, 'walk', 'mde'], ['am_firefly', 6, 12, 'flutter', 'n']] },
+}
+const PH = { morning: 'm', day: 'd', evening: 'e', night: 'n' }
+
+/** a backdrop picture placed like the hunt: feet row `ground` (of 120) sits on the scene's ground line */
+const bgTop = (ground) => GY - 2 * ground
+/** code effects of a work scene (only light, sparks, smoke, glints: the objects are PixelLab art) */
+function SceneFx({ ws, tod, top }) {
+  const pos = (x, y) => ({ left: `${x * 100}%`, top: `${((top + y * 240) / H) * 100}%` })
+  const night = tod === 'night' || tod === 'evening'
+  return (
+    <>
+      {ws.fx.map(([t, x, y, a, c], i) => {
+        if (t === 'glow') { const d = (a / W) * 100 * (night ? 1.6 : 1); return <span key={i} className="ws-glow" style={{ ...pos(x, y), width: `${d}%`, aspectRatio: '1', background: `radial-gradient(circle, ${c}${night ? 'cc' : '77'}, transparent 70%)`, animationDelay: `${(i % 5) * 0.37}s` }} /> }
+        if (t === 'spark') return Array.from({ length: 6 }, (_, j) => <span key={`${i}-${j}`} className="ws-spark" style={{ ...pos(x + (j - 2.5) * 0.006, y), background: j % 2 ? '#fde047' : '#fb923c', '--dx': `${(j - 2.5) * 3}px`, animationDelay: `${j * 0.21}s` }} />)
+        if (t === 'smoke') return Array.from({ length: 4 }, (_, j) => <span key={`${i}-${j}`} className="ws-smoke" style={{ ...pos(x, y), animationDelay: `${j * 0.9}s` }} />)
+        if (t === 'twinkle') return <span key={i} className="ws-twinkle" style={{ ...pos(x, y), animationDelay: `${(i % 7) * 0.31}s` }} />
+        if (t === 'dust') return Array.from({ length: 8 }, (_, j) => <span key={`${i}-${j}`} className="ws-dust" style={{ ...pos(x + ((j * 37) % 100) / 100 * a, y + ((j * 53) % 100) / 100 * a), animationDelay: `${j * 0.5}s` }} />)
+        if (t === 'shimmer') return <span key={i} className="ws-shimmer" style={{ ...pos(x, y), width: `${a * 100}%`, animationDelay: `${(i % 4) * 0.6}s` }} />
+        return null
+      })}
+    </>
+  )
+}
+/** PixelLab ambient creatures moved by time (the same sprites as the hunt maps) */
+function Ambient({ list, tod, now }) {
+  const t = now / 1000, out = []
+  for (const [sp, n, size, mo, ph] of list) {
+    if (ph && !ph.includes(PH[tod])) continue
+    for (let i = 0; i < n; i++) {
+      const k = i * 1.7 + sp.length
+      let x = 0, y = 0, flip = false
+      if (mo === 'fly') { x = ((t * 22 + i * 157 + sp.length * 31) % 480) - 40; y = 20 + ((i * 29) % 40) + Math.sin(t * 1.3 + k) * 5 }
+      else if (mo === 'flutter') { x = 40 + ((i * 97 + sp.length * 13) % 320) + Math.sin(t * 0.6 + k) * 24; y = 70 + ((i * 41) % 70) + Math.sin(t * 1.7 + k) * 8; flip = Math.cos(t * 0.6 + k) < 0 }
+      else if (mo === 'fall') { x = 30 + ((i * 89) % 340) + Math.sin(t * 0.9 + k) * 12; y = ((t * 16 + i * 47) % 200) - 20 }
+      else if (mo === 'rise') { x = 330 + ((i * 13) % 20) + Math.sin(t * 2 + k) * 4; y = 150 - ((t * 14 + i * 31) % 90) }
+      else if (mo === 'walk') { const span = 120, p = ((t * 6 + i * 60) % (2 * span)); x = 60 + (p < span ? p : 2 * span - p); y = GY - size + 2; flip = p >= span }
+      out.push(<img key={`${sp}-${i}`} src={`./sprites/${sp}.png`} alt="" className="absolute pointer-events-none" style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(size / W) * 100}%`, imageRendering: 'pixelated', transform: flip ? 'scaleX(-1)' : undefined }} />)
+    }
+  }
+  return <>{out}</>
+}
+
 const useNow = (ms) => { const [t, setT] = useState(Date.now()); useEffect(() => { const iv = setInterval(() => setT(Date.now()), ms); return () => clearInterval(iv) }, [ms]); return t }
 
 /** an animated 64px-strip sprite, sized to h (px of the 400×180 scene, scaled with the scene) */
@@ -35,8 +90,10 @@ export function CampScene({ rpg, mapId, view = null, onView }) {
   const now = useNow(120), tod = todOf().id, camp = rpg.camp
   const members = rpg.party.filter((p) => p.joined)
   const R = view && ROUTINE_BY_ID[camp.work?.[view]]
-  const bg = R?.scene || mapId
-  const ground = MAP_GROUND[bg] || 100, top = GY - 2 * ground
+  const ws = R && WS[R.id]
+  const bg = ws ? `ws_${R.id}` : mapId
+  const ground = ws ? ws.ground : MAP_GROUND[bg] || 100, top = bgTop(ground)
+  const crew = R ? members.filter((p) => camp.work?.[p.id] === R.id) : []
   const pose = (p) => {
     const rid = camp.work?.[p.id]
     if (rid) return 'work'
@@ -55,13 +112,13 @@ export function CampScene({ rpg, mapId, view = null, onView }) {
   const sleepers = members.filter((p) => pose(p) === 'sleep').length
   return (
     <div className="relative w-full overflow-hidden" style={{ aspectRatio: `${W} / ${H}`, background: '#bae6fd' }} data-testid="camp-scene" data-tod={tod}>
-      <img src={`./sprites/${phaseArt(`map_${bg}`, tod)}.png`} alt="" className="absolute left-0 w-full" style={{ top: `${(top / H) * 100}%`, height: `${(240 / H) * 100}%`, imageRendering: 'pixelated' }} />
-      {tod === 'night' && <div className="absolute inset-0 bg-indigo-950/25 pointer-events-none" />}
+      <img src={`./sprites/${phaseArt(ws ? bg : `map_${bg}`, tod)}.png`} alt="" className="absolute left-0 w-full" style={{ top: `${(top / H) * 100}%`, height: `${(240 / H) * 100}%`, imageRendering: 'pixelated' }} />
+      {tod === 'night' && !ws && <div className="absolute inset-0 bg-indigo-950/25 pointer-events-none" />}
+      {ws && <><SceneFx ws={ws} tod={tod} top={top} /><Ambient list={ws.amb} tod={tod} now={now} /></>}
       {R ? (
         <>
-          <Prop k={R.prop} x={150} h={50} now={now} />
-          <Member p={members.find((p) => p.id === view)} x={230} flip />
-          <div className="absolute left-2 bottom-2 text-[10px] bg-white/85 px-1.5 py-0.5">{members.find((p) => p.id === view)?.name} · {R.name}</div>
+          {crew.map((p, i) => <Member key={p.id} p={p} x={150 + i * 46} />)}
+          <div className="absolute left-2 bottom-2 text-[10px] bg-white/85 px-1.5 py-0.5" data-testid="camp-work-title">{crew.map((p) => p.name).join(' · ')} · {R.name}</div>
           <button className="absolute right-2 bottom-2 text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" onClick={() => onView?.(null)} data-testid="camp-back">← กลับแคมป์</button>
         </>
       ) : (
@@ -70,6 +127,8 @@ export function CampScene({ rpg, mapId, view = null, onView }) {
           {sleepers > 0 && <div className="absolute text-[11px] font-bold text-white drop-shadow animate-pulse" style={{ left: '22%', bottom: '58%' }}>Z z z</div>}
           <Prop k="bench" x={150} h={40} now={now} />
           <Prop k="fire" x={200} h={26} now={now} anim={7} />
+          <Ambient list={[['am_butterfly', 2, 15, 'flutter', 'md'], ['am_bird', 1, 18, 'fly', 'md'], ['am_firefly', 6, 12, 'flutter', 'en'], ['am_moth', 1, 12, 'flutter', 'n']]} tod={tod} now={now} />
+          {Array.from({ length: 5 }, (_, j) => <span key={j} className="ws-spark" style={{ left: `${((198 + (j - 2) * 2) / W) * 100}%`, top: `${((GY - 14) / H) * 100}%`, background: j % 2 ? '#fde047' : '#fb923c', '--dx': `${(j - 2) * 3}px`, animationDelay: `${j * 0.27}s` }} />)}
           {tod !== 'day' && <div className="absolute rounded-full pointer-events-none" style={{ left: '42%', bottom: '2%', width: '16%', aspectRatio: '1', background: 'radial-gradient(circle, rgba(251,191,36,.35), transparent 70%)' }} />}
           {members.map((p, i) => {
             const rid = camp.work?.[p.id], x = rid ? 270 + i * 34 : [140, 168, 235, 258][i]

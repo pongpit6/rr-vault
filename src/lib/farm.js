@@ -484,6 +484,7 @@ export function matUse(k) {
   for (const r of RECIPES) if (r.need[k]) out.push(r.name)
   if (k === 'page' || k === 'ink' || k === 'star') out.push('อัปสกิลขั้น 4–5')
   if (k === 'mcrystal') out.push('ตีบวกอุปกรณ์ +1 ถึง +10')
+  if (k === 'herb' || k === 'fruit') out.push('ทำอาหารในแคมป์ (1 ชิ้น = 1 จาน)')
   if (k === 'shard') return `รวม ${SHARDS_PER_GOLD} เศษเป็น 1 GOLD (ขายไม่ได้)`
   return out.length ? `ใช้ทำ: ${[...new Set(out)].join(', ')}` : 'ขายร้านได้'
 }

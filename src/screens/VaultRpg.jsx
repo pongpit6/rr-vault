@@ -575,6 +575,8 @@ const achGroup = (a) => a.group || (a.habit ? 'habit' : 'money')
 const thDateTime = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' }) }
 function AchIcon({ a, on, size = 18 }) {
   if (!on) return <Lock size={size - 3} />
+  // equipment and camp trophies use their own PixelLab sprites (not in the icon atlas)
+  if (a.px && /^(eq_|camp_)/.test(a.px)) return <img src={`./sprites/${a.px.startsWith('eq_') ? 'eq/' : ''}${a.px}.png`} alt="" width={size + 6} height={size + 6} style={{ imageRendering: 'pixelated' }} />
   return a.px ? <PxIcon name={a.px} size={size + 6} /> : <Icon name={a.icon} size={size} />
 }
 function Achievements({ list }) {
