@@ -4,7 +4,7 @@ import { Check, Plus, Moon, Sun, Play, Pause, RotateCcw, BookOpen, Trash2, Utens
 import { Sheet, Button } from './ui'
 import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
-import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf } from '../lib/habits'
+import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf, mealsOf, EX_STREAK_MIN } from '../lib/habits'
 import VocabSheet from './VocabKit'
 import { sfx, bell } from '../lib/sfx'
 import { todayISO } from '../lib/format'
@@ -33,8 +33,9 @@ export function HabitRow({ h, H, rpg, big = false }) {
     case 'exercise': {
       const ex = H.dayOf().exercise || {}
       const sets = MOVES.reduce((a, m) => a + Math.min(SETS, ex[m.id] || 0), 0)
-      status = ex.rest ? 'วันพัก (ไม่มีรางวัล)' : sets ? `${sets}/${SETS * MOVES.length} เซ็ต` : `วิดพื้น · สควอท · ซิทอัพ ${SETS}×${REPS}`
-      if (!done && !ex.rest) action = <MiniBtn onClick={quick(() => H.allSets(), '💪 ทำครบทุกท่าแล้ว!')} label="ทำครบ" color={h.color} testid="q-exercise" />
+      const exPct = Math.round((sets / (SETS * MOVES.length)) * 100)
+      status = ex.rest ? 'วันพัก (ไม่มีรางวัล)' : ex.done ? `จบวันนี้แล้ว · ${exPct}%${exPct < EX_STREAK_MIN * 100 ? ' (ไม่นับ streak)' : ''}` : sets ? `${sets}/${SETS * MOVES.length} เซ็ต` : `วิดพื้น · สควอท · ซิทอัพ ${SETS}×${REPS}`
+      if (!done && !ex.rest && !ex.done) action = <MiniBtn onClick={quick(() => H.allSets(), '💪 ทำครบทุกท่าแล้ว!')} label="ทำครบ" color={h.color} testid="q-exercise" />
       break
     }
     case 'meditate': status = H.dayOf().meditate ? `วันนี้ ${H.dayOf().meditate} นาที` : 'อย่างน้อย 5 นาที'; break
@@ -50,7 +51,7 @@ export function HabitRow({ h, H, rpg, big = false }) {
     }
     case 'nocarb': {
       const f = fastingOf(H.lastMeal, H.fastHours)
-      status = f ? `อดมาแล้ว ${Math.floor(f.since)} ชม.${f.done ? ' · ครบแล้ว' : ` · กินได้ ${tTime(f.next.toISOString())}`}` : 'กดเมื่อวันนี้ไม่กินแป้งเลย'
+      status = H.eating ? `กำลังกิน · เริ่ม ${tTime(H.eating)}` : f ? `อดมาแล้ว ${Math.floor(f.since)} ชม.${f.done ? ' · ครบแล้ว' : ` · กินได้ ${tTime(f.next.toISOString())}`}` : 'กดเมื่อวันนี้ไม่กินแป้งเลย'
       if (!done) action = <MiniBtn onClick={quick(() => H.toggleNoCarb(), '🥗 ไม่กินแป้ง/น้ำตาล สุดยอด!')} label="ไม่กิน" color={h.color} testid="q-nocarb" />
       break
     }
@@ -283,9 +284,18 @@ function Shelf({ books }) {
 /* ---- exercise ---- */
 function ExerciseSheet({ H }) {
   const ex = H.dayOf().exercise || {}
-  const sets = MOVES.reduce((a, m) => a + Math.min(SETS, ex[m.id] || 0), 0)
+  const sets = MOVES.reduce((a, m) => a + Math.min(SETS, ex[m.id] || 0), 0), all = SETS * MOVES.length
+  const pct = Math.round((sets / all) * 100), lock = !!ex.done
   return (
     <>
+      {lock && (
+        <div className={`px-inner p-3 flex items-center gap-3 ${pct >= EX_STREAK_MIN * 100 ? 'bg-emerald-50' : 'bg-amber-50'}`} data-testid="ex-finished">
+          <Emo k="hb_exercise" e="💪" size={28} />
+          <div className="flex-1 text-sm"><b>จบวันนี้แล้ว · {sets}/{all} เซ็ต ({pct}%)</b>
+            <div className="text-[11px] text-slate-600">{pct >= 100 ? 'ครบทุกท่า ได้รางวัลเต็ม' : `ได้รางวัล ${pct}% ของเต็ม · ${pct >= EX_STREAK_MIN * 100 ? 'นับต่อ streak' : `ไม่นับ streak (ต้องทำ ${EX_STREAK_MIN * 100}% ขึ้นไป)`}`}</div></div>
+          <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => H.finishExercise()} data-testid="ex-edit">แก้ไข</Button>
+        </div>
+      )}
       <div className="text-xs text-slate-500">กดทีละเซ็ตเมื่อทำเสร็จ ({SETS} เซ็ต × {REPS} ครั้ง) ทำบางส่วนได้รางวัลบางส่วน ทำครบได้เต็ม · ไม่จำกัดเวลา</div>
       {MOVES.map((m) => (
         <div key={m.id} className="px-inner p-3 flex items-center gap-3" data-testid={`move-${m.id}`}>
@@ -295,14 +305,19 @@ function ExerciseSheet({ H }) {
             <div className="flex gap-1.5 mt-1.5">
               {Array.from({ length: SETS }, (_, i) => {
                 const on = (ex[m.id] || 0) > i
-                return <button key={i} onClick={() => { H.setSets(m.id, on && (ex[m.id] || 0) === i + 1 ? i : i + 1); sfx('click') }} className="flex-1 h-9 text-xs font-bold border-2" style={{ background: on ? '#f97316' : 'transparent', color: on ? '#fff' : '#94a3b8', borderColor: on ? '#c2410c' : 'rgba(148,163,184,.4)' }} aria-label={`${m.name} เซ็ต ${i + 1}`}>{on ? '✓' : i + 1}</button>
+                return <button key={i} disabled={lock} onClick={() => { H.setSets(m.id, on && (ex[m.id] || 0) === i + 1 ? i : i + 1); sfx('click') }} className="flex-1 h-9 text-xs font-bold border-2" style={{ background: on ? '#f97316' : 'transparent', color: on ? '#fff' : '#94a3b8', borderColor: on ? '#c2410c' : 'rgba(148,163,184,.4)' }} aria-label={`${m.name} เซ็ต ${i + 1}`}>{on ? '✓' : i + 1}</button>
               })}
             </div>
           </div>
         </div>
       ))}
+      {!lock && !ex.rest && sets > 0 && sets < all && (
+        <Button variant="ghost" className="w-full" onClick={() => { H.finishExercise(); sfx('coin') }} data-testid="ex-finish">
+          <Check size={16} /> จบวันนี้แค่นี้ ({pct}%{pct >= EX_STREAK_MIN * 100 ? ' · นับ streak' : ' · ยังไม่นับ streak'})
+        </Button>
+      )}
       <div className="flex gap-2">
-        <Button className="flex-1" onClick={() => { H.allSets(); sfx('levelup') }} disabled={sets >= SETS * MOVES.length} data-testid="ex-all"><Check size={16} /> ทำครบทุกท่า</Button>
+        <Button className="flex-1" onClick={() => { H.allSets(); sfx('levelup') }} disabled={lock || sets >= all} data-testid="ex-all"><Check size={16} /> ทำครบทุกท่า</Button>
         <Button variant="ghost" className="flex-1" onClick={() => H.restDay()} data-testid="ex-rest">{ex.rest ? 'ยกเลิกวันพัก' : '😌 วันนี้พัก'}</Button>
       </div>
       {ex.rest && <div className="text-xs text-slate-500 text-center">วันพักไม่ได้รางวัล และไม่นับ streak แต่ร่างกายก็ต้องการพักบ้าง</div>}
@@ -418,36 +433,82 @@ function NoCarbSheet({ H }) {
         <div className="flex items-center justify-between"><div className="font-semibold text-sm">⏱️ IF · อดอาหารเป็นช่วง</div>
           <select className="field !py-1 !w-auto text-xs" value={H.fastHours} onChange={(e) => H.setFastHours(+e.target.value)}>{[12, 14, 16, 18, 20].map((n) => <option key={n} value={n}>{n}:{24 - n}</option>)}</select>
         </div>
-        {f ? (
+        {H.eating ? (
+          <div className="space-y-2" data-testid="eating-now">
+            <div className="text-sm"><Utensils size={14} className="inline -mt-0.5 mr-1" />กำลังกิน · เริ่ม <b>{tTime(H.eating)}</b> (ผ่านไป <b className="num">{Math.max(0, Math.round((Date.now() - new Date(H.eating)) / 60000))} นาที</b>)</div>
+            {Date.now() - new Date(H.eating) > 3 * 3600000 && <div className="text-xs text-amber-700">ลืมกดกินเสร็จหรือเปล่า? ใส่เวลาที่กินเสร็จจริงด้านล่างได้</div>}
+            <Button className="w-full !py-2" onClick={() => { H.finishMeal(); sfx("coin") }} data-testid="meal-finish"><Check size={15} /> กินเสร็จแล้ว</Button>
+            <FinishAt H={H} />
+            <button className="w-full text-xs ui-link" onClick={() => H.cancelMeal()} data-testid="meal-cancel">ยกเลิก (กดเริ่มผิด)</button>
+          </div>
+        ) : f ? (
           <>
             <div className="text-sm">มื้อล่าสุด <b>{tTime(H.lastMeal)}</b> ({tDate(new Date(H.lastMeal).toLocaleDateString('sv-SE'))}) · อดมาแล้ว <b className="num">{hrs(f.since)}</b></div>
             <div className="px-hp"><div style={{ width: `${f.pct * 100}%`, background: '#16a34a' }} /></div>
             <div className="text-xs text-slate-500">{f.done ? '✅ ครบช่วงอดแล้ว กินได้' : `กินมื้อถัดไปได้ตอน ${tTime(f.next.toISOString())} (อีก ${hrs((f.next - Date.now()) / 3600000)})`}</div>
           </>
-        ) : <div className="text-xs text-slate-500">กด "เพิ่งกินเสร็จ" หลังมื้อสุดท้าย แอปจะนับเวลาอดให้</div>}
-        <Button variant="ghost" className="w-full !py-2" onClick={() => { H.ateNow(); sfx('click') }} data-testid="ate-now"><Utensils size={15} /> เพิ่งกินเสร็จ</Button>
-        <MealLater H={H} />
-        {(d.meals || []).length > 0 && <div className="text-[11px] text-slate-500">มื้อวันนี้: {(d.meals || []).map(tTime).join(' · ')}</div>}
+        ) : <div className="text-xs text-slate-500">กด "เริ่มกิน" ตอนเริ่มมื้อ และ "กินเสร็จ" ตอนอิ่ม แอปจะนับเวลาอดและเวลากินให้</div>}
+        {!H.eating && <Button className="w-full !py-2" onClick={() => { H.startMeal(); sfx('click') }} data-testid="meal-start"><Utensils size={15} /> เริ่มกิน</Button>}
+        {!H.eating && <MealLater H={H} />}
+        <MealLog H={H} />
       </div>
     </>
   )
 }
 
-/** forgot to tap after a meal: log it with the real time (up to 7 days back) */
+const pad2 = (n) => String(n).padStart(2, '0')
+const localOf = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`
+
+/** forgot to tap: log a meal with its real start and end (up to 7 days back) */
 function MealLater({ H }) {
   const [open, setOpen] = useState(false)
-  const pad = (n) => String(n).padStart(2, '0')
-  const local = (dt) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`
-  const [at, setAt] = useState(() => local(new Date(Date.now() - 2 * 3600000)))
-  const min = local(new Date(Date.now() - BACKFILL_DAYS * 86400000)), max = local(new Date())
+  const [st, setSt] = useState(() => localOf(new Date(Date.now() - 2.5 * 3600000)))
+  const [en, setEn] = useState(() => localOf(new Date(Date.now() - 2 * 3600000)))
+  const min = localOf(new Date(Date.now() - BACKFILL_DAYS * 86400000)), max = localOf(new Date())
   if (!open) return <button className="w-full text-xs ui-link" onClick={() => setOpen(true)} data-testid="meal-later">ลืมกด? บันทึกมื้อย้อนหลัง</button>
-  const ok = at >= min && at <= max
+  const ok = st >= min && en <= max && st <= en
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="meal-later-form">
-      <span>กินไปตอน</span>
-      <input type="datetime-local" className="field !py-1.5 !w-auto" min={min} max={max} value={at} onChange={(e) => setAt(e.target.value)} />
-      <Button className="!py-1.5" disabled={!ok} onClick={() => { H.ateNow(new Date(at).toISOString()); sfx('click'); setOpen(false) }} data-testid="meal-later-save">บันทึก</Button>
-      {!ok && <span className="text-[11px] text-rose-600">ย้อนหลังได้ไม่เกิน {BACKFILL_DAYS} วัน และต้องไม่ใช่เวลาในอนาคต</span>}
+    <div className="space-y-1.5 text-sm" data-testid="meal-later-form">
+      <div className="flex flex-wrap items-center gap-2"><span className="w-14">เริ่มกิน</span><input type="datetime-local" className="field !py-1.5 !w-auto" min={min} max={max} value={st} onChange={(e) => setSt(e.target.value)} data-testid="meal-later-start" /></div>
+      <div className="flex flex-wrap items-center gap-2"><span className="w-14">กินเสร็จ</span><input type="datetime-local" className="field !py-1.5 !w-auto" min={min} max={max} value={en} onChange={(e) => setEn(e.target.value)} data-testid="meal-later-end" /></div>
+      <div className="flex items-center gap-2">
+        <Button className="!py-1.5" disabled={!ok} onClick={() => { H.addMeal(new Date(st).toISOString(), new Date(en).toISOString()); sfx('click'); setOpen(false) }} data-testid="meal-later-save">บันทึก</Button>
+        <button className="text-xs ui-link" onClick={() => setOpen(false)}>ยกเลิก</button>
+        {ok && <span className="text-[11px] text-slate-500">ใช้เวลากิน {Math.round((new Date(en) - new Date(st)) / 60000)} นาที</span>}
+      </div>
+      {!ok && <span className="text-[11px] text-rose-600">ย้อนหลังได้ไม่เกิน {BACKFILL_DAYS} วัน ไม่ใช่เวลาในอนาคต และเวลาเสร็จต้องไม่ก่อนเวลาเริ่ม</span>}
+    </div>
+  )
+}
+
+/** eating now but forgot to tap "done" right away: set when it really ended */
+function FinishAt({ H }) {
+  const [open, setOpen] = useState(false), [en, setEn] = useState(() => localOf(new Date()))
+  if (!open) return <button className="w-full text-xs ui-link" onClick={() => setOpen(true)} data-testid="meal-finish-at">กินเสร็จไปก่อนหน้านี้แล้ว? ใส่เวลาเสร็จ</button>
+  const ok = en >= localOf(new Date(H.eating)) && en <= localOf(new Date())
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span>กินเสร็จตอน</span><input type="datetime-local" className="field !py-1.5 !w-auto" value={en} onChange={(e) => setEn(e.target.value)} />
+      <Button className="!py-1.5" disabled={!ok} onClick={() => { H.finishMeal(new Date(en).toISOString()); setOpen(false) }} data-testid="meal-finish-at-save">บันทึก</Button>
+    </div>
+  )
+}
+
+/** the last 7 days of meals: time, how long it took, how long you fasted before it; tap × to remove one */
+function MealLog({ H }) {
+  const from = addDays(H.today, -BACKFILL_DAYS)
+  const list = mealsOf(H.days).filter((m) => m.date >= from).reverse()
+  if (!list.length) return null
+  return (
+    <div className="space-y-1" data-testid="meal-log">
+      <div className="text-[11px] font-semibold text-slate-600">มื้อย้อนหลัง {BACKFILL_DAYS} วัน</div>
+      {list.slice(0, 12).map((m) => (
+        <div key={`${m.date}-${m.i}-${m.end}`} className="flex items-center gap-2 text-[11px] text-slate-600" data-testid="meal-row">
+          <span className="w-16 shrink-0">{tDate(m.date)}</span>
+          <span className="flex-1">{m.start ? `${tTime(m.start)}–${tTime(m.end)} (${m.mins} นาที)` : `เสร็จ ${tTime(m.end)}`}{m.fastBefore != null && <> · อดมาก่อน <b className="num">{hrs(m.fastBefore)}</b></>}</span>
+          <button className="px-1 text-slate-400 hover:text-rose-600" onClick={() => H.removeMeal(m.date, m.i)} aria-label="ลบมื้อนี้" data-testid="meal-del">×</button>
+        </div>
+      ))}
     </div>
   )
 }

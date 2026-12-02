@@ -2,7 +2,7 @@
  * Growth: five life areas measured as "how much of the plan you kept" over the last 30 days (each goal capped at 100%,
  * rest days left out), and party members who grow for good as their area's lifetime milestones are reached.
  */
-import { doneOf, addDays } from './habits'
+import { doneOf, countsOf, addDays } from './habits'
 
 // default 30-day targets (days unless noted); scaled down by rest days
 export const AREA_TARGETS = { exercise: 12, nocarb: 15, read: 20, vocab: 15, meditate: 20, ontime: 20, nospend: 8, logged: 25 }
@@ -27,7 +27,7 @@ export function lifeStats({ days = {}, noSpend = {}, loggedDays = new Set(), sav
     const d = addDays(today, -i), day = { date: d, ...(days[d] || {}) }
     if (days[d] || noSpend[d] || loggedDays.has(d)) seen = true
     if (day.pause) { rest++; continue }
-    for (const id of ['exercise', 'nocarb', 'read', 'vocab', 'meditate']) if (doneOf(id, day) > 0) counts[id]++
+    for (const id of ['exercise', 'nocarb', 'read', 'vocab', 'meditate']) if (countsOf(id, day)) counts[id]++
     if (day.sleep?.onTime) counts.ontime++
     if (noSpend[d]) counts.nospend++
     if (loggedDays.has(d)) counts.logged++

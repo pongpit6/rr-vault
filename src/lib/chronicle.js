@@ -2,7 +2,7 @@
  * Month chronicle: what each month looked like, told as an RPG chapter, plus the monthly boss
  * (a challenge you pick yourself, set one step above last month).
  */
-import { doneOf, addDays } from './habits'
+import { doneOf, countsOf, addDays } from './habits'
 import { shiftMonth } from './format'
 
 const SAVE_T = ['saving', 'invest', 'reserve']
@@ -29,7 +29,7 @@ export function monthStats(mk, { txns = [], accounts = [], days = {}, noSpend = 
     let any = false
     for (const id of Object.keys(habit)) {
       if (id === 'ontime') { if (day.sleep?.onTime) habit.ontime++; continue }
-      if (doneOf(id, day) > 0) { habit[id]++; any = true }
+      if (countsOf(id, day)) { habit[id]++; any = true }
     }
     if (any) active++
     pages += day.read?.pages || 0; medMin += day.meditate || 0
