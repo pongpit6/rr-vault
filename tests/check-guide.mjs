@@ -76,6 +76,13 @@ try {
     const c2 = cmp.rollSupplies({ on: true, sup: 80, rec: { date: '2026-12-01', stam: 30, runs: 0 } }, '2026-12-02', 30, 0); ok(c2.sup === 90, 'supplies capped at 3 days') }
   { const f = { bag: { herb: 1 }, life: {} }; const a = cmp.doRoutine(f, 'healer', 'cook', { nocarb: true }); const b = cmp.doRoutine(f, 'healer', 'cook', {})
     ok(a.got.meal === 1 && f.meals === 1 && f.life.cook === 20 && b.idle && f.life.cook === 20, 'cooking uses an ingredient, doubles XP with the habit, idles without food') }
+  has('gear.market', `${eqm.STALL_SLOTS} ชิ้น`, `${eqm.STALL_FEE * 100}%`, `${eqm.saleHours(1)} ชม.`, `${Math.round(eqm.MERCHANT_WIN * 100)}%`)
+  ok(eqm.saleHours(1) >= 24 && eqm.saleHours(1) <= 48 && eqm.saleHours(0.8) < eqm.saleHours(1) && eqm.saleHours(1.5) > 24 * 7, `stall pace: appraisal ~1.5 days (${eqm.saleHours(1)}h), cheap faster, 150% over a week`)
+  { let ok5 = true, maxR = 0; for (let d = 1; d <= 28; d++) { const st = eqm.merchantStock(`2026-11-${String(d).padStart(2, '0')}`, farm.MAPS.slice(0, 3)); if (st.length < 2 || st.length > 5) ok5 = false; for (const x of st) maxR = Math.max(maxR, x.item.r); if (st.some((x) => x.price <= eqm.valueOf(x.item))) ok5 = false }
+    ok(ok5 && maxR <= 2, 'merchant: 2–5 items, Epic at most, above the appraisal') }
+  ok(eqm.merchantStock('2026-12-06', []).length === 0, 'merchant brings nothing without a 90% map')
+  { const eq = { stall: [{ item: { u: 'x', b: 'eq_meadow_sword', r: 0, o: [] }, price: 1, at: '2026-12-01T00:00:00Z', checked: '2026-12-01T00:00:00Z' }] }; const sold = eqm.marketTick(eq, new Date('2026-12-08T00:00:00Z').getTime(), () => 0)
+    ok(sold.length === 1 && eq.stall.length === 0 && eq.pend === Math.round(1 * (1 - eqm.STALL_FEE)), 'a stall sale pays price minus the fee') }
   has('collect.realm', ...rpgM.REALMS.map((r) => r.name))
 } finally { await s.close() }
 console.log(`check-guide: ${n - fails}/${n} ok`)

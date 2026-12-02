@@ -57,6 +57,8 @@ export const REALMS = [
 
 import { legacyLevel } from './levels'
 import { lifeFx, smithBonus, mealPct, rollSupplies, doRoutine, ROUTINE_BY_ID, CAMP_SUP_DAYS, lsLevel, ROUTINES } from './camp'
+import { newUid as newUidEq } from './equip'
+import { marketTick, merchantStock, MERCHANT_WIN, STALL_SLOTS, PRICE_MIN, PRICE_MAX, valueOf as eqValue, EQ_BAG_MAX } from './equip'
 import { eqFx, EQ_BY_ID, RARITY, canWear, slotsFor, rollOpt, rerollCost, upgradeCost, IMMORTAL, shopPrice, powerOf, eqPoints } from './equip'
 export { xpNeed, levelFromXp } from './levels'
 
@@ -137,6 +139,8 @@ export const ACHIEVEMENTS = [
   { id: 'ls10', name: 'ปรมาจารย์', desc: 'ทักษะชีวิตใดก็ได้ถึงเลเวล 10', px: 'camp_anvil', group: 'game' },
   { id: 'ls_all5', name: 'สารพัดช่าง', desc: 'ทักษะชีวิตครบ 8 อย่างถึงเลเวล 5', px: 'camp_pot', group: 'game' },
   { id: 'wheel_gold', name: 'โชคทองคำ', desc: 'วงล้อนำโชคหยุดที่ช่อง GOLD', px: 'em_gold', group: 'game' },
+  { id: 'market_sale', name: 'พ่อค้าหน้าใหม่', desc: 'ขายอุปกรณ์ที่แผงตลาดได้ชิ้นแรก', px: 'em_moneybag', group: 'game' },
+  { id: 'merchant_buy', name: 'ลูกค้าวันอาทิตย์', desc: 'ซื้ออุปกรณ์จากพ่อค้าวันอาทิตย์', px: 'em_handshake', group: 'game' },
   { id: 'story_full', name: 'นักเล่าตำนาน', desc: 'เปิดเรื่องราวครบ 3 บทของแผนที่ใดก็ได้', px: 'ScrollText', group: 'game' },
   // fortune
   { id: 'birth_set', name: 'รู้จักดวงตัวเอง', desc: 'ใส่ข้อมูลวันเกิดในเมนูดวงชะตา', px: 'ft_yinyang', group: 'fortune' },
@@ -399,6 +403,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     eq_first: (eqd.found || 0) > 0 || eqAll.length > 0, eq_epic: eqTop >= 2, eq_legend: eqTop >= 3, eq_immortal: eqTop >= 4, eq_fullset: fullSet >= 10,
     eq_book48: eqSeen >= 48, museum_hall: museumMap >= 12, camp_first: !!fm.camp?.since, ls5: lsTop >= 5, ls10: lsTop >= 10, ls_all5: ls5n >= 8,
     wheel_gold: Object.values(data.npcQuests || {}).some((x) => x?.spin?.k === 'gold'),
+    market_sale: (eqd.sales || []).length > 0, merchant_buy: (fm.eqShop?.bought || []).length > 0 || !!fm.eqBought,
     story_full: MAPS.some((m) => (fm.kills || {})[m.id] >= 15 && (fm.bossKills || {})[m.id] > 0),
     ...Object.fromEntries(COURSE_LANGS.flatMap((lang) => [1, 2, 3, 4].map((k) => [`deg_${lang}${k}`, (h?.path?.degree?.[lang] || 0) >= k]))),
     deg_doctor: COURSE_LANGS.every((l) => (h?.path?.degree?.[l] || 0) >= 4),
@@ -670,6 +675,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     fin, npcQuests, camp: { on: false, sup: 0, work: {}, ...(farm.camp || {}), cap: CAMP_SUP_DAYS * (energy?.stamina || 0), meals: farm.meals || 0, mealPct: mealPct(farm.life), skills: ROUTINES.map((r) => ({ ...r, xp: farm.life?.[r.id] || 0, ...lsLevel(farm.life?.[r.id] || 0) })) }, eq: { bag: [], worn: {}, shards: 0, museum: {}, auto: {}, ...(farm.eq || {}), points: eqPoints(farm), fx: eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id)) }, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
     outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
+    dailyLeft: Math.max(0, energy.stamina - used.runs), hourlyNextAt: Date.now() + (hourly.nextIn ?? 36e5), hourlyBank: hourly.bank,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank + (farm.camp?.sup || 0), manaLeft: Math.max(0, energy.mana - used.mana),
     inventory: portfolio.open, portfolioValue: portfolio.value,
     xp, xpParts, ...lv, title: title[1], titleEn: title[2], stats, bosses, quests, achievements, newlyUnlocked,
@@ -946,6 +952,12 @@ export function useRpg() {
         if (r === 'cook' && !(f.bag.herb > 0) && !(f.bag.fruit > 0)) continue // nothing to cook with: no stamina spent
         if (!spend()) break
         const w = doRoutine(f, m, r, rpg.traces)
+        if (w) { // this member's running tally since they started this routine (the camp card shows it)
+          const ws = { ...(f.camp.wses || {}) }, cur = ws[m]?.rid === r ? { ...ws[m], got: { ...ws[m].got } } : { rid: r, since: new Date(nowMs).toISOString(), n: 0, xp: 0, got: {} }
+          cur.n += 1; cur.xp += w.xp; cur.last = new Date(nowMs).toISOString()
+          for (const [k, v] of Object.entries(w.got)) cur.got[k] = (cur.got[k] || 0) + v
+          ws[m] = cur; f.camp.wses = ws
+        }
         if (w) done.push({ ...w, at: new Date(away ? Math.min(nowMs, new Date(away).getTime() + (i + 1) * IDLE_AWAY_MS) : nowMs).toISOString() })
       }
       keepCamp()
@@ -1030,7 +1042,11 @@ export function useRpg() {
     // breaking camp restarts the idle clock, so the hours spent camping are not replayed as catch-up hunts
     saveFarm({ ...f, camp: nc, ...(on ? {} : { idleAt: new Date().toISOString() }) }); sfx('click'); return on
   }
-  const campWork = (member, rid) => { const f = F(), c = f.camp || {}; saveFarm({ ...f, camp: { ...c, work: { ...(c.work || {}), [member]: rid || null } } }); return true }
+  const campWork = (member, rid) => {
+    const f = F(), c = f.camp || {}, ws = { ...(c.wses || {}) }
+    ws[member] = rid ? { rid, since: new Date().toISOString(), n: 0, xp: 0, got: {} } : null
+    saveFarm({ ...f, camp: { ...c, work: { ...(c.work || {}), [member]: rid || null }, wses: ws } }); return true
+  }
   /* ---- equipment (equip.js) ---- */
   const EQ = (f) => ({ bag: [], worn: {}, shards: 0, museum: {}, auto: {}, pend: 0, ...(f.eq || {}) })
   const eqSave = (f, eq, fiatD = 0, log = null) => (fiatD || log ? pay(fiatD, 0, log || { icon: '🛡️', text: 'อุปกรณ์' }, { farm: { ...f, eq } }) : saveFarm({ ...f, eq }))
@@ -1098,6 +1114,44 @@ export function useRpg() {
     if (!it || it.r !== 4 || eq.museum[it.b]) return false
     eqRemove(eq, u); eq.museum = { ...eq.museum, [it.b]: { ...it, at: new Date().toISOString() } }
     eqSave(f, eq); sfx('levelup'); return true
+  }
+  /* market: list an item on your stall (it leaves the bag), take it back, and the hourly run that sells to NPC buyers */
+  const eqList = (u, price) => {
+    const f = F(), eq = EQ(f), it = eqItem(eq, u)
+    if (!it || it.lock || wornBy(eq, u) || (eq.stall || []).length >= STALL_SLOTS) return false
+    const v = eqValue(it), pr = Math.round(Math.max(v * PRICE_MIN, Math.min(v * PRICE_MAX, price)))
+    eqRemove(eq, u); const now = new Date().toISOString()
+    eq.stall = [...(eq.stall || []), { item: it, price: pr, at: now, checked: now }]
+    eqSave(f, eq); sfx('coin'); return true
+  }
+  const eqUnlist = (u) => {
+    const f = F(), eq = EQ(f), l = (eq.stall || []).find((x) => x.item.u === u)
+    if (!l || eq.bag.length >= EQ_BAG_MAX) return false
+    eq.stall = eq.stall.filter((x) => x !== l); eq.bag = [...eq.bag, l.item]
+    eqSave(f, eq); return true
+  }
+  const eqMarketDue = () => (rpg.farm.eq?.stall || []).some((l) => Date.now() - new Date(l.checked || l.at).getTime() >= 36e5)
+  const eqMarketRun = () => {
+    const f = F(), eq = EQ(f); eq.stall = (eq.stall || []).map((l) => ({ ...l }))
+    const sold = marketTick(eq)
+    if (sold.length) { const p = eq.pend; eq.pend = 0; pay(p, 0, { icon: '🏪', text: `ขายอุปกรณ์ที่แผงได้ ${sold.length} ชิ้น` }, { farm: { ...f, eq } }) } else saveFarm({ ...f, eq })
+    return sold
+  }
+  /** the Sunday equipment merchant: stock kept once you buy so it never reshuffles */
+  const eqShop = (() => {
+    const sun = sundayOf(new Date()); if (!sun) return null
+    const maps = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok && mapWinRate(m, rpg.power, rpg.relicFx || {}) >= MERCHANT_WIN)
+    const kept = rpg.farm.eqShop?.date === sun ? rpg.farm.eqShop : null
+    return { date: sun, maps: maps.map((m) => m.id), items: (kept?.items || merchantStock(sun, maps)).map((x) => ({ ...x, sold: (kept?.bought || []).includes(x.i) })) }
+  })()
+  const buyEq = (i) => {
+    const shop = eqShop, x = shop?.items.find((y) => y.i === i)
+    const f = F(), eq = EQ(f)
+    if (!x || x.sold || fiat < x.price || eq.bag.length >= EQ_BAG_MAX) return null
+    eq.bag = [...eq.bag, { ...x.item, u: newUidEq(), at: new Date().toISOString() }]
+    eq.seen = { ...(eq.seen || {}), [x.item.b]: Math.max(eq.seen?.[x.item.b] ?? -1, x.item.r) }
+    const kept = f.eqShop?.date === shop.date ? f.eqShop : { date: shop.date, items: shop.items.map(({ i: k, item, price }) => ({ i: k, item, price })), bought: [] }
+    pay(-x.price, 0, { icon: '🛒', text: `ซื้อ${EQ_BY_ID[x.item.b].name} จากพ่อค้าอุปกรณ์วันอาทิตย์` }, { farm: { ...f, eq, eqBought: (f.eqBought || 0) + 1, eqShop: { ...kept, bought: [...kept.bought, i] } } }); sfx('coin'); return true
   }
   const eqAuto = (r, act) => { const f = F(), eq = EQ(f); eq.auto = { ...eq.auto, [r]: act }; eqSave(f, eq); return true }
   const setFarm = (patch) => saveFarm({ ...F(), ...patch })
@@ -1275,6 +1329,7 @@ export function useRpg() {
       const r = R.current
       if (!r) return
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
+      if (r.eqMarketDue()) r.eqMarketRun() // the stall sells by the hour, even with no stamina
       if (r.staminaLeft <= 0) return
       IDLE_LOCK.t = nowMs
       const f = r.farm, lastMs = f.idleAt ? new Date(f.idleAt).getTime() : nowMs - IDLE_AWAY_MS
@@ -1346,6 +1401,7 @@ export function useRpg() {
   const api = {
     ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
     campToggle, campWork,
+    eqList, eqUnlist, eqMarketDue, eqMarketRun, eqShop, buyEq,
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,

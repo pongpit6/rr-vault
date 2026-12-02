@@ -28,7 +28,7 @@ import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import FarmTab, { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet } from '../components/FarmKit'
 import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
-import { EquipPage, Museum } from '../components/EquipKit'
+import { EquipPage, Museum, Market } from '../components/EquipKit'
 
 function Section({ icon: I, title, right, children }) {
   return (
@@ -327,9 +327,10 @@ function GearTab({ rpg }) {
   const [sub, setSub] = useState('equip')
   return (
     <div className="space-y-3">
-      <div className="flex gap-1">{[['equip', 'ชุดอุปกรณ์'], ['life', 'ตราชีวิต'], ['museum', 'พิพิธภัณฑ์']].map(([k, l]) => <button key={k} onClick={() => setSub(k)} className={`px-tab ${sub === k ? 'on' : ''}`} data-testid={`gear-sub-${k}`}>{l}</button>)}</div>
+      <div className="flex gap-1">{[['equip', 'ชุดอุปกรณ์'], ['market', 'ตลาด'], ['museum', 'พิพิธภัณฑ์'], ['life', 'ตราชีวิต']].map(([k, l]) => <button key={k} onClick={() => setSub(k)} className={`px-tab ${sub === k ? 'on' : ''}`} data-testid={`gear-sub-${k}`}>{l}</button>)}</div>
       {sub === 'equip' && <EquipPage rpg={rpg} />}
       {sub === 'museum' && <Museum rpg={rpg} />}
+      {sub === 'market' && <Market rpg={rpg} />}
       {sub === 'life' && <>
       <HeroCard rpg={rpg} />
       <GearList rpg={rpg} />

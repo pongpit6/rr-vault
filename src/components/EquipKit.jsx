@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { Sheet, Button } from './ui'
 import { Portrait } from './RpgBits'
-import { EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP } from '../lib/equip'
+import { EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
 
@@ -123,6 +123,12 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
             <div className="text-[11px] text-slate-500">ราคาประเมิน {valueOf(it).toLocaleString()} FIAT · ขายคืนร้าน {shopPrice(it).toLocaleString()}</div>
           </div>
         </div>
+        <div className="px-inner p-2 text-[12px] text-slate-600 space-y-1" data-testid="eq-lore">
+          <div>{loreOf(it.b)}</div>
+          <div className="text-[11px]">ใส่ได้: {rpg.party.filter((p) => canWear(p.id, base.kind)).map((p) => p.name).join(', ') || '-'} · ช่อง {slotsFor(base.kind).map((x) => SLOT_NAME[x]).join(' / ')}</div>
+          <div className="text-[11px]">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[base.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)}{it.at ? ` · ได้มาเมื่อ ${new Date(it.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}` : ''}</div>
+          <div className="text-[11px]">ใช้ทำอะไรได้: ใส่เพิ่มพลัง · สุ่มออฟชั่น · ตีขึ้นขั้น{it.r === 3 ? ' · พิธีอมตะ' : ''}{it.r === 4 ? ' · ตั้งพิพิธภัณฑ์' : ''} · ย่อยเป็นเศษ · ขายคืนร้าน · วางขายที่แผงตลาด</div>
+        </div>
         <div className="px-inner p-2 space-y-1" data-testid="eq-opts">
           <div className="text-[11px] font-semibold">ออฟชั่น {opts.length}/{lines} บรรทัด <span className="font-normal text-slate-500">· แตะ 🔒 เพื่อเก็บบรรทัดที่ชอบไว้ตอนสุ่มใหม่</span></div>
           {Array.from({ length: lines }, (_, i) => opts[i]).map((o, i) => (
@@ -161,6 +167,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
           <Button variant="ghost" disabled={worn || it.lock} onClick={() => { const x = rpg.eqSalvage(it.u); if (x) { showToast(`ย่อยได้เศษ ${x.n}`); onClose() } }} data-testid="eq-salvage">ย่อย (+{RARITY[it.r].salvage} เศษ)</Button>
           <Button variant="ghost" disabled={worn || it.lock} onClick={() => { const x = rpg.eqSell(it.u); if (x) { showToast(`ขายได้ ${x.fiat} FIAT`); onClose() } }} data-testid="eq-sell">ขายคืนร้าน ({shopPrice(it)})</Button>
         </div>
+        {!worn && !it.lock && <ListForm rpg={rpg} it={it} onDone={onClose} />}
       </div>
     </Sheet>
   )
@@ -235,5 +242,76 @@ export function Museum({ rpg }) {
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** put an item on your stall: price 50–150% of the appraisal, with a verdict and the expected wait */
+function ListForm({ rpg, it, onDone }) {
+  const showToast = useStore((s) => s.showToast)
+  const v = valueOf(it), [ratio, setRatio] = useState(1)
+  const full = (rpg.eq.stall || []).length >= STALL_SLOTS
+  const price = Math.round(v * ratio), vd = verdictOf(ratio), h = saleHours(ratio)
+  return (
+    <div className="px-inner p-2 space-y-1.5 text-[12px]" data-testid="eq-listform">
+      <div className="font-semibold">วางขายที่แผงตลาด <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
+      <input type="range" min={PRICE_MIN} max={PRICE_MAX} step={0.05} value={ratio} onChange={(e) => setRatio(+e.target.value)} className="w-full" data-testid="eq-list-ratio" />
+      <div className="flex items-center gap-2">
+        <b className="num text-base">{price.toLocaleString()} FIAT</b>
+        <span className="text-[11px] font-bold px-1 rounded" style={{ color: vd.c, boxShadow: `inset 0 0 0 1px ${vd.c}` }} data-testid="eq-list-verdict">{vd.t}</span>
+        <span className="text-[11px] text-slate-500 flex-1 text-right">{Math.round(ratio * 100)}% ของราคาประเมิน · {vd.note} · คาดว่า ~{h < 24 ? `${h} ชม.` : `${Math.round(h / 24)} วัน`}</span>
+      </div>
+      <div className="text-[11px] text-slate-500">ได้รับจริง {Math.round(price * (1 - STALL_FEE)).toLocaleString()} FIAT · ขายคืนร้านทันทีได้ {shopPrice(it).toLocaleString()}</div>
+      <Button className="w-full !py-1.5" disabled={full} onClick={() => { if (rpg.eqList(it.u, price)) { showToast('วางขายที่แผงแล้ว'); onDone() } }} data-testid="eq-list">{full ? 'แผงเต็ม' : 'วางขาย'}</Button>
+    </div>
+  )
+}
+
+/** the market tab: your stall, recent sales, and the Sunday equipment merchant */
+export function Market({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const eq = rpg.eq, stall = eq.stall || [], shop = rpg.eqShop
+  return (
+    <div className="space-y-3" data-testid="market">
+      <div className="px-card p-3 space-y-2">
+        <div className="flex items-center gap-2"><b className="flex-1 text-sm">แผงขายของคุณ {stall.length}/{STALL_SLOTS}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
+        {stall.length ? stall.map((l) => { const v = valueOf(l.item), vd = verdictOf(l.price / v); return (
+          <div key={l.item.u} className="flex items-center gap-2 px-inner p-1.5" data-testid="stall-row">
+            <EqIcon b={l.item.b} r={l.item.r} size={34} />
+            <div className="flex-1 min-w-0 text-[12px]"><div className="truncate"><b>{EQ_BY_ID[l.item.b].name}</b> <RarityTag r={l.item.r} /></div>
+              <div className="text-[11px] text-slate-500">{l.price.toLocaleString()} FIAT · <span style={{ color: vd.c }}>{vd.t}</span> · วางเมื่อ {new Date(l.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })} · คาดว่า ~{saleHours(l.price / v)} ชม.</div></div>
+            <button className="px-chip text-[11px]" onClick={() => { if (rpg.eqUnlist(l.item.u)) showToast('เก็บคืนกระเป๋าแล้ว') }} data-testid="stall-unlist">เก็บคืน</button>
+          </div>) }) : <div className="text-[12px] text-slate-500">ยังไม่มีของวางขาย · แตะอุปกรณ์ในกระเป๋า แล้วกด "วางขาย"</div>}
+        {(eq.sales || []).length > 0 && <div className="text-[11px] text-slate-600 space-y-0.5" data-testid="sales">
+          <div className="font-semibold">ขายได้ล่าสุด</div>
+          {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i}>{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</div>)}
+        </div>}
+      </div>
+      <div className="px-card p-3 space-y-2" data-testid="eq-merchant">
+        <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm">พ่อค้าอุปกรณ์วันอาทิตย์</b><div className="text-[11px] text-slate-500">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแมพที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</div></div></div>
+        {!shop ? <div className="text-[12px] text-slate-500">ยังไม่ใช่วันอาทิตย์ พ่อค้าจะมาวันอาทิตย์นี้</div>
+          : !shop.items.length ? <div className="text-[12px] text-slate-500">ยังไม่มีแมพที่ชนะได้ {Math.round(MERCHANT_WIN * 100)}% พ่อค้าเลยไม่มีของมาขายสัปดาห์นี้</div>
+          : shop.items.map((x) => (
+            <div key={x.i} className={`flex items-center gap-2 px-inner p-1.5 ${x.sold ? 'opacity-50' : ''}`} data-testid="merchant-row">
+              <EqIcon b={x.item.b} r={x.item.r} size={34} />
+              <div className="flex-1 min-w-0 text-[12px]"><div className="truncate"><b>{EQ_BY_ID[x.item.b].name}</b> <RarityTag r={x.item.r} /></div><div className="text-[11px] text-slate-500">พลัง +{powerOf(x.item)} · ราคาประเมิน {valueOf(x.item).toLocaleString()}</div></div>
+              <Button className="!py-1 text-xs" disabled={x.sold || rpg.fiat < x.price || rpg.eq.bag.length >= EQ_BAG_MAX} onClick={() => { if (rpg.buyEq(x.i)) showToast(`ซื้อ${EQ_BY_ID[x.item.b].name}แล้ว`) }} data-testid="merchant-buy">{x.sold ? 'ขายแล้ว' : `${x.price.toLocaleString()} FIAT`}</Button>
+            </div>))}
+      </div>
+    </div>
+  )
+}
+
+/** a dropped item seen from the hunt log: what it is, where it drops, where to manage it */
+export function EqInfoSheet({ b, r = 0, onClose }) {
+  const x = EQ_BY_ID[b]
+  if (!x) return null
+  return (
+    <Sheet open onClose={onClose} title={x.name}>
+      <div className="space-y-2 text-sm" data-testid="eq-info">
+        <div className="flex items-center gap-3"><EqIcon b={b} r={r} size={56} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออฟชั่นสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
+        <div className="text-[12px] text-slate-600">{loreOf(b)}</div>
+        <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ แท็บอุปกรณ์ → ชุดอุปกรณ์</div>
+      </div>
+    </Sheet>
   )
 }

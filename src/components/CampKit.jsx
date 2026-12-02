@@ -8,6 +8,8 @@ import { todOf, phaseArt } from '../lib/timeOfDay'
 import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP } from '../lib/camp'
 import { MATS } from '../lib/farmData'
 import { Portrait } from './RpgBits'
+import { Sheet } from './ui'
+import { IDLE_LIVE_MS, IDLE_AWAY_MS } from '../lib/farm'
 
 const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
@@ -159,20 +161,24 @@ export function CampCard({ rpg }) {
         <button className={`px-btn !py-1 text-xs ${c.on ? '' : 'grad-bg text-white'}`} onClick={() => { const on = rpg.campToggle(); showToast(on ? 'ตั้งแคมป์แล้ว ทีมหยุดล่า' : 'เก็บแคมป์ ออกล่าต่อ') }} data-testid="camp-toggle">{c.on ? 'เก็บแคมป์ ออกล่า' : 'ตั้งแคมป์'}</button>
       </div>
       <div className="text-[11px] text-slate-500">ตั้งแคมป์แล้วทีมหยุดล่า พลังกายรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) ไว้ล่าทีหลัง · ส่งคนไปทำกิจวัตรได้ ครั้งละพลัง 1 แต้ม ได้ของเล็กน้อยและทักษะชีวิต</div>
+      {c.on && <CampProgress rpg={rpg} />}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]" data-testid="camp-stats">
-        <span>เสบียง <b className="num">{c.sup || 0}</b>/{c.cap}</span>
+        {!c.on && <span>เสบียง <b className="num">{c.sup || 0}</b>/{c.cap}</span>}
         <span>อาหาร <b className="num">{c.meals}</b> จาน (พลัง +{c.mealPct}% ต่อการล่า)</span>
       </div>
       {c.away && <div className="text-[11px] px-inner p-2">ระหว่างไม่อยู่ ทำงาน {c.away.n} ครั้ง · ได้ {Object.entries(c.away.got).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || '-'}</div>}
       <div className="space-y-1" data-testid="camp-work">
         <div className="text-[11px] font-semibold">ใครทำอะไร {!c.on && <span className="font-normal text-slate-500">(ทำงานเฉพาะตอนตั้งแคมป์)</span>}</div>
         {members.map((p) => (
-          <div key={p.id} className="flex items-center gap-2 text-[12px]">
+          <div key={p.id}>
+          <div className="flex items-center gap-2 text-[12px]">
             <Portrait sprite={p.sprite} size={22} /><span className="w-12 shrink-0">{p.name}</span>
             <select className="field !py-0.5 text-[12px] flex-1" value={c.work?.[p.id] || ''} onChange={(e) => rpg.campWork(p.id, e.target.value || null)} data-testid={`camp-work-${p.id}`}>
               <option value="">พักผ่อน</option>
               {ROUTINES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
+          </div>
+          {c.on && c.work?.[p.id] && <WorkBar rpg={rpg} p={p} />}
           </div>))}
       </div>
       <details className="px-inner p-2" data-testid="camp-skills">
@@ -187,5 +193,58 @@ export function CampCard({ rpg }) {
       </details>
       {(c.log || []).length > 0 && <div className="text-[11px] text-slate-500" data-testid="camp-log">ล่าสุด: {(c.log || []).slice(-4).reverse().map((w) => `${rpg.party.find((p) => p.id === w.member)?.name} ${ROUTINE_BY_ID[w.rid]?.name.split(' ')[0]}${Object.keys(w.got).length ? ` → ${Object.entries(w.got).map(([k, v]) => `${itemName(k)} ${v}`).join(', ')}` : ''}`).join(' · ')}</div>}
     </section>
+  )
+}
+
+const dur = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที` }
+const Bar = ({ pct, color = '#10b981', testid }) => <div className="h-2 bg-slate-200 rounded-sm overflow-hidden" data-testid={testid}><div className="h-full transition-all" style={{ width: `${Math.max(0, Math.min(100, pct * 100))}%`, background: color }} /></div>
+/** resting: how long the camp has stood, the next hourly point, and what goes into supplies at midnight */
+function CampProgress({ rpg }) {
+  const now = useNow(1000), c = rpg.camp
+  const since = c.since ? now - new Date(c.since).getTime() : 0
+  const mid = new Date(now); mid.setHours(24, 0, 0, 0)
+  const dayPct = 1 - (mid - now) / 864e5
+  const nextH = Math.max(0, rpg.hourlyNextAt - now)
+  return (
+    <div className="px-inner p-2 space-y-1.5 text-[11px]" data-testid="camp-progress">
+      <div className="flex justify-between"><span>ตั้งแคมป์มาแล้ว <b>{dur(since)}</b></span><span>เสบียง <b>{c.sup || 0}</b>/{c.cap}</span></div>
+      <div className="flex justify-between text-slate-600"><span>เที่ยงคืนนี้พลังรายวันที่เหลือ <b>{rpg.dailyLeft}</b> จะเข้าเสบียง</span><span>อีก {dur(mid - now)}</span></div>
+      <Bar pct={dayPct} color="#6366f1" testid="camp-bar-day" />
+      <div className="flex justify-between text-slate-600"><span>พลังรายชั่วโมง +1 (คลังตอนนี้ {rpg.hourlyBank})</span><span>อีก {dur(nextH)}</span></div>
+      <Bar pct={1 - nextH / 36e5} color="#f59e0b" testid="camp-bar-hour" />
+    </div>
+  )
+}
+/** one worker: progress to the next action, the running tally since they started; tap for the full tally */
+function WorkBar({ rpg, p }) {
+  const now = useNow(500), [open, setOpen] = useState(false), c = rpg.camp
+  const st = useStore.getState(), watching = !!st.ui.huntOpen && document.visibilityState === 'visible'
+  const crew = Object.values(c.work || {}).filter(Boolean).length || 1
+  const step = (watching ? IDLE_LIVE_MS : IDLE_AWAY_MS) * crew
+  const w = c.wses?.[p.id], R = ROUTINE_BY_ID[c.work[p.id]]
+  const last = new Date(w?.last || w?.since || rpg.farm.idleAt || now).getTime()
+  const pct = ((now - last) % step) / step
+  const s = rpg.camp.skills.find((x) => x.id === R.id)
+  const noFood = R.id === 'cook' && !(rpg.farm.bag?.herb > 0) && !(rpg.farm.bag?.fruit > 0)
+  const out = !rpg.staminaLeft
+  const itemName = (k) => (k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS[k]?.name || k)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="w-full text-left pl-8 pr-1 py-1 space-y-0.5" data-testid={`camp-workbar-${p.id}`}>
+        <div className="flex justify-between text-[10px] text-slate-600"><span>{R.name} · ทำมา {dur(now - new Date(w?.since || now).getTime())} · {w?.n || 0} ครั้ง · +{w?.xp || 0} EXP</span><span>{noFood ? 'ไม่มีวัตถุดิบ' : out ? 'พลังหมด รอพลัง' : 'ครั้งถัดไป'}</span></div>
+        <Bar pct={noFood || out ? 0 : pct} color={noFood || out ? '#cbd5e1' : '#10b981'} />
+      </button>
+      {open && (
+        <Sheet open onClose={() => setOpen(false)} title={`${p.name} · ${R.name}`}>
+          <div className="space-y-2 text-sm" data-testid="camp-work-sheet">
+            <div>เริ่มตั้งแต่ {w?.since ? new Date(w.since).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '-'} · ทำไปแล้ว <b>{w?.n || 0}</b> ครั้ง (ใช้พลัง {w?.n || 0})</div>
+            <div>EXP ทักษะที่ได้ <b>+{w?.xp || 0}</b> · ตอนนี้เลเวล {s.lv}{s.need ? ` (${s.into}/${s.need})` : ' (สูงสุด)'}</div>
+            <div className="px-xp"><div style={{ width: `${s.need ? (s.into / s.need) * 100 : 100}%` }} /></div>
+            <div>ของที่ได้รอบนี้: {Object.entries(w?.got || {}).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || 'ยังไม่มี'}</div>
+            <div className="text-[12px] text-slate-500">{rpg.traces?.[R.habit] ? `วันนี้${R.habitName}แล้ว ได้ EXP ×2` : `${R.habitName}จริงวันนี้ เพื่อรับ EXP ×2`} · ทำงานทุก ~{dur(step) === '0 นาที' ? `${Math.round(step / 1000)} วินาที` : dur(step)} (ผลัดกับคนอื่นที่ทำงาน)</div>
+          </div>
+        </Sheet>
+      )}
+    </>
   )
 }
