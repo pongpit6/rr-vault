@@ -112,7 +112,7 @@ function TownStory({ rpg }) {
             <div key={c.id} className="px-inner p-3">
               <div className="px-font text-[9px] text-amber-600">บทที่ {c.id}</div>
               <div className="font-semibold text-sm">{c.title}</div>
-              <div className="text-[13px] text-slate-600 mt-1 leading-relaxed">{c.text}</div>
+              <div className="text-[13px] text-slate-600 mt-1 leading-relaxed whitespace-pre-line">{c.text}</div>
             </div>
           ))}
           {st.next && <div className="px-inner p-3 text-xs text-slate-500"><PxIcon name="Lock" size={12} /> บทที่ {st.next.id} “{st.next.title}” · {st.next.need}</div>}

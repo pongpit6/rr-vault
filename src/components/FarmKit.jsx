@@ -361,7 +361,7 @@ function Bag({ rpg }) {
       <div className="px-inner p-3 mt-2 space-y-2 text-xs" data-testid="bag-detail">
         <div className="flex items-center gap-2"><TierFrame k={it.k}><ItemIcon k={it.k} size={36} /></TierFrame><div className="flex-1 min-w-0"><div className="font-bold text-sm">{it.name} <span className="text-slate-500 font-normal">×{it.n}</span> <TierChip k={it.k} /></div><div className="text-slate-500">{mon ? `ของประจำตัว · ${p.toLocaleString()} FIAT/ชิ้น` : it.k === 'shard' ? 'ขายไม่ได้ · ใช้หลอม GOLD' : `วัสดุ · ${p.toLocaleString()} FIAT/ชิ้น`}</div></div>
           <button className="text-slate-400 px-1" onClick={() => setSel(null)} aria-label="ปิด">✕</button></div>
-        <div className="leading-relaxed" data-testid="bag-lore">{mon ? TROPHY_LORE[mon.id] : MAT_LORE[it.k]}</div>
+        <div className="leading-relaxed whitespace-pre-line" data-testid="bag-lore">{mon ? TROPHY_LORE[mon.id] : MAT_LORE[it.k]}</div>
         {mon ? <div className="flex items-center gap-2 text-slate-600"><Portrait sprite={`mon_${mon.id}`} size={28} /><span>ดรอปจาก <b>{mon.name}</b> ({KIND_TH[mon.kind]}) · {MAP_BY_ID[mon.map].name}</span></div>
           : <><div className="text-slate-600"><b>ได้จาก:</b> {matSource(it.k)}</div><div className="text-slate-600">{matUse(it.k)}</div></>}
         <ItemUses k={it.k} rpg={rpg} />
@@ -632,7 +632,7 @@ function ItemSheet({ k, rpg, onClose, onMon }) {
             <div>มีในกระเป๋า <b>{have.toLocaleString()}</b> ชิ้น</div>
           </div>
         </div>
-        <div className="px-inner p-3 text-sm leading-relaxed">{known ? (mon ? TROPHY_LORE[mon.id] : MAT_LORE[k]) : `ล่า${mon?.kind === 'boss' ? 'บอส' : 'มอนสเตอร์'}ตัวนี้ให้ได้สักครั้งเพื่ออ่านเรื่องของมัน`}</div>
+        <div className="px-inner p-3 text-sm leading-relaxed whitespace-pre-line">{known ? (mon ? TROPHY_LORE[mon.id] : MAT_LORE[k]) : `ล่า${mon?.kind === 'boss' ? 'บอส' : 'มอนสเตอร์'}ตัวนี้ให้ได้สักครั้งเพื่ออ่านเรื่องของมัน`}</div>
         {!mon && <div className="px-inner p-2">{matUse(k)}</div>}
         {known && <div className="px-inner p-2"><ItemUses k={k} rpg={rpg} /></div>}
         <div>
@@ -715,7 +715,7 @@ function Dex({ rpg }) {
       {monSheet}{itemSheet}
       {results}
       {!query && mode === 'mon' && <>
-        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div>{MOON_LEGEND}<div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
+        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div><div className="whitespace-pre-line">{MOON_LEGEND}</div><div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
         <div className="flex gap-1 flex-wrap" data-testid="dex-maps">{DEX_MAPS.map((m) => { const s = m.mons.filter((x) => dex[x.id]).length
           return <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`dex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {s}/{m.mons.length}</button> })}</div>
         {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => {
@@ -853,7 +853,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
         </div>
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
         {g ? <>
-          <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div>{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div>
+          <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div><div className="whitespace-pre-line">{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div></div>
           <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">{map.name} ยามราตรี</div>{MAP_NIGHT[map.id]}</div>
           <div>
             <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอปจากร่างเรืองแสง</div>
@@ -863,12 +863,12 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             </div>
           </div>
         </> : <>
-        <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานของมอนสเตอร์</div>{known ? MON_LORE[mon.id] : 'ล่ามันให้ได้สักครั้งเพื่ออ่านตำนาน'}</div>
+        <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานของมอนสเตอร์</div><div className="whitespace-pre-line">{known ? MON_LORE[mon.id] : 'ล่ามันให้ได้สักครั้งเพื่ออ่านตำนาน'}</div></div>
         <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ดินแดน: {map.name}</div>{MAP_LORE[map.id]}</div>
         <div>
           <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอป{onItem ? ' · แตะไอเทมเพื่อดูว่าได้จากที่ไหนอีก' : ''}</div>
           <div className="space-y-1.5" onClick={(e) => { const el = e.target.closest('[data-k]'); if (el && onItem) onItem(el.dataset.k) }}>
-            <div data-k={`t:${mon.id}`} className={`px-inner p-2 flex items-center gap-2 text-xs ${onItem ? 'cursor-pointer' : ''}`}><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
+            <div data-k={`t:${mon.id}`} className={`px-inner p-2 flex items-center gap-2 text-xs ${onItem ? 'cursor-pointer' : ''}`}><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600 whitespace-pre-line" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
             {map.mats.map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · วัสดุ{mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}<div className="text-slate-500">โอกาส {pct(LOOT.mat)}+ (สุ่ม 1 ใน {map.mats.length} ชนิด) · {matUse(k)}</div></div></div>)}
             <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b className="inline-flex items-center gap-1">ตัวเรืองแสง <Emo k="em_glow" size={12} /></b> · ออกเฉพาะกลางคืน (ดูแท็บร่างเรืองแสง)<div className="text-slate-500">โอกาส {pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}) · ดรอป{mon.trophy} 100% · วัสดุทั่วไปดรอปง่ายขึ้น</div></div></div>
             {rareOf(map).map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · ของหายาก<div className="text-slate-500">โอกาส {pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×{NIGHT.rare}, คืนเพ็ญ ×{1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · {matUse(k)}</div></div></div>)}
@@ -898,7 +898,7 @@ function CoreStoryBody({ f, rpg }) {
         <div className="absolute right-2 bottom-2 bg-white/85 px-1.5 py-0.5 text-[10px]">บท {open.filter(Boolean).length}/{open.length}</div>
       </div>
       <div className="p-3 space-y-2.5">
-        <div className="text-[12px] text-slate-600 italic">{u ? CORE_LORE : 'ปลดล็อกหลังชนะเจ้าแห่งเงาในปราสาทเงา'}</div>
+        <div className="text-[12px] text-slate-600 italic whitespace-pre-line">{u ? CORE_LORE : 'ปลดล็อกหลังชนะเจ้าแห่งเงาในปราสาทเงา'}</div>
         {CORE_STORY.map((text, i) => (
           <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
             <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {CORE_STEPS[i]}</>}</div>
@@ -936,7 +936,7 @@ function MapStoryBody({ m, f, rpg }) {
   return (
     <div className="space-y-2.5" data-testid={`story-body-${m.id}`}>
       <div className="h-24 border-2 border-slate-800" style={{ backgroundImage: `url(./sprites/map_${m.id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }} />
-      <div className="text-[12px] text-slate-600 italic">{MAP_LORE[m.id]}</div>
+      <div className="text-[12px] text-slate-600 italic whitespace-pre-line">{MAP_LORE[m.id]}</div>
       {STORY[m.id].map((text, i) => (
         <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>
           <div className="text-[11px] font-bold mb-1">บทที่ {i + 1} {open[i] ? '' : <>· <PxIcon name="Lock" size={11} /> {i === 0 ? 'ปลดล็อกแผนที่ก่อน' : STORY_STEPS[i]}</>}</div>
@@ -946,7 +946,7 @@ function MapStoryBody({ m, f, rpg }) {
       ))}
       <div style={{ background: '#1e1b4b' }} className={`px-inner p-2.5 text-indigo-100 ${on ? '' : 'opacity-80'}`} data-testid={`story-night-${m.id}`}>
         <div className="text-[11px] font-bold mb-1 flex items-center gap-1 text-amber-200"><Emo k="em_night" size={14} /> บทพิเศษ: ยามราตรี {on ? '' : <>· <PxIcon name="Lock" size={11} /> เจอตัวเรืองแสงในแผนที่นี้สักตัว</>}</div>
-        {on ? <div className="text-sm">{MAP_NIGHT[m.id]}</div> : <div className="text-sm text-indigo-300">…</div>}
+        {on ? <div className="text-sm whitespace-pre-line">{MAP_NIGHT[m.id]}</div> : <div className="text-sm text-indigo-300">…</div>}
         <div className="flex flex-wrap gap-1 mt-1.5">{gl.map((x) => <div key={x.id} title={`${x.name} (เรืองแสง)`}><Portrait sprite={`mon_${x.id}_glow`} size={30} /></div>)}</div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { PAIR_TEXT } from '../src/lib/fortune/taksaText.js'
+import { TAROT_LORE_V2 } from '../src/lib/fortune/tarotLoreV2.js'
 const tarotCards = JSON.parse(await readFile(new URL('../src/lib/fortune/tarotCards.json', import.meta.url), 'utf8'))
 const tarotTopics = JSON.parse(await readFile(new URL('../src/lib/fortune/tarotTopics.json', import.meta.url), 'utf8'))
 const topics = ['work', 'money', 'love', 'health']
@@ -130,6 +131,10 @@ for (const width of [320, 390, 768, 1280]) {
       await button.click()
       const text = await areas.textContent()
       check(tarotTopics[card.id][orientation].flat().every(part => text.includes(part)), orientation + ' advice for all four topics: ' + card.id)
+      const story = TAROT_LORE_V2[card.id][orientation]
+      check(await tarotSheet.getByTestId('tarot-rws-story').textContent() === story.rws, orientation + ' complete RWS story: ' + card.id)
+      check(await tarotSheet.getByTestId('tarot-lifequest-story').textContent() === story.lifequest, orientation + ' complete LifeQuest story: ' + card.id)
+      await fits()
       check(await areas.locator('[data-topic]').count() === 4, orientation + ' has four topic rows')
     }
     await fits()
