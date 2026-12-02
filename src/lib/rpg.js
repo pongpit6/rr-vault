@@ -56,6 +56,7 @@ export const REALMS = [
 ]
 
 import { legacyLevel } from './levels'
+import { lifeFx, smithBonus, mealPct, rollSupplies, doRoutine, ROUTINE_BY_ID, CAMP_SUP_DAYS, lsLevel, ROUTINES } from './camp'
 import { eqFx, EQ_BY_ID, RARITY, canWear, slotsFor, rollOpt, rerollCost, upgradeCost, IMMORTAL, shopPrice, powerOf, eqPoints } from './equip'
 export { xpNeed, levelFromXp } from './levels'
 
@@ -607,7 +608,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   if (farm.skillsV !== SKILLS_V) farm.skills = {} // skills were rebalanced: every point comes back
   const fortune = useStore.getState().items.fortune?.data || null
   const tarot = tarotBuff(fortune)
-  const fxR = { ...sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm) }
+  const fxR = { ...sumFx(sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), lifeFx(farm.life)), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
   const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina]].filter(Boolean)
   const cheat = cheatOf(data)
@@ -645,10 +646,10 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const npcQuests = { story: STORY_QUESTS.filter((q) => openMaps.some((m) => m.id === q.map)).map(qOf), weekly, week: wk, odds: wqOdds, maps: qMaps.map((m) => m.id) }
 
   return {
-    fin, npcQuests, eq: { bag: [], worn: {}, shards: 0, museum: {}, auto: {}, ...(farm.eq || {}), points: eqPoints(farm), fx: eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id)) }, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
+    fin, npcQuests, camp: { on: false, sup: 0, work: {}, ...(farm.camp || {}), cap: CAMP_SUP_DAYS * (energy?.stamina || 0), meals: farm.meals || 0, mealPct: mealPct(farm.life), skills: ROUTINES.map((r) => ({ ...r, xp: farm.life?.[r.id] || 0, ...lsLevel(farm.life?.[r.id] || 0) })) }, eq: { bag: [], worn: {}, shards: 0, museum: {}, auto: {}, ...(farm.eq || {}), points: eqPoints(farm), fx: eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id)) }, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
     outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, legends, parallel, power, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
-    staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank, manaLeft: Math.max(0, energy.mana - used.mana),
+    staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank + (farm.camp?.sup || 0), manaLeft: Math.max(0, energy.mana - used.mana),
     inventory: portfolio.open, portfolioValue: portfolio.value,
     xp, xpParts, ...lv, title: title[1], titleEn: title[2], stats, bosses, quests, achievements, newlyUnlocked,
     streak, bestStreak, realm, nextRealm, realmNet, weather, loggedToday: todayCount, debtFog, town, wallet, days,
@@ -904,11 +905,38 @@ export function useRpg() {
     const fortune = useStore.getState().items.fortune?.data || null
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
-    const fx = { ...sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
+    const fx = { ...sumFx(sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), lifeFx(f.life)), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
-    const spend = () => { if (day.runs < rpg.energy.stamina) { day.runs++; return true } if (bank > 0) { bank--; return true } return false }
+    // camp (camp.js): at a new day, unused daily stamina becomes supplies; stamina order: today's → supplies → hourly bank
+    const recDay0 = f.camp?.rec?.date
+    if (f.camp?.on) f.camp = rollSupplies(f.camp, day.date, rpg.energy.stamina, day.runs)
+    const sup0 = f.camp?.sup || 0, campDirty = !!f.camp?.on && recDay0 !== day.date
+    const spend = () => { if (day.runs < rpg.energy.stamina) { day.runs++; return true } if ((f.camp?.sup || 0) > 0) { f.camp.sup--; return true } if (bank > 0) { bank--; return true } return false }
+    const keepCamp = () => { if (f.camp?.on) f.camp.rec = { date: day.date, stam: rpg.energy.stamina, runs: day.runs } }
+    if (f.camp?.on && !opt.aran) {
+      // camping: no hunting. Members sent to work take turns, one action per tick; everyone else rests (stamina is kept)
+      const crew = Object.entries(f.camp.work || {}).filter(([m, r]) => r && ROUTINE_BY_ID[r] && (m === 'knight' || ctx.joined.includes(m)))
+      const done = []
+      for (let i = 0; i < n && crew.length; i++) {
+        const [m, r] = crew[(f.camp.turn || 0) % crew.length]
+        f.camp.turn = (f.camp.turn || 0) + 1
+        if (r === 'cook' && !(f.bag.herb > 0) && !(f.bag.fruit > 0)) continue // nothing to cook with: no stamina spent
+        if (!spend()) break
+        const w = doRoutine(f, m, r, rpg.traces)
+        if (w) done.push({ ...w, at: new Date(away ? Math.min(nowMs, new Date(away).getTime() + (i + 1) * IDLE_AWAY_MS) : nowMs).toISOString() })
+      }
+      keepCamp()
+      f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday, hourN: hr.hourToday, tarotN: hr.tarotToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
+      if (!done.length && !campDirty) return [] // resting: nothing to save this tick
+      if (done.length) {
+        f.camp.log = [...(f.camp.log || []), ...done].slice(-20)
+        if (away && done.length >= 2) { const got = {}; for (const w of done) for (const [k, v] of Object.entries(w.got)) got[k] = (got[k] || 0) + v; f.camp.away = { from: away, to: f.last, n: done.length, got } }
+      }
+      saveFarm(f)
+      return []
+    }
     // the story fight with Aran: ARAN_COST stamina, once a day, only when asked for
     if (opt.aran) {
       const left = Math.max(0, rpg.energy.stamina - day.runs) + bank
@@ -933,7 +961,10 @@ export function useRpg() {
       const m = maps[(f.runs || 0) % maps.length]
       // a catch-up replays the fights at the times they happened (one every IDLE_AWAY_MS), so night hunts count as night
       const atMs = away ? Math.min(nowMs, new Date(away).getTime() + (i + 1) * IDLE_AWAY_MS) : nowMs
-      const fctx = { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }
+      // a meal from the camp kitchen: one per fight while any are left, power +mealPct%
+      const meal = (f.meals || 0) > 0 ? mealPct(f.life) : 0
+      if (meal) f.meals -= 1
+      const fctx = { ...ctx, power: meal ? Math.round(ctx.power * (1 + meal / 100)) : ctx.power, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, atMs)) }, at: new Date(atMs) }
       const l = fight(f, day, fctx, m.id)
       logs.push({ ...l, seq: f.runs, at: new Date(atMs).toISOString() })
       // legendary skill (hero, from exercise): after a win, a chance to strike the next monster for free (no stamina)
@@ -942,7 +973,7 @@ export function useRpg() {
         logs.push({ ...q, free: true, note: ['ปฐพีสะท้าน', q.note].filter(Boolean).join(' · '), skills: ['lg_quake', ...(q.skills || [])], seq: f.runs, at: new Date(atMs).toISOString() })
       }
     }
-    if (!logs.length) return []
+    if (!logs.length) { if ((f.camp?.sup || 0) !== sup0) saveFarm(f); return [] }
     f.day = day; f.hourly = { at: hr.at, bank, bonusDay: hr.bonusDay, bonusN: hr.bonusToday, hourN: hr.hourToday, tarotN: hr.tarotToday }; f.last = new Date(nowMs).toISOString(); f.idleAt = f.last
     // character XP: every member in the team gets the XP of each win (library and collected outfits add a %)
     const xpPct = 1 + ((rpg.town.xpBonus || 0) + (rpg.town.skinPerk?.xpPct || 0) + (rpg.specialFx?.xpPct || 0) + (fx.eqXp || 0)) / 100
@@ -970,6 +1001,15 @@ export function useRpg() {
     } else saveFarm(f)
     return logs
   }
+  /* ---- camp (camp.js) ---- */
+  const campToggle = () => {
+    const f = F(), c = f.camp || {}, day = dayOf(f)
+    const on = !c.on
+    const nc = on ? { ...c, on: true, since: new Date().toISOString(), rec: { date: day.date, stam: rpg.energy.stamina, runs: day.runs } } : { ...c, on: false, rec: null, away: null }
+    // breaking camp restarts the idle clock, so the hours spent camping are not replayed as catch-up hunts
+    saveFarm({ ...f, camp: nc, ...(on ? {} : { idleAt: new Date().toISOString() }) }); sfx('click'); return on
+  }
+  const campWork = (member, rid) => { const f = F(), c = f.camp || {}; saveFarm({ ...f, camp: { ...c, work: { ...(c.work || {}), [member]: rid || null } } }); return true }
   /* ---- equipment (equip.js) ---- */
   const EQ = (f) => ({ bag: [], worn: {}, shards: 0, museum: {}, auto: {}, pend: 0, ...(f.eq || {}) })
   const eqSave = (f, eq, fiatD = 0, log = null) => (fiatD || log ? pay(fiatD, 0, log || { icon: '🛡️', text: 'อุปกรณ์' }, { farm: { ...f, eq } }) : saveFarm({ ...f, eq }))
@@ -1003,7 +1043,7 @@ export function useRpg() {
     const f = F(), eq = EQ(f), it = eqItem(eq, u), c = it && upgradeCost(it); if (!c) return null
     if (eq.shards < c.shards || fiat < c.fiat) return null
     eq.shards -= c.shards
-    const ok = Math.random() < c.p
+    const ok = Math.random() < c.p + smithBonus(f.life)
     if (ok) eq.bag = eq.bag.map((x) => (x.u === u ? { ...x, r: x.r + 1 } : x))
     eqSave(f, eq, -c.fiat, { icon: ok ? '✨' : '💥', text: `${ok ? 'ตีขึ้นขั้นสำเร็จ' : 'ตีขึ้นขั้นไม่สำเร็จ'}: ${EQ_BY_ID[it.b].name}` }); sfx(ok ? 'levelup' : 'hit'); return { ok, r: ok ? it.r + 1 : it.r }
   }
@@ -1068,7 +1108,7 @@ export function useRpg() {
     const f = F(), n = (f.enh || {})[slot] || 0, st = enhStep(n), bag = { ...f.bag }
     if (!st || (bag.mcrystal || 0) < st.c || fiat < st.fiat) return null
     bag.mcrystal -= st.c
-    const ok = Math.random() < st.p, to = ok ? n + 1 : st.down ? n - 1 : n
+    const ok = Math.random() < st.p + smithBonus(f.life), to = ok ? n + 1 : st.down ? n - 1 : n
     pay(-st.fiat, 0, { icon: ok ? '✨' : '💥', text: ok ? `ตีบวกสำเร็จ +${to}` : `ตีบวกไม่สำเร็จ${to < n ? ` (ลดเหลือ +${to})` : ''}` }, { farm: { ...f, bag, enh: { ...(f.enh || {}), [slot]: to } } })
     sfx(ok ? 'levelup' : 'hit'); return { ok, from: n, to }
   }
@@ -1284,6 +1324,7 @@ export function useRpg() {
 
   const api = {
     ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
+    campToggle, campWork,
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
