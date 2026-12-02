@@ -5,12 +5,11 @@ import { useStore } from '../store'
 import { SHEETS } from '../lib/spriteSheets'
 import { heroSheet } from '../lib/heroStage'
 import { todOf, phaseArt } from '../lib/timeOfDay'
-import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP } from '../lib/camp'
+import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP, WORK_MS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX } from '../lib/camp'
 import { MATS } from '../lib/farmData'
 import { CAMP_LORE } from '../lib/eqLore'
 import { Portrait } from './RpgBits'
 import { Sheet } from './ui'
-import { IDLE_LIVE_MS, IDLE_AWAY_MS } from '../lib/farm'
 
 const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
@@ -161,7 +160,7 @@ export function CampCard({ rpg }) {
         <b className="flex-1 text-sm">ตั้งแคมป์</b>
         <button className={`px-btn !py-1 text-xs ${c.on ? '' : 'grad-bg text-white'}`} onClick={() => { const on = rpg.campToggle(); showToast(on ? 'ตั้งแคมป์แล้ว ทีมหยุดล่า' : 'เก็บแคมป์ ออกล่าต่อ') }} data-testid="camp-toggle">{c.on ? 'เก็บแคมป์ ออกล่า' : 'ตั้งแคมป์'}</button>
       </div>
-      <div className="text-[11px] text-slate-500">ตั้งแคมป์แล้วทีมหยุดล่า พลังกายรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) ไว้ล่าทีหลัง · ส่งคนไปทำกิจวัตรได้ ครั้งละพลัง 1 แต้ม ได้ของเล็กน้อยและทักษะชีวิต</div>
+      <div className="text-[11px] text-slate-500">ตั้งแคมป์แล้วทีมหยุดล่าและพักฟื้น: ได้พลังกาย +1 ทุก {REST_H} ชม. (+1 ทุกชั่วโมงถ้ากด “เข้านอน” ในหน้านิสัย) สูงสุดวันละ {REST_DAY_MAX} ตามสัดส่วนคนที่พัก · พลังรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) · ส่งคนไปทำงานไม่ใช้พลังกาย ทำทุก 1.5 ชม. วันละ {WORK_DAY} ครั้งต่อคน · เก็บแคมป์เมื่อไหร่ ทีมลุยด้วยพลังที่เก็บไว้</div>
       {c.on && <CampProgress rpg={rpg} />}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]" data-testid="camp-stats">
         {!c.on && <span>เสบียง <b className="num">{c.sup || 0}</b>/{c.cap}</span>}
@@ -206,9 +205,17 @@ function CampProgress({ rpg }) {
   const mid = new Date(now); mid.setHours(24, 0, 0, 0)
   const dayPct = 1 - (mid - now) / 864e5
   const nextH = Math.max(0, rpg.hourlyNextAt - now)
+  // the next rest point: what is carried over plus the time since it was counted, at the current rate
+  const rate = c.share * (c.asleep ? 1 / REST_SLEEP_H : 1 / REST_H) / 36e5
+  const accNow = (c.restAcc || 0) + (now - new Date(c.restAt || c.since || now).getTime()) * rate
+  const restPct = c.restGot >= c.restMax ? 1 : accNow % 1
+  const restLeft = c.restGot >= c.restMax ? null : rate > 0 ? (1 - (accNow % 1)) / rate : 0
   return (
     <div className="px-inner p-2 space-y-1.5 text-[11px]" data-testid="camp-progress">
       <div className="flex justify-between"><span>ตั้งแคมป์มาแล้ว <b>{dur(since)}</b></span><span>เสบียง <b>{c.sup || 0}</b>/{c.cap}</span></div>
+      <div className="flex justify-between font-semibold text-emerald-800" data-testid="camp-ready"><span>เก็บไว้แล้ว {rpg.staminaLeft} พลังกาย พร้อมลุย</span></div>
+      <div className="flex justify-between text-slate-600" data-testid="camp-rest"><span>พักฟื้นวันนี้ <b>+{c.restGot}</b>/{c.restMax}{c.asleep ? ' · กำลังนอน ×2' : ''}{c.share < 1 ? ` · พัก ${Math.round(c.share * 100)}% ของทีม` : ''}</span><span>{restLeft == null ? 'ครบวันนี้แล้ว' : c.share > 0 ? `+1 อีก ${dur(restLeft)}` : 'ทุกคนทำงาน'}</span></div>
+      <Bar pct={restPct} color="#10b981" testid="camp-bar-rest" />
       <div className="flex justify-between text-slate-600"><span>เที่ยงคืนนี้พลังรายวันที่เหลือ <b>{rpg.dailyLeft}</b> จะเข้าเสบียง</span><span>อีก {dur(mid - now)}</span></div>
       <Bar pct={dayPct} color="#6366f1" testid="camp-bar-day" />
       <div className="flex justify-between text-slate-600"><span>พลังรายชั่วโมง +1 (คลังตอนนี้ {rpg.hourlyBank})</span><span>อีก {dur(nextH)}</span></div>
@@ -219,31 +226,29 @@ function CampProgress({ rpg }) {
 /** one worker: progress to the next action, the running tally since they started; tap for the full tally */
 function WorkBar({ rpg, p }) {
   const now = useNow(500), [open, setOpen] = useState(false), c = rpg.camp
-  const st = useStore.getState(), watching = !!st.ui.huntOpen && document.visibilityState === 'visible'
-  const crew = Object.values(c.work || {}).filter(Boolean).length || 1
-  const step = (watching ? IDLE_LIVE_MS : IDLE_AWAY_MS) * crew
-  const w = c.wses?.[p.id], R = ROUTINE_BY_ID[c.work[p.id]]
-  const last = new Date(w?.last || w?.since || rpg.farm.idleAt || now).getTime()
-  const pct = ((now - last) % step) / step
+  const w = c.wses?.[p.id], R = ROUTINE_BY_ID[c.work[p.id]], clock = c.wt?.[p.id]?.rid === R.id ? c.wt[p.id] : null
+  const next = clock ? new Date(clock.next).getTime() : now + WORK_MS
+  const today = new Date(now).toDateString(), doneToday = clock && new Date(next - WORK_MS).toDateString() === today ? clock.n : 0
+  const full = doneToday >= WORK_DAY
+  const pct = 1 - Math.max(0, next - now) / WORK_MS
   const s = rpg.camp.skills.find((x) => x.id === R.id)
   const noFood = R.id === 'cook' && !(rpg.farm.bag?.herb > 0) && !(rpg.farm.bag?.fruit > 0)
-  const out = !rpg.staminaLeft
   const itemName = (k) => (k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS[k]?.name || k)
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="w-full text-left pl-8 pr-1 py-1 space-y-0.5" data-testid={`camp-workbar-${p.id}`}>
-        <div className="flex justify-between text-[10px] text-slate-600"><span>{R.name} · ทำมา {dur(now - new Date(w?.since || now).getTime())} · {w?.n || 0} ครั้ง · +{w?.xp || 0} EXP</span><span>{noFood ? 'ไม่มีวัตถุดิบ' : out ? 'พลังหมด รอพลัง' : 'ครั้งถัดไป'}</span></div>
-        <Bar pct={noFood || out ? 0 : pct} color={noFood || out ? '#cbd5e1' : '#10b981'} />
+        <div className="flex justify-between text-[10px] text-slate-600"><span>{R.name} · ทำมา {dur(now - new Date(w?.since || now).getTime())} · {w?.n || 0} ครั้ง · +{w?.xp || 0} EXP</span><span>{noFood ? 'ไม่มีวัตถุดิบ' : full ? `ครบ ${WORK_DAY} ครั้งวันนี้` : `วันนี้ ${doneToday}/${WORK_DAY} · อีก ${dur(next - now)}`}</span></div>
+        <Bar pct={noFood || full ? 0 : pct} color={noFood || full ? '#cbd5e1' : '#10b981'} />
       </button>
       {open && (
         <Sheet open onClose={() => setOpen(false)} title={`${p.name} · ${R.name}`}>
           <div className="space-y-2 text-sm" data-testid="camp-work-sheet">
             {CAMP_LORE[R.id] && <div className="px-inner p-2 text-[12px] text-slate-600" data-testid="camp-lore"><b>{CAMP_LORE[R.id].place}</b> · {CAMP_LORE[R.id].story}<div className="mt-1 italic">{CAMP_LORE[R.id].who}: “{CAMP_LORE[R.id].line}”</div></div>}
-            <div>เริ่มตั้งแต่ {w?.since ? new Date(w.since).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '-'} · ทำไปแล้ว <b>{w?.n || 0}</b> ครั้ง (ใช้พลัง {w?.n || 0})</div>
+            <div>เริ่มตั้งแต่ {w?.since ? new Date(w.since).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '-'} · ทำไปแล้ว <b>{w?.n || 0}</b> ครั้ง (ไม่ใช้พลังกาย)</div>
             <div>EXP ทักษะที่ได้ <b>+{w?.xp || 0}</b> · ตอนนี้เลเวล {s.lv}{s.need ? ` (${s.into}/${s.need})` : ' (สูงสุด)'}</div>
             <div className="px-xp"><div style={{ width: `${s.need ? (s.into / s.need) * 100 : 100}%` }} /></div>
             <div>ของที่ได้รอบนี้: {Object.entries(w?.got || {}).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || 'ยังไม่มี'}</div>
-            <div className="text-[12px] text-slate-500">{rpg.traces?.[R.habit] ? `วันนี้${R.habitName}แล้ว ได้ EXP ×2` : `${R.habitName}จริงวันนี้ เพื่อรับ EXP ×2`} · ทำงานทุก ~{dur(step) === '0 นาที' ? `${Math.round(step / 1000)} วินาที` : dur(step)} (ผลัดกับคนอื่นที่ทำงาน)</div>
+            <div className="text-[12px] text-slate-500">{rpg.traces?.[R.habit] ? `วันนี้${R.habitName}แล้ว ได้ EXP ×2` : `${R.habitName}จริงวันนี้ เพื่อรับ EXP ×2`} · ทำงานทุก 1.5 ชม. วันละ {WORK_DAY} ครั้ง ระหว่างตั้งแคมป์ · คนที่ทำงานไม่นับเป็นคนพัก</div>
           </div>
         </Sheet>
       )}
