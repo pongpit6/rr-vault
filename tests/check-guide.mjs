@@ -56,6 +56,17 @@ try {
   { const q = wq.weeklyQuest('2026-11-30', 'c', farm.MAPS[7]); const n0 = 100000, c = {}; for (let i = 0; i < n0; i++) { const r = wq.spinWheel(q, i / n0 + 0.5 / n0, (i * 7919 % n0) / n0); c[r.k] = (c[r.k] || 0) + 1 }
     for (const p of wq.wheelOdds('c', 3)) ok(Math.abs(c[p.k] / n0 * 100 - p.pct) < 0.05, `spin ${p.k} ≈ ${p.pct}% (got ${(c[p.k] / n0 * 100).toFixed(2)})`)
     ok(q.band === 3 && q.reward.fiat === 800 && q.reward.potion === 2, 'boss quest at the shadow castle: band 3, 800 FIAT') }
+  const eqm = await load('/src/lib/equip.js')
+  has('gear.equip', `${eqm.EQ_ITEMS.length} ชิ้น`, ...eqm.RARITY.map((R) => `×${R.mult}`), `${eqm.IMMORTAL.shards} เศษ`, `${eqm.EQ_POWER_CAP}%`)
+  ok(eqm.EQ_ITEMS.length === 96 && eqm.RARITY.slice(0, 4).reduce((t, R) => t + R.drop, 0) === 100, 'equipment: 96 items, drop rarity odds sum to 100')
+  ok(eqm.EQ_DROP.normal === 0.01 && eqm.EQ_DROP.elite === 0.03 && eqm.EQ_DROP.boss === 0.05, 'equipment drop 1/3/5%')
+  { const f = { eq: { bag: [], worn: {}, auto: { 0: 'salvage', 1: 'sell' } } }; let r = 0; const rng = () => (r = (r * 9301 + 49297) % 233280) / 233280; const boss = farm.MAPS[0].mons.find((m) => m.kind === 'boss')
+    let n = 0; for (let i = 0; i < 20000; i++) if (eqm.dropEquip(f, boss, rng)) n++
+    ok(Math.abs(n / 20000 - 0.05) < 0.01, `boss drops equipment ≈5% (got ${(n / 200).toFixed(2)}%)`)
+    ok(f.eq.bag.every((x) => x.r >= 2) && f.eq.shards > 0 && f.eq.pend > 0, 'auto rules: common salvaged, rare sold, epic+ kept') }
+  { const big = { eq: { bag: eqm.EQ_ITEMS.filter((x) => x.map === 'shadow').map((x, i) => ({ u: 'u' + i, b: x.id, r: 4, o: [{ k: 'win', v: 5 }] })), worn: {} } }
+    big.eq.worn = { knight: Object.fromEntries(big.eq.bag.slice(0, 10).map((x, i) => [eqm.EQ_SLOTS[i], x.u])) }
+    const fx = eqm.eqFx(big); ok(fx.eqPower <= eqm.EQ_POWER_CAP + 1e-9 && fx.eqWin === 5, `equipment caps hold (power ${fx.eqPower}%, win ${fx.eqWin})`) }
   has('collect.realm', ...rpgM.REALMS.map((r) => r.name))
 } finally { await s.close() }
 console.log(`check-guide: ${n - fails}/${n} ok`)

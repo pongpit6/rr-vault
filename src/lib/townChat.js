@@ -288,6 +288,11 @@ export function townChats(rpg) {
   // ---------- quest board, NPC levels, hunting mastery (npcQuest.js) ----------
   const qReady = [...(rpg.npcQuests?.weekly || []), ...(rpg.npcQuests?.story || [])].find((q) => q.ready)
   if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควส “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควส`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
+  // equipment: drops, the museum
+  const eqB = rpg.eq?.bag || [], eqBest = eqB.reduce((m, x) => (!m || x.r > m.r ? x : m), null)
+  if (eqBest && eqBest.r >= 3) add(3, ['smith'], [['smith', 'ข้าได้ยินว่าเจ้าได้ของระดับตำนานมา เอามาให้ข้าดูหน่อย'], ['hero', 'ถ้าวันหนึ่งได้ทำพิธีอมตะสำเร็จ ข้าจะเอาไปตั้งในพิพิธภัณฑ์'], ['smith', 'งั้นเก็บเศษอุปกรณ์ไว้เยอะ ๆ นะ พิธีนั้นกินเศษไม่น้อยเลย']])
+  else if (eqB.length) add(1, ['smith'], [['smith', 'ของที่ไม่ได้ใช้อย่าทิ้งเฉย ๆ ย่อยเป็นเศษอุปกรณ์ไว้สุ่มออฟชั่นได้'], ['hero', 'บรรทัดไหนดีแล้วข้าจะล็อกไว้ สุ่มแค่ที่เหลือ']])
+  if (Object.keys(rpg.eq?.museum || {}).length) add(2, ['bard'], [['bard', 'พิพิธภัณฑ์ของเราเริ่มมีของอมตะมาตั้งแล้ว ผู้คนมาต่อแถวดูกันเลย'], ['hero', 'ยังมีเงาดำอีกหลายช่องที่รอให้เติม']])
   // weekly board: pick your own map, and the guild's lucky wheel
   const hard = (rpg.npcQuests?.weekly || []).find((q) => !q.done && q.win != null && q.win < 0.5)
   if (hard) add(3, ['guild'], [['guild', `เควส “${hard.name}” อยู่ที่${MAP_BY_ID[hard.map]?.name || 'แมพที่ยาก'}นะ ตอนนี้ทีมเจ้าชนะที่นั่นได้ไม่ถึงครึ่ง`], ['hero', 'งั้นข้าขอเปลี่ยนไปส่งที่แมพที่สู้ไหวก่อน'], ['guild', 'ได้เลย แตะเควสบนกระดานแล้วเลือกแมพเอง แมพยากกว่าค่อยให้รางวัลมากกว่า']])

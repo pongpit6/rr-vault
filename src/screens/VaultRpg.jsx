@@ -28,6 +28,7 @@ import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import FarmTab, { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet } from '../components/FarmKit'
 import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
+import { EquipPage, Museum } from '../components/EquipKit'
 
 function Section({ icon: I, title, right, children }) {
   return (
@@ -323,11 +324,17 @@ function PartyGrid({ rpg }) {
 
 /* ---------------- gear ---------------- */
 function GearTab({ rpg }) {
+  const [sub, setSub] = useState('equip')
   return (
     <div className="space-y-3">
+      <div className="flex gap-1">{[['equip', 'ชุดอุปกรณ์'], ['life', 'ตราชีวิต'], ['museum', 'พิพิธภัณฑ์']].map(([k, l]) => <button key={k} onClick={() => setSub(k)} className={`px-tab ${sub === k ? 'on' : ''}`} data-testid={`gear-sub-${k}`}>{l}</button>)}</div>
+      {sub === 'equip' && <EquipPage rpg={rpg} />}
+      {sub === 'museum' && <Museum rpg={rpg} />}
+      {sub === 'life' && <>
       <HeroCard rpg={rpg} />
       <GearList rpg={rpg} />
       <div className="text-[11px] text-slate-400 px-1">ชุดของคุณขึ้นตามยศ ส่วนอุปกรณ์แต่ละชิ้นขึ้นตามชีวิตจริง · ในฉาก: สีคมดาบตอนฟัน = ขั้นอาวุธ · วงแสงใต้เท้าฮีโร่ = ขั้นเกราะ · ประกายรอบตัว = ขั้นแหวน (ตั้งแต่ขั้นเงิน)</div>
+      </>}
     </div>
   )
 }
@@ -340,7 +347,7 @@ function GearList({ rpg }) {
   const g = sel && rpg.gear.find((x) => x.slot === sel)
   const n = g ? enh[g.slot] || 0 : 0, st = g && enhStep(n)
   return (
-    <Section icon={Gem} title="GEAR · อุปกรณ์และตีบวก" right={<span className="text-[11px]">คริสตัลเวท <b>{bag.mcrystal || 0}</b></span>}>
+    <Section icon={Gem} title="LIFE GEAR · ตราชีวิตและตีบวก" right={<span className="text-[11px]">คริสตัลเวท <b>{bag.mcrystal || 0}</b></span>}>
       <div className="text-[11px] text-slate-500 mb-2">ขั้นมาจากชีวิตจริง: อาวุธ = จ่ายหนี้ · เสื้อคลุม = เงินสำรอง · รองเท้า = ออกกำลังกาย · กระเป๋า = ความรู้ · แหวน = เงินที่ส่งเข้าลงทุน · +ตีบวก มาจากการล่า · แตะเพื่อดูรายละเอียดและตีบวก</div>
       <div className="space-y-1.5" data-testid="enhance">
         {rpg.gear.map((x) => {
