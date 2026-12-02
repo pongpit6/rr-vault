@@ -1,4 +1,4 @@
-# รณกฤต เรืองชินศิริ Vault
+# LifeQuest
 
 PWA บันทึกรายรับ-รายจ่าย กระเป๋าเงิน และการลงทุน (React + Vite + Tailwind, ข้อมูลซิงก์ผ่าน Supabase)
 

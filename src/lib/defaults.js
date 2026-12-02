@@ -57,13 +57,16 @@ export const DEFAULT_SETTINGS = {
   earmarkCredit: true,
   earmarkFrom: 'acc-cash',
   payday: { day: 28, amount: 0 },
-  weather: { province: 'กาญจนบุรี', lat: 14.0227, lon: 99.5328 },
+  weather: { province: 'กรุงเทพมหานคร', lat: 13.7563, lon: 100.5018 },
 }
 
+export const DEFAULT_NAME = 'นักผจญภัย'
+/** "การผจญภัยของ…" with the player's name, or "ของคุณ" before a name is set */
+export const journeyOf = (name) => `การผจญภัยของ${!name || name === DEFAULT_NAME ? 'คุณ' : name}`
 export const DEFAULT_PROFILE = {
   id: 'profile',
-  name: 'รณกฤต เรืองชินศิริ',
-  avatar: null, // null => bundled avatar.jpg
+  name: '', // empty => DEFAULT_NAME until the player sets one (onboarding or Settings)
+  avatar: null, // null => bundled pixel avatar (avatar-default.png)
 }
 
 export const TXN_KINDS = {
