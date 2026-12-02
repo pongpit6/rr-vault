@@ -120,3 +120,67 @@ export function eqFx(f, joined = null) {
   }
 }
 export const eqPoints = (f) => { const bag = Object.fromEntries((f.eq?.bag || []).map((x) => [x.u, x])); return Object.values(f.eq?.worn || {}).flatMap((s) => Object.values(s || {})).reduce((t, u) => t + (bag[u] ? powerOf(bag[u]) : 0), 0) }
+
+/* ---- lore: one line per map theme + one per kind (every item gets both) ---- */
+export const MAP_EQ_LORE = {
+  meadow: 'ช่างไม้ประจำทุ่งทำจากไม้ ฟาง และผ้าป่าน เบาและซ่อมง่าย เหมาะกับนักผจญภัยหน้าใหม่',
+  forest: 'ทำจากหนังสัตว์ เขี้ยว และเถาวัลย์ของป่าลึก ใส่แล้วกลืนไปกับเงาไม้',
+  mine: 'หลอมจากเหล็กดำและหินผลึกในถ้ำเหมืองร้าง หนักแต่ทนทาน',
+  swamp: 'ทอจากกกและใบบัวของหนองน้ำ กันน้ำ กันหมอกพิษ',
+  desert: 'ผ้าไหมและทองเหลืองจากกองคาราวานทะเลทราย กันแดดและทรายได้ดี',
+  snow: 'ขนสัตว์หนาและน้ำแข็งไม่ละลายจากภูเขาหิมะ อุ่นแม้ในพายุ',
+  volcano: 'ตีจากหินออบซิเดียนและลาวาเย็นตัว ยังมีไออุ่นอยู่ข้างใน',
+  shadow: 'ของจากปราสาทเงา ผ้าดำและเงินจันทร์ เงียบจนศัตรูไม่ได้ยินเสียง',
+}
+export const KIND_LORE = {
+  sword: 'อาวุธของฮีโร่ ฟันตรงไปข้างหน้าเหมือนจ่ายหนี้ก้อนใหญ่', bow: 'อาวุธของฟิน ยิงจากระยะไกลแบบคนที่วางแผนก่อนเสมอ',
+  staff2: 'อาวุธของไพร์ ไม้เท้าสองมือที่รวบรวมพลังเวทไว้ที่ปลาย', staff1: 'อาวุธของลูน่า คทามือเดียวที่ใช้รักษาและอวยพร',
+  body: 'เสื้อตัวหลัก ปกป้องลำตัว', pants: 'กางเกงที่ทำให้เดินทางไกลได้ไม่เหนื่อย', cloak: 'ผ้าคลุมกันลมและฝน ปลิวตามหลังเวลาวิ่ง',
+  boots: 'รองเท้าคู่ใจ ก้าวแต่ละก้าวมั่นคงขึ้น', headTop: 'ของสวมศีรษะส่วนบน', headMid: 'ของสวมระดับดวงตา', headLow: 'ของสวมส่วนปากและจมูก', acc: 'เครื่องประดับ ใส่ได้ 2 ชิ้นพร้อมกัน',
+}
+export const loreOf = (b) => { const x = EQ_BY_ID[b]; return x ? `${KIND_LORE[x.kind]} · ${MAP_EQ_LORE[x.map]}` : '' }
+
+/* ---- the market: your own stall (NPC adventurers buy) ---- */
+export const STALL_SLOTS = 5, STALL_FEE = 0.05, PRICE_MIN = 0.5, PRICE_MAX = 1.5
+/** chance per hour that a buyer takes a listing, by price ÷ appraisal: ~1.5 days at the appraisal, hours when cheap, many days when dear */
+export const saleChance = (ratio) => Math.min(0.35, 0.028 * Math.exp(-6 * (ratio - 1)))
+export const saleHours = (ratio) => Math.round(1 / saleChance(ratio))
+export const verdictOf = (ratio) => (ratio <= 0.85 ? { t: 'ถูก', c: '#16a34a', note: 'ขายออกเร็ว' } : ratio <= 1.1 ? { t: 'พอดี', c: '#2563eb', note: 'ราคาตลาด' } : ratio <= 1.3 ? { t: 'แพง', c: '#d97706', note: 'อาจต้องรอหลายวัน' } : { t: 'แพงมาก', c: '#dc2626', note: 'โอกาสขายออกน้อย' })
+export const BUYERS = ['ไลอ้อน นักดาบพเนจร', 'มีรา นักธนูหน้าใหม่', 'ทอร์ก ช่างตีเหล็กต่างเมือง', 'เซรีน นักเวทฝึกหัด', 'บาโร พ่อค้าของเก่า', 'นีน่า นักสำรวจถ้ำ', 'กัส ทหารรับจ้าง', 'ลิลลี่ นักสะสมของหายาก']
+/** run the stall up to now: each listing rolls once per full hour since it was last checked (mutates eq); returns sales */
+export function marketTick(eq, now = Date.now(), rnd = Math.random) {
+  const sold = []
+  eq.stall = (eq.stall || []).filter((l) => {
+    const hrs = Math.min(24 * 14, Math.floor((now - new Date(l.checked || l.at).getTime()) / 36e5))
+    if (hrs <= 0) return true
+    const p = saleChance(l.price / Math.max(1, valueOf(l.item)))
+    for (let h = 0; h < hrs; h++) if (rnd() < p) {
+      const at = new Date(new Date(l.checked || l.at).getTime() + (h + 1) * 36e5).toISOString()
+      const net = Math.round(l.price * (1 - STALL_FEE))
+      sold.push({ b: l.item.b, r: l.item.r, price: l.price, net, buyer: BUYERS[Math.floor(rnd() * BUYERS.length)], at })
+      return false
+    }
+    l.checked = new Date(new Date(l.checked || l.at).getTime() + hrs * 36e5).toISOString()
+    return true
+  })
+  if (sold.length) { eq.sales = [...(eq.sales || []), ...sold].slice(-20); eq.pend = (eq.pend || 0) + sold.reduce((t, s) => t + s.net, 0) }
+  return sold
+}
+
+/* ---- the Sunday equipment merchant: 2–5 items from maps you win 90%+, Epic at most, priced above the appraisal ---- */
+export const MERCHANT_WIN = 0.9
+export const MERCHANT_RARITY = [62, 30, 8] // Common / Rare / Epic (%)
+const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
+export function merchantStock(sunday, maps) {
+  if (!maps.length) return []
+  const r = seeded(Number(sunday.replace(/-/g, '')) * 7 + 3), n = 2 + Math.floor(r() * 4), out = []
+  for (let i = 0, tries = 0; out.length < n && tries < 40; tries++) {
+    const m = maps[Math.floor(r() * maps.length)], base = EQ_ITEMS.filter((x) => x.map === m.id), b = base[Math.floor(r() * base.length)].id
+    if (out.some((x) => x.item.b === b)) continue // no two of the same item
+    let x = r() * 100, rr = 0
+    for (let k = 0; k < 3; k++) { if (x < MERCHANT_RARITY[k]) { rr = k; break } x -= MERCHANT_RARITY[k] }
+    const item = { u: `ms${sunday.replace(/-/g, '')}${out.length}`, b, r: rr, o: [] }
+    out.push({ i, item, price: Math.round(valueOf(item) * (1.3 + r() * 0.5)) }); i++
+  }
+  return out
+}

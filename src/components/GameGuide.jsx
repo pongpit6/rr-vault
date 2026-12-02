@@ -16,6 +16,7 @@ import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
 import { PARALLEL, UNISON } from '../lib/parallel'
 import { PHASES, FIN_DEFAULTS } from '../lib/waterfall'
 import { NIGHT } from '../lib/timeOfDay'
+import * as EQM from '../lib/equip'
 import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS } from '../lib/camp'
 import { MATS as MATS_ } from '../lib/farmData'
 import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
@@ -110,6 +111,11 @@ export const GUIDE = [
       <Tbl head={['ออฟชั่น', 'ต่อบรรทัด (แมพ 8)', 'เพดานรวม']} rows={EQ_OPTIONS.map((o) => [o.name, `${o.max}${o.unit}`, `${o.cap}${o.unit}`])} />
       <P>ขายคืนร้านได้ {Math.round(EQ_SHOP * 100)}% ของราคาประเมิน · ตั้งค่าอัตโนมัติแยกตามความแรร์ได้ (เก็บ / ขาย / ย่อย) · Immortal ตั้งในพิพิธภัณฑ์ได้ ชิ้นละพลังทีม +{EQ_MUS}% (สูงสุด {EQ_MUS_CAP}%) · ระบบนี้ไม่ให้ GOLD หรือเศษทอง · ดูของทุกชิ้นได้ที่ สมุดภาพ → ไอเทม → อุปกรณ์ และในหน้ามอนสเตอร์แต่ละตัว</P>
       {rpg?.eq && <Me>อุปกรณ์ {rpg.eq.bag.length} ชิ้น · พลังจากชุด {rpg.eq.points} แต้ม · เศษอุปกรณ์ {rpg.eq.shards}</Me>}
+    </> },
+    { id: 'market', h: 'ตลาดและพ่อค้าอุปกรณ์', kw: 'market ตลาด แผง ขาย ราคา พ่อค้า อาทิตย์', body: () => <>
+      <P>วางอุปกรณ์ขายที่แผงของคุณได้ {EQM.STALL_SLOTS} ชิ้น ตั้งราคา {EQM.PRICE_MIN * 100}–{EQM.PRICE_MAX * 100}% ของราคาประเมิน นักผจญภัย NPC แวะมาทุกชั่วโมง (แม้ปิดแอป) ยิ่งถูกยิ่งขายเร็ว · หักค่าธรรมเนียม {EQM.STALL_FEE * 100}% · ขายคืนร้านทันทีได้ {Math.round(EQ_SHOP * 100)}%</P>
+      <Tbl head={['ราคา ÷ ราคาประเมิน', 'ระดับ', 'โอกาสขายต่อชั่วโมง', 'รอโดยเฉลี่ย']} rows={[0.6, 0.8, 1, 1.2, 1.5].map((r) => [`${Math.round(r * 100)}%`, EQM.verdictOf(r).t, pct(EQM.saleChance(r)), `${EQM.saleHours(r)} ชม.`])} />
+      <P>พ่อค้าอุปกรณ์มาทุกวันอาทิตย์ {EQM.merchantStock('2026-12-06', [{ id: 'meadow' }]).length > 0 ? '2–5' : ''} ชิ้น จากแมพที่ทีมชนะได้ {Math.round(EQM.MERCHANT_WIN * 100)}% ขึ้นไป · ความแรร์ {EQM.MERCHANT_RARITY.map((x, i) => `${EQ_RARITY[i].name} ${x}%`).join(' · ')} (สูงสุด Epic) · ราคา 130–180% ของราคาประเมิน · ของจากพ่อค้าไม่มีออฟชั่น</P>
     </> },
     { id: 'enh', h: 'ตีบวก', kw: 'enhance ผลึกเวท', body: () => <>
       <P>ใช้ผลึกเวท + FIAT ไม่มีวันพัง ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น · ผลของแต่ละช่อง: {Object.values(ENH_FX).join(' · ')}</P>

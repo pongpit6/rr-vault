@@ -22,7 +22,7 @@ import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
 import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf } from '../lib/equip'
-import { EqIcon } from './EquipKit'
+import { EqIcon, EqInfoSheet } from './EquipKit'
 import { CampScene, CampCard } from './CampKit'
 import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
 import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
@@ -112,7 +112,7 @@ function AwayCard({ rpg }) {
     <section className="px-card p-3 bg-amber-50" data-testid="away-card">
       <div className="flex items-center gap-2"><PxIcon name="em_moneybag" size={22} /><b className="text-sm flex-1">ระหว่างที่คุณไม่อยู่ ({fmtAgo(a.from)})</b><button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setFarm({ away: null })} data-testid="away-ok">รับทราบ</button></div>
       {a.stam && (a.stam.hour + a.stam.happy + a.stam.tarot) > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap" data-testid="away-stam"><Zap size={13} /> ได้พลังกาย <b>+{a.stam.hour + a.stam.happy + a.stam.tarot}</b> <span className="text-slate-500">(รายชั่วโมง {a.stam.hour}{a.stam.happy ? ` · ความสุขของเมือง ${a.stam.happy}` : ''}{a.stam.tarot ? ` · ไพ่ยิปซี ${a.stam.tarot}` : ''})</span></div>}
-      <div className="text-xs mt-1">ทีมออกล่า <b>{a.n}</b> รอบ ชนะ <b>{a.wins}</b> · ได้ {Object.keys(a.drops).length ? <DropList drops={a.drops} /> : 'ไม่ได้ของ'}</div>
+      <div className="text-xs mt-1">ทีมออกล่า <b>{a.n}</b> รอบ ชนะ <b>{a.wins}</b> · ได้ {Object.keys(a.drops).length ? <DropList drops={a.drops} /> : 'ไม่ได้ของ'}{a.eq ? <> · อุปกรณ์ <b>{a.eq}</b> ชิ้น</> : null}</div>
       {a.cards?.length > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap"><Emo k="em_card" size={14} /> ได้การ์ด: {a.cards.map((c) => `${MON_BY_ID[c.id]?.name}${c.glow ? ' (เรืองแสง)' : ''}`).join(', ')}</div>}
       {a.night > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap"><Emo k={a.moon ? 'em_fullmoon' : 'em_night'} size={14} /> ล่ายามราตรี <b>{a.night}</b> รอบ{a.moon ? ' (คืนเพ็ญ)' : ''}{a.glow?.length ? <> · <Emo k="em_glow" size={14} /> เจอตัวเรืองแสง: {a.glow.map((id) => MON_BY_ID[id]?.name).join(', ')}</> : ''}</div>}
     </section>
@@ -149,7 +149,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const lastL = recent[recent.length - 1]
   const inCore = f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)
   const map = inCore ? { ...CORE, mons: [] } : MAP_BY_ID[lastL?.map] || maps[0]
-  const [shown, setShown] = useState(null), [campView, setCampView] = useState(null)
+  const [shown, setShown] = useState(null), [campView, setCampView] = useState(null), [eqInfo, setEqInfo] = useState(null)
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
@@ -179,12 +179,13 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           <div className="space-y-0.5 text-[11px]" data-testid="farm-log">
             {[...recent].reverse().slice(0, 12).map((l) => {
               const m = MON_BY_ID[l.mon]
-              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span className="font-semibold" style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
+              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span role="button" className="font-semibold underline decoration-dotted cursor-pointer" onClick={() => setEqInfo(l.eq)} style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
             })}
             {!recent.length && <div className="text-slate-400">ยังไม่มีการล่า ทีมจะเริ่มเองเมื่อมีพลังกาย</div>}
           </div>
         </div>}
-      </section>
+        {eqInfo && <EqInfoSheet b={eqInfo.b} r={eqInfo.r} onClose={() => setEqInfo(null)} />}
+    </section>
   )
 }
 
