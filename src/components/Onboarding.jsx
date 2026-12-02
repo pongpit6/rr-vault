@@ -5,6 +5,7 @@ import { PHASES } from '../lib/waterfall'
 import { useStore, useProfile } from '../store'
 import { useVault } from '../lib/useVault'
 import { evalAmount, money, todayISO, shiftMonth, round2 } from '../lib/format'
+import { DEFAULT_NAME } from '../lib/defaults'
 
 const STEPS = ['เริ่ม', 'เงินสด', 'บัตรเครดิต', 'ผ่อนผ่านบัตร', 'แบ่งเงิน', 'เสร็จ']
 
@@ -32,7 +33,7 @@ function Wizard({ settings, accounts, balances }) {
   const existingLoans = accounts.filter((a) => a.type === 'loan' && !a.archived)
   const [step, setStep] = useState(0)
   const [f, setF] = useState({
-    name: profile.name, cash: balances[cash?.id] ? String(balances[cash.id]) : '', invest: balances[invest?.id] ? String(balances[invest.id]) : '',
+    name: profile.name === DEFAULT_NAME ? '' : profile.name, cash: balances[cash?.id] ? String(balances[cash.id]) : '', invest: balances[invest?.id] ? String(balances[invest.id]) : '',
     hasCard: !!card, limit: card?.limit ? String(card.limit) : '', statementDay: String(card?.statementDay || 5), dueDay: String(card?.dueDay || 20),
     billed: '', newCycle: '', loans: [], pct: settings.allocation.pct, cap: settings.allocation.capReserveAtGap,
   })

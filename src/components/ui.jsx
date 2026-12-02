@@ -30,7 +30,7 @@ export function Money({ value, className = '', sign = false, decimals = true, co
 
 export function Avatar({ size = 44, ring = true, className = '' }) {
   const profile = useProfile()
-  const src = profile.avatar || './avatar.jpg'
+  const src = profile.avatar || './avatar-default.png'
   return (
     <div className={`rounded-full p-[2px] shrink-0 ${ring ? 'grad-bg' : ''} ${className}`} style={{ width: size, height: size }}>
       <img src={src} alt="avatar" className="w-full h-full rounded-full object-cover bg-slate-100 border-2 border-white" />

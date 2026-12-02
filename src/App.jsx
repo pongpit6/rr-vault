@@ -4,7 +4,7 @@ import { applyAccent, DEFAULT_ACCENT } from './lib/accent'
 import Reminders from './components/Reminders'
 import { HabitHost } from './components/HabitKit'
 import { useActiveTheme } from './lib/theme'
-import { useStore, selectList } from './store'
+import { useStore, selectList, useProfile } from './store'
 import Home from './screens/Home'
 import Money from './screens/Money'
 import Settings from './screens/Settings'
@@ -33,6 +33,7 @@ import { processDueSubs } from './lib/subs'
 import { processInstallments } from './lib/installments'
 import { useSlipReminder } from './lib/slipSummary'
 import GameGuide from './components/GameGuide'
+import { journeyOf } from './lib/defaults'
 
 /** ดวงชะตา uses the PixelLab crystal ball from the icon atlas */
 function CrystalBall({ size = 18, className = '' }) { return <PxIcon name="ft_ball" size={size} className={className} /> }
@@ -59,7 +60,7 @@ function Welcome() {
       <div className="w-full max-w-sm anim-pop">
         <div className="flex flex-col items-center text-center mb-8">
           <Avatar size={96} />
-          <h1 className="mt-5 text-2xl font-bold leading-tight"><span className="grad-text">LifeQuest</span><br /><span className="text-base font-semibold text-slate-600">การผจญภัยของรณกฤต</span></h1>
+          <h1 className="mt-5 text-2xl font-bold leading-tight"><span className="grad-text">LifeQuest</span><br /><span className="text-base font-semibold text-slate-600">การผจญภัยของคุณ</span></h1>
           <p className="mt-2 text-sm text-slate-500">เงิน · นิสัย · การลงทุน · เมืองที่โตไปพร้อมคุณ</p>
         </div>
         <div className="card p-5"><AuthPanel /></div>
@@ -129,6 +130,7 @@ function AlertWatcher() {
 }
 
 export default function App() {
+  const profile = useProfile()
   const ready = useStore((s) => s.ready)
   const session = useStore((s) => s.session)
   const offline = useStore((s) => s.ui.offlineMode)
@@ -232,7 +234,7 @@ export default function App() {
       <aside className="ui-aside hidden md:flex flex-col w-60 lg:w-64 shrink-0 h-dvh sticky top-0 border-r border-slate-200/80 bg-white/60 backdrop-blur p-5 gap-1">
         <div className="flex items-center gap-2.5 px-2 mb-6">
           <img src="./icon-192.png" className="w-9 h-9 rounded-lg" style={{ imageRendering: 'pixelated' }} alt="" />
-          <div className="leading-tight"><div className="text-sm font-semibold grad-text">LifeQuest</div><div className="text-[11px] text-slate-500">Ronnakrit's Journey</div></div>
+          <div className="leading-tight"><div className="text-sm font-semibold grad-text">LifeQuest</div><div className="text-[11px] text-slate-500 truncate">{journeyOf(profile.name)}</div></div>
         </div>
         <button onClick={() => setForm({})} className="ui-btn ui-btn-primary mb-2 flex items-center justify-center gap-2 py-3 rounded-2xl grad-bg text-white font-semibold ui-ac-shadow hover:brightness-110">
           <Plus size={18} /> บันทึกรายการ <kbd className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-black/20">N</kbd>

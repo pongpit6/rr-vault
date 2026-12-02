@@ -11,11 +11,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'avatar.jpg'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'avatar-default.png'],
       manifest: {
-        name: "LifeQuest · Ronnakrit's Journey",
+        name: 'LifeQuest',
         short_name: 'LifeQuest',
-        description: 'การผจญภัยของรณกฤต: เงิน นิสัย การลงทุน และเมืองพิกเซลที่โตไปพร้อมชีวิต',
+        description: 'การผจญภัยของคุณ: เงิน นิสัย การลงทุน และเมืองพิกเซลที่โตไปพร้อมชีวิต',
         theme_color: '#ffffff',
         background_color: '#f5f7fa',
         display: 'standalone',

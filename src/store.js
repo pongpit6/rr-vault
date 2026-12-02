@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval'
 import { supabase } from './lib/supabase'
-import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, DEFAULT_PROFILE } from './lib/defaults'
+import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, DEFAULT_PROFILE, DEFAULT_NAME } from './lib/defaults'
 import { uid } from './lib/format'
 
 /**
@@ -223,5 +223,6 @@ export const useSettings = () => {
 }
 export const useProfile = () => {
   const it = useStore((s) => s.items.profile)
-  return { ...DEFAULT_PROFILE, ...(it && !it.deleted ? it.data : {}) }
+  const p = { ...DEFAULT_PROFILE, ...(it && !it.deleted ? it.data : {}) }
+  return { ...p, name: (p.name || '').trim() || DEFAULT_NAME }
 }

@@ -13,6 +13,7 @@ import EmailAuto from '../components/EmailAuto'
 import GameSettings from '../components/GameSettings'
 import FinanceSettings from '../components/FinanceSettings'
 import { useStore, useProfile } from '../store'
+import { DEFAULT_SETTINGS, journeyOf } from '../lib/defaults'
 import { useVault } from '../lib/useVault'
 import { ICON_KEYS, COLORS } from '../lib/icons'
 
@@ -57,7 +58,7 @@ export default function Settings({ opt }) {
     const blob = new Blob([JSON.stringify({ app: 'rr-vault', version: 1, exportedAt: new Date().toISOString(), items: data }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `rr-vault-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `lifequest-backup-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
   }
   const importJson = async (e) => {
@@ -145,7 +146,7 @@ export default function Settings({ opt }) {
       </div>
       </div>
 
-      <div className="text-center text-xs text-slate-400 pt-2 pb-6">LifeQuest · Ronnakrit's Journey · v3</div>
+      <div className="text-center text-xs text-slate-400 pt-2 pb-6">LifeQuest · {journeyOf(profile.name)} · v3</div>
 
       <AvatarEditor open={avatarOpen} onClose={() => setAvatarOpen(false)}
         onSave={(avatar) => put('profile', { ...profile, avatar })} onReset={() => put('profile', { ...profile, avatar: null })} />
@@ -424,7 +425,7 @@ function LifeCard() {
   const settings = useStore((s) => s.items.settings?.data) || {}
   const put = useStore((s) => s.put)
   const pd = { day: 28, amount: 0, ...(settings.payday || {}) }
-  const wx = { province: 'กาญจนบุรี', lat: 14.0227, lon: 99.5328, ...(settings.weather || {}) }
+  const wx = { ...DEFAULT_SETTINGS.weather, ...(settings.weather || {}) }
   const savePd = (p) => put('settings', { ...settings, id: 'settings', payday: { ...pd, ...p } })
   const saveWx = (p) => put('settings', { ...settings, id: 'settings', weather: { ...wx, ...p } })
   const [q, setQ] = useState('')
