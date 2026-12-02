@@ -67,6 +67,15 @@ try {
   { const big = { eq: { bag: eqm.EQ_ITEMS.filter((x) => x.map === 'shadow').map((x, i) => ({ u: 'u' + i, b: x.id, r: 4, o: [{ k: 'win', v: 5 }] })), worn: {} } }
     big.eq.worn = { knight: Object.fromEntries(big.eq.bag.slice(0, 10).map((x, i) => [eqm.EQ_SLOTS[i], x.u])) }
     const fx = eqm.eqFx(big); ok(fx.eqPower <= eqm.EQ_POWER_CAP + 1e-9 && fx.eqWin === 5, `equipment caps hold (power ${fx.eqPower}%, win ${fx.eqWin})`) }
+  const cmp = await load('/src/lib/camp.js')
+  has('life.camp', `${cmp.CAMP_SUP_DAYS} เท่า`, cmp.LS_TOTAL.toLocaleString(), ...cmp.ROUTINES.map((r) => r.perk(cmp.perkAt(r, cmp.LS_MAX))))
+  ok(cmp.LS_TOTAL === 13500 && cmp.lsLevel(13500).lv === 10 && cmp.lsLevel(13499).lv === 9 && cmp.lsLevel(0).lv === 1, 'life skills: 13,500 XP from 1 to 10')
+  ok(cmp.ROUTINES.every((r) => cmp.perkAt(r, 1) === (r.base || 0)), 'life skills give nothing at level 1 (cook keeps its base meal)')
+  { const c = cmp.rollSupplies({ on: true, sup: 0, rec: { date: '2026-12-01', stam: 30, runs: 10 } }, '2026-12-03', 30, 0)
+    ok(c.sup === 50 && c.rec.date === '2026-12-03', `supplies: yesterday's 20 + a missed day's 30 (got ${c.sup})`)
+    const c2 = cmp.rollSupplies({ on: true, sup: 80, rec: { date: '2026-12-01', stam: 30, runs: 0 } }, '2026-12-02', 30, 0); ok(c2.sup === 90, 'supplies capped at 3 days') }
+  { const f = { bag: { herb: 1 }, life: {} }; const a = cmp.doRoutine(f, 'healer', 'cook', { nocarb: true }); const b = cmp.doRoutine(f, 'healer', 'cook', {})
+    ok(a.got.meal === 1 && f.meals === 1 && f.life.cook === 20 && b.idle && f.life.cook === 20, 'cooking uses an ingredient, doubles XP with the habit, idles without food') }
   has('collect.realm', ...rpgM.REALMS.map((r) => r.name))
 } finally { await s.close() }
 console.log(`check-guide: ${n - fails}/${n} ok`)

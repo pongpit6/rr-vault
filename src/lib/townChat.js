@@ -288,6 +288,12 @@ export function townChats(rpg) {
   // ---------- quest board, NPC levels, hunting mastery (npcQuest.js) ----------
   const qReady = [...(rpg.npcQuests?.weekly || []), ...(rpg.npcQuests?.story || [])].find((q) => q.ready)
   if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควส “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควส`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
+  // camp: resting or working
+  if (rpg.camp?.on) {
+    const wk = Object.values(rpg.camp.work || {}).filter(Boolean).length
+    add(3, ['guard'], [['guard', wk ? 'ได้ยินว่าทีมเจ้าตั้งแคมป์ทำงานกันอยู่ ระวังมอนสเตอร์มาด้อมดูด้วยนะ' : 'ทีมเจ้าตั้งแคมป์พักอยู่ใช่ไหม พักให้เต็มที่ เดี๋ยวค่อยออกล่าใหม่'], ['hero', `เสบียงเก็บไว้ ${rpg.camp.sup || 0} แต้มแล้ว พร้อมเมื่อไรค่อยออกไป`]])
+  }
+  if ((rpg.camp?.meals || 0) > 0) add(2, ['baker'], [['baker', 'เจ้าทำอาหารเก็บไว้ในแคมป์ด้วยเหรอ กินก่อนออกล่าจะมีแรงขึ้นนะ'], ['hero', `ยังเหลือ ${rpg.camp.meals} จาน ไว้กินตอนสู้`]])
   // equipment: drops, the museum
   const eqB = rpg.eq?.bag || [], eqBest = eqB.reduce((m, x) => (!m || x.r > m.r ? x : m), null)
   if (eqBest && eqBest.r >= 3) add(3, ['smith'], [['smith', 'ข้าได้ยินว่าเจ้าได้ของระดับตำนานมา เอามาให้ข้าดูหน่อย'], ['hero', 'ถ้าวันหนึ่งได้ทำพิธีอมตะสำเร็จ ข้าจะเอาไปตั้งในพิพิธภัณฑ์'], ['smith', 'งั้นเก็บเศษอุปกรณ์ไว้เยอะ ๆ นะ พิธีนั้นกินเศษไม่น้อยเลย']])

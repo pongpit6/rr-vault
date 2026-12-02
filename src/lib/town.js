@@ -1,4 +1,5 @@
 import { prosperPctOf, prosperTierOf } from './prosperity'
+import { townBonus } from './camp'
 import { EVENT_DECOR } from './festivals'
 /**
  * Town builder + in-game money.
@@ -207,7 +208,7 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   const wages = npcs.reduce((s, id) => s + (N(id).wage || 0), 0)
   const rentFiat = tenants * HOUSE_RENT
   const landLv = Math.max(1, Math.min(LAND_MAX, town.land || 1)), L = LAND[landLv]
-  const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100) * (1 + L.townPct / 100))
+  const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100) * (1 + L.townPct / 100) * (1 + townBonus(data.farm?.life) / 100)) // + the camp's gardening skill (camp.js)
   const bank = perk('bank')
   const bankBoost = 1 + npcs.reduce((s, id) => s + (N(id).perk.bankBoost || 0), 0) / 100
   const goldChance = 0 // GOLD no longer comes from luck

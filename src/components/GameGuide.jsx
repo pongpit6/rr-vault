@@ -16,6 +16,8 @@ import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
 import { PARALLEL, UNISON } from '../lib/parallel'
 import { PHASES, FIN_DEFAULTS } from '../lib/waterfall'
 import { NIGHT } from '../lib/timeOfDay'
+import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS } from '../lib/camp'
+import { MATS as MATS_ } from '../lib/farmData'
 import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
 import { X, Search } from 'lucide-react'
 import { Emo, PxIcon } from './px'
@@ -181,6 +183,12 @@ export const GUIDE = [
     { id: 'areas', h: 'บัฟ 5 ด้านชีวิต', kw: 'status radar ร่างกาย', body: () => <>
       <P>คะแนนแต่ละด้าน (30 วันล่าสุด) × ค่าสูงสุด = บัฟการล่ารายวัน</P>
       <Tbl head={['ด้าน', 'มาจาก', 'บัฟสูงสุด']} rows={AREAS.map((a) => [a.name, a.parts.map((x) => PART_NAME[x] || x).join(', '), LIFE_BUFF[a.id]?.what(LIFE_BUFF[a.id].max)])} />
+    </> },
+    { id: 'camp', h: 'ตั้งแคมป์และกิจวัตร', kw: 'camp แคมป์ พัก เสบียง ทำงาน ทักษะชีวิต ตีเหล็ก ทำไร่ ขุดเหมือง ทำอาหาร', body: ({ rpg }) => <>
+      <P>ตั้งแคมป์ = ทีมหยุดล่า · พลังกายรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง สูงสุด {CAMP_SUP_DAYS} เท่าของพลังกายรายวัน · ตอนล่าใช้พลังรายวันก่อน แล้วเสบียง แล้วคลังรายชั่วโมง</P>
+      <P>ส่งสมาชิกไปทำกิจวัตร: ครั้งละพลัง 1 แต้ม ได้ของเล็กน้อย และ EXP ทักษะ {LS_XP} (ทำนิสัยจริงวันนั้น ×2) · เลเวล 1→{LS_MAX} ใช้ EXP รวม {n(LS_TOTAL)}</P>
+      <Tbl head={['กิจวัตร', 'ได้ของ', 'ผลที่เลเวล ' + LS_MAX, 'EXP ×2 เมื่อ']} rows={ROUTINES.map((r) => [r.name, r.out.map(([k, p]) => `${k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS_[k]?.name || k} ${Math.round(p * 100)}%`).join(', ') || '—', r.perk(perkAt(r, LS_MAX)), r.habitName])} />
+      {rpg?.camp && <Me>{rpg.camp.on ? 'ตั้งแคมป์อยู่' : 'ไม่ได้ตั้งแคมป์'} · เสบียง {rpg.camp.sup || 0} · อาหาร {rpg.camp.meals} จาน</Me>}
     </> },
     { id: 'receivables', h: 'เงินที่คนอื่นจะคืน', kw: 'รอรับคืน ยกให้ ลูกหนี้', body: () => <Ul items={['รับคืนได้ทั้งหมดหรือบางส่วน เลือกรายการได้', 'คืนไม่ครบและไม่ต้องคืนแล้ว: ติ๊ก "ยกส่วนที่เหลือให้" ส่วนนั้นกลายเป็นรายจ่ายของคุณ ประวัติยังอยู่', 'เงินที่จะได้คืนไม่นับเป็นเงินกันหนี้']} /> },
   ] },
