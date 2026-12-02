@@ -42,11 +42,11 @@ export const LEVEL_REQ = {
 export const HOUSE_RENT = 2 // FIAT a day per resident living in a house
 /** ระดับเมือง (Land): the whole backdrop changes, plus a small buff. cost = [FIAT, GOLD] to reach that level */
 export const LAND = [null,
-  { lv: 1, name: 'หมู่บ้านชายป่า', note: 'ทางดิน บ้านไม้ไม่กี่หลัง', cost: null, townPct: 0, stamina: 0 },
-  { lv: 2, name: 'หมู่บ้านไร่กังหัน', note: 'ถนนหิน ไร่ข้าวสาลี กังหันลมกลางทุ่ง', cost: [2000, 10], townPct: 2, stamina: 0 },
-  { lv: 3, name: 'เมืองกำแพงหิน', note: 'กำแพงเมือง ประตูโค้ง ธงประจำเมือง', cost: [5000, 20], townPct: 4, stamina: 1 },
-  { lv: 4, name: 'นครคลองหลวง', note: 'ปราสาทหอนาฬิกา คลองน้ำใสกลางเมือง', cost: [10000, 35], townPct: 6, stamina: 1 },
-  { lv: 5, name: 'นครคริสตัล', note: 'โคมคริสตัล เรือเหาะลอยเหนือเมือง', cost: [20000, 50], townPct: 8, stamina: 2 },
+  { lv: 1, name: 'หมู่บ้านชายป่า', note: 'เมืองเล็กริมทุ่ง ถนนดินและบ้านไม้ที่ชาวเมืองเริ่มสร้างชีวิตร่วมกัน', cost: null, townPct: 0, stamina: 0 },
+  { lv: 2, name: 'หมู่บ้านไร่กังหัน', note: 'ทางดินเดิมกลายเป็นถนนหิน ไร่ข้าวสาลีและกังหันลมเริ่มส่งผลผลิตเข้าสู่เมือง', cost: [2000, 10], townPct: 2, stamina: 0 },
+  { lv: 3, name: 'เมืองกำแพงหิน', note: 'กำแพงหินและประตูโค้งต้อนรับนักเดินทาง ธงประจำเมืองเริ่มเป็นที่รู้จักของกองคาราวาน', cost: [5000, 20], townPct: 4, stamina: 1 },
+  { lv: 4, name: 'นครคลองหลวง', note: 'หอนาฬิกาและคลองกลางเมืองเชื่อมย่านที่ค่อย ๆ เติบโตเข้าด้วยกัน', cost: [10000, 35], townPct: 6, stamina: 1 },
+  { lv: 5, name: 'นครคริสตัล', note: 'โคมคริสตัลส่องทางและเรือเหาะลอยเหนือเมือง แต่เรื่องราวของหมู่บ้านเล็กยังคงอยู่ในถนนสายเดิม', cost: [20000, 50], townPct: 8, stamina: 2 },
 ]
 export const LAND_MAX = 5
 export const HALL = { name: 'ศาลากลาง', emoji: '🏛️', cost: [null, [1000, 10], [2500, 25]], plots: [6, 9, 12] }
