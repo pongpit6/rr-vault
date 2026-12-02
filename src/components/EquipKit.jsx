@@ -1,0 +1,239 @@
+/* ชุดอุปกรณ์ (Ragnarok-style equipment) + พิพิธภัณฑ์อุปกรณ์อมตะ. Rules and numbers: lib/equip.js.
+ * Item icons and the museum hall are PixelLab art; empty museum spots show the item's own icon as a dark silhouette. */
+import { useMemo, useState } from 'react'
+import { useStore } from '../store'
+import { Sheet, Button } from './ui'
+import { Portrait } from './RpgBits'
+import { EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP } from '../lib/equip'
+import { MAPS, MAP_BY_ID } from '../lib/farmData'
+import { Lock } from 'lucide-react'
+
+const pct = (x) => `${+(x * 100).toFixed(1)}%`
+/** an item icon in its rarity frame; dark = museum silhouette */
+export function EqIcon({ b, r = 0, size = 36, dark = false, className = '' }) {
+  const R = RARITY[r]
+  return (
+    <span className={`relative grid place-items-center shrink-0 ${className}`} style={{ width: size, height: size, background: dark ? 'transparent' : `${R.color}1f`, boxShadow: dark ? 'none' : `inset 0 0 0 2px ${R.color}`, borderRadius: 6 }}>
+      <img src={`./sprites/eq/${b}.png`} alt="" width={size - 6} height={size - 6} style={{ imageRendering: 'pixelated', filter: dark ? 'brightness(0) opacity(.55)' : r === 4 ? 'drop-shadow(0 0 4px #fca5a5)' : undefined }} />
+    </span>
+  )
+}
+const RarityTag = ({ r }) => <span className="text-[10px] font-bold px-1 rounded" style={{ color: RARITY[r].color, boxShadow: `inset 0 0 0 1px ${RARITY[r].color}` }}>{RARITY[r].name}</span>
+
+/** the equipment tab: member tabs, the 10 slots around the portrait, the bag */
+export function EquipPage({ rpg }) {
+  const eq = rpg.eq, members = rpg.party.filter((p) => p.joined)
+  const [mem, setMem] = useState(members[0]?.id || 'knight'), [sel, setSel] = useState(null), [pick, setPick] = useState(null), [auto, setAuto] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const bagBy = useMemo(() => Object.fromEntries(eq.bag.map((x) => [x.u, x])), [eq.bag])
+  const worn = eq.worn[mem] || {}
+  const wornSet = useMemo(() => new Set(Object.values(eq.worn).flatMap((s) => Object.values(s || {})).filter(Boolean)), [eq.worn])
+  const M = rpg.party.find((p) => p.id === mem)
+  const list = eq.bag.filter((x) => (filter === 'all' ? true : filter === 'mine' ? canWear(mem, EQ_BY_ID[x.b].kind) : x.r === +filter)).sort((a, b) => b.r - a.r || powerOf(b) - powerOf(a))
+  const memPts = Object.values(worn).reduce((t, u) => t + (bagBy[u] ? powerOf(bagBy[u]) : 0), 0)
+  const Slot = ({ slot }) => {
+    const it = bagBy[worn[slot]]
+    return (
+      <button type="button" onClick={() => (it ? setSel(it.u) : setPick(slot))} className="flex items-center gap-1.5 w-full px-1.5 py-1 border border-slate-200 bg-white/70 hover:bg-slate-50 text-left" data-testid={`eq-slot-${slot}`}>
+        {it ? <EqIcon b={it.b} r={it.r} size={30} /> : <span className="w-[30px] h-[30px] grid place-items-center border border-dashed border-slate-300 text-slate-300 text-[10px] rounded">+</span>}
+        <span className="min-w-0 leading-tight"><span className="block text-[9px] text-slate-400">{SLOT_NAME[slot]}</span><span className="block text-[11px] truncate">{it ? EQ_BY_ID[it.b].name : '—'}</span></span>
+      </button>
+    )
+  }
+  return (
+    <div className="space-y-3" data-testid="equip-page">
+      <div className="px-card p-3">
+        <div className="flex gap-1 mb-2 overflow-x-auto no-scrollbar">{members.map((p) => <button key={p.id} onClick={() => setMem(p.id)} className={`px-tab ${mem === p.id ? 'on' : ''}`} data-testid={`eq-mem-${p.id}`}><Portrait sprite={p.sprite} size={18} /> {p.name}</button>)}</div>
+        <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
+          <div className="space-y-1">{EQ_SLOTS.slice(0, 5).map((s) => <Slot key={s} slot={s} />)}</div>
+          <div className="flex flex-col items-center gap-1 px-1">
+            <Portrait sprite={M?.sprite || 'hero'} size={84} />
+            <div className="text-[11px] font-semibold">{M?.name}</div>
+            <div className="text-[10px] text-slate-500 text-center">อาวุธ: {KIND_NAME[WEAPON_OF[mem]]}<br />พลังจากชุด <b className="num">{memPts}</b></div>
+          </div>
+          <div className="space-y-1">{EQ_SLOTS.slice(5).map((s) => <Slot key={s} slot={s} />)}</div>
+        </div>
+        <div className="mt-2 text-[11px] text-slate-600 px-inner p-2" data-testid="eq-total">
+          ทั้งปาร์ตี้: พลัง {eq.points} แต้ม → พลังทีม <b>+{Math.min(EQ_POWER_CAP, eq.points * POWER_PER_PT).toFixed(2)}%</b> (เพดาน {EQ_POWER_CAP}%)
+          {['eqWin', 'eqMat', 'eqRare', 'eqCrystal', 'eqXp', 'eqProc', 'eqMana'].filter((k) => eq.fx[k]).map((k) => { const o = OPT_BY[k.slice(2).toLowerCase()]; return <span key={k}> · {o.name} +{+eq.fx[k].toFixed(1)}{o.unit}</span> })}
+          {Object.keys(eq.museum).length > 0 && <span> · พิพิธภัณฑ์ +{Math.min(MUSEUM_CAP, Object.keys(eq.museum).length * MUSEUM_PCT).toFixed(1)}%</span>}
+        </div>
+      </div>
+
+      <div className="px-card p-3" data-testid="eq-bag">
+        <div className="flex items-center gap-2 mb-2">
+          <b className="text-sm flex-1">กระเป๋าอุปกรณ์ {eq.bag.length}/{EQ_BAG_MAX}</b>
+          <span className="text-[11px]">เศษอุปกรณ์ <b className="num" data-testid="eq-shards">{eq.shards}</b></span>
+          <button className="px-chip text-[11px]" onClick={() => setAuto(true)} data-testid="eq-auto-open">อัตโนมัติ</button>
+        </div>
+        <div className="flex gap-1 mb-2 flex-wrap text-[11px]">
+          {[['all', 'ทั้งหมด'], ['mine', `ใส่ได้ (${M?.name})`], ...RARITY.map((R, i) => [String(i), R.name])].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={`px-tab !text-[11px] ${filter === k ? 'on' : ''}`}>{l}</button>)}
+        </div>
+        {list.length ? (
+          <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">{list.map((x) => (
+            <button key={x.u} onClick={() => setSel(x.u)} className="relative" title={`${EQ_BY_ID[x.b].name} · ${RARITY[x.r].name} · พลัง ${powerOf(x)}`} data-testid="eq-item">
+              <EqIcon b={x.b} r={x.r} size={40} />
+              {wornSet.has(x.u) && <span className="absolute -top-1 -right-1 text-[9px] bg-emerald-600 text-white px-0.5 rounded">E</span>}
+              {x.lock && <span className="absolute -bottom-1 -right-1 bg-white rounded"><Lock size={10} /></span>}
+            </button>))}</div>
+        ) : <div className="text-xs text-slate-400">ยังไม่มีอุปกรณ์ · มอนธรรมดาดรอป {pct(EQ_DROP.normal)} หัวหน้า {pct(EQ_DROP.elite)} บอส {pct(EQ_DROP.boss)}</div>}
+        <BulkBar rpg={rpg} wornSet={wornSet} />
+      </div>
+
+      {sel && bagBy[sel] && <ItemSheet rpg={rpg} it={bagBy[sel]} mem={mem} worn={wornSet.has(sel)} onClose={() => setSel(null)} />}
+      {pick && <PickSheet rpg={rpg} slot={pick} mem={mem} wornSet={wornSet} onPick={(u) => { rpg.equip(mem, u, pick); setPick(null) }} onClose={() => setPick(null)} />}
+      {auto && <AutoSheet rpg={rpg} onClose={() => setAuto(false)} />}
+    </div>
+  )
+}
+
+/** sell or salvage every Common/Rare you don't wear and didn't lock */
+function BulkBar({ rpg, wornSet }) {
+  const showToast = useStore((s) => s.showToast)
+  const [r, setR] = useState(0)
+  const list = rpg.eq.bag.filter((x) => x.r === r && !x.lock && !wornSet.has(x.u))
+  if (!rpg.eq.bag.length) return null
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[11px]" data-testid="eq-bulk">
+      <span>จัดการทีเดียว:</span>
+      <select className="field !py-0.5 !w-auto text-[11px]" value={r} onChange={(e) => setR(+e.target.value)}>{RARITY.slice(0, 4).map((R, i) => <option key={i} value={i}>{R.name}</option>)}</select>
+      <span className="text-slate-500">{list.length} ชิ้น (ไม่รวมที่ใส่/ล็อก)</span>
+      <button className="px-chip" disabled={!list.length} onClick={() => { const x = rpg.eqSalvage(list.map((y) => y.u)); if (x) showToast(`ย่อย ${x.count} ชิ้น · ได้เศษอุปกรณ์ ${x.n}`) }} data-testid="eq-bulk-salvage">ย่อยทั้งหมด</button>
+      <button className="px-chip" disabled={!list.length} onClick={() => { const x = rpg.eqSell(list.map((y) => y.u)); if (x) showToast(`ขายคืนร้าน ${x.count} ชิ้น · ได้ ${x.fiat} FIAT`) }} data-testid="eq-bulk-sell">ขายคืนร้านทั้งหมด</button>
+    </div>
+  )
+}
+
+function ItemSheet({ rpg, it, mem, worn, onClose }) {
+  const showToast = useStore((s) => s.showToast)
+  const base = EQ_BY_ID[it.b], R = RARITY[it.r], lines = R.lines, opts = it.o || []
+  const rc = rerollCost(it), uc = upgradeCost(it), sh = rpg.eq.shards
+  const can = (c) => sh >= c.shards && rpg.fiat >= c.fiat
+  const allLocked = opts.length >= lines && opts.every((o) => o.lock)
+  const wearers = rpg.party.filter((p) => p.joined && canWear(p.id, base.kind))
+  const target = canWear(mem, base.kind) ? mem : wearers[0]?.id
+  return (
+    <Sheet open onClose={onClose} title={base.name}>
+      <div className="space-y-3 text-sm" data-testid="eq-sheet">
+        <div className="flex items-center gap-3">
+          <EqIcon b={it.b} r={it.r} size={64} />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap"><RarityTag r={it.r} /><span className="text-[11px] text-slate-500">{KIND_NAME[base.kind]} · {MAP_BY_ID[base.map].name}</span></div>
+            <div className="mt-1">พลัง <b className="num">+{powerOf(it)}</b> <span className="text-[11px] text-slate-500">(= พลังทีม +{(powerOf(it) * POWER_PER_PT).toFixed(2)}%)</span></div>
+            <div className="text-[11px] text-slate-500">ราคาประเมิน {valueOf(it).toLocaleString()} FIAT · ขายคืนร้าน {shopPrice(it).toLocaleString()}</div>
+          </div>
+        </div>
+        <div className="px-inner p-2 space-y-1" data-testid="eq-opts">
+          <div className="text-[11px] font-semibold">ออฟชั่น {opts.length}/{lines} บรรทัด <span className="font-normal text-slate-500">· แตะ 🔒 เพื่อเก็บบรรทัดที่ชอบไว้ตอนสุ่มใหม่</span></div>
+          {Array.from({ length: lines }, (_, i) => opts[i]).map((o, i) => (
+            <div key={i} className="flex items-center gap-2 text-[12px]" data-testid="eq-opt">
+              {o ? <>
+                <span className="flex-1">{optText(o)} <span className="text-[10px] text-slate-400">(สูงสุด {optMax(o.k, base.tier)})</span></span>
+                <button className={`px-1.5 border text-[11px] ${o.lock ? 'bg-amber-100 border-amber-400' : 'border-slate-200'}`} onClick={() => rpg.eqLockLine(it.u, i)} data-testid="eq-opt-lock">{o.lock ? 'ล็อกอยู่' : 'ล็อก'}</button>
+              </> : <span className="text-slate-400 text-[11px]">— ว่าง (สุ่มเพื่อเติม)</span>}
+            </div>))}
+          <Button className="w-full !py-1.5 mt-1" disabled={allLocked || !can(rc)} onClick={() => { if (rpg.eqReroll(it.u)) showToast('สุ่มออฟชั่นใหม่แล้ว') }} data-testid="eq-reroll">
+            สุ่มออฟชั่น · เศษ {rc.shards} + {rc.fiat} FIAT
+          </Button>
+        </div>
+        {uc && (
+          <div className="px-inner p-2 text-[12px] space-y-1">
+            <div>ตีขึ้นขั้นเป็น <RarityTag r={it.r + 1} /> · โอกาส <b>{pct(uc.p)}</b> · ไม่สำเร็จ ของยังอยู่</div>
+            <Button variant="ghost" className="w-full !py-1.5" disabled={!can(uc)} onClick={() => { const x = rpg.eqUpgrade(it.u); if (x) showToast(x.ok ? `สำเร็จ! เป็น ${RARITY[x.r].name}` : 'ไม่สำเร็จ ลองใหม่ได้') }} data-testid="eq-upgrade">ตีขึ้นขั้น · เศษ {uc.shards} + {uc.fiat} FIAT</Button>
+          </div>
+        )}
+        {it.r === 3 && (
+          <div className="px-inner p-2 text-[12px] space-y-1 bg-rose-50">
+            <div>พิธีอมตะ: ลุ้นเป็น <RarityTag r={4} /> (ออฟชั่น 5 บรรทัด พลัง ×{RARITY[4].mult}) · โอกาส <b>{pct(IMMORTAL.p)}</b> · ไม่สำเร็จ ยังเป็น Legend</div>
+            <Button variant="ghost" className="w-full !py-1.5" disabled={!can(IMMORTAL)} onClick={() => { const x = rpg.eqImmortal(it.u); if (x) showToast(x.ok ? 'พิธีอมตะสำเร็จ!' : 'พิธีไม่สำเร็จ') }} data-testid="eq-immortal">ทำพิธี · เศษ {IMMORTAL.shards} + {IMMORTAL.fiat.toLocaleString()} FIAT</Button>
+          </div>
+        )}
+        {it.r === 4 && (
+          <Button variant="ghost" className="w-full" disabled={!!rpg.eq.museum[it.b]} onClick={() => { if (rpg.eqMuseum(it.u)) { showToast('นำเข้าพิพิธภัณฑ์แล้ว'); onClose() } }} data-testid="eq-museum">
+            {rpg.eq.museum[it.b] ? 'มีชิ้นนี้ในพิพิธภัณฑ์แล้ว' : `ตั้งในพิพิธภัณฑ์ (พลังทีม +${MUSEUM_PCT}% ถาวร · ออกจากกระเป๋า)`}
+          </Button>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          {worn ? <Button onClick={() => { rpg.unequip(it.u); onClose() }} data-testid="eq-unequip">ถอด</Button>
+            : target ? <Button onClick={() => { rpg.equip(target, it.u); onClose() }} data-testid="eq-equip">ใส่ให้{rpg.party.find((p) => p.id === target)?.name}</Button>
+            : <Button disabled>ยังไม่มีคนใช้{KIND_NAME[base.kind]}</Button>}
+          <Button variant="ghost" onClick={() => rpg.eqLock(it.u)} data-testid="eq-lock">{it.lock ? 'ปลดล็อกไอเทม' : 'ล็อกไอเทม'}</Button>
+          <Button variant="ghost" disabled={worn || it.lock} onClick={() => { const x = rpg.eqSalvage(it.u); if (x) { showToast(`ย่อยได้เศษ ${x.n}`); onClose() } }} data-testid="eq-salvage">ย่อย (+{RARITY[it.r].salvage} เศษ)</Button>
+          <Button variant="ghost" disabled={worn || it.lock} onClick={() => { const x = rpg.eqSell(it.u); if (x) { showToast(`ขายได้ ${x.fiat} FIAT`); onClose() } }} data-testid="eq-sell">ขายคืนร้าน ({shopPrice(it)})</Button>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
+function PickSheet({ rpg, slot, mem, wornSet, onPick, onClose }) {
+  const list = rpg.eq.bag.filter((x) => slotsFor(EQ_BY_ID[x.b].kind).includes(slot) && canWear(mem, EQ_BY_ID[x.b].kind)).sort((a, b) => powerOf(b) - powerOf(a))
+  return (
+    <Sheet open onClose={onClose} title={`เลือก${SLOT_NAME[slot]}`}>
+      {list.length ? <div className="space-y-1" data-testid="eq-pick">{list.map((x) => (
+        <button key={x.u} onClick={() => onPick(x.u)} className="w-full flex items-center gap-2 px-2 py-1.5 border border-slate-200 hover:bg-slate-50 text-left text-sm">
+          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)} · ออฟชั่น {(x.o || []).length}{wornSet.has(x.u) ? ' · ใส่อยู่' : ''}</span></span><RarityTag r={x.r} />
+        </button>))}</div> : <div className="text-sm text-slate-500">ยังไม่มีอุปกรณ์สำหรับช่องนี้ · ล่ามอนสเตอร์เพื่อหาของ</div>}
+    </Sheet>
+  )
+}
+
+function AutoSheet({ rpg, onClose }) {
+  const auto = rpg.eq.auto || {}
+  return (
+    <Sheet open onClose={onClose} title="จัดการอุปกรณ์ที่ดรอปอัตโนมัติ">
+      <div className="space-y-2 text-sm" data-testid="eq-auto">
+        <div className="text-[11px] text-slate-500">เลือกแยกตามความแรร์ว่าของที่ดรอปใหม่จะ เก็บ / ขายคืนร้าน / ย่อย ทันที · กระเป๋าเต็ม ({EQ_BAG_MAX}) ของใหม่จะถูกย่อยเป็นเศษ · ของที่ใส่หรือล็อกไว้ไม่ถูกแตะ</div>
+        {RARITY.slice(0, 4).map((R, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <span className="w-20"><RarityTag r={i} /></span>
+            {[['keep', 'เก็บ'], ['sell', 'ขายคืนร้าน'], ['salvage', 'ย่อย']].map(([k, l]) => (
+              <button key={k} onClick={() => rpg.eqAuto(i, k)} className={`px-tab !text-[11px] ${(auto[i] || 'keep') === k ? 'on' : ''}`} data-testid={`eq-auto-${i}-${k}`}>{l}</button>))}
+          </div>))}
+      </div>
+    </Sheet>
+  )
+}
+
+/* ---------------- พิพิธภัณฑ์อุปกรณ์อมตะ ---------------- */
+// spot centres on the PixelLab hall (fraction of width/height): 8 wall cases (2 rows × 4) and 4 pedestals
+const CASES = [[0.24, 0.37], [0.42, 0.37], [0.6, 0.37], [0.78, 0.37], [0.24, 0.56], [0.42, 0.56], [0.6, 0.56], [0.78, 0.56]]
+const PEDESTALS = [[0.225, 0.72], [0.405, 0.72], [0.59, 0.72], [0.775, 0.72]]
+const SPOT_KINDS = ['headTop', 'headMid', 'headLow', 'acc', 'body', 'pants', 'cloak', 'boots']
+const WEAPONS = ['sword', 'bow', 'staff2', 'staff1']
+export function Museum({ rpg }) {
+  const [map, setMap] = useState(MAPS[0].id), [sel, setSel] = useState(null)
+  const mus = rpg.eq.museum || {}, n = Object.keys(mus).length
+  const spots = [...SPOT_KINDS.map((k, i) => [k, CASES[i]]), ...WEAPONS.map((k, i) => [k, PEDESTALS[i]])]
+  const it = sel && EQ_BY_ID[sel], shown = sel && mus[sel]
+  return (
+    <div className="space-y-2" data-testid="museum">
+      <div className="px-card p-3">
+        <div className="flex items-center gap-2 mb-2"><b className="flex-1 text-sm">พิพิธภัณฑ์อุปกรณ์อมตะ</b><span className="text-[11px]">สะสม <b>{n}/{EQ_ITEMS.length}</b> · พลังทีม +{Math.min(MUSEUM_CAP, n * MUSEUM_PCT).toFixed(1)}%</span></div>
+        <div className="flex gap-1 mb-2 overflow-x-auto no-scrollbar">{MAPS.map((m) => { const c = EQ_ITEMS.filter((x) => x.map === m.id && mus[x.id]).length; return <button key={m.id} onClick={() => setMap(m.id)} className={`px-tab !text-[11px] shrink-0 ${map === m.id ? 'on' : ''}`} data-testid={`museum-map-${m.id}`}>{m.name}{c ? ` ${c}/12` : ''}</button> })}</div>
+        <div className="relative w-full overflow-hidden rounded" style={{ aspectRatio: '320 / 192' }}>
+          <img src="./sprites/museum_hall.png" alt="" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} />
+          {spots.map(([k, [x, y]]) => { const id = `eq_${map}_${k}`, got = mus[id]; return (
+            <button key={id} onClick={() => setSel(id)} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: '11%' }} title={got ? EQ_BY_ID[id].name : 'ยังไม่มี'} data-testid={`museum-spot-${k}`} data-got={got ? 1 : undefined}>
+              <img src={`./sprites/eq/${id}.png`} alt="" className={`w-full ${got ? 'museum-glow' : ''}`} style={{ imageRendering: 'pixelated', filter: got ? 'drop-shadow(0 0 3px #fca5a5)' : 'brightness(0) opacity(.6)' }} />
+            </button>) })}
+        </div>
+        <div className="text-[11px] text-slate-500 mt-1">เงาดำ = ชิ้นที่ยังไม่มี · ตั้งได้เฉพาะอุปกรณ์ Immortal ชิ้นละ 1 · แตะเพื่อดูรายละเอียด</div>
+      </div>
+      {it && (
+        <Sheet open onClose={() => setSel(null)} title={shown ? it.name : 'ยังไม่มีในพิพิธภัณฑ์'}>
+          <div className="flex items-center gap-3 text-sm" data-testid="museum-sheet">
+            <EqIcon b={it.id} r={4} size={64} dark={!shown} />
+            <div className="flex-1 space-y-0.5">
+              <div><b>{shown ? it.name : '???'}</b> · {KIND_NAME[it.kind]} · {MAP_BY_ID[it.map].name}</div>
+              {shown ? <>
+                <div className="text-[11px] text-slate-500">ตั้งเมื่อ {new Date(shown.at).toLocaleDateString('th-TH')}</div>
+                {(shown.o || []).map((o, i) => <div key={i} className="text-[12px]">{optText(o)}</div>)}
+              </> : <div className="text-[12px] text-slate-500">ทำให้ชิ้นนี้เป็น Immortal ด้วยพิธีอมตะ แล้วนำมาตั้งที่นี่ เพื่อพลังทีม +{MUSEUM_PCT}% ถาวร</div>}
+            </div>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  )
+}

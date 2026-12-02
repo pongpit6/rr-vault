@@ -21,6 +21,7 @@ import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
+import { EQ_BY_ID, RARITY } from '../lib/equip'
 import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
 import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
@@ -176,7 +177,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           <div className="space-y-0.5 text-[11px]" data-testid="farm-log">
             {[...recent].reverse().slice(0, 12).map((l) => {
               const m = MON_BY_ID[l.mon]
-              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
+              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span className="font-semibold" style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
             })}
             {!recent.length && <div className="text-slate-400">ยังไม่มีการล่า ทีมจะเริ่มเองเมื่อมีพลังกาย</div>}
           </div>

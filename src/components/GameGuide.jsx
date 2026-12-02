@@ -16,6 +16,7 @@ import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
 import { PARALLEL, UNISON } from '../lib/parallel'
 import { PHASES, FIN_DEFAULTS } from '../lib/waterfall'
 import { NIGHT } from '../lib/timeOfDay'
+import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
 import { X, Search } from 'lucide-react'
 import { Emo, PxIcon } from './px'
 
@@ -99,7 +100,15 @@ export const GUIDE = [
     </> },
   ] },
   { id: 'gear', title: 'อุปกรณ์และของช่วย', icon: 'Shield', sections: [
-    { id: 'tiers', h: 'ระดับอุปกรณ์', kw: 'gear เกราะ แหวน', body: () => <P>อุปกรณ์มี {GEAR_TIERS.length} ระดับ ({GEAR_TIERS.map((g) => g.name).join(' → ')}) และขึ้นตามชีวิตจริงของแต่ละด้าน (ดูได้ที่การ์ดสมาชิกแต่ละคน) ไม่ได้ซื้อด้วยเงินในเกม</P> },
+    { id: 'tiers', h: 'ตราชีวิต (อุปกรณ์จากชีวิตจริง)', kw: 'gear เกราะ แหวน ตราชีวิต', body: () => <P>อุปกรณ์มี {GEAR_TIERS.length} ระดับ ({GEAR_TIERS.map((g) => g.name).join(' → ')}) และขึ้นตามชีวิตจริงของแต่ละด้าน (ดูได้ที่การ์ดสมาชิกแต่ละคน) ไม่ได้ซื้อด้วยเงินในเกม</P> },
+    { id: 'equip', h: 'ชุดอุปกรณ์ (ของดรอป)', kw: 'equipment ดาบ ธนู หมวก rarity legend immortal ออฟชั่น เศษอุปกรณ์ ย่อย', body: ({ rpg }) => <>
+      <P>มอนทุกแมพดรอปอุปกรณ์ตามธีมแมพ ({EQ_ITEMS.length} ชิ้น) สมาชิกแต่ละคนใส่ได้ 10 ช่อง อาวุธตามอาชีพ · โอกาสดรอป มอนธรรมดา {pct(EQ_DROP.normal, 0)} หัวหน้า {pct(EQ_DROP.elite, 0)} บอส {pct(EQ_DROP.boss, 0)} · ของดรอปเพิ่มแค่พลัง = ระดับแมพ × ตัวคูณความแรร์ (1 แต้ม = พลังทีม +{EQ_PPT}% รวมไม่เกิน {EQ_CAP}%)</P>
+      <Tbl head={['ความแรร์', 'โอกาสดรอป', 'ตัวคูณพลัง', 'ออฟชั่นสูงสุด', 'ย่อยได้เศษ']} rows={EQ_RARITY.map((R) => [R.name, R.drop ? `${R.drop}%` : 'พิธีอมตะเท่านั้น', `×${R.mult}`, `${R.lines} บรรทัด`, R.salvage])} />
+      <P>สุ่มออฟชั่นด้วยเศษอุปกรณ์ + FIAT ล็อกบรรทัดที่ชอบได้ (บรรทัดละ +2 เศษ) · ตีขึ้นขั้น {EQ_UP.map((u, i) => `${EQ_RARITY[i].name}→${EQ_RARITY[i + 1].name} ${u.shards} เศษ ${pct(u.p, 0)}`).join(' · ')} · พิธีอมตะ {EQ_IMM.shards} เศษ + {n(EQ_IMM.fiat)} FIAT โอกาส {pct(EQ_IMM.p, 0)}</P>
+      <Tbl head={['ออฟชั่น', 'ต่อบรรทัด (แมพ 8)', 'เพดานรวม']} rows={EQ_OPTIONS.map((o) => [o.name, `${o.max}${o.unit}`, `${o.cap}${o.unit}`])} />
+      <P>ขายคืนร้านได้ {Math.round(EQ_SHOP * 100)}% ของราคาประเมิน · ตั้งค่าอัตโนมัติแยกตามความแรร์ได้ (เก็บ / ขาย / ย่อย) · Immortal ตั้งในพิพิธภัณฑ์ได้ ชิ้นละพลังทีม +{EQ_MUS}% (สูงสุด {EQ_MUS_CAP}%) · ระบบนี้ไม่ให้ GOLD หรือเศษทอง</P>
+      {rpg?.eq && <Me>อุปกรณ์ {rpg.eq.bag.length} ชิ้น · พลังจากชุด {rpg.eq.points} แต้ม · เศษอุปกรณ์ {rpg.eq.shards}</Me>}
+    </> },
     { id: 'enh', h: 'ตีบวก', kw: 'enhance ผลึกเวท', body: () => <>
       <P>ใช้ผลึกเวท + FIAT ไม่มีวันพัง ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น · ผลของแต่ละช่อง: {Object.values(ENH_FX).join(' · ')}</P>
       <Tbl head={['ขั้น', 'โอกาสสำเร็จ', 'ผลึก', 'FIAT']} rows={ENH.slice(1).map((e, i) => [`+${i} → +${i + 1}`, pct(e.p, 0), e.c, e.fiat])} />
