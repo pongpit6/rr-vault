@@ -48,7 +48,7 @@ export const EQ_OPTS = [
   { k: 'win', name: 'โอกาสชนะ', unit: ' แต้ม', max: 1, cap: 5 },
   { k: 'mat', name: 'วัสดุดรอป', unit: '%', max: 3, cap: 15 },
   { k: 'rare', name: 'ของหายาก', unit: '%', max: 2, cap: 10 },
-  { k: 'crystal', name: 'ผลึกเวท', unit: '%', max: 3, cap: 15 },
+  { k: 'crystal', name: 'คริสตัลเวท', unit: '%', max: 3, cap: 15 },
   { k: 'xp', name: 'EXP การล่า', unit: '%', max: 3, cap: 15 },
   { k: 'proc', name: 'สกิลทำงาน', unit: '%', max: 1.5, cap: 8 },
   { k: 'mana', name: 'มานา', unit: '', max: 1, cap: 5, int: true },

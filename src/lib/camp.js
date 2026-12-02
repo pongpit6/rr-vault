@@ -20,7 +20,7 @@ export const ROUTINES = [
   { id: 'smith', name: 'ฝึกตีดาบ / ตีเหล็ก', prop: 'anvil', scene: 'ws_smith', habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['eqshard', 0.15]], per: 5 / 9, perk: (v) => `ตีบวกและตีขึ้นขั้นอุปกรณ์สำเร็จ +${v}%` },
   { id: 'farm', name: 'ทำไร่นา', prop: 'crop', scene: 'ws_farm', habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['herb', 0.45], ['fruit', 0.35]], per: 5 / 9, perk: (v) => `วัสดุดรอป +${v}%` },
   { id: 'garden', name: 'ทำสวน', prop: 'sapling', scene: 'ws_garden', habit: 'nospend', habitName: 'วันไม่ใช้เงิน', out: [['wood', 0.45], ['fiber', 0.35]], per: 3 / 9, perk: (v) => `รายได้เมือง +${v}%` },
-  { id: 'mine', name: 'ขุดเหมือง', prop: 'ore', scene: 'ws_mine', habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['stone', 0.5], ['iron', 0.25], ['crystal', 0.05], ['mcrystal', 0.02]], per: 5 / 9, perk: (v) => `ผลึกเวทดรอป +${v}%` },
+  { id: 'mine', name: 'ขุดเหมือง', prop: 'ore', scene: 'ws_mine', habit: 'exercise', habitName: 'ออกกำลังกาย', out: [['stone', 0.5], ['iron', 0.25], ['crystal', 0.05], ['mcrystal', 0.02]], per: 5 / 9, perk: (v) => `คริสตัลเวทดรอป +${v}%` },
   { id: 'cook', name: 'ทำอาหาร', prop: 'pot', scene: 'ws_cook', habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['meal', 1]], per: 4 / 9, base: 2, perk: (v) => `อาหาร 1 จาน = พลัง +${v}% ใน 1 การล่า` },
   { id: 'train', name: 'ฝึกยิงธนู / ฝึกเวท', prop: 'target', scene: 'ws_train', habit: 'read', habitName: 'อ่านหนังสือ', out: [], per: 3 / 9, perk: (v) => `สกิลทำงาน +${v}%` },
   { id: 'pray', name: 'สวดมนต์ / สมาธิ', prop: 'altar', scene: 'ws_pray', habit: 'meditate', habitName: 'นั่งสมาธิ', out: [], per: 2 / 9, floor: true, perk: (v) => `มานา +${v}` },

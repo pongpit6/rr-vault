@@ -859,7 +859,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอปจากร่างเรืองแสง</div>
             <div className="space-y-1.5">
               <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy} ×{glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1}</b> · ดรอปทุกครั้ง<div className="text-slate-500">พบได้ 19:00–05:00 โอกาส {pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}) · {trophyPrice(mon) * (glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1)} FIAT</div></div></div>
-              <div className="px-inner p-2 text-xs space-y-0.5"><div>ร่างเรืองแสงเพิ่มเฉพาะของระดับธรรมดาและดี:</div><div className="text-slate-500">วัสดุระดับธรรมดา/ดี ×{NIGHT.glowDrop} · ของระดับหายากขึ้นไป (ของหายาก ผลึกเวท เศษทอง การ์ด) ดรอปเท่าร่างปกติ · โอกาส {pct(GLOW_CARD)} ได้การ์ดเรืองแสง</div></div>
+              <div className="px-inner p-2 text-xs space-y-0.5"><div>ร่างเรืองแสงเพิ่มเฉพาะของระดับธรรมดาและดี:</div><div className="text-slate-500">วัสดุระดับธรรมดา/ดี ×{NIGHT.glowDrop} · ของระดับหายากขึ้นไป (ของหายาก คริสตัลเวท เศษทอง การ์ด) ดรอปเท่าร่างปกติ · โอกาส {pct(GLOW_CARD)} ได้การ์ดเรืองแสง</div></div>
             </div>
           </div>
         </> : <>

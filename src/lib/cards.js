@@ -15,7 +15,7 @@ export const ABILITY = {
   mat: { name: 'โอกาสดรอปวัสดุ', icon: 'em_basket', unit: 0.5, cap: 20 },
   sell: { name: 'ราคาขายวัสดุ', icon: 'em_moneybag', unit: 0.75, cap: 20 },
   rare: { name: 'โอกาสของหายาก', icon: 'Gem', unit: 0.5, cap: 20 },
-  crystal: { name: 'โอกาสผลึกเวท', icon: 'em_mine', unit: 1, cap: 30 },
+  crystal: { name: 'โอกาสคริสตัลเวท', icon: 'em_mine', unit: 1, cap: 30 },
   trophy: { name: 'ราคาขายของประจำตัว', icon: 'Trophy', unit: 0.5, cap: 20 },
   trophyDrop: { name: 'โอกาสดรอปของประจำตัว', icon: 'Award', unit: 0.5, cap: 15 },
   proc: { name: 'โอกาสสกิลสุ่มทำงาน', icon: 'Sparkles', unit: 1, cap: 20 },

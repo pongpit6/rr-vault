@@ -117,7 +117,7 @@ export const GUIDE = [
       <Tbl head={['ราคา ÷ ราคาประเมิน', 'ระดับ', 'โอกาสขายต่อชั่วโมง', 'รอโดยเฉลี่ย']} rows={[0.6, 0.8, 1, 1.2, 1.5].map((r) => [`${Math.round(r * 100)}%`, EQM.verdictOf(r).t, pct(EQM.saleChance(r)), `${EQM.saleHours(r)} ชม.`])} />
       <P>พ่อค้าอุปกรณ์จะมาเยี่ยมเมืองทุกวันอาทิตย์ พร้อมสินค้า {EQM.merchantStock('2026-12-06', [{ id: 'meadow' }]).length > 0 ? '2–5' : ''} ชิ้น จากแมพที่ทีมชนะได้ {Math.round(EQM.MERCHANT_WIN * 100)}% ขึ้นไป · ความแรร์ {EQM.MERCHANT_RARITY.map((x, i) => `${EQ_RARITY[i].name} ${x}%`).join(' · ')} (สูงสุด Epic) · ราคา 130–180% ของราคาประเมิน · อุปกรณ์จากพ่อค้ายังไม่มีออฟชั่น</P>
     </> },
-    { id: 'enh', h: 'ตีบวก', kw: 'enhance ผลึกเวท', body: () => <>
+    { id: 'enh', h: 'ตีบวก', kw: 'enhance คริสตัลเวท ผลึกเวท', body: () => <>
       <P>ใช้ผลึกเวทกับ FIAT ตีบวกได้โดยอุปกรณ์ไม่พัง ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น · ผลของแต่ละช่อง: {Object.values(ENH_FX).join(' · ')}</P>
       <Tbl head={['ขั้น', 'โอกาสสำเร็จ', 'ผลึก', 'FIAT']} rows={ENH.slice(1).map((e, i) => [`+${i} → +${i + 1}`, pct(e.p, 0), e.c, e.fiat])} />
     </> },
