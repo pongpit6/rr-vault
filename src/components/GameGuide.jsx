@@ -22,6 +22,7 @@ import { MATS as MATS_, MON_TIER_K } from '../lib/farmData'
 import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
 import { X, Search } from 'lucide-react'
 import { basePower, SOFT_FULL, SOFT_REST } from '../lib/power'
+import { CONTRACT_SIZES } from '../lib/contracts'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
 
@@ -202,13 +203,14 @@ export const GUIDE = [
       <P>บัฟการล่ารายวันคำนวณจากคะแนนของแต่ละด้าน (30 วันล่าสุด) × ค่าสูงสุดของบัฟนั้น</P>
       <Tbl head={['ด้าน', 'มาจาก', 'บัฟสูงสุด']} rows={AREAS.map((a) => [a.name, a.parts.map((x) => PART_NAME[x] || x).join(', '), LIFE_BUFF[a.id]?.what(LIFE_BUFF[a.id].max)])} />
     </> },
-    { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย', body: ({ rpg }) => <>
+    { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>
       <P>โบนัส % จากทุกระบบรวมกันได้เต็มถึง {SOFT_FULL}% ส่วนที่เกินได้ {SOFT_REST * 100}% เช่นรวม 160% ใช้จริง {SOFT_FULL + SOFT_REST * 100}% มอนสเตอร์แผนที่ลึกแกร่งขึ้นตามระดับแผนที่ ({Math.round(MON_TIER_K * 100)}% ต่อระดับ)</P>
       <P>โอกาสชนะ = 50% + (พลังเรา − พลังมอน) ÷ (2 × พลังมอน) + แต้มโอกาสชนะ ต่ำสุด 5% สูงสุด 97% แตะ “พลังทีม” ในฉากล่าเพื่อดูว่าพลังและโอกาสชนะมาจากไหน</P>
       <P>ค่าสถานะต่อสู้ 6 ค่า (พลังกาย อึด ปัญญา คล่องแคล่ว โชค จิตใจ) โตตามบทบาทของสมาชิกทุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม รีเซ็ตฟรีสัปดาห์ละครั้ง) ที่ ปาร์ตี้ → สมาชิก</P>
       <P>มอนสเตอร์ทุกตัวมีบุคลิก (ดูในสมุดภาพ) ทีมที่ค่าตรงจุดอ่อนได้เปรียบ: พลังกายชนะมอนเกราะบาง ปัญญาชนะมอนต้านเวทต่ำ อึดกันมอนตีแรง จิตใจกันมอนสายเวท คล่องแคล่วตามทันมอนเร็ว ได้หรือเสียรวมไม่เกิน ±{MATCH_CAP} แต้ม</P>
       <P>ท่าทีทีม (ผจญภัย → ล่า): {STANCES.map((x) => `${x.name} — ${x.text}`).join(' · ')} หัวหน้าและบอสแต่ละตัวแพ้ทางท่าทีหนึ่ง ใช้ถูก +{STANCE_RIGHT} แต้ม ใช้ท่าอื่นที่ไม่ใช่สมดุล {STANCE_WRONG} แต้ม</P>
+      <P>สัญญากิลด์ (เควสต์ → เควสรายสัปดาห์): ทุกสัปดาห์มีข้อเสนอ 3 สัญญา ล่ามอนบุคลิกที่กำหนด {CONTRACT_SIZES.map((c) => `${c.n} ตัว ได้ ${c.fiat} FIAT`).join(' / ')} พร้อมวัสดุหายากเล็กน้อย รับได้ทีละ 1 สัญญา ไม่หมดอายุ ไม่ให้ GOLD</P>
       <P>บันทึกวิจัย: บุคลิกการต่อสู้ของมอนในสมุดภาพจะเปิดเมื่อล่าครบ {RESEARCH_KILLS.normal} ตัว (หัวหน้าและบอส {RESEARCH_KILLS.boss} ตัว) พร้อมความสามารถและท่าทีที่ใช้รับมือ</P>
       {rpg?.powerInfo && <Me>พลังทีม {rpg.power.toLocaleString()} · โบนัส +{Math.round(rpg.powerInfo.pctRaw ?? rpg.powerInfo.pct)}% (ใช้จริง +{Math.round(rpg.powerInfo.pct)}%)</Me>}
     </> },

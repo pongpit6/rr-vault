@@ -98,6 +98,22 @@ try {
     ok(pts.str - base.str === 10 * C.PT_VALUE && pts.int === base.int, `points (${pts.str - base.str}, int ${pts.int - base.int}: 10 points available)`)
   }
 
+  /* ---------- guild contracts ---------- */
+  {
+    const K = await s.ssrLoadModule('/src/lib/contracts.js'), C = await s.ssrLoadModule('/src/lib/combatStats.js')
+    const open = D.MAPS.slice(0, 3), offers = K.contractOffers('2026-12-07', open)
+    ok(offers.length === 3 && new Set(offers.map((o) => o.arch)).size === 3, 'three different offers')
+    ok(JSON.stringify(K.contractOffers('2026-12-07', open)) === JSON.stringify(offers), 'offers not the same on every device')
+    ok(offers.every((o) => o.mons.length >= 2 && o.mons.every((id) => C.MON_ARCH[id] === o.arch && open.some((m) => m.mons.some((x) => x.id === id)))), 'offer monsters outside the open maps or personality')
+    ok(offers.every((o) => !o.items.gold && !o.items.shard && !o.gold), 'contract pays GOLD or shards')
+    const farm = { dex: { [offers[0].mons[0]]: 7 }, glowDex: {} }
+    const c = K.acceptRecord(offers[0], farm)
+    ok(K.contractProgress(c, farm) === 0, 'kills before accepting counted')
+    const later = { dex: { [offers[0].mons[0]]: 12, [offers[0].mons[1]]: 3, wolf: 50 }, glowDex: { [offers[0].mons[1]]: 1 } }
+    ok(K.contractProgress(c, later) === Math.min(c.n, 9), `progress ${K.contractProgress(c, later)}`)
+    ok(K.contractProgress(c, { dex: { [offers[0].mons[0]]: 999 } }) === c.n, 'progress over the target')
+  }
+
   /* ---------- bug fixes that came with step 1 ---------- */
   // the Core Warden is never won by a meteor, whatever the mage's rank; the meteor still works on other core elites
   {
