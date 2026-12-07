@@ -15,7 +15,7 @@ import { TierChip, DropList, TierFrame } from './Rarity'
 import { useStore } from '../store'
 import { LANG_TH } from '../lib/course'
 import ItemGrid, { DetailHead } from './ItemGrid'
-import { SHADOW_BY_ID, STAMINA_BASE, STAMINA_BONUS_MAX, CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND } from '../lib/farm'
+import { SHADOW_BY_ID, STAMINA_BASE, STAMINA_BONUS_MAX, CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND, dayKey } from '../lib/farm'
 import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMon, toggleFaceFix, faceFixes, clearFaceFixes } from '../lib/farmData'
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
@@ -877,7 +877,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
 /** story of เขตแกนผลึกเวท (its own text file: crystalLore.js) */
 function CoreStoryBody({ f, rpg }) {
   const u = coreOpen(f), open = [u, u && (f.core?.wins || 0) >= 100, u && (f.core?.warden || 0) > 0, u && (f.core?.aranWins || 0) > 0]
-  const today = new Date().toISOString().slice(0, 10), triedToday = f.core?.aranDay === today
+  const today = dayKey(), triedToday = f.core?.aranDay === today
   const [msg, setMsg] = useState('')
   return (
     <section className="px-card overflow-hidden" data-testid="story-body-core">
@@ -963,7 +963,7 @@ export function Story({ rpg }) {
   const f = rpg.farm
   const [sel, setSel] = useState(null)
   const m = sel && sel !== 'core' ? MAP_BY_ID[sel] : null
-  const today = new Date().toISOString().slice(0, 10), aranReady = aranOpen(f) && f.core?.aranDay !== today
+  const today = dayKey(), aranReady = aranOpen(f) && f.core?.aranDay !== today
   const total = MAPS.reduce((a, x) => a + storyOpen(x, f, rpg).filter(Boolean).length, 0) + coreStoryOpen(f).filter(Boolean).length
   return (
     <div className="space-y-1.5" data-testid="farm-story">

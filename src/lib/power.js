@@ -1,0 +1,73 @@
+/**
+ * Central balance engine: every party-power and win-chance number in the game comes from here
+ * (hunt, night hunt, crystal core, Aran, town raids, weekly quest odds, the hunt screen and the monster book).
+ *
+ * Step 1 of the power rework (see project doc claude/game-economy.md): the formulas are the same as before,
+ * only gathered in one place and split into named parts so a later step can show where each bonus comes from
+ * and add caps. tests/check-power.mjs keeps them equal to the old formulas.
+ *
+ * Party power  = round( (10 + level×4 + gear tiers×10 + members×6) × (1 + Σ power% / 100) )
+ * Monster power = round( (12 + 9×tier²) × kind (boss 2.2, elite 1.5) × story pow )   — farmData.monPower
+ * Win chance   = clamp(5%, 97%,  0.5 + (party − monster) / (2 × monster) + Σ win points / 100)
+ */
+import { monPower, normalsOf } from './farmData'
+import { NIGHT } from './timeOfDay'
+
+export { monPower }
+export const WIN_MIN = 0.05
+export const WIN_MAX = 0.97
+export const RAID_WIN_MAX = 0.95 // the town guard alone never gets past 95%
+export const CORE_POW = 2 // every monster in the crystal core is twice as strong
+export const CORE_FATIGUE = 0.08 // the party loses this much power for each monster already beaten in the pack
+
+const clamp = (lo, hi, x) => Math.max(lo, Math.min(hi, x))
+
+/** party power, split into its parts (base points and power % by source) */
+export function powerParts({ level, gear = [], party = [], skills = {}, traces = {}, fx = {} }) {
+  const tiers = gear.reduce((s, g) => s + g.tier, 0)
+  const joined = party.filter((p) => p.joined && p.id !== 'knight').length
+  const base = { level: 10 + level * 4, gear: tiers * 10, members: joined * 6 }
+  const flat = base.level + base.gear + base.members
+  const pctBy = {
+    card: fx.card?.power || 0,
+    blade: (skills.blade || 0) * 5,
+    arcane: party.find((x) => x.id === 'mage')?.joined ? (skills.arcane || 0) * 4 : 0,
+    paid: traces.paid ? 10 : 0,
+    relic: fx.rl_sword || 0,
+    enh: fx.enh?.weapon || 0,
+    shadow: fx.shadowPower || 0, // shadows, the drake pet, growth
+    eq: fx.eqPower || 0,
+  }
+  const pct = pctBy.card + pctBy.blade + pctBy.arcane + pctBy.paid + pctBy.relic + pctBy.enh + pctBy.shadow + pctBy.eq
+  return { base, flat, pctBy, pct, power: Math.round(flat * (1 + pct / 100)) }
+}
+export const partyPower = (a) => powerParts(a).power
+
+/** power the party brings to a fight at night (monsters are 10% tougher, NIGHT.monPow) */
+export const nightPower = (power) => power / NIGHT.monPow
+
+/** one fight against one monster, split into its parts */
+export function winParts(power0, mon, fx = {}) {
+  const mastery = fx.mastery?.[mon.id]?.power || 0 // hunting mastery of this monster (npcQuest.js)
+  const weaken = fx.card?.weaken || 0 // snow cards weaken monsters
+  const power = power0 * (1 + mastery / 100)
+  const mp = monPower(mon) * (1 - weaken / 100)
+  const ptsBy = { relic: fx.rl_shield || 0, enh: fx.enh?.armor || 0, shadow: fx.shadowGuard || 0, eq: fx.eqWin || 0, boss: mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0 }
+  const pts = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss
+  const gap = (power - mp) / (2 * mp)
+  return { power, mp, mastery, weaken, gap, ptsBy, pts, raw: 0.5 + gap + pts / 100, chance: clamp(WIN_MIN, WIN_MAX, 0.5 + gap + pts / 100) }
+}
+/** chance to beat one monster with this power (relics, enhanced armor and shadows help) */
+export const winChance = (power0, mon, fx = {}) => winParts(power0, mon, fx).chance
+
+/** average win rate against a map's everyday monsters */
+export const mapWinRate = (map, power, fx) => { const n = normalsOf(map); return n.reduce((s, m) => s + winChance(power, m, fx), 0) / n.length }
+
+/** win chance against one core monster (×CORE_POW, after `beaten` monsters of the same pack); the core's own monsters are already at full strength */
+export const coreWinChance = (power, mon, fx, beaten = 0) => winChance(power * Math.max(0.5, 1 - CORE_FATIGUE * beaten) / (mon.map === 'core' ? 1 : CORE_POW), mon, fx)
+
+/** the town guard against one raider: no skills, no bonuses */
+export const raidWinChance = (guard, mon) => { const mp = monPower(mon); return clamp(WIN_MIN, RAID_WIN_MAX, 0.5 + (guard - mp) / (2 * mp)) }
+
+/** how often a comeback lands against the last bosses: party power ÷ boss power, up to 1 */
+export const comebackReach = (power, mon) => Math.min(1, power / monPower(mon))

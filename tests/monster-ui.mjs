@@ -33,7 +33,7 @@ function Preview() {
 createRoot(document.getElementById('root')).render(<Preview />)
 `)
 await writeFile(files[2], '<!doctype html><html lang="th" data-theme="pixel-day"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="/"><title>Monster reader checks</title></head><body><div id="root"></div><script type="module" src="/test-results/monster-reader-preview.jsx"></script></body></html>')
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, ...(process.env.LORE_CHROME ? { executablePath: process.env.LORE_CHROME } : {}) })
 let assertions = 0, readings = 0
 const check = (value, message) => { assert.ok(value, message); assertions++ }
 try {

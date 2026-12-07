@@ -55,7 +55,7 @@ export function rollSupplies(camp, today, stamina, runs) {
   if (c.rec && c.rec.date < today) {
     const gap = Math.max(1, daysBetween(c.rec.date, today))
     const left = Math.max(0, c.rec.stam - c.rec.runs) + (gap - 1) * c.rec.stam
-    c.sup = Math.min(cap, (c.sup || 0) + left)
+    c.sup = Math.max(c.sup || 0, Math.min(cap, (c.sup || 0) + left)) // new supplies stop at the cap; supplies already above it are kept
   }
   c.rec = { date: today, stam: stamina, runs }
   return c
