@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Trash2, Copy } from './px'
 import { IconBadge, Money } from './ui'
-import { todayISO } from '../lib/format'
+import { todayISO, shortDate } from '../lib/format'
+const addDaysISO = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE') }
 import { AssetLogo, SubLogo } from './Logos'
 import { TXN_KINDS } from '../lib/defaults'
 import { useStore } from '../store'
@@ -34,14 +35,22 @@ export function txnVisual(t, catById, accById) {
 
 let openRow = null // only one row revealed at a time
 
-export default function TxnRow({ t, catById, accById, onClick }) {
+/** W11: the day of the transaction itself (not when it was imported) and its kind in words, so the row does not rely on colour */
+const KIND_WORD = { income: 'รายรับ', expense: 'รายจ่าย', transfer: 'โอน', payment: 'จ่ายหนี้', trade: 'ลงทุน', adjust: 'ปรับยอด', lend: 'ให้ยืม', repay: 'รับคืน' }
+export function dayWord(iso, today = todayISO()) {
+  if (iso === today) return 'วันนี้'
+  if (iso === addDaysISO(today, -1)) return 'เมื่อวาน'
+  return shortDate(iso)
+}
+export default function TxnRow({ t, catById, accById, onClick, showDate = false }) {
   const v = txnVisual(t, catById, accById)
   const signed = t.kind === 'income' ? t.amount : t.kind === 'expense' ? -(t.amount + (t.reimb?.amount || 0)) : t.kind === 'lend' ? -t.amount : t.kind === 'trade' ? (t.side === 'sell' ? t.amount : -t.amount) : t.amount
   const neutral = t.kind === 'adjust' || t.kind === 'transfer' || t.kind === 'payment' || t.kind === 'trade' || t.kind === 'repay' || t.kind === 'lend' || (t.kind === 'expense' && !t.amount && t.reimb)
   const title = t.kind === 'trade' ? v.title : t.note || v.title
   const sub0 = t.kind === 'trade' ? v.sub : t.note ? `${v.title} · ${v.sub}` : v.sub
   const sub1 = t.reimb?.amount ? `${sub0} · 🤝 รอรับคืน ${t.reimb.amount.toLocaleString()}` : sub0
-  const sub = t.review ? `⚠️ รอตรวจ: อาจซ้ำกับรายการที่พิมพ์เอง · ${sub1}` : sub1
+  const sub2 = t.review ? `⚠️ รอตรวจ: อาจซ้ำกับรายการที่พิมพ์เอง · ${sub1}` : sub1
+  const sub = showDate ? `${dayWord(t.date)}${t.time ? ` ${t.time}` : ''} · ${KIND_WORD[t.kind] || ''} · ${t.time ? sub2.replace(`📧 ${t.time} · `, '📧 ') : sub2}` : sub2
   const [dx, setDx] = useState(0)
   const drag = useRef(null)
   const W = 150
