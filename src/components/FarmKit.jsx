@@ -384,20 +384,20 @@ export function Bag({ rpg }) {
   )
 }
 
-export function ChestsAndBoard({ rpg }) {
+export function ChestsAndBoard({ rpg, part = 'all' }) {
   const showToast = useStore((s) => s.showToast)
   const bag = rpg.farm.bag || {}
   return (
     <div className="space-y-3">
-      <Card icon={Gift} title="DISCIPLINE CHEST · หีบวินัย" testid="discipline-chests">
+      {part !== 'board' && <Card icon={Gift} title="DISCIPLINE CHEST · หีบวินัย" testid="discipline-chests">
         <div className="text-[11px] text-slate-500 mb-2">ได้จากวินัยที่ยากในชีวิตจริงเท่านั้น: ออกกำลังกาย 14 วันติด, ไม่กินแป้ง 7 วันติด, สมาธิ 21 วันติด, ไม่ใช้เงิน 7 วันติด, อ่านจบ 1 เล่ม, ชนะบอสประจำเดือน, ออม 20% ทั้งเดือน, ทุกหมวดอยู่ในงบทั้งเดือน, ปิดเงินกู้ได้ 1 ก้อน</div>
         {rpg.chests.length ? rpg.chests.map((c) => (
           <div key={c.key} className="px-inner p-2 flex items-center gap-2 mb-1.5"><PxIcon name="g_chest" size={30} /><div className="flex-1 text-sm"><b>{c.name}</b><div className="text-[10px] text-slate-500">{['', 'หีบเงิน', 'หีบทอง', 'หีบตำนาน'][c.tier]}</div></div>
             <button className="px-btn !py-1 text-xs" onClick={() => { const L = rpg.openDiscipline(c); if (L) showToast(`ได้ ${L.fiat} FIAT · แต้มสกิล +${L.points} · หน้าคัมภีร์ ${L.page}${L.star ? ' · ดาวแห่งวินัย 1' : ''}`) }}>เปิด</button></div>
         )) : <div className="text-sm text-slate-400">ยังไม่มีหีบรอเปิด</div>}
-      </Card>
-      <QuestBoard rpg={rpg} bag={bag} showToast={showToast} />
-      <ContractCard rpg={rpg} showToast={showToast} />
+      </Card>}
+      {part !== 'chests' && <QuestBoard rpg={rpg} bag={bag} showToast={showToast} />}
+      {part !== 'chests' && <ContractCard rpg={rpg} showToast={showToast} />}
     </div>
   )
 }
