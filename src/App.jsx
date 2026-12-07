@@ -32,6 +32,7 @@ import { assetLabel } from './lib/portfolio'
 import { processDueSubs } from './lib/subs'
 import { processInstallments } from './lib/installments'
 import { useSlipReminder } from './lib/slipSummary'
+import EmailSplitter from './components/EmailSplitter'
 import GameGuide from './components/GameGuide'
 import { journeyOf } from './lib/defaults'
 
@@ -285,6 +286,7 @@ export default function App() {
       <HabitHost />
       <TxnForm open={!!form} initial={form} onClose={() => setForm(null)} />
       <TradeForm open={!!trade} initial={trade} onClose={() => setTrade(null)} />
+      <EmailSplitter />
       <Toast />
     </div>
   )
