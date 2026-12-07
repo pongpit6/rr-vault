@@ -844,7 +844,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             {g ? <div>เจอตัวเรืองแสง <b>{glow}</b> ครั้ง</div> : <div>ล่าได้แล้ว <b>{seen}</b> ตัว</div>}
             {!g && glow > 0 && <div className="text-amber-600 flex items-center gap-1"><Emo k="em_glow" size={14} /> เจอตัวเรืองแสง <b>{glow}</b> ครั้ง</div>}
           </div>
-          <MonRadar mon={mon} kills={(seen || 0) + (glow || 0)} />
+          <MonRadar mon={mon} kills={(seen || 0) + (glow || 0)} glow={g} />
         </div>
         <MonAbility mon={mon} kills={(seen || 0) + (glow || 0)} />
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
