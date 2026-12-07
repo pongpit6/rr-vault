@@ -215,8 +215,11 @@ const dueAfter = (stmt, sd, dd) => (dd > sd ? clampDay(stmt.getFullYear(), stmt.
 /**
  * Splits a credit card balance into the bill of the latest statement (due on dueDay) and
  * the new cycle (spending after the statement date, billed next time).
- * "ปรับยอด" entries count as part of the billed balance unless marked cycle:'new'.
+ * "ปรับยอด" entries only fix the number: they never land in a bill (owner, 7 Dec 2026). The one exception is the starting
+ * balance typed at onboarding (note 'ยอดเริ่มต้น' / opening:true), which is real card debt from before the app.
+ * A correction still counts in what is owed in total, on the unbilled side.
  */
+export const billedAdjust = (x) => x.kind === 'adjust' && (x.opening || x.note === 'ยอดเริ่มต้น')
 export function cardCycle(a, txns, accById, settings, todayIso) {
   if (a.type !== 'credit' || !a.statementDay) return null
   const sd = Number(a.statementDay), dd = Number(a.dueDay) || sd
@@ -227,22 +230,37 @@ export function cardCycle(a, txns, accById, settings, todayIso) {
   const nextStmt = clampDay(stmt.getFullYear(), stmt.getMonth() + 1, sd)
   const nextDue = dueAfter(nextStmt, sd, dd)
   const stmtIso = isoD(stmt)
-  let balAtStmt = a.opening || 0, paidAfter = 0, chargedAfter = 0
+  let balAtStmt = a.opening || 0, paidAfter = 0, chargedAfter = 0, fixes = 0
   for (const x of txns) {
     for (const p of postingsOf(x, accById, settings)) {
       if (p.acc !== a.id) continue
-      // an adjust is part of the billed balance, unless it was made from the bank app's remaining limit (cycle:'new')
-      if ((x.kind === 'adjust' && x.cycle !== 'new') || x.date <= stmtIso) balAtStmt += p.amt
+      if (x.kind === 'adjust' && !billedAdjust(x)) fixes += p.amt // a correction: in the total owed, never in a bill
+      else if (billedAdjust(x) || x.date <= stmtIso) balAtStmt += p.amt
       else if (p.amt > 0) paidAfter += p.amt
       else chargedAfter += -p.amt
     }
   }
   const billed = round2(Math.max(0, -balAtStmt))
   const billDue = round2(Math.max(0, billed - paidAfter))
-  const owed = round2(Math.max(0, -(balAtStmt + paidAfter - chargedAfter)))
+  const owed = round2(Math.max(0, -(balAtStmt + fixes + paidAfter - chargedAfter)))
   return {
     stmtDate: stmtIso, dueDate: isoD(due), nextStmtDate: isoD(nextStmt), nextDueDate: isoD(nextDue),
     billed, billDue, paidAfter: round2(paidAfter), newCycle: round2(Math.max(0, owed - billDue)), owed,
     overdue: billDue > 0 && todayIso > isoD(due),
   }
+}
+
+/**
+ * What a balance correction becomes, by the reason the owner picks (owner, 7 Dec 2026: ask what the difference is):
+ * - 'expense': money left the account and was not written down → a real expense in the chosen category
+ * - 'income':  money came in and was not written down → a real income in the chosen category (not split by Waterfall)
+ * - 'fix':     only the number was wrong → an "ปรับยอด" entry that is never income, expense or part of a card bill
+ * diff = target balance − balance in the app (for a card or loan the balance is negative when money is owed).
+ */
+export function adjustTxn({ account, diff, reason, category, date, time, note = '', cycle, createdAt }) {
+  const amt = round2(Math.abs(diff)), base = { account, date, ...(time ? { time } : {}), createdAt }
+  if (!amt) return null
+  if (reason === 'expense' && diff < 0) return { ...base, kind: 'expense', amount: amt, category: category || 'cat-other', note: note || 'ลืมจด (พบตอนปรับยอด)' }
+  if (reason === 'income' && diff > 0) return { ...base, kind: 'income', amount: amt, category: category || 'cat-other-in', note: note || 'ลืมจด (พบตอนปรับยอด)' }
+  return { ...base, kind: 'adjust', amount: round2(diff), note, fix: true, ...(cycle ? { cycle } : {}) }
 }

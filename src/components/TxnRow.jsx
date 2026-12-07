@@ -16,7 +16,7 @@ export function txnVisual(t, catById, accById) {
   if (t.kind === 'payment') return { icon: 'shield', color: '#a78bfa', title: `ชำระ ${accById[t.to]?.name || 'หนี้'}`, sub: `จาก ${accById[t.account]?.name || '?'}` }
   if (t.kind === 'repay') return { icon: 'wallet', color: '#d97706', title: 'ได้รับเงินคืน', sub: `เข้า ${accById[t.account]?.name || '?'}` }
   if (t.kind === 'lend') return { icon: 'wallet', color: '#d97706', title: 'ให้ยืมเงิน', sub: `จาก ${accById[t.account]?.name || '?'}` }
-  if (t.kind === 'adjust') return { icon: 'scale', color: '#94a3b8', title: 'ปรับยอดให้ตรง', sub: accById[t.account]?.name || '' }
+  if (t.kind === 'adjust') return { icon: 'scale', color: '#94a3b8', title: 'ปรับยอดให้ตรง', sub: (accById[t.account]?.name || '') + ' · ไม่นับเป็นรายรับ/รายจ่าย' }
   if (t.kind === 'trade') {
     const a = itemData(t.assetId)
     const label = a ? assetLabel(a) : 'สินทรัพย์'
@@ -37,7 +37,7 @@ let openRow = null // only one row revealed at a time
 export default function TxnRow({ t, catById, accById, onClick }) {
   const v = txnVisual(t, catById, accById)
   const signed = t.kind === 'income' ? t.amount : t.kind === 'expense' ? -(t.amount + (t.reimb?.amount || 0)) : t.kind === 'lend' ? -t.amount : t.kind === 'trade' ? (t.side === 'sell' ? t.amount : -t.amount) : t.amount
-  const neutral = t.kind === 'transfer' || t.kind === 'payment' || t.kind === 'trade' || t.kind === 'repay' || t.kind === 'lend' || (t.kind === 'expense' && !t.amount && t.reimb)
+  const neutral = t.kind === 'adjust' || t.kind === 'transfer' || t.kind === 'payment' || t.kind === 'trade' || t.kind === 'repay' || t.kind === 'lend' || (t.kind === 'expense' && !t.amount && t.reimb)
   const title = t.kind === 'trade' ? v.title : t.note || v.title
   const sub0 = t.kind === 'trade' ? v.sub : t.note ? `${v.title} · ${v.sub}` : v.sub
   const sub1 = t.reimb?.amount ? `${sub0} · 🤝 รอรับคืน ${t.reimb.amount.toLocaleString()}` : sub0
@@ -72,7 +72,7 @@ export default function TxnRow({ t, catById, accById, onClick }) {
           <div className="text-[15px] font-medium truncate">{title}</div>
           <div className="text-xs text-slate-500 truncate">{sub}</div>
         </div>
-        <Money value={signed} sign={!neutral || t.kind === 'trade'} colored={!neutral} className={`text-[15px] font-semibold ${neutral ? 'text-slate-600' : ''}`} />
+        <Money value={signed} sign={!neutral || t.kind === 'trade' || t.kind === 'adjust'} colored={!neutral} className={`text-[15px] font-semibold ${neutral ? 'text-slate-600' : ''}`} />
       </button>
     </div>
   )

@@ -5,6 +5,8 @@ import { Sheet, Button, Money, IconBadge, Label, IconPicker, ColorPicker, Segmen
 import PhasePanel from '../components/PhasePanel'
 import { finSettings } from '../lib/waterfall'
 import TxnRow from '../components/TxnRow'
+import AdjustReason from '../components/AdjustReason'
+import { adjustTxn } from '../lib/ledger'
 import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { ACCOUNT_TYPES, isDebt } from '../lib/defaults'
@@ -115,13 +117,14 @@ export default function Wallets({ onEdit, go }) {
 }
 
 function AccountDetail({ id, onClose, onEditAcc, onEditTxn }) {
-  const { accounts, balances, txns, catById, accById, settings } = useVault()
+  const { accounts, balances, txns, catById, accById, settings, categories } = useVault()
+  const [pend, setPend] = useState(null) // a correction waiting for its reason
   const put = useStore((s) => s.put)
   const showToast = useStore((s) => s.showToast)
   const [adj, setAdj] = useState('')
   const [adjMode, setAdjMode] = useState('avail')
   const a = accById[id]
-  useEffect(() => { setAdj(''); setAdjMode('avail') }, [id])
+  useEffect(() => { setAdj(''); setAdjMode('avail'); setPend(null) }, [id])
   if (!a) return null
   const b = balances[a.id] || 0
   const related = txns.filter((t) => postingsOf(t, accById, settings).some((p) => p.acc === a.id)).slice(0, 30)
@@ -137,9 +140,13 @@ function AccountDetail({ id, onClose, onEditAcc, onEditTxn }) {
     else if (debt) target = -Math.abs(target)
     const diff = round2(target - b)
     if (!diff) return
-    put('txn', { kind: 'adjust', amount: diff, account: a.id, date: todayISO(), note: '', ...(byAvail ? { cycle: 'new' } : {}), createdAt: new Date().toISOString() })
-    showToast(`ปรับยอด ${a.name} เป็น ${money(target)} แล้ว`)
-    setAdj('')
+    setPend({ diff, target })
+  }
+  const saveAdjust = (reason, category) => {
+    const t = adjustTxn({ account: a.id, diff: pend.diff, reason, category, date: todayISO(), createdAt: new Date().toISOString() })
+    if (t) put('txn', t)
+    showToast(`ปรับยอด ${a.name} เป็น ${money(pend.target)} แล้ว${t?.kind === 'expense' ? ' · บันทึกเป็นรายจ่าย' : t?.kind === 'income' ? ' · บันทึกเป็นรายรับ' : ''}`)
+    setAdj(''); setPend(null)
   }
   return (
     <Sheet open={!!a} onClose={onClose} title={a.name} wide>
@@ -201,11 +208,12 @@ function AccountDetail({ id, onClose, onEditAcc, onEditTxn }) {
             ))}
           </div>
         )}
-        <div className="text-xs text-slate-500 mt-1">{byAvail ? 'ใส่วงเงินคงเหลือตามแอปธนาคาร ระบบหักเงินสดผ่อนที่บันทึกไว้แล้วคำนวณยอดค้างให้' : `ใส่${debt ? 'ยอดหนี้คงค้าง' : 'ยอดเงิน'}จริงตอนนี้`} ระบบจะสร้างรายการ “ปรับยอด” ให้อัตโนมัติ</div>
+        <div className="text-xs text-slate-500 mt-1">{byAvail ? 'ใส่วงเงินคงเหลือตามแอปธนาคาร ระบบหักเงินสดผ่อนที่บันทึกไว้แล้วคำนวณยอดค้างให้' : `ใส่${debt ? 'ยอดหนี้คงค้าง' : 'ยอดเงิน'}จริงตอนนี้`} แล้วเลือกว่าส่วนต่างคืออะไร: ลืมจด (นับเป็นรายรับ/รายจ่ายจริง) หรือแค่แก้ตัวเลข (ไม่นับ{debt ? ' และไม่เข้าบิล' : ''})</div>
         <div className="flex gap-2 mt-3">
-          <input className="field num" inputMode="decimal" placeholder={String(byAvail ? round2(a.limit - loansOwed - Math.max(0, -b)) : Math.abs(b))} value={adj} onChange={(e) => setAdj(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && doAdjust()} />
-          <Button onClick={doAdjust} disabled={!adj}><Check size={18} /></Button>
+          <input className="field num" inputMode="decimal" placeholder={String(byAvail ? round2(a.limit - loansOwed - Math.max(0, -b)) : Math.abs(b))} value={adj} onChange={(e) => { setAdj(e.target.value); setPend(null) }} onKeyDown={(e) => e.key === 'Enter' && doAdjust()} data-testid="adj-input" />
+          <Button onClick={doAdjust} disabled={!adj} data-testid="adj-go"><Check size={18} /></Button>
         </div>
+        {pend && <AdjustReason diff={pend.diff} debt={debt} categories={categories} onPick={saveAdjust} onCancel={() => setPend(null)} />}
       </div>
 
       <div className="mt-5 text-sm text-slate-500 px-1">รายการที่เกี่ยวข้อง</div>

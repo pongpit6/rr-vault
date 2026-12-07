@@ -84,6 +84,34 @@ try {
     const tx = [{ kind: 'income', category: 'cat-salary', date: '2026-11-28', alloc: { ammoCap: 18000 } }, { kind: 'income', category: 'cat-side', date: '2026-12-05', alloc: { ammoCap: 300 } }]
     ok(W.ammoCapOf(tx) === 18000, 'ammoCapOf follows the latest side income')
   }
+  // balance corrections (owner, 7 Dec 2026): never a bill, never income/expense; "forgot" becomes a real record
+  {
+    const card = { id: 'cc', type: 'credit', opening: 0, statementDay: 5, dueDay: 20, limit: 50000 }, cash = { id: 'c', type: 'cash', opening: 0 }
+    const accById = { cc: card, c: cash }
+    const tx = [
+      { kind: 'expense', amount: 1000, account: 'cc', category: 'cat-food', date: '2026-11-20' }, // in the 5 Dec bill
+      { kind: 'adjust', amount: -700, account: 'cc', date: '2026-11-23' }, // old correction, no flag
+      { kind: 'adjust', amount: -300, account: 'cc', date: '2026-11-24', cycle: 'new' },
+      { kind: 'adjust', amount: -200, account: 'cc', date: '2026-11-25', fix: true },
+      { kind: 'expense', amount: 400, account: 'cc', category: 'cat-food', date: '2026-12-06' }, // next bill
+    ]
+    const c = L.cardCycle(card, tx, accById, {}, '2026-12-07')
+    ok(c.billed === 1000 && c.billDue === 1000, `corrections stay out of the bill (${c.billed})`)
+    ok(c.owed === 2600, `corrections still count in the total owed (${c.owed})`)
+    const op = L.cardCycle(card, [{ kind: 'adjust', amount: -5000, account: 'cc', date: '2026-11-10', note: 'ยอดเริ่มต้น' }], accById, {}, '2026-12-07')
+    ok(op.billed === 5000, `the onboarding starting balance is real card debt and is billed (${op.billed})`)
+    const base = { account: 'c', date: '2026-12-07', createdAt: 'x' }
+    const e = L.adjustTxn({ ...base, diff: -250, reason: 'expense', category: 'cat-food' })
+    ok(e.kind === 'expense' && e.amount === 250 && e.category === 'cat-food', 'forgot an expense → a real expense')
+    const i = L.adjustTxn({ ...base, diff: 120, reason: 'income', category: 'cat-other-in' })
+    ok(i.kind === 'income' && i.amount === 120 && !i.split, 'forgot an income → a real income, not split')
+    const f = L.adjustTxn({ ...base, diff: -80, reason: 'fix' })
+    ok(f.kind === 'adjust' && f.amount === -80 && f.fix, 'only the number → a correction')
+    ok(L.adjustTxn({ ...base, diff: 50, reason: 'expense' }).kind === 'adjust', 'a reason that does not fit the direction falls back to a correction')
+    ok(!L.adjustTxn({ ...base, diff: 0, reason: 'fix' }), 'no difference, no record')
+    const bal = L.computeBalances([cash], [f, e], {})
+    ok(bal.c === -330, `balance moves by both (${bal.c})`)
+  }
 } finally { await s.close() }
 console.log(`${n - fails}/${n} money checks passed`)
 process.exit(fails ? 1 : 0)
