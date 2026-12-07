@@ -181,6 +181,12 @@ export function townChats(rpg) {
   const cur = rpg.chronicle?.cur, prevS = rpg.chronicle?.prevSame
   // level, skills, chests and quests
   if ((rpg.skillPts || 0) > 0) add(2, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ท่านมีแต้มสกิลค้างอยู่ ${rpg.skillPts} แต้มนะ`], ['hero', 'ลืมไปเลย เดี๋ยวไปลงที่ปาร์ตี้ แท็บสกิล'], [by('banker', 'merchant'), 'เลือกตอนที่รู้ว่าทีมต้องการอะไรก็ได้ ช่างเองยังดูชิ้นงานก่อนยกค้อนเลย']])
+  { // party stance (combatStats.js)
+    const st = rpg.farm?.stance
+    if (st === 'guard') add(2, [by('guard', 'smith')], [[by('guard', 'smith'), 'เห็นทีมท่านตั้งรับแน่นหนาดี ชนะง่ายขึ้นแต่ของที่เก็บได้จะน้อยลงหน่อยนะ'], ['hero', 'ไว้ใช้ตอนเจอบอสที่ตีแรง ๆ น่ะ']])
+    if (st === 'burst') add(2, [by('smith', 'guard')], [[by('smith', 'guard'), 'บุกหนักแบบนี้ระวังมานาหมดเร็วนะ สกิลจะออกน้อยลง'], ['hero', 'รู้แล้ว รีบปิดเกมพวกที่ฟื้นตัวได้ก่อน']])
+    if (st === 'conserve') add(2, [by('merchant', 'banker')], [[by('merchant', 'banker'), 'ถนอมแรงไว้ก็ดี มานาเหลือให้สกิลมากขึ้น'], ['hero', 'ใช่ อดทนกับพวกเกราะหนาไปทีละนิด']])
+  }
   { // combat stat points not yet spent (combatStats.js): the hero talks it over with whoever is in town
     const left = (rpg.party || []).filter((p) => p.joined || p.id === 'knight').reduce((t, p) => t + Math.max(0, ptsOf(p.lv || 1) - STATS.reduce((u, k) => u + Math.min(PT_MAX, rpg.farm?.statPts?.[p.id]?.[k] || 0), 0)), 0)
     if (left > 0) add(2, [by('guard', 'merchant')], [[by('guard', 'merchant'), `ทีมท่านยังมีแต้มค่าสถานะต่อสู้ไม่ได้ลง ${left} แต้มนะ`], ['hero', 'อ๋อ ไว้ดูก่อนว่าแผนที่ข้างหน้ามอนแบบไหนเยอะ'], [by('guard', 'merchant'), 'ดีแล้ว เจอพวกเกราะหนาก็ลงปัญญา เจอพวกเกราะบางก็ลงพลังกาย']])

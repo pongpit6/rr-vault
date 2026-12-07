@@ -29,7 +29,7 @@ import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
 import { NPC_BY_ID as HIRE_NPC, NPC_MAX_LV as NPC_TOP } from '../lib/town'
 import { Sheet } from './ui'
-import { PowerSheet, MonStatsRow } from './PowerKit'
+import { PowerSheet, MonStatsRow, StanceBar } from './PowerKit'
 import { LoreBlock, LoreButton } from './Lore'
 import { AWAKE_NEED } from '../lib/legend'
 import { UNISON } from '../lib/parallel'
@@ -194,6 +194,7 @@ export function Hunt({ rpg }) {
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}
       <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
         <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
+        <StanceBar rpg={rpg} />
         <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
           {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
         </div>
@@ -832,7 +833,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'opacity-50'}`}>ร่างปกติ</button>
           <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> ร่างเรืองแสง</button>
         </div>
-        <MonStatsRow mon={mon} />
+        <MonStatsRow mon={mon} kills={(seen || 0) + (glow || 0)} />
         <div className="flex gap-3 items-center">
           <div className="w-28 h-28 grid place-items-center border-2 border-slate-800 shrink-0" style={{ backgroundImage: `url(./sprites/map_${map.id}${g && NIGHT_BG.includes(map.id) ? '_night' : ''}.png)`, backgroundSize: 'cover', backgroundPosition: 'center bottom', imageRendering: 'pixelated' }}><MonAnim id={mon.id} glow={g} size={92} dim={g ? !gKnown : !known} /></div>
           <div className="text-sm space-y-0.5">

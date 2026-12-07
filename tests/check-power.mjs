@@ -87,6 +87,12 @@ try {
     ok(C.matchup(solo, D.MON_BY_ID.ghost) > 0 && C.matchup(C.partyStats([{ id: 'mage', lv: 30 }]), D.MON_BY_ID.iron_golem) > 0, 'STR should beat ghosts, INT should beat the iron golem')
     ok(P.winParts(500, wolf, { pstats: solo }).ptsBy.match === C.matchup(solo, wolf), 'matchup not in win points')
     ok(mons.every((m) => C.MON_ARCH[m.id]), 'monster without a personality')
+    // party stance: burst +10% power (inside the soft cap), guard +4 points, conserve −10%; answering a boss ability +6, a wrong stance −2
+    ok(C.stancePts('guard', D.MON_BY_ID.red_dragon) === 4 + C.STANCE_RIGHT && C.stancePts('burst', D.MON_BY_ID.red_dragon) === C.STANCE_WRONG && C.stancePts('balanced', D.MON_BY_ID.red_dragon) === 0 && C.stancePts('burst', wolf) === 0, 'stance points')
+    ok(C.stancePts('burst', { id: 'shadow_lord_glow' }) === C.STANCE_RIGHT, 'glowing form keeps its counter')
+    const bal = P.powerParts({ ...a, fx: { stance: 'balanced' } }), bu = P.powerParts({ ...a, fx: { stance: 'burst' } }), co = P.powerParts({ ...a, fx: { stance: 'conserve' } })
+    ok(bu.pctBy.stance === 10 && co.pctBy.stance === -10 && bu.power > bal.power && co.power < bal.power, 'stance power')
+    ok(D.MAPS.flatMap((m) => m.mons).concat(D.CORE_MAP.mons).filter((m) => m.kind !== 'normal').every((m) => C.MON_COUNTER[m.id] && C.MON_ABILITY[m.id]), 'an elite/boss without ability or counter')
     // manual points: 1 per 2 levels, max 10 per stat, worth PT_VALUE
     const base = C.memberStats('knight', 21), pts = C.memberStats('knight', 21, { str: 12, int: 5 })
     ok(pts.str - base.str === 10 * C.PT_VALUE && pts.int === base.int, `points (${pts.str - base.str}, int ${pts.int - base.int}: 10 points available)`)
