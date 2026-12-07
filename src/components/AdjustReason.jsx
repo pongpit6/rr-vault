@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { money } from '../lib/format'
+import { money, pmoney } from '../lib/format'
 
 /**
  * "ส่วนต่างนี้คืออะไร" — asked every time a balance is corrected (owner, 7 Dec 2026).
@@ -18,7 +18,7 @@ export default function AdjustReason({ diff, debt = false, categories = [], onPi
   ]
   return (
     <div className="mt-3 p-3 rounded-xl border border-amber-200 bg-amber-50 text-sm" data-testid={testid}>
-      <div>ส่วนต่าง <b className="num">{diff > 0 ? '+' : '−'}{money(Math.abs(diff))}</b> คืออะไร?</div>
+      <div>ส่วนต่าง <b className="num">{diff > 0 ? '+' : '−'}{pmoney(Math.abs(diff))}</b> คืออะไร?</div>
       <div className="mt-2 space-y-1.5">
         {opts.map(([k, l, d]) => (
           <label key={k} className={`flex items-start gap-2 p-2 rounded-lg cursor-pointer ${reason === k ? 'bg-white ring-2 ring-amber-400' : 'bg-white/60'}`} data-testid={`${testid}-${k}`}>

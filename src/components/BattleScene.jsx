@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { SHEETS } from '../lib/spriteSheets'
 import { heroSheet, setHeroStage, petSprite } from '../lib/heroStage'
 export { heroSheet, setHeroStage, petSprite }
-import { money } from '../lib/format'
+import { pmoney } from '../lib/format'
 import { useStore } from '../store'
 import { ACHIEVEMENTS } from '../lib/rpg'
 import { memberById } from '../lib/party'
@@ -341,7 +341,7 @@ export default function BattleScene({
       const sp = SHEETS[`${kind}_idle`]
       const ex0 = W - 66 - sp.w / 2
       const { heroBaseX, pos } = layout()
-      const M = (v) => (privacy ? '•••' : money(v, { decimals: false }))
+      const M = (v) => (privacy ? '•••' : pmoney(v, { decimals: false }))
 
       // ---- timeline ----
       const CYCLE = 2800
@@ -391,9 +391,9 @@ export default function BattleScene({
           s.flash = crit ? 520 : 320; s.shake = crit ? 14 : 10
           s.hpShown[ev.boss] = Math.max(0, (s.hpShown[ev.boss] ?? 0) - ev.amount)
           // RO-style numbers on the canvas; a storm crit swings twice
-          const txt = privacy ? 'HIT!' : money(-ev.amount, { decimals: false })
+          const txt = privacy ? 'HIT!' : pmoney(-ev.amount, { decimals: false })
           if (crit) {
-            popDmg(s.dmg, txt, ecx, etop + 14, 'crit'); popDmg(s.dmg, privacy ? 'HIT!' : money(-Math.round(ev.amount * 0.4), { decimals: false }), ecx + 18, etop + 2, 'hit', 200)
+            popDmg(s.dmg, txt, ecx, etop + 14, 'crit'); popDmg(s.dmg, privacy ? 'HIT!' : pmoney(-Math.round(ev.amount * 0.4), { decimals: false }), ecx + 18, etop + 2, 'hit', 200)
             s.anims.push({ name: 'fx_whirl_anim', x: ecx, y: gy, w: 80, h: 84, t: 0, dur: 700, foot: true })
             setTimeout(() => addFloat('ฟันพายุ!', ecx - 30, etop - 10, 'gold'), 120)
           } else popDmg(s.dmg, txt, ecx, etop + 14, 'hit')
@@ -416,7 +416,7 @@ export default function BattleScene({
       if (ev && ev.type === 'heal' && fire('_heal', 600)) {
         s.heal = 1000
         s.hpShown[ev.boss] = (s.hpShown[ev.boss] ?? 0) + ev.amount
-        popDmg(s.dmg, privacy ? '+REGEN' : money(ev.amount, { decimals: false, sign: true }), ecx, etop + 14, 'heal')
+        popDmg(s.dmg, privacy ? '+REGEN' : pmoney(ev.amount, { decimals: false, sign: true }), ecx, etop + 14, 'heal')
         s.anims.push({ name: 'fx_heal_anim', x: ecx, y: gy, w: 48, h: 48, t: 0, dur: 700, foot: true })
         tell(`🐉 ${enemy?.name || 'บอส'}ฟื้นพลัง +${M(ev.amount)} — จากยอดใหม่ใน${enemy?.accName || 'บัตร'}${backRow.includes('healer') ? ' (ลูน่ากันเงินไว้จ่ายแล้ว)' : ''}`)
         ev._done = true
@@ -466,7 +466,7 @@ export default function BattleScene({
         if (act.skill === 'fireball' || act.skill === 'meteor' || act.skill === 'spark') s.proj.push({ kind: act.skill, x: px, y: py, tx: ecx - 8, ty: gy - sp.h / 2, t: 0, dur: act.skill === 'meteor' ? 700 : 520, amount: act.amount })
         if (act.skill === 'meteor') s.proj.push({ kind: 'meteor', x: ecx - 120, y: -20, tx: ecx - 4, ty: gy - sp.h / 2, t: 0, dur: 900, amount: null })
         if (act.skill === 'arrow') s.proj.push({ kind: 'arrow', x: px, y: py - 4, tx: ecx - 10, ty: gy - sp.h / 2 - 4, t: 0, dur: 380 })
-        if (act.skill === 'shield') { s.dome = 1600; popDmg(s.dmg, privacy ? 'SHIELD' : money(act.amount, { decimals: false }), heroBaseX - 4, gy - 88, 'sky') }
+        if (act.skill === 'shield') { s.dome = 1600; popDmg(s.dmg, privacy ? 'SHIELD' : pmoney(act.amount, { decimals: false }), heroBaseX - 4, gy - 88, 'sky') }
         if (act.skill === 'heal' || act.skill === 'bless') {
           s.glow = act.skill === 'heal' ? 1400 : 800
           // PixelLab heal sparkles over every member (+ a halo for the blessing)
@@ -643,7 +643,7 @@ export default function BattleScene({
           else s.anims.push({ still: 'fx_hit', x: p.tx, y: p.ty, w: 32, h: 32, t: 0, dur: 240 })
           const n = p.kind === 'meteor' ? 16 : p.kind === 'fireball' ? 8 : 4
           for (let i = 0; i < n; i++) s.fx.push({ x: p.tx, y: p.ty, vx: Math.random() * 4 - 2, vy: -Math.random() * 3, life: 600, c: p.kind === 'spark' ? '#bae6fd' : i % 2 ? '#fde047' : '#f97316', z: 2 })
-          if (p.amount) popDmg(s.dmg, privacy ? '+MANA' : money(p.amount, { decimals: false, sign: true }), p.tx - 6, p.ty - 26, 'gold')
+          if (p.amount) popDmg(s.dmg, privacy ? '+MANA' : pmoney(p.amount, { decimals: false, sign: true }), p.tx - 6, p.ty - 26, 'gold')
           else if (p.kind === 'arrow') addFloat('ฟิ้ว!', p.tx, p.ty - 26, 'block')
           return false
         }

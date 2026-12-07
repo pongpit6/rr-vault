@@ -22,5 +22,5 @@ export function bankCheck(accounts, txns, settings) {
   const bal = computeBalances(accounts, upto, settings)
   const app = round2(cfg.bankAccs.reduce((s, id) => s + (bal[id] || 0), 0))
   const diff = round2(last.bankBal - app)
-  return { bank: last.bankBal, app, diff, ok: Math.abs(diff) < 0.5, date: last.date, time: last.time, count: mails.length, account: cfg.account }
+  return { bank: last.bankBal, app, diff, ok: Math.abs(diff) < 0.5, date: last.date, time: last.time, count: mails.length, account: cfg.account, accs: cfg.bankAccs, parts: Object.fromEntries(cfg.bankAccs.map((id) => [id, round2(bal[id] || 0)])) }
 }

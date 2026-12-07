@@ -2,7 +2,7 @@ import DebtDue from '../components/DebtDue'
 import DcaCard from '../components/DcaCard'
 import { Emo } from '../components/px'
 import { HomeInsightCard } from '../components/Insights'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Settings as Cog, Eye, EyeOff, ChevronRight, ChevronDown, Landmark, Cloud, CloudOff, RefreshCw, Plus, ScanLine, Check } from '../components/px'
 import { Avatar, Money, IconBadge, Empty, Button } from '../components/ui'
 import TxnRow from '../components/TxnRow'
@@ -21,7 +21,7 @@ import FinanceHealth from '../components/FinanceHealth'
 import { bankCheck } from '../lib/bankcheck'
 import AdjustReason from '../components/AdjustReason'
 import { adjustTxn } from '../lib/ledger'
-import { greeting, money, todayISO, monthKey, round2, shortDate } from '../lib/format'
+import { greeting, money, todayISO, monthKey, round2, shortDate, pmoney } from '../lib/format'
 
 function useCountUp(target, ms = 900) {
   const [v, setV] = useState(0)
@@ -58,13 +58,13 @@ export function SyncDot() {
 }
 
 /** One line of "things to do" on the home screen. */
-function Todo({ icon, title, sub, right, onClick, urgent }) {
+function Todo({ icon, title, sub, right, onClick, urgent, wrap, testid }) {
   return (
-    <button onClick={onClick} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition hover:bg-slate-900/[.03] ${urgent ? 'bg-amber-50' : ''}`}>
+    <button onClick={onClick} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition hover:bg-slate-900/[.03] ${urgent ? 'bg-amber-50' : ''}`} data-testid={testid}>
       {icon}
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium truncate">{title}</div>
-        {sub && <div className={`text-xs truncate ${urgent ? 'text-amber-700' : 'text-slate-500'}`}>{sub}</div>}
+        <div className={`text-sm font-medium ${wrap ? 'break-words' : 'truncate'}`}>{title}</div>
+        {sub && <div className={`text-xs ${wrap ? 'break-words' : 'truncate'} ${urgent ? 'text-amber-700' : 'text-slate-500'}`}>{sub}</div>}
       </div>
       {right}
       <ChevronRight size={16} className="text-slate-300 shrink-0" />
@@ -115,19 +115,33 @@ export default function Home({ onAdd, onEdit, go }) {
   const slipToday = useMemo(() => txns.filter((t) => t.fromSlip && t.date === todayISO()), [txns])
   const warnBudgets = budgets.filter((b) => b.status === 'over' || b.status === 'warn')
 
+  const bankPanel = bankFix && bank && !bank.ok ? (
+                <div className="px-2 pb-2">
+                  <div className="mt-1 p-3 rounded-xl bg-slate-50 text-xs space-y-1" data-testid="bank-detail">
+                    <div className="font-semibold text-sm">เทียบยอด ณ เวลาอีเมล {shortDate(bank.date)}{bank.time ? ` ${bank.time} น.` : ''}</div>
+                    <div className="flex justify-between"><span>ยอดถอนได้ตามอีเมลธนาคาร</span><b className="num">{privacy ? '••' : pmoney(bank.bank)}</b></div>
+                    <div className="flex justify-between"><span>ยอดในแอป ณ เวลาเดียวกัน</span><b className="num">{privacy ? '••' : pmoney(bank.app)}</b></div>
+                    <div className="pl-3 text-slate-500">{bank.accs.map((id) => `${accById[id]?.name || id} ${privacy ? '••' : pmoney(bank.parts[id] || 0)}`).join(' + ')}</div>
+                    <div className="flex justify-between"><span>ส่วนต่าง</span><b className={`num ${bank.diff > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{privacy ? '••' : `${bank.diff > 0 ? '+' : '−'}${pmoney(Math.abs(bank.diff))}`}</b></div>
+                    <div className="text-slate-500">ถ้ายืนยัน: บันทึกเข้า <b>{accById[bank.account]?.name || 'กระเป๋า'}</b> ลงวันที่และเวลาของอีเมล ยอดกระเป๋านี้ตอนนี้ {privacy ? '••' : pmoney(balances[bank.account] || 0)} → {privacy ? '••' : pmoney(round2((balances[bank.account] || 0) + bank.diff))}</div>
+                  </div>
+                  <AdjustReason diff={bank.diff} categories={categories} testid="bank-reason" onCancel={() => setBankFix(false)}
+                    onPick={(reason, category) => { const t = adjustTxn({ account: bank.account, diff: bank.diff, reason, category, date: bank.date, time: bank.time, note: reason === 'fix' ? `ปรับให้ตรงยอดธนาคาร ${bank.bank}` : '', createdAt: new Date().toISOString() }); if (t) useStore.getState().put('txn', t); setBankFix(false) }} />
+                </div>
+              ) : null
   const todos = []
-  if (bank && !bank.ok) todos.push({ key: 'bank', icon: <IconBadge name="scale" color="#f59e0b" size={36} icon={17} />, title: `ยอดกสิกรในแอปไม่ตรงธนาคาร ${bank.diff > 0 ? '+' : ''}${bank.diff.toLocaleString('th-TH')} บาท`, urgent: true,
-    sub: `ธนาคาร ${bank.bank.toLocaleString('th-TH')} · แอป ${bank.app.toLocaleString('th-TH')} (อีเมลล่าสุด ${bank.time || ''}) · แตะเพื่อปรับให้ตรง`,
-    onClick: () => setBankFix(true) })
+  if (bank && !bank.ok) todos.push({ key: 'bank', icon: <IconBadge name="scale" color="#f59e0b" size={36} icon={17} />, title: `ยอดกสิกรในแอปไม่ตรงธนาคาร ${privacy ? '••' : `${bank.diff > 0 ? '+' : ''}${bank.diff.toLocaleString('th-TH')} บาท`}`, urgent: true, wrap: true, testid: 'bank-todo',
+    sub: `${privacy ? 'ยอดถูกซ่อนอยู่' : `ธนาคาร ${bank.bank.toLocaleString('th-TH')} · แอป ${bank.app.toLocaleString('th-TH')}`} · ตามอีเมลวันที่ ${shortDate(bank.date)}${bank.time ? ` ${bank.time} น.` : ''} · แตะเพื่อดูรายละเอียด`,
+    onClick: () => setBankFix((x) => !x) })
   if (uncat.length) todos.push({ key: 'uncat', icon: <IconBadge name="tag" color="#f59e0b" size={36} icon={17} />, title: `${uncat.length} รายการยังไม่ใส่หมวด`, sub: 'แตะเพื่อใส่หมวดรวดเดียว', onClick: () => go('txns', 'uncat') })
   for (const u of soon.slice(0, 3)) {
     todos.push(u.kind === 'sub'
-      ? { key: u.sub.id, icon: <SubLogo sub={u.sub} size={36} />, title: u.sub.name, sub: `${u.days <= 0 ? 'ตัดวันนี้' : u.days === 1 ? 'ตัดพรุ่งนี้' : `อีก ${u.days} วัน`}${u.sub.auto ? ' · บันทึกให้อัตโนมัติ' : ''}`, right: <span className="text-sm font-semibold num">{u.sub.currency === 'USD' ? `$${u.sub.amount}` : money(u.sub.amount, { decimals: false })}</span>, onClick: () => go('money', 'subs') }
+      ? { key: u.sub.id, icon: <SubLogo sub={u.sub} size={36} />, title: u.sub.name, sub: `${u.days <= 0 ? 'ตัดวันนี้' : u.days === 1 ? 'ตัดพรุ่งนี้' : `อีก ${u.days} วัน`}${u.sub.auto ? ' · บันทึกให้อัตโนมัติ' : ''}`, right: <span className="text-sm font-semibold num">{u.sub.currency === 'USD' ? `$${u.sub.amount}` : pmoney(u.sub.amount, { decimals: false })}</span>, onClick: () => go('money', 'subs') }
       : { key: u.account.id, urgent: u.days <= 2, icon: <IconBadge name={u.account.icon} color={u.account.color} size={36} icon={17} />, title: `${u.bill ? 'จ่ายบิล' : 'จ่ายหนี้'} ${u.account.name}`, sub: u.days < 0 ? `เลยกำหนด ${-u.days} วัน` : u.days === 0 ? 'ครบกำหนดวันนี้' : `ภายใน ${shortDate(u.date)} · อีก ${u.days} วัน`, right: <Money value={u.amount} decimals={false} className="text-sm font-semibold" />, onClick: () => onAdd({ kind: 'payment', to: u.account.id }) })
   }
   for (const b of warnBudgets.slice(0, 2)) {
     const c = catById[b.category]
-    todos.push({ key: b.id, urgent: b.status === 'over', icon: <IconBadge name={c?.icon} color={c?.color} size={36} icon={17} />, title: `${c?.name}: ${b.status === 'over' ? 'เกินงบแล้ว' : `ใช้ไป ${Math.round(b.ratio * 100)}%`}`, sub: b.status === 'over' ? `เกิน ${money(-b.left, { decimals: false })}` : `เหลือ ${money(b.left, { decimals: false })} · วันละ ${money(b.perDayLeft, { decimals: false })}`, onClick: () => go('money', 'plan') })
+    todos.push({ key: b.id, urgent: b.status === 'over', icon: <IconBadge name={c?.icon} color={c?.color} size={36} icon={17} />, title: `${c?.name}: ${b.status === 'over' ? 'เกินงบแล้ว' : `ใช้ไป ${Math.round(b.ratio * 100)}%`}`, sub: b.status === 'over' ? `เกิน ${pmoney(-b.left, { decimals: false })}` : `เหลือ ${pmoney(b.left, { decimals: false })} · วันละ ${pmoney(b.perDayLeft, { decimals: false })}`, onClick: () => go('money', 'plan') })
   }
   // payday: from the payday until the salary is logged (up to 5 days after)
   {
@@ -137,10 +151,10 @@ export default function Home({ onAdd, onEdit, go }) {
     if (pd?.day && day >= pday && day <= pday + 5) {
       const since = `${month}-${String(pday).padStart(2, '0')}`
       const logged = txns.some((t) => t.kind === 'income' && t.category === 'cat-salary' && t.date >= since)
-      if (!logged) todos.unshift({ key: 'payday', icon: <IconBadge name="briefcase" color="#10b981" size={36} icon={17} />, title: day === pday ? 'วันนี้เงินเดือนออก 🎉' : 'เงินเดือนออกแล้ว ยังไม่ได้บันทึก', sub: `บันทึก ${pd.amount ? money(pd.amount, { decimals: false }) : 'รายรับ'} แล้วแบ่งตามแผนในครั้งเดียว`, onClick: () => onAdd({ kind: 'income', amount: pd.amount || undefined, category: 'cat-salary', note: 'เงินเดือน' }) })
+      if (!logged) todos.unshift({ key: 'payday', icon: <IconBadge name="briefcase" color="#10b981" size={36} icon={17} />, title: day === pday ? 'วันนี้เงินเดือนออก 🎉' : 'เงินเดือนออกแล้ว ยังไม่ได้บันทึก', sub: `บันทึก ${pd.amount ? pmoney(pd.amount, { decimals: false }) : 'รายรับ'} แล้วแบ่งตามแผนในครั้งเดียว`, onClick: () => onAdd({ kind: 'income', amount: pd.amount || undefined, category: 'cat-salary', note: 'เงินเดือน' }) })
     }
   }
-  if (summary.target > 0 && summary.gap > 0) todos.push({ key: 'gap', icon: <IconBadge name="shield" color="#a78bfa" size={36} icon={17} />, title: 'เงินใช้ได้ไม่พอกันจ่ายหนี้', sub: `ระบบกันเงินทั้งหมดที่มีให้หนี้แล้ว ยังขาดอีก ${money(summary.gap, { decimals: false })} · เงินเข้าครั้งหน้าจะเติมส่วนนี้ก่อน`, onClick: () => go('money', 'plan') })
+  if (summary.target > 0 && summary.gap > 0) todos.push({ key: 'gap', icon: <IconBadge name="shield" color="#a78bfa" size={36} icon={17} />, title: 'เงินใช้ได้ไม่พอกันจ่ายหนี้', sub: `ระบบกันเงินทั้งหมดที่มีให้หนี้แล้ว ยังขาดอีก ${pmoney(summary.gap, { decimals: false })} · เงินเข้าครั้งหน้าจะเติมส่วนนี้ก่อน`, onClick: () => go('money', 'plan') })
 
   return (
     <div className="space-y-4">
@@ -161,7 +175,7 @@ export default function Home({ onAdd, onEdit, go }) {
           <section className="hero p-4 md:p-5 anim-pop relative overflow-hidden" data-testid="hero">
             <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full border border-white/20" />
             <button onClick={() => go('money')} className="flex items-center gap-1.5 text-xs text-white/80 hover:text-white" data-testid="hero-total">
-              <Landmark size={13} /> เงินทั้งหมดในบัญชี <b className="num text-white">{privacy ? '••••' : money(liquid, { decimals: false })}</b> <ChevronRight size={13} />
+              <Landmark size={13} /> เงินทั้งหมดในบัญชี <b className="num text-white">{privacy ? '••••' : pmoney(liquid, { decimals: false })}</b> <ChevronRight size={13} />
             </button>
             <div className="mt-1.5">
               <div className="text-sm text-white/75">ใช้ได้เลย</div>
@@ -175,22 +189,22 @@ export default function Home({ onAdd, onEdit, go }) {
                 <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px]">
                   {split.map((x) => (
                     <button key={x.key} onClick={x.onClick} className="flex items-center gap-1 text-white/85 hover:text-white">
-                      <span className="w-2 h-2 rounded-sm" style={{ background: x.color }} />{x.label} <b className="num">{privacy ? '••' : money(x.v, { decimals: false })}</b>
+                      <span className="w-2 h-2 rounded-sm" style={{ background: x.color }} />{x.label} <b className="num">{privacy ? '••' : pmoney(x.v, { decimals: false })}</b>
                     </button>
                   ))}
-                  {summary.receivable > 0 && <button onClick={() => go('money')} className="flex items-center gap-1 text-white/70 hover:text-white" data-testid="hero-recv"><span className="w-2 h-2 rounded-sm border border-white/70 border-dashed" />รอรับคืน <b className="num">{privacy ? '••' : money(summary.receivable, { decimals: false })}</b></button>}
-                  {summary.portfolio > 0 && <button onClick={() => go('portfolio')} className="flex items-center gap-1 text-white/60 hover:text-white"><span className="w-2 h-2 rounded-sm border border-white/60" />ลงทุน (ราคาตลาด) <b className="num">{privacy ? '••' : money(summary.portfolio, { decimals: false })}</b></button>}
+                  {summary.receivable > 0 && <button onClick={() => go('money')} className="flex items-center gap-1 text-white/70 hover:text-white" data-testid="hero-recv"><span className="w-2 h-2 rounded-sm border border-white/70 border-dashed" />รอรับคืน <b className="num">{privacy ? '••' : pmoney(summary.receivable, { decimals: false })}</b></button>}
+                  {summary.portfolio > 0 && <button onClick={() => go('portfolio')} className="flex items-center gap-1 text-white/60 hover:text-white"><span className="w-2 h-2 rounded-sm border border-white/60" />ลงทุน (ราคาตลาด) <b className="num">{privacy ? '••' : pmoney(summary.portfolio, { decimals: false })}</b></button>}
                 </div>
               </div>
             )}
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div className="rounded-2xl bg-white/15 px-3 py-2"><div className="text-white/70">วันนี้ใช้ไป</div><Money value={stats.today} decimals={false} className="font-semibold text-sm" /></div>
               {budgetTotal ? (
-                <button onClick={() => go('money', 'plan')} className="rounded-2xl bg-white/15 px-3 py-2 text-left"><div className="text-white/70">เดือนนี้เหลือตามงบ</div><span className={`font-semibold text-sm num ${budgetLeft < 0 ? 'text-rose-200' : ''}`}>{privacy ? '••••' : money(budgetLeft, { decimals: false })}</span></button>
+                <button onClick={() => go('money', 'plan')} className="rounded-2xl bg-white/15 px-3 py-2 text-left"><div className="text-white/70">เดือนนี้เหลือตามงบ</div><span className={`font-semibold text-sm num ${budgetLeft < 0 ? 'text-rose-200' : ''}`}>{privacy ? '••••' : pmoney(budgetLeft, { decimals: false })}</span></button>
               ) : (
                 <div className="rounded-2xl bg-white/15 px-3 py-2"><div className="text-white/70">เดือนนี้ใช้ไป</div><Money value={stats.exp} decimals={false} className="font-semibold text-sm" /></div>
               )}
-              <button onClick={() => go('money', 'plan')} className="rounded-2xl bg-white/15 px-3 py-2 text-left"><div className="text-white/70">มูลค่าสุทธิ</div><span className="font-semibold text-sm num">{privacy ? '••••' : money(net, { decimals: false })}</span></button>
+              <button onClick={() => go('money', 'plan')} className="rounded-2xl bg-white/15 px-3 py-2 text-left"><div className="text-white/70">มูลค่าสุทธิ</div><span className="font-semibold text-sm num">{privacy ? '••••' : pmoney(net, { decimals: false })}</span></button>
             </div>
           </section>
 
@@ -217,13 +231,7 @@ export default function Home({ onAdd, onEdit, go }) {
           {todos.length > 0 && (
             <section className="card p-2">
               <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
-              {todos.map((t) => <Todo key={t.key} {...t} />)}
-              {bankFix && bank && !bank.ok && (
-                <div className="px-2 pb-2">
-                  <AdjustReason diff={bank.diff} categories={categories} testid="bank-reason" onCancel={() => setBankFix(false)}
-                    onPick={(reason, category) => { const t = adjustTxn({ account: bank.account, diff: bank.diff, reason, category, date: bank.date, time: bank.time, note: reason === 'fix' ? `ปรับให้ตรงยอดธนาคาร ${bank.bank}` : '', createdAt: new Date().toISOString() }); if (t) useStore.getState().put('txn', t); setBankFix(false) }} />
-                </div>
-              )}
+              {todos.map((t) => <Fragment key={t.key}><Todo {...t} />{t.key === 'bank' && bankPanel}</Fragment>)}
             </section>
           )}
           <HabitsToday compact />

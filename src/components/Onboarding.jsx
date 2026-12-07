@@ -4,7 +4,7 @@ import { Button, Label, Segmented, IconBadge, Avatar } from './ui'
 import { PHASES } from '../lib/waterfall'
 import { useStore, useProfile } from '../store'
 import { useVault } from '../lib/useVault'
-import { evalAmount, money, todayISO, shiftMonth, round2 } from '../lib/format'
+import { evalAmount, todayISO, shiftMonth, round2, pmoney } from '../lib/format'
 import { DEFAULT_NAME } from '../lib/defaults'
 
 const STEPS = ['เริ่ม', 'เงินสด', 'บัตรเครดิต', 'ผ่อนผ่านบัตร', 'แบ่งเงิน', 'เสร็จ']
@@ -138,7 +138,7 @@ function Wizard({ settings, accounts, balances }) {
                     <div><Label>ดอกเบี้ยต่องวด</Label><input className="field num" inputMode="decimal" placeholder="เช่น 129.6" value={l.interest} onChange={(e) => setLoan(i, { interest: e.target.value })} /></div>
                     <div className="col-span-2"><Label>งวดถัดไปขึ้นบิลเดือน</Label><input type="month" className="field" value={l.start} onChange={(e) => setLoan(i, { start: e.target.value })} /></div>
                   </div>
-                  {evalAmount(l.principal) > 0 && <div className="text-xs text-slate-500">ค่างวด {money((evalAmount(l.principal) || 0) + (evalAmount(l.interest) || 0))}/เดือน</div>}
+                  {evalAmount(l.principal) > 0 && <div className="text-xs text-slate-500">ค่างวด {pmoney((evalAmount(l.principal) || 0) + (evalAmount(l.interest) || 0))}/เดือน</div>}
                 </div>
               ))}
               {f.hasCard && <Button variant="ghost" className="w-full" onClick={addLoan}><Plus size={16} /> เพิ่มก้อนผ่อน</Button>}
@@ -161,10 +161,10 @@ function Wizard({ settings, accounts, balances }) {
               <IconBadge name="sparkles" color="#10b981" size={72} icon={34} className="mx-auto" />
               <h2 className="text-2xl font-bold mt-5">พร้อมแล้ว</h2>
               <div className="mt-4 text-left card p-4 text-sm space-y-1.5">
-                <div className="flex justify-between"><span className="text-slate-500">เงินใช้จ่าย</span><b className="num">{money(evalAmount(f.cash) || 0)}</b></div>
-                <div className="flex justify-between"><span className="text-slate-500">เงินสดลงทุน</span><b className="num">{money(evalAmount(f.invest) || 0)}</b></div>
-                {f.hasCard && <div className="flex justify-between"><span className="text-slate-500">หนี้บัตร</span><b className="num">{money((evalAmount(f.billed) || 0) + (evalAmount(f.newCycle) || 0))}</b></div>}
-                {f.loans.map((l, i) => <div key={i} className="flex justify-between"><span className="text-slate-500">{l.name}</span><b className="num">{money(evalAmount(l.left) || 0)}</b></div>)}
+                <div className="flex justify-between"><span className="text-slate-500">เงินใช้จ่าย</span><b className="num">{pmoney(evalAmount(f.cash) || 0)}</b></div>
+                <div className="flex justify-between"><span className="text-slate-500">เงินสดลงทุน</span><b className="num">{pmoney(evalAmount(f.invest) || 0)}</b></div>
+                {f.hasCard && <div className="flex justify-between"><span className="text-slate-500">หนี้บัตร</span><b className="num">{pmoney((evalAmount(f.billed) || 0) + (evalAmount(f.newCycle) || 0))}</b></div>}
+                {f.loans.map((l, i) => <div key={i} className="flex justify-between"><span className="text-slate-500">{l.name}</span><b className="num">{pmoney(evalAmount(l.left) || 0)}</b></div>)}
               </div>
               <p className="text-xs text-slate-400 mt-3">ขั้นต่อไป: ตั้งค่า “บันทึกอัตโนมัติจากแจ้งเตือนธนาคาร” ในหน้าตั้งค่า แล้วแทบไม่ต้องพิมพ์อะไรอีก</p>
             </div>

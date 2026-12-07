@@ -4,9 +4,9 @@ import { Info, ChevronDown, ChevronUp, Lightbulb } from '../components/px'
 import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { computeTax, DEDUCTIONS, BRACKETS, TAX_YEAR_NOTE } from '../lib/tax'
-import { money } from '../lib/format'
+import { pmoney } from '../lib/format'
 
-const M = (n) => money(n, { decimals: false })
+const M = (n) => pmoney(n, { decimals: false })
 const pct = (r) => `${Math.round(r * 100)}%`
 
 /** ภาษี: the year's income from real records, projected to December, brackets, deductions found and what's left to use. */

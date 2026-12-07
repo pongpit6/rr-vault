@@ -9,7 +9,7 @@ import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { ASSET_TYPES, POPULAR_CRYPTO, GOLD_PRESETS, COMMODITY_PRESETS, assetLabel, lowestHolding } from '../lib/portfolio'
 import { searchSymbols, searchFunds, fetchQuotes, assetPrice, fxUSDTHB, fxOf, fxSym, ccyMark, ccyOfSymbol, GOLD, histPrice } from '../lib/prices'
-import { evalAmount, todayISO, money, round2 } from '../lib/format'
+import { evalAmount, todayISO, round2, pmoney } from '../lib/format'
 import { isDebt } from '../lib/defaults'
 
 const GOLD_UNITS = { baht: ['บาท', 1], salung: ['สลึง', 0.25], gram: ['กรัม', 1 / GOLD.BAHT_GRAMS] }
@@ -148,7 +148,7 @@ export default function TradeForm({ open, onClose, initial }) {
     <Sheet open onClose={onClose} title={editing ? 'แก้ไขรายการซื้อขาย' : 'บันทึกการซื้อขาย'}
       footer={<div className="flex gap-2">
         {editing && <Button variant="danger" onClick={() => { remove(initial.id); onClose() }}><Trash2 size={17} /></Button>}
-        <Button className="flex-1" disabled={!valid} onClick={save}><Check size={18} /> {f.side === 'buy' ? 'บันทึกการซื้อ' : 'บันทึกการขาย'} {amount > 0 && <span className="num opacity-90">· {money(amount)}</span>}</Button>
+        <Button className="flex-1" disabled={!valid} onClick={save}><Check size={18} /> {f.side === 'buy' ? 'บันทึกการซื้อ' : 'บันทึกการขาย'} {amount > 0 && <span className="num opacity-90">· {pmoney(amount)}</span>}</Button>
       </div>}>
       <div className="flex items-center gap-3">
         {!editing && !initial?.assetId && <button onClick={() => setStep('pick')} className="p-2 -ml-2 rounded-xl hover:bg-slate-100"><ChevronLeft size={20} /></button>}
@@ -301,11 +301,11 @@ export default function TradeForm({ open, onClose, initial }) {
 
       {!f.backfill && f.side === 'buy' && amount > (balances[f.account] || 0) && (
         <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
-          เงินในกระเป๋านี้มี {money(balances[f.account] || 0)} ไม่พอสำหรับรายการนี้ ถ้าเป็นการซื้อที่เกิดขึ้นแล้ว ให้เติมเงินเข้ากระเป๋าหรือปรับยอดให้ตรงก่อน
+          เงินในกระเป๋านี้มี {pmoney(balances[f.account] || 0)} ไม่พอสำหรับรายการนี้ ถ้าเป็นการซื้อที่เกิดขึ้นแล้ว ให้เติมเงินเข้ากระเป๋าหรือปรับยอดให้ตรงก่อน
         </div>
       )}
       <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-sm space-y-1">
-        <div className="flex justify-between"><span className="text-slate-500">{f.side === 'buy' ? 'เงินที่ใช้ทั้งหมด' : 'เงินที่ได้รับ'}</span><span className="font-semibold num">{money(amount || 0)}</span></div>
+        <div className="flex justify-between"><span className="text-slate-500">{f.side === 'buy' ? 'เงินที่ใช้ทั้งหมด' : 'เงินที่ได้รับ'}</span><span className="font-semibold num">{pmoney(amount || 0)}</span></div>
         {usdAsset && qty > 0 && <div className="flex justify-between text-xs text-slate-500"><span>ในสกุล {QC}</span><span className="num">{qm}{round2((amount || 0) / fx).toLocaleString()}</span></div>}
         <details className="text-xs text-slate-500">
           <summary className="cursor-pointer">ยอดจริงไม่ตรง? แก้ยอดเงินเอง</summary>

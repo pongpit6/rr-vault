@@ -7,7 +7,7 @@ import { useStore, selectList } from '../store'
 import { useVault } from '../lib/useVault'
 import { SUB_PRESETS, monthlyOf, thbOf, processDueSubs, addCycle } from '../lib/subs'
 import { fxUSDTHB } from '../lib/prices'
-import { evalAmount, shortDate, todayISO, money, round2 } from '../lib/format'
+import { evalAmount, shortDate, todayISO, round2, pmoney } from '../lib/format'
 import { isDebt } from '../lib/defaults'
 
 const CYCLES = { monthly: 'รายเดือน', yearly: 'รายปี', weekly: 'รายสัปดาห์' }
@@ -154,7 +154,7 @@ export function SubForm({ open, initial, onClose }) {
           <Segmented className="h-[50px]" value={f.currency} onChange={(currency) => set({ currency })} options={[{ value: 'THB', label: '฿ THB' }, { value: 'USD', label: '$ USD' }]} />
         </div>
       </div>
-      {f.currency === 'USD' && amount > 0 && <div className="text-xs text-slate-500 mt-1">≈ {money(amount * fx)} (เรต {fx.toFixed(2)})</div>}
+      {f.currency === 'USD' && amount > 0 && <div className="text-xs text-slate-500 mt-1">≈ {pmoney(amount * fx)} (เรต {fx.toFixed(2)})</div>}
 
       <Label className="mt-4">รอบการชำระ</Label>
       <Segmented value={f.cycle} onChange={(cycle) => set({ cycle })} options={Object.entries(CYCLES).map(([value, label]) => ({ value, label }))} />

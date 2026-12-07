@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
-import { money } from '../lib/format'
+import { money, pmoney } from '../lib/format'
 import { EMERGENCY_STEPS, isEssential, finSettings } from '../lib/waterfall'
 import { isDebt } from '../lib/defaults'
 import { Sheet, Icon } from './ui'
@@ -37,7 +37,7 @@ export default function FinanceSettings() {
         <div className="flex gap-1.5">{[6, 9, 12].map((m) => (
           <button key={m} type="button" onClick={() => setFin({ emergencyMonths: m })} data-testid={`em-target-${m}`}
             className={`flex-1 h-9 rounded-lg border text-sm font-semibold ${S.emergencyMonths === m ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200'}`}>{m} เดือน</button>))}</div>
-        <div className="text-[11px] text-slate-500 mt-1">ขั้นความมั่นคง: {EMERGENCY_STEPS.join(' / ')} เดือน · เป้าตอนนี้ {money(fin.targetAmt, { decimals: false })}</div>
+        <div className="text-[11px] text-slate-500 mt-1">ขั้นความมั่นคง: {EMERGENCY_STEPS.join(' / ')} เดือน · เป้าตอนนี้ {pmoney(fin.targetAmt, { decimals: false })}</div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs">หนี้ดอกเบี้ยสูง ตั้งแต่ (%/ปี)

@@ -3,7 +3,7 @@ import { HandCoins, Plus } from './px'
 import { Sheet, Button } from './ui'
 import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
-import { money, todayISO, round2 } from '../lib/format'
+import { money, todayISO, round2, pmoney } from '../lib/format'
 import { sfx } from '../lib/sfx'
 
 const tDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
@@ -18,7 +18,7 @@ export default function Receivables() {
   const [lend, setLend] = useState(false)
   const nameOf = (id) => people.find((p) => p.id === id)?.name || 'ไม่ระบุ'
   const open = receivables.list.filter((p) => p.owed > 0)
-  const M = (n) => (privacy ? '••••' : money(n))
+  const M = (n) => (privacy ? '••••' : pmoney(n))
   return (
     <section className="card p-4 space-y-3" data-testid="receivables">
       <div className="flex items-center justify-between">
@@ -102,13 +102,13 @@ function RepaySheet({ who, pick, onClose, person, name, catById = {}, M = money 
       }
     }
     sfx('coin')
-    showToast(a > 0 && forgive && forgiveSum > 0 ? `🤝 รับคืน ${money(a)} · ยกให้${name} ${money(forgiveSum)}` : a > 0 ? `🤝 รับคืนจาก${name} ${money(a)} เข้า ${accById[to]?.name}` : `💝 ยกให้${name} ${money(forgiveSum)} แล้ว`)
+    showToast(a > 0 && forgive && forgiveSum > 0 ? `🤝 รับคืน ${pmoney(a)} · ยกให้${name} ${pmoney(forgiveSum)}` : a > 0 ? `🤝 รับคืนจาก${name} ${pmoney(a)} เข้า ${accById[to]?.name}` : `💝 ยกให้${name} ${pmoney(forgiveSum)} แล้ว`)
     setAmt(''); setAcc(null); onClose()
   }
   const pickable = accounts.filter((x) => !x.archived && ['cash', 'reserve', 'emergency', 'saving', 'invest'].includes(x.type))
   return (
     <Sheet open={!!who} onClose={onClose} title={`รับคืนจาก ${name}`}
-      footer={<Button className="w-full" onClick={save} disabled={!can} data-testid="repay-save">{a > 0 ? `บันทึกรับคืน ${money(a)}` : ''}{a > 0 && forgive && forgiveSum > 0 ? ' · ' : ''}{forgive && forgiveSum > 0 ? `ยกให้ ${money(forgiveSum)}` : ''}{!can ? 'บันทึกรับคืน' : ''}</Button>}>
+      footer={<Button className="w-full" onClick={save} disabled={!can} data-testid="repay-save">{a > 0 ? `บันทึกรับคืน ${pmoney(a)}` : ''}{a > 0 && forgive && forgiveSum > 0 ? ' · ' : ''}{forgive && forgiveSum > 0 ? `ยกให้ ${pmoney(forgiveSum)}` : ''}{!can ? 'บันทึกรับคืน' : ''}</Button>}>
       <div className="space-y-3">
         <div className="text-sm">ค้างทั้งหมด <b className="num">{M(owed)}</b></div>
         <div>

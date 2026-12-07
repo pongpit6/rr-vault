@@ -5,7 +5,7 @@ import { upcoming } from '../lib/subs'
 import { useSubs } from '../screens/Subscriptions'
 import { budgetStatus } from '../lib/plan'
 import { selectList } from '../store'
-import { money, todayISO } from '../lib/format'
+import { todayISO, pmoney } from '../lib/format'
 
 /**
  * The only two reminders the app sends on its own:
@@ -39,19 +39,19 @@ export default function Reminders() {
       if (!native) showToast(`🔔 ${title} · ${body}`)
     }
     for (const u of upcoming(subs, accounts, balances, 2, cycles)) {
-      if (u.kind === 'sub') fire(`sub:${u.sub.id}:${u.date}`, `${u.sub.name} จะตัด${u.days <= 0 ? 'วันนี้' : u.days === 1 ? 'พรุ่งนี้' : 'ในอีก 2 วัน'}`, `${money(u.sub.amount, { decimals: false })} · ${u.sub.account ? 'เช็กยอดในบัญชีให้พอ' : ''}`)
+      if (u.kind === 'sub') fire(`sub:${u.sub.id}:${u.date}`, `${u.sub.name} จะตัด${u.days <= 0 ? 'วันนี้' : u.days === 1 ? 'พรุ่งนี้' : 'ในอีก 2 วัน'}`, `${pmoney(u.sub.amount, { decimals: false })} · ${u.sub.account ? 'เช็กยอดในบัญชีให้พอ' : ''}`)
       else if (u.kind === 'debt') {
-        fire(`due:${u.account.id}:${u.date}`, `${u.account.name} ครบกำหนด${u.days <= 0 ? 'วันนี้' : u.days === 1 ? 'พรุ่งนี้' : 'ในอีก 2 วัน'}`, `ยอดที่ต้องจ่าย ${money(u.amount, { decimals: false })}`)
+        fire(`due:${u.account.id}:${u.date}`, `${u.account.name} ครบกำหนด${u.days <= 0 ? 'วันนี้' : u.days === 1 ? 'พรุ่งนี้' : 'ในอีก 2 วัน'}`, `ยอดที่ต้องจ่าย ${pmoney(u.amount, { decimals: false })}`)
         for (const p of receivables.list) {
           const onCard = p.open.filter((it) => it.card && it.account === u.account.id).reduce((s, it) => s + it.open, 0)
-          if (onCard > 0) fire(`recv:${p.who}:${u.date}`, `อย่าลืมเก็บเงินจาก${people.find((x) => x.id === p.who)?.name || 'คนที่ค้าง'}`, `${money(onCard, { decimals: false })} ที่รูด${u.account.name}ไว้ · บัตรครบกำหนดเร็วๆ นี้`)
+          if (onCard > 0) fire(`recv:${p.who}:${u.date}`, `อย่าลืมเก็บเงินจาก${people.find((x) => x.id === p.who)?.name || 'คนที่ค้าง'}`, `${pmoney(onCard, { decimals: false })} ที่รูด${u.account.name}ไว้ · บัตรครบกำหนดเร็วๆ นี้`)
         }
       }
     }
     for (const b of budgetStatus(selectList(items, 'budget'), txns)) {
       if (b.status !== 'warn' && b.status !== 'over') continue
       const name = categories.find((c) => c.id === b.category)?.name || 'หมวดนี้'
-      fire(`budget:${b.category}:${b.status}`, b.status === 'over' ? `งบ${name}เกินแล้ว` : `งบ${name}ใช้ไป ${Math.round(b.ratio * 100)}%`, b.status === 'over' ? `เกิน ${money(-b.left, { decimals: false })}` : `เหลือ ${money(b.left, { decimals: false })} ถึงสิ้นเดือน`)
+      fire(`budget:${b.category}:${b.status}`, b.status === 'over' ? `งบ${name}เกินแล้ว` : `งบ${name}ใช้ไป ${Math.round(b.ratio * 100)}%`, b.status === 'over' ? `เกิน ${pmoney(-b.left, { decimals: false })}` : `เหลือ ${pmoney(b.left, { decimals: false })} ถึงสิ้นเดือน`)
     }
     remember(j)
   }, [ready, txns.length, subs.length]) // eslint-disable-line
