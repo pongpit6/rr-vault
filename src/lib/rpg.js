@@ -6,7 +6,7 @@ import { postingsOf, cardCycle } from './ledger'
 import { addEcon } from './gameLedger'
 import { masterySpent, MASTERY, MASTERY_COST, MASTERY_LV, academySpent, ACADEMY_BY_ID, academyGate } from './mastery'
 import { researchNext } from './research'
-import { huntCase, huntClues, huntState, SPAR_BY, SPAR_PAID, MOVES, sparScore } from './minigames'
+import { huntCase, huntClues, huntState, SPAR_BY, SPAR_PAID, MOVES, sparScore, bossPuzzle, bossResolve, scoutTrail, scoutRun } from './minigames'
 import { POLICY_BY_ID, merchantRequests, routeOfWeek, ROUTE_XP } from './weekly'
 import { PROJECT_BY_ID, projectRaw, researchDiscount, academyDiscount, stallBonus, discounted, GOLD_ITEM_BY_ID, legacyTotal, legacyWeekLeft, SHOWCASE_SLOTS } from './legacy'
 import { RUNE_KINDS, RUNE_RECARVE, runeNext, runeText, shadowNext, shadowCh, tierText, petTier, petCh, PET_TRAIN } from './drill'
@@ -689,7 +689,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
 
   return {
     fin, npcQuests, camp: { on: false, sup: 0, work: {}, ...(farm.camp || {}), cap: CAMP_SUP_DAYS * (energy?.stamina || 0), restGot: farm.camp?.restDay?.date === localDate(new Date()) ? farm.camp.restDay.got : 0, restMax: REST_DAY_MAX, asleep: !!habits?.sleeping, share: restShare(['knight', ...party.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)], farm.camp || {}), meals: farm.meals || 0, mealPct: mealPct(farm.life), skills: ROUTINES.map((r) => ({ ...r, xp: farm.life?.[r.id] || 0, ...lsLevel(farm.life?.[r.id] || 0) })) }, eq: { bag: [], worn: {}, shards: 0, museum: {}, auto: {}, ...(farm.eq || {}), points: eqPoints(farm), fx: eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id)) }, cheat, cheatOn: cheat.stam || cheat.drop || cheat.fiat,
-    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, petId, goldCollect: data.goldCollect || {}, weekly: { week: weekKey(), policy: town.policy, requests: merchantRequests(weekKey(), openMaps), route: routeOfWeek(weekKey()), hunt: huntCase(weekKey(), openMaps) }, legends, parallel, power, powerInfo, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
+    outfit, condition, shadow, act, birthday, energy, farm, skillPts, memberPts, freePts, lvBase: party.lvBase, specialFx, petPerk, petId, goldCollect: data.goldCollect || {}, weekly: { week: weekKey(), policy: town.policy, requests: merchantRequests(weekKey(), openMaps), route: routeOfWeek(weekKey()), hunt: huntCase(weekKey(), openMaps), boss: bossPuzzle(todayBkk().slice(0, 7), openMaps), scout: scoutTrail(weekKey(), ['pet_fox', ...Object.keys(data.owned || {}).filter((k) => k.startsWith('pet_'))]), ownedPets: ['pet_fox', ...Object.keys(data.owned || {}).filter((k) => k.startsWith('pet_'))] }, legends, parallel, power, powerInfo, chests, relicFx: fxR, tarot, relicSlots: relicSlots(lv.level), shadowSlots: shadowSlots(lv.level),
     staminaDaily: Math.max(0, energy.stamina - used.runs), staminaBank: hourly.bank, nextHourIn: hourly.nextIn, happyBonusToday: hourly.bonusToday, hourToday: hourly.hourToday, tarotStamToday: hourly.tarotToday, huntXpToday: farm.huntXp?.date === today ? farm.huntXp.day || 0 : 0,
     dailyLeft: Math.max(0, energy.stamina - used.runs), hourlyNextAt: Date.now() + (hourly.nextIn ?? 36e5), hourlyBank: hourly.bank,
     staminaLeft: Math.max(0, energy.stamina - used.runs) + hourly.bank + (farm.camp?.sup || 0), manaLeft: Math.max(0, energy.mana - used.mana),
@@ -1478,6 +1478,30 @@ export function useRpg() {
     }
     saveFarm({ ...f, spar: next }); sfx(sc.over ? (sc.won ? 'levelup' : 'hit') : 'click'); return sc
   }
+  /** monthly boss phases: try a full plan; the first clear of the month pays its medal */
+  const bossTry = (plan) => {
+    const f = F(), bp = bossPuzzle(todayBkk().slice(0, 7), openMapsNow()), r = bossResolve(bp, plan)
+    const rec = f.bpuzzle?.id === bp.id ? f.bpuzzle : { id: bp.id, tries: 0 }
+    const next = { ...rec, tries: (rec.tries || 0) + 1 }
+    if (!r.cleared) { saveFarm({ ...f, bpuzzle: next }); sfx('hit'); return r }
+    if (!rec.paid) {
+      const bag = { ...f.bag }; for (const [k, v] of Object.entries(r.medal.reward)) bag[k] = (bag[k] || 0) + v
+      saveFarm({ ...f, bag, bpuzzle: { ...next, paid: r.medal.id, best: r.medal.id } }); sfx('levelup'); return { ...r, paid: true }
+    }
+    const order = ['bronze', 'silver', 'gold'], best = order.indexOf(r.medal.id) > order.indexOf(rec.best) ? r.medal.id : rec.best
+    saveFarm({ ...f, bpuzzle: { ...next, best } }); sfx('levelup'); return r
+  }
+  /** pet scouting: once a week, two owned pets walk this week's trail */
+  const scoutGo = (pair) => {
+    const d = fresh(), f = F(), owned = ['pet_fox', ...Object.keys(d.owned || {}).filter((k) => k.startsWith('pet_'))]
+    const need = Math.min(2, owned.length) // with only one pet it goes alone
+    if (!Array.isArray(pair) || pair.length !== need || new Set(pair).size !== pair.length || !pair.every((p) => owned.includes(p))) return null
+    const tr = scoutTrail(weekKey(), owned)
+    if (f.scout?.id === tr.id) return null
+    const r = scoutRun(tr, pair), bag = { ...f.bag }
+    for (const [k, v] of Object.entries(r.haul)) bag[k] = (bag[k] || 0) + v
+    saveFarm({ ...f, bag, scout: { id: tr.id, pair, n: r.n, haul: r.haul } }); sfx(r.n ? 'coin' : 'hit'); return r
+  }
   /** grow a hired NPC one level with monster trophies + a little FIAT (npcQuest.js npcUpCost) */
   const upgradeNpc = (id) => {
     const d = fresh(), town = townOf(d), lv = town.npcLv?.[id] || 1
@@ -1638,7 +1662,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, huntOpen, huntGuess, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, huntOpen, huntGuess, bossTry, scoutGo, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

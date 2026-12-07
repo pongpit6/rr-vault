@@ -81,3 +81,75 @@ export function sparScore(matchId, npc, mine = []) {
   const over = me >= 2 || them >= 2 || mine.length >= SPAR_MAX_ROUNDS
   return { rounds, me, them, over, won: over && me >= 2 && me > them }
 }
+
+/* ---------------- monthly boss phases (from Boss Puzzle V1) ---------------- */
+// One boss a month from the open maps. Three phases; in each phase pick 2 commands from 2 different members.
+// A phase is passed when the damage reaches its need AND its special condition is met. Mana 6 for the whole fight.
+// No random rolls: retry freely; the reward is paid on the first clear of the month (medal by mana used).
+export const BP_MANA = 6
+export const BP_CMDS = {
+  slash: { who: 'knight', name: 'ฟันหนัก', dmg: 3, mp: 0 },
+  shield: { who: 'knight', name: 'ตั้งโล่', dmg: 1, mp: 1, tag: 'guard' },
+  heal: { who: 'healer', name: 'รักษา', dmg: 0, mp: 1, tag: 'heal' },
+  silence: { who: 'healer', name: 'สะกดเสียง', dmg: 2, mp: 1, tag: 'interrupt' },
+  fireball: { who: 'mage', name: 'ลูกไฟ', dmg: 4, mp: 2 },
+  shatter: { who: 'mage', name: 'ทำลายเกราะ', dmg: 2, mp: 1, tag: 'break' },
+  mark: { who: 'ranger', name: 'เล็งจุดอ่อน', dmg: 1, mp: 1, tag: 'mark' }, // +2 damage on the next phase
+  volley: { who: 'ranger', name: 'ยิงรัว', dmg: 2, mp: 0 },
+}
+const BP_TAG_TH = { guard: 'ต้องมีคนตั้งโล่รับท่าใหญ่', heal: 'ต้องมีคนรักษา', interrupt: 'ต้องขัดจังหวะการร่ายเวท', break: 'ต้องทำลายเกราะ' }
+const BP_PHASES = [ // each tuned by brute force (tests/check-minigames.mjs): 9–20 winning plans of ~13,800, gold 1–3
+  [{ dmg: 3, tag: 'guard' }, { dmg: 3, tag: 'interrupt' }, { dmg: 6, tag: 'break' }],
+  [{ dmg: 3, tag: 'break' }, { dmg: 4, tag: 'heal' }, { dmg: 3, tag: 'guard' }],
+  [{ dmg: 3, tag: 'interrupt' }, { dmg: 4, tag: 'guard' }, { dmg: 3, tag: 'heal' }],
+  [{ dmg: 3, tag: 'heal' }, { dmg: 4, tag: 'break' }, { dmg: 5, tag: 'interrupt' }],
+]
+export const BP_MEDAL = [{ max: 4, id: 'gold', name: 'ทอง', reward: { page: 2, mcrystal: 3 } }, { max: 5, id: 'silver', name: 'เงิน', reward: { page: 1, mcrystal: 2 } }, { max: BP_MANA, id: 'bronze', name: 'ทองแดง', reward: { mcrystal: 2 } }]
+export function bossPuzzle(month, openMaps = MAPS) {
+  const maps = openMaps.length ? openMaps : [MAPS[0]]
+  const boss = maps[hash(month + 'bp') % maps.length].mons.find((m) => m.kind === 'boss')
+  const phases = BP_PHASES[hash(month + 'ph') % BP_PHASES.length].map((p) => ({ ...p, text: BP_TAG_TH[p.tag] }))
+  return { id: `bp_${month}`, month, boss: boss.id, phases }
+}
+/** resolve a plan: plan = [[cmd, cmd], [cmd, cmd], [cmd, cmd]] (any prefix) */
+export function bossResolve(bp, plan = []) {
+  let mp = 0, bonus = 0
+  const res = []
+  for (let i = 0; i < plan.length; i++) {
+    const cmds = plan[i].map((k) => BP_CMDS[k]).filter(Boolean)
+    const sameWho = cmds.length === 2 && cmds[0].who === cmds[1].who
+    const dmg = cmds.reduce((t, c) => t + c.dmg, 0) + bonus
+    mp += cmds.reduce((t, c) => t + c.mp, 0)
+    const tagOk = cmds.some((c) => c.tag === bp.phases[i].tag)
+    const ok = cmds.length === 2 && !sameWho && dmg >= bp.phases[i].dmg && tagOk && mp <= BP_MANA
+    res.push({ dmg, need: bp.phases[i].dmg, tagOk, sameWho, ok, mp })
+    bonus = cmds.some((c) => c.tag === 'mark') ? 2 : 0
+    if (!ok) break
+  }
+  const cleared = res.length === 3 && res.every((r) => r.ok)
+  return { res, mp, cleared, medal: cleared ? BP_MEDAL.find((m) => mp <= m.max) : null }
+}
+
+/* ---------------- pet scouting (from Pet Adventure V1) ---------------- */
+// Once a week send two of your pets along a scouting trail with 4 obstacles. Each pet clears the obstacle types of its
+// own talent, at most twice per trip. Every obstacle cleared brings materials back; clearing all 4 adds a bonus.
+export const PET_TALENT = { pet_fox: 'scent', pet_owl: 'fly', pet_drake: 'seal', pet_cat: 'narrow', pet_bunny: 'jump', pet_turtle: 'water', pet_piggy: 'push', pet_phoenix: 'bridge' }
+export const OBSTACLE = { scent: 'รอยกลิ่นจาง ๆ', fly: 'หน้าผาสูง', seal: 'ผนึกน้ำแข็ง', narrow: 'ช่องหินแคบ', jump: 'ร่องลึก', water: 'ลำธารเชี่ยว', push: 'ก้อนหินขวางทาง', bridge: 'เหวมืด' }
+export const SCOUT_PER = 4, SCOUT_ALL = { ink: 1, mcrystal: 1 }, SCOUT_USES = 2
+const SCOUT_MATS = ['herb', 'fruit', 'wood', 'fiber', 'stone', 'hide', 'feather']
+/** this week's trail: 4 obstacles from the talents of the pets you own (so it is always possible with the right pair) */
+export function scoutTrail(week, ownedPets = ['pet_fox']) {
+  const talents = [...new Set(ownedPets.map((p) => PET_TALENT[p]).filter(Boolean))]
+  const pool = talents.length ? talents : ['scent']
+  const obs = Array.from({ length: 4 }, (_, i) => pool[hash(`${week}:o${i}`) % pool.length])
+  const mat = SCOUT_MATS[hash(week + 'sm') % SCOUT_MATS.length]
+  return { id: `sc_${week}`, week, obs, mat }
+}
+/** run a trip with two pets: which obstacles were cleared, and the haul */
+export function scoutRun(trail, pair = []) {
+  const uses = {}
+  const cleared = trail.obs.map((o) => { const p = pair.find((x) => PET_TALENT[x] === o && (uses[x] || 0) < SCOUT_USES); if (p) uses[p] = (uses[p] || 0) + 1; return !!p })
+  const n = cleared.filter(Boolean).length
+  const haul = n ? { [trail.mat]: n * SCOUT_PER, ...(n === 4 ? SCOUT_ALL : {}) } : {}
+  return { cleared, n, haul }
+}

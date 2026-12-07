@@ -37,6 +37,26 @@ try {
   ok(G.SPAR[0].rate > 0.9 && G.SPAR[3].rate < G.SPAR[0].rate && G.SPAR[3].rate > 0.25, `win rates by league ${G.SPAR.map((x) => x.rate.toFixed(2)).join('/')}`)
   console.log('spar win rates (counter the hint):', G.SPAR.map((x) => `${x.npc} ${(x.rate * 100).toFixed(0)}%`).join(', '))
   ok(G.SPAR.reduce((t, x) => t + x.fiat * G.SPAR_PAID, 0) === 1000, 'at most 1,000 FIAT a week from sparring')
+  // boss phases: every month template can be cleared, and gold (mana ≤ 4) is reachable but not trivial
+  const cmds = Object.keys(G.BP_CMDS), pairs = cmds.flatMap((a, i) => cmds.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => G.BP_CMDS[a].who !== G.BP_CMDS[b].who)
+  const months = Array.from({ length: 48 }, (_, i) => `20${27 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`)
+  const seen = new Set()
+  for (const m of months) {
+    const bp = G.bossPuzzle(m, D.MAPS); const key = JSON.stringify(bp.phases); if (seen.has(key)) continue; seen.add(key)
+    let clears = 0, gold = 0, all = 0
+    for (const p1 of pairs) for (const p2 of pairs) for (const p3 of pairs) { all++; const r = G.bossResolve(bp, [p1, p2, p3]); if (r.cleared) { clears++; if (r.medal.id === 'gold') gold++ } }
+    ok(clears > 0 && gold > 0, `template ${key} clearable (${clears}) with gold (${gold})`)
+    ok(clears / all < 0.05, `template ${key} not trivial (${(clears / all * 100).toFixed(2)}% of random plans clear)`)
+  }
+  ok(seen.size === 4, `all 4 phase templates appear over 4 years (${seen.size})`)
+  ok(G.bossPuzzle('2027-01', D.MAPS.slice(0, 2)).boss && D.MON_BY_ID[G.bossPuzzle('2027-01', D.MAPS.slice(0, 2)).boss].kind === 'boss', 'monthly boss is a boss of an open map')
+  // pet scouting: trail only uses talents of owned pets; best pair can clear when two talents cover it
+  const tr = G.scoutTrail('2026-12-07', ['pet_fox', 'pet_owl', 'pet_cat'])
+  ok(tr.obs.every((o) => ['scent', 'fly', 'narrow'].includes(o)), 'trail from owned talents')
+  const best = Math.max(...[['pet_fox', 'pet_owl'], ['pet_fox', 'pet_cat'], ['pet_owl', 'pet_cat']].map((p) => G.scoutRun(tr, p).n))
+  ok(best >= 2, `best pair clears ${best}/4`)
+  ok(G.scoutRun({ obs: ['scent', 'scent', 'scent', 'fly'], mat: 'herb' }, ['pet_fox', 'pet_owl']).n === 3, 'a pet clears at most twice')
+  ok(JSON.stringify(G.scoutRun({ obs: ['scent', 'scent', 'fly', 'fly'], mat: 'herb' }, ['pet_fox', 'pet_owl']).haul) === JSON.stringify({ herb: 16, ink: 1, mcrystal: 1 }), 'full clear haul')
 } finally { await s.close() }
 console.log(`check-minigames: ${n - fails}/${n}`)
 process.exit(fails ? 1 : 0)
