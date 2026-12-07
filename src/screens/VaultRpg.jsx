@@ -135,7 +135,7 @@ export default function VaultRpg({ onAdd, go }) {
         <div className="space-y-4 min-w-0">
           <div className="px-tabs" role="tablist" style={{ flexWrap: 'wrap', overflow: 'visible' }}>
             {TABS.map((t) => (
-              <button key={t.id} onClick={() => setTab(t.id)} className={`px-tab ${tab === t.id ? 'on' : ''}`} data-testid={`rpg-tab-${t.id}`}>
+              <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-tab ${tab === t.id ? 'on' : ''}`} data-testid={`rpg-tab-${t.id}`}>
                 <t.icon size={14} /> {t.label}
                 {dots[t.id] && <span className="dot" />}
               </button>

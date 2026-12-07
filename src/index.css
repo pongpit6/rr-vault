@@ -242,3 +242,6 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 .ws-dust { position: absolute; width: 2px; height: 2px; background: #fef3c7; pointer-events: none; animation: wsDust 4s ease-in-out infinite; }
 @keyframes wsShimmer { 0%, 100% { opacity: 0; transform: translateX(-4px); } 50% { opacity: .85; transform: translateX(4px); } }
 .ws-shimmer { position: absolute; height: 1px; background: rgba(255, 255, 255, .9); pointer-events: none; animation: wsShimmer 2.6s ease-in-out infinite; }
+
+/* keyboard focus (navigation V2 step 5): every interactive element shows where the keyboard is, mouse clicks stay clean */
+:where(button, a, summary, select, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--ac-mid, #2563eb); outline-offset: 2px; }
