@@ -4,7 +4,7 @@ const pad = (n) => String(n).padStart(2, '0')
 const num = (s) => (s == null ? null : Number(String(s).replace(/,/g, '')))
 
 export function parseKplus(subject = '', body = '') {
-  const all = String(body || '').replace(/\r/g, '').replace(/ /g, ' ')
+  const all = String(body || '').replace(/\r/g, '').replace(/\u00a0/g, ' ')
   const th = all.split(/Dear Customer/i)[0]
   const f = (re) => { const m = th.match(re); return m ? m[1].trim() : null }
   const dm = th.match(/วันที่ทำรายการ\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/)
