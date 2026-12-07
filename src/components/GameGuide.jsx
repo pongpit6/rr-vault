@@ -27,6 +27,7 @@ import { CONTRACT_SIZES } from '../lib/contracts'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
 import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
+import { POLICIES, REQUEST_QTY, REQUEST_MARKUP, ROUTE_XP } from '../lib/weekly'
 import { PROJECTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL } from '../lib/legacy'
 import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText } from '../lib/drill'
 import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
@@ -227,6 +228,11 @@ export const GUIDE = [
       `โครงการเมือง (เมือง → อาคาร) สร้างครั้งเดียว ไม่บังคับ: ${PROJECTS.map((p) => `${p.name} ระดับเมือง ${p.land}+ ${p.fiat.toLocaleString()} FIAT — ${p.what}`).join(' · ')}`,
       `ของสะสม GOLD (สะสม → ความสำเร็จ) ไม่เพิ่มพลัง: ${GOLD_ITEMS.map((x) => `${x.name} ${x.gold}`).join(' · ')} GOLD`,
       `งานวิจัยมรดก (ปาร์ตี้ → สกิล): สมทบแต้มสกิลอิสระได้สัปดาห์ละ ${LEGACY_WEEK} แต้ม · ${LEGACY_TIERS.map((t) => `${t.name} ${t.sp} = ${t.reward}`).join(' · ')} · หลังจากนั้นทุก ${LEGACY_ETERNAL} แต้มได้เกียรติประวัติ Eternal · ไม่คืน FIAT GOLD หรือพลัง`,
+    ]} /> },
+    { id: 'weekly', h: 'กิจกรรมรายสัปดาห์: นโยบายเมือง คำขอพ่อค้า เส้นทางนำโชค', kw: 'นโยบาย policy คำขอพ่อค้า request เส้นทางนำโชค route รายสัปดาห์', body: () => <Ul items={[
+      `นโยบายเมือง (เมือง → ภาพรวมเมือง) เลือกฟรีสัปดาห์ละ 1 ข้อ เปลี่ยนได้ เริ่มใหม่ทุกวันจันทร์: ${POLICIES.map((p) => `${p.name} — ${p.what}`).join(' · ')}`,
+      `คำขอพ่อค้า (ตลาด → กระเป๋า) 3 รายการต่อสัปดาห์ เหมือนกันทุกเครื่อง: วัสดุทั่วไป ${REQUEST_QTY[0]} · ของประจำตัวมอนสเตอร์จากแผนที่ที่ไปได้ ${REQUEST_QTY[1]} · วัสดุทั่วไป ${REQUEST_QTY[2]} ชิ้น ได้ราคาขาย +${Math.round((REQUEST_MARKUP - 1) * 100)}% และหมึก / คริสตัลเวท / หน้าคัมภีร์ อย่างละ 1 · ไม่เคยขอของหายาก เศษทอง หรือดาว`,
+      `เส้นทางนำโชค (ผจญภัย → ออกล่า): ทุกสัปดาห์มีแผนที่ 1 แห่งที่ล่าแล้วได้ EXP +${ROUTE_XP}% รวมกับระบบใหม่อื่นไม่เกิน +${V2_CAP.xp}%`,
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>

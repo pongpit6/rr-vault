@@ -1,5 +1,6 @@
 import { eventHappy } from './services'
 import { projectHappy } from './legacy'
+import { policyNow } from './weekly'
 import { prosperPctOf, prosperTierOf } from './prosperity'
 import { townBonus } from './camp'
 import { EVENT_DECOR } from './festivals'
@@ -200,6 +201,7 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   if (crowd) happyParts.push(['บ้านแน่นเกินไป', -crowd])
   const ev = eventHappy(town); if (ev) happyParts.push([ev.name, ev.happy]) // งานฉลอง / เทศกาลเมือง (services.js)
   const ph = projectHappy(town); if (ph) happyParts.push(['โครงการเมือง', ph]) // หอเกียรติยศ / มหาวิหาร (legacy.js)
+  const pol = policyNow(town, weekKey()); if (pol?.happy) happyParts.push([`นโยบาย: ${pol.name}`, pol.happy]) // weekly.js
   const happyRaw = happyParts.reduce((s, [, v]) => s + v, 0)
   const happiness = Math.max(0, Math.min(100, happyRaw))
   // ความรุ่งเรือง: happiness above 100 keeps counting (prosperity.js)
@@ -212,13 +214,13 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   const wages = npcs.reduce((s, id) => s + (N(id).wage || 0), 0)
   const rentFiat = tenants * HOUSE_RENT
   const landLv = Math.max(1, Math.min(LAND_MAX, town.land || 1)), L = LAND[landLv]
-  const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100) * (1 + L.townPct / 100) * (1 + townBonus(data.farm?.life) / 100)) // + the camp's gardening skill (camp.js)
+  const dailyFiat = Math.round((farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0)) * happyMult * (1 + (skinPerk.townPct || 0) / 100) * (1 + prosperPct / 100) * (1 + L.townPct / 100) * (1 + townBonus(data.farm?.life) / 100) * (1 + (pol?.income || 0) / 100)) // + the camp's gardening skill (camp.js)
   const bank = perk('bank')
   const bankBoost = 1 + npcs.reduce((s, id) => s + (N(id).perk.bankBoost || 0), 0) / 100
   const goldChance = 0 // GOLD no longer comes from luck
   const buildDiscount = npcs.reduce((s, id) => s + (N(id).perk.discount || 0), 0)
   return {
-    town, landLv, land: L, landPct: L.townPct, landStamina: L.stamina, plots, plotCount, built, npcs, npcLv: (id) => N(id)?.lv || 1, npcAt: N, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
+    town, policy: pol, landLv, land: L, landPct: L.townPct, landStamina: L.stamina, plots, plotCount, built, npcs, npcLv: (id) => N(id)?.lv || 1, npcAt: N, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
     dailyFiat, farmFiat, npcFiat, wages, marketFiat: mk ? mk[0] : 0, shopDiscount: (mk ? mk[1] : 0) + (skinPerk.shopPct || 0), skinPerk,
     bankRate: bank ? bank[0] : 0, bankCap: bank ? Math.round(bank[1] * bankBoost) : 0, goldChance, buildDiscount, rentFiat, habitBoost: (perk('gym') || 0) + (skinPerk.habitPct || 0),
     xpBonus: (perk('library') || 0) + (perk('school') || 0), npcSlots: perk('tavern') || 0, towerGold: perk('tower') || 0, lvOf,

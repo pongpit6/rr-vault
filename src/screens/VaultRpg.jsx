@@ -22,6 +22,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
+import { PolicyCard, RequestsCard, RouteStrip } from '../components/WeeklyKit'
 import { ProjectsCard, GoldCollectCard, LegacyCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
@@ -155,8 +156,9 @@ export default function VaultRpg({ onAdd, go }) {
           )}
           {tab === 'town' && <TownTab rpg={rpg} view={sub} />}
           {tab === 'town' && sub === 'buildings' && <ProjectsCard rpg={rpg} />}
+          {tab === 'town' && sub === 'over' && <PolicyCard rpg={rpg} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
-            {sub === 'hunt' && <Hunt rpg={rpg} />}
+            {sub === 'hunt' && <><RouteStrip rpg={rpg} /><Hunt rpg={rpg} /></>}
             {sub === 'camp' && <CampSub rpg={rpg} />}
             {sub === 'map' && <MapTab rpg={rpg} privacy={privacy} onPreview={(t) => { setPreview(t === rpg.realm.tier ? null : t); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
             {sub === 'log' && <AdventureLog rpg={rpg} />}
@@ -170,7 +172,7 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopTab rpg={rpg} />}
-            {sub === 'bag' && <Bag rpg={rpg} />}
+            {sub === 'bag' && <div className="space-y-3"><RequestsCard rpg={rpg} /><Bag rpg={rpg} /></div>}
             {sub === 'craft' && <Workshop rpg={rpg} />}
             {sub === 'stall' && <Market rpg={rpg} />}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}

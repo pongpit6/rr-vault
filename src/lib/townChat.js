@@ -14,6 +14,7 @@ import { shortDate } from './format'
 import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
 import { runeNext, shadowNext, petTier } from './drill'
 import { legacyInfo, legacyTotal } from './legacy'
+import { routeName } from './weekly'
 import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -217,6 +218,11 @@ export function townChats(rpg) {
     const leg = legacyInfo(legacyTotal(rpg.farm || {}))
     if (leg.got.length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ได้ยินว่าท่านได้${leg.got[leg.got.length - 1].reward}จากงานวิจัยมรดกแล้ว ยินดีด้วยนะ`], ['hero', 'ค่อย ๆ สะสมไปทีละสัปดาห์น่ะ']])
     if (Object.keys(rpg.goldCollect || {}).length >= 4) add(1, [by('merchant')], [['merchant', 'ของสะสมทองคำของท่านมากขึ้นทุกที ทั้งเมืองพูดถึงกันเลย'], ['hero', 'เก็บเป็นที่ระลึกน่ะ ไม่ได้ใช้สู้หรอก']])
+    // weekly features (weekly.js)
+    if (!rpg.town?.policy) add(2, [by('banker', 'guard')], [[by('banker', 'guard'), 'สัปดาห์นี้ท่านยังไม่ได้ประกาศนโยบายเมืองเลยนะ จะเน้นค้าขาย งานรื่นเริง เวรยาม หรือทุนการศึกษาดี'], ['hero', 'ขอดูก่อนว่าสัปดาห์นี้เมืองต้องการอะไรที่สุด']])
+    const rqReady = (rpg.weekly?.requests || []).find((r) => !rpg.farm?.requests?.[r.id] && (rpg.farm?.bag?.[r.k] || 0) >= r.qty)
+    if (rqReady) add(2, [by('merchant')], [['merchant', 'ของที่ข้าขอไว้ ท่านมีครบแล้วนี่ ส่งมาได้เลย ข้าให้ราคาดีกว่าร้านนะ'], ['hero', 'ได้เลย เดี๋ยวไปที่ตลาด']])
+    if (rpg.weekly?.route) add(1, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), `คาราวานเล่าว่าสัปดาห์นี้เส้นทาง${routeName(rpg.weekly.week)}ลมส่งดี ใครไปล่าที่นั่นได้ประสบการณ์มากเป็นพิเศษ`], ['hero', 'น่าสนใจ ขอบใจที่บอก']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }
