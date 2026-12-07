@@ -1,0 +1,484 @@
+/**
+ * Visual versions of the activities (owner 7 Dec 2026). Rules, rewards and data are unchanged (games2.js / minigames.js);
+ * this file only draws them on pixel stages with the existing art (GameScene.jsx).
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from '../store'
+import { Actor, Fx, Stage, Hp, Float, Ink } from './GameScene'
+import { kdRun, KD_LANES, KD_MEMBER, KD_MEMBER_ROLE, KD_SHADOW, KD_SUPPLY, KD_WALL, KD_TOWN, KD_REWARD } from '../lib/games2'
+import { BP_CMDS, BP_MANA, BP_MEDAL, bossResolve } from '../lib/minigames'
+import { MAP_BY_ID, MON_BY_ID, SHADOW_BY_ID, itemName } from '../lib/farm'
+
+export const MEDAL_TH = { gold: 'ทอง', silver: 'เงิน', bronze: 'ทองแดง' }
+export const MEDAL_IC = { gold: '🥇', silver: '🥈', bronze: '🥉' }
+export const MEM = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }
+export const MEM_SPRITE = { knight: 'hero', healer: 'healer', mage: 'mage', ranger: 'ranger' }
+export const rw = (r) => [r.fiat ? `${r.fiat} FIAT` : '', ...Object.entries(r.items || {}).map(([k, v]) => `${itemName(k)} ${v}`), r.mats ? `วัสดุ ${r.mats}` : ''].filter(Boolean).join(' + ')
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/* ======================= 🏰 Kingdom Defense ======================= */
+export function KingdomDefenseScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const sg = rpg.weekly?.kd, f = rpg.farm || {}
+  const shadows = (f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg && (f.shadows || {})[id])
+  const [place, setPlace] = useState({ knight: 1, healer: 1, mage: 0, ranger: 2 })
+  const [walls, setWalls] = useState([[], [], [], [], []])
+  const [w, setW] = useState(0), [sel, setSel] = useState('knight'), [wallMode, setWallMode] = useState(false), [playing, setPlaying] = useState(false), [tick, setTick] = useState(0)
+  if (!sg) return null
+  const r = kdRun(sg, place, walls), rec = f.kdef?.id === sg.id ? f.kdef : null
+  const used = walls.flat().length, landLv = rpg.town?.landLv || 1
+  const wallsAt = (l) => walls.slice(0, w + 1).flat().filter((x) => x === l).length
+  const fell = !r.win && r.log && w >= r.log.length - 1 && r.log.length <= w + 1 && r.town === 0
+  const log = r.log?.[w], townNow = w === 0 ? KD_TOWN : r.log?.[w - 1]?.town ?? 0
+  const tapLane = (l) => {
+    if (playing) return
+    if (wallMode) { if (used >= KD_SUPPLY) return showToast('เสบียงหมดแล้ว'); setWalls((ws) => ws.map((a, j) => (j === w ? [...a, l] : a))); return }
+    setPlace((p) => { const n = { ...p }; if (KD_MEMBER[sel] == null && n[sel] === l) delete n[sel]; else n[sel] = l; return n })
+  }
+  const play = async () => { setPlaying(true); for (let i = 0; i < sg.waves.length; i++) { setW(i); setTick((t) => t + 1); await sleep(1100) } setPlaying(false) }
+  return (
+    <div className="space-y-2" data-testid="kingdom-defense">
+      <div className="text-[11px] text-slate-600">มอนสเตอร์บุก {sg.waves.length} คลื่นจาก 3 ทาง · แตะตัวละครด้านล่าง แล้วแตะเลนเพื่อวาง · เสบียง {KD_SUPPLY} สร้างกำแพง +{KD_WALL} · เมือง {KD_TOWN} HP · ลองใหม่ได้ไม่จำกัด</div>
+      <Stage sky={`land${landLv}_day_sky`} bg={`land${landLv}_day`} h={250} testid="kd-stage">
+        <div className="absolute left-1.5 top-1 flex items-center gap-1 z-10"><Ink className="text-[11px]">🏰 เมือง</Ink><Hp v={townNow} max={KD_TOWN} color="#22c55e" w={90} label={`${townNow}/${KD_TOWN}`} /></div>
+        <div className="absolute right-1.5 top-1 z-10 flex items-center gap-1">
+          <button className="px-chip !py-0 !px-1.5 !text-[10px]" disabled={w === 0 || playing} onClick={() => setW(w - 1)}>◀</button>
+          <Ink className="text-[11px]">คลื่น {w + 1}/{sg.waves.length}</Ink>
+          <button className="px-chip !py-0 !px-1.5 !text-[10px]" disabled={w >= sg.waves.length - 1 || playing} onClick={() => setW(w + 1)}>▶</button>
+        </div>
+        {sg.waves[w].map((wave, l) => {
+          const lane = log?.lanes?.[l], hurt = lane?.hurt || 0, defs = Object.entries(place).filter(([, v]) => v === l).map(([k]) => k)
+          return (
+            <button key={l} type="button" onClick={() => tapLane(l)} data-testid={`kd-lane-${l}`} className="absolute left-0 right-0 flex items-end border-y border-white/20"
+              style={{ top: 26 + l * 74, height: 70, background: hurt ? 'rgba(225,29,72,.32)' : 'rgba(15,23,42,.24)' }}>
+              <Ink className="absolute left-1 top-0.5 text-[9px]">{KD_LANES[l]}</Ink>
+              <div className="flex items-end gap-0.5 pl-1 pb-1" style={{ width: '42%' }}>
+                {defs.map((k) => <Actor key={k} who={KD_MEMBER[k] != null ? MEM_SPRITE[k] : k} size={KD_MEMBER[k] != null ? 34 : 30} act={playing && lane && !hurt ? 'atk' : 'idle'} />)}
+              </div>
+              <div className="flex items-end pb-1">{Array.from({ length: wallsAt(l) }, (_, i) => <img key={i} src="./sprites/pr_gate.png" alt="กำแพง" width={26} height={26} style={{ imageRendering: 'pixelated' }} />)}</div>
+              <div className="absolute flex flex-col items-center" style={{ left: '50%', top: 4 }}>
+                <Ink className="text-[10px]">🛡{lane?.def ?? '-'} · ⚔{wave.str}</Ink>
+                {hurt > 0 && <span className="text-[10px] font-bold text-rose-300" style={{ textShadow: '1px 1px 0 #000' }}>ทะลุ −{hurt}</span>}
+              </div>
+              <div key={`${w}-${tick}`} className="absolute right-1 bottom-1 flex items-end gap-0 walk-in">{wave.mons.map((id, i) => <Actor key={i} who={`mon:${id}`} size={30} face="left" />)}</div>
+              {hurt > 0 && <Float key={`f${w}-${tick}-${l}`} text={`−${hurt}`} color="#fda4af" style={{ left: 30, top: 10 }} />}
+            </button>)
+        })}
+        {fell && <div className="absolute inset-0 grid place-items-center bg-slate-900/50 z-20"><Ink className="text-lg">เมืองแตกในคลื่น {r.log.length}</Ink></div>}
+      </Stage>
+      <div className="flex gap-1 overflow-x-auto pb-1" data-testid="kd-tray">
+        {[...Object.keys(KD_MEMBER), ...shadows].map((k) => (
+          <button key={k} type="button" aria-pressed={sel === k && !wallMode} onClick={() => { setSel(k); setWallMode(false) }} data-testid={`kd-unit-${k}`}
+            className={`px-inner p-1 flex flex-col items-center shrink-0 w-16 text-[9px] leading-tight ${sel === k && !wallMode ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+            <Actor who={KD_MEMBER[k] != null ? MEM_SPRITE[k] : k} size={30} />
+            <b className="truncate w-full text-center">{MEM[k] || SHADOW_BY_ID[k]?.name}</b>
+            <span className="text-slate-500">{place[k] != null ? `เลน${KD_LANES[place[k]]}` : 'ยังไม่ลง'} +{KD_MEMBER[k] ?? KD_SHADOW}</span>
+          </button>))}
+        <button type="button" aria-pressed={wallMode} onClick={() => setWallMode(!wallMode)} data-testid="kd-wall-mode"
+          className={`px-inner p-1 flex flex-col items-center shrink-0 w-16 text-[9px] ${wallMode ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          <img src="./sprites/pr_gate.png" alt="" width={30} height={30} style={{ imageRendering: 'pixelated' }} /><b>กำแพง</b><span className="text-slate-500">เสบียง {KD_SUPPLY - used}</span></button>
+      </div>
+      <div className="text-[10px] text-slate-500">{wallMode ? `โหมดกำแพง: แตะเลนเพื่อสร้างกำแพงก่อนคลื่น ${w + 1} (ใช้เสบียง 1)` : `${MEM[sel] || SHADOW_BY_ID[sel]?.name}: ${KD_MEMBER_ROLE[sel] || 'ทหารเงา ช่วยป้องกันเลนที่ยืน'}`}{used > 0 && <button className="underline ml-2" onClick={() => setWalls([[], [], [], [], []])}>รื้อกำแพงทั้งหมด</button>}</div>
+      <div className="px-inner p-2 text-[12px]" data-testid="kd-result">{r.bad ? <span className="text-rose-700">{r.bad}</span> : r.win ? <b className="text-emerald-700">แผนนี้ป้องกันได้ · เมืองเหลือ {r.town}/{KD_TOWN} · เหรียญ{MEDAL_TH[r.medal]} {MEDAL_IC[r.medal]}</b> : <span className="text-rose-700">แผนนี้เมืองแตกในคลื่น {r.log?.length} · ลองย้ายคนไปเลนที่แดง หรือสร้างกำแพง</span>}
+        <span className="block text-[10px] text-slate-500">รางวัลชนะครั้งแรกของสัปดาห์: ทอง (เมือง ≥16) {rw(KD_REWARD.gold)} · เงิน (≥10) {rw(KD_REWARD.silver)} · ทองแดง {rw(KD_REWARD.bronze)}{rec ? ` · สัปดาห์นี้ได้เหรียญ${MEDAL_TH[rec.best]}แล้ว` : ''}</span></div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button className="px-btn justify-center !py-1.5 text-[12px]" disabled={playing} onClick={play} data-testid="kd-play">▶ ดูการบุกทั้ง 5 คลื่น</button>
+        <button className={`px-btn justify-center !py-1.5 text-[12px] ${r.win ? 'ready' : ''}`} disabled={!r.win || playing} data-testid="kd-go"
+          onClick={() => { const x = rpg.kingdomDefend(place, walls); if (x?.win) showToast(x.paid ? `ป้องกันสำเร็จ! เหรียญ${MEDAL_TH[x.medal]} ได้รางวัล` : `ป้องกันสำเร็จ เหรียญ${MEDAL_TH[x.medal]}`) }}>ยืนยันแผนนี้</button>
+      </div>
+    </div>
+  )
+}
+
+/* ======================= 👹 Monthly boss phases ======================= */
+const CMD_FX = { slash: 'fx_slash', shield: 'fx_shield', heal: 'fx_heal_anim', silence: 'fx_circle_anim', fireball: 'fx_fireball_anim', shatter: 'fx_boom_anim', mark: 'fx_arrow', volley: 'fx_arrow' }
+const TAG_IC = { guard: '🛡️', heal: '💚', interrupt: '🤫', break: '💥', mark: '🎯' }
+export function BossPhasesScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const bp = rpg.weekly?.boss, f = rpg.farm || {}
+  const [plan, setPlan] = useState([[], [], []]), [ph, setPh] = useState(0), [anim, setAnim] = useState(null)
+  if (!bp) return null
+  const boss = MON_BY_ID[bp.boss], tier = MAP_BY_ID[boss.map].tier, bt = `bt_${Math.min(4, Math.max(1, Math.ceil(tier / 2)))}`
+  const rec = f.bpuzzle?.id === bp.id ? f.bpuzzle : null
+  const full = plan.every((p) => p.length === 2), r = bossResolve(bp, full ? plan : plan.slice(0, Math.max(0, plan.findIndex((p) => p.length < 2))))
+  const mp = plan.flat().reduce((t, k) => t + BP_CMDS[k].mp, 0)
+  const totalHp = bp.phases.reduce((t, x) => t + x.dmg, 0), shownPh = anim ? anim.i : -1
+  const upTo = anim ? anim.i + (anim.hit ? 1 : 0) : 0
+  const hpNow = totalHp - r.res.slice(0, upTo).reduce((t, x, i) => t + (x.ok ? bp.phases[i].dmg : 0), 0)
+  const toggle = (k) => setPlan((pl) => pl.map((p, j) => { if (j !== ph) return p; if (p.includes(k)) return p.filter((x) => x !== k); const q = p.filter((x) => BP_CMDS[x].who !== BP_CMDS[k].who); return q.length < 2 ? [...q, k] : q }))
+  const go = async () => {
+    const out = bossResolve(bp, plan)
+    for (let i = 0; i < 3; i++) { setAnim({ i, hit: false }); await sleep(450); setAnim({ i, hit: true }); await sleep(750); if (!out.res[i]?.ok) break }
+    const x = rpg.bossTry(plan); setAnim(null)
+    showToast(x.cleared ? `ปราบได้! เหรียญ${MEDAL_TH[x.medal.id] || x.medal.name}${x.paid ? ` ได้ ${rw({ items: x.medal.reward })}` : ''}` : 'ยังไม่ผ่าน ลองปรับแผนดู')
+  }
+  const acting = anim ? plan[anim.i].map((k) => BP_CMDS[k].who) : []
+  return (
+    <div className="space-y-2" data-testid="boss-puzzle">
+      <div className="text-[11px] text-slate-600">3 เฟส · แต่ละเฟสเลือก 2 คำสั่งจากสมาชิกต่างคน · ดาเมจต้องถึงเกณฑ์และทำเงื่อนไขของเฟส · มานารวม {BP_MANA} · ไม่มีดวง ลองใหม่ได้ไม่จำกัด</div>
+      <Stage bg={bt} h={210} testid="bp-stage">
+        <div className="absolute left-1.5 right-1.5 top-1 flex items-center gap-1 z-10">{bp.phases.map((p, i) => {
+          const res = r.res[i], done = anim ? (i < anim.i || (i === anim.i && anim.hit)) && res : res
+          return <div key={i} className={`flex-1 px-1 py-0.5 border-2 text-[9px] font-bold text-center ${i === ph && !anim ? 'border-amber-400' : 'border-slate-900'} ${done ? (res.ok ? 'bg-emerald-500/80' : 'bg-rose-500/80') : 'bg-slate-900/60'}`}><Ink>เฟส {i + 1} ⚔{p.dmg} {TAG_IC[p.tag]}</Ink></div>
+        })}</div>
+        <div className="absolute right-3 bottom-3 flex flex-col items-center">
+          <Hp v={hpNow} max={totalHp} w={96} label={boss.name} />
+          <div className={anim?.hit ? 'shake' : ''}><Actor who={`mon:${bp.boss}`} size={96} face="left" /></div>
+          {anim?.hit && plan[anim.i].filter((k) => !['shield', 'heal'].includes(k)).map((k, j) => <Fx key={`${anim.i}${k}`} name={CMD_FX[k]} size={56} style={{ left: 10 + j * 22, bottom: 30 }} />)}
+          {anim?.hit && r.res[anim.i] && <Float key={`d${anim.i}`} text={r.res[anim.i].ok ? `−${r.res[anim.i].dmg}` : `${r.res[anim.i].dmg} ไม่พอ`} color={r.res[anim.i].ok ? '#fde047' : '#fda4af'} style={{ left: '50%', top: 10 }} />}
+        </div>
+        <div className="absolute left-2 bottom-3 grid grid-cols-2 gap-x-1">{Object.keys(MEM).map((m) => (
+          <div key={m} className={`relative ${acting.includes(m) && anim?.hit === false ? 'lunge' : ''}`}>
+            <Actor who={MEM_SPRITE[m]} size={44} act={acting.includes(m) ? 'atk' : 'idle'} />
+            {anim?.hit && plan[anim.i].some((k) => BP_CMDS[k].who === m && ['shield', 'heal'].includes(k)) && <Fx name={CMD_FX[plan[anim.i].find((k) => BP_CMDS[k].who === m)]} size={40} style={{ left: 2, top: 0 }} />}
+          </div>))}</div>
+        <Ink className="absolute left-2 top-7 text-[10px] z-10">💧 มานา {BP_MANA - mp}/{BP_MANA}</Ink>
+      </Stage>
+      <div className="flex gap-1" role="tablist">{bp.phases.map((p, i) => (
+        <button key={i} type="button" role="tab" aria-selected={ph === i} onClick={() => setPh(i)} className={`flex-1 px-inner p-1 text-[10px] text-left ${ph === i ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`} data-testid={`bp-tab-${i}`}>
+          <b>เฟส {i + 1}</b> ⚔≥{p.dmg} {TAG_IC[p.tag]}<span className="block text-slate-500 truncate">{plan[i].map((k) => BP_CMDS[k].name).join(' + ') || 'ยังไม่เลือก'}</span></button>))}</div>
+      <div className="text-[11px] text-slate-600">เฟส {ph + 1}: {bp.phases[ph].text} · เลือก 2 คำสั่ง (คนละคน)</div>
+      <div className="grid grid-cols-2 gap-1.5">{Object.entries(BP_CMDS).map(([k, c]) => {
+        const on = plan[ph].includes(k)
+        return (
+          <button key={k} type="button" aria-pressed={on} onClick={() => toggle(k)} data-testid={`bp-${ph}-${k}`}
+            className={`px-inner p-1 flex items-center gap-1.5 text-left text-[11px] ${on ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+            <Actor who={MEM_SPRITE[c.who]} size={30} />
+            <span className="min-w-0"><b>{c.name}</b> {c.tag && TAG_IC[c.tag]}<span className="block text-[10px] text-slate-500">{MEM[c.who]} · {c.dmg ? `⚔${c.dmg}` : 'ไม่มีดาเมจ'}{c.mp ? ` · 💧${c.mp}` : ''}{k === 'mark' ? ' · เฟสหน้า +2' : ''}</span></span>
+          </button>)
+      })}</div>
+      <div className="text-[10px] text-slate-500">เหรียญ (จ่ายครั้งแรกที่ผ่านในเดือน): {BP_MEDAL.map((m) => `${MEDAL_IC[m.id]} มานา ≤${m.max} = ${rw({ items: m.reward })}`).join(' · ')}{rec?.paid ? ` · เดือนนี้ได้${MEDAL_IC[rec.best]}แล้ว` : ''}</div>
+      <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${full ? 'ready' : ''}`} disabled={!full || !!anim} data-testid="bp-try" onClick={go}>⚔ ลงมือตามแผน</button>
+    </div>
+  )
+}
+
+/* ======================= hub: one tile per activity ======================= */
+import { Sheet } from './ui'
+import { CP_STAGES } from '../lib/games2'
+
+export function ActivitiesHub({ rpg }) {
+  const [open, setOpen] = useState(null)
+  const f = rpg.farm || {}, w = rpg.weekly || {}
+  const landLv = rpg.town?.landLv || 1
+  const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
+  const spWins = f.spar?.week === w.week ? Object.values(f.spar?.wins || {}).reduce((a, b) => a + b, 0) : 0
+  const cpN = Object.keys(f.cpuz || {}).length
+  const G = [
+    { id: 'kd', name: 'ป้องกันอาณาจักร', when: 'สัปดาห์ละครั้ง', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, actors: [['hero', 30], [`mon:${w.kd?.waves?.[0]?.[1]?.mons?.[0] || 'wolf'}`, 30, 'left']], status: f.kdef?.id === w.kd?.id ? medal(f.kdef.best) : 'พร้อมเล่น', C: KingdomDefenseScene },
+    { id: 'boss', name: 'บอสประจำเดือน', when: 'เดือนละครั้ง', bg: 'bt_2', actors: [['mage', 28], [`mon:${w.boss?.boss || 'king_slime'}`, 40, 'left']], status: f.bpuzzle?.id === w.boss?.id && f.bpuzzle?.paid ? medal(f.bpuzzle.best) : 'พร้อมเล่น', C: BossPhasesScene },
+    { id: 'hunt', name: 'ล่าสมบัติ', when: 'สัปดาห์ละ 1 คดี', bg: 'map_forest', dark: true, actors: [[`mon:${w.hunt?.suspects?.[0] || 'fox_fire'}`, 30, 'left'], [`mon:${w.hunt?.suspects?.[1] || 'bat'}`, 30, 'left']], status: f.thunt?.id === w.hunt?.id && (f.thunt?.solved || (f.thunt?.opened?.length || 0) + (f.thunt?.wrong?.length || 0) >= 6) ? (f.thunt.solved ? 'ไขคดีแล้ว' : 'ปิดคดีแล้ว') : 'พร้อมเล่น', C: TreasureScene },
+    { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
+    { id: 'spar', name: 'ลานประลอง', when: 'ชนะได้รางวัล 2 ครั้ง/คน/สัปดาห์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: spWins ? `ชนะสัปดาห์นี้ ${spWins} ครั้ง` : 'พร้อมเล่น', C: SparScene },
+    { id: 'ws', name: 'ใบสั่งงานโรงช่าง', when: 'สัปดาห์ละชิ้น', bg: 'ws_smith', actors: [['npc_smith', 30]], status: f.ws?.id === w.ws?.id ? medal(f.ws.medal) : 'พร้อมเล่น', C: WorkshopScene },
+    { id: 'scout', name: 'สัตว์เลี้ยงสำรวจ', when: 'สัปดาห์ละครั้ง', bg: 'map_meadow', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], [(w.ownedPets || [])[1] || 'pet_fox', 28]], status: f.scout?.id === w.scout?.id ? `ผ่าน ${f.scout.n}/4 จุด` : 'พร้อมเล่น', C: ScoutScene },
+    { id: 'ce', name: 'คณะสำรวจแคมป์', when: 'สัปดาห์ละครั้ง', bg: 'ws_garden', actors: [['ranger', 30], ['camp_tent', 36]], status: f.cexp?.id === w.ce?.id ? (f.cexp.medal ? medal(f.cexp.medal) : 'กลับมาแล้ว') : 'พร้อมเล่น', C: CampExpeditionScene },
+  ]
+  const g = G.find((x) => x.id === open)
+  return (
+    <div className="grid grid-cols-2 gap-2" data-testid="minigames">
+      {G.map((x) => (
+        <button key={x.id} type="button" onClick={() => setOpen(x.id)} data-testid={`game-tile-${x.id}`} className="px-card p-0 overflow-hidden text-left active:scale-[.98] transition">
+          <Stage bg={x.bg} sky={x.sky} h={84} dark={x.dark}>
+            <div className="absolute inset-x-0 bottom-1 flex items-end justify-around">{x.actors.map(([who, sz, face], i) => <Actor key={i} who={who} size={sz} face={face || 'right'} />)}</div>
+            <span className={`absolute right-1 top-1 text-[9px] font-bold px-1 py-0.5 border border-slate-900 ${x.status === 'พร้อมเล่น' ? 'bg-emerald-400' : 'bg-amber-200'}`}>{x.status === 'พร้อมเล่น' ? '● พร้อมเล่น' : '✓'}</span>
+          </Stage>
+          <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
+        </button>))}
+      {g && <Sheet open onClose={() => setOpen(null)} title={g.name} wide><g.C rpg={rpg} /></Sheet>}
+    </div>
+  )
+}
+
+/* ======================= 🗝️ Treasure hunt ======================= */
+import { huntClues, huntState, HUNT_BUDGET, HUNT_MEDAL, MOVES, SPAR, SPAR_BY, SPAR_PAID, sparRound, sparScore, CHAMPION } from '../lib/minigames'
+export function TreasureScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const cs = rpg.weekly?.hunt, f = rpg.farm || {}, [jump, setJump] = useState(null)
+  if (!cs) return null
+  const rec = f.thunt?.id === cs.id ? f.thunt : { opened: [], wrong: [] }, st = huntState(cs, rec), clues = huntClues(cs.target)
+  const guess = (id) => { const r = rpg.huntGuess(id); if (!r) return; setJump(id); setTimeout(() => setJump(null), 700); showToast(r.ok ? `ถูกต้อง! เหรียญ${MEDAL_TH[r.medal.id]}: ${rw({ items: r.medal.reward })}` : `ไม่ใช่${MON_BY_ID[id].name}`) }
+  return (
+    <div className="space-y-2" data-testid="treasure">
+      <div className="text-[11px] text-slate-600">มอนสเตอร์ 1 ใน 8 ตัวแอบฝังหีบสมบัติไว้ · เปิดเบาะแสหรือทายผิดใช้ตะเกียง 1 ดวง · แตะมอนสเตอร์ที่คิดว่าเป็นตัวการ</div>
+      <Stage bg="map_forest_night" h={200} testid="th-stage">
+        <div className="absolute left-1.5 top-1 flex items-center gap-0.5 z-10">{Array.from({ length: HUNT_BUDGET }, (_, i) => <img key={i} src="./sprites/pr_lantern_y.png" alt="" width={18} height={18} style={{ imageRendering: 'pixelated', filter: i < st.left ? undefined : 'grayscale(1) brightness(.4)' }} />)}<Ink className="text-[10px] ml-1">เหลือ {st.left}</Ink></div>
+        {st.done && <div className="absolute right-2 top-1 z-10 flex items-center gap-1"><img src={`./sprites/chest_${st.solved ? 'open' : 'closed'}.png`} alt="" width={34} height={34} style={{ imageRendering: 'pixelated' }} /><Ink className="text-[11px]">{st.solved ? `เหรียญ${MEDAL_TH[st.medal.id]} ${MEDAL_IC[st.medal.id]}` : `ตัวการคือ${MON_BY_ID[cs.target].name}`}</Ink></div>}
+        <div className="absolute inset-x-1 bottom-1 grid grid-cols-4 gap-y-1">{cs.suspects.map((id) => {
+          const wrong = st.wrong.includes(id), hit = st.done && id === cs.target
+          return (
+            <button key={id} type="button" disabled={st.done || wrong} onClick={() => guess(id)} data-testid={`suspect-${id}`} className="relative flex flex-col items-center">
+              <div className={jump === id ? (id === cs.target ? 'lunge' : 'shake') : ''}><Actor who={`mon:${id}`} size={44} face="left" dim={wrong} /></div>
+              {wrong && <span className="absolute top-2 text-rose-500 text-2xl font-black" style={{ textShadow: '1px 1px 0 #000' }}>✕</span>}
+              {hit && <img src="./sprites/chest_open.png" alt="" width={22} height={22} className="absolute -top-1 right-2 fx-pop" style={{ imageRendering: 'pixelated', animationIterationCount: 3 }} />}
+              <Ink className="text-[8px] leading-none truncate max-w-full">{MON_BY_ID[id].name}</Ink>
+            </button>)
+        })}</div>
+      </Stage>
+      <div className="grid grid-cols-2 gap-1.5">{clues.map((c) => {
+        const open = st.opened.includes(c.k) || st.done
+        return (
+          <button key={c.k} type="button" disabled={open} onClick={() => rpg.huntOpen(c.k)} data-testid={`clue-${c.k}`}
+            className="p-1.5 text-left text-[11px] border-2 border-amber-900/60" style={{ background: open ? '#fdf3d7' : '#e7d3a6', boxShadow: '2px 2px 0 rgba(120,53,15,.35)' }}>
+            <b className="text-amber-900">📜 {c.label}</b><span className="block text-slate-700">{open ? c.text : 'แตะเพื่อเปิด · ใช้ตะเกียง 1'}</span>
+          </button>)
+      })}</div>
+      <div className="text-[10px] text-slate-500">เหรียญ: {HUNT_MEDAL.map((m) => `${MEDAL_IC[m.id]} ใช้ ≤${m.max} = ${rw({ items: m.reward })}`).join(' · ')}</div>
+    </div>
+  )
+}
+
+/* ======================= 🤺 Sparring ======================= */
+const MOVE_FX = { atk: 'fx_slash', def: 'fx_shield', foc: 'fx_star' }
+const MOVE_IC = { atk: '⚔️', def: '🛡️', foc: '✨' }
+export function SparScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, wk = rpg.weekly?.week, sp = f.spar?.week === wk ? f.spar : { wins: {}, ever: f.spar?.ever || {}, cur: null }
+  const [pick, setPick] = useState(sp.cur?.npc || 'guard'), [flash, setFlash] = useState(null)
+  const c = sp.cur?.npc === pick ? sp.cur : null, sc = c ? sparScore(c.id, c.npc, c.mine) : null, live = c && !sc.over
+  const S = SPAR_BY[pick], hint = live ? sparRound(c.id, c.npc, c.mine.length).hint : null
+  const lastR = sc?.rounds?.[sc.rounds.length - 1]
+  const move = (k) => { const r = rpg.sparMove(k); if (!r) return; setFlash(Date.now()); if (r.over) showToast(r.won ? 'ชนะการประลอง!' : 'แพ้ ลองใหม่ได้') }
+  const busy = sp.cur && !sparScore(sp.cur.id, sp.cur.npc, sp.cur.mine).over && sp.cur.npc !== pick
+  return (
+    <div className="space-y-2" data-testid="spar">
+      <div className="flex gap-1">{SPAR.map((x) => (
+        <button key={x.npc} type="button" aria-pressed={pick === x.npc} onClick={() => setPick(x.npc)} data-testid={`spar-pick-${x.npc}`}
+          className={`flex-1 px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pick === x.npc ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          <Actor who={`npc_${x.npc}`} size={28} /><b>ลีก {x.league}</b><span className="text-slate-500">{sp.ever?.[x.npc] ? '🏅' : ''} {Math.min(sp.wins?.[x.npc] || 0, SPAR_PAID)}/{SPAR_PAID}</span></button>))}</div>
+      <Stage bg="bt_1" h={180} testid="spar-stage">
+        <div className="absolute inset-x-2 top-1 flex justify-between z-10"><Ink className="text-[11px]">คุณ {'★'.repeat(sc?.me || 0)}{'☆'.repeat(2 - Math.min(2, sc?.me || 0))}</Ink><Ink className="text-[11px]">{S.name} {'★'.repeat(sc?.them || 0)}{'☆'.repeat(2 - Math.min(2, sc?.them || 0))}</Ink></div>
+        <div className="absolute left-[18%] bottom-4 flex flex-col items-center">
+          <div key={`m${flash}`} className={lastR && flash ? (lastR.w > 0 ? 'lunge' : lastR.w < 0 ? 'shake' : '') : ''}><Actor who="hero" size={64} act={lastR && flash && lastR.w > 0 ? 'atk' : 'idle'} /></div>
+          {lastR && flash && <Fx key={`a${flash}`} name={MOVE_FX[lastR.mine]} size={36} style={{ left: 40, top: 10 }} />}
+        </div>
+        <div className="absolute right-[18%] bottom-4 flex flex-col items-center">
+          {live && <div className="px-bubble" style={{ left: '30%', top: -6, width: 130, maxWidth: 'none' }} data-testid="spar-tell">ดูเหมือนจะ{MOVES[hint]} {MOVE_IC[hint]}</div>}
+          <div key={`t${flash}`} className={lastR && flash ? (lastR.w < 0 ? 'lunge' : lastR.w > 0 ? 'shake' : '') : ''} style={{ transform: 'scaleX(-1)' }}><Actor who={`npc_${pick}`} size={56} /></div>
+          {lastR && flash && <Fx key={`b${flash}`} name={MOVE_FX[lastR.theirs]} size={36} style={{ right: 40, top: 10 }} />}
+        </div>
+        {lastR && flash && <Float key={`r${flash}`} text={`${MOVE_IC[lastR.mine]} vs ${MOVE_IC[lastR.theirs]} ${lastR.w > 0 ? 'ชนะรอบ!' : lastR.w < 0 ? 'เสียรอบ' : 'เสมอ'}`} color={lastR.w > 0 ? '#86efac' : lastR.w < 0 ? '#fda4af' : '#fff'} style={{ left: '50%', top: 30 }} />}
+        {sc?.over && <div className="absolute inset-x-0 bottom-0 text-center bg-slate-900/60 py-1 z-10"><Ink className="text-sm">{sc.won ? `ชนะ ${sc.me}–${sc.them}!` : `แพ้ ${sc.me}–${sc.them}`}</Ink></div>}
+      </Stage>
+      <div className="text-[10px] text-slate-500 text-center">⚔️ บุก ชนะ ✨ รวมสมาธิ · 🛡️ ตั้งรับ ชนะ ⚔️ บุก · ✨ รวมสมาธิ ชนะ 🛡️ ตั้งรับ · ท่าทีของ{S.name}ตรงจริงราว {Math.round(S.acc * 100)}%</div>
+      {live ? <div className="grid grid-cols-3 gap-1.5">{Object.entries(MOVES).map(([k, v]) => (
+        <button key={k} className="px-btn flex-col justify-center !py-2 text-[12px]" onClick={() => move(k)} data-testid={`spar-move-${k}`}><span className="text-xl">{MOVE_IC[k]}</span>{v}</button>))}</div>
+        : <button className="px-btn w-full justify-center !py-1.5 text-[12px] ready" disabled={busy} onClick={() => { rpg.sparStart(pick); setFlash(null) }} data-testid={`spar-start-${pick}`}>{busy ? 'จบการประลองที่ค้างอยู่ก่อน' : `ท้าประลอง ${S.name} (ชนะได้ ${S.fiat} FIAT · ${Math.min(sp.wins?.[pick] || 0, SPAR_PAID)}/${SPAR_PAID} ครั้งสัปดาห์นี้)`}</button>}
+      <div className="text-[10px] text-slate-500">ชนะครั้งแรกในแต่ละลีกได้ฉายา · ชนะครบ 4 ลีก = “{CHAMPION}”{SPAR.every((x) => sp.ever?.[x.npc]) ? ' ✓' : ''}</div>
+    </div>
+  )
+}
+
+/* ======================= 🃏 Card puzzle ======================= */
+import { MonCard } from './CardAlbum'
+import { CP_BASIC, CP_HAND, CP_HP, CP_ENERGY, CP_TURNS, CP_TYPE_TH, cpCard, cpPlay, cpReward } from '../lib/games2'
+import { MAPS } from '../lib/farmData'
+const TYPE_FX = { atk: 'fx_slash', block: 'fx_shield', heal: 'fx_heal_anim', mark: 'fx_arrow' }
+const TYPE_IC = { atk: '⚔️', block: '🛡️', heal: '💚', mark: '🎯' }
+export function CardPuzzleScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}
+  const [mapId, setMapId] = useState(MAPS[0].id), [sid, setSid] = useState(null), [hand, setHand] = useState([]), [turns, setTurns] = useState([[]]), [ti, setTi] = useState(0), [anim, setAnim] = useState(null)
+  const st = CP_STAGES.find((x) => x.id === sid)
+  const owned = [...Object.entries(f.cards || {}).map(([id, lv]) => ['c:' + id, cpCard(id, lv, false, st?.map), id, lv, false]), ...Object.keys(f.glowCards || {}).map((id) => ['g:' + id, cpCard(id, 10, true, st?.map), id, 10, true])].sort((a, b) => b[1].v - a[1].v)
+  const handCards = hand.map((k) => { const o = owned.find(([kk]) => kk === k); return o && { ...o[1], id: k } }).filter(Boolean)
+  const all = [...CP_BASIC, ...handCards]
+  const plan = turns.filter((t) => t.length), pv = st ? cpPlay(st, handCards, plan) : null
+  const energyLeft = CP_ENERGY - (turns[ti] || []).reduce((s, id) => s + (all.find((c) => c.id === id)?.cost || 0), 0)
+  const toggle = (id) => setTurns((ts) => ts.map((t, j) => (j !== ti ? t : t.includes(id) ? t.filter((x) => x !== id) : [...t, id])))
+  const pickStage = (s) => { setSid(s.id); setHand([]); setTurns([[]]); setTi(0); setAnim(null) }
+  const shown = anim ? anim : { hp: CP_HP, foe: st?.hp }
+  const play = async () => {
+    for (let i = 0; i < pv.log.length; i++) { setAnim({ t: i, hp: i ? pv.log[i - 1].hp : CP_HP, foe: i ? pv.log[i - 1].foe : st.hp, acts: plan[i], phase: 'go' }); await sleep(700); setAnim({ t: i, hp: pv.log[i].hp, foe: pv.log[i].foe, acts: plan[i], phase: 'hit', dmg: pv.log[i].dmg }); await sleep(800) }
+    const r = rpg.cardPuzzle(st.id, hand, plan); setAnim(null)
+    if (r?.win) showToast(`ชนะใน ${r.turns} เทิร์น! เหรียญ${MEDAL_TH[r.medal]}${r.newBest ? ' ได้รางวัล' : ''}`)
+  }
+  return (
+    <div className="space-y-2" data-testid="card-puzzle">
+      <div className="grid grid-cols-4 gap-1">{MAPS.map((m) => {
+        const ss = CP_STAGES.filter((s) => s.map === m.id)
+        return (
+          <button key={m.id} type="button" onClick={() => setMapId(m.id)} className={`relative overflow-hidden border-2 ${mapId === m.id ? 'border-amber-500' : 'border-slate-800'}`} style={{ height: 40 }} data-testid={`cp-map-${m.id}`}>
+            <img src={`./sprites/map_${m.id}.png`} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />
+            <Ink className="absolute left-0.5 top-0 text-[8px] truncate max-w-full">{m.name}</Ink>
+            <span className="absolute right-0.5 bottom-0 text-[9px]">{ss.map((s) => (f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : '▫️')).join('')}</span>
+          </button>)
+      })}</div>
+      <div className="grid grid-cols-3 gap-1">{CP_STAGES.filter((s) => s.map === mapId).map((s) => (
+        <button key={s.id} type="button" onClick={() => pickStage(s)} data-testid={`cp-stage-${s.id}`} className={`px-inner p-1 flex items-center gap-1 text-[10px] ${sid === s.id ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          <Actor who={`mon:${s.foe}`} size={28} face="left" /><span className="leading-tight"><b>ด่าน {s.n}</b><br />HP {s.hp} · ตี {s.hit} {f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : ''}</span></button>))}</div>
+      {st && <>
+        <Stage bg={`map_${st.map}`} h={170} testid="cp-stage">
+          <div className="absolute left-3 bottom-3 flex flex-col items-center"><Hp v={shown.hp} max={CP_HP} color="#22c55e" w={70} label={`${shown.hp}`} />
+            <div className={anim?.phase === 'go' ? 'lunge' : anim?.phase === 'hit' && anim.dmg ? 'shake' : ''}><Actor who="hero" size={60} act={anim?.phase === 'go' ? 'atk' : 'idle'} /></div>
+            {anim?.phase === 'hit' && anim.acts.map((id) => all.find((c) => c.id === id)).filter((c) => c && c.type !== 'atk').map((c, i) => <Fx key={`${anim.t}${c.id}`} name={TYPE_FX[c.type]} size={40} style={{ left: 8 + i * 14, top: 16 }} />)}
+            {anim?.phase === 'hit' && anim.dmg > 0 && <Float key={`h${anim.t}`} text={`−${anim.dmg}`} color="#fda4af" style={{ left: '50%', top: 10 }} />}</div>
+          <div className="absolute right-3 bottom-3 flex flex-col items-center"><Hp v={Math.max(0, shown.foe)} max={st.hp} w={80} label={`${Math.max(0, shown.foe)}/${st.hp}`} />
+            <div className={anim?.phase === 'hit' ? 'shake' : ''}><Actor who={`mon:${st.foe}`} size={72} face="left" /></div>
+            {anim?.phase === 'hit' && anim.acts.some((id) => all.find((c) => c.id === id)?.type === 'atk') && <Fx key={`f${anim.t}`} name="fx_slash" size={48} style={{ left: 10, top: 20 }} />}</div>
+          <Ink className="absolute left-2 top-1 text-[10px]">{anim ? `เทิร์น ${anim.t + 1}` : `พลัง ${CP_ENERGY}/เทิร์น · ไม่เกิน ${CP_TURNS} เทิร์น · ศัตรูตี ${st.hit} (เลือดต่ำกว่าครึ่ง +${st.rage})`}</Ink>
+        </Stage>
+        <div className="text-[11px] font-semibold">การ์ดจากอัลบั้ม ({hand.length}/{CP_HAND}) {!owned.length && <span className="font-normal text-amber-700">· ยังไม่มีการ์ด ใช้การ์ดพื้นฐานได้</span>}</div>
+        {owned.length > 0 && <div className="flex gap-1.5 overflow-x-auto pb-1">{owned.slice(0, 30).map(([k, c, id, lv, glow]) => (
+          <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => { setTurns([[]]); setTi(0); setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h)) }}
+            className={`shrink-0 flex flex-col items-center ${hand.includes(k) ? 'ring-2 ring-amber-500' : 'opacity-80'}`}>
+            <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={54} anim={false} />
+            <span className="text-[9px] font-bold">{TYPE_IC[c.type]}{c.v} ⚡{c.cost}</span></button>))}</div>}
+        <div className="flex gap-1" role="tablist">{turns.map((t, i) => (
+          <button key={i} type="button" role="tab" aria-selected={ti === i} onClick={() => setTi(i)} className={`px-inner px-2 py-1 text-[10px] ${ti === i ? 'ring-2 ring-sky-500 bg-sky-50' : ''}`} data-testid={`cp-turn-${i}`}>
+            เทิร์น {i + 1}<span className="block text-slate-500">{t.map((id) => TYPE_IC[all.find((c) => c.id === id)?.type]).join('') || '—'}</span></button>))}
+          {turns.length < CP_TURNS && !pv?.win && <button className="px-chip !text-[10px]" onClick={() => { setTurns((ts) => [...ts, []]); setTi(turns.length) }} data-testid="cp-add-turn">+ เทิร์น</button>}
+        </div>
+        <div className="text-[10px] text-slate-500">เทิร์น {ti + 1}: แตะการ์ดเพื่อลง · พลังเหลือ {energyLeft} · การ์ดพื้นฐานใช้ได้ทุกเทิร์น การ์ดอัลบั้มใช้ได้ครั้งเดียว</div>
+        <div className="grid grid-cols-3 gap-1">{all.map((c) => {
+          const on = (turns[ti] || []).includes(c.id), usedElsewhere = !c.basic && turns.some((t, j) => j !== ti && t.includes(c.id))
+          return (
+            <button key={c.id} type="button" aria-pressed={on} disabled={usedElsewhere} onClick={() => toggle(c.id)} data-testid={`cp-play-${ti}-${c.id}`}
+              className={`p-1 text-[10px] border-2 text-left leading-tight ${on ? 'border-sky-500 bg-sky-50' : 'border-amber-900/50'} ${usedElsewhere ? 'opacity-40' : ''}`} style={{ background: on ? undefined : '#fdf3d7' }}>
+              <b>{TYPE_IC[c.type]} {c.name}</b><span className="block">{CP_TYPE_TH[c.type]} {c.v} · ⚡{c.cost}{c.basic ? ' · พื้นฐาน' : ''}</span></button>)
+        })}</div>
+        {pv?.bad && <div className="text-[11px] text-rose-700">{pv.bad}</div>}
+        <div className="px-inner p-1.5 text-[11px]">{pv?.win ? <b className="text-emerald-700">แผนนี้ชนะใน {pv.turns} เทิร์น → เหรียญ{MEDAL_TH[pv.medal]} {MEDAL_IC[pv.medal]}</b> : pv?.lost ? <span className="text-rose-700">แผนนี้แพ้ในเทิร์น {pv.log.length}</span> : `ศัตรูเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].foe : st.hp} · คุณเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].hp : CP_HP}`}
+          <span className="block text-[10px] text-slate-500">รางวัลครั้งแรกต่อเหรียญ: 🥇 {rw(cpReward(st, 'gold'))} · 🥈 {rw(cpReward(st, 'silver'))} · 🥉 {rw(cpReward(st, 'bronze'))}</span></div>
+        <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pv?.win ? 'ready' : ''}`} disabled={!pv?.win || !!anim} onClick={play} data-testid="cp-go">▶ เล่นตามแผน</button>
+      </>}
+    </div>
+  )
+}
+
+/* ======================= 🔨 Workshop order ======================= */
+import { WS_ACTS, WS_STEPS, WS_DUR, WS_TOOLS, wsRun, WS_REWARD, CE_PACE, CE_HAZ, CE_FIT, ceRun, CE_REWARD } from '../lib/games2'
+import { PET_TALENT, OBSTACLE, scoutRun, SCOUT_PER, SCOUT_ALL, SCOUT_USES } from '../lib/minigames'
+import { SHOP, PET_DEFAULT } from '../lib/party'
+const WS_IC = { work: '🔨', polish: '✨', fine: '🪡', focus: '🧘', repair: '🔧' }
+const Bar2 = ({ label, v, max, color, mark }) => (
+  <div className="flex items-center gap-1 text-[10px]"><Ink className="w-16">{label}</Ink>
+    <div className="relative flex-1 h-2.5 bg-slate-900/70 border border-slate-900"><div style={{ width: `${Math.min(100, (v / max) * 100)}%`, height: '100%', background: color, transition: 'width .3s steps(6)' }} />{mark != null && <div className="absolute top-[-3px] bottom-[-3px] w-0.5 bg-white" style={{ left: `${Math.min(100, (mark / max) * 100)}%` }} />}</div>
+    <Ink className="w-10 text-right">{v}{mark != null ? `/${mark}` : ''}</Ink></div>)
+export function WorkshopScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const o = rpg.weekly?.ws, f = rpg.farm || {}, [acts, setActs] = useState([]), [spark, setSpark] = useState(0)
+  if (!o) return null
+  const done = f.ws?.id === o.id, r = wsRun(o, acts), last = acts[acts.length - 1]
+  const add = (k) => { setActs((x) => [...x, k]); setSpark(Date.now()) }
+  return (
+    <div className="space-y-2" data-testid="workshop-order">
+      <div className="text-[11px] text-slate-600">ช่างตีเหล็กรับทำ <b>{o.name}</b> · วางลำดับงานไม่เกิน {WS_STEPS} ขั้นให้ความคืบหน้าครบ · ทองต้องได้คุณภาพตามเป้าและเครื่องมือไม่พัง</div>
+      <Stage bg="ws_smith" h={180} testid="ws-stage">
+        <div className="absolute inset-x-2 top-1 space-y-0.5 z-10">
+          <Bar2 label="คืบหน้า" v={r.p} max={Math.max(o.p, r.p)} color="#38bdf8" mark={o.p} />
+          <Bar2 label="คุณภาพ" v={r.q} max={Math.max(o.q + 2, r.q)} color="#facc15" mark={o.q} />
+          <Bar2 label="เครื่องมือ" v={r.d} max={WS_DUR} color={r.d <= 1 ? '#f43f5e' : '#4ade80'} />
+          <Ink className="text-[10px]">🧘 สมาธิ {r.focus} · 🔧 ซ่อมได้อีก {r.tool} · ขั้น {acts.length}/{WS_STEPS}</Ink>
+        </div>
+        <div className="absolute left-1/2 bottom-3 -translate-x-1/2 flex items-end gap-1">
+          <div key={`s${spark}`} className={spark && last ? 'lunge' : ''}><Actor who="npc_smith" size={52} /></div>
+          <div className="relative"><img src="./sprites/camp_anvil.png" alt="" width={48} height={48} style={{ imageRendering: 'pixelated' }} />
+            {spark > 0 && last && <Fx key={spark} name={last === 'repair' ? 'fx_heal_anim' : last === 'focus' ? 'fx_halo_anim' : 'fx_hit'} size={36} style={{ left: 6, top: -10 }} />}
+            {spark > 0 && last && <Float key={`f${spark}`} text={`${WS_IC[last]} ${WS_ACTS[last].name}`} color="#fde68a" style={{ left: '50%', top: -16 }} />}</div>
+        </div>
+        {(done || r.medal) && <Ink className="absolute right-2 bottom-2 text-[12px]">{done ? `ส่งแล้ว ${MEDAL_IC[f.ws.medal]}` : `ตอนนี้ได้ ${MEDAL_IC[r.medal]}`}</Ink>}
+      </Stage>
+      <div className="flex gap-0.5">{Array.from({ length: WS_STEPS }, (_, i) => <span key={i} className={`flex-1 h-6 grid place-items-center text-[12px] border ${acts[i] ? 'bg-amber-100 border-amber-500' : 'border-slate-300'}`}>{acts[i] ? WS_IC[acts[i]] : ''}</span>)}</div>
+      {r.bad && <div className="text-[11px] text-rose-700">{r.bad}</div>}
+      {done ? <div className="text-[12px] text-emerald-700">สัปดาห์นี้ส่งงานแล้ว ได้เหรียญ{MEDAL_TH[f.ws.medal]}</div> : <>
+        <div className="grid grid-cols-5 gap-1">{Object.entries(WS_ACTS).map(([k, a]) => (
+          <button key={k} className="px-btn flex-col justify-center !px-1 !py-1 text-[10px] leading-tight" disabled={acts.length >= WS_STEPS} onClick={() => add(k)} data-testid={`ws-${k}`}>
+            <span className="text-lg">{WS_IC[k]}</span>{a.name}<span className="opacity-80 text-[8px]">{[a.p && `+${a.p}คืบ`, a.q && `+${a.q}คุณ`, a.d && `${a.d > 0 ? '+' : ''}${a.d}ทน`, a.focus && `${a.focus > 0 ? '+' : ''}${a.focus}สมาธิ`].filter(Boolean).join(' ')}</span></button>))}</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button className="px-btn justify-center !py-1 text-[12px]" disabled={!acts.length} onClick={() => setActs((x) => x.slice(0, -1))}>↶ ย้อน</button>
+          <button className={`px-btn justify-center !py-1 text-[12px] ${r.medal && !r.bad ? 'ready' : ''}`} disabled={!r.medal || !!r.bad} data-testid="ws-submit"
+            onClick={() => { const x = rpg.workshopSubmit(acts); if (x?.medal) showToast(`ส่งงานแล้ว เหรียญ${MEDAL_TH[x.medal]}`) }}>ส่งงาน</button>
+        </div>
+        <div className="text-[10px] text-slate-500">รางวัล: 🥇 {rw(WS_REWARD.gold)} · 🥈 {rw(WS_REWARD.silver)} · 🥉 {rw(WS_REWARD.bronze)}</div>
+      </>}
+    </div>
+  )
+}
+
+/* ======================= 🐾 Pet scouting ======================= */
+const OB_IC = { scent: '👃', fly: '🪨', seal: '🧊', narrow: '🕳️', jump: '🕳️', water: '🌊', push: '🪨', bridge: '🌌' }
+const petName = (id) => (id === 'pet_fox' ? PET_DEFAULT.name : SHOP.find((x) => x.id === id)?.name || id)
+export function ScoutScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const tr = rpg.weekly?.scout, owned = rpg.weekly?.ownedPets || ['pet_fox'], f = rpg.farm || {}
+  const [pair, setPair] = useState([]), [step, setStep] = useState(-1)
+  if (!tr) return null
+  const need = Math.min(2, owned.length), done = f.scout?.id === tr.id
+  const res = done ? scoutRun(tr, f.scout.pair) : pair.length === need ? scoutRun(tr, pair) : null
+  const walkers = done ? f.scout.pair : pair
+  const toggle = (id) => setPair((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < need ? [...p, id] : p))
+  const go = async () => { for (let i = 0; i < 4; i++) { setStep(i); await sleep(650) } const x = rpg.scoutGo(pair); setStep(4); if (x) showToast(`ผ่าน ${x.n}/4 จุด${x.n ? ` ได้ ${rw({ items: x.haul })}` : ''}`) }
+  const at = step < 0 ? 0 : Math.min(step, 3)
+  return (
+    <div className="space-y-2" data-testid="pet-scout">
+      <div className="text-[11px] text-slate-600">สัปดาห์ละครั้ง · ส่งสัตว์เลี้ยง {need} ตัวไปตามเส้นทาง 4 จุด · แต่ละตัวผ่านอุปสรรคที่ถนัดได้ {SCOUT_USES} ครั้ง · ผ่านจุดละได้วัสดุ {SCOUT_PER} · ผ่านครบได้ {rw({ items: SCOUT_ALL })}</div>
+      <Stage bg="map_meadow" h={150} testid="scout-stage">
+        <div className="absolute left-[6%] right-[6%] bottom-10 border-t-4 border-dashed border-amber-100/70" />
+        {tr.obs.map((o, i) => {
+          const shown = done || step >= i, ok = res?.cleared?.[i]
+          return (
+            <div key={i} className="absolute flex flex-col items-center" style={{ left: `${16 + i * 21}%`, bottom: 36, transform: 'translateX(-50%)' }}>
+              <span className={`text-2xl ${shown && res ? (ok ? '' : 'grayscale') : ''}`}>{OB_IC[o]}</span>
+              <Ink className="text-[8px] whitespace-nowrap">{OBSTACLE[o]}</Ink>
+              {shown && res && (step >= i || done) && <span className="text-[14px] font-black" style={{ color: ok ? '#4ade80' : '#f43f5e', textShadow: '1px 1px 0 #000' }}>{ok ? '✓' : '✕'}</span>}
+            </div>)
+        })}
+        <div className="absolute bottom-1 flex gap-0.5 transition-all duration-500" style={{ left: `${done || step >= 4 ? 84 : 4 + at * 21}%` }}>{walkers.map((p) => <Actor key={p} who={p} size={30} />)}</div>
+        {done && <Ink className="absolute right-2 top-1 text-[11px]">ผ่าน {f.scout.n}/4 · {rw({ items: f.scout.haul }) || 'ไม่มีของ'}</Ink>}
+      </Stage>
+      {!done && <>
+        <div className="grid grid-cols-4 gap-1">{owned.map((id) => (
+          <button key={id} type="button" aria-pressed={pair.includes(id)} onClick={() => toggle(id)} data-testid={`scout-pet-${id}`}
+            className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pair.includes(id) ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`}>
+            <Actor who={id} size={30} /><b className="truncate w-full text-center">{petName(id)}</b><span>{OB_IC[PET_TALENT[id]]} {OBSTACLE[PET_TALENT[id]]}</span></button>))}</div>
+        {owned.length < 2 && <div className="text-[11px] text-amber-700">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ ตลาด → ร้านค้า)</div>}
+        <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pair.length === need ? 'ready' : ''}`} disabled={pair.length !== need || step >= 0} onClick={go} data-testid="scout-go">🐾 ออกสำรวจ{res ? ` (คาดว่าผ่าน ${res.n}/4)` : ''}</button>
+      </>}
+    </div>
+  )
+}
+
+/* ======================= 🏕️ Camp expedition ======================= */
+const HAZ_IC = { cliff: '🧗', beast: '🐗', fog: '🌫️', sick: '🤒' }
+export function CampExpeditionScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const t = rpg.weekly?.ce, f = rpg.farm || {}
+  const [picks, setPicks] = useState([['knight', 'std'], ['mage', 'std'], ['ranger', 'std']]), [reveal, setReveal] = useState(-1), [out, setOut] = useState(null)
+  if (!t) return null
+  const done = f.cexp?.id === t.id, dup = new Set(picks.map((p) => p[0])).size < 3
+  const set = (i, j, v) => setPicks((p) => p.map((x, k) => (k === i ? (j === 0 ? [v, x[1]] : [x[0], v]) : x)))
+  const go = async () => { const preview = ceRun(t, picks); setOut(preview); for (let i = 0; i < 3; i++) { setReveal(i); await sleep(800) } const r = rpg.campExpedition(picks); if (r) showToast(`คืบหน้า ${r.prog} · ${r.medal ? `เหรียญ${MEDAL_TH[r.medal]}` : 'ไม่ได้เหรียญ'}`) }
+  return (
+    <div className="space-y-2" data-testid="camp-expedition">
+      <div className="text-[11px] text-slate-600">สัปดาห์ละครั้ง · ระหว่างทางมี 3 เหตุการณ์ ส่งสมาชิกคนละเหตุการณ์และเลือกจังหวะ · คนที่ถนัดเรื่องนั้นมีโอกาสผ่านมากขึ้น +{Math.round(CE_FIT * 100)}%</div>
+      <Stage bg="ws_garden" h={130} testid="ce-stage">
+        <div className="absolute left-2 bottom-2 flex items-end"><img src="./sprites/camp_tent.png" alt="" width={56} height={56} style={{ imageRendering: 'pixelated' }} /><img src="./sprites/camp_fire.png" alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /></div>
+        {t.events.map((e, i) => {
+          const r = out?.res?.[i] || null, shown = reveal >= i && r
+          return (
+            <div key={i} className="absolute flex flex-col items-center" style={{ left: `${40 + i * 20}%`, bottom: 8, transform: 'translateX(-50%)' }}>
+              <span className="text-2xl">{HAZ_IC[e]}</span>
+              <div className={shown ? (r.ok ? 'lunge' : 'shake') : ''}><Actor who={MEM_SPRITE[picks[i][0]]} size={36} act={shown && r.ok ? 'atk' : 'idle'} /></div>
+              {shown && <Float key={`c${i}`} text={r.ok ? `+${CE_PACE[r.pace].p}` : `−${CE_PACE[r.pace].harm} สภาพ`} color={r.ok ? '#86efac' : '#fda4af'} style={{ left: '50%', top: 0 }} />}
+            </div>)
+        })}
+        {(done || reveal >= 2) && <Ink className="absolute right-2 top-1 text-[11px]">{done ? `คืบหน้า ${f.cexp.prog} ${f.cexp.medal ? MEDAL_IC[f.cexp.medal] : ''}` : out ? `คืบหน้า ${out.prog} ${out.medal ? MEDAL_IC[out.medal] : ''}` : ''}</Ink>}
+      </Stage>
+      {done ? <div className="text-[12px] text-emerald-700">สัปดาห์นี้คณะกลับมาแล้ว คืบหน้า {f.cexp.prog}{f.cexp.medal ? ` · เหรียญ${MEDAL_TH[f.cexp.medal]}` : ' · ไม่ได้เหรียญ'}</div> : <>
+        <div className="grid grid-cols-3 gap-1.5">{t.events.map((e, i) => (
+          <div key={i} className="px-inner p-1.5 text-[10px] space-y-1" data-testid={`ce-event-${i}`}>
+            <b>{HAZ_IC[e]} {CE_HAZ[e].name}</b><span className="block text-slate-500">ถนัด: {MEM[CE_HAZ[e].fit]}</span>
+            <div className="grid grid-cols-4 gap-0.5">{Object.keys(MEM).map((m) => (
+              <button key={m} type="button" aria-pressed={picks[i][0] === m} onClick={() => set(i, 0, m)} title={MEM[m]} className={`border ${picks[i][0] === m ? 'border-amber-500 bg-amber-100' : 'border-transparent'}`}><Actor who={MEM_SPRITE[m]} size={22} /></button>))}</div>
+            {Object.entries(CE_PACE).map(([k, p]) => (
+              <button key={k} type="button" aria-pressed={picks[i][1] === k} onClick={() => set(i, 1, k)} className={`w-full text-left px-1 border ${picks[i][1] === k ? 'border-sky-500 bg-sky-100 font-bold' : 'border-slate-200'}`}>
+                {p.name} +{p.p} · {Math.round(Math.min(0.97, p.chance + (CE_HAZ[e].fit === picks[i][0] ? CE_FIT : 0)) * 100)}%</button>))}
+          </div>))}</div>
+        {dup && <div className="text-[11px] text-rose-700">แต่ละคนไปได้เหตุการณ์เดียว</div>}
+        <button className="px-btn w-full justify-center !py-1.5 text-[12px] ready" disabled={dup || reveal >= 0} onClick={go} data-testid="ce-go">🏕️ ออกเดินทาง</button>
+        <div className="text-[10px] text-slate-500">🥇 คืบหน้า ≥7 และสภาพคณะ ≥4: {rw(CE_REWARD.gold)} · 🥈 ≥5: {rw(CE_REWARD.silver)} · 🥉 ≥3: {rw(CE_REWARD.bronze)}</div>
+      </>}
+    </div>
+  )
+}
