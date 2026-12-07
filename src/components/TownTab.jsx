@@ -1,3 +1,4 @@
+import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
 import ItemGrid, { DetailHead } from './ItemGrid'
 import { LoreBlock, LoreText } from './Lore'
@@ -202,14 +203,14 @@ export function TownSide({ rpg }) {
 }
 
 /** jump to a game tab (and sub-tab) */
-export const goGame = (tab, sub) => { const st = useStore.getState(); st.setUi({ rpgTab: tab, ...(sub ? { rpgSub: { ...(st.ui.rpgSub || {}), [tab]: sub } } : {}) }) }
+export const goGame = (tab, sub) => { const st = useStore.getState(); st.setUi(routePatch(tab, sub, st.ui.rpgSub || {})) } // gameRoutes.js: always a real tab + sub
 /** แลกเงิน FIAT → GOLD, shown in the ตลาด tab */
 export function ExchangeBox({ rpg }) {
   const showToast = useStore((s) => s.showToast)
   const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
   return <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
 }
-export default function TownTab({ rpg }) {
+export default function TownTab({ rpg, view }) {
   useEffect(() => { loadCycle().then(shareWithTown).catch(() => {}) }, [])
   const T = rpg.town
   const [decTab, setDecTab] = useState('basic')
@@ -218,17 +219,17 @@ export default function TownTab({ rpg }) {
   const [sel, setSel] = useState(null) // plot index | 'hall' | null
   const [full, setFull] = useState(false)
   const wide = useWide()
-  const [sub, setSub] = useState('over') // over = the street · in = ในเมือง (land level, buildings, NPCs, decor)
+  const sub = view || 'over' // game route town.<sub>: over (street, prosperity, festivals) · buildings (land level + plots) · npcs · decor · econ (shown under ภาพรวม → เศรษฐกิจ)
   const party = rpg.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)
   const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
 
   return (
     <div className="space-y-4">
-      <section className="px-card overflow-hidden">
+      {sub !== 'econ' && <section className="px-card overflow-hidden">
         <div className="p-3 flex items-center gap-2 flex-wrap">
           <div className="flex-1 min-w-0">
             <div className="font-bold">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-xs font-semibold text-slate-600">{T.land.name}</span></div>
-            <div className="text-[11px] text-slate-500">ถนนในเมือง เพื่อน ๆ และชาวเมืองเดินเล่นอยู่ · อาคารและของแต่งอยู่ในแท็บ “ในเมือง”</div>
+            <div className="text-[11px] text-slate-500">ถนนในเมือง เพื่อน ๆ และชาวเมืองเดินเล่นอยู่ · อาคาร NPC และของแต่งอยู่ในแท็บย่อย “อาคาร” “NPC และบริการ” “ตกแต่ง”</div>
           </div>
         </div>
         <div className="relative">
@@ -245,13 +246,8 @@ export default function TownTab({ rpg }) {
           <Stat icon={<Coins size={13} />} label="FIAT/วัน" v={`+${T.dailyFiat}`} />
           <Stat icon={<Sparkles size={13} />} label="ร่องรอยวันนี้" v={rpg.traces?.count || 0} />
         </div>
-      </section>
+      </section>}
 
-      <div className="flex gap-1.5" data-testid="town-subtabs">
-        {[['over', 'ถนน', 'em_basket'], ['in', 'ในเมือง', 'Hammer'], ['econ', 'เศรษฐกิจ', 'em_gold'], ['fest', 'เทศกาล', 'Sparkles']].map(([k, label, ic]) => (
-          <button key={k} onClick={() => setSub(k)} className={`px-tab flex-1 justify-center flex items-center gap-1 !px-1 ${sub === k ? 'on' : ''}`} data-testid={`town-sub-${k}`}><PxIcon name={ic} size={14} /> {label}{k === 'in' && rpg.landReady ? <span className="dot" /> : null}</button>
-        ))}
-      </div>
 
       {sub === 'over' && <>
       {!wide && <TownSide rpg={rpg} />}
@@ -276,10 +272,10 @@ export default function TownTab({ rpg }) {
       <ProsperityCard rpg={rpg} T={T} />
       </>}
 
-      {sub === 'fest' && <FestivalCalendar T={T} rpgEvent={rpg.world.event?.id || null} />}
+      {sub === 'over' && <FestivalCalendar T={T} rpgEvent={rpg.world.event?.id || null} />}
 
-      {sub === 'in' && <>
-      <LandCard rpg={rpg} T={T} ok={ok} />
+      {sub === 'buildings' && <LandCard rpg={rpg} T={T} ok={ok} />}
+      {sub === 'buildings' && <>
       <Section icon={Hammer} title={`BUILDINGS · อาคาร ${T.built.length}/${T.plotCount} แปลง`} right={<GuideBtn to="town.buildings" />}>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
           <button onClick={() => setSel('hall')} className="px-inner p-2 text-center hover:bg-teal-50" data-testid="plot-hall">
@@ -296,6 +292,8 @@ export default function TownTab({ rpg }) {
         <div className="text-[11px] text-slate-500 mt-2">เมืองตั้งอยู่ในหุบเขาตอนใต้ ทางเกวียนตะวันออกออกสู่ทุ่ง · แปลงเพิ่มเมื่อขยายศาลากลางและเมื่อระดับดินแดนสูงขึ้นตามมูลค่าสุทธิ</div>
       </Section>
 
+      </>}
+      {sub === 'npcs' && <>
       <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
         {!T.npcSlots && <div className="text-xs text-slate-500 mb-2">สร้าง <PxIcon name="Beer" size={13} /> โรงเตี๊ยมก่อน เพื่อมีที่พักให้ NPC ที่จ้างมา</div>}
         <ItemGrid testid="npc-grid" perPage={8} items={[
@@ -317,6 +315,8 @@ export default function TownTab({ rpg }) {
         }} />
       </Section>
 
+      </>}
+      {sub === 'decor' && <>
       <Section icon={Sparkles} title="DECOR · ตกแต่งเมือง">
         <div className="text-[11px] text-slate-500 mb-2">ของแต่งทุกชิ้นเพิ่มความสุขเมือง (สูงสุด 100%) · ติดตั้งแล้ว {T.decor.length} ชิ้น</div>
         <div className="flex gap-1.5 mb-2 flex-wrap" data-testid="decor-tabs">
@@ -535,7 +535,7 @@ function WorldStrip({ world, rank, bdayReady }) {
       {world.birthday?.week && (
         <div className="px-inner px-3 py-2 flex items-center gap-2 text-xs" style={{ background: 'linear-gradient(90deg, rgba(244,114,182,.18), rgba(167,139,250,.16))' }} data-testid="bday-banner">
           <span className="text-lg">🎂</span>
-          <div className="flex-1 min-w-0"><b>{world.birthday.isToday ? `สุขสันต์วันเกิดอายุ ${world.birthday.age}!` : `สัปดาห์วันเกิดอายุ ${world.birthday.age}`}</b> · ชาวเมืองจัดงานฉลองให้<div className="text-[10px] text-slate-500">{bdayReady ? 'รับชุดวันเกิดประจำปี + 1 GOLD ได้ที่แท็บสถานะ' : 'รับของขวัญปีนี้แล้ว 🎁'}</div></div>
+          <div className="flex-1 min-w-0"><b>{world.birthday.isToday ? `สุขสันต์วันเกิดอายุ ${world.birthday.age}!` : `สัปดาห์วันเกิดอายุ ${world.birthday.age}`}</b> · ชาวเมืองจัดงานฉลองให้<div className="text-[10px] text-slate-500">{bdayReady ? 'รับชุดวันเกิดประจำปี + 1 GOLD ได้ที่ ภาพรวม → ตัวตนของฉัน' : 'รับของขวัญปีนี้แล้ว 🎁'}</div></div>
         </div>
       )}
       {parts.length > 0 && <div className="text-[11px] text-slate-500 px-1 flex flex-wrap gap-x-3 gap-y-0.5">{parts.map((p, i) => <span key={i}><EmoText text={p} size={13} /></span>)}</div>}

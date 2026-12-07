@@ -1,13 +1,16 @@
 import { StatPointsCard } from '../components/PowerKit'
 import { weekKey } from '../lib/town'
 import EffectTags from '../components/EffectTags'
+import { GAME_TABS, GAME_SUBS, TAB_LABEL, resolveGameRoute, routePatch } from '../lib/gameRoutes'
+import { STATS, PT_MAX, ptsOf } from '../lib/combatStats'
+import { contractProgress } from '../lib/contracts'
 import { coreOpen, mapUnlocked } from '../lib/farm'
-import { MAP_BY_ID } from '../lib/farmData'
+import { MAP_BY_ID, MAPS } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
 import { useState } from 'react'
-import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem } from '../components/px'
+import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
 import { assetLabel, amcName, fundKind, FUND_KIND_TH, ASSET_TYPES } from '../lib/portfolio'
 import BattleScene from '../components/BattleScene'
@@ -61,41 +64,24 @@ function GearIcon({ slot, tier = 0, size = 40 }) {
   return <PxIcon name={`gr_${slot}${Math.max(0, Math.min(4, tier))}`} size={size} />
 }
 
-const TABS = [
-  { id: 'town', label: 'เมือง', icon: Castle },
-  { id: 'adv', label: 'ผจญภัย', icon: Swords },
-  { id: 'party', label: 'ปาร์ตี้', icon: Users },
-  { id: 'market', label: 'ตลาด', icon: Store },
-  { id: 'quests', label: 'เควสต์', icon: ScrollText },
-  { id: 'collection', label: 'คลังสะสม', icon: BookOpen },
-  { id: 'status', label: 'สถานะ', icon: Trophy },
-]
-/** each tab's sub-tabs (id, label); the first is the default */
-const SUBS = {
-  adv: [['hunt', 'ล่า'], ['camp', 'แคมป์'], ['map', 'แผนที่โลก'], ['log', 'บันทึกการผจญภัย']],
-  party: [['members', 'สมาชิก'], ['skills', 'สกิล'], ['gear', 'อุปกรณ์'], ['pets', 'สัตว์เลี้ยง & ทหารเงา']],
-  market: [['shop', 'ร้านค้า'], ['bag', 'กระเป๋า · ขายของ'], ['craft', 'ชาวเมืองประดิษฐ์'], ['stall', 'แผงตลาด'], ['exchange', 'แลกเงิน']],
-  quests: [['boss', 'บอส & เควสต์'], ['weekly', 'เควสรายสัปดาห์ & หีบวินัย']],
-  collection: [['dex', 'สมุดภาพ'], ['cards', 'การ์ด'], ['museum', 'พิพิธภัณฑ์'], ['story', 'เรื่องราว'], ['album', 'อัลบั้ม']],
-}
-/** the old tab ids (links, saved state) → new tab and sub-tab */
-const OLD_TABS = { farm: ['adv', 'hunt'], log: ['adv', 'log'], map: ['adv', 'map'], skills: ['party', 'skills'], gear: ['party', 'gear'], shop: ['market', 'shop'] }
+const TAB_ICON = { status: Trophy, adv: Swords, party: Users, town: Castle, market: Store, quests: ScrollText, collection: BookOpen }
+const TABS = GAME_TABS.map((id) => ({ id, label: TAB_LABEL[id], icon: TAB_ICON[id] }))
+const SUBS = GAME_SUBS
 
 export default function VaultRpg({ onAdd, go }) {
   const rpg = useRpg()
   const profile = useProfile()
   const privacy = useStore((s) => s.ui.privacy)
-  const rawTab = useStore((s) => s.ui.rpgTab) || 'town'
+  const rawTab = useStore((s) => s.ui.rpgTab)
   const rpgSub = useStore((s) => s.ui.rpgSub) || {}
   const setUi = useStore((s) => s.setUi)
-  const tab = OLD_TABS[rawTab]?.[0] || (TABS.some((t) => t.id === rawTab) ? rawTab : 'town')
-  const sub = (OLD_TABS[rawTab] && rawTab !== tab ? OLD_TABS[rawTab][1] : null) || rpgSub[tab] || SUBS[tab]?.[0][0]
-  const setSub = (k) => setUi({ rpgTab: tab, rpgSub: { ...rpgSub, [tab]: k } })
+  const { tab, sub } = resolveGameRoute(rawTab, rpgSub) // gameRoutes.js: old ids and saved sub-tabs keep working; a new player starts at ภาพรวม
+  const setSub = (k) => setUi(routePatch(tab, k, rpgSub))
   const { events, consume } = useBattleEvents(rpg)
   const [preview, setPreview] = useState(null)
-  const setTab = (t) => setUi({ rpgTab: t })
+  const setTab = (t) => setUi(routePatch(t, null, rpgSub))
   const dots = { market: SHOP.some((i) => !rpg.owned[i.id] && rpg.afford(rpg.shopPrice(i))), town: rpg.collectReady, quests: rpg.quests.some((q) => q.claimable) || rpg.chests.length > 0, adv: !!rpg.farm.away }
-  const subDots = { 'quests.weekly': rpg.chests.length > 0, 'market.shop': dots.market, 'adv.hunt': !!rpg.farm.away }
+  const subDots = { 'quests.daily': rpg.chests.length > 0, 'market.shop': dots.market, 'adv.hunt': !!rpg.farm.away, 'town.over': rpg.collectReady }
   const wide = useWide()
   const showGuide = useGuide((g) => g.show)
   const joined = rpg.party.filter((p) => p.joined).length
@@ -127,7 +113,7 @@ export default function VaultRpg({ onAdd, go }) {
           ) : tab === 'adv' && sub === 'hunt' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : <HuntBattleCard rpg={rpg} sceneOnly />}
           {tab === 'adv' && sub === 'camp' && wide && preview == null && <WorkGrid rpg={rpg} />}
           {events.length > 0 && tab !== 'quests' && preview == null && (
-            <button onClick={() => setTab('quests')} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
+            <button onClick={() => setUi(routePatch('quests', 'story', rpgSub))} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
           )}
           <section className="px-card overflow-hidden">
             <div className="p-3.5 flex items-center gap-3">
@@ -163,7 +149,7 @@ export default function VaultRpg({ onAdd, go }) {
               {SUBS[tab].map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab !text-xs ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`}>{label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}
             </div>
           )}
-          {tab === 'town' && <TownTab rpg={rpg} />}
+          {tab === 'town' && <TownTab rpg={rpg} view={sub} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
             {sub === 'hunt' && <Hunt rpg={rpg} />}
             {sub === 'camp' && <CampSub rpg={rpg} />}
@@ -174,7 +160,8 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'members' && <PartyTab rpg={rpg} />}
             {sub === 'skills' && <SkillsTab rpg={rpg} />}
             {sub === 'gear' && <GearTab rpg={rpg} />}
-            {sub === 'pets' && <div className="space-y-3">{rpg.growth?.pet && <PetCard rpg={rpg} />}<ShadowCard rpg={rpg} /></div>}
+            {sub === 'shadows' && <ShadowCard rpg={rpg} />}
+            {sub === 'pets' && <div className="space-y-3">{rpg.growth?.pet && <PetCard rpg={rpg} />}<ShopTab rpg={rpg} only="pet" /></div>}
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopTab rpg={rpg} />}
@@ -184,17 +171,20 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
           </>}
           {tab === 'quests' && <>
-            {sub === 'boss' && <QuestsTab rpg={rpg} onAdd={onAdd} />}
-            {sub === 'weekly' && <ChestsAndBoard rpg={rpg} />}
+            {sub === 'daily' && <div className="space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
+            {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /></div>}
+            {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
+            {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
           </>}
           {tab === 'collection' && <>
             {sub === 'dex' && <Dex rpg={rpg} />}
             {sub === 'cards' && <CardAlbum rpg={rpg} />}
             {sub === 'museum' && <Museum rpg={rpg} />}
-            {sub === 'story' && <Story rpg={rpg} />}
-            {sub === 'album' && <AlbumCard rpg={rpg} />}
+            {sub === 'appearance' && <ShopTab rpg={rpg} only="skin" ownedOnly />}
+            {sub === 'achievements' && <StatusTab rpg={rpg} go={go} view="achievements" />}
+            {sub === 'story' && <div className="space-y-4"><Story rpg={rpg} /><AlbumCard rpg={rpg} /></div>}
           </>}
-          {tab === 'status' && <StatusTab rpg={rpg} go={go} />}
+          {tab === 'status' && <StatusTab rpg={rpg} go={go} view={sub} />}
         </div>
       </div>
     </div>
@@ -452,17 +442,17 @@ function SkillsTab({ rpg }) {
 }
 
 /* ---------------- shop ---------------- */
-function ShopTab({ rpg }) {
+function ShopTab({ rpg, only, ownedOnly = false }) {
   const showToast = useStore((s) => s.showToast)
-  const types = [['pet', 'สัตว์เลี้ยง'], ['skin', 'ชุดฮีโร่']]
+  const types = [['pet', 'สัตว์เลี้ยง'], ['skin', 'ชุดฮีโร่']].filter(([t]) => !only || t === only)
   return (
     <div className="space-y-3">
-      <section className="px-card p-3.5 flex items-center gap-3">
+      {!ownedOnly && <section className="px-card p-3.5 flex items-center gap-3">
         <Portrait sprite="npc_merchant" size={48} />
         <div className="flex-1 text-sm"><b>พ่อค้าประจำหมู่บ้าน:</b> “ของจากคาราวานขายเป็น FIAT นะ ราคาเพิ่มตามเงินเฟ้อของเมืองจนถึงเพดาน ดูของที่ใช้กับแผนเดินทางก่อนเลือกได้เลย”{rpg.town.shopDiscount ? ` · ตลาดนัดลดให้ ${rpg.town.shopDiscount}%` : ''}</div>
         <div className="flex flex-col gap-1 shrink-0"><Wallet rpg={rpg} /></div>
-      </section>
-      <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('party', 'pets')} data-testid="shop-shadow-link">ทหารเงา (ซื้อด้วย GOLD + FIAT) อยู่ที่ ปาร์ตี้ → สัตว์เลี้ยง & ทหารเงา แตะเพื่อไป</button>
+      </section>}
+      {!only && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('party', 'shadows')} data-testid="shop-shadow-link">ทหารเงา (ซื้อด้วย GOLD + FIAT) อยู่ที่ ปาร์ตี้ → ทหารเงา แตะเพื่อไป</button>}
       {types.map(([type, label]) => (
         <Section key={type} icon={Store} title={label.toUpperCase()} right={type === 'skin' ? <span className="text-[10px] text-slate-500">ซื้อแล้วโบนัสติดตัวถาวร ใส่ชุดไหนก็ได้</span> : type === 'pet' ? <span className="text-[10px] text-slate-500">โตได้ 3 ร่างตามความสม่ำเสมอ</span> : null}>
           {type === 'skin' && rpg.town.skinPerk && Object.keys(rpg.town.skinPerk).length > 0 && <div className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1.5 mb-2" data-testid="skin-perks">โบนัสจากชุดที่มี: {Object.entries(rpg.town.skinPerk).map(([k, v]) => `${{ townPct: 'รายได้เมือง', habitPct: 'FIAT นิสัย', chestPct: 'หีบรายวัน', nospendPct: 'วันไม่ใช้เงิน', questPct: 'เควสต์', xpPct: 'XP', shopPct: 'ส่วนลดร้าน' }[k]} +${v}%`).join(' · ')}</div>}
@@ -477,7 +467,7 @@ function ShopTab({ rpg }) {
                 badge: owned ? null : <Price p={rpg.shopPrice(i)} rpg={rpg} />, price: rpg.shopPrice(i),
                 buy: () => { if (rpg.buy(i)) showToast(`ซื้อ “${i.name}” แล้ว!`) }, use: () => rpg.setEquip({ [type]: on ? null : i.id }) }
             }),
-          ].map((x) => ({ ...x, badge: x.badge ?? <span className="text-teal-700">{x.on ? 'ใช้อยู่' : 'มีแล้ว'}</span> }))} detail={(x, close) => (
+          ].filter((x) => !ownedOnly || x.owned !== false).map((x) => ({ ...x, badge: x.badge ?? <span className="text-teal-700">{x.on ? 'ใช้อยู่' : 'มีแล้ว'}</span> }))} detail={(x, close) => (
             <div className="space-y-2">
               <DetailHead art={x.big} lines={[x.desc]} />
               {x.owned ? <button className={`w-full py-2 text-sm font-semibold border-2 border-slate-800 ${x.on ? 'bg-teal-500 text-white' : 'bg-white'}`} onClick={() => { x.use(); close() }}>{x.on ? (x.id === 'rank' || x.id === 'pet_fox' ? 'ใช้อยู่ ✓' : 'ใช้อยู่ ✓ · แตะเพื่อถอด') : 'ใช้'}</button>
@@ -541,17 +531,17 @@ function MapTab({ rpg, onPreview, privacy }) {
 }
 
 /* ---------------- bosses + quests ---------------- */
-function QuestsTab({ rpg, onAdd }) {
-  const groups = ['รายวัน', 'รายสัปดาห์', 'รายเดือน', 'เควสต์หลัก']
-  const [qTab, setQTab] = useState(null)
-  const qTabNow = qTab || groups.find((g) => rpg.quests.some((q) => q.tier === g && q.claimable)) || groups.find((g) => rpg.quests.some((q) => q.tier === g && !q.done)) || groups[0]
+/** เควสต์ → one of รายวัน / รายสัปดาห์ / รายเดือน / เนื้อเรื่อง (view); the quest list shows that period only */
+const QUEST_TIER = { daily: 'รายวัน', weekly: 'รายสัปดาห์', monthly: 'รายเดือน', story: 'เควสต์หลัก' }
+function QuestsTab({ rpg, onAdd, view = 'story' }) {
+  const qTabNow = QUEST_TIER[view] || 'เควสต์หลัก'
   return (
     <div className="space-y-4">
-      <DebtDue bosses={rpg.bosses} onAdd={onAdd} />
-      <ActCard rpg={rpg} />
-      <MonthBossCard rpg={rpg} />
-      <RankCard rpg={rpg} />
-      <Section icon={Swords} title="BOSS · หนี้และเป้าหมาย">
+      {view === 'story' && <DebtDue bosses={rpg.bosses} onAdd={onAdd} />}
+      {view === 'story' && <ActCard rpg={rpg} />}
+      {view === 'monthly' && <MonthBossCard rpg={rpg} />}
+      {view === 'monthly' && <RankCard rpg={rpg} />}
+      {view === 'story' && <Section icon={Swords} title="BOSS · หนี้และเป้าหมาย">
         {rpg.bosses.length === 0 ? (
           <div className="text-sm text-slate-500 py-2">ยังไม่มีบอส ตั้งเป้าหมายการออมในหน้าแผน บอสเงินกู้มาจากยอดเงินกู้ในหน้า “เงิน” ส่วนบอสบัตรจะโผล่เฉพาะเมื่อบิลบัตรเลยกำหนดชำระ</div>
         ) : (
@@ -574,14 +564,14 @@ function QuestsTab({ rpg, onAdd }) {
             ))}
           </div>
         )}
-      </Section>
-      <Section icon={ScrollText} title="QUESTS · เควสต์">
-        <div className="flex gap-1.5 mb-2 flex-wrap" data-testid="quest-tabs">
-          {groups.map((gname) => { const qs = rpg.quests.filter((q) => q.tier === gname), d = qs.filter((q) => q.done).length, c = qs.some((q) => q.claimable)
-            return <button key={gname} onClick={() => setQTab(gname)} className={`px-tab ${qTabNow === gname ? 'on' : ''}`}>{gname} <span className="opacity-70">{d}/{qs.length}</span>{c && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-rose-500 align-middle" />}</button> })}
+      </Section>}
+      <Section icon={ScrollText} title={`QUESTS · เควสต์${qTabNow === 'เควสต์หลัก' ? 'หลัก' : qTabNow}`}>
+        <div className="hidden" data-testid="quest-tabs">
+          {[qTabNow].map((gname) => { const qs = rpg.quests.filter((q) => q.tier === gname), d = qs.filter((q) => q.done).length, c = qs.some((q) => q.claimable)
+            return <button key={gname} className={`px-tab ${qTabNow === gname ? 'on' : ''}`}>{gname} <span className="opacity-70">{d}/{qs.length}</span>{c && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-rose-500 align-middle" />}</button> })}
         </div>
         <div className="space-y-4">
-          {groups.filter((gname) => gname === qTabNow).map((gname) => (
+          {[qTabNow].map((gname) => (
             <div key={gname}>
               <div className="space-y-1.5">
                 {rpg.quests.filter((q) => q.tier === gname).map((q) => (
@@ -666,17 +656,18 @@ function Achievements({ list }) {
 }
 
 /* ---------------- status: stats, inventory, achievements, xp ---------------- */
-const STATUS_TABS = [['life', 'ค่าพลัง'], ['ach', 'ถ้วยรางวัล'], ['inv', 'คลังสมบัติ'], ['me', 'วันเกิด · เลเวล']]
-function StatusTab({ rpg, go }) {
+/** ภาพรวม: วันนี้ (today) · ตัวตนของฉัน (identity) · เศรษฐกิจ (economy); ความสำเร็จ is shown under คลังสะสม */
+function StatusTab({ rpg, go, view = 'today' }) {
   const unlocked = rpg.achievements.filter((a) => a.unlockedAt || a.ready).length
-  const [st, setSt] = useState('life')
+  const show = (k) => (view === 'identity' ? ['life', 'me', 'inv'].includes(k) : view === 'achievements' ? k === 'ach' : false)
+  if (view === 'today') return <TodayCard rpg={rpg} />
+  if (view === 'economy') return <div className="space-y-4" data-testid="status-economy"><TownTab rpg={rpg} view="econ" /></div>
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="tablist" data-testid="status-tabs">{STATUS_TABS.map(([id, label]) => (
-        <button key={id} type="button" role="tab" aria-selected={st === id} onClick={() => setSt(id)} className={`px-tab !text-xs ${st === id ? 'on' : ''}`} data-testid={`status-tab-${id}`}>{label}{id === 'ach' && <span className="ml-1 text-[10px] opacity-70">{unlocked}/{rpg.achievements.length}</span>}{id === 'ach' && rpg.achievements.some((a) => a.ready && !a.unlockedAt) && <span className="dot" />}</button>))}</div>
-      {st === 'me' && <BirthdayCard rpg={rpg} />}
-      {st === 'life' && <LifeStatsCard rpg={rpg} />}
-      {st === 'inv' && <Section icon={Backpack} title="INVENTORY · คลังสมบัติ" right={<span className="px-font text-[9px] text-slate-500">{rpg.inventory.length} ITEMS</span>}>
+    <div className="space-y-4" data-testid={`status-${view}`}>
+      {view === 'identity' && <RankCard rpg={rpg} />}
+      {show('me') && <BirthdayCard rpg={rpg} />}
+      {show('life') && <LifeStatsCard rpg={rpg} />}
+      {show('inv') && <Section icon={Backpack} title="INVENTORY · คลังสมบัติ" right={<span className="px-font text-[9px] text-slate-500">{rpg.inventory.length} ITEMS</span>}>
         <EffectTags look note="พอร์ตลงทุนจริงของคุณ · แหวนขึ้นขั้นจากเงินที่ส่งลงทุนสะสม ไม่ใช่ราคาตลาด" />
         <div className="grid grid-cols-4 gap-2">
           <div className="px-inner p-1.5 text-center" title="เงินสดรอลงทุน">
@@ -696,11 +687,11 @@ function StatusTab({ rpg, go }) {
           ))}
         </div>
       </Section>}
-      {st === 'ach' && <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
+      {show('ach') && <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
         <EffectTags town note="ถ้วยนิสัย/เงิน/ปริญญาให้ XP, FIAT, GOLD · ถ้วยชีวิตจริงให้ FIAT + แต้มสกิล · ถ้วยเกมเป็นเกียรติยศ" />
         <Achievements list={rpg.achievements} />
       </Section>}
-      {st === 'me' && <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">
+      {show('me') && <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">
         <div className="space-y-1.5" data-testid="member-levels">
           {rpg.party.map((p) => (
             <div key={p.id} className={`flex items-center gap-2 text-xs ${p.joined ? '' : 'opacity-50'}`}>
@@ -736,3 +727,44 @@ function RankCard({ rpg }) {
 
 // Presentation panels are also used by the isolated UI checks.
 export { PartyTab, PetCard, GearList, SkillsTab, ShopTab, MapTab }
+
+/** ภาพรวม → วันนี้: the team's state and only the things that can be done now, each a link to its screen */
+function TodayCard({ rpg }) {
+  const go = (tab, sub) => useStore.getState().setUi(routePatch(tab, sub, useStore.getState().ui.rpgSub || {}))
+  const statLeft = rpg.party.filter((p) => p.joined || p.id === 'knight').reduce((t, p) => t + Math.max(0, ptsOf(p.lv || 1) - STATS.reduce((u, k) => u + Math.min(PT_MAX, rpg.farm.statPts?.[p.id]?.[k] || 0), 0)), 0)
+  const c = rpg.farm.contract, cDone = c && contractProgress(c, rpg.farm) >= c.n
+  const ready = [
+    rpg.chests.length > 0 && ['หีบวินัยรอเปิด', rpg.chests.length, 'quests', 'daily'],
+    rpg.quests.some((q) => q.claimable) && ['เควสต์รับรางวัลได้', rpg.quests.filter((q) => q.claimable).length, 'quests', rpg.quests.find((q) => q.claimable)?.tier === 'รายวัน' ? 'daily' : rpg.quests.find((q) => q.claimable)?.tier === 'รายสัปดาห์' ? 'weekly' : rpg.quests.find((q) => q.claimable)?.tier === 'รายเดือน' ? 'monthly' : 'story'],
+    rpg.collectReady && ['รายได้เมืองรอเก็บ', '', 'town', 'over'],
+    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสรายสัปดาห์ได้', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly'],
+    cDone && ['สัญญากิลด์ส่งได้', '', 'quests', 'weekly'],
+    statLeft > 0 && ['แต้มค่าสถานะยังไม่ได้ลง', statLeft, 'party', 'members'],
+    rpg.skillPts > 0 && ['แต้มสกิลยังไม่ได้ใช้', rpg.skillPts, 'party', 'skills'],
+    !!rpg.farm.away && ['สรุปการล่าตอนไม่อยู่', '', 'adv', 'hunt'],
+  ].filter(Boolean)
+  const next = MAPS.find((m) => m.unlock.level && m.unlock.level > rpg.level)
+  return (
+    <div className="space-y-3" data-testid="status-today">
+      <Section icon={Swords} title="TEAM · ทีมวันนี้">
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <button className="px-inner p-2 text-left" onClick={() => go('adv', 'hunt')}><div className="text-slate-500">พลังทีม</div><b className="num text-base">{rpg.power.toLocaleString()}</b></button>
+          <button className="px-inner p-2 text-left" onClick={() => go('adv', 'hunt')}><div className="text-slate-500">พลังกายวันนี้</div><b className="num text-base">{rpg.staminaDaily}</b> <span className="text-slate-500">· คลังชั่วโมง {rpg.staminaBank}{rpg.camp?.sup ? ` · เสบียง ${rpg.camp.sup}` : ''}</span></button>
+          <div className="px-inner p-2"><div className="text-slate-500">มานาวันนี้</div><b className="num text-base">{rpg.manaLeft}</b></div>
+          <button className="px-inner p-2 text-left" onClick={() => go('adv', 'camp')}><div className="text-slate-500">แคมป์</div><b>{rpg.camp?.on ? 'ตั้งแคมป์อยู่' : 'ออกล่าอยู่'}</b></button>
+        </div>
+      </Section>
+      <Section icon={Gift} title="READY · พร้อมทำตอนนี้">
+        {ready.length ? <div className="space-y-1.5">{ready.map(([label, n, t, s]) => (
+          <button key={label} className="px-inner w-full p-2 flex items-center justify-between text-sm text-left" onClick={() => go(t, s)} data-testid="today-ready">
+            <span>{label}{n !== '' ? <b className="ml-1 num">{n}</b> : null}</span><span className="text-[11px] text-slate-500">{TAB_LABEL[t]} →</span>
+          </button>
+        ))}</div> : <div className="text-sm text-slate-500">ตอนนี้ไม่มีอะไรรอ ทีมล่าเองอยู่ ทำกิจวัตรและบันทึกบัญชีเพื่อเติมพลังกาย</div>}
+      </Section>
+      {next && <Section icon={MapPin} title="NEXT · เป้าถัดไป">
+        <div className="text-sm">เปิดแผนที่ <b>{next.name}</b> ที่เลเวล {next.unlock.level} (ตอนนี้ {rpg.level})</div>
+        <div className="px-xp mt-1.5"><div style={{ width: `${Math.min(100, (rpg.level / next.unlock.level) * 100)}%` }} /></div>
+      </Section>}
+    </div>
+  )
+}
