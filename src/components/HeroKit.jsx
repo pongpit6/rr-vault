@@ -14,6 +14,7 @@ import { OUTFITS, rangeStats, bdaySkin, FREEDOM_STEPS } from '../lib/hero'
 import { addDays } from '../lib/habits'
 import { netWorthSeries } from '../lib/plan'
 import { todayISO, shiftMonth } from '../lib/format'
+import { monthsText } from '../lib/waterfall'
 
 function Section({ icon: I, title, right, children, testid }) {
   return (
@@ -78,7 +79,7 @@ export function HeroCard({ rpg }) {
         <div className={`mt-2 px-inner p-2.5 text-xs flex items-start gap-2 ${rpg.fin.phase >= 3 ? 'bg-emerald-50' : ''}`} data-testid="hero-phase">
           <PxIcon name={`ph_${rpg.fin.phase}`} size={28} />
           <div className="flex-1">
-            <div><b>Phase ความมั่นคง {rpg.fin.phase} · {rpg.fin.P.name}</b> <span className="text-slate-500">· เงินสำรอง {rpg.fin.months >= 99 ? 'เต็ม' : rpg.fin.months.toFixed(1)}/{rpg.fin.target} เดือน</span></div>
+            <div><b>Phase ความมั่นคง {rpg.fin.phase} · {rpg.fin.P.name}</b> <span className="text-slate-500">· เงินสำรอง {monthsText(rpg.fin)}/{rpg.fin.target} เดือน</span></div>
             <div className="text-slate-500">มาจากเงินจริง: Phase ขึ้นลงตามเงินสำรองฉุกเฉิน · เกราะขึ้นขั้นที่ 1 / 3 / 6 / 12 เดือน</div>
             <div className={`mt-1 font-semibold ${rpg.fin.phase > 1 ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="hero-phase-effect">{rpg.fin.phase > 1 ? `ผลตอนนี้: พลังกายรายวัน +${PHASE_STAMINA[rpg.fin.phase]}` : `ถึง Phase 2 (สำรอง 1 เดือน) ได้พลังกายรายวัน +${PHASE_STAMINA[2]} · Phase 3 +${PHASE_STAMINA[3]} · Phase 4 +${PHASE_STAMINA[4]}`}</div>
           </div>

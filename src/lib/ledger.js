@@ -41,7 +41,7 @@ export function postingsOf(t, accById, settings) {
       const p = [{ acc: t.account, amt: -a }, { acc: t.to, amt: a }]
       // an installment billed onto a credit card is new card debt: set the same amount aside, like card spending
       if (t.earmark && accById[t.account]?.type === 'credit') {
-        const from = settings?.earmarkFrom, reserve = settings?.allocation?.targets?.reserve
+        const from = t.earmarkFrom || settings?.earmarkFrom, reserve = settings?.allocation?.targets?.reserve
         if (from && reserve && accById[from] && accById[reserve] && from !== reserve) p.push({ acc: from, amt: -a }, { acc: reserve, amt: a })
       }
       return p
@@ -139,8 +139,8 @@ export function summarize(accounts, bal, recv = null) {
   let assets = 0, debts = 0
   const byType = {}
   for (const a of accounts) {
-    if (a.archived) continue
     const b = bal[a.id] || 0
+    if (a.archived && Math.abs(b) < 0.005) continue // an archived wallet that still holds money (or owes it) keeps counting, so net worth never jumps
     byType[a.type] = round2((byType[a.type] || 0) + b)
     if (ACCOUNT_TYPES[a.type]?.asset) assets += b
     else debts += -b

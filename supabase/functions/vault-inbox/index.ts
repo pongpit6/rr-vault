@@ -3,7 +3,7 @@
 // Auth: personal token (?t=... or x-vault-token header), stored hashed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { parseKplus, guessCategory } from "./kplus.js";
+import { parseKplus, guessCategory, matchManual } from "./kplus.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   if (source === "email") {
     const res = await fromEmail(sb, tok.user_id, title, text, mailId);
     await sb.from("vault_tokens").update({ last_used_at: new Date().toISOString() }).eq("token_hash", await hex(token));
-    return json(res, res.ok ? 200 : 500);
+    return json(res, res.ok ? 200 : (res as { paused?: boolean }).paused ? 503 : 500);
   }
   const msg = [title, text].map((x) => String(x || "").trim()).filter(Boolean).join(" | ").slice(0, 1500);
   if (!/\d/.test(msg)) return json({ ok: true, ignored: "no numbers" });
@@ -72,7 +72,7 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
 
   const st = (await rows(sb.from("vault_items").select("data").eq("user_id", uid).eq("id", "settings").limit(1)))[0]?.data || {};
   const cfg = st.emailAuto || {};
-  if (cfg.off) return { ok: true, ignored: "paused" };
+  if (cfg.off) return { ok: false, paused: true, error: "paused" }; // not 200: the Gmail script keeps the email and sends it again after resuming (within its 3-day window)
   const account = cfg.account || "acc-cash";
   const total = Math.round((p.amount + (p.fee || 0)) * 100) / 100;
   const kind = p.income ? "income" : "expense";
@@ -83,8 +83,10 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
   const cands = (await rows(sb.from("vault_items").select("id,data").eq("user_id", uid).eq("kind", "txn").eq("deleted", false)
     .eq("data->>account", account).in("data->>date", near)))
     .filter((r: any) => !r.data.ref && r.data.kind === kind && Math.abs(Number(r.data.amount) - total) < 0.005);
-  if (cands.length) {
-    const best = cands.sort((a: any, b: any) => Math.abs(Date.parse(a.data.date) - d.getTime()) - Math.abs(Date.parse(b.data.date) - d.getTime()))[0];
+  cands.sort((a: any, b: any) => Math.abs(Date.parse(a.data.date) - d.getTime()) - Math.abs(Date.parse(b.data.date) - d.getTime()));
+  const m = matchManual(cands, p.payee);
+  if (m.action === "attach") {
+    const best = cands[0];
     const { error } = await sb.from("vault_items").update({ data: { ...best.data, ...extra }, rev: Date.now() }).eq("user_id", uid).eq("id", best.id);
     return error ? { ok: false, error: error.message } : { ok: true, matched: best.id };
   }
@@ -93,6 +95,7 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
   const data = {
     id, date: p.date, kind, amount: total, account, category, note: p.payee || (p.type === "promptpay" ? "โอนพร้อมเพย์" : "K PLUS"),
     counterparty: p.payee || null, fee: p.fee || 0, ...extra, createdAt: new Date().toISOString(),
+    ...(m.action === "review" ? { review: { maybe: m.maybe } } : {}), // same amount as an entry typed by hand: the owner decides in the app
   };
   const { error } = await sb.from("vault_items").upsert(
     { user_id: uid, id, kind: "txn", data, rev: Date.now(), deleted: false },

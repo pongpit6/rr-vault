@@ -82,7 +82,7 @@ export function computePortfolio(assets, txns, quotes) {
   const fxNow = fxUSDTHB(quotes)
   const trades = txns.filter((t) => t.kind === 'trade').sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')))
   const byAsset = {}
-  for (const a of assets) byAsset[a.id] = { asset: a, lots: [], realized: 0, sells: [] }
+  for (const a of assets) byAsset[a.id] = { asset: a, lots: [], realized: 0, sells: [], oversold: 0 }
 
   for (const t of trades) {
     const h = byAsset[t.assetId]; if (!h) continue
@@ -98,9 +98,14 @@ export function computePortfolio(assets, txns, quotes) {
         costOut += (l.costTHB * take) / l.qty
         l.qtyOpen = Math.round((l.qtyOpen - take) * 1e10) / 1e10; q -= take
       }
-      const pnl = round2(Number(t.amount) - costOut)
+      // selling more than was held at that date (a back-dated sale, or a buy deleted later): only the part that was held has a cost;
+      // the rest is flagged and not counted as profit
+      const short = q > 1e-9 ? q : 0
+      const matched = short ? Number(t.amount) * (Number(t.qty) - short) / Number(t.qty) : Number(t.amount)
+      const pnl = round2(matched - costOut)
+      if (short) h.oversold = Math.round((h.oversold + short) * 1e8) / 1e8
       h.realized = round2(h.realized + pnl)
-      h.sells.push({ txn: t, pnl })
+      h.sells.push({ txn: t, pnl, ...(short ? { oversold: short } : {}) })
     }
   }
 
@@ -112,7 +117,8 @@ export function computePortfolio(assets, txns, quotes) {
     const p = assetPrice(a, quotes)
     const chg = assetChange(a, quotes)
     const mult = a.type === 'derivative' ? Number(a.multiplier) || 1 : 1
-    let hv = 0, hc = 0, qty = 0
+    let hv = 0, hc = 0, qty = 0, dayDeriv = 0
+    const prevP = p != null && chg != null ? p / (1 + chg / 100) : null
     const lots = h.lots.map((l) => {
       const frac = l.qtyOpen / l.qty
       const ccyFx = ccyFxLive ?? l.fx
@@ -124,6 +130,7 @@ export function computePortfolio(assets, txns, quotes) {
         const pnlQ = p != null ? (p - l.price) * l.qtyOpen * mult * sign : 0
         v = c + pnlQ * ccyFx
         pricePnl = pnlQ * l.fx; fxPnl = pnlQ * (ccyFx - l.fx)
+        if (prevP != null) dayDeriv += (p - prevP) * l.qtyOpen * mult * sign * ccyFx // today's move on the contracts, not on the margin
       } else {
         v = p != null ? l.qtyOpen * p * ccyFx : c
         pricePnl = p != null ? l.qtyOpen * (p - l.price) * l.fx : 0
@@ -138,10 +145,10 @@ export function computePortfolio(assets, txns, quotes) {
     holdings.push({
       asset: a, qty: Math.round(qty * 1e8) / 1e8, price: p, changePct: chg, avgPrice,
       value: round2(hv), cost: round2(hc), pnl: round2(hv - hc), pnlPct: hc > 0 ? (hv - hc) / hc : 0,
-      realized: h.realized, lots: lots.reverse(), sells: h.sells, live: !!quotes[a.symbol]?.live,
+      realized: h.realized, lots: lots.reverse(), sells: h.sells, live: !!quotes[a.symbol]?.live, ...(h.oversold ? { oversold: h.oversold } : {}),
     })
     value += hv; cost += hc; realized += h.realized
-    if (qty > 0) dayPnl += hv - prevValue
+    if (qty > 0) dayPnl += a.type === 'derivative' ? dayDeriv : hv - prevValue
   }
   holdings.sort((x, y) => y.value - x.value)
   const byType = {}
@@ -151,6 +158,14 @@ export function computePortfolio(assets, txns, quotes) {
     realized: round2(realized), dayPnl: round2(dayPnl), byType, fx: fxNow,
     open: holdings.filter((h) => h.qty > 0),
   }
+}
+
+/** qty held of one asset after each trade, in date order; returns the lowest point (below 0 = sold more than was held) */
+export function lowestHolding(txns, assetId) {
+  let q = 0, low = Infinity
+  const list = txns.filter((t) => t.kind === 'trade' && t.assetId === assetId).sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')))
+  for (const t of list) { q = Math.round((q + (t.side === 'buy' ? 1 : -1) * Number(t.qty)) * 1e8) / 1e8; low = Math.min(low, q) }
+  return list.length ? low : 0
 }
 
 export function symbolsToPoll(assets) {

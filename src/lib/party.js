@@ -6,6 +6,7 @@ import { freeSkin } from './hero'
 import { levelFromXp, xpAt } from './levels'
 import { SKIN_PERK } from './town'
 import { money, round2, todayISO } from './format'
+import { monthsText } from './waterfall'
 
 /* ---------------- party ---------------- */
 export const MEMBERS = [
@@ -279,7 +280,7 @@ export function statusLines(rpg) {
   const mad = rpg.bosses.find((b) => b.active && b.overdue)
   if (mad) L.push(`🐉 ${mad.name}คลั่ง! บิล${mad.accName}เลยกำหนด — จ่ายด่วนเพื่อสงบมัน`)
   if (boss) L.push(`🐉 ${boss.name}ยังเหลือพลัง — ชำระ${boss.accName}เพื่อให้ฮีโร่ฟัน${boss.account?.type === 'credit' ? ' (รูดบัตรเพิ่ม = มันฟื้นเลือด)' : ''}`)
-  if (rpg.fin) L.push(`🛡 Phase ${rpg.fin.phase} · ${rpg.fin.P.name} — เงินสำรอง ${rpg.fin.months >= 99 ? 'เต็ม' : rpg.fin.months.toFixed(1)}/${rpg.fin.target} เดือน`)
+  if (rpg.fin) L.push(`🛡 Phase ${rpg.fin.phase} · ${rpg.fin.P.name} — เงินสำรอง ${monthsText(rpg.fin)}/${rpg.fin.target} เดือน`)
   else L.push('🟢 ไม่มีบอสหนี้ ปาร์ตี้กำลังฝึกซ้อมกับสไลม์')
   const waiting = rpg.party.find((p) => !p.joined)
   if (waiting) L.push(`👤 ${waiting.name} (${waiting.role}) รอเข้าปาร์ตี้: ${waiting.join}`)
