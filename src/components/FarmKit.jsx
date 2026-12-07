@@ -206,11 +206,11 @@ export function Hunt({ rpg }) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {MAPS.map((m) => {
             const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier })
-            const on = maps.includes(m), rate = Math.round(mapWinRate(m, rpg.power, fx) * 100)
+            const on = maps.includes(m), rate = Math.round(mapWinRate(m, rpg.power, fx) * 100), pe = Math.round(winChance(rpg.power, eliteOf(m), fx) * 100), pb = Math.round(winChance(rpg.power, bossOf(m), fx) * 100) // W18: normal average vs elite vs boss
             return (
               <button key={m.id} disabled={!u.ok} onClick={() => rpg.setFarm({ map: m.id, mapMode: 'pick' })} className={`px-inner p-2 text-left ${on ? 'ring-2 ring-emerald-500' : ''} ${u.ok ? '' : 'opacity-50'}`} data-testid={`map-${m.id}`}>
                 <div className="text-sm font-semibold"><Emo e={m.emoji} size={16} /> {m.name}</div>
-                <div className="text-[10px] text-slate-500">{u.ok ? `โอกาสชนะ ~${rate}% · ล่าแล้ว ${f.kills[m.id] || 0}` : <><Lock size={10} /> ปลดล็อก: {u.why}</>}</div>
+                <div className="text-[10px] text-slate-500">{u.ok ? <>ชนะเฉลี่ยมอนทั่วไป ~{rate}% · หัวหน้า {pe}% · บอส {pb}%<br />ล่าแล้ว {f.kills[m.id] || 0} (รวมโบนัสที่ใช้อยู่ตอนนี้)</> : <><Lock size={10} /> ปลดล็อก: {u.why}</>}</div>
               </button>
             )
           })}
@@ -1148,14 +1148,14 @@ export function ShadowCard({ rpg }) {
         const has = !!own[x.id], on = worn.includes(x.id)
         return { id: x.id, x, has, on, owned: has, testid: `shadow-${x.id}`, name: x.name,
           art: <div style={{ filter: has ? 'drop-shadow(0 0 3px rgba(124,58,237,.9))' : 'none' }}><Portrait sprite={x.id} size={40} dim={!has} /></div>,
-          badge: has ? <span className="text-violet-700">{on ? 'ออกรบ' : 'มีแล้ว'}</span> : x.deg ? <span className="text-violet-700">ปริญญาตรี</span> : <span className="text-amber-700">{x.gold} GOLD</span> }
+          badge: has ? <span className="text-violet-700">{on ? 'ออกรบ' : 'มีแล้ว'}</span> : x.deg ? <span className="text-violet-700">ปริญญาตรี</span> : <span className="text-amber-700">{x.gold} GOLD + {x.fiat.toLocaleString()}</span> }
       })} detail={({ x, has, on }, close) => (
         <div className="space-y-2">
           <DetailHead art={<div style={{ filter: has ? 'drop-shadow(0 0 4px rgba(124,58,237,.9))' : 'none' }}><Portrait sprite={x.id} size={64} dim={!has} /></div>} lines={[
             <b key="t" className="text-sm">{x.text}</b>, has ? (on ? 'กำลังออกรบ' : 'อยู่ในทีม พักอยู่') : x.deg ? `ได้ฟรีเมื่อได้ปริญญาตรีภาษา${LANG_TH[x.deg]} (ไม่ขาย)` : `ราคา ${x.gold} GOLD + ${x.fiat.toLocaleString()} FIAT`,
           ]} />
           {has ? <button className="px-btn w-full justify-center" onClick={() => { if (!rpg.wearShadow(x.id)) showToast('ช่องเต็มแล้ว'); else close() }}>{on ? 'ให้พัก' : 'ส่งออกรบ'}</button>
-            : !x.deg && <button className="px-btn w-full justify-center" disabled={rpg.gold < x.gold || rpg.fiat < x.fiat} onClick={() => { showToast(rpg.buyShadow(x.id) ? `${x.name} เข้าร่วมทีม` : 'GOLD หรือ FIAT ไม่พอ'); close() }}>ซื้อ {x.gold} GOLD + {x.fiat.toLocaleString()} FIAT</button>}
+            : !x.deg && <button className="px-btn w-full justify-center" disabled={rpg.gold < x.gold || rpg.fiat < x.fiat} onClick={() => { showToast(rpg.buyShadow(x.id) ? `${x.name} เข้าร่วมทีม` : 'GOLD หรือ FIAT ไม่พอ'); close() }}>ซื้อ {x.gold} GOLD + {x.fiat.toLocaleString()} FIAT{(rpg.gold < x.gold || rpg.fiat < x.fiat) ? ` · ขาด ${[rpg.gold < x.gold && `${x.gold - rpg.gold} GOLD`, rpg.fiat < x.fiat && `${(x.fiat - rpg.fiat).toLocaleString()} FIAT`].filter(Boolean).join(' + ')}` : ''}</button>}
           {has && !x.deg && <ShadowTrainBox rpg={rpg} id={x.id} />}
           {has && !x.deg && <FrontBox rpg={rpg} id={x.id} />}
           <LoreBlock category="shadows" id={x.id} />

@@ -8,6 +8,7 @@ import { Avatar, Money, IconBadge, Empty, Button } from '../components/ui'
 import TxnRow from '../components/TxnRow'
 import { SubLogo, AssetLogo } from '../components/Logos'
 import { useRpg } from '../lib/rpg'
+import { GameSummaryStrip } from '../components/GameSummary'
 
 import { TownHomeCard } from '../components/TownTab'
 import { HabitsToday } from '../components/HabitKit'
@@ -221,6 +222,7 @@ export default function Home({ onAdd, onEdit, go }) {
             <ChevronRight size={20} className="text-slate-300 shrink-0" />
           </button>
 
+          <GameSummaryStrip rpg={rpg} onOpen={() => go('vault')} />
           <FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} />
           <DebtDue bosses={rpg.bosses} onAdd={onAdd} compact />
           <DcaCard onTrade={onEdit} />

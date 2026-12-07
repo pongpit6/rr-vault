@@ -146,6 +146,16 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
             สุ่มออฟชั่น · เศษ {rc.shards} + {rc.fiat} FIAT
           </Button>
         </div>
+        {!worn && target && (() => { // W21: compare with what the wearer has in that slot now
+          const cur = slotsFor(base.kind).map((sl) => rpg.eq.worn?.[target]?.[sl]).map((u) => rpg.eq.bag.find((x) => x.u === u)).find(Boolean)
+          if (!cur) return <div className="px-inner p-2 text-[11px] text-emerald-700" data-testid="eq-compare">ช่องนี้ของ{rpg.party.find((p) => p.id === target)?.name}ยังว่าง ใส่แล้วพลัง +{powerOf(it)}</div>
+          const d = powerOf(it) - powerOf(cur), opt = (x) => (x.o || []).map(optText).join(' · ') || 'ไม่มีออฟชั่น'
+          return <div className="px-inner p-2 text-[11px] space-y-0.5" data-testid="eq-compare">
+            <div className="font-semibold">เทียบกับที่{rpg.party.find((p) => p.id === target)?.name}ใส่อยู่: {EQ_BY_ID[cur.b].name} <RarityTag r={cur.r} /></div>
+            <div>พลัง {powerOf(cur)} → {powerOf(it)} <b className={d > 0 ? 'text-emerald-700' : d < 0 ? 'text-rose-700' : ''}>({d > 0 ? '+' : ''}{d})</b> · พลังจากอุปกรณ์รวมไม่เกิน +{EQ_POWER_CAP}%</div>
+            <div className="text-slate-500">ตอนนี้: {opt(cur)} · ชิ้นนี้: {opt(it)}{(cur.rn || []).length ? ` · ชิ้นเดิมมีรูน ${cur.rn.length} ช่อง` : ''}</div>
+          </div>
+        })()}
         <RuneBox rpg={rpg} it={it} />
         {uc && (
           <div className="px-inner p-2 text-[12px] space-y-1">

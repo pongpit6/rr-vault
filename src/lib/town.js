@@ -221,6 +221,7 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   const buildDiscount = npcs.reduce((s, id) => s + (N(id).perk.discount || 0), 0)
   return {
     town, policy: pol, landLv, land: L, landPct: L.townPct, landStamina: L.stamina, plots, plotCount, built, npcs, npcLv: (id) => N(id)?.lv || 1, npcAt: N, decor, pop, happiness, happyRaw, happyParts, happyMult, prosperity, prosperPct, prosperTier,
+    incomeParts: { base: farmFiat + rentFiat + (mk ? mk[0] : 0) + npcFiat + (perk('mine') || 0) + (perk('kitchen') || 0), happyMult, skinPct: skinPerk.townPct || 0, prosperPct, landPct: L.townPct, lifePct: townBonus(data.farm?.life), policyPct: pol?.income || 0 }, // W23
     dailyFiat, farmFiat, npcFiat, wages, marketFiat: mk ? mk[0] : 0, shopDiscount: (mk ? mk[1] : 0) + (skinPerk.shopPct || 0), skinPerk,
     bankRate: bank ? bank[0] : 0, bankCap: bank ? Math.round(bank[1] * bankBoost) : 0, goldChance, buildDiscount, rentFiat, habitBoost: (perk('gym') || 0) + (skinPerk.habitPct || 0),
     xpBonus: (perk('library') || 0) + (perk('school') || 0), npcSlots: perk('tavern') || 0, towerGold: perk('tower') || 0, lvOf,
