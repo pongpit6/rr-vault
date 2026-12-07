@@ -2,6 +2,7 @@ import { useStore } from '../store'
 import { POLICIES, ROUTE_XP } from '../lib/weekly'
 import { MAP_BY_ID, itemName } from '../lib/farm'
 import { V2_CAP } from '../lib/services'
+import { catOf } from '../lib/gameLedger'
 
 /** weekly town policy (Town → overview) */
 export function PolicyCard({ rpg }) {
@@ -53,5 +54,18 @@ export function RouteStrip({ rpg }) {
     <div className="px-inner px-2.5 py-1.5 text-[12px] bg-sky-50" data-testid="route-buff">
       🧭 เส้นทางนำโชคสัปดาห์นี้: <b>{m.name}</b> · EXP ล่าที่นี่ +{ROUTE_XP}% <span className="text-[10px] text-slate-500">(รวมกับระบบใหม่อื่นไม่เกิน +{V2_CAP.xp}%)</span>
     </div>
+  )
+}
+
+/** W26: quest history — rewards already received, newest first (from the game ledger) */
+export function QuestHistory({ rpg }) {
+  const log = (rpg.econData?.econLog || []).filter((e) => catOf(e) === 'quest' || ['🤺', '🛒'].includes(e.icon)).slice(-15).reverse()
+  if (!log.length) return null
+  return (
+    <section className="px-card p-3" data-testid="quest-history">
+      <div className="font-semibold text-sm">🗂️ รางวัลที่รับแล้ว <span className="text-[11px] font-normal text-slate-500">ล่าสุด {log.length} รายการ · ดูทั้งหมดได้ที่ ภาพรวม → เศรษฐกิจ</span></div>
+      <div className="mt-1.5 space-y-0.5">{log.map((e, i) => (
+        <div key={e.id || i} className="flex items-center gap-2 text-[11px]"><span className="text-slate-400 shrink-0">{new Date(e.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span><span className="flex-1 truncate">{e.icon} {e.text}</span>{e.fiat ? <b className="num text-emerald-700">+{e.fiat}</b> : null}{e.gold ? <b className="num text-amber-700"> +{e.gold}G</b> : null}</div>))}</div>
+    </section>
   )
 }

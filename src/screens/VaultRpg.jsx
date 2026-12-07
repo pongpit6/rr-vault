@@ -23,7 +23,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
 import { MiniGamesTab } from '../components/MiniGamesKit'
-import { PolicyCard, RequestsCard, RouteStrip } from '../components/WeeklyKit'
+import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
 import { ProjectsCard, GoldCollectCard, LegacyCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
@@ -180,7 +180,7 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'quests' && <>
             {sub === 'daily' && <div className="space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
-            {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /></div>}
+            {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
             {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
             {sub === 'games' && <MiniGamesTab rpg={rpg} />}

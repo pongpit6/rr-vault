@@ -1006,8 +1006,9 @@ function SkillRow({ t, rpg }) {
         <div className="font-semibold text-sm">{t.name} <span className="text-[10px] font-normal text-slate-500">{t.kind === 'chance' ? `สุ่มทำงาน · ใช้ ${t.mana} มานา` : 'ทำงานตลอด'}</span></div>
         <div className="text-slate-700 leading-tight">{r ? t.text(r) : <><span className="text-slate-400">ขั้น 1: </span>{t.text(1)}</>}</div>
         {r > 0 && r < 5 && <div className="text-[10px] text-slate-400 leading-tight">ขั้น {r + 1}: {t.text(r + 1)}</div>}
-        <div className="flex items-center gap-0.5 mt-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}
+        <div className="flex items-center gap-0.5 mt-1"><span className="text-[10px] font-semibold mr-1" data-testid={`skill-rank-${t.id}`}>Rank {r}/5</span>{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}
           {r < 5 && <span className="ml-1.5 text-[10px] text-slate-500" data-testid={`skill-cost-${t.id}`}>ขั้น {r + 1} ใช้ <span className={pts >= c.pts ? 'text-emerald-700' : 'text-rose-500'}>{c.pts} แต้ม</span>{[['page', c.page], ['ink', c.ink], ['star', c.star]].filter(([, n]) => n).map(([k, n]) => <span key={k}> · <ItemLink k={k} className={(bag[k] || 0) >= n ? 'text-emerald-700' : 'text-rose-500'}>{itemName(k)} {bag[k] || 0}/{n}</ItemLink></span>)}</span>}</div>
+        {r < 5 && <div className="text-[10px] text-slate-500 leading-tight" data-testid={`skill-pts-${t.id}`}>แต้ม{rpg.party?.find((p) => p.id === t.member)?.name || ''} {rpg.memberPts?.[t.member] || 0} · อิสระ {rpg.freePts} · ใช้กับสกิลนี้ได้ {pts}{locked ? ' · ล็อก: สมาชิกยังไม่เข้าทีม' : ''}</div>}
       </div>
       <LoreButton category="skills" id={t.id} title={t.name} art={<Emo k={t.icon} size={56} />} description={r ? t.text(r) : `ขั้น 1: ${t.text(1)}`} icon />
       {r < 5 ? <button className={`px-btn !py-1 !px-2 text-[11px] shrink-0 leading-tight min-w-[64px] justify-center ${miss ? '' : 'ready'}`} disabled={!!miss} data-testid={`skill-up-${t.id}`}
@@ -1100,6 +1101,7 @@ export function ParallelCard({ rpg }) {
           <div className="flex-1 min-w-0"><div className="font-semibold leading-tight">{p.name} {p.tier > 0 && <span className="text-amber-600">{'★'.repeat(p.tier)}</span>}</div>
             <div className="text-slate-500 text-[10px]">{p.world}</div>
             <div className="text-slate-800">{p.text(p.tier ? p.v : p.vals[0])}</div>
+            <div className="text-[10px] text-slate-500" data-testid={`parallel-path-${p.id}`}>ปริญญาตรี → โท → เอก: {(p.vals || []).map((v) => p.text(v)).join(' → ')}</div>
             <div className="text-[10px] text-slate-400">{p.next ? `${p.tier ? 'ขั้นต่อไป' : 'ปลดเมื่อ'}: ${p.next}` : 'ขั้นสูงสุดแล้ว'}</div></div>
         </div>
       ))}</div>
