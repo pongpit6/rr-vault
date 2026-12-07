@@ -11,7 +11,7 @@ export const GAME_SUBS = {
   party: [['members', 'สมาชิก'], ['skills', 'สกิล'], ['gear', 'อุปกรณ์'], ['shadows', 'ทหารเงา'], ['pets', 'สัตว์เลี้ยง']],
   town: [['over', 'ภาพรวมเมือง'], ['buildings', 'อาคาร'], ['npcs', 'NPC และบริการ'], ['decor', 'ตกแต่ง']],
   market: [['shop', 'ร้านค้า'], ['bag', 'กระเป๋า · ขายของ'], ['craft', 'โรงช่าง'], ['stall', 'แผงตลาด'], ['exchange', 'แลกเงิน']],
-  quests: [['daily', 'รายวัน'], ['weekly', 'รายสัปดาห์'], ['monthly', 'รายเดือน'], ['story', 'เนื้อเรื่อง']],
+  quests: [['daily', 'รายวัน'], ['weekly', 'รายสัปดาห์'], ['monthly', 'รายเดือน'], ['story', 'เนื้อเรื่อง'], ['games', 'กิจกรรม']],
   collection: [['dex', 'มอนสเตอร์'], ['cards', 'การ์ด'], ['museum', 'อุปกรณ์'], ['appearance', 'รูปลักษณ์'], ['achievements', 'ความสำเร็จ'], ['story', 'เรื่องราว']],
 }
 /** old tab ids (links, saved state) → [tab, sub] */

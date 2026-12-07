@@ -223,6 +223,9 @@ export function townChats(rpg) {
     const rqReady = (rpg.weekly?.requests || []).find((r) => !rpg.farm?.requests?.[r.id] && (rpg.farm?.bag?.[r.k] || 0) >= r.qty)
     if (rqReady) add(2, [by('merchant')], [['merchant', 'ของที่ข้าขอไว้ ท่านมีครบแล้วนี่ ส่งมาได้เลย ข้าให้ราคาดีกว่าร้านนะ'], ['hero', 'ได้เลย เดี๋ยวไปที่ตลาด']])
     if (rpg.weekly?.route) add(1, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), `คาราวานเล่าว่าสัปดาห์นี้เส้นทาง${routeName(rpg.weekly.week)}ลมส่งดี ใครไปล่าที่นั่นได้ประสบการณ์มากเป็นพิเศษ`], ['hero', 'น่าสนใจ ขอบใจที่บอก']])
+    // small activities (minigames.js)
+    if (rpg.weekly?.hunt && rpg.farm?.thunt?.id !== rpg.weekly.hunt.id) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'มีข่าวลือว่ามอนสเตอร์ตัวหนึ่งแอบซ่อนหีบไว้แถวนี้ ท่านลองสืบดูไหม'], ['hero', 'น่าสนุก ขอไปดูเบาะแสที่กระดานกิจกรรมก่อน']])
+    if (rpg.farm?.spar?.ever && Object.keys(rpg.farm.spar.ever).length) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'ฝีมือประลองของท่านเริ่มเป็นที่พูดถึงแล้วนะ ว่าง ๆ มาซ้อมกันอีก'], ['hero', 'ได้เลย คราวนี้ข้าจะอ่านท่าทีให้ขาดกว่าเดิม']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }

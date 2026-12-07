@@ -27,6 +27,7 @@ import { CONTRACT_SIZES } from '../lib/contracts'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
 import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
+import { HUNT_BUDGET, HUNT_MEDAL, SPAR, SPAR_PAID, CHAMPION } from '../lib/minigames'
 import { POLICIES, REQUEST_QTY, REQUEST_MARKUP, ROUTE_XP } from '../lib/weekly'
 import { PROJECTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL } from '../lib/legacy'
 import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText } from '../lib/drill'
@@ -233,6 +234,10 @@ export const GUIDE = [
       `นโยบายเมือง (เมือง → ภาพรวมเมือง) เลือกฟรีสัปดาห์ละ 1 ข้อ เปลี่ยนได้ เริ่มใหม่ทุกวันจันทร์: ${POLICIES.map((p) => `${p.name} — ${p.what}`).join(' · ')}`,
       `คำขอพ่อค้า (ตลาด → กระเป๋า) 3 รายการต่อสัปดาห์ เหมือนกันทุกเครื่อง: วัสดุทั่วไป ${REQUEST_QTY[0]} · ของประจำตัวมอนสเตอร์จากแผนที่ที่ไปได้ ${REQUEST_QTY[1]} · วัสดุทั่วไป ${REQUEST_QTY[2]} ชิ้น ได้ราคาขาย +${Math.round((REQUEST_MARKUP - 1) * 100)}% และหมึก / คริสตัลเวท / หน้าคัมภีร์ อย่างละ 1 · ไม่เคยขอของหายาก เศษทอง หรือดาว`,
       `เส้นทางนำโชค (ผจญภัย → ออกล่า): ทุกสัปดาห์มีแผนที่ 1 แห่งที่ล่าแล้วได้ EXP +${ROUTE_XP}% รวมกับระบบใหม่อื่นไม่เกิน +${V2_CAP.xp}%`,
+    ]} /> },
+    { id: 'games', h: 'กิจกรรม: ล่าสมบัติ และลานประลอง', kw: 'กิจกรรม มินิเกม ล่าสมบัติ treasure เบาะแส ผู้ต้องสงสัย ลานประลอง spar ประลอง บุก ตั้งรับ รวมสมาธิ', body: () => <Ul items={[
+      `ล่าสมบัติ (เควสต์ → กิจกรรม): สัปดาห์ละ 1 คดี มอนสเตอร์ 1 ใน ${8} ตัวจากแผนที่ที่ไปได้ซ่อนหีบไว้ เปิดเบาะแสหรือทายผิดใช้งบ 1 จาก ${HUNT_BUDGET} · ${HUNT_MEDAL.map((m) => `เหรียญ${m.name} ใช้ไม่เกิน ${m.max}: ${Object.entries(m.reward).map(([k, v]) => `${itemName(k)} ${v}`).join(' + ')}`).join(' · ')}`,
+      `ลานประลอง: ชนะ 2 ใน 3 กับ ${SPAR.map((x) => `${x.name} (ลีก ${x.league} ท่าทีตรง ~${Math.round(x.acc * 100)}% ชนะได้ ${x.fiat} FIAT)`).join(' · ')} · ได้ FIAT ${SPAR_PAID} ครั้งแรกต่อคนต่อสัปดาห์ · บุกชนะรวมสมาธิ ตั้งรับชนะบุก รวมสมาธิชนะตั้งรับ · ชนะครบทุกลีกได้ฉายา “${CHAMPION}”`,
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>

@@ -22,6 +22,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
+import { MiniGamesTab } from '../components/MiniGamesKit'
 import { PolicyCard, RequestsCard, RouteStrip } from '../components/WeeklyKit'
 import { ProjectsCard, GoldCollectCard, LegacyCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
@@ -182,6 +183,7 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /></div>}
             {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
+            {sub === 'games' && <MiniGamesTab rpg={rpg} />}
           </>}
           {tab === 'collection' && <>
             {sub === 'dex' && <Dex rpg={rpg} />}
