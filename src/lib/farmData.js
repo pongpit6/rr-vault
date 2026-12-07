@@ -134,7 +134,10 @@ export const MATS = {
 /** trophy sell price (FIAT): grows with the map; elites ×2, bosses ×5 */
 export const trophyPrice = (mon) => { const t = MAP_BY_ID[mon.map].tier; const base = 1.5 + t * 0.55; return Math.round(base * (mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1)) }
 /** monster power (party needs about this much to win reliably) */
-export const monPower = (mon) => { const t = MAP_BY_ID[mon.map].tier; return Math.round((12 + t * t * 9) * (mon.kind === 'boss' ? 2.2 : mon.kind === 'elite' ? 1.5 : 1) * (mon.pow || 1)) } // pow: a story boss can be tougher than its tier
+/** power rework switch (power.js): v2 = level curve + soft cap on power % + monsters × (1 + MON_TIER_K × (tier − 1)) + combat-stat matchup */
+export const BALANCE = { v2: true }
+export const MON_TIER_K = 0.07
+export const monPower = (mon) => { const t = MAP_BY_ID[mon.map].tier; return Math.round((12 + t * t * 9) * (mon.kind === 'boss' ? 2.2 : mon.kind === 'elite' ? 1.5 : 1) * (mon.pow || 1) * (BALANCE.v2 ? 1 + MON_TIER_K * (t - 1) : 1)) } // pow: a story boss can be tougher than its tier
 export const BOSS_AFTER = 30 // kills in a map before its boss shows up
 
 /** monsters whose PixelLab art faces right; the hunt scene mirrors them so every monster faces the party (left) */

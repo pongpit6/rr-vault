@@ -9,6 +9,7 @@ import { NPC_BY_ID, RESIDENTS, WORKSHOP } from './town'
 import { visitorFor } from './festivals'
 import { MON_BY_ID, MAP_BY_ID } from './farmData'
 import { SPECIALS } from './specials'
+import { STATS, PT_MAX, ptsOf } from './combatStats'
 import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -180,6 +181,10 @@ export function townChats(rpg) {
   const cur = rpg.chronicle?.cur, prevS = rpg.chronicle?.prevSame
   // level, skills, chests and quests
   if ((rpg.skillPts || 0) > 0) add(2, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ท่านมีแต้มสกิลค้างอยู่ ${rpg.skillPts} แต้มนะ`], ['hero', 'ลืมไปเลย เดี๋ยวไปลงที่ปาร์ตี้ แท็บสกิล'], [by('banker', 'merchant'), 'เลือกตอนที่รู้ว่าทีมต้องการอะไรก็ได้ ช่างเองยังดูชิ้นงานก่อนยกค้อนเลย']])
+  { // combat stat points not yet spent (combatStats.js): the hero talks it over with whoever is in town
+    const left = (rpg.party || []).filter((p) => p.joined || p.id === 'knight').reduce((t, p) => t + Math.max(0, ptsOf(p.lv || 1) - STATS.reduce((u, k) => u + Math.min(PT_MAX, rpg.farm?.statPts?.[p.id]?.[k] || 0), 0)), 0)
+    if (left > 0) add(2, [by('guard', 'merchant')], [[by('guard', 'merchant'), `ทีมท่านยังมีแต้มค่าสถานะต่อสู้ไม่ได้ลง ${left} แต้มนะ`], ['hero', 'อ๋อ ไว้ดูก่อนว่าแผนที่ข้างหน้ามอนแบบไหนเยอะ'], [by('guard', 'merchant'), 'ดีแล้ว เจอพวกเกราะหนาก็ลงปัญญา เจอพวกเกราะบางก็ลงพลังกาย']])
+  }
   if (S.mage && (rpg.skillPts || 0) > 0) add(2, ['mage'], [['mage', 'ข้าอยากได้อุกกาบาตขั้นต่อไปจัง แต้มสกิลยังเหลือไหม'], ['hero', `เหลือ ${rpg.skillPts} แต้ม เดี๋ยวลงให้`]])
   if ((rpg.chests || []).length) add(3, ['farmer'], [['farmer', `มีหีบวินัยรอท่านอยู่ ${rpg.chests.length} ใบนะ อยู่ในเควสต์ แท็บหีบวินัย`], ['hero', 'เป็นร่องรอยของวันที่ได้ลงมือจริง ๆ เดี๋ยวไปเปิดดู'], ['farmer', 'หีบนี้เงินซื้อไม่ได้ ได้จากความอดทนเท่านั้น']])
   if (rpg.chestReady) add(2, ['merchant'], [['merchant', 'หีบรายวันของท่านยังไม่ได้เปิดเลยนะ'], ['hero', 'จริงด้วย เดี๋ยวไปเปิด'], ['merchant', 'เปิดฟรีทุกวัน พร้อมแล้วค่อยไปเปิดดูนะ']])

@@ -29,6 +29,7 @@ import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
 import { NPC_BY_ID as HIRE_NPC, NPC_MAX_LV as NPC_TOP } from '../lib/town'
 import { Sheet } from './ui'
+import { PowerSheet, MonStatsRow } from './PowerKit'
 import { LoreBlock, LoreButton } from './Lore'
 import { AWAKE_NEED } from '../lib/legend'
 import { UNISON } from '../lib/parallel'
@@ -134,7 +135,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const lastL = recent[recent.length - 1]
   const inCore = f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)
   const map = inCore ? { ...CORE, mons: [] } : MAP_BY_ID[lastL?.map] || maps[0]
-  const [shown, setShown] = useState(null), [eqInfo, setEqInfo] = useState(null)
+  const [shown, setShown] = useState(null), [eqInfo, setEqInfo] = useState(null), [pw, setPw] = useState(false)
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
@@ -143,7 +144,8 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ ดูเต็มจอ</button>}
           {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
-          {!rpg.camp?.on && <div className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5">พลังทีม {rpg.power}</div>}
+          {!rpg.camp?.on && <button onClick={() => setPw(true)} className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5 underline decoration-dotted" data-testid="power-open" title="ดูว่าพลังมาจากไหน">พลังทีม {rpg.power}</button>}
+          <PowerSheet rpg={rpg} mon={last} open={pw} onClose={() => setPw(false)} />
           <PhaseBadge />
           {!rpg.camp?.on && <div className="absolute right-2 top-2 text-[11px] bg-white/85 px-1.5 py-0.5"><b>{last.name}</b> · พลัง {monPower(last)}{last.kind !== 'normal' && <span className="text-rose-600"> · {last.kind === 'boss' ? 'บอส' : 'หัวหน้า'}</span>}</div>}
           {!rpg.staminaLeft && <div className="absolute left-2 top-[50px] whitespace-nowrap text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" data-testid="replay-badge">{recent.length ? '▶ รีเพลย์การล่าล่าสุด' : 'ซ้อมกับหุ่นฝึก'} · พลังกายหมด +1 ในอีก {Math.ceil(rpg.nextHourIn / 60000)} นาที</div>}
@@ -830,6 +832,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'opacity-50'}`}>ร่างปกติ</button>
           <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> ร่างเรืองแสง</button>
         </div>
+        <MonStatsRow mon={mon} />
         <div className="flex gap-3 items-center">
           <div className="w-28 h-28 grid place-items-center border-2 border-slate-800 shrink-0" style={{ backgroundImage: `url(./sprites/map_${map.id}${g && NIGHT_BG.includes(map.id) ? '_night' : ''}.png)`, backgroundSize: 'cover', backgroundPosition: 'center bottom', imageRendering: 'pixelated' }}><MonAnim id={mon.id} glow={g} size={92} dim={g ? !gKnown : !known} /></div>
           <div className="text-sm space-y-0.5">

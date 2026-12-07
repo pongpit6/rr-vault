@@ -10,10 +10,16 @@
  * Monster power = round( (12 + 9×tier²) × kind (boss 2.2, elite 1.5) × story pow )   — farmData.monPower
  * Win chance   = clamp(5%, 97%,  0.5 + (party − monster) / (2 × monster) + Σ win points / 100)
  */
-import { monPower, normalsOf } from './farmData'
+import { monPower, normalsOf, BALANCE } from './farmData'
+import { matchup } from './combatStats'
 import { NIGHT } from './timeOfDay'
 
-export { monPower }
+export { monPower, BALANCE }
+/** base power from the party level: v2 grows faster in the middle levels and slows after 40 (GPT Power V2) */
+export const basePower = (L) => (BALANCE.v2 ? 10 + 4 * L + 0.17 * Math.min(Math.max(0, L - 1), 39) ** 2 + 8 * Math.max(0, L - 40) : 10 + 4 * L)
+/** soft cap on the summed power %: full up to SOFT_FULL, then SOFT_REST of the rest */
+export const SOFT_FULL = 60, SOFT_REST = 0.35
+export const softCap = (B) => (BALANCE.v2 ? Math.min(SOFT_FULL, B) + SOFT_REST * Math.max(0, B - SOFT_FULL) : B)
 export const WIN_MIN = 0.05
 export const WIN_MAX = 0.97
 export const RAID_WIN_MAX = 0.95 // the town guard alone never gets past 95%
@@ -26,7 +32,7 @@ const clamp = (lo, hi, x) => Math.max(lo, Math.min(hi, x))
 export function powerParts({ level, gear = [], party = [], skills = {}, traces = {}, fx = {} }) {
   const tiers = gear.reduce((s, g) => s + g.tier, 0)
   const joined = party.filter((p) => p.joined && p.id !== 'knight').length
-  const base = { level: 10 + level * 4, gear: tiers * 10, members: joined * 6 }
+  const base = { level: basePower(level), gear: tiers * 10, members: joined * 6 }
   const flat = base.level + base.gear + base.members
   const pctBy = {
     card: fx.card?.power || 0,
@@ -38,8 +44,9 @@ export function powerParts({ level, gear = [], party = [], skills = {}, traces =
     shadow: fx.shadowPower || 0, // shadows, the drake pet, growth
     eq: fx.eqPower || 0,
   }
-  const pct = pctBy.card + pctBy.blade + pctBy.arcane + pctBy.paid + pctBy.relic + pctBy.enh + pctBy.shadow + pctBy.eq
-  return { base, flat, pctBy, pct, power: Math.round(flat * (1 + pct / 100)) }
+  const pctRaw = pctBy.card + pctBy.blade + pctBy.arcane + pctBy.paid + pctBy.relic + pctBy.enh + pctBy.shadow + pctBy.eq
+  const pct = softCap(pctRaw)
+  return { base, flat, pctBy, pctRaw, pct, power: Math.round(flat * (1 + pct / 100)) }
 }
 export const partyPower = (a) => powerParts(a).power
 
@@ -52,8 +59,8 @@ export function winParts(power0, mon, fx = {}) {
   const weaken = fx.card?.weaken || 0 // snow cards weaken monsters
   const power = power0 * (1 + mastery / 100)
   const mp = monPower(mon) * (1 - weaken / 100)
-  const ptsBy = { relic: fx.rl_shield || 0, enh: fx.enh?.armor || 0, shadow: fx.shadowGuard || 0, eq: fx.eqWin || 0, boss: mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0 }
-  const pts = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss
+  const ptsBy = { relic: fx.rl_shield || 0, enh: fx.enh?.armor || 0, shadow: fx.shadowGuard || 0, eq: fx.eqWin || 0, boss: mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0, match: BALANCE.v2 && fx.pstats ? matchup(fx.pstats, mon) : 0 }
+  const pts = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss + ptsBy.match
   const gap = (power - mp) / (2 * mp)
   return { power, mp, mastery, weaken, gap, ptsBy, pts, raw: 0.5 + gap + pts / 100, chance: clamp(WIN_MIN, WIN_MAX, 0.5 + gap + pts / 100) }
 }
