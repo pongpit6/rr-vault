@@ -155,8 +155,8 @@ export function BossPhasesScene({ rpg }) {
 
 /* ======================= hub: one tile per activity ======================= */
 import { Sheet } from './ui'
-import { TreasureCard, SparCard, ScoutCard } from './MiniGamesKit'
-import { CardPuzzleCard, WorkshopCard, CampExpeditionCard } from './Games2Kit'
+import { ScoutCard } from './MiniGamesKit'
+import { WorkshopCard, CampExpeditionCard } from './Games2Kit'
 import { CP_STAGES } from '../lib/games2'
 
 export function ActivitiesHub({ rpg }) {
@@ -169,9 +169,9 @@ export function ActivitiesHub({ rpg }) {
   const G = [
     { id: 'kd', name: 'ป้องกันอาณาจักร', when: 'สัปดาห์ละครั้ง', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, actors: [['hero', 30], [`mon:${w.kd?.waves?.[0]?.[1]?.mons?.[0] || 'wolf'}`, 30, 'left']], status: f.kdef?.id === w.kd?.id ? medal(f.kdef.best) : 'พร้อมเล่น', C: KingdomDefenseScene },
     { id: 'boss', name: 'บอสประจำเดือน', when: 'เดือนละครั้ง', bg: 'bt_2', actors: [['mage', 28], [`mon:${w.boss?.boss || 'king_slime'}`, 40, 'left']], status: f.bpuzzle?.id === w.boss?.id && f.bpuzzle?.paid ? medal(f.bpuzzle.best) : 'พร้อมเล่น', C: BossPhasesScene },
-    { id: 'hunt', name: 'ล่าสมบัติ', when: 'สัปดาห์ละ 1 คดี', bg: 'map_forest', dark: true, actors: [[`mon:${w.hunt?.suspects?.[0] || 'fox_fire'}`, 30, 'left'], [`mon:${w.hunt?.suspects?.[1] || 'bat'}`, 30, 'left']], status: f.thunt?.id === w.hunt?.id && (f.thunt?.solved || (f.thunt?.opened?.length || 0) + (f.thunt?.wrong?.length || 0) >= 6) ? (f.thunt.solved ? 'ไขคดีแล้ว' : 'ปิดคดีแล้ว') : 'พร้อมเล่น', C: TreasureCard },
-    { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleCard },
-    { id: 'spar', name: 'ลานประลอง', when: 'ชนะได้รางวัล 2 ครั้ง/คน/สัปดาห์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: spWins ? `ชนะสัปดาห์นี้ ${spWins} ครั้ง` : 'พร้อมเล่น', C: SparCard },
+    { id: 'hunt', name: 'ล่าสมบัติ', when: 'สัปดาห์ละ 1 คดี', bg: 'map_forest', dark: true, actors: [[`mon:${w.hunt?.suspects?.[0] || 'fox_fire'}`, 30, 'left'], [`mon:${w.hunt?.suspects?.[1] || 'bat'}`, 30, 'left']], status: f.thunt?.id === w.hunt?.id && (f.thunt?.solved || (f.thunt?.opened?.length || 0) + (f.thunt?.wrong?.length || 0) >= 6) ? (f.thunt.solved ? 'ไขคดีแล้ว' : 'ปิดคดีแล้ว') : 'พร้อมเล่น', C: TreasureScene },
+    { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
+    { id: 'spar', name: 'ลานประลอง', when: 'ชนะได้รางวัล 2 ครั้ง/คน/สัปดาห์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: spWins ? `ชนะสัปดาห์นี้ ${spWins} ครั้ง` : 'พร้อมเล่น', C: SparScene },
     { id: 'ws', name: 'ใบสั่งงานโรงช่าง', when: 'สัปดาห์ละชิ้น', bg: 'ws_smith', actors: [['npc_smith', 30]], status: f.ws?.id === w.ws?.id ? medal(f.ws.medal) : 'พร้อมเล่น', C: WorkshopCard },
     { id: 'scout', name: 'สัตว์เลี้ยงสำรวจ', when: 'สัปดาห์ละครั้ง', bg: 'map_meadow', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], [(w.ownedPets || [])[1] || 'pet_fox', 28]], status: f.scout?.id === w.scout?.id ? `ผ่าน ${f.scout.n}/4 จุด` : 'พร้อมเล่น', C: ScoutCard },
     { id: 'ce', name: 'คณะสำรวจแคมป์', when: 'สัปดาห์ละครั้ง', bg: 'ws_garden', actors: [['ranger', 30], ['camp_tent', 36]], status: f.cexp?.id === w.ce?.id ? (f.cexp.medal ? medal(f.cexp.medal) : 'กลับมาแล้ว') : 'พร้อมเล่น', C: CampExpeditionCard },
@@ -188,6 +188,162 @@ export function ActivitiesHub({ rpg }) {
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
       {g && <Sheet open onClose={() => setOpen(null)} title={g.name} wide><g.C rpg={rpg} /></Sheet>}
+    </div>
+  )
+}
+
+/* ======================= 🗝️ Treasure hunt ======================= */
+import { huntClues, huntState, HUNT_BUDGET, HUNT_MEDAL, MOVES, SPAR, SPAR_BY, SPAR_PAID, sparRound, sparScore, CHAMPION } from '../lib/minigames'
+export function TreasureScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const cs = rpg.weekly?.hunt, f = rpg.farm || {}, [jump, setJump] = useState(null)
+  if (!cs) return null
+  const rec = f.thunt?.id === cs.id ? f.thunt : { opened: [], wrong: [] }, st = huntState(cs, rec), clues = huntClues(cs.target)
+  const guess = (id) => { const r = rpg.huntGuess(id); if (!r) return; setJump(id); setTimeout(() => setJump(null), 700); showToast(r.ok ? `ถูกต้อง! เหรียญ${MEDAL_TH[r.medal.id]}: ${rw({ items: r.medal.reward })}` : `ไม่ใช่${MON_BY_ID[id].name}`) }
+  return (
+    <div className="space-y-2" data-testid="treasure">
+      <div className="text-[11px] text-slate-600">มอนสเตอร์ 1 ใน 8 ตัวแอบฝังหีบสมบัติไว้ · เปิดเบาะแสหรือทายผิดใช้ตะเกียง 1 ดวง · แตะมอนสเตอร์ที่คิดว่าเป็นตัวการ</div>
+      <Stage bg="map_forest_night" h={200} testid="th-stage">
+        <div className="absolute left-1.5 top-1 flex items-center gap-0.5 z-10">{Array.from({ length: HUNT_BUDGET }, (_, i) => <img key={i} src="./sprites/pr_lantern_y.png" alt="" width={18} height={18} style={{ imageRendering: 'pixelated', filter: i < st.left ? undefined : 'grayscale(1) brightness(.4)' }} />)}<Ink className="text-[10px] ml-1">เหลือ {st.left}</Ink></div>
+        {st.done && <div className="absolute right-2 top-1 z-10 flex items-center gap-1"><img src={`./sprites/chest_${st.solved ? 'open' : 'closed'}.png`} alt="" width={34} height={34} style={{ imageRendering: 'pixelated' }} /><Ink className="text-[11px]">{st.solved ? `เหรียญ${MEDAL_TH[st.medal.id]} ${MEDAL_IC[st.medal.id]}` : `ตัวการคือ${MON_BY_ID[cs.target].name}`}</Ink></div>}
+        <div className="absolute inset-x-1 bottom-1 grid grid-cols-4 gap-y-1">{cs.suspects.map((id) => {
+          const wrong = st.wrong.includes(id), hit = st.done && id === cs.target
+          return (
+            <button key={id} type="button" disabled={st.done || wrong} onClick={() => guess(id)} data-testid={`suspect-${id}`} className="relative flex flex-col items-center">
+              <div className={jump === id ? (id === cs.target ? 'lunge' : 'shake') : ''}><Actor who={`mon:${id}`} size={44} face="left" dim={wrong} /></div>
+              {wrong && <span className="absolute top-2 text-rose-500 text-2xl font-black" style={{ textShadow: '1px 1px 0 #000' }}>✕</span>}
+              {hit && <img src="./sprites/chest_open.png" alt="" width={22} height={22} className="absolute -top-1 right-2 fx-pop" style={{ imageRendering: 'pixelated', animationIterationCount: 3 }} />}
+              <Ink className="text-[8px] leading-none truncate max-w-full">{MON_BY_ID[id].name}</Ink>
+            </button>)
+        })}</div>
+      </Stage>
+      <div className="grid grid-cols-2 gap-1.5">{clues.map((c) => {
+        const open = st.opened.includes(c.k) || st.done
+        return (
+          <button key={c.k} type="button" disabled={open} onClick={() => rpg.huntOpen(c.k)} data-testid={`clue-${c.k}`}
+            className="p-1.5 text-left text-[11px] border-2 border-amber-900/60" style={{ background: open ? '#fdf3d7' : '#e7d3a6', boxShadow: '2px 2px 0 rgba(120,53,15,.35)' }}>
+            <b className="text-amber-900">📜 {c.label}</b><span className="block text-slate-700">{open ? c.text : 'แตะเพื่อเปิด · ใช้ตะเกียง 1'}</span>
+          </button>)
+      })}</div>
+      <div className="text-[10px] text-slate-500">เหรียญ: {HUNT_MEDAL.map((m) => `${MEDAL_IC[m.id]} ใช้ ≤${m.max} = ${rw({ items: m.reward })}`).join(' · ')}</div>
+    </div>
+  )
+}
+
+/* ======================= 🤺 Sparring ======================= */
+const MOVE_FX = { atk: 'fx_slash', def: 'fx_shield', foc: 'fx_star' }
+const MOVE_IC = { atk: '⚔️', def: '🛡️', foc: '✨' }
+export function SparScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, wk = rpg.weekly?.week, sp = f.spar?.week === wk ? f.spar : { wins: {}, ever: f.spar?.ever || {}, cur: null }
+  const [pick, setPick] = useState(sp.cur?.npc || 'guard'), [flash, setFlash] = useState(null)
+  const c = sp.cur?.npc === pick ? sp.cur : null, sc = c ? sparScore(c.id, c.npc, c.mine) : null, live = c && !sc.over
+  const S = SPAR_BY[pick], hint = live ? sparRound(c.id, c.npc, c.mine.length).hint : null
+  const lastR = sc?.rounds?.[sc.rounds.length - 1]
+  const move = (k) => { const r = rpg.sparMove(k); if (!r) return; setFlash(Date.now()); if (r.over) showToast(r.won ? 'ชนะการประลอง!' : 'แพ้ ลองใหม่ได้') }
+  const busy = sp.cur && !sparScore(sp.cur.id, sp.cur.npc, sp.cur.mine).over && sp.cur.npc !== pick
+  return (
+    <div className="space-y-2" data-testid="spar">
+      <div className="flex gap-1">{SPAR.map((x) => (
+        <button key={x.npc} type="button" aria-pressed={pick === x.npc} onClick={() => setPick(x.npc)} data-testid={`spar-pick-${x.npc}`}
+          className={`flex-1 px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pick === x.npc ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          <Actor who={`npc_${x.npc}`} size={28} /><b>ลีก {x.league}</b><span className="text-slate-500">{sp.ever?.[x.npc] ? '🏅' : ''} {Math.min(sp.wins?.[x.npc] || 0, SPAR_PAID)}/{SPAR_PAID}</span></button>))}</div>
+      <Stage bg="bt_1" h={180} testid="spar-stage">
+        <div className="absolute inset-x-2 top-1 flex justify-between z-10"><Ink className="text-[11px]">คุณ {'★'.repeat(sc?.me || 0)}{'☆'.repeat(2 - Math.min(2, sc?.me || 0))}</Ink><Ink className="text-[11px]">{S.name} {'★'.repeat(sc?.them || 0)}{'☆'.repeat(2 - Math.min(2, sc?.them || 0))}</Ink></div>
+        <div className="absolute left-[18%] bottom-4 flex flex-col items-center">
+          <div key={`m${flash}`} className={lastR && flash ? (lastR.w > 0 ? 'lunge' : lastR.w < 0 ? 'shake' : '') : ''}><Actor who="hero" size={64} act={lastR && flash && lastR.w > 0 ? 'atk' : 'idle'} /></div>
+          {lastR && flash && <Fx key={`a${flash}`} name={MOVE_FX[lastR.mine]} size={36} style={{ left: 40, top: 10 }} />}
+        </div>
+        <div className="absolute right-[18%] bottom-4 flex flex-col items-center">
+          {live && <div className="px-bubble" style={{ left: '30%', top: -6, width: 130, maxWidth: 'none' }} data-testid="spar-tell">ดูเหมือนจะ{MOVES[hint]} {MOVE_IC[hint]}</div>}
+          <div key={`t${flash}`} className={lastR && flash ? (lastR.w < 0 ? 'lunge' : lastR.w > 0 ? 'shake' : '') : ''} style={{ transform: 'scaleX(-1)' }}><Actor who={`npc_${pick}`} size={56} /></div>
+          {lastR && flash && <Fx key={`b${flash}`} name={MOVE_FX[lastR.theirs]} size={36} style={{ right: 40, top: 10 }} />}
+        </div>
+        {lastR && flash && <Float key={`r${flash}`} text={`${MOVE_IC[lastR.mine]} vs ${MOVE_IC[lastR.theirs]} ${lastR.w > 0 ? 'ชนะรอบ!' : lastR.w < 0 ? 'เสียรอบ' : 'เสมอ'}`} color={lastR.w > 0 ? '#86efac' : lastR.w < 0 ? '#fda4af' : '#fff'} style={{ left: '50%', top: 30 }} />}
+        {sc?.over && <div className="absolute inset-x-0 bottom-0 text-center bg-slate-900/60 py-1 z-10"><Ink className="text-sm">{sc.won ? `ชนะ ${sc.me}–${sc.them}!` : `แพ้ ${sc.me}–${sc.them}`}</Ink></div>}
+      </Stage>
+      <div className="text-[10px] text-slate-500 text-center">⚔️ บุก ชนะ ✨ รวมสมาธิ · 🛡️ ตั้งรับ ชนะ ⚔️ บุก · ✨ รวมสมาธิ ชนะ 🛡️ ตั้งรับ · ท่าทีของ{S.name}ตรงจริงราว {Math.round(S.acc * 100)}%</div>
+      {live ? <div className="grid grid-cols-3 gap-1.5">{Object.entries(MOVES).map(([k, v]) => (
+        <button key={k} className="px-btn flex-col justify-center !py-2 text-[12px]" onClick={() => move(k)} data-testid={`spar-move-${k}`}><span className="text-xl">{MOVE_IC[k]}</span>{v}</button>))}</div>
+        : <button className="px-btn w-full justify-center !py-1.5 text-[12px] ready" disabled={busy} onClick={() => { rpg.sparStart(pick); setFlash(null) }} data-testid={`spar-start-${pick}`}>{busy ? 'จบการประลองที่ค้างอยู่ก่อน' : `ท้าประลอง ${S.name} (ชนะได้ ${S.fiat} FIAT · ${Math.min(sp.wins?.[pick] || 0, SPAR_PAID)}/${SPAR_PAID} ครั้งสัปดาห์นี้)`}</button>}
+      <div className="text-[10px] text-slate-500">ชนะครั้งแรกในแต่ละลีกได้ฉายา · ชนะครบ 4 ลีก = “{CHAMPION}”{SPAR.every((x) => sp.ever?.[x.npc]) ? ' ✓' : ''}</div>
+    </div>
+  )
+}
+
+/* ======================= 🃏 Card puzzle ======================= */
+import { MonCard } from './CardAlbum'
+import { CP_BASIC, CP_HAND, CP_HP, CP_ENERGY, CP_TURNS, CP_TYPE_TH, cpCard, cpPlay, cpReward } from '../lib/games2'
+import { MAPS } from '../lib/farmData'
+const TYPE_FX = { atk: 'fx_slash', block: 'fx_shield', heal: 'fx_heal_anim', mark: 'fx_arrow' }
+const TYPE_IC = { atk: '⚔️', block: '🛡️', heal: '💚', mark: '🎯' }
+export function CardPuzzleScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}
+  const [mapId, setMapId] = useState(MAPS[0].id), [sid, setSid] = useState(null), [hand, setHand] = useState([]), [turns, setTurns] = useState([[]]), [ti, setTi] = useState(0), [anim, setAnim] = useState(null)
+  const st = CP_STAGES.find((x) => x.id === sid)
+  const owned = [...Object.entries(f.cards || {}).map(([id, lv]) => ['c:' + id, cpCard(id, lv, false, st?.map), id, lv, false]), ...Object.keys(f.glowCards || {}).map((id) => ['g:' + id, cpCard(id, 10, true, st?.map), id, 10, true])].sort((a, b) => b[1].v - a[1].v)
+  const handCards = hand.map((k) => { const o = owned.find(([kk]) => kk === k); return o && { ...o[1], id: k } }).filter(Boolean)
+  const all = [...CP_BASIC, ...handCards]
+  const plan = turns.filter((t) => t.length), pv = st ? cpPlay(st, handCards, plan) : null
+  const energyLeft = CP_ENERGY - (turns[ti] || []).reduce((s, id) => s + (all.find((c) => c.id === id)?.cost || 0), 0)
+  const toggle = (id) => setTurns((ts) => ts.map((t, j) => (j !== ti ? t : t.includes(id) ? t.filter((x) => x !== id) : [...t, id])))
+  const pickStage = (s) => { setSid(s.id); setHand([]); setTurns([[]]); setTi(0); setAnim(null) }
+  const shown = anim ? anim : { hp: CP_HP, foe: st?.hp }
+  const play = async () => {
+    for (let i = 0; i < pv.log.length; i++) { setAnim({ t: i, hp: i ? pv.log[i - 1].hp : CP_HP, foe: i ? pv.log[i - 1].foe : st.hp, acts: plan[i], phase: 'go' }); await sleep(700); setAnim({ t: i, hp: pv.log[i].hp, foe: pv.log[i].foe, acts: plan[i], phase: 'hit', dmg: pv.log[i].dmg }); await sleep(800) }
+    const r = rpg.cardPuzzle(st.id, hand, plan); setAnim(null)
+    if (r?.win) showToast(`ชนะใน ${r.turns} เทิร์น! เหรียญ${MEDAL_TH[r.medal]}${r.newBest ? ' ได้รางวัล' : ''}`)
+  }
+  return (
+    <div className="space-y-2" data-testid="card-puzzle">
+      <div className="grid grid-cols-4 gap-1">{MAPS.map((m) => {
+        const ss = CP_STAGES.filter((s) => s.map === m.id)
+        return (
+          <button key={m.id} type="button" onClick={() => setMapId(m.id)} className={`relative overflow-hidden border-2 ${mapId === m.id ? 'border-amber-500' : 'border-slate-800'}`} style={{ height: 40 }} data-testid={`cp-map-${m.id}`}>
+            <img src={`./sprites/map_${m.id}.png`} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />
+            <Ink className="absolute left-0.5 top-0 text-[8px] truncate max-w-full">{m.name}</Ink>
+            <span className="absolute right-0.5 bottom-0 text-[9px]">{ss.map((s) => (f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : '▫️')).join('')}</span>
+          </button>)
+      })}</div>
+      <div className="grid grid-cols-3 gap-1">{CP_STAGES.filter((s) => s.map === mapId).map((s) => (
+        <button key={s.id} type="button" onClick={() => pickStage(s)} data-testid={`cp-stage-${s.id}`} className={`px-inner p-1 flex items-center gap-1 text-[10px] ${sid === s.id ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          <Actor who={`mon:${s.foe}`} size={28} face="left" /><span className="leading-tight"><b>ด่าน {s.n}</b><br />HP {s.hp} · ตี {s.hit} {f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : ''}</span></button>))}</div>
+      {st && <>
+        <Stage bg={`map_${st.map}`} h={170} testid="cp-stage">
+          <div className="absolute left-3 bottom-3 flex flex-col items-center"><Hp v={shown.hp} max={CP_HP} color="#22c55e" w={70} label={`${shown.hp}`} />
+            <div className={anim?.phase === 'go' ? 'lunge' : anim?.phase === 'hit' && anim.dmg ? 'shake' : ''}><Actor who="hero" size={60} act={anim?.phase === 'go' ? 'atk' : 'idle'} /></div>
+            {anim?.phase === 'hit' && anim.acts.map((id) => all.find((c) => c.id === id)).filter((c) => c && c.type !== 'atk').map((c, i) => <Fx key={`${anim.t}${c.id}`} name={TYPE_FX[c.type]} size={40} style={{ left: 8 + i * 14, top: 16 }} />)}
+            {anim?.phase === 'hit' && anim.dmg > 0 && <Float key={`h${anim.t}`} text={`−${anim.dmg}`} color="#fda4af" style={{ left: '50%', top: 10 }} />}</div>
+          <div className="absolute right-3 bottom-3 flex flex-col items-center"><Hp v={Math.max(0, shown.foe)} max={st.hp} w={80} label={`${Math.max(0, shown.foe)}/${st.hp}`} />
+            <div className={anim?.phase === 'hit' ? 'shake' : ''}><Actor who={`mon:${st.foe}`} size={72} face="left" /></div>
+            {anim?.phase === 'hit' && anim.acts.some((id) => all.find((c) => c.id === id)?.type === 'atk') && <Fx key={`f${anim.t}`} name="fx_slash" size={48} style={{ left: 10, top: 20 }} />}</div>
+          <Ink className="absolute left-2 top-1 text-[10px]">{anim ? `เทิร์น ${anim.t + 1}` : `พลัง ${CP_ENERGY}/เทิร์น · ไม่เกิน ${CP_TURNS} เทิร์น · ศัตรูตี ${st.hit} (เลือดต่ำกว่าครึ่ง +${st.rage})`}</Ink>
+        </Stage>
+        <div className="text-[11px] font-semibold">การ์ดจากอัลบั้ม ({hand.length}/{CP_HAND}) {!owned.length && <span className="font-normal text-amber-700">· ยังไม่มีการ์ด ใช้การ์ดพื้นฐานได้</span>}</div>
+        {owned.length > 0 && <div className="flex gap-1.5 overflow-x-auto pb-1">{owned.slice(0, 30).map(([k, c, id, lv, glow]) => (
+          <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => { setTurns([[]]); setTi(0); setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h)) }}
+            className={`shrink-0 flex flex-col items-center ${hand.includes(k) ? 'ring-2 ring-amber-500' : 'opacity-80'}`}>
+            <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={54} anim={false} />
+            <span className="text-[9px] font-bold">{TYPE_IC[c.type]}{c.v} ⚡{c.cost}</span></button>))}</div>}
+        <div className="flex gap-1" role="tablist">{turns.map((t, i) => (
+          <button key={i} type="button" role="tab" aria-selected={ti === i} onClick={() => setTi(i)} className={`px-inner px-2 py-1 text-[10px] ${ti === i ? 'ring-2 ring-sky-500 bg-sky-50' : ''}`} data-testid={`cp-turn-${i}`}>
+            เทิร์น {i + 1}<span className="block text-slate-500">{t.map((id) => TYPE_IC[all.find((c) => c.id === id)?.type]).join('') || '—'}</span></button>))}
+          {turns.length < CP_TURNS && !pv?.win && <button className="px-chip !text-[10px]" onClick={() => { setTurns((ts) => [...ts, []]); setTi(turns.length) }} data-testid="cp-add-turn">+ เทิร์น</button>}
+        </div>
+        <div className="text-[10px] text-slate-500">เทิร์น {ti + 1}: แตะการ์ดเพื่อลง · พลังเหลือ {energyLeft} · การ์ดพื้นฐานใช้ได้ทุกเทิร์น การ์ดอัลบั้มใช้ได้ครั้งเดียว</div>
+        <div className="grid grid-cols-3 gap-1">{all.map((c) => {
+          const on = (turns[ti] || []).includes(c.id), usedElsewhere = !c.basic && turns.some((t, j) => j !== ti && t.includes(c.id))
+          return (
+            <button key={c.id} type="button" aria-pressed={on} disabled={usedElsewhere} onClick={() => toggle(c.id)} data-testid={`cp-play-${ti}-${c.id}`}
+              className={`p-1 text-[10px] border-2 text-left leading-tight ${on ? 'border-sky-500 bg-sky-50' : 'border-amber-900/50'} ${usedElsewhere ? 'opacity-40' : ''}`} style={{ background: on ? undefined : '#fdf3d7' }}>
+              <b>{TYPE_IC[c.type]} {c.name}</b><span className="block">{CP_TYPE_TH[c.type]} {c.v} · ⚡{c.cost}{c.basic ? ' · พื้นฐาน' : ''}</span></button>)
+        })}</div>
+        {pv?.bad && <div className="text-[11px] text-rose-700">{pv.bad}</div>}
+        <div className="px-inner p-1.5 text-[11px]">{pv?.win ? <b className="text-emerald-700">แผนนี้ชนะใน {pv.turns} เทิร์น → เหรียญ{MEDAL_TH[pv.medal]} {MEDAL_IC[pv.medal]}</b> : pv?.lost ? <span className="text-rose-700">แผนนี้แพ้ในเทิร์น {pv.log.length}</span> : `ศัตรูเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].foe : st.hp} · คุณเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].hp : CP_HP}`}
+          <span className="block text-[10px] text-slate-500">รางวัลครั้งแรกต่อเหรียญ: 🥇 {rw(cpReward(st, 'gold'))} · 🥈 {rw(cpReward(st, 'silver'))} · 🥉 {rw(cpReward(st, 'bronze'))}</span></div>
+        <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pv?.win ? 'ready' : ''}`} disabled={!pv?.win || !!anim} onClick={play} data-testid="cp-go">▶ เล่นตามแผน</button>
+      </>}
     </div>
   )
 }
