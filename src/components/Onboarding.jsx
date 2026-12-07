@@ -47,7 +47,7 @@ function Wizard({ settings, accounts, balances }) {
     const adjust = (acc, target) => {
       if (!acc) return
       const diff = round2(target - (balances[acc.id] || 0))
-      if (Math.abs(diff) >= 0.01) put('txn', { kind: 'adjust', amount: diff, account: acc.id, date: today, note: 'ยอดเริ่มต้น', createdAt: now })
+      if (Math.abs(diff) >= 0.01) put('txn', { kind: 'adjust', amount: diff, account: acc.id, date: today, note: 'ยอดเริ่มต้น', opening: true, createdAt: now })
     }
     if (f.name.trim() && f.name.trim() !== profile.name) put('profile', { ...profile, name: f.name.trim() })
     adjust(cash, evalAmount(f.cash) || 0)

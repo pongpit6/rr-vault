@@ -19,6 +19,8 @@ import { useStore, useProfile, selectList } from '../store'
 import { useVault } from '../lib/useVault'
 import FinanceHealth from '../components/FinanceHealth'
 import { bankCheck } from '../lib/bankcheck'
+import AdjustReason from '../components/AdjustReason'
+import { adjustTxn } from '../lib/ledger'
 import { greeting, money, todayISO, monthKey, round2, shortDate } from '../lib/format'
 
 function useCountUp(target, ms = 900) {
@@ -75,7 +77,8 @@ export default function Home({ onAdd, onEdit, go }) {
   const privacy = useStore((s) => s.ui.privacy)
   const setUi = useStore((s) => s.setUi)
   const homeMore = useStore((s) => s.ui.homeMore)
-  const { accounts, txns, balances, summary, catById, accById, portfolio, cycles, settings } = useVault()
+  const { accounts, txns, balances, summary, catById, accById, portfolio, cycles, settings, categories } = useVault()
+  const [bankFix, setBankFix] = useState(false) // asking what the bank difference is
   const subs = useSubs()
   const items = useStore((s) => s.items)
   const rpg = useRpg()
@@ -115,7 +118,7 @@ export default function Home({ onAdd, onEdit, go }) {
   const todos = []
   if (bank && !bank.ok) todos.push({ key: 'bank', icon: <IconBadge name="scale" color="#f59e0b" size={36} icon={17} />, title: `ยอดกสิกรในแอปไม่ตรงธนาคาร ${bank.diff > 0 ? '+' : ''}${bank.diff.toLocaleString('th-TH')} บาท`, urgent: true,
     sub: `ธนาคาร ${bank.bank.toLocaleString('th-TH')} · แอป ${bank.app.toLocaleString('th-TH')} (อีเมลล่าสุด ${bank.time || ''}) · แตะเพื่อปรับให้ตรง`,
-    onClick: () => confirm(`ปรับ ${accById[bank.account]?.name || 'กระเป๋า'} ${bank.diff > 0 ? '+' : ''}${bank.diff} บาท ให้ตรงยอดธนาคาร?`) && useStore.getState().put('txn', { kind: 'adjust', amount: bank.diff, account: bank.account, date: bank.date, time: bank.time, note: `ปรับให้ตรงยอดธนาคาร ${bank.bank}`, createdAt: new Date().toISOString() }) })
+    onClick: () => setBankFix(true) })
   if (uncat.length) todos.push({ key: 'uncat', icon: <IconBadge name="tag" color="#f59e0b" size={36} icon={17} />, title: `${uncat.length} รายการยังไม่ใส่หมวด`, sub: 'แตะเพื่อใส่หมวดรวดเดียว', onClick: () => go('txns', 'uncat') })
   for (const u of soon.slice(0, 3)) {
     todos.push(u.kind === 'sub'
@@ -215,6 +218,12 @@ export default function Home({ onAdd, onEdit, go }) {
             <section className="card p-2">
               <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
               {todos.map((t) => <Todo key={t.key} {...t} />)}
+              {bankFix && bank && !bank.ok && (
+                <div className="px-2 pb-2">
+                  <AdjustReason diff={bank.diff} categories={categories} testid="bank-reason" onCancel={() => setBankFix(false)}
+                    onPick={(reason, category) => { const t = adjustTxn({ account: bank.account, diff: bank.diff, reason, category, date: bank.date, time: bank.time, note: reason === 'fix' ? `ปรับให้ตรงยอดธนาคาร ${bank.bank}` : '', createdAt: new Date().toISOString() }); if (t) useStore.getState().put('txn', t); setBankFix(false) }} />
+                </div>
+              )}
             </section>
           )}
           <HabitsToday compact />
