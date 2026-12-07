@@ -4,6 +4,8 @@ import { useStore } from '../store'
 import { useVault } from './useVault'
 import { postingsOf, cardCycle } from './ledger'
 import { addEcon } from './gameLedger'
+import { econFx, TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy } from './services'
+import { todayBkk, addDaysISO as addBkk } from './bkkDate'
 import { round2, todayISO, monthKey } from './format'
 import { computeParty, petPerkOf } from './party'
 import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuest, haveAll, WQ_SLOTS, slotMon, AUTO_WIN, spinWheel } from './npcQuest'
@@ -24,7 +26,7 @@ import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from
 import { powerParts } from './power'
 import { partyStats, ARCH } from './combatStats'
 import { acceptRecord, contractProgress } from './contracts'
-import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
+import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
@@ -639,7 +641,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   if (farm.skillsV !== SKILLS_V) farm.skills = {} // skills were rebalanced: every point comes back
   const fortune = useStore.getState().items.fortune?.data || null
   const tarot = tarotBuff(fortune)
-  const fxR = { ...sumFx(sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), lifeFx(farm.life)), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm), stance: farm.stance || 'balanced', pstats: partyStats(party.party.filter((p) => p.joined || p.id === 'knight').map((p) => ({ id: p.id, lv: p.lv || 1, pts: farm.statPts?.[p.id] }))) }
+  const fxR = { ...sumFx(sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), lifeFx(farm.life)), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), ...econFx(farm), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm), stance: farm.stance || 'balanced', pstats: partyStats(party.party.filter((p) => p.joined || p.id === 'knight').map((p) => ({ id: p.id, lv: p.lv || 1, pts: farm.statPts?.[p.id] }))) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
   const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina]].filter(Boolean)
   const cheat = cheatOf(data)
@@ -943,7 +945,7 @@ export function useRpg() {
     const fortune = useStore.getState().items.fortune?.data || null
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
-    const fx = { ...sumFx(sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), lifeFx(f.life)), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), pstats: rpg.relicFx?.pstats, stance: f.stance || 'balanced', cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
+    const fx = { ...sumFx(sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), lifeFx(f.life)), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), ...econFx(f), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), pstats: rpg.relicFx?.pstats, stance: f.stance || 'balanced', cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
@@ -1275,6 +1277,47 @@ export function useRpg() {
     if (CRAFT_DECOR[id]) { const town = { hall: 1, plots: [], decor: {}, npcs: {}, ...(d.town || {}) }; if (town.decor[id]) return false; patch.town = { ...town, decor: { ...town.decor, [id]: now() } } }
     save(patch); sfx('levelup'); return true
   }
+  /* ---------- Economy V2 step 2: town services (services.js) ---------- */
+  const farmOf = (d) => ({ ...emptyFarm(), ...(d.farm || {}) })
+  /** โรงฝึก: one subject for the party for 7 Bangkok days; a new subject replaces the running one */
+  const buyTraining = (stat, adv = false) => {
+    const t = TRAIN[stat], price = TRAIN_PRICE[adv ? 'adv' : 'basic']
+    if (!t || fiat < price) return false
+    const d = fresh(), f = farmOf(d), today = todayBkk()
+    pay(-price, 0, { icon: '🏋️', text: `โรงฝึก: ${t.name}${adv ? ' ขั้นสูง' : ''} ${TRAIN_DAYS} วัน (${t.text(t.v[adv ? 1 : 0])})` }, { farm: { ...f, train: { stat, adv: !!adv, from: today, until: addBkk(today, TRAIN_DAYS - 1) } } }); sfx('levelup'); return true
+  }
+  /** ห้องคัดลอกคัมภีร์: page / ink from FIAT + common materials, weekly limit */
+  const scribe = (id) => {
+    const r = SCRIBE.find((x) => x.id === id), d = fresh(), f = farmOf(d), wk = weekKey(), bag = { ...f.bag }
+    if (!r || scribeLeft(f, id, wk) < 1 || fiat < r.fiat || Object.entries(r.need).some(([k, v]) => (bag[k] || 0) < v)) return false
+    for (const [k, v] of Object.entries(r.need)) bag[k] -= v
+    bag[id] = (bag[id] || 0) + 1
+    const n = f.scribe?.week === wk ? { ...f.scribe.n } : {}
+    n[id] = (n[id] || 0) + 1
+    pay(-r.fiat, 0, { icon: '🖋️', text: `คัดลอก${r.name} 1 ชิ้น` }, { farm: { ...f, bag, scribe: { week: wk, n } } }); sfx('coin'); return true
+  }
+  /** คณะสำรวจ: 300 FIAT now, 20 of one common material of an open map after 7 days; one at a time */
+  const startExpedition = (mapId, mat) => {
+    const d = fresh(), f = farmOf(d), m = MAPS.find((x) => x.id === mapId)
+    if (f.expedition || !m || !mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok || !m.mats.includes(mat) || !EXPEDITION_MATS.includes(mat) || fiat < EXPEDITION.fiat) return false
+    const today = todayBkk()
+    pay(-EXPEDITION.fiat, 0, { icon: '🧭', text: `ส่งคณะสำรวจไป${m.name} หา${itemName(mat)} ${EXPEDITION.qty} ชิ้น` }, { farm: { ...f, expedition: { map: mapId, mat, from: today, back: addBkk(today, EXPEDITION.days) } } }); sfx('coin'); return true
+  }
+  const claimExpedition = () => {
+    const d = fresh(), f = farmOf(d), e = f.expedition
+    if (!e || !expeditionReady(f)) return null
+    const bag = { ...f.bag, [e.mat]: (f.bag?.[e.mat] || 0) + EXPEDITION.qty }
+    const nf = { ...f, bag, expeditionsDone: (f.expeditionsDone || 0) + 1 }; delete nf.expedition
+    save({ farm: nf }); sfx('levelup'); return { mat: e.mat, n: EXPEDITION.qty }
+  }
+  /** งานฉลอง / เทศกาลเมือง: happiness for a while; holding one again extends it from today */
+  const holdEvent = (kind) => {
+    const e = EVENTS[kind], d = fresh(), town = townOf(d), today = todayBkk()
+    if (!e || fiat < e.fiat) return false
+    const cur = town.events?.[kind]
+    if (cur && cur.until >= today) return false // already running: no double paying
+    pay(-e.fiat, 0, { icon: '🎉', text: `จัด${e.name} ความสุข +${e.happy} ${e.days} วัน` }, { town: { ...town, events: { ...(town.events || {}), [kind]: { from: today, until: addBkk(today, e.days - 1) } } } }); sfx('levelup'); return true
+  }
   /** grow a hired NPC one level with monster trophies + a little FIAT (npcQuest.js npcUpCost) */
   const upgradeNpc = (id) => {
     const d = fresh(), town = townOf(d), lv = town.npcLv?.[id] || 1
@@ -1435,7 +1478,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

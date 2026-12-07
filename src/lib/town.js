@@ -1,3 +1,4 @@
+import { eventHappy } from './services'
 import { prosperPctOf, prosperTierOf } from './prosperity'
 import { townBonus } from './camp'
 import { EVENT_DECOR } from './festivals'
@@ -196,6 +197,7 @@ export function computeTown(data = {}, { realmTier = 1, streak = 0 } = {}) {
   if (streak) happyParts.push(['บันทึกต่อเนื่อง', Math.min(20, streak)])
   const crowd = Math.max(0, built.filter((b) => b.type === 'house').length - built.filter((b) => b.type !== 'house').length - 1) * 3
   if (crowd) happyParts.push(['บ้านแน่นเกินไป', -crowd])
+  const ev = eventHappy(town); if (ev) happyParts.push([ev.name, ev.happy]) // งานฉลอง / เทศกาลเมือง (services.js)
   const happyRaw = happyParts.reduce((s, [, v]) => s + v, 0)
   const happiness = Math.max(0, Math.min(100, happyRaw))
   // ความรุ่งเรือง: happiness above 100 keeps counting (prosperity.js)

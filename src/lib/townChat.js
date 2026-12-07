@@ -10,6 +10,8 @@ import { visitorFor } from './festivals'
 import { MON_BY_ID, MAP_BY_ID } from './farmData'
 import { SPECIALS } from './specials'
 import { STATS, PT_MAX, ptsOf } from './combatStats'
+import { shortDate } from './format'
+import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
 import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -190,6 +192,14 @@ export function townChats(rpg) {
   { // combat stat points not yet spent (combatStats.js): the hero talks it over with whoever is in town
     const left = (rpg.party || []).filter((p) => p.joined || p.id === 'knight').reduce((t, p) => t + Math.max(0, ptsOf(p.lv || 1) - STATS.reduce((u, k) => u + Math.min(PT_MAX, rpg.farm?.statPts?.[p.id]?.[k] || 0), 0)), 0)
     if (left > 0) add(2, [by('guard', 'merchant')], [[by('guard', 'merchant'), `ทีมท่านยังมีแต้มค่าสถานะต่อสู้ไม่ได้ลง ${left} แต้มนะ`], ['hero', 'อ๋อ ไว้ดูก่อนว่าแผนที่ข้างหน้ามอนแบบไหนเยอะ'], [by('guard', 'merchant'), 'ดีแล้ว เจอพวกเกราะหนาก็ลงปัญญา เจอพวกเกราะบางก็ลงพลังกาย']])
+  }
+  { // Economy V2 town services (services.js): training, expedition back, celebration
+    const tr = trainActive(rpg.farm || {})
+    if (tr) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), `เห็นทีมท่านเข้าโรงฝึก${TRAIN[tr.stat].name}อยู่ ฝึกถึง ${shortDate(tr.until)} ใช่ไหม`], ['hero', 'ใช่ ลองดูว่าช่วยกับแผนที่ข้างหน้าได้แค่ไหน'], [by('guard', 'smith'), 'ฝึกทีละวิชาก็พอ เลือกให้ตรงกับมอนที่เจอบ่อย']])
+    if (rpg.farm?.expedition && expeditionReady(rpg.farm)) add(3, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), 'คณะสำรวจกลับมาแล้ว ของรออยู่ที่บริการเมืองนะ'], ['hero', 'ดีเลย ได้ของที่ขาดพอดี']])
+    else if (rpg.farm?.expedition) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
+    const ev = eventHappy(rpg.town?.town || {})
+    if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }
   if (S.mage && (rpg.skillPts || 0) > 0) add(2, ['mage'], [['mage', 'ข้าอยากได้อุกกาบาตขั้นต่อไปจัง แต้มสกิลยังเหลือไหม'], ['hero', `เหลือ ${rpg.skillPts} แต้ม เดี๋ยวลงให้`]])
   if ((rpg.chests || []).length) add(3, ['farmer'], [['farmer', `มีหีบวินัยรอท่านอยู่ ${rpg.chests.length} ใบนะ อยู่ในเควสต์ แท็บหีบวินัย`], ['hero', 'เป็นร่องรอยของวันที่ได้ลงมือจริง ๆ เดี๋ยวไปเปิดดู'], ['farmer', 'หีบนี้เงินซื้อไม่ได้ ได้จากความอดทนเท่านั้น']])

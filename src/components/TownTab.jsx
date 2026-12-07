@@ -1,3 +1,4 @@
+import ServicesKit from './ServicesKit'
 import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
 import ItemGrid, { DetailHead } from './ItemGrid'
@@ -293,6 +294,7 @@ export default function TownTab({ rpg, view }) {
       </Section>
 
       </>}
+      {sub === 'npcs' && <ServicesKit rpg={rpg} />}
       {sub === 'npcs' && <>
       <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
         {!T.npcSlots && <div className="text-xs text-slate-500 mb-2">สร้าง <PxIcon name="Beer" size={13} /> โรงเตี๊ยมก่อน เพื่อมีที่พักให้ NPC ที่จ้างมา</div>}

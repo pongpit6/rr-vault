@@ -11,7 +11,7 @@
  * Win chance   = clamp(5%, 97%,  0.5 + (party − monster) / (2 × monster) + Σ win points / 100)
  */
 import { monPower, normalsOf, BALANCE } from './farmData'
-import { matchup, stancePts, STANCE_BY_ID } from './combatStats'
+import { matchup, stancePts, STANCE_BY_ID, monStats } from './combatStats'
 import { NIGHT } from './timeOfDay'
 
 export { monPower, BALANCE }
@@ -44,8 +44,9 @@ export function powerParts({ level, gear = [], party = [], skills = {}, traces =
     shadow: fx.shadowPower || 0, // shadows, the drake pet, growth
     eq: fx.eqPower || 0,
     stance: BALANCE.v2 ? STANCE_BY_ID[fx.stance]?.power || 0 : 0, // ท่าทีทีม: บุกหนัก +10, ถนอมแรง −10
+    econ: fx.econPower || 0, // Economy V2 services (training hall …), already inside V2_CAP (services.js)
   }
-  const pctRaw = pctBy.card + pctBy.blade + pctBy.arcane + pctBy.paid + pctBy.relic + pctBy.enh + pctBy.shadow + pctBy.eq + pctBy.stance
+  const pctRaw = pctBy.card + pctBy.blade + pctBy.arcane + pctBy.paid + pctBy.relic + pctBy.enh + pctBy.shadow + pctBy.eq + pctBy.stance + pctBy.econ
   const pct = softCap(pctRaw)
   return { base, flat, pctBy, pctRaw, pct, power: Math.round(flat * (1 + pct / 100)) }
 }
@@ -60,8 +61,8 @@ export function winParts(power0, mon, fx = {}) {
   const weaken = fx.card?.weaken || 0 // snow cards weaken monsters
   const power = power0 * (1 + mastery / 100)
   const mp = monPower(mon) * (1 - weaken / 100)
-  const ptsBy = { relic: fx.rl_shield || 0, enh: fx.enh?.armor || 0, shadow: fx.shadowGuard || 0, eq: fx.eqWin || 0, boss: mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0, match: BALANCE.v2 && fx.pstats ? matchup(fx.pstats, mon) : 0, stance: BALANCE.v2 && fx.stance ? stancePts(fx.stance, mon) : 0 }
-  const pts = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss + ptsBy.match + ptsBy.stance
+  const ptsBy = { relic: fx.rl_shield || 0, enh: fx.enh?.armor || 0, shadow: fx.shadowGuard || 0, eq: fx.eqWin || 0, boss: mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0, match: BALANCE.v2 && fx.pstats ? matchup(fx.pstats, mon) : 0, stance: BALANCE.v2 && fx.stance ? stancePts(fx.stance, mon) : 0, econ: (fx.econWin || 0) + (fx.econFast && monStats(mon.id).spd >= 4 ? fx.econFast : 0) }
+  const pts = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss + ptsBy.match + ptsBy.stance + ptsBy.econ
   const gap = (power - mp) / (2 * mp)
   return { power, mp, mastery, weaken, gap, ptsBy, pts, raw: 0.5 + gap + pts / 100, chance: clamp(WIN_MIN, WIN_MAX, 0.5 + gap + pts / 100) }
 }

@@ -28,6 +28,7 @@ jobs:
       - run: node tests/check-money.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
+      - run: node tests/check-services.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs
       - run: npm run build
