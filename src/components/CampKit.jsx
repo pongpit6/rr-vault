@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { SHEETS } from '../lib/spriteSheets'
 import { heroSheet } from '../lib/heroStage'
 import { todOf, phaseArt } from '../lib/timeOfDay'
-import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP, WORK_MS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX } from '../lib/camp'
+import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP, WORK_MS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX, workingNow } from '../lib/camp'
 import { MATS } from '../lib/farmData'
 import { CAMP_LORE } from '../lib/eqLore'
 import { Portrait } from './RpgBits'
@@ -87,65 +87,91 @@ const Prop = ({ k, x, h = 34, now, anim }) => anim
 /** which sheet a member uses (the hero follows the worn outfit or skin) */
 const sheetOf = (sprite, kind) => { const nm = heroSheet(`${sprite}_${kind}`); return SHEETS[nm] ? nm : `${sprite}_${kind}` }
 
-/** the camp scene: tent, fire, members resting (pose by time of day) or working at their station; view = a routine to look at */
-export function CampScene({ rpg, mapId, view = null, onView }) {
+/** the camp scene: tent, fire and the members resting (pose by time of day). Workers are at their work place (WorkGrid). */
+export function CampScene({ rpg, mapId }) {
   const now = useNow(120), tod = todOf().id, camp = rpg.camp
   const members = rpg.party.filter((p) => p.joined)
-  const R = view && ROUTINE_BY_ID[camp.work?.[view]]
-  const ws = R && WS[R.id]
-  const bg = ws ? `ws_${R.id}` : mapId
-  const ground = ws ? ws.ground : MAP_GROUND[bg] || 100, top = bgTop(ground)
-  const crew = R ? members.filter((p) => camp.work?.[p.id] === R.id) : []
+  const resting = members.filter((p) => !workingNow(camp, p.id, now))
+  const away = members.length - resting.length
   const pose = (p) => {
-    const rid = camp.work?.[p.id]
-    if (rid) return 'work'
     if (tod === 'night') return 'sleep'
     if (tod === 'morning') return 'idle'
     // sitting poses exist for the four base looks; another outfit or skin stands by the fire instead
     return SIT[p.sprite] && heroSheet(`${p.sprite}_idle`) === `${p.sprite}_idle` ? 'sit' : 'idle'
   }
-  const Member = ({ p, x, flip }) => {
-    const ps = pose(p)
-    if (ps === 'sleep') return null
-    if (ps === 'sit') return <Strip src={`camp_sit_${p.sprite}`} n={SIT[p.sprite]} fps={3} x={x} now={now} flip={flip} />
-    const nm = sheetOf(p.sprite, ps === 'work' ? 'atk' : 'idle'), sp = SHEETS[nm] || SHEETS[`${p.sprite}_idle`]
-    return <Strip src={nm} n={sp?.n || 5} seq={sp?.seq} fps={ps === 'work' ? 5 : 4} x={x} now={now} flip={flip} />
-  }
-  const sleepers = members.filter((p) => pose(p) === 'sleep').length
+  const sleepers = resting.filter((p) => pose(p) === 'sleep').length
+  const ground = MAP_GROUND[mapId] || 100, top = bgTop(ground)
   return (
     <div className="relative w-full overflow-hidden" style={{ aspectRatio: `${W} / ${H}`, background: '#bae6fd' }} data-testid="camp-scene" data-tod={tod}>
-      <img src={`./sprites/${phaseArt(ws ? bg : `map_${bg}`, tod)}.png`} alt="" className="absolute left-0 w-full" style={{ top: `${(top / H) * 100}%`, height: `${(240 / H) * 100}%`, imageRendering: 'pixelated' }} />
-      {tod === 'night' && !ws && <div className="absolute inset-0 bg-indigo-950/25 pointer-events-none" />}
-      {ws && <><SceneFx ws={ws} tod={tod} top={top} /><Ambient list={ws.amb} tod={tod} now={now} /></>}
-      {R ? (
-        <>
-          {crew.map((p, i) => <Member key={p.id} p={p} x={150 + i * 46} />)}
-          <div className="absolute left-2 bottom-2 text-[10px] bg-white/85 px-1.5 py-0.5" data-testid="camp-work-title">{crew.map((p) => p.name).join(' · ')} · {R.name}</div>
-          <button className="absolute right-2 bottom-2 text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" onClick={() => onView?.(null)} data-testid="camp-back">← กลับแคมป์</button>
-        </>
-      ) : (
-        <>
-          <Prop k="tent" x={70} h={70} now={now} />
-          {sleepers > 0 && <div className="absolute text-[11px] font-bold text-white drop-shadow animate-pulse" style={{ left: '22%', bottom: '58%' }}>Z z z</div>}
-          <Prop k="bench" x={150} h={40} now={now} />
-          <Prop k="fire" x={200} h={26} now={now} anim={7} />
-          <Ambient list={[['am_butterfly', 2, 15, 'flutter', 'md'], ['am_bird', 1, 18, 'fly', 'md'], ['am_firefly', 6, 12, 'flutter', 'en'], ['am_moth', 1, 12, 'flutter', 'n']]} tod={tod} now={now} />
-          {Array.from({ length: 5 }, (_, j) => <span key={j} className="ws-spark" style={{ left: `${((198 + (j - 2) * 2) / W) * 100}%`, top: `${((GY - 14) / H) * 100}%`, background: j % 2 ? '#fde047' : '#fb923c', '--dx': `${(j - 2) * 3}px`, animationDelay: `${j * 0.27}s` }} />)}
-          {tod !== 'day' && <div className="absolute rounded-full pointer-events-none" style={{ left: '42%', bottom: '2%', width: '16%', aspectRatio: '1', background: 'radial-gradient(circle, rgba(251,191,36,.35), transparent 70%)' }} />}
-          {members.map((p, i) => {
-            const rid = camp.work?.[p.id], x = rid ? 270 + i * 34 : [140, 168, 235, 258][i]
-            return (
-              <div key={p.id}>
-                {rid && <Prop k={ROUTINE_BY_ID[rid].prop} x={x + 16} h={24} now={now} />}
-                <Member p={p} x={x} flip={!rid && x > 200} />
-                {rid && <button className="absolute -translate-x-1/2 text-[9px] bg-white/85 px-1 leading-tight" style={{ left: `${(x / W) * 100}%`, bottom: '30%' }} onClick={() => onView?.(p.id)} data-testid={`camp-view-${p.id}`}>{ROUTINE_BY_ID[rid].name.split(' ')[0]}</button>}
-              </div>
-            )
-          })}
-        </>
-      )}
+      <img src={`./sprites/${phaseArt(`map_${mapId}`, tod)}.png`} alt="" className="absolute left-0 w-full" style={{ top: `${(top / H) * 100}%`, height: `${(240 / H) * 100}%`, imageRendering: 'pixelated' }} />
+      {tod === 'night' && <div className="absolute inset-0 bg-indigo-950/25 pointer-events-none" />}
+      <Prop k="tent" x={70} h={70} now={now} />
+      {sleepers > 0 && <div className="absolute text-[11px] font-bold text-white drop-shadow animate-pulse" style={{ left: '22%', bottom: '58%' }}>Z z z</div>}
+      <Prop k="bench" x={150} h={40} now={now} />
+      <Prop k="fire" x={200} h={26} now={now} anim={7} />
+      <Ambient list={[['am_butterfly', 2, 15, 'flutter', 'md'], ['am_bird', 1, 18, 'fly', 'md'], ['am_firefly', 6, 12, 'flutter', 'en'], ['am_moth', 1, 12, 'flutter', 'n']]} tod={tod} now={now} />
+      {Array.from({ length: 5 }, (_, j) => <span key={j} className="ws-spark" style={{ left: `${((198 + (j - 2) * 2) / W) * 100}%`, top: `${((GY - 14) / H) * 100}%`, background: j % 2 ? '#fde047' : '#fb923c', '--dx': `${(j - 2) * 3}px`, animationDelay: `${j * 0.27}s` }} />)}
+      {tod !== 'day' && <div className="absolute rounded-full pointer-events-none" style={{ left: '42%', bottom: '2%', width: '16%', aspectRatio: '1', background: 'radial-gradient(circle, rgba(251,191,36,.35), transparent 70%)' }} />}
+      {resting.map((p, i) => {
+        const x = [140, 168, 235, 258][i], ps = pose(p)
+        if (ps === 'sleep') return null
+        if (ps === 'sit') return <Strip key={p.id} src={`camp_sit_${p.sprite}`} n={SIT[p.sprite]} fps={3} x={x} now={now} flip={x > 200} />
+        const nm = sheetOf(p.sprite, 'idle'), sp = SHEETS[nm] || SHEETS[`${p.sprite}_idle`]
+        return <Strip key={p.id} src={nm} n={sp?.n || 5} seq={sp?.seq} fps={4} x={x} now={now} flip={x > 200} />
+      })}
       <div className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5">ตั้งแคมป์ · {{ morning: 'เช้า', day: 'กลางวัน', evening: 'เย็น', night: 'กลางคืน' }[tod]}</div>
+      <div className="absolute left-2 bottom-2 text-[10px] bg-emerald-800/85 text-white px-1.5 py-0.5" data-testid="camp-rest-count">{resting.length ? `พักอยู่ที่แคมป์ ${resting.length} คน` : 'ทุกคนออกไปทำงาน แคมป์ว่าง'}{away && resting.length ? ` · อีก ${away} คนไปทำงาน` : ''}</div>
     </div>
+  )
+}
+
+/** one work place: its PixelLab backdrop by time of day, light effects, creatures and whoever works there now */
+function WorkScene({ rpg, rid, now, big = false, onOpen }) {
+  const tod = todOf().id, camp = rpg.camp, ws = WS[rid], L = CAMP_LORE[rid]
+  const crew = rpg.party.filter((p) => p.joined && workingNow(camp, p.id, now) === rid)
+  const top = bgTop(ws.ground)
+  const clock = crew.map((p) => camp.wt?.[p.id]).find((w) => w?.rid === rid)
+  const next = clock ? new Date(clock.next).getTime() : null
+  const Tag = onOpen ? 'button' : 'div'
+  return (
+    <Tag type={onOpen ? 'button' : undefined} onClick={onOpen} className="relative w-full overflow-hidden block text-left" style={{ aspectRatio: `${W} / ${H}`, background: '#0f172a' }} data-testid={`work-scene-${rid}`}>
+      <img src={`./sprites/${phaseArt(`ws_${rid}`, tod)}.png`} alt="" className="absolute left-0 w-full" style={{ top: `${(top / H) * 100}%`, height: `${(240 / H) * 100}%`, imageRendering: 'pixelated' }} />
+      <SceneFx ws={ws} tod={tod} top={top} />
+      {(big || crew.length > 0) && <Ambient list={ws.amb} tod={tod} now={now} />}
+      {crew.map((p, i) => {
+        const nm = sheetOf(p.sprite, 'atk'), sp = SHEETS[nm] || SHEETS[`${p.sprite}_idle`]
+        return <Strip key={p.id} src={nm} n={sp?.n || 5} seq={sp?.seq} fps={5} x={170 + i * 52} h={big ? 46 : 58} now={now} />
+      })}
+      {!crew.length && <div className="absolute inset-0 bg-slate-950/55 flex items-center justify-center text-[11px] text-slate-100 font-semibold pointer-events-none">ยังไม่มีใครมาทำงานที่นี่</div>}
+      <div className="absolute left-1.5 top-1.5 text-[10px] font-semibold bg-slate-900/80 text-white px-1.5 py-0.5 pointer-events-none">{L?.place || ROUTINE_BY_ID[rid].name}</div>
+      {crew.length > 0 && <div className="absolute left-1.5 bottom-1.5 right-1.5 text-[10px] bg-emerald-800/85 text-white px-1.5 py-0.5 truncate pointer-events-none" data-testid={`work-crew-${rid}`}>{crew.map((p) => p.name).join(', ')} · วันนี้ {clock && clock.day === dayKeyOf(now) ? clock.n : 0}/{WORK_DAY}{next ? ` · อีก ${dur(next - now)}` : ''}</div>}
+    </Tag>
+  )
+}
+const dayKeyOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+/** the 8 work places, two a row, under the camp; tap one to look closer */
+export function WorkGrid({ rpg }) {
+  const now = useNow(150), [open, setOpen] = useState(null), c = rpg.camp
+  if (!c?.on) return null
+  const R = open && ROUTINE_BY_ID[open], L = open && CAMP_LORE[open]
+  const crew = open ? rpg.party.filter((p) => p.joined && workingNow(c, p.id, now) === open) : []
+  const itemName = (k) => (k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS[k]?.name || k)
+  return (
+    <section className="px-card p-2.5 space-y-2" data-testid="work-grid">
+      <div className="text-[12px] font-semibold px-0.5">สถานที่ทำงาน <span className="font-normal text-slate-500">· แตะฉากเพื่อดูใกล้ ๆ · ส่งคนไปทำงานได้ที่การ์ดแคมป์</span></div>
+      <div className="grid grid-cols-2 gap-1.5">{ROUTINES.map((r) => <WorkScene key={r.id} rpg={rpg} rid={r.id} now={now} onOpen={() => setOpen(r.id)} />)}</div>
+      {open && (
+        <Sheet open onClose={() => setOpen(null)} title={`${L?.place || R.name} · ${R.name}`}>
+          <div className="space-y-2 text-sm" data-testid="work-place-sheet">
+            <div className="px-inner overflow-hidden"><WorkScene rpg={rpg} rid={open} now={now} big /></div>
+            {crew.length ? crew.map((p) => { const w = c.wses?.[p.id]; return <div key={p.id} className="text-[12px]"><b>{p.name}</b> · ทำไปแล้ว {w?.n || 0} ครั้ง · +{w?.xp || 0} EXP · ได้ {Object.entries(w?.got || {}).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || 'ยังไม่มี'}</div> }) : <div className="text-[12px] text-slate-500">ยังไม่มีใครมาทำงานที่นี่ เลือกคนในการ์ดแคมป์ “ใครทำอะไร”</div>}
+            {L && <div className="px-inner p-2 text-[12px] text-slate-600">{L.story}<div className="mt-1 italic">{L.who}: “{L.line}”</div></div>}
+            <div className="text-[11px] text-slate-500">ได้ของ: {R.out.map(([k, pr]) => `${itemName(k)} ${Math.round(pr * 100)}%`).join(', ') || '—'} · EXP ×2 เมื่อ{R.habitName}จริงวันนั้น · ทำครบ {WORK_DAY} ครั้งแล้วกลับมาพักที่แคมป์</div>
+          </div>
+        </Sheet>
+      )}
+    </section>
   )
 }
 
@@ -237,7 +263,7 @@ function WorkBar({ rpg, p }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="w-full text-left pl-8 pr-1 py-1 space-y-0.5" data-testid={`camp-workbar-${p.id}`}>
-        <div className="flex justify-between text-[10px] text-slate-600"><span>{R.name} · ทำมา {dur(now - new Date(w?.since || now).getTime())} · {w?.n || 0} ครั้ง · +{w?.xp || 0} EXP</span><span>{noFood ? 'ไม่มีวัตถุดิบ' : full ? `ครบ ${WORK_DAY} ครั้งวันนี้` : `วันนี้ ${doneToday}/${WORK_DAY} · อีก ${dur(next - now)}`}</span></div>
+        <div className="flex justify-between text-[10px] text-slate-600"><span>{R.name} · ทำมา {dur(now - new Date(w?.since || now).getTime())} · {w?.n || 0} ครั้ง · +{w?.xp || 0} EXP</span><span>{noFood ? 'ไม่มีวัตถุดิบ' : full ? `ครบ ${WORK_DAY} ครั้งแล้ว · พักอยู่แคมป์` : `วันนี้ ${doneToday}/${WORK_DAY} · อีก ${dur(next - now)}`}</span></div>
         <Bar pct={noFood || full ? 0 : pct} color={noFood || full ? '#cbd5e1' : '#10b981'} />
       </button>
       {open && (

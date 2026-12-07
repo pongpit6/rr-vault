@@ -1,7 +1,7 @@
 import { Emo } from '../components/px'
 import { useEffect } from 'react'
 import { useStore } from '../store'
-import { useHabits, HABITS, addDays, doneOf } from '../lib/habits'
+import { useHabits, HABITS, addDays, doneOf, dayDetail } from '../lib/habits'
 import { HabitsToday, openHabit } from '../components/HabitKit'
 import { todayISO } from '../lib/format'
 
@@ -50,7 +50,8 @@ export default function Habits() {
               <div className="flex-1 grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks * 7}, minmax(0,1fr))` }}>
                 {cells.map((d) => {
                   const v = h.id === 'nospend' ? (noSpend[d] ? 1 : 0) : doneOf(h.id, { date: d, ...(H.days[d] || {}) })
-                  return <span key={d} className="h-3.5 rounded-[2px]" style={{ background: v >= 1 ? h.color : v > 0 ? `${h.color}66` : 'rgba(15,23,42,.06)' }} />
+                  const tip = `${new Date(d + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })} · ${dayDetail(h.id, d, { date: d, ...(H.days[d] || {}) }, { noSpend })}`
+                  return <button type="button" key={d} title={tip} aria-label={tip} onClick={() => h.id !== 'nospend' && openHabit(h.id)} className="h-3.5 rounded-[2px]" style={{ background: v >= 1 ? h.color : v > 0 ? `${h.color}66` : 'rgba(15,23,42,.06)' }} />
                 })}
               </div>
               <span className="w-10 text-right text-[11px] num" style={{ color: h.color }}><Emo e="🔥" size={11} />{H.by[h.id].streak}</span>
