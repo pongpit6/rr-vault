@@ -27,6 +27,7 @@ import { CONTRACT_SIZES } from '../lib/contracts'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
 import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
+import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText } from '../lib/drill'
 import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
@@ -213,6 +214,13 @@ export const GUIDE = [
       `Academy (ปาร์ตี้ → สกิล): เรียนด้วยแต้มสกิลอิสระ + FIAT ใช้งานได้วิชาขั้นสูง 1 และสกิลประสาน 1 · ${ACADEMY.map((c) => `${c.name} ${c.sp} แต้ม ${c.fiat.toLocaleString()} FIAT (${c.what})`).join(' · ')}`,
       `งานวิจัยสายพันธุ์ (สมุดภาพ → มอนสเตอร์): ขั้น 1/2/3 ใช้ ${RESEARCH_COST.slice(1).map((c) => `${c.fiat.toLocaleString()} FIAT + ของประจำตัว ${c.trophy}`).join(' / ')} และต้องล่าตัวนั้นครบ (ทั่วไป ${RESEARCH_GATE.normal.join('/')}, หัวหน้า ${RESEARCH_GATE.elite.join('/')}, บอส ${RESEARCH_GATE.boss.join('/')}) · ขั้น 2 ชนะตัวนั้น +1 แต้ม ขั้น 3 +2 แต้มและ EXP +5%`,
       `ทุกอย่างรวมกับโรงฝึกอยู่ใต้เพดานเดียว: พลัง +${V2_CAP.power}% ชนะทั่วไป +${V2_CAP.win} ชนะตามประเภท (มอนเร็ว เกราะหนา สายเวท หัวหน้า/บอส วิจัย) รวมไม่เกิน +${V2_CAP.kind} ต่อมอนหนึ่งตัว มานา +${V2_CAP.mana} วัสดุ +${V2_CAP.mat}% ของหายาก +${V2_CAP.rare}`,
+    ]} /> },
+    { id: 'drill', h: 'รูน ฝึกเงา และฝึกสัตว์เลี้ยง', kw: 'rune รูน ช่องรูน สลัก ฝึกเงา ทหารเงา ฝึกสัตว์เลี้ยง pet shadow training', body: () => <Ul items={[
+      `รูน (กระเป๋าอุปกรณ์ → แตะของ): ของมหากาพย์มี ${RUNE_SOCKETS[2]} ช่อง ตำนาน ${RUNE_SOCKETS[3]} อมตะ ${RUNE_SOCKETS[4]} · เปิดช่องที่ 1/2/3 ใช้ ${RUNE_OPEN.map((c) => `${c.fiat.toLocaleString()} FIAT + เศษอุปกรณ์ ${c.shards}`).join(' / ')} · เปลี่ยนชนิดรูน ${RUNE_RECARVE.fiat} FIAT + เศษ ${RUNE_RECARVE.shards}`,
+      `ชนิดรูน (ต่อช่อง): ${RUNE_KINDS.map(runeText).join(' · ')} · นับเฉพาะของที่สวมอยู่กับสมาชิกที่ร่วมทีม · ขายหรือย่อยของ รูนหายไปด้วย`,
+      `ฝึกเงา (ปาร์ตี้ → ทหารเงา → แตะตัวที่มี): ขั้น I/II/III ${SHADOW_TRAIN.map((x) => `${x.fiat.toLocaleString()} FIAT + รบ ${x.fights.toLocaleString()} ครั้งตอนออกรบ`).join(' / ')} · ได้โบนัสตามความถนัดของตัวนั้น (เช่น ${tierText('power', 3)} หรือ ${tierText('win', 3)} ที่ขั้น III) · นับ ${SHADOW_TRAIN_ACTIVE} ตัวแรกที่ฝึกแล้วและออกรบอยู่`,
+      `ฝึกสัตว์เลี้ยง (ตัวละคร → สัตว์เลี้ยง): ขั้น I/II/III ${PET_TRAIN.map((x) => `${x.toLocaleString()} FIAT`).join(' / ')} · เสริมความถนัดของตัวนั้น (เช่น หมูออมสิน ${tierText('stamina', 3)}) · นับตอนตัวนั้นเดินตามปาร์ตี้`,
+      `ทั้งหมดรวมกับโรงฝึก Mastery และ Academy อยู่ใต้เพดานเดียว: พลัง +${V2_CAP.power}% ชนะ +${V2_CAP.win} แต้ม EXP +${V2_CAP.xp}% มานา +${V2_CAP.mana} พลังกาย +${V2_CAP.stamina} วัสดุ +${V2_CAP.mat}% ของหายาก +${V2_CAP.rare}% ฟันฟรี +${V2_CAP.free}% · ไม่เปลี่ยนอัตราดรอปการ์ด อุปกรณ์ หรือเศษทอง`,
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>

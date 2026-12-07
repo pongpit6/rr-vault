@@ -21,6 +21,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
+import { PetTrainBox } from '../components/DrillKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
 import TownTab, { Wallet, Price, TownSide, ExchangeBox, goGame } from '../components/TownTab'
@@ -296,6 +297,7 @@ function PetCard({ rpg }) {
           className={`px-inner p-1 flex-1 flex items-center gap-1 justify-center text-[10px] ${v === n ? 'ring-2 ring-amber-400 bg-amber-50 font-bold' : ''}`}>
           <Portrait sprite={`${rpg.pet.sprite}_${n}`} size={28} dim={n > st} />{n > st ? <Lock size={10} /> : n === st ? 'ตอนนี้' : `ร่าง ${n}`}</button>))}</div>
       <div className="text-[11px] mt-1.5" data-testid="pet-stage-perk">ร่าง {v}: <b className={v > st ? 'text-slate-500' : 'text-emerald-700'}>{petPerkOf(rpg.pet.id, v).text}</b>{v > st && <span className="text-slate-400"> · ยังไม่ถึง</span>}</div>
+      <PetTrainBox rpg={rpg} />
       <PetTable rpg={rpg} />
       <LoreBlock key={v} category="petStages" id={`${rpg.pet.id}:${v}`} title={v === st ? 'เรื่องของร่างปัจจุบัน' : `เรื่องของร่าง ${v}${v > st ? ' (ยังไม่ถึง)' : ''}`} />
     </section>

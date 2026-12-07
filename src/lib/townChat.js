@@ -12,6 +12,7 @@ import { SPECIALS } from './specials'
 import { STATS, PT_MAX, ptsOf } from './combatStats'
 import { shortDate } from './format'
 import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
+import { runeNext, shadowNext, petTier } from './drill'
 import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -201,6 +202,13 @@ export function townChats(rpg) {
     const ready5 = Object.entries(rpg.farm?.skills || {}).filter(([, r]) => r >= 5).map(([id]) => id).filter((id) => !rpg.farm?.mastery?.[id])
     if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็น Mastery ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])
     if ((rpg.freePts || 0) >= 25 && (rpg.level || 0) >= 20 && !Object.keys(rpg.farm?.academy?.learnt || {}).length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'ที่ Academy เปิดสอนวิชาขั้นสูงแล้ว แต้มอิสระของท่านพอเรียนสักวิชาแล้วนะ'], ['hero', 'ขอดูก่อนว่าวิชาไหนเข้ากับแผนที่ที่ไป']])
+    // step 3b (drill.js): runes, shadow training, pet training
+    const f3 = rpg.farm || {}, wornU = new Set(Object.values(f3.eq?.worn || {}).flatMap((x) => Object.values(x || {})))
+    const runeFree = (f3.eq?.bag || []).find((it) => wornU.has(it.u) && runeNext(it))
+    if (runeFree && (f3.eq?.shards || 0) >= runeNext(runeFree).shards) add(2, [by('smith')], [['smith', 'อุปกรณ์ชั้นดีที่ท่านใส่อยู่ยังมีช่องรูนว่าง ถ้าเศษพอ ข้าสลักให้ได้นะ'], ['hero', 'ขอคิดก่อนว่าจะสลักพลังหรือดวงดรอปดี'], ['smith', 'เลือกตามแผนที่ที่ไปบ่อยก็ได้ เปลี่ยนทีหลังได้อยู่แล้ว']])
+    const shReady = (f3.shadowWorn || []).find((id) => { const nx = shadowNext(f3, id); return nx && nx.have >= nx.fights && (f3.shadows || {})[id] })
+    if (shReady) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), 'ทหารเงาของท่านรบมามากพอจะฝึกขั้นต่อไปแล้ว ไปดูที่ปาร์ตี้ → ทหารเงาได้เลย'], ['hero', 'ขอบใจที่บอก จะดูว่าตัวไหนคุ้มที่สุด']])
+    if (petTier(f3, rpg.petId) >= 2) add(1, [by('farmer')], [['farmer', 'สัตว์เลี้ยงของท่านว่องไวขึ้นเยอะเลย ฝึกมาดีจริง ๆ'], ['hero', 'มันขยันกว่าข้าอีก']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }

@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { Sheet, Button } from './ui'
 import { Portrait } from './RpgBits'
 import { MUSEUM_LORE, BUYER_LORE, MERCHANT_LORE } from '../lib/eqLore'
+import { RuneBox } from './DrillKit'
 import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
@@ -144,6 +145,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
             สุ่มออฟชั่น · เศษ {rc.shards} + {rc.fiat} FIAT
           </Button>
         </div>
+        <RuneBox rpg={rpg} it={it} />
         {uc && (
           <div className="px-inner p-2 text-[12px] space-y-1">
             <div>ตีขึ้นขั้นเป็น <RarityTag r={it.r + 1} /> · โอกาส <b>{pct(uc.p)}</b> · ไม่สำเร็จ ของยังอยู่</div>
