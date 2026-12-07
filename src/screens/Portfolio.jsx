@@ -162,6 +162,7 @@ function AssetDetail({ id, onClose, onTrade }) {
           </div>
         ))}
       </div>
+      {h.oversold > 0 && <div className="text-xs text-rose-700 bg-rose-50 rounded-xl px-3 py-2 mt-2" data-testid="oversold-warn">มีรายการขายเกินจำนวนที่ถืออยู่ ณ วันนั้น {h.oversold.toLocaleString(undefined, { maximumFractionDigits: 8 })} หน่วย (ส่วนนี้ไม่นับเป็นกำไร) ตรวจวันที่ของรายการซื้อ/ขายด้านล่าง</div>}
       {h.realized !== 0 && <div className="text-xs text-slate-500 mt-2">กำไร/ขาดทุนที่ขายไปแล้ว: <span className={`num font-semibold ${h.realized >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{money(h.realized, { sign: true })}</span></div>}
       {h.qty > 0 && h.avgPrice > 0 && (
         <div className={`grid gap-2 mt-2 ${ccy(a) !== '฿' ? 'grid-cols-2' : 'grid-cols-1'}`}>

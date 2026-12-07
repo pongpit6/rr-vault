@@ -7,7 +7,7 @@ import { AccountChips } from './TxnForm'
 import { deductionOf } from '../lib/tax'
 import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
-import { ASSET_TYPES, POPULAR_CRYPTO, GOLD_PRESETS, COMMODITY_PRESETS, assetLabel } from '../lib/portfolio'
+import { ASSET_TYPES, POPULAR_CRYPTO, GOLD_PRESETS, COMMODITY_PRESETS, assetLabel, lowestHolding } from '../lib/portfolio'
 import { searchSymbols, searchFunds, fetchQuotes, assetPrice, fxUSDTHB, fxOf, fxSym, ccyMark, ccyOfSymbol, GOLD, histPrice } from '../lib/prices'
 import { evalAmount, todayISO, money, round2 } from '../lib/format'
 import { isDebt } from '../lib/defaults'
@@ -19,7 +19,7 @@ export default function TradeForm({ open, onClose, initial }) {
   const put = useStore((s) => s.put)
   const remove = useStore((s) => s.remove)
   const showToast = useStore((s) => s.showToast)
-  const { accounts, balances, assets, assetById, portfolio, quotes, settings } = useVault()
+  const { accounts, balances, assets, assetById, portfolio, quotes, settings, txns } = useVault()
   const editing = !!initial?.id
   const [step, setStep] = useState('pick')
   const [asset, setAsset] = useState(null) // existing or draft
@@ -114,7 +114,10 @@ export default function TradeForm({ open, onClose, initial }) {
   }
   const override = evalAmount(f.amountOverride)
   if (override > 0) amount = override
-  const valid = qty > 0 && price > 0 && amount > 0 && (f.account || f.backfill) && (f.side === 'buy' || qty <= heldQty + 1e-9)
+  // the holding must never go below zero at any date, counting this trade at its own date (a back-dated sale, or a smaller buy before later sales)
+  const lowAfter = a.id && qty > 0 ? lowestHolding([...(txns || []).filter((t) => t.id !== initial?.id), { kind: 'trade', assetId: a.id, side: f.side, qty, date: f.date, createdAt: initial?.createdAt || new Date().toISOString() }], a.id) : 0
+  const datedShort = lowAfter < -1e-9
+  const valid = qty > 0 && price > 0 && amount > 0 && (f.account || f.backfill) && (f.side === 'buy' || qty <= heldQty + 1e-9) && !datedShort
 
   const save = () => {
     if (!valid) return
@@ -164,6 +167,7 @@ export default function TradeForm({ open, onClose, initial }) {
         { value: 'buy', label: a.type === 'derivative' ? 'เปิดสถานะ' : 'ซื้อ', color: '#059669' },
         { value: 'sell', label: a.type === 'derivative' ? 'ปิดสถานะ' : 'ขาย', color: '#e11d48' },
       ]} />
+      {datedShort && <div className="text-xs text-rose-600 mt-1.5" data-testid="trade-dated-short">ณ วันที่ของรายการนี้ ยอดที่ถือจะติดลบ {fmtQ(-lowAfter / unitMul)} (ขายก่อนวันที่ซื้อ หรือแก้ยอดซื้อให้น้อยกว่าที่ขายไปแล้ว) ตรวจวันที่หรือจำนวนอีกครั้ง</div>}
       {f.side === 'sell' && <div className="text-xs text-slate-500 mt-1.5">ถืออยู่ {fmtQ(heldQty / unitMul)} {a.source === 'thaigold' ? GOLD_UNITS[f.goldUnit][0] : a.unit || T.unit} · ตัดต้นทุนแบบ FIFO</div>}
 
       {a.type === 'derivative' && f.side === 'buy' && (

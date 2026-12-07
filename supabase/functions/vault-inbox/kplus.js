@@ -10,8 +10,13 @@ export function parseKplus(subject = '', body = '') {
   const dm = th.match(/วันที่ทำรายการ\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/)
   const amount = num(f(/จำนวนเงิน\s*\(บาท\)\s*:\s*([\d,]+(?:\.\d+)?)/))
   if (!dm || !(amount > 0)) return null
+  // a failed or cancelled transaction moved no money
+  if (/ไม่สำเร็จ|ล้มเหลว|unsuccessful|failed/i.test(String(subject || '')) || /สถานะ[^:\n]*:\s*(?:ไม่สำเร็จ|ล้มเหลว)/.test(th)) return null
   let y = +dm[3]
   if (y > 2400) y -= 543
+  // a real calendar date and time only (31/02 or 99:99 is not a transaction)
+  const dd = +dm[1], mo = +dm[2], hh = +dm[4], mi = +dm[5], chk = new Date(Date.UTC(y, mo - 1, dd))
+  if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== mo - 1 || chk.getUTCDate() !== dd || hh > 23 || mi > 59) return null
   const fee = num(f(/ค่าธรรมเนียม\s*\(บาท\)\s*:\s*([\d,]+(?:\.\d+)?)/)) || 0
   const bal = num(f(/ยอด(?:ถอนได้|คงเหลือ|เงินคงเหลือ)[^:\n]*:\s*([\d,]+(?:\.\d+)?)/))
   const from = f(/จากบัญชี\s*:\s*([^\n]+)/) || ''
@@ -28,7 +33,7 @@ export function parseKplus(subject = '', body = '') {
   const income = /รับเงิน|เงินเข้า|received|incoming/i.test(sub)
   return {
     date: `${y}-${pad(dm[2])}-${pad(dm[1])}`, time: `${pad(dm[4])}:${dm[5]}`,
-    ref: f(/เลขที่รายการ\s*:\s*([A-Za-z0-9]+)/), amount, fee, bal,
+    ref: f(/เลขที่รายการ\s*:\s*([A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9]|[A-Za-z0-9])/), amount, fee, bal,
     last4: from.replace(/[^0-9]/g, '').slice(-4) || null, payee, type, income,
   }
 }

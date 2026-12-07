@@ -148,6 +148,9 @@ export default function TxnForm({ open, onClose, initial }) {
   const inv2 = wf ? investSplit(wf.invest, finSettings(settings), balances[T.ammo] || 0, ammoOn) : null
   const selAcc = accById[f.account]
   const debtTo = accById[f.to]
+  // editing an income that was already split: keep that split (made with that day's phase) unless the amount changes or the owner asks again
+  const keepSplit = !!(editing && initial.kind === 'income' && initial.split && f.kind === 'income' && f.autoSplit && !f.resplit && !f.wfEdit && valid && round2(amount) === round2(initial.amount))
+  const overpay = f.kind === 'payment' && debtTo && valid && (balances[debtTo.id] || 0) < 0 && amount > -(balances[debtTo.id] || 0) + 0.005 ? round2(amount + (balances[debtTo.id] || 0)) : 0
 
   const changeKind = (kind) => {
     const patch = { kind }
@@ -162,12 +165,14 @@ export default function TxnForm({ open, onClose, initial }) {
   const save = () => {
     if (!valid) return
     const keep = {}
-    if (initial?.id) for (const k of ['subId', 'instOf', 'counterparty', 'fromInbox', 'inDir', 'raw', 'slipRef', 'fromSlip']) if (initial[k] !== undefined) keep[k] = initial[k]
+    if (initial?.id) for (const k of ['subId', 'instOf', 'counterparty', 'fromInbox', 'inDir', 'raw', 'slipRef', 'fromSlip', 'src', 'ref', 'time', 'bankBal', 'bankLast4', 'fee', 'mailId', 'earmarkFrom']) if (initial[k] !== undefined) keep[k] = initial[k]
     if (!initial?.id && initial?.slipRef) Object.assign(keep, { slipRef: initial.slipRef, fromSlip: true, counterparty: initial.note || undefined })
     const base = { ...keep, id: initial?.id, kind: f.kind, amount, date: f.date, note: f.note.trim(), createdAt: initial?.createdAt || new Date().toISOString() }
     let t
     if (f.kind === 'expense') {
       t = { ...base, category: f.category, account: f.account, earmark: isDebt(selAcc) && selAcc.type === 'credit' ? f.earmark : undefined }
+      // card spending remembers which wallet the set-aside came from, so changing the setting later never moves old money (ledger.js)
+      if (selAcc?.type === 'credit' && f.earmark !== false && !t.earmarkFrom && settings.earmarkFrom) t.earmarkFrom = settings.earmarkFrom
       if (f.reimbOn && f.reimbWho) {
         const r = round2(Math.min(amount, f.reimbAll ? amount : Number(evalAmount(f.reimbStr)) || 0))
         if (r > 0) { t.amount = round2(amount - r); t.reimb = { who: f.reimbWho, amount: r } }
@@ -177,11 +182,16 @@ export default function TxnForm({ open, onClose, initial }) {
       t = { ...base, category: f.category }
       if (f.autoSplit && wf) {
         // Financial Waterfall: ① debt gap ② living ③ emergency / investment by phase (waterfall.js); merge buckets that share an account
-        const merged = {}
-        ;[[T.reserve, wf.reserve], [T.cash, wf.living], [emAcc || T.cash, wf.emergency], [T.invest, inv2.dca], [T.ammo, inv2.ammo]].forEach(([k, v]) => { if (k && v) merged[k] = round2((merged[k] || 0) + v) })
+        const merged = {}, live = (k) => (k && accById[k] && !accById[k].archived ? k : null)
+        const home = live(T.cash) || live(f.account) || f.account
+        // a bucket whose wallet is missing or archived goes to spendable cash instead of vanishing
+        ;[[T.reserve, wf.reserve], [T.cash, wf.living], [emAcc || T.cash, wf.emergency], [T.invest, inv2.dca], [T.ammo, inv2.ammo]].forEach(([k, v]) => { if (v) { const a = live(k) || home; merged[a] = round2((merged[a] || 0) + v) } })
+        const off = round2(amount - Object.values(merged).reduce((x, v) => x + v, 0))
+        if (off) merged[home] = round2((merged[home] || 0) + off) // rounding: the split always adds up to the income
         t.split = merged
         t.alloc = { wf: 1, phase: fin.phase, edited: wf.edited || undefined, ammoCap: ammoOn && inv2.cap ? inv2.cap : undefined }
-        t.account = T.cash
+        t.account = home
+        if (keepSplit) { t.split = initial.split; t.alloc = initial.alloc; t.account = initial.account || home }
       } else t.account = f.account
     } else {
       if (!f.to || f.to === f.account) return
@@ -321,11 +331,17 @@ export default function TxnForm({ open, onClose, initial }) {
             <Segmented className="w-56 text-xs" value={f.autoSplit ? 'auto' : 'one'} onChange={(v) => set({ autoSplit: v === 'auto' })}
               options={[{ value: 'auto', label: 'แบ่งอัตโนมัติ' }, { value: 'one', label: 'เข้าที่เดียว' }]} />
           </div>
-          {f.autoSplit ? (
-            <WaterfallBox fin={fin} wf={wf} inv2={ammoOn ? inv2 : null} gap={baseSummary.gap} hasEm={!!emAcc} onEdit={(k, v) => set({ wfEdit: { ...(f.wfEdit || {}), [k]: v } })} onReset={() => set({ wfEdit: null })} />
-          ) : (
-            <AccountChips accounts={accounts} balances={balances} value={f.account} onChange={(v) => set({ account: v })} filter={(a) => !isDebt(a)} />
+          {keepSplit && (
+            <div className="rounded-xl bg-sky-50 text-sky-800 text-xs px-3 py-2 mb-2 flex items-center justify-between gap-2" data-testid="keep-split">
+              <span>คงการแบ่งเงินเดิมของรายการนี้ไว้ (แก้แค่ชื่อหรือวันที่ ยอดในกระเป๋าไม่ขยับ)</span>
+              <button className="underline shrink-0" onClick={() => set({ resplit: true })}>คำนวณใหม่</button>
+            </div>
           )}
+          {f.autoSplit && !keepSplit ? (
+            <WaterfallBox fin={fin} wf={wf} inv2={ammoOn ? inv2 : null} gap={baseSummary.gap} hasEm={!!emAcc} onEdit={(k, v) => set({ wfEdit: { ...(f.wfEdit || {}), [k]: v } })} onReset={() => set({ wfEdit: null })} />
+          ) : !f.autoSplit ? (
+            <AccountChips accounts={accounts} balances={balances} value={f.account} onChange={(v) => set({ account: v })} filter={(a) => !isDebt(a)} />
+          ) : null}
         </div>
       )}
 
@@ -337,6 +353,7 @@ export default function TxnForm({ open, onClose, initial }) {
           <Label>{f.kind === 'payment' ? 'จ่ายให้' : 'ไปที่'}</Label>
           <AccountChips accounts={accounts} balances={balances} value={f.to} onChange={(v) => set({ to: v })}
             filter={(a) => a.id !== f.account && (f.kind === 'transfer' || isDebt(a))} />
+          {overpay > 0 && <div className="text-xs text-amber-800 bg-amber-50 rounded-xl px-3 py-2" data-testid="overpay-warn">ยอดนี้มากกว่าหนี้ที่ค้างอยู่ {money(overpay)} ส่วนเกินจะทำให้ “{debtTo.name}” มียอดเป็นบวก (เครดิตเกิน) ถ้าไม่ได้ตั้งใจ แตะ “จ่ายเต็ม”</div>}
           {f.kind === 'payment' && debtTo && (
             <div className="flex flex-wrap gap-2 pt-1">
               {cycles[debtTo.id]?.billDue > 0 && (
