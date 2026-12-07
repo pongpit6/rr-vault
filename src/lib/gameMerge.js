@@ -1,0 +1,52 @@
+/**
+ * Three-way merge of the game document (item "rpg") when two devices changed it since they last agreed with the server.
+ * base = the copy both started from (kept on each device after every successful pull/push), local = this device, remote = the server.
+ *
+ * Rules (per field, recursively):
+ * - only one side changed it → take that side;
+ * - FIAT/GOLD adjustments (data.fiat, data.gold: only changed by the player's own buys/rewards, may be negative)
+ *   → base + both changes, so FIAT spent on one phone and earned on the other both count;
+ * - farm stock (bag items, potions, shards, supplies, meals, hourly bank): both devices may replay the same idle hours,
+ *   so changes in the SAME direction take the larger one (no double loot), opposite directions add up (spent here, earned there);
+ *   never below 0;
+ * - any other number changed on both sides (kills, dex, XP, counters, levels, ranks) → the larger one, so progress is never lost;
+ * - both changed an object → merge its keys the same way (a key added on either side is kept);
+ * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
+ * A key is removed only if one side removed it and the other did not change it.
+ */
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
+/** paths matched per level ('*' = any key) */
+export const SUM = ['fiat', 'gold']
+export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals']
+const hit = (list, path) => list.some((p) => { const a = p.split('.'), b = path.split('.'); return a.length === b.length && a.every((x, i) => x === '*' || x === b[i]) })
+
+function merge3(base, local, remote, path, localNewer) {
+  if (same(local, remote)) return local
+  if (same(base, local)) return remote
+  if (same(base, remote)) return local
+  if (typeof local === 'number' && typeof remote === 'number') {
+    const b = typeof base === 'number' ? base : 0, dl = local - b, dr = remote - b
+    if (hit(SUM, path)) return b + dl + dr
+    if (hit(STOCK, path)) return Math.max(0, b + (Math.sign(dl) === Math.sign(dr) ? (Math.abs(dl) > Math.abs(dr) ? dl : dr) : dl + dr))
+    return Math.max(local, remote)
+  }
+  if (isObj(local) && isObj(remote)) {
+    const b = isObj(base) ? base : {}, out = {}
+    for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+      const p = path ? `${path}.${k}` : k
+      if (!(k in local)) { if (!(k in b) || !same(b[k], remote[k])) out[k] = remote[k]; continue } // deleted here and untouched there → stays deleted
+      if (!(k in remote)) { if (!(k in b) || !same(b[k], local[k])) out[k] = local[k]; continue }
+      out[k] = merge3(b[k], local[k], remote[k], p, localNewer)
+    }
+    return out
+  }
+  if (local === undefined) return remote
+  if (remote === undefined) return local
+  return localNewer ? local : remote
+}
+/** merged data + whether it differs from what the server has (then it must be pushed) */
+export function mergeGame3(base, local, remote) {
+  const data = merge3(base, local.data, remote.data, '', local.rev > remote.rev)
+  return { data, push: !same(data, remote.data) }
+}

@@ -9,7 +9,7 @@ import { uid } from './lib/format'
  * Items live in IndexedDB and sync to Supabase table vault_items (last write wins by rev).
  */
 const K_ITEMS = 'vault:items', K_DIRTY = 'vault:dirty', K_CURSOR = 'vault:cursor', K_UI = 'vault:ui'
-const K_RESYNC = 'vault:resync-2026-11-23', K_BACKUP = 'vault:rpg-backup'
+const K_RESYNC = 'vault:resync-2026-11-23', K_BACKUP = 'vault:rpg-backup', K_BASE = 'vault:rpg-base' // K_BASE: the game copy last agreed with the server (gameMerge.js)
 
 /** how "played" a game document is: a built town outweighs everything else */
 const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 : 0) + (d.econLog?.length || 0) * 10 + Object.keys(d.owned || {}).length * 50 + Object.keys(d.noSpend || {}).length * 20 + Object.keys(d).length
@@ -18,6 +18,8 @@ const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 :
  * keys only the other copy has are kept, and chest progress takes the furthest of the two.
  * Ties fall back to last-write-wins by rev.
  */
+import { mergeGame3 } from './lib/gameMerge'
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function mergeGame(local, remote) {
   const pl = played(local.data), pr = played(remote.data)
   const localWins = pl > pr + 100 || (Math.abs(pl - pr) <= 100 && local.rev > remote.rev)
@@ -137,7 +139,7 @@ export const useStore = create((set, get) => ({
   // ---------- sync ----------
   scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => get().syncNow(), 1200) },
 
-  async syncNow() {
+  async syncNow(round = 0) {
     const { session, sync } = get()
     if (!session || sync.state === 'syncing') return
     if (!navigator.onLine) { set({ sync: { ...sync, state: 'offline' } }); return }
@@ -152,15 +154,30 @@ export const useStore = create((set, get) => ({
       const { data: rows, error } = await q
       if (error) throw error
       const items = { ...get().items }, dirty = { ...get().dirty }
-      let cursor = get().cursor
+      let cursor = get().cursor, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
       for (const r of rows) {
         const local = items[r.id]
-        if (r.id === 'rpg' && local && !local.deleted && !r.deleted) {
-          // the game is one document: never let an empty/fresh copy replace a played one
+        if (r.id === 'rpg' && local && !local.deleted && !r.deleted && dirty.rpg && rpgBase) {
+          // both devices changed the game since they last agreed: merge field by field against that shared copy (gameMerge.js)
+          if (!same(local.data, r.data)) idbSet(K_BACKUP, { at: now(), item: local })
+          const m = mergeGame3(rpgBase.data, local, { ...r, rev: Number(r.rev) })
+          items.rpg = { id: 'rpg', kind: 'rpg', data: m.data, rev: m.push ? Math.max(local.rev, Number(r.rev)) + 1 : Number(r.rev), deleted: false }
+          if (m.push) dirty.rpg = true; else delete dirty.rpg
+          rpgBase = { rev: Number(r.rev), data: r.data } // this copy now holds the server's changes too
+        } else if (r.id === 'rpg' && local && !local.deleted && !r.deleted && !dirty.rpg && rpgBase) {
+          items.rpg = { id: 'rpg', kind: 'rpg', data: r.data, rev: Number(r.rev), deleted: false } // nothing changed here: take the server copy
+          rpgBase = { rev: Number(r.rev), data: r.data }
+        } else if (r.id === 'rpg' && local && !local.deleted && !r.deleted) {
+          // no shared copy yet (first sync after this update): the old rule — never let an empty/fresh copy replace a played one
           const m = mergeGame(local, { ...r, rev: Number(r.rev) })
           if (m.backup) idbSet(K_BACKUP, { at: now(), item: local })
           items.rpg = m.item
           if (m.push) dirty.rpg = true; else delete dirty.rpg
+          rpgBase = { rev: Number(r.rev), data: r.data }
+        } else if (r.id === 'rpg' && !r.deleted) {
+          if (!local || Number(r.rev) >= local.rev) { items.rpg = { id: 'rpg', kind: 'rpg', data: r.data, rev: Number(r.rev), deleted: false }; delete dirty.rpg }
+          else dirty.rpg = true
+          rpgBase = { rev: Number(r.rev), data: r.data }
         } else if (!local || r.rev >= local.rev) {
           items[r.id] = { id: r.id, kind: r.kind, data: r.data, rev: Number(r.rev), deleted: r.deleted }
           if (local && Number(r.rev) >= local.rev) delete dirty[r.id]
@@ -168,9 +185,20 @@ export const useStore = create((set, get) => ({
         if (!cursor || r.server_ts > cursor) cursor = r.server_ts
       }
       set({ items, dirty, cursor, pulled: true })
+      if (rpgBase) idbSet(K_BASE, rpgBase)
       if (full) idbSet(K_RESYNC, now())
-      // 2) push
-      const ids = Object.keys(dirty)
+      // 2) push — the game goes first, only over the exact server copy it was merged with
+      let conflict = false
+      if (dirty.rpg && items.rpg && rpgBase) {
+        const it = items.rpg
+        const { data: done, error: e1 } = await supabase.from('vault_items').update({ data: it.data, rev: it.rev, deleted: it.deleted }).eq('user_id', userId).eq('id', 'rpg').eq('rev', rpgBase.rev).select('rev')
+        if (e1) throw e1
+        if (done?.length) {
+          idbSet(K_BASE, { rev: Number(done[0].rev), data: it.data })
+          const d = { ...get().dirty }; if (get().items.rpg?.rev === it.rev) delete d.rpg; set({ dirty: d })
+        } else conflict = true // the other device saved in between: pull its copy and merge again
+      }
+      const ids = Object.keys(dirty).filter((id) => !(id === 'rpg' && rpgBase)) // the game was handled above
       for (let i = 0; i < ids.length; i += 200) {
         const chunk = ids.slice(i, i + 200).map((id) => items[id]).filter(Boolean)
         const payload = chunk.map((it) => ({ user_id: userId, id: it.id, kind: it.kind, data: it.data, rev: it.rev, deleted: it.deleted }))
@@ -178,10 +206,13 @@ export const useStore = create((set, get) => ({
         if (e2) throw e2
         const d = { ...get().dirty }
         chunk.forEach((it) => { if (get().items[it.id]?.rev === it.rev) delete d[it.id] })
+        const g = chunk.find((it) => it.id === 'rpg' && !it.deleted)
+        if (g) idbSet(K_BASE, { rev: g.rev, data: g.data }) // first game save from this device: the shared copy for the next merge
         set({ dirty: d })
       }
       set({ sync: { state: 'ok', at: now(), error: null } })
       get().persist()
+      if (conflict && round < 3) return get().syncNow(round + 1)
     } catch (e) {
       console.error(e)
       set({ sync: { state: 'error', at: get().sync.at, error: e.message || String(e) } })
@@ -190,7 +221,7 @@ export const useStore = create((set, get) => ({
 
   async signOut() {
     await supabase.auth.signOut()
-    await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR)])
+    await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR), idbDel(K_BASE)])
     set({ items: {}, dirty: {}, cursor: null, session: null, pulled: false })
     get().seedDefaults()
   },
