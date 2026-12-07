@@ -11,7 +11,7 @@ import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { ACCOUNT_TYPES, isDebt } from '../lib/defaults'
 import { ICON_KEYS, COLORS } from '../lib/icons'
-import { evalAmount, money, round2, todayISO, shortDate, monthLabel, shiftMonth } from '../lib/format'
+import { evalAmount, round2, todayISO, shortDate, monthLabel, shiftMonth, pmoney } from '../lib/format'
 import { postingsOf } from '../lib/ledger'
 
 export default function Wallets({ onEdit, go }) {
@@ -145,7 +145,7 @@ function AccountDetail({ id, onClose, onEditAcc, onEditTxn }) {
   const saveAdjust = (reason, category) => {
     const t = adjustTxn({ account: a.id, diff: pend.diff, reason, category, date: todayISO(), createdAt: new Date().toISOString() })
     if (t) put('txn', t)
-    showToast(`ปรับยอด ${a.name} เป็น ${money(pend.target)} แล้ว${t?.kind === 'expense' ? ' · บันทึกเป็นรายจ่าย' : t?.kind === 'income' ? ' · บันทึกเป็นรายรับ' : ''}`)
+    showToast(`ปรับยอด ${a.name} เป็น ${pmoney(pend.target)} แล้ว${t?.kind === 'expense' ? ' · บันทึกเป็นรายจ่าย' : t?.kind === 'income' ? ' · บันทึกเป็นรายรับ' : ''}`)
     setAdj(''); setPend(null)
   }
   return (
@@ -363,8 +363,8 @@ export function AccountForm({ open, initial, onClose }) {
               if (!p || !n || !f.instStart) return <div className="text-[11px] text-slate-500">กรอกให้ครบ แล้วระบบจะลงค่างวดเข้าบิลบัตรให้เองทุกเดือน</div>
               return (
                 <div className="text-[11px] text-slate-600 leading-relaxed">
-                  ค่างวด <b>{money(p + i)}</b>/เดือน (ต้น {money(p, { decimals: false })} + ดอก {money(i, { decimals: false })}) ลงบิล “{card?.name}” วันที่ {card?.statementDay || card?.dueDay || 1} ของทุกเดือน
-                  · งวดสุดท้าย {monthLabel(shiftMonth(f.instStart, n - 1))} · ดอกเบี้ยรวม {money(i * n, { decimals: false })}
+                  ค่างวด <b>{pmoney(p + i)}</b>/เดือน (ต้น {pmoney(p, { decimals: false })} + ดอก {pmoney(i, { decimals: false })}) ลงบิล “{card?.name}” วันที่ {card?.statementDay || card?.dueDay || 1} ของทุกเดือน
+                  · งวดสุดท้าย {monthLabel(shiftMonth(f.instStart, n - 1))} · ดอกเบี้ยรวม {pmoney(i * n, { decimals: false })}
                   {!card?.statementDay && <div className="text-amber-700 mt-1">แนะนำให้ตั้ง “วันตัดรอบบัญชี” ของบัตรนี้ด้วย</div>}
                 </div>
               )

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { money, compact, shortDate, monthLabel } from '../lib/format'
+import { compact, shortDate, monthLabel, pmoney } from '../lib/format'
 import { useStore } from '../store'
 
 /** shared hover for x-series charts: index under the pointer (mouse, touch or keyboard ←/→) */
@@ -77,7 +77,7 @@ export function AreaChart({ data, height = 180 }) {
         <div className="absolute top-0 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs pointer-events-none whitespace-nowrap"
           style={{ left: `${(hp[0] / W) * 100}%`, transform: `translateX(${hp[0] > W * 0.7 ? '-100%' : hp[0] < W * 0.3 ? '0' : '-50%'})` }}>
           <div className="text-white/60">{shortDate(h.date)}{h.real ? '' : ' · ประมาณจากต้นทุน'}</div>
-          <div className="font-semibold num">{privacy ? '••••' : money(h.value)}</div>
+          <div className="font-semibold num">{privacy ? '••••' : pmoney(h.value)}</div>
         </div>
       )}
       <div className="flex justify-between text-[10px] text-slate-400 num -mt-1"><span /><span>{privacy ? '' : `ต่ำสุด ${compact(Math.min(...data.map((d) => d.value)))} · สูงสุด ${compact(Math.max(...data.map((d) => d.value)))}`}</span></div>
@@ -96,9 +96,9 @@ export function MonthBars({ months, height = 160 }) {
       {hm && <div className="absolute -top-1 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs pointer-events-none whitespace-nowrap z-10" data-testid="monthbars-tip"
         style={{ left: `${((hov + 0.5) / months.length) * 100}%`, transform: `translateX(${hov > months.length * 0.6 ? '-100%' : hov < months.length * 0.4 ? '0' : '-50%'})` }}>
         <div className="text-white/60">{monthLabel(hm.key)}</div>
-        <div>รายรับ <b className="num text-emerald-300">{privacy ? '••••' : money(hm.inc)}</b></div>
-        <div>รายจ่าย <b className="num text-rose-300">{privacy ? '••••' : money(hm.exp)}</b></div>
-        <div>คงเหลือ <b className="num">{privacy ? '••••' : money(hm.inc - hm.exp)}</b></div>
+        <div>รายรับ <b className="num text-emerald-300">{privacy ? '••••' : pmoney(hm.inc)}</b></div>
+        <div>รายจ่าย <b className="num text-rose-300">{privacy ? '••••' : pmoney(hm.exp)}</b></div>
+        <div>คงเหลือ <b className="num">{privacy ? '••••' : pmoney(hm.inc - hm.exp)}</b></div>
       </div>}
       <div className="flex items-end gap-2" style={{ height }} onMouseLeave={() => setHov(null)}>
         {months.map((m, i) => (

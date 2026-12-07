@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
-import { money } from '../lib/format'
+import { money, pmoney } from '../lib/format'
 import { PHASES, EMERGENCY_STEPS, isEssential, finSettings, rebalancePlan, investSplit, monthsText, ammoCapOf } from '../lib/waterfall'
 import { todayISO } from '../lib/format'
 import { Sheet, Icon } from './ui'
@@ -39,7 +39,7 @@ export default function PhasePanel() {
       if (sp.dca > 0) put('txn', { ...base, amount: sp.dca, to: investId })
       if (sp.ammo > 0) put('txn', { ...base, amount: sp.ammo, to: T.ammo })
     }
-    setRb(false); showToast(`จัดเงินแล้ว: สำรอง ${money(plan.emergency)} · ลงทุน ${money(plan.invest)}`)
+    setRb(false); showToast(`จัดเงินแล้ว: สำรอง ${pmoney(plan.emergency)} · ลงทุน ${pmoney(plan.invest)}`)
   }
   const expense = categories.filter((c) => c.kind === 'expense' && c.id !== 'cat-uncat')
   return (
@@ -60,21 +60,21 @@ export default function PhasePanel() {
         </div>
       </Sheet>}
       <div className="text-[11px] text-slate-500">ตัวเลขใต้ Phase = ใช้ชีวิต / สำรอง / ลงทุน (%) · แตะเพื่ออ่าน</div>
-      <div className="text-xs text-slate-600">เงินสำรองตอนนี้ <b className="num">{money(fin.emergency, { decimals: false })}</b> = <b>{monthsText(fin)} เดือน</b> ของ {money(fin.monthly, { decimals: false })}/เดือน (ค่าใช้จ่ายจำเป็น {money(fin.essMonthly, { decimals: false })} + ค่างวดหนี้ {money(fin.debtMonthly, { decimals: false })})</div>
+      <div className="text-xs text-slate-600">เงินสำรองตอนนี้ <b className="num">{pmoney(fin.emergency, { decimals: false })}</b> = <b>{monthsText(fin)} เดือน</b> ของ {pmoney(fin.monthly, { decimals: false })}/เดือน (ค่าใช้จ่ายจำเป็น {pmoney(fin.essMonthly, { decimals: false })} + ค่างวดหนี้ {pmoney(fin.debtMonthly, { decimals: false })})</div>
       {!fin.emergencyWallets.length && (
         <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2" onClick={() => createEmergency()} data-testid="create-emergency">
           <Icon name="vault" size={16} /> สร้างกระเป๋าเงินสำรองฉุกเฉิน</button>
       )}
       {plan.emergency + plan.invest >= 1 && (
         <button type="button" className="w-full rounded-xl border-2 border-emerald-500 bg-emerald-50 px-3 py-2 text-left text-sm" onClick={() => setRb(true)} data-testid="rebalance-open">
-          <b>จัดเงินที่มีอยู่ให้ตรงกับ Phase {fin.phase}</b><div className="text-xs text-slate-600">เงินใน{accById[cashId]?.name || 'บัญชีใช้จ่าย'} {money(plan.pool)} → แบ่งไปสำรอง {money(plan.emergency)} · ลงทุน {money(plan.invest)} (แค่โอนระหว่างกระเป๋า)</div></button>
+          <b>จัดเงินที่มีอยู่ให้ตรงกับ Phase {fin.phase}</b><div className="text-xs text-slate-600">เงินใน{accById[cashId]?.name || 'บัญชีใช้จ่าย'} {pmoney(plan.pool)} → แบ่งไปสำรอง {pmoney(plan.emergency)} · ลงทุน {pmoney(plan.invest)} (แค่โอนระหว่างกระเป๋า)</div></button>
       )}
       {rb && <Sheet open onClose={() => setRb(false)} title="จัดเงินที่มีอยู่ตาม Phase">
         <div className="space-y-2 text-sm" data-testid="rebalance-sheet">
           <div className="text-xs text-slate-600">บันทึกเป็น “โอนระหว่างกระเป๋า” เท่านั้น ยอดรวมไม่เปลี่ยน เงินกันหนี้และเงินลงทุนเดิมไม่ถูกแตะ</div>
           {[['ใช้ชีวิต (คงไว้)', plan.living, '#059669'], ['→ สำรองฉุกเฉิน', plan.emergency, '#16a34a'], ['→ ลงทุน', plan.invest, '#0284c7']].map(([k, v, c]) => (
-            <div key={k} className="flex"><span className="flex-1" style={{ color: c }}>{k}</span><b className="num">{money(v)}</b></div>))}
-          <div className="text-[11px] text-slate-500">ใช้ชีวิตเก็บไว้อย่างน้อยค่าใช้จ่ายจำเป็นถึงวันเงินเข้า (วันที่ {S.payday}) อีก {plan.days} วัน ≈ {money(plan.floor)}{plan.floorWins ? ' ซึ่งมากกว่า 50% จึงใช้ยอดนี้' : ''}</div>
+            <div key={k} className="flex"><span className="flex-1" style={{ color: c }}>{k}</span><b className="num">{pmoney(v)}</b></div>))}
+          <div className="text-[11px] text-slate-500">ใช้ชีวิตเก็บไว้อย่างน้อยค่าใช้จ่ายจำเป็นถึงวันเงินเข้า (วันที่ {S.payday}) อีก {plan.days} วัน ≈ {pmoney(plan.floor)}{plan.floorWins ? ' ซึ่งมากกว่า 50% จึงใช้ยอดนี้' : ''}</div>
           {!fin.emergencyWallets.length && <div className="text-[11px] text-amber-700">จะสร้างกระเป๋า “เงินสำรองฉุกเฉิน” ให้ด้วย</div>}
           <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold" onClick={applyRebalance} data-testid="rebalance-go">ยืนยันจัดเงิน</button>
         </div>

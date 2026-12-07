@@ -5,7 +5,7 @@
 import { freeSkin } from './hero'
 import { levelFromXp, xpAt } from './levels'
 import { SKIN_PERK } from './town'
-import { money, round2, todayISO } from './format'
+import { money, round2, todayISO, pmoney } from './format'
 import { monthsText } from './waterfall'
 
 /* ---------------- party ---------------- */
@@ -129,8 +129,8 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
   }
   const lvOf = {
     knight: { lv: level, pct: into / need, nextText: `อีก ${need - into} XP` },
-    healer: (() => { const v = Math.max(0, summary.reserve || 0) + Math.max(0, safeCash); const r = tableLevel(v, MONEY_LV); return { ...r, nextText: r.next ? `เงินกันหนี้ + เงินสำรองรวมถึง ${money(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
-    mage: (() => { const r = tableLevel(invTotal, MONEY_LV); return { ...r, nextText: r.next ? `เงินลงทุนรวมถึง ${money(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
+    healer: (() => { const v = Math.max(0, summary.reserve || 0) + Math.max(0, safeCash); const r = tableLevel(v, MONEY_LV); return { ...r, nextText: r.next ? `เงินกันหนี้ + เงินสำรองรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
+    mage: (() => { const r = tableLevel(invTotal, MONEY_LV); return { ...r, nextText: r.next ? `เงินลงทุนรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
     ranger: (() => { const lv = 1 + Math.floor(bestStreak / 5) + goodMonths * 2; const nx = (Math.floor(bestStreak / 5) + 1) * 5; return { lv, pct: (bestStreak % 5) / 5, nextText: `บันทึกต่อเนื่องให้ถึง ${nx} วัน (ตอนนี้ ${streak} วัน) หรือออมให้ได้ 20% อีก 1 เดือน` } })(),
   }
   // levels now come from hunting (levels.js): each member starts from the level they had under the old real-life rules
@@ -158,11 +158,11 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
     const v = metric[g.slot]
     let tier = 0; while (tier + 1 < g.th.length && v >= g.th[tier + 1]) tier++
     const next = g.th[tier + 1]
-    const fmt = (x) => (g.unit === 'months' ? `${x.toFixed(1)} เดือน` : g.unit === 'days' ? `${x} วัน` : g.unit === 'pts' ? `${x} คะแนน` : money(x, { decimals: false }))
+    const fmt = (x) => (g.unit === 'months' ? `${x.toFixed(1)} เดือน` : g.unit === 'days' ? `${x} วัน` : g.unit === 'pts' ? `${x} คะแนน` : pmoney(x, { decimals: false }))
     return {
       ...g, tier, name: g.names[tier], tierName: GEAR_TIERS[tier].name, color: GEAR_TIERS[tier].color, value: v,
       valueText: fmt(v), nextName: next != null ? g.names[tier + 1] : null,
-      toNext: next != null ? (g.unit === 'months' ? `เงินสำรองให้พอใช้ ${next} เดือน (ตอนนี้ ${v.toFixed(1)})` : g.unit === 'days' ? `ออกกำลังกายอีก ${next - v} วัน` : g.unit === 'pts' ? `คะแนนความรู้อีก ${next - v}` : `${g.how}อีก ${money(next - v, { decimals: false })}`) : null,
+      toNext: next != null ? (g.unit === 'months' ? `เงินสำรองให้พอใช้ ${next} เดือน (ตอนนี้ ${v.toFixed(1)})` : g.unit === 'days' ? `ออกกำลังกายอีก ${next - v} วัน` : g.unit === 'pts' ? `คะแนนความรู้อีก ${next - v}` : `${g.how}อีก ${pmoney(next - v, { decimals: false })}`) : null,
       pct: next != null ? Math.min(1, (v - g.th[tier]) / (next - g.th[tier])) : 1,
     }
   })
@@ -197,7 +197,7 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
 /* ---------------- adventure log ---------------- */
 const BOSS_NAME = { credit: 'มังกรดอกเบี้ย', loan: 'โกเลมผ่อนงวด' }
 function buildLog({ txns, accById, catById, pm, gearBy, has, data, privacy, avgDaily, summary }) {
-  const M = (v) => (privacy ? '฿•••' : money(v, { decimals: false }))
+  const M = (v) => (privacy ? '฿•••' : pmoney(v, { decimals: false }))
   const joined = (id, day) => pm[id]?.joined && (!pm[id].joinedAt || localDay(pm[id].joinedAt) <= day)
   const since = new Date(); since.setDate(since.getDate() - 45)
   const from = localDay(since.toISOString())

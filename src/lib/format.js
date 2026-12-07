@@ -3,6 +3,11 @@ const fmt0 = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 })
 
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 
+/** privacy mode (ซ่อนยอดเงิน): set by the store; pmoney() is money() that hides the number while it is on (W03) */
+let PRIVACY = false
+export const setPrivacyFlag = (on) => { PRIVACY = !!on }
+export const privacyOn = () => PRIVACY
+export const pmoney = (n, opts) => (PRIVACY ? '฿ ••••' : money(n, opts))
 export function money(n, { decimals = true, sign = false } = {}) {
   const v = round2(n)
   const s = (decimals ? fmt2 : fmt0).format(Math.abs(v))

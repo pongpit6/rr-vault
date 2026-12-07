@@ -8,7 +8,7 @@ import { useVault } from '../lib/useVault'
 import { netWorthSeries, monthlyStats, budgetStatus, goalStatus, debtPlan } from '../lib/plan'
 import { assetPrice } from '../lib/prices'
 import { assetLabel } from '../lib/portfolio'
-import { evalAmount, money, monthLabel, round2, todayISO } from '../lib/format'
+import { evalAmount, monthLabel, round2, todayISO, pmoney } from '../lib/format'
 import { ICON_KEYS, COLORS } from '../lib/icons'
 
 function Card({ icon: I, title, right, children, id }) {
@@ -139,7 +139,7 @@ function Budgets() {
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 mt-1.5 overflow-hidden"><div className={`h-full rounded-full ${col}`} style={{ width: `${Math.min(100, b.ratio * 100)}%` }} /></div>
                   <div className={`text-[11px] mt-1 ${b.status === 'over' ? 'text-rose' : b.status === 'warn' ? 'text-amber-600' : 'text-slate-500'}`}>
-                    {b.status === 'over' ? `เกินงบ ${money(-b.left, { decimals: false })}` : b.status === 'warn' ? `ใกล้เต็มงบ เหลือ ${money(b.left, { decimals: false })}` : b.status === 'fast' ? `ใช้เร็วกว่าที่ควร · ใช้ได้วันละ ${money(b.perDayLeft, { decimals: false })}` : `เหลือ ${money(b.left, { decimals: false })} · ใช้ได้วันละ ${money(b.perDayLeft, { decimals: false })}`}
+                    {b.status === 'over' ? `เกินงบ ${pmoney(-b.left, { decimals: false })}` : b.status === 'warn' ? `ใกล้เต็มงบ เหลือ ${pmoney(b.left, { decimals: false })}` : b.status === 'fast' ? `ใช้เร็วกว่าที่ควร · ใช้ได้วันละ ${pmoney(b.perDayLeft, { decimals: false })}` : `เหลือ ${pmoney(b.left, { decimals: false })} · ใช้ได้วันละ ${pmoney(b.perDayLeft, { decimals: false })}`}
                   </div>
                 </button>
               )
@@ -206,7 +206,7 @@ function Goals({ onAdd }) {
                 </div>
                 <div className="h-2.5 rounded-full bg-slate-100 mt-3 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${st.ratio * 100}%`, background: g.color }} /></div>
                 <div className="flex items-center justify-between mt-2">
-                  <span className="text-[11px] text-slate-500">{st.done ? 'บรรลุเป้าหมายแล้ว!' : st.perMonth != null ? `ต้องเก็บเดือนละ ${money(st.perMonth, { decimals: false })} (${st.monthsLeft} เดือน)` : `ขาดอีก ${money(st.left, { decimals: false })}`}</span>
+                  <span className="text-[11px] text-slate-500">{st.done ? 'บรรลุเป้าหมายแล้ว!' : st.perMonth != null ? `ต้องเก็บเดือนละ ${pmoney(st.perMonth, { decimals: false })} (${st.monthsLeft} เดือน)` : `ขาดอีก ${pmoney(st.left, { decimals: false })}`}</span>
                   {!st.done && <button onClick={() => onAdd({ kind: 'transfer', account: settings.allocation.targets.cash, to: g.account })} className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg flex items-center gap-1"><ArrowRightLeft size={12} /> เติมเงิน</button>}
                 </div>
               </div>
@@ -274,7 +274,7 @@ function DebtPlanCard() {
         <>
           <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
             <div>
-              <Label>งบจ่ายหนี้ต่อเดือน (ขั้นต่ำรวม {money(minTotal, { decimals: false })})</Label>
+              <Label>งบจ่ายหนี้ต่อเดือน (ขั้นต่ำรวม {pmoney(minTotal, { decimals: false })})</Label>
               <input className="field num" inputMode="decimal" placeholder={String(Math.ceil(minTotal))} value={budgetStr} onChange={(e) => setBudgetStr(e.target.value)} />
             </div>
             <Segmented className="w-52 text-xs h-[50px]" value={strategy} onChange={setStrategy} options={[{ value: 'avalanche', label: 'ดอกสูงก่อน' }, { value: 'snowball', label: 'ก้อนเล็กก่อน' }]} />
@@ -286,9 +286,9 @@ function DebtPlanCard() {
             <div className="mt-4 rounded-2xl grad-bg text-white p-4">
               <div className="text-sm text-white/80">ปลดหนี้หมดภายใน</div>
               <div className="text-2xl font-bold">{plan.months} เดือน <span className="text-base font-medium">· {monthLabel(plan.finish)}</span></div>
-              <div className="text-sm text-white/85 mt-1">ดอกเบี้ยรวมประมาณ <b className="num">{money(plan.interest, { decimals: false })}</b></div>
+              <div className="text-sm text-white/85 mt-1">ดอกเบี้ยรวมประมาณ <b className="num">{pmoney(plan.interest, { decimals: false })}</b></div>
               {other.feasible && other.interest !== plan.interest && (
-                <div className="text-xs text-white/75 mt-1">ถ้าใช้วิธี{strategy === 'avalanche' ? 'ก้อนเล็กก่อน' : 'ดอกสูงก่อน'}: {other.months} เดือน · ดอกเบี้ย {money(other.interest, { decimals: false })}</div>
+                <div className="text-xs text-white/75 mt-1">ถ้าใช้วิธี{strategy === 'avalanche' ? 'ก้อนเล็กก่อน' : 'ดอกสูงก่อน'}: {other.months} เดือน · ดอกเบี้ย {pmoney(other.interest, { decimals: false })}</div>
               )}
             </div>
           )}

@@ -12,15 +12,20 @@ const stamp = (t) => `${t.date}T${t.time || '23:59'}`
  */
 export function bankCheck(accounts, txns, settings) {
   const cfg = emailCfg(settings)
-  const mails = txns.filter((t) => t.src === 'email' && Number.isFinite(t.bankBal))
-  if (!mails.length) return null
+  const all = txns.filter((t) => t.src === 'email' && Number.isFinite(t.bankBal))
+  if (!all.length) return null
+  const latest = all.reduce((a, b) => (stamp(b) > stamp(a) ? b : a))
+  // one bank account at a time: a last4 mapped to its own wallet is compared with that wallet only (owner, 7 Dec 2026)
+  const map = cfg.byLast4 || {}, own = (t) => (t.bankLast4 && map[t.bankLast4] ? t.bankLast4 : '')
+  const group = own(latest), mails = all.filter((t) => own(t) === group)
+  const accs = group ? [map[group]] : cfg.bankAccs
   const last = mails.reduce((a, b) => (stamp(b) > stamp(a) ? b : a))
   const at = stamp(last)
   // entries without a time count if they were typed before the email arrived
   const mailMs = Date.parse(`${last.date}T${last.time || '23:59'}:00+07:00`)
   const upto = txns.filter((t) => t.date < last.date || (t.date === last.date && (t.time ? stamp(t) <= at : Date.parse(t.createdAt || 0) <= mailMs)))
   const bal = computeBalances(accounts, upto, settings)
-  const app = round2(cfg.bankAccs.reduce((s, id) => s + (bal[id] || 0), 0))
+  const app = round2(accs.reduce((s, id) => s + (bal[id] || 0), 0))
   const diff = round2(last.bankBal - app)
-  return { bank: last.bankBal, app, diff, ok: Math.abs(diff) < 0.5, date: last.date, time: last.time, count: mails.length, account: cfg.account }
+  return { bank: last.bankBal, app, diff, ok: Math.abs(diff) < 0.5, date: last.date, time: last.time, count: mails.length, account: group ? map[group] : cfg.account, last4: last.bankLast4 || null, accs, parts: Object.fromEntries(accs.map((id) => [id, round2(bal[id] || 0)])) }
 }

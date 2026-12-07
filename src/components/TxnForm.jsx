@@ -6,7 +6,7 @@ import { deductionOf } from '../lib/tax'
 import { useStore, selectList } from '../store'
 import { budgetStatus } from '../lib/plan'
 import { learnKey } from '../lib/notify'
-import { monthKey } from '../lib/format'
+import { monthKey, pmoney } from '../lib/format'
 import { useVault } from '../lib/useVault'
 import { evalAmount, todayISO, round2, money } from '../lib/format'
 import { allocate, computeBalances, summarize, rebalance, rebalanceReserve, normPct } from '../lib/ledger'
@@ -214,15 +214,15 @@ export default function TxnForm({ open, onClose, initial }) {
         put('settings', { ...cur, merchantMap: { ...(cur.merchantMap || {}), [initial.learnKey]: { category: t.category, account: t.account } } })
       }
     }
-    let msg = editing ? 'แก้ไขรายการแล้ว' : `บันทึก${kindMeta.label} ${money(amount)} แล้ว`
+    let msg = editing ? 'แก้ไขรายการแล้ว' : `บันทึก${kindMeta.label} ${pmoney(amount)} แล้ว`
     if (t.kind === 'expense') {
       const st = useStore.getState()
       const b = selectList(st.items, 'budget').find((x) => x.category === t.category)
       if (b && monthKey(t.date) === monthKey(todayISO())) {
         const [bs] = budgetStatus([b], selectList(st.items, 'txn'))
         const cname = categories.find((c) => c.id === t.category)?.name
-        if (bs.status === 'over') msg = `⚠️ หมวด${cname}เกินงบแล้ว ${money(-bs.left, { decimals: false })}`
-        else if (bs.status === 'warn') msg = `⚠️ หมวด${cname}ใช้ไป ${Math.round(bs.ratio * 100)}% ของงบ เหลือ ${money(bs.left, { decimals: false })}`
+        if (bs.status === 'over') msg = `⚠️ หมวด${cname}เกินงบแล้ว ${pmoney(-bs.left, { decimals: false })}`
+        else if (bs.status === 'warn') msg = `⚠️ หมวด${cname}ใช้ไป ${Math.round(bs.ratio * 100)}% ของงบ เหลือ ${pmoney(bs.left, { decimals: false })}`
       }
     }
     showToast(msg)
@@ -247,7 +247,7 @@ export default function TxnForm({ open, onClose, initial }) {
         const diff = () => { const { review, ...rest } = initial; void review; put('txn', rest); onClose() }
         return (
           <div className="rounded-xl bg-amber-50 text-amber-900 text-xs px-3 py-2 mb-3 space-y-2" data-testid="review-banner">
-            <div>อีเมลธนาคารรายการนี้ยอดเท่ากับรายการที่คุณพิมพ์เองในวันใกล้กัน{twin ? <> คือ “<b>{twin.note || 'ไม่มีชื่อ'}</b>” วันที่ {twin.date} ยอด {money(twin.amount)}</> : ''} ระบบไม่รวมให้เอง เพราะชื่อผู้รับไม่ตรงกัน</div>
+            <div>อีเมลธนาคารรายการนี้ยอดเท่ากับรายการที่คุณพิมพ์เองในวันใกล้กัน{twin ? <> คือ “<b>{twin.note || 'ไม่มีชื่อ'}</b>” วันที่ {twin.date} ยอด {pmoney(twin.amount)}</> : ''} ระบบไม่รวมให้เอง เพราะชื่อผู้รับไม่ตรงกัน</div>
             <div className="flex gap-2">
               {twin && <Button variant="ghost" className="!py-1.5 !text-xs" onClick={same}>เป็นรายการเดียวกัน (รวม)</Button>}
               <Button variant="ghost" className="!py-1.5 !text-xs" onClick={diff}>คนละรายการ</Button>
@@ -276,7 +276,7 @@ export default function TxnForm({ open, onClose, initial }) {
           )}
         </div>
         <div className="h-5 text-xs text-slate-500 num">
-          {isExpr && valid ? `= ${money(amount)}` : touch ? '' : 'พิมพ์สูตรได้ เช่น 120+45'}
+          {isExpr && valid ? `= ${pmoney(amount)}` : touch ? '' : 'พิมพ์สูตรได้ เช่น 120+45'}
         </div>
         {touch && <Numpad value={f.amountStr} onChange={(v) => set({ amountStr: v })} color={kindMeta.color} />}
       </div>
@@ -312,7 +312,7 @@ export default function TxnForm({ open, onClose, initial }) {
           )}
           {budgetLine && (
             <div className={`mt-2 flex items-center gap-2 text-xs rounded-xl px-3 py-2 ${budgetLine.after >= 1 ? 'bg-rose-50 text-rose-700' : budgetLine.after >= 0.8 ? 'bg-amber-50 text-amber-700' : 'bg-slate-900/[.04] text-slate-600'}`} data-testid="budget-line">
-              <div className="flex-1 min-w-0 truncate">งบ{budgetLine.name}เดือนนี้ เหลือ <b className="num">{money(budgetLine.left, { decimals: false })}</b>{amount > 0 ? <> → หลังรายการนี้ <b className="num">{money(budgetLine.leftAfter, { decimals: false })}</b></> : null}</div>
+              <div className="flex-1 min-w-0 truncate">งบ{budgetLine.name}เดือนนี้ เหลือ <b className="num">{pmoney(budgetLine.left, { decimals: false })}</b>{amount > 0 ? <> → หลังรายการนี้ <b className="num">{pmoney(budgetLine.leftAfter, { decimals: false })}</b></> : null}</div>
               <div className="w-16 h-1.5 rounded-full bg-black/10 overflow-hidden shrink-0"><div className="h-full rounded-full" style={{ width: `${Math.min(100, budgetLine.after * 100)}%`, background: budgetLine.after >= 1 ? '#e11d48' : budgetLine.after >= 0.8 ? '#f59e0b' : 'var(--ac-mid)' }} /></div>
             </div>
           )}
@@ -370,22 +370,22 @@ export default function TxnForm({ open, onClose, initial }) {
           <Label>{f.kind === 'payment' ? 'จ่ายให้' : 'ไปที่'}</Label>
           <AccountChips accounts={accounts} balances={balances} value={f.to} onChange={(v) => set({ to: v })}
             filter={(a) => a.id !== f.account && (f.kind === 'transfer' || isDebt(a))} />
-          {overpay > 0 && <div className="text-xs text-amber-800 bg-amber-50 rounded-xl px-3 py-2" data-testid="overpay-warn">ยอดนี้มากกว่าหนี้ที่ค้างอยู่ {money(overpay)} ส่วนเกินจะทำให้ “{debtTo.name}” มียอดเป็นบวก (เครดิตเกิน) ถ้าไม่ได้ตั้งใจ แตะ “จ่ายเต็ม”</div>}
+          {overpay > 0 && <div className="text-xs text-amber-800 bg-amber-50 rounded-xl px-3 py-2" data-testid="overpay-warn">ยอดนี้มากกว่าหนี้ที่ค้างอยู่ {pmoney(overpay)} ส่วนเกินจะทำให้ “{debtTo.name}” มียอดเป็นบวก (เครดิตเกิน) ถ้าไม่ได้ตั้งใจ แตะ “จ่ายเต็ม”</div>}
           {f.kind === 'payment' && debtTo && (
             <div className="flex flex-wrap gap-2 pt-1">
               {cycles[debtTo.id]?.billDue > 0 && (
                 <button onClick={() => set({ amountStr: String(cycles[debtTo.id].billDue) })} className="px-3 py-1.5 rounded-xl bg-violet-50 text-violet-700 font-semibold hover:bg-violet-100 text-xs">
-                  ยอดบิลรอบนี้ {money(cycles[debtTo.id].billDue)}
+                  ยอดบิลรอบนี้ {pmoney(cycles[debtTo.id].billDue)}
                 </button>
               )}
               {(balances[debtTo.id] || 0) < 0 && (
                 <button onClick={() => set({ amountStr: String(-balances[debtTo.id]) })} className="px-3 py-1.5 rounded-xl bg-slate-900/[.04] hover:bg-slate-900/[.06] text-xs">
-                  จ่ายเต็ม {money(-balances[debtTo.id])}
+                  จ่ายเต็ม {pmoney(-balances[debtTo.id])}
                 </button>
               )}
               {debtTo.type === 'loan' && debtTo.installment > 0 && (
                 <button onClick={() => set({ amountStr: String(debtTo.installment) })} className="px-3 py-1.5 rounded-xl bg-slate-900/[.04] hover:bg-slate-900/[.06] text-xs">
-                  ค่างวด {money(debtTo.installment)}
+                  ค่างวด {pmoney(debtTo.installment)}
                 </button>
               )}
             </div>
@@ -460,9 +460,9 @@ export function AllocationEditor({ pct: pct0, onPct, split, gap, compact = false
         <Icon name="shield" size={15} className="opacity-90 shrink-0 mt-0.5" />
         <div className="flex-1 text-xs text-slate-600 leading-relaxed">
           <b className="text-violet-700">กันชำระหนี้ อัตโนมัติ · ได้ก่อนเสมอ</b><br />
-          เงินเข้าจะเติมส่วนที่ยังขาดให้ครบหนี้ก่อน{gap !== undefined && <> (ตอนนี้ขาด <span className="num text-slate-900">{money(gap)}</span>)</>} หนี้ครบแล้วจะไม่หักอีก รูดบัตรเพิ่มระบบดึงจากเงินใช้ได้มากันให้ทันที ไม่แตะเงินลงทุน
+          เงินเข้าจะเติมส่วนที่ยังขาดให้ครบหนี้ก่อน{gap !== undefined && <> (ตอนนี้ขาด <span className="num text-slate-900">{pmoney(gap)}</span>)</>} หนี้ครบแล้วจะไม่หักอีก รูดบัตรเพิ่มระบบดึงจากเงินใช้ได้มากันให้ทันที ไม่แตะเงินลงทุน
         </div>
-        {split && <span className="text-sm font-semibold num shrink-0">{money(split.reserve)}</span>}
+        {split && <span className="text-sm font-semibold num shrink-0">{pmoney(split.reserve)}</span>}
       </div>
       <div className="text-xs text-slate-500 mb-2">ส่วนที่เหลือแบ่งเป็น</div>
       <div className="flex h-2.5 rounded-full overflow-hidden mb-4 bg-slate-200/60">
@@ -475,7 +475,7 @@ export function AllocationEditor({ pct: pct0, onPct, split, gap, compact = false
               <span className="text-[10px] font-bold w-4 h-4 grid place-items-center rounded-full bg-slate-900/[.06] text-slate-600">{b.order}</span>
               <Icon name={b.icon} size={15} className="opacity-90" />
               <label htmlFor={`alloc-${b.key}`} className="text-sm flex-1" style={{ color: b.color }}>{b.label}</label>
-              {split && <span className="text-sm font-semibold num">{money(split[b.key])}</span>}
+              {split && <span className="text-sm font-semibold num">{pmoney(split[b.key])}</span>}
               <button type="button" onClick={() => setOne(b.key, (cur[b.key] || 0) - 5)} aria-label={`ลด ${b.label} 5%`} className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 font-bold leading-none">−</button>
               <input id={`alloc-${b.key}`} inputMode="numeric" value={cur[b.key] ?? 0} onFocus={(e) => e.target.select()}
                 onChange={(e) => setOne(b.key, e.target.value)} data-testid={`alloc-in-${b.key}`}
@@ -524,11 +524,11 @@ export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset
           {wf && (k === 'emergency' || k === 'invest') && (k !== 'emergency' || hasEm)
             ? <input inputMode="decimal" className="w-28 h-8 rounded-lg border border-slate-200 bg-white text-right px-2 text-sm font-semibold num" value={wf[k]} data-testid={`wf-in-${k}`}
                 onChange={(e) => onEdit(k, Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)} />
-            : <span className="text-sm font-semibold num">{wf ? money(wf[k]) : '—'}</span>}
+            : <span className="text-sm font-semibold num">{wf ? pmoney(wf[k]) : '—'}</span>}
         </div>
       ))}
-      {inv2 && wf?.invest > 0 && <div className="text-[11px] text-sky-700 pl-6" data-testid="wf-invest-split">→ ลงทุน DCA <b className="num">{money(inv2.dca)}</b> · กระสุนรอจังหวะ <b className="num">{money(inv2.ammo)}</b>{inv2.overflow > 0 ? ` (กระสุนเต็มเพดาน ${money(inv2.cap)} แล้ว ส่วนเกิน ${money(inv2.overflow)} ไป DCA)` : ''}</div>}
-      {gap > 0 && <div className="text-[11px] text-violet-700">ตอนนี้เงินกันหนี้ยังขาด {money(gap)} · เงินที่คนอื่นจะคืนไม่นับเป็นเงินกันหนี้</div>}
+      {inv2 && wf?.invest > 0 && <div className="text-[11px] text-sky-700 pl-6" data-testid="wf-invest-split">→ ลงทุน DCA <b className="num">{pmoney(inv2.dca)}</b> · กระสุนรอจังหวะ <b className="num">{pmoney(inv2.ammo)}</b>{inv2.overflow > 0 ? ` (กระสุนเต็มเพดาน ${pmoney(inv2.cap)} แล้ว ส่วนเกิน ${pmoney(inv2.overflow)} ไป DCA)` : ''}</div>}
+      {gap > 0 && <div className="text-[11px] text-violet-700">ตอนนี้เงินกันหนี้ยังขาด {pmoney(gap)} · เงินที่คนอื่นจะคืนไม่นับเป็นเงินกันหนี้</div>}
       {wf?.livingBoost && <div className="text-[11px] text-emerald-700">ใช้ชีวิตได้มากกว่า {P.living}% เพราะค่าใช้จ่ายจำเป็นเดือนนี้ยังไม่พอ</div>}
       {!hasEm && P.emergency > 0 && <div className="text-[11px] text-amber-700">ยังไม่มีกระเป๋าสำรองฉุกเฉิน ส่วนนี้จะอยู่ในเงินใช้ได้ไปก่อน · สร้างได้ที่หน้ากระเป๋า</div>}
       {wf?.payDebtFirst && <div className="text-[11px] text-rose-700 font-semibold" data-testid="wf-paydebt">มีหนี้ดอกเบี้ยสูง ({wf.payDebtFirst.name} {wf.payDebtFirst.apr}%/ปี) แนะนำใช้ส่วนลงทุนโปะหนี้ก่อน · ใส่ 0 ในช่องลงทุนเพื่อเก็บไว้จ่ายหนี้</div>}
@@ -566,7 +566,7 @@ function ReimbToggle({ f, set, amount, people, onNewPerson }) {
             <button onClick={() => set({ reimbAll: false })} className={`px-3 py-1.5 rounded-xl border ${!f.reimbAll ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200'}`}>บางส่วน</button>
             {!f.reimbAll && <input className="field !py-1 !w-24 num text-xs" inputMode="decimal" value={f.reimbStr} onChange={(e) => set({ reimbStr: e.target.value })} placeholder="จำนวน" />}
           </div>
-          {amount > 0 && f.reimbWho && <div className="text-[11px] text-slate-600">รอรับคืน <b className="num">{money(r)}</b>{amount - r > 0 ? <> · ส่วนของคุณ <b className="num">{money(amount - r)}</b></> : ' · ไม่นับเป็นรายจ่ายของคุณ'}</div>}
+          {amount > 0 && f.reimbWho && <div className="text-[11px] text-slate-600">รอรับคืน <b className="num">{pmoney(r)}</b>{amount - r > 0 ? <> · ส่วนของคุณ <b className="num">{pmoney(amount - r)}</b></> : ' · ไม่นับเป็นรายจ่ายของคุณ'}</div>}
           {!f.reimbWho && <div className="text-[11px] text-amber-700">เลือกหรือเพิ่มคนที่จะจ่ายคืนก่อน</div>}
         </div>
       )}

@@ -1,6 +1,6 @@
 /* "หนี้ที่ต้องจ่ายเดือนนี้": what to pay now, by when, and whether it is done — one button records the payment
  * (the same ชำระหนี้ entry as บันทึกรายการ), and the boss loses HP by itself. Card-installment loans are billed onto the card automatically. */
-import { money, shortDate, todayISO } from '../lib/format'
+import { shortDate, todayISO, pmoney } from '../lib/format'
 import { PxIcon } from './px'
 import { GuideBtn } from './GameGuide'
 
@@ -24,10 +24,10 @@ export default function DebtDue({ bosses = [], onAdd, compact = false }) {
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
                 <div className="font-semibold truncate">บิล{b.accName}</div>
-                {due ? <div>ยอดบิล <b className="num">{money(c.billDue)}</b> · ครบกำหนด {shortDate(c.dueDate)} {c.overdue ? <b className="text-rose-600">เลยกำหนดแล้ว</b> : <span className="text-slate-500">(อีก {left} วัน)</span>}</div>
+                {due ? <div>ยอดบิล <b className="num">{pmoney(c.billDue)}</b> · ครบกำหนด {shortDate(c.dueDate)} {c.overdue ? <b className="text-rose-600">เลยกำหนดแล้ว</b> : <span className="text-slate-500">(อีก {left} วัน)</span>}</div>
                   : c.billed > 0 ? <div className="text-emerald-700 font-semibold">จ่ายบิลรอบนี้ครบแล้ว ✓ <span className="font-normal text-slate-500">· บิลถัดไปตัดรอบ {shortDate(c.nextStmtDate)}</span></div>
                     : <div className="text-slate-500">ยังไม่มีบิลค้าง · ตัดรอบถัดไป {shortDate(c.nextStmtDate)}</div>}
-                {c.newCycle > 0 && <div className="text-[11px] text-slate-500">รูดเพิ่มหลังตัดรอบ {money(c.newCycle)} (ไปอยู่บิลหน้า)</div>}
+                {c.newCycle > 0 && <div className="text-[11px] text-slate-500">รูดเพิ่มหลังตัดรอบ {pmoney(c.newCycle)} (ไปอยู่บิลหน้า)</div>}
               </div>
               {due && <button type="button" className="px-btn !py-1 !px-2 text-xs shrink-0" onClick={() => onAdd({ kind: 'payment', to: b.id, amount: c.billDue })} data-testid={`due-pay-${b.id}`}>บันทึกจ่ายบิล</button>}
             </div>
@@ -36,19 +36,19 @@ export default function DebtDue({ bosses = [], onAdd, compact = false }) {
       })}
       {noCycle.map((b) => (
         <div key={b.id} className="rounded-xl border border-slate-200 px-3 py-2 text-xs flex items-center gap-2" data-testid={`due-${b.id}`}>
-          <div className="flex-1 min-w-0"><div className="font-semibold truncate">{b.accName}</div><div>ยอดค้าง <b className="num">{money(b.hp)}</b> · <span className="text-slate-500">ตั้งวันตัดรอบ/ครบกำหนดที่กระเป๋าบัตร เพื่อดูบิลรายเดือน</span></div></div>
+          <div className="flex-1 min-w-0"><div className="font-semibold truncate">{b.accName}</div><div>ยอดค้าง <b className="num">{pmoney(b.hp)}</b> · <span className="text-slate-500">ตั้งวันตัดรอบ/ครบกำหนดที่กระเป๋าบัตร เพื่อดูบิลรายเดือน</span></div></div>
           <button type="button" className="px-btn !py-1 !px-2 text-xs shrink-0" onClick={() => onAdd({ kind: 'payment', to: b.id })} data-testid={`due-pay-${b.id}`}>บันทึกจ่าย</button>
         </div>
       ))}
       {direct.map((b) => (
         <div key={b.id} className="rounded-xl border border-slate-200 px-3 py-2 text-xs flex items-center gap-2" data-testid={`due-${b.id}`}>
-          <div className="flex-1 min-w-0"><div className="font-semibold truncate">{b.accName}</div><div>ค่างวด {b.account.installment ? <b className="num">{money(b.account.installment)}</b> : '—'}{b.account.dueDay ? ` · ทุกวันที่ ${b.account.dueDay}` : ''}</div></div>
+          <div className="flex-1 min-w-0"><div className="font-semibold truncate">{b.accName}</div><div>ค่างวด {b.account.installment ? <b className="num">{pmoney(b.account.installment)}</b> : '—'}{b.account.dueDay ? ` · ทุกวันที่ ${b.account.dueDay}` : ''}</div></div>
           <button type="button" className="px-btn !py-1 !px-2 text-xs shrink-0" onClick={() => onAdd({ kind: 'payment', to: b.id, ...(b.account.installment ? { amount: Number(b.account.installment) } : {}) })}>บันทึกจ่ายงวด</button>
         </div>
       ))}
       {viaCard.length > 0 && (
         <div className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-600" data-testid="due-viacard">
-          <b>ผ่อนผ่านบัตร {viaCard.length} รายการ</b> ≈ {money(perMonth, { decimals: false })}/เดือน · ระบบย้ายค่างวดเข้าบิลบัตรให้เองทุกวันตัดรอบ <b>ไม่ต้องจ่ายแยก</b> แค่จ่ายบิลบัตรด้านบน
+          <b>ผ่อนผ่านบัตร {viaCard.length} รายการ</b> ≈ {pmoney(perMonth, { decimals: false })}/เดือน · ระบบย้ายค่างวดเข้าบิลบัตรให้เองทุกวันตัดรอบ <b>ไม่ต้องจ่ายแยก</b> แค่จ่ายบิลบัตรด้านบน
         </div>
       )}
       {!compact && <div className="text-[11px] text-slate-500">จ่ายหนี้ = บันทึกรายการ → ชำระหนี้ (หรือกดปุ่มด้านบน) · บอสในเกมเลือดลดเองตามยอดหนี้จริง ไม่ต้องกดโจมตีในเกม</div>}

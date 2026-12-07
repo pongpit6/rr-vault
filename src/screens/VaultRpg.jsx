@@ -22,7 +22,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
-import { money, compact, todayISO, shortDate } from '../lib/format'
+import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
 import TownTab, { Wallet, Price, TownSide, ExchangeBox, goGame } from '../components/TownTab'
 import DebtDue from '../components/DebtDue'
 import { LifeStatsCard } from '../components/GrowthKit'
@@ -417,7 +417,7 @@ function GearList({ rpg }) {
 /** the 5 tiers of one gear piece as pictures; tap one to see how it is earned and its story, all in one place */
 function GearTiers({ g }) {
   const [v, setV] = useState(g.tier)
-  const th = g.th[v], fmtTh = g.unit === 'money' ? money(th, { decimals: false }) : g.unit === 'months' ? `${th} เดือน` : g.unit === 'days' ? `${th} วัน` : `${th} คะแนน`
+  const th = g.th[v], fmtTh = g.unit === 'money' ? pmoney(th, { decimals: false }) : g.unit === 'months' ? `${th} เดือน` : g.unit === 'days' ? `${th} วัน` : `${th} คะแนน`
   return (
     <div className="space-y-1.5" data-testid="gear-tiers">
       <div className="text-[11px] font-bold">ทุกขั้นของ{g.label} · แตะรูปเพื่อดู</div>
@@ -487,8 +487,8 @@ function MapTab({ rpg, onPreview, privacy }) {
   const cur = rpg.realm.tier, next = REALMS[cur + 1]
   const prev = REALMS[cur]
   const base = Math.max(prev.min, 0), pct = !next ? 1 : next.min > base ? Math.max(0, Math.min(1, (net - base) / (next.min - base))) : 0
-  const left = (r) => privacy ? '฿•••' : money(r.min - net, { decimals: false })
-  const need = (r) => Number.isFinite(r.min) ? `${money(r.min, { decimals: false })}+` : 'ติดลบ'
+  const left = (r) => privacy ? '฿•••' : pmoney(r.min - net, { decimals: false })
+  const need = (r) => Number.isFinite(r.min) ? `${pmoney(r.min, { decimals: false })}+` : 'ติดลบ'
   const R = sel != null && REALMS[sel]
   return (
     <div className="space-y-3" data-testid="realm-tab">
@@ -520,7 +520,7 @@ function MapTab({ rpg, onPreview, privacy }) {
       </section>
       {R && <Sheet open onClose={() => setSel(null)} title={R.name}>
         <div className="space-y-2 text-xs" data-testid="realm-sheet">
-          <div className="text-slate-500">มูลค่าสุทธิ {Number.isFinite(R.min) ? `${money(R.min, { decimals: false })} ขึ้นไป` : 'ติดลบ'}{R.tier === cur ? ' · คุณอยู่ที่นี่' : R.tier > cur ? ` · อีก ${left(R)}` : ' · ผ่านแล้ว'}</div>
+          <div className="text-slate-500">มูลค่าสุทธิ {Number.isFinite(R.min) ? `${pmoney(R.min, { decimals: false })} ขึ้นไป` : 'ติดลบ'}{R.tier === cur ? ' · คุณอยู่ที่นี่' : R.tier > cur ? ` · อีก ${left(R)}` : ' · ผ่านแล้ว'}</div>
           <div className="text-slate-700">{REALM_INFO[R.tier]}</div>
           <LoreBlock category="realms" id={R.tier} defaultOpen />
           {R.tier !== cur && <button onClick={() => { setSel(null); onPreview(R.tier) }} className="px-btn w-full justify-center" data-testid="realm-preview"><Eye size={13} /> ดูตัวอย่างฉากดินแดนนี้</button>}
@@ -582,7 +582,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
                       {q.hint && <div className="text-[10px] text-slate-400">{q.hint}</div>}
                       <div className="flex items-center gap-2 mt-1">
                         <div className="px-xp flex-1 !h-1.5"><div style={{ width: `${Math.min(100, (q.progress / q.goal) * 100)}%` }} /></div>
-                        <span className="text-[10px] text-slate-500 num shrink-0">{q.money ? `${compact(q.progress)}/${compact(q.goal)}` : `${q.progress}${q.unit || ''}/${q.goal}${q.unit || ''}`}</span>
+                        <span className="text-[10px] text-slate-500 num shrink-0">{q.money ? (privacyOn() ? '••/••' : `${compact(q.progress)}/${compact(q.goal)}`) : `${q.progress}${q.unit || ''}/${q.goal}${q.unit || ''}`}</span>
                       </div>
                     </div>
                     {q.claimable ? (

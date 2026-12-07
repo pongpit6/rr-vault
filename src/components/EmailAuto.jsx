@@ -59,6 +59,7 @@ export default function EmailAuto({ open, onClose }) {
   const [copied, setCopied] = useState(false)
   const mails = useMemo(() => txns.filter((t) => t.src === 'email'), [txns])
   const check = useMemo(() => bankCheck(accounts, txns, settings), [accounts, txns, settings])
+  const seen4 = useMemo(() => [...new Set(txns.map((t) => t.bankLast4).filter(Boolean))].sort(), [txns])
   const pockets = accounts.filter((a) => !a.archived && ['cash', 'reserve', 'emergency', 'saving', 'invest'].includes(a.type))
   const save = (patch) => {
     const cur = useStore.getState().items.settings?.data || settings
@@ -101,7 +102,7 @@ export default function EmailAuto({ open, onClose }) {
         </div>
 
         <div className="card p-4 space-y-3">
-          <div className="font-semibold">บัญชีกสิกร (x6776)</div>
+          <div className="font-semibold">บัญชีกสิกรหลัก</div>
           <div>
             <div className="text-xs text-slate-500 mb-1">รายการจากอีเมลหักจากกระเป๋า</div>
             <select className="field" value={cfg.account} onChange={(e) => save({ account: e.target.value })}>
@@ -121,6 +122,22 @@ export default function EmailAuto({ open, onClose }) {
             </div>
           </div>
         </div>
+
+        {seen4.length > 0 && (
+          <div className="card p-4 space-y-2" data-testid="last4-map">
+            <div className="font-semibold">แยกตามบัญชีธนาคาร (เลขท้าย 4 ตัว)</div>
+            <div className="text-xs text-slate-500">อีเมลจากบัญชีไหนให้ลงกระเป๋าไหน ถ้าเลือก “ตามบัญชีหลัก” จะใช้กระเป๋าด้านบน · ใช้กับอีเมลที่เข้ามาหลังจากนี้ และใช้เทียบยอดแยกต่อบัญชี</div>
+            {seen4.map((l4) => (
+              <div key={l4} className="flex items-center gap-2">
+                <span className="num w-16 shrink-0">x{l4}</span>
+                <select className="field" value={(cfg.byLast4 || {})[l4] || ''} onChange={(e) => { const m = { ...(cfg.byLast4 || {}) }; if (e.target.value) m[l4] = e.target.value; else delete m[l4]; save({ byLast4: m }) }} data-testid={`last4-${l4}`}>
+                  <option value="">ตามบัญชีหลัก</option>
+                  {pockets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="card p-4 space-y-3">
           <div className="font-semibold">ตั้งค่าครั้งเดียว (ประมาณ 5 นาที)</div>

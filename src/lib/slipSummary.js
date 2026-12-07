@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useStore, selectList } from '../store'
-import { todayISO, money } from './format'
+import { todayISO, pmoney } from './format'
 
 /**
  * Daily reminder (default 20:00) to import today's slips — once a day, skipped when slips were
@@ -20,7 +20,7 @@ export function useSlipReminder(ready) {
       st.setUi({ slipSummaryDay: today })
       const spent = selectList(st.items, 'txn').filter((t) => t.date === today && t.kind === 'expense').reduce((s, t) => s + t.amount, 0)
       const title = 'นำเข้าสลิปวันนี้'
-      const body = `แตะเพื่อเลือกสลิป K PLUS ของวันนี้ · ตอนนี้บันทึกไว้ ${money(spent, { decimals: false })}`
+      const body = `แตะเพื่อเลือกสลิป K PLUS ของวันนี้ · ตอนนี้บันทึกไว้ ${pmoney(spent, { decimals: false })}`
       try {
         if ('Notification' in window && Notification.permission === 'granted') {
           const reg = await navigator.serviceWorker?.ready

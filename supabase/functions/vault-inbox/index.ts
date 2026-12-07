@@ -3,7 +3,7 @@
 // Auth: personal token (?t=... or x-vault-token header), stored hashed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { parseKplus, guessCategory, matchManual } from "./kplus.js";
+import { parseKplus, guessCategory, matchManual, accountFor } from "./kplus.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +73,7 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
   const st = (await rows(sb.from("vault_items").select("data").eq("user_id", uid).eq("id", "settings").limit(1)))[0]?.data || {};
   const cfg = st.emailAuto || {};
   if (cfg.off) return { ok: false, paused: true, error: "paused" }; // not 200: the Gmail script keeps the email and sends it again after resuming (within its 3-day window)
-  const account = cfg.account || "acc-cash";
+  const account = accountFor(cfg, p.last4); // owner, 7 Dec 2026: each bank account (last 4 digits) can go to its own wallet
   const total = Math.round((p.amount + (p.fee || 0)) * 100) / 100;
   const kind = p.income ? "income" : "expense";
 

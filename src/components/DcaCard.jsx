@@ -2,7 +2,7 @@
  * No market signals on purpose: when to use the ammo is your call. Buying from either wallet = record a trade from that wallet. */
 import { useVault } from '../lib/useVault'
 import { dcaStatus, finSettings, ammoCapOf } from '../lib/waterfall'
-import { money, shortDate } from '../lib/format'
+import { shortDate, pmoney } from '../lib/format'
 import { Icon } from './ui'
 import { GuideBtn } from './GameGuide'
 
@@ -23,7 +23,7 @@ export default function DcaCard({ onTrade }) {
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <div className="font-semibold">รอบ DCA นี้ (เริ่ม {shortDate(st.cycleStart)}) {st.doneNow ? <span className="text-emerald-700">ซื้อแล้ว ✓</span> : <span className="text-sky-700">ยังไม่ได้ซื้อ</span>}</div>
-            <div>ใน{dca.name} <b className="num">{money(dBal)}</b> · ทำต่อเนื่อง <b>{st.streak}</b> รอบ</div>
+            <div>ใน{dca.name} <b className="num">{pmoney(dBal)}</b> · ทำต่อเนื่อง <b>{st.streak}</b> รอบ</div>
           </div>
           {!st.doneNow && dBal > 0 && <button type="button" className="px-btn !py-1 !px-2 text-xs shrink-0" onClick={() => onTrade({ kind: 'trade', account: dca.id })} data-testid="dca-buy">บันทึกซื้อ</button>}
         </div>
@@ -31,7 +31,7 @@ export default function DcaCard({ onTrade }) {
       <div className="rounded-xl border border-amber-300 bg-amber-50/60 px-3 py-2 text-xs" data-testid="ammo-box">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <div className="font-semibold">{ammo.name} <b className="num">{money(aBal)}</b>{cap ? <span className="font-normal text-slate-500"> / เพดาน {money(cap, { decimals: false })}</span> : null}</div>
+            <div className="font-semibold">{ammo.name} <b className="num">{pmoney(aBal)}</b>{cap ? <span className="font-normal text-slate-500"> / เพดาน {pmoney(cap, { decimals: false })}</span> : null}</div>
             {cap ? <div className="h-1.5 rounded-full bg-amber-100 mt-1 overflow-hidden"><div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (aBal / cap) * 100)}%` }} /></div> : null}
             <div className="text-[11px] text-slate-500 mt-1">{aBal >= (cap || Infinity) ? 'กระสุนเต็มเพดาน · ส่วนใหม่ไหลเข้า DCA' : 'เก็บไว้ช้อนตอนราคาลงแรง จังหวะไหนให้คุณตัดสินใจเอง'} · ใช้ไปแล้ว {ammoUses} ไม้</div>
           </div>

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval'
 import { supabase } from './lib/supabase'
 import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, DEFAULT_PROFILE, DEFAULT_NAME } from './lib/defaults'
-import { uid } from './lib/format'
+import { uid, setPrivacyFlag } from './lib/format'
 
 /**
  * Local-first store. Everything is an "item": { id, kind, data, rev, deleted }.
@@ -56,6 +56,7 @@ export const useStore = create((set, get) => ({
     set({ __inited: true })
     const [items, dirty, cursor, ui] = await Promise.all([idbGet(K_ITEMS), idbGet(K_DIRTY), idbGet(K_CURSOR), idbGet(K_UI)])
     set({ items: items || {}, dirty: dirty || {}, cursor: cursor || null, ui: { ...get().ui, ...(ui || {}) } })
+    setPrivacyFlag(get().ui.privacy)
     get().seedDefaults()
     const { data } = await supabase.auth.getSession()
     set({ session: data.session, ready: true })
@@ -103,6 +104,7 @@ export const useStore = create((set, get) => ({
 
   setUi(patch) {
     const ui = { ...get().ui, ...patch }
+    setPrivacyFlag(ui.privacy)
     set({ ui }); idbSet(K_UI, ui)
   },
 

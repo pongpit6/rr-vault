@@ -7,7 +7,7 @@ import { useStore, selectList } from '../store'
 import { useVault } from '../lib/useVault'
 import { usePrices, fxUSDTHB } from '../lib/prices'
 import { analyze, toReport } from '../lib/insights'
-import { money, shortDate, todayISO } from '../lib/format'
+import { shortDate, todayISO, pmoney } from '../lib/format'
 
 const pctTxt = (x) => `${Math.round(x * 100)}%`
 
@@ -40,7 +40,7 @@ export function InsightsRunner() {
     showToast('สรุปการใช้เงิน 30 วันพร้อมแล้ว — ดูที่หน้าแรก')
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        navigator.serviceWorker?.ready.then((reg) => reg.showNotification('สรุปการใช้เงิน 30 วัน', { body: `${r.cls.icon} สไตล์ของคุณ: ${r.cls.name} · ใช้ไป ${money(r.expense, { decimals: false })}`, tag: 'insight-report', icon: './icon-192.png', data: { url: './#home' } }))
+        navigator.serviceWorker?.ready.then((reg) => reg.showNotification('สรุปการใช้เงิน 30 วัน', { body: `${r.cls.icon} สไตล์ของคุณ: ${r.cls.name} · ใช้ไป ${pmoney(r.expense, { decimals: false })}`, tag: 'insight-report', icon: './icon-192.png', data: { url: './#home' } }))
       }
     } catch { /* notifications unavailable */ }
   }, [a?.ready, a?.to]) // eslint-disable-line
@@ -75,7 +75,7 @@ export function HomeInsightCard() {
         <div className="flex-1 min-w-0">
           <div className="text-[11px] font-semibold text-violet-600">สรุป 30 วันพร้อมแล้ว</div>
           <div className="font-bold leading-tight">สไตล์ของคุณ: {last.cls.name}</div>
-          <div className="text-xs text-slate-500 truncate">ใช้ไป {money(last.expense, { decimals: false })}</div>
+          <div className="text-xs text-slate-500 truncate">ใช้ไป {pmoney(last.expense, { decimals: false })}</div>
         </div>
         <ChevronRight size={18} className="text-slate-400" />
       </button>
@@ -164,10 +164,10 @@ export function ReportSheet({ open, onClose }) {
           {r.changes.length > 0 && (
             <div>
               <div className="text-sm font-semibold mb-1.5">เปลี่ยนไปจาก 30 วันก่อน</div>
-              {r.changes.map((c) => <div key={c.id} className="text-sm flex justify-between py-0.5"><span>{c.name}</span><span className={c.delta > 0 ? 'text-rose-600' : 'text-emerald-600'}>{c.delta > 0 ? '+' : '−'}{money(Math.abs(c.delta), { decimals: false })}</span></div>)}
+              {r.changes.map((c) => <div key={c.id} className="text-sm flex justify-between py-0.5"><span>{c.name}</span><span className={c.delta > 0 ? 'text-rose-600' : 'text-emerald-600'}>{c.delta > 0 ? '+' : '−'}{pmoney(Math.abs(c.delta), { decimals: false })}</span></div>)}
             </div>
           )}
-          {r.big.length > 0 && <div className="text-sm"><div className="font-semibold mb-1">รายจ่ายก้อนใหญ่</div>{r.big.map((b) => <div key={b.date + b.note} className="flex justify-between text-slate-600 py-0.5"><span>{b.note} · {shortDate(b.date)}</span><span>{money(b.amount, { decimals: false })}</span></div>)}</div>}
+          {r.big.length > 0 && <div className="text-sm"><div className="font-semibold mb-1">รายจ่ายก้อนใหญ่</div>{r.big.map((b) => <div key={b.date + b.note} className="flex justify-between text-slate-600 py-0.5"><span>{b.note} · {shortDate(b.date)}</span><span>{pmoney(b.amount, { decimals: false })}</span></div>)}</div>}
           <div className="text-sm bg-amber-50 text-amber-800 rounded-xl p-3">ข้อควรระวัง: {r.cls.watch}{r.tight?.negative ? ` · เงินใช้ได้ติดลบ ${r.tight.negative} วัน` : ''}</div>
           {false && r.suggestion && ( /* replaced by the Financial Waterfall phases (waterfall.js) */
             <div className="rounded-xl p-3 border border-emerald-300 bg-emerald-50/60">

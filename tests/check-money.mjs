@@ -112,6 +112,25 @@ try {
     const bal = L.computeBalances([cash], [f, e], {})
     ok(bal.c === -330, `balance moves by both (${bal.c})`)
   }
+  // K PLUS: each bank account (last 4 digits) can feed its own wallet, and is compared on its own
+  {
+    ok(K.accountFor({ account: 'c', byLast4: { 1111: 's' } }, '1111') === 's', 'mapped last4 goes to its wallet')
+    ok(K.accountFor({ account: 'c', byLast4: { 1111: 's' } }, '2222') === 'c', 'unmapped last4 goes to the main wallet')
+    ok(K.accountFor({}, null) === 'acc-cash', 'no setting → acc-cash')
+    const B = await s.ssrLoadModule('/src/lib/bankcheck.js')
+    const accounts = [{ id: 'c', type: 'cash', opening: 0 }, { id: 'r', type: 'reserve', opening: 0 }, { id: 's', type: 'saving', opening: 0 }]
+    const settings = { emailAuto: { account: 'c', bankAccs: ['c', 'r'], byLast4: { 1111: 's' } } }
+    const tx = [
+      { kind: 'income', amount: 1000, account: 'c', date: '2026-12-01' },
+      { kind: 'income', amount: 500, account: 's', date: '2026-12-01' },
+      { kind: 'expense', amount: 100, account: 'c', category: 'x', date: '2026-12-02', time: '09:00', src: 'email', bankBal: 900, bankLast4: '9999' },
+      { kind: 'expense', amount: 50, account: 's', category: 'x', date: '2026-12-03', time: '09:00', src: 'email', bankBal: 470, bankLast4: '1111' },
+    ]
+    const r = B.bankCheck(accounts, tx, settings)
+    ok(r.account === 's' && r.app === 450 && r.diff === 20 && r.accs.join() === 's', `latest email compared with its own wallet only (${JSON.stringify([r.account, r.app, r.diff])})`)
+    const r2 = B.bankCheck(accounts, tx.slice(0, 3), settings)
+    ok(r2.account === 'c' && r2.ok && r2.accs.join() === 'c,r', 'main bank account compared with the main group')
+  }
 } finally { await s.close() }
 console.log(`${n - fails}/${n} money checks passed`)
 process.exit(fails ? 1 : 0)

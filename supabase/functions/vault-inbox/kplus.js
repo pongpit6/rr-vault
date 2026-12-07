@@ -71,3 +71,9 @@ export function guessCategory(map = {}, payee) {
   const hit = Object.entries(map).find(([key]) => key.split(' ')[0] === w)
   return hit?.[1]?.category || null
 }
+
+/** which wallet an email belongs to: the wallet mapped to the bank account's last 4 digits, else the default wallet */
+export function accountFor(cfg = {}, last4 = null) {
+  const m = cfg.byLast4 || {}
+  return (last4 && m[last4]) || cfg.account || 'acc-cash'
+}

@@ -1,6 +1,6 @@
 import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
-import { money } from '../lib/format'
+import { pmoney } from '../lib/format'
 import { INVEST_MILESTONES } from '../lib/waterfall'
 import { PxIcon } from './px'
 
@@ -13,7 +13,7 @@ const Bar = ({ v, color }) => <div className="h-1.5 rounded-full bg-slate-200/70
 export default function FinanceHealth({ onPay, onOpen }) {
   const { fin } = useVault()
   const privacy = useStore((s) => s.ui.privacy)
-  const m = (v) => (privacy ? '฿•••' : money(v, { decimals: false }))
+  const m = (v) => (privacy ? '฿•••' : pmoney(v, { decimals: false }))
   const months = (v) => (fin.unknown ? 'ยังไม่ทราบ' : v >= 99 ? 'เต็ม' : `${v.toFixed(1)} เดือน`)
   const P = fin.P
   const rows = [

@@ -7,7 +7,7 @@ import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { usePrices, fetchQuotes } from '../lib/prices'
 import { ASSET_TYPES, symbolsToPoll, assetLabel } from '../lib/portfolio'
-import { money, shortDate, evalAmount } from '../lib/format'
+import { shortDate, evalAmount, pmoney } from '../lib/format'
 import { GOLD, ccyMark } from '../lib/prices'
 
 const pct = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(2)}%`
@@ -46,8 +46,8 @@ export default function Portfolio({ onTrade }) {
             <div className="text-sm text-white/75">มูลค่าพอร์ต (ตามราคาตลาด)</div>
             <Money value={portfolio.value} className="text-4xl font-bold" />
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <span>กำไร/ขาดทุน <b className="num">{privacy ? '••••' : `${money(portfolio.pnl, { sign: true })} (${pct(portfolio.pnlPct)})`}</b></span>
-              <span className="text-white/80">วันนี้ <b className="num">{privacy ? '••••' : money(portfolio.dayPnl, { sign: true })}</b></span>
+              <span>กำไร/ขาดทุน <b className="num">{privacy ? '••••' : `${pmoney(portfolio.pnl, { sign: true })} (${pct(portfolio.pnlPct)})`}</b></span>
+              <span className="text-white/80">วันนี้ <b className="num">{privacy ? '••••' : pmoney(portfolio.dayPnl, { sign: true })}</b></span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
               <div className="rounded-2xl bg-white/15 px-3 py-2"><div className="text-white/70">ต้นทุน</div><Money value={portfolio.cost} decimals={false} className="font-semibold text-sm" /></div>
@@ -153,8 +153,8 @@ function AssetDetail({ id, onClose, onTrade }) {
       {isGold && <div className="mt-2 text-[11px] text-slate-500">ราคาทองแท่ง 96.5% ประมาณจาก Gold Spot × USD/THB × {GOLD.BAHT_GRAMS}g/{GOLD.OZ_GRAMS}g × 0.965 (ราคาสมาคมฯ อาจต่างเล็กน้อย)</div>}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-        {[['ถืออยู่', `${fmtQ(h.qty)} ${unit}`], ['มูลค่าตอนนี้', privacy ? '••••' : money(h.value)], ['ต้นทุน', privacy ? '••••' : money(h.cost)],
-          ['กำไร/ขาดทุน', privacy ? '••••' : `${money(h.pnl, { sign: true })}`]].map(([k, v], i) => (
+        {[['ถืออยู่', `${fmtQ(h.qty)} ${unit}`], ['มูลค่าตอนนี้', privacy ? '••••' : pmoney(h.value)], ['ต้นทุน', privacy ? '••••' : pmoney(h.cost)],
+          ['กำไร/ขาดทุน', privacy ? '••••' : `${pmoney(h.pnl, { sign: true })}`]].map(([k, v], i) => (
           <div key={k} className="rounded-2xl bg-slate-50 border border-slate-200 p-3">
             <div className="text-[11px] text-slate-500">{k}</div>
             <div className={`font-semibold num text-sm ${i === 3 ? (h.pnl >= 0 ? 'text-emerald-600' : 'text-rose') : ''}`}>{v}</div>
@@ -163,7 +163,7 @@ function AssetDetail({ id, onClose, onTrade }) {
         ))}
       </div>
       {h.oversold > 0 && <div className="text-xs text-rose-700 bg-rose-50 rounded-xl px-3 py-2 mt-2" data-testid="oversold-warn">มีรายการขายเกินจำนวนที่ถืออยู่ ณ วันนั้น {h.oversold.toLocaleString(undefined, { maximumFractionDigits: 8 })} หน่วย (ส่วนนี้ไม่นับเป็นกำไร) ตรวจวันที่ของรายการซื้อ/ขายด้านล่าง</div>}
-      {h.realized !== 0 && <div className="text-xs text-slate-500 mt-2">กำไร/ขาดทุนที่ขายไปแล้ว: <span className={`num font-semibold ${h.realized >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{money(h.realized, { sign: true })}</span></div>}
+      {h.realized !== 0 && <div className="text-xs text-slate-500 mt-2">กำไร/ขาดทุนที่ขายไปแล้ว: <span className={`num font-semibold ${h.realized >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{pmoney(h.realized, { sign: true })}</span></div>}
       {h.qty > 0 && h.avgPrice > 0 && (
         <div className={`grid gap-2 mt-2 ${ccy(a) !== '฿' ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <div className="rounded-2xl bg-amber-50/60 border border-amber-200/70 p-3">
@@ -196,20 +196,20 @@ function AssetDetail({ id, onClose, onTrade }) {
             </div>
             <div className="flex items-center justify-between mt-1.5">
               <div className="text-xs text-slate-500">
-                ทุน {privacy ? '••••' : money(l.costTHB)}{a.currency === 'USD' && ` · เรต ${l.fx.toFixed(2)}`}{!l.open && ' · ขายหมดแล้ว'}
+                ทุน {privacy ? '••••' : pmoney(l.costTHB)}{a.currency === 'USD' && ` · เรต ${l.fx.toFixed(2)}`}{!l.open && ' · ขายหมดแล้ว'}
                 {l.open && l.qtyOpen < l.qty && ` · เหลือ ${fmtQ(l.qtyOpen)}`}
               </div>
               {l.open && (
                 <div className="text-right">
-                  <span className={`num font-semibold text-sm ${l.pnl >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{privacy ? '••••' : money(l.pnl, { sign: true })}</span>
+                  <span className={`num font-semibold text-sm ${l.pnl >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{privacy ? '••••' : pmoney(l.pnl, { sign: true })}</span>
                   <span className="text-xs ml-1"><Delta v={l.pnlPct} /></span>
                 </div>
               )}
             </div>
             {l.open && a.currency === 'USD' && !privacy && (
               <div className="text-[11px] text-slate-500 mt-1 flex gap-3">
-                <span>จากราคา <b className={l.pricePnl >= 0 ? 'text-emerald-600' : 'text-rose'}>{money(l.pricePnl, { sign: true })}</b></span>
-                <span>จากค่าเงิน <b className={l.fxPnl >= 0 ? 'text-emerald-600' : 'text-rose'}>{money(l.fxPnl, { sign: true })}</b></span>
+                <span>จากราคา <b className={l.pricePnl >= 0 ? 'text-emerald-600' : 'text-rose'}>{pmoney(l.pricePnl, { sign: true })}</b></span>
+                <span>จากค่าเงิน <b className={l.fxPnl >= 0 ? 'text-emerald-600' : 'text-rose'}>{pmoney(l.fxPnl, { sign: true })}</b></span>
               </div>
             )}
           </button>
@@ -220,7 +220,7 @@ function AssetDetail({ id, onClose, onTrade }) {
               <span className="font-medium"><span className="text-rose">{a.type === 'derivative' ? 'ปิด' : 'ขาย'}</span> {fmtQ(s.txn.qty)} {unit} @ {ccy(a)}{fmtQ(s.txn.price)}</span>
               <span className="text-xs text-slate-500">{shortDate(s.txn.date)}</span>
             </div>
-            <div className="text-xs text-slate-500 mt-1">ได้รับ {privacy ? '••••' : money(s.txn.amount)} เข้า {accById[s.txn.account]?.name} · กำไรจริง <b className={s.pnl >= 0 ? 'text-emerald-600' : 'text-rose'}>{privacy ? '••••' : money(s.pnl, { sign: true })}</b></div>
+            <div className="text-xs text-slate-500 mt-1">ได้รับ {privacy ? '••••' : pmoney(s.txn.amount)} เข้า {accById[s.txn.account]?.name} · กำไรจริง <b className={s.pnl >= 0 ? 'text-emerald-600' : 'text-rose'}>{privacy ? '••••' : pmoney(s.pnl, { sign: true })}</b></div>
           </button>
         ))}
       </div>
