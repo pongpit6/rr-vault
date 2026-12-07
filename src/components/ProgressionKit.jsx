@@ -1,0 +1,81 @@
+import { useStore } from '../store'
+import { MASTERY, MASTERY_COST, MASTERY_LV, MASTERY_NAME, tierValue, grandMaster, ACADEMY, academyGate } from '../lib/mastery'
+import { researchNext, researchTier, RESEARCH_NAME, RESEARCH_FX } from '../lib/research'
+import { V2_CAP } from '../lib/services'
+
+/** Skill Mastery under a Rank-5 skill (mastery.js): two branches, tiers I–III, one active (switching is free) */
+export function MasteryPanel({ t, rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, cur = f.mastery?.[t.id] || {}, M = MASTERY[t.id]
+  if (!M || (f.skills?.[t.id] || 0) < 5) return null
+  const lv = rpg.party?.find((p) => p.id === t.member)?.lv || 1, pts = (rpg.memberPts?.[t.member] || 0) + rpg.freePts
+  return (
+    <div className="px-inner px-2 py-1.5 -mt-1 ml-6 text-xs bg-amber-50/60" data-testid={`mastery-${t.id}`}>
+      <div className="font-semibold text-[11px] text-amber-800">Mastery {grandMaster(f.mastery, t.id) ? '· Grand Master ✦' : ''} <span className="font-normal text-slate-500">เรียนได้ทั้ง 2 สาย ใช้งานทีละสาย สลับฟรี</span></div>
+      {['a', 'b'].map((br) => {
+        const B = M[br], tier = cur[br] || 0, next = tier + 1, on = cur.on === br
+        const need = next <= 3 ? (lv < MASTERY_LV[next] ? `ต้องเลเวล ${MASTERY_LV[next]}` : pts < MASTERY_COST[next] ? `ขาดแต้ม ${MASTERY_COST[next] - pts}` : '') : ''
+        return (
+          <div key={br} className={`flex items-center gap-2 mt-1 ${on ? '' : 'opacity-80'}`}>
+            <div className="flex-1 min-w-0">
+              <b>{B.name}</b> {tier ? `ขั้น ${MASTERY_NAME[tier]}` : ''}{on && tier ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : ''}
+              <div className="text-[10px] text-slate-600">{B.what} +{tierValue(B, tier || 1)}{B.unit}{tier ? '' : ' (ขั้น I)'}{tier && tier < 3 ? ` → ขั้น ${MASTERY_NAME[next]} +${tierValue(B, next)}${B.unit}` : ''}{next <= 3 ? ` · ขั้น ${MASTERY_NAME[next]} ใช้ ${MASTERY_COST[next]} แต้ม` : ' · เต็มแล้ว'}</div>
+            </div>
+            {tier > 0 && !on && <button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setMasteryBranch(t.id, br)} data-testid={`mastery-on-${t.id}-${br}`}>ใช้สายนี้</button>}
+            {next <= 3 && <button className={`px-btn !py-0.5 !px-2 text-[11px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`mastery-up-${t.id}-${br}`}
+              onClick={() => showToast(rpg.learnMastery(t.id, br) ? `${B.name} ขั้น ${MASTERY_NAME[next]}` : 'ยังเรียนไม่ได้')}>{need || 'เรียน'}</button>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Academy (mastery.js ACADEMY): party courses paid with free skill points + FIAT; one advanced and one combo active */
+export function AcademyCard({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, ac = f.academy || {}, joined = (rpg.party || []).filter((p) => p.joined).map((p) => p.id)
+  return (
+    <section className="px-card p-3" data-testid="academy">
+      <div className="text-sm font-bold">Academy</div>
+      <div className="text-[11px] text-slate-500 mb-2">เรียนด้วยแต้มสกิลอิสระ {rpg.freePts} แต้ม + FIAT · เรียนสะสมได้ทุกวิชา แต่ใช้งานได้ วิชาขั้นสูง 1 + สกิลประสาน 1 · รวมกับระบบใหม่อื่นไม่เกินเพดานเดียวกัน (พลัง +{V2_CAP.power}%, ชนะตามประเภท +{V2_CAP.kind} แต้ม)</div>
+      {['adv', 'combo'].map((kind) => (
+        <div key={kind} className="mb-2">
+          <div className="text-xs font-semibold">{kind === 'adv' ? 'วิชาขั้นสูง' : 'สกิลประสาน'}</div>
+          {ACADEMY.filter((c) => c.kind === kind).map((c) => {
+            const learnt = !!ac.learnt?.[c.id], on = ac[kind] === c.id
+            const gate = learnt ? null : academyGate(c, { level: rpg.level, skills: f.skills, mastery: f.mastery, joined }) || (rpg.freePts < c.sp ? `ขาดแต้มอิสระ ${c.sp - rpg.freePts}` : rpg.wallet.fiat < c.fiat ? 'FIAT ไม่พอ' : null)
+            return (
+              <div key={c.id} className="flex items-center gap-2 text-xs mt-1" data-testid={`course-${c.id}`}>
+                <span className="flex-1 min-w-0"><b>{c.name}</b>{on ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : ''}<span className="block text-[10px] text-slate-600">{c.what} · {c.sp} แต้ม + {c.fiat.toLocaleString()} FIAT · เลเวล {c.lv}+</span></span>
+                {learnt
+                  ? (!on && <button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setCourse(c.id)} data-testid={`course-on-${c.id}`}>ใช้วิชานี้</button>)
+                  : <button className={`px-btn !py-0.5 !px-2 text-[11px] ${gate ? '' : 'ready'}`} disabled={!!gate} onClick={() => showToast(rpg.learnCourse(c.id) ? `เรียน ${c.name} แล้ว` : 'ยังเรียนไม่ได้')} data-testid={`course-learn-${c.id}`}>{gate || 'เรียน'}</button>}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+/** research tiers of one species, inside the monster book (research.js) */
+export function ResearchBox({ mon, rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, t = researchTier(f, mon.id), n = researchNext(f, mon.id)
+  if (mon.map === 'core') return null
+  return (
+    <div className="px-inner p-2 text-[11px]" data-testid="research">
+      <div className="font-semibold">งานวิจัยสายพันธุ์ {t ? `· ขั้น ${t} ${RESEARCH_NAME[t]}` : ''}</div>
+      <div className="text-slate-600">ขั้น 1 สำรวจ: ตรานักสำรวจ · ขั้น 2 วิเคราะห์: ชนะตัวนี้ +{RESEARCH_FX[2].pts} แต้ม · ขั้น 3 เชี่ยวชาญ: +{RESEARCH_FX[3].pts} แต้ม และ EXP จากตัวนี้ +{RESEARCH_FX[3].xp}% (รวมในเพดาน “ชนะตามประเภท”)</div>
+      {n ? (
+        <div className="flex items-center gap-2 mt-1">
+          <span className="flex-1">ขั้น {n.tier}: ล่า {n.kills}/{n.gate} · ของประจำตัว {n.have}/{n.trophy} · {n.fiat.toLocaleString()} FIAT</span>
+          <button className={`px-btn !py-0.5 !px-2 text-[11px] ${n.killsOk && n.have >= n.trophy && rpg.wallet.fiat >= n.fiat ? 'ready' : ''}`} disabled={!(n.killsOk && n.have >= n.trophy && rpg.wallet.fiat >= n.fiat)}
+            onClick={() => showToast(rpg.researchUp(mon.id) ? `วิจัย${mon.name} ขั้น ${n.tier}` : 'ยังวิจัยไม่ได้')} data-testid="research-up">วิจัย</button>
+        </div>
+      ) : <div className="text-emerald-700 mt-1">วิจัยครบแล้ว</div>}
+    </div>
+  )
+}

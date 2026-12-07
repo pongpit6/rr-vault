@@ -198,6 +198,9 @@ export function townChats(rpg) {
     if (tr) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), `เห็นทีมท่านเข้าโรงฝึก${TRAIN[tr.stat].name}อยู่ ฝึกถึง ${shortDate(tr.until)} ใช่ไหม`], ['hero', 'ใช่ ลองดูว่าช่วยกับแผนที่ข้างหน้าได้แค่ไหน'], [by('guard', 'smith'), 'ฝึกทีละวิชาก็พอ เลือกให้ตรงกับมอนที่เจอบ่อย']])
     if (rpg.farm?.expedition && expeditionReady(rpg.farm)) add(3, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), 'คณะสำรวจกลับมาแล้ว ของรออยู่ที่บริการเมืองนะ'], ['hero', 'ดีเลย ได้ของที่ขาดพอดี']])
     else if (rpg.farm?.expedition) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
+    const ready5 = Object.entries(rpg.farm?.skills || {}).filter(([, r]) => r >= 5).map(([id]) => id).filter((id) => !rpg.farm?.mastery?.[id])
+    if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็น Mastery ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])
+    if ((rpg.freePts || 0) >= 25 && (rpg.level || 0) >= 20 && !Object.keys(rpg.farm?.academy?.learnt || {}).length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'ที่ Academy เปิดสอนวิชาขั้นสูงแล้ว แต้มอิสระของท่านพอเรียนสักวิชาแล้วนะ'], ['hero', 'ขอดูก่อนว่าวิชาไหนเข้ากับแผนที่ที่ไป']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }

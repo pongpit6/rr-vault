@@ -24,7 +24,9 @@ import { X, Search } from 'lucide-react'
 import { GAME_TABS, GAME_SUBS, TAB_LABEL } from '../lib/gameRoutes'
 import { basePower, SOFT_FULL, SOFT_REST } from '../lib/power'
 import { CONTRACT_SIZES } from '../lib/contracts'
-import { itemName } from '../lib/farm'
+import { itemName, TREE_BY_ID } from '../lib/farm'
+import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
+import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
 import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
@@ -204,6 +206,13 @@ export const GUIDE = [
       `ห้องคัดลอกคัมภีร์: ${SCRIBE.map((r) => `${r.name} ${r.fiat} FIAT + ${Object.entries(r.need).map(([k, v]) => `${itemName(k)} ${v}`).join(' ')} (สัปดาห์ละ ${r.week})`).join(' · ')}`,
       `คณะสำรวจ ${EXPEDITION.fiat} FIAT กลับใน ${EXPEDITION.days} วันพร้อมวัสดุทั่วไปที่เลือก ${EXPEDITION.qty} ชิ้นจากแผนที่ที่ไปได้ ส่งได้ทีละคณะ`,
       `${Object.values(EVENTS).map((e) => `${e.name} ${e.fiat.toLocaleString()} FIAT ความสุข +${e.happy} ${e.days} วัน`).join(' · ')} สองงานไม่ซ้อนกัน ความสุขเกิน 100 ไม่เพิ่มรายได้เมือง`,
+    ]} /> },
+    { id: 'mastery', h: 'Skill Mastery, Academy และงานวิจัยสายพันธุ์', kw: 'mastery มาสเตอรี่ grand master academy อคาเดมี วิชา สกิลประสาน วิจัย research แต้มสกิล ล้น', body: () => <Ul items={[
+      `Skill Mastery: สกิลที่ถึง Rank 5 เรียนต่อได้ 2 สาย สายละ 3 ขั้น ใช้แต้ม ${MASTERY_COST.slice(1).join('/')} (ใช้แต้มของสมาชิกก่อน แล้วค่อยใช้แต้มอิสระ) และต้องเลเวลของสมาชิก ${MASTERY_LV.slice(1).join('/')} · เรียนได้ทั้ง 2 สาย ใช้งานทีละสาย สลับฟรี · ขั้น I/II ได้ 1/3 และ 2/3 ของขั้น III · ครบ 2 สายขั้น III = Grand Master (ฉายา ไม่เพิ่มพลัง)`,
+      ...Object.entries(SKILL_MASTERY).map(([id, m]) => `${TREE_BY_ID[id].name}: ${m.a.name} ${m.a.what} +${m.a.v}${m.a.unit} / ${m.b.name} ${m.b.what} +${m.b.v}${m.b.unit} (ขั้น III)`),
+      `Academy (ปาร์ตี้ → สกิล): เรียนด้วยแต้มสกิลอิสระ + FIAT ใช้งานได้วิชาขั้นสูง 1 และสกิลประสาน 1 · ${ACADEMY.map((c) => `${c.name} ${c.sp} แต้ม ${c.fiat.toLocaleString()} FIAT (${c.what})`).join(' · ')}`,
+      `งานวิจัยสายพันธุ์ (สมุดภาพ → มอนสเตอร์): ขั้น 1/2/3 ใช้ ${RESEARCH_COST.slice(1).map((c) => `${c.fiat.toLocaleString()} FIAT + ของประจำตัว ${c.trophy}`).join(' / ')} และต้องล่าตัวนั้นครบ (ทั่วไป ${RESEARCH_GATE.normal.join('/')}, หัวหน้า ${RESEARCH_GATE.elite.join('/')}, บอส ${RESEARCH_GATE.boss.join('/')}) · ขั้น 2 ชนะตัวนั้น +1 แต้ม ขั้น 3 +2 แต้มและ EXP +5%`,
+      `ทุกอย่างรวมกับโรงฝึกอยู่ใต้เพดานเดียว: พลัง +${V2_CAP.power}% ชนะทั่วไป +${V2_CAP.win} ชนะตามประเภท (มอนเร็ว เกราะหนา สายเวท หัวหน้า/บอส วิจัย) รวมไม่เกิน +${V2_CAP.kind} ต่อมอนหนึ่งตัว มานา +${V2_CAP.mana} วัสดุ +${V2_CAP.mat}% ของหายาก +${V2_CAP.rare}`,
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>

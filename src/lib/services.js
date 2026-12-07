@@ -9,6 +9,8 @@
  * exceed it. Card, equipment and gold-shard drop rates are never touched.
  */
 import { addDaysISO, todayBkk } from './bkkDate'
+import { progressionRaw } from './mastery'
+import { researchFx } from './research'
 
 export const V2_CAP = { power: 15, win: 5, kind: 5, xp: 15, mana: 6, stamina: 5, mat: 10, rare: 5, proc: 10, free: 3 }
 
@@ -46,14 +48,22 @@ export function eventHappy(town = {}, today = todayBkk()) {
   return best
 }
 
-/** Economy V2 bonuses that reach the fight, each clamped to its share of V2_CAP (sources add up first, then the cap) */
-export function econFx(farm = {}, today = todayBkk()) {
-  const raw = { power: 0, win: 0, fast: 0, proc: 0, mat: 0, mana: 0 }
+/**
+ * Economy V2 bonuses that reach the fight: training + skill mastery + academy (mastery.js), summed per channel and then
+ * clamped to V2_CAP. Kind channels (fast, tough, magic, boss) and research points share the "by kind" cap per monster
+ * (power.winParts). joined = member ids in the party (for academy courses that need them).
+ */
+export function econFx(farm = {}, today = todayBkk(), joined = []) {
+  const raw = { power: 0, win: 0, fast: 0, tough: 0, magic: 0, boss: 0, proc: 0, mat: 0, rare: 0, mana: 0 }
   const t = trainActive(farm, today)
   if (t) raw[TRAIN[t.stat].key] += TRAIN[t.stat].v[t.adv ? 1 : 0]
+  for (const [k, v] of Object.entries(progressionRaw(farm, joined))) raw[k] = (raw[k] || 0) + v
+  const kind = (v) => Math.min(V2_CAP.kind, v)
   return {
-    econPower: Math.min(V2_CAP.power, raw.power), econWin: Math.min(V2_CAP.win, raw.win), econFast: Math.min(V2_CAP.kind, raw.fast),
-    econProc: Math.min(V2_CAP.proc, raw.proc), econMat: Math.min(V2_CAP.mat, raw.mat), econMana: Math.floor(Math.min(V2_CAP.mana, raw.mana)), econRaw: raw,
+    econPower: Math.min(V2_CAP.power, raw.power), econWin: Math.min(V2_CAP.win, raw.win),
+    econFast: kind(raw.fast), econTough: kind(raw.tough), econMagic: kind(raw.magic), econBoss: kind(raw.boss),
+    econProc: Math.min(V2_CAP.proc, raw.proc), econMat: Math.min(V2_CAP.mat, raw.mat), econRare: Math.min(V2_CAP.rare, raw.rare),
+    econMana: Math.floor(Math.min(V2_CAP.mana, raw.mana)), research: researchFx(farm), econRaw: raw,
   }
 }
 export { addDaysISO }

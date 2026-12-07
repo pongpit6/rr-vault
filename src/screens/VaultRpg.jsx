@@ -33,6 +33,7 @@ import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet, Hunt, CampSub, Bag, Workshop, ChestsAndBoard, Dex, Story, RelicsCard } from '../components/FarmKit'
 import CardAlbum from '../components/CardAlbum'
 import EconHistory from '../components/EconHistory'
+import { AcademyCard } from '../components/ProgressionKit'
 import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
 import { WorkGrid } from '../components/CampKit'
@@ -439,7 +440,7 @@ function GearTiers({ g }) {
 
 /* ---------------- skills ---------------- */
 function SkillsTab({ rpg }) {
-  return <div className="space-y-3"><SkillTree rpg={rpg} /></div>
+  return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /></div>
 }
 
 /* ---------------- shop ---------------- */

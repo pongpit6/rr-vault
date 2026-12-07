@@ -18,6 +18,7 @@ export const ECON_CATS = {
   exchange: { name: 'แลกเงิน / หลอมทอง', icons: ['⚖️', '🪙', '💱'] },
   gift: { name: 'ของขวัญ', icons: ['🎂'] },
   service: { name: 'บริการเมือง (ฝึก คัดลอก สำรวจ งานฉลอง)', icons: ['🏋️', '🖋️', '🧭', '🎉'] },
+  study: { name: 'Academy และวิจัย', icons: ['🎓', '🔬'] },
 }
 const BY_ICON = Object.fromEntries(Object.entries(ECON_CATS).flatMap(([k, c]) => c.icons.map((i) => [i, k])))
 export const catOf = (e) => e.cat || BY_ICON[e.icon] || 'other'

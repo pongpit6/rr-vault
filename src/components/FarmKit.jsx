@@ -1,3 +1,4 @@
+import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
 import { useEffect, useState } from 'react'
@@ -682,7 +683,7 @@ export function Dex({ rpg }) {
   const hit = (t) => String(t || '').toLowerCase().includes(query)
   const openMon = (x) => { setItem(null); setOpen(x) }
   const nav = DEX_MAPS.flatMap((m) => m.mons)
-  const monSheet = <MonSheet mon={open} seen={open ? dex[open.id] || 0 : 0} glow={open ? gdex[open.id] || 0 : 0} onClose={() => setOpen(null)} onItem={(k) => { setOpen(null); setItem(k) }}
+  const monSheet = <MonSheet rpg={rpg} mon={open} seen={open ? dex[open.id] || 0 : 0} glow={open ? gdex[open.id] || 0 : 0} onClose={() => setOpen(null)} onItem={(k) => { setOpen(null); setItem(k) }}
     pos={open ? `${MAP_BY_ID[open.map].name} · ตัวที่ ${nav.indexOf(open) + 1}/${nav.length}` : ''}
     onNav={(d) => setOpen((o) => nav[(nav.indexOf(o) + d + nav.length) % nav.length])} />
   const itemSheet = <ItemSheet k={item} rpg={rpg} onClose={() => setItem(null)} onMon={openMon} />
@@ -819,7 +820,7 @@ function MasteryBox({ mon, kills }) {
     </div>
   )
 }
-function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
+function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
   const [form, setForm] = useState('normal')
   useEffect(() => setForm('normal'), [mon?.id])
   if (!mon) return null
@@ -847,6 +848,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <MonRadar mon={mon} kills={(seen || 0) + (glow || 0)} glow={g} />
         </div>
         <MonAbility mon={mon} kills={(seen || 0) + (glow || 0)} />
+        {!g && rpg && <ResearchBox mon={mon} rpg={rpg} />}
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
         {g ? <>
           <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div><div className="whitespace-pre-line">{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div></div>
@@ -996,7 +998,7 @@ function SkillRow({ t, rpg }) {
   const short = [[c.pts, pts, 'แต้ม'], [c.page, bag.page || 0, 'คัมภีร์'], [c.ink, bag.ink || 0, 'หมึก'], [c.star, bag.star || 0, 'ดาว']].find(([need, have]) => need && have < need)
   const locked = t.member !== 'knight' && !rpg.party?.find((p) => p.id === t.member)?.joined
   const miss = locked ? 'ยังไม่เข้าทีม' : short ? `ขาด${short[2]} ${short[0] - short[1]}` : ''
-  return (
+  return (<>
     <div className={`px-inner px-2 py-1.5 flex items-center gap-2 ${r < 5 && !miss ? 'ring-2 ring-emerald-400' : ''}`} data-testid={`skill-${t.id}`}>
       <Emo k={t.icon} size={30} />
       <div className="flex-1 min-w-0 text-xs">
@@ -1010,7 +1012,8 @@ function SkillRow({ t, rpg }) {
       {r < 5 ? <button className={`px-btn !py-1 !px-2 text-[11px] shrink-0 leading-tight min-w-[64px] justify-center ${miss ? '' : 'ready'}`} disabled={!!miss} data-testid={`skill-up-${t.id}`}
         onClick={() => showToast(rpg.rankUp(t.id) ? `${t.name} ขั้น ${r + 1}` : 'แต้มหรือวัสดุไม่พอ')}>{miss ? miss : 'อัป ✓'}</button> : <span className="text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-400 px-1.5 py-0.5 shrink-0">สูงสุด</span>}
     </div>
-  )
+    {r >= 5 && <MasteryPanel t={t} rpg={rpg} />}
+  </>)
 }
 function LegendCard({ L }) {
   const pct = L.next ? Math.min(1, L.total / L.next) : 1

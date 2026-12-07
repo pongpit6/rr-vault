@@ -317,7 +317,7 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
   if (proc('hawk')) add(mat(), 1)
   // slot 3: something rare
-  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0) + (fx.eqRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + ((cf.rare || 0) + (fx.legendRare || 0)) / 100)
+  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0) + (fx.eqRare || 0) + (fx.econRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + ((cf.rare || 0) + (fx.legendRare || 0)) / 100)
   if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
   // gold shards (very rare) and magic crystals for enhancing gear
   if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards
