@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { Sheet } from './ui'
 import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST } from '../lib/power'
-import { MON_BY_ID } from '../lib/farmData'
+import { MON_BY_ID, monPower } from '../lib/farmData'
+import { NIGHT } from '../lib/timeOfDay'
 import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
 
 const POWER_PCT = [
@@ -97,7 +98,7 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
         {members.map((x) => <button key={x.id} onClick={() => setWho(x.id)} className={`px-btn px-2 py-1 text-xs ${x.id === m.id ? 'ring-2 ring-slate-900' : 'opacity-60'}`} data-testid={`stat-who-${x.id}`}>{MEMBER_TH[x.id]} Lv{x.lv || 1}</button>)}
       </div>
       <div className="flex justify-center mb-1">
-        <RadarChart labels={STATS.map((k) => k.toUpperCase())} values={STATS.map((k) => st[k])} sub={STATS.map((k) => Math.round(st[k]))} max={Math.max(10, Math.ceil(Math.max(...STATS.map((k) => st[k])) / 10) * 10)} size={190} color="#2563eb" testid="member-radar" />
+        <RadarChart labels={STATS.map((k) => k.toUpperCase())} values={STATS.map((k) => st[k])} sub={STATS.map((k) => Math.round(st[k]))} info={STATS.map((k) => `${STAT_TH[k]} · บทบาท ${Math.round(roleOnly[k])}${st[k] > roleOnly[k] ? ` + ลงเอง ${Math.round(st[k] - roleOnly[k])}` : ''} · ${STAT_HELP[k]}`)} max={Math.max(10, Math.ceil(Math.max(...STATS.map((k) => st[k])) / 10) * 10)} size={190} testid="member-radar" />
       </div>
       <div className="text-xs mb-1">แต้มคงเหลือ <b data-testid="stat-left">{left}</b> / {total}</div>
       <div className="space-y-1">
@@ -134,28 +135,56 @@ export function StanceBar({ rpg }) {
   )
 }
 
+/** one colour for every radar chart in the game (owner, 7 Dec 2026: all spider charts blue) */
+export const RADAR_BLUE = '#2563eb'
 /**
  * Ragnarok-style radar (spider) chart: six axes, rings and a filled shape. Drawn in SVG (a chart, not art).
- * values: numbers; max: the outer ring; labels: short names around the edge.
+ * values: numbers; max: the outer ring; labels: short names around the edge; sub: the number under each label;
+ * info: one detail line per axis, shown when the axis is hovered, tapped or focused with the keyboard.
  */
-export function RadarChart({ labels, values, max, size = 150, color = '#e11d48', testid, sub }) {
+export function RadarChart({ labels, values, max, size = 150, color = RADAR_BLUE, testid, sub, info, tipAlign = 'center' }) {
+  const [hi, setHi] = useState(null)
   const n = labels.length, c = size / 2, r = size / 2 - (sub ? 30 : 22)
   const pt = (i, f) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [c + Math.cos(a) * r * f, c + Math.sin(a) * r * f] }
   const ring = (f) => labels.map((_, i) => pt(i, f).join(',')).join(' ')
-  const shape = values.map((v, i) => pt(i, Math.max(0.04, Math.min(1, v / max))).join(',')).join(' ')
+  const at = (v) => Math.max(0.04, Math.min(1, v / max))
+  const shape = values.map((v, i) => pt(i, at(v)).join(',')).join(' ')
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="shrink-0" role="img" aria-label={labels.map((l, i) => `${l} ${values[i]}`).join(', ')} data-testid={testid}>
-      {[0.25, 0.5, 0.75, 1].map((f) => <polygon key={f} points={ring(f)} fill={f === 1 ? '#f8fafc' : 'none'} stroke="#94a3b8" strokeWidth={f === 1 ? 1.2 : 0.6} strokeDasharray={f === 1 ? '' : '2 2'} />)}
-      {labels.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#cbd5e1" strokeWidth="0.6" /> })}
-      <polygon points={shape} fill={color} fillOpacity="0.35" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
-      {values.map((v, i) => { const [x, y] = pt(i, Math.max(0.04, Math.min(1, v / max))); return <circle key={i} cx={x} cy={y} r="2" fill={color} /> })}
-      {labels.map((l, i) => { const [x, y] = pt(i, 1.2); return <text key={l} x={x} y={y + 3} textAnchor="middle" fontSize="9" fontWeight="700" fill="#334155">{l}{sub ? <tspan x={x} dy="9" fontSize="8" fontWeight="400" fill="#64748b">{sub[i]}</tspan> : null}</text> })}
-    </svg>
+    <div className="relative inline-block shrink-0" onMouseLeave={() => setHi(null)}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={labels.map((l, i) => `${l} ${sub ? sub[i] : values[i]}`).join(', ')} data-testid={testid}>
+        {[0.25, 0.5, 0.75, 1].map((f) => <polygon key={f} points={ring(f)} fill={f === 1 ? '#f8fafc' : 'none'} stroke="#94a3b8" strokeWidth={f === 1 ? 1.2 : 0.6} strokeDasharray={f === 1 ? '' : '2 2'} />)}
+        {labels.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke={hi === i ? color : '#cbd5e1'} strokeWidth={hi === i ? 1.2 : 0.6} /> })}
+        <polygon points={shape} fill={color} fillOpacity="0.3" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
+        {values.map((v, i) => { const [x, y] = pt(i, at(v)); return <circle key={i} cx={x} cy={y} r={hi === i ? 3.5 : 2} fill={color} /> })}
+        {labels.map((l, i) => { const [x, y] = pt(i, 1.2); return <text key={l} x={x} y={y + 3} textAnchor="middle" fontSize="9" fontWeight="700" fill={hi === i ? color : '#334155'}>{l}{sub ? <tspan x={x} dy="9" fontSize="8" fontWeight="700" fill={hi === i ? color : '#475569'}>{sub[i]}</tspan> : null}</text> })}
+        {info && labels.map((l, i) => { const [x, y] = pt(i, 1.05); return (
+          <circle key={'h' + l} cx={x} cy={y + 2} r={Math.max(14, size / 9)} fill="transparent" style={{ cursor: 'help', outline: 'none' }} tabIndex={0} role="button" aria-label={`${l}: ${info[i]}`}
+            onMouseEnter={() => setHi(i)} onFocus={() => setHi(i)} onBlur={() => setHi(null)} onClick={() => setHi(i)} data-testid={testid ? `${testid}-axis-${i}` : undefined} />
+        ) })}
+      </svg>
+      {info && hi != null && (
+        <div className={`absolute ${tipAlign === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2'} top-full -mt-1 z-30 w-60 max-w-[80vw] bg-slate-900 text-white text-[11px] leading-snug p-2 shadow-lg text-left pointer-events-none`} role="tooltip" data-testid={testid ? `${testid}-tip` : undefined}>
+          <b style={{ color: '#93c5fd' }}>{labels[hi]}{sub ? ` ${sub[hi]}` : ''}</b> · {info[hi]}
+        </div>
+      )}
+    </div>
   )
 }
 const MS_SHORT = { atk: 'ATK', def: 'DEF', mag: 'MAG', res: 'RES', spd: 'SPD', ten: 'TEN' }
-/** a monster's personality as a radar (right side of the monster book header); locked until researched */
-export function MonRadar({ mon, kills = 0 }) {
+const MS_TH = { atk: 'โจมตีกายภาพ', def: 'เกราะ', mag: 'พลังเวท', res: 'ต้านเวท', spd: 'ความเร็ว', ten: 'ความทนทาน' }
+/** what each monster value means for the party (matches PAIRS in combatStats.matchup) */
+const MS_HELP = {
+  atk: (v) => v >= 4 ? 'ตีแรง: ทีมที่ VIT (อึด) สูงได้เปรียบ' : 'ตีเบา ไม่ต้องห่วงเรื่องรับดาเมจ',
+  def: (v) => v <= 2 ? 'เกราะบาง: ทีมที่ STR (พลังกาย) สูงได้เปรียบ' : 'เกราะแน่น ตีกายภาพเข้ายาก',
+  mag: (v) => v >= 4 ? 'เวทแรง: ทีมที่ WIS (จิตใจ) สูงได้เปรียบ' : 'เวทอ่อน ไม่ต้องห่วงเรื่องเวท',
+  res: (v) => v <= 2 ? 'ต้านเวทต่ำ: ทีมที่ INT (ปัญญา) สูงได้เปรียบ' : 'ต้านเวทดี เวทเข้ายาก',
+  spd: (v) => v >= 4 ? 'เร็ว: ทีมที่ DEX (คล่องแคล่ว) สูงตามทัน' : 'ช้า ไม่ต้องไล่ตาม',
+  ten: () => 'ความอึดของมอน ยังไม่มีค่าของทีมที่แก้ทางโดยตรง',
+}
+/** the monster's power split across its six values by personality (values 1–5 always add up to 18, so the six numbers add up to its power) */
+export const monStatNumbers = (power, v) => v.map((x) => Math.round((power * x) / 18))
+/** a monster's personality as a radar (right side of the monster book header); locked until researched. glow: night power (+10%) */
+export function MonRadar({ mon, kills = 0, glow = false }) {
   const a = ARCH[MON_ARCH[mon.id]]
   if (!a) return null
   const need = RESEARCH_KILLS[mon.kind] || 10
@@ -164,10 +193,12 @@ export function MonRadar({ mon, kills = 0 }) {
       บันทึกวิจัย {kills}/{need}<br />ล่าอีก {need - kills} ตัว<br />เพื่อรู้บุคลิก
     </div>
   )
+  const power = glow ? Math.round(monPower(mon) * NIGHT.monPow) : monPower(mon), nums = monStatNumbers(power, a.v)
+  const info = MON_STATS.map((k, i) => `${MS_TH[k]} ${nums[i]} (ระดับ ${a.v[i]}/5) · ${MS_HELP[k](a.v[i])}`)
   return (
     <div className="shrink-0 text-center" data-testid="mon-stats">
-      <RadarChart labels={MON_STATS.map((k) => MS_SHORT[k])} values={a.v} max={5} size={132} testid="mon-radar" />
-      <div className="text-[10px] font-bold -mt-1">{a.name}</div>
+      <RadarChart labels={MON_STATS.map((k) => MS_SHORT[k])} values={a.v} max={5} sub={nums} info={info} size={150} tipAlign="right" testid="mon-radar" />
+      <div className="text-[10px] font-bold -mt-1" data-testid="mon-arch">{a.name}</div>
     </div>
   )
 }
