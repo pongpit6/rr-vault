@@ -41,6 +41,12 @@ function merge3(base, local, remote, path, localNewer) {
     }
     return out
   }
+  // the game ledger: keep every entry from both devices (by id, or time+text for old entries), oldest first
+  if (path === 'econLog' && Array.isArray(local) && Array.isArray(remote)) {
+    const key = (e) => e.id || `${e.at}|${e.text}|${e.fiat || 0}|${e.gold || 0}`, seen = new Map()
+    for (const e of [...remote, ...local]) seen.set(key(e), e)
+    return [...seen.values()].sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-300)
+  }
   if (local === undefined) return remote
   if (remote === undefined) return local
   return localNewer ? local : remote

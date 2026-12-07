@@ -256,9 +256,12 @@ export function computeWallet({ days, txns, data = {}, achievementsUnlocked = 0,
   const bossGold = bossesDefeated * 10
   const habitGold = habits ? habits.gold : 0
   const profitGold = Math.floor((data.profitPeak || 0) / 10000)
-  const fiat = Math.max(0, Math.round(logFiat + slipFiat + habitFiat + achFiat + (data.fiat || 0)))
-  const gold = Math.max(0, Math.round(achGold + bossGold + habitGold + profitGold + (data.gold || 0)))
-  return { fiat, gold, parts: { logFiat, slipFiat, habitFiat, achFiat, achGold, bossGold, habitGold, profitGold } }
+  // Economy V2 step 1 (owner, 7 Dec 2026): when an earning is undone after it was spent, the balance goes below zero.
+  // It still shows 0 (nothing can be spent) but the shortfall is kept as "ติดค้าง" and is paid back by the next earnings by itself.
+  const rawFiat = Math.round(logFiat + slipFiat + habitFiat + achFiat + (data.fiat || 0))
+  const rawGold = Math.round(achGold + bossGold + habitGold + profitGold + (data.gold || 0))
+  const fiat = Math.max(0, rawFiat), gold = Math.max(0, rawGold)
+  return { fiat, gold, owedFiat: Math.max(0, -rawFiat), owedGold: Math.max(0, -rawGold), parts: { logFiat, slipFiat, habitFiat, achFiat, achGold, bossGold, habitGold, profitGold, spentFiat: data.fiat || 0, spentGold: data.gold || 0 } }
 }
 
 /** Exchange FIAT → GOLD: rate rises with inflation, max 1 GOLD a week (GOLD should stay scarce). */

@@ -32,6 +32,7 @@ import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet, Hunt, CampSub, Bag, Workshop, ChestsAndBoard, Dex, Story, RelicsCard } from '../components/FarmKit'
 import CardAlbum from '../components/CardAlbum'
+import EconHistory from '../components/EconHistory'
 import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
 import { WorkGrid } from '../components/CampKit'
@@ -661,7 +662,7 @@ function StatusTab({ rpg, go, view = 'today' }) {
   const unlocked = rpg.achievements.filter((a) => a.unlockedAt || a.ready).length
   const show = (k) => (view === 'identity' ? ['life', 'me', 'inv'].includes(k) : view === 'achievements' ? k === 'ach' : false)
   if (view === 'today') return <TodayCard rpg={rpg} />
-  if (view === 'economy') return <div className="space-y-4" data-testid="status-economy"><TownTab rpg={rpg} view="econ" /></div>
+  if (view === 'economy') return <div className="space-y-4" data-testid="status-economy"><TownTab rpg={rpg} view="econ" /><EconHistory rpg={rpg} /></div>
   return (
     <div className="space-y-4" data-testid={`status-${view}`}>
       {view === 'identity' && <RankCard rpg={rpg} />}

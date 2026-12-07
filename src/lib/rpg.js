@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useStore } from '../store'
 import { useVault } from './useVault'
 import { postingsOf, cardCycle } from './ledger'
+import { addEcon } from './gameLedger'
 import { round2, todayISO, monthKey } from './format'
 import { computeParty, petPerkOf } from './party'
 import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuest, haveAll, WQ_SLOTS, slotMon, AUTO_WIN, spinWheel } from './npcQuest'
@@ -742,14 +743,18 @@ export function useRpg() {
   useEffect(() => { if (JSON.stringify(useStore.getState().ui._worldCache || null) !== worldLite) setUi({ _worldCache: JSON.parse(worldLite) }) }, [worldLite]) // eslint-disable-line
   const fresh = () => useStore.getState().items.rpg?.data || {}
   // signed in but the game hasn't been downloaded yet (fresh install): don't write a blank game over the real one
+  let econArchiveNext = null // set by logE when an old entry is folded into the archive
   const save = (patch) => {
     const st = useStore.getState()
     if (st.session && !st.pulled) { st.showToast('กำลังโหลดข้อมูลเกมจากระบบ ลองอีกครั้งในอีกสักครู่'); return }
+    // an entry folded out of the detailed log goes to the monthly archive in the same save
+    if (patch.econLog && econArchiveNext) { patch = { ...patch, econArchive: econArchiveNext }; econArchiveNext = null }
     put('rpg', { ...fresh(), id: 'rpg', ...patch })
   }
   const { fiat, gold } = rpg.wallet
   const now = () => new Date().toISOString()
-  const logE = (d, e) => [...(d.econLog || []).slice(-80), { at: now(), ...e }]
+  // game ledger (gameLedger.js): newest entries in full, older ones folded into the monthly archive
+  const logE = (d, e) => { const r = addEcon(d, e, now()); econArchiveNext = r.econArchive; return r.econLog }
   /** add (or spend, with negatives) FIAT/GOLD and record it in the adventure log */
   const pay = (dF, dG, e, patch = {}) => {
     const d = fresh()
