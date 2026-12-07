@@ -21,6 +21,7 @@ import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } 
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
 import { powerParts } from './power'
+import { partyStats } from './combatStats'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'

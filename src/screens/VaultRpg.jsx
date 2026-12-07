@@ -1,3 +1,5 @@
+import { StatPointsCard } from '../components/PowerKit'
+import { weekKey } from '../lib/town'
 import EffectTags from '../components/EffectTags'
 import { coreOpen, mapUnlocked } from '../lib/farm'
 import { MAP_BY_ID } from '../lib/farmData'
@@ -274,6 +276,7 @@ function PartyTab({ rpg }) {
   return (
     <div className="space-y-3">
       <PartyGrid rpg={rpg} />
+      <StatPointsCard rpg={rpg} setFarm={rpg.setFarm} weekKey={weekKey} />
       <ParallelCard rpg={rpg} />
       <div className="text-[11px] text-slate-400 px-1">สมาชิกที่เข้าร่วมแล้วจะยืนอยู่ในฉากและช่วยกันสู้ แตะตัวละครในฉากเพื่อให้พูดได้</div>
     </div>

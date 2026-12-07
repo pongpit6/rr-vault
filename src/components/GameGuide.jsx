@@ -18,9 +18,11 @@ import { PHASES, FIN_DEFAULTS, monthsText } from '../lib/waterfall'
 import { NIGHT } from '../lib/timeOfDay'
 import * as EQM from '../lib/equip'
 import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX } from '../lib/camp'
-import { MATS as MATS_ } from '../lib/farmData'
+import { MATS as MATS_, MON_TIER_K } from '../lib/farmData'
 import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
 import { X, Search } from 'lucide-react'
+import { basePower, SOFT_FULL, SOFT_REST } from '../lib/power'
+import { PT_VALUE, PT_MAX, MATCH_CAP } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
 
 const pct = (x, d = 1) => `${+(x * 100).toFixed(d)}%`
@@ -199,6 +201,14 @@ export const GUIDE = [
     { id: 'areas', h: 'บัฟ 5 ด้านชีวิต', kw: 'status radar ร่างกาย', body: () => <>
       <P>บัฟการล่ารายวันคำนวณจากคะแนนของแต่ละด้าน (30 วันล่าสุด) × ค่าสูงสุดของบัฟนั้น</P>
       <Tbl head={['ด้าน', 'มาจาก', 'บัฟสูงสุด']} rows={AREAS.map((a) => [a.name, a.parts.map((x) => PART_NAME[x] || x).join(', '), LIFE_BUFF[a.id]?.what(LIFE_BUFF[a.id].max)])} />
+    </> },
+    { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก', body: ({ rpg }) => <>
+      <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>
+      <P>โบนัส % จากทุกระบบรวมกันได้เต็มถึง {SOFT_FULL}% ส่วนที่เกินได้ {SOFT_REST * 100}% เช่นรวม 160% ใช้จริง {SOFT_FULL + SOFT_REST * 100}% มอนสเตอร์แผนที่ลึกแกร่งขึ้นตามระดับแผนที่ ({Math.round(MON_TIER_K * 100)}% ต่อระดับ)</P>
+      <P>โอกาสชนะ = 50% + (พลังเรา − พลังมอน) ÷ (2 × พลังมอน) + แต้มโอกาสชนะ ต่ำสุด 5% สูงสุด 97% แตะ “พลังทีม” ในฉากล่าเพื่อดูว่าพลังและโอกาสชนะมาจากไหน</P>
+      <P>ค่าสถานะต่อสู้ 6 ค่า (พลังกาย อึด ปัญญา คล่องแคล่ว โชค จิตใจ) โตตามบทบาทของสมาชิกทุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม รีเซ็ตฟรีสัปดาห์ละครั้ง) ที่ ปาร์ตี้ → สมาชิก</P>
+      <P>มอนสเตอร์ทุกตัวมีบุคลิก (ดูในสมุดภาพ) ทีมที่ค่าตรงจุดอ่อนได้เปรียบ: พลังกายชนะมอนเกราะบาง ปัญญาชนะมอนต้านเวทต่ำ อึดกันมอนตีแรง จิตใจกันมอนสายเวท คล่องแคล่วตามทันมอนเร็ว ได้หรือเสียรวมไม่เกิน ±{MATCH_CAP} แต้ม</P>
+      {rpg?.powerInfo && <Me>พลังทีม {rpg.power.toLocaleString()} · โบนัส +{Math.round(rpg.powerInfo.pctRaw ?? rpg.powerInfo.pct)}% (ใช้จริง +{Math.round(rpg.powerInfo.pct)}%)</Me>}
     </> },
     { id: 'camp', h: 'ตั้งแคมป์และกิจวัตร', kw: 'camp แคมป์ พัก เสบียง ทำงาน ทักษะชีวิต ตีเหล็ก ทำไร่ ขุดเหมือง ทำอาหาร', body: ({ rpg }) => <>
       <P>เมื่อกางแคมป์ ปาร์ตี้หยุดล่าและพักฟื้น สมาชิกที่พักทำให้ได้พลังกาย +1 ทุก {REST_H} ชั่วโมง และ +1 ทุก {REST_SLEEP_H} ชั่วโมงในช่วงที่กด “เข้านอน” ในหน้านิสัย สูงสุดวันละ {REST_DAY_MAX} แต้ม (คิดตามสัดส่วนคนที่พัก) พลังที่ได้เข้าคลังรายชั่วโมง พลังกายรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง สูงสุด {CAMP_SUP_DAYS} เท่าของพลังรายวัน (เสบียงที่เก็บไว้ก่อนแล้วไม่ถูกตัด แค่ไม่เพิ่มเกินเพดาน)</P>
