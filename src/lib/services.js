@@ -71,3 +71,25 @@ export function econFx(farm = {}, today = todayBkk(), joined = [], pet = null, e
   }
 }
 export { addDaysISO }
+
+/**
+ * NPC services (GPT addendum §12, owner 7 Dec 2026): a hired NPC at level 3 / 5 makes one town service cheaper (FIAT only,
+ * never shards or materials). Each discount applies to its own service only, so they never stack past 10%.
+ * The fisher's "cheaper supplies" waits for a supply recipe (there is none yet).
+ */
+export const NPC_SERVICE = {
+  guard: { what: 'คณะสำรวจ', pct: [5, 10] },
+  bard: { what: 'งานฉลอง/เทศกาล', pct: [5, 10] },
+  smith: { what: 'สลักรูน', pct: [5, 10] },
+  banker: { what: 'โครงการเมือง', pct: [3, 5] },
+  baker: { what: 'อาหารแคมป์ (พลังจากอาหาร)', pct: [10, 20], boost: true },
+}
+/** discount % (or boost % for the baker) from an NPC at its level; 0 when below level 3 or not hired */
+export function npcService(id, town) {
+  const S = NPC_SERVICE[id]; if (!S || !town?.npcs?.includes?.(id)) return 0
+  const lv = town.npcLv?.(id) || 1
+  return lv >= 5 ? S.pct[1] : lv >= 3 ? S.pct[0] : 0
+}
+export const withNpc = (fiat, id, town) => Math.round(fiat * (1 - npcService(id, town) / 100))
+/** first town festival ever hosted gives a keepsake (looks only) */
+export const FESTIVAL_KEEPSAKE = { id: 'festival_flag', name: 'ธงเทศกาลแรกของเมือง', icon: '🎏' }

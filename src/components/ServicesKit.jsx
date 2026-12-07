@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy, V2_CAP } from '../lib/services'
+import { withNpc, npcService } from '../lib/services'
 import { MAPS, mapUnlocked, itemName } from '../lib/farm'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
@@ -58,7 +59,7 @@ export default function ServicesKit({ rpg }) {
       </div>
 
       <div data-testid="svc-exp">
-        <div className="text-xs font-semibold">คณะสำรวจ · {EXPEDITION.fiat} FIAT · กลับมาใน {EXPEDITION.days} วันพร้อมวัสดุที่เลือก {EXPEDITION.qty} ชิ้น · ไม่ใช้พลังกาย</div>
+        <div className="text-xs font-semibold">คณะสำรวจ · {withNpc(EXPEDITION.fiat, 'guard', rpg.town)} FIAT{npcService('guard', rpg.town) ? ` (ทหารยามลด ${npcService('guard', rpg.town)}%)` : ''} · กลับมาใน {EXPEDITION.days} วันพร้อมวัสดุที่เลือก {EXPEDITION.qty} ชิ้น · ไม่ใช้พลังกาย</div>
         {f.expedition ? (
           <div className="flex items-center gap-2 text-xs mt-1">
             <span className="flex-1">คณะสำรวจไป{MAPS.find((m) => m.id === f.expedition.map)?.name} หา{itemName(f.expedition.mat)} · {expeditionReady(f, today) ? 'กลับมาแล้ว' : `กลับ ${shortDate(f.expedition.back)}`}</span>
@@ -68,7 +69,7 @@ export default function ServicesKit({ rpg }) {
           <div className="flex items-center gap-1 text-xs mt-1 flex-wrap">
             <select className="field !w-auto !py-1 text-xs" value={map} onChange={(e) => setMap(e.target.value)} data-testid="exp-map">{open.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
             <select className="field !w-auto !py-1 text-xs" value={pickMat || ''} onChange={(e) => setMat(e.target.value)} data-testid="exp-mat">{mats.map((k) => <option key={k} value={k}>{itemName(k)}</option>)}</select>
-            <Btn ok={fiat >= EXPEDITION.fiat && !!pickMat} onClick={() => act(rpg.startExpedition(map, pickMat), 'ส่งคณะสำรวจแล้ว')} data-testid="exp-go">ส่ง</Btn>
+            <Btn ok={fiat >= withNpc(EXPEDITION.fiat, 'guard', rpg.town) && !!pickMat} onClick={() => act(rpg.startExpedition(map, pickMat), 'ส่งคณะสำรวจแล้ว')} data-testid="exp-go">ส่ง</Btn>
           </div>
         )}
       </div>
@@ -78,8 +79,8 @@ export default function ServicesKit({ rpg }) {
         {ev && <div className="text-xs text-emerald-700 mt-1">กำลังจัด{ev.name}: ความสุข +{ev.happy} ถึง {shortDate(ev.until)}</div>}
         {Object.entries(EVENTS).map(([k, e]) => { const running = events[k]?.until >= today; return (
           <div key={k} className="flex items-center gap-2 text-xs mt-1">
-            <span className="flex-1">{e.name} · {e.fiat.toLocaleString()} FIAT · ความสุข +{e.happy} {e.days} วัน · ความสุขตอนนี้ {rpg.town?.happiness ?? '-'}/100</span>
-            <Btn ok={!running && fiat >= e.fiat} onClick={() => act(rpg.holdEvent(k), `จัด${e.name}แล้ว`)} data-testid={`event-${k}`}>{running ? 'กำลังจัด' : 'จัด'}</Btn>
+            <span className="flex-1">{e.name} · {withNpc(e.fiat, 'bard', rpg.town).toLocaleString()} FIAT{npcService('bard', rpg.town) ? ` (นักกวีลด ${npcService('bard', rpg.town)}%)` : ''} · ความสุข +{e.happy} {e.days} วัน · ความสุขตอนนี้ {rpg.town?.happiness ?? '-'}/100</span>
+            <Btn ok={!running && fiat >= withNpc(e.fiat, 'bard', rpg.town)} onClick={() => act(rpg.holdEvent(k), `จัด${e.name}แล้ว`)} data-testid={`event-${k}`}>{running ? 'กำลังจัด' : 'จัด'}</Btn>
           </div>
         ) })}
       </div>

@@ -26,6 +26,21 @@ try {
   ok(i1.got.map((t) => t.name).join() === 'Bronze,Silver' && i1.next.name === 'Gold', 'legacy tiers')
   const i2 = L.legacyInfo(2100)
   ok(i2.eternal === 2 && i2.nextEternal === 2500 && !i2.next, 'eternal every 500 after 1,000')
+  // builds: 2 slots, +2 with the institute; loading keeps only owned/learnt things within slots
+  ok(L.buildSlots({}) === 2 && L.buildSlots({ projects: { institute: 'x' } }) === 4, 'build slots 2 (+2 institute)')
+  const f0 = { mastery: { blade: { a: 3, b: 1, on: 'a' } }, academy: { learnt: { pierce: 1 }, adv: 'pierce' }, stance: 'burst', shadows: { sh_samurai: 1 }, shadowWorn: ['sh_samurai'], relics: { r1: 1 }, worn: ['r1'], statPts: { knight: { str: 3 } } }
+  const b = L.buildOf(f0)
+  const f1 = L.applyBuild({ ...f0, mastery: { blade: { a: 3, b: 1, on: 'b' } }, stance: 'guard', shadowWorn: [], worn: [] }, b)
+  ok(f1.mastery.blade.on === 'a' && f1.stance === 'burst' && f1.shadowWorn.join() === 'sh_samurai' && f1.worn.join() === 'r1', 'load restores the saved choices')
+  const f2 = L.applyBuild({ ...f0, shadows: {}, relics: {}, mastery: { blade: { a: 3, on: 'a' } } }, { ...b, mastery: { blade: 'b' }, academy: { adv: 'ward' } })
+  ok(!f2.shadowWorn.length && !f2.worn.length && f2.mastery.blade.on === 'a' && f2.academy.adv === 'pierce', 'load skips what is not owned or not learnt')
+  ok(JSON.stringify(f1.statPts) === JSON.stringify(f0.statPts), 'stat points are never part of a build')
+  // NPC services: level 3 / 5, hired only, FIAT only
+  const town = (lv) => ({ npcs: ['guard', 'smith', 'banker', 'baker'], npcLv: () => lv })
+  ok(S.npcService('guard', town(2)) === 0 && S.npcService('guard', town(3)) === 5 && S.npcService('guard', town(5)) === 10, 'guard 0/5/10% at Lv2/3/5')
+  ok(S.npcService('bard', town(5)) === 0, 'not hired = no discount')
+  ok(S.withNpc(15000, 'smith', town(5)) === 13500 && S.withNpc(150000, 'banker', town(5)) === 142500, 'smith rune 15,000 → 13,500; banker project −5%')
+  ok(Object.values(S.NPC_SERVICE).every((x) => x.boost || x.pct[1] <= 10), 'no discount above 10%')
 } finally { await s.close() }
 console.log(`check-legacy: ${n - fails}/${n}`)
 process.exit(fails ? 1 : 0)

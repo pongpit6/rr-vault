@@ -30,8 +30,11 @@ import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
 import { CP_HAND, WS_STEPS, KD_WAVES, KD_MEMBER, KD_SHADOW, KD_SUPPLY, KD_WALL, KD_TOWN } from '../lib/games2'
 import { HUNT_BUDGET, HUNT_MEDAL, SPAR, SPAR_PAID, CHAMPION, BP_MANA, BP_MEDAL, SCOUT_USES, SCOUT_PER } from '../lib/minigames'
 import { POLICIES, REQUEST_QTY, REQUEST_MARKUP, ROUTE_XP } from '../lib/weekly'
+import { BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
 import { PROJECTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL } from '../lib/legacy'
 import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText, FRONT_SLOTS, FRONT_PCT } from '../lib/drill'
+import { NPC_SERVICE, FESTIVAL_KEEPSAKE } from '../lib/services'
+const NPC_NAME_TH = { guard: 'ทหารยาม', bard: 'นักกวี', smith: 'ช่างตีเหล็ก', banker: 'นักเวทนายธนาคาร', baker: 'คนทำขนมปัง' }
 import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
@@ -210,6 +213,7 @@ export const GUIDE = [
       `โรงฝึก ${TRAIN_DAYS} วัน พื้นฐาน ${TRAIN_PRICE.basic} / ขั้นสูง ${TRAIN_PRICE.adv} FIAT ฝึกได้ทีละ 1 วิชา: ${Object.values(TRAIN).map((t) => `${t.name} ${t.text(t.v[0])}`).join(' · ')} (ขั้นสูงได้ 1.5 เท่า)`,
       `ห้องคัดลอกคัมภีร์: ${SCRIBE.map((r) => `${r.name} ${r.fiat} FIAT + ${Object.entries(r.need).map(([k, v]) => `${itemName(k)} ${v}`).join(' ')} (สัปดาห์ละ ${r.week})`).join(' · ')}`,
       `คณะสำรวจ ${EXPEDITION.fiat} FIAT กลับใน ${EXPEDITION.days} วันพร้อมวัสดุทั่วไปที่เลือก ${EXPEDITION.qty} ชิ้นจากแผนที่ที่ไปได้ ส่งได้ทีละคณะ`,
+      `บริการ NPC: NPC ที่จ้างแล้วถึงขั้น 3 / 5 ทำให้บริการถูกลงหรือดีขึ้น · ${Object.entries(NPC_SERVICE).map(([id, x]) => `${NPC_NAME_TH[id]}: ${x.what} ${x.boost ? 'ดีขึ้น' : 'ถูกลง'} ${x.pct.join('/')}%`).join(' · ')} · ลดเฉพาะ FIAT ไม่ลดเศษหรือวัสดุ · จัดเทศกาลเมืองครั้งแรกได้ “${FESTIVAL_KEEPSAKE.name}” เป็นของที่ระลึก`,
       `${Object.values(EVENTS).map((e) => `${e.name} ${e.fiat.toLocaleString()} FIAT ความสุข +${e.happy} ${e.days} วัน`).join(' · ')} สองงานไม่ซ้อนกัน ความสุขเกิน 100 ไม่เพิ่มรายได้เมือง`,
     ]} /> },
     { id: 'mastery', h: 'Skill Mastery, Academy และงานวิจัยสายพันธุ์', kw: 'mastery มาสเตอรี่ grand master academy อคาเดมี วิชา สกิลประสาน วิจัย research แต้มสกิล ล้น', body: () => <Ul items={[
@@ -230,6 +234,7 @@ export const GUIDE = [
     { id: 'legacy', h: 'โครงการเมือง ของสะสม GOLD และงานวิจัยมรดก', kw: 'โครงการเมือง หอจดหมายเหตุ สถาบัน หอเกียรติยศ พิพิธภัณฑ์ มหาวิหาร ของสะสม gold legacy มรดก ฉายา', body: () => <Ul items={[
       `โครงการเมือง (เมือง → อาคาร) สร้างครั้งเดียว ไม่บังคับ: ${PROJECTS.map((p) => `${p.name} ระดับเมือง ${p.land}+ ${p.fiat.toLocaleString()} FIAT — ${p.what}`).join(' · ')}`,
       `ของสะสม GOLD (สะสม → ความสำเร็จ) ไม่เพิ่มพลัง: ${GOLD_ITEMS.map((x) => `${x.name} ${x.gold}`).join(' · ')} GOLD`,
+      `ชุดการจัดทีม (ปาร์ตี้ → สกิล): บันทึกได้ ${BUILD_SLOTS} ช่อง (+${BUILD_SLOTS_INSTITUTE} เมื่อสร้างสถาบันนักผจญภัย) เก็บสาย Mastery ที่ใช้ วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัว สลับได้ฟรี ไม่รวมแต้มค่าสถานะ`,
       `งานวิจัยมรดก (ปาร์ตี้ → สกิล): สมทบแต้มสกิลอิสระได้สัปดาห์ละ ${LEGACY_WEEK} แต้ม · ${LEGACY_TIERS.map((t) => `${t.name} ${t.sp} = ${t.reward}`).join(' · ')} · หลังจากนั้นทุก ${LEGACY_ETERNAL} แต้มได้เกียรติประวัติ Eternal · ไม่คืน FIAT GOLD หรือพลัง`,
     ]} /> },
     { id: 'weekly', h: 'กิจกรรมรายสัปดาห์: นโยบายเมือง คำขอพ่อค้า เส้นทางนำโชค', kw: 'นโยบาย policy คำขอพ่อค้า request เส้นทางนำโชค route รายสัปดาห์', body: () => <Ul items={[
