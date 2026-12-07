@@ -693,8 +693,8 @@ export function Dex({ rpg }) {
     const items = [...mats.filter((k) => hit(MATS[k].name)), ...nav.filter((x) => dex[x.id] && (hit(x.trophy) || hit(MAP_BY_ID[x.map].name))).map((x) => `t:${x.id}`)]
     results = (
       <div className="space-y-3" data-testid="dex-results">
-        <Card icon={BookOpen} title={`มอนสเตอร์ · ${mons.length}`}>{mons.length ? <div className="grid grid-cols-5 gap-1.5">{mons.slice(0, 40).map((x) => <MonTile key={x.id} x={x} dex={dex} gdex={gdex} onOpen={setOpen} />)}</div> : <div className="text-xs text-slate-400">ไม่พบ (มอนสเตอร์ที่ยังไม่เคยเจอจะค้นด้วยชื่อแผนที่ได้)</div>}</Card>
-        <Card icon={Backpack} title={`ไอเทม · ${items.length}`}>{items.length ? <div className="grid grid-cols-5 gap-1.5">{items.slice(0, 40).map((k) => <ItemTile key={k} k={k} n={bag[k] || 0} known onOpen={setItem} />)}</div> : <div className="text-xs text-slate-400">ไม่พบ</div>}</Card>
+        <Card icon={BookOpen} title={`มอนสเตอร์ · ${mons.length}`}>{mons.length ? <MoreGrid key={query + ':m'} list={mons} render={(x) => <MonTile key={x.id} x={x} dex={dex} gdex={gdex} onOpen={setOpen} />} /> : <div className="text-xs text-slate-400">ไม่พบ (มอนสเตอร์ที่ยังไม่เคยเจอจะค้นด้วยชื่อแผนที่ได้)</div>}</Card>
+        <Card icon={Backpack} title={`ไอเทม · ${items.length}`}>{items.length ? <MoreGrid key={query + ':i'} list={items} render={(k) => <ItemTile key={k} k={k} n={bag[k] || 0} known onOpen={setItem} />} /> : <div className="text-xs text-slate-400">ไม่พบ</div>}</Card>
       </div>
     )
   }
@@ -1035,6 +1035,7 @@ export function SkillTree({ rpg }) {
   const m = rpg.party.find((p) => p.id === tab), L = (rpg.legends || []).find((x) => x.member === tab)
   return (
     <Card icon={Sparkles} title="SKILLS · สกิล" testid="skill-tree" right={<span className="text-[11px]">แต้มอิสระ <b data-testid="free-pts">{rpg.freePts}</b></span>}>
+      <div className="text-[11px] text-slate-500 mb-2" data-testid="skill-mat-sources">ขั้น 4–5 ใช้วัสดุ: <b>หน้าคัมภีร์</b> จากเควสรายสัปดาห์ (ภารกิจบอส/ล่าหัวหน้า) หีบวินัย และของหายากตั้งแต่ถ้ำเหมืองร้าง · <b>หมึกเวท</b> จากของหายากทุกแผนที่และเควสรายสัปดาห์ · <b>ดาวแห่งวินัย</b> จากหีบวินัยระดับทองขึ้นไป · ขาดแค่ไหนดูที่ปุ่มของแต่ละสกิล</div>
       <div className="flex flex-wrap gap-1.5 mb-2" data-testid="skill-mats">{['page', 'ink', 'star'].map((k) => (
         <ItemLink key={k} k={k} className="!no-underline px-inner px-2 py-1 flex items-center gap-1 text-xs"><ItemIcon k={k} size={18} />{itemName(k)} <b className="num">{(rpg.farm.bag?.[k] || 0).toLocaleString()}</b></ItemLink>))}
         <span className="text-[10px] text-slate-400 self-center">ขั้น 4–5 ต้องใช้ · แตะเพื่อดูว่าหาจากไหน</span></div>
@@ -1249,6 +1250,20 @@ function DropGrid({ items, onItem }) {
           {onItem && it.k && <button className="underline text-[11px] mt-1" onClick={() => onItem(it.k)}>ดูว่าได้จากที่ไหนอีก</button>}
         </div>
       )}
+    </div>
+  )
+}
+
+/** search results: 40 at a time with a count and "show more" (W19) */
+function MoreGrid({ list, render, step = 40 }) {
+  const [n, setN] = useState(step)
+  return (
+    <div>
+      <div className="grid grid-cols-5 gap-1.5">{list.slice(0, n).map(render)}</div>
+      <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5" data-testid="more-grid">
+        <span>แสดง {Math.min(n, list.length)} จาก {list.length}</span>
+        {n < list.length && <button className="px-btn px-2 py-0.5 text-[11px]" onClick={() => setN((x) => x + step)}>ดูเพิ่ม</button>}
+      </div>
     </div>
   )
 }

@@ -247,7 +247,7 @@ export default function TradeForm({ open, onClose, initial }) {
             <div>
               <Label>ราคาต่อหน่วย ({a.type === 'derivative' ? 'จุด' : f.entryCcy})</Label>
               <input className="field num" inputMode="decimal" placeholder={(f.histPx || livePrice) ? String(round2(usdAsset && f.entryCcy === 'THB' ? (f.histPx || livePrice) * fx : (f.histPx || livePrice))) : '0'} value={f.priceStr} onChange={(e) => set({ priceStr: e.target.value })} />
-              <div className="text-[10px] text-slate-500 mt-1">{f.histPx ? 'ว่างไว้ = ใช้ราคาปิดของวันนั้น' : a.source === 'thaigold' ? 'ราคาทองต่อ 1 บาททองคำ' : 'ว่างไว้ = ใช้ราคาล่าสุด'}</div>
+              <div className="text-[10px] text-slate-500 mt-1">{f.histPx ? 'ว่างไว้ = ใช้ราคาปิดของวันนั้น' : a.source === 'thaigold' ? 'ราคาทองต่อ 1 บาททองคำ' : livePrice ? 'ว่างไว้ = ใช้ราคาล่าสุด' : 'ไม่มีราคาตลาด ต้องกรอกราคาเอง'}</div>
             </div>
           </div>
           {usdAsset && (
