@@ -227,6 +227,8 @@ export function townChats(rpg) {
     if (rpg.weekly?.hunt && rpg.farm?.thunt?.id !== rpg.weekly.hunt.id) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'มีข่าวลือว่ามอนสเตอร์ตัวหนึ่งแอบซ่อนหีบไว้แถวนี้ ท่านลองสืบดูไหม'], ['hero', 'น่าสนุก ขอไปดูเบาะแสที่กระดานกิจกรรมก่อน']])
     if (rpg.weekly?.boss && rpg.farm?.bpuzzle?.id !== rpg.weekly.boss.id) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'บอสประจำเดือนนี้มีสามช่วงนะ วางแผนให้ดีก่อนลงมือ ลองกี่ครั้งก็ได้'], ['hero', 'ข้าจะลองจัดคำสั่งของทุกคนให้ลงตัว']])
     if (rpg.weekly?.scout && rpg.farm?.scout?.id !== rpg.weekly.scout.id) add(1, [by('farmer')], [['farmer', 'สัปดาห์นี้เส้นทางสำรวจเปิดแล้ว ส่งสัตว์เลี้ยงไปเดินดูไหม มันชอบนะ'], ['hero', 'ได้ เดี๋ยวเลือกคู่ที่ถนัดทางนี้']])
+    if (rpg.weekly?.kd && rpg.farm?.kdef?.id !== rpg.weekly.kd.id) add(2, [by('guard')], [['guard', 'หน่วยสอดแนมรายงานว่าสัปดาห์นี้จะมีมอนสเตอร์บุกมาห้าระลอก ช่วยวางแนวป้องกันหน่อยนะ'], ['hero', 'ได้ ข้าจะดูว่าเส้นทางไหนหนักสุดแล้วส่งคนไปให้ถูกที่']])
+    if (rpg.weekly?.ws && rpg.farm?.ws?.id !== rpg.weekly.ws.id) add(1, [by('smith')], [['smith', `ข้ารับงานทำ${rpg.weekly.ws.name}มา อยากให้ท่านช่วยวางลำดับงาน ทั้งเร็วทั้งประณีตไม่ง่ายเลย`], ['hero', 'ขอลองคิดดูก่อน รวมสมาธิก่อนค่อยลงมือละเอียดน่าจะดี']])
     if (rpg.farm?.spar?.ever && Object.keys(rpg.farm.spar.ever).length) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'ฝีมือประลองของท่านเริ่มเป็นที่พูดถึงแล้วนะ ว่าง ๆ มาซ้อมกันอีก'], ['hero', 'ได้เลย คราวนี้ข้าจะอ่านท่าทีให้ขาดกว่าเดิม']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])

@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { huntClues, huntState, HUNT_BUDGET, HUNT_MEDAL, MOVES, SPAR, SPAR_BY, SPAR_PAID, sparRound, sparScore, CHAMPION, BP_CMDS, BP_MANA, BP_MEDAL, bossResolve, PET_TALENT, OBSTACLE, scoutRun, SCOUT_PER, SCOUT_ALL, SCOUT_USES } from '../lib/minigames'
 import { MON_BY_ID, itemName } from '../lib/farm'
 import { Portrait } from './RpgBits'
+import { CardPuzzleCard, WorkshopCard, CampExpeditionCard, KingdomDefenseCard } from './Games2Kit'
 import { SHOP, PET_DEFAULT } from '../lib/party'
 
 const rewardText = (r) => Object.entries(r).map(([k, v]) => `${itemName(k)} ${v}`).join(' + ')
@@ -134,5 +135,5 @@ export function ScoutCard({ rpg }) {
 }
 
 export function MiniGamesTab({ rpg }) {
-  return <div className="space-y-3" data-testid="minigames"><TreasureCard rpg={rpg} /><BossPuzzleCard rpg={rpg} /><SparCard rpg={rpg} /><ScoutCard rpg={rpg} /></div>
+  return <div className="space-y-3" data-testid="minigames"><TreasureCard rpg={rpg} /><BossPuzzleCard rpg={rpg} /><KingdomDefenseCard rpg={rpg} /><CardPuzzleCard rpg={rpg} /><SparCard rpg={rpg} /><WorkshopCard rpg={rpg} /><ScoutCard rpg={rpg} /><CampExpeditionCard rpg={rpg} /></div>
 }
