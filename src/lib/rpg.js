@@ -20,7 +20,7 @@ const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for
 import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
-import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST } from './farm'
+import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
 import { loadXau } from './market'
@@ -571,7 +571,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   })
 
   // ---------- wallet ----------
-  const wallet = computeWallet({ days, txns, data, achievementsUnlocked: Object.keys(unlocked).filter((id) => !ACH_NO_GOLD.has(id)).length, achFiat: Object.keys(unlocked).reduce((t, id) => t + (LIFE_BY_ID[id]?.fiat || (ACH_NO_GOLD.has(id) ? 0 : ACH_FIAT)), 0), bossesDefeated: bosses.filter((b) => b.defeated).length, habits, habitBoost: town.habitBoost })
+  const wallet = computeWallet({ days, txns, data, achievementsUnlocked: Object.keys(unlocked).filter((id) => !ACH_NO_GOLD.has(id)).length, achFiat: Object.keys(unlocked).reduce((t, id) => t + (LIFE_BY_ID[id]?.fiat || (ACH_NO_GOLD.has(id) ? 0 : ACH_FIAT)), 0), bossesDefeated: bosses.filter((b) => b.defeated).length, habits, habitBoost: town.habitBoost, today: todayISO() })
 
   // weather mirrors this month's money: overspending brings storms, otherwise the Thai season
   const mo = new Date().getMonth() + 1
@@ -973,7 +973,7 @@ export function useRpg() {
     // the story fight with Aran: ARAN_COST stamina, once a day, only when asked for
     if (opt.aran) {
       const left = Math.max(0, rpg.energy.stamina - day.runs) + bank
-      if (!aranOpen(f) || f.core?.aranDay === new Date(nowMs).toISOString().slice(0, 10) || left < ARAN_COST) return []
+      if (!aranOpen(f) || f.core?.aranDay === dayKey(nowMs) || left < ARAN_COST) return []
       for (let k = 0; k < ARAN_COST; k++) spend()
       const l = fightAran(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, nowMs)) }, at: new Date(nowMs) })
       logs.push({ ...l, seq: f.runs, at: new Date(nowMs).toISOString() })
@@ -1317,6 +1317,13 @@ export function useRpg() {
     return L
   }
   const setEquip = (patch) => save({ equip: { ...(fresh().equip || {}), ...patch } })
+  /** record a change of the habit FIAT boost (gym, outfits) from today on (town.js boostedHabitFiat); the first record keeps all earlier days as they are */
+  const boostDue = () => { const log = data.boostLog || []; return !log.length || log[log.length - 1][1] !== (rpg.town.habitBoost || 0) }
+  const syncBoost = () => {
+    const log = fresh().boostLog || [], pct = rpg.town.habitBoost || 0, last = log[log.length - 1], day = todayISO()
+    if (last && last[1] === pct) return
+    save({ boostLog: !last ? [['0000-00-00', pct]] : last[0] === day ? [...log.slice(0, -1), [day, pct]] : [...log, [day, pct]] })
+  }
   const toggleDeco = (id) => { const off = { ...(fresh().decoOff || {}) }; off[id] = !off[id]; save({ decoOff: off }) }
 
   // idle hunting: the party spends stamina by itself — every 8 s while you watch the hunt, about every 5 min otherwise,
@@ -1330,6 +1337,7 @@ export function useRpg() {
       if (!r) return
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
       if (r.eqMarketDue()) r.eqMarketRun() // the stall sells by the hour, even with no stamina
+      if (r.boostDue()) r.syncBoost() // a gym/outfit change boosts habit FIAT from today on
       if (r.farm.camp?.on) { if (nowMs - CAMP_TICK.t >= 60e3) { CAMP_TICK.t = nowMs; IDLE_LOCK.t = nowMs; r.farmFight(1) } return } // camping: rest and work run on the clock, not on stamina
       if (r.staminaLeft <= 0) return
       IDLE_LOCK.t = nowMs
@@ -1400,7 +1408,7 @@ export function useRpg() {
   }, [rpg.newlyUnlocked.join(), rpg.newlyJoined.join(), rpg.level, rpg.realm.tier, rpg.act.free, Math.round(v.summary.net / 1000)]) // eslint-disable-line
 
   const api = {
-    ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
+    ...rpg, vault: v, fiat, gold, chestReady, openChest, buy, shopPrice, caravan, buyCaravan, setEquip, boostDue, syncBoost, toggleDeco, decorPrice, saleOff, chestCount: data.chestCount || 0,
     campToggle, campWork,
     eqList, eqUnlist, eqMarketDue, eqMarketRun, eqShop, buyEq,
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,

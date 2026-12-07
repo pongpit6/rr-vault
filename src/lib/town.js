@@ -29,8 +29,8 @@ export const BUILDINGS = {
   mine: { name: 'เหมืองแร่', emoji: '⛏️', max: 1, desc: "เหมืองแร่ที่เมืองดูแล แยกจากเขตถ้ำเหมืองร้าง · ขุดแร่ขาย ได้ FIAT ทุกวัน", cost: [[400, 1], [900, 3], [1500, 6]], perk: [40, 85, 150], perkText: (v) => `+${v} FIAT/วัน` },
   library: { name: 'ห้องสมุด', emoji: '📚', max: 1, desc: "ที่เก็บจดหมายเหตุและสำเนาเรื่องจากแปดดินแดน · ปาร์ตี้ฉลาดขึ้น ได้ XP มากขึ้น", cost: [[350, 0], [700, 2], [1200, 4]], perk: [5, 10, 15], perkText: (v) => `XP +${v}%` },
   tavern: { name: 'โรงเตี๊ยม', emoji: '🍺', max: 1, desc: "จุดพักคาราวานข้างทางเกวียน · ที่พักของ NPC ที่จ้างมา", cost: [[300, 0], [700, 1], [1200, 3]], perk: [2, 4, 6], perkText: (v) => `จ้าง NPC ได้ ${v} คน` },
-  tower: { name: 'หอสังเกตการณ์', emoji: '🗼', max: 1, desc: "ยามเมืองเฝ้าทางทุ่งจากที่นี่ · จับตารายจ่ายรายสัปดาห์ ปลดเควสต์ทองพิเศษ", cost: [[400, 0], [800, 2], [1300, 4]], perk: [1, 2, 4], perkText: (v) => `เควสต์ “สัปดาห์ประหยัด” +${v} GOLD` },
-  gym: { name: 'โรงฝึก', emoji: '🏋️', max: 1, desc: "ลานฝึกข้างโรงช่าง · ปลดล็อกเมื่อออกกำลังกายติดกัน 14 วัน · FIAT จากนิสัยเพิ่ม", cost: [[500, 1], [900, 3], [1500, 5]], perk: [15, 30, 50], perkText: (v) => `FIAT จากนิสัย +${v}%`, req: (h) => h.by.exercise.best >= 14, reqText: 'ออกกำลังกายติดกัน 14 วัน' },
+  tower: { name: 'หอสังเกตการณ์', emoji: '🗼', max: 1, desc: "ยามเมืองเฝ้าทางทุ่งจากที่นี่ · จับตารายจ่ายรายสัปดาห์ ปลดเควสต์ “สัปดาห์ประหยัด”", cost: [[400, 0], [800, 2], [1300, 4]], perk: [1, 2, 4], perkText: (v) => `เควสต์ “สัปดาห์ประหยัด” รางวัล ${v * 40} FIAT` },
+  gym: { name: 'โรงฝึก', emoji: '🏋️', max: 1, desc: "ลานฝึกข้างโรงช่าง · ปลดล็อกเมื่อออกกำลังกายติดกัน 14 วัน · FIAT จากนิสัยเพิ่ม", cost: [[500, 1], [900, 3], [1500, 5]], perk: [15, 30, 50], perkText: (v) => `FIAT จากนิสัย +${v}% (นับตั้งแต่วันที่สร้าง)`, req: (h) => h.by.exercise.best >= 14, reqText: 'ออกกำลังกายติดกัน 14 วัน' },
   temple: { name: 'วัดบนเขา', emoji: '🛕', max: 1, desc: "วัดบนเนินหลังเมืองที่ลูน่าแวะพัก · ปลดล็อกเมื่อนั่งสมาธิสะสม 5 ชั่วโมง · เมืองสงบสุข", cost: [[600, 2], [1000, 3], [1600, 5]], perk: [15, 25, 35], perkText: (v) => `ความสุข +${v}`, req: (h) => h.medMin >= 300, reqText: 'สมาธิสะสม 5 ชม.' },
   school: { name: 'โรงเรียนภาษา', emoji: '🏫', max: 1, desc: "ครูรวบรวมภาษาจากผู้เดินทางหลายถิ่น · ปลดล็อกเมื่อจำศัพท์ได้ 300 คำ · XP เพิ่ม", cost: [[500, 2], [900, 3], [1400, 5]], perk: [8, 15, 25], perkText: (v) => `XP +${v}%`, req: (h) => h.learnt >= 300, reqText: 'จำศัพท์ได้ 300 คำ' },
   kitchen: { name: 'ครัวสุขภาพ', emoji: '🥗', max: 1, desc: "ครัวที่คนทำขนมปังนำผักจากทุ่งมาลองสูตร · ปลดล็อกเมื่อไม่กินแป้ง/น้ำตาลติดกัน 14 วัน · FIAT รายวัน", cost: [[400, 1], [800, 2], [1200, 4]], perk: [40, 90, 150], perkText: (v) => `+${v} FIAT/วัน`, req: (h) => h.by.nocarb.best >= 14, reqText: 'ไม่กินแป้งติดกัน 14 วัน' },
@@ -231,11 +231,27 @@ export function priceOf([fiat, gold], data, { discount = 0 } = {}) {
  * Wallet: derived earnings + stored adjustments.
  * days: Map(localDay → number of txns logged that day); txns for slip bonus.
  */
-export function computeWallet({ days, txns, data = {}, achievementsUnlocked = 0, achFiat = 0, bossesDefeated = 0, habits = null, habitBoost = 0 }) {
+/**
+ * habit FIAT with the town boost (gym, outfits) of each day: data.boostLog = [[fromDay, pct], ...] records every change,
+ * so a new gym only boosts from the day it was built and taking it down never takes back what was already paid.
+ * The first entry ('0000-00-00') keeps every day before the log started at the boost it had then.
+ */
+export function boostedHabitFiat(habits, habitBoost = 0, boostLog = [], today = '9999-12-31') {
+  if (!habits) return 0
+  if (!boostLog.length || !habits.fiatDays) return Math.round(habits.fiat * (1 + habitBoost / 100))
+  let t = 0
+  for (const [d, f] of Object.entries(habits.fiatDays)) {
+    let pct = habitBoost
+    if (d < today) { pct = boostLog[0][1]; for (const [from, p] of boostLog) if (from <= d) pct = p }
+    t += f * (1 + pct / 100)
+  }
+  return Math.round(t)
+}
+export function computeWallet({ days, txns, data = {}, achievementsUnlocked = 0, achFiat = 0, bossesDefeated = 0, habits = null, habitBoost = 0, today }) {
   let logFiat = 0
   for (const n of days.values()) logFiat += Math.min(5, n) * 10
   const slipFiat = Math.min(2000, txns.filter((t) => t.fromSlip).length * 5)
-  const habitFiat = habits ? Math.round(habits.fiat * (1 + habitBoost / 100)) : 0
+  const habitFiat = boostedHabitFiat(habits, habitBoost, data.boostLog || [], today)
   const achGold = achievementsUnlocked * 3
   const bossGold = bossesDefeated * 10
   const habitGold = habits ? habits.gold : 0

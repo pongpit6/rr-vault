@@ -107,14 +107,17 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
   }
   // FIAT: per day, capped, with a streak multiplier from that day's run (approximated by the current streak for today)
   let fiat = 0
+  const fiatDays = {} // FIAT by day (before the town boost), so the gym boost only counts from the day it was built (town.js)
   for (const [d, day] of Object.entries(days)) {
     let f = 0
     for (const h of HABITS) f += fiatOf(h.id, { date: d, ...day }, ctx)
     fiat += Math.min(DAILY_FIAT_CAP, f)
+    if (f > 0) fiatDays[d] = Math.min(DAILY_FIAT_CAP, f)
   }
   const mult = 1 + Math.min(30, Math.max(...HABITS.map((h) => out[h.id].streak))) / 30 // up to ×2
   const todayFiat = Math.min(DAILY_FIAT_CAP, HABITS.reduce((s, h) => s + fiatOf(h.id, get(today), ctx), 0))
   fiat = Math.round(fiat + todayFiat * (mult - 1))
+  if (todayFiat * (mult - 1)) fiatDays[today] = (fiatDays[today] || 0) + todayFiat * (mult - 1)
 
   // reading
   const finished = books.filter((b) => b.finishedAt).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
@@ -153,7 +156,7 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
 
   const activeDays = Object.keys(days).filter((d) => HABITS.some((h) => h.id !== 'nospend' && doneOf(h.id, get(d), ctx) > 0))
   return {
-    by: out, activeDays, fiat, todayFiat, mult, gold, weeklyGold, thisWeek, thisWeekGoal, paused: !!days[today]?.pause, life, lifeRank,
+    by: out, activeDays, fiat, fiatDays, todayFiat, mult, gold, weeklyGold, thisWeek, thisWeekGoal, paused: !!days[today]?.pause, life, lifeRank,
     reading, finished, pagesTotal, reps, medMin, sleeps, avgSleep, learnt, sleeping: state.sleeping || null,
     lastMeal: state.lastMeal || null, eating: state.eating || null, fastHours: state.fastHours || 16, path: pathStats(vocab),
   }

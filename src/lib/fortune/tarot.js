@@ -76,6 +76,7 @@ export const todayDraw = (fortune, ms = Date.now()) => fortune?.tarot?.[bkkDate(
 export function tarotBuff(fortune, ms = Date.now()) {
   const d = todayDraw(fortune, ms)
   if (!d || !CARD_BY_ID[d.id]) return null
+  if (d.at && ms < d.at) return null // a fight caught up from before the draw gets no card yet
   const e = effectOf(d.id, !!d.rev)
   return { ...e, id: d.id, rev: !!d.rev, at: d.at || 0, day: bkkDate(ms) }
 }
