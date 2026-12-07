@@ -23,8 +23,9 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
 import { MiniGamesTab } from '../components/MiniGamesKit'
+import { powerOf as powerOfEq, POWER_PER_PT } from '../lib/equip'
 import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
-import { ProjectsCard, GoldCollectCard, LegacyCard } from '../components/LegacyKit'
+import { ProjectsCard, GoldCollectCard, LegacyCard, BuildsCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
 import TownTab, { Wallet, Price, TownSide, ExchangeBox, goGame } from '../components/TownTab'
@@ -341,7 +342,7 @@ function PartyGrid({ rpg }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1"><b className="text-sm truncate">{x.name}</b>{x.joined ? <span className="ml-auto px-font text-[8px] px-1 py-0.5 bg-slate-900 text-white shrink-0">LV.{x.lv}</span> : <Lock size={12} className="ml-auto shrink-0" />}</div>
               <div className="text-[10px] text-slate-500 truncate">{x.role}</div>
-              {x.joined ? <div className="mt-1"><Bar pct={x.pct} color={x.color} /></div> : <div className="text-[10px] text-amber-700 truncate">ยังไม่เข้าร่วม</div>}
+              {x.joined ? <div className="mt-1"><Bar pct={x.pct} color={x.color} /><div className="text-[9px] text-slate-500 truncate" data-testid={`party-exp-${x.id}`}>{x.need ? `EXP ${Math.round(x.into).toLocaleString()}/${Math.round(x.need).toLocaleString()}` : x.nextText}</div></div> : <div className="text-[10px] text-amber-700 truncate">ยังไม่เข้าร่วม</div>}
             </div>
           </button>
         ))}
@@ -350,7 +351,7 @@ function PartyGrid({ rpg }) {
         <Sheet open onClose={() => setSel(null)} title={`${m.name} · ${m.role}`}>
           <div className="space-y-2 text-xs" data-testid="party-sheet">
             <DetailHead art={<Portrait sprite={m.sprite} size={72} dim={!m.joined} hue={m.id === 'knight' ? rpg.skin?.hue : 0} />} lines={[<span key="a">ดูแลเรื่อง: <b>{m.area}</b></span>, m.joined && <span key="l">เลเวล {m.lv}</span>]} />
-            {m.joined ? <><Bar pct={m.pct} color={m.color} /><div className="text-slate-600">เลเวลถัดไป: {m.nextText}</div></>
+            {m.joined ? <><Bar pct={m.pct} color={m.color} /><div className="text-slate-600">เลเวลถัดไป: {m.nextText}</div><MemberBreakdown rpg={rpg} m={m} /></>
               : <div className="text-amber-700 bg-amber-50 px-2 py-1.5 flex items-start gap-1.5"><Lock size={13} className="shrink-0 mt-0.5" /> จะเข้าร่วมเมื่อ: {m.join}</div>}
             <div className="flex flex-wrap gap-1.5">
               {rpg.skills.filter((k) => k.member === m.id).map((k) => <span key={k.id} className={`text-[11px] px-2 py-1 border ${k.unlocked ? 'border-slate-800 bg-white' : 'border-slate-200 text-slate-400'}`}><Emo k={`sk_${k.id}`} e={k.icon} size={16} /> {k.name}{!k.unlocked && ` · ${k.lockText}`}</span>)}
@@ -360,6 +361,21 @@ function PartyGrid({ rpg }) {
         </Sheet>
       )}
     </section>
+  )
+}
+
+
+/** W16: where a member's growth and power share come from (life vs combat kept apart) */
+function MemberBreakdown({ rpg, m }) {
+  const bag = Object.fromEntries((rpg.eq?.bag || []).map((x) => [x.u, x]))
+  const eqPts = Object.values(rpg.eq?.worn?.[m.id] || {}).reduce((t, u) => t + (bag[u] ? powerOfEq(bag[u]) : 0), 0)
+  const pts = rpg.farm?.statPts?.[m.id] || {}, spent = Object.values(pts).reduce((t, v) => t + v, 0)
+  return (
+    <div className="px-inner p-2 space-y-0.5 text-[11px]" data-testid="member-breakdown">
+      <div><b>เติบโตจาก:</b> {m.id === 'knight' ? 'ชีวิตจริงสำหรับเลเวลทีม (บันทึกเงิน นิสัย อ่านหนังสือ ภาษา ฯลฯ) และ EXP จากการล่าสำหรับเลเวลต่อสู้ของฮีโร่' : 'EXP จากการล่า: ทุกชัยชนะที่ทีมได้ สมาชิกที่ร่วมทีมได้ EXP เต็มจำนวน'}</div>
+      <div><b>ช่วยพลังทีม (ต่อสู้):</b> สมาชิก +6 แต้มพื้นฐาน · อุปกรณ์ที่สวม {eqPts} แต้ม (≈ พลัง +{(eqPts * POWER_PER_PT).toFixed(2)}%) · แต้มค่าสถานะที่ลงเอง {spent}</div>
+      <div className="text-slate-500">ดูพลังทั้งหมดแยกตามแหล่งได้ที่ปุ่ม “พลังทีม” ในหน้าออกล่า</div>
+    </div>
   )
 }
 
@@ -448,7 +464,7 @@ function GearTiers({ g }) {
 
 /* ---------------- skills ---------------- */
 function SkillsTab({ rpg }) {
-  return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /><LegacyCard rpg={rpg} /></div>
+  return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /><BuildsCard rpg={rpg} /><LegacyCard rpg={rpg} /></div>
 }
 
 /* ---------------- shop ---------------- */

@@ -25,6 +25,7 @@ import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT } from '../lib/prosperity'
 import { MessageCircle, BookOpen } from './px'
 import { LEVEL_REQ, BUILDINGS, HALL, NPCS, DECOR, LAND, LAND_MAX, priceOf, EXCHANGE_WEEKLY, RESIDENTS, xauPrice, NPC_MAX_LV, npcAt, NPC_BY_ID } from '../lib/town'
 import { npcUpCost, haveAll, missingN } from '../lib/npcQuest'
+import { NPC_SERVICE, npcService } from '../lib/services'
 import ItemIcon from './ItemIcon'
 import { ItemLink, useWide } from './FarmKit'
 import { itemName } from '../lib/farm'
@@ -134,13 +135,15 @@ export function Wallet({ rpg }) { return <><FiatChip v={rpg.fiat} /><GoldChip v=
 const npcUpReady = (rpg, id) => { const lv = rpg.town.npcLv(id); if (lv >= NPC_MAX_LV) return false; const c = npcUpCost(id, lv + 1); return haveAll(c.need, rpg.farm.bag || {}) && rpg.afford(priceOf([c.fiat, 0], rpg.econData)) }
 /** the next level of a hired NPC: what it gives, what it costs (have/need per item), one green or grey button */
 function NpcUpgrade({ rpg, id, ok }) {
-  const lv = rpg.town.npcLv(id)
-  if (lv >= NPC_MAX_LV) return <div className="px-inner p-2 text-amber-700 font-semibold" data-testid="npc-up-max">ขั้นสูงสุดแล้ว ({NPC_MAX_LV}/{NPC_MAX_LV})</div>
+  const lv = rpg.town.npcLv(id), SV = NPC_SERVICE[id]
+  const svc = SV && <div className="text-[11px] text-teal-700" data-testid="npc-service">บริการ: {SV.what} {SV.boost ? 'ดีขึ้น' : 'ถูกลง'} {SV.pct[0]}% ที่ขั้น 3 · {SV.pct[1]}% ที่ขั้น 5{npcService(id, rpg.town) ? ` (ตอนนี้ ${npcService(id, rpg.town)}%)` : ''}</div>
+  if (lv >= NPC_MAX_LV) return <><div className="px-inner p-2 text-amber-700 font-semibold" data-testid="npc-up-max">ขั้นสูงสุดแล้ว ({NPC_MAX_LV}/{NPC_MAX_LV})</div>{svc}</>
   const c = npcUpCost(id, lv + 1), p = priceOf([c.fiat, 0], rpg.econData), bag = rpg.farm.bag || {}, next = npcAt(id, lv + 1)
   const can = haveAll(c.need, bag) && rpg.afford(p), short = missingN(c.need, bag)
   return (
     <div className={`px-inner p-2 space-y-1.5 ${can ? 'ring-2 ring-emerald-400' : ''}`} data-testid="npc-up">
       <div><b>อัปเป็นขั้น {lv + 1}</b> → <span className="text-teal-700 font-semibold">{next.perkText}</span> <span className="text-slate-500">· ค่าจ้าง {next.wage}/วัน</span></div>
+      {svc}
       <div className="text-[11px] text-slate-500">ใช้ของจาก{c.map.name} (ล่าที่แผนที่นี้เพื่อหาของ)</div>
       <div className="grid grid-cols-2 gap-1">{Object.entries(c.need).map(([k, v]) => { const have = bag[k] || 0; return (
         <ItemLink key={k} k={k} className={`!no-underline flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b><span className="text-[9px] text-slate-400">ⓘ</span></ItemLink>) })}</div>

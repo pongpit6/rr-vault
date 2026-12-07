@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { RUNE_KINDS, RUNE_OPEN, RUNE_RECARVE, socketsOf, runeNext, runeText, DRILL_V, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, shadowCh, shadowTier, shadowNext, shadowActive, tierText, PET_TRAIN, petCh, petTier, FRONT_SLOTS, FRONT_PCT, frontFit, frontLine } from '../lib/drill'
-import { V2_CAP } from '../lib/services'
+import { V2_CAP, withNpc } from '../lib/services'
 
 const ROMAN = ['', 'I', 'II', 'III']
 
@@ -9,7 +9,7 @@ const ROMAN = ['', 'I', 'II', 'III']
 export function RuneBox({ rpg, it }) {
   const showToast = useStore((s) => s.showToast)
   const [kind, setKind] = useState(RUNE_KINDS[0])
-  const n = socketsOf(it), rn = it.rn || [], next = runeNext(it), sh = rpg.eq?.shards || 0
+  const n = socketsOf(it), rn = it.rn || [], n0 = runeNext(it), next = n0 && { ...n0, fiat: withNpc(n0.fiat, 'smith', rpg.town) }, rc = { ...RUNE_RECARVE, fiat: withNpc(RUNE_RECARVE.fiat, 'smith', rpg.town) }, sh = rpg.eq?.shards || 0
   if (!n) return <div className="px-inner p-2 text-[11px] text-slate-500" data-testid="rune-box">ช่องรูน: ของขั้น มหากาพย์ ขึ้นไปเท่านั้น (มหากาพย์ 1 · ตำนาน 2 · อมตะ 3 ช่อง)</div>
   const can = (c) => sh >= c.shards && rpg.fiat >= c.fiat
   return (
@@ -18,8 +18,8 @@ export function RuneBox({ rpg, it }) {
       {rn.map((k, i) => (
         <div key={i} className="flex items-center gap-2" data-testid="rune-slot">
           <span className="flex-1">ช่อง {i + 1}: <b>{runeText(k)}</b></span>
-          {k !== kind && <button className="px-btn !py-0.5 !px-2 text-[11px]" disabled={!can(RUNE_RECARVE)} data-testid={`rune-recarve-${i}`}
-            onClick={() => showToast(rpg.recarveRune(it.u, i, kind) ? 'สลักรูนใหม่แล้ว' : 'เศษหรือ FIAT ไม่พอ')}>เปลี่ยนเป็น{DRILL_V[kind].name} ({RUNE_RECARVE.shards} เศษ + {RUNE_RECARVE.fiat})</button>}
+          {k !== kind && <button className="px-btn !py-0.5 !px-2 text-[11px]" disabled={!can(rc)} data-testid={`rune-recarve-${i}`}
+            onClick={() => showToast(rpg.recarveRune(it.u, i, kind) ? 'สลักรูนใหม่แล้ว' : 'เศษหรือ FIAT ไม่พอ')}>เปลี่ยนเป็น{DRILL_V[kind].name} ({rc.shards} เศษ + {rc.fiat})</button>}
         </div>))}
       <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="ชนิดรูน">{RUNE_KINDS.map((k) => (
         <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} data-testid={`rune-kind-${k}`}

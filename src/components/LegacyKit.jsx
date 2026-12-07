@@ -1,6 +1,8 @@
 import { useStore } from '../store'
-import { PROJECTS, hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo } from '../lib/legacy'
+import { PROJECTS, hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo, buildSlots, BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
 import { weekKey } from '../lib/town'
+import { STANCE_BY_ID } from '../lib/combatStats'
+import { withNpc, npcService, FESTIVAL_KEEPSAKE } from '../lib/services'
 import { EQ_BY_ID, RARITY } from '../lib/equip'
 import { EqIcon } from './EquipKit'
 
@@ -14,11 +16,11 @@ export function ProjectsCard({ rpg }) {
     <section className="px-card p-3" data-testid="town-projects">
       <div className="font-semibold text-sm">🏗️ โครงการเมือง <span className="text-[11px] font-normal text-slate-500">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก · ระดับเมืองตอนนี้ {land}</span></div>
       <div className="mt-2 space-y-1.5">{PROJECTS.map((p) => {
-        const built = hasProject(town, p.id), need = built ? '' : land < p.land ? `ต้องระดับเมือง ${p.land}` : rpg.wallet.fiat < p.fiat ? `ขาด ${(p.fiat - rpg.wallet.fiat).toLocaleString()} FIAT` : ''
+        const built = hasProject(town, p.id), need = built ? '' : land < p.land ? `ต้องระดับเมือง ${p.land}` : rpg.wallet.fiat < withNpc(p.fiat, 'banker', rpg.town) ? `ขาด ${(withNpc(p.fiat, 'banker', rpg.town) - rpg.wallet.fiat).toLocaleString()} FIAT` : ''
         return (
           <div key={p.id} className={`px-inner p-2 flex items-center gap-2 text-[12px] ${built ? 'bg-emerald-50' : ''}`} data-testid={`project-${p.id}`}>
             <span className="text-xl">{p.icon}</span>
-            <div className="flex-1 min-w-0"><b>{p.name}</b>{built && <span className="text-emerald-700"> · สร้างแล้ว</span>}<div className="text-[10px] text-slate-600">{p.what} · {p.fiat.toLocaleString()} FIAT · ระดับเมือง {p.land}+</div></div>
+            <div className="flex-1 min-w-0"><b>{p.name}</b>{built && <span className="text-emerald-700"> · สร้างแล้ว</span>}<div className="text-[10px] text-slate-600">{p.what} · {withNpc(p.fiat, 'banker', rpg.town).toLocaleString()} FIAT{npcService('banker', rpg.town) ? ` (นายธนาคารลด ${npcService('banker', rpg.town)}%)` : ''} · ระดับเมือง {p.land}+</div></div>
             {!built && <button className={`px-btn !py-0.5 !px-2 text-[11px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`project-build-${p.id}`}
               onClick={() => showToast(rpg.buildProject(p.id) ? `สร้าง${p.name}แล้ว` : 'ยังสร้างไม่ได้')}>{need || 'สร้าง'}</button>}
           </div>)
@@ -54,6 +56,7 @@ export function GoldCollectCard({ rpg }) {
   return (
     <section className="px-card p-3" data-testid="gold-collect">
       <div className="font-semibold text-sm">🏆 ของสะสม GOLD {n}/{GOLD_ITEMS.length} <span className="text-[11px] font-normal text-slate-500">เป็นเกียรติประวัติ ไม่เพิ่มพลัง ไม่ต้องซื้อก็เล่นจบได้</span></div>
+      {rpg.cosmetics?.[FESTIVAL_KEEPSAKE.id] && <div className="text-[11px] mt-1 text-amber-700" data-testid="festival-keepsake">{FESTIVAL_KEEPSAKE.icon} {FESTIVAL_KEEPSAKE.name} · ได้จากการจัดเทศกาลเมืองครั้งแรก</div>}
       <div className="grid grid-cols-2 gap-1.5 mt-2">{GOLD_ITEMS.map((x) => {
         const has = !!own[x.id]
         return (
@@ -84,6 +87,25 @@ export function LegacyCard({ rpg }) {
         <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(1)} data-testid="legacy-give-1">สมทบ 1 แต้ม</button>
         <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(left)} data-testid="legacy-give-all">สมทบที่เหลือ ({Math.min(left, rpg.freePts)})</button>
       </div>
+    </section>
+  )
+}
+
+/** build slots (Party → skills): save and switch the free choices in one tap */
+export function BuildsCard({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, n = buildSlots(rpg.town?.town)
+  return (
+    <section className="px-card p-3" data-testid="builds">
+      <div className="font-semibold text-sm">💾 ชุดการจัดทีม (Build) <span className="text-[11px] font-normal text-slate-500">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · เก็บสาย Mastery ที่ใช้ วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัว (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</span></div>
+      <div className="space-y-1.5 mt-2">{Array.from({ length: n }, (_, i) => { const b = f.builds?.[i]
+        return (
+          <div key={i} className="px-inner p-1.5 flex items-center gap-2 text-[11px]" data-testid={`build-${i}`}>
+            <span className="flex-1 min-w-0"><b>{b ? b.name : `ช่องที่ ${i + 1} (ว่าง)`}</b>{b && <span className="block text-slate-500 truncate">ท่าที {STANCE_BY_ID[b.b.stance]?.name || b.b.stance} · เงา {b.b.shadows.length} · ของติดตัว {b.b.relics.length} · บันทึก {new Date(b.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span>}</span>
+            {b && <button className="px-btn !py-0.5 !px-2 text-[11px] ready" data-testid={`build-load-${i}`} onClick={() => showToast(rpg.loadBuild(i) ? `ใช้ชุด ${b.name} แล้ว` : 'ใช้ไม่ได้')}>ใช้</button>}
+            <button className="px-btn !py-0.5 !px-2 text-[11px]" data-testid={`build-save-${i}`} onClick={() => { const name = window.prompt('ตั้งชื่อชุดนี้', b?.name || `ชุดที่ ${i + 1}`); if (name != null && rpg.saveBuild(i, name)) showToast('บันทึกชุดแล้ว') }}>{b ? 'บันทึกทับ' : 'บันทึก'}</button>
+          </div>)
+      })}</div>
     </section>
   )
 }
