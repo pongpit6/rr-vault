@@ -22,7 +22,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
-import { MiniGamesTab } from '../components/MiniGamesKit'
+import { ActivitiesHub } from '../components/ActivitiesUI'
 import { powerOf as powerOfEq, POWER_PER_PT } from '../lib/equip'
 import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
 import { ProjectsCard, GoldCollectCard, LegacyCard, BuildsCard } from '../components/LegacyKit'
@@ -184,7 +184,7 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
             {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
-            {sub === 'games' && <MiniGamesTab rpg={rpg} />}
+            {sub === 'games' && <ActivitiesHub rpg={rpg} />}
           </>}
           {tab === 'collection' && <>
             {sub === 'dex' && <Dex rpg={rpg} />}
