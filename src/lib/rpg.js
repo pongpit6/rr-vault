@@ -21,7 +21,8 @@ import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } 
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
 import { powerParts } from './power'
-import { partyStats } from './combatStats'
+import { partyStats, ARCH } from './combatStats'
+import { acceptRecord, contractProgress } from './contracts'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
@@ -637,7 +638,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   if (farm.skillsV !== SKILLS_V) farm.skills = {} // skills were rebalanced: every point comes back
   const fortune = useStore.getState().items.fortune?.data || null
   const tarot = tarotBuff(fortune)
-  const fxR = { ...sumFx(sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), lifeFx(farm.life)), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm), pstats: partyStats(party.party.filter((p) => p.joined || p.id === 'knight').map((p) => ({ id: p.id, lv: p.lv || 1, pts: farm.statPts?.[p.id] }))) }
+  const fxR = { ...sumFx(sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), lifeFx(farm.life)), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm), stance: farm.stance || 'balanced', pstats: partyStats(party.party.filter((p) => p.joined || p.id === 'knight').map((p) => ({ id: p.id, lv: p.lv || 1, pts: farm.statPts?.[p.id] }))) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
   const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ “ตำนานผู้บันทึก”', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina]].filter(Boolean)
   const cheat = cheatOf(data)
@@ -937,7 +938,7 @@ export function useRpg() {
     const fortune = useStore.getState().items.fortune?.data || null
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
-    const fx = { ...sumFx(sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), lifeFx(f.life)), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), pstats: rpg.relicFx?.pstats, cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
+    const fx = { ...sumFx(sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), lifeFx(f.life)), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), pstats: rpg.relicFx?.pstats, stance: f.stance || 'balanced', cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
     const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
@@ -1280,6 +1281,17 @@ export function useRpg() {
     sfx('levelup'); return true
   }
   /** hand in a workshop quest: the items leave the bag, the rewards arrive (skill points, potions, shards, materials) */
+  // guild contracts (contracts.js): accept one of this week's offers, drop it, or hand it in when the kills are done
+  const acceptContract = (offer) => { const f = F(); if (f.contract || (f.contractsTaken || {})[offer.id]) return false; saveFarm({ ...f, contract: acceptRecord(offer, f), contractsTaken: { ...(f.contractsTaken || {}), [offer.id]: 1 } }); return true }
+  const dropContract = () => { const f = F(); if (!f.contract) return; saveFarm({ ...f, contract: null }) }
+  const claimContract = () => {
+    const d = fresh(), f = { ...emptyFarm(), ...(d.farm || {}) }, c = f.contract
+    if (!c || contractProgress(c, f) < c.n) return false
+    const bag = { ...f.bag }
+    for (const [k, v] of Object.entries(c.items || {})) bag[k] = (bag[k] || 0) + v
+    pay(c.fiat, 0, { icon: '📜', text: `สัญญากิลด์สำเร็จ: ${c.name} ล่า${ARCH[c.arch]?.name || ''} ${c.n} ตัว` }, { farm: { ...f, bag, contract: null, contractsDone: (f.contractsDone || 0) + 1 } })
+    sfx('levelup'); return true
+  }
   const turnInQuest = (q) => {
     const d = fresh(), done = d.npcQuests || {}
     if (!q || done[q.id]) return false
@@ -1415,7 +1427,7 @@ export function useRpg() {
     campToggle, campWork,
     eqList, eqUnlist, eqMarketDue, eqMarketRun, eqShop, buyEq,
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
-    setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, buyDecor,
+    setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
     bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,

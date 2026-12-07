@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Sheet } from './ui'
 import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST } from '../lib/power'
 import { MON_BY_ID } from '../lib/farmData'
-import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
+import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
 
 const POWER_PCT = [
   ['card', 'การ์ดสะสมและไพ่ยิปซีวันนี้'],
@@ -14,6 +14,7 @@ const POWER_PCT = [
   ['enh', 'ตีบวกอาวุธ (ตราชีวิต)'],
   ['shadow', 'ทหารเงา สัตว์เลี้ยง ร่างคู่ขนาน และสถานะชีวิต'],
   ['eq', 'ชุดอุปกรณ์และพิพิธภัณฑ์'],
+  ['stance', 'ท่าทีทีม'],
 ]
 const WIN_PTS = [
   ['relic', 'ของติดตัว: โล่ไม้โอ๊ก'],
@@ -22,6 +23,7 @@ const WIN_PTS = [
   ['eq', 'ออปชันชุดอุปกรณ์'],
   ['boss', 'ทหารเงาสายปราบบอส (หัวหน้า/บอสเท่านั้น)'],
   ['match', 'ค่าสถานะต่อสู้ของทีม แก้ทางมอนตัวนี้'],
+  ['stance', 'ท่าทีทีม (รับมือความสามารถหัวหน้า/บอส)'],
 ]
 const pct = (x) => `${Math.round(x * 1000) / 10}%`
 const Row = ({ label, v, unit = '', strong = false, muted = false }) => (
@@ -46,7 +48,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
           <Row label="สมาชิกที่เข้าร่วม (6 ต่อคน)" v={parts.base.members} />
           <Row label="พลังพื้นฐาน" v={Math.round(parts.flat)} strong />
           <div className="mt-2" />
-          {POWER_PCT.map(([k, label]) => <Row key={k} label={label} v={`+${Math.round(parts.pctBy[k] * 10) / 10}`} unit="%" muted={!parts.pctBy[k]} />)}
+          {POWER_PCT.map(([k, label]) => <Row key={k} label={label} v={`${parts.pctBy[k] < 0 ? '' : '+'}${Math.round((parts.pctBy[k] || 0) * 10) / 10}`} unit="%" muted={!parts.pctBy[k]} />)}
           <Row label="โบนัสรวม" v={`+${Math.round((parts.pctRaw ?? parts.pct) * 10) / 10}`} unit="%" strong />
           {parts.pctRaw > parts.pct && <Row label={`หลังเพดาน (เต็มถึง ${SOFT_FULL}% ส่วนเกินได้ ${SOFT_REST * 100}%)`} v={`+${Math.round(parts.pct * 10) / 10}`} unit="%" strong />}
           <Row label={`พลังทีม = ${Math.round(parts.flat)} × ${(1 + parts.pct / 100).toFixed(2)}`} v={parts.power.toLocaleString()} strong />
@@ -72,9 +74,16 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
 
 const MS_TH = { atk: 'โจมตี', def: 'เกราะ', mag: 'เวท', res: 'ต้านเวท', spd: 'เร็ว', ten: 'อึด' }
 /** a monster's personality in the monster book: six bars (1–5) and the boss/elite ability */
-export function MonStatsRow({ mon }) {
+export function MonStatsRow({ mon, kills = 0 }) {
   const a = ARCH[MON_ARCH[mon.id]]
   if (!a) return null
+  const need = RESEARCH_KILLS[mon.kind] || 10, counter = MON_COUNTER[mon.id]
+  // monster research: the personality is recorded after enough kills of this monster
+  if (kills < need) return (
+    <div className="border border-dashed border-slate-300 px-2 py-1.5 text-[11px] text-slate-500" data-testid="mon-stats-locked">
+      บันทึกวิจัย {kills}/{need}: ล่าอีก {need - kills} ตัวเพื่อรู้บุคลิกการต่อสู้{mon.kind !== 'normal' ? ' ความสามารถ และท่าทีที่ใช้รับมือ' : ''}
+    </div>
+  )
   return (
     <div className="border border-slate-300 bg-white/60 px-2 py-1.5 text-[11px]" data-testid="mon-stats">
       <div className="flex justify-between mb-1"><b>บุคลิกการต่อสู้: {a.name}</b></div>
@@ -87,6 +96,7 @@ export function MonStatsRow({ mon }) {
         ))}
       </div>
       {MON_ABILITY[mon.id] && <div className="mt-1 text-rose-700">ความสามารถ: {MON_ABILITY[mon.id]}</div>}
+      {counter && <div className="text-emerald-700">รับมือด้วยท่าที “{STANCE_BY_ID[counter].name}” โอกาสชนะ +{STANCE_RIGHT} แต้ม (ท่าทีอื่นที่ไม่ใช่สมดุล {STANCE_WRONG})</div>}
     </div>
   )
 }
@@ -133,5 +143,19 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
       </div>
       {party && <div className="text-[11px] text-slate-500 mt-2">รวมทั้งทีม: {STATS.map((k) => `${STAT_TH[k]} ${Math.round(party[k])}`).join(' · ')}</div>}
     </section>
+  )
+}
+
+/** ท่าทีทีม: one tap to change how the idle party fights */
+export function StanceBar({ rpg }) {
+  const cur = rpg.farm.stance || 'balanced'
+  return (
+    <div className="mb-2" data-testid="stance-bar">
+      <div className="text-[11px] font-bold mb-1">ท่าทีทีม</div>
+      <div className="flex flex-wrap gap-1.5">
+        {STANCES.map((s) => <button key={s.id} onClick={() => rpg.setFarm({ stance: s.id })} className={`px-tab ${cur === s.id ? 'on' : ''}`} title={s.text} data-testid={`stance-${s.id}`}>{s.name}</button>)}
+      </div>
+      <div className="text-[11px] text-slate-500 mt-1">{STANCE_BY_ID[cur].text} · หัวหน้าและบอสแต่ละตัวแพ้ทางท่าทีต่างกัน ดูในสมุดภาพเมื่อวิจัยครบ</div>
+    </div>
   )
 }

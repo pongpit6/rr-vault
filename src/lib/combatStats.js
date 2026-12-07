@@ -85,3 +85,30 @@ export function matchup(ps, mon) {
   for (const [a, b, sign] of PAIRS) t += Math.max(0, sign * (ms[b] - 3) / 2) * (ps[a] / mean - 1)
   return Math.max(-MATCH_CAP, Math.min(MATCH_CAP, Math.round(t * MATCH_K * 10) / 10))
 }
+
+/**
+ * ท่าทีทีม (party stance, idea from GPT's Challenge Tower): a standing choice for idle hunting. Each one trades something,
+ * so none is always best. Elites and bosses telegraph their ability (monster book): the stance that answers it gives
+ * STANCE_RIGHT win points, any other non-balanced stance STANCE_WRONG.
+ */
+export const STANCES = [
+  { id: 'balanced', name: 'สมดุล', text: 'ไม่ได้ไม่เสีย', power: 0, win: 0, mana: 0, loot: 1 },
+  { id: 'burst', name: 'บุกหนัก', text: 'พลังทีม +10% แต่มานาสำหรับสกิลลดลง 2 ต่อวัน', power: 10, win: 0, mana: -2, loot: 1 },
+  { id: 'guard', name: 'ตั้งรับ', text: 'โอกาสชนะ +4 แต้ม แต่โอกาสได้ถ้วยรางวัลและวัสดุ ×0.9', power: 0, win: 4, mana: 0, loot: 0.9 },
+  { id: 'conserve', name: 'ถนอมแรง', text: 'พลังทีม −10% แต่มานาสำหรับสกิลเพิ่ม 2 ต่อวัน', power: -10, win: 0, mana: 2, loot: 1 },
+]
+export const STANCE_BY_ID = Object.fromEntries(STANCES.map((s) => [s.id, s]))
+export const STANCE_RIGHT = 6, STANCE_WRONG = -2
+/** the stance that answers each elite/boss ability */
+export const MON_COUNTER = {
+  scarecrow: 'burst', king_slime: 'burst', bandit: 'guard', ent: 'conserve', iron_golem: 'conserve', crystal_wyrm: 'guard',
+  hydra_jr: 'burst', bog_lord: 'conserve', pharaoh: 'burst', sphinx: 'conserve', frost_knight: 'conserve', ice_dragon: 'guard',
+  efreet: 'guard', red_dragon: 'guard', death_knight: 'conserve', shadow_lord: 'burst', core_knight: 'conserve', core_warden: 'guard', aran: 'guard',
+}
+/** win points from the stance against one monster: the stance's own points + answering (or not) the monster's ability */
+export function stancePts(stance, mon) {
+  const st = STANCE_BY_ID[stance] || STANCES[0], id = String(mon.id).replace(/_glow$/, ''), c = MON_COUNTER[id]
+  return st.win + (!c || st.id === 'balanced' ? 0 : st.id === c ? STANCE_RIGHT : STANCE_WRONG)
+}
+/** monster-book research: the personality shows after this many kills (glowing kills count too) */
+export const RESEARCH_KILLS = { normal: 10, elite: 3, boss: 3 }

@@ -29,7 +29,9 @@ import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
 import { NPC_BY_ID as HIRE_NPC, NPC_MAX_LV as NPC_TOP } from '../lib/town'
 import { Sheet } from './ui'
-import { PowerSheet, MonStatsRow } from './PowerKit'
+import { PowerSheet, MonStatsRow, StanceBar } from './PowerKit'
+import { contractOffers, contractProgress } from '../lib/contracts'
+import { ARCH } from '../lib/combatStats'
 import { LoreBlock, LoreButton } from './Lore'
 import { AWAKE_NEED } from '../lib/legend'
 import { UNISON } from '../lib/parallel'
@@ -194,6 +196,7 @@ export function Hunt({ rpg }) {
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}
       <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
         <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
+        <StanceBar rpg={rpg} />
         <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
           {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
         </div>
@@ -394,6 +397,7 @@ export function ChestsAndBoard({ rpg }) {
         )) : <div className="text-sm text-slate-400">ยังไม่มีหีบรอเปิด</div>}
       </Card>
       <QuestBoard rpg={rpg} bag={bag} showToast={showToast} />
+      <ContractCard rpg={rpg} showToast={showToast} />
     </div>
   )
 }
@@ -832,7 +836,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'opacity-50'}`}>ร่างปกติ</button>
           <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> ร่างเรืองแสง</button>
         </div>
-        <MonStatsRow mon={mon} />
+        <MonStatsRow mon={mon} kills={(seen || 0) + (glow || 0)} />
         <div className="flex gap-3 items-center">
           <div className="w-28 h-28 grid place-items-center border-2 border-slate-800 shrink-0" style={{ backgroundImage: `url(./sprites/map_${map.id}${g && NIGHT_BG.includes(map.id) ? '_night' : ''}.png)`, backgroundSize: 'cover', backgroundPosition: 'center bottom', imageRendering: 'pixelated' }}><MonAnim id={mon.id} glow={g} size={92} dim={g ? !gKnown : !known} /></div>
           <div className="text-sm space-y-0.5">
@@ -1182,6 +1186,40 @@ function EquipBook({ rpg }) {
           </div>
         </Sheet>
       )}
+    </Card>
+  )
+}
+
+/** สัญญากิลด์: 3 offers a week, one active contract, progress from the kill book since it was accepted */
+function ContractCard({ rpg, showToast }) {
+  const f = rpg.farm, Q = rpg.npcQuests || {}
+  const offers = contractOffers(Q.week || '', (Q.maps || []).map((id) => MAP_BY_ID[id]).filter(Boolean))
+  const c = f.contract, got = contractProgress(c, f), taken = f.contractsTaken || {}
+  const reward = (o) => [`${o.fiat} FIAT`, ...Object.entries(o.items || {}).map(([k, v]) => `${itemName(k)} ×${v}`)].join(' · ')
+  return (
+    <Card icon={QBoardIco} title="GUILD CONTRACT · สัญญากิลด์" testid="contract-card" right={<span className="text-[11px]">สำเร็จแล้ว {f.contractsDone || 0}</span>}>
+      <div className="text-[11px] text-slate-500 mb-2">รับได้ทีละ 1 สัญญา ล่ามอนบุคลิกที่กำหนดได้จากทุกแผนที่ (ตัวเรืองแสงก็นับ) สัญญาที่รับแล้วไม่หมดอายุ ข้อเสนอใหม่ทุกวันจันทร์ · ดูบุคลิกมอนได้ในสมุดภาพเมื่อวิจัยครบ</div>
+      {c ? (
+        <div className="px-inner p-2 space-y-1.5" data-testid="contract-active">
+          <div className="text-sm"><b>{c.name}</b>: ล่ามอนบุคลิก “{ARCH[c.arch]?.name}” {c.n} ตัว</div>
+          <div className="h-2 bg-slate-200"><div className="h-2 bg-emerald-500" style={{ width: `${(got / c.n) * 100}%` }} /></div>
+          <div className="text-[11px] text-slate-500">ได้แล้ว <b data-testid="contract-got">{got}</b>/{c.n} · รางวัล {reward(c)}</div>
+          <div className="text-[11px] text-slate-500">มอนที่นับ: {c.mons.map((id) => MON_BY_ID[id]?.name).filter(Boolean).join(', ')}</div>
+          <div className="flex gap-2">
+            <button className={`px-btn flex-1 justify-center ${got >= c.n ? 'ready' : ''}`} disabled={got < c.n} onClick={() => { if (rpg.claimContract()) showToast(`ส่งสัญญาแล้ว · ${reward(c)}`) }} data-testid="contract-claim">{got >= c.n ? 'ส่งสัญญา ✓' : `อีก ${c.n - got} ตัว`}</button>
+            <button className="px-btn px-2 text-xs" onClick={() => rpg.dropContract()} data-testid="contract-drop">ยกเลิก</button>
+          </div>
+        </div>
+      ) : offers.length ? (
+        <div className="space-y-1.5">
+          {offers.map((o) => (
+            <div key={o.id} className="px-inner p-2 flex items-center gap-2" data-testid={`contract-offer-${o.id.split('_').pop()}`}>
+              <div className="flex-1 text-xs"><b>{o.name}</b> · ล่า “{ARCH[o.arch].name}” {o.n} ตัว<div className="text-[10px] text-slate-500">{reward(o)} · มี {o.mons.length} สายพันธุ์ในแผนที่ที่ไปได้</div></div>
+              <button className="px-btn px-2 text-xs" disabled={!!taken[o.id]} onClick={() => rpg.acceptContract(o)}>{taken[o.id] ? 'รับแล้ว' : 'รับสัญญา'}</button>
+            </div>
+          ))}
+        </div>
+      ) : <div className="text-sm text-slate-400">ยังไม่มีสัญญาที่เหมาะกับแผนที่ที่ไปได้</div>}
     </Card>
   )
 }
