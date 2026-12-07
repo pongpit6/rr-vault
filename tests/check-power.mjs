@@ -15,6 +15,7 @@ try {
   const { NIGHT } = await s.ssrLoadModule('/src/lib/timeOfDay.js')
   const camp = await s.ssrLoadModule('/src/lib/camp.js'), town = await s.ssrLoadModule('/src/lib/town.js'), tarot = await s.ssrLoadModule('/src/lib/fortune/tarot.js')
   const monPower = D.monPower
+  D.BALANCE.v2 = false // parity with the old formulas first; the v2 rules are checked below
 
   /* ---------- the old formulas, frozen ---------- */
   const oldParty = ({ level, gear = [], party = [], skills = {}, traces = {}, fx = {} }) => {
@@ -64,6 +65,32 @@ try {
   }
   for (const m of D.MAPS) for (const pw of [50, 300, 1200, 5000]) ok(P.mapWinRate(m, pw, {}) === oldMapWin(m, pw, {}), `mapWinRate ${m.id}`)
   ok(F.CORE_POW === 2 && F.CORE_FATIGUE === 0.08, 'core constants changed')
+
+  /* ---------- power v2 (level curve, soft cap, monster tier scale, matchup) ---------- */
+  D.BALANCE.v2 = true
+  {
+    const C = await s.ssrLoadModule('/src/lib/combatStats.js')
+    ok(Math.abs(P.basePower(60) - 668.57) < 0.01 && P.basePower(1) === 14 && Math.abs(P.basePower(40) - 428.57) < 0.01, `basePower curve ${P.basePower(1)} ${P.basePower(40)} ${P.basePower(60)}`)
+    ok(P.softCap(40) === 40 && P.softCap(60) === 60 && Math.abs(P.softCap(160) - 95) < 1e-9, 'soft cap')
+    const wolf = D.MON_BY_ID.wolf, sl = D.MON_BY_ID.shadow_lord
+    ok(D.monPower(wolf) === Math.round(48 * 1.07), `tier scale tier 2 (${D.monPower(wolf)})`)
+    ok(D.monPower(sl) === Math.round(588 * 2.2 * 1.49), `tier scale shadow boss (${D.monPower(sl)})`)
+    const a = { level: 30, gear: [{ tier: 2 }], party: [{ id: 'knight', joined: true }], skills: { blade: 5 }, traces: {}, fx: { shadowPower: 80 } }
+    const pp = P.powerParts(a)
+    ok(pp.pctRaw === 105 && Math.abs(pp.pct - (60 + 0.35 * 45)) < 1e-9 && pp.power === Math.round(pp.flat * (1 + pp.pct / 100)), 'powerParts v2 cap')
+    // matchup: a full party is close to even; a lopsided one can be up to ±MATCH_CAP; never outside the cap
+    const full = C.partyStats(['knight', 'healer', 'mage', 'ranger'].map((id) => ({ id, lv: 30 })))
+    const vals = mons.map((m) => C.matchup(full, m))
+    ok(Math.max(...vals.map(Math.abs)) <= 4, `full party matchup spread ${Math.min(...vals)}..${Math.max(...vals)}`)
+    const solo = C.partyStats([{ id: 'knight', lv: 30 }])
+    ok(mons.every((m) => Math.abs(C.matchup(solo, m)) <= C.MATCH_CAP), 'matchup over the cap')
+    ok(C.matchup(solo, D.MON_BY_ID.ghost) > 0 && C.matchup(C.partyStats([{ id: 'mage', lv: 30 }]), D.MON_BY_ID.iron_golem) > 0, 'STR should beat ghosts, INT should beat the iron golem')
+    ok(P.winParts(500, wolf, { pstats: solo }).ptsBy.match === C.matchup(solo, wolf), 'matchup not in win points')
+    ok(mons.every((m) => C.MON_ARCH[m.id]), 'monster without a personality')
+    // manual points: 1 per 2 levels, max 10 per stat, worth PT_VALUE
+    const base = C.memberStats('knight', 21), pts = C.memberStats('knight', 21, { str: 12, int: 5 })
+    ok(pts.str - base.str === 10 * C.PT_VALUE && pts.int === base.int, `points (${pts.str - base.str}, int ${pts.int - base.int}: 10 points available)`)
+  }
 
   /* ---------- bug fixes that came with step 1 ---------- */
   // the Core Warden is never won by a meteor, whatever the mage's rank; the meteor still works on other core elites
