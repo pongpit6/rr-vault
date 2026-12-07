@@ -290,3 +290,18 @@ export function fastingOf(lastMeal, fastHours = 16, now = Date.now()) {
 }
 
 /* vocabulary engine: see ./vocab.js */
+
+/** one line describing what was done on a day for habit h (calendar tooltips and day panels) */
+export function dayDetail(h, date, day = {}, ctx = {}) {
+  const t = (iso) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+  switch (h) {
+    case 'read': return day.read?.pages ? `อ่าน ${day.read.pages} หน้า` : 'ไม่ได้อ่าน'
+    case 'exercise': { const ex = day.exercise || {}; if (ex.rest) return 'วันพักกล้ามเนื้อ'; const parts = MOVES.map((m) => `${m.name} ${Math.min(SETS, ex[m.id] || 0)}/${SETS}`); const f = doneOf('exercise', day); return f > 0 ? `${parts.join(' · ')} (${Math.round(f * 100)}%)` : 'ไม่ได้ออกกำลังกาย' }
+    case 'meditate': return day.meditate ? `นั่งสมาธิ ${day.meditate} นาที` : 'ไม่ได้นั่งสมาธิ'
+    case 'sleep': { const s = day.sleep; return s?.hours ? `${s.bed ? `เข้านอน ${t(s.bed)} · ` : ''}${s.wake ? `ตื่น ${t(s.wake)} · ` : ''}${s.hours} ชม.${s.onTime ? ' · นอนตรงเวลา' : ''}` : 'ไม่มีบันทึกการนอน' }
+    case 'nocarb': { const n = (day.meals || []).length; return `${day.nocarb ? 'ไม่กินแป้ง/น้ำตาล ✓' : 'ไม่ได้กด “ไม่กินแป้ง”'}${n ? ` · กิน ${n} มื้อ` : ''}` }
+    case 'vocab': return day.vocab?.rounds ? `ท่องศัพท์ ${day.vocab.rounds} รอบ` : 'ไม่ได้ท่องศัพท์'
+    case 'nospend': return ctx.noSpend?.[date] ? 'วันไม่ใช้เงิน ✓' : 'ไม่ได้บันทึกเป็นวันไม่ใช้เงิน'
+    default: return ''
+  }
+}

@@ -4,7 +4,7 @@ import { Check, Plus, Moon, Sun, Play, Pause, RotateCcw, BookOpen, Trash2, Utens
 import { Sheet, Button } from './ui'
 import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
-import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf, mealsOf, EX_STREAK_MIN } from '../lib/habits'
+import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf, mealsOf, EX_STREAK_MIN, dayDetail } from '../lib/habits'
 import VocabSheet from './VocabKit'
 import { sfx, bell } from '../lib/sfx'
 import { todayISO } from '../lib/format'
@@ -106,40 +106,66 @@ export function HabitsToday({ compact = false }) {
   )
 }
 
-/* ---------------- 5-week calendar strip shared by every sheet (the last 7 days can be fixed) ---------------- */
+/* ---------------- month calendar shared by every habit sheet: hover or tap a day for what was done; the last 7 days can be fixed ---------------- */
+const WD = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.']
+const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
 function MonthDots({ id, H }) {
   const today = todayISO()
   const rpg = useRpg()
   const [pick, setPick] = useState(null)
-  const cells = Array.from({ length: 35 }, (_, i) => addDays(today, i - 34))
+  const [ym, setYm] = useState(today.slice(0, 7))
   const h = HABIT_BY_ID[id]
   const noSpend = useStore((s) => s.items.rpg?.data?.noSpend) || {}
   const valOf = (d) => (id === 'nospend' ? (noSpend[d] ? 1 : 0) : doneOf(id, { date: d, ...(H.days[d] || {}) }))
   const editable = (d) => d >= addDays(today, -BACKFILL_DAYS) && d <= today
+  const detail = (d) => dayDetail(id, d, { date: d, ...(H.days[d] || {}) }, { noSpend })
+  const [y, m] = ym.split('-').map(Number)
+  const first = `${ym}-01`, lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, len = new Date(y, m, 0).getDate()
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: len }, (_, i) => addDays(first, i))]
+  const shift = (n) => { const d = new Date(y, m - 1 + n, 1); setYm(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); setPick(null) }
+  const doneN = cells.filter((d) => d && d <= today && valOf(d) > 0).length
+  const meals = pick && id === 'nocarb' ? mealsOf(H.days).filter((x) => x.date === pick) : []
   return (
     <div>
       <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
-        <span>5 สัปดาห์ล่าสุด</span>
         <span>streak <b className="text-slate-800">{H.by[id].streak}</b> · ดีที่สุด <b className="text-slate-800">{H.by[id].best}</b> · รวม {H.by[id].total} วัน</span>
       </div>
-      <div className="grid grid-cols-7 gap-1 max-w-[280px]" data-testid="month-dots">
-        {cells.map((d) => {
-          const v = valOf(d), ed = editable(d)
-          const style = { background: v >= 1 ? h.color : v > 0 ? `${h.color}66` : 'rgba(15,23,42,.06)' }
-          const ring = d === pick ? 'ring-2 ring-amber-500' : d === today ? 'ring-2 ring-slate-800/40' : ed ? 'ring-1 ring-slate-400/60 ring-dashed' : ''
-          return ed
-            ? <button key={d} type="button" title={`${tDate(d)} · แตะเพื่อแก้`} onClick={() => setPick(pick === d ? null : d)} className={`aspect-square rounded-[3px] ${ring}`} style={style} data-testid={`dot-${d}`} />
-            : <span key={d} title={tDate(d)} className={`aspect-square rounded-[3px] ${ring}`} style={style} />
-        })}
+      <div className="max-w-[320px]" data-testid="month-dots">
+        <div className="flex items-center justify-between mb-1">
+          <button type="button" className="px-2 py-0.5 text-sm" onClick={() => shift(-1)} aria-label="เดือนก่อน" data-testid="cal-prev">◀</button>
+          <b className="text-[12px]" data-testid="cal-title">{TH_MONTH[m - 1]} {y + 543} · ทำได้ {doneN} วัน</b>
+          <button type="button" className="px-2 py-0.5 text-sm disabled:opacity-30" disabled={ym >= today.slice(0, 7)} onClick={() => shift(1)} aria-label="เดือนถัดไป" data-testid="cal-next">▶</button>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[9px] text-slate-500 mb-0.5">{WD.map((w) => <span key={w}>{w}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((d, k) => {
+            if (!d) return <span key={`e${k}`} />
+            const future = d > today, v = future ? 0 : valOf(d), ed = editable(d)
+            const style = { background: v >= 1 ? h.color : v > 0 ? `${h.color}66` : 'rgba(15,23,42,.06)', color: v >= 1 ? '#fff' : undefined }
+            const ring = d === pick ? 'ring-2 ring-amber-500' : d === today ? 'ring-2 ring-slate-800/50' : ed ? 'ring-1 ring-slate-400/60' : ''
+            return (
+              <button key={d} type="button" disabled={future} title={future ? '' : `${tDate(d)} · ${detail(d)}${ed ? ' · แตะเพื่อแก้' : ''}`} onClick={() => setPick(pick === d ? null : d)}
+                className={`aspect-square rounded-[3px] text-[10px] font-semibold num grid place-items-center disabled:opacity-40 ${ring}`} style={style} data-testid={`dot-${d}`}>{Number(d.slice(8))}</button>
+            )
+          })}
+        </div>
       </div>
-      <div className="text-[10px] text-slate-500 mt-1.5">ลืมกด? แตะช่องของ {BACKFILL_DAYS} วันล่าสุด (ขอบประ) เพื่อลงย้อนหลังได้</div>
-      {pick && <DayFix id={id} d={pick} H={H} rpg={rpg} on={valOf(pick) >= 1} close={() => setPick(null)} />}
-      <div className="text-[10px] text-slate-500 mt-1.5">GOLD จาก streak: 7 วัน = 1 · 30 วัน = 3 · 100 วัน = 10 (ได้ครั้งเดียวต่อขั้น) · ได้แล้ว {H.by[id].gold} 🪙</div>
+      {pick && (
+        <div className="mt-2 px-inner p-2.5 text-[12px] space-y-1" data-testid="cal-day">
+          <div className="flex items-center"><b className="flex-1">{pick === today ? 'วันนี้' : tDate(pick)}</b><button onClick={() => setPick(null)} aria-label="ปิด"><X size={14} /></button></div>
+          <div className="text-slate-600" data-testid="cal-detail">{detail(pick)}</div>
+          {meals.map((x) => <div key={`${x.date}-${x.i}`} className="flex items-center gap-2 text-[11px] text-slate-600" data-testid="cal-meal">
+            <span className="flex-1">{x.start ? `${tTime(x.start)}–${tTime(x.end)} (${x.mins} นาที)` : `เสร็จ ${tTime(x.end)}`}{x.fastBefore != null && <> · อดมาก่อน <b className="num">{hrs(x.fastBefore)}</b></>}</span>
+            {editable(pick) && <button className="px-1 text-slate-400 hover:text-rose-600" onClick={() => H.removeMeal(x.date, x.i)} aria-label="ลบมื้อนี้">×</button>}
+          </div>)}
+          {editable(pick) ? <DayFix id={id} d={pick} H={H} rpg={rpg} on={valOf(pick) >= 1} close={() => setPick(null)} /> : <div className="text-[10px] text-slate-400">แก้ย้อนหลังได้เฉพาะ {BACKFILL_DAYS} วันล่าสุด</div>}
+        </div>
+      )}
+      <div className="text-[10px] text-slate-500 mt-1.5">ชี้หรือแตะวันที่เพื่อดูรายละเอียด · ลืมกด? แตะวันใน {BACKFILL_DAYS} วันล่าสุด (มีกรอบ) เพื่อลงย้อนหลัง</div>
+      <div className="text-[10px] text-slate-500 mt-1">GOLD จาก streak: 7 วัน = 1 · 30 วัน = 3 · 100 วัน = 10 (ได้ครั้งเดียวต่อขั้น) · ได้แล้ว {H.by[id].gold} GOLD</div>
     </div>
   )
 }
-
-/** fix one past day of one habit */
 function DayFix({ id, d, H, rpg, on, close }) {
   const [pages, setPages] = useState(10)
   const [min, setMin] = useState(10)
@@ -494,21 +520,19 @@ function FinishAt({ H }) {
   )
 }
 
-/** the last 7 days of meals: time, how long it took, how long you fasted before it; tap × to remove one */
+/** today's and yesterday's meals, one line per day (older days: tap a day in the calendar below) */
 function MealLog({ H }) {
-  const from = addDays(H.today, -BACKFILL_DAYS)
-  const list = mealsOf(H.days).filter((m) => m.date >= from).reverse()
-  if (!list.length) return null
+  const days = [H.today, addDays(H.today, -1)]
+  const all = mealsOf(H.days).filter((m) => days.includes(m.date))
+  if (!all.length) return null
   return (
     <div className="space-y-1" data-testid="meal-log">
-      <div className="text-[11px] font-semibold text-slate-600">มื้อย้อนหลัง {BACKFILL_DAYS} วัน</div>
-      {list.slice(0, 12).map((m) => (
-        <div key={`${m.date}-${m.i}-${m.end}`} className="flex items-center gap-2 text-[11px] text-slate-600" data-testid="meal-row">
-          <span className="w-16 shrink-0">{tDate(m.date)}</span>
-          <span className="flex-1">{m.start ? `${tTime(m.start)}–${tTime(m.end)} (${m.mins} นาที)` : `เสร็จ ${tTime(m.end)}`}{m.fastBefore != null && <> · อดมาก่อน <b className="num">{hrs(m.fastBefore)}</b></>}</span>
-          <button className="px-1 text-slate-400 hover:text-rose-600" onClick={() => H.removeMeal(m.date, m.i)} aria-label="ลบมื้อนี้" data-testid="meal-del">×</button>
-        </div>
-      ))}
+      <div className="text-[11px] font-semibold text-slate-600">มื้อวันนี้และเมื่อวาน <span className="font-normal text-slate-400">· ย้อนหลังกว่านี้แตะวันในปฏิทินด้านล่าง</span></div>
+      {days.map((d) => { const list = all.filter((m) => m.date === d); return list.length > 0 && (
+        <div key={d} className="flex items-start gap-2 text-[11px] text-slate-600" data-testid="meal-row">
+          <span className="w-14 shrink-0 font-semibold">{d === H.today ? 'วันนี้' : 'เมื่อวาน'}</span>
+          <span className="flex-1 flex flex-wrap gap-x-2 gap-y-0.5">{list.map((m) => <span key={`${m.i}-${m.end}`} className="whitespace-nowrap">{m.start ? `${tTime(m.start)}–${tTime(m.end)}` : tTime(m.end)}{m.fastBefore != null && <> (อด <b className="num">{hrs(m.fastBefore)}</b>)</>}<button className="px-0.5 text-slate-400 hover:text-rose-600" onClick={() => H.removeMeal(m.date, m.i)} aria-label="ลบมื้อนี้" data-testid="meal-del">×</button></span>)}</span>
+        </div>) })}
     </div>
   )
 }

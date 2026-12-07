@@ -83,8 +83,15 @@ export function doRoutine(f, member, rid, habits = {}, rnd = Math.random) {
 const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 /** ms of [a, b) spent inside any of the sleep intervals [[from, to], …] */
 const overlap = (a, b, sleeps) => sleeps.reduce((t, [x, y]) => t + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0)
-/** the share of the party that rests (members not sent to work) */
-export const restShare = (members, work = {}) => (members.length ? members.filter((m) => !work[m]).length / members.length : 1)
+/** the routine a member is working at right now, or null when resting (not sent, or done WORK_DAY actions today) */
+export function workingNow(camp = {}, m, nowMs = Date.now()) {
+  const rid = camp.work?.[m]
+  if (!rid || !ROUTINE_BY_ID[rid]) return null
+  const w = camp.wt?.[m]
+  return w && w.rid === rid && w.day === dayKey(nowMs) && w.n >= WORK_DAY ? null : rid
+}
+/** the share of the party that rests: members not sent to work, plus workers who finished today's actions */
+export const restShare = (members, camp = {}, nowMs = Date.now()) => (members.length ? members.filter((m) => !workingNow(camp, m, nowMs)).length / members.length : 1)
 
 /**
  * time passing in camp, from what was last counted up to nowMs (mutates f.camp, f.bag, f.life, f.eq, f.meals):
@@ -94,29 +101,15 @@ export const restShare = (members, work = {}) => (members.length ? members.filte
 export function campTick(f, nowMs, { members = [], habits = {}, sleeps = [], rnd = Math.random } = {}) {
   const c = f.camp, done = []
   let changed = false, rest = 0
-  // resting: counted hour by hour (the day cap is per calendar day); fractions carry over
-  const share = restShare(members, c.work)
-  let t = c.restAt ? new Date(c.restAt).getTime() : new Date(c.since || nowMs).getTime()
-  t = Math.max(t, nowMs - 8 * 864e5)
-  let acc = c.restAcc || 0, rd = { ...(c.restDay || {}) }
-  while (t < nowMs) {
-    const next = Math.min(nowMs, t + 36e5), key = dayKey(t)
-    if (rd.date !== key) rd = { date: key, got: 0 }
-    const slept = overlap(t, next, sleeps), awake = next - t - slept
-    acc += share * (awake / (REST_H * 36e5) + slept / (REST_SLEEP_H * 36e5))
-    const whole = Math.min(Math.floor(acc), REST_DAY_MAX - rd.got)
-    if (whole > 0) { const was = rd.got; rd.got += whole; rest += whole; if (was < REST_FULL && rd.got >= REST_FULL) c.restFull = (c.restFull || 0) + 1 }
-    if (rd.got >= REST_DAY_MAX) acc = 0; else acc -= Math.floor(acc)
-    t = next
-  }
-  if (rest > 0 || rd.date !== c.restDay?.date) { c.restAt = new Date(nowMs).toISOString(); c.restAcc = acc; c.restDay = rd; changed = true }
   // working: each member on their own 1.5-hour clock, up to WORK_DAY actions a calendar day
-  const wt = { ...(c.wt || {}) }
+  const wt = { ...(c.wt || {}) }, acts = {} // acts[m] = [{ at, day }] of actions counted this tick
+  const seed = {} // actions already done before this tick: { m: { day, n } }
   for (const [m, rid] of Object.entries(c.work || {})) {
     if (!rid || !ROUTINE_BY_ID[rid] || !members.includes(m)) continue
     let w = wt[m] && wt[m].rid === rid ? { ...wt[m] } : { rid, next: nowMs + WORK_MS, day: dayKey(nowMs), n: 0 }
     if (typeof w.next === 'string') w.next = new Date(w.next).getTime()
     if (!wt[m] || wt[m].rid !== rid) changed = true
+    seed[m] = { day: w.day, n: w.n }; acts[m] = []
     for (let guard = 0; w.next <= nowMs && guard < 200; guard++) {
       const at = w.next, key = dayKey(at)
       if (w.day !== key) { w.day = key; w.n = 0 }
@@ -126,10 +119,34 @@ export function campTick(f, nowMs, { members = [], habits = {}, sleeps = [], rnd
       changed = true
       if (!r || r.idle) continue // nothing to cook with: the turn passes
       w.n++
+      acts[m].push({ at, day: key })
       done.push({ ...r, at: new Date(at).toISOString() })
     }
     wt[m] = { ...w, next: new Date(w.next).toISOString() }
   }
   c.wt = wt
+  // a worker who has done WORK_DAY actions on a day rests for the rest of that day
+  const finishedAt = (m, t) => {
+    if (!c.work?.[m] || !seed[m]) return !c.work?.[m]
+    const day = dayKey(t)
+    const n = (seed[m].day === day ? seed[m].n : 0) + acts[m].filter((a) => a.day === day && a.at <= t).length
+    return n >= WORK_DAY
+  }
+  const shareAt = (t) => (members.length ? members.filter((m) => !c.work?.[m] || !ROUTINE_BY_ID[c.work[m]] || finishedAt(m, t)).length / members.length : 1)
+  // resting: counted hour by hour (the day cap is per calendar day); fractions carry over
+  let t = c.restAt ? new Date(c.restAt).getTime() : new Date(c.since || nowMs).getTime()
+  t = Math.max(t, nowMs - 8 * 864e5)
+  let acc = c.restAcc || 0, rd = { ...(c.restDay || {}) }
+  while (t < nowMs) {
+    const next = Math.min(nowMs, t + 36e5), key = dayKey(t), share = shareAt(t)
+    if (rd.date !== key) rd = { date: key, got: 0 }
+    const slept = overlap(t, next, sleeps), awake = next - t - slept
+    acc += share * (awake / (REST_H * 36e5) + slept / (REST_SLEEP_H * 36e5))
+    const whole = Math.min(Math.floor(acc), REST_DAY_MAX - rd.got)
+    if (whole > 0) { const was = rd.got; rd.got += whole; rest += whole; if (was < REST_FULL && rd.got >= REST_FULL) c.restFull = (c.restFull || 0) + 1 }
+    if (rd.got >= REST_DAY_MAX) acc = 0; else acc -= Math.floor(acc)
+    t = next
+  }
+  if (rest > 0 || rd.date !== c.restDay?.date) { c.restAt = new Date(nowMs).toISOString(); c.restAcc = acc; c.restDay = rd; changed = true }
   return { rest, done, changed }
 }

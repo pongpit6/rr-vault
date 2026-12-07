@@ -29,6 +29,7 @@ import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalIte
 import CardAlbum from '../components/CardAlbum'
 import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
+import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
 
 function Section({ icon: I, title, right, children }) {
@@ -122,6 +123,7 @@ export default function VaultRpg({ onAdd, go }) {
               )}
             </section>
           ) : tab === 'adv' && sub === 'hunt' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : <HuntBattleCard rpg={rpg} sceneOnly />}
+          {tab === 'adv' && sub === 'camp' && wide && preview == null && <WorkGrid rpg={rpg} />}
           {events.length > 0 && tab !== 'quests' && preview == null && (
             <button onClick={() => setTab('quests')} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
           )}

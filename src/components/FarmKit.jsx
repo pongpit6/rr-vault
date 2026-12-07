@@ -23,7 +23,7 @@ import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
 import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf, loreOf } from '../lib/equip'
 import { EqIcon, EqInfoSheet } from './EquipKit'
-import { CampScene, CampCard } from './CampKit'
+import { CampScene, CampCard, WorkGrid } from './CampKit'
 import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
 import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
@@ -51,7 +51,7 @@ const CardIco = ({ size = 14 }) => <PxIcon name="em_card" size={size} />
 
 /* The old ล่ามอนสเตอร์ tab is split across the new game tabs (VaultRpg.jsx): ผจญภัย (Hunt, CampSub), ตลาด (Bag, Workshop),
  * เควสต์ (ChestsAndBoard), คลังสะสม (Dex, CardAlbum, Story). */
-export function CampSub({ rpg }) { return <div className="space-y-3"><CampCard rpg={rpg} /></div> }
+export function CampSub({ rpg }) { const wide = useWide(); return <div className="space-y-3">{!wide && <WorkGrid rpg={rpg} />}<CampCard rpg={rpg} /></div> }
 
 /** where today's stamina came from, line by line (daily part resets at midnight; the hourly bank keeps) */
 function Energy({ rpg }) {
@@ -134,13 +134,13 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const lastL = recent[recent.length - 1]
   const inCore = f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)
   const map = inCore ? { ...CORE, mons: [] } : MAP_BY_ID[lastL?.map] || maps[0]
-  const [shown, setShown] = useState(null), [campView, setCampView] = useState(null), [eqInfo, setEqInfo] = useState(null)
+  const [shown, setShown] = useState(null), [eqInfo, setEqInfo] = useState(null)
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative">
-          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} view={campView} onView={setCampView} /> : <FarmScene pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
+          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ ดูเต็มจอ</button>}
           {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <div className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5">พลังทีม {rpg.power}</div>}
@@ -1153,11 +1153,22 @@ function EquipBook({ rpg }) {
   const [map, setMap] = useState(MAPS[0].id), [sel, setSel] = useState(null)
   const seen = rpg.eq?.seen || {}, n = Object.keys(seen).length
   const it = sel && EQ_BY_ID[sel], have = it ? (rpg.eq?.bag || []).filter((x) => x.b === sel).length : 0
+  const owned = (id) => (rpg.eq?.bag || []).filter((x) => x.b === id).length + (rpg.eq?.museum?.[id] ? 1 : 0)
   return (
     <Card icon={Gem} title={`EQUIPMENT · อุปกรณ์ ${n}/${EQ_ITEMS.length}`} testid="equip-book">
-      <div className="flex gap-1 mb-2 flex-wrap" data-testid="equip-book-maps">{MAPS.map((m) => <button key={m.id} onClick={() => setMap(m.id)} data-testid={`equip-book-map-${m.id}`} className={`px-tab !text-[11px] ${map === m.id ? 'on' : ''}`}>{m.name} {EQ_ITEMS.filter((x) => x.map === m.id && seen[x.id] != null).length}/12</button>)}</div>
-      <div className="grid grid-cols-6 gap-1.5">{EQ_ITEMS.filter((x) => x.map === map).map((x) => (
-        <button key={x.id} onClick={() => setSel(x.id)} className="flex flex-col items-center" data-testid="equip-book-item"><EqIcon b={x.id} r={Math.max(0, seen[x.id] ?? 0)} size={40} dark={seen[x.id] == null} /><span className="text-[9px] text-slate-500 truncate w-full text-center">{seen[x.id] != null ? x.name : '???'}</span></button>))}</div>
+      <div className="text-[11px] text-slate-500 mb-2">แตะช่องเพื่อดูเรื่องราว แหล่งดรอป และการใช้ · กรอบสี = ระดับสูงสุดที่เคยได้ · ตัวเลข = มีอยู่ตอนนี้ · เงาดำ = ยังไม่เคยพบ</div>
+      <div className="flex gap-1 mb-2 flex-wrap" data-testid="equip-book-maps">{MAPS.map((m) => <button key={m.id} onClick={() => setMap(m.id)} title={m.name} data-testid={`equip-book-map-${m.id}`} className={`px-tab !text-[11px] ${map === m.id ? 'on' : ''}`}><Emo e={m.emoji} size={14} /> {EQ_ITEMS.filter((x) => x.map === m.id && seen[x.id] != null).length}/12</button>)}</div>
+      <div className="text-[11px] font-semibold mb-1">{MAP_BY_ID[map].name}</div>
+      <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">{EQ_ITEMS.filter((x) => x.map === map).map((x) => {
+        const known = seen[x.id] != null, c = owned(x.id)
+        return (
+          <button key={x.id} onClick={() => setSel(x.id)} className={`px-inner p-1 text-center relative ${known && !c ? 'bg-slate-50' : ''}`} title={known ? x.name : '???'} data-testid="equip-book-item" data-state={!known ? 'unknown' : c ? 'have' : 'none'}>
+            <div className="grid place-items-center"><EqIcon b={x.id} r={Math.max(0, seen[x.id] ?? 0)} size={36} dark={!known} /></div>
+            <div className="text-[9px] truncate mt-0.5">{known ? x.name : '???'}</div>
+            {c > 0 && <span className="absolute top-0 right-0.5 text-[9px] font-bold num text-slate-700">{c}</span>}
+          </button>
+        )
+      })}</div>
       {it && (
         <Sheet open onClose={() => setSel(null)} title={seen[sel] != null ? it.name : 'ยังไม่เคยพบ'}>
           <div className="space-y-2 text-sm" data-testid="equip-book-sheet">
