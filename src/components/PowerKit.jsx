@@ -1,7 +1,7 @@
 /* "พลังมาจากไหน": party power and one fight's win chance, split by source (power.js, the central balance engine) */
 import { useState } from 'react'
 import { Sheet } from './ui'
-import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST } from '../lib/power'
+import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST, PTS_FULL, PTS_REST } from '../lib/power'
 import { MON_BY_ID, monPower } from '../lib/farmData'
 import { NIGHT } from '../lib/timeOfDay'
 import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
@@ -66,6 +66,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
           <Row label={`พลังมอน${w.weaken ? ` (การ์ดทำให้อ่อนลง −${w.weaken}%)` : ''}`} v={Math.round(w.mp).toLocaleString()} />
           <Row label="จากส่วนต่างพลัง" v={`${w.gap >= 0 ? '+' : ''}${Math.round(w.gap * 1000) / 10}`} unit=" แต้ม" />
           {WIN_PTS.map(([k, label]) => <Row key={k} label={label} v={`${w.ptsBy[k] < 0 ? '' : '+'}${w.ptsBy[k] ?? 0}`} unit=" แต้ม" muted={!w.ptsBy[k]} />)}
+          {w.ptsRaw > PTS_FULL && <Row label={`แต้มรวม ${w.ptsRaw} → ใช้จริง (${PTS_FULL} แรกเต็ม ส่วนเกินได้ ${PTS_REST * 100}%)`} v={`+${Math.round(w.pts * 10) / 10}`} unit=" แต้ม" />}
           <Row label="รวมก่อนจำกัด" v={pct(w.raw)} strong />
           <Row label="โอกาสชนะจริง" v={pct(w.chance)} strong />
           <div className="text-[11px] text-slate-500 mt-1">ยังไม่รวมสกิลพลิกเกม (ฟื้นคืนชีพ พร อุกกาบาต ยา) ซึ่งทำงานหลังแพ้หรือเจอหัวหน้า/บอส</div>

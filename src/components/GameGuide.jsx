@@ -22,7 +22,7 @@ import { MATS as MATS_, MON_TIER_K } from '../lib/farmData'
 import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
 import { X, Search } from 'lucide-react'
 import { GAME_TABS, GAME_SUBS, TAB_LABEL } from '../lib/gameRoutes'
-import { basePower, SOFT_FULL, SOFT_REST } from '../lib/power'
+import { basePower, SOFT_FULL, SOFT_REST, PTS_FULL, PTS_REST } from '../lib/power'
 import { CONTRACT_SIZES } from '../lib/contracts'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
@@ -262,7 +262,7 @@ export const GUIDE = [
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>
-      <P>โบนัส % จากทุกระบบรวมกันได้เต็มถึง {SOFT_FULL}% ส่วนที่เกินได้ {SOFT_REST * 100}% เช่นรวม 160% ใช้จริง {SOFT_FULL + SOFT_REST * 100}% มอนสเตอร์แผนที่ลึกแกร่งขึ้นตามระดับแผนที่ ({Math.round(MON_TIER_K * 100)}% ต่อระดับ)</P>
+      <P>โบนัส % จากทุกระบบรวมกันได้เต็มถึง {SOFT_FULL}% ส่วนที่เกินได้ {SOFT_REST * 100}% เช่นรวม 160% ใช้จริง {SOFT_FULL + SOFT_REST * 100}% · แต้มโอกาสชนะ (โล่ ตีบวกเกราะ เงา อุปกรณ์ บอส ท่าที ฯลฯ) รวมกัน {PTS_FULL} แต้มแรกได้เต็ม ส่วนที่เกินได้ {PTS_REST * 100}% เช่นรวม 40 แต้ม ใช้จริง {PTS_FULL + PTS_REST * 20} แต้ม มอนสเตอร์แผนที่ลึกแกร่งขึ้นตามระดับแผนที่ ({Math.round(MON_TIER_K * 100)}% ต่อระดับ)</P>
       <P>โอกาสชนะ = 50% + (พลังเรา − พลังมอน) ÷ (2 × พลังมอน) + แต้มโอกาสชนะ ต่ำสุด 5% สูงสุด 97% แตะ “พลังทีม” ในฉากล่าเพื่อดูว่าพลังและโอกาสชนะมาจากไหน</P>
       <P>ค่าสถานะต่อสู้ 6 ค่า (พลังกาย อึด ปัญญา คล่องแคล่ว โชค จิตใจ) โตตามบทบาทของสมาชิกทุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม รีเซ็ตฟรีสัปดาห์ละครั้ง) ที่ ปาร์ตี้ → สมาชิก</P>
       <P>มอนสเตอร์ทุกตัวมีบุคลิก (ดูในสมุดภาพ) ทีมที่ค่าตรงจุดอ่อนได้เปรียบ: พลังกายชนะมอนเกราะบาง ปัญญาชนะมอนต้านเวทต่ำ อึดกันมอนตีแรง จิตใจกันมอนสายเวท คล่องแคล่วตามทันมอนเร็ว ได้หรือเสียรวมไม่เกิน ±{MATCH_CAP} แต้ม</P>

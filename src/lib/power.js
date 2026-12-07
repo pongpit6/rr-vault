@@ -20,6 +20,10 @@ export const basePower = (L) => (BALANCE.v2 ? 10 + 4 * L + 0.17 * Math.min(Math.
 /** soft cap on the summed power %: full up to SOFT_FULL, then SOFT_REST of the rest */
 export const SOFT_FULL = 60, SOFT_REST = 0.35
 export const softCap = (B) => (BALANCE.v2 ? Math.min(SOFT_FULL, B) + SOFT_REST * Math.max(0, B - SOFT_FULL) : B)
+/** win points soft cap (owner chose option C, 8 Dec 2026): the first 20 count in full, every point above counts half.
+ *  Stops a fully collected party from trivialising the end game while collecting still clearly pays. */
+export const PTS_FULL = 20, PTS_REST = 0.5
+export const winPtsCap = (p) => (p <= PTS_FULL ? p : PTS_FULL + PTS_REST * (p - PTS_FULL))
 export const WIN_MIN = 0.05
 export const WIN_MAX = 0.97
 export const RAID_WIN_MAX = 0.95 // the town guard alone never gets past 95%
@@ -62,9 +66,10 @@ export function winParts(power0, mon, fx = {}) {
   const power = power0 * (1 + mastery / 100)
   const mp = monPower(mon) * (1 - weaken / 100)
   const ptsBy = { relic: fx.rl_shield || 0, enh: fx.enh?.armor || 0, shadow: fx.shadowGuard || 0, eq: fx.eqWin || 0, boss: mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0, match: BALANCE.v2 && fx.pstats ? matchup(fx.pstats, mon) : 0, stance: BALANCE.v2 && fx.stance ? stancePts(fx.stance, mon) : 0, econ: (fx.econWin || 0) + econKindPts(fx, mon) }
-  const pts = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss + ptsBy.match + ptsBy.stance + ptsBy.econ
+  const ptsRaw = ptsBy.relic + ptsBy.enh + ptsBy.shadow + ptsBy.eq + ptsBy.boss + ptsBy.match + ptsBy.stance + ptsBy.econ
+  const pts = winPtsCap(ptsRaw)
   const gap = (power - mp) / (2 * mp)
-  return { power, mp, mastery, weaken, gap, ptsBy, pts, raw: 0.5 + gap + pts / 100, chance: clamp(WIN_MIN, WIN_MAX, 0.5 + gap + pts / 100) }
+  return { power, mp, mastery, weaken, gap, ptsBy, ptsRaw, pts, raw: 0.5 + gap + pts / 100, chance: clamp(WIN_MIN, WIN_MAX, 0.5 + gap + pts / 100) }
 }
 /** Economy V2 points that depend on the monster (fast / armoured / magic / elite-boss / researched species), one shared cap per monster */
 export const KIND_CAP = 5
