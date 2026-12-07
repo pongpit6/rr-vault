@@ -2,6 +2,8 @@
  * (the same ชำระหนี้ entry as บันทึกรายการ), and the boss loses HP by itself. Card-installment loans are billed onto the card automatically. */
 import { shortDate, todayISO, pmoney } from '../lib/format'
 import { PxIcon } from './px'
+/** W14: the day after the previous statement date (the bill covers that day to this statement date) */
+const prevStmt = (iso) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10) }
 import { GuideBtn } from './GameGuide'
 
 export default function DebtDue({ bosses = [], onAdd, compact = false }) {
@@ -24,7 +26,7 @@ export default function DebtDue({ bosses = [], onAdd, compact = false }) {
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
                 <div className="font-semibold truncate">บิล{b.accName}</div>
-                {due ? <div>ยอดบิล <b className="num">{pmoney(c.billDue)}</b> · ครบกำหนด {shortDate(c.dueDate)} {c.overdue ? <b className="text-rose-600">เลยกำหนดแล้ว</b> : <span className="text-slate-500">(อีก {left} วัน)</span>}</div>
+                {due ? <div>ยอดบิล <b className="num">{pmoney(c.billDue)}</b>{c.stmtDate ? <span className="text-slate-500"> (รายการ {shortDate(prevStmt(c.stmtDate))} – {shortDate(c.stmtDate)})</span> : null} · ครบกำหนด {shortDate(c.dueDate)} {c.overdue ? <b className="text-rose-600">เลยกำหนดแล้ว</b> : <span className="text-slate-500">(อีก {left} วัน)</span>}</div>
                   : c.billed > 0 ? <div className="text-emerald-700 font-semibold">จ่ายบิลรอบนี้ครบแล้ว ✓ <span className="font-normal text-slate-500">· บิลถัดไปตัดรอบ {shortDate(c.nextStmtDate)}</span></div>
                     : <div className="text-slate-500">ยังไม่มีบิลค้าง · ตัดรอบถัดไป {shortDate(c.nextStmtDate)}</div>}
                 {c.newCycle > 0 && <div className="text-[11px] text-slate-500">รูดเพิ่มหลังตัดรอบ {pmoney(c.newCycle)} (ไปอยู่บิลหน้า)</div>}

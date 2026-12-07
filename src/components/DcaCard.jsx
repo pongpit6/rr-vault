@@ -32,6 +32,7 @@ export default function DcaCard({ onTrade }) {
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <div className="font-semibold">{ammo.name} <b className="num">{pmoney(aBal)}</b>{cap ? <span className="font-normal text-slate-500"> / เพดาน {pmoney(cap, { decimals: false })}</span> : null}</div>
+            {cap ? <div className="text-[10px] text-slate-500" data-testid="ammo-cap-why">เพดาน = {S.ammoCapMonths} × ส่วน DCA ของรายได้ล่าสุด ({pmoney(cap / S.ammoCapMonths, { decimals: false })}) · ตั้งค่าได้ที่ ตั้งค่า → การเงิน</div> : null}
             {cap ? <div className="h-1.5 rounded-full bg-amber-100 mt-1 overflow-hidden"><div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (aBal / cap) * 100)}%` }} /></div> : null}
             <div className="text-[11px] text-slate-500 mt-1">{aBal >= (cap || Infinity) ? 'กระสุนเต็มเพดาน · ส่วนใหม่ไหลเข้า DCA' : 'เก็บไว้ช้อนตอนราคาลงแรง จังหวะไหนให้คุณตัดสินใจเอง'} · ใช้ไปแล้ว {ammoUses} ไม้</div>
           </div>

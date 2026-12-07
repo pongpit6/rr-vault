@@ -17,10 +17,10 @@ export default function FinanceHealth({ onPay, onOpen }) {
   const months = (v) => (fin.unknown ? 'ยังไม่ทราบ' : v >= 99 ? 'เต็ม' : `${v.toFixed(1)} เดือน`)
   const P = fin.P
   const rows = [
-    ['ใช้ได้จริง', m(fin.cash), 'ไม่รวมเงินกันหนี้ สำรอง และลงทุน'],
+    ['เงินใช้ได้', m(fin.cash), 'กระเป๋าประเภทเงินใช้จ่ายเท่านั้น · ไม่รวมสำรอง ลงทุน บัตร ลูกหนี้'],
     ['พร้อมจ่ายหนี้', `${Math.round(fin.debtReady * 100)}%`, fin.gap > 0 ? `ขาด ${m(fin.gap)}` : 'กันครบแล้ว'],
     ['หนี้รวม', m(fin.debts), fin.highDebt.length ? `ดอกสูง ${fin.highDebt.length} ก้อน` : ''],
-    ['อยู่ได้ถ้าไม่มีรายได้', months(fin.runway), 'สำรอง + เงินใช้ได้'],
+    ['อยู่ได้ถ้าไม่มีรายได้', months(fin.runway), 'สำรอง + เงินใช้ได้ ÷ รายจ่ายพื้นฐาน'],
     ['มูลค่าลงทุน', m(fin.invest), fin.nextInvest ? `เป้าถัดไป ${m(fin.nextInvest)}` : 'ผ่าน 1 ล้านแล้ว'],
     ['ทรัพย์สินสุทธิ', m(fin.net), fin.receivable > 0 ? `รวมเงินรอคืน ${m(fin.receivable)}` : ''],
   ]
@@ -35,6 +35,11 @@ export default function FinanceHealth({ onPay, onOpen }) {
         <div className="flex items-center text-xs"><PxIcon name="fin_vault" size={18} className="mr-1" /><span className="flex-1">เงินสำรองฉุกเฉิน <b>{months(fin.months)}</b> / เป้า {fin.target} เดือน</span><b className="num">{m(fin.emergency)}</b></div>
         <Bar v={fin.emergencyPct} color="#16a34a" />
         <div className="text-[10px] text-slate-500 mt-0.5">{!fin.emergencyWallets.length ? 'ยังไม่มีกระเป๋าสำรองฉุกเฉิน · สร้างได้ที่หน้ากระเป๋า' : fin.nextStep ? `ขั้นถัดไป ${fin.nextStep} เดือน = ${m(fin.monthly * fin.nextStep)}` : 'ครบทุกขั้นแล้ว'} · เงินเข้าครั้งหน้าแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}% (หลังกันหนี้)</div>
+      </div>
+      <div className="rounded-xl bg-slate-900/[.03] px-2.5 py-2 text-[10px] text-slate-600 space-y-0.5" data-testid="fh-why">
+        <div><b>ทำไม Phase {P.n}:</b> {fin.unknown ? 'ยังไม่มีประวัติรายจ่าย จึงยังอยู่ Phase 1' : `เงินสำรองพอใช้ ${fin.months.toFixed(1)} เดือน`} (เกณฑ์: ต่ำกว่า 1 เดือน = 1 · 1–3 = 2 · 3–{fin.target} = 3 · ครบ {fin.target} = 4){!fin.unknown && P.n < 4 ? ` · ขึ้น Phase ${P.n + 1} เมื่อถึง ${[1, 3, fin.target][P.n - 1]} เดือน (ต้องมีสำรองอีก ${m(Math.max(0, [1, 3, fin.target][P.n - 1] * fin.monthly - fin.months * fin.monthly))})` : ''}</div>
+        <div><b>รายจ่ายพื้นฐาน:</b> {m(fin.monthly)}/เดือน = รายจ่ายจำเป็น {m(fin.essMonthly)} {fin.paceMonths ? `(เฉลี่ย ${fin.paceMonths} เดือนเต็มล่าสุด)` : '(ประมาณจากเดือนนี้ ยังไม่มีเดือนเต็ม)'}{fin.debtMonthly ? ` + ค่างวด ${m(fin.debtMonthly)}` : ''}</div>
+        <div><b>อิสรภาพทางการเงิน:</b> มูลค่าลงทุน {m(fin.invest)} ÷ เป้า (รายจ่ายรวมทุกหมวด {m(fin.spendMonthly)}/เดือน × 12 × {fin.S.fiMult})</div>
       </div>
       <div>
         <div className="flex items-center text-xs"><PxIcon name="fin_key" size={18} className="mr-1" /><span className="flex-1">สู่อิสรภาพทางการเงิน <b>{Math.round(fin.fiPct * 100)}%</b></span><span className="num text-slate-500">{m(fin.invest)} / {m(fin.fiTarget)}</span></div>

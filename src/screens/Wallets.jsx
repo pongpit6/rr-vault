@@ -70,6 +70,7 @@ export default function Wallets({ onEdit, go }) {
                 <span className="text-slate-500">{g.title}</span>
                 <Money value={g.title === 'หนี้สิน' ? -summary.debts : summary.assets} className="text-slate-600" />
               </div>
+              {g.title === 'สินทรัพย์' && <div className="px-1 -mt-1 mb-2 text-[11px] text-slate-500" data-testid="cash-legend">“เงินใช้ได้” ในหน้าแรกนับเฉพาะกระเป๋าประเภทเงินใช้จ่าย · ไม่นับ: กระเป๋าสำรองฉุกเฉิน กระเป๋าลงทุนและกระสุน ลูกหนี้ (เงินรอคืน) และวงเงินบัตร</div>}
               <div className="card divide-y divide-slate-100">
                 {g.items.map((a) => {
                   const b = balances[a.id] || 0
