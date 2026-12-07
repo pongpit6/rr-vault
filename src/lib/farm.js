@@ -3,8 +3,9 @@
 import { isNight, isFullMoon, NIGHT } from './timeOfDay'
 import { CARD_DROP, GLOW_CARD, addCard } from './cards'
 import { glowBoosted } from './rarity'
-import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, monPower, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP } from './farmData'
+import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP } from './farmData'
 import { addDays } from './habits'
+import { partyPower, winChance, mapWinRate, coreWinChance, raidWinChance, comebackReach, nightPower, CORE_POW, CORE_FATIGUE } from './power'
 import { dropEquip } from './equip'
 
 /* ---------------- energy: real discipline is the fuel ---------------- */
@@ -36,7 +37,7 @@ export const TREE = [
   { id: 'bless', member: 'healer', name: 'พรคุ้มครอง', icon: 'sk_shield', kind: 'steady', text: (r) => `แพ้แล้วมีโอกาสลุกขึ้นสู้ใหม่ ${r * 6}%` },
   { id: 'revive', member: 'healer', name: 'แสงฟื้นฟู', icon: 'sk_heal', kind: 'chance', mana: 1, chance: (r) => r * 0.1, text: (r) => `ตอนกำลังจะแพ้ โอกาส ${r * 10}% พลิกเป็นชนะ` },
   { id: 'arcane', member: 'mage', name: 'พลังเวท', icon: 'sk_fireball', kind: 'steady', text: (r) => `พลังทีม +${r * 4}%` },
-  { id: 'meteor', member: 'mage', name: 'อุกกาบาต', icon: 'sk_meteor', kind: 'chance', mana: 2, chance: (r) => r * 0.15, text: (r) => `เจอหัวหน้า/บอส โอกาส ${r * 15}% ชนะแน่นอน + ของประจำตัวเพิ่ม 1` },
+  { id: 'meteor', member: 'mage', name: 'อุกกาบาต', icon: 'sk_meteor', kind: 'chance', mana: 2, chance: (r) => r * 0.15, text: (r) => `เจอหัวหน้า/บอส โอกาส ${r * 15}% ชนะแน่นอน + ของประจำตัวเพิ่ม 1 (ผู้พิทักษ์แกนผลึกและอารันกันอุกกาบาตได้)` },
   { id: 'eye', member: 'ranger', name: 'สายตาพราน', icon: 'sk_eagle', kind: 'steady', text: (r) => `โอกาสดรอปวัสดุ +${r * 4}%` },
   { id: 'hawk', member: 'ranger', name: 'ตาเหยี่ยว', icon: 'sk_arrow', kind: 'chance', mana: 1, chance: (r) => r * 0.06, text: (r) => `โอกาส ${r * 6}% ได้วัสดุเพิ่มอีก 1 ชิ้น` },
 ]
@@ -240,22 +241,11 @@ export function mapUnlocked(map, { level, realmTier }) {
   if (map.unlock.realm && realmTier < map.unlock.realm) return { ok: false, why: `ดินแดน ${['', 'หมู่บ้านเริ่มต้น', 'เมืองการค้า', 'ปราสาทมั่งคั่ง', 'อาณาจักรทองคำ'][map.unlock.realm]} (มูลค่าสุทธิสูงสุดที่เคยทำได้)` }
   return { ok: true }
 }
-export function partyPower({ level, gear = [], party = [], skills = {}, traces = {}, fx = {} }) {
-  const tiers = gear.reduce((s, g) => s + g.tier, 0)
-  const joined = party.filter((p) => p.joined && p.id !== 'knight').length
-  let p = 10 + level * 4 + tiers * 10 + joined * 6
-  const pct = (fx.card?.power || 0) + (skills.blade || 0) * 5 + (party.find((x) => x.id === 'mage')?.joined ? (skills.arcane || 0) * 4 : 0) + (traces.paid ? 10 : 0) + (fx.rl_sword || 0) + (fx.enh?.weapon || 0) + (fx.shadowPower || 0) + (fx.eqPower || 0)
-  return Math.round(p * (1 + pct / 100))
-}
+// party power and win chances: power.js (the central balance engine)
+export { partyPower, winChance, mapWinRate, coreWinChance, CORE_POW, CORE_FATIGUE }
 const rnd = () => Math.random()
-/** chance to beat one monster with this power (relics, enhanced armor and shadows help) */
-export function winChance(power0, mon, fx = {}) {
-  const power = power0 * (1 + (fx.mastery?.[mon.id]?.power || 0) / 100) // hunting mastery of this monster (npcQuest.js)
-  const mp = monPower(mon) * (1 - (fx.card?.weaken || 0) / 100) // snow cards weaken monsters
-  return Math.max(0.05, Math.min(0.97, 0.5 + (power - mp) / (2 * mp) + ((fx.rl_shield || 0) + (fx.enh?.armor || 0) + (fx.shadowGuard || 0) + (fx.eqWin || 0) + (mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0)) / 100))
-}
-/** average win rate against a map's everyday monsters */
-export const mapWinRate = (map, power, fx) => { const n = normalsOf(map); return n.reduce((s, m) => s + winChance(power, m, fx), 0) / n.length }
+/** the Bangkok calendar day of a time, YYYY-MM-DD (Aran's once-a-day fight resets at midnight Thai time, like the tarot draw) */
+export const dayKey = (at = Date.now()) => new Date(new Date(at).getTime() + 7 * 3600e3).toISOString().slice(0, 10)
 /** the maps the idle party hunts in, by mode (falls back to the easiest open map) */
 export function huntMaps(f, { level, realmTier, power, fx }) {
   const open = MAPS.filter((m) => mapUnlocked(m, { level, realmTier }).ok)
@@ -301,7 +291,7 @@ function comeback(f, kit, once = null) {
  */
 export const BOSS_COMEBACK = 1 // rolls allowed against the last bosses
 function bossComeback(kit, power, mon) {
-  const { rank, proc, procs, used } = kit, reach = Math.min(1, power / monPower(mon)) // a weaker party gets up less often
+  const { rank, proc, procs, used } = kit, reach = comebackReach(power, mon) // a weaker party gets up less often
   if (rank('revive')) return proc('revive') && rnd() < reach
   if (rank('bless') && rnd() < rank('bless') * 0.06 * reach) { procs.push('พรคุ้มครอง'); used.push('bless'); return true }
   return false
@@ -355,7 +345,7 @@ export function fight(f, day, ctx, mapId = f.map) {
   // night hunt (19:00-05:00): monsters 10% tougher, rare drops ×1.5; some glow (trophies ×2); a full moon doubles both bonuses
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   const glow = night && rnd() < NIGHT.glow * nm * (1 + (cf.glow || 0) / 100)
-  let win = rnd() < winChance(night ? ctx.power / NIGHT.monPow : ctx.power, mon, fx)
+  let win = rnd() < winChance(night ? nightPower(ctx.power) : ctx.power, mon, fx)
   let meteor = false
   if (mon.kind !== 'normal' && proc('meteor')) { win = true; meteor = true }
   if (!win && comeback(f, kit)) win = true
@@ -376,8 +366,6 @@ export const CORE_ELITE = 0.12 // chance the crystal shard knight leads a pack
 export const ARAN_COST = 5 // stamina for the story fight with Aran (once a day)
 export const PACK_ODDS = [[2, 0.55], [3, 0.3], [4, 0.12], [5, 0.03]]
 export const PACK_KIND = [['normal', 0.87], ['elite', 0.1], ['boss', 0.03]]
-export const CORE_POW = 2 // every monster here is twice as strong
-export const CORE_FATIGUE = 0.08 // the party loses this much power for each monster already beaten in the pack
 /** average win chance against the first monster of a pack (all 120 equally likely by kind) */
 export function coreWinRate(power, fx) {
   let t = 0, w = 0
@@ -394,7 +382,7 @@ export function fightAran(f, day, ctx) {
   let win = rnd() < winChance(ctx.power, mon, kit.fx), meteor = false // อารันกันเวทอุกกาบาตด้วยแผ่นผลึก (no meteor)
   if (!win && bossComeback(kit, ctx.power, mon)) win = true
   potionTick(f, kit)
-  f.core = { ...(f.core || {}), aranTries: (f.core?.aranTries || 0) + 1, aranDay: at.toISOString().slice(0, 10) }
+  f.core = { ...(f.core || {}), aranTries: (f.core?.aranTries || 0) + 1, aranDay: dayKey(at) }
   let loot = { drops: {} }
   if (win) { f.core.aranWins = (f.core.aranWins || 0) + 1; f.kills.core = (f.kills.core || 0) + 1; loot = lootFor(f, mon, CORE_MAP, kit, ctx, { glow: true, night, nm: 1, meteor }) }
   return { mon: 'aran', map: 'core', src: 'core', win, drops: loot.drops, note: kit.procs.join(' · '), skills: [...kit.used], glow: true, story: true, pack: { id: `aran${f.runs}`, ids: ['aran'], i: 0 } }
@@ -422,8 +410,6 @@ function rollMixed() {
   }
   return ids
 }
-/** win chance against one core monster (×CORE_POW, after `beaten` monsters of the same pack) */
-export const coreWinChance = (power, mon, fx, beaten = 0) => winChance(power * Math.max(0.5, 1 - CORE_FATIGUE * beaten) / (mon.map === 'core' ? 1 : CORE_POW), mon, fx) // the core's own monsters are already at full strength
 /**
  * Fight a whole pack, one monster after another, while stamina lasts (spend() takes 1 stamina or returns false).
  * Lost in the middle: the party falls back and keeps what it already won. Meteor (vs elite/boss) and each comeback
@@ -438,8 +424,8 @@ export function fightPack(f, day, ctx, spend, ids = rollPack(f)) {
     const mon = MON_BY_ID[ids[i]], src = MAP_BY_ID[mon.map] // materials from its home (the core's own monsters: core materials)
     kit.procs.length = 0; kit.used.length = 0
     let win = rnd() < coreWinChance(ctx.power, mon, kit.fx, i), meteor = false
-    const last = mon.id === 'core_warden'
-    if (mon.kind !== 'normal' && !once.meteor && kit.proc('meteor')) { win = true; meteor = true; once.meteor = true }
+    const last = mon.id === 'core_warden' // the Warden shields itself from meteors (like Aran): its fight is decided by power and one comeback roll
+    if (!last && mon.kind !== 'normal' && !once.meteor && kit.proc('meteor')) { win = true; meteor = true; once.meteor = true }
     if (!win && (last ? bossComeback(kit, ctx.power, mon) : comeback(f, kit, once))) win = true // the Warden: one roll only (Luna), no potions
     potionTick(f, kit)
     let loot = { drops: {}, card: null, glowCard: null }
@@ -463,7 +449,7 @@ export function defendRaid(f, raid, ctx) {
   const guard = ctx.power * (0.7 + (ctx.towerLv || 0) * 0.1) * (1 + (ctx.fx?.shadowRaid || 0) / 100)
   for (let i = 0; i < raid.size; i++) {
     const mon = rnd() < 0.08 ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
-    const mp = monPower(mon), win = rnd() < Math.max(0.05, Math.min(0.95, 0.5 + (guard - mp) / (2 * mp)))
+    const win = rnd() < raidWinChance(guard, mon)
     res.mons.push(mon.id)
     if (!win) continue
     res.won++
