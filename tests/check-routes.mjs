@@ -8,7 +8,7 @@ try {
   const R = await s.ssrLoadModule('/src/lib/gameRoutes.js')
   const real = (r) => R.GAME_TABS.includes(r.tab) && R.GAME_SUBS[r.tab].some(([k]) => k === r.sub)
   ok(R.GAME_TABS.length === 7 && R.GAME_TABS[0] === 'status', '7 tabs, ภาพรวม first')
-  ok(Object.values(R.GAME_SUBS).reduce((t, x) => t + x.length, 0) === 31, 'sub-tab count')
+  ok(Object.values(R.GAME_SUBS).reduce((t, x) => t + x.length, 0) === 32, 'sub-tab count')
   ok(R.TAB_LABEL.status === 'ภาพรวม', 'status label')
   const cases = [
     [[undefined, {}], { tab: 'status', sub: 'today' }],

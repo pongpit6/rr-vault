@@ -192,6 +192,7 @@ export function CampCard({ rpg }) {
         {!c.on && <span>เสบียง <b className="num">{c.sup || 0}</b>/{c.cap}</span>}
         <span>อาหาร <b className="num">{c.meals}</b> จาน (พลัง +{c.mealPct}% ต่อการล่า)</span>
       </div>
+      <div className="text-[11px] px-inner px-2 py-1" data-testid="stamina-order">ลำดับใช้พลังกายตอนล่า: ① วันนี้ <b>{rpg.staminaDaily ?? 0}</b> → ② เสบียงแคมป์ <b>{c.sup || 0}</b> → ③ สะสมรายชั่วโมง <b>{rpg.staminaBank ?? 0}</b> · รวม {rpg.staminaLeft ?? 0} · มานาวันนี้เหลือ {rpg.manaLeft ?? 0}</div>
       {c.away && <div className="text-[11px] px-inner p-2">ระหว่างไม่อยู่ ทำงาน {c.away.n} ครั้ง · ได้ {Object.entries(c.away.got).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || '-'}</div>}
       <div className="space-y-1" data-testid="camp-work">
         <div className="text-[11px] font-semibold">ใครทำอะไร {!c.on && <span className="font-normal text-slate-500">(ทำงานเฉพาะตอนตั้งแคมป์)</span>}</div>

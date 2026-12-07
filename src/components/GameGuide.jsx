@@ -24,6 +24,14 @@ import { X, Search } from 'lucide-react'
 import { GAME_TABS, GAME_SUBS, TAB_LABEL } from '../lib/gameRoutes'
 import { basePower, SOFT_FULL, SOFT_REST } from '../lib/power'
 import { CONTRACT_SIZES } from '../lib/contracts'
+import { itemName, TREE_BY_ID } from '../lib/farm'
+import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
+import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
+import { HUNT_BUDGET, HUNT_MEDAL, SPAR, SPAR_PAID, CHAMPION, BP_MANA, BP_MEDAL, SCOUT_USES, SCOUT_PER } from '../lib/minigames'
+import { POLICIES, REQUEST_QTY, REQUEST_MARKUP, ROUTE_XP } from '../lib/weekly'
+import { PROJECTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL } from '../lib/legacy'
+import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText, FRONT_SLOTS, FRONT_PCT } from '../lib/drill'
+import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
 
@@ -159,7 +167,7 @@ export const GUIDE = [
       <P>จ้าง NPC เพียงครั้งเดียว ระบบจะจ่ายค่าแรงรายวันเมื่อกดเก็บรายได้ หาก FIAT ไม่พอจะข้ามการจ่ายครั้งนั้น แต่ NPC ยังทำงาน · อัปขั้นได้ถึง {NPC_MAX_LV} ด้วยของประจำตัวจากมอนสเตอร์ + วัสดุ + FIAT</P>
       <Tbl head={['NPC', 'ค่าจ้าง', 'ค่าแรง/วัน', 'ผล']} rows={NPCS.map((x) => [x.name, x.cost[1] ? `${x.cost[1]} GOLD` : `${x.cost[0]} FIAT`, x.wage, x.perkText])} />
     </> },
-    { id: 'exchange', h: 'แลกเงินและเงินเฟ้อ', kw: 'exchange gold xau เงินเฟ้อ ราคาทอง', body: () => <Ul items={['เรต = ราคาทองโลกจริง (XAUUSD) ÷ 8 จำกัด 300–900 FIAT ต่อ 1 GOLD', `แลกได้สัปดาห์ละ ${EXCHANGE_WEEKLY} GOLD`, 'เรตต่ำกว่าค่าเฉลี่ย 30 วัน = ใช้ FIAT น้อยลงต่อ 1 GOLD (ชี้กราฟในการ์ดแลกเงินเพื่อดูรายวัน)', `เงินเฟ้อ FIAT +${INFLATION * 100}%/เดือน สูงสุด +${Math.round((INFLATION_CAP - 1) * 100)}% · ถ้าตั้งใจซื้ออะไรด้วย FIAT ซื้อก่อนวันขึ้นราคาถูกกว่า`]} /> },
+    { id: 'exchange', h: 'แลกเงินและเงินเฟ้อ', kw: 'exchange gold xau เงินเฟ้อ ราคาทอง', body: () => <Ul items={['เรต = ราคาทองโลกจริง (XAUUSD) ÷ 8 จำกัด 300–900 FIAT ต่อ 1 GOLD', `แลกได้สัปดาห์ละ ${EXCHANGE_WEEKLY} GOLD`, 'ประวัติการได้และใช้ FIAT/GOLD ดูได้ที่ ภาพรวม → เศรษฐกิจ แยกตามเดือนและหมวด รายการเก่าเกิน 300 รายการรวมเป็นยอดรายเดือน ยอดไม่หาย', 'ถ้ารายได้ที่เคยได้ถูกยกเลิกหลังใช้ไปแล้ว (เช่น ลบรายการ) ยอดจะแสดง 0 และขึ้นว่า “ติดค้าง” รายได้ถัดไปหักคืนให้เอง ไม่ต้องทำอะไร', 'เรตต่ำกว่าค่าเฉลี่ย 30 วัน = ใช้ FIAT น้อยลงต่อ 1 GOLD (ชี้กราฟในการ์ดแลกเงินเพื่อดูรายวัน)', `เงินเฟ้อ FIAT +${INFLATION * 100}%/เดือน สูงสุด +${Math.round((INFLATION_CAP - 1) * 100)}% · ถ้าตั้งใจซื้ออะไรด้วย FIAT ซื้อก่อนวันขึ้นราคาถูกกว่า`]} /> },
   ] },
   { id: 'boss', title: 'บอสและเควส', icon: 'em_dragon', sections: [
     { id: 'debt', h: 'บอสหนี้', kw: 'หนี้ บัตรเครดิต มังกร โกเลม จ่ายหนี้', body: () => <Ul items={['HP ของบอสคือยอดหนี้จริง เมื่อบันทึก "ชำระหนี้" HP จะลดลงอัตโนมัติ ไม่ต้องกดโจมตีในเกม', 'มังกรบัตรเครดิต: HP = ยอดค้างในบัตรทั้งหมด เมื่อรูดบัตรเพิ่ม HP จะฟื้นขึ้น และเมื่อเลยกำหนดชำระบอสจะเข้าสู่ภาวะคลั่ง', 'โกเลมผ่อนผ่านบัตร: ระบบตัดงวดเข้าบิลบัตรให้เองทุกวันตัดรอบ คุณแค่จ่ายบิลบัตร', 'การ์ด "หนี้ที่ต้องจ่ายเดือนนี้" บอกยอดบิล วันครบกำหนด และสถานะ']} /> },
@@ -196,6 +204,44 @@ export const GUIDE = [
       <P>บัฟการล่ารายวันคำนวณจากคะแนนของแต่ละด้าน (30 วันล่าสุด) × ค่าสูงสุดของบัฟนั้น</P>
       <Tbl head={['ด้าน', 'มาจาก', 'บัฟสูงสุด']} rows={AREAS.map((a) => [a.name, a.parts.map((x) => PART_NAME[x] || x).join(', '), LIFE_BUFF[a.id]?.what(LIFE_BUFF[a.id].max)])} />
     </> },
+    { id: 'services', h: 'บริการเมือง: โรงฝึก คัดลอกคัมภีร์ คณะสำรวจ งานฉลอง', kw: 'บริการ โรงฝึก ฝึก คัดลอก คัมภีร์ หน้าคัมภีร์ หมึก สำรวจ คณะสำรวจ งานฉลอง เทศกาล ความสุข เพดาน', body: () => <Ul items={[
+      `อยู่ที่ เมือง → NPC · โบนัสต่อสู้จากระบบใหม่ทั้งหมดรวมกันไม่เกิน พลัง +${V2_CAP.power}% โอกาสชนะ +${V2_CAP.win} แต้ม มานา +${V2_CAP.mana} วัสดุ +${V2_CAP.mat}% และไม่เพิ่มเรทการ์ด อุปกรณ์ หรือเศษทอง`,
+      `โรงฝึก ${TRAIN_DAYS} วัน พื้นฐาน ${TRAIN_PRICE.basic} / ขั้นสูง ${TRAIN_PRICE.adv} FIAT ฝึกได้ทีละ 1 วิชา: ${Object.values(TRAIN).map((t) => `${t.name} ${t.text(t.v[0])}`).join(' · ')} (ขั้นสูงได้ 1.5 เท่า)`,
+      `ห้องคัดลอกคัมภีร์: ${SCRIBE.map((r) => `${r.name} ${r.fiat} FIAT + ${Object.entries(r.need).map(([k, v]) => `${itemName(k)} ${v}`).join(' ')} (สัปดาห์ละ ${r.week})`).join(' · ')}`,
+      `คณะสำรวจ ${EXPEDITION.fiat} FIAT กลับใน ${EXPEDITION.days} วันพร้อมวัสดุทั่วไปที่เลือก ${EXPEDITION.qty} ชิ้นจากแผนที่ที่ไปได้ ส่งได้ทีละคณะ`,
+      `${Object.values(EVENTS).map((e) => `${e.name} ${e.fiat.toLocaleString()} FIAT ความสุข +${e.happy} ${e.days} วัน`).join(' · ')} สองงานไม่ซ้อนกัน ความสุขเกิน 100 ไม่เพิ่มรายได้เมือง`,
+    ]} /> },
+    { id: 'mastery', h: 'Skill Mastery, Academy และงานวิจัยสายพันธุ์', kw: 'mastery มาสเตอรี่ grand master academy อคาเดมี วิชา สกิลประสาน วิจัย research แต้มสกิล ล้น', body: () => <Ul items={[
+      `Skill Mastery: สกิลที่ถึง Rank 5 เรียนต่อได้ 2 สาย สายละ 3 ขั้น ใช้แต้ม ${MASTERY_COST.slice(1).join('/')} (ใช้แต้มของสมาชิกก่อน แล้วค่อยใช้แต้มอิสระ) และต้องเลเวลของสมาชิก ${MASTERY_LV.slice(1).join('/')} · เรียนได้ทั้ง 2 สาย ใช้งานทีละสาย สลับฟรี · ขั้น I/II ได้ 1/3 และ 2/3 ของขั้น III · ครบ 2 สายขั้น III = Grand Master (ฉายา ไม่เพิ่มพลัง)`,
+      ...Object.entries(SKILL_MASTERY).map(([id, m]) => `${TREE_BY_ID[id].name}: ${m.a.name} ${m.a.what} +${m.a.v}${m.a.unit} / ${m.b.name} ${m.b.what} +${m.b.v}${m.b.unit} (ขั้น III)`),
+      `Academy (ปาร์ตี้ → สกิล): เรียนด้วยแต้มสกิลอิสระ + FIAT ใช้งานได้วิชาขั้นสูง 1 และสกิลประสาน 1 · ${ACADEMY.map((c) => `${c.name} ${c.sp} แต้ม ${c.fiat.toLocaleString()} FIAT (${c.what})`).join(' · ')}`,
+      `งานวิจัยสายพันธุ์ (สมุดภาพ → มอนสเตอร์): ขั้น 1/2/3 ใช้ ${RESEARCH_COST.slice(1).map((c) => `${c.fiat.toLocaleString()} FIAT + ของประจำตัว ${c.trophy}`).join(' / ')} และต้องล่าตัวนั้นครบ (ทั่วไป ${RESEARCH_GATE.normal.join('/')}, หัวหน้า ${RESEARCH_GATE.elite.join('/')}, บอส ${RESEARCH_GATE.boss.join('/')}) · ขั้น 2 ชนะตัวนั้น +1 แต้ม ขั้น 3 +2 แต้มและ EXP +5%`,
+      `ทุกอย่างรวมกับโรงฝึกอยู่ใต้เพดานเดียว: พลัง +${V2_CAP.power}% ชนะทั่วไป +${V2_CAP.win} ชนะตามประเภท (มอนเร็ว เกราะหนา สายเวท หัวหน้า/บอส วิจัย) รวมไม่เกิน +${V2_CAP.kind} ต่อมอนหนึ่งตัว มานา +${V2_CAP.mana} วัสดุ +${V2_CAP.mat}% ของหายาก +${V2_CAP.rare}`,
+    ]} /> },
+    { id: 'drill', h: 'รูน ฝึกเงา และฝึกสัตว์เลี้ยง', kw: 'rune รูน ช่องรูน สลัก ฝึกเงา ทหารเงา ฝึกสัตว์เลี้ยง pet shadow training', body: () => <Ul items={[
+      `รูน (กระเป๋าอุปกรณ์ → แตะของ): ของมหากาพย์มี ${RUNE_SOCKETS[2]} ช่อง ตำนาน ${RUNE_SOCKETS[3]} อมตะ ${RUNE_SOCKETS[4]} · เปิดช่องที่ 1/2/3 ใช้ ${RUNE_OPEN.map((c) => `${c.fiat.toLocaleString()} FIAT + เศษอุปกรณ์ ${c.shards}`).join(' / ')} · เปลี่ยนชนิดรูน ${RUNE_RECARVE.fiat} FIAT + เศษ ${RUNE_RECARVE.shards}`,
+      `ชนิดรูน (ต่อช่อง): ${RUNE_KINDS.map(runeText).join(' · ')} · นับเฉพาะของที่สวมอยู่กับสมาชิกที่ร่วมทีม · ขายหรือย่อยของ รูนหายไปด้วย`,
+      `ฝึกเงา (ปาร์ตี้ → ทหารเงา → แตะตัวที่มี): ขั้น I/II/III ${SHADOW_TRAIN.map((x) => `${x.fiat.toLocaleString()} FIAT + รบ ${x.fights.toLocaleString()} ครั้งตอนออกรบ`).join(' / ')} · ได้โบนัสตามความถนัดของตัวนั้น (เช่น ${tierText('power', 3)} หรือ ${tierText('win', 3)} ที่ขั้น III) · นับ ${SHADOW_TRAIN_ACTIVE} ตัวแรกที่ฝึกแล้วและออกรบอยู่`,
+      `แนวหน้าป้องกันเมือง (แตะทหารเงาที่ออกรบ): วางได้ ${FRONT_SLOTS} ตัว ตัวที่ถนัดต่อสู้ (พลังทีม กันแพ้ หัวหน้า/บอส ป้องกันเมือง) ช่วยป้องกันเมืองตอนถูกบุก +${FRONT_PCT}% ต่อตัว`,
+      `ฝึกสัตว์เลี้ยง (ตัวละคร → สัตว์เลี้ยง): ขั้น I/II/III ${PET_TRAIN.map((x) => `${x.toLocaleString()} FIAT`).join(' / ')} · เสริมความถนัดของตัวนั้น (เช่น หมูออมสิน ${tierText('stamina', 3)}) · นับตอนตัวนั้นเดินตามปาร์ตี้`,
+      `ทั้งหมดรวมกับโรงฝึก Mastery และ Academy อยู่ใต้เพดานเดียว: พลัง +${V2_CAP.power}% ชนะ +${V2_CAP.win} แต้ม EXP +${V2_CAP.xp}% มานา +${V2_CAP.mana} พลังกาย +${V2_CAP.stamina} วัสดุ +${V2_CAP.mat}% ของหายาก +${V2_CAP.rare}% ฟันฟรี +${V2_CAP.free}% · ไม่เปลี่ยนอัตราดรอปการ์ด อุปกรณ์ หรือเศษทอง`,
+    ]} /> },
+    { id: 'legacy', h: 'โครงการเมือง ของสะสม GOLD และงานวิจัยมรดก', kw: 'โครงการเมือง หอจดหมายเหตุ สถาบัน หอเกียรติยศ พิพิธภัณฑ์ มหาวิหาร ของสะสม gold legacy มรดก ฉายา', body: () => <Ul items={[
+      `โครงการเมือง (เมือง → อาคาร) สร้างครั้งเดียว ไม่บังคับ: ${PROJECTS.map((p) => `${p.name} ระดับเมือง ${p.land}+ ${p.fiat.toLocaleString()} FIAT — ${p.what}`).join(' · ')}`,
+      `ของสะสม GOLD (สะสม → ความสำเร็จ) ไม่เพิ่มพลัง: ${GOLD_ITEMS.map((x) => `${x.name} ${x.gold}`).join(' · ')} GOLD`,
+      `งานวิจัยมรดก (ปาร์ตี้ → สกิล): สมทบแต้มสกิลอิสระได้สัปดาห์ละ ${LEGACY_WEEK} แต้ม · ${LEGACY_TIERS.map((t) => `${t.name} ${t.sp} = ${t.reward}`).join(' · ')} · หลังจากนั้นทุก ${LEGACY_ETERNAL} แต้มได้เกียรติประวัติ Eternal · ไม่คืน FIAT GOLD หรือพลัง`,
+    ]} /> },
+    { id: 'weekly', h: 'กิจกรรมรายสัปดาห์: นโยบายเมือง คำขอพ่อค้า เส้นทางนำโชค', kw: 'นโยบาย policy คำขอพ่อค้า request เส้นทางนำโชค route รายสัปดาห์', body: () => <Ul items={[
+      `นโยบายเมือง (เมือง → ภาพรวมเมือง) เลือกฟรีสัปดาห์ละ 1 ข้อ เปลี่ยนได้ เริ่มใหม่ทุกวันจันทร์: ${POLICIES.map((p) => `${p.name} — ${p.what}`).join(' · ')}`,
+      `คำขอพ่อค้า (ตลาด → กระเป๋า) 3 รายการต่อสัปดาห์ เหมือนกันทุกเครื่อง: วัสดุทั่วไป ${REQUEST_QTY[0]} · ของประจำตัวมอนสเตอร์จากแผนที่ที่ไปได้ ${REQUEST_QTY[1]} · วัสดุทั่วไป ${REQUEST_QTY[2]} ชิ้น ได้ราคาขาย +${Math.round((REQUEST_MARKUP - 1) * 100)}% และหมึก / คริสตัลเวท / หน้าคัมภีร์ อย่างละ 1 · ไม่เคยขอของหายาก เศษทอง หรือดาว`,
+      `เส้นทางนำโชค (ผจญภัย → ออกล่า): ทุกสัปดาห์มีแผนที่ 1 แห่งที่ล่าแล้วได้ EXP +${ROUTE_XP}% รวมกับระบบใหม่อื่นไม่เกิน +${V2_CAP.xp}%`,
+    ]} /> },
+    { id: 'games', h: 'กิจกรรม: ล่าสมบัติ บอสประจำเดือน ลานประลอง สัตว์เลี้ยงสำรวจ', kw: 'กิจกรรม มินิเกม บอสประจำเดือน เฟส สัตว์เลี้ยงสำรวจ scout ล่าสมบัติ treasure เบาะแส ผู้ต้องสงสัย ลานประลอง spar ประลอง บุก ตั้งรับ รวมสมาธิ', body: () => <Ul items={[
+      `ล่าสมบัติ (เควสต์ → กิจกรรม): สัปดาห์ละ 1 คดี มอนสเตอร์ 1 ใน ${8} ตัวจากแผนที่ที่ไปได้ซ่อนหีบไว้ เปิดเบาะแสหรือทายผิดใช้งบ 1 จาก ${HUNT_BUDGET} · ${HUNT_MEDAL.map((m) => `เหรียญ${m.name} ใช้ไม่เกิน ${m.max}: ${Object.entries(m.reward).map(([k, v]) => `${itemName(k)} ${v}`).join(' + ')}`).join(' · ')}`,
+      `บอสประจำเดือน: บอส 1 ตัวจากแผนที่ที่ไปได้ 3 เฟส แต่ละเฟสเลือก 2 คำสั่งจากสมาชิกต่างคน ต้องทำดาเมจถึงเกณฑ์และทำเงื่อนไขพิเศษ (ตั้งโล่/รักษา/ขัดจังหวะ/ทำลายเกราะ) มานารวม ${BP_MANA} ไม่มีดวง ลองใหม่ได้ไม่จำกัด · ${BP_MEDAL.map((m) => `เหรียญ${m.name} ใช้มานาไม่เกิน ${m.max}: ${Object.entries(m.reward).map(([k, v]) => `${itemName(k)} ${v}`).join(' + ')}`).join(' · ')} (จ่ายครั้งแรกที่ผ่านในเดือน)`,
+      `สัตว์เลี้ยงสำรวจ: สัปดาห์ละครั้ง เลือกสัตว์เลี้ยง 2 ตัวที่มี เส้นทางมีอุปสรรค 4 จุดจากความถนัดของสัตว์ที่คุณมี แต่ละตัวผ่านได้ ${SCOUT_USES} ครั้ง · ผ่านแต่ละจุดได้วัสดุทั่วไป ${SCOUT_PER} ชิ้น ผ่านครบได้หมึกและคริสตัลเวทอย่างละ 1`,
+      `ลานประลอง: ชนะ 2 ใน 3 กับ ${SPAR.map((x) => `${x.name} (ลีก ${x.league} ท่าทีตรง ~${Math.round(x.acc * 100)}% ชนะได้ ${x.fiat} FIAT)`).join(' · ')} · ได้ FIAT ${SPAR_PAID} ครั้งแรกต่อคนต่อสัปดาห์ · บุกชนะรวมสมาธิ ตั้งรับชนะบุก รวมสมาธิชนะตั้งรับ · ชนะครบทุกลีกได้ฉายา “${CHAMPION}”`,
+    ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>
       <P>โบนัส % จากทุกระบบรวมกันได้เต็มถึง {SOFT_FULL}% ส่วนที่เกินได้ {SOFT_REST * 100}% เช่นรวม 160% ใช้จริง {SOFT_FULL + SOFT_REST * 100}% มอนสเตอร์แผนที่ลึกแกร่งขึ้นตามระดับแผนที่ ({Math.round(MON_TIER_K * 100)}% ต่อระดับ)</P>

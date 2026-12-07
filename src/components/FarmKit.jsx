@@ -1,3 +1,5 @@
+import { MasteryPanel, ResearchBox } from './ProgressionKit'
+import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
 import { useEffect, useState } from 'react'
@@ -204,11 +206,11 @@ export function Hunt({ rpg }) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {MAPS.map((m) => {
             const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier })
-            const on = maps.includes(m), rate = Math.round(mapWinRate(m, rpg.power, fx) * 100)
+            const on = maps.includes(m), rate = Math.round(mapWinRate(m, rpg.power, fx) * 100), pe = Math.round(winChance(rpg.power, eliteOf(m), fx) * 100), pb = Math.round(winChance(rpg.power, bossOf(m), fx) * 100) // W18: normal average vs elite vs boss
             return (
               <button key={m.id} disabled={!u.ok} onClick={() => rpg.setFarm({ map: m.id, mapMode: 'pick' })} className={`px-inner p-2 text-left ${on ? 'ring-2 ring-emerald-500' : ''} ${u.ok ? '' : 'opacity-50'}`} data-testid={`map-${m.id}`}>
                 <div className="text-sm font-semibold"><Emo e={m.emoji} size={16} /> {m.name}</div>
-                <div className="text-[10px] text-slate-500">{u.ok ? `โอกาสชนะ ~${rate}% · ล่าแล้ว ${f.kills[m.id] || 0}` : <><Lock size={10} /> ปลดล็อก: {u.why}</>}</div>
+                <div className="text-[10px] text-slate-500">{u.ok ? <>ชนะเฉลี่ยมอนทั่วไป ~{rate}% · หัวหน้า {pe}% · บอส {pb}%<br />ล่าแล้ว {f.kills[m.id] || 0} (รวมโบนัสที่ใช้อยู่ตอนนี้)</> : <><Lock size={10} /> ปลดล็อก: {u.why}</>}</div>
               </button>
             )
           })}
@@ -682,7 +684,7 @@ export function Dex({ rpg }) {
   const hit = (t) => String(t || '').toLowerCase().includes(query)
   const openMon = (x) => { setItem(null); setOpen(x) }
   const nav = DEX_MAPS.flatMap((m) => m.mons)
-  const monSheet = <MonSheet mon={open} seen={open ? dex[open.id] || 0 : 0} glow={open ? gdex[open.id] || 0 : 0} onClose={() => setOpen(null)} onItem={(k) => { setOpen(null); setItem(k) }}
+  const monSheet = <MonSheet rpg={rpg} mon={open} seen={open ? dex[open.id] || 0 : 0} glow={open ? gdex[open.id] || 0 : 0} onClose={() => setOpen(null)} onItem={(k) => { setOpen(null); setItem(k) }}
     pos={open ? `${MAP_BY_ID[open.map].name} · ตัวที่ ${nav.indexOf(open) + 1}/${nav.length}` : ''}
     onNav={(d) => setOpen((o) => nav[(nav.indexOf(o) + d + nav.length) % nav.length])} />
   const itemSheet = <ItemSheet k={item} rpg={rpg} onClose={() => setItem(null)} onMon={openMon} />
@@ -819,7 +821,7 @@ function MasteryBox({ mon, kills }) {
     </div>
   )
 }
-function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
+function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
   const [form, setForm] = useState('normal')
   useEffect(() => setForm('normal'), [mon?.id])
   if (!mon) return null
@@ -847,6 +849,7 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <MonRadar mon={mon} kills={(seen || 0) + (glow || 0)} glow={g} />
         </div>
         <MonAbility mon={mon} kills={(seen || 0) + (glow || 0)} />
+        {!g && rpg && <ResearchBox mon={mon} rpg={rpg} />}
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
         {g ? <>
           <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div><div className="whitespace-pre-line">{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div></div>
@@ -996,21 +999,23 @@ function SkillRow({ t, rpg }) {
   const short = [[c.pts, pts, 'แต้ม'], [c.page, bag.page || 0, 'คัมภีร์'], [c.ink, bag.ink || 0, 'หมึก'], [c.star, bag.star || 0, 'ดาว']].find(([need, have]) => need && have < need)
   const locked = t.member !== 'knight' && !rpg.party?.find((p) => p.id === t.member)?.joined
   const miss = locked ? 'ยังไม่เข้าทีม' : short ? `ขาด${short[2]} ${short[0] - short[1]}` : ''
-  return (
+  return (<>
     <div className={`px-inner px-2 py-1.5 flex items-center gap-2 ${r < 5 && !miss ? 'ring-2 ring-emerald-400' : ''}`} data-testid={`skill-${t.id}`}>
       <Emo k={t.icon} size={30} />
       <div className="flex-1 min-w-0 text-xs">
         <div className="font-semibold text-sm">{t.name} <span className="text-[10px] font-normal text-slate-500">{t.kind === 'chance' ? `สุ่มทำงาน · ใช้ ${t.mana} มานา` : 'ทำงานตลอด'}</span></div>
         <div className="text-slate-700 leading-tight">{r ? t.text(r) : <><span className="text-slate-400">ขั้น 1: </span>{t.text(1)}</>}</div>
         {r > 0 && r < 5 && <div className="text-[10px] text-slate-400 leading-tight">ขั้น {r + 1}: {t.text(r + 1)}</div>}
-        <div className="flex items-center gap-0.5 mt-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}
+        <div className="flex items-center gap-0.5 mt-1"><span className="text-[10px] font-semibold mr-1" data-testid={`skill-rank-${t.id}`}>Rank {r}/5</span>{[1, 2, 3, 4, 5].map((n) => <span key={n} className={`w-4 h-1.5 ${n <= r ? 'bg-amber-400' : 'bg-slate-200'}`} />)}
           {r < 5 && <span className="ml-1.5 text-[10px] text-slate-500" data-testid={`skill-cost-${t.id}`}>ขั้น {r + 1} ใช้ <span className={pts >= c.pts ? 'text-emerald-700' : 'text-rose-500'}>{c.pts} แต้ม</span>{[['page', c.page], ['ink', c.ink], ['star', c.star]].filter(([, n]) => n).map(([k, n]) => <span key={k}> · <ItemLink k={k} className={(bag[k] || 0) >= n ? 'text-emerald-700' : 'text-rose-500'}>{itemName(k)} {bag[k] || 0}/{n}</ItemLink></span>)}</span>}</div>
+        {r < 5 && <div className="text-[10px] text-slate-500 leading-tight" data-testid={`skill-pts-${t.id}`}>แต้ม{rpg.party?.find((p) => p.id === t.member)?.name || ''} {rpg.memberPts?.[t.member] || 0} · อิสระ {rpg.freePts} · ใช้กับสกิลนี้ได้ {pts}{locked ? ' · ล็อก: สมาชิกยังไม่เข้าทีม' : ''}</div>}
       </div>
       <LoreButton category="skills" id={t.id} title={t.name} art={<Emo k={t.icon} size={56} />} description={r ? t.text(r) : `ขั้น 1: ${t.text(1)}`} icon />
       {r < 5 ? <button className={`px-btn !py-1 !px-2 text-[11px] shrink-0 leading-tight min-w-[64px] justify-center ${miss ? '' : 'ready'}`} disabled={!!miss} data-testid={`skill-up-${t.id}`}
         onClick={() => showToast(rpg.rankUp(t.id) ? `${t.name} ขั้น ${r + 1}` : 'แต้มหรือวัสดุไม่พอ')}>{miss ? miss : 'อัป ✓'}</button> : <span className="text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-400 px-1.5 py-0.5 shrink-0">สูงสุด</span>}
     </div>
-  )
+    {r >= 5 && <MasteryPanel t={t} rpg={rpg} />}
+  </>)
 }
 function LegendCard({ L }) {
   const pct = L.next ? Math.min(1, L.total / L.next) : 1
@@ -1096,6 +1101,7 @@ export function ParallelCard({ rpg }) {
           <div className="flex-1 min-w-0"><div className="font-semibold leading-tight">{p.name} {p.tier > 0 && <span className="text-amber-600">{'★'.repeat(p.tier)}</span>}</div>
             <div className="text-slate-500 text-[10px]">{p.world}</div>
             <div className="text-slate-800">{p.text(p.tier ? p.v : p.vals[0])}</div>
+            <div className="text-[10px] text-slate-500" data-testid={`parallel-path-${p.id}`}>ปริญญาตรี → โท → เอก: {(p.vals || []).map((v) => p.text(v)).join(' → ')}</div>
             <div className="text-[10px] text-slate-400">{p.next ? `${p.tier ? 'ขั้นต่อไป' : 'ปลดเมื่อ'}: ${p.next}` : 'ขั้นสูงสุดแล้ว'}</div></div>
         </div>
       ))}</div>
@@ -1144,14 +1150,16 @@ export function ShadowCard({ rpg }) {
         const has = !!own[x.id], on = worn.includes(x.id)
         return { id: x.id, x, has, on, owned: has, testid: `shadow-${x.id}`, name: x.name,
           art: <div style={{ filter: has ? 'drop-shadow(0 0 3px rgba(124,58,237,.9))' : 'none' }}><Portrait sprite={x.id} size={40} dim={!has} /></div>,
-          badge: has ? <span className="text-violet-700">{on ? 'ออกรบ' : 'มีแล้ว'}</span> : x.deg ? <span className="text-violet-700">ปริญญาตรี</span> : <span className="text-amber-700">{x.gold} GOLD</span> }
+          badge: has ? <span className="text-violet-700">{on ? 'ออกรบ' : 'มีแล้ว'}</span> : x.deg ? <span className="text-violet-700">ปริญญาตรี</span> : <span className="text-amber-700">{x.gold} GOLD + {x.fiat.toLocaleString()}</span> }
       })} detail={({ x, has, on }, close) => (
         <div className="space-y-2">
           <DetailHead art={<div style={{ filter: has ? 'drop-shadow(0 0 4px rgba(124,58,237,.9))' : 'none' }}><Portrait sprite={x.id} size={64} dim={!has} /></div>} lines={[
             <b key="t" className="text-sm">{x.text}</b>, has ? (on ? 'กำลังออกรบ' : 'อยู่ในทีม พักอยู่') : x.deg ? `ได้ฟรีเมื่อได้ปริญญาตรีภาษา${LANG_TH[x.deg]} (ไม่ขาย)` : `ราคา ${x.gold} GOLD + ${x.fiat.toLocaleString()} FIAT`,
           ]} />
           {has ? <button className="px-btn w-full justify-center" onClick={() => { if (!rpg.wearShadow(x.id)) showToast('ช่องเต็มแล้ว'); else close() }}>{on ? 'ให้พัก' : 'ส่งออกรบ'}</button>
-            : !x.deg && <button className="px-btn w-full justify-center" disabled={rpg.gold < x.gold || rpg.fiat < x.fiat} onClick={() => { showToast(rpg.buyShadow(x.id) ? `${x.name} เข้าร่วมทีม` : 'GOLD หรือ FIAT ไม่พอ'); close() }}>ซื้อ {x.gold} GOLD + {x.fiat.toLocaleString()} FIAT</button>}
+            : !x.deg && <button className="px-btn w-full justify-center" disabled={rpg.gold < x.gold || rpg.fiat < x.fiat} onClick={() => { showToast(rpg.buyShadow(x.id) ? `${x.name} เข้าร่วมทีม` : 'GOLD หรือ FIAT ไม่พอ'); close() }}>ซื้อ {x.gold} GOLD + {x.fiat.toLocaleString()} FIAT{(rpg.gold < x.gold || rpg.fiat < x.fiat) ? ` · ขาด ${[rpg.gold < x.gold && `${x.gold - rpg.gold} GOLD`, rpg.fiat < x.fiat && `${(x.fiat - rpg.fiat).toLocaleString()} FIAT`].filter(Boolean).join(' + ')}` : ''}</button>}
+          {has && !x.deg && <ShadowTrainBox rpg={rpg} id={x.id} />}
+          {has && !x.deg && <FrontBox rpg={rpg} id={x.id} />}
           <LoreBlock category="shadows" id={x.id} />
         </div>
       )} />

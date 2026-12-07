@@ -264,10 +264,10 @@ export const LOOT = { trophy: 0.34, mat: 0.29, shard: { normal: 0.0045, elite: 0
 /** skills, mana and procs for one fight (or one pack): proc() rolls a chance skill and spends mana */
 function combatKit(day, ctx) {
   const sk = ctx.skills, fx = ctx.fx, procs = [], used = [], cf = fx.card || {}
-  const manaCap = Math.max(0, (ctx.mana + (fx.eqMana || 0)) * (1 + (cf.mana || 0) / 100) + (STANCE_BY_ID[fx.stance]?.mana || 0)) // mana cards (+ equipment mana lines, ± party stance)
+  const manaCap = Math.max(0, (ctx.mana + (fx.eqMana || 0) + (fx.econMana || 0)) * (1 + (cf.mana || 0) / 100) + (STANCE_BY_ID[fx.stance]?.mana || 0)) // mana cards (+ equipment mana lines, ± party stance)
   const has = (m) => m === 'knight' || ctx.joined.includes(m)
   const rank = (id) => (has(TREE_BY_ID[id].member) ? sk[id] || 0 : 0)
-  const proc = (id) => { const t = TREE_BY_ID[id], r = rank(id); if (!r || day.mana + t.mana > manaCap || rnd() >= t.chance(r) * (1 + ((fx.card?.proc || 0) + (fx.eqProc || 0)) / 100) + (fx.shadowProc || 0) / 100) return false; day.mana += t.mana; procs.push(t.name); used.push(id); return true }
+  const proc = (id) => { const t = TREE_BY_ID[id], r = rank(id); if (!r || day.mana + t.mana > manaCap || rnd() >= t.chance(r) * (1 + ((fx.card?.proc || 0) + (fx.eqProc || 0) + (fx.econProc || 0)) / 100) + (fx.shadowProc || 0) / 100) return false; day.mana += t.mana; procs.push(t.name); used.push(id); return true }
   return { fx, cf, procs, used, rank, proc, day, manaCap }
 }
 /** the comebacks when a fight is lost (revive skill, blessing, second-chance cards, potions); once = which ones were already used */
@@ -310,14 +310,14 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   if (glow) { add(`t:${mon.id}`, glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1); f.glowDex = { ...(f.glowDex || {}), [mon.id]: (f.glowDex?.[mon.id] || 0) + 1 } } // a glowing one always drops its trophy (common ones doubled)
   else if (mon.kind !== 'normal' || rnd() < (LOOT.trophy + (fx.shadowTrophy || 0) / 100) * (1 + (cf.trophyDrop || 0) / 100) * (STANCE_BY_ID[fx.stance]?.loot || 1)) add(`t:${mon.id}`, 1 + (meteor ? 1 : 0))
   // slot 2: materials (a second piece needs luck)
-  const matChance = (STANCE_BY_ID[fx.stance]?.loot || 1) * (1 + ((cf.mat || 0) + (fx.legendMat || 0)) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0) + (fx.eqMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
+  const matChance = (STANCE_BY_ID[fx.stance]?.loot || 1) * (1 + ((cf.mat || 0) + (fx.legendMat || 0) + (fx.econMat || 0)) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0) + (fx.eqMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
   const mat = () => map.mats[Math.floor(rnd() * map.mats.length)]
   // the glow boost applies to common materials only: a rare one picked by a boosted roll is kept 1 time in gm
   const matOk = (k) => gm === 1 || glowBoosted(k) || rnd() < 1 / gm
   if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
   if (proc('hawk')) add(mat(), 1)
   // slot 3: something rare
-  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0) + (fx.eqRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + ((cf.rare || 0) + (fx.legendRare || 0)) / 100)
+  const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0) + (fx.eqRare || 0) + (fx.econRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + ((cf.rare || 0) + (fx.legendRare || 0)) / 100)
   if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
   // gold shards (very rare) and magic crystals for enhancing gear
   if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards

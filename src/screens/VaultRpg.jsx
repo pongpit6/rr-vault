@@ -21,6 +21,10 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
+import { PetTrainBox } from '../components/DrillKit'
+import { MiniGamesTab } from '../components/MiniGamesKit'
+import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
+import { ProjectsCard, GoldCollectCard, LegacyCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
 import TownTab, { Wallet, Price, TownSide, ExchangeBox, goGame } from '../components/TownTab'
@@ -32,6 +36,8 @@ import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet, Hunt, CampSub, Bag, Workshop, ChestsAndBoard, Dex, Story, RelicsCard } from '../components/FarmKit'
 import CardAlbum from '../components/CardAlbum'
+import EconHistory from '../components/EconHistory'
+import { AcademyCard } from '../components/ProgressionKit'
 import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
 import { WorkGrid } from '../components/CampKit'
@@ -150,8 +156,10 @@ export default function VaultRpg({ onAdd, go }) {
             </div>
           )}
           {tab === 'town' && <TownTab rpg={rpg} view={sub} />}
+          {tab === 'town' && sub === 'buildings' && <ProjectsCard rpg={rpg} />}
+          {tab === 'town' && sub === 'over' && <PolicyCard rpg={rpg} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
-            {sub === 'hunt' && <Hunt rpg={rpg} />}
+            {sub === 'hunt' && <><RouteStrip rpg={rpg} /><Hunt rpg={rpg} /></>}
             {sub === 'camp' && <CampSub rpg={rpg} />}
             {sub === 'map' && <MapTab rpg={rpg} privacy={privacy} onPreview={(t) => { setPreview(t === rpg.realm.tier ? null : t); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
             {sub === 'log' && <AdventureLog rpg={rpg} />}
@@ -165,23 +173,24 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopTab rpg={rpg} />}
-            {sub === 'bag' && <Bag rpg={rpg} />}
+            {sub === 'bag' && <div className="space-y-3"><RequestsCard rpg={rpg} /><Bag rpg={rpg} /></div>}
             {sub === 'craft' && <Workshop rpg={rpg} />}
             {sub === 'stall' && <Market rpg={rpg} />}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
           </>}
           {tab === 'quests' && <>
             {sub === 'daily' && <div className="space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
-            {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /></div>}
+            {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
             {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
+            {sub === 'games' && <MiniGamesTab rpg={rpg} />}
           </>}
           {tab === 'collection' && <>
             {sub === 'dex' && <Dex rpg={rpg} />}
             {sub === 'cards' && <CardAlbum rpg={rpg} />}
             {sub === 'museum' && <Museum rpg={rpg} />}
             {sub === 'appearance' && <ShopTab rpg={rpg} only="skin" ownedOnly />}
-            {sub === 'achievements' && <StatusTab rpg={rpg} go={go} view="achievements" />}
+            {sub === 'achievements' && <div className="space-y-3"><StatusTab rpg={rpg} go={go} view="achievements" /><GoldCollectCard rpg={rpg} /></div>}
             {sub === 'story' && <div className="space-y-4"><Story rpg={rpg} /><AlbumCard rpg={rpg} /></div>}
           </>}
           {tab === 'status' && <StatusTab rpg={rpg} go={go} view={sub} />}
@@ -294,6 +303,7 @@ function PetCard({ rpg }) {
           className={`px-inner p-1 flex-1 flex items-center gap-1 justify-center text-[10px] ${v === n ? 'ring-2 ring-amber-400 bg-amber-50 font-bold' : ''}`}>
           <Portrait sprite={`${rpg.pet.sprite}_${n}`} size={28} dim={n > st} />{n > st ? <Lock size={10} /> : n === st ? 'ตอนนี้' : `ร่าง ${n}`}</button>))}</div>
       <div className="text-[11px] mt-1.5" data-testid="pet-stage-perk">ร่าง {v}: <b className={v > st ? 'text-slate-500' : 'text-emerald-700'}>{petPerkOf(rpg.pet.id, v).text}</b>{v > st && <span className="text-slate-400"> · ยังไม่ถึง</span>}</div>
+      <PetTrainBox rpg={rpg} />
       <PetTable rpg={rpg} />
       <LoreBlock key={v} category="petStages" id={`${rpg.pet.id}:${v}`} title={v === st ? 'เรื่องของร่างปัจจุบัน' : `เรื่องของร่าง ${v}${v > st ? ' (ยังไม่ถึง)' : ''}`} />
     </section>
@@ -438,7 +448,7 @@ function GearTiers({ g }) {
 
 /* ---------------- skills ---------------- */
 function SkillsTab({ rpg }) {
-  return <div className="space-y-3"><SkillTree rpg={rpg} /></div>
+  return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /><LegacyCard rpg={rpg} /></div>
 }
 
 /* ---------------- shop ---------------- */
@@ -661,7 +671,7 @@ function StatusTab({ rpg, go, view = 'today' }) {
   const unlocked = rpg.achievements.filter((a) => a.unlockedAt || a.ready).length
   const show = (k) => (view === 'identity' ? ['life', 'me', 'inv'].includes(k) : view === 'achievements' ? k === 'ach' : false)
   if (view === 'today') return <TodayCard rpg={rpg} />
-  if (view === 'economy') return <div className="space-y-4" data-testid="status-economy"><TownTab rpg={rpg} view="econ" /></div>
+  if (view === 'economy') return <div className="space-y-4" data-testid="status-economy"><TownTab rpg={rpg} view="econ" /><EconHistory rpg={rpg} /></div>
   return (
     <div className="space-y-4" data-testid={`status-${view}`}>
       {view === 'identity' && <RankCard rpg={rpg} />}

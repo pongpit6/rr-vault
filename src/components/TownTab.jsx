@@ -1,3 +1,4 @@
+import ServicesKit from './ServicesKit'
 import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
 import ItemGrid, { DetailHead } from './ItemGrid'
@@ -196,6 +197,8 @@ export function TownSide({ rpg }) {
         </div>
         <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => setRes(rpg.collect())}>เก็บ</button>
       </section>
+      {T.incomeParts && T.dailyFiat > 0 && (() => { const P = T.incomeParts, pct = (v) => (v ? ` ${v > 0 ? '+' : ''}${v}%` : '')
+        return <div className="px-inner px-3 py-2 text-[11px] text-slate-600 -mt-2" data-testid="town-income-parts">รายได้ต่อวัน: ฐาน {P.base} × ความสุข ×{P.happyMult.toFixed(2)}{P.landPct ? ` · ระดับเมือง${pct(P.landPct)}` : ''}{P.prosperPct ? ` · ความรุ่งเรือง${pct(P.prosperPct)}` : ''}{P.skinPct ? ` · ชุดสะสม${pct(P.skinPct)}` : ''}{P.lifePct ? ` · ทักษะชีวิต${pct(P.lifePct)}` : ''}{P.policyPct ? ` · นโยบาย${pct(P.policyPct)}` : ''} = <b>{T.dailyFiat}</b>{T.wages ? <> · ค่าจ้าง −{T.wages} · สุทธิ <b>{T.dailyFiat - T.wages}</b></> : null} FIAT</div> })()}
 
       <TownStory rpg={rpg} />
     </>
@@ -293,6 +296,7 @@ export default function TownTab({ rpg, view }) {
       </Section>
 
       </>}
+      {sub === 'npcs' && <ServicesKit rpg={rpg} />}
       {sub === 'npcs' && <>
       <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
         {!T.npcSlots && <div className="text-xs text-slate-500 mb-2">สร้าง <PxIcon name="Beer" size={13} /> โรงเตี๊ยมก่อน เพื่อมีที่พักให้ NPC ที่จ้างมา</div>}

@@ -245,3 +245,10 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 
 /* keyboard focus (navigation V2 step 5): every interactive element shows where the keyboard is, mouse clicks stay clean */
 :where(button, a, summary, select, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--ac-mid, #2563eb); outline-offset: 2px; }
+
+/* W12 (GPT UX review): on touch screens every pixel button gets a 44 px tall touch area without changing how it looks.
+   The extra area is an invisible ::after centred on the button, so compact rows keep their layout. */
+@media (pointer: coarse) {
+  .px-btn, .px-chip, .px-tab { position: relative; }
+  .px-btn::after, .px-chip::after, .px-tab::after { content: ''; position: absolute; left: -3px; right: -3px; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
+}

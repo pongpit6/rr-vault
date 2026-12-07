@@ -7,6 +7,7 @@ import { NIGHT } from '../lib/timeOfDay'
 import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
 
 const POWER_PCT = [
+  ['econ', 'ระบบใหม่: โรงฝึก Mastery Academy รูน ฝึกเงา·สัตว์เลี้ยง · รวมไม่เกิน +15%'],
   ['card', 'การ์ดสะสมและไพ่ยิปซีวันนี้'],
   ['blade', 'สกิลคมดาบวินัย (ฮีโร่)'],
   ['arcane', 'สกิลพลังเวท (ไพร์)'],
@@ -18,6 +19,7 @@ const POWER_PCT = [
   ['stance', 'ท่าทีทีม'],
 ]
 const WIN_PTS = [
+  ['econ', 'ระบบใหม่: โรงฝึก Mastery Academy วิจัย รูน ฝึกเงา·สัตว์เลี้ยง · ทั่วไปไม่เกิน +5 ตามประเภทไม่เกิน +5'],
   ['relic', 'ของติดตัว: โล่ไม้โอ๊ก'],
   ['enh', 'ตีบวกเกราะ (ตราชีวิต)'],
   ['shadow', 'ทหารเงา สัตว์เลี้ยง ร่างคู่ขนาน และสถานะชีวิต'],

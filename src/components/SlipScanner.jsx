@@ -143,6 +143,11 @@ export default function SlipScanner({ open, onClose, shared }) {
         <Button className="w-full" onClick={save}><Check size={18} /> บันทึกทั้งหมด {chosen.length} รายการ</Button>
       )}>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { run(e.target.files); e.target.value = '' }} data-testid="slip-input" />
+      {/* W15: the three steps, current one highlighted */}
+      <div className="flex items-center gap-1 mb-3 text-[11px]" data-testid="slip-steps">{[['1', 'เลือกรูปสลิป'], ['2', 'ตรวจรายการ (ซ้ำหรือข้ามจะบอกเหตุผล)'], ['3', 'กดบันทึก']].map(([n, t], i) => {
+        const cur = rows.length ? (i === 1 || (i === 2 && chosen.length > 0)) : i === 0
+        return <span key={n} className={`flex-1 rounded-lg px-2 py-1 border ${cur ? 'bg-emerald-50 border-emerald-400 font-semibold text-emerald-800' : 'border-slate-200 text-slate-500'}`}>{n}. {t}</span>
+      })}</div>
 
       {!rows.length && !busy && (
         <>

@@ -10,6 +10,11 @@ import { visitorFor } from './festivals'
 import { MON_BY_ID, MAP_BY_ID } from './farmData'
 import { SPECIALS } from './specials'
 import { STATS, PT_MAX, ptsOf } from './combatStats'
+import { shortDate } from './format'
+import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
+import { runeNext, shadowNext, petTier } from './drill'
+import { legacyInfo, legacyTotal } from './legacy'
+import { routeName } from './weekly'
 import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -190,6 +195,41 @@ export function townChats(rpg) {
   { // combat stat points not yet spent (combatStats.js): the hero talks it over with whoever is in town
     const left = (rpg.party || []).filter((p) => p.joined || p.id === 'knight').reduce((t, p) => t + Math.max(0, ptsOf(p.lv || 1) - STATS.reduce((u, k) => u + Math.min(PT_MAX, rpg.farm?.statPts?.[p.id]?.[k] || 0), 0)), 0)
     if (left > 0) add(2, [by('guard', 'merchant')], [[by('guard', 'merchant'), `ทีมท่านยังมีแต้มค่าสถานะต่อสู้ไม่ได้ลง ${left} แต้มนะ`], ['hero', 'อ๋อ ไว้ดูก่อนว่าแผนที่ข้างหน้ามอนแบบไหนเยอะ'], [by('guard', 'merchant'), 'ดีแล้ว เจอพวกเกราะหนาก็ลงปัญญา เจอพวกเกราะบางก็ลงพลังกาย']])
+  }
+  { // Economy V2 town services (services.js): training, expedition back, celebration
+    const tr = trainActive(rpg.farm || {})
+    if (tr) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), `เห็นทีมท่านเข้าโรงฝึก${TRAIN[tr.stat].name}อยู่ ฝึกถึง ${shortDate(tr.until)} ใช่ไหม`], ['hero', 'ใช่ ลองดูว่าช่วยกับแผนที่ข้างหน้าได้แค่ไหน'], [by('guard', 'smith'), 'ฝึกทีละวิชาก็พอ เลือกให้ตรงกับมอนที่เจอบ่อย']])
+    if (rpg.farm?.expedition && expeditionReady(rpg.farm)) add(3, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), 'คณะสำรวจกลับมาแล้ว ของรออยู่ที่บริการเมืองนะ'], ['hero', 'ดีเลย ได้ของที่ขาดพอดี']])
+    else if (rpg.farm?.expedition) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
+    const ready5 = Object.entries(rpg.farm?.skills || {}).filter(([, r]) => r >= 5).map(([id]) => id).filter((id) => !rpg.farm?.mastery?.[id])
+    if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็น Mastery ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])
+    if ((rpg.freePts || 0) >= 25 && (rpg.level || 0) >= 20 && !Object.keys(rpg.farm?.academy?.learnt || {}).length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'ที่ Academy เปิดสอนวิชาขั้นสูงแล้ว แต้มอิสระของท่านพอเรียนสักวิชาแล้วนะ'], ['hero', 'ขอดูก่อนว่าวิชาไหนเข้ากับแผนที่ที่ไป']])
+    // step 3b (drill.js): runes, shadow training, pet training
+    const f3 = rpg.farm || {}, wornU = new Set(Object.values(f3.eq?.worn || {}).flatMap((x) => Object.values(x || {})))
+    const runeFree = (f3.eq?.bag || []).find((it) => wornU.has(it.u) && runeNext(it))
+    if (runeFree && (f3.eq?.shards || 0) >= runeNext(runeFree).shards) add(2, [by('smith')], [['smith', 'อุปกรณ์ชั้นดีที่ท่านใส่อยู่ยังมีช่องรูนว่าง ถ้าเศษพอ ข้าสลักให้ได้นะ'], ['hero', 'ขอคิดก่อนว่าจะสลักพลังหรือดวงดรอปดี'], ['smith', 'เลือกตามแผนที่ที่ไปบ่อยก็ได้ เปลี่ยนทีหลังได้อยู่แล้ว']])
+    const shReady = (f3.shadowWorn || []).find((id) => { const nx = shadowNext(f3, id); return nx && nx.have >= nx.fights && (f3.shadows || {})[id] })
+    if (shReady) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), 'ทหารเงาของท่านรบมามากพอจะฝึกขั้นต่อไปแล้ว ไปดูที่ปาร์ตี้ → ทหารเงาได้เลย'], ['hero', 'ขอบใจที่บอก จะดูว่าตัวไหนคุ้มที่สุด']])
+    if (petTier(f3, rpg.petId) >= 2) add(1, [by('farmer')], [['farmer', 'สัตว์เลี้ยงของท่านว่องไวขึ้นเยอะเลย ฝึกมาดีจริง ๆ'], ['hero', 'มันขยันกว่าข้าอีก']])
+    // step 4 (legacy.js): town projects, GOLD collectibles, legacy research
+    const tw = rpg.town?.town || {}
+    if (tw.projects?.cathedral) add(1, [by('bard', 'farmer')], [[by('bard', 'farmer'), 'แสงจากมหาวิหารแห่งผลึกสวยมากตอนเย็น คนในเมืองชอบไปนั่งดูกัน'], ['hero', 'ข้าก็ชอบ มันเตือนว่าเราสร้างมาไกลแค่ไหน']])
+    else if (tw.projects?.archive) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'หอจดหมายเหตุจดทุกการต่อสู้ของท่านไว้แล้ว อยากรู้สถิติไปดูได้ที่อาคารเลย'], ['hero', 'ขอบใจ จะไปดูว่าล่าอะไรบ่อยที่สุด']])
+    const leg = legacyInfo(legacyTotal(rpg.farm || {}))
+    if (leg.got.length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ได้ยินว่าท่านได้${leg.got[leg.got.length - 1].reward}จากงานวิจัยมรดกแล้ว ยินดีด้วยนะ`], ['hero', 'ค่อย ๆ สะสมไปทีละสัปดาห์น่ะ']])
+    if (Object.keys(rpg.goldCollect || {}).length >= 4) add(1, [by('merchant')], [['merchant', 'ของสะสมทองคำของท่านมากขึ้นทุกที ทั้งเมืองพูดถึงกันเลย'], ['hero', 'เก็บเป็นที่ระลึกน่ะ ไม่ได้ใช้สู้หรอก']])
+    // weekly features (weekly.js)
+    if (!rpg.town?.policy) add(2, [by('banker', 'guard')], [[by('banker', 'guard'), 'สัปดาห์นี้ท่านยังไม่ได้ประกาศนโยบายเมืองเลยนะ จะเน้นค้าขาย งานรื่นเริง เวรยาม หรือทุนการศึกษาดี'], ['hero', 'ขอดูก่อนว่าสัปดาห์นี้เมืองต้องการอะไรที่สุด']])
+    const rqReady = (rpg.weekly?.requests || []).find((r) => !rpg.farm?.requests?.[r.id] && (rpg.farm?.bag?.[r.k] || 0) >= r.qty)
+    if (rqReady) add(2, [by('merchant')], [['merchant', 'ของที่ข้าขอไว้ ท่านมีครบแล้วนี่ ส่งมาได้เลย ข้าให้ราคาดีกว่าร้านนะ'], ['hero', 'ได้เลย เดี๋ยวไปที่ตลาด']])
+    if (rpg.weekly?.route) add(1, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), `คาราวานเล่าว่าสัปดาห์นี้เส้นทาง${routeName(rpg.weekly.week)}ลมส่งดี ใครไปล่าที่นั่นได้ประสบการณ์มากเป็นพิเศษ`], ['hero', 'น่าสนใจ ขอบใจที่บอก']])
+    // small activities (minigames.js)
+    if (rpg.weekly?.hunt && rpg.farm?.thunt?.id !== rpg.weekly.hunt.id) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'มีข่าวลือว่ามอนสเตอร์ตัวหนึ่งแอบซ่อนหีบไว้แถวนี้ ท่านลองสืบดูไหม'], ['hero', 'น่าสนุก ขอไปดูเบาะแสที่กระดานกิจกรรมก่อน']])
+    if (rpg.weekly?.boss && rpg.farm?.bpuzzle?.id !== rpg.weekly.boss.id) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'บอสประจำเดือนนี้มีสามช่วงนะ วางแผนให้ดีก่อนลงมือ ลองกี่ครั้งก็ได้'], ['hero', 'ข้าจะลองจัดคำสั่งของทุกคนให้ลงตัว']])
+    if (rpg.weekly?.scout && rpg.farm?.scout?.id !== rpg.weekly.scout.id) add(1, [by('farmer')], [['farmer', 'สัปดาห์นี้เส้นทางสำรวจเปิดแล้ว ส่งสัตว์เลี้ยงไปเดินดูไหม มันชอบนะ'], ['hero', 'ได้ เดี๋ยวเลือกคู่ที่ถนัดทางนี้']])
+    if (rpg.farm?.spar?.ever && Object.keys(rpg.farm.spar.ever).length) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'ฝีมือประลองของท่านเริ่มเป็นที่พูดถึงแล้วนะ ว่าง ๆ มาซ้อมกันอีก'], ['hero', 'ได้เลย คราวนี้ข้าจะอ่านท่าทีให้ขาดกว่าเดิม']])
+    const ev = eventHappy(rpg.town?.town || {})
+    if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }
   if (S.mage && (rpg.skillPts || 0) > 0) add(2, ['mage'], [['mage', 'ข้าอยากได้อุกกาบาตขั้นต่อไปจัง แต้มสกิลยังเหลือไหม'], ['hero', `เหลือ ${rpg.skillPts} แต้ม เดี๋ยวลงให้`]])
   if ((rpg.chests || []).length) add(3, ['farmer'], [['farmer', `มีหีบวินัยรอท่านอยู่ ${rpg.chests.length} ใบนะ อยู่ในเควสต์ แท็บหีบวินัย`], ['hero', 'เป็นร่องรอยของวันที่ได้ลงมือจริง ๆ เดี๋ยวไปเปิดดู'], ['farmer', 'หีบนี้เงินซื้อไม่ได้ ได้จากความอดทนเท่านั้น']])
