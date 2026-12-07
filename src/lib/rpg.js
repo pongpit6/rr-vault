@@ -976,7 +976,7 @@ export function useRpg() {
     }
     // the story fight with Aran: ARAN_COST stamina, once a day, only when asked for
     if (opt.aran) {
-      const left = Math.max(0, rpg.energy.stamina - day.runs) + bank
+      const left = Math.max(0, rpg.energy.stamina - day.runs) + (f.camp?.sup || 0) + bank // same order as spend(): today's → camp supplies → hourly bank
       if (!aranOpen(f) || f.core?.aranDay === dayKey(nowMs) || left < ARAN_COST) return []
       for (let k = 0; k < ARAN_COST; k++) spend()
       const l = fightAran(f, day, { ...ctx, fx: { ...fx, card: withTarot(baseCard, tarotBuff(fortune, nowMs)) }, at: new Date(nowMs) })
@@ -1177,6 +1177,7 @@ export function useRpg() {
   const rankUp = (id) => {
     const f = F(), r = ((f.skills || {})[id] || 0) + 1, c = rankCost(r), bag = { ...f.bag }
     const m = TREE_BY_ID[id]?.member
+    if (m !== 'knight' && !rpg.party.find((p) => p.id === m)?.joined) return false // a member who has not joined keeps their points until they join
     if (r > 5 || (rpg.memberPts[m] || 0) + rpg.freePts < c.pts) return false
     for (const k of ['page', 'ink', 'star']) if ((bag[k] || 0) < (c[k] || 0)) return false
     for (const k of ['page', 'ink', 'star']) if (c[k]) bag[k] -= c[k]

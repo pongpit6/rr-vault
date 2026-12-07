@@ -129,7 +129,7 @@ export function useWide(q = '(min-width: 1024px)') {
 export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const [full, setFull] = useState(false)
   const setUiH = useStore((s) => s.setUi)
-  useEffect(() => { setUiH({ huntOpen: true }); return () => setUiH({ huntOpen: false }) }, []) // eslint-disable-line -- the hunt is on screen: fight at the live pace
+  useEffect(() => { if (sceneOnly) return; setUiH({ huntOpen: true }); return () => setUiH({ huntOpen: false }) }, [sceneOnly]) // eslint-disable-line -- only the real hunt tab fights at the live pace; the small scene elsewhere does not
   const f = rpg.farm
   const fx = { ...rpg.relicFx }
   const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
@@ -994,7 +994,8 @@ function SkillRow({ t, rpg }) {
   const f = rpg.farm, bag = f.bag || {}, r = f.skills?.[t.id] || 0, c = rankCost(r + 1)
   const pts = (rpg.memberPts?.[t.member] || 0) + rpg.freePts
   const short = [[c.pts, pts, 'แต้ม'], [c.page, bag.page || 0, 'คัมภีร์'], [c.ink, bag.ink || 0, 'หมึก'], [c.star, bag.star || 0, 'ดาว']].find(([need, have]) => need && have < need)
-  const miss = short ? `ขาด${short[2]} ${short[0] - short[1]}` : ''
+  const locked = t.member !== 'knight' && !rpg.party?.find((p) => p.id === t.member)?.joined
+  const miss = locked ? 'ยังไม่เข้าทีม' : short ? `ขาด${short[2]} ${short[0] - short[1]}` : ''
   return (
     <div className={`px-inner px-2 py-1.5 flex items-center gap-2 ${r < 5 && !miss ? 'ring-2 ring-emerald-400' : ''}`} data-testid={`skill-${t.id}`}>
       <Emo k={t.icon} size={30} />
