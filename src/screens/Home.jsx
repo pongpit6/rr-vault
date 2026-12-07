@@ -243,7 +243,7 @@ export default function Home({ onAdd, onEdit, go }) {
               <div className="font-semibold">รายการล่าสุด</div>
               <button onClick={() => go('txns')} className="ui-link text-xs flex items-center">ทั้งหมด <ChevronRight size={14} /></button>
             </div>
-            {recent.length ? recent.map((t) => <TxnRow key={t.id} t={t} catById={catById} accById={accById} onClick={() => onEdit(t)} />) : (
+            {recent.length ? recent.map((t) => <TxnRow key={t.id} t={t} catById={catById} accById={accById} onClick={() => onEdit(t)} showDate />) : (
               <Empty icon="sparkles" title="ยังไม่มีรายการ" text="กด + เพื่อบันทึกรายการแรก" action={<Button onClick={() => onAdd()}><Plus size={18} /> บันทึกรายการ</Button>} />
             )}
           </section>
