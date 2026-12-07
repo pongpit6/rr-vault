@@ -72,35 +72,6 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
   )
 }
 
-const MS_TH = { atk: 'โจมตี', def: 'เกราะ', mag: 'เวท', res: 'ต้านเวท', spd: 'เร็ว', ten: 'อึด' }
-/** a monster's personality in the monster book: six bars (1–5) and the boss/elite ability */
-export function MonStatsRow({ mon, kills = 0 }) {
-  const a = ARCH[MON_ARCH[mon.id]]
-  if (!a) return null
-  const need = RESEARCH_KILLS[mon.kind] || 10, counter = MON_COUNTER[mon.id]
-  // monster research: the personality is recorded after enough kills of this monster
-  if (kills < need) return (
-    <div className="border border-dashed border-slate-300 px-2 py-1.5 text-[11px] text-slate-500" data-testid="mon-stats-locked">
-      บันทึกวิจัย {kills}/{need}: ล่าอีก {need - kills} ตัวเพื่อรู้บุคลิกการต่อสู้{mon.kind !== 'normal' ? ' ความสามารถ และท่าทีที่ใช้รับมือ' : ''}
-    </div>
-  )
-  return (
-    <div className="border border-slate-300 bg-white/60 px-2 py-1.5 text-[11px]" data-testid="mon-stats">
-      <div className="flex justify-between mb-1"><b>บุคลิกการต่อสู้: {a.name}</b></div>
-      <div className="grid grid-cols-6 gap-1 text-center">
-        {MON_STATS.map((k, i) => (
-          <div key={k}>
-            <div className="h-8 flex items-end justify-center"><div className="w-3 bg-slate-700" style={{ height: `${a.v[i] * 20}%` }} /></div>
-            <div className="text-slate-500">{MS_TH[k]}</div>
-          </div>
-        ))}
-      </div>
-      {MON_ABILITY[mon.id] && <div className="mt-1 text-rose-700">ความสามารถ: {MON_ABILITY[mon.id]}</div>}
-      {counter && <div className="text-emerald-700">รับมือด้วยท่าที “{STANCE_BY_ID[counter].name}” โอกาสชนะ +{STANCE_RIGHT} แต้ม (ท่าทีอื่นที่ไม่ใช่สมดุล {STANCE_WRONG})</div>}
-    </div>
-  )
-}
-
 const STAT_HELP = { str: 'ตีแรง · ได้เปรียบมอนเกราะบาง', vit: 'อึด · กันมอนที่ตีแรง', int: 'เวท · ได้เปรียบมอนต้านเวทต่ำ', dex: 'คล่อง · ตามทันมอนที่เร็ว', luk: 'โชค (ยังไม่มีผลกับการแก้ทาง)', wis: 'จิตใจ · กันมอนสายเวท' }
 const MEMBER_TH = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }
 /** สมาชิก → ค่าสถานะต่อสู้: role growth + manual points (1 per 2 levels, max 10 per stat), free reset once a week */
@@ -124,6 +95,9 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
       <div className="text-[11px] text-slate-500 mb-2">โตตามบทบาททุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม) แยกจากแต้มสกิล · ทีมที่ค่าตรงจุดอ่อนมอนได้เปรียบ (ดูได้ที่ “พลังทีม” ในฉากล่า)</div>
       <div className="flex gap-1 mb-2 flex-wrap">
         {members.map((x) => <button key={x.id} onClick={() => setWho(x.id)} className={`px-btn px-2 py-1 text-xs ${x.id === m.id ? 'ring-2 ring-slate-900' : 'opacity-60'}`} data-testid={`stat-who-${x.id}`}>{MEMBER_TH[x.id]} Lv{x.lv || 1}</button>)}
+      </div>
+      <div className="flex justify-center mb-1">
+        <RadarChart labels={STATS.map((k) => k.toUpperCase())} values={STATS.map((k) => st[k])} sub={STATS.map((k) => Math.round(st[k]))} max={Math.max(10, Math.ceil(Math.max(...STATS.map((k) => st[k])) / 10) * 10)} size={190} color="#2563eb" testid="member-radar" />
       </div>
       <div className="text-xs mb-1">แต้มคงเหลือ <b data-testid="stat-left">{left}</b> / {total}</div>
       <div className="space-y-1">
@@ -156,6 +130,55 @@ export function StanceBar({ rpg }) {
         {STANCES.map((s) => <button key={s.id} onClick={() => rpg.setFarm({ stance: s.id })} className={`px-tab ${cur === s.id ? 'on' : ''}`} title={s.text} data-testid={`stance-${s.id}`}>{s.name}</button>)}
       </div>
       <div className="text-[11px] text-slate-500 mt-1">{STANCE_BY_ID[cur].text} · หัวหน้าและบอสแต่ละตัวแพ้ทางท่าทีต่างกัน ดูในสมุดภาพเมื่อวิจัยครบ</div>
+    </div>
+  )
+}
+
+/**
+ * Ragnarok-style radar (spider) chart: six axes, rings and a filled shape. Drawn in SVG (a chart, not art).
+ * values: numbers; max: the outer ring; labels: short names around the edge.
+ */
+export function RadarChart({ labels, values, max, size = 150, color = '#e11d48', testid, sub }) {
+  const n = labels.length, c = size / 2, r = size / 2 - (sub ? 30 : 22)
+  const pt = (i, f) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [c + Math.cos(a) * r * f, c + Math.sin(a) * r * f] }
+  const ring = (f) => labels.map((_, i) => pt(i, f).join(',')).join(' ')
+  const shape = values.map((v, i) => pt(i, Math.max(0.04, Math.min(1, v / max))).join(',')).join(' ')
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="shrink-0" role="img" aria-label={labels.map((l, i) => `${l} ${values[i]}`).join(', ')} data-testid={testid}>
+      {[0.25, 0.5, 0.75, 1].map((f) => <polygon key={f} points={ring(f)} fill={f === 1 ? '#f8fafc' : 'none'} stroke="#94a3b8" strokeWidth={f === 1 ? 1.2 : 0.6} strokeDasharray={f === 1 ? '' : '2 2'} />)}
+      {labels.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#cbd5e1" strokeWidth="0.6" /> })}
+      <polygon points={shape} fill={color} fillOpacity="0.35" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
+      {values.map((v, i) => { const [x, y] = pt(i, Math.max(0.04, Math.min(1, v / max))); return <circle key={i} cx={x} cy={y} r="2" fill={color} /> })}
+      {labels.map((l, i) => { const [x, y] = pt(i, 1.2); return <text key={l} x={x} y={y + 3} textAnchor="middle" fontSize="9" fontWeight="700" fill="#334155">{l}{sub ? <tspan x={x} dy="9" fontSize="8" fontWeight="400" fill="#64748b">{sub[i]}</tspan> : null}</text> })}
+    </svg>
+  )
+}
+const MS_SHORT = { atk: 'ATK', def: 'DEF', mag: 'MAG', res: 'RES', spd: 'SPD', ten: 'TEN' }
+/** a monster's personality as a radar (right side of the monster book header); locked until researched */
+export function MonRadar({ mon, kills = 0 }) {
+  const a = ARCH[MON_ARCH[mon.id]]
+  if (!a) return null
+  const need = RESEARCH_KILLS[mon.kind] || 10
+  if (kills < need) return (
+    <div className="w-[120px] h-[120px] shrink-0 border border-dashed border-slate-300 grid place-items-center text-center text-[10px] text-slate-500 px-1" data-testid="mon-stats-locked">
+      บันทึกวิจัย {kills}/{need}<br />ล่าอีก {need - kills} ตัว<br />เพื่อรู้บุคลิก
+    </div>
+  )
+  return (
+    <div className="shrink-0 text-center" data-testid="mon-stats">
+      <RadarChart labels={MON_STATS.map((k) => MS_SHORT[k])} values={a.v} max={5} size={132} testid="mon-radar" />
+      <div className="text-[10px] font-bold -mt-1">{a.name}</div>
+    </div>
+  )
+}
+/** ability and counter stance of an elite/boss, under the header once researched */
+export function MonAbility({ mon, kills = 0 }) {
+  const need = RESEARCH_KILLS[mon.kind] || 10, counter = MON_COUNTER[mon.id]
+  if (kills < need || !MON_ABILITY[mon.id]) return null
+  return (
+    <div className="px-inner p-2 text-[11px]" data-testid="mon-ability">
+      <div className="text-rose-700">ความสามารถ: {MON_ABILITY[mon.id]}</div>
+      {counter && <div className="text-emerald-700">รับมือด้วยท่าที “{STANCE_BY_ID[counter].name}” โอกาสชนะ +{STANCE_RIGHT} แต้ม (ท่าทีอื่นที่ไม่ใช่สมดุล {STANCE_WRONG})</div>}
     </div>
   )
 }
