@@ -61,6 +61,29 @@ try {
     ok(K.parseKplus('x', body('07/12/2569 09:30', 'AB-111')).ref === 'AB-111', 'ref with a dash cut short')
     ok(K.parseKplus('x', body('07/12/2569 09:30', 'AB-111')).ref !== K.parseKplus('x', body('07/12/2569 09:30', 'AB-222')).ref, 'two refs collide')
   }
+  // K PLUS: an entry typed by hand is attached only when it is the only one and looks like the same payee
+  {
+    const c = (id, note) => ({ id, data: { note } })
+    ok(K.matchManual([], 'ร้าน ก').action === 'new', 'no candidate')
+    ok(K.matchManual([c('m1', 'ร้าน ก สาขา 2')], 'ร้าน ก').action === 'attach', 'same payee not attached')
+    ok(K.matchManual([c('m1', 'ร้าน A')], 'ร้าน B').action === 'review', 'different payee merged (500 + 500 became 500)')
+    ok(K.matchManual([c('m1', '')], 'ร้าน B').action === 'review', 'entry with no note merged')
+    ok(K.matchManual([c('m1', 'ร้าน ก'), c('m2', 'ร้าน ก')], 'ร้าน ก').action === 'review', 'two candidates merged')
+    ok(K.samePayee('7-ELEVEN สาขา 123', '7-eleven') && !K.samePayee('ab', 'ab cd'), 'samePayee')
+  }
+  // Waterfall: no spending history means unknown months and phase 1, not 99 months / phase 4
+  {
+    const W = await s.ssrLoadModule('/src/lib/waterfall.js')
+    const accounts = [{ id: 'e', type: 'emergency' }]
+    const F = W.financeState({ accounts, balances: { e: 50000 }, summary: { debts: 0, coverage: 1, reserve: 0, target: 0, gap: 0, net: 50000 }, txns: [], catById: {}, settings: {}, today: '2026-12-07' })
+    ok(F.unknown && F.phase === 1 && W.monthsText(F) === 'ยังไม่ทราบ', `no history: phase ${F.phase}, months ${F.months}`)
+    // ammo cap: a side income keeps the salary's cap
+    const S = { dcaPct: 50, ammoCapMonths: 6 }
+    ok(W.investSplit(100, S, 0, true).cap === 300, 'own cap')
+    ok(W.investSplit(100, S, 0, true, 18000).cap === 18000, 'side income shrank the cap')
+    const tx = [{ kind: 'income', category: 'cat-salary', date: '2026-11-28', alloc: { ammoCap: 18000 } }, { kind: 'income', category: 'cat-side', date: '2026-12-05', alloc: { ammoCap: 300 } }]
+    ok(W.ammoCapOf(tx) === 18000, 'ammoCapOf follows the latest side income')
+  }
 } finally { await s.close() }
 console.log(`${n - fails}/${n} money checks passed`)
 process.exit(fails ? 1 : 0)

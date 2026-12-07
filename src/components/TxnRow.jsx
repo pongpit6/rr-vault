@@ -40,7 +40,8 @@ export default function TxnRow({ t, catById, accById, onClick }) {
   const neutral = t.kind === 'transfer' || t.kind === 'payment' || t.kind === 'trade' || t.kind === 'repay' || t.kind === 'lend' || (t.kind === 'expense' && !t.amount && t.reimb)
   const title = t.kind === 'trade' ? v.title : t.note || v.title
   const sub0 = t.kind === 'trade' ? v.sub : t.note ? `${v.title} · ${v.sub}` : v.sub
-  const sub = t.reimb?.amount ? `${sub0} · 🤝 รอรับคืน ${t.reimb.amount.toLocaleString()}` : sub0
+  const sub1 = t.reimb?.amount ? `${sub0} · 🤝 รอรับคืน ${t.reimb.amount.toLocaleString()}` : sub0
+  const sub = t.review ? `⚠️ รอตรวจ: อาจซ้ำกับรายการที่พิมพ์เอง · ${sub1}` : sub1
   const [dx, setDx] = useState(0)
   const drag = useRef(null)
   const W = 150

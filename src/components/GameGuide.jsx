@@ -14,7 +14,7 @@ import { ABILITY, CARD_MAX, CARD_DROP, GLOW_CARD, SELL_RATE } from '../lib/cards
 import { MASTERY, MASTERY_FX, MASTERY_NAME, WQ_SLOTS, WQ_SLOT_NAME, WQ_ITEMS, WQ_FIAT, WHEEL, wheelOdds, AUTO_WIN, REWARD_NAME, rewardText } from '../lib/npcQuest'
 import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
 import { PARALLEL, UNISON } from '../lib/parallel'
-import { PHASES, FIN_DEFAULTS } from '../lib/waterfall'
+import { PHASES, FIN_DEFAULTS, monthsText } from '../lib/waterfall'
 import { NIGHT } from '../lib/timeOfDay'
 import * as EQM from '../lib/equip'
 import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX } from '../lib/camp'
@@ -193,7 +193,7 @@ export const GUIDE = [
     { id: 'phase', h: 'Phase การเงิน (Financial Waterfall)', kw: 'phase แบ่งเงิน สำรอง พลังกาย ลงทุน', body: ({ rpg }) => <>
       <P>เมื่อมีเงินเข้า ระบบจะเติมกระเป๋ากันหนี้ให้ครบก่อน แล้วจึงแบ่งเงินที่เหลือตาม Phase การเงิน (ตั้งปลายทางได้ที่ ตั้งค่า → การเงิน) · เป้าเงินสำรองเริ่มต้น {FIN_DEFAULTS.emergencyMonths} เดือน</P>
       <Tbl head={['Phase', 'เงื่อนไข', 'ใช้ชีวิต / สำรอง / ลงทุน', 'พลังกาย']} rows={PHASES.slice(1).map((p) => [`${p.n} ${p.name}`, p.when, `${p.living} / ${p.emergency} / ${p.invest}`, PHASE_STAMINA[p.n] ? `+${PHASE_STAMINA[p.n]}` : '—'])} />
-      {rpg?.fin && <Me>Phase {rpg.fin.phase} · เงินสำรอง {rpg.fin.months >= 99 ? 'เต็ม' : rpg.fin.months.toFixed(1)} เดือน</Me>}
+      {rpg?.fin && <Me>Phase {rpg.fin.phase} · เงินสำรอง {monthsText(rpg.fin)} เดือน</Me>}
     </> },
     { id: 'dca', h: 'ลงทุน DCA และกระสุนรอจังหวะ', kw: 'dca กระสุน ไม้สอง', body: () => <Ul items={['เริ่มใช้งานได้จาก ตั้งค่า → การเงิน → แบ่งเงินลงทุน', `ส่วนลงทุนแบ่งต่อ DCA : กระสุน (เริ่มต้น ${FIN_DEFAULTS.dcaPct}:${100 - FIN_DEFAULTS.dcaPct}) เมื่อเงินกระสุนเต็มเพดาน (${FIN_DEFAULTS.ammoCapMonths} เท่าของส่วน DCA) เงินส่วนถัดไปจะเข้าสู่ DCA`, 'รอบ DCA = จากวันเงินเดือนเข้าถึงรอบถัดไป ซื้ออะไรก็ได้จากกระเป๋า DCA ถือว่าทำรอบนั้นแล้ว', 'คุณเลือกจังหวะใช้เงินกระสุนเอง ระบบไม่ได้ส่งสัญญาณซื้อขาย']} /> },
     { id: 'areas', h: 'บัฟ 5 ด้านชีวิต', kw: 'status radar ร่างกาย', body: () => <>

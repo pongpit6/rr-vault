@@ -38,6 +38,27 @@ export function parseKplus(subject = '', body = '') {
   }
 }
 
+/** do two names look like the same payee? (letters and digits only; one contains the other, or the same first word of 3+ letters) */
+export function samePayee(a, b) {
+  const n = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const x = n(a), y = n(b)
+  if (!x || !y) return false
+  const cx = x.replace(/ /g, ''), cy = y.replace(/ /g, '')
+  if (cx.length >= 3 && cy.length >= 3 && (cx.includes(cy) || cy.includes(cx))) return true
+  const wx = x.split(' ')[0], wy = y.split(' ')[0]
+  return wx.length >= 3 && wx === wy
+}
+/**
+ * decide what to do with entries typed by hand that have the same account, amount and kind within a day of a bank email:
+ * attach only when exactly one is there and its note looks like the same payee; otherwise the email becomes its own entry
+ * marked for review (never merged or dropped silently).
+ */
+export function matchManual(cands, payee) {
+  if (!cands.length) return { action: 'new' }
+  if (cands.length === 1 && samePayee(payee, cands[0].data?.note || cands[0].data?.counterparty)) return { action: 'attach', id: cands[0].id }
+  return { action: 'review', maybe: cands.map((c) => c.id).slice(0, 3) }
+}
+
 export const learnKey = (s) => (s ? String(s).toLowerCase().replace(/[0-9x*•.\-_/]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30) : null)
 
 /** Category remembered for this payee: exact key first, then the same first word (4+ letters). */

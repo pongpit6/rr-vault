@@ -11,7 +11,7 @@ import { useVault } from '../lib/useVault'
 import { evalAmount, todayISO, round2, money } from '../lib/format'
 import { allocate, computeBalances, summarize, rebalance, rebalanceReserve, normPct } from '../lib/ledger'
 import { isDebt } from '../lib/defaults'
-import { waterfallSplit, investSplit, finSettings } from '../lib/waterfall'
+import { waterfallSplit, investSplit, finSettings, monthsText, ammoCapOf, REGULAR_INCOME } from '../lib/waterfall'
 
 const KINDS = [
   { value: 'expense', label: 'รายจ่าย', color: '#fb7185' },
@@ -145,7 +145,9 @@ export default function TxnForm({ open, onClose, initial }) {
   const split = wf ? { reserve: wf.reserve, cash: wf.living, invest: wf.invest, emergency: wf.emergency } : null
   // investment part → DCA wallet + ammo wallet (กระสุนรอจังหวะ), when an ammo wallet is set
   const ammoOn = !!(T.ammo && accById[T.ammo] && !accById[T.ammo].archived && T.ammo !== T.invest)
-  const inv2 = wf ? investSplit(wf.invest, finSettings(settings), balances[T.ammo] || 0, ammoOn) : null
+  // a side income keeps the ammo cap set by the latest salary (policy 7 Dec 2026); a salary sets a new one
+  const regCap = f.category === REGULAR_INCOME ? null : ammoCapOf((txns || []).filter((t) => t.id !== initial?.id && t.category === REGULAR_INCOME)) || null
+  const inv2 = wf ? investSplit(wf.invest, finSettings(settings), balances[T.ammo] || 0, ammoOn, regCap) : null
   const selAcc = accById[f.account]
   const debtTo = accById[f.to]
   // editing an income that was already split: keep that split (made with that day's phase) unless the amount changes or the owner asks again
@@ -165,7 +167,7 @@ export default function TxnForm({ open, onClose, initial }) {
   const save = () => {
     if (!valid) return
     const keep = {}
-    if (initial?.id) for (const k of ['subId', 'instOf', 'counterparty', 'fromInbox', 'inDir', 'raw', 'slipRef', 'fromSlip', 'src', 'ref', 'time', 'bankBal', 'bankLast4', 'fee', 'mailId', 'earmarkFrom']) if (initial[k] !== undefined) keep[k] = initial[k]
+    if (initial?.id) for (const k of ['subId', 'instOf', 'counterparty', 'fromInbox', 'inDir', 'raw', 'slipRef', 'fromSlip', 'src', 'ref', 'time', 'bankBal', 'bankLast4', 'fee', 'mailId', 'earmarkFrom', 'review']) if (initial[k] !== undefined) keep[k] = initial[k]
     if (!initial?.id && initial?.slipRef) Object.assign(keep, { slipRef: initial.slipRef, fromSlip: true, counterparty: initial.note || undefined })
     const base = { ...keep, id: initial?.id, kind: f.kind, amount, date: f.date, note: f.note.trim(), createdAt: initial?.createdAt || new Date().toISOString() }
     let t
@@ -238,6 +240,21 @@ export default function TxnForm({ open, onClose, initial }) {
           <Button onClick={save} disabled={!valid} className="flex-1"><Check size={18} /> {editing ? 'บันทึกการแก้ไข' : 'บันทึก'}</Button>
         </div>
       }>
+      {editing && initial.review && (() => {
+        const twin = (initial.review.maybe || []).map((id) => txns.find((t) => t.id === id)).find(Boolean)
+        const SRC = ['src', 'ref', 'time', 'bankBal', 'bankLast4', 'fee', 'mailId', 'counterparty']
+        const same = () => { const extra = Object.fromEntries(SRC.filter((k) => initial[k] !== undefined).map((k) => [k, initial[k]])); put('txn', { ...twin, ...extra }); remove(initial.id, { label: 'รวมเป็นรายการเดียวแล้ว' }); onClose() }
+        const diff = () => { const { review, ...rest } = initial; void review; put('txn', rest); onClose() }
+        return (
+          <div className="rounded-xl bg-amber-50 text-amber-900 text-xs px-3 py-2 mb-3 space-y-2" data-testid="review-banner">
+            <div>อีเมลธนาคารรายการนี้ยอดเท่ากับรายการที่คุณพิมพ์เองในวันใกล้กัน{twin ? <> คือ “<b>{twin.note || 'ไม่มีชื่อ'}</b>” วันที่ {twin.date} ยอด {money(twin.amount)}</> : ''} ระบบไม่รวมให้เอง เพราะชื่อผู้รับไม่ตรงกัน</div>
+            <div className="flex gap-2">
+              {twin && <Button variant="ghost" className="!py-1.5 !text-xs" onClick={same}>เป็นรายการเดียวกัน (รวม)</Button>}
+              <Button variant="ghost" className="!py-1.5 !text-xs" onClick={diff}>คนละรายการ</Button>
+            </div>
+          </div>
+        )
+      })()}
       <Segmented options={KINDS} value={f.kind} onChange={changeKind} />
 
       {/* amount */}
@@ -499,7 +516,7 @@ export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset
   const P = fin.P
   return (
     <div className="rounded-2xl bg-slate-900/[.025] border border-slate-200/70 p-3 space-y-2" data-testid="waterfall-box">
-      <div className="text-xs text-slate-600">Phase {P.n} · <b>{P.name}</b> · เงินสำรอง {fin.months >= 99 ? 'เต็ม' : fin.months.toFixed(1)} เดือน → ส่วนที่เหลือหลังกันหนี้แบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
+      <div className="text-xs text-slate-600">Phase {P.n} · <b>{P.name}</b> · เงินสำรอง {monthsText(fin)} เดือน → ส่วนที่เหลือหลังกันหนี้แบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
       {WF_ROWS.map(([k, label, icon, color]) => (
         <div key={k} className="flex items-center gap-2 text-sm" data-testid={`wf-${k}`}>
           <span style={{ color }} className="shrink-0"><Icon name={icon} size={15} /></span>

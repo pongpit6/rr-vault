@@ -57,7 +57,9 @@ export function financeState({ accounts, balances, summary, txns, catById, setti
   const debtMonthly = round2(loans.reduce((s, a) => s + (a.viaCard ? Number(a.instPrincipal) || 0 : Number(a.installment) || 0), 0))
   const monthly = round2(pace.ess + debtMonthly)
   const emergency = sumType('emergency'), emergencyWallets = live.filter((a) => a.type === 'emergency')
-  const months = monthly > 0 ? emergency / monthly : emergency > 0 ? 99 : 0
+  // no spending history yet: months are unknown (not 'forever'), so the phase stays 1 until a month of spending is known
+  const unknown = !(monthly > 0)
+  const months = unknown ? 0 : emergency / monthly
   const target = S.emergencyMonths, targetAmt = round2(monthly * target)
   const phase = months < 1 ? 1 : months < 3 ? 2 : months < target ? 3 : 4
   const nextStep = EMERGENCY_STEPS.find((m) => m > months && m <= Math.max(target, 12)) || null
@@ -66,7 +68,7 @@ export function financeState({ accounts, balances, summary, txns, catById, setti
   // high-interest debt comes before investing: loans at or above the APR line (cards are covered in full by the reserve first)
   const highDebt = loans.filter((a) => (Number(a.apr) || 0) >= S.aprHigh).map((a) => ({ id: a.id, name: a.name, apr: Number(a.apr), owed: round2(-(balances[a.id] || 0)) }))
   return {
-    S, phase, P: PHASES[phase], months: round2(months), monthly, essMonthly: pace.ess, debtMonthly, spendMonthly: pace.all, paceMonths: pace.months, thisMonthEss: pace.thisMonthEss,
+    S, phase, P: PHASES[phase], months: round2(months), unknown, monthly, essMonthly: pace.ess, debtMonthly, spendMonthly: pace.all, paceMonths: pace.months, thisMonthEss: pace.thisMonthEss,
     emergency, emergencyWallets, target, targetAmt, emergencyPct: targetAmt > 0 ? Math.min(1, emergency / targetAmt) : emergency > 0 ? 1 : 0, nextStep,
     cash, invest, investCash, fiTarget, fiPct: fiTarget > 0 ? Math.min(1, invest / fiTarget) : 0, nextInvest: INVEST_MILESTONES.find((x) => x > invest) || null,
     debts: summary.debts, debtReady: summary.coverage, reserve: summary.reserve, debtTarget: summary.target, gap: summary.gap,
@@ -99,17 +101,21 @@ export function waterfallSplit(amount, F, cashNow = F.cash) {
  * The ammo wallet stops filling at ammoCapMonths × the DCA part of this income (≈ that many months of DCA when pay comes monthly);
  * past the cap the money flows to DCA so it never sits idle. Off when no ammo wallet is set.
  */
-export function investSplit(invest, S, ammoBal = 0, on = true) {
+export function investSplit(invest, S, ammoBal = 0, on = true, fixedCap = null) {
   const amt = round2(invest || 0)
   if (!on || !(amt > 0)) return { dca: amt, ammo: 0, overflow: 0, cap: null }
   const dca0 = round2(amt * (S.dcaPct ?? 50) / 100), ammo0 = round2(amt - dca0)
-  const cap = S.ammoCapMonths > 0 && dca0 > 0 ? round2(S.ammoCapMonths * dca0) : null
+  // a side income uses the cap set by the regular income (fixedCap), so a small extra payment never shrinks the cap
+  const cap = S.ammoCapMonths > 0 ? (fixedCap > 0 ? fixedCap : dca0 > 0 ? round2(S.ammoCapMonths * dca0) : null) : null
   const room = cap == null ? ammo0 : Math.max(0, round2(cap - Math.max(0, ammoBal)))
   const ammo = round2(Math.min(ammo0, room))
   return { dca: round2(amt - ammo), ammo, overflow: round2(ammo0 - ammo), cap }
 }
-/** the ammo cap as set by the latest income that was split (stored on it) */
-export const ammoCapOf = (txns) => { const t = txns.filter((x) => x.kind === 'income' && x.alloc?.ammoCap > 0).sort((a, b) => b.date.localeCompare(a.date))[0]; return t ? t.alloc.ammoCap : 0 }
+/** the ammo cap as set by the latest regular income (salary) that was split; any split income when there is no salary yet */
+export const ammoCapOf = (txns) => { const all = txns.filter((x) => x.kind === 'income' && x.alloc?.ammoCap > 0).sort((a, b) => b.date.localeCompare(a.date)), t = all.find((x) => x.category === REGULAR_INCOME) || all[0]; return t ? t.alloc.ammoCap : 0 }
+export const REGULAR_INCOME = 'cat-salary'
+/** emergency months as text: unknown until there is spending history */
+export const monthsText = (F, full = 'เต็ม') => (F.unknown ? 'ยังไม่ทราบ' : F.months >= 99 ? full : F.months.toFixed(1))
 /** the payday cycles (start dates, newest first) going back n cycles from today */
 export function paydayCycles(payday = 28, n = 14, today = todayISO()) {
   const [y, m, d] = today.split('-').map(Number)

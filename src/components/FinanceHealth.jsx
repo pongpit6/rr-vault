@@ -14,7 +14,7 @@ export default function FinanceHealth({ onPay, onOpen }) {
   const { fin } = useVault()
   const privacy = useStore((s) => s.ui.privacy)
   const m = (v) => (privacy ? '฿•••' : money(v, { decimals: false }))
-  const months = (v) => (v >= 99 ? 'เต็ม' : `${v.toFixed(1)} เดือน`)
+  const months = (v) => (fin.unknown ? 'ยังไม่ทราบ' : v >= 99 ? 'เต็ม' : `${v.toFixed(1)} เดือน`)
   const P = fin.P
   const rows = [
     ['ใช้ได้จริง', m(fin.cash), 'ไม่รวมเงินกันหนี้ สำรอง และลงทุน'],

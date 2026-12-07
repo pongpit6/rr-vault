@@ -3,7 +3,7 @@
 // Auth: personal token (?t=... or x-vault-token header), stored hashed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { parseKplus, guessCategory } from "./kplus.js";
+import { parseKplus, guessCategory, matchManual } from "./kplus.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -83,8 +83,10 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
   const cands = (await rows(sb.from("vault_items").select("id,data").eq("user_id", uid).eq("kind", "txn").eq("deleted", false)
     .eq("data->>account", account).in("data->>date", near)))
     .filter((r: any) => !r.data.ref && r.data.kind === kind && Math.abs(Number(r.data.amount) - total) < 0.005);
-  if (cands.length) {
-    const best = cands.sort((a: any, b: any) => Math.abs(Date.parse(a.data.date) - d.getTime()) - Math.abs(Date.parse(b.data.date) - d.getTime()))[0];
+  cands.sort((a: any, b: any) => Math.abs(Date.parse(a.data.date) - d.getTime()) - Math.abs(Date.parse(b.data.date) - d.getTime()));
+  const m = matchManual(cands, p.payee);
+  if (m.action === "attach") {
+    const best = cands[0];
     const { error } = await sb.from("vault_items").update({ data: { ...best.data, ...extra }, rev: Date.now() }).eq("user_id", uid).eq("id", best.id);
     return error ? { ok: false, error: error.message } : { ok: true, matched: best.id };
   }
@@ -93,6 +95,7 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
   const data = {
     id, date: p.date, kind, amount: total, account, category, note: p.payee || (p.type === "promptpay" ? "โอนพร้อมเพย์" : "K PLUS"),
     counterparty: p.payee || null, fee: p.fee || 0, ...extra, createdAt: new Date().toISOString(),
+    ...(m.action === "review" ? { review: { maybe: m.maybe } } : {}), // same amount as an entry typed by hand: the owner decides in the app
   };
   const { error } = await sb.from("vault_items").upsert(
     { user_id: uid, id, kind: "txn", data, rev: Date.now(), deleted: false },

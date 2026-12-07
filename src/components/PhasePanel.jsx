@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useVault } from '../lib/useVault'
 import { useStore } from '../store'
 import { money } from '../lib/format'
-import { PHASES, EMERGENCY_STEPS, isEssential, finSettings, rebalancePlan, investSplit } from '../lib/waterfall'
+import { PHASES, EMERGENCY_STEPS, isEssential, finSettings, rebalancePlan, investSplit, monthsText, ammoCapOf } from '../lib/waterfall'
 import { todayISO } from '../lib/format'
 import { Sheet, Icon } from './ui'
 import { PxIcon } from './px'
@@ -12,7 +12,7 @@ import { PxIcon } from './px'
  * the high-interest line, the freedom multiplier and which categories count as essential.
  */
 export default function PhasePanel() {
-  const { fin, settings, categories, balances, accById } = useVault()
+  const { fin, settings, categories, balances, accById, txns } = useVault()
   const put = useStore((s) => s.put)
   const showToast = useStore((s) => s.showToast)
   const [cats, setCats] = useState(false)
@@ -35,7 +35,7 @@ export default function PhasePanel() {
     if (plan.emergency > 0) put('txn', { ...base, amount: plan.emergency, to: em })
     if (plan.invest > 0 && investId && investId !== cashId) {
       const ammoOn = !!(T.ammo && accById[T.ammo] && !accById[T.ammo].archived && T.ammo !== investId)
-      const sp = investSplit(plan.invest, S, balances[T.ammo] || 0, ammoOn)
+      const sp = investSplit(plan.invest, S, balances[T.ammo] || 0, ammoOn, ammoCapOf(txns || []) || null)
       if (sp.dca > 0) put('txn', { ...base, amount: sp.dca, to: investId })
       if (sp.ammo > 0) put('txn', { ...base, amount: sp.ammo, to: T.ammo })
     }
@@ -60,7 +60,7 @@ export default function PhasePanel() {
         </div>
       </Sheet>}
       <div className="text-[11px] text-slate-500">ตัวเลขใต้ Phase = ใช้ชีวิต / สำรอง / ลงทุน (%) · แตะเพื่ออ่าน</div>
-      <div className="text-xs text-slate-600">เงินสำรองตอนนี้ <b className="num">{money(fin.emergency, { decimals: false })}</b> = <b>{fin.months >= 99 ? 'เต็ม' : fin.months.toFixed(1)} เดือน</b> ของ {money(fin.monthly, { decimals: false })}/เดือน (ค่าใช้จ่ายจำเป็น {money(fin.essMonthly, { decimals: false })} + ค่างวดหนี้ {money(fin.debtMonthly, { decimals: false })})</div>
+      <div className="text-xs text-slate-600">เงินสำรองตอนนี้ <b className="num">{money(fin.emergency, { decimals: false })}</b> = <b>{monthsText(fin)} เดือน</b> ของ {money(fin.monthly, { decimals: false })}/เดือน (ค่าใช้จ่ายจำเป็น {money(fin.essMonthly, { decimals: false })} + ค่างวดหนี้ {money(fin.debtMonthly, { decimals: false })})</div>
       {!fin.emergencyWallets.length && (
         <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2" onClick={() => createEmergency()} data-testid="create-emergency">
           <Icon name="vault" size={16} /> สร้างกระเป๋าเงินสำรองฉุกเฉิน</button>
