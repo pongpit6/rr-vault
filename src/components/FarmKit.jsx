@@ -1,5 +1,5 @@
 import { MasteryPanel, ResearchBox } from './ProgressionKit'
-import { ShadowTrainBox } from './DrillKit'
+import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
 import { useEffect, useState } from 'react'
@@ -1157,6 +1157,7 @@ export function ShadowCard({ rpg }) {
           {has ? <button className="px-btn w-full justify-center" onClick={() => { if (!rpg.wearShadow(x.id)) showToast('ช่องเต็มแล้ว'); else close() }}>{on ? 'ให้พัก' : 'ส่งออกรบ'}</button>
             : !x.deg && <button className="px-btn w-full justify-center" disabled={rpg.gold < x.gold || rpg.fiat < x.fiat} onClick={() => { showToast(rpg.buyShadow(x.id) ? `${x.name} เข้าร่วมทีม` : 'GOLD หรือ FIAT ไม่พอ'); close() }}>ซื้อ {x.gold} GOLD + {x.fiat.toLocaleString()} FIAT</button>}
           {has && !x.deg && <ShadowTrainBox rpg={rpg} id={x.id} />}
+          {has && !x.deg && <FrontBox rpg={rpg} id={x.id} />}
           <LoreBlock category="shadows" id={x.id} />
         </div>
       )} />

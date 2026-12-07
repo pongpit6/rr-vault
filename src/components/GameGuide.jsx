@@ -30,7 +30,7 @@ import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
 import { HUNT_BUDGET, HUNT_MEDAL, SPAR, SPAR_PAID, CHAMPION, BP_MANA, BP_MEDAL, SCOUT_USES, SCOUT_PER } from '../lib/minigames'
 import { POLICIES, REQUEST_QTY, REQUEST_MARKUP, ROUTE_XP } from '../lib/weekly'
 import { PROJECTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL } from '../lib/legacy'
-import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText } from '../lib/drill'
+import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText, FRONT_SLOTS, FRONT_PCT } from '../lib/drill'
 import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
@@ -222,6 +222,7 @@ export const GUIDE = [
       `รูน (กระเป๋าอุปกรณ์ → แตะของ): ของมหากาพย์มี ${RUNE_SOCKETS[2]} ช่อง ตำนาน ${RUNE_SOCKETS[3]} อมตะ ${RUNE_SOCKETS[4]} · เปิดช่องที่ 1/2/3 ใช้ ${RUNE_OPEN.map((c) => `${c.fiat.toLocaleString()} FIAT + เศษอุปกรณ์ ${c.shards}`).join(' / ')} · เปลี่ยนชนิดรูน ${RUNE_RECARVE.fiat} FIAT + เศษ ${RUNE_RECARVE.shards}`,
       `ชนิดรูน (ต่อช่อง): ${RUNE_KINDS.map(runeText).join(' · ')} · นับเฉพาะของที่สวมอยู่กับสมาชิกที่ร่วมทีม · ขายหรือย่อยของ รูนหายไปด้วย`,
       `ฝึกเงา (ปาร์ตี้ → ทหารเงา → แตะตัวที่มี): ขั้น I/II/III ${SHADOW_TRAIN.map((x) => `${x.fiat.toLocaleString()} FIAT + รบ ${x.fights.toLocaleString()} ครั้งตอนออกรบ`).join(' / ')} · ได้โบนัสตามความถนัดของตัวนั้น (เช่น ${tierText('power', 3)} หรือ ${tierText('win', 3)} ที่ขั้น III) · นับ ${SHADOW_TRAIN_ACTIVE} ตัวแรกที่ฝึกแล้วและออกรบอยู่`,
+      `แนวหน้าป้องกันเมือง (แตะทหารเงาที่ออกรบ): วางได้ ${FRONT_SLOTS} ตัว ตัวที่ถนัดต่อสู้ (พลังทีม กันแพ้ หัวหน้า/บอส ป้องกันเมือง) ช่วยป้องกันเมืองตอนถูกบุก +${FRONT_PCT}% ต่อตัว`,
       `ฝึกสัตว์เลี้ยง (ตัวละคร → สัตว์เลี้ยง): ขั้น I/II/III ${PET_TRAIN.map((x) => `${x.toLocaleString()} FIAT`).join(' / ')} · เสริมความถนัดของตัวนั้น (เช่น หมูออมสิน ${tierText('stamina', 3)}) · นับตอนตัวนั้นเดินตามปาร์ตี้`,
       `ทั้งหมดรวมกับโรงฝึก Mastery และ Academy อยู่ใต้เพดานเดียว: พลัง +${V2_CAP.power}% ชนะ +${V2_CAP.win} แต้ม EXP +${V2_CAP.xp}% มานา +${V2_CAP.mana} พลังกาย +${V2_CAP.stamina} วัสดุ +${V2_CAP.mat}% ของหายาก +${V2_CAP.rare}% ฟันฟรี +${V2_CAP.free}% · ไม่เปลี่ยนอัตราดรอปการ์ด อุปกรณ์ หรือเศษทอง`,
     ]} /> },

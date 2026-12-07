@@ -69,3 +69,12 @@ export function drillRaw(farm = {}, joined = [], pet = null) {
   if (pet && petTier(farm, pet)) { const k = petCh(pet); add(k, DRILL_V[k].tier[petTier(farm, pet) - 1]) }
   return raw
 }
+
+/* ---- shadow formation for town raids (from Shadow Legion V1, as a light feature) ---- */
+// Up to 2 fielded shadows can stand in the front line when the town is raided. A front-line shadow whose specialty is
+// fighting (power, guard, boss/elite, raid) adds +5% to the town's defence; others add nothing at the front.
+export const FRONT_SLOTS = 2, FRONT_PCT = 5
+const FRONT_KEYS = ['shadowPower', 'shadowGuard', 'shadowBoss', 'shadowElite', 'shadowRaid']
+export const frontFit = (id) => FRONT_KEYS.includes(SHADOW_BY_ID[id]?.key)
+export const frontLine = (farm = {}) => (farm.shadowFront || []).filter((id) => (farm.shadowWorn || []).includes(id) && (farm.shadows || {})[id]).slice(0, FRONT_SLOTS)
+export const frontBonus = (farm = {}) => frontLine(farm).filter(frontFit).length * FRONT_PCT

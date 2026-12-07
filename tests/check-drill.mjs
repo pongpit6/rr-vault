@@ -40,6 +40,10 @@ try {
   ok(fx2.econFree === 3 && fx2.econRaw.free === 3, `free strike channel ${fx2.econFree}`)
   ok(S.econFx({ petTrain: { pet_piggy: 3 } }, '2026-12-07', [], 'pet_piggy').econStamina === 2, 'stamina channel reaches econFx')
   ok(S.econFx({ petTrain: { pet_bunny: 3 } }, '2026-12-07', [], 'pet_bunny').econXp === 6, 'xp channel reaches econFx')
+  // raid front line: only fielded shadows, 2 slots, +5% for fighting specialists
+  const fl = { shadows: { sh_samurai: 1, sh_boxer: 1, sh_frost: 1 }, shadowWorn: ['sh_samurai', 'sh_boxer', 'sh_frost'], shadowFront: ['sh_boxer', 'sh_samurai', 'sh_frost'] }
+  ok(Dr.frontLine(fl).join() === 'sh_boxer,sh_samurai' && Dr.frontBonus(fl) === 5, `front line 2 slots, boxer (trophy) adds nothing (${Dr.frontBonus(fl)})`)
+  ok(Dr.frontBonus({ ...fl, shadowFront: ['sh_samurai', 'sh_frost'] }) === 10 && Dr.frontBonus({ ...fl, shadowWorn: [], shadowFront: ['sh_samurai'] }) === 0, 'front bonus max +10%, only fielded')
   // drop rates untouched
   ok(F.LOOT.shard.normal === 0.0045 && E.EQ_DROP.normal === 0.01 && E.RARITY.map((r) => r.drop).join() === '70,22,7,1,0', 'drop rates unchanged')
 } finally { await s.close() }

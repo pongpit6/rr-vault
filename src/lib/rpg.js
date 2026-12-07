@@ -9,6 +9,7 @@ import { researchNext } from './research'
 import { huntCase, huntClues, huntState, SPAR_BY, SPAR_PAID, MOVES, sparScore, bossPuzzle, bossResolve, scoutTrail, scoutRun } from './minigames'
 import { POLICY_BY_ID, merchantRequests, routeOfWeek, ROUTE_XP } from './weekly'
 import { PROJECT_BY_ID, projectRaw, researchDiscount, academyDiscount, stallBonus, discounted, GOLD_ITEM_BY_ID, legacyTotal, legacyWeekLeft, SHOWCASE_SLOTS } from './legacy'
+import { FRONT_SLOTS, frontBonus } from './drill'
 import { RUNE_KINDS, RUNE_RECARVE, runeNext, runeText, shadowNext, shadowCh, tierText, petTier, petCh, PET_TRAIN } from './drill'
 import { econFx, V2_CAP, TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy } from './services'
 import { todayBkk, addDaysISO as addBkk } from './bkkDate'
@@ -1295,6 +1296,13 @@ export function useRpg() {
     if (!(f.shadows || {})[id] || worn.length >= rpg.shadowSlots) return false
     saveFarm({ ...f, shadowWorn: [...worn, id] }); return true
   }
+  /** put a fielded shadow in (or out of) the raid front line (drill.js frontLine) */
+  const setFront = (id) => {
+    const f = F(), cur = (f.shadowFront || []).filter((x) => (f.shadowWorn || []).includes(x))
+    if (cur.includes(id)) { saveFarm({ ...f, shadowFront: cur.filter((x) => x !== id) }); return true }
+    if (!(f.shadowWorn || []).includes(id) || cur.length >= FRONT_SLOTS) return false
+    saveFarm({ ...f, shadowFront: [...cur, id] }); return true
+  }
   /** sell whole stacks, or only `qty` of each key when given */
   const sellItems = (keys, qty = null) => {
     const f = F(), bag = { ...f.bag }; let got = 0
@@ -1608,7 +1616,7 @@ export function useRpg() {
       if (!due.length) return
       const nf = { ...f, bag: { ...f.bag }, dex: { ...f.dex } }
       const towerLv = (rpg.town.plots || []).find((p) => p?.type === 'tower')?.lv || 0
-      const sfx0 = shadowFx(f), ctx = { power: rpg.power, level: rpg.level, realmTier: rpg.realm.tier, towerLv, fx: { ...sfx0, shadowRaid: (sfx0.shadowRaid || 0) + (rpg.town?.policy?.raid || 0) } } // + weekly guard policy (weekly.js)
+      const sfx0 = shadowFx(f), ctx = { power: rpg.power, level: rpg.level, realmTier: rpg.realm.tier, towerLv, fx: { ...sfx0, shadowRaid: (sfx0.shadowRaid || 0) + (rpg.town?.policy?.raid || 0) + frontBonus(f) } } // + weekly guard policy (weekly.js)
       const res = due.map((r) => defendRaid(nf, r, ctx))
       const keep = addDaysISO(todayISO(), -7)
       nf.raids = [...(f.raids || []), ...res].filter((r) => r.at.slice(0, 10) >= keep).slice(-40)
@@ -1662,7 +1670,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, huntOpen, huntGuess, bossTry, scoutGo, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, huntOpen, huntGuess, bossTry, scoutGo, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

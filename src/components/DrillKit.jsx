@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { RUNE_KINDS, RUNE_OPEN, RUNE_RECARVE, socketsOf, runeNext, runeText, DRILL_V, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, shadowCh, shadowTier, shadowNext, shadowActive, tierText, PET_TRAIN, petCh, petTier } from '../lib/drill'
+import { RUNE_KINDS, RUNE_OPEN, RUNE_RECARVE, socketsOf, runeNext, runeText, DRILL_V, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, shadowCh, shadowTier, shadowNext, shadowActive, tierText, PET_TRAIN, petCh, petTier, FRONT_SLOTS, FRONT_PCT, frontFit, frontLine } from '../lib/drill'
 import { V2_CAP } from '../lib/services'
 
 const ROMAN = ['', 'I', 'II', 'III']
@@ -63,3 +63,16 @@ export function PetTrainBox({ rpg }) {
 }
 
 export { RUNE_OPEN }
+
+/** raid front line toggle in the shadow detail sheet */
+export function FrontBox({ rpg, id }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, on = frontLine(f).includes(id), worn = (f.shadowWorn || []).includes(id)
+  if (!worn) return null
+  return (
+    <div className="px-inner p-2 text-[12px] flex items-center gap-2" data-testid={`front-${id}`}>
+      <span className="flex-1">🛡️ แนวหน้าป้องกันเมือง {frontLine(f).length}/{FRONT_SLOTS}<span className="block text-[10px] text-slate-500">{frontFit(id) ? `ตัวนี้ถนัดต่อสู้: ยืนแนวหน้าแล้วป้องกันเมืองตอนถูกบุก +${FRONT_PCT}%` : 'ตัวนี้ไม่ได้ถนัดต่อสู้ ยืนแนวหน้าแล้วไม่ช่วยป้องกันเพิ่ม'}</span></span>
+      <button className="px-btn !py-0.5 !px-2 text-[11px]" data-testid={`front-toggle-${id}`} onClick={() => { if (!rpg.setFront(id)) showToast(`แนวหน้าเต็มแล้ว (${FRONT_SLOTS} ตัว)`) }}>{on ? 'ถอยไปแนวหลัง' : 'ยืนแนวหน้า'}</button>
+    </div>
+  )
+}
