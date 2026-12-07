@@ -6,6 +6,7 @@ import { Sheet, Button } from './ui'
 import { Portrait } from './RpgBits'
 import { MUSEUM_LORE, BUYER_LORE, MERCHANT_LORE } from '../lib/eqLore'
 import { RuneBox } from './DrillKit'
+import { stallBonus } from '../lib/legacy'
 import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
@@ -255,11 +256,11 @@ export function Museum({ rpg }) {
 function ListForm({ rpg, it, onDone }) {
   const showToast = useStore((s) => s.showToast)
   const v = valueOf(it), [ratio, setRatio] = useState(1)
-  const full = (rpg.eq.stall || []).length >= STALL_SLOTS
+  const full = (rpg.eq.stall || []).length >= STALL_SLOTS + stallBonus(rpg.town?.town)
   const price = Math.round(v * ratio), vd = verdictOf(ratio), h = saleHours(ratio)
   return (
     <div className="px-inner p-2 space-y-1.5 text-[12px]" data-testid="eq-listform">
-      <div className="font-semibold">วางขายที่แผงตลาด <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
+      <div className="font-semibold">วางขายที่แผงตลาด <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS + stallBonus(rpg.town?.town)} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
       <input type="range" min={PRICE_MIN} max={PRICE_MAX} step={0.05} value={ratio} onChange={(e) => setRatio(+e.target.value)} className="w-full" data-testid="eq-list-ratio" />
       <div className="flex items-center gap-2">
         <b className="num text-base">{price.toLocaleString()} FIAT</b>
@@ -279,7 +280,7 @@ export function Market({ rpg }) {
   return (
     <div className="space-y-3" data-testid="market">
       <div className="px-card p-3 space-y-2">
-        <div className="flex items-center gap-2"><b className="flex-1 text-sm">แผงขายของคุณ {stall.length}/{STALL_SLOTS}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
+        <div className="flex items-center gap-2"><b className="flex-1 text-sm">แผงขายของคุณ {stall.length}/{STALL_SLOTS + stallBonus(rpg.town?.town)}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
         {stall.length ? stall.map((l) => { const v = valueOf(l.item), vd = verdictOf(l.price / v); return (
           <div key={l.item.u} className="flex items-center gap-2 px-inner p-1.5" data-testid="stall-row">
             <EqIcon b={l.item.b} r={l.item.r} size={34} />

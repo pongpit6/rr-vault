@@ -22,6 +22,7 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
+import { ProjectsCard, GoldCollectCard, LegacyCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
 import TownTab, { Wallet, Price, TownSide, ExchangeBox, goGame } from '../components/TownTab'
@@ -153,6 +154,7 @@ export default function VaultRpg({ onAdd, go }) {
             </div>
           )}
           {tab === 'town' && <TownTab rpg={rpg} view={sub} />}
+          {tab === 'town' && sub === 'buildings' && <ProjectsCard rpg={rpg} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
             {sub === 'hunt' && <Hunt rpg={rpg} />}
             {sub === 'camp' && <CampSub rpg={rpg} />}
@@ -184,7 +186,7 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'cards' && <CardAlbum rpg={rpg} />}
             {sub === 'museum' && <Museum rpg={rpg} />}
             {sub === 'appearance' && <ShopTab rpg={rpg} only="skin" ownedOnly />}
-            {sub === 'achievements' && <StatusTab rpg={rpg} go={go} view="achievements" />}
+            {sub === 'achievements' && <div className="space-y-3"><StatusTab rpg={rpg} go={go} view="achievements" /><GoldCollectCard rpg={rpg} /></div>}
             {sub === 'story' && <div className="space-y-4"><Story rpg={rpg} /><AlbumCard rpg={rpg} /></div>}
           </>}
           {tab === 'status' && <StatusTab rpg={rpg} go={go} view={sub} />}
@@ -442,7 +444,7 @@ function GearTiers({ g }) {
 
 /* ---------------- skills ---------------- */
 function SkillsTab({ rpg }) {
-  return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /></div>
+  return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /><LegacyCard rpg={rpg} /></div>
 }
 
 /* ---------------- shop ---------------- */

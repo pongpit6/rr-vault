@@ -54,12 +54,13 @@ export function eventHappy(town = {}, today = todayBkk()) {
  * clamped to V2_CAP. Kind channels (fast, tough, magic, boss) and research points share the "by kind" cap per monster
  * (power.winParts). joined = member ids in the party (for academy courses that need them).
  */
-export function econFx(farm = {}, today = todayBkk(), joined = [], pet = null) {
+export function econFx(farm = {}, today = todayBkk(), joined = [], pet = null, extra = {}) {
   const raw = { power: 0, win: 0, fast: 0, tough: 0, magic: 0, boss: 0, proc: 0, mat: 0, rare: 0, mana: 0, xp: 0, stamina: 0, free: 0 }
   const t = trainActive(farm, today)
   if (t) raw[TRAIN[t.stat].key] += TRAIN[t.stat].v[t.adv ? 1 : 0]
   for (const [k, v] of Object.entries(progressionRaw(farm, joined))) raw[k] = (raw[k] || 0) + v
   for (const [k, v] of Object.entries(drillRaw(farm, joined, pet))) raw[k] = (raw[k] || 0) + v // runes, shadow and pet training (drill.js)
+  for (const [k, v] of Object.entries(extra || {})) raw[k] = (raw[k] || 0) + v // town projects (legacy.projectRaw)
   const kind = (v) => Math.min(V2_CAP.kind, v)
   return {
     econPower: Math.min(V2_CAP.power, raw.power), econWin: Math.min(V2_CAP.win, raw.win),

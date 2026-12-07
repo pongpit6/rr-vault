@@ -1,0 +1,89 @@
+import { useStore } from '../store'
+import { PROJECTS, hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo } from '../lib/legacy'
+import { weekKey } from '../lib/town'
+import { EQ_BY_ID, RARITY } from '../lib/equip'
+import { EqIcon } from './EquipKit'
+
+/** town projects (Town → buildings): five one-time builds behind land levels */
+export function ProjectsCard({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const town = rpg.town?.town || {}, land = rpg.town?.landLv || 1, f = rpg.farm || {}
+  const kills = Object.values(f.kills || {}).reduce((a, b) => a + b, 0), bossKills = Object.values(f.bossKills || {}).reduce((a, b) => a + b, 0)
+  const seen = Object.entries(f.eq?.seen || {}).filter(([, r]) => r >= 0).sort((a, b) => b[1] - a[1])
+  return (
+    <section className="px-card p-3" data-testid="town-projects">
+      <div className="font-semibold text-sm">🏗️ โครงการเมือง <span className="text-[11px] font-normal text-slate-500">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก · ระดับเมืองตอนนี้ {land}</span></div>
+      <div className="mt-2 space-y-1.5">{PROJECTS.map((p) => {
+        const built = hasProject(town, p.id), need = built ? '' : land < p.land ? `ต้องระดับเมือง ${p.land}` : rpg.wallet.fiat < p.fiat ? `ขาด ${(p.fiat - rpg.wallet.fiat).toLocaleString()} FIAT` : ''
+        return (
+          <div key={p.id} className={`px-inner p-2 flex items-center gap-2 text-[12px] ${built ? 'bg-emerald-50' : ''}`} data-testid={`project-${p.id}`}>
+            <span className="text-xl">{p.icon}</span>
+            <div className="flex-1 min-w-0"><b>{p.name}</b>{built && <span className="text-emerald-700"> · สร้างแล้ว</span>}<div className="text-[10px] text-slate-600">{p.what} · {p.fiat.toLocaleString()} FIAT · ระดับเมือง {p.land}+</div></div>
+            {!built && <button className={`px-btn !py-0.5 !px-2 text-[11px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`project-build-${p.id}`}
+              onClick={() => showToast(rpg.buildProject(p.id) ? `สร้าง${p.name}แล้ว` : 'ยังสร้างไม่ได้')}>{need || 'สร้าง'}</button>}
+          </div>)
+      })}</div>
+      {hasProject(town, 'archive') && (
+        <div className="px-inner p-2 mt-2 text-[11px] grid grid-cols-2 gap-x-3" data-testid="archive-stats">
+          <b className="col-span-2 text-[12px]">📜 บันทึกหอจดหมายเหตุ</b>
+          <span>ต่อสู้ทั้งหมด {(f.runs || 0).toLocaleString()} ครั้ง</span><span>ปราบมอนสเตอร์ {kills.toLocaleString()} ตัว</span>
+          <span>ปราบหัวหน้า/บอส {bossKills.toLocaleString()} ครั้ง</span><span>สายพันธุ์ในสมุด {Object.keys(f.dex || {}).length}</span>
+          <span>หลอม GOLD แล้ว {f.goldMade || 0}</span><span>อุปกรณ์ที่เคยพบ {seen.length} แบบ</span>
+        </div>)}
+      {hasProject(town, 'fame') && (
+        <div className="px-inner p-2 mt-2 text-[11px]" data-testid="fame-hall"><b className="text-[12px]">🏛️ หอเกียรติยศ</b>
+          {(rpg.party || []).filter((p) => p.joined || p.id === 'knight').map((p) => <div key={p.id}>{p.name} · เลเวล {p.lv || 1}{p.title ? ` · ${p.title}` : ''}</div>)}
+          {legacyInfo(legacyTotal(f)).got.length > 0 && <div>ฉายาจากงานวิจัยมรดก: {legacyInfo(legacyTotal(f)).got.map((t) => t.reward).join(' · ')}</div>}
+        </div>)}
+      {hasProject(town, 'museum') && (
+        <div className="px-inner p-2 mt-2 text-[11px]" data-testid="showcase"><b className="text-[12px]">🖼️ ตู้จัดแสดง {(town.showcase || []).length}/{SHOWCASE_SLOTS}</b> <span className="text-slate-500">แตะเพื่อวางหรือเก็บ · จัดแสดงอย่างเดียว ไม่เพิ่มพลัง</span>
+          <div className="flex flex-wrap gap-1 mt-1">{seen.slice(0, 60).map(([b, r]) => {
+            const on = (town.showcase || []).includes(b)
+            return <button key={b} type="button" title={`${EQ_BY_ID[b]?.name} · ${RARITY[r]?.th}`} aria-pressed={on} onClick={() => rpg.setShowcase(b)} data-testid="showcase-item"
+              className={`p-0.5 border ${on ? 'border-amber-500 bg-amber-50' : 'border-transparent opacity-60'}`}><EqIcon b={b} r={r} size={28} /></button>
+          })}</div>
+        </div>)}
+    </section>
+  )
+}
+
+/** GOLD collectibles (Collection → achievements): status only, no combat effect */
+export function GoldCollectCard({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const own = rpg.goldCollect || {}, n = GOLD_ITEMS.filter((x) => own[x.id]).length
+  return (
+    <section className="px-card p-3" data-testid="gold-collect">
+      <div className="font-semibold text-sm">🏆 ของสะสม GOLD {n}/{GOLD_ITEMS.length} <span className="text-[11px] font-normal text-slate-500">เป็นเกียรติประวัติ ไม่เพิ่มพลัง ไม่ต้องซื้อก็เล่นจบได้</span></div>
+      <div className="grid grid-cols-2 gap-1.5 mt-2">{GOLD_ITEMS.map((x) => {
+        const has = !!own[x.id]
+        return (
+          <button key={x.id} type="button" disabled={has || rpg.wallet.gold < x.gold} data-testid={`gold-item-${x.id}`}
+            onClick={() => showToast(rpg.buyGoldItem(x.id) ? `ได้${x.name}แล้ว` : 'GOLD ไม่พอ')}
+            className={`px-inner p-1.5 flex items-center gap-1.5 text-left text-[11px] ${has ? 'bg-amber-50' : ''}`}>
+            <span className={`text-lg ${has ? '' : 'grayscale opacity-60'}`}>{x.icon}</span>
+            <span className="flex-1 min-w-0"><b>{x.name}</b><span className="block text-slate-500">{has ? 'สะสมแล้ว' : `${x.gold} GOLD`}</span></span>
+          </button>)
+      })}</div>
+    </section>
+  )
+}
+
+/** legacy research (Party → skills): give free skill points, up to 10 a week; titles only */
+export function LegacyCard({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const f = rpg.farm || {}, total = legacyTotal(f), left = legacyWeekLeft(f, weekKey()), info = legacyInfo(total)
+  const give = (n) => { const k = rpg.legacyGive(n); showToast(k ? `สมทบงานวิจัยมรดก ${k} แต้ม` : 'แต้มอิสระไม่พอ หรือครบสัปดาห์นี้แล้ว') }
+  return (
+    <section className="px-card p-3" data-testid="legacy">
+      <div className="font-semibold text-sm">📚 งานวิจัยมรดก <span className="text-[11px] font-normal text-slate-500">สมทบแต้มสกิลอิสระได้สัปดาห์ละ {LEGACY_WEEK} · ได้ฉายาและเกียรติประวัติ ไม่คืน FIAT/GOLD/พลัง · แนะนำเก็บแต้มสำรองไว้ ~100</span></div>
+      <div className="text-[12px] mt-1">สมทบแล้ว <b className="num">{total}</b> แต้ม · สัปดาห์นี้เหลือ {left} · แต้มอิสระ {rpg.freePts}</div>
+      <div className="flex flex-wrap gap-1 mt-1 text-[10px]">{LEGACY_TIERS.map((t) => <span key={t.sp} className={`px-1.5 py-0.5 border ${total >= t.sp ? 'bg-amber-100 border-amber-400 font-bold' : 'border-slate-200 text-slate-500'}`}>{t.name} {t.sp} · {t.reward}</span>)}</div>
+      {info.eternal > 0 && <div className="text-[11px] text-amber-700 mt-1">เกียรติประวัติ Eternal ×{info.eternal} (ทุก {LEGACY_ETERNAL} แต้มหลัง Legendary)</div>}
+      <div className="text-[11px] text-slate-500 mt-1">{info.next ? `ขั้นถัดไป ${info.next.name}: อีก ${info.next.sp - total} แต้ม` : `Eternal ถัดไปที่ ${info.nextEternal}`}</div>
+      <div className="grid grid-cols-2 gap-2 mt-2">
+        <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(1)} data-testid="legacy-give-1">สมทบ 1 แต้ม</button>
+        <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(left)} data-testid="legacy-give-all">สมทบที่เหลือ ({Math.min(left, rpg.freePts)})</button>
+      </div>
+    </section>
+  )
+}

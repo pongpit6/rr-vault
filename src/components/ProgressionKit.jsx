@@ -2,6 +2,7 @@ import { useStore } from '../store'
 import { MASTERY, MASTERY_COST, MASTERY_LV, MASTERY_NAME, tierValue, grandMaster, ACADEMY, academyGate } from '../lib/mastery'
 import { researchNext, researchTier, RESEARCH_NAME, RESEARCH_FX } from '../lib/research'
 import { V2_CAP } from '../lib/services'
+import { discounted, academyDiscount, researchDiscount } from '../lib/legacy'
 
 /** Skill Mastery under a Rank-5 skill (mastery.js): two branches, tiers I–III, one active (switching is free) */
 export function MasteryPanel({ t, rpg }) {
@@ -44,10 +45,10 @@ export function AcademyCard({ rpg }) {
           <div className="text-xs font-semibold">{kind === 'adv' ? 'วิชาขั้นสูง' : 'สกิลประสาน'}</div>
           {ACADEMY.filter((c) => c.kind === kind).map((c) => {
             const learnt = !!ac.learnt?.[c.id], on = ac[kind] === c.id
-            const gate = learnt ? null : academyGate(c, { level: rpg.level, skills: f.skills, mastery: f.mastery, joined }) || (rpg.freePts < c.sp ? `ขาดแต้มอิสระ ${c.sp - rpg.freePts}` : rpg.wallet.fiat < c.fiat ? 'FIAT ไม่พอ' : null)
+            const gate = learnt ? null : academyGate(c, { level: rpg.level, skills: f.skills, mastery: f.mastery, joined }) || (rpg.freePts < c.sp ? `ขาดแต้มอิสระ ${c.sp - rpg.freePts}` : rpg.wallet.fiat < discounted(c.fiat, academyDiscount(rpg.town?.town)) ? 'FIAT ไม่พอ' : null)
             return (
               <div key={c.id} className="flex items-center gap-2 text-xs mt-1" data-testid={`course-${c.id}`}>
-                <span className="flex-1 min-w-0"><b>{c.name}</b>{on ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : ''}<span className="block text-[10px] text-slate-600">{c.what} · {c.sp} แต้ม + {c.fiat.toLocaleString()} FIAT · เลเวล {c.lv}+</span></span>
+                <span className="flex-1 min-w-0"><b>{c.name}</b>{on ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : ''}<span className="block text-[10px] text-slate-600">{c.what} · {c.sp} แต้ม + {discounted(c.fiat, academyDiscount(rpg.town?.town)).toLocaleString()} FIAT · เลเวล {c.lv}+</span></span>
                 {learnt
                   ? (!on && <button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setCourse(c.id)} data-testid={`course-on-${c.id}`}>ใช้วิชานี้</button>)
                   : <button className={`px-btn !py-0.5 !px-2 text-[11px] ${gate ? '' : 'ready'}`} disabled={!!gate} onClick={() => showToast(rpg.learnCourse(c.id) ? `เรียน ${c.name} แล้ว` : 'ยังเรียนไม่ได้')} data-testid={`course-learn-${c.id}`}>{gate || 'เรียน'}</button>}
@@ -63,7 +64,7 @@ export function AcademyCard({ rpg }) {
 /** research tiers of one species, inside the monster book (research.js) */
 export function ResearchBox({ mon, rpg }) {
   const showToast = useStore((s) => s.showToast)
-  const f = rpg.farm || {}, t = researchTier(f, mon.id), n = researchNext(f, mon.id)
+  const f = rpg.farm || {}, t = researchTier(f, mon.id), n0 = researchNext(f, mon.id), n = n0 && { ...n0, fiat: discounted(n0.fiat, researchDiscount(rpg.town?.town)) }
   if (mon.map === 'core') return null
   return (
     <div className="px-inner p-2 text-[11px]" data-testid="research">

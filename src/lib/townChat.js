@@ -13,6 +13,7 @@ import { STATS, PT_MAX, ptsOf } from './combatStats'
 import { shortDate } from './format'
 import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
 import { runeNext, shadowNext, petTier } from './drill'
+import { legacyInfo, legacyTotal } from './legacy'
 import { SHADOW_BY_ID, NPC_INFO } from './farm'
 import { APPRENTICE, storyOf } from './townTalk'
 import { todOf, isFullMoon, NIGHT } from './timeOfDay'
@@ -209,6 +210,13 @@ export function townChats(rpg) {
     const shReady = (f3.shadowWorn || []).find((id) => { const nx = shadowNext(f3, id); return nx && nx.have >= nx.fights && (f3.shadows || {})[id] })
     if (shReady) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), 'ทหารเงาของท่านรบมามากพอจะฝึกขั้นต่อไปแล้ว ไปดูที่ปาร์ตี้ → ทหารเงาได้เลย'], ['hero', 'ขอบใจที่บอก จะดูว่าตัวไหนคุ้มที่สุด']])
     if (petTier(f3, rpg.petId) >= 2) add(1, [by('farmer')], [['farmer', 'สัตว์เลี้ยงของท่านว่องไวขึ้นเยอะเลย ฝึกมาดีจริง ๆ'], ['hero', 'มันขยันกว่าข้าอีก']])
+    // step 4 (legacy.js): town projects, GOLD collectibles, legacy research
+    const tw = rpg.town?.town || {}
+    if (tw.projects?.cathedral) add(1, [by('bard', 'farmer')], [[by('bard', 'farmer'), 'แสงจากมหาวิหารแห่งผลึกสวยมากตอนเย็น คนในเมืองชอบไปนั่งดูกัน'], ['hero', 'ข้าก็ชอบ มันเตือนว่าเราสร้างมาไกลแค่ไหน']])
+    else if (tw.projects?.archive) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'หอจดหมายเหตุจดทุกการต่อสู้ของท่านไว้แล้ว อยากรู้สถิติไปดูได้ที่อาคารเลย'], ['hero', 'ขอบใจ จะไปดูว่าล่าอะไรบ่อยที่สุด']])
+    const leg = legacyInfo(legacyTotal(rpg.farm || {}))
+    if (leg.got.length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ได้ยินว่าท่านได้${leg.got[leg.got.length - 1].reward}จากงานวิจัยมรดกแล้ว ยินดีด้วยนะ`], ['hero', 'ค่อย ๆ สะสมไปทีละสัปดาห์น่ะ']])
+    if (Object.keys(rpg.goldCollect || {}).length >= 4) add(1, [by('merchant')], [['merchant', 'ของสะสมทองคำของท่านมากขึ้นทุกที ทั้งเมืองพูดถึงกันเลย'], ['hero', 'เก็บเป็นที่ระลึกน่ะ ไม่ได้ใช้สู้หรอก']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }
