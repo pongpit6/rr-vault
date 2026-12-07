@@ -9,7 +9,7 @@ import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { ASSET_TYPES, POPULAR_CRYPTO, GOLD_PRESETS, COMMODITY_PRESETS, assetLabel, lowestHolding } from '../lib/portfolio'
 import { searchSymbols, searchFunds, fetchQuotes, assetPrice, fxUSDTHB, fxOf, fxSym, ccyMark, ccyOfSymbol, GOLD, histPrice } from '../lib/prices'
-import { evalAmount, todayISO, round2, pmoney } from '../lib/format'
+import { evalAmount, todayISO, round2, pmoney, shortDate } from '../lib/format'
 import { isDebt } from '../lib/defaults'
 
 const GOLD_UNITS = { baht: ['บาท', 1], salung: ['สลึง', 0.25], gram: ['กรัม', 1 / GOLD.BAHT_GRAMS] }
@@ -305,8 +305,14 @@ export default function TradeForm({ open, onClose, initial }) {
         </div>
       )}
       <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-sm space-y-1">
+        <div className="text-xs font-semibold text-slate-600" data-testid="trade-review">ตรวจก่อนบันทึก</div>
+        <div className="flex justify-between text-xs"><span className="text-slate-500">{a.type === 'derivative' ? (f.side === 'buy' ? 'วันที่เปิดสถานะ' : 'วันที่ปิดสถานะ') : 'วันที่ทำรายการ'}</span><span className="num">{shortDate(f.date)}{f.date < todayISO() ? ' (ย้อนหลัง)' : ''}</span></div>
+        {qty > 0 && price > 0 && <div className="flex justify-between text-xs"><span className="text-slate-500">ราคาต่อหน่วย · สกุล</span><span className="num">{qm}{fmtQ(price)} · {QC}</span></div>}
+        {usdAsset && <div className="flex justify-between text-xs"><span className="text-slate-500">อัตราแลกเปลี่ยนที่ใช้</span><span className="num">1 {QC} = ฿{Number(fx).toFixed(4)}{evalAmount(f.fxStr, 6) ? ' (กรอกเอง)' : f.histFx ? ' (ย้อนหลังวันนั้น)' : ' (ล่าสุด)'}</span></div>}
+        <div className="flex justify-between text-xs"><span className="text-slate-500">ค่าธรรมเนียม</span><span className="num">{fee ? `${qm}${fmtQ(fee)}${usdAsset ? ` ≈ ฿${fmtQ(round2(fee * fx))}` : ''}` : 'ไม่มี'}</span></div>
         <div className="flex justify-between"><span className="text-slate-500">{f.side === 'buy' ? 'เงินที่ใช้ทั้งหมด' : 'เงินที่ได้รับ'}</span><span className="font-semibold num">{pmoney(amount || 0)}</span></div>
         {usdAsset && qty > 0 && <div className="flex justify-between text-xs text-slate-500"><span>ในสกุล {QC}</span><span className="num">{qm}{round2((amount || 0) / fx).toLocaleString()}</span></div>}
+        <div className="flex justify-between text-xs" data-testid="trade-wallet-effect"><span className="text-slate-500">ผลต่อกระเป๋า</span><span className="num text-right">{f.backfill || !f.account ? 'ไม่กระทบ (บันทึกย้อนหลัง)' : `${accounts.find((x) => x.id === f.account)?.name || ''} ${pmoney(balances[f.account] || 0)} → ${pmoney(round2((balances[f.account] || 0) + (f.side === 'buy' ? -(amount || 0) : (amount || 0))))}`}</span></div>
         <details className="text-xs text-slate-500">
           <summary className="cursor-pointer">ยอดจริงไม่ตรง? แก้ยอดเงินเอง</summary>
           <input className="field num mt-2" inputMode="decimal" placeholder="ยอดเงินบาทจริงจากแอปโบรกเกอร์" value={f.amountOverride} onChange={(e) => set({ amountOverride: e.target.value })} />
