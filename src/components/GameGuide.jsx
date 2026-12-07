@@ -27,6 +27,7 @@ import { CONTRACT_SIZES } from '../lib/contracts'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { MASTERY as SKILL_MASTERY, MASTERY_COST, MASTERY_LV, ACADEMY } from '../lib/mastery'
 import { RESEARCH_COST, RESEARCH_GATE } from '../lib/research'
+import { KINDS as MS_KINDS, BOARD_SLOTS, GARDEN_PLOTS, TICKET_WEEK, EXCHANGE as MS_EXCHANGE } from '../lib/missions'
 import { CP_HAND, WS_STEPS, KD_WAVES, KD_MEMBER, KD_SHADOW, KD_SUPPLY, KD_WALL, KD_TOWN } from '../lib/games2'
 import { HUNT_BUDGET, HUNT_MEDAL, SPAR, SPAR_PAID, CHAMPION, BP_MANA, BP_MEDAL, SCOUT_USES, SCOUT_PER } from '../lib/minigames'
 import { POLICIES, REQUEST_QTY, REQUEST_MARKUP, ROUTE_XP } from '../lib/weekly'
@@ -251,6 +252,13 @@ export const GUIDE = [
       `ใบสั่งงานโรงช่าง: สัปดาห์ละ 1 ชิ้น วางลำดับ ${WS_STEPS} ขั้น (ตีขึ้นรูป ขัดเกลา งานประณีต รวมสมาธิ ซ่อมเครื่องมือ) ให้คืบหน้าครบ ทองต้องได้คุณภาพตามเป้าและเครื่องมือยังไม่พัง · ได้ FIAT และหมึก/คริสตัล/หน้าคัมภีร์`,
       `คณะสำรวจแคมป์: สัปดาห์ละครั้ง 3 เหตุการณ์ ส่งสมาชิกคนละเหตุการณ์และเลือกจังหวะ ระวัง/ปกติ/เร่ง (เร็วขึ้นแต่เสี่ยงขึ้น) คนถนัดทางนั้นโอกาสผ่านเพิ่ม · ได้ FIAT วัสดุ และหมึก/คริสตัล`,
       `ลานประลอง: ชนะ 2 ใน 3 กับ ${SPAR.map((x) => `${x.name} (ลีก ${x.league} ท่าทีตรง ~${Math.round(x.acc * 100)}% ชนะได้ ${x.fiat} FIAT)`).join(' · ')} · ได้ FIAT ${SPAR_PAID} ครั้งแรกต่อคนต่อสัปดาห์ · บุกชนะรวมสมาธิ ตั้งรับชนะบุก รวมสมาธิชนะตั้งรับ · ชนะครบทุกลีกได้ฉายา “${CHAMPION}”`,
+    ]} /> },
+    { id: 'missions', h: 'กระดานภารกิจ สวนสมุนไพร และตั๋วผจญภัย', kw: 'ภารกิจ mission กระดาน สัตว์เลี้ยงออกหาของ คาราวาน สวน ปลูก ตั๋ว ticket แลกตั๋ว หีบ กาชา', body: () => <Ul items={[
+      `กระดานภารกิจ (เควสต์ → กิจกรรม) ส่งพร้อมกันได้ ${BOARD_SLOTS} ภารกิจ ใช้เวลาจริง 1–5 วัน · แผนระวัง = เร็วได้น้อยแน่นอน · สมดุล · เสี่ยง = นานได้เยอะแต่อาจพลาด (ได้ของกลับมาบางส่วนและอาจช้ากว่ากำหนด 1 วัน)`,
+      `${MS_KINDS.forage.name}: ส่งสัตว์เลี้ยง เส้นทางแต่ละวันมีภูมิประเทศต่างกัน ส่งตัวที่ถนัดกลับเร็วขึ้น 1 วันและพลาดน้อยลง · ${MS_KINDS.caravan.name}: ส่งทหารเงาที่ไม่ได้ออกรบ ทางเสี่ยงเหมาะเงาสายต่อสู้ ทางอื่นเหมาะเงาสายหาของ`,
+      `ระหว่างทางมีเหตุการณ์ให้ตัดสินใจวันละเรื่อง ข้อแรกปลอดภัย ข้อสองได้มากขึ้นแต่เสี่ยงขึ้น ไม่ตอบ = เลือกข้อแรก · ผลสุ่มล็อกตั้งแต่ส่ง รีเฟรชไม่เปลี่ยน และรู้ผลตอนกลับมาเท่านั้น`,
+      `สวนสมุนไพร ${GARDEN_PLOTS} แปลง: ${Object.values(MS_KINDS.garden.plans).map((p) => `${p.name} ${p.days[0]} วัน`).join(' · ')} · มีเรื่องให้ดูแลทุกวัน`,
+      `ตั๋วผจญภัย: ได้จากกิจกรรม รวมกันไม่เกินสัปดาห์ละ ${TICKET_WEEK} ใบ · ร้านแลกตั๋ว: ${MS_EXCHANGE.map((x) => `${x.name} ${x.cost} ใบ`).join(' · ')} · GOLD แลกได้เดือนละครั้ง หีบสุ่มไม่มี GOLD`,
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
       <P>พลังทีม = (เลเวลทีม + ตราชีวิต 10 ต่อระดับ + สมาชิก 6 ต่อคน) × (1 + โบนัส %) พลังจากเลเวลโตเร็วช่วงกลางแล้วชะลอหลังเลเวล 40 (เลเวล 20 ≈ {Math.round(basePower(20))}, 40 ≈ {Math.round(basePower(40))}, 60 ≈ {Math.round(basePower(60))})</P>

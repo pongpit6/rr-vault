@@ -9,6 +9,7 @@ import { researchNext } from './research'
 import { huntCase, huntClues, huntState, SPAR_BY, SPAR_PAID, MOVES, sparScore, bossPuzzle, bossResolve, scoutTrail, scoutRun } from './minigames'
 import { CP_BY_ID, CP_HAND, cpCard, cpPlay, cpReward, wsOrder, wsRun, WS_REWARD, ceTrip, ceRun, CE_REWARD, ceMat, kdSiege, kdRun, KD_REWARD, KD_MEMBER, KD_TOWN } from './games2'
 import { POLICY_BY_ID, merchantRequests, routeOfWeek, ROUTE_XP } from './weekly'
+import { KINDS as MS_KINDS, BOARD_SLOTS, GARDEN_PLOTS, PET_TALENT as MS_PET_TALENT, terrainOf, caravanFit, startDays, openEvents, isBack as msBack, resultOf as msResult, addTickets, EXCHANGE_BY_ID, chestRoll, limitKey, COMMON as MS_COMMON } from './missions'
 import { buildSlots, buildOf, applyBuild } from './legacy'
 import { PROJECT_BY_ID, projectRaw, researchDiscount, academyDiscount, stallBonus, discounted, GOLD_ITEM_BY_ID, legacyTotal, legacyWeekLeft, SHOWCASE_SLOTS } from './legacy'
 import { FRONT_SLOTS, frontBonus } from './drill'
@@ -1569,6 +1570,57 @@ export function useRpg() {
     const f = F(), b = f.builds?.[i]; if (!b || i >= buildSlots(rpg.town?.town)) return false
     saveFarm(applyBuild(f, b.b, { shadowSlots: rpg.shadowSlots, relicSlots: rpg.relicSlots })); sfx('levelup'); return true
   }
+  /* ---- mission board + garden + tickets (missions.js) ---- */
+  const ownedPetsNow = () => ['pet_fox', ...Object.keys(fresh().owned || {}).filter((k) => k.startsWith('pet_'))]
+  const busyWho = (f) => new Set(Object.values(f.missions || {}).map((m) => m.who).filter(Boolean))
+  /** send a mission: kind forage (who = pet), caravan (who = owned shadow), garden (no one) */
+  const startMission = (kind, plan, who = null) => {
+    const K = MS_KINDS[kind], f = F(); if (!K || !K.plans[plan]) return null
+    const all = Object.values(f.missions || {}), inPool = all.filter((m) => MS_KINDS[m.kind].pool === K.pool).length
+    if (inPool >= (K.pool === 'garden' ? GARDEN_PLOTS : BOARD_SLOTS)) return null
+    let fit = false
+    if (kind === 'forage') { if (!ownedPetsNow().includes(who) || busyWho(f).has(who)) return null; fit = MS_PET_TALENT[who] === terrainOf(kind, plan, todayBkk()) }
+    else if (kind === 'caravan') { if (!(f.shadows || {})[who] || SHADOW_BY_ID[who]?.deg || busyWho(f).has(who) || (f.shadowWorn || []).includes(who)) return null; fit = caravanFit(plan, SHADOW_BY_ID[who].key) } // caravans take bench shadows only: fielded ones are fighting
+    else who = null
+    const startAt = Date.now(), id = `${kind}_${startAt}`
+    const ms = { id, kind, plan, who, startAt, fit, days: startDays(kind, plan, id, fit), answers: {} }
+    saveFarm({ ...f, missions: { ...(f.missions || {}), [id]: ms } }); sfx('click'); return ms
+  }
+  const answerEvent = (id, k, ans) => {
+    const f = F(), ms = f.missions?.[id]; if (!ms || ms.answers?.[k] || !openEvents(ms).includes(k) || !['a', 'b'].includes(ans)) return false
+    saveFarm({ ...f, missions: { ...f.missions, [id]: { ...ms, answers: { ...(ms.answers || {}), [k]: ans } } } }); sfx('click'); return true
+  }
+  /** bring a mission home: materials into the bag, tickets within this week's cap */
+  const claimMission = (id) => {
+    const f = F(), ms = f.missions?.[id]; if (!ms || !msBack(ms)) return null
+    const r = msResult(ms), bag = { ...f.bag }
+    for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
+    const t = addTickets(f.tickets, r.tickets, weekKey())
+    const missions = { ...f.missions }; delete missions[id]
+    const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: r.failed, items: r.items, tickets: t.added }].slice(-20)
+    saveFarm({ ...f, bag, tickets: t.tickets, missions, msLog: log }); sfx(r.failed ? 'hit' : 'coin')
+    return { ...r, added: t.added, over: t.over }
+  }
+  /** spend tickets at the exchange; pick = a common material for the "pick" rewards */
+  const exchangeTickets = (xid, pick) => {
+    const x = EXCHANGE_BY_ID[xid], f = F(), t = f.tickets || {}
+    if (!x || (t.bal || 0) < x.cost) return null
+    const lk = x.limit ? limitKey(x.limit.per, weekKey(), todayBkk().slice(0, 7)) : null
+    const used = lk && f.exch?.[xid]?.key === lk ? f.exch[xid].n : 0
+    if (x.limit && used >= x.limit.n) return null
+    let give = x.give, chest = null
+    if (give.chest) { chest = chestRoll(`${xid}:${Date.now()}:${t.bal}`); give = chest.give }
+    if (give.pick && !MS_COMMON.includes(pick)) pick = 'herb'
+    const bag = { ...f.bag }
+    for (const [k, v] of Object.entries(give.items || {})) bag[k] = (bag[k] || 0) + v
+    if (give.pick) bag[pick] = (bag[pick] || 0) + give.pick
+    const eq = give.eqShards ? { ...(f.eq || {}), shards: (f.eq?.shards || 0) + give.eqShards } : f.eq
+    const exch = x.limit ? { ...(f.exch || {}), [xid]: { key: lk, n: used + 1 } } : f.exch
+    const nf = { ...f, bag, eq, exch, tickets: { ...t, bal: t.bal - x.cost } }
+    const d = fresh(), cos = give.cosmetic ? { cosmetics: { ...(d.cosmetics || {}), [give.cosmetic]: now() } } : {}
+    pay(give.fiat || 0, give.gold || 0, { icon: '🎟️', text: `แลกตั๋ว ${x.cost} ใบ: ${chest ? `หีบผจญภัย → ${chest.text}` : x.name}` }, { farm: nf, ...cos }); sfx(chest ? 'levelup' : 'coin')
+    return { ok: true, chest }
+  }
   /** grow a hired NPC one level with monster trophies + a little FIAT (npcQuest.js npcUpCost) */
   const upgradeNpc = (id) => {
     const d = fresh(), town = townOf(d), lv = town.npcLv?.[id] || 1
@@ -1729,7 +1781,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
