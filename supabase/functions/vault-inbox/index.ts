@@ -95,7 +95,8 @@ async function fromEmail(sb: any, uid: string, subject: string, body: string, ma
   const data = {
     id, date: p.date, kind, amount: total, account, category, note: p.payee || (p.type === "promptpay" ? "โอนพร้อมเพย์" : "K PLUS"),
     counterparty: p.payee || null, fee: p.fee || 0, ...extra, createdAt: new Date().toISOString(),
-    ...(m.action === "review" ? { review: { maybe: m.maybe } } : {}), // same amount as an entry typed by hand: the owner decides in the app
+    ...(m.action === "review" ? { review: { maybe: m.maybe } } : {}),
+    ...(kind === "income" ? { splitPending: true } : {}), // split by the Waterfall in the app (owner, 7 Dec 2026; src/lib/autoSplit.js) // same amount as an entry typed by hand: the owner decides in the app
   };
   const { error } = await sb.from("vault_items").upsert(
     { user_id: uid, id, kind: "txn", data, rev: Date.now(), deleted: false },

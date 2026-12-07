@@ -131,6 +131,19 @@ try {
     const r2 = B.bankCheck(accounts, tx.slice(0, 3), settings)
     ok(r2.account === 'c' && r2.ok && r2.accs.join() === 'c,r', 'main bank account compared with the main group')
   }
+  // K PLUS incomes are split by the Waterfall in the app (owner, 7 Dec 2026)
+  {
+    const A = await s.ssrLoadModule('/src/lib/autoSplit.js')
+    const accounts = [{ id: 'c', type: 'cash', opening: 0 }, { id: 'r', type: 'reserve', opening: 0 }, { id: 'e', type: 'emergency', opening: 0 }, { id: 'i', type: 'invest', opening: 0 }, { id: 's', type: 'saving', opening: 0 }]
+    const settings = { allocation: { targets: { cash: 'c', reserve: 'r', emergency: 'e', invest: 'i' } }, emailAuto: { account: 'c', bankAccs: ['c', 'r', 'e', 'i'] } }
+    const inc = { id: 'k1', kind: 'income', amount: 10000, account: 'c', category: 'cat-salary', date: '2026-12-01', src: 'email', splitPending: true }
+    const [x] = A.planEmailSplits({ accounts, txns: [inc], settings })
+    const sum = Object.values(x.split).reduce((a, b) => a + b, 0)
+    ok(x && !x.splitPending && Math.abs(sum - 10000) < 0.01 && x.split.c > 0 && x.split.e > 0 && x.alloc.auto === 'email', `email income split ${JSON.stringify(x.split)}`)
+    ok(!A.planEmailSplits({ accounts, txns: [{ ...inc, account: 's' }], settings }).length, 'a bank account mapped to its own wallet stays whole')
+    ok(!A.planEmailSplits({ accounts, txns: [{ ...inc, review: { maybe: 'x' } }], settings }).length, 'not split while a possible duplicate waits for review')
+    ok(!A.planEmailSplits({ accounts, txns: [{ ...inc, splitPending: undefined }], settings }).length, 'old email incomes are left alone')
+  }
 } finally { await s.close() }
 console.log(`${n - fails}/${n} money checks passed`)
 process.exit(fails ? 1 : 0)

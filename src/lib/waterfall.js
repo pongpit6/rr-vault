@@ -162,3 +162,25 @@ export function rebalancePlan(F, cash, today = todayISO()) {
   const emergency = w > 0 ? round2(left * F.P.emergency / w) : 0
   return { days, floor, pool, living, emergency, invest: round2(left - emergency), floorWins: floor > pool * F.P.living / 100 }
 }
+
+/**
+ * The Waterfall split of one income, as TxnForm does it without manual edits: ① debt gap ② living ③ emergency / investment by phase,
+ * investment into DCA + ammo. Buckets that share a wallet are merged; a missing or archived wallet sends its part to spendable cash;
+ * the parts always add up to the income. Used for K PLUS incomes, which are split automatically (owner, 7 Dec 2026).
+ * fin: financeState; summary: summarize() of the balances WITHOUT this income; balances: same.
+ */
+export function splitIncome({ amount, category, account, fin, summary, balances, settings, accById, txns = [], excludeId = null }) {
+  const T = settings.allocation?.targets || {}
+  const live = (k) => (k && accById[k] && !accById[k].archived ? k : null)
+  const emAcc = live(T.emergency) || fin.emergencyWallets?.[0]?.id
+  const wf = waterfallSplit(amount, { ...fin, gap: summary.gap }, balances[T.cash] || 0)
+  const ammoOn = !!(live(T.ammo) && T.ammo !== T.invest)
+  const regCap = category === REGULAR_INCOME ? null : ammoCapOf(txns.filter((t) => t.id !== excludeId && t.category === REGULAR_INCOME)) || null
+  const inv2 = investSplit(wf.invest, finSettings(settings), balances[T.ammo] || 0, ammoOn, regCap)
+  const home = live(T.cash) || live(account) || account
+  const merged = {}
+  ;[[T.reserve, wf.reserve], [T.cash, wf.living], [emAcc || T.cash, wf.emergency], [T.invest, inv2.dca], [T.ammo, inv2.ammo]].forEach(([k, v]) => { if (v) { const a = live(k) || home; merged[a] = round2((merged[a] || 0) + v) } })
+  const off = round2(amount - Object.values(merged).reduce((x, v) => x + v, 0))
+  if (off) merged[home] = round2((merged[home] || 0) + off)
+  return { split: merged, alloc: { wf: 1, phase: fin.phase, ammoCap: ammoOn && inv2.cap ? inv2.cap : undefined, auto: 'email' }, account: home }
+}
