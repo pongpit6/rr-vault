@@ -64,18 +64,18 @@ export const KINDS = {
   forage: {
     name: 'สัตว์เลี้ยงออกหาของ', icon: '🐾', pool: 'board', bg: 'map_forest',
     plans: {
-      safe: { days: [1, 2], fail: 0.05, mats: 6, tk: 1, rare: 0 },
-      bal: { days: [3, 3], fail: 0.15, mats: 14, tk: 3, rare: 0.05 },
-      risk: { days: [4, 5], fail: 0.3, mats: 26, tk: 5, rare: 0.15 },
+      safe: { days: [1, 2], fail: 0.05, mats: 6, tk: 0, rare: 0 },
+      bal: { days: [3, 3], fail: 0.15, mats: 14, tk: 2, rare: 0.05 },
+      risk: { days: [4, 5], fail: 0.3, mats: 26, tk: 3, rare: 0.15 },
     },
     fit: { fail: -0.12, days: -1 },
   },
   caravan: {
     name: 'คาราวานสำรวจ', icon: '🐪', pool: 'board', bg: 'map_desert',
     plans: {
-      safe: { days: [3, 3], fail: 0.08, mats: 10, tk: 3, rare: 0.05 },
-      bal: { days: [4, 4], fail: 0.18, mats: 18, tk: 5, rare: 0.12 },
-      risk: { days: [4, 5], fail: 0.32, mats: 30, tk: 8, rare: 0.25 },
+      safe: { days: [3, 3], fail: 0.08, mats: 10, tk: 1, rare: 0.05 },
+      bal: { days: [4, 4], fail: 0.18, mats: 18, tk: 2, rare: 0.12 },
+      risk: { days: [4, 5], fail: 0.32, mats: 30, tk: 4, rare: 0.25 },
     },
     fit: { fail: -0.1, days: 0 },
   },
@@ -123,7 +123,8 @@ export const eventOf = (ms, k) => { const pool = EVENTS[ms.kind]; return pool[ha
 export function startDays(kind, plan, id, fit) {
   const P = KINDS[kind].plans[plan], [a, b] = P.days
   const d = a + (hash(id + ':days') % (b - a + 1))
-  return Math.max(1, d + (fit ? KINDS[kind].fit.days : 0))
+  // a talent shortens the trip, but never below 2 days (a 1-day trip stays 1 day), so fast safe runs can't be spammed
+  return fit ? Math.max(Math.min(a, 2), d + KINDS[kind].fit.days) : d
 }
 const effects = (ms) => {
   const e = { m: 1, f: 0, t: 0, d: 0, r: 0 }
