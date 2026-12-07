@@ -29,7 +29,7 @@ import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
 import { NPC_BY_ID as HIRE_NPC, NPC_MAX_LV as NPC_TOP } from '../lib/town'
 import { Sheet } from './ui'
-import { PowerSheet, MonStatsRow, StanceBar } from './PowerKit'
+import { PowerSheet, StanceBar, MonRadar, MonAbility } from './PowerKit'
 import { contractOffers, contractProgress } from '../lib/contracts'
 import { ARCH } from '../lib/combatStats'
 import { LoreBlock, LoreButton } from './Lore'
@@ -836,43 +836,45 @@ function MonSheet({ mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'opacity-50'}`}>ร่างปกติ</button>
           <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> ร่างเรืองแสง</button>
         </div>
-        <MonStatsRow mon={mon} kills={(seen || 0) + (glow || 0)} />
-        <div className="flex gap-3 items-center">
+        <div className="flex gap-3 items-center flex-wrap">
           <div className="w-28 h-28 grid place-items-center border-2 border-slate-800 shrink-0" style={{ backgroundImage: `url(./sprites/map_${map.id}${g && NIGHT_BG.includes(map.id) ? '_night' : ''}.png)`, backgroundSize: 'cover', backgroundPosition: 'center bottom', imageRendering: 'pixelated' }}><MonAnim id={mon.id} glow={g} size={92} dim={g ? !gKnown : !known} /></div>
-          <div className="text-sm space-y-0.5">
+          <div className="text-sm space-y-0.5 flex-1 min-w-[140px]">
             <div><b>{KIND_TH[mon.kind]}</b> · <Emo e={map.emoji} size={16} /> {map.name}</div>
             <div>พลัง ~{g ? Math.round(monPower(mon) * NIGHT.monPow) : monPower(mon)}{g ? ' (กลางคืน +10%)' : ''}</div>
             {g ? <div>เจอตัวเรืองแสง <b>{glow}</b> ครั้ง</div> : <div>ล่าได้แล้ว <b>{seen}</b> ตัว</div>}
             {!g && glow > 0 && <div className="text-amber-600 flex items-center gap-1"><Emo k="em_glow" size={14} /> เจอตัวเรืองแสง <b>{glow}</b> ครั้ง</div>}
           </div>
+          <MonRadar mon={mon} kills={(seen || 0) + (glow || 0)} />
         </div>
+        <MonAbility mon={mon} kills={(seen || 0) + (glow || 0)} />
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
         {g ? <>
           <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div><div className="whitespace-pre-line">{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div></div>
           <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">{map.name} ยามราตรี</div>{MAP_NIGHT[map.id]}</div>
           <div>
-            <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอปจากร่างเรืองแสง</div>
-            <div className="space-y-1.5">
-              <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy} ×{glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1}</b> · ดรอปทุกครั้ง<div className="text-slate-500">พบได้ 19:00–05:00 โอกาส {pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}) · {trophyPrice(mon) * (glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1)} FIAT</div></div></div>
-              <div className="px-inner p-2 text-xs space-y-0.5"><div>ร่างเรืองแสงเพิ่มเฉพาะของระดับธรรมดาและดี:</div><div className="text-slate-500">วัสดุระดับธรรมดา/ดี ×{NIGHT.glowDrop} · ของระดับหายากขึ้นไป (ของหายาก คริสตัลเวท เศษทอง การ์ด) ดรอปเท่าร่างปกติ · โอกาส {pct(GLOW_CARD)} ได้การ์ดเรืองแสง</div></div>
-            </div>
+            <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอปจากร่างเรืองแสง · ชี้หรือแตะไอเทมเพื่อดูรายละเอียด</div>
+            <DropGrid onItem={onItem} items={[
+              { k: `t:${mon.id}`, icon: <ItemIcon k={`t:${mon.id}`} />, frame: `t:${mon.id}`, badge: `×${glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1}`, name: mon.trophy, tag: 'ดรอปทุกครั้ง', detail: `พบได้ 19:00–05:00 โอกาส ${pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ ${pct(NIGHT.glow * NIGHT.moonMult)}) · ${trophyPrice(mon) * (glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1)} FIAT`, glow: true },
+              { k: null, id: 'glowmats', icon: <Emo k="em_glow" size={26} />, badge: `×${NIGHT.glowDrop}`, name: 'วัสดุระดับธรรมดา/ดี', tag: 'ร่างเรืองแสงเพิ่มเฉพาะของระดับธรรมดาและดี', detail: `วัสดุระดับธรรมดา/ดี ×${NIGHT.glowDrop} · ของระดับหายากขึ้นไป (ของหายาก คริสตัลเวท เศษทอง การ์ด) ดรอปเท่าร่างปกติ · โอกาส ${pct(GLOW_CARD)} ได้การ์ดเรืองแสง`, glow: true },
+            ]} />
           </div>
         </> : <>
         <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานของมอนสเตอร์</div><div className="whitespace-pre-line">{known ? MON_LORE[mon.id] : 'ล่ามันให้ได้สักครั้งเพื่ออ่านตำนาน'}</div></div>
         <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">ดินแดน: {map.name}</div>{MAP_LORE[map.id]}</div>
         <div>
-          <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอป{onItem ? ' · แตะไอเทมเพื่อดูว่าได้จากที่ไหนอีก' : ''}</div>
-          <div className="space-y-1.5" onClick={(e) => { const el = e.target.closest('[data-k]'); if (el && onItem) onItem(el.dataset.k) }}>
-            <div data-k={`t:${mon.id}`} className={`px-inner p-2 flex items-center gap-2 text-xs ${onItem ? 'cursor-pointer' : ''}`}><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b>{mon.trophy}</b> · ของประจำตัว (ขายร้านได้อย่างเดียว)<div className="text-slate-500">{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT</div>{known && <div className="mt-0.5 italic text-slate-600 whitespace-pre-line" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</div></div>
-            {map.mats.map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · วัสดุ{mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}<div className="text-slate-500">โอกาส {pct(LOOT.mat)}+ (สุ่ม 1 ใน {map.mats.length} ชนิด) · {matUse(k)}</div></div></div>)}
-            <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><TierFrame k={`t:${mon.id}`}><ItemIcon k={`t:${mon.id}`} /></TierFrame><div className="flex-1"><b className="inline-flex items-center gap-1">ตัวเรืองแสง <Emo k="em_glow" size={12} /></b> · ออกเฉพาะกลางคืน (ดูแท็บร่างเรืองแสง)<div className="text-slate-500">โอกาส {pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}) · ดรอป{mon.trophy} 100% · วัสดุทั่วไปดรอปง่ายขึ้น</div></div></div>
-            {rareOf(map).map((k) => <div key={k} data-k={k} className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k={k}><ItemIcon k={k} /></TierFrame><div className="flex-1"><b>{MATS[k].name}</b> · ของหายาก<div className="text-slate-500">โอกาส {pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×{NIGHT.rare}, คืนเพ็ญ ×{1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · {matUse(k)}</div></div></div>)}
-            <div data-k="mcrystal" className="px-inner p-2 flex items-center gap-2 text-xs"><TierFrame k="mcrystal"><ItemIcon k="mcrystal" /></TierFrame><div className="flex-1"><b>{MATS.mcrystal.name}</b> · ใช้ตีบวก<div className="text-slate-500">โอกาส {pct(LOOT.mcrystal[mon.kind])} · {matUse('mcrystal')}</div></div></div>
-            <div data-k="shard" className="px-inner p-2 flex items-center gap-2 text-xs bg-amber-50"><TierFrame k="shard"><ItemIcon k="shard" /></TierFrame><div className="flex-1"><b>{MATS.shard.name}</b> · หายากมาก<div className="text-slate-500">โอกาส {pct(LOOT.shard[mon.kind])} · {matUse('shard')}</div></div></div>
-            {!map.core && <div className="px-inner p-2 text-xs" data-testid="mon-eq-drop"><div className="flex items-center gap-2"><EqIcon b={`eq_${map.id}_sword`} r={1} size={28} /><div className="flex-1"><b>อุปกรณ์ประจำ{map.name}</b> · 1 ใน 12 ชิ้น<div className="text-slate-500">โอกาส {pct(EQ_DROP[mon.kind])} ต่อการชนะ · ความแรร์ {RARITY.slice(0, 4).map((R) => `${R.name} ${R.drop}%`).join(' · ')}</div></div></div>
-              <div className="flex gap-0.5 mt-1 flex-wrap">{EQ_ITEMS.filter((x) => x.map === map.id).map((x) => <span key={x.id} title={x.name}><EqIcon b={x.id} r={0} size={22} /></span>)}</div></div>}
-            <div className="px-inner p-2 flex items-center gap-2 text-xs bg-indigo-50"><PxIcon name="em_card" size={28} /><div className="flex-1"><b>การ์ด{mon.name}</b> · {abilityOf(mon)?.name} +{cardPct(mon, 1)}% → +{cardPct(mon, 10)}% (ขั้น 1→10)<div className="text-slate-500">โอกาส {pct(CARD_DROP[mon.kind])} · ดูใน คลังสะสม → การ์ด</div></div></div>
-          </div>
+          <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอป · ชี้หรือแตะไอเทมเพื่อดูรายละเอียด</div>
+          <DropGrid onItem={onItem} items={[
+            { k: `t:${mon.id}`, icon: <ItemIcon k={`t:${mon.id}`} />, frame: `t:${mon.id}`, badge: mon.kind === 'normal' ? pct(LOOT.trophy) : '100%', name: mon.trophy, tag: 'ของประจำตัว (ขายร้านได้อย่างเดียว)',
+              detail: <>{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT{known && <div className="mt-1 italic text-slate-600 whitespace-pre-line" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</> },
+            ...map.mats.map((k) => ({ k, icon: <ItemIcon k={k} />, frame: k, badge: pct(LOOT.mat), name: MATS[k].name, tag: `วัสดุ${mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}`, detail: `โอกาส ${pct(LOOT.mat)}+ (สุ่ม 1 ใน ${map.mats.length} ชนิด) · ${matUse(k)}` })),
+            ...rareOf(map).map((k) => ({ k, icon: <ItemIcon k={k} />, frame: k, badge: pct(RARE_ODDS[mon.kind] / 2), name: MATS[k].name, tag: 'ของหายาก', detail: `โอกาส ${pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×${NIGHT.rare}, คืนเพ็ญ ×${1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · ${matUse(k)}` })),
+            { k: 'mcrystal', icon: <ItemIcon k="mcrystal" />, frame: 'mcrystal', badge: pct(LOOT.mcrystal[mon.kind]), name: MATS.mcrystal.name, tag: 'ใช้ตีบวก', detail: `โอกาส ${pct(LOOT.mcrystal[mon.kind])} · ${matUse('mcrystal')}` },
+            { k: 'shard', icon: <ItemIcon k="shard" />, frame: 'shard', badge: pct(LOOT.shard[mon.kind]), name: MATS.shard.name, tag: 'หายากมาก', detail: `โอกาส ${pct(LOOT.shard[mon.kind])} · ${matUse('shard')}` },
+            ...(!map.core ? [{ k: null, id: 'eq', icon: <EqIcon b={`eq_${map.id}_sword`} r={1} size={30} />, badge: pct(EQ_DROP[mon.kind]), name: `อุปกรณ์ประจำ${map.name}`, tag: '1 ใน 12 ชิ้น', testid: 'mon-eq-drop',
+              detail: <>โอกาส {pct(EQ_DROP[mon.kind])} ต่อการชนะ · ความแรร์ {RARITY.slice(0, 4).map((R) => `${R.name} ${R.drop}%`).join(' · ')}<div className="flex gap-0.5 mt-1 flex-wrap">{EQ_ITEMS.filter((x) => x.map === map.id).map((x) => <span key={x.id} title={x.name}><EqIcon b={x.id} r={0} size={22} /></span>)}</div></> }] : []),
+            { k: null, id: 'card', icon: <PxIcon name="em_card" size={30} />, badge: pct(CARD_DROP[mon.kind]), name: `การ์ด${mon.name}`, tag: `${abilityOf(mon)?.name || ''} +${cardPct(mon, 1)}% → +${cardPct(mon, 10)}%`, detail: `โอกาส ${pct(CARD_DROP[mon.kind])} · ขั้น 1→10 · ดูใน คลังสะสม → การ์ด`, glow: true },
+            { k: null, id: 'glow', icon: <ItemIcon k={`t:${mon.id}`} />, frame: `t:${mon.id}`, badge: pct(NIGHT.glow), name: 'ตัวเรืองแสง', tag: 'ออกเฉพาะกลางคืน (ดูแท็บร่างเรืองแสง)', detail: `โอกาส ${pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ ${pct(NIGHT.glow * NIGHT.moonMult)}) · ดรอป${mon.trophy} 100% · วัสดุทั่วไปดรอปง่ายขึ้น`, glow: true },
+          ]} />
         </div>
         </>}
       </div>
@@ -1221,5 +1223,31 @@ function ContractCard({ rpg, showToast }) {
         </div>
       ) : <div className="text-sm text-slate-400">ยังไม่มีสัญญาที่เหมาะกับแผนที่ที่ไปได้</div>}
     </Card>
+  )
+}
+
+/** drops as bag-style slots: chance on each slot, details on hover (desktop) or tap (any screen) */
+function DropGrid({ items, onItem }) {
+  const [sel, setSel] = useState(0)
+  const it = items[sel] || items[0]
+  return (
+    <div data-testid="drop-grid">
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(52px, 1fr))' }}>
+        {items.map((x, i) => (
+          <button key={x.k || x.id} type="button" onClick={() => setSel(i)} onMouseEnter={() => setSel(i)} title={`${x.name} · ${x.tag}`} aria-label={`${x.name} ${x.badge}`}
+            className={`relative h-[52px] grid place-items-center border-2 ${i === sel ? 'border-slate-900 bg-amber-50' : x.glow ? 'border-slate-300 bg-indigo-50' : 'border-slate-300 bg-white'}`} data-testid={x.testid || `drop-${x.k || x.id}`}>
+            {x.frame ? <TierFrame k={x.frame}>{x.icon}</TierFrame> : x.icon}
+            <span className="absolute bottom-0 right-0 text-[9px] leading-none bg-slate-900/80 text-white px-0.5">{x.badge}</span>
+          </button>
+        ))}
+      </div>
+      {it && (
+        <div className="px-inner p-2 mt-1.5 text-xs" data-testid="drop-detail">
+          <div><b>{it.name}</b> · {it.tag}</div>
+          <div className="text-slate-500 mt-0.5">{it.detail}</div>
+          {onItem && it.k && <button className="underline text-[11px] mt-1" onClick={() => onItem(it.k)}>ดูว่าได้จากที่ไหนอีก</button>}
+        </div>
+      )}
+    </div>
   )
 }
