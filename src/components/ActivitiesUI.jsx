@@ -155,8 +155,6 @@ export function BossPhasesScene({ rpg }) {
 
 /* ======================= hub: one tile per activity ======================= */
 import { Sheet } from './ui'
-import { ScoutCard } from './MiniGamesKit'
-import { WorkshopCard, CampExpeditionCard } from './Games2Kit'
 import { CP_STAGES } from '../lib/games2'
 
 export function ActivitiesHub({ rpg }) {
@@ -172,9 +170,9 @@ export function ActivitiesHub({ rpg }) {
     { id: 'hunt', name: 'ล่าสมบัติ', when: 'สัปดาห์ละ 1 คดี', bg: 'map_forest', dark: true, actors: [[`mon:${w.hunt?.suspects?.[0] || 'fox_fire'}`, 30, 'left'], [`mon:${w.hunt?.suspects?.[1] || 'bat'}`, 30, 'left']], status: f.thunt?.id === w.hunt?.id && (f.thunt?.solved || (f.thunt?.opened?.length || 0) + (f.thunt?.wrong?.length || 0) >= 6) ? (f.thunt.solved ? 'ไขคดีแล้ว' : 'ปิดคดีแล้ว') : 'พร้อมเล่น', C: TreasureScene },
     { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
     { id: 'spar', name: 'ลานประลอง', when: 'ชนะได้รางวัล 2 ครั้ง/คน/สัปดาห์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: spWins ? `ชนะสัปดาห์นี้ ${spWins} ครั้ง` : 'พร้อมเล่น', C: SparScene },
-    { id: 'ws', name: 'ใบสั่งงานโรงช่าง', when: 'สัปดาห์ละชิ้น', bg: 'ws_smith', actors: [['npc_smith', 30]], status: f.ws?.id === w.ws?.id ? medal(f.ws.medal) : 'พร้อมเล่น', C: WorkshopCard },
-    { id: 'scout', name: 'สัตว์เลี้ยงสำรวจ', when: 'สัปดาห์ละครั้ง', bg: 'map_meadow', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], [(w.ownedPets || [])[1] || 'pet_fox', 28]], status: f.scout?.id === w.scout?.id ? `ผ่าน ${f.scout.n}/4 จุด` : 'พร้อมเล่น', C: ScoutCard },
-    { id: 'ce', name: 'คณะสำรวจแคมป์', when: 'สัปดาห์ละครั้ง', bg: 'ws_garden', actors: [['ranger', 30], ['camp_tent', 36]], status: f.cexp?.id === w.ce?.id ? (f.cexp.medal ? medal(f.cexp.medal) : 'กลับมาแล้ว') : 'พร้อมเล่น', C: CampExpeditionCard },
+    { id: 'ws', name: 'ใบสั่งงานโรงช่าง', when: 'สัปดาห์ละชิ้น', bg: 'ws_smith', actors: [['npc_smith', 30]], status: f.ws?.id === w.ws?.id ? medal(f.ws.medal) : 'พร้อมเล่น', C: WorkshopScene },
+    { id: 'scout', name: 'สัตว์เลี้ยงสำรวจ', when: 'สัปดาห์ละครั้ง', bg: 'map_meadow', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], [(w.ownedPets || [])[1] || 'pet_fox', 28]], status: f.scout?.id === w.scout?.id ? `ผ่าน ${f.scout.n}/4 จุด` : 'พร้อมเล่น', C: ScoutScene },
+    { id: 'ce', name: 'คณะสำรวจแคมป์', when: 'สัปดาห์ละครั้ง', bg: 'ws_garden', actors: [['ranger', 30], ['camp_tent', 36]], status: f.cexp?.id === w.ce?.id ? (f.cexp.medal ? medal(f.cexp.medal) : 'กลับมาแล้ว') : 'พร้อมเล่น', C: CampExpeditionScene },
   ]
   const g = G.find((x) => x.id === open)
   return (
@@ -343,6 +341,143 @@ export function CardPuzzleScene({ rpg }) {
         <div className="px-inner p-1.5 text-[11px]">{pv?.win ? <b className="text-emerald-700">แผนนี้ชนะใน {pv.turns} เทิร์น → เหรียญ{MEDAL_TH[pv.medal]} {MEDAL_IC[pv.medal]}</b> : pv?.lost ? <span className="text-rose-700">แผนนี้แพ้ในเทิร์น {pv.log.length}</span> : `ศัตรูเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].foe : st.hp} · คุณเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].hp : CP_HP}`}
           <span className="block text-[10px] text-slate-500">รางวัลครั้งแรกต่อเหรียญ: 🥇 {rw(cpReward(st, 'gold'))} · 🥈 {rw(cpReward(st, 'silver'))} · 🥉 {rw(cpReward(st, 'bronze'))}</span></div>
         <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pv?.win ? 'ready' : ''}`} disabled={!pv?.win || !!anim} onClick={play} data-testid="cp-go">▶ เล่นตามแผน</button>
+      </>}
+    </div>
+  )
+}
+
+/* ======================= 🔨 Workshop order ======================= */
+import { WS_ACTS, WS_STEPS, WS_DUR, WS_TOOLS, wsRun, WS_REWARD, CE_PACE, CE_HAZ, CE_FIT, ceRun, CE_REWARD } from '../lib/games2'
+import { PET_TALENT, OBSTACLE, scoutRun, SCOUT_PER, SCOUT_ALL, SCOUT_USES } from '../lib/minigames'
+import { SHOP, PET_DEFAULT } from '../lib/party'
+const WS_IC = { work: '🔨', polish: '✨', fine: '🪡', focus: '🧘', repair: '🔧' }
+const Bar2 = ({ label, v, max, color, mark }) => (
+  <div className="flex items-center gap-1 text-[10px]"><Ink className="w-16">{label}</Ink>
+    <div className="relative flex-1 h-2.5 bg-slate-900/70 border border-slate-900"><div style={{ width: `${Math.min(100, (v / max) * 100)}%`, height: '100%', background: color, transition: 'width .3s steps(6)' }} />{mark != null && <div className="absolute top-[-3px] bottom-[-3px] w-0.5 bg-white" style={{ left: `${Math.min(100, (mark / max) * 100)}%` }} />}</div>
+    <Ink className="w-10 text-right">{v}{mark != null ? `/${mark}` : ''}</Ink></div>)
+export function WorkshopScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const o = rpg.weekly?.ws, f = rpg.farm || {}, [acts, setActs] = useState([]), [spark, setSpark] = useState(0)
+  if (!o) return null
+  const done = f.ws?.id === o.id, r = wsRun(o, acts), last = acts[acts.length - 1]
+  const add = (k) => { setActs((x) => [...x, k]); setSpark(Date.now()) }
+  return (
+    <div className="space-y-2" data-testid="workshop-order">
+      <div className="text-[11px] text-slate-600">ช่างตีเหล็กรับทำ <b>{o.name}</b> · วางลำดับงานไม่เกิน {WS_STEPS} ขั้นให้ความคืบหน้าครบ · ทองต้องได้คุณภาพตามเป้าและเครื่องมือไม่พัง</div>
+      <Stage bg="ws_smith" h={180} testid="ws-stage">
+        <div className="absolute inset-x-2 top-1 space-y-0.5 z-10">
+          <Bar2 label="คืบหน้า" v={r.p} max={Math.max(o.p, r.p)} color="#38bdf8" mark={o.p} />
+          <Bar2 label="คุณภาพ" v={r.q} max={Math.max(o.q + 2, r.q)} color="#facc15" mark={o.q} />
+          <Bar2 label="เครื่องมือ" v={r.d} max={WS_DUR} color={r.d <= 1 ? '#f43f5e' : '#4ade80'} />
+          <Ink className="text-[10px]">🧘 สมาธิ {r.focus} · 🔧 ซ่อมได้อีก {r.tool} · ขั้น {acts.length}/{WS_STEPS}</Ink>
+        </div>
+        <div className="absolute left-1/2 bottom-3 -translate-x-1/2 flex items-end gap-1">
+          <div key={`s${spark}`} className={spark && last ? 'lunge' : ''}><Actor who="npc_smith" size={52} /></div>
+          <div className="relative"><img src="./sprites/camp_anvil.png" alt="" width={48} height={48} style={{ imageRendering: 'pixelated' }} />
+            {spark > 0 && last && <Fx key={spark} name={last === 'repair' ? 'fx_heal_anim' : last === 'focus' ? 'fx_halo_anim' : 'fx_hit'} size={36} style={{ left: 6, top: -10 }} />}
+            {spark > 0 && last && <Float key={`f${spark}`} text={`${WS_IC[last]} ${WS_ACTS[last].name}`} color="#fde68a" style={{ left: '50%', top: -16 }} />}</div>
+        </div>
+        {(done || r.medal) && <Ink className="absolute right-2 bottom-2 text-[12px]">{done ? `ส่งแล้ว ${MEDAL_IC[f.ws.medal]}` : `ตอนนี้ได้ ${MEDAL_IC[r.medal]}`}</Ink>}
+      </Stage>
+      <div className="flex gap-0.5">{Array.from({ length: WS_STEPS }, (_, i) => <span key={i} className={`flex-1 h-6 grid place-items-center text-[12px] border ${acts[i] ? 'bg-amber-100 border-amber-500' : 'border-slate-300'}`}>{acts[i] ? WS_IC[acts[i]] : ''}</span>)}</div>
+      {r.bad && <div className="text-[11px] text-rose-700">{r.bad}</div>}
+      {done ? <div className="text-[12px] text-emerald-700">สัปดาห์นี้ส่งงานแล้ว ได้เหรียญ{MEDAL_TH[f.ws.medal]}</div> : <>
+        <div className="grid grid-cols-5 gap-1">{Object.entries(WS_ACTS).map(([k, a]) => (
+          <button key={k} className="px-btn flex-col justify-center !px-1 !py-1 text-[10px] leading-tight" disabled={acts.length >= WS_STEPS} onClick={() => add(k)} data-testid={`ws-${k}`}>
+            <span className="text-lg">{WS_IC[k]}</span>{a.name}<span className="opacity-80 text-[8px]">{[a.p && `+${a.p}คืบ`, a.q && `+${a.q}คุณ`, a.d && `${a.d > 0 ? '+' : ''}${a.d}ทน`, a.focus && `${a.focus > 0 ? '+' : ''}${a.focus}สมาธิ`].filter(Boolean).join(' ')}</span></button>))}</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button className="px-btn justify-center !py-1 text-[12px]" disabled={!acts.length} onClick={() => setActs((x) => x.slice(0, -1))}>↶ ย้อน</button>
+          <button className={`px-btn justify-center !py-1 text-[12px] ${r.medal && !r.bad ? 'ready' : ''}`} disabled={!r.medal || !!r.bad} data-testid="ws-submit"
+            onClick={() => { const x = rpg.workshopSubmit(acts); if (x?.medal) showToast(`ส่งงานแล้ว เหรียญ${MEDAL_TH[x.medal]}`) }}>ส่งงาน</button>
+        </div>
+        <div className="text-[10px] text-slate-500">รางวัล: 🥇 {rw(WS_REWARD.gold)} · 🥈 {rw(WS_REWARD.silver)} · 🥉 {rw(WS_REWARD.bronze)}</div>
+      </>}
+    </div>
+  )
+}
+
+/* ======================= 🐾 Pet scouting ======================= */
+const OB_IC = { scent: '👃', fly: '🪨', seal: '🧊', narrow: '🕳️', jump: '🕳️', water: '🌊', push: '🪨', bridge: '🌌' }
+const petName = (id) => (id === 'pet_fox' ? PET_DEFAULT.name : SHOP.find((x) => x.id === id)?.name || id)
+export function ScoutScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const tr = rpg.weekly?.scout, owned = rpg.weekly?.ownedPets || ['pet_fox'], f = rpg.farm || {}
+  const [pair, setPair] = useState([]), [step, setStep] = useState(-1)
+  if (!tr) return null
+  const need = Math.min(2, owned.length), done = f.scout?.id === tr.id
+  const res = done ? scoutRun(tr, f.scout.pair) : pair.length === need ? scoutRun(tr, pair) : null
+  const walkers = done ? f.scout.pair : pair
+  const toggle = (id) => setPair((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < need ? [...p, id] : p))
+  const go = async () => { for (let i = 0; i < 4; i++) { setStep(i); await sleep(650) } const x = rpg.scoutGo(pair); setStep(4); if (x) showToast(`ผ่าน ${x.n}/4 จุด${x.n ? ` ได้ ${rw({ items: x.haul })}` : ''}`) }
+  const at = step < 0 ? 0 : Math.min(step, 3)
+  return (
+    <div className="space-y-2" data-testid="pet-scout">
+      <div className="text-[11px] text-slate-600">สัปดาห์ละครั้ง · ส่งสัตว์เลี้ยง {need} ตัวไปตามเส้นทาง 4 จุด · แต่ละตัวผ่านอุปสรรคที่ถนัดได้ {SCOUT_USES} ครั้ง · ผ่านจุดละได้วัสดุ {SCOUT_PER} · ผ่านครบได้ {rw({ items: SCOUT_ALL })}</div>
+      <Stage bg="map_meadow" h={150} testid="scout-stage">
+        <div className="absolute left-[6%] right-[6%] bottom-10 border-t-4 border-dashed border-amber-100/70" />
+        {tr.obs.map((o, i) => {
+          const shown = done || step >= i, ok = res?.cleared?.[i]
+          return (
+            <div key={i} className="absolute flex flex-col items-center" style={{ left: `${16 + i * 21}%`, bottom: 36, transform: 'translateX(-50%)' }}>
+              <span className={`text-2xl ${shown && res ? (ok ? '' : 'grayscale') : ''}`}>{OB_IC[o]}</span>
+              <Ink className="text-[8px] whitespace-nowrap">{OBSTACLE[o]}</Ink>
+              {shown && res && (step >= i || done) && <span className="text-[14px] font-black" style={{ color: ok ? '#4ade80' : '#f43f5e', textShadow: '1px 1px 0 #000' }}>{ok ? '✓' : '✕'}</span>}
+            </div>)
+        })}
+        <div className="absolute bottom-1 flex gap-0.5 transition-all duration-500" style={{ left: `${done || step >= 4 ? 84 : 4 + at * 21}%` }}>{walkers.map((p) => <Actor key={p} who={p} size={30} />)}</div>
+        {done && <Ink className="absolute right-2 top-1 text-[11px]">ผ่าน {f.scout.n}/4 · {rw({ items: f.scout.haul }) || 'ไม่มีของ'}</Ink>}
+      </Stage>
+      {!done && <>
+        <div className="grid grid-cols-4 gap-1">{owned.map((id) => (
+          <button key={id} type="button" aria-pressed={pair.includes(id)} onClick={() => toggle(id)} data-testid={`scout-pet-${id}`}
+            className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pair.includes(id) ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`}>
+            <Actor who={id} size={30} /><b className="truncate w-full text-center">{petName(id)}</b><span>{OB_IC[PET_TALENT[id]]} {OBSTACLE[PET_TALENT[id]]}</span></button>))}</div>
+        {owned.length < 2 && <div className="text-[11px] text-amber-700">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ ตลาด → ร้านค้า)</div>}
+        <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pair.length === need ? 'ready' : ''}`} disabled={pair.length !== need || step >= 0} onClick={go} data-testid="scout-go">🐾 ออกสำรวจ{res ? ` (คาดว่าผ่าน ${res.n}/4)` : ''}</button>
+      </>}
+    </div>
+  )
+}
+
+/* ======================= 🏕️ Camp expedition ======================= */
+const HAZ_IC = { cliff: '🧗', beast: '🐗', fog: '🌫️', sick: '🤒' }
+export function CampExpeditionScene({ rpg }) {
+  const showToast = useStore((s) => s.showToast)
+  const t = rpg.weekly?.ce, f = rpg.farm || {}
+  const [picks, setPicks] = useState([['knight', 'std'], ['mage', 'std'], ['ranger', 'std']]), [reveal, setReveal] = useState(-1), [out, setOut] = useState(null)
+  if (!t) return null
+  const done = f.cexp?.id === t.id, dup = new Set(picks.map((p) => p[0])).size < 3
+  const set = (i, j, v) => setPicks((p) => p.map((x, k) => (k === i ? (j === 0 ? [v, x[1]] : [x[0], v]) : x)))
+  const go = async () => { const preview = ceRun(t, picks); setOut(preview); for (let i = 0; i < 3; i++) { setReveal(i); await sleep(800) } const r = rpg.campExpedition(picks); if (r) showToast(`คืบหน้า ${r.prog} · ${r.medal ? `เหรียญ${MEDAL_TH[r.medal]}` : 'ไม่ได้เหรียญ'}`) }
+  return (
+    <div className="space-y-2" data-testid="camp-expedition">
+      <div className="text-[11px] text-slate-600">สัปดาห์ละครั้ง · ระหว่างทางมี 3 เหตุการณ์ ส่งสมาชิกคนละเหตุการณ์และเลือกจังหวะ · คนที่ถนัดเรื่องนั้นมีโอกาสผ่านมากขึ้น +{Math.round(CE_FIT * 100)}%</div>
+      <Stage bg="ws_garden" h={130} testid="ce-stage">
+        <div className="absolute left-2 bottom-2 flex items-end"><img src="./sprites/camp_tent.png" alt="" width={56} height={56} style={{ imageRendering: 'pixelated' }} /><img src="./sprites/camp_fire.png" alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /></div>
+        {t.events.map((e, i) => {
+          const r = out?.res?.[i] || null, shown = reveal >= i && r
+          return (
+            <div key={i} className="absolute flex flex-col items-center" style={{ left: `${40 + i * 20}%`, bottom: 8, transform: 'translateX(-50%)' }}>
+              <span className="text-2xl">{HAZ_IC[e]}</span>
+              <div className={shown ? (r.ok ? 'lunge' : 'shake') : ''}><Actor who={MEM_SPRITE[picks[i][0]]} size={36} act={shown && r.ok ? 'atk' : 'idle'} /></div>
+              {shown && <Float key={`c${i}`} text={r.ok ? `+${CE_PACE[r.pace].p}` : `−${CE_PACE[r.pace].harm} สภาพ`} color={r.ok ? '#86efac' : '#fda4af'} style={{ left: '50%', top: 0 }} />}
+            </div>)
+        })}
+        {(done || reveal >= 2) && <Ink className="absolute right-2 top-1 text-[11px]">{done ? `คืบหน้า ${f.cexp.prog} ${f.cexp.medal ? MEDAL_IC[f.cexp.medal] : ''}` : out ? `คืบหน้า ${out.prog} ${out.medal ? MEDAL_IC[out.medal] : ''}` : ''}</Ink>}
+      </Stage>
+      {done ? <div className="text-[12px] text-emerald-700">สัปดาห์นี้คณะกลับมาแล้ว คืบหน้า {f.cexp.prog}{f.cexp.medal ? ` · เหรียญ${MEDAL_TH[f.cexp.medal]}` : ' · ไม่ได้เหรียญ'}</div> : <>
+        <div className="grid grid-cols-3 gap-1.5">{t.events.map((e, i) => (
+          <div key={i} className="px-inner p-1.5 text-[10px] space-y-1" data-testid={`ce-event-${i}`}>
+            <b>{HAZ_IC[e]} {CE_HAZ[e].name}</b><span className="block text-slate-500">ถนัด: {MEM[CE_HAZ[e].fit]}</span>
+            <div className="grid grid-cols-4 gap-0.5">{Object.keys(MEM).map((m) => (
+              <button key={m} type="button" aria-pressed={picks[i][0] === m} onClick={() => set(i, 0, m)} title={MEM[m]} className={`border ${picks[i][0] === m ? 'border-amber-500 bg-amber-100' : 'border-transparent'}`}><Actor who={MEM_SPRITE[m]} size={22} /></button>))}</div>
+            {Object.entries(CE_PACE).map(([k, p]) => (
+              <button key={k} type="button" aria-pressed={picks[i][1] === k} onClick={() => set(i, 1, k)} className={`w-full text-left px-1 border ${picks[i][1] === k ? 'border-sky-500 bg-sky-100 font-bold' : 'border-slate-200'}`}>
+                {p.name} +{p.p} · {Math.round(Math.min(0.97, p.chance + (CE_HAZ[e].fit === picks[i][0] ? CE_FIT : 0)) * 100)}%</button>))}
+          </div>))}</div>
+        {dup && <div className="text-[11px] text-rose-700">แต่ละคนไปได้เหตุการณ์เดียว</div>}
+        <button className="px-btn w-full justify-center !py-1.5 text-[12px] ready" disabled={dup || reveal >= 0} onClick={go} data-testid="ce-go">🏕️ ออกเดินทาง</button>
+        <div className="text-[10px] text-slate-500">🥇 คืบหน้า ≥7 และสภาพคณะ ≥4: {rw(CE_REWARD.gold)} · 🥈 ≥5: {rw(CE_REWARD.silver)} · 🥉 ≥3: {rw(CE_REWARD.bronze)}</div>
       </>}
     </div>
   )
