@@ -47,6 +47,25 @@ try {
     ok(JSON.stringify(v) === JSON.stringify(C.visitorsOf(day)) && v.length >= 1 && v.length <= 2, `visitors ${day}`)
     for (const x of v) ok(C.PRESET[x.deck] && [3, 4].includes(x.level) && C.CARD[x.sig] && C.CARD[x.sig].region === x.region && ['rare', 'epic', 'legendary'].includes(C.CARD[x.sig].rarity), `visitor ${x.id} ${x.name}`)
   }
+  // weekly league
+  const G = await sv.ssrLoadModule('/src/lib/duel/league.js')
+  ok(G.RANKS.length === 5 && G.RANKS.every((r, i) => !i || (r.level >= G.RANKS[i - 1].level && r.coin > G.RANKS[i - 1].coin)), 'ranks get harder and pay more')
+  for (let rank = 0; rank < 5; rank++) for (let k = 0; k < 5; k++) {
+    const o = G.leagueOpponent('2026-12-07', '2026-12-08', rank, k)
+    ok(JSON.stringify(o) === JSON.stringify(G.leagueOpponent('2026-12-07', '2026-12-08', rank, k)) && C.PRESET[o.deck] && o.level === G.RANKS[rank].level, `league opponent r${rank} #${k}`)
+  }
+  let L = G.emptyLeague('w1')
+  L = G.addResult(L, 'loss', 'd1'); ok(L.pts === 0 && L.n === 1, 'league points never below 0')
+  for (let k = 0; k < 4; k++) L = G.addResult(L, 'win', 'd1')
+  ok(G.leagueLeft(L, 'd1') === 0 && G.leagueLeft(L, 'd2') === G.LEAGUE_DAY, 'league matches per day')
+  ok(L.pts === 12 && G.settleWeek(L).to === 1 && G.settleWeek(L).coin === G.RANKS[0].coin, 'bronze 12 points moves up and pays')
+  ok(G.settleWeek({ ...G.emptyLeague('w'), rank: 3, pts: 2, n: 6 }).to === 2, 'crystal low points drops')
+  ok(G.settleWeek({ ...G.emptyLeague('w'), rank: 3, pts: 2, n: 3 }).to === 3, 'no drop under 5 matches')
+  ok(G.settleWeek({ ...G.emptyLeague('w'), rank: 0, pts: 0, n: 9 }).to === 0, 'bronze never drops')
+  ok(G.settleWeek({ ...G.emptyLeague('w'), rank: 4, pts: 99, n: 30 }).to === 4 && G.settleWeek({ ...G.emptyLeague('w'), rank: 4, pts: 99, n: 30 }).title, 'legend stays and gets the title')
+  ok(G.settleWeek({ ...G.emptyLeague('w'), rank: 2, pts: 5, n: 2 }).coin === 0, 'no reward under 3 matches')
+  const rl = G.rollLeague({ ...G.emptyLeague('w1'), rank: 1, pts: 20, n: 8, best: 1 }, 'w2')
+  ok(rl.L.week === 'w2' && rl.L.rank === 2 && rl.L.pts === 0 && rl.settled.to === 2 && G.rollLeague(rl.L, 'w2').settled === null, 'week rollover')
   // bot levels: Easy < Normal < Hard (stepper, mirrored decks, 144 games each)
   const vs = (A, B, N = 1) => { let w = 0, g0 = 0; for (const a of M.LINEUP) for (const b of M.LINEUP) for (let s = 1; s <= N; s++) {
     const seed = s * 7919 + a.id.length * 31 + b.id.length, g = P.newDuel({ me: a.id, foe: b.id, seed, level: B }), mine = M.rng(seed ^ 0x6ad51c0)
