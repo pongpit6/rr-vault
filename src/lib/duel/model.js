@@ -292,7 +292,8 @@ function hurt(p,i,n,combat,ctx,enemy=null) {
     if(n>activeSpec(id).min) note(p,id);
   if(combat) x.used.add('armor');
   if(x.shield) x.shield = 0;
-  if(ctx.owner !== p && !ctx.reacted && damage >= x.hp) {
+  // p.autoReact===false is the human player's "hold my reaction cards" switch (undefined for bots, so sims are unchanged)
+  if(ctx.owner !== p && !ctx.reacted && damage >= x.hp && p.autoReact !== false) {
     const reply=extended? p.hand.filter(id=>card(id).type==='reaction').sort((a,b)=>actualCost(p,card(a))-actualCost(p,card(b))):['tree_bless'];
     const option=reply.find(id=>p.hand.includes(id)&&damage-(activeSpec(id)?.n??2)<x.hp&&p.mana>=actualCost(p,card(id)));
     if(option) {
@@ -1194,5 +1195,5 @@ export function verifyRebalance(profile,decksById) {
 }
 
 
-export {lanes, adjacent, manaCurve, card, maxHp, injured, rng, shuffle, player, legal, enact, value, choose,
+export {lanes, adjacent, manaCurve, staticSpecs, card, maxHp, injured, rng, shuffle, player, legal, enact, value, choose,
   attackPower, projectedHit, canMove, standing, endEffects, questStep, actualCost, scale, draw, verify, cards as CARDS};

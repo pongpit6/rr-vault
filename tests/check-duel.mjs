@@ -72,6 +72,43 @@ try {
     }
     ok(JSON.stringify(T) === JSON.stringify(pr.tally), `holdout ${pr.a}/${pr.b}`)
   }
+  // 6. the app's step-by-step match (play.js) is the same game as match(): drive side 0 with Work's bot
+  //    through the stepper and compare with match() for the same seed (bot side = level 2 = Work's bot)
+  const P = await sv.ssrLoadModule('/src/lib/duel/play.js')
+  let sameGames = 0, stepGames = 0
+  for (const [k, a] of M.LINEUP.entries()) for (const b of M.LINEUP.slice(k)) for (const seed of [11, 4242, 987654]) for (const start of [0, 1]) {
+    const styles = styleOf(seed, start)
+    const ref = M.match(a, b, seed, start, styles)
+    const g = P.newDuel({ me: a.id, foe: b.id, seed, start, level: 2, style: styles[1] })
+    const mine = M.rng(seed ^ 0x6ad51c0)
+    for (let guard = 0; !g.over && guard < 2000; guard++) {
+      if (P.botTurn(g)) { P.botStep(g); continue }
+      const pick = P.botChoose(g.p[0], g.p[1], mine, styles[0], g.follow, 2)
+      if (pick) P.act(g, pick); else P.skipFollow(g)
+    }
+    stepGames++
+    sameGames += g.over && g.winner === ref.winner && g.p[0].score === ref.p[0].score && g.p[1].score === ref.p[1].score && g.round === ref.round
+  }
+  ok(sameGames === stepGames, `stepper replays match() exactly (${sameGames}/${stepGames})`)
+  // easy bot still plays legal, finished games
+  let easyDone = 0
+  for (let s = 1; s <= 40; s++) {
+    const g = P.newDuel({ me: 'rush', foe: 'fort', seed: s, level: 1 })
+    for (let guard = 0; !g.over && guard < 2000; guard++) {
+      if (P.botTurn(g)) { P.botStep(g); continue }
+      const o = P.options(g); if (!o.length) { P.skipFollow(g); continue }
+      P.act(g, o[(s * 7 + guard) % o.length]); P.settle(g)
+    }
+    easyDone += g.over
+  }
+  ok(easyDone === 40, `easy bot + random human finish 40 games (${easyDone})`)
+  // 7. help-text numbers and town duelists
+  const R = await sv.ssrLoadModule('/src/lib/duel/rules.js'), N = await sv.ssrLoadModule('/src/lib/duel/npcs.js')
+  ok(JSON.stringify(R.DUEL_MANA) === JSON.stringify(M.manaCurve) && R.DUEL_ROUNDS === P.ROUNDS && R.DUEL_WIN_AT === P.WIN_AT, 'rules.js matches the engine')
+  ok(M.LINEUP.every((d) => d.list.length === R.DUEL_DECK), 'deck size in rules.js')
+  const town = await sv.ssrLoadModule('/src/lib/town.js')
+  const lives = new Set([...town.RESIDENTS.map((r) => r.id), ...Object.keys(town.WORKSHOP)])
+  for (const d of N.DUELISTS) ok(P.DECK_BY_ID[d.deck] && P.LEVELS[d.level] && lives.has(d.id) && d.hi && d.win && d.lose, `duelist ${d.id}`)
   console.log(`holdout ${games} games · draws ${(draws / games * 100).toFixed(1)}%`)
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} duel checks passed`)
