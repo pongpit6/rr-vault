@@ -14,6 +14,8 @@ import { Actor, Stage, Ink, Float } from './GameScene'
 import { HowTo } from './HowTo'
 import { EmoText } from './px'
 import * as CL from '../lib/duel/collection.js'
+import * as LG from '../lib/duel/league.js'
+import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 
 const PX = { imageRendering: 'pixelated' }
@@ -51,6 +53,9 @@ export const duelHowTo = () => [
     `ได้เต็ม ${CL.FULL_MATCHES} ตาแรกของวัน ครึ่งเดียวถึงตาที่ ${CL.MAX_MATCHES} หลังจากนั้นไม่ได้ COIN แต่การ์ดยังดรอป`,
     `ชนะคนในเมือง: ครั้งแรกได้การ์ดที่ดีที่สุดในเด็คเขา · ครั้งต่อไปลุ้นการ์ดจากเด็คเขา ${[1, 2, 3, 4].map((l) => `${LEVELS[l].name} ${Math.round(CL.DROP_CHANCE[l] * 100)}%`).join(' · ')}`,
     `ผู้มาเยือน 1–2 คนต่อวัน (${LEVELS[3].name}หรือ${LEVELS[4].name}) รับหรือไม่รับคำท้าก็ได้ · ชนะแล้วลุ้นการ์ดประจำตัวเขา ${LEVELS[3].name} ${CL.SIG_CHANCE[3] * 100}% · ${LEVELS[4].name} ${CL.SIG_CHANCE[4] * 100}%`]],
+  ['ลีกรายสัปดาห์', [`แรงก์ ${LG.RANKS.map((r) => r.name).join(' → ')} · วันละ ${LG.LEAGUE_DAY} ตา ใช้เด็คของเราเอง · ชนะ +${LG.PTS.win} เสมอ +${LG.PTS.draw} แพ้ ${LG.PTS.loss}`,
+    `ทุกวันจันทร์สรุปผล: ${LG.RANKS.filter((r) => r.up != null).map((r) => `${r.name} ${r.up} แต้มเลื่อนขึ้น`).join(' · ')} · แต้มต่ำเกินลดแรงก์ (บรอนซ์ไม่ลด)`,
+    `รางวัลเมื่อเล่นอย่างน้อย ${LG.REWARD_MIN} ตา: ${LG.RANKS.map((r) => `${r.name} ${r.coin} COIN${r.packs ? `+ซอง ${r.packs}` : ''}`).join(' · ')} · ตำนานได้ฉายา “${LG.RANKS.at(-1).title}”`]],
   ['การ์ดและเด็ค', [`ซอง ${CL.PACK_PRICE} COIN (${CL.PACK_SIZE} ใบ) แยกตามแผนที่/เผ่า/เมือง · เด็คสำเร็จรูป ${CL.PRESET_PRICE.toLocaleString()} COIN · เด็คเริ่มต้นฟรี 1 ชุด`,
     `การ์ดเดียวกันเก็บได้ ${CL.KEEP} ใบ ใบเกินกลายเป็นผงคริสตัล (${Object.entries(CL.DUST).map(([r, v]) => `${CL.RARITY_TH[r]} ${v}`).join(' · ')}) แล้วใช้ผงสร้างใบที่อยากได้`,
     `จัดเด็คเอง: ${DUEL_DECK_TXT}`]],
@@ -161,6 +166,7 @@ function RewardLine({ r }) {
       <EmoText text={`🎴 +${r.coin} COIN${r.dust ? ` · ผงคริสตัล +${r.dust}` : ''}`} size={12} />
       {r.got?.length > 0 && <div className="flex gap-1 mt-1 justify-center">{r.got.map((x, k) => <div key={k} className="relative"><DuelCard id={x.id} size={48} />{x.isNew && <span className="absolute -top-1 -right-1 text-[8px] bg-emerald-400 border border-slate-900 px-0.5 font-bold">ใหม่</span>}{x.dust > 0 && <span className="absolute -top-1 -right-1 text-[8px] bg-sky-300 border border-slate-900 px-0.5 font-bold">ผง+{x.dust}</span>}</div>)}</div>}
       {r.first && <div className="text-amber-800 mt-0.5">ชนะครั้งแรก: ได้การ์ดที่ดีที่สุดในเด็คของเขา</div>}
+      {r.league && <div className="mt-0.5"><EmoText text={`${LG.RANKS[r.league.rank].icon} แต้มลีกสัปดาห์นี้ ${r.league.pts}${LG.RANKS[r.league.rank].up != null ? `/${LG.RANKS[r.league.rank].up}` : ''}`} size={11} /></div>}
     </div>
   )
 }
@@ -478,11 +484,58 @@ function Decks({ rpg, d }) {
   )
 }
 
+/* ---- 🏆 weekly league ---- */
+const LEAGUE_LINES = { win: 'ยอมรับเลยว่าเก่ง แต้มนี้เจ้าสมควรได้', lose: 'ลีกยาวทั้งสัปดาห์ เดี๋ยวก็เก็บแต้มคืนได้' }
+function League({ rpg, d, onStart }) {
+  const week = weekKey(), today = todayBkk(), { L, settled } = LG.rollLeague(d.league, week)
+  const pend = [...(d.leaguePending || []), ...(settled ? [settled] : [])].filter((s) => s.coin || s.packs || s.from !== s.to)
+  const R = LG.RANKS[L.rank], left = LG.leagueLeft(L, today), next = left > 0 ? LG.leagueOpponent(L.week, today, L.rank, LG.LEAGUE_DAY - left) : null
+  const deck = d.decks.find((x) => x.id === d.active), bad = CL.deckProblem(deck, d.cards)
+  const [claimed, setClaimed] = useState(null)
+  return (
+    <div className="space-y-2" data-testid="duel-league">
+      {pend.length > 0 && (
+        <div className="px-inner p-2 bg-amber-50 border-2 border-amber-600 text-[11px] space-y-1" data-testid="league-pending">
+          {pend.map((s) => <div key={s.week}><EmoText text={`สัปดาห์ ${s.week}: ${LG.RANKS[s.from].icon} ${LG.RANKS[s.from].name} ${s.pts} แต้ม (${s.n} ตา) → ${s.to > s.from ? `เลื่อนเป็น ${LG.RANKS[s.to].name}` : s.to < s.from ? `ลดเป็น ${LG.RANKS[s.to].name}` : 'อยู่แรงก์เดิม'} · ${s.coin || s.packs ? `รางวัล ${s.coin} COIN${s.packs ? ` + ซอง ${s.packs}` : ''}${s.title ? ` + ฉายา “${s.title}”` : ''}` : `ไม่ได้รางวัล (ต้องเล่นอย่างน้อย ${LG.REWARD_MIN} ตา)`}`} size={11} /></div>)}
+          <button type="button" className="px-btn ready w-full justify-center !py-1 text-[12px]" onClick={async () => setClaimed(await rpg.duelLeagueClaim())} data-testid="league-claim">รับรางวัลลีก</button>
+        </div>)}
+      {claimed && <div className="px-inner p-1.5 text-[11px]"><EmoText text={`🎴 +${claimed.coin} COIN`} size={11} />{claimed.got.length > 0 && <div className="flex gap-1 flex-wrap mt-1">{claimed.got.map((x, k) => <DuelCard key={k} id={x.id} size={44} />)}</div>}</div>}
+      <div className="px-inner p-2 flex items-center gap-2" data-testid="league-rank">
+        <span className="text-[28px] leading-none"><EmoText text={R.icon} size={30} /></span>
+        <div className="flex-1 text-[11px]">
+          <b className="text-[14px]">แรงก์{R.name}</b> · สัปดาห์นี้ {L.pts} แต้ม (ชนะ {L.w} แพ้ {L.l}{L.d ? ` เสมอ ${L.d}` : ''})
+          {R.up != null && <div className="h-2 bg-slate-200 border border-slate-900 mt-1"><div className="h-full bg-amber-400" style={{ width: `${Math.min(100, L.pts / R.up * 100)}%` }} /></div>}
+          <div className="text-slate-500">{R.up != null ? `ครบ ${R.up} แต้มเลื่อนขึ้น` : 'แรงก์สูงสุดแล้ว'}{R.down ? ` · ต่ำกว่า ${R.down} แต้ม (เล่น ${LG.DEMOTE_MIN} ตาขึ้นไป) ลดแรงก์` : ''} · คู่แข่งระดับ{LEVELS[R.level].name}</div>
+        </div>
+      </div>
+      <div className="text-[11px] text-slate-600">ชนะ +{LG.PTS.win} · เสมอ +{LG.PTS.draw} · แพ้ {LG.PTS.loss} (แต้มไม่ติดลบ) · วันละ {LG.LEAGUE_DAY} ตา · ใช้เด็คของเราเอง · สรุปผลทุกวันจันทร์</div>
+      {next ? (
+        <div className="px-inner p-1.5 flex items-center gap-1.5 text-[11px]" data-testid="league-next">
+          <Actor who={next.sprite} size={34} />
+          <div className="flex-1 min-w-0"><b>{next.name}</b><div className="text-slate-500">{CL.PRESET_INFO[next.deck]?.name} · ระดับ{LEVELS[next.level].name} · วันนี้เหลือ {left}/{LG.LEAGUE_DAY} ตา</div></div>
+        </div>) : <div className="text-[11px] text-slate-500 px-inner p-1.5">วันนี้แข่งลีกครบ {LG.LEAGUE_DAY} ตาแล้ว พรุ่งนี้มาใหม่นะ</div>}
+      {bad && <div className="text-[11px] text-rose-600">เด็คที่ใช้อยู่: {bad}</div>}
+      <button type="button" className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={!next || !!bad} onClick={() => onStart(next)} data-testid="league-start"><EmoText text="🏆 แข่งลีก" size={13} /></button>
+      <table className="w-full text-[10px] border border-slate-900 bg-white">
+        <thead><tr className="bg-slate-100"><th className="text-left px-1">แรงก์</th><th>คู่แข่ง</th><th>เลื่อนขึ้น</th><th>รางวัลสัปดาห์</th></tr></thead>
+        <tbody>{LG.RANKS.map((r, i) => <tr key={r.id} className={i === L.rank ? 'bg-amber-100 font-bold' : ''}><td className="px-1"><EmoText text={`${r.icon} ${r.name}`} size={10} /></td><td className="text-center">{LEVELS[r.level].name}</td><td className="text-center">{r.up ?? '—'}</td><td className="text-center">{r.coin} COIN{r.packs ? ` + ซอง ${r.packs}` : ''}{r.title ? ' + ฉายา' : ''}</td></tr>)}</tbody>
+      </table>
+      {d.titles && Object.keys(d.titles).length > 0 && <div className="text-[11px]">ฉายาที่ได้: {Object.keys(d.titles).join(' · ')}</div>}
+    </div>
+  )
+}
+
 /* ---- the page ---- */
 export default function DuelPage({ rpg }) {
   const d = { coin: 0, dust: 0, cards: {}, decks: [], presets: {}, npc: {}, vis: {}, stats: { w: 0, l: 0, d: 0 }, ...(rpg.farm?.duel || {}) }
   const S = speakers(rpg)
   const [tab, setTab] = useState('play'), [autoReact, setAutoReact] = useState(true), [match, setMatch] = useState(null), [err, setErr] = useState('')
+  const startLeague = async () => {
+    const live = await rpg.duelBegin({ league: true })
+    if (!live) { setErr('แข่งลีกไม่ได้ตอนนี้: ตรวจเด็คหรือจำนวนตาวันนี้'); return }
+    setErr('')
+    setMatch({ live, foe: { name: live.name, sprite: live.sprite, ...LEAGUE_LINES }, league: true, autoReact, key: live.id })
+  }
   const start = async (foeKey, visitor) => {
     const live = await rpg.duelBegin(visitor ? { visitor: foeKey } : { town: foeKey })
     if (!live) { setErr('เริ่มไม่ได้: ตรวจเด็คที่ใช้อยู่อีกครั้ง'); return }
@@ -495,22 +548,23 @@ export default function DuelPage({ rpg }) {
     if (match?.tutorial) try { localStorage.setItem(TUT_KEY, '1') } catch { /* ignore */ }
     return rpg.duelFinish(match.live.id, result)
   }
-  const exit = (res, again) => { if (again && !(match.visitor && res === 0)) start(match.foeKey, match.visitor); else setMatch(null) }
+  const exit = (res, again) => { if (again && match.league) startLeague(); else if (again && !(match.visitor && res === 0)) start(match.foeKey, match.visitor); else setMatch(null) }
   if (match) return <><HowTo id="duel" make={duelHowTo} /><Match key={match.key} setup={match} onExit={exit} onDone={done} /></>
   if (!d.starter) return <><HowTo id="duel" make={duelHowTo} /><StarterPick rpg={rpg} /></>
-  const TABS = [['play', '⚔ ดวล'], ['coll', '🃏 คลังการ์ด'], ['deck', '📚 จัดเด็ค'], ['shop', '🛒 ร้าน']]
+  const TABS = [['play', '⚔ ดวล'], ['league', '🏆 ลีก'], ['coll', '🃏 คลัง'], ['deck', '📚 เด็ค'], ['shop', '🛒 ร้าน']]
   return (
     <div className="space-y-2" data-testid="duel-lobby">
       <HowTo id="duel" make={duelHowTo} />
       <div className="flex items-center gap-2 text-[11px] px-inner p-1.5" data-testid="duel-wallet">
         <b><Coin n={d.coin} /></b><EmoText text={`✨ ผง ${d.dust}`} size={11} /><span className="flex-1" /><span className="text-slate-500">ชนะ {d.stats.w || 0} แพ้ {d.stats.l || 0}{d.stats.d ? ` เสมอ ${d.stats.d}` : ''}</span>
       </div>
-      <div className="grid grid-cols-4 gap-1">{TABS.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-testid={`duel-tab-${k}`} className={`py-1 text-[11px] border-2 border-slate-900 font-bold ${tab === k ? 'bg-amber-300' : 'bg-white'}`}><EmoText text={l} size={11} /></button>)}</div>
+      <div className="grid grid-cols-5 gap-1">{TABS.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-testid={`duel-tab-${k}`} className={`py-1 text-[11px] border-2 border-slate-900 font-bold ${tab === k ? 'bg-amber-300' : 'bg-white'}`}><EmoText text={l} size={11} /></button>)}</div>
       {err && <div className="text-[11px] text-rose-600">{err}</div>}
       {tab === 'play' && <>
         <Opponents rpg={rpg} d={d} onStart={start} />
         <label className="flex items-center gap-1.5 text-[11px]"><input type="checkbox" checked={autoReact} onChange={(e) => setAutoReact(e.target.checked)} data-testid="duel-autoreact" /> ใช้การ์ดตอบโต้อัตโนมัติเมื่อช่วยยูนิตที่กำลังจะตายได้</label>
       </>}
+      {tab === 'league' && <League rpg={rpg} d={d} onStart={startLeague} />}
       {tab === 'coll' && <Collection rpg={rpg} d={d} />}
       {tab === 'deck' && <Decks rpg={rpg} d={d} />}
       {tab === 'shop' && <Shop rpg={rpg} d={d} />}

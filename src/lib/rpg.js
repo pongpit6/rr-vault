@@ -1578,11 +1578,17 @@ export function useRpg() {
   const duelBegin = async (foe) => {
     const C = await import('./duel/collection.js'), N = await import('./duel/npcs.js'), f = F(), d = DU(f)
     const deck = d.decks.find((x) => x.id === d.active); if (!deck || C.deckProblem(deck, d.cards)) return null
-    let opp
-    if (foe.town) { const t = N.DUELIST_BY_ID[foe.town]; if (!t) return null; opp = { kind: 'town', key: t.id, deck: t.deck, level: t.level } }
+    let opp, extra = {}
+    if (foe.league) {
+      const G = await import('./duel/league.js'), r = G.rollLeague(d.league, weekKey()), today = todayBkk()
+      if (G.leagueLeft(r.L, today) <= 0) return null
+      const o = G.leagueOpponent(r.L.week, today, r.L.rank, G.LEAGUE_DAY - G.leagueLeft(r.L, today))
+      opp = { kind: 'league', key: 'league', deck: o.deck, level: o.level, name: o.name, sprite: o.sprite, rank: r.L.rank }
+      extra = { league: r.L, ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
+    } else if (foe.town) { const t = N.DUELIST_BY_ID[foe.town]; if (!t) return null; opp = { kind: 'town', key: t.id, deck: t.deck, level: t.level } }
     else { const v = C.visitorsOf(todayBkk()).find((x) => x.id === foe.visitor); if (!v || d.vis[v.id]) return null; opp = { kind: 'visitor', key: v.id, deck: v.deck, level: v.level, sig: v.sig } }
     const live = { id: `m${now()}`, ...opp, seed: seedNow(), my: { list: deck.list, leader: deck.leader } }
-    saveFarm({ ...f, duel: { ...d, live } }); return live
+    saveFarm({ ...f, duel: { ...d, ...extra, live } }); return live
   }
   /** a finished match: COIN, card drops, records. result: 'win' | 'loss' | 'draw' */
   const duelFinish = async (id, result) => {
@@ -1596,14 +1602,34 @@ export function useRpg() {
       const x = C.dropFor(live.deck, live.level, first, d.cards, rnd); if (x) drops.push(x)
       if (live.sig && rnd() < (C.SIG_CHANCE[live.level] ?? 0)) drops.push(live.sig)
     }
+    let lg = {}
+    if (live.kind === 'league') {
+      const G = await import('./duel/league.js'), r = G.rollLeague(d.league, weekKey())
+      lg = { league: G.addResult(r.L, result, today), ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
+    }
     const add = C.addCards(d.cards, drops), k = result === 'win' ? 'w' : result === 'loss' ? 'l' : 'd'
     const next = { ...d, live: null, coin: d.coin + coin, cards: add.cards, dust: d.dust + add.dust,
       day: { d: today, n: day.n + 1, won: day.won || result === 'win' },
       npc: { ...d.npc, [live.key]: { ...rec, [k]: rec[k] + 1 } }, stats: { ...d.stats, [k]: (d.stats[k] || 0) + 1 },
       vis: live.kind === 'visitor' && result === 'win' ? { ...d.vis, [live.key]: 'won' } : d.vis,
+      ...lg,
       log: duelLog(d, { k: 'match', foe: live.key, result, coin, drops }) }
     saveFarm({ ...f, duel: next }); sfx(result === 'win' ? 'levelup' : 'coin')
-    return { coin, got: add.got, dust: add.dust, first }
+    return { coin, got: add.got, dust: add.dust, first, league: lg.league ? { pts: lg.league.pts, rank: lg.league.rank } : null }
+  }
+  /** collect finished league weeks: COIN, packs (from the all-cards line) and the Legend title */
+  const duelLeagueClaim = async () => {
+    const C = await import('./duel/collection.js'), G = await import('./duel/league.js'), f = F(), d = DU(f)
+    const r = G.rollLeague(d.league, weekKey()), pend = [...(d.leaguePending || []), ...(r.settled ? [r.settled] : [])]
+    if (!pend.length) return null
+    let coin = 0, cards = d.cards, dust = 0, titles = { ...(d.titles || {}) }; const got = []
+    for (const s of pend) {
+      coin += s.coin
+      for (let k = 0; k < s.packs; k++) { const a = C.addCards(cards, C.openPack('all', seedNow() + k)); cards = a.cards; dust += a.dust; got.push(...a.got) }
+      if (s.title) titles[s.title] = s.week
+    }
+    saveFarm({ ...f, duel: { ...d, league: r.L, leaguePending: [], coin: d.coin + coin, cards, dust: d.dust + dust, titles, log: duelLog(d, { k: 'league', weeks: pend.map((s) => s.week), coin }) } }); sfx('levelup')
+    return { weeks: pend, coin, got, dust }
   }
   const duelDecline = (visId) => { const f = F(), d = DU(f); if (d.vis[visId]) return false; saveFarm({ ...f, duel: { ...d, vis: { ...d.vis, [visId]: 'no' } } }); return true }
   const duelBuyPack = async (lineId) => {
@@ -1969,7 +1995,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, shopSell, fishCast, cookFish, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, shopSell, fishCast, cookFish, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
