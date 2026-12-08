@@ -228,7 +228,11 @@ function Match({ setup, onExit, onDone }) {
     gRef.current = g
   }
   const g = gRef.current
-  const { k: scale, portrait, touch } = useStageScale()
+  const { k: k0, portrait, touch } = useStageScale()
+  // the installed app is locked to portrait (manifest), and some phones lock rotation: then the board itself turns 90°
+  const [turned, setTurned] = useState(() => { try { return localStorage.getItem('duel_turned') === '1' } catch { return false } })
+  const rotated = touch && portrait && turned, hold = touch && portrait && !turned
+  const scale = rotated ? Math.min(window.innerWidth / SH, window.innerHeight / SW) : k0
   const [reward, setReward] = useState(null), reported = useRef(false)
   useEffect(() => {
     if (!g.over || reported.current) return
@@ -247,7 +251,7 @@ function Match({ setup, onExit, onDone }) {
 
   // bot pacing: one action every ~0.9 s (time to watch the animations)
   useEffect(() => {
-    if (!botTurn(g) || portrait && touch) return
+    if (!botTurn(g) || hold) return
     const t = setTimeout(() => { botStep(g); settle(g); redraw() }, 900)
     return () => clearTimeout(t)
   })
@@ -302,7 +306,7 @@ function Match({ setup, onExit, onDone }) {
   }
   const fl = (s, i) => floats.filter((f) => f.s === s && f.i === i)
   // ---- drag & drop (hand cards, the commander, own units) ----
-  const toStage = (e) => { const r = stageRef.current.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale } }
+  const toStage = (e) => { const r = stageRef.current.getBoundingClientRect(); return rotated ? { x: (e.clientY - r.top) / scale, y: (r.right - e.clientX) / scale } : { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale } }
   const dragRef = useRef(null)
   const startDrag = (src) => (e) => {
     if (g.side !== 0 || g.over || e.button > 0) return
@@ -337,19 +341,20 @@ function Match({ setup, onExit, onDone }) {
   useEffect(() => { seen.current = [new Set(myKeys), new Set(foeKeys)] })
 
   const over = g.over, res = g.winner
-  const holdPortrait = touch && portrait
   const R = LEVELS[foe.level]
   const table = (
     <div className="fixed inset-0 z-[200] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-match">
-      {holdPortrait ? (
+      {hold ? (
         <div className="text-center text-white p-6 space-y-3" data-testid="duel-rotate">
           <div className="duel-rotate-ic"><EmoText text="📱" size={56} /></div>
           <div className="text-[16px] font-bold">หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น</div>
           <div className="text-[12px] text-white/70">กระดาน Crystal Duel ออกแบบเป็นจอแนวนอน 16:9 เหมือนนั่งเล่นบนโต๊ะจริง</div>
-          <button type="button" className="px-btn text-[12px]" onClick={() => onExit(null, false)}>กลับ (แมตช์นี้จะไม่นับผล)</button>
+          <div className="text-[12px] text-amber-200 bg-white/10 rounded p-2 text-left">ถ้าหมุนเครื่องแล้วจอไม่หมุนตาม (แอปที่ติดตั้งไว้บนหน้าจอจะล็อกแนวตั้ง หรือเปิดล็อกการหมุนจออยู่) กดปุ่มนี้ บอร์ดจะหมุนให้เอง แล้วถือเครื่องแนวนอนเล่นได้เลย</div>
+          <button type="button" className="px-btn ready text-[13px]" onClick={() => { setTurned(true); try { localStorage.setItem('duel_turned', '1') } catch { /* ignore */ } }} data-testid="duel-turn">หมุนบอร์ดให้ แล้วเล่นแนวนอน</button>
+          <div><button type="button" className="px-btn text-[12px]" onClick={() => onExit(null, false)}>กลับ (แมตช์นี้จะไม่นับผล)</button></div>
         </div>
       ) : (
-        <div style={{ width: SW * scale, height: SH * scale, position: 'relative' }}>
+        <div style={{ width: SW * scale, height: SH * scale, position: 'relative', flexShrink: 0, transform: rotated ? 'rotate(90deg)' : undefined }}>
           <div ref={stageRef} onDragStart={(e) => e.preventDefault()} className="absolute left-0 top-0 overflow-hidden duel-nodrag" style={{ width: SW, height: SH, transform: `scale(${scale})`, transformOrigin: 'top left' }} data-testid="duel-board">
             <img src="./sprites/duel_board.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
 
