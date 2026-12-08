@@ -2,7 +2,7 @@
  * Visual versions of the activities (owner 7 Dec 2026). Rules, rewards and data are unchanged (games2.js / minigames.js);
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { Actor, Fx, Stage, Hp, Float, Ink } from './GameScene'
 import { kdRun, KD_LANES, KD_MEMBER, KD_MEMBER_ROLE, KD_SHADOW, KD_SUPPLY, KD_WALL, KD_TOWN, KD_REWARD } from '../lib/games2'
@@ -161,6 +161,9 @@ import { CP_STAGES } from '../lib/games2'
 // stable page components (an inline arrow here would remount the page on every render and drop its state)
 import { FishingScene, MerchantScene, campStatus, SiegePage, TrailPage, CraftPage, TourneyPage, BossPage } from './CampaignsUI'
 const BoardPage = (p) => <MissionBoard {...p} pool="board" />
+// Crystal Duel loads its 814-card data only when opened
+const DuelLazy = lazy(() => import('./DuelUI'))
+const DuelPage = (p) => <Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelLazy {...p} /></Suspense>
 const GardenPage = (p) => <MissionBoard {...p} pool="garden" />
 
 export function ActivitiesHub({ rpg }) {
@@ -173,6 +176,7 @@ export function ActivitiesHub({ rpg }) {
     { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, actors: [['hero', 30], ['mon:wolf', 30, 'left']], status: campStatus(f, 'siege', w.week), C: SiegePage },
     { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: campStatus(f, 'boss', todayBkk().slice(0, 7)), C: BossPage },
     { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: campStatus(f, 'trail', w.week), C: TrailPage },
+    { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
     { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyPage },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftPage },

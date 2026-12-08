@@ -106,11 +106,11 @@ export const HOWTO = {
   ],
 }
 
-export function HowTo({ id }) {
+export function HowTo({ id, make: given }) {
   const key = `howto_seen_${id}`
   const seen = (() => { try { return localStorage.getItem(key) === '1' } catch { return false } })()
   const [open, setOpen] = useState(!seen)
-  const make = HOWTO[id]; if (!make) return null
+  const make = given || HOWTO[id]; if (!make) return null
   const toggle = (e) => { const o = e.currentTarget.open; setOpen(o); if (!o) try { localStorage.setItem(key, '1') } catch { /* ignore */ } }
   return (
     <details open={open} onToggle={toggle} className="px-inner p-2 text-[11px] mb-2 bg-amber-50/60" data-testid={`howto-${id}`}>

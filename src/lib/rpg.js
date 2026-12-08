@@ -1561,6 +1561,83 @@ export function useRpg() {
     saveFarm({ ...f, cpFight: null, tickets, ...(better ? { cpuz: { ...(f.cpuz || {}), [fight.sid]: r.medal } } : {}) }); sfx(r.win ? 'levelup' : 'hit')
     return { ...r, done: true, added, newBest: better }
   }
+  /* ---- Crystal Duel collection & COIN (duel/collection.js, loaded on first use) ---- */
+  const DU = (f) => ({ coin: 0, dust: 0, cards: {}, decks: [], presets: {}, npc: {}, vis: {}, stats: { w: 0, l: 0, d: 0 }, ...(f.duel || {}) })
+  const duelLog = (d, e) => [...(d.log || []), { at: now(), ...e }].slice(-20)
+  const seedNow = () => (Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0
+  /** first visit: one of the starter decks is free */
+  const duelStarter = async (presetId) => {
+    const C = await import('./duel/collection.js'), f = F(), d = DU(f)
+    if (d.starter || !C.STARTERS.includes(presetId)) return null
+    const add = C.addCards(d.cards, C.presetCards(presetId)), P = C.PRESET[presetId]
+    const deck = { id: `my_${presetId}`, name: C.PRESET_INFO[presetId].name, list: [...P.list], leader: P.leader }
+    saveFarm({ ...f, duel: { ...d, starter: presetId, cards: add.cards, dust: d.dust + add.dust, presets: { ...d.presets, [presetId]: true }, decks: [deck], active: deck.id, log: duelLog(d, { k: 'starter', id: presetId }) } }); sfx('levelup')
+    return deck
+  }
+  /** start a match vs a town duelist ({town: id}) or today's visitor ({visitor: id}); returns the match setup */
+  const duelBegin = async (foe) => {
+    const C = await import('./duel/collection.js'), N = await import('./duel/npcs.js'), f = F(), d = DU(f)
+    const deck = d.decks.find((x) => x.id === d.active); if (!deck || C.deckProblem(deck, d.cards)) return null
+    let opp
+    if (foe.town) { const t = N.DUELIST_BY_ID[foe.town]; if (!t) return null; opp = { kind: 'town', key: t.id, deck: t.deck, level: t.level } }
+    else { const v = C.visitorsOf(todayBkk()).find((x) => x.id === foe.visitor); if (!v || d.vis[v.id]) return null; opp = { kind: 'visitor', key: v.id, deck: v.deck, level: v.level, sig: v.sig } }
+    const live = { id: `m${now()}`, ...opp, seed: seedNow(), my: { list: deck.list, leader: deck.leader } }
+    saveFarm({ ...f, duel: { ...d, live } }); return live
+  }
+  /** a finished match: COIN, card drops, records. result: 'win' | 'loss' | 'draw' */
+  const duelFinish = async (id, result) => {
+    const C = await import('./duel/collection.js'), f = F(), d = DU(f), live = d.live
+    if (!live || live.id !== id || !['win', 'loss', 'draw'].includes(result)) return null
+    const today = todayBkk(), day = d.day?.d === today ? d.day : { d: today, n: 0, won: false }
+    const coin = C.coinFor(result, live.level, day.n, day.won)
+    const rec = d.npc[live.key] || { w: 0, l: 0, d: 0 }, first = result === 'win' && !rec.w && live.kind === 'town'
+    const rnd = C.rngOf(live.seed ^ 0x5eed), drops = []
+    if (result === 'win') {
+      const x = C.dropFor(live.deck, live.level, first, d.cards, rnd); if (x) drops.push(x)
+      if (live.sig && rnd() < (C.SIG_CHANCE[live.level] ?? 0)) drops.push(live.sig)
+    }
+    const add = C.addCards(d.cards, drops), k = result === 'win' ? 'w' : result === 'loss' ? 'l' : 'd'
+    const next = { ...d, live: null, coin: d.coin + coin, cards: add.cards, dust: d.dust + add.dust,
+      day: { d: today, n: day.n + 1, won: day.won || result === 'win' },
+      npc: { ...d.npc, [live.key]: { ...rec, [k]: rec[k] + 1 } }, stats: { ...d.stats, [k]: (d.stats[k] || 0) + 1 },
+      vis: live.kind === 'visitor' && result === 'win' ? { ...d.vis, [live.key]: 'won' } : d.vis,
+      log: duelLog(d, { k: 'match', foe: live.key, result, coin, drops }) }
+    saveFarm({ ...f, duel: next }); sfx(result === 'win' ? 'levelup' : 'coin')
+    return { coin, got: add.got, dust: add.dust, first }
+  }
+  const duelDecline = (visId) => { const f = F(), d = DU(f); if (d.vis[visId]) return false; saveFarm({ ...f, duel: { ...d, vis: { ...d.vis, [visId]: 'no' } } }); return true }
+  const duelBuyPack = async (lineId) => {
+    const C = await import('./duel/collection.js'), f = F(), d = DU(f)
+    if (!C.LINE_BY_ID[lineId] || d.coin < C.PACK_PRICE) return null
+    const ids = C.openPack(lineId, seedNow()), add = C.addCards(d.cards, ids)
+    saveFarm({ ...f, duel: { ...d, coin: d.coin - C.PACK_PRICE, cards: add.cards, dust: d.dust + add.dust, packs: (d.packs || 0) + 1, log: duelLog(d, { k: 'pack', line: lineId, ids }) } }); sfx('coin')
+    return { ids, got: add.got, dust: add.dust }
+  }
+  const duelBuyPreset = async (presetId) => {
+    const C = await import('./duel/collection.js'), f = F(), d = DU(f)
+    if (!C.PRESET[presetId] || d.presets[presetId] || d.coin < C.PRESET_PRICE) return null
+    const add = C.addCards(d.cards, C.presetCards(presetId)), P = C.PRESET[presetId], did = `my_${presetId}`
+    const decks = d.decks.some((x) => x.id === did) ? d.decks : [...d.decks, { id: did, name: C.PRESET_INFO[presetId].name, list: [...P.list], leader: P.leader }]
+    saveFarm({ ...f, duel: { ...d, coin: d.coin - C.PRESET_PRICE, cards: add.cards, dust: d.dust + add.dust, presets: { ...d.presets, [presetId]: true }, decks, log: duelLog(d, { k: 'preset', id: presetId }) } }); sfx('coin')
+    return { got: add.got, dust: add.dust }
+  }
+  const duelCraft = async (cardId) => {
+    const C = await import('./duel/collection.js'), f = F(), d = DU(f), c = C.CARD[cardId]
+    if (!c || (d.cards[cardId] || 0) >= C.KEEP || d.dust < C.CRAFT[c.rarity]) return null
+    saveFarm({ ...f, duel: { ...d, dust: d.dust - C.CRAFT[c.rarity], cards: { ...d.cards, [cardId]: (d.cards[cardId] || 0) + 1 }, log: duelLog(d, { k: 'craft', id: cardId }) } }); sfx('coin')
+    return true
+  }
+  /** save (or add) a deck; it must be legal with the cards you own. Up to 8 decks. */
+  const duelSaveDeck = async (deck) => {
+    const C = await import('./duel/collection.js'), f = F(), d = DU(f)
+    const bad = C.deckProblem(deck, d.cards); if (bad) return { bad }
+    const id = deck.id || `my_${now()}`, clean = { id, name: String(deck.name || 'เด็คของฉัน').slice(0, 24), list: [...deck.list], leader: deck.leader }
+    const has = d.decks.some((x) => x.id === id); if (!has && d.decks.length >= 8) return { bad: 'เก็บเด็คได้ไม่เกิน 8 ชุด' }
+    saveFarm({ ...f, duel: { ...d, decks: has ? d.decks.map((x) => (x.id === id ? clean : x)) : [...d.decks, clean], active: id } })
+    return { id }
+  }
+  const duelSetActive = (id) => { const f = F(), d = DU(f); if (!d.decks.some((x) => x.id === id)) return false; saveFarm({ ...f, duel: { ...d, active: id } }); return true }
+  const duelDeleteDeck = (id) => { const f = F(), d = DU(f); if (d.decks.length <= 1 || !d.decks.some((x) => x.id === id)) return false; const decks = d.decks.filter((x) => x.id !== id); saveFarm({ ...f, duel: { ...d, decks, active: d.active === id ? decks[0].id : d.active } }); return true }
   const cpGiveUp = () => { const f = F(); if (!f.cpFight) return false; saveFarm({ ...f, cpFight: null }); return true }
   /** workshop order: hand in a plan once a week */
   const workshopSubmit = (acts) => {
@@ -1892,7 +1969,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, shopSell, fishCast, cookFish, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, shopSell, fishCast, cookFish, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
