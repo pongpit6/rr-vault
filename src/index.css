@@ -264,3 +264,25 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 .shake { animation: shake .4s steps(4); }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .walk-in, .lunge, .shake, .fx-pop { animation: none; } }
+
+/* Crystal Duel table animations */
+@keyframes duelDraw { from { transform: translate(var(--dx), var(--dy)) scale(.6) rotate(-8deg); opacity: .4 } to { transform: none; opacity: 1 } }
+.duel-draw { animation: duelDraw .5s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes duelEnter { from { transform: translateY(var(--from, 60px)) scale(.7); opacity: 0 } to { transform: none; opacity: 1 } }
+.duel-enter { animation: duelEnter .35s ease-out both; }
+@keyframes duelLungeUp { 0%,100% { transform: none } 45% { transform: translateY(-44px) scale(1.06) } }
+@keyframes duelLungeDown { 0%,100% { transform: none } 45% { transform: translateY(44px) scale(1.06) } }
+.duel-lunge-up { animation: duelLungeUp .42s ease-in-out; z-index: 5; }
+.duel-lunge-down { animation: duelLungeDown .42s ease-in-out; z-index: 5; }
+@keyframes duelShow { 0% { transform: scale(.4); opacity: 0 } 20% { transform: scale(1.05); opacity: 1 } 80% { transform: scale(1); opacity: 1 } 100% { transform: scale(.9); opacity: 0 } }
+.duel-show { animation: duelShow .9s ease-out both; }
+@keyframes duelGhost { 0% { transform: none; opacity: 1 } 100% { transform: translate(var(--tx), var(--ty)) scale(.5) rotate(12deg); opacity: .2 } }
+.duel-ghost { animation: duelGhost .7s ease-in both; }
+@keyframes duelBanner { 0% { transform: scale(.6); opacity: 0 } 15% { transform: scale(1.05); opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0 } }
+.duel-banner { animation: duelBanner 1.3s ease-out both; }
+@keyframes duelHot { 0%,100% { box-shadow: 0 0 0 0 rgba(252,211,77,.0) } 50% { box-shadow: 0 0 14px 3px rgba(252,211,77,.85) } }
+.duel-hot { animation: duelHot 1s ease-in-out infinite; }
+.duel-hc:hover { margin-top: -14px; }
+@keyframes duelRotate { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+.duel-rotate-ic { display: inline-block; animation: duelRotate 1.6s ease-in-out infinite alternate; }
+.duel-nodrag img { -webkit-user-drag: none; user-select: none; }
