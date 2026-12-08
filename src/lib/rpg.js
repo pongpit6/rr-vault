@@ -1587,12 +1587,14 @@ export function useRpg() {
       extra = { league: r.L, ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
     } else if (foe.town) { const t = N.DUELIST_BY_ID[foe.town]; if (!t) return null; opp = { kind: 'town', key: t.id, deck: t.deck, level: t.level } }
     else { const v = C.visitorsOf(todayBkk()).find((x) => x.id === foe.visitor); if (!v || d.vis[v.id]) return null; opp = { kind: 'visitor', key: v.id, deck: v.deck, level: v.level, sig: v.sig } }
-    const live = { id: `m${now()}`, ...opp, seed: seedNow(), my: { list: deck.list, leader: deck.leader } }
+    const pre = Object.keys(C.PRESET).find((k) => C.PRESET[k].leader === deck.leader && [...C.PRESET[k].list].sort().join() === [...deck.list].sort().join())
+    const live = { id: `m${now()}`, ...opp, seed: seedNow(), my: { list: deck.list, leader: deck.leader }, myKey: pre ? `preset:${pre}` : 'custom' }
     saveFarm({ ...f, duel: { ...d, ...extra, live } }); return live
   }
   /** a finished match: COIN, card drops, records. result: 'win' | 'loss' | 'draw' */
-  const duelFinish = async (id, result) => {
-    const C = await import('./duel/collection.js'), f = F(), d = DU(f), live = d.live
+  /** report = { played: [card ids], rounds, score: [mine, theirs] } from the match screen, for the play statistics */
+  const duelFinish = async (id, result, report = {}) => {
+    const C = await import('./duel/collection.js'), ST = await import('./duel/stats.js'), f = F(), d = DU(f), live = d.live
     if (!live || live.id !== id || !['win', 'loss', 'draw'].includes(result)) return null
     const today = todayBkk(), day = d.day?.d === today ? d.day : { d: today, n: 0, won: false }
     const coin = C.coinFor(result, live.level, day.n, day.won)
@@ -1613,6 +1615,7 @@ export function useRpg() {
       npc: { ...d.npc, [live.key]: { ...rec, [k]: rec[k] + 1 } }, stats: { ...d.stats, [k]: (d.stats[k] || 0) + 1 },
       vis: live.kind === 'visitor' && result === 'win' ? { ...d.vis, [live.key]: 'won' } : d.vis,
       ...lg,
+      play: ST.addStat(d.play, { result, myKey: live.myKey, oppDeck: live.deck, level: live.level, kind: live.kind, played: (report.played || []).filter((x) => C.CARD[x]).slice(0, 40), rounds: +report.rounds || 0, score: report.score }),
       log: duelLog(d, { k: 'match', foe: live.key, result, coin, drops }) }
     saveFarm({ ...f, duel: next }); sfx(result === 'win' ? 'levelup' : 'coin')
     return { coin, got: add.got, dust: add.dust, first, league: lg.league ? { pts: lg.league.pts, rank: lg.league.rank } : null }
