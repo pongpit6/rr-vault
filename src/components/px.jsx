@@ -179,7 +179,7 @@ export const EMOJI_PX = {
   '🔤': 'hb_vocab', '😴': 'hb_sleep', '🙂': 'Smile', '😪': 'hb_rest', '☕': 'Coffee', '🔒': 'Lock', '🎯': 'Target', '🏆': 'Trophy', '⭐': 'Star', '🌟': 'Star', '📈': 'TrendingUp',
   '📉': 'TrendingDown', '💳': 'CreditCard', '🔔': 'Bell', '🍀': 'Sprout', '🧪': 'rl_flask', '🎒': 'Backpack', '👕': 'Shirt', '⚡': 'Zap', '🐾': 'PawPrint', '🏃': 'hb_exercise', '🌌': 'Moon', '🌸': 'dc_flowers', '🌥': 'Cloud', '🏖': 'Sun', '➕': 'Plus', '🎃': 'Gift', '🌙': 'em_night', '🌅': 'em_dawn', '🌇': 'em_dusk', '🌕': 'em_fullmoon', '👋': 'Smile', '✅': 'Check', '🥇': 'Award', '🥈': 'Award', '🥉': 'Award', '⛽': 'Fuel', '🛢': 'Droplet', '🛌': 'hb_sleep', '🧾': 'Receipt', '🦸': 'cr_hero', '🍜': 'Utensils',
   // Crystal Duel board marks
-  '💧': 'Droplet', '❤': 'HeartPulse', '❄': 'em_snow', '⚰': 'Ghost', '✋': 'em_card', '🏞': 'em_meadow', '🎴': 'Coins', '🃏': 'em_card', '📦': 'em_cardpack', '🔨': 'Hammer',
+  '💧': 'Droplet', '❤': 'HeartPulse', '❄': 'em_snow', '⚰': 'Ghost', '✋': 'em_card', '🏞': 'em_meadow', '🎴': 'Coins', '🃏': 'em_card', '📦': 'em_cardpack', '🔨': 'Hammer', '📱': 'Smartphone',
 }
 const EMO_RE = /([\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}\uFE0F?)/u
 export const emoKey = (e) => (e ? EMOJI_PX[String(e).replace(/\uFE0F/g, '')] : undefined)
