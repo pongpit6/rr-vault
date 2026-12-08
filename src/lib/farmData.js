@@ -37,7 +37,7 @@ export const MAPS = [
     ['spider_c', 'แมงมุมคริสตัล', 'ขาคริสตัล', 'crystal spider'],
     ['iron_golem', 'โกเลมเหล็ก', 'แกนเหล็ก', 'iron golem (elite)'], ['crystal_wyrm', 'งูคริสตัล', 'เขี้ยวคริสตัล', 'crystal serpent (boss)'],
   ]) },
-  { id: 'swamp', name: 'หนองน้ำหมอกม่วง', emoji: '🐸', tier: 4, unlock: { realm: 2 }, mats: ['herb', 'hide', 'ink'], mons: M([
+  { id: 'swamp', name: 'หนองน้ำหมอกม่วง', emoji: '🐸', tier: 4, unlock: { level: 15, orRealm: 2 }, mats: ['herb', 'hide', 'ink'], mons: M([
     ['frog', 'กบพิษ', 'ถุงพิษกบ', 'poison frog'], ['leech', 'ปลิงยักษ์', 'น้ำลายปลิง', 'giant leech'], ['croc', 'จระเข้หนอง', 'ฟันจระเข้', 'swamp crocodile'],
     ['wisp', 'วิญญาณหิ่งห้อย', 'แสงหิ่งห้อย', 'will-o-wisp'], ['lizard', 'มนุษย์กิ้งก่า', 'เกล็ดกิ้งก่า', 'lizardman'], ['mosquito', 'ยุงยักษ์', 'ปีกยุง', 'giant mosquito'],
     ['hag', 'แม่มดหนอง', 'ไม้กวาดเก่า', 'swamp witch'], ['toad_king', 'คางคกยักษ์', 'หูดคางคก', 'big toad'],
@@ -59,7 +59,7 @@ export const MAPS = [
     ['sand_golem', 'โกเลมทราย', 'ทรายวิเศษ', 'sand golem'],
     ['pharaoh', 'ฟาโรห์คืนชีพ', 'คทาฟาโรห์', 'undead pharaoh (elite)'], ['sphinx', 'สฟิงซ์', 'ขนแผงสฟิงซ์', 'sphinx (boss)'],
   ]) },
-  { id: 'snow', name: 'ภูเขาหิมะนิรันดร์', emoji: '🏔️', tier: 6, unlock: { realm: 3 }, mats: ['crystal', 'hide', 'feather'], mons: M([
+  { id: 'snow', name: 'ภูเขาหิมะนิรันดร์', emoji: '🏔️', tier: 6, unlock: { level: 25, orRealm: 3 }, mats: ['crystal', 'hide', 'feather'], mons: M([
     ['yeti_jr', 'เยติน้อย', 'ขนเยติ', 'young yeti'], ['ice_slime', 'สไลม์น้ำแข็ง', 'ก้อนน้ำแข็ง', 'ice slime'], ['penguin', 'เพนกวินนักรบ', 'หมวกเพนกวิน', 'warrior penguin'],
     ['snow_wolf', 'หมาป่าหิมะ', 'เขี้ยวน้ำแข็ง', 'white snow wolf'], ['frost_bird', 'นกน้ำแข็ง', 'ขนนกน้ำแข็ง', 'frost bird'], ['snowman', 'มนุษย์หิมะ', 'จมูกแครอท', 'evil snowman'],
     ['ice_imp', 'ภูตน้ำแข็ง', 'เขาภูต', 'ice imp'], ['mammoth', 'แมมมอธน้อย', 'งาแมมมอธ', 'baby mammoth'],
@@ -104,8 +104,8 @@ export const normalsOf = (map) => map.mons.slice(0, -2)
  */
 export const CORE_MAP = { id: 'core', name: 'เขตแกนผลึกเวท', emoji: '💎', tier: 9, core: true, mats: ['crystal', 'iron', 'stone', 'ink'], mons: [
   { id: 'core_knight', name: 'อัศวินเศษผลึก', trophy: 'เกล็ดเกราะผลึก', art: 'crystal shard knight', kind: 'elite' },
-  { id: 'core_warden', name: 'ผู้พิทักษ์แกนผลึก', trophy: 'หัวใจผลึกที่ถูกยึด', art: 'crystal core guardian golem', kind: 'boss' },
-  { id: 'aran', name: 'อารัน', trophy: 'แว่นช่างผลึกของอารัน', art: 'aran the crystal smith', kind: 'boss', story: true, pow: 1.2 },
+  { id: 'core_warden', name: 'ผู้พิทักษ์แกนผลึก', trophy: 'หัวใจผลึกที่ถูกยึด', art: 'crystal core guardian golem', kind: 'boss', pow: 1.1 },
+  { id: 'aran', name: 'อารัน', trophy: 'แว่นช่างผลึกของอารัน', art: 'aran the crystal smith', kind: 'boss', story: true, pow: 1.3 },
 ] }
 CORE_MAP.mons.forEach((x) => { x.map = 'core' })
 export const MON_BY_ID = Object.fromEntries([...MAPS, CORE_MAP].flatMap((m) => m.mons.map((x) => [x.id, x])))

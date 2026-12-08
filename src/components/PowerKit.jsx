@@ -1,7 +1,7 @@
 /* "พลังมาจากไหน": party power and one fight's win chance, split by source (power.js, the central balance engine) */
 import { useState } from 'react'
 import { Sheet } from './ui'
-import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST, PTS_FULL, PTS_REST } from '../lib/power'
+import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST, SHADOW_CAP, PTS_FULL, PTS_REST } from '../lib/power'
 import { MON_BY_ID, monPower } from '../lib/farmData'
 import { NIGHT } from '../lib/timeOfDay'
 import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
@@ -53,7 +53,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
           <div className="mt-2" />
           {POWER_PCT.map(([k, label]) => <Row key={k} label={label} v={`${parts.pctBy[k] < 0 ? '' : '+'}${Math.round((parts.pctBy[k] || 0) * 10) / 10}`} unit="%" muted={!parts.pctBy[k]} />)}
           <Row label="โบนัสรวม" v={`+${Math.round((parts.pctRaw ?? parts.pct) * 10) / 10}`} unit="%" strong />
-          {parts.pctRaw > parts.pct && <Row label={`หลังเพดาน (เต็มถึง ${SOFT_FULL}% ส่วนเกินได้ ${SOFT_REST * 100}%)`} v={`+${Math.round(parts.pct * 10) / 10}`} unit="%" strong />}
+          {parts.pctRaw > parts.pct && <Row label={`หลังเพดาน (เต็มถึง ${SOFT_FULL}% ส่วนเกินได้ ${SOFT_REST * 100}% · ทหารเงา/สัตว์เลี้ยงบวกแยกนอกเพดาน สูงสุด ${SHADOW_CAP}%)`} v={`+${Math.round(parts.pct * 10) / 10}`} unit="%" strong />}
           <Row label={`พลังทีม = ${Math.round(parts.flat)} × ${(1 + parts.pct / 100).toFixed(2)}`} v={parts.power.toLocaleString()} strong />
         </section>
         <section>

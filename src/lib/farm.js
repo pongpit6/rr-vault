@@ -139,24 +139,24 @@ export const RECIPES = [
 export const CRAFT_DECOR = { cr_garden: 6, cr_totem: 8, cr_tapestry: 8, cr_lamp: 10, cr_hero: 20, cr_featherwind: 6, cr_cactusgarden: 6, cr_mushhut: 7, cr_spiderweb: 7, cr_scarecrow: 7, cr_beetlecart: 8, cr_hidetent: 9, cr_slimefountain: 9, cr_bonearch: 9, cr_wispcage: 10, cr_crystaltree: 10, cr_lavabrazier: 11, cr_goldbeetle: 12, cr_icestatue: 12, cr_phoenixnest: 14, cr_bookgolem: 15 }
 
 /* ---------------- shadow soldiers: you in original hero costumes with a shadow aura; expensive, up to 5 ---------------- */
-// [id, name, gold, fiat, effect key, value, text]
+// [id, name, gold, fiat, effect key, value, text] · prices/values rebalanced 8 Dec 2026 (balance audit: power shadows were weak, guard shadows cheap)
 const SH = [
   ['sh_ninja', 'นินจาเงาจันทร์', 6, 1200, 'shadowMana', 3, "มานา +3 ต่อวัน (สกิลสุ่มทำงานได้บ่อยขึ้น)"],
-  ['sh_pirate', 'กัปตันพายุคลั่ง', 6, 1200, 'shadowRare', 2, "โอกาสดรอปของหายาก +2%"],
+  ['sh_pirate', 'กัปตันพายุคลั่ง', 6, 1200, 'shadowRare', 3, "โอกาสดรอปของหายาก +3%"],
   ['sh_star', 'ยอดมนุษย์ผ้าคลุมดาว', 8, 1500, 'shadowPower', 12, "พลังทีม +12%"],
-  ['sh_demon', 'นักดาบอสูรโลหิต', 8, 1500, 'shadowBoss', 12, "ชนะหัวหน้า/บอสง่ายขึ้น +12%"],
-  ['sh_crystal', 'ผู้พิทักษ์คริสตัล', 6, 1200, 'shadowGuard', 8, "กันแพ้ +8%"],
-  ['sh_rider', 'นักบิดเกราะมังกร', 10, 2000, 'shadowStamina', 2, "พลังกาย +2 ต่อวัน"],
-  ['sh_boxer', 'นักชกหมัดเงา', 5, 1000, 'shadowTrophy', 5, "ดรอปของประจำตัว +5%"],
+  ['sh_demon', 'นักดาบอสูรโลหิต', 8, 1500, 'shadowBoss', 10, "ชนะหัวหน้า/บอสง่ายขึ้น +10%"],
+  ['sh_crystal', 'ผู้พิทักษ์คริสตัล', 8, 1500, 'shadowGuard', 8, "กันแพ้ +8%"],
+  ['sh_rider', 'นักบิดเกราะมังกร', 8, 1500, 'shadowStamina', 3, "พลังกาย +3 ต่อวัน"],
+  ['sh_boxer', 'นักชกหมัดเงา', 5, 1000, 'shadowTrophy', 6, "ดรอปของประจำตัว +6%"],
   ['sh_sun', 'จอมเวทสุริยะดำ', 8, 1500, 'shadowMana', 4, "มานา +4 ต่อวัน"],
-  ['sh_samurai', 'ซามูไรเกราะดำ', 7, 1400, 'shadowPower', 10, "พลังทีม +10%"],
-  ['sh_cyborg', 'ไซบอร์กแขนพลังงาน', 7, 1400, 'shadowMat', 4, "ดรอปวัสดุ +4%"],
+  ['sh_samurai', 'ซามูไรเกราะดำ', 6, 1200, 'shadowPower', 10, "พลังทีม +10%"],
+  ['sh_cyborg', 'ไซบอร์กแขนพลังงาน', 6, 1200, 'shadowMat', 6, "ดรอปวัสดุ +6%"],
   ['sh_astro', 'อัศวินอวกาศ', 6, 1200, 'shadowRaid', 30, "ป้องกันเมืองตอนถูกบุก +30%"],
-  ['sh_dragon', 'อัศวินมังกรทอง', 12, 3000, 'shadowPower', 16, "พลังทีม +16%"],
-  ['sh_assassin', 'นักฆ่าทะเลทราย', 6, 1200, 'shadowRare', 2, "โอกาสดรอปของหายาก +2%"],
-  ['sh_monk', 'พระสายฟ้า', 8, 1500, 'legendQuake', 3, "ชนะแล้วโอกาส 3% ฟาดตัวถัดไปฟรี (ไม่ใช้พลังกาย)"],
+  ['sh_dragon', 'อัศวินมังกรทอง', 10, 2500, 'shadowPower', 20, "พลังทีม +20%"],
+  ['sh_assassin', 'นักฆ่าทะเลทราย', 5, 1000, 'shadowRare', 2, "โอกาสดรอปของหายาก +2%"],
+  ['sh_monk', 'พระสายฟ้า', 6, 1200, 'legendQuake', 6, "ชนะแล้วโอกาส 6% ฟาดตัวถัดไปฟรี (ไม่ใช้พลังกาย)"],
   ['sh_gun', 'มือปืนพเนจร', 6, 1200, 'shadowElite', 2, "เจอหัวหน้าบ่อยขึ้น +2%"],
-  ['sh_frost', 'นักล่าแม่มดน้ำแข็ง', 6, 1200, 'shadowGuard', 8, "กันแพ้ +8%"],
+  ['sh_frost', 'นักล่าแม่มดน้ำแข็ง', 8, 1500, 'shadowGuard', 8, "กันแพ้ +8%"],
   // free with a bachelor's degree (ปริญญาตรี) in the language curriculum; never sold
   ['sh_en', 'ดยุกดาบพจนานุกรม', 0, 0, 'shadowPower', 3, "พลังทีม +3%", 'en'],
   ['sh_ja', 'นักธนูพู่กันศาลเจ้า', 0, 0, 'shadowGuard', 3, "กันแพ้ +3%", 'ja'],
@@ -238,6 +238,8 @@ export const MAP_MODES = [
 
 /* ---------------- combat ---------------- */
 export function mapUnlocked(map, { level, realmTier }) {
+  // owner 8 Dec 2026: every map opens by party level; the swamp and the snow also stay open for a realm that already reached them
+  if (map.unlock.orRealm && realmTier >= map.unlock.orRealm) return { ok: true }
   if (map.unlock.level && level < map.unlock.level) return { ok: false, why: `เลเวล ${map.unlock.level}` }
   if (map.unlock.realm && realmTier < map.unlock.realm) return { ok: false, why: `ดินแดน ${['', 'หมู่บ้านเริ่มต้น', 'เมืองการค้า', 'ปราสาทมั่งคั่ง', 'อาณาจักรทองคำ'][map.unlock.realm]} (มูลค่าสุทธิสูงสุดที่เคยทำได้)` }
   return { ok: true }

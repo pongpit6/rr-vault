@@ -3,6 +3,7 @@
  * Every conversation is a few lines back and forth, picked from what really happened today
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
+import { MAPS } from './farmData'
 import { todayBkk } from './bkkDate'
 import { dayState as campDay } from './campaigns'
 import { merchantLv as merchantLvC } from './merchant'
@@ -226,6 +227,10 @@ export function townChats(rpg) {
     const rqReady = (rpg.weekly?.requests || []).find((r) => !rpg.farm?.requests?.[r.id] && (rpg.farm?.bag?.[r.k] || 0) >= r.qty)
     if (rqReady) add(2, [by('merchant')], [['merchant', 'ของที่ข้าขอไว้ ท่านมีครบแล้วนี่ ส่งมาได้เลย ข้าให้ราคาดีกว่าร้านนะ'], ['hero', 'ได้เลย เดี๋ยวไปที่ตลาด']])
     if (rpg.weekly?.route) add(1, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), `คาราวานเล่าว่าสัปดาห์นี้เส้นทาง${routeName(rpg.weekly.week)}ลมส่งดี ใครไปล่าที่นั่นได้ประสบการณ์มากเป็นพิเศษ`], ['hero', 'น่าสนใจ ขอบใจที่บอก']])
+    // map unlocks by level and the shadow rebalance (8 Dec 2026)
+    const lvNow = rpg.level || 1, nextMap = MAPS.find((m) => m.unlock.level > lvNow)
+    if (nextMap) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), `ทางไป${nextMap.name}จะเปิดเมื่อปาร์ตี้ถึงเลเวล ${nextMap.unlock.level} นะ ไม่ต้องรอให้รวยก่อน`], ['hero', 'ดีเลย ค่อย ๆ สะสมวินัยไป เดี๋ยวก็ถึง']])
+    if (Object.keys(rpg.farm?.shadows || {}).length) add(1, [by('smith', 'guard')], [[by('smith', 'guard'), 'ได้ยินว่าทหารเงาสายพลังแข็งแรงขึ้นแล้ว พลังของพวกเขาไม่ถูกเพดานบีบเหมือนก่อน'], ['hero', 'งั้นต้องเลือกว่าจะส่งตัวไหนออกรบ ระหว่างสายพลังกับสายกันแพ้']])
     // multi-day campaigns, fishing, merchant skill (campaigns.js / fishing.js / merchant.js, 8 Dec 2026)
     const cmp = rpg.farm?.camps || {}, todayC = todayBkk()
     const openToday = Object.entries(cmp).filter(([, r]) => { const d = campDay(r, todayC); return d.open })
