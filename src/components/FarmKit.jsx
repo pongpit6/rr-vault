@@ -1,3 +1,4 @@
+import { sellPct, merchantLv } from '../lib/merchant'
 import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
@@ -332,7 +333,8 @@ export function Bag({ rpg }) {
   const [sort, nextSort] = useBagSort()
   const [sel, setSel] = useState(null)
   const bag = Object.entries(rpg.farm.bag || {}).filter(([, v]) => v > 0)
-  const tm = 1 + (rpg.cardFx?.trophy || 0) / 100, sm = 1 + (rpg.cardFx?.sell || 0) / 100 // card abilities raise sale prices
+  const mk = 1 + sellPct(merchantLv(rpg.farm?.merchant?.xp)) / 100 // merchant skill
+  const tm = (1 + (rpg.cardFx?.trophy || 0) / 100) * mk, sm = (1 + (rpg.cardFx?.sell || 0) / 100) * mk // card abilities raise sale prices
   const price = (k) => Math.round(itemPrice(k) * (k.startsWith('t:') ? tm : sm) * 100) / 100
   const trophies = sortBag(bag.filter(([k]) => k.startsWith('t:')), sort, price), mats = sortBag(bag.filter(([k]) => !k.startsWith('t:')), sort, price)
   const value = Math.round(trophies.reduce((s, it) => s + itemPrice(it.k) * it.n * tm, 0))

@@ -158,6 +158,7 @@ import { Sheet } from './ui'
 import { CP_STAGES } from '../lib/games2'
 
 // stable page components (an inline arrow here would remount the page on every render and drop its state)
+import { FishingScene, MerchantScene, campStatus, SiegePage, TrailPage, CraftPage, TourneyPage, BossPage } from './CampaignsUI'
 const BoardPage = (p) => <MissionBoard {...p} pool="board" />
 const GardenPage = (p) => <MissionBoard {...p} pool="garden" />
 
@@ -166,17 +167,18 @@ export function ActivitiesHub({ rpg }) {
   const f = rpg.farm || {}, w = rpg.weekly || {}
   const landLv = rpg.town?.landLv || 1
   const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
-  const spWins = f.spar?.week === w.week ? Object.values(f.spar?.wins || {}).reduce((a, b) => a + b, 0) : 0
   const cpN = Object.keys(f.cpuz || {}).length
   const G = [
-    { id: 'kd', name: 'ป้องกันอาณาจักร', when: 'สัปดาห์ละครั้ง', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, actors: [['hero', 30], [`mon:${w.kd?.waves?.[0]?.[1]?.mons?.[0] || 'wolf'}`, 30, 'left']], status: f.kdef?.id === w.kd?.id ? medal(f.kdef.best) : 'พร้อมเล่น', C: KingdomDefenseScene },
-    { id: 'boss', name: 'บอสประจำเดือน', when: 'เดือนละครั้ง', bg: 'bt_2', actors: [['mage', 28], [`mon:${w.boss?.boss || 'king_slime'}`, 40, 'left']], status: f.bpuzzle?.id === w.boss?.id && f.bpuzzle?.paid ? medal(f.bpuzzle.best) : 'พร้อมเล่น', C: BossPhasesScene },
-    { id: 'hunt', name: 'ล่าสมบัติ', when: 'สัปดาห์ละ 1 คดี', bg: 'map_forest', dark: true, actors: [[`mon:${w.hunt?.suspects?.[0] || 'fox_fire'}`, 30, 'left'], [`mon:${w.hunt?.suspects?.[1] || 'bat'}`, 30, 'left']], status: f.thunt?.id === w.hunt?.id && (f.thunt?.solved || (f.thunt?.opened?.length || 0) + (f.thunt?.wrong?.length || 0) >= 6) ? (f.thunt.solved ? 'ไขคดีแล้ว' : 'ปิดคดีแล้ว') : 'พร้อมเล่น', C: TreasureScene },
+    { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, actors: [['hero', 30], ['mon:wolf', 30, 'left']], status: campStatus(f, 'siege', w.week), C: SiegePage },
+    { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: campStatus(f, 'boss', todayBkk().slice(0, 7)), C: BossPage },
+    { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: campStatus(f, 'trail', w.week), C: TrailPage },
     { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
-    { id: 'spar', name: 'ลานประลอง', when: 'ชนะได้รางวัล 2 ครั้ง/คน/สัปดาห์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: spWins ? `ชนะสัปดาห์นี้ ${spWins} ครั้ง` : 'พร้อมเล่น', C: SparScene },
-    { id: 'ws', name: 'ใบสั่งงานโรงช่าง', when: 'สัปดาห์ละชิ้น', bg: 'ws_smith', actors: [['npc_smith', 30]], status: f.ws?.id === w.ws?.id ? medal(f.ws.medal) : 'พร้อมเล่น', C: WorkshopScene },
+    { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyPage },
+    { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftPage },
     { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind !== 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `📦 กลับแล้ว ${back}` : ev ? `❗ เหตุการณ์ ${ev}` : m.length ? `กำลังเดินทาง ${m.length}/${BOARD_SLOTS}` : 'พร้อมเล่น' })(), C: BoardPage },
     { id: 'garden', name: 'สวนสมุนไพร', when: 'ปลูก 2–5 วัน', bg: 'ws_garden', actors: [['npc_farmer', 30]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind === 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `🌾 เก็บเกี่ยวได้ ${back}` : ev ? `❗ ต้องดูแล ${ev}` : m.length ? `กำลังโต ${m.length}/${GARDEN_PLOTS}` : 'พร้อมเล่น' })(), C: GardenPage },
+    { id: 'fish', name: 'ตกปลาที่บ่อ', when: 'วันละ 5 ครั้ง · ปลา → เสบียงแคมป์', bg: 'map_swamp', actors: [['npc_fisher', 30]], status: (() => { const fi = f.fishing?.day === todayBkk() ? f.fishing : { n: 0 }; return fi.n >= 5 ? `ตกครบแล้ว · ข้อง ${f.fishing?.pts || 0}` : fi.n ? `เหลือ ${5 - fi.n} ครั้ง` : 'พร้อมเล่น' })(), C: FishingScene },
+    { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantScene },
     { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShop },
   ]
   const g = G.find((x) => x.id === open)
@@ -277,30 +279,40 @@ export function SparScene({ rpg }) {
 
 /* ======================= 🃏 Card puzzle ======================= */
 import { MonCard } from './CardAlbum'
-import { CP_BASIC, CP_HAND, CP_HP, CP_ENERGY, CP_TURNS, CP_TYPE_TH, cpCard, cpPlay, cpReward } from '../lib/games2'
+import { CP_BASIC, CP_HAND, CP_HP, CP_ENERGY, CP_TURNS, CP_TYPE_TH, CP_TRIES, CP_TK, cpCard, cpPlay } from '../lib/games2'
 import { MAPS } from '../lib/farmData'
 const TYPE_FX = { atk: 'fx_slash', block: 'fx_shield', heal: 'fx_heal_anim', mark: 'fx_arrow' }
 const TYPE_IC = { atk: '⚔️', block: '🛡️', heal: '💚', mark: '🎯' }
 export function CardPuzzleScene({ rpg }) {
   const showToast = useStore((s) => s.showToast)
-  const f = rpg.farm || {}
-  const [mapId, setMapId] = useState(MAPS[0].id), [sid, setSid] = useState(null), [hand, setHand] = useState([]), [turns, setTurns] = useState([[]]), [ti, setTi] = useState(0), [anim, setAnim] = useState(null)
-  const st = CP_STAGES.find((x) => x.id === sid)
+  const f = rpg.farm || {}, fight = f.cpFight, today = todayBkk()
+  const tries = f.cpTries?.day === today ? f.cpTries.n : 0
+  const [mapId, setMapId] = useState(fight ? CP_STAGES.find((x) => x.id === fight.sid)?.map || MAPS[0].id : MAPS[0].id)
+  const [sid, setSid] = useState(fight?.sid || null), [hand, setHand] = useState([]), [cur, setCur] = useState([]), [anim, setAnim] = useState(null)
+  const st = CP_STAGES.find((x) => x.id === (fight?.sid || sid))
   const owned = [...Object.entries(f.cards || {}).map(([id, lv]) => ['c:' + id, cpCard(id, lv, false, st?.map), id, lv, false]), ...Object.keys(f.glowCards || {}).map((id) => ['g:' + id, cpCard(id, 10, true, st?.map), id, 10, true])].sort((a, b) => b[1].v - a[1].v)
-  const handCards = hand.map((k) => { const o = owned.find(([kk]) => kk === k); return o && { ...o[1], id: k } }).filter(Boolean)
+  const handKeys = fight ? fight.hand : hand
+  const handCards = handKeys.map((k) => { const o = owned.find(([kk]) => kk === k); return o && { ...o[1], id: k } }).filter(Boolean)
   const all = [...CP_BASIC, ...handCards]
-  const plan = turns.filter((t) => t.length), pv = st ? cpPlay(st, handCards, plan) : null
-  const energyLeft = CP_ENERGY - (turns[ti] || []).reduce((s, id) => s + (all.find((c) => c.id === id)?.cost || 0), 0)
-  const toggle = (id) => setTurns((ts) => ts.map((t, j) => (j !== ti ? t : t.includes(id) ? t.filter((x) => x !== id) : [...t, id])))
-  const pickStage = (s) => { setSid(s.id); setHand([]); setTurns([[]]); setTi(0); setAnim(null) }
-  const shown = anim ? anim : { hp: CP_HP, foe: st?.hp }
-  const play = async () => {
-    for (let i = 0; i < pv.log.length; i++) { setAnim({ t: i, hp: i ? pv.log[i - 1].hp : CP_HP, foe: i ? pv.log[i - 1].foe : st.hp, acts: plan[i], phase: 'go' }); await sleep(700); setAnim({ t: i, hp: pv.log[i].hp, foe: pv.log[i].foe, acts: plan[i], phase: 'hit', dmg: pv.log[i].dmg }); await sleep(800) }
-    const r = rpg.cardPuzzle(st.id, hand, plan); setAnim(null)
-    if (r?.win) showToast(`ชนะใน ${r.turns} เทิร์น! เหรียญ${MEDAL_TH[r.medal]}${r.newBest ? ' ได้รางวัล' : ''}`)
+  const now = fight && st ? cpPlay(st, handCards, fight.turns) : null
+  const usedAlbum = new Set((fight?.turns || []).flat().filter((id) => !CP_BASIC.some((c) => c.id === id)))
+  const energyLeft = CP_ENERGY - cur.reduce((s, id) => s + (all.find((c) => c.id === id)?.cost || 0), 0)
+  const shown = anim || { hp: now ? now.hp : CP_HP, foe: now ? now.foe : st?.hp }
+  const pickStage = (s) => { if (fight) return; setSid(s.id); setHand([]); setCur([]); setAnim(null) }
+  const start = () => { const r = rpg.cpStart(st.id, hand); if (!r) showToast(tries >= CP_TRIES ? 'วันนี้ลองครบแล้ว' : 'เริ่มไม่ได้'); setCur([]) }
+  const playTurn = async () => {
+    const before = { hp: shown.hp, foe: shown.foe }, acts = cur
+    const r = rpg.cpTurn(acts); if (!r) return
+    if (r.bad) return showToast(r.bad)
+    const last = r.log[r.log.length - 1]
+    setAnim({ t: r.log.length - 1, ...before, acts, phase: 'go' }); await sleep(650)
+    setAnim({ t: r.log.length - 1, hp: last.hp, foe: last.foe, acts, phase: 'hit', dmg: last.dmg }); await sleep(800)
+    setAnim(null); setCur([])
+    if (r.done) showToast(r.win ? `ชนะใน ${r.turns} เทิร์น! เหรียญ${MEDAL_TH[r.medal]}${r.added ? ` · 🎟️ +${r.added}` : ''}` : 'แพ้… ลองใหม่ได้ (นับเป็น 1 ครั้ง)')
   }
   return (
     <div className="space-y-2" data-testid="card-puzzle">
+      <div className="px-inner px-2 py-1 text-[11px] flex justify-between"><span>ลองได้วันละ {CP_TRIES} ครั้ง · เล่นทีละเทิร์น ไม่มีการบอกผลล่วงหน้า</span><b data-testid="cp-tries">เหลือ {Math.max(0, CP_TRIES - tries)}</b></div>
       <div className="grid grid-cols-4 gap-1">{MAPS.map((m) => {
         const ss = CP_STAGES.filter((s) => s.map === m.id)
         return (
@@ -311,7 +323,7 @@ export function CardPuzzleScene({ rpg }) {
           </button>)
       })}</div>
       <div className="grid grid-cols-3 gap-1">{CP_STAGES.filter((s) => s.map === mapId).map((s) => (
-        <button key={s.id} type="button" onClick={() => pickStage(s)} data-testid={`cp-stage-${s.id}`} className={`px-inner p-1 flex items-center gap-1 text-[10px] ${sid === s.id ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+        <button key={s.id} type="button" disabled={!!fight && fight.sid !== s.id} onClick={() => pickStage(s)} data-testid={`cp-stage-${s.id}`} className={`px-inner p-1 flex items-center gap-1 text-[10px] ${st?.id === s.id ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
           <Actor who={`mon:${s.foe}`} size={28} face="left" /><span className="leading-tight"><b>ด่าน {s.n}</b><br />HP {s.hp} · ตี {s.hit} {f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : ''}</span></button>))}</div>
       {st && <>
         <Stage bg={`map_${st.map}`} h={170} testid="cp-stage">
@@ -322,31 +334,32 @@ export function CardPuzzleScene({ rpg }) {
           <div className="absolute right-3 bottom-3 flex flex-col items-center"><Hp v={Math.max(0, shown.foe)} max={st.hp} w={80} label={`${Math.max(0, shown.foe)}/${st.hp}`} />
             <div className={anim?.phase === 'hit' ? 'shake' : ''}><Actor who={`mon:${st.foe}`} size={72} face="left" /></div>
             {anim?.phase === 'hit' && anim.acts.some((id) => all.find((c) => c.id === id)?.type === 'atk') && <Fx key={`f${anim.t}`} name="fx_slash" size={48} style={{ left: 10, top: 20 }} />}</div>
-          <Ink className="absolute left-2 top-1 text-[10px]">{anim ? `เทิร์น ${anim.t + 1}` : `พลัง ${CP_ENERGY}/เทิร์น · ไม่เกิน ${CP_TURNS} เทิร์น · ศัตรูตี ${st.hit} (เลือดต่ำกว่าครึ่ง +${st.rage})`}</Ink>
+          <Ink className="absolute left-2 top-1 text-[10px]">{fight ? `เทิร์น ${(fight.turns.length || 0) + 1}/${CP_TURNS}` : `พลัง ${CP_ENERGY}/เทิร์น · ไม่เกิน ${CP_TURNS} เทิร์น`} · ศัตรูตี {st.hit} (เลือดต่ำกว่าครึ่ง +{st.rage})</Ink>
         </Stage>
-        <div className="text-[11px] font-semibold">การ์ดจากอัลบั้ม ({hand.length}/{CP_HAND}) {!owned.length && <span className="font-normal text-amber-700">· ยังไม่มีการ์ด ใช้การ์ดพื้นฐานได้</span>}</div>
-        {owned.length > 0 && <div className="flex gap-1.5 overflow-x-auto pb-1">{owned.slice(0, 30).map(([k, c, id, lv, glow]) => (
-          <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => { setTurns([[]]); setTi(0); setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h)) }}
-            className={`shrink-0 flex flex-col items-center ${hand.includes(k) ? 'ring-2 ring-amber-500' : 'opacity-80'}`}>
-            <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={54} anim={false} />
-            <span className="text-[9px] font-bold">{TYPE_IC[c.type]}{c.v} ⚡{c.cost}</span></button>))}</div>}
-        <div className="flex gap-1" role="tablist">{turns.map((t, i) => (
-          <button key={i} type="button" role="tab" aria-selected={ti === i} onClick={() => setTi(i)} className={`px-inner px-2 py-1 text-[10px] ${ti === i ? 'ring-2 ring-sky-500 bg-sky-50' : ''}`} data-testid={`cp-turn-${i}`}>
-            เทิร์น {i + 1}<span className="block text-slate-500">{t.map((id) => TYPE_IC[all.find((c) => c.id === id)?.type]).join('') || '—'}</span></button>))}
-          {turns.length < CP_TURNS && !pv?.win && <button className="px-chip !text-[10px]" onClick={() => { setTurns((ts) => [...ts, []]); setTi(turns.length) }} data-testid="cp-add-turn">+ เทิร์น</button>}
-        </div>
-        <div className="text-[10px] text-slate-500">เทิร์น {ti + 1}: แตะการ์ดเพื่อลง · พลังเหลือ {energyLeft} · การ์ดพื้นฐานใช้ได้ทุกเทิร์น การ์ดอัลบั้มใช้ได้ครั้งเดียว</div>
-        <div className="grid grid-cols-3 gap-1">{all.map((c) => {
-          const on = (turns[ti] || []).includes(c.id), usedElsewhere = !c.basic && turns.some((t, j) => j !== ti && t.includes(c.id))
-          return (
-            <button key={c.id} type="button" aria-pressed={on} disabled={usedElsewhere} onClick={() => toggle(c.id)} data-testid={`cp-play-${ti}-${c.id}`}
-              className={`p-1 text-[10px] border-2 text-left leading-tight ${on ? 'border-sky-500 bg-sky-50' : 'border-amber-900/50'} ${usedElsewhere ? 'opacity-40' : ''}`} style={{ background: on ? undefined : '#fdf3d7' }}>
-              <b>{TYPE_IC[c.type]} {c.name}</b><span className="block">{CP_TYPE_TH[c.type]} {c.v} · ⚡{c.cost}{c.basic ? ' · พื้นฐาน' : ''}</span></button>)
-        })}</div>
-        {pv?.bad && <div className="text-[11px] text-rose-700">{pv.bad}</div>}
-        <div className="px-inner p-1.5 text-[11px]">{pv?.win ? <b className="text-emerald-700">แผนนี้ชนะใน {pv.turns} เทิร์น → เหรียญ{MEDAL_TH[pv.medal]} {MEDAL_IC[pv.medal]}</b> : pv?.lost ? <span className="text-rose-700">แผนนี้แพ้ในเทิร์น {pv.log.length}</span> : `ศัตรูเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].foe : st.hp} · คุณเหลือ ${pv?.log?.length ? pv.log[pv.log.length - 1].hp : CP_HP}`}
-          <span className="block text-[10px] text-slate-500">รางวัลครั้งแรกต่อเหรียญ: 🥇 {rw(cpReward(st, 'gold'))} · 🥈 {rw(cpReward(st, 'silver'))} · 🥉 {rw(cpReward(st, 'bronze'))}</span></div>
-        <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pv?.win ? 'ready' : ''}`} disabled={!pv?.win || !!anim} onClick={play} data-testid="cp-go">▶ เล่นตามแผน</button>
+        {!fight && <>
+          <div className="text-[11px] font-semibold">เลือกการ์ดจากอัลบั้ม ({hand.length}/{CP_HAND}) {!owned.length && <span className="font-normal text-amber-700">· ยังไม่มีการ์ด ใช้การ์ดพื้นฐานได้</span>}</div>
+          {owned.length > 0 && <div className="flex gap-1.5 overflow-x-auto pb-1">{owned.slice(0, 30).map(([k, c, id, lv, glow]) => (
+            <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h))}
+              className={`shrink-0 flex flex-col items-center ${hand.includes(k) ? 'ring-2 ring-amber-500' : 'opacity-80'}`}>
+              <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={54} anim={false} />
+              <span className="text-[9px] font-bold">{TYPE_IC[c.type]}{c.v} ⚡{c.cost}</span></button>))}</div>}
+          <button className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={tries >= CP_TRIES} onClick={start} data-testid="cp-start">{tries >= CP_TRIES ? 'วันนี้ลองครบแล้ว' : `⚔️ เริ่มสู้ (ใช้ 1 ครั้ง)`}</button>
+        </>}
+        {fight && <>
+          <div className="text-[10px] text-slate-500">แตะการ์ดที่จะลงเทิร์นนี้ · พลังเหลือ {energyLeft} · การ์ดพื้นฐานใช้ได้ทุกเทิร์น การ์ดอัลบั้มใช้ได้ครั้งเดียวต่อการสู้</div>
+          <div className="grid grid-cols-3 gap-1">{all.map((c) => {
+            const on = cur.includes(c.id), spent = !c.basic && usedAlbum.has(c.id), tooMuch = !on && c.cost > energyLeft
+            return (
+              <button key={c.id} type="button" aria-pressed={on} disabled={spent || tooMuch || !!anim} onClick={() => setCur((t) => (t.includes(c.id) ? t.filter((x) => x !== c.id) : [...t, c.id]))} data-testid={`cp-play-${c.id}`}
+                className={`p-1 text-[10px] border-2 text-left leading-tight ${on ? 'border-sky-500 bg-sky-50' : 'border-amber-900/50'} ${spent || tooMuch ? 'opacity-40' : ''}`} style={{ background: on ? undefined : '#fdf3d7' }}>
+                <b>{TYPE_IC[c.type]} {c.name}</b><span className="block">{CP_TYPE_TH[c.type]} {c.v} · ⚡{c.cost}{c.basic ? ' · พื้นฐาน' : ''}</span></button>)
+          })}</div>
+          <div className="flex gap-1">
+            <button className="px-btn ready flex-1 justify-center !py-1.5 text-[13px]" disabled={!!anim} onClick={playTurn} data-testid="cp-turn">▶ ลงเทิร์นนี้{cur.length ? '' : ' (ไม่ลงการ์ด)'}</button>
+            <button className="px-btn !py-1.5 text-[11px]" disabled={!!anim} onClick={() => { if (rpg.cpGiveUp()) showToast('ยอมแพ้ (นับเป็น 1 ครั้ง)') }} data-testid="cp-giveup">ยอมแพ้</button>
+          </div>
+        </>}
+        <div className="text-[10px] text-slate-500">ชนะใน 2 / 3 / 4 เทิร์น = 🥇 / 🥈 / 🥉 · เหรียญที่ดีขึ้นได้ตั๋ว (ทอง {CP_TK.gold} · เงิน {CP_TK.silver} · ทองแดง {CP_TK.bronze} ได้ส่วนต่างจากเหรียญเดิม)</div>
       </>}
     </div>
   )
@@ -509,7 +522,7 @@ function MissionSlot({ rpg, ms, onResult }) {
   return (
     <div className="px-card p-0 overflow-hidden" data-testid={`mission-${ms.kind}`}>
       <Stage bg={K.bg} h={86}>
-        <div className="absolute bottom-1 transition-all duration-700" style={{ left: `${4 + Math.min(1, p) * 70}%` }}>{who ? <Actor who={who} size={34} /> : <span className="text-3xl">{p < 0.34 ? '🌱' : p < 0.67 ? '🌿' : '🪴'}</span>}</div>
+        <div className="absolute bottom-1 transition-all duration-700" style={{ left: `${4 + Math.min(1, p) * 70}%` }}>{who ? <Actor who={who} size={34} /> : <span className="text-3xl">{ms.kind === 'trade' ? '🐫' : p < 0.34 ? '🌱' : p < 0.67 ? '🌿' : '🪴'}</span>}</div>
         <Ink className="absolute left-1.5 top-1 text-[11px]">{K.icon} {K.name} · {PLANS[ms.plan].icon} {K.plans[ms.plan].name || PLANS[ms.plan].name}{ms.fit ? ' · ✓ถนัด' : ''}</Ink>
         <div className="absolute inset-x-1.5 top-6"><div className="h-2 bg-slate-900/60 border border-slate-900"><div style={{ width: `${p * 100}%`, height: '100%', background: back ? '#22c55e' : '#38bdf8' }} /></div></div>
         {evs.length > 0 && !back && <button className="absolute right-1.5 bottom-1.5 px-chip !text-[11px] bg-amber-300 animate-pulse" onClick={() => setAsk(evs[0])} data-testid="mission-event">❗ มีเหตุการณ์</button>}
@@ -541,7 +554,7 @@ function StartMission({ rpg, pool, onClose }) {
         <div className="grid grid-cols-3 gap-1">{Object.entries(K.plans).map(([k, p]) => (
           <button key={k} className={`px-inner p-1.5 text-left text-[10px] leading-tight ${plan === k ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`} onClick={() => setPlan(k)} data-testid={`plan-${k}`}>
             <b className="text-[11px]">{PLANS[k].icon} {p.name || PLANS[k].name}</b><span className="block">{p.days[0] === p.days[1] ? p.days[0] : `${p.days[0]}–${p.days[1]}`} วัน</span>
-            <span className="block text-slate-600">{itemName(p.mat || 'herb') && (p.mat ? itemName(p.mat) : 'วัสดุ')} ~{Math.round(p.mats * 0.7)}–{Math.round(p.mats * 1.3)}{p.tk ? ` · 🎟️${p.tk}` : ''}</span>
+            <span className="block text-slate-600">{p.mult ? `ราคาขาย ×${p.mult}` : <>{p.mat ? itemName(p.mat) : 'วัสดุ'} ~{Math.round(p.mats * 0.7)}–{Math.round(p.mats * 1.3)}</>}{p.tk ? ` · 🎟️${p.tk}` : ''}</span>
             <span className="block text-slate-500">เสี่ยงพลาด {Math.round(p.fail * 100)}%{p.rare ? ` · ของหายาก ${Math.round(p.rare * 100)}%` : ''}</span></button>))}</div>
         {terr && <div className="text-[11px] px-inner p-1.5">วันนี้เส้นทาง{PLANS[plan].name}ต้องผ่าน <b>{TERRAIN[terr]}</b> · สัตว์ที่ถนัดจะกลับเร็วขึ้น 1 วันและพลาดน้อยลง</div>}
         {kind === 'caravan' && <div className="text-[11px] px-inner p-1.5">ส่งทหารเงาที่<b>ไม่ได้ออกรบ</b> · ทางเสี่ยงเหมาะกับเงาสายต่อสู้ ทางอื่นเหมาะกับเงาสายหาของ</div>}
@@ -549,6 +562,7 @@ function StartMission({ rpg, pool, onClose }) {
           <button key={c.id} disabled={busy.has(c.id)} className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${who === c.id ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''} ${busy.has(c.id) ? 'opacity-40' : ''}`} onClick={() => setWho(c.id)} data-testid={`who-${c.id}`}>
             <Actor who={c.id} size={28} /><span className="truncate w-full text-center">{kind === 'forage' ? TERRAIN[MPET[c.id]] : c.name}</span>{c.fit && <b className="text-emerald-700">✓ ถนัด</b>}{busy.has(c.id) && <span>ไม่อยู่</span>}</button>))}</div>}
         {kind === 'caravan' && !cands.length && <div className="text-[11px] text-amber-700">ยังไม่มีทหารเงาที่ว่าง (ทุกตัวออกรบอยู่ หรือยังไม่มี)</div>}
+        {kind === 'trade' && <TradeCargo rpg={rpg} plan={plan} who={who} setWho={setWho} />}
         <button className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={(kind !== 'garden' && !who)} data-testid="mission-go"
           onClick={() => { const r = rpg.startMission(kind, plan, who); if (r) { showToast(`${K.icon} ออกเดินทางแล้ว กลับราว ${when(plannedEnd(r))}`); onClose() } else showToast('ส่งไม่ได้') }}>{pool === 'garden' ? '🌱 ปลูก' : '🚩 ส่งออกเดินทาง'}</button>
       </div>
@@ -562,7 +576,7 @@ function ResultSheet({ res, ms, onClose }) {
     <Sheet open onClose={onClose} title={res.failed ? 'กลับมาแบบไม่ราบรื่น' : 'กลับมาพร้อมของ!'}>
       <div className="flex flex-col items-center gap-2 py-2" data-testid="mission-result">
         <img src={`./sprites/chest_${res.failed ? 'closed' : 'open'}.png`} alt="" width={64} height={64} className="fx-pop" style={{ imageRendering: 'pixelated', animationIterationCount: 1, animationFillMode: 'none' }} />
-        <p className="text-sm text-center">{KINDS[ms.kind].icon} {res.failed ? 'ระหว่างทางเจอปัญหา ได้ของกลับมาบางส่วน' : 'ภารกิจสำเร็จ'}<br /><b>{itemsText(res.items)}</b>{res.added ? ` + 🎟️ ${res.added}` : ''}</p>
+        <p className="text-sm text-center">{KINDS[ms.kind].icon} {res.failed ? 'ระหว่างทางเจอปัญหา ได้ของกลับมาบางส่วน' : 'ภารกิจสำเร็จ'}<br /><b>{[res.fiat ? `💰 ${res.fiat.toLocaleString()} FIAT` : '', itemsText(res.items)].filter(Boolean).join(' + ')}</b>{res.added ? ` + 🎟️ ${res.added}` : ''}</p>
         {res.over > 0 && <p className="text-[11px] text-amber-700">ตั๋ว {res.over} ใบเกินเพดานสัปดาห์นี้ ({TICKET_WEEK}) จึงไม่ได้รับ</p>}
         <p className="text-[10px] text-slate-500">ดวง ×{res.luck.toFixed(2)} · โอกาสพลาดของแผนนี้ {Math.round(res.fail * 100)}%</p>
         <button className="px-btn ready !py-1 !px-4" onClick={onClose}>ตกลง</button>
@@ -607,6 +621,25 @@ export function TicketShop({ rpg }) {
             <b>{x.id === 'chest' ? '🎁 ' : x.id === 'gold' ? '🪙 ' : ''}{x.name}</b><span className="block text-slate-600">🎟️ {x.cost}{x.limit ? ` · ${x.limit.per === 'week' ? 'สัปดาห์ละ' : x.limit.per === 'month' ? 'เดือนละ' : 'ได้'} ${x.limit.n} ครั้ง${x.limit.per !== 'ever' ? ` (ใช้ ${used})` : ''}` : ''}{owned ? ' · มีแล้ว' : ''}</span>
             {x.id === 'chest' && <span className="block text-[9px] text-slate-500">{CHEST.map((c) => `${Math.round(c.p * 100)}% ${c.text}`).join(' · ')}</span>}</button>)
       })}</div>
+    </div>
+  )
+}
+
+/* ======================= 🐫 trade caravan cargo ======================= */
+import { TRADE_MAX } from '../lib/missions'
+import { itemPrice } from '../lib/farm'
+import { merchantLv, sellPct } from '../lib/merchant'
+function TradeCargo({ rpg, plan, who, setWho }) {
+  const f = rpg.farm || {}, lv = merchantLv(f.merchant?.xp), P = KINDS.trade.plans[plan]
+  const list = Object.entries(f.bag || {}).filter(([k, v]) => k.startsWith('t:') && v > 0 && itemPrice(k) > 0).sort((a, b) => itemPrice(b[0]) * b[1] - itemPrice(a[0]) * a[1]).slice(0, 12)
+  if (!list.length) return <div className="text-[11px] text-amber-700">ยังไม่มีถ้วยรางวัลในกระเป๋าให้ขนไปขาย</div>
+  const est = who ? Math.round(itemPrice(who.k) * who.n * (1 + sellPct(lv) / 100) * P.mult) : 0
+  return (
+    <div className="space-y-1" data-testid="trade-cargo">
+      <div className="text-[11px]">เลือกถ้วยรางวัล 1 ชนิด (สูงสุด {TRADE_MAX} ชิ้น) · ของออกจากกระเป๋าตอนส่ง · ราคาล็อกตอนออกเดินทาง{lv ? ` · ทักษะพ่อค้า +${sellPct(lv)}%` : ''}</div>
+      <div className="grid grid-cols-2 gap-1">{list.map(([k, v]) => { const n = Math.min(TRADE_MAX, v)
+        return <button key={k} className={`px-inner p-1 text-left text-[10px] leading-tight ${who?.k === k ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`} onClick={() => setWho({ k, n })} data-testid={`trade-${k}`}><b className="block truncate">{itemName(k)}</b>มี {v} · ขน {n} · ปกติ {itemPrice(k) * n} FIAT</button> })}</div>
+      {who && <div className="text-[11px] px-inner p-1.5">ถ้าไปถึง: ราว {Math.round(est * 0.9)}–{Math.round(est * 1.1)} FIAT · ถ้าพลาด ของหายครึ่งหนึ่ง อีกครึ่งกลับมาไม่ได้ขาย</div>}
     </div>
   )
 }

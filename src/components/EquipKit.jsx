@@ -1,5 +1,6 @@
 /* ชุดอุปกรณ์ (Ragnarok-style equipment) + พิพิธภัณฑ์อุปกรณ์อมตะ. Rules and numbers: lib/equip.js.
  * Item icons and the museum hall are PixelLab art; empty museum spots show the item's own icon as a dark silhouette. */
+import { stallExtra, merchantLv } from '../lib/merchant'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { Sheet, Button } from './ui'
@@ -266,11 +267,11 @@ export function Museum({ rpg }) {
 function ListForm({ rpg, it, onDone }) {
   const showToast = useStore((s) => s.showToast)
   const v = valueOf(it), [ratio, setRatio] = useState(1)
-  const full = (rpg.eq.stall || []).length >= STALL_SLOTS + stallBonus(rpg.town?.town)
+  const full = (rpg.eq.stall || []).length >= STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))
   const price = Math.round(v * ratio), vd = verdictOf(ratio), h = saleHours(ratio)
   return (
     <div className="px-inner p-2 space-y-1.5 text-[12px]" data-testid="eq-listform">
-      <div className="font-semibold">วางขายที่แผงตลาด <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS + stallBonus(rpg.town?.town)} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
+      <div className="font-semibold">วางขายที่แผงตลาด <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
       <input type="range" min={PRICE_MIN} max={PRICE_MAX} step={0.05} value={ratio} onChange={(e) => setRatio(+e.target.value)} className="w-full" data-testid="eq-list-ratio" />
       <div className="flex items-center gap-2">
         <b className="num text-base">{price.toLocaleString()} FIAT</b>
@@ -290,7 +291,7 @@ export function Market({ rpg }) {
   return (
     <div className="space-y-3" data-testid="market">
       <div className="px-card p-3 space-y-2">
-        <div className="flex items-center gap-2"><b className="flex-1 text-sm">แผงขายของคุณ {stall.length}/{STALL_SLOTS + stallBonus(rpg.town?.town)}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
+        <div className="flex items-center gap-2"><b className="flex-1 text-sm">แผงขายของคุณ {stall.length}/{STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
         {stall.length ? stall.map((l) => { const v = valueOf(l.item), vd = verdictOf(l.price / v); return (
           <div key={l.item.u} className="flex items-center gap-2 px-inner p-1.5" data-testid="stall-row">
             <EqIcon b={l.item.b} r={l.item.r} size={34} />

@@ -1,3 +1,4 @@
+import { requestPct, merchantLv } from '../lib/merchant'
 import { useStore } from '../store'
 import { POLICIES, ROUTE_XP } from '../lib/weekly'
 import { MAP_BY_ID, itemName } from '../lib/farm'
@@ -27,7 +28,7 @@ export function PolicyCard({ rpg }) {
 /** merchant requests (Market → bag) */
 export function RequestsCard({ rpg }) {
   const showToast = useStore((s) => s.showToast)
-  const f = rpg.farm || {}, list = rpg.weekly?.requests || []
+  const f = rpg.farm || {}, rp = 1 + requestPct(merchantLv(f.merchant?.xp)) / 100, list = (rpg.weekly?.requests || []).map((rq) => ({ ...rq, fiat: Math.round(rq.fiat * rp) }))
   return (
     <section className="px-card p-3" data-testid="merchant-requests">
       <div className="font-semibold text-sm">🛒 คำขอพ่อค้าประจำสัปดาห์ <span className="text-[11px] font-normal text-slate-500">ส่งครบจำนวนได้ราคาขาย +20% และของหายาก 1 ชิ้น · ส่งได้ครั้งเดียวต่อคำขอ</span></div>

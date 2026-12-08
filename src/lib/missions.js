@@ -8,7 +8,7 @@
  * - Rewards: common materials + Adventure Tickets (all sources together at most TICKET_WEEK a week). No GOLD, no drops changed.
  */
 export const DAY = 86400000
-export const BOARD_SLOTS = 3, GARDEN_PLOTS = 3
+export const BOARD_SLOTS = 3, GARDEN_PLOTS = 3, TRADE_MAX = 30 // a trade caravan carries at most 30 of one trophy
 // FNV-1a + a murmur finaliser, so near-identical ids (mission_1, mission_2) still give well-spread rolls
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0 }
 export const rnd = (s) => hash(s) / 4294967296
@@ -79,6 +79,15 @@ export const KINDS = {
     },
     fit: { fail: -0.1, days: 0 },
   },
+  trade: { // owner 8 Dec 2026 step 4: carry your own trophies to a far market; the merchant skill raises the price
+    name: 'คาราวานค้าขาย', icon: '🐫', pool: 'board', bg: 'map_desert', trade: true,
+    plans: {
+      safe: { name: 'ตลาดเมืองใกล้', days: [2, 2], fail: 0.05, mult: 1.1, tk: 0 },
+      bal: { name: 'ตลาดเมืองท่า', days: [3, 3], fail: 0.15, mult: 1.25, tk: 1 },
+      risk: { name: 'ตลาดข้ามทะเลทราย', days: [4, 5], fail: 0.3, mult: 1.45, tk: 2 },
+    },
+    fit: { fail: 0, days: 0 },
+  },
   garden: {
     name: 'สวนสมุนไพร', icon: '🌿', pool: 'garden', bg: 'ws_garden',
     plans: {
@@ -108,6 +117,12 @@ export const EVENTS = {
     { q: 'ทางแยก: ลัดผ่านหุบเขาหรืออ้อมทางหลวง', a: ['อ้อมทางหลวง', {}], b: ['ลัดหุบเขา', { d: -1, f: 0.12 }] },
     { q: 'พบซากเกวียนเก่าข้างทาง', a: ['ผ่านไป', {}], b: ['ค้นดู', { m: 1.2, r: 0.08, f: 0.04 }] },
     { q: 'พายุทรายกำลังมา', a: ['ตั้งค่ายรอ', { d: 0.5 }], b: ['เร่งฝ่าไป', { f: 0.15 }] },
+  ],
+  trade: [
+    { q: 'พ่อค้าเร่ขอซื้อของบางส่วนก่อนถึงตลาด', a: ['ไม่ขาย ไปให้ถึงตลาด', {}], b: ['ขายให้ราคาดีหน่อย แล้วรีบกลับ', { m: 0.95, d: -0.5 }] },
+    { q: 'ข่าวลือว่าตลาดปลายทางขาดของ', a: ['เดินตามแผนเดิม', {}], b: ['เร่งไปให้ทัน (เสี่ยงล้อหัก)', { m: 1.15, f: 0.08 }] },
+    { q: 'ด่านเก็บภาษีขอค่าผ่านทาง', a: ['จ่ายตามระเบียบ', { m: 0.95 }], b: ['อ้อมด่าน', { f: 0.1, d: 0.5 }] },
+    { q: 'คาราวานอีกขบวนชวนเดินทางด้วยกัน', a: ['ไปด้วยกัน ปลอดภัยกว่า', { f: -0.05, d: 0.5 }], b: ['ไปเอง เร็วกว่า', {}] },
   ],
   garden: [
     { q: 'ดินเริ่มแห้ง', a: ['รดน้ำ', {}], b: ['ปล่อยไว้', { m: 0.8 }] },
@@ -146,6 +161,12 @@ export function resultOf(ms) {
   const fail = Math.max(0, Math.min(0.9, P.fail + e.f + (ms.fit ? KINDS[ms.kind].fit.fail : 0)))
   const failed = rnd(ms.id + ':fail') < fail
   const luck = 0.7 + 0.6 * rnd(ms.id + ':luck') // ×0.7–1.3
+  if (KINDS[ms.kind].trade) { // sold at the far market; a failed trip loses half the goods and brings the rest back unsold
+    const c = ms.cargo || { k: 'herb', n: 0, price: 0 }, late = failed && rnd(ms.id + ':late') < 0.5
+    const luckT = 0.9 + 0.2 * rnd(ms.id + ':luck')
+    if (failed) return { failed, fail, luck: luckT, late, items: { [c.k]: Math.floor(c.n / 2) }, fiat: 0, tickets: 0 }
+    return { failed, fail, luck: luckT, late, items: {}, fiat: Math.round(c.price * c.n * P.mult * luckT * e.m), tickets: Math.max(0, P.tk + e.t) }
+  }
   const mat = P.mat || COMMON[hash(ms.id + ':mat') % COMMON.length]
   const qty = Math.max(1, Math.round(P.mats * luck * e.m * (failed ? 0.3 : 1)))
   const rare = !failed && rnd(ms.id + ':rare') < (P.rare + e.r) ? (P.rareItem || (hash(ms.id + ':ri') % 2 ? 'mcrystal' : 'ink')) : null
