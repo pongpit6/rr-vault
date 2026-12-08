@@ -286,3 +286,33 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @keyframes duelRotate { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
 .duel-rotate-ic { display: inline-block; animation: duelRotate 1.6s ease-in-out infinite alternate; }
 .duel-nodrag img { -webkit-user-drag: none; user-select: none; }
+
+/* Crystal Duel phases (Start / Main / End), turn ribbon, rights bar and table feedback */
+@keyframes duelRibbon { 0% { transform: translateX(-60%) skewX(-12deg); opacity: 0 } 18% { transform: translateX(0) skewX(-6deg); opacity: 1 } 80% { transform: translateX(0); opacity: 1 } 100% { transform: translateX(40%); opacity: 0 } }
+.duel-ribbon { animation: duelRibbon .9s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes duelBannerLong { 0% { transform: scale(.6) translateY(10px); opacity: 0 } 12% { transform: scale(1.06); opacity: 1 } 22% { transform: scale(1) } 85% { opacity: 1 } 100% { transform: translateY(-14px); opacity: 0 } }
+.duel-banner-long { animation: duelBannerLong 1.3s ease-out both; }
+[data-testid="duel-end-banner"].duel-banner-long { animation-duration: 1.8s; }
+@keyframes duelPhaseOn { 0%,100% { box-shadow: 0 0 0 0 rgba(252,211,77,0) } 50% { box-shadow: 0 0 10px 2px rgba(252,211,77,.9) } }
+.duel-phase-on { animation: duelPhaseOn 1.2s ease-in-out infinite; }
+@keyframes duelPop { 0% { transform: scale(.5); opacity: 0 } 60% { transform: scale(1.15); opacity: 1 } 100% { transform: scale(1) } }
+.duel-pop { animation: duelPop .3s ease-out both; }
+@keyframes duelFade { from { opacity: 0 } to { opacity: 1 } }
+.duel-fade { animation: duelFade .15s ease-out both; }
+@keyframes duelBump { 0% { transform: scale(1) } 35% { transform: scale(1.45); color: #fde68a } 100% { transform: scale(1) } }
+.duel-bump { animation: duelBump .5s ease-out both; animation-delay: .9s; }
+@keyframes duelManaIn { 0% { transform: scale(0) rotate(-30deg); filter: brightness(2.5) } 70% { transform: scale(1.25) } 100% { transform: none } }
+.duel-mana-in { animation: duelManaIn .35s ease-out both; }
+@keyframes duelManaOut { 0% { transform: scale(1.3); filter: brightness(3) } 100% { transform: scale(1) } }
+.duel-mana-out { animation: duelManaOut .4s ease-out both; }
+@keyframes duelSlash { 0% { transform: scale(.4) rotate(-40deg); opacity: 0 } 30% { transform: scale(1.2) rotate(0); opacity: 1 } 100% { transform: scale(1.4) rotate(10deg); opacity: 0 } }
+.duel-slash { animation: duelSlash .45s ease-out both; animation-delay: .15s; }
+@keyframes duelScoreFly { 0% { transform: scale(.4); opacity: 0 } 25% { transform: scale(1.4); opacity: 1 } 60% { transform: scale(1.2); opacity: 1 } 100% { transform: translate(var(--tx), var(--ty)) scale(.5); opacity: 0 } }
+.duel-scorefly { animation: duelScoreFly 1.1s ease-in both; }
+@keyframes duelBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.duel-bob { animation: duelBob .8s ease-in-out infinite; }
+@keyframes duelGlow { 0%,100% { filter: drop-shadow(0 0 3px rgba(110,231,183,.8)) drop-shadow(0 0 1px #34d399) } 50% { filter: drop-shadow(0 0 10px rgba(110,231,183,1)) drop-shadow(0 0 4px #34d399) } }
+.duel-glow { animation: duelGlow .9s ease-in-out infinite; }
+@keyframes duelGlowBox { 0%,100% { box-shadow: 0 0 0 0 rgba(110,231,183,0) } 50% { box-shadow: 0 0 14px 3px rgba(110,231,183,.95) } }
+.duel-glow-box { animation: duelGlowBox .9s ease-in-out infinite; border-color: rgb(110 231 183) !important; }
+@media (prefers-reduced-motion: reduce) { .duel-ribbon, .duel-banner-long, .duel-phase-on, .duel-bob, .duel-glow, .duel-glow-box { animation-duration: .01s; animation-iteration-count: 1; } }

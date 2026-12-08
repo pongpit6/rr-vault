@@ -106,10 +106,11 @@ export const HOWTO = {
   ],
 }
 
-export function HowTo({ id, make: given }) {
+/** closed: start folded (games that teach on the board itself) */
+export function HowTo({ id, make: given, closed = false }) {
   const key = `howto_seen_${id}`
   const seen = (() => { try { return localStorage.getItem(key) === '1' } catch { return false } })()
-  const [open, setOpen] = useState(!seen)
+  const [open, setOpen] = useState(!seen && !closed)
   const make = given || HOWTO[id]; if (!make) return null
   const toggle = (e) => { const o = e.currentTarget.open; setOpen(o); if (!o) try { localStorage.setItem(key, '1') } catch { /* ignore */ } }
   return (
