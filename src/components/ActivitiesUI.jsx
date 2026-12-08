@@ -69,13 +69,13 @@ export function KingdomDefenseScene({ rpg }) {
       <div className="flex gap-1 overflow-x-auto pb-1" data-testid="kd-tray">
         {[...Object.keys(KD_MEMBER), ...shadows].map((k) => (
           <button key={k} type="button" aria-pressed={sel === k && !wallMode} onClick={() => { setSel(k); setWallMode(false) }} data-testid={`kd-unit-${k}`}
-            className={`px-inner p-1 flex flex-col items-center shrink-0 w-16 text-[9px] leading-tight ${sel === k && !wallMode ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+            className={`px-inner p-1 flex flex-col items-center shrink-0 w-16 text-[9px] leading-tight ${sel === k && !wallMode ? '!border-amber-500 bg-amber-50' : ''}`}>
             <Actor who={KD_MEMBER[k] != null ? MEM_SPRITE[k] : k} size={30} />
             <b className="truncate w-full text-center">{MEM[k] || SHADOW_BY_ID[k]?.name}</b>
             <span className="text-slate-500">{place[k] != null ? `เลน${KD_LANES[place[k]]}` : 'ยังไม่ลง'} +{KD_MEMBER[k] ?? KD_SHADOW}</span>
           </button>))}
         <button type="button" aria-pressed={wallMode} onClick={() => setWallMode(!wallMode)} data-testid="kd-wall-mode"
-          className={`px-inner p-1 flex flex-col items-center shrink-0 w-16 text-[9px] ${wallMode ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          className={`px-inner p-1 flex flex-col items-center shrink-0 w-16 text-[9px] ${wallMode ? '!border-amber-500 bg-amber-50' : ''}`}>
           <img src="./sprites/pr_gate.png" alt="" width={30} height={30} style={{ imageRendering: 'pixelated' }} /><b>กำแพง</b><span className="text-slate-500">เสบียง {KD_SUPPLY - used}</span></button>
       </div>
       <div className="text-[10px] text-slate-500">{wallMode ? `โหมดกำแพง: แตะเลนเพื่อสร้างกำแพงก่อนคลื่น ${w + 1} (ใช้เสบียง 1)` : `${MEM[sel] || SHADOW_BY_ID[sel]?.name}: ${KD_MEMBER_ROLE[sel] || 'ทหารเงา ช่วยป้องกันเลนที่ยืน'}`}{used > 0 && <button className="underline ml-2" onClick={() => setWalls([[], [], [], [], []])}>รื้อกำแพงทั้งหมด</button>}</div>
@@ -135,14 +135,14 @@ export function BossPhasesScene({ rpg }) {
         <Ink className="absolute left-2 top-7 text-[10px] z-10">💧 มานา {BP_MANA - mp}/{BP_MANA}</Ink>
       </Stage>
       <div className="flex gap-1" role="tablist">{bp.phases.map((p, i) => (
-        <button key={i} type="button" role="tab" aria-selected={ph === i} onClick={() => setPh(i)} className={`flex-1 px-inner p-1 text-[10px] text-left ${ph === i ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`} data-testid={`bp-tab-${i}`}>
+        <button key={i} type="button" role="tab" aria-selected={ph === i} onClick={() => setPh(i)} className={`flex-1 px-inner p-1 text-[10px] text-left ${ph === i ? '!border-amber-500 bg-amber-50' : ''}`} data-testid={`bp-tab-${i}`}>
           <b>เฟส {i + 1}</b> ⚔≥{p.dmg} {TAG_IC[p.tag]}<span className="block text-slate-500 truncate">{plan[i].map((k) => BP_CMDS[k].name).join(' + ') || 'ยังไม่เลือก'}</span></button>))}</div>
       <div className="text-[11px] text-slate-600">เฟส {ph + 1}: {bp.phases[ph].text} · เลือก 2 คำสั่ง (คนละคน)</div>
       <div className="grid grid-cols-2 gap-1.5">{Object.entries(BP_CMDS).map(([k, c]) => {
         const on = plan[ph].includes(k)
         return (
           <button key={k} type="button" aria-pressed={on} onClick={() => toggle(k)} data-testid={`bp-${ph}-${k}`}
-            className={`px-inner p-1 flex items-center gap-1.5 text-left text-[11px] ${on ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+            className={`px-inner p-1 flex items-center gap-1.5 text-left text-[11px] ${on ? '!border-amber-500 bg-amber-50' : ''}`}>
             <Actor who={MEM_SPRITE[c.who]} size={30} />
             <span className="min-w-0"><b>{c.name}</b> {c.tag && TAG_IC[c.tag]}<span className="block text-[10px] text-slate-500">{MEM[c.who]} · {c.dmg ? `⚔${c.dmg}` : 'ไม่มีดาเมจ'}{c.mp ? ` · 💧${c.mp}` : ''}{k === 'mark' ? ' · เฟสหน้า +2' : ''}</span></span>
           </button>)
@@ -155,6 +155,7 @@ export function BossPhasesScene({ rpg }) {
 
 /* ======================= hub: one tile per activity ======================= */
 import { Sheet } from './ui'
+import { HowTo } from './HowTo'
 import { CP_STAGES } from '../lib/games2'
 
 // stable page components (an inline arrow here would remount the page on every render and drop its state)
@@ -193,7 +194,7 @@ export function ActivitiesHub({ rpg }) {
           </Stage>
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
-      {g && <Sheet open onClose={() => setOpen(null)} title={g.name} wide><g.C rpg={rpg} /></Sheet>}
+      {g && <Sheet open onClose={() => setOpen(null)} title={g.name} wide><HowTo id={g.id} /><g.C rpg={rpg} /></Sheet>}
     </div>
   )
 }
@@ -252,7 +253,7 @@ export function SparScene({ rpg }) {
     <div className="space-y-2" data-testid="spar">
       <div className="flex gap-1">{SPAR.map((x) => (
         <button key={x.npc} type="button" aria-pressed={pick === x.npc} onClick={() => setPick(x.npc)} data-testid={`spar-pick-${x.npc}`}
-          className={`flex-1 px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pick === x.npc ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+          className={`flex-1 px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pick === x.npc ? '!border-amber-500 bg-amber-50' : ''}`}>
           <Actor who={`npc_${x.npc}`} size={28} /><b>ลีก {x.league}</b><span className="text-slate-500">{sp.ever?.[x.npc] ? '🏅' : ''} {Math.min(sp.wins?.[x.npc] || 0, SPAR_PAID)}/{SPAR_PAID}</span></button>))}</div>
       <Stage bg="bt_1" h={180} testid="spar-stage">
         <div className="absolute inset-x-2 top-1 flex justify-between z-10"><Ink className="text-[11px]">คุณ {'★'.repeat(sc?.me || 0)}{'☆'.repeat(2 - Math.min(2, sc?.me || 0))}</Ink><Ink className="text-[11px]">{S.name} {'★'.repeat(sc?.them || 0)}{'☆'.repeat(2 - Math.min(2, sc?.them || 0))}</Ink></div>
@@ -323,7 +324,7 @@ export function CardPuzzleScene({ rpg }) {
           </button>)
       })}</div>
       <div className="grid grid-cols-3 gap-1">{CP_STAGES.filter((s) => s.map === mapId).map((s) => (
-        <button key={s.id} type="button" disabled={!!fight && fight.sid !== s.id} onClick={() => pickStage(s)} data-testid={`cp-stage-${s.id}`} className={`px-inner p-1 flex items-center gap-1 text-[10px] ${st?.id === s.id ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`}>
+        <button key={s.id} type="button" disabled={!!fight && fight.sid !== s.id} onClick={() => pickStage(s)} data-testid={`cp-stage-${s.id}`} className={`px-inner p-1 flex items-center gap-1 text-[10px] ${st?.id === s.id ? '!border-amber-500 bg-amber-50' : ''}`}>
           <Actor who={`mon:${s.foe}`} size={28} face="left" /><span className="leading-tight"><b>ด่าน {s.n}</b><br />HP {s.hp} · ตี {s.hit} {f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : ''}</span></button>))}</div>
       {st && <>
         <Stage bg={`map_${st.map}`} h={170} testid="cp-stage">
@@ -449,7 +450,7 @@ export function ScoutScene({ rpg }) {
       {!done && <>
         <div className="grid grid-cols-4 gap-1">{owned.map((id) => (
           <button key={id} type="button" aria-pressed={pair.includes(id)} onClick={() => toggle(id)} data-testid={`scout-pet-${id}`}
-            className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pair.includes(id) ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`}>
+            className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pair.includes(id) ? '!border-emerald-500 bg-emerald-50' : ''}`}>
             <Actor who={id} size={30} /><b className="truncate w-full text-center">{petName(id)}</b><span>{OB_IC[PET_TALENT[id]]} {OBSTACLE[PET_TALENT[id]]}</span></button>))}</div>
         {owned.length < 2 && <div className="text-[11px] text-amber-700">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ ตลาด → ร้านค้า)</div>}
         <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pair.length === need ? 'ready' : ''}`} disabled={pair.length !== need || step >= 0} onClick={go} data-testid="scout-go">🐾 ออกสำรวจ{res ? ` (คาดว่าผ่าน ${res.n}/4)` : ''}</button>
@@ -522,7 +523,7 @@ function MissionSlot({ rpg, ms, onResult }) {
   return (
     <div className="px-card p-0 overflow-hidden" data-testid={`mission-${ms.kind}`}>
       <Stage bg={K.bg} h={86}>
-        <div className="absolute bottom-1 transition-all duration-700" style={{ left: `${4 + Math.min(1, p) * 70}%` }}>{who ? <Actor who={who} size={34} /> : <span className="text-3xl">{ms.kind === 'trade' ? '🐫' : p < 0.34 ? '🌱' : p < 0.67 ? '🌿' : '🪴'}</span>}</div>
+        <div className="absolute bottom-1 transition-all duration-700" style={{ left: `${4 + Math.min(1, p) * 70}%` }}>{who ? <Actor who={who} size={34} /> : <span className="text-3xl">{ms.kind === 'trade' ? '🛒' : p < 0.34 ? '🌱' : p < 0.67 ? '🌿' : '🪴'}</span>}</div>
         <Ink className="absolute left-1.5 top-1 text-[11px]">{K.icon} {K.name} · {PLANS[ms.plan].icon} {K.plans[ms.plan].name || PLANS[ms.plan].name}{ms.fit ? ' · ✓ถนัด' : ''}</Ink>
         <div className="absolute inset-x-1.5 top-6"><div className="h-2 bg-slate-900/60 border border-slate-900"><div style={{ width: `${p * 100}%`, height: '100%', background: back ? '#22c55e' : '#38bdf8' }} /></div></div>
         {evs.length > 0 && !back && <button className="absolute right-1.5 bottom-1.5 px-chip !text-[11px] bg-amber-300 animate-pulse" onClick={() => setAsk(evs[0])} data-testid="mission-event">❗ มีเหตุการณ์</button>}
@@ -538,6 +539,7 @@ function MissionSlot({ rpg, ms, onResult }) {
   )
 }
 
+const petNameOf = (id) => SHOP.find((x) => x.id === id)?.name || (id === PET_DEFAULT.id ? PET_DEFAULT.name : id)
 function StartMission({ rpg, pool, onClose }) {
   const showToast = useStore((s) => s.showToast)
   const f = rpg.farm || {}, kinds = Object.entries(KINDS).filter(([, k]) => k.pool === pool)
@@ -550,17 +552,17 @@ function StartMission({ rpg, pool, onClose }) {
   return (
     <Sheet open onClose={onClose} title={pool === 'garden' ? 'ปลูกในแปลง' : 'ส่งภารกิจ'}>
       <div className="space-y-2" data-testid="start-mission">
-        {kinds.length > 1 && <div className="flex gap-1">{kinds.map(([k, x]) => <button key={k} className={`flex-1 px-inner p-1.5 text-[12px] ${kind === k ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`} onClick={() => { setKind(k); setWho(null) }} data-testid={`kind-${k}`}>{x.icon} {x.name}</button>)}</div>}
+        {kinds.length > 1 && <div className="flex gap-1">{kinds.map(([k, x]) => <button key={k} className={`flex-1 px-inner p-1.5 text-[12px] ${kind === k ? '!border-amber-500 bg-amber-50 font-bold' : ''}`} onClick={() => { setKind(k); setWho(null) }} data-testid={`kind-${k}`}>{x.icon} {x.name}</button>)}</div>}
         <div className="grid grid-cols-3 gap-1">{Object.entries(K.plans).map(([k, p]) => (
-          <button key={k} className={`px-inner p-1.5 text-left text-[10px] leading-tight ${plan === k ? 'ring-2 ring-amber-500 bg-amber-50' : ''}`} onClick={() => setPlan(k)} data-testid={`plan-${k}`}>
+          <button key={k} className={`px-inner p-1.5 text-left text-[10px] leading-tight ${plan === k ? '!border-amber-500 bg-amber-50' : ''}`} onClick={() => setPlan(k)} data-testid={`plan-${k}`}>
             <b className="text-[11px]">{PLANS[k].icon} {p.name || PLANS[k].name}</b><span className="block">{p.days[0] === p.days[1] ? p.days[0] : `${p.days[0]}–${p.days[1]}`} วัน</span>
-            <span className="block text-slate-600">{p.mult ? `ราคาขาย ×${p.mult}` : <>{p.mat ? itemName(p.mat) : 'วัสดุ'} ~{Math.round(p.mats * 0.7)}–{Math.round(p.mats * 1.3)}</>}{p.tk ? ` · 🎟️${p.tk}` : ''}</span>
+            <span className="block text-slate-600">{p.mult ? `ราคาขาย ×${p.mult}` : <>{p.mat ? itemName(p.mat) : 'วัสดุ'} ~{Math.round(p.mats * 0.7)}–{Math.round(p.mats * 1.3)}</>}{p.tk ? ` · 🎟️${p.tk}` : ' · ไม่มีตั๋ว'}</span>
             <span className="block text-slate-500">เสี่ยงพลาด {Math.round(p.fail * 100)}%{p.rare ? ` · ของหายาก ${Math.round(p.rare * 100)}%` : ''}</span></button>))}</div>
-        {terr && <div className="text-[11px] px-inner p-1.5">วันนี้เส้นทาง{PLANS[plan].name}ต้องผ่าน <b>{TERRAIN[terr]}</b> · สัตว์ที่ถนัดจะกลับเร็วขึ้น 1 วันและพลาดน้อยลง</div>}
+        {terr && <div className="text-[11px] px-inner p-1.5">วันนี้เส้นทางแผน{PLANS[plan].name}ต้องผ่าน <b>{TERRAIN[terr]}</b> · สัตว์ที่ถนัด{TERRAIN[terr]}{(() => { const m = Object.entries(MPET).find(([, t]) => t === terr); return m ? ` (${petNameOf(m[0])})` : '' })()} จะกลับเร็วขึ้น 1 วันและพลาดน้อยลง · เปลี่ยนแผน เส้นทางก็เปลี่ยน</div>}
         {kind === 'caravan' && <div className="text-[11px] px-inner p-1.5">ส่งทหารเงาที่<b>ไม่ได้ออกรบ</b> · ทางเสี่ยงเหมาะกับเงาสายต่อสู้ ทางอื่นเหมาะกับเงาสายหาของ</div>}
         {cands.length > 0 && <div className="grid grid-cols-4 gap-1">{cands.map((c) => (
-          <button key={c.id} disabled={busy.has(c.id)} className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${who === c.id ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''} ${busy.has(c.id) ? 'opacity-40' : ''}`} onClick={() => setWho(c.id)} data-testid={`who-${c.id}`}>
-            <Actor who={c.id} size={28} /><span className="truncate w-full text-center">{kind === 'forage' ? TERRAIN[MPET[c.id]] : c.name}</span>{c.fit && <b className="text-emerald-700">✓ ถนัด</b>}{busy.has(c.id) && <span>ไม่อยู่</span>}</button>))}</div>}
+          <button key={c.id} disabled={busy.has(c.id)} className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${who === c.id ? '!border-emerald-500 bg-emerald-50' : ''} ${busy.has(c.id) ? 'opacity-40' : ''}`} onClick={() => setWho(c.id)} data-testid={`who-${c.id}`}>
+            <Actor who={c.id} size={28} /><b className="truncate w-full text-center">{kind === 'forage' ? petNameOf(c.id) : c.name}</b>{kind === 'forage' && <span className="truncate w-full text-center text-slate-500">ถนัด: {TERRAIN[MPET[c.id]]}</span>}{c.fit && <b className="text-emerald-700">✓ ถนัด</b>}{busy.has(c.id) && <span>ไม่อยู่</span>}</button>))}</div>}
         {kind === 'caravan' && !cands.length && <div className="text-[11px] text-amber-700">ยังไม่มีทหารเงาที่ว่าง (ทุกตัวออกรบอยู่ หรือยังไม่มี)</div>}
         {kind === 'trade' && <TradeCargo rpg={rpg} plan={plan} who={who} setWho={setWho} />}
         <button className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={(kind !== 'garden' && !who)} data-testid="mission-go"
@@ -625,7 +627,7 @@ export function TicketShop({ rpg }) {
   )
 }
 
-/* ======================= 🐫 trade caravan cargo ======================= */
+/* ======================= 🛒 trade caravan cargo ======================= */
 import { TRADE_MAX } from '../lib/missions'
 import { itemPrice } from '../lib/farm'
 import { merchantLv, sellPct } from '../lib/merchant'
@@ -638,7 +640,7 @@ function TradeCargo({ rpg, plan, who, setWho }) {
     <div className="space-y-1" data-testid="trade-cargo">
       <div className="text-[11px]">เลือกถ้วยรางวัล 1 ชนิด (สูงสุด {TRADE_MAX} ชิ้น) · ของออกจากกระเป๋าตอนส่ง · ราคาล็อกตอนออกเดินทาง{lv ? ` · ทักษะพ่อค้า +${sellPct(lv)}%` : ''}</div>
       <div className="grid grid-cols-2 gap-1">{list.map(([k, v]) => { const n = Math.min(TRADE_MAX, v)
-        return <button key={k} className={`px-inner p-1 text-left text-[10px] leading-tight ${who?.k === k ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`} onClick={() => setWho({ k, n })} data-testid={`trade-${k}`}><b className="block truncate">{itemName(k)}</b>มี {v} · ขน {n} · ปกติ {itemPrice(k) * n} FIAT</button> })}</div>
+        return <button key={k} className={`px-inner p-1 text-left text-[10px] leading-tight ${who?.k === k ? '!border-emerald-500 bg-emerald-50' : ''}`} onClick={() => setWho({ k, n })} data-testid={`trade-${k}`}><b className="block truncate">{itemName(k)}</b>มี {v} · ขน {n} · ปกติ {itemPrice(k) * n} FIAT</button> })}</div>
       {who && <div className="text-[11px] px-inner p-1.5">ถ้าไปถึง: ราว {Math.round(est * 0.9)}–{Math.round(est * 1.1)} FIAT · ถ้าพลาด ของหายครึ่งหนึ่ง อีกครึ่งกลับมาไม่ได้ขาย</div>}
     </div>
   )

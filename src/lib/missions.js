@@ -80,7 +80,7 @@ export const KINDS = {
     fit: { fail: -0.1, days: 0 },
   },
   trade: { // owner 8 Dec 2026 step 4: carry your own trophies to a far market; the merchant skill raises the price
-    name: 'คาราวานค้าขาย', icon: '🐫', pool: 'board', bg: 'map_desert', trade: true,
+    name: 'คาราวานค้าขาย', icon: '🛒', pool: 'board', bg: 'map_desert', trade: true,
     plans: {
       safe: { name: 'ตลาดเมืองใกล้', days: [2, 2], fail: 0.05, mult: 1.1, tk: 0 },
       bal: { name: 'ตลาดเมืองท่า', days: [3, 3], fail: 0.15, mult: 1.25, tk: 1 },

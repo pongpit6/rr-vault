@@ -1634,7 +1634,7 @@ export function useRpg() {
     const missions = { ...f.missions }; delete missions[id]
     const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: r.failed, items: r.items, tickets: t.added, fiat: r.fiat || 0 }].slice(-20)
     const next = { ...f, bag, tickets: t.tickets, missions, msLog: log }
-    if (r.fiat) { next.merchant = mxp(f, r.fiat); pay(r.fiat, 0, { icon: '🐫', text: `คาราวานค้าขายขาย${itemName(ms.cargo.k)} ${ms.cargo.n} ชิ้น` }, { farm: next }) }
+    if (r.fiat) { next.merchant = mxp(f, r.fiat); pay(r.fiat, 0, { icon: '🛒', text: `คาราวานค้าขายขาย${itemName(ms.cargo.k)} ${ms.cargo.n} ชิ้น` }, { farm: next }) }
     else saveFarm(next)
     sfx(r.failed ? 'hit' : 'coin')
     return { ...r, added: t.added, over: t.over }
