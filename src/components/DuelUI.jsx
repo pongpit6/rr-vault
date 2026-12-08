@@ -15,6 +15,7 @@ import { HowTo } from './HowTo'
 import { EmoText } from './px'
 import * as CL from '../lib/duel/collection.js'
 import * as LG from '../lib/duel/league.js'
+import * as SS from '../lib/duel/stats.js'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 
@@ -185,7 +186,8 @@ function Match({ setup, onExit, onDone }) {
   useEffect(() => {
     if (!g.over || reported.current) return
     reported.current = true
-    Promise.resolve(onDone(g.winner === 0 ? 'win' : g.winner === 1 ? 'loss' : 'draw')).then((r) => setReward(r || { none: true }))
+    const played = Object.keys(g.p[0].events).filter((k) => k.startsWith('play:')).map((k) => k.slice(5))
+    Promise.resolve(onDone(g.winner === 0 ? 'win' : g.winner === 1 ? 'loss' : 'draw', { played, rounds: g.round, score: [g.p[0].score, g.p[1].score] })).then((r) => setReward(r || { none: true }))
   })
   const [, setTick] = useState(0), redraw = () => setTick((t) => t + 1)
   const [pick, setPick] = useState(null) // {hand: idx} | {unit: lane} | {leader: true}
@@ -525,6 +527,32 @@ function League({ rpg, d, onStart }) {
   )
 }
 
+/* ---- 📊 play statistics (live tuning) ---- */
+function Stats({ d }) {
+  const s = { ...SS.emptyStats(), ...(d.play || {}) }, [copied, setCopied] = useState(false)
+  const pct = (r) => { const x = SS.rate(r); return x == null ? '–' : `${Math.round(x * 100)}%` }
+  const deckName = (k) => (k.startsWith('preset:') ? `${CL.PRESET_INFO[k.slice(7)]?.name} (สำเร็จรูป)` : 'เด็คที่จัดเอง')
+  const Row = ({ label, r }) => <tr><td className="px-1 truncate max-w-[150px]">{label}</td><td className="text-center">{SS.games(r)}</td><td className="text-center">{r.w}/{r.l}/{r.d}</td><td className="text-center font-bold">{pct(r)}</td></tr>
+  const Table = ({ title, rows }) => rows.length ? (
+    <table className="w-full text-[10px] border border-slate-900 bg-white"><thead><tr className="bg-slate-100"><th className="text-left px-1">{title}</th><th>ตา</th><th>ช/พ/ส</th><th>ชนะ%</th></tr></thead><tbody>{rows}</tbody></table>) : null
+  const copy = async () => { try { await navigator.clipboard.writeText(SS.report(s, nm, (l) => LEVELS[l]?.name || l)); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { setCopied(false) } }
+  return (
+    <details className="px-inner p-2 text-[11px]" data-testid="duel-stats">
+      <summary className="cursor-pointer font-bold text-[12px]"><EmoText text={`📊 สถิติการเล่น (${s.n} ตา)`} size={12} /></summary>
+      {!s.n ? <div className="text-slate-500 mt-1">ยังไม่มีข้อมูล เล่นสักตาก่อนนะ</div> : <div className="space-y-1.5 mt-1">
+        <div className="text-slate-600">เฉลี่ย {(s.rounds / s.n).toFixed(1)} รอบต่อเกม · ห่างกันเฉลี่ย {(s.margin / s.n).toFixed(1)} แต้ม (บวก = เรานำ) · ชนะ% นับเสมอเป็นครึ่ง แบบเดียวกับตารางของคุณ Work</div>
+        <Table title="ระดับคู่แข่ง" rows={Object.entries(s.byLevel).map(([k, r]) => <Row key={k} label={LEVELS[k]?.name || k} r={r} />)} />
+        <Table title="เด็คของเรา" rows={Object.entries(s.byDeck).sort((a, b) => SS.games(b[1]) - SS.games(a[1])).map(([k, r]) => <Row key={k} label={deckName(k)} r={r} />)} />
+        <Table title="เด็คคู่แข่ง" rows={Object.entries(s.byOpp).sort((a, b) => SS.games(b[1]) - SS.games(a[1])).map(([k, r]) => <Row key={k} label={CL.PRESET_INFO[k]?.name || k} r={r} />)} />
+        <div><b>การ์ดที่คุณ Work ให้จับตา</b> (ชนะ% ในเกมที่ได้ลงการ์ดนั้น)
+          <div className="flex gap-1 flex-wrap mt-0.5">{SS.WATCH.map((id) => { const c = s.cards[id]; return <div key={id} className="flex flex-col items-center w-[62px]"><DuelCard id={id} size={52} dim={!d.cards?.[id]} /><span className="text-[9px] text-center">{c ? `${c.n} ตา · ${Math.round(c.w / c.n * 100)}%` : d.cards?.[id] ? 'ยังไม่ได้ลง' : 'ยังไม่มีใบนี้'}</span></div> })}</div></div>
+        <Table title="การ์ดที่ลงบ่อย" rows={Object.entries(s.cards).sort((a, b) => b[1].n - a[1].n).slice(0, 10).map(([id, c]) => <Row key={id} label={nm(id)} r={{ w: c.w, l: c.n - c.w, d: 0 }} />)} />
+        <button type="button" className="px-btn w-full justify-center !py-1 text-[11px]" onClick={copy} data-testid="stats-copy">{copied ? '✓ คัดลอกแล้ว ส่งให้คุณ Work ได้เลย' : 'คัดลอกรายงานส่งคุณ Work'}</button>
+      </div>}
+    </details>
+  )
+}
+
 /* ---- the page ---- */
 export default function DuelPage({ rpg }) {
   const d = { coin: 0, dust: 0, cards: {}, decks: [], presets: {}, npc: {}, vis: {}, stats: { w: 0, l: 0, d: 0 }, ...(rpg.farm?.duel || {}) }
@@ -544,9 +572,9 @@ export default function DuelPage({ rpg }) {
     const foe = visitor ? { name: visitor.name, sprite: visitor.sprite, win: VISIT_LINES.win, lose: VISIT_LINES.lose } : { name: S[t.id]?.name || t.id, sprite: S[t.id]?.sprite || 'npc_teacher', win: t.win, lose: t.lose }
     setMatch({ live, foe, foeKey, visitor, autoReact, tutorial: foeKey === 'teacher' && !tutDone(), key: live.id })
   }
-  const done = (result) => {
+  const done = (result, report) => {
     if (match?.tutorial) try { localStorage.setItem(TUT_KEY, '1') } catch { /* ignore */ }
-    return rpg.duelFinish(match.live.id, result)
+    return rpg.duelFinish(match.live.id, result, report)
   }
   const exit = (res, again) => { if (again && match.league) startLeague(); else if (again && !(match.visitor && res === 0)) start(match.foeKey, match.visitor); else setMatch(null) }
   if (match) return <><HowTo id="duel" make={duelHowTo} /><Match key={match.key} setup={match} onExit={exit} onDone={done} /></>
@@ -562,6 +590,7 @@ export default function DuelPage({ rpg }) {
       {err && <div className="text-[11px] text-rose-600">{err}</div>}
       {tab === 'play' && <>
         <Opponents rpg={rpg} d={d} onStart={start} />
+        <Stats d={d} />
         <label className="flex items-center gap-1.5 text-[11px]"><input type="checkbox" checked={autoReact} onChange={(e) => setAutoReact(e.target.checked)} data-testid="duel-autoreact" /> ใช้การ์ดตอบโต้อัตโนมัติเมื่อช่วยยูนิตที่กำลังจะตายได้</label>
       </>}
       {tab === 'league' && <League rpg={rpg} d={d} onStart={startLeague} />}
