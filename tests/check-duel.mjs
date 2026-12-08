@@ -90,6 +90,21 @@ try {
     sameGames += g.over && g.winner === ref.winner && g.p[0].score === ref.p[0].score && g.p[1].score === ref.p[1].score && g.round === ref.round
   }
   ok(sameGames === stepGames, `stepper replays match() exactly (${sameGames}/${stepGames})`)
+  // the screen's attack/HP breakdown adds up to the engine's numbers on every unit after every action
+  let partsOk = 0, partsN = 0; const kinds = {}; let srcMissing = 0
+  for (const [k, a] of M.LINEUP.entries()) for (const seed of [5, 77]) {
+    const b = M.LINEUP[(k + 5) % 12], g = P.newDuel({ me: a.id, foe: b.id, seed, level: 2 }), mine = M.rng(seed ^ 0x6ad51c0)
+    for (let guard = 0; !g.over && guard < 2000; guard++) {
+      if (P.botTurn(g)) P.botStep(g); else { const pick = P.botChoose(g.p[0], g.p[1], mine, 0, g.follow, 2); if (pick) P.act(g, pick); else P.skipFollow(g) }
+      for (const s of [0, 1]) for (const i of [0, 1, 2]) { const sp = P.statParts(g, s, i); if (!sp) continue; partsN++
+        partsOk += sp.atk.reduce((n, z) => n + z.n, 0) === sp.atkTotal && sp.hp.reduce((n, z) => n + z.n, 0) === sp.hpMax && sp.atk.every((z) => z.n > 0 || z.kind === 'base')
+        for (const z of [...sp.atk, ...sp.hp]) if (z.kind !== 'base') { kinds[z.kind] = (kinds[z.kind] || 0) + 1; if (z.kind === 'round' && !z.from) srcMissing++ } }
+    }
+  }
+  ok(partsN > 1000 && partsOk === partsN, `stat breakdown matches the engine (${partsOk}/${partsN})`)
+  console.log('  breakdown kinds seen', JSON.stringify(kinds), 'round buffs without a source', srcMissing)
+  ok(kinds.round > 0 && srcMissing === 0, 'round buffs always name where they came from')
+
   // easy bot still plays legal, finished games
   let easyDone = 0
   for (let s = 1; s <= 40; s++) {

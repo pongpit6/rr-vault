@@ -1195,5 +1195,5 @@ export function verifyRebalance(profile,decksById) {
 }
 
 
-export {lanes, adjacent, manaCurve, staticSpecs, card, maxHp, injured, rng, shuffle, player, legal, enact, value, choose,
+export {lanes, adjacent, manaCurve, staticSpecs, activeSpec, hasTribe, card, maxHp, injured, rng, shuffle, player, legal, enact, value, choose,
   attackPower, projectedHit, canMove, standing, endEffects, questStep, actualCost, scale, draw, verify, cards as CARDS};
