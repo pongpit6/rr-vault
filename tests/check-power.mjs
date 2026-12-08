@@ -73,13 +73,15 @@ try {
   {
     const C = await s.ssrLoadModule('/src/lib/combatStats.js')
     ok(Math.abs(P.basePower(60) - 668.57) < 0.01 && P.basePower(1) === 14 && Math.abs(P.basePower(40) - 428.57) < 0.01, `basePower curve ${P.basePower(1)} ${P.basePower(40)} ${P.basePower(60)}`)
-    ok(P.softCap(40) === 40 && P.softCap(60) === 60 && Math.abs(P.softCap(160) - 95) < 1e-9, 'soft cap')
+    ok(P.softCap(40) === 40 && P.softCap(60) === 60 && Math.abs(P.softCap(160) - 110) < 1e-9, 'soft cap')
     const wolf = D.MON_BY_ID.wolf, sl = D.MON_BY_ID.shadow_lord
     ok(D.monPower(wolf) === Math.round(48 * 1.07), `tier scale tier 2 (${D.monPower(wolf)})`)
     ok(D.monPower(sl) === Math.round(588 * 2.2 * 1.49), `tier scale shadow boss (${D.monPower(sl)})`)
     const a = { level: 30, gear: [{ tier: 2 }], party: [{ id: 'knight', joined: true }], skills: { blade: 5 }, traces: {}, fx: { shadowPower: 80 } }
     const pp = P.powerParts(a)
-    ok(pp.pctRaw === 105 && Math.abs(pp.pct - (60 + 0.35 * 45)) < 1e-9 && pp.power === Math.round(pp.flat * (1 + pp.pct / 100)), 'powerParts v2 cap')
+    ok(pp.pctRaw === 105 && Math.abs(pp.pct - (25 + P.SHADOW_CAP)) < 1e-9 && pp.power === Math.round(pp.flat * (1 + pp.pct / 100)), 'powerParts v2 cap: shadow power outside the soft cap, up to SHADOW_CAP')
+    const pp2 = P.powerParts({ ...a, skills: { blade: 5 }, fx: { shadowPower: 20, rl_sword: 80 } })
+    ok(Math.abs(pp2.pct - (60 + 0.5 * 45 + 20)) < 1e-9, 'soft cap 0.5 on the rest, shadows added after')
     // matchup: a full party is close to even; a lopsided one can be up to ±MATCH_CAP; never outside the cap
     const full = C.partyStats(['knight', 'healer', 'mage', 'ranger'].map((id) => ({ id, lv: 30 })))
     const vals = mons.map((m) => C.matchup(full, m))

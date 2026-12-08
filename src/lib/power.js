@@ -18,7 +18,9 @@ export { monPower, BALANCE }
 /** base power from the party level: v2 grows faster in the middle levels and slows after 40 (GPT Power V2) */
 export const basePower = (L) => (BALANCE.v2 ? 10 + 4 * L + 0.17 * Math.min(Math.max(0, L - 1), 39) ** 2 + 8 * Math.max(0, L - 40) : 10 + 4 * L)
 /** soft cap on the summed power %: full up to SOFT_FULL, then SOFT_REST of the rest */
-export const SOFT_FULL = 60, SOFT_REST = 0.35
+export const SOFT_FULL = 60, SOFT_REST = 0.5 // owner 8 Dec 2026: 0.35 → 0.5 so end-game upgrades still count
+/** shadow power (shadows, drake pet, specials) is added after the soft cap, up to this much */
+export const SHADOW_CAP = 35
 export const softCap = (B) => (BALANCE.v2 ? Math.min(SOFT_FULL, B) + SOFT_REST * Math.max(0, B - SOFT_FULL) : B)
 /** win points soft cap (owner chose option C, 8 Dec 2026): the first 20 count in full, every point above counts half.
  *  Stops a fully collected party from trivialising the end game while collecting still clearly pays. */
@@ -51,7 +53,8 @@ export function powerParts({ level, gear = [], party = [], skills = {}, traces =
     econ: fx.econPower || 0, // Economy V2 services (training hall …), already inside V2_CAP (services.js)
   }
   const pctRaw = pctBy.card + pctBy.blade + pctBy.arcane + pctBy.paid + pctBy.relic + pctBy.enh + pctBy.shadow + pctBy.eq + pctBy.stance + pctBy.econ
-  const pct = softCap(pctRaw)
+  // owner 8 Dec 2026: shadow power (shadows, the drake pet, specials) sits outside the soft cap, with its own cap SHADOW_CAP
+  const pct = BALANCE.v2 ? softCap(pctRaw - pctBy.shadow) + Math.min(SHADOW_CAP, pctBy.shadow) : pctRaw
   return { base, flat, pctBy, pctRaw, pct, power: Math.round(flat * (1 + pct / 100)) }
 }
 export const partyPower = (a) => powerParts(a).power
