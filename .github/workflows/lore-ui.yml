@@ -35,6 +35,8 @@ jobs:
       - run: node tests/check-weekly.mjs
       - run: node tests/check-minigames.mjs
       - run: node tests/check-games2.mjs
+      - run: node tests/check-missions.mjs
+      - run: node tests/check-campaigns.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs
       - run: npm run build

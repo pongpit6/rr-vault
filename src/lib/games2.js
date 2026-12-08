@@ -37,6 +37,8 @@ export const CP_STAGES = MAPS.flatMap((m, mi) => [0, 1, 2].map((k) => {
     hp: 7 + Math.round(t * 0.6) + k * 2, hit: 1 + Math.floor(t / 3) + (boss ? 1 : 0), rage: 2 }
 }))
 export const CP_BY_ID = Object.fromEntries(CP_STAGES.map((s) => [s.id, s]))
+// owner 8 Dec 2026: played turn by turn (no plan preview), 3 tries a Bangkok day; a better medal pays tickets (the difference)
+export const CP_TRIES = 3, CP_TK = { gold: 3, silver: 2, bronze: 1 }
 export const CP_MEDAL = [{ turns: 2, id: 'gold', name: 'ทอง' }, { turns: 3, id: 'silver', name: 'เงิน' }, { turns: 4, id: 'bronze', name: 'ทองแดง' }]
 export const cpReward = (st, medal) => { const t = MAP_BY_ID[st.map].tier; return medal === 'gold' ? { fiat: 20 * t, items: { mcrystal: 1, page: 1 } } : medal === 'silver' ? { fiat: 15 * t, items: { mcrystal: 1 } } : { fiat: 10 * t, items: {} } }
 /** play a fight: turns = [[cardId, ...], ...]; hand = album cards chosen (objects from cpCard). Returns the log and result. */

@@ -75,7 +75,7 @@ export { addDaysISO }
 /**
  * NPC services (GPT addendum §12, owner 7 Dec 2026): a hired NPC at level 3 / 5 makes one town service cheaper (FIAT only,
  * never shards or materials). Each discount applies to its own service only, so they never stack past 10%.
- * The fisher's "cheaper supplies" waits for a supply recipe (there is none yet).
+ * The fisher makes cooking fish into camp supplies cheaper (fishing.js, 8 Dec 2026).
  */
 export const NPC_SERVICE = {
   guard: { what: 'คณะสำรวจ', pct: [5, 10] },
@@ -83,6 +83,7 @@ export const NPC_SERVICE = {
   smith: { what: 'สลักรูน', pct: [5, 10] },
   banker: { what: 'โครงการเมือง', pct: [3, 5] },
   baker: { what: 'อาหารแคมป์ (พลังจากอาหาร)', pct: [10, 20], boost: true },
+  fisher: { what: 'ทำเสบียงแคมป์จากปลา', pct: [5, 10] },
 }
 /** discount % (or boost % for the baker) from an NPC at its level; 0 when below level 3 or not hired */
 export function npcService(id, town) {

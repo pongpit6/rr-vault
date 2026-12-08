@@ -28,7 +28,9 @@ try {
   const oldWin = (power0, mon, fx = {}) => {
     const power = power0 * (1 + (fx.mastery?.[mon.id]?.power || 0) / 100)
     const mp = monPower(mon) * (1 - (fx.card?.weaken || 0) / 100)
-    return Math.max(0.05, Math.min(0.97, 0.5 + (power - mp) / (2 * mp) + ((fx.rl_shield || 0) + (fx.enh?.armor || 0) + (fx.shadowGuard || 0) + (fx.eqWin || 0) + (mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0)) / 100))
+    const pts = (fx.rl_shield || 0) + (fx.enh?.armor || 0) + (fx.shadowGuard || 0) + (fx.eqWin || 0) + (mon.kind !== 'normal' ? fx.shadowBoss || 0 : 0)
+    const capped = pts <= 20 ? pts : 20 + 0.5 * (pts - 20) // option C soft cap (8 Dec 2026)
+    return Math.max(0.05, Math.min(0.97, 0.5 + (power - mp) / (2 * mp) + capped / 100))
   }
   const oldMapWin = (map, power, fx) => { const m = D.normalsOf(map); return m.reduce((s, x) => s + oldWin(power, x, fx), 0) / m.length }
   const oldCore = (power, mon, fx, beaten = 0) => oldWin(power * Math.max(0.5, 1 - 0.08 * beaten) / (mon.map === 'core' ? 1 : 2), mon, fx)

@@ -3,6 +3,9 @@
  * Every conversation is a few lines back and forth, picked from what really happened today
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
+import { todayBkk } from './bkkDate'
+import { dayState as campDay } from './campaigns'
+import { merchantLv as merchantLvC } from './merchant'
 import { CARD_BY_ID as TAROT } from './fortune/tarot'
 import { useStore } from '../store'
 import { NPC_BY_ID, RESIDENTS, WORKSHOP } from './town'
@@ -223,13 +226,21 @@ export function townChats(rpg) {
     const rqReady = (rpg.weekly?.requests || []).find((r) => !rpg.farm?.requests?.[r.id] && (rpg.farm?.bag?.[r.k] || 0) >= r.qty)
     if (rqReady) add(2, [by('merchant')], [['merchant', 'ของที่ข้าขอไว้ ท่านมีครบแล้วนี่ ส่งมาได้เลย ข้าให้ราคาดีกว่าร้านนะ'], ['hero', 'ได้เลย เดี๋ยวไปที่ตลาด']])
     if (rpg.weekly?.route) add(1, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), `คาราวานเล่าว่าสัปดาห์นี้เส้นทาง${routeName(rpg.weekly.week)}ลมส่งดี ใครไปล่าที่นั่นได้ประสบการณ์มากเป็นพิเศษ`], ['hero', 'น่าสนใจ ขอบใจที่บอก']])
-    // small activities (minigames.js)
-    if (rpg.weekly?.hunt && rpg.farm?.thunt?.id !== rpg.weekly.hunt.id) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'มีข่าวลือว่ามอนสเตอร์ตัวหนึ่งแอบซ่อนหีบไว้แถวนี้ ท่านลองสืบดูไหม'], ['hero', 'น่าสนุก ขอไปดูเบาะแสที่กระดานกิจกรรมก่อน']])
-    if (rpg.weekly?.boss && rpg.farm?.bpuzzle?.id !== rpg.weekly.boss.id) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'บอสประจำเดือนนี้มีสามช่วงนะ วางแผนให้ดีก่อนลงมือ ลองกี่ครั้งก็ได้'], ['hero', 'ข้าจะลองจัดคำสั่งของทุกคนให้ลงตัว']])
-    if (rpg.weekly?.scout && rpg.farm?.scout?.id !== rpg.weekly.scout.id) add(1, [by('farmer')], [['farmer', 'สัปดาห์นี้เส้นทางสำรวจเปิดแล้ว ส่งสัตว์เลี้ยงไปเดินดูไหม มันชอบนะ'], ['hero', 'ได้ เดี๋ยวเลือกคู่ที่ถนัดทางนี้']])
-    if (rpg.weekly?.kd && rpg.farm?.kdef?.id !== rpg.weekly.kd.id) add(2, [by('guard')], [['guard', 'หน่วยสอดแนมรายงานว่าสัปดาห์นี้จะมีมอนสเตอร์บุกมาห้าระลอก ช่วยวางแนวป้องกันหน่อยนะ'], ['hero', 'ได้ ข้าจะดูว่าเส้นทางไหนหนักสุดแล้วส่งคนไปให้ถูกที่']])
-    if (rpg.weekly?.ws && rpg.farm?.ws?.id !== rpg.weekly.ws.id) add(1, [by('smith')], [['smith', `ข้ารับงานทำ${rpg.weekly.ws.name}มา อยากให้ท่านช่วยวางลำดับงาน ทั้งเร็วทั้งประณีตไม่ง่ายเลย`], ['hero', 'ขอลองคิดดูก่อน รวมสมาธิก่อนค่อยลงมือละเอียดน่าจะดี']])
-    if (rpg.farm?.spar?.ever && Object.keys(rpg.farm.spar.ever).length) add(1, [by('guard', 'smith')], [[by('guard', 'smith'), 'ฝีมือประลองของท่านเริ่มเป็นที่พูดถึงแล้วนะ ว่าง ๆ มาซ้อมกันอีก'], ['hero', 'ได้เลย คราวนี้ข้าจะอ่านท่าทีให้ขาดกว่าเดิม']])
+    // multi-day campaigns, fishing, merchant skill (campaigns.js / fishing.js / merchant.js, 8 Dec 2026)
+    const cmp = rpg.farm?.camps || {}, todayC = todayBkk()
+    const openToday = Object.entries(cmp).filter(([, r]) => { const d = campDay(r, todayC); return d.open })
+    if (openToday.length) { const [k] = openToday[0]; const sp = by(k === 'siege' ? 'guard' : k === 'craft' ? 'smith' : k === 'tourney' ? 'guard' : 'farmer', 'merchant'); if (sp) add(3, [sp], [[sp, k === 'siege' ? 'คลื่นมอนสเตอร์ของวันนี้มาถึงชานเมืองแล้ว ช่วยจัดแนวป้องกันที' : k === 'craft' ? 'วัสดุของวันนี้มาส่งแล้ว มาดูเกรดก่อนตัดสินใจนะ' : k === 'tourney' ? 'แมตช์ของวันนี้ใกล้เริ่มแล้ว คู่แข่งรออยู่ที่ลาน' : k === 'boss' ? 'บอสประจำเดือนยังรออยู่ วันนี้ยังไม่ได้ลงมือเลยนะ' : 'วันนี้ยังไม่ได้ตามรอยขุมทรัพย์เลย เบาะแสใหม่รออยู่'], ['hero', 'ขอบใจที่เตือน วันละตาเท่านั้น ข้าจะคิดให้ดีก่อนลงมือ']]) }
+    const doneC = Object.entries(cmp).find(([k, r]) => k !== 'boss' && campDay(r, todayC).over)
+    if (doneC) add(3, [by('merchant', 'farmer')], [[by('merchant', 'farmer'), 'กิจกรรมของท่านจบแล้วนะ รางวัลรออยู่ที่หน้ากิจกรรม'], ['hero', 'จริงด้วย เดี๋ยวไปรับตั๋ว']])
+    if (!rpg.farm?.camps?.siege && rpg.farm?.campLast?.siege !== rpg.weekly?.week) add(1, [by('guard')], [['guard', 'สัปดาห์นี้มีข่าวว่ามอนสเตอร์จะมาล้อมเมืองสามวัน เราเห็นได้แค่คลื่นของแต่ละวันเท่านั้น'], ['hero', 'งั้นต้องอ่านทีละวัน แล้วค่อยสร้างกำแพงตรงที่น่าห่วง']])
+    if (rpg.farm?.champ) add(1, [by('guard', 'bard')], [[by('guard', 'bard'), 'แชมป์ทัวร์นาเมนต์มาแล้ว! ท่านอ่านนิสัยคู่แข่งออกได้ยังไง'], ['hero', 'ดูว่าเขาชอบทำอะไรบ่อย ๆ แล้วเตรียมท่าที่ชนะทางนั้น เหมือนดูนิสัยการใช้เงินตัวเองแหละ']])
+    const fiT = rpg.farm?.fishing
+    if (S.fisher) add(1, ['fisher'], [['fisher', fiT?.day === todayC && fiT.n >= 5 ? 'วันนี้ตกครบแล้วสินะ ปลาในข้องเอาไปทำเสบียงแคมป์ได้' : 'บ่อปลาวันนี้น้ำนิ่งดี มาตกปลาด้วยกันไหม ใจเย็น ๆ รอจังหวะ'], ['hero', 'เหมือนออมเงินเลย ไม่ต้องรีบ แต่ต้องกดให้ตรงจังหวะ']])
+    else add(1, [by('farmer')], [[by('farmer'), 'บ่อหลังเมืองมีปลาเยอะนะ ตกได้วันละห้าครั้ง ถ้าจ้างชาวประมงไว้ เขาสอนทำเสบียงให้ถูกลงด้วย'], ['hero', 'น่าลอง ปลาเอาไปทำเสบียงแคมป์ได้ใช่ไหม']])
+    const mlv = merchantLvC(rpg.farm?.merchant?.xp)
+    if (mlv >= 1) add(1, [by('merchant')], [['merchant', mlv >= 10 ? 'ร้านของท่านเปิดได้แล้ว วันละครั้งขายถ้วยรางวัลได้ราคาดีกว่าตลาด' : `ฝีมือค้าขายของท่านขึ้นมาถึงขั้น ${mlv} แล้ว ราคาขายดีขึ้น ${mlv}%`], ['hero', 'ขายเท่าที่จำเป็น เก็บของดีไว้ใช้ด้วย']])
+    else add(1, [by('merchant')], [['merchant', 'ทุกเหรียญที่ท่านขายได้ คือประสบการณ์พ่อค้า ยิ่งขายมาก ยิ่งต่อรองเก่ง'], ['hero', 'เหมือนรายได้เสริมในชีวิตจริงเลย ค่อย ๆ สะสมไป']])
+    if (Object.values(rpg.farm?.missions || {}).some((m) => m.kind === 'trade')) add(2, [by('merchant', 'farmer')], [[by('merchant', 'farmer'), 'คาราวานค้าขายของท่านยังอยู่ระหว่างทาง ขอให้ถึงตลาดปลายทางโดยสวัสดิภาพ'], ['hero', 'เสี่ยงหน่อยแต่ราคาดีกว่า ขอให้ไม่เจอพายุทราย']])
     const ev = eventHappy(rpg.town?.town || {})
     if (ev) add(2, [by('bard', 'merchant')], [[by('bard', 'merchant'), `${ev.name}ครึกครื้นดีจริง ๆ คนในเมืองยิ้มกันทั้งวัน`], ['hero', 'ดีใจด้วย ทุกคนทำงานหนักมาทั้งปี']])
   }
