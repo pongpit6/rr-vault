@@ -1,0 +1,60 @@
+// Crystal Duel step 3 rules: packs, dust, decks, COIN, drops, visitors, bot levels.
+// Run: node tests/check-duel-collection.mjs
+import { createServer } from 'vite'
+const sv = await createServer({ server: { middlewareMode: true, hmr: false }, logLevel: 'error', appType: 'custom' })
+let fails = 0, n = 0
+const ok = (c, msg) => { n++; if (!c) { fails++; console.log('FAIL', msg) } }
+try {
+  const C = await sv.ssrLoadModule('/src/lib/duel/collection.js'), M = await sv.ssrLoadModule('/src/lib/duel/model.js'), P = await sv.ssrLoadModule('/src/lib/duel/play.js')
+  // decks: every preset is legal under our deck rule; the unit count agrees with the engine
+  for (const d of M.LINEUP) {
+    ok(C.deckProblem(d) === null, `preset ${d.id} legal: ${C.deckProblem(d)}`)
+    ok(d.list.filter((id) => C.CARD[id].type === 'ยูนิต').length === d.list.filter((id) => M.card(id).type === 'unit').length, `${d.id} unit count matches engine`)
+  }
+  ok(C.STARTERS.every((s) => C.PRESET[s]), 'starters exist')
+  ok(C.deckProblem({ list: M.LINEUP[0].list.slice(0, 19), leader: M.LINEUP[0].leader }) !== null, 'short deck refused')
+  ok(C.deckProblem(M.LINEUP[0], {}) !== null, 'deck you do not own refused')
+  const three = { list: [...M.LINEUP[0].list.slice(0, 17), ...Array(3).fill(M.LINEUP[0].list[0])], leader: M.LINEUP[0].leader }
+  ok(C.deckProblem(three) !== null, '3 copies refused')
+  // the 12 presets cover only a small part of the pool
+  const cover = new Set(M.LINEUP.flatMap((d) => [...d.list, d.leader]))
+  ok(cover.size / 814 < 0.15, `presets cover ${cover.size}/814`)
+  // packs
+  ok(C.LINES.every((l) => l.pool.length >= C.LINE_MIN), 'lines have ≥30 cards')
+  ok(JSON.stringify(C.openPack('all', 99)) === JSON.stringify(C.openPack('all', 99)), 'pack is reproducible from its seed')
+  const t = {}; let cards = 0
+  for (const l of C.LINES) for (let k = 0; k < 300; k++) { const p = C.openPack(l.id, k * 7919 + l.id.length); ok(p.length === C.PACK_SIZE && p.every((id) => l.pool.includes(id)), `pack ${l.id} from its line`); if (l.id === 'all') for (const id of p) { t[C.CARD[id].rarity] = (t[C.CARD[id].rarity] || 0) + 1; cards++ } }
+  for (let k = 300; k < 20000; k++) for (const id of C.openPack('all', k * 2654435761)) { t[C.CARD[id].rarity] = (t[C.CARD[id].rarity] || 0) + 1; cards++ }
+  const rate = (r) => t[r] / cards
+  ok(Math.abs(rate('common') - 0.6) < 0.01 && Math.abs(rate('rare') - (0.1 * 0.2 + 0.25 * 0.2)) < 0.006 && rate('legendary') > 0.001 && rate('legendary') < 0.004, `pack rarity rates ${JSON.stringify(t)}`)
+  // copies and dust
+  const a = C.addCards({}, ['wolf', 'wolf', 'wolf', 'red_dragon'])
+  ok(a.cards.wolf === 2 && a.dust === C.DUST[C.CARD.wolf.rarity] && a.cards.red_dragon === 1, 'third copy becomes dust')
+  ok(Object.keys(C.CRAFT).every((r) => C.CRAFT[r] > C.DUST[r] * 4), 'crafting costs more than 4 dusted copies')
+  // COIN
+  ok(C.coinFor('win', 2, 0, false) === C.COIN_WIN[2] + C.COIN_FIRST_WIN && C.coinFor('win', 2, 1, true) === C.COIN_WIN[2], 'first win of the day bonus once')
+  ok(C.coinFor('win', 2, C.FULL_MATCHES, true) === Math.round(C.COIN_WIN[2] / 2) && C.coinFor('win', 4, C.MAX_MATCHES, true) === 0, 'half after 8, none after 20')
+  ok(C.coinFor('loss', 3, 0, false) === C.COIN_LOSS && C.coinFor('draw', 1, 0, false) === C.COIN_DRAW, 'loss/draw pay')
+  ok([1, 2, 3, 4].every((l, i, x) => !i || C.COIN_WIN[l] > C.COIN_WIN[x[i - 1]]), 'harder pays more')
+  // drops
+  const r = C.rngOf(5)
+  ok(['rare', 'epic', 'legendary'].includes(C.CARD[C.dropFor('dragons', 2, true, {}, r)].rarity), 'first win drops rare+')
+  let dropped = 0; for (let k = 0; k < 4000; k++) dropped += !!C.dropFor('pets', 2, false, {}, r)
+  ok(Math.abs(dropped / 4000 - C.DROP_CHANCE[2]) < 0.03, `drop chance ${dropped / 4000}`)
+  // visitors
+  for (const day of ['2026-12-08', '2026-12-09', '2027-01-01', '2027-03-15']) {
+    const v = C.visitorsOf(day)
+    ok(JSON.stringify(v) === JSON.stringify(C.visitorsOf(day)) && v.length >= 1 && v.length <= 2, `visitors ${day}`)
+    for (const x of v) ok(C.PRESET[x.deck] && [3, 4].includes(x.level) && C.CARD[x.sig] && C.CARD[x.sig].region === x.region && ['rare', 'epic', 'legendary'].includes(C.CARD[x.sig].rarity), `visitor ${x.id} ${x.name}`)
+  }
+  // bot levels: Easy < Normal < Hard (stepper, mirrored decks, 144 games each)
+  const vs = (A, B, N = 1) => { let w = 0, g0 = 0; for (const a of M.LINEUP) for (const b of M.LINEUP) for (let s = 1; s <= N; s++) {
+    const seed = s * 7919 + a.id.length * 31 + b.id.length, g = P.newDuel({ me: a.id, foe: b.id, seed, level: B }), mine = M.rng(seed ^ 0x6ad51c0)
+    for (let k = 0; !g.over && k < 3000; k++) { if (P.botTurn(g)) { P.botStep(g); continue } const pick = P.botChoose(g.p[0], g.p[1], mine, 0, g.follow, A); if (pick) P.act(g, pick); else P.skipFollow(g) }
+    g0++; w += g.winner === 0 ? 1 : g.winner === -1 ? 0.5 : 0 } return w / g0 }
+  const easy = vs(1, 2), hard = vs(3, 2)
+  console.log(`Easy vs Normal ${(easy * 100).toFixed(1)}% · Hard vs Normal ${(hard * 100).toFixed(1)}%`)
+  ok(easy < 0.42 && hard > 0.53, 'bot levels are ordered')
+} finally { await sv.close() }
+console.log(`check-duel-collection: ${n - fails}/${n}`)
+process.exit(fails ? 1 : 0)

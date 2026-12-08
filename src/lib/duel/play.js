@@ -2,17 +2,45 @@
 // It drives Work's rules engine (model.js) exactly the way model.match() does, one action at a time,
 // so a bot's turn is the same as in every balance sim. Only the human side differs: it picks its own
 // actions and targets from legal(), may skip an optional follow-up, and may hold its reaction cards.
-import { LINEUP, legal, enact, value, rng, manaCurve, draw, endEffects, questStep, standing, verify, player, lanes } from './model.js'
+import { LINEUP, legal, enact, value, rng, manaCurve, draw, endEffects, questStep, standing, verify, player, lanes, attackPower } from './model.js'
 
 export const DECK_BY_ID = Object.fromEntries(LINEUP.map((d) => [d.id, d]))
 export const ROUNDS = manaCurve.length
 export const WIN_AT = 6
 export const LANE_TH = ['ซ้าย', 'กลาง', 'ขวา']
 
-/** bot levels: Normal is Work's bot exactly (the balance numbers come from it); Easy blunders more and never chains */
+/** bot levels: Normal is Work's bot exactly (the balance numbers come from it); Easy blunders more and never chains;
+ *  Hard / Master also look one reply ahead (they try their best few actions and assume the opponent answers well) */
 export const LEVELS = {
-  1: { id: 1, name: 'ง่าย', noise: 3.2, follow: false },
+  1: { id: 1, name: 'ง่าย', noise: 5, follow: false },
   2: { id: 2, name: 'ปกติ', noise: 0.5, follow: true },
+  3: { id: 3, name: 'ยาก', noise: 0.3, follow: true, look: 4, replies: 10, w: 4 },
+  4: { id: 4, name: 'มาสเตอร์', noise: 0.15, follow: true, look: 5, replies: 12, w: 4 },
+}
+
+/** board value for `p` (used only by the Hard/Master lookahead) */
+export function boardValue(p, q, roundsLeft) {
+  let v = (p.score - q.score) * 6 + (standing(p, q) - standing(q, p)) * (2 + Math.min(roundsLeft, 3))
+  for (const i of lanes) {
+    const x = p.board[i], y = q.board[i]
+    if (x) v += 0.55 * attackPower(p, q, i) + 0.35 * x.hp + 0.25 * x.shield + (x.item ? 0.6 : 0)
+    if (y) v -= 0.55 * attackPower(q, p, i) + 0.35 * y.hp + 0.25 * y.shield + (y.item ? 0.6 : 0)
+  }
+  v += 0.45 * (p.hand.length - q.hand.length) + (p.quest ? 1 : 0) - (q.quest ? 1 : 0)
+  return v
+}
+const twin = (p, q) => { const [a, b] = structuredClone([p, q]); return [a, b] }
+function lookahead(p, q, a, L, roundsLeft) {
+  const [p1, q1] = twin(p, q)
+  if (a.kind !== 'pass') enact(p1, q1, a, { owner: p1, reacted: false })
+  const replies = legal(q1, p1, null).map((b) => [b, value(q1, p1, b, 0)]).sort((x, y) => y[1] - x[1]).slice(0, L.replies)
+  let worst = Infinity
+  for (const [b] of replies) {
+    const [q2, p2] = twin(q1, p1)
+    if (b.kind !== 'pass') enact(q2, p2, b, { owner: q2, reacted: false })
+    worst = Math.min(worst, boardValue(p2, q2, roundsLeft))
+  }
+  return worst === Infinity ? boardValue(p1, q1, roundsLeft) : worst
 }
 
 /** Work's choose() with the noise as a parameter (level 2 = the same numbers and RNG calls as choose()) */
@@ -20,11 +48,21 @@ export function botChoose(p, q, random, style, follow, level = 2) {
   const L = LEVELS[level] ?? LEVELS[2]
   if (follow && !L.follow) return null
   let move = null, best = follow ? 0.37 : -Infinity
+  const scored = []
   for (const a of legal(p, q, follow)) {
     const score = value(p, q, a, style) + (random() - 0.5) * L.noise
+    scored.push([a, score])
     if (score > best) { move = a; best = score }
   }
-  return move
+  if (!L.look || follow || scored.length < 2) return move
+  const roundsLeft = ROUNDS - p.round
+  const top = scored.sort((x, y) => y[1] - x[1]).slice(0, L.look)
+  let pick = null, bestV = -Infinity
+  for (const [a, s] of top) {
+    const v = s + L.w * lookahead(p, q, a, L, roundsLeft)
+    if (v > bestV) { bestV = v; pick = a }
+  }
+  return pick
 }
 
 /**
