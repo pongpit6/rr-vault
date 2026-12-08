@@ -132,7 +132,7 @@ function TrailBody({ rpg, run, ds }) {
       <div className="grid grid-cols-4 gap-1">{cs.suspects.map((id) => {
         const wrong = st.wrong.includes(id), hit = st.solved && id === cs.target
         return <button key={id} disabled={!ds.open || wrong} onClick={() => setSel(sel === id ? null : id)} data-testid={`trail-sus-${id}`}
-          className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${sel === id ? 'ring-2 ring-amber-500 bg-amber-50' : ''} ${wrong ? 'opacity-30 line-through' : ''} ${hit ? 'bg-emerald-100' : ''}`}><Actor who={`mon:${id}`} size={30} /><span className="truncate w-full text-center">{monName(id)}</span></button>
+          className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${sel === id ? '!border-amber-500 bg-amber-50' : ''} ${wrong ? 'opacity-30 line-through' : ''} ${hit ? 'bg-emerald-100' : ''}`}><Actor who={`mon:${id}`} size={30} /><span className="truncate w-full text-center">{monName(id)}</span></button>
       })}</div>
       <div className="space-y-1">{st.clues.map((c) => <div key={c.k} className="px-inner p-1.5 text-[11px]"><b>{c.label}:</b> {c.text}</div>)}</div>
       {ds.open && <>
