@@ -2,7 +2,7 @@
 // It drives Work's rules engine (model.js) exactly the way model.match() does, one action at a time,
 // so a bot's turn is the same as in every balance sim. Only the human side differs: it picks its own
 // actions and targets from legal(), may skip an optional follow-up, and may hold its reaction cards.
-import { LINEUP, legal, enact, value, rng, manaCurve, draw, endEffects, questStep, standing, verify, player, lanes, attackPower } from './model.js'
+import { LINEUP, legal, enact, value, rng, manaCurve, draw, endEffects, questStep, standing, verify, player, lanes, attackPower, card, staticSpecs, activeSpec, maxHp } from './model.js'
 
 export const DECK_BY_ID = Object.fromEntries(LINEUP.map((d) => [d.id, d]))
 export const ROUNDS = manaCurve.length
@@ -87,7 +87,7 @@ function beginRound(g, round) {
   for (const side of [0, 1]) {
     const own = g.p[side], opp = g.p[1 - side]
     own.round = round; own.mana = manaCurve[round - 1]; own.discount = 0
-    for (const x of own.board) if (x) Object.assign(x, { ready: true, shield: 0, buff: 0, used: new Set() })
+    for (const x of own.board) if (x) { Object.assign(x, { ready: true, shield: 0, buff: 0, used: new Set() }); if (x._notes) x._notes = x._notes.filter((n) => n.k === 'hp') }
     if (round > 1) draw(own, opp, 1, false)
   }
   g.side = (g.start + round - 1) % 2; g.passes = 0; g.actions = 0; g.follow = null; g.step = 0
@@ -110,8 +110,9 @@ function doAction(g, a) {
     g.passes = a.kind === 'pass' ? g.passes + 1 : 0
     g.ctx = { owner: own, reacted: false }; g.step = 0
   }
-  const before = snap(g)
+  const before = snap(g), units = noteSnap(g)
   const next = a.kind === 'pass' ? undefined : enact(own, opp, a, g.ctx)
+  noteGains(g, units, a, side)
   if (g.step === 2) own.events.triple = (own.events.triple ?? 0) + 1
   say(g, { type: 'act', side, round: g.round, step: g.step, a, diff: diffOf(before, snap(g)) })
   if (next && g.step < 2) { g.follow = next; g.step++ } else endTurn(g)
@@ -192,4 +193,48 @@ function diffOf(a, b) {
     if (x && y && x.id === y.id && y.shield > x.shield) out.push({ s, i, kind: 'shield', n: y.shield })
   }
   return out
+}
+
+// --- where a unit's temporary buff / shield / extra HP came from (the engine keeps only the totals) ---
+// Each action compares every unit before and after; a gain is written on the unit as _notes [{k, n, from, side}].
+// Display only: nothing in the rules reads _notes.
+function noteSnap(g) { return g.p.flatMap((p) => p.board.filter(Boolean).map((x) => [x, x.buff, x.shield, x.extraHp ?? 0])) }
+function noteGains(g, units, a, side) {
+  const from = a.kind === 'card' ? a.id : a.kind === 'attack' || a.kind === 'move' ? g.p[side].board[a.kind === 'move' ? a.j : a.i]?.id ?? null : null
+  for (const [x, buff, shield, hp] of units) {
+    const add = (k, n) => { if (n > 0) x._notes = [...(x._notes || []), { k, n, from, side }] }
+    add('buff', x.buff - buff); add('shield', x.shield - shield); add('hp', (x.extraHp ?? 0) - hp)
+  }
+}
+
+/**
+ * A unit's attack and HP split into parts, the same sums as the engine's attackPower() / maxHp()
+ * (tests/check-duel.mjs checks the totals on every unit of many games). from = the card id the part comes from.
+ */
+export function statParts(g, side, lane) {
+  const p = g.p[side], q = g.p[1 - side], x = p.board[lane]
+  if (!x) return null
+  const c = card(x.id), e = c.ability, it = card(x.item), fld = p.field?.lane === lane ? p.field.id : null, fe = fld ? card(fld).ability : null
+  const atk = [{ n: c.atk, kind: 'base', from: x.id }]
+  const put = (n, kind, from) => { if (n) atk.push({ n, kind, from }) }
+  // temporary buff this round, split by the notes the stepper kept (any rest = unknown source)
+  let left = x.buff
+  for (const nt of (x._notes || []).filter((z) => z.k === 'buff')) { const n = Math.min(nt.n, left); put(n, 'round', nt.from); left -= n }
+  put(left, 'round', null)
+  if (it?.ability === 'power2') put(2, 'item', x.item)
+  if (e === 'middlePower' && lane === 1) put(1, 'self', x.id)
+  if (e === 'armorCenter' && lane === 1) put(c.centerGuardPower ?? 0, 'self', x.id)
+  if (e === 'pack') { const mate = p.board.find((y) => y && y !== x && card(y.id).family === c.family); if (mate) put(1, 'ally', mate.id) }
+  if (q.board[lane]) put({ contested1: 1, contested2: 2 }[fe] ?? 0, 'field', fld)
+  if (q.board[lane] && fe === 'forgeGym' && it?.category === 'อุปกรณ์') put(2, 'field', fld)
+  if (e === 'petGuard' && it?.category === 'สัตว์เลี้ยง') put(c.petPower ?? 0, 'self', x.id)
+  for (const id of staticSpecs(p, q, x, lane, 'buff')) put(activeSpec(id).n, id === x.id ? 'self' : id === x.item ? 'item' : 'field', id)
+  const hp = [{ n: c.hp, kind: 'base', from: x.id }]
+  if (it?.ability === 'hp2') hp.push({ n: 2, kind: 'item', from: x.item })
+  if (it?.petHp) hp.push({ n: it.petHp, kind: 'item', from: x.item })
+  let extra = x.extraHp ?? 0
+  for (const nt of (x._notes || []).filter((z) => z.k === 'hp')) { const n = Math.min(nt.n, extra); if (n) hp.push({ n, kind: 'perm', from: nt.from }); extra -= n }
+  if (extra) hp.push({ n: extra, kind: 'perm', from: null })
+  const shield = (x._notes || []).filter((z) => z.k === 'shield').map((z) => ({ n: z.n, kind: 'round', from: z.from }))
+  return { atk, atkTotal: attackPower(p, q, lane), hp, hpMax: maxHp(x), hpNow: x.hp, shield: x.shield, shieldParts: shield, ready: x.ready, frozen: x.freeze >= g.round, item: x.item }
 }

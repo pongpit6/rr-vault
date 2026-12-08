@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import CARDS from '../lib/duel/cards.json'
 import DECKS from '../lib/duel/decks.json'
 import { attackPower, maxHp, manaCurve, card as simCard } from '../lib/duel/model.js'
-import { newDuel, options, act, skipFollow, botTurn, botStep, settle, LEVELS, LANE_TH, ROUNDS, WIN_AT } from '../lib/duel/play.js'
+import { newDuel, options, act, skipFollow, botTurn, botStep, settle, statParts, LEVELS, LANE_TH, ROUNDS, WIN_AT } from '../lib/duel/play.js'
 import { DUELISTS } from '../lib/duel/npcs.js'
 import { speakers } from '../lib/townChat'
 import { Actor, Stage, Ink, Float } from './GameScene'
@@ -47,7 +47,7 @@ export const duelHowTo = () => [
   ['ตาเดิน', ['สลับกันทำทีละ 1 อย่าง: ลงการ์ด · โจมตี · ย้ายยูนิต (1 มานา ไปช่องติดกันที่ว่าง) · ใช้ผู้บัญชาการ (ครั้งเดียวต่อเกม) · หรือผ่าน',
     'ผ่านแล้วยังเล่นต่อได้ถ้าอีกฝ่ายยังทำอะไรอยู่ · รอบจบเมื่อผ่านติดกันทั้งสองฝ่าย',
     'การ์ดบางใบให้ทำต่อได้อีก (คอมโบ) รวมไม่เกิน 3 อย่างต่อตา · จะทำต่อหรือกด "จบคอมโบ" ก็ได้',
-    'เล่นบนโต๊ะแนวนอน 16:9 (มือถือหมุนจอเป็นแนวนอน) · แตะการ์ดแล้วเลือกปุ่ม หรือลากการ์ด/ยูนิตไปวางบนช่องที่กะพริบก็ได้ · แตะสุสานเพื่อดูการ์ดข้างใน']],
+    'เล่นบนโต๊ะแนวนอน 16:9 (มือถือหมุนจอเป็นแนวนอน) · แตะการ์ดแล้วเลือกปุ่ม หรือลากการ์ด/ยูนิตไปวางบนช่องที่กะพริบก็ได้ · แตะสุสานเพื่อดูการ์ดข้างใน · แตะการ์ดใบไหนก็ได้ (ของเรา ของคู่แข่ง เควส ผบ. สนาม) เพื่อเปิดกล่องรายละเอียด: ภาพการ์ด ความสามารถ ATK/HP ตอนนี้ แยกว่าบัฟมาจากใคร เพิ่มเท่าไหร่ และของที่ใส่อยู่ (ตัวเลขสีเขียว = ถูกบัฟ สีเหลือง = บาดเจ็บ)']],
   ['การต่อสู้', ['ยูนิตที่พร้อม (✦) โจมตีศัตรูในเลนเดียวกันได้ ศัตรูสวนกลับทันทีแม้จะตาย · ยูนิตที่เพิ่งลงต้องรอรอบหน้า',
     'ลดความเสียหายตามลำดับ: เกราะ (ครั้งแรกของรอบ −1) → โล่ 🛡 (ใช้หมดทั้งก้อน) → การ์ดตอบโต้ → HP',
     'การ์ดตอบโต้ใช้อัตโนมัติเมื่อจะช่วยยูนิตที่กำลังจะตายได้ ถ้าอยากเก็บไว้ ปิดสวิตช์ "ใช้การ์ดตอบโต้อัตโนมัติ"']],
@@ -65,12 +65,14 @@ export const duelHowTo = () => [
 ]
 
 /* ---------------- one card (hand / detail) ---------------- */
-export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, testid }) {
+export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, testid, live, as = 'button' }) {
   const c = C[id]; if (!c) return null
   const h = Math.round(size * 4 / 3), f = Math.max(9, size / 7), rar = RAR[c.rarity]
-  const wide = WIDE.test(c.art)
+  const wide = WIDE.test(c.art), Tag = as
+  // live = { atk, hp, up, hurt } shows the unit's current numbers (green = buffed, amber = damaged)
+  const atk = live ? live.atk : c.atk, hp = live ? live.hp : c.hp
   return (
-    <button type="button" onClick={onClick} data-testid={testid} className={`relative shrink-0 select-none transition ${sel ? '-translate-y-2' : ''}`}
+    <Tag type={as === 'button' ? 'button' : undefined} onClick={onClick} data-testid={testid} className={`relative shrink-0 select-none transition block ${sel ? '-translate-y-2' : ''}`}
       style={{ width: size, height: h, filter: dim ? 'grayscale(.8) brightness(.7)' : undefined, outline: sel ? '2px solid #fbbf24' : undefined }}>
       <div className="absolute overflow-hidden" style={{ left: '6.5%', right: '7%', top: '10%', bottom: '31%', background: '#334155' }}>
         {SHEET.test(c.art) ? <Art src={c.art} className="absolute bottom-0 left-1/2 -translate-x-1/2 h-full" /> : <Art src={c.art} fit={wide ? 'cover' : 'contain'} className="absolute inset-0 w-full h-full" style={{ objectPosition: 'center bottom' }} />}
@@ -79,10 +81,10 @@ export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, tes
       <span className="absolute font-black text-white grid place-items-center border border-slate-900" style={{ left: 1, top: 1, width: f * 1.6, height: f * 1.6, fontSize: f, borderRadius: '50%', background: '#2563eb', textShadow: '1px 1px 0 #000' }}>{c.mana}</span>
       <span className="absolute" style={{ right: 3, top: 3, width: f * 0.8, height: f * 0.8, background: rar?.color, border: '1px solid #0f172a', transform: 'rotate(45deg)' }} title={rar?.nameTh} />
       <div className="absolute left-[8%] right-[9%] text-center truncate font-semibold leading-none" style={{ top: '72%', fontSize: Math.max(8, size / 10), color: '#fdf4e3', padding: '2px 3px', backgroundImage: 'url(./sprites/card_plate.png)', backgroundSize: '100% 100%', ...PX }}>{c.name}</div>
-      {c.atk != null && <span className="absolute font-black text-white px-0.5 bg-rose-600 border border-slate-900 leading-tight" style={{ left: 1, bottom: '29%', fontSize: f }}><EmoText text={`⚔${c.atk}`} size={f} /></span>}
-      {c.hp != null && <span className="absolute font-black text-white px-0.5 bg-emerald-600 border border-slate-900 leading-tight" style={{ right: 1, bottom: '29%', fontSize: f }}><EmoText text={`❤${c.hp}`} size={f} /></span>}
+      {atk != null && <span className={`absolute font-black text-white px-0.5 border leading-tight ${live?.up ? 'bg-lime-500 border-lime-200 text-lime-950' : live?.down ? 'bg-slate-500 border-slate-900' : 'bg-rose-600 border-slate-900'}`} style={{ left: 1, bottom: '29%', fontSize: f }}><EmoText text={`⚔${atk}`} size={f} /></span>}
+      {hp != null && <span className={`absolute font-black text-white px-0.5 border leading-tight ${live?.hurt ? 'bg-amber-600 border-slate-900' : live?.hpUp ? 'bg-lime-500 border-lime-200 text-lime-950' : 'bg-emerald-600 border-slate-900'}`} style={{ right: 1, bottom: '29%', fontSize: f }}><EmoText text={`❤${hp}`} size={f} /></span>}
       <span className="absolute inset-x-0 text-center text-amber-100 font-bold leading-none" style={{ bottom: '4%', fontSize: Math.max(7, size / 12), textShadow: '1px 1px 0 #000' }}>{c.type}</span>
-    </button>
+    </Tag>
   )
 }
 
@@ -193,29 +195,82 @@ function GraveIcon({ x, y, n, top, onClick, testid }) {
 }
 
 function BoardUnit({ g, side, lane, hot, picked, onClick, onPointerDown, floats, fx }) {
-  const p = g.p[side], q = g.p[1 - side], x = p.board[lane]
+  const p = g.p[side], x = p.board[lane]
   const lunge = fx?.lunge && fx.lunge.s === side && fx.lunge.i === lane, hit = fx?.lunge && fx.lunge.s !== side && fx.lunge.i === lane
+  const sp = x ? statParts(g, side, lane) : null
   return (
     <button type="button" onClick={onClick} onPointerDown={onPointerDown} data-testid={`slot-${side}-${lane}`}
-      className={`absolute rounded-md border-2 ${hot ? 'border-amber-300 bg-amber-300/25 duel-hot' : picked ? 'border-amber-400 bg-amber-200/20' : x ? 'border-black/30 bg-black/10' : 'border-dashed border-white/25 bg-black/10'}`}
+      className={`absolute rounded-md border-2 ${hot ? 'border-amber-300 bg-amber-300/25 duel-hot' : picked ? 'border-amber-400 bg-amber-200/20' : x ? 'border-black/25 bg-black/10' : 'border-dashed border-white/25 bg-black/10'}`}
       style={{ left: LANE_X(lane), top: SLOT_Y[side], width: SLOT_W, height: SLOT_H, touchAction: 'none' }}>
       {!x && <span className="absolute inset-0 grid place-items-center text-[10px] text-white/40 pointer-events-none">{side ? 'ช่องคู่แข่ง' : 'ช่องของเรา'}</span>}
-      {x && (() => {
-        const c = C[x.id], atk = attackPower(p, q, lane), mhp = maxHp(x)
-        return (
-          <div key={`${x.id}-${lane}`} className={`absolute inset-0 duel-enter ${lunge ? (side ? 'duel-lunge-down' : 'duel-lunge-up') : ''} ${hit ? 'anim-shake' : ''}`} style={{ '--from': side ? '-60px' : '60px' }}>
-            <Art src={c.art} className="absolute left-1/2" style={{ top: 6, height: 72, ...(SHEET.test(c.art) ? { width: 72 } : { width: 100 }), transform: `translateX(-50%)${side === 1 ? ' scaleX(-1)' : ''}`, filter: x.freeze >= g.round ? 'hue-rotate(160deg) saturate(1.6)' : undefined }} />
-            <span className="absolute left-0.5 bottom-0.5 text-[13px] font-black text-white px-1 bg-rose-600 border border-slate-900 rounded"><EmoText text={`⚔${atk}`} size={13} /></span>
-            <span className={`absolute right-0.5 bottom-0.5 text-[13px] font-black text-white px-1 border border-slate-900 rounded ${x.hp < mhp ? 'bg-amber-600' : 'bg-emerald-600'}`}><EmoText text={`❤${x.hp}`} size={13} /></span>
-            {x.shield > 0 && <span className="absolute right-0.5 top-0.5 text-[11px] font-black bg-sky-200 px-1 border border-slate-900 rounded"><EmoText text={`🛡${x.shield}`} size={11} /></span>}
-            {x.ready && side === 0 && <span className="absolute left-1 top-0 text-amber-300 text-[16px]" style={{ textShadow: '1px 1px 0 #000' }} title="พร้อมโจมตี">✦</span>}
-            {x.freeze >= g.round && <span className="absolute left-1 top-5" title="ถูกแช่แข็ง (ย้ายไม่ได้)"><EmoText text="❄" size={12} /></span>}
-            {x.item && <Art src={C[x.item]?.art} title={`ติด: ${nm(x.item)}`} className="absolute right-1 top-6 w-6 h-6 bg-amber-100 border border-slate-900 rounded" />}
-            <div className="absolute inset-x-6 bottom-0.5 text-center truncate"><Ink className="text-[10px] leading-none">{c.name}</Ink></div>
-          </div>)
-      })()}
+      {x && (
+        <div key={`${x.id}-${lane}`} className={`absolute inset-0 duel-enter ${lunge ? (side ? 'duel-lunge-down' : 'duel-lunge-up') : ''} ${hit ? 'anim-shake' : ''}`} style={{ '--from': side ? '-60px' : '60px' }}>
+          <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 1, filter: sp.frozen ? 'hue-rotate(160deg) saturate(1.4)' : undefined }}>
+            <DuelCard id={x.id} size={76} as="div" live={{ atk: sp.atkTotal, hp: sp.hpNow, up: sp.atkTotal > C[x.id].atk, down: sp.atkTotal < C[x.id].atk, hurt: sp.hpNow < sp.hpMax, hpUp: sp.hpMax > C[x.id].hp && sp.hpNow >= sp.hpMax }} />
+          </div>
+          {/* status chips beside the card */}
+          <div className="absolute left-0.5 top-1 flex flex-col gap-0.5 items-start">
+            {sp.ready && side === 0 && <span className="text-amber-300 text-[15px] leading-none" style={{ textShadow: '1px 1px 0 #000' }} title="พร้อมโจมตี">✦</span>}
+            {sp.shield > 0 && <span className="text-[10px] font-black bg-sky-200 px-0.5 border border-slate-900 rounded"><EmoText text={`🛡${sp.shield}`} size={10} /></span>}
+            {sp.frozen && <span title="ถูกแช่แข็ง (ย้ายไม่ได้)"><EmoText text="❄" size={12} /></span>}
+            {sp.atkTotal !== C[x.id].atk && <span className={`text-[9px] font-black px-0.5 rounded border border-slate-900 ${sp.atkTotal > C[x.id].atk ? 'bg-lime-300' : 'bg-slate-300'}`}>{sp.atkTotal > C[x.id].atk ? '+' : ''}{sp.atkTotal - C[x.id].atk}⚔</span>}
+          </div>
+          {sp.item && <div className="absolute right-0.5 top-1"><Art src={C[sp.item]?.art} title={`ติด: ${nm(sp.item)}`} className="w-6 h-6 bg-amber-100 border border-slate-900 rounded" /></div>}
+        </div>)}
       {floats.map((f) => <Float key={f.k} text={f.t} color={f.c} style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', fontSize: 18 }} />)}
     </button>
+  )
+}
+
+/* ---------------- card detail popup: any card on the table (both sides), in hand, commander, quest, field, item, grave ---------------- */
+const KIND_TH = { round: 'บัฟรอบนี้', item: 'ของที่ใส่', self: 'ความสามารถตัวเอง', ally: 'เพื่อนเผ่าเดียวกัน', field: 'สนาม', perm: 'เพิ่มถาวร' }
+function PartRow({ z, unit }) {
+  const base = z.kind === 'base'
+  return (
+    <div className={`flex items-center gap-1 text-[11px] ${base ? 'text-slate-700' : z.n > 0 ? 'text-lime-800' : 'text-rose-700'}`}>
+      <span className={`font-black w-7 text-right ${base ? '' : 'bg-lime-100 rounded'}`}>{base ? z.n : `${z.n > 0 ? '+' : ''}${z.n}`}</span>
+      <span>{base ? `ค่าพื้นฐานของ${nm(unit)}` : `${KIND_TH[z.kind] || ''}${z.from ? ` จาก “${nm(z.from)}”` : ' (ไม่ทราบที่มา)'}`}</span>
+    </div>)
+}
+function DetailBox({ g, d, onClose, onOpen, actions, foeName }) {
+  // d = { id, s?, i? (a unit on the table), what: 'unit'|'hand'|'leader'|'quest'|'field'|'item'|'grave' }
+  const c = C[d.id]; if (!c) return null
+  const owner = d.s == null ? '' : d.s === 0 ? 'ของเรา' : `ของ${foeName}`
+  const sp = d.what === 'unit' ? statParts(g, d.s, d.i) : null
+  const P = d.s != null ? g.p[d.s] : null
+  return (
+    <div className="absolute inset-0 bg-black/55 grid place-items-center" style={{ zIndex: 88 }} onClick={onClose} data-testid="card-detail">
+      <div className="relative bg-amber-50 border-2 border-slate-900 rounded-lg shadow-xl p-3 flex gap-3" style={{ width: 640, maxHeight: 470 }} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="absolute right-2 top-1.5 text-[18px] leading-none text-slate-700" onClick={onClose} data-testid="detail-close" aria-label="ปิด">✕</button>
+        <div className="shrink-0 flex flex-col items-center gap-1">
+          <DuelCard id={d.id} size={180} as="div" live={sp ? { atk: sp.atkTotal, hp: sp.hpNow, up: sp.atkTotal > c.atk, down: sp.atkTotal < c.atk, hurt: sp.hpNow < sp.hpMax, hpUp: sp.hpMax > c.hp } : undefined} />
+          {owner && <span className="text-[10px] text-slate-500">{owner}{d.what === 'unit' ? ` · เลน${LANE_TH[d.i]}` : ''}</span>}
+        </div>
+        <div className="flex-1 min-w-0 overflow-y-auto pr-1 space-y-1.5" style={{ maxHeight: 440 }}>
+          <div><b className="text-[16px]">{c.name}</b><div className="text-[11px] text-slate-600">{c.type}{c.tribe ? ` · เผ่า${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''} · <span style={{ color: RAR[c.rarity]?.color }}>{RAR[c.rarity]?.nameTh}</span> · มานา {c.mana}</div></div>
+          <div className="text-[12px] bg-white border border-amber-700/40 rounded p-1.5">{c.rules || '—'}</div>
+          {sp && <>
+            <div className="bg-white border border-slate-300 rounded p-1.5" data-testid="detail-atk">
+              <div className="text-[12px] font-bold"><EmoText text={`⚔ พลังโจมตีตอนนี้ ${sp.atkTotal}`} size={12} /></div>
+              {sp.atk.map((z, k) => <PartRow key={k} z={z} unit={d.id} />)}
+            </div>
+            <div className="bg-white border border-slate-300 rounded p-1.5" data-testid="detail-hp">
+              <div className="text-[12px] font-bold"><EmoText text={`❤ HP ${sp.hpNow}/${sp.hpMax}${sp.hpNow < sp.hpMax ? ` (เสียไป ${sp.hpMax - sp.hpNow})` : ''}`} size={12} /></div>
+              {sp.hp.map((z, k) => <PartRow key={k} z={z} unit={d.id} />)}
+              {sp.shield > 0 && <div className="text-[11px] text-sky-800"><EmoText text={`🛡 โล่ ${sp.shield} (กันความเสียหายครั้งถัดไป หมดตอนจบรอบ)${sp.shieldParts.length ? ` จาก ${sp.shieldParts.map((z) => `“${nm(z.from)}”`).join(', ')}` : ''}`} size={11} /></div>}
+              <div className="text-[11px] text-slate-600">{sp.ready ? '✦ พร้อมโจมตี' : 'ยังโจมตีไม่ได้ (เพิ่งลง/ใช้ไปแล้ว)'}{sp.frozen ? ' · ❄ ถูกแช่แข็ง ย้ายไม่ได้' : ''}</div>
+            </div>
+            {sp.item && <button type="button" className="w-full flex items-center gap-2 bg-white border border-slate-300 rounded p-1.5 text-left" onClick={() => onOpen({ id: sp.item, what: 'item', s: d.s })} data-testid="detail-item">
+              <DuelCard id={sp.item} size={44} as="div" /><span className="text-[11px]"><b>ใส่อยู่: {nm(sp.item)}</b><span className="block text-slate-600 line-clamp-2">{C[sp.item]?.rules}</span><span className="text-amber-700">แตะเพื่อดูการ์ดนี้</span></span></button>}
+          </>}
+          {d.what === 'quest' && P?.quest && <div className="text-[12px] bg-white border border-slate-300 rounded p-1.5">ความคืบหน้า {P.quest.progress ?? 0}/{simCard(d.id)?.spec?.n ?? 2} · ทำครบแล้วการ์ดเควสลงสุสานและได้รางวัลตามข้อความด้านบน</div>}
+          {d.what === 'leader' && P && <div className="text-[12px] bg-white border border-slate-300 rounded p-1.5">ผู้บัญชาการอยู่นอกเด็ค ใช้ได้ครั้งเดียวต่อเกม · {P.leaderUsed ? 'ใช้ไปแล้ว' : 'ยังไม่ได้ใช้'}</div>}
+          {d.what === 'field' && P?.field && <div className="text-[12px] bg-white border border-slate-300 rounded p-1.5">สนามของฝั่ง{d.s === 0 ? 'เรา' : foeName} อยู่ที่เลน{LANE_TH[P.field.lane]} · แต่ละฝั่งมีสนามได้ 1 ใบ ลงใบใหม่จะแทนใบเดิม</div>}
+          {actions}
+          <button type="button" className="px-btn w-full justify-center !py-1 text-[12px]" onClick={onClose}>ปิด</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -245,6 +300,7 @@ function Match({ setup, onExit, onDone }) {
   const [floats, setFloats] = useState([])
   const [fx, setFx] = useState({}) // lunge, banner, show (played card), ghosts (cards flying to a grave)
   const [graveOpen, setGraveOpen] = useState(null)
+  const [detail, setDetail] = useState(null) // the card shown in the detail box
   const [drag, setDrag] = useState(null) // {src, x, y, moved}
   const [leave, setLeave] = useState(false)
   const lastN = useRef(0), seen = useRef([new Set(), new Set()]), stageRef = useRef(null), suppressClick = useRef(false)
@@ -295,23 +351,31 @@ function Match({ setup, onExit, onDone }) {
   const aimed = (o) => o.kind === 'card' && !onOwn(o) && o.i != null && o.j == null && !o.from && aimSide(o) != null
   const hotOf = (list) => new Set(list.map((o) => (onOwn(o) ? `0-${o.i}` : aimed(o) ? `${aimSide(o)}-${o.i}` : o.kind === 'attack' ? `1-${o.i}` : o.kind === 'move' ? `0-${o.j}` : null)).filter(Boolean))
   const hotLanes = hotOf(drag?.moved ? optsFor(drag.src) : shown)
-  const doAct = (o) => { act(g, o); settle(g); setPick(null); redraw() }
+  const doAct = (o) => { act(g, o); settle(g); setPick(null); setDetail(null); redraw() }
   const hitsOn = (list, side, lane) => list.filter((o) => (o.kind === 'attack' && side === 1 && o.i === lane) || (o.kind === 'move' && side === 0 && o.j === lane) || (onOwn(o) && side === 0 && o.i === lane) || (aimed(o) && aimSide(o) === side && o.i === lane))
   const tapSlot = (side, lane) => {
     if (suppressClick.current) { suppressClick.current = false; return }
-    if (g.side !== 0) return
-    const hit = hitsOn(shown, side, lane)
+    const hit = g.side === 0 ? hitsOn(shown, side, lane) : []
     if (hit.length === 1) return doAct(hit[0])
-    if (side === 0 && me.board[lane]) setPick(pick?.unit === lane ? null : { unit: lane })
+    const x = g.p[side].board[lane]
+    if (!x) return
+    if (side === 0 && g.side === 0) setPick({ unit: lane }); else setPick(null)
+    setDetail({ id: x.id, what: 'unit', s: side, i: lane })
   }
   const fl = (s, i) => floats.filter((f) => f.s === s && f.i === i)
   // ---- drag & drop (hand cards, the commander, own units) ----
   const toStage = (e) => { const r = stageRef.current.getBoundingClientRect(); return rotated ? { x: (e.clientY - r.top) / scale, y: (r.right - e.clientX) / scale } : { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale } }
   const dragRef = useRef(null)
+  const openFor = (src) => {
+    if (src.hand != null) setDetail({ id: me.hand[src.hand], what: 'hand', s: 0 })
+    else if (src.leader) setDetail({ id: me.leader, what: 'leader', s: 0 })
+  }
   const startDrag = (src) => (e) => {
-    if (g.side !== 0 || g.over || e.button > 0) return
+    if (g.over || e.button > 0) return
+    if (g.side !== 0) { if (e.type === 'pointerdown' && src.unit == null) { const up = () => { window.removeEventListener('pointerup', up); openFor(src) }; window.addEventListener('pointerup', up) } return }
     const p0 = toStage(e)
     dragRef.current = { src, x: p0.x, y: p0.y, x0: p0.x, y0: p0.y, moved: false }
+    setDetail(null)
     setDrag(dragRef.current)
     const move = (ev) => {
       const d = dragRef.current; if (!d) return
@@ -327,8 +391,8 @@ function Match({ setup, onExit, onDone }) {
         suppressClick.current = true; setTimeout(() => { suppressClick.current = false }, 60)
         const p = toStage(ev), at = slotAt(p.x, p.y), hit = at ? hitsOn(optsFor(d.src), at.s, at.i) : []
         if (hit.length === 1) doAct(hit[0])
-        else setPick(d.src) // dropped elsewhere, or more than one choice there: show the options instead
-      } else if (d.src.unit == null) setPick((pk) => (JSON.stringify(pk) === JSON.stringify(d.src) ? null : d.src))
+        else { setPick(d.src); openFor(d.src) } // dropped elsewhere, or more than one choice there: show the options instead
+      } else if (d.src.unit == null) { setPick(d.src); openFor(d.src) }
     }
     const cancel = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); dragRef.current = null; setDrag(null) }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel)
@@ -367,8 +431,8 @@ function Match({ setup, onExit, onDone }) {
               <div key={key} className="absolute" style={{ left: p.x, top: p.y, transform: `rotate(${p.r}deg)`, transition: 'left .3s, top .3s, transform .3s' }}>
                 <img src="./sprites/duel_cardback.png" alt="" className={nw ? 'duel-draw' : ''} style={{ ...PX, width: 40, height: 53, '--dx': `${DECK[1].x - p.x}px`, '--dy': `${DECK[1].y - p.y}px` }} />
               </div>) })}
-            <div className="absolute" style={{ left: 136, top: 128 }}><DuelCard id={op.leader} size={52} dim={op.leaderUsed} /><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[8px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap"><EmoText text={op.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={8} /></span></div>
-            <QuestTag q={op.quest} x={128} y={204} />
+            <div className="absolute" style={{ left: 136, top: 128 }}><DuelCard id={op.leader} size={52} dim={op.leaderUsed} testid="foe-leader" onClick={() => setDetail({ id: op.leader, what: 'leader', s: 1 })} /><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[8px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap"><EmoText text={op.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={8} /></span></div>
+            <QuestTag q={op.quest} x={128} y={204} onClick={() => op.quest && setDetail({ id: op.quest.id, what: 'quest', s: 1 })} />
             <Pile x={DECK[1].x} y={DECK[1].y} n={op.deck.length} label="เด็ค" testid="foe-deck" />
             <GraveIcon x={GRAVE[1].x} y={GRAVE[1].y} n={op.grave.length} top={op.grave.at(-1)} onClick={() => setGraveOpen(1)} testid="foe-grave" />
 
@@ -379,7 +443,7 @@ function Match({ setup, onExit, onDone }) {
               return (
                 <div key={lane} className={`absolute rounded flex items-center justify-center gap-1 text-[10px] font-bold ${mine ? 'bg-emerald-500/85 text-emerald-950' : theirs ? 'bg-rose-500/85 text-rose-950' : 'bg-black/35 text-white/80'}`} style={{ left: LANE_X(lane), top: LANE_Y, width: SLOT_W, height: 30 }} data-testid={`lane-${lane}`}>
                   <span>เลน{LANE_TH[lane]}{mine ? ' · เราได้แต้ม' : theirs ? ' · เขาได้แต้ม' : ''}</span>
-                  {(fMe || fOp) && <span className="absolute -bottom-3 left-0 right-0 text-center truncate text-[8px] text-amber-100" style={{ textShadow: '1px 1px 0 #000' }} title={C[fMe || fOp]?.rules}><EmoText text={`🏞 ${nm(fMe || fOp)}${fMe ? ' (เรา)' : ' (เขา)'}`} size={8} /></span>}
+                  {(fMe || fOp) && <span role="button" onClick={() => setDetail({ id: fMe || fOp, what: 'field', s: fMe ? 0 : 1 })} className="absolute -bottom-3 left-0 right-0 text-center truncate text-[8px] text-amber-100 cursor-pointer" style={{ textShadow: '1px 1px 0 #000' }} data-testid={`field-${lane}`}><EmoText text={`🏞 ${nm(fMe || fOp)}${fMe ? ' (เรา)' : ' (เขา)'}`} size={8} /></span>}
                 </div>)
             })}
             {[1, 0].map((s) => [0, 1, 2].map((lane) => (
@@ -394,7 +458,7 @@ function Match({ setup, onExit, onDone }) {
             </div>
 
             {/* me: commander, quest, deck, grave, mana */}
-            <QuestTag q={me.quest} x={128} y={282} mine />
+            <QuestTag q={me.quest} x={128} y={282} mine onClick={() => me.quest && setDetail({ id: me.quest.id, what: 'quest', s: 0 })} />
             <div className="absolute" style={{ left: 136, top: 318 }}>
               <div onPointerDown={startDrag({ leader: true })} style={{ touchAction: 'none' }}><DuelCard id={me.leader} size={52} testid="hand-leader" sel={!!pick?.leader} dim={me.leaderUsed || (g.side === 0 && !handOpts(me.leader).length)} /></div>
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[8px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none"><EmoText text={me.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={8} /></span>
@@ -440,19 +504,25 @@ function Match({ setup, onExit, onDone }) {
             {/* coach (first match) */}
             {tutorial && !over && <div className="absolute flex gap-1.5 items-start text-[11px] bg-amber-100/95 border-2 border-amber-700/60 rounded p-1.5" style={{ left: 250, top: 74, width: 460 }} data-testid="duel-coach"><Actor who="npc_teacher" size={26} /><span>{coach(g, opts)}</span></div>}
 
-            {/* selection / combo panel */}
-            {(sel || pick?.unit != null || (g.side === 0 && g.follow && !over)) && (
-              <div className="absolute bg-white/95 border-2 border-slate-900 rounded p-1.5 text-[11px] space-y-1 overflow-y-auto" style={{ left: 718, top: 118, width: 236, maxHeight: 300, zIndex: 50 }} data-testid="duel-detail">
-                {g.follow && !sel && pick?.unit == null ? <div data-testid="duel-follow"><b>คอมโบ: ทำต่อได้อีก</b><div className="flex flex-col gap-1 mt-1">{opts.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[11px] justify-center" onClick={() => doAct(o)}><EmoText text={`${o.kind === 'card' ? `${nm(o.id)} · ` : ''}${optLabel(o, g)}`} size={11} /></button>)}</div></div> : <>
-                  {sel ? <div><b>{nm(sel)}</b> <span className="text-slate-500">· {C[sel].type}{C[sel].tribe ? ` · ${C[sel].tribe}` : ''} · <span style={{ color: RAR[C[sel].rarity]?.color }}>{RAR[C[sel].rarity]?.nameTh}</span></span><div>{C[sel].rules || '—'}</div></div>
-                    : <div><b>{nm(me.board[pick.unit]?.id)}</b><div>{C[me.board[pick.unit]?.id]?.rules || '—'}</div>{me.board[pick.unit]?.item && <div className="text-slate-600">ติด: {nm(me.board[pick.unit].item)} — {C[me.board[pick.unit].item]?.rules}</div>}</div>}
-                  <div className="flex flex-col gap-1">
-                    {shown.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[11px] justify-center" onClick={() => doAct(o)} data-testid={`opt-${k}`}><EmoText text={optLabel(o, g)} size={11} /></button>)}
-                    {!shown.length && <span className="text-slate-500">{g.side !== 0 ? 'รอตาของเรา' : sel && simCard(sel)?.type === 'reaction' ? 'การ์ดตอบโต้ใช้เองตอนยูนิตเราจะถูกโจมตีตาย' : sel && (simCard(sel)?.cost ?? 0) > me.mana ? 'มานาไม่พอ' : g.follow ? 'คอมโบนี้ใช้ได้แค่การ์ดในปุ่มคอมโบ' : 'ตอนนี้ยังไม่มีเป้าหมายที่ใช้ได้'}</span>}
-                    {shown.length > 0 && <span className="text-[10px] text-slate-500">หรือลากการ์ดไปวางบนช่องที่กะพริบ</span>}
-                    <button type="button" className="px-btn !py-0.5 text-[10px] justify-center" onClick={() => setPick(null)}>ปิด</button>
-                  </div></>}
+            {/* combo follow-ups (a card granted another action) */}
+            {g.side === 0 && g.follow && !over && !detail && (
+              <div className="absolute bg-white/95 border-2 border-slate-900 rounded p-1.5 text-[11px] space-y-1" style={{ left: 718, top: 118, width: 236, zIndex: 50 }} data-testid="duel-follow">
+                <b>คอมโบ: ทำต่อได้อีก</b>
+                <div className="flex flex-col gap-1">{opts.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[11px] justify-center" onClick={() => doAct(o)}><EmoText text={`${o.kind === 'card' ? `${nm(o.id)} · ` : ''}${optLabel(o, g)}`} size={11} /></button>)}</div>
               </div>)}
+
+            {/* the card detail box */}
+            {detail && (() => {
+              const mineNow = g.side === 0 && !over && ((detail.what === 'hand' && sel === detail.id) || (detail.what === 'leader' && detail.s === 0 && pick?.leader) || (detail.what === 'unit' && detail.s === 0 && pick?.unit === detail.i))
+              const acts = mineNow ? (
+                <div className="space-y-1" data-testid="duel-detail">
+                  {shown.length ? <b className="text-[12px]">ทำอะไรได้ตอนนี้</b> : null}
+                  <div className="flex flex-col gap-1">{shown.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[12px] justify-center" onClick={() => doAct(o)} data-testid={`opt-${k}`}><EmoText text={optLabel(o, g)} size={12} /></button>)}</div>
+                  {!shown.length && <div className="text-[11px] text-slate-500">{detail.what !== 'unit' && simCard(detail.id)?.type === 'reaction' ? 'การ์ดตอบโต้ใช้เองตอนยูนิตเราจะถูกโจมตีตาย' : detail.what !== 'unit' && (simCard(detail.id)?.cost ?? 0) > me.mana ? 'มานาไม่พอ' : g.follow ? 'ตอนนี้ทำได้เฉพาะคอมโบ' : 'ตอนนี้ยังไม่มีเป้าหมายที่ใช้ได้'}</div>}
+                  {shown.length > 0 && <div className="text-[10px] text-slate-500">หรือปิดกล่องแล้วลากการ์ดไปวางบนช่องที่กะพริบ</div>}
+                </div>) : g.side !== 0 && detail.s === 0 && !over ? <div className="text-[11px] text-slate-500">รอตาของเราก่อนจึงจะใช้ได้</div> : null
+              return <DetailBox g={g} d={detail} foeName={foeName} onClose={() => setDetail(null)} onOpen={(d2) => setDetail(d2)} actions={acts} />
+            })()}
 
             {/* played card showcase, cards flying to a grave, round banner */}
             {fx.show && <div key={fx.show.n} className="absolute duel-show pointer-events-none" style={{ left: 480 - 45, top: 250 - 60, zIndex: 70 }}><DuelCard id={fx.show.id} size={90} /><div className="text-center"><Ink className="text-[11px]">{fx.show.side ? foeName : 'เรา'}ใช้</Ink></div></div>}
@@ -464,7 +534,7 @@ function Match({ setup, onExit, onDone }) {
               <div className="absolute inset-0 bg-black/60 grid place-items-center" style={{ zIndex: 90 }} onClick={() => setGraveOpen(null)} data-testid="grave-view">
                 <div className="bg-white rounded border-2 border-slate-900 p-2 max-w-[700px]" onClick={(e) => e.stopPropagation()}>
                   <b className="text-[13px]">สุสานของ{graveOpen ? foeName : 'เรา'} ({g.p[graveOpen].grave.length} ใบ)</b>
-                  <div className="flex flex-wrap gap-1 mt-1 max-h-[360px] overflow-y-auto">{g.p[graveOpen].grave.map((id, k) => <DuelCard key={k} id={id} size={58} />)}{!g.p[graveOpen].grave.length && <span className="text-[11px] text-slate-500">ยังว่าง</span>}</div>
+                  <div className="flex flex-wrap gap-1 mt-1 max-h-[360px] overflow-y-auto">{g.p[graveOpen].grave.map((id, k) => <DuelCard key={k} id={id} size={58} onClick={() => setDetail({ id, what: 'grave', s: graveOpen })} />)}{!g.p[graveOpen].grave.length && <span className="text-[11px] text-slate-500">ยังว่าง</span>}</div>
                   <button type="button" className="px-btn w-full justify-center !py-1 text-[11px] mt-1" onClick={() => setGraveOpen(null)}>ปิด</button>
                 </div>
               </div>)}
@@ -485,9 +555,9 @@ function Match({ setup, onExit, onDone }) {
   )
   return createPortal(table, document.body)
 }
-function QuestTag({ q, x, y, mine }) {
+function QuestTag({ q, x, y, mine, onClick }) {
   return (
-    <div className={`absolute rounded border px-1 py-0.5 text-[9px] leading-tight ${q ? 'bg-amber-100/95 border-amber-700 text-amber-950' : 'border-dashed border-white/25 text-white/45'}`} style={{ left: x, top: y, width: 108 }} title={q ? C[q.id]?.rules : 'ช่องเควส'}>
+    <div onClick={onClick} role={q ? 'button' : undefined} className={`${q ? 'cursor-pointer ' : ''}absolute rounded border px-1 py-0.5 text-[9px] leading-tight ${q ? 'bg-amber-100/95 border-amber-700 text-amber-950' : 'border-dashed border-white/25 text-white/45'}`} style={{ left: x, top: y, width: 108 }} title={q ? C[q.id]?.rules : 'ช่องเควส'}>
       {q ? <EmoText text={`📜 ${nm(q.id)} ${q.progress ?? 0}/${simCard(q.id)?.spec?.n ?? 2}`} size={9} /> : <EmoText text={`📜 ช่องเควส${mine ? 'ของเรา' : 'ของเขา'}`} size={9} />}
     </div>
   )
