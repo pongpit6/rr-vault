@@ -18,7 +18,7 @@ const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** paths matched per level ('*' = any key) */
 export const SUM = ['fiat', 'gold']
-export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*']
+export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*', 'farm.herb.inv.*', 'farm.pond.pts']
 const hit = (list, path) => list.some((p) => { const a = p.split('.'), b = path.split('.'); return a.length === b.length && a.every((x, i) => x === '*' || x === b[i]) })
 
 function merge3(base, local, remote, path, localNewer) {

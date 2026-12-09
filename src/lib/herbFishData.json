@@ -1,0 +1,1801 @@
+{
+"source": "LifeQuest_Herb_Fish_Catalog_100 (Work, 9 Dec 2026)",
+"herbs": [
+{
+"id": "h_mentha_spicata",
+"name": "สเปียร์มินต์",
+"sci": "Mentha spicata",
+"rarity": "common",
+"hours": 24,
+"mat": "กิ่งปักชำ",
+"buy": 7,
+"sell": 3,
+"eff": "win",
+"fact": "สเปียร์มินต์มีใบสีเขียวอ่อน เส้นใบเด่นและขอบใบจัก มักใช้ใบที่มีกลิ่นหอมเป็นเครื่องปรุงและแต่งกลิ่นเครื่องดื่ม",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/4/9/4946"
+}
+]
+},
+{
+"id": "h_persicaria_odorata",
+"name": "ผักแพว",
+"sci": "Persicaria odorata",
+"rarity": "common",
+"hours": 26,
+"mat": "กิ่งปักชำ",
+"buy": 7,
+"sell": 3,
+"eff": "tough",
+"fact": "ผักแพวมีใบเรียวแหลม บางใบเห็นปื้นสีแดงเข้มบนแผ่นใบ กลิ่นใบชัดจนใช้แต่งกลิ่นลักซาในบางพื้นที่",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/2/3207"
+}
+]
+},
+{
+"id": "h_allium_fistulosum",
+"name": "ต้นหอม",
+"sci": "Allium fistulosum",
+"rarity": "common",
+"hours": 28,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "fast",
+"fact": "ต้นหอมชนิดนี้มีใบกลวงเป็นท่อเรียวยาว สีเขียวอมฟ้า โคนต้นไม่สร้างหัวกลมใหญ่แบบหอมหัวใหญ่",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/4/9/4944"
+}
+]
+},
+{
+"id": "h_ocimum_tenuiflorum",
+"name": "กะเพรา",
+"sci": "Ocimum tenuiflorum",
+"rarity": "common",
+"hours": 30,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "proc",
+"fact": "ใบกะเพรามีขนนุ่มและขอบจักตื้น ดอกเล็ก ๆ ออกเป็นกลุ่มตามช่อยาว ลักษณะใบช่วยสังเกตแยกจากโหระพาที่มักมีใบเรียบเป็นมัน",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/2/2275"
+}
+]
+},
+{
+"id": "h_ocimum_basilicum",
+"name": "โหระพา",
+"sci": "Ocimum basilicum",
+"rarity": "common",
+"hours": 32,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "proc",
+"fact": "โหระพาไทยเป็นกลุ่มพันธุ์ของเบซิล ใบเรียบเป็นมันและมักมีเส้นใบอมม่วง เป็นสมุนไพรแต่งกลิ่นที่ใช้ในครัวไทยและเพื่อนบ้าน",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/6/6/6695"
+}
+]
+},
+{
+"id": "h_coriandrum_sativum",
+"name": "ผักชี",
+"sci": "Coriandrum sativum",
+"rarity": "common",
+"hours": 34,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "magic",
+"fact": "ผักชีต้นเดียวมีใบสองลักษณะ ใบล่างแฉกกว้าง ส่วนใบช่วงบนแตกละเอียดคล้ายลูกไม้ และผลแห้งก็ใช้เป็นเครื่องเทศได้",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/5/9/5944"
+}
+]
+},
+{
+"id": "h_cymbopogon_citratus",
+"name": "ตะไคร้",
+"sci": "Cymbopogon citratus",
+"rarity": "common",
+"hours": 36,
+"mat": "หน่อแยกกอ",
+"buy": 7,
+"sell": 3,
+"eff": "fast",
+"fact": "ตะไคร้เป็นหญ้าที่แตกกอ ใบยาวเรียว เมื่อขยี้ใบจะได้กลิ่นคล้ายมะนาว กลิ่นนี้เป็นเหตุให้มีชื่อสามัญว่า lemongrass",
+"refs": [
+{
+"t": "Kew",
+"u": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A396896-1/general-information"
+}
+]
+},
+{
+"id": "h_centella_asiatica",
+"name": "บัวบก",
+"sci": "Centella asiatica",
+"rarity": "common",
+"hours": 38,
+"mat": "ไหลติดราก",
+"buy": 7,
+"sell": 3,
+"eff": "magic",
+"fact": "บัวบกเลื้อยไปตามพื้นและพบได้ในที่ชื้น ใบมีก้านยาว แผ่นใบคล้ายไตหรือเมล็ดถั่ว และขอบใบหยักมน",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/5/3/5347"
+}
+]
+},
+{
+"id": "h_allium_tuberosum",
+"name": "กุยช่าย",
+"sci": "Allium tuberosum",
+"rarity": "common",
+"hours": 40,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "tough",
+"fact": "กุยช่ายใบแบนและยาว แตกเป็นกอ ดอกสีขาวออกเป็นช่อ ชื่อ garlic chives สื่อถึงกลิ่นคล้ายกระเทียมของใบ",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/4/9/4947"
+}
+]
+},
+{
+"id": "h_houttuynia_cordata",
+"name": "พลูคาว",
+"sci": "Houttuynia cordata",
+"rarity": "common",
+"hours": 42,
+"mat": "กิ่งปักชำ",
+"buy": 7,
+"sell": 3,
+"eff": "fast",
+"fact": "พลูคาวมีใบรูปหัวใจ ใบเรียงสลับและมีกลิ่นเฉพาะเมื่อขยี้ ชื่อ fishwort ในภาษาอังกฤษก็อ้างถึงกลิ่นนี้",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/1/2112"
+}
+]
+},
+{
+"id": "h_eryngium_foetidum",
+"name": "ผักชีฝรั่ง",
+"sci": "Eryngium foetidum",
+"rarity": "common",
+"hours": 44,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "power",
+"fact": "ผักชีฝรั่งมีใบยาวขอบจักออกเป็นกระจุกใกล้พื้น กลิ่นคล้ายผักชี แม้ใบจะมีรูปร่างต่างกันอย่างเห็นได้ชัด",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/4/8/4850"
+}
+]
+},
+{
+"id": "h_anethum_graveolens",
+"name": "ผักชีลาว",
+"sci": "Anethum graveolens",
+"rarity": "common",
+"hours": 46,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "win",
+"fact": "ใบผักชีลาวแบ่งเป็นเส้นละเอียด ดอกเล็กสีเหลืองออกเป็นช่อแบบซี่ร่ม ทั้งใบและผลแห้งมีกลิ่นที่ใช้แต่งอาหาร",
+"refs": [
+{
+"t": "Kew",
+"u": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A837530-1/general-information"
+}
+]
+},
+{
+"id": "h_zingiber_officinale",
+"name": "ขิง",
+"sci": "Zingiber officinale",
+"rarity": "common",
+"hours": 48,
+"mat": "เหง้า",
+"buy": 7,
+"sell": 3,
+"eff": "win",
+"fact": "ส่วนที่เราเรียกว่าหัวขิงคือเหง้า ซึ่งเป็นลำต้นใต้ดิน ส่วนที่เห็นตั้งขึ้นเหนือดินเป็นกาบใบซ้อนกันจนดูคล้ายลำต้น",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/5/2573"
+}
+]
+},
+{
+"id": "h_pandanus_amaryllifolius",
+"name": "เตยหอม",
+"sci": "Pandanus amaryllifolius",
+"rarity": "common",
+"hours": 50,
+"mat": "หน่อแยกกอ",
+"buy": 7,
+"sell": 3,
+"eff": "fast",
+"fact": "เตยหอมมีใบยาวเป็นแถบเรียงเวียนรอบลำต้น ใบที่มีกลิ่นเป็นส่วนที่ใช้แต่งกลิ่นข้าว ขนม และเครื่องดื่ม",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/2/2299"
+}
+]
+},
+{
+"id": "h_allium_schoenoprasum",
+"name": "ไชฟ์",
+"sci": "Allium schoenoprasum",
+"rarity": "common",
+"hours": 52,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "magic",
+"fact": "ไชฟ์มีใบเรียวกลวงและช่อดอกกลมสีม่วง จุดสังเกตเมื่อเทียบกับกุยช่ายคือใบกุยช่ายแบนและดอกมักออกสีขาว",
+"refs": [
+{
+"t": "NC State",
+"u": "https://plants.ces.ncsu.edu/plants/allium-schoenoprasum/"
+}
+]
+},
+{
+"id": "h_petroselinum_crispum",
+"name": "พาร์สลีย์",
+"sci": "Petroselinum crispum",
+"rarity": "common",
+"hours": 54,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "tough",
+"fact": "พาร์สลีย์มีทั้งกลุ่มใบหยิกและกลุ่มใบแบน ใบที่เห็นต่างรูปในร้านค้าจึงอาจอยู่ในพืชชนิดเดียวกัน",
+"refs": [
+{
+"t": "NC State",
+"u": "https://plants.ces.ncsu.edu/plants/petroselinum-crispum/"
+}
+]
+},
+{
+"id": "h_allium_sativum",
+"name": "กระเทียม",
+"sci": "Allium sativum",
+"rarity": "common",
+"hours": 56,
+"mat": "กลีบพันธุ์",
+"buy": 7,
+"sell": 3,
+"eff": "proc",
+"fact": "หัวกระเทียมใต้ดินประกอบด้วยกลีบหลายกลีบที่ถูกหุ้มอยู่ด้วยกัน เมื่อนำกลีบไปปลูกก็ใช้ขยายพันธุ์ได้",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/5/3522"
+}
+]
+},
+{
+"id": "h_allium_cepa",
+"name": "หอมหัวใหญ่",
+"sci": "Allium cepa",
+"rarity": "common",
+"hours": 58,
+"mat": "เมล็ด",
+"buy": 7,
+"sell": 3,
+"eff": "power",
+"fact": "หัวหอมเป็นส่วนสะสมอาหารที่เกิดจากโคนใบอวบซ้อนเป็นชั้น ส่วนใบสีเขียวเหนือดินจะขึ้นเป็นกระจุก",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/5/9/5931"
+}
+]
+},
+{
+"id": "h_clitoria_ternatea",
+"name": "อัญชัน",
+"sci": "Clitoria ternatea",
+"rarity": "uncommon",
+"hours": 60,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "proc",
+"fact": "อัญชันเป็นไม้เลื้อยวงศ์ถั่ว ใบหนึ่งใบประกอบด้วยใบย่อยหลายใบ ดอกมีรูปทรงแบบดอกถั่วและพันธุ์ดอกสีน้ำเงินใช้ให้สีในอาหารได้",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/1/3/1372"
+}
+]
+},
+{
+"id": "h_curcuma_longa",
+"name": "ขมิ้นชัน",
+"sci": "Curcuma longa",
+"rarity": "uncommon",
+"hours": 63,
+"mat": "เหง้า",
+"buy": 12,
+"sell": 5,
+"eff": "tough",
+"fact": "เหง้าขมิ้นมีเนื้อสีเหลืองส้มจากสารสีเคอร์คูมิน เป็นส่วนของพืชที่ใช้แต่งกลิ่นและสีในอาหารหลายแบบ",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/1/9/1904"
+}
+]
+},
+{
+"id": "h_piper_sarmentosum",
+"name": "ชะพลู",
+"sci": "Piper sarmentosum",
+"rarity": "uncommon",
+"hours": 66,
+"mat": "กิ่งปักชำ",
+"buy": 12,
+"sell": 5,
+"eff": "proc",
+"fact": "ชะพลูเป็นพืชเลื้อยที่ชอบอากาศชื้นและกึ่งร่ม ใบเป็นรูปหัวใจและมีกลิ่น คนเอเชียตะวันออกเฉียงใต้ใช้ใบเป็นผักและเครื่องห่ออาหาร",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/3/2342"
+}
+]
+},
+{
+"id": "h_hibiscus_sabdariffa",
+"name": "กระเจี๊ยบแดง",
+"sci": "Hibiscus sabdariffa",
+"rarity": "uncommon",
+"hours": 69,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "tough",
+"fact": "ส่วนสีแดงอวบที่นำมาแปรรูปเป็นเครื่องดื่มกระเจี๊ยบคือกลีบเลี้ยง กลีบเลี้ยงจะขยายและหุ้มผลหลังดอกบาน",
+"refs": [
+{
+"t": "Flora of Thailand",
+"u": "https://botany.dnp.go.th/eflora/floraSpecies.html?tdcode=07069"
+},
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/0/2096"
+}
+]
+},
+{
+"id": "h_mentha_x_piperita",
+"name": "เปปเปอร์มินต์",
+"sci": "Mentha × piperita",
+"rarity": "uncommon",
+"hours": 72,
+"mat": "กิ่งปักชำ",
+"buy": 12,
+"sell": 5,
+"eff": "fast",
+"fact": "เครื่องหมาย × ในชื่อวิทยาศาสตร์บอกว่าเปปเปอร์มินต์เป็นลูกผสม พืชชนิดนี้เกิดจากมินต์น้ำกับสเปียร์มินต์ และใบเป็นส่วนที่ใช้แต่งกลิ่น",
+"refs": [
+{
+"t": "Kew",
+"u": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A450969-1/general-information"
+}
+]
+},
+{
+"id": "h_origanum_vulgare",
+"name": "ออริกาโน",
+"sci": "Origanum vulgare",
+"rarity": "uncommon",
+"hours": 75,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "tough",
+"fact": "ออริกาโนเป็นไม้พุ่มเนื้อแข็งที่กิ่งทอดแผ่ ใบมีกลิ่นหอมและใช้แต่งอาหารได้ทั้งแบบสดและแห้ง",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/5/1/5191"
+}
+]
+},
+{
+"id": "h_thymus_vulgaris",
+"name": "ไทม์",
+"sci": "Thymus vulgaris",
+"rarity": "uncommon",
+"hours": 78,
+"mat": "กิ่งปักชำ",
+"buy": 12,
+"sell": 5,
+"eff": "proc",
+"fact": "ไทม์มีใบเล็กมาก ออกเป็นคู่ตามกิ่ง และใบยาวเพียงไม่กี่มิลลิเมตร กลิ่นของใบทำให้ใช้ปรุงอาหารได้แม้ใบมีขนาดเล็ก",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/5/3/5393"
+}
+]
+},
+{
+"id": "h_melissa_officinalis",
+"name": "เลมอนบาล์ม",
+"sci": "Melissa officinalis",
+"rarity": "uncommon",
+"hours": 81,
+"mat": "กิ่งปักชำ",
+"buy": 12,
+"sell": 5,
+"eff": "power",
+"fact": "เลมอนบาล์มมีใบรูปไข่กว้าง ขอบหยักมน ใบเมื่อขยี้มีกลิ่นคล้ายมะนาว แม้พืชชนิดนี้อยู่ในวงศ์เดียวกับมินต์",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/3/3327"
+}
+]
+},
+{
+"id": "h_origanum_majorana",
+"name": "มาร์จอแรม",
+"sci": "Origanum majorana",
+"rarity": "uncommon",
+"hours": 84,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "magic",
+"fact": "มาร์จอแรมมีใบรูปไข่ออกเป็นคู่ตามลำต้น เป็นญาติใกล้ชิดของออริกาโนในสกุล Origanum แต่เป็นคนละชนิด",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/8/0/8004"
+}
+]
+},
+{
+"id": "h_matricaria_chamomilla",
+"name": "คาโมมายล์เยอรมัน",
+"sci": "Matricaria chamomilla",
+"rarity": "uncommon",
+"hours": 87,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "magic",
+"fact": "คาโมมายล์เยอรมันเป็นพืชอายุปีเดียว ใบแตกเป็นเส้นฝอย ช่อดอกมีขอบขาวและกลางเหลือง มีกลิ่นหอม",
+"refs": [
+{
+"t": "NC State",
+"u": "https://plants.ces.ncsu.edu/plants/matricaria-chamomilla/"
+}
+]
+},
+{
+"id": "h_salvia_rosmarinus",
+"name": "โรสแมรี",
+"sci": "Salvia rosmarinus",
+"rarity": "uncommon",
+"hours": 90,
+"mat": "กิ่งปักชำ",
+"buy": 12,
+"sell": 5,
+"eff": "win",
+"fact": "โรสแมรีเป็นไม้พุ่มใบแคบคล้ายเข็มและมีกลิ่นชัด ชื่อวิทยาศาสตร์ที่ใช้อยู่คือ Salvia rosmarinus แม้บางแห่งยังใช้ชื่อเดิม Rosmarinus officinalis",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/3/3338"
+}
+]
+},
+{
+"id": "h_chamaemelum_nobile",
+"name": "คาโมมายล์โรมัน",
+"sci": "Chamaemelum nobile",
+"rarity": "uncommon",
+"hours": 93,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "power",
+"fact": "คาโมมายล์โรมันมีทรงทอดแผ่และมีกลิ่นคล้ายแอปเปิล ชื่อสกุล Chamaemelum มาจากคำกรีกที่สื่อถึงแอปเปิลบนพื้น",
+"refs": [
+{
+"t": "Kew",
+"u": "https://www.kew.org/plants/chamomile"
+}
+]
+},
+{
+"id": "h_salvia_officinalis",
+"name": "เสจ",
+"sci": "Salvia officinalis",
+"rarity": "uncommon",
+"hours": 96,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "fast",
+"fact": "เสจมีใบออกตรงข้ามเป็นคู่ แผ่นใบค่อนข้างยาวและมีกลิ่น เป็นไม้พุ่มที่ใช้ใบแต่งกลิ่นอาหาร",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/4/6/4664"
+}
+]
+},
+{
+"id": "h_foeniculum_vulgare",
+"name": "เฟนเนล",
+"sci": "Foeniculum vulgare",
+"rarity": "uncommon",
+"hours": 99,
+"mat": "เมล็ด",
+"buy": 12,
+"sell": 5,
+"eff": "proc",
+"fact": "เฟนเนลมีใบแตกละเอียด ดอกออกเป็นช่อซี่ร่ม ส่วนที่ครัวเรียกว่าเมล็ดเฟนเนลมีกลิ่นหอมและใช้แต่งกลิ่นขนมหรือขนมปัง",
+"refs": [
+{
+"t": "NC State",
+"u": "https://plants.ces.ncsu.edu/plants/foeniculum-vulgare/"
+}
+]
+},
+{
+"id": "h_boesenbergia_rotunda",
+"name": "กระชาย",
+"sci": "Boesenbergia rotunda",
+"rarity": "uncommon",
+"hours": 102,
+"mat": "เหง้า",
+"buy": 12,
+"sell": 5,
+"eff": "power",
+"fact": "กระชายแตกส่วนสะสมอาหารเรียวยาวออกจากบริเวณเหง้า รูปทรงที่คล้ายนิ้วเป็นที่มาของชื่อภาษาอังกฤษ fingerroot",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/4/8/4849"
+}
+]
+},
+{
+"id": "h_kaempferia_galanga",
+"name": "เปราะหอม",
+"sci": "Kaempferia galanga",
+"rarity": "uncommon",
+"hours": 105,
+"mat": "เหง้า",
+"buy": 12,
+"sell": 5,
+"eff": "magic",
+"fact": "เปราะหอมแผ่ใบกว้างค่อนข้างแนบพื้น ดอกอยู่ใกล้โคนต้นและส่วนใต้ดินเป็นเหง้าที่มีกลิ่น",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/2/1/2164"
+}
+]
+},
+{
+"id": "h_alpinia_galanga",
+"name": "ข่า",
+"sci": "Alpinia galanga",
+"rarity": "rare",
+"hours": 108,
+"mat": "เหง้า",
+"buy": 20,
+"sell": 8,
+"eff": "power",
+"fact": "ข่าเป็นพืชล้มลุกขนาดใหญ่ในวงศ์ขิง ใบยาวเป็นมัน เหง้ามีกลิ่นและรสเผ็ดฉุน จึงใช้เป็นเครื่องปรุงในอาหารเอเชียตะวันออกเฉียงใต้",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/1/6/1644"
+}
+]
+},
+{
+"id": "h_cuminum_cyminum",
+"name": "คูมิน (ยี่หร่าเครื่องเทศ)",
+"sci": "Cuminum cyminum",
+"rarity": "rare",
+"hours": 112,
+"mat": "เมล็ด",
+"buy": 20,
+"sell": 8,
+"eff": "tough",
+"fact": "เครื่องเทศคูมินมีชื่อจากผลแห้งของพืชชนิดนี้ ผลแต่ละชิ้นเรียวยาวและมักเรียกกันว่าเมล็ดคูมินในครัว",
+"refs": [
+{
+"t": "Kew",
+"u": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A840882-1/general-information"
+}
+]
+},
+{
+"id": "h_carum_carvi",
+"name": "คาราเวย์",
+"sci": "Carum carvi",
+"rarity": "rare",
+"hours": 116,
+"mat": "เมล็ด",
+"buy": 20,
+"sell": 8,
+"eff": "magic",
+"fact": "คาราเวย์เป็นพืชวงศ์ผักชี ดอกเล็กสีขาวหรืออมชมพูรวมกันเป็นช่อซี่ร่ม ผลแห้งเป็นเครื่องเทศที่คนทั่วไปเรียกว่าเมล็ดคาราเวย์",
+"refs": [
+{
+"t": "Kew",
+"u": "https://powo.science.kew.org/taxon/839677-1/general-information"
+}
+]
+},
+{
+"id": "h_trigonella_foenum_graecum",
+"name": "เฟนูกรีก",
+"sci": "Trigonella foenum-graecum",
+"rarity": "rare",
+"hours": 120,
+"mat": "เมล็ด",
+"buy": 20,
+"sell": 8,
+"eff": "power",
+"fact": "เฟนูกรีกเป็นพืชวงศ์ถั่ว ใบประกอบด้วยใบย่อยสามใบและมีผลเป็นฝัก เมล็ดจากฝักใช้เป็นเครื่องเทศ",
+"refs": [
+{
+"t": "NC State",
+"u": "https://plants.ces.ncsu.edu/plants/trigonella-foenum-graecum/"
+}
+]
+},
+{
+"id": "h_nigella_sativa",
+"name": "เทียนดำ",
+"sci": "Nigella sativa",
+"rarity": "rare",
+"hours": 124,
+"mat": "เมล็ด",
+"buy": 20,
+"sell": 8,
+"eff": "win",
+"fact": "เทียนดำเป็นพืชล้มลุกตั้งตรง ส่วนที่ใช้เป็นเครื่องเทศคือเมล็ดสีดำที่อยู่ในผลแห้ง ชื่อ black cumin ในบางพื้นที่อาจทำให้สับสนกับคูมินอีกชนิด",
+"refs": [
+{
+"t": "Kew",
+"u": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A711687-1/general-information"
+}
+]
+},
+{
+"id": "h_pimpinella_anisum",
+"name": "แอนิส",
+"sci": "Pimpinella anisum",
+"rarity": "rare",
+"hours": 128,
+"mat": "เมล็ด",
+"buy": 20,
+"sell": 8,
+"eff": "fast",
+"fact": "แอนิสเป็นพืชลำต้นตั้ง ใบส่วนบนแตกละเอียดและดอกออกเป็นช่อซี่ร่ม ส่วนที่ใช้แต่งกลิ่นมักเรียกว่าเมล็ด แต่เป็นผลแห้งขนาดเล็ก",
+"refs": [
+{
+"t": "NC State",
+"u": "https://plants.ces.ncsu.edu/plants/pimpinella-anisum/common-name/common-anise/"
+}
+]
+},
+{
+"id": "h_citrus_hystrix",
+"name": "มะกรูด",
+"sci": "Citrus hystrix",
+"rarity": "rare",
+"hours": 132,
+"mat": "ต้นกล้า",
+"buy": 20,
+"sell": 8,
+"eff": "win",
+"fact": "ลักษณะเหมือนใบมะกรูดสองใบต่อกันเกิดจากแผ่นใบและก้านใบที่แผ่เป็นปีกกว้าง ผิวผลขรุขระและมีกลิ่นเฉพาะ",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/6/3670"
+}
+]
+},
+{
+"id": "h_lavandula_angustifolia",
+"name": "ลาเวนเดอร์อังกฤษ",
+"sci": "Lavandula angustifolia",
+"rarity": "rare",
+"hours": 136,
+"mat": "กิ่งปักชำ",
+"buy": 20,
+"sell": 8,
+"eff": "win",
+"fact": "ลาเวนเดอร์อังกฤษมีใบแคบสีเงินอมเทา และช่อดอกมีกลิ่นหอม ใบบนกิ่งที่ออกดอกมักอยู่ห่างกันกว่าบริเวณกิ่งที่มีแต่ใบ",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/6/2/6295"
+}
+]
+},
+{
+"id": "h_piper_nigrum",
+"name": "พริกไทย",
+"sci": "Piper nigrum",
+"rarity": "rare",
+"hours": 140,
+"mat": "กิ่งปักชำ",
+"buy": 20,
+"sell": 8,
+"eff": "fast",
+"fact": "พริกไทยเป็นไม้เถาและติดผลเป็นช่อยาว พริกไทยดำตากทั้งผล ส่วนพริกไทยขาวผ่านการนำเปลือกผลออก จึงได้เครื่องเทศต่างสีจากพืชชนิดเดียวกัน",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/5/2/5262"
+}
+]
+},
+{
+"id": "h_elettaria_cardamomum",
+"name": "กระวานเขียว",
+"sci": "Elettaria cardamomum",
+"rarity": "rare",
+"hours": 144,
+"mat": "หน่อแยกกอ",
+"buy": 20,
+"sell": 8,
+"eff": "win",
+"fact": "กระวานเขียวอยู่ในวงศ์ขิง ใบยาวอยู่บนลำต้นเทียม เครื่องเทศมาจากเมล็ดหอมที่อยู่ในผลแบบแคปซูล",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/8/6/8648"
+}
+]
+},
+{
+"id": "h_etlingera_elatior",
+"name": "ดาหลา",
+"sci": "Etlingera elatior",
+"rarity": "epic",
+"hours": 148,
+"mat": "เหง้า",
+"buy": 30,
+"sell": 12,
+"eff": "win",
+"fact": "ดาหลาเป็นพืชวงศ์ขิงที่มีใบใหญ่คล้ายใบกล้วย ช่อดอกมีกาบเด่นซ้อนกันคล้ายคบเพลิง และดอกตูมใช้แต่งกลิ่นอาหารในภูมิภาคได้",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/1/9/1991"
+}
+]
+},
+{
+"id": "h_laurus_nobilis",
+"name": "เบย์ลอเรล",
+"sci": "Laurus nobilis",
+"rarity": "epic",
+"hours": 152,
+"mat": "ต้นกล้า",
+"buy": 30,
+"sell": 12,
+"eff": "fast",
+"fact": "เบย์ลอเรลเป็นไม้เขียวตลอดปี ใบที่มีกลิ่นเป็นที่มาของเบย์ลีฟในครัว ดอกเพศผู้และดอกเพศเมียอยู่คนละต้น",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/FloraFaunaWeb/Flora/4/3/4369"
+}
+]
+},
+{
+"id": "h_syzygium_aromaticum",
+"name": "กานพลู",
+"sci": "Syzygium aromaticum",
+"rarity": "epic",
+"hours": 156,
+"mat": "ต้นกล้า",
+"buy": 30,
+"sell": 12,
+"eff": "magic",
+"fact": "กานพลูในครัวคือดอกตูมที่เก็บมาทำให้แห้ง ส่วนหัวกลมคือกลีบดอกที่ยังหุ้มกันอยู่ และส่วนก้านคือฐานดอกที่ยาวลงมา",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/1/3154"
+}
+]
+},
+{
+"id": "h_cinnamomum_verum",
+"name": "อบเชยซีลอน",
+"sci": "Cinnamomum verum",
+"rarity": "epic",
+"hours": 160,
+"mat": "ต้นกล้า",
+"buy": 30,
+"sell": 12,
+"eff": "tough",
+"fact": "อบเชยซีลอนเป็นไม้ต้นที่ให้เครื่องเทศจากเปลือกชั้นใน เมื่อเปลือกแห้งจะม้วนเป็นแท่งซ้อนหลายชั้น",
+"refs": [
+{
+"t": "Kew",
+"u": "https://www.kew.org/plants/cinnamon"
+}
+]
+},
+{
+"id": "h_illicium_verum",
+"name": "โป๊ยกั๊ก",
+"sci": "Illicium verum",
+"rarity": "epic",
+"hours": 164,
+"mat": "ต้นกล้า",
+"buy": 30,
+"sell": 12,
+"eff": "proc",
+"fact": "โป๊ยกั๊กเป็นไม้พุ่มหรือไม้ต้นเขียวตลอดปี ผลประกอบหลายส่วนเรียงรอบจุดกลางเป็นรูปดาว ต่างจากแอนิสที่ให้ผลเล็กเป็นชิ้นเดี่ยว",
+"refs": [
+{
+"t": "แหล่งอ้างอิง",
+"u": "https://www.rhs.org.uk/plants/9143/illicium-verum/details"
+}
+]
+},
+{
+"id": "h_myristica_fragrans",
+"name": "จันทน์เทศ",
+"sci": "Myristica fragrans",
+"rarity": "epic",
+"hours": 168,
+"mat": "ต้นกล้า",
+"buy": 30,
+"sell": 12,
+"eff": "power",
+"fact": "ผลจันทน์เทศเมื่อแก่จะแยกออกให้เห็นเยื่อหุ้มเมล็ดสีแดง เยื่อหุ้มคือดอกจันทน์หรือ mace ส่วนเมล็ดด้านในคือ nutmeg",
+"refs": [
+{
+"t": "NParks",
+"u": "https://www.nparks.gov.sg/florafaunaweb/flora/3/0/3037"
+}
+]
+}
+],
+"fish": [
+{
+"id": "f_rasbora_borapetensis",
+"name": "ปลาซิวหางแดง",
+"sci": "Rasbora borapetensis",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มน้ำโขง เจ้าพระยา แม่กลอง และตอนเหนือของคาบสมุทรมลายู",
+"life": "อยู่ในหนอง บ่อ และลำธารไหลเอื่อย มีแถบเข้มยาวพาดด้านข้างลำตัว",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=418&genusname=Rasbora&speciesname=borapetensis"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_barbonymus_gonionotus",
+"name": "ปลาตะเพียนขาว",
+"sci": "Barbonymus gonionotus",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มน้ำโขง เจ้าพระยา คาบสมุทรมลายู สุมาตรา และชวา",
+"life": "พบในแม่น้ำและพื้นที่น้ำท่วมตามฤดู ลำตัวแบนข้างและเกล็ดสีเงิน บางตัวเหลือบสีทอง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=418&genusname=Barbonymus&speciesname=gonionotus"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_trichopodus_trichopterus",
+"name": "ปลากระดี่หม้อ",
+"sci": "Trichopodus trichopterus",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ลุ่มน้ำโขงและพื้นที่อื่นในเอเชียตะวันออกเฉียงใต้",
+"life": "อยู่ในหนองและคลองน้ำตื้นที่มีพืชน้ำมาก มีจุดเข้มหนึ่งจุดกลางตัวและอีกจุดที่โคนหาง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.se/FieldGuide/FieldGuideSummary.php?GenusName=Trichopodus&SpeciesName=trichopterus&pda=1&sps="
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_trichopodus_pectoralis",
+"name": "ปลาสลิด",
+"sci": "Trichopodus pectoralis",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ลุ่มน้ำโขงและเจ้าพระยา รวมไทย ลาว กัมพูชา และเวียดนาม",
+"life": "ชอบน้ำตื้นนิ่งหรือไหลเอื่อยที่มีพืชน้ำหนาแน่น ลายพาดบนลำตัวเป็นที่มาของชื่ออังกฤษ snakeskin gourami",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=144&genusname=Trichopodus&speciesname=pectoralis"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_channa_striata",
+"name": "ปลาช่อน",
+"sci": "Channa striata",
+"rarity": "rare",
+"sell": 12,
+"range": "เอเชียใต้ถึงเอเชียตะวันออกเฉียงใต้ และจีนตอนใต้",
+"life": "ชอบแหล่งน้ำราบลุ่มที่น้ำนิ่งและค่อนข้างขุ่น มีหัวแบนกว้างคล้ายงูและลำตัวยาว",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/FieldGuide/FieldGuideSummary.php?c_code=764&genusname=Channa&speciesname=striata"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_betta_splendens",
+"name": "ปลากัดไทย",
+"sci": "Betta splendens",
+"rarity": "epic",
+"sell": 18,
+"range": "ลุ่มน้ำโขงและแหล่งน้ำราบลุ่มในไทย",
+"life": "อยู่ตามนาข้าว คลอง และแอ่งน้ำท่วมขัง ขึ้นมาฮุบอากาศได้และก่อหวอดที่ผิวน้ำในช่วงสืบพันธุ์",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=214&genusname=Betta&speciesname=splendens"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_anabas_testudineus",
+"name": "ปลาหมอไทย",
+"sci": "Anabas testudineus",
+"rarity": "common",
+"sell": 4,
+"range": "เอเชียใต้และเอเชียตะวันออกเฉียงใต้ รวมประเทศไทย",
+"life": "พบตามแหล่งน้ำตื้นและพื้นที่ชุ่มน้ำ มีอวัยวะช่วยหายใจอากาศ จึงอยู่ในน้ำที่ออกซิเจนต่ำได้ดี",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=608&genusname=Anabas&speciesname=testudineus"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_clarias_macrocephalus",
+"name": "ปลาดุกอุย",
+"sci": "Clarias macrocephalus",
+"rarity": "rare",
+"sell": 12,
+"range": "ที่ราบลุ่มตั้งแต่ไทยถึงเวียดนาม",
+"life": "พบตามพื้นที่ชุ่มน้ำ แม่น้ำ และนาข้าว ส่วนกระดูกท้ายทอยสั้นและโค้งมน เป็นจุดสังเกตเมื่อเทียบกับปลาดุกบางชนิด",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=764&genusname=Clarias&speciesname=macrocephalus"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_pristolepis_fasciata",
+"name": "ปลาหมอช้างเหยียบ",
+"sci": "Pristolepis fasciata",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มน้ำโขง เจ้าพระยา คาบสมุทรมลายู สุมาตรา และบอร์เนียว",
+"life": "ชอบซ่อนตามพืชริมน้ำบริเวณน้ำนิ่งหรือไหลช้า ลำตัวแบนข้างสีน้ำตาลมีแถบเข้มพาดแนวตั้ง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=360&genusname=Pristolepis&speciesname=fasciata"
+},
+{
+"t": "TH-BIF",
+"u": "https://thbif.onep.go.th/taxons/detail/33748"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_trichopsis_vittata",
+"name": "ปลากริมควาย",
+"sci": "Trichopsis vittata",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ไทยถึงเวียดนาม รวมสุมาตรา บอร์เนียว และชวา",
+"life": "อยู่ในน้ำตื้นที่มีพืชน้ำมาก ทำเสียงคล้ายเสียงร้องสั้น ๆ จากการเคลื่อนไหวของส่วนครีบอก",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=360&genusname=Trichopsis&speciesname=vittata"
+},
+{
+"t": "TH-BIF",
+"u": "https://thbif.onep.go.th/taxons/detail/41271"
+},
+{
+"t": "บทความวิจัย",
+"u": "https://pubmed.ncbi.nlm.nih.gov/1537046/"
+}
+],
+"zone": "นาข้าวและหนองเอเชีย"
+},
+{
+"id": "f_danio_rerio",
+"name": "ปลาม้าลาย",
+"sci": "Danio rerio",
+"rarity": "common",
+"sell": 4,
+"range": "ปากีสถาน อินเดีย บังกลาเทศ เนปาล และเมียนมา",
+"life": "พบได้ทั้งลำธาร คูน้ำ และนาข้าว กินตัวอ่อนแมลงและสัตว์น้ำจิ๋ว ลายเข้มตามยาวพาดไปถึงครีบหาง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=840&genusname=Danio&speciesname=rerio"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_devario_malabaricus",
+"name": "มาลาบาร์ดานิโอ",
+"sci": "Devario malabaricus",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ชายฝั่งตะวันตกของอินเดียและศรีลังกา",
+"life": "เป็นปลาน้ำจืดที่พบในลำธาร มีลายตามแนวยาวของลำตัวและมีขนาดใหญ่กว่าปลาม้าลายทั่วไป",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=144&genusname=Devario&speciesname=malabaricus"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_epalzeorhynchos_bicolor",
+"name": "ปลาทรงเครื่อง",
+"sci": "Epalzeorhynchos bicolor",
+"rarity": "epic",
+"sell": 18,
+"range": "ลุ่มน้ำเจ้าพระยา ประเทศไทย",
+"life": "อยู่ตามแม่น้ำสายหลักและเขตน้ำท่วมถึง กินทั้งพืชและสัตว์เล็กตามพื้นท้องน้ำ ลำตัวเข้มตัดกับครีบหางแดง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=764&genusname=Epalzeorhynchos&speciesname=bicolor"
+},
+{
+"t": "TH-BIF",
+"u": "https://thbif.onep.go.th/taxons/taxon_detail/Epalzeorhynchos%20bicolor"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_pangasianodon_hypophthalmus",
+"name": "ปลาสวาย",
+"sci": "Pangasianodon hypophthalmus",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มน้ำโขง เจ้าพระยา และแม่กลอง",
+"life": "ตัวโตอาศัยในแม่น้ำสายใหญ่ กินได้ทั้งสัตว์น้ำและเศษพืช วัยอ่อนมีแถบสีดำตามลำตัวที่จางลงเมื่อโต",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=156&genusname=Pangasianodon&speciesname=hypophthalmus"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_labeo_chrysophekadion",
+"name": "ปลากาดำ",
+"sci": "Labeo chrysophekadion",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ลุ่มน้ำโขง เจ้าพระยา คาบสมุทรมลายู สุมาตรา ชวา และบอร์เนียว",
+"life": "อยู่ตามแม่น้ำ คลอง และที่ราบน้ำท่วมถึง วัยอ่อนสีดำทั้งตัว ส่วนตัวโตมากอาจเห็นจุดเหลือบตามเกล็ดและครีบหลังขนาดใหญ่",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=704&genusname=Labeo&speciesname=chrysophekadion"
+},
+{
+"t": "TH-BIF",
+"u": "https://thbif.onep.go.th/taxons/detail/22400"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_yasuhikotakia_modesta",
+"name": "ปลาหมูขาว",
+"sci": "Yasuhikotakia modesta",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มน้ำโขง เจ้าพระยา และแม่กลอง",
+"life": "มักอยู่ในแม่น้ำใหญ่ที่พื้นเป็นโคลน บางประชากรในลุ่มโขงอพยพขึ้นน้ำตามฤดู ลำตัวสีเทาอมฟ้าและมีครีบสีส้มหรือแดง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.org/country/CountrySpeciesSummary.php?c_code=418&genusname=Yasuhikotakia&lang=thai&speciesname=modesta"
+},
+{
+"t": "TH-BIF",
+"u": "https://thbif.onep.go.th/taxons/taxon_detail/Yasuhikotakia%20modesta"
+},
+{
+"t": "FishBase",
+"u": "https://fishbase.org/FieldGuide/FieldGuideSummary.php?GenusName=Yasuhikotakia&SpeciesName=modesta&pda=1&sps="
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_botia_dario",
+"name": "โบเทียเบงกอล",
+"sci": "Botia dario",
+"rarity": "uncommon",
+"sell": 7,
+"range": "อินเดียและบังกลาเทศ",
+"life": "พบในลำธารภูเขาที่น้ำใส เป็นปลาโบเทียที่ลำตัวมีลายเข้มตัดกับพื้นสีอ่อน",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=050&genusname=Botia&speciesname=dario"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_barbonymus_schwanefeldii",
+"name": "ปลากระแห",
+"sci": "Barbonymus schwanefeldii",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มน้ำโขง เจ้าพระยา คาบสมุทรมลายู สุมาตรา และบอร์เนียว",
+"life": "อาศัยในระบบแม่น้ำ ลำตัวสีเงินตัดกับครีบสีแดง มีปื้นดำตรงปลายครีบหลังและแนวเข้มบนครีบหาง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=418&genusname=Barbonymus&speciesname=schwanefeldii"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_hampala_macrolepidota",
+"name": "ปลากระสูบขีด",
+"sci": "Hampala macrolepidota",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มน้ำโขง เจ้าพระยา คาบสมุทรมลายู และอินโดนีเซีย",
+"life": "พบบ่อยในแม่น้ำหรือลำธารน้ำไหล เป็นปลานักล่า ตัวโตมีแถบดำระหว่างบริเวณครีบหลังกับครีบท้อง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.org/FieldGuide/FieldGuideSummary.php?GenusName=Hampala&SpeciesName=macrolepidota&print=&sps="
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_chitala_ornata",
+"name": "ปลากราย",
+"sci": "Chitala ornata",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มน้ำโขง เจ้าพระยา และแม่กลอง",
+"life": "ตัวโตพบในแม่น้ำขนาดกลางถึงใหญ่ที่มีน้ำไหล จุดกลมคล้ายตาเรียงเหนือฐานครีบก้นด้านท้ายลำตัว",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=418&genusname=Chitala&speciesname=ornata"
+}
+],
+"zone": "สายน้ำเอเชีย"
+},
+{
+"id": "f_paracheirodon_axelrodi",
+"name": "คาร์ดินัลเตตรา",
+"sci": "Paracheirodon axelrodi",
+"rarity": "common",
+"sell": 4,
+"range": "ตอนบนของลุ่มโอริโนโกและลุ่มแม่น้ำเนโกร",
+"life": "อยู่รวมฝูงกลางน้ำ ลำตัวมีแถบสีน้ำเงินเรืองตาและแถบแดงทอดยาว",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.se/FieldGuide/FieldGuideSummary.php?GenusName=Paracheirodon&SpeciesName=axelrodi&print=&sps="
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_paracheirodon_innesi",
+"name": "นีออนเตตรา",
+"sci": "Paracheirodon innesi",
+"rarity": "common",
+"sell": 4,
+"range": "ลำธารสาขาแม่น้ำโซลิโมเอสในลุ่มแอมะซอน",
+"life": "อาศัยได้ทั้งลำธารน้ำดำและน้ำใส แถบแดงอยู่ช่วงครึ่งหลังของลำตัว ใช้สังเกตแยกจากคาร์ดินัลเตตราได้",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=242&genusname=Paracheirodon&speciesname=innesi"
+},
+{
+"t": "USFWS",
+"u": "https://www.fws.gov/sites/default/files/documents/Ecological-Risk-Screening-Summary-Neon-Tetra.pdf#page=1"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_hyphessobrycon_eques",
+"name": "เซอร์เพเตตรา",
+"sci": "Hyphessobrycon eques",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ลุ่มแอมะซอน กวาโปเร และปารากวัย ในอเมริกาใต้",
+"life": "พบตามน้ำนิ่งหรือไหลช้าและมักอยู่ใกล้พืชน้ำ ลำตัวสีแดงเด่นและมักมีปื้นเข้มแถวไหล่",
+"refs": [
+{
+"t": "USFWS",
+"u": "https://www.fws.gov/sites/default/files/documents/Ecological-Risk-Screening-Summary-Jewel-Tetra.pdf#page=3"
+},
+{
+"t": "บทความวิจัย",
+"u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4415634/"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_pterophyllum_scalare",
+"name": "ปลาเทวดาน้ำจืด",
+"sci": "Pterophyllum scalare",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ลุ่มแอมะซอน และบางแม่น้ำในเฟรนช์เกียนากับกายอานา",
+"life": "อยู่ตามหนองหรือพื้นที่น้ำท่วมที่มีพืชหนาแน่น ลำตัวแบนสูง ครีบยาวทำให้เห็นทรงคล้ายสามเหลี่ยม",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=170&genusname=Pterophyllum&speciesname=scalare"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_symphysodon_discus",
+"name": "ดิสคัสเฮกเคล",
+"sci": "Symphysodon discus",
+"rarity": "rare",
+"sell": 12,
+"range": "บราซิลในลุ่มแอมะซอน แถวปากแม่น้ำเนโกร ช่วงล่างของอาบากาซิสและทรอมเบตัส",
+"life": "กินทั้งหนอน สัตว์น้ำพวกกุ้ง แมลง และพืช ลำตัวแบนข้างและค่อนข้างกลมเหมือนแผ่นจาน",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=076&genusname=Symphysodon&speciesname=discus"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_astronotus_ocellatus",
+"name": "ปลาออสการ์",
+"sci": "Astronotus ocellatus",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ลุ่มแอมะซอนฝั่งตะวันตกและลุ่มโอริโนโก",
+"life": "อยู่ในแหล่งน้ำตื้นสงบที่พื้นเป็นทรายหรือโคลน มีปื้นคล้ายตาบริเวณโคนหาง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=840B&genusname=Astronotus&speciesname=ocellatus"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_pygocentrus_nattereri",
+"name": "ปิรันยาแดง",
+"sci": "Pygocentrus nattereri",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มแอมะซอน ปารากวัย–ปารานา และแม่น้ำบางแห่งทางเหนือของอเมริกาใต้",
+"life": "พบตามลำธารและบ่อที่เชื่อมกัน มีฟันคมและท้องมักอมแดงตามชื่อปิรันยาแดง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/FieldGuide/FieldGuideSummary.php?c_code=792&genusname=Pygocentrus&speciesname=nattereri"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_colossoma_macropomum",
+"name": "ทัมบาคี",
+"sci": "Colossoma macropomum",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มแอมะซอนและโอริโนโก",
+"life": "มักพบอยู่ลำพัง ตัวโตกินผลไม้และเมล็ดพืชจากป่าที่น้ำท่วมถึง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=156A&genusname=Colossoma&speciesname=macropomum"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_arapaima_gigas",
+"name": "อะราไพมา",
+"sci": "Arapaima gigas",
+"rarity": "epic",
+"sell": 18,
+"range": "ลุ่มแอมะซอน",
+"life": "เป็นปลาน้ำจืดขนาดใหญ่มากและขึ้นมาหายใจที่ผิวน้ำ การหายใจอากาศมีความสำคัญเมื่ออยู่ในน้ำที่มีออกซิเจนต่ำ",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=604&genusname=Arapaima&speciesname=gigas"
+},
+{
+"t": "Smithsonian",
+"u": "https://www.nationalzoo.si.edu/animals/arapaima"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_osteoglossum_bicirrhosum",
+"name": "อะโรวานาเงิน",
+"sci": "Osteoglossum bicirrhosum",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มแอมะซอน รวมแม่น้ำรูพูนูนีและโอยาป็อก",
+"life": "หาอาหารแถวผิวน้ำและจับปลาหรือสัตว์ขนาดเล็กได้ ปากเชิดขึ้นและมีหนวดคู่ที่ปลายขากรรไกร",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=344&genusname=Osteoglossum&speciesname=bicirrhosum"
+}
+],
+"zone": "ลุ่มน้ำอเมริกาใต้"
+},
+{
+"id": "f_oreochromis_niloticus",
+"name": "ปลานิล",
+"sci": "Oreochromis niloticus",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มไนล์และลุ่มน้ำสำคัญในแอฟริกาตะวันตก",
+"life": "เป็นปลาเขตร้อนที่อยู่ได้ทั้งทะเลสาบและแม่น้ำ ตัวเมียอมไข่และลูกระยะแรกไว้ในปากเพื่อปกป้อง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=288&genusname=Oreochromis&lang=English&speciesname=niloticus"
+},
+{
+"t": "FAO",
+"u": "https://www.fao.org/fishery/docs/DOCUMENT/aquaculture/CulturedSpecies/file/en/en_niletilapia.htm"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_coptodon_zillii",
+"name": "ทิลาเพียท้องแดง",
+"sci": "Coptodon zillii",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มน้ำในแอฟริกาเหนือและตะวันตก รวมบางแหล่งในเอเชียตะวันตก",
+"life": "ทนสภาพน้ำได้หลากหลายและมักพบแถวพืชน้ำตื้น ในช่วงผสมพันธุ์คอและท้องอาจเห็นสีแดงชัด",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=404&genusname=Coptodon&speciesname=zillii"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_lates_niloticus",
+"name": "ไนล์เพิร์ช",
+"sci": "Lates niloticus",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มไนล์ เซเนกัล ไนเจอร์ โวลตา และแชด ในแอฟริกา",
+"life": "เป็นนักล่าขนาดใหญ่ตามแม่น้ำและทะเลสาบ ลำตัวสีเงินและครีบหลังมีรอยเว้าลึกแบ่งออกเป็นสองส่วน",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=834&genusname=Lates&speciesname=niloticus"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_synodontis_multipunctatus",
+"name": "ปลาดุกคัคคู",
+"sci": "Synodontis multipunctatus",
+"rarity": "rare",
+"sell": 12,
+"range": "ทะเลสาบแทนกันยีกา แอฟริกาตะวันออก",
+"life": "อยู่ใกล้พื้นท้องน้ำที่เป็นโคลน และฝากไข่กับปลาหมอสีที่อมไข่ ปลาหมอสีรับไข่ปลาดุกเข้าไปฟักพร้อมไข่ของตัวเอง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=180&genusname=Synodontis&speciesname=multipunctatus"
+},
+{
+"t": "บทความวิจัย",
+"u": "https://pubmed.ncbi.nlm.nih.gov/3748180/"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_neolamprologus_brichardi",
+"name": "ปลาหมอเจ้าหญิงบุรุนดี",
+"sci": "Neolamprologus brichardi",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ตอนเหนือของทะเลสาบแทนกันยีกา",
+"life": "อาศัยในเขตหินใต้น้ำและกินแพลงก์ตอนเป็นอาหาร คู่ผสมพันธุ์ช่วยกันป้องกันอาณาเขตที่ใช้วางไข่",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=180&genusname=Neolamprologus&speciesname=brichardi"
+},
+{
+"t": "แหล่งอ้างอิง",
+"u": "https://horizon.documentation.ird.fr/exl-doc/pleins_textes/divers21-02/010071697.pdf#page=24"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_cyphotilapia_frontosa",
+"name": "ฟรอนโตซา",
+"sci": "Cyphotilapia frontosa",
+"rarity": "rare",
+"sell": 12,
+"range": "ครึ่งตอนเหนือของทะเลสาบแทนกันยีกา",
+"life": "อยู่ตามพื้นหินและมักรวมกลุ่ม ลำตัวมีแถบเข้มแนวตั้ง ตัวโตมีโหนกบริเวณหน้าผาก",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=108&genusname=Cyphotilapia&speciesname=frontosa"
+},
+{
+"t": "แหล่งอ้างอิง",
+"u": "https://tnaqua.org/app/uploads/2020/06/Rivers_of_the_World.pdf#page=15"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_chindongo_demasoni",
+"name": "เดมาโซนี",
+"sci": "Chindongo demasoni",
+"rarity": "uncommon",
+"sell": 7,
+"range": "แนวหินพอมโบในทะเลสาบมาลาวี ฝั่งแทนซาเนีย",
+"life": "เป็นปลาหมอสีขนาดเล็กที่อาศัยตามแนวหิน ลายสีน้ำเงินอ่อนสลับแถบเข้มพาดแนวตั้ง",
+"refs": [
+{
+"t": "USGS",
+"u": "https://nas.er.usgs.gov/queries/FactSheet.aspx?speciesID=3825"
+},
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=834&genusname=Chindongo&speciesname=demasoni"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_labidochromis_caeruleus",
+"name": "หมอสีเหลืองเลมอน",
+"sci": "Labidochromis caeruleus",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ทะเลสาบมาลาวี แอฟริกาตะวันออก",
+"life": "หาอาหารชิ้นเล็กตามพื้นหิน สีต่างกันตามประชากร กลุ่มสีเหลืองสดขอบครีบเข้มเป็นแบบที่คุ้นตาในวงการปลาสวยงาม",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=454&genusname=Labidochromis&speciesname=caeruleus"
+},
+{
+"t": "แหล่งอ้างอิง",
+"u": "https://www.dcceew.gov.au/sites/default/files/env/consultations/0988b5bb-ac09-4c49-a47e-83fcb2421506/files/draft-risk-assessment-report-labidochromis-caeruleus.pdf#page=2"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_protopterus_annectens",
+"name": "ปลาปอดแอฟริกาตะวันตก",
+"sci": "Protopterus annectens",
+"rarity": "epic",
+"sell": 18,
+"range": "ลุ่มน้ำเขตซาเฮลและหลายระบบแม่น้ำในแอฟริกาตะวันตก",
+"life": "ในฤดูแล้งสามารถพักตัวในโคลนโดยสร้างปลอกเมือกและหายใจอากาศ ช่วยให้ผ่านช่วงน้ำลด",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=508&genusname=Protopterus&speciesname=annectens"
+},
+{
+"t": "แหล่งอ้างอิง",
+"u": "https://orbi.uliege.be/bitstream/2268/167082/1/Abstract%20book.pdf#page=91"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_polypterus_senegalus",
+"name": "ปลาไบเคอร์เซเนกัล",
+"sci": "Polypterus senegalus",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มแม่น้ำหลายแห่งในแอฟริกา รวมเซเนกัลและไนล์",
+"life": "กินแมลงและสัตว์น้ำขนาดเล็ก ขึ้นมาหายใจอากาศได้ และมีครีบย่อยหลายอันเรียงแยกกันตามสันหลัง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.org/Summary/polypterus-senegalus"
+}
+],
+"zone": "ทะเลสาบและแม่น้ำแอฟริกา"
+},
+{
+"id": "f_cyprinus_carpio",
+"name": "ปลาไน",
+"sci": "Cyprinus carpio",
+"rarity": "common",
+"sell": 4,
+"range": "ลุ่มทะเลดำ แคสเปียน และอารัล มีการนำไปเลี้ยงในหลายภูมิภาค",
+"life": "ชอบแม่น้ำไหลช้าและทะเลสาบมีพืชน้ำ มีหนวดรอบปากสำหรับสัมผัสขณะหาอาหารใกล้พื้น",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/FieldGuide/FieldGuideSummary.php?c_code=036&genusname=Cyprinus&speciesname=carpio"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_carassius_auratus",
+"name": "ปลาทอง",
+"sci": "Carassius auratus",
+"rarity": "common",
+"sell": 4,
+"range": "เอเชียตะวันออก รวมจีนและญี่ปุ่น มีปลาจากเพาะเลี้ยงทั่วโลก",
+"life": "อยู่ตามบ่อ คลอง และน้ำไหลช้า ปลาทองเลี้ยงมีหลายสี ส่วนปลาแบบป่ามักสีเงินเทาหรือเทาอมเหลือง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=840B&genusname=Carassius&speciesname=auratus"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_tinca_tinca",
+"name": "เทนช์",
+"sci": "Tinca tinca",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ยุโรปและเอเชียตะวันตกไปทางตะวันออกถึงส่วนหนึ่งของไซบีเรีย",
+"life": "พบในน้ำไหลช้าและบ่อที่มีพืชน้ำหรือพื้นนุ่ม ลำตัวมักสีเขียวมะกอกและมีเกล็ดเล็ก",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://fishbase.se/country/CountrySpeciesSummary.php?c_code=012&genusname=Tinca&speciesname=tinca"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_perca_fluviatilis",
+"name": "เพิร์ชยุโรป",
+"sci": "Perca fluviatilis",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ยุโรปและตอนเหนือของเอเชีย",
+"life": "อยู่ได้ทั้งทะเลสาบและลำธารขนาดกลาง ลำตัวมีแถบดำพาดขวางและครีบหลังสองตอนแยกชัดเจน",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=036&genusname=Perca&speciesname=fluviatilis"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_esox_lucius",
+"name": "ไพก์เหนือ",
+"sci": "Esox lucius",
+"rarity": "epic",
+"sell": 18,
+"range": "เขตหนาวและเขตอบอุ่นของยุโรป เอเชีย และอเมริกาเหนือ",
+"life": "ชอบซุ่มใกล้พืชน้ำในทะเลสาบหรือแอ่งน้ำสงบ ตัวโตจับปลาอื่นเป็นหลักและมักอาศัยลำพัง",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=840&genusname=Esox&speciesname=lucius"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_salmo_trutta",
+"name": "บราวน์เทราต์",
+"sci": "Salmo trutta",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มแม่น้ำในยุโรป แอฟริกาเหนือ และบางพื้นที่ของเอเชียตะวันตก",
+"life": "บางประชากรอยู่ในลำธารตลอดชีวิต บางประชากรออกทะเลแล้วกลับน้ำจืดมาวางไข่ ลำตัวมักมีจุดเข้มและจุดแดง",
+"refs": [
+{
+"t": "USGS",
+"u": "https://nas.er.usgs.gov/queries/greatlakes/FactSheet.aspx?Species_ID=931"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_lepomis_macrochirus",
+"name": "บลูกิลล์",
+"sci": "Lepomis macrochirus",
+"rarity": "common",
+"sell": 4,
+"range": "อเมริกาเหนือฝั่งตะวันออกและตอนกลาง",
+"life": "พบตามบ่อ ทะเลสาบ และลำธารไหลช้า มักอยู่ใกล้พืชน้ำ แผ่นปิดเหงือกด้านท้ายมีปื้นดำ",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=840B&genusname=Lepomis&speciesname=macrochirus"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_ictalurus_punctatus",
+"name": "แชนเนลแคตฟิช",
+"sci": "Ictalurus punctatus",
+"rarity": "uncommon",
+"sell": 7,
+"range": "ตอนกลางและตะวันออกของอเมริกาเหนือ รวมบางแหล่งในแคนาดา",
+"life": "พบในแม่น้ำและทะเลสาบ มีหนวดสี่คู่รอบปากสำหรับรับสัมผัสขณะหาอาหาร และหางแฉกลึก",
+"refs": [
+{
+"t": "แหล่งอ้างอิง",
+"u": "https://www.ontario.ca/page/channel-catfish"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_oncorhynchus_mykiss",
+"name": "เรนโบว์เทราต์",
+"sci": "Oncorhynchus mykiss",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มน้ำฝั่งแปซิฟิกของอเมริกาเหนือและบางส่วนของเอเชียตะวันออกเฉียงเหนือ",
+"life": "ตัวที่อยู่ในน้ำจืดมักมีแถบอมชมพูด้านข้าง ประชากรที่ออกทะเลแล้วกลับมาวางไข่เรียกว่า steelhead",
+"refs": [
+{
+"t": "USGS",
+"u": "https://nas.er.usgs.gov/queries/greatlakes/FactSheet.aspx?Species_ID=910"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+},
+{
+"id": "f_sander_lucioperca",
+"name": "แซนเดอร์",
+"sci": "Sander lucioperca",
+"rarity": "rare",
+"sell": 12,
+"range": "ลุ่มทะเลบอลติก ทะเลดำ แคสเปียน และอารัล ในยุโรปและเอเชีย",
+"life": "เป็นนักล่าในแม่น้ำและทะเลสาบ มีเขี้ยวคู่เด่นที่ขากรรไกรและมีก้านแข็งที่ครีบหลังส่วนหน้า",
+"refs": [
+{
+"t": "FishBase",
+"u": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=620&genusname=Sander&speciesname=lucioperca"
+}
+],
+"zone": "สายน้ำเขตอบอุ่น"
+}
+],
+"zones": [
+{
+"name": "นาข้าวและหนองเอเชีย",
+"need": 0
+},
+{
+"name": "สายน้ำเอเชีย",
+"need": 3
+},
+{
+"name": "ลุ่มน้ำอเมริกาใต้",
+"need": 6
+},
+{
+"name": "ทะเลสาบและแม่น้ำแอฟริกา",
+"need": 10
+},
+{
+"name": "สายน้ำเขตอบอุ่น",
+"need": 14
+}
+]
+}

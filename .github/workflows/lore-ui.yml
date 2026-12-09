@@ -39,6 +39,7 @@ jobs:
       - run: node tests/check-campaigns.mjs
       - run: node tests/check-duel.mjs
       - run: node tests/check-duel-collection.mjs
+      - run: node tests/check-herbfish.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs
       - run: npm run build

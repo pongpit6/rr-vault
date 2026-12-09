@@ -23,6 +23,7 @@ import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as E
 import { X, Search } from 'lucide-react'
 import { DUEL_MANA, DUEL_ROUNDS, DUEL_WIN_AT, DUEL_DECK, DUEL_HAND, DUEL_CHAIN, COIN_WIN, COIN_LOSS, COIN_FIRST_WIN, FULL_MATCHES, MAX_MATCHES, PACK_PRICE, PRESET_PRICE, KEEP } from '../lib/duel/rules'
 import { DUELISTS } from '../lib/duel/npcs'
+import * as HF from '../lib/herbFish'
 import { RANKS as LEAGUE_RANKS, LEAGUE_DAY, PTS as LEAGUE_PTS, REWARD_MIN as LEAGUE_MIN } from '../lib/duel/league'
 import { GAME_TABS, GAME_SUBS, TAB_LABEL } from '../lib/gameRoutes'
 import { basePower, SOFT_FULL, SOFT_REST, SHADOW_CAP, PTS_FULL, PTS_REST } from '../lib/power'
@@ -38,7 +39,6 @@ import { BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
 import { PROJECTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL } from '../lib/legacy'
 import { RUNE_SOCKETS, RUNE_OPEN, RUNE_RECARVE, RUNE_KINDS, runeText, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, PET_TRAIN, tierText, FRONT_SLOTS, FRONT_PCT } from '../lib/drill'
 import { CAMPAIGNS, SIEGE_ROLE, SIEGE_WALL, SIEGE_TOWN, siegeReward, TRAIL_TICKETS, CRAFT_STEPS, TOURNEY_TICKETS, CHAMPION_TITLE, BOSS_TELL, BOSS_TACTICS, BOSS_MILESTONES } from '../lib/campaigns'
-import { CASTS as F_CASTS, FISH, COOK_PTS, COOK_FIAT, COOK_SUP, COOK_DAY } from '../lib/fishing'
 import { MERCHANT_XP, PERKS as M_PERKS } from '../lib/merchant'
 import { CP_TRIES, CP_TK } from '../lib/games2'
 import { TRADE_MAX } from '../lib/missions'
@@ -264,7 +264,7 @@ export const GUIDE = [
       `ปริศนาการ์ด: 24 ด่าน ใช้การ์ดในอัลบั้ม ${CP_HAND} ใบ + การ์ดพื้นฐาน · เล่นทีละเทิร์น ไม่มีการบอกผลล่วงหน้า · ลองได้วันละ ${CP_TRIES} ครั้ง (เริ่มสู้ = 1 ครั้ง) · ชนะใน 2/3/4 เทิร์นได้ 🥇/🥈/🥉 · เหรียญที่ดีขึ้นได้ตั๋ว ${CP_TK.gold}/${CP_TK.silver}/${CP_TK.bronze} (ได้ส่วนต่างจากเหรียญเดิม)`,
       `Crystal Duel: เกมการ์ด 3 เลน เด็ค ${DUEL_DECK} ใบ เริ่มถือ ${DUEL_HAND} ใบ (เลือกเปลี่ยนได้ 0–5 ใบ) · มานาต่อเทิร์น ${DUEL_MANA.join('/')} · แต่ละรอบเล่นคนละ 1 เทิร์นเต็ม ทำได้หลายอย่างแล้วกด "จบเทิร์น" (คอมโบต่อได้ไม่เกิน ${DUEL_CHAIN} อย่าง) · มือน้อยกว่า 3 จั่วจนครบ 3 · กองจั่วหมดตอนต้นเทิร์น = แพ้ · ตั้งแต่รอบ 2 เลนที่มีตัวเราฝ่ายเดียว = 1 แต้ม · นำและถึง ${DUEL_WIN_AT} แต้มชนะ หรือครบ ${DUEL_ROUNDS} รอบนับแต้ม · ดวลกับคนในเมือง ${DUELISTS.length} คน และผู้มาเยือน 1–2 คนต่อวัน (รับหรือไม่รับคำท้าก็ได้) · ได้ COIN (ใช้กับการ์ดเท่านั้น ไม่แลกเป็น FIAT/GOLD/ตั๋ว): ชนะ ง่าย/ปกติ/ยาก/มาสเตอร์ ${[1, 2, 3, 4].map((l) => COIN_WIN[l]).join('/')} · แพ้ ${COIN_LOSS} · ชนะตาแรกของวัน +${COIN_FIRST_WIN} · เต็ม ${FULL_MATCHES} ตาแรก ครึ่งเดียวถึงตาที่ ${MAX_MATCHES} · ซอง ${PACK_PRICE} COIN · เด็คสำเร็จรูป ${PRESET_PRICE.toLocaleString()} COIN · การ์ดเดียวกันเก็บ ${KEEP} ใบ ใบเกินเป็นผงคริสตัลไว้สร้างการ์ด`,
       `ลีก Crystal Duel รายสัปดาห์: ${LEAGUE_RANKS.map((r) => r.name).join(' → ')} · วันละ ${LEAGUE_DAY} ตา ชนะ +${LEAGUE_PTS.win} เสมอ +${LEAGUE_PTS.draw} แพ้ ${LEAGUE_PTS.loss} · วันจันทร์สรุป เลื่อนขึ้นที่ ${LEAGUE_RANKS.filter((r) => r.up != null).map((r) => `${r.name} ${r.up}`).join(' / ')} แต้ม · รางวัล (เล่น ≥${LEAGUE_MIN} ตา) ${LEAGUE_RANKS.map((r) => `${r.name} ${r.coin}${r.packs ? `+ซอง ${r.packs}` : ''}`).join(' · ')} COIN`,
-      `ตกปลาที่บ่อ: วันละ ${F_CASTS} ครั้ง กดตอนเข็มอยู่ในแถบเขียว เขียวเข้ม = เป๊ะได้แต้มเต็ม ปลาใหญ่แถบแคบและเข็มเร็ว · ${FISH.map((x) => `${x.name} ${x.pts}`).join(' · ')} แต้ม · ปลา ${COOK_PTS} แต้ม + ${COOK_FIAT} FIAT ทำเสบียงแคมป์ +${COOK_SUP} วันละ ${COOK_DAY} ครั้ง (ชาวประมงขั้น 3/5 ลด 5/10%)`,
+      `ตกปลาและสมุดปลา: วันละ ${HF.POND_CASTS} เบ็ด รวมทุกแหล่ง · 5 แหล่งน้ำ 50 ชนิด เปิดแหล่งใหม่เมื่อพบ ${HF.ZONES.map((z) => z.need).join('/')} ชนิด · Common/Uncommon/Rare/Epic ${Object.values(HF.FISH_W).map((w) => `${Math.round(w * 100)}%`).join('/')} · ปลาแต่ละตัวเลือกขาย (${Object.values(HF.FISH_SELL).join('/')} FIAT รับซื้อสัปดาห์ละไม่เกิน ${HF.FISH_SELL_WEEK}) ทำเสบียง (${HF.COOK_PTS} แต้ม + ${HF.COOK_FIAT} FIAT → +${HF.COOK_SUP} วันละ ${HF.COOK_DAY} ครั้ง) ใส่ตู้ ${HF.TANK} ช่อง หรือปล่อย · เพาะปลากระดี่หม้อ/ปลากัดไทยได้`,
       `ทักษะพ่อค้า: FIAT ทุกบาทที่ขายได้ (ขายของในกระเป๋า แผงอุปกรณ์ คำขอพ่อค้า คาราวานค้าขาย ร้านของตัวเอง) เป็น XP · เลเวล 10 ใช้ยอดขายรวม ${MERCHANT_XP.at(-1).toLocaleString()} FIAT · ${M_PERKS.map((p) => `Lv${p.lv} ${p.text}`).join(' · ')}`,
       `${MS_KINDS.trade.icon} ${MS_KINDS.trade.name} (กระดานภารกิจ): ขนถ้วยรางวัล 1 ชนิดไม่เกิน ${TRADE_MAX} ชิ้นไปขายเมืองไกล ราคาล็อกตอนออกเดินทาง · ${Object.values(MS_KINDS.trade.plans).map((p) => `${p.name} ${p.days[0] === p.days[1] ? p.days[0] : p.days.join('–')} วัน ราคา ×${p.mult} เสี่ยง ${Math.round(p.fail * 100)}%`).join(' · ')} · พลาด = ของหายครึ่งหนึ่ง อีกครึ่งกลับมาไม่ได้ขาย`,
     ]} /> },
@@ -272,7 +272,7 @@ export const GUIDE = [
       `กระดานภารกิจ (เควสต์ → กิจกรรม) ส่งพร้อมกันได้ ${BOARD_SLOTS} ภารกิจ ใช้เวลาจริง 1–5 วัน · แผนระวัง = เร็วได้น้อยแน่นอน · สมดุล · เสี่ยง = นานได้เยอะแต่อาจพลาด (ได้ของกลับมาบางส่วนและอาจช้ากว่ากำหนด 1 วัน)`,
       `${MS_KINDS.forage.name}: ส่งสัตว์เลี้ยง เส้นทางแต่ละวันมีภูมิประเทศต่างกัน ส่งตัวที่ถนัดกลับเร็วขึ้น 1 วันและพลาดน้อยลง · ${MS_KINDS.caravan.name}: ส่งทหารเงาที่ไม่ได้ออกรบ ทางเสี่ยงเหมาะเงาสายต่อสู้ ทางอื่นเหมาะเงาสายหาของ`,
       `ระหว่างทางมีเหตุการณ์ให้ตัดสินใจวันละเรื่อง ข้อแรกปลอดภัย ข้อสองได้มากขึ้นแต่เสี่ยงขึ้น ไม่ตอบ = เลือกข้อแรก · ผลสุ่มล็อกตั้งแต่ส่ง รีเฟรชไม่เปลี่ยน และรู้ผลตอนกลับมาเท่านั้น`,
-      `สวนสมุนไพร ${GARDEN_PLOTS} แปลง: ${Object.values(MS_KINDS.garden.plans).map((p) => `${p.name} ${p.days[0]} วัน`).join(' · ')} · มีเรื่องให้ดูแลทุกวัน`,
+      `สวนสมุนไพร ${HF.HERB_PLOTS} แปลง: ซื้อเมล็ด/กิ่ง/เหง้า ${HF.HERBS.length} ชนิด (${Object.entries(HF.HERB_TIER).map(([r, T]) => `${HF.RARITY_TH[r]} ${T.buy}`).join(' · ')} FIAT) โตตามเวลาจริง 24–168 ชม. · ได้ ${HF.HERB_YIELD} ชิ้น ดูแลครบ ${HF.HERB_YIELD_CARED} · ขายสัปดาห์ละไม่เกิน ${HF.HERB_SELL_WEEK} FIAT หรือติดใช้ในไฟต์ ${HF.HERB_USE_DAY} ชิ้น/วัน (บัฟเล็ก อยู่ใต้เพดานรวม) · สวนไม่ให้ตั๋วแล้ว`,
       `ตั๋วผจญภัย: ได้จากกิจกรรม รวมกันไม่เกินสัปดาห์ละ ${TICKET_WEEK} ใบ · ร้านแลกตั๋ว: ${MS_EXCHANGE.map((x) => `${x.name} ${x.cost} ใบ`).join(' · ')} · GOLD แลกได้เดือนละครั้ง หีบสุ่มไม่มี GOLD`,
     ]} /> },
     { id: 'power', h: 'พลังทีม โอกาสชนะ และค่าสถานะต่อสู้', kw: 'พลัง โอกาสชนะ เพดาน stats ค่าสถานะ str vit int dex luk wis แก้ทาง บุคลิก ท่าที บุกหนัก ตั้งรับ ถนอมแรง วิจัย สัญญา กิลด์', body: ({ rpg }) => <>
