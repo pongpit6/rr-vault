@@ -331,7 +331,7 @@ function Mulligan({ g, setup, onExit, onDone }) {
   const toggle = (k) => setMarked((m) => { const n = new Set(m); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const go = (idx) => { doMulligan(g, idx); onDone() }
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3 p-3 select-none" style={{ background: 'radial-gradient(circle at 50% 40%, #3b1f5c, #140b1c 70%)' }} data-testid="duel-mulligan">
+    <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center gap-3 p-3 select-none" style={{ background: 'radial-gradient(circle at 50% 40%, #3b1f5c, #140b1c 70%)' }} data-testid="duel-mulligan">
       <div className="text-center text-white">
         <div className="text-[20px] font-black flex items-center gap-2 justify-center"><Actor who={foe.sprite} size={34} face="left" />ไพ่เปิดมือ · เลือกใบที่อยากเปลี่ยน</div>
         <div className="text-[13px] text-white/75">แตะการ์ดเพื่อทำเครื่องหมาย ✕ · เปลี่ยนได้ 0–5 ใบ ครั้งเดียว</div>
@@ -526,7 +526,7 @@ function Board({ g, setup, onExit, onDone }) {
     return { x: 892, y: 446, t: 'จบเทิร์น' }
   })() : null
   const table = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-match">
+    <div className="fixed inset-0 z-[95] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-match">
       {hold ? (
         <div className="text-center text-white p-6 space-y-3" data-testid="duel-rotate">
           <div className="duel-rotate-ic"><EmoText text="📱" size={56} /></div>

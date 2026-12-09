@@ -2,6 +2,7 @@
  * Visual versions of the activities (owner 7 Dec 2026). Rules, rewards and data are unchanged (games2.js / minigames.js);
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
+import { GameStage } from './GameStage'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { Actor, Fx, Stage, Hp, Float, Ink } from './GameScene'
@@ -155,7 +156,6 @@ export function BossPhasesScene({ rpg }) {
 
 /* ======================= hub: one tile per activity ======================= */
 import { Sheet } from './ui'
-import { HowTo } from './HowTo'
 import { CP_STAGES } from '../lib/games2'
 
 // stable page components (an inline arrow here would remount the page on every render and drop its state)
@@ -173,7 +173,7 @@ export function ActivitiesHub({ rpg }) {
   const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
   const cpN = Object.keys(f.cpuz || {}).length
   const G = [
-    { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, actors: [['hero', 30], ['mon:wolf', 30, 'left']], status: campStatus(f, 'siege', w.week), C: SiegePage },
+    { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, scene: 'stage_siege', actors: [['hero', 30], ['mon:wolf', 30, 'left']], cast: [['hero', 30], ['mon:wolf', 26, 'left'], ['mon:goblin', 28, 'left']], status: campStatus(f, 'siege', w.week), C: SiegePage },
     { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: campStatus(f, 'boss', todayBkk().slice(0, 7)), C: BossPage },
     { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: campStatus(f, 'trail', w.week), C: TrailPage },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
@@ -181,8 +181,8 @@ export function ActivitiesHub({ rpg }) {
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyPage },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftPage },
     { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind !== 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `📦 กลับแล้ว ${back}` : ev ? `❗ เหตุการณ์ ${ev}` : m.length ? `กำลังเดินทาง ${m.length}/${BOARD_SLOTS}` : 'พร้อมเล่น' })(), C: BoardPage },
-    { id: 'garden', name: 'สวนสมุนไพร', when: 'ปลูก 2–5 วัน', bg: 'ws_garden', actors: [['npc_farmer', 30]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind === 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `🌾 เก็บเกี่ยวได้ ${back}` : ev ? `❗ ต้องดูแล ${ev}` : m.length ? `กำลังโต ${m.length}/${GARDEN_PLOTS}` : 'พร้อมเล่น' })(), C: GardenPage },
-    { id: 'fish', name: 'ตกปลาที่บ่อ', when: 'วันละ 5 ครั้ง · ปลา → เสบียงแคมป์', bg: 'map_swamp', actors: [['npc_fisher', 30]], status: (() => { const fi = f.fishing?.day === todayBkk() ? f.fishing : { n: 0 }; return fi.n >= 5 ? `ตกครบแล้ว · ข้อง ${f.fishing?.pts || 0}` : fi.n ? `เหลือ ${5 - fi.n} ครั้ง` : 'พร้อมเล่น' })(), C: FishingScene },
+    { id: 'garden', name: 'สวนสมุนไพร', when: 'ปลูก 2–5 วัน', bg: 'ws_garden', scene: 'stage_garden', actors: [['npc_farmer', 30]], cast: [['hero', 30], ['npc_farmer', 30, 'left']], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind === 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `🌾 เก็บเกี่ยวได้ ${back}` : ev ? `❗ ต้องดูแล ${ev}` : m.length ? `กำลังโต ${m.length}/${GARDEN_PLOTS}` : 'พร้อมเล่น' })(), C: GardenPage },
+    { id: 'fish', name: 'ตกปลาที่บ่อ', when: 'วันละ 5 ครั้ง · ปลา → เสบียงแคมป์', bg: 'map_swamp', scene: 'stage_fish', actors: [['npc_fisher', 30]], cast: [['npc_fisher', 30], ['hero', 30, 'left']], status: (() => { const fi = f.fishing?.day === todayBkk() ? f.fishing : { n: 0 }; return fi.n >= 5 ? `ตกครบแล้ว · ข้อง ${f.fishing?.pts || 0}` : fi.n ? `เหลือ ${5 - fi.n} ครั้ง` : 'พร้อมเล่น' })(), C: FishingScene },
     { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantScene },
     { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShop },
   ]
@@ -198,7 +198,7 @@ export function ActivitiesHub({ rpg }) {
           </Stage>
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
-      {g && <Sheet open onClose={() => setOpen(null)} title={g.name} wide><HowTo id={g.id} /><g.C rpg={rpg} /></Sheet>}
+      {g && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
     </div>
   )
 }
