@@ -180,14 +180,14 @@ export function ActivitiesHub({ rpg }) {
     { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: campStatus(f, 'boss', todayBkk().slice(0, 7)), C: BossBoard, board: true },
     { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: campStatus(f, 'trail', w.week), C: TrailBoard, board: true },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
-    { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
+    { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyBoard, board: true },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftBoard, board: true },
-    { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind !== 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `📦 กลับแล้ว ${back}` : ev ? `❗ เหตุการณ์ ${ev}` : m.length ? `กำลังเดินทาง ${m.length}/${BOARD_SLOTS}` : 'พร้อมเล่น' })(), C: BoardPage },
+    { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind !== 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `📦 กลับแล้ว ${back}` : ev ? `❗ เหตุการณ์ ${ev}` : m.length ? `กำลังเดินทาง ${m.length}/${BOARD_SLOTS}` : 'พร้อมเล่น' })(), C: MissionBoardBoard, board: true },
     { id: 'garden', name: 'สวนสมุนไพร', when: 'ซื้อเมล็ด 50 ชนิด · โต 1–7 วัน', bg: 'ws_garden', scene: 'stage_garden', actors: [['npc_farmer', 30]], cast: [['hero', 30], ['npc_farmer', 30, 'left']], status: (() => { const hb = f.herb || {}, now = Date.now(), pl = Object.values(hb.plots || {}).filter(Boolean); const ready = pl.filter((p) => HF.plotState(p, now).ready).length, care = pl.filter((p) => HF.plotState(p, now).care?.state === 'open').length; return ready ? `🌾 เก็บได้ ${ready}` : care ? `💧 ดูแลได้ ${care}` : pl.length ? `กำลังโต ${pl.length}` : 'พร้อมเล่น' })(), C: GardenPage, board: true },
     { id: 'fish', name: 'ตกปลาและสมุดปลา', when: 'วันละ 5 เบ็ด · 5 แหล่งน้ำ 50 ชนิด', bg: 'map_swamp', scene: 'stage_fish', actors: [['npc_fisher', 30]], cast: [['npc_fisher', 30], ['hero', 30, 'left']], status: (() => { const pd = f.pond || {}, n = pd.day?.d === todayBkk() ? pd.day.n : 0; return n >= HF.POND_CASTS ? `ตกครบแล้ว · ${HF.kindsFound(pd)}/50 ชนิด` : n ? `เหลือ ${HF.POND_CASTS - n} เบ็ด` : 'พร้อมเล่น' })(), C: FishPond, board: true },
-    { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantScene },
-    { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShop },
+    { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantBoard, board: true },
+    { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShopBoard, board: true },
   ]
   const g = G.find((x) => x.id === open)
   return (
@@ -653,3 +653,175 @@ function TradeCargo({ rpg, plan, who, setWho }) {
     </div>
   )
 }
+
+/* ======================= boards (owner 9 Dec 2026: every mini-game on its own board) ======================= */
+import { GameBoard, BoardModal, BBtn, Chip, Parch } from './GameBoard'
+import { EmoText, PxIcon } from './px'
+import { sfx } from '../lib/sfx'
+const BigE = ({ t, s }) => <span className="inline-block leading-none" style={{ fontSize: s }}><EmoText text={t} size={s} /></span>
+function BigHp({ v, max, color, label, w = 220 }) {
+  return <div className="flex items-center gap-1.5" style={{ width: w }}><div className="flex-1 h-4 bg-slate-900/80 border-2 border-slate-900 rounded-sm overflow-hidden"><div style={{ width: `${Math.max(0, Math.min(1, v / max)) * 100}%`, height: '100%', background: color, transition: 'width .6s ease-out' }} /></div><b className="text-[15px] text-white" style={{ textShadow: '2px 2px 0 #000' }}>{label}</b></div>
+}
+/** a playing card of the puzzle (basic or album) */
+function PuzzleCard({ c, on, dim, onClick, testid, style, className = '' }) {
+  return (
+    <button type="button" onClick={onClick} disabled={dim} data-testid={testid} style={style}
+      className={`relative w-[104px] h-[132px] rounded-xl border-[3px] shadow-lg flex flex-col items-center justify-center transition ${on ? 'border-sky-500 bg-sky-50 -translate-y-6' : 'border-amber-900 bg-[#fdf3d7]'} ${dim ? 'opacity-40' : ''} ${className}`}>
+      <span className="absolute -top-2 -left-2 w-8 h-8 rounded-full bg-indigo-600 border-2 border-slate-900 text-white font-black grid place-items-center text-[15px]">{c.cost}</span>
+      <BigE t={TYPE_IC[c.type]} s={40} />
+      <b className="text-[13px] leading-tight text-center px-1 line-clamp-2 mt-0.5">{c.name}</b>
+      <span className="text-[12px] text-slate-700">{CP_TYPE_TH[c.type]} {c.v}</span>
+      {c.basic && <span className="absolute bottom-1 text-[10px] text-slate-500">พื้นฐาน</span>}
+    </button>)
+}
+export function CardPuzzleBoard({ rpg, title, status, onClose }) {
+  const f = rpg.farm || {}, fight = f.cpFight, today = todayBkk()
+  const tries = f.cpTries?.day === today ? f.cpTries.n : 0
+  const [mapId, setMapId] = useState(fight ? CP_STAGES.find((x) => x.id === fight.sid)?.map || MAPS[0].id : MAPS[0].id)
+  const [sid, setSid] = useState(fight?.sid || null), [hand, setHand] = useState([]), [cur, setCur] = useState([]), [anim, setAnim] = useState(null)
+  const [album, setAlbum] = useState(false), [msg, setMsg] = useState(null)
+  const st = CP_STAGES.find((x) => x.id === (fight?.sid || sid))
+  const owned = [...Object.entries(f.cards || {}).map(([id, lv]) => ['c:' + id, cpCard(id, lv, false, st?.map), id, lv, false]), ...Object.keys(f.glowCards || {}).map((id) => ['g:' + id, cpCard(id, 10, true, st?.map), id, 10, true])].sort((a, b) => b[1].v - a[1].v)
+  const handKeys = fight ? fight.hand : hand
+  const handCards = handKeys.map((k) => { const o = owned.find(([kk]) => kk === k); return o && { ...o[1], id: k } }).filter(Boolean)
+  const all = [...CP_BASIC, ...handCards]
+  const now = fight && st ? cpPlay(st, handCards, fight.turns) : null
+  const usedAlbum = new Set((fight?.turns || []).flat().filter((id) => !CP_BASIC.some((c) => c.id === id)))
+  const energyLeft = CP_ENERGY - cur.reduce((s, id) => s + (all.find((c) => c.id === id)?.cost || 0), 0)
+  const shown = anim || { hp: now ? now.hp : CP_HP, foe: now ? now.foe : st?.hp }
+  const say = (t, good) => { setMsg({ t, good, k: Date.now() }); setTimeout(() => setMsg(null), 2600) }
+  const start = () => { const r = rpg.cpStart(st.id, hand); if (!r) say(tries >= CP_TRIES ? 'วันนี้ลองครบแล้ว' : 'เริ่มไม่ได้', false); setCur([]) }
+  const playTurn = async () => {
+    const before = { hp: shown.hp, foe: shown.foe }, acts = cur
+    const r = rpg.cpTurn(acts); if (!r) return
+    if (r.bad) return say(r.bad, false)
+    const last = r.log[r.log.length - 1], t = r.log.length - 1
+    setAnim({ t, ...before, acts, phase: 'go' }); sfx('click'); await sleep(650)
+    setAnim({ t, hp: before.hp, foe: last.foe, acts, phase: 'hit', dealt: Math.max(0, before.foe - last.foe) }); sfx('hit'); await sleep(750)
+    if (!r.done || !r.win) { setAnim({ t, hp: last.hp, foe: last.foe, acts, phase: 'counter', dmg: last.dmg }); await sleep(750) }
+    setAnim(null); setCur([])
+    if (r.done) { say(r.win ? `ชนะใน ${r.turns} เทิร์น! เหรียญ${MEDAL_TH[r.medal]}${r.added ? ` · 🎟️ +${r.added}` : ''}` : 'แพ้… ลองใหม่ได้ (นับเป็น 1 ครั้ง)', r.win); sfx(r.win ? 'coin' : 'hit') }
+  }
+  const atk = anim?.acts?.some((id) => all.find((c) => c.id === id)?.type === 'atk')
+  return (
+    <GameBoard id="cp" title={title || 'ปริศนาการ์ด'} bg={`map_${st?.map || mapId}`} status={status} onClose={onClose}
+      modal={album && <BoardModal title={`🃏 เลือกการ์ดจากอัลบั้ม (${hand.length}/${CP_HAND})`} onClose={() => setAlbum(false)} w={820} testid="cp-album"
+        footer={<BBtn on className="w-full" onClick={() => setAlbum(false)}>ตกลง</BBtn>}>
+        {!owned.length ? <div className="text-[15px] text-slate-500 text-center p-4">ยังไม่มีการ์ดในอัลบั้ม · ใช้การ์ดพื้นฐานสู้ได้</div>
+          : <div className="grid grid-cols-6 gap-2">{owned.slice(0, 36).map(([k, c, id, lv, glow]) => (
+            <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h))}
+              className={`flex flex-col items-center rounded-lg p-1 ${hand.includes(k) ? 'ring-4 ring-amber-500 bg-amber-100' : ''}`}>
+              <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={84} anim={false} />
+              <span className="text-[13px] font-bold"><EmoText text={`${TYPE_IC[c.type]}${c.v} ⚡${c.cost}`} size={13} /></span></button>))}</div>}
+      </BoardModal>}>
+      <div data-testid="card-puzzle">
+        <div className="absolute flex gap-1.5" style={{ left: 12, top: 54, zIndex: 20 }}>
+          <Chip testid="cp-tries">{`🎴 ลองได้อีก ${Math.max(0, CP_TRIES - tries)}/${CP_TRIES} วันนี้`}</Chip>
+          {st && <Chip>{fight ? `เทิร์น ${(fight.turns.length || 0) + 1}/${CP_TURNS}` : `⚡ ${CP_ENERGY}/เทิร์น · ไม่เกิน ${CP_TURNS} เทิร์น`}</Chip>}
+          {st && <Chip>{`ศัตรูตี ${st.hit} (เลือดต่ำกว่าครึ่ง +${st.rage})`}</Chip>}
+        </div>
+        {/* stage picker */}
+        {!fight && <Parch className="p-2" style={{ left: 12, top: 96, width: 250, zIndex: 18 }} testid="cp-picker">
+          <div className="grid grid-cols-4 gap-1">{MAPS.map((m) => { const ss = CP_STAGES.filter((s) => s.map === m.id); return (
+            <button key={m.id} type="button" onClick={() => setMapId(m.id)} className={`relative overflow-hidden rounded border-2 ${mapId === m.id ? 'border-amber-500' : 'border-slate-800'}`} style={{ height: 44 }} data-testid={`cp-map-${m.id}`}>
+              <img src={`./sprites/map_${m.id}.png`} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ imageRendering: 'pixelated' }} />
+              <span className="absolute inset-x-0 bottom-0 text-[10px] bg-black/50 text-white">{ss.map((s) => (f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : '▫️')).join('')}</span></button>) })}</div>
+          <div className="space-y-1 mt-1.5">{CP_STAGES.filter((s) => s.map === mapId).map((s) => (
+            <button key={s.id} type="button" onClick={() => { setSid(s.id); setHand([]); setCur([]) }} data-testid={`cp-stage-${s.id}`} className={`w-full rounded-lg border-2 p-1 flex items-center gap-1.5 text-left ${st?.id === s.id ? 'border-amber-500 bg-amber-100' : 'border-slate-900/30 bg-white'}`}>
+              <Actor who={`mon:${s.foe}`} size={40} face="left" /><span className="text-[13px] leading-tight"><b>ด่าน {s.n}</b> {f.cpuz?.[s.id] ? MEDAL_IC[f.cpuz[s.id]] : ''}<br />HP {s.hp} · ตี {s.hit}</span></button>))}</div>
+        </Parch>}
+        {!st && <div className="absolute" style={{ left: 420, top: 240, zIndex: 18 }}><Chip className="!text-[18px]">👈 เลือกแผนที่และด่าน</Chip></div>}
+        {st && <>
+          {/* the fight */}
+          <div className="absolute flex flex-col items-center gap-1" style={{ left: fight ? 150 : 300, top: 150, zIndex: 12, transition: 'left .4s' }}>
+            <BigHp v={shown.hp} max={CP_HP} color="#22c55e" label={`${shown.hp}/${CP_HP}`} w={180} />
+            <div className={anim?.phase === 'go' ? 'gb-lunge' : anim?.phase === 'counter' && anim.dmg ? 'gb-hit' : ''} style={{ '--lx': '140px' }}><Actor who="hero" size={150} act={anim?.phase === 'go' ? 'atk' : 'idle'} /></div>
+            {anim?.phase === 'counter' && anim.dmg > 0 && <div className="absolute px-float" style={{ left: 90, top: 30, color: '#fda4af', fontSize: 32 }}>−{anim.dmg}</div>}
+            {anim?.phase === 'hit' && anim.acts.map((id) => all.find((c) => c.id === id)).filter((c) => c && c.type !== 'atk').map((c, i) => <Fx key={`${anim.t}${c.id}`} name={TYPE_FX[c.type]} size={70} style={{ left: 40 + i * 30, top: 60 }} />)}
+          </div>
+          <div className="absolute flex flex-col items-center gap-1" style={{ left: 640, top: 140, zIndex: 11 }}>
+            <BigHp v={Math.max(0, shown.foe)} max={st.hp} color="#e11d48" label={`${Math.max(0, shown.foe)}/${st.hp}`} w={200} />
+            <div className={anim?.phase === 'hit' ? 'gb-hit' : anim?.phase === 'counter' ? 'gb-lunge' : ''} style={{ '--lx': '-140px' }}><Actor who={`mon:${st.foe}`} size={180} face="left" /></div>
+            {anim?.phase === 'hit' && atk && <div className="absolute" style={{ left: 60, top: 70 }}><PxIcon name="sk_slash" size={110} className="duel-slash" /></div>}
+            {anim?.phase === 'hit' && anim.dealt > 0 && <div className="absolute px-float" style={{ left: 120, top: 30, color: '#fde68a', fontSize: 32 }}>−{anim.dealt}</div>}
+          </div>
+          {/* cards flying to the foe */}
+          {anim?.phase === 'go' && anim.acts.map((id, i) => { const c = all.find((x) => x.id === id); return c ? <div key={id} className="absolute gb-fly pointer-events-none" style={{ left: 360 + i * 110, top: 400, zIndex: 25, '--tx': `${700 - 360 - i * 110}px`, '--ty': '-200px', '--arc': '80px', '--dur': '.6s' }}><PuzzleCard c={c} /></div> : null })}
+          {/* hand */}
+          {fight ? <>
+            <div className="absolute flex gap-2 items-end" style={{ left: 270, bottom: 14, zIndex: 20 }} data-testid="cp-hand">
+              {all.map((c) => { const on = cur.includes(c.id), spent = !c.basic && usedAlbum.has(c.id), tooMuch = !on && c.cost > energyLeft
+                return <PuzzleCard key={c.id} c={c} on={on} dim={spent || tooMuch || !!anim} testid={`cp-play-${c.id}`} onClick={() => { setCur((t) => (t.includes(c.id) ? t.filter((x) => x !== c.id) : [...t, c.id])); sfx('click') }} /> })}
+            </div>
+            <div className="absolute flex flex-col gap-1.5 items-start" style={{ left: 12, bottom: 16, zIndex: 20, width: 240 }}>
+              <div className="flex gap-1 items-center bg-black/60 rounded-lg px-2 py-1">{Array.from({ length: CP_ENERGY }, (_, i) => <span key={i} className={`w-7 h-7 rounded-full border-2 border-slate-900 ${i < energyLeft ? 'bg-amber-300' : 'bg-slate-600'}`} />)}<b className="text-white text-[15px] ml-1">⚡ {energyLeft}</b></div>
+              <div className="flex gap-1.5 w-full">
+                <BBtn on className="flex-1 !py-2.5" size={17} disabled={!!anim} onClick={playTurn} testid="cp-turn">{cur.length ? '▶ ลงเทิร์น' : '▶ ผ่านเทิร์น'}</BBtn>
+                <BBtn size={13} disabled={!!anim} onClick={() => { if (rpg.cpGiveUp()) say('ยอมแพ้ (นับเป็น 1 ครั้ง)', false) }} testid="cp-giveup">ยอมแพ้</BBtn>
+              </div>
+            </div>
+          </> : <div className="absolute flex flex-col gap-2 items-end" style={{ right: 14, bottom: 16, zIndex: 20, width: 330 }}>
+            <div className="flex gap-1">{CP_BASIC.map((c) => <PuzzleCard key={c.id} c={c} className="scale-75 -m-3" />)}</div>
+            <BBtn onClick={() => setAlbum(true)} testid="cp-open-album" className="w-full" size={15}>{`🃏 การ์ดอัลบั้ม ${hand.length}/${CP_HAND}${owned.length ? '' : ' (ยังไม่มี)'}`}</BBtn>
+            <BBtn on className="w-full !py-2.5" size={18} disabled={tries >= CP_TRIES} onClick={start} testid="cp-start">{tries >= CP_TRIES ? 'วันนี้ลองครบแล้ว' : '⚔️ เริ่มสู้ (ใช้ 1 ครั้ง)'}</BBtn>
+          </div>}
+        </>}
+        <div className="absolute" style={{ right: 14, top: 54, zIndex: 20 }}><Chip className="!text-[12px]">{`ชนะใน 2/3/4 เทิร์น = 🥇/🥈/🥉 · ตั๋ว ${CP_TK.gold}/${CP_TK.silver}/${CP_TK.bronze}`}</Chip></div>
+        {msg && <div key={msg.k} className="absolute left-1/2 -translate-x-1/2 gb-banner" style={{ top: 100, zIndex: 30 }} data-testid="cp-msg"><span className={`rounded-xl border-[3px] border-slate-900 px-4 py-2 text-[20px] font-black inline-block ${msg.good ? 'bg-emerald-100' : msg.good === false ? 'bg-rose-100' : 'bg-amber-50'}`}><EmoText text={msg.t} size={20} /></span></div>}
+      </div>
+    </GameBoard>
+  )
+}
+
+/* mission board: three routes from the camp; travellers walk by real progress */
+const ROUTE_Y = [200, 310, 420]
+export function MissionBoardBoard({ rpg, title, status, onClose }) {
+  const f = rpg.farm || {}, list = Object.values(f.missions || {}).filter((m) => KINDS[m.kind].pool === 'board').sort((a, b) => a.startAt - b.startAt)
+  const [start, setStart] = useState(false), [res, setRes] = useState(null), [ask, setAsk] = useState(null), [, tick] = useState(0)
+  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(t) }, [])
+  const t = f.tickets || {}
+  return (
+    <GameBoard id="board" title={title || 'กระดานภารกิจ'} bg="map_desert" status={status} onClose={onClose}
+      modal={ask && (() => { const ms = list.find((x) => x.id === ask.id), ev = ms && eventOf(ms, ask.d), who = ms && (ms.kind === 'forage' || ms.kind === 'caravan') ? ms.who : null
+        return ev ? <BoardModal title={`❗ เหตุการณ์วันที่ ${ask.d}`} onClose={() => setAsk(null)} w={620} testid="event-sheet">
+          <div className="space-y-3"><div className="flex items-center gap-3">{who ? <Actor who={who} size={80} /> : <BigE t="🌿" s={60} />}<p className="text-[18px]">{ev.q}</p></div>
+            <div className="grid grid-cols-2 gap-2">{[['a', ev.a], ['b', ev.b]].map(([k, [label]]) => <BBtn key={k} on={k === 'a'} className="!py-3" size={16} testid={`event-${k}`} onClick={() => { rpg.answerEvent(ms.id, ask.d, k); setAsk(null) }}>{label}</BBtn>)}</div>
+            <p className="text-[13px] text-slate-500">ถ้าไม่ตอบ ระบบเลือกข้อแรก (ปลอดภัยกว่า) ให้อัตโนมัติ · ผลจะรู้ตอนกลับมา</p></div></BoardModal> : null })()}>
+      <div data-testid="mission-board">
+        <div className="absolute" style={{ left: 12, top: 54, zIndex: 20 }}><Chip>{`🎟️ ตั๋ว ${t.bal || 0} · สัปดาห์นี้ได้ ${TICKET_WEEK - ticketsLeftWeek(t, weekKey())}/${TICKET_WEEK}`}</Chip></div>
+        {/* camp and the routes */}
+        <div className="absolute" style={{ left: 18, top: 250, zIndex: 8 }}><img src="./sprites/camp_tent.png" alt="" width={140} height={140} style={{ imageRendering: 'pixelated' }} /></div>
+        {Array.from({ length: BOARD_SLOTS }, (_, i) => {
+          const ms = list[i], y = ROUTE_Y[i]
+          if (!ms) return <button key={i} type="button" onClick={() => setStart(true)} className="absolute rounded-xl border-[3px] border-dashed border-white/70 bg-black/25 text-white font-black text-[18px] gb-pulse" style={{ left: 190, top: y - 36, width: 740, height: 72, zIndex: 9 }} data-testid={i === list.length ? 'mission-new' : undefined}><EmoText text="＋ ส่งภารกิจใหม่บนเส้นทางนี้" size={18} /></button>
+          const K = KINDS[ms.kind], back = isBack(ms), evs = openEvents(ms), p = Math.min(1, progressOf(ms)), who = ms.kind === 'forage' || ms.kind === 'caravan' ? ms.who : null
+          const x = 200 + p * 640
+          return (
+            <div key={ms.id} data-testid={`mission-${ms.kind}`}>
+              <svg className="absolute pointer-events-none" style={{ left: 180, top: y - 6, zIndex: 8 }} width="760" height="20"><line x1="0" y1="10" x2="740" y2="10" stroke="#78350f" strokeWidth="4" strokeDasharray="10 8" opacity=".7" /><line x1="0" y1="10" x2={p * 740} y2="10" stroke="#fde68a" strokeWidth="5" /></svg>
+              <div className="absolute" style={{ left: 850, top: y - 54, zIndex: 9 }}><BigE t={ms.kind === 'trade' ? '🏪' : ms.kind === 'caravan' ? '🏜' : '🌲'} s={44} /></div>
+              <div className={`absolute ${back ? 'gb-bob' : 'gb-step'}`} style={{ left: x - 40, top: y - 86, zIndex: 12, transition: 'left 1.2s ease-in-out' }}>{who ? <Actor who={who} size={84} /> : <BigE t={ms.kind === 'trade' ? '🛒' : '🎒'} s={60} />}</div>
+              <div className="absolute" style={{ left: 190, top: y + 12, zIndex: 13 }}><Chip className="!text-[13px]">{`${K.icon} ${K.name} · ${PLANS[ms.plan].icon} ${K.plans[ms.plan].name || PLANS[ms.plan].name}${ms.fit ? ' · ✓ถนัด' : ''} · ${back ? 'กลับมาแล้ว!' : overdue(ms) ? 'ช้ากว่ากำหนด…' : `กลับ ${when(plannedEnd(ms))}`}`}</Chip></div>
+              {evs.length > 0 && !back && <button type="button" className="absolute gb-pulse" style={{ left: x - 10, top: y - 124, zIndex: 15 }} onClick={() => setAsk({ id: ms.id, d: evs[0] })} data-testid="mission-event"><span className="bg-amber-300 border-[3px] border-slate-900 rounded-full w-11 h-11 grid place-items-center text-[26px] font-black">!</span></button>}
+              {back && <div className="absolute" style={{ left: 760, top: y + 4, zIndex: 15 }}><BBtn on className="gb-pulse" testid="mission-claim" onClick={() => { const r = rpg.claimMission(ms.id); if (r) { setRes({ r, m: ms }); sfx('coin') } }}>📦 รับของ</BBtn></div>}
+            </div>)
+        })}
+        {start && <StartMission rpg={rpg} pool="board" onClose={() => setStart(false)} />}
+        {res && <ResultSheet res={res.r} ms={res.m} onClose={() => setRes(null)} />}
+      </div>
+    </GameBoard>
+  )
+}
+
+/** shop-like activities on a counter scene: the shopkeeper on the left, the goods on a big parchment */
+export function ShopBoard({ rpg, title, status, onClose, id, C, who = 'npc_merchant', bg = 'ws_cook' }) {
+  return (
+    <GameBoard id={id} title={title} bg={bg} status={status} onClose={onClose}>
+      <div className="absolute" style={{ left: 40, top: 230, zIndex: 8 }}><Actor who={who} size={200} /></div>
+      <div className="absolute" style={{ left: 60, top: 170, zIndex: 9 }}><span className="bg-white border-[3px] border-slate-900 rounded-xl px-3 py-1.5 text-[16px] font-bold inline-block gb-banner">{id === 'shop' ? 'แลกตั๋วผจญภัยได้ที่นี่!' : 'ขายของมากขึ้น เก่งขึ้น!'}</span></div>
+      <Parch className="p-3 overflow-y-auto" style={{ left: 330, top: 60, width: 610, height: 466, zIndex: 15 }}><div style={{ zoom: 1.3 }}><C rpg={rpg} /></div></Parch>
+    </GameBoard>
+  )
+}
+export const MerchantBoard = (p) => <ShopBoard {...p} id="merchant" C={MerchantScene} />
+export const TicketShopBoard = (p) => <ShopBoard {...p} id="shop" C={TicketShop} />
