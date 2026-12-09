@@ -87,6 +87,8 @@ const field = (p,i) => p.field?.lane === i ? effect(p.field) : undefined;
 const hasTribe = (p, tribe) => p.board.some(x => x && card(x.id).family === tribe);
 const injuredAt = (p, choices) => choices.filter(i => injured(p.board[i]))
   .sort((a,b) => p.board[a].hp / maxHp(p.board[a]) - p.board[b].hp / maxHp(p.board[b]))[0];
+// app hook: a side with chooseAlly picks the neighbour itself when two allies fit; BOT (or none) = Work's rule below
+const pickAlly = (p,q,choices,id) => { const cs=choices.filter(i => p.board[i]); if(cs.length>1&&p.chooseAlly){ const v=p.chooseAlly(cs,id); if(v!==BOT&&cs.includes(v)) return v } return allyAt(p,q,choices) };
 const allyAt = (p,q,choices) => choices.filter(i => p.board[i]).sort((a,b) =>
   Number(Boolean(q.board[b])) - Number(Boolean(q.board[a])) || p.board[a].hp - p.board[b].hp)[0];
 function heal(x,n) {
@@ -445,7 +447,7 @@ function enter(p,q,id,i,ctx,fromGrave=false) {
   switch(effect(x)) {
     case 'pingEntry': hurt(q,i,1,false,ctx); deaths(p,q,null,ctx); break;
     case 'buffEntry': {
-      const ally = p.board[allyAt(p,q,adjacent[i])];
+      const ally = p.board[pickAlly(p,q,adjacent[i],id)];
       if(ally) ally.buff++;
       break;
     }
@@ -453,7 +455,7 @@ function enter(p,q,id,i,ctx,fromGrave=false) {
     case 'healEntry': restore(p,q,injuredAt(p,lanes),2,ctx); break;
     case 'drawEntry': draw(p,q,1); break;
     case 'centerShieldEntry': {
-      const ally = p.board[allyAt(p,q,adjacent[i])];
+      const ally = p.board[i === 1 ? pickAlly(p,q,adjacent[i],id) : allyAt(p,q,adjacent[i])];
       if(i === 1 && ally) ally.shield = Math.max(ally.shield,2);
       break;
     }
@@ -1203,6 +1205,8 @@ function fullTurnMatch(state,decisions,start,styles,observe,featured,controls) {
   const {p}=state;
   if(controls?.discardChoice) for(const [side,own] of p.entries())
     own.chooseDiscard=hand=>controls.discardChoice(side,hand);
+  if(controls?.allyChoice) for(const [side,own] of p.entries())
+    own.chooseAlly=(lanes,id)=>controls.allyChoice(side,lanes,id);
   const reactionChoice=controls?.reactionChoice?
     (owner,view)=>controls.reactionChoice(p.indexOf(owner),view):undefined;
   const onReaction=observe?

@@ -326,3 +326,12 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 .gs-walk-r { animation: gsWalkR .7s .25s ease-out both; }
 @keyframes gsRise { from { transform: translate(var(--gx, 0), 24px); opacity: 0 } to { transform: translate(var(--gx, 0), 0); opacity: 1 } }
 .gs-rise { animation: gsRise .45s .2s ease-out both; }
+
+@keyframes duelHurt { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0) } 50% { box-shadow: 0 0 6px 2px rgba(239,68,68,.9) } }
+.duel-hurt { animation: duelHurt 1.4s ease-in-out infinite; }
+@keyframes duelDeal { from { transform: translate(var(--dx, -40vw), var(--dy, 30vh)) rotate(-25deg) scale(.4); opacity: 0 } 60% { opacity: 1 } to { transform: none; opacity: 1 } }
+.duel-deal { animation: duelDeal .55s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes duelDieTumble { 0% { transform: translateY(-60px) rotate(0) } 25% { transform: translateY(0) rotate(160deg) } 45% { transform: translateY(-26px) rotate(290deg) } 65% { transform: translateY(0) rotate(400deg) } 80% { transform: translateY(-8px) rotate(440deg) } 100% { transform: translateY(0) rotate(450deg) } }
+.duel-die-roll { animation: duelDieTumble 1.3s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes duelDieLand { 0% { transform: scale(1.25) } 100% { transform: scale(1) } }
+.duel-die-land { animation: duelDieLand .3s ease-out both; }

@@ -36,7 +36,7 @@ export function boardValue(p, q) {
   }
   return v + 0.45 * (p.hand.length - q.hand.length) + (p.quest ? 1 : 0) - (q.quest ? 1 : 0)
 }
-const strip = (p) => { const { shuffle, chooseDiscard, ...rest } = p; return rest }
+const strip = (p) => { const { shuffle, chooseDiscard, chooseAlly, ...rest } = p; return rest }
 function twin(p, q) {
   const [a, b] = structuredClone([strip(p), strip(q)])
   a.shuffle = b.shuffle = (cards) => [...cards] // lookahead only: never touch the real deck RNG
@@ -114,6 +114,12 @@ function run(g) {
       if (side === 1) return BOT
       const v = take('reaction')
       if (v === undefined) throw new Stop({ kind: 'reaction', ...view })
+      return v
+    },
+    allyChoice: (side, lanes, id) => {
+      if (side === 1) return BOT
+      const v = take('ally')
+      if (v === undefined) throw new Stop({ kind: 'ally', lanes, id })
       return v
     },
     discardChoice: (side, hand) => {
@@ -197,6 +203,15 @@ export function react(g, id) {
   if (g.need?.kind !== 'reaction') return
   g.answers.push({ kind: 'reaction', v: id ?? null }); run(g)
 }
+/** human: which neighbour gets the entry buff when both lanes beside the new unit hold allies */
+export function allyPick(g, lane) {
+  if (g.need?.kind !== 'ally' || !g.need.lanes.includes(lane)) return
+  g.answers.push({ kind: 'ally', v: lane }); run(g)
+}
+/** the die rolled before a match (1–6), seeded so a refresh cannot re-roll; odd/even guess decides who picks the start */
+export const dieOf = (seed) => ((seed >>> 4) % 6) + 1
+/** when the guess is wrong the bot picks: start 1 (bot first) or 0, seeded */
+export const botStartPick = (seed) => ((seed >>> 9) & 1)
 /** human: the card to discard when an enemy effect makes us discard */
 export function discard(g, id) {
   if (g.need?.kind !== 'discard' || !g.need.hand.includes(id)) return
