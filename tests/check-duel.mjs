@@ -62,7 +62,7 @@ try {
   ok(parts > 1000 && partsOk === parts, `stat breakdown matches the engine (${partsOk}/${parts})`)
 
   // 5. a random human (mulligan, actions, combos, reactions, discards) vs every bot level finishes legal games
-  let done = 0
+  let done = 0, asked = 0
   for (let s = 1; s <= 32; s++) {
     const lv = 1 + (s % 4)
     const g = P.newDuel({ me: M.LINEUP[s % 15].id, foe: M.LINEUP[(s * 5) % 15].id, seed: s * 977, level: lv })
@@ -74,12 +74,15 @@ try {
       if (need.kind === 'mulligan') P.mulligan(g, [0, 1, 2, 3, 4].filter(() => rnd(2)))
       else if (need.kind === 'reaction') P.react(g, rnd(2) ? need.options[rnd(need.options.length)].id : null)
       else if (need.kind === 'discard') P.discard(g, need.hand[rnd(need.hand.length)])
+      else if (need.kind === 'ally') { asked++; P.allyPick(g, need.lanes[rnd(need.lanes.length)]) }
       else if (need.follow && rnd(3) === 0) P.skipFollow(g)
       else { const o = P.options(g); const pass = o.findIndex((x) => x.kind === 'pass'); P.act(g, guard % 9 === 8 && pass >= 0 ? o[pass] : o[rnd(o.length)]) }
     }
     done += g.over
   }
   ok(done === 32, `random human vs levels 1–4 finish 32 games (${done})`)
+  ok(asked > 0, `human picks the neighbour for entry buffs (${asked} picks)`)
+  ok(P.dieOf(12345) >= 1 && P.dieOf(12345) <= 6 && new Set(Array.from({ length: 600 }, (_, k) => P.dieOf(k * 7919))).size === 6, 'die shows 1–6')
 
   // 6. help-text numbers and town duelists
   const R = await sv.ssrLoadModule('/src/lib/duel/rules.js'), N = await sv.ssrLoadModule('/src/lib/duel/npcs.js')
