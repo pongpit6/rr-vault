@@ -1,5 +1,5 @@
 // Crystal Duel opponents who live in town (always present: the two residents and the five workshop keepers).
-// Each plays one of Work's 12 R3 decks at a bot level. Visitors from other regions come in step 3.
+// Each plays one of Work's R5.1 decks at a bot level. Visitors from other regions come in step 3.
 // Lines are friendly; the hero is never scolded for losing.
 export const DUELISTS = [
   { id: 'teacher', deck: 'fort', level: 1, tutor: true,

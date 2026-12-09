@@ -1,27 +1,40 @@
-// Crystal Duel rules + reference bot — R3 Final.
-// Ported 1:1 from Work's balance model (cd814-balance-model.mjs) so our matches,
-// RNG draws and bot choices replay the reference traces exactly. Do not reorder
-// option generation, RNG calls or scoring: tests/check-duel.mjs replays Work's traces.
+// Crystal Duel rules + reference bot — R5.1 (CD892-R5.1, full turns).
+// Ported 1:1 from Work's balance model (cd814-balance-model.mjs, R5.1 repro pack, 9 Dec 2026) so our matches,
+// RNG draws and bot choices replay Work's reference results exactly. Do not reorder option generation,
+// RNG calls or scoring: tests/check-duel.mjs replays Work's matchup tables.
+// App-only additions (marked "app:") let a human answer the same questions the model asks its controls
+// (mulligan, actions, reactions, forced discards) while every bot answer stays Work's own code path.
 import DATA from './model-data.json';
 
 const assert = (ok, msg) => { if(!ok) throw new Error('duel: '+(msg??'assert')); };
 assert.ok = assert;
 assert.equal = (a,b,msg) => assert(a===b, msg??(a+' !== '+b));
-assert.fail = (msg) => assert(false, msg);
+assert.fail = (msg) => { throw new Error('duel: '+(msg??'fail')); };
 assert.deepEqual = (a,b,msg) => assert(JSON.stringify(a)===JSON.stringify(b), msg??'deepEqual');
 const cards = DATA.cards;
 export const LINEUP = DATA.lineup;
 export const REVISION = DATA.revision;
+/** app: answer a control question with BOT to let Work's own bot logic decide it */
+export const BOT = Symbol('bot');
+
 const lanes = [0,1,2];
 const adjacent = [[1],[0,2],[1]];
 const manaCurve = [3,4,5,6,7,7,7];
 let activeCards=cards;
 let extended=true;
+let r4=true;
+let r5=true;
 const card = id => activeCards[id];
-export const useCards = (cardPool,{full=false}={}) => { activeCards=cardPool; extended=full; };
+export const useCards = (cardPool,{full=false,revision='r3'}={}) => {
+  activeCards=cardPool; extended=full; r5=revision==='r5'; r4=r5||revision==='r4';
+};
 const effect = x => card(x?.id)?.ability;
 const item = x => card(x?.item)?.ability;
-const maxHp = x => card(x.id).hp + (item(x) === 'hp2' ? 2 : 0) + (card(x.item)?.petHp??0) + (x.extraHp??0);
+const gear = x => x?.item2?[x.item,x.item2]:x?.item?[x.item]:[];
+const hasItem=(x,ability)=>gear(x).some(id=>card(id)?.ability===ability);
+const hasGearType=(x,type)=>gear(x).some(id=>card(id)?.category===type);
+const hpFromGear=id=>(card(id)?.ability==='hp2'?2:0)+(card(id)?.petHp??0);
+const maxHp = x => card(x.id).hp + gear(x).reduce((n,id)=>n+hpFromGear(id),0) + (x.extraHp??0);
 const injured = x => x && x.hp < maxHp(x);
 const count = (p,k) => { p.events[k] = (p.events[k] ?? 0) + 1; };
 
@@ -42,7 +55,7 @@ function shuffle(list, random) {
   }
   return out;
 }
-function player(deck, random,featured=null) {
+function player(deck, random,featured=null,mulligan=null) {
   const p = {deck:shuffle(deck.list,random),leader:deck.leader,leaderUsed:false,hand:[],grave:[],exile:[],
     board:[null,null,null],field:null,quest:null,mana:0,discount:0,score:0,events:{},round:1};
   if(featured&&p.deck.includes(featured)) {
@@ -52,7 +65,16 @@ function player(deck, random,featured=null) {
   p.hand = p.deck.splice(0,5);
   if(extended) for(const id of p.hand) count(p,'seen:'+id);
   const lowUnits = p.hand.filter(id => card(id).type === 'unit' && card(id).cost <= 2).length;
-  const returned = p.hand.filter(id => id!==featured&&(card(id).cost >= 4 || (lowUnits === 0 && card(id).type !== 'unit'))).slice(0,3);
+  const askedMulligan=mulligan?mulligan([...p.hand]):BOT; // app: BOT = Work's rule
+  const indices=r5?(askedMulligan!==BOT?askedMulligan:p.hand.flatMap((id,i)=>
+    id!==featured&&(card(id).cost>=4||(lowUnits===0&&(card(id).type!=='unit'||card(id).cost>=3)))?[i]:[])):null;
+  if(indices) assert.ok(Array.isArray(indices)&&new Set(indices).size===indices.length&&
+    indices.every(i=>Number.isInteger(i)&&i>=0&&i<5),'Invalid mulligan selection');
+  const returned = r5?indices.map(i=>p.hand[i]):p.hand.filter(id => id!==featured&&(card(id).cost >= 4 || (lowUnits === 0 && card(id).type !== 'unit'))).slice(0,3);
+  if(r5) {
+    p.events.mulligan=returned.length;
+    p.shuffle=cards=>shuffle(cards,random);
+  }
   for (const id of returned) p.hand.splice(p.hand.indexOf(id),1);
   const redrawn=p.deck.splice(0, returned.length);
   if(extended) for(const id of redrawn) count(p,'seen:'+id);
@@ -181,7 +203,7 @@ function invokeSpec(p,q,id,event,source,ctx,chosen=null) {
 }
 function afterUnit(p,q,x,i,event,ctx) {
   if(!extended||!x) return;
-  for(const id of [x.id,x.item]) {
+  for(const id of [x.id,...gear(x)]) {
     if(activeSpec(id)?.event===event) {
       const key=event+':'+id;
       if(event==='death'||!x.used.has(key)) {
@@ -193,7 +215,7 @@ function afterUnit(p,q,x,i,event,ctx) {
 }
 function staticSpecs(p,q,x,i,operation) {
   if(!extended) return [];
-  const sources=[x.id,x.item,p.field?.lane===i?p.field.id:null];
+  const sources=[x.id,...gear(x),p.field?.lane===i?p.field.id:null];
   return sources.filter(id=>{
     const s=activeSpec(id);
     return s?.event==='static'&&s.op===operation&&condition(p,q,s,scope(p,i,x),x);
@@ -201,13 +223,14 @@ function staticSpecs(p,q,x,i,operation) {
 }
 function attackPower(p,q,i) {
   const x = p.board[i], e = effect(x);
-  return card(x.id).atk + x.buff + (item(x) === 'power2' ? 2 : 0) +
+  return card(x.id).atk + x.buff + (x.strength??0) + gear(x).filter(id=>card(id).ability==='power2').length*2 +
     Number(e === 'middlePower' && i === 1) +
     (e==='armorCenter'&&i===1 ? card(x.id).centerGuardPower??0 : 0) +
     Number(e === 'pack' && p.board.some(y => y && y !== x && card(y.id).family === card(x.id).family)) +
     (q.board[i] ? ({contested1:1,contested2:2}[field(p,i)] ?? 0) : 0) +
-    Number(Boolean(q.board[i]) && field(p,i)==='forgeGym' && card(x.item)?.category==='อุปกรณ์')*2 +
-    (e==='petGuard'&&card(x.item)?.category==='สัตว์เลี้ยง' ? card(x.id).petPower??0 : 0) +
+    (r4&&q.board[i]&&glowUnit(x)&&field(p,i)==='millTower' ? card(p.field.id).glowContestPower??0 : 0) +
+    (q.board[i]&&field(p,i)==='forgeGym'&&hasGearType(x,'อุปกรณ์')?card(p.field.id).gymPower??2:0) +
+    (e==='petGuard'&&hasGearType(x,'สัตว์เลี้ยง') ? card(x.id).petPower??0 : 0) +
     staticSpecs(p,q,x,i,'buff').reduce((n,id)=>n+activeSpec(id).n,0);
 }
 function canMove(p,i,j) {
@@ -222,10 +245,17 @@ function move(p,i,j,normal,q,ctx) {
   const x = p.board[i];
   p.board[i] = null;
   p.board[j] = x;
-  if(normal) x.ready = false;
+  if(normal) {
+    if(r5) x.moved=true;
+    else x.ready=false;
+  }
+  if(r4&&x.poison) {
+    x.poison=0;
+    count(p,'poisonCleansed');
+  }
   if(effect(x) === 'moveHeal' && once(x,'moveHeal')) restore(p,q,j,1,ctx);
-  if(['moveBuff','bunnyTrail'].includes(item(x)) && once(x,'moveBuff')) x.buff++;
-  if(item(x) === 'moveReady' && once(x,'moveReady')) x.ready = true;
+  if((hasItem(x,'moveBuff')||hasItem(x,'bunnyTrail'))&&once(x,'moveBuff')) x.buff++;
+  if(hasItem(x,'moveReady')&&once(x,'moveReady')&&(!r5||!x.attacked)) x.ready = true;
   count(p,'moves');
   if(extended) {
     questStep(p,q,'moveQuest',1,ctx);
@@ -246,6 +276,7 @@ function questStep(p,q,kind,n=1,ctx=null) {
     const src=scope(p,null);
     const action=specOptions(p,q,{...spec.reward,conditions:[]},src,true)[0];
     if(action) runSpec(p,q,active.id,spec.reward,action,ctx??{owner:p,reacted:false});
+    questBonus(p,q,active.id);
     return;
   }
   if(!active || (kind !== 'any' && effect(active) !== kind)) return;
@@ -255,11 +286,21 @@ function questStep(p,q,kind,n=1,ctx=null) {
   p.grave.push(active.id);
   count(p,'questDone');
   count(p,'quest:'+active.id);
-  if(effect(active) === 'deployQuest') draw(p,q,1);
-  if(effect(active) === 'killQuest') draw(p,q,2);
+  if(effect(active) === 'deployQuest') draw(p,q,card(active.id).questDraw??1);
+  if(effect(active) === 'killQuest') draw(p,q,card(active.id).questDraw??2);
+  questBonus(p,q,active.id);
   if(effect(active) === 'drawQuest') {
     const target = p.board[allyAt(p,q,lanes)];
     if(target) target.shield = Math.max(target.shield,2);
+  }
+}
+function questBonus(p,q,id) {
+  const c=card(id);
+  if(!c.questShield&&!c.questAtk)return;
+  const target=p.board[allyAt(p,q,lanes)];
+  if(target) {
+    target.shield=Math.max(target.shield,c.questShield??0);
+    target.buff+=c.questAtk??0;
   }
 }
 function draw(p,q,n,ability=true,ctx=null) {
@@ -269,14 +310,58 @@ function draw(p,q,n,ability=true,ctx=null) {
     if(extended) count(p,'seen:'+id);
     if(p.hand.length < 8) p.hand.push(id);
     else p.grave.push(id);
+    if(r4&&ability) count(p,'extraDraws');
     drew = true;
   }
   if(ability && drew) questStep(p,q,'drawQuest',1,ctx);
 }
+let millLimit=DATA.options.millCap??3;
+export const setR5MillLimit=n=>{millLimit=n;};
+let r5Rules={comeback:true,firstSeatMana:0,openingManaBonus:0,comebackBehindOnly:false,...DATA.options};
+export const setR5Rules=options=>{
+  r5Rules={comeback:true,firstSeatMana:0,openingManaBonus:0,comebackBehindOnly:false,...options};
+};
+const canArchive=(p,c)=>r5&&c.archiveCount>0&&p.grave.length>0&&
+  p.deck.length<=c.archiveDeckMax&&(p.events.millTaken??0)>=c.archiveMillMin;
+const remainingMill = (p,q) => p.round>=3 ? Math.min((r5?millLimit:3)-(q.milledRound??0),q.deck.length) : 0;
+const glowUnit = x => Boolean(x?.id.endsWith('_glow'));
+const canStripHand = (p,q) => p.round>=3&&q.hand.length>=4&&!q.discardedRound;
+function stripHand(p,q) {
+  if(!canStripHand(p,q)) return false;
+  const priority = id => {
+    const c=card(id);
+    if(c.type==='unit') return 2+c.atk*0.17+c.hp*0.10-c.cost*0.22;
+    if(c.ability==='recycleQuest'&&q.deck.length<=3) return 5;
+    return (c.type==='reaction'?1.6:c.ability==='millWounded'?2.1:1.4)-c.cost*0.09;
+  };
+  const asked=r5&&q.chooseDiscard?q.chooseDiscard([...q.hand]):BOT; // app: BOT = Work's rule
+  const chosen=asked!==BOT?asked:
+    q.hand.reduce((worst,id)=>priority(id)<priority(worst)?id:worst,q.hand[0]);
+  assert.ok(q.hand.includes(chosen),'Invalid discard choice');
+  q.hand.splice(q.hand.indexOf(chosen),1);
+  q.grave.push(chosen);
+  q.discardedRound=true;
+  count(p,'forcedDiscard');
+  return true;
+}
+function mill(p,q,id,n) {
+  const amount=Math.min(n,remainingMill(p,q));
+  if(amount<=0) return;
+  q.grave.push(...q.deck.splice(0,amount));
+  q.milledRound=(q.milledRound??0)+amount;
+  p.events.milled=(p.events.milled??0)+amount;
+  q.events.millTaken=(q.events.millTaken??0)+amount;
+  note(p,id);
+}
+function poison(p,target,id) {
+  target.poison=2;
+  count(p,'poisonApplied');
+  note(p,id);
+}
 function projectedHit(p,i,n,combat,enemy=null) {
   const x = p.board[i];
-  const armored=effect(x)==='armor'||item(x)==='armor'||(effect(x)==='armorCenter'&&i===1)||
-    (effect(x)==='petGuard'&&card(x.item)?.category==='สัตว์เลี้ยง');
+  const armored=effect(x)==='armor'||hasItem(x,'armor')||(effect(x)==='armorCenter'&&i===1)||
+    (effect(x)==='petGuard'&&hasGearType(x,'สัตว์เลี้ยง'));
   if(combat&&!x.used.has('armor')&&n>0) {
     const reductions=enemy?staticSpecs(p,enemy,x,i,'armor'):[];
     const base=armored?Math.max(1,n-1):n;
@@ -292,8 +377,30 @@ function hurt(p,i,n,combat,ctx,enemy=null) {
     if(n>activeSpec(id).min) note(p,id);
   if(combat) x.used.add('armor');
   if(x.shield) x.shield = 0;
-  // p.autoReact===false is the human player's "hold my reaction cards" switch (undefined for bots, so sims are unchanged)
-  if(ctx.owner !== p && !ctx.reacted && damage >= x.hp && p.autoReact !== false) {
+  if(r5&&ctx.owner!==p&&!ctx.reacted&&damage>0) {
+    const options=[...new Set(p.hand)].filter(id=>card(id).type==='reaction'&&card(id).cost<=p.mana)
+      .map(id=>({id,cost:card(id).cost,prevent:card(id).reactionPower??activeSpec(id)?.n??2,draw:card(id).reactionDraw??0}));
+    if(options.length) {
+      count(p,'reactionWindows');
+      const view={lane:i,target:x.id,hp:x.hp,damage,combat,options};
+      const asked=ctx.reactionChoice?ctx.reactionChoice(p,view):BOT; // app: BOT = Work's rule below
+      const selected=asked!==BOT?asked:
+        options.filter(o=>(damage>=x.hp&&damage-o.prevent<x.hp)||(o.draw&&p.deck.length>=3&&damage<x.hp))
+          .sort((a,b)=>a.cost-b.cost||b.prevent-a.prevent)[0]?.id;
+      const option=options.find(o=>o.id===selected);
+      assert.ok(selected==null||option,'Invalid reaction choice');
+      ctx.onReaction?.(p,view,option?.id??null);
+      if(option) {
+        ctx.reacted=true;
+        p.mana-=option.cost;
+        p.hand.splice(p.hand.indexOf(option.id),1);
+        p.grave.push(option.id);
+        damage=Math.max(0,damage-option.prevent);
+        count(p,'reactions');count(p,'play:'+option.id);note(p,option.id);
+        if(option.draw) draw(p,ctx.owner,option.draw,true,ctx);
+      }
+    }
+  } else if(!r5&&ctx.owner !== p && !ctx.reacted && damage >= x.hp) {
     const reply=extended? p.hand.filter(id=>card(id).type==='reaction').sort((a,b)=>actualCost(p,card(a))-actualCost(p,card(b))):['tree_bless'];
     const option=reply.find(id=>p.hand.includes(id)&&damage-(activeSpec(id)?.n??2)<x.hp&&p.mana>=actualCost(p,card(id)));
     if(option) {
@@ -319,7 +426,7 @@ function deaths(p,q,banished=null,ctx=null) {
     if(x && x.hp <= 0) {
       own.board[i] = null;
       (x===banished?own.exile:own.grave).push(x.id);
-      if(x.item) own.grave.push(x.item);
+      own.grave.push(...gear(x));
       removed.push({own,opp,x,i});
     }
   }
@@ -354,6 +461,7 @@ function enter(p,q,id,i,ctx,fromGrave=false) {
     case 'selfShieldEntry': x.shield = 1; break;
     case 'discount': p.discount++; break;
     case 'questEntry': questStep(p,q,'any'); break;
+    case 'stripEntry': if(stripHand(p,q)) note(p,id); break;
   }
 }
 function attack(p,q,i,ctx) {
@@ -365,18 +473,20 @@ function attack(p,q,i,ctx) {
     for(const id of staticSpecs(q,p,b,i,'buff')) note(q,id);
   }
   a.ready = false;
+  if(r5) a.attacked=true;
   const previousHp=b.hp;
   hurt(q,i,atk,true,ctx,p);
   const wounded=b.hp<previousHp;
   hurt(p,i,counter,true,ctx,q);
   deaths(p,q,null,ctx);
-  if(q.board[i]===b&&item(b)==='guardItem'&&once(b,'guardItem')) restore(q,p,i,card(b.item).healAfter??2,ctx);
+  const ward=gear(b).find(id=>card(id).ability==='guardItem');
+  if(q.board[i]===b&&ward&&once(b,'guardItem')) restore(q,p,i,card(ward).healAfter??2,ctx);
   if(q.board[i]===b) afterUnit(q,p,b,i,'counter',ctx);
   count(p,'attacks');
   if(p.board[i] !== a) return;
   if(e === 'freezeAttack' && q.board[i] && once(a,'freezeAttack')) q.board[i].freeze = p.round + 1;
   if(e === 'freezeThisRound' && q.board[i] && once(a,'freezeAttack')) q.board[i].freeze = p.round;
-  if(item(a) === 'attackPing' && q.board[i] && once(a,'attackPing')) {
+  if(hasItem(a,'attackPing') && q.board[i] && once(a,'attackPing')) {
     hurt(q,i,1,false,ctx); deaths(p,q,null,ctx);
   }
   const splash = () => {
@@ -388,34 +498,77 @@ function attack(p,q,i,ctx) {
     }
   };
   if((e === 'splash' || (e === 'outerSplash' && i !== 1)) && once(a,'unitSplash')) splash();
-  if(item(a) === 'splash' && once(a,'itemSplash')) splash();
+  if(hasItem(a,'splash') && once(a,'itemSplash')) splash();
   if(p.board[i]!==a) return;
   if(q.board[i]!==b) afterUnit(p,q,a,i,'kill',ctx);
   if(p.board[i]===a) afterUnit(p,q,a,i,'attack',ctx);
   if(q.board[i] !== b && e === 'killShield' && once(a,'killShield')) a.shield = Math.max(a.shield,1);
+  if(e==='poisonCombat'&&wounded&&q.board[i]===b&&once(a,'poisonCombat')) poison(p,b,a.id);
+  if(e==='ninjaChoice'&&wounded&&!p.ninjaUsedRound) return {kind:'ninja',lane:i};
   if(((q.board[i]!==b&&e==='ninja')||(wounded&&e==='ninjaDamage'))&&once(a,'ninja')) return {kind:'spell'};
 }
 
 const graveTargets = (p,max) => [...new Set(p.grave.filter(id => card(id).type === 'unit' && card(id).cost <= max))];
 const discounted = (p,c) => c.type !== 'leader' && c.cost > 0 && p.discount > 0;
-const actualCost=(p,c)=>discounted(p,c)?Math.max(1,c.cost-p.discount):c.cost;
+const actualCost=(p,c)=>discounted(p,c)?Math.max(1,c.cost-(r5?Math.min(2,p.discount):p.discount)):c.cost;
 function scholarDraw(p,c) {
   const count=(c.scholarMinMana?p.events.highManaSpells:p.events.normalSpells)??0;
   if(count<(c.scholarMinPlays??0)) return 0;
   return count>=(c.spellsForBonus??2)?2:1;
 }
+const attachedGroup=id=>id.replace(/^(pet_\w+)_\d$/,'$1');
+function canAttach(x,c) {
+  const ids=gear(x);
+  if(!r5) return ids.length===0;
+  return ids.length<2&&!ids.some(id=>attachedGroup(id)===attachedGroup(c.id))&&
+    !(c.category==='สัตว์เลี้ยง'&&hasGearType(x,c.category));
+}
+function pickInDeck(p,id,toBottom) {
+  const index=p.deck.indexOf(id);
+  assert.ok(index>=0);
+  if(toBottom) {
+    assert.ok(index<5);
+    const top=p.deck.splice(0,Math.min(5,p.deck.length));
+    p.deck.push(...top.filter((_,i)=>i!==index));
+  } else {
+    p.deck.splice(index,1);
+    p.deck=p.shuffle(p.deck);
+  }
+  count(p,'seen:'+id);
+  p.hand.push(id);
+}
+function removeGear(host,x,id,bounce) {
+  if(x.item===id) {x.item=x.item2??null;x.item2=null;}
+  else {assert.equal(x.item2,id);x.item2=null;}
+  x.hp=Math.min(x.hp,maxHp(x));
+  (bounce&&host.hand.length<8?host.hand:host.grave).push(id);
+}
 function legal(p,q,follow=null) {
-  if(follow?.kind === 'attack') return p.board[follow.lane]?.ready && q.board[follow.lane] ?
+  if(follow?.kind === 'attack') return p.board[follow.lane]?.ready && (!r5||!p.board[follow.lane].attacked) && q.board[follow.lane] ?
     [{kind:'attack',i:follow.lane,cost:0}] : [];
   const out = follow ? [] : [{kind:'pass',cost:0}];
+  if(follow?.kind==='ninja') {
+    assert.equal(effect(p.board[follow.lane]),'ninjaChoice');
+    if(p.hand.length<8) out.push({kind:'ninjaRetreat',i:follow.lane,cost:0});
+    if(p.mana>=2) for(const id of new Set(p.hand)) {
+      const c=card(id);
+      if(c.type==='unit'&&c.family==='เงา'&&c.cost<=3&&id!=='sh_ninja')
+        out.push({kind:'ninjaSwap',i:follow.lane,id,cost:2});
+    }
+  }
   const put = (id) => {
     const c = card(id), e = c.ability;
     const cost = actualCost(p,c);
     if(cost > p.mana || c.type === 'reaction' || (follow && (c.type !== 'spell' || c.cost !== 1))) return;
-    const add = (i=null,j=null,from=null) => out.push({kind:'card',id,i,j,from,cost});
+    const add = (i=null,j=null,from=null,mode=null) => {
+      const action={kind:'card',id,i,j,from,cost};
+      if(mode) action.mode=mode;
+      if(follow?.kind==='ninja') action.ninjaSpell=true;
+      out.push(action);
+    };
     if(c.type === 'unit') return lanes.filter(i => !p.board[i]).forEach(i => add(i));
     if(c.type === 'item') {
-      for(const i of lanes) if(p.board[i]&&!p.board[i].item) {
+      for(const i of lanes) if(p.board[i]&&canAttach(p.board[i],c)) {
         add(i);
         if(e==='bunnyTrail') for(const j of adjacent[i]) if(canMove(p,i,j)) add(i,j);
         if(extended&&c.spec?.event==='attach'&&c.spec.op==='move')
@@ -439,6 +592,59 @@ function legal(p,q,follow=null) {
       return;
     }
     switch(e) {
+      case 'divine':
+        if(p.hand.length<=8) for(const pick of new Set(p.deck.slice(0,5))) add(null,null,pick);
+        break;
+      case 'searchKin':
+        if(p.hand.length<=8) for(const i of lanes) if(p.board[i])
+          for(const pick of new Set(p.deck)) if(card(pick).type==='unit'&&card(pick).family===card(p.board[i].id).family&&card(pick).cost<=(c.findCap??3)) add(i,null,pick);
+        break;
+      case 'breakGear': case 'bounceGear':
+        for(const i of lanes) for(const id of gear(q.board[i]))
+          if(card(id).category==='อุปกรณ์') add(i,null,id);
+        break;
+      case 'withdrawTarot':
+        for(const i of lanes) if(p.board[i]&&p.hand.length<=8) add(i);
+        break;
+      case 'bounceTarot':
+        for(const i of lanes) if(q.board[i]&&q.hand.length<8&&card(q.board[i].id).cost<=(c.bounceCap??2)) add(i);
+        break;
+      case 'swapLanes':
+        for(const i of [0,1]) if(p.board[i]&&p.board[i+1]&&p.board[i].freeze<p.round&&p.board[i+1].freeze<p.round) add(i,i+1);
+        break;
+      case 'deployAlly':
+        for(const i of lanes) if(!p.board[i]) for(const id of new Set(p.hand))
+          if(card(id).type==='unit'&&card(id).cost<=(c.deployCap??2)) add(i,null,id);
+        break;
+      case 'rise':
+        for(const i of lanes) if(!p.board[i])
+          for(const id of graveTargets(p,c.reviveCap??2)) add(i,null,id);
+        break;
+      case 'temper':
+        for(const i of lanes) if(p.board[i]&&(p.board[i].strength??0)<3&&p.board[i].temperedAt!==p.round) add(i);
+        break;
+      case 'millTarot':
+        for(const i of lanes) if(remainingMill(p,q)>0&&glowUnit(p.board[i])&&!q.board[i]) add(i);
+        break;
+      case 'slimeFreeze':
+        if(hasTribe(p,'สไลม์')) lanes.filter(i=>p.board[i]&&q.board[i]).forEach(i=>add(i));
+        break;
+      case 'poisonGrave':
+        if(p.grave.filter(id=>card(id).type==='unit').length>=2)
+          lanes.filter(i=>injured(q.board[i])).forEach(i=>add(i));
+        break;
+      case 'banditResource':
+        for(const pick of new Set(p.hand))
+          if(pick!==id||p.hand.filter(other=>other===id).length>=2) add(null,null,pick,'cycle');
+        if(p.board.some(x=>effect(x)==='caravanTrader')&&canStripHand(p,q)) add(null,null,null,'strip');
+        break;
+      case 'millWounded':
+        if(remainingMill(p,q)>0) lanes.filter(i=>glowUnit(p.board[i])&&injured(q.board[i])).forEach(i=>add(i));
+        break;
+      case 'recycleQuest':
+        if(p.quest) add(null,null,null,'quest');
+        if(!p.recycledMatch&&p.deck.length<=3) for(const pick of new Set(p.grave)) add(null,null,pick,'recycle');
+        break;
       case 'generic':
         if(c.spec.event==='active')
           for(const a of specOptions(p,q,c.spec,{...scope(p,null),allowFull:c.type!=='leader'})) add(a.i,a.j,a.from);
@@ -451,7 +657,10 @@ function legal(p,q,follow=null) {
       case 'draw1': case 'draw2': if(p.deck.length) add(); break;
       case 'scholarStudy': if(p.deck.length&&scholarDraw(p,c)>0) add(); break;
       case 'discount': if(!p.discount && p.hand.some(id => card(id).cost > 1)) add(); break;
-      case 'quest2': if(p.quest) add(); break;
+      case 'quest2':
+        if(p.quest) add();
+        if(canArchive(p,c)) add(null,null,null,'archive');
+        break;
       case 'recall2':
         if(p.hand.length<8||c.type!=='leader') for(const id of graveTargets(p,2))
           if(!c.recallTribe||card(id).family===c.recallTribe) add(null,null,id);
@@ -475,16 +684,36 @@ function legal(p,q,follow=null) {
   for(const id of new Set(p.hand)) put(id);
   if(follow) return out;
   if(!p.leaderUsed) put(p.leader);
-  for(const i of lanes) if(p.board[i]?.ready) {
-    if(q.board[i]) out.push({kind:'attack',i,cost:0});
+  for(const i of lanes) if(p.board[i]?.ready||(r5&&p.board[i]?.attacked)) {
+    if(p.board[i].ready&&(!r5||!p.board[i].attacked)&&q.board[i]) out.push({kind:'attack',i,cost:0});
     const cost = effect(p.board[i]) === 'freeMove'||staticSpecs(p,q,p.board[i],i,'freeMove').length ? 0 : 1;
-    if(cost <= p.mana) for(const j of adjacent[i]) if(canMove(p,i,j)) out.push({kind:'move',i,j,cost});
+    if(cost <= p.mana&&(!r5||!p.board[i].moved)) for(const j of adjacent[i]) if(canMove(p,i,j)) out.push({kind:'move',i,j,cost});
   }
   return out;
 }
 const damageFor = (e,target) => ({hit2:2,hit3:3,hit4:4,meteorBanish:4,hitTribe:1,hawk:injured(target)?2:1,hawkDragon:injured(target)?3:2}[e]);
 function enact(p,q,a,ctx) {
   p.mana -= a.cost;
+  if(a.kind==='ninjaRetreat'||a.kind==='ninjaSwap') {
+    p.ninjaUsedRound=true;
+    const x=p.board[a.i];
+    note(p,x.id);
+    if(a.kind==='ninjaSwap') p.hand.splice(p.hand.indexOf(a.id),1);
+    p.board[a.i]=null;
+    p.grave.push(...gear(x));
+    p.hand.push(x.id);
+    count(p,a.kind);
+    if(a.kind==='ninjaSwap') {
+      count(p,'play:'+a.id);
+      return enter(p,q,a.id,a.i,ctx);
+    }
+    return;
+  }
+  if(a.ninjaSpell) {
+    p.ninjaUsedRound=true;
+    count(p,'ninjaSpell');
+    note(p,'sh_ninja');
+  }
   if(a.kind === 'attack') return attack(p,q,a.i,ctx);
   if(a.kind === 'move') {
     if(extended&&a.cost===0) for(const id of staticSpecs(p,q,p.board[a.i],a.i,'freeMove')) note(p,id);
@@ -496,9 +725,15 @@ function enact(p,q,a,ctx) {
   if(c.type === 'leader') p.leaderUsed = true;
   else p.hand.splice(p.hand.indexOf(a.id),1);
   count(p,'play:'+a.id);
+  if(e==='banditResource'&&a.mode==='cycle') {
+    p.hand.splice(p.hand.indexOf(a.from),1);
+    p.grave.push(a.from);
+    count(p,'selfDiscard');
+  }
   if(c.type === 'unit') return enter(p,q,c.id,a.i,ctx);
   if(c.type === 'item') {
-    x.item = c.id;
+    if(x.item) x.item2=c.id;
+    else x.item=c.id;
     if(e === 'hp2') x.hp += 2;
     if(c.petHp) x.hp+=c.petHp;
     if(e === 'guardItem' && c.equipShield) x.shield=Math.max(x.shield,c.equipShield);
@@ -568,6 +803,77 @@ function enact(p,q,a,ctx) {
     return;
   }
   switch(e) {
+    case 'divine': case 'searchKin':
+      pickInDeck(p,a.from,e==='divine');
+      count(p,e);note(p,c.id);
+      break;
+    case 'breakGear': case 'bounceGear':
+      removeGear(q,q.board[a.i],a.from,e==='bounceGear');
+      count(p,e);note(p,c.id);
+      break;
+    case 'withdrawTarot': case 'bounceTarot': {
+      const host=e==='withdrawTarot'?p:q, target=host.board[a.i];
+      host.board[a.i]=null;
+      host.hand.push(target.id);
+      host.grave.push(...gear(target));
+      count(p,e);note(p,c.id);
+      break;
+    }
+    case 'swapLanes': {
+      [p.board[a.i],p.board[a.j]]=[p.board[a.j],p.board[a.i]];
+      for(const i of [a.i,a.j]) {
+        const target=p.board[i];
+        if(target.poison) {target.poison=0;count(p,'poisonCleansed');}
+        if(effect(target)==='moveHeal'&&once(target,'moveHeal')) restore(p,q,i,1,ctx);
+        if((hasItem(target,'moveBuff')||hasItem(target,'bunnyTrail'))&&once(target,'moveBuff')) target.buff++;
+        if(hasItem(target,'moveReady')&&once(target,'moveReady')&&!target.attacked) target.ready=true;
+        count(p,'moves');questStep(p,q,'moveQuest',1,ctx);afterUnit(p,q,target,i,'move',ctx);
+      }
+      count(p,e);note(p,c.id);
+      break;
+    }
+    case 'deployAlly':
+      p.hand.splice(p.hand.indexOf(a.from),1);
+      count(p,'play:'+a.from);count(p,e);note(p,c.id);
+      enter(p,q,a.from,a.i,ctx);
+      break;
+    case 'rise':
+      p.grave.splice(p.grave.indexOf(a.from),1);
+      count(p,e);note(p,c.id);enter(p,q,a.from,a.i,ctx,true);
+      break;
+    case 'temper':
+      x.strength=Math.min(3,(x.strength??0)+(c.temperPower??1));
+      x.temperedAt=p.round;count(p,e);note(p,c.id);
+      break;
+    case 'millTarot': mill(p,q,c.id,c.millAmount??2); break;
+    case 'slimeFreeze':
+      q.board[a.i].freeze=Math.max(q.board[a.i].freeze,p.round);
+      note(p,c.id);
+      break;
+    case 'poisonGrave': poison(p,q.board[a.i],c.id); break;
+    case 'banditResource':
+      if(a.mode==='cycle') {
+        draw(p,q,2);
+        note(p,c.id);
+      } else if(stripHand(p,q)) note(p,c.id);
+      break;
+    case 'millWounded':
+      mill(p,q,c.id,c.millAmount??2);
+      if(c.woundHit) {
+        hurt(q,a.i,c.woundHit,false,ctx);
+        deaths(p,q,null,ctx);
+      }
+      break;
+    case 'recycleQuest':
+      if(a.mode==='quest') questStep(p,q,'any',2,ctx);
+      else {
+        p.grave.splice(p.grave.indexOf(a.from),1);
+        p.deck.push(a.from);
+        p.recycledMatch=true;
+        count(p,'recycle');
+      }
+      note(p,c.id);
+      break;
     case 'generic': if(extended) runSpec(p,q,c.id,c.spec,a,ctx); break;
     case 'move': move(p,a.i,a.j,false,q,ctx); break;
     case 'nomadMove':
@@ -584,8 +890,16 @@ function enact(p,q,a,ctx) {
       break;
     case 'draw1': case 'draw2': draw(p,q,e === 'draw1' ? 1 : 2); break;
     case 'scholarStudy': draw(p,q,scholarDraw(p,c)); break;
-    case 'discount': p.discount++; break;
-    case 'quest2': questStep(p,q,'any',2); break;
+    case 'discount': p.discount+=c.discountPower??1; break;
+    case 'quest2':
+      if(a.mode==='archive') {
+        const returned=p.grave.splice(-c.archiveCount);
+        p.deck.push(...returned);
+        count(p,'archive');
+        p.events.archivedCards=(p.events.archivedCards??0)+returned.length;
+        note(p,c.id);
+      } else questStep(p,q,'any',2);
+      break;
     case 'recall2':
       p.grave.splice(p.grave.indexOf(a.from),1);
       p.hand.push(a.from);
@@ -622,7 +936,7 @@ function attackValue(p,q,i) {
   if(ourDies && theirDies) v += 0.70 + (card(y.id).cost-card(x.id).cost)*0.40;
   if(theirDies && effect(y) === 'deathDraw') v -= 0.53;
   if(!ourDies && p.mana && ((theirDies&&effect(x)==='ninja'&&p.hand.includes('tree_hawk'))||
-    (dmg>0&&effect(x)==='ninjaDamage'&&p.hand.some(id=>card(id).type==='spell'&&card(id).cost===1)))) v += 0.74;
+    (dmg>0&&['ninjaDamage','ninjaChoice'].includes(effect(x))&&p.hand.some(id=>card(id).type==='spell'&&card(id).cost===1)))) v += 0.74;
   if(!ourDies && (item(x) === 'splash' || ['splash','outerSplash'].includes(effect(x))))
     v += Math.max(0,...adjacent[i].map(j => hitValue(p,q,j,1)))*0.62;
   return v;
@@ -656,11 +970,17 @@ function moveValue(p,q,i,j) {
   if(y?.ready && attackPower(q,p,j) >= x.hp) v -= 1.2;
   if(y && x.ready && item(x) === 'moveBuff') v += 0.52;
   if(y && item(x) === 'moveReady') v += 0.56;
+  if(r4&&x.poison) v+=x.hp===1?2.35:0.95;
   return v + (j === 1 ? 0.16 : 0);
 }
 function value(p,q,a,style) {
   const x = p.board[a.i], y = q.board[a.i], weight = scale(p,q);
   const tax = a.cost*(p.round < 3 ? 0.32 : 0.27);
+  if(a.kind==='ninjaRetreat') return (x.hp<=1?2.1:0.7)+(y?0.25:-1.25)-(x.item?0.35:0);
+  if(a.kind==='ninjaSwap') {
+    const c=card(a.id);
+    return 0.55+Math.min(3,c.hp-x.hp)*0.56+(y?0.35:0)+(c.ability==='centerShieldEntry'&&a.i===1?0.55:0)-tax;
+  }
   if(a.kind === 'pass') {
     const margin = p.score+standing(p,q)-q.score-standing(q,p);
     return margin > 0 ? (p.score+standing(p,q) >= 6 && p.round > 1 ? 2.2 : 0.83) : 0.33;
@@ -673,6 +993,9 @@ function value(p,q,a,style) {
     if(y) v += 0.60*weight - (y.ready && attackPower(q,p,a.i) >= c.hp ? 0.82 : 0);
     else if(p.round > 1) v += 0.47*weight;
     if(e === 'middlePower' && a.i === 1) v += 0.52;
+    if(e==='stripEntry'&&canStripHand(p,q)) v+=0.95;
+    if(r4&&q.field&&effect(q.field)==='millTower'&&q.field.lane===a.i&&glowUnit(y))
+      v+=p.deck.length<=4?2.3:0.61;
     if(e === 'pingEntry') v += hitValue(p,q,a.i,1)*0.78;
     if(e === 'drawEntry' && p.deck.length) v += p.hand.length < 4 ? 0.68 : 0.43;
     if(e === 'healEntry' || e === 'healNeighbor') v += 0.45*Number(p.board.some(injured));
@@ -730,6 +1053,8 @@ function value(p,q,a,style) {
     return 1.36+q.board.filter(Boolean).length*0.19-tax;
   }
   if(c.type === 'field') {
+    if(e==='millTower') return glowUnit(x)?
+      (y?(c.glowContestPower?1.24:0.15):p.round<3?1.18:2.15)+(q.deck.length<=5?1.15:0)-tax:-1;
     const base = p.field ? -0.20 : 0.26;
     if(e === 'pingEntry') return base+hitValue(p,q,a.i,1)-tax;
     if(e === 'drawCenter') return a.i === 1 && p.deck.length ? base+(p.hand.length<4?2.98:2.13)-tax : -1.5;
@@ -761,6 +1086,23 @@ function value(p,q,a,style) {
   if(extended&&e==='generic') return c.spec.op==='move'?moveValue(p,q,a.i,a.j)-tax+caravan:
     evaluateSpec(p,q,c.spec,a)-tax+caravan;
   switch(e) {
+    case 'divine': case 'searchKin':
+      return (1.3+(card(a.from).type==='unit'?(p.board.filter(Boolean).length<3?0.85:0.23):0.24))-
+        (p.deck.length<3&&p.round<7?2.4:0)-tax;
+    case 'breakGear': case 'bounceGear':
+      return (x?1.3:0.42)+hpFromGear(a.from)*0.36+(card(a.from).cost??1)*0.26-tax;
+    case 'withdrawTarot': return (x.hp<=1&&y?1.35:0.1)-(q.board[a.i]?0:0.75)-tax;
+    case 'bounceTarot': return (x?3.10:1.82)*weight+card(y.id).cost*0.15-tax;
+    case 'swapLanes': {
+      const right=p.board[a.j];
+      const assess=(unit,enemy)=>!enemy?0:(unit.ready&&!unit.attacked?1:0.5)*
+        (card(unit.id).atk+unit.buff>=enemy.hp?2.6:0.5);
+      return assess(x,q.board[a.j])+assess(right,y)-assess(x,y)-assess(right,q.board[a.j])+0.42-tax;
+    }
+    case 'deployAlly': case 'rise':
+      return 2.28*weight+card(a.from).atk*0.28+card(a.from).hp*0.19+(y?0.38:0.55)-tax;
+    case 'temper': return (y&&x.ready?1.68:0.83)+(x.hp>=3?0.39:0)*(c.temperPower??1)-tax;
+    case 'millTarot': return (q.deck.length<=2?6:q.deck.length<=6?2.8:1.36)-tax;
     case 'hitAll': return lanes.reduce((v,i)=>v+hitValue(p,q,i,1+(i===1&&q.board.filter(Boolean).length>=2?(c.stormCenterBonus??0):0)),0)-tax;
     case 'move': return moveValue(p,q,a.i,a.j)-tax+0.10+caravan;
     case 'nomadMove': return moveValue(p,q,a.i,a.j)-tax+0.10+
@@ -776,9 +1118,21 @@ function value(p,q,a,style) {
       const bonus=e==='rangerMove'&&c.rangerBeastPower&&card(x.id).family==='สัตว์ป่า'&&target?0.37:0;
       return moveValue(p,q,a.i,a.j)*0.86+combo+bonus-tax;
     }
+    case 'slimeFreeze': return (y.ready?1.3:0.45)+(adjacent[a.i].some(j=>canMove(q,a.i,j))?0.68:0)-tax;
+    case 'poisonGrave': return (y.poison?0.3:y.hp===1?2.8:1.45)-tax;
+    case 'banditResource':
+      if(a.mode==='strip') return 1.58+(q.hand.length===4?0.25:0)-tax+caravan;
+      return 1.4+(p.hand.length<4?0.63:0)-(card(a.from).type==='unit'?0.42:0)-(p.deck.length<=2?2:0)-tax+caravan;
+    case 'millWounded': return (q.deck.length<=2?6:q.deck.length<=5?3.0:1.35)+(c.woundHit?hitValue(p,q,a.i,c.woundHit):0)-tax+caravan;
+    case 'recycleQuest': return a.mode==='recycle'?(p.deck.length===0?10:p.deck.length===1?2.35:0.59)-tax:1.7-tax;
     case 'draw1': case 'draw2': return (e === 'draw2' ? 1.92 : 1.16)+(p.hand.length<4?0.63:0)+(effect(p.quest)==='drawQuest'?0.47:0)-(p.round===7?0.62:0)-tax+caravan;
     case 'scholarStudy': return (scholarDraw(p,c)===2?1.92:1.16)+(p.hand.length<4?0.63:0)-(p.round===7?0.62:0)-tax;
-    case 'quest2': return (effect(p.quest) === 'drawQuest' ? 1.31 : 2.24)-tax;
+    case 'quest2': {
+      if(a.mode==='archive') return (p.deck.length<=2?6:p.deck.length<=4?4:2.2)-tax;
+      const millThreat=c.archiveCount&&(card(q.leader)?.ability==='glowCover'||effect(q.field)==='millTower'||p.events.millTaken);
+      const reserve=millThreat&&p.round<7?2.5:0;
+      return (effect(p.quest)==='drawQuest'?1.31:2.24)-tax-reserve;
+    }
     case 'recall2': return (!p.board.every(Boolean)&&p.hand.filter(id=>card(id).type==='unit').length<=1?2.82:1.46)+card(a.from).atk*0.11-tax;
     case 'heal3': return Math.min(3,maxHp(x)-x.hp)*(y?0.88:0.48)-tax;
     case 'buff2': case 'buff3': {
@@ -801,39 +1155,148 @@ function value(p,q,a,style) {
   }
   return -2;
 }
-function choose(p,q,random,style,follow,featured=null) {
+function choose(p,q,random,style,follow,featured=null,noise=0.50) {
   let move = null, best = follow ? 0.37 : -Infinity;
   for(const a of legal(p,q,follow)) {
-    const score = value(p,q,a,style) + (random()-0.5)*0.50 + (featured&&a.id===featured?7:0);
+    const reserve=r5&&a.kind!=='pass'&&a.cost>0&&p.mana-a.cost<1&&p.hand.some(id=>card(id).type==='reaction')&&
+      p.board.some((x,i)=>x&&q.board[i]&&x.hp<=attackPower(q,p,i))?0.48:0;
+    const score = value(p,q,a,style) + (random()-0.5)*noise + (featured&&a.id===featured?7:0)-reserve;
     if(score > best) { move = a; best = score; }
   }
   return move;
 }
 function verify(p) {
   assert.ok(p.mana >= 0 && p.hand.length <= 8);
-  const board = p.board.reduce((n,x)=>n+(x?(x.item?2:1):0),0);
+  const board = p.board.reduce((n,x)=>n+(x?1+gear(x).length:0),0);
   assert.equal(p.deck.length+p.hand.length+p.grave.length+p.exile.length+board+Number(Boolean(p.field))+Number(Boolean(p.quest)),20);
   for(const x of p.board) if(x) assert.ok(x.hp>0 && x.hp<=maxHp(x));
 }
-function endEffects(own,opp) {
+function endEffects(own,opp,reactionHooks=null) {
   for(const i of lanes) {
     if(effect(own.board[i])==='endHeal') restore(own,opp,injuredAt(own,adjacent[i]),card(own.board[i].id).endHealAmount??1);
     if(field(own,i)==='endFieldHeal' && opp.board[i]) restore(own,opp,i,1);
     if(extended) {
-      afterUnit(own,opp,own.board[i],i,'end',null);
-      if(own.field?.lane===i) invokeSpec(own,opp,own.field.id,'end',{...scope(own,i),field:true},null);
+      afterUnit(own,opp,own.board[i],i,'end',reactionHooks?{owner:own,reacted:false,...reactionHooks}:null);
+      if(own.field?.lane===i) invokeSpec(own,opp,own.field.id,'end',{...scope(own,i),field:true},
+        reactionHooks?{owner:own,reacted:false,...reactionHooks}:null);
+      if(own.field?.lane===i&&field(own,i)==='millTower'&&glowUnit(own.board[i])&&!opp.board[i])
+        mill(own,opp,own.field.id,card(own.field.id).millAmount??2);
     }
   }
 }
-export function match(a,b,seed,start,styles=[0,0],observe=null,featured=null) {
-  const p = [player(a,rng(seed^0x357215),featured),player(b,rng(seed^0x1bc0197))];
+function tickPoison(p,q) {
+  let hit=false;
+  for(const [owner,other] of [[p,q],[q,p]]) for(const x of owner.board) if(x?.poison) {
+    hit=true;
+    x.hp--;
+    x.poison--;
+    count(other,'poisonTicks');
+    if(x.hp<=0) count(other,'poisonKills');
+  }
+  if(hit) deaths(p,q);
+}
+function deckOut(p) {
+  if(p.every(x=>x.deck.length)) return null;
+  return p[0].deck.length?0:p[1].deck.length?1:-1;
+}
+function fullTurnMatch(state,decisions,start,styles,observe,featured,controls) {
+  const {p}=state;
+  if(controls?.discardChoice) for(const [side,own] of p.entries())
+    own.chooseDiscard=hand=>controls.discardChoice(side,hand);
+  const reactionChoice=controls?.reactionChoice?
+    (owner,view)=>controls.reactionChoice(p.indexOf(owner),view):undefined;
+  const onReaction=observe?
+    (owner,view,choice)=>observe({type:'reaction',side:p.indexOf(owner),round:state.round,...view,choice}):undefined;
+  for(let round=1;round<=7;round++) {
+    state.round=round;
+    const first=(start+round-1)%2;
+    for(const own of p) {
+      own.round=round;
+      Object.assign(own,{ninjaUsedRound:false,milledRound:0,discardedRound:false});
+      for(const x of own.board) if(x) Object.assign(x,{shield:0,buff:0,used:new Set()});
+    }
+    for(const side of [first,1-first]) {
+      const own=p[side],opp=p[1-side], random=decisions[side];
+      if(round>1&&!own.deck.length)
+        return {...state,winner:opp.deck.length?1-side:-1,reason:'deck_out'};
+      own.mana=manaCurve[round-1]+(side===first?r5Rules.firstSeatMana:0);
+      if(round===1&&side===first) own.mana+=r5Rules.openingManaBonus;
+      own.discount=0;
+      for(const x of own.board) if(x) Object.assign(x,{ready:true,attacked:false,moved:false});
+      const drawCount=round>1?Math.max(1,3-own.hand.length):0;
+      const drawn=Math.min(drawCount,own.deck.length);
+      if(drawn>1) own.events.refillDraw=(own.events.refillDraw??0)+drawn-1;
+      draw(own,opp,drawCount,false);
+      observe?.({type:'turnStart',round,side,mana:own.mana,drawn,hand:own.hand.length});
+      let steps=0;
+      for(;;) {
+        assert.ok(steps<80,'Turn action cap');
+        const decide=(follow=null)=>{
+          if(!controls?.actionChoice)return choose(own,opp,random,styles[side],follow,side===0?featured:null);
+          const options=legal(own,opp,follow);
+          const index=controls.actionChoice(side,{round,mana:own.mana,follow,options:structuredClone(options)});
+          if(index===BOT)return choose(own,opp,random,styles[side],follow,side===0?featured:null); // app
+          if(index&&typeof index==='object'&&index.noise!=null)return choose(own,opp,random,styles[side],follow,side===0?featured:null,index.noise); // app: bot level
+          if(index==null&&follow)return null;
+          assert.ok(Number.isInteger(index)&&index>=0&&index<options.length,'Invalid main action choice');
+          return options[index];
+        };
+        const a=decide();
+        if(a.kind==='pass') break;
+        const ctx={owner:own,reacted:false,reactionChoice,onReaction};
+        let action=a;
+        for(let chain=0;chain<3&&action;chain++) {
+          steps++;
+          observe?.({type:'action',round,side,step:chain,action});
+          const next=enact(own,opp,action,ctx);
+          if(chain===1) count(own,'chain2');
+          if(chain===2) count(own,'triple');
+          action=next&&chain<2?decide(next):null;
+        }
+      }
+      own.discount=0;
+      own.events.actions=(own.events.actions??0)+steps;
+      count(own,'turns');
+      if(steps>=2) count(own,'multiActionTurns');
+      observe?.({type:'turnEnd',round,side,steps,mana:own.mana});
+      verify(own);verify(opp);
+    }
+    tickPoison(p[0],p[1]);
+    for(const side of [first,1-first]) endEffects(p[side],p[1-side],{reactionChoice,onReaction});
+    for(const side of [first,1-first]) if(p[side].board[1]&&!p[1-side].board[1]) questStep(p[side],p[1-side],'centerQuest');
+    const points=round>1?[standing(p[0],p[1]),standing(p[1],p[0])]:[0,0];
+    for(const side of [0,1]) p[side].score+=points[side];
+    observe?.({type:'round',round,score:p.map(side=>side.score),points});
+    if(round===7||(Math.max(p[0].score,p[1].score)>=6&&p[0].score!==p[1].score))
+      return {...state,winner:p[0].score===p[1].score?-1:p[0].score>p[1].score?0:1,reason:'points'};
+    if(round>=4&&r5Rules.comeback) for(const side of [0,1]) if(points[1-side]&&p[side].deck.length&&
+      (!r5Rules.comebackBehindOnly||p[side].score<p[1-side].score)) {
+      draw(p[side],p[1-side],1,false);
+      count(p[side],'comebackDraw');
+      observe?.({type:'comebackDraw',round,side});
+    }
+    for(const own of p) verify(own);
+  }
+}
+export function match(a,b,seed,start,styles=[0,0],observe=null,featured=null,controls=null) {
+  const p = [player(a,rng(seed^0x357215),featured,controls?.mulligan?.[0]),player(b,rng(seed^0x1bc0197),null,controls?.mulligan?.[1])];
   const decisions = [rng(seed^0x6ad51c0),rng(seed^0xbb32e43)];
   const state = {p,round:0,winner:-1};
+  controls?.onState?.(state); // app: the stepper keeps a handle on the live state
+  if(r5) {
+    observe?.({type:'setup',start,hands:p.map(side=>[...side.hand]),mulligans:p.map(side=>side.events.mulligan)});
+    return fullTurnMatch(state,decisions,start,styles,observe,featured,controls);
+  }
   for(let round=1;round<=7;round++) {
     state.round = round;
+    if(r4&&round>1) {
+      const result=deckOut(p);
+      if(result!==null) return {...state,winner:result,reason:'deck_out'};
+    }
     for(const side of [0,1]) {
       const own=p[side], opp=p[1-side];
       own.round=round; own.mana=manaCurve[round-1]; own.discount=0;
+      if(r4) Object.assign(own,{ninjaUsedRound:false,milledRound:0,discardedRound:false});
       for(const x of own.board) if(x) Object.assign(x,{ready:true,shield:0,buff:0,used:new Set()});
       if(round>1) draw(own,opp,1,false);
     }
@@ -847,11 +1310,13 @@ export function match(a,b,seed,start,styles=[0,0],observe=null,featured=null) {
       for(let step=0;step<3 && a0;step++) {
         if(observe && a0.kind!=='pass') observe({type:'action',round,side,step,action:a0});
         const next=enact(own,opp,a0,ctx);
+        if(step===1) count(own,'chain2');
         if(step===2) count(own,'triple');
         a0=next&&step<2 ? choose(own,opp,random,style,next,side===0?featured:null) : null;
       }
       side=1-side;
     }
+    if(r4) tickPoison(p[0],p[1]);
     if(extended) for(const side of [0,1]) endEffects(p[side],p[1-side]);
     if(extended) for(const side of [0,1]) if(p[side].board[1]&&!p[1-side].board[1])
       questStep(p[side],p[1-side],'centerQuest');
@@ -864,336 +1329,14 @@ export function match(a,b,seed,start,styles=[0,0],observe=null,featured=null) {
     if(observe) observe({type:'round',round,score:p.map(side=>side.score)});
     if(round===7 || (Math.max(p[0].score,p[1].score)>=6 && p[0].score!==p[1].score)) {
       state.winner=p[0].score===p[1].score?-1:p[0].score>p[1].score?0:1;
+      if(r4) state.reason='points';
       return state;
     }
   }
 }
 
+export const scenarioTools={player,rng,enter,legal,enact,attackPower,maxHp,move,endEffects,tickPoison,deckOut,draw,deaths,hurt};
 
-// --- Work's per-card probes and R3 change checks (used by tests/check-duel.mjs; tree-shaken from the app) ---
-function legacyProbe(c,p,q,a,before,ctx) {
-  const i=a.i,x=p.board[i],y=q.board[i],e=c.ability, near=adjacent[i]?.[0];
-  switch(e) {
-    case 'plain': return Boolean(x&&x.hp===c.hp);
-    case 'questEntry': return p.quest?.progress===1;
-    case 'quest2': return !p.quest&&p.events['quest:core_story_1']===1;
-    case 'draw1': case 'drawEntry': return p.deck.length===before.deck-1;
-    case 'scholarStudy': return p.deck.length===before.deck-scholarDraw(p,c);
-    case 'draw2': return p.deck.length===before.deck-2;
-    case 'discount': return p.discount===1;
-    case 'buffEntry': return p.board.some(z=>z&&z.buff>0);
-    case 'buff3': return x.buff===3;
-    case 'selfShieldEntry': case 'graveShieldEntry': return x.shield===(c.graveShield??1);
-    case 'centerShieldEntry': return p.board.some(z=>z&&z!==x&&z.shield===2);
-    case 'healNeighbor': case 'healEntry': return p.board.some((z,j)=>z&&z!==x&&z.hp>before.hp[j]);
-    case 'heal3': return x.hp===Math.min(maxHp(x),before.hp[i]+3);
-    case 'hp2': return x.hp===before.hp[i]+2&&maxHp(x)===card(x.id).hp+2;
-    case 'pingEntry': case 'hitTribe': return y.hp===before.enemyHp[i]-1;
-    case 'hit2': return y.hp===before.enemyHp[i]-2;
-    case 'hit3': return y.hp===before.enemyHp[i]-3;
-    case 'hitAll': return q.board.every((z,j)=>z&&z.hp===before.enemyHp[j]-1);
-    case 'hawk': return y.hp===before.enemyHp[i]-(before.enemyHp[i]<maxHp(y)?2:1);
-    case 'hawkDragon': return y.hp===before.enemyHp[i]-(before.enemyHp[i]<maxHp(y)?3:2);
-    case 'meteorBanish': return !y&&q.exile.includes(before.enemyId[i]);
-    case 'forgeCover': case 'hunterCover': case 'glowCover': return x.buff===(c.coverPower??1)&&x.shield===2;
-    case 'recall2': return p.hand.includes(a.from)&&p.grave.length===before.grave-(c.type==='leader'?1:0);
-    case 'reviveCenter': return x?.id===a.from&&!x.ready&&x.hp===maxHp(x);
-    case 'move': return c.type==='field'?p.board[i]===before.units[a.j]&&a.j!==null:p.board[a.j]===before.units[i];
-    case 'nomadMove': return p.board[a.j]===before.units[i]&&p.board[a.j].shield===(c.nomadShield??1)&&
-      p.board[a.j].buff===(c.nomadPower??0);
-    case 'trail': case 'rangerMove': return p.board[a.j]===before.units[i]&&before.follow?.kind==='attack';
-    case 'bunnyTrail': return p.board[a.j]===before.units[i]&&p.board[a.j].buff===1&&before.follow?.kind==='attack';
-    case 'rallyAttack': return x.buff===(c.rallyPower??1)&&before.follow?.kind==='attack';
-    case 'forgeGym': case 'power2': return attackPower(p,q,i)===before.atk[i]+2;
-    case 'middlePower': return attackPower(p,q,i)===c.atk+1;
-    case 'freeMove':
-      x.ready=true; p.board[near]=null;
-      return legal(p,q).some(z=>z.kind==='move'&&z.i===i&&z.j===near&&z.cost===0);
-    case 'armor': case 'armorCenter': return projectedHit(p,i,4,true,q)===3&&
-      (e!=='armorCenter'||attackPower(p,q,i)===c.atk+(c.centerGuardPower??0));
-    case 'petGuard':
-      x.item='pet_fox_1';
-      return projectedHit(p,i,4,true,q)===3&&attackPower(p,q,i)===c.atk+(c.petPower??0);
-    case 'pack': return attackPower(p,q,i)===c.atk+1;
-    case 'moveHeal': case 'moveReady': {
-      if(c.petHp) assert.equal(x.hp,before.hp[i]+c.petHp);
-      p.board[near]=null; x.hp=Math.min(x.hp,maxHp(x)-1);
-      const hp=x.hp;
-      move(p,i,near,true,q,ctx);
-      return e==='moveHeal'?x.hp===hp+1:x.ready;
-    }
-    case 'endHeal':
-      endEffects(p,q);
-      return p.board.some((z,j)=>z&&z!==x&&z.hp===Math.min(maxHp(z),before.hp[j]+(c.endHealAmount??1))&&z.hp>before.hp[j]);
-    case 'deathDraw':
-      hurt(p,i,20,false,{owner:q,reacted:false},q);
-      deaths(q,p,null,{owner:q,reacted:false});
-      return !p.board[i]&&p.deck.length===before.deck-1;
-    case 'guardItem': {
-      const initial=x.hp;
-      assert.equal(x.shield,2);
-      y.ready=true;y.buff+=2-attackPower(q,p,i);
-      attack(q,p,i,{owner:q,reacted:false});
-      return x.hp===initial+1&&x.shield===0;
-    }
-    case 'caravanTrader': {
-      p.hand.push('mat_ink');
-      const use=legal(p,q).find(z=>z.id==='mat_ink');
-      assert.ok(use);
-      enact(p,q,use,ctx);
-      return x.buff===1&&x.shield===(c.tradeShield??1);
-    }
-    case 'ninjaDamage': case 'freezeThisRound': case 'freezeAttack': case 'killShield':
-    case 'web': case 'splash': case 'outerSplash': {
-      x.ready=true;
-      const hp=x.hp, expected=Math.max(0,attackPower(q,p,i)-1);
-      if(e==='killShield') y.hp=1;
-      if(e==='freezeAttack'||e==='freezeThisRound'||e==='ninjaDamage') x.shield=2;
-      const sideHp=q.board[near].hp;
-      const following=attack(p,q,i,ctx);
-      if(e==='killShield') return x.shield===1&&!q.board[i];
-      if(e==='ninjaDamage') return following?.kind==='spell';
-      if(e==='freezeAttack'||e==='freezeThisRound') return y.freeze===p.round+Number(e==='freezeAttack');
-      if(e==='web') return x.hp===hp-expected;
-      return q.board[near].hp===sideHp-1;
-    }
-    default: assert.fail(c.id+' unsupported R2 fixture '+e);
-  }
-}
-
-export function probeCatalogCard(id,compiled,host,foe) {
-  const c=card(id), s=c.spec??compiled;
-  const p=player(host,rng(117)), q=player(foe,rng(259));
-  const ctx={owner:p,reacted:false};
-  p.mana=7;
-  q.mana=7;
-  p.round=q.round=3;
-  p.score=0;
-  q.score=2;
-  p.grave=c.recallTribe?['rabbit','skeleton']:['rabbit','boar'];
-  p.field={id:'map_forest',lane:1};
-  p.quest=s?.op==='questStep'||c.ability==='questEntry'?{id:'core_story_1',progress:0}:null;
-  p.hand=c.type==='leader'?['tree_meteor']:[id,'tree_meteor'];
-  q.hand=[];
-  if(c.type==='leader') p.leader=id;
-  const typed=(k)=>s?.conditions?.find(([key])=>key===k)?.[1];
-  const has=(k)=>s?.conditions?.some(([key])=>key===k);
-  const lane=(c.ability==='outerSplash'||s?.event==='move'&&(has('center')||s.target==='nearAlly')||has('outer')&&s?.event!=='move')?0:1;
-  const neighbour=adjacent[lane][0];
-  const remaining=lanes.find(i=>i!==lane&&i!==neighbour);
-  const place=(own,opp,cardId,i,ready=true)=>{
-    // Fixtures describe a board carried over from the previous round.
-    enter(own,opp,cardId,i,{owner:own,reacted:false},true);
-    own.board[i].ready=ready;
-    return own.board[i];
-  };
-  for(const i of lanes) {
-    const a=place(p,q,'iron_golem',i);
-    a.hp=4;
-    const b=place(q,p,'iron_golem',i);
-    b.hp=typed('enemyHp')?Math.max(6,+typed('enemyHp')):6;
-    b.buff+=1-attackPower(q,p,i);
-  }
-  const needed=typed('tribe')??typed('otherTribe')??
-    (['hitTribe','hawkDragon','pack'].includes(c.ability)?c.family:null);
-  if(needed) {
-    const ally=Object.values(activeCards).find(item=>item.type==='unit'&&item.family===needed&&item.id!==id);
-    assert.ok(ally,id+' tribe');
-    place(p,q,ally.id,remaining);
-  }
-  if(has('attached')) for(const i of [lane,neighbour]) p.board[i].item='eq_meadow_sword';
-  if(s?.op==='ready') p.board[lane].ready=false;
-
-  if(c.type==='reaction') {
-    p.hand=[id];
-    p.board[lane].hp=2;
-    hurt(p,lane,3,false,{owner:q,reacted:false},q);
-    assert.ok(p.events['play:'+id]&&p.board[lane].hp>0,id);
-    return {played:true,effect:true,scenario:'reaction'};
-  }
-  if(c.type==='unit'||(c.type==='field'&&(s?.op==='revive'||['reviveCenter','move'].includes(c.ability)))) p.board[lane]=null;
-  if(c.type==='item') p.board[lane].item=null;
-  if(c.type==='field'&&s?.op==='move') p.board[lane]=null;
-  if(c.type==='quest') p.quest=null;
-  if(c.ability==='rangerMove') place(p,q,'rabbit',lane);
-  if((s?.op==='move'||c.ability==='move')&&c.type!=='field' || ['rangerMove','nomadMove','trail','bunnyTrail'].includes(c.ability)) p.board[neighbour]=null;
-  if(c.spec?.event==='active'&&s.op==='move'&&p.board[lane]===null) place(p,q,'boar',lane);
-  if(c.ability==='glowCover') place(p,q,'rabbit_glow',lane);
-  if(c.ability==='hunterCover') p.board[lane].item='pet_fox_1';
-  if(c.ability==='forgeCover') p.board[lane].item='eq_meadow_sword';
-  if(c.ability==='quest2') p.quest={id:'core_story_1',progress:0};
-  if(c.ability==='forgeGym') p.board[lane].item='eq_meadow_sword';
-  if(c.ability==='nomadMove') p.field.lane=neighbour;
-  if(c.ability==='meteorBanish') q.board[lane].hp=4;
-  if(c.ability==='scholarStudy'&&c.scholarMinPlays) {
-    p.events[c.scholarMinMana?'highManaSpells':'normalSpells']=c.spellsForBonus;
-  }
-  const wantsMove=s?.op==='move'||['move','trail','rangerMove','nomadMove','bunnyTrail'].includes(c.ability);
-  const wantsGrave=['recall','revive','recall2','reviveCenter'].includes(s?.op)||['recall2','reviveCenter'].includes(c.ability);
-  const actions=legal(p,q).filter(a=>a.id===id);
-  assert.ok(actions.length,id+' has no legal fixture play');
-  const selected=actions.find(a=>a.i===lane&&(!wantsMove||a.j!==null)&&(!wantsGrave||a.from))
-    ?? actions.find(a=>(!wantsMove||a.j!==null)&&(!wantsGrave||a.from))??actions[0];
-  const before={units:[...p.board],hp:p.board.map(v=>v?.hp),enemyHp:q.board.map(v=>v?.hp),enemyId:q.board.map(v=>v?.id),
-    atk:p.board.map((v,i)=>v?attackPower(p,q,i):null),deck:p.deck.length,grave:p.grave.length};
-  before.follow=enact(p,q,selected,ctx);
-  if(c.type==='quest') {
-    const quest=compiled;
-    assert.equal(p.quest.progress,0,id);
-    questStep(p,q,'irrelevant');
-    assert.equal(p.quest.progress,0,id);
-    for(let n=1;n<=quest.n;n++) {
-      questStep(p,q,quest.trigger,1,ctx);
-      if(n<quest.n) assert.equal(p.quest.progress,n,id);
-    }
-    assert.ok(!p.quest&&p.events['quest:'+id]===1,id);
-    return {played:true,effect:true,scenario:'quest_reward'};
-  }
-  if(!c.spec) return {played:true,effect:legacyProbe(c,p,q,selected,before,ctx),scenario:'R2_implementation',op:c.ability};
-
-  if(s.event==='static'&&has('attached')&&p.board[lane]&&!p.board[lane].item)
-    p.board[lane].item='eq_meadow_sword';
-  if(s.op==='heal'&&p.board[lane]) p.board[lane].hp=Math.max(1,Math.min(p.board[lane].hp,maxHp(p.board[lane])-1));
-
-  if(s.event==='attack'||s.event==='kill'||s.event==='counter') {
-    p.board[lane].ready=q.board[lane].ready=true;
-    if(s.event==='kill') {
-      q.board[lane].hp=1;
-      q.board[lane].buff=-attackPower(q,p,lane)+q.board[lane].buff;
-    }
-    else if(s.op==='hit') q.board[lane].hp=7;
-    if(s.event==='counter') {
-      p.board[lane].hp=4;
-      if(s.op==='heal') p.board[lane].hp=3;
-      p.board[lane].buff=-1;
-      attack(q,p,lane,{owner:q,reacted:false});
-    } else {
-      if(s.op==='heal') p.board[lane].hp=Math.max(1,Math.min(4,maxHp(p.board[lane])-1));
-      if(s.event==='attack'&&s.target==='enemyLane') p.board[lane].buff=-Math.max(0,card(p.board[lane].id).atk-2);
-      attack(p,q,lane,ctx);
-    }
-  } else if(s.event==='move') {
-    p.board[neighbour]=null;
-    p.board[lane].ready=true;
-    move(p,lane,neighbour,true,q,ctx);
-  } else if(s.event==='death') {
-    hurt(p,lane,20,false,{owner:q,reacted:false},q);
-    deaths(q,p,null,{owner:q,reacted:false});
-  } else if(s.event==='end') {
-    endEffects(p,q);
-  } else if(s.event==='static') {
-    if(s.op==='armor') hurt(p,lane,3,true,{owner:q,reacted:false},q);
-    if(s.op==='buff') {
-      p.board[lane].ready=true;
-      attack(p,q,lane,ctx);
-    }
-    if(s.op==='freeMove') {
-      p.board[neighbour]=null;
-      p.board[lane].ready=true;
-      const m=legal(p,q).find(a=>a.kind==='move'&&a.i===lane&&a.j===neighbour&&a.cost===0);
-      assert.ok(m,id);
-      enact(p,q,m,ctx);
-    }
-  }
-  assert.ok(p.events['play:'+id],id+' not played');
-  return {played:true,effect:Boolean(p.events['effect:'+id])||s.op==='plain',
-    scenario:s.event,op:s.op,conditions:s.conditions};
-}
-
-export function verifyRebalance(profile,decksById) {
-  useCards(profile,{full:true});
-  const cases=[];
-  const d=decksById.spell,o=decksById.fort;
-  const scholar=card('skin_scholar');
-  if(scholar.ability==='scholarStudy') {
-    for(const prior of new Set([0,scholar.spellsForBonus-1,scholar.spellsForBonus])) {
-      const p=player(d,rng(9)),q=player(o,rng(27));
-      const id=scholar.scholarMinMana?'tree_storm':'tree_hawk';
-      p.hand=Array(prior).fill(id);
-      p.mana=7;
-      enter(q,p,'iron_golem',1,{owner:q,reacted:false},true);
-      for(let k=0;k<prior;k++) {
-        const a=legal(p,q).find(a=>a.id===id);
-        assert.ok(a);
-        enact(p,q,a,{owner:p,reacted:false});
-      }
-      const n=p.deck.length;
-      const cast=legal(p,q).find(x=>x.id==='skin_scholar');
-      const expected=prior<(scholar.scholarMinPlays??0)?0:prior>=scholar.spellsForBonus?2:1;
-      if(expected) {
-        assert.ok(cast);
-        enact(p,q,cast,{owner:p,reacted:false});
-        assert.equal(n-p.deck.length,expected);
-        assert.ok(!legal(p,q).some(x=>x.id==='skin_scholar'));
-      } else assert.equal(cast,undefined);
-    }
-    if(scholar.scholarMinMana) {
-      const p=player(d,rng(9)),q=player(o,rng(27));
-      p.hand=['tree_hawk'];p.mana=7;
-      enter(q,p,'iron_golem',1,{owner:q,reacted:false},true);
-      enact(p,q,legal(p,q).find(a=>a.id==='tree_hawk'),{owner:p,reacted:false});
-      if(scholar.scholarMinPlays) assert.ok(!legal(p,q).some(x=>x.id==='skin_scholar'));
-    }
-    cases.push('ชุดนักปราชญ์ตรวจจำนวนและค่าพิมพ์ของเวทที่เล่นจริง จ่ายมานาและใช้ได้ครั้งเดียว');
-  }
-  for(const withUndead of [false,true]) {
-    const p=player(decksById.grave,rng(10)),q=player(o,rng(19));
-    enter(p,q,'skull_mage_glow',1,{owner:p,reacted:false},true);
-    if(withUndead) enter(p,q,'skeleton',0,{owner:p,reacted:false},true);
-    const left=p.deck.length;
-    hurt(p,1,5,false,{owner:q,reacted:false},q);
-    deaths(q,p,null,{owner:q,reacted:false});
-    assert.equal(left-p.deck.length,Number(withUndead));
-  }
-  cases.push('จอมเวทหัวกะโหลกจั่วเมื่อถูกกำจัดเฉพาะเมื่อยังมีอันเดดฝ่ายเดียวกันอีกตัว');
-  if(card('skin_dark').recallTribe) {
-    const p=player(decksById.grave,rng(11)),q=player(o,rng(19));
-    p.mana=4;
-    p.hand=[];
-    p.grave=['rabbit'];
-    assert.ok(!legal(p,q).some(a=>a.id==='skin_dark'));
-    p.grave.push('skeleton');
-    const options=legal(p,q).filter(a=>a.id==='skin_dark');
-    assert.deepEqual(options.map(a=>a.from),['skeleton']);
-    enact(p,q,options[0],{owner:p,reacted:false});
-    assert.deepEqual(p.hand,['skeleton']);
-    assert.deepEqual(p.grave,['rabbit']);
-    assert.equal(p.mana,3);
-    assert.ok(!legal(p,q).some(a=>a.id==='skin_dark'));
-    cases.push('ชุดอัศวินรัตติกาลคืนเฉพาะอันเดดที่เข้าเงื่อนไข จ่าย 1 มานาและใช้ได้ครั้งเดียว');
-  }
-  if(card('skin_ranger').rangerBeastPower) {
-    for(const [id,n] of [['rabbit',card('skin_ranger').rangerBeastPower],['slime_g',0]]) {
-      const p=player(decksById.rush,rng(3)),q=player(o,rng(29));
-      p.mana=2; p.hand=[];
-      enter(p,q,id,0,{owner:p,reacted:false},true);
-      enter(q,p,'boar',1,{owner:q,reacted:false},true);
-      p.board[0].ready=true;
-      const a=legal(p,q).find(z=>z.id==='skin_ranger'&&z.j===1);
-      assert.ok(a);
-      assert.deepEqual(enact(p,q,a,{owner:p,reacted:false}),{kind:'attack',lane:1});
-      assert.equal(p.board[1].buff,n);
-    }
-    cases.push('ชุดพรานป่าให้โบนัสพลังเฉพาะสัตว์ป่า แต่ยังโยกยูนิตเผ่าอื่นได้');
-  }
-  for(const id of ['tree_arcane','tree_meteor']) if(card(id).purgeUndead) {
-    for(const target of ['lich','iron_golem']) {
-      const p=player(d,rng(23)),q=player(o,rng(91));
-      p.hand=[id];p.mana=7;q.hand=[];
-      enter(q,p,target,1,{owner:q,reacted:false},true);
-      const hp=q.board[1].hp;
-      const spell=legal(p,q).find(a=>a.id===id&&a.i===1);
-      assert.ok(spell);
-      enact(p,q,spell,{owner:p,reacted:false});
-      const damage=(id==='tree_arcane'?3:4)+(target==='lich'?card(id).purgeUndead:0);
-      assert.equal(q.board[1]?.hp??0,Math.max(0,hp-damage));
-    }
-    cases.push('เวท '+id+' เพิ่มดาเมจเฉพาะเป้าหมายอันเดด');
-  }
-  useCards(cards,{full:true});
-  return cases;
-}
-
-
-export {lanes, adjacent, manaCurve, staticSpecs, activeSpec, hasTribe, card, maxHp, injured, rng, shuffle, player, legal, enact, value, choose,
-  attackPower, projectedHit, canMove, standing, endEffects, questStep, actualCost, scale, draw, verify, cards as CARDS};
+// app: exports used by the stepper (play.js) and the screen
+export {lanes, adjacent, manaCurve, staticSpecs, activeSpec, hasTribe, card, maxHp, injured, gear, rng, shuffle, player, legal, enact, value, choose,
+  attackPower, standing, draw, endEffects, questStep, verify, actualCost, canAttach, projectedHit};

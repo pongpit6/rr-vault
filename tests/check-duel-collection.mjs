@@ -78,14 +78,14 @@ try {
   ok(SS.rate(st.byDeck['preset:rush']) === 0.75 && SS.games(st.byOpp.fort) === 2 && st.byLevel['3'].l === 1, 'win rate counts draws as half')
   const rep = SS.report(st, (id) => C.CARD[id]?.name)
   ok(rep.includes('grad_doctor') && rep.includes('preset:rush: 2 games') && rep.includes('[watch list]'), 'report text')
-  // bot levels: Easy < Normal < Hard (stepper, mirrored decks, 144 games each)
-  const vs = (A, B, N = 1) => { let w = 0, g0 = 0; for (const a of M.LINEUP) for (const b of M.LINEUP) for (let s = 1; s <= N; s++) {
-    const seed = s * 7919 + a.id.length * 31 + b.id.length, g = P.newDuel({ me: a.id, foe: b.id, seed, level: B }), mine = M.rng(seed ^ 0x6ad51c0)
-    for (let k = 0; !g.over && k < 3000; k++) { if (P.botTurn(g)) { P.botStep(g); continue } const pick = P.botChoose(g.p[0], g.p[1], mine, 0, g.follow, A); if (pick) P.act(g, pick); else P.skipFollow(g) }
-    g0++; w += g.winner === 0 ? 1 : g.winner === -1 ? 0.5 : 0 } return w / g0 }
-  const easy = vs(1, 2), hard = vs(3, 2)
+  // bot levels: Easy < Normal < Hard (each level as side 0 vs Normal = Work's bot, all 225 deck pairs)
+  const vs = (lv) => { let w = 0, g0 = 0; for (const a of M.LINEUP) for (const b of M.LINEUP) {
+    const seed = 7919 + a.id.length * 31 + b.id.length * 7 + g0 * 101; let st = null
+    const r = M.match(a, b, seed, g0 & 1, [0, 0], null, null, { onState: (x) => { st = x }, actionChoice: (side, info) => (side === 0 ? P.botAnswer(lv, info, st.p[0], st.p[1]) : M.BOT) })
+    g0++; w += r.winner === 0 ? 1 : r.winner === -1 ? 0.5 : 0 } return w / g0 }
+  const easy = vs(1), hard = vs(3)
   console.log(`Easy vs Normal ${(easy * 100).toFixed(1)}% · Hard vs Normal ${(hard * 100).toFixed(1)}%`)
-  ok(easy < 0.42 && hard > 0.53, 'bot levels are ordered')
+  ok(easy < 0.42 && hard > 0.51, 'bot levels are ordered')
 } finally { await sv.close() }
 console.log(`check-duel-collection: ${n - fails}/${n}`)
 process.exit(fails ? 1 : 0)

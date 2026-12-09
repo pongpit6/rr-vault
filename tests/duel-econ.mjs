@@ -32,7 +32,7 @@ for (const [name, pf] of Object.entries(PROFILES)) {
     }
   }
   const owned = Object.keys(cards).length
-  console.log(`${name}: COIN/วัน ${(earned / DAYS).toFixed(0)} · ซอง/วัน (หลังซื้อเด็ค) ${(packs / DAYS).toFixed(2)} · เด็คสำเร็จรูปใบแรกวันที่ ${presetDay} · 60 วัน: การ์ดต่างกัน ${owned}/814 (${(owned / 8.14).toFixed(0)}%) · ผง ${dust}`)
+  console.log(`${name}: COIN/วัน ${(earned / DAYS).toFixed(0)} · ซอง/วัน (หลังซื้อเด็ค) ${(packs / DAYS).toFixed(2)} · เด็คสำเร็จรูปใบแรกวันที่ ${presetDay} · 60 วัน: การ์ดต่างกัน ${owned}/892 (${(owned / 8.92).toFixed(0)}%) · ผง ${dust}`)
 }
 // pack rarity check (100k packs)
 const t = {}; let n = 0
