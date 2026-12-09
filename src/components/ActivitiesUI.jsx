@@ -3,6 +3,7 @@
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
 import { GameStage } from './GameStage'
+import { SiegeBoard, BossBoard, TrailBoard, TourneyBoard, CraftBoard } from './CampaignBoards'
 import * as HF from '../lib/herbFish'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -175,13 +176,13 @@ export function ActivitiesHub({ rpg }) {
   const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
   const cpN = Object.keys(f.cpuz || {}).length
   const G = [
-    { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, scene: 'stage_siege', actors: [['hero', 30], ['mon:wolf', 30, 'left']], cast: [['hero', 30], ['mon:wolf', 26, 'left'], ['mon:goblin', 28, 'left']], status: campStatus(f, 'siege', w.week), C: SiegePage },
-    { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: campStatus(f, 'boss', todayBkk().slice(0, 7)), C: BossPage },
-    { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: campStatus(f, 'trail', w.week), C: TrailPage },
+    { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, scene: 'stage_siege', actors: [['hero', 30], ['mon:wolf', 30, 'left']], cast: [['hero', 30], ['mon:wolf', 26, 'left'], ['mon:goblin', 28, 'left']], status: campStatus(f, 'siege', w.week), C: SiegeBoard, board: true },
+    { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: campStatus(f, 'boss', todayBkk().slice(0, 7)), C: BossBoard, board: true },
+    { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: campStatus(f, 'trail', w.week), C: TrailBoard, board: true },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
     { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleScene },
-    { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyPage },
-    { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftPage },
+    { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyBoard, board: true },
+    { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftBoard, board: true },
     { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind !== 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `📦 กลับแล้ว ${back}` : ev ? `❗ เหตุการณ์ ${ev}` : m.length ? `กำลังเดินทาง ${m.length}/${BOARD_SLOTS}` : 'พร้อมเล่น' })(), C: BoardPage },
     { id: 'garden', name: 'สวนสมุนไพร', when: 'ซื้อเมล็ด 50 ชนิด · โต 1–7 วัน', bg: 'ws_garden', scene: 'stage_garden', actors: [['npc_farmer', 30]], cast: [['hero', 30], ['npc_farmer', 30, 'left']], status: (() => { const hb = f.herb || {}, now = Date.now(), pl = Object.values(hb.plots || {}).filter(Boolean); const ready = pl.filter((p) => HF.plotState(p, now).ready).length, care = pl.filter((p) => HF.plotState(p, now).care?.state === 'open').length; return ready ? `🌾 เก็บได้ ${ready}` : care ? `💧 ดูแลได้ ${care}` : pl.length ? `กำลังโต ${pl.length}` : 'พร้อมเล่น' })(), C: GardenPage, board: true },
     { id: 'fish', name: 'ตกปลาและสมุดปลา', when: 'วันละ 5 เบ็ด · 5 แหล่งน้ำ 50 ชนิด', bg: 'map_swamp', scene: 'stage_fish', actors: [['npc_fisher', 30]], cast: [['npc_fisher', 30], ['hero', 30, 'left']], status: (() => { const pd = f.pond || {}, n = pd.day?.d === todayBkk() ? pd.day.n : 0; return n >= HF.POND_CASTS ? `ตกครบแล้ว · ${HF.kindsFound(pd)}/50 ชนิด` : n ? `เหลือ ${HF.POND_CASTS - n} เบ็ด` : 'พร้อมเล่น' })(), C: FishPond, board: true },

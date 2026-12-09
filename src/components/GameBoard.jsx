@@ -70,6 +70,8 @@ export function BoardModal({ title, onClose, children, w = 620, testid, closeId 
 
 /** a big tappable board button */
 export function BBtn({ children, onClick, on, disabled, className = '', style, testid, size = 16 }) {
+  // px-btn sets its own position, so a placed button sits in an absolute wrapper
+  if (/(^|\s)absolute(\s|$)/.test(className)) return <div className="absolute" style={style}><BBtn onClick={onClick} on={on} disabled={disabled} className={className.replace(/(^|\s)absolute(\s|$)/, ' ')} testid={testid} size={size}>{children}</BBtn></div>
   return <button type="button" disabled={disabled} onClick={onClick} data-testid={testid} style={style}
     className={`px-btn ${on ? 'ready' : ''} justify-center font-bold ${className}`}><span style={{ fontSize: size }}>{typeof children === 'string' ? <EmoText text={children} size={size} /> : children}</span></button>
 }
