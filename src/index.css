@@ -335,3 +335,39 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 .duel-die-roll { animation: duelDieTumble 1.3s cubic-bezier(.3,.7,.4,1) both; }
 @keyframes duelDieLand { 0% { transform: scale(1.25) } 100% { transform: scale(1) } }
 .duel-die-land { animation: duelDieLand .3s ease-out both; }
+
+/* ---- mini-game boards (GameBoard.jsx) ---- */
+@keyframes gbFly { 0% { transform: translate(0,0) } 50% { transform: translate(calc(var(--tx) * .5), calc(var(--ty) * .5 - var(--arc, 120px))) } 100% { transform: translate(var(--tx), var(--ty)) } }
+.gb-fly { animation: gbFly var(--dur, .7s) cubic-bezier(.3,.6,.4,1) both; }
+@keyframes gbBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(5px) } }
+.gb-bob { animation: gbBob 1.1s ease-in-out infinite; }
+@keyframes gbDip { 0% { transform: translateY(0) } 30% { transform: translateY(16px) } 55% { transform: translateY(4px) } 75% { transform: translateY(14px) } 100% { transform: translateY(10px) } }
+.gb-dip { animation: gbDip .6s ease-in-out infinite; }
+@keyframes gbRipple { 0% { transform: scale(.3); opacity: .9 } 100% { transform: scale(1.8); opacity: 0 } }
+.gb-ripple { animation: gbRipple 1.2s ease-out infinite; }
+@keyframes gbSwim { 0%,100% { transform: translateX(-40px) scaleX(1) } 49% { transform: translateX(40px) scaleX(1) } 50% { transform: translateX(40px) scaleX(-1) } 99% { transform: translateX(-40px) scaleX(-1) } }
+.gb-swim { animation: gbSwim 3.2s linear infinite; }
+@keyframes gbDrop { 0% { transform: translateY(-10px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(90px); opacity: 0 } }
+.gb-drop { animation: gbDrop .7s ease-in infinite; }
+@keyframes gbPour { 0% { transform: rotate(0) } 25%,85% { transform: rotate(-35deg) } 100% { transform: rotate(0) } }
+.gb-pour { animation: gbPour 1.2s ease-in-out both; transform-origin: 80% 80%; }
+@keyframes gbGrow { 0% { transform: scale(.2) translateY(20px); opacity: 0 } 70% { transform: scale(1.12) } 100% { transform: none; opacity: 1 } }
+.gb-grow { animation: gbGrow .7s cubic-bezier(.2,.8,.3,1.3) both; transform-origin: 50% 100%; }
+@keyframes gbSway { 0%,100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
+.gb-sway { animation: gbSway 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes gbPulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+.gb-pulse { animation: gbPulse 1s ease-in-out infinite; }
+@keyframes gbBanner { 0% { transform: scale(.5) rotate(-4deg); opacity: 0 } 60% { transform: scale(1.08) rotate(1deg); opacity: 1 } 100% { transform: none; opacity: 1 } }
+.gb-banner { animation: gbBanner .45s cubic-bezier(.2,.8,.3,1.2) both; }
+@keyframes gbSplash { 0% { transform: scale(.2); opacity: 1 } 100% { transform: scale(1.6) translateY(-14px); opacity: 0 } }
+.gb-splash { animation: gbSplash .7s ease-out both; }
+@keyframes gbWalk { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+.gb-step { animation: gbWalk .35s steps(2) infinite; }
+@keyframes gbHit { 0% { transform: translateX(0) } 25% { transform: translateX(-10px) } 50% { transform: translateX(10px) } 75% { transform: translateX(-5px) } 100% { transform: none } }
+.gb-hit { animation: gbHit .4s ease-in-out both; }
+@keyframes gbLunge { 0%,100% { transform: none } 45% { transform: translateX(var(--lx, 60px)) scale(1.08) } }
+.gb-lunge { animation: gbLunge .5s ease-in-out both; }
+@keyframes gbDigUp { 0% { transform: translateY(30px) scale(.3); opacity: 0 } 60% { transform: translateY(-20px) scale(1.15); opacity: 1 } 100% { transform: none } }
+.gb-dig { animation: gbDigUp .6s cubic-bezier(.2,.8,.3,1.2) both; }
+@keyframes gbSpin { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+.gb-spin { animation: gbSpin 1s linear infinite; }
