@@ -3,6 +3,7 @@
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
 import { GameStage } from './GameStage'
+import * as HF from '../lib/herbFish'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { Actor, Fx, Stage, Hp, Float, Ink } from './GameScene'
@@ -159,12 +160,13 @@ import { Sheet } from './ui'
 import { CP_STAGES } from '../lib/games2'
 
 // stable page components (an inline arrow here would remount the page on every render and drop its state)
-import { FishingScene, MerchantScene, campStatus, SiegePage, TrailPage, CraftPage, TourneyPage, BossPage } from './CampaignsUI'
+import { MerchantScene, campStatus, SiegePage, TrailPage, CraftPage, TourneyPage, BossPage } from './CampaignsUI'
 const BoardPage = (p) => <MissionBoard {...p} pool="board" />
 // Crystal Duel loads its 892-card data only when opened
 const DuelLazy = lazy(() => import('./DuelUI'))
 const DuelPage = (p) => <Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelLazy {...p} /></Suspense>
-const GardenPage = (p) => <MissionBoard {...p} pool="garden" />
+import { HerbGarden, FishPond } from './HerbFishUI'
+const GardenPage = HerbGarden
 
 export function ActivitiesHub({ rpg }) {
   const [open, setOpen] = useState(null)
@@ -181,8 +183,8 @@ export function ActivitiesHub({ rpg }) {
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: campStatus(f, 'tourney', w.week), C: TourneyPage },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: campStatus(f, 'craft', w.week), C: CraftPage },
     { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind !== 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `📦 กลับแล้ว ${back}` : ev ? `❗ เหตุการณ์ ${ev}` : m.length ? `กำลังเดินทาง ${m.length}/${BOARD_SLOTS}` : 'พร้อมเล่น' })(), C: BoardPage },
-    { id: 'garden', name: 'สวนสมุนไพร', when: 'ปลูก 2–5 วัน', bg: 'ws_garden', scene: 'stage_garden', actors: [['npc_farmer', 30]], cast: [['hero', 30], ['npc_farmer', 30, 'left']], status: (() => { const m = Object.values(f.missions || {}).filter((x) => x.kind === 'garden'); const back = m.filter((x) => isBack(x)).length, ev = m.reduce((t, x) => t + openEvents(x).length, 0); return back ? `🌾 เก็บเกี่ยวได้ ${back}` : ev ? `❗ ต้องดูแล ${ev}` : m.length ? `กำลังโต ${m.length}/${GARDEN_PLOTS}` : 'พร้อมเล่น' })(), C: GardenPage },
-    { id: 'fish', name: 'ตกปลาที่บ่อ', when: 'วันละ 5 ครั้ง · ปลา → เสบียงแคมป์', bg: 'map_swamp', scene: 'stage_fish', actors: [['npc_fisher', 30]], cast: [['npc_fisher', 30], ['hero', 30, 'left']], status: (() => { const fi = f.fishing?.day === todayBkk() ? f.fishing : { n: 0 }; return fi.n >= 5 ? `ตกครบแล้ว · ข้อง ${f.fishing?.pts || 0}` : fi.n ? `เหลือ ${5 - fi.n} ครั้ง` : 'พร้อมเล่น' })(), C: FishingScene },
+    { id: 'garden', name: 'สวนสมุนไพร', when: 'ซื้อเมล็ด 50 ชนิด · โต 1–7 วัน', bg: 'ws_garden', scene: 'stage_garden', actors: [['npc_farmer', 30]], cast: [['hero', 30], ['npc_farmer', 30, 'left']], status: (() => { const hb = f.herb || {}, now = Date.now(), pl = Object.values(hb.plots || {}).filter(Boolean); const ready = pl.filter((p) => HF.plotState(p, now).ready).length, care = pl.filter((p) => HF.plotState(p, now).care?.state === 'open').length; return ready ? `🌾 เก็บได้ ${ready}` : care ? `💧 ดูแลได้ ${care}` : pl.length ? `กำลังโต ${pl.length}` : 'พร้อมเล่น' })(), C: GardenPage },
+    { id: 'fish', name: 'ตกปลาและสมุดปลา', when: 'วันละ 5 เบ็ด · 5 แหล่งน้ำ 50 ชนิด', bg: 'map_swamp', scene: 'stage_fish', actors: [['npc_fisher', 30]], cast: [['npc_fisher', 30], ['hero', 30, 'left']], status: (() => { const pd = f.pond || {}, n = pd.day?.d === todayBkk() ? pd.day.n : 0; return n >= HF.POND_CASTS ? `ตกครบแล้ว · ${HF.kindsFound(pd)}/50 ชนิด` : n ? `เหลือ ${HF.POND_CASTS - n} เบ็ด` : 'พร้อมเล่น' })(), C: FishPond },
     { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantScene },
     { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShop },
   ]
