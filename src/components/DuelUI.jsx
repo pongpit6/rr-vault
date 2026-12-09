@@ -8,7 +8,8 @@ import { createPortal } from 'react-dom'
 import CARDS from '../lib/duel/cards.json'
 import DECKS from '../lib/duel/decks.json'
 import { attackPower, maxHp, manaCurve, card as simCard } from '../lib/duel/model.js'
-import { newDuel, options, act, skipFollow, botTurn, botStep, settle, statParts, LEVELS, LANE_TH, ROUNDS, WIN_AT } from '../lib/duel/play.js'
+import { newDuel, options, act, skipFollow, botTurn, botStep, settle, statParts, mulligan as doMulligan, react as doReact, discard as doDiscard, LEVELS, LANE_TH, ROUNDS, WIN_AT } from '../lib/duel/play.js'
+import { BOT } from '../lib/duel/model.js'
 import { DUELISTS } from '../lib/duel/npcs.js'
 import { speakers } from '../lib/townChat'
 import { Actor, Stage, Ink, Float } from './GameScene'
@@ -42,17 +43,20 @@ const tutDone = () => { try { return localStorage.getItem(TUT_KEY) === '1' } cat
 export const duelHowTo = () => [
   ['เป้าหมาย', [`กระดานมี 3 เลน (ซ้าย กลาง ขวา) · เล่นได้ไม่เกิน ${ROUNDS} รอบ · ตั้งแต่รอบ 2 ทุกเลนที่มียูนิตของเราอยู่ฝ่ายเดียว = 1 แต้มต่อรอบ`,
     `ใครนำและมีอย่างน้อย ${WIN_AT} แต้มชนะทันที · ครบ ${ROUNDS} รอบ แต้มมากกว่าชนะ เท่ากัน = เสมอ`]],
-  ['มานาและการ์ด', [`มานาต่อรอบ: ${manaCurve.join(' / ')} (ไม่สะสมข้ามรอบ) · เด็ค 20 ใบ เริ่มถือ 5 ใบ (เปลี่ยนการ์ดแพงให้อัตโนมัติ) · ตั้งแต่รอบ 2 จั่วรอบละ 1 · ถือได้ไม่เกิน 8`,
+  ['มานาและการ์ด', [`มานาต่อเทิร์น: ${manaCurve.join(' / ')} (เติมใหม่ทุกเทิร์น ไม่สะสม) · เด็ค 20 ใบ เริ่มถือ 5 ใบ แล้วเลือกเปลี่ยนได้ 0–5 ใบครั้งเดียว`,
+    'ต้นเทิร์นตั้งแต่รอบ 2 จั่ว 1 ใบ ถ้ามือเหลือน้อยกว่า 3 จั่วจนครบ 3 · ถือได้ไม่เกิน 8 · ตั้งแต่จบรอบ 4 ถ้าคู่แข่งได้แต้มในรอบนั้น เราจั่วเพิ่ม 1',
     'ตัวเลขมุมซ้ายบน = มานา · ⚔ ซ้ายล่าง = พลังโจมตี · ❤ ขวาล่าง = HP · สีขอบ = ความหายาก']],
-  ['Phase ในแต่ละรอบ', ['🌅 Start: จั่ว 1 (ตั้งแต่รอบ 2) · เติมมานา · ยูนิตพร้อมตี', '⚔ Main: ผลัดกันเล่นทีละเทิร์น แถบไอคอนใต้สนามบอกว่าเทิร์นนี้ทำอะไรได้ (สีเขียว = ได้ · จาง = ไม่ได้ พร้อมเหตุผล) แตะไอคอนเพื่อให้การ์ดที่ใช้ได้เรืองแสง', `🌇 End: เมื่อผ่านติดกันทั้งสองฝ่าย (ไฟ ✋ ติดครบ) นับแต้มทีละเลน`]],
-  ['ตาเดิน', ['สลับกันทำทีละ 1 อย่าง: ลงการ์ด · โจมตี · ย้ายยูนิต (1 มานา ไปช่องติดกันที่ว่าง) · ใช้ผู้บัญชาการ (ครั้งเดียวต่อเกม) · หรือผ่าน',
-    'ผ่านแล้วยังเล่นต่อได้ถ้าอีกฝ่ายยังทำอะไรอยู่ · รอบจบเมื่อผ่านติดกันทั้งสองฝ่าย',
-    'การ์ดบางใบให้ทำต่อได้อีก (คอมโบ) รวมไม่เกิน 3 อย่างต่อตา · จะทำต่อหรือกด "จบคอมโบ" ก็ได้',
-    'เล่นบนโต๊ะแนวนอน 16:9 (มือถือหมุนจอเป็นแนวนอน) · แตะการ์ดแล้วเลือกปุ่ม หรือลากการ์ด/ยูนิตไปวางบนช่องที่กะพริบก็ได้ · แตะค้าง = ดูรายละเอียด · แตะสุสานเพื่อดูการ์ดข้างใน · แตะการ์ดใบไหนก็ได้ (ของเรา ของคู่แข่ง เควส ผบ. สนาม) เพื่อเปิดกล่องรายละเอียด: ภาพการ์ด ความสามารถ ATK/HP ตอนนี้ แยกว่าบัฟมาจากใคร เพิ่มเท่าไหร่ และของที่ใส่อยู่ (ตัวเลขสีเขียว = ถูกบัฟ สีเหลือง = บาดเจ็บ)']],
-  ['การต่อสู้', ['ยูนิตที่พร้อม (✦) โจมตีศัตรูในเลนเดียวกันได้ ศัตรูสวนกลับทันทีแม้จะตาย · ยูนิตที่เพิ่งลงต้องรอรอบหน้า',
-    'ลดความเสียหายตามลำดับ: เกราะ (ครั้งแรกของรอบ −1) → โล่ 🛡 (ใช้หมดทั้งก้อน) → การ์ดตอบโต้ → HP',
-    'การ์ดตอบโต้ใช้อัตโนมัติเมื่อจะช่วยยูนิตที่กำลังจะตายได้ ถ้าอยากเก็บไว้ ปิดสวิตช์ "ใช้การ์ดตอบโต้อัตโนมัติ"']],
-  ['ระดับคู่แข่ง', [`${LEVELS[1].name}: ตัดสินใจพลาดบ่อยและไม่ต่อคอมโบ · ${LEVELS[2].name}: บอตตัวเดียวกับที่ใช้วัดสมดุลเกมทั้ง 31,680 เกม · ${LEVELS[3].name}/${LEVELS[4].name}: คิดล่วงหน้าว่าเราจะตอบโต้ยังไง (ผู้มาเยือน)`]],
+  ['Phase ในแต่ละรอบ', ['🌅 Start: เติมมานา · จั่ว · ยูนิตเราพร้อมตี', '⚔ Main: เทิร์นของเรา ทำได้หลายอย่างตามมานา แล้วกด "จบเทิร์น" · จากนั้นเป็นเทิร์นคู่แข่ง · แถบไอคอนใต้สนามบอกว่าทำอะไรได้ (เขียว = ได้ · จาง = ไม่ได้ พร้อมเหตุผล) แตะไอคอนให้การ์ดที่ใช้ได้เรืองแสง', '🌇 End: เมื่อทั้งสองฝ่ายจบเทิร์น นับแต้มทีละเลน']],
+  ['ในเทิร์นของเรา', ['ลงการ์ด · ยูนิตแต่ละตัวโจมตีได้ 1 ครั้งและย้ายได้ 1 ครั้ง (ย้าย 1 มานา ไปช่องติดกันที่ว่าง) · ใช้ผู้บัญชาการ (ครั้งเดียวต่อเกม) · ยูนิตที่เพิ่งลงตีได้เทิร์นหน้า',
+    'การ์ดบางใบให้ทำต่อทันที (คอมโบ) สูงสุด 3 อย่างต่อชุด · ทำต่อหรือ "ข้ามคอมโบ" ก็ได้ แล้วเล่นต่อในเทิร์นได้',
+    'แตะการ์ดแล้วเลือกปุ่ม หรือลากไปวางบนช่องที่กะพริบ · แตะค้าง = ดูรายละเอียด · แตะการ์ดใบไหนก็ได้ (ของเรา ของคู่แข่ง เควส ผบ. สนาม สุสาน) เพื่อดูความสามารถ ATK/HP ตอนนี้ และบัฟมาจากใคร']],
+  ['การต่อสู้', ['ยูนิตที่พร้อม (✦) โจมตีศัตรูในเลนเดียวกัน ศัตรูสวนกลับทันทีแม้จะตาย',
+    'ลดความเสียหายตามลำดับ: เกราะ (ครั้งแรกของรอบ −1) → โล่ 🛡 → การ์ดตอบโต้ → HP',
+    'การ์ดตอบโต้: ตอนเทิร์นคู่แข่ง เมื่อยูนิตเราจะโดนดาเมจ จะมีหน้าต่างบอกดาเมจ ให้เลือกใช้หรือ "ไม่ใช้" (เปิดสวิตช์ "ตอบโต้อัตโนมัติ" ได้)',
+    'ยูนิตหนึ่งตัวใส่ของได้ 2 ชิ้น (สัตว์เลี้ยงไม่เกิน 1) · ☠ พิษ เสีย 1 HP ตอนจบรอบ · พลังสะสมติดตัวสูงสุด +3']],
+  ['กองจั่ว', ['ต้นเทิร์นถ้ากองจั่วเราว่าง = แพ้ (Deck Out) · การ์ดบางใบส่งไพ่หัวกองคู่แข่งลงสุสาน ตั้งแต่รอบ 3 ไม่เกิน 2 ใบต่อรอบ',
+    'บางการ์ดให้ดู 5 ใบบนสุดเลือก 1 · ค้นยูนิตเผ่าเดียวกัน · คืนชีพจากสุสาน · สลับเลน']],
+  ['ระดับคู่แข่ง', [`${LEVELS[1].name}: ตัดสินใจพลาดบ่อยและไม่ต่อคอมโบ · ${LEVELS[2].name}: บอตตัวเดียวกับที่คุณ Work ใช้วัดสมดุล 42,000 เกม · ${LEVELS[3].name}/${LEVELS[4].name}: ดูกระดานหลังแต่ละทางเลือกก่อนตัดสินใจ และ${LEVELS[4].name}ใช้เด็คที่แรงที่สุด (ผู้มาเยือน)`]],
   ['รางวัล (COIN ใช้ได้กับการ์ดเท่านั้น)', [`ชนะ: ${[1, 2, 3, 4].map((l) => `${LEVELS[l].name} ${CL.COIN_WIN[l]}`).join(' · ')} COIN · เสมอ ${CL.COIN_DRAW} · แพ้ ${CL.COIN_LOSS} · ชนะตาแรกของวัน +${CL.COIN_FIRST_WIN}`,
     `ได้เต็ม ${CL.FULL_MATCHES} ตาแรกของวัน ครึ่งเดียวถึงตาที่ ${CL.MAX_MATCHES} หลังจากนั้นไม่ได้ COIN แต่การ์ดยังดรอป`,
     `ชนะคนในเมือง: ครั้งแรกได้การ์ดที่ดีที่สุดในเด็คเขา · ครั้งต่อไปลุ้นการ์ดจากเด็คเขา ${[1, 2, 3, 4].map((l) => `${LEVELS[l].name} ${Math.round(CL.DROP_CHANCE[l] * 100)}%`).join(' · ')}`,
@@ -60,7 +64,7 @@ export const duelHowTo = () => [
   ['ลีกรายสัปดาห์', [`แรงก์ ${LG.RANKS.map((r) => r.name).join(' → ')} · วันละ ${LG.LEAGUE_DAY} ตา ใช้เด็คของเราเอง · ชนะ +${LG.PTS.win} เสมอ +${LG.PTS.draw} แพ้ ${LG.PTS.loss}`,
     `ทุกวันจันทร์สรุปผล: ${LG.RANKS.filter((r) => r.up != null).map((r) => `${r.name} ${r.up} แต้มเลื่อนขึ้น`).join(' · ')} · แต้มต่ำเกินลดแรงก์ (บรอนซ์ไม่ลด)`,
     `รางวัลเมื่อเล่นอย่างน้อย ${LG.REWARD_MIN} ตา: ${LG.RANKS.map((r) => `${r.name} ${r.coin} COIN${r.packs ? `+ซอง ${r.packs}` : ''}`).join(' · ')} · ตำนานได้ฉายา “${LG.RANKS.at(-1).title}”`]],
-  ['การ์ดและเด็ค', [`ซอง ${CL.PACK_PRICE} COIN (${CL.PACK_SIZE} ใบ) แยกตามแผนที่/เผ่า/เมือง · เด็คสำเร็จรูป ${CL.PRESET_PRICE.toLocaleString()} COIN · เด็คเริ่มต้นฟรี 1 ชุด`,
+  ['การ์ดและเด็ค', [`ซอง ${CL.PACK_PRICE} COIN (${CL.PACK_SIZE} ใบ) แยกตามแผนที่/เผ่า/เมือง/ไพ่ยิปซี · เด็คสำเร็จรูป ${CL.PRESET_PRICE.toLocaleString()} COIN · เด็คเริ่มต้นฟรี 1 ชุด`,
     `การ์ดเดียวกันเก็บได้ ${CL.KEEP} ใบ ใบเกินกลายเป็นผงคริสตัล (${Object.entries(CL.DUST).map(([r, v]) => `${CL.RARITY_TH[r]} ${v}`).join(' · ')}) แล้วใช้ผงสร้างใบที่อยากได้`,
     `จัดเด็คเอง: ${DUEL_DECK_TXT}`]],
 ]
@@ -68,7 +72,7 @@ export const duelHowTo = () => [
 /* ---------------- one card (hand / detail) ---------------- */
 export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, testid, live, as = 'button' }) {
   const c = C[id]; if (!c) return null
-  const h = Math.round(size * 4 / 3), f = Math.max(9, size / 7), rar = RAR[c.rarity]
+  const h = Math.round(size * 4 / 3), f = Math.max(12, size / 6.5), rar = RAR[c.rarity]
   const wide = WIDE.test(c.art), Tag = as
   // live = { atk, hp, up, hurt } shows the unit's current numbers (green = buffed, amber = damaged)
   const atk = live ? live.atk : c.atk, hp = live ? live.hp : c.hp
@@ -81,10 +85,10 @@ export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, tes
       <img src={`./sprites/cardf_${frameOf(c)}.png`} alt="" className="absolute inset-0 w-full h-full pointer-events-none" style={PX} />
       <span className="absolute font-black text-white grid place-items-center border border-slate-900" style={{ left: 1, top: 1, width: f * 1.6, height: f * 1.6, fontSize: f, borderRadius: '50%', background: '#2563eb', textShadow: '1px 1px 0 #000' }}>{c.mana}</span>
       <span className="absolute" style={{ right: 3, top: 3, width: f * 0.8, height: f * 0.8, background: rar?.color, border: '1px solid #0f172a', transform: 'rotate(45deg)' }} title={rar?.nameTh} />
-      <div className="absolute left-[8%] right-[9%] text-center truncate font-semibold leading-none" style={{ top: '72%', fontSize: Math.max(8, size / 10), color: '#fdf4e3', padding: '2px 3px', backgroundImage: 'url(./sprites/card_plate.png)', backgroundSize: '100% 100%', ...PX }}>{c.name}</div>
+      <div className="absolute left-[8%] right-[9%] text-center truncate font-semibold leading-none" style={{ top: '72%', fontSize: Math.max(10, size / 8.5), color: '#fdf4e3', padding: '2px 3px', backgroundImage: 'url(./sprites/card_plate.png)', backgroundSize: '100% 100%', ...PX }}>{c.name}</div>
       {atk != null && <span className={`absolute font-black text-white px-0.5 border leading-tight ${live?.up ? 'bg-lime-500 border-lime-200 text-lime-950' : live?.down ? 'bg-slate-500 border-slate-900' : 'bg-rose-600 border-slate-900'}`} style={{ left: 1, bottom: '29%', fontSize: f }}><EmoText text={`⚔${atk}`} size={f} /></span>}
       {hp != null && <span className={`absolute font-black text-white px-0.5 border leading-tight ${live?.hurt ? 'bg-amber-600 border-slate-900' : live?.hpUp ? 'bg-lime-500 border-lime-200 text-lime-950' : 'bg-emerald-600 border-slate-900'}`} style={{ right: 1, bottom: '29%', fontSize: f }}><EmoText text={`❤${hp}`} size={f} /></span>}
-      <span className="absolute inset-x-0 text-center text-amber-100 font-bold leading-none" style={{ bottom: '4%', fontSize: Math.max(7, size / 12), textShadow: '1px 1px 0 #000' }}>{c.type}</span>
+      <span className="absolute inset-x-0 text-center text-amber-100 font-bold leading-none" style={{ bottom: '3%', fontSize: Math.max(9, size / 11), textShadow: '1px 1px 0 #000' }}>{c.type}</span>
     </Tag>
   )
 }
@@ -92,38 +96,55 @@ export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, tes
 /* ---------------- labels ---------------- */
 /** which side a card option's lane points at (damage/freeze cards aim at the enemy) */
 const ENEMY_T = /enemy|Enemy/
+const AT_ENEMY = new Set(['breakGear', 'bounceGear', 'bounceTarot', 'slimeFreeze', 'poisonGrave'])
 export function aimSide(o) {
   const c = simCard(o.id)
   if (!c || o.i == null) return null
-  if (ENEMY_T.test(c.spec?.target || '') || /^(hit|hawk|meteor)/.test(c.ability || '')) return 1
+  if (ENEMY_T.test(c.spec?.target || '') || /^(hit|hawk|meteor)/.test(c.ability || '') || AT_ENEMY.has(c.ability)) return 1
   return 0
 }
 function optLabel(o, g) {
-  if (o.kind === 'pass') return 'ผ่าน'
+  if (o.kind === 'pass') return 'จบเทิร์น'
+  if (o.kind === 'ninjaRetreat') return `ถอนนินจาเลน${LANE_TH[o.i]}กลับมือ (ฟรี)`
+  if (o.kind === 'ninjaSwap') return `สลับนินจาเป็น ${nm(o.id)} (${o.cost} มานา)`
   if (o.kind === 'attack') return `⚔ โจมตีเลน${LANE_TH[o.i]}`
   if (o.kind === 'move') return `↔ ย้าย ${LANE_TH[o.i]} → ${LANE_TH[o.j]}${o.cost ? ` (${o.cost} มานา)` : ' (ฟรี)'}`
   const c = C[o.id], bits = []
   const at = o.i != null && g ? g.p[aimSide(o) ?? 0].board[o.i] : null
   if (o.i != null) bits.push(c.type === 'ยูนิต' ? `ลงเลน${LANE_TH[o.i]}` : at ? `→ ${nm(at.id)}${aimSide(o) ? ' (ศัตรู)' : ''} เลน${LANE_TH[o.i]}` : `เลน${LANE_TH[o.i]}`)
   if (o.j != null) bits.push(`ย้ายไป${LANE_TH[o.j]}`)
-  if (o.from) bits.push(`เรียก ${nm(o.from)}`)
+  const ab = simCard(o.id)?.ability
+  if (o.mode === 'archive') bits.push('คืนไพ่ล่าสุดจากสุสานใต้กอง (สูงสุด 4)')
+  else if (o.mode === 'strip') bits.push('ให้คู่แข่งทิ้ง 1 ใบ')
+  else if (o.mode === 'quest') bits.push('เร่งภารกิจ +2')
+  else if (o.mode === 'cycle') bits.push(`ทิ้ง ${nm(o.from)} แล้วจั่ว`)
+  else if (o.mode === 'recycle') bits.push(`วาง ${nm(o.from)} ใต้กอง`)
+  else if (o.from) bits.push(`${{ divine: 'หยิบ', searchKin: 'ค้น', rise: 'คืนชีพ', reviveCenter: 'คืนชีพ', deployAlly: 'ลงจากมือ', recall2: 'เรียกกลับมือ' }[ab] || 'เลือก'} ${nm(o.from)}`)
+  else if (ab === 'quest2') bits.push('เร่งภารกิจ +2')
   return `${bits.join(' · ') || 'ใช้เลย'} (${o.cost} มานา)`
 }
 function logLine(e, foeName) {
   const who = e.side === 0 ? 'เรา' : foeName
   if (e.type === 'round') return `— รอบ ${e.round} —`
+  if (e.type === 'turn') return `เทิร์น${who}${e.drawn ? ` · จั่ว ${e.drawn}` : ''}`
+  if (e.type === 'turnEnd') return `${who}จบเทิร์น`
+  if (e.type === 'react') return e.id ? `${who}ตอบโต้ด้วย ${nm(e.id)}` : `${who}ไม่ใช้ตอบโต้`
+  if (e.type === 'comeback') return `${who}จั่วเพิ่ม 1 (ตามหลัง)`
+  if (e.type === 'setup') return `เปลี่ยนการ์ดเริ่ม: เรา ${e.mulligans[0]} · ${foeName} ${e.mulligans[1]}`
   if (e.type === 'score') return e.round > 1 ? `จบรอบ ${e.round}: เรา +${e.got[0]} · ${foeName} +${e.got[1]} (รวม ${e.score[0]}–${e.score[1]})` : `จบรอบ 1 (รอบแรกยังไม่นับแต้ม)`
-  if (e.type === 'end') return e.winner === -1 ? `เสมอ ${e.score[0]}–${e.score[1]}` : e.winner === 0 ? `เราชนะ ${e.score[0]}–${e.score[1]}!` : `${foeName}ชนะ ${e.score[1]}–${e.score[0]}`
+  if (e.type === 'end') return e.reason === 'deck_out' ? (e.winner === -1 ? 'เสมอ (กองจั่วหมดทั้งคู่)' : e.winner === 0 ? `${foeName}กองจั่วหมด เราชนะ!` : 'กองจั่วเราหมด แพ้') : e.winner === -1 ? `เสมอ ${e.score[0]}–${e.score[1]}` : e.winner === 0 ? `เราชนะ ${e.score[0]}–${e.score[1]}!` : `${foeName}ชนะ ${e.score[1]}–${e.score[0]}`
   const a = e.a, combo = e.step ? ' (คอมโบ)' : ''
-  if (a.kind === 'pass') return `${who}ผ่าน`
+  if (a.kind === 'pass') return `${who}จบเทิร์น`
+  if (a.kind === 'ninjaRetreat') return `${who}ถอนนินจากลับมือ`
+  if (a.kind === 'ninjaSwap') return `${who}สลับนินจาเป็น ${nm(a.id)}`
   if (a.kind === 'attack') return `${who}โจมตีเลน${LANE_TH[a.i]}${combo}`
   if (a.kind === 'move') return `${who}ย้ายยูนิต ${LANE_TH[a.i]} → ${LANE_TH[a.j]}${combo}`
   return `${who}ใช้ ${nm(a.id)}${a.i != null ? ` เลน${LANE_TH[a.i]}` : ''}${combo}`
 }
 
 /* ---------------- phases and "what can I do this turn" ---------------- */
-// The rules (Work's model) alternate ONE main action per turn; a round ends after two passes in a row.
-// The screen names the parts of a round: Start (draw, mana, units ready) → Main (take turns) → End (score the lanes).
+// R5.1 (Work's model): each side plays one full turn per round (any number of actions, then "end turn");
+// after both turns the round ends and the lanes score. Start (draw, mana, units ready) → Main (my turn / their turn) → End.
 const PHASES = [{ k: 'start', ic: 'em_dawn', t: 'Start' }, { k: 'main', ic: 'Swords', t: 'Main' }, { k: 'end', ic: 'em_dusk', t: 'End' }]
 const KIND_OF = (id, leader) => (id === leader ? 'leader' : C[id]?.type === 'ยูนิต' ? 'unit' : simCard(id)?.type === 'reaction' ? 'react' : 'spell')
 const RIGHTS = [
@@ -148,9 +169,9 @@ function rightsOf(g, opts) {
   }
   return RIGHTS.map((r) => {
     if (r.k === 'unit' || r.k === 'spell') { const o = cardOpts(r.k); return { ...r, n: new Set(o.map((x) => x.id)).size, why: o.length ? '' : whyCards(r.k) } }
-    if (r.k === 'attack' || r.k === 'move') { const o = opts.filter((x) => x.kind === r.k); return { ...r, n: new Set(o.map((x) => x.i)).size, why: o.length ? '' : !me.board.some(Boolean) ? 'ไม่มียูนิต' : r.k === 'attack' ? 'ยังไม่พร้อม' : 'ย้ายไม่ได้' } }
+    if (r.k === 'attack' || r.k === 'move') { const o = opts.filter((x) => x.kind === r.k); return { ...r, n: new Set(o.map((x) => x.i)).size, why: o.length ? '' : !me.board.some(Boolean) ? 'ไม่มียูนิต' : r.k === 'attack' ? (me.board.some((x) => x?.attacked) ? 'ตีแล้ว' : 'ยังไม่พร้อม') : '💧/ใช้แล้ว' } }
     if (r.k === 'leader') { const o = cardOpts('leader'); return { ...r, n: o.length ? 1 : 0, why: o.length ? '' : me.leaderUsed ? 'ใช้แล้ว' : costNow(me, me.leader) > me.mana ? '💧ไม่พอ' : 'ยังไม่ได้' } }
-    const n = hand.filter((id) => KIND_OF(id, me.leader) === 'react').length // reactions fire by themselves when a unit would die
+    const n = hand.filter((id) => KIND_OF(id, me.leader) === 'react').length // reactions are used in the enemy's turn (a window asks)
     return { ...r, n, auto: true, why: n ? '' : 'ไม่มีในมือ' }
   })
 }
@@ -204,7 +225,7 @@ function Pile({ x, y, n, label, testid }) {
     <div className="absolute" style={{ left: x, top: y, width: 46 }} data-testid={testid} title={`${label} ${n} ใบ`}>
       {Array.from({ length: Math.min(4, Math.ceil(n / 5)) }, (_, k) => <img key={k} src="./sprites/duel_cardback.png" alt="" className="absolute" style={{ ...PX, width: 46, height: 61, left: k * 1.5, top: -k * 1.5 }} />)}
       {!n && <div className="absolute border-2 border-dashed border-amber-200/40 rounded" style={{ width: 46, height: 61 }} />}
-      <div className="absolute text-center w-full" style={{ top: 63 }}><Ink className="text-[10px] leading-none">{label} {n}</Ink></div>
+      <div className="absolute text-center w-full" style={{ top: 63 }}><Ink className="text-[14px] leading-none whitespace-nowrap">{label} {n}</Ink></div>
     </div>
   )
 }
@@ -212,8 +233,7 @@ function GraveIcon({ x, y, n, top, onClick, testid }) {
   return (
     <button type="button" onClick={onClick} className="absolute flex flex-col items-center" style={{ left: x, top: y, width: 44 }} data-testid={testid} title="สุสาน (แตะเพื่อดู)">
       <img src="./sprites/duel_grave.png" alt="" style={{ ...PX, width: 40, height: 40 }} />
-      <Ink className="text-[10px] leading-none">สุสาน {n}</Ink>
-      {top && <span className="text-[8px] text-amber-100 truncate max-w-[60px]" style={{ textShadow: '1px 1px 0 #000' }}>{nm(top)}</span>}
+      <Ink className="text-[14px] leading-none whitespace-nowrap">สุสาน {n}</Ink>
     </button>
   )
 }
@@ -226,7 +246,7 @@ function BoardUnit({ g, side, lane, hot, picked, glow, onClick, onPointerDown, f
     <button type="button" onClick={onClick} onPointerDown={onPointerDown} data-testid={`slot-${side}-${lane}`}
       className={`absolute rounded-md border-2 ${glow ? 'duel-glow-box' : ''} ${hot ? 'border-amber-300 bg-amber-300/25 duel-hot' : picked ? 'border-amber-400 bg-amber-200/20' : x ? 'border-black/25 bg-black/10' : 'border-dashed border-white/25 bg-black/10'}`}
       style={{ left: LANE_X(lane), top: SLOT_Y[side], width: SLOT_W, height: SLOT_H, touchAction: 'none' }}>
-      {!x && <span className="absolute inset-0 grid place-items-center text-[10px] text-white/40 pointer-events-none">{side ? 'ช่องคู่แข่ง' : 'ช่องของเรา'}</span>}
+      {!x && <span className="absolute inset-0 grid place-items-center pointer-events-none"><span className="rounded-full border-2 border-dashed" style={{ width: 54, height: 54, borderColor: side ? 'rgba(251,113,133,.35)' : 'rgba(110,231,183,.35)' }} /></span>}
       {x && (
         <div key={`${x.id}-${lane}`} className={`absolute inset-0 duel-enter ${lunge ? (side ? 'duel-lunge-down' : 'duel-lunge-up') : ''} ${hit ? 'anim-shake' : ''}`} style={{ '--from': side ? '-60px' : '60px' }}>
           <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 1, filter: sp.frozen ? 'hue-rotate(160deg) saturate(1.4)' : undefined }}>
@@ -234,12 +254,14 @@ function BoardUnit({ g, side, lane, hot, picked, glow, onClick, onPointerDown, f
           </div>
           {/* status chips beside the card */}
           <div className="absolute left-0.5 top-1 flex flex-col gap-0.5 items-start">
-            {sp.ready && side === 0 && <span className="text-amber-300 text-[15px] leading-none" style={{ textShadow: '1px 1px 0 #000' }} title="พร้อมโจมตี">✦</span>}
-            {sp.shield > 0 && <span className="text-[10px] font-black bg-sky-200 px-0.5 border border-slate-900 rounded"><EmoText text={`🛡${sp.shield}`} size={10} /></span>}
-            {sp.frozen && <span title="ถูกแช่แข็ง (ย้ายไม่ได้)"><EmoText text="❄" size={12} /></span>}
-            {sp.atkTotal !== C[x.id].atk && <span className={`text-[9px] font-black px-0.5 rounded border border-slate-900 ${sp.atkTotal > C[x.id].atk ? 'bg-lime-300' : 'bg-slate-300'}`}>{sp.atkTotal > C[x.id].atk ? '+' : ''}{sp.atkTotal - C[x.id].atk}⚔</span>}
+            {sp.ready && side === 0 && <span className="text-amber-300 text-[18px] leading-none" style={{ textShadow: '1px 1px 0 #000' }} title="พร้อมโจมตี">✦</span>}
+            {sp.attacked && side === 0 && <span className="text-[11px] font-black bg-slate-300 px-0.5 border border-slate-900 rounded" title="ตีไปแล้วเทิร์นนี้">✓⚔</span>}
+            {sp.shield > 0 && <span className="text-[12px] font-black bg-sky-200 px-0.5 border border-slate-900 rounded"><EmoText text={`🛡${sp.shield}`} size={12} /></span>}
+            {sp.frozen && <span title="ถูกตรึง (ย้ายไม่ได้)"><EmoText text="❄" size={14} /></span>}
+            {sp.poison > 0 && <span className="text-[11px] font-black bg-violet-300 px-0.5 border border-slate-900 rounded" title="พิษ: เสีย 1 HP ตอนจบรอบ">☠{sp.poison}</span>}
+            {sp.atkTotal !== C[x.id].atk && <span className={`text-[12px] font-black px-0.5 rounded border border-slate-900 ${sp.atkTotal > C[x.id].atk ? 'bg-lime-300' : 'bg-slate-300'}`}>{sp.atkTotal > C[x.id].atk ? '+' : ''}{sp.atkTotal - C[x.id].atk}⚔</span>}
           </div>
-          {sp.item && <div className="absolute right-0.5 top-1"><Art src={C[sp.item]?.art} title={`ติด: ${nm(sp.item)}`} className="w-6 h-6 bg-amber-100 border border-slate-900 rounded" /></div>}
+          {sp.gear.length > 0 && <div className="absolute right-0.5 top-1 flex flex-col gap-0.5">{sp.gear.map((id) => <Art key={id} src={C[id]?.art} title={`ติด: ${nm(id)}`} className="w-7 h-7 bg-amber-100 border border-slate-900 rounded" />)}</div>}
         </div>)}
       {x && hit && <div key={`slash-${fx.lunge.n}`} className="absolute inset-0 grid place-items-center pointer-events-none" style={{ zIndex: 5 }}><PxIcon name="sk_slash" size={72} className="duel-slash" /></div>}
       {floats.map((f) => <Float key={f.k} text={f.t} color={f.c} style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', fontSize: 18 }} />)}
@@ -248,11 +270,11 @@ function BoardUnit({ g, side, lane, hot, picked, glow, onClick, onPointerDown, f
 }
 
 /* ---------------- card detail popup: any card on the table (both sides), in hand, commander, quest, field, item, grave ---------------- */
-const KIND_TH = { round: 'บัฟรอบนี้', item: 'ของที่ใส่', self: 'ความสามารถตัวเอง', ally: 'เพื่อนเผ่าเดียวกัน', field: 'สนาม', perm: 'เพิ่มถาวร' }
+const KIND_TH = { round: 'บัฟรอบนี้', stack: 'พลังสะสม (ติดตัว สูงสุด +3)', item: 'ของที่ใส่', self: 'ความสามารถตัวเอง', ally: 'เพื่อนเผ่าเดียวกัน', field: 'สนาม', perm: 'เพิ่มถาวร' }
 function PartRow({ z, unit }) {
   const base = z.kind === 'base'
   return (
-    <div className={`flex items-center gap-1 text-[11px] ${base ? 'text-slate-700' : z.n > 0 ? 'text-lime-800' : 'text-rose-700'}`}>
+    <div className={`flex items-center gap-1 text-[13px] ${base ? 'text-slate-700' : z.n > 0 ? 'text-lime-800' : 'text-rose-700'}`}>
       <span className={`font-black w-7 text-right ${base ? '' : 'bg-lime-100 rounded'}`}>{base ? z.n : `${z.n > 0 ? '+' : ''}${z.n}`}</span>
       <span>{base ? `ค่าพื้นฐานของ${nm(unit)}` : `${KIND_TH[z.kind] || ''}${z.from ? ` จาก “${nm(z.from)}”` : ' (ไม่ทราบที่มา)'}`}</span>
     </div>)
@@ -271,45 +293,76 @@ function DetailBox({ g, d, onClose, onOpen, actions, foeName }) {
         <button type="button" className="absolute right-2 top-1.5 text-[18px] leading-none text-slate-700" onClick={onClose} data-testid="detail-close" aria-label="ปิด">✕</button>
         <div className="shrink-0 flex flex-col items-center gap-1">
           <DuelCard id={d.id} size={180} as="div" live={sp ? { atk: sp.atkTotal, hp: sp.hpNow, up: sp.atkTotal > c.atk, down: sp.atkTotal < c.atk, hurt: sp.hpNow < sp.hpMax, hpUp: sp.hpMax > c.hp } : undefined} />
-          {owner && <span className="text-[10px] text-slate-500">{owner}{d.what === 'unit' ? ` · เลน${LANE_TH[d.i]}` : ''}</span>}
+          {owner && <span className="text-[12px] text-slate-500">{owner}{d.what === 'unit' ? ` · เลน${LANE_TH[d.i]}` : ''}</span>}
         </div>
         <div className="flex-1 min-w-0 overflow-y-auto pr-1 space-y-1.5" style={{ maxHeight: 440 }}>
-          <div><b className="text-[16px]">{c.name}</b><div className="text-[11px] text-slate-600">{c.type}{c.tribe ? ` · เผ่า${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''} · <span style={{ color: RAR[c.rarity]?.color }}>{RAR[c.rarity]?.nameTh}</span> · มานา {c.mana}</div></div>
-          <div className="text-[12px] bg-white border border-amber-700/40 rounded p-1.5">{c.rules || '—'}</div>
+          <div><b className="text-[18px]">{c.name}</b><div className="text-[13px] text-slate-600">{c.type}{c.tribe ? ` · เผ่า${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''} · <span style={{ color: RAR[c.rarity]?.color }}>{RAR[c.rarity]?.nameTh}</span> · มานา {c.mana}</div></div>
+          <div className="text-[14px] bg-white border border-amber-700/40 rounded p-1.5">{c.rules || '—'}</div>
           {sp && <>
             <div className="bg-white border border-slate-300 rounded p-1.5" data-testid="detail-atk">
-              <div className="text-[12px] font-bold"><EmoText text={`⚔ พลังโจมตีตอนนี้ ${sp.atkTotal}`} size={12} /></div>
+              <div className="text-[14px] font-bold"><EmoText text={`⚔ พลังโจมตีตอนนี้ ${sp.atkTotal}`} size={14} /></div>
               {sp.atk.map((z, k) => <PartRow key={k} z={z} unit={d.id} />)}
             </div>
             <div className="bg-white border border-slate-300 rounded p-1.5" data-testid="detail-hp">
-              <div className="text-[12px] font-bold"><EmoText text={`❤ HP ${sp.hpNow}/${sp.hpMax}${sp.hpNow < sp.hpMax ? ` (เสียไป ${sp.hpMax - sp.hpNow})` : ''}`} size={12} /></div>
+              <div className="text-[14px] font-bold"><EmoText text={`❤ HP ${sp.hpNow}/${sp.hpMax}${sp.hpNow < sp.hpMax ? ` (เสียไป ${sp.hpMax - sp.hpNow})` : ''}`} size={14} /></div>
               {sp.hp.map((z, k) => <PartRow key={k} z={z} unit={d.id} />)}
-              {sp.shield > 0 && <div className="text-[11px] text-sky-800"><EmoText text={`🛡 โล่ ${sp.shield} (กันความเสียหายครั้งถัดไป หมดตอนจบรอบ)${sp.shieldParts.length ? ` จาก ${sp.shieldParts.map((z) => `“${nm(z.from)}”`).join(', ')}` : ''}`} size={11} /></div>}
-              <div className="text-[11px] text-slate-600">{sp.ready ? '✦ พร้อมโจมตี' : 'ยังโจมตีไม่ได้ (เพิ่งลง/ใช้ไปแล้ว)'}{sp.frozen ? ' · ❄ ถูกแช่แข็ง ย้ายไม่ได้' : ''}</div>
+              {sp.shield > 0 && <div className="text-[13px] text-sky-800"><EmoText text={`🛡 โล่ ${sp.shield} (กันความเสียหายครั้งถัดไป หมดตอนจบรอบ)${sp.shieldParts.length ? ` จาก ${sp.shieldParts.map((z) => `“${nm(z.from)}”`).join(', ')}` : ''}`} size={13} /></div>}
+              <div className="text-[14px] text-slate-600">{sp.attacked ? '✓ ตีไปแล้วเทิร์นนี้' : sp.ready ? '✦ พร้อมโจมตี' : 'ยังโจมตีไม่ได้ (เพิ่งลงสนาม)'}{sp.moved ? ' · ย้ายแล้วเทิร์นนี้' : ''}{sp.frozen ? ' · ❄ ถูกตรึง ย้ายไม่ได้' : ''}{sp.poison ? ` · ☠ พิษ ${sp.poison} (เสีย 1 HP ตอนจบรอบ)` : ''}</div>
             </div>
-            {sp.item && <button type="button" className="w-full flex items-center gap-2 bg-white border border-slate-300 rounded p-1.5 text-left" onClick={() => onOpen({ id: sp.item, what: 'item', s: d.s })} data-testid="detail-item">
-              <DuelCard id={sp.item} size={44} as="div" /><span className="text-[11px]"><b>ใส่อยู่: {nm(sp.item)}</b><span className="block text-slate-600 line-clamp-2">{C[sp.item]?.rules}</span><span className="text-amber-700">แตะเพื่อดูการ์ดนี้</span></span></button>}
+            {sp.gear.map((gid) => <button key={gid} type="button" className="w-full flex items-center gap-2 bg-white border border-slate-300 rounded p-1.5 text-left" onClick={() => onOpen({ id: gid, what: 'item', s: d.s })} data-testid="detail-item">
+              <DuelCard id={gid} size={44} as="div" /><span className="text-[14px]"><b>ใส่อยู่: {nm(gid)}</b><span className="block text-slate-600 line-clamp-2">{C[gid]?.rules}</span><span className="text-amber-700">แตะเพื่อดูการ์ดนี้</span></span></button>)}
+            {sp.gear.length < 2 && <div className="text-[13px] text-slate-500">ช่องของที่ใส่ {sp.gear.length}/2 (สัตว์เลี้ยงไม่เกิน 1)</div>}
           </>}
-          {d.what === 'quest' && P?.quest && <div className="text-[12px] bg-white border border-slate-300 rounded p-1.5">ความคืบหน้า {P.quest.progress ?? 0}/{simCard(d.id)?.spec?.n ?? 2} · ทำครบแล้วการ์ดเควสลงสุสานและได้รางวัลตามข้อความด้านบน</div>}
-          {d.what === 'leader' && P && <div className="text-[12px] bg-white border border-slate-300 rounded p-1.5">ผู้บัญชาการอยู่นอกเด็ค ใช้ได้ครั้งเดียวต่อเกม · {P.leaderUsed ? 'ใช้ไปแล้ว' : 'ยังไม่ได้ใช้'}</div>}
-          {d.what === 'field' && P?.field && <div className="text-[12px] bg-white border border-slate-300 rounded p-1.5">สนามของฝั่ง{d.s === 0 ? 'เรา' : foeName} อยู่ที่เลน{LANE_TH[P.field.lane]} · แต่ละฝั่งมีสนามได้ 1 ใบ ลงใบใหม่จะแทนใบเดิม</div>}
+          {d.what === 'quest' && P?.quest && <div className="text-[14px] bg-white border border-slate-300 rounded p-1.5">ความคืบหน้า {P.quest.progress ?? 0}/{simCard(d.id)?.spec?.n ?? 2} · ทำครบแล้วการ์ดเควสลงสุสานและได้รางวัลตามข้อความด้านบน</div>}
+          {d.what === 'leader' && P && <div className="text-[14px] bg-white border border-slate-300 rounded p-1.5">ผู้บัญชาการอยู่นอกเด็ค ใช้ได้ครั้งเดียวต่อเกม · {P.leaderUsed ? 'ใช้ไปแล้ว' : 'ยังไม่ได้ใช้'}</div>}
+          {d.what === 'field' && P?.field && <div className="text-[14px] bg-white border border-slate-300 rounded p-1.5">สนามของฝั่ง{d.s === 0 ? 'เรา' : foeName} อยู่ที่เลน{LANE_TH[P.field.lane]} · แต่ละฝั่งมีสนามได้ 1 ใบ ลงใบใหม่จะแทนใบเดิม</div>}
           {actions}
-          <button type="button" className="px-btn w-full justify-center !py-1 text-[12px]" onClick={onClose}>ปิด</button>
+          <button type="button" className="px-btn w-full justify-center !py-1 text-[14px]" onClick={onClose}>ปิด</button>
         </div>
       </div>
     </div>
   )
 }
 
-function Match({ setup, onExit, onDone }) {
-  const { live } = setup, foe = { ...setup.foe, deck: live.deck, level: live.level }, foeName = foe.name, foeSprite = foe.sprite
+/* ---------------- mulligan: pick any of the 5 opening cards to swap, once ---------------- */
+function Mulligan({ g, setup, onExit, onDone }) {
+  const [marked, setMarked] = useState(() => new Set())
+  const hand = g.need.hand, foe = setup.foe
+  const toggle = (k) => setMarked((m) => { const n = new Set(m); if (n.has(k)) n.delete(k); else n.add(k); return n })
+  const go = (idx) => { doMulligan(g, idx); onDone() }
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3 p-3 select-none" style={{ background: 'radial-gradient(circle at 50% 40%, #3b1f5c, #140b1c 70%)' }} data-testid="duel-mulligan">
+      <div className="text-center text-white">
+        <div className="text-[20px] font-black flex items-center gap-2 justify-center"><Actor who={foe.sprite} size={34} face="left" />ไพ่เปิดมือ · เลือกใบที่อยากเปลี่ยน</div>
+        <div className="text-[13px] text-white/75">แตะการ์ดเพื่อทำเครื่องหมาย ✕ · เปลี่ยนได้ 0–5 ใบ ครั้งเดียว</div>
+      </div>
+      <div className="flex flex-wrap gap-2 justify-center">
+        {hand.map((id, k) => (
+          <button key={k} type="button" onClick={() => toggle(k)} className={`relative transition ${marked.has(k) ? 'translate-y-2 opacity-60' : '-translate-y-0'}`} data-testid={`mull-${k}`} data-on={marked.has(k) ? 1 : 0}>
+            <DuelCard id={id} size={104} as="div" />
+            {marked.has(k) && <span className="absolute inset-0 grid place-items-center text-[64px] font-black text-rose-500 duel-pop" style={{ textShadow: '3px 3px 0 #000' }}>✕</span>}
+          </button>))}
+      </div>
+      <div className="flex flex-wrap gap-2 justify-center">
+        <button type="button" className="px-btn ready text-[16px] !px-5" onClick={() => go([...marked])} data-testid="mull-go">{marked.size ? `เปลี่ยน ${marked.size} ใบ` : 'เก็บไว้ทั้งหมด'}</button>
+        <button type="button" className="px-btn text-[15px]" onClick={() => go([0, 1, 2, 3, 4])} data-testid="mull-all">เปลี่ยนทั้งหมด</button>
+        <button type="button" className="px-btn text-[13px]" onClick={() => onExit(null, false)}>กลับ (ไม่นับผล)</button>
+      </div>
+    </div>, document.body)
+}
+
+function Match(props) {
+  const { setup } = props, { live } = setup
   const gRef = useRef(null)
-  if (!gRef.current) {
-    const g = newDuel({ me: live.my, foe: live.deck, level: live.level, seed: live.seed })
-    g.p[0].autoReact = setup.autoReact
-    gRef.current = g
-  }
+  if (!gRef.current) gRef.current = newDuel({ me: live.my, foe: live.deck, level: live.level, seed: live.seed })
   const g = gRef.current
+  const [, setTick] = useState(0)
+  if (g.need?.kind === 'mulligan') return <Mulligan g={g} setup={setup} onExit={props.onExit} onDone={() => setTick((t) => t + 1)} />
+  return <Board g={g} {...props} />
+}
+
+function Board({ g, setup, onExit, onDone }) {
+  const { live } = setup, foe = { ...setup.foe, deck: live.deck, level: live.level }, foeName = foe.name, foeSprite = foe.sprite
   const { k: k0, portrait, touch } = useStageScale()
   // the installed app is locked to portrait (manifest), and some phones lock rotation: then the board itself turns 90°
   const [turned, setTurned] = useState(() => { try { return localStorage.getItem('duel_turned') === '1' } catch { return false } })
@@ -329,18 +382,20 @@ function Match({ setup, onExit, onDone }) {
   const [graveOpen, setGraveOpen] = useState(null)
   const [detail, setDetail] = useState(null) // the card shown in the detail box
   const [drag, setDrag] = useState(null) // {src, x, y, moved}
-  const [leave, setLeave] = useState(false)
+  const [leave, setLeave] = useState(false), [showLog, setShowLog] = useState(false)
   const [bq, setBq] = useState([]) // banners in order: End Phase → Start Phase → whose turn
   const [focus, setFocus] = useState(null) // a "what can I do" icon the player tapped: light up those cards
-  const turnRef = useRef(''), bqN = useRef(0)
+  const bqN = useRef(0)
   const lastN = useRef(0), seen = useRef([new Set(), new Set()]), stageRef = useRef(null), suppressClick = useRef(false)
 
-  // bot pacing: one action every ~0.9 s (time to watch the animations)
+  // bot pacing: one decision every ~0.75 s (time to watch the animations)
   useEffect(() => {
     if (!botTurn(g) || hold || bq.length) return
     const t = setTimeout(() => { botStep(g); settle(g); redraw() }, 750)
     return () => clearTimeout(t)
   })
+  // reaction window with "use reactions automatically" on: Work's rule answers (save a unit that would die)
+  useEffect(() => { if (g.need?.kind === 'reaction' && setup.autoReact) { doReact(g, BOT); redraw() } })
   // banner queue: each shows for a moment, then the next
   const DUR = { end: 1800, start: 1300, turn: 900 }
   useEffect(() => {
@@ -358,6 +413,8 @@ function Match({ setup, onExit, onDone }) {
     const queue = []
     for (const e of fresh) {
       if (e.type === 'round') queue.push({ kind: 'start', round: e.round })
+      if (e.type === 'turn') queue.push({ kind: 'turn', side: e.side })
+      if (e.type === 'react' && e.id) add.push({ k: `${e.n}-r`, s: e.side, i: e.lane, t: `🛡 ${nm(e.id)}`, c: '#7dd3fc' })
       if (e.type === 'score') {
         // which lane scored for whom (the board after scoring is the board that scored)
         const own = [0, 1, 2].map((i) => (g.p[0].board[i] && !g.p[1].board[i] ? 0 : g.p[1].board[i] && !g.p[0].board[i] ? 1 : null))
@@ -379,15 +436,12 @@ function Match({ setup, onExit, onDone }) {
     setTimeout(() => setFloats((f) => f.filter((x) => !add.includes(x))), 1300)
     setFx((o) => ({ ...o, ...(lunge ? { lunge } : {}), ...(show ? { show } : {}), ghosts: [...(o.ghosts || []), ...ghosts] }))
     if (lunge) setTimeout(() => setFx((o) => (o.lunge?.n === lunge.n ? { ...o, lunge: null } : o)), 450)
-    // a new turn (the side changed, or a new round began): big "whose turn" ribbon
-    const tk = `${g.round}-${g.side}`
-    if (!g.over && !g.follow && tk !== turnRef.current) { turnRef.current = tk; queue.push({ kind: 'turn', side: g.side }) }
     if (queue.length) { setBq((q) => [...q, ...queue.map((x) => ({ ...x, n: ++bqN.current }))]); setFocus(null) }
     if (show) setTimeout(() => setFx((o) => (o.show?.n === show.n ? { ...o, show: null } : o)), 900)
     if (ghosts.length) setTimeout(() => setFx((o) => ({ ...o, ghosts: (o.ghosts || []).filter((x) => !ghosts.includes(x)) })), 1700)
   })
 
-  const opts = options(g), me = g.p[0], op = g.p[1]
+  const opts = options(g), me = g.p[0], op = g.p[1], myAct = g.need?.kind === 'action'
   const tutorial = setup.tutorial
   const handOpts = (id) => opts.filter((o) => o.kind === 'card' && o.id === id)
   const optsFor = (pk) => { const s = pk?.hand != null ? me.hand[pk.hand] : pk?.leader ? me.leader : null; return s ? handOpts(s) : pk?.unit != null ? opts.filter((o) => (o.kind === 'attack' || o.kind === 'move') && o.i === pk.unit) : [] }
@@ -401,11 +455,11 @@ function Match({ setup, onExit, onDone }) {
   const hitsOn = (list, side, lane) => list.filter((o) => (o.kind === 'attack' && side === 1 && o.i === lane) || (o.kind === 'move' && side === 0 && o.j === lane) || (onOwn(o) && side === 0 && o.i === lane) || (aimed(o) && aimSide(o) === side && o.i === lane))
   const tapSlot = (side, lane) => {
     if (suppressClick.current) { suppressClick.current = false; return }
-    const hit = g.side === 0 ? hitsOn(shown, side, lane) : []
+    const hit = myAct ? hitsOn(shown, side, lane) : []
     if (hit.length === 1) return doAct(hit[0])
     const x = g.p[side].board[lane]
     if (!x) return
-    if (side === 0 && g.side === 0) setPick({ unit: lane }); else setPick(null)
+    if (side === 0 && myAct) setPick({ unit: lane }); else setPick(null)
     setDetail({ id: x.id, what: 'unit', s: side, i: lane })
   }
   const fl = (s, i) => floats.filter((f) => f.s === s && f.i === i)
@@ -418,7 +472,7 @@ function Match({ setup, onExit, onDone }) {
   }
   const startDrag = (src) => (e) => {
     if (g.over || e.button > 0) return
-    if (g.side !== 0) { if (e.type === 'pointerdown' && src.unit == null) { const up = () => { window.removeEventListener('pointerup', up); openFor(src) }; window.addEventListener('pointerup', up) } return }
+    if (!myAct) { if (e.type === 'pointerdown' && src.unit == null) { const up = () => { window.removeEventListener('pointerup', up); openFor(src) }; window.addEventListener('pointerup', up) } return }
     const p0 = toStage(e)
     dragRef.current = { src, x: p0.x, y: p0.y, x0: p0.x, y0: p0.y, moved: false }
     setDetail(null)
@@ -456,11 +510,10 @@ function Match({ setup, onExit, onDone }) {
   const over = g.over, res = g.winner
   const R = LEVELS[foe.level]
   const cur = bq[0], phase = cur?.kind === 'end' ? 'end' : cur?.kind === 'start' ? 'start' : 'main'
-  const myTurn = !over && g.side === 0
+  const myTurn = !over && myAct
   const rights = myTurn ? rightsOf(g, opts) : RIGHTS.map((r) => ({ ...r, n: 0, why: '' }))
   const focusOn = (id) => myTurn && focus && KIND_OF(id, me.leader) === focus && handOpts(id).length > 0
   const unitFocus = (lane) => myTurn && (focus === 'attack' || focus === 'move') && opts.some((o) => o.kind === focus && o.i === lane)
-  const passed = (side) => !over && g.passes >= 1 && side === 1 - g.side
   // first match: a bouncing arrow at the next thing to do (instead of a text box)
   const tip = tutorial && myTurn && !bq.length && !detail ? (() => {
     if (g.follow) return { x: 836, y: 112, t: 'คอมโบต่อได้' }
@@ -470,7 +523,7 @@ function Match({ setup, onExit, onDone }) {
     if (k >= 0) { const hp = handPos(k, me.hand.length); return { x: hp.x + HAND_W / 2, y: hp.y + 58, t: 'ลากลงช่อง' } }
     const at = opts.find((o) => o.kind === 'attack')
     if (at) return { x: slotCenter(0, at.i).x, y: SLOT_Y[0] - 4, t: 'แตะเพื่อโจมตี' }
-    return { x: 905, y: 446, t: 'กดผ่าน' }
+    return { x: 892, y: 446, t: 'จบเทิร์น' }
   })() : null
   const table = (
     <div className="fixed inset-0 z-[200] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-match">
@@ -486,18 +539,18 @@ function Match({ setup, onExit, onDone }) {
       ) : (
         <div style={{ width: SW * scale, height: SH * scale, position: 'relative', flexShrink: 0, transform: rotated ? 'rotate(90deg)' : undefined }}>
           <div ref={stageRef} onDragStart={(e) => e.preventDefault()} className="absolute left-0 top-0 overflow-hidden duel-nodrag" style={{ width: SW, height: SH, transform: `scale(${scale})`, transformOrigin: 'top left' }} data-testid="duel-board">
-            <img src="./sprites/duel_board.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
+            <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
 
             {/* foe: info, hand (face down), commander, quest, deck, grave */}
             <div className="absolute flex items-center gap-1.5 bg-black/45 rounded px-1.5 py-1" style={{ left: 8, top: 8, maxWidth: 220 }}>
               <Actor who={foeSprite} size={40} face="left" />
-              <div className="text-[11px] text-white leading-tight min-w-0"><b className="block truncate">{foeName}</b><span className="text-white/75 block truncate">{DECK_INFO[foe.deck]?.name} · ระดับ{R?.name}</span><EmoText text={`💧${op.mana}${op.discount ? ` · ลด ${op.discount}` : ''}`} size={11} /></div>
+              <div className="text-[14px] text-white leading-tight min-w-0"><b className="block truncate">{foeName}</b><span className="text-white/80 block truncate text-[12px]">{DECK_INFO[foe.deck]?.name} · {R?.name}</span><EmoText text={`💧${op.mana}${op.discount ? ` · ลด ${op.discount}` : ''} · ✋${op.hand.length}`} size={13} /></div>
             </div>
             {op.hand.map((id, k) => { const p = foeHandPos(k, op.hand.length), key = foeKeys[k], nw = fresh1.includes(key); return (
               <div key={key} className="absolute" style={{ left: p.x, top: p.y, transform: `rotate(${p.r}deg)`, transition: 'left .3s, top .3s, transform .3s' }}>
                 <img src="./sprites/duel_cardback.png" alt="" className={nw ? 'duel-draw' : ''} style={{ ...PX, width: 40, height: 53, '--dx': `${DECK[1].x - p.x}px`, '--dy': `${DECK[1].y - p.y}px` }} />
               </div>) })}
-            <div className="absolute" style={{ left: 136, top: 128 }}><DuelCard id={op.leader} size={52} dim={op.leaderUsed} testid="foe-leader" onClick={() => setDetail({ id: op.leader, what: 'leader', s: 1 })} /><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[8px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap"><EmoText text={op.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={8} /></span></div>
+            <div className="absolute" style={{ left: 136, top: 128 }}><DuelCard id={op.leader} size={52} dim={op.leaderUsed} testid="foe-leader" onClick={() => setDetail({ id: op.leader, what: 'leader', s: 1 })} /><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[11px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap"><EmoText text={op.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={11} /></span></div>
             <QuestTag q={op.quest} x={128} y={204} onClick={() => op.quest && setDetail({ id: op.quest.id, what: 'quest', s: 1 })} />
             <Pile x={DECK[1].x} y={DECK[1].y} n={op.deck.length} label="เด็ค" testid="foe-deck" />
             <GraveIcon x={GRAVE[1].x} y={GRAVE[1].y} n={op.grave.length} top={op.grave.at(-1)} onClick={() => setGraveOpen(1)} testid="foe-grave" />
@@ -507,9 +560,9 @@ function Match({ setup, onExit, onDone }) {
               const mine = !!me.board[lane] && !op.board[lane], theirs = !!op.board[lane] && !me.board[lane]
               const fMe = me.field?.lane === lane ? me.field.id : null, fOp = op.field?.lane === lane ? op.field.id : null
               return (
-                <div key={lane} className={`absolute rounded flex items-center justify-center gap-1 text-[10px] font-bold ${mine ? 'bg-emerald-500/85 text-emerald-950' : theirs ? 'bg-rose-500/85 text-rose-950' : 'bg-black/35 text-white/80'}`} style={{ left: LANE_X(lane), top: LANE_Y, width: SLOT_W, height: 30 }} data-testid={`lane-${lane}`}>
-                  <span>เลน{LANE_TH[lane]}{mine ? ' · เราได้แต้ม' : theirs ? ' · เขาได้แต้ม' : ''}</span>
-                  {(fMe || fOp) && <span role="button" onClick={() => setDetail({ id: fMe || fOp, what: 'field', s: fMe ? 0 : 1 })} className="absolute -bottom-3 left-0 right-0 text-center truncate text-[8px] text-amber-100 cursor-pointer" style={{ textShadow: '1px 1px 0 #000' }} data-testid={`field-${lane}`}><EmoText text={`🏞 ${nm(fMe || fOp)}${fMe ? ' (เรา)' : ' (เขา)'}`} size={8} /></span>}
+                <div key={lane} className={`absolute rounded flex items-center justify-center gap-1 text-[14px] font-bold ${mine ? 'bg-emerald-500/85 text-emerald-950' : theirs ? 'bg-rose-500/85 text-rose-950' : 'bg-black/35 text-white/80'}`} style={{ left: LANE_X(lane), top: LANE_Y, width: SLOT_W, height: 30 }} data-testid={`lane-${lane}`}>
+                  <span><EmoText text={`${LANE_TH[lane]}${mine ? ' · ⭐เรา' : theirs ? ' · ⭐เขา' : ''}`} size={13} /></span>
+                  {(fMe || fOp) && <span role="button" onClick={() => setDetail({ id: fMe || fOp, what: 'field', s: fMe ? 0 : 1 })} className="absolute -bottom-4 left-0 right-0 text-center truncate text-[11px] text-amber-100 cursor-pointer" style={{ textShadow: '1px 1px 0 #000' }} data-testid={`field-${lane}`}><EmoText text={`🏞 ${nm(fMe || fOp)}`} size={11} /></span>}
                 </div>)
             })}
             {[1, 0].map((s) => [0, 1, 2].map((lane) => (
@@ -518,34 +571,34 @@ function Match({ setup, onExit, onDone }) {
 
             {/* score & round */}
             <div className="absolute text-center bg-black/50 rounded px-1 py-1.5" style={{ left: 10, top: 230, width: 96 }}>
-              <div className="text-[10px] text-white/80">รอบ {g.round}/{ROUNDS}</div>
+              <div className="text-[13px] text-white/90 font-bold">รอบ {g.round}/{ROUNDS}</div>
               <div key={`${me.score}-${op.score}`} className="text-[22px] font-black text-white leading-none duel-bump" data-testid="duel-score">{me.score}–{op.score}</div>
-              <div className="text-[9px] text-white/70">ถึง {WIN_AT} แต้มก่อนชนะ</div>
+              <div className="text-[12px] text-white/80"><EmoText text={`🏁 ${WIN_AT} แต้มชนะ`} size={12} /></div>
             </div>
 
             {/* me: commander, quest, deck, grave, mana */}
             <QuestTag q={me.quest} x={128} y={282} mine onClick={() => me.quest && setDetail({ id: me.quest.id, what: 'quest', s: 0 })} />
             <div className="absolute" style={{ left: 136, top: 318 }}>
-              <div onPointerDown={startDrag({ leader: true })} style={{ touchAction: 'none' }} className={myTurn && focus === 'leader' ? 'duel-glow' : ''}><DuelCard id={me.leader} size={52} testid="hand-leader" sel={!!pick?.leader} dim={me.leaderUsed || (g.side === 0 && !handOpts(me.leader).length)} /></div>
-              <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[8px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none"><EmoText text={me.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={8} /></span>
+              <div onPointerDown={startDrag({ leader: true })} style={{ touchAction: 'none' }} className={myTurn && focus === 'leader' ? 'duel-glow' : ''}><DuelCard id={me.leader} size={52} testid="hand-leader" sel={!!pick?.leader} dim={me.leaderUsed || (myAct && !handOpts(me.leader).length)} /></div>
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[11px] bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none"><EmoText text={me.leaderUsed ? 'ใช้แล้ว' : '👑 ผบ.'} size={11} /></span>
             </div>
             <GraveIcon x={GRAVE[0].x} y={GRAVE[0].y} n={me.grave.length} top={me.grave.at(-1)} onClick={() => setGraveOpen(0)} testid="my-grave" />
             <Pile x={DECK[0].x} y={DECK[0].y + 20} n={me.deck.length} label="เด็ค" testid="my-deck" />
             <div className="absolute flex flex-col gap-0.5" style={{ left: 10, top: 430 }} data-testid="duel-mana">
               <div className="flex">{Array.from({ length: 7 }, (_, k) => <img key={`${k}-${k < me.mana ? 1 : 0}`} src="./sprites/duel_mana.png" alt="" className={k < me.mana ? 'duel-mana-in' : k < MANA_OF(g.round) ? 'duel-mana-out' : ''} style={{ animationDelay: k < me.mana ? `${k * 60}ms` : undefined, ...PX, width: 22, height: 22, filter: k < me.mana ? undefined : k < (MANA_OF(g.round)) ? 'grayscale(1) brightness(.5)' : 'grayscale(1) brightness(.2) opacity(.4)' }} />)}</div>
-              <Ink className="text-[11px]">มานา {me.mana}/{MANA_OF(g.round)}{me.discount ? ` · การ์ดถัดไปลด ${me.discount}` : ''}</Ink>
+              <Ink className="text-[15px]">💧 {me.mana}/{MANA_OF(g.round)}{me.discount ? ` · ลด ${me.discount}` : ''}</Ink>
             </div>
 
             {/* my hand: a curved fan; new cards fly in from the deck */}
             <div data-testid="duel-hand">
               {me.hand.map((id, k) => {
                 const p = handPos(k, me.hand.length), key = myKeys[k], nw = fresh0.includes(key), on = pick?.hand === k, dragging = drag?.moved && drag.src.hand === k
-                const playable = g.side === 0 && !g.follow && handOpts(id).length > 0
+                const playable = myAct && !g.follow && handOpts(id).length > 0
                 return (
                   <div key={key} className="absolute duel-hc" onPointerDown={startDrag({ hand: k })} data-pick={on ? 1 : 0}
                     style={{ left: p.x, top: on ? p.y - 46 : p.y, transform: `rotate(${on ? 0 : p.r}deg)`, zIndex: on ? 40 : 10 + k, transition: 'left .25s, top .2s, transform .2s', opacity: dragging ? 0.35 : 1, touchAction: 'none' }}>
                     <div className={nw ? 'duel-draw' : ''} style={{ '--dx': `${DECK[0].x - p.x}px`, '--dy': `${DECK[0].y + 20 - p.y}px`, animationDelay: nw ? `${fresh0.indexOf(key) * 0.12}s` : undefined }}>
-                      <div className={focusOn(id) ? 'duel-glow' : ''} style={{ opacity: myTurn && focus && !focusOn(id) ? 0.45 : 1, transform: focusOn(id) ? 'translateY(-12px)' : undefined, transition: 'transform .2s, opacity .2s' }}><DuelCard id={id} size={HAND_W} testid={`hand-${k}`} sel={on} dim={g.side === 0 && !g.follow && !playable} /></div>
+                      <div className={focusOn(id) ? 'duel-glow' : ''} style={{ opacity: myTurn && focus && !focusOn(id) ? 0.45 : 1, transform: focusOn(id) ? 'translateY(-12px)' : undefined, transition: 'transform .2s, opacity .2s' }}><DuelCard id={id} size={HAND_W} testid={`hand-${k}`} sel={on} dim={myAct && !g.follow && !playable} /></div>
                     </div>
                   </div>)
               })}
@@ -554,62 +607,60 @@ function Match({ setup, onExit, onDone }) {
 
             {/* turn buttons */}
             <div className="absolute flex flex-col items-end gap-1" style={{ right: 12, top: 452 }}>
-              {!over && <div className="flex gap-1 items-center bg-black/45 rounded px-1 py-0.5" data-testid="duel-passes" title="ผ่านติดกันทั้งสองฝ่าย = จบรอบ">
-                {[0, 1].map((sd) => <span key={sd} className={`flex items-center gap-0.5 text-[9px] rounded px-1 ${passed(sd) ? 'bg-amber-300 text-slate-900 duel-pop' : 'text-white/50'}`} data-on={passed(sd) ? 1 : 0}><EmoText text="✋" size={11} />{sd ? 'เขาผ่าน' : 'เราผ่าน'}</span>)}
-              </div>}
-              {!over && g.side === 0 && !g.follow && <button type="button" className="px-btn ready !py-2 !px-5 text-[15px] flex items-center gap-1" onClick={() => doAct({ kind: 'pass' })} data-testid="duel-pass">{g.passes >= 1 ? <><PxIcon name="em_dusk" size={16} />ผ่าน · จบรอบ</> : 'ผ่าน'}</button>}
-              {!over && g.side === 0 && g.follow && <button type="button" className="px-btn !py-2 !px-4 text-[14px]" onClick={() => { skipFollow(g); setPick(null); redraw() }} data-testid="duel-endcombo">จบคอมโบ</button>}
+              {!over && myAct && !g.follow && <button type="button" className={`px-btn ready !py-2 !px-4 text-[17px] font-black flex items-center gap-1 ${opts.length <= 1 ? 'duel-phase-on' : ''}`} onClick={() => doAct({ kind: 'pass' })} data-testid="duel-pass"><PxIcon name="em_dusk" size={18} />จบเทิร์น</button>}
+              {!over && myAct && g.follow && <button type="button" className="px-btn !py-2 !px-4 text-[15px]" onClick={() => { skipFollow(g); setPick(null); redraw() }} data-testid="duel-endcombo">ข้ามคอมโบ</button>}
             </div>
-            <button type="button" className="absolute text-[10px] text-white/80 bg-black/50 rounded px-1.5 py-0.5" style={{ right: 10, top: 8 }} onClick={() => (leave || over ? onExit(over ? res : null, false) : (setLeave(true), setTimeout(() => setLeave(false), 2500)))} data-testid="duel-leave">{leave ? 'แตะอีกครั้งเพื่อออก (ไม่นับผล)' : '✕ ออก'}</button>
+            <button type="button" className="absolute text-[13px] text-white/85 bg-black/55 rounded px-1.5 py-0.5" style={{ right: 10, top: 8 }} onClick={() => (leave || over ? onExit(over ? res : null, false) : (setLeave(true), setTimeout(() => setLeave(false), 2500)))} data-testid="duel-leave">{leave ? 'แตะอีกครั้งเพื่อออก (ไม่นับผล)' : '✕ ออก'}</button>
 
             {/* phase strip: Start → Main → End, whose turn, combo */}
-            <div className="absolute flex items-center justify-center gap-1" style={{ left: 232, top: 98, width: 490, zIndex: 30 }} data-testid="duel-phase" data-phase={phase}>
+            <div className="absolute flex items-center justify-center gap-1" style={{ left: 212, top: 94, width: 530, zIndex: 30 }} data-testid="duel-phase" data-phase={phase}>
               {PHASES.map((ph, k) => <Fragment key={ph.k}>
-                <span className={`flex items-center gap-1 text-[10px] font-bold rounded px-1.5 py-0.5 border ${phase === ph.k ? 'bg-amber-300 text-slate-900 border-slate-900 duel-phase-on' : 'bg-black/50 text-white/55 border-transparent'}`}><PxIcon name={ph.ic} size={13} />{ph.t} Phase</span>
-                {k < 2 && <span className="text-white/50 text-[10px]">›</span>}
+                <span className={`flex items-center gap-1 text-[13px] font-bold rounded px-1.5 py-0.5 border ${phase === ph.k ? 'bg-amber-300 text-slate-900 border-slate-900 duel-phase-on' : 'bg-black/50 text-white/55 border-transparent'}`}><PxIcon name={ph.ic} size={13} />{ph.t} Phase</span>
+                {k < 2 && <span className="text-white/60 text-[13px]">›</span>}
               </Fragment>)}
-              {!over && phase === 'main' && <span key={`t${g.side}`} className={`ml-2 flex items-center gap-1 text-[11px] font-black rounded px-1.5 py-0.5 border-2 border-slate-900 duel-pop ${g.side ? 'bg-rose-400 text-rose-950' : 'bg-emerald-400 text-emerald-950'}`} data-testid="duel-turn-chip"><Actor who={g.side ? foeSprite : 'hero'} size={16} face={g.side ? 'left' : 'right'} />{g.side ? `เทิร์นของ${foeName}` : 'เทิร์นของเรา'}</span>}
-              {!over && g.follow && <span className="flex items-center gap-0.5 text-[10px] font-bold bg-violet-300 border border-slate-900 rounded px-1 duel-pop" data-testid="duel-combo"><PxIcon name="Zap" size={12} />คอมโบ {[0, 1, 2].map((k) => <span key={k} className={k <= g.step ? 'text-violet-900' : 'text-violet-900/30'}>●</span>)}</span>}
+              {!over && phase === 'main' && <span key={`t${g.side}`} className={`ml-2 flex items-center gap-1 text-[14px] font-black rounded px-1.5 py-0.5 border-2 border-slate-900 duel-pop ${g.side ? 'bg-rose-400 text-rose-950' : 'bg-emerald-400 text-emerald-950'}`} data-testid="duel-turn-chip"><Actor who={g.side ? foeSprite : 'hero'} size={16} face={g.side ? 'left' : 'right'} />{g.side ? `เทิร์นของ${foeName}` : 'เทิร์นของเรา'}</span>}
+              {!over && g.follow && <span className="flex items-center gap-0.5 text-[13px] font-bold bg-violet-300 border border-slate-900 rounded px-1 duel-pop" data-testid="duel-combo"><PxIcon name="Zap" size={12} />คอมโบ {[0, 1, 2].map((k) => <span key={k} className={k <= g.step ? 'text-violet-900' : 'text-violet-900/30'}>●</span>)}</span>}
             </div>
 
             {/* what I may do this turn (lit = can, faded = why not); tap one to light up those cards */}
-            {!over && <div className="absolute flex gap-1 justify-center" style={{ left: 232, top: 389, width: 490, zIndex: 20 }} data-testid="duel-rights">
+            {!over && <div className="absolute flex gap-1 justify-center" style={{ left: 212, top: 388, width: 530, zIndex: 20 }} data-testid="duel-rights">
               {rights.map((r) => { const on = r.n > 0; return (
                 <button key={r.k} type="button" onClick={() => on && !r.auto && setFocus((f) => (f === r.k ? null : r.k))} data-testid={`right-${r.k}`} data-on={on ? 1 : 0}
                   className={`flex flex-col items-center justify-center rounded border-2 leading-none ${focus === r.k ? 'border-amber-300 bg-amber-300/30' : on ? (r.auto ? 'border-sky-300/70 bg-sky-900/60' : 'border-emerald-300/80 bg-emerald-900/65') : 'border-white/10 bg-black/45'}`}
-                  style={{ width: 74, height: 38 }}>
-                  <span className="flex items-center gap-0.5" style={{ filter: on ? undefined : 'grayscale(1) opacity(.45)' }}><PxIcon name={r.ic} size={16} /><span className={`text-[10px] font-bold ${on ? 'text-white' : 'text-white/60'}`}>{r.t}</span></span>
-                  <span className={`text-[9px] mt-0.5 ${on ? (r.auto ? 'text-sky-200' : 'text-emerald-200') : 'text-amber-200/70'}`}>{!myTurn ? '·' : on ? (r.auto ? `ถือ ${r.n} · ออโต้` : `ได้ ×${r.n}`) : <EmoText text={r.why} size={9} />}</span>
+                  style={{ width: 84, height: 42 }}>
+                  <span className="flex items-center gap-0.5" style={{ filter: on ? undefined : 'grayscale(1) opacity(.5)' }}><PxIcon name={r.ic} size={18} /><span className={`text-[13px] font-bold ${on ? 'text-white' : 'text-white/65'}`}>{r.t}</span></span>
+                  <span className={`text-[12px] mt-0.5 font-bold ${on ? (r.auto ? 'text-sky-200' : 'text-emerald-200') : 'text-amber-200/80'}`}>{!myTurn ? '·' : on ? (r.auto ? `ถือ ${r.n}` : `×${r.n}`) : <EmoText text={r.why} size={12} />}</span>
                 </button>) })}
-              {!myTurn && <div className="absolute inset-0 grid place-items-center pointer-events-none"><span className="text-[11px] text-white bg-black/70 rounded px-2 py-0.5 flex items-center gap-1"><Actor who={foeSprite} size={16} face="left" />รอ{foeName}เล่น…</span></div>}
+              {!myTurn && <div className="absolute inset-0 grid place-items-center pointer-events-none"><span className="text-[14px] text-white bg-black/75 rounded px-2 py-0.5 flex items-center gap-1"><Actor who={foeSprite} size={16} face="left" />รอ{foeName}เล่น…</span></div>}
             </div>}
 
             {/* log */}
-            {!(sel || pick?.unit != null || g.follow) && (
-              <div className="absolute text-[9px] text-white/85 bg-black/45 rounded p-1 flex flex-col-reverse overflow-hidden" style={{ left: 850, top: 120, width: 104, height: 130 }} data-testid="duel-log">
-                {[...g.log].reverse().slice(0, 9).map((e) => <div key={e.n} className={`leading-tight ${e.type !== 'act' ? 'font-bold text-amber-200' : e.side === 1 ? 'text-rose-200' : ''}`}>{logLine(e, foeName)}</div>)}
+            <button type="button" className="absolute text-[13px] text-white/85 bg-black/55 rounded px-1.5 py-0.5" style={{ right: 10, top: 40 }} onClick={() => setShowLog((v) => !v)} data-testid="duel-log-btn"><EmoText text="📜 บันทึก" size={13} /></button>
+            {showLog && (
+              <div className="absolute text-[13px] text-white/95 bg-black/85 rounded p-1.5 flex flex-col-reverse overflow-hidden border border-white/20" style={{ right: 10, top: 66, width: 250, height: 300, zIndex: 85 }} onClick={() => setShowLog(false)} data-testid="duel-log">
+                {[...g.log].filter((e) => e.type !== 'turnEnd').reverse().slice(0, 16).map((e) => <div key={e.n} className={`leading-tight ${e.type !== 'act' ? 'font-bold text-amber-200' : e.side === 1 ? 'text-rose-200' : ''}`}>{logLine(e, foeName)}</div>)}
               </div>)}
 
             {/* coach (first match) */}
             {tip && <div key={`${tip.x}-${tip.y}`} className="absolute pointer-events-none flex flex-col items-center duel-bob" style={{ left: tip.x - 50, top: tip.y - 54, width: 100, zIndex: 72 }} data-testid="duel-tip">
-              <span className="text-[11px] font-bold bg-amber-300 border-2 border-slate-900 rounded px-1.5 whitespace-nowrap">{tip.t}</span><PxIcon name="ArrowDown" size={28} /></div>}
+              <span className="text-[14px] font-bold bg-amber-300 border-2 border-slate-900 rounded px-1.5 whitespace-nowrap">{tip.t}</span><PxIcon name="ArrowDown" size={28} /></div>}
 
             {/* combo follow-ups (a card granted another action) */}
-            {g.side === 0 && g.follow && !over && !detail && (
-              <div className="absolute bg-white/95 border-2 border-slate-900 rounded p-1.5 text-[11px] space-y-1" style={{ left: 718, top: 118, width: 236, zIndex: 50 }} data-testid="duel-follow">
+            {myAct && g.follow && !over && !detail && (
+              <div className="absolute bg-white/95 border-2 border-slate-900 rounded p-1.5 text-[13px] space-y-1" style={{ left: 700, top: 112, width: 254, zIndex: 50 }} data-testid="duel-follow">
                 <b>คอมโบ: ทำต่อได้อีก</b>
-                <div className="flex flex-col gap-1">{opts.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[11px] justify-center" onClick={() => doAct(o)}><EmoText text={`${o.kind === 'card' ? `${nm(o.id)} · ` : ''}${optLabel(o, g)}`} size={11} /></button>)}</div>
+                <div className="flex flex-col gap-1">{opts.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[13px] justify-center" onClick={() => doAct(o)}><EmoText text={`${o.kind === 'card' ? `${nm(o.id)} · ` : ''}${optLabel(o, g)}`} size={13} /></button>)}</div>
               </div>)}
 
             {/* the card detail box */}
             {detail && (() => {
-              const mineNow = g.side === 0 && !over && ((detail.what === 'hand' && sel === detail.id) || (detail.what === 'leader' && detail.s === 0 && pick?.leader) || (detail.what === 'unit' && detail.s === 0 && pick?.unit === detail.i))
+              const mineNow = myAct && !over && ((detail.what === 'hand' && sel === detail.id) || (detail.what === 'leader' && detail.s === 0 && pick?.leader) || (detail.what === 'unit' && detail.s === 0 && pick?.unit === detail.i))
               const acts = mineNow ? (
                 <div className="space-y-1" data-testid="duel-detail">
                   {shown.length ? <b className="text-[12px]">ทำอะไรได้ตอนนี้</b> : null}
-                  <div className="flex flex-col gap-1">{shown.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1 text-[12px] justify-center" onClick={() => doAct(o)} data-testid={`opt-${k}`}><EmoText text={optLabel(o, g)} size={12} /></button>)}</div>
-                  {!shown.length && <div className="text-[11px] text-slate-500">{detail.what !== 'unit' && simCard(detail.id)?.type === 'reaction' ? 'การ์ดตอบโต้ใช้เองตอนยูนิตเราจะถูกโจมตีตาย' : detail.what !== 'unit' && (simCard(detail.id)?.cost ?? 0) > me.mana ? 'มานาไม่พอ' : g.follow ? 'ตอนนี้ทำได้เฉพาะคอมโบ' : 'ตอนนี้ยังไม่มีเป้าหมายที่ใช้ได้'}</div>}
-                </div>) : g.side !== 0 && detail.s === 0 && !over ? <div className="text-[11px] text-slate-500">รอตาของเราก่อนจึงจะใช้ได้</div> : null
+                  <div className="flex flex-col gap-1">{shown.map((o, k) => <button key={k} type="button" className="px-btn ready !py-1.5 text-[14px] justify-center" onClick={() => doAct(o)} data-testid={`opt-${k}`}><EmoText text={optLabel(o, g)} size={14} /></button>)}</div>
+                  {!shown.length && <div className="text-[11px] text-slate-500">{detail.what !== 'unit' && simCard(detail.id)?.type === 'reaction' ? 'การ์ดตอบโต้: ตอนเทิร์นคู่แข่ง เมื่อยูนิตเราจะโดนดาเมจ จะมีหน้าต่างให้เลือกใช้' : detail.what !== 'unit' && (simCard(detail.id)?.cost ?? 0) > me.mana ? 'มานาไม่พอ' : g.follow ? 'ตอนนี้ทำได้เฉพาะคอมโบ' : 'ตอนนี้ยังไม่มีเป้าหมายที่ใช้ได้'}</div>}
+                </div>) : !myAct && detail.s === 0 && !over ? <div className="text-[12px] text-slate-500">รอเทิร์นของเราก่อนจึงจะใช้ได้</div> : null
               return <DetailBox g={g} d={detail} foeName={foeName} onClose={() => setDetail(null)} onOpen={(d2) => setDetail(d2)} actions={acts} />
             })()}
 
@@ -634,6 +685,32 @@ function Match({ setup, onExit, onDone }) {
                 </div></div>
               {(cur.lanes || []).map((w, i) => w == null ? null : <div key={`${cur.n}-${i}`} className="absolute duel-scorefly pointer-events-none text-[26px] font-black" style={{ left: LANE_X(i) + SLOT_W / 2 - 18, top: LANE_Y - 8, zIndex: 77, color: w ? '#fb7185' : '#4ade80', textShadow: '2px 2px 0 #000', '--tx': `${58 - (LANE_X(i) + SLOT_W / 2 - 18)}px`, '--ty': `${262 - LANE_Y}px`, animationDelay: `${300 + i * 200}ms` }}>+1</div>)}
             </>}
+
+            {/* reaction window: an enemy effect is about to damage our unit */}
+            {g.need?.kind === 'reaction' && !setup.autoReact && (() => { const r = g.need, after = (o) => Math.max(0, r.damage - o.prevent); return (
+              <div className="absolute inset-0 bg-black/55 grid place-items-center" style={{ zIndex: 89 }} data-testid="duel-reaction">
+                <div className="bg-sky-50 border-2 border-slate-900 rounded-lg p-3 space-y-2 duel-pop" style={{ width: 560 }}>
+                  <div className="flex items-center gap-3">
+                    <DuelCard id={r.target} size={86} as="div" />
+                    <div className="text-[15px]"><b className="text-[18px] flex items-center gap-1"><PxIcon name="sk_shield" size={22} />ตอบโต้ได้!</b>
+                      <EmoText text={`${nm(r.target)} (เลน${LANE_TH[r.lane]}) กำลังจะโดน 💥 ${r.damage} · ❤ ${r.hp}`} size={15} />
+                      <div className={`font-black ${r.damage >= r.hp ? 'text-rose-600' : 'text-slate-600'}`}>{r.damage >= r.hp ? 'ถ้าไม่ใช้ ยูนิตนี้ตาย' : `ถ้าไม่ใช้ เหลือ ❤ ${r.hp - r.damage}`}</div></div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {r.options.map((o) => <button key={o.id} type="button" className="px-btn ready !py-1.5 text-[15px] justify-start gap-2" onClick={() => { doReact(g, o.id); redraw() }} data-testid={`react-${o.id}`}>
+                      <DuelCard id={o.id} size={40} as="div" /><EmoText text={`${nm(o.id)} · 💧${o.cost} · ลด ${o.prevent} → โดน ${after(o)}${o.draw ? ` · จั่ว ${o.draw}` : ''}${after(o) < r.hp && r.damage >= r.hp ? ' · รอด!' : ''}`} size={15} /></button>)}
+                    <button type="button" className="px-btn !py-1.5 text-[15px] justify-center" onClick={() => { doReact(g, null); redraw() }} data-testid="react-none">ไม่ใช้</button>
+                  </div>
+                </div>
+              </div>) })()}
+            {/* an enemy effect makes us discard one card */}
+            {g.need?.kind === 'discard' && (
+              <div className="absolute inset-0 bg-black/55 grid place-items-center" style={{ zIndex: 89 }} data-testid="duel-discard">
+                <div className="bg-amber-50 border-2 border-slate-900 rounded-lg p-3 space-y-2 duel-pop text-center">
+                  <b className="text-[17px]">คู่แข่งบีบให้ทิ้งการ์ด 1 ใบ · เลือกใบที่จะทิ้ง</b>
+                  <div className="flex flex-wrap gap-1.5 justify-center">{g.need.hand.map((id, k) => <button key={k} type="button" onClick={() => { doDiscard(g, id); redraw() }} data-testid={`discard-${k}`}><DuelCard id={id} size={80} as="div" /></button>)}</div>
+                </div>
+              </div>)}
 
             {/* graveyard viewer */}
             {graveOpen != null && (
@@ -663,8 +740,8 @@ function Match({ setup, onExit, onDone }) {
 }
 function QuestTag({ q, x, y, mine, onClick }) {
   return (
-    <div onClick={onClick} role={q ? 'button' : undefined} className={`${q ? 'cursor-pointer ' : ''}absolute rounded border px-1 py-0.5 text-[9px] leading-tight ${q ? 'bg-amber-100/95 border-amber-700 text-amber-950' : 'border-dashed border-white/25 text-white/45'}`} style={{ left: x, top: y, width: 108 }} title={q ? C[q.id]?.rules : 'ช่องเควส'}>
-      {q ? <EmoText text={`📜 ${nm(q.id)} ${q.progress ?? 0}/${simCard(q.id)?.spec?.n ?? 2}`} size={9} /> : <EmoText text={`📜 ช่องเควส${mine ? 'ของเรา' : 'ของเขา'}`} size={9} />}
+    <div onClick={onClick} role={q ? 'button' : undefined} className={`${q ? 'cursor-pointer ' : ''}absolute rounded border px-1 py-0.5 text-[11px] leading-tight ${q ? 'bg-amber-100/95 border-amber-700 text-amber-950' : 'border-dashed border-white/25 text-white/45'}`} style={{ left: x, top: y, width: 108 }} title={q ? C[q.id]?.rules : 'ช่องเควส'}>
+      {q ? <EmoText text={`📜 ${nm(q.id)} ${q.progress ?? 0}/${simCard(q.id)?.spec?.n ?? 2}`} size={11} /> : <EmoText text="📜 เควส" size={11} />}
     </div>
   )
 }
@@ -885,7 +962,7 @@ function League({ rpg, d, onStart }) {
 
 /* ---- 📊 play statistics (live tuning) ---- */
 function Stats({ d }) {
-  const s = { ...SS.emptyStats(), ...(d.play || {}) }, [copied, setCopied] = useState(false)
+  const s = { ...SS.emptyStats(), ...SS.currentStats(d.play) }, [copied, setCopied] = useState(false)
   const pct = (r) => { const x = SS.rate(r); return x == null ? '–' : `${Math.round(x * 100)}%` }
   const deckName = (k) => (k.startsWith('preset:') ? `${CL.PRESET_INFO[k.slice(7)]?.name} (สำเร็จรูป)` : 'เด็คที่จัดเอง')
   const Row = ({ label, r }) => <tr><td className="px-1 truncate max-w-[150px]">{label}</td><td className="text-center">{SS.games(r)}</td><td className="text-center">{r.w}/{r.l}/{r.d}</td><td className="text-center font-bold">{pct(r)}</td></tr>
@@ -913,7 +990,7 @@ function Stats({ d }) {
 export default function DuelPage({ rpg }) {
   const d = { coin: 0, dust: 0, cards: {}, decks: [], presets: {}, npc: {}, vis: {}, stats: { w: 0, l: 0, d: 0 }, ...(rpg.farm?.duel || {}) }
   const S = speakers(rpg)
-  const [tab, setTab] = useState('play'), [autoReact, setAutoReact] = useState(true), [match, setMatch] = useState(null), [err, setErr] = useState('')
+  const [tab, setTab] = useState('play'), [autoReact, setAutoReact] = useState(false), [match, setMatch] = useState(null), [err, setErr] = useState('')
   const startLeague = async () => {
     const live = await rpg.duelBegin({ league: true })
     if (!live) { setErr('แข่งลีกไม่ได้ตอนนี้: ตรวจเด็คหรือจำนวนตาวันนี้'); return }
@@ -947,7 +1024,7 @@ export default function DuelPage({ rpg }) {
       {tab === 'play' && <>
         <Opponents rpg={rpg} d={d} onStart={start} />
         <Stats d={d} />
-        <label className="flex items-center gap-1.5 text-[11px]"><input type="checkbox" checked={autoReact} onChange={(e) => setAutoReact(e.target.checked)} data-testid="duel-autoreact" /> ใช้การ์ดตอบโต้อัตโนมัติเมื่อช่วยยูนิตที่กำลังจะตายได้</label>
+        <label className="flex items-center gap-1.5 text-[11px]"><input type="checkbox" checked={autoReact} onChange={(e) => setAutoReact(e.target.checked)} data-testid="duel-autoreact" /> ตอบโต้อัตโนมัติ (ไม่ต้องถามทุกครั้ง ใช้เมื่อช่วยยูนิตที่กำลังจะตายได้)</label>
       </>}
       {tab === 'league' && <League rpg={rpg} d={d} onStart={startLeague} />}
       {tab === 'coll' && <Collection rpg={rpg} d={d} />}

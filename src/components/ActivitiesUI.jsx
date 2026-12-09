@@ -161,7 +161,7 @@ import { CP_STAGES } from '../lib/games2'
 // stable page components (an inline arrow here would remount the page on every render and drop its state)
 import { FishingScene, MerchantScene, campStatus, SiegePage, TrailPage, CraftPage, TourneyPage, BossPage } from './CampaignsUI'
 const BoardPage = (p) => <MissionBoard {...p} pool="board" />
-// Crystal Duel loads its 814-card data only when opened
+// Crystal Duel loads its 892-card data only when opened
 const DuelLazy = lazy(() => import('./DuelUI'))
 const DuelPage = (p) => <Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelLazy {...p} /></Suspense>
 const GardenPage = (p) => <MissionBoard {...p} pool="garden" />

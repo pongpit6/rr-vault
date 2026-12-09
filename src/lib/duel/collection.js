@@ -1,5 +1,5 @@
 // Crystal Duel collection & COIN (step 3). Pure rules, no React, no store.
-// Loaded lazily (rpg.js imports it with import()), so the 814-card catalogue stays out of the main bundle.
+// Loaded lazily (rpg.js imports it with import()), so the 892-card catalogue stays out of the main bundle.
 // Every number here is checked by tests/check-duel-collection.mjs and simulated by tests/duel-econ.mjs.
 import CARDS from './cards.json'
 import DECKS from './decks.json'
@@ -32,13 +32,15 @@ export const LINE_MIN = 30 // a line opens only with at least 30 cards
 const regionOf = (c) => c.region || null
 const tribeOf = (c) => c.tribe || null
 const REGIONS = [...new Set(CARDS.map(regionOf).filter(Boolean))].filter((r) => r !== 'แกนผลึก')
-const TRIBES = [...new Set(CARDS.map(tribeOf).filter(Boolean))]
+const TAROT = 'ไพ่ยิปซี'
+const TRIBES = [...new Set(CARDS.filter((c) => c.group !== TAROT).map(tribeOf).filter(Boolean))]
 /** pack lines: one per map region, one per big tribe, town & festival, and the all-cards pack */
 export const LINES = [
   { id: 'all', name: 'ซองรวมทุกการ์ด', icon: '🃏', test: () => true },
   ...REGIONS.map((r) => ({ id: `r:${r}`, name: `ซอง${r}`, icon: '🗺', test: (c) => regionOf(c) === r })),
   ...TRIBES.map((t) => ({ id: `t:${t}`, name: `ซองเผ่า${t}`, icon: '🐾', test: (c) => tribeOf(c) === t })),
-  { id: 'town', name: 'ซองเมืองและเทศกาล', icon: '🏘', test: (c) => !regionOf(c) && !tribeOf(c) },
+  { id: 'town', name: 'ซองเมืองและเทศกาล', icon: '🏘', test: (c) => !regionOf(c) && !tribeOf(c) && c.group !== TAROT },
+  { id: 'tarot', name: 'ซองไพ่ยิปซี', icon: '🔮', test: (c) => c.group === TAROT },
 ].map((l) => ({ ...l, pool: CARDS.filter(l.test).map((c) => c.id) })).filter((l) => l.pool.length >= LINE_MIN)
 export const LINE_BY_ID = Object.fromEntries(LINES.map((l) => [l.id, l]))
 
@@ -126,7 +128,8 @@ export function dropFor(deckId, level, firstWin, cards, rnd) {
 /* ---------------- visitors (challengers from other regions) ---------------- */
 export const VISIT_SPRITES = ['buyer_0', 'buyer_1', 'buyer_2', 'buyer_3', 'buyer_4', 'buyer_5', 'buyer_6', 'buyer_7']
 const VISIT_TITLES = ['นักดวลพเนจร', 'ผู้ท้าชิงจาก', 'แชมป์ประจำ', 'นักสะสมการ์ดจาก']
-const VISIT_DECKS = { 3: ['shadow', 'grave', 'dragons', 'forge', 'spell', 'materials', 'quests', 'pets', 'glow'], 4: ['field', 'shadow', 'pets', 'quests'] }
+// R5.1: Master visitors play the four strongest decks in Work's main suite
+const VISIT_DECKS = { 3: ['shadow', 'grave', 'dragons', 'forge', 'spell', 'materials', 'quests', 'pets', 'glow', 'arcana', 'arcanaForge', 'arcanaGrave'], 4: ['quests', 'arcana', 'dragons', 'forge'] }
 export const VISIT_MASTER = 0.15 // chance a visitor is Master level
 const hashOf = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0
 /** today's 1–2 visitors (same for everyone on the same Bangkok day; they leave at midnight) */
