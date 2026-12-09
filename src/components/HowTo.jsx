@@ -121,3 +121,13 @@ export function HowTo({ id, make: given, closed = false }) {
     </details>
   )
 }
+
+/** the same sections without the fold (used by the full-screen game stage's 📖 button) */
+export function HowToBody({ id, make: given }) {
+  const make = given || HOWTO[id]; if (!make) return null
+  return (
+    <div className="space-y-2 text-[13px]" data-testid={`howto-body-${id}`}>{make().map(([h, lines]) => (
+      <div key={h}><b className="text-amber-900 text-[14px]">{h}</b><ul className="list-disc pl-4 space-y-0.5">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div>))}</div>
+  )
+}
+export const hasHowTo = (id) => Boolean(HOWTO[id])

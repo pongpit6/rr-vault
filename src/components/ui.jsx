@@ -50,7 +50,7 @@ export function Sheet({ open, onClose, title, children, footer, wide = false }) 
   if (!open) return null
   // portal to <body> so a sheet opened inside a page always sits above the bottom nav
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+    <div className="fixed inset-0 z-[57] flex items-end md:items-center justify-center">
       <div className="absolute inset-0 bg-slate-900/25 backdrop-blur-sm anim-fade" onClick={onClose} />
       <div
         className={`ui-sheet relative w-full ${wide ? 'md:max-w-2xl' : 'md:max-w-lg'} max-h-[92dvh] flex flex-col bg-white border border-slate-200 rounded-t-[28px] md:rounded-[28px] shadow-2xl anim-sheet md:anim-pop`}
