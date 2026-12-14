@@ -39,6 +39,8 @@ jobs:
       - run: node tests/check-campaigns.mjs
       - run: node tests/check-duel.mjs
       - run: node tests/check-duel-collection.mjs
+      - run: node tests/check-fb-engine.mjs
+      - run: node tests/check-fb-match.mjs 200
       - run: node tests/check-herbfish.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs
@@ -57,6 +59,7 @@ jobs:
           node tests/lore-ui.mjs
           node tests/fortune-ui.mjs
           node tests/monster-ui.mjs
+          node tests/duel-ui.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

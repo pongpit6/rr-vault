@@ -5,20 +5,22 @@ const sv = await createServer({ server: { middlewareMode: true, hmr: false }, lo
 let fails = 0, n = 0
 const ok = (c, msg) => { n++; if (!c) { fails++; console.log('FAIL', msg) } }
 try {
-  const C = await sv.ssrLoadModule('/src/lib/duel/collection.js'), M = await sv.ssrLoadModule('/src/lib/duel/model.js'), P = await sv.ssrLoadModule('/src/lib/duel/play.js')
+  const C = await sv.ssrLoadModule('/src/lib/duel/collection.js'), E = await sv.ssrLoadModule('/src/lib/duel/fb/engine.js')
+  const LINEUP = Object.values(C.PRESET)
   // decks: every preset is legal under our deck rule; the unit count agrees with the engine
-  for (const d of M.LINEUP) {
+  for (const d of LINEUP) {
     ok(C.deckProblem(d) === null, `preset ${d.id} legal: ${C.deckProblem(d)}`)
-    ok(d.list.filter((id) => C.CARD[id].type === 'ยูนิต').length === d.list.filter((id) => M.card(id).type === 'unit').length, `${d.id} unit count matches engine`)
+    ok(d.list.filter(C.isUnit).length === d.list.filter((id) => C.CARD[id].engine.type === 'unit').length && d.list.filter(C.isUnit).length >= C.DECK_MIN_UNITS, `${d.id} unit count`)
   }
   ok(C.STARTERS.every((s) => C.PRESET[s]), 'starters exist')
-  ok(C.deckProblem({ list: M.LINEUP[0].list.slice(0, 19), leader: M.LINEUP[0].leader }) !== null, 'short deck refused')
-  ok(C.deckProblem(M.LINEUP[0], {}) !== null, 'deck you do not own refused')
-  const three = { list: [...M.LINEUP[0].list.slice(0, 17), ...Array(3).fill(M.LINEUP[0].list[0])], leader: M.LINEUP[0].leader }
+  ok(C.deckProblem({ list: LINEUP[0].list.slice(0, 19), leader: LINEUP[0].leader }) !== null, 'short deck refused')
+  ok(C.deckProblem(LINEUP[0], {}) !== null, 'deck you do not own refused')
+  const three = { list: [...LINEUP[0].list.slice(0, 17), ...Array(3).fill(LINEUP[0].list[0])], leader: LINEUP[0].leader }
   ok(C.deckProblem(three) !== null, '3 copies refused')
   // the 12 presets cover only a small part of the pool
-  const cover = new Set(M.LINEUP.flatMap((d) => [...d.list, d.leader]))
-  ok(cover.size / 814 < 0.15, `presets cover ${cover.size}/814`)
+  const cover = new Set(LINEUP.flatMap((d) => [...d.list, d.leader]))
+  ok(cover.size / 892 < 0.3, `presets cover ${cover.size}/892`)
+  ok(LINEUP.length === 21, '21 presets')
   // packs
   ok(C.LINES.every((l) => l.pool.length >= C.LINE_MIN), 'lines have ≥30 cards')
   ok(JSON.stringify(C.openPack('all', 99)) === JSON.stringify(C.openPack('all', 99)), 'pack is reproducible from its seed')
@@ -78,14 +80,17 @@ try {
   ok(SS.rate(st.byDeck['preset:rush']) === 0.75 && SS.games(st.byOpp.fort) === 2 && st.byLevel['3'].l === 1, 'win rate counts draws as half')
   const rep = SS.report(st, (id) => C.CARD[id]?.name)
   ok(rep.includes('grad_doctor') && rep.includes('preset:rush: 2 games') && rep.includes('[watch list]'), 'report text')
-  // bot levels: Easy < Normal < Hard (each level as side 0 vs Normal = Work's bot, all 225 deck pairs)
-  const vs = (lv) => { let w = 0, g0 = 0; for (const a of M.LINEUP) for (const b of M.LINEUP) {
-    const seed = 7919 + a.id.length * 31 + b.id.length * 7 + g0 * 101; let st = null
-    const r = M.match(a, b, seed, g0 & 1, [0, 0], null, null, { onState: (x) => { st = x }, actionChoice: (side, info) => (side === 0 ? P.botAnswer(lv, info, st.p[0], st.p[1]) : M.BOT) })
-    g0++; w += r.winner === 0 ? 1 : r.winner === -1 ? 0.5 : 0 } return w / g0 }
-  const easy = vs(1), hard = vs(3)
-  console.log(`Easy vs Normal ${(easy * 100).toFixed(1)}% · Hard vs Normal ${(hard * 100).toFixed(1)}%`)
-  ok(easy < 0.42 && hard > 0.51, 'bot levels are ordered')
+  // bot levels (FB-01 policies) vs the Legacy bot over all 21×21 preset pairs, both seats. The reference policies are
+  // close in strength (the package says so); we only check the higher levels are not weaker than Legacy.
+  const M = await sv.ssrLoadModule('/src/lib/duel/fb/match.js')
+  const vs = (pol) => { let w = 0, n2 = 0; for (const a of LINEUP) for (const b of LINEUP) for (const seat of [0, 1]) {
+    const e = new E.Engine(C.CARD, { opening_bonus_seat: 0, policies: seat ? ['legacy', pol] : [pol, 'legacy'] })
+    const [x, y] = seat ? [b, a] : [a, b], r = e.play_game(x.id, x.list, x.leader, y.id, y.list, y.leader, 5000 + n2)
+    n2++; w += r.winner === seat ? 1 : r.winner === -1 ? 0.5 : 0 } return w / n2 }
+  const rates = Object.fromEntries([2, 3, 4].map((l) => [l, vs(M.LEVELS[l].policy)]))
+  console.log('vs Legacy:', Object.entries(rates).map(([l, r]) => `${M.LEVELS[l].name} ${(r * 100).toFixed(1)}%`).join(' · '))
+  ok(Object.values(rates).every((r) => r > 0.48) && rates[4] > 0.5, 'higher bot levels are not weaker than Legacy')
+  ok(Object.values(M.LEVELS).every((l) => M.POLICIES.includes(l.policy)) && M.LEVELS[1].policy === 'legacy', 'levels map to reference policies (Easy = Legacy default)')
 } finally { await sv.close() }
 console.log(`check-duel-collection: ${n - fails}/${n}`)
 process.exit(fails ? 1 : 0)

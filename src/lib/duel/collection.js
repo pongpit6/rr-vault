@@ -3,7 +3,6 @@
 // Every number here is checked by tests/check-duel-collection.mjs and simulated by tests/duel-econ.mjs.
 import CARDS from './cards.json'
 import DECKS from './decks.json'
-import { LINEUP } from './model.js'
 import { DUEL_DECK, COIN_WIN, COIN_DRAW, COIN_LOSS, COIN_FIRST_WIN, FULL_MATCHES, MAX_MATCHES, PACK_PRICE, PRESET_PRICE, KEEP } from './rules.js'
 export { COIN_WIN, COIN_DRAW, COIN_LOSS, COIN_FIRST_WIN, FULL_MATCHES, MAX_MATCHES, PACK_PRICE, PRESET_PRICE, KEEP }
 
@@ -84,24 +83,25 @@ export function addCards(cards, ids) {
 
 /* ---------------- decks ---------------- */
 export const STARTERS = ['rush', 'fort', 'spell'] // one is free when you first open Crystal Duel
-export const PRESET = Object.fromEntries(LINEUP.map((d) => [d.id, d]))
-export const PRESET_INFO = Object.fromEntries(DECKS.decks.map((d) => [d.id, d]))
+/** FB-01 presets (21): the 15 earlier decks with the same lists + 6 new (hybrid / showcase) */
+export const PRESET = Object.fromEntries(DECKS.presets.map((d) => [d.id, d]))
+export const PRESET_INFO = PRESET
 export const DECK_MIN_UNITS = 12
 export const COPY_MAX = 2
-const isUnit = (id) => CARD[id]?.type === 'ยูนิต'
-export const isLeader = (id) => CARD[id]?.type === 'ผู้บัญชาการ'
+export const isUnit = (id) => CARD[id]?.kind === 'unit'
+export const isLeader = (id) => CARD[id]?.kind === 'leader'
 /** what is wrong with a deck for this collection (null = legal). deck = { list: [20 ids], leader } */
 export function deckProblem(deck, cards) {
   if (!deck || !Array.isArray(deck.list)) return 'ยังไม่มีเด็ค'
   if (deck.list.length !== DUEL_DECK) return `ต้องมี ${DUEL_DECK} ใบ (ตอนนี้ ${deck.list.length})`
-  if (!isLeader(deck.leader)) return 'ยังไม่ได้เลือกผู้บัญชาการ'
+  if (!isLeader(deck.leader)) return 'ยังไม่ได้เลือกผู้นำ'
   if (deck.list.some((id) => !CARD[id] || isLeader(id))) return 'มีการ์ดที่ใส่ในเด็คไม่ได้'
   if (deck.list.filter(isUnit).length < DECK_MIN_UNITS) return `ต้องมียูนิตอย่างน้อย ${DECK_MIN_UNITS} ใบ`
   const per = {}, own = {}
   for (const id of deck.list) { const g = CARD[id].copyGroup || id; per[g] = (per[g] || 0) + 1; own[id] = (own[id] || 0) + 1 }
   if (Object.values(per).some((n) => n > COPY_MAX)) return `การ์ดชื่อเดียวกันใส่ได้ไม่เกิน ${COPY_MAX} ใบ`
   if (cards) {
-    if (!cards[deck.leader]) return 'ยังไม่มีผู้บัญชาการใบนี้'
+    if (!cards[deck.leader]) return 'ยังไม่มีผู้นำใบนี้'
     for (const [id, n] of Object.entries(own)) if ((cards[id] || 0) < n) return `มี ${CARD[id].name} ไม่พอ (${cards[id] || 0}/${n})`
   }
   return null
@@ -128,8 +128,8 @@ export function dropFor(deckId, level, firstWin, cards, rnd) {
 /* ---------------- visitors (challengers from other regions) ---------------- */
 export const VISIT_SPRITES = ['buyer_0', 'buyer_1', 'buyer_2', 'buyer_3', 'buyer_4', 'buyer_5', 'buyer_6', 'buyer_7']
 const VISIT_TITLES = ['นักดวลพเนจร', 'ผู้ท้าชิงจาก', 'แชมป์ประจำ', 'นักสะสมการ์ดจาก']
-// R5.1: Master visitors play the four strongest decks in Work's main suite
-const VISIT_DECKS = { 3: ['shadow', 'grave', 'dragons', 'forge', 'spell', 'materials', 'quests', 'pets', 'glow', 'arcana', 'arcanaForge', 'arcanaGrave'], 4: ['quests', 'arcana', 'dragons', 'forge'] }
+// FB-01: Hard visitors also bring the six new presets; Master visitors keep the four strongest R5.1 suite decks
+const VISIT_DECKS = { 3: ['shadow', 'grave', 'dragons', 'forge', 'spell', 'materials', 'quests', 'pets', 'glow', 'arcana', 'arcanaForge', 'arcanaGrave', 'hybrid_forest_shadow', 'hybrid_desert_dragon', 'hybrid_swamp_burn', 'hybrid_grave_crystal', 'r64_royal_crystal', 'r64_tribal_pack'], 4: ['quests', 'arcana', 'dragons', 'forge'] }
 export const VISIT_MASTER = 0.15 // chance a visitor is Master level
 const hashOf = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0
 /** today's 1–2 visitors (same for everyone on the same Bangkok day; they leave at midnight) */
