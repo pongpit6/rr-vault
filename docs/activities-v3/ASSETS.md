@@ -85,3 +85,10 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Card frames per type (atk/block/heal/mark/break/ally/energy/library) | CSS colour frames | Card frame set + back (1 grid) |
 | Card art (12 loaners/basics + 9 library) | Text only | 21 small card illustrations (≈2 grids) |
 | Chapters 9–12 backdrops | `bt_1..4` | Crystal fort, wind tower, shadow sea, final throne (4 backdrops) |
+
+## merchant (Phase 6)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Market counter | `ws_cook` backdrop + CSS counter | Stall → small shop → town shop → large shop → guild (5 tiers, 1 grid) |
+| 12 buyers | Existing NPC/hero sprites (curator `npc_guild`, innkeeper `npc_baker`, agent `npc_shopgirl`) | 7 new buyer sprites (≈7 gens) |
+| Scenario banners | Emoji 📈📦🎉🧭🏺🌙 | 6 banner icons (1 grid) |

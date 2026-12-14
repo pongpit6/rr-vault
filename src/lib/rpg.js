@@ -50,6 +50,7 @@ import * as TV from './activities/tourney'
 import * as XV from './activities/trail'
 import * as GB from './activities/board'
 import * as CPV from './activities/cardpuzzle'
+import * as MV from './activities/tycoon'
 import { daysBetween as campDaysBetween } from './campaigns'
 import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf } from './activities/progress'
 import { hash as hashStr } from './activities/core'
@@ -1777,9 +1778,10 @@ export function useRpg() {
     const f = F(), lv = merchantLv(f.merchant?.xp), today = todayBkk()
     if (!hasShop(lv) || f.merchant?.shopDay === today || !k?.startsWith('t:') || !(f.bag?.[k] > 0)) return 0
     const n = Math.min(SHOP_MAX, f.bag[k]), cf = cardFx(f)
-    const got = Math.round(itemPrice(k) * n * (1 + (cf.trophy || 0) / 100) * (1 + sellPct(lv) / 100) * (1 + SHOP_PCT / 100))
+    const base = Math.round(itemPrice(k) * n * (1 + (cf.trophy || 0) / 100) * (1 + sellPct(lv) / 100))
+    const cap = MV.capPayout(Math.round(base * (1 + SHOP_PCT / 100)), base, mPrem(f)), got = cap.pay // owner decision 14 Dec 2026: the +15% shares the 100 FIAT/week premium budget
     const bag = { ...f.bag, [k]: f.bag[k] - n }; if (!bag[k]) delete bag[k]
-    pay(got, 0, { icon: '🏬', text: `ร้านของคุณขาย${itemName(k)} ${n} ชิ้น` }, { farm: { ...f, bag, merchant: { ...mxp(f, got), shopDay: today } } }); sfx('coin'); return got
+    pay(got, 0, { icon: '🏬', text: `ร้านของคุณขาย${itemName(k)} ${n} ชิ้น` }, { farm: { ...f, bag, merchant: { ...mxp(f, got), shopDay: today, prem: { week: weekKey(), paid: mPrem(f) + cap.premium } } } }); sfx('coin'); return got
   }
   const fishDay = (f) => { const today = todayBkk(), fi = f.fishing || {}; return fi.day === today ? fi : { ...fi, day: today, n: 0, cooked: 0 } }
   /** one cast; pos = where the swinging marker was when tapped (0–1) */
@@ -2316,6 +2318,58 @@ export function useRpg() {
     const tip = sol.plan && JSON.stringify(sol.plan.slice(0, z.x.turns.length)) === JSON.stringify(z.x.turns) ? sol.plan[z.x.turns.length]?.[0] : null
     cpSave(f, { ...z.x, hints: z.x.hints + 1 }); return { card: tip?.c || null, onTrack: !!tip, hp: r2.hp } }
   const cpV3GiveUp = () => { const f = F(), z = cpV3State(f); if (!z) return null; return cpV3Finish(f, z.x, z.st, { ...z.s, over: true, win: false }) }
+  /* ---- Merchant Tycoon V3 (activities/tycoon.js): 1 negotiation + 1 Lv10 shop a day; shared 100 FIAT/week premium ---- */
+  const MR = (f) => ACT(f).runs?.merchant || null
+  const mSave = (f, x, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), merchant: x } } })
+  const mTag = (k) => (k?.startsWith('t:') && MON_BY_ID[k.slice(2)] && itemPrice(k) > 0 ? (MON_BY_ID[k.slice(2)].kind === 'boss' ? 'boss' : MON_BY_ID[k.slice(2)].kind === 'elite' ? 'elite' : 'normal') : null)
+  const mB = (f, k) => itemPrice(k) * (1 + (cardFx(f).trophy || 0) / 100) * (1 + sellPct(merchantLv(f.merchant?.xp)) / 100)
+  const mPrem = (f) => (f.merchant?.prem?.week === weekKey() ? f.merchant.prem.paid : 0)
+  const mPayout = (f, pay, premium, text, extra = {}) => {
+    const g = actGrant(ACT(f), 'merchant', `merchant:${todayBkk()}:${extra.key || 'deal'}`, 1, weekKey())
+    const next = { ...f, ...extra.patch, act: { ...g.act, ...(extra.patch?.act ? {} : {}) }, merchant: { ...mxp(f, pay), ...(extra.merchant || {}), prem: { week: weekKey(), paid: mPrem(f) + premium } } }
+    if (pay > 0) pay0(pay, next, text); else saveFarm(next)
+    return g
+  }
+  const pay0 = (fiat, farm, text) => pay(fiat, 0, { icon: '🏪', text }, { farm })
+  const merchV3Start = (i, k, qty) => {
+    const f = F(), today = todayBkk(); if (MR(f) || f.merchant?.negoDay === today) return null
+    const m = MV.marketOf(today), b = m.buyers[i]; if (!b) return null
+    const tag = mTag(k), n = Math.floor(qty); if (tag !== b.tag || n < 1 || n > MV.BUYERS[b.id].cap || (f.bag?.[k] || 0) < n) return null
+    const prog = actProg(ACT(f), 'merchant'), rel = prog.masteryByContent?.[b.id] || 0
+    const deal = MV.startDeal({ buyer: b.id, B: mB(f, k), qty: n, demand: m.demand[tag], tr: prog.tracks, rel })
+    const bag = { ...f.bag, [k]: f.bag[k] - n }; if (!bag[k]) delete bag[k]
+    mSave(f, { deal, k, day: today, tr: { ...(prog.tracks || {}) } }, { bag, merchant: { ...(f.merchant || {}), negoDay: today } }); sfx('click'); return deal
+  }
+  const merchV3Act = (action, ask) => {
+    const f = F(), x = MR(f); if (!x) return null
+    if (x.day !== todayBkk()) return merchV3Settle(false) // a deal never crosses the Bangkok day: goods come back
+    const d = MV.act(x.deal, action, ask, x.tr); if (!d) return null
+    mSave(f, { ...x, deal: d }); sfx(d.status === 'accepted' ? 'coin' : 'click')
+    return { deal: d, quote: d.status === 'accepted' ? MV.capPayout(d.ask, Math.floor(d.base), mPrem(f)) : null }
+  }
+  /** close the deal: confirm = take the (capped) payout of an accepted deal; otherwise the goods return to the bag */
+  const merchV3Settle = (confirm = true) => {
+    const f = F(), x = MR(f); if (!x) return null
+    const runs = { ...(ACT(f).runs || {}) }; delete runs.merchant
+    const d = x.deal, ok = confirm && d.status === 'accepted' && x.day === todayBkk()
+    if (!ok) { const bag = { ...f.bag, [x.k]: (f.bag?.[x.k] || 0) + d.qty }; saveFarm({ ...f, bag, act: { ...ACT(f), runs } }); sfx('click'); return { sold: false, returned: d.qty } }
+    const q = MV.capPayout(d.ask, Math.floor(d.base), mPrem(f)), pr = actProg(ACT(f), 'merchant')
+    const f2 = { ...f, act: { ...ACT(f), runs, progress: { ...(ACT(f).progress || {}), merchant: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [d.buyer]: (pr.masteryByContent?.[d.buyer] || 0) + 1 }, best: { ...(pr.best || {}), sales: (pr.best?.sales || 0) + 1, top: Math.max(pr.best?.top || 0, q.pay) } } } } }
+    const g = mPayout(f2, q.pay, q.premium, `ต่อรองขาย${itemName(x.k)} ${d.qty} ชิ้นให้${MV.BUYERS[d.buyer].th}`, { key: 'deal' })
+    sfx('levelup'); return { sold: true, ...q, qty: d.qty, k: x.k, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+  }
+  /** Lv10 shop: slots [{ k, qty, mode }] settle at once; unsold pieces return; one settlement a Bangkok day */
+  const shopV3Open = (slots) => {
+    const f = F(), today = todayBkk(); if (!hasShop(merchantLv(f.merchant?.xp)) || f.merchant?.shopDay === today || MR(f)) return null
+    const P = MV.paramsOf(actProg(ACT(f), 'merchant').tracks), list = (slots || []).filter((x) => x?.k && x.qty > 0)
+    if (!list.length || list.length > P.slots || new Set(list.map((x) => x.k)).size !== list.length || list.reduce((a, x) => a + Math.floor(x.qty), 0) > MV.SHOP_QTY) return null
+    if (list.some((x) => !mTag(x.k) || !MV.MODES[x.mode] || (f.bag?.[x.k] || 0) < x.qty)) return null
+    const m = MV.marketOf(today), res = MV.shopSettle(today, m, list.map((x) => ({ k: x.k, qty: Math.floor(x.qty), mode: x.mode, tag: mTag(x.k), B: mB(f, x.k) })))
+    const bag = { ...f.bag }; let prem = mPrem(f), pay2 = 0, premium = 0
+    for (const r of res) { bag[r.k] -= r.sold; if (!bag[r.k]) delete bag[r.k]; const c = MV.capPayout(r.proposed, r.base, prem); prem += c.premium; premium += c.premium; pay2 += c.pay; r.pay = c.pay; r.cut = c.cut }
+    const g = mPayout({ ...f, bag }, pay2, premium, `ร้านของคุณขาย ${res.reduce((a, r) => a + r.sold, 0)} ชิ้น`, { key: 'shop', merchant: { shopDay: today } })
+    sfx('coin'); return { res, pay: pay2, premium, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+  }
   /** spend tickets at the exchange; pick = a common material for the "pick" rewards */
   const exchangeTickets = (xid, pick) => {
     const x = EXCHANGE_BY_ID[xid], f = F(), t = f.tickets || {}
@@ -2496,7 +2550,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
