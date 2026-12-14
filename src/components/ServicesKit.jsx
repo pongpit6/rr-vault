@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy, V2_CAP } from '../lib/services'
 import { withNpc, npcService } from '../lib/services'
 import { MAPS, mapUnlocked, itemName } from '../lib/farm'
+import { ItemLink } from './FarmKit'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import { shortDate } from '../lib/format'
 
 const Btn = ({ ok, children, ...p }) => <button type="button" className={`px-btn px-2 py-1 text-xs ${ok ? '' : 'opacity-40'}`} disabled={!ok} {...p}>{children}</button>
-const Need = ({ need, bag }) => <span>{Object.entries(need).map(([k, v]) => <span key={k} className={(bag[k] || 0) >= v ? '' : 'text-rose-600'}>{itemName(k)} {bag[k] || 0}/{v} </span>)}</span>
+const Need = ({ need, bag }) => <span>{Object.entries(need).map(([k, v]) => <ItemLink key={k} k={k} className={`${(bag[k] || 0) >= v ? '' : 'text-rose-600'} mr-1`}>{itemName(k)} {bag[k] || 0}/{v}</ItemLink>)}</span>
 
 /**
  * บริการเมือง (Economy V2 step 2, services.js): training hall, scribe room, expeditions, town celebrations.

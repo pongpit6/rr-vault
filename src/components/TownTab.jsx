@@ -181,7 +181,7 @@ const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disable
 
 const DECOR_GROUPS = [
   { key: 'basic', tab: 'ทั่วไป', note: 'ซื้อได้ตลอด', list: DECOR.filter((d) => !d.craft && !d.event) },
-  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่ ตลาด → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
+  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่ ตลาดและเมือง → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
   { key: 'event', tab: 'เทศกาล', note: 'วางขายเฉพาะช่วงเทศกาลนั้น ซื้อแล้วเก็บไว้ตลอดไป', list: DECOR.filter((d) => d.event) },
 ]
 
@@ -225,7 +225,7 @@ export default function TownTab({ rpg, view }) {
   const [sel, setSel] = useState(null) // plot index | 'hall' | null
   const [full, setFull] = useState(false)
   const wide = useWide()
-  const sub = view || 'over' // game route town.<sub>: over (street, prosperity, festivals) · buildings (land level + plots) · npcs · decor · econ (shown under ภาพรวม → เศรษฐกิจ)
+  const sub = view || 'over' // game route town.<sub>: over (street, prosperity, festivals) · buildings (land level + plots) · npcs · decor · econ (shown under ตลาดและเมือง → เศรษฐกิจ)
   const party = rpg.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)
   const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
 
@@ -261,7 +261,7 @@ export default function TownTab({ rpg, view }) {
       </>}
 
       {sub === 'econ' && <>
-      <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('market', 'exchange')} data-testid="town-exchange-link">แลกเงิน FIAT ↔ GOLD ย้ายไปอยู่ที่แท็บ “ตลาด → แลกเงิน” แตะเพื่อไป</button>
+      <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('market', 'exchange')} data-testid="town-exchange-link">แลกเงิน FIAT ↔ GOLD ย้ายไปอยู่ที่แท็บ “ตลาดและเมือง → แลกเงิน” แตะเพื่อไป</button>
       <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<span className="flex items-center gap-1.5"><b className="num text-sm" data-testid="happy-now">{T.happiness}%</b><GuideBtn to="town.happy" /></span>}>
         <EffectTags hunt town />
         <div className="space-y-1 text-xs">
@@ -350,7 +350,7 @@ export default function TownTab({ rpg, view }) {
                     d.event && <span key="e" className={onSale ? 'text-rose-600 font-semibold' : 'text-slate-500'}>{onSale ? 'ขายอยู่ตอนนี้ · ' : ''}ของเทศกาล{d.event === 'sale' ? 'วันเลขเบิ้ล' : EVENTS[d.event]?.name || ''}</span>,
                   ]} />
                   {own ? <div className="text-sm text-teal-700 font-semibold">ติดตั้งแล้ว ✓</div>
-                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่ ตลาด → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน</div>
+                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่ ตลาดและเมือง → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน</div>
                     : !onSale ? <div className="text-xs text-slate-600">รอเทศกาลรอบหน้า</div>
                     : <button className={`${btn} w-full bg-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.buyDecor(d.id), `ติดตั้ง${d.name}แล้ว`); close() }} data-testid="decor-buy">ซื้อและติดตั้ง <Price p={p} rpg={rpg} /></button>}
                   <LoreBlock category="decor" id={d.id} />
@@ -542,7 +542,7 @@ function WorldStrip({ world, rank, bdayReady }) {
       {world.birthday?.week && (
         <div className="px-inner px-3 py-2 flex items-center gap-2 text-xs" style={{ background: 'linear-gradient(90deg, rgba(244,114,182,.18), rgba(167,139,250,.16))' }} data-testid="bday-banner">
           <span className="text-lg">🎂</span>
-          <div className="flex-1 min-w-0"><b>{world.birthday.isToday ? `สุขสันต์วันเกิดอายุ ${world.birthday.age}!` : `สัปดาห์วันเกิดอายุ ${world.birthday.age}`}</b> · ชาวเมืองจัดงานฉลองให้<div className="text-[10px] text-slate-500">{bdayReady ? 'รับชุดวันเกิดประจำปี + 1 GOLD ได้ที่ ภาพรวม → ตัวตนของฉัน' : 'รับของขวัญปีนี้แล้ว 🎁'}</div></div>
+          <div className="flex-1 min-w-0"><b>{world.birthday.isToday ? `สุขสันต์วันเกิดอายุ ${world.birthday.age}!` : `สัปดาห์วันเกิดอายุ ${world.birthday.age}`}</b> · ชาวเมืองจัดงานฉลองให้<div className="text-[10px] text-slate-500">{bdayReady ? 'รับชุดวันเกิดประจำปี + 1 GOLD ได้ที่ ปาร์ตี้ → ตัวตนของฉัน' : 'รับของขวัญปีนี้แล้ว 🎁'}</div></div>
         </div>
       )}
       {parts.length > 0 && <div className="text-[11px] text-slate-500 px-1 flex flex-wrap gap-x-3 gap-y-0.5">{parts.map((p, i) => <span key={i}><EmoText text={p} size={13} /></span>)}</div>}

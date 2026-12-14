@@ -25,15 +25,16 @@ export function EqIcon({ b, r = 0, size = 36, dark = false, className = '' }) {
 const RarityTag = ({ r }) => <span className="text-[10px] font-bold px-1 rounded" style={{ color: RARITY[r].color, boxShadow: `inset 0 0 0 1px ${RARITY[r].color}` }}>{RARITY[r].name}</span>
 
 /** the equipment tab: member tabs, the 10 slots around the portrait, the bag */
-export function EquipPage({ rpg }) {
+export function EquipPage({ rpg, part = 'all' }) {
   const eq = rpg.eq, members = rpg.party.filter((p) => p.joined)
   const [mem, setMem] = useState(members[0]?.id || 'knight'), [sel, setSel] = useState(null), [pick, setPick] = useState(null), [auto, setAuto] = useState(false)
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState('all'), [showWorn, setShowWorn] = useState(false)
   const bagBy = useMemo(() => Object.fromEntries(eq.bag.map((x) => [x.u, x])), [eq.bag])
   const worn = eq.worn[mem] || {}
   const wornSet = useMemo(() => new Set(Object.values(eq.worn).flatMap((s) => Object.values(s || {})).filter(Boolean)), [eq.worn])
   const M = rpg.party.find((p) => p.id === mem)
-  const list = eq.bag.filter((x) => (filter === 'all' ? true : filter === 'mine' ? canWear(mem, EQ_BY_ID[x.b].kind) : x.r === +filter)).sort((a, b) => b.r - a.r || powerOf(b) - powerOf(a))
+  // owner 14 Dec 2026: pieces someone is wearing leave the bag (they show in that member's slots); a toggle brings them back
+  const list = eq.bag.filter((x) => showWorn || !wornSet.has(x.u)).filter((x) => (filter === 'all' ? true : filter === 'mine' ? canWear(mem, EQ_BY_ID[x.b].kind) : x.r === +filter)).sort((a, b) => b.r - a.r || powerOf(b) - powerOf(a))
   const memPts = Object.values(worn).reduce((t, u) => t + (bagBy[u] ? powerOf(bagBy[u]) : 0), 0)
   const Slot = ({ slot }) => {
     const it = bagBy[worn[slot]]
@@ -46,7 +47,7 @@ export function EquipPage({ rpg }) {
   }
   return (
     <div className="space-y-3" data-testid="equip-page">
-      <div className="px-card p-3">
+      {part !== 'bag' && <div className="px-card p-3">
         <div className="flex gap-1 mb-2 flex-wrap">{members.map((p) => <button key={p.id} onClick={() => setMem(p.id)} className={`px-tab ${mem === p.id ? 'on' : ''}`} data-testid={`eq-mem-${p.id}`}><Portrait sprite={p.sprite} size={18} /> {p.name}</button>)}</div>
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
           <div className="space-y-1">{EQ_SLOTS.slice(0, 5).map((s) => <Slot key={s} slot={s} />)}</div>
@@ -62,16 +63,17 @@ export function EquipPage({ rpg }) {
           {['eqWin', 'eqMat', 'eqRare', 'eqCrystal', 'eqXp', 'eqProc', 'eqMana'].filter((k) => eq.fx[k]).map((k) => { const o = OPT_BY[k.slice(2).toLowerCase()]; return <span key={k}> · {o.name} +{+eq.fx[k].toFixed(1)}{o.unit}</span> })}
           {Object.keys(eq.museum).length > 0 && <span> · พิพิธภัณฑ์ +{Math.min(MUSEUM_CAP, Object.keys(eq.museum).length * MUSEUM_PCT).toFixed(1)}%</span>}
         </div>
-      </div>
+      </div>}
 
       <div className="px-card p-3" data-testid="eq-bag">
         <div className="flex items-center gap-2 mb-2">
-          <b className="text-sm flex-1">กระเป๋าอุปกรณ์ {eq.bag.length}/{EQ_BAG_MAX}</b>
+          <b className="text-sm flex-1">กระเป๋าอุปกรณ์ <span className="num" data-testid="eq-free-count">{eq.bag.length - wornSet.size}</span> ชิ้นว่าง <span className="text-[11px] font-normal text-slate-500">(ใส่อยู่ {wornSet.size} · รวม {eq.bag.length}/{EQ_BAG_MAX})</span></b>
           <span className="text-[11px]">เศษอุปกรณ์ <b className="num" data-testid="eq-shards">{eq.shards}</b></span>
           <button className="px-chip text-[11px]" onClick={() => setAuto(true)} data-testid="eq-auto-open">อัตโนมัติ</button>
         </div>
         <div className="flex gap-1 mb-2 flex-wrap text-[11px]">
           {[['all', 'ทั้งหมด'], ['mine', `ใส่ได้ (${M?.name})`], ...RARITY.map((R, i) => [String(i), R.name])].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={`px-tab !text-[11px] ${filter === k ? 'on' : ''}`}>{l}</button>)}
+          <button onClick={() => setShowWorn(!showWorn)} className={`px-tab !text-[11px] ${showWorn ? 'on' : ''}`} data-testid="eq-show-worn">{showWorn ? '✓ ' : ''}รวมชิ้นที่ใส่อยู่</button>
         </div>
         {list.length ? (
           <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">{list.map((x) => (
@@ -190,12 +192,14 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
 }
 
 function PickSheet({ rpg, slot, mem, wornSet, onPick, onClose }) {
-  const list = rpg.eq.bag.filter((x) => slotsFor(EQ_BY_ID[x.b].kind).includes(slot) && canWear(mem, EQ_BY_ID[x.b].kind)).sort((a, b) => powerOf(b) - powerOf(a))
+  // free pieces first; pieces worn by someone else come after and say who wears them
+  const wearer = (u) => { for (const [id, sl] of Object.entries(rpg.eq.worn || {})) if (Object.values(sl || {}).includes(u)) return rpg.party.find((p) => p.id === id)?.name || id; return null }
+  const list = rpg.eq.bag.filter((x) => slotsFor(EQ_BY_ID[x.b].kind).includes(slot) && canWear(mem, EQ_BY_ID[x.b].kind)).sort((a, b) => wornSet.has(a.u) - wornSet.has(b.u) || powerOf(b) - powerOf(a))
   return (
     <Sheet open onClose={onClose} title={`เลือก${SLOT_NAME[slot]}`}>
       {list.length ? <div className="space-y-1" data-testid="eq-pick">{list.map((x) => (
         <button key={x.u} onClick={() => onPick(x.u)} className="w-full flex items-center gap-2 px-2 py-1.5 border border-slate-200 hover:bg-slate-50 text-left text-sm">
-          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)} · ออฟชั่น {(x.o || []).length}{wornSet.has(x.u) ? ' · ใส่อยู่' : ''}</span></span><RarityTag r={x.r} />
+          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)} · ออฟชั่น {(x.o || []).length}{wornSet.has(x.u) ? ` · ${wearer(x.u)}ใส่อยู่` : ''}</span></span><RarityTag r={x.r} />
         </button>))}</div> : <div className="text-sm text-slate-500">ยังไม่มีอุปกรณ์สำหรับช่องนี้ · ล่ามอนสเตอร์เพื่อหาของ</div>}
     </Sheet>
   )

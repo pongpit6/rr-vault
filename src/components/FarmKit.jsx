@@ -166,7 +166,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
             {TREE.filter((t) => (f.skills?.[t.id] || 0) > 0).map((t) => <span key={t.id} className="px-inner px-1.5 py-0.5 flex items-center gap-1"><Emo k={t.icon} size={14} />{t.name} {t.kind === 'chance' ? `${Math.round(t.chance(f.skills[t.id]) * 100)}%` : `ขั้น ${f.skills[t.id]}`}</span>)}
             {(f.worn || []).map((id) => <span key={id} className="px-inner px-1.5 py-0.5 flex items-center gap-1 bg-amber-50"><Emo k={id} size={14} />{RELIC_BY_ID[id]?.name}</span>)}
             {(f.potions || 0) > 0 && <span className="px-1.5 py-0.5 bg-emerald-50"><Emo e="🧪" size={12} /> ยา ×{f.potions}</span>}
-            {!Object.values(f.skills || {}).some(Boolean) && !(f.worn || []).length && <span className="text-slate-400">สกิลและของติดตัวทำงานเองระหว่างสู้ · ลงแต้มที่ ปาร์ตี้ → สกิล · รับของติดตัวจาก ตลาด → ชาวเมืองประดิษฐ์</span>}
+            {!Object.values(f.skills || {}).some(Boolean) && !(f.worn || []).length && <span className="text-slate-400">สกิลและของติดตัวทำงานเองระหว่างสู้ · ลงแต้มที่ ปาร์ตี้ → สกิล · รับของติดตัวจาก ตลาดและเมือง → ชาวเมืองประดิษฐ์</span>}
           </div>
           <div className="space-y-0.5 text-[11px]" data-testid="farm-log">
             {[...recent].reverse().slice(0, 12).map((l) => {
@@ -304,7 +304,7 @@ export function RelicsCard({ rpg }) {
   const R = sel && RELIC_BY_ID[sel], t = sel ? tOf(sel) : 0, on = sel && worn.includes(sel)
   return (
     <Card icon={Sparkles} title="RELICS · ของติดตัว" testid="relic-slots" right={<span className="text-[11px]">สวม {worn.length}/{rpg.relicSlots} · ทำแล้ว {made.length}/{RELICS.length}</span>}>
-      <EffectTags hunt /><div className="text-[11px] text-slate-500 mb-2">ชิ้นที่สวมทำงานเองตลอดตอนล่า · ช่องเพิ่มที่เลเวล 20 และ 40 · แตะเพื่อดูว่าช่วยอะไรและสวม/ถอด · ทำหรืออัปได้ที่ ตลาด → ชาวเมืองประดิษฐ์</div>
+      <EffectTags hunt /><div className="text-[11px] text-slate-500 mb-2">ชิ้นที่สวมทำงานเองตลอดตอนล่า · ช่องเพิ่มที่เลเวล 20 และ 40 · แตะเพื่อดูว่าช่วยอะไรและสวม/ถอด · ทำหรืออัปได้ที่ ตลาดและเมือง → ชาวเมืองประดิษฐ์</div>
       <div className="flex gap-1.5">{Array.from({ length: 5 }, (_, i) => {
         const id = worn[i], open = i < rpg.relicSlots, r = id && RELIC_BY_ID[id]
         return <button type="button" key={i} disabled={!id} onClick={() => id && setSel(id)} className={`group relative w-12 h-12 grid place-items-center border-2 ${open ? 'border-slate-700 bg-white' : 'border-dashed border-slate-300 bg-slate-50'}`} data-testid={`relic-slot-${i}`} aria-label={r ? `${r.name} ขั้น ${tOf(id)}` : open ? 'ช่องว่าง' : i === 3 ? 'ปลดที่เลเวล 20' : 'ปลดที่เลเวล 40'}>
@@ -348,6 +348,7 @@ export function Bag({ rpg }) {
   }
   const SortBtn = () => <button className="px-btn !py-1 text-[11px]" onClick={nextSort} data-testid="bag-sort" title="กดเพื่อเปลี่ยนการจัดเรียง"><PxIcon name="ListFilter" size={14} /> {SORTS.find((x) => x[0] === sort)[1]}</button>
   const selIt = [...trophies, ...mats].find((x) => x.k === sel)
+  const [sellAll, setSellAll] = useState(false)
   const Detail = ({ it }) => {
     if (!it) return null
     const mon = it.k.startsWith('t:') ? MON_BY_ID[it.k.slice(2)] : null, p = price(it.k)
@@ -372,6 +373,11 @@ export function Bag({ rpg }) {
   }
   return (
     <div className="space-y-3">
+      <div className="px-card p-2 flex items-center gap-2" data-testid="bag-sell-bar">
+        <PxIcon name="em_sell" size={22} /><span className="flex-1 text-[13px] font-semibold">ขายของทั้งกระเป๋า</span>
+        <button className="px-btn ready !py-1 text-[13px]" onClick={() => setSellAll(true)} data-testid="bag-sell-open">เลือกวิธีขาย</button>
+      </div>
+      {sellAll && <SellAllSheet rpg={rpg} items={[...trophies, ...mats]} price={price} onClose={() => setSellAll(false)} onSell={(plan) => { sell(plan); setSellAll(false); setSel(null) }} />}
       <Card icon={Backpack} title="TROPHIES · ของประจำตัวมอนสเตอร์" testid="farm-trophies" right={<div className="flex gap-1.5"><SortBtn />{trophies.length > 0 && <button className="px-btn !py-1 text-xs" onClick={() => { sell(trophies.map((x) => x.k)); setSel(null) }} data-testid="sell-trophies">ขายทั้งหมด {value.toLocaleString()}</button>}</div>}>
         <div className="text-[11px] text-slate-500 mb-2">ขายคืนร้านได้อย่างเดียว · ชี้หรือแตะช่องเพื่อดูรายละเอียด</div>
         <BagGrid items={trophies} icon={icon} tip={tip} selected={sel} onSelect={setSel} testid="bag-trophies" />
@@ -385,6 +391,30 @@ export function Bag({ rpg }) {
         {!mats.length && <div className="text-xs text-slate-400 mt-2">ยังไม่มีวัสดุ</div>}
       </Card>
     </div>
+  )
+}
+
+/** bag-wide selling (owner 14 Dec 2026): sell everything, only the surplus over what open quests / NPC upgrades /
+ *  merchant requests still need, or only items nothing needs. Shows the plan before selling. */
+const SELL_MODES = [['surplus', 'ขายส่วนเกิน', 'กันไว้เท่าที่เควส/NPC/คำขอพ่อค้ายังต้องใช้ ที่เกินขาย · ของหายากเก็บไว้'], ['unused', 'ขายเฉพาะที่ไม่มีใครใช้', 'ของชิ้นไหนยังมีเควสต้องใช้ เก็บไว้ทั้งหมด · ของหายากเก็บไว้'], ['all', 'ขายทุกอย่าง', 'ขายทุกชิ้นที่ขายได้ ไม่กันอะไรไว้']]
+function SellAllSheet({ rpg, items, price, onClose, onSell }) {
+  const [mode, setMode] = useState('surplus')
+  const rows = items.filter((it) => itemPrice(it.k) > 0).map((it) => {
+    const need = itemNeed(it.k, rpg), rare = !it.k.startsWith('t:') && MATS[it.k]?.rare, n = mode === 'all' ? it.n : rare ? 0 : mode === 'surplus' ? Math.max(0, it.n - need) : need ? 0 : it.n
+    return { ...it, need, sellN: n, keep: it.n - n }
+  })
+  const plan = Object.fromEntries(rows.filter((r) => r.sellN > 0).map((r) => [r.k, r.sellN]))
+  const total = Math.round(rows.reduce((t, r) => t + price(r.k) * r.sellN, 0)), kept = rows.filter((r) => r.keep > 0)
+  return (
+    <Sheet open onClose={onClose} title="ขายของทั้งกระเป๋า">
+      <div className="space-y-2 text-xs" data-testid="bag-sell-sheet">
+        <div className="grid gap-1">{SELL_MODES.map(([k, t, d]) => <button key={k} onClick={() => setMode(k)} className={`px-inner p-2 text-left ${mode === k ? '!border-amber-500 bg-amber-50' : ''}`} data-testid={`sell-mode-${k}`}><b className="text-[13px]">{mode === k ? '● ' : '○ '}{t}</b><span className="block text-slate-600">{d}</span></button>)}</div>
+        <div className="grid grid-cols-6 gap-1" data-testid="sell-preview">{rows.filter((r) => r.sellN > 0).map((r) => (
+          <div key={r.k} className="relative px-inner p-0.5 grid place-items-center" title={`${r.name} ขาย ${r.sellN}${r.keep ? ` เก็บ ${r.keep}` : ''}`}><ItemIcon k={r.k} size={30} /><span className="absolute bottom-0 right-0.5 text-[11px] font-black num" style={{ textShadow: '1px 1px 0 #fff' }}>×{r.sellN}</span></div>))}</div>
+        {kept.length > 0 && <div className="text-slate-600" data-testid="sell-kept">เก็บไว้: {kept.map((r) => `${r.name} ${r.keep}`).join(' · ')}</div>}
+        <button className="px-btn ready w-full justify-center !py-2 text-[14px]" disabled={!total} onClick={() => onSell(plan)} data-testid="sell-confirm">{total ? `ขาย ${Object.keys(plan).length} อย่าง · ได้ ${total.toLocaleString()} FIAT` : 'ไม่มีอะไรให้ขายในโหมดนี้'}</button>
+      </div>
+    </Sheet>
   )
 }
 
@@ -474,6 +504,18 @@ export function ItemLink({ k, children, className = '' }) {
   const go = (e) => { e.stopPropagation(); e.preventDefault(); openItem(k) }
   return <span role="button" tabIndex={0} onClick={go} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)} className={`cursor-pointer underline decoration-dotted underline-offset-2 ${className}`} title="แตะเพื่อดูว่าหาได้จากไหน" data-testid={`need-${k}`}>{children}</span>
 }
+/** "drops from": up to 3 monster faces + the map, tap opens the full item sheet (owner 14 Dec 2026: every need shows its source) */
+export function DropHint({ k, className = '' }) {
+  const { out, other } = itemSources(k)
+  const first = out[0], mons = first ? first.rows.flatMap((r) => r.mons).slice(0, 3) : []
+  const go = (e) => { e.stopPropagation(); openItem(k) }
+  return (
+    <button type="button" onClick={go} className={`inline-flex items-center gap-0.5 text-[11px] text-sky-800 underline decoration-dotted ${className}`} title="แตะเพื่อดูว่าดรอปจากไหน" data-testid={`drop-${k}`}>
+      {mons.map((m) => <Portrait key={m.id} sprite={`mon_${m.id}`} size={20} />)}
+      <span className="truncate">{first ? `${first.map.name}${out.length > 1 ? ` +${out.length - 1}` : ''}` : other[0] ? 'ดูที่มา' : 'ที่มา'}</span>
+    </button>
+  )
+}
 export function GlobalItemSheet({ rpg }) {
   const k = useStore((s) => s.ui.itemKey)
   return k ? <ItemSheet k={k} rpg={rpg} onClose={() => openItem(null)} /> : null
@@ -560,7 +602,7 @@ const ALL_MONS = MAPS.flatMap((m) => m.mons)
 const DEX_MAPS = [...MAPS, CORE]
 const KIND_SHORT = { normal: 'ทั่วไป', elite: 'หัวหน้า', boss: 'บอส' }
 /** where an item drops, read from the live drop tables (farm.js lootFor): [{ map, rows: [{ mons, odds }] }] plus other sources */
-function itemSources(k) {
+export function itemSources(k) {
   const out = [], other = []
   const byKind = (map, odds) => ['normal', 'elite', 'boss'].map((kind) => ({ kind, mons: map.mons.filter((x) => x.kind === kind), odds: odds(kind) })).filter((r) => r.mons.length && r.odds)
   if (k.startsWith('t:')) {
@@ -592,8 +634,12 @@ export function itemUsesOf(k, rpg) {
     const hired = rpg?.town?.npcs?.includes(id), lv = hired ? (rpg.town.town?.npcLv?.[id] || 1) : 0
     rows.push({ id: `${id}${to}`, kind: 'อัปขั้น NPC', name: `${HIRE_NPC[id]?.name || id} ขั้น ${to}`, n: c.need[k], state: lv >= to ? 'done' : hired ? 'open' : 'locked' })
   }
+  const reqDone = rpg?.farm?.requests || {}
+  for (const rq of rpg?.weekly?.requests || []) if (rq.k === k) rows.push({ id: `rq-${rq.id}`, kind: 'คำขอพ่อค้า', name: `ส่ง ${itemName(k)} ×${rq.qty}`, n: rq.qty, state: reqDone[rq.id] ? 'done' : 'open' })
   return rows
 }
+/** how many of an item open quests, NPC upgrades and merchant requests still need (bag-wide selling keeps these) */
+export const itemNeed = (k, rpg) => itemUsesOf(k, rpg).filter((u) => u.state === 'open').reduce((t, u) => t + u.n, 0)
 function ItemUses({ k, rpg }) {
   const rows = itemUsesOf(k, rpg)
   if (!rows.length) return <div className="text-[11px] text-slate-500" data-testid="item-uses">ไม่มีเควสหรือ NPC ที่ใช้ชิ้นนี้</div>

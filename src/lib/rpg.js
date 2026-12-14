@@ -1332,12 +1332,15 @@ export function useRpg() {
     saveFarm({ ...f, shadowFront: [...cur, id] }); return true
   }
   /** sell whole stacks, or only `qty` of each key when given */
+  /** keys: a list (sell all of each, or qty of each) or a plan {key: count} (bag-wide selling keeps what quests still need) */
   const sellItems = (keys, qty = null) => {
     const f = F(), bag = { ...f.bag }; let got = 0
     const cf = cardFx(f), mk = 1 + sellPct(merchantLv(f.merchant?.xp)) / 100, tm = (1 + (cf.trophy || 0) / 100) * mk, sm = (1 + (cf.sell || 0) / 100) * mk // card abilities and the merchant skill raise sale prices
-    for (const k of keys) {
+    const plan = Array.isArray(keys) ? null : keys
+    for (const k of plan ? Object.keys(plan) : keys) {
       if (!itemPrice(k)) continue // unsellable (gold shards)
-      const have = bag[k] || 0, n = qty == null ? have : Math.min(have, qty)
+      const have = bag[k] || 0, want = plan ? plan[k] : qty, n = want == null ? have : Math.max(0, Math.min(have, Math.floor(want)))
+      if (!n) continue
       got += Math.round(itemPrice(k) * (k.startsWith('t:') ? tm : sm) * n * (rpg.cheat.fiat ? 2 : 1))
       if (n >= have) delete bag[k]; else bag[k] = have - n
     }

@@ -1,7 +1,7 @@
 import { StatPointsCard } from '../components/PowerKit'
 import { weekKey } from '../lib/town'
 import EffectTags from '../components/EffectTags'
-import { GAME_TABS, GAME_SUBS, TAB_LABEL, resolveGameRoute, routePatch } from '../lib/gameRoutes'
+import { GAME_TABS, GAME_SUBS, TAB_LABEL, TOWN_SUBS, resolveGameRoute, routePatch } from '../lib/gameRoutes'
 import { STATS, PT_MAX, ptsOf } from '../lib/combatStats'
 import { contractProgress } from '../lib/contracts'
 import { coreOpen, mapUnlocked } from '../lib/farm'
@@ -35,7 +35,8 @@ import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/Mont
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
 import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
-import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet, Hunt, CampSub, Bag, Workshop, ChestsAndBoard, Dex, Story, RelicsCard } from '../components/FarmKit'
+import { BuffsCard } from '../components/BuffsKit'
+import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet, ItemLink, Hunt, CampSub, Bag, Workshop, ChestsAndBoard, Dex, Story, RelicsCard } from '../components/FarmKit'
 import CardAlbum from '../components/CardAlbum'
 import EconHistory from '../components/EconHistory'
 import { AcademyCard } from '../components/ProgressionKit'
@@ -71,7 +72,7 @@ function GearIcon({ slot, tier = 0, size = 40 }) {
   return <PxIcon name={`gr_${slot}${Math.max(0, Math.min(4, tier))}`} size={size} />
 }
 
-const TAB_ICON = { status: Trophy, adv: Swords, party: Users, town: Castle, market: Store, quests: ScrollText, collection: BookOpen }
+const TAB_ICON = { status: Trophy, adv: Swords, play: Gift, party: Users, bag: Backpack, market: Store, quests: ScrollText, collection: BookOpen } // กิจกรรม/กระเป๋า icons: stand-ins until the PixelLab tab icons (backlog §5)
 const TABS = GAME_TABS.map((id) => ({ id, label: TAB_LABEL[id], icon: TAB_ICON[id] }))
 const SUBS = GAME_SUBS
 
@@ -87,14 +88,15 @@ export default function VaultRpg({ onAdd, go }) {
   const { events, consume } = useBattleEvents(rpg)
   const [preview, setPreview] = useState(null)
   const setTab = (t) => setUi(routePatch(t, null, rpgSub))
-  const dots = { market: SHOP.some((i) => !rpg.owned[i.id] && rpg.afford(rpg.shopPrice(i))), town: rpg.collectReady, quests: rpg.quests.some((q) => q.claimable) || rpg.chests.length > 0, adv: !!rpg.farm.away }
-  const subDots = { 'quests.daily': rpg.chests.length > 0, 'market.shop': dots.market, 'adv.hunt': !!rpg.farm.away, 'town.over': rpg.collectReady }
+  const dots = { market: SHOP.some((i) => !rpg.owned[i.id] && rpg.afford(rpg.shopPrice(i))) || rpg.collectReady, quests: rpg.quests.some((q) => q.claimable) || rpg.chests.length > 0, adv: !!rpg.farm.away }
+  const subDots = { 'quests.daily': rpg.chests.length > 0, 'market.shop': dots.market, 'adv.hunt': !!rpg.farm.away, 'market.town': rpg.collectReady }
+  const townView = tab === 'market' && TOWN_SUBS.includes(sub) ? (sub === 'town' ? 'over' : sub) : null
   const wide = useWide()
   const showGuide = useGuide((g) => g.show)
   const joined = rpg.party.filter((p) => p.joined).length
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 game-read">
       <div className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-bold">เกม <span className="px-font text-sm text-teal-600 align-middle">LifeQuest</span></h1>
         <div className="flex items-center gap-2">
@@ -106,7 +108,7 @@ export default function VaultRpg({ onAdd, go }) {
       </div>
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start">
-        <div className={`space-y-4 ${(tab === 'adv' || tab === 'town') && wide ? '' : 'lg:sticky lg:top-4'}`}>
+        <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
           {/* top scene: the hunt on every tab (scene only); the debt-boss scene lives on the boss tab and in realm previews */}
           {preview != null || tab === 'quests' ? (
             <section className="px-card overflow-hidden" data-testid="boss-scene">
@@ -136,7 +138,7 @@ export default function VaultRpg({ onAdd, go }) {
             </div>
           </section>
           <div id="daily-chest"><ChestCard rpg={rpg} onAdd={onAdd} /></div>
-          {tab === 'town' && wide && <TownSide rpg={rpg} />}
+          {townView && wide && <TownSide rpg={rpg} />}
         </div>
 
         <div className="space-y-4 min-w-0">
@@ -151,22 +153,28 @@ export default function VaultRpg({ onAdd, go }) {
 
           <MonthEndSheet rpg={rpg} />
           <GlobalItemSheet rpg={rpg} />
-          {SUBS[tab] && (
+          {SUBS[tab]?.length > 1 && (
             <div className="flex gap-1.5 flex-wrap" role="tablist" data-testid={`rpg-subs-${tab}`}>
               {SUBS[tab].map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab !text-xs ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`}>{label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}
             </div>
           )}
-          {tab === 'town' && <TownTab rpg={rpg} view={sub} />}
-          {tab === 'town' && sub === 'buildings' && <ProjectsCard rpg={rpg} />}
-          {tab === 'town' && sub === 'over' && <PolicyCard rpg={rpg} />}
+          {townView && <TownTab rpg={rpg} view={townView} />}
+          {townView === 'buildings' && <ProjectsCard rpg={rpg} />}
+          {townView === 'over' && <PolicyCard rpg={rpg} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
             {sub === 'hunt' && <><RouteStrip rpg={rpg} /><Hunt rpg={rpg} /></>}
             {sub === 'camp' && <CampSub rpg={rpg} />}
             {sub === 'map' && <MapTab rpg={rpg} privacy={privacy} onPreview={(t) => { setPreview(t === rpg.realm.tier ? null : t); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
             {sub === 'log' && <AdventureLog rpg={rpg} />}
           </div>}
+          {tab === 'play' && <ActivitiesHub rpg={rpg} group={sub} />}
+          {tab === 'bag' && <>
+            {sub === 'items' && <div className="space-y-3"><RequestsCard rpg={rpg} /><Bag rpg={rpg} /></div>}
+            {sub === 'equip' && <EquipPage rpg={rpg} part="bag" />}
+          </>}
           {tab === 'party' && <>
             {sub === 'members' && <PartyTab rpg={rpg} />}
+            {sub === 'identity' && <StatusTab rpg={rpg} go={go} view="identity" />}
             {sub === 'skills' && <SkillsTab rpg={rpg} />}
             {sub === 'gear' && <GearTab rpg={rpg} />}
             {sub === 'shadows' && <ShadowCard rpg={rpg} />}
@@ -174,17 +182,16 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopTab rpg={rpg} />}
-            {sub === 'bag' && <div className="space-y-3"><RequestsCard rpg={rpg} /><Bag rpg={rpg} /></div>}
             {sub === 'craft' && <Workshop rpg={rpg} />}
             {sub === 'stall' && <Market rpg={rpg} />}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
+            {sub === 'economy' && <StatusTab rpg={rpg} go={go} view="economy" />}
           </>}
           {tab === 'quests' && <>
             {sub === 'daily' && <div className="space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
             {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
             {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
-            {sub === 'games' && <ActivitiesHub rpg={rpg} />}
           </>}
           {tab === 'collection' && <>
             {sub === 'dex' && <Dex rpg={rpg} />}
@@ -404,7 +411,7 @@ function GearList({ rpg }) {
   const g = sel && rpg.gear.find((x) => x.slot === sel)
   const n = g ? enh[g.slot] || 0 : 0, st = g && enhStep(n)
   return (
-    <Section icon={Gem} title="LIFE GEAR · ตราชีวิตและตีบวก" right={<span className="text-[11px]">คริสตัลเวท <b>{bag.mcrystal || 0}</b></span>}>
+    <Section icon={Gem} title="LIFE GEAR · ตราชีวิตและตีบวก" right={<ItemLink k="mcrystal" className="text-[11px]">คริสตัลเวท <b>{bag.mcrystal || 0}</b></ItemLink>}>
       <div className="text-[11px] text-slate-500 mb-2">ขั้นมาจากชีวิตจริง: อาวุธ = จ่ายหนี้ · เสื้อคลุม = เงินสำรอง · รองเท้า = ออกกำลังกาย · กระเป๋า = ความรู้ · แหวน = เงินที่ส่งเข้าลงทุน · +ตีบวก มาจากการล่า · แตะเพื่อดูรายละเอียดและตีบวก</div>
       <div className="space-y-1.5" data-testid="enhance">
         {rpg.gear.map((x) => {
@@ -762,7 +769,7 @@ function TodayCard({ rpg }) {
   const ready = [
     rpg.chests.length > 0 && ['หีบวินัยรอเปิด', rpg.chests.length, 'quests', 'daily'],
     rpg.quests.some((q) => q.claimable) && ['เควสต์รับรางวัลได้', rpg.quests.filter((q) => q.claimable).length, 'quests', rpg.quests.find((q) => q.claimable)?.tier === 'รายวัน' ? 'daily' : rpg.quests.find((q) => q.claimable)?.tier === 'รายสัปดาห์' ? 'weekly' : rpg.quests.find((q) => q.claimable)?.tier === 'รายเดือน' ? 'monthly' : 'story'],
-    rpg.collectReady && ['รายได้เมืองรอเก็บ', '', 'town', 'over'],
+    rpg.collectReady && ['รายได้เมืองรอเก็บ', '', 'market', 'town'],
     (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสรายสัปดาห์ได้', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly'],
     cDone && ['สัญญากิลด์ส่งได้', '', 'quests', 'weekly'],
     statLeft > 0 && ['แต้มค่าสถานะยังไม่ได้ลง', statLeft, 'party', 'members'],
@@ -780,6 +787,7 @@ function TodayCard({ rpg }) {
           <button className="px-inner p-2 text-left" onClick={() => go('adv', 'camp')}><div className="text-slate-500">แคมป์</div><b>{rpg.camp?.on ? 'ตั้งแคมป์อยู่' : 'ออกล่าอยู่'}</b></button>
         </div>
       </Section>
+      <BuffsCard rpg={rpg} />
       <Section icon={Gift} title="READY · พร้อมทำตอนนี้">
         {ready.length ? <div className="space-y-1.5">{ready.map(([label, n, t, s]) => (
           <button key={label} className="px-inner w-full p-2 flex items-center justify-between text-sm text-left" onClick={() => go(t, s)} data-testid="today-ready">

@@ -1,4 +1,4 @@
-// Game navigation V2: every old route and saved sub-tab still lands on a real screen (src/lib/gameRoutes.js).
+// Game navigation V3 (8 tabs, Dec 2026): every old route and saved sub-tab still lands on a real screen (src/lib/gameRoutes.js).
 // Run: node tests/check-routes.mjs
 import { createServer } from 'vite'
 const s = await createServer({ server: { middlewareMode: true }, logLevel: 'error', appType: 'custom' })
@@ -7,12 +7,17 @@ const ok = (c, msg) => { n++; if (!c) { fails++; console.log('FAIL', msg) } }
 try {
   const R = await s.ssrLoadModule('/src/lib/gameRoutes.js')
   const real = (r) => R.GAME_TABS.includes(r.tab) && R.GAME_SUBS[r.tab].some(([k]) => k === r.sub)
-  ok(R.GAME_TABS.length === 7 && R.GAME_TABS[0] === 'status', '7 tabs, ภาพรวม first')
-  ok(Object.values(R.GAME_SUBS).reduce((t, x) => t + x.length, 0) === 32, 'sub-tab count')
-  ok(R.TAB_LABEL.status === 'ภาพรวม', 'status label')
+  ok(R.GAME_TABS.length === 8 && R.GAME_TABS[0] === 'status', '8 tabs, วันนี้ first')
+  ok(Object.values(R.GAME_SUBS).reduce((t, x) => t + x.length, 0) === 36, 'sub-tab count')
+  ok(R.TAB_LABEL.status === 'วันนี้' && R.TAB_LABEL.bag === 'กระเป๋า' && R.TAB_LABEL.play === 'กิจกรรม', 'labels')
   const cases = [
     [[undefined, {}], { tab: 'status', sub: 'today' }],
-    [['town', {}], { tab: 'town', sub: 'over' }],
+    [['town', {}], { tab: 'market', sub: 'town' }],
+    [['town', { town: 'npcs' }], { tab: 'market', sub: 'npcs' }],
+    [['market', { market: 'bag' }], { tab: 'bag', sub: 'items' }],
+    [['quests', { quests: 'games' }], { tab: 'play', sub: 'all' }],
+    [['status', { status: 'identity' }], { tab: 'party', sub: 'identity' }],
+    [['status', { status: 'economy' }], { tab: 'market', sub: 'economy' }],
     [['farm', {}], { tab: 'adv', sub: 'hunt' }],
     [['log', {}], { tab: 'adv', sub: 'log' }],
     [['map', {}], { tab: 'adv', sub: 'map' }],
@@ -24,7 +29,7 @@ try {
     [['collection', { collection: 'album' }], { tab: 'collection', sub: 'story' }],
     [['party', { party: 'pets' }], { tab: 'party', sub: 'pets' }],
     [['party', { party: 'nonsense' }], { tab: 'party', sub: 'members' }],
-    [['town', { town: 'in' }], { tab: 'town', sub: 'buildings' }],
+    [['town', { town: 'in' }], { tab: 'market', sub: 'buildings' }],
     [['whatever', {}], { tab: 'status', sub: 'today' }],
   ]
   for (const [[t, subs], want] of cases) { const r = R.resolveGameRoute(t, subs); ok(r.tab === want.tab && r.sub === want.sub, `${t}/${JSON.stringify(subs)} → ${JSON.stringify(r)}`) }
@@ -32,6 +37,10 @@ try {
   const p = R.routePatch('party', 'shadows', { adv: 'camp' })
   ok(p.rpgTab === 'party' && p.rpgSub.party === 'shadows' && p.rpgSub.adv === 'camp', 'routePatch keeps other tabs and sets both')
   ok(R.routePatch('quests', 'boss').rpgSub.quests === 'story', 'routePatch maps old sub')
+  const m = R.routePatch('market', null, { market: 'bag' })
+  ok(m.rpgTab === 'market' && m.rpgSub.market === 'shop', 'a tab click ignores a stale moved sub')
+  const b = R.routePatch('market', 'bag', {})
+  ok(b.rpgTab === 'bag' && b.rpgSub.bag === 'items' && !b.rpgSub.market, 'an old market/bag link opens กระเป๋า')
 } finally { await s.close() }
 console.log(`${n - fails}/${n} route checks passed`)
 process.exit(fails ? 1 : 0)
