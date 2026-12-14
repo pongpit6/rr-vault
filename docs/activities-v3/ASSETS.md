@@ -70,3 +70,11 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Map per family | Existing map backdrops under a parchment wash + SVG paths | 12 parchment map illustrations matching each graph (≈12 gens) |
 | Node icons | Emoji ⛺❓◇☀️🌙⭐🗿🏛️🕳️✖️ | Camp, clue, candidate, seals ×3, altar, hall, lair, dug-hole icons (1 grid) |
 | Objective props | Emoji 🏺🐾 | Relic pieces ×3, monster footprints (1 grid) |
+
+## board (Phase 4)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Guild hall + routes | `map_meadow` + lane strips | Guild hall interior with route board (1 backdrop), desk→banner→hall by capacity rank (1 grid) |
+| Avatars | Pet sprites; 🐪 / 🛒 emoji for caravans/trade | Shadow caravan + trade cart sprites (1 grid) |
+| 36 event cards | Hazard emoji + text | 6 hazard icons (1 grid) |
+| 6 kits | Emoji 🗺️🪢🥖💊🛡️🔧 | Kit icons (1 grid) |

@@ -1,0 +1,509 @@
+{
+ "method": "3000 seeded missions per type × plan × fit × policy (idle = never answers, goal = answers for the objective)",
+ "rows": {
+  "scout:safe:nofit:idle": {
+   "success": 0.482,
+   "matsPerDay": 2.12,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:safe:nofit:goal": {
+   "success": 0.963,
+   "matsPerDay": 3.27,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:safe:fit:idle": {
+   "success": 0.981,
+   "matsPerDay": 5.36,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:safe:fit:goal": {
+   "success": 0.981,
+   "matsPerDay": 5.36,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:bal:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 1.34,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:bal:nofit:goal": {
+   "success": 0.939,
+   "matsPerDay": 3.56,
+   "tkPerMission": 1.88,
+   "fiatPerDay": 0
+  },
+  "scout:bal:fit:idle": {
+   "success": 0,
+   "matsPerDay": 2.14,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:bal:fit:goal": {
+   "success": 0.979,
+   "matsPerDay": 5.92,
+   "tkPerMission": 1.96,
+   "fiatPerDay": 0
+  },
+  "scout:risk:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 1.76,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:risk:nofit:goal": {
+   "success": 0.846,
+   "matsPerDay": 4.19,
+   "tkPerMission": 2.54,
+   "fiatPerDay": 0
+  },
+  "scout:risk:fit:idle": {
+   "success": 0,
+   "matsPerDay": 2.25,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "scout:risk:fit:goal": {
+   "success": 0.929,
+   "matsPerDay": 5.71,
+   "tkPerMission": 2.79,
+   "fiatPerDay": 0
+  },
+  "gather:safe:nofit:idle": {
+   "success": 0.462,
+   "matsPerDay": 2.27,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:safe:nofit:goal": {
+   "success": 0.949,
+   "matsPerDay": 3.67,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:safe:fit:idle": {
+   "success": 0.974,
+   "matsPerDay": 5.25,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:safe:fit:goal": {
+   "success": 0.974,
+   "matsPerDay": 5.25,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:bal:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 1.42,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:bal:nofit:goal": {
+   "success": 0.895,
+   "matsPerDay": 4.05,
+   "tkPerMission": 1.79,
+   "fiatPerDay": 0
+  },
+  "gather:bal:fit:idle": {
+   "success": 0,
+   "matsPerDay": 2.51,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:bal:fit:goal": {
+   "success": 0.965,
+   "matsPerDay": 7.5,
+   "tkPerMission": 1.93,
+   "fiatPerDay": 0
+  },
+  "gather:risk:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 1.74,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:risk:nofit:goal": {
+   "success": 0.807,
+   "matsPerDay": 4.66,
+   "tkPerMission": 2.42,
+   "fiatPerDay": 0
+  },
+  "gather:risk:fit:idle": {
+   "success": 0,
+   "matsPerDay": 2.27,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "gather:risk:fit:goal": {
+   "success": 0.887,
+   "matsPerDay": 6.33,
+   "tkPerMission": 2.66,
+   "fiatPerDay": 0
+  },
+  "search:safe:nofit:idle": {
+   "success": 0.967,
+   "matsPerDay": 3.02,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "search:safe:nofit:goal": {
+   "success": 0.967,
+   "matsPerDay": 3.02,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "search:safe:fit:idle": {
+   "success": 0.981,
+   "matsPerDay": 5.31,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "search:safe:fit:goal": {
+   "success": 0.981,
+   "matsPerDay": 5.31,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "search:bal:nofit:idle": {
+   "success": 0.934,
+   "matsPerDay": 3.35,
+   "tkPerMission": 1.87,
+   "fiatPerDay": 0
+  },
+  "search:bal:nofit:goal": {
+   "success": 0.934,
+   "matsPerDay": 3.35,
+   "tkPerMission": 1.87,
+   "fiatPerDay": 0
+  },
+  "search:bal:fit:idle": {
+   "success": 0.981,
+   "matsPerDay": 5.3,
+   "tkPerMission": 1.96,
+   "fiatPerDay": 0
+  },
+  "search:bal:fit:goal": {
+   "success": 0.981,
+   "matsPerDay": 5.3,
+   "tkPerMission": 1.96,
+   "fiatPerDay": 0
+  },
+  "search:risk:nofit:idle": {
+   "success": 0.837,
+   "matsPerDay": 4.07,
+   "tkPerMission": 2.51,
+   "fiatPerDay": 0
+  },
+  "search:risk:nofit:goal": {
+   "success": 0.837,
+   "matsPerDay": 4.07,
+   "tkPerMission": 2.51,
+   "fiatPerDay": 0
+  },
+  "search:risk:fit:idle": {
+   "success": 0.917,
+   "matsPerDay": 5.42,
+   "tkPerMission": 2.75,
+   "fiatPerDay": 0
+  },
+  "search:risk:fit:goal": {
+   "success": 0.917,
+   "matsPerDay": 5.42,
+   "tkPerMission": 2.75,
+   "fiatPerDay": 0
+  },
+  "escort:safe:nofit:idle": {
+   "success": 0.978,
+   "matsPerDay": 2.34,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "escort:safe:nofit:goal": {
+   "success": 0.978,
+   "matsPerDay": 2.41,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "escort:safe:fit:idle": {
+   "success": 0.978,
+   "matsPerDay": 2.34,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "escort:safe:fit:goal": {
+   "success": 0.978,
+   "matsPerDay": 2.41,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "escort:bal:nofit:idle": {
+   "success": 0.969,
+   "matsPerDay": 3.44,
+   "tkPerMission": 1.94,
+   "fiatPerDay": 0
+  },
+  "escort:bal:nofit:goal": {
+   "success": 0.971,
+   "matsPerDay": 3.44,
+   "tkPerMission": 1.94,
+   "fiatPerDay": 0
+  },
+  "escort:bal:fit:idle": {
+   "success": 0.978,
+   "matsPerDay": 3.47,
+   "tkPerMission": 1.96,
+   "fiatPerDay": 0
+  },
+  "escort:bal:fit:goal": {
+   "success": 0.978,
+   "matsPerDay": 3.47,
+   "tkPerMission": 1.96,
+   "fiatPerDay": 0
+  },
+  "escort:risk:nofit:idle": {
+   "success": 0.867,
+   "matsPerDay": 4.86,
+   "tkPerMission": 3.47,
+   "fiatPerDay": 0
+  },
+  "escort:risk:nofit:goal": {
+   "success": 0.878,
+   "matsPerDay": 4.9,
+   "tkPerMission": 3.51,
+   "fiatPerDay": 0
+  },
+  "escort:risk:fit:idle": {
+   "success": 0.955,
+   "matsPerDay": 5.22,
+   "tkPerMission": 3.82,
+   "fiatPerDay": 0
+  },
+  "escort:risk:fit:goal": {
+   "success": 0.959,
+   "matsPerDay": 5.24,
+   "tkPerMission": 3.84,
+   "fiatPerDay": 0
+  },
+  "rescue:safe:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 0.87,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "rescue:safe:nofit:goal": {
+   "success": 0.912,
+   "matsPerDay": 2.91,
+   "tkPerMission": 0.91,
+   "fiatPerDay": 0
+  },
+  "rescue:safe:fit:idle": {
+   "success": 0,
+   "matsPerDay": 0.87,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "rescue:safe:fit:goal": {
+   "success": 0.971,
+   "matsPerDay": 3.08,
+   "tkPerMission": 0.97,
+   "fiatPerDay": 0
+  },
+  "rescue:bal:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 1.33,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "rescue:bal:nofit:goal": {
+   "success": 0.885,
+   "matsPerDay": 3.6,
+   "tkPerMission": 1.77,
+   "fiatPerDay": 0
+  },
+  "rescue:bal:fit:idle": {
+   "success": 0,
+   "matsPerDay": 1.34,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "rescue:bal:fit:goal": {
+   "success": 0.955,
+   "matsPerDay": 3.83,
+   "tkPerMission": 1.91,
+   "fiatPerDay": 0
+  },
+  "rescue:risk:nofit:idle": {
+   "success": 0,
+   "matsPerDay": 2.03,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "rescue:risk:nofit:goal": {
+   "success": 0.78,
+   "matsPerDay": 4.84,
+   "tkPerMission": 3.12,
+   "fiatPerDay": 0
+  },
+  "rescue:risk:fit:idle": {
+   "success": 0,
+   "matsPerDay": 2.07,
+   "tkPerMission": 0,
+   "fiatPerDay": 0
+  },
+  "rescue:risk:fit:goal": {
+   "success": 0.879,
+   "matsPerDay": 5.28,
+   "tkPerMission": 3.52,
+   "fiatPerDay": 0
+  },
+  "investigate:safe:nofit:idle": {
+   "success": 0.977,
+   "matsPerDay": 2.34,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "investigate:safe:nofit:goal": {
+   "success": 0.977,
+   "matsPerDay": 2.49,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "investigate:safe:fit:idle": {
+   "success": 0.977,
+   "matsPerDay": 2.34,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "investigate:safe:fit:goal": {
+   "success": 0.977,
+   "matsPerDay": 2.49,
+   "tkPerMission": 0.98,
+   "fiatPerDay": 0
+  },
+  "investigate:bal:nofit:idle": {
+   "success": 0.968,
+   "matsPerDay": 3.43,
+   "tkPerMission": 1.94,
+   "fiatPerDay": 0
+  },
+  "investigate:bal:nofit:goal": {
+   "success": 0.974,
+   "matsPerDay": 3.45,
+   "tkPerMission": 1.95,
+   "fiatPerDay": 0
+  },
+  "investigate:bal:fit:idle": {
+   "success": 0.977,
+   "matsPerDay": 3.46,
+   "tkPerMission": 1.95,
+   "fiatPerDay": 0
+  },
+  "investigate:bal:fit:goal": {
+   "success": 0.977,
+   "matsPerDay": 3.46,
+   "tkPerMission": 1.95,
+   "fiatPerDay": 0
+  },
+  "investigate:risk:nofit:idle": {
+   "success": 0.851,
+   "matsPerDay": 4.79,
+   "tkPerMission": 3.41,
+   "fiatPerDay": 0
+  },
+  "investigate:risk:nofit:goal": {
+   "success": 0.893,
+   "matsPerDay": 4.96,
+   "tkPerMission": 3.57,
+   "fiatPerDay": 0
+  },
+  "investigate:risk:fit:idle": {
+   "success": 0.955,
+   "matsPerDay": 5.22,
+   "tkPerMission": 3.82,
+   "fiatPerDay": 0
+  },
+  "investigate:risk:fit:goal": {
+   "success": 0.968,
+   "matsPerDay": 5.27,
+   "tkPerMission": 3.87,
+   "fiatPerDay": 0
+  },
+  "delivery:safe:nofit:idle": {
+   "success": 0.499,
+   "matsPerDay": 0,
+   "tkPerMission": 0,
+   "fiatPerDay": 21.8
+  },
+  "delivery:safe:nofit:goal": {
+   "success": 0.923,
+   "matsPerDay": 0,
+   "tkPerMission": 0,
+   "fiatPerDay": 51.8
+  },
+  "delivery:safe:fit:idle": {
+   "success": 0.499,
+   "matsPerDay": 0,
+   "tkPerMission": 0,
+   "fiatPerDay": 21.8
+  },
+  "delivery:safe:fit:goal": {
+   "success": 0.923,
+   "matsPerDay": 0,
+   "tkPerMission": 0,
+   "fiatPerDay": 51.8
+  },
+  "delivery:bal:nofit:idle": {
+   "success": 0.833,
+   "matsPerDay": 0,
+   "tkPerMission": 0.83,
+   "fiatPerDay": 25.7
+  },
+  "delivery:bal:nofit:goal": {
+   "success": 0.892,
+   "matsPerDay": 0,
+   "tkPerMission": 0.89,
+   "fiatPerDay": 32
+  },
+  "delivery:bal:fit:idle": {
+   "success": 0.833,
+   "matsPerDay": 0,
+   "tkPerMission": 0.83,
+   "fiatPerDay": 25.7
+  },
+  "delivery:bal:fit:goal": {
+   "success": 0.892,
+   "matsPerDay": 0,
+   "tkPerMission": 0.89,
+   "fiatPerDay": 32
+  },
+  "delivery:risk:nofit:idle": {
+   "success": 0.862,
+   "matsPerDay": 0,
+   "tkPerMission": 1.72,
+   "fiatPerDay": 22.3
+  },
+  "delivery:risk:nofit:goal": {
+   "success": 0.831,
+   "matsPerDay": 0,
+   "tkPerMission": 1.66,
+   "fiatPerDay": 21.7
+  },
+  "delivery:risk:fit:idle": {
+   "success": 0.862,
+   "matsPerDay": 0,
+   "tkPerMission": 1.72,
+   "fiatPerDay": 22.3
+  },
+  "delivery:risk:fit:goal": {
+   "success": 0.831,
+   "matsPerDay": 0,
+   "tkPerMission": 1.66,
+   "fiatPerDay": 21.7
+  }
+ }
+}

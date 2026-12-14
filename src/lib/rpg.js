@@ -48,6 +48,7 @@ import * as SV from './activities/siege'
 import * as BV from './activities/boss'
 import * as TV from './activities/tourney'
 import * as XV from './activities/trail'
+import * as GB from './activities/board'
 import { daysBetween as campDaysBetween } from './campaigns'
 import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf } from './activities/progress'
 import { hash as hashStr } from './activities/core'
@@ -1729,11 +1730,11 @@ export function useRpg() {
   }
   /* ---- mission board + garden + tickets (missions.js) ---- */
   const ownedPetsNow = () => ['pet_fox', ...Object.keys(fresh().owned || {}).filter((k) => k.startsWith('pet_'))]
-  const busyWho = (f) => new Set(Object.values(f.missions || {}).map((m) => m.who).filter(Boolean))
+  const busyWho = (f) => new Set([...Object.values(f.missions || {}), ...Object.values(f.act?.runs?.board?.missions || {})].map((m) => m.who).filter(Boolean))
   /** send a mission: kind forage (who = pet), caravan (who = owned shadow), garden (no one) */
   const startMission = (kind, plan, who = null) => {
     const K = MS_KINDS[kind], f = F(); if (!K || !K.plans[plan]) return null
-    const all = Object.values(f.missions || {}), inPool = all.filter((m) => MS_KINDS[m.kind].pool === K.pool).length
+    const all = Object.values(f.missions || {}), inPool = all.filter((m) => MS_KINDS[m.kind].pool === K.pool).length + (K.pool === 'board' ? Object.values(f.act?.runs?.board?.missions || {}).filter((m) => !m.training).length : 0)
     if (inPool >= (K.pool === 'garden' ? GARDEN_PLOTS : BOARD_SLOTS)) return null
     let fit = false
     if (kind === 'forage') { if (!ownedPetsNow().includes(who) || busyWho(f).has(who)) return null; fit = MS_PET_TALENT[who] === terrainOf(kind, plan, todayBkk()) }
@@ -2228,6 +2229,52 @@ export function useRpg() {
     saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, trail: { ...pr, best, masteryByContent: mc } } } }); sfx(rw.medal ? 'levelup' : 'coin')
     return { ...rw, added: t.added, over: t.over, mat: k, st, used, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
+  /* ---- Adventure Guild V3 (activities/board.js): real-time missions with events; 3 paid slots shared with old missions ---- */
+  const GBR = (f) => ACT(f).runs?.board || { missions: {}, n: 0 }
+  const gbSave = (f, b, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), board: b } } })
+  const boardV3Start = ({ contract, plan, who = null, kits = [], cargo = null, training = false }) => {
+    const f = F(), b = GBR(f), today = todayBkk(), c = GB.contractsOf(today).find((x) => x.id === contract)
+    if (!c || !GB.PLANS[GB.SUBTYPES[c.sub].kind][plan]) return null
+    const kind = GB.SUBTYPES[c.sub].kind, prog = actProg(ACT(f), 'board'), P = GB.paramsOf(prog.tracks)
+    const v3 = Object.values(b.missions), paidNow = v3.filter((m) => !m.training).length + Object.values(f.missions || {}).filter((m) => MS_KINDS[m.kind]?.pool === 'board').length
+    if (training) { if (kind === 'trade' || v3.filter((m) => m.training).length >= P.slots - GB.PAID_SLOTS) return null } else if (paidNow >= GB.PAID_SLOTS) return null
+    const ks = [...new Set(kits)].filter((k) => GB.KITS[k]).slice(0, P.kits)
+    let fit = false, bag = f.bag, lock = null
+    if (kind === 'forage') { if (!ownedPetsNow().includes(who) || busyWho(f).has(who)) return null; fit = MS_PET_TALENT[who] === c.terr }
+    else if (kind === 'caravan') { if (!(f.shadows || {})[who] || SHADOW_BY_ID[who]?.deg || busyWho(f).has(who) || (f.shadowWorn || []).includes(who)) return null; fit = caravanFit(plan, SHADOW_BY_ID[who].key) }
+    else { const k = cargo?.k, n = Math.floor(cargo?.n || 0); if (!k || !k.startsWith('t:') || n < 1 || n > GB.TRADE_MAX || (f.bag?.[k] || 0) < n || !itemPrice(k)) return null
+      lock = { k, n, price: itemPrice(k) * (1 + sellPct(merchantLv(f.merchant?.xp)) / 100) }; bag = { ...f.bag, [k]: f.bag[k] - n }; if (!bag[k]) delete bag[k]; who = null }
+    const mastery = who ? contentRankOf(prog.masteryByContent?.[who] || 0) : 0
+    const ms = GB.newMission({ c, plan, agent: { who, fit, mastery }, kits: ks, cargo: lock, training, tr: prog.tracks, startAt: Date.now(), ordinal: b.n || 0 })
+    gbSave(f, { ...b, n: (b.n || 0) + 1, missions: { ...b.missions, [ms.id]: ms } }, { bag }); sfx('click'); return ms
+  }
+  const boardV3Answer = (id, k, opt) => {
+    const f = F(), b = GBR(f), ms = b.missions[id]; if (!ms) return null
+    if (!GB.optionsOf(ms, k, Date.now()).some((o) => o.opt === opt)) return null
+    const nx = { ...ms, answers: { ...ms.answers, [k]: { opt, at: Date.now() } } }
+    gbSave(f, { ...b, missions: { ...b.missions, [id]: nx } }); sfx('click'); return nx
+  }
+  const boardV3Emergency = (id) => {
+    const f = F(), b = GBR(f), ms = b.missions[id]; if (!ms || (ms.emerg || 0) >= ms.emergMax || Date.now() >= GB.plannedEnd(ms)) return null
+    gbSave(f, { ...b, missions: { ...b.missions, [id]: { ...ms, emerg: (ms.emerg || 0) + 1 } } }); sfx('click'); return true
+  }
+  const boardV3Claim = (id) => {
+    const f = F(), b = GBR(f), ms = b.missions[id]; if (!ms || !GB.isBack(ms, Date.now())) return null
+    const r = GB.resultOf(ms), bag = { ...f.bag }
+    for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
+    if (r.returned) bag[ms.cargo.k] = (bag[ms.cargo.k] || 0) + r.returned
+    const t = addTickets(f.tickets, r.tickets, weekKey())
+    const g = actGrant(ACT(f), 'board', `board:${ms.id}`, r.ok ? 1 : 0.5, weekKey()), pr = g.act.progress.board
+    const mc = r.ok && ms.who ? { ...(pr.masteryByContent || {}), [ms.who]: (pr.masteryByContent?.[ms.who] || 0) + 1 } : pr.masteryByContent
+    const best = r.ok ? { ...(pr.best || {}), [ms.sub]: (pr.best?.[ms.sub] || 0) + 1 } : pr.best
+    const missions = { ...b.missions }; delete missions[id]
+    const act2 = { ...g.act, runs: { ...(g.act.runs || {}), board: { ...b, missions } }, progress: { ...g.act.progress, board: { ...pr, masteryByContent: mc, best } } }
+    const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: !r.ok, items: r.items, tickets: t.added, fiat: r.fiat || 0, v: 3, sub: ms.sub }].slice(-20)
+    const next = { ...f, bag, tickets: t.tickets, msLog: log, act: act2 }
+    if (r.fiat) { next.merchant = mxp(f, r.fiat); pay(r.fiat, 0, { icon: '🛒', text: `คาราวานค้าขายขาย${itemName(ms.cargo.k)} ${ms.cargo.n} ชิ้น` }, { farm: next }) } else saveFarm(next)
+    sfx(r.ok ? 'coin' : 'hit')
+    return { ...r, added: t.added, over: t.over, ms, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+  }
   /** spend tickets at the exchange; pick = a common material for the "pick" rewards */
   const exchangeTickets = (xid, pick) => {
     const x = EXCHANGE_BY_ID[xid], f = F(), t = f.tickets || {}
@@ -2408,7 +2455,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
