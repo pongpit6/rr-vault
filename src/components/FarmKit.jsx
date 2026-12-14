@@ -437,6 +437,16 @@ export function ChestsAndBoard({ rpg, part = 'all' }) {
 }
 
 const QBoardIco = ({ size = 16 }) => <PxIcon name="qb_board" size={size + 4} />
+const REWARD_PX = { fiat: 'em_fiat', gold: 'em_gold', pts: 'Star', potion: 'rl_flask' }
+/** rewards as icons + numbers (owner 8 & 14 Dec 2026: less text); the full names stay in the tooltip */
+export function RewardIcons({ r, size = 16, extra = null, className = '' }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 flex-wrap ${className}`} title={rewardText(r)} data-testid="reward-icons">
+      {Object.entries(r).map(([k, v]) => <span key={k} className="inline-flex items-center gap-0.5 num">{REWARD_PX[k] ? <PxIcon name={REWARD_PX[k]} size={size} /> : <ItemIcon k={k} size={size} />}{v}</span>)}
+      {extra}
+    </span>
+  )
+}
 /** workshop quests: hand in monster trophies (elite and boss ones above all) for rare rewards; weekly ones renew every Monday */
 function QuestBoard({ rpg, bag, showToast }) {
   const Q = rpg.npcQuests || { story: [], weekly: [] }
@@ -458,7 +468,7 @@ function QuestBoard({ rpg, bag, showToast }) {
           <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{x.name}</div>
             <div className="flex items-center gap-1 flex-wrap mt-0.5">{Object.entries(x.need).map(([k, v]) => <ItemLink key={k} k={k} className={`inline-flex items-center gap-0.5 text-[10px] !no-underline ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-slate-500'}`}><ItemIcon k={k} size={16} />{Math.min(bag[k] || 0, v)}/{v}</ItemLink>)}</div>
             {x.slot && <div className="text-[10px] text-slate-500 truncate" data-testid="quest-map">{WQ_SLOT_NAME[x.slot]} · {MAP_BY_ID[x.map]?.name} · ขั้น {x.band}{x.win != null && !x.done ? <> · ชนะ <WinPct v={x.win} /></> : null}</div>}
-            <div className="text-[10px] text-amber-700 truncate">รางวัล: {rewardText(x.reward)}{x.slot ? ' + หมุนวงล้อ' : ''}</div></div>
+            <RewardIcons r={x.reward} className="text-[11px] text-amber-800 mt-0.5" extra={x.slot ? <span className="inline-flex items-center gap-0.5"><Emo e="🎯" size={14} />+วงล้อ</span> : null} /></div>
           <span className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${x.done ? 'bg-amber-400 text-white' : x.ready ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{x.done ? <><PxIcon name="qb_stamp" size={12} /> ส่งแล้ว</> : x.ready ? 'ส่งได้ ✓' : `ขาด ${missingN(x.need, bag)}`}</span>
         </button>))}</div>
       {q && <Sheet open onClose={() => setSel(null)} title={q.name}>
@@ -469,7 +479,7 @@ function QuestBoard({ rpg, bag, showToast }) {
             <ItemLink key={k} k={k} className={`!no-underline flex items-center gap-1 text-[11px] px-1 py-0.5 border ${have >= v ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}><ItemIcon k={k} size={20} /><span className="flex-1 truncate">{itemName(k)}</span><b className={have >= v ? 'text-emerald-700' : 'text-rose-600'}>{have}/{v}</b><span className="text-[9px] text-slate-400">ⓘ</span></ItemLink>) })}</div>
           <div className="text-[10px] text-slate-400">แตะไอเทมเพื่อดูว่าดรอปจากไหน</div>
           {q.slot && !q.done && <MapPick q={q} rpg={rpg} />}
-          <div className="text-amber-700 font-semibold">รางวัล: {rewardText(q.reward)}</div>
+          <div className="text-amber-800 font-semibold flex items-center gap-2">รางวัล <RewardIcons r={q.reward} size={20} /></div>
           {q.slot && <WheelOdds q={q} />}
           {q.slot && q.done?.spin && <div className="text-[11px] text-emerald-700" data-testid="quest-spun">วงล้อออก: {givesTextOf(q.done.spin.gives)}</div>}
           {q.done ? <div className="text-amber-700 font-bold">ส่งแล้ว ✓</div>
@@ -1263,8 +1273,8 @@ function ContractCard({ rpg, showToast }) {
         <div className="px-inner p-2 space-y-1.5" data-testid="contract-active">
           <div className="text-sm"><b>{c.name}</b>: ล่ามอนบุคลิก “{ARCH[c.arch]?.name}” {c.n} ตัว</div>
           <div className="h-2 bg-slate-200"><div className="h-2 bg-emerald-500" style={{ width: `${(got / c.n) * 100}%` }} /></div>
-          <div className="text-[11px] text-slate-500">ได้แล้ว <b data-testid="contract-got">{got}</b>/{c.n} · รางวัล {reward(c)}</div>
-          <div className="text-[11px] text-slate-500">มอนที่นับ: {c.mons.map((id) => MON_BY_ID[id]?.name).filter(Boolean).join(', ')}</div>
+          <div className="text-[11px] text-slate-600 flex items-center gap-2 flex-wrap"><span>ได้แล้ว <b data-testid="contract-got">{got}</b>/{c.n}</span><RewardIcons r={{ fiat: c.fiat, ...(c.items || {}) }} /></div>
+          <div className="flex items-center gap-0.5 flex-wrap" title={`มอนที่นับ: ${c.mons.map((id) => MON_BY_ID[id]?.name).filter(Boolean).join(', ')}`} data-testid="contract-mons">{c.mons.filter((id) => MON_BY_ID[id]).map((id) => <Portrait key={id} sprite={`mon_${id}`} size={24} />)}</div>
           <div className="flex gap-2">
             <button className={`px-btn flex-1 justify-center ${got >= c.n ? 'ready' : ''}`} disabled={got < c.n} onClick={() => { if (rpg.claimContract()) showToast(`ส่งสัญญาแล้ว · ${reward(c)}`) }} data-testid="contract-claim">{got >= c.n ? 'ส่งสัญญา ✓' : `อีก ${c.n - got} ตัว`}</button>
             <button className="px-btn px-2 text-xs" onClick={() => rpg.dropContract()} data-testid="contract-drop">ยกเลิก</button>
@@ -1274,7 +1284,7 @@ function ContractCard({ rpg, showToast }) {
         <div className="space-y-1.5">
           {offers.map((o) => (
             <div key={o.id} className="px-inner p-2 flex items-center gap-2" data-testid={`contract-offer-${o.id.split('_').pop()}`}>
-              <div className="flex-1 text-xs"><b>{o.name}</b> · ล่า “{ARCH[o.arch].name}” {o.n} ตัว<div className="text-[10px] text-slate-500">{reward(o)} · มี {o.mons.length} สายพันธุ์ในแผนที่ที่ไปได้</div></div>
+              <div className="flex-1 text-xs"><b>{o.name}</b> · ล่า “{ARCH[o.arch].name}” {o.n} ตัว<div className="flex items-center gap-1.5 flex-wrap mt-0.5"><RewardIcons r={{ fiat: o.fiat, ...(o.items || {}) }} className="text-[11px]" /><span className="inline-flex" title={`${o.mons.length} สายพันธุ์ในแผนที่ที่ไปได้`}>{o.mons.filter((id) => MON_BY_ID[id]).slice(0, 5).map((id) => <Portrait key={id} sprite={`mon_${id}`} size={18} />)}{o.mons.length > 5 && <span className="text-[10px] text-slate-500">+{o.mons.length - 5}</span>}</span></div></div>
               <button className="px-btn px-2 text-xs" disabled={!!taken[o.id]} onClick={() => rpg.acceptContract(o)}>{taken[o.id] ? 'รับแล้ว' : 'รับสัญญา'}</button>
             </div>
           ))}

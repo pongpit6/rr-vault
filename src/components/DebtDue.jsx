@@ -30,6 +30,7 @@ export default function DebtDue({ bosses = [], onAdd, compact = false }) {
                   : c.billed > 0 ? <div className="text-emerald-700 font-semibold">จ่ายบิลรอบนี้ครบแล้ว ✓ <span className="font-normal text-slate-500">· บิลถัดไปตัดรอบ {shortDate(c.nextStmtDate)}</span></div>
                     : <div className="text-slate-500">ยังไม่มีบิลค้าง · ตัดรอบถัดไป {shortDate(c.nextStmtDate)}</div>}
                 {c.newCycle > 0 && <div className="text-[11px] text-slate-500">รูดเพิ่มหลังตัดรอบ {pmoney(c.newCycle)} (ไปอยู่บิลหน้า)</div>}
+                {c.fixes !== 0 && c.fixes != null && <div className="text-[11px] text-slate-500" data-testid={`due-fix-${b.id}`}>{c.fixes > 0 ? 'ปรับยอดที่ไม่อยู่ในบิล' : 'ปรับยอดลดหนี้'} {pmoney(Math.abs(c.fixes))} (รวมในยอดค้างทั้งหมด ไม่ต้องจ่ายในบิลนี้)</div>}
               </div>
               {due && <button type="button" className="px-btn !py-1 !px-2 text-xs shrink-0" onClick={() => onAdd({ kind: 'payment', to: b.id, amount: c.billDue })} data-testid={`due-pay-${b.id}`}>บันทึกจ่ายบิล</button>}
             </div>

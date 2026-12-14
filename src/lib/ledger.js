@@ -243,9 +243,11 @@ export function cardCycle(a, txns, accById, settings, todayIso) {
   const billed = round2(Math.max(0, -balAtStmt))
   const billDue = round2(Math.max(0, billed - paidAfter))
   const owed = round2(Math.max(0, -(balAtStmt + fixes + paidAfter - chargedAfter)))
+  // HP split (owner, 14 Dec 2026): owed = bill still due + new spending + corrections (never billed; negative when a correction lowered the debt)
+  const fixOwed = round2(-fixes), outside = round2(Math.max(0, owed - billDue - fixOwed))
   return {
     stmtDate: stmtIso, dueDate: isoD(due), nextStmtDate: isoD(nextStmt), nextDueDate: isoD(nextDue),
-    billed, billDue, paidAfter: round2(paidAfter), newCycle: round2(Math.max(0, owed - billDue)), owed,
+    billed, billDue, paidAfter: round2(paidAfter), newCycle: outside, fixes: fixOwed, owed,
     overdue: billDue > 0 && todayIso > isoD(due),
   }
 }
