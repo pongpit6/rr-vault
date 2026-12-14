@@ -25,6 +25,11 @@ try {
     const d5 = T.startDeal({ buyer: 'noble', B: 10, qty: 5, demand: 1.1, tr: { market: 5 } }); ok(d5.exact === d5.willing, 'rank 5 reveals the exact budget') }
   { const P = T.paramsOf({ negotiation: 5, trust: 5, market: 2, shop: 5, relationships: 5 }); ok(P.rounds === 5 && P.trust === 2 && P.rangeStep === 0.025 && P.slots === 6 && P.relNeed === 6, 'track values')
     const d = T.startDeal({ buyer: 'adventurer', B: 10, qty: 5, demand: 1, tr: { trust: 5 }, rel: 99 }); ok(d.patience === 5, 'patience never above base + 2') }
+  // multi-item deals (up to 3 kinds): priced on the summed normal value
+  { const d = T.startDeal({ buyer: 'wholesaler', demand: 1, lines: [{ k: 't:a', qty: 2, B: 10 }, { k: 't:b', qty: 3, B: 20 }] })
+    ok(d.qty === 5 && Math.abs(d.base - 80) < 1e-9 && d.maxAsk === Math.floor(80 * 1.15) && d.lines.length === 2, `multi-item base = Σ B×qty (${d.base})`)
+    const e = T.act(d, 'bundle'); ok(e && e.interest === 1, 'bundle works on a multi-item deal of ≥3 pieces')
+    ok(T.capPayout(d.maxAsk, Math.floor(d.base), 0).pay <= Math.floor(80 * 1.15), 'multi-item sale still capped at 1.15×') }
   // shop
   { const m = { ...T.marketOf('z'), demand: { normal: 1, elite: 1.1, boss: 0.9 }, fillBonus: 0, premiumFill: 0 }
     const r = T.shopSettle('z', m, [{ k: 't:a', qty: 10, mode: 'quick', tag: 'normal', B: 10 }, { k: 't:b', qty: 10, mode: 'fair', tag: 'normal', B: 10 }])

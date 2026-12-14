@@ -57,12 +57,15 @@ export function paramsOf(tr = {}) {
 export const relRank = (n = 0, need = 10) => (n >= need ? 3 : n >= Math.ceil(need * 0.7) ? 2 : n >= Math.ceil(need * 0.3) ? 1 : 0)
 
 /* ---------------- negotiation (§11.2) ---------------- */
-export function startDeal({ buyer, B, qty, demand, tr = {}, rel = 0 }) {
+/** lines (multi-item, up to 3 kinds of one tag): [{ k, qty, B }] — the deal is priced on their summed normal value */
+export const MAX_LINES = 3
+export function startDeal({ buyer, B, qty, demand, tr = {}, rel = 0, lines = null }) {
+  if (lines) { qty = lines.reduce((a, x) => a + x.qty, 0); B = lines.reduce((a, x) => a + x.B * x.qty, 0) / Math.max(1, qty) }
   const P = BUYERS[buyer], X = paramsOf(tr), base = B * qty
   const reference = Math.round(base * demand), willing = Math.floor(reference * P.b)
   const step = Math.max(1, Math.round(base * 0.05)), minAsk = Math.ceil(base * 0.85), maxAsk = Math.floor(base * 1.15)
   const patience = Math.min(P.p + 2, P.p + X.trust + (relRank(rel, X.relNeed) >= 3 ? 1 : 0))
-  return { buyer, B, qty, base, demand, reference, willing, step, minAsk, maxAsk, ask: clamp(Math.round(reference * 1.05), minAsk, maxAsk), patience, rounds: X.rounds, used: 0, interest: 0, counter: null, status: 'open', log: [], range: rangeOf(willing, reference, X), exact: X.exact ? willing : null }
+  return { buyer, B, qty, lines: lines ? lines.map((x) => ({ k: x.k, qty: x.qty })) : null, base, demand, reference, willing, step, minAsk, maxAsk, ask: clamp(Math.round(reference * 1.05), minAsk, maxAsk), patience, rounds: X.rounds, used: 0, interest: 0, counter: null, status: 'open', log: [], range: rangeOf(willing, reference, X), exact: X.exact ? willing : null }
 }
 const rangeOf = (willing, reference, X) => { const st = Math.max(1, Math.round(reference * X.rangeStep)); const lo = Math.floor(willing / st) * st; return [lo, lo + st] }
 const capW = (d) => Math.floor(d.reference * 1.2)

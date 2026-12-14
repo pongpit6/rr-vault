@@ -49,6 +49,12 @@
    "clear": 0.928,
    "avgCredits": 3.83
   },
+  "challenger:tell:passives": {
+   "clear": 0.728
+  },
+  "master:tell:passives": {
+   "clear": 0.17
+  },
   "challenger:skilled:fullTracks": {
    "clear": 1
   }

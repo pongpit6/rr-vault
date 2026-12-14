@@ -54,6 +54,18 @@ export const NPCS = {
   darkknight: { th: 'อัศวินดำ', sprite: 'hero4', w: [2, 5, 3, 1, 2, 1, 3], tell: 'ยิ่งเจ็บยิ่งแรง', perk: 'HP ≤10 ฟันหนัก +1', role: 'darkknight' },
 }
 export const NPC_IDS = Object.keys(NPCS)
+/** player passives: slot 1 at tourney mastery Lv10, slot 2 at Lv20 (spec §8); chosen at signup, locked for the week */
+export const PASSIVES = {
+  secondwind: { th: 'ลมหายใจที่สอง', icon: '💨', what: 'ครั้งแรกที่ HP เหลือ ≤6 หลังจบเทิร์น ฟื้น 3 (ครั้งเดียวต่อแมตช์)' },
+  ironskin: { th: 'ผิวเหล็ก', icon: '🪨', what: 'ดาเมจครั้งแรกที่โดนในแมตช์ −2' },
+  focusflow: { th: 'จิตนิ่ง', icon: '🧘', what: 'เริ่มแมตช์มีสมาธิ 1' },
+  steady: { th: 'ฝีเท้ามั่นคง', icon: '👣', what: 'จบเทิร์นที่ ST เหลือ ≤1 ได้ ST เพิ่ม 1' },
+  keenedge: { th: 'คมดาบ', icon: '🗡️', what: 'ฟันเร็วที่โดน +1' },
+  payback: { th: 'ตอบแทน', icon: '🔁', what: 'สวนกลับ/รับแล้วสวน ลดดาเมจที่โดนเพิ่ม 1' },
+}
+export const PASSIVE_IDS = Object.keys(PASSIVES)
+export const passiveSlots = (lv = 1) => (lv >= 20 ? 2 : lv >= 10 ? 1 : 0)
+const hasP = (run, id) => (run.passives || []).includes(id)
 
 /** player numbers from tracks + style (frozen when a match starts) */
 export function playerOf(tr = {}, style = 'offensive') {
@@ -64,14 +76,15 @@ export function playerOf(tr = {}, style = 'offensive') {
 }
 const fighter = (hp, st, maxSt, maxF) => ({ hp, st, f: 0, maxHp: hp, maxSt, maxF, dealt: 0, flags: {} })
 
-export function newTourney({ week, bracket = 'beginner', style = 'offensive', tr = {} }) {
+export function newTourney({ week, bracket = 'beginner', style = 'offensive', tr = {}, passives = [] }) {
   const seed = `tourney:v3:${week}`
   const roster = shuffle(NPC_IDS, `${seed}:roster`).slice(0, 4)
-  return { v: 3, seed, week, bracket, style, roster, tr: { ...tr } }
+  return { v: 3, seed, week, bracket, style, roster, tr: { ...tr }, passives: [...new Set(passives)].filter((x) => PASSIVES[x]).slice(0, 2) }
 }
 export function newMatch(run, k) {
   const P = playerOf(run.tr, run.style)
   const me = fighter(P.maxHp, Math.min(P.maxSt, 5 + (run.style === 'technical' ? 1 : 0)), P.maxSt, P.maxF)
+  if (hasP(run, 'focusflow')) me.f = 1
   return { k, npcId: run.roster[k], turn: 0, me, npc: fighter(20, 5, 5, 3), hist: [], over: false, result: null, sd: false }
 }
 
@@ -184,6 +197,9 @@ export function resolveTurn(run, ms, a, b) {
   for (const [X, m] of [[n.me, a], [n.npc, b]]) { X.st -= MOVES[m].st; if (m === 'U') X.f -= 3 }
   const oMe = outgoing(run, 'me', n, a, b, P), oN = outgoing(run, 'npc', n, b, a, P)
   const rMe = reduction(run, 'me', n, a, b, P), rN = reduction(run, 'npc', n, b, a, P)
+  if (hasP(run, 'keenedge') && a === 'Q' && oMe.dmg > 0) { oMe.dmg += 1; oMe.parts.push('คมดาบ +1') }
+  if (hasP(run, 'payback') && (a === 'C' || a === 'riposte') && ATK.has(b)) rMe.red += 1
+  if (hasP(run, 'ironskin') && !n.me.flags.iron && oN.dmg - rMe.red > 0) { rMe.red += 2; n.me.flags.iron = 1 }
   const toNpc = Math.max(0, oMe.dmg - rN.red), toMe = Math.max(0, oN.dmg - rMe.red)
   const lostNpc = Math.min(n.npc.hp, toNpc), lostMe = Math.min(n.me.hp, toMe)
   n.npc.hp -= lostNpc; n.me.hp -= lostMe; n.me.dealt += lostNpc; n.npc.dealt += lostMe
@@ -205,6 +221,8 @@ export function resolveTurn(run, ms, a, b) {
   }
   const chillMe = !!n.me.flags.chill; n.me.flags.chill = 0
   endRes(n.me, a, b, toMe, chillMe)
+  if (hasP(run, 'steady') && n.me.st <= 1) n.me.st = Math.min(n.me.maxSt, n.me.st + 1)
+  if (hasP(run, 'secondwind') && !n.me.flags.wind && n.me.hp > 0 && n.me.hp <= 6) { n.me.hp = Math.min(n.me.maxHp, n.me.hp + 3); n.me.flags.wind = 1 }
   endRes(n.npc, b, a, toNpc, false)
   if (b === 'U' && ms.npcId === 'bard') n.npc.st = Math.min(n.npc.maxSt, n.npc.st + 1)
   if (b === 'U' && toMe > 0 && ms.npcId === 'icemage' && Bk.passive && (Bk.passive === 2 || !n.npc.flags['p:icemage'])) { n.me.flags.chill = 1; n.npc.flags['p:icemage'] = 1 }

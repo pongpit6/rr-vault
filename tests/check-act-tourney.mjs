@@ -36,6 +36,14 @@ try {
     const dk = mk('master', 'darkknight'), dm = T.newMatch(dk, 0), z = T.resolveTurn(dk, { ...dm, me: { ...dm.me, flags: { offUsed: 1, styleOff: 1 } }, npc: { ...dm.npc, hp: 9 } }, 'Q', 'H'); ok(z.me.hp === 20 - 6, `dark knight heavy +1 at HP ≤10 (${z.me.hp})`) }
   // tracks
   { const P = T.playerOf({ offensive: 5, defensive: 5, counter: 5, technical: 5 }); ok(P.maxHp === 28 && P.maxSt === 7 && P.maxF === 4 && P.offBonus === 2 && P.ctrBonus === 2 && P.moves.length === 12, 'rank 5 values + 5 extra moves') }
+  // player passives (slot 1 at Lv10, slot 2 at Lv20)
+  { ok(T.passiveSlots(9) === 0 && T.passiveSlots(10) === 1 && T.passiveSlots(20) === 2, 'passive slots by mastery level')
+    ok(T.newTourney({ week: 'x', passives: ['ironskin', 'ironskin', 'keenedge', 'steady', 'nope'] }).passives.join() === 'ironskin,keenedge', 'passives: unique, known, at most 2')
+    const r = run({ passives: ['focusflow'] }); ok(T.newMatch(r, 0).me.f === 1, 'focus flow starts with 1 focus')
+    const r2 = run({ passives: ['ironskin'] }), m2 = T.newMatch(r2, 0); const a2 = T.resolveTurn(r2, { ...m2, me: { ...m2.me, flags: { offUsed: 1, styleOff: 1 } } }, 'F', 'H'); ok(a2.me.hp === 20 - 3, `iron skin −2 on the first hit (${a2.me.hp})`)
+    const b2 = T.resolveTurn(r2, a2, 'F', 'H'); ok(b2.me.hp === a2.me.hp - 5, 'iron skin only once')
+    const r3 = run({ passives: ['secondwind'] }), m3 = T.newMatch(r3, 0); const c3 = T.resolveTurn(r3, { ...m3, me: { ...m3.me, hp: 9 } }, 'F', 'H'); ok(c3.me.hp === 9 - 5 + 3, `second wind heals 3 at HP ≤6 (${c3.me.hp})`)
+    const r4 = run({ passives: ['keenedge'] }), m4 = T.newMatch(r4, 0); ok(T.resolveTurn(r4, { ...m4, me: { ...m4.me, flags: { offUsed: 1, styleOff: 1 } } }, 'Q', 'F').npc.hp === 20 - 3, 'keen edge Q +1') }
   // replay, forfeit, rewards
   { const r = run(); const st = T.state(r, [], 2); ok(st.out && st.matches[0].how === 'forfeit', 'a missed match is a forfeit')
     const acts = [{ k: 0, m: 'G' }]; const s1 = T.state(r, acts, 1); ok(s1.matches[0].over && s1.matches[0].hist.length >= 7, 'a started match auto-guards at rollover')
@@ -66,8 +74,9 @@ try {
     return best || legal[0]
   }
   const rng0 = (k) => { let x = (k * 2654435761) >>> 0; return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296 }
-  function tourney(policy, bracket, w, tr = {}, style = 'offensive') {
-    const r = T.newTourney({ week: `sim-${w}`, bracket, style, tr }), rng = rng0(w + 1), acts = []
+  function tourneyP(policy, bracket, w, passives) { return tourney(policy, bracket, w, {}, 'offensive', passives) }
+  function tourney(policy, bracket, w, tr = {}, style = 'offensive', passives = []) {
+    const r = T.newTourney({ week: `sim-${w}`, bracket, style, tr, passives }), rng = rng0(w + 1), acts = []
     for (let k = 0; k < 4; k++) { for (let i = 0; i < 9; i++) { const st = T.state(r, acts, k), m = st.matches[k]; if (!m || m.over) break; acts.push({ k, m: pick(policy, r, m, rng) }) }
       const st = T.state(r, acts, k); if (st.out) break }
     return T.state(r, acts, 3)
@@ -79,6 +88,9 @@ try {
       if (pol !== 'random' && bracket === 'master') { const map = pol === 'tell' ? perNpc : perNpcX; for (const m of st.matches) { const e = map[m.npcId] || (map[m.npcId] = { w: 0, n: 0 }); e.n++; if (m.result === 'win') e.w++ } } }
     summary[`${bracket}:${pol}`] = { clear: +(clear / N).toFixed(3), avgCredits: +(credits / N).toFixed(2) }
   }
+  { let cp = 0, cm = 0; const fullP = (pol, br, w) => { const r = T.newTourney({ week: `sim-${w}`, bracket: br, style: 'offensive', tr: {}, passives: ['ironskin', 'secondwind'] }); return r }
+    for (let w = 0; w < N; w++) { const st = tourneyP('tell', 'challenger', w, ['ironskin', 'secondwind']); if (st.wins === 4) cp++; const st2 = tourneyP('tell', 'master', w, ['ironskin', 'secondwind']); if (st2.wins === 4) cm++ }
+    summary['challenger:tell:passives'] = { clear: +(cp / N).toFixed(3) }; summary['master:tell:passives'] = { clear: +(cm / N).toFixed(3) }; void fullP }
   const g5 = { offensive: 5, defensive: 5, counter: 5, technical: 5 }; let c5 = 0; for (let w = 0; w < N; w++) if (tourney('skilled', 'challenger', w, g5).wins === 4) c5++
   summary['challenger:skilled:fullTracks'] = { clear: +(c5 / N).toFixed(3) }
   console.log('sim', JSON.stringify(summary), JSON.stringify(Object.fromEntries(Object.entries(perNpc).map(([k, v]) => [k, +(v.w / v.n).toFixed(2)]))), `${((Date.now() - t0) / 1000).toFixed(0)}s`)
@@ -89,6 +101,7 @@ try {
   ok(Object.values(perNpcX).every((v) => v.w / v.n > 0.5), `Master: every NPC is beatable by strong play (${JSON.stringify(perNpcX)})`)
   ok(summary['master:skilled'].clear < 1 && summary['grand:skilled'].clear < 1, 'even expert play is not guaranteed on Master/Grandmaster')
   ok(summary['challenger:skilled:fullTracks'].clear >= summary['challenger:skilled'].clear, 'upgrades help')
+  ok(summary['challenger:tell:passives'].clear >= summary['challenger:tell'].clear && summary['master:tell:passives'].clear < 0.6, `passives help without trivialising Master (${summary['challenger:tell:passives'].clear} / ${summary['master:tell:passives'].clear})`)
   if (!process.env.NOWRITE) writeFileSync('docs/activities-v3/sim-tourney.json', JSON.stringify({ method: `${N} seeded tournaments per bracket × policy; random = novice (uniform legal), tell = skilled (best reply to the shown tell, stamina-aware), skilled = expert upper bound (one-ply expected value over what the bracket shows)`, summary, perNpcMasterTell: perNpc, perNpcMasterExpert: perNpcX }, null, 1))
 } finally { await s.close() }
 console.log(`check-act-tourney: ${n - fails}/${n}`)

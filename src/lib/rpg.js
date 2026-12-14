@@ -52,7 +52,7 @@ import * as GB from './activities/board'
 import * as CPV from './activities/cardpuzzle'
 import * as MV from './activities/tycoon'
 import { daysBetween as campDaysBetween } from './campaigns'
-import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf } from './activities/progress'
+import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf, levelOf as actLevel } from './activities/progress'
 import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
@@ -2170,10 +2170,11 @@ export function useRpg() {
   const TN = (f) => ACT(f).runs?.tourney || null
   const tnSave = (f, tn, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), tourney: tn } } })
   const tnDay = (tn) => campDaysBetween(tn.startDay, todayBkk())
-  const tourneyV3Start = (bracket = 'beginner', style = 'offensive') => {
+  const tourneyV3Start = (bracket = 'beginner', style = 'offensive', passives = []) => {
     const f = F(), per = weekKey()
     if (TN(f) || f.camps?.tourney || f.campLast?.tourney === per || !TV.BRACKETS[bracket] || !TV.STYLES[style]) return null
-    const run = TV.newTourney({ week: per, bracket, style, tr: actProg(ACT(f), 'tourney').tracks })
+    const prog = actProg(ACT(f), 'tourney'), slots = TV.passiveSlots(actLevel(prog.xp))
+    const run = TV.newTourney({ week: per, bracket, style, tr: prog.tracks, passives: (passives || []).slice(0, slots) })
     tnSave(f, { run, actions: [], startDay: todayBkk(), period: per, id: `tourney_${per}` }, { campLast: { ...(f.campLast || {}), tourney: per } }); sfx('click'); return run
   }
   const tourneyV3Move = (m) => {
@@ -2331,14 +2332,19 @@ export function useRpg() {
     return g
   }
   const pay0 = (fiat, farm, text) => pay(fiat, 0, { icon: '🏪', text }, { farm })
+  /** k = one item key with qty, or a list [{ k, qty }] of up to 3 kinds of the buyer's tag (multi-item deal) */
   const merchV3Start = (i, k, qty) => {
     const f = F(), today = todayBkk(); if (MR(f) || f.merchant?.negoDay === today) return null
     const m = MV.marketOf(today), b = m.buyers[i]; if (!b) return null
-    const tag = mTag(k), n = Math.floor(qty); if (tag !== b.tag || n < 1 || n > MV.BUYERS[b.id].cap || (f.bag?.[k] || 0) < n) return null
+    const list = (Array.isArray(k) ? k : [{ k, qty }]).map((x) => ({ k: x.k, qty: Math.floor(x.qty) })).filter((x) => x.k && x.qty > 0)
+    if (!list.length || list.length > MV.MAX_LINES || new Set(list.map((x) => x.k)).size !== list.length) return null
+    const total = list.reduce((a, x) => a + x.qty, 0)
+    if (total > MV.BUYERS[b.id].cap || list.some((x) => mTag(x.k) !== b.tag || (f.bag?.[x.k] || 0) < x.qty)) return null
     const prog = actProg(ACT(f), 'merchant'), rel = prog.masteryByContent?.[b.id] || 0
-    const deal = MV.startDeal({ buyer: b.id, B: mB(f, k), qty: n, demand: m.demand[tag], tr: prog.tracks, rel })
-    const bag = { ...f.bag, [k]: f.bag[k] - n }; if (!bag[k]) delete bag[k]
-    mSave(f, { deal, k, day: today, tr: { ...(prog.tracks || {}) } }, { bag, merchant: { ...(f.merchant || {}), negoDay: today } }); sfx('click'); return deal
+    const lines = list.map((x) => ({ ...x, B: mB(f, x.k) }))
+    const deal = MV.startDeal({ buyer: b.id, demand: m.demand[b.tag], tr: prog.tracks, rel, lines })
+    const bag = { ...f.bag }; for (const x of list) { bag[x.k] -= x.qty; if (!bag[x.k]) delete bag[x.k] }
+    mSave(f, { deal, k: list[0].k, lines: list, day: today, tr: { ...(prog.tracks || {}) } }, { bag, merchant: { ...(f.merchant || {}), negoDay: today } }); sfx('click'); return deal
   }
   const merchV3Act = (action, ask) => {
     const f = F(), x = MR(f); if (!x) return null
@@ -2352,10 +2358,10 @@ export function useRpg() {
     const f = F(), x = MR(f); if (!x) return null
     const runs = { ...(ACT(f).runs || {}) }; delete runs.merchant
     const d = x.deal, ok = confirm && d.status === 'accepted' && x.day === todayBkk()
-    if (!ok) { const bag = { ...f.bag, [x.k]: (f.bag?.[x.k] || 0) + d.qty }; saveFarm({ ...f, bag, act: { ...ACT(f), runs } }); sfx('click'); return { sold: false, returned: d.qty } }
+    if (!ok) { const bag = { ...f.bag }; for (const ln of x.lines || [{ k: x.k, qty: d.qty }]) bag[ln.k] = (bag[ln.k] || 0) + ln.qty; saveFarm({ ...f, bag, act: { ...ACT(f), runs } }); sfx('click'); return { sold: false, returned: d.qty } }
     const q = MV.capPayout(d.ask, Math.floor(d.base), mPrem(f)), pr = actProg(ACT(f), 'merchant')
     const f2 = { ...f, act: { ...ACT(f), runs, progress: { ...(ACT(f).progress || {}), merchant: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [d.buyer]: (pr.masteryByContent?.[d.buyer] || 0) + 1 }, best: { ...(pr.best || {}), sales: (pr.best?.sales || 0) + 1, top: Math.max(pr.best?.top || 0, q.pay) } } } } }
-    const g = mPayout(f2, q.pay, q.premium, `ต่อรองขาย${itemName(x.k)} ${d.qty} ชิ้นให้${MV.BUYERS[d.buyer].th}`, { key: 'deal' })
+    const g = mPayout(f2, q.pay, q.premium, `ต่อรองขาย${(x.lines || [{ k: x.k, qty: d.qty }]).map((ln) => `${itemName(ln.k)} ${ln.qty}`).join(' + ')} ชิ้นให้${MV.BUYERS[d.buyer].th}`, { key: 'deal' })
     sfx('levelup'); return { sold: true, ...q, qty: d.qty, k: x.k, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
   /** Lv10 shop: slots [{ k, qty, mode }] settle at once; unsold pieces return; one settlement a Bangkok day */

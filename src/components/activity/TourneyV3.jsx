@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as TV from '../../lib/activities/tourney'
-import { progOf } from '../../lib/activities/progress'
+import { progOf, levelOf } from '../../lib/activities/progress'
 import { daysBetween } from '../../lib/campaigns'
 import { weekKey } from '../../lib/town'
 import { todayBkk } from '../../lib/bkkDate'
@@ -25,7 +25,8 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
   const f = rpg.farm || {}, tn = f.act?.runs?.tourney || null, wk = weekKey()
   const prog = progOf(f.act || {}, 'tourney'), wkp = f.act?.week?.tourney?.wk === wk ? f.act.week.tourney : { xp: 0, tk: 0 }
   const usedWeek = f.campLast?.tourney === wk && !tn, v1 = !!f.camps?.tourney
-  const [bracket, setBracket] = useState('beginner'), [style, setStyle] = useState('offensive')
+  const [bracket, setBracket] = useState('beginner'), [style, setStyle] = useState('offensive'), [pas, setPas] = useState([])
+  const pSlots = TV.passiveSlots(levelOf(prog.xp))
   const run = tn?.run || TV.newTourney({ week: wk, bracket, style, tr: prog.tracks })
   const today = tn ? daysBetween(tn.startDay, todayBkk()) : 0
   const st = tn ? TV.state(run, tn.actions, today) : null
@@ -65,7 +66,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
   const claim = () => { const r = rpg.tourneyV3Claim(); if (r) setRes({ claim: r }) }
   const keys = {
     ...Object.fromEntries([...TV.BASIC, ...TV.EXTRA].map((m, i) => [KEYS[i], () => { if (!cur || anim) return; if (!P.moves.includes(m)) return; if (TV.EXTRA.includes(m)) setExtra(true); else setExtra(false); setSel(m) }])),
-    Enter: () => (anim ? skip() : !tn ? rpg.tourneyV3Start(bracket, style) : cur ? confirm() : st?.over ? claim() : null),
+    Enter: () => (anim ? skip() : !tn ? rpg.tourneyV3Start(bracket, style, pas) : cur ? confirm() : st?.over ? claim() : null),
     Space: () => skip(),
   }
 
@@ -105,8 +106,10 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
     <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="รุ่น">{Object.entries(TV.BRACKETS).map(([k, B]) => <button key={k} type="button" role="radio" aria-checked={bracket === k} className={`px-tab !flex-col !items-start min-h-[48px] ${bracket === k ? 'on' : ''}`} onClick={() => setBracket(k)} data-testid={`tn-br-${k}`}><b className="text-[13px]">{B.th}</b><span className="text-[10px]">{B.reveal === 'exact' ? 'เห็นท่าคู่แข่งตรง ๆ' : B.reveal === 'group' ? 'เห็นกลุ่มท่า' : 'เห็นโอกาสแต่ละกลุ่ม'}</span></button>)}</div>
     <b className="text-[13px]">สไตล์ของคุณ (ล็อกทั้งศึก)</b>
     <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="สไตล์">{Object.entries(TV.STYLES).map(([k, S]) => <button key={k} type="button" role="radio" aria-checked={style === k} className={`px-tab !flex-col !items-start min-h-[48px] ${style === k ? 'on' : ''}`} onClick={() => setStyle(k)} data-testid={`tn-st-${k}`}><b className="text-[13px]">{S.th}</b><span className="text-[10px]">{S.what}</span></button>)}</div>
+    <b className="text-[13px]">ท่าติดตัว ({pas.length}/{pSlots}) {pSlots === 0 ? '· ปลดช่องแรกที่ความชำนาญ Lv10' : pSlots === 1 ? '· ช่องที่สองที่ Lv20' : ''}</b>
+    <div className="grid grid-cols-2 gap-1" data-testid="tn-passives">{TV.PASSIVE_IDS.map((id) => { const P2 = TV.PASSIVES[id], on = pas.includes(id); return <button key={id} type="button" disabled={!pSlots} aria-pressed={on} className={`px-tab !flex-col !items-start min-h-[48px] ${on ? 'on' : ''}`} onClick={() => setPas(on ? pas.filter((x) => x !== id) : [...pas, id].slice(-pSlots))} data-testid={`tn-p-${id}`}><b className="text-[12px]">{P2.icon} {P2.th}</b><span className="text-[10px]">{P2.what}</span></button> })}</div>
     <div className="text-[12px]" data-testid="tn-roster">คู่แข่งสัปดาห์นี้: {run.roster.map((id) => TV.NPCS[id].th).join(' → ')}</div></div>
-  const opp = (cur || lastM) && N && <div className="px-inner p-2 text-[12px]" data-testid="tn-opp"><b className="text-[14px]">{N.th}</b> · นิสัย “{N.tell}” · {N.perk}{run.bracket === 'beginner' && N.role ? ' (รุ่นมือใหม่ไม่ใช้ความสามารถพิเศษ)' : ''}
+  const opp = (cur || lastM) && N && <div className="px-inner p-2 text-[12px]" data-testid="tn-opp">{run.passives?.length > 0 && <div className="mb-0.5">ท่าติดตัวของคุณ: {run.passives.map((id) => `${TV.PASSIVES[id].icon} ${TV.PASSIVES[id].th}`).join(' · ')}</div>}<b className="text-[14px]">{N.th}</b> · นิสัย “{N.tell}” · {N.perk}{run.bracket === 'beginner' && N.role ? ' (รุ่นมือใหม่ไม่ใช้ความสามารถพิเศษ)' : ''}
     {show.hist.length > 0 && <div className="mt-0.5 text-slate-700">ล่าสุด: {show.hist.slice(-3).map((h) => `${TV.MOVES[h.me].th}/${TV.MOVES[h.npc].th}`).join(' · ')}</div>}</div>
   const bracketBar = st && <div className="flex gap-1" data-testid="tn-bracket">{run.roster.map((id, k) => { const m = st.matches[k]; return <span key={k} className={`flex-1 rounded border-2 px-1 py-0.5 text-[11px] text-center ${m?.over ? (m.result === 'win' ? 'bg-emerald-100 border-emerald-600' : m.result === 'draw' ? 'bg-amber-100 border-amber-600' : 'bg-rose-100 border-rose-600') : k === today ? 'border-amber-500 bg-white' : 'border-slate-300 bg-slate-50 text-slate-500'}`}>{k + 1}. {TV.NPCS[id].th}{m?.over ? ` ${m.result === 'win' ? '✔' : m.result === 'draw' ? '½' : '✕'}` : ''}</span> })}</div>
   const grid = cur && <div className="space-y-1">
@@ -117,7 +120,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
         <span className="text-[10px] leading-tight">{w || e || M.what}</span></button> })}</div></div>
   const doneToday = st && !cur && !st.over && <div className="px-inner p-2 text-[13px]" data-testid="tn-wait">แมตช์วันนี้จบแล้ว ({lastM?.result === 'win' ? 'ชนะ' : lastM?.result === 'draw' ? 'เสมอ ผ่านเข้ารอบ' : 'แพ้'}) · แมตช์ถัดไปเปิดพรุ่งนี้</div>
   const panel = <div className="space-y-2 text-[14px]">{startBox}{bracketBar}{opp}{doneToday}{st?.over && <div className="px-inner p-2 text-[13px] font-bold" data-testid="tn-over">ศึกจบแล้ว: ชนะ {st.wins} เสมอ {st.draws}</div>}{grid}</div>
-  const primary = !tn ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีศึกแบบเดิมค้างอยู่' : 'สัปดาห์นี้แข่งแล้ว'} onClick={() => rpg.tourneyV3Start(bracket, style)} kbd="Enter" testid="tn-start">🏟️ ลงแข่ง</ActBtn>
+  const primary = !tn ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีศึกแบบเดิมค้างอยู่' : 'สัปดาห์นี้แข่งแล้ว'} onClick={() => rpg.tourneyV3Start(bracket, style, pas)} kbd="Enter" testid="tn-start">🏟️ ลงแข่ง</ActBtn>
     : anim ? <ActBtn size="lg" onClick={skip} kbd="Space" testid="tn-skip">ข้ามแอนิเมชัน</ActBtn>
     : cur ? <ActBtn primary size="lg" disabled={!sel} why="เลือกท่าก่อน" onClick={confirm} kbd="Enter" testid="tn-go">{sel ? `ยืนยัน: ${TV.MOVES[sel].th}` : 'เลือกท่า'}</ActBtn>
     : st?.over ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="tn-claim">🏆 สรุปศึกและรับรางวัล</ActBtn> : null

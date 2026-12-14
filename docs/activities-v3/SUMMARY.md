@@ -35,6 +35,5 @@ It also has its own checks (`tests/check-act-*.mjs`, in CI) and a play-through s
 
 ## Not done / backlog
 
-- Arena player passive slots (mastery 10/20) are deferred to the content backlog (decision #27).
-- Multi-item negotiation stays out of the first release (spec §13).
+- Arena player passives (slots at mastery 10/20) and multi-item negotiation were added on 15 Dec 2026 (decisions #43–44), so no spec item is deferred.
 - The art is a playable fallback everywhere; per-game gaps are listed in `ASSETS.md`.
