@@ -1,0 +1,733 @@
+{
+ "method": "month sim, 30 raid days, policies greedy (best damage today) and strategic (top-12 today × best tomorrow); base = baseOf at power ratio .6/1/1.6",
+ "summary": {
+  "midStarterStrategicMedianDays": 17,
+  "midFullStrategicMedianDays": 10,
+  "highFullMinDays": 7,
+  "lowStarterGreedyCleared": 0,
+  "lowStarterStrategicCleared": 9,
+  "highFullMedianDays": 7
+ },
+ "report": {
+  "iron:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 6.1,
+   "pct": 93
+  },
+  "iron:low:g0:strategic": {
+   "cleared": true,
+   "days": 28,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:low:g5:greedy": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:low:g5:strategic": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:mid:g0:greedy": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:mid:g0:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:mid:g5:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:high:g0:greedy": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "iron:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 4.1,
+   "pct": 95
+  },
+  "arcane:low:g0:strategic": {
+   "cleared": true,
+   "days": 28,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:low:g5:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:mid:g0:greedy": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:mid:g0:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "arcane:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 4.4,
+   "pct": 95
+  },
+  "beast:low:g0:strategic": {
+   "cleared": true,
+   "days": 27,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:low:g5:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:mid:g0:greedy": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:mid:g0:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "beast:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 1.1,
+   "pct": 98
+  },
+  "summoner:low:g0:strategic": {
+   "cleared": true,
+   "days": 26,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:low:g5:greedy": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:low:g5:strategic": {
+   "cleared": true,
+   "days": 15,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:mid:g0:greedy": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:mid:g0:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:mid:g5:strategic": {
+   "cleared": true,
+   "days": 9,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "summoner:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 33.9,
+   "pct": 66
+  },
+  "regen:low:g0:strategic": {
+   "cleared": false,
+   "days": 30,
+   "hp": 14.2,
+   "pct": 85
+  },
+  "regen:low:g5:greedy": {
+   "cleared": true,
+   "days": 20,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:low:g5:strategic": {
+   "cleared": true,
+   "days": 20,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:mid:g0:greedy": {
+   "cleared": true,
+   "days": 22,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:mid:g0:strategic": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:mid:g5:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:mid:g5:strategic": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:high:g0:greedy": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "regen:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 21.5,
+   "pct": 78
+  },
+  "mirror:low:g0:strategic": {
+   "cleared": false,
+   "days": 30,
+   "hp": 2.1,
+   "pct": 97
+  },
+  "mirror:low:g5:greedy": {
+   "cleared": true,
+   "days": 21,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:low:g5:strategic": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:mid:g0:greedy": {
+   "cleared": true,
+   "days": 23,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:mid:g0:strategic": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:mid:g5:greedy": {
+   "cleared": true,
+   "days": 13,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:mid:g5:strategic": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:high:g0:greedy": {
+   "cleared": true,
+   "days": 14,
+   "hp": 0,
+   "pct": 100
+  },
+  "mirror:high:g5:greedy": {
+   "cleared": true,
+   "days": 8,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 11,
+   "pct": 89
+  },
+  "frost:low:g0:strategic": {
+   "cleared": true,
+   "days": 27,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:low:g5:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:mid:g0:greedy": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:mid:g0:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:high:g0:greedy": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "frost:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 4.5,
+   "pct": 95
+  },
+  "thunder:low:g0:strategic": {
+   "cleared": true,
+   "days": 27,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:low:g5:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:mid:g0:greedy": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:mid:g0:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "thunder:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 15.4,
+   "pct": 84
+  },
+  "hydra:low:g0:strategic": {
+   "cleared": false,
+   "days": 30,
+   "hp": 1.2,
+   "pct": 98
+  },
+  "hydra:low:g5:greedy": {
+   "cleared": true,
+   "days": 20,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:low:g5:strategic": {
+   "cleared": true,
+   "days": 19,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:mid:g0:greedy": {
+   "cleared": true,
+   "days": 20,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:mid:g0:strategic": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:mid:g5:greedy": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:mid:g5:strategic": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:high:g0:greedy": {
+   "cleared": true,
+   "days": 12,
+   "hp": 0,
+   "pct": 100
+  },
+  "hydra:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 2.6,
+   "pct": 97
+  },
+  "phantom:low:g0:strategic": {
+   "cleared": true,
+   "days": 27,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:low:g5:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:mid:g0:greedy": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:mid:g0:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "phantom:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 3.4,
+   "pct": 96
+  },
+  "time:low:g0:strategic": {
+   "cleared": true,
+   "days": 26,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:low:g5:strategic": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:mid:g0:greedy": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:mid:g0:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "time:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:low:g0:greedy": {
+   "cleared": false,
+   "days": 30,
+   "hp": 0.6,
+   "pct": 99
+  },
+  "chaos:low:g0:strategic": {
+   "cleared": true,
+   "days": 26,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:low:g5:greedy": {
+   "cleared": true,
+   "days": 17,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:low:g5:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:mid:g0:greedy": {
+   "cleared": true,
+   "days": 18,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:mid:g0:strategic": {
+   "cleared": true,
+   "days": 16,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:mid:g5:greedy": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:mid:g5:strategic": {
+   "cleared": true,
+   "days": 10,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:high:g0:greedy": {
+   "cleared": true,
+   "days": 11,
+   "hp": 0,
+   "pct": 100
+  },
+  "chaos:high:g5:greedy": {
+   "cleared": true,
+   "days": 7,
+   "hp": 0,
+   "pct": 100
+  }
+ }
+}

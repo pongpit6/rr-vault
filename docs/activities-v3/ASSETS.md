@@ -48,3 +48,11 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Builds on lanes | Emoji 🧱🪤🗼⛺ | Wall ×2 levels, trap, tower, medic tent props (1 grid) |
 | Enemy groups | Real monsters of an open map + S/W/B/F/C/E badge | — (kept on purpose) |
 | Clash FX | CSS pop + Actor `atk` frame | Arrow/spell/ward projectile sprites (1 grid) |
+
+## boss (Phase 3)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Arena | `bt_1..4` battle backdrops by the boss map tier, phase tint by CSS | — |
+| Boss + party | Real boss sprite of an open map, party idle/atk frames | — |
+| Stance icons / intent bubble | Emoji 🛡️😡🔮👥💚 | 5 stance icons for the atlas (1 grid) |
+| Break shatter, mark, poison FX | CSS pop | Break shatter ring, mark reticle, poison bubbles (1 grid) |

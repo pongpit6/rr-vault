@@ -65,7 +65,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
         <div className={`absolute left-1/2 bottom-[60%] -translate-x-1/2 z-10 leading-none ${fx && !pref.reduced ? 'fx-pop' : ''}`} style={{ fontSize: 'clamp(30px, 8vmin, 56px)', filter: `${STAGE_FX[stage]} drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 ${Math.round(heatGlow * 14)}px rgba(249,115,22,${heatGlow.toFixed(2)}))` }} data-testid="craft-piece" data-stage={stage}>{PIECE[O.id]}</div>
         <div className="absolute left-[92%] bottom-[4%] text-[clamp(24px,6vmin,44px)]" title="เตา">{st.H >= 3 ? '🔥' : st.H >= 1 ? '🕯️' : '🪨'}</div>
       </div>
-      {fx && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[24px] font-black text-white fx-pop whitespace-nowrap" style={{ textShadow: '2px 2px 0 #000' }}>{CV.CMD_ICON[fx.cmd]} {fx.tm === 'perfect' ? 'เพอร์เฟกต์!' : F.alias[fx.cmd]}</div>}
+      {fx && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[24px] font-black text-white whitespace-nowrap" style={{ textShadow: '2px 2px 0 #000' }}><span className="act-float">{CV.CMD_ICON[fx.cmd]} {fx.tm === 'perfect' ? 'เพอร์เฟกต์!' : F.alias[fx.cmd]}</span></div>}
     </div>)
   const hud = <>
     <HudChip icon="📅" label="วัน" value={cr ? `${Math.min(d + 1, run.days)}/${run.days}` : `—/${run.days}`} testid="craft-day" />

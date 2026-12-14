@@ -127,7 +127,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
         <img src={`./sprites/bld_tower_${tier === 'master' ? 3 : tier === 'basic' ? 1 : 2}.png`} alt="" className={`w-[90%] max-w-[90px] ${anim?.step === 'hit' && anim.sub.lost ? 'gb-hit' : ''}`} style={{ imageRendering: 'pixelated' }} />
       </div>
       <div className="flex-1 flex flex-col">{[0, 1, 2].map(laneRow)}</div>
-      {anim?.step === 'sum' && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/75 text-white rounded-lg px-3 py-2 text-[15px] font-bold fx-pop z-20" data-testid="sg-sum">คลื่น {anim.sub.day + 1}.{anim.sub.s + 1}: {anim.sub.lost ? `เมืองเสีย ${anim.sub.lost}` : 'กันได้หมด!'}</div>}
+      {anim?.step === 'sum' && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/75 text-white rounded-lg px-3 py-2 text-[15px] font-bold z-20" data-testid="sg-sum"><span className="act-float">คลื่น {anim.sub.day + 1}.{anim.sub.s + 1}: {anim.sub.lost ? `เมืองเสีย ${anim.sub.lost}` : 'กันได้หมด!'}</span></div>}
     </div>)
   const hud = <>
     <HudChip icon="🏰" label="เมือง" value={`${town}/${st.max}`} tone={town <= st.max * 0.5 ? 'bad' : town < st.max * 0.8 ? 'warn' : 'good'} testid="sg-hp" />

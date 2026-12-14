@@ -263,7 +263,10 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @keyframes lunge { 50% { transform: translateX(18px); } }
 .shake { animation: shake .4s steps(4); }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-@media (prefers-reduced-motion: reduce) { .walk-in, .lunge, .shake, .fx-pop { animation: none; } }
+/* activity V3 floating labels: stay readable for most of their life; the wrapper owns position so transforms never clash */
+.act-float { display: inline-block; animation: actFloat .9s ease-out both; }
+@keyframes actFloat { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 18% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .walk-in, .lunge, .shake, .fx-pop, .act-float { animation: none; } }
 
 /* Crystal Duel table animations */
 @keyframes duelDraw { from { transform: translate(var(--dx), var(--dy)) scale(.6) rotate(-8deg); opacity: .4 } to { transform: none; opacity: 1 } }
