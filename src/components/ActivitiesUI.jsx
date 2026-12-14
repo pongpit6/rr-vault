@@ -169,7 +169,9 @@ const DuelPage = (p) => <Suspense fallback={<div className="text-[12px] text-sla
 import { HerbGarden, FishPond } from './HerbFishUI'
 const GardenPage = HerbGarden
 
-export function ActivitiesHub({ rpg }) {
+/** กิจกรรม tab groups (gameRoutes.js play.<sub>) */
+export const PLAY_GROUPS = { weekly: ['siege', 'boss', 'trail', 'tourney', 'craft'], games: ['duel', 'cp', 'fish'], jobs: ['board', 'garden', 'merchant', 'shop'] }
+export function ActivitiesHub({ rpg, group = 'all' }) {
   const [open, setOpen] = useState(null)
   const f = rpg.farm || {}, w = rpg.weekly || {}
   const landLv = rpg.town?.landLv || 1
@@ -193,7 +195,7 @@ export function ActivitiesHub({ rpg }) {
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="minigames">
       <div className="col-span-2"><TicketBar rpg={rpg} /></div>
-      {G.map((x) => (
+      {G.filter((x) => !PLAY_GROUPS[group] || PLAY_GROUPS[group].includes(x.id)).map((x) => (
         <button key={x.id} type="button" onClick={() => setOpen(x.id)} data-testid={`game-tile-${x.id}`} className="px-card p-0 overflow-hidden text-left active:scale-[.98] transition">
           <Stage bg={x.bg} sky={x.sky} h={84} dark={x.dark}>
             <div className="absolute inset-x-0 bottom-1 flex items-end justify-around">{x.actors.map(([who, sz, face], i) => <Actor key={i} who={who} size={sz} face={face || 'right'} />)}</div>
@@ -460,7 +462,7 @@ export function ScoutScene({ rpg }) {
           <button key={id} type="button" aria-pressed={pair.includes(id)} onClick={() => toggle(id)} data-testid={`scout-pet-${id}`}
             className={`px-inner p-1 flex flex-col items-center text-[9px] leading-tight ${pair.includes(id) ? '!border-emerald-500 bg-emerald-50' : ''}`}>
             <Actor who={id} size={30} /><b className="truncate w-full text-center">{petName(id)}</b><span>{OB_IC[PET_TALENT[id]]} {OBSTACLE[PET_TALENT[id]]}</span></button>))}</div>
-        {owned.length < 2 && <div className="text-[11px] text-amber-700">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ ตลาด → ร้านค้า)</div>}
+        {owned.length < 2 && <div className="text-[11px] text-amber-700">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ ตลาดและเมือง → ร้านค้า)</div>}
         <button className={`px-btn w-full justify-center !py-1.5 text-[12px] ${pair.length === need ? 'ready' : ''}`} disabled={pair.length !== need || step >= 0} onClick={go} data-testid="scout-go">🐾 ออกสำรวจ{res ? ` (คาดว่าผ่าน ${res.n}/4)` : ''}</button>
       </>}
     </div>

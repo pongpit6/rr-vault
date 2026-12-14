@@ -118,6 +118,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const cast = CAST_ORDER.find((id) => (e.skills || []).includes(id) && members.includes(skillOf(id).member))
       s.nf = (s.nf || 0) + 1
       s.cur = { ...e, par: parallel.length ? parallel[s.nf % parallel.length] : null, unison: (e.skills || []).includes('unison') && parallel.length > 1, shadow: shadows.length && Math.random() < 0.35 ? Math.floor(Math.random() * shadows.length) : -1, t: 0, dur: cast ? 2200 : s.queue.length > 2 ? 650 : 1100, who: cast ? skillOf(cast).member : members[Math.floor(Math.random() * members.length)] || 'knight', cast, dmg: 0, hitDone: false }
+      if (s.monId === null) s.spawn = now // the board was empty after a kill: the next monster walks in
       s.monId = e.mon; s.bg = e.map || s.bg
       P.current.onMon?.(e.mon)
     }
@@ -254,14 +255,15 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     }
 
     // monster
-    const mon = MON_BY_ID[s.monId] || MON_BY_ID[idleMon]
+    // after a kill the spot stays empty until the next fight (s.monId === null); before any fight show the idle monster
+    const mon = s.monId === null ? null : MON_BY_ID[s.monId] || MON_BY_ID[idleMon]
     if (mon) {
       // PixelLab idle animation (8-frame strip) when it exists, else the still; a glowing night monster has its own art
       const g8 = Math.floor(now / 140) % 8, gl = c ? c.glow : mapId === 'core' // everything in the crystal core glows
       const im = (gl && (frame(`mon_${mon.id}_glow_anim`, g8) || still(`mon_${mon.id}_glow`))) || frame(`mon_${mon.id}_anim`, g8) || still(`mon_${mon.id}`)
       const h = MON_H[mon.kind] || 64
       let x = W - h - 14, y = GY - h + (Math.floor(now / 400) % 2), alpha = 1, mode = false
-      if (!c && s.spawn && now - s.spawn < 450) { const a = (now - s.spawn) / 450; x += (1 - a) * 140; alpha = a }
+      if (s.spawn && now - s.spawn < 450) { const a = (now - s.spawn) / 450; x += (1 - a) * 140; alpha = a }
       if (c) {
         if (k > 0.5 && k < 0.7) { x += Math.round(Math.sin(now / 25) * 4); mode = true } // hit shake + flash
         if (c.win && k > 0.75) alpha = Math.max(0, 1 - (k - 0.75) / 0.2) // falls
@@ -332,7 +334,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
     drawDmg(g, s.dmg, dt)
-    if (c && c.t >= c.dur) { s.cur = null; if (c.win) s.spawn = now } // a fresh monster walks in
+    if (c && c.t >= c.dur) { s.cur = null; if (c.win) { s.monId = null; s.spawn = 0 } } // the beaten monster is gone; the next one walks in when its fight starts
   }
 
   const map = MAP_BY_ID[mapId]

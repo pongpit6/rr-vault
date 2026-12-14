@@ -2,6 +2,8 @@ import { requestPct, merchantLv } from '../lib/merchant'
 import { useStore } from '../store'
 import { POLICIES, ROUTE_XP } from '../lib/weekly'
 import { MAP_BY_ID, itemName } from '../lib/farm'
+import ItemIcon from './ItemIcon'
+import { DropHint, openItem } from './FarmKit'
 import { V2_CAP } from '../lib/services'
 import { catOf } from '../lib/gameLedger'
 
@@ -31,15 +33,19 @@ export function RequestsCard({ rpg }) {
   const f = rpg.farm || {}, rp = 1 + requestPct(merchantLv(f.merchant?.xp)) / 100, list = (rpg.weekly?.requests || []).map((rq) => ({ ...rq, fiat: Math.round(rq.fiat * rp) }))
   return (
     <section className="px-card p-3" data-testid="merchant-requests">
-      <div className="font-semibold text-sm">🛒 คำขอพ่อค้าประจำสัปดาห์ <span className="text-[11px] font-normal text-slate-500">ส่งครบจำนวนได้ราคาขาย +20% และของหายาก 1 ชิ้น · ส่งได้ครั้งเดียวต่อคำขอ</span></div>
+      <div className="font-semibold text-sm flex items-center gap-1">🛒 คำขอพ่อค้าประจำสัปดาห์ <span className="ml-auto text-[11px] font-normal text-slate-600" title="ส่งครบจำนวนได้ราคาขาย +20% และของหายาก 1 ชิ้น · ส่งได้ครั้งเดียวต่อคำขอ">+20% · 🎁 · 1 ครั้ง</span></div>
       <div className="space-y-1.5 mt-2">{list.map((rq) => {
         const have = f.bag?.[rq.k] || 0, done = !!f.requests?.[rq.id], ready = !done && have >= rq.qty
         return (
-          <div key={rq.id} className={`px-inner p-2 flex items-center gap-2 text-[12px] ${done ? 'bg-emerald-50' : ''}`} data-testid="request-row">
-            <span className="flex-1 min-w-0"><b>{itemName(rq.k)}</b> × {rq.qty} <span className="text-slate-500">(มี {have})</span>
-              <span className="block text-[10px] text-slate-600">ได้ {rq.fiat.toLocaleString()} FIAT + {Object.entries(rq.bonus).map(([k, v]) => `${itemName(k)} ${v}`).join(' ')}</span></span>
-            {done ? <span className="text-emerald-700 text-[11px]">ส่งแล้ว ✓</span>
-              : <button className={`px-btn !py-0.5 !px-2 text-[11px] ${ready ? 'ready' : ''}`} disabled={!ready} data-testid={`request-give-${rq.id}`}
+          <div key={rq.id} className={`px-inner p-2 flex items-center gap-2 text-[13px] ${done ? 'bg-emerald-50' : ''}`} data-testid="request-row">
+            <button type="button" onClick={() => openItem(rq.k)} className="shrink-0" title="แตะเพื่อดูว่าดรอปจากไหน"><ItemIcon k={rq.k} size={34} /></button>
+            <span className="flex-1 min-w-0">
+              <span className="flex items-center gap-1"><b className="truncate">{itemName(rq.k)}</b><span className="num text-slate-700 shrink-0">{Math.min(have, rq.qty)}/{rq.qty}</span></span>
+              <span className="block h-2 border border-slate-800 bg-white my-0.5"><span className="block h-full" style={{ width: `${Math.min(100, (have / rq.qty) * 100)}%`, background: done || ready ? '#10b981' : '#f59e0b' }} /></span>
+              <span className="flex items-center gap-1.5 flex-wrap"><span className="text-[11px] text-slate-700">💰{rq.fiat.toLocaleString()} {Object.entries(rq.bonus).map(([k, v]) => <span key={k} className="inline-flex items-center"><ItemIcon k={k} size={14} />{v}</span>)}</span>{!done && !ready && <DropHint k={rq.k} />}</span>
+            </span>
+            {done ? <span className="text-emerald-700 text-[12px] font-bold">ส่งแล้ว ✓</span>
+              : <button className={`px-btn !py-1 !px-2 text-[12px] ${ready ? 'ready' : ''}`} disabled={!ready} data-testid={`request-give-${rq.id}`}
                 onClick={() => showToast(rpg.fulfillRequest(rq.id) ? `ส่งของแล้ว ได้ ${rq.fiat} FIAT` : 'ของยังไม่ครบ')}>{ready ? 'ส่งของ' : `ขาด ${rq.qty - have}`}</button>}
           </div>)
       })}</div>
@@ -64,7 +70,7 @@ export function QuestHistory({ rpg }) {
   if (!log.length) return null
   return (
     <section className="px-card p-3" data-testid="quest-history">
-      <div className="font-semibold text-sm">🗂️ รางวัลที่รับแล้ว <span className="text-[11px] font-normal text-slate-500">ล่าสุด {log.length} รายการ · ดูทั้งหมดได้ที่ ภาพรวม → เศรษฐกิจ</span></div>
+      <div className="font-semibold text-sm">🗂️ รางวัลที่รับแล้ว <span className="text-[11px] font-normal text-slate-500">ล่าสุด {log.length} รายการ · ดูทั้งหมดได้ที่ ตลาดและเมือง → เศรษฐกิจ</span></div>
       <div className="mt-1.5 space-y-0.5">{log.map((e, i) => (
         <div key={e.id || i} className="flex items-center gap-2 text-[11px]"><span className="text-slate-400 shrink-0">{new Date(e.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span><span className="flex-1 truncate">{e.icon} {e.text}</span>{e.fiat ? <b className="num text-emerald-700">+{e.fiat}</b> : null}{e.gold ? <b className="num text-amber-700"> +{e.gold}G</b> : null}</div>))}</div>
     </section>

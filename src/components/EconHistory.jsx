@@ -11,7 +11,7 @@ const LIFE = [
 ]
 
 /**
- * ภาพรวม → เศรษฐกิจ → ประวัติ (Economy V2 step 1): where FIAT/GOLD came from and went, by month and category,
+ * ตลาดและเมือง → เศรษฐกิจ → ประวัติ (Economy V2 step 1): where FIAT/GOLD came from and went, by month and category,
  * plus earnings from real life (worked out from your records) and any shortfall (ติดค้าง).
  */
 export default function EconHistory({ rpg }) {

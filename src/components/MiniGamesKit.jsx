@@ -122,7 +122,7 @@ export function ScoutCard({ rpg }) {
       <div className="font-semibold text-sm">🐾 สัตว์เลี้ยงสำรวจเส้นทาง <span className="text-[11px] font-normal text-slate-500">สัปดาห์ละครั้ง · เลือก 2 ตัวที่มี · แต่ละตัวผ่านอุปสรรคตามความถนัดได้ {SCOUT_USES} ครั้ง · ผ่านแต่ละจุดได้วัสดุ {SCOUT_PER} · ผ่านครบได้ {rewardText(SCOUT_ALL)}</span></div>
       <div className="flex flex-wrap gap-1 mt-2 text-[11px]">{tr.obs.map((o, i) => <span key={i} className={`px-1.5 py-0.5 border ${prev ? (prev.cleared[i] ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-300') : 'border-slate-200'}`}>{i + 1}. {OBSTACLE[o]}</span>)}</div>
       {done ? <div className="text-[12px] text-emerald-700 mt-2">สัปดาห์นี้ส่ง{f.scout.pair.map(petName).join(' กับ ')}ไปแล้ว ผ่าน {f.scout.n}/4 จุด ได้ {rewardText(f.scout.haul) || 'ไม่มีของ'}</div> : <>
-        {owned.length < 2 && <div className="text-[11px] text-amber-700 mt-1">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ตลาด → ร้านค้า จะได้ผ่านอุปสรรคได้หลายแบบ)</div>}
+        {owned.length < 2 && <div className="text-[11px] text-amber-700 mt-1">มีสัตว์เลี้ยงตัวเดียว ไปสำรวจคนเดียวได้ (ซื้อเพิ่มที่ตลาดและเมือง → ร้านค้า จะได้ผ่านอุปสรรคได้หลายแบบ)</div>}
         <div className="grid grid-cols-2 gap-1.5 mt-2">{owned.map((id) => (
           <button key={id} type="button" aria-pressed={pair.includes(id)} onClick={() => toggle(id)} data-testid={`scout-pet-${id}`}
             className={`px-inner p-1.5 flex items-center gap-1.5 text-[11px] text-left ${pair.includes(id) ? 'ring-2 ring-emerald-500' : ''}`}>
