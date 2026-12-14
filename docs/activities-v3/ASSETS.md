@@ -56,3 +56,10 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Boss + party | Real boss sprite of an open map, party idle/atk frames | — |
 | Stance icons / intent bubble | Emoji 🛡️😡🔮👥💚 | 5 stance icons for the atlas (1 grid) |
 | Break shatter, mark, poison FX | CSS pop | Break shatter ring, mark reticle, poison bubbles (1 grid) |
+
+## tourney (Phase 3)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Arena | `bt_1` town battle backdrop | Town arena with stands/flags (1 backdrop) |
+| 6 new NPCs | assassin `npc_guild` (hue), priest `healer`, archer `ranger`, wanderer `hero2` (sepia), ice mage `mage`, dark knight `hero4` (dark filter) | 6 NPC sprites with idle/attack (≈6 gens + animate) |
+| Move FX | CSS pose shift + floating numbers | Quick slash, heavy arc, guard shield, dodge blur, counter flash, focus glow, ultimate rune (1 grid) |

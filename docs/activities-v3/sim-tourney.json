@@ -1,0 +1,156 @@
+{
+ "method": "600 seeded tournaments per bracket × policy; random = novice (uniform legal), tell = skilled (best reply to the shown tell, stamina-aware), skilled = expert upper bound (one-ply expected value over what the bracket shows)",
+ "summary": {
+  "beginner:random": {
+   "clear": 0.107,
+   "avgCredits": 1.21
+  },
+  "beginner:tell": {
+   "clear": 1,
+   "avgCredits": 4
+  },
+  "beginner:skilled": {
+   "clear": 1,
+   "avgCredits": 4
+  },
+  "challenger:random": {
+   "clear": 0.128,
+   "avgCredits": 1.29
+  },
+  "challenger:tell": {
+   "clear": 0.575,
+   "avgCredits": 2.73
+  },
+  "challenger:skilled": {
+   "clear": 1,
+   "avgCredits": 4
+  },
+  "master:random": {
+   "clear": 0.155,
+   "avgCredits": 1.45
+  },
+  "master:tell": {
+   "clear": 0.063,
+   "avgCredits": 0.89
+  },
+  "master:skilled": {
+   "clear": 0.912,
+   "avgCredits": 3.78
+  },
+  "grand:random": {
+   "clear": 0.223,
+   "avgCredits": 1.71
+  },
+  "grand:tell": {
+   "clear": 0.098,
+   "avgCredits": 1.17
+  },
+  "grand:skilled": {
+   "clear": 0.928,
+   "avgCredits": 3.83
+  },
+  "challenger:skilled:fullTracks": {
+   "clear": 1
+  }
+ },
+ "perNpcMasterTell": {
+  "bard": {
+   "w": 70,
+   "n": 95
+  },
+  "fisher": {
+   "w": 50,
+   "n": 90
+  },
+  "archer": {
+   "w": 0,
+   "n": 115
+  },
+  "assassin": {
+   "w": 66,
+   "n": 91
+  },
+  "smith": {
+   "w": 36,
+   "n": 83
+  },
+  "wanderer": {
+   "w": 55,
+   "n": 97
+  },
+  "priest": {
+   "w": 38,
+   "n": 103
+  },
+  "farmer": {
+   "w": 31,
+   "n": 93
+  },
+  "banker": {
+   "w": 60,
+   "n": 90
+  },
+  "icemage": {
+   "w": 66,
+   "n": 73
+  },
+  "guard": {
+   "w": 30,
+   "n": 73
+  },
+  "darkknight": {
+   "w": 30,
+   "n": 96
+  }
+ },
+ "perNpcMasterExpert": {
+  "bard": {
+   "w": 188,
+   "n": 197
+  },
+  "icemage": {
+   "w": 159,
+   "n": 159
+  },
+  "fisher": {
+   "w": 183,
+   "n": 195
+  },
+  "smith": {
+   "w": 187,
+   "n": 192
+  },
+  "archer": {
+   "w": 202,
+   "n": 202
+  },
+  "wanderer": {
+   "w": 206,
+   "n": 209
+  },
+  "assassin": {
+   "w": 202,
+   "n": 205
+  },
+  "darkknight": {
+   "w": 208,
+   "n": 211
+  },
+  "priest": {
+   "w": 202,
+   "n": 204
+  },
+  "banker": {
+   "w": 183,
+   "n": 192
+  },
+  "farmer": {
+   "w": 175,
+   "n": 180
+  },
+  "guard": {
+   "w": 173,
+   "n": 175
+  }
+ }
+}
