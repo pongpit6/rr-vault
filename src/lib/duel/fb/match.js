@@ -43,7 +43,7 @@ export function run(g) {
   const H = g.seat
   let cursor = 0
   const events = []
-  let e = null
+  let e = null, turn = null // whose action phase it is (the engine clears its own marker when a Stop unwinds)
   const take = (kind) => {
     const x = g.answers[cursor]
     if (!x) return undefined
@@ -53,9 +53,11 @@ export function run(g) {
   }
   const hooks = {
     isHuman: (pid) => pid === H,
-    ask(kind, pid, payload) {
+    ask(kind, pid, payload, bot) {
       if (pid !== H) return undefined
-      const v = take(kind)
+      let v = take(kind)
+      // "use reactions automatically": record the reference pick as the human's answer (replays stay identical)
+      if (v === undefined && kind === 'reaction' && g.autoReact) { v = typeof bot === 'function' ? bot() : bot; g.answers.push({ kind, v }); cursor++ }
       if (v === undefined) throw new Stop({ ...payload, what: payload?.kind, kind })
       return v
     },
@@ -68,7 +70,12 @@ export function run(g) {
         doAction(eng, p, opp, v)
       }
     },
-    event(ev) { events.push({ ...ev, n: events.length, snap: snapshot(e, H) }) },
+    event(ev) {
+      if (ev.type === 'turnStart') turn = ev.pid
+      const snap = snapshot(e, H); snap.active = turn
+      events.push({ ...ev, n: events.length, snap })
+      if (ev.type === 'turnEnd' || ev.type === 'end') turn = null
+    },
   }
   e = new Engine(g.cards, { opening_bonus_seat: 0, policies: H === 0 ? ['legacy', g.policy] : [g.policy, 'legacy'], hooks })
   const [s0, s1] = H === 0 ? [g.human, g.foe] : [g.foe, g.human]
@@ -84,6 +91,7 @@ export function run(g) {
   g.over = !!result
   g.result = result && { winner: result.winner, reason: result.reason, score: result.score, rounds: result.rounds, played: [...result.played[H]] }
   g.view = e.players ? snapshot(e, H) : null
+  if (g.view) g.view.active = turn
   g.myTurn = need?.kind === 'action'
   g.cursor = cursor
   g._e = e // read-only use by the screen (legality previews); never mutate
@@ -136,7 +144,8 @@ export function legalActions(e, p, opp) {
     else if (t === 'quest') r = why(e._quest_allowed(p, c), 'ภารกิจเต็ม 2 ช่องแล้ว')
     else if (t === 'spell' || t === 'resource') r = why(q(() => e._can_play_tactic(p, opp, c)), 'ยังไม่มีเป้าหมาย/เงื่อนไขไม่ครบ')
     else r = why(false, 'เล่นไม่ได้')
-    return { k: 'play', i, id: c.id, cost, printed: Math.trunc(Number(c.engine.cost)), ...r }
+    const tax = (t === 'spell' || t === 'resource') && p.tactics_played_this_turn >= 1 ? 1 : 0
+    return { k: 'play', i, id: c.id, cost, printed: Math.trunc(Number(c.engine.cost)), tax, off: Math.trunc(Number(c.engine.cost)) + tax - cost, ...r }
   })
   const attacks = [0, 1, 2].filter((l) => { const u = p.units[l]; return u && u.ready && !u.attacked_this_round && opp.units[l] }).map((lane) => ({ k: 'attack', lane }))
   const moves = []

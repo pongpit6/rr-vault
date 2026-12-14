@@ -363,6 +363,7 @@ export class Engine {
       else p.hand.push(c)
       drawn += 1
     }
+    if (drawn > 0 || p.deck_out_lost) this.emit({ type: 'draw', side: p.pid, n: drawn, source, out: p.deck_out_lost })
     if (source === 'ability' && drawn > 0 && !p.deck_out_lost && this._resolve_deck_out_winner() == null) this._progress_quests(p, 'drawQuest', 1)
     return drawn
   }
@@ -602,6 +603,7 @@ export class Engine {
     const before = u.hp
     u.hp = Math.min(u.max_hp, u.hp + amount)
     const healed = u.hp - before
+    if (healed > 0) this.emit({ type: 'heal', side: p.pid, lane: u.lane, card: u.card.id, n: healed })
     if (healed > 0) this._progress_quests(p, 'healQuest', 1)
     return healed
   }
@@ -770,6 +772,7 @@ export class Engine {
     for (let i = 0; i < cnt; i++) opp.grave.push(opp.deck.pop())
     p.mill_dealt_this_round += cnt
     opp.milled_taken_total += cnt
+    if (cnt) this.emit({ type: 'mill', side: opp.pid, n: cnt })
     return cnt
   }
   _active_quest_count(p) { return p.quests.filter((q) => !q.completed).length }

@@ -39,6 +39,8 @@ jobs:
       - run: node tests/check-campaigns.mjs
       - run: node tests/check-duel.mjs
       - run: node tests/check-duel-collection.mjs
+      - run: node tests/check-fb-engine.mjs
+      - run: node tests/check-fb-match.mjs 200
       - run: node tests/check-herbfish.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs

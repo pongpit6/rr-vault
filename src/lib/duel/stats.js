@@ -1,9 +1,9 @@
 // Crystal Duel play statistics (step 5: live tuning). Small and pure: each finished match adds one record,
 // the stats panel reads it, and report() makes a plain-text summary the owner can send to Work.
-// Watch list = the cards Work changed in R5.1 plus the deck-out (mill) cards the R5 → R5.1 fix was about.
-export const WATCH = ['grad_doctor', 'pin_1', 'core_story_1', 'core_story_2', 'tarot_maj_21', 'tro_book_mimic']
+// Watch list (FB-01): D5 changes (Goblin Glow HP3, Arrow 2) and the Approved-A rules R02/R06b/R08b touch.
+export const WATCH = ['goblin_glow', 'party_skill_arrow', 'core_story_2', 'quest_ice_dragon', 'grad_doctor', 'tarot_maj_21', 'tro_book_mimic', 'sh_ninja']
 /** stats are kept per ruleset: a new revision starts a fresh record (the old one stays under prev) */
-export const STATS_REV = 'CD892-R5.1'
+export const STATS_REV = 'CD892-FB01'
 const wld = () => ({ w: 0, l: 0, d: 0 })
 const bump = (o, k, result) => { const r = { ...wld(), ...(o?.[k] || {}) }; r[result === 'win' ? 'w' : result === 'loss' ? 'l' : 'd']++; return { ...(o || {}), [k]: r } }
 export const emptyStats = () => ({ rev: STATS_REV, n: 0, rounds: 0, margin: 0, byDeck: {}, byOpp: {}, byLevel: {}, byKind: {}, cards: {} })
