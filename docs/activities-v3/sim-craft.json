@@ -1,0 +1,545 @@
+{
+ "method": "exhaustive DP over all command sequences, starter gear, no timing bonus; grade sequence known per day",
+ "report": {
+  "sword:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "sword:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "sword:perfection": {
+   "seqs": 27,
+   "gold": 0.89,
+   "anyMedal": 1
+  },
+  "sword:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "sword:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "sword:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "hammer:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "hammer:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "hammer:perfection": {
+   "seqs": 27,
+   "gold": 0.89,
+   "anyMedal": 1
+  },
+  "hammer:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "hammer:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "hammer:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "spear:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "spear:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "spear:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "spear:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "spear:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "spear:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ishield:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ishield:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ishield:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ishield:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ishield:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ishield:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "helmet:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "helmet:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "helmet:perfection": {
+   "seqs": 27,
+   "gold": 0.89,
+   "anyMedal": 1
+  },
+  "helmet:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "helmet:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "helmet:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "mail:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "mail:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "mail:perfection": {
+   "seqs": 81,
+   "gold": 0.96,
+   "anyMedal": 1
+  },
+  "mail:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "mail:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "mail:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wshield:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wshield:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wshield:perfection": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wshield:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wshield:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wshield:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "orebox:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "orebox:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "orebox:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "orebox:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "orebox:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "orebox:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wrod:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wrod:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wrod:perfection": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wrod:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wrod:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "wrod:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "gloves:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "gloves:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "gloves:perfection": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "gloves:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "gloves:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "gloves:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "bag:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "bag:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "bag:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "bag:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "bag:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "bag:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "strap:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "strap:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "strap:perfection": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "strap:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "strap:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "strap:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ring:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ring:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ring:perfection": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ring:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ring:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "ring:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "necklace:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "necklace:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "necklace:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "necklace:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "necklace:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "necklace:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "srod:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "srod:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "srod:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "srod:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "srod:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "srod:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "lamp:standard": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "lamp:rush": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "lamp:perfection": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "lamp:durable": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "lamp:careful": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "lamp:budget": {
+   "seqs": 27,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "staff:standard": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "staff:rush": {
+   "seqs": 243,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "staff:perfection": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "staff:durable": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "staff:careful": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "staff:budget": {
+   "seqs": 81,
+   "gold": 1,
+   "anyMedal": 1
+  },
+  "charm:standard": {
+   "seqs": 27,
+   "gold": 0.96,
+   "anyMedal": 1
+  },
+  "charm:rush": {
+   "seqs": 81,
+   "gold": 0.96,
+   "anyMedal": 1
+  },
+  "charm:perfection": {
+   "seqs": 27,
+   "gold": 0.85,
+   "anyMedal": 1
+  },
+  "charm:durable": {
+   "seqs": 27,
+   "gold": 0.96,
+   "anyMedal": 1
+  },
+  "charm:careful": {
+   "seqs": 27,
+   "gold": 0.96,
+   "anyMedal": 1
+  },
+  "charm:budget": {
+   "seqs": 27,
+   "gold": 0.96,
+   "anyMedal": 1
+  }
+ }
+}

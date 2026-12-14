@@ -31,3 +31,12 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Weather | chip with ☀️☁️🌧️🔥 | fallback; 4 weather overlays are missing |
 | Upgrades in the scene | greenhouse glass arc (rank 2+), irrigation pipe with drops (rank 3+), nursery beds | CSS fallback; greenhouse and sprinkler props are missing |
 | 50 herb icons | names only | **gap: 50 herb icons** (already in backlog §5) |
+
+## craft (Phase 2, done 14 Dec 2026)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Workshop per family | Family backdrop from the old camp (`F.prop`) + `camp_anvil.png` | 5 benches: forge, wood bench, leather table, jeweller's desk, rune table (≈5 gens) |
+| Workpiece 18 orders × 4 stages | Emoji with grey→colour filter by stage, heat glow by CSS | 18 pieces × rough/shaped/finished strips (≈18 gens) |
+| Commands | Emoji icons 🔥🔨🔍💨✨🛠️ | 6 tool icons for the atlas (1 grid) |
+| Anvil upgrade tiers | Glow colour by tier | Anvil r0/r2/r4 sprites (1 grid) |
+| Smith actions | Existing NPC `atk` frame | Hammer swing / quench animations (later) |

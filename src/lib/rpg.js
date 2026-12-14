@@ -43,6 +43,8 @@ import { partyStats, ARCH, monStats } from './combatStats'
 import * as HF from './herbFish'
 import * as FV from './activities/fish'
 import * as GV from './activities/garden'
+import * as CV from './activities/craft'
+import { daysBetween as campDaysBetween } from './campaigns'
 import { grant as actGrant, upgrade as actUpgrade, progOf as actProg } from './activities/progress'
 import { acceptRecord, contractProgress } from './contracts'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
@@ -2032,6 +2034,44 @@ export function useRpg() {
     saveFarm({ ...f, bag, tickets, camps, campLog: log, ...(champ != null ? { champ } : {}) }); sfx(r?.medal ? 'levelup' : 'coin')
     return { ...(r || {}), added, mat: campCommon(run) }
   }
+  /* ---- Craft V3 (activities/craft.js): one order a week (shares the week with the old commission), replayed from actions ---- */
+  const CR = (f) => ACT(f).runs?.craft || null
+  const crSave = (f, cr, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), craft: cr } } })
+  const crDay = (cr) => campDaysBetween(cr.startDay, todayBkk())
+  const craftV3Start = () => {
+    const f = F(), per = weekKey()
+    if (CR(f) || f.camps?.craft || f.campLast?.craft === per) return null
+    const prog = actProg(ACT(f), 'craft'), run = CV.newOrder({ week: per, tr: prog.tracks, famMastery: prog.masteryByContent })
+    crSave(f, { run, actions: [], startDay: todayBkk(), period: per, id: `craft_${per}` }, { campLast: { ...(f.campLast || {}), craft: per } }); sfx('click'); return run
+  }
+  const craftV3Do = (cmd, timing = null) => {
+    const f = F(), cr = CR(f); if (!cr || !CV.CMDS.includes(cmd)) return null
+    const d = crDay(cr); if (d >= cr.run.days) return null
+    const st = CV.state(cr.run, cr.actions, d); if (st.over) return null
+    const nx = CV.apply(cr.run, st, cmd, timing === 'perfect' ? 'perfect' : null, d); if (!nx) return { ok: false, why: CV.effect(cr.run, st, cmd).why || 'วันนี้ทำครบแล้ว' }
+    crSave(f, { ...cr, actions: [...cr.actions, { d, cmd, timing: timing === 'perfect' ? 'perfect' : null }] }); sfx(cmd === 'shape' ? 'hit' : 'click')
+    return { ok: true, log: nx.log[nx.log.length - 1], st: nx }
+  }
+  const craftV3Submit = () => {
+    const f = F(), cr = CR(f); if (!cr) return null
+    const d = Math.min(crDay(cr), cr.run.days - 1), st = CV.state(cr.run, cr.actions, d); if (!st.done || st.over) return null
+    crSave(f, { ...cr, actions: [...cr.actions, { d, cmd: 'submit' }] }); return true
+  }
+  const craftV3Claim = () => {
+    const f = F(), cr = CR(f); if (!cr) return null
+    const st = CV.state(cr.run, cr.actions, crDay(cr)); if (!st.over) return null
+    const medal = CV.medalOf(cr.run, st), rw = CV.rewardOf(medal), O = CV.ORDER_BY[cr.run.order]
+    const t = addTickets(f.tickets, rw.tickets, weekKey()), k = campCommon({ id: cr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    for (const [i, v] of Object.entries(rw.items || {})) bag[i] = (bag[i] || 0) + v
+    const played = cr.actions.some((a) => a.cmd !== 'submit')
+    const g = actGrant(ACT(f), 'craft', `craft:${cr.id}:complete`, medal ? 1 : played ? 0.5 : 0, weekKey())
+    const pr = g.act.progress.craft
+    const prog = { ...pr, masteryByContent: st.done ? { ...(pr.masteryByContent || {}), [O.fam]: (pr.masteryByContent?.[O.fam] || 0) + 1 } : pr.masteryByContent, best: { ...(pr.best || {}), [O.id]: Math.max(pr.best?.[O.id] || 0, ['', 'bronze', 'silver', 'gold'].indexOf(medal || '')) } }
+    const runs = { ...(g.act.runs || {}) }; delete runs.craft
+    const log = [...(f.campLog || []), { kind: 'craft', period: cr.period, at: Date.now(), medal: medal || null, tickets: t.added, v: 3 }].slice(-30)
+    saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, craft: prog } } }); sfx(medal ? 'levelup' : 'coin')
+    return { medal, ...rw, added: t.added, over: t.over, mat: k, st, order: O, client: cr.run.client, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+  }
   /** spend tickets at the exchange; pick = a common material for the "pick" rewards */
   const exchangeTickets = (xid, pick) => {
     const x = EXCHANGE_BY_ID[xid], f = F(), t = f.tickets || {}
@@ -2212,7 +2252,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

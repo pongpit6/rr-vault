@@ -197,7 +197,7 @@ export default function App() {
   }, [])
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || document.querySelector('.fixed.inset-0.z-50')) return
+      if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || document.querySelector('.fixed.inset-0.z-50, [data-layout][data-testid^="act-"]')) return
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setForm({}) }
       if (e.key === 't' || e.key === 'T') { e.preventDefault(); setTrade({}) }
       if (e.key >= '1' && e.key <= '7') setTab(NAV[Number(e.key) - 1].id)
