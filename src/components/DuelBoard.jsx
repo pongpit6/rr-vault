@@ -226,7 +226,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
     const t = setTimeout(() => setShown((s) => Math.min(evs.length, s + 1)), DELAY[ev?.type] ?? 200)
     return () => clearTimeout(t)
   }, [shown, evs.length, caught]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (cur?.type === 'death') sfx('hit'); else if (cur?.type === 'combat') sfx('hit'); else if (cur?.type === 'score' && cur.gained?.[H] > 0) sfx('coin') }, [cur?.n]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cur?.type === 'death') sfx('hit'); else if (cur?.type === 'combat') sfx('hit'); else if (cur?.type === 'score' && cur.gained?.[H] > 0) sfx('coin') }, [cur?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
   // finish
   useEffect(() => {
     if (!g.over || !caught || reported.current) return
@@ -238,7 +238,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const need = caught ? g.need : null
   const opts = need?.kind === 'action' ? need.options : null
   const me = view?.me, op = view?.foe
-  const lines = useMemo(() => evs.slice(0, shown).map((e) => [e.n, feedLine(e, H, foeName), e]).filter((x) => x[1]), [shown, evs, H, foeName])
+  const lines = useMemo(() => evs.slice(0, shown).map((e) => [e.seq, feedLine(e, H, foeName), e]).filter((x) => x[1]), [shown, evs, H, foeName])
   if (!view) return null
   if (need?.kind === 'mulligan') return createPortal(<><Mulligan g={g} foe={foe} onAnswer={(v) => act('mulligan', v)} onInfo={setSel} onExit={onExit} />{sel && <Sheet view={view} sel={sel} setSel={setSel} foeName={foeName} opts={null} act={act} />}</>, document.body)
 
@@ -266,10 +266,10 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const floatFor = (side, lane) => {
     if (!cur) return null
     const s = (cur.side ?? cur.pid) === H ? 'me' : 'foe'
-    if (cur.type === 'damage' && s === side && cur.lane === lane) return { k: cur.n, t: `-${cur.n}`, c: '#f87171' }
-    if (cur.type === 'heal' && s === side && cur.lane === lane) return { k: cur.n, t: `+${cur.n}`, c: '#86efac' }
-    if (cur.type === 'combat' && cur.lane === lane) { const atkSide = s, n = side === atkSide ? cur.toAtk : cur.toDef; return n ? { k: cur.n, t: `-${n}`, c: '#f87171' } : null }
-    if (cur.type === 'reaction' && s === side && cur.lane === lane) return { k: cur.n, t: '🛡', c: '#7dd3fc' }
+    if (cur.type === 'damage' && s === side && cur.lane === lane) return { k: cur.seq, t: `-${cur.n}`, c: '#f87171' }
+    if (cur.type === 'heal' && s === side && cur.lane === lane) return { k: cur.seq, t: `+${cur.n}`, c: '#86efac' }
+    if (cur.type === 'combat' && cur.lane === lane) { const atkSide = s, n = side === atkSide ? cur.toAtk : cur.toDef; return n ? { k: cur.seq, t: `-${n}`, c: '#f87171' } : null }
+    if (cur.type === 'reaction' && s === side && cur.lane === lane) return { k: cur.seq, t: '🛡', c: '#7dd3fc' }
     return null
   }
   const lungeAt = (side, lane) => cur?.type === 'attack' && ((cur.side === H) === (side === 'me')) && cur.lane === lane
@@ -375,7 +375,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
           {railBlock}
         </div>
       )}
-      {banner && <div key={cur.n} className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 bg-slate-950/90 border-2 border-amber-300 rounded text-[15px] font-black text-amber-100 duel-pop pointer-events-none text-center max-w-[92%]" data-testid="duel-banner">{banner}</div>}
+      {banner && <div key={cur.seq} className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 bg-slate-950/90 border-2 border-amber-300 rounded text-[15px] font-black text-amber-100 duel-pop pointer-events-none text-center max-w-[92%]" data-testid="duel-banner">{banner}</div>}
       {listPick && <ChoiceSheet need={need} view={view} H={H} foeName={foeName} act={act} />}
       {sel && <Sheet view={view} sel={sel} setSel={setSel} foeName={foeName} opts={opts} act={act} setAim={setAim} />}
       {log && <div className="absolute inset-0 bg-black/70 z-[5] p-2 flex flex-col" onClick={() => setLog(false)} data-testid="duel-log">

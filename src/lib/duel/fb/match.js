@@ -73,7 +73,7 @@ export function run(g) {
     event(ev) {
       if (ev.type === 'turnStart') turn = ev.pid
       const snap = snapshot(e, H); snap.active = turn
-      events.push({ ...ev, n: events.length, snap })
+      events.push({ ...ev, seq: events.length, snap })
       if (ev.type === 'turnEnd' || ev.type === 'end') turn = null
     },
   }
