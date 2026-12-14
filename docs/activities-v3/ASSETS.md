@@ -18,3 +18,16 @@ Status per game: what the scene uses today, and what is missing. Missing art has
 | Clutch badge | text chip "🛡️ เบรกรอก" | fallback |
 
 New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish shadow ×3 sizes, behaviour icons ×10. That is about 6 generations as grids.
+
+## garden (Phase 2, done 14 Dec 2026)
+
+| Role | Source used | Status |
+|---|---|---|
+| Backdrop | `stage_garden` | reused |
+| Farmer NPC | `npc_farmer` | reused |
+| Beds | CSS soil mounds over the art's planters; the nursery is lighter soil | fallback; a pixel soil-bed sprite ×2 is missing |
+| Plants, 4 growth stages | emoji 🫘🌱🌿🪴 (sized by stage) | **gap: 4 growth stages × 4 plant forms** (already in backlog §5) |
+| Water / pest indicators | 💧 count, 🐛 | fallback |
+| Weather | chip with ☀️☁️🌧️🔥 | fallback; 4 weather overlays are missing |
+| Upgrades in the scene | greenhouse glass arc (rank 2+), irrigation pipe with drops (rank 3+), nursery beds | CSS fallback; greenhouse and sprinkler props are missing |
+| 50 herb icons | names only | **gap: 50 herb icons** (already in backlog §5) |
