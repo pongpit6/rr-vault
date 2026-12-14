@@ -147,6 +147,7 @@ export class Engine {
     }
   }
   _play_game(deck_a_id, deck_a_cards, leader_a, deck_b_id, deck_b_cards, leader_b, seed) {
+    UID = 0 // unit ids restart each match so a replay gives the same ids
     const rng = new PyRandom(seed)
     const p0 = this.make_player(0, deck_a_id, deck_a_cards, leader_a, rng)
     const p1 = this.make_player(1, deck_b_id, deck_b_cards, leader_b, rng)
