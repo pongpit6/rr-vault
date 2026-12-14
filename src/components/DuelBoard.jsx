@@ -283,12 +283,12 @@ function Table({ g, setup, onExit, onDone, redraw }) {
       {s === 'foe' ? <Actor who={foe.sprite} size={30} face="left" /> : <Actor who="hero" size={30} />}
       <b className="text-[12px] max-w-[90px] truncate">{s === 'foe' ? foeName : 'เรา'}</b>
       <Chip className="bg-amber-300 text-slate-950" title={`แต้ม (ชนะที่ ${WIN_AT})`} testid={`score-${s}`}>★ {v.score}/{WIN_AT}</Chip>
-      <Chip className="bg-sky-300 text-slate-950" title="มานาที่เหลือรอบนี้ (ใช้ตอบโต้ได้)" testid={`mana-${s}`}>💧{v.mana}</Chip>
+      <Chip className="bg-sky-300 text-slate-950" title="มานาที่เหลือรอบนี้ (ใช้ตอบโต้ได้)" testid={`mana-${s}`}><img src="./sprites/duel_mana.png" alt="" className="w-3.5 h-3.5" style={{ imageRendering: 'pixelated' }} />{v.mana}</Chip>
       {v.discount > 0 && <Chip className="bg-lime-300 text-slate-950" title="ส่วนลดการ์ดใบถัดไป (สูงสุด 2)">−{v.discount}</Chip>}
       {v.pendingDiscount > 0 && <Chip className="bg-lime-100 text-slate-950" title="ส่วนลดที่รอใช้เทิร์นถัดไปของตัวเอง (R06b)">⏳−{v.pendingDiscount}</Chip>}
       <Chip className="bg-slate-200 text-slate-950" title="ไพ่ในมือ (สูงสุด 8)">✋{v.handN}</Chip>
-      <Chip className="bg-slate-200 text-slate-950" title="กองจั่ว">🂠{v.deckN}</Chip>
-      <Chip className="bg-stone-300 text-slate-950" title="สุสาน (แตะดู)" onClick={() => setSel({ what: 'grave', side: s })} testid={`grave-${s}`}>⚰{v.grave.length}</Chip>
+      <Chip className="bg-slate-200 text-slate-950" title="กองจั่ว"><img src="./sprites/duel_cardback.png" alt="" className="w-2.5 h-3.5" style={{ imageRendering: 'pixelated' }} />{v.deckN}</Chip>
+      <Chip className="bg-stone-300 text-slate-950" title="สุสาน (แตะดู)" onClick={() => setSel({ what: 'grave', side: s })} testid={`grave-${s}`}><img src="./sprites/duel_grave.png" alt="" className="w-3.5 h-3.5" style={{ imageRendering: 'pixelated' }} />{v.grave.length}</Chip>
       {v.banished.length > 0 && <Chip className="bg-purple-200 text-slate-950" title="ถูกเนรเทศ">✧{v.banished.length}</Chip>}
       <Chip className={v.leader.used ? 'bg-slate-500 text-white line-through' : 'bg-yellow-200 text-slate-950'} title="ผู้นำ (ใช้ได้ครั้งเดียวต่อเกม)" onClick={() => setSel({ what: 'leader', side: s })} testid={`leader-${s}`}>👑{nm(v.leader.id).slice(0, 10)}</Chip>
       {[0, 1].map((k) => { const q = v.quests[k]; return <Chip key={k} className={q ? 'bg-orange-200 text-slate-950' : 'bg-transparent text-white/40 border-white/30'} title={q ? `ภารกิจ ${nm(q.id)} ${q.progress}/${q.target}` : 'ช่องภารกิจว่าง'} onClick={q ? () => setSel({ what: 'quest', side: s, k }) : undefined} testid={`quest-${s}-${k}`}>📜{q ? `${q.progress}/${q.target}` : 'ว่าง'}</Chip> })}
@@ -315,7 +315,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
           </div>
     </>)
   const gridBlock = (
-          <div className="flex-1 min-h-[260px] grid grid-cols-3 gap-1" style={{ gridTemplateRows: 'minmax(22px,.35fr) minmax(90px,1.6fr) auto minmax(90px,1.6fr) minmax(22px,.35fr)' }}>
+          <div className="flex-1 min-h-[260px] grid grid-cols-3 gap-1 rounded-lg p-[3%]" data-testid="duel-playmat" style={{ gridTemplateRows: 'minmax(22px,.35fr) minmax(90px,1.6fr) auto minmax(90px,1.6fr) minmax(22px,.35fr)', backgroundImage: 'url(./sprites/duel_board2.png)', backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
             {LANES.map((l) => <div key={`ff${l}`}><FieldSlot id={op.fields[l]} hot={false} onClick={() => tapField('foe', l)} testid={`field-foe-${l}`} /></div>)}
             {LANES.map((l) => <div key={`fu${l}`} className="min-h-0">{op.units[l] ? <UnitTile u={op.units[l]} hot={hotUnit('foe', l)} onClick={() => tapUnit('foe', l)} float={floatFor('foe', l)} lunge={lungeAt('foe', l)} testid={`unit-foe-${l}`} /> : <div className="w-full h-full rounded-md border-2 border-dashed border-rose-300/25" data-testid={`unit-foe-${l}`} />}</div>)}
             {LANES.map((l) => { const p = lanePts(l); return <div key={`lb${l}`} className={`text-center text-[10px] font-bold rounded py-0.5 ${p === 'me' ? 'bg-emerald-500/70' : p === 'foe' ? 'bg-rose-500/70' : p === 'both' ? 'bg-amber-500/50' : 'bg-white/10'}`} data-testid={`lane-${l}`} title="ถ้าจบรอบตอนนี้">{LANE_TH[l]} · {p === 'me' ? 'เรา +1' : p === 'foe' ? `${foeName.slice(0, 6)} +1` : p === 'both' ? 'ชิงกัน' : 'ว่าง'}</div> })}
