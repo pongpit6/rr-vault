@@ -1,0 +1,1357 @@
+{
+ "method": "BFS over (node, day, AP, known facts, consult, seals) with a logical policy (final action only when provable); no upgrades, no pet",
+ "pairs": 72,
+ "minVariants": 3,
+ "report": {
+  "forest:treasure": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    5,
+    4,
+    4,
+    4
+   ],
+   "ap": [
+    8,
+    8,
+    10,
+    8,
+    8,
+    8
+   ]
+  },
+  "forest:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "forest:cipher": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    4,
+    3,
+    4,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    8,
+    6,
+    8,
+    10
+   ]
+  },
+  "forest:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "forest:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "forest:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    9
+   ]
+  },
+  "ghost:treasure": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    5,
+    4
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    10,
+    8
+   ]
+  },
+  "ghost:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ghost:cipher": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    4,
+    5,
+    3,
+    5
+   ],
+   "ap": [
+    8,
+    8,
+    8,
+    10,
+    6,
+    10
+   ]
+  },
+  "ghost:mystery": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ghost:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    4
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    8
+   ]
+  },
+  "ghost:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    9,
+    10
+   ]
+  },
+  "ice:treasure": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    4,
+    5,
+    4,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    8,
+    10,
+    8,
+    10
+   ]
+  },
+  "ice:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ice:cipher": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    3,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    6,
+    10,
+    10,
+    10
+   ]
+  },
+  "ice:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    4,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    8,
+    10,
+    10,
+    10
+   ]
+  },
+  "ice:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ice:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    9,
+    10
+   ]
+  },
+  "desert:treasure": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    5
+   ],
+   "ap": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    10
+   ]
+  },
+  "desert:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    4,
+    5,
+    4,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    8,
+    10,
+    8,
+    10
+   ]
+  },
+  "desert:cipher": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    4,
+    5,
+    4,
+    3
+   ],
+   "ap": [
+    8,
+    8,
+    8,
+    10,
+    8,
+    6
+   ]
+  },
+  "desert:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "desert:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "desert:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    9,
+    10,
+    10
+   ]
+  },
+  "island:treasure": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    4,
+    4,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    8,
+    8,
+    10,
+    10
+   ]
+  },
+  "island:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    4,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    8,
+    10,
+    10,
+    10
+   ]
+  },
+  "island:cipher": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    4,
+    4
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    8,
+    8
+   ]
+  },
+  "island:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "island:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "island:temple": {
+   "variants": 4,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    9,
+    10,
+    10,
+    10
+   ]
+  },
+  "ruins:treasure": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    4,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    8,
+    10,
+    10
+   ]
+  },
+  "ruins:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ruins:cipher": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    4,
+    5,
+    5,
+    4
+   ],
+   "ap": [
+    8,
+    10,
+    8,
+    10,
+    10,
+    8
+   ]
+  },
+  "ruins:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ruins:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "ruins:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "swamp:treasure": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    8,
+    8,
+    8,
+    10,
+    10
+   ]
+  },
+  "swamp:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    4,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    8,
+    10,
+    10
+   ]
+  },
+  "swamp:cipher": {
+   "variants": 6,
+   "bestDays": [
+    3,
+    4,
+    5,
+    3,
+    5,
+    4
+   ],
+   "ap": [
+    6,
+    8,
+    10,
+    6,
+    10,
+    8
+   ]
+  },
+  "swamp:mystery": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    8,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "swamp:tracking": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "swamp:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "valley:treasure": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    4,
+    5,
+    5,
+    4,
+    5
+   ],
+   "ap": [
+    8,
+    8,
+    10,
+    10,
+    8,
+    10
+   ]
+  },
+  "valley:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "valley:cipher": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    4,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    8,
+    10
+   ]
+  },
+  "valley:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "valley:tracking": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "valley:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    4,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    9,
+    8,
+    9,
+    9
+   ]
+  },
+  "mine:treasure": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "mine:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "mine:cipher": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    4,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    8,
+    10
+   ]
+  },
+  "mine:mystery": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "mine:tracking": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    4,
+    4,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    8,
+    8,
+    10
+   ]
+  },
+  "mine:temple": {
+   "variants": 3,
+   "bestDays": [
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10
+   ]
+  },
+  "fort:treasure": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    4,
+    4,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    8,
+    8,
+    10
+   ]
+  },
+  "fort:relic": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "fort:cipher": {
+   "variants": 6,
+   "bestDays": [
+    4,
+    5,
+    5,
+    4,
+    5,
+    4
+   ],
+   "ap": [
+    8,
+    10,
+    10,
+    8,
+    10,
+    8
+   ]
+  },
+  "fort:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    4,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    8,
+    10
+   ]
+  },
+  "fort:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "fort:temple": {
+   "variants": 4,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    9,
+    10,
+    10,
+    10
+   ]
+  },
+  "arcane:treasure": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    4,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    8,
+    10,
+    10,
+    10
+   ]
+  },
+  "arcane:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    4,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    8,
+    10,
+    10
+   ]
+  },
+  "arcane:cipher": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    4,
+    5,
+    4,
+    4
+   ],
+   "ap": [
+    10,
+    8,
+    8,
+    10,
+    8,
+    8
+   ]
+  },
+  "arcane:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "arcane:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "arcane:temple": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    9,
+    10,
+    10,
+    10
+   ]
+  },
+  "temple:treasure": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    4,
+    5,
+    4,
+    4
+   ],
+   "ap": [
+    10,
+    10,
+    8,
+    10,
+    8,
+    8
+   ]
+  },
+  "temple:relic": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "temple:cipher": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    4,
+    5,
+    5,
+    4
+   ],
+   "ap": [
+    10,
+    8,
+    8,
+    10,
+    10,
+    8
+   ]
+  },
+  "temple:mystery": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "temple:tracking": {
+   "variants": 6,
+   "bestDays": [
+    5,
+    4,
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    8,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "temple:temple": {
+   "variants": 4,
+   "bestDays": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "ap": [
+    10,
+    10,
+    10,
+    10
+   ]
+  }
+ }
+}

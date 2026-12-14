@@ -263,7 +263,10 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @keyframes lunge { 50% { transform: translateX(18px); } }
 .shake { animation: shake .4s steps(4); }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-@media (prefers-reduced-motion: reduce) { .walk-in, .lunge, .shake, .fx-pop { animation: none; } }
+/* activity V3 floating labels: stay readable for most of their life; the wrapper owns position so transforms never clash */
+.act-float { display: inline-block; animation: actFloat .9s ease-out both; }
+@keyframes actFloat { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 18% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .walk-in, .lunge, .shake, .fx-pop, .act-float { animation: none; } }
 
 /* Crystal Duel table animations */
 @keyframes duelDraw { from { transform: translate(var(--dx), var(--dy)) scale(.6) rotate(-8deg); opacity: .4 } to { transform: none; opacity: 1 } }
@@ -382,3 +385,12 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
   :is(.game-read, .ui-sheet) .text-slate-500 { color: #475569; }
   :is(.game-read, .ui-sheet) .text-slate-300 { color: #94a3b8; }
 }
+
+/* Activities V3 fishing scene (FishV3.jsx) */
+@keyframes act-bob { 0%,100% { transform: translate(-50%,-50%) } 50% { transform: translate(-50%,-38%) } }
+@keyframes act-bite { 0%,100% { transform: translate(-50%,-50%) } 30% { transform: translate(-50%,-10%) } 60% { transform: translate(-46%,-30%) } }
+@keyframes act-ripple { 0% { transform: translate(-50%,0) scale(.6); opacity: .9 } 100% { transform: translate(-50%,0) scale(1.8); opacity: 0 } }
+.act-bob { animation: act-bob 1.2s ease-in-out infinite }
+.act-bite { animation: act-bite .35s ease-in-out infinite }
+.act-ripple { animation: act-ripple 1.4s ease-out infinite }
+@media (prefers-reduced-motion: reduce) { .act-bob, .act-bite, .act-ripple { animation: none } }

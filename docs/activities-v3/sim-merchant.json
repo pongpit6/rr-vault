@@ -1,0 +1,95 @@
+{
+ "method": "1,000 seeded weeks per level × inventory × strategy; negotiation daily + Lv10 shop daily; shared 100/week premium cap",
+ "out": {
+  "lv0:low:optimal": {
+   "maxPremiumWeek": 21,
+   "avgPremiumWeek": 4.8,
+   "salesPerWeek": 4.38
+  },
+  "lv0:low:quick": {
+   "maxPremiumWeek": 26,
+   "avgPremiumWeek": 6.9,
+   "salesPerWeek": 3.44
+  },
+  "lv0:low:random": {
+   "maxPremiumWeek": 32,
+   "avgPremiumWeek": 7.8,
+   "salesPerWeek": 5.88
+  },
+  "lv0:high:optimal": {
+   "maxPremiumWeek": 38,
+   "avgPremiumWeek": 4,
+   "salesPerWeek": 1.69
+  },
+  "lv0:high:quick": {
+   "maxPremiumWeek": 62,
+   "avgPremiumWeek": 14.9,
+   "salesPerWeek": 3.29
+  },
+  "lv0:high:random": {
+   "maxPremiumWeek": 94,
+   "avgPremiumWeek": 22.8,
+   "salesPerWeek": 5.77
+  },
+  "lv5:low:optimal": {
+   "maxPremiumWeek": 21,
+   "avgPremiumWeek": 4.8,
+   "salesPerWeek": 4.38
+  },
+  "lv5:low:quick": {
+   "maxPremiumWeek": 26,
+   "avgPremiumWeek": 6.9,
+   "salesPerWeek": 3.44
+  },
+  "lv5:low:random": {
+   "maxPremiumWeek": 32,
+   "avgPremiumWeek": 7.8,
+   "salesPerWeek": 5.88
+  },
+  "lv5:high:optimal": {
+   "maxPremiumWeek": 38,
+   "avgPremiumWeek": 4,
+   "salesPerWeek": 1.69
+  },
+  "lv5:high:quick": {
+   "maxPremiumWeek": 62,
+   "avgPremiumWeek": 14.9,
+   "salesPerWeek": 3.29
+  },
+  "lv5:high:random": {
+   "maxPremiumWeek": 89,
+   "avgPremiumWeek": 22.6,
+   "salesPerWeek": 5.74
+  },
+  "lv10:low:optimal": {
+   "maxPremiumWeek": 52,
+   "avgPremiumWeek": 19.8,
+   "salesPerWeek": 4.38
+  },
+  "lv10:low:quick": {
+   "maxPremiumWeek": 26,
+   "avgPremiumWeek": 6.9,
+   "salesPerWeek": 3.44
+  },
+  "lv10:low:random": {
+   "maxPremiumWeek": 60,
+   "avgPremiumWeek": 22.8,
+   "salesPerWeek": 5.89
+  },
+  "lv10:high:optimal": {
+   "maxPremiumWeek": 100,
+   "avgPremiumWeek": 93.5,
+   "salesPerWeek": 1.69
+  },
+  "lv10:high:quick": {
+   "maxPremiumWeek": 62,
+   "avgPremiumWeek": 14.9,
+   "salesPerWeek": 3.29
+  },
+  "lv10:high:random": {
+   "maxPremiumWeek": 100,
+   "avgPremiumWeek": 97.2,
+   "salesPerWeek": 5.74
+  }
+ }
+}

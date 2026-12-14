@@ -1,0 +1,45 @@
+import json
+from playwright.sync_api import sync_playwright
+VP = [(1440,900),(1280,800),(1024,768),(768,1024),(412,915),(390,844),(360,800),(320,568),(844,390),(568,320)]
+res = {}
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    for w,h in VP:
+        ctx = b.new_context(viewport={'width':w,'height':h}, has_touch=w<900)
+        pg = ctx.new_page(); errs=[]
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto('http://127.0.0.1:4173/tests/act-preview.html'); pg.wait_for_timeout(1500)
+        lay = pg.locator('[data-testid=act-shell]').get_attribute('data-layout')
+        sw = pg.evaluate('document.documentElement.scrollWidth')
+        prim = pg.locator('[data-testid=primary]').bounding_box()
+        hud = pg.locator('[data-testid=act-hud]').bounding_box()
+        small = pg.evaluate("""() => [...document.querySelectorAll('[data-testid=act-shell] button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.height < 40 || r.width < 40) }).map(b => b.dataset.testid || b.textContent.slice(0,10))""")
+        pg.screenshot(path=f'/tmp/act/shell_{w}x{h}.png')
+        res[f'{w}x{h}'] = dict(layout=lay, hscroll=sw>w, primaryInView=bool(prim and prim['y']+prim['height']<=h+1), hud=bool(hud), small=small, errs=errs)
+        ctx.close()
+    # interaction: select, cast, rotate (resize), state kept; keys; esc order
+    ctx = b.new_context(viewport={'width':390,'height':844}, has_touch=True); pg = ctx.new_page()
+    pg.goto('http://127.0.0.1:4173/tests/act-preview.html'); pg.wait_for_timeout(1200)
+    pg.locator('[data-testid=pick-a]').tap(); pg.locator('[data-testid=primary]').tap(); pg.wait_for_timeout(50)
+    fx = pg.locator('[data-testid=fx-label]').count()
+    pg.wait_for_timeout(900)
+    before = pg.locator('[data-testid=state]').inner_text()
+    pg.set_viewport_size({'width':844,'height':390}); pg.wait_for_timeout(400)
+    after = pg.locator('[data-testid=state]').inner_text(); lay2 = pg.locator('[data-testid=act-shell]').get_attribute('data-layout')
+    pg.screenshot(path='/tmp/act/rotated.png')
+    pg.keyboard.press('Digit2'); pg.keyboard.press('Enter'); pg.wait_for_timeout(30); pg.keyboard.press('Space'); pg.wait_for_timeout(60)
+    k = pg.locator('[data-testid=state]').inner_text(); skipped = pg.locator('[data-testid=fx-label]').count()
+    pg.keyboard.press('Enter'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)
+    dbl = pg.evaluate('window.__log.length')
+    pg.keyboard.press('Escape'); s1 = pg.locator('[data-testid=state]').inner_text()
+    pg.keyboard.press('Escape'); ex = pg.get_by_text('ออกจากเกม?').count()
+    pg.keyboard.press('Escape'); ex2 = pg.get_by_text('ออกจากเกม?').count()
+    pg.locator('[data-testid=act-tab-upgrade]').tap(); pg.locator('[data-testid=track-rod]').tap(); pg.wait_for_timeout(200)
+    pg.screenshot(path='/tmp/act/upgrade_390.png')
+    pg.locator('[data-testid=upgrade-confirm]').tap(); pg.wait_for_timeout(300)
+    rod = pg.locator('[data-testid=track-rod]').get_attribute('data-rank')
+    pg.locator('[data-testid=act-tab-play]').tap(); pg.locator('[data-testid=show-result]').tap(); pg.wait_for_timeout(500)
+    pg.screenshot(path='/tmp/act/result_390.png')
+    res['interact'] = dict(fxShown=fx, before=before, after=after, layoutAfterRotate=lay2, keys=k, skipCleared=skipped==0, castsLogged=dbl, escCancelSel=s1, exitOpened=ex, exitClosed=ex2==0, rodRank=rod)
+    b.close()
+print(json.dumps(res, ensure_ascii=False, indent=1))

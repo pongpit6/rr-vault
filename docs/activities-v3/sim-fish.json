@@ -1,0 +1,77 @@
+{
+ "seeds": 2000,
+ "policies": [
+  "skilled rule-based (hold if projected ≤ band mid+8)",
+  "assisted 4-tick best preview",
+  "random 3/5 hold",
+  "novice: reacts to the shown tension one tick late"
+ ],
+ "r0": {
+  "common": {
+   "n": 871,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.21,
+   "novice": 1,
+   "perfectReel": 1
+  },
+  "rare": {
+   "n": 374,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.008,
+   "novice": 1,
+   "perfectReel": 1
+  },
+  "uncommon": {
+   "n": 696,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.353,
+   "novice": 1,
+   "perfectReel": 1
+  },
+  "epic": {
+   "n": 59,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0,
+   "novice": 1,
+   "perfectReel": 1
+  }
+ },
+ "r5": {
+  "common": {
+   "n": 871,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.972,
+   "novice": 1,
+   "perfectReel": 1
+  },
+  "rare": {
+   "n": 374,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.671,
+   "novice": 1,
+   "perfectReel": 1
+  },
+  "uncommon": {
+   "n": 696,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.958,
+   "novice": 1,
+   "perfectReel": 1
+  },
+  "epic": {
+   "n": 59,
+   "skilled": 1,
+   "assisted": 1,
+   "random": 0.695,
+   "novice": 1,
+   "perfectReel": 1
+  }
+ }
+}

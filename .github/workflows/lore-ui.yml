@@ -13,7 +13,7 @@ permissions:
 jobs:
   lore-ui:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +28,17 @@ jobs:
       - run: node tests/check-money.mjs
       - run: node tests/check-cardsplit.mjs
       - run: node tests/check-clock.mjs
+      - run: node tests/check-act-core.mjs
+      - run: node tests/check-act-fish.mjs
+      - run: node tests/check-act-garden.mjs
+      - run: node tests/check-act-craft.mjs
+      - run: node tests/check-act-siege.mjs
+      - run: node tests/check-act-boss.mjs
+      - run: node tests/check-act-tourney.mjs
+      - run: node tests/check-act-trail.mjs
+      - run: node tests/check-act-board.mjs
+      - run: node tests/check-act-cp.mjs
+      - run: node tests/check-act-merchant.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs

@@ -1,0 +1,45 @@
+{
+ "herbs": 50,
+ "plantingsPerHerb": 8,
+ "policies": {
+  "none": "no care",
+  "casual": "suggested care ×2, 5 of 7 days",
+  "daily": "suggested care ×2 every day"
+ },
+ "r0_none": {
+  "plantings": 400,
+  "fineOrBetter": 0.253,
+  "excellentOrBetter": 0.08,
+  "meanYield": 2.08
+ },
+ "r0_casual": {
+  "plantings": 400,
+  "fineOrBetter": 0.907,
+  "excellentOrBetter": 0.703,
+  "meanYield": 2.7
+ },
+ "r0_daily": {
+  "plantings": 400,
+  "fineOrBetter": 0.935,
+  "excellentOrBetter": 0.745,
+  "meanYield": 2.75
+ },
+ "r5_none": {
+  "plantings": 400,
+  "fineOrBetter": 1,
+  "excellentOrBetter": 1,
+  "meanYield": 3
+ },
+ "r5_casual": {
+  "plantings": 400,
+  "fineOrBetter": 1,
+  "excellentOrBetter": 1,
+  "meanYield": 3
+ },
+ "r5_daily": {
+  "plantings": 400,
+  "fineOrBetter": 1,
+  "excellentOrBetter": 1,
+  "meanYield": 3
+ }
+}

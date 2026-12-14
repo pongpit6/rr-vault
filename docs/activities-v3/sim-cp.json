@@ -1,0 +1,663 @@
+{
+ "method": "DFS over every ordered card queue per turn (targets included), state memo; Classic fixed hand",
+ "stages": {
+  "cp_meadow_0": {
+   "o": "kill",
+   "g": 1,
+   "best": "T1",
+   "medal": "gold",
+   "plan": [
+    "S,A"
+   ]
+  },
+  "cp_meadow_1": {
+   "o": "kill",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,M,D"
+   ]
+  },
+  "cp_meadow_2": {
+   "o": "seal",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,X,M",
+    "S,A"
+   ]
+  },
+  "cpv3_meadow_3": {
+   "o": "multi",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,A>1"
+   ]
+  },
+  "cpv3_meadow_4": {
+   "o": "evolving",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,G,D",
+    "S,A"
+   ]
+  },
+  "cp_forest_0": {
+   "o": "survive",
+   "g": 5,
+   "best": "HP 10",
+   "medal": "gold",
+   "plan": [
+    "G,H",
+    "G,H",
+    "H,B,C"
+   ]
+  },
+  "cp_forest_1": {
+   "o": "perfect",
+   "g": 2,
+   "best": "T1",
+   "medal": "gold",
+   "plan": [
+    "A,D"
+   ]
+  },
+  "cp_forest_2": {
+   "o": "kill",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S",
+    "S,A"
+   ]
+  },
+  "cpv3_forest_3": {
+   "o": "curse",
+   "g": 1,
+   "best": "T1",
+   "medal": "gold",
+   "plan": [
+    "S,M,D"
+   ]
+  },
+  "cpv3_forest_4": {
+   "o": "ordered",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,A",
+    "M,X,S"
+   ]
+  },
+  "cp_mine_0": {
+   "o": "resource",
+   "g": 2,
+   "best": "T1",
+   "medal": "gold",
+   "plan": [
+    "S,D"
+   ]
+  },
+  "cp_mine_1": {
+   "o": "rescue",
+   "g": 3,
+   "best": "ally 3",
+   "medal": "gold",
+   "plan": [
+    "",
+    "G,H,R",
+    ""
+   ]
+  },
+  "cp_mine_2": {
+   "o": "seal",
+   "g": 3,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "X,S,M",
+    "S,V"
+   ]
+  },
+  "cpv3_mine_3": {
+   "o": "multi",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,G,D",
+    "S,A>1"
+   ]
+  },
+  "cpv3_mine_4": {
+   "o": "perfect",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,A"
+   ]
+  },
+  "cp_swamp_0": {
+   "o": "perfect",
+   "g": 3,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,A"
+   ]
+  },
+  "cp_swamp_1": {
+   "o": "survive",
+   "g": 4,
+   "best": "HP 9",
+   "medal": "gold",
+   "plan": [
+    "G,H",
+    "G,H",
+    "G,H",
+    "H,B,C"
+   ]
+  },
+  "cp_swamp_2": {
+   "o": "kill",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,G,M",
+    "S,A"
+   ]
+  },
+  "cpv3_swamp_3": {
+   "o": "evolving",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,A",
+    "X,M,S"
+   ]
+  },
+  "cpv3_swamp_4": {
+   "o": "curse",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S,D",
+    "A",
+    "S"
+   ]
+  },
+  "cp_desert_0": {
+   "o": "resource",
+   "g": 3,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,G,D",
+    "M,S"
+   ]
+  },
+  "cp_desert_1": {
+   "o": "seal",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S",
+    "S,M,D"
+   ]
+  },
+  "cp_desert_2": {
+   "o": "rescue",
+   "g": 2,
+   "best": "ally 2",
+   "medal": "gold",
+   "plan": [
+    "",
+    "G",
+    "G,H,R",
+    "G"
+   ]
+  },
+  "cpv3_desert_3": {
+   "o": "ordered",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G",
+    "S,V",
+    "M,X,S"
+   ]
+  },
+  "cpv3_desert_4": {
+   "o": "survive",
+   "g": 9,
+   "best": "HP 9",
+   "medal": "gold",
+   "plan": [
+    "G",
+    "G,H",
+    "G,H",
+    "H,B,C"
+   ]
+  },
+  "cp_snow_0": {
+   "o": "kill",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G,M",
+    "S,A"
+   ]
+  },
+  "cp_snow_1": {
+   "o": "perfect",
+   "g": 3,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,G,D",
+    "S,A"
+   ]
+  },
+  "cp_snow_2": {
+   "o": "seal",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,G,M",
+    "S,A"
+   ]
+  },
+  "cpv3_snow_3": {
+   "o": "multi",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S>1",
+    "X,M,S>1",
+    "S,A"
+   ]
+  },
+  "cpv3_snow_4": {
+   "o": "rescue",
+   "g": 1,
+   "best": "ally 1",
+   "medal": "gold",
+   "plan": [
+    "",
+    "",
+    "G,H",
+    "G,H,R"
+   ]
+  },
+  "cp_volcano_0": {
+   "o": "survive",
+   "g": 3,
+   "best": "HP 8",
+   "medal": "gold",
+   "plan": [
+    "G,H",
+    "G,H",
+    "G,H,C",
+    "G,H,B"
+   ]
+  },
+  "cp_volcano_1": {
+   "o": "resource",
+   "g": 3,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "S,A",
+    "S,D"
+   ]
+  },
+  "cp_volcano_2": {
+   "o": "perfect",
+   "g": 4,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,G",
+    "S,A"
+   ]
+  },
+  "cpv3_volcano_3": {
+   "o": "evolving",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G,H",
+    "S,A",
+    "X,M,S"
+   ]
+  },
+  "cpv3_volcano_4": {
+   "o": "curse",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S,D",
+    "S",
+    "S"
+   ]
+  },
+  "cp_shadow_0": {
+   "o": "rescue",
+   "g": 3,
+   "best": "ally 3",
+   "medal": "gold",
+   "plan": [
+    "",
+    "G,H",
+    "G,H,R",
+    "G,H"
+   ]
+  },
+  "cp_shadow_1": {
+   "o": "seal",
+   "g": 4,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,G,M",
+    "S,A"
+   ]
+  },
+  "cp_shadow_2": {
+   "o": "resource",
+   "g": 4,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,A",
+    "M,S"
+   ]
+  },
+  "cpv3_shadow_3": {
+   "o": "ordered",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G,H",
+    "S,A",
+    "M,X,S"
+   ]
+  },
+  "cpv3_shadow_4": {
+   "o": "multi",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S,G",
+    "S,G,X>1",
+    "S>1,A>1",
+    "S,V"
+   ]
+  },
+  "cpv3_crystal_0": {
+   "o": "seal",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S",
+    "S,M,D"
+   ]
+  },
+  "cpv3_crystal_1": {
+   "o": "curse",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S",
+    "D"
+   ]
+  },
+  "cpv3_crystal_2": {
+   "o": "multi",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G,D>1",
+    "S>1,A"
+   ]
+  },
+  "cpv3_crystal_3": {
+   "o": "rescue",
+   "g": 1,
+   "best": "ally 1",
+   "medal": "gold",
+   "plan": [
+    "",
+    "G",
+    "G,H",
+    "G,H,R"
+   ]
+  },
+  "cpv3_crystal_4": {
+   "o": "evolving",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G,H",
+    "S,A",
+    "X,M,S"
+   ]
+  },
+  "cpv3_wind_0": {
+   "o": "ordered",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S",
+    "S,G,D",
+    "M,X,S"
+   ]
+  },
+  "cpv3_wind_1": {
+   "o": "perfect",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "X,S,B",
+    "S,A"
+   ]
+  },
+  "cpv3_wind_2": {
+   "o": "resource",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,A",
+    "M,S"
+   ]
+  },
+  "cpv3_wind_3": {
+   "o": "survive",
+   "g": 9,
+   "best": "HP 9",
+   "medal": "gold",
+   "plan": [
+    "G,H",
+    "G,H",
+    "G,H,C",
+    "G,H,B"
+   ]
+  },
+  "cpv3_wind_4": {
+   "o": "curse",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S,M",
+    "A",
+    "S"
+   ]
+  },
+  "cpv3_shadowsea_0": {
+   "o": "multi",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S,G",
+    "S,G,X>1",
+    "S,V",
+    "S>1,A>1"
+   ]
+  },
+  "cpv3_shadowsea_1": {
+   "o": "seal",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "G,X,S",
+    "S,G,M",
+    "S,A"
+   ]
+  },
+  "cpv3_shadowsea_2": {
+   "o": "rescue",
+   "g": 1,
+   "best": "ally 1",
+   "medal": "gold",
+   "plan": [
+    "",
+    "G",
+    "G,H",
+    "G,H,R"
+   ]
+  },
+  "cpv3_shadowsea_3": {
+   "o": "evolving",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S,G",
+    "S,G,H",
+    "S,A",
+    "X,M,S"
+   ]
+  },
+  "cpv3_shadowsea_4": {
+   "o": "ordered",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S",
+    "S,G,H",
+    "S,V",
+    "M,X,S"
+   ]
+  },
+  "cpv3_throne_0": {
+   "o": "curse",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "X,S",
+    "S",
+    "D"
+   ]
+  },
+  "cpv3_throne_1": {
+   "o": "multi",
+   "g": 3,
+   "best": "T3",
+   "medal": "gold",
+   "plan": [
+    "S>1,G",
+    "X,M,S>1",
+    "S,A"
+   ]
+  },
+  "cpv3_throne_2": {
+   "o": "perfect",
+   "g": 2,
+   "best": "T2",
+   "medal": "gold",
+   "plan": [
+    "X,S,B",
+    "S,A"
+   ]
+  },
+  "cpv3_throne_3": {
+   "o": "survive",
+   "g": 6,
+   "best": "HP 6",
+   "medal": "gold",
+   "plan": [
+    "G,H",
+    "G,H",
+    "G,H,B",
+    "G,H,C"
+   ]
+  },
+  "cpv3_throne_4": {
+   "o": "evolving",
+   "g": 4,
+   "best": "T4",
+   "medal": "gold",
+   "plan": [
+    "S,G",
+    "S,G,H",
+    "S,A",
+    "X,M,S"
+   ]
+  }
+ }
+}
