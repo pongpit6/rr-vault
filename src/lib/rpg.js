@@ -49,6 +49,7 @@ import * as BV from './activities/boss'
 import * as TV from './activities/tourney'
 import * as XV from './activities/trail'
 import * as GB from './activities/board'
+import * as CPV from './activities/cardpuzzle'
 import { daysBetween as campDaysBetween } from './campaigns'
 import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf } from './activities/progress'
 import { hash as hashStr } from './activities/core'
@@ -1567,7 +1568,7 @@ export function useRpg() {
   const cpCardsOf = (f, keys, st) => (keys || []).slice(0, CP_HAND).map((k) => { const [t, id] = k.split(':'); return t === 'g' ? (f.glowCards?.[id] ? { ...cpCard(id, 10, true, st.map), id: k } : null) : f.cards?.[id] ? { ...cpCard(id, f.cards[id], false, st.map), id: k } : null })
   const cpStart = (sid, hand) => {
     const f = F(), st = CP_BY_ID[sid], today = todayBkk(), n = f.cpTries?.day === today ? f.cpTries.n : 0
-    if (!st || f.cpFight || n >= CP_TRIES) return null
+    if (!st || f.cpFight || f.act?.runs?.cp || n >= CP_TRIES) return null
     const keys = [...new Set(hand || [])].slice(0, CP_HAND); if (cpCardsOf(f, keys, st).some((c) => !c)) return null
     const fight = { sid, hand: keys, turns: [] }
     saveFarm({ ...f, cpFight: fight, cpTries: { day: today, n: n + 1 } }); sfx('click'); return fight
@@ -2275,6 +2276,46 @@ export function useRpg() {
     sfx(r.ok ? 'coin' : 'hit')
     return { ...r, added: t.added, over: t.over, ms, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
+  /* ---- Card Puzzle V3 (activities/cardpuzzle.js): 60 stages, modes, ordered queues; 3 paid attempts a day shared with V1 ---- */
+  const CPR = (f) => ACT(f).runs?.cp || null
+  const cpSave = (f, x, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), cp: x } } })
+  const cpStageOf = (x) => (x.weekly ? CPV.weeklyOf(x.week, F().cpuz || {}, openMapsNow().map((m) => m.id)) : CPV.STAGE_BY[x.sid])
+  const cpV3Start = (sid, mode = 'classic', lib = []) => {
+    const f = F(), today = todayBkk(), n = f.cpTries?.day === today ? f.cpTries.n : 0
+    if (CPR(f) || f.cpFight || !['classic', 'adventure', 'master', 'practice', 'weekly'].includes(mode)) return null
+    const weekly = mode === 'weekly', st = weekly ? CPV.weeklyOf(weekKey(), f.cpuz || {}, openMapsNow().map((m) => m.id)) : CPV.STAGE_BY[sid]
+    if (!st || (!weekly && !CPV.unlocked(sid, f.cpuz || {}, openMapsNow().map((m) => m.id)))) return null
+    const paid = mode !== 'practice'; if (paid && n >= CPV.CP_TRIES) return null
+    const prog = actProg(ACT(f), 'cp'), x = { sid: st.id, mode: weekly ? 'classic' : mode, weekly, week: weekKey(), lib: mode === 'adventure' || mode === 'master' ? lib : [], tr: { ...(prog.tracks || {}) }, turns: [], rewinds: 0, hints: 0, paid }
+    cpSave(f, x, paid ? { cpTries: { day: today, n: n + 1 } } : {}); sfx('click'); return x
+  }
+  const cpV3State = (f = F()) => { const x = CPR(f); if (!x) return null; const st = cpStageOf(x), setup = CPV.setupOf(st, x.mode, x.tr, x.lib); return { x, st, setup, s: CPV.replay(st, setup, x.turns) } }
+  const cpV3Turn = (q) => {
+    const f = F(), z = cpV3State(f); if (!z || z.s.over) return null
+    const n2 = CPV.playTurn(z.st, z.setup, z.s, q); if (n2.bad) return { bad: n2.bad }
+    const x = { ...z.x, turns: [...z.x.turns, q] }
+    if (!n2.over) { cpSave(f, x); sfx('hit'); return { s: n2 } }
+    return cpV3Finish(f, x, z.st, n2)
+  }
+  const cpV3Finish = (f, x, st, end) => {
+    const medal = CPV.medalOf(st, end), runs = { ...(ACT(f).runs || {}) }; delete runs.cp
+    let tickets = f.tickets, added = 0, patch = {}, act = { ...ACT(f), runs }, g = null
+    if (x.paid) { g = actGrant(act, 'cp', `cp:${todayBkk()}:${f.cpTries?.n || 0}:${x.sid}`, medal ? 1 : 0.5, weekKey()); act = { ...g.act, runs } }
+    const pr = act.progress?.cp || actProg(act, 'cp')
+    if (x.paid && medal && !x.weekly && x.mode !== 'master') { const prev = f.cpuz?.[x.sid]; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = addTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey()); tickets = t.tickets; added = t.added; patch.cpuz = { ...(f.cpuz || {}), [x.sid]: medal } } }
+    if (x.paid && medal && x.weekly) { const prev = f.cpWeekly?.week === x.week ? f.cpWeekly.medal : null; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = addTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey()); tickets = t.tickets; added = t.added; patch.cpWeekly = { week: x.week, medal } } }
+    const bk = `${x.mode}:${x.sid}`, best = medal ? { ...(pr.best || {}), [bk]: Math.max(pr.best?.[bk] || 0, MEDAL_RANK[medal]) } : pr.best
+    act = { ...act, progress: { ...(act.progress || {}), cp: { ...pr, best } } }
+    saveFarm({ ...f, tickets, ...patch, act }); sfx(medal ? 'levelup' : 'hit')
+    return { s: end, done: true, medal, added, xp: g?.xp || 0, tk: g?.tk || 0, xpOver: g?.over, levelUp: g?.levelUp, newBest: !!patch.cpuz || !!patch.cpWeekly }
+  }
+  const cpV3Rewind = () => { const f = F(), z = cpV3State(f); if (!z || z.s.over || !z.x.turns.length || z.x.rewinds >= z.setup.rewind) return null; cpSave(f, { ...z.x, turns: z.x.turns.slice(0, -1), rewinds: z.x.rewinds + 1 }); sfx('click'); return true }
+  const cpV3Hint = () => { const f = F(), z = cpV3State(f); if (!z || z.s.over || z.x.hints >= z.setup.hints) return null
+    const memoSt = { ...z.st }, sol = CPV.solve(memoSt, z.setup); // from the start; then replay our turns to see if still on track
+    const r2 = (() => { let s = CPV.startState(z.st, z.setup); for (const q of z.x.turns) s = CPV.playTurn(z.st, z.setup, s, q); return s })()
+    const tip = sol.plan && JSON.stringify(sol.plan.slice(0, z.x.turns.length)) === JSON.stringify(z.x.turns) ? sol.plan[z.x.turns.length]?.[0] : null
+    cpSave(f, { ...z.x, hints: z.x.hints + 1 }); return { card: tip?.c || null, onTrack: !!tip, hp: r2.hp } }
+  const cpV3GiveUp = () => { const f = F(), z = cpV3State(f); if (!z) return null; return cpV3Finish(f, z.x, z.st, { ...z.s, over: true, win: false }) }
   /** spend tickets at the exchange; pick = a common material for the "pick" rewards */
   const exchangeTickets = (xid, pick) => {
     const x = EXCHANGE_BY_ID[xid], f = F(), t = f.tickets || {}
@@ -2455,7 +2496,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

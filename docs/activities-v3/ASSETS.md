@@ -78,3 +78,10 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Avatars | Pet sprites; 🐪 / 🛒 emoji for caravans/trade | Shadow caravan + trade cart sprites (1 grid) |
 | 36 event cards | Hazard emoji + text | 6 hazard icons (1 grid) |
 | 6 kits | Emoji 🗺️🪢🥖💊🛡️🔧 | Kit icons (1 grid) |
+
+## cp (Phase 5)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Card frames per type (atk/block/heal/mark/break/ally/energy/library) | CSS colour frames | Card frame set + back (1 grid) |
+| Card art (12 loaners/basics + 9 library) | Text only | 21 small card illustrations (≈2 grids) |
+| Chapters 9–12 backdrops | `bt_1..4` | Crystal fort, wind tower, shadow sea, final throne (4 backdrops) |

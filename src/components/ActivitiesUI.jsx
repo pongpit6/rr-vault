@@ -175,6 +175,7 @@ import BossV3 from './activity/BossV3'
 import TourneyV3 from './activity/TourneyV3'
 import TrailV3 from './activity/TrailV3'
 import BoardV3 from './activity/BoardV3'
+import CardPuzzleV3 from './activity/CardPuzzleV3'
 import { actOn } from '../lib/activities/core'
 const GardenPage = HerbGarden
 
@@ -212,7 +213,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
           </Stage>
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
-      {g && g.id === 'fish' && actOn('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'garden' && actOn('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'craft' && actOn('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'siege' && actOn('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'boss' && actOn('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'tourney' && actOn('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'trail' && actOn('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'board' && actOn('board') ? <BoardV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)} />}
+      {g && g.id === 'fish' && actOn('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'garden' && actOn('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'craft' && actOn('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'siege' && actOn('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'boss' && actOn('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'tourney' && actOn('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'trail' && actOn('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'board' && actOn('board') ? <BoardV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'cp' && actOn('cp') ? <CardPuzzleV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)} />}
       {g && !g.board && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
     </div>
   )
