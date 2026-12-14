@@ -12,8 +12,8 @@ try {
   ok(JSON.stringify(C.shuffle(['x', 'y', 'z', 'w'], 'seed')) === JSON.stringify(C.shuffle(['w', 'z', 'y', 'x'], 'seed')), 'shuffle ignores input order')
   ok(C.round1(8.125) === 8.1 && C.round1(8.15) === 8.2, 'round1')
   // flags: off unless released or listed for dev
-  ok(!C.actOn('fish', '') && C.actOn('fish', 'fish,garden') && C.actOn('boss', 'all') && !C.actOn('boss', 'fish'), 'feature flags')
-  ok(C.ACT_GAMES.length === 10 && C.ACT_RELEASED.length === 0, 'ten games, none released before the combined merge')
+  ok(C.ACT_GAMES.every((g) => C.actOn(g.id, '')), 'every game is on for everyone after the release')
+  ok(C.ACT_GAMES.length === 10 && C.ACT_RELEASED.length === 10 && C.ACT_GAMES.every((g) => C.ACT_RELEASED.includes(g.id)), 'ten games, all released together')
   // commit is idempotent and never mutates
   const eng = { step: (st, a) => (a.n > 0 ? { ok: true, state: { v: st.v + a.n }, events: [{ kind: 'add', labelTh: `+${a.n}` }] } : { ok: false, error: 'bad' }), result: (st) => ({ over: st.v >= 3 }) }
   const run = C.newRun({ gameId: 'fish', periodId: '2026-12-14', state: { v: 0 } })

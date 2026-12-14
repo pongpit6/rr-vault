@@ -43,7 +43,7 @@ export const ACT_BY_ID = Object.fromEntries(ACT_GAMES.map((g) => [g.id, g]))
  * Owner 14 Dec 2026: all ten ship together, so the release flips ACT_RELEASED to every id.
  * Until then a game is on only for a developer/tester: URL ?act=fish,garden or localStorage 'vault:act' = 'fish,garden' / 'all'.
  */
-export const ACT_RELEASED = []
+export const ACT_RELEASED = ['fish', 'garden', 'craft', 'siege', 'boss', 'tourney', 'trail', 'board', 'cp', 'merchant']
 const devList = () => {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('act') : null
