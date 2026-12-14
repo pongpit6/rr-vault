@@ -1,3 +1,4 @@
+import { bkNow, bkkHour } from './bkkDate'
 const fmt2 = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fmt0 = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 })
 
@@ -24,7 +25,7 @@ export function compact(n) {
 }
 
 export const todayISO = () => {
-  const d = new Date()
+  const d = bkNow() // Bangkok calendar day on every device (owner, 14 Dec 2026)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 export const monthKey = (iso) => iso.slice(0, 7)
@@ -35,14 +36,14 @@ const TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคา
 
 export function dateLabel(iso) {
   const t = todayISO()
-  const y = new Date(); y.setDate(y.getDate() - 1)
+  const y = bkNow(); y.setDate(y.getDate() - 1)
   const yIso = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
   const [Y, M, D] = iso.split('-').map(Number)
   const d = new Date(Y, M - 1, D)
   const base = `${TH_DAYS[d.getDay()]} ${D} ${TH_MONTHS[M - 1]}`
   if (iso === t) return `วันนี้ · ${base}`
   if (iso === yIso) return `เมื่อวาน · ${base}`
-  return Y === new Date().getFullYear() ? base : `${base} ${Y + 543}`
+  return Y === bkNow().getFullYear() ? base : `${base} ${Y + 543}`
 }
 export function shortDate(iso) {
   const [, M, D] = iso.split('-').map(Number)
@@ -59,7 +60,7 @@ export function shiftMonth(key, delta) {
 }
 
 export function greeting() {
-  const h = new Date().getHours()
+  const h = bkkHour()
   if (h < 5) return 'ราตรีสวัสดิ์'
   if (h < 12) return 'สวัสดีตอนเช้า'
   if (h < 17) return 'สวัสดีตอนบ่าย'
@@ -79,3 +80,4 @@ export function evalAmount(str, dp = 2) {
 }
 
 export const uid = (p = '') => p + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
+

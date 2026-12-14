@@ -1,6 +1,7 @@
 import { todayISO, round2 } from './format'
 import { useStore, selectList } from '../store'
 import { usePrices, fxUSDTHB } from './prices'
+import { bkNow } from './bkkDate'
 
 /** Popular services — the logo is the service's own website icon. */
 export const SUB_PRESETS = [
@@ -70,7 +71,7 @@ export function processDueSubs() {
 /** Upcoming money events in the next `days` days: subscriptions + debt due dates. */
 export function upcoming(subs, accounts, balances, days = 10, cycles = {}) {
   const out = []
-  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const today = bkNow(); today.setHours(0, 0, 0, 0)
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const end = new Date(today); end.setDate(end.getDate() + days)
   for (const s of subs) {

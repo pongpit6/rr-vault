@@ -8,8 +8,9 @@ import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, us
 import VocabSheet from './VocabKit'
 import { sfx, bell } from '../lib/sfx'
 import { todayISO } from '../lib/format'
+import { bkNow, bkkDayOf, bkkHour, BKK } from '../lib/bkkDate'
 
-const tTime = (iso) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+const tTime = (iso) => new Date(iso).toLocaleTimeString('th-TH', { timeZone: BKK, hour: '2-digit', minute: '2-digit' })
 const tDate = (iso) => new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
 const hrs = (h) => { const m = Math.max(0, Math.round(h * 60)); return `${Math.floor(m / 60)} ชม. ${m % 60} นาที` }
 
@@ -44,7 +45,7 @@ export function HabitRow({ h, H, rpg, big = false }) {
       if (H.sleeping) { status = `เข้านอน ${tTime(H.sleeping)} · กดเมื่อตื่น`; action = <MiniBtn onClick={quick(() => { const r = H.wakeUp(); if (r) showToast(`☀️ นอนไป ${hrs(r.hours)}${r.onTime ? ' · เข้านอนตรงเวลา' : ''}`) })} label="ตื่นแล้ว" color={h.color} icon={<Sun size={13} />} testid="q-wake" /> }
       else {
         status = sl ? `นอน ${hrs(sl.hours)}${sl.onTime ? ' · ตรงเวลา' : ''}` : `เป้า ≥6 ชม. · เข้านอนก่อน ${SLEEP_TARGET}`
-        const hour = new Date().getHours()
+        const hour = bkkHour()
         if (hour >= 18 || hour < 4) action = <MiniBtn onClick={quick(() => H.goToBed(), '🌙 ราตรีสวัสดิ์ กดตื่นแล้วตอนเช้านะ')} label="เข้านอน" color={h.color} icon={<Moon size={13} />} testid="q-bed" />
       }
       break
@@ -437,7 +438,7 @@ function SleepSheet({ H }) {
           <label className="text-[11px] text-slate-500">เข้านอน<input type="datetime-local" className="field !py-2 mt-0.5" value={bed} onChange={(e) => setBed(e.target.value)} /></label>
           <label className="text-[11px] text-slate-500">ตื่น<input type="datetime-local" className="field !py-2 mt-0.5" value={wake} onChange={(e) => setWake(e.target.value)} /></label>
         </div>
-        <Button variant="ghost" className="w-full mt-2 !py-2" onClick={() => { H.setSleep(new Date(bed).toISOString(), new Date(wake).toISOString()); showToast('บันทึกการนอนแล้ว') }}>บันทึก</Button>
+        <Button variant="ghost" className="w-full mt-2 !py-2" onClick={() => { H.setSleep(fromLocal(bed).toISOString(), fromLocal(wake).toISOString()); showToast('บันทึกการนอนแล้ว') }}>บันทึก</Button>
       </details>
     </>
   )
@@ -469,7 +470,7 @@ function NoCarbSheet({ H }) {
           </div>
         ) : f ? (
           <>
-            <div className="text-sm">มื้อล่าสุด <b>{tTime(H.lastMeal)}</b> ({tDate(new Date(H.lastMeal).toLocaleDateString('sv-SE'))}) · อดมาแล้ว <b className="num">{hrs(f.since)}</b></div>
+            <div className="text-sm">มื้อล่าสุด <b>{tTime(H.lastMeal)}</b> ({tDate(bkkDayOf(H.lastMeal))}) · อดมาแล้ว <b className="num">{hrs(f.since)}</b></div>
             <div className="px-hp"><div style={{ width: `${f.pct * 100}%`, background: '#16a34a' }} /></div>
             <div className="text-xs text-slate-500">{f.done ? '✅ ครบช่วงอดแล้ว กินได้' : `กินมื้อถัดไปได้ตอน ${tTime(f.next.toISOString())} (อีก ${hrs((f.next - Date.now()) / 3600000)})`}</div>
           </>
@@ -483,14 +484,16 @@ function NoCarbSheet({ H }) {
 }
 
 const pad2 = (n) => String(n).padStart(2, '0')
-const localOf = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`
+/** datetime-local values are Bangkok wall-clock (one clock for the whole app) */
+const localOf = (t) => { const dt = bkNow(t); return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}` }
+const fromLocal = (s) => new Date(`${s}:00+07:00`)
 
 /** forgot to tap: log a meal with its real start and end (up to 7 days back) */
 function MealLater({ H }) {
   const [open, setOpen] = useState(false)
-  const [st, setSt] = useState(() => localOf(new Date(Date.now() - 2.5 * 3600000)))
-  const [en, setEn] = useState(() => localOf(new Date(Date.now() - 2 * 3600000)))
-  const min = localOf(new Date(Date.now() - BACKFILL_DAYS * 86400000)), max = localOf(new Date())
+  const [st, setSt] = useState(() => localOf(Date.now() - 2.5 * 3600000))
+  const [en, setEn] = useState(() => localOf(Date.now() - 2 * 3600000))
+  const min = localOf(Date.now() - BACKFILL_DAYS * 86400000), max = localOf(Date.now())
   if (!open) return <button className="w-full text-xs ui-link" onClick={() => setOpen(true)} data-testid="meal-later">ลืมกด? บันทึกมื้อย้อนหลัง</button>
   const ok = st >= min && en <= max && st <= en
   return (
@@ -498,9 +501,9 @@ function MealLater({ H }) {
       <div className="flex flex-wrap items-center gap-2"><span className="w-14">เริ่มกิน</span><input type="datetime-local" className="field !py-1.5 !w-auto" min={min} max={max} value={st} onChange={(e) => setSt(e.target.value)} data-testid="meal-later-start" /></div>
       <div className="flex flex-wrap items-center gap-2"><span className="w-14">กินเสร็จ</span><input type="datetime-local" className="field !py-1.5 !w-auto" min={min} max={max} value={en} onChange={(e) => setEn(e.target.value)} data-testid="meal-later-end" /></div>
       <div className="flex items-center gap-2">
-        <Button className="!py-1.5" disabled={!ok} onClick={() => { H.addMeal(new Date(st).toISOString(), new Date(en).toISOString()); sfx('click'); setOpen(false) }} data-testid="meal-later-save">บันทึก</Button>
+        <Button className="!py-1.5" disabled={!ok} onClick={() => { H.addMeal(fromLocal(st).toISOString(), fromLocal(en).toISOString()); sfx('click'); setOpen(false) }} data-testid="meal-later-save">บันทึก</Button>
         <button className="text-xs ui-link" onClick={() => setOpen(false)}>ยกเลิก</button>
-        {ok && <span className="text-[11px] text-slate-500">ใช้เวลากิน {Math.round((new Date(en) - new Date(st)) / 60000)} นาที</span>}
+        {ok && <span className="text-[11px] text-slate-500">ใช้เวลากิน {Math.round((fromLocal(en) - fromLocal(st)) / 60000)} นาที</span>}
       </div>
       {!ok && <span className="text-[11px] text-rose-600">ย้อนหลังได้ไม่เกิน {BACKFILL_DAYS} วัน ไม่ใช่เวลาในอนาคต และเวลาเสร็จต้องไม่ก่อนเวลาเริ่ม</span>}
     </div>
@@ -509,13 +512,13 @@ function MealLater({ H }) {
 
 /** eating now but forgot to tap "done" right away: set when it really ended */
 function FinishAt({ H }) {
-  const [open, setOpen] = useState(false), [en, setEn] = useState(() => localOf(new Date()))
+  const [open, setOpen] = useState(false), [en, setEn] = useState(() => localOf(Date.now()))
   if (!open) return <button className="w-full text-xs ui-link" onClick={() => setOpen(true)} data-testid="meal-finish-at">กินเสร็จไปก่อนหน้านี้แล้ว? ใส่เวลาเสร็จ</button>
-  const ok = en >= localOf(new Date(H.eating)) && en <= localOf(new Date())
+  const ok = en >= localOf(H.eating) && en <= localOf(Date.now())
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span>กินเสร็จตอน</span><input type="datetime-local" className="field !py-1.5 !w-auto" value={en} onChange={(e) => setEn(e.target.value)} />
-      <Button className="!py-1.5" disabled={!ok} onClick={() => { H.finishMeal(new Date(en).toISOString()); setOpen(false) }} data-testid="meal-finish-at-save">บันทึก</Button>
+      <Button className="!py-1.5" disabled={!ok} onClick={() => { H.finishMeal(fromLocal(en).toISOString()); setOpen(false) }} data-testid="meal-finish-at-save">บันทึก</Button>
     </div>
   )
 }

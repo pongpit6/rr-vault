@@ -1,3 +1,4 @@
+import { bkNow } from './bkkDate'
 /**
  * Reads Thai bank transfer slips, tuned for K PLUS.
  *
@@ -55,7 +56,7 @@ function tlv(s) {
  * Thai slip-verification QR → { bank, ref, date, time } (date/time only when the ref encodes them).
  * Payload looks like 0041 0006000001 0103004 0220<ref> 5102TH 9104<crc>.
  */
-export function parseSlipQR(qr, now = new Date()) {
+export function parseSlipQR(qr, now = bkNow()) {
   if (!qr || !/^0041000600000101/.test(qr)) return null
   const top = tlv(qr)
   const inner = tlv(top['00'] || '')

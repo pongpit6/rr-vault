@@ -30,7 +30,7 @@ function Spark({ pts, avg, dates = [], xau = [] }) {
         {h != null && <><line x1={X(h)} x2={X(h)} y1={P} y2={H - P} stroke="#64748b" strokeDasharray="3 3" /><circle cx={X(h)} cy={Y(pts[h])} r="4" fill="#fff" stroke="#d97706" strokeWidth="2" /></>}
       </svg>
       {h != null && <ChartTip x={X(h)} W={W} testid="xau-tip">
-        <div className="text-white/60">{dates[h] ? new Date(dates[h]).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : `วันที่ ${h + 1}`}{h === pts.length - 1 ? ' · ล่าสุด' : ''}</div>
+        <div className="text-white/60">{dates[h] ? new Date(dates[h]).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short', day: 'numeric', month: 'short' }) : `วันที่ ${h + 1}`}{h === pts.length - 1 ? ' · ล่าสุด' : ''}</div>
         <div><b className="num">{pts[h]}</b> FIAT / 1 GOLD</div>
         {xau[h] ? <div className="text-white/70">ทองโลก ${Math.round(xau[h]).toLocaleString()}/ออนซ์</div> : null}
         <div className={vs <= -2 ? 'text-emerald-300' : vs >= 2 ? 'text-rose-300' : 'text-white/70'}>{vs > 0 ? '+' : ''}{vs.toFixed(1)}% เทียบเฉลี่ย 30 วัน</div>
@@ -60,7 +60,7 @@ export default function ExchangeCard({ rpg, ok, btn }) {
   const m = monthsSince(rpg.econData?.econStart), infl = rpg.inflation
   const capped = infl >= INFLATION_CAP - 1e-9
   const nextAt = rpg.econData?.econStart ? new Date(Date.parse(rpg.econData.econStart) + (m + 1) * 30.44 * 86400_000) : null
-  const fmtD = (d) => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+  const fmtD = (d) => d.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })
   return (
     <section className="px-card p-3.5 space-y-2.5" data-testid="exchange-card">
       <div className="flex items-center gap-2"><Repeat size={16} /><b className="flex-1 text-sm">แลก FIAT → GOLD</b><GuideBtn to="town.exchange" /><span className="text-[11px] text-slate-500">สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</span></div>

@@ -101,7 +101,7 @@ export function BuildsCard({ rpg }) {
       <div className="space-y-1.5 mt-2">{Array.from({ length: n }, (_, i) => { const b = f.builds?.[i]
         return (
           <div key={i} className="px-inner p-1.5 flex items-center gap-2 text-[11px]" data-testid={`build-${i}`}>
-            <span className="flex-1 min-w-0"><b>{b ? b.name : `ช่องที่ ${i + 1} (ว่าง)`}</b>{b && <span className="block text-slate-500 truncate">ท่าที {STANCE_BY_ID[b.b.stance]?.name || b.b.stance} · เงา {b.b.shadows.length} · ของติดตัว {b.b.relics.length} · บันทึก {new Date(b.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span>}</span>
+            <span className="flex-1 min-w-0"><b>{b ? b.name : `ช่องที่ ${i + 1} (ว่าง)`}</b>{b && <span className="block text-slate-500 truncate">ท่าที {STANCE_BY_ID[b.b.stance]?.name || b.b.stance} · เงา {b.b.shadows.length} · ของติดตัว {b.b.relics.length} · บันทึก {new Date(b.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })}</span>}</span>
             {b && <button className="px-btn !py-0.5 !px-2 text-[11px] ready" data-testid={`build-load-${i}`} onClick={() => showToast(rpg.loadBuild(i) ? `ใช้ชุด ${b.name} แล้ว` : 'ใช้ไม่ได้')}>ใช้</button>}
             <button className="px-btn !py-0.5 !px-2 text-[11px]" data-testid={`build-save-${i}`} onClick={() => { const name = window.prompt('ตั้งชื่อชุดนี้', b?.name || `ชุดที่ ${i + 1}`); if (name != null && rpg.saveBuild(i, name)) showToast('บันทึกชุดแล้ว') }}>{b ? 'บันทึกทับ' : 'บันทึก'}</button>
           </div>)

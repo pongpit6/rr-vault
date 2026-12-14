@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { computeTax, DEDUCTIONS, BRACKETS, TAX_YEAR_NOTE } from '../lib/tax'
 import { pmoney } from '../lib/format'
+import { bkNow } from '../lib/bkkDate'
 
 const M = (n) => pmoney(n, { decimals: false })
 const pct = (r) => `${Math.round(r * 100)}%`
@@ -14,7 +15,7 @@ export default function Tax() {
   const { txns, catById, assetById, settings } = useVault()
   const put = useStore((s) => s.put)
   const privacy = useStore((s) => s.ui.privacy)
-  const [year, setYear] = useState(String(new Date().getFullYear()))
+  const [year, setYear] = useState(String(bkNow().getFullYear()))
   const [open, setOpen] = useState(false)
   const manualAll = settings.tax || {}
   const manual = manualAll[year] || {}
@@ -23,7 +24,7 @@ export default function Tax() {
   const P = T.proj
   const be = (y) => +y + 543
   const hide = (s) => (privacy ? '••••' : s)
-  const years = [...new Set([String(new Date().getFullYear()), ...txns.map((t) => t.date?.slice(0, 4)).filter(Boolean)])].sort().reverse().slice(0, 4)
+  const years = [...new Set([String(bkNow().getFullYear()), ...txns.map((t) => t.date?.slice(0, 4)).filter(Boolean)])].sort().reverse().slice(0, 4)
 
   const verdict = P.tax === 0
     ? (T.mustFile ? { tone: 'ok', title: 'ไม่ต้องเสียภาษี แต่ต้องยื่นแบบ', text: `รายได้ทั้งปีเกิน ${M(120000)} จึงต้องยื่น ภ.ง.ด.91 ภายใน 31 มี.ค. ${be(year) + 1} (ยื่นออนไลน์ได้ถึงต้นเมษายน)` } : { tone: 'ok', title: 'ไม่ต้องเสียภาษี', text: 'รายได้ยังไม่ถึงเกณฑ์ต้องยื่นแบบ' })

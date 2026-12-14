@@ -133,7 +133,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
           <div>{loreOf(it.b)}</div>
           <div className="text-[11px] text-slate-500">{originOf(it.b)}</div>
           <div className="text-[11px]">ใส่ได้: {rpg.party.filter((p) => canWear(p.id, base.kind)).map((p) => p.name).join(', ') || '-'} · ช่อง {slotsFor(base.kind).map((x) => SLOT_NAME[x]).join(' / ')}</div>
-          <div className="text-[11px]">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[base.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)}{it.at ? ` · ได้มาเมื่อ ${new Date(it.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}` : ''}</div>
+          <div className="text-[11px]">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[base.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)}{it.at ? ` · ได้มาเมื่อ ${new Date(it.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })}` : ''}</div>
           <div className="text-[11px]">ใช้ทำอะไรได้: ใส่เพิ่มพลัง · สุ่มออฟชั่น · ตีขึ้นขั้น{it.r === 3 ? ' · พิธีอมตะ' : ''}{it.r === 4 ? ' · ตั้งพิพิธภัณฑ์' : ''} · ย่อยเป็นเศษ · ขายคืนร้าน · วางขายที่แผงตลาด</div>
         </div>
         <div className="px-inner p-2 space-y-1" data-testid="eq-opts">
@@ -255,7 +255,7 @@ export function Museum({ rpg }) {
             <div className="flex-1 space-y-0.5">
               <div><b>{shown ? it.name : '???'}</b> · {KIND_NAME[it.kind]} · {MAP_BY_ID[it.map].name}</div>
               {shown ? <>
-                <div className="text-[11px] text-slate-500">ตั้งเมื่อ {new Date(shown.at).toLocaleDateString('th-TH')}</div>
+                <div className="text-[11px] text-slate-500">ตั้งเมื่อ {new Date(shown.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' })}</div>
                 <div className="text-[12px] text-slate-600">{loreOf(it.id)}</div>
                 {(shown.o || []).map((o, i) => <div key={i} className="text-[12px]">{optText(o)}</div>)}
               </> : <div className="text-[12px] text-slate-500">ทำให้ชิ้นนี้เป็น Immortal ด้วยพิธีอมตะ แล้วนำมาตั้งที่นี่ เพื่อพลังทีม +{MUSEUM_PCT}% ถาวร</div>}
@@ -300,12 +300,12 @@ export function Market({ rpg }) {
           <div key={l.item.u} className="flex items-center gap-2 px-inner p-1.5" data-testid="stall-row">
             <EqIcon b={l.item.b} r={l.item.r} size={34} />
             <div className="flex-1 min-w-0 text-[12px]"><div className="truncate"><b>{EQ_BY_ID[l.item.b].name}</b> <RarityTag r={l.item.r} /></div>
-              <div className="text-[11px] text-slate-500">{l.price.toLocaleString()} FIAT · <span style={{ color: vd.c }}>{vd.t}</span> · วางเมื่อ {new Date(l.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })} · คาดว่า ~{saleHours(l.price / v)} ชม.</div></div>
+              <div className="text-[11px] text-slate-500">{l.price.toLocaleString()} FIAT · <span style={{ color: vd.c }}>{vd.t}</span> · วางเมื่อ {new Date(l.at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })} · คาดว่า ~{saleHours(l.price / v)} ชม.</div></div>
             <button className="px-chip text-[11px]" onClick={() => { if (rpg.eqUnlist(l.item.u)) showToast('เก็บคืนกระเป๋าแล้ว') }} data-testid="stall-unlist">เก็บคืน</button>
           </div>) }) : <div className="text-[12px] text-slate-500">ยังไม่มีของวางขาย · แตะอุปกรณ์ในกระเป๋า แล้วกด "วางขาย"</div>}
         {(eq.sales || []).length > 0 && <div className="text-[11px] text-slate-600 space-y-0.5" data-testid="sales">
           <div className="font-semibold">ขายได้ล่าสุด</div>
-          {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i} className="flex items-start gap-1.5" data-testid="market-sale">{buyerArt(x.buyer) && <img src={buyerArt(x.buyer)} alt="" width={24} height={24} className="shrink-0" style={{ imageRendering: 'pixelated' }} />}<span className="flex-1">{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span></div>)}
+          {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i} className="flex items-start gap-1.5" data-testid="market-sale">{buyerArt(x.buyer) && <img src={buyerArt(x.buyer)} alt="" width={24} height={24} className="shrink-0" style={{ imageRendering: 'pixelated' }} />}<span className="flex-1">{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span></div>)}
         </div>}
       </div>
       <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm">ผู้ซื้อประจำตลาด ({BUYERS.length} คน)</summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b} className="flex items-start gap-2" data-testid="buyer-row"><img src={buyerArt(b)} alt="" width={40} height={40} className="shrink-0 px-inner" style={{ imageRendering: 'pixelated' }} /><div><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div></div>)}</div></details>

@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { worldBack, worldFront } from './WorldFx'
 import { traceProps, traceNoSpend, heroForm, growthAura } from './TownTraces'
 import { drawLandBack, landTod, LW, LH, STREET } from './LandScene'
+import { bkkHour } from '../lib/bkkDate'
 
 const MEMBER_COLOR = { knight: '#f97316', mage: '#6366f1', healer: '#14b8a6', ranger: '#f59e0b' }
 export { LW, LH, STREET }
@@ -39,7 +40,7 @@ const PROSPER_ROAD = [
  */
 export function drawTown(g, t, now, o = {}) {
   const w = LW, G = STREET
-  const hour = o.hour ?? new Date().getHours()
+  const hour = o.hour ?? bkkHour()
   // สูตรดูอย่างเดียว (Settings → เกม): preview another town level, time of day or weather; the save is untouched
   const cv = useStore.getState().ui.cheatView || {}
   const tod = cv.tod || landTod({ dark: o.dark, hour: o.hour })

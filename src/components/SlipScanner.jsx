@@ -7,10 +7,11 @@ import { exchangeOf } from '../lib/slip'
 import { readSlip, peekSlip, onOcrProgress, getWorker } from '../lib/ocr'
 import { learnKey } from '../lib/notify'
 import { todayISO, round2, shortDate } from '../lib/format'
+import { bkkDayOf, addDaysISO } from '../lib/bkkDate'
 
 const pad = (n) => String(n).padStart(2, '0')
-const isoOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
-const shiftDay = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
+const isoOf = (ms) => bkkDayOf(ms) // Bangkok day of a timestamp
+const shiftDay = (iso, n) => addDaysISO(iso, n)
 
 /** First guess of a category from the shop name, used until the user teaches one. */
 const GUESS = [

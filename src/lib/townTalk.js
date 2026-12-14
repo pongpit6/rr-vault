@@ -5,6 +5,7 @@ import { visitorFor } from './festivals'
  * Lines are friendly only, never a scolding: on a quiet day villagers talk about the weather or past wins.
  */
 import { NPC_BY_ID, RESIDENTS } from './town'
+import { bkNow } from './bkkDate'
 
 const fmt = (n) => Math.round(n).toLocaleString('th-TH')
 export const APPRENTICE = { id: 'apprentice', sprite: 'npc_apprentice', name: 'ปิ่น เด็กฝึกงานห้องสมุด' }
@@ -50,7 +51,7 @@ export function townLines(rpg) {
 
   // festival guest: walks in for the day and says one line
   const guest = visitorFor(rpg.world)
-  if (guest) out.push({ id: `visitor_${guest.id}`, sprite: guest.sprite, name: `${guest.name} (แขกเทศกาล)`, text: guest.lines[new Date().getDate() % guest.lines.length] })
+  if (guest) out.push({ id: `visitor_${guest.id}`, sprite: guest.sprite, name: `${guest.name} (แขกเทศกาล)`, text: guest.lines[bkNow().getDate() % guest.lines.length] })
 
   // birthday week: the farmer brings a cake
   const bd = rpg.world.birthday

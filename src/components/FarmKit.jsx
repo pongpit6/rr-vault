@@ -1,3 +1,4 @@
+import { bkNow } from '../lib/bkkDate'
 import { sellPct, merchantLv } from '../lib/merchant'
 import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import { ShadowTrainBox, FrontBox } from './DrillKit'
@@ -171,7 +172,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           <div className="space-y-0.5 text-[11px]" data-testid="farm-log">
             {[...recent].reverse().slice(0, 12).map((l) => {
               const m = MON_BY_ID[l.mon]
-              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span role="button" className="font-semibold underline decoration-dotted cursor-pointer" onClick={() => setEqInfo(l.eq)} style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
+              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span role="button" className="font-semibold underline decoration-dotted cursor-pointer" onClick={() => setEqInfo(l.eq)} style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
             })}
             {!recent.length && <div className="text-slate-400">ยังไม่มีการล่า ทีมจะเริ่มเองเมื่อมีพลังกาย</div>}
           </div>
@@ -225,8 +226,8 @@ export function Hunt({ rpg }) {
 }
 
 /** monsters raid the town in the background (up to 5 times a day): one line per raid, tap a line for its drops */
-const raidDay = (r) => new Date(r.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
-const raidTime = (r) => new Date(r.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+const raidDay = (r) => new Date(r.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })
+const raidTime = (r) => new Date(r.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })
 function RaidRow({ r, day = true }) {
   const [open, setOpen] = useState(false), n = Object.values(r.drops || {}).reduce((a, v) => a + v, 0)
   const tone = r.won === r.mons.length ? 'text-emerald-600' : r.won ? 'text-amber-600' : 'text-rose-500'
@@ -246,7 +247,7 @@ function RaidRow({ r, day = true }) {
 function RaidLog({ rpg }) {
   const [all, setAll] = useState(false)
   const list = [...(rpg.farm.raids || [])].sort((a, b) => (a.at < b.at ? 1 : -1))
-  const today = new Date().toDateString(), td = list.filter((r) => new Date(r.at).toDateString() === today)
+  const today = bkNow().toDateString(), td = list.filter((r) => bkNow(r.at).toDateString() === today)
   const tw = td.reduce((a, r) => a + r.won, 0), tm = td.reduce((a, r) => a + r.mons.length, 0)
   const days = []
   for (const r of list) { const k = raidDay(r), last = days[days.length - 1]; if (last?.k === k) last.list.push(r); else days.push({ k, list: [r] }) }

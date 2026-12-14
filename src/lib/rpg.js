@@ -20,8 +20,8 @@ import { FRONT_SLOTS, frontBonus } from './drill'
 import { RUNE_KINDS, RUNE_RECARVE, runeNext, runeText, shadowNext, shadowCh, tierText, petTier, petCh, PET_TRAIN } from './drill'
 import { npcService, withNpc, FESTIVAL_KEEPSAKE } from './services'
 import { econFx, V2_CAP, TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy } from './services'
-import { todayBkk, addDaysISO as addBkk } from './bkkDate'
-import { round2, todayISO, monthKey } from './format'
+import { todayBkk, addDaysISO as addBkk, bkkDayOf } from './bkkDate'
+import { round2, todayISO, monthKey, shiftMonth } from './format'
 import { computeParty, petPerkOf } from './party'
 import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuest, haveAll, WQ_SLOTS, slotMon, AUTO_WIN, spinWheel } from './npcQuest'
 import { computeHabits } from './habits'
@@ -58,11 +58,8 @@ import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchan
  * Only unlocked achievements are persisted (item "rpg") so they stay unlocked.
  */
 
-const localDate = (iso) => {
-  if (!iso) return null
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+/** the Bangkok calendar day of a timestamp (one clock for the whole app) */
+const localDate = (iso) => bkkDayOf(iso)
 const loggedDay = (t) => localDate(t.createdAt) || t.date
 
 export const TITLES = [
@@ -230,7 +227,7 @@ const sumFx = (a = {}, b = {}) => { const o = { ...a }; for (const [k, v] of Obj
 /** game and fortune trophies pay no GOLD (GOLD stays scarce; the hunt already rewards those) */
 const ACH_NO_GOLD = new Set(ACHIEVEMENTS.filter((a) => (a.group && a.group !== 'degree') || a.life).map((a) => a.id))
 
-const addDaysISO = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+const addDaysISO = (d, n) => addBkk(d, n) // pure calendar math, no time zone
 
 function computeRpg({ accounts, txns, settings, balances, summary, unlocked, portfolio, goals = [], budgets = [], catById = {}, data = {}, privacy = false, wx = null, btcPct = null, habits = null, habitDays = {}, books = [] }) {
   portfolio ||= { open: [], value: 0, pnlPct: 0, byType: {} }
@@ -291,20 +288,14 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   for (const d of Object.keys(noSpendMarks)) if (!days.has(d)) days.set(d, 1)
   let noSpendStreak = 0
   {
-    const d = new Date(today + 'T12:00:00')
-    if (!noSpendMarks[today]) d.setDate(d.getDate() - 1)
-    while (noSpendMarks[localDate(d.toISOString())]) { noSpendStreak++; d.setDate(d.getDate() - 1) }
+    let k = noSpendMarks[today] ? today : addBkk(today, -1)
+    while (noSpendMarks[k]) { noSpendStreak++; k = addBkk(k, -1) }
   }
   const noSpendTotal = Object.keys(noSpendMarks).length
   let streak = 0
   {
-    const d = new Date()
-    if (!days.has(today)) d.setDate(d.getDate() - 1)
-    for (;;) {
-      const k = localDate(d.toISOString())
-      if (!days.has(k)) break
-      streak++; d.setDate(d.getDate() - 1)
-    }
+    let k = days.has(today) ? today : addBkk(today, -1)
+    while (days.has(k)) { streak++; k = addBkk(k, -1) }
   }
 
   let bestStreak = streak
@@ -347,7 +338,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     return inc > 0 ? Math.min(1, sav / inc) : null
   }
   const thisMonthRatio = saveRatioOf(monthKey(today))
-  const lastMonthKey = (() => { const d = new Date(today + 'T12:00:00'); d.setMonth(d.getMonth() - 1); return monthKey(d.toISOString().slice(0, 10)) })()
+  const lastMonthKey = shiftMonth(monthKey(today), -1)
   const lastMonthRatio = saveRatioOf(lastMonthKey)
   const rankRatio = thisMonthRatio ?? lastMonthRatio ?? 0
   const rank = { ...rankOf(rankRatio), ratio: rankRatio, thisMonth: thisMonthRatio, lastMonth: lastMonthRatio, next: [0.1, 0.2, 0.3].find((x) => x > rankRatio) ?? null }
@@ -511,7 +502,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
 
   // ---------- quests (rewards: FIAT for daily, GOLD for weekly / monthly / main) ----------
   const startOfWeek = weekKey()
-  const lastWeek = (() => { const d = new Date(startOfWeek + 'T12:00:00'); d.setDate(d.getDate() - 7); return localDate(d.toISOString()) })()
+  const lastWeek = addBkk(startOfWeek, -7)
   const todayCount = days.get(today) || 0
   const weekDays = [...days.keys()].filter((d) => d >= startOfWeek && d <= today).length
   const weekHits = txns.filter((t) => t.kind === 'payment' && t.date >= startOfWeek).length
@@ -519,12 +510,11 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const firstDay = chrono[0]?.date || today
   const spendDays = new Set(txns.filter((t) => t.kind === 'expense').map((t) => t.date))
   let noSpend = 0
-  for (let d = new Date(startOfWeek + 'T12:00:00'); localDate(d.toISOString()) < today; d.setDate(d.getDate() + 1)) {
-    const k = localDate(d.toISOString())
+  for (let k = startOfWeek; k < today; k = addBkk(k, 1)) {
     if (k >= firstDay && !spendDays.has(k)) noSpend++
   }
   const weekSpend = (from, to) => txns.filter((t) => t.kind === 'expense' && t.date >= from && t.date < to).reduce((s, t) => s + t.amount, 0)
-  const wkShift = (k, n) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + 7 * n); return localDate(d.toISOString()) }
+  const wkShift = (k, n) => addBkk(k, 7 * n)
   const lastWeekSpend = weekSpend(lastWeek, startOfWeek)
   // เข้าพรรษา: last week within budget (monthly budgets scaled to a week; no budgets → the usual weekly average)
   const budgetWeekOf = () => budgets.reduce((t, b) => t + (Number(b.limit ?? b.amount) || 0), 0) * 7 / 30.44
@@ -534,7 +524,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const budgetCats = new Set(budgets.map((b) => b.category))
   const lastWeekBudgeted = txns.filter((t) => t.kind === 'expense' && budgetCats.has(t.category) && t.date >= lastWeek && t.date < startOfWeek).reduce((a, t) => a + t.amount, 0)
   const phansaOk = budgetWeek > 0 ? lastWeekBudgeted <= budgetWeek : prevAvg > 0 && lastWeekSpend <= prevAvg
-  const lastMonth = (() => { const d = new Date(today + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(localDate(d.toISOString())) })()
+  const lastMonth = shiftMonth(monthKey(today), -1)
   const lm = months[lastMonth] || { inc: 0, exp: 0 }
   const lmRate = lm.inc > 0 ? (lm.inc - lm.exp) / lm.inc : 0
   const aliveBosses = bosses.filter((b) => b.active)
@@ -596,7 +586,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const wallet = computeWallet({ days, txns, data, achievementsUnlocked: Object.keys(unlocked).filter((id) => !ACH_NO_GOLD.has(id)).length, achFiat: Object.keys(unlocked).reduce((t, id) => t + (LIFE_BY_ID[id]?.fiat || (ACH_NO_GOLD.has(id) ? 0 : ACH_FIAT)), 0), bossesDefeated: bosses.filter((b) => b.defeated).length, habits, habitBoost: town.habitBoost, today: todayISO() })
 
   // weather mirrors this month's money: overspending brings storms, otherwise the Thai season
-  const mo = new Date().getMonth() + 1
+  const mo = Number(today.slice(5, 7))
   const dayHash = [...today].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997
   const overspend = cur.inc > 0 && cur.exp > cur.inc
   const real = sceneWeather(wx)

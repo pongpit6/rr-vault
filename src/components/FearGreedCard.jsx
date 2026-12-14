@@ -10,8 +10,8 @@ const SOURCES = [
 const RANGES = [[30, '30 วัน'], [90, '90 วัน']]
 const DAY = 86400_000
 
-const thTime = (t) => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
-const thDate = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+const thTime = (t) => new Date(t).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })
+const thDate = (t) => new Date(t).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })
 const ago = (t) => {
   const m = Math.round((Date.now() - t) / 60000)
   if (m < 1) return 'เมื่อสักครู่'

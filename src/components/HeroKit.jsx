@@ -1,3 +1,4 @@
+import { bkNow } from '../lib/bkkDate'
 import EffectTags from './EffectTags'
 import { SKIN_PERK } from '../lib/town'
 import { Emo, PxIcon } from './px'
@@ -94,7 +95,7 @@ export function HeroCard({ rpg }) {
 export function ShadowRaceCard({ rpg, bare }) {
   const s = rpg.shadow
   if (!s) return null
-  const Wrap = bare ? ({ children }) => <div className="mt-3 pt-3 border-t border-slate-100" data-testid="shadow-race"><div className="text-[11px] font-bold mb-1">👤 แข่งกับเงาของตัวเอง (เดือนก่อน ณ วันที่ {new Date().getDate()})</div>{children}</div> : ({ children }) => <Section icon={Ghost} title="SHADOW · เงาของตัวเอง" testid="shadow-race">{children}</Section>
+  const Wrap = bare ? ({ children }) => <div className="mt-3 pt-3 border-t border-slate-100" data-testid="shadow-race"><div className="text-[11px] font-bold mb-1">👤 แข่งกับเงาของตัวเอง (เดือนก่อน ณ วันที่ {bkNow().getDate()})</div>{children}</div> : ({ children }) => <Section icon={Ghost} title="SHADOW · เงาของตัวเอง" testid="shadow-race">{children}</Section>
   const you = Math.max(8, Math.min(92, 50 + s.lead * 14))
   return (
     <Wrap>

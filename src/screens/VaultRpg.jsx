@@ -44,6 +44,7 @@ import { enhStep, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/GameGuide'
 import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
+import { bkNow } from '../lib/bkkDate'
 
 function Section({ icon: I, title, right, children }) {
   return (
@@ -224,7 +225,7 @@ export default function VaultRpg({ onAdd, go }) {
 const WHO_SPRITE = { knight: 'hero', healer: 'healer', mage: 'mage', ranger: 'ranger', boss: 'dragon' }
 function dayTitle(d) {
   const t = todayISO()
-  const y = new Date(); y.setDate(y.getDate() - 1)
+  const y = bkNow(); y.setDate(y.getDate() - 1)
   const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
   return d === t ? 'วันนี้' : d === ys ? 'เมื่อวาน' : shortDate(d)
 }
@@ -674,7 +675,7 @@ function Achievements({ list }) {
               <div className={`mx-auto w-8 h-8 grid place-items-center ${on ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-400'}`}><AchIcon a={a} on={on} /></div>
               <div className="text-[10px] font-semibold mt-1 leading-tight line-clamp-2">{a.name}</div>
               {!on && a.prog ? <div className="px-xp !h-1.5 mt-1"><div style={{ width: `${Math.min(1, a.prog[0] / a.prog[1]) * 100}%`, background: '#14b8a6' }} /></div>
-                : on && a.unlockedAt ? <div className="text-[9px] text-slate-500 leading-tight mt-0.5">{new Date(a.unlockedAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })}</div> : null}
+                : on && a.unlockedAt ? <div className="text-[9px] text-slate-500 leading-tight mt-0.5">{new Date(a.unlockedAt).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit' })}</div> : null}
             </button>
           )
         })}

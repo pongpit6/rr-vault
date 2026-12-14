@@ -4,7 +4,7 @@
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
 import { MAPS } from './farmData'
-import { todayBkk } from './bkkDate'
+import { todayBkk, bkNow } from './bkkDate'
 import { dayState as campDay } from './campaigns'
 import { merchantLv as merchantLvC } from './merchant'
 import { CARD_BY_ID as TAROT } from './fortune/tarot'
@@ -46,7 +46,7 @@ export function speakers(rpg) {
 /** today's conversations, the ones built from your real day first */
 export function townChats(rpg) {
   const S = speakers(rpg), h = rpg.habits, tr = rpg.traces || {}, f = rpg.farm || {}, w = rpg.world || {}
-  const hr = new Date().getHours(), day = new Date().getDate(), tod = todOf().id // shared clock: morning 5-10, day 10-17, evening 17-19, night 19-5
+  const hr = bkNow().getHours(), day = bkNow().getDate(), tod = todOf().id // shared clock: morning 5-10, day 10-17, evening 17-19, night 19-5
   const me = S.hero.name
   const C = []
   const add = (w8, need, lines) => { if (need.every((id) => S[id])) C.push({ w: w8, lines }) }
@@ -106,7 +106,7 @@ export function townChats(rpg) {
     }
     // collector cards and the Sunday card merchant
     const nCards = Object.keys(f.cards || {}).length, maxed = Object.values(f.cards || {}).filter((v) => v >= 10).length
-    if (new Date().getDay() === 0) { const sp = by0('merchant', 'banker', 'farmer'); if (sp) add(3, [sp], [[sp, 'วันอาทิตย์แล้ว! ข้าเอาการ์ดมอนสเตอร์มาขาย 5 ใบ ไปดูที่คลังสะสม แท็บการ์ดนะ'], ['hero', 'มีใบหายาก ๆ ไหม'], [sp, 'บางสัปดาห์ก็มีบอส หรือแม้แต่ใบเรืองแสงนะ ลุ้นเอา']]) }
+    if (bkNow().getDay() === 0) { const sp = by0('merchant', 'banker', 'farmer'); if (sp) add(3, [sp], [[sp, 'วันอาทิตย์แล้ว! ข้าเอาการ์ดมอนสเตอร์มาขาย 5 ใบ ไปดูที่คลังสะสม แท็บการ์ดนะ'], ['hero', 'มีใบหายาก ๆ ไหม'], [sp, 'บางสัปดาห์ก็มีบอส หรือแม้แต่ใบเรืองแสงนะ ลุ้นเอา']]) }
     else { const sp = by0('merchant', 'farmer'); if (sp) add(1, [sp], [['hero', 'พ่อค้าการ์ดมาวันไหนนะ'], [sp, 'ทุกวันอาทิตย์ มาทีละ 5 ใบ เก็บ FIAT ไว้ให้พอนะ']]) }
     if (nCards > 0) { const sp = by0('bard', 'apprentice', 'farmer'); if (sp) add(2, [sp], [[sp, `สมุดการ์ดของท่านมี ${nCards} ใบแล้วนะ!`], ['hero', "รอยจากมอนสเตอร์ติดอยู่ในแผ่นผลึกเหมือนภาพเลย ปิ่นบอกว่าจะช่วยเรียงตามถิ่น"], [sp, 'ใส่ใบซ้ำทับ ความสามารถก็แรงขึ้นเรื่อย ๆ']]) }
     else { const sp = by0('bard', 'farmer'); if (sp) add(1, [sp], [[sp, "ผลึกจากมอนสเตอร์บางตัวเก็บภาพไว้เป็นการ์ด กิลด์ใส่กรอบให้สะสม หายากพอ ๆ กับเศษทองเลย"], ['hero', 'ถ้าได้มาจะเอาใส่สมุดสะสมไว้']]) }
@@ -160,7 +160,7 @@ export function townChats(rpg) {
   if (raid) {
     const who = S.guard ? 'guard' : 'farmer'
     add(3, [who], raid.won === raid.mons.length
-      ? [[who, `เมื่อ${new Date(raid.at).getHours() < 12 ? 'เช้า' : 'บ่าย'}มีมอนสเตอร์ ${raid.mons.length} ตัวบุกเข้าเมือง!`], ['hero', 'แล้วเป็นยังไงบ้าง'], [who, 'ไล่กลับไปหมดเลย ไม่มีใครบาดเจ็บ']]
+      ? [[who, `เมื่อ${bkNow(raid.at).getHours() < 12 ? 'เช้า' : 'บ่าย'}มีมอนสเตอร์ ${raid.mons.length} ตัวบุกเข้าเมือง!`], ['hero', 'แล้วเป็นยังไงบ้าง'], [who, 'ไล่กลับไปหมดเลย ไม่มีใครบาดเจ็บ']]
       : [[who, `มอนสเตอร์บุกมา ${raid.mons.length} ตัว เราไล่ได้ ${raid.won} ตัว`], ['hero', 'ไม่เป็นไร คราวหน้าเราจะแข็งแรงกว่านี้'], [who, 'ข้าจะฝึกเพิ่ม! ท่านก็ทำวินัยต่อนะ ทีมจะได้เก่งขึ้น']])
   }
   if (f.away) add(3, ['farmer'], [['farmer', 'ตอนท่านไม่อยู่ ทีมออกล่าไม่หยุดเลยนะ'], ['hero', `จริงเหรอ ได้กี่ตัว`], ['farmer', `${f.away.wins} ตัว! ของเต็มกระเป๋าเลย`]])
@@ -285,7 +285,7 @@ export function townChats(rpg) {
   if (cur && prevS && cur.exp < prevS.exp && cur.exp > 0) add(3, ['merchant', 'farmer'], [['merchant', 'เดือนนี้ท่านใช้เงินน้อยกว่าเดือนก่อน ณ วันเดียวกันนะ'], ['farmer', 'ข้าบอกแล้วว่าเขาทำได้'], ['hero', 'ตัดของที่ไม่จำเป็นออกไปหลายอย่าง']])
   if (cur && cur.saveRate != null && cur.saveRate >= 0.2) add(3, [by('banker', 'fisher', 'farmer')], [[by('banker', 'fisher', 'farmer'), `เดือนนี้ท่านเก็บได้ ${Math.round(cur.saveRate * 100)}% ของรายรับแล้ว`], ['hero', 'แบ่งเก็บก่อนใช้ทุกครั้งที่เงินเข้า'], [by('banker', 'fisher', 'farmer'), 'มีส่วนที่เก็บไว้ดูแลวันข้างหน้าด้วย ข้าก็พยายามแบ่งเสบียงแบบนี้เหมือนกัน']])
   if (cur && cur.noSpendDays >= 3) add(2, ['merchant'], [['merchant', `เดือนนี้ท่านมีวันไม่ใช้เงินแล้ว ${cur.noSpendDays} วัน`], ['hero', 'ตั้งใจว่าจะให้ได้มากกว่าเดือนก่อน']])
-  const dleft = (iso) => Math.round((new Date(iso) - new Date(new Date().toDateString())) / 864e5)
+  const dleft = (iso) => Math.round((Date.parse(iso) - Date.parse(todayBkk())) / 864e5)
   const due = Object.entries(v.cycles || {}).map(([id, c]) => ({ c: c && { ...c, daysLeft: dleft(c.dueDate) }, a: v.accById?.[id] })).find(({ c }) => c && !c.overdue && c.billDue > 0 && c.daysLeft >= 0 && c.daysLeft <= 3)
   if (due) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), `บิล${due.a?.name || 'บัตรเครดิต'}ครบกำหนดในอีก ${due.c.daysLeft} วันนะ`], ['hero', 'กันเงินไว้แล้ว จ่ายเต็มจำนวนแน่นอน'], [by('guard', 'merchant'), 'ดี! จ่ายทันเวลา มังกรดอกเบี้ยก็ไม่ตื่น']])
   if ((rpg.portfolioValue || 0) > 0 && S.mage) add(1, ['mage'], [['mage', 'ข้าแวะดูคลังลงทุนมา รอบนี้พยายามดูตามแผนโดยไม่วิ่งตามทุกประกาย'], ['hero', 'ไม่ต้องดูทุกวันก็ได้ไพร์ ปล่อยให้มันทำงาน']])

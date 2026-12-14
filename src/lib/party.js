@@ -7,6 +7,7 @@ import { levelFromXp, xpAt } from './levels'
 import { SKIN_PERK } from './town'
 import { money, round2, todayISO, pmoney } from './format'
 import { monthsText } from './waterfall'
+import { bkkDayOf } from './bkkDate'
 
 /* ---------------- party ---------------- */
 export const MEMBERS = [
@@ -95,7 +96,7 @@ for (const it of SHOP) if (it.type === 'pet') it.desc += ` · ช่วยล่
 export const PET_DEFAULT = { id: 'pet_fox', name: 'จิ้งจอกมิ้นต์', sprite: 'pet_fox' }
 
 /* ---------------- compute ---------------- */
-const localDay = (iso) => { if (!iso) return null; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const localDay = (iso) => bkkDayOf(iso) // Bangkok calendar day of a timestamp
 
 export function computeParty({ emMonths = null, growthG = {}, accounts, txns, summary, portfolio, settings, catById = {}, level, into, need, streak, bestStreak, goodMonths, months, data, privacy, farm = {} }) {
   const accById = Object.fromEntries(accounts.map((a) => [a.id, a]))

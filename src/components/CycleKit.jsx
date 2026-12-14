@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useXHover, ChartTip } from './Charts'
 import { ChevronRight } from './px'
 import { useCycle, cycleZone, gauges, levels, verdictTh, loadCycleHistory, loadChecklist, ZONE_COLOR, ZONE_TH } from '../lib/btcCycle'
+import { bkkDayOf, bkNow } from '../lib/bkkDate'
 
 /** tile inside "BITCOIN วันนี้" */
 export function CycleTile({ onClick }) {
@@ -105,7 +106,7 @@ function GaugeHistory({ g }) {
   useEffect(() => {
     let a = true; setPts(null)
     const days = RANGES.find((r) => r[0] === range)[2]
-    const from = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : null
+    const from = days ? bkkDayOf(Date.now() - days * 864e5) : null
     loadCycleHistory(g.id, g.field, from).then((p) => a && setPts(p)).catch(() => a && setPts([]))
     return () => { a = false }
   }, [g.id, g.field, range])
@@ -131,10 +132,10 @@ function GaugeHistory({ g }) {
           <path d={view.path} fill="none" stroke="#0f766e" strokeWidth="2" />
           {hp && <><line x1={hp.x} x2={hp.x} y1={0} y2={Hh} stroke="#64748b" strokeDasharray="3 3" /><circle cx={hp.x} cy={hp.y} r="4.5" fill="#fff" stroke="#0f766e" strokeWidth="2" /></>}
         </svg>
-        {hp && <ChartTip x={hp.x} W={W} testid="gauge-tip"><div className="text-white/60">{new Date(hp.t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })}</div><b className="num">{Number(hp.v).toFixed(2)}</b></ChartTip>}
+        {hp && <ChartTip x={hp.x} W={W} testid="gauge-tip"><div className="text-white/60">{new Date(hp.t).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit' })}</div><b className="num">{Number(hp.v).toFixed(2)}</b></ChartTip>}
         </div>
       )}
-      {view && <div className="flex justify-between text-[10px] text-slate-400"><span>{new Date(view.t0).getFullYear()}</span><span>ล่าสุด {Number(view.last[1]).toFixed(2)}</span><span>{new Date(view.t1).toLocaleDateString('th-TH', { month: 'short', year: '2-digit' })}</span></div>}
+      {view && <div className="flex justify-between text-[10px] text-slate-400"><span>{bkNow(view.t0).getFullYear()}</span><span>ล่าสุด {Number(view.last[1]).toFixed(2)}</span><span>{new Date(view.t1).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', month: 'short', year: '2-digit' })}</span></div>}
     </div>
   )
 }

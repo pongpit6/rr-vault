@@ -1,5 +1,6 @@
+import { bkNow } from './bkkDate'
 /**
- * One clock for the whole app: four phases of the day (real local time).
+ * One clock for the whole app: four phases of the day (Bangkok time, whatever the device is set to).
  * Backdrops have a PixelLab variant per phase: `<name>` (day), `<name>_morning`, `<name>_evening`, `<name>_night`.
  * Near the end of a phase the next phase fades in over BLEND_MIN minutes.
  */
@@ -14,7 +15,8 @@ export const PHASE_BY_ID = Object.fromEntries(PHASES.map((p) => [p.id, p]))
 export const BLEND_MIN = 20
 
 /** { id, name, emoji, next, blend } — blend goes 0→1 during the last BLEND_MIN minutes before `next` */
-export function todOf(d = new Date()) {
+export function todOf(t = new Date()) {
+  const d = bkNow(t)
   const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600
   let i = 0
   for (let k = 0; k < PHASES.length; k++) if (h >= PHASES[k].from) i = k

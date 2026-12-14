@@ -10,6 +10,7 @@ import { MATS } from '../lib/farmData'
 import { CAMP_LORE } from '../lib/eqLore'
 import { Portrait } from './RpgBits'
 import { Sheet } from './ui'
+import { bkkDayOf, bkkDayEnd, bkNow } from '../lib/bkkDate'
 
 const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
@@ -148,7 +149,7 @@ function WorkScene({ rpg, rid, now, big = false, onOpen }) {
     </Tag>
   )
 }
-const dayKeyOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const dayKeyOf = (ms) => bkkDayOf(ms)
 
 /** the 8 work places, two a row, under the camp; tap one to look closer */
 export function WorkGrid({ rpg }) {
@@ -229,7 +230,7 @@ const Bar = ({ pct, color = '#10b981', testid }) => <div className="h-2 bg-slate
 function CampProgress({ rpg }) {
   const now = useNow(1000), c = rpg.camp
   const since = c.since ? now - new Date(c.since).getTime() : 0
-  const mid = new Date(now); mid.setHours(24, 0, 0, 0)
+  const mid = bkkDayEnd(bkkDayOf(now))
   const dayPct = 1 - (mid - now) / 864e5
   const nextH = Math.max(0, rpg.hourlyNextAt - now)
   // the next rest point: what is carried over plus the time since it was counted, at the current rate
@@ -255,7 +256,7 @@ function WorkBar({ rpg, p }) {
   const now = useNow(500), [open, setOpen] = useState(false), c = rpg.camp
   const w = c.wses?.[p.id], R = ROUTINE_BY_ID[c.work[p.id]], clock = c.wt?.[p.id]?.rid === R.id ? c.wt[p.id] : null
   const next = clock ? new Date(clock.next).getTime() : now + WORK_MS
-  const today = new Date(now).toDateString(), doneToday = clock && new Date(next - WORK_MS).toDateString() === today ? clock.n : 0
+  const today = bkNow(now).toDateString(), doneToday = clock && bkNow(next - WORK_MS).toDateString() === today ? clock.n : 0
   const full = doneToday >= WORK_DAY
   const pct = 1 - Math.max(0, next - now) / WORK_MS
   const s = rpg.camp.skills.find((x) => x.id === R.id)
@@ -271,7 +272,7 @@ function WorkBar({ rpg, p }) {
         <Sheet open onClose={() => setOpen(false)} title={`${p.name} · ${R.name}`}>
           <div className="space-y-2 text-sm" data-testid="camp-work-sheet">
             {CAMP_LORE[R.id] && <div className="px-inner p-2 text-[12px] text-slate-600" data-testid="camp-lore"><b>{CAMP_LORE[R.id].place}</b> · {CAMP_LORE[R.id].story}<div className="mt-1 italic">{CAMP_LORE[R.id].who}: “{CAMP_LORE[R.id].line}”</div></div>}
-            <div>เริ่มตั้งแต่ {w?.since ? new Date(w.since).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '-'} · ทำไปแล้ว <b>{w?.n || 0}</b> ครั้ง (ไม่ใช้พลังกาย)</div>
+            <div>เริ่มตั้งแต่ {w?.since ? new Date(w.since).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '-'} · ทำไปแล้ว <b>{w?.n || 0}</b> ครั้ง (ไม่ใช้พลังกาย)</div>
             <div>EXP ทักษะที่ได้ <b>+{w?.xp || 0}</b> · ตอนนี้เลเวล {s.lv}{s.need ? ` (${s.into}/${s.need})` : ' (สูงสุด)'}</div>
             <div className="px-xp"><div style={{ width: `${s.need ? (s.into / s.need) * 100 : 100}%` }} /></div>
             <div>ของที่ได้รอบนี้: {Object.entries(w?.got || {}).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || 'ยังไม่มี'}</div>

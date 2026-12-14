@@ -8,6 +8,7 @@
  * - Every Sunday the merchant brings 5 cards: mostly cards you already own (to level them up), SHOP_NEW of them new.
  */
 import { MAPS, MAP_BY_ID, MON_BY_ID } from './farmData'
+import { bkNow, ymdOf } from './bkkDate'
 
 /** every card has its own ability (chosen to fit the monster); unit = % at level 1, level 10 = 2 × unit.
     Every ability is capped in total (cap); the fight-changers (weaken, power, second) much lower. */
@@ -88,7 +89,7 @@ export const SHOP_NEW = 0.05
 const NEW_ODDS = [['glow', 0.02], ['boss', 0.05], ['elite', 0.15], ['normal', 0.78]]
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 /** the Sunday (yyyy-mm-dd, local) of the week a date is in, or null if it is not Sunday */
-export const sundayOf = (d = new Date()) => (d.getDay() === 0 ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null)
+export const sundayOf = (t = new Date()) => { const d = bkNow(t); return d.getDay() === 0 ? ymdOf(d) : null }
 /**
  * 5 cards for a Sunday from the maps you can hunt in (seeded by the date, the same on every device).
  * Each slot: SHOP_NEW chance of a card you don't have; otherwise one you own that can still level up.

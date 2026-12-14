@@ -1,3 +1,4 @@
+import { bkNow } from './bkkDate'
 /**
  * Thai personal income tax (ภ.ง.ด.90/91), for salaried people with a few common extras.
  * Rules as published for tax year 2569 (filed Jan–Mar 2570): 50% expense deduction on salary capped at 100,000,
@@ -61,9 +62,9 @@ export function computeTax({ year, txns, catById = {}, assetById = {}, manual = 
   const gross = salaryLike + income.other
   // projection to year-end from months recorded so far (salary only)
   const months = new Set(inYear.filter((t) => t.kind === 'income' && t.category === 'cat-salary').map((t) => t.date.slice(0, 7))).size
-  const isThisYear = year === String(new Date().getFullYear())
+  const isThisYear = year === String(bkNow().getFullYear())
   const payday = settings.payday?.amount || 0
-  const now0 = new Date(), pday = settings.payday?.day || 28
+  const now0 = bkNow(), pday = settings.payday?.day || 28
   const monthsDue = now0.getMonth() + (now0.getDate() >= pday ? 1 : 0)
   const remaining = isThisYear ? Math.max(0, 12 - Math.max(months, monthsDue)) : 0
   const perMonth = payday || (months ? income.salary / months : 0)
