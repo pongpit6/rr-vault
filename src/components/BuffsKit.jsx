@@ -4,7 +4,9 @@
  * camp.js, services.js, weekly.js, tarot.js); nothing is estimated here. Totals are shown only where the game itself
  * adds them up (team power after the soft cap, win points before a fight's own match-ups).
  */
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { todayBkk, addDaysISO, bkkDayEnd, leftText, bkkWhen } from '../lib/bkkDate'
+import { TRAIN, trainActive } from '../lib/services'
 import { Sheet } from './ui'
 import { PxIcon, Emo } from './px'
 import { ABILITY, cardFx } from '../lib/cards'
@@ -31,13 +33,16 @@ const GROUPS = [
 const GROUP_OF = { power: 'power', weaken: 'power', second: 'power', elite: 'loot', mat: 'loot', rare: 'loot', crystal: 'loot', trophyDrop: 'loot', night: 'loot', glow: 'loot', sell: 'money', trophy: 'money', mana: 'mana', proc: 'mana', win: 'power', xp: 'xp' }
 const groupOfText = (t) => (/พลัง|ชนะ|แพ้|ยา/.test(t) ? 'power' : /ดรอป|หายาก|วัสดุ|คริสตัล|หัวหน้า|เรืองแสง|ถ้วย/.test(t) ? 'loot' : /ขาย|FIAT|รายได้/.test(t) ? 'money' : /EXP/.test(t) ? 'xp' : /มานา|สกิล/.test(t) ? 'mana' : /สตามินา/.test(t) ? 'stam' : 'other')
 
-/** every row: { src, icon, name, text, group, until } */
+/** expiry moments (epoch ms, Bangkok clock): the game day ends at 00:00; the game week ends Monday 00:00 */
+const END_TODAY = () => bkkDayEnd(todayBkk())
+const END_WEEK = (rpg) => (rpg.weekly?.week ? Date.parse(`${addDaysISO(rpg.weekly.week, 7)}T00:00:00+07:00`) : null)
+/** every row: { src, icon, name, text, group, until (epoch ms or null) } */
 export function buffRows(rpg) {
   const f = rpg.farm || {}, rows = []
   const add = (src, icon, name, text, group, until) => rows.push({ src, icon, name, text, group: group || groupOfText(text), until })
   // team power parts (skills, debt paid today, …) as the power sheet counts them
   const pb = rpg.powerInfo?.pctBy || {}
-  for (const [k, label] of POWER_PCT) if (pb[k] && !['card', 'relic', 'shadow', 'eq', 'stance', 'econ'].includes(k)) add('พลังทีม', '⚔️', label, `พลังทีม ${pb[k] > 0 ? '+' : ''}${r1(pb[k])}%`, 'power', k === 'paid' ? 'หมดเที่ยงคืน' : null)
+  for (const [k, label] of POWER_PCT) if (pb[k] && !['card', 'relic', 'shadow', 'eq', 'stance', 'econ'].includes(k)) add('พลังทีม', '⚔️', label, `พลังทีม ${pb[k] > 0 ? '+' : ''}${r1(pb[k])}%`, 'power', k === 'paid' ? END_TODAY() : null)
   // stance
   const st = STANCE_BY_ID[f.stance || 'balanced']
   if (st && st.id !== 'balanced') add('ท่าทีทีม', '🧭', st.name, st.text, 'power')
@@ -46,8 +51,8 @@ export function buffRows(rpg) {
   // today's tarot card
   const t = rpg.tarot
   if (t) {
-    for (const [k, v] of Object.entries(t)) if (ABILITY[k] && typeof v === 'number' && v) add('ไพ่ยิปซีวันนี้', '🔮', ABILITY[k].name, `${ABILITY[k].name} +${v}${k === 'mana' ? ' ต่อวัน' : '%'}`, GROUP_OF[k], 'หมดเที่ยงคืน')
-    if (t.stam) add('ไพ่ยิปซีวันนี้', '🔮', 'สตามินาสุ่ม', `ทุกชั่วโมงลุ้นสตามินา +${t.stam.min}–${t.stam.max} (${t.stam.chance}%)`, 'stam', 'หมดเที่ยงคืน')
+    for (const [k, v] of Object.entries(t)) if (ABILITY[k] && typeof v === 'number' && v) add('ไพ่ยิปซีวันนี้', '🔮', ABILITY[k].name, `${ABILITY[k].name} +${v}${k === 'mana' ? ' ต่อวัน' : '%'}`, GROUP_OF[k], END_TODAY())
+    if (t.stam) add('ไพ่ยิปซีวันนี้', '🔮', 'สตามินาสุ่ม', `ทุกชั่วโมงลุ้นสตามินา +${t.stam.min}–${t.stam.max} (${t.stam.chance}%)`, 'stam', END_TODAY())
   }
   // worn relics
   for (const id of f.worn || []) { const R = RELIC_BY_ID[id], lv = (f.relics || {})[id]; if (R && lv) add('ของติดตัว', '🧿', `${R.name} ขั้น ${lv}`, R.text(R.eff[lv - 1])) }
@@ -73,16 +78,31 @@ export function buffRows(rpg) {
   if (ms.length) add('ความชำนาญมอนสเตอร์', '📖', `${ms.length} ตัว`, `พลังและ EXP เพิ่มเฉพาะตอนสู้มอนตัวที่ชำนาญ (สูงสุด +${Math.max(...ms.map(([, x]) => x.power || 0))}% พลัง)`, 'power')
   // this week: town policy and route
   const pol = rpg.weekly?.policy
-  if (pol?.name) add('นโยบายเมืองสัปดาห์นี้', '🏘️', pol.name, pol.what || '', null, 'หมดวันจันทร์')
-  if (rpg.weekly?.week) add('เส้นทางประจำสัปดาห์', '🗺️', routeName(rpg.weekly.week), `ล่าที่${routeName(rpg.weekly.week)} EXP +${ROUTE_XP}%`, 'xp', 'หมดวันจันทร์')
+  if (pol?.name) add('นโยบายเมืองสัปดาห์นี้', '🏘️', pol.name, pol.what || '', null, END_WEEK(rpg))
+  if (rpg.weekly?.week) add('เส้นทางประจำสัปดาห์', '🗺️', routeName(rpg.weekly.week), `ล่าที่${routeName(rpg.weekly.week)} EXP +${ROUTE_XP}%`, 'xp', END_WEEK(rpg))
+  // training hall (also counted inside the ระบบเสริม line above; shown here for its end date)
+  const tr = trainActive(f)
+  if (tr) { const T = TRAIN[tr.stat]; add('โรงฝึก', '🏋️', T.name, `${T.text(T.v[tr.adv ? 1 : 0])} (นับรวมในระบบเสริมแล้ว)`, null, bkkDayEnd(tr.until)) }
   // extra daily stamina
   for (const [name, v] of rpg.energy?.extra || []) add('สตามินาวันนี้', '⚡', name, `สตามินา +${v} ต่อวัน`, 'stam')
   return rows
 }
 
 /** card on วันนี้: group chips; tap opens the full list */
+/** time left (or ended) for a timed buff; the end moment is in Bangkok time */
+function Until({ at, now }) {
+  const left = leftText(at, now)
+  return (
+    <span className={`shrink-0 text-right text-[11px] leading-tight font-bold px-1 rounded border ${left ? 'bg-amber-100 border-amber-700' : 'bg-slate-100 border-slate-400 text-slate-500'}`} data-testid="buff-until">
+      {left || 'หมดเวลาแล้ว'}<span className="block font-normal">{left ? 'หมด ' : ''}{bkkWhen(at)}</span>
+    </span>
+  )
+}
+
 export function BuffsCard({ rpg }) {
   const [open, setOpen] = useState(false)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { if (!open) return; const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id) }, [open])
   const rows = buffRows(rpg)
   const by = Object.fromEntries(GROUPS.map(([g]) => [g, rows.filter((r) => r.group === g).length]))
   const pw = rpg.powerInfo, w = winParts(rpg.power, MON_BY_ID.slime_g, rpg.relicFx || {})
@@ -90,7 +110,7 @@ export function BuffsCard({ rpg }) {
   return (
     <section className="px-card p-3" data-testid="buffs-card">
       <button type="button" className="w-full text-left" onClick={() => setOpen(true)} data-testid="buffs-open">
-        <div className="flex items-center gap-2"><PxIcon name="Sparkles" size={18} /><b className="text-[15px] flex-1">บัพตอนนี้ ({rows.length})</b><span className="text-[12px] text-sky-800 underline">ดูทั้งหมด</span></div>
+        <div className="flex items-center gap-2"><PxIcon name="Sparkles" size={18} /><b className="text-[15px] flex-1">บัพตอนนี้ ({rows.length})</b>{rows.some((r) => r.until) && <span className="text-[11px] text-amber-800" title="บัพที่มีเวลาหมด">⏳ {rows.filter((r) => r.until).length}</span>}<span className="text-[12px] text-sky-800 underline">ดูทั้งหมด</span></div>
         <div className="flex gap-1.5 flex-wrap mt-2">
           <span className="px-inner px-2 py-1 text-[13px] font-bold" title="พลังทีม % หลังเพดาน">⚔️ +{r1(pw?.pct || 0)}%</span>
           <span className="px-inner px-2 py-1 text-[13px] font-bold" title="แต้มโอกาสชนะทุกไฟต์ (ก่อนการแก้ทางรายตัว)">🎯 +{r1(pts)}</span>
@@ -107,7 +127,7 @@ export function BuffsCard({ rpg }) {
                 <div key={i} className="px-inner p-1.5 flex items-start gap-2">
                   <Emo e={r.icon} size={18} />
                   <div className="flex-1 min-w-0"><b>{r.text}</b><span className="block text-[12px] text-slate-600">จาก {r.src} · {r.name}</span></div>
-                  {r.until && <span className="shrink-0 text-[11px] font-bold bg-amber-100 border border-amber-700 px-1 rounded">{r.until}</span>}
+                  {r.until && <Until at={r.until} now={now} />}
                 </div>))}</div>
             </div>))}
           {!rows.length && <div className="text-slate-500">ยังไม่มีบัพ · ล่ามอน เก็บการ์ด และทำวินัยเพื่อเพิ่ม</div>}
