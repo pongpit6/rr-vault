@@ -76,6 +76,18 @@ const TAB_ICON = { status: Trophy, adv: Swords, play: Gift, party: Users, bag: B
 const TABS = GAME_TABS.map((id) => ({ id, label: TAB_LABEL[id], icon: TAB_ICON[id] }))
 const SUBS = GAME_SUBS
 
+/** the card dragon's HP split (owner, 14 Dec 2026): this cycle's bill · new spending (next bill) · corrections outside any bill */
+function BossSplit({ c }) {
+  const parts = [['บิลรอบนี้', c.billDue, 'bg-rose-500'], ['รูดหลังตัดรอบ', c.newCycle, 'bg-amber-400'], ['ปรับยอดนอกบิล', c.fixes || 0, 'bg-slate-400']].filter((x) => x[1] > 0)
+  const total = parts.reduce((s, x) => s + x[1], 0) || 1, minus = Math.min(0, c.fixes || 0)
+  return (
+    <div className="mt-1" data-testid="boss-split">
+      <div className="flex h-1.5 overflow-hidden rounded-sm">{parts.map(([k, v, cl]) => <div key={k} className={cl} style={{ width: `${(v / total) * 100}%` }} />)}</div>
+      <div className="flex flex-wrap gap-x-2 text-[11px] text-slate-600 mt-0.5">{parts.map(([k, v, cl]) => <span key={k} className="inline-flex items-center gap-1"><i className={`inline-block w-2 h-2 ${cl}`} />{k} <Money value={v} /></span>)}{minus < 0 && <span>ปรับยอดลด <Money value={minus} /></span>}</div>
+    </div>
+  )
+}
+
 export default function VaultRpg({ onAdd, go }) {
   const rpg = useRpg()
   const profile = useProfile()
@@ -590,6 +602,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
                   <div className="text-xs text-slate-500 truncate">{b.accName}</div>
                   <div className="px-hp mt-1.5"><div style={{ width: `${(b.hp / b.maxHp) * 100}%` }} /></div>
                   <div className="flex justify-between text-[11px] text-slate-500 mt-1"><span>HP <Money value={b.hp} decimals={false} /></span><span>{b.inst ? 'ตัดงวดแล้ว' : 'ดาเมจรวม'} <Money value={b.damage} decimals={false} /></span></div>
+                  {b.cycle && b.hp > 0 && <BossSplit c={b.cycle} />}
                   {b.inst && <div className="text-[11px] text-sky-700 mt-0.5" data-testid="boss-inst">ตัดงวดอัตโนมัติผ่าน{b.inst.card} · งวด {b.inst.done}/{b.inst.count}{b.inst.next ? ` · งวดหน้า ${shortDate(b.inst.next.date)} ฿${b.inst.next.amount.toLocaleString()}` : ''}</div>}
                 </div>
                 {b.active && !b.inst && <button onClick={() => onAdd(b.isGoal ? { kind: 'transfer', to: b.goal.account } : { kind: 'payment', to: b.id })} className="px-btn shrink-0" title={b.isGoal ? 'โอนเงินเข้าเป้าหมาย' : 'บันทึกชำระหนี้'}><Swords size={15} /><span className="hidden sm:inline">โจมตี</span></button>}
