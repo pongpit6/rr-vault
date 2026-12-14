@@ -170,6 +170,7 @@ import { HerbGarden, FishPond } from './HerbFishUI'
 import FishV3 from './activity/FishV3'
 import GardenV3 from './activity/GardenV3'
 import CraftV3 from './activity/CraftV3'
+import SiegeV3 from './activity/SiegeV3'
 import { actOn } from '../lib/activities/core'
 const GardenPage = HerbGarden
 
@@ -207,7 +208,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
           </Stage>
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
-      {g && g.id === 'fish' && actOn('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'garden' && actOn('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'craft' && actOn('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)} />}
+      {g && g.id === 'fish' && actOn('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'garden' && actOn('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'craft' && actOn('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.id === 'siege' && actOn('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)} />}
       {g && !g.board && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
     </div>
   )

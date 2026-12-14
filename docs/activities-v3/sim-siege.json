@@ -1,0 +1,855 @@
+{
+ "method": "beam search (top-12 plans × every mid option, beam 4) per campaign × difficulty × rotation × mirror; starter gear, no shadow",
+ "summary": {
+  "normal": {
+   "gold": 36,
+   "silver": 0,
+   "bronze": 0,
+   "none": 0
+  },
+  "hard": {
+   "gold": 36,
+   "silver": 0,
+   "bronze": 0,
+   "none": 0
+  },
+  "expert": {
+   "gold": 36,
+   "silver": 0,
+   "bronze": 0,
+   "none": 0
+  },
+  "idleNormal": [
+   5,
+   6,
+   4,
+   4,
+   5,
+   3,
+   0,
+   0,
+   0,
+   3,
+   6,
+   2,
+   7,
+   8,
+   6,
+   7,
+   8,
+   6,
+   8,
+   7,
+   7,
+   7,
+   8,
+   6,
+   5,
+   6,
+   3,
+   7,
+   8,
+   6,
+   7,
+   8,
+   6,
+   5,
+   6,
+   4
+  ]
+ },
+ "report": {
+  "goblin:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 5,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "goblin:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "goblin:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 4,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "goblin:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "goblin:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "goblin:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "goblin:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "goblin:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "goblin:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "orc:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 4,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "orc:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 5,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "orc:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 3,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "orc:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "orc:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "orc:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "orc:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "orc:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "orc:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "beast:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null,
+   "share5": 1
+  },
+  "beast:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null,
+   "share5": 1
+  },
+  "beast:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null,
+   "share5": 1
+  },
+  "beast:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "beast:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "beast:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "beast:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "beast:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "beast:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "undead:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 3,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "undead:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "undead:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 2,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "undead:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "undead:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "undead:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "undead:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "undead:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "undead:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "magel:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "magel:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 8,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "magel:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "magel:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "magel:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "magel:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "magel:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "magel:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "magel:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "dragon:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "dragon:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 8,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "dragon:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "dragon:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "dragon:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "dragon:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "dragon:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "dragon:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "dragon:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "twin:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 8,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "twin:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "twin:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "twin:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "twin:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "twin:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "twin:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "twin:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "twin:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "night:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "night:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 8,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "night:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "night:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "night:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "night:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "night:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "night:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "night:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "endless:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 5,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "endless:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "endless:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 3,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "endless:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "endless:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "endless:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "endless:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "endless:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "endless:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "frozen:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "frozen:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 8,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "frozen:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "frozen:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "frozen:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "frozen:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "frozen:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "frozen:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "frozen:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "broken:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 7,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "broken:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 8,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "broken:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "broken:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "broken:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "broken:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "broken:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "broken:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "broken:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "final:normal:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 5,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "final:normal:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 6,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "final:normal:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 4,
+   "idleMedal": "bronze",
+   "share5": 1
+  },
+  "final:hard:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "final:hard:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "final:hard:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "final:expert:00": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "final:expert:10": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  },
+  "final:expert:20": {
+   "hp0": 20,
+   "max0": 20,
+   "medal0": "gold",
+   "idleHp": 0,
+   "idleMedal": null
+  }
+ }
+}

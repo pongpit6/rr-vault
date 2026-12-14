@@ -32,6 +32,7 @@ jobs:
       - run: node tests/check-act-fish.mjs
       - run: node tests/check-act-garden.mjs
       - run: node tests/check-act-craft.mjs
+      - run: node tests/check-act-siege.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs

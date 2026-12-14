@@ -40,3 +40,11 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Commands | Emoji icons 🔥🔨🔍💨✨🛠️ | 6 tool icons for the atlas (1 grid) |
 | Anvil upgrade tiers | Glow colour by tier | Anvil r0/r2/r4 sprites (1 grid) |
 | Smith actions | Existing NPC `atk` frame | Hammer swing / quench animations (later) |
+
+## siege (Phase 3)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Town on the left by city rank | `bld_tower_1/2/3.png` + castle gate in `stage_siege` | Castle 3 tiers with flags/stone (1 grid) |
+| Builds on lanes | Emoji 🧱🪤🗼⛺ | Wall ×2 levels, trap, tower, medic tent props (1 grid) |
+| Enemy groups | Real monsters of an open map + S/W/B/F/C/E badge | — (kept on purpose) |
+| Clash FX | CSS pop + Actor `atk` frame | Arrow/spell/ward projectile sprites (1 grid) |

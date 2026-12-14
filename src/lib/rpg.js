@@ -44,8 +44,10 @@ import * as HF from './herbFish'
 import * as FV from './activities/fish'
 import * as GV from './activities/garden'
 import * as CV from './activities/craft'
+import * as SV from './activities/siege'
 import { daysBetween as campDaysBetween } from './campaigns'
-import { grant as actGrant, upgrade as actUpgrade, progOf as actProg } from './activities/progress'
+import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf } from './activities/progress'
+import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
@@ -2072,6 +2074,54 @@ export function useRpg() {
     saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, craft: prog } } }); sfx(medal ? 'levelup' : 'coin')
     return { medal, ...rw, added: t.added, over: t.over, mat: k, st, order: O, client: cr.run.client, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
+  /* ---- Kingdom Defense V3 (activities/siege.js): one campaign a week (shares the week with the old siege), replayed from actions ---- */
+  const SG = (f) => ACT(f).runs?.siege || null
+  const sgSave = (f, sg, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), siege: sg } } })
+  const sgDay = (sg) => campDaysBetween(sg.startDay, todayBkk())
+  const siegeMons = (per) => {
+    const maps = openMapsNow(), pool = (maps.length ? maps : [MAPS[0]]).slice(-3), m = pool[hashStr(`siege:map:${per}`) % pool.length]
+    const normal = m.mons.filter((x) => x.kind === 'normal').map((x) => x.id)
+    return { map: m.id, normal: [0, 1, 2].map((i) => normal[i % normal.length]), elite: m.mons.find((x) => x.kind === 'elite')?.id || normal[0], boss: m.mons.find((x) => x.kind === 'boss')?.id || normal[0] }
+  }
+  const siegeV3Start = (diff = 'normal') => {
+    const f = F(), per = weekKey()
+    if (SG(f) || f.camps?.siege || f.campLast?.siege === per || !SV.DIFF[diff]) return null
+    const prog = actProg(ACT(f), 'siege'), mc = prog.masteryByContent || {}, busy = busyWho(f)
+    const um = Object.fromEntries([...SV.UNITS, 'shadow'].map((u) => [u, contentRankOf(mc[u] || 0)]))
+    const shadow = (f.shadowWorn || []).some((id) => (f.shadows || {})[id] && !busy.has(id))
+    const run = SV.newCampaign({ week: per, diff, tr: prog.tracks, um, shadow, mons: siegeMons(per) })
+    sgSave(f, { run, actions: [], startDay: todayBkk(), period: per, id: `siege_${per}` }, { campLast: { ...(f.campLast || {}), siege: per } }); sfx('click'); return run
+  }
+  const siegeV3Plan = (place, builds = []) => {
+    const f = F(), sg = SG(f); if (!sg) return null
+    const d = sgDay(sg); if (d >= SV.DAYS) return null
+    const st = SV.state(sg.run, sg.actions, d); if (st.over || st.day !== d || st.phase !== 'plan') return null
+    const nx = SV.applyPlan(sg.run, st, place, builds); if (!nx) return null
+    sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'plan', place: { ...place }, builds }] }); sfx('hit'); return nx
+  }
+  const siegeV3Mid = (builds = [], em = []) => {
+    const f = F(), sg = SG(f); if (!sg) return null
+    const d = sgDay(sg); if (d >= SV.DAYS) return null
+    const st = SV.state(sg.run, sg.actions, d); if (st.over || st.day !== d || st.phase !== 'mid') return null
+    const nx = SV.applyMid(sg.run, st, builds, em); if (!nx) return null
+    sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'mid', builds, em }] }); sfx('hit'); return nx
+  }
+  const siegeV3Claim = () => {
+    const f = F(), sg = SG(f); if (!sg) return null
+    const st = SV.state(sg.run, sg.actions, sgDay(sg)); if (!st.over) return null
+    const rw = SV.rewardOf(st), medal = rw.medal
+    const t = addTickets(f.tickets, rw.tickets, weekKey()), k = campCommon({ id: sg.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const played = sg.actions.length > 0
+    const g = actGrant(ACT(f), 'siege', `siege:${sg.id}:complete`, played ? (medal ? 1 : 0.5) : 0, weekKey())
+    const pr = g.act.progress.siege, mc = { ...(pr.masteryByContent || {}) }
+    if (played) { for (const u of SV.UNITS) mc[u] = (mc[u] || 0) + 1; if (sg.actions.some((a) => (a.em || []).some((e) => e.id === 'shadow'))) mc.shadow = (mc.shadow || 0) + 1 }
+    const rec = pr.best?.[sg.run.camp] || 0, score = medal ? ['', 'bronze', 'silver', 'gold'].indexOf(medal) : 0
+    const prog = { ...pr, masteryByContent: mc, best: { ...(pr.best || {}), [sg.run.camp]: Math.max(rec, score) } }
+    const runs = { ...(g.act.runs || {}) }; delete runs.siege
+    const log = [...(f.campLog || []), { kind: 'siege', period: sg.period, at: Date.now(), medal: medal || null, tickets: t.added, v: 3 }].slice(-30)
+    saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, siege: prog } } }); sfx(medal ? 'levelup' : 'coin')
+    return { ...rw, added: t.added, over: t.over, mat: k, st, camp: sg.run.camp, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+  }
   /** spend tickets at the exchange; pick = a common material for the "pick" rewards */
   const exchangeTickets = (xid, pick) => {
     const x = EXCHANGE_BY_ID[xid], f = F(), t = f.tickets || {}
@@ -2252,7 +2302,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
