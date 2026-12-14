@@ -167,6 +167,8 @@ const BoardPage = (p) => <MissionBoard {...p} pool="board" />
 const DuelLazy = lazy(() => import('./DuelUI'))
 const DuelPage = (p) => <Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelLazy {...p} /></Suspense>
 import { HerbGarden, FishPond } from './HerbFishUI'
+import FishV3 from './activity/FishV3'
+import { actOn } from '../lib/activities/core'
 const GardenPage = HerbGarden
 
 /** กิจกรรม tab groups (gameRoutes.js play.<sub>) */
@@ -203,7 +205,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
           </Stage>
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
-      {g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)} />}
+      {g && g.id === 'fish' && actOn('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => setOpen(null)} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)} />}
       {g && !g.board && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
     </div>
   )

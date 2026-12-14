@@ -29,6 +29,7 @@ jobs:
       - run: node tests/check-cardsplit.mjs
       - run: node tests/check-clock.mjs
       - run: node tests/check-act-core.mjs
+      - run: node tests/check-act-fish.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs

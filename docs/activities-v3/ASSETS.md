@@ -1,0 +1,20 @@
+# Activities V3 — asset manifest and gaps
+
+Status per game: what the scene uses today, and what is missing. Missing art has a playable fallback. Each gap is also added to backlog §5 when the game is finished.
+
+## fish (Phase 2, done 14 Dec 2026)
+
+| Role | Source used | Status |
+|---|---|---|
+| Backdrop, 5 waters | `stage_fish` + per-zone colour tint (as the old pond) | reused; 5 own backdrops still missing |
+| Hero / fisher NPC | `hero`, `npc_fisher` on the pier | reused |
+| Rod | SVG line; colour by rod tier (brown → blue → purple → gold + tip glow) | fallback (code); a pixel rod sprite ×4 tiers is missing |
+| Line | SVG curve; thicker with line rank; sag from the real tension | code (fine as is) |
+| Bobber | CSS red/white float; glow at float rank 3+ | fallback; a pixel bobber sprite is missing |
+| Ripples, bite bounce | CSS keyframes (off with reduced motion) | code |
+| Fish shadow | dark ellipse following the real tension (no species shown) | fallback; shadow sizes are missing |
+| Caught fish | name, rarity, weight text (50 species have no sprites yet) | **gap: 50 fish sprites** (already in backlog §5) |
+| Behaviour icons ×10 | emoji 🐟💨🪨🌀⬇️⬆️🔄⏳⚡👑 | fallback; 10 pixel icons are missing |
+| Clutch badge | text chip "🛡️ เบรกรอก" | fallback |
+
+New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish shadow ×3 sizes, behaviour icons ×10. That is about 6 generations as grids.

@@ -50,10 +50,11 @@ export function ActBtn({ children, onClick, disabled, why, primary, tone, testid
  * timing (a timed input is running: auxiliary tabs pause/disable), onCancel() → true if it cancelled a selection,
  * keys: { code: fn } board shortcuts, shortcuts: [[key, text]] for the help list, overlay (result sheet / dialogs).
  */
-export function ActivityShell({ id, title, status, onClose, bg, bgFilter, sceneH, hud, scene, tray, panel, primary, tabs = {}, timing = false, onCancel, keys = {}, shortcuts = [], overlay, onPause }) {
+export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter, sceneH, hud, scene, tray, panel, primary, tabs = {}, timing = false, onCancel, keys = {}, shortcuts = [], overlay, onPause }) {
   const v = useView(), mode = layoutOf(v)
   const root = useRef(null)
   const [tab, setTab] = useState('play')
+  useEffect(() => { if (goTab?.t) setTab(goTab.t) }, [goTab])
   const [exit, setExit] = useState(false), [opts, setOpts] = useState(false)
   const [pref, setPref] = useMotionPref()
   useEffect(() => { root.current?.focus({ preventScroll: true }); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev } }, [])
