@@ -1,8 +1,9 @@
 import { postingsOf } from './ledger'
 import { ACCOUNT_TYPES } from './defaults'
 import { round2, monthKey, shiftMonth, todayISO } from './format'
+import { bkNow, ymdOf } from './bkkDate'
 
-const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const isoOf = ymdOf // calendar Dates (local fields)
 
 /**
  * Daily net worth series. Past days are rebuilt from the ledger (cash/debt balances + investments at cost);
@@ -17,7 +18,7 @@ export function netWorthSeries(accounts, txns, settings, snaps) {
   for (const t of txns) if (t.kind !== 'adjust') (byDate[t.date] ||= []).push(t)
   const dates = Object.keys(byDate).sort()
   const today = todayISO()
-  const start = dates[0] && dates[0] < today ? dates[0] : (() => { const d = new Date(); d.setDate(d.getDate() - 1); return isoOf(d) })()
+  const start = dates[0] && dates[0] < today ? dates[0] : (() => { const d = bkNow(); d.setDate(d.getDate() - 1); return isoOf(d) })()
   let cash = accounts.reduce((s, a) => s + (a.archived ? 0 : (a.opening || 0) * sign(a)), 0)
   for (const t of adjusts) for (const p of postingsOf(t, accById, settings)) if (accById[p.acc] && !accById[p.acc].archived) cash += p.amt
   // backfilled trades never touched a wallet, so their cost counts from the start
@@ -53,7 +54,7 @@ export function budgetStatus(budgets, txns, month = monthKey(todayISO())) {
   for (const t of txns) if (t.kind === 'expense' && monthKey(t.date) === month) spent[t.category] = (spent[t.category] || 0) + t.amount
   const [y, mo] = month.split('-').map(Number)
   const daysIn = new Date(y, mo, 0).getDate()
-  const dayNow = month === monthKey(todayISO()) ? new Date().getDate() : daysIn
+  const dayNow = month === monthKey(todayISO()) ? bkNow().getDate() : daysIn
   return budgets.map((b) => {
     const s = round2(spent[b.category] || 0)
     const ratio = b.limit > 0 ? s / b.limit : 0
@@ -67,7 +68,7 @@ export function goalStatus(goal, balances) {
   const left = Math.max(0, goal.target - saved)
   let monthsLeft = null, perMonth = null
   if (goal.deadline) {
-    const now = new Date(), [y, m, d] = goal.deadline.split('-').map(Number)
+    const now = bkNow(), [y, m, d] = goal.deadline.split('-').map(Number)
     monthsLeft = Math.max(0, (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth()) + (d >= now.getDate() ? 0 : -1) + 1)
     perMonth = monthsLeft > 0 ? round2(left / monthsLeft) : left
   }
@@ -94,7 +95,7 @@ export function debtPlan(debts, monthlyBudget, strategy = 'avalanche') {
     for (const d of order) { if (budget <= 0) break; const p = Math.min(d.bal, budget); d.bal -= p; budget -= p }
     for (const d of list) if (d.bal <= 0.5 && !d.paidOff) { d.bal = 0; d.paidOff = month }
   }
-  const finish = new Date(); finish.setMonth(finish.getMonth() + month)
+  const finish = bkNow(); finish.setMonth(finish.getMonth() + month)
   return {
     months: month, interest: round2(totalInterest), feasible: month < 600, totalMin: round2(totalMin),
     finish: `${finish.getFullYear()}-${String(finish.getMonth() + 1).padStart(2, '0')}`,

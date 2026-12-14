@@ -67,7 +67,7 @@ export default function Portfolio({ onTrade }) {
           </section>
           <div className="text-[11px] text-slate-500 px-1 flex items-center gap-1.5">
             <Radio size={12} className="text-emerald-500" /> คริปโตอัปเดตแบบ Realtime · หุ้น/โภคภัณฑ์อัปเดตทุก 1 นาที (อาจดีเลย์ ~15 นาทีตามตลาด)
-            {at && <span>· ล่าสุด {new Date(at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>}
+            {at && <span>· ล่าสุด {new Date(at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</span>}
           </div>
         </div>
 

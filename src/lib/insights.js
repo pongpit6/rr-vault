@@ -6,9 +6,10 @@
 import { postingsOf } from './ledger'
 import { round2, todayISO } from './format'
 import { monthlyOf } from './subs'
+import { bkkDayOf } from './bkkDate'
 
 const DAY = 86400000
-const iso = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const iso = (ms) => bkkDayOf(ms)
 const shift = (isoDate, n) => iso(new Date(isoDate + 'T12:00:00').getTime() + n * DAY)
 const r5 = (x) => Math.round(x / 5) * 5
 

@@ -6,6 +6,7 @@ import { setHeroSkin } from '../lib/heroStage'
 import { outfitOf, freeSkin } from '../lib/hero'
 import { drawTown, LW } from './TownScene'
 import { computeTown } from '../lib/town'
+import { bkkHour } from '../lib/bkkDate'
 
 /**
  * A faded, slowly animated pixel scene behind each page (not on the Vault page, which has the real battle).
@@ -52,8 +53,8 @@ const SCENES = {
       g.restore()
       return () => { g.save(); g.translate(-off * 2, 0); g.scale(k, k); fg(); g.restore() }
     }
-    const night = o.dark || skyFor(new Date().getHours()).night > 0.2
-    const s = night ? skyFor(22) : skyFor(new Date().getHours())
+    const night = o.dark || skyFor(bkkHour()).night > 0.2
+    const s = night ? skyFor(22) : skyFor(bkkHour())
     sky(g, s.top, s.bottom)
     if (night) { stars(g, now); R(g, '#fef9c3', 160, 10, 7, 7) } else { R(g, '#fde047', 150, 12, 8, 8) }
     const GR = GROUND[o.tier] || GROUND[1]

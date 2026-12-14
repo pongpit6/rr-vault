@@ -11,6 +11,7 @@ import { memberById } from '../lib/party'
 import { popDmg, drawDmg } from './dmgFx'
 import { todOf, drawPhased, phaseArt } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
+import { bkkHour } from '../lib/bkkDate'
 
 /* ambient creatures per realm (bt_0 graveyard … bt_4 golden palace) and time of day — same format as the hunt scene */
 const BT_AMBIENT = [
@@ -333,7 +334,7 @@ export default function BattleScene({
     const loop = (now) => {
       const { tier, fog, privacy, backRow, gear, skinHue, decos } = P.current
       const dt = Math.min(50, now - last); last = now
-      const hour = new Date().getHours()
+      const hour = bkkHour()
       const sky = skyFor(hour)
       const enemy = s.dying > 0 ? s.current : pickEnemy(now)
       if (!s.dying) s.current = enemy

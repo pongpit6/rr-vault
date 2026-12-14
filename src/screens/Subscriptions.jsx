@@ -9,9 +9,10 @@ import { SUB_PRESETS, monthlyOf, thbOf, processDueSubs, addCycle } from '../lib/
 import { fxUSDTHB } from '../lib/prices'
 import { evalAmount, shortDate, todayISO, round2, pmoney } from '../lib/format'
 import { isDebt } from '../lib/defaults'
+import { bkNow } from '../lib/bkkDate'
 
 const CYCLES = { monthly: 'รายเดือน', yearly: 'รายปี', weekly: 'รายสัปดาห์' }
-const daysUntil = (iso) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(y, m - 1, d) - t) / 864e5) }
+const daysUntil = (iso) => { const [y, m, d] = iso.split('-').map(Number); const t = bkNow(); t.setHours(0, 0, 0, 0); return Math.round((new Date(y, m - 1, d) - t) / 864e5) }
 
 export function useSubs() {
   const items = useStore((s) => s.items)

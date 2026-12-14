@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Swords, ScrollText } from './px'
 import { Sheet } from './ui'
 import { monthLabel } from '../lib/format'
+import { bkNow } from '../lib/bkkDate'
 
 const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300'
 
@@ -105,7 +106,7 @@ export function MonthRecapCard({ rpg }) {
       </div>
       {showPrev && C.prev
         ? <MonthChapter stats={C.prev} prev={null} chapter={C.prevChapter} label={`บทที่ผ่านมา · ${monthLabel(C.prev.mk)}`} />
-        : <MonthChapter stats={C.cur} prev={C.prevSame} chapter={C.chapter} label={`บทปัจจุบัน · ${monthLabel(C.cur.mk)} (ยังเขียนอยู่)`} vsLabel={`เทียบเดือนก่อน ณ วันที่ ${new Date().getDate()}`} />}
+        : <MonthChapter stats={C.cur} prev={C.prevSame} chapter={C.chapter} label={`บทปัจจุบัน · ${monthLabel(C.cur.mk)} (ยังเขียนอยู่)`} vsLabel={`เทียบเดือนก่อน ณ วันที่ ${bkNow().getDate()}`} />}
       {!showPrev && <ShadowRaceCard rpg={rpg} bare />}
     </section>
   )
@@ -114,7 +115,7 @@ export function MonthRecapCard({ rpg }) {
 /** Shown once at the start of a new month: last month's chapter, then choose the new boss. */
 export function MonthEndSheet({ rpg }) {
   const C = rpg.chronicle
-  const due = C?.prev && rpg.econData.recapSeen !== C.prev.mk && new Date().getDate() <= 10
+  const due = C?.prev && rpg.econData.recapSeen !== C.prev.mk && bkNow().getDate() <= 10
   const [step, setStep] = useState(0)
   if (!due) return null
   const close = () => rpg.markMonthSeen(C.prev.mk)

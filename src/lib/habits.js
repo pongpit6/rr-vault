@@ -3,6 +3,7 @@ import { useStore, selectList } from '../store'
 import { todayISO } from './format'
 import { isWordId, LEARNT_BOX } from './vocab'
 import { pathStats } from './course'
+import { bkkDayOf, bkNow, addDaysISO as addBkk } from './bkkDate'
 
 /**
  * Daily habits. Each day is its own synced item (id `hd-YYYY-MM-DD`, kind 'habitday') so two devices
@@ -34,9 +35,10 @@ export const SLEEP_TARGET = '21:30'
 export const DAILY_FIAT_CAP = 150
 
 const dayId = (d) => `hd-${d}`
-export const isoOf = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-export const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
-const hm = (iso) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes() }
+/** Bangkok calendar day of a moment (Date or timestamp) — one clock for the whole app */
+export const isoOf = (d) => bkkDayOf(d)
+export const addDays = (iso, n) => addBkk(iso, n)
+const hm = (iso) => { const d = bkNow(iso); return d.getHours() * 60 + d.getMinutes() }
 const minsOf = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m }
 
 /** Did this day count for habit h? (and how strongly, 0–1) */
@@ -247,8 +249,9 @@ export function useHabits() {
           if (!on) return { sleep: null }
           // bed "HH:MM" the night before (or same day after midnight), wake "HH:MM" on day d
           const [bh, bm] = (v.bed || '21:30').split(':').map(Number), [wh, wm] = (v.wake || '05:30').split(':').map(Number)
-          const wake = new Date(`${d}T${String(wh).padStart(2, '0')}:${String(wm).padStart(2, '0')}:00`)
-          const bed = new Date(wake); bed.setHours(bh, bm, 0, 0); if (bed >= wake) bed.setDate(bed.getDate() - 1)
+          const wake = new Date(`${d}T${String(wh).padStart(2, '0')}:${String(wm).padStart(2, '0')}:00+07:00`) // times are Bangkok wall-clock
+          let gap = (wh * 60 + wm) - (bh * 60 + bm); if (gap <= 0) gap += 1440
+          const bed = new Date(+wake - gap * 60000)
           const hours = Math.round(((wake - bed) / 3600000) * 10) / 10
           const b = bh * 60 + bm, onTime = b >= 18 * 60 ? b <= minsOf(SLEEP_TARGET) : false
           return { sleep: { bed: bed.toISOString(), wake: wake.toISOString(), hours, onTime } }
@@ -296,7 +299,7 @@ export function fastingOf(lastMeal, fastHours = 16, now = Date.now()) {
 
 /** one line describing what was done on a day for habit h (calendar tooltips and day panels) */
 export function dayDetail(h, date, day = {}, ctx = {}) {
-  const t = (iso) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+  const t = (iso) => new Date(iso).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })
   switch (h) {
     case 'read': return day.read?.pages ? `อ่าน ${day.read.pages} หน้า` : 'ไม่ได้อ่าน'
     case 'exercise': { const ex = day.exercise || {}; if (ex.rest) return 'วันพักกล้ามเนื้อ'; const parts = MOVES.map((m) => `${m.name} ${Math.min(SETS, ex[m.id] || 0)}/${SETS}`); const f = doneOf('exercise', day); return f > 0 ? `${parts.join(' · ')} (${Math.round(f * 100)}%)` : 'ไม่ได้ออกกำลังกาย' }

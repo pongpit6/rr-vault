@@ -8,6 +8,7 @@ import { addDays } from './habits'
 import { partyPower, winChance, mapWinRate, coreWinChance, raidWinChance, comebackReach, nightPower, CORE_POW, CORE_FATIGUE } from './power'
 import { dropEquip } from './equip'
 import { STANCE_BY_ID } from './combatStats'
+import { bkNow } from './bkkDate'
 
 /* ---------------- energy: real discipline is the fuel ---------------- */
 // points per habit done today; harder habits give more
@@ -205,11 +206,11 @@ export function hourlyOf(f, now = Date.now(), happiness = 0, tarot = null) {
   const h = f.hourly
   if (!h?.at) return { bank: 0, at: new Date(now).toISOString(), nextIn: HOUR_MS, bonus: 0, bonusToday: 0, tarot: 0, gained: 0, hourToday: 0, tarotToday: 0 }
   const start = new Date(h.at).getTime(), since = Math.max(0, now - start), gained = Math.floor(since / HOUR_MS)
-  const chance = happyBonusChance(happiness), today = new Date(now).toDateString()
+  const chance = happyBonusChance(happiness), today = bkNow(now).toDateString() // Bangkok day
   let bonus = 0, bonusNewToday = 0, tb = 0, hourNewToday = 0, tarotNewToday = 0
   for (let i = 1; i <= gained; i++) {
     const t = start + i * HOUR_MS, hi = Math.floor(t / HOUR_MS)
-    const isToday = new Date(t).toDateString() === today
+    const isToday = bkNow(t).toDateString() === today
     if (isToday) hourNewToday++
     if (hourRoll(hi) < chance) { bonus++; if (isToday) bonusNewToday++ }
     // today's tarot card: a chance every hour (after the draw) for 1–3 free stamina

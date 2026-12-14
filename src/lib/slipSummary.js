@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useStore, selectList } from '../store'
 import { todayISO, pmoney } from './format'
+import { bkNow } from './bkkDate'
 
 /**
  * Daily reminder (default 20:00) to import today's slips — once a day, skipped when slips were
@@ -13,7 +14,7 @@ export function useSlipReminder(ready) {
       const st = useStore.getState()
       const time = st.items.settings?.data?.slipSummaryTime ?? '20:00'
       if (!time) return
-      const now = new Date()
+      const now = bkNow()
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
       const today = todayISO()
       if (hhmm < time || st.ui.slipSummaryDay === today || st.ui.slipImportDay === today) return

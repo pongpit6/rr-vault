@@ -8,6 +8,7 @@ import { SHEETS } from '../lib/spriteSheets'
 import { MON_LORE } from '../lib/farmLore'
 import { MON_GLOW_LORE } from '../lib/glowLore'
 import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice } from '../lib/cards'
+import { bkNow } from '../lib/bkkDate'
 
 const NIGHT_BG = ['meadow', 'forest', 'swamp', 'desert', 'snow', 'volcano']
 const pct = (x) => `${+(x * 100).toFixed(2)}%`
@@ -104,7 +105,7 @@ export default function CardAlbum({ rpg }) {
   const total = MAPS.reduce((n, m) => n + m.mons.length, 0)
   const own = Object.keys(cards).length, maxed = Object.values(cards).filter((v) => v >= CARD_MAX).length, glowN = Object.keys(gl).length
   const shop = rpg.cardShopToday
-  const daysToSun = (7 - new Date().getDay()) % 7
+  const daysToSun = (7 - bkNow().getDay()) % 7
   const buy = (i) => { const r = rpg.buyCard(i); if (r) showToast(r === 'new' ? 'ได้การ์ดใหม่เข้าสมุด!' : r === 'up' ? 'อัปขั้นการ์ดแล้ว!' : 'การ์ดเต็มขั้นแล้ว เก็บไว้ขายได้'); else showToast('FIAT ไม่พอ') }
   return (
     <div className="space-y-3" data-testid="card-album">

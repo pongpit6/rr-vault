@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
+import { bkNow } from './bkkDate'
 
 /**
  * Auto dark: between `from` and `to` (local time, may wrap past midnight) the app uses Pixel Night;
@@ -10,7 +11,7 @@ const mins = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Num
 
 export function isNight(auto, d = new Date()) {
   if (!auto?.on) return false
-  const n = d.getHours() * 60 + d.getMinutes(), a = mins(auto.from), b = mins(auto.to)
+  const b0 = bkNow(d), n = b0.getHours() * 60 + b0.getMinutes(), a = mins(auto.from), b = mins(auto.to)
   return a === b ? true : a < b ? n >= a && n < b : n >= a || n < b
 }
 export function effectiveTheme(theme, auto, d) {

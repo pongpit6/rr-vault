@@ -27,6 +27,7 @@ jobs:
       - run: node tests/check-eq-lore.mjs
       - run: node tests/check-money.mjs
       - run: node tests/check-cardsplit.mjs
+      - run: node tests/check-clock.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs

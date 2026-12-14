@@ -1,3 +1,4 @@
+import { bkkDayOf } from './bkkDate'
 /* ตั้งแคมป์ (camp): the party stops hunting and rests. Leftover daily stamina is kept as camp supplies (up to CAMP_SUP_DAYS days'
  * worth) and spent later when hunting again (today's stamina → supplies → the hourly bank). Resting also recovers stamina into the
  * hourly bank: +1 per REST_H hours, +1 per hour while you are really asleep (the habit tab's เข้านอน), shared by how many members rest,
@@ -80,7 +81,7 @@ export function doRoutine(f, member, rid, habits = {}, rnd = Math.random) {
   return { member, rid, got, xp }
 }
 
-const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const dayKey = (ms) => bkkDayOf(ms)
 /** ms of [a, b) spent inside any of the sleep intervals [[from, to], …] */
 const overlap = (a, b, sleeps) => sleeps.reduce((t, [x, y]) => t + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0)
 /** the routine a member is working at right now, or null when resting (not sent, or done WORK_DAY actions today) */

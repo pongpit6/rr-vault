@@ -517,7 +517,7 @@ export function CampExpeditionScene({ rpg }) {
 import { KINDS, PLANS, TERRAIN, PET_TALENT as MPET, BOARD_SLOTS, GARDEN_PLOTS, TICKET_WEEK, EXCHANGE, CHEST, COMMON, terrainOf, caravanFit, eventOf, openEvents, isBack, overdue, plannedEnd, progressOf, ticketsLeftWeek, limitKey } from '../lib/missions'
 import { todayBkk } from '../lib/bkkDate'
 import { weekKey } from '../lib/town'
-const when = (ms) => new Date(ms).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (ms) => new Date(ms).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const left = (t) => { const h = Math.max(0, Math.round((t - Date.now()) / 3600000)); return h >= 24 ? `อีก ${Math.floor(h / 24)} วัน ${h % 24} ชม.` : `อีก ${h} ชม.` }
 const itemsText = (items) => Object.entries(items || {}).map(([k, v]) => `${itemName(k)} ${v}`).join(' + ')
 
@@ -608,7 +608,7 @@ export function MissionBoard({ rpg, pool = 'board' }) {
       <div className="text-[11px] text-slate-600">{pool === 'garden' ? `แปลงปลูก ${cap} แปลง · เมล็ดโตเร็วได้น้อย โตช้าได้เยอะ · ทุกวันมีเรื่องให้ดูแล ไม่ตอบระบบรดน้ำให้เอง` : `ส่งพร้อมกันได้ ${cap} ภารกิจ · ใช้เวลา 1–5 วันจริง · ระวัง = เร็วได้น้อย · เสี่ยง = นานได้เยอะแต่อาจพลาด · มีเหตุการณ์ให้ตัดสินใจวันละเรื่อง`}</div>
       {list.map((ms) => <MissionSlot key={ms.id} rpg={rpg} ms={ms} onResult={(r, m) => r && setRes({ r, m })} />)}
       {list.length < cap && <button className="px-card w-full p-3 text-center text-[13px] border-dashed" onClick={() => setStart(true)} data-testid="mission-new">＋ {pool === 'garden' ? 'ปลูกในแปลงว่าง' : 'ส่งภารกิจใหม่'} ({cap - list.length} ช่องว่าง)</button>}
-      {(f.msLog || []).filter((x) => KINDS[x.kind].pool === pool).slice(-4).reverse().map((x, i) => <div key={i} className="text-[10px] text-slate-500">{new Date(x.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · {KINDS[x.kind].icon} {PLANS[x.plan].name}: {x.failed ? 'พลาด · ' : ''}{itemsText(x.items)}{x.tickets ? ` · 🎟️${x.tickets}` : ''}</div>)}
+      {(f.msLog || []).filter((x) => KINDS[x.kind].pool === pool).slice(-4).reverse().map((x, i) => <div key={i} className="text-[10px] text-slate-500">{new Date(x.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })} · {KINDS[x.kind].icon} {PLANS[x.plan].name}: {x.failed ? 'พลาด · ' : ''}{itemsText(x.items)}{x.tickets ? ` · 🎟️${x.tickets}` : ''}</div>)}
       {start && <StartMission rpg={rpg} pool={pool} onClose={() => setStart(false)} />}
       {res && <ResultSheet res={res.r} ms={res.m} onClose={() => setRes(null)} />}
     </div>

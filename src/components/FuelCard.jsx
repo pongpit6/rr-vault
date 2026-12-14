@@ -8,6 +8,7 @@ import { useOil, loadOil, FUEL_TYPES } from '../lib/market'
 import { Segmented, Sheet, Button, Label } from './ui'
 import { todayISO } from '../lib/format'
 import { sfx } from '../lib/sfx'
+import { bkkDayOf } from '../lib/bkkDate'
 
 const f2 = (n) => (n == null ? '—' : Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 const BRANDS = [{ value: 'bangchak', label: 'บางจาก' }, { value: 'ptt', label: 'ปตท. (PTT OR)' }]
@@ -23,14 +24,14 @@ function rowsOf(data, brand) {
     return { ...o, type: type?.id || null, color: type?.color || '#94a3b8', tomorrowDiff, lastDiff }
   })
 }
-const thDate = (iso) => { try { return new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) } catch { return iso } }
+const thDate = (iso) => { try { return new Date(iso).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit' }) } catch { return iso } }
 
 /** Liters bought in the last 30 days, estimated from expenses in the "น้ำมัน" category. */
 function useFuelSpend() {
   const { txns, categories } = useVault()
   return useMemo(() => {
     const ids = new Set(categories.filter((c) => c.id === 'cat-fuel' || /น้ำมัน|เติมน้ำมัน|fuel/i.test(c.name)).map((c) => c.id))
-    const from = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10)
+    const from = bkkDayOf(Date.now() - 30 * 86400_000)
     let sum = 0, n = 0
     for (const t of txns) if (t.kind === 'expense' && ids.has(t.category) && t.date >= from && t.date <= todayISO()) { sum += Number(t.amount) || 0; n++ }
     return { sum, n }

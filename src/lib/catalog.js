@@ -7,6 +7,7 @@
  * plus a search that stays inside the open tab.
  */
 import { CAT_BY_ID, useMarket, loadBitkubList, itemFor, FN, H } from './market'
+import { bkkDayOf } from './bkkDate'
 
 // big names first (SET50 / US mega caps); the rest follow A–Z
 const SET50 = 'PTT ADVANC AOT CPALL GULF DELTA PTTEP KBANK SCB BDMS BBL KTB SCC TRUE CPN CPF OR BH MINT TTB IVL TOP PTTGC BEM HMPRO CRC GPSC BJC TISCO KTC LH WHA TIDLOR MTC OSP CBG COM7 BTS EGCO RATCH TU SCGP KKP TLI BCP BANPU CCET AWC TCAP VGI GLOBAL'.split(' ')
@@ -91,7 +92,7 @@ const RANK_FN = FN.replace('vault-prices', 'vault-rank')
 const rankMem = {}
 const coinOf = (s) => s.replace(/^BKUB:/, '').replace(/-USD$/, '')
 export async function loadRank(cat, symbols) {
-  const key = `vault:rank2:${cat}:${new Date().toISOString().slice(0, 10)}`
+  const key = `vault:rank2:${cat}:${bkkDayOf(Date.now())}`
   const fromCache = (rows) => (cat === 'crypto' ? Object.fromEntries(symbols.map((s) => [s, rows[coinOf(s)]]).filter(([, v]) => v)) : rows)
   if (rankMem[key]) return fromCache(rankMem[key])
   try { const c = JSON.parse(localStorage.getItem(key)); if (c && Object.keys(c).length) return fromCache(rankMem[key] = c) } catch { /* no cache */ }

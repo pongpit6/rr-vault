@@ -35,6 +35,7 @@ import { useSlipReminder } from './lib/slipSummary'
 import EmailSplitter from './components/EmailSplitter'
 import GameGuide from './components/GameGuide'
 import { journeyOf } from './lib/defaults'
+import { bkkHour } from './lib/bkkDate'
 
 /** ดวงชะตา uses the PixelLab crystal ball from the icon atlas */
 function CrystalBall({ size = 18, className = '' }) { return <PxIcon name="ft_ball" size={size} className={className} /> }
@@ -303,7 +304,7 @@ function NavBtn({ n, active, onClick }) {
 
 function useTimeOfDay() {
   useEffect(() => {
-    const set = () => { const h = new Date().getHours(); document.documentElement.dataset.tod = h < 5 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : h < 19 ? 'evening' : 'night' }
+    const set = () => { const h = bkkHour(); document.documentElement.dataset.tod = h < 5 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : h < 19 ? 'evening' : 'night' }
     set(); const iv = setInterval(set, 10 * 60_000); return () => clearInterval(iv)
   }, [])
 }

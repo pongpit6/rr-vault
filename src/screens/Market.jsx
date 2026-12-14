@@ -253,7 +253,7 @@ export default function Market({ onTrade }) {
       <div className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-bold">ตลาด</h1>
         <div className="flex items-center gap-2 text-[11px] text-slate-500">
-          {at && <span className="hidden sm:inline">อัปเดต {new Date(at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>}
+          {at && <span className="hidden sm:inline">อัปเดต {new Date(at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</span>}
           <button onClick={() => { loadSpark(visible); if (cat === 'fuel' || cat === 'all') loadOil(true) }} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="อัปเดตราคา">
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
           </button>

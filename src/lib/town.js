@@ -4,6 +4,7 @@ import { policyNow } from './weekly'
 import { prosperPctOf, prosperTierOf } from './prosperity'
 import { townBonus } from './camp'
 import { EVENT_DECOR } from './festivals'
+import { bkNow, ymdOf } from './bkkDate'
 /**
  * Town builder + in-game money.
  *
@@ -169,8 +170,8 @@ export function skinPerks(owned = {}) {
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map((d) => [d.id, d]))
 
 /* ---------------- helpers ---------------- */
-const localDay = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-export const weekKey = (date = new Date()) => { const d = new Date(date); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return localDay(d.toISOString()) }
+/** the game week starts Monday 00:00 Bangkok time; key = that Monday (YYYY-MM-DD) */
+export const weekKey = (date = new Date()) => { const d = bkNow(date); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymdOf(d) }
 export const monthsSince = (iso) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / (30.44 * 86400_000))) : 0)
 export const inflationMult = (data) => Math.min(INFLATION_CAP, Math.pow(1 + INFLATION, monthsSince(data.econStart)))
 

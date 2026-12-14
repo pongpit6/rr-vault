@@ -407,7 +407,7 @@ function NetworkCard({ net, err }) {
     <div className="pl-dark p-4 md:p-5" data-testid="pl-network">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[11px] font-semibold tracking-[.14em] text-slate-400">เครือข่าย BITCOIN วันนี้</div>
-        <div className="text-[10px] text-slate-500">mempool.space · อัปเดต {new Date(net.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</div>
+        <div className="text-[10px] text-slate-500">mempool.space · อัปเดต {new Date(net.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</div>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">
         <div className="pl-stat text-left"><div>{b24 ?? '—'} <span className="text-xs text-slate-400 font-medium">/ 144</span></div><span>บล็อกที่ขุดได้ใน 24 ชม. {b24 ? (b24 >= 144 ? '(เร็วกว่าเป้า)' : '(ช้ากว่าเป้า)') : ''}</span></div>
@@ -420,7 +420,7 @@ function NetworkCard({ net, err }) {
           <div>
             <div className="text-xs text-violet-200">Halving ครั้งถัดไป (ครั้งที่ 5) · บล็อก {NEXT_HALVING_HEIGHT.toLocaleString()}</div>
             <div className="text-white font-extrabold text-2xl tabular-nums" data-testid="pl-halving-days">อีก {days.toLocaleString()} วัน <span className="text-sm font-semibold text-violet-200">{hrs} ชม. {mins} นาที</span></div>
-            <div className="text-xs text-violet-200 mt-0.5">ประมาณ {when.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} · เหลือ {net.remaining.toLocaleString()} บล็อก · รางวัล {net.reward} → {net.reward / 2} BTC</div>
+            <div className="text-xs text-violet-200 mt-0.5">ประมาณ {when.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'long', year: 'numeric' })} · เหลือ {net.remaining.toLocaleString()} บล็อก · รางวัล {net.reward} → {net.reward / 2} BTC</div>
           </div>
         </div>
         <div className="h-2 rounded-full bg-white/10 mt-3 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, net.epochPct)) * 100}%`, background: 'linear-gradient(90deg,#8b5cf6,#c4b5fd)' }} /></div>

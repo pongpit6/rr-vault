@@ -23,6 +23,7 @@ import { bankCheck } from '../lib/bankcheck'
 import AdjustReason from '../components/AdjustReason'
 import { adjustTxn } from '../lib/ledger'
 import { greeting, money, todayISO, monthKey, round2, shortDate, pmoney } from '../lib/format'
+import { bkNow } from '../lib/bkkDate'
 
 function useCountUp(target, ms = 900) {
   const [v, setV] = useState(0)
@@ -147,7 +148,7 @@ export default function Home({ onAdd, onEdit, go }) {
   // payday: from the payday until the salary is logged (up to 5 days after)
   {
     const pd = settings.payday
-    const d = new Date(), day = d.getDate(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+    const d = bkNow(), day = d.getDate(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
     const pday = Math.min(pd?.day || 0, dim)
     if (pd?.day && day >= pday && day <= pday + 5) {
       const since = `${month}-${String(pday).padStart(2, '0')}`

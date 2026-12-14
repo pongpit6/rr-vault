@@ -16,6 +16,7 @@ import { useStore, useProfile } from '../store'
 import { DEFAULT_SETTINGS, journeyOf } from '../lib/defaults'
 import { useVault } from '../lib/useVault'
 import { ICON_KEYS, COLORS } from '../lib/icons'
+import { todayBkk } from '../lib/bkkDate'
 
 function Row({ icon, color = '#38bdf8', title, sub, right, onClick }) {
   return (
@@ -58,7 +59,7 @@ export default function Settings({ opt }) {
     const blob = new Blob([JSON.stringify({ app: 'rr-vault', version: 1, exportedAt: new Date().toISOString(), items: data }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `lifequest-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `lifequest-backup-${todayBkk()}.json`
     a.click()
   }
   const importJson = async (e) => {
@@ -98,7 +99,7 @@ export default function Settings({ opt }) {
         {session ? (
           <>
             <Row icon="vault" color="#10b981" title="ซิงก์ข้ามอุปกรณ์เปิดอยู่"
-              sub={sync.state === 'error' ? `ผิดพลาด: ${sync.error}` : sync.at ? `ซิงก์ล่าสุด ${new Date(sync.at).toLocaleTimeString('th-TH')}` : 'กำลังเชื่อมต่อ…'}
+              sub={sync.state === 'error' ? `ผิดพลาด: ${sync.error}` : sync.at ? `ซิงก์ล่าสุด ${new Date(sync.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok' })}` : 'กำลังเชื่อมต่อ…'}
               right={<RefreshCw size={16} className={sync.state === 'syncing' ? 'animate-spin text-sky' : 'text-slate-500'} />} onClick={syncNow} />
             <Row icon="more" color="#fb7185" title="ออกจากระบบ" sub="ข้อมูลยังอยู่บนคลาวด์ เข้าสู่ระบบใหม่เมื่อไรก็ได้" right={<LogOut size={16} className="text-rose" />}
               onClick={() => confirm('ออกจากระบบและล้างข้อมูลในเครื่องนี้?') && signOut()} />
