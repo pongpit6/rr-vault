@@ -63,3 +63,10 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Arena | `bt_1` town battle backdrop | Town arena with stands/flags (1 backdrop) |
 | 6 new NPCs | assassin `npc_guild` (hue), priest `healer`, archer `ranger`, wanderer `hero2` (sepia), ice mage `mage`, dark knight `hero4` (dark filter) | 6 NPC sprites with idle/attack (≈6 gens + animate) |
 | Move FX | CSS pose shift + floating numbers | Quick slash, heavy arc, guard shield, dodge blur, counter flash, focus glow, ultimate rune (1 grid) |
+
+## trail (Phase 4)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| Map per family | Existing map backdrops under a parchment wash + SVG paths | 12 parchment map illustrations matching each graph (≈12 gens) |
+| Node icons | Emoji ⛺❓◇☀️🌙⭐🗿🏛️🕳️✖️ | Camp, clue, candidate, seals ×3, altar, hall, lair, dug-hole icons (1 grid) |
+| Objective props | Emoji 🏺🐾 | Relic pieces ×3, monster footprints (1 grid) |

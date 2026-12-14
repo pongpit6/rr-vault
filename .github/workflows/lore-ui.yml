@@ -35,6 +35,7 @@ jobs:
       - run: node tests/check-act-siege.mjs
       - run: node tests/check-act-boss.mjs
       - run: node tests/check-act-tourney.mjs
+      - run: node tests/check-act-trail.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs
