@@ -21,6 +21,22 @@ for (const [w, h, me, foe] of sizes) {
   await page.getByTestId('mull-0').click(); await page.getByTestId('mull-go').click()
   await page.getByTestId('duel-board').waitFor()
   let plays = 0, attacks = 0, picks = 0
+  // drag & drop: a playable unit card dropped on our middle lane lands there
+  if (w === 1280) {
+    for (let t = 0; t < 40 && (await page.getByTestId('duel-board').getAttribute('data-myturn')) !== '1'; t++) { if (await page.getByTestId('duel-skip').count()) await page.getByTestId('duel-skip').click(); await page.waitForTimeout(150) }
+    const tgt = await page.getByTestId('unit-me-1').boundingBox()
+    for (let i = 0; i < 8; i++) {
+      const h = page.getByTestId(`hand-${i}`); if (!(await h.count())) break
+      if (!(await h.locator('xpath=..').getByText('เล่นได้').count())) continue
+      const b = await h.boundingBox()
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down()
+      await page.mouse.move(b.x + 30, b.y - 60, { steps: 4 }); await page.mouse.move(tgt.x + tgt.width / 2, tgt.y + tgt.height / 2, { steps: 8 }); await page.mouse.up()
+      if (await page.getByTestId('duel-skip').count()) await page.getByTestId('duel-skip').click()
+      if ((await page.getByTestId('unit-me-1').innerText()).trim()) { plays++; break }
+      if (await page.getByTestId('detail-close').count()) await page.getByTestId('detail-close').click()
+    }
+    assert.ok((await page.getByTestId('unit-me-1').innerText()).trim(), 'a dragged unit card lands on the lane')
+  }
   for (let step = 0; step < 500; step++) {
     if (await page.getByTestId('duel-result').count()) break
     if (await page.getByTestId('duel-skip').count()) { await page.getByTestId('duel-skip').click(); continue }
@@ -39,7 +55,7 @@ for (const [w, h, me, foe] of sizes) {
     }
     for (let l = 0; l < 3 && !did; l++) {
       const u = page.getByTestId(`unit-me-${l}`)
-      if (!(await u.getByText('✦พร้อม').count())) continue
+      if (!(await u.getByText('✦', { exact: true }).count())) continue
       await u.click()
       if (await page.getByTestId('do-attack').count()) { await page.getByTestId('do-attack').click(); attacks++; did = true } else if (await page.getByTestId('detail-close').count()) await page.getByTestId('detail-close').click()
     }
