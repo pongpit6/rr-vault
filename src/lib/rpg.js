@@ -846,6 +846,7 @@ export function useRpg() {
   const useKit = (patch) => (kitOn ? { ...patch, farm: { ...(fresh().farm || {}), kit: ((fresh().farm || {}).kit || 1) - 1 } } : patch)
   const build = (i, type) => {
     const B = BUILDINGS[type], p = buildPrice(type, 1)
+    if (collectReady && collect) collect() // V2: a new building never pays for days before it stood
     if (!B || T.plots[i] || T.count(type) >= B.max || !afford(p) || (B.req && !B.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = { type, lv: 1, at: now() }
@@ -855,6 +856,7 @@ export function useRpg() {
   }
   const upgrade = (i) => {
     const b = T.plots[i]; if (!b || b.lv >= 3) return false
+    if (collectReady && collect) collect() // V2: days already earned are paid at the level they were earned at, before the level changes
     const B = BUILDINGS[b.type], p = buildPrice(b.type, b.lv + 1)
     const lr = LEVEL_REQ[b.type]?.[b.lv + 1]
     if (!afford(p) || (lr && !lr.req(habits))) return false
@@ -2510,11 +2512,13 @@ export function useRpg() {
 
   // idle hunting: the party spends stamina by itself — every 8 s while you watch the hunt, about every 5 min otherwise,
   // and on return it catches up the time away in one go (still limited by stamina)
+  // V2 (spec ch. 12): game loops run for any save with game history or money records; never gated on transactions alone
+  const gameOn = v.txns.length > 0 || (rpg.farm?.runs || 0) > 0 || Object.keys(rpg.farm?.dex || {}).length > 0
   useEffect(() => {
     const tick = () => {
       const st = useStore.getState(), nowMs = Date.now()
       const live = IDLE_LIVE_MS / (st.ui.cheatView?.speed || 1) // สูตรดูอย่างเดียว: the watched hunt plays faster, stamina per fight unchanged
-      if ((st.session && !st.pulled) || !v.txns.length || nowMs - IDLE_LOCK.t < Math.min(6000, live - 500)) return
+      if ((st.session && !st.pulled) || !gameOn || nowMs - IDLE_LOCK.t < Math.min(6000, live - 500)) return
       const r = R.current
       if (!r) return
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
@@ -2530,7 +2534,7 @@ export function useRpg() {
     }
     const first = setTimeout(tick, 1500), id = setInterval(tick, 1000)
     return () => { clearTimeout(first); clearInterval(id) }
-  }, [v.txns.length > 0]) // eslint-disable-line
+  }, [gameOn]) // eslint-disable-line
 
   // town raids happen in the background; resolve the ones whose time has come (today and yesterday), keep 7 days of log
   // milestone cards (cards.js CARD_PITY): wins counted before the update count too, so grant what is owed once the save is in
@@ -2551,7 +2555,7 @@ export function useRpg() {
   useEffect(() => {
     const run = () => {
       const st = useStore.getState()
-      if ((st.session && !st.pulled) || !v.txns.length) return
+      if ((st.session && !st.pulled) || !gameOn) return
       const f = F(), seen = new Set((f.raids || []).map((r) => r.id)), nowIso = new Date().toISOString().slice(0, 16)
       const due = [addDaysISO(todayISO(), -1), todayISO()].flatMap((d) => raidsOf(d, st.session?.user?.id || '')).filter((r) => !seen.has(r.id) && new Date(r.at).toISOString().slice(0, 16) <= nowIso)
       if (!due.length) return
@@ -2565,16 +2569,16 @@ export function useRpg() {
       saveFarm(nf)
     }
     run(); const id = setInterval(run, 10 * 60e3); return () => clearInterval(id)
-  }, [v.txns.length > 0, rpg.level]) // eslint-disable-line
+  }, [gameOn, rpg.level]) // eslint-disable-line
 
   // growth album: this month's picture of you, refreshed once a day (the last one of a month stays as its page)
   useEffect(() => {
     const st = useStore.getState()
-    if ((st.session && !st.pulled) || !v.txns.length) return
+    if ((st.session && !st.pulled) || !gameOn) return
     const d = fresh(), mkNow = monthKey(todayISO()), cur = (d.album || {})[mkNow]
     if (cur && cur.day === todayISO()) return
     put('rpg', { ...d, id: 'rpg', album: { ...(d.album || {}), [mkNow]: { day: todayISO(), ...albumSnap(rpg, v.summary) } } })
-  }, [todayISO(), rpg.level, v.txns.length > 0]) // eslint-disable-line
+  }, [todayISO(), rpg.level, gameOn]) // eslint-disable-line
 
   // keep milestones (achievements, party joins, level-ups, realms) so they show in the adventure log
   useEffect(() => {

@@ -340,13 +340,13 @@ export default function TownTab({ rpg, view }) {
               const tone = own ? 'done' : can ? 'ready' : 'missing'
               const foot = own ? 'ติดตั้งแล้ว ✓' : d.craft ? 'ทำที่ชาวเมือง' : !onSale ? 'รอเทศกาล' : can ? `ซื้อ ${cost}` : `ขาด ${short}`
               return { id: d.id, d, own, onSale, tone, foot, dim: !own && !can, name: d.name, art: <Art name={DECOR_ART[d.id] || d.id} size={32} fallback={d.emoji} />,
-                badge: <span className="text-teal-700">+{d.happy}</span> }
+                badge: d.looks ? <span className="text-slate-600">ภาพ</span> : <span className="text-teal-700">+{d.happy}</span> }
             }).sort((a, b) => ({ ready: 0, missing: 1, done: 2 }[a.tone] - { ready: 0, missing: 1, done: 2 }[b.tone]))} detail={({ d, own, onSale }, close) => {
               const p = rpg.decorPrice ? rpg.decorPrice(d) : priceOf(d.cost, rpg.econData)
               return (
                 <div className="space-y-2">
                   <DetailHead art={<Art name={DECOR_ART[d.id] || d.id} size={64} fallback={d.emoji} />} lines={[
-                    <span key="h" className="text-teal-700 font-semibold">ความสุข +{d.happy}</span>, d.scene,
+                    d.looks ? <span key="h" className="text-slate-600 font-semibold">ของตกแต่งภาพเท่านั้น (ไม่มีบัฟ · ซื้อครั้งเดียว · ขายคืนไม่ได้)</span> : <span key="h" className="text-teal-700 font-semibold">ความสุข +{d.happy}</span>, d.scene,
                     d.event && <span key="e" className={onSale ? 'text-rose-600 font-semibold' : 'text-slate-500'}>{onSale ? 'ขายอยู่ตอนนี้ · ' : ''}ของเทศกาล{d.event === 'sale' ? 'วันเลขเบิ้ล' : EVENTS[d.event]?.name || ''}</span>,
                   ]} />
                   {own ? <div className="text-sm text-teal-700 font-semibold">ติดตั้งแล้ว ✓</div>

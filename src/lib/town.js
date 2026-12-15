@@ -139,6 +139,11 @@ export const DECOR = [
   { id: 'cr_phoenixnest', name: 'รังไข่นกเพลิง', emoji: '🥚', cost: null, craft: true, happy: 14 },
   { id: 'cr_bookgolem', name: 'ตู้หนังสือมิมิค', emoji: '📚', cost: null, craft: true, happy: 15 },
   ...EVENT_DECOR, // festival-only pieces (sold while their festival is on, kept forever)
+  // V2 (spec ch. 13): looks-only pieces, bought once, no buff and no happiness, never sold back, re-placing is free
+  { id: 'v2_pot', name: 'กระถางหน้าบ้าน', emoji: '🪴', cost: [150, 0], happy: 0, looks: true },
+  { id: 'v2_mlamp', name: 'โคมตลาด', emoji: '🏮', cost: [450, 0], happy: 0, looks: true },
+  { id: 'v2_fountain', name: 'น้ำพุลานเมือง', emoji: '⛲', cost: [900, 0], happy: 0, looks: true },
+  { id: 'v2_nightflag', name: 'ธงยามค่ำ', emoji: '🚩', cost: [0, 1], happy: 0, looks: true },
 ]
 // decorations bought in the old shop count as the matching town decoration
 export const LEGACY_DECO = { deco_flowers: 'flowers', deco_lanterns: 'lamp', deco_banner: 'banner' }
