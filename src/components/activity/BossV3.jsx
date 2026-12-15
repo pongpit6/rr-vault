@@ -122,9 +122,20 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
       {fc.phases && <div className="text-[11px] text-slate-600">วงจร: {fc.phases.map((c, i) => `เฟส ${i + 1} ${c.map((x) => BV.STANCE[x].th).join('→')}`).join(' · ')}</div>}
       {live && <div className="text-[12px]">ตีไปแล้ว {st.raids} วัน · ดาเมจสูงสุด {st.bestDmg} · หลักชัย {live.paid.map((x) => `${x}%`).join(' ') || '—'}</div>}
     </div>)
+  // V2 practice after the kill: pick a phase (HP 100/70/30), queue moves and see the damage on a copy; nothing is saved
+  const [prHp, setPrHp] = useState(null), [prQ, setPrQ] = useState([])
+  const practice = live && cleared && (() => {
+    const pst = prHp ? { ...BV.startState(), hp: prHp, minHp: prHp } : null, pd = d, pwhy = pst ? BV.queueWhy(prQ, gear, pst) : ''
+    const out = pst && prQ.length && !pwhy ? BV.raid(run, pst, pd, prQ, base, gear, mr).out : null
+    return <div className="px-inner p-2 space-y-1 text-[12px]" data-testid="bs-practice"><b className="text-[13px]">🎯 ฝึกซ้อม (ไม่บันทึก ไม่มีรางวัล)</b>
+      <div className="flex gap-1">{[100, 70, 30].map((h) => <button key={h} type="button" className={`px-tab min-h-[36px] ${prHp === h ? 'on' : ''}`} onClick={() => { setPrHp(h); setPrQ([]) }} data-testid={`bs-pr-${h}`}>HP {h}</button>)}</div>
+      {pst && <><div className="flex flex-wrap gap-1">{BV.ACTION_IDS.map((a) => <button key={a} type="button" className={`px-tab min-h-[36px] !text-[12px] ${prQ.includes(a) ? 'on' : ''}`} onClick={() => setPrQ(prQ.includes(a) ? prQ.filter((x) => x !== a) : BV.queueWhy([...prQ, a], gear, pst) ? prQ : [...prQ, a])}>{BV.ACTIONS[a].icon} {BV.ACTIONS[a].th}</button>)}</div>
+        <div>{pwhy || (out ? `คาดดาเมจ ${out.dmg} · ท่าทีบอส ${BV.STANCE[BV.stanceOf(run, pd, BV.phaseOf(prHp))].th}` : 'เลือกท่าเพื่อดูผล')}</div></>}
+    </div>
+  })()
   const status = cleared ? <div className="px-inner p-2 text-[14px] font-bold text-emerald-700" data-testid="bs-cleared">🏆 ปราบบอสเดือนนี้แล้วใน {st.raids} วัน</div>
     : doneToday ? <div className="px-inner p-2 text-[13px]" data-testid="bs-done">วันนี้ตีแล้ว: −{lastOut?.dmg} ({lastOut && BV.STANCE[lastOut.stance].th}) · พรุ่งนี้มาต่อ{st.charge ? ` · ชาร์จ ×${st.charge} รออยู่` : ''}</div> : null
-  const panel = <div className="space-y-2 text-[14px]">{info}{!live && <div className="text-[13px]">{v1 ? 'เดือนนี้เริ่มบอสแบบเดิมไว้แล้ว ใช้กติกาเดิมจนจบเดือน' : 'เริ่มศึกได้ทุกเดือน ตีได้วันละ 1 ครั้ง HP บอสสะสมทั้งเดือน หลักชัย 25/50/75/100% จ่ายทันที'}</div>}
+  const panel = <div className="space-y-2 text-[14px]">{info}{practice}{!live && <div className="text-[13px]">{v1 ? 'เดือนนี้เริ่มบอสแบบเดิมไว้แล้ว ใช้กติกาเดิมจนจบเดือน' : 'เริ่มศึกได้ทุกเดือน ตีได้วันละ 1 ครั้ง HP บอสสะสมทั้งเดือน หลักชัย 25/50/75/100% จ่ายทันที'}</div>}
     {!live && !v1 && <div className="space-y-1" data-testid="bs-mode"><b className="text-[13px]">เลือกโหมด (ล็อกจนจบเดือน)</b><div className="grid grid-cols-2 gap-1">{Object.entries(BV.MODES).map(([k, M]) => <button key={k} type="button" onClick={() => setMode(k)} data-testid={`bs-mode-${k}`} className={`px-btn !flex-col !items-start min-h-[56px] text-left ${mode === k ? 'ring-2 ring-amber-500' : ''}`}><b className="text-[13px]">{M.th}</b><span className="text-[11px] leading-tight">{M.what}</span><span className="text-[11px]">ฐานวันนี้ ≈ {BV.baseOf(rpg.power, Math.max(1, run.bossPower), M.floor)}</span></button>)}</div>
       <div className="text-[12px] text-slate-600" data-testid="bs-left">เหลือ {BV.raidsLeft(month, todayBkk(), false)} ครั้งรวมวันนี้</div></div>}
     {live && <div className="text-[12px] text-slate-600" data-testid="bs-left">โหมด{BV.MODES[run.mode]?.th || 'เดิม (ขั้นต่ำ 0.60)'} · เหลือ {BV.raidsLeft(month, todayBkk(), doneToday)} ครั้งรวมวันนี้</div>}{status}{queue}{grid}</div>
