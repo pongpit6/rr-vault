@@ -2137,11 +2137,11 @@ export function useRpg() {
   const bossV3Start = () => {
     const f = F(), month = bsMonth(), cur = BS(f)
     if (cur && cur.month === month) return null
-    if (f.camps?.boss && f.camps.boss.period === month) return null // this month runs on the old rules
     const maps = openMapsNow(), pool = maps.length ? maps : [MAPS[0]], m = pool[hashStr(`boss:map:${month}`) % pool.length]
     const b = m.mons.find((x) => x.kind === 'boss') || m.mons[m.mons.length - 1]
     const run = BV.newRaid({ month, boss: b.id, bossPower: monPower(b) })
-    bsSave(f, { run, month, actions: [], paid: [], id: `boss_${month}` }); sfx('click'); return run
+    const carried = f.legacyBoss?.month === month ? f.legacyBoss.paid || [] : []
+    bsSave(f, { run, month, actions: [], paid: [...carried], id: `boss_${month}` }); sfx('click'); return run
   }
   const bossV3Raid = (list) => {
     const f = F(), bs = BS(f), month = bsMonth(); if (!bs || bs.month !== month || !Array.isArray(list) || !list.length) return null
@@ -2232,6 +2232,25 @@ export function useRpg() {
     const log = [...(f.campLog || []), { kind: 'trail', period: tr.period, at: Date.now(), medal: rw.medal, tickets: t.added, v: 3 }].slice(-30)
     saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, trail: { ...pr, best, masteryByContent: mc } } } }); sfx(rw.medal ? 'levelup' : 'coin')
     return { ...rw, added: t.added, over: t.over, mat: k, st, used, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+  }
+  /**
+   * Owner 15 Dec 2026: everything plays on V3 now. Old-rule runs are closed once. Nothing already paid is taken back,
+   * and the old boss's paid milestones carry into this month's V3 raid so they are never paid twice. The week's slot
+   * is freed so V3 can start at once. Old guild missions keep running and are claimed from the V3 board.
+   */
+  const retireLegacy = () => {
+    const f = F(), camps = { ...(f.camps || {}) }, last = { ...(f.campLast || {}) }, ids = []
+    for (const id of ['siege', 'trail', 'craft', 'tourney', 'boss']) {
+      const c = camps[id]; if (!c) continue
+      ids.push(id); delete camps[id]; if (last[id] === c.period) delete last[id]
+    }
+    const bossCarry = f.camps?.boss ? { month: f.camps.boss.period, paid: [...(f.camps.boss.paid || [])] } : f.legacyBoss
+    let cpTries = f.cpTries, cpFight = f.cpFight
+    if (cpFight) { ids.push('cp'); cpFight = null; if (cpTries?.day === todayBkk() && cpTries.n > 0) cpTries = { ...cpTries, n: cpTries.n - 1 } }
+    if (!ids.length) return null
+    const log = [...(f.campLog || []), { kind: 'legacy', at: Date.now(), ids, v: 3 }].slice(-30)
+    saveFarm({ ...f, camps, campLast: last, cpFight, cpTries, legacyBoss: bossCarry, legacyRetired: { at: Date.now(), ids }, campLog: log })
+    return ids
   }
   /* ---- Adventure Guild V3 (activities/board.js): real-time missions with events; 3 paid slots shared with old missions ---- */
   const GBR = (f) => ACT(f).runs?.board || { missions: {}, n: 0 }
@@ -2556,7 +2575,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api
