@@ -192,7 +192,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
   const f = rpg.farm || {}, w = rpg.weekly || {}
   const landLv = rpg.town?.landLv || 1
   const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
-  const cpN = Object.keys(f.cpuz || {}).length
+  const cpIds = new Set(CPV3.STAGES.map((x) => x.id)), cpN = Object.keys(f.cpuz || {}).filter((k) => cpIds.has(k)).length // V2: count real V3 Classic ids only
   // one status reader for hub and boards (activities/view.js); the tile shows its label, the chip its phase
   const views = {}, vs = (id) => { const x = getActivityView(id, f, { loaded: !!rpg.farm, today: todayBkk(), week: weekKey(), now: Date.now() }); views[id] = x; return x.label }
   const G = [
@@ -200,7 +200,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
     { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: vs('boss'), C: BossBoard, board: true },
     { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: vs('trail'), C: TrailBoard, board: true },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
-    { id: 'cp', name: 'ปริศนาการ์ด', when: '24 ด่าน', bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CP_STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
+    { id: 'cp', name: 'ปริศนาการ์ด', when: `${CPV3.STAGES.length} ด่าน · ${CPV3.CHAPTERS} บท`, bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CPV3.STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: vs('tourney'), C: TourneyBoard, board: true },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: vs('craft'), C: CraftBoard, board: true },
     { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: vs('board'), C: MissionBoardBoard, board: true },
@@ -536,6 +536,7 @@ export function CampExpeditionScene({ rpg }) {
 import { KINDS, PLANS, TERRAIN, PET_TALENT as MPET, BOARD_SLOTS, GARDEN_PLOTS, TICKET_WEEK, EXCHANGE, CHEST, COMMON, terrainOf, caravanFit, eventOf, openEvents, isBack, overdue, plannedEnd, progressOf, ticketsLeftWeek, ticketsPending, limitKey } from '../lib/missions'
 import { todayBkk } from '../lib/bkkDate'
 import { getActivityView, PHASE_STYLE, PHASE_ICON } from '../lib/activities/view'
+import * as CPV3 from '../lib/activities/cardpuzzle'
 import { weekKey } from '../lib/town'
 const when = (ms) => new Date(ms).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const left = (t) => { const h = Math.max(0, Math.round((t - Date.now()) / 3600000)); return h >= 24 ? `อีก ${Math.floor(h / 24)} วัน ${h % 24} ชม.` : `อีก ${h} ชม.` }

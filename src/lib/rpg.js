@@ -2309,21 +2309,26 @@ export function useRpg() {
     const weekly = mode === 'weekly', st = weekly ? CPV.weeklyOf(weekKey(), f.cpuz || {}, openMapsNow().map((m) => m.id)) : CPV.STAGE_BY[sid]
     if (!st || (!weekly && !CPV.unlocked(sid, f.cpuz || {}, openMapsNow().map((m) => m.id)))) return null
     const paid = mode !== 'practice'; if (paid && n >= CPV.CP_TRIES) return null
-    const prog = actProg(ACT(f), 'cp'), x = { sid: st.id, mode: weekly ? 'classic' : mode, weekly, week: weekKey(), lib: mode === 'adventure' || mode === 'master' ? lib : [], tr: { ...(prog.tracks || {}) }, turns: [], rewinds: 0, hints: 0, paid }
-    cpSave(f, x, paid ? { cpTries: { day: today, n: n + 1 } } : {}); sfx('click'); return x
+    // V2: opening reserves a try; it is spent on the first confirmed turn (on the day the fight started), and leaving
+    // before that gives it back with the same puzzle kept
+    const prog = actProg(ACT(f), 'cp'), x = { sid: st.id, mode: weekly ? 'classic' : mode, weekly, week: weekKey(), lib: mode === 'adventure' || mode === 'master' ? lib : [], tr: { ...(prog.tracks || {}) }, turns: [], rewinds: 0, hints: 0, paid, day: today, spent: false }
+    cpSave(f, x); sfx('click'); return x
   }
+  /** leave before the first turn: nothing spent */
+  const cpV3Leave = () => { const f = F(), x = CPR(f); if (!x || x.turns.length) return null; const runs = { ...(ACT(f).runs || {}) }; delete runs.cp; saveFarm({ ...f, act: { ...ACT(f), runs } }); return true }
   const cpV3State = (f = F()) => { const x = CPR(f); if (!x) return null; const st = cpStageOf(x), setup = CPV.setupOf(st, x.mode, x.tr, x.lib); return { x, st, setup, s: CPV.replay(st, setup, x.turns) } }
   const cpV3Turn = (q) => {
     const f = F(), z = cpV3State(f); if (!z || z.s.over) return null
     const n2 = CPV.playTurn(z.st, z.setup, z.s, q); if (n2.bad) return { bad: n2.bad }
-    const x = { ...z.x, turns: [...z.x.turns, q] }
-    if (!n2.over) { cpSave(f, x); sfx('hit'); return { s: n2 } }
-    return cpV3Finish(f, x, z.st, n2)
+    let x = { ...z.x, turns: [...z.x.turns, q] }, ff = f
+    if (x.paid && !x.spent) { const day = x.day || todayBkk(), used = f.cpTries?.day === day ? f.cpTries.n : 0; if (used >= CPV.CP_TRIES) return { bad: 'สิทธิ์วันนี้หมดแล้ว' }; x = { ...x, spent: true }; ff = { ...f, cpTries: { day, n: used + 1 } } }
+    if (!n2.over) { cpSave(ff, x); sfx('hit'); return { s: n2 } }
+    return cpV3Finish(ff, x, z.st, n2)
   }
   const cpV3Finish = (f, x, st, end) => {
     const medal = CPV.medalOf(st, end), runs = { ...(ACT(f).runs || {}) }; delete runs.cp
     let tickets = f.tickets, added = 0, patch = {}, act = { ...ACT(f), runs }, g = null
-    if (x.paid) { g = actGrant(act, 'cp', `cp:${todayBkk()}:${f.cpTries?.n || 0}:${x.sid}`, medal ? 1 : 0.5, weekKey()); act = { ...g.act, runs } }
+    if (x.paid && !end.gaveUp) { g = actGrant(act, 'cp', `cp:${todayBkk()}:${f.cpTries?.n || 0}:${x.sid}`, medal ? 1 : 0.5, weekKey()); act = { ...g.act, runs } } // V2: giving up pays no EXP or tokens
     const pr = act.progress?.cp || actProg(act, 'cp')
     if (x.paid && medal && !x.weekly && x.mode !== 'master') { const prev = f.cpuz?.[x.sid]; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cp:${x.sid}:${medal}`, true); tickets = t.tickets; added = t.added; patch.cpuz = { ...(f.cpuz || {}), [x.sid]: medal } } }
     if (x.paid && medal && x.weekly) { const prev = f.cpWeekly?.week === x.week ? f.cpWeekly.medal : null; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cpw:${x.week}:${medal}`, true); tickets = t.tickets; added = t.added; patch.cpWeekly = { week: x.week, medal } } }
@@ -2333,12 +2338,18 @@ export function useRpg() {
     return { s: end, done: true, medal, added, xp: g?.xp || 0, tk: g?.tk || 0, xpOver: g?.over, levelUp: g?.levelUp, newBest: !!patch.cpuz || !!patch.cpWeekly }
   }
   const cpV3Rewind = () => { const f = F(), z = cpV3State(f); if (!z || z.s.over || !z.x.turns.length || z.x.rewinds >= z.setup.rewind) return null; cpSave(f, { ...z.x, turns: z.x.turns.slice(0, -1), rewinds: z.x.rewinds + 1 }); sfx('click'); return true }
-  const cpV3Hint = () => { const f = F(), z = cpV3State(f); if (!z || z.s.over || z.x.hints >= z.setup.hints) return null
-    const memoSt = { ...z.st }, sol = CPV.solve(memoSt, z.setup); // from the start; then replay our turns to see if still on track
-    const r2 = (() => { let s = CPV.startState(z.st, z.setup); for (const q of z.x.turns) s = CPV.playTurn(z.st, z.setup, s, q); return s })()
-    const tip = sol.plan && JSON.stringify(sol.plan.slice(0, z.x.turns.length)) === JSON.stringify(z.x.turns) ? sol.plan[z.x.turns.length]?.[0] : null
-    cpSave(f, { ...z.x, hints: z.x.hints + 1 }); return { card: tip?.c || null, onTrack: !!tip, hp: r2.hp } }
-  const cpV3GiveUp = () => { const f = F(), z = cpV3State(f); if (!z) return null; return cpV3Finish(f, z.x, z.st, { ...z.s, over: true, win: false }) }
+  const cpV3Hint = () => {
+    const f = F(), z = cpV3State(f); if (!z || z.s.over || z.x.hints >= z.setup.hints) return null
+    // V2: the first hint says what is missing; later hints search from the live state (≤50,000 states) and show only
+    // the next card and its target. Nothing hidden (random draws) is revealed.
+    const cur = (() => { let s = CPV.startState(z.st, z.setup); for (const q of z.x.turns) s = CPV.playTurn(z.st, z.setup, s, q); return s })()
+    const n = z.x.hints + 1
+    cpSave(f, { ...z.x, hints: n })
+    if (n === 1) return { level: 1, text: CPV.missingOf(z.st, cur), hp: cur.hp }
+    const sol = CPV.solve(z.st, z.setup, cur, CPV.HINT_BUDGET), step = sol.plan?.[0]?.[0] || null
+    return { level: n, card: step?.c || null, to: step?.to ?? null, medal: sol.medal, cut: sol.cut, dead: !sol.cut && !sol.medal, onTrack: !!step, hp: cur.hp }
+  }
+  const cpV3GiveUp = () => { const f = F(), z = cpV3State(f); if (!z) return null; if (!z.x.turns.length) return cpV3Leave() && { left: true }; return cpV3Finish(f, z.x, z.st, { ...z.s, over: true, win: false, gaveUp: true }) }
   /* ---- Merchant Tycoon V3 (activities/tycoon.js): 1 negotiation + 1 Lv10 shop a day; shared 100 FIAT/week premium ---- */
   const MR = (f) => ACT(f).runs?.merchant || null
   const mSave = (f, x, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), merchant: x } } })
@@ -2592,7 +2603,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

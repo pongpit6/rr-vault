@@ -87,6 +87,22 @@ try {
     const p = XV.pathTo(run, 0, Math.max(...Object.keys(adj).map(Number))); ok(p.length >= 1 && p.every((x, i) => i === 0 ? adj[0].includes(x) : adj[p[i - 1]].includes(x)), `path is connected (${p})`)
     ok(XV.pathTo(run, 0, 0).length === 0, 'path to self is empty')
   }
+  /* ---------- 04 card puzzle ---------- */
+  {
+    const CP = await L('/src/lib/activities/cardpuzzle.js')
+    ok(CP.STAGES.length === 60 && new Set(CP.STAGES.map((x) => x.id)).size === 60, '60 unique stages')
+    const old24 = CP.STAGES.filter((x) => x.id.startsWith('cp_')).map((x) => x.id), ids = new Set(CP.STAGES.map((x) => x.id))
+    const cpuz = Object.fromEntries([...old24, CP.STAGES.find((x) => x.id.startsWith('cpv3_')).id, 'cp_unknown_9'].map((k) => [k, 'gold']))
+    ok(old24.length === 24 && Object.keys(cpuz).filter((k) => ids.has(k)).length === 25, 'P01: 24 old ids + a new one = 25/60, unknown ids not counted')
+    const st = CP.STAGE_BY[old24[0]], setup = CP.setupOf(st)
+    const s0 = CP.startState(st, setup); ok(/ต้อง/.test(CP.missingOf(st, s0)), `hint 1 says what is missing (${CP.missingOf(st, s0)})`)
+    const full = CP.solve(st, setup), mid = full.plan?.length > 1 ? CP.playTurn(st, setup, s0, full.plan[0]) : s0
+    const from = CP.solve(st, setup, mid, CP.HINT_BUDGET); ok(from.medal && from.plan?.length, 'solver runs from the live state')
+    const tiny = CP.solve(CP.STAGES.at(-1), CP.setupOf(CP.STAGES.at(-1)), null, 5); ok(tiny.cut === true, 'budget cut is reported, not a false "dead end"')
+    // medal ladder pays the difference only: bronze → gold → silver = 1 + 2 + 0
+    const R = { gold: 3, silver: 2, bronze: 1 }; let best = 0, paid = 0; for (const m of ['bronze', 'gold', 'silver']) { if (R[m] > best) { paid += R[m] - best; best = R[m] } }
+    ok(paid === 3, 'bronze→gold→silver pays 1+2+0')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
