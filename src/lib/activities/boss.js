@@ -64,12 +64,39 @@ export function gearOf(tr = {}) {
 }
 /** daily base (V2 used 5; tuned to 3.2 so a mid-power strategic clear lands in 16–24 raid days — decision log) */
 export const BASE_K = 3.2
-export const baseOf = (power, bossPower) => round1(BASE_K * clamp((power || 1) / Math.max(1, bossPower || 1), 0.6, 1.6))
+/**
+ * V2 (rv 2): the player picks a mode when the month's raid starts, locked to the end of the month. Standard (default)
+ * raises the floor of the power ratio from 0.60 to 0.90; Challenge keeps 0.60. Both use the same boss and seed.
+ * Runs started before V2 have no mode and keep 0.60. The ratio is never rounded before multiplying.
+ */
+export const MODES = { standard: { th: 'มาตรฐาน', floor: 0.9, what: 'ทีมที่พลังต่ำกว่าบอสยังตีได้พอสมควร (ขั้นต่ำ 0.90)' }, challenge: { th: 'ท้าทาย', floor: 0.6, what: 'ตามพลังจริง (ขั้นต่ำ 0.60) · ปราบได้รับตราภาพท้าทาย' } }
+export const floorOf = (run) => (run?.mode ? MODES[run.mode]?.floor ?? 0.6 : 0.6)
+export const baseOf = (power, bossPower, floor = 0.6) => round1(BASE_K * clamp((power || 1) / Math.max(1, bossPower || 1), floor, 1.6))
 
-export function newRaid({ month, boss, bossPower = 1, profile = null }) {
+export function newRaid({ month, boss, bossPower = 1, profile = null, mode = 'standard' }) {
   const seed = `boss:v3:${month}`
-  return { v: 3, seed, month, boss, bossPower: Math.max(1, bossPower), profile: profile || profileOf(month), offset: I(0, 2, seed, 'offset') }
+  return { v: 3, rv: 2, mode: MODES[mode] ? mode : 'standard', seed, month, boss, bossPower: Math.max(1, bossPower), profile: profile || profileOf(month), offset: I(0, 2, seed, 'offset') }
 }
+
+/**
+ * "ลองจัดคิว" (V2 spec ch. 02): a suggested queue from what is visible today only. It fills in order, skips what
+ * queueWhy refuses and stops at 3. Each pick carries a short Thai reason. It never sends anything.
+ * 1. poison ≥2 or fatigue ≥3 → heal first; 2. charge/recover → interrupt, summon → cleave; 3. then mark, fire,
+ * volley, strike, smash. A mark with nothing after it is flagged (the player may still confirm it).
+ */
+export function suggestQueue(run, st, d, gear) {
+  const stance = stanceOf(run, d, phaseOf(st.hp)), out = [], why = []
+  const tryAdd = (a, w) => { if (out.length >= AP || out.includes(a)) return; if (queueWhy([...out, a], gear, st)) return; out.push(a); why.push(w) }
+  if ((st.poison || 0) >= 2 || (st.fatigue || 0) >= 3) tryAdd('heal', (st.poison || 0) >= 2 ? `พิษ ${st.poison} • รักษาก่อน` : `ความล้า ${st.fatigue} • รักษาก่อน`)
+  if (stance === 'charge' || stance === 'recover') tryAdd('interrupt', `บอส${STANCE[stance].th} • ขัดจังหวะ`)
+  if (stance === 'summon') tryAdd('cleave', 'บอสเรียกลูกน้อง • ฟาดกวาด')
+  for (const a of ['mark', 'fire', 'volley', 'strike', 'smash']) tryAdd(a, a === 'mark' ? 'ติดเป้าก่อน • ท่าที่รับผล ×1.35' : `${ACTIONS[a].th} • ${ACTIONS[a].what.split(' · ')[0]}`)
+  const mp = mpOf(gear, st), cost = out.reduce((x, a) => x + ACTIONS[a].mp, 0)
+  const warn = out.at(-1) === 'mark' ? 'ติดเป้าเป็นท่าสุดท้าย ไม่มีท่าต่อเพื่อใช้เป้า' : ''
+  return { list: out, why, mpLeft: mp - cost, warn, stance }
+}
+/** attacks left this month counting today (a late starter sees the real number; today counts only if unused) */
+export function raidsLeft(month, today, usedToday) { const [y, m] = month.split('-').map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), dnum = Number(today.slice(8, 10)); return days - dnum + (usedToday ? 0 : 1) }
 export const phaseOf = (hp) => (hp > 70 ? 1 : hp > 30 ? 2 : 3)
 export function cycleOf(run, phase) {
   const p = PROF_BY[run.profile]

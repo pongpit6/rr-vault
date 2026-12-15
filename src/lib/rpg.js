@@ -2135,12 +2135,12 @@ export function useRpg() {
   const bsMonth = () => todayBkk().slice(0, 7)
   const bsDay = () => Number(todayBkk().slice(8, 10)) - 1
   const bsSave = (f, bs, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), boss: bs } } })
-  const bossV3Start = () => {
+  const bossV3Start = (mode = 'standard') => {
     const f = F(), month = bsMonth(), cur = BS(f)
     if (cur && cur.month === month) return null
     const maps = openMapsNow(), pool = maps.length ? maps : [MAPS[0]], m = pool[hashStr(`boss:map:${month}`) % pool.length]
     const b = m.mons.find((x) => x.kind === 'boss') || m.mons[m.mons.length - 1]
-    const run = BV.newRaid({ month, boss: b.id, bossPower: monPower(b) })
+    const run = BV.newRaid({ month, boss: b.id, bossPower: monPower(b), mode })
     const carried = f.legacyBoss?.month === month ? f.legacyBoss.paid || [] : []
     bsSave(f, { run, month, actions: [], paid: [...carried], id: `boss_${month}` }); sfx('click'); return run
   }
@@ -2150,7 +2150,7 @@ export function useRpg() {
     const prog = actProg(ACT(f), 'boss'), mr = contentRankOf(prog.masteryByContent?.[bs.run.profile] || 0)
     const st = BV.state(bs.run, bs.actions, d, mr); if (st.hp <= 0) return null
     const gear = BV.gearOf(prog.tracks); if (BV.queueWhy(list, gear, st)) return null
-    const base = BV.baseOf(rpg.power, bs.run.bossPower), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr }
+    const base = BV.baseOf(rpg.power, bs.run.bossPower, BV.floorOf(bs.run)), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr }
     const { st: nst, out } = BV.raid(bs.run, st, d, list, base, gear, mr)
     const due = BV.dueOf(nst, bs.paid), extra = {}
     let added = 0, mats = 0, k = null
@@ -2163,7 +2163,7 @@ export function useRpg() {
     const best = nst.hp <= 0 ? { ...(pr.best || {}), [bs.run.profile]: Math.min(pr.best?.[bs.run.profile] || 99, nst.raids) } : pr.best
     const nbs = { ...bs, actions: [...bs.actions, act], paid: [...bs.paid, ...due.map((x) => x.at)] }
     const log = nst.hp <= 0 ? [...(f.campLog || []), { kind: 'boss', period: month, at: Date.now(), medal: 'gold', tickets: added, v: 3 }].slice(-30) : f.campLog
-    saveFarm({ ...f, ...extra, ...(log ? { campLog: log } : {}), act: { ...g.act, runs: { ...(g.act.runs || {}), boss: nbs }, progress: { ...g.act.progress, boss: { ...pr, masteryByContent: mc, best } } } })
+    saveFarm({ ...f, ...extra, ...(log ? { campLog: log } : {}), act: { ...g.act, runs: { ...(g.act.runs || {}), boss: nbs }, progress: { ...g.act.progress, boss: { ...pr, masteryByContent: mc, best, ...(nst.hp <= 0 && bs.run.mode === 'challenge' ? { badges: { ...(pr.badges || {}), [bs.month]: bs.run.profile } } : {}) } } } })
     sfx(nst.hp <= 0 ? 'levelup' : 'hit')
     return { out, st: nst, due, added, mats, mat: k, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }

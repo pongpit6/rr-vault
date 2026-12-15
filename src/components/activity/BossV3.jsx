@@ -30,7 +30,9 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const st = live ? BV.state(run, live.actions, d, mr) : BV.startState()
   const gear = BV.gearOf(prog.tracks), P = BV.PROF_BY[run.profile]
   const doneToday = !!live?.actions.some((a) => a.d === d), cleared = st.hp <= 0
-  const base = BV.baseOf(rpg.power, run.bossPower)
+  const [mode, setMode] = useState('standard')
+  const base = BV.baseOf(rpg.power, run.bossPower, BV.floorOf(live ? run : { mode }))
+  const [sug, setSug] = useState(null)
   const [q, setQ] = useState([]), [anim, setAnim] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), timers = useRef([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -60,7 +62,7 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const keys = {
     ...Object.fromEntries(ORDER.map((a, i) => [KEY(i), () => add(a)])),
     Delete: () => setQ(q.slice(0, -1)), Backspace: () => setQ(q.slice(0, -1)),
-    Enter: () => (anim ? skip() : !live && !v1 ? rpg.bossV3Start() : go()),
+    Enter: () => (anim ? skip() : !live && !v1 ? rpg.bossV3Start(mode) : go()),
     Space: () => skip(),
   }
   const hpShow = anim ? (anim.step === 'act' ? anim.r.out.before : anim.r.st.hp) : st.hp
@@ -98,7 +100,8 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
 
   /* ---------------- panel ---------------- */
   const queue = live && !doneToday && !cleared && (
-    <div className="px-inner p-2 space-y-1" data-testid="bs-queue"><b className="text-[13px]">คิวท่าวันนี้ ({q.length}/3) · ทำตามลำดับ</b>
+    <div className="px-inner p-2 space-y-1" data-testid="bs-queue"><div className="flex items-center gap-1"><b className="text-[13px] flex-1">คิวท่าวันนี้ ({q.length}/3) · ทำตามลำดับ</b><button type="button" className="px-tab min-h-[36px] !text-[12px]" data-testid="bs-suggest" onClick={() => { const g = BV.suggestQueue(run, st, d, gear); setSug(g); if (!q.length) setQ(g.list) }}>💡 ลองจัดคิว</button></div>
+      {sug && <div className="text-[11px] bg-sky-50 border border-sky-300 p-1.5 space-y-0.5" data-testid="bs-suggest-why">{sug.list.map((a, i) => <div key={a}>{i + 1}. {BV.ACTIONS[a].icon} {BV.ACTIONS[a].th} — {sug.why[i]}</div>)}<div>มานาเหลือ {sug.mpLeft}{sug.warn ? ` · ⚠ ${sug.warn}` : ''}</div>{q.length > 0 && JSON.stringify(q) !== JSON.stringify(sug.list) && <div className="flex gap-1"><button type="button" className="px-tab min-h-[32px] !text-[11px]" onClick={() => { setQ(sug.list); setSug(null) }}>ใช้คิวนี้แทน</button><button type="button" className="px-tab min-h-[32px] !text-[11px]" onClick={() => setSug(null)}>ไม่ใช้</button></div>}</div>}
       <div className="grid grid-cols-3 gap-1">{[0, 1, 2].map((i) => { const a = q[i]; return a ? <div key={i} className="rounded border-2 border-slate-900 bg-amber-100 p-1 text-[12px] text-center" data-testid={`bs-q-${i}`}>
         <b>{i + 1}. {BV.ACTIONS[a].icon} {BV.ACTIONS[a].th}</b>{pv?.steps[i]?.combo.length ? <span className="block text-[10px] text-emerald-700">{pv.steps[i].combo.join(' ')}</span> : null}
         <span className="flex justify-center gap-0.5 mt-0.5"><button type="button" className="px-tab !min-h-[32px] !px-1.5 !text-[12px]" onClick={() => move(i, -1)} aria-label="เลื่อนขึ้น">◀</button><button type="button" className="px-tab !min-h-[32px] !px-1.5 !text-[12px]" onClick={() => setQ(q.filter((_, j) => j !== i))} aria-label="ลบ">✕</button><button type="button" className="px-tab !min-h-[32px] !px-1.5 !text-[12px]" onClick={() => move(i, 1)} aria-label="เลื่อนลง">▶</button></span></div>
@@ -121,8 +124,11 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
     </div>)
   const status = cleared ? <div className="px-inner p-2 text-[14px] font-bold text-emerald-700" data-testid="bs-cleared">🏆 ปราบบอสเดือนนี้แล้วใน {st.raids} วัน</div>
     : doneToday ? <div className="px-inner p-2 text-[13px]" data-testid="bs-done">วันนี้ตีแล้ว: −{lastOut?.dmg} ({lastOut && BV.STANCE[lastOut.stance].th}) · พรุ่งนี้มาต่อ{st.charge ? ` · ชาร์จ ×${st.charge} รออยู่` : ''}</div> : null
-  const panel = <div className="space-y-2 text-[14px]">{info}{!live && <div className="text-[13px]">{v1 ? 'เดือนนี้เริ่มบอสแบบเดิมไว้แล้ว ใช้กติกาเดิมจนจบเดือน' : 'เริ่มศึกได้ทุกเดือน ตีได้วันละ 1 ครั้ง HP บอสสะสมทั้งเดือน หลักชัย 25/50/75/100% จ่ายทันที'}</div>}{status}{queue}{grid}</div>
-  const primary = !live ? <ActBtn primary size="lg" disabled={!!v1} why="เดือนนี้ใช้กติกาเดิม" onClick={() => rpg.bossV3Start()} kbd="Enter" testid="bs-start">⚔️ เริ่มศึกบอสเดือนนี้</ActBtn>
+  const panel = <div className="space-y-2 text-[14px]">{info}{!live && <div className="text-[13px]">{v1 ? 'เดือนนี้เริ่มบอสแบบเดิมไว้แล้ว ใช้กติกาเดิมจนจบเดือน' : 'เริ่มศึกได้ทุกเดือน ตีได้วันละ 1 ครั้ง HP บอสสะสมทั้งเดือน หลักชัย 25/50/75/100% จ่ายทันที'}</div>}
+    {!live && !v1 && <div className="space-y-1" data-testid="bs-mode"><b className="text-[13px]">เลือกโหมด (ล็อกจนจบเดือน)</b><div className="grid grid-cols-2 gap-1">{Object.entries(BV.MODES).map(([k, M]) => <button key={k} type="button" onClick={() => setMode(k)} data-testid={`bs-mode-${k}`} className={`px-btn !flex-col !items-start min-h-[56px] text-left ${mode === k ? 'ring-2 ring-amber-500' : ''}`}><b className="text-[13px]">{M.th}</b><span className="text-[11px] leading-tight">{M.what}</span><span className="text-[11px]">ฐานวันนี้ ≈ {BV.baseOf(rpg.power, Math.max(1, run.bossPower), M.floor)}</span></button>)}</div>
+      <div className="text-[12px] text-slate-600" data-testid="bs-left">เหลือ {BV.raidsLeft(month, todayBkk(), false)} ครั้งรวมวันนี้</div></div>}
+    {live && <div className="text-[12px] text-slate-600" data-testid="bs-left">โหมด{BV.MODES[run.mode]?.th || 'เดิม (ขั้นต่ำ 0.60)'} · เหลือ {BV.raidsLeft(month, todayBkk(), doneToday)} ครั้งรวมวันนี้</div>}{status}{queue}{grid}</div>
+  const primary = !live ? <ActBtn primary size="lg" disabled={!!v1} why="เดือนนี้ใช้กติกาเดิม" onClick={() => rpg.bossV3Start(mode)} kbd="Enter" testid="bs-start">⚔️ เริ่มศึกบอสเดือนนี้ ({BV.MODES[mode].th})</ActBtn>
     : anim ? <ActBtn size="lg" onClick={skip} kbd="Space" testid="bs-skip">ข้ามแอนิเมชัน</ActBtn>
     : !doneToday && !cleared ? <ActBtn primary size="lg" disabled={!q.length || !!why} why={why || 'เลือกท่าอย่างน้อย 1 ท่า'} onClick={go} kbd="Enter" testid="bs-go">⚔️ เริ่ม Raid วันนี้{pv ? ` (−${pv.dmg})` : ''} · ใช้สิทธิ์ 1/วัน</ActBtn> : null
   const tree = <UpgradeTree game="boss" prog={prog} week={wkp} activeRun={false} onUpgrade={(t) => rpg.actUpgradeTrack('boss', t)} />

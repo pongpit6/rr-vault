@@ -39,6 +39,32 @@ try {
     }
     ok(pass2 >= pass1 && pass2 >= 45, `hard, towers only: passes ${pass1} → ${pass2} of 52`)
   }
+  /* ---------- 02 boss ---------- */
+  {
+    const BV = await L('/src/lib/activities/boss.js')
+    ok(BV.baseOf(60, 100, 0.9) === 2.9 && BV.baseOf(60, 100, 0.6) === 1.9 && BV.baseOf(130, 100, 0.9) === 4.2 && BV.baseOf(130, 100, 0.6) === 4.2, 'base 60/100: 2.9 standard, 1.9 challenge; 130/100: 4.2 both')
+    ok(BV.baseOf(50, 100, 0.9) === 2.9 && BV.baseOf(50, 100, 0.6) === 1.9, 'B01: ratio 0.50 → 2.9 and 1.9')
+    ok(BV.floorOf({}) === 0.6 && BV.floorOf(BV.newRaid({ month: '2027-01', boss: 'x' })) === 0.9 && BV.floorOf(BV.newRaid({ month: '2027-01', boss: 'x', mode: 'challenge' })) === 0.6, 'old runs 0.60, new standard 0.90, challenge 0.60')
+    // B02: one raid passing 25 and 50 pays 4; a later heal and pass does not pay again
+    const due = BV.dueOf({ minHp: 49 }, []); ok(due.length === 2 && due.reduce((a, m) => a + m.tickets, 0) === 4, 'B02: 25+50 in one raid = 4 tickets')
+    ok(BV.dueOf({ minHp: 49 }, [25, 50]).length === 0, 'B02: no second payout after recovery')
+    // suggest queue: plain day = mark → fire → volley (3 MP); charge day starts with interrupt
+    const run = BV.newRaid({ month: '2027-01', boss: 'x' }), gear = BV.gearOf({}), st = BV.startState()
+    let d = 0; while (BV.stanceOf(run, d, 1) !== 'guard' && d < 3) d++
+    const g1 = BV.suggestQueue(run, st, d, gear)
+    ok(JSON.stringify(g1.list) === JSON.stringify(['mark', 'fire', 'volley']) && g1.mpLeft === 0, `plain day: mark → fire → volley (${g1.list})`)
+    let dc = 0; while (!['charge', 'recover'].includes(BV.stanceOf(run, dc, 1)) && dc < 6) dc++
+    const g2 = BV.suggestQueue(run, st, dc, gear); ok(g2.list[0] === 'interrupt', `charge day starts with interrupt (${g2.list})`)
+    const g3 = BV.suggestQueue(run, { ...st, poison: 2 }, dc, gear); ok(g3.list[0] === 'heal' && g3.list[1] === 'interrupt', `poison 2 + charge: heal → interrupt (${g3.list})`)
+    // spec proof: starter gear, weak party (ratio ≤0.9), attack daily with the helper → standard clears every 2026 month
+    const days = []; for (let m = 1; m <= 12; m++) {
+      const month = `2026-${String(m).padStart(2, '0')}`, r = BV.newRaid({ month, boss: 'x', bossPower: 100 }); let s = BV.startState(), k = 0
+      for (; k < 31 && s.hp > 0; k++) { const q = BV.suggestQueue(r, s, k, gear); s = BV.raid(r, s, k, q.list, BV.baseOf(50, 100, BV.floorOf(r)), gear).st }
+      days.push(s.hp <= 0 ? k : 99)
+    }
+    ok(days.every((x) => x <= 30), `standard mode, weak party: every month cleared within 30 days (${days.join(',')})`)
+    ok(BV.raidsLeft('2026-02', '2026-02-28', false) === 1 && BV.raidsLeft('2026-12', '2026-12-15', true) === 16 && BV.raidsLeft('2026-12', '2026-12-01', false) === 31, 'raids left counts today only if unused')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
