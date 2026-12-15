@@ -1,4 +1,5 @@
 import { requestPct, merchantLv } from '../lib/merchant'
+import { Chips, Info } from './IconChips'
 import { useStore } from '../store'
 import { POLICIES, ROUTE_XP } from '../lib/weekly'
 import { MAP_BY_ID, itemName } from '../lib/farm'
@@ -13,13 +14,13 @@ export function PolicyCard({ rpg }) {
   const cur = rpg.town?.policy
   return (
     <section className="px-card p-3" data-testid="town-policy">
-      <div className="font-semibold text-sm">📜 นโยบายเมืองสัปดาห์นี้ <span className="text-[11px] font-normal text-slate-500">เลือกได้ 1 ข้อ ฟรี เปลี่ยนได้ระหว่างสัปดาห์ · เริ่มใหม่ทุกวันจันทร์</span></div>
+      <div className="font-semibold text-sm">📜 นโยบายเมืองสัปดาห์นี้ <Info label="นโยบายเมือง">เลือกได้ 1 ข้อ ฟรี เปลี่ยนได้ระหว่างสัปดาห์ · เริ่มใหม่ทุกวันจันทร์</Info></div>
       <div className="grid grid-cols-2 gap-1.5 mt-2">{POLICIES.map((p) => {
         const on = cur?.id === p.id
         return (
           <button key={p.id} type="button" aria-pressed={on} data-testid={`policy-${p.id}`} onClick={() => { if (!on && rpg.setPolicy(p.id)) showToast(`ใช้นโยบาย ${p.name}`) }}
             className={`px-inner p-1.5 text-left text-[11px] ${on ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`}>
-            <b>{p.icon} {p.name}</b>{on && <span className="text-emerald-700"> ✓</span>}<span className="block text-slate-600">{p.what}</span>
+            <b>{p.icon} {p.name}</b>{on && <span className="text-emerald-700"> ✓</span>}<Chips className="mt-0.5" size={12} items={[p.income ? { e: '💵', v: `${p.income > 0 ? '+' : '−'}${Math.abs(p.income)}%`, tip: 'รายได้เมือง', tone: p.income > 0 ? 'gain' : 'cost' } : null, p.happy ? { e: '😊', v: `${p.happy > 0 ? '+' : '−'}${Math.abs(p.happy)}`, tip: 'ความสุขเมือง', tone: p.happy > 0 ? 'gain' : 'cost' } : null, p.raid ? { e: '🛡', v: `+${p.raid}%`, tip: 'ป้องกันเมืองตอนถูกบุก', tone: 'gain' } : null, p.xp ? { e: '⭐', v: `+${p.xp}%`, tip: 'EXP ล่า (อยู่ในเพดานรวม)', tone: 'gain' } : null]} />
           </button>)
       })}</div>
       {!cur && <div className="text-[11px] text-amber-700 mt-1.5">ยังไม่ได้เลือกนโยบายของสัปดาห์นี้ (ไม่เลือกก็ไม่มีผลอะไร)</div>}

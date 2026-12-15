@@ -77,3 +77,13 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - **Ch.14 menu:** ≥1200px a 184px rail with the 8 categories, 768–1199px a 64px icon rail; inside the game the app menu folds to a 64px icon column (an arrow opens it). Phone: a 5-slot bottom bar (วันนี้ ผจญภัย กิจกรรม ปาร์ตี้ เพิ่มเติม) replaces the app bar in the game; เพิ่มเติม opens bag/town/quests/collection and the five main app pages (two taps). Category and sub-tab changes go into browser history; back walks through them; each category keeps its scroll. Routes still go through `gameRoutes.js`.
 - **Building history:** build, upgrade and demolish collect earned town days first, so backpay always uses the level each day had; `town.log` keeps one line per change (day, plot, building, level; last 60), shown under อาคาร.
 - **Tests:** `check-v2-rest` (24) in CI; browser runs of all three lessons at 390/1280 (no COIN, no cards, no records, chapter marked).
+
+## 49 · Less text: icon chips and folded help (16 Dec 2026)
+- Owner: "ทำแค่เปลี่ยนข้อความในเกมให้เป็นไอคอนมากขึ้น". Display only: no rule, number, reward or data change.
+- `src/components/IconChips.jsx`: `Chip`/`Chips` (icon + value, tone gain/cost/warn/info, full words in the tooltip), `Info` (ⓘ inline), `Help` (folded help row), `lineChips` (old reward lines → chips, caps and held tickets → ⚠ chip), `practiceChip`, `effectPart`.
+- Result sheets: rewards and mastery (⭐ EXP, 🏅 ตรา, ⚠ cap, ⬆ Lv) as chips; the full lines stay behind ⓘ. Tourney review lines moved to "why".
+- Activity tiles: what you get / what it uses / how often, as chips (limits read `POND_CASTS`, `CP_TRIES`).
+- Town: collect box, daily income formula, story, merchant requests, sale/birthday/festival banners, decor, crowding, caravan day, buildings (effect part shown, lore behind ⓘ), weekly policy effects, town projects (price and level as chips).
+- Long static help lines in hunt, bag, gear, party, quests, collection and town are folded behind "ⓘ วิธีใช้" (28 lines). Siege difficulty, fishing EXP cap, garden lock, enhancing rule and service caps as chips.
+- New pixel mappings for ⚠ 📅 🗓 🔁 ↩ 🏁 😊 👥 🕒. 📦 in reward lines shows a material icon (the atlas 📦 is a card pack).
+- Tests: `check-v2-icons` (38) in CI.

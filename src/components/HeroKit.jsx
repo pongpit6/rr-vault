@@ -1,4 +1,5 @@
 import { bkNow } from '../lib/bkkDate'
+import { Help } from './IconChips'
 import EffectTags from './EffectTags'
 import { SKIN_PERK } from '../lib/town'
 import { Emo, PxIcon } from './px'
@@ -86,7 +87,7 @@ export function HeroCard({ rpg }) {
           </div>
         </div>
       )}
-      <div className="text-[11px] text-slate-400 mt-2">ชุดเปลี่ยนตามยศ (เลเวลปาร์ตี้) และเปลี่ยนลุคได้ด้วยสกินในร้านค้า · พลังในการล่ามาจากอุปกรณ์ในการ์ด GEAR ด้านล่าง</div>
+      <Help className="mt-2">ชุดเปลี่ยนตามยศ (เลเวลปาร์ตี้) และเปลี่ยนลุคได้ด้วยสกินในร้านค้า · พลังในการล่ามาจากอุปกรณ์ในการ์ด GEAR ด้านล่าง</Help>
     </Section>
   )
 }
@@ -118,7 +119,7 @@ export function ShadowRaceCard({ rpg, bare }) {
           </div>
         ))}
       </div>
-      <div className="text-[11px] text-slate-400 mt-2">จบเดือนแล้วชนะเงาอย่างน้อย 2 ใน 3 ด้าน รับ 120 FIAT ในเควสต์รายเดือน</div>
+      <Help className="mt-2">จบเดือนแล้วชนะเงาอย่างน้อย 2 ใน 3 ด้าน รับ 120 FIAT ในเควสต์รายเดือน</Help>
     </Wrap>
   )
 }
@@ -193,7 +194,7 @@ export function AlbumCard({ rpg }) {
           )
         })}
       </div>
-      <div className="text-[11px] text-slate-400 mt-2">ทุกเดือนเกมจะเก็บภาพคุณไว้ 1 หน้าอัตโนมัติ เดือนก่อนเริ่มอัลบั้มมีเฉพาะมูลค่าสุทธิ (คำนวณย้อนจากรายการ)</div>
+      <Help className="mt-2">ทุกเดือนเกมจะเก็บภาพคุณไว้ 1 หน้าอัตโนมัติ เดือนก่อนเริ่มอัลบั้มมีเฉพาะมูลค่าสุทธิ (คำนวณย้อนจากรายการ)</Help>
     </Section>
   )
 }
@@ -282,7 +283,7 @@ export function ActCard({ rpg }) {
         <div className="text-xs text-slate-600">ทุกครั้งที่สะสางภาระ ทางกลับเมืองก็ชัดขึ้น · ผ่านภาคนี้แล้วเข้าสู่ภาค 2 “สร้างอาณาจักร”</div>
         <div className="mt-2"><Bar pct={a.act1Pct} color="#ef4444" /></div>
         <div className="text-[11px] text-slate-500 mt-1">ปราบไปแล้ว {Math.round(a.act1Pct * 100)}% · หนี้คงเหลือ <Money value={a.owed} decimals={false} /> · เงินกู้ {a.loansLeft} ก้อน · บัตร {a.cardsLeft} ใบ</div>
-        <div className="text-[11px] text-slate-400 mt-1">จบภาคเมื่อ: ไม่มีเงินกู้เหลือ และยอดบัตรเครดิตที่ค้างอยู่มีเงินกันจ่ายครบ 100%</div>
+        <Help className="mt-1">จบภาคเมื่อ: ไม่มีเงินกู้เหลือ และยอดบัตรเครดิตที่ค้างอยู่มีเงินกันจ่ายครบ 100%</Help>
       </Section>
     )
   }
@@ -292,7 +293,7 @@ export function ActCard({ rpg }) {
       <div className="mt-2"><Bar pct={a.freedom} color="#f59e0b" /></div>
       <div className="text-[11px] text-slate-500 mt-1">อิสรภาพทางการเงิน <b>{(a.freedom * 100).toFixed(1)}%</b> · เงินลงทุนจ่ายได้ราว <Money value={a.monthlyPassive} decimals={false} />/เดือน</div>
       <div className="flex gap-1 mt-2">{FREEDOM_STEPS.map((s) => <span key={s} className={`text-[10px] px-1.5 py-0.5 border ${a.freedom * 100 >= s ? 'bg-amber-100 border-amber-400' : 'border-slate-200 text-slate-400'}`}>{s}%</span>)}</div>
-      <div className="text-[11px] text-slate-400 mt-1">คิดแบบถอนปีละ 4% ของเงินลงทุน เทียบค่าใช้จ่ายเฉลี่ยต่อเดือน</div>
+      <Help className="mt-1">คิดแบบถอนปีละ 4% ของเงินลงทุน เทียบค่าใช้จ่ายเฉลี่ยต่อเดือน</Help>
     </Section>
   )
 }

@@ -59,6 +59,7 @@ jobs:
       - run: node tests/check-v2-tickets.mjs
       - run: node tests/check-v2-view.mjs
       - run: node tests/check-v2-rest.mjs
+      - run: node tests/check-v2-icons.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs
       - run: npm run build

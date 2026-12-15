@@ -6,6 +6,7 @@
  * the slot cursor, Enter places, B cycles builds, E opens the emergency, Space skips playback. Nothing auto-advances
  * past a decision; skipping playback never skips a choice.
  */
+import { Chips, Info } from '../IconChips'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as SV from '../../lib/activities/siege'
 import { progOf, visualTier } from '../../lib/activities/progress'
@@ -162,7 +163,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   const startBox = phase === 'start' && <div className="space-y-2">
     <div className="text-[13px]">{v1 ? 'มีล้อมเมืองแบบเดิมค้างอยู่ ทำให้จบก่อน' : usedWeek ? 'สัปดาห์นี้ป้องกันเมืองไปแล้ว ศึกใหม่มาวันจันทร์' : 'ศึก 3 วัน วันละ 2 คลื่น วางทีมก่อนคลื่นแรก ใช้คำสั่งฉุกเฉินก่อนคลื่นที่สอง'}</div>
     <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="ระดับความยาก">{Object.entries(SV.DIFF).map(([k, D]) => <button key={k} type="button" role="radio" aria-checked={diff === k} className={`px-tab justify-center min-h-[44px] ${diff === k ? 'on' : ''}`} onClick={() => setDiff(k)} data-testid={`sg-diff-${k}`}>{D.th}</button>)}</div>
-    <div className="text-[12px] text-slate-600">ยาก: ศัตรู +1 ทุกกลุ่ม · เชี่ยวชาญ: +1 และเสบียง −1 · ล็อกตอนเริ่ม รางวัลเท่ากันทุกระดับ</div></div>
+    <div className="flex items-center gap-1 flex-wrap"><Chips size={13} items={[{ e: '⚔', v: 'ยาก +1', tip: 'ยาก: ศัตรู +1 ทุกกลุ่ม', tone: 'warn' }, { e: '⚔', v: 'เชี่ยวชาญ +1 · 🌾−1', tip: 'เชี่ยวชาญ: ศัตรู +1 และเสบียง −1', tone: 'warn' }, { e: '🎁', v: '=', tip: 'รางวัลเท่ากันทุกระดับ' }]} /><Info label="ระดับความยาก">ยาก: ศัตรู +1 ทุกกลุ่ม · เชี่ยวชาญ: +1 และเสบียง −1 · ล็อกตอนเริ่ม รางวัลเท่ากันทุกระดับ</Info></div></div>
   // V2: day 2 opens with last night's loss and the weakest lane; day 3 shows the HP needed to keep gold
   const brief = sg && !st.over && st.day > 0 && phase === 'plan' && (() => {
     const prev = st.subs.filter((x) => x.day === st.day - 1), lost = prev.reduce((a, x) => a + x.lost, 0)

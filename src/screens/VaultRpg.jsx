@@ -1,4 +1,5 @@
 import { StatPointsCard } from '../components/PowerKit'
+import { Help, Chips } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import EffectTags from '../components/EffectTags'
@@ -98,7 +99,7 @@ function TownHistory({ rpg }) {
   return (
     <details className="px-inner p-2 text-[12px]" data-testid="town-history">
       <summary className="font-semibold cursor-pointer">ประวัติอาคารรายวัน ({log.length})</summary>
-      <div className="text-[11px] text-slate-500 my-1">รายได้ของวันที่ผ่านมาจ่ายตามระดับอาคารของวันนั้นเสมอ: ก่อนสร้าง อัปเกรด หรือรื้อ ระบบเก็บรายได้ค้างให้ก่อนอัตโนมัติ</div>
+      <Help className="my-1">รายได้ของวันที่ผ่านมาจ่ายตามระดับอาคารของวันนั้นเสมอ: ก่อนสร้าง อัปเกรด หรือรื้อ ระบบเก็บรายได้ค้างให้ก่อนอัตโนมัติ</Help>
       <ul className="space-y-0.5">{log.slice().reverse().slice(0, 20).map((e, k) => <li key={k} className="flex gap-2"><span className="num text-slate-500 w-[84px] shrink-0">{e.d}</span><span>แปลง {e.i + 1} · {BUILDINGS[e.type]?.name || e.type} {e.lv ? `ระดับ ${e.lv}` : 'รื้อแล้ว'}</span></li>)}</ul>
     </details>
   )
@@ -322,7 +323,7 @@ function DayLog({ rpg }) {
     <div className="space-y-2" data-testid="adventure-log">
       {rpg.log.slice(0, n).map((d, i) => <DayCard key={d.day} d={d} rpg={rpg} first={i === 0} />)}
       {rpg.log.length > n && <button onClick={() => setN(n + 7)} className="px-btn w-full justify-center text-sm">ย้อนดูวันก่อนหน้า</button>}
-      <div className="text-[11px] text-slate-400 px-1">ทุกบรรทัดมาจากรายการเงินจริงของคุณ: ชำระหนี้ = ฟันบอส · รูดบัตร = มังกรดอกเบี้ยฟื้นเลือดทันที · บิลเลยกำหนด = มังกรคลั่ง · กันเงินจ่ายหนี้ = โล่ · ส่งเงินลงทุน = เวทไฟ · บันทึกรายการ = ลาดตระเวน</div>
+      <Help className="px-1">ทุกบรรทัดมาจากรายการเงินจริงของคุณ: ชำระหนี้ = ฟันบอส · รูดบัตร = มังกรดอกเบี้ยฟื้นเลือดทันที · บิลเลยกำหนด = มังกรคลั่ง · กันเงินจ่ายหนี้ = โล่ · ส่งเงินลงทุน = เวทไฟ · บันทึกรายการ = ลาดตระเวน</Help>
     </div>
   )
 }
@@ -334,7 +335,7 @@ function PartyTab({ rpg }) {
       <PartyGrid rpg={rpg} />
       <StatPointsCard rpg={rpg} setFarm={rpg.setFarm} weekKey={weekKey} />
       <ParallelCard rpg={rpg} />
-      <div className="text-[11px] text-slate-400 px-1">สมาชิกที่เข้าร่วมแล้วจะยืนอยู่ในฉากและช่วยกันสู้ แตะตัวละครในฉากเพื่อให้พูดได้</div>
+      <Help className="px-1">สมาชิกที่เข้าร่วมแล้วจะยืนอยู่ในฉากและช่วยกันสู้ แตะตัวละครในฉากเพื่อให้พูดได้</Help>
     </div>
   )
 }
@@ -374,7 +375,7 @@ function PetTable({ rpg }) {
   return <>
     <button type="button" className="px-more mt-1.5" onClick={() => setOpen(true)} data-testid="pet-table-open">ดูความสามารถสัตว์ทุกตัว</button>
     {open && <Sheet open onClose={() => setOpen(false)} title="สัตว์เลี้ยงช่วยล่า">
-      <div className="text-[11px] text-slate-500 mb-2">พาได้ทีละตัว · โตตามจำนวนวันที่ทำนิสัยอะไรก็ได้: ร่าง 2 ที่ 30 วัน ร่าง 3 ที่ 100 วัน (ร่างนับรวมทุกตัว เปลี่ยนตัวแล้วไม่ต้องเริ่มใหม่)</div>
+      <Help className="mb-2">พาได้ทีละตัว · โตตามจำนวนวันที่ทำนิสัยอะไรก็ได้: ร่าง 2 ที่ 30 วัน ร่าง 3 ที่ 100 วัน (ร่างนับรวมทุกตัว เปลี่ยนตัวแล้วไม่ต้องเริ่มใหม่)</Help>
       <table className="w-full text-[11px]" data-testid="pet-table"><thead><tr className="text-left text-slate-500"><th className="py-1">สัตว์</th><th>ร่าง 1</th><th>ร่าง 2</th><th>ร่าง 3</th></tr></thead>
         <tbody>{pets.map((p) => { const on = p.id === rpg.pet.id, has = p.id === 'pet_fox' || rpg.owned?.[p.id]; return (
           <tr key={p.id} className={`border-t border-slate-200 ${on ? 'bg-amber-50 font-semibold' : ''}`}>
@@ -445,7 +446,7 @@ function GearTab({ rpg }) {
       {sub === 'life' && <>
       <HeroCard rpg={rpg} />
       <GearList rpg={rpg} />
-      <div className="text-[11px] text-slate-400 px-1">ชุดของคุณขึ้นตามยศ ส่วนตราชีวิตแต่ละชิ้นขึ้นตามชีวิตจริง</div>
+      <Help className="px-1">ชุดของคุณขึ้นตามยศ ส่วนตราชีวิตแต่ละชิ้นขึ้นตามชีวิตจริง</Help>
       </>}
       {sub === 'relic' && <RelicsCard rpg={rpg} />}
     </div>
@@ -461,7 +462,7 @@ function GearList({ rpg }) {
   const n = g ? enh[g.slot] || 0 : 0, st = g && enhStep(n)
   return (
     <Section icon={Gem} title="LIFE GEAR · ตราชีวิตและตีบวก" right={<ItemLink k="mcrystal" className="text-[11px]">คริสตัลเวท <b>{bag.mcrystal || 0}</b></ItemLink>}>
-      <div className="text-[11px] text-slate-500 mb-2">ขั้นมาจากชีวิตจริง: อาวุธ = จ่ายหนี้ · เสื้อคลุม = เงินสำรอง · รองเท้า = ออกกำลังกาย · กระเป๋า = ความรู้ · แหวน = เงินที่ส่งเข้าลงทุน · +ตีบวก มาจากการล่า · แตะเพื่อดูรายละเอียดและตีบวก</div>
+      <Help className="mb-2">ขั้นมาจากชีวิตจริง: อาวุธ = จ่ายหนี้ · เสื้อคลุม = เงินสำรอง · รองเท้า = ออกกำลังกาย · กระเป๋า = ความรู้ · แหวน = เงินที่ส่งเข้าลงทุน · +ตีบวก มาจากการล่า · แตะเพื่อดูรายละเอียดและตีบวก</Help>
       <div className="space-y-1.5" data-testid="enhance">
         {rpg.gear.map((x) => {
           const e = enh[x.slot] || 0
@@ -485,7 +486,7 @@ function GearList({ rpg }) {
             <div className="px-inner p-2 space-y-1">
               <b>ตีบวก +{n}</b> · {ENH_FX[g.slot]} +{n}%
               <div className="text-slate-600">{st ? `ต่อไป +${n + 1}: โอกาส ${Math.round(st.p * 100)}% · คริสตัล ${st.c} · ${st.fiat} FIAT${st.down ? ' · พลาดลด 1 ขั้น' : ''}` : 'ตีบวกสูงสุดแล้ว'}</div>
-              <div className="text-[10px] text-slate-500">ไม่มีแตก · ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น</div>
+              <Chips size={11} items={[{ e: '🛡', v: 'ไม่แตก', tip: 'ตีบวกพลาดไม่มีแตก', tone: 'gain' }, { e: '⚠', v: '+5↓1', tip: 'ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น', tone: 'warn' }]} />
               {st && <button className={`px-btn w-full justify-center ${(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat ? 'ready' : ''}`} disabled={(bag.mcrystal || 0) < st.c || rpg.fiat < st.fiat} onClick={() => { const r = rpg.enhance(g.slot); if (r) showToast(r.ok ? `สำเร็จ! ${g.name} +${r.to}` : `ไม่สำเร็จ${r.to < r.from ? ` ลดเหลือ +${r.to}` : ''}`) }} data-testid="enh-go">{(bag.mcrystal || 0) < st.c ? `คริสตัลไม่พอ (มี ${bag.mcrystal || 0}/${st.c})` : rpg.fiat < st.fiat ? `FIAT ไม่พอ (ขาด ${st.fiat - rpg.fiat})` : `ตีบวกเป็น +${n + 1} ✓`}</button>}
             </div>
             <GearTiers g={g} />
@@ -598,7 +599,7 @@ function MapTab({ rpg, onPreview, privacy }) {
             <span className="text-[10px] text-slate-500 shrink-0">{r.tier > cur ? `อีก ${left(r)}` : `ผ่านแล้ว · ${need(r)}`}</span>
             <span className="text-slate-400 shrink-0 font-bold" aria-hidden>›</span>
           </button>))}</div>
-        <div className="text-[10px] text-slate-400">ฉากเมืองเปลี่ยนตามดินแดนและตามเวลาจริง เช้า กลางวัน เย็น และกลางคืน · แตะดินแดนเพื่อดูรายละเอียดและตัวอย่างฉาก</div>
+        <Help>ฉากเมืองเปลี่ยนตามดินแดนและตามเวลาจริง เช้า กลางวัน เย็น และกลางคืน · แตะดินแดนเพื่อดูรายละเอียดและตัวอย่างฉาก</Help>
       </section>
       {R && <Sheet open onClose={() => setSel(null)} title={R.name}>
         <div className="space-y-2 text-xs" data-testid="realm-sheet">
@@ -797,7 +798,7 @@ function StatusTab({ rpg, go, view = 'today' }) {
           ))}
         </div>
         {LIFE_SPECIALS(rpg).length > 0 && <div className="mt-2 text-xs"><b>สกิลพิเศษจากชีวิตจริง:</b> {LIFE_SPECIALS(rpg).map((x) => `${x.name} (${x.text})`).join(' · ')}</div>}
-        <div className="text-[11px] text-slate-500 mt-2">EXP ได้จากการล่า: ทุกคนที่อยู่ในทีมได้ XP ของทุกตัวที่ชนะ · ใครเลเวลอัปได้แต้มสกิล 1 แต้มของสายตัวเอง · เลเวลฮีโร่ใช้เปิดแผนที่ ช่องของติดตัว และช่องทหารเงา · วินัยในชีวิตจริงให้พลังกายสำหรับออกล่า และให้รางวัลผ่าน Achievement (FIAT แต้มสกิลอิสระ และสกิลพิเศษ)</div>
+        <Help className="mt-2">EXP ได้จากการล่า: ทุกคนที่อยู่ในทีมได้ XP ของทุกตัวที่ชนะ · ใครเลเวลอัปได้แต้มสกิล 1 แต้มของสายตัวเอง · เลเวลฮีโร่ใช้เปิดแผนที่ ช่องของติดตัว และช่องทหารเงา · วินัยในชีวิตจริงให้พลังกายสำหรับออกล่า และให้รางวัลผ่าน Achievement (FIAT แต้มสกิลอิสระ และสกิลพิเศษ)</Help>
       </Section>}
     </div>
   )

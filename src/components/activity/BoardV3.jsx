@@ -100,6 +100,6 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
       overlay={res && <ResultSheet outcome={res.ok ? 'win' : 'fail'} title={res.ok ? `${GB.SUBTYPES[res.ms.sub].th} สำเร็จ` : !res.goalOk ? 'ไม่ถึงเป้าของสัญญา' : 'การเดินทางล้มเหลว'}
         why={[res.goalOk ? '✓ ถึงเป้าของสัญญา' : `✗ ไม่ถึงเป้า (${res.meter}/2) · ไม่เลื่อนเวลากลับ`, res.failRoll ? `✗ สุ่มพลาด (โอกาส ${Math.round(res.fail * 100)}%) · กลับช้า 1 วัน` : `✓ ไม่สุ่มพลาด (โอกาสพลาด ${Math.round(res.fail * 100)}%)`, `ของ ×${res.m.toFixed(2)} · ดวง ×${res.luck.toFixed(2)}`]}
-        reward={[...Object.entries(res.items).map(([k, v]) => `📦 ${itemName(k)} +${v}`), ...(res.fiat ? [`💰 ขายได้ ${res.fiat}`] : []), ...(res.returned ? [`↩️ สินค้าคืน ${res.returned}`] : []), `🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดาน ${res.over})` : ''}`]}
+        reward={[...Object.entries(res.items).map(([k, v]) => ({ item: k, v: `+${v}`, tip: `${itemName(k)} +${v}`, tone: 'gain' })), ...(res.fiat ? [`💰 ขายได้ ${res.fiat}`] : []), ...(res.returned ? [`↩️ สินค้าคืน ${res.returned}`] : []), `🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดาน ${res.over})` : ''}`]}
         progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'gb-ok' }]} />} />)
 }

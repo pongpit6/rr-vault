@@ -3,6 +3,7 @@
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
 import { GameStage } from './GameStage'
+import { Chips } from './IconChips'
 import { SiegeBoard, BossBoard, TrailBoard, TourneyBoard, CraftBoard } from './CampaignBoards'
 import * as HF from '../lib/herbFish'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -181,6 +182,27 @@ import { actOn } from '../lib/activities/core'
 const GardenPage = HerbGarden
 
 /** กิจกรรม tab groups (gameRoutes.js play.<sub>) */
+/* V2 less text: what each activity gives (green), what it uses (red) and how often (grey), as chips on the tile.
+   Numbers come from the rule constants; the old sentence stays in the tooltip. */
+const G_EXP = { e: '⭐', v: 'EXP', tip: 'ความชำนาญกิจกรรม (EXP และตรา)', tone: 'gain' }
+const G_TK = { e: '🎟️', v: '', tip: 'ตั๋วผจญภัย (เพดาน 30/สัปดาห์)', tone: 'gain' }
+const G_MAT = { item: 'mat_wood', v: '', tip: 'วัสดุ', tone: 'gain' }
+const WEEK = { e: '📅', v: '1/สัปดาห์', tip: 'เริ่มได้สัปดาห์ละ 1 ครั้ง', tone: 'info' }
+export const TILE_CHIPS = {
+  siege: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '3 วัน', tip: '3 วัน วันละ 1 คลื่น' }],
+  boss: [G_TK, G_MAT, G_EXP, { e: '🗓', v: '1/เดือน', tip: 'บอสเปลี่ยนทุกเดือน ตีได้วันละครั้ง' }],
+  trail: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '5 วัน', tip: '5 วัน วันละ 1 เบาะแส' }],
+  tourney: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '4 วัน', tip: '4 วัน วันละ 1 แมตช์' }],
+  craft: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '3–4 วัน', tip: '3–4 วัน วันละ 2 ขั้นตอน' }],
+  duel: [{ e: '🎴', v: 'COIN', tip: 'COIN ของ Crystal Duel และการ์ดดรอป', tone: 'gain' }, { e: '🃏', v: '', tip: 'การ์ด', tone: 'gain' }, { e: '📘', v: '3 บทฝึก', tip: 'บทฝึกยืมเด็คครู ไม่มีรางวัล' }],
+  cp: [G_TK, G_EXP, { e: '🔁', v: `${CP_TRIES}/วัน`, tip: `วันละ ${CP_TRIES} ครั้ง (โหมดฝึกไม่จำกัด)` }],
+  fish: [{ e: '🐟', v: '', tip: 'ปลาเข้ากล่องปลา', tone: 'gain' }, G_EXP, { e: '🎣', v: `${HF.POND_CASTS}/วัน`, tip: `วันละ ${HF.POND_CASTS} เบ็ด · หมดแล้วฝึกฟรีได้`, tone: 'cost' }],
+  board: [{ e: '🎒', v: '', tip: 'ของจากภารกิจ', tone: 'gain' }, { e: '💵', v: '', tip: 'FIAT จากคาราวาน', tone: 'gain' }, G_TK, G_EXP, { e: '⏳', v: '1–5 วัน', tip: 'ส่งสัตว์เลี้ยงหรือคาราวาน 1–5 วัน' }],
+  garden: [{ e: '🌿', v: '', tip: 'สมุนไพรเข้ากระเป๋า', tone: 'gain' }, G_EXP, { e: '💵', v: 'เมล็ด', tip: 'ซื้อเมล็ดด้วย FIAT', tone: 'cost' }, { e: '⏳', v: '1–7 วัน', tip: 'โต 1–7 วัน' }],
+  merchant: [{ e: '💵', v: 'FIAT', tip: 'ขายของได้ FIAT', tone: 'gain' }, { e: '⭐', v: 'XP', tip: 'XP พ่อค้าและความชำนาญ', tone: 'gain' }, { e: '🎒', v: '', tip: 'ใช้ของในกระเป๋า', tone: 'cost' }, { e: '🤝', v: '1/วัน', tip: 'ต่อรองได้วันละ 1 ครั้ง' }],
+  shop: [{ e: '🎟️', v: '', tip: 'ใช้ตั๋วแลก', tone: 'cost' }, { e: '🎁', v: '', tip: 'ของ / หีบสุ่ม', tone: 'gain' }, { e: '🪙', v: '1/เดือน', tip: 'GOLD แลกได้เดือนละ 1', tone: 'gain' }],
+}
+
 export const PLAY_GROUPS = { weekly: ['siege', 'boss', 'trail', 'tourney', 'craft'], games: ['duel', 'cp', 'fish'], jobs: ['board', 'garden', 'merchant', 'shop'] }
 export function ActivitiesHub({ rpg, group = 'all' }) {
   const [open, setOpen] = useState(null)
@@ -224,7 +246,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
             <div className="absolute inset-x-0 bottom-1 flex items-end justify-around">{x.actors.map(([who, sz, face], i) => <Actor key={i} who={who} size={sz} face={face || 'right'} />)}</div>
             <span data-testid={`tile-phase-${x.id}`} data-phase={views[x.id]?.phase || ''} className={`absolute right-1 top-1 text-[9px] font-bold px-1 py-0.5 border border-slate-900 ${views[x.id] ? PHASE_STYLE[views[x.id].phase] : x.status === 'พร้อมเล่น' ? 'bg-emerald-400' : /❗|📦|🌾/.test(x.status) ? 'bg-amber-300 animate-pulse' : 'bg-slate-200'}`}>{views[x.id] ? `${PHASE_ICON[views[x.id].phase]} ${views[x.id].label.split(' • ')[0]}` : x.status === 'พร้อมเล่น' ? '● พร้อมเล่น' : /❗|📦|🌾/.test(x.status) ? x.status.split(' ')[0] : '✓'}</span>
           </Stage>
-          <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
+          <div className="px-2 py-1.5" title={x.when}><b className="text-[12px] block leading-tight">{x.name}</b>{TILE_CHIPS[x.id] ? <Chips items={TILE_CHIPS[x.id]} size={12} className="mt-0.5" testid={`tile-chips-${x.id}`} /> : <span className="text-[10px] text-slate-500 block truncate">{x.when}</span>}{!String(x.status).startsWith('พร้อม') && <span className="text-[10px] text-slate-500 block truncate">{x.status}</span>}</div>
         </button>))}
       {g && g.id === 'fish' && v3('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'garden' && v3('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'craft' && v3('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'siege' && v3('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'boss' && v3('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'tourney' && v3('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'trail' && v3('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'board' && v3('board') ? <BoardV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'cp' && v3('cp') ? <CardPuzzleV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'merchant' && v3('merchant') ? <MerchantV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => { setOpen(null) }} />}
       {g && !g.board && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
