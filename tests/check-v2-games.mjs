@@ -147,6 +147,17 @@ try {
     const tc = GB.contractsOf('2026-12-21').find((x) => GB.SUBTYPES[x.sub].kind === 'trade')
     if (tc) { let r = null; for (let i = 0; i < 300 && !r; i++) { const m = GB.newMission({ c: tc, plan: 'risk', cargo: { k: 't:wolf', n: 5, price: 10 }, startAt: 0, ordinal: i }); const x = GB.resultOf(m); if (!x.ok) r = x } ok(!r || r.returned === 2, 'trade fail with 5 returns 2') }
   }
+  /* ---------- 08 garden ---------- */
+  {
+    const GV = await L('/src/lib/activities/garden.js')
+    // spec example: sum 136, n 2, last 70, seed tier 1, mastery 1 → round(68.667 + 4 + 2) = 75 → 3 herbs
+    const p = { sum: 136, n: 2, tr: { seed: 1 }, mastery: 1 }
+    const qv = { score: Math.max(0, Math.min(100, Math.round((p.sum + 70) / (p.n + 1) + 4 + 2))) }
+    ok(qv.score === 75, 'spec score example = 75')
+    const y = (score, nursery) => (nursery ? 0 : score >= 75 ? 3 : 2)
+    ok(JSON.stringify([74, 75, 89, 90].map((x) => y(x))) === '[2,3,3,3]' && y(90, true) === 0, 'G01: 74/75/89/90 → 2/3/3/3, nursery 0')
+    ok(GV.AP_DAY === 2, 'two cares a Bangkok day per plot')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)

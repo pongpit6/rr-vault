@@ -1847,13 +1847,16 @@ export function useRpg() {
     const f = F(), hb = HB(f), now = Date.now(), pl = gvPlot(hb, i, now); if (pl?.v !== 3) return null
     const r = GV.harvest(pl, now); if (!r.ok) return r
     const id = pl.herb, fd = hb.found[id] || { planted: 1, harvested: 0, best: 0 }
+    // V2: a nursery (practice) plot gives no herbs, no EXP or tokens and no book entry
+    if (pl.nursery) { saveFarm({ ...f, herb: { ...hb, plots: { ...hb.plots, [`p${i}`]: null } } }); sfx('click'); return { ...r, id, i, nursery: true, xp: 0, tk: 0 } }
+    const perfectNew = r.quality.score >= 90 && !fd.perfectAt
     const herb = { ...hb, plots: { ...hb.plots, [`p${i}`]: null }, inv: r.yield ? { ...hb.inv, [id]: (hb.inv[id] || 0) + r.yield } : hb.inv,
-      found: { ...hb.found, [id]: { ...fd, at: fd.at || todayBkk(), harvested: (fd.harvested || 0) + 1, best: Math.max(fd.best || 0, r.yield), bestQ: Math.max(fd.bestQ || 0, r.quality.score) } } }
+      found: { ...hb.found, [id]: { ...fd, at: fd.at || todayBkk(), harvested: (fd.harvested || 0) + 1, best: Math.max(fd.best || 0, r.yield), bestQ: Math.max(fd.bestQ || 0, r.quality.score), ...(perfectNew ? { perfectAt: todayBkk() } : {}) } } }
     const g = actGrant(ACT(f), 'garden', `garden:${pl.at}:${i}`, 1, weekKey())
     const pr = g.act.progress.garden
     const act = { ...g.act, progress: { ...g.act.progress, garden: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [id]: (pr.masteryByContent?.[id] || 0) + 1 }, best: { ...(pr.best || {}), [id]: Math.max(pr.best?.[id] || 0, r.quality.score) } } } }
     saveFarm({ ...f, herb, act }); sfx('coin')
-    return { ...r, id, first: !fd.at, nursery: pl.nursery, xp: g.xp, tk: g.tk, over: g.over, levelUp: g.levelUp }
+    return { ...r, id, i, first: !fd.at, perfectNew, nursery: false, xp: g.xp, tk: g.tk, over: g.over, levelUp: g.levelUp }
   }
   /** sell herbs to the garden buyer (weekly quota in FIAT; what does not fit stays in the bag) */
   const herbSell = (id, n) => {

@@ -14,15 +14,15 @@
  },
  "r0_casual": {
   "plantings": 400,
-  "fineOrBetter": 0.907,
-  "excellentOrBetter": 0.703,
-  "meanYield": 2.7
+  "fineOrBetter": 0.938,
+  "excellentOrBetter": 0.725,
+  "meanYield": 2.73
  },
  "r0_daily": {
   "plantings": 400,
-  "fineOrBetter": 0.935,
-  "excellentOrBetter": 0.745,
-  "meanYield": 2.75
+  "fineOrBetter": 0.96,
+  "excellentOrBetter": 0.775,
+  "meanYield": 2.77
  },
  "r5_none": {
   "plantings": 400,
