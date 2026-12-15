@@ -131,6 +131,22 @@ try {
     ok(CV.rewardOf(null, false).tickets === 0 && CV.rewardOf(null, true).tickets === 1, 'fail reward needs real work')
     ok(CV.rewardOf('gold').tickets === 5 && CV.rewardOf('gold').mats === 6 && CV.rewardOf('gold').items.ink === 1, 'gold 5 tickets 6 mats + ink')
   }
+  /* ---------- 07 board ---------- */
+  {
+    const GB = await L('/src/lib/activities/board.js')
+    // M01: meter 1 when time runs out, safe does not serve, no fail roll → fails on the goal only, no late day
+    const c = GB.contractsOf('2026-12-21').find((x) => x.sub === 'rescue')
+    let ms = null; for (let i = 0; i < 400 && !ms; i++) { const m = GB.newMission({ c, plan: 'bal', startAt: 0, ordinal: i }); const r = GB.resultOf(m); if (m.events.length && !r.goalOk && !r.failRoll) ms = m }
+    ok(ms && GB.resultOf(ms).end === GB.plannedEnd(ms), 'M01: goal miss only → no extra day')
+    let late = null; for (let i = 0; i < 400 && !late; i++) { const m = GB.newMission({ c, plan: 'risk', startAt: 0, ordinal: i }); const r = GB.resultOf(m); if (r.failRoll) late = r.end - GB.plannedEnd(m) }
+    ok(late === GB.DAY, 'a fail roll comes back 24 h late')
+    // every contract (any kit set) has a way to make the goal
+    let all = true; for (const sub of GB.SUB_IDS) for (let i = 0; i < 60; i++) { const cc = GB.contractsOf(`2026-12-${String(1 + (i % 28)).padStart(2, '0')}`).find((x) => x.sub === sub); const m = GB.newMission({ c: cc, plan: 'bal', startAt: 0, ordinal: i }); if (m.events.length && !m.events.some((e) => GB.servesAny(sub, e.hazard))) all = false }
+    ok(all, 'every new mission has an event its goal can be met on without a kit')
+    // trade: fail returns floor(n/2)
+    const tc = GB.contractsOf('2026-12-21').find((x) => GB.SUBTYPES[x.sub].kind === 'trade')
+    if (tc) { let r = null; for (let i = 0; i < 300 && !r; i++) { const m = GB.newMission({ c: tc, plan: 'risk', cargo: { k: 't:wolf', n: 5, price: 10 }, startAt: 0, ordinal: i }); const x = GB.resultOf(m); if (!x.ok) r = x } ok(!r || r.returned === 2, 'trade fail with 5 returns 2') }
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
