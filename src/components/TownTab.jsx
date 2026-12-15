@@ -257,7 +257,7 @@ export default function TownTab({ rpg, view }) {
 
       {sub === 'over' && <>
       {!wide && <TownSide rpg={rpg} />}
-      {wide && <div className="text-[11px] text-slate-500 px-1">เก็บรายได้เมืองและเรื่องเล่าอยู่ใต้หีบรายวันฝั่งซ้าย · อาคาร ของแต่ง เศรษฐกิจ และเทศกาลอยู่ในแท็บด้านบน</div>}
+      {wide && <div className="text-[11px] text-slate-500 px-1">เก็บรายได้เมืองและเรื่องเล่าอยู่ใต้หีบรายวันฝั่งซ้าย · อาคาร ของแต่ง เศรษฐกิจ และเทศกาลอยู่ในแท็บย่อยของหมวดเมือง</div>}
       </>}
 
       {sub === 'econ' && <>

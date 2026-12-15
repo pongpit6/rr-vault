@@ -504,7 +504,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
             {!caught ? (cur ? feedLine(cur, H, foeName) : '...') : g.over ? endText({ ...g.result }, H, foeName)
               : aim ? <>แตะยูนิตเราที่เรืองแสงเพื่อใช้ผู้นำ <button type="button" className="underline" onClick={() => setAim(null)}>ยกเลิก</button></>
               : boardPick ? <>{pickPrompt(need)} {cancelable(g) && <button type="button" className="underline ml-1" onClick={() => { cancel(g); redraw() }} data-testid="pick-cancel">ยกเลิก</button>}</>
-              : myTurn ? (setup.tutorial ? coachTip(view, opts) : 'ลากการ์ดลงช่องที่สว่าง หรือแตะเพื่อดู · ลากยูนิตไปตีศัตรูตรงหน้า/ย้ายเลน') : ''}
+              : myTurn ? (setup.lesson ? lessonTip(setup.lesson, view, opts) : setup.tutorial ? coachTip(view, opts) : 'ลากการ์ดลงช่องที่สว่าง หรือแตะเพื่อดู · ลากยูนิตไปตีศัตรูตรงหน้า/ย้ายเลน') : ''}
           </div>
 
           {/* my hand: a curved fan; new cards fly in from the deck */}
@@ -590,6 +590,23 @@ function coachTip(view, o) {
   const any = o.hand.find((h) => h.ok)
   if (any) return `🎓 ${nm(any.id)} เล่นได้ (${any.cost} มานา) แตะเพื่ออ่านก่อน · มานาที่เหลือใช้ตอบโต้ตอนโดนตีได้`
   return '🎓 ไม่มีอะไรคุ้มทำแล้ว กด "จบเทิร์น" ได้เลย · มานาที่เหลือยังใช้การ์ดตอบโต้ในรอบนี้ได้'
+}
+
+/* V2 lesson chapters: point at the card type this chapter teaches, then fall back to the general coach */
+const LESSON_KIND = { t1: 'item', t2: 'spell', t3: 'field' }
+function lessonTip(id, view, o) {
+  const want = LESSON_KIND[id], card = o.hand.find((h) => h.ok && C[h.id]?.kind === want)
+  const units = view.me.units.filter(Boolean).length
+  if (id === 't1') {
+    if (!units) { const u = o.hand.find((h) => h.ok && C[h.id]?.kind === 'unit'); if (u) return `📘 บท 1: ลง ${nm(u.id)} ในเลนว่างก่อน ของติดตัวต้องมียูนิตให้ติด` }
+    if (card) return `📘 บท 1: ลากหรือแตะ ${nm(card.id)} แล้วเลือกยูนิตของเรา (${o.hand.find((h) => h.id === card.id)?.cost ?? ''} มานา) ค่าพลังจะขึ้นทันที`
+  }
+  if (id === 't2') {
+    if (card) return `📘 บท 2: แตะ ${nm(card.id)} แล้วเลือกเป้าที่เรืองแสง · ศัตรูเหลือมานา ${view.foe.mana ?? 0} อาจตอบโต้ได้`
+    const r = o.hand.find((h) => C[h.id]?.kind === 'reaction'); if (r) return `📘 บท 2: เก็บมานาไว้ ${C[r.id]?.mana ?? ''} สำหรับ ${nm(r.id)} ตอนศัตรูตีเรา ระบบจะถามให้ตอบโต้`
+  }
+  if (id === 't3' && card) return `📘 บท 3: วาง ${nm(card.id)} ที่ช่องสนามของเลนที่เรามีตัว แล้วดูว่าเลนไหนเราได้เปรียบ`
+  return coachTip(view, o)
 }
 
 function pickPrompt(need) {

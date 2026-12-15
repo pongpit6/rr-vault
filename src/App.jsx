@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
-import { LayoutDashboard, Plus, Wallet, Settings as Cog, Swords, LineChart, Sprout, PxIcon } from './components/px'
+import { LayoutDashboard, Plus, Wallet, Settings as Cog, Swords, LineChart, Sprout, PxIcon, ChevronLeft, ChevronRight } from './components/px'
 import { applyAccent, DEFAULT_ACCENT } from './lib/accent'
 import Reminders from './components/Reminders'
 import { HabitHost } from './components/HabitKit'
@@ -144,6 +144,8 @@ export default function App() {
     return ALL_TABS.includes(h) ? h : ALIAS[h] ? ALIAS[h][0] : ALL_TABS.includes(last) ? last : ALIAS[last]?.[0] || 'home'
   })
   const [form, setForm] = useState(null) // null | {} | txn
+  const [asideOpen, setAsideOpen] = useState(false)
+  const slim = tab === 'vault' && !asideOpen
   const [trade, setTrade] = useState(null)
   const [sharedFiles, setSharedFiles] = useState(null)
   const themeName = useActiveTheme()
@@ -233,7 +235,14 @@ export default function App() {
   return (
     <div className="min-h-dvh md:flex">
       {/* desktop sidebar */}
-      <aside className="ui-aside hidden md:flex flex-col w-60 lg:w-64 shrink-0 h-dvh sticky top-0 border-r border-slate-200/80 bg-white/60 backdrop-blur p-5 gap-1">
+      {/* V2 ch.14: inside the game the app menu folds to icons (the game rail takes the room); the arrow opens it again */}
+      <aside className={`ui-aside hidden md:flex flex-col shrink-0 h-dvh sticky top-0 border-r border-slate-200/80 bg-white/60 backdrop-blur gap-1 ${slim ? 'w-16 p-2 items-center' : 'w-60 lg:w-64 p-5'}`} data-testid="app-aside" data-slim={slim ? '1' : '0'}>
+        {tab === 'vault' && <button type="button" onClick={() => setAsideOpen((v) => !v)} className={`ui-side-item text-slate-500 hover:text-slate-900 rounded-xl ${slim ? 'w-10 h-10 grid place-items-center mb-2' : 'self-end px-2 py-1 text-xs flex items-center gap-1 -mb-2'}`} aria-label={slim ? 'เปิดเมนูแอป' : 'ย่อเมนูแอป'} title={slim ? 'เปิดเมนูแอป' : 'ย่อเมนูแอป'} data-testid="aside-toggle">{slim ? <ChevronRight size={18} /> : <><ChevronLeft size={14} /> ย่อ</>}</button>}
+        {slim ? <>
+          <button onClick={() => setForm({})} aria-label="บันทึกรายการ" title="บันทึกรายการ (N)" className="ui-btn ui-btn-primary w-10 h-10 grid place-items-center rounded-xl grad-bg text-white mb-1"><Plus size={18} /></button>
+          {NAV.map((n) => <button key={n.id} onClick={() => go(n.id)} title={n.label} aria-label={n.label} style={n.id === 'settings' ? { marginTop: 'auto' } : undefined}
+            className={`ui-side-item w-10 h-10 grid place-items-center rounded-xl ${tab === n.id ? 'ui-on bg-slate-900/[.05] text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}><n.icon size={18} className={tab === n.id ? 'text-ac' : ''} /></button>)}
+        </> : <>
         <div className="flex items-center gap-2.5 px-2 mb-6">
           <img src="./icon-192.png" className="w-9 h-9 rounded-lg" style={{ imageRendering: 'pixelated' }} alt="" />
           <div className="leading-tight"><div className="text-sm font-semibold grad-text">LifeQuest</div><div className="text-[11px] text-slate-500 truncate">{journeyOf(profile.name)}</div></div>
@@ -251,6 +260,7 @@ export default function App() {
           </button>
         ))}
         <div className="text-[11px] text-slate-400 px-2">คีย์ลัด: N บันทึก · T ซื้อขาย · 1-7 สลับหน้า</div>
+        </>}
       </aside>
 
       <main className="relative flex-1 min-w-0 px-4 md:px-8 pt-safe pb-28 md:pb-10">
@@ -264,7 +274,7 @@ export default function App() {
 
       <GameGuide />
       {/* mobile bottom nav */}
-      <nav className="ui-nav md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-white/90 backdrop-blur-xl border-t border-slate-200">
+      {tab !== 'vault' && <nav className="ui-nav md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-white/90 backdrop-blur-xl border-t border-slate-200">
         <div className="grid grid-cols-7 items-center h-16 px-0.5">
           {NAV.slice(0, 3).map((n) => <NavBtn key={n.id} n={n} active={tab === n.id} onClick={() => go(n.id)} />)}
           <div className="relative flex justify-center h-full">
@@ -275,7 +285,7 @@ export default function App() {
           </div>
           {NAV.slice(3, 6).map((n) => <NavBtn key={n.id} n={n} active={tab === n.id} onClick={() => go(n.id)} />)}
         </div>
-      </nav>
+      </nav>}
 
       <Onboarding />
       <SlipHost shared={sharedFiles} clearShared={() => setSharedFiles(null)} />

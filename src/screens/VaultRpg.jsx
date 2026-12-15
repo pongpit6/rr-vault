@@ -2,7 +2,9 @@ import { StatPointsCard } from '../components/PowerKit'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import EffectTags from '../components/EffectTags'
-import { GAME_TABS, GAME_SUBS, TAB_LABEL, TOWN_SUBS, resolveGameRoute, routePatch } from '../lib/gameRoutes'
+import { GAME_SUBS, TAB_LABEL, TOWN_SUBS, resolveGameRoute, routePatch } from '../lib/gameRoutes'
+import { BUILDINGS } from '../lib/town'
+import { GameRail, GameBottomBar, GAME_ICON, useMq, rememberScroll, restoreScroll } from '../components/GameNav'
 import { STATS, PT_MAX, ptsOf } from '../lib/combatStats'
 import { contractProgress } from '../lib/contracts'
 import { coreOpen, mapUnlocked } from '../lib/farm'
@@ -10,7 +12,7 @@ import { MAP_BY_ID, MAPS } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
 import { assetLabel, amcName, fundKind, FUND_KIND_TH, ASSET_TYPES } from '../lib/portfolio'
@@ -75,8 +77,6 @@ function GearIcon({ slot, tier = 0, size = 40 }) {
   return <PxIcon name={`gr_${slot}${Math.max(0, Math.min(4, tier))}`} size={size} />
 }
 
-const TAB_ICON = { status: Trophy, adv: Swords, play: Gift, party: Users, bag: Backpack, market: Store, quests: ScrollText, collection: BookOpen } // กิจกรรม/กระเป๋า icons: stand-ins until the PixelLab tab icons (backlog §5)
-const TABS = GAME_TABS.map((id) => ({ id, label: TAB_LABEL[id], icon: TAB_ICON[id] }))
 const SUBS = GAME_SUBS
 
 /** the card dragon's HP split (owner, 14 Dec 2026): this cycle's bill · new spending (next bill) · corrections outside any bill */
@@ -91,6 +91,19 @@ function BossSplit({ c }) {
   )
 }
 
+/** V2: which building level stood on which day (days are always paid before a level changes) */
+function TownHistory({ rpg }) {
+  const log = rpg.econData?.town?.log || []
+  if (!log.length) return null
+  return (
+    <details className="px-inner p-2 text-[12px]" data-testid="town-history">
+      <summary className="font-semibold cursor-pointer">ประวัติอาคารรายวัน ({log.length})</summary>
+      <div className="text-[11px] text-slate-500 my-1">รายได้ของวันที่ผ่านมาจ่ายตามระดับอาคารของวันนั้นเสมอ: ก่อนสร้าง อัปเกรด หรือรื้อ ระบบเก็บรายได้ค้างให้ก่อนอัตโนมัติ</div>
+      <ul className="space-y-0.5">{log.slice().reverse().slice(0, 20).map((e, k) => <li key={k} className="flex gap-2"><span className="num text-slate-500 w-[84px] shrink-0">{e.d}</span><span>แปลง {e.i + 1} · {BUILDINGS[e.type]?.name || e.type} {e.lv ? `ระดับ ${e.lv}` : 'รื้อแล้ว'}</span></li>)}</ul>
+    </details>
+  )
+}
+
 export default function VaultRpg({ onAdd, go }) {
   const rpg = useRpg()
   const profile = useProfile()
@@ -99,10 +112,25 @@ export default function VaultRpg({ onAdd, go }) {
   const rpgSub = useStore((s) => s.ui.rpgSub) || {}
   const setUi = useStore((s) => s.setUi)
   const { tab, sub } = resolveGameRoute(rawTab, rpgSub) // gameRoutes.js: old ids and saved sub-tabs keep working; a new player starts at ภาพรวม
-  const setSub = (k) => setUi(routePatch(tab, k, rpgSub))
+  const setSub = (k) => nav(routePatch(tab, k, rpgSub))
   const { events, consume } = useBattleEvents(rpg)
   const [preview, setPreview] = useState(null)
-  const setTab = (t) => setUi(routePatch(t, null, rpgSub))
+  // V2 ch.14: category changes go into the browser history (back walks back through them) and keep each category's scroll
+  const nav = (patch) => {
+    const st = useStore.getState().ui, cur = resolveGameRoute(st.rpgTab, st.rpgSub || {}), next = resolveGameRoute(patch.rpgTab, patch.rpgSub)
+    if (cur.tab === next.tab && cur.sub === next.sub) return
+    rememberScroll(cur.tab); setUi(patch)
+    try { history.pushState({ game: next }, '', location.hash || '#vault') } catch { /* ignore */ }
+    if (cur.tab !== next.tab) restoreScroll(next.tab)
+  }
+  const setTab = (t) => nav(routePatch(t, null, rpgSub))
+  useEffect(() => {
+    const onPop = (e) => { const g = e.state?.game; if (!g || !GAME_SUBS[g.tab]) return; const st = useStore.getState().ui; rememberScroll(resolveGameRoute(st.rpgTab, st.rpgSub || {}).tab); setUi({ rpgTab: g.tab, rpgSub: { ...(st.rpgSub || {}), [g.tab]: g.sub } }); restoreScroll(g.tab) }
+    window.addEventListener('popstate', onPop); return () => window.removeEventListener('popstate', onPop)
+  }, []) // eslint-disable-line
+  // the current history entry always remembers the route on screen (also once the saved route has loaded)
+  useEffect(() => { try { const g = history.state?.game; if (!g || g.tab !== tab || g.sub !== sub) history.replaceState({ ...(history.state || {}), game: { tab, sub } }, '', location.hash || '#vault') } catch { /* ignore */ } }, [tab, sub])
+  const md = useMq('(min-width: 768px)'), xl = useMq('(min-width: 1200px)')
   const dots = { market: SHOP.some((i) => !rpg.owned[i.id] && rpg.afford(rpg.shopPrice(i))) || rpg.collectReady, quests: rpg.quests.some((q) => q.claimable) || rpg.chests.length > 0, adv: !!rpg.farm.away }
   const subDots = { 'quests.daily': rpg.chests.length > 0, 'market.shop': dots.market, 'adv.hunt': !!rpg.farm.away, 'market.town': rpg.collectReady }
   const townView = tab === 'market' && TOWN_SUBS.includes(sub) ? (sub === 'town' ? 'over' : sub) : null
@@ -122,7 +150,10 @@ export default function VaultRpg({ onAdd, go }) {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start">
+      {!md && <GameBottomBar tab={tab} onTab={setTab} dots={dots} go={go} />}
+      <div className="md:flex gap-4 items-start">
+      {md && <GameRail tab={tab} onTab={setTab} dots={dots} wide={xl} />}
+      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start flex-1 min-w-0">
         {/* V2 (spec ch. 14): on a phone the activities tab shows a slim strip instead of the scene, profile and chest, so the first game is in view */}
         {tab === 'play' && !wide && preview == null ? (
           <button type="button" onClick={() => setTab('status')} className="w-full px-inner px-2.5 py-1.5 flex items-center gap-2 text-[12px] text-left" data-testid="game-strip">
@@ -164,14 +195,8 @@ export default function VaultRpg({ onAdd, go }) {
         )}
 
         <div className="space-y-4 min-w-0">
-          <div className="px-tabs" role="tablist" style={{ flexWrap: 'wrap', overflow: 'visible' }}>
-            {TABS.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-tab ${tab === t.id ? 'on' : ''}`} data-testid={`rpg-tab-${t.id}`}>
-                <t.icon size={14} /> {t.label}
-                {dots[t.id] && <span className="dot" />}
-              </button>
-            ))}
-          </div>
+          {/* V2 ch.14: the category menu is the rail (PC/tablet) or the bottom bar (phone); this heading says where you are */}
+          <div className="flex items-center gap-1.5 text-[15px] font-bold" data-testid="game-where">{(() => { const I = GAME_ICON[tab]; return <I size={16} /> })()} {TAB_LABEL[tab]}</div>
 
           <MonthEndSheet rpg={rpg} />
           <GlobalItemSheet rpg={rpg} />
@@ -182,6 +207,7 @@ export default function VaultRpg({ onAdd, go }) {
           )}
           {townView && <TownTab rpg={rpg} view={townView} />}
           {townView === 'buildings' && <ProjectsCard rpg={rpg} />}
+          {townView === 'buildings' && <TownHistory rpg={rpg} />}
           {townView === 'over' && <PolicyCard rpg={rpg} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
             {sub === 'hunt' && <><RouteStrip rpg={rpg} /><Hunt rpg={rpg} /></>}
@@ -225,6 +251,7 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'status' && <StatusTab rpg={rpg} go={go} view={sub} />}
         </div>
+      </div>
       </div>
     </div>
   )
