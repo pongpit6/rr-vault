@@ -19,7 +19,7 @@ import { UpgradeTree } from './MasteryKit'
 const fx2 = (x) => [x.f ? `เสี่ยง ${x.f > 0 ? '+' : ''}${Math.round(x.f * 100)}%` : null, x.d ? `เวลา ${x.d > 0 ? '+' : ''}${x.d * 24} ชม.` : null, x.m && x.m !== 1 ? `ของ ×${x.m}` : null].filter(Boolean).join(' · ') || 'ไม่เปลี่ยนอะไร'
 const OPT_TH = { safe: '🛡️ ระวัง', fast: '⚡ เร่ง', kit: '🎒 ใช้อุปกรณ์' }
 
-export default function BoardV3({ rpg, onClose, title = 'กระดานภารกิจ' }) {
+export default function BoardV3({ rpg, onClose, onLegacy, title = 'กระดานภารกิจ' }) {
   const f = rpg.farm || {}, wk = weekKey(), today = todayBkk()
   const prog = progOf(f.act || {}, 'board'), wkp = f.act?.week?.board?.wk === wk ? f.act.week.board : { xp: 0, tk: 0 }
   const P = GB.paramsOf(prog.tracks)
@@ -87,7 +87,7 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
   const readyToSend = draft && (GB.SUBTYPES[draft.c.sub].kind === 'trade' ? !!draft.cargo : !!draft.who) && (draft.training ? trainUsed < P.slots - GB.PAID_SLOTS : paidUsed < GB.PAID_SLOTS)
   const contractList = !draft && <div className="space-y-1" data-testid="gb-contracts"><b className="text-[13px]">สัญญาวันนี้ (เปลี่ยนทุกวัน)</b>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">{contracts.map((c) => { const S = GB.SUBTYPES[c.sub]; return <button key={c.id} type="button" className="px-btn !flex-col !items-start !gap-0 min-h-[52px] text-left" onClick={() => startDraft(c)} data-testid={`gb-c-${c.sub}`} disabled={paidUsed >= GB.PAID_SLOTS && trainUsed >= P.slots - GB.PAID_SLOTS}><b className="text-[13px]">{S.icon} {S.th} · {GB.ENVS[c.env].th}</b><span className="text-[10px]">{S.kind === 'forage' ? '🐾 สัตว์เลี้ยง' : S.kind === 'caravan' ? '👤 ทหารเงา' : '🛒 สินค้าในกระเป๋า'} · ได้{S.kind === 'trade' ? 'เงิน' : itemName(GB.ENVS[c.env].mat)}</span></button> })}</div></div>
-  const panel = <div className="space-y-2 text-[14px]">{alertBox}{drawer}{missions.map(msCard)}{v1.length > 0 && <div className="text-[12px] text-slate-600">ภารกิจแบบเดิม {v1.length} งานยังเดินทางอยู่ (ใช้ช่องร่วมกัน)</div>}{contractList}</div>
+  const panel = <div className="space-y-2 text-[14px]">{alertBox}{drawer}{missions.map(msCard)}{v1.length > 0 && <div className="px-inner p-2 space-y-1 border-amber-500" data-testid="gb-legacy"><div className="text-[13px]"><b>ภารกิจแบบเดิม {v1.length} งาน</b> ยังใช้ช่องอยู่ ตอบเหตุการณ์/รับผลได้ที่กระดานแบบเดิม พอรับผลครบ ช่องจะว่างให้ภารกิจใหม่</div>{onLegacy && <ActBtn primary onClick={onLegacy} testid="gb-open-legacy">📋 เปิดภารกิจแบบเดิม (ตอบ/รับผล)</ActBtn>}</div>}{contractList}</div>
   const primary = draft ? <ActBtn primary size="lg" disabled={!readyToSend} why={draft.training ? 'ช่องฝึกเต็ม' : paidUsed >= GB.PAID_SLOTS ? 'ช่องเต็ม' : 'เลือกผู้เดินทาง/สินค้าก่อน'} onClick={send} kbd="Enter" testid="gb-send">🚩 ส่งภารกิจ</ActBtn> : null
   const tree = <UpgradeTree game="board" prog={prog} week={wkp} activeRun={false} onUpgrade={(t) => rpg.actUpgradeTrack('board', t)} />
   const book = <div className="space-y-2" data-testid="gb-book"><b>สัญญาที่สำเร็จ</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{GB.SUB_IDS.map((sub) => <div key={sub} className={`rounded border-2 p-1.5 text-[12px] ${prog.best?.[sub] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{GB.SUBTYPES[sub].icon} {GB.SUBTYPES[sub].th}</b><span className="block">สำเร็จ {prog.best?.[sub] || 0} ครั้ง</span></div>)}</div></div>
