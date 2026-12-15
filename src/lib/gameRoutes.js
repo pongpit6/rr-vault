@@ -46,3 +46,7 @@ export function routePatch(tab, sub, rpgSub = {}) {
   if (r.tab !== tab && GAME_SUBS[tab] && !valid(tab, out[tab])) delete out[tab] // the moved link leaves no stale sub behind
   return { rpgTab: r.tab, rpgSub: out }
 }
+/** V2 ch.14 menu: short labels for the rail and the phone bar; the phone bar shows 4 + เพิ่มเติม */
+export const RAIL_LABEL = { status: 'วันนี้', adv: 'ผจญภัย', play: 'กิจกรรม', party: 'ปาร์ตี้', bag: 'กระเป๋า', market: 'เมือง', quests: 'เควสต์', collection: 'คลัง' }
+export const PHONE_BAR = ['status', 'adv', 'play', 'party']
+export const PHONE_MORE = ['bag', 'market', 'quests', 'collection']

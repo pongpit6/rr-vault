@@ -78,6 +78,24 @@ function StarterPick({ rpg }) {
   )
 }
 
+/* ---- 📘 V2 lesson chapters: lent decks, no rewards ---- */
+function Lessons({ d, onStart }) {
+  const done = d.tutDone || {}, n = CL.TUTORIALS.filter((t) => done[t.id]).length
+  return (
+    <details className="px-inner p-1.5 text-[11px]" open={n < CL.TUTORIALS.length} data-testid="duel-lessons">
+      <summary className="font-bold cursor-pointer"><EmoText text={`📘 บทฝึก ${n}/${CL.TUTORIALS.length}`} size={12} /> <span className="font-normal text-slate-500">ยืมเด็คครูเล่น ไม่ต้องมีการ์ด · ไม่ได้รางวัล ไม่นับสถิติ</span></summary>
+      <div className="space-y-1.5 mt-1">{CL.TUTORIALS.map((t) => (
+        <div key={t.id} className="bg-white border border-slate-400 p-1.5 flex gap-1.5 items-start" data-testid={`lesson-${t.id}`}>
+          <DuelCard id={CL.PRESET[t.deck].leader} size={40} as="div" />
+          <div className="flex-1 min-w-0"><b className="block">{t.name}{done[t.id] ? <span className="text-emerald-700"> · ✓{done[t.id] === 'win' ? ' ชนะแล้ว' : ' เล่นแล้ว'}</span> : ''}</b>
+            <span className="text-slate-500 block">เด็คเรา: {CL.PRESET_INFO[t.deck].name} · คู่ฝึก: {CL.PRESET_INFO[t.foe].name} (ง่าย)</span>
+            <ol className="list-decimal pl-4 text-slate-700">{t.steps.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+          <button type="button" className="px-btn ready !py-0.5 text-[11px] shrink-0" onClick={() => onStart(t.id)} data-testid={`lesson-start-${t.id}`}>เริ่มบทฝึก</button>
+        </div>))}</div>
+    </details>
+  )
+}
+
 /* ---- ⚔ opponents ---- */
 function Opponents({ rpg, d, onStart }) {
   const S = speakers(rpg), here = DUELISTS.filter((x) => S[x.id]), visitors = CL.visitorsOf(todayBkk())
@@ -439,13 +457,20 @@ export default function DuelPage({ rpg }) {
     const foe = visitor ? { name: visitor.name, sprite: visitor.sprite, win: VISIT_LINES.win, lose: VISIT_LINES.lose } : { name: S[t.id]?.name || t.id, sprite: S[t.id]?.sprite || 'npc_teacher', win: t.win, lose: t.lose }
     setMatch({ live, foe, foeKey, visitor, autoReact, tutorial: foeKey === 'teacher' && !tutDone(), key: live.id })
   }
+  const startLesson = async (id) => {
+    const live = await rpg.duelBegin({ tutorial: id })
+    if (!live) { setErr('เริ่มบทฝึกไม่ได้'); return }
+    setErr('')
+    const t = CL.TUTORIAL_BY_ID[id]
+    setMatch({ live, foe: { name: S.teacher?.name || 'ครู', sprite: S.teacher?.sprite || 'npc_teacher', win: 'เก่งมาก! บทนี้ผ่านแล้ว ลองใช้กับเด็คของตัวเองดูนะ', lose: 'ไม่เป็นไร บทฝึกเล่นซ้ำได้ไม่จำกัด' }, lesson: id, lessonName: t.name, autoReact: false, key: live.id })
+  }
   const done = (result, report) => {
     if (match?.tutorial) try { localStorage.setItem(TUT_KEY, '1') } catch { /* ignore */ }
     return rpg.duelFinish(match.live.id, result, report)
   }
-  const exit = (res, again) => { if (again && match.league) startLeague(); else if (again && !(match.visitor && res === 0)) start(match.foeKey, match.visitor); else setMatch(null) }
+  const exit = (res, again) => { if (again && match.lesson) startLesson(match.lesson); else if (again && match.league) startLeague(); else if (again && !(match.visitor && res === 0)) start(match.foeKey, match.visitor); else setMatch(null) }
   if (match) return <><HowTo id="duel" make={duelHowTo} closed /><FbMatch key={match.key} setup={match} onExit={exit} onDone={done} /></>
-  if (!d.starter) return <><HowTo id="duel" make={duelHowTo} closed /><StarterPick rpg={rpg} /></>
+  if (!d.starter) return <><HowTo id="duel" make={duelHowTo} closed /><StarterPick rpg={rpg} /><div className="mt-2"><Lessons d={d} onStart={startLesson} /></div></>
   const TABS = [['play', '⚔ ดวล'], ['league', '🏆 ลีก'], ['coll', '🃏 คลัง'], ['deck', '📚 เด็ค'], ['shop', '🛒 ร้าน']]
   return (
     <div className="space-y-2" data-testid="duel-lobby">
@@ -456,6 +481,7 @@ export default function DuelPage({ rpg }) {
       <div className="grid grid-cols-5 gap-1">{TABS.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-testid={`duel-tab-${k}`} className={`py-1 text-[11px] border-2 border-slate-900 font-bold ${tab === k ? 'bg-amber-300' : 'bg-white'}`}><EmoText text={l} size={11} /></button>)}</div>
       {err && <div className="text-[11px] text-rose-600">{err}</div>}
       {tab === 'play' && <>
+        <Lessons d={d} onStart={startLesson} />
         <Opponents rpg={rpg} d={d} onStart={start} />
         <Stats d={d} />
         <label className="flex items-center gap-1.5 text-[11px]"><input type="checkbox" checked={autoReact} onChange={(e) => setAutoReact(e.target.checked)} data-testid="duel-autoreact" /> ตอบโต้อัตโนมัติ (ไม่ถามทุกครั้ง ใช้ตามการตัดสินแบบบอตพื้นฐาน)</label>

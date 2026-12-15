@@ -173,3 +173,15 @@ export function visitorsOf(day) {
   }
   return out
 }
+
+/* V2 tutorial chapters: borrowed preset decks, the easy foe, no COIN, no drops, no records.
+   Cards are lent for the lesson only (nothing joins the collection). */
+export const TUTORIALS = [
+  { id: 't1', name: 'บท 1 · วางยูนิตแล้วติดของติดตัว', deck: 'pets', foe: 'rush', focus: 'item',
+    steps: ['ลงยูนิตในเลนว่างก่อน', 'ติด "ของติดตัว" บนยูนิตที่ลงแล้ว ค่าพลังจะเพิ่มทันที', 'ยูนิตที่ติดของไว้ตายเมื่อไร ของติดตัวก็หายไปด้วย'] },
+  { id: 't2', name: 'บท 2 · เลือกเป้าเวทแล้วดูการตอบโต้', deck: 'arcana', foe: 'fort', focus: 'spell',
+    steps: ['การ์ดกลยุทธ์ (เวท) ต้องเลือกเป้าที่เรืองแสง', 'เก็บมานาไว้บ้าง ตอนโดนตีจะใช้การ์ดตอบโต้ได้', 'ศัตรูก็มีการ์ดตอบโต้ ดูมานาที่เขาเหลือก่อนร่ายใส่'] },
+  { id: 't3', name: 'บท 3 · วางสนามแล้วเทียบเลนก่อนหลัง', deck: 'field', foe: 'rush', focus: 'field',
+    steps: ['การ์ดสนามวางที่ช่องสนามของเลน มีผลกับยูนิตในเลนนั้น', 'วางทับสนามเดิมได้ สนามใหม่ชนะเสมอ', 'จบรอบ เลนที่มีตัวเราอยู่ฝ่ายเดียวได้ 1 แต้ม'] },
+]
+export const TUTORIAL_BY_ID = Object.fromEntries(TUTORIALS.map((t) => [t.id, t]))

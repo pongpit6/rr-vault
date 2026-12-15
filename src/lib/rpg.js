@@ -848,6 +848,9 @@ export function useRpg() {
   const kitOn = ((data.farm || {}).kit || 0) > 0
   const buildPrice = (type, lv) => priceOf(BUILDINGS[type].cost[lv - 1], data, { discount: Math.min(70, T.buildDiscount + (kitOn ? 40 : 0)) })
   const useKit = (patch) => (kitOn ? { ...patch, farm: { ...(fresh().farm || {}), kit: ((fresh().farm || {}).kit || 1) - 1 } } : patch)
+  // V2: per-day building history (which level stood on which day). Days already earned are always paid
+  // before a level changes (collect() first), so backpay never mixes two levels; the log keeps that visible.
+  const townLogged = (town, e) => [...(town.log || []), { d: todayISO(), ...e }].slice(-60)
   const build = (i, type) => {
     const B = BUILDINGS[type], p = buildPrice(type, 1)
     if (collectReady && collect) collect() // V2: a new building never pays for days before it stood
@@ -855,7 +858,7 @@ export function useRpg() {
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = { type, lv: 1, at: now() }
     sfx('levelup')
-    pay(-p.fiat, -p.gold, { icon: B.emoji, text: `สร้าง${B.name}ในแปลงที่ ${i + 1}` }, useKit({ town: { ...town, plots } }))
+    pay(-p.fiat, -p.gold, { icon: B.emoji, text: `สร้าง${B.name}ในแปลงที่ ${i + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type, lv: 1 }) } }))
     return true
   }
   const upgrade = (i) => {
@@ -867,15 +870,16 @@ export function useRpg() {
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = { ...b, lv: b.lv + 1 }
     sfx('levelup')
-    pay(-p.fiat, -p.gold, { icon: '⬆️', text: `อัปเกรด${B.name}เป็นระดับ ${b.lv + 1}` }, useKit({ town: { ...town, plots } }))
+    pay(-p.fiat, -p.gold, { icon: '⬆️', text: `อัปเกรด${B.name}เป็นระดับ ${b.lv + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: b.lv + 1 }) } }))
     return true
   }
   const demolish = (i) => {
     const b = T.plots[i]; if (!b) return false
     const refund = Math.round(buildPrice(b.type, 1).fiat * 0.3)
+    if (collectReady && collect) collect() // V2: the days it stood are paid before it goes
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = null
-    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots } })
+    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: 0 }) } })
     return true
   }
   const hallPrice = () => (T.town.hall < 3 ? priceOf(HALL.cost[T.town.hall], data, { discount: T.buildDiscount }) : null)
@@ -1611,6 +1615,11 @@ export function useRpg() {
   /** start a match vs a town duelist ({town: id}) or today's visitor ({visitor: id}); returns the match setup */
   const duelBegin = async (foe) => {
     const C = await import('./duel/collection.js'), N = await import('./duel/npcs.js'), f = F(), d = DU(f)
+    if (foe.tutorial) { // a lesson: lent preset decks, nothing is owned or paid
+      const t = C.TUTORIAL_BY_ID[foe.tutorial]; if (!t) return null
+      const P = C.PRESET[t.deck], live = { id: `m${now()}`, kind: 'tutorial', key: `tut:${t.id}`, lesson: t.id, deck: t.foe, level: 1, seed: seedNow(), my: { list: [...P.list], leader: P.leader }, myKey: 'tutorial' }
+      saveFarm({ ...f, duel: { ...d, live } }); return live
+    }
     const deck = d.decks.find((x) => x.id === d.active); if (!deck || C.deckProblem(deck, d.cards)) return null
     let opp, extra = {}
     if (foe.league) {
@@ -1630,6 +1639,10 @@ export function useRpg() {
   const duelFinish = async (id, result, report = {}) => {
     const C = await import('./duel/collection.js'), ST = await import('./duel/stats.js'), f = F(), d = DU(f), live = d.live
     if (!live || live.id !== id || !['win', 'loss', 'draw'].includes(result)) return null
+    if (live.kind === 'tutorial') { // finishing a lesson marks it done; no COIN, drops, records or stats
+      saveFarm({ ...f, duel: { ...d, live: null, tutDone: { ...(d.tutDone || {}), [live.lesson]: result === 'win' ? 'win' : (d.tutDone?.[live.lesson] || 'done') } } }); sfx('coin')
+      return { none: true, tutorial: live.lesson, result }
+    }
     const today = todayBkk(), day = d.day?.d === today ? d.day : { d: today, n: 0, won: false }
     const coin = C.coinFor(result, live.level, day.n, day.won)
     const rec = d.npc[live.key] || { w: 0, l: 0, d: 0 }, first = result === 'win' && !rec.w && live.kind === 'town'
