@@ -38,7 +38,10 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const marks = XV.marked(C, st.known)
   const siteKnown = C.obj === 'relic' ? true : C.obj === 'tracking' ? st.known.includes('t2') : C.obj === 'cipher' || C.obj === 'mystery'
   const act = (x) => { const r = rpg.trailV3Act(x); if (!r) return; if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
-  const tapNode = (i) => { setFocus(i); if (live && adj[st.node].includes(i) && st.ap >= 1) setAsk({ a: 'move', to: i }) }
+  const apAll = (st.ap || 0) + (st.spare || 0)
+  const tapNode = (i) => { setFocus(i); if (live && adj[st.node].includes(i) && apAll >= 1) setAsk({ a: 'move', to: i }) }
+  // V2 "ไปที่นี่": walk the shortest path one step at a time, stop at new information or when AP runs out
+  const goTo = (to) => { const path = XV.pathTo(run, st.node, to); let known = st.known.length; for (const n of path) { const r = rpg.trailV3Act({ a: 'move', to: n }); if (!r) break; const ns = r.st || r; if ((ns.known?.length ?? known) > known) break; known = ns.known?.length ?? known } setFocus(null) }
   const finalX = () => (C.obj === 'cipher' ? { a: 'final', answer: draft.join('') } : C.obj === 'mystery' ? { a: 'final', answer: suspect } : C.obj === 'temple' ? { a: 'seal' } : { a: 'final' })
   const claim = () => { const r = rpg.trailV3Claim(); if (r) setRes(r) }
   const keys = {
@@ -77,7 +80,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
     </div>)
   const hud = tr && <>
     <HudChip icon="📅" title="วัน" value={`วัน ${Math.min(st.day + 1, 5)}/5`} testid="tr-day" />
-    {live && <HudChip icon="👣" title="AP" value={`${st.ap}/${Pm.ap}`} tone={st.ap ? 'good' : 'warn'} testid="tr-ap" />}
+    {live && <HudChip icon="👣" title="AP" value={`${st.ap}/${Pm.ap}${st.spare ? ` +สำรอง ${st.spare}` : ''}`} tone={apAll ? 'good' : 'warn'} testid="tr-ap" />}
     <HudChip icon={O.icon} title="เป้าหมาย" value={O.th} tone="mana" />
   </>
 
@@ -103,12 +106,14 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   })()
   const here = live && <div className="space-y-1" data-testid="tr-actions">
     <div className="text-[13px]"><b>{map.names[st.node]}</b>{focus != null && focus !== st.node ? ` · เลือก ${map.names[focus]}${adj[st.node].includes(focus) ? '' : ' (ไม่ติดกัน)'}` : ''}</div>
+    {live && focus != null && focus !== st.node && !adj[st.node].includes(focus) && (() => { const path = XV.pathTo(run, st.node, focus); return path.length > 0 && <div className="flex items-center gap-2 text-[12px]" data-testid="tr-goto-box"><ActBtn onClick={() => goTo(focus)} disabled={apAll < 1} why="AP ไม่พอ" testid="tr-goto">🧭 ไปที่นี่</ActBtn><span>{path.length} ก้าว · มี {apAll} AP{path.length > apAll ? ` (เดินได้ ${apAll} ก้าววันนี้)` : ''} · หยุดเมื่อเจอข้อมูลใหม่</span></div> })()}
+    {live && !st.done && !st.failed && <div className="text-[12px] text-slate-600" data-testid="tr-dayline">เหลือ {apAll} ก้าว{(run.rv || 0) >= 2 ? ` · พรุ่งนี้มี ${Pm.ap + Math.min(2, st.ap)}` : ''} · ขุด/ตัดสินใช้ {Pm.finalCost}</div>}
     <div className="grid grid-cols-2 gap-1">
-      <ActBtn onClick={() => act({ a: 'inspect' })} disabled={!can('inspect') || st.ap < can('inspect').cost} why={!can('inspect') ? 'ไม่มีเบาะแสที่นี่' : 'AP ไม่พอ'} kbd="I" testid="tr-inspect">🔎 สำรวจ{can('inspect')?.cost === 0 ? ' (ฟรี)' : ' · 1'}</ActBtn>
-      <ActBtn onClick={() => setAsk({ a: 'consult' })} disabled={!can('consult') || st.ap < 1} why={st.consult ? 'ถามไปแล้ว' : st.node === 0 ? 'ถามที่ค่ายไม่ได้' : 'AP ไม่พอ'} kbd="N" testid="tr-consult">💬 ถามชาวบ้าน · 1</ActBtn>
-      {Pm.pet > 0 && <ActBtn onClick={() => act({ a: 'pet' })} disabled={!can('pet') || st.ap < 1} why={st.ap < 1 ? 'AP ไม่พอ' : 'ใช้ครบแล้ว'} kbd="P" testid="tr-pet">🐾 สัตว์ช่วยดม ({Pm.pet - st.pet}) · 1</ActBtn>}
+      <ActBtn onClick={() => act({ a: 'inspect' })} disabled={!can('inspect') || apAll < can('inspect').cost} why={!can('inspect') ? 'ไม่มีเบาะแสที่นี่' : 'AP ไม่พอ'} kbd="I" testid="tr-inspect">🔎 สำรวจ{can('inspect')?.cost === 0 ? ' (ฟรี)' : ' · 1'}</ActBtn>
+      <ActBtn onClick={() => setAsk({ a: 'consult' })} disabled={!can('consult') || apAll < 1} why={st.consult ? 'ถามไปแล้ว' : st.node === 0 ? 'ถามที่ค่ายไม่ได้' : 'AP ไม่พอ'} kbd="N" testid="tr-consult">💬 ถามชาวบ้าน · 1</ActBtn>
+      {Pm.pet > 0 && <ActBtn onClick={() => act({ a: 'pet' })} disabled={!can('pet') || apAll < 1} why={apAll < 1 ? 'AP ไม่พอ' : 'ใช้ครบแล้ว'} kbd="P" testid="tr-pet">🐾 สัตว์ช่วยดม ({Pm.pet - st.pet}) · 1</ActBtn>}
       {Pm.hints > 0 && <ActBtn onClick={() => act({ a: 'hint' })} disabled={!can('hint')} why="ใช้คำใบ้ครบแล้ว" testid="tr-hint">📖 ตำรารหัส ({Pm.hints - st.hints})</ActBtn>}
-      <ActBtn primary onClick={() => setAsk(finalX())} disabled={!(can('final') || can('seal')) || st.ap < (can('final') || can('seal'))?.cost || (C.obj === 'mystery' && suspect == null)} why={C.obj === 'mystery' && suspect == null ? 'เลือกผู้ต้องสงสัยก่อน' : !(can('final') || can('seal')) ? 'ต้องอยู่ที่จุดหมาย' : 'AP ไม่พอ'} kbd="D" testid="tr-final">{O.icon} {FINAL_TH[C.obj]} · {(can('final') || can('seal'))?.cost ?? Pm.finalCost}</ActBtn>
+      <ActBtn primary onClick={() => setAsk(finalX())} disabled={!(can('final') || can('seal')) || apAll < (can('final') || can('seal'))?.cost || (C.obj === 'mystery' && suspect == null)} why={C.obj === 'mystery' && suspect == null ? 'เลือกผู้ต้องสงสัยก่อน' : !(can('final') || can('seal')) ? 'ต้องอยู่ที่จุดหมาย' : 'AP ไม่พอ'} kbd="D" testid="tr-final">{O.icon} {FINAL_TH[C.obj]} · {(can('final') || can('seal'))?.cost ?? Pm.finalCost}</ActBtn>
     </div>
     <div className="text-[12px] text-slate-600">เดินได้: {adj[st.node].map((i) => <button key={i} type="button" className="underline mx-0.5 min-h-[32px]" onClick={() => tapNode(i)} data-testid={`tr-go-${i}`}>{map.names[i]}</button>)}</div>
   </div>

@@ -8,7 +8,7 @@
  */
 import { hash, U, shuffle } from './core'
 
-export const DAYS = 5, AP_DAY = 2
+export const DAYS = 5, AP_DAY = 2, SPARE_MAX = 2
 const P = (x, y) => [x, y]
 /* ---------------- 12 maps: different topologies, node 0 = camp ---------------- */
 export const MAPS = [
@@ -70,6 +70,14 @@ export function adjOf(map, shortcuts = 0) {
   const es = [...map.e, ...(shortcuts >= 1 && map.cut ? [map.cut] : [])]
   for (const [x, y] of es) { if (!a[x].includes(y)) a[x].push(y); if (!a[y].includes(x)) a[y].push(x) }
   return a
+}
+/** V2 "ไปที่นี่": shortest path (BFS, ties by lower node id) from a node to another; [] if unreachable or already there */
+export function pathTo(run, from, to) {
+  const map = MAP_BY[run.map], adj = adjOf(map, paramsOf(run).shortcuts), prev = { [from]: -1 }, q = [from]
+  while (q.length) { const x = q.shift(); if (x === to) break; for (const y of [...adj[x]].sort((a, b) => a - b)) if (!(y in prev)) { prev[y] = x; q.push(y) } }
+  if (!(to in prev) || from === to) return []
+  const path = []; for (let x = to; x !== from; x = prev[x]) path.unshift(x)
+  return path
 }
 export const connected = (map) => { const a = adjOf(map), seen = new Set([0]), q = [0]; while (q.length) { const x = q.shift(); for (const y of a[x]) if (!seen.has(y)) { seen.add(y); q.push(y) } } return seen.size === map.xy.length }
 const perms = (xs) => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])))
@@ -179,7 +187,7 @@ export function pairOf(week) {
 export function newExpedition({ week, tr = {}, pets = 0, mastery = 0, pair = null }) {
   const pr = pair || pairOf(week), vs = variantsOf(pr.map, pr.obj)
   const variant = vs.length ? vs[hash(`trail:v:${week}`) % vs.length].v : 0
-  return { v: 3, seed: `trail:v3:${week}`, week, map: pr.map, obj: pr.obj, variant, tr: { ...tr }, pets, mastery }
+  return { v: 3, rv: 2, seed: `trail:v3:${week}`, week, map: pr.map, obj: pr.obj, variant, tr: { ...tr }, pets, mastery }
 }
 export function paramsOf(run) {
   const r = (k) => run.tr?.[k] || 0
@@ -224,8 +232,10 @@ const finalSite = (C, st) => (C.obj === 'relic' ? (st.known.length === 3 ? C.sit
 /** apply one action: x = { a, to?, fact?, answer? }. Returns a new state or null (illegal / not enough AP) */
 export function apply(run, st, x, C = contentOf(run)) {
   const L = legal(run, st, C).find((l) => l.a === x.a && (x.a !== 'move' || l.to === x.to)); if (!L) return null
-  if (st.ap < L.cost) return null
-  const n = { ...st, ap: st.ap - L.cost, known: [...st.known], log: [...st.log, { day: st.day, ...x }] }
+  if (st.ap + (st.spare || 0) < L.cost) return null
+  // V2: yesterday's spare steps are spent first, then today's (one confirm covers a 2-AP action across both)
+  const fromSpare = Math.min(st.spare || 0, L.cost)
+  const n = { ...st, spare: (st.spare || 0) - fromSpare, ap: st.ap - (L.cost - fromSpare), known: [...st.known], log: [...st.log, { day: st.day, ...x }] }
   const reveal = (f) => { if (f && !n.known.includes(f.id)) n.known.push(f.id) }
   const pickUnknown = () => { const order = C.obj === 'tracking' ? [C.facts.find((f) => f.id === nextTrace(C, n.known))] : C.facts.filter((f) => !n.known.includes(f.id)); return (x.fact && order.find((f) => f?.id === x.fact)) || order.find(Boolean) }
   if (x.a === 'move') n.node = x.to
@@ -252,8 +262,9 @@ export function apply(run, st, x, C = contentOf(run)) {
 /** end the current day (unused AP is lost) */
 export function endDay(run, st) {
   if (st.done || st.failed) return st
-  if (st.day >= DAYS - 1) return { ...st, failed: true, ap: 0 }
-  return { ...st, day: st.day + 1, ap: paramsOf(run).ap }
+  if (st.day >= DAYS - 1) return { ...st, failed: true, ap: 0, spare: 0 }
+  // V2 (rv 2): up to 2 unused steps of today carry to tomorrow only (the old spare expires, never stacks)
+  return { ...st, day: st.day + 1, ap: paramsOf(run).ap, spare: (run.rv || 0) >= 2 ? Math.min(SPARE_MAX, st.ap) : 0 }
 }
 /** replay: actions [{ d, a, to?, fact?, answer? }]; today = Bangkok days since start */
 export function state(run, actions = [], today = 0) {
@@ -269,7 +280,7 @@ export function state(run, actions = [], today = 0) {
 }
 export const TICKETS = [7, 6, 5, 4, 3]
 export function rewardOf(st) {
-  if (!st.done) return { medal: null, tickets: 1, mats: 2 }
+  if (!st.done) return (st.log || []).length ? { medal: null, tickets: 1, mats: 2 } : { medal: null, tickets: 0, mats: 0 } // V2: the fail ticket needs at least one action
   return { medal: st.day <= 1 ? 'gold' : st.day <= 3 ? 'silver' : 'bronze', tickets: TICKETS[st.day], mats: 6 }
 }
 /** is the final action logically justified now (what a careful player can prove)? used by the solver and the UI hint */

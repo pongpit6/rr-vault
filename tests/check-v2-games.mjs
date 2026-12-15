@@ -65,6 +65,28 @@ try {
     ok(days.every((x) => x <= 30), `standard mode, weak party: every month cleared within 30 days (${days.join(',')})`)
     ok(BV.raidsLeft('2026-02', '2026-02-28', false) === 1 && BV.raidsLeft('2026-12', '2026-12-15', true) === 16 && BV.raidsLeft('2026-12', '2026-12-01', false) === 31, 'raids left counts today only if unused')
   }
+  /* ---------- 03 trail ---------- */
+  {
+    const XV = await L('/src/lib/activities/trail.js')
+    const run = XV.newExpedition({ week: '2026-12-21', tr: {} }), C = XV.contentOf(run)
+    ok(run.rv === 2 && XV.paramsOf(run).ap === 2, 'new trail runs are rv 2, D = 2')
+    // T01: D=2, skip two days → day 3 starts with 2 + spare 2 = 4 (not 6); a 2-AP action uses spare first
+    let st = XV.state(run, [], 2)
+    ok(st.day === 2 && st.ap === 2 && st.spare === 2, `two skipped days: 4 AP, not 6 (ap ${st.ap} spare ${st.spare})`)
+    const adj = XV.adjOf({ ...XV.MAPS.find((m) => m.id === run.map) }, 0)
+    const mv = XV.apply(run, st, { a: 'move', to: adj[0][0] }, C)
+    ok(mv && mv.spare === 1 && mv.ap === 2, 'a 1-AP move spends the spare first')
+    // old runs: no spare
+    st = XV.state({ ...run, rv: undefined }, [], 2); ok(!st.spare, 'old runs keep no spare')
+    // spare never stacks past one day and is capped at 2
+    const e1 = XV.endDay(run, { ...XV.startState(run, C), ap: 2, spare: 2 }); ok(e1.spare === 2, 'carry at most 2, old spare dropped')
+    // fail with no action pays nothing; with an action pays 1
+    ok(XV.rewardOf({ done: false, log: [] }).tickets === 0 && XV.rewardOf({ done: false, log: [{}] }).tickets === 1, 'fail ticket needs one action')
+    ok(JSON.stringify([0, 1, 2, 3, 4].map((d) => XV.rewardOf({ done: true, day: d }).tickets)) === '[7,6,5,4,3]', 'tickets 7/6/5/4/3 by day')
+    // BFS path: shortest, deterministic
+    const p = XV.pathTo(run, 0, Math.max(...Object.keys(adj).map(Number))); ok(p.length >= 1 && p.every((x, i) => i === 0 ? adj[0].includes(x) : adj[p[i - 1]].includes(x)), `path is connected (${p})`)
+    ok(XV.pathTo(run, 0, 0).length === 0, 'path to self is empty')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
