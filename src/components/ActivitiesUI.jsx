@@ -183,11 +183,12 @@ const GardenPage = HerbGarden
 /** กิจกรรม tab groups (gameRoutes.js play.<sub>) */
 export const PLAY_GROUPS = { weekly: ['siege', 'boss', 'trail', 'tourney', 'craft'], games: ['duel', 'cp', 'fish'], jobs: ['board', 'garden', 'merchant', 'shop'] }
 export function ActivitiesHub({ rpg, group = 'all' }) {
-  const [open, setOpen] = useState(null), [forceV1, setForceV1] = useState(null)
-  // a run started on the old rules is finished on the old board first (owner 15 Dec 2026: old runs blocked the new boards)
-  const fv = rpg.farm || {}
-  const legacy = (id) => forceV1 === id || (['siege', 'trail', 'craft', 'tourney', 'boss'].includes(id) && !!fv.camps?.[id]) || (id === 'cp' && !!fv.cpFight)
-  const v3 = (id) => actOn(id) && !legacy(id)
+  const [open, setOpen] = useState(null)
+  // owner 15 Dec 2026: play only the new boards — old-rule runs are closed once (nothing paid is taken back)
+  const fv = rpg.farm || {}, hasLegacy = ['siege', 'trail', 'craft', 'tourney', 'boss'].some((id) => fv.camps?.[id]) || !!fv.cpFight
+  useEffect(() => { if (hasLegacy && rpg.retireLegacy) rpg.retireLegacy() }, [hasLegacy]) // eslint-disable-line react-hooks/exhaustive-deps
+  const v3 = (id) => actOn(id)
+  const retired = fv.legacyRetired && Date.now() - fv.legacyRetired.at < 3 * 86400000 && !fv.legacyRetiredSeen
   const f = rpg.farm || {}, w = rpg.weekly || {}
   const landLv = rpg.town?.landLv || 1
   const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
@@ -210,6 +211,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="minigames">
       <div className="col-span-2"><TicketBar rpg={rpg} /></div>
+      {retired && <div className="col-span-2 px-inner p-2 text-[12px] flex items-start gap-2" data-testid="legacy-retired"><span className="flex-1"><b>เปลี่ยนเป็นกิจกรรมแบบใหม่ทั้งหมดแล้ว</b> รอบแบบเดิมที่ค้างอยู่ถูกปิด รางวัลที่ได้ไปแล้วไม่หาย และเริ่มรอบใหม่ได้เลยสัปดาห์นี้ (บอสนับหลักชัยที่รับแล้วต่อให้)</span><button type="button" className="px-tab min-h-[36px]" onClick={() => rpg.setFarm?.({ legacyRetiredSeen: true })} data-testid="legacy-ok">รับทราบ</button></div>}
       {G.filter((x) => !PLAY_GROUPS[group] || PLAY_GROUPS[group].includes(x.id)).map((x) => (
         <button key={x.id} type="button" onClick={() => setOpen(x.id)} data-testid={`game-tile-${x.id}`} className="px-card p-0 overflow-hidden text-left active:scale-[.98] transition">
           <Stage bg={x.bg} sky={x.sky} h={84} dark={x.dark}>
@@ -218,7 +220,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
           </Stage>
           <div className="px-2 py-1.5"><b className="text-[12px] block leading-tight">{x.name}</b><span className="text-[10px] text-slate-500 block truncate">{x.status === 'พร้อมเล่น' ? x.when : x.status}</span></div>
         </button>))}
-      {g && g.id === 'fish' && v3('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'garden' && v3('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'craft' && v3('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'siege' && v3('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'boss' && v3('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'tourney' && v3('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'trail' && v3('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'board' && v3('board') ? <BoardV3 rpg={rpg} title={g.name} onLegacy={() => setForceV1('board')} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'cp' && v3('cp') ? <CardPuzzleV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'merchant' && v3('merchant') ? <MerchantV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => { setOpen(null); setForceV1(null) }} />}
+      {g && g.id === 'fish' && v3('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'garden' && v3('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'craft' && v3('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'siege' && v3('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'boss' && v3('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'tourney' && v3('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'trail' && v3('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'board' && v3('board') ? <BoardV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'cp' && v3('cp') ? <CardPuzzleV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.id === 'merchant' && v3('merchant') ? <MerchantV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null); setForceV1(null) }} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => { setOpen(null); setForceV1(null) }} />}
       {g && !g.board && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
     </div>
   )

@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import * as GB from '../../lib/activities/board'
 import { progOf } from '../../lib/activities/progress'
-import { TERRAIN, PET_TALENT } from '../../lib/missions'
+import { TERRAIN, PET_TALENT, endsAt as v1End, isBack as v1Back, KINDS as V1_KINDS } from '../../lib/missions'
 import { SHADOW_BY_ID, itemName } from '../../lib/farm'
 import { weekKey } from '../../lib/town'
 import { todayBkk, bkkWhen, leftText } from '../../lib/bkkDate'
@@ -19,14 +19,14 @@ import { UpgradeTree } from './MasteryKit'
 const fx2 = (x) => [x.f ? `เสี่ยง ${x.f > 0 ? '+' : ''}${Math.round(x.f * 100)}%` : null, x.d ? `เวลา ${x.d > 0 ? '+' : ''}${x.d * 24} ชม.` : null, x.m && x.m !== 1 ? `ของ ×${x.m}` : null].filter(Boolean).join(' · ') || 'ไม่เปลี่ยนอะไร'
 const OPT_TH = { safe: '🛡️ ระวัง', fast: '⚡ เร่ง', kit: '🎒 ใช้อุปกรณ์' }
 
-export default function BoardV3({ rpg, onClose, onLegacy, title = 'กระดานภารกิจ' }) {
+export default function BoardV3({ rpg, onClose, title = 'กระดานภารกิจ' }) {
   const f = rpg.farm || {}, wk = weekKey(), today = todayBkk()
   const prog = progOf(f.act || {}, 'board'), wkp = f.act?.week?.board?.wk === wk ? f.act.week.board : { xp: 0, tk: 0 }
   const P = GB.paramsOf(prog.tracks)
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
   const missions = Object.values(f.act?.runs?.board?.missions || {}).sort((a, b) => a.startAt - b.startAt)
-  const v1 = Object.values(f.missions || {}).filter((m) => m.kind !== 'garden')
+  const v1 = Object.values(f.missions || {}).filter((m) => V1_KINDS[m.kind]?.pool === 'board')
   const paidUsed = missions.filter((m) => !m.training).length + v1.length, trainUsed = missions.filter((m) => m.training).length
   const contracts = GB.contractsOf(today)
   const [sel, setSel] = useState(null), [draft, setDraft] = useState(null), [res, setRes] = useState(null)
@@ -87,7 +87,7 @@ export default function BoardV3({ rpg, onClose, onLegacy, title = 'กระด�
   const readyToSend = draft && (GB.SUBTYPES[draft.c.sub].kind === 'trade' ? !!draft.cargo : !!draft.who) && (draft.training ? trainUsed < P.slots - GB.PAID_SLOTS : paidUsed < GB.PAID_SLOTS)
   const contractList = !draft && <div className="space-y-1" data-testid="gb-contracts"><b className="text-[13px]">สัญญาวันนี้ (เปลี่ยนทุกวัน)</b>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">{contracts.map((c) => { const S = GB.SUBTYPES[c.sub]; return <button key={c.id} type="button" className="px-btn !flex-col !items-start !gap-0 min-h-[52px] text-left" onClick={() => startDraft(c)} data-testid={`gb-c-${c.sub}`} disabled={paidUsed >= GB.PAID_SLOTS && trainUsed >= P.slots - GB.PAID_SLOTS}><b className="text-[13px]">{S.icon} {S.th} · {GB.ENVS[c.env].th}</b><span className="text-[10px]">{S.kind === 'forage' ? '🐾 สัตว์เลี้ยง' : S.kind === 'caravan' ? '👤 ทหารเงา' : '🛒 สินค้าในกระเป๋า'} · ได้{S.kind === 'trade' ? 'เงิน' : itemName(GB.ENVS[c.env].mat)}</span></button> })}</div></div>
-  const panel = <div className="space-y-2 text-[14px]">{alertBox}{drawer}{missions.map(msCard)}{v1.length > 0 && <div className="px-inner p-2 space-y-1 border-amber-500" data-testid="gb-legacy"><div className="text-[13px]"><b>ภารกิจแบบเดิม {v1.length} งาน</b> ยังใช้ช่องอยู่ ตอบเหตุการณ์/รับผลได้ที่กระดานแบบเดิม พอรับผลครบ ช่องจะว่างให้ภารกิจใหม่</div>{onLegacy && <ActBtn primary onClick={onLegacy} testid="gb-open-legacy">📋 เปิดภารกิจแบบเดิม (ตอบ/รับผล)</ActBtn>}</div>}{contractList}</div>
+  const panel = <div className="space-y-2 text-[14px]">{alertBox}{drawer}{missions.map(msCard)}{v1.length > 0 && <div className="space-y-1" data-testid="gb-legacy"><b className="text-[13px]">ภารกิจรอบก่อน (กำลังเดินทาง · ใช้ช่องร่วมกัน)</b>{v1.map((m) => { const back = v1Back(m, now), end = v1End(m); return <div key={m.id} className="px-inner p-2 text-[12px] flex items-center gap-2" data-testid={`gb-v1-${m.id}`}><span className="flex-1">{m.kind === 'trade' ? '🛒 ค้าขาย' : m.kind === 'forage' ? '🐾 หาของ' : '🐪 คาราวาน'} · {GB.PLAN_TH[m.plan] || m.plan}{m.cargo ? ` · ${itemName(m.cargo.k)} ×${m.cargo.n}` : ''}<br />{back ? '✅ กลับถึงกิลด์แล้ว' : `⏳ ถึง ${bkkWhen(end)} (${leftText(end, now)})`}</span>{back && <ActBtn primary onClick={() => { const r = rpg.claimMission(m.id); if (r) setRes({ ok: !r.failed, goalOk: true, meter: 2, fail: 0, m: 1, luck: 1, items: r.items || {}, fiat: r.fiat || 0, returned: 0, added: r.added, over: r.over, ms: { sub: m.kind === 'trade' ? 'delivery' : m.kind === 'forage' ? 'gather' : 'escort' }, xp: 0 }) }} testid={`gb-v1claim-${m.id}`}>📦 รับผล</ActBtn>}</div> })}</div>}{contractList}</div>
   const primary = draft ? <ActBtn primary size="lg" disabled={!readyToSend} why={draft.training ? 'ช่องฝึกเต็ม' : paidUsed >= GB.PAID_SLOTS ? 'ช่องเต็ม' : 'เลือกผู้เดินทาง/สินค้าก่อน'} onClick={send} kbd="Enter" testid="gb-send">🚩 ส่งภารกิจ</ActBtn> : null
   const tree = <UpgradeTree game="board" prog={prog} week={wkp} activeRun={false} onUpgrade={(t) => rpg.actUpgradeTrack('board', t)} />
   const book = <div className="space-y-2" data-testid="gb-book"><b>สัญญาที่สำเร็จ</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{GB.SUB_IDS.map((sub) => <div key={sub} className={`rounded border-2 p-1.5 text-[12px] ${prog.best?.[sub] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{GB.SUBTYPES[sub].icon} {GB.SUBTYPES[sub].th}</b><span className="block">สำเร็จ {prog.best?.[sub] || 0} ครั้ง</span></div>)}</div></div>
@@ -100,5 +100,5 @@ export default function BoardV3({ rpg, onClose, onLegacy, title = 'กระด�
       overlay={res && <ResultSheet outcome={res.ok ? 'win' : 'fail'} title={res.ok ? `${GB.SUBTYPES[res.ms.sub].th} สำเร็จ` : !res.goalOk ? 'ไม่ถึงเป้าของสัญญา' : 'การเดินทางล้มเหลว'}
         why={[`เป้าหมาย ${res.meter}/2 · โอกาสพลาดรวม ${Math.round(res.fail * 100)}%`, `ของ ×${res.m.toFixed(2)} · ดวง ×${res.luck.toFixed(2)}`]}
         reward={[...Object.entries(res.items).map(([k, v]) => `📦 ${itemName(k)} +${v}`), ...(res.fiat ? [`💰 ขายได้ ${res.fiat}`] : []), ...(res.returned ? [`↩️ สินค้าคืน ${res.returned}`] : []), `🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดาน ${res.over})` : ''}`]}
-        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'gb-ok' }]} />} />)
+        progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'gb-ok' }]} />} />)
 }
