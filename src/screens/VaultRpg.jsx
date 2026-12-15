@@ -1,5 +1,6 @@
 import { StatPointsCard } from '../components/PowerKit'
 import { weekKey } from '../lib/town'
+import { todayBkk } from '../lib/bkkDate'
 import EffectTags from '../components/EffectTags'
 import { GAME_TABS, GAME_SUBS, TAB_LABEL, TOWN_SUBS, resolveGameRoute, routePatch } from '../lib/gameRoutes'
 import { STATS, PT_MAX, ptsOf } from '../lib/combatStats'
@@ -33,6 +34,7 @@ import DebtDue from '../components/DebtDue'
 import { LifeStatsCard } from '../components/GrowthKit'
 import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/MonthKit'
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
+import { getActivityView, PHASE_STYLE, PHASE_ICON } from '../lib/activities/view'
 import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import { BuffsCard } from '../components/BuffsKit'
@@ -121,6 +123,12 @@ export default function VaultRpg({ onAdd, go }) {
       </div>
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start">
+        {/* V2 (spec ch. 14): on a phone the activities tab shows a slim strip instead of the scene, profile and chest, so the first game is in view */}
+        {tab === 'play' && !wide && preview == null ? (
+          <button type="button" onClick={() => setTab('status')} className="w-full px-inner px-2.5 py-1.5 flex items-center gap-2 text-[12px] text-left" data-testid="game-strip">
+            <span className="px-lv !text-[11px]">{rpg.level}</span><span className="flex-1 truncate"><b>{profile.name}</b> · XP {rpg.into}/{rpg.need} · ปาร์ตี้ {joined}/4 · พลัง {rpg.power}</span><span className="text-slate-500">วันนี้ ›</span>
+          </button>
+        ) : (
         <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
           {/* top scene: the hunt on every tab (scene only); the debt-boss scene lives on the boss tab and in realm previews */}
           {preview != null || tab === 'quests' ? (
@@ -153,6 +161,7 @@ export default function VaultRpg({ onAdd, go }) {
           <div id="daily-chest"><ChestCard rpg={rpg} onAdd={onAdd} /></div>
           {townView && wide && <TownSide rpg={rpg} />}
         </div>
+        )}
 
         <div className="space-y-4 min-w-0">
           <div className="px-tabs" role="tablist" style={{ flexWrap: 'wrap', overflow: 'visible' }}>
@@ -627,6 +636,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
                     <div className="flex-1 min-w-0">
                       <div className={`text-sm ${q.done ? 'text-emerald-700' : ''}`}><EmoText text={q.name} size={14} /></div>
                       {q.hint && <div className="text-[10px] text-slate-400">{q.hint}</div>}
+                      {q.review && <button type="button" onClick={() => rpg.reviewToday?.()} className="px-tab mt-0.5 min-h-[32px] !text-[11px]" data-testid="review-today">📝 ทบทวนวันนี้</button>}
                       <div className="flex items-center gap-2 mt-1">
                         <div className="px-xp flex-1 !h-1.5"><div style={{ width: `${Math.min(100, (q.progress / q.goal) * 100)}%` }} /></div>
                         <span className="text-[10px] text-slate-500 num shrink-0">{q.money ? (privacyOn() ? '••/••' : `${compact(q.progress)}/${compact(q.goal)}`) : `${q.progress}${q.unit || ''}/${q.goal}${q.unit || ''}`}</span>
@@ -704,10 +714,21 @@ function Achievements({ list }) {
 
 /* ---------------- status: stats, inventory, achievements, xp ---------------- */
 /** ภาพรวม: วันนี้ (today) · ตัวตนของฉัน (identity) · เศรษฐกิจ (economy); ความสำเร็จ is shown under คลังสะสม */
+/**
+ * V2 (spec ch. 14 "เหตุผลที่กลับมาเล่น"): at most two things to do now, from the shared activity status reader:
+ * a waiting decision first, then a result to collect, then a run to continue. Nothing is shown when nothing waits.
+ */
+const TODAY_GAMES = [['siege', 'ล้อมเมือง'], ['boss', 'บอสประจำเดือน'], ['trail', 'ตามรอยขุมทรัพย์'], ['tourney', 'ทัวร์นาเมนต์'], ['craft', 'งานสั่งทำโรงช่าง'], ['board', 'กระดานภารกิจ']]
+function TodayNext({ rpg, go }) {
+  const RANK = { event: 0, claim: 1, play: 2 }, f = rpg.farm, ctx = { loaded: !!f, today: todayBkk(), week: weekKey(), now: Date.now() }
+  const list = TODAY_GAMES.map(([id, th]) => ({ id, th, v: getActivityView(id, f, ctx) })).filter((x) => x.v.phase in RANK).sort((a, b) => RANK[a.v.phase] - RANK[b.v.phase]).slice(0, 2)
+  if (!list.length) return null
+  return <section className="px-card p-3 space-y-1.5" data-testid="today-next"><b className="text-sm">ทำได้ทันที</b>{list.map((x) => <button key={x.id} type="button" onClick={() => go('play', 'all')} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`today-next-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[x.v.phase]}`}>{PHASE_ICON[x.v.phase]}</span><span className="flex-1 text-[13px]"><b>{x.th}</b> · {x.v.label}</span><span className="text-[12px] font-semibold text-amber-800">{x.v.primary} ›</span></button>)}</section>
+}
 function StatusTab({ rpg, go, view = 'today' }) {
   const unlocked = rpg.achievements.filter((a) => a.unlockedAt || a.ready).length
   const show = (k) => (view === 'identity' ? ['life', 'me', 'inv'].includes(k) : view === 'achievements' ? k === 'ach' : false)
-  if (view === 'today') return <TodayCard rpg={rpg} />
+  if (view === 'today') return <div className="space-y-3"><TodayNext rpg={rpg} go={go} /><TodayCard rpg={rpg} /></div>
   if (view === 'economy') return <div className="space-y-4" data-testid="status-economy"><TownTab rpg={rpg} view="econ" /><EconHistory rpg={rpg} /></div>
   return (
     <div className="space-y-4" data-testid={`status-${view}`}>

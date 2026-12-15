@@ -148,11 +148,11 @@ export function care(p, act, now) {
   if (!q.firstCare || q.firstCare !== q.day) q.firstCare = q.day
   return { ok: true, plot: q, events: [{ kind: act, labelTh: C.th, from: scoreOf(p), to: scoreOf(q, true) }] }
 }
-/** the best single care now (ties: water/drain, pest, shade/sun, fertilize); null when nothing helps */
+/** the best single care now (V2 ties: pest, water/drain, shade/sun, fertilize); null when nothing helps (UI: "พอดีแล้ว") */
 export function suggest(p, now) {
   const L = legalCare(p, now), base = scoreOf(p, true)
   let best = null
-  for (const k of ['water', 'drain', 'pest', 'shade', 'sun', 'fertilize']) { if (L[k]) continue; const s = scoreOf(care(p, k, now).plot, true); if (s > base && (!best || s > best.s)) best = { k, s } }
+  for (const k of ['pest', 'water', 'drain', 'shade', 'sun', 'fertilize']) { if (L[k]) continue; const s = scoreOf(care(p, k, now).plot, true); if (s > base && (!best || s > best.s)) best = { k, s } }
   return best
 }
 export const QUALITY = [[90, 'perfect', 'เพอร์เฟกต์'], [75, 'excellent', 'ยอดเยี่ยม'], [60, 'fine', 'ดี'], [0, 'normal', 'ธรรมดา']]

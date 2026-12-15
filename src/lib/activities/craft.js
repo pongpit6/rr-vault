@@ -114,6 +114,7 @@ export function state(run, actions = [], today = 0) {
     if (st.broken || st.submitted != null) break
     while (st.day < a.d) st = nextDay(run, st)
     if (a.cmd === 'submit') { st = { ...st, submitted: a.d }; break }
+    if (a.cmd === 'rest') { st = { ...st, used: run.apDay }; continue } // V2: end today early; tomorrow follows the real date
     st = apply(run, st, a.cmd, a.timing, a.d) || st
   }
   if (st.submitted == null && !st.broken) while (st.day < Math.min(today, run.days - 1)) st = nextDay(run, st)
@@ -133,7 +134,18 @@ export function medalOf(run, st) {
   return 'bronze'
 }
 export const REWARD = { gold: { tickets: 5, mats: 6, items: { ink: 1 } }, silver: { tickets: 3, mats: 4 }, bronze: { tickets: 2, mats: 3 }, none: { tickets: 1, mats: 2 } }
-export const rewardOf = (m) => REWARD[m || 'none']
+export const rewardOf = (m, acted = true) => (m || acted ? REWARD[m || 'none'] : { tickets: 0, mats: 0 }) // V2: the fail reward needs real work
+/** V2: why gold is (or would be) lost right now, in Thai, from the same rule as medalOf */
+export function goldWhy(run, st) {
+  const O = ORDER_BY[run.order], out = []
+  if (st.Q < O.Q + (run.client === 'perfection' ? 1 : 0)) out.push(`คุณภาพ ${st.Q}/${O.Q + (run.client === 'perfection' ? 1 : 0)}`)
+  if (st.D < Math.max(O.D, run.client === 'durable' ? 4 : 0)) out.push(`ความทน ${st.D}/${Math.max(O.D, run.client === 'durable' ? 4 : 0)}`)
+  if (st.cp < 3) out.push(`จุดตรวจ ${st.cp}/3`)
+  if (run.client === 'careful' && st.minD < 3) out.push(`เคยเหลือความทน ${st.minD} แล้ว ซ่อมได้แต่เกณฑ์ลูกค้าระวังไม่ผ่าน`)
+  if (run.client === 'budget' && st.repairs > 1) out.push(`ซ่อมไปแล้ว ${st.repairs} ครั้ง (ลูกค้าประหยัดให้ ≤1)`)
+  if (run.client === 'rush' && st.day > run.days - 2) out.push(`ลูกค้าเร่ง: ต้องส่งภายในวันที่ ${run.days - 1}`)
+  return out
+}
 /** workpiece look: rough → shaped → finished at progress 0 / 33 / 67 / 100% */
 export const pieceStage = (run, st) => { const f = st.P / ORDER_BY[run.order].P; return f >= 1 ? 3 : f >= 0.67 ? 2 : f >= 0.33 ? 1 : 0 }
 export const timingPos = (ms) => 1 - Math.abs(((ms / 1000) % 2) - 1) // one traverse per second, ping-pong

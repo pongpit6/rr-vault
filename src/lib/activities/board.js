@@ -94,14 +94,16 @@ export function baseDaysOf(kind, plan, id, fit) {
  * a new mission record: c = contract, plan, agent { who, fit, mastery }, kits [ids], cargo { k, n, price } (trade),
  * training = progress-only slot, tr = tracks, startAt (ms), ordinal.
  */
-export function newMission({ c, plan, agent = {}, kits = [], cargo = null, training = false, tr = {}, startAt, ordinal = 0 }) {
+export function newMission({ c, plan, agent = {}, kits = [], cargo = null, training = false, tr = {}, startAt, ordinal = 0, rv = 2 }) {
   const S = SUBTYPES[c.sub], id = `${c.id}:${ordinal}`, P = paramsOf(tr)
   const base = baseDaysOf(S.kind, plan, id, !!agent.fit)
   const events = Array.from({ length: Math.max(0, base - 1) }, (_, i) => { const pool = S.pool; let h = pool[hash(`${id}:ev${i + 1}`) % pool.length]; return { k: i + 1, hazard: h } })
   for (let i = 1; i < events.length; i++) if (events[i].hazard === events[i - 1].hazard) { const pool = S.pool; events[i].hazard = pool[(pool.indexOf(events[i].hazard) + 1) % pool.length] }
   // every contract with events gets at least one event its goal can be met on without a kit
+  // V2 (rv 2): fix the LAST event to the first hazard in the table that has a goal-serving answer (no re-roll)
+  if (rv >= 2 && events.length && !events.some((e) => servesAny(c.sub, e.hazard))) { const L = events.length - 1; events[L].hazard = S.pool.find((h) => servesAny(c.sub, h) && (L === 0 || h !== events[L - 1].hazard)) || S.pool.find((h) => servesAny(c.sub, h)) }
   if (events.length && !events.some((e) => servesAny(c.sub, e.hazard))) events[0].hazard = S.pool.find((h) => servesAny(c.sub, h) && (events.length < 2 || h !== events[1].hazard)) || S.pool.find((h) => servesAny(c.sub, h))
-  return { v: 3, id, sub: c.sub, env: c.env, terr: c.terr, kind: S.kind, plan, who: agent.who || null, fit: !!agent.fit, mastery: agent.mastery || 0, kits: [...kits], cargo, training: !!training, startAt, base, speed: P.speed, safety: P.safety, yieldM: P.yield, emergMax: P.emerg, events, answers: {}, emerg: 0 }
+  return { v: 3, rv, id, sub: c.sub, env: c.env, terr: c.terr, kind: S.kind, plan, who: agent.who || null, fit: !!agent.fit, mastery: agent.mastery || 0, kits: [...kits], cargo, training: !!training, startAt, base, speed: P.speed, safety: P.safety, yieldM: P.yield, emergMax: P.emerg, events, answers: {}, emerg: 0 }
 }
 const evAt = (ms, k) => ms.startAt + k * DAY * ms.speed
 /** event k is open from its time until the next event's time (the last one until the unshifted end) */

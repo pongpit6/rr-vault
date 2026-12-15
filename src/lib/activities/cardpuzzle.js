@@ -234,11 +234,12 @@ function queuesOf(st, setup, s) {
 }
 const keyOf = (s) => `${s.t}|${s.hp}|${s.foes.map((f) => `${f.hp},${f.arm}`).join(';')}|${s.mark}|${s.ally}|${s.curse}|${s.nextE}|${s.nextBlock}|${s.regen.join(',')}|${s.used.slice().sort().join(',')}|${s.dmgTaken > 0 ? 1 : 0}|${s.broken ? 1 : 0}|${s.combo ? 1 : 0}|${s.evolved ? 1 : 0}`
 /** best medal reachable and one witness (list of turn queues). rank: gold 3 silver 2 bronze 1 */
-export function solve(st, setup = setupOf(st)) {
-  const memo = new Map(), R = { gold: 3, silver: 2, bronze: 1 }
+export function solve(st, setup = setupOf(st), from = null, budget = Infinity) {
+  const memo = new Map(), R = { gold: 3, silver: 2, bronze: 1 }; let spent = 0
   const score = (s) => { const m = medalOf(st, s); if (!m) return -1; return R[m] * 100 + (KILLS.has(st.o) ? 10 - s.t : st.o === 'survive' ? s.hp : s.ally) }
   const dfs = (s) => {
     const k = keyOf(s); if (memo.has(k)) return memo.get(k)
+    if (++spent > budget) return { v: -1, plan: null, cut: true }
     let best = { v: -1, plan: null }
     for (const q of queuesOf(st, setup, s)) {
       const n = playTurn(st, setup, s, q); if (n.bad) continue
@@ -248,10 +249,18 @@ export function solve(st, setup = setupOf(st)) {
     }
     memo.set(k, best); return best
   }
-  const r = dfs(startState(st, setup))
-  return { medal: r.v >= 300 ? 'gold' : r.v >= 200 ? 'silver' : r.v >= 100 ? 'bronze' : null, plan: r.plan, end: r.end }
+  const r = dfs(from || startState(st, setup))
+  return { medal: r.v >= 300 ? 'gold' : r.v >= 200 ? 'silver' : r.v >= 100 ? 'bronze' : null, plan: r.plan, end: r.end, cut: spent > budget }
 }
 export const CP_TK = { gold: 3, silver: 2, bronze: 1 }, CP_TRIES = 3
+/** V2 hint budget: at most 50,000 states searched per press */
+export const HINT_BUDGET = 50000
+/** what is still missing to win, in words (hint 1 is free of any card): from the stage objective and the live state */
+export function missingOf(st, s) {
+  if (KILLS.has(st.o)) { const hp = s.foes.reduce((a, f) => a + Math.max(0, f.hp), 0); return `ต้องลด HP ศัตรูอีก ${hp}${st.lim ? ` ภายในเทิร์น ${st.lim}` : ''}` }
+  if (st.o === 'survive') return `ต้องรอดถึงจบเทิร์น ${st.lim} · HP ตอนนี้ ${s.hp} (ทองต้องเหลือ ≥ ${st.g})`
+  return `ต้องให้พวกพ้องรอด · ตอนนี้ ${s.ally} (ทองต้องรอด ≥ ${st.g})`
+}
 /** chapter unlock: chapters 1–8 follow their map; 9–12 open after chapter 8 stage 3 (any medal); within a chapter in order */
 export function unlocked(sid, medals = {}, openMaps = []) {
   const st = STAGE_BY[sid]; if (!st) return false

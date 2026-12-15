@@ -376,6 +376,7 @@ function League({ rpg, d, onStart }) {
           <div className="text-slate-500">{R.up != null ? `ครบ ${R.up} แต้มเลื่อนขึ้น` : 'แรงก์สูงสุดแล้ว'}{R.down ? ` · ต่ำกว่า ${R.down} แต้ม (เล่น ${LG.DEMOTE_MIN} ตาขึ้นไป) ลดแรงก์` : ''} · คู่แข่งระดับ{LEVELS[R.level].name}</div>
         </div>
       </div>
+      {LG.stakesOf(L) && <div className="px-inner p-1.5 text-[12px] font-semibold bg-sky-50" data-testid="league-stakes">{LG.stakesOf(L).line}</div>}
       <div className="text-[11px] text-slate-600">ชนะ +{LG.PTS.win} · เสมอ +{LG.PTS.draw} · แพ้ {LG.PTS.loss} (แต้มไม่ติดลบ) · วันละ {LG.LEAGUE_DAY} ตา · ใช้เด็คของเราเอง · สรุปผลทุกวันจันทร์</div>
       {next ? (
         <div className="px-inner p-1.5 flex items-center gap-1.5 text-[11px]" data-testid="league-next">

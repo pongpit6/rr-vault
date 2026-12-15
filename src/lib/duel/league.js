@@ -30,11 +30,19 @@ export function leagueOpponent(week, day, rank, k) {
   return { id: `L:${day}:${k}`, name: `${NAMES[h % NAMES.length]}`, sprite: SPRITES[(h >>> 8) % SPRITES.length], deck: decks[(h >>> 16) % decks.length], level: RANKS[rank].level, rank }
 }
 
-export const emptyLeague = (week) => ({ week, rank: 0, pts: 0, n: 0, w: 0, l: 0, d: 0, day: null, best: 0 })
+export const emptyLeague = (week) => ({ week, rank: 0, pts: 0, n: 0, w: 0, l: 0, d: 0, day: null, best: 0, rv: 2 })
+/**
+ * V2 (weeks started after the update, rv 2): fewer than 3 league matches pay nothing; 3–4 pay 20 COIN at every rank
+ * with the rank paused (no move up or down); 5 or more pay the full rank reward (which includes those 20) and the rank
+ * is judged as before. Paid only at the weekly settlement, never live at match 3.
+ */
+export const PARTIAL = { min: 3, full: 5, coin: 20 }
 
 /** close a finished week: reward (if played enough) and the new rank */
 export function settleWeek(L) {
-  const r = RANKS[L.rank], paid = L.n >= REWARD_MIN
+  const r = RANKS[L.rank]
+  if ((L.rv || 0) >= 2 && L.n < PARTIAL.full) return { week: L.week, from: L.rank, to: L.rank, pts: L.pts, n: L.n, coin: L.n >= PARTIAL.min ? PARTIAL.coin : 0, packs: 0, title: null, paused: true }
+  const paid = L.n >= REWARD_MIN
   let rank = L.rank
   if (r.up != null && L.pts >= r.up) rank = rank + 1
   else if (L.n >= DEMOTE_MIN && L.pts < r.down) rank = Math.max(0, rank - 1)
@@ -50,9 +58,19 @@ export function rollLeague(L, week) {
 }
 
 /** add one finished league match */
-export function addResult(L, result, today) {
+export function addResult(L, result, today, matchId = null) {
+  if (matchId && (L.ids || []).includes(matchId)) return L // one result per match id
   const day = L.day?.d === today ? L.day : { d: today, n: 0 }
   const k = result === 'win' ? 'w' : result === 'loss' ? 'l' : 'd'
-  return { ...L, pts: Math.max(0, L.pts + PTS[result]), n: L.n + 1, [k]: L[k] + 1, day: { d: today, n: day.n + 1 } }
+  return { ...L, pts: Math.max(0, L.pts + PTS[result]), n: L.n + 1, [k]: L[k] + 1, day: { d: today, n: day.n + 1 }, ...(matchId ? { ids: [...(L.ids || []), matchId].slice(-60) } : {}) }
 }
 export const leagueLeft = (L, today) => LEAGUE_DAY - (L?.day?.d === today ? L.day.n : 0)
+
+/** V2 league page lines: what stopping now vs finishing 5 would pay (only for rv 2 weeks) */
+export function stakesOf(L) {
+  if (!L || (L.rv || 0) < 2) return null
+  const r = RANKS[L.rank]
+  if (L.n < PARTIAL.min) return { now: 0, need: PARTIAL.min - L.n, line: `อีก ${PARTIAL.min - L.n} นัดได้ ${PARTIAL.coin} COIN` }
+  if (L.n < PARTIAL.full) return { now: PARTIAL.coin, full: r.coin, packs: r.packs, line: `หยุดตอนนี้ได้ ${PARTIAL.coin} COIN · เล่นครบ ${PARTIAL.full} นัดได้ ${r.coin} COIN${r.packs ? ` + ${r.packs} ซอง` : ''}${L.rank > 0 ? ` (ต้องรักษาแต้ม ≥ ${r.down} ไม่ให้ตกชั้น)` : ' (บรอนซ์เงินเท่าเดิม แต่เริ่มนับผลอันดับ)'}` }
+  return { now: r.coin, line: `ครบ ${PARTIAL.full} นัดแล้ว · ได้ ${r.coin} COIN${r.packs ? ` + ${r.packs} ซอง` : ''} ตอนปิดสัปดาห์ 🏅` }
+}

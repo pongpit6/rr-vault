@@ -74,6 +74,29 @@ export const EMERG = {
   shadow: { th: 'ทหารเงาสนับสนุน', icon: '👤', what: '+2 ป้องกัน หรือ −2 ภัย ในเลนเดียว' },
 }
 export const DAYS = 3, SUBS = 2, MAX_BUILDS = 2
+/** V2 (rv 2, owner-approved spec 15 Dec 2026): the arrow tower costs 1 supply at every difficulty (it was 2) */
+export const costOf = (run, b) => (b === 'tower' && (run.rv || 0) >= 2 ? 1 : BUILD[b]?.cost ?? 1)
+/**
+ * Campaign flags (pictures only, once per campaign id; no FIAT, no power). Every flag needs all 6 waves played by
+ * hand (a skipped day is auto and does not count).
+ */
+export const FLAGS = {
+  flawless: { th: 'ไร้รอยร้าว', icon: '🛡️', how: 'ผ่านครบ 6 ระลอกด้วยตัวเอง เมืองไม่เสีย HP เลย' },
+  nowall: { th: 'เมืองไร้กำแพง', icon: '🏳️', how: 'ชนะโดยไม่สร้างหรือซ่อมกำแพงเลย' },
+  thrift: { th: 'ประหยัดเสบียง', icon: '🌾', how: 'ชนะโดยใช้เสบียงรวมไม่เกิน 3' },
+  master: { th: 'แม่ทัพเชี่ยวชาญ', icon: '👑', how: 'ชนะระดับเชี่ยวชาญ' },
+}
+export function flagsOf(run, st) {
+  if (!st.over || st.town <= 0) return []
+  const manual = st.subs.length === 6 && !st.log.some((x) => x.auto)
+  if (!manual) return []
+  const out = []
+  if (st.subs.every((x) => x.lost === 0)) out.push('flawless')
+  if (!st.wallWork) out.push('nowall')
+  if ((st.spent || 0) <= 3) out.push('thrift')
+  if (run.diff === 'expert') out.push('master')
+  return out
+}
 
 export const weekOrdinal = (week) => Math.floor(Date.parse(`${week}T00:00:00Z`) / (7 * 86400000))
 /** 12 campaigns in a seeded order per 12-week cycle: none repeats before the cycle ends */
@@ -100,9 +123,9 @@ export function paramsOf(run) {
  * newCampaign({ week, diff, tr, um, shadow, mons }) — mons: { normal:[id,id,id], elite, boss } from an open map chosen
  * by the caller with the run seed; um: unit mastery ranks; shadow: a worn shadow is free to act as reserve.
  */
-export function newCampaign({ week, diff = 'normal', tr = {}, um = {}, shadow = false, mons = null, camp = null }) {
+export function newCampaign({ week, diff = 'normal', tr = {}, um = {}, shadow = false, mons = null, camp = null, rv = 2 }) {
   const seed = `siege:v3:${week}`
-  return { v: 3, seed, week, camp: camp || campaignOf(week), diff, rot: I(0, 2, seed, 'rot'), mirror: I(0, 1, seed, 'mirror'), tr: { ...tr }, um: { ...um }, shadow: !!shadow, mons }
+  return { v: 3, rv, seed, week, camp: camp || campaignOf(week), diff, rot: I(0, 2, seed, 'rot'), mirror: I(0, 1, seed, 'mirror'), tr: { ...tr }, um: { ...um }, shadow: !!shadow, mons }
 }
 
 /** lane permutation from rotation + mirror (applied to the whole campaign) */
@@ -139,16 +162,15 @@ export const validPlace = (place) => !!place && UNITS.every((u) => Number.isInte
 export function buildWhy(run, st, b, lane) {
   const P = paramsOf(run), B = BUILD[b]; if (!B) return 'ไม่มีสิ่งก่อสร้างนี้'
   if (st.builds >= MAX_BUILDS) return `สร้างได้ ${MAX_BUILDS} ครั้งต่อวัน`
-  if (P.supply - st.used < B.cost) return 'เสบียงไม่พอ'
+  if (P.supply - st.used < costOf(run, b)) return 'เสบียงไม่พอ'
   if (b === 'wall') { if (st.walls[lane] >= 2) return 'กำแพงเต็ม 2 ระดับ'; if (run.camp === 'broken' && st.day === 0) return 'ป้อมร้าว: วันแรกสร้างกำแพงไม่ได้' }
   else if (st.temp.kind[lane] && st.temp.kind[lane] !== b) return 'เลนนี้มีสิ่งก่อสร้างชั่วคราวแล้ว'
   else if (st.temp.kind[lane] === b) return 'เลนนี้สร้างไว้แล้ว'
   return ''
 }
 function applyBuild(run, st, b, lane) {
-  const P = paramsOf(run); st.used += BUILD[b].cost; st.builds++
-  if (b === 'wall') st.walls = st.walls.map((w, i) => (i === lane ? w + 1 : w))
-  else { st.temp = { ...st.temp, kind: st.temp.kind.map((k, i) => (i === lane ? b : k)), [b]: st.temp[b].map((x, i) => (i === lane ? (b === 'tower' ? P.towerDef : b === 'trap' ? 3 : 1) : x)) } }
+  const P = paramsOf(run), c = costOf(run, b); st.used += c; st.builds++; st.spent = (st.spent || 0) + c
+  if (b === 'wall') { st.wallWork = true; st.walls = st.walls.map((w, i) => (i === lane ? w + 1 : w)) } else { st.temp = { ...st.temp, kind: st.temp.kind.map((k, i) => (i === lane ? b : k)), [b]: st.temp[b].map((x, i) => (i === lane ? (b === 'tower' ? P.towerDef : b === 'trap' ? 3 : 1) : x)) } }
 }
 
 /** emergency legality: returns a Thai reason or '' */
@@ -171,7 +193,7 @@ function applyEmerg(run, st, e) {
   const P = paramsOf(run); st.emUsed = [...st.emUsed, e.id]
   if (e.id === 'reposition') { const from = st.place[e.unit], who = UNITS.find((u) => st.place[u] === e.to); st.place = { ...st.place, [e.unit]: e.to, ...(who ? { [who]: from } : {}) } }
   if (e.id === 'reinforce') st.temp = { ...st.temp, reinforce: st.temp.reinforce.map((x, i) => (i === e.lane ? x + 2 : x)) }
-  if (e.id === 'repair') st.walls = st.walls.map((w, i) => (i === e.lane ? w + 1 : w))
+  if (e.id === 'repair') st.wallWork = true; if (e.id === 'repair') st.walls = st.walls.map((w, i) => (i === e.lane ? w + 1 : w))
   if (e.id === 'shadow') { const k = e.mode === 'def' ? 'shadowDef' : 'shadowCut'; st.temp = { ...st.temp, [k]: st.temp[k].map((x, i) => (i === e.lane ? 2 + P.shadowBonus : x)) } }
 }
 

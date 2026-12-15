@@ -67,7 +67,7 @@ export function EquipPage({ rpg, part = 'all' }) {
 
       <div className="px-card p-3" data-testid="eq-bag">
         <div className="flex items-center gap-2 mb-2">
-          <b className="text-sm flex-1">กระเป๋าอุปกรณ์ <span className="num" data-testid="eq-free-count">{eq.bag.length - wornSet.size}</span> ชิ้นว่าง <span className="text-[11px] font-normal text-slate-500">(ใส่อยู่ {wornSet.size} · รวม {eq.bag.length}/{EQ_BAG_MAX})</span></b>
+          <b className="text-sm flex-1">กระเป๋าอุปกรณ์ <span className="text-[12px] font-normal">ไม่ได้สวม <span className="num font-bold" data-testid="eq-free-count">{eq.bag.length - wornSet.size}</span> • สวมอยู่ {wornSet.size} • ช่องเหลือ <span className={EQ_BAG_MAX - eq.bag.length <= 5 ? 'text-rose-600 font-bold' : ''}>{EQ_BAG_MAX - eq.bag.length}</span></span></b>
           <span className="text-[11px]">เศษอุปกรณ์ <b className="num" data-testid="eq-shards">{eq.shards}</b></span>
           <button className="px-chip text-[11px]" onClick={() => setAuto(true)} data-testid="eq-auto-open">อัตโนมัติ</button>
         </div>

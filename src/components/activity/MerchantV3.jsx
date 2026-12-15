@@ -7,6 +7,7 @@
 import { useState } from 'react'
 import * as MV from '../../lib/activities/tycoon'
 import { progOf } from '../../lib/activities/progress'
+import * as PG from '../../lib/activities/progress'
 import { merchantLv, merchantNext, hasShop } from '../../lib/merchant'
 import { itemName, MON_BY_ID } from '../../lib/farm'
 import { weekKey } from '../../lib/town'
@@ -51,7 +52,8 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
       {d && <div className="absolute right-[4%] top-[34%] bg-white/95 border-2 border-slate-900 rounded-lg px-2 py-1 text-[12px] max-w-[46%]" data-testid="mk-bubble">{d.status === 'accepted' ? '😊 ตกลง!' : d.status === 'failed' ? '😐 ไม่เอาแล้ว' : d.counter ? `🤔 ให้ได้ ${d.counter}` : `ต้องการ${MV.TAG_TH[run ? (MON_BY_ID[run.k.slice(2)]?.kind === 'boss' ? 'boss' : MON_BY_ID[run.k.slice(2)]?.kind === 'elite' ? 'elite' : 'normal') : 'normal']} · ${MV.AFF_TH[MV.BUYERS[d.buyer].aff]}`}</div>}
     </div>)
   const hud = <>
-    <HudChip icon="⭐" title="เลเวลพ่อค้า" value={`Lv${lv}`} tone="mana" testid="mk-lv" />
+    <HudChip icon="⭐" title="อาชีพพ่อค้า (เปิดร้านที่ Lv10)" value={`อาชีพ Lv${lv}`} tone="mana" testid="mk-lv" />
+    <HudChip icon="🎖️" title="ความชำนาญกิจกรรม (ซื้ออัปเกรด)" value={`ชำนาญ Lv${PG.levelOf(prog.xp || 0)}`} tone="good" testid="mk-mastery" />
     <HudChip icon="💎" title="โบนัสพรีเมียมเหลือสัปดาห์นี้" value={`${premLeft}/${MV.PREMIUM_WEEK}`} tone={premLeft ? 'good' : 'warn'} testid="mk-prem" />
   </>
 
@@ -91,7 +93,7 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
     {slots.length < P.slots && <div className="grid grid-cols-2 gap-1">{trophies.filter(([kk]) => !slots.some((x) => x.k === kk)).slice(0, 8).map(([kk, v]) => <button key={kk} type="button" className="px-tab !justify-start min-h-[36px] !text-[11px]" onClick={() => setSlots([...slots, { k: kk, qty: Math.min(v, Math.max(1, MV.SHOP_QTY - slots.reduce((a, y) => a + y.qty, 0))), mode: 'fair' }])}>+ {itemName(kk)} ×{v}</button>)}</div>}
   </>}</div>
   const panel = <div className="space-y-2 text-[14px]">{tabs}{tab === 'market' ? <>{endBox || confirmBox || negotiation}{pickBuyer}</> : shopTab}
-    <div className="text-[11px] text-slate-600">พ่อค้า Lv{lv} · XP {f.merchant?.xp || 0}{nx ? ` / ${nx.need}` : ' (สูงสุด)'} · ราคาขายปกติ +{lv}%</div></div>
+    <div className="text-[11px] text-slate-600">อาชีพพ่อค้า Lv{lv} • เปิดร้านที่ 10 · ความชำนาญกิจกรรม Lv{PG.levelOf(prog.xp || 0)} • ดูอัปเกรด · XP อาชีพ {f.merchant?.xp || 0}{nx ? ` / ${nx.need}` : ' (สูงสุด)'} · ราคาขายปกติ +{lv}%</div></div>
   const primary = tab === 'shop' ? (hasShop(lv) ? <ActBtn primary size="lg" disabled={usedShop || !slots.length} why={usedShop ? 'วันนี้เปิดร้านแล้ว' : 'ใส่ของอย่างน้อย 1 ช่อง'} onClick={() => { const r = rpg.shopV3Open(slots); if (r) { setRes({ kind: 'shop', ...r }); setSlots([]) } }} testid="mk-open">🏪 เปิดร้านและปิดบัญชีวันนี้</ActBtn> : null)
     : !d ? <ActBtn primary size="lg" disabled={usedNego || bi == null || !pickList.length} why={usedNego ? 'วันนี้ต่อรองแล้ว' : 'เลือกผู้ซื้อและของก่อน'} onClick={start} testid="mk-start">🤝 เริ่มต่อรอง (ใช้สิทธิ์วันนี้)</ActBtn> : null
   const tree = <UpgradeTree game="merchant" prog={prog} week={wkp} activeRun={!!d} onUpgrade={(t) => rpg.actUpgradeTrack('merchant', t)} />

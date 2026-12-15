@@ -20,6 +20,7 @@ const MODE_TH = { classic: 'คลาสสิก (โจทย์ตายต�
 const T_COL = { atk: 'bg-rose-100 border-rose-500', block: 'bg-sky-100 border-sky-500', heal: 'bg-emerald-100 border-emerald-500', mark: 'bg-amber-100 border-amber-500', break: 'bg-stone-200 border-stone-600', shatter: 'bg-stone-200 border-stone-600', ally: 'bg-indigo-100 border-indigo-500', energy: 'bg-violet-100 border-violet-500', cleanse: 'bg-teal-100 border-teal-500', regen: 'bg-lime-100 border-lime-600', echo: 'bg-pink-100 border-pink-500' }
 const goalTxt = (st) => (['survive'].includes(st.o) ? `ทอง: HP ≥ ${st.g}` : st.o === 'rescue' ? `ทอง: พันธมิตร ≥ ${st.g}` : `ทอง: ภายใน ${st.g} เทิร์น`)
 
+const hintText = (h) => h.level === 1 ? `คำใบ้: ${h.text}` : h.card ? `คำใบ้: ใบถัดไป “${CP.CARDS[h.card].th}”${h.to != null ? ` → เป้า ${h.to + 1}` : ''}${h.medal ? ` (ทางนี้ไปถึง${{ gold: 'ทอง', silver: 'เงิน', bronze: 'ทองแดง' }[h.medal]})` : ''}` : h.cut ? 'คำใบ้: ยังค้นไม่จบในรอบนี้ ลองกดอีกครั้งหลังเล่นอีกใบ' : 'คำใบ้: จากตรงนี้ไม่มีทางชนะแล้ว ลองฝึกจากต้นเทิร์น'
 export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนาการ์ด' }) {
   const f = rpg.farm || {}, wk = weekKey(), today = todayBkk()
   const prog = progOf(f.act || {}, 'cp'), wkp = f.act?.week?.cp?.wk === wk ? f.act.week.cp : { xp: 0, tk: 0 }
@@ -45,7 +46,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
     Delete: () => setQ(q.slice(0, -1)), Backspace: () => setQ(q.slice(0, -1)),
     Enter: () => (fight ? endTurn() : null),
     KeyR: () => fight && setup.rewind > fight.x.rewinds && fight.x.turns.length && rpg.cpV3Rewind() && setQ([]),
-    KeyH: () => { if (!fight) return; const h = rpg.cpV3Hint(); if (h) setMsg(h.card ? `คำใบ้: ลองเริ่มด้วย “${CP.CARDS[h.card].th}”` : 'คำใบ้: แผนตอนนี้ออกนอกทางที่พิสูจน์แล้ว ลองย้อนหรือเริ่มใหม่') },
+    KeyH: () => { if (!fight) return; const h = rpg.cpV3Hint(); if (h) setMsg(hintText(h)) },
   }
   const intent = fight ? CP.intentOf(st, s, setup) : null
 
@@ -91,7 +92,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
       {preview?.bad && <div className="text-rose-700">{preview.bad}</div>}{preview && !preview.bad && preview.over && <div className="font-bold">{preview.win ? '✅ ลำดับนี้ชนะ' : `❌ ${preview.why}`}</div>}</div>
     {msg && <div className="text-[12px] text-amber-800 font-bold" data-testid="cp-msg">{msg}</div>}
     <div className="grid grid-cols-3 gap-1"><ActBtn onClick={() => setQ([])} testid="cp-clear">ล้างแผน</ActBtn><ActBtn onClick={() => { if (rpg.cpV3Rewind()) setQ([]) }} disabled={!(setup.rewind > fight.x.rewinds && fight.x.turns.length)} why={setup.rewind ? 'ย้อนครบแล้ว/ยังไม่มีเทิร์น' : 'ต้องอัปเกรดย้อนเวลา (ไม่ใช้ในคลาสสิก)'} kbd="R" testid="cp-rewind">↩️ ย้อน ({Math.max(0, setup.rewind - fight.x.rewinds)})</ActBtn><ActBtn onClick={keys.KeyH} disabled={fight.x.hints >= setup.hints} why="ใช้คำใบ้ครบแล้ว" kbd="H" testid="cp-hint">💡 คำใบ้ ({setup.hints - fight.x.hints})</ActBtn></div>
-    <ActBtn onClick={() => { const r = rpg.cpV3GiveUp(); if (r) setRes(r) }} testid="cp-giveup">ยอมแพ้</ActBtn>
+    <ActBtn onClick={() => { const r = rpg.cpV3GiveUp(); if (r && !r.left) setRes(r) }} testid="cp-giveup">{fight?.x.turns.length ? 'ยอมแพ้ (ไม่ได้รางวัล)' : 'ออก (ไม่เสียสิทธิ์)'}</ActBtn>
   </div>
   const stages = CP.STAGES.filter((x) => x.ch === ch)
   const chTh = (c) => (c <= 8 ? MAPS[c - 1].name : CP.NEW_CHAPTERS[c - 9].th)
@@ -112,7 +113,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
   const book = <div className="space-y-1" data-testid="cp-book"><b>เหรียญทั้ง 60 ด่าน</b>{Array.from({ length: CP.CHAPTERS }, (_, i) => i + 1).map((c) => <div key={c} className="text-[12px]">บท {c} {chTh(c)}: {CP.STAGES.filter((x) => x.ch === c).map((x) => (f.cpuz?.[x.id] ? MED[f.cpuz[x.id]] : '▫️')).join(' ')}</div>)}</div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>การ์ดพื้นฐาน 3 ใบใช้ได้ทุกเทิร์น การ์ดยืม 3 ใบใช้ได้ครั้งเดียวทั้งศึก พลังเทิร์นละ 3</li><li>จัดลำดับการ์ดในเทิร์น ลำดับมีผล (เครื่องหมายก่อนโจมตี ทำลายเกราะก่อนฟัน)</li><li>ศัตรูบอกล่วงหน้าว่าจะตีเท่าไร ไม่มีการสุ่ม</li><li>คลาสสิกใช้โจทย์ตายตัวเสมอ ผจญภัย/มาสเตอร์ใช้อัปเกรดได้ เหรียญคลาสสิกกับผจญภัยใช้ร่วมกัน</li><li>ทุกด่านพิสูจน์แล้วว่าได้เหรียญทองในโหมดคลาสสิก</li></ol></div>
   return (
-    <ActivityShell id="cp" title={title} status={fight ? `${chTh(st.ch)} · ด่าน ${st.k + 1}` : `สิทธิ์ ${tries}/${CP.CP_TRIES}`} onClose={onClose} bg={fight ? `bt_${Math.min(4, Math.max(1, Math.ceil(st.ch / 3)))}` : 'bt_2'} hud={hud} keys={keys}
+    <ActivityShell id="cp" title={title} status={fight ? `${chTh(st.ch)} · ด่าน ${st.k + 1}` : `สิทธิ์ ${tries}/${CP.CP_TRIES}`} onClose={() => { rpg.cpV3Leave?.(); onClose?.() }} bg={fight ? `bt_${Math.min(4, Math.max(1, Math.ceil(st.ch / 3)))}` : 'bt_2'} hud={hud} keys={keys}
       onCancel={() => { if (selCard) { setSelCard(null); return true } if (q.length) { setQ([]); return true } return false }}
       shortcuts={[['1–9', 'เลือกการ์ด'], ['Delete', 'ลบใบสุดท้าย'], ['Enter', 'จบเทิร์น'], ['R', 'ย้อนเทิร์น'], ['H', 'คำใบ้']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

@@ -13,7 +13,7 @@ import { researchNext } from './research'
 import { huntCase, huntClues, huntState, SPAR_BY, SPAR_PAID, MOVES, sparScore, bossPuzzle, bossResolve, scoutTrail, scoutRun } from './minigames'
 import { CP_BY_ID, CP_HAND, CP_TRIES, CP_TK, CP_TURNS, cpCard, cpPlay, cpReward, wsOrder, wsRun, WS_REWARD, ceTrip, ceRun, CE_REWARD, ceMat, kdSiege, kdRun, KD_REWARD, KD_MEMBER, KD_TOWN } from './games2'
 import { POLICY_BY_ID, merchantRequests, routeOfWeek, ROUTE_XP } from './weekly'
-import { KINDS as MS_KINDS, BOARD_SLOTS, GARDEN_PLOTS, PET_TALENT as MS_PET_TALENT, terrainOf, caravanFit, startDays, openEvents, isBack as msBack, resultOf as msResult, addTickets, EXCHANGE_BY_ID, chestRoll, limitKey, COMMON as MS_COMMON, TRADE_MAX } from './missions'
+import { KINDS as MS_KINDS, BOARD_SLOTS, GARDEN_PLOTS, PET_TALENT as MS_PET_TALENT, terrainOf, caravanFit, startDays, openEvents, isBack as msBack, resultOf as msResult, addTickets, claimTickets, settleTickets, EXCHANGE_BY_ID, chestRoll, limitKey, COMMON as MS_COMMON, TRADE_MAX } from './missions'
 import { buildSlots, buildOf, applyBuild } from './legacy'
 import { PROJECT_BY_ID, projectRaw, researchDiscount, academyDiscount, stallBonus, discounted, GOLD_ITEM_BY_ID, legacyTotal, legacyWeekLeft, SHOWCASE_SLOTS } from './legacy'
 import { FRONT_SLOTS, frontBonus } from './drill'
@@ -52,7 +52,9 @@ import * as GB from './activities/board'
 import * as CPV from './activities/cardpuzzle'
 import * as MV from './activities/tycoon'
 import { daysBetween as campDaysBetween } from './campaigns'
-import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf, levelOf as actLevel } from './activities/progress'
+import { grant as actGrant0, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf, levelOf as actLevel, stampJournal } from './activities/progress'
+/** activity mastery pay + the V2 travel-journal stamp for real play (f > 0) */
+const actGrant = (act, game, key, f, wk) => { const g = actGrant0(act, game, key, f, wk); return f > 0 && !g.dup && key ? { ...g, act: stampJournal(g.act, game, todayBkk(), wk) } : g }
 import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
@@ -568,7 +570,9 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const FREE_GOLD = { 10: 3, 25: 5, 50: 10, 100: 30 }
   const quests = [
     { tier: 'รายวัน', key: `d:${today}:1`, name: 'บันทึกรายการวันนี้', progress: Math.min(1, todayCount), goal: 1, fiat: 20 * (evNow?.id === 'newyear' ? 2 : 1) },
-    { tier: 'รายวัน', key: `d:${today}:3`, name: 'บันทึกให้ครบ 3 รายการ', progress: Math.min(3, todayCount), goal: 3, fiat: 20 * (evNow?.id === 'newyear' ? 2 : 1) },
+    // V2 (spec ch. 12): the same reward code can be done by logging 3 real entries, or by reviewing today and doing one
+    // habit; no fake entries are ever needed
+    (() => { const alt = data.reviewDay === today && Object.values(habitDays?.[today] || {}).some((v) => v === true || v?.done || v?.onTime); return { tier: 'รายวัน', key: `d:${today}:3`, name: 'บันทึกครบตามจริง 3 รายการ หรือทบทวนวันนี้และทำนิสัย 1 อย่าง', progress: alt ? 3 : Math.min(3, todayCount), goal: 3, fiat: 20 * (evNow?.id === 'newyear' ? 2 : 1), review: data.reviewDay !== today } })(),
     { tier: 'รายสัปดาห์', key: `w:${startOfWeek}:habits`, name: `ทำนิสัยอย่างน้อย 1 อย่าง ครบ ${habits?.thisWeekGoal || 5} วันในสัปดาห์`, progress: Math.min(habits?.thisWeekGoal || 5, habits?.thisWeek || 0), goal: habits?.thisWeekGoal || 5, gold: 1, auto: true, hint: 'ได้ GOLD อัตโนมัติเมื่อครบ' },
     { tier: 'รายสัปดาห์', key: `w:${startOfWeek}:days`, name: 'บันทึกครบ 5 วันในสัปดาห์นี้', progress: Math.min(5, weekDays), goal: 5, fiat: 60 },
     { tier: 'รายสัปดาห์', key: `w:${startOfWeek}:nospend`, name: 'มีวันที่ไม่ใช้จ่ายเลย 2 วัน', progress: Math.min(2, noSpend), goal: 2, fiat: 60, hint: 'นับวันที่ผ่านไปแล้วของสัปดาห์นี้' },
@@ -846,6 +850,7 @@ export function useRpg() {
   const useKit = (patch) => (kitOn ? { ...patch, farm: { ...(fresh().farm || {}), kit: ((fresh().farm || {}).kit || 1) - 1 } } : patch)
   const build = (i, type) => {
     const B = BUILDINGS[type], p = buildPrice(type, 1)
+    if (collectReady && collect) collect() // V2: a new building never pays for days before it stood
     if (!B || T.plots[i] || T.count(type) >= B.max || !afford(p) || (B.req && !B.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = { type, lv: 1, at: now() }
@@ -855,6 +860,7 @@ export function useRpg() {
   }
   const upgrade = (i) => {
     const b = T.plots[i]; if (!b || b.lv >= 3) return false
+    if (collectReady && collect) collect() // V2: days already earned are paid at the level they were earned at, before the level changes
     const B = BUILDINGS[b.type], p = buildPrice(b.type, b.lv + 1)
     const lr = LEVEL_REQ[b.type]?.[b.lv + 1]
     if (!afford(p) || (lr && !lr.req(habits))) return false
@@ -919,6 +925,8 @@ export function useRpg() {
     pay(f, 0, { icon: '🧺', text: `เก็บรายได้เมือง ${collectDays} วัน${interest ? ` (ดอกเบี้ยธนาคาร ${interest})` : ''}${wage ? ` · จ่ายค่าจ้าง NPC ${wage}` : ''}${owed > wage ? ` (ค้าง ${owed - wage} ไม่เป็นไร)` : ''}` }, { collectLast: todayISO() })
     return { fiat: f, interest, gold: 0, days: collectDays, wage, owed }
   }
+  /** V2: mark today as reviewed (with one habit it completes the third daily quest; no transaction is created) */
+  const reviewToday = () => save({ reviewDay: todayISO() })
   const claim = (q) => {
     if (!q.claimable) return false
     const d = fresh()
@@ -1633,7 +1641,7 @@ export function useRpg() {
     let lg = {}
     if (live.kind === 'league') {
       const G = await import('./duel/league.js'), r = G.rollLeague(d.league, weekKey())
-      lg = { league: G.addResult(r.L, result, today), ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
+      lg = { league: G.addResult(r.L, result, today, live.id), ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
     }
     const add = C.addCards(d.cards, drops), k = result === 'win' ? 'w' : result === 'loss' ? 'l' : 'd'
     const next = { ...d, live: null, coin: d.coin + coin, cards: add.cards, dust: d.dust + add.dust,
@@ -1847,13 +1855,16 @@ export function useRpg() {
     const f = F(), hb = HB(f), now = Date.now(), pl = gvPlot(hb, i, now); if (pl?.v !== 3) return null
     const r = GV.harvest(pl, now); if (!r.ok) return r
     const id = pl.herb, fd = hb.found[id] || { planted: 1, harvested: 0, best: 0 }
+    // V2: a nursery (practice) plot gives no herbs, no EXP or tokens and no book entry
+    if (pl.nursery) { saveFarm({ ...f, herb: { ...hb, plots: { ...hb.plots, [`p${i}`]: null } } }); sfx('click'); return { ...r, id, i, nursery: true, xp: 0, tk: 0 } }
+    const perfectNew = r.quality.score >= 90 && !fd.perfectAt
     const herb = { ...hb, plots: { ...hb.plots, [`p${i}`]: null }, inv: r.yield ? { ...hb.inv, [id]: (hb.inv[id] || 0) + r.yield } : hb.inv,
-      found: { ...hb.found, [id]: { ...fd, at: fd.at || todayBkk(), harvested: (fd.harvested || 0) + 1, best: Math.max(fd.best || 0, r.yield), bestQ: Math.max(fd.bestQ || 0, r.quality.score) } } }
+      found: { ...hb.found, [id]: { ...fd, at: fd.at || todayBkk(), harvested: (fd.harvested || 0) + 1, best: Math.max(fd.best || 0, r.yield), bestQ: Math.max(fd.bestQ || 0, r.quality.score), ...(perfectNew ? { perfectAt: todayBkk() } : {}) } } }
     const g = actGrant(ACT(f), 'garden', `garden:${pl.at}:${i}`, 1, weekKey())
     const pr = g.act.progress.garden
     const act = { ...g.act, progress: { ...g.act.progress, garden: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [id]: (pr.masteryByContent?.[id] || 0) + 1 }, best: { ...(pr.best || {}), [id]: Math.max(pr.best?.[id] || 0, r.quality.score) } } } }
     saveFarm({ ...f, herb, act }); sfx('coin')
-    return { ...r, id, first: !fd.at, nursery: pl.nursery, xp: g.xp, tk: g.tk, over: g.over, levelUp: g.levelUp }
+    return { ...r, id, i, first: !fd.at, perfectNew, nursery: false, xp: g.xp, tk: g.tk, over: g.over, levelUp: g.levelUp }
   }
   /** sell herbs to the garden buyer (weekly quota in FIAT; what does not fit stays in the bag) */
   const herbSell = (id, n) => {
@@ -2066,11 +2077,13 @@ export function useRpg() {
     const d = Math.min(crDay(cr), cr.run.days - 1), st = CV.state(cr.run, cr.actions, d); if (!st.done || st.over) return null
     crSave(f, { ...cr, actions: [...cr.actions, { d, cmd: 'submit' }] }); return true
   }
+  /** V2: end today early (remaining steps are given up; tomorrow follows the real date) */
+  const craftV3Rest = () => { const f = F(), cr = CR(f); if (!cr) return null; const d = crDay(cr); if (d >= cr.run.days) return null; const st = CV.state(cr.run, cr.actions, d); if (st.over || st.left <= 0) return null; crSave(f, { ...cr, actions: [...cr.actions, { d, cmd: 'rest' }] }); return true }
   const craftV3Claim = () => {
     const f = F(), cr = CR(f); if (!cr) return null
     const st = CV.state(cr.run, cr.actions, crDay(cr)); if (!st.over) return null
-    const medal = CV.medalOf(cr.run, st), rw = CV.rewardOf(medal), O = CV.ORDER_BY[cr.run.order]
-    const t = addTickets(f.tickets, rw.tickets, weekKey()), k = campCommon({ id: cr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const medal = CV.medalOf(cr.run, st), rw = CV.rewardOf(medal, cr.actions.some((a) => a.cmd !== "rest")), O = CV.ORDER_BY[cr.run.order]
+    const t = claimTickets(f.tickets, rw.tickets, weekKey(), `craft:${cr.id}`, true), k = campCommon({ id: cr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     for (const [i, v] of Object.entries(rw.items || {})) bag[i] = (bag[i] || 0) + v
     const played = cr.actions.some((a) => a.cmd !== 'submit')
     const g = actGrant(ACT(f), 'craft', `craft:${cr.id}:complete`, medal ? 1 : played ? 0.5 : 0, weekKey())
@@ -2117,29 +2130,30 @@ export function useRpg() {
     const f = F(), sg = SG(f); if (!sg) return null
     const st = SV.state(sg.run, sg.actions, sgDay(sg)); if (!st.over) return null
     const rw = SV.rewardOf(st), medal = rw.medal
-    const t = addTickets(f.tickets, rw.tickets, weekKey()), k = campCommon({ id: sg.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const t = claimTickets(f.tickets, rw.tickets, weekKey(), `siege:${sg.id}`, true), k = campCommon({ id: sg.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     const played = sg.actions.length > 0
     const g = actGrant(ACT(f), 'siege', `siege:${sg.id}:complete`, played ? (medal ? 1 : 0.5) : 0, weekKey())
     const pr = g.act.progress.siege, mc = { ...(pr.masteryByContent || {}) }
     if (played) { for (const u of SV.UNITS) mc[u] = (mc[u] || 0) + 1; if (sg.actions.some((a) => (a.em || []).some((e) => e.id === 'shadow'))) mc.shadow = (mc.shadow || 0) + 1 }
     const rec = pr.best?.[sg.run.camp] || 0, score = medal ? ['', 'bronze', 'silver', 'gold'].indexOf(medal) : 0
-    const prog = { ...pr, masteryByContent: mc, best: { ...(pr.best || {}), [sg.run.camp]: Math.max(rec, score) } }
+    const had = pr.flags?.[sg.run.camp] || [], newFlags = SV.flagsOf(sg.run, st).filter((x) => !had.includes(x))
+    const prog = { ...pr, masteryByContent: mc, best: { ...(pr.best || {}), [sg.run.camp]: Math.max(rec, score) }, ...(newFlags.length ? { flags: { ...(pr.flags || {}), [sg.run.camp]: [...had, ...newFlags] } } : {}) }
     const runs = { ...(g.act.runs || {}) }; delete runs.siege
     const log = [...(f.campLog || []), { kind: 'siege', period: sg.period, at: Date.now(), medal: medal || null, tickets: t.added, v: 3 }].slice(-30)
     saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, siege: prog } } }); sfx(medal ? 'levelup' : 'coin')
-    return { ...rw, added: t.added, over: t.over, mat: k, st, camp: sg.run.camp, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+    return { ...rw, added: t.added, over: t.over, pending: t.pending, flags: newFlags, mat: k, st, camp: sg.run.camp, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
   /* ---- Monthly Raid V3 (activities/boss.js): one raid a Bangkok day, HP lasts the month, milestones pay when reached ---- */
   const BS = (f) => ACT(f).runs?.boss || null
   const bsMonth = () => todayBkk().slice(0, 7)
   const bsDay = () => Number(todayBkk().slice(8, 10)) - 1
   const bsSave = (f, bs, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), boss: bs } } })
-  const bossV3Start = () => {
+  const bossV3Start = (mode = 'standard') => {
     const f = F(), month = bsMonth(), cur = BS(f)
     if (cur && cur.month === month) return null
     const maps = openMapsNow(), pool = maps.length ? maps : [MAPS[0]], m = pool[hashStr(`boss:map:${month}`) % pool.length]
     const b = m.mons.find((x) => x.kind === 'boss') || m.mons[m.mons.length - 1]
-    const run = BV.newRaid({ month, boss: b.id, bossPower: monPower(b) })
+    const run = BV.newRaid({ month, boss: b.id, bossPower: monPower(b), mode })
     const carried = f.legacyBoss?.month === month ? f.legacyBoss.paid || [] : []
     bsSave(f, { run, month, actions: [], paid: [...carried], id: `boss_${month}` }); sfx('click'); return run
   }
@@ -2149,12 +2163,12 @@ export function useRpg() {
     const prog = actProg(ACT(f), 'boss'), mr = contentRankOf(prog.masteryByContent?.[bs.run.profile] || 0)
     const st = BV.state(bs.run, bs.actions, d, mr); if (st.hp <= 0) return null
     const gear = BV.gearOf(prog.tracks); if (BV.queueWhy(list, gear, st)) return null
-    const base = BV.baseOf(rpg.power, bs.run.bossPower), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr }
+    const base = BV.baseOf(rpg.power, bs.run.bossPower, BV.floorOf(bs.run)), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr }
     const { st: nst, out } = BV.raid(bs.run, st, d, list, base, gear, mr)
     const due = BV.dueOf(nst, bs.paid), extra = {}
     let added = 0, mats = 0, k = null
     if (due.length) {
-      const t = addTickets(f.tickets, due.reduce((a, x) => a + x.tickets, 0), weekKey()); extra.tickets = t.tickets; added = t.added
+      const t = claimTickets(f.tickets, due.reduce((a, x) => a + x.tickets, 0), weekKey(), `boss:${bs.id}:${due.map((x) => x.at ?? x.pct ?? x.m).join('-')}`, true); extra.tickets = t.tickets; added = t.added
       mats = due.reduce((a, x) => a + (x.mats || 0), 0); if (mats) { k = campCommon({ id: bs.id }); extra.bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + mats } }
     }
     const g = actGrant(ACT(f), 'boss', `boss:${month}:${d}`, 1, weekKey()), pr = g.act.progress.boss
@@ -2162,7 +2176,7 @@ export function useRpg() {
     const best = nst.hp <= 0 ? { ...(pr.best || {}), [bs.run.profile]: Math.min(pr.best?.[bs.run.profile] || 99, nst.raids) } : pr.best
     const nbs = { ...bs, actions: [...bs.actions, act], paid: [...bs.paid, ...due.map((x) => x.at)] }
     const log = nst.hp <= 0 ? [...(f.campLog || []), { kind: 'boss', period: month, at: Date.now(), medal: 'gold', tickets: added, v: 3 }].slice(-30) : f.campLog
-    saveFarm({ ...f, ...extra, ...(log ? { campLog: log } : {}), act: { ...g.act, runs: { ...(g.act.runs || {}), boss: nbs }, progress: { ...g.act.progress, boss: { ...pr, masteryByContent: mc, best } } } })
+    saveFarm({ ...f, ...extra, ...(log ? { campLog: log } : {}), act: { ...g.act, runs: { ...(g.act.runs || {}), boss: nbs }, progress: { ...g.act.progress, boss: { ...pr, masteryByContent: mc, best, ...(nst.hp <= 0 && bs.run.mode === 'challenge' ? { badges: { ...(pr.badges || {}), [bs.month]: bs.run.profile } } : {}) } } } })
     sfx(nst.hp <= 0 ? 'levelup' : 'hit')
     return { out, st: nst, due, added, mats, mat: k, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
@@ -2193,12 +2207,16 @@ export function useRpg() {
   const tourneyV3Claim = () => {
     const f = F(), tn = TN(f); if (!tn) return null
     const st = TV.state(tn.run, tn.actions, tnDay(tn)); if (!st.over) return null
-    const rw = TV.rewardOf(st), t = addTickets(f.tickets, rw.tickets, weekKey()), k = campCommon({ id: tn.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const rw = TV.rewardOf(st), t = claimTickets(f.tickets, rw.tickets, weekKey(), `tourney:${tn.id}`, true), k = campCommon({ id: tn.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     const runs = { ...(ACT(f).runs || {}) }; delete runs.tourney
     const champ = rw.medal === 'gold' ? (f.champ || 0) + 1 : f.champ
     const log = [...(f.campLog || []), { kind: 'tourney', period: tn.period, at: Date.now(), medal: rw.medal, tickets: t.added, v: 3 }].slice(-30)
-    saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, ...(champ != null ? { champ } : {}), act: { ...ACT(f), runs } }); sfx(rw.medal ? 'levelup' : 'coin')
-    return { ...rw, added: t.added, over: t.over, mat: k, st }
+    // V2: a bracket flag on the first gold of that bracket; repeats only update the final's best HP left (no power)
+    const pr = actProg(ACT(f), 'tourney'), br = tn.run.bracket, fin = st.matches[3], gold = rw.medal === 'gold'
+    const flag = gold && !pr.flags?.[br] ? br : null, bestHp = gold && fin ? Math.max(pr.finalHp?.[br] || 0, fin.me.hp) : null
+    const prog = { ...pr, ...(flag ? { flags: { ...(pr.flags || {}), [br]: 1 } } : {}), ...(bestHp != null ? { finalHp: { ...(pr.finalHp || {}), [br]: bestHp } } : {}) }
+    saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, ...(champ != null ? { champ } : {}), act: { ...ACT(f), runs, progress: { ...(ACT(f).progress || {}), tourney: prog } } }); sfx(rw.medal ? 'levelup' : 'coin')
+    return { ...rw, added: t.added, over: t.over, pending: t.pending, mat: k, st, flag, bestHp }
   }
   /* ---- Treasure Expedition V3 (activities/trail.js): 5 days × AP, one map × objective a week, replayed from actions ---- */
   const XP_ = (f) => ACT(f).runs?.trail || null
@@ -2222,7 +2240,7 @@ export function useRpg() {
   const trailV3Claim = () => {
     const f = F(), tr = XP_(f); if (!tr) return null
     const st = XV.state(tr.run, tr.actions, xDay(tr)); if (!st.done && !st.failed) return null
-    const rw = XV.rewardOf(st), t = addTickets(f.tickets, rw.tickets, weekKey()), k = campCommon({ id: tr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const rw = XV.rewardOf(st), t = claimTickets(f.tickets, rw.tickets, weekKey(), `trail:${tr.id}`, true), k = campCommon({ id: tr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     const played = tr.actions.length > 0
     const g = actGrant(ACT(f), 'trail', `trail:${tr.id}:complete`, played ? (st.done ? 1 : 0.5) : 0, weekKey()), pr = g.act.progress.trail
     const used = st.day * XV.paramsOf(tr.run).ap + (XV.paramsOf(tr.run).ap - st.ap), keyB = `${tr.run.map}:${tr.run.obj}`
@@ -2308,36 +2326,47 @@ export function useRpg() {
     const weekly = mode === 'weekly', st = weekly ? CPV.weeklyOf(weekKey(), f.cpuz || {}, openMapsNow().map((m) => m.id)) : CPV.STAGE_BY[sid]
     if (!st || (!weekly && !CPV.unlocked(sid, f.cpuz || {}, openMapsNow().map((m) => m.id)))) return null
     const paid = mode !== 'practice'; if (paid && n >= CPV.CP_TRIES) return null
-    const prog = actProg(ACT(f), 'cp'), x = { sid: st.id, mode: weekly ? 'classic' : mode, weekly, week: weekKey(), lib: mode === 'adventure' || mode === 'master' ? lib : [], tr: { ...(prog.tracks || {}) }, turns: [], rewinds: 0, hints: 0, paid }
-    cpSave(f, x, paid ? { cpTries: { day: today, n: n + 1 } } : {}); sfx('click'); return x
+    // V2: opening reserves a try; it is spent on the first confirmed turn (on the day the fight started), and leaving
+    // before that gives it back with the same puzzle kept
+    const prog = actProg(ACT(f), 'cp'), x = { sid: st.id, mode: weekly ? 'classic' : mode, weekly, week: weekKey(), lib: mode === 'adventure' || mode === 'master' ? lib : [], tr: { ...(prog.tracks || {}) }, turns: [], rewinds: 0, hints: 0, paid, day: today, spent: false }
+    cpSave(f, x); sfx('click'); return x
   }
+  /** leave before the first turn: nothing spent */
+  const cpV3Leave = () => { const f = F(), x = CPR(f); if (!x || x.turns.length) return null; const runs = { ...(ACT(f).runs || {}) }; delete runs.cp; saveFarm({ ...f, act: { ...ACT(f), runs } }); return true }
   const cpV3State = (f = F()) => { const x = CPR(f); if (!x) return null; const st = cpStageOf(x), setup = CPV.setupOf(st, x.mode, x.tr, x.lib); return { x, st, setup, s: CPV.replay(st, setup, x.turns) } }
   const cpV3Turn = (q) => {
     const f = F(), z = cpV3State(f); if (!z || z.s.over) return null
     const n2 = CPV.playTurn(z.st, z.setup, z.s, q); if (n2.bad) return { bad: n2.bad }
-    const x = { ...z.x, turns: [...z.x.turns, q] }
-    if (!n2.over) { cpSave(f, x); sfx('hit'); return { s: n2 } }
-    return cpV3Finish(f, x, z.st, n2)
+    let x = { ...z.x, turns: [...z.x.turns, q] }, ff = f
+    if (x.paid && !x.spent) { const day = x.day || todayBkk(), used = f.cpTries?.day === day ? f.cpTries.n : 0; if (used >= CPV.CP_TRIES) return { bad: 'สิทธิ์วันนี้หมดแล้ว' }; x = { ...x, spent: true }; ff = { ...f, cpTries: { day, n: used + 1 } } }
+    if (!n2.over) { cpSave(ff, x); sfx('hit'); return { s: n2 } }
+    return cpV3Finish(ff, x, z.st, n2)
   }
   const cpV3Finish = (f, x, st, end) => {
     const medal = CPV.medalOf(st, end), runs = { ...(ACT(f).runs || {}) }; delete runs.cp
     let tickets = f.tickets, added = 0, patch = {}, act = { ...ACT(f), runs }, g = null
-    if (x.paid) { g = actGrant(act, 'cp', `cp:${todayBkk()}:${f.cpTries?.n || 0}:${x.sid}`, medal ? 1 : 0.5, weekKey()); act = { ...g.act, runs } }
+    if (x.paid && !end.gaveUp) { g = actGrant(act, 'cp', `cp:${todayBkk()}:${f.cpTries?.n || 0}:${x.sid}`, medal ? 1 : 0.5, weekKey()); act = { ...g.act, runs } } // V2: giving up pays no EXP or tokens
     const pr = act.progress?.cp || actProg(act, 'cp')
-    if (x.paid && medal && !x.weekly && x.mode !== 'master') { const prev = f.cpuz?.[x.sid]; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = addTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey()); tickets = t.tickets; added = t.added; patch.cpuz = { ...(f.cpuz || {}), [x.sid]: medal } } }
-    if (x.paid && medal && x.weekly) { const prev = f.cpWeekly?.week === x.week ? f.cpWeekly.medal : null; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = addTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey()); tickets = t.tickets; added = t.added; patch.cpWeekly = { week: x.week, medal } } }
+    if (x.paid && medal && !x.weekly && x.mode !== 'master') { const prev = f.cpuz?.[x.sid]; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cp:${x.sid}:${medal}`, true); tickets = t.tickets; added = t.added; patch.cpuz = { ...(f.cpuz || {}), [x.sid]: medal } } }
+    if (x.paid && medal && x.weekly) { const prev = f.cpWeekly?.week === x.week ? f.cpWeekly.medal : null; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cpw:${x.week}:${medal}`, true); tickets = t.tickets; added = t.added; patch.cpWeekly = { week: x.week, medal } } }
     const bk = `${x.mode}:${x.sid}`, best = medal ? { ...(pr.best || {}), [bk]: Math.max(pr.best?.[bk] || 0, MEDAL_RANK[medal]) } : pr.best
     act = { ...act, progress: { ...(act.progress || {}), cp: { ...pr, best } } }
     saveFarm({ ...f, tickets, ...patch, act }); sfx(medal ? 'levelup' : 'hit')
     return { s: end, done: true, medal, added, xp: g?.xp || 0, tk: g?.tk || 0, xpOver: g?.over, levelUp: g?.levelUp, newBest: !!patch.cpuz || !!patch.cpWeekly }
   }
   const cpV3Rewind = () => { const f = F(), z = cpV3State(f); if (!z || z.s.over || !z.x.turns.length || z.x.rewinds >= z.setup.rewind) return null; cpSave(f, { ...z.x, turns: z.x.turns.slice(0, -1), rewinds: z.x.rewinds + 1 }); sfx('click'); return true }
-  const cpV3Hint = () => { const f = F(), z = cpV3State(f); if (!z || z.s.over || z.x.hints >= z.setup.hints) return null
-    const memoSt = { ...z.st }, sol = CPV.solve(memoSt, z.setup); // from the start; then replay our turns to see if still on track
-    const r2 = (() => { let s = CPV.startState(z.st, z.setup); for (const q of z.x.turns) s = CPV.playTurn(z.st, z.setup, s, q); return s })()
-    const tip = sol.plan && JSON.stringify(sol.plan.slice(0, z.x.turns.length)) === JSON.stringify(z.x.turns) ? sol.plan[z.x.turns.length]?.[0] : null
-    cpSave(f, { ...z.x, hints: z.x.hints + 1 }); return { card: tip?.c || null, onTrack: !!tip, hp: r2.hp } }
-  const cpV3GiveUp = () => { const f = F(), z = cpV3State(f); if (!z) return null; return cpV3Finish(f, z.x, z.st, { ...z.s, over: true, win: false }) }
+  const cpV3Hint = () => {
+    const f = F(), z = cpV3State(f); if (!z || z.s.over || z.x.hints >= z.setup.hints) return null
+    // V2: the first hint says what is missing; later hints search from the live state (≤50,000 states) and show only
+    // the next card and its target. Nothing hidden (random draws) is revealed.
+    const cur = (() => { let s = CPV.startState(z.st, z.setup); for (const q of z.x.turns) s = CPV.playTurn(z.st, z.setup, s, q); return s })()
+    const n = z.x.hints + 1
+    cpSave(f, { ...z.x, hints: n })
+    if (n === 1) return { level: 1, text: CPV.missingOf(z.st, cur), hp: cur.hp }
+    const sol = CPV.solve(z.st, z.setup, cur, CPV.HINT_BUDGET), step = sol.plan?.[0]?.[0] || null
+    return { level: n, card: step?.c || null, to: step?.to ?? null, medal: sol.medal, cut: sol.cut, dead: !sol.cut && !sol.medal, onTrack: !!step, hp: cur.hp }
+  }
+  const cpV3GiveUp = () => { const f = F(), z = cpV3State(f); if (!z) return null; if (!z.x.turns.length) return cpV3Leave() && { left: true }; return cpV3Finish(f, z.x, z.st, { ...z.s, over: true, win: false, gaveUp: true }) }
   /* ---- Merchant Tycoon V3 (activities/tycoon.js): 1 negotiation + 1 Lv10 shop a day; shared 100 FIAT/week premium ---- */
   const MR = (f) => ACT(f).runs?.merchant || null
   const mSave = (f, x, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), merchant: x } } })
@@ -2489,11 +2518,13 @@ export function useRpg() {
 
   // idle hunting: the party spends stamina by itself — every 8 s while you watch the hunt, about every 5 min otherwise,
   // and on return it catches up the time away in one go (still limited by stamina)
+  // V2 (spec ch. 12): game loops run for any save with game history or money records; never gated on transactions alone
+  const gameOn = v.txns.length > 0 || (rpg.farm?.runs || 0) > 0 || Object.keys(rpg.farm?.dex || {}).length > 0
   useEffect(() => {
     const tick = () => {
       const st = useStore.getState(), nowMs = Date.now()
       const live = IDLE_LIVE_MS / (st.ui.cheatView?.speed || 1) // สูตรดูอย่างเดียว: the watched hunt plays faster, stamina per fight unchanged
-      if ((st.session && !st.pulled) || !v.txns.length || nowMs - IDLE_LOCK.t < Math.min(6000, live - 500)) return
+      if ((st.session && !st.pulled) || !gameOn || nowMs - IDLE_LOCK.t < Math.min(6000, live - 500)) return
       const r = R.current
       if (!r) return
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
@@ -2509,7 +2540,7 @@ export function useRpg() {
     }
     const first = setTimeout(tick, 1500), id = setInterval(tick, 1000)
     return () => { clearTimeout(first); clearInterval(id) }
-  }, [v.txns.length > 0]) // eslint-disable-line
+  }, [gameOn]) // eslint-disable-line
 
   // town raids happen in the background; resolve the ones whose time has come (today and yesterday), keep 7 days of log
   // milestone cards (cards.js CARD_PITY): wins counted before the update count too, so grant what is owed once the save is in
@@ -2519,6 +2550,8 @@ export function useRpg() {
       const st = useStore.getState()
       if (st.session && !st.pulled) return
       const f = F(), ids = [...new Set([...Object.keys(f.dex || {}), ...Object.keys(f.glowDex || {})])], got = pityCards(f, ids)
+      // a new week pays tickets still owed from one-time rewards (missions.js settleTickets)
+      const wk = weekKey(); if (f.tickets?.pend?.length && f.tickets.week !== wk) { f.tickets = settleTickets(f.tickets, wk); if (!got.length) { saveFarm(f); return } }
       if (!got.length) return
       f.pityNote = [...(f.pityNote || []), ...got.map((c) => ({ ...c, at: Date.now() }))].slice(-40)
       saveFarm(f)
@@ -2528,7 +2561,7 @@ export function useRpg() {
   useEffect(() => {
     const run = () => {
       const st = useStore.getState()
-      if ((st.session && !st.pulled) || !v.txns.length) return
+      if ((st.session && !st.pulled) || !gameOn) return
       const f = F(), seen = new Set((f.raids || []).map((r) => r.id)), nowIso = new Date().toISOString().slice(0, 16)
       const due = [addDaysISO(todayISO(), -1), todayISO()].flatMap((d) => raidsOf(d, st.session?.user?.id || '')).filter((r) => !seen.has(r.id) && new Date(r.at).toISOString().slice(0, 16) <= nowIso)
       if (!due.length) return
@@ -2542,16 +2575,16 @@ export function useRpg() {
       saveFarm(nf)
     }
     run(); const id = setInterval(run, 10 * 60e3); return () => clearInterval(id)
-  }, [v.txns.length > 0, rpg.level]) // eslint-disable-line
+  }, [gameOn, rpg.level]) // eslint-disable-line
 
   // growth album: this month's picture of you, refreshed once a day (the last one of a month stays as its page)
   useEffect(() => {
     const st = useStore.getState()
-    if ((st.session && !st.pulled) || !v.txns.length) return
+    if ((st.session && !st.pulled) || !gameOn) return
     const d = fresh(), mkNow = monthKey(todayISO()), cur = (d.album || {})[mkNow]
     if (cur && cur.day === todayISO()) return
     put('rpg', { ...d, id: 'rpg', album: { ...(d.album || {}), [mkNow]: { day: todayISO(), ...albumSnap(rpg, v.summary) } } })
-  }, [todayISO(), rpg.level, v.txns.length > 0]) // eslint-disable-line
+  }, [todayISO(), rpg.level, gameOn]) // eslint-disable-line
 
   // keep milestones (achievements, party joins, level-ups, realms) so they show in the adventure log
   useEffect(() => {
@@ -2589,7 +2622,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Turn, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Rest, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

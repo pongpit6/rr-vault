@@ -63,7 +63,8 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
     const done = Object.keys(ms.answers).length, meterNow = 1 + ms.events.filter((e) => ms.answers[e.k] && GB.serves(ms.sub, e.hazard, ms.answers[e.k].opt, true)).length
     return <div key={ms.id} className={`px-inner p-2 text-[12px] space-y-1 ${sel === ms.id ? 'ring-2 ring-amber-400' : ''}`} data-testid={`gb-ms-${ms.id}`}>
       <div className="flex items-center gap-1"><b className="text-[14px]">{S.icon} {S.th}</b><span>· {GB.ENVS[ms.env].th} · {GB.PLAN_TH[ms.plan]}{ms.training ? ' · 🎓 ฝึก (ไม่มีของรางวัล)' : ''}</span></div>
-      <div>🎯 {S.goal} · เป้าหมาย {Math.min(3, ms.events.length ? meterNow : 2)}/2 {ms.events.length ? '' : '(งานสั้น ผ่านอัตโนมัติ)'}</div>
+      <div>🎯 {S.goal} · เป้าหมาย {Math.min(3, ms.events.length ? meterNow : 2)}/2 {ms.events.length ? (meterNow >= 2 ? '✓ ถึงเป้าแล้ว' : '· ยังไม่ผ่านเป้า') : '(งานสั้น ผ่านอัตโนมัติ)'}</div>
+      {!back && !ms.training && <div className="text-[11px] text-slate-600" data-testid={`gb-odds-${ms.id}`}>{(ms.events.length ? meterNow >= 2 : true) ? `โอกาสสำเร็จตอนนี้ ~${Math.round((1 - GB.resultOf(ms).fail) * 100)}% (ถ้าตอบที่เหลือแบบระวัง)` : `ยังไม่ผ่านเป้า: ต้องได้อีก ${2 - meterNow} จากการตอบเหตุการณ์ (${S.goal})`}</div>}
       <div>{back ? '✅ กลับถึงกิลด์แล้ว' : `⏳ ถึง ${bkkWhen(end)} (${leftText(end, now)})`}{ms.kits.length ? ` · อุปกรณ์ ${ms.kits.map((k) => GB.KITS[k].icon).join('')}` : ''}{ms.cargo ? ` · สินค้า ${itemName(ms.cargo.k)} ×${ms.cargo.n}` : ''}</div>
       {ev && <div className="rounded border-2 border-amber-500 bg-amber-50 p-1.5 space-y-1" data-testid="gb-event"><b className="text-[13px]">{GB.HAZARDS[ev.hazard].icon} {GB.EVENT_TXT[ev.hazard][ms.env]}</b><div className="text-[11px]">ตอบก่อน {bkkWhen(GB.eventWindow(ms, ev.k)[1])} ไม่ตอบ = ระวัง (ค่าเริ่มต้น)</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">{GB.optionsOf(ms, ev.k, now).map((o) => <button key={o.opt} type="button" className="px-btn !flex-col !gap-0 min-h-[52px]" onClick={() => rpg.boardV3Answer(ms.id, ev.k, o.opt)} data-testid={`gb-opt-${o.opt}`}><b className="text-[13px]">{OPT_TH[o.opt]}{o.kit ? ` ${GB.KITS[o.kit].icon}` : ''}</b><span className="text-[10px]">{fx2(o.fx)}{o.serves ? ' · 🎯 ตรงเป้า' : ''}</span></button>)}</div></div>}
@@ -98,7 +99,7 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
       shortcuts={[['1–5', 'เลือกช่อง'], ['Enter', 'ส่งภารกิจ (ในหน้าสรุป)']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
       overlay={res && <ResultSheet outcome={res.ok ? 'win' : 'fail'} title={res.ok ? `${GB.SUBTYPES[res.ms.sub].th} สำเร็จ` : !res.goalOk ? 'ไม่ถึงเป้าของสัญญา' : 'การเดินทางล้มเหลว'}
-        why={[`เป้าหมาย ${res.meter}/2 · โอกาสพลาดรวม ${Math.round(res.fail * 100)}%`, `ของ ×${res.m.toFixed(2)} · ดวง ×${res.luck.toFixed(2)}`]}
+        why={[res.goalOk ? '✓ ถึงเป้าของสัญญา' : `✗ ไม่ถึงเป้า (${res.meter}/2) · ไม่เลื่อนเวลากลับ`, res.failRoll ? `✗ สุ่มพลาด (โอกาส ${Math.round(res.fail * 100)}%) · กลับช้า 1 วัน` : `✓ ไม่สุ่มพลาด (โอกาสพลาด ${Math.round(res.fail * 100)}%)`, `ของ ×${res.m.toFixed(2)} · ดวง ×${res.luck.toFixed(2)}`]}
         reward={[...Object.entries(res.items).map(([k, v]) => `📦 ${itemName(k)} +${v}`), ...(res.fiat ? [`💰 ขายได้ ${res.fiat}`] : []), ...(res.returned ? [`↩️ สินค้าคืน ${res.returned}`] : []), `🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดาน ${res.over})` : ''}`]}
         progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'gb-ok' }]} />} />)
 }

@@ -34,7 +34,9 @@ export const SCENARIOS = {
   collector: { th: 'งานนักสะสม', icon: '🏺', what: 'ถ้วยรางวัลอีลิตและบอสเป็นที่ต้องการ' },
   quiet: { th: 'ตลาดเงียบ', icon: '🌙', what: 'ราคาพรีเมียมขายออกยากขึ้น −10%' },
 }
-export const MODES = { quick: { th: 'ขายเร็ว', f: 0.95, fill: [1, 1, 1] }, fair: { th: 'ราคายุติธรรม', f: 1.05, fill: [1, 0.85, 0.65] }, premium: { th: 'ราคาพรีเมียม', f: 1.15, fill: [0.85, 0.6, 0.35] } }
+export const MODES = { quick: { th: 'ขายเร็ว', f: 0.95, pct: 95, fill: [1, 1, 1] }, fair: { th: 'ราคายุติธรรม', f: 1.05, pct: 105, fill: [1, 0.85, 0.65] }, premium: { th: 'ราคาพรีเมียม', f: 1.15, pct: 115, fill: [0.85, 0.6, 0.35] } }
+/** V2: price per unit with an integer rate (95/105/115 per 100); B may carry decimals, so scale before dividing */
+export const unitPrice = (B, pct) => Math.max(1, Math.floor((Math.round(B * 100) * pct) / 10000))
 
 /** the day's market: scenario, demand per tag, shop fill bonus, the 3 buyers and the tag each wants */
 export function marketOf(day) {
@@ -88,7 +90,7 @@ export function act(d0, action, ask = d0.ask, tr = {}) {
 /** what an accepted deal actually pays under the weekly premium cap and the 1.15× per-sale cap */
 export function capPayout(proposed, baseTotal, premiumPaidWeek = 0) {
   if (proposed <= baseTotal) return { pay: proposed, premium: 0, cut: 0 }
-  const extra = Math.max(0, PREMIUM_WEEK - premiumPaidWeek), pay = Math.min(proposed, baseTotal + extra, Math.floor(baseTotal * 1.15))
+  const extra = Math.max(0, PREMIUM_WEEK - premiumPaidWeek), pay = Math.min(proposed, baseTotal + extra, Math.floor((baseTotal * 115) / 100)) // V2: integer rate, never 114 from float error
   return { pay, premium: pay - baseTotal, cut: proposed - pay }
 }
 /** assistant (rank 3): a price inside the public range that the buyer is likely to take */
@@ -103,13 +105,13 @@ export function shopSettle(day, market, slots) {
     if (s.mode !== 'quick') fill += -0.1 + 0.2 * U(`${day}:${i}:${s.tag}`)
     fill = clamp(fill, 0, 1)
     const sold = s.mode === 'quick' ? s.qty : Math.min(s.qty, Math.max(0, Math.floor(s.qty * fill)))
-    const unit = Math.max(1, Math.floor(s.B * M.f))
+    const unit = unitPrice(s.B, M.pct)
     return { ...s, sold, returned: s.qty - sold, unit, proposed: unit * sold, base: Math.floor(s.B * sold) }
   })
 }
 /** preview without the hidden jitter: min/max sold per slot */
 export function shopPreview(market, s) {
   const M = MODES[s.mode], lvl = levelOfDemand(market.demand[s.tag]), f0 = M.fill[lvl] + market.fillBonus + (s.mode === 'premium' ? market.premiumFill : 0)
-  if (s.mode === 'quick') return { lo: s.qty, hi: s.qty, unit: Math.max(1, Math.floor(s.B * M.f)) }
-  return { lo: Math.min(s.qty, Math.floor(s.qty * clamp(f0 - 0.1, 0, 1))), hi: Math.min(s.qty, Math.floor(s.qty * clamp(f0 + 0.1, 0, 1))), unit: Math.max(1, Math.floor(s.B * M.f)) }
+  if (s.mode === 'quick') return { lo: s.qty, hi: s.qty, unit: unitPrice(s.B, M.pct) }
+  return { lo: Math.min(s.qty, Math.floor(s.qty * clamp(f0 - 0.1, 0, 1))), hi: Math.min(s.qty, Math.floor(s.qty * clamp(f0 + 0.1, 0, 1))), unit: unitPrice(s.B, M.pct) }
 }
