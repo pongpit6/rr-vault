@@ -275,3 +275,21 @@ export function rewardOf(st) {
   const medal = st.wins === 4 ? 'gold' : st.credits >= 3 ? 'silver' : st.credits >= 2 ? 'bronze' : null
   return { medal, tickets: [1, 2, 3, 5, 7][c], mats: 2 + c }
 }
+
+/**
+ * V2 review (spec ch. 05): the turn of match k where the player lost the most net HP (ties: the first), with the state
+ * just before it and the NPC's move that turn, so the player can try other moves on a copy. Nothing is saved.
+ */
+export function worstTurn(run, actions, k) {
+  let ms = newMatch(run, k), worst = null
+  for (const x of actions.filter((y) => y.k === k)) {
+    if (ms.over) break
+    const b = npcMove(run, ms).m, nx = resolveTurn(run, ms, x.m, b); if (!nx) break
+    const net = (ms.me.hp - nx.me.hp) - (ms.npc.hp - nx.npc.hp)
+    if (!worst || net > worst.net) worst = { t: ms.turn, net, before: ms, npc: b, mine: x.m, after: nx }
+    ms = nx
+  }
+  return worst
+}
+/** try one move against the recorded NPC move from the saved "before" state (practice only) */
+export function tryInstead(run, w, a) { const nx = resolveTurn(run, w.before, a, w.npc); return nx && { me: w.before.me.hp - nx.me.hp, npc: w.before.npc.hp - nx.npc.hp, net: (w.before.me.hp - nx.me.hp) - (w.before.npc.hp - nx.npc.hp) } }

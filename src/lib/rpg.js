@@ -2198,8 +2198,12 @@ export function useRpg() {
     const runs = { ...(ACT(f).runs || {}) }; delete runs.tourney
     const champ = rw.medal === 'gold' ? (f.champ || 0) + 1 : f.champ
     const log = [...(f.campLog || []), { kind: 'tourney', period: tn.period, at: Date.now(), medal: rw.medal, tickets: t.added, v: 3 }].slice(-30)
-    saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, ...(champ != null ? { champ } : {}), act: { ...ACT(f), runs } }); sfx(rw.medal ? 'levelup' : 'coin')
-    return { ...rw, added: t.added, over: t.over, mat: k, st }
+    // V2: a bracket flag on the first gold of that bracket; repeats only update the final's best HP left (no power)
+    const pr = actProg(ACT(f), 'tourney'), br = tn.run.bracket, fin = st.matches[3], gold = rw.medal === 'gold'
+    const flag = gold && !pr.flags?.[br] ? br : null, bestHp = gold && fin ? Math.max(pr.finalHp?.[br] || 0, fin.me.hp) : null
+    const prog = { ...pr, ...(flag ? { flags: { ...(pr.flags || {}), [br]: 1 } } : {}), ...(bestHp != null ? { finalHp: { ...(pr.finalHp || {}), [br]: bestHp } } : {}) }
+    saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, ...(champ != null ? { champ } : {}), act: { ...ACT(f), runs, progress: { ...(ACT(f).progress || {}), tourney: prog } } }); sfx(rw.medal ? 'levelup' : 'coin')
+    return { ...rw, added: t.added, over: t.over, pending: t.pending, mat: k, st, flag, bestHp }
   }
   /* ---- Treasure Expedition V3 (activities/trail.js): 5 days × AP, one map × objective a week, replayed from actions ---- */
   const XP_ = (f) => ACT(f).runs?.trail || null

@@ -21,6 +21,14 @@ const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit
 const NPC_FX = { darkknight: 'brightness(.55) saturate(.6)', wanderer: 'sepia(.4)', assassin: 'hue-rotate(200deg)' }
 const Pips = ({ n, max, on, label }) => <span className="inline-flex items-center gap-0.5" aria-label={`${label} ${n}/${max}`}>{Array.from({ length: max }, (_, i) => <i key={i} className={`w-2 h-2 rounded-sm border border-slate-900 ${i < n ? on : 'bg-slate-600/60'}`} />)}</span>
 
+/** V2 review: the turn that cost the most, and what each other move would have done against the same NPC move */
+function reviewLines(run, tn, ms) {
+  if (!tn || !ms) return []
+  const k = tn.actions.length ? Math.max(...tn.actions.map((a) => a.k)) : 0, w = TV.worstTurn(run, tn.actions, k)
+  if (!w || w.net <= 0) return []
+  const alts = TV.playerOf(run.tr, run.style).moves.filter((m) => m !== w.mine).map((m) => [m, TV.tryInstead(run, w, m)]).filter(([, r]) => r).sort((a, b) => a[1].net - b[1].net).slice(0, 3)
+  return [`🔁 ทบทวน: เทิร์น ${w.t + 1} เสียสุทธิ ${w.net} HP (คุณ ${TV.MOVES[w.mine].th} · คู่แข่ง ${TV.MOVES[w.npc].th})`, ...alts.map(([m, r]) => `· ถ้าใช้ ${TV.MOVES[m].th}: เสียสุทธิ ${r.net} (${r.net < w.net ? 'ดีกว่า' : 'ไม่ดีกว่า'})`)]
+}
 export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นาเมนต์' }) {
   const f = rpg.farm || {}, tn = f.act?.runs?.tourney || null, wk = weekKey()
   const prog = progOf(f.act || {}, 'tourney'), wkp = f.act?.week?.tourney?.wk === wk ? f.act.week.tourney : { xp: 0, tk: 0 }
@@ -137,5 +145,5 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
       overlay={res && (res.claim ? <ResultSheet outcome={res.claim.medal ? 'win' : 'fail'} medal={res.claim.medal} title={res.claim.medal ? `ทัวร์นาเมนต์ · ${MEDAL_TH[res.claim.medal]}` : 'ตกรอบ'} why={[`ชนะ ${res.claim.st.wins} · เสมอ ${res.claim.st.draws} · แต้ม ${res.claim.st.credits}`, 'แชมป์ = ชนะครบ 4 · เงิน ≥3 แต้ม · ทองแดง ≥2 แต้ม']} reward={[`🎟️ ตั๋ว +${res.claim.added}${res.claim.over ? ` (เกินเพดานสัปดาห์ ${res.claim.over})` : ''}`, `📦 วัสดุ +${res.claim.mats}`]} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />
         : <ResultSheet outcome={resM.result === 'win' ? 'win' : resM.result === 'draw' ? 'partial' : 'fail'} title={resM.result === 'win' ? `ชนะ ${TV.NPCS[resM.npcId].th}!` : resM.result === 'draw' ? 'เสมอ · ผ่านเข้ารอบ (ครึ่งแต้ม)' : `แพ้ ${TV.NPCS[resM.npcId].th}`}
           why={[`HP ${resM.me.hp} : ${resM.npc.hp} · ดาเมจที่ทำ ${resM.me.dealt} : ${resM.npc.dealt}`, resM.how === 'ko' ? 'น็อกเอาต์' : resM.how === 'sd' ? 'ตัดสินในเทิร์นต่อเวลา' : 'ครบ 7 เทิร์น ตัดสินตาม HP/ดาเมจ/สมาธิ/ST']}
-          reward={['รางวัลจ่ายตอนจบศึก']} progress={res.xp != null ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />)} />)
+          reward={['รางวัลจ่ายตอนจบศึก', ...reviewLines(run, tn, resM)]} progress={res.xp != null ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />)} />)
 }

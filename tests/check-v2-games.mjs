@@ -103,6 +103,19 @@ try {
     const R = { gold: 3, silver: 2, bronze: 1 }; let best = 0, paid = 0; for (const m of ['bronze', 'gold', 'silver']) { if (R[m] > best) { paid += R[m] - best; best = R[m] } }
     ok(paid === 3, 'bronze→gold→silver pays 1+2+0')
   }
+  /* ---------- 05 tourney ---------- */
+  {
+    const TV = await L('/src/lib/activities/tourney.js'), PG = await L('/src/lib/activities/progress.js')
+    const rw = (wins, draws) => TV.rewardOf({ wins, draws, credits: wins + 0.5 * draws })
+    const a = rw(3, 1); ok(a.medal === 'silver' && a.tickets === 5 && a.mats === 5, `A01: 3 wins 1 draw = 3.5 → silver, 5 tickets, 5 mats`)
+    const b = rw(2, 1); ok(b.medal === 'bronze' && b.tickets === 3 && b.mats === 4, '2 wins 1 draw = 2.5 → bronze, 3 tickets, 4 mats')
+    ok(rw(4, 0).medal === 'gold' && rw(4, 0).tickets === 7, '4 wins: gold, 7 tickets')
+    ok(PG.PAY.tourney && PG.PAY.tourney.xp === 45 && PG.PAY.tourney.tk === 9 && PG.PAY.tourney.capXp === 160 && PG.PAY.tourney.capTk === 27, 'pay 45/9 per win, cap 160/27 (so win 4 gives 25/0)')
+    const run = TV.newTourney({ week: '2026-12-21', bracket: 'beginner', style: 'offensive' })
+    const P = TV.playerOf(run.tr, run.style), acts = []; let ms = TV.newMatch(run, 0)
+    for (let i = 0; i < 7 && !ms.over; i++) { const m = P.moves.find((x) => TV.resolveTurn(run, ms, x, TV.npcMove(run, ms).m)); acts.push({ k: 0, m }); ms = TV.resolveTurn(run, ms, m, TV.npcMove(run, ms).m) }
+    const w = TV.worstTurn(run, acts, 0); ok(!w || (w.before && w.npc && TV.tryInstead(run, w, P.moves[0])), 'worst-turn review replays on a copy')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
