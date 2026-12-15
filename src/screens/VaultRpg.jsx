@@ -636,6 +636,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
                     <div className="flex-1 min-w-0">
                       <div className={`text-sm ${q.done ? 'text-emerald-700' : ''}`}><EmoText text={q.name} size={14} /></div>
                       {q.hint && <div className="text-[10px] text-slate-400">{q.hint}</div>}
+                      {q.review && <button type="button" onClick={() => rpg.reviewToday?.()} className="px-tab mt-0.5 min-h-[32px] !text-[11px]" data-testid="review-today">📝 ทบทวนวันนี้</button>}
                       <div className="flex items-center gap-2 mt-1">
                         <div className="px-xp flex-1 !h-1.5"><div style={{ width: `${Math.min(100, (q.progress / q.goal) * 100)}%` }} /></div>
                         <span className="text-[10px] text-slate-500 num shrink-0">{q.money ? (privacyOn() ? '••/••' : `${compact(q.progress)}/${compact(q.goal)}`) : `${q.progress}${q.unit || ''}/${q.goal}${q.unit || ''}`}</span>
