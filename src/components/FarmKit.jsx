@@ -11,6 +11,7 @@ import { Portrait } from './RpgBits'
 import { SHEETS } from '../lib/spriteSheets'
 import FarmScene from './FarmScene'
 import CardAlbum, { PityBar } from './CardAlbum'
+import * as HA from '../lib/huntAdvice'
 import HuntFull from './HuntFull'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct, pityNeed } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
@@ -107,6 +108,20 @@ function PityNote({ rpg }) {
       <div className="flex flex-wrap gap-1 mt-1">{list.map((c, i) => <span key={i} className={`px-inner px-1.5 py-0.5 text-[11px] flex items-center gap-1 ${c.glow ? 'text-fuchsia-700' : 'text-indigo-700'}`}><Emo k={c.glow ? 'em_cardglow' : 'em_card'} size={14} />{MON_BY_ID[c.id]?.name}{c.glow ? ' (เรืองแสง)' : ''}{c.res === 'new' ? ' · ใหม่' : c.res === 'up' ? ' · ขั้น +1' : ''}</span>)}</div>
     </section>
   )
+}
+
+/** V2 hunt goal: a suggested map for a goal; the pin changes only when the player confirms */
+function HuntGoal({ rpg, fx }) {
+  const [goal, setGoal] = useState(null), [want, setWant] = useState('')
+  const open = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok)
+  const storyMap = (open.find((m) => !(rpg.farm.bossKills?.[m.id] > 0)) || open.at(-1))?.id
+  const a = goal && HA.advise(goal, { maps: open, power: rpg.power, fx, pinned: rpg.farm.map, wantItem: want, storyMap })
+  const mats = [...new Set(open.flatMap((m) => m.mats || []))]
+  return <div className="mb-2 space-y-1" data-testid="hunt-goal">
+    <div className="flex gap-1 flex-wrap text-[12px]"><span className="self-center">เป้าหมาย:</span>{Object.entries(HA.GOALS).map(([k, g]) => <button key={k} type="button" className={`px-tab min-h-[36px] ${goal === k ? 'on' : ''}`} onClick={() => setGoal(goal === k ? null : k)} data-testid={`hunt-goal-${k}`}>{g.icon} {g.th}</button>)}</div>
+    {goal === 'item' && <select value={want} onChange={(e) => setWant(e.target.value)} className="border border-slate-900 text-[12px] min-h-[36px]" data-testid="hunt-goal-item"><option value="">เลือกของที่ต้องการ</option>{mats.map((k) => <option key={k} value={k}>{itemName(k)}</option>)}</select>}
+    {a && <div className={`px-inner p-2 text-[12px] ${a.risky ? 'bg-amber-50' : 'bg-emerald-50'}`} data-testid="hunt-goal-pick">{a.pick ? <><b>แนะนำ: {a.pick.map.name}</b> · {a.reason}{a.pick.map.id !== rpg.farm.map && <button type="button" className="px-btn !py-0.5 !px-2 text-[11px] ml-1" onClick={() => rpg.setFarm({ map: a.pick.map.id, mapMode: 'pick' })} data-testid="hunt-goal-apply">ปักหมุดด่านนี้</button>}{a.keep && <span className="ml-1 text-emerald-700">✓ ใช้หมุดเดิม</span>}</> : a.reason}<div className="text-[10px] text-slate-500 mt-0.5">ค่าคาดหมายจากโอกาสชนะและ EXP ต่อตัวในด่าน ไม่ใช่ผลสุ่มจริง</div></div>}
+  </div>
 }
 
 /** what the party did while you were away */
@@ -219,6 +234,7 @@ export function Hunt({ rpg }) {
           {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
         </div>
         <div className="text-[11px] text-slate-500 mb-2">{MAP_MODES.find((m) => m.id === mode).text}{mode === 'pick' ? ' · แตะแผนที่เพื่อปักหมุด' : ` · ตอนนี้: ${maps.map((m) => m.name).join(', ')}`}</div>
+        <HuntGoal rpg={rpg} fx={fx} />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {MAPS.map((m) => {
             const u = mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier })

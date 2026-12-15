@@ -178,6 +178,15 @@ try {
     let L1 = LG.addResult(LG.emptyLeague('w'), 'win', '2026-12-21', 'm1'); L1 = LG.addResult(L1, 'win', '2026-12-21', 'm1'); ok(L1.n === 1 && L1.pts === 3, 'one result per match id')
     ok(/อีก 1 นัดได้ 20 COIN/.test(LG.stakesOf({ ...LG.emptyLeague('w'), n: 2 }).line), 'at 2 matches: one more gives 20 COIN')
   }
+  /* ---------- 12 hunt advice ---------- */
+  {
+    const HA = await L('/src/lib/huntAdvice.js'), D = await L('/src/lib/farmData.js')
+    const maps = D.MAPS.slice(0, 4)
+    const hi = HA.advise('level', { maps, power: 500, fx: {} }); ok(hi.pick && hi.pick.win >= 0.7, `strong party: a ≥70% map (${hi.pick?.map.id})`)
+    const lo = HA.advise('level', { maps, power: 1, fx: {} }); ok(lo.pick && lo.risky, 'weak party: best map flagged as risky')
+    const keep = HA.advise('level', { maps, power: 500, fx: {}, pinned: hi.pick.map.id }); ok(keep.pick.map.id === hi.pick.map.id, 'the pin stays when it is already best')
+    const it = HA.advise('item', { maps, power: 500, fx: {}, wantItem: 'nothing' }); ok(!it.pick && /ยังไม่มีด่าน/.test(it.reason), 'item no map drops it: says so')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
