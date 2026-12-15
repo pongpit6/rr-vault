@@ -49,7 +49,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   const fc = phase === 'plan' || phase === 'mid' ? SV.forecastOf(run, w) : null
   const shownSub = anim?.sub || (phase === 'wait' || phase === 'over' ? st.subs.at(-1) : null)
   const tmpState = phase === 'plan' ? { ...st, used: 0, builds: 0, temp: { kind: [null, null, null], trap: [0, 0, 0], tower: [0, 0, 0], medic: [0, 0, 0], reinforce: [0, 0, 0], shadowDef: [0, 0, 0], shadowCut: [0, 0, 0] } } : st
-  const draftState = useMemo(() => { let x = { ...tmpState, walls: [...(tmpState.walls || [0, 0, 0])], temp: tmpState.temp ? { ...tmpState.temp, kind: [...tmpState.temp.kind] } : null }; for (const b of builds) { x = { ...x, used: x.used + SV.BUILD[b.b].cost, builds: x.builds + 1 }; if (b.b === 'wall') x.walls = x.walls.map((v, i) => (i === b.lane ? v + 1 : v)); else x.temp = { ...x.temp, kind: x.temp.kind.map((k, i) => (i === b.lane ? b.b : k)) } } return x }, [tmpState, builds])
+  const draftState = useMemo(() => { let x = { ...tmpState, walls: [...(tmpState.walls || [0, 0, 0])], temp: tmpState.temp ? { ...tmpState.temp, kind: [...tmpState.temp.kind] } : null }; for (const b of builds) { x = { ...x, used: x.used + SV.costOf(run, b.b), builds: x.builds + 1 }; if (b.b === 'wall') x.walls = x.walls.map((v, i) => (i === b.lane ? v + 1 : v)); else x.temp = { ...x.temp, kind: x.temp.kind.map((k, i) => (i === b.lane ? b.b : k)) } } return x }, [tmpState, builds])
   const supplyLeft = phase === 'plan' || phase === 'mid' ? P.supply - draftState.used : 0
 
   function applyRepos(pl, list) { let p = { ...pl }; for (const e of list) if (e.id === 'reposition') { const from = p[e.unit], who = SV.UNITS.find((u) => p[u] === e.to); p = { ...p, [e.unit]: e.to, ...(who ? { [who]: from } : {}) } } return p }
@@ -143,7 +143,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
     <div className="space-y-1" data-testid="sg-builds"><b className="text-[13px]">สิ่งก่อสร้าง (เลือกแล้วแตะเลน)</b>
       <div className="grid grid-cols-2 gap-1">{Object.entries(SV.BUILD).map(([k, B]) => { const why = [0, 1, 2].every((l) => SV.buildWhy(run, draftState, k, l)) ? SV.buildWhy(run, draftState, k, 0) : ''
         return <button key={k} type="button" disabled={!!why} onClick={() => setTool(tool === k ? null : k)} data-testid={`sg-build-${k}`} title={why || undefined} className={`px-btn !flex-col !gap-0 min-h-[52px] ${tool === k ? 'ring-2 ring-amber-500' : ''}`}>
-          <span className="text-[13px] font-bold"><EmoText text={B.icon} size={14} /> {B.th} · {B.cost}📦</span><span className="text-[10px] leading-tight">{why || B.what(P)}</span></button> })}</div>
+          <span className="text-[13px] font-bold"><EmoText text={B.icon} size={14} /> {B.th} · {SV.costOf(run, k)}📦</span><span className="text-[10px] leading-tight">{why || `${B.what(P)}${phase === 'mid' && k !== 'wall' ? ' · ใช้ได้อีกระลอกเดียววันนี้' : ''}`}</span></button> })}</div>
       {builds.length > 0 && <div className="flex flex-wrap gap-1 text-[12px]">{builds.map((b, i) => <button key={i} type="button" className="px-tab min-h-[36px] !text-[12px]" onClick={() => setBuilds(builds.filter((_, j) => j !== i))}>{SV.BUILD[b.b].icon} {SV.LANES[b.lane]} ✕</button>)}</div>}
     </div>)
   const emBox = phase === 'mid' && (
@@ -163,10 +163,19 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
     <div className="text-[13px]">{v1 ? 'มีล้อมเมืองแบบเดิมค้างอยู่ ทำให้จบก่อน' : usedWeek ? 'สัปดาห์นี้ป้องกันเมืองไปแล้ว ศึกใหม่มาวันจันทร์' : 'ศึก 3 วัน วันละ 2 คลื่น วางทีมก่อนคลื่นแรก ใช้คำสั่งฉุกเฉินก่อนคลื่นที่สอง'}</div>
     <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="ระดับความยาก">{Object.entries(SV.DIFF).map(([k, D]) => <button key={k} type="button" role="radio" aria-checked={diff === k} className={`px-tab justify-center min-h-[44px] ${diff === k ? 'on' : ''}`} onClick={() => setDiff(k)} data-testid={`sg-diff-${k}`}>{D.th}</button>)}</div>
     <div className="text-[12px] text-slate-600">ยาก: ศัตรู +1 ทุกกลุ่ม · เชี่ยวชาญ: +1 และเสบียง −1 · ล็อกตอนเริ่ม รางวัลเท่ากันทุกระดับ</div></div>
+  // V2: day 2 opens with last night's loss and the weakest lane; day 3 shows the HP needed to keep gold
+  const brief = sg && !st.over && st.day > 0 && phase === 'plan' && (() => {
+    const prev = st.subs.filter((x) => x.day === st.day - 1), lost = prev.reduce((a, x) => a + x.lost, 0)
+    const byLane = [0, 1, 2].map((l) => ({ l, leak: prev.reduce((a, x) => a + x.lanes[l].leak, 0), gap: Math.min(...prev.map((x) => x.lanes[l].def - x.lanes[l].threat)) }))
+    const weak = lost > 0 ? byLane.reduce((a, b) => (b.leak > a.leak ? b : a)) : byLane.reduce((a, b) => (b.gap < a.gap ? b : a))
+    const laneTh = ['บน', 'กลาง', 'ล่าง'][weak.l]
+    return <div className="px-inner p-2 text-[13px] bg-amber-50" data-testid="sg-brief"><b>เมื่อคืนเสีย {lost} HP</b> • จุดที่อ่อนที่สุด: เลน{laneTh} {lost > 0 ? `(รั่ว ${weak.leak})` : `(ส่วนต่างป้องกัน ${weak.gap >= 0 ? '+' : ''}${weak.gap})`}
+      {st.day === SV.DAYS - 1 && <div className="text-[12px] mt-0.5" data-testid="sg-gold-line">วันสุดท้าย: รักษาเหรียญทองต้องเหลือ HP ≥ {Math.ceil(0.8 * st.max)} (ตอนนี้ {st.town})</div>}</div>
+  })()
   const panel = (
     <div className="space-y-2 text-[14px]">
       <div className="px-inner p-2" data-testid="sg-camp"><b className="text-[15px]">🏰 {C.th}</b> <span className="text-[12px]">· {SV.DIFF[run.diff].th}</span><div className="text-[12px] text-slate-700">{C.what}</div></div>
-      {startBox}{fcBox}
+      {startBox}{brief}{fcBox}
       {sel && <div className="text-[12px] font-bold text-amber-800">เลือก {SV.UNIT_TH[sel]} แล้ว · แตะช่องในเลนเพื่อวาง</div>}
       {buildPalette}{emBox}
       {phase === 'wait' && <div className="px-inner p-2 text-[13px]" data-testid="sg-wait">วันนี้รับครบ 2 คลื่นแล้ว เมืองเหลือ {st.town}/{st.max} · กำแพงคงอยู่ พรุ่งนี้จัดทีมใหม่ได้ฟรี</div>}
@@ -178,7 +187,8 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
     : phase === 'mid' ? <ActBtn primary size="lg" onClick={start2} kbd="Enter" testid="sg-go2">⚔️ รับคลื่นที่ 2{pv ? ` (คาดเสีย ${pv.reduce((a, x) => a + x.leak, 0)})` : ''}</ActBtn>
     : phase === 'over' ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="sg-claim">🏅 สรุปศึกและรับรางวัล</ActBtn> : null
   const tree = <UpgradeTree game="siege" prog={prog} week={wkp} activeRun={!!sg} onUpgrade={(t) => rpg.actUpgradeTrack('siege', t)} />
-  const book = <div className="space-y-2" data-testid="sg-book"><b>ธงเมือง 12 ศึก (เหรียญดีที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{SV.CAMPAIGNS.map((c) => { const b = prog.best?.[c.id] || 0; return <div key={c.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{c.th}</b><span className="block">{['ยังไม่เคยเจอ', '🥉', '🥈', '🥇'][b]}</span></div> })}</div>
+  const book = <div className="space-y-2" data-testid="sg-book"><b>ธงเมือง 12 ศึก (เหรียญดีที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{SV.CAMPAIGNS.map((c) => { const b = prog.best?.[c.id] || 0; return <div key={c.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{c.th}</b><span className="block">{['ยังไม่เคยเจอ', '🥉', '🥈', '🥇'][b]}</span><span className="block text-[13px]" data-testid={`sg-flags-${c.id}`}>{Object.entries(SV.FLAGS).map(([fk, F]) => <span key={fk} title={`${F.th}: ${F.how}`} style={{ opacity: prog.flags?.[c.id]?.includes(fk) ? 1 : 0.2 }}>{F.icon}</span>)}</span></div> })}</div>
+    <b>ธงสะสม (ภาพเท่านั้น ได้ครั้งเดียวต่อศึก ต้องเล่นเองครบ 6 ระลอก)</b><div className="text-[12px] space-y-0.5">{Object.values(SV.FLAGS).map((F) => <div key={F.th}><EmoText text={F.icon} size={13} /> <b>{F.th}</b> — {F.how}</div>)}</div>
     <b>ความชำนาญหน่วย</b><div className="text-[12px]">{SV.UNITS.map((u) => `${SV.UNIT_TH[u]} ${prog.masteryByContent?.[u] || 0} ศึก`).join(' · ')} · ขั้น 1 ที่ 3 ศึก, ขั้น 3 ที่ 10 ศึก</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>ศึก 3 วัน วันละ 2 คลื่น เลือดเมืองต่อเนื่องทั้งศึก</li><li>วาง 4 คนลง 6 ช่อง (เลนละหน้า/หลัง) แต่ละเลนแสดง ภัย / กัน / รั่ว ก่อนยืนยันเสมอ</li><li>เสบียงต่อวันใช้สร้างกำแพง (ถาวร) กับดัก หอธนู หรือเต็นท์พยาบาล (หมดวัน) สร้างได้ 2 ครั้งต่อวัน</li><li>หลังคลื่นแรกใช้คำสั่งฉุกเฉิน 1 อย่าง (ย้ายตำแหน่ง เสริมกำลัง ซ่อมกำแพง หรือทหารเงา)</li><li>วันที่ไม่ได้เข้ามา ทีมจะยืนตำแหน่งพื้นฐานเอง · เหรียญตามเลือดเมืองที่เหลือ: ทอง ≥80% เงิน ≥50%</li></ol></div>
   return (
@@ -187,7 +197,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
       shortcuts={[['1–4', 'เลือกหน่วย'], ['ลูกศร', 'เลือกช่อง'], ['Enter', 'วาง / เริ่มคลื่น'], ['B', 'สิ่งก่อสร้าง'], ['E', 'ฉุกเฉิน'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
       overlay={res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ป้องกันเมืองสำเร็จ · ${MEDAL_TH[res.medal]}` : 'เมืองแตก'}
-        why={[`🏰 เลือดเมือง ${res.st.town}/${res.st.max} (${Math.round((res.st.town / res.st.max) * 100)}%)`, `🌊 รับ ${res.st.subs.length}/6 คลื่น · เสียรวม ${res.st.subs.reduce((a, x) => a + x.lost, 0)}`, 'ทอง ≥80% · เงิน ≥50% · ทองแดง เมืองยังอยู่']}
-        reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`]}
+        why={[`🏰 เลือดเมือง ${res.st.town}/${res.st.max} (${Math.round((res.st.town / res.st.max) * 100)}%)`, `🌊 รับ ${res.st.subs.length}/6 คลื่น · เสียรวม ${res.st.subs.reduce((a, x) => a + x.lost, 0)}`, `ทอง ≥${Math.ceil(0.8 * res.st.max)} HP · เงิน ≥${Math.ceil(0.5 * res.st.max)} · ทองแดง เมืองยังอยู่`]}
+        reward={[`🎟️ ตั๋ว +${res.added}${res.pending ? ` · ค้างรับ ${res.pending} (เข้าสัปดาห์หน้า)` : ''}`, `📦 วัสดุ +${res.mats}`, ...(res.flags || []).map((x) => `${SV.FLAGS[x].icon} ธงใหม่: ${SV.FLAGS[x].th}`)]}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'sg-ok' }]} />} />)
 }

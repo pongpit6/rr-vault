@@ -2123,11 +2123,12 @@ export function useRpg() {
     const pr = g.act.progress.siege, mc = { ...(pr.masteryByContent || {}) }
     if (played) { for (const u of SV.UNITS) mc[u] = (mc[u] || 0) + 1; if (sg.actions.some((a) => (a.em || []).some((e) => e.id === 'shadow'))) mc.shadow = (mc.shadow || 0) + 1 }
     const rec = pr.best?.[sg.run.camp] || 0, score = medal ? ['', 'bronze', 'silver', 'gold'].indexOf(medal) : 0
-    const prog = { ...pr, masteryByContent: mc, best: { ...(pr.best || {}), [sg.run.camp]: Math.max(rec, score) } }
+    const had = pr.flags?.[sg.run.camp] || [], newFlags = SV.flagsOf(sg.run, st).filter((x) => !had.includes(x))
+    const prog = { ...pr, masteryByContent: mc, best: { ...(pr.best || {}), [sg.run.camp]: Math.max(rec, score) }, ...(newFlags.length ? { flags: { ...(pr.flags || {}), [sg.run.camp]: [...had, ...newFlags] } } : {}) }
     const runs = { ...(g.act.runs || {}) }; delete runs.siege
     const log = [...(f.campLog || []), { kind: 'siege', period: sg.period, at: Date.now(), medal: medal || null, tickets: t.added, v: 3 }].slice(-30)
     saveFarm({ ...f, bag, tickets: t.tickets, campLog: log, act: { ...g.act, runs, progress: { ...g.act.progress, siege: prog } } }); sfx(medal ? 'levelup' : 'coin')
-    return { ...rw, added: t.added, over: t.over, mat: k, st, camp: sg.run.camp, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
+    return { ...rw, added: t.added, over: t.over, pending: t.pending, flags: newFlags, mat: k, st, camp: sg.run.camp, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
   /* ---- Monthly Raid V3 (activities/boss.js): one raid a Bangkok day, HP lasts the month, milestones pay when reached ---- */
   const BS = (f) => ACT(f).runs?.boss || null
