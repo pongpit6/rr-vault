@@ -16,12 +16,31 @@ export const rnd = (s) => hash(s) / 4294967296
 /* ---------------- tickets ---------------- */
 export const TICKET_WEEK = 30
 /** add tickets within this week's cap; returns { tickets, added, over } (week = town.weekKey()) */
-export function addTickets(t = {}, n, week) {
-  const cur = t.week === week ? t : { ...t, week, got: 0 }
-  const added = Math.max(0, Math.min(n, TICKET_WEEK - (cur.got || 0)))
-  return { tickets: { ...cur, bal: (cur.bal || 0) + added, got: (cur.got || 0) + added }, added, over: n - added }
+/**
+ * Weekly ticket cap with receipts (V2 spec ch. 13). A new week first settles tickets still owed (oldest first) into
+ * that week's room. Repeatable sources pay what fits and the rest is simply capped; one-time rewards (a medal step,
+ * a boss milestone, a weekly campaign result: things you cannot play again) keep the part over the cap as pending, so
+ * it is paid in a later week instead of being lost. A key makes a payout idempotent (the same receipt never pays twice).
+ */
+export function settleTickets(t = {}, week) {
+  if (t.week === week) return t
+  const cur = { ...t, week, got: 0, bal: t.bal || 0 }, left = []
+  for (const p of t.pend || []) { const a = Math.max(0, Math.min(p.n, TICKET_WEEK - cur.got)); cur.bal += a; cur.got += a; if (p.n > a) left.push({ ...p, n: p.n - a }) }
+  cur.pend = left
+  return cur
 }
-export const ticketsLeftWeek = (t = {}, week) => TICKET_WEEK - (t.week === week ? t.got || 0 : 0)
+export function claimTickets(t = {}, n, week, key = null, keep = false) {
+  let cur = settleTickets(t, week)
+  if (key && (cur.done || []).includes(key)) return { tickets: cur, added: 0, pending: 0, over: 0, dup: true }
+  const added = Math.max(0, Math.min(n, TICKET_WEEK - (cur.got || 0))), rest = Math.max(0, n - added)
+  cur = { ...cur, bal: (cur.bal || 0) + added, got: (cur.got || 0) + added }
+  if (keep && rest > 0) cur.pend = [...(cur.pend || []), { key: key || `t${Date.now()}`, n: rest, at: Date.now() }]
+  if (key) cur.done = [...(cur.done || []), key].slice(-300)
+  return { tickets: cur, added, pending: keep ? rest : 0, over: keep ? 0 : rest }
+}
+export function addTickets(t = {}, n, week) { return claimTickets(t, n, week) }
+export const ticketsPending = (t = {}) => (t.pend || []).reduce((a, p) => a + p.n, 0)
+export const ticketsLeftWeek = (t = {}, week) => TICKET_WEEK - (settleTickets(t, week).got || 0)
 
 /** ticket exchange (owner 7–8 Dec 2026: little FIAT so monster drops keep their value; GOLD once a month) */
 export const EXCHANGE = [
