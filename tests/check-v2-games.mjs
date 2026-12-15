@@ -187,6 +187,17 @@ try {
     const keep = HA.advise('level', { maps, power: 500, fx: {}, pinned: hi.pick.map.id }); ok(keep.pick.map.id === hi.pick.map.id, 'the pin stays when it is already best')
     const it = HA.advise('item', { maps, power: 500, fx: {}, wantItem: 'nothing' }); ok(!it.pick && /ยังไม่มีด่าน/.test(it.reason), 'item no map drops it: says so')
   }
+  /* ---------- 14 travel journal ---------- */
+  {
+    const PG = await L('/src/lib/activities/progress.js')
+    let act = {}; const W = '2026-12-21'
+    act = PG.stampJournal(act, 'siege', '2026-12-21', W); act = PG.stampJournal(act, 'fish', '2026-12-21', W)
+    ok(Object.keys(act.journal.days).length === 1, 'one stamp a day')
+    act = PG.stampJournal(act, 'fish', '2026-12-23', W); ok(!act.journal.stickers.length, '2 days: no sticker yet')
+    act = PG.stampJournal(act, 'siege', '2026-12-26', W); ok(act.journal.stickers.length === 1 && ['siege', 'fish'].includes(act.journal.stickers[0].game), '3 days (not in a row): sticker of the most played game')
+    act = PG.stampJournal(act, 'boss', '2026-12-27', W); ok(act.journal.stickers.length === 1, 'one sticker a week')
+    act = PG.stampJournal(act, 'boss', '2026-12-28', '2026-12-28'); ok(Object.keys(act.journal.days).length === 1 && act.journal.stickers.length === 1, 'new week: new page, stickers kept')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)

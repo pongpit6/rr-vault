@@ -52,7 +52,9 @@ import * as GB from './activities/board'
 import * as CPV from './activities/cardpuzzle'
 import * as MV from './activities/tycoon'
 import { daysBetween as campDaysBetween } from './campaigns'
-import { grant as actGrant, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf, levelOf as actLevel } from './activities/progress'
+import { grant as actGrant0, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf, levelOf as actLevel, stampJournal } from './activities/progress'
+/** activity mastery pay + the V2 travel-journal stamp for real play (f > 0) */
+const actGrant = (act, game, key, f, wk) => { const g = actGrant0(act, game, key, f, wk); return f > 0 && !g.dup && key ? { ...g, act: stampJournal(g.act, game, todayBkk(), wk) } : g }
 import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'

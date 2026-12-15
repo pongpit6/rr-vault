@@ -162,3 +162,21 @@ export const snapshot = (prog) => ({ tracks: { ...(prog.tracks || {}) }, content
 export const contentRank = (n = 0, top = 10) => (n >= top ? 3 : n >= 7 ? 2 : n >= 3 ? 1 : 0)
 /** tokens needed to max every track of a game (150 × tracks) */
 export const fullCost = (game) => (TRACKS[game] || []).length * RANK_COST.reduce((a, b) => a + b, 0)
+
+/**
+ * V2 travel journal (spec ch. 14): one page a week, at most one stamp a Bangkok day, from real play that settled a
+ * unit (a win or a played loss; practice, give-ups and automatic finishes do not count). 3 stamped days (not
+ * necessarily in a row) earn a sticker of the most played game that week (ties: the game stamped first). Pictures only.
+ */
+export const JOURNAL_DAYS = 3
+export function stampJournal(act = {}, game, day, wk) {
+  const j = act.journal?.wk === wk ? act.journal : { wk, days: {}, plays: {}, first: {}, stickers: act.journal?.stickers || [] }
+  const plays = { ...j.plays, [game]: (j.plays?.[game] || 0) + 1 }, first = { ...j.first, ...(j.first?.[game] ? {} : { [game]: Object.keys(j.first || {}).length }) }
+  const days = j.days[day] ? j.days : { ...j.days, [day]: game }
+  let stickers = j.stickers || []
+  if (Object.keys(days).length >= JOURNAL_DAYS && !stickers.some((x) => x.wk === wk)) {
+    const top = Object.keys(plays).sort((a, b) => plays[b] - plays[a] || first[a] - first[b])[0]
+    stickers = [...stickers, { wk, game: top }]
+  }
+  return { ...act, journal: { wk, days, plays, first, stickers } }
+}
