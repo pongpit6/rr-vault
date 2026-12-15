@@ -166,6 +166,18 @@ try {
     ok(MV.capPayout(120, 100, 0).pay === 115 && MV.capPayout(120, 100, 96).pay === 104 && MV.capPayout(95, 100, 100).pay === 95, 'cap 115, budget 4 → 104, under base pays the offer')
     ok(MV.unitPrice(100, 115) === 115 && MV.unitPrice(100, 95) === 95 && MV.unitPrice(10.5, 105) === 11, 'integer unit prices (never 114 from float error)')
   }
+  /* ---------- 11 Crystal Duel league ---------- */
+  {
+    const LG = await L('/src/lib/duel/league.js')
+    const legend = (n) => LG.settleWeek({ ...LG.emptyLeague('2026-12-21'), rank: 4, n, pts: n * 3 })
+    const r = [2, 3, 4, 5].map(legend)
+    ok(JSON.stringify(r.map((x) => x.coin)) === '[0,20,20,150]' && JSON.stringify(r.map((x) => x.packs)) === '[0,0,0,2]', `D01: legend 2/3/4/5 matches → COIN ${r.map((x) => x.coin)} packs ${r.map((x) => x.packs)}`)
+    ok(r[1].to === 4 && r[2].to === 4 && r[1].paused, '3–4 matches: rank paused')
+    const b4 = LG.settleWeek({ ...LG.emptyLeague('w'), rank: 0, n: 4, pts: 12 }); ok(b4.to === 0 && b4.coin === 20, 'bronze 4 wins: no promotion until 5 matches')
+    const old = LG.settleWeek({ week: 'w', rank: 4, n: 3, pts: 9 }); ok(old.coin === 150, 'a week started before V2 keeps the old reward')
+    let L1 = LG.addResult(LG.emptyLeague('w'), 'win', '2026-12-21', 'm1'); L1 = LG.addResult(L1, 'win', '2026-12-21', 'm1'); ok(L1.n === 1 && L1.pts === 3, 'one result per match id')
+    ok(/อีก 1 นัดได้ 20 COIN/.test(LG.stakesOf({ ...LG.emptyLeague('w'), n: 2 }).line), 'at 2 matches: one more gives 20 COIN')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)

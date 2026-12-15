@@ -1633,7 +1633,7 @@ export function useRpg() {
     let lg = {}
     if (live.kind === 'league') {
       const G = await import('./duel/league.js'), r = G.rollLeague(d.league, weekKey())
-      lg = { league: G.addResult(r.L, result, today), ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
+      lg = { league: G.addResult(r.L, result, today, live.id), ...(r.settled ? { leaguePending: [...(d.leaguePending || []), r.settled] } : {}) }
     }
     const add = C.addCards(d.cards, drops), k = result === 'win' ? 'w' : result === 'loss' ? 'l' : 'd'
     const next = { ...d, live: null, coin: d.coin + coin, cards: add.cards, dust: d.dust + add.dust,
