@@ -91,6 +91,34 @@ export const COPY_MAX = 2
 export const isUnit = (id) => CARD[id]?.kind === 'unit'
 export const isLeader = (id) => CARD[id]?.kind === 'leader'
 /** what is wrong with a deck for this collection (null = legal). deck = { list: [20 ids], leader } */
+/** every problem of a deck, not just the first (deck builder shows them all) */
+export function deckProblems(deck, cards) {
+  const out = []
+  if (!deck || !Array.isArray(deck.list)) return ['ยังไม่มีเด็ค']
+  if (deck.list.length !== DUEL_DECK) out.push(`ต้องมี ${DUEL_DECK} ใบ (ตอนนี้ ${deck.list.length})`)
+  if (!isLeader(deck.leader)) out.push('ยังไม่ได้เลือกผู้นำ')
+  if (deck.list.some((id) => !CARD[id] || isLeader(id))) out.push('มีการ์ดที่ใส่ในเด็คไม่ได้')
+  const units = deck.list.filter(isUnit).length
+  if (units < DECK_MIN_UNITS) out.push(`ต้องมียูนิตอย่างน้อย ${DECK_MIN_UNITS} ใบ (ตอนนี้ ${units})`)
+  const per = {}, own = {}
+  for (const id of deck.list) { if (!CARD[id]) continue; const g = CARD[id].copyGroup || id; per[g] = (per[g] || 0) + 1; own[id] = (own[id] || 0) + 1 }
+  for (const [g, n] of Object.entries(per)) if (n > COPY_MAX) out.push(`${CARD[g]?.name || g}: กลุ่มเดียวกันใส่ได้ไม่เกิน ${COPY_MAX} ใบ (ตอนนี้ ${n})`)
+  if (cards) {
+    if (isLeader(deck.leader) && !cards[deck.leader]) out.push('ยังไม่มีผู้นำใบนี้')
+    for (const [id, n] of Object.entries(own)) if ((cards[id] || 0) < n) out.push(`มี ${CARD[id].name} ไม่พอ (${cards[id] || 0}/${n})`)
+  }
+  return out
+}
+/** why a card cannot go into the deck now (null = it can) */
+export function addBlock(deck, cards, id) {
+  if (!CARD[id] || isLeader(id)) return 'ใส่ในเด็คไม่ได้'
+  if (deck.list.length >= DUEL_DECK) return `เด็คครบ ${DUEL_DECK} ใบแล้ว เอาใบอื่นออกก่อน`
+  const n = deck.list.filter((x) => x === id).length
+  if (n >= (cards?.[id] || 0)) return `ใส่ครบเท่าที่มีแล้ว (มี ${cards?.[id] || 0} ใบ)`
+  const g = CARD[id].copyGroup || id, ng = deck.list.filter((x) => (CARD[x]?.copyGroup || x) === g).length
+  if (ng >= COPY_MAX) return `การ์ดกลุ่มเดียวกัน (รวมร่างอื่น) ใส่ได้ไม่เกิน ${COPY_MAX} ใบ`
+  return null
+}
 export function deckProblem(deck, cards) {
   if (!deck || !Array.isArray(deck.list)) return 'ยังไม่มีเด็ค'
   if (deck.list.length !== DUEL_DECK) return `ต้องมี ${DUEL_DECK} ใบ (ตอนนี้ ${deck.list.length})`

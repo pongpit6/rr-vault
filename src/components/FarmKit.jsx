@@ -10,9 +10,9 @@ import { Emo, PxIcon, hasPx } from './px'
 import { Portrait } from './RpgBits'
 import { SHEETS } from '../lib/spriteSheets'
 import FarmScene from './FarmScene'
-import CardAlbum from './CardAlbum'
+import CardAlbum, { PityBar } from './CardAlbum'
 import HuntFull from './HuntFull'
-import { GLOW_CARD, CARD_DROP, abilityOf, cardPct } from '../lib/cards'
+import { GLOW_CARD, CARD_DROP, abilityOf, cardPct, pityNeed } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
 import { CORE_LORE, CORE_STORY, CORE_STEPS, CORE_CAST } from '../lib/crystalLore'
 import { TierChip, DropList, TierFrame } from './Rarity'
@@ -96,6 +96,19 @@ function Energy({ rpg }) {
 
 const fmtAgo = (iso) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 60 ? `${m} นาที` : m < 1440 ? `${Math.round(m / 60)} ชั่วโมง` : `${Math.round(m / 1440)} วัน` }
 
+/** milestone cards granted outside the hunt log (wins counted before the update, town defence) */
+function PityNote({ rpg }) {
+  const list = rpg.farm.pityNote
+  if (!list?.length) return null
+  return (
+    <section className="px-card p-3 bg-emerald-50" data-testid="pity-note">
+      <div className="flex items-center gap-2"><PxIcon name="em_card" size={22} /><b className="text-sm flex-1">ได้การ์ดหลักชัย {list.length} ใบ</b><button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setFarm({ pityNote: null })} data-testid="pity-ok">รับทราบ</button></div>
+      <div className="text-xs mt-1">ล่ามอนตัวเดียวกันชนะครบ 200 ตัว (หัวหน้า 100 · บอส 50) ได้การ์ดของตัวนั้น 1 ใบแน่นอน นับรวมที่ล่ามาก่อนหน้านี้ด้วย</div>
+      <div className="flex flex-wrap gap-1 mt-1">{list.map((c, i) => <span key={i} className={`px-inner px-1.5 py-0.5 text-[11px] flex items-center gap-1 ${c.glow ? 'text-fuchsia-700' : 'text-indigo-700'}`}><Emo k={c.glow ? 'em_cardglow' : 'em_card'} size={14} />{MON_BY_ID[c.id]?.name}{c.glow ? ' (เรืองแสง)' : ''}{c.res === 'new' ? ' · ใหม่' : c.res === 'up' ? ' · ขั้น +1' : ''}</span>)}</div>
+    </section>
+  )
+}
+
 /** what the party did while you were away */
 function AwayCard({ rpg }) {
   const a = rpg.farm.away
@@ -105,7 +118,7 @@ function AwayCard({ rpg }) {
       <div className="flex items-center gap-2"><PxIcon name="em_moneybag" size={22} /><b className="text-sm flex-1">ระหว่างที่คุณไม่อยู่ ({fmtAgo(a.from)})</b><button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setFarm({ away: null })} data-testid="away-ok">รับทราบ</button></div>
       {a.stam && (a.stam.hour + a.stam.happy + a.stam.tarot) > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap" data-testid="away-stam"><Zap size={13} /> ได้พลังกาย <b>+{a.stam.hour + a.stam.happy + a.stam.tarot}</b> <span className="text-slate-500">(รายชั่วโมง {a.stam.hour}{a.stam.happy ? ` · ความสุขของเมือง ${a.stam.happy}` : ''}{a.stam.tarot ? ` · ไพ่ยิปซี ${a.stam.tarot}` : ''})</span></div>}
       <div className="text-xs mt-1">ทีมออกล่า <b>{a.n}</b> รอบ ชนะ <b>{a.wins}</b> · ได้ {Object.keys(a.drops).length ? <DropList drops={a.drops} /> : 'ไม่ได้ของ'}{a.eq ? <> · อุปกรณ์ <b>{a.eq}</b> ชิ้น</> : null}</div>
-      {a.cards?.length > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap"><Emo k="em_card" size={14} /> ได้การ์ด: {a.cards.map((c) => `${MON_BY_ID[c.id]?.name}${c.glow ? ' (เรืองแสง)' : ''}`).join(', ')}</div>}
+      {a.cards?.length > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap"><Emo k="em_card" size={14} /> ได้การ์ด: {a.cards.map((c) => `${MON_BY_ID[c.id]?.name}${c.glow ? ' (เรืองแสง)' : ''}${c.pity ? ' · หลักชัย' : ''}`).join(', ')}</div>}
       {a.night > 0 && <div className="text-xs mt-1 flex items-center gap-1 flex-wrap"><Emo k={a.moon ? 'em_fullmoon' : 'em_night'} size={14} /> ล่ายามราตรี <b>{a.night}</b> รอบ{a.moon ? ' (คืนเพ็ญ)' : ''}{a.glow?.length ? <> · <Emo k="em_glow" size={14} /> เจอตัวเรืองแสง: {a.glow.map((id) => MON_BY_ID[id]?.name).join(', ')}</> : ''}</div>}
     </section>
   )
@@ -172,7 +185,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           <div className="space-y-0.5 text-[11px]" data-testid="farm-log">
             {[...recent].reverse().slice(0, 12).map((l) => {
               const m = MON_BY_ID[l.mon]
-              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span role="button" className="font-semibold underline decoration-dotted cursor-pointer" onClick={() => setEqInfo(l.eq)} style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
+              return <div key={l.seq} className={l.win ? 'text-slate-700' : 'text-rose-500'}><span className="text-slate-400">{l.at ? new Date(l.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) : ''}</span> <Emo e={l.win ? '⚔️' : '💥'} size={12} /> {l.night && <Emo k={l.moon ? 'em_fullmoon' : 'em_night'} size={12} />}{l.glow && <span className="text-amber-500 font-semibold"><Emo k="em_glow" size={12} />เรืองแสง </span>}{l.win ? 'ชนะ' : 'แพ้'} {m?.name}{l.eq && <span role="button" className="font-semibold underline decoration-dotted cursor-pointer" onClick={() => setEqInfo(l.eq)} style={{ color: RARITY[l.eq.r].color }} data-testid="log-eq"> ได้{EQ_BY_ID[l.eq.b]?.name} ({RARITY[l.eq.r].name}){l.eq.act === 'sell' ? ' · ขายแล้ว' : l.eq.act === 'salvage' ? ' · ย่อยแล้ว' : ''}</span>}{l.card && <span className="text-indigo-600 font-semibold"> <Emo k="em_card" size={12} />การ์ด{l.card.res === 'new' ? 'ใหม่' : l.card.res === 'up' ? ' อัปขั้น' : 'ซ้ำ'}!</span>}{l.glowCard && <span className="text-fuchsia-600 font-semibold"> <Emo k="em_cardglow" size={12} />การ์ดเรืองแสง!</span>}{l.pity?.map((c) => <span key={`${c.id}${c.glow}`} className="text-emerald-700 font-semibold" data-testid="log-pity"> <Emo k={c.glow ? 'em_cardglow' : 'em_card'} size={12} />การ์ดหลักชัย{c.glow ? 'เรืองแสง' : ''}!</span>)}{l.note ? ` (${l.note})` : ''}{Object.keys(l.drops).length ? <> → <DropList drops={l.drops} /></> : ''}</div>
             })}
             {!recent.length && <div className="text-slate-400">ยังไม่มีการล่า ทีมจะเริ่มเองเมื่อมีพลังกาย</div>}
           </div>
@@ -195,6 +208,7 @@ export function Hunt({ rpg }) {
   const mode = f.mapMode || 'pick'
   return (
     <div className="space-y-3">
+      <PityNote rpg={rpg} />
       <AwayCard rpg={rpg} />
       <Energy rpg={rpg} />
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}
@@ -910,14 +924,16 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
         <MonAbility mon={mon} kills={(seen || 0) + (glow || 0)} />
         {!g && rpg && <ResearchBox mon={mon} rpg={rpg} />}
         {!g && mon.map !== 'core' && <MasteryBox mon={mon} kills={seen} />}
+        {!g && rpg && <PityBar f={rpg.farm} mon={mon} testid="mon-pity" />}
         {g ? <>
           <div className="px-inner p-3 text-sm bg-indigo-50"><div className="text-[11px] text-slate-500 mb-0.5">ตำนานตัวเรืองแสง</div><div className="whitespace-pre-line">{gKnown ? MON_GLOW_LORE[mon.id] : 'ล่ามันในยามค่ำคืนให้เจอร่างเรืองแสงสักครั้งเพื่ออ่านตำนาน'}</div></div>
           <div className="px-inner p-3 text-sm"><div className="text-[11px] text-slate-500 mb-0.5">{map.name} ยามราตรี</div>{MAP_NIGHT[map.id]}</div>
           <div>
-            <div className="text-[11px] text-slate-500 mb-1">ของที่ดรอปจากร่างเรืองแสง · ชี้หรือแตะไอเทมเพื่อดูรายละเอียด</div>
+            {rpg && <PityBar f={rpg.farm} mon={mon} glow testid="mon-pity-glow" />}
+            <div className="text-[11px] text-slate-500 mb-1 mt-2">ของที่ดรอปจากร่างเรืองแสง · ชี้หรือแตะไอเทมเพื่อดูรายละเอียด</div>
             <DropGrid onItem={onItem} items={[
               { k: `t:${mon.id}`, icon: <ItemIcon k={`t:${mon.id}`} />, frame: `t:${mon.id}`, badge: `×${glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1}`, name: mon.trophy, tag: 'ดรอปทุกครั้ง', detail: `พบได้ 19:00–05:00 โอกาส ${pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ ${pct(NIGHT.glow * NIGHT.moonMult)}) · ${trophyPrice(mon) * (glowBoosted(`t:${mon.id}`) ? NIGHT.glowTrophy : 1)} FIAT`, glow: true },
-              { k: null, id: 'glowmats', icon: <Emo k="em_glow" size={26} />, badge: `×${NIGHT.glowDrop}`, name: 'วัสดุระดับธรรมดา/ดี', tag: 'ร่างเรืองแสงเพิ่มเฉพาะของระดับธรรมดาและดี', detail: `วัสดุระดับธรรมดา/ดี ×${NIGHT.glowDrop} · ของระดับหายากขึ้นไป (ของหายาก คริสตัลเวท เศษทอง การ์ด) ดรอปเท่าร่างปกติ · โอกาส ${pct(GLOW_CARD)} ได้การ์ดเรืองแสง`, glow: true },
+              { k: null, id: 'glowmats', icon: <Emo k="em_glow" size={26} />, badge: `×${NIGHT.glowDrop}`, name: 'วัสดุระดับธรรมดา/ดี', tag: 'ร่างเรืองแสงเพิ่มเฉพาะของระดับธรรมดาและดี', detail: `วัสดุระดับธรรมดา/ดี ×${NIGHT.glowDrop} · ของระดับหายากขึ้นไป (ของหายาก คริสตัลเวท เศษทอง การ์ด) ดรอปเท่าร่างปกติ · โอกาส ${pct(GLOW_CARD)} ได้การ์ดเรืองแสง · ล่าร่างเรืองแสงชนะครบ ${pityNeed(mon)} ตัวรับแน่นอน 1 ใบ`, glow: true },
             ]} />
           </div>
         </> : <>
@@ -934,7 +950,7 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
             { k: 'shard', icon: <ItemIcon k="shard" />, frame: 'shard', badge: pct(LOOT.shard[mon.kind]), name: MATS.shard.name, tag: 'หายากมาก', detail: `โอกาส ${pct(LOOT.shard[mon.kind])} · ${matUse('shard')}` },
             ...(!map.core ? [{ k: null, id: 'eq', icon: <EqIcon b={`eq_${map.id}_sword`} r={1} size={30} />, badge: pct(EQ_DROP[mon.kind]), name: `อุปกรณ์ประจำ${map.name}`, tag: '1 ใน 12 ชิ้น', testid: 'mon-eq-drop',
               detail: <>โอกาส {pct(EQ_DROP[mon.kind])} ต่อการชนะ · ความแรร์ {RARITY.slice(0, 4).map((R) => `${R.name} ${R.drop}%`).join(' · ')}<div className="flex gap-0.5 mt-1 flex-wrap">{EQ_ITEMS.filter((x) => x.map === map.id).map((x) => <span key={x.id} title={x.name}><EqIcon b={x.id} r={0} size={22} /></span>)}</div></> }] : []),
-            { k: null, id: 'card', icon: <PxIcon name="em_card" size={30} />, badge: pct(CARD_DROP[mon.kind]), name: `การ์ด${mon.name}`, tag: `${abilityOf(mon)?.name || ''} +${cardPct(mon, 1)}% → +${cardPct(mon, 10)}%`, detail: `โอกาส ${pct(CARD_DROP[mon.kind])} · ขั้น 1→10 · ดูใน คลังสะสม → การ์ด`, glow: true },
+            { k: null, id: 'card', icon: <PxIcon name="em_card" size={30} />, badge: pct(CARD_DROP[mon.kind]), name: `การ์ด${mon.name}`, tag: `${abilityOf(mon)?.name || ''} +${cardPct(mon, 1)}% → +${cardPct(mon, 10)}%`, detail: `โอกาส ${pct(CARD_DROP[mon.kind])} · ล่าชนะครบ ${pityNeed(mon)} ตัวรับแน่นอน 1 ใบ (ครั้งเดียว) · ขั้น 1→10 · ดูใน คลังสะสม → การ์ด`, glow: true },
             { k: null, id: 'glow', icon: <ItemIcon k={`t:${mon.id}`} />, frame: `t:${mon.id}`, badge: pct(NIGHT.glow), name: 'ตัวเรืองแสง', tag: 'ออกเฉพาะกลางคืน (ดูแท็บร่างเรืองแสง)', detail: `โอกาส ${pct(NIGHT.glow)} ต่อตัว (คืนเพ็ญ ${pct(NIGHT.glow * NIGHT.moonMult)}) · ดรอป${mon.trophy} 100% · วัสดุทั่วไปดรอปง่ายขึ้น`, glow: true },
           ]} />
         </div>

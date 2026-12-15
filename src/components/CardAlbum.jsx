@@ -7,7 +7,7 @@ import { MAPS, MAP_BY_ID, MON_BY_ID } from '../lib/farmData'
 import { SHEETS } from '../lib/spriteSheets'
 import { MON_LORE } from '../lib/farmLore'
 import { MON_GLOW_LORE } from '../lib/glowLore'
-import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice } from '../lib/cards'
+import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed } from '../lib/cards'
 import { bkNow } from '../lib/bkkDate'
 
 const NIGHT_BG = ['meadow', 'forest', 'swamp', 'desert', 'snow', 'volcano']
@@ -57,6 +57,20 @@ function CardPips({ lv, glow, size }) {
   )
 }
 
+/** milestone card progress: wins against this monster (or its glowing form) toward the one guaranteed card */
+export function PityBar({ f, mon, glow = false, testid = 'pity-bar' }) {
+  if (!mon || mon.map === 'core') return null
+  const need = pityNeed(mon), n = (glow ? f.glowDex : f.dex)?.[mon.id] || 0, got = (glow ? f.glowPity : f.cardPity)?.[mon.id]
+  return (
+    <div className="px-inner p-2 text-[12px]" data-testid={testid}>
+      <div className="flex items-center gap-1"><Emo k={glow ? 'em_cardglow' : 'em_card'} size={16} /><b className="flex-1">การ์ดหลักชัย{glow ? 'เรืองแสง' : ''}</b>
+        {got ? <span className="text-emerald-700 font-bold">✓ รับแล้ว</span> : <span className="font-bold tabular-nums">{Math.min(n, need).toLocaleString()}/{need}</span>}</div>
+      {!got && <div className="h-2 mt-1 border border-slate-900 bg-white"><div className={glow ? 'h-full bg-fuchsia-400' : 'h-full bg-indigo-400'} style={{ width: `${Math.min(100, (n / need) * 100)}%` }} /></div>}
+      <div className="text-[11px] text-slate-500 mt-0.5">{got ? 'ได้รับการ์ดจากหลักชัยไปแล้ว (ได้ครั้งเดียว) · ดรอปปกติยังได้ต่อ' : `ล่า${glow ? 'ร่างเรืองแสงของ' : ''}ตัวนี้ชนะครบ ${need} ตัว รับการ์ด 1 ใบแน่นอน (ครั้งเดียว) · อีก ${Math.max(0, need - n).toLocaleString()} ตัว`}</div>
+    </div>
+  )
+}
+
 function CardSheet({ rpg, sel, onClose, onSwitch }) {
   const [back, setBack] = useState(false)
   const showToast = useStore((s) => s.showToast)
@@ -85,6 +99,7 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
           <button onClick={() => onSwitch({ id: mon.id, glow: false })} className={`px-btn px-2 py-1 ${!glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-normal">การ์ดปกติ</button>
           <button onClick={() => onSwitch({ id: mon.id, glow: true })} className={`px-btn px-2 py-1 flex items-center gap-1 ${glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-glow"><Emo k="em_glow" size={14} /> การ์ดเรืองแสง</button>
         </div>
+        <PityBar f={f} mon={mon} glow={glow} />
         <div className="px-inner p-3 text-sm space-y-1">
           <div><b>{KIND_TH[mon.kind]}</b> · <Emo e={MAP_BY_ID[mon.map].emoji} size={14} /> {MAP_BY_ID[mon.map].name}</div>
           <div className="flex items-center gap-1"><Emo k={st.icon} size={14} /> {st.name} <b>+{now}%</b>{CARD_CAP[st.key] ? ` (รวมทุกใบสูงสุด ${CARD_CAP[st.key]}%)` : ''}</div>

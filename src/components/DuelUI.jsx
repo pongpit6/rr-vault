@@ -2,7 +2,8 @@
  * Crystal Duel lobby (opponents, league, collection, decks, shop) + how-to. The match itself is DuelBoard.jsx
  * on the FB-01 engine (src/lib/duel/fb/engine.js · Approved A). Loaded lazily from the activities hub.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import CARDS from '../lib/duel/cards.json'
 import { LEVELS, POLICY_TH, WIN_AT, MANA_CURVE, MAX_ROUNDS, HAND_CAP } from '../lib/duel/fb/match.js'
 import { DUELISTS } from '../lib/duel/npcs.js'
@@ -186,7 +187,7 @@ function Collection({ rpg, d }) {
 
 /* ---- 📚 deck builder ---- */
 function Decks({ rpg, d }) {
-  const [editing, setEditing] = useState(null), [msg, setMsg] = useState(''), [type, setType] = useState(''), [q, setQ] = useState('')
+  const [editing, setEditing] = useState(null), [msg, setMsg] = useState('')
   if (!editing) return (
     <div className="space-y-1.5">
       {d.decks.map((x) => { const bad = CL.deckProblem(x, d.cards); return (
@@ -199,29 +200,138 @@ function Decks({ rpg, d }) {
       <button type="button" className="px-btn w-full justify-center !py-1 text-[11px]" disabled={d.decks.length >= 8} onClick={() => { const a = d.decks.find((x) => x.id === d.active) || d.decks[0]; setEditing({ id: null, name: `${a.name} (สำเนา)`, list: [...a.list], leader: a.leader }) }} data-testid="deck-new">+ เด็คใหม่ (เริ่มจากสำเนาเด็คที่ใช้อยู่)</button>
     </div>
   )
+  return <DeckEditor rpg={rpg} d={d} editing={editing} setEditing={setEditing} msg={msg} setMsg={setMsg} />
+}
+
+/** width of an element, for card sizes that fill the row (pool grid) */
+function useWidth() {
+  const [w, setW] = useState(0), [el, setEl] = useState(null)
+  useEffect(() => { if (!el) return; const ro = new ResizeObserver(([e]) => setW(Math.floor(e.contentRect.width))); ro.observe(el); return () => ro.disconnect() }, [el])
+  return [setEl, w]
+}
+const MANA_CHIPS = [['', 'ทุกมานา'], ['0', '0–1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6+']]
+const manaOk = (c, m) => !m || (m === '0' ? c.mana <= 1 : m === '6' ? c.mana >= 6 : c.mana === +m)
+
+/**
+ * Deck builder (owner 15 Dec 2026: cards were too small and a tap added a card without showing what it does).
+ * A tap only opens the card; adding/removing are their own buttons. PC: the card stays open in a side panel next to
+ * the pool. Phone: a bottom sheet. The deck is shown as card thumbnails with counts, and every problem is listed.
+ */
+function DeckEditor({ rpg, d, editing, setEditing, msg, setMsg }) {
+  const [type, setType] = useState(''), [q, setQ] = useState(''), [mana, setMana] = useState(''), [rar, setRar] = useState(''), [onlyAdd, setOnlyAdd] = useState(false)
+  const [sel, setSel] = useState(null), [sheet, setSheet] = useState(false)
+  const [poolRef, pw] = useWidth()
+  const cols = Math.max(3, Math.min(8, Math.floor((pw + 6) / 112))), size = pw ? Math.min(140, Math.floor((pw - 6 * (cols - 1)) / cols)) : 100
   const inDeck = (id) => editing.list.filter((x) => x === id).length
-  const bad = CL.deckProblem(editing, d.cards)
-  const pool = Object.keys(d.cards).filter((id) => !CL.isLeader(id) && (!type || C[id].type === type) && (!q || C[id].name.includes(q))).sort((a, b) => C[a].mana - C[b].mana || C[a].name.localeCompare(C[b].name))
+  const problems = CL.deckProblems(editing, d.cards)
+  const pool = Object.keys(d.cards).filter((id) => C[id] && !CL.isLeader(id) && (!type || C[id].type === type) && (!rar || C[id].rarity === rar) && manaOk(C[id], mana) && (!q || C[id].name.includes(q)) && (!onlyAdd || !CL.addBlock(editing, d.cards, id)))
+    .sort((a, b) => C[a].mana - C[b].mana || C[a].name.localeCompare(C[b].name))
   const leaders = Object.keys(d.cards).filter(CL.isLeader)
   const counts = {}; for (const id of editing.list) counts[id] = (counts[id] || 0) + 1
-  return (
-    <div className="space-y-1.5" data-testid="deck-edit">
-      <div className="flex gap-1 items-center"><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="border border-slate-900 px-1 text-[12px] flex-1" maxLength={24} />
-        <span className={`text-[11px] font-bold ${editing.list.length === 20 ? 'text-emerald-700' : 'text-rose-600'}`}>{editing.list.length}/20</span></div>
-      <div className="text-[10px]">ผู้นำ: <select value={editing.leader} onChange={(e) => setEditing({ ...editing, leader: e.target.value })} className="border border-slate-900">{leaders.map((id) => <option key={id} value={id}>{nm(id)}</option>)}</select> <span className="text-slate-500">{C[editing.leader]?.rules}</span></div>
-      <div className={`text-[11px] ${bad ? 'text-rose-600' : 'text-emerald-700'}`}>{bad || '✓ เด็คนี้ใช้ได้'}{msg ? ` · ${msg}` : ''}</div>
-      <DeckAdvice list={editing.list} leader={editing.leader} />
-      <div className="px-inner p-1 flex flex-wrap gap-1" data-testid="deck-list">{Object.entries(counts).sort((a, b) => C[a[0]].mana - C[b[0]].mana).map(([id, n2]) => (
-        <button key={id} type="button" onClick={() => { const i = editing.list.indexOf(id); const list = [...editing.list]; list.splice(i, 1); setEditing({ ...editing, list }) }} className="text-[10px] border border-slate-900 bg-white px-1" title="แตะเพื่อเอาออก">
-          <span className="text-blue-700 font-bold">{C[id].mana}</span> {C[id].name}{n2 > 1 ? ` ×${n2}` : ''} ✕</button>))}</div>
-      <div className="flex flex-wrap gap-1 text-[10px]"><select value={type} onChange={(e) => setType(e.target.value)} className="border border-slate-900"><option value="">ทุกประเภท</option>{TYPES.map((x) => <option key={x}>{x}</option>)}</select><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นชื่อ" className="border border-slate-900 px-1 w-24" /><span className="text-slate-500">แตะการ์ดเพื่อใส่</span></div>
-      <div className="grid grid-cols-5 gap-1 max-h-72 overflow-y-auto">{pool.map((id) => { const full = inDeck(id) >= Math.min(d.cards[id], CL.COPY_MAX) || editing.list.length >= 20; return (
-        <div key={id} className="relative"><DuelCard id={id} size={60} dim={full} onClick={() => { if (!full) setEditing({ ...editing, list: [...editing.list, id] }) }} />{inDeck(id) > 0 && <span className="absolute top-0 right-0 text-[9px] font-bold bg-amber-300 border border-slate-900 px-0.5">{inDeck(id)}/{d.cards[id]}</span>}</div>) })}</div>
-      <div className="flex gap-1">
-        <button type="button" className="px-btn ready flex-1 justify-center !py-1 text-[12px]" disabled={!!bad} onClick={async () => { const r = await rpg.duelSaveDeck(editing); if (r?.bad) setMsg(r.bad); else { setMsg(''); setEditing(null) } }} data-testid="deck-save">บันทึกและใช้เด็คนี้</button>
-        <button type="button" className="px-btn !py-1 text-[12px]" onClick={() => setEditing(null)}>ยกเลิก</button>
-        {editing.id && d.decks.length > 1 && <button type="button" className="px-btn !py-1 text-[12px]" onClick={() => { rpg.duelDeleteDeck(editing.id); setEditing(null) }}>ลบ</button>}
+  const deckIds = Object.keys(counts).sort((a, b) => C[a].mana - C[b].mana || C[a].name.localeCompare(C[b].name))
+  const units = editing.list.filter(CL.isUnit).length
+  const add = (id) => { if (!CL.addBlock(editing, d.cards, id)) setEditing({ ...editing, list: [...editing.list, id] }) }
+  const remove = (id) => { const i = editing.list.indexOf(id); if (i < 0) return; const list = [...editing.list]; list.splice(i, 1); setEditing({ ...editing, list }) }
+  const open = (id) => { setSel(id); setSheet(true) }
+  const detail = sel && C[sel] ? <CardDetail id={sel} d={d} editing={editing} inDeck={inDeck(sel)} onAdd={() => add(sel)} onRemove={() => remove(sel)} onLeader={() => setEditing({ ...editing, leader: sel })} /> : null
+  return createPortal(
+    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain" style={{ background: '#fdf8ec' }} data-testid="deck-page">
+    <div className="max-w-[1180px] mx-auto px-3 pt-2 pb-3 space-y-2" data-testid="deck-edit">
+      <div className="flex items-center gap-2 sticky top-0 z-10 py-1.5" style={{ background: '#fdf8ec' }}><b className="text-[17px] flex-1">📚 จัดเด็ค</b><button type="button" className="px-btn min-h-[40px] !px-3 text-[13px]" onClick={() => setEditing(null)} data-testid="deck-close">✕ ปิด</button></div>
+      {/* summary: name, 20 cards, 12 units, every problem */}
+      <div className="px-inner p-2 space-y-1">
+        <div className="flex gap-1 items-center"><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="border border-slate-900 px-1.5 py-1 text-[14px] flex-1 min-w-0" maxLength={24} aria-label="ชื่อเด็ค" /></div>
+        <div className="flex gap-2 text-[13px] flex-wrap">
+          <span className={`font-bold ${editing.list.length === 20 ? 'text-emerald-700' : 'text-rose-600'}`} data-testid="deck-count">การ์ด {editing.list.length}/20</span>
+          <span className={`font-bold ${units >= CL.DECK_MIN_UNITS ? 'text-emerald-700' : 'text-rose-600'}`} data-testid="deck-units">ยูนิต {units}/{CL.DECK_MIN_UNITS}+</span>
+        </div>
+        <div className={`text-[12px] ${problems.length ? 'text-rose-600' : 'text-emerald-700'}`} data-testid="deck-problems">{problems.length ? problems.map((p, i) => <div key={i}>• {p}</div>) : '✓ เด็คนี้ใช้ได้'}{msg ? <div>{msg}</div> : null}</div>
       </div>
+      {/* leader: card faces, tap to read, set from the card panel */}
+      <div>
+        <div className="text-[12px] font-semibold mb-1">ผู้นำ (นอกเด็ค) · ตอนนี้: {nm(editing.leader)}</div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1" data-testid="deck-leaders">{leaders.map((id) => (
+          <div key={id} className="relative shrink-0"><DuelCard id={id} size={68} sel={sel === id} onClick={() => open(id)} testid={`leader-${id}`} />{editing.leader === id && <span className="absolute -top-1 left-1 text-[10px] font-bold bg-amber-300 border border-slate-900 px-1">👑 ใช้อยู่</span>}</div>))}</div>
+      </div>
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-3">
+        <div className="space-y-2 min-w-0">
+          {/* the deck as cards */}
+          <div>
+            <div className="text-[12px] font-semibold mb-1">ในเด็ค · แตะเพื่อดูหรือเอาออก</div>
+            <div className="flex flex-wrap gap-1.5 px-inner p-1.5 min-h-[60px]" data-testid="deck-list">{deckIds.length ? deckIds.map((id) => (
+              <div key={id} className="relative"><DuelCard id={id} size={56} sel={sel === id} onClick={() => open(id)} testid={`deck-card-${id}`} />{counts[id] > 1 && <span className="absolute bottom-0 right-0 text-[11px] font-bold bg-amber-300 border border-slate-900 px-1">×{counts[id]}</span>}</div>))
+              : <span className="text-[12px] text-slate-500 p-2">ยังไม่มีการ์ด แตะการ์ดด้านล่างแล้วกด "ใส่เด็ค"</span>}</div>
+          </div>
+          {/* filters */}
+          <div className="space-y-1">
+            <div className="flex gap-1 overflow-x-auto pb-0.5" data-testid="deck-mana-filter">{MANA_CHIPS.map(([k, l]) => <button key={k} type="button" onClick={() => setMana(k)} className={`shrink-0 px-2 min-h-[36px] text-[12px] border border-slate-900 ${mana === k ? 'bg-blue-600 text-white font-bold' : 'bg-white'}`}>{l}</button>)}</div>
+            <div className="flex flex-wrap gap-1 text-[12px] items-center">
+              <select value={type} onChange={(e) => setType(e.target.value)} className="border border-slate-900 min-h-[36px] px-1" aria-label="ประเภท"><option value="">ทุกประเภท</option>{TYPES.map((x) => <option key={x}>{x}</option>)}</select>
+              <select value={rar} onChange={(e) => setRar(e.target.value)} className="border border-slate-900 min-h-[36px] px-1" aria-label="ระดับ"><option value="">ทุกระดับ</option>{CL.RARITIES.map((r) => <option key={r} value={r}>{CL.RARITY_TH[r]}</option>)}</select>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นชื่อ" className="border border-slate-900 px-1.5 min-h-[36px] w-28" />
+              <label className="flex items-center gap-1 min-h-[36px]"><input type="checkbox" checked={onlyAdd} onChange={(e) => setOnlyAdd(e.target.checked)} data-testid="deck-only-add" />เฉพาะที่ใส่ได้</label>
+            </div>
+          </div>
+          {/* pool: big cards; a tap opens the card */}
+          <div ref={poolRef} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} data-testid="deck-pool">{pool.map((id) => { const n = inDeck(id), blocked = CL.addBlock(editing, d.cards, id); return (
+            <div key={id} className="relative justify-self-center">
+              <DuelCard id={id} size={size} dim={!!blocked && !n} sel={sel === id} onClick={() => open(id)} testid={`pool-${id}`} />
+              <span className="absolute top-0 right-0 text-[11px] font-bold bg-white border border-slate-900 px-1">{n ? <span className="text-blue-700">{n}</span> : 0}/{d.cards[id]}</span>
+            </div>) })}{!pool.length && <div className="text-[12px] text-slate-500 p-3">ไม่มีการ์ดตามตัวกรองนี้</div>}</div>
+        </div>
+        {/* PC: the open card stays beside the pool */}
+        <aside className="hidden md:block">
+          <div className="sticky top-14 px-inner p-3 max-h-[calc(100vh-72px)] overflow-y-auto" data-testid="deck-side">{detail || <div className="text-[13px] text-slate-500 p-4 text-center">แตะการ์ดเพื่อดูความสามารถ</div>}</div>
+        </aside>
+      </div>
+      {/* phone: bottom sheet */}
+      {sheet && detail && <div className="md:hidden fixed inset-0 z-[80] flex flex-col justify-end" data-testid="deck-sheet">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setSheet(false)} />
+        <div className="relative bg-[#fdf8ec] border-t-2 border-slate-900 max-h-[72vh] overflow-y-auto p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+          <button type="button" className="absolute right-2 top-2 px-btn !py-1 !px-2 text-[13px]" onClick={() => setSheet(false)} data-testid="deck-sheet-close" aria-label="ปิด">✕</button>
+          {detail}
+        </div>
+      </div>}
+      <div className="flex gap-1 sticky bottom-0 bg-[#fdf8ec] py-1">
+        <button type="button" className="px-btn ready flex-1 justify-center min-h-[44px] text-[13px]" disabled={problems.length > 0} onClick={async () => { const r = await rpg.duelSaveDeck(editing); if (r?.bad) setMsg(r.bad); else { setMsg(''); setEditing(null) } }} data-testid="deck-save">บันทึกและใช้เด็คนี้</button>
+        <button type="button" className="px-btn min-h-[44px] text-[13px]" onClick={() => setEditing(null)}>ยกเลิก</button>
+        {editing.id && d.decks.length > 1 && <button type="button" className="px-btn min-h-[44px] text-[13px]" onClick={() => { rpg.duelDeleteDeck(editing.id); setEditing(null) }}>ลบ</button>}
+      </div>
+      <DeckAdvice list={editing.list} leader={editing.leader} />
+    </div>
+    </div>, document.body)
+}
+
+/** one card, large, with everything needed to decide: cost, stats, full ability, how many you have, add / remove */
+function CardDetail({ id, d, editing, inDeck, onAdd, onRemove, onLeader }) {
+  const c = C[id], leader = CL.isLeader(id), block = !leader && CL.addBlock(editing, d.cards, id)
+  return (
+    <div className="space-y-2" data-testid="deck-detail">
+      <div className="flex gap-2 items-start">
+        <DuelCard id={id} size={140} as="div" />
+        <div className="flex-1 min-w-0 space-y-1">
+          <b className="text-[16px] leading-tight block">{c.name}</b>
+          <div className="text-[12px] text-slate-600">{kindTh(c)}{c.tribe ? ` · ${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''}</div>
+          <div className="text-[12px] font-semibold" style={{ color: CL.RARITY_COLOR[c.rarity] }}>{CL.RARITY_TH[c.rarity]}</div>
+          <div className="flex gap-1 flex-wrap text-[13px] font-bold">
+            <span className="px-1.5 border border-slate-900 bg-blue-600 text-white">มานา {c.mana}</span>
+            {c.atk != null && <span className="px-1.5 border border-slate-900 bg-rose-600 text-white">โจมตี {c.atk}</span>}
+            {c.hp != null && <span className="px-1.5 border border-slate-900 bg-emerald-600 text-white">HP {c.hp}</span>}
+          </div>
+        </div>
+      </div>
+      <div className="px-inner p-2 text-[14px] leading-relaxed whitespace-pre-line" data-testid="deck-detail-rules">{c.rules || 'ไม่มีความสามารถพิเศษ'}</div>
+      <div className="text-[13px]">มี <b>{d.cards[id] || 0}</b> ใบ{leader ? '' : <> · ในเด็ค <b className="text-blue-700">{inDeck}</b> ใบ</>}</div>
+      {leader ? (
+        editing.leader === id ? <div className="text-[13px] font-bold text-emerald-700">👑 ผู้นำของเด็คนี้</div>
+          : <button type="button" className="px-btn ready w-full justify-center min-h-[44px] text-[14px]" onClick={onLeader} data-testid="deck-set-leader">👑 ตั้งเป็นผู้นำ</button>
+      ) : <>
+        <div className="flex gap-1.5">
+          <button type="button" className="px-btn ready flex-1 justify-center min-h-[44px] text-[14px]" disabled={!!block} onClick={onAdd} data-testid="deck-add">+ ใส่เด็ค</button>
+          <button type="button" className="px-btn flex-1 justify-center min-h-[44px] text-[14px]" disabled={!inDeck} onClick={onRemove} data-testid="deck-remove">− เอาออก</button>
+        </div>
+        {block && <div className="text-[12px] text-rose-600" data-testid="deck-block">{block}</div>}
+      </>}
     </div>
   )
 }

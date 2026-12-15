@@ -35,7 +35,7 @@ import { CARD_SHOP_OFF, LEGEND_STAMINA, caravanOf } from './prosperity'
 import { parallelState, PARALLEL_IDS } from './parallel'
 /** today's tarot card adds its buff on top of the card album (outside the album caps) */
 const withTarot = (card, t) => { if (!t) return card; const o = { ...card }; for (const [k, v] of Object.entries(t.fx)) o[k] = Math.round(((o[k] || 0) + v) * 100) / 100; return o }
-import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX } from './cards'
+import { cardFx, addCard, shopCards, sundayOf, sellPrice, cardPrice, CARD_MAX, pityCards } from './cards'
 const MON_COUNT = 120
 import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from './course'
 import { powerParts } from './power'
@@ -1078,7 +1078,7 @@ export function useRpg() {
     if (away && logs.length >= 2) {
       const drops = {}
       for (const l of logs) for (const [k, v] of Object.entries(l.drops)) drops[k] = (drops[k] || 0) + v
-      f.away = { eq: logs.filter((l) => l.eq).length, from: away, to: f.last, stam: { hour: hr.gained, happy: hr.bonus, tarot: hr.tarot }, n: logs.length, wins: logs.filter((l) => l.win).length, drops, night: logs.filter((l) => l.night).length, moon: logs.some((l) => l.moon), glow: logs.filter((l) => l.glow && l.win).map((l) => l.mon), cards: logs.flatMap((l) => [l.card && { id: l.card.id }, l.glowCard && { id: l.glowCard.id, glow: true }].filter(Boolean)) }
+      f.away = { eq: logs.filter((l) => l.eq).length, from: away, to: f.last, stam: { hour: hr.gained, happy: hr.bonus, tarot: hr.tarot }, n: logs.length, wins: logs.filter((l) => l.win).length, drops, night: logs.filter((l) => l.night).length, moon: logs.some((l) => l.moon), glow: logs.filter((l) => l.glow && l.win).map((l) => l.mon), cards: logs.flatMap((l) => [l.card && { id: l.card.id }, l.glowCard && { id: l.glowCard.id, glow: true }, ...(l.pity || []).map((c) => ({ id: c.id, glow: c.glow, pity: true }))].filter(Boolean)) }
     }
     // equipment the auto rules sold while hunting: pay its FIAT now
     if (f.eq?.pend) {
@@ -2512,6 +2512,19 @@ export function useRpg() {
   }, [v.txns.length > 0]) // eslint-disable-line
 
   // town raids happen in the background; resolve the ones whose time has come (today and yesterday), keep 7 days of log
+  // milestone cards (cards.js CARD_PITY): wins counted before the update count too, so grant what is owed once the save is in
+  const pulledNow = useStore((x) => x.pulled)
+  useEffect(() => {
+    const run = () => {
+      const st = useStore.getState()
+      if (st.session && !st.pulled) return
+      const f = F(), ids = [...new Set([...Object.keys(f.dex || {}), ...Object.keys(f.glowDex || {})])], got = pityCards(f, ids)
+      if (!got.length) return
+      f.pityNote = [...(f.pityNote || []), ...got.map((c) => ({ ...c, at: Date.now() }))].slice(-40)
+      saveFarm(f)
+    }
+    run(); const id = setInterval(run, 10 * 60e3); return () => clearInterval(id)
+  }, [pulledNow]) // eslint-disable-line
   useEffect(() => {
     const run = () => {
       const st = useStore.getState()
@@ -2525,6 +2538,7 @@ export function useRpg() {
       const res = due.map((r) => defendRaid(nf, r, ctx))
       const keep = addDaysISO(todayISO(), -7)
       nf.raids = [...(f.raids || []), ...res].filter((r) => r.at.slice(0, 10) >= keep).slice(-40)
+      const pr = res.flatMap((r) => r.pity || []); if (pr.length) nf.pityNote = [...(f.pityNote || []), ...pr.map((c) => ({ ...c, at: Date.now() }))].slice(-40)
       saveFarm(nf)
     }
     run(); const id = setInterval(run, 10 * 60e3); return () => clearInterval(id)
