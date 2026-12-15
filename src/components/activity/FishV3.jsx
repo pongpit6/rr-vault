@@ -82,7 +82,22 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const f = rpg.farm || {}, pd = { fish: {}, dex: {}, pity: {}, zone: 'z0', ...(f.pond || {}) }
   const day = todayBkk(), dd = pd.day?.d === day ? pd.day : { n: 0 }, left = HF.POND_CASTS - dd.n
   const prog = progOf(f.act || {}, 'fish'), tr = prog.tracks || {}, wk = f.act?.week?.fish?.wk === weekKey() ? f.act.week.fish : { xp: 0, tk: 0 }
-  const c = pd.v3, enc = c?.enc
+  // V2 "ฝึกฟรี": a cast held only in memory (no cast used, no fish, no EXP, no book, no pity). Same engine and input clock.
+  const [practice, setPractice] = useState(false), pRef = useRef(null), [, bumpP] = useState(0)
+  const api = useMemo(() => {
+    if (!practice) return { cur: () => rpg.farm?.pond?.v3, start: rpg.fishV3Start, bite: rpg.fishV3Bite, hook: rpg.fishV3Hook, reel: rpg.fishV3Reel, quit: rpg.fishV3Quit }
+    const set = (x) => { pRef.current = x; bumpP((n) => n + 1) }
+    const end = (cc, forced) => { const r = cc.hook && cc.hook !== 'miss' ? FV.reel(cc.enc, cc.hook, cc.inputs) : null; const out = forced === 'hook' ? { caught: false, why: 'hook' } : forced === 'quit' ? { caught: false, why: 'quit' } : FV.outcome(cc.enc, cc.hook, r); set(null); return { done: true, receipt: { ...out, sp: out.caught ? cc.enc.sp : null, rarity: out.caught ? cc.enc.rarity : null, hook: cc.hook, ratio: r ? Math.round(r.ratio * 100) : 0, practice: true, xp: 0, tk: 0 } } }
+    return {
+      cur: () => pRef.current,
+      start: (b, m) => { const n = Date.now() % 100000, cast = HF.pondCast({ ...pd, pity: {} }, `practice:${n}`, n, pd.zone); const e = FV.encounter({ cast, day: 'practice', n, zid: pd.zone, bait: b, mode: m, tr, masteryN: 0 }); set({ enc: e, hook: null, inputs: [], at: Date.now() }); return e },
+      bite: () => { const cc = pRef.current; if (!cc || cc.biteAt) return cc?.biteAt || null; const at = Date.now(); set({ ...cc, biteAt: at }); return at },
+      hook: (pos) => { const cc = pRef.current; if (!cc || cc.hook) return null; const hk = pos && typeof pos === 'object' ? (pos.assist === FV.assistRight(cc.enc) ? 'perfect' : 'miss') : FV.judgeHook(cc.enc, pos == null ? null : Math.max(0, Math.min(1, +pos))); if (hk === 'miss') return end({ ...cc, hook: hk }, 'hook'); set({ ...cc, hook: hk }); return { hook: hk } },
+      reel: (inputs) => { const cc = pRef.current; if (!cc || !cc.hook || cc.hook === 'miss') return null; const all = [...cc.inputs, ...(inputs || []).slice(cc.inputs.length)].slice(0, FV.TICKS).map((x) => (x ? 1 : 0)); const r = FV.reel(cc.enc, cc.hook, all); const cut = r.end ? all.slice(0, r.ticks) : all; if (r.end) return end({ ...cc, inputs: cut }, null); set({ ...cc, inputs: cut }); return { r } },
+      quit: () => { const cc = pRef.current; if (!cc) return null; return end(cc, 'quit') },
+    }
+  }, [practice, rpg]) // eslint-disable-line react-hooks/exhaustive-deps
+  const c = practice ? pRef.current : pd.v3, enc = c?.enc
   const [bait, setBait] = useState('standard'), [mode, setMode] = useState(() => { try { return localStorage.getItem('vault:fishMode') || 'hold' } catch { return 'hold' } })
   const [phase, setPhase] = useState(c ? (c.hook ? 'paused' : 'paused') : 'idle')
   const [ins, setIns] = useState(c?.inputs || []), [hookMs, setHookMs] = useState(0), [toggleOn, setToggleOn] = useState(false)
@@ -102,22 +117,22 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   useEffect(() => () => stop(), [])
   function pause(why) { if (phase === 'reel' || phase === 'bite') { stop(); release?.(); setPausedWhy(why || 'pause'); setPhase('paused'); flush() } }
   useEffect(() => { const v = () => document.hidden && pause('hidden'); document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) })
-  const flush = () => { const res = rpg.fishV3Reel(insRef.current); if (res?.done) finish(res.receipt) }
+  const flush = () => { const res = api.reel(insRef.current); if (res?.done) finish(res.receipt) }
   const finish = (rc) => { stop(); setPhase('idle'); setResult(rc); setIns([]); setToggleOn(false) }
 
   // ---- start a cast: swing → splash → wait for the bite (seeded delay) → bite window
   const startCast = () => {
-    const e = rpg.fishV3Start(bait, mode); if (!e) return
+    const e = api.start(bait, mode); if (!e) return
     setIns([]); setPhase('cast'); setPausedWhy(null)
     setTimeout(() => setPhase('wait'), Math.max(dur('cast', pref), 60))
     setTimeout(() => beginBite(), Math.max(dur('cast', pref), 60) + e.biteMs)
   }
-  const beginBite = () => { const at = rpg.fishV3Bite(); setPhase('bite'); runHook(at || Date.now()) }
+  const beginBite = () => { const at = api.bite(); setPhase('bite'); runHook(at || Date.now()) }
   const runHook = (at) => {
     stop()
     const loop = () => {
       const ms = Date.now() - at; setHookMs(ms)
-      if (ms >= FV.HOOK_MS) { const res = rpg.fishV3Hook(null); if (res?.done) finish(res.receipt); return }
+      if (ms >= FV.HOOK_MS) { const res = api.hook(null); if (res?.done) finish(res.receipt); return }
       clock.current.raf = requestAnimationFrame(loop)
     }
     clock.current.raf = requestAnimationFrame(loop)
@@ -125,8 +140,8 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const tapHook = (arg) => {
     if (phase !== 'bite') return
     stop()
-    const pos = arg ?? (encRef.current ? FV.hookPos(encRef.current, Date.now() - (rpg.farm?.pond?.v3?.biteAt || Date.now())) : null)
-    const res = rpg.fishV3Hook(pos); if (!res) return
+    const pos = arg ?? (encRef.current ? FV.hookPos(encRef.current, Date.now() - (api.cur()?.biteAt || Date.now())) : null)
+    const res = api.hook(pos); if (!res) return
     if (res.done) return finish(res.receipt)
     hookRef.current = res.hook
     setPhase('ready'); setTimeout(() => { if (mode !== 'assist') startReel() }, Math.max(400, dur('reveal', pref)))
@@ -142,8 +157,8 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       if (steps) {
         const st = FV.reel(encRef.current, hookRef.current, list)
         setIns(list); insRef.current = list
-        if (st.end) { const res = rpg.fishV3Reel(list); if (res?.done) finish(res.receipt); return }
-        if (list.length % 4 === 0) rpg.fishV3Reel(list)
+        if (st.end) { const res = api.reel(list); if (res?.done) finish(res.receipt); return }
+        if (list.length % 4 === 0) api.reel(list)
       }
       clock.current.raf = requestAnimationFrame(loop)
     }
@@ -153,15 +168,15 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     if (!encRef.current || !hookRef.current) return
     if (phase === 'ready') setPhase('reel')
     const list = [...insRef.current, ...FV.ASSIST[k]]; setIns(list); insRef.current = list
-    const res = rpg.fishV3Reel(list); if (res?.done) finish(res.receipt)
+    const res = api.reel(list); if (res?.done) finish(res.receipt)
   }
   const resume = () => {
-    const cur = rpg.farm?.pond?.v3; if (!cur) { setPhase('idle'); return }
+    const cur = api.cur(); if (!cur) { setPhase('idle'); return }
     setIns(cur.inputs || [])
     if (!cur.hook) { if (cur.biteAt) { setPhase('bite'); runHook(cur.biteAt) } else beginBite(); return }
     if (mode === 'assist') { setPhase('reel'); setPausedWhy(null) } else startReel()
   }
-  const quit = () => { stop(); const res = rpg.fishV3Quit(); if (res?.done) finish(res.receipt) }
+  const quit = () => { stop(); const res = api.quit(); if (res?.done) finish(res.receipt) }
 
   // ---- keys: Space = hook on a fresh press / hold to reel (hold mode, via useHold) / toggle; Enter = cast; 1–3 assisted
   const keys = {
@@ -214,7 +229,9 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       {phase === 'paused' && <div className="px-inner p-2 space-y-1" data-testid="fish-paused"><b>หยุดไว้ชั่วคราว</b><div className="text-[13px]">{pausedWhy === 'resume' ? 'มีเบ็ดที่ค้างอยู่จากครั้งก่อน เล่นต่อจากจุดที่บันทึกไว้ได้' : 'เกมหยุดเวลาไว้ตอนออกจากหน้าจอ กดเล่นต่อเมื่อพร้อม'}</div></div>}
       {pd.v3last && phase === 'idle' && <div className="text-[12px] text-slate-600">ครั้งล่าสุด: {pd.v3last.caught ? `จับได้ ${HF.FISH_SP[pd.v3last.sp]?.name} (${pd.v3last.weightG.toLocaleString()} กรัม)` : FV.WHY_TH[pd.v3last.why]}</div>}
     </div>)
-  const primary = phase === 'idle' ? <ActBtn primary size="lg" disabled={left <= 0 || !HF.zoneOpen(pd, pd.zone)} why={left <= 0 ? `วันนี้เหวี่ยงครบ ${HF.POND_CASTS} เบ็ดแล้ว · เบ็ดใหม่ ${leftText(nextMidnightBkk(), Date.now())}` : 'แหล่งน้ำนี้ยังไม่เปิด'} onClick={startCast} kbd="Enter" testid="fish-cast">{left > 0 ? `🎣 เหวี่ยงเบ็ด • เหลือ ${left} → ${left - 1}` : '🎣 เบ็ดวันนี้หมดแล้ว'}</ActBtn>
+  const primary = phase === 'idle' && practice ? <div className="flex gap-1.5 w-full"><ActBtn primary size="lg" disabled={!HF.zoneOpen(pd, pd.zone)} why="แหล่งน้ำนี้ยังไม่เปิด" onClick={startCast} kbd="Enter" testid="fish-practice-cast">🎯 เหวี่ยงฝึก (ไม่ใช้เบ็ด)</ActBtn><ActBtn onClick={() => setPractice(false)} testid="fish-practice-off">ออกจากโหมดฝึก</ActBtn></div>
+    : phase === 'idle' && left <= 0 ? <div className="flex gap-1.5 w-full items-center"><span className="text-[12px] flex-1" data-testid="fish-out">เบ็ดวันนี้หมดแล้ว · เบ็ดใหม่ {leftText(nextMidnightBkk(), Date.now())}</span><ActBtn primary size="lg" onClick={() => setPractice(true)} testid="fish-practice">🎯 ฝึกฟรี</ActBtn></div>
+    : phase === 'idle' ? <ActBtn primary size="lg" disabled={left <= 0 || !HF.zoneOpen(pd, pd.zone)} why={left <= 0 ? `วันนี้เหวี่ยงครบ ${HF.POND_CASTS} เบ็ดแล้ว · เบ็ดใหม่ ${leftText(nextMidnightBkk(), Date.now())}` : 'แหล่งน้ำนี้ยังไม่เปิด'} onClick={startCast} kbd="Enter" testid="fish-cast">{left > 0 ? `🎣 เหวี่ยงเบ็ด • เหลือ ${left} → ${left - 1}` : '🎣 เบ็ดวันนี้หมดแล้ว'}</ActBtn>
     : phase === 'bite' && mode !== 'assist' ? <ActBtn primary size="xl" onClick={() => tapHook()} kbd="Space" testid="fish-hook-btn">ตวัด!</ActBtn>
     : phase === 'reel' && mode === 'hold' ? <button type="button" {...bind} data-testid="fish-reel" className={`w-full min-h-[100px] rounded-xl border-[3px] border-slate-900 text-[19px] font-black select-none ${held ? 'bg-sky-500 text-white' : 'bg-sky-100'}`}>{held ? 'กำลังดึง… ปล่อยเพื่อผ่อน' : 'กดค้างเพื่อดึง / ปล่อยเพื่อผ่อน'}</button>
     : phase === 'reel' && mode === 'toggle' ? <ActBtn primary={toggleOn} size="xl" onClick={() => setToggleOn((x) => !x)} kbd="Space" testid="fish-toggle">{toggleOn ? 'กำลังดึง (แตะเพื่อผ่อน)' : 'กำลังผ่อน (แตะเพื่อดึง)'}</ActBtn>
@@ -243,9 +260,9 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       scene={<PondScene phase={phase === 'ready' || phase === 'paused' ? (c?.hook ? 'reel' : c ? 'wait' : 'idle') : phase} r={r} held={heldNow} tr={tr} pref={pref} />}
       panel={panel} primary={primary}
       tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'} medal={null}
+      overlay={result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
         why={result.caught ? [`🐟 ${sp?.name} · ${RAR_TH[sp?.rarity] || ''} · ${result.grade === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'}`, `⚖️ น้ำหนัก ${result.weightG.toLocaleString()} กรัม${result.record ? ' · สถิติใหม่ของชนิดนี้!' : ''}`, `🎯 ตวัด${result.hook === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'} · อยู่ในช่วงปลอดภัย ${result.ratio}%`, ...(result.isNew ? ['📖 ชนิดใหม่ในสมุดปลา!'] : [])] : [`❌ ${FV.WHY_TH[result.why] || 'พลาด'}`, result.why === 'snap' ? '💡 ผ่อนเมื่อเข็มเข้าใกล้สีแดงขวา' : result.why === 'slack' ? '💡 ดึงเมื่อเข็มลงไปทางซ้ายมาก' : result.why === 'hook' ? '💡 กดตอนเข็มอยู่ในโซนเขียว' : '']}
-        reward={result.caught ? ['🐟 ปลาเข้ากล่องปลาแล้ว (ขาย/ทำเสบียง/ปล่อย ได้ตามเดิม)'] : []}
-        progress={{ xp: result.xp, tk: result.tk, over: result.over, levelUp: result.levelUp }}
-        actions={[{ label: left > 0 ? 'เหวี่ยงต่อ' : 'ตกลง', primary: true, onClick: () => setResult(null), testid: 'fish-again' }, { label: 'อัปเกรด', onClick: () => { setResult(null); setGoTab({ t: 'upgrade', n: Date.now() }) }, testid: 'fish-to-upgrade' }]} />} />)
+        reward={result.practice ? ['โหมดฝึก: ไม่ได้ปลา ไม่มี EXP/ตรา ไม่ลงสมุด และไม่ใช้เบ็ด'] : result.caught ? ['🐟 ปลาเข้ากล่องปลาแล้ว (ขาย/ทำเสบียง/ปล่อย ได้ตามเดิม)'] : []}
+        progress={result.practice ? undefined : { xp: result.xp, tk: result.tk, over: result.over, levelUp: result.levelUp }}
+        actions={[{ label: result.practice ? 'ฝึกต่อ' : left > 0 ? 'เหวี่ยงต่อ' : 'ตกลง', primary: true, onClick: () => setResult(null), testid: 'fish-again' }, { label: 'อัปเกรด', onClick: () => { setResult(null); setGoTab({ t: 'upgrade', n: Date.now() }) }, testid: 'fish-to-upgrade' }]} />} />)
 }
