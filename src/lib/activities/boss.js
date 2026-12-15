@@ -90,7 +90,7 @@ export function suggestQueue(run, st, d, gear) {
   if ((st.poison || 0) >= 2 || (st.fatigue || 0) >= 3) tryAdd('heal', (st.poison || 0) >= 2 ? `พิษ ${st.poison} • รักษาก่อน` : `ความล้า ${st.fatigue} • รักษาก่อน`)
   if (stance === 'charge' || stance === 'recover') tryAdd('interrupt', `บอส${STANCE[stance].th} • ขัดจังหวะ`)
   if (stance === 'summon') tryAdd('cleave', 'บอสเรียกลูกน้อง • ฟาดกวาด')
-  for (const a of ['mark', 'fire', 'volley', 'strike', 'smash']) tryAdd(a, a === 'mark' ? 'ติดเป้าก่อน • ท่าที่รับผล ×1.35' : `${ACTIONS[a].th} • ${ACTIONS[a].what.split(' · ')[0]}`)
+  for (const a of ['mark', 'fire', 'volley', 'strike', 'smash']) tryAdd(a, a === 'mark' ? 'ติดเป้าก่อน • ท่าที่รับผล ×1.35' : ACTIONS[a].what.split(' · ')[0])
   const mp = mpOf(gear, st), cost = out.reduce((x, a) => x + ACTIONS[a].mp, 0)
   const warn = out.at(-1) === 'mark' ? 'ติดเป้าเป็นท่าสุดท้าย ไม่มีท่าต่อเพื่อใช้เป้า' : ''
   return { list: out, why, mpLeft: mp - cost, warn, stance }
