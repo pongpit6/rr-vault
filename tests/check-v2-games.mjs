@@ -158,6 +158,14 @@ try {
     ok(JSON.stringify([74, 75, 89, 90].map((x) => y(x))) === '[2,3,3,3]' && y(90, true) === 0, 'G01: 74/75/89/90 → 2/3/3/3, nursery 0')
     ok(GV.AP_DAY === 2, 'two cares a Bangkok day per plot')
   }
+  /* ---------- 10 merchant ---------- */
+  {
+    const MV = await L('/src/lib/activities/tycoon.js')
+    const e = [100, 1, 0].map((left) => MV.capPayout(115, 100, MV.PREMIUM_WEEK - left).pay)
+    ok(JSON.stringify(e) === '[115,101,100]', `E01: base 100 offer 115, budget 100/1/0 → ${e}`)
+    ok(MV.capPayout(120, 100, 0).pay === 115 && MV.capPayout(120, 100, 96).pay === 104 && MV.capPayout(95, 100, 100).pay === 95, 'cap 115, budget 4 → 104, under base pays the offer')
+    ok(MV.unitPrice(100, 115) === 115 && MV.unitPrice(100, 95) === 95 && MV.unitPrice(10.5, 105) === 11, 'integer unit prices (never 114 from float error)')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
