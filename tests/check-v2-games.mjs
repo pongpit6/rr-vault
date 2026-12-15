@@ -116,6 +116,21 @@ try {
     for (let i = 0; i < 7 && !ms.over; i++) { const m = P.moves.find((x) => TV.resolveTurn(run, ms, x, TV.npcMove(run, ms).m)); acts.push({ k: 0, m }); ms = TV.resolveTurn(run, ms, m, TV.npcMove(run, ms).m) }
     const w = TV.worstTurn(run, acts, 0); ok(!w || (w.before && w.npc && TV.tryInstead(run, w, P.moves[0])), 'worst-turn review replays on a copy')
   }
+  /* ---------- 06 workshop ---------- */
+  {
+    const CV = await L('/src/lib/activities/craft.js')
+    const run = CV.newOrder({ week: '2026-12-21' })
+    // W01: P done, cp 3, Q and D≥4 now, but D once fell to 2 with a careful client → silver even after repair
+    const O = CV.ORDER_BY[run.order], r2 = { ...run, client: 'careful' }
+    const st = { P: O.P, Q: O.Q + 1, D: Math.max(4, O.D), minD: 2, cp: 3, repairs: 1, broken: false, done: true, submitted: 1, day: 1 }
+    ok(CV.medalOf(r2, st) === 'silver', 'W01: careful client, D once 2 → silver after repair')
+    ok(CV.goldWhy(r2, st).some((x) => /ระวัง/.test(x)), 'gold reason names the careful rule')
+    // rest ends the day; the next action happens on the next date only
+    const s1 = CV.state(run, [{ d: 0, cmd: 'rest' }], 0); ok(s1.left === 0 && s1.day === 0, 'end today: no steps left today')
+    const s2 = CV.state(run, [{ d: 0, cmd: 'rest' }], 1); ok(s2.left === run.apDay && s2.day === 1, 'tomorrow starts fresh')
+    ok(CV.rewardOf(null, false).tickets === 0 && CV.rewardOf(null, true).tickets === 1, 'fail reward needs real work')
+    ok(CV.rewardOf('gold').tickets === 5 && CV.rewardOf('gold').mats === 6 && CV.rewardOf('gold').items.ink === 1, 'gold 5 tickets 6 mats + ink')
+  }
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 game checks passed`)
 process.exit(fails ? 1 : 0)
