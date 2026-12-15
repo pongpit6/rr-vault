@@ -110,6 +110,10 @@ export function townChats(rpg) {
     else { const sp = by0('merchant', 'farmer'); if (sp) add(1, [sp], [['hero', 'พ่อค้าการ์ดมาวันไหนนะ'], [sp, 'ทุกวันอาทิตย์ มาทีละ 5 ใบ เก็บ FIAT ไว้ให้พอนะ']]) }
     if (nCards > 0) { const sp = by0('bard', 'apprentice', 'farmer'); if (sp) add(2, [sp], [[sp, `สมุดการ์ดของท่านมี ${nCards} ใบแล้วนะ!`], ['hero', "รอยจากมอนสเตอร์ติดอยู่ในแผ่นผลึกเหมือนภาพเลย ปิ่นบอกว่าจะช่วยเรียงตามถิ่น"], [sp, 'ใส่ใบซ้ำทับ ความสามารถก็แรงขึ้นเรื่อย ๆ']]) }
     else { const sp = by0('bard', 'farmer'); if (sp) add(1, [sp], [[sp, "ผลึกจากมอนสเตอร์บางตัวเก็บภาพไว้เป็นการ์ด กิลด์ใส่กรอบให้สะสม หายากพอ ๆ กับเศษทองเลย"], ['hero', 'ถ้าได้มาจะเอาใส่สมุดสะสมไว้']]) }
+    // milestone cards (cards.js CARD_PITY): 200 wins (elite 100, boss 50) of one monster give its card once
+    { const nP = Object.keys(f.cardPity || {}).length + Object.keys(f.glowPity || {}).length
+      if (nP > 0) { const sp = by0('apprentice', 'bard', 'guard'); if (sp) add(2, [sp], [[sp, `ได้ยินว่าท่านรับการ์ดหลักชัยไปแล้ว ${nP} ใบ ล่าตัวเดิมจนครบก็ได้แน่นอนจริง ๆ ด้วย`], ['hero', 'ใช่ แต่จะขึ้นขั้นสิบยังต้องพึ่งดวงจากดรอปอยู่ดี'], [sp, 'ค่อย ๆ ล่าไปทุกวัน เดี๋ยวสมุดก็เต็มเอง']]) }
+      else { const sp = by0('guard', 'farmer'); if (sp) add(1, [sp], [[sp, 'กิลด์ประกาศแล้วนะ ใครล่ามอนตัวเดิมครบ 200 ตัว หัวหน้า 100 บอส 50 จะได้การ์ดของมันแน่นอนหนึ่งใบ'], ['hero', 'ร่างเรืองแสงก็นับแยกด้วยใช่ไหม'], [sp, 'ใช่ ครบเท่ากันก็ได้การ์ดเรืองแสง']]) } }
     if (maxed > 0) { const sp = by0('banker', 'merchant'); if (sp) add(2, [sp], [[sp, 'การ์ดที่เต็มสิบขั้นแล้ว ใบซ้ำเอามาขายให้ข้าได้นะ'], ['hero', 'ดีเลย จะได้เก็บ FIAT ไว้ซื้อใบใหม่']]) }
     // NPC wages: paid when the town income is collected; skipped (never a penalty) when FIAT runs short
     { const hired = (rpg.town?.npcs || []).filter((id) => S[id]); if (hired.length) { const sp = hired[0]; add(1, [sp], [[sp, 'ขอบคุณค่าจ้างนะ ข้าเอาส่วนหนึ่งไปซ่อมของที่บ้านแล้ว'], ['hero', 'ถ้าเดือนไหนเงินตึง ค้างไว้ก่อนได้ไหม'], [sp, 'ได้สิ ข้าก็ยังทำงานให้เหมือนเดิม ไม่ต้องห่วง']]) } }

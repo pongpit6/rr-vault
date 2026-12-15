@@ -1,7 +1,7 @@
 /* Monster farming, energy from real discipline, skill tree, discipline chests and the workshop.
  * Everything runs on the "rpg" item (data.farm …), so it syncs like the rest of the game. */
 import { isNight, isFullMoon, NIGHT } from './timeOfDay'
-import { CARD_DROP, GLOW_CARD, addCard } from './cards'
+import { CARD_DROP, GLOW_CARD, addCard, pityCards } from './cards'
 import { glowBoosted } from './rarity'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP } from './farmData'
 import { addDays } from './habits'
@@ -328,6 +328,7 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
   if (mon.map !== 'core' && rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } } // the core's own monsters have no cards
   if (mon.map !== 'core' && glow && rnd() < GLOW_CARD) { glowCard = { id: mon.id, res: addCard(f, mon.id, true) } }
+  const pity = pityCards(f, [mon.id]) // milestone cards at 200 / 100 / 50 wins (cards.js), checked after the normal roll
   // the pet brings something back
   if (fx.rl_snack && rnd() < fx.rl_snack / 100) { add(mat(), 1); procs.push('สัตว์เลี้ยงคาบของมา') }
   if (proc('storm')) for (const k of Object.keys(drops)) drops[k] *= 2
@@ -335,7 +336,7 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   for (const [k, v] of Object.entries(drops)) f.bag[k] = (f.bag[k] || 0) + v
   // equipment (equip.js): its own small chance; rarity is never touched by cheats or storm
   const eq = ctx.free ? null : dropEquip(f, mon)
-  return { drops, card, glowCard, eq }
+  return { drops, card, glowCard, eq, pity }
 }
 const potionTick = (f, kit) => { f.runs = (f.runs || 0) + 1; if (kit.fx.rl_flask && f.runs % kit.fx.rl_flask === 0) { f.potions = (f.potions || 0) + 1; kit.procs.push('ได้ยาใหม่') } }
 
@@ -360,8 +361,8 @@ export function fight(f, day, ctx, mapId = f.map) {
     if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: bossKills + 1 }
     loot = lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor })
   }
-  const { drops, card, glowCard, eq } = loot
-  return { mon: mon.id, map: map.id, win, drops, ...(eq ? { eq } : {}), note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}) }
+  const { drops, card, glowCard, eq, pity } = loot
+  return { mon: mon.id, map: map.id, win, drops, ...(eq ? { eq } : {}), note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}), ...(pity?.length ? { pity } : {}) }
 }
 
 /* ---------------- เขตแกนผลึกเวท (crystal core): packs of 2–5 glowing monsters from every map ---------------- */
@@ -439,7 +440,7 @@ export function fightPack(f, day, ctx, spend, ids = rollPack(f)) {
       loot = lootFor(f, mon, src, kit, ctx, { glow: true, night, nm, meteor })
     }
     out.push({ mon: mon.id, map: 'core', src: src.id, win, drops: loot.drops, note: kit.procs.join(' · '), skills: [...kit.used], glow: true, pack: { id: packId, ids, i },
-      ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(loot.card ? { card: loot.card } : {}), ...(loot.glowCard ? { glowCard: loot.glowCard } : {}) })
+      ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(loot.card ? { card: loot.card } : {}), ...(loot.glowCard ? { glowCard: loot.glowCard } : {}), ...(loot.pity?.length ? { pity: loot.pity } : {}) })
     if (!win) break // the rest of the pack drives the party back
   }
   return out
@@ -458,6 +459,7 @@ export function defendRaid(f, raid, ctx) {
     if (!win) continue
     res.won++
     f.dex[mon.id] = (f.dex[mon.id] || 0) + 1
+    for (const c of pityCards(f, [mon.id])) (res.pity = res.pity || []).push(c) // town defenders count toward the milestone too
     const add = (k, n) => { res.drops[k] = (res.drops[k] || 0) + n; f.bag[k] = (f.bag[k] || 0) + n }
     if (mon.kind !== 'normal' || rnd() < LOOT.trophy) add(`t:${mon.id}`, 1)
     if (rnd() < LOOT.mat) add(map.mats[Math.floor(rnd() * map.mats.length)], 1)

@@ -83,6 +83,25 @@ export function addCard(f, id, glow = false) {
   f.cardSpare = { ...(f.cardSpare || {}), [id]: (f.cardSpare?.[id] || 0) + 1 }; return 'spare'
 }
 
+/**
+ * Milestone cards (owner 15 Dec 2026): beating one kind of monster CARD_PITY times gives its card once, on top of the
+ * normal 0.1% drop (the drop chance never changes). Beating its glowing form the same number of times gives the
+ * glowing card once. Counts are the album's own win counters (dex / glowDex), so wins before this update count too.
+ */
+export const CARD_PITY = { normal: 200, elite: 100, boss: 50 }
+export const pityNeed = (mon) => CARD_PITY[mon.kind] || CARD_PITY.normal
+/** grant every milestone card these monsters have earned and not received yet (mutates f). returns [{ id, glow, res }] */
+export function pityCards(f, ids) {
+  const out = []
+  for (const id of ids) {
+    const m = MON_BY_ID[id]; if (!m || m.map === 'core') continue // the core's own monsters have no cards
+    const need = pityNeed(m)
+    if ((f.dex?.[id] || 0) >= need && !f.cardPity?.[id]) { f.cardPity = { ...(f.cardPity || {}), [id]: 1 }; out.push({ id, glow: false, res: addCard(f, id) }) }
+    if ((f.glowDex?.[id] || 0) >= need && !f.glowPity?.[id]) { f.glowPity = { ...(f.glowPity || {}), [id]: 1 }; out.push({ id, glow: true, res: addCard(f, id, true) }) }
+  }
+  return out
+}
+
 /* ---------------- the Sunday card merchant ---------------- */
 /** odds for a card you don't have yet (per slot); the rest are cards you own, to level them up */
 export const SHOP_NEW = 0.05
