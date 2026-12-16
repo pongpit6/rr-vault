@@ -5,6 +5,7 @@
  * Plants never die. Weather and growth come from the saved state and the clock, not from animations.
  * Keys: 1–6 choose a bed · W/D/S/L/F/P pick a care (preview) · Enter confirm · H harvest · G seeds.
  */
+import { Chips, Info, practiceChip } from '../IconChips'
 import { useEffect, useMemo, useState } from 'react'
 import * as HF from '../../lib/herbFish'
 import * as GV from '../../lib/activities/garden'
@@ -93,7 +94,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
           <div className="text-[11px] text-slate-700">{HF.RARITY_TH[h.rarity]} · โต {left(h.hours * 3600000)} · {prf.th} (น้ำ {prf.w} แสง {prf.l}) · {tt.map((t) => GV.TRAITS[t].th).join(', ')}</div>
           <div className="text-[11px] text-emerald-800">{HF.HERB_EFFECT[h.eff].text}</div>
         </button>) })}</div>
-      <div className="text-[12px] text-slate-600">ชนิดที่ยังล็อก: เก็บเกี่ยวให้ครบชนิดก่อนตามเดิม ({HF.harvestedKinds(hb)} ชนิดแล้ว)</div>
+      <div className="flex items-center gap-1"><Chips size={13} items={[{ e: '🔒', v: `🌿 ${HF.harvestedKinds(hb)} ชนิด`, tip: `ชนิดที่ยังล็อก: เก็บเกี่ยวให้ครบชนิดก่อนตามเดิม (${HF.harvestedKinds(hb)} ชนิดแล้ว)` }]} /><Info label="ปลดชนิดใหม่">{`ชนิดที่ยังล็อก: เก็บเกี่ยวให้ครบชนิดก่อนตามเดิม (${HF.harvestedKinds(hb)} ชนิดแล้ว)`}</Info></div>
     </div>
   ) : !P ? (
     <div className="space-y-2 text-[14px]" data-testid="bed-empty"><b>แปลง {sel + 1} ว่างอยู่</b><div>{GV.isNursery(sel) ? 'แปลงอนุบาล: ปลูกเพื่อฝึกความชำนาญและสะสมสมุดสมุนไพร ไม่ได้ผลผลิตไปขาย/ใช้' : 'เลือกเมล็ดแล้วปลูกได้เลย (ใช้ FIAT ตามราคาเดิม)'}</div></div>
@@ -140,6 +141,6 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
       shortcuts={[['1–6', 'เลือกแปลง'], ['W D S L F P', 'เลือกการดูแล'], ['Enter', 'ยืนยัน'], ['H', 'เก็บเกี่ยว'], ['G', 'เลือกเมล็ด']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
       overlay={res && <ResultSheet outcome="win" title={`เก็บเกี่ยว ${HF.HERB[res.id]?.name}`} why={[`🌿 คุณภาพ ${res.quality.band[2]} (${res.quality.score})`, `📅 เฉลี่ยจากการดูแล ${res.quality.mean}${res.quality.bonus ? ` + โบนัสความรู้/ความชำนาญ ${res.quality.bonus}` : ''}`, ...(res.first ? ['📖 ชนิดใหม่ในสมุดสมุนไพร!'] : []), ...(res.perfectNew ? ['🌟 ติดตราภาพสีทองในสมุด (คุณภาพ 90+ ครั้งแรก)'] : [])]}
-        reward={res.nursery ? ['🌱 ฝึกปลูก • ไม่มีผลผลิต ไม่มี EXP/ตรา และไม่ลงสมุด'] : [`🧺 ${HF.HERB[res.id]?.name} ×${res.yield} เข้ากระเป๋าสมุนไพร`]}
+        reward={res.nursery ? [practiceChip('ฝึกปลูก (แปลงอนุบาล): ไม่มีผลผลิต ไม่มี EXP/ตรา และไม่ลงสมุด')] : [`🧺 ${HF.HERB[res.id]?.name} ×${res.yield} เข้ากระเป๋าสมุนไพร`]}
         progress={res.nursery ? undefined : { xp: res.xp, tk: res.tk, over: res.over, levelUp: res.levelUp }} actions={[{ label: '🌱 ปลูกซ้ำ', onClick: () => { rpg.gardenV3Plant(res.i, res.id); setRes(null) }, testid: 'garden-replant' }, { label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'garden-ok' }]} />} />)
 }

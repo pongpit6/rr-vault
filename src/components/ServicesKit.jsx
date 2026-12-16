@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Chips, Info } from './IconChips'
 import { TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy, V2_CAP } from '../lib/services'
 import { withNpc, npcService } from '../lib/services'
 import { MAPS, mapUnlocked, itemName } from '../lib/farm'
@@ -29,7 +30,7 @@ export default function ServicesKit({ rpg }) {
     <section className="px-card p-3 space-y-4" data-testid="services">
       <div>
         <div className="text-sm font-bold">บริการเมือง</div>
-        <div className="text-[11px] text-slate-500">ใช้ FIAT ให้เกิดประโยชน์ ราคาไม่แพง · โบนัสต่อสู้จากระบบใหม่ทั้งหมดรวมกันไม่เกิน พลัง +{V2_CAP.power}% · โอกาสชนะ +{V2_CAP.win} แต้ม · มานา +{V2_CAP.mana} · ไม่เพิ่มเรทการ์ดหรืออุปกรณ์</div>
+        <div className="flex items-center gap-1 flex-wrap"><Chips size={12} items={[{ e: '⚔', v: `≤+${V2_CAP.power}%`, tip: `เพดานพลังจากบริการทั้งหมด +${V2_CAP.power}%`, tone: 'warn' }, { e: '🎯', v: `≤+${V2_CAP.win}`, tip: `เพดานโอกาสชนะ +${V2_CAP.win} แต้ม`, tone: 'warn' }, { e: '💧', v: `≤+${V2_CAP.mana}`, tip: `เพดานมานา +${V2_CAP.mana}`, tone: 'warn' }]} /><Info label="เพดานโบนัส">{`ใช้ FIAT ให้เกิดประโยชน์ ราคาไม่แพง · โบนัสต่อสู้จากระบบใหม่ทั้งหมดรวมกันไม่เกิน พลัง +${V2_CAP.power}% · โอกาสชนะ +${V2_CAP.win} แต้ม · มานา +${V2_CAP.mana} · ไม่เพิ่มเรทการ์ดหรืออุปกรณ์`}</Info></div>
         {msg && <div className="text-xs mt-1 text-emerald-700" data-testid="svc-msg">{msg}</div>}
       </div>
 

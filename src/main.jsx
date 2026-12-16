@@ -9,6 +9,7 @@ document.documentElement.dataset.theme = bootTheme()
 import { applySavedAccent } from './lib/accent'
 applySavedAccent()
 import App from './App.jsx'
+import { installHScroll } from './lib/hscroll'
 // keep the installed app fresh: look for a new version when it comes back to the screen and every 20 min;
 // a new version installs itself and the page reloads once
 import { registerSW } from 'virtual:pwa-register'
@@ -23,6 +24,7 @@ registerSW({
 })
 import ErrorBoundary from './components/ErrorBoundary'
 
+installHScroll()
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>

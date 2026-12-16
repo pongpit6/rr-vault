@@ -1,4 +1,5 @@
 import { useStore } from '../store'
+import { Chip, Chips, Info } from './IconChips'
 import { PROJECTS, hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo, buildSlots, BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
 import { weekKey } from '../lib/town'
 import { STANCE_BY_ID } from '../lib/combatStats'
@@ -14,13 +15,13 @@ export function ProjectsCard({ rpg }) {
   const seen = Object.entries(f.eq?.seen || {}).filter(([, r]) => r >= 0).sort((a, b) => b[1] - a[1])
   return (
     <section className="px-card p-3" data-testid="town-projects">
-      <div className="font-semibold text-sm">🏗️ โครงการเมือง <span className="text-[11px] font-normal text-slate-500">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก · ระดับเมืองตอนนี้ {land}</span></div>
+      <div className="font-semibold text-sm">🏗️ โครงการเมือง <Chip e="🏘" v={`Lv ${land}`} tip={`ระดับเมืองตอนนี้ ${land}`} /> <Info label="โครงการเมือง">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก</Info></div>
       <div className="mt-2 space-y-1.5">{PROJECTS.map((p) => {
         const built = hasProject(town, p.id), need = built ? '' : land < p.land ? `ต้องระดับเมือง ${p.land}` : rpg.wallet.fiat < withNpc(p.fiat, 'banker', rpg.town) ? `ขาด ${(withNpc(p.fiat, 'banker', rpg.town) - rpg.wallet.fiat).toLocaleString()} FIAT` : ''
         return (
           <div key={p.id} className={`px-inner p-2 flex items-center gap-2 text-[12px] ${built ? 'bg-emerald-50' : ''}`} data-testid={`project-${p.id}`}>
             <span className="text-xl">{p.icon}</span>
-            <div className="flex-1 min-w-0"><b>{p.name}</b>{built && <span className="text-emerald-700"> · สร้างแล้ว</span>}<div className="text-[10px] text-slate-600">{p.what} · {withNpc(p.fiat, 'banker', rpg.town).toLocaleString()} FIAT{npcService('banker', rpg.town) ? ` (นายธนาคารลด ${npcService('banker', rpg.town)}%)` : ''} · ระดับเมือง {p.land}+</div></div>
+            <div className="flex-1 min-w-0"><b>{p.name}</b>{built && <span className="text-emerald-700"> · สร้างแล้ว</span>}<div className="text-[11px] text-slate-600">{p.what}</div>{!built && <Chips className="mt-0.5" size={12} items={[{ e: '💵', v: withNpc(p.fiat, 'banker', rpg.town).toLocaleString(), tip: `ราคา FIAT${npcService('banker', rpg.town) ? ` (นายธนาคารลด ${npcService('banker', rpg.town)}%)` : ''}`, tone: 'cost' }, { e: '🏘', v: `Lv ${p.land}+`, tip: `ต้องระดับเมือง ${p.land}`, tone: land >= p.land ? 'gain' : 'warn' }]} />}</div>
             {!built && <button className={`px-btn !py-0.5 !px-2 text-[11px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`project-build-${p.id}`}
               onClick={() => showToast(rpg.buildProject(p.id) ? `สร้าง${p.name}แล้ว` : 'ยังสร้างไม่ได้')}>{need || 'สร้าง'}</button>}
           </div>)

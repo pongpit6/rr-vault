@@ -7,6 +7,7 @@
  * - The reel clock only runs while the tab is visible; leaving pauses and needs "เล่นต่อ".
  * - Upgrades show in the scene: rod colour/glow, thicker line, bright float, wider green band, a clutch badge.
  */
+import { Chips, Help, Info, practiceChip } from '../IconChips'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as HF from '../../lib/herbFish'
 import * as FV from '../../lib/activities/fish'
@@ -214,7 +215,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
         {pd.pin && HF.FISH_SP?.[pd.pin] && <div className="px-inner p-1.5 text-[12px]" data-testid="fish-target">📌 เป้าหมาย: <b>{pd.dex[pd.pin] ? HF.FISH_SP[pd.pin].name : '???'}</b> · พบที่ {HF.FISH_SP[pd.pin].zone}{pd.dex[pd.pin] ? ` · จับแล้ว ${pd.dex[pd.pin].n}` : ''}</div>}
         <div><b className="text-[13px]">วิธีดึงรอก (เลือกก่อนเหวี่ยง รางวัลเท่ากัน)</b><div className="grid grid-cols-3 gap-1 mt-1" role="radiogroup">{[['hold', 'กดค้าง'], ['toggle', 'แตะสลับ'], ['assist', 'ช่วยเหลือ']].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)} data-testid={`mode-${k}`} className={`px-tab justify-center min-h-[44px] ${mode === k ? 'on' : ''}`}>{l}</button>)}</div>
           <div className="text-[12px] text-slate-600 mt-1">{mode === 'hold' ? 'กดค้างปุ่มใหญ่ (หรือ Space) = ดึง · ปล่อย = ผ่อน' : mode === 'toggle' ? 'แตะปุ่มใหญ่ (หรือ Space) สลับ ดึง/ผ่อน ไม่ต้องกดค้าง' : 'เลือกทีละ 4 จังหวะ: ดึง / ผ่อน / สลับ พร้อมเห็นผลล่วงหน้า ไม่มีเวลาจำกัด'}</div></div>
-        <div className="text-[12px] text-slate-600">ชนิดปลาและโอกาสเท่าเดิม · ความชำนาญ +{20} EXP ต่อเบ็ดที่จับได้ (สัปดาห์นี้ {wk.xp}/180)</div>
+        <div className="flex items-center gap-1 flex-wrap"><Chips size={13} items={[{ e: '⭐', v: '+20/เบ็ด', tip: 'ความชำนาญ +20 EXP ต่อเบ็ดที่จับได้', tone: 'gain' }, { e: '📅', v: `${wk.xp}/180`, tip: `EXP สัปดาห์นี้ ${wk.xp}/180` }]} /><Info label="ตกปลา">ชนิดปลาและโอกาสเท่าเดิม · ความชำนาญ +20 EXP ต่อเบ็ดที่จับได้ (เพดาน 180 ต่อสัปดาห์)</Info></div>
       </>}
       {phase === 'cast' && <div className="text-[15px] font-bold">เหวี่ยงเบ็ด…</div>}
       {phase === 'wait' && <div className="text-[15px] font-bold" data-testid="fish-wait">รอปลากิน… ทุ่นกำลังลอย</div>}
@@ -247,7 +248,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
           <button type="button" className={`mt-0.5 px-tab min-h-[30px] !text-[11px] ${pd.pin === x.id ? 'on' : ''}`} onClick={() => rpg.setFarm?.({ pond: { ...pd, pin: pd.pin === x.id ? null : x.id } })} data-testid={`fish-pin-${x.id}`}>{pd.pin === x.id ? '📌 ปักแล้ว' : '📌 ปักเป้า'}</button>
         </div>) })}</div>
       <div className="flex flex-wrap gap-1 text-[12px]" data-testid="fish-frames">{HF.ZONES.map((z) => { const all = z.fish.every((id) => pd.dex[id]); return <span key={z.id} className={`px-1.5 py-0.5 border-2 ${all ? 'border-amber-500 bg-amber-100 font-bold' : 'border-slate-300 text-slate-400'}`}>{all ? '🖼️ ' : ''}{z.name} {z.fish.filter((id) => pd.dex[id]).length}/{z.fish.length}</span> })}</div>
-      <div className="text-[12px] text-slate-600">ขาย ทำเสบียง ปล่อย และเพาะพันธุ์ ทำได้ที่กล่องปลาเหมือนเดิม (กติกาเดิม)</div>
+      <Help label="ทำอะไรกับปลาได้บ้าง">ขาย ทำเสบียง ปล่อย และเพาะพันธุ์ ทำได้ที่กล่องปลาเหมือนเดิม (กติกาเดิม)</Help>
     </div>)
   const tree = <UpgradeTree game="fish" prog={prog} week={wk} activeRun={!!c} onUpgrade={(t) => rpg.actUpgradeTrack('fish', t)}
     preview={(t, rk) => t === 'rod' ? <div className="h-4 rounded" style={{ background: ROD_C[visualTier(rk)] }} title="สีคันเบ็ด" /> : t === 'line' ? <div className="bg-slate-800" style={{ height: 1 + Math.min(2, Math.floor(rk / 2)) }} /> : t === 'float' ? <div className="w-4 h-5 rounded-full border-2 border-slate-900 mx-auto" style={{ background: 'linear-gradient(180deg,#ef4444 50%,#fff 50%)', boxShadow: rk >= 3 ? '0 0 8px 3px rgba(250,204,21,.9)' : 'none' }} /> : null} />
@@ -262,7 +263,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       tabs={{ upgrade: tree, collection: book, howto }}
       overlay={result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
         why={result.caught ? [`🐟 ${sp?.name} · ${RAR_TH[sp?.rarity] || ''} · ${result.grade === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'}`, `⚖️ น้ำหนัก ${result.weightG.toLocaleString()} กรัม${result.record ? ' · สถิติใหม่ของชนิดนี้!' : ''}`, `🎯 ตวัด${result.hook === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'} · อยู่ในช่วงปลอดภัย ${result.ratio}%`, ...(result.isNew ? ['📖 ชนิดใหม่ในสมุดปลา!'] : [])] : [`❌ ${FV.WHY_TH[result.why] || 'พลาด'}`, result.why === 'snap' ? '💡 ผ่อนเมื่อเข็มเข้าใกล้สีแดงขวา' : result.why === 'slack' ? '💡 ดึงเมื่อเข็มลงไปทางซ้ายมาก' : result.why === 'hook' ? '💡 กดตอนเข็มอยู่ในโซนเขียว' : '']}
-        reward={result.practice ? ['โหมดฝึก: ไม่ได้ปลา ไม่มี EXP/ตรา ไม่ลงสมุด และไม่ใช้เบ็ด'] : result.caught ? ['🐟 ปลาเข้ากล่องปลาแล้ว (ขาย/ทำเสบียง/ปล่อย ได้ตามเดิม)'] : []}
+        reward={result.practice ? [practiceChip('โหมดฝึก: ไม่ได้ปลา ไม่มี EXP/ตรา ไม่ลงสมุด และไม่ใช้เบ็ด')] : result.caught ? [{ e: '🐟', v: '+1', tip: 'ปลาเข้ากล่องปลาแล้ว (ขาย/ทำเสบียง/ปล่อย ได้ตามเดิม)', tone: 'gain' }] : []}
         progress={result.practice ? undefined : { xp: result.xp, tk: result.tk, over: result.over, levelUp: result.levelUp }}
         actions={[{ label: result.practice ? 'ฝึกต่อ' : left > 0 ? 'เหวี่ยงต่อ' : 'ตกลง', primary: true, onClick: () => setResult(null), testid: 'fish-again' }, { label: 'อัปเกรด', onClick: () => { setResult(null); setGoTab({ t: 'upgrade', n: Date.now() }) }, testid: 'fish-to-upgrade' }]} />} />)
 }

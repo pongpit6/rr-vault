@@ -10,7 +10,8 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { EmoText } from '../px'
+import { Emo, EmoText } from '../px'
+import { Chips, Info, lineChips } from '../IconChips'
 import { useBoardKeys } from './input'
 import { useMotionPref } from './motion'
 
@@ -141,8 +142,8 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
         <div className={`${tone} text-white px-3 py-2 rounded-t-lg flex items-center gap-2`}><b className="text-[19px] flex-1">{title || head}</b>{medal && <span className="text-[15px] font-black bg-black/25 rounded px-2 py-0.5" data-testid="act-medal">{{ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }[medal] || medal}</span>}</div>
         <div className="p-3 space-y-2 text-[14px]">
           {why.length > 0 && <div className="space-y-0.5" data-testid="act-why">{why.map((w, i) => <div key={i}><EmoText text={w} size={14} /></div>)}</div>}
-          {reward.length > 0 && <div className="px-inner p-2" data-testid="act-reward"><b className="text-[13px]">รางวัล</b>{reward.map((r, i) => <div key={i} className="flex items-center gap-1"><EmoText text={r} size={14} /></div>)}</div>}
-          {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress">ความชำนาญ +{progress.xp} EXP · ตรา +{progress.tk}{(progress.over?.xp || progress.over?.tk) ? <span className="text-amber-700"> (เกินเพดานสัปดาห์: EXP {progress.over.xp} ตรา {progress.over.tk} ไม่ได้รับ)</span> : null}{progress.levelUp && <b className="block text-emerald-700">เลเวลความชำนาญ {progress.levelUp}!</b>}</div>}
+          {reward.length > 0 && <div className="px-inner p-2" data-testid="act-reward"><div className="flex items-center gap-1.5 flex-wrap"><Emo e="🎁" size={16} /><Chips items={reward.flatMap(lineChips)} size={15} testid="act-reward-chips" /><Info label="รางวัลแบบเต็ม" testid="act-reward-info">{reward.map((r, i) => <span key={i} className="block">{typeof r === 'string' ? <EmoText text={r} size={13} /> : r.tip}</span>)}</Info></div></div>}
+          {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress"><div className="flex items-center gap-1.5 flex-wrap"><Chips size={15} items={[{ e: '⭐', v: `+${progress.xp}`, tip: `ความชำนาญ +${progress.xp} EXP`, tone: 'gain' }, { e: '🏅', v: `+${progress.tk}`, tip: `ตราความชำนาญ +${progress.tk}`, tone: 'gain' }, (progress.over?.xp || progress.over?.tk) ? { e: '⚠️', v: `−${progress.over.xp}/${progress.over.tk}`, tip: `เกินเพดานสัปดาห์: EXP ${progress.over.xp} ตรา ${progress.over.tk} ไม่ได้รับ`, tone: 'warn' } : null]} />{progress.levelUp && <b className="text-emerald-700 inline-flex items-center gap-1"><Emo e="⬆" size={14} />Lv {progress.levelUp}</b>}</div></div>}
           <div className="grid grid-cols-2 gap-2">{actions.map((a, i) => <ActBtn key={i} primary={a.primary} onClick={a.onClick} testid={a.testid}>{a.label}</ActBtn>)}{onClose && !actions.length && <ActBtn primary onClick={onClose} testid="act-result-close">ตกลง</ActBtn>}</div>
         </div>
       </div>
