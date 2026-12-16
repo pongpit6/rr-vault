@@ -401,3 +401,9 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 .act-bite { animation: act-bite .35s ease-in-out infinite }
 .act-ripple { animation: act-ripple 1.4s ease-out infinite }
 @media (prefers-reduced-motion: reduce) { .act-bob, .act-bite, .act-ripple { animation: none } }
+
+/* PC game (owner 16 Dec 2026: "เล็กไปหมด พื้นที่ซ้ายขวาเหลือเยอะ"): the game uses the wide screen and scales up a step
+   on big monitors. Full-screen boards and sheets are portals outside .game-read, so they keep their own sizing. */
+@media (min-width: 1500px) { .game-read { zoom: 1.1; } }
+@media (min-width: 1800px) { .game-read { zoom: 1.2; } }
+@media (min-width: 2300px) { .game-read { zoom: 1.35; } }

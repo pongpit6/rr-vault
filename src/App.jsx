@@ -269,7 +269,7 @@ export default function App() {
         {tab !== 'home' && <button onClick={() => go('settings')} aria-label="ตั้งค่า" data-testid="gear" className={`md:hidden absolute right-3 z-30 w-10 h-10 grid place-items-center rounded-full border ${tab === 'settings' ? 'bg-slate-900/[.08] border-slate-300' : 'bg-white/85 border-slate-200'} backdrop-blur shadow-sm`} style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
           <Cog size={22} />
         </button>}
-        <div className={`relative z-10 max-w-6xl mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary>{screen}</ErrorBoundary></div>
+        <div className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary>{screen}</ErrorBoundary></div>
       </main>
 
       <GameGuide />
