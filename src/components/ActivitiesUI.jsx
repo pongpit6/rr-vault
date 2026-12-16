@@ -206,6 +206,9 @@ export const TILE_CHIPS = {
 export const PLAY_GROUPS = { weekly: ['siege', 'boss', 'trail', 'tourney', 'craft'], games: ['duel', 'cp', 'fish'], jobs: ['board', 'garden', 'merchant', 'shop'] }
 export function ActivitiesHub({ rpg, group = 'all' }) {
   const [open, setOpen] = useState(null)
+  // "ทำได้ทันที" on วันนี้ (and any other shortcut) opens a board directly: ui.actOpen = game id, used once
+  const askOpen = useStore((s) => s.ui.actOpen)
+  useEffect(() => { if (askOpen) { setOpen(askOpen); useStore.getState().setUi({ actOpen: null }) } }, [askOpen])
   // owner 15 Dec 2026: play only the new boards — old-rule runs are closed once (nothing paid is taken back)
   const fv = rpg.farm || {}, hasLegacy = ['siege', 'trail', 'craft', 'tourney', 'boss'].some((id) => fv.camps?.[id]) || !!fv.cpFight
   useEffect(() => { if (hasLegacy && rpg.retireLegacy) rpg.retireLegacy() }, [hasLegacy]) // eslint-disable-line react-hooks/exhaustive-deps

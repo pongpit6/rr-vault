@@ -407,3 +407,8 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @media (min-width: 1500px) { .game-read { zoom: 1.1; } }
 @media (min-width: 1800px) { .game-read { zoom: 1.2; } }
 @media (min-width: 2300px) { .game-read { zoom: 1.35; } }
+
+/* PC boards use the whole screen (owner 16 Dec 2026); the control panel scales up on big monitors like the game view */
+@media (min-width: 1500px) { .act-panel { zoom: 1.1; } }
+@media (min-width: 1800px) { .act-panel { zoom: 1.2; } }
+@media (min-width: 2300px) { .act-panel { zoom: 1.35; } }
