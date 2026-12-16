@@ -103,14 +103,14 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
 
   return createPortal(
     <div ref={root} tabIndex={-1} className="fixed inset-0 z-[55] flex justify-center outline-none select-none" style={{ background: '#0b1220' }} data-testid={`act-${id}`} data-layout={mode}>
-      <div className="w-full max-w-[1280px] h-full flex flex-col" style={{ background: 'rgba(255,251,240,.98)' }}>
+      <div className="w-full h-full flex flex-col" style={{ background: 'rgba(255,251,240,.98)' }}>
         {header}
         {mode === 'stack' ? (
           <div className="flex-1 min-h-0 flex flex-col">{sceneBox}{trayBox}{tabBar}{body}{sticky}</div>
         ) : (
           <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: mode === 'split' ? 'minmax(0,64fr) minmax(320px,36fr)' : 'minmax(0,56fr) minmax(0,44fr)' }}>
             <div className="min-h-0 flex flex-col border-r-2 border-slate-900/20">{sceneBox}{mode === 'split' && trayBox}</div>
-            <div className="min-h-0 flex flex-col">{mode === 'side' && trayBox}{tabBar}{body}{sticky}</div>
+            <div className="min-h-0 flex flex-col act-panel">{mode === 'side' && trayBox}{tabBar}{body}{sticky}</div>
           </div>)}
       </div>
       {opts && (
