@@ -78,6 +78,13 @@ input[type=range].slider::-moz-range-thumb { width: 18px; height: 18px; border-r
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+/* PC (mouse / trackpad): sideways rows show a thin scrollbar so they can be moved; phones keep it hidden */
+@media (pointer: fine) {
+  .no-scrollbar, .px-tabs { scrollbar-width: thin; scrollbar-color: rgba(100,116,139,.45) transparent; }
+  .no-scrollbar::-webkit-scrollbar, .px-tabs::-webkit-scrollbar { display: block; height: 6px; }
+  .no-scrollbar::-webkit-scrollbar-thumb, .px-tabs::-webkit-scrollbar-thumb { background: rgba(100,116,139,.45); border-radius: 999px; }
+  .no-scrollbar::-webkit-scrollbar-track, .px-tabs::-webkit-scrollbar-track { background: transparent; }
+}
 
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
