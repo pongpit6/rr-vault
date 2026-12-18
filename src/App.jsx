@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import JuiceLayer from './components/JuiceLayer'
 import { LayoutDashboard, Plus, Wallet, Settings as Cog, Swords, LineChart, Sprout, PxIcon, ChevronLeft, ChevronRight } from './components/px'
 import { applyAccent, DEFAULT_ACCENT } from './lib/accent'
 import Reminders from './components/Reminders'
@@ -299,6 +300,7 @@ export default function App() {
       <TradeForm open={!!trade} initial={trade} onClose={() => setTrade(null)} />
       <EmailSplitter />
       <Toast />
+      <JuiceLayer />
     </div>
   )
 }

@@ -87,3 +87,13 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Long static help lines in hunt, bag, gear, party, quests, collection and town are folded behind "ⓘ วิธีใช้" (28 lines). Siege difficulty, fishing EXP cap, garden lock, enhancing rule and service caps as chips.
 - New pixel mappings for ⚠ 📅 🗓 🔁 ↩ 🏁 😊 👥 🕒. 📦 in reward lines shows a material icon (the atlas 📦 is a card pack).
 - Tests: `check-v2-icons` (38) in CI.
+
+## 50 · Juice round 1: feedback, sound, two pilot games (18 Dec 2026)
+- Owner: "อยากให้มีอนิเมชัน ซาวด์เอฟเฟกต์ แอคชันตอนกด … ให้รู้สึกสนุกทุกครั้ง". No engine change: React + the existing canvas scenes. Presentation only; no result, timing window or reward changes.
+- `src/lib/sfx.js`: 30 synthesised sounds (taps, whoosh, slash, hit, crit, hurt, kill, magic, coin, pickup, win/fail jingles, cast, splash, plop, bite, hook, perfect, reel, strain, snap, catch). Volume `ui.sfxVol`; the same sound at most once per 35 ms. Sound stays off by default: a 🔊 chip in the game header and a sound box in every board's ⚙ panel switch it on.
+- `src/lib/juice.js` + `JuiceLayer`: shake, flash, floating text, pixel bursts, flying icons. All follow the board motion setting (speed 0 = off, reduced = short fades only).
+- Every button in the game and the boards squashes when pressed and plays a soft tap.
+- Result sheets (all 11 boards): win/fail jingle, confetti from the header on a win, rewards pop in one by one.
+- Pilot 1, hunt scene: hit-stop on impact, camera shake (stronger on crits), white flash on crits, smoke puff + thud on the finishing blow, attack whoosh / skill chime, pickup sounds when drops reach the hero. Replays shake lightly and stay silent.
+- Pilot 2, fishing: the bobber flies in an arc and splashes; bite alarm with shake and "!"; hook / perfect flash and words; reel clicks, strain sound and shake near the red; the fish thrashes; a catch splashes and the fish flies to the hero before the result sheet (0.85 s), a snapped line shakes.
+- Check `tests/check-juice.mjs` (every sound used exists; juice stays presentation-only) in CI.
