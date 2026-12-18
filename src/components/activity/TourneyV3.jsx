@@ -16,7 +16,9 @@ import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useMotionPref, dur } from './motion'
 import { sfx } from '../../lib/sfx'
-import { burst, shake, flashEl } from '../../lib/juice'
+import { shake, flashEl, banner } from '../../lib/juice'
+import * as fx from '../../lib/fx'
+import { lunge, hurt, faint, revive, cast, hop } from '../../lib/anim'
 
 const MEDAL_TH = { gold: '🥇 แชมป์', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0']
@@ -69,21 +71,38 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
     if (!w) { if (r.ms.over) setRes({ match: r.ms, ...r }); return }
     setAnim({ ms: cur, step: 'wind', h })
     sfx(TV.MOVES[h.me]?.grp === 'atk' ? 'whoosh' : 'shield')
-    timers.current.push(setTimeout(() => { setAnim({ ms: cur, step: 'hit', h }); fxHit(h, r.ms) }, 150))
+    fxHit(h, r.ms)
+    timers.current.push(setTimeout(() => setAnim({ ms: cur, step: 'hit', h }), 150))
     timers.current.push(setTimeout(() => setAnim({ ms: r.ms, step: 'float', h }), 150 + Math.max(220, w)))
     timers.current.push(setTimeout(() => { setAnim(null); if (r.ms.over) setRes({ match: r.ms, ...r }) }, 150 + Math.max(220, w) + 900))
   }
   // juice: both hits land together — the bigger hit decides the sound; a dodge or guard clangs; a knockout rumbles
   const fxHit = (h, ms) => {
-    const sc = document.querySelector('[data-board] [data-testid=act-scene]'), npcEl = document.querySelector('[data-board] [data-testid=tn-npc]')
+    const q = (x) => document.querySelector(`[data-board] [data-testid=${x}]`), sc = q('act-scene'), npcEl = q('tn-npc'), meEl = q('tn-me')
+    const meAtk = TV.MOVES[h.me]?.grp === 'atk', npcAtk = TV.MOVES[h.npc]?.grp === 'atk'
     const big = Math.max(h.meHit || 0, h.npcHit || 0)
-    if (!big) { sfx(h.redMe || h.redNpc ? 'block' : 'whoosh'); return }
-    sfx(big >= 6 ? 'crit' : 'hit'); if (big >= 6) setTimeout(() => sfx('clash'), 60)
-    shake(sc, Math.min(2, 0.5 + big / 5))
-    if (h.meHit) burst(npcEl, { n: 8 + h.meHit * 2, spread: 40 + h.meHit * 6, colors: ['#fde047', '#fff', '#f97316'], size: 5 })
-    if (h.npcHit) flashEl(sc, 'rgba(244,63,94,.3)')
-    if (ms?.over) setTimeout(() => sfx(ms.result === 'win' ? 'kill' : 'rumble'), 300)
+    const land = () => {
+      if (h.meHit) { fx.impact(npcEl, { power: 0.6 + h.meHit / 4, crit: h.meHit >= 6 }); hurt(npcEl, { dir: 1, power: 0.6 + h.meHit / 5 }) }
+      else if (meAtk) { sfx('block'); fx.ring(npcEl, { color: '#93c5fd', r: 60, width: 6 }); fx.spark(npcEl, { n: 10, colors: ['#e0f2fe', '#ffffff'], speed: 300 }) }
+      if (h.npcHit) { fx.impact(meEl, { power: 0.6 + h.npcHit / 4, color: '#f87171' }); hurt(meEl, { dir: -1, power: 0.6 + h.npcHit / 5 }); flashEl(sc, 'rgba(244,63,94,.3)') }
+      else if (npcAtk) { sfx('block'); fx.ring(meEl, { color: '#93c5fd', r: 60, width: 6 }); fx.spark(meEl, { n: 10, colors: ['#e0f2fe', '#ffffff'], speed: 300 }) }
+      if (big) { sfx(big >= 6 ? 'crit' : 'hit'); if (big >= 6) setTimeout(() => sfx('clash'), 60); shake(sc, Math.min(2, 0.5 + big / 5)) }
+      if (ms?.over) setTimeout(() => {
+        const win = ms.result === 'win'
+        sfx(win ? 'kill' : 'rumble'); faint(win ? npcEl : meEl, { dir: win ? 1 : -1 })
+        if (win) setTimeout(() => hop(meEl, { h: 22, n: 2 }), 400)
+        banner(win ? 'ชนะ!' : 'แพ้…', { tone: win ? 'gold' : 'red', sub: win ? N?.th && `ล้ม ${N.th} ได้` : '', y: 0.3 })
+      }, 300)
+    }
+    if (!meAtk) cast(meEl, { color: '#60a5fa', ms: 380 })
+    if (!npcAtk) cast(npcEl, { color: '#60a5fa', ms: 380 })
+    if (meAtk && npcAtk) { lunge(meEl, npcEl, { reach: 0.42, onHit: () => { fx.spark({ x: (meEl.getBoundingClientRect().right + npcEl.getBoundingClientRect().left) / 2, y: meEl.getBoundingClientRect().top + 40 }, { n: 22, speed: 520 }); land() } }); lunge(npcEl, meEl, { reach: 0.42 }) }
+    else if (meAtk) lunge(meEl, npcEl, { reach: 0.7, trail: h.meHit >= 6 ? '#fde047' : '#e0f2fe', onHit: land })
+    else if (npcAtk) lunge(npcEl, meEl, { reach: 0.7, trail: '#fca5a5', onHit: land })
+    else setTimeout(land, 200)
   }
+  useEffect(() => { revive(document.querySelector('[data-board] [data-testid=tn-npc]')); revive(document.querySelector('[data-board] [data-testid=tn-me]')) }, [cur?.k, cur?.turn])
+  useEffect(() => { if (cur && cur.turn === 0 && N) banner(`แมตช์ ${cur.k + 1}/4`, { tone: 'blue', sub: `พบกับ ${N.th}`, y: 0.3, sound: 'open' }) }, [cur?.k]) // eslint-disable-line react-hooks/exhaustive-deps
   const skip = () => { if (!anim) return; timers.current.forEach(clearTimeout); const a = anim; setAnim(null); if (a.ms.over) setRes({ match: a.ms }) }
   const claim = () => { const r = rpg.tourneyV3Claim(); if (r) setRes({ claim: r }) }
   const keys = {
@@ -96,7 +115,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
   const side = (who, X, right) => X && (
     <div className={`absolute top-10 ${right ? 'right-1 text-right' : 'left-1'} w-[46%] z-10`} data-testid={`tn-bar-${who}`}>
       <div className="text-[11px] font-black text-white truncate" style={{ textShadow: '1px 1px 0 #000' }}>{who === 'me' ? 'คุณ' : N?.th} <span className="num">{X.hp}/{X.maxHp}</span></div>
-      <div className="h-2.5 bg-slate-900/80 border border-slate-900 rounded overflow-hidden"><div className={`h-full ${who === 'me' ? 'bg-emerald-500' : 'bg-rose-500'} transition-all ${right ? 'ml-auto' : ''}`} style={{ width: `${(X.hp / X.maxHp) * 100}%` }} /></div>
+      <div className="relative h-2.5 bg-slate-900/80 border border-slate-900 rounded overflow-hidden"><div className="hp-lag" style={{ width: `${(X.hp / X.maxHp) * 100}%`, ...(right ? { left: 'auto', right: 0 } : {}) }} /><div className={`hp-now h-full ${who === 'me' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${(X.hp / X.maxHp) * 100}%`, ...(right ? { left: 'auto', right: 0 } : {}) }} /></div>
       <div className={`flex gap-2 mt-0.5 ${right ? 'justify-end' : ''}`}><Pips n={X.st} max={X.maxSt} on="bg-sky-400" label="ST" /><Pips n={X.f} max={X.maxF} on="bg-violet-400" label="สมาธิ" /></div>
     </div>)
   const big = typeof window !== 'undefined' && window.innerWidth >= 700 && window.innerHeight >= 500, fsz = big ? 168 : 100
@@ -105,8 +124,8 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
     <div className="absolute inset-0">
       {show && side('me', show.me, false)}{show && side('npc', show.npc, true)}
       {show && <>
-        <div className={`absolute left-[18%] bottom-[14%] transition-transform ${anim?.step === 'hit' && TV.MOVES[anim.h.me].grp === 'atk' ? 'translate-x-10' : ''}`} style={{ transitionDuration: '180ms' }}><Actor who="hero" size={fsz} act={anim ? pose(anim.h.me) : 'idle'} /></div>
-        <div className={`absolute right-[18%] bottom-[14%] transition-transform ${anim?.step === 'hit' && TV.MOVES[anim.h.npc].grp === 'atk' ? '-translate-x-10' : ''}`} style={{ transitionDuration: '180ms', filter: NPC_FX[show.npcId] }} data-testid="tn-npc"><Actor who={N.sprite} size={fsz} face="left" act={anim ? pose(anim.h.npc) : 'idle'} /></div>
+        <div className="absolute left-[18%] bottom-[14%]" data-testid="tn-me"><Actor who="hero" size={fsz} act={anim ? pose(anim.h.me) : 'idle'} /></div>
+        <div className="absolute right-[18%] bottom-[14%]" style={{ filter: NPC_FX[show.npcId] }} data-testid="tn-npc"><Actor who={N.sprite} size={fsz} face="left" act={anim ? pose(anim.h.npc) : 'idle'} /></div>
       </>}
       {anim?.step === 'float' && <>
         <div className="absolute left-[22%] top-[50%] z-20"><span className="act-float text-[22px] font-black text-rose-300" style={{ textShadow: '2px 2px 0 #000' }} data-testid="tn-float-me">{anim.h.npcHit ? `−${anim.h.npcHit}` : TV.MOVES[anim.h.me].grp === 'def' || anim.h.redMe ? 'กันได้' : ''}</span></div>

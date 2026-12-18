@@ -17,6 +17,8 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { actFx } from '../../lib/juice'
+import * as FX from '../../lib/fx'
+import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
 
 const STAGE_ICON = ['🫘', '🌱', '🌿', '🪴']
@@ -42,10 +44,22 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const doCare = (k) => {
     if (!P || P.v !== 3) return
     const r = rpg.gardenV3Care(sel, k); setPick(null)
-    if (r?.ok) { actFx(k === 'water' ? 'water' : 'care'); setFx({ k, n: Date.now() }); setTimeout(() => setFx(null), Math.max(150, dur('heal', pref))) }
+    if (r?.ok) { actFx(k === 'water' ? 'water' : 'care'); bedFx(k === 'water' ? 'water' : 'care'); setFx({ k, n: Date.now() }); setTimeout(() => setFx(null), Math.max(150, dur('heal', pref))) }
   }
-  const doHarvest = () => { const r = rpg.gardenV3Harvest(sel); if (r?.ok) { actFx('harvest', { text: r.yield ? `🌿×${r.yield}` : null }); setTimeout(() => setRes(r), 450) } }
-  const doPlant = (id) => { if (rpg.gardenV3Plant(sel, id)) { actFx('plant'); setSeeds(false) } else actFx('bad') }
+  const doHarvest = () => { const r = rpg.gardenV3Harvest(sel); if (r?.ok) { actFx('harvest', { text: r.yield ? `🌿×${r.yield}` : null }); bedFx('harvest'); setTimeout(() => setRes(r), 650) } }
+  const doPlant = (id) => { if (rpg.gardenV3Plant(sel, id)) { actFx('plant'); bedFx('plant'); setSeeds(false) } else actFx('bad') }
+  // round 5: the farmer steps up to the bed; water rains down, soil flies, a harvest bursts out of the ground
+  const bedFx = (k) => {
+    const bed = document.querySelector(`[data-board] [data-testid=bed-${sel}]`), farmer = document.querySelector('[data-board] [data-testid=garden-farmer]')
+    if (!bed) return
+    const r = bed.getBoundingClientRect(), soil = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.2 }
+    if (k === 'harvest') lunge(farmer, bed, { reach: 0.3, ms: 420 }); else hop(farmer, { h: 12 })
+    if (k === 'water') for (let i = 0; i < 5; i++) setTimeout(() => { FX.debris({ x: soil.x + (Math.random() - 0.5) * r.width * 0.5, y: r.top + r.height * 0.2 }, { n: 6, colors: ['#7dd3fc', '#38bdf8', '#e0f2fe'], speed: 60, size: 3, floor: 40 + r.height * 0.45, life: 700 }) }, i * 70)
+    if (k === 'water') setTimeout(() => FX.ring(soil, { color: '#7dd3fc', r: r.width * 0.35, flat: 0.3, width: 3 }), 300)
+    if (k === 'care') { FX.sparkle(soil, { color: '#86efac', n: 12, spread: r.width * 0.3 }); FX.glow(soil, { color: '#4ade80', r: 60, life: 500, alpha: 0.6 }) }
+    if (k === 'plant') { FX.debris(soil, { n: 12, colors: ['#78350f', '#92400e', '#a16207'], speed: 220, size: 4 }); FX.smoke(soil, { n: 5, r: 7, color: '#a8a29e', alpha: 0.4, rise: 15 }) }
+    if (k === 'harvest') setTimeout(() => { FX.debris(soil, { n: 16, colors: ['#22c55e', '#86efac', '#15803d', '#78350f'], speed: 340, size: 4 }); FX.rays(soil, { color: '#fde047', r: 150, life: 900 }); FX.sparkle(soil, { color: '#fde047', n: 16, spread: r.width * 0.4 }) }, 220)
+  }
   const keys = {
     ...Object.fromEntries(Array.from({ length: count }, (_, i) => [`Digit${i + 1}`, () => { setSel(i); setPick(null) }])),
     ...Object.fromEntries(Object.entries(GV.CARE).map(([k, c]) => [c.key, () => setPick(k)])),
@@ -62,7 +76,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     <div className="absolute inset-0">
       {rankOf(prog, 'greenhouse') >= 2 && <div className="absolute inset-x-[16%] top-[24%] h-[7%] rounded-t-[50%] border-2 border-b-0 border-sky-100/90 bg-sky-100/25 pointer-events-none" aria-hidden title="โรงเรือน" />}
       {rankOf(prog, 'irrigation') >= 3 && <div className="absolute inset-x-[6%] bottom-[8%] h-1.5 bg-slate-500 rounded pointer-events-none" aria-hidden><span className="absolute -top-4 left-1/3 text-[12px]">💧</span><span className="absolute -top-4 left-2/3 text-[12px]">💧</span></div>}
-      <div className="absolute left-[3%] bottom-[10%] pointer-events-none" aria-hidden><Actor who="npc_farmer" size={56} /></div>
+      <div className="absolute left-[3%] bottom-[10%] pointer-events-none" aria-hidden data-testid="garden-farmer"><Actor who="npc_farmer" size={typeof window !== 'undefined' && window.innerWidth >= 900 && window.innerHeight >= 600 ? 104 : 60} /></div>
       <div className={`absolute right-[3%] left-[18%] bottom-[6%] top-[30%] grid gap-1.5 ${count > 3 ? 'grid-rows-2' : 'grid-rows-1'} grid-cols-3`} data-testid="garden-beds">
         {plots.map((pl, i) => { const h = pl && HF.HERB[pl.herb], st = pl?.v === 3 ? GV.stageOf(pl, now) : pl ? 1 : -1, rdy = pl && now >= (pl.readyAt || pl.at + h.hours * 3600000)
           return (

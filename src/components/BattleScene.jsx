@@ -88,8 +88,9 @@ function hueRotate(data, deg) {
 /** Frame `i` of an animation (index into its seq), optionally tinted white (hit) or green (regen), or recoloured (skin). */
 export function frame(name, i, mode = 'normal', hue = 0) {
   name = heroSheet(name)
-  const sp = SHEETS[name], im = sheet(name)
-  if (!sp || !im.complete || !im.naturalWidth) return null
+  const sp = SHEETS[name]; if (!sp) return null // never request a sheet that does not exist (pose sheets arrive later)
+  const im = sheet(name)
+  if (!im.complete || !im.naturalWidth) return null
   const f = sp.seq[((i % sp.seq.length) + sp.seq.length) % sp.seq.length]
   const key = `${name}:${f}:${mode}:${hue}`
   if (tintCache[key]) return tintCache[key]

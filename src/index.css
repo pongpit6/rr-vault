@@ -417,7 +417,7 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 .juice-layer { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
 .juice-text { position: absolute; font-weight: 900; white-space: nowrap; line-height: 1; animation-fill-mode: forwards; animation-timing-function: cubic-bezier(.2,.8,.3,1);
   text-shadow: 2px 0 0 #0f172a, -2px 0 0 #0f172a, 0 2px 0 #0f172a, 0 -2px 0 #0f172a, 2px 2px 0 #0f172a, -2px 2px 0 #0f172a, 2px -2px 0 #0f172a, -2px -2px 0 #0f172a; }
-@keyframes juiceRise { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 14% { opacity: 1; transform: translate(-50%, -62%) scale(1.2); } 28% { transform: translate(-50%, -58%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% + var(--dy))) scale(1); } }
+@keyframes juiceRise { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 14% { opacity: 1; transform: translate(calc(-50% + var(--dx) * .25), -78%) scale(1.25); } 28% { transform: translate(calc(-50% + var(--dx) * .4), -66%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1); } }
 @keyframes juiceCrit { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-12deg); } 12% { opacity: 1; transform: translate(-50%, -60%) scale(1.45) rotate(6deg); } 24% { transform: translate(-50%, -58%) scale(1) rotate(-3deg); } 32% { transform: translate(-50%, -58%) scale(1.12) rotate(0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% + var(--dy))) scale(1.05); } }
 .juice-burst { position: absolute; width: 0; height: 0; }
 .juice-burst i { position: absolute; left: 0; top: 0; image-rendering: pixelated; animation: juiceBurst forwards cubic-bezier(.15,.75,.35,1); }
@@ -434,3 +434,55 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 /* fishing: the bobber flies in an arc from the rod tip to the water */
 .juice-cast { animation: juiceCast both cubic-bezier(.3,.1,.5,1); }
 @keyframes juiceCast { 0% { transform: translate(var(--fx), var(--fy)) scale(.7); } 45% { transform: translate(calc(var(--fx) * .45), calc(var(--fy) * .45 - 90px)) scale(1); } 100% { transform: translate(0, 0) scale(1); } }
+
+/* ---- Juice round 5 (owner 18 Dec 2026: "ยังให้อารมณ์ภาพตัดแปะ"): light, living sprites, banners, scene life ---- */
+.fx-canvas { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 96; }
+.juice-text { --dx: 0px; }
+/* banner: a band sweeps across, the words slam in, then leave */
+.juice-banner { position: absolute; transform: translateY(-50%); height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: visible;
+  animation: jbBand forwards cubic-bezier(.2,.8,.3,1); pointer-events: none; }
+.juice-banner::before { content: ''; position: absolute; inset: -34px 0; background: linear-gradient(90deg, transparent, var(--jb-band) 18%, var(--jb-band) 82%, transparent);
+  border-top: 2px solid var(--jb-edge); border-bottom: 2px solid var(--jb-edge); animation: inherit; animation-name: jbBandBg; }
+.juice-banner b { position: relative; font-size: clamp(28px, 5.2vw, 64px); font-weight: 900; letter-spacing: .04em; color: var(--jb-text); white-space: nowrap; line-height: 1;
+  text-shadow: 3px 0 0 #0f172a, -3px 0 0 #0f172a, 0 3px 0 #0f172a, 0 -3px 0 #0f172a, 3px 3px 0 #0f172a, -3px 3px 0 #0f172a, 3px -3px 0 #0f172a, -3px -3px 0 #0f172a, 0 0 24px var(--jb-glow);
+  animation: jbText forwards cubic-bezier(.2,.9,.3,1.2); }
+.juice-banner small { position: relative; margin-top: 6px; font-size: clamp(13px, 1.6vw, 18px); font-weight: 800; color: #fff; text-shadow: 2px 0 0 #0f172a, -2px 0 0 #0f172a, 0 2px 0 #0f172a, 0 -2px 0 #0f172a;
+  animation: jbText forwards cubic-bezier(.2,.9,.3,1.2); animation-delay: 60ms; }
+.juice-banner.tone-gold { --jb-band: rgba(120,53,15,.78); --jb-edge: #fbbf24; --jb-text: #fde047; --jb-glow: rgba(251,191,36,.9); }
+.juice-banner.tone-red { --jb-band: rgba(127,29,29,.8); --jb-edge: #f87171; --jb-text: #fecaca; --jb-glow: rgba(248,113,113,.9); }
+.juice-banner.tone-blue { --jb-band: rgba(30,58,138,.8); --jb-edge: #60a5fa; --jb-text: #dbeafe; --jb-glow: rgba(96,165,250,.9); }
+.juice-banner.tone-green { --jb-band: rgba(20,83,45,.8); --jb-edge: #4ade80; --jb-text: #dcfce7; --jb-glow: rgba(74,222,128,.9); }
+.juice-banner.tone-purple { --jb-band: rgba(76,29,149,.8); --jb-edge: #c084fc; --jb-text: #f3e8ff; --jb-glow: rgba(192,132,252,.9); }
+@keyframes jbBand { 0%, 100% { opacity: 1; } }
+@keyframes jbBandBg { 0% { transform: scaleY(0); opacity: 0; } 12% { transform: scaleY(1); opacity: 1; } 82% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(0); opacity: 0; } }
+@keyframes jbText { 0% { transform: translateX(60%) skewX(-18deg); opacity: 0; } 16% { transform: translateX(-4%) skewX(6deg) scale(1.12); opacity: 1; } 26% { transform: translateX(0) skewX(0) scale(1); } 80% { transform: translateX(-2%) scale(1); opacity: 1; } 100% { transform: translateX(-70%) skewX(-18deg); opacity: 0; } }
+.juice-banner.reduced::before, .juice-banner.reduced b, .juice-banner.reduced small { animation-name: fadeIn; }
+/* living sprites: a ground shadow under every character, still sprites breathe */
+.actor { position: relative; }
+.actor-shadow { position: absolute; left: 16%; right: 16%; bottom: -1%; height: 10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(15,23,42,.45), rgba(15,23,42,0)); pointer-events: none; }
+.actor-sprite { position: relative; }
+.actor-sprite.breathe { transform-origin: 50% 100%; animation: actorBreathe 2.4s ease-in-out infinite; animation-delay: var(--bd, 0s); }
+@keyframes actorBreathe { 0%, 100% { scale: 1 1; } 50% { scale: 1.02 1.045; } }
+/* scene life: the backdrop drifts slowly, a vignette frames the action, light shafts sway */
+.scene-drift { animation: sceneDrift 38s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+@keyframes sceneDrift { 0% { scale: 1.04; translate: -1% 0; } 100% { scale: 1.08; translate: 1% -0.6%; } }
+.scene-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(2,6,23,.45) 100%); }
+.scene-rays { position: absolute; inset: -20% -10% 0 -10%; pointer-events: none; mix-blend-mode: screen; opacity: .55;
+  background: repeating-linear-gradient(105deg, rgba(255,247,214,0) 0 7%, rgba(255,247,214,.16) 9% 11%, rgba(255,247,214,0) 14% 22%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 45%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 45%, transparent 85%);
+  animation: sceneRays 9s ease-in-out infinite alternate; }
+@keyframes sceneRays { 0% { translate: -3% 0; opacity: .35; } 100% { translate: 3% 0; opacity: .65; } }
+.scene-tint-night { position: absolute; inset: 0; pointer-events: none; background: rgba(30,41,90,.18); mix-blend-mode: multiply; }
+/* the board opens with an iris */
+[data-board] { animation: boardIris .42s cubic-bezier(.3,.7,.3,1) both; }
+@keyframes boardIris { 0% { clip-path: circle(0% at 50% 50%); } 100% { clip-path: circle(150% at 50% 50%); } }
+/* HP bars: the white part drains after the red one */
+.hp-lag { position: absolute; inset: 0 auto 0 0; background: #fff; transition: width .5s cubic-bezier(.6,0,.4,1) .35s; }
+.hp-now { position: absolute; inset: 0 auto 0 0; transition: width .18s ease-out; }
+/* result sheet: light rays behind a win */
+.result-rays { position: absolute; left: 50%; top: 40px; width: 520px; height: 520px; margin-left: -260px; margin-top: -260px; pointer-events: none; opacity: .5; z-index: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(253,224,71,.55) 0 8deg, rgba(253,224,71,0) 8deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 65%); mask-image: radial-gradient(circle, #000 0%, transparent 65%);
+  animation: resultRays 14s linear infinite; }
+@keyframes resultRays { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .actor-sprite.breathe, .scene-drift, .scene-rays, .result-rays, [data-board] { animation: none; } }
+[data-motion="off"] .actor-sprite.breathe, [data-motion="off"] .scene-drift, [data-motion="off"] .scene-rays, [data-motion="off"] .result-rays { animation: none; }

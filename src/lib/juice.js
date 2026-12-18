@@ -12,6 +12,7 @@
  */
 import { readMotionPref } from '../components/activity/motion'
 import { sfx } from './sfx'
+import * as fx from './fx'
 
 const subs = new Set()
 let seq = 0
@@ -43,15 +44,26 @@ export function flashEl(el, colour = 'rgba(255,255,255,.75)') {
 }
 export function floatText(at, text, { color = '#fde047', size = 18, crit = false, dy = 46 } = {}) {
   const m = motionOn(); if (!m.on || at === null) return
-  emit({ id: ++seq, kind: 'text', ...pt(at), text, color, size: crit ? size * 1.5 : size, crit, dy, ms: 900 / m.speed, reduced: !m.full })
+  emit({ id: ++seq, kind: 'text', ...pt(at), text, color, size: crit ? size * 1.5 : size, crit, dy, dx: Math.round((Math.random() - 0.5) * 50), ms: 900 / m.speed, reduced: !m.full })
 }
-export function burst(at, { n = 12, colors = ['#fde047', '#f59e0b', '#fff'], spread = 70, size = 5, up = 0.6, ms = 650 } = {}) {
+export function burst(at, { n = 12, colors = ['#fde047', '#f59e0b', '#fff'], spread = 70, size = 5, up = 0.6 } = {}) {
+  // round 5: glowing sparks on the effects canvas instead of flat squares
   const m = motionOn(); if (!m.full || at === null) return
-  const c = pt(at), parts = Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + Math.random() * 0.6, r = spread * (0.5 + Math.random() * 0.6)
-    return { dx: Math.cos(a) * r, dy: Math.sin(a) * r * 0.7 - spread * up * Math.random(), c: colors[i % colors.length], s: size * (0.6 + Math.random() * 0.8) }
-  })
-  emit({ id: ++seq, kind: 'burst', ...c, parts, ms: ms / m.speed })
+  const c = pt(at), col = colors.map((x) => (x === '#fff' ? '#ffffff' : x))
+  fx.spark(c, { n: Math.round(n * 1.3), colors: col, speed: spread * 5, size: Math.max(2, size * 0.55), up: up * 0.6, life: 560 })
+  fx.glow(c, { color: col.find((x) => /^#[0-9a-f]{6}$/i.test(x) && x !== '#ffffff') || '#fde047', r: 20 + spread * 0.5, life: 300, alpha: 0.8 })
+  if (n >= 16) fx.sparkle(c, { color: col[0], n: Math.round(n / 3), spread: spread * 0.6 })
+}
+/**
+ * A big announcement across the board or screen ("คลื่นที่ 2", "ชนะ!", "BREAK!"): a band sweeps in, the words slam in,
+ * hold, and leave. tone: gold | red | blue | green | purple.
+ */
+export function banner(text, { sub = '', tone = 'gold', at = null, ms = 1300, sound = null, y = 0.42 } = {}) {
+  const m = motionOn(); if (!m.on) return
+  if (sound) sfx(sound)
+  const el = at || document.querySelector('[data-board] [data-testid=act-scene]')
+  const r = el?.getBoundingClientRect?.() || { left: 0, width: innerWidth, top: 0, height: innerHeight }
+  emit({ id: ++seq, kind: 'banner', x: r.left + r.width / 2, y: r.top + r.height * y, w: r.width, text, sub, tone, ms: (m.full ? ms : 900) / m.speed, reduced: !m.full })
 }
 export function fly(from, to, icon, { item = null, ms = 650, size = 26, onArrive } = {}) {
   const m = motionOn()

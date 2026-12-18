@@ -22,6 +22,6 @@ with sync_playwright() as p:
         for c in cards: pg.locator(f'[data-testid=cp-card-{c}]').click(); pg.wait_for_timeout(80)
         shot(pg, f'queue{t}')
         pg.keyboard.press('Enter'); pg.wait_for_timeout(400); shot(pg)
-    pg.wait_for_timeout(300); shot(pg, 'result')
+    pg.wait_for_timeout(2600); shot(pg, 'result')
     print(tag, sid, pg.locator('[data-testid=act-result]').inner_text().replace('\n', ' / ')[:200] if pg.locator('[data-testid=act-result]').count() else 'no result', errs[:3])
     b.close()

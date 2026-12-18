@@ -23,6 +23,28 @@ function shadowOf(im, key) {
   x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(46,16,101,.35)'; x.fillRect(0, 0, c.width, c.height)
   return (shadowCache[key] = c)
 }
+const glowDots = {}
+/** soft light dot (juice round 5): drawn with 'lighter' so sparks glow */
+function glowDot(color) {
+  if (glowDots[color]) return glowDots[color]
+  const c = document.createElement('canvas'); c.width = c.height = 32
+  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16)
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, color); gr.addColorStop(1, color + '00'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32)
+  return (glowDots[color] = c)
+}
+/** break a sprite into its own pixels (juice round 5): returns particles that fly off and land */
+function pixelsOf(im, h, x0, y0, flip) {
+  try {
+    const c = document.createElement('canvas'); c.width = h; c.height = h
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, h, h)
+    const d = g.getImageData(0, 0, h, h).data, out = [], step = h > 70 ? 4 : 3
+    for (let y = 0; y < h; y += step) for (let x = 0; x < h; x += step) {
+      const i = (y * h + x) * 4; if (d[i + 3] < 120) continue
+      out.push({ kind: 'pix', x: x0 + (flip ? h - x : x), y: y0 + y, vx: (Math.random() * 0.16 + 0.02) * (Math.random() < 0.8 ? 1 : -1), vy: -Math.random() * 0.22 - 0.03, c: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`, sz: step, life: 700 + Math.random() * 500, floor: y0 + h - 2 + Math.random() * 4 })
+    }
+    return out.length > 220 ? out.filter((_, i) => i % Math.ceil(out.length / 220) === 0) : out
+  } catch { return [] }
+}
 const flashCache = {}
 function flashOf(im, key) {
   if (flashCache[key]) return flashCache[key]
@@ -203,7 +225,14 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (p.id === 'knight') x += Math.sin(a * Math.PI) * 150 // the hero dashes in
         else x += Math.sin(a * Math.PI) * 18
       }
-      const im = frame(sheet, f, c && !c.win && k > 0.55 && k < 0.8 ? 'flash' : 'normal', p.id === 'knight' ? hue : 0)
+      // a hurt pose sheet (PixelLab, backlog §5) replaces the white flash as soon as it exists
+      const hurtNow = c && !c.win && k > 0.55 && k < 0.8, hurtIm = hurtNow && frame(`${p.sprite}_hurt`, Math.floor(((k - 0.55) / 0.25) * 3.99), 'normal', p.id === 'knight' ? hue : 0)
+      const im = hurtIm || frame(sheet, f, hurtNow ? 'flash' : 'normal', p.id === 'knight' ? hue : 0)
+      // juice round 5: the dash leaves afterimages and kicks up dust
+      if (im && JM.full && c && c.who === p.id && p.id === 'knight' && k > 0.05 && k < 0.45) {
+        const a = Math.min(1, k / 0.55); for (let j = 1; j <= 3; j++) { const xb = 18 + slot * 46 + Math.sin(Math.max(0, a - j * 0.06) * Math.PI) * 150; g.globalAlpha = 0.22 / j; g.drawImage(im, Math.round(xb), GY - h, h, h) } g.globalAlpha = 1
+        if (!c.dust) { c.dust = true; for (let j = 0; j < 6; j++) s.fx.push({ kind: 'puff', x: x + h / 2, y: GY - 6, vx: -Math.random() * 0.06, vy: -Math.random() * 0.02, r: 2 + Math.random() * 3, life: 420 }) }
+      }
       if (im) g.drawImage(im, Math.round(x), GY - h, h, h)
     })
 
@@ -223,6 +252,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const x = x0 + (x1 - x0) * a, y = GY - 36 - Math.sin(a * Math.PI) * 18
       const im = c.who === 'mage' ? fxFrame('fx_fireball', Math.floor(now / 70)) : c.who === 'ranger' ? still('fx_arrow') : still('fx_orb')
       if (im) g.drawImage(im, Math.round(x - 12), Math.round(y - 12), 24, 24)
+      if (JM.full && Math.random() < 0.8) s.fx.push({ kind: 'gl', x: x + (Math.random() - 0.5) * 4, y: y + (Math.random() - 0.5) * 4, vx: -0.02, vy: (Math.random() - 0.5) * 0.03, size: 5 + Math.random() * 4, color: c.who === 'mage' ? '#fb923c' : c.who === 'ranger' ? '#86efac' : '#fde68a', life: 260, max: 260 })
     }
     if (c && !c.cast && c.who === 'knight' && k > 0.42 && k < 0.62) { const im = still('fx_slash'); if (im) { g.globalAlpha = 1 - (k - 0.42) / 0.2; g.drawImage(im, Math.round(mx - 30), Math.round(my - 30), 60, 60); g.globalAlpha = 1 } }
     // chance-skill effects
@@ -272,8 +302,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       let x = W - h - 14, y = GY - h + (Math.floor(now / 400) % 2), alpha = 1, mode = false
       if (s.spawn && now - s.spawn < 450) { const a = (now - s.spawn) / 450; x += (1 - a) * 140; alpha = a }
       if (c) {
-        if (k > 0.5 && k < 0.7) { x += Math.round(Math.sin(now / 25) * 4); mode = true } // hit shake + flash
-        if (c.win && k > 0.75) alpha = Math.max(0, 1 - (k - 0.75) / 0.2) // falls
+        if (k > 0.5 && k < 0.7) { const kb = 1 - (k - 0.5) / 0.2; x += Math.round((JM.full ? kb * 14 : 0) + Math.sin(now / 25) * 3); mode = true } // knocked back + flash
+        if (c.win && k > 0.75) alpha = JM.full && !c.train ? 0 : Math.max(0, 1 - (k - 0.75) / 0.2) // breaks into pixels (or fades)
         if (!c.win && k > 0.55 && k < 0.8) x -= Math.sin(((k - 0.55) / 0.25) * Math.PI) * 120 // strikes back
       }
       // a glowing night monster (✨ตัวเรืองแสง): golden aura and sparkles around it
@@ -284,8 +314,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (Math.random() < dt / 90) s.fx.push({ kind: 'spark', x: x + Math.random() * h, y: y + Math.random() * h, vx: 0, vy: -0.03, life: 600 })
         if (!c.glowSaid) { c.glowSaid = true; s.fx.push({ kind: 'num', text: '✨ตัวเรืองแสง!', x: x + h / 2, y: y - 10, life: 1500, color: '#fde047' }) }
       }
+      if (c && c.win && !c.train && k > 0.75 && !c.shattered && JM.full && im) { c.shattered = true; s.fx.push(...pixelsOf(im, h, x, y, mirrorMon(mon.id, !!gl))) }
       if (im) {
-        const pic = mode && Math.floor(now / 60) % 2 ? flashOf(im, `${mon.id}${gl ? '_g' : ''}:${g8}`) : im
+        const hurtM = mode && frame(`mon_${mon.id}_hurt`, Math.floor(((k - 0.5) / 0.2) * 3.99))
+        const pic = hurtM || (mode && Math.floor(now / 60) % 2 ? flashOf(im, `${mon.id}${gl ? '_g' : ''}:${g8}`) : im)
         g.globalAlpha = alpha
         if (mirrorMon(mon.id, !!gl)) { g.save(); g.translate(x + h, y); g.scale(-1, 1); g.drawImage(pic, 0, 0, h, h); g.restore() } // face the party
         else g.drawImage(pic, x, y, h, h)
@@ -307,7 +339,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         }
         if (c.note && !c.cast) s.fx.push({ kind: 'num', text: `${c.note}!`, x: cx, y: y - 18, life: 1000, color: '#fde047' })
         { const im = still('fx_hit'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: y + h / 2, life: 260 }) }
-        for (let i = 0; i < 8; i++) s.fx.push({ kind: 'spark', x: x + h / 2, y: y + h / 2, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.25, life: 500 })
+        // juice round 5: a bloom, a shock ring and glowing sparks instead of flat squares
+        s.fx.push({ kind: 'bloom', x: x + h / 2, y: y + h / 2, r: crit ? 46 : 30, color: crit ? '#fde047' : '#fed7aa', life: 220, max: 220 })
+        s.fx.push({ kind: 'ring', x: x + h / 2, y: y + h / 2, r: crit ? 52 : 34, color: crit ? '#fde68a' : '#ffffff', life: 320, max: 320 })
+        for (let i = 0; i < (crit ? 22 : 14); i++) { const a = Math.random() * Math.PI * 2, v = 0.12 + Math.random() * (crit ? 0.3 : 0.2); s.fx.push({ kind: 'gl', x: x + h / 2, y: y + h / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.08, grav: 0.0006, size: 3 + Math.random() * 3, color: crit ? '#fde047' : ['#fde047', '#fb923c', '#ffffff'][i % 3], life: 380 + Math.random() * 220, max: 600, streak: true }) }
         if (!c.replay && !c.train) sfx(crit ? 'crit' : c.win ? 'hit' : 'hurt')
         // juice: freeze a few frames, shake harder on a crit, white flash on a crit
         s.stopUntil = now + (crit ? 120 : 60) / JM.speed
@@ -349,7 +384,16 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (!drawPxIcon(g, itemIcon(p.key), x - sz / 2, y - sz / 2, sz) && p.key.startsWith('t:')) { const im = still(`mon_${p.key.slice(2)}`); if (im) g.drawImage(im, Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz) }
       }
       else if (p.kind === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 0.012; g.globalAlpha = Math.max(0, p.life / 520) * 0.8; g.fillStyle = '#e2e8f0'; g.fillRect(Math.round(p.x - p.r), Math.round(p.y - p.r), Math.round(p.r * 2), Math.round(p.r * 2)); g.globalAlpha = 1 }
-      else if (p.kind === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; g.fillStyle = '#fde047'; g.fillRect(Math.round(p.x), Math.round(p.y), 3, 3) }
+      else if (p.kind === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, p.life / 250); g.drawImage(glowDot('#fde047'), p.x - 5, p.y - 5, 10, 10); g.restore() }
+      else if (p.kind === 'gl') {
+        const ox = p.x, oy = p.y; p.vy += (p.grav || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt
+        const a = Math.max(0, p.life / p.max); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a
+        if (p.streak) { g.strokeStyle = p.color; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ox - p.vx * 30, oy - p.vy * 30); g.lineTo(p.x, p.y); g.stroke() }
+        g.drawImage(glowDot(p.color), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); g.restore()
+      }
+      else if (p.kind === 'bloom') { const a = p.life / p.max; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const r = p.r * (1.4 - a * 0.4); g.drawImage(glowDot(p.color), p.x - r, p.y - r, r * 2, r * 2); g.restore() }
+      else if (p.kind === 'ring') { const a = p.life / p.max, e = 1 - a * a; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.strokeStyle = p.color; g.lineWidth = 1 + 3 * a; g.beginPath(); g.ellipse(p.x, p.y, Math.max(0.1, p.r * e), Math.max(0.1, p.r * e * 0.8), 0, 0, 7); g.stroke(); g.restore() }
+      else if (p.kind === 'pix') { p.vy += 0.0009 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > p.floor) { p.y = p.floor; p.vy *= -0.35; p.vx *= 0.6 } g.globalAlpha = Math.min(1, p.life / 300); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); g.globalAlpha = 1 }
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
     drawDmg(g, s.dmg, dt)

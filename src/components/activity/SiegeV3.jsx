@@ -19,7 +19,9 @@ import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useMotionPref, dur } from './motion'
 import { sfx } from '../../lib/sfx'
-import { burst, floatText, shake, flashEl } from '../../lib/juice'
+import { floatText, shake, flashEl, banner } from '../../lib/juice'
+import * as fx from '../../lib/fx'
+import { strike, hurt, hop } from '../../lib/anim'
 
 const MEDAL_TH = { gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const TYPE_BG = { S: 'bg-slate-600', W: 'bg-lime-700', B: 'bg-stone-700', F: 'bg-sky-700', C: 'bg-violet-700', E: 'bg-rose-700' }
@@ -79,15 +81,32 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   }
   // juice: drums as the waves march, steel where they meet the line, the wall shakes when something gets through
   const stepFx = (sub, step) => {
-    const lane = (l) => document.querySelector(`[data-board] [data-testid=sg-lane-${l}]`), townEl = document.querySelector('[data-board] [data-sg-town]')
-    if (step === 'walk') sfx('march')
-    if (step === 'clash') { sfx('clash'); sub.lanes.forEach((g, l) => { const el = lane(l); if (!el) return; const r = el.getBoundingClientRect(); burst({ x: r.left + r.width * 0.5, y: r.top + r.height / 2 }, { n: 8, spread: 36, colors: ['#fde047', '#fff', '#f97316'], size: 4 }) }) }
+    const q = (sel) => document.querySelector(`[data-board] ${sel}`), lane = (l) => q(`[data-testid=sg-lane-${l}]`), townEl = q('[data-sg-town]')
+    const unitsIn = (l) => [...(lane(l)?.querySelectorAll('[data-actor]') || [])].filter((e) => !e.dataset.actor.startsWith('mon:'))
+    const foesIn = (l) => q(`[data-testid=sg-enemy-${l}]`)?.parentElement
+    if (step === 'walk') {
+      sfx('march'); banner(`คลื่น ${sub.day + 1}.${sub.s + 1}`, { tone: 'red', sub: sub.lanes.map((g, l) => (g ? `${SV.LANES[l]} ${g.t}×${g.n}` : null)).filter(Boolean).join(' · '), ms: 850, y: 0.2 })
+      sub.lanes.forEach((g, l) => { const f = foesIn(l); if (f) setTimeout(() => fx.smoke(f, { n: 5, r: 7, spread: 50, rise: 6, color: '#d6d3d1', alpha: 0.4, life: 600 }), 150) })
+    }
+    if (step === 'clash') {
+      sfx('clash')
+      sub.lanes.forEach((g, l) => {
+        const foes = foesIn(l); if (!foes || !g) return
+        unitsIn(l).forEach((u, i) => setTimeout(() => strike(u, foes, { power: 0.8, onHit: () => hurt(foes, { dir: 1, power: 0.7 }) }), i * 90))
+      })
+    }
     if (step === 'hit') {
       const lost = sub.lost || 0
-      if (lost) { sfx('hurt'); shake(document.querySelector('[data-board] [data-testid=act-scene]'), Math.min(2, 0.6 + lost / 4)); flashEl(townEl, 'rgba(244,63,94,.55)'); floatText(townEl, `−${lost}`, { color: '#fca5a5', crit: lost >= 4, size: 22 }) }
-      else { sfx('block'); sub.lanes.forEach((g, l) => { const el = lane(l); if (el) { const r = el.getBoundingClientRect(); floatText({ x: r.left + r.width * 0.3, y: r.top + r.height / 2 }, 'กัน!', { color: '#86efac', size: 15 }) } }) }
+      if (lost) {
+        sfx('hurt'); shake(q('[data-testid=act-scene]'), Math.min(2, 0.6 + lost / 4)); flashEl(townEl, 'rgba(244,63,94,.55)'); floatText(townEl, `−${lost}`, { color: '#fca5a5', crit: lost >= 4, size: 22 })
+        sub.lanes.forEach((g, l) => { if (g?.leak > 0) { const f = foesIn(l); if (f) fx.projectile(f, townEl, { kind: 'orb', color: '#f87171', ms: 320, arc: 40, size: 8 }) } })
+        setTimeout(() => { fx.impact(townEl, { power: Math.min(2.2, 0.8 + lost / 3), color: '#f87171', chips: ['#78716c', '#a8a29e', '#57534e', '#f97316'] }); fx.smoke(townEl, { n: 10, color: '#57534e', r: 12, alpha: 0.5, rise: 50 }); hurt(townEl, { dir: -1, power: 0.6 }) }, 300)
+      } else {
+        sfx('block')
+        sub.lanes.forEach((g, l) => { const el = lane(l); if (!el) return; const r = el.getBoundingClientRect(); floatText({ x: r.left + r.width * 0.3, y: r.top + r.height / 2 }, 'กัน!', { color: '#86efac', size: 15 }); unitsIn(l).forEach((u) => { fx.ring(u, { color: '#86efac', r: 34, width: 4 }); hop(u, { h: 10 }) }) })
+      }
     }
-    if (step === 'sum') sfx(sub.lost ? 'error' : 'coin')
+    if (step === 'sum') { sfx(sub.lost ? 'error' : 'coin'); if (!sub.lost) fx.sparkle(q('[data-testid=sg-sum]'), { color: '#86efac', n: 14, spread: 90 }) }
   }
   const skip = () => { if (anim) { timers.current.forEach(clearTimeout); setAnim(null) } }
   const start1 = () => { const r = rpg.siegeV3Plan(place, builds); if (r) { setBuilds([]); setSel(null); setTool(null); play(r.subs.at(-1)) } }

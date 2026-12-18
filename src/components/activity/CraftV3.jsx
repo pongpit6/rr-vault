@@ -16,6 +16,8 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { actFx } from '../../lib/juice'
+import * as FX from '../../lib/fx'
+import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
 
 const PIECE = { sword: '🗡️', hammer: '🔨', spear: '🔱', ishield: '🛡️', helmet: '⛑️', mail: '🥋', wshield: '🛡️', orebox: '📦', wrod: '🎣', gloves: '🧤', bag: '👜', strap: '🎗️', ring: '💍', necklace: '📿', srod: '🎣', lamp: '🏮', staff: '🪄', charm: '🧿' }
@@ -41,7 +43,21 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
   const commit = (cmd, tm) => {
     cancelAnimationFrame(raf.current); setTiming(null); setSel(null)
-    const r = rpg.craftV3Do(cmd, tm); if (r?.ok) { actFx(cmd === 'heat' ? 'heat' : cmd === 'quench' ? 'quench' : cmd === 'polish' ? 'polish' : cmd === 'rest' ? 'answer' : 'strike', { shakeIt: cmd === 'shape' || cmd === 'fine' ? (tm === 'perfect' ? 0.9 : 0.5) : 0 }); if (tm === 'perfect') setTimeout(() => actFx('perfect', { text: 'เพอร์เฟกต์!', crit: true }), 90); setFx({ cmd, tm, n: Date.now() }); setTimeout(() => setFx(null), Math.max(200, dur(cmd === 'heat' ? 'glow' : cmd === 'quench' ? 'steam' : cmd === 'polish' ? 'sheen' : 'strike', pref) + 300)) }
+    const r = rpg.craftV3Do(cmd, tm); if (r?.ok) { actFx(cmd === 'heat' ? 'heat' : cmd === 'quench' ? 'quench' : cmd === 'polish' ? 'polish' : cmd === 'rest' ? 'answer' : 'strike', { shakeIt: cmd === 'shape' || cmd === 'fine' ? (tm === 'perfect' ? 0.9 : 0.5) : 0 }); if (tm === 'perfect') setTimeout(() => actFx('perfect', { text: 'เพอร์เฟกต์!', crit: true }), 90); forgeFx(cmd, tm); setFx({ cmd, tm, n: Date.now() }); setTimeout(() => setFx(null), Math.max(200, dur(cmd === 'heat' ? 'glow' : cmd === 'quench' ? 'steam' : cmd === 'polish' ? 'sheen' : 'strike', pref) + 300)) }
+  }
+  // round 5: the smith swings at the piece, sparks fly, the forge breathes fire, steam rolls off the quench
+  const forgeFx = (cmd, tm) => {
+    const q = (x) => document.querySelector(`[data-board] [data-testid=${x}]`), piece = q('craft-piece'), smith = q('craft-smith'), forge = q('craft-forge')
+    if (cmd === 'shape' || cmd === 'fine') lunge(smith, piece, { reach: 0.35, ms: 360, onHit: () => {
+      FX.spark(piece, { n: tm === 'perfect' ? 40 : 24, colors: ['#fde047', '#fb923c', '#ffffff', '#f97316'], speed: tm === 'perfect' ? 620 : 460, gravity: 1100, up: 0.6, size: 2.5 })
+      FX.glow(piece, { color: '#fb923c', r: 70, life: 260 }); FX.ring(piece, { color: '#fed7aa', r: 60, flat: 0.5, width: 4 })
+      if (tm === 'perfect') FX.rays(piece, { color: '#fde047', r: 180, n: 12, life: 900 })
+      hop(piece, { h: 6 })
+    } })
+    else if (cmd === 'heat') { FX.glow(forge, { color: '#f97316', r: 110, life: 600 }); for (let i = 0; i < 4; i++) setTimeout(() => FX.spark(forge, { n: 8, colors: ['#fb923c', '#fde047', '#ef4444'], speed: 160, gravity: -260, up: 1.2, life: 900, size: 2 }), i * 90); FX.glow(piece, { color: '#f97316', r: 50, life: 700, alpha: 0.8 }) }
+    else if (cmd === 'quench') { FX.smoke(piece, { n: 18, color: '#f1f5f9', r: 14, spread: 70, rise: 90, life: 1100, alpha: 0.7 }); FX.glow(piece, { color: '#38bdf8', r: 60, life: 400 }) }
+    else if (cmd === 'polish') { FX.sparkle(piece, { color: '#ffffff', n: 14, spread: 40 }); FX.slash(piece, { color: '#e0f2fe', r: 34, width: 5, life: 360 }) }
+    else hop(smith, { h: 10 })
   }
   const choose = (cmd) => {
     if (!cr || st.over) return
@@ -56,15 +72,16 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
     Enter: () => (!cr && !usedWeek && !v1 ? rpg.craftV3Start() : sel && !timing ? commit(sel, null) : st.over && cr ? claim() : null),
     Space: Object.assign(() => strike(), { repeat: false }),
   }
+  const bigScene = typeof window !== 'undefined' && window.innerWidth >= 900 && window.innerHeight >= 600
   const tier = visualTier(prog.tracks?.hammer || 0), heatGlow = Math.min(1, st.H / 5)
   const stage = CV.pieceStage(run, st)
   const scene = (
     <div className="absolute inset-0" aria-hidden>
       <div className="absolute left-1/2 bottom-[9%] -translate-x-1/2" style={{ width: 'clamp(150px, 30%, 250px)' }}>
-        <div className="absolute right-[88%] bottom-[2%]"><Actor who={F.npc} size={72} act={fx && fx.cmd !== 'heat' ? 'atk' : 'idle'} /></div>
+        <div className="absolute right-[88%] bottom-[2%]" data-testid="craft-smith"><Actor who={F.npc} size={bigScene ? 132 : 80} act={fx && fx.cmd !== 'heat' ? 'atk' : 'idle'} /></div>
         <img src="./sprites/camp_anvil.png" alt="" className="w-full block" style={{ imageRendering: 'pixelated', filter: tier === 'master' ? 'drop-shadow(0 0 8px #fbbf24)' : tier === 'advanced' ? 'drop-shadow(0 0 6px #a78bfa)' : tier === 'reinforced' ? 'drop-shadow(0 0 5px #60a5fa)' : undefined }} />
         <div className={`absolute left-1/2 bottom-[60%] -translate-x-1/2 z-10 leading-none ${fx && !pref.reduced ? 'fx-pop' : ''}`} style={{ fontSize: 'clamp(30px, 8vmin, 56px)', filter: `${STAGE_FX[stage]} drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 ${Math.round(heatGlow * 14)}px rgba(249,115,22,${heatGlow.toFixed(2)}))` }} data-testid="craft-piece" data-stage={stage}>{PIECE[O.id]}</div>
-        <div className="absolute left-[92%] bottom-[4%] text-[clamp(24px,6vmin,44px)]" title="เตา">{st.H >= 3 ? '🔥' : st.H >= 1 ? '🕯️' : '🪨'}</div>
+        <div className="absolute left-[92%] bottom-[4%] text-[clamp(24px,6vmin,44px)]" title="เตา" data-testid="craft-forge">{st.H >= 3 ? '🔥' : st.H >= 1 ? '🕯️' : '🪨'}</div>
       </div>
       {fx && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[24px] font-black text-white whitespace-nowrap" style={{ textShadow: '2px 2px 0 #000' }}><span className="act-float">{CV.CMD_ICON[fx.cmd]} {fx.tm === 'perfect' ? 'เพอร์เฟกต์!' : F.alias[fx.cmd]}</span></div>}
     </div>)

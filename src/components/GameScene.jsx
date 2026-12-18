@@ -10,11 +10,12 @@ import { mirrorMon } from '../lib/farmData'
 const PX = { imageRendering: 'pixelated' }
 
 /** one animated or still sprite. who: 'mon:<id>' | 'hero' | 'mage' | 'healer' | 'ranger' | 'sh_x' | 'npc_x' | 'pet_x' | any still name */
-export function Actor({ who, size = 48, act = 'idle', face = 'right', dim = false, className = '', style = {}, speed = 0.9 }) {
+export function Actor({ who, size = 48, act = 'idle', face = 'right', dim = false, className = '', style = {}, speed = 0.9, shadow, alive, ...rest }) {
   let src, frames = 1, w = 1, h = 1
   if (who.startsWith('mon:')) {
-    const id = who.slice(4), anim = SHEETS[`mon_${id}_anim`]
-    src = `./sprites/mon_${id}${anim ? '_anim' : ''}.png`; frames = anim ? anim.n : 1; w = h = 64
+    // a pose sheet (mon_<id>_hurt / _atk / _faint) is used as soon as PixelLab art exists; else the idle strip
+    const id = who.slice(4), pose = act !== 'idle' && SHEETS[`mon_${id}_${act}`] ? `mon_${id}_${act}` : null, anim = pose ? SHEETS[pose] : SHEETS[`mon_${id}_anim`]
+    src = `./sprites/${pose || `mon_${id}${anim ? '_anim' : ''}`}.png`; frames = anim ? anim.n : 1; w = h = 64
     // monster art faces left unless mirrorMon says it must flip to face the party
     const facesLeft = !mirrorMon(id)
     face = face === 'left' ? (facesLeft ? 'native' : 'flip') : facesLeft ? 'flip' : 'native'
@@ -26,13 +27,21 @@ export function Actor({ who, size = 48, act = 'idle', face = 'right', dim = fals
     face = face === 'left' ? 'flip' : 'native'
   }
   const k = size / h, anim = frames > 1
+  // round 5: characters on a stage stand on a soft shadow; still sprites (NPCs, pets) breathe. Small list icons stay plain.
+  const big = size >= 40, sh = shadow ?? big, live = (alive ?? big) && !anim && !dim, W = w * k
+  const sprite = {
+    width: W, height: size, ...PX, backgroundImage: `url(${src})`, backgroundRepeat: 'no-repeat',
+    backgroundSize: anim ? `${w * frames * k}px ${size}px` : 'contain', backgroundPosition: anim ? '0 0' : 'center bottom',
+    transform: face === 'flip' ? 'scaleX(-1)' : undefined, filter: dim ? 'grayscale(1) brightness(.6) opacity(.5)' : undefined,
+    ...(anim ? { '--sx': `-${w * frames * k}px`, animation: `sheetRun ${speed}s steps(${frames}) infinite` } : {}),
+    ...(live ? { '--bd': `${(who.length % 7) * -0.31}s` } : {}), ...style,
+  }
+  if (!sh && !live) return <div className={`shrink-0 ${className}`} data-actor={who} data-sprite {...rest} style={sprite} />
   return (
-    <div className={`shrink-0 ${className}`} style={{
-      width: w * k, height: size, ...PX, backgroundImage: `url(${src})`, backgroundRepeat: 'no-repeat',
-      backgroundSize: anim ? `${w * frames * k}px ${size}px` : 'contain', backgroundPosition: anim ? '0 0' : 'center bottom',
-      transform: face === 'flip' ? 'scaleX(-1)' : undefined, filter: dim ? 'grayscale(1) brightness(.6) opacity(.5)' : undefined,
-      ...(anim ? { '--sx': `-${w * frames * k}px`, animation: `sheetRun ${speed}s steps(${frames}) infinite` } : {}), ...style,
-    }} />
+    <div className={`shrink-0 actor ${className}`} data-actor={who} {...rest} style={{ width: W, height: size }}>
+      {sh && <span className="actor-shadow" aria-hidden />}
+      <div className={`actor-sprite ${live ? 'breathe' : ''}`} data-sprite style={sprite} />
+    </div>
   )
 }
 

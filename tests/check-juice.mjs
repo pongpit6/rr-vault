@@ -38,5 +38,26 @@ ok(/u\.music \?/.test(music) && /musicVol/.test(music), 'music needs its own swi
 ok(!/saveFarm|setFarm|setUi|rpg\./.test(music), 'music never touches game state')
 for (const t of ['field', 'town', 'battle', 'chill', 'work']) ok(new RegExp(`\\b${t}: \\{ bpm`).test(music), `music theme ${t}`)
 ok(/pushTheme\(/.test(readFileSync(join(root, 'screens/VaultRpg.jsx'), 'utf8')) && /pushTheme\(/.test(duel) && /pushTheme\(BOARD_THEME/.test(readFileSync(join(root, 'components/activity/ActivityShell.jsx'), 'utf8')), 'game screen, boards and the duel pick a theme')
+// round 5: light, living sprites, choreography, scene life
+const fxSrc = readFileSync(join(root, 'lib/fx.js'), 'utf8'), animSrc = readFileSync(join(root, 'lib/anim.js'), 'utf8'), life = readFileSync(join(root, 'components/SceneLife.jsx'), 'utf8')
+for (const [nm, src] of [['fx.js', fxSrc], ['anim.js', animSrc], ['SceneLife.jsx', life]]) {
+  ok(!/useStore|saveFarm|setFarm|rpg\./.test(src), `${nm} never touches game state`)
+  ok(/motionOn\(\)/.test(src) && /\.full/.test(src), `${nm} follows the motion setting`)
+}
+for (const e of ['spark', 'glow', 'ring', 'slash', 'smoke', 'debris', 'rays', 'heal', 'sparkle', 'impact', 'projectile', 'dissolve']) ok(new RegExp(`export function ${e}\\(`).test(fxSrc), `fx.${e} exists`)
+for (const e of ['lunge', 'hurt', 'faint', 'hop', 'cast', 'spawn', 'windup', 'strike', 'poseSwap']) ok(new RegExp(`export (async )?function ${e}\\(`).test(animSrc), `anim.${e} exists`)
+ok(/onHit\?\.\(\); return Promise\.resolve\(\)/.test(animSrc), 'a lunge still lands its hit when motion is off')
+ok(/if \(!ok\(\)\) \{ onHit\?\.\(\); return \}/.test(fxSrc), 'a projectile still lands its hit when effects are off')
+const gs = readFileSync(join(root, 'components/GameScene.jsx'), 'utf8')
+ok(/data-actor=\{who\}/.test(gs) && /actor-shadow/.test(gs) && /breathe/.test(gs), 'every Actor is findable, stands on a shadow and still sprites breathe')
+ok(/mon_\$\{id\}_\$\{act\}/.test(gs), 'monster pose sheets drop in by name')
+const bs = readFileSync(join(root, 'components/BattleScene.jsx'), 'utf8')
+ok(/const sp = SHEETS\[name\]; if \(!sp\) return null/.test(bs), 'frame() never requests a sheet that does not exist')
+ok(/export function banner\(/.test(juice) && /kind: 'banner'/.test(juice), 'banner exists')
+for (const b of ['SiegeV3', 'BossV3', 'TourneyV3', 'CardPuzzleV3', 'CraftV3', 'GardenV3', 'MerchantV3', 'TrailV3']) ok(/lib\/fx'/.test(readFileSync(join(root, `components/activity/${b}.jsx`), 'utf8')), `${b} draws light effects`)
+for (const f of files) { const t = readFileSync(f, 'utf8'); if (/import \* as fx from/.test(t)) ok(!/\[fx, setFx\]|const fx =|let fx =/.test(t), `${f.split('/src/')[1]}: the fx import is not shadowed`) }
+ok(/SceneLife/.test(readFileSync(join(root, 'components/activity/ActivityShell.jsx'), 'utf8')), 'boards have scene life')
+const fs2 = readFileSync(join(root, 'components/FarmScene.jsx'), 'utf8')
+ok(/pixelsOf\(/.test(fs2) && /kind: 'bloom'/.test(fs2) && /_hurt`/.test(fs2), 'hunt scene: pixel dissolve, bloom and hurt-pose slots')
 console.log(`${n - fails}/${n} juice checks passed`)
 process.exit(fails ? 1 : 0)

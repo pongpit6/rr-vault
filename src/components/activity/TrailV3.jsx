@@ -6,6 +6,8 @@
  * attribute, tooltip) depends on the hidden answer. Keys: I inspect · N consult · P pet · D final action (asks first).
  */
 import { actFx } from '../../lib/juice'
+import * as fx from '../../lib/fx'
+import { hop } from '../../lib/anim'
 import { useMemo, useState } from 'react'
 import * as XV from '../../lib/activities/trail'
 import { progOf } from '../../lib/activities/progress'
@@ -46,7 +48,18 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const finalX = () => (C.obj === 'cipher' ? { a: 'final', answer: draft.join('') } : C.obj === 'mystery' ? { a: 'final', answer: suspect } : C.obj === 'temple' ? { a: 'seal' } : { a: 'final' })
   const claim = () => { const r = rpg.trailV3Claim(); if (r) setRes(r) }
   // juice: steps tap, digs thud, clues and relic pieces sparkle, opening a seal rumbles
-  const trailFx = (x, r) => { const ns = r.st || r, found = (ns.known?.length || 0) > (st.known?.length || 0) || (ns.seals?.length || 0) > (st.seals?.length || 0); actFx(x.a === 'move' ? (found ? 'found' : 'move') : x.a === 'seal' || x.a === 'final' ? 'seal' : x.a === 'dig' || x.a === 'search' ? (found ? 'found' : 'dig') : 'answer', { text: found ? '✨' : null, shakeIt: x.a === 'seal' || x.a === 'final' ? 1.2 : x.a === 'dig' ? 0.4 : 0 }) }
+  const trailFx = (x, r) => { const ns = r.st || r, found = (ns.known?.length || 0) > (st.known?.length || 0) || (ns.seals?.length || 0) > (st.seals?.length || 0); actFx(x.a === 'move' ? (found ? 'found' : 'move') : x.a === 'seal' || x.a === 'final' ? 'seal' : x.a === 'dig' || x.a === 'search' ? (found ? 'found' : 'dig') : 'answer', { text: found ? '✨' : null, shakeIt: x.a === 'seal' || x.a === 'final' ? 1.2 : x.a === 'dig' ? 0.4 : 0 })
+    // round 5: dust under the hero's feet, earth flying from a dig, light pouring out of a find or a seal
+    const hero = document.querySelector('[data-board] [data-testid=tr-hero]'), wait = x.a === 'move' ? 400 : 0
+    setTimeout(() => {
+      if (!hero) return
+      const r = hero.getBoundingClientRect(), feet = { x: r.left + r.width / 2, y: r.bottom }
+      if (x.a === 'move') fx.smoke(feet, { n: 5, r: 5, spread: 30, rise: 6, color: '#d6d3d1', alpha: 0.5, life: 500 })
+      if (x.a === 'dig' || x.a === 'search') { hop(hero, { h: 8 }); fx.debris(feet, { n: 14, colors: ['#78350f', '#a16207', '#d6d3d1'], speed: 240, size: 4 }); fx.smoke(feet, { n: 6, r: 8, color: '#a8a29e', alpha: 0.45 }) }
+      if (found) { hop(hero, { h: 16, n: 2 }); fx.rays(feet, { color: '#fde047', r: 140, life: 1000 }); fx.sparkle({ x: feet.x, y: feet.y - 20 }, { color: '#fde047', n: 16, spread: 40 }) }
+      if (x.a === 'seal' || x.a === 'final') { fx.ring(feet, { color: '#c084fc', r: 120, width: 8, life: 700 }); fx.rays(feet, { color: '#c084fc', r: 220, n: 16, life: 1300 }); fx.spark(feet, { n: 30, colors: ['#e9d5ff', '#c084fc', '#ffffff'], speed: 420 }) }
+    }, wait)
+  }
   const keys = {
     KeyI: () => can('inspect') && act({ a: 'inspect' }), KeyN: () => can('consult') && setAsk({ a: 'consult' }), KeyP: () => can('pet') && act({ a: 'pet' }),
     KeyD: () => (can('final') || can('seal')) && setAsk(finalX()),
@@ -78,7 +91,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
             <span aria-hidden>{i === 0 ? '⛺' : s.wrong ? '✖️' : s.seal >= 0 ? (st.seals.includes(s.seal) ? '✅' : XV.SYMS[s.seal]) : s.site ? SITE_ICON[C.obj] || '📍' : s.mk ? '❓' : C.obj === 'treasure' && C.cands.includes(i) ? (s.ex ? '·' : '◇') : '•'}</span>
             <span className="absolute top-full mt-0.5 whitespace-nowrap text-[10px] font-bold bg-white/85 rounded px-0.5 pointer-events-none">{map.names[i]}</span>
           </button> })}
-        <div className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all" style={{ left: `${heroAt[0] * 100}%`, top: `calc(${heroAt[1] * 100}% - 14px)`, transitionDuration: '380ms' }} data-testid="tr-hero"><Actor who="hero" size={34} act={walk ? 'walk' : 'idle'} /></div>
+        <div className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all" style={{ left: `${heroAt[0] * 100}%`, top: `calc(${heroAt[1] * 100}% - 14px)`, transitionDuration: '380ms' }} data-testid="tr-hero"><Actor who="hero" size={typeof window !== 'undefined' && window.innerWidth >= 900 && window.innerHeight >= 600 ? 56 : 38} act={walk ? 'walk' : 'idle'} /></div>
       </div>
     </div>)
   const hud = tr && <>

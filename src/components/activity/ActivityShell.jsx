@@ -18,6 +18,8 @@ import { useStore } from '../../store'
 import { sfx, previewSfx } from '../../lib/sfx'
 import { burst, floatText } from '../../lib/juice'
 import { pushTheme } from '../../lib/music'
+import SceneLife from '../SceneLife'
+import * as fx from '../../lib/fx'
 const BOARD_THEME = { siege: 'battle', boss: 'battle', tourney: 'battle', fish: 'chill', garden: 'chill', craft: 'work', trail: 'work', cp: 'work', merchant: 'work', board: 'work', shop: 'town' }
 
 const PX = { imageRendering: 'pixelated' }
@@ -87,8 +89,10 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
     </div>)
   const sceneBox = (
     <div className="relative overflow-hidden shrink-0 bg-slate-800" style={mode === 'stack' ? { height: bandH } : { flex: '1 1 auto', minHeight: 0 }} data-testid="act-scene">
-      {bg && <img src={`./sprites/${bg}.png`} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover object-bottom pointer-events-none" style={{ ...PX, filter: bgFilter }} />}
+      {bg && <img src={`./sprites/${bg}.png`} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover object-bottom pointer-events-none scene-drift" style={{ ...PX, filter: bgFilter }} />}
+      <SceneLife id={id} />
       <div className="absolute inset-0">{scene}</div>
+      <div className="scene-vignette" aria-hidden />
       {hud && <div className="absolute top-1 inset-x-1 flex flex-wrap gap-1 justify-start pointer-events-none" style={{ zIndex: 6 }} data-testid="act-hud">{hud}</div>}
     </div>)
   const tabBar = TABS.length > 1 && (
@@ -108,7 +112,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
   const trayBox = tray && tab === 'play' && <div className="shrink-0 px-2 pt-2" data-testid="act-tray">{tray}</div>
 
   return createPortal(
-    <div ref={root} tabIndex={-1} className="fixed inset-0 z-[55] flex justify-center outline-none select-none" style={{ background: '#0b1220' }} data-testid={`act-${id}`} data-layout={mode} data-board>
+    <div ref={root} tabIndex={-1} className="fixed inset-0 z-[55] flex justify-center outline-none select-none" style={{ background: '#0b1220' }} data-testid={`act-${id}`} data-layout={mode} data-board data-motion={pref.speed === 0 ? 'off' : 'on'}>
       <div className="w-full h-full flex flex-col" style={{ background: 'rgba(255,251,240,.98)' }}>
         {header}
         {mode === 'stack' ? (
@@ -145,13 +149,14 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
   const head0 = useRef(null)
   useEffect(() => {
     sfx(outcome === 'win' ? 'win' : outcome === 'partial' ? 'coin' : 'fail')
-    if (outcome === 'win') setTimeout(() => { burst(head0.current, { n: 26, spread: 140, colors: ['#fde047', '#22c55e', '#38bdf8', '#f472b6', '#fff'], size: 7, ms: 900 }); if (medal === 'gold') floatText(head0.current, '🥇', { size: 34, crit: true }) }, 120)
+    if (outcome === 'win') setTimeout(() => { fx.rays(head0.current, { color: '#fde047', r: 260, n: 16, life: 1600 }); fx.sparkle(head0.current, { color: '#fde047', n: 18, spread: 160 }); burst(head0.current, { n: 26, spread: 140, colors: ['#fde047', '#22c55e', '#38bdf8', '#f472b6', '#fff'], size: 7, ms: 900 }); if (medal === 'gold') floatText(head0.current, '🥇', { size: 34, crit: true }) }, 120)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const tone = outcome === 'win' ? 'bg-emerald-600' : outcome === 'partial' ? 'bg-amber-500' : 'bg-slate-600'
   const head = outcome === 'win' ? 'สำเร็จ!' : outcome === 'partial' ? 'ผ่านบางส่วน' : 'ยังไม่สำเร็จ'
   return (
     <div className="absolute inset-0 z-[75] bg-black/60 grid place-items-center p-3 duel-fade" role="dialog" aria-modal="true" aria-label={title || head} data-testid="act-result">
-      <div className="bg-amber-50 border-[3px] border-slate-900 rounded-xl w-full max-w-[440px] max-h-[92vh] overflow-y-auto duel-pop">
+      <div className="relative w-full max-w-[440px]">{outcome === 'win' && <div className="result-rays" aria-hidden />}
+      <div className="relative bg-amber-50 border-[3px] border-slate-900 rounded-xl w-full max-h-[92vh] overflow-y-auto duel-pop">
         <div ref={head0} className={`${tone} text-white px-3 py-2 rounded-t-lg flex items-center gap-2`}><b className="text-[19px] flex-1">{title || head}</b>{medal && <span className="text-[15px] font-black bg-black/25 rounded px-2 py-0.5" data-testid="act-medal">{{ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }[medal] || medal}</span>}</div>
         <div className="p-3 space-y-2 text-[14px]">
           {why.length > 0 && <div className="space-y-0.5" data-testid="act-why">{why.map((w, i) => <div key={i}><EmoText text={w} size={14} /></div>)}</div>}
@@ -159,7 +164,7 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
           {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress"><div className="flex items-center gap-1.5 flex-wrap juice-stagger"><Chips size={15} className="juice-stagger" items={[{ e: '⭐', v: `+${progress.xp}`, tip: `ความชำนาญ +${progress.xp} EXP`, tone: 'gain' }, { e: '🏅', v: `+${progress.tk}`, tip: `ตราความชำนาญ +${progress.tk}`, tone: 'gain' }, (progress.over?.xp || progress.over?.tk) ? { e: '⚠️', v: `−${progress.over.xp}/${progress.over.tk}`, tip: `เกินเพดานสัปดาห์: EXP ${progress.over.xp} ตรา ${progress.over.tk} ไม่ได้รับ`, tone: 'warn' } : null]} />{progress.levelUp && <b className="text-emerald-700 inline-flex items-center gap-1"><Emo e="⬆" size={14} />Lv {progress.levelUp}</b>}</div></div>}
           <div className="grid grid-cols-2 gap-2">{actions.map((a, i) => <ActBtn key={i} primary={a.primary} onClick={a.onClick} testid={a.testid}>{a.label}</ActBtn>)}{onClose && !actions.length && <ActBtn primary onClick={onClose} testid="act-result-close">ตกลง</ActBtn>}</div>
         </div>
-      </div>
+      </div></div>
     </div>)
 }
 
