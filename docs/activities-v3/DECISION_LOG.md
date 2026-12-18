@@ -97,3 +97,11 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Pilot 1, hunt scene: hit-stop on impact, camera shake (stronger on crits), white flash on crits, smoke puff + thud on the finishing blow, attack whoosh / skill chime, pickup sounds when drops reach the hero. Replays shake lightly and stay silent.
 - Pilot 2, fishing: the bobber flies in an arc and splashes; bite alarm with shake and "!"; hook / perfect flash and words; reel clicks, strain sound and shake near the red; the fish thrashes; a catch splashes and the fish flies to the hero before the result sheet (0.85 s), a snapped line shakes.
 - Check `tests/check-juice.mjs` (every sound used exists; juice stays presentation-only) in CI.
+
+## 51 · Juice round 2: siege, monthly boss, tourney (18 Dec 2026)
+- Owner: "ดำเนินการส่วนถัดไปต่อได้เลย". Presentation only; the engines and timings are unchanged.
+- New sounds: clash, block, march, build, place, rumble, roar, shield, heal (39 in all).
+- Siege: drums as waves march, steel and sparks on every lane at the clash, a red flash, "−N" and a shake on the town when damage leaks (bigger leak, bigger shake), "กัน!" and a shield clang when every lane holds; place / build / emergency sounds; an error buzz on an invalid build.
+- Monthly boss: each queued action has its own sound (slash, spell, arrow, shield, heal) and sparks on the boss; combos chime; the total lands with a shake and flash, a Break rumbles with a bigger burst; the boss roars (or heals) at the end. Queue add/remove sounds.
+- Tourney: a whoosh or guard as you commit; both hits land with sparks on the opponent, a red flash when you are hit, a shake scaled to the bigger hit, a clang on a guard; a knockout thud or rumble.
+- `check-juice` now covers 131 sound uses.

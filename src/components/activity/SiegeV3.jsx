@@ -18,6 +18,8 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useMotionPref, dur } from './motion'
+import { sfx } from '../../lib/sfx'
+import { burst, floatText, shake, flashEl } from '../../lib/juice'
 
 const MEDAL_TH = { gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const TYPE_BG = { S: 'bg-slate-600', W: 'bg-lime-700', B: 'bg-stone-700', F: 'bg-sky-700', C: 'bg-violet-700', E: 'bg-rose-700' }
@@ -55,7 +57,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
 
   function applyRepos(pl, list) { let p = { ...pl }; for (const e of list) if (e.id === 'reposition') { const from = p[e.unit], who = SV.UNITS.find((u) => p[u] === e.to); p = { ...p, [e.unit]: e.to, ...(who ? { [who]: from } : {}) } } return p }
   const putUnit = (u, slot) => {
-    if (phase === 'plan') { const who = SV.UNITS.find((x) => place[x] === slot); setPlace({ ...place, [u]: slot, ...(who && who !== u ? { [who]: place[u] } : {}) }); setSel(null); return }
+    if (phase === 'plan') { sfx('place'); const who = SV.UNITS.find((x) => place[x] === slot); setPlace({ ...place, [u]: slot, ...(who && who !== u ? { [who]: place[u] } : {}) }); setSel(null); return }
     if (phase === 'mid' && emPick?.id === 'reposition') { const e = { id: 'reposition', unit: u, to: slot }; if (!SV.emergWhy(run, { ...st, emUsed: em.map((x) => x.id) }, e)) { setEm([...em, e]); setEmPick(null); setSel(null) } }
   }
   const tapSlot = (slot) => {
@@ -65,15 +67,27 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
     if (here && (phase === 'plan' || emPick?.id === 'reposition')) setSel(here)
   }
   const tapLane = (lane) => {
-    if (tool) { if (!SV.buildWhy(run, draftState, tool, lane)) { setBuilds([...builds, { b: tool, lane }]); setTool(null) } return }
-    if (emPick && emPick.id !== 'reposition') { const e = { ...emPick, lane }; if (!SV.emergWhy(run, { ...st, emUsed: em.map((x) => x.id) }, e)) { setEm([...em, e]); setEmPick(null) } }
+    if (tool) { if (!SV.buildWhy(run, draftState, tool, lane)) { sfx('build'); setBuilds([...builds, { b: tool, lane }]); setTool(null) } else sfx('error'); return }
+    if (emPick && emPick.id !== 'reposition') { const e = { ...emPick, lane }; if (!SV.emergWhy(run, { ...st, emUsed: em.map((x) => x.id) }, e)) { sfx('magic'); setEm([...em, e]); setEmPick(null) } }
   }
   const play = (sub, after) => {
     timers.current.forEach(clearTimeout); timers.current = []
     const steps = [['walk', 400], ['clash', 350], ['hit', 250], ['sum', 200]]
     if (!dur('walk', pref)) { setAnim(null); after?.(); return }
-    let t = 0; for (const [step, ms] of steps) { const at = t; timers.current.push(setTimeout(() => setAnim({ sub, step }), at)); t += ms * (pref.speed === 2 ? 0.5 : 1) }
+    let t = 0; for (const [step, ms] of steps) { const at = t; timers.current.push(setTimeout(() => { setAnim({ sub, step }); stepFx(sub, step) }, at)); t += ms * (pref.speed === 2 ? 0.5 : 1) }
     timers.current.push(setTimeout(() => { setAnim(null); after?.() }, t + 900))
+  }
+  // juice: drums as the waves march, steel where they meet the line, the wall shakes when something gets through
+  const stepFx = (sub, step) => {
+    const lane = (l) => document.querySelector(`[data-board] [data-testid=sg-lane-${l}]`), townEl = document.querySelector('[data-board] [data-sg-town]')
+    if (step === 'walk') sfx('march')
+    if (step === 'clash') { sfx('clash'); sub.lanes.forEach((g, l) => { const el = lane(l); if (!el) return; const r = el.getBoundingClientRect(); burst({ x: r.left + r.width * 0.5, y: r.top + r.height / 2 }, { n: 8, spread: 36, colors: ['#fde047', '#fff', '#f97316'], size: 4 }) }) }
+    if (step === 'hit') {
+      const lost = sub.lost || 0
+      if (lost) { sfx('hurt'); shake(document.querySelector('[data-board] [data-testid=act-scene]'), Math.min(2, 0.6 + lost / 4)); flashEl(townEl, 'rgba(244,63,94,.55)'); floatText(townEl, `−${lost}`, { color: '#fca5a5', crit: lost >= 4, size: 22 }) }
+      else { sfx('block'); sub.lanes.forEach((g, l) => { const el = lane(l); if (el) { const r = el.getBoundingClientRect(); floatText({ x: r.left + r.width * 0.3, y: r.top + r.height / 2 }, 'กัน!', { color: '#86efac', size: 15 }) } }) }
+    }
+    if (step === 'sum') sfx(sub.lost ? 'error' : 'coin')
   }
   const skip = () => { if (anim) { timers.current.forEach(clearTimeout); setAnim(null) } }
   const start1 = () => { const r = rpg.siegeV3Plan(place, builds); if (r) { setBuilds([]); setSel(null); setTool(null); play(r.subs.at(-1)) } }
@@ -125,7 +139,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   const scene = (
     <div ref={sceneRef} className="absolute inset-0 pt-8 flex" aria-label="สนามรบ 3 เลน">
       <div className="w-[13%] shrink-0 relative grid place-items-center" aria-hidden>
-        <img src={`./sprites/bld_tower_${tier === 'master' ? 3 : tier === 'basic' ? 1 : 2}.png`} alt="" className={`w-[90%] max-w-[90px] ${anim?.step === 'hit' && anim.sub.lost ? 'gb-hit' : ''}`} style={{ imageRendering: 'pixelated' }} />
+        <img data-sg-town src={`./sprites/bld_tower_${tier === 'master' ? 3 : tier === 'basic' ? 1 : 2}.png`} alt="" className={`w-[90%] max-w-[90px] ${anim?.step === 'hit' && anim.sub.lost ? 'gb-hit' : ''}`} style={{ imageRendering: 'pixelated' }} />
       </div>
       <div className="flex-1 flex flex-col">{[0, 1, 2].map(laneRow)}</div>
       {anim?.step === 'sum' && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/75 text-white rounded-lg px-3 py-2 text-[15px] font-bold z-20" data-testid="sg-sum"><span className="act-float">คลื่น {anim.sub.day + 1}.{anim.sub.s + 1}: {anim.sub.lost ? `เมืองเสีย ${anim.sub.lost}` : 'กันได้หมด!'}</span></div>}

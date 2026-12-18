@@ -15,6 +15,8 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useMotionPref, dur } from './motion'
+import { sfx } from '../../lib/sfx'
+import { burst, shake, flashEl } from '../../lib/juice'
 
 const MEDAL_TH = { gold: '🥇 แชมป์', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0']
@@ -66,9 +68,21 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
     const h = r.ms.hist.at(-1), w = dur('hit', pref)
     if (!w) { if (r.ms.over) setRes({ match: r.ms, ...r }); return }
     setAnim({ ms: cur, step: 'wind', h })
-    timers.current.push(setTimeout(() => setAnim({ ms: cur, step: 'hit', h }), 150))
+    sfx(TV.MOVES[h.me]?.grp === 'atk' ? 'whoosh' : 'shield')
+    timers.current.push(setTimeout(() => { setAnim({ ms: cur, step: 'hit', h }); fxHit(h, r.ms) }, 150))
     timers.current.push(setTimeout(() => setAnim({ ms: r.ms, step: 'float', h }), 150 + Math.max(220, w)))
     timers.current.push(setTimeout(() => { setAnim(null); if (r.ms.over) setRes({ match: r.ms, ...r }) }, 150 + Math.max(220, w) + 900))
+  }
+  // juice: both hits land together — the bigger hit decides the sound; a dodge or guard clangs; a knockout rumbles
+  const fxHit = (h, ms) => {
+    const sc = document.querySelector('[data-board] [data-testid=act-scene]'), npcEl = document.querySelector('[data-board] [data-testid=tn-npc]')
+    const big = Math.max(h.meHit || 0, h.npcHit || 0)
+    if (!big) { sfx(h.redMe || h.redNpc ? 'block' : 'whoosh'); return }
+    sfx(big >= 6 ? 'crit' : 'hit'); if (big >= 6) setTimeout(() => sfx('clash'), 60)
+    shake(sc, Math.min(2, 0.5 + big / 5))
+    if (h.meHit) burst(npcEl, { n: 8 + h.meHit * 2, spread: 40 + h.meHit * 6, colors: ['#fde047', '#fff', '#f97316'], size: 5 })
+    if (h.npcHit) flashEl(sc, 'rgba(244,63,94,.3)')
+    if (ms?.over) setTimeout(() => sfx(ms.result === 'win' ? 'kill' : 'rumble'), 300)
   }
   const skip = () => { if (!anim) return; timers.current.forEach(clearTimeout); const a = anim; setAnim(null); if (a.ms.over) setRes({ match: a.ms }) }
   const claim = () => { const r = rpg.tourneyV3Claim(); if (r) setRes({ claim: r }) }

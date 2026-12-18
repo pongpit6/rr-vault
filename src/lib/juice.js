@@ -37,6 +37,7 @@ export function shake(el, power = 1) {
 }
 export function flashEl(el, colour = 'rgba(255,255,255,.75)') {
   const m = motionOn(); if (!el?.animate || !m.on) return
+  if (el.tagName === 'IMG') { el.animate([{ filter: 'brightness(2.2) sepia(1) saturate(4) hue-rotate(-40deg)' }, { filter: 'none' }], { duration: 260 / m.speed }); return }
   el.animate([{ boxShadow: `inset 0 0 0 9999px ${colour}` }, { boxShadow: 'inset 0 0 0 9999px rgba(255,255,255,0)' }], { duration: 180 / m.speed })
 }
 export function floatText(at, text, { color = '#fde047', size = 18, crit = false, dy = 46 } = {}) {
