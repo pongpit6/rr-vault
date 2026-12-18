@@ -97,3 +97,28 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Pilot 1, hunt scene: hit-stop on impact, camera shake (stronger on crits), white flash on crits, smoke puff + thud on the finishing blow, attack whoosh / skill chime, pickup sounds when drops reach the hero. Replays shake lightly and stay silent.
 - Pilot 2, fishing: the bobber flies in an arc and splashes; bite alarm with shake and "!"; hook / perfect flash and words; reel clicks, strain sound and shake near the red; the fish thrashes; a catch splashes and the fish flies to the hero before the result sheet (0.85 s), a snapped line shakes.
 - Check `tests/check-juice.mjs` (every sound used exists; juice stays presentation-only) in CI.
+
+## 51 · Juice round 2: siege, monthly boss, tourney (18 Dec 2026)
+- Owner: "ดำเนินการส่วนถัดไปต่อได้เลย". Presentation only; the engines and timings are unchanged.
+- New sounds: clash, block, march, build, place, rumble, roar, shield, heal (39 in all).
+- Siege: drums as waves march, steel and sparks on every lane at the clash, a red flash, "−N" and a shake on the town when damage leaks (bigger leak, bigger shake), "กัน!" and a shield clang when every lane holds; place / build / emergency sounds; an error buzz on an invalid build.
+- Monthly boss: each queued action has its own sound (slash, spell, arrow, shield, heal) and sparks on the boss; combos chime; the total lands with a shake and flash, a Break rumbles with a bigger burst; the boss roars (or heals) at the end. Queue add/remove sounds.
+- Tourney: a whoosh or guard as you commit; both hits land with sparks on the opponent, a red flash when you are hit, a shake scaled to the bigger hit, a clang on a guard; a knockout thud or rumble.
+- `check-juice` now covers 131 sound uses.
+
+## 52 · Juice round 3: table boards and Crystal Duel (18 Dec 2026)
+- Owner: "ทำต่อให้ครบทุกอย่างได้เลยครับ และค่อย Merge Deploy ทีเดียว". Presentation only; rules, odds and rewards are unchanged.
+- One table-FX helper `actFx(kind)` in `juice.js` (sound + small burst + optional word/shake), so every board speaks the same language.
+- Garden: plant, water, care and harvest each have a sound and sparkle; the harvest count rises before the result sheet (0.45 s); a failed plant buzzes.
+- Craft: heat / strike / quench / polish / rest sounds, strikes shake the table, a perfect strike flashes "เพอร์เฟกต์!"; claiming the piece chimes.
+- Trail: footsteps, digging, a chime when a clue is found and a seal sound when a seal is gained; an invalid action buzzes.
+- Card puzzle: a start chime, a resolve sound and a shake scaled to the queue; a fizzle buzzes.
+- Merchant: offer, counter and deal sounds; settling shows "+FIAT" with a coin shower, or a walk-away sound.
+- Guild board: send, answer and help sounds.
+- Crystal Duel: every played event has its own sound (deploy, attach, field, tactic, attack whoosh, combat clash with a shake scaled to the damage, heal, death thud with a shake, reaction clang, leader fanfare, quest done); winning a round's score showers sparks.
+
+## 53 · Juice round 4: background music (18 Dec 2026)
+- `src/lib/music.js`: small chiptune loops synthesised with Web Audio (no audio files). Themes: field (game screen), town (market tab), battle (siege, boss, tourney, Crystal Duel), chill (fishing, garden), work (craft, trail, card puzzle, merchant, guild board).
+- Off by default (`ui.music`); its own switch 🎵 in the game header and in the board ⚙ panel, with a volume slider (`ui.musicVol`, default 0.6). Nothing is created or played while it is off.
+- Screens push their theme while shown and pop it when closed, so leaving a board returns to the game-screen theme.
+- Hurt / faint poses for heroes and monsters need PixelLab art; noted in the backlog, not drawn in code.

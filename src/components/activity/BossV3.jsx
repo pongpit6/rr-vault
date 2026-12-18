@@ -15,6 +15,8 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useMotionPref, dur } from './motion'
+import { sfx } from '../../lib/sfx'
+import { burst, shake, flashEl } from '../../lib/juice'
 
 const ORDER = BV.ACTION_IDS // 1..9,0
 const KEY = (i) => `Digit${(i + 1) % 10}`
@@ -44,7 +46,7 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const bossId = run.boss || null, boss = bossId ? MON_BY_ID[bossId] : null
   const tier = boss ? MAP_BY_ID[boss.map]?.tier || 1 : 1, bt = `bt_${Math.min(4, Math.max(1, Math.ceil(tier / 2)))}`
 
-  const add = (a) => { if (!live || doneToday || cleared || anim) return; if (q.includes(a)) { setQ(q.filter((x) => x !== a)); return } const nq = [...q, a]; if (!BV.queueWhy(nq, gear, st)) setQ(nq) }
+  const add = (a) => { if (!live || doneToday || cleared || anim) return; if (q.includes(a)) { sfx('close'); setQ(q.filter((x) => x !== a)); return } const nq = [...q, a]; if (!BV.queueWhy(nq, gear, st)) { sfx('place'); setQ(nq) } else sfx('error') }
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= q.length) return; const nq = [...q]; [nq[i], nq[j]] = [nq[j], nq[i]]; setQ(nq) }
   const go = () => {
     if (!q.length || why) return
@@ -52,12 +54,27 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
     setQ([]); timers.current.forEach(clearTimeout); timers.current = []
     const per = dur('spell', pref)
     if (!per) { setRes(r); return }
-    r.out.steps.forEach((s, i) => timers.current.push(setTimeout(() => setAnim({ r, i, step: 'act' }), i * (per + 80))))
+    r.out.steps.forEach((s, i) => timers.current.push(setTimeout(() => { setAnim({ r, i, step: 'act' }); fxAct(s) }, i * (per + 80))))
     const tEnd = r.out.steps.length * (per + 80)
-    timers.current.push(setTimeout(() => setAnim({ r, i: -1, step: 'dmg' }), tEnd))
-    timers.current.push(setTimeout(() => setAnim({ r, i: -1, step: 'react' }), tEnd + dur('result', pref)))
+    timers.current.push(setTimeout(() => { setAnim({ r, i: -1, step: 'dmg' }); fxDmg(r.out) }, tEnd))
+    timers.current.push(setTimeout(() => { setAnim({ r, i: -1, step: 'react' }); fxReact(r.out) }, tEnd + dur('result', pref)))
     timers.current.push(setTimeout(() => { setAnim(null); setRes(r) }, tEnd + dur('result', pref) + 700))
   }
+  // juice: every queued action has its own sound and spark on the boss; the total lands with a shake, a Break rumbles
+  const bossEl = () => document.querySelector('[data-board] [data-testid=bs-boss]'), sceneEl = () => document.querySelector('[data-board] [data-testid=act-scene]')
+  const fxAct = (s) => {
+    const A = BV.ACTIONS[s.a] || {}, m = A.m
+    const atk = (A.raw || 0) > 0 || A.br
+    sfx(!atk ? (m === 'healer' ? 'heal' : 'shield') : m === 'knight' ? 'slash' : m === 'mage' ? 'magic' : m === 'ranger' ? 'whoosh' : 'hit')
+    if (s.combo?.length) setTimeout(() => sfx('perfect'), 120)
+    if (atk) { burst(bossEl(), { n: 10, spread: 50, colors: m === 'mage' ? ['#a78bfa', '#f0abfc', '#fff'] : ['#fde047', '#fff', '#fb923c'], size: 5 }); shake(bossEl(), 0.4) }
+  }
+  const fxDmg = (o) => {
+    sfx(o.exposed ? 'crit' : 'hit'); shake(sceneEl(), o.exposed ? 1.8 : 1); flashEl(sceneEl(), o.exposed ? 'rgba(253,224,71,.45)' : 'rgba(255,255,255,.35)')
+    burst(bossEl(), { n: o.exposed ? 30 : 18, spread: o.exposed ? 120 : 80, colors: ['#fde047', '#f59e0b', '#fff', '#ef4444'], size: 6, ms: 800 })
+    if (o.exposed) setTimeout(() => sfx('rumble'), 140)
+  }
+  const fxReact = (o) => { sfx(o.regen > 0 ? 'heal' : 'roar'); shake(bossEl(), 0.8) }
   const skip = () => { if (!anim) return; timers.current.forEach(clearTimeout); const r = anim.r; setAnim(null); setRes(r) }
   const keys = {
     ...Object.fromEntries(ORDER.map((a, i) => [KEY(i), () => add(a)])),

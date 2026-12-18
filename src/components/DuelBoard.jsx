@@ -14,6 +14,8 @@ import { Actor, Float, Ink } from './GameScene'
 import { EmoText, PxIcon } from './px'
 import { C, RAR, PX, nm, kindTh, Art, DuelCard } from './DuelCard'
 import { sfx } from '../lib/sfx'
+import { burst, shake } from '../lib/juice'
+import { pushTheme } from '../lib/music'
 
 const ENGINE_CARDS = Object.fromEntries(CARDS.map((c) => [c.id, c]))
 const PRESET = Object.fromEntries(DECKS.presets.map((d) => [d.id, d]))
@@ -321,7 +323,18 @@ function Table({ g, setup, onExit, onDone, redraw }) {
     const t = setTimeout(() => setShown((s) => Math.min(evs.length, s + 1)), (DELAY[ev?.type] ?? 200) * slow)
     return () => clearTimeout(t)
   }, [shown, evs.length, caught]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (cur?.type === 'death' || cur?.type === 'combat') sfx('hit'); else if (cur?.type === 'score' && cur.gained?.[H] > 0) sfx('coin') }, [cur?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => pushTheme('battle'), [])
+  // juice round 3: every played event has its own sound; hits shake the table, deaths puff, a won round sparkles
+  useEffect(() => {
+    const t = cur?.type; if (!t) return
+    const table = document.querySelector('[data-testid=duel-board]')
+    const SND = { deploy: 'place', attach: 'shield', field: 'magic', questStart: 'open', tactic: 'magic', attack: 'whoosh', combat: 'clash', damage: 'hit', heal: 'heal', death: 'kill', reaction: 'block', move: 'tap', swap: 'tap', bounce: 'close', withdraw: 'close', revive: 'magic', leader: 'perfect', draw: 'tap', roundStart: 'march' }
+    if (t === 'score') { if (cur.gained?.[H] > 0) { sfx('coin'); burst(table, { n: 18, spread: 120, colors: ['#fde047', '#22d3ee', '#fff'] }) } return }
+    if (t === 'quest' && cur.progress >= cur.target) { sfx('perfect'); return }
+    if (SND[t]) sfx(SND[t])
+    if (t === 'combat') shake(table, Math.min(1.6, 0.4 + ((cur.toDef || 0) + (cur.toAtk || 0)) / 8))
+    if (t === 'death') shake(table, 0.6)
+  }, [cur?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!g.over || !caught || reported.current) return
     reported.current = true

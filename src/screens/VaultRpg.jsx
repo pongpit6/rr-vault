@@ -1,5 +1,6 @@
 import { StatPointsCard } from '../components/PowerKit'
 import { previewSfx } from '../lib/sfx'
+import { pushTheme } from '../lib/music'
 import { Help, Chips } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
@@ -107,6 +108,10 @@ function TownHistory({ rpg }) {
 }
 
 /** 🔊 sound switch in the game header (the same setting as Settings → เสียงเอฟเฟกต์) */
+function MusicChip() {
+  const on = useStore((s) => s.ui.music), setUi = useStore((s) => s.setUi)
+  return <button type="button" onClick={() => setUi({ music: !on })} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเพลง' : 'เปิดเพลงประกอบ'} aria-pressed={!!on} data-testid="game-music"><span className="relative inline-flex"><PxIcon name="Music" size={14} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span></button>
+}
 function SoundChip() {
   const on = useStore((s) => s.ui.sfx), setUi = useStore((s) => s.setUi)
   return <button type="button" onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเสียง' : 'เปิดเสียงเกม'} aria-pressed={!!on} data-testid="game-sound"><span className="relative inline-flex"><PxIcon name="Volume2" size={14} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span></button>
@@ -138,6 +143,8 @@ export default function VaultRpg({ onAdd, go }) {
   }, []) // eslint-disable-line
   // the current history entry always remembers the route on screen (also once the saved route has loaded)
   useEffect(() => { try { const g = history.state?.game; if (!g || g.tab !== tab || g.sub !== sub) history.replaceState({ ...(history.state || {}), game: { tab, sub } }, '', location.hash || '#vault') } catch { /* ignore */ } }, [tab, sub])
+  // background music for the game screen (boards push their own on top)
+  useEffect(() => pushTheme(tab === 'market' ? 'town' : 'field'), [tab])
   const md = useMq('(min-width: 768px)'), xl = useMq('(min-width: 1200px)')
   const dots = { market: SHOP.some((i) => !rpg.owned[i.id] && rpg.afford(rpg.shopPrice(i))) || rpg.collectReady, quests: rpg.quests.some((q) => q.claimable) || rpg.chests.length > 0, adv: !!rpg.farm.away }
   const subDots = { 'quests.daily': rpg.chests.length > 0, 'market.shop': dots.market, 'adv.hunt': !!rpg.farm.away, 'market.town': rpg.collectReady }
@@ -154,7 +161,7 @@ export default function VaultRpg({ onAdd, go }) {
           {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
           <Wallet rpg={rpg} />
           <button type="button" onClick={() => showGuide()} className="px-chip text-slate-700" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
-          <SoundChip />
+          <SoundChip /><MusicChip />
           {rpg.streak > 0 && <div className="px-chip text-orange-600"><Flame size={14} /> {rpg.streak} วัน</div>}
         </div>
       </div>

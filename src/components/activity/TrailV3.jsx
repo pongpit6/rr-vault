@@ -5,6 +5,7 @@
  * The notebook keeps every clue found; the objective panel changes per family. Nothing on a node (art, label, data
  * attribute, tooltip) depends on the hidden answer. Keys: I inspect · N consult · P pet · D final action (asks first).
  */
+import { actFx } from '../../lib/juice'
 import { useMemo, useState } from 'react'
 import * as XV from '../../lib/activities/trail'
 import { progOf } from '../../lib/activities/progress'
@@ -37,13 +38,15 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const cands = XV.candidates(C, st.known, st.cut)
   const marks = XV.marked(C, st.known)
   const siteKnown = C.obj === 'relic' ? true : C.obj === 'tracking' ? st.known.includes('t2') : C.obj === 'cipher' || C.obj === 'mystery'
-  const act = (x) => { const r = rpg.trailV3Act(x); if (!r) return; if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
+  const act = (x) => { const r = rpg.trailV3Act(x); if (!r) { actFx('bad'); return } trailFx(x, r); if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
   const apAll = (st.ap || 0) + (st.spare || 0)
   const tapNode = (i) => { setFocus(i); if (live && adj[st.node].includes(i) && apAll >= 1) setAsk({ a: 'move', to: i }) }
   // V2 "ไปที่นี่": walk the shortest path one step at a time, stop at new information or when AP runs out
   const goTo = (to) => { const path = XV.pathTo(run, st.node, to); let known = st.known.length; for (const n of path) { const r = rpg.trailV3Act({ a: 'move', to: n }); if (!r) break; const ns = r.st || r; if ((ns.known?.length ?? known) > known) break; known = ns.known?.length ?? known } setFocus(null) }
   const finalX = () => (C.obj === 'cipher' ? { a: 'final', answer: draft.join('') } : C.obj === 'mystery' ? { a: 'final', answer: suspect } : C.obj === 'temple' ? { a: 'seal' } : { a: 'final' })
   const claim = () => { const r = rpg.trailV3Claim(); if (r) setRes(r) }
+  // juice: steps tap, digs thud, clues and relic pieces sparkle, opening a seal rumbles
+  const trailFx = (x, r) => { const ns = r.st || r, found = (ns.known?.length || 0) > (st.known?.length || 0) || (ns.seals?.length || 0) > (st.seals?.length || 0); actFx(x.a === 'move' ? (found ? 'found' : 'move') : x.a === 'seal' || x.a === 'final' ? 'seal' : x.a === 'dig' || x.a === 'search' ? (found ? 'found' : 'dig') : 'answer', { text: found ? '✨' : null, shakeIt: x.a === 'seal' || x.a === 'final' ? 1.2 : x.a === 'dig' ? 0.4 : 0 }) }
   const keys = {
     KeyI: () => can('inspect') && act({ a: 'inspect' }), KeyN: () => can('consult') && setAsk({ a: 'consult' }), KeyP: () => can('pet') && act({ a: 'pet' }),
     KeyD: () => (can('final') || can('seal')) && setAsk(finalX()),
