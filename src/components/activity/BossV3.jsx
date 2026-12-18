@@ -16,7 +16,9 @@ import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useMotionPref, dur } from './motion'
 import { sfx } from '../../lib/sfx'
-import { burst, shake, flashEl } from '../../lib/juice'
+import { shake, flashEl, banner } from '../../lib/juice'
+import * as fx from '../../lib/fx'
+import { strike, hurt, faint, revive, lunge, cast } from '../../lib/anim'
 
 const ORDER = BV.ACTION_IDS // 1..9,0
 const KEY = (i) => `Digit${(i + 1) % 10}`
@@ -56,25 +58,41 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
     if (!per) { setRes(r); return }
     r.out.steps.forEach((s, i) => timers.current.push(setTimeout(() => { setAnim({ r, i, step: 'act' }); fxAct(s) }, i * (per + 80))))
     const tEnd = r.out.steps.length * (per + 80)
-    timers.current.push(setTimeout(() => { setAnim({ r, i: -1, step: 'dmg' }); fxDmg(r.out) }, tEnd))
+    timers.current.push(setTimeout(() => { setAnim({ r, i: -1, step: 'dmg' }); fxDmg(r.out, r) }, tEnd))
     timers.current.push(setTimeout(() => { setAnim({ r, i: -1, step: 'react' }); fxReact(r.out) }, tEnd + dur('result', pref)))
     timers.current.push(setTimeout(() => { setAnim(null); setRes(r) }, tEnd + dur('result', pref) + 700))
   }
   // juice: every queued action has its own sound and spark on the boss; the total lands with a shake, a Break rumbles
   const bossEl = () => document.querySelector('[data-board] [data-testid=bs-boss]'), sceneEl = () => document.querySelector('[data-board] [data-testid=act-scene]')
+  const memEl = (m) => document.querySelector(`[data-board] [data-mem=${m}]`)
   const fxAct = (s) => {
-    const A = BV.ACTIONS[s.a] || {}, m = A.m
+    const A = BV.ACTIONS[s.a] || {}, m = A.m, me = memEl(m)
     const atk = (A.raw || 0) > 0 || A.br
     sfx(!atk ? (m === 'healer' ? 'heal' : 'shield') : m === 'knight' ? 'slash' : m === 'mage' ? 'magic' : m === 'ranger' ? 'whoosh' : 'hit')
-    if (s.combo?.length) setTimeout(() => sfx('perfect'), 120)
-    if (atk) { burst(bossEl(), { n: 10, spread: 50, colors: m === 'mage' ? ['#a78bfa', '#f0abfc', '#fff'] : ['#fde047', '#fff', '#fb923c'], size: 5 }); shake(bossEl(), 0.4) }
+    if (s.combo?.length) setTimeout(() => { sfx('perfect'); fx.rays(me, { color: '#fde047', r: 120, n: 10, life: 700 }) }, 120)
+    if (atk) strike(me, bossEl(), { who: m, power: 0.6 + (A.raw || 1) * 0.15, onHit: () => { shake(bossEl(), 0.4); hurt(bossEl(), { dir: 1, power: 0.5 }) } })
+    else if (m === 'healer') { cast(me, { color: '#4ade80' }); ['knight', 'mage', 'ranger', 'healer'].forEach((x, i) => setTimeout(() => fx.heal(memEl(x)), 120 + i * 60)) }
+    else { cast(me, { color: '#60a5fa' }); ['knight', 'mage', 'ranger', 'healer'].forEach((x) => fx.ring(memEl(x), { color: '#93c5fd', r: 40, width: 5, life: 520 })) }
   }
-  const fxDmg = (o) => {
+  const fxDmg = (o, r) => {
+    const b = bossEl()
     sfx(o.exposed ? 'crit' : 'hit'); shake(sceneEl(), o.exposed ? 1.8 : 1); flashEl(sceneEl(), o.exposed ? 'rgba(253,224,71,.45)' : 'rgba(255,255,255,.35)')
-    burst(bossEl(), { n: o.exposed ? 30 : 18, spread: o.exposed ? 120 : 80, colors: ['#fde047', '#f59e0b', '#fff', '#ef4444'], size: 6, ms: 800 })
-    if (o.exposed) setTimeout(() => sfx('rumble'), 140)
+    fx.impact(b, { power: o.exposed ? 2.4 : 1.5, crit: o.exposed, color: '#fb923c' }); hurt(b, { dir: 1, power: o.exposed ? 2 : 1.3 })
+    if (o.exposed) { setTimeout(() => sfx('rumble'), 140); banner('BREAK!', { tone: 'purple', sub: 'ดาเมจ ×1.3', ms: 1000, y: 0.3 }); fx.debris(b, { n: 26, colors: ['#e9d5ff', '#c084fc', '#ffffff', '#a5f3fc'], speed: 420, size: 5 }) }
+    const before = o.before ?? 100, after = o.hp ?? r?.st?.hp ?? before
+    const crossed = [70, 30].find((x) => before > x && after <= x)
+    if (after <= 0) setTimeout(() => { sfx('kill'); faint(b, { dir: 1 }); banner('ปราบบอสสำเร็จ!', { tone: 'gold', sound: 'win', y: 0.3 }) }, 420)
+    else if (crossed) setTimeout(() => banner(`เฟส ${crossed === 70 ? 2 : 3}!`, { tone: 'red', sub: 'บอสเปลี่ยนท่าที', sound: 'roar', y: 0.3 }), 500)
   }
-  const fxReact = (o) => { sfx(o.regen > 0 ? 'heal' : 'roar'); shake(bossEl(), 0.8) }
+  const fxReact = (o) => {
+    const b = bossEl()
+    if (o.regen > 0) { sfx('heal'); fx.heal(b, { n: 16 }); return }
+    sfx('roar'); shake(b, 0.8)
+    // the boss lunges at the party: a red shock wave, the party flinches (no number changes here)
+    const front = memEl('knight')
+    lunge(b, front, { reach: 0.35, ms: 420, trail: '#f87171', onHit: () => { fx.ring(front, { color: '#f87171', r: 90, width: 6 }); ['knight', 'mage', 'ranger', 'healer'].forEach((x, i) => setTimeout(() => hurt(memEl(x), { dir: -1, power: 0.6 }), i * 40)) } })
+  }
+  useEffect(() => { if (!anim) revive(bossEl()) }, [anim]) // eslint-disable-line react-hooks/exhaustive-deps
   const skip = () => { if (!anim) return; timers.current.forEach(clearTimeout); const r = anim.r; setAnim(null); setRes(r) }
   const keys = {
     ...Object.fromEntries(ORDER.map((a, i) => [KEY(i), () => add(a)])),
@@ -87,11 +105,12 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
 
   /* ---------------- scene ---------------- */
   const party = ['knight', 'mage', 'ranger', 'healer']
-  const small = typeof window !== 'undefined' && (window.innerWidth < 700 || window.innerHeight < 500), bossSz = small ? 104 : 150, memSz = small ? 44 : 56
+  const small = typeof window !== 'undefined' && (window.innerWidth < 700 || window.innerHeight < 500), bossSz = small ? 110 : 220, memSz = small ? 52 : 96
   const scene = (
     <div className="absolute inset-0" style={{ filter: PH_TINT[ph] }}>
       <div className="absolute inset-x-2 top-9 z-10" data-testid="bs-hpbar">
         <div className="relative h-4 bg-slate-900/80 border-2 border-slate-900 rounded overflow-hidden">
+          <div className="hp-lag" style={{ width: `${hpShow}%` }} />
           <div className="absolute inset-y-0 left-0 bg-rose-500 transition-all" style={{ width: `${hpShow}%`, transitionDuration: `${dur('result', pref)}ms` }} />
           {[30, 70].map((x) => <i key={x} className="absolute inset-y-0 w-0.5 bg-white/80" style={{ left: `${x}%` }} />)}
           <span className="absolute inset-0 text-center text-[11px] font-black text-white leading-[14px]" style={{ textShadow: '1px 1px 0 #000' }}>{boss?.name || 'บอส'} {hpShow}/100 · เฟส {ph}</span>
@@ -99,9 +118,9 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
         <div className="flex gap-0.5 mt-1" aria-label={`Break ${st.brk}/6`}>{Array.from({ length: 6 }, (_, i) => <i key={i} className={`h-2 flex-1 rounded-sm border border-slate-900 ${i < Math.floor(st.brk) ? 'bg-amber-400' : i < st.brk ? 'bg-amber-200' : 'bg-slate-700/70'}`} />)}<span className="text-[10px] font-bold text-white bg-black/60 rounded px-1 ml-1">Break</span></div>
       </div>
       <div className="absolute left-[4%] bottom-[14%] grid grid-cols-2 gap-x-1" aria-label="ปาร์ตี้">
-        {party.map((m) => <div key={m} className={`${acting?.m === m ? 'translate-x-6' : ''} transition-transform`} style={{ transitionDuration: '160ms' }}><Actor who={BV.MEMBER_SPRITE[m]} size={memSz} act={acting?.m === m ? 'atk' : 'idle'} /></div>)}
+        {party.map((m) => <div key={m} data-mem={m}><Actor who={BV.MEMBER_SPRITE[m]} size={memSz} act={acting?.m === m ? 'atk' : 'idle'} /></div>)}
       </div>
-      {boss && <div className={`absolute right-[5%] bottom-[12%] ${anim?.step === 'dmg' ? 'gb-hit' : ''}`} data-testid="bs-boss"><Actor who={`mon:${boss.id}`} size={bossSz} face="left" /></div>}
+      {boss && <div className="absolute right-[5%] bottom-[12%]" data-testid="bs-boss"><Actor who={`mon:${boss.id}`} size={bossSz} face="left" /></div>}
       <div className="absolute right-[4%] top-[34%] bg-white/95 border-2 border-slate-900 rounded-lg px-2 py-1 text-[13px] font-bold max-w-[48%]" data-testid="bs-intent">
         <EmoText text={BV.STANCE[stance].icon} size={14} /> {BV.STANCE[stance].th}<span className="block text-[11px] font-normal">{BV.STANCE[stance].tip}</span></div>
       {anim?.step === 'act' && <div key={anim.i} className="absolute left-1/2 top-[45%] -translate-x-1/2 text-[20px] font-black text-white whitespace-nowrap" style={{ textShadow: '2px 2px 0 #000' }}><span className="act-float">{acting.icon} {acting.th}{anim.r.out.steps[anim.i].combo.length ? ` · ${anim.r.out.steps[anim.i].combo.join(' ')}` : ''}</span></div>}

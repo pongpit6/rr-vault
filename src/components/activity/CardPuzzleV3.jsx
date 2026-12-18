@@ -4,8 +4,11 @@
  * when there are two enemies); the preview shows what the queue does now — never the solution. Keys: 1–9 card ·
  * Delete remove last · Enter end turn · R rewind · H hint · Esc deselect.
  */
-import { actFx } from '../../lib/juice'
-import { useMemo, useState } from 'react'
+import { actFx, floatText, shake, motionOn } from '../../lib/juice'
+import * as fx from '../../lib/fx'
+import { strike, hurt, faint, revive, lunge, cast } from '../../lib/anim'
+import { useEffect, useMemo, useState } from 'react'
+import { sfx } from '../../lib/sfx'
 import * as CP from '../../lib/activities/cardpuzzle'
 import { progOf } from '../../lib/activities/progress'
 import { MAPS } from '../../lib/farmData'
@@ -40,7 +43,41 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
   const avail = (c) => { if (!fight) return 'ไม่มีศึก'; const C = CP.CARDS[c]; if (q.some((x) => x.c === c)) return 'อยู่ในคิวแล้ว'; if (!C.basic && s.used.includes(c)) return 'ใช้แล้วในศึกนี้'; if (C.cost > energyNow - spent) return 'พลังไม่พอ'; if (!s.foes.length && ['atk', 'break', 'shatter', 'echo'].includes(C.t)) return 'ด่านนี้โจมตีไม่ได้'; if (C.t === 'ally' && s.ally == null) return 'เฉพาะด่านคุ้มกัน'; return '' }
   const needsTarget = (c) => fight && s.foes.filter((x) => x.hp > 0).length > 1 && ((CP.CARDS[c].t === 'atk' && !CP.CARDS[c].all) || ['break', 'shatter', 'echo'].includes(CP.CARDS[c].t))
   const add = (c, to = 0) => { if (avail(c)) return; if (needsTarget(c) && selCard !== c) { setSelCard(c); return } setQ([...q, { c, to }]); setSelCard(null) }
-  const endTurn = () => { if (!fight) return; const r = rpg.cpV3Turn(q); if (!r) return; if (r.bad) { actFx('bad'); setMsg(r.bad); return } actFx('resolve', { shakeIt: q.length ? 0.6 + q.length * 0.15 : 0 }); setQ([]); setMsg(null); if (r.done) setRes(r) }
+  const endTurn = () => {
+    if (!fight) return; const before = s, plan = q; const r = rpg.cpV3Turn(q); if (!r) return; if (r.bad) { actFx('bad'); setMsg(r.bad); return }
+    actFx('resolve'); setQ([]); setMsg(null)
+    const t = turnFx(plan, before, r.s)
+    if (r.done) setTimeout(() => setRes(r), t)
+  }
+  // round 5: the turn plays out card by card — the hero strikes, shields, heals; then the foes strike back
+  const turnFx = (plan, a, b) => {
+    if (!motionOn().full) return 0
+    const q1 = (sel) => document.querySelector(`[data-board] ${sel}`), hero = q1('[data-testid=cp-hero] [data-actor]'), foe = (i) => q1(`[data-testid=cp-foe-${i}] [data-actor]`)
+    const alive = (a.foes || []).map((x, i) => (x.hp > 0 ? i : -1)).filter((i) => i >= 0), STEP = 300
+    plan.forEach((x, k) => setTimeout(() => {
+      const C = CP.CARDS[x.c]; if (!C) return
+      if (C.t === 'atk') { const tg = C.all ? alive : [x.to]; tg.forEach((i, j) => setTimeout(() => strike(hero, foe(i), { who: C.pierce || C.all ? 'mage' : 'hero', power: 0.5 + (C.v || 3) / 5, crit: (C.v || 0) >= 6, onHit: () => hurt(foe(i), { dir: 1, power: 0.5 + (C.v || 3) / 6 }) }), j * 90)) }
+      else if (C.t === 'break' || C.t === 'echo') { fx.debris(foe(x.to), { n: 14, colors: ['#94a3b8', '#e2e8f0', '#64748b'], speed: 320 }); fx.ring(foe(x.to), { color: '#e2e8f0', r: 50 }); sfx('clash') }
+      else if (C.t === 'mark') { fx.ring(foe(x.to) || foe(alive[0]), { color: '#fb923c', r: 46, flat: 0.4, width: 5, life: 600 }); fx.sparkle(foe(x.to) || foe(alive[0]), { color: '#fb923c', n: 8, spread: 30 }) }
+      else if (C.t === 'block') { cast(hero, { color: '#60a5fa' }); fx.ring(hero, { color: '#93c5fd', r: 56, width: 7, life: 520 }) }
+      else if (C.t === 'heal' || C.t === 'regen') fx.heal(hero)
+      else if (C.t === 'ally') fx.heal(q1('[data-testid=cp-ally]'), { color: '#818cf8' })
+      else if (C.t === 'energy') { fx.glow(hero, { color: '#fde047', r: 70, life: 420 }); fx.sparkle(hero, { color: '#fde047', n: 10 }) }
+      else if (C.t === 'cleanse') { fx.sparkle(hero, { color: '#ffffff', n: 14 }); fx.rays(hero, { color: '#e0f2fe', r: 120, life: 700 }) }
+    }, k * STEP))
+    const T = plan.length * STEP + 150
+    // defeated foes break apart; survivors strike back
+    setTimeout(() => {
+      (a.foes || []).forEach((x, i) => { if (x.hp > 0 && b.foes?.[i]?.hp <= 0) faint(foe(i), { dir: 1 }) })
+      const hitters = (b.foes || []).map((x, i) => (x.hp > 0 ? i : -1)).filter((i) => i >= 0), lost = (a.hp || 0) - (b.hp || 0)
+      if (!b.over || lost > 0) hitters.forEach((i, j) => setTimeout(() => lunge(foe(i), hero, { reach: 0.55, trail: '#fca5a5', onHit: () => {
+        if (lost > 0) { hurt(hero, { dir: -1, power: 0.6 + lost / 6 }); fx.impact(hero, { power: 0.6 + lost / 6, color: '#f87171' }); if (!j) { floatText(hero, `−${lost}`, { color: '#fca5a5', size: 20 }); shake(q1('[data-testid=act-scene]'), 0.8) } }
+        else fx.ring(hero, { color: '#93c5fd', r: 50, width: 6 })
+      } }), 260 + j * 160))
+    }, T)
+    return T + 900
+  }
+  useEffect(() => { document.querySelectorAll('[data-board] [data-testid^=cp-foe-] [data-actor]').forEach((e) => { if (!e.closest('.opacity-40')) revive(e) }) }, [fight?.x?.turns?.length, st?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const start = (m) => { const r = rpg.cpV3Start(m === 'weekly' ? null : pick, m, lib); if (r) { actFx('start'); setQ([]); setRes(null) } }
   const keys = {
     ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`Digit${i + 1}`, () => hand[i] && add(hand[i])])),

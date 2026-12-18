@@ -14,7 +14,11 @@ import ItemIcon from './ItemIcon'
 function Fx({ e, done }) {
   useEffect(() => { const t = setTimeout(() => { e.onArrive?.(); done(e.id) }, e.ms + 30); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (e.kind === 'text') return (
-    <span className="juice-text" style={{ left: e.x, top: e.y, color: e.color, fontSize: e.size, '--dy': `${-e.dy}px`, animationDuration: `${e.ms}ms`, animationName: e.reduced ? 'fadeIn' : e.crit ? 'juiceCrit' : 'juiceRise' }}>{e.text}</span>)
+    <span className="juice-text" style={{ left: e.x, top: e.y, color: e.color, fontSize: e.size, '--dy': `${-e.dy}px`, '--dx': `${e.dx || 0}px`, animationDuration: `${e.ms}ms`, animationName: e.reduced ? 'fadeIn' : e.crit ? 'juiceCrit' : 'juiceRise' }}>{e.text}</span>)
+  if (e.kind === 'banner') return (
+    <div className={`juice-banner tone-${e.tone} ${e.reduced ? 'reduced' : ''}`} style={{ left: e.x - e.w / 2, top: e.y, width: e.w, animationDuration: `${e.ms}ms` }} data-testid="juice-banner">
+      <b style={{ animationDuration: `${e.ms}ms` }}>{e.text}</b>{e.sub && <small style={{ animationDuration: `${e.ms}ms` }}>{e.sub}</small>}
+    </div>)
   if (e.kind === 'burst') return (
     <span className="juice-burst" style={{ left: e.x, top: e.y }}>
       {e.parts.map((p, i) => <i key={i} style={{ background: p.c, width: p.s, height: p.s, '--dx': `${p.dx}px`, '--dy': `${p.dy}px`, animationDuration: `${e.ms}ms` }} />)}

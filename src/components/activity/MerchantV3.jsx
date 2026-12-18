@@ -5,6 +5,8 @@
  * Keys: 1 offer · 2 explain · 3 bundle · 4 discount · 5 accept counter · 6 walk away (asks first) · arrows on the slider.
  */
 import { actFx } from '../../lib/juice'
+import * as fx from '../../lib/fx'
+import { hop, windup, hurt } from '../../lib/anim'
 import { useState } from 'react'
 import * as MV from '../../lib/activities/tycoon'
 import { progOf } from '../../lib/activities/progress'
@@ -31,8 +33,16 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
   const [slots, setSlots] = useState([]), usedNego = f.merchant?.negoDay === today, usedShop = f.merchant?.shopDay === today
   const buyer = bi != null ? m.buyers[bi] : null
   const askNow = d ? (ask ?? d.ask) : null
-  const doAct = (a) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } const r = rpg.merchV3Act(a, askNow); if (r) { actFx(r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'); setAsk(null); if (r.quote) setQuote(r.quote) } }
-  const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { actFx(r.sold ? 'deal' : 'walk', { text: r.sold && r.pay ? `+${r.pay}` : null }); setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }
+  const doAct = (a) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } const r = rpg.merchV3Act(a, askNow); if (r) { const k = r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'; actFx(k); talkFx(k); setAsk(null); if (r.quote) setQuote(r.quote) } }
+  const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { actFx(r.sold ? 'deal' : 'walk', { text: r.sold && r.pay ? `+${r.pay}` : null }); talkFx(r.sold ? 'sold' : 'walk'); setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }
+  // round 5: the two sides react — a nod and a lean for an offer, the buyer jumps on a deal, coins rain on a sale
+  const talkFx = (k) => {
+    const q = (x) => document.querySelector(`[data-board] [data-testid=${x}]`), me = q('mk-me'), b = q('mk-buyer'), box = q('mk-counter')
+    if (k === 'offer' || k === 'counter') { windup(me, { dir: -1 }); setTimeout(() => (k === 'counter' ? hurt(b, { dir: 1, power: 0.3 }) : windup(b, { dir: 1 })), 180) }
+    if (k === 'deal' || k === 'sold') { hop(b, { h: 20, n: 2 }); hop(me, { h: 14 }); fx.sparkle(box, { color: '#fde047', n: 16, spread: 60 }) }
+    if (k === 'sold') { for (let i = 0; i < 4; i++) setTimeout(() => fx.debris({ x: (box?.getBoundingClientRect().left || 0) + 30 + Math.random() * 120, y: (box?.getBoundingClientRect().top || 0) - 80 }, { n: 6, colors: ['#fde047', '#f59e0b', '#fef3c7'], speed: 80, size: 5, floor: 80 }), i * 90); fx.rays(box, { color: '#fde047', r: 200, life: 1000 }) }
+    if (k === 'walk') windup(b, { dir: -1 })
+  }
   const pickList = Object.entries(picks).filter(([, q]) => q > 0).map(([kk, q]) => ({ k: kk, qty: q })), pickTotal = pickList.reduce((a, x) => a + x.qty, 0)
   const start = () => { const r = rpg.merchV3Start(bi, pickList); if (r) { actFx('start'); setAsk(null); setTab('market'); setPicks({}) } }
   const keys = { ...Object.fromEntries(ACTS.map(([a], i) => [`Digit${i + 1}`, () => doAct(a)])), ArrowUp: () => d && setAsk(Math.min(d.maxAsk, (askNow || 0) + d.step)), ArrowDown: () => d && setAsk(Math.max(d.minAsk, (askNow || 0) - d.step)), Enter: () => (walk ? settle(false) : quote ? settle(true) : null) }
@@ -47,8 +57,8 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
         <span className="bg-white/95 border-2 border-slate-900 rounded px-1.5 text-[12px] font-bold">{MV.SCENARIOS[m.scenario].icon} {MV.SCENARIOS[m.scenario].th}</span>
         {MV.TAGS.map((t) => <span key={t} className={`border-2 border-slate-900 rounded px-1.5 text-[12px] font-bold ${m.demand[t] > 1 ? 'bg-emerald-200' : m.demand[t] < 1 ? 'bg-rose-200' : 'bg-white/90'}`}>{t === 'normal' ? '🏆' : t === 'elite' ? '🥈' : '👑'} ×{m.demand[t].toFixed(2)}</span>)}
       </div>
-      <div className="absolute left-[8%] bottom-[12%]"><Actor who="hero" size={sz} /></div>
-      <div className="absolute left-[32%] right-[32%] bottom-[12%] h-[7%] min-h-[14px] bg-amber-700/90 border-t-4 border-amber-950 rounded-t" aria-hidden>{d && <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[22px]">📦×{d.qty}</span>}</div>
+      <div className="absolute left-[8%] bottom-[12%]" data-testid="mk-me"><Actor who="hero" size={sz} /></div>
+      <div className="absolute left-[32%] right-[32%] bottom-[12%] h-[7%] min-h-[14px] bg-amber-700/90 border-t-4 border-amber-950 rounded-t" aria-hidden data-testid="mk-counter">{d && <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[22px]">📦×{d.qty}</span>}</div>
       {who && <div className={`absolute right-[8%] bottom-[12%] transition-transform ${d?.status === 'walked' ? 'translate-x-24 opacity-0' : ''}`} data-testid="mk-buyer"><Actor who={MV.BUYERS[who].sprite} size={sz} face="left" /></div>}
       {d && <div className="absolute right-[4%] top-[34%] bg-white/95 border-2 border-slate-900 rounded-lg px-2 py-1 text-[12px] max-w-[46%]" data-testid="mk-bubble">{d.status === 'accepted' ? '😊 ตกลง!' : d.status === 'failed' ? '😐 ไม่เอาแล้ว' : d.counter ? `🤔 ให้ได้ ${d.counter}` : `ต้องการ${MV.TAG_TH[run ? (MON_BY_ID[run.k.slice(2)]?.kind === 'boss' ? 'boss' : MON_BY_ID[run.k.slice(2)]?.kind === 'elite' ? 'elite' : 'normal') : 'normal']} · ${MV.AFF_TH[MV.BUYERS[d.buyer].aff]}`}</div>}
     </div>)
