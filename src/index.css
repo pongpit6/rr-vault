@@ -412,3 +412,25 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @media (min-width: 1500px) { .act-panel { zoom: 1.1; } }
 @media (min-width: 1800px) { .act-panel { zoom: 1.2; } }
 @media (min-width: 2300px) { .act-panel { zoom: 1.35; } }
+
+/* ---- Juice kit (owner 18 Dec 2026): floating numbers, bursts, flying icons, press feedback ---- */
+.juice-layer { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
+.juice-text { position: absolute; font-weight: 900; white-space: nowrap; line-height: 1; animation-fill-mode: forwards; animation-timing-function: cubic-bezier(.2,.8,.3,1);
+  text-shadow: 2px 0 0 #0f172a, -2px 0 0 #0f172a, 0 2px 0 #0f172a, 0 -2px 0 #0f172a, 2px 2px 0 #0f172a, -2px 2px 0 #0f172a, 2px -2px 0 #0f172a, -2px -2px 0 #0f172a; }
+@keyframes juiceRise { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 14% { opacity: 1; transform: translate(-50%, -62%) scale(1.2); } 28% { transform: translate(-50%, -58%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% + var(--dy))) scale(1); } }
+@keyframes juiceCrit { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-12deg); } 12% { opacity: 1; transform: translate(-50%, -60%) scale(1.45) rotate(6deg); } 24% { transform: translate(-50%, -58%) scale(1) rotate(-3deg); } 32% { transform: translate(-50%, -58%) scale(1.12) rotate(0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% + var(--dy))) scale(1.05); } }
+.juice-burst { position: absolute; width: 0; height: 0; }
+.juice-burst i { position: absolute; left: 0; top: 0; image-rendering: pixelated; animation: juiceBurst forwards cubic-bezier(.15,.75,.35,1); }
+@keyframes juiceBurst { 0% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(calc(var(--dx) - 50%), calc(var(--dy) + 18px)) scale(.3); opacity: 0; } }
+.juice-fly { position: absolute; left: -13px; top: -13px; animation: juiceFly forwards cubic-bezier(.45,0,.55,1); filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+@keyframes juiceFly { 0% { transform: translate(var(--x0), var(--y0)) scale(.6); } 15% { transform: translate(var(--x0), calc(var(--y0) - 18px)) scale(1.25); } 55% { transform: translate(var(--x1), var(--y1)) scale(1.05); } 100% { transform: translate(var(--x2), var(--y2)) scale(.55); opacity: .85; } }
+/* every game button gives a little squash when pressed */
+.game-read button:not(:disabled), [data-board] button:not(:disabled) { transition: transform .07s ease-out, filter .07s; }
+.game-read button:not(:disabled):active, [data-board] button:not(:disabled):active { transform: translateY(2px) scale(.96); filter: brightness(1.08); }
+/* result sheets: the chips arrive one by one */
+.juice-stagger > * { animation: popIn .32s cubic-bezier(.2,.9,.3,1.3) both; }
+.juice-stagger > *:nth-child(2) { animation-delay: .08s; } .juice-stagger > *:nth-child(3) { animation-delay: .16s; } .juice-stagger > *:nth-child(4) { animation-delay: .24s; } .juice-stagger > *:nth-child(5) { animation-delay: .32s; } .juice-stagger > *:nth-child(n+6) { animation-delay: .4s; }
+@media (prefers-reduced-motion: reduce) { .juice-stagger > * { animation: none; } .game-read button:active, [data-board] button:active { transform: none; } }
+/* fishing: the bobber flies in an arc from the rod tip to the water */
+.juice-cast { animation: juiceCast both cubic-bezier(.3,.1,.5,1); }
+@keyframes juiceCast { 0% { transform: translate(var(--fx), var(--fy)) scale(.7); } 45% { transform: translate(calc(var(--fx) * .45), calc(var(--fy) * .45 - 90px)) scale(1); } 100% { transform: translate(0, 0) scale(1); } }

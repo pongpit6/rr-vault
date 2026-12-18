@@ -14,6 +14,9 @@ import { Emo, EmoText } from '../px'
 import { Chips, Info, lineChips } from '../IconChips'
 import { useBoardKeys } from './input'
 import { useMotionPref } from './motion'
+import { useStore } from '../../store'
+import { sfx, previewSfx } from '../../lib/sfx'
+import { burst, floatText } from '../../lib/juice'
 
 const PX = { imageRendering: 'pixelated' }
 function useView() {
@@ -102,7 +105,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
   const trayBox = tray && tab === 'play' && <div className="shrink-0 px-2 pt-2" data-testid="act-tray">{tray}</div>
 
   return createPortal(
-    <div ref={root} tabIndex={-1} className="fixed inset-0 z-[55] flex justify-center outline-none select-none" style={{ background: '#0b1220' }} data-testid={`act-${id}`} data-layout={mode}>
+    <div ref={root} tabIndex={-1} className="fixed inset-0 z-[55] flex justify-center outline-none select-none" style={{ background: '#0b1220' }} data-testid={`act-${id}`} data-layout={mode} data-board>
       <div className="w-full h-full flex flex-col" style={{ background: 'rgba(255,251,240,.98)' }}>
         {header}
         {mode === 'stack' ? (
@@ -119,6 +122,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
           <div className="grid grid-cols-3 gap-1 mt-1">{[[1, '1×'], [2, '2×'], [0, 'ทันที']].map(([s, l]) => <button key={s} type="button" className={`px-tab justify-center min-h-[40px] ${pref.speed === s ? 'on' : ''}`} onClick={() => setPref({ speed: s })} data-testid={`act-speed-${s}`}>{l}</button>)}</div>
           <label className="flex items-center gap-2 mt-2 min-h-[40px]"><input type="checkbox" checked={pref.reduced} onChange={(e) => setPref({ reduced: e.target.checked })} data-testid="act-reduced" /> ลดการเคลื่อนไหว</label>
           <div className="text-[12px] text-slate-600">ไม่เปลี่ยนเวลาจริงของเกม ช่วงจับจังหวะ หรือรางวัล</div>
+          <SoundOpts />
         </div>)}
       {exit && (
         <div className="absolute inset-0 z-[80] bg-black/60 grid place-items-center p-3" role="dialog" aria-modal="true" aria-label="ออกจากเกม">
@@ -134,18 +138,37 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
 
 /** result sheet (spec §18.14): what happened, why, the real reward (and what a cap cut), progress, next steps */
 export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = [], progress, actions = [], onClose }) {
+  // juice: a jingle, confetti from the header on a win, and the rewards popping in one by one
+  const head0 = useRef(null)
+  useEffect(() => {
+    sfx(outcome === 'win' ? 'win' : outcome === 'partial' ? 'coin' : 'fail')
+    if (outcome === 'win') setTimeout(() => { burst(head0.current, { n: 26, spread: 140, colors: ['#fde047', '#22c55e', '#38bdf8', '#f472b6', '#fff'], size: 7, ms: 900 }); if (medal === 'gold') floatText(head0.current, '🥇', { size: 34, crit: true }) }, 120)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const tone = outcome === 'win' ? 'bg-emerald-600' : outcome === 'partial' ? 'bg-amber-500' : 'bg-slate-600'
   const head = outcome === 'win' ? 'สำเร็จ!' : outcome === 'partial' ? 'ผ่านบางส่วน' : 'ยังไม่สำเร็จ'
   return (
     <div className="absolute inset-0 z-[75] bg-black/60 grid place-items-center p-3 duel-fade" role="dialog" aria-modal="true" aria-label={title || head} data-testid="act-result">
       <div className="bg-amber-50 border-[3px] border-slate-900 rounded-xl w-full max-w-[440px] max-h-[92vh] overflow-y-auto duel-pop">
-        <div className={`${tone} text-white px-3 py-2 rounded-t-lg flex items-center gap-2`}><b className="text-[19px] flex-1">{title || head}</b>{medal && <span className="text-[15px] font-black bg-black/25 rounded px-2 py-0.5" data-testid="act-medal">{{ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }[medal] || medal}</span>}</div>
+        <div ref={head0} className={`${tone} text-white px-3 py-2 rounded-t-lg flex items-center gap-2`}><b className="text-[19px] flex-1">{title || head}</b>{medal && <span className="text-[15px] font-black bg-black/25 rounded px-2 py-0.5" data-testid="act-medal">{{ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }[medal] || medal}</span>}</div>
         <div className="p-3 space-y-2 text-[14px]">
           {why.length > 0 && <div className="space-y-0.5" data-testid="act-why">{why.map((w, i) => <div key={i}><EmoText text={w} size={14} /></div>)}</div>}
-          {reward.length > 0 && <div className="px-inner p-2" data-testid="act-reward"><div className="flex items-center gap-1.5 flex-wrap"><Emo e="🎁" size={16} /><Chips items={reward.flatMap(lineChips)} size={15} testid="act-reward-chips" /><Info label="รางวัลแบบเต็ม" testid="act-reward-info">{reward.map((r, i) => <span key={i} className="block">{typeof r === 'string' ? <EmoText text={r} size={13} /> : r.tip}</span>)}</Info></div></div>}
-          {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress"><div className="flex items-center gap-1.5 flex-wrap"><Chips size={15} items={[{ e: '⭐', v: `+${progress.xp}`, tip: `ความชำนาญ +${progress.xp} EXP`, tone: 'gain' }, { e: '🏅', v: `+${progress.tk}`, tip: `ตราความชำนาญ +${progress.tk}`, tone: 'gain' }, (progress.over?.xp || progress.over?.tk) ? { e: '⚠️', v: `−${progress.over.xp}/${progress.over.tk}`, tip: `เกินเพดานสัปดาห์: EXP ${progress.over.xp} ตรา ${progress.over.tk} ไม่ได้รับ`, tone: 'warn' } : null]} />{progress.levelUp && <b className="text-emerald-700 inline-flex items-center gap-1"><Emo e="⬆" size={14} />Lv {progress.levelUp}</b>}</div></div>}
+          {reward.length > 0 && <div className="px-inner p-2" data-testid="act-reward"><div className="flex items-center gap-1.5 flex-wrap"><Emo e="🎁" size={16} /><Chips items={reward.flatMap(lineChips)} size={15} testid="act-reward-chips" className="juice-stagger" /><Info label="รางวัลแบบเต็ม" testid="act-reward-info">{reward.map((r, i) => <span key={i} className="block">{typeof r === 'string' ? <EmoText text={r} size={13} /> : r.tip}</span>)}</Info></div></div>}
+          {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress"><div className="flex items-center gap-1.5 flex-wrap juice-stagger"><Chips size={15} className="juice-stagger" items={[{ e: '⭐', v: `+${progress.xp}`, tip: `ความชำนาญ +${progress.xp} EXP`, tone: 'gain' }, { e: '🏅', v: `+${progress.tk}`, tip: `ตราความชำนาญ +${progress.tk}`, tone: 'gain' }, (progress.over?.xp || progress.over?.tk) ? { e: '⚠️', v: `−${progress.over.xp}/${progress.over.tk}`, tip: `เกินเพดานสัปดาห์: EXP ${progress.over.xp} ตรา ${progress.over.tk} ไม่ได้รับ`, tone: 'warn' } : null]} />{progress.levelUp && <b className="text-emerald-700 inline-flex items-center gap-1"><Emo e="⬆" size={14} />Lv {progress.levelUp}</b>}</div></div>}
           <div className="grid grid-cols-2 gap-2">{actions.map((a, i) => <ActBtn key={i} primary={a.primary} onClick={a.onClick} testid={a.testid}>{a.label}</ActBtn>)}{onClose && !actions.length && <ActBtn primary onClick={onClose} testid="act-result-close">ตกลง</ActBtn>}</div>
         </div>
+      </div>
+    </div>)
+}
+
+/** sound on/off and volume, shared by every board (the same switch as Settings → เสียงเอฟเฟกต์) */
+export function SoundOpts() {
+  const on = useStore((s) => s.ui.sfx), v = useStore((s) => s.ui.sfxVol ?? 0.8), setUi = useStore((s) => s.setUi)
+  return (
+    <div className="mt-2 pt-2 border-t border-slate-300" data-testid="act-sound">
+      <b>เสียง</b>
+      <div className="flex items-center gap-2 mt-1">
+        <button type="button" className={`px-tab min-h-[40px] ${on ? 'on' : ''}`} onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} data-testid="act-sound-toggle">{on ? 'เปิด' : 'ปิด'}</button>
+        <input type="range" min="0" max="1" step="0.1" value={v} disabled={!on} onChange={(e) => setUi({ sfxVol: +e.target.value })} onPointerUp={() => previewSfx('hit')} className="flex-1" aria-label="ระดับเสียง" data-testid="act-sound-vol" />
       </div>
     </div>)
 }

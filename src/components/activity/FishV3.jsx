@@ -20,6 +20,8 @@ import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useHold } from './input'
 import { useMotionPref, dur } from './motion'
+import { sfx } from '../../lib/sfx'
+import { burst, fly, floatText, shake, flashEl, motionOn } from '../../lib/juice'
 
 const ROD_C = { basic: '#7c4a1e', reinforced: '#2563eb', advanced: '#7c3aed', master: '#f59e0b' }
 const nextMidnightBkk = () => { const b = new Date(Date.now() + 7 * 3600e3); b.setUTCHours(24, 0, 0, 0); return b.getTime() - 7 * 3600e3 }
@@ -47,17 +49,17 @@ function PondScene({ phase, r, held, tr, pref }) {
   return (
     <div ref={ref} className="absolute inset-0" aria-hidden>
       <div className="absolute" style={{ left: X(120), top: Y(150) }}><Actor who="npc_fisher" size={108 * sc} /></div>
-      <div className="absolute" style={{ left: X(230), top: Y(128) }}><Actor who="hero" size={132 * sc} act={phase === 'cast' ? 'atk' : 'idle'} /></div>
+      <div className="absolute" style={{ left: X(230), top: Y(128) }} data-hero><Actor who="hero" size={132 * sc} act={phase === 'cast' ? 'atk' : 'idle'} /></div>
       <svg className="absolute inset-0 pointer-events-none" width={w} height={h}>
         <line x1={base.x} y1={base.y} x2={tip.x} y2={tip.y} stroke={ROD_C[tier]} strokeWidth={Math.max(3, 6 * sc)} strokeLinecap="round" />
         {tier === 'master' && <circle cx={tip.x} cy={tip.y} r={Math.max(3, 5 * sc)} fill="#fde68a" />}
         {phase !== 'idle' && <path d={`M${tip.x} ${tip.y} Q ${(tip.x + bobP.x) / 2} ${Math.max(tip.y, bobP.y) + sag * sc} ${bobP.x} ${bobP.y}`} stroke="#f8fafc" fill="none" strokeWidth={lineW} />}
       </svg>
-      {phase !== 'idle' && <div className={`absolute ${pref.reduced ? '' : bob}`} style={{ left: bobP.x, top: bobP.y, transform: 'translate(-50%,-50%)' }}>
-        <div className="rounded-full border-2 border-slate-900" style={{ width: Math.max(12, 22 * sc), height: Math.max(15, 28 * sc), background: 'linear-gradient(180deg,#ef4444 50%,#fff 50%)', boxShadow: floatGlow ? '0 0 8px 3px rgba(250,204,21,.9)' : undefined }} />
+      {phase !== 'idle' && <div className={`absolute ${pref.reduced ? '' : bob}`} style={{ left: bobP.x, top: bobP.y, transform: 'translate(-50%,-50%)' }} data-bobber>
+        <div className={phase === 'cast' && !pref.reduced && pref.speed !== 0 ? 'juice-cast' : ''} style={{ '--fx': `${tip.x - bobP.x}px`, '--fy': `${tip.y - bobP.y}px`, animationDuration: `${dur('cast', pref)}ms` }}><div className="rounded-full border-2 border-slate-900" style={{ width: Math.max(12, 22 * sc), height: Math.max(15, 28 * sc), background: 'linear-gradient(180deg,#ef4444 50%,#fff 50%)', boxShadow: floatGlow ? '0 0 8px 3px rgba(250,204,21,.9)' : undefined }} /></div>
         {phase === 'wait' && !pref.reduced && <span className="absolute left-1/2 top-3 -translate-x-1/2 w-10 h-2 rounded-[50%] border-2 border-white/70 act-ripple" />}
       </div>}
-      {(phase === 'bite' || phase === 'reel') && <div className="absolute rounded-[50%] bg-slate-900/45 transition-[left] duration-200" style={{ left: fishX, top: fishY, width: 120 * sc, height: 36 * sc, transform: 'translate(-50%,-50%)' }} />}
+      {(phase === 'bite' || phase === 'reel') && <div data-fishshadow className="absolute rounded-[50%] bg-slate-900/45 transition-[left] duration-200" style={{ left: fishX, top: fishY, width: 120 * sc, height: 36 * sc, transform: 'translate(-50%,-50%)' }} />}
       {phase === 'bite' && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[22px] font-black text-amber-200 fx-pop" style={{ textShadow: '2px 2px 0 #000' }}>กัดเบ็ด!</div>}
       {(tr.clutch || 0) >= 5 && <span className="absolute right-1 bottom-1 text-[11px] font-bold bg-black/60 text-amber-200 rounded px-1">🛡️ เบรกรอก</span>}
     </div>)
@@ -78,6 +80,11 @@ function Tension({ enc, r }) {
       <div className="flex items-center gap-2 text-[13px]"><b>ดึงเข้าฝั่ง</b><div className="flex-1 h-3.5 bg-slate-200 border border-slate-900 rounded overflow-hidden"><div className="h-full bg-sky-500" style={{ width: `${Math.round(r?.P ?? 0)}%` }} /></div><span className="num font-bold w-10 text-right" data-testid="fish-progress">{Math.round(r?.P ?? 0)}%</span></div>
     </div>)
 }
+
+/* juice (owner 18 Dec 2026): sounds, splashes, shakes and the catch flying to the hero. Presentation only. */
+const q = (sel) => document.querySelector(`[data-board] ${sel}`)
+const WATER = ['#e0f2fe', '#7dd3fc', '#38bdf8', '#fff']
+const splashAt = (sel, n = 14, spread = 60) => { const el = q(sel); if (!el) return false; burst(el, { n, colors: WATER, spread, size: 6, up: 1.1, ms: 700 }); return true }
 
 export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const f = rpg.farm || {}, pd = { fish: {}, dex: {}, pity: {}, zone: 'z0', ...(f.pond || {}) }
@@ -119,16 +126,32 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   function pause(why) { if (phase === 'reel' || phase === 'bite') { stop(); release?.(); setPausedWhy(why || 'pause'); setPhase('paused'); flush() } }
   useEffect(() => { const v = () => document.hidden && pause('hidden'); document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) })
   const flush = () => { const res = api.reel(insRef.current); if (res?.done) finish(res.receipt) }
-  const finish = (rc) => { stop(); setPhase('idle'); setResult(rc); setIns([]); setToggleOn(false) }
+  const finish = (rc) => {
+    stop(); setIns([]); setToggleOn(false)
+    if (rc.caught) {
+      sfx('catch'); splashAt('[data-fishshadow]', 22, 90) || splashAt('[data-bobber]', 22, 90)
+      { const from = q('[data-fishshadow]') || q('[data-bobber]'), to = q('[data-hero]'); if (from && to) fly(from, to, '🐟', { size: 40, ms: 700 }) }
+      if (rc.grade === 'perfect') floatText(q('[data-hero]'), 'PERFECT!', { color: '#fde047', crit: true, size: 22 })
+      if (rc.record) setTimeout(() => floatText(q('[data-hero]'), 'สถิติใหม่!', { color: '#86efac', size: 18 }), 250)
+    } else {
+      sfx(rc.why === 'snap' ? 'snap' : 'plop'); shake(q('[data-testid=act-scene]'), rc.why === 'snap' ? 1.6 : 0.6)
+      floatText(q('[data-bobber]') || q('[data-testid=act-scene]'), rc.why === 'snap' ? 'สายขาด!' : rc.why === 'slack' ? 'หลุด…' : 'พลาด…', { color: '#fca5a5', size: 18 })
+    }
+    const wait = motionOn().full ? (rc.caught ? 850 : 500) : 0
+    setTimeout(() => { setPhase('idle'); setResult(rc) }, wait)
+  }
 
   // ---- start a cast: swing → splash → wait for the bite (seeded delay) → bite window
   const startCast = () => {
     const e = api.start(bait, mode); if (!e) return
-    setIns([]); setPhase('cast'); setPausedWhy(null)
-    setTimeout(() => setPhase('wait'), Math.max(dur('cast', pref), 60))
+    setIns([]); setPhase('cast'); setPausedWhy(null); sfx('cast')
+    setTimeout(() => { setPhase('wait'); sfx('splash'); requestAnimationFrame(() => splashAt('[data-bobber]', 12, 45)) }, Math.max(dur('cast', pref), 60))
     setTimeout(() => beginBite(), Math.max(dur('cast', pref), 60) + e.biteMs)
   }
-  const beginBite = () => { const at = api.bite(); setPhase('bite'); runHook(at || Date.now()) }
+  const beginBite = () => {
+    const at = api.bite(); setPhase('bite'); runHook(at || Date.now())
+    sfx('bite'); requestAnimationFrame(() => { shake(q('[data-testid=act-scene]'), 0.8); splashAt('[data-bobber]', 10, 40); floatText(q('[data-bobber]'), '!', { color: '#fde047', crit: true, size: 30 }) })
+  }
   const runHook = (at) => {
     stop()
     const loop = () => {
@@ -145,6 +168,9 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     const res = api.hook(pos); if (!res) return
     if (res.done) return finish(res.receipt)
     hookRef.current = res.hook
+    sfx(res.hook === 'perfect' ? 'perfect' : 'hook'); flashEl(q('[data-testid=act-scene]'), res.hook === 'perfect' ? 'rgba(253,224,71,.45)' : 'rgba(255,255,255,.4)')
+    floatText(q('[data-bobber]'), res.hook === 'perfect' ? 'เพอร์เฟกต์!' : 'ติดเบ็ด!', { color: res.hook === 'perfect' ? '#fde047' : '#86efac', crit: res.hook === 'perfect', size: 20 })
+    if (res.hook === 'perfect') burst(q('[data-bobber]'), { n: 16, spread: 70 })
     setPhase('ready'); setTimeout(() => { if (mode !== 'assist') startReel() }, Math.max(400, dur('reveal', pref)))
   }
   // ---- the reel clock: active time only, 250 ms ticks, at most 4 per frame, checkpoint every 4 ticks
@@ -158,6 +184,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       if (steps) {
         const st = FV.reel(encRef.current, hookRef.current, list)
         setIns(list); insRef.current = list
+        reelFx(st, list)
         if (st.end) { const res = api.reel(list); if (res?.done) finish(res.receipt); return }
         if (list.length % 4 === 0) api.reel(list)
       }
@@ -165,10 +192,17 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     }
     clock.current.raf = requestAnimationFrame(loop)
   }
+  const reelFx = (st, list) => {
+    const T = st?.T ?? 50, en = encRef.current, hi = en?.band?.[1] ?? 70
+    if (list[list.length - 1]) sfx('reel')
+    if (T >= Math.min(90, hi + 12)) { sfx('strain'); if (list.length % 2 === 0) shake(q('[data-testid=act-scene]'), 0.35) }
+    if (list.length % 5 === 0) splashAt('[data-fishshadow]', 6, 35)
+  }
   const assistStep = (k) => {
     if (!encRef.current || !hookRef.current) return
     if (phase === 'ready') setPhase('reel')
     const list = [...insRef.current, ...FV.ASSIST[k]]; setIns(list); insRef.current = list
+    reelFx(FV.reel(encRef.current, hookRef.current, list), list)
     const res = api.reel(list); if (res?.done) finish(res.receipt)
   }
   const resume = () => {

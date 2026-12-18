@@ -10,6 +10,7 @@ import { popDmg, drawDmg, fmtDmg } from './dmgFx'
 import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { sfx } from '../lib/sfx'
+import { motionOn } from '../lib/juice'
 
 const W = 400, H = 180, GY = 168
 const shadowCache = {}
@@ -67,6 +68,8 @@ function banner(g, text, x, y, a) {
   const gr = g.createLinearGradient(0, -11, 0, 2); gr.addColorStop(0, '#fef9c3'); gr.addColorStop(1, '#f59e0b'); g.fillStyle = gr; g.fillText(text, 0, 0)
   g.restore()
 }
+let JM = { on: true, full: true, speed: 1 } // juice: the player's motion setting (read each frame)
+const kick = (s, now, amp, ms) => { if (!(s.shakeUntil > now) || amp >= (s.shakeAmp || 0) * ((s.shakeUntil - now) / s.shakeMs)) { s.shakeAmp = amp; s.shakeMs = ms; s.shakeUntil = now + ms } }
 const SLOT = { ranger: 0, mage: 1, healer: 2, knight: 3 } // the hero stands at the front, facing the monster
 
 /**
@@ -102,6 +105,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   }, [])
 
   function draw(g, now, dt) {
+    JM = motionOn()
     const s = S.current, { mapId, party, hue, shadows, parallel = [], recent, live } = P.current
     // nothing new and no stamina: replay the last fights (or train on a dummy) so the party never just stands there
     if (!s.cur && !s.queue.length) {
@@ -118,12 +122,13 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const cast = CAST_ORDER.find((id) => (e.skills || []).includes(id) && members.includes(skillOf(id).member))
       s.nf = (s.nf || 0) + 1
       s.cur = { ...e, par: parallel.length ? parallel[s.nf % parallel.length] : null, unison: (e.skills || []).includes('unison') && parallel.length > 1, shadow: shadows.length && Math.random() < 0.35 ? Math.floor(Math.random() * shadows.length) : -1, t: 0, dur: cast ? 2200 : s.queue.length > 2 ? 650 : 1100, who: cast ? skillOf(cast).member : members[Math.floor(Math.random() * members.length)] || 'knight', cast, dmg: 0, hitDone: false }
+      if (!e.replay && !e.train) setTimeout(() => sfx(cast ? 'magic' : 'whoosh'), cast ? 0 : 180)
       if (s.monId === null) s.spawn = now // the board was empty after a kill: the next monster walks in
       s.monId = e.mon; s.bg = e.map || s.bg
       P.current.onMon?.(e.mon)
     }
     const c = s.cur
-    if (c) c.t += dt
+    if (c && now >= (s.stopUntil || 0)) c.t += dt // juice: hit-stop freezes the fight for a few frames on impact
     const k0 = c ? c.t / c.dur : 0 // 0..1 progress of this fight
     // a fight with a chance skill opens with a cast (circle + banner); the attack timeline then runs on k
     const CP = 0.3, k = c && c.cast ? Math.max(0, (k0 - CP) / (1 - CP)) : k0, casting = c && c.cast && k0 < CP
@@ -131,6 +136,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
 
     // background (map art, bottom-aligned), dimmed slightly at the edges
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
+    // juice: camera shake that fades out (off with reduced motion / instant speed)
+    if (s.shakeUntil > now && JM.full) { const a = s.shakeAmp * ((s.shakeUntil - now) / s.shakeMs); g.setTransform(1, 0, 0, 1, Math.round((Math.random() - 0.5) * 2 * a), Math.round((Math.random() - 0.5) * a)) }
     const bgId = s.bg || mapId, tod = todOf()
     // backdrop for this time of day (morning / day / evening / night), cross-fading near the change
     const top = GY - 2 * (MAP_GROUND[bgId] || 114)
@@ -301,7 +308,18 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (c.note && !c.cast) s.fx.push({ kind: 'num', text: `${c.note}!`, x: cx, y: y - 18, life: 1000, color: '#fde047' })
         { const im = still('fx_hit'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: y + h / 2, life: 260 }) }
         for (let i = 0; i < 8; i++) s.fx.push({ kind: 'spark', x: x + h / 2, y: y + h / 2, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.25, life: 500 })
-        if (!c.replay && !c.train) sfx('hit')
+        if (!c.replay && !c.train) sfx(crit ? 'crit' : c.win ? 'hit' : 'hurt')
+        // juice: freeze a few frames, shake harder on a crit, white flash on a crit
+        s.stopUntil = now + (crit ? 120 : 60) / JM.speed
+        kick(s, now, crit ? 7 : c.replay || c.train ? 2 : 4, crit ? 320 : 220)
+        if (crit) s.flashUntil = now + 110
+      }
+      // the finishing blow: a puff of smoke and pixel debris, a thud
+      if (c && c.win && !c.train && k > 0.76 && !c.poofDone) {
+        c.poofDone = true
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; s.fx.push({ kind: 'puff', x: x + h / 2, y: y + h * 0.65, vx: Math.cos(a) * 0.06, vy: Math.sin(a) * 0.04 - 0.03, r: 4 + Math.random() * 6, life: 520 }) }
+        kick(s, now, 3, 200)
+        if (!c.replay) sfx('kill')
       }
       if (c && k >= 0.78 && !c.dropDone) {
         c.dropDone = true
@@ -326,14 +344,17 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         let x, y, sz = 20
         if (p.age < T1) { const a = p.age / T1; x = p.x0 + (p.gx - p.x0) * a; y = p.y0 + (GY - 8 - p.y0) * a - Math.sin(a * Math.PI) * 34 - (a > 0.8 ? Math.sin((a - 0.8) / 0.2 * Math.PI) * 6 : 0) }
         else { const a = Math.min(1, (p.age - T1) / (T2 - T1)), e = a * a * (3 - 2 * a); x = p.gx + (to.x - p.gx) * e; y = GY - 8 + (to.y - GY + 8) * e - Math.sin(e * Math.PI) * 40; sz = 20 - e * 8 }
-        if (p.age > T2) { if (!p.got) { p.got = 1; for (let i = 0; i < 5; i++) s.fx.push({ kind: 'spark', x: to.x, y: to.y, vx: (Math.random() - 0.5) * 0.2, vy: -Math.random() * 0.2, life: 300 }) } continue }
+        if (p.age > T2) { if (!p.got) { p.got = 1; if (!c?.replay) sfx(p.rare ? 'magic' : 'pickup'); for (let i = 0; i < 5; i++) s.fx.push({ kind: 'spark', x: to.x, y: to.y, vx: (Math.random() - 0.5) * 0.2, vy: -Math.random() * 0.2, life: 300 }) } continue }
         if (p.rare) { g.globalAlpha = 0.35 + 0.25 * Math.sin(now / 80); g.fillStyle = '#fde047'; g.beginPath(); g.arc(x, y, sz * 0.8, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1 }
         if (!drawPxIcon(g, itemIcon(p.key), x - sz / 2, y - sz / 2, sz) && p.key.startsWith('t:')) { const im = still(`mon_${p.key.slice(2)}`); if (im) g.drawImage(im, Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz) }
       }
+      else if (p.kind === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 0.012; g.globalAlpha = Math.max(0, p.life / 520) * 0.8; g.fillStyle = '#e2e8f0'; g.fillRect(Math.round(p.x - p.r), Math.round(p.y - p.r), Math.round(p.r * 2), Math.round(p.r * 2)); g.globalAlpha = 1 }
       else if (p.kind === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; g.fillStyle = '#fde047'; g.fillRect(Math.round(p.x), Math.round(p.y), 3, 3) }
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
     drawDmg(g, s.dmg, dt)
+    if (s.flashUntil > now && JM.on) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(0.55, (s.flashUntil - now) / 110 * 0.55); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
+    g.setTransform(1, 0, 0, 1, 0, 0)
     if (c && c.t >= c.dur) { s.cur = null; if (c.win) { s.monId = null; s.spawn = 0 } } // the beaten monster is gone; the next one walks in when its fight starts
   }
 

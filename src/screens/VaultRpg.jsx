@@ -1,4 +1,5 @@
 import { StatPointsCard } from '../components/PowerKit'
+import { previewSfx } from '../lib/sfx'
 import { Help, Chips } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
@@ -105,6 +106,12 @@ function TownHistory({ rpg }) {
   )
 }
 
+/** 🔊 sound switch in the game header (the same setting as Settings → เสียงเอฟเฟกต์) */
+function SoundChip() {
+  const on = useStore((s) => s.ui.sfx), setUi = useStore((s) => s.setUi)
+  return <button type="button" onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเสียง' : 'เปิดเสียงเกม'} aria-pressed={!!on} data-testid="game-sound"><span className="relative inline-flex"><PxIcon name="Volume2" size={14} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span></button>
+}
+
 export default function VaultRpg({ onAdd, go }) {
   const rpg = useRpg()
   const profile = useProfile()
@@ -147,6 +154,7 @@ export default function VaultRpg({ onAdd, go }) {
           {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
           <Wallet rpg={rpg} />
           <button type="button" onClick={() => showGuide()} className="px-chip text-slate-700" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
+          <SoundChip />
           {rpg.streak > 0 && <div className="px-chip text-orange-600"><Flame size={14} /> {rpg.streak} วัน</div>}
         </div>
       </div>
