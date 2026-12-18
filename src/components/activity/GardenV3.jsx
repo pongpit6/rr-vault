@@ -16,6 +16,7 @@ import { Actor } from '../GameScene'
 import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
+import { actFx } from '../../lib/juice'
 import { useMotionPref, dur } from './motion'
 
 const STAGE_ICON = ['🫘', '🌱', '🌿', '🪴']
@@ -41,10 +42,10 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const doCare = (k) => {
     if (!P || P.v !== 3) return
     const r = rpg.gardenV3Care(sel, k); setPick(null)
-    if (r?.ok) { setFx({ k, n: Date.now() }); setTimeout(() => setFx(null), Math.max(150, dur('heal', pref))) }
+    if (r?.ok) { actFx(k === 'water' ? 'water' : 'care'); setFx({ k, n: Date.now() }); setTimeout(() => setFx(null), Math.max(150, dur('heal', pref))) }
   }
-  const doHarvest = () => { const r = rpg.gardenV3Harvest(sel); if (r?.ok) setRes(r) }
-  const doPlant = (id) => { if (rpg.gardenV3Plant(sel, id)) setSeeds(false) }
+  const doHarvest = () => { const r = rpg.gardenV3Harvest(sel); if (r?.ok) { actFx('harvest', { text: r.yield ? `🌿×${r.yield}` : null }); setTimeout(() => setRes(r), 450) } }
+  const doPlant = (id) => { if (rpg.gardenV3Plant(sel, id)) { actFx('plant'); setSeeds(false) } else actFx('bad') }
   const keys = {
     ...Object.fromEntries(Array.from({ length: count }, (_, i) => [`Digit${i + 1}`, () => { setSel(i); setPick(null) }])),
     ...Object.fromEntries(Object.entries(GV.CARE).map(([k, c]) => [c.key, () => setPick(k)])),

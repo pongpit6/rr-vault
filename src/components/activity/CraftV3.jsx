@@ -15,6 +15,7 @@ import { Actor } from '../GameScene'
 import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
+import { actFx } from '../../lib/juice'
 import { useMotionPref, dur } from './motion'
 
 const PIECE = { sword: '🗡️', hammer: '🔨', spear: '🔱', ishield: '🛡️', helmet: '⛑️', mail: '🥋', wshield: '🛡️', orebox: '📦', wrod: '🎣', gloves: '🧤', bag: '👜', strap: '🎗️', ring: '💍', necklace: '📿', srod: '🎣', lamp: '🏮', staff: '🪄', charm: '🧿' }
@@ -40,7 +41,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
   const commit = (cmd, tm) => {
     cancelAnimationFrame(raf.current); setTiming(null); setSel(null)
-    const r = rpg.craftV3Do(cmd, tm); if (r?.ok) { setFx({ cmd, tm, n: Date.now() }); setTimeout(() => setFx(null), Math.max(200, dur(cmd === 'heat' ? 'glow' : cmd === 'quench' ? 'steam' : cmd === 'polish' ? 'sheen' : 'strike', pref) + 300)) }
+    const r = rpg.craftV3Do(cmd, tm); if (r?.ok) { actFx(cmd === 'heat' ? 'heat' : cmd === 'quench' ? 'quench' : cmd === 'polish' ? 'polish' : cmd === 'rest' ? 'answer' : 'strike', { shakeIt: cmd === 'shape' || cmd === 'fine' ? (tm === 'perfect' ? 0.9 : 0.5) : 0 }); if (tm === 'perfect') setTimeout(() => actFx('perfect', { text: 'เพอร์เฟกต์!', crit: true }), 90); setFx({ cmd, tm, n: Date.now() }); setTimeout(() => setFx(null), Math.max(200, dur(cmd === 'heat' ? 'glow' : cmd === 'quench' ? 'steam' : cmd === 'polish' ? 'sheen' : 'strike', pref) + 300)) }
   }
   const choose = (cmd) => {
     if (!cr || st.over) return
@@ -49,7 +50,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
     setSel(cmd)
   }
   const strike = () => { if (!timing?.ready || mode !== 'timing') return; commit(timing.cmd, CV.judgeTiming(run, pos)) }
-  const claim = () => { const r = rpg.craftV3Claim(); if (r) setRes(r) }
+  const claim = () => { const r = rpg.craftV3Claim(); if (r) { actFx('found'); setRes(r) } }
   const keys = {
     ...Object.fromEntries(CV.CMDS.map((c) => [CV.CMD_KEY[c], () => choose(c)])),
     Enter: () => (!cr && !usedWeek && !v1 ? rpg.craftV3Start() : sel && !timing ? commit(sel, null) : st.over && cr ? claim() : null),

@@ -1,0 +1,75 @@
+/**
+ * Background music (juice round 4, owner 18 Dec 2026): small chiptune loops made with Web Audio, no files.
+ * Off unless the player turns it on (🎵 chip in the game header or the board ⚙ panel); volume ui.musicVol.
+ * Themes: field (hunting and the game screens), town, battle (siege, boss, tourney, Crystal Duel), chill (fishing,
+ * garden), work (craft, trail, card puzzle, merchant, guild board). setTheme(null) stops the music.
+ */
+import { useStore } from '../store'
+
+const midi = (n) => 440 * Math.pow(2, (n - 69) / 12)
+const MAJ = [0, 4, 7, 12], MIN = [0, 3, 7, 12], MAJ7 = [0, 4, 7, 11], MIN7 = [0, 3, 7, 10]
+// each theme: bpm, 4 chords (root midi + shape), 16-step bass / arp / drum patterns (chord-tone index, -1 = rest)
+const THEMES = {
+  field: { bpm: 100, wave: 'square', chords: [[60, MAJ], [55, MAJ], [57, MIN], [53, MAJ]],
+    bass: [0, -1, -1, -1, 2, -1, -1, -1, 0, -1, -1, -1, 2, -1, 1, -1], arp: [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 2, 3, 2], kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], hat: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], arpVol: 0.022, bassVol: 0.05 },
+  town: { bpm: 104, wave: 'triangle', chords: [[65, MAJ], [60, MAJ], [62, MIN], [58, MAJ]],
+    bass: [0, -1, 2, -1, 0, -1, 2, -1, 0, -1, 2, -1, 0, -1, 1, -1], arp: [2, -1, 1, -1, 0, -1, 1, 2, 3, -1, 2, -1, 1, -1, 0, -1], kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], hat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], arpVol: 0.03, bassVol: 0.05 },
+  battle: { bpm: 138, wave: 'square', chords: [[57, MIN], [53, MAJ], [55, MAJ], [52, MAJ]],
+    bass: [0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 1, 2], arp: [3, -1, 2, -1, 1, -1, 2, -1, 3, 2, 1, 0, 1, -1, 2, -1], kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0], hat: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], arpVol: 0.022, bassVol: 0.055 },
+  chill: { bpm: 80, wave: 'triangle', chords: [[65, MAJ7], [64, MIN7], [62, MIN7], [60, MAJ7]],
+    bass: [0, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1], arp: [0, -1, 1, -1, 2, -1, 3, -1, 2, -1, 1, -1, 3, -1, 2, -1], kick: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], hat: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], arpVol: 0.03, bassVol: 0.045 },
+  work: { bpm: 112, wave: 'square', chords: [[62, MIN], [67, MAJ], [60, MAJ], [57, MIN]],
+    bass: [0, -1, 0, -1, 2, -1, 0, -1, 0, -1, 0, -1, 2, -1, 1, -1], arp: [0, 2, -1, 1, 3, -1, 2, -1, 0, 2, -1, 1, 2, -1, 1, -1], kick: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0], hat: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1], arpVol: 0.02, bassVol: 0.045 },
+}
+export const MUSIC_THEMES = Object.keys(THEMES)
+
+let ctx = null, out = null, noiseBuf = null, timer = null, theme = null, step = 0, nextAt = 0
+const vol = () => { try { const u = useStore.getState().ui; return u.music ? (u.musicVol == null ? 0.6 : Math.max(0, Math.min(1, +u.musicVol))) : 0 } catch { return 0 } }
+function ac() {
+  if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.connect(ctx.destination) }
+  if (ctx.state === 'suspended') ctx.resume()
+  return ctx
+}
+function note(f, t, dur, type, v) {
+  const o = ctx.createOscillator(), g = ctx.createGain()
+  o.type = type; o.frequency.value = f
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02)
+}
+function hit(t, kind) {
+  if (kind === 'kick') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g).connect(out); o.start(t); o.stop(t + 0.16); return }
+  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 }
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000
+  g.gain.setValueAtTime(0.025, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.05)
+}
+function tick() {
+  if (!ctx || !theme) return
+  const T = THEMES[theme], spb = 60 / T.bpm / 4 // seconds per 16th
+  out.gain.setTargetAtTime(vol(), ctx.currentTime, 0.1)
+  while (nextAt < ctx.currentTime + 0.12) {
+    const bar = Math.floor(step / 16) % 4, s = step % 16, [root, shape] = T.chords[bar]
+    const b = T.bass[s], a = T.arp[s]
+    if (b >= 0) note(midi(root - 24 + shape[b]), nextAt, spb * 1.8, 'triangle', T.bassVol)
+    if (a >= 0) note(midi(root + 12 + shape[a]), nextAt, spb * 0.9, T.wave, T.arpVol)
+    if (T.kick[s]) hit(nextAt, 'kick')
+    if (T.hat[s]) hit(nextAt, 'hat')
+    nextAt += spb; step++
+  }
+}
+/** switch the loop; null stops. Nothing plays (and no audio context is made) while music is off. */
+export function setTheme(name) {
+  const on = vol() > 0
+  if (!name || !THEMES[name] || !on) { if (timer) { clearInterval(timer); timer = null } if (out) out.gain.setTargetAtTime(0, ctx.currentTime, 0.15); theme = name && THEMES[name] ? name : null; return }
+  if (!ac()) return
+  if (theme !== name || !timer) { theme = name; step = 0; nextAt = ctx.currentTime + 0.08 }
+  if (!timer) timer = setInterval(tick, 30)
+}
+export const currentTheme = () => theme
+/** re-apply the theme after the music switch or volume changes */
+export const refreshMusic = () => setTheme(stack.length ? stack[stack.length - 1].name : theme)
+/** screens push their theme while shown (the game screen, then a board on top); the returned function pops it */
+const stack = []
+export function pushTheme(name) {
+  const e = { name }; stack.push(e); setTheme(name)
+  return () => { const i = stack.indexOf(e); if (i >= 0) stack.splice(i, 1); setTheme(stack.length ? stack[stack.length - 1].name : null) }
+}

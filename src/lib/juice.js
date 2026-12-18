@@ -11,6 +11,7 @@
  * `at` / `from` / `to` are an element or { x, y } in viewport pixels. The layer that draws them is <JuiceLayer/>.
  */
 import { readMotionPref } from '../components/activity/motion'
+import { sfx } from './sfx'
 
 const subs = new Set()
 let seq = 0
@@ -56,4 +57,29 @@ export function fly(from, to, icon, { item = null, ms = 650, size = 26, onArrive
   const m = motionOn()
   if (!m.full) { onArrive?.(); return }
   emit({ id: ++seq, kind: 'fly', from: pt(from), to: pt(to), icon, item, size, ms: ms / m.speed, onArrive })
+}
+
+/**
+ * One-call feedback for board actions (round 3): a sound, a burst on the scene (or `at`) and an optional word.
+ * kinds: plant water care harvest · heat strike quench polish perfect · move dig found seal · play resolve
+ * · offer counter deal walk · send answer help · start · bad
+ */
+const GREEN = ['#86efac', '#22c55e', '#bbf7d0', '#fff'], GOLD = ['#fde047', '#f59e0b', '#fff'], WATERC = ['#e0f2fe', '#7dd3fc', '#38bdf8', '#fff']
+const FX = {
+  plant: ['place', GREEN, 8], water: ['plop', WATERC, 12], care: ['magic', GREEN, 10], harvest: ['coin', [...GREEN, '#fde047'], 22],
+  heat: ['whoosh', ['#f97316', '#ef4444', '#fde047'], 12], strike: ['clash', ['#fde047', '#fff', '#f97316'], 14], quench: ['splash', ['#f1f5f9', '#e2e8f0', '#fff'], 16], polish: ['magic', ['#fff', '#e0e7ff', '#fde047'], 12], perfect: ['perfect', GOLD, 20],
+  move: ['tap', ['#d6d3d1'], 4], dig: ['hit', ['#a16207', '#78350f', '#d6d3d1'], 14], found: ['magic', GOLD, 20], seal: ['rumble', ['#a78bfa', '#fde047', '#fff'], 24],
+  play: ['whoosh', ['#fff', '#c7d2fe'], 6], resolve: ['slash', ['#fde047', '#fff', '#f97316'], 14],
+  offer: ['coin', GOLD, 8], counter: ['tap', ['#fff'], 4], deal: ['coin', GOLD, 24], walk: ['close', ['#cbd5e1'], 4],
+  send: ['march', ['#d6d3d1', '#fff'], 10], answer: ['place', ['#fff', '#bae6fd'], 6], help: ['magic', ['#fca5a5', '#fff'], 10],
+  start: ['open', GOLD, 12], bad: ['error', ['#fca5a5'], 0],
+}
+export function actFx(kind, { at = null, text = null, color = '#fde047', crit = false, shakeIt = 0 } = {}) {
+  const f = FX[kind]; if (!f) return
+  sfx(f[0])
+  const el = at || document.querySelector('[data-board] [data-testid=act-scene]')
+  if (!el) return
+  if (f[2]) burst(el, { n: f[2], colors: f[1], spread: 40 + f[2] * 2.5, size: 5 })
+  if (text) floatText(el, text, { color, crit, size: crit ? 22 : 18 })
+  if (shakeIt) shake(el, shakeIt)
 }

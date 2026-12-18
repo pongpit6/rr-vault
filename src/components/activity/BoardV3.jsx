@@ -4,6 +4,7 @@
  * top so an answer is ≤2 taps away even at 320 px. New missions go through one drawer: contract → plan → agent or
  * cargo → kits → review (paid or training shown before dispatch). Keys: 1–5 open a slot · Enter confirms the focused step.
  */
+import { actFx } from '../../lib/juice'
 import { useEffect, useState } from 'react'
 import * as GB from '../../lib/activities/board'
 import { progOf } from '../../lib/activities/progress'
@@ -36,7 +37,7 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
   const alerts = missions.filter((m) => GB.openEvent(m, now) || GB.isBack(m, now))
   const lanes = Array.from({ length: P.slots }, (_, i) => i < GB.PAID_SLOTS ? missions.filter((m) => !m.training)[i - v1.length] || (i < v1.length ? { v1: v1[i] } : null) : missions.filter((m) => m.training)[i - GB.PAID_SLOTS] || null)
   const startDraft = (c) => setDraft({ step: 'plan', c, plan: 'bal', who: null, kits: [], cargo: null, training: paidUsed >= GB.PAID_SLOTS })
-  const send = () => { const r = rpg.boardV3Start({ contract: draft.c.id, plan: draft.plan, who: draft.who, kits: draft.kits, cargo: draft.cargo, training: draft.training }); if (r) { setDraft(null); setSel(r.id) } }
+  const send = () => { actFx('send'); const r = rpg.boardV3Start({ contract: draft.c.id, plan: draft.plan, who: draft.who, kits: draft.kits, cargo: draft.cargo, training: draft.training }); if (r) { setDraft(null); setSel(r.id) } }
   const claim = (id) => { const r = rpg.boardV3Claim(id); if (r) setRes(r) }
   const keys = { ...Object.fromEntries([1, 2, 3, 4, 5].map((k) => [`Digit${k}`, () => { const m = lanes[k - 1]; if (m && !m.v1) setSel(m.id) }])), Enter: () => (draft?.step === 'review' ? send() : null) }
 
@@ -67,8 +68,8 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
       {!back && !ms.training && <div className="text-[11px] text-slate-600" data-testid={`gb-odds-${ms.id}`}>{(ms.events.length ? meterNow >= 2 : true) ? `โอกาสสำเร็จตอนนี้ ~${Math.round((1 - GB.resultOf(ms).fail) * 100)}% (ถ้าตอบที่เหลือแบบระวัง)` : `ยังไม่ผ่านเป้า: ต้องได้อีก ${2 - meterNow} จากการตอบเหตุการณ์ (${S.goal})`}</div>}
       <div>{back ? '✅ กลับถึงกิลด์แล้ว' : `⏳ ถึง ${bkkWhen(end)} (${leftText(end, now)})`}{ms.kits.length ? ` · อุปกรณ์ ${ms.kits.map((k) => GB.KITS[k].icon).join('')}` : ''}{ms.cargo ? ` · สินค้า ${itemName(ms.cargo.k)} ×${ms.cargo.n}` : ''}</div>
       {ev && <div className="rounded border-2 border-amber-500 bg-amber-50 p-1.5 space-y-1" data-testid="gb-event"><b className="text-[13px]">{GB.HAZARDS[ev.hazard].icon} {GB.EVENT_TXT[ev.hazard][ms.env]}</b><div className="text-[11px]">ตอบก่อน {bkkWhen(GB.eventWindow(ms, ev.k)[1])} ไม่ตอบ = ระวัง (ค่าเริ่มต้น)</div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">{GB.optionsOf(ms, ev.k, now).map((o) => <button key={o.opt} type="button" className="px-btn !flex-col !gap-0 min-h-[52px]" onClick={() => rpg.boardV3Answer(ms.id, ev.k, o.opt)} data-testid={`gb-opt-${o.opt}`}><b className="text-[13px]">{OPT_TH[o.opt]}{o.kit ? ` ${GB.KITS[o.kit].icon}` : ''}</b><span className="text-[10px]">{fx2(o.fx)}{o.serves ? ' · 🎯 ตรงเป้า' : ''}</span></button>)}</div></div>}
-      {!back && ms.emergMax > (ms.emerg || 0) && <ActBtn onClick={() => rpg.boardV3Emergency(ms.id)} testid="gb-emerg">⛑️ ส่งหน่วยช่วยเหลือ (−5% เสี่ยง · เหลือ {ms.emergMax - (ms.emerg || 0)})</ActBtn>}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">{GB.optionsOf(ms, ev.k, now).map((o) => <button key={o.opt} type="button" className="px-btn !flex-col !gap-0 min-h-[52px]" onClick={() => { actFx('answer'); rpg.boardV3Answer(ms.id, ev.k, o.opt) }} data-testid={`gb-opt-${o.opt}`}><b className="text-[13px]">{OPT_TH[o.opt]}{o.kit ? ` ${GB.KITS[o.kit].icon}` : ''}</b><span className="text-[10px]">{fx2(o.fx)}{o.serves ? ' · 🎯 ตรงเป้า' : ''}</span></button>)}</div></div>}
+      {!back && ms.emergMax > (ms.emerg || 0) && <ActBtn onClick={() => { actFx('help'); rpg.boardV3Emergency(ms.id) }} testid="gb-emerg">⛑️ ส่งหน่วยช่วยเหลือ (−5% เสี่ยง · เหลือ {ms.emergMax - (ms.emerg || 0)})</ActBtn>}
       {back && <ActBtn primary onClick={() => claim(ms.id)} testid={`gb-claim-${ms.id}`}>📦 รับผล{r && !r.ok ? ' (ไม่สำเร็จ)' : ''}</ActBtn>}
       <div className="text-[11px] text-slate-600">เหตุการณ์: {ms.events.map((e) => `${GB.HAZARDS[e.hazard].icon}${ms.answers[e.k] ? OPT_TH[ms.answers[e.k].opt].split(' ')[0] : now >= GB.eventWindow(ms, e.k)[1] ? '🛡️(อัตโนมัติ)' : '…'}`).join(' ') || 'ไม่มี'} · ตอบแล้ว {done}/{ms.events.length}</div>
     </div> }

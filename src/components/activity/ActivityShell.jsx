@@ -17,6 +17,8 @@ import { useMotionPref } from './motion'
 import { useStore } from '../../store'
 import { sfx, previewSfx } from '../../lib/sfx'
 import { burst, floatText } from '../../lib/juice'
+import { pushTheme } from '../../lib/music'
+const BOARD_THEME = { siege: 'battle', boss: 'battle', tourney: 'battle', fish: 'chill', garden: 'chill', craft: 'work', trail: 'work', cp: 'work', merchant: 'work', board: 'work', shop: 'town' }
 
 const PX = { imageRendering: 'pixelated' }
 function useView() {
@@ -61,6 +63,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
   useEffect(() => { if (goTab?.t) setTab(goTab.t) }, [goTab])
   const [exit, setExit] = useState(false), [opts, setOpts] = useState(false)
   const [pref, setPref] = useMotionPref()
+  useEffect(() => pushTheme(BOARD_THEME[id] || 'work'), [id])
   useEffect(() => { root.current?.focus({ preventScroll: true }); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev } }, [])
   const openTab = (t) => { if (t !== 'play' && timing) { onPause?.('tab'); return } setTab(t) }
   const esc = () => {
@@ -163,12 +166,18 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
 /** sound on/off and volume, shared by every board (the same switch as Settings → เสียงเอฟเฟกต์) */
 export function SoundOpts() {
   const on = useStore((s) => s.ui.sfx), v = useStore((s) => s.ui.sfxVol ?? 0.8), setUi = useStore((s) => s.setUi)
+  const mOn = useStore((s) => s.ui.music), mv = useStore((s) => s.ui.musicVol ?? 0.6)
   return (
     <div className="mt-2 pt-2 border-t border-slate-300" data-testid="act-sound">
       <b>เสียง</b>
       <div className="flex items-center gap-2 mt-1">
         <button type="button" className={`px-tab min-h-[40px] ${on ? 'on' : ''}`} onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} data-testid="act-sound-toggle">{on ? 'เปิด' : 'ปิด'}</button>
         <input type="range" min="0" max="1" step="0.1" value={v} disabled={!on} onChange={(e) => setUi({ sfxVol: +e.target.value })} onPointerUp={() => previewSfx('hit')} className="flex-1" aria-label="ระดับเสียง" data-testid="act-sound-vol" />
+      </div>
+      <b className="block mt-1">เพลงประกอบ</b>
+      <div className="flex items-center gap-2 mt-1">
+        <button type="button" className={`px-tab min-h-[40px] ${mOn ? 'on' : ''}`} onClick={() => setUi({ music: !mOn })} data-testid="act-music-toggle">{mOn ? 'เปิด' : 'ปิด'}</button>
+        <input type="range" min="0" max="1" step="0.1" value={mv} disabled={!mOn} onChange={(e) => setUi({ musicVol: +e.target.value })} className="flex-1" aria-label="ระดับเพลง" data-testid="act-music-vol" />
       </div>
     </div>)
 }

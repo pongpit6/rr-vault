@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { onJuice } from '../lib/juice'
 import { sfx } from '../lib/sfx'
+import { refreshMusic } from '../lib/music'
+import { useStore } from '../store'
 import { Emo } from './px'
 import ItemIcon from './ItemIcon'
 
@@ -30,6 +32,8 @@ function Fx({ e, done }) {
 export default function JuiceLayer() {
   const [list, setList] = useState([])
   useEffect(() => onJuice((e) => setList((l) => [...l.slice(-40), e])), [])
+  // music follows its switch and volume at once
+  useEffect(() => useStore.subscribe((st, prev) => { if (st.ui.music !== prev.ui.music || st.ui.musicVol !== prev.ui.musicVol) refreshMusic() }), [])
   // a soft tap sound on every game button (game screens and full-screen boards only, never the money screens)
   useEffect(() => {
     const on = (ev) => { const b = ev.target.closest?.('button'); if (b && !b.disabled && b.closest('.game-read, [data-board]') && !b.closest('[data-no-tap]')) sfx('tap') }

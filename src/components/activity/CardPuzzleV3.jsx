@@ -4,6 +4,7 @@
  * when there are two enemies); the preview shows what the queue does now — never the solution. Keys: 1–9 card ·
  * Delete remove last · Enter end turn · R rewind · H hint · Esc deselect.
  */
+import { actFx } from '../../lib/juice'
 import { useMemo, useState } from 'react'
 import * as CP from '../../lib/activities/cardpuzzle'
 import { progOf } from '../../lib/activities/progress'
@@ -39,8 +40,8 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
   const avail = (c) => { if (!fight) return 'ไม่มีศึก'; const C = CP.CARDS[c]; if (q.some((x) => x.c === c)) return 'อยู่ในคิวแล้ว'; if (!C.basic && s.used.includes(c)) return 'ใช้แล้วในศึกนี้'; if (C.cost > energyNow - spent) return 'พลังไม่พอ'; if (!s.foes.length && ['atk', 'break', 'shatter', 'echo'].includes(C.t)) return 'ด่านนี้โจมตีไม่ได้'; if (C.t === 'ally' && s.ally == null) return 'เฉพาะด่านคุ้มกัน'; return '' }
   const needsTarget = (c) => fight && s.foes.filter((x) => x.hp > 0).length > 1 && ((CP.CARDS[c].t === 'atk' && !CP.CARDS[c].all) || ['break', 'shatter', 'echo'].includes(CP.CARDS[c].t))
   const add = (c, to = 0) => { if (avail(c)) return; if (needsTarget(c) && selCard !== c) { setSelCard(c); return } setQ([...q, { c, to }]); setSelCard(null) }
-  const endTurn = () => { if (!fight) return; const r = rpg.cpV3Turn(q); if (!r) return; if (r.bad) { setMsg(r.bad); return } setQ([]); setMsg(null); if (r.done) setRes(r) }
-  const start = (m) => { const r = rpg.cpV3Start(m === 'weekly' ? null : pick, m, lib); if (r) { setQ([]); setRes(null) } }
+  const endTurn = () => { if (!fight) return; const r = rpg.cpV3Turn(q); if (!r) return; if (r.bad) { actFx('bad'); setMsg(r.bad); return } actFx('resolve', { shakeIt: q.length ? 0.6 + q.length * 0.15 : 0 }); setQ([]); setMsg(null); if (r.done) setRes(r) }
+  const start = (m) => { const r = rpg.cpV3Start(m === 'weekly' ? null : pick, m, lib); if (r) { actFx('start'); setQ([]); setRes(null) } }
   const keys = {
     ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`Digit${i + 1}`, () => hand[i] && add(hand[i])])),
     Delete: () => setQ(q.slice(0, -1)), Backspace: () => setQ(q.slice(0, -1)),

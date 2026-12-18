@@ -4,6 +4,7 @@
  * net payout vs the normal route, premium left this week) and, from merchant Lv10, the shop with 3–6 slots (≤20 pieces).
  * Keys: 1 offer · 2 explain · 3 bundle · 4 discount · 5 accept counter · 6 walk away (asks first) · arrows on the slider.
  */
+import { actFx } from '../../lib/juice'
 import { useState } from 'react'
 import * as MV from '../../lib/activities/tycoon'
 import { progOf } from '../../lib/activities/progress'
@@ -30,10 +31,10 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
   const [slots, setSlots] = useState([]), usedNego = f.merchant?.negoDay === today, usedShop = f.merchant?.shopDay === today
   const buyer = bi != null ? m.buyers[bi] : null
   const askNow = d ? (ask ?? d.ask) : null
-  const doAct = (a) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } const r = rpg.merchV3Act(a, askNow); if (r) { setAsk(null); if (r.quote) setQuote(r.quote) } }
-  const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }
+  const doAct = (a) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } const r = rpg.merchV3Act(a, askNow); if (r) { actFx(r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'); setAsk(null); if (r.quote) setQuote(r.quote) } }
+  const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { actFx(r.sold ? 'deal' : 'walk', { text: r.sold && r.pay ? `+${r.pay}` : null }); setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }
   const pickList = Object.entries(picks).filter(([, q]) => q > 0).map(([kk, q]) => ({ k: kk, qty: q })), pickTotal = pickList.reduce((a, x) => a + x.qty, 0)
-  const start = () => { const r = rpg.merchV3Start(bi, pickList); if (r) { setAsk(null); setTab('market'); setPicks({}) } }
+  const start = () => { const r = rpg.merchV3Start(bi, pickList); if (r) { actFx('start'); setAsk(null); setTab('market'); setPicks({}) } }
   const keys = { ...Object.fromEntries(ACTS.map(([a], i) => [`Digit${i + 1}`, () => doAct(a)])), ArrowUp: () => d && setAsk(Math.min(d.maxAsk, (askNow || 0) + d.step)), ArrowDown: () => d && setAsk(Math.max(d.minAsk, (askNow || 0) - d.step)), Enter: () => (walk ? settle(false) : quote ? settle(true) : null) }
   const nb = d ? Math.floor(d.base) : 0, proposed = askNow ? MV.capPayout(askNow, nb, MV.PREMIUM_WEEK - premLeft) : null
 
