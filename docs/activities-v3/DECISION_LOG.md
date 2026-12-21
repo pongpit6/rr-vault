@@ -153,3 +153,9 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Reward pop-up (`rewardPop` in `lib/juice.js`): a gold card with light rays, sparks and the rewards popping in. It shows after a quest claim, town collect, the daily chest, a guild contract and the birthday gift, only once the action paid. Motion off = none, reduced motion = a short fade.
 - Fix: the scene log showed raw achievement ids (`hunt_first`); every achievement now registers its Thai name.
 - `tests/check-gameui.mjs` grows to 387 checks. Form fields and the phone settings button also wear the skin in the game.
+
+## 57 · Theme ก fix: no more white patches (21 Dec 2026)
+- Owner sent screenshots of white boxes with unreadable text: "อ่านต่อ ›" / "อ่านเรื่อง ›" buttons, drop-downs (camp, equipment bag, gear, expedition), lore book buttons, the debt card on quests › story, map labels.
+- Cause: the pixel theme (the app default) paints buttons, fields and cards with its own white `--px-card`, and its rules (`html[data-theme] .x`) outweighed the game's `.lq .x` rules; the game then turned their text light. Light Tailwind backgrounds with an opacity suffix (`bg-white/80`, `bg-slate-300/90`) were not remapped either. In the night theme the game's purple/gold turned navy/teal and some light text went dark.
+- Fix: every game rule carries one more class of weight (`.lq.lq`, `html body.lq-game`); inside the game the pixel variables are dark and the night theme's colour variables are reset; app cards (`.card`), "…›" buttons, lore buttons and opacity backgrounds get the dark skin. Money screens are unchanged.
+- Checks: `tests/check-gameui.mjs` checks the rule weight, the variables and every opacity background used by game screens; `tests/game-contrast-ui.py` (local) measures real pixels behind every text, button and field on all game pages, sheets and the guide in the three themes.

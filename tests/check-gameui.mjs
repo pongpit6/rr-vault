@@ -49,5 +49,18 @@ ok(/auto-fill/.test(src('components/CardAlbum.jsx')) && /size=\{wide \? 86 : 62\
 const party = src('lib/party.js'), rpgLib = src('lib/rpg.js')
 ok(/export const setAchNames/.test(party) && /setAchNames\(Object\.fromEntries\(ACHIEVEMENTS\.map/.test(rpgLib), 'every achievement id shows its name in the scene log (no raw ids)')
 ok(!/<b[^>]*>WORLD MAP/.test(src('components/IslandAtlas.jsx')), 'world map title is Thai only')
+
+// fix 21 Dec 2026: the pixel / pixel-night themes (html[data-theme] .x = 0,2,1) must never win inside the game
+const themeBlock = css.slice(css.indexOf('/* ---- Game UI theme ก')).replace(/\/\*[\s\S]*?\*\//g, '')
+const tsels = [...themeBlock.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((x) => x && !/^(\d+%|from|to)/.test(x))
+for (const x of tsels) for (const one of x.split(/,(?![^(]*\))/)) { const o = one.trim(); if (/(^|\s)\.lq[\s.:[]/.test(o) || /^\.lq$/.test(o)) ok(/(^|\s|\()\.lq\.lq/.test(o), `game rule outweighs the theme rules: ${o.slice(0, 60)}`) }
+for (const x of tsels) for (const one of x.split(/,(?![^(]*\))/)) { const o = one.trim(); if (/^body\.lq-game/.test(o)) ok(false, `body rule outweighs the theme rules: ${o.slice(0, 60)}`) }
+ok(/\.lq\.lq \{ --px-card: #241a33; --px-ink: #0b0712/.test(css), 'the pixel theme colour variables are dark inside the game (buttons, fields, cards)')
+ok(/\.lq\.lq \{ --color-white: #fff; --color-slate-50:/.test(css), 'the night theme colour variables are reset inside the game')
+ok(/\.lq\.lq \.card \{/.test(css) && /\.lq\.lq \.px-more, \.lq\.lq \.lore-ico/.test(css), 'app cards, "อ่านต่อ" and lore buttons are dark in the game')
+// every light background with an opacity suffix used by game screens is remapped
+const gameFiles = ['screens/VaultRpg.jsx', ...['IslandAtlas', 'EquipKit', 'FarmKit', 'CampKit', 'ProgressionKit', 'DrillKit', 'BagGrid', 'GameNav', 'HowTo', 'QuestWheel', 'DebtDue', 'GameHub', 'TownTab', 'HeroKit', 'PowerKit', 'CardAlbum', 'LegacyKit', 'ServicesKit', 'RpgBits'].map((f) => `components/${f}.jsx`)]
+for (const f of gameFiles) { let t = ''; try { t = src(f) } catch { continue }
+  for (const [, cls, op] of t.matchAll(/(?<![\w:-])bg-((?:white|slate-(?:50|100|200|300)|[a-z]+-(?:50|100)))\/(\d+)/g)) if (+op >= 40) ok(css.includes(`[class*="bg-${cls}/${op}"]`) || css.includes(`[class*="bg-${cls}/"]`), `${f}: bg-${cls}/${op} is remapped in the game`) }
 console.log(`${n - fails}/${n} game UI checks passed`)
 process.exit(fails ? 1 : 0)
