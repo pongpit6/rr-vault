@@ -5,6 +5,7 @@ import { Swords, ScrollText } from './px'
 import { Sheet } from './ui'
 import { monthLabel } from '../lib/format'
 import { bkNow } from '../lib/bkkDate'
+import { Info } from './IconChips'
 
 const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300'
 
@@ -18,7 +19,7 @@ export function MonthBossCard({ rpg }) {
     <section className="px-card p-4" data-testid="month-boss">
       <div className="flex items-center gap-2 mb-3">
         <Swords size={16} className="text-rose-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">MONTH BOSS · {monthLabel(B.mk)}</h2>
+        <h2 className="lq-h2 flex-1">บอสประจำเดือน · {monthLabel(B.mk)}</h2>
         {c && <span className="text-[11px] text-amber-600 font-semibold">ชนะ = <PxIcon name="em_gold" size={12} />2 · <PxIcon name="em_fiat" size={12} />150</span>}
       </div>
       {c ? (
@@ -33,7 +34,7 @@ export function MonthBossCard({ rpg }) {
         </div>
       ) : (
         <>
-          <div className="text-sm mb-2.5">เลือกบอสของเดือนนี้ 1 ตัว ทุกตัวตั้งเป้าสูงกว่าเดือนก่อนแค่หนึ่งก้าว เลือกแล้วเปลี่ยนไม่ได้จนจบเดือน</div>
+          <div className="text-sm mb-2.5 font-semibold">เลือก 1 ตัว · ล็อกจนจบเดือน <Info label="บอสประจำเดือนคืออะไร" testid="mboss-how">เลือกบอสของเดือนนี้ 1 ตัว ทุกตัวตั้งเป้าสูงกว่าเดือนก่อนแค่หนึ่งก้าว เลือกแล้วเปลี่ยนไม่ได้จนจบเดือน</Info></div>
           <div className="grid sm:grid-cols-3 gap-2">
             {B.options.map((o) => (
               <button key={o.id} onClick={() => setPick(o.id)} className={`px-inner p-3 text-left ${pick === o.id ? 'ring-2 ring-rose-500 bg-rose-50' : 'hover:bg-slate-900/[.02]'}`} data-testid={`boss-opt-${o.id}`}>
@@ -101,7 +102,7 @@ export function MonthRecapCard({ rpg }) {
     <section className="px-card p-4" data-testid="month-recap">
       <div className="flex items-center gap-2 mb-3">
         <ScrollText size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">CHRONICLE · บทของเดือน</h2>
+        <h2 className="lq-h2 flex-1">บทของเดือน</h2>
         {C.prev && <button className="text-xs ui-link" onClick={() => setShowPrev(!showPrev)}>{showPrev ? 'เดือนนี้' : 'ดูเดือนก่อน'}</button>}
       </div>
       {showPrev && C.prev

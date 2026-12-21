@@ -79,7 +79,7 @@ export function LegacyCard({ rpg }) {
   const give = (n) => { const k = rpg.legacyGive(n); showToast(k ? `สมทบงานวิจัยมรดก ${k} แต้ม` : 'แต้มอิสระไม่พอ หรือครบสัปดาห์นี้แล้ว') }
   return (
     <section className="px-card p-3" data-testid="legacy">
-      <div className="font-semibold text-sm">📚 งานวิจัยมรดก <span className="text-[11px] font-normal text-slate-500">สมทบแต้มสกิลอิสระได้สัปดาห์ละ {LEGACY_WEEK} · ได้ฉายาและเกียรติประวัติ ไม่คืน FIAT/GOLD/พลัง · แนะนำเก็บแต้มสำรองไว้ ~100</span></div>
+      <div className="font-semibold text-sm">📚 งานวิจัยมรดก <Info label="งานวิจัยมรดกคืออะไร" testid="legacy-how">สมทบแต้มสกิลอิสระได้สัปดาห์ละ {LEGACY_WEEK} · ได้ฉายาและเกียรติประวัติ ไม่คืน FIAT/GOLD/พลัง · แนะนำเก็บแต้มสำรองไว้ ~100</Info></div>
       <div className="text-[12px] mt-1">สมทบแล้ว <b className="num">{total}</b> แต้ม · สัปดาห์นี้เหลือ {left} · แต้มอิสระ {rpg.freePts}</div>
       <div className="flex flex-wrap gap-1 mt-1 text-[10px]">{LEGACY_TIERS.map((t) => <span key={t.sp} className={`px-1.5 py-0.5 border ${total >= t.sp ? 'bg-amber-100 border-amber-400 font-bold' : 'border-slate-200 text-slate-500'}`}>{t.name} {t.sp} · {t.reward}</span>)}</div>
       {info.eternal > 0 && <div className="text-[11px] text-amber-700 mt-1">เกียรติประวัติ Eternal ×{info.eternal} (ทุก {LEGACY_ETERNAL} แต้มหลัง Legendary)</div>}
@@ -98,7 +98,7 @@ export function BuildsCard({ rpg }) {
   const f = rpg.farm || {}, n = buildSlots(rpg.town?.town)
   return (
     <section className="px-card p-3" data-testid="builds">
-      <div className="font-semibold text-sm">💾 ชุดการจัดทีม (Build) <span className="text-[11px] font-normal text-slate-500">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · เก็บสาย Mastery ที่ใช้ วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัว (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</span></div>
+      <div className="font-semibold text-sm">💾 ชุดการจัดทีม (Build) <Info label="Build เก็บอะไร" testid="build-how">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · เก็บสาย Mastery ที่ใช้ วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัว (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</Info></div>
       <div className="space-y-1.5 mt-2">{Array.from({ length: n }, (_, i) => { const b = f.builds?.[i]
         return (
           <div key={i} className="px-inner p-1.5 flex items-center gap-2 text-[11px]" data-testid={`build-${i}`}>

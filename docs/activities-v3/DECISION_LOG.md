@@ -134,3 +134,22 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Hunt scene (canvas): hero dash afterimages and dust, glowing projectile trails, bloom + shock ring + glowing sparks on hit, knockback, and the beaten monster breaks into its own pixels.
 - PixelLab-ready: pose sheets drop in by name with no code change — `<member>_hurt` / `_faint` and `mon_<id>_hurt` / `_faint` (DOM boards via `poseSwap`, hunt scene via `frame`). `frame()` never requests a sheet that does not exist.
 - `tests/check-juice.mjs` grows to 243 checks.
+
+## 55 · Game UI theme ก: dark fantasy skin and the วันนี้ hub (18–21 Dec 2026)
+- Owner: menus still felt like a work app ("ข้อความเยอะ ไม่ให้อารมณ์เกม"); saw two mockups (canvas "LifeQuest หน้าวันนี้ ธีม ก vs ข") and picked ก. Presentation only; no rule, number or reward changes. Money screens are untouched: every theme rule is scoped to `.lq` (the game root) or `body.lq-game` (set only while the game is open).
+- Theme: dark panels with gold edges, a blurred evening-meadow backdrop with rising embers, gold tabs, glowing buttons, light text on dark; Tailwind text/background/border colours are remapped inside the game only.
+- Header: shimmering LifeQuest plaque, FIAT/GOLD pills that count up, a hero badge (avatar, level, power) that opens ตัวตนของฉัน, then guide/sound/music.
+- วันนี้ is now the game's home (`GameHub.jsx`): the hunt scene with segmented stamina and mana orbs and one pulsing "ออกล่า!" button; six activity tiles with their state ribbons (open the board directly); the daily chest with light rays that wobbles when ready and bursts on opening; "รับได้เลย" with one button per row; the next map goal; buffs.
+- Other tabs: the repeated scene/profile/chest column is gone; content uses the full width. The side column stays only for the hunt, camp, quests (debt boss), town and realm previews. Sub-tabs are one scrolling row; the rail shows "!" badges.
+- Less text: English card prefixes removed (`thTitle`); the stamina ledger, the hunt rules, the moon legend and the stat explanation fold behind ⓘ; the shop merchant's line is clamped to two lines.
+- `tests/check-gameui.mjs` (310 checks) in CI.
+
+## 56 · Theme ก round 2: less text per tab, dark sheets, tab deal-in, reward pop-up (21 Dec 2026)
+- Owner: "ทำรอบถัดไปให้ครบก่อน ค่อย Merge Deploy ทีเดียว". Presentation only; no rule, number or reward changes. Money screens unchanged.
+- Less text: long help lines in camp, world map, growth, academy, skills (materials, points), shadows, shadow/pet training, exchange (rate, inflation), economy history, card album (drops, Sunday card shop, card lore), museum and the Sunday equipment merchant fold behind ⓘ buttons. Long effect notes (over 40 characters) and the month boss, debt boss, legacy research and build notes sit behind an inline ⓘ. Camp stamina order, life-skill perks and the party stat total are chips.
+- Sheets and the game guide wear the dark skin. Sheets get it through a React context (`GameSkin`) that only the game screen provides, so a money sheet opened from the app keeps the light look.
+- Bag slots are dark and tinted by tier; empty slots are sunken. The stat radar panel is dark. The card album fills the PC width with bigger cards that lift on hover.
+- Tab and sub-tab switches deal the visible panels in one after another (full motion only; the menu rail never moves).
+- Reward pop-up (`rewardPop` in `lib/juice.js`): a gold card with light rays, sparks and the rewards popping in. It shows after a quest claim, town collect, the daily chest, a guild contract and the birthday gift, only once the action paid. Motion off = none, reduced motion = a short fade.
+- Fix: the scene log showed raw achievement ids (`hunt_first`); every achievement now registers its Thai name.
+- `tests/check-gameui.mjs` grows to 387 checks. Form fields and the phone settings button also wear the skin in the game.

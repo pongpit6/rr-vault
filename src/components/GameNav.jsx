@@ -33,7 +33,7 @@ export function GameRail({ tab, onTab, dots = {}, wide }) {
         <button key={id} type="button" onClick={() => onTab(id)} aria-current={on ? 'page' : undefined} title={RAIL_LABEL[id]} data-testid={`rpg-tab-${id}`}
           className={`px-tab relative ${on ? 'on' : ''} ${wide ? 'w-full !justify-start gap-2 !py-2' : 'w-12 h-12 !p-0 !justify-center flex-col !gap-0.5'}`}>
           <I size={wide ? 16 : 18} />{wide ? <span className="text-[13px]">{RAIL_LABEL[id]}</span> : <span className="text-[9px] leading-none">{RAIL_LABEL[id]}</span>}
-          {dots[id] && <span className="dot" />}
+          {dots[id] && <span className="dot grid place-items-center text-[11px] font-black text-white">!</span>}
         </button>) })}
     </nav>
   )

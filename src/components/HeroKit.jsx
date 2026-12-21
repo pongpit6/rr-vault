@@ -1,3 +1,4 @@
+import { thTitle } from '../lib/thTitle'
 import { bkNow } from '../lib/bkkDate'
 import { Help } from './IconChips'
 import EffectTags from './EffectTags'
@@ -17,13 +18,14 @@ import { addDays } from '../lib/habits'
 import { netWorthSeries } from '../lib/plan'
 import { todayISO, shiftMonth } from '../lib/format'
 import { monthsText } from '../lib/waterfall'
+import { rewardPop } from '../lib/juice'
 
 function Section({ icon: I, title, right, children, testid }) {
   return (
     <section className="px-card p-4" data-testid={testid}>
       <div className="flex items-center gap-2 mb-3">
         <I size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">{title}</h2>
+        <h2 className="lq-h2 flex-1">{thTitle(title)}</h2>
         {right}
       </div>
       {children}
@@ -211,7 +213,7 @@ export function BirthdayCard({ rpg }) {
   if (!b) {
     return (
       <Section icon={Cake} title="BIRTHDAY · วันเกิด" testid="birthday-card">
-        <div className="text-xs text-slate-600 mb-2">ใส่วันเกิดเพื่อเปิดเทศกาลส่วนตัว: สัปดาห์วันเกิดได้ชุดประจำปี + 1 GOLD และดูสรุป “หนึ่งปีของการผจญภัย”</div>
+        <div className="text-xs text-slate-600 mb-2">🎂 สัปดาห์วันเกิด: ชุดประจำปี + 1 GOLD + สรุปหนึ่งปีของการผจญภัย</div>
         <div className="flex gap-2">
           <input type="date" className="field flex-1" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} data-testid="bday-input" />
           <button className="px-btn" disabled={!date} onClick={() => { put('settings', { ...v.settings, birthday: date }); showToast('บันทึกวันเกิดแล้ว 🎂') }} data-testid="bday-save">บันทึก</button>
@@ -225,7 +227,7 @@ export function BirthdayCard({ rpg }) {
       {b.isToday && <div className="text-center text-lg font-bold text-rose-600 mb-2">🎉 สุขสันต์วันเกิดอายุ {b.age} ปี! 🎂</div>}
       <div className="text-sm">อายุ <b>{b.age}</b> ปี · {b.daysTo === 0 ? 'วันนี้คือวันเกิด' : <>อีก <b>{b.daysTo}</b> วันถึงวันเกิดอายุ {b.age + 1} ({thDate(b.next)})</>}</div>
       {rpg.bdayReady && (
-        <button className="px-btn w-full mt-2 justify-center" data-testid="bday-claim" onClick={() => { const s = rpg.claimBirthday(); if (s) showToast(`🎂 ได้ “${s.name}” + 1 GOLD`) }}>🎁 รับของขวัญวันเกิด: ชุดวันเกิดอายุ {b.age} + 1 GOLD</button>
+        <button className="px-btn w-full mt-2 justify-center" data-testid="bday-claim" onClick={() => { const s = rpg.claimBirthday(); if (s) { showToast(`🎂 ได้ “${s.name}” + 1 GOLD`); rewardPop({ title: 'สุขสันต์วันเกิด!', items: [{ e: '🎁', v: '1' }, { k: 'em_gold', v: '+1' }] }) } }}>🎁 รับของขวัญวันเกิด: ชุดวันเกิดอายุ {b.age} + 1 GOLD</button>
       )}
       {owned.length > 0 && <div className="text-[11px] text-slate-500 mt-2">ชุดวันเกิดที่สะสม: {owned.map((s) => s.name.replace('ชุดวันเกิด', '')).join(' · ')} (สวมได้ในร้านค้า)</div>}
       <button className="px-btn w-full mt-2 justify-center" onClick={() => setSaga(true)} data-testid="saga-open">📜 หนึ่งปีของการผจญภัย</button>

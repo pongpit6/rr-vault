@@ -1,5 +1,5 @@
 import { EmoText } from './px'
-import { useEffect } from 'react'
+import { useEffect, createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Undo2 } from './px'
 import { ICONS } from '../lib/icons'
@@ -38,7 +38,10 @@ export function Avatar({ size = 44, ring = true, className = '' }) {
   )
 }
 
+/** true inside the game screen: sheets opened from the game wear its dark skin (money sheets opened elsewhere stay plain) */
+export const GameSkin = createContext(false)
 export function Sheet({ open, onClose, title, children, footer, wide = false }) {
+  const game = useContext(GameSkin)
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
@@ -53,7 +56,7 @@ export function Sheet({ open, onClose, title, children, footer, wide = false }) 
     <div className="fixed inset-0 z-[57] flex items-end md:items-center justify-center">
       <div className="absolute inset-0 bg-slate-900/25 backdrop-blur-sm anim-fade" onClick={onClose} />
       <div
-        className={`ui-sheet relative w-full ${wide ? 'md:max-w-2xl' : 'md:max-w-lg'} max-h-[92dvh] flex flex-col bg-white border border-slate-200 rounded-t-[28px] md:rounded-[28px] shadow-2xl anim-sheet md:anim-pop`}
+        className={`ui-sheet ${game ? 'lq' : ''} relative w-full ${wide ? 'md:max-w-2xl' : 'md:max-w-lg'} max-h-[92dvh] flex flex-col bg-white border border-slate-200 rounded-t-[28px] md:rounded-[28px] shadow-2xl anim-sheet md:anim-pop`}
       >
         <div className="md:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-slate-900/10" />
         <div className="flex items-center justify-between px-5 pt-3 pb-2 md:pt-5">

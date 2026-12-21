@@ -22,7 +22,7 @@ import { npcService, withNpc, FESTIVAL_KEEPSAKE } from './services'
 import { econFx, V2_CAP, TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy } from './services'
 import { todayBkk, addDaysISO as addBkk, bkkDayOf } from './bkkDate'
 import { round2, todayISO, monthKey, shiftMonth } from './format'
-import { computeParty, petPerkOf } from './party'
+import { computeParty, petPerkOf, setAchNames } from './party'
 import { masteryFx, npcUpCost, STORY_QUESTS, weeklyQuest, haveAll, WQ_SLOTS, slotMon, AUTO_WIN, spinWheel } from './npcQuest'
 import { computeHabits } from './habits'
 import { selectList } from '../store'
@@ -189,6 +189,7 @@ export const ACHIEVEMENTS = [
   }))),
   { id: 'deg_doctor', name: `${DOCTOR}สี่ภาษา`, desc: 'จบหลักสูตรครบ 32 บททั้ง 4 ภาษา · ได้ชุดดุษฎีบัณฑิตฟรี', group: 'degree', px: 'Award' },
 ]
+setAchNames(Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.name])))
 
 /**
  * Real-life milestones (they replaced real-life XP when levels moved to hunting). Each pays FIAT and 1 free skill point

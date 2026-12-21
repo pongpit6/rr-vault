@@ -95,3 +95,23 @@ export function actFx(kind, { at = null, text = null, color = '#fde047', crit = 
   if (text) floatText(el, text, { color, crit, size: crit ? 22 : 18 })
   if (shakeIt) shake(el, shakeIt)
 }
+
+/**
+ * Reward pop-up (theme ก round 2): a gold card in the middle of the screen with light rays, the title and each
+ * reward popping in one by one, then it flies away. items: [{ k?: atlas key, e?: emoji, item?: bag item, v: '+120' }].
+ * Presentation only: call it after the action already paid. Reduced motion = a short fade, motion off = nothing.
+ */
+export function rewardPop({ title = 'ได้รับ!', items = [], tone = 'gold', sound = 'win', at = null, ms = 1900 } = {}) {
+  const m = motionOn(); if (!m.on) return
+  if (sound) sfx(sound)
+  const c = { x: innerWidth / 2, y: innerHeight * 0.42 }
+  if (m.full) {
+    fx.rays(c, { color: tone === 'mana' ? '#c4b5fd' : '#fde68a', r: Math.min(innerWidth, 520) / 2, n: 16, life: ms })
+    fx.ring(c, { color: '#fde68a', r: 150, life: 520, width: 8 })
+    fx.spark(c, { n: 26, speed: 520, life: 760 })
+    if (at) fx.sparkle(pt(at), { n: 8 })
+  }
+  emit({ id: ++seq, kind: 'reward', x: c.x, y: c.y, title, items: items.slice(0, 5), tone, ms: (m.full ? ms : 1100) / m.speed, reduced: !m.full })
+}
+// dev builds only: lets the UI checks show a pop-up without claiming anything
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__rewardPop = rewardPop

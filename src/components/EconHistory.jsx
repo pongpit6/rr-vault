@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { econMonth, econMonths, catOf, CAT_NAME } from '../lib/gameLedger'
 import { shortDate } from '../lib/format'
 import { todayBkk, bkkDayOf } from '../lib/bkkDate'
+import { Help } from './IconChips'
 
 const n = (v) => Math.round(v || 0).toLocaleString('th-TH')
 const sign = (v) => (v > 0 ? `+${n(v)}` : v < 0 ? `−${n(-v)}` : '0')
@@ -65,7 +66,7 @@ export default function EconHistory({ rpg }) {
             <span className="num shrink-0 text-right">{e.fiat ? `${sign(e.fiat)} FIAT` : ''}{e.fiat && e.gold ? <br /> : null}{e.gold ? `${sign(e.gold)} GOLD` : ''}</span>
           </div>
         )) : <div className="text-xs text-slate-500">ยังไม่มีรายการ</div>}
-        <div className="text-[10px] text-slate-400 mt-1">เก็บรายละเอียด 300 รายการล่าสุด รายการเก่ากว่านั้นรวมเป็นยอดรายเดือนไว้ ยอดไม่หาย</div>
+        <Help label="เก็บประวัติแค่ไหน" testid="econ-keep" className="mt-1">เก็บรายละเอียด 300 รายการล่าสุด รายการเก่ากว่านั้นรวมเป็นยอดรายเดือนไว้ ยอดไม่หาย</Help>
       </div>
     </section>
   )

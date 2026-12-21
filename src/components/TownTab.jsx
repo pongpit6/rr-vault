@@ -1,3 +1,4 @@
+import { thTitle } from '../lib/thTitle'
 import ServicesKit from './ServicesKit'
 import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
@@ -31,6 +32,7 @@ import ItemIcon from './ItemIcon'
 import { ItemLink, useWide } from './FarmKit'
 import { itemName } from '../lib/farm'
 import { GuideBtn } from './GameGuide'
+import { rewardPop } from '../lib/juice'
 
 const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
 /** the living-world props every town scene gets */
@@ -170,7 +172,7 @@ function Section({ icon: I, title, right, children }) {
     <section className="px-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <I size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">{title}</h2>
+        <h2 className="lq-h2 flex-1">{thTitle(title)}</h2>
         {right}
       </div>
       {children}
@@ -198,7 +200,7 @@ export function TownSide({ rpg }) {
             : rpg.collectReady ? <div className="flex items-center gap-1.5 flex-wrap"><Chips size={14} items={[{ e: '💵', v: `+${rpg.collectAmount}`, tip: `รายได้เมืองสะสม ${rpg.collectDays} วัน`, tone: 'gain' }, { e: '📅', v: `${rpg.collectDays} วัน`, tip: 'วันที่สะสม (เก็บไว้ได้สูงสุด 7 วัน)' }, T.wages ? { e: '👥', v: `−${T.wages * rpg.collectDays}`, tip: 'ค่าจ้าง NPC', tone: 'cost' } : null]} /><Info label="รายได้เมือง">{`ฟาร์ม ตลาด NPC${T.bankRate ? ' + ดอกเบี้ยธนาคาร' : ''} · เก็บไว้ได้สูงสุด 7 วัน ไม่หายไปไหน`}</Info></div>
             : <div className="text-slate-500">{T.dailyFiat || T.bankRate ? 'เก็บครบแล้ว รายได้จะสะสมทุกวันที่คุณทำอะไรสักอย่าง' : 'สร้างฟาร์ม ตลาด หรือจ้าง NPC เพื่อมีรายได้รายวัน'}</div>}
         </div>
-        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => setRes(rpg.collect())}>เก็บ</button>
+        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); setRes(r); if (r) rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) }}>เก็บ</button>
       </section>
       {T.incomeParts && T.dailyFiat > 0 && (() => { const P = T.incomeParts, pct = (v) => (v ? ` ${v > 0 ? '+' : ''}${v}%` : '')
         return <div className="px-inner px-3 py-2 text-[11px] text-slate-600 -mt-2 flex items-center gap-1 flex-wrap" data-testid="town-income-parts" title="รายได้ต่อวัน"><Emo e="📅" size={14} /><Chips size={13} items={[{ e: '💵', v: P.base, tip: 'ฐานรายได้ต่อวัน' }, { e: '😊', v: `×${P.happyMult.toFixed(2)}`, tip: 'ตัวคูณความสุข' }, P.landPct ? { e: '🏘', v: pct(P.landPct).trim(), tip: 'ระดับเมือง' } : null, P.prosperPct ? { e: '✨', v: pct(P.prosperPct).trim(), tip: 'ความรุ่งเรือง' } : null, P.skinPct ? { e: '👕', v: pct(P.skinPct).trim(), tip: 'ชุดสะสม' } : null, P.lifePct ? { e: '🌱', v: pct(P.lifePct).trim(), tip: 'ทักษะชีวิต' } : null, P.policyPct ? { e: '📜', v: pct(P.policyPct).trim(), tip: 'นโยบายเมือง' } : null]} />=<Chip e="💵" v={T.dailyFiat} tip="รายได้ต่อวัน" tone="gain" />{T.wages ? <><Chip e="👥" v={`−${T.wages}`} tip="ค่าจ้าง NPC ต่อวัน" tone="cost" />=<Chip e="💰" v={T.dailyFiat - T.wages} tip="สุทธิต่อวัน" tone="gain" /></> : null}</div> })()}
@@ -574,7 +576,7 @@ export function TownHomeCard({ rpg, onOpen }) {
       <TownTalk rpg={rpg} className="px-3 py-1.5 border-t-2 border-slate-800/10" />
       <div className="px-3 py-2.5 flex items-center gap-2 border-t-2 border-slate-800 text-xs">
         <span className="flex-1 min-w-0 truncate text-slate-600"><EmoText size={13} text={rpg.collectReady ? `🧺 รายได้เมืองสะสม ${rpg.collectDays} วัน (+${rpg.collectAmount} FIAT)` : '🧺 รายได้เมืองสะสมทุกวันที่คุณทำอะไรสักอย่าง'} /></span>
-        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); if (r) showToast(`🧺 +${r.fiat} FIAT`) }} data-testid="home-collect">เก็บ</button>
+        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); if (r) { showToast(`🧺 +${r.fiat} FIAT`); rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) } }} data-testid="home-collect">เก็บ</button>
         <button className={`${btn} bg-white`} onClick={onOpen}>ไปเมือง</button>
       </div>
     </section>

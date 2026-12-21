@@ -1,7 +1,8 @@
+import { thTitle } from '../lib/thTitle'
 import { StatPointsCard } from '../components/PowerKit'
 import { previewSfx } from '../lib/sfx'
 import { pushTheme } from '../lib/music'
-import { Help, Chips } from '../components/IconChips'
+import { Help, Chips, Info } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import EffectTags from '../components/EffectTags'
@@ -15,13 +16,13 @@ import { MAP_BY_ID, MAPS } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
 import { assetLabel, amcName, fundKind, FUND_KIND_TH, ASSET_TYPES } from '../lib/portfolio'
 import BattleScene from '../components/BattleScene'
 import { useBattleEvents, SpriteImg, XpBar, ChestCard, sceneProps, Portrait } from '../components/RpgBits'
-import { Avatar, Icon, Money, Sheet } from '../components/ui'
+import { Avatar, Icon, Money, Sheet, GameSkin } from '../components/ui'
 import { useProfile, useStore } from '../store'
 import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 
@@ -43,6 +44,7 @@ import { getActivityView, PHASE_STYLE, PHASE_ICON } from '../lib/activities/view
 import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
 import { BuffsCard } from '../components/BuffsKit'
+import { GameBackdrop, GameHeader, TodayHub } from '../components/GameHub'
 import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalItemSheet, ItemLink, Hunt, CampSub, Bag, Workshop, ChestsAndBoard, Dex, Story, RelicsCard } from '../components/FarmKit'
 import CardAlbum from '../components/CardAlbum'
 import EconHistory from '../components/EconHistory'
@@ -52,13 +54,14 @@ import { useGuide } from '../components/GameGuide'
 import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
 import { bkNow } from '../lib/bkkDate'
+import { rewardPop, motionOn } from '../lib/juice'
 
 function Section({ icon: I, title, right, children }) {
   return (
     <section className="px-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <I size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">{title}</h2>
+        <h2 className="lq-h2 flex-1">{thTitle(title)}</h2>
         {right}
       </div>
       {children}
@@ -151,38 +154,40 @@ export default function VaultRpg({ onAdd, go }) {
   const townView = tab === 'market' && TOWN_SUBS.includes(sub) ? (sub === 'town' ? 'over' : sub) : null
   const wide = useWide()
   const showGuide = useGuide((g) => g.show)
-  const joined = rpg.party.filter((p) => p.joined).length
+  const side = preview != null || tab === 'quests' || tab === 'adv' || (townView && wide)
+
+  // theme ก: on every tab / sub-tab switch the visible panels deal in one after another (motion setting decides)
+  const stage = useRef(null)
+  useEffect(() => {
+    const el = stage.current, m = motionOn(); if (!el || !m.full || !el.animate) return
+    const all = [...el.querySelectorAll('section, .px-card, .lq-panel, .lq-tile, .lq-stage, .lq-subs, [data-testid=game-where]')]
+    const top = all.filter((x) => !x.closest('nav, .ui-nav') && !all.some((y) => y !== x && y.contains(x)) && x.getBoundingClientRect().top < innerHeight).slice(0, 12)
+    top.forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(18px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 320 / m.speed, delay: (i * 45) / m.speed, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }))
+  }, [tab, sub])
 
   return (
-    <div className="space-y-4 game-read">
-      <div className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-bold">เกม <span className="px-font text-sm text-teal-600 align-middle">LifeQuest</span></h1>
-        <div className="flex items-center gap-2">
-          {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
-          <Wallet rpg={rpg} />
-          <button type="button" onClick={() => showGuide()} className="px-chip text-slate-700" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
-          <SoundChip /><MusicChip />
-          {rpg.streak > 0 && <div className="px-chip text-orange-600"><Flame size={14} /> {rpg.streak} วัน</div>}
-        </div>
-      </div>
+    <GameSkin.Provider value={true}><div className="space-y-4 game-read lq">
+      <GameBackdrop />
+      <GameHeader rpg={rpg} tools={<>
+        {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
+        <button type="button" onClick={() => showGuide()} className="px-chip" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
+        <SoundChip /><MusicChip />
+        {rpg.streak > 0 && <div className="px-chip text-orange-600" title="วันติดต่อกัน"><Flame size={14} /> {rpg.streak}</div>}
+      </>} />
 
       {!md && <GameBottomBar tab={tab} onTab={setTab} dots={dots} go={go} />}
-      <div className="md:flex gap-4 items-start">
+      <div ref={stage} className="md:flex gap-4 items-start" data-testid="game-stage">
       {md && <GameRail tab={tab} onTab={setTab} dots={dots} wide={xl} />}
-      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-4 items-start flex-1 min-w-0">
-        {/* V2 (spec ch. 14): on a phone the activities tab shows a slim strip instead of the scene, profile and chest, so the first game is in view */}
-        {tab === 'play' && !wide && preview == null ? (
-          <button type="button" onClick={() => setTab('status')} className="w-full px-inner px-2.5 py-1.5 flex items-center gap-2 text-[12px] text-left" data-testid="game-strip">
-            <span className="px-lv !text-[11px]">{rpg.level}</span><span className="flex-1 truncate"><b>{profile.name}</b> · XP {rpg.into}/{rpg.need} · ปาร์ตี้ {joined}/4 · พลัง {rpg.power}</span><span className="text-slate-500">วันนี้ ›</span>
-          </button>
-        ) : (
+      {tab === 'status' ? <div className="flex-1 min-w-0 space-y-4"><MonthEndSheet rpg={rpg} /><GlobalItemSheet rpg={rpg} /><TodayHub rpg={rpg} onAdd={onAdd} buffs={<BuffsCard rpg={rpg} />} /></div> : (
+      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? 'lg:grid-cols-[1.25fr_1fr]' : ''}`}>
+        {side && (
         <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
-          {/* top scene: the hunt on every tab (scene only); the debt-boss scene lives on the boss tab and in realm previews */}
+          {/* theme ก: the left column only where it adds something (hunt, camp, quests' boss, town, a realm preview); profile and chest live in the header and on วันนี้ */}
           {preview != null || tab === 'quests' ? (
             <section className="px-card overflow-hidden" data-testid="boss-scene">
               <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
                 previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
-                onChest={() => document.getElementById('daily-chest')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+                onChest={() => setTab('status')} />
               {preview != null && (
                 <button onClick={() => setPreview(null)} className="w-full py-2 text-sm font-semibold bg-amber-100 text-amber-800 flex items-center justify-center gap-1.5"><Eye size={15} /> กำลังดูตัวอย่าง “{REALMS[preview].name}” · แตะเพื่อกลับดินแดนจริง</button>
               )}
@@ -192,32 +197,18 @@ export default function VaultRpg({ onAdd, go }) {
           {events.length > 0 && tab !== 'quests' && preview == null && (
             <button onClick={() => setUi(routePatch('quests', 'story', rpgSub))} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
           )}
-          <section className="px-card overflow-hidden">
-            <div className="p-3.5 flex items-center gap-3">
-              <div className="px-avatar"><Avatar size={52} ring={false} /></div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate">{profile.name}</div>
-                <div className="text-xs text-slate-500 truncate">{rpg.title} · ปาร์ตี้ {joined}/4 คน · <MapPin size={11} className="inline -mt-0.5" /> {rpg.realm.name}</div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="px-lv">{rpg.level}</div>
-                  <div className="flex-1"><XpBar into={rpg.into} need={rpg.need} /><div className="px-font text-[9px] text-slate-500 mt-1">XP {rpg.into}/{rpg.need}</div></div>
-                </div>
-              </div>
-            </div>
-          </section>
-          <div id="daily-chest"><ChestCard rpg={rpg} onAdd={onAdd} /></div>
           {townView && wide && <TownSide rpg={rpg} />}
         </div>
         )}
 
         <div className="space-y-4 min-w-0">
           {/* V2 ch.14: the category menu is the rail (PC/tablet) or the bottom bar (phone); this heading says where you are */}
-          <div className="flex items-center gap-1.5 text-[15px] font-bold" data-testid="game-where">{(() => { const I = GAME_ICON[tab]; return <I size={16} /> })()} {TAB_LABEL[tab]}</div>
+          <div className="lq-where" data-testid="game-where">{(() => { const I = GAME_ICON[tab]; return <I size={22} /> })()} {TAB_LABEL[tab]}</div>
 
           <MonthEndSheet rpg={rpg} />
           <GlobalItemSheet rpg={rpg} />
           {SUBS[tab]?.length > 1 && (
-            <div className="flex gap-1.5 flex-wrap" role="tablist" data-testid={`rpg-subs-${tab}`}>
+            <div className="lq-subs" role="tablist" data-testid={`rpg-subs-${tab}`}>
               {SUBS[tab].map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab !text-xs ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`}>{label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}
             </div>
           )}
@@ -265,11 +256,11 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'achievements' && <div className="space-y-3"><StatusTab rpg={rpg} go={go} view="achievements" /><GoldCollectCard rpg={rpg} /></div>}
             {sub === 'story' && <div className="space-y-4"><Story rpg={rpg} /><AlbumCard rpg={rpg} /></div>}
           </>}
-          {tab === 'status' && <StatusTab rpg={rpg} go={go} view={sub} />}
         </div>
       </div>
+      )}
       </div>
-    </div>
+    </div></GameSkin.Provider>
   )
 }
 
@@ -547,7 +538,7 @@ function ShopTab({ rpg, only, ownedOnly = false }) {
     <div className="space-y-3">
       {!ownedOnly && <section className="px-card p-3.5 flex items-center gap-3">
         <Portrait sprite="npc_merchant" size={48} />
-        <div className="flex-1 text-sm"><b>พ่อค้าประจำหมู่บ้าน:</b> “ของจากคาราวานขายเป็น FIAT นะ ราคาเพิ่มตามเงินเฟ้อของเมืองจนถึงเพดาน ดูของที่ใช้กับแผนเดินทางก่อนเลือกได้เลย”{rpg.town.shopDiscount ? ` · ตลาดนัดลดให้ ${rpg.town.shopDiscount}%` : ''}</div>
+        <div className="flex-1 text-sm line-clamp-2" title="ของจากคาราวานขายเป็น FIAT · ราคาขึ้นตามเงินเฟ้อของเมือง"><b>พ่อค้าประจำหมู่บ้าน:</b> “ของจากคาราวานขายเป็น FIAT นะ ราคาเพิ่มตามเงินเฟ้อของเมืองจนถึงเพดาน ดูของที่ใช้กับแผนเดินทางก่อนเลือกได้เลย”{rpg.town.shopDiscount ? ` · ตลาดนัดลดให้ ${rpg.town.shopDiscount}%` : ''}</div>
         <div className="flex flex-col gap-1 shrink-0"><Wallet rpg={rpg} /></div>
       </section>}
       {!only && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('party', 'shadows')} data-testid="shop-shadow-link">ทหารเงา (ซื้อด้วย GOLD + FIAT) อยู่ที่ ปาร์ตี้ → ทหารเงา แตะเพื่อไป</button>}
@@ -641,7 +632,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
       {view === 'monthly' && <RankCard rpg={rpg} />}
       {view === 'story' && <Section icon={Swords} title="BOSS · หนี้และเป้าหมาย">
         {rpg.bosses.length === 0 ? (
-          <div className="text-sm text-slate-500 py-2">ยังไม่มีบอส ตั้งเป้าหมายการออมในหน้าแผน บอสเงินกู้มาจากยอดเงินกู้ในหน้า “เงิน” ส่วนบอสบัตรจะโผล่เฉพาะเมื่อบิลบัตรเลยกำหนดชำระ</div>
+          <div className="text-sm text-slate-500 py-2">ยังไม่มีบอส <Info label="บอสมาจากไหน" testid="boss-how">ยังไม่มีบอส ตั้งเป้าหมายการออมในหน้าแผน บอสเงินกู้มาจากยอดเงินกู้ในหน้า “เงิน” ส่วนบอสบัตรจะโผล่เฉพาะเมื่อบิลบัตรเลยกำหนดชำระ</Info></div>
         ) : (
           <div className="space-y-3">
             {rpg.bosses.map((b) => (
@@ -686,7 +677,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
                       </div>
                     </div>
                     {q.claimable ? (
-                      <button onClick={() => rpg.claim(q)} className="px-btn shrink-0 !py-1 !px-2 text-[11px] anim-pop" data-testid="claim-btn">รับ {q.gold ? <><PxIcon name="em_gold" size={12} />{q.gold}</> : <><PxIcon name="em_fiat" size={12} />{q.fiat}</>}</button>
+                      <button onClick={(ev) => { const at = ev.currentTarget; if (rpg.claim(q)) rewardPop({ title: 'เควสต์สำเร็จ!', items: [q.gold ? { k: 'em_gold', v: `+${q.gold}` } : { k: 'em_fiat', v: `+${q.fiat}` }], at, sound: null }) }} className="px-btn shrink-0 !py-1 !px-2 text-[11px] anim-pop" data-testid="claim-btn">รับ {q.gold ? <><PxIcon name="em_gold" size={12} />{q.gold}</> : <><PxIcon name="em_fiat" size={12} />{q.fiat}</>}</button>
                     ) : (
                       <span className={`text-[11px] font-semibold shrink-0 num ${q.claimedAt ? 'text-slate-400 line-through' : q.gold ? 'text-amber-600' : 'text-emerald-700'}`}>{q.gold ? <><PxIcon name="em_gold" size={12} />{q.gold}</> : <><PxIcon name="em_fiat" size={12} />{q.fiat}</>}</span>
                     )}

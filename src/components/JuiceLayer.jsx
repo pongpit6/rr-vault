@@ -19,6 +19,14 @@ function Fx({ e, done }) {
     <div className={`juice-banner tone-${e.tone} ${e.reduced ? 'reduced' : ''}`} style={{ left: e.x - e.w / 2, top: e.y, width: e.w, animationDuration: `${e.ms}ms` }} data-testid="juice-banner">
       <b style={{ animationDuration: `${e.ms}ms` }}>{e.text}</b>{e.sub && <small style={{ animationDuration: `${e.ms}ms` }}>{e.sub}</small>}
     </div>)
+  if (e.kind === 'reward') return (
+    <div className={`juice-reward tone-${e.tone} ${e.reduced ? 'reduced' : ''}`} style={{ left: e.x, top: e.y, animationDuration: `${e.ms}ms` }} data-testid="reward-pop">
+      <b className="jr-title">{e.title}</b>
+      {e.items.length > 0 && <div className="jr-items">{e.items.map((it, i) => (
+        <span key={i} className="jr-item" style={{ animationDelay: `${e.reduced ? 0 : 160 + i * 140}ms` }}>
+          {it.item ? <ItemIcon k={it.item} size={34} /> : <Emo k={it.k} e={it.e} size={34} />}<i className="num">{it.v}</i>
+        </span>))}</div>}
+    </div>)
   if (e.kind === 'burst') return (
     <span className="juice-burst" style={{ left: e.x, top: e.y }}>
       {e.parts.map((p, i) => <i key={i} style={{ background: p.c, width: p.s, height: p.s, '--dx': `${p.dx}px`, '--dy': `${p.dy}px`, animationDuration: `${e.ms}ms` }} />)}

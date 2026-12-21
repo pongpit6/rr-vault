@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Sparkles, Emo, PxIcon } from './px'
 import EffectTags from './EffectTags'
+import { Help } from './IconChips'
 
 /** five-axis radar, pure SVG, pixel-ish (square points) */
 function Radar({ areas, size = 200 }) {
@@ -36,10 +37,10 @@ export function LifeStatsCard({ rpg }) {
     <section className="px-card p-4" data-testid="life-stats">
       <div className="flex items-center gap-2 mb-2">
         <Sparkles size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">STATUS · ค่าพลัง 5 ด้านของชีวิต</h2>
+        <h2 className="lq-h2 flex-1">ค่าพลัง 5 ด้านของชีวิต</h2>
       </div>
       <EffectTags hunt note="แต่ละด้านให้บัฟการล่าทุกวันตาม % ของด้านนั้น" />
-      <div className="text-[11px] text-slate-500 mb-2">คิดจากการทำตามเป้า 30 วันล่าสุด แต่ละเป้าเต็มที่ 100% ทำเกินไม่ได้คะแนนเพิ่ม{L.rest ? ` · ไม่นับวันพัก ${L.rest} วัน` : ''}</div>
+      <Help label="คิดคะแนนยังไง" testid="growth-how" className="mb-2">คิดจากการทำตามเป้า 30 วันล่าสุด แต่ละเป้าเต็มที่ 100% ทำเกินไม่ได้คะแนนเพิ่ม{L.rest ? ` · ไม่นับวันพัก ${L.rest} วัน` : ''}</Help>
       {!L.enough ? <div className="text-sm text-slate-500 py-4 text-center">ข้อมูลยังไม่พอ ลองบันทึกนิสัยหรือรายการสักสองสามวัน</div> : (
         <div className="grid sm:grid-cols-[200px_1fr] gap-4 items-center">
           <Radar areas={L.areas} />

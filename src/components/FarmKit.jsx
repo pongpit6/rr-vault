@@ -1,5 +1,6 @@
+import { thTitle } from '../lib/thTitle'
 import { bkNow } from '../lib/bkkDate'
-import { Help } from './IconChips'
+import { Help, Info } from './IconChips'
 import { sellPct, merchantLv } from '../lib/merchant'
 import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import { ShadowTrainBox, FrontBox } from './DrillKit'
@@ -44,13 +45,14 @@ import { UNISON } from '../lib/parallel'
 import { SPECIALS } from '../lib/specials'
 import { todOf, isFullMoon, NIGHT } from '../lib/timeOfDay'
 import { MON_GLOW_LORE, MAP_NIGHT, MOON_LEGEND } from '../lib/glowLore'
+import { rewardPop } from '../lib/juice'
 const NIGHT_BG = ['meadow', 'forest', 'swamp', 'desert', 'snow', 'volcano'] // maps with a painted night backdrop
 
 const Bar = ({ pct, color = '#14b8a6' }) => <div className="px-xp !h-2"><div style={{ width: `${Math.max(0, Math.min(1, pct)) * 100}%`, background: color }} /></div>
 function Card({ icon: I, title, right, children, testid }) {
   return (
     <section className="px-card p-4" data-testid={testid}>
-      <div className="flex items-center gap-2 mb-3"><I size={16} /><h2 className="px-font text-[11px] tracking-wide flex-1">{title}</h2>{right}</div>
+      <div className="flex items-center gap-2 mb-3"><I size={16} /><h2 className="lq-h2 flex-1">{thTitle(title)}</h2>{right}</div>
       {children}
     </section>
   )
@@ -75,7 +77,7 @@ function Energy({ rpg }) {
           <div className="text-[10px] text-slate-500 mt-0.5">รายวันเหลือ {rpg.staminaDaily}/{e.stamina} · คลังรายชั่วโมง {rpg.staminaBank}</div></div>
         <div><div className="flex justify-between"><b>มานา</b><span className="num">{rpg.manaLeft}/{e.mana}</span></div><Bar pct={rpg.manaLeft / Math.max(1, e.mana)} color="#6366f1" /><div className="text-[10px] text-slate-500 mt-0.5">สกิลแบบสุ่มใช้เองอัตโนมัติ</div></div>
       </div>
-      <div className="px-inner mt-2 p-2 text-xs" data-testid="stamina-ledger">
+      <Help label="ที่มาของพลังกาย" className="mt-2" testid="ledger-fold"><div className="px-inner mt-1 p-2 text-xs" data-testid="stamina-ledger">
         <div className="text-[10px] font-bold text-slate-500 mb-0.5">พลังกายรายวัน (รีเซ็ตเที่ยงคืน)</div>
         <Row label="ฐานทุกวัน" v={`+${STAMINA_BASE}`} />
         <Row label="วินัยวันนี้" sub={`ทำแล้ว ${e.parts.filter((p) => p.done).length}/${e.parts.length} อย่าง · สูงสุด +${STAMINA_BONUS_MAX}`} v={`+${disc}`} tone={disc ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-discipline" />
@@ -86,7 +88,7 @@ function Energy({ rpg }) {
         <Row label="ทุกชั่วโมง +1" sub={`วันนี้ได้แล้ว ${rpg.hourToday || 0} · ครั้งถัดไปอีก ${mins} นาที`} v={`+${rpg.hourToday || 0}`} testid="ledger-hour" />
         <Row label="โบนัสความสุขของเมือง" sub={`โอกาส ${chance}% ทุกชั่วโมง (ความสุข ${rpg.town.happiness}%)`} v={`+${rpg.happyBonusToday || 0}`} tone={rpg.happyBonusToday ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-happy" />
         <Row label="โบนัสไพ่ยิปซีวันนี้" sub={rpg.tarot ? 'ไพ่ใหญ่มีโอกาสให้ฟรีทุกชั่วโมง' : 'ยังไม่ได้จั่วไพ่'} v={`+${rpg.tarotStamToday || 0}`} tone={rpg.tarotStamToday ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-tarot" />
-      </div>
+      </div></Help>
       <button className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1" onClick={() => setOpen(!open)} data-testid="ledger-how"><PxIcon name={open ? 'ChevronUp' : 'ChevronDown'} size={12} /> วินัยแต่ละอย่างให้กี่แต้ม</button>
       {open && <div className="flex flex-wrap gap-1 mt-1">
         {e.parts.map((p) => <span key={p.id} className={`text-[10px] px-1.5 py-0.5 border ${p.done ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-400'}`}>{p.done ? '✓' : '+'}{p.pts} {p.name}</span>)}
@@ -229,7 +231,7 @@ export function Hunt({ rpg }) {
       <Energy rpg={rpg} />
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}
       <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
-        <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
+        <Help className="mb-2" label="ล่ายังไง" testid="hunt-how"><div className="text-[12px] text-slate-500">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div></Help>
         <StanceBar rpg={rpg} />
         <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
           {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
@@ -801,7 +803,7 @@ export function Dex({ rpg }) {
       {monSheet}{itemSheet}
       {results}
       {!query && mode === 'mon' && <>
-        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div><div className="whitespace-pre-line">{MOON_LEGEND}</div><div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
+        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div><Help label="อ่านตำนาน" testid="glow-legend"><div className="whitespace-pre-line mt-1">{MOON_LEGEND}</div></Help><div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
         <div className="flex gap-1 flex-wrap" data-testid="dex-maps">{DEX_MAPS.map((m) => { const s = m.mons.filter((x) => dex[x.id]).length
           return <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`dex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {s}/{m.mons.length}</button> })}</div>
         {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => {
@@ -1132,10 +1134,10 @@ export function SkillTree({ rpg }) {
   const m = rpg.party.find((p) => p.id === tab), L = (rpg.legends || []).find((x) => x.member === tab)
   return (
     <Card icon={Sparkles} title="SKILLS · สกิล" testid="skill-tree" right={<span className="text-[11px]">แต้มอิสระ <b data-testid="free-pts">{rpg.freePts}</b></span>}>
-      <div className="text-[11px] text-slate-500 mb-2" data-testid="skill-mat-sources">ขั้น 4–5 ใช้วัสดุ: <b>หน้าคัมภีร์</b> จากเควสรายสัปดาห์ (ภารกิจบอส/ล่าหัวหน้า) หีบวินัย และของหายากตั้งแต่ถ้ำเหมืองร้าง · <b>หมึกเวท</b> จากของหายากทุกแผนที่และเควสรายสัปดาห์ · <b>ดาวแห่งวินัย</b> จากหีบวินัยระดับทองขึ้นไป · ขาดแค่ไหนดูที่ปุ่มของแต่ละสกิล</div>
+      <Help label="วัสดุขั้น 4–5 หาจากไหน" testid="skill-mat-sources" className="mb-2">ขั้น 4–5 ใช้วัสดุ: <b>หน้าคัมภีร์</b> จากเควสรายสัปดาห์ (ภารกิจบอส/ล่าหัวหน้า) หีบวินัย และของหายากตั้งแต่ถ้ำเหมืองร้าง · <b>หมึกเวท</b> จากของหายากทุกแผนที่และเควสรายสัปดาห์ · <b>ดาวแห่งวินัย</b> จากหีบวินัยระดับทองขึ้นไป · ขาดแค่ไหนดูที่ปุ่มของแต่ละสกิล</Help>
       <div className="flex flex-wrap gap-1.5 mb-2" data-testid="skill-mats">{['page', 'ink', 'star'].map((k) => (
         <ItemLink key={k} k={k} className="!no-underline px-inner px-2 py-1 flex items-center gap-1 text-xs"><ItemIcon k={k} size={18} />{itemName(k)} <b className="num">{(rpg.farm.bag?.[k] || 0).toLocaleString()}</b></ItemLink>))}
-        <span className="text-[10px] text-slate-400 self-center">ขั้น 4–5 ต้องใช้ · แตะเพื่อดูว่าหาจากไหน</span></div>
+</div>
       <EffectTags hunt />
       <div className="grid grid-cols-5 gap-1 mb-2.5">{MEMBER_TABS.map(([id, label]) => {
         const p = rpg.party.find((x) => x.id === id)
@@ -1149,7 +1151,7 @@ export function SkillTree({ rpg }) {
         <div className="flex items-center gap-2 text-xs px-1"><b className="text-sm">{m.name}</b><span className="text-slate-500">Lv.{m.lv} · แต้มของ{m.name} <b>{rpg.memberPts?.[tab] || 0}</b> · แต้มอิสระ {rpg.freePts}</span>{!m.joined && <span className="text-rose-500">ยังไม่เข้าทีม</span>}</div>
         {TREE.filter((t) => t.member === tab).map((t) => <SkillRow key={t.id} t={t} rpg={rpg} />)}
         {L && <LegendCard L={L} />}
-        <div className="text-[10px] text-slate-500 px-1">ได้ 1 แต้มทุกเลเวลของ{m.name} ใช้ได้เฉพาะสายนี้ · แต้มอิสระ (หีบวินัย, Achievement ชีวิตจริง) ใช้สายไหนก็ได้ · ขั้น 4–5 ใช้หน้าคัมภีร์+หมึกเวท ขั้น 5 ใช้ดาวแห่งวินัย · สกิลแบบสุ่มใช้มานาจากวินัยวันนี้</div>
+        <Help label="แต้มสกิลมาจากไหน" testid="skill-pts-how" className="px-1">ได้ 1 แต้มทุกเลเวลของ{m.name} ใช้ได้เฉพาะสายนี้ · แต้มอิสระ (หีบวินัย, Achievement ชีวิตจริง) ใช้สายไหนก็ได้ · ขั้น 4–5 ใช้หน้าคัมภีร์+หมึกเวท ขั้น 5 ใช้ดาวแห่งวินัย · สกิลแบบสุ่มใช้มานาจากวินัยวันนี้</Help>
       </div>}
       {tab === 'special' && <SpecialSkills rpg={rpg} />}
     </Card>
@@ -1193,7 +1195,7 @@ export function ParallelCard({ rpg }) {
           <div className="flex-1 min-w-0"><div className="font-semibold leading-tight">{p.name} {p.tier > 0 && <span className="text-amber-600">{'★'.repeat(p.tier)}</span>}</div>
             <div className="text-slate-500 text-[10px]">{p.world}</div>
             <div className="text-slate-800">{p.text(p.tier ? p.v : p.vals[0])}</div>
-            <div className="text-[10px] text-slate-500" data-testid={`parallel-path-${p.id}`}>ปริญญาตรี → โท → เอก: {(p.vals || []).map((v) => p.text(v)).join(' → ')}</div>
+            <div className="text-[10px] text-slate-500">ตรี → โท → เอก <Info label="ผลแต่ละขั้น" testid={`parallel-path-${p.id}`}>{(p.vals || []).map((v) => p.text(v)).join(' → ')}</Info></div>
             <div className="text-[10px] text-slate-400">{p.next ? `${p.tier ? 'ขั้นต่อไป' : 'ปลดเมื่อ'}: ${p.next}` : 'ขั้นสูงสุดแล้ว'}</div></div>
         </div>
       ))}</div>
@@ -1237,7 +1239,7 @@ export function ShadowCard({ rpg }) {
   const f = rpg.farm, worn = (f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg), own = f.shadows || {}
   return (
     <Card icon={Ghost} title="SHADOW ARMY · ทหารเงา" testid="shadow-army" right={<span className="text-[11px]">ออกรบ {worn.length}/{rpg.shadowSlots}</span>}>
-      <div className="text-[11px] text-slate-500 mb-2">ทหารเงาคือร่างเงาของฮีโร่ที่ใช้ชุดและท่าจากบันทึกวิชาของกิลด์ บางแบบมาจากผู้เดินทาง บางแบบมาจากนิทานในห้องสมุด ร่วมช่วยบัพและโจมตีในการล่า · ช่องเปิดที่เลเวล {SHADOW_SLOT_LV.join(' / ')} · ซื้อด้วย GOLD + FIAT</div>
+      <Help label="ทหารเงาคืออะไร" testid="shadow-how" className="mb-2">ทหารเงาคือร่างเงาของฮีโร่ที่ใช้ชุดและท่าจากบันทึกวิชาของกิลด์ บางแบบมาจากผู้เดินทาง บางแบบมาจากนิทานในห้องสมุด ร่วมช่วยบัพและโจมตีในการล่า · ช่องเปิดที่เลเวล {SHADOW_SLOT_LV.join(' / ')} · ซื้อด้วย GOLD + FIAT</Help>
       <ItemGrid testid="shadow-grid" perPage={8} items={SHADOWS.filter((x) => !x.deg).map((x) => {
         const has = !!own[x.id], on = worn.includes(x.id)
         return { id: x.id, x, has, on, owned: has, testid: `shadow-${x.id}`, name: x.name,
@@ -1310,7 +1312,7 @@ function ContractCard({ rpg, showToast }) {
           <div className="text-[11px] text-slate-600 flex items-center gap-2 flex-wrap"><span>ได้แล้ว <b data-testid="contract-got">{got}</b>/{c.n}</span><RewardIcons r={{ fiat: c.fiat, ...(c.items || {}) }} /></div>
           <div className="flex items-center gap-0.5 flex-wrap" title={`มอนที่นับ: ${c.mons.map((id) => MON_BY_ID[id]?.name).filter(Boolean).join(', ')}`} data-testid="contract-mons">{c.mons.filter((id) => MON_BY_ID[id]).map((id) => <Portrait key={id} sprite={`mon_${id}`} size={24} />)}</div>
           <div className="flex gap-2">
-            <button className={`px-btn flex-1 justify-center ${got >= c.n ? 'ready' : ''}`} disabled={got < c.n} onClick={() => { if (rpg.claimContract()) showToast(`ส่งสัญญาแล้ว · ${reward(c)}`) }} data-testid="contract-claim">{got >= c.n ? 'ส่งสัญญา ✓' : `อีก ${c.n - got} ตัว`}</button>
+            <button className={`px-btn flex-1 justify-center ${got >= c.n ? 'ready' : ''}`} disabled={got < c.n} onClick={() => { if (rpg.claimContract()) { showToast(`ส่งสัญญาแล้ว · ${reward(c)}`); rewardPop({ title: 'ส่งสัญญาสำเร็จ!', items: [{ e: '📜', v: '✓' }], sound: null }) } }} data-testid="contract-claim">{got >= c.n ? 'ส่งสัญญา ✓' : `อีก ${c.n - got} ตัว`}</button>
             <button className="px-btn px-2 text-xs" onClick={() => rpg.dropContract()} data-testid="contract-drop">ยกเลิก</button>
           </div>
         </div>

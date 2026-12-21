@@ -10,6 +10,8 @@ import { MATS } from '../lib/farmData'
 import { CAMP_LORE } from '../lib/eqLore'
 import { Portrait } from './RpgBits'
 import { Sheet } from './ui'
+import { Help } from './IconChips'
+import { Emo } from './px'
 import { bkkDayOf, bkkDayEnd, bkNow } from '../lib/bkkDate'
 
 const W = 400, H = 180, GY = 168
@@ -187,13 +189,19 @@ export function CampCard({ rpg }) {
         <b className="flex-1 text-sm">ตั้งแคมป์</b>
         <button className={`px-btn !py-1 text-xs ${c.on ? '' : 'grad-bg text-white'}`} onClick={() => { const on = rpg.campToggle(); showToast(on ? 'ตั้งแคมป์แล้ว ทีมหยุดล่า' : 'เก็บแคมป์ ออกล่าต่อ') }} data-testid="camp-toggle">{c.on ? 'เก็บแคมป์ ออกล่า' : 'ตั้งแคมป์'}</button>
       </div>
-      <div className="text-[11px] text-slate-500">ตั้งแคมป์แล้วทีมหยุดล่าและพักฟื้น: ได้พลังกาย +1 ทุก {REST_H} ชม. (+1 ทุกชั่วโมงถ้ากด “เข้านอน” ในหน้านิสัย) สูงสุดวันละ {REST_DAY_MAX} ตามสัดส่วนคนที่พัก · พลังรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) · ส่งคนไปทำงานไม่ใช้พลังกาย ทำทุก 1.5 ชม. วันละ {WORK_DAY} ครั้งต่อคน · เก็บแคมป์เมื่อไหร่ ทีมลุยด้วยพลังที่เก็บไว้</div>
+      <Help label="แคมป์ทำงานยังไง" testid="camp-how">ตั้งแคมป์แล้วทีมหยุดล่าและพักฟื้น: ได้พลังกาย +1 ทุก {REST_H} ชม. (+1 ทุกชั่วโมงถ้ากด “เข้านอน” ในหน้านิสัย) สูงสุดวันละ {REST_DAY_MAX} ตามสัดส่วนคนที่พัก · พลังรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) · ส่งคนไปทำงานไม่ใช้พลังกาย ทำทุก 1.5 ชม. วันละ {WORK_DAY} ครั้งต่อคน · เก็บแคมป์เมื่อไหร่ ทีมลุยด้วยพลังที่เก็บไว้</Help>
       {c.on && <CampProgress rpg={rpg} />}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]" data-testid="camp-stats">
         {!c.on && <span>เสบียง <b className="num">{c.sup || 0}</b>/{c.cap}</span>}
         <span>อาหาร <b className="num">{c.meals}</b> จาน (พลัง +{c.mealPct}% ต่อการล่า)</span>
       </div>
-      <div className="text-[11px] px-inner px-2 py-1" data-testid="stamina-order">ลำดับใช้พลังกายตอนล่า: ① วันนี้ <b>{rpg.staminaDaily ?? 0}</b> → ② เสบียงแคมป์ <b>{c.sup || 0}</b> → ③ สะสมรายชั่วโมง <b>{rpg.staminaBank ?? 0}</b> · รวม {rpg.staminaLeft ?? 0} · มานาวันนี้เหลือ {rpg.manaLeft ?? 0}</div>
+      <div className="flex flex-wrap items-center gap-1 text-[11px]" data-testid="stamina-order" title="ลำดับใช้พลังกายตอนล่า">
+        <span className="lq-chip">① <Emo e="☀" size={13} /> <b className="num">{rpg.staminaDaily ?? 0}</b></span><span className="opacity-60">→</span>
+        <span className="lq-chip">② <Emo e="🎒" size={13} /> <b className="num">{c.sup || 0}</b></span><span className="opacity-60">→</span>
+        <span className="lq-chip">③ <Emo e="⏳" size={13} /> <b className="num">{rpg.staminaBank ?? 0}</b></span>
+        <span className="lq-chip lq-chip-gold"><Emo e="⚡" size={13} /> <b className="num">{rpg.staminaLeft ?? 0}</b></span>
+        <span className="lq-chip lq-chip-mana"><Emo e="🔮" size={13} /> <b className="num">{rpg.manaLeft ?? 0}</b></span>
+      </div>
       {c.away && <div className="text-[11px] px-inner p-2">ระหว่างไม่อยู่ ทำงาน {c.away.n} ครั้ง · ได้ {Object.entries(c.away.got).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || '-'}</div>}
       <div className="space-y-1" data-testid="camp-work">
         <div className="text-[11px] font-semibold">ใครทำอะไร {!c.on && <span className="font-normal text-slate-500">(ทำงานเฉพาะตอนตั้งแคมป์)</span>}</div>
@@ -215,7 +223,7 @@ export function CampCard({ rpg }) {
           <div key={s.id} className="text-[11px]" data-testid={`ls-${s.id}`}>
             <div className="flex items-center gap-1"><b className="flex-1">{s.name}</b><span>Lv {s.lv}</span></div>
             <div className="px-xp"><div style={{ width: `${s.need ? (s.into / s.need) * 100 : 100}%` }} /></div>
-            <div className="text-slate-500">{s.lv > 1 ? `ตอนนี้: ${s.perk(perkAt(s, s.lv))}` : 'ยังไม่มีผล'} · เลเวล {LS_MAX}: {s.perk(perkAt(s, LS_MAX))} · {rpg.traces?.[s.habit] ? <span className="text-emerald-700">วันนี้{s.habitName}แล้ว EXP ×2</span> : `${s.habitName}จริงวันนั้น EXP ×2`}</div>
+            <div className="flex flex-wrap gap-1 text-slate-500"><span className="lq-chip">{s.lv > 1 ? s.perk(perkAt(s, s.lv)) : '—'}</span><span className="lq-chip" title={`เลเวล ${LS_MAX}`}>★{LS_MAX} {s.perk(perkAt(s, LS_MAX))}</span><span className={`lq-chip ${rpg.traces?.[s.habit] ? 'lq-chip-gold' : ''}`} title={`${s.habitName}จริงวันนั้น EXP ×2`}>{rpg.traces?.[s.habit] ? '✓' : '○'} {s.habitName} ×2</span></div>
           </div>))}</div>
         <div className="text-[10px] text-slate-400 mt-1">ทำงาน 1 ครั้ง = {LS_XP} EXP · ไม่มี GOLD หรือเศษทองจากแคมป์</div>
       </details>

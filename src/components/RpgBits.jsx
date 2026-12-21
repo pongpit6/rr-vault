@@ -116,7 +116,7 @@ export function ChestCard({ rpg, onAdd }) {
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="px-font text-[11px] flex-1">DAILY CHEST</h2>
+            <h2 className="lq-h2 flex-1">หีบรายวัน</h2>
             <span className="px-chip text-emerald-700"><PxIcon name="em_fiat" size={15} /> <b className="num">{rpg.fiat.toLocaleString()}</b></span>
           </div>
           {res ? (
