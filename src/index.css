@@ -488,7 +488,7 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 [data-motion="off"] .actor-sprite.breathe, [data-motion="off"] .scene-drift, [data-motion="off"] .scene-rays, [data-motion="off"] .result-rays { animation: none; }
 
 /* ---- Game UI theme ก (owner 18 Dec 2026): dark fantasy RPG skin, only inside the game (.lq) ---- */
-html body.lq-game { background: #0d0a16; color-scheme: dark; --px-page: #0d0a16; }
+html body.lq-game.lq-game { background: transparent; color-scheme: dark; --px-page: #0d0a16; } /* the page colour sits on <html>; the backdrop (on <body>, z -2) shows through */
 html body.lq-game::before { background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,.22), transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(234,88,12,.12), transparent 60%); }
 .lq-bg { position: fixed; inset: -24px; z-index: -2; pointer-events: none; background-position: center; background-size: cover; image-rendering: pixelated; filter: blur(7px) brightness(.28) saturate(1.2); }
 .lq-embers { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }

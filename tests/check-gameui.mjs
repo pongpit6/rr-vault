@@ -62,5 +62,6 @@ ok(/\.lq\.lq \.card \{/.test(css) && /\.lq\.lq \.px-more, \.lq\.lq \.lore-ico/.t
 const gameFiles = ['screens/VaultRpg.jsx', ...['IslandAtlas', 'EquipKit', 'FarmKit', 'CampKit', 'ProgressionKit', 'DrillKit', 'BagGrid', 'GameNav', 'HowTo', 'QuestWheel', 'DebtDue', 'GameHub', 'TownTab', 'HeroKit', 'PowerKit', 'CardAlbum', 'LegacyKit', 'ServicesKit', 'RpgBits'].map((f) => `components/${f}.jsx`)]
 for (const f of gameFiles) { let t = ''; try { t = src(f) } catch { continue }
   for (const [, cls, op] of t.matchAll(/(?<![\w:-])bg-((?:white|slate-(?:50|100|200|300)|[a-z]+-(?:50|100)))\/(\d+)/g)) if (+op >= 40) ok(css.includes(`[class*="bg-${cls}/${op}"]`) || css.includes(`[class*="bg-${cls}/"]`), `${f}: bg-${cls}/${op} is remapped in the game`) }
+ok(/return createPortal\(<>\s*<div className="lq-bg"/.test(hub), 'the game backdrop sits on <body>, under the app sidebar (it hid the PC menu)')
 console.log(`${n - fails}/${n} game UI checks passed`)
 process.exit(fails ? 1 : 0)

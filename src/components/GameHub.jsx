@@ -20,6 +20,7 @@ import { PxIcon } from './px'
 import { motionOn, rewardPop } from '../lib/juice'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
+import { createPortal } from 'react-dom'
 
 const go = (tab, sub, extra) => { const st = useStore.getState(); st.setUi({ ...routePatch(tab, sub, st.ui.rpgSub || {}), ...(extra || {}) }) }
 
@@ -39,10 +40,11 @@ export function useCount(v, ms = 900) {
 /** page backdrop: the evening meadow, blurred and dark, with embers rising (body class scopes the dark page) */
 export function GameBackdrop() {
   useEffect(() => { document.body.classList.add('lq-game'); return () => document.body.classList.remove('lq-game') }, [])
-  return <>
+  // portal to <body>: inside the page wrapper (z-10) the backdrop covered the app sidebar on PC/tablet
+  return createPortal(<>
     <div className="lq-bg" aria-hidden style={{ backgroundImage: 'url(./sprites/map_meadow_evening.png)' }} />
     <div className="lq-embers" aria-hidden>{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 7) % 100}%`, animationDuration: `${8 + (i % 5) * 1.7}s`, animationDelay: `${-((i * 1.3) % 10)}s` }} />)}</div>
-  </>
+  </>, document.body)
 }
 
 const Coin = ({ c }) => <span aria-hidden className="lq-coin" style={{ background: `radial-gradient(circle at 35% 35%, ${c[0]}, ${c[1]})`, boxShadow: `0 0 10px ${c[2]}` }} />
