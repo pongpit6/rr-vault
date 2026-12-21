@@ -198,3 +198,8 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 ## 64 · Treasure trail: search by lantern (21 Dec 2026)
 - The deduction stays the core (move, inspect, consult, the final action). Inspecting a place opens a dark scene of the map; move the lantern to light it and tap the hidden mark (12 s). The clue is the engine's and the same whether the mark is found or not, so the puzzle stays fair and solver-proven; finding it is the explorer's moment. Lens on: three marks carry letters/words and the guide names the one to find (a real review).
 - `TrailSearch.jsx`; `check-act-play.mjs` trail block.
+
+## 65 · Guild board: draw the caravan route (21 Dec 2026)
+- Sending a mission opens a parchment map: drag one line from the guild through every waypoint in order to the destination. The mission, odds and rewards are board.js's and the same whether the route is drawn or skipped ("ส่งเลย"), so it is a moment of play, not a new lever
+- Lens on: each waypoint carries a letter/word; the guide calls the next one by meaning (reading); a wrong pick breaks the line and counts as a real review, never a payout
+- `RouteDraw.jsx`; `check-act-play.mjs` board block.

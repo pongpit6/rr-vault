@@ -54,6 +54,15 @@ try {
       ok(m3.every((m) => m.x >= 10 && m.x <= 90 && m.y >= 14 && m.y <= 84), `trail: marks stay in the scene (${seed})`) }
     ok(S.lit({ x: 50, y: 50 }, { x: 55, y: 55 }) && !S.lit({ x: 50, y: 50 }, { x: 80, y: 80 }) && !S.lit({ x: 50, y: 50 }, null), 'trail: only the lantern shows a mark')
   }
+  {
+    // guild board: draw the caravan route
+    const R = await s.ssrLoadModule('/src/components/activity/RouteDraw.jsx')
+    for (const seed of ['2026-12-21:trade:safe:', '2026-12-21:escort:bold:hero', 'x']) { const r = R.routeOf(seed)
+      ok(JSON.stringify(r) === JSON.stringify(R.routeOf(seed)) && r.length === 4, `board: route is seeded (${seed})`)
+      ok(r.every((w) => w.x >= 10 && w.x <= 90 && w.y >= 14 && w.y <= 86), `board: waypoints stay on the map (${seed})`)
+      ok(r.every((w, i) => r.slice(i + 1).every((v) => Math.hypot(w.x - v.x, w.y - v.y) > R.HIT)), `board: waypoints never overlap (${seed})`) }
+    ok(R.near({ x: 50, y: 50 }, { x: 54, y: 53 }) && !R.near({ x: 50, y: 50 }, { x: 60, y: 60 }), 'board: a waypoint is reached only near it')
+  }
 } finally { await s.close() }
 const mb = src('components/activity/MerchantV3.jsx'), hr = src('components/activity/HaggleRead.jsx')
 ok(/if \(a === 'offer' && !read\) \{ setHaggle\(true\); return \}/.test(mb) && /doAct\('offer', p, true\)/.test(mb), 'merchant: an offer opens the haggle and sends the locked price')
@@ -70,5 +79,8 @@ ok(/const \[volley, setVolley\] = useState\(null\)/.test(src('components/activit
 const tv = src('components/activity/TrailV3.jsx'), ts = src('components/activity/TrailSearch.jsx')
 ok(/if \(x\.a === 'inspect' && !searched\) \{ setAsk\(null\); setSearch\(x\); return \}/.test(tv) && /act\(x, true\)/.test(tv), 'trail: inspecting opens the lantern search, then the same engine inspect')
 ok(/onDone\(false\)/.test(ts) && !/trailV3|rpg\.|C\.answer|answer:/.test(ts), 'trail: the search never touches the answer or the engine (the clue is the same either way)')
+const bv = src('components/activity/BoardV3.jsx'), rd = src('components/activity/RouteDraw.jsx')
+ok(/if \(!drawn\) \{ setRoute\(true\); return \}/.test(bv) && /onDone=\{\(\) => send\(true\)\}/.test(bv) && /onClick=\{\(\) => send\(\)\}/.test(bv), 'board: sending opens the route, then the same mission start whether drawn or skipped')
+ok(!/boardV3|rpg\.|odds|reward/.test(rd), 'board: the route never changes the mission (board.js decides everything)')
 console.log(`${n - fails}/${n} activity play checks passed`)
 process.exit(fails ? 1 : 0)
