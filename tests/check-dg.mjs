@@ -46,18 +46,40 @@ const guard = new Set(JSON.parse(read('tests/dg-name-guard.json'))), leaks = new
 const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d))) { const p = path.join(d, f), st = fs.statSync(path.join(root, p)); if (st.isDirectory()) walk(p); else if (/\.(jsx?|mjs|css|json|html|md|sql)$/.test(f)) for (const w of read(p).toLowerCase().match(/[a-z]{5,}/g) || []) if (guard.has(crypto.createHash('sha256').update(w).digest('hex').slice(0, 16))) leaks.add(p) } }
 for (const d of ['src', 'supabase', 'public', 'docs']) if (fs.existsSync(path.join(root, d))) walk(d)
 ok(guard.size > 500 && leaks.size === 0, `no Digimon/cast names in public files ${[...leaks].join(', ')}`)
-const ui = read('src/components/DigitalGate.jsx') + read('src/lib/dg/load.js') + read('src/lib/dg/assemble.js')
-ok(/sandbox="allow-scripts"/.test(ui) && !/allow-same-origin/.test(ui), 'the game frame cannot reach this app (scripts only, own origin)')
-ok(/e\.source !== frame\.current\?\.contentWindow/.test(ui) && /e\.data\.key !== SAVE_KEY/.test(ui) && /if \(demo \|\|/.test(ui), 'only our frame, only the V42 save key, never in demo')
-ok(!/\b(fiat|gold|rpg\.|addFiat|addGold)\b/i.test(ui.replace(/no FIAT\/GOLD either way/, '')), 'no link to the main economy (owner: no rewards either way)')
+const ui = ['src/components/dg/DigitalGate.jsx', 'src/components/dg/BookTab.jsx', 'src/components/dg/DevicesTab.jsx', 'src/components/dg/AcomTab.jsx', 'src/lib/dg/load.js', 'src/lib/dg/book.js', 'src/lib/dg/acom.js'].map(read).join('\n')
+ok(!/\b(fiat|gold|rpg\.|addFiat|addGold)\b/i.test(ui.replace(/className="[^"]*"|'gold'|dg-btn gold|\bgold\b(?=[^\n]*className)/g, '')), 'no link to the main economy (owner: no rewards either way)')
+ok(!/device_verified['"]?\s*[,)]/.test(read('src/lib/dg/load.js')) && !/p_source/.test(read('src/lib/dg/load.js')), 'the page never claims a life came from a device')
+ok(!fs.existsSync(path.join(root, 'src/components/DigitalGate.jsx')) && !/assemble|srcDoc|iframe/.test(['dg/DigitalGate', 'dg/BookTab', 'dg/DevicesTab', 'dg/AcomTab'].map((f) => read(`src/components/${f}.jsx`)).join('')), 'V42 game screen removed (owner 21 Dec 2026: collection first, game later)')
+
+// ACom link = ACom Wiki / DMComm transports, the player's own WiFiCom app id
+const ac = read('src/lib/dg/acom.js')
+ok(/BAUD = 9600/.test(ac) && /baudRate: BAUD/.test(ac) && /code \+ '\\n'/.test(ac), 'USB: Web Serial 9600, one command per line')
+ok(/6e400001-b5a3-f393-e0a9-e50e24dcca9e/.test(ac) && /chunk: 20/.test(ac) && /REPEAT_MS = 4000/.test(ac), 'BTCom: BLE UART, 20-byte chunks, 4 s repeat')
+ok(/send_digirom/.test(ac) && /last_output/.test(ac) && !/1790395819498816/.test(ac + ui) && /appUuid/.test(ac), "WiFiCom: player's own application id (never ACom Wiki's)")
+const { cleanCode, looksLikeCode } = await import('../src/lib/dg/acom.js')
+ok(cleanCode(' v1-0000 ') === 'V1-0000' && looksLikeCode('C1-47444C43-47444C43') && !looksLikeCode('hello'), 'custom codes are tidied, not rewritten')
+
+// book logic on a stand-in tree (no real names)
+const B = await import('../src/lib/dg/book.js')
+const atlas = { groups: { 'x::A': { model: 'x', version: 'A', label: 'A', keys: ['x:1', 'x:2', 'x:3', 'x:4'], edges: [['x:1', 'x:2'], ['x:2', 'x:3'], ['x:2', 'x:4']], fusion: [] } } }
+const ents = [1, 2, 3, 4].map((i) => ({ key: `x:${i}`, name: `F${i}`, version: 'A', stage: ['I', 'II', 'III', 'III'][i - 1], art: [`x/${i}`], conditions: i === 4 ? [{ scope: 'A', thresholds: ['ชนะ 5'] }] : [] }))
+const I = B.indexBook(atlas, ents, ents.map((e) => ({ asset_id: e.art[0], sha256: 's' + e.key })))
+const g = I.byModel.x[0], L = B.layout(g, I.byKey)
+ok(JSON.stringify(L.cols) === '[["x:1"],["x:2"],["x:3","x:4"]]' && I.art('x:3') === 'sx:3', 'tree columns follow the evolution edges')
+ok(JSON.stringify(B.route(g, 'x:1', 'x:4')) === '["x:1","x:2","x:4"]' && B.route(g, 'x:3', 'x:1') === null, 'planning route along the tree')
+const lives = [{ id: 'a', started_at: '2026-12-01', events: [{ id: 1, kind: 'form', source: 'manual', data: { key: 'x:1', at: '2026-12-01' } }, { id: 2, kind: 'form', source: 'manual', data: { key: 'x:2', at: '2026-12-03' } }] },
+  { id: 'b', started_at: '2026-12-05', events: [{ id: 3, kind: 'form', source: 'device_verified', data: { key: 'x:1', at: '2026-12-05' } }] }]
+const own = B.ownedOf(lives)
+ok(own['x:1'].n === 2 && own['x:1'].first === '2026-12-01' && own['x:1'].verified && !own['x:2'].verified && !own['x:3'], 'owned forms count lives, first date and device proof')
+ok(B.condText(I.byKey['x:4'])[0] === 'ชนะ 5' && B.progress(g, own).got === 2, 'conditions and progress')
 
 // 3. the SQL: owner-only functions, no direct access, the page cannot claim device data
-const sql = read('supabase/digital-gate/001_dg_game.sql')
+const sql = read('supabase/digital-gate/001_dg_game.sql') + '\n' + read('supabase/digital-gate/002_collection.sql')
 const fns = [...sql.matchAll(/create or replace function public\.(dg_\w+)\(/g)].map((m) => m[1])
 ok(fns.length >= 10 && fns.filter((f) => f !== 'dg_is_owner').every((f) => new RegExp(`function public\\.${f}\\([\\s\\S]*?if not public\\.dg_is_owner\\(\\) then raise`).test(sql)), 'every dg_* function checks the owner first')
 ok(/revoke all on schema dg_game from public, anon, authenticated/.test(sql) && (sql.match(/enable row level security/g) || []).length >= 8, 'schema closed, RLS on every table')
 ok(/security definer set search_path = ''/.test(sql) && !/search_path = public/.test(sql), 'definer functions pin an empty search_path')
-ok(/if p_source not in \('demo', 'simulated', 'manual'\) then raise/.test(sql), 'the page can never write device_verified')
+ok(/drop function if exists public\.dg_life_start/.test(sql) && /values \(uid, 'manual', mdl/.test(sql) && !/dg_life_begin[\s\S]*?p_source/.test(sql.slice(sql.indexOf('dg_life_begin'))), 'lives from the page are always manual; simulated lives are gone')
 ok(/primary key \(user_id, enemy_id, day\)/.test(sql) && /request_id uuid not null unique/.test(sql), 'one receipt per player, enemy and Bangkok day; each request runs once')
 ok(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.test(sql), 'no account id in the public SQL')
 console.log(`${n - fails}/${n} Digital Gate checks passed`)

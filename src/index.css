@@ -868,3 +868,96 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .dg-tile-ring::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; border: 2px dashed #fcd34d; }
 @keyframes dgSpin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .dg-tile-ring { animation: none } }
+/* ---- Digital Gate collection + ACom (round 2, 21 Dec 2026) ---- */
+.dg-tabs { display: flex; gap: 4px; overflow-x: auto; }
+.dg-tab { font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 1.5px solid #6b4f1d; background: #221a10; color: #e9d9b6; white-space: nowrap; }
+.dg-tab.on { background: #fcd34d; color: #3b2a12; border-color: #fcd34d; }
+.dg-linked { font-size: 11px; font-weight: 800; color: #86efac; }
+.dg-body { flex: 1; overflow: auto; padding: 10px 12px 24px; }
+.dg-body h4 { margin: 10px 0 4px; font-size: 12px; color: #fcd34d; letter-spacing: .02em; }
+.dg-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.dg-row.dg-scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.dg-chip.sm { font-size: 11px; padding: 3px 8px; white-space: nowrap; }
+.dg-chip { white-space: nowrap; }
+.dg-chip.mine { border-color: #fcd34d; }
+.dg-sum { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 8px; font-size: 13px; }
+.dg-sum b { font-size: 15px; color: #fde68a; }
+.dg-muted { color: #a8977a; font-size: 12px; }
+.dg-ok { color: #86efac; font-size: 12px; }
+.dg-msg { font-size: 12px; color: #fde68a; background: #2d2215; border: 1px solid #6b4f1d; border-radius: 8px; padding: 6px 10px; }
+.dg-goal { font-size: 12px; background: #3b2a12; border: 1px solid #fcd34d; border-radius: 999px; padding: 2px 4px 2px 10px; color: #fde68a; }
+.dg-goal button { margin-left: 6px; color: #fca5a5; font-weight: 900; }
+.dg-sprite { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 10px; background: radial-gradient(circle, #33452f 0, #1b2418 75%); }
+.dg-sprite img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.dg-sprite i { color: #6b7d68; font-style: normal; font-weight: 900; }
+.dg-sprite.dim img { filter: grayscale(1) brightness(.55); opacity: .45; }
+.dg-tree { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 12px; align-items: flex-start; }
+.dg-col { display: flex; flex-direction: column; gap: 6px; min-width: 78px; }
+.dg-node { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 4px; border-radius: 12px; border: 1.5px solid #3a2e1c; background: #1a140c; color: #a8977a; }
+.dg-node small { font-size: 10px; line-height: 1.15; text-align: center; max-width: 76px; }
+.dg-node.own { border-color: #b8862b; background: #2a1f12; color: #fde68a; }
+.dg-node.now { box-shadow: 0 0 0 2px #86efac; }
+.dg-node.path { outline: 2px dashed #67e8f9; outline-offset: 2px; }
+.dg-sheet { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+.dg-sheet-in { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: #1a140c; border: 2px solid #b8862b; border-bottom: 0; border-radius: 16px 16px 0 0; padding: 12px 14px 20px; color: #f3e8d0; }
+@media (min-width: 768px) { .dg-sheet { align-items: center } .dg-sheet-in { border-radius: 16px; border-bottom: 2px solid #b8862b } }
+.dg-sheet-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.dg-sheet-head > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.dg-sheet-head b { font-size: 16px; color: #fde68a; }
+.dg-sheet-head > b { flex: 1; }
+.dg-sheet-head small { font-size: 12px; }
+.dg-minis { display: flex; gap: 6px; flex-wrap: wrap; }
+.dg-minis button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; border: 1px solid #3a2e1c; background: #221a10; color: #d6c7a6; min-width: 64px; }
+.dg-minis button.own { border-color: #b8862b; }
+.dg-minis small { font-size: 10px; max-width: 80px; text-align: center; }
+.dg-minis.big button { min-width: 84px; }
+.dg-cond { margin: 0; padding-left: 18px; font-size: 13px; }
+.dg-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.dg-btn { font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 10px; border: 1.5px solid #6b4f1d; background: #2d2215; color: #fde68a; }
+.dg-btn.gold { background: linear-gradient(#fcd34d, #f59e0b); color: #3b2a12; border-color: #fcd34d; }
+.dg-btn.sm { font-size: 11px; padding: 4px 8px; }
+.dg-btn.big { width: 100%; padding: 12px; font-size: 15px; margin: 6px 0; }
+.dg-btn:disabled { opacity: .45; }
+.dg-empty { display: grid; gap: 4px; text-align: center; padding: 24px 12px; border: 1.5px dashed #6b4f1d; border-radius: 14px; margin: 10px 0; }
+.dg-empty b { color: #fde68a; }
+.dg-empty span { font-size: 13px; color: #a8977a; }
+.dg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.dg-card { display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px; border-radius: 14px; border: 1.5px solid #6b4f1d; background: #221a10; color: #f3e8d0; }
+.dg-card > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dg-card b { color: #fde68a; }
+.dg-card small { font-size: 12px; }
+.dg-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #d6c7a6; margin: 8px 0; }
+.dg-field input, .dg-field select, .dg-field-row input, .dg-search { background: #0f0b06; color: #f3e8d0; border: 1.5px solid #6b4f1d; border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.dg-field-row { display: flex; gap: 6px; margin: 8px 0; }
+.dg-field-row input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
+.dg-search { width: 100%; margin: 6px 0; }
+.dg-life { border: 1.5px solid #b8862b; border-radius: 14px; padding: 10px; margin: 8px 0; background: #1f170d; }
+.dg-life.ended { border-color: #3a2e1c; opacity: .85; }
+.dg-life-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.dg-life-head b { color: #fde68a; }
+.dg-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.dg-steps li { display: flex; gap: 6px; align-items: center; background: #2a1f12; border-radius: 10px; padding: 4px 8px 4px 4px; }
+.dg-steps li span { display: flex; flex-direction: column; font-size: 12px; }
+.dg-steps li + li::before { content: '→'; color: #b8862b; margin-right: 2px; }
+.dg-x { color: #fca5a5; font-weight: 900; margin-left: 4px; }
+.dg-panel { border: 1.5px solid #3a2e1c; border-radius: 14px; padding: 8px 10px; margin-bottom: 10px; background: #1a140c; }
+.dg-toggle { font-size: 12px; color: #d6c7a6; display: inline-flex; gap: 4px; align-items: center; }
+.dg-monitor { height: 180px; overflow: auto; background: #07090c; border: 1.5px solid #2b3a44; border-radius: 10px; padding: 6px 8px; font: 12px/1.45 ui-monospace, monospace; color: #c9f5ff; }
+.dg-line { display: flex; gap: 6px; }
+.dg-line i { color: #5b7380; font-style: normal; }
+.dg-line.out { color: #fde68a; } .dg-line.in { color: #86efac; } .dg-line.err { color: #fca5a5; } .dg-line.sys { color: #93a7b3; }
+.dg-line span { word-break: break-all; }
+.dg-cmd { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid #2a2014; }
+.dg-cmd > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dg-cmd b { font-size: 13px; color: #f3e8d0; }
+.dg-cmd code { font-size: 11px; color: #a8977a; word-break: break-all; }
+.dg-star { font-size: 18px; color: #4a3d28; }
+.dg-star.on { color: #fcd34d; }
+.dg-saved { display: inline-flex; border: 1px solid #6b4f1d; border-radius: 8px; overflow: hidden; }
+.dg-saved button { font: 11px ui-monospace, monospace; padding: 3px 6px; color: #fde68a; background: #221a10; }
+.dg-saved button + button { color: #fca5a5; border-left: 1px solid #6b4f1d; }
+.dg-digits { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; font-size: 12px; }
+.dg-digits span { display: flex; justify-content: space-between; gap: 6px; background: #221a10; border-radius: 8px; padding: 3px 8px; }
+.dg-digits code { color: #fde68a; }
+.dg-credits ol { padding-left: 18px; font-size: 12px; }
+.dg-credits p { font-size: 12px; }

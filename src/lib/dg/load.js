@@ -24,15 +24,15 @@ export async function isOwner() {
 }
 
 /** every pack the page needs, as text; onStep(done, total, label) for the progress bar */
-export async function loadPacks(onStep = () => {}) {
+export async function loadPacks(onStep = () => {}, names = PACKS) {
   const list = await rpc('dg_pack_list'), by = Object.fromEntries(list.map((p) => [p.name, p]))
-  const missing = PACKS.filter((n) => !by[n]); if (missing.length) throw new Error('dg: missing packs ' + missing.join(', '))
-  const out = {}, keys = PACKS.map((n) => `pack:${by[n].sha256}`), cached = await getMany(keys, files)
+  const missing = names.filter((n) => !by[n]); if (missing.length) throw new Error('dg: missing packs ' + missing.join(', '))
+  const out = {}, keys = names.map((n) => `pack:${by[n].sha256}`), cached = await getMany(keys, files)
   let done = 0
-  for (const [i, n] of PACKS.entries()) {
+  for (const [i, n] of names.entries()) {
     let t = cached[i]
     if (typeof t !== 'string') { t = await gunzip(b64bytes(await rpc('dg_pack', { p_name: n }))); await idbSet(keys[i], t, files) }
-    out[n] = t; onStep(++done, PACKS.length, 'ข้อมูล')
+    out[n] = t; onStep(++done, names.length, 'ข้อมูล')
   }
   return out
 }
@@ -78,3 +78,14 @@ export async function putSave(slot, rev) {
   }
 }
 export const pendingSave = () => idbGet(pendingKey, files)
+
+/* ---------- collection (dg_game.devices / lives / life_events), owner-only functions ---------- */
+export const uuid = () => crypto.randomUUID()
+export const models = () => rpc('dg_models')
+export const devices = () => rpc('dg_devices')
+export const saveDevice = (d) => rpc('dg_device_save', { p_id: d.id || null, p_model: d.model, p_version: d.version || null, p_nickname: d.nickname || null, p_color: d.color || null, p_note: d.note || null, p_archived: d.archived ?? null })
+export const lives = () => rpc('dg_lives')
+export const lifeBegin = (device, entry, at, note) => rpc('dg_life_begin', { p_request: uuid(), p_device: device, p_entry: entry, p_at: at || null, p_note: note || null })
+export const lifeAdd = (life, entry, at, note, kind = 'form') => rpc('dg_life_add', { p_request: uuid(), p_life: life, p_kind: kind, p_entry: entry || null, p_at: at || null, p_note: note || null })
+export const lifeEnd = (life, kind, at) => rpc('dg_life_end', { p_life: life, p_kind: kind, p_at: at || null })
+export const eventRemove = (id) => rpc('dg_event_remove', { p_event: id })
