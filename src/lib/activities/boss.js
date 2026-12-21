@@ -9,6 +9,8 @@ import { I, shuffle, clamp, round1 } from './core'
 import { value, contentRank } from './progress'
 
 export const HP = 100, BREAK = 6, AP = 3
+/** the parry fight (parry.js) adds up to +15% damage before the gear cap; skipping it (sk 0) is today's rules */
+export const SKILL_BONUS = 0.15
 export const MEMBERS = { knight: 'ฮีโร่', mage: 'จอมเวท', ranger: 'นักธนู', healer: 'นักบวช' }
 export const MEMBER_SPRITE = { knight: 'hero', mage: 'mage', ranger: 'ranger', healer: 'healer' }
 export const ACTIONS = {
@@ -124,7 +126,7 @@ export const mpOf = (gear, st) => Math.max(2, gear.mp - (st.mpPen || 0))
  * resolve one raid day: d = day index of the month, list = ordered action ids, base = frozen base, gear = gear snapshot,
  * mastery = boss mastery rank for this profile (0..3). Returns { st, out } where out is a step-by-step breakdown.
  */
-export function raid(run, st0, d, list, base, gear, mastery = 0) {
+export function raid(run, st0, d, list, base, gear, mastery = 0, sk = 0) {
   const st = { ...st0, days: [...st0.days] }, phase = phaseOf(st.hp), stance = stanceOf(run, d, phase), prof = run.profile
   const steps = []
   let mark = false, armorBroken = false, interrupt = false, cleave = false, smash = false, defend = false, heal = false, focusAt = -1
@@ -164,7 +166,8 @@ export function raid(run, st0, d, list, base, gear, mastery = 0) {
   const fatMult = Math.max(0, 1 - gear.armor * fatEff)
   const exposed = st.brk + gain >= BREAK - 1e-9
   const chargeMult = st.charge || 1
-  let dmg = base * rawSum * poisonMult * sm * phantom * fatMult * (exposed ? 1.3 : 1) * chargeMult * gear.weapon
+  const skMult = 1 + SKILL_BONUS * clamp(+sk || 0, 0, 1)
+  let dmg = base * rawSum * poisonMult * sm * phantom * fatMult * (exposed ? 1.3 : 1) * chargeMult * gear.weapon * skMult
   dmg = round1(Math.min(gear.cap, dmg))
   const before = st.hp
   st.hp = Math.max(0, round1(st.hp - dmg))
@@ -188,7 +191,7 @@ export function raid(run, st0, d, list, base, gear, mastery = 0) {
   st.lastDmg = list.filter((a) => ACTIONS[a].raw > 0)
   if (interrupt && (stance === 'charge' || stance === 'recover')) st.interrupts++
   st.bestDmg = Math.max(st.bestDmg, dmg); st.raids++
-  const out = { d, phase, stance, list, steps, rawSum: round1(rawSum * 100) / 100, sm: round1(sm * 100) / 100, fatMult: round1(fatMult * 100) / 100, exposed, chargeMult, poisonMult, phantom, weapon: gear.weapon, base, dmg, before, hp: st.hp, regen, fatigue: st.fatigue, brk: st.brk, gain: round1(gain * 10) / 10 }
+  const out = { sk: clamp(+sk || 0, 0, 1), skMult: Math.round(skMult * 100) / 100, d, phase, stance, list, steps, rawSum: round1(rawSum * 100) / 100, sm: round1(sm * 100) / 100, fatMult: round1(fatMult * 100) / 100, exposed, chargeMult, poisonMult, phantom, weapon: gear.weapon, base, dmg, before, hp: st.hp, regen, fatigue: st.fatigue, brk: st.brk, gain: round1(gain * 10) / 10 }
   st.days.push(out)
   return { st, out }
 }
@@ -201,7 +204,7 @@ export function state(run, actions = [], today = 0, mastery = 0) {
   const by = new Map(actions.map((a) => [a.d, a]))
   for (let d = 0; d <= today && st.hp > 0; d++) {
     const a = by.get(d)
-    if (a) st = raid(run, st, d, a.list, a.base, gearOf(a.tr), a.mr ?? mastery).st
+    if (a) st = raid(run, st, d, a.list, a.base, gearOf(a.tr), a.mr ?? mastery, a.sk || 0).st
     else if (d < today) st = restDay(st)
   }
   return st

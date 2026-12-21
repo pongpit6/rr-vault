@@ -19,6 +19,7 @@ import { sfx } from '../../lib/sfx'
 import { shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { strike, hurt, faint, revive, lunge, cast } from '../../lib/anim'
+import ParryFight from './ParryFight'
 
 const ORDER = BV.ACTION_IDS // 1..9,0
 const KEY = (i) => `Digit${(i + 1) % 10}`
@@ -50,9 +51,13 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
 
   const add = (a) => { if (!live || doneToday || cleared || anim) return; if (q.includes(a)) { sfx('close'); setQ(q.filter((x) => x !== a)); return } const nq = [...q, a]; if (!BV.queueWhy(nq, gear, st)) { sfx('place'); setQ(nq) } else sfx('error') }
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= q.length) return; const nq = [...q]; [nq[i], nq[j]] = [nq[j], nq[i]]; setQ(nq) }
-  const go = () => {
+  // the day's raid opens with the parry fight (ParryFight.jsx); its share of parries adds damage, skipping adds none
+  const [fight, setFight] = useState(false)
+  const go = () => { if (!q.length || why || fight || anim) return; sfx('open'); setFight(true) }
+  const land = (sk = 0) => {
+    setFight(false)
     if (!q.length || why) return
-    const r = rpg.bossV3Raid(q); if (!r) return
+    const r = rpg.bossV3Raid(q, sk); if (!r) return
     setQ([]); timers.current.forEach(clearTimeout); timers.current = []
     const per = dur('spell', pref)
     if (!per) { setRes(r); return }
@@ -183,11 +188,11 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>บอส HP 100 สะสมทั้งเดือน ตีได้วันละครั้ง ครั้งละไม่เกิน 3 ท่า (สมาชิกคนละไม่เกิน 2)</li><li>ป้ายเหนือบอสบอกท่าทีวันนี้ตามจริงเสมอ: ตั้งการ์ด→ทุบเกราะ · คลั่ง→ตั้งรับ · ชาร์จ→ขัดจังหวะ · ลูกน้อง→ฟาดกวาด</li><li>ติดเป้า/ทุบเกราะก่อน แล้วตามด้วยท่าดาเมจ = คอมโบ · Break ครบ 6 ดาเมจวันนั้น ×1.3</li><li>ความล้าลดดาเมจ ลดได้ด้วยตั้งรับ/รักษา และลดเองวันละ 1 เมื่อไม่ได้ตี</li><li>หลักชัย 25/50/75/100% จ่ายตั๋วทันทีครั้งเดียว</li></ol></div>
   return (
     <ActivityShell id="boss" title={title} status={`${P.th} · เฟส ${ph}`} onClose={onClose} bg={bt} hud={hud} keys={keys}
-      onCancel={() => { if (anim) { skip(); return true } if (q.length) { setQ([]); return true } return false }}
+      onCancel={() => { if (fight) { setFight(false); return true } if (anim) { skip(); return true } if (q.length) { setQ([]); return true } return false }}
       shortcuts={[['1–9, 0', 'เพิ่มท่าตามเลข'], ['Delete', 'ลบท่าสุดท้าย'], ['Enter', 'เริ่ม Raid'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={res && <ResultSheet outcome={res.st.hp <= 0 ? 'win' : 'partial'} medal={res.st.hp <= 0 ? 'gold' : null} title={res.st.hp <= 0 ? `ปราบ${boss?.name || 'บอส'}สำเร็จ!` : `ตีบอสไป ${res.out.dmg}`}
-        why={[`ท่าที ${BV.STANCE[res.out.stance].th} · ท่า ${res.out.list.map((a) => BV.ACTIONS[a].th).join(' → ')}`, `ดาเมจ ${res.out.dmg} (ท่ารวม ${res.out.rawSum} × บอส ${res.out.sm}${res.out.exposed ? ' × Break 1.3' : ''}) · HP ${res.out.before} → ${res.st.hp}${res.out.regen ? ` (+${res.out.regen} ฟื้น)` : ''}`, `ล้า ${res.st.fatigue}/3 · Break ${res.st.brk}/6${res.st.charge ? ` · พรุ่งนี้ชาร์จ ×${res.st.charge}` : ''}`]}
+      overlay={fight ? <ParryFight month={month} d={d} phase={ph} stance={stance} boss={boss} onDone={land} /> : res && <ResultSheet outcome={res.st.hp <= 0 ? 'win' : 'partial'} medal={res.st.hp <= 0 ? 'gold' : null} title={res.st.hp <= 0 ? `ปราบ${boss?.name || 'บอส'}สำเร็จ!` : `ตีบอสไป ${res.out.dmg}`}
+        why={[`ท่าที ${BV.STANCE[res.out.stance].th} · ท่า ${res.out.list.map((a) => BV.ACTIONS[a].th).join(' → ')}`, ...(res.out.sk ? [`🛡️ ปัดท่าบอส ${Math.round(res.out.sk * 100)}% · ดาเมจ ×${res.out.skMult}`] : []), `ดาเมจ ${res.out.dmg} (ท่ารวม ${res.out.rawSum} × บอส ${res.out.sm}${res.out.exposed ? ' × Break 1.3' : ''}) · HP ${res.out.before} → ${res.st.hp}${res.out.regen ? ` (+${res.out.regen} ฟื้น)` : ''}`, `ล้า ${res.st.fatigue}/3 · Break ${res.st.brk}/6${res.st.charge ? ` · พรุ่งนี้ชาร์จ ×${res.st.charge}` : ''}`]}
         reward={res.due.length ? [`🏁 หลักชัย ${res.due.map((m) => `${m.at}%`).join(' ')}`, `🎟️ ตั๋ว +${res.added}`, ...(res.mats ? [`📦 วัสดุ +${res.mats}`] : [])] : ['ยังไม่ถึงหลักชัยถัดไป']}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'bs-ok' }]} />} />)
 }

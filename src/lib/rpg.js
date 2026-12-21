@@ -2171,14 +2171,15 @@ export function useRpg() {
     const carried = f.legacyBoss?.month === month ? f.legacyBoss.paid || [] : []
     bsSave(f, { run, month, actions: [], paid: [...carried], id: `boss_${month}` }); sfx('click'); return run
   }
-  const bossV3Raid = (list) => {
+  const bossV3Raid = (list, sk0 = 0) => {
     const f = F(), bs = BS(f), month = bsMonth(); if (!bs || bs.month !== month || !Array.isArray(list) || !list.length) return null
     const d = bsDay(); if (bs.actions.some((a) => a.d === d)) return null
     const prog = actProg(ACT(f), 'boss'), mr = contentRankOf(prog.masteryByContent?.[bs.run.profile] || 0)
     const st = BV.state(bs.run, bs.actions, d, mr); if (st.hp <= 0) return null
     const gear = BV.gearOf(prog.tracks); if (BV.queueWhy(list, gear, st)) return null
-    const base = BV.baseOf(rpg.power, bs.run.bossPower, BV.floorOf(bs.run)), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr }
-    const { st: nst, out } = BV.raid(bs.run, st, d, list, base, gear, mr)
+    const sk = Math.round(Math.max(0, Math.min(1, +sk0 || 0)) * 100) / 100 // the parry fight's share (parry.js); 0 = skipped
+    const base = BV.baseOf(rpg.power, bs.run.bossPower, BV.floorOf(bs.run)), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr, ...(sk ? { sk } : {}) }
+    const { st: nst, out } = BV.raid(bs.run, st, d, list, base, gear, mr, sk)
     const due = BV.dueOf(nst, bs.paid), extra = {}
     let added = 0, mats = 0, k = null
     if (due.length) {

@@ -168,3 +168,10 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Craft: a finished piece can be engraved: write a letter stroke by stroke (KanjiVG / Make Me a Hanzi / own jamo data) or type the word for its meaning (English / word lens).
 - `src/lib/langLens.js`, `src/components/LangLens.jsx`; `tests/check-lang-lens.mjs` (75) in CI.
 - Next rounds (one game at a time, each with its new play style): merchant prices spoken in the language, boss parry with words, trail clues, siege word targets, garden seed labels, fishing letter catch.
+
+## 59 · Monthly boss: the parry fight (21 Dec 2026)
+- Owner: every activity needs its own way to play ("มีเอกลักษณ์การเล่นของตัวเองจริง ๆ"), with the language lens. Crystal Duel untouched.
+- The planning stays (3 actions against the boss's stance). The raid now opens with a 15–25 s parry fight: the boss throws a seeded string of attacks from the left, the top or the right, each with a closing ring; parry with ← ↑ → (or the buttons) when the ring hits the gold band. Perfect ±120 ms = 1, good = 0.6, miss = 0. The rhythm follows the stance (rage fast, guard slow, charge ends with a double) and speeds up in phases 2–3. Every 3 parries in a row the party counter-attacks (presentation).
+- Language lens on: each attack carries a word or letter; the parry is picking its meaning (a real review; the word fight is 1.8× slower).
+- Effect: the share of parries `sk` (0..1) adds up to +15% damage before the gear cap (`SKILL_BONUS`), saved with the day so replays match. Skipping the fight (button) = sk 0 = the old rules, so nobody earns less than before; milestones and tickets are unchanged and the cap still keeps a clear at ≥7 days (sim unchanged at sk 0: mid 17 days, full 10, high min 7).
+- `src/lib/activities/parry.js`, `src/components/activity/ParryFight.jsx`; `tests/check-parry.mjs` (122) in CI; `tests/act-boss-ui.py` plays the fight with a timing bot (7/7 → ×1.15) and the skip path.

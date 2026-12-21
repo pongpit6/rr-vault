@@ -739,3 +739,30 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .lens-panel .lq-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; color: #f3e8d0; font-size: 11px; }
 .lens-panel .lq-chip-mana { background: rgba(139,92,246,.25); border-color: rgba(167,139,250,.7); color: #ede9fe; }
 .lens-panel .rune-pad svg { max-width: 230px; border-radius: 8px; box-shadow: 0 0 18px rgba(196,181,253,.45); }
+
+/* ---- boss parry fight (21 Dec 2026): its own play style for the monthly boss ---- */
+.parry-fight { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 42%, #3a1650 0%, #160a22 55%, #07040c 100%); color: #f3e8d0; animation: fadeIn .25s; user-select: none; touch-action: manipulation; }
+.parry-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 15px; }
+.parry-top b { flex: 1; color: #fde047; text-shadow: 0 2px 0 #000; font-size: 18px; }
+.parry-fight .lq-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; font-size: 12px; }
+.parry-fight .lq-chip-gold { background: rgba(245,158,11,.2); border-color: rgba(251,191,36,.7); color: #fde68a; }
+.parry-skip { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: #2a2038; border: 1px solid #6b5a8a; color: #c4b5d9; }
+.parry-arena { position: relative; flex: 1; min-height: 200px; }
+.parry-boss { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); filter: drop-shadow(0 0 18px rgba(239,68,68,.35)); transition: filter .12s; }
+.parry-boss.winding { filter: drop-shadow(0 0 26px rgba(239,68,68,.95)) brightness(1.25); }
+.parry-tell { position: absolute; width: 120px; height: 120px; transform: translate(-50%,-50%); display: grid; place-items: center; pointer-events: none; }
+.parry-tell.dir-R { transform: translate(50%,-50%); }
+.parry-ring { position: absolute; left: 50%; top: 50%; width: 110px; height: 110px; border-radius: 999px; border: 4px solid #f87171; box-shadow: 0 0 18px #ef4444; }
+.parry-band { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%,-50%); border-radius: 999px; border: 5px solid #fbbf24; box-shadow: 0 0 16px rgba(251,191,36,.9), inset 0 0 12px rgba(251,191,36,.6); }
+.parry-glyph { position: relative; font-size: 30px; font-weight: 900; color: #fff; text-shadow: 0 0 12px #f87171, 0 2px 0 #000; white-space: nowrap; }
+.parry-pop { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-size: 30px; font-weight: 900; color: #fde047; text-shadow: 0 3px 0 #7c2d12, 0 0 16px rgba(253,224,71,.8); animation: jrItem .35s cubic-bezier(.2,1.6,.4,1) both; white-space: nowrap; }
+.parry-pop.bad { color: #fecaca; text-shadow: 0 3px 0 #7f1d1d, 0 0 14px rgba(248,113,113,.9); font-size: 22px; }
+.parry-end { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: rgba(5,3,10,.55); animation: fadeIn .2s; }
+.parry-end b { font-size: 30px; color: #fde047; text-shadow: 0 3px 0 #7c2d12; } .parry-end span { font-size: 16px; color: #ddd6fe; }
+.parry-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 10px 4px; }
+.parry-key { min-height: 64px; border-radius: 14px; background: linear-gradient(180deg,#3b2a5c,#221934); border: 2px solid #7c5cc4; color: #fff; font-size: 30px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; box-shadow: 0 4px 0 #000; }
+.parry-key small { font-size: 11px; font-weight: 700; color: #c4b5d9; }
+.parry-key:active { translate: 0 3px; box-shadow: 0 1px 0 #000; filter: brightness(1.3); }
+.parry-keys.words .parry-key { font-size: 15px; padding: 4px 6px; }
+.parry-hint { text-align: center; font-size: 12px; color: #c4b5d9; padding: 0 10px 10px; }
+@media (prefers-reduced-motion: reduce) { .parry-pop, .parry-end { animation: none; } }
