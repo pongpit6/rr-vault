@@ -801,3 +801,13 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .haggle-price small { font-size: 14px; color: #fde68a; }
 .haggle-go { margin: 6px auto 4px; min-width: 200px; min-height: 56px; border-radius: 14px; font-size: 22px; font-weight: 900; color: #1c1009; background: linear-gradient(180deg,#fde047,#f59e0b); border: 2px solid #7c2d12; box-shadow: 0 4px 0 #7c2d12, 0 0 18px rgba(251,191,36,.5); }
 .haggle-go:active { translate: 0 3px; box-shadow: 0 1px 0 #7c2d12; }
+
+/* ---- garden tend by hand (21 Dec 2026) ---- */
+.garden-tend { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 55%, #1f4a26 0%, #0e2412 60%, #050c06 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
+.tend-plot { position: relative; flex: 1; margin: 6px 12px; border-radius: 18px; min-height: 200px; overflow: hidden; background: radial-gradient(ellipse at 50% 90%, #6b4423 0%, #3d2614 45%, transparent 46%), radial-gradient(circle at 50% 45%, #2f7a3a 0%, #1f5a2a 40%, transparent 70%); }
+.tend-plant { position: absolute; left: 50%; top: 18%; width: 46%; height: 62%; transform: translateX(-50%); border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 35% 30%, #86efac, #22c55e 45%, #166534 80%); box-shadow: 0 0 30px rgba(34,197,94,.4); }
+.tend-bug { position: absolute; transform: translate(-50%,-50%); font-size: 30px; line-height: 1; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 2px 0 #000); }
+.tend-bug b { font-size: 15px; font-weight: 900; color: #fff; background: rgba(0,0,0,.6); border-radius: 6px; padding: 0 5px; margin-top: 2px; white-space: nowrap; }
+.tend-soil { position: absolute; left: 50%; bottom: 10%; width: 70px; height: 70%; transform: translateX(-50%); border: 3px solid #000; border-radius: 10px; background: #3d2614; overflow: hidden; }
+.tend-band { position: absolute; left: 0; right: 0; background: rgba(125,211,252,.35); border-top: 2px solid #7dd3fc; border-bottom: 2px solid #7dd3fc; }
+.tend-water { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #7dd3fc, #0284c7); opacity: .85; }
