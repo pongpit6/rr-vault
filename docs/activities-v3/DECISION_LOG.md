@@ -190,3 +190,7 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 ## 62 · Arena duel: strike the opening (21 Dec 2026)
 - The mind game stays (read the tell, pick a move). An attack is then struck through the opponent's guard: a shield wheel turns around them with one gold gap; strike (button / Space) when the gap passes under your blade's glint. A clean opening adds +1 to an attack that lands (`OPENING_BONUS`); missing, guarding or skipping = the old rules. Saved per move (`sk`), so replays match. Lens on: the gap carries a word or letter and the strike is its meaning.
 - Tourney sim at sk none unchanged; `check-act-play.mjs` duel block; act-tourney-ui.py strikes with a bot (clean every time → won 7:0 damage).
+
+## 63 · Kingdom defense: the archers' volley (21 Dec 2026)
+- The planning stays (placement, builds, emergencies). The evening subwave opens with a volley: the attackers of the most threatened lane (highest raw threat before the evening's builds, `volleyLane`) charge the wall; tap each before it reaches the gate. 80% hits = a clean volley: that lane leaks 1 less (`VOLLEY_SAVE`, evening subwave only, so at most 3 a campaign). Less or skip = the old rules. Saved per day (`volley: true`), replays match. Lens on: attackers carry letters/words; the lookout calls one.
+- Siege solver unchanged without the volley; `check-act-play.mjs` siege block; act-siege-ui.py shoots with a bot (clean → the evening leak 8 → 7).

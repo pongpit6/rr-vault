@@ -225,10 +225,14 @@ export function laneResult(run, st, w, lane, g) {
   return { t: g.t, n: g.n, threat, def, red, leak, parts }
 }
 
+/** the archers' volley (SiegeVolley.jsx): a clean volley on the most threatened lane of the evening subwave stops 1 leak */
+export const VOLLEY_SAVE = 1
+/** the lane the volley defends: the highest raw threat (first on ties) */
+export function volleyLane(run, st) { const w = st.day * 2 + 1, wave = waveOf(run, w); let best = 0, top = -1; wave.forEach((g, l) => { const r = laneResult(run, st, w, l, g); const raw = r.threat - r.def; if (raw > top) { top = raw; best = l } }); return best }
 /** resolve subwave s (0|1) of st.day on a copy; returns the new state */
-function resolve(run, st, s) {
+function resolve(run, st, s, vol = null) {
   const w = st.day * 2 + s, wave = waveOf(run, w)
-  const lanes = wave.map((g, l) => laneResult(run, st, w, l, g))
+  const lanes = wave.map((g, l) => { const r = laneResult(run, st, w, l, g); return vol === l && s === 1 && r.leak > 0 ? { ...r, leak: r.leak - VOLLEY_SAVE, volley: VOLLEY_SAVE } : r })
   const lost = lanes.reduce((a, x) => a + x.leak, 0)
   const n = { ...st, town: Math.max(0, st.town - lost), subs: [...st.subs, { w, day: st.day, s, lanes, lost, town: Math.max(0, st.town - lost), place: { ...st.place }, walls: [...st.walls] }] }
   // consumed / carried effects
@@ -255,13 +259,14 @@ export function applyPlan(run, st, place, builds = []) {
   return { ...s, phase: 'mid' }
 }
 /** extra builds + emergencies, then subwave 2 */
-export function applyMid(run, st, builds = [], em = []) {
+export function applyMid(run, st, builds = [], em = [], volley = false) {
   if (st.phase !== 'mid') return null
+  const vl = volley ? volleyLane(run, st) : null // the lane shown before the evening's builds
   let s = { ...st }
   for (const x of builds) { if (buildWhy(run, s, x.b, x.lane)) return null; s = { ...s }; applyBuild(run, s, x.b, x.lane) }
   for (const e of em) { if (emergWhy(run, s, e)) return null; s = { ...s }; applyEmerg(run, s, e) }
-  s = resolve(run, s, 1)
-  s.log = [...st.log, { d: st.day, a: 'mid', builds, em }]
+  s = resolve(run, s, 1, vl)
+  s.log = [...st.log, { d: st.day, a: 'mid', builds, em, ...(volley ? { volley: true } : {}) }]
   return endDay(run, s)
 }
 /** a day that passed without play: default formation (or the day's plan), no builds, no emergency */
@@ -279,7 +284,7 @@ export function state(run, actions = [], today = 0) {
     if (d > today) break
     const mine = actions.filter((x) => x.d === d)
     for (const x of mine) {
-      const nx = x.a === 'plan' ? applyPlan(run, st, x.place, x.builds) : x.a === 'mid' ? applyMid(run, st, x.builds, x.em) : null
+      const nx = x.a === 'plan' ? applyPlan(run, st, x.place, x.builds) : x.a === 'mid' ? applyMid(run, st, x.builds, x.em, !!x.volley) : null
       if (nx) st = nx
     }
     if (d < today && !st.over && st.day === d) st = autoDay(run, st)

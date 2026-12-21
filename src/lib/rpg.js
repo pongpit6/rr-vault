@@ -2133,12 +2133,12 @@ export function useRpg() {
     const nx = SV.applyPlan(sg.run, st, place, builds); if (!nx) return null
     sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'plan', place: { ...place }, builds }] }); sfx('hit'); return nx
   }
-  const siegeV3Mid = (builds = [], em = []) => {
+  const siegeV3Mid = (builds = [], em = [], volley = false) => {
     const f = F(), sg = SG(f); if (!sg) return null
     const d = sgDay(sg); if (d >= SV.DAYS) return null
     const st = SV.state(sg.run, sg.actions, d); if (st.over || st.day !== d || st.phase !== 'mid') return null
-    const nx = SV.applyMid(sg.run, st, builds, em); if (!nx) return null
-    sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'mid', builds, em }] }); sfx('hit'); return nx
+    const nx = SV.applyMid(sg.run, st, builds, em, !!volley); if (!nx) return null // volley = a clean archers' volley (SiegeVolley.jsx)
+    sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'mid', builds, em, ...(volley ? { volley: true } : {}) }] }); sfx('hit'); return nx
   }
   const siegeV3Claim = () => {
     const f = F(), sg = SG(f); if (!sg) return null

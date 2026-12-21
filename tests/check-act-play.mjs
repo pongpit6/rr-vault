@@ -31,6 +31,21 @@ try {
   ok(JSON.stringify(c.npc) === JSON.stringify(TV.resolveTurn(run, m0, 'G', 'Q').npc), 'duel: a guard gets nothing from the opening')
   const acts = [{ k: 0, m: 'H' }, { k: 0, m: 'Q' }]
   ok(JSON.stringify(TV.state(run, acts, 0)) === JSON.stringify(TV.state(run, acts.map((x) => ({ ...x, sk: null })), 0)), 'duel: old saves (no sk) replay the same')
+  {
+  // kingdom defense: archers' volley
+  const V = await s.ssrLoadModule('/src/components/activity/SiegeVolley.jsx'), SV = await s.ssrLoadModule('/src/lib/activities/siege.js')
+  const ch = V.chargeOf('sg:1:0', 6); ok(ch.length === 6 && JSON.stringify(ch) === JSON.stringify(V.chargeOf('sg:1:0', 6)), 'siege: the charge is seeded')
+  ok(V.chargeOf('x', 1).length === 4 && V.chargeOf('x', 30).length === 10, 'siege: 4–10 attackers')
+  ok(ch.every((e) => e.x >= 12 && e.x <= 88 && e.ms >= 4000), 'siege: every attacker is on the field and gives time to shoot')
+  ok(V.cleanOf(4, 5) && !V.cleanOf(3, 5) && !V.cleanOf(0, 0), 'siege: 80% hits = clean')
+  const run = SV.newCampaign({ week: '2026-W52', diff: 'normal' }), place = { knight: 0, healer: 1, mage: 2, ranger: 3 }
+  const st1 = SV.applyPlan(run, SV.startState(run), place, []), a = SV.applyMid(run, st1, [], []), b = SV.applyMid(run, st1, [], [], true)
+  const lane = SV.volleyLane(run, st1), lostA = a.subs.at(-1).lost, lostB = b.subs.at(-1).lost
+  ok(lostB === Math.max(0, lostA - (a.subs.at(-1).lanes[lane].leak > 0 ? SV.VOLLEY_SAVE : 0)), `siege: a clean volley stops ${SV.VOLLEY_SAVE} leak on the threatened lane (${lostA} → ${lostB})`)
+  ok(b.subs.at(-1).lanes.every((x, l) => l === lane || x.leak === a.subs.at(-1).lanes[l].leak), 'siege: other lanes are untouched')
+  const acts = [{ d: 0, a: 'plan', place, builds: [] }, { d: 0, a: 'mid', builds: [], em: [] }]
+  ok(SV.state(run, acts, 0).town === a.town && SV.state(run, [acts[0], { ...acts[1], volley: true }], 0).town === b.town, 'siege: replays use the saved volley; old saves stay the same')
+  }
 } finally { await s.close() }
 const mb = src('components/activity/MerchantV3.jsx'), hr = src('components/activity/HaggleRead.jsx')
 ok(/if \(a === 'offer' && !read\) \{ setHaggle\(true\); return \}/.test(mb) && /doAct\('offer', p, true\)/.test(mb), 'merchant: an offer opens the haggle and sends the locked price')
@@ -43,5 +58,6 @@ ok(/onClick=\{\(\) => onDone\(\)\}/.test(gt) && !/gardenV3|rpg\./.test(gt), 'gar
 const tb = src('components/activity/TourneyV3.jsx')
 ok(/if \(\(TV\.MOVES\[sel\]\?\.dmg \|\| 0\) > 0\) \{ sfx\('open'\); setStrike/.test(tb) && /rpg\.tourneyV3Move\(sel, sk\)/.test(tb), 'duel: attacks open the strike, the result goes with the move')
 ok(/sk0 === 'perfect' \? 'perfect' : null/.test(src('lib/rpg.js')), 'duel: the store accepts only perfect or nothing')
+ok(/const \[volley, setVolley\] = useState\(null\)/.test(src('components/activity/SiegeV3.jsx')) && /rpg\.siegeV3Mid\(builds, \[\.\.\.reposFirst, \.\.\.rest\], vol\)/.test(src('components/activity/SiegeV3.jsx')), 'siege: the evening subwave opens the volley and sends its result')
 console.log(`${n - fails}/${n} activity play checks passed`)
 process.exit(fails ? 1 : 0)

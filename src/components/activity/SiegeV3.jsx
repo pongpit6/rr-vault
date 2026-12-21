@@ -22,6 +22,7 @@ import { sfx } from '../../lib/sfx'
 import { floatText, shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { strike, hurt, hop } from '../../lib/anim'
+import SiegeVolley from './SiegeVolley'
 
 const MEDAL_TH = { gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const TYPE_BG = { S: 'bg-slate-600', W: 'bg-lime-700', B: 'bg-stone-700', F: 'bg-sky-700', C: 'bg-violet-700', E: 'bg-rose-700' }
@@ -110,7 +111,9 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   }
   const skip = () => { if (anim) { timers.current.forEach(clearTimeout); setAnim(null) } }
   const start1 = () => { const r = rpg.siegeV3Plan(place, builds); if (r) { setBuilds([]); setSel(null); setTool(null); play(r.subs.at(-1)) } }
-  const start2 = () => { const reposFirst = em.filter((e) => e.id === 'reposition'), rest = em.filter((e) => e.id !== 'reposition'); const r = rpg.siegeV3Mid(builds, [...reposFirst, ...rest]); if (r) { setBuilds([]); setEm([]); setEmPick(null); setSel(null); setPlace({ ...(r.place || place) }); play(r.subs.at(-1)) } }
+  // the evening subwave opens with the archers' volley on the most threatened lane (SiegeVolley.jsx)
+  const [volley, setVolley] = useState(null)
+  const start2 = (vol = null) => { if (vol === null) { const vl = SV.volleyLane(run, st), g = SV.waveOf(run, st.day * 2 + 1)[vl]; setVolley({ lane: vl, n: g.n, t: g.t }); return } setVolley(null); const reposFirst = em.filter((e) => e.id === 'reposition'), rest = em.filter((e) => e.id !== 'reposition'); const r = rpg.siegeV3Mid(builds, [...reposFirst, ...rest], vol); if (r) { setBuilds([]); setEm([]); setEmPick(null); setSel(null); setPlace({ ...(r.place || place) }); play(r.subs.at(-1)) } }
   const claim = () => { const r = rpg.siegeV3Claim(); if (r) setRes(r) }
   const keys = {
     ...Object.fromEntries(SV.UNITS.map((u, i) => [`Digit${i + 1}`, () => (phase === 'plan' || emPick?.id === 'reposition') && setSel(sel === u ? null : u)])),
@@ -218,7 +221,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   const primary = phase === 'start' ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีศึกแบบเดิมค้างอยู่' : 'สัปดาห์นี้ป้องกันแล้ว'} onClick={start} kbd="Enter" testid="sg-start">🏰 เริ่มป้องกันเมือง</ActBtn>
     : anim ? <ActBtn size="lg" onClick={skip} kbd="Space" testid="sg-skip">ข้ามแอนิเมชัน</ActBtn>
     : phase === 'plan' ? <ActBtn primary size="lg" onClick={start1} kbd="Enter" testid="sg-go1">⚔️ เริ่มคลื่นที่ 1{pv ? ` (คาดเสีย ${pv.reduce((a, x) => a + x.leak, 0)})` : ''}</ActBtn>
-    : phase === 'mid' ? <ActBtn primary size="lg" onClick={start2} kbd="Enter" testid="sg-go2">⚔️ รับคลื่นที่ 2{pv ? ` (คาดเสีย ${pv.reduce((a, x) => a + x.leak, 0)})` : ''}</ActBtn>
+    : phase === 'mid' ? <ActBtn primary size="lg" onClick={() => start2()} kbd="Enter" testid="sg-go2">⚔️ รับคลื่นที่ 2{pv ? ` (คาดเสีย ${pv.reduce((a, x) => a + x.leak, 0)})` : ''}</ActBtn>
     : phase === 'over' ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="sg-claim">🏅 สรุปศึกและรับรางวัล</ActBtn> : null
   const tree = <UpgradeTree game="siege" prog={prog} week={wkp} activeRun={!!sg} onUpgrade={(t) => rpg.actUpgradeTrack('siege', t)} />
   const book = <div className="space-y-2" data-testid="sg-book"><b>ธงเมือง 12 ศึก (เหรียญดีที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{SV.CAMPAIGNS.map((c) => { const b = prog.best?.[c.id] || 0; return <div key={c.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{c.th}</b><span className="block">{['ยังไม่เคยเจอ', '🥉', '🥈', '🥇'][b]}</span><span className="block text-[13px]" data-testid={`sg-flags-${c.id}`}>{Object.entries(SV.FLAGS).map(([fk, F]) => <span key={fk} title={`${F.th}: ${F.how}`} style={{ opacity: prog.flags?.[c.id]?.includes(fk) ? 1 : 0.2 }}>{F.icon}</span>)}</span></div> })}</div>
@@ -230,7 +233,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
       onCancel={() => { if (anim) { skip(); return true } if (sel || tool || emPick) { setSel(null); setTool(null); setEmPick(null); return true } return false }}
       shortcuts={[['1–4', 'เลือกหน่วย'], ['ลูกศร', 'เลือกช่อง'], ['Enter', 'วาง / เริ่มคลื่น'], ['B', 'สิ่งก่อสร้าง'], ['E', 'ฉุกเฉิน'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ป้องกันเมืองสำเร็จ · ${MEDAL_TH[res.medal]}` : 'เมืองแตก'}
+      overlay={volley ? <SiegeVolley seed={`${sg?.id || run.week}:${st.day}`} lane={SV.LANES[volley.lane]} n={volley.n} mon={monOf(run, volley.t)} onDone={(clean) => start2(!!clean)} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ป้องกันเมืองสำเร็จ · ${MEDAL_TH[res.medal]}` : 'เมืองแตก'}
         why={[`🏰 เลือดเมือง ${res.st.town}/${res.st.max} (${Math.round((res.st.town / res.st.max) * 100)}%)`, `🌊 รับ ${res.st.subs.length}/6 คลื่น · เสียรวม ${res.st.subs.reduce((a, x) => a + x.lost, 0)}`, `ทอง ≥${Math.ceil(0.8 * res.st.max)} HP · เงิน ≥${Math.ceil(0.5 * res.st.max)} · ทองแดง เมืองยังอยู่`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.pending ? ` · ค้างรับ ${res.pending} (เข้าสัปดาห์หน้า)` : ''}`, `📦 วัสดุ +${res.mats}`, ...(res.flags || []).map((x) => `${SV.FLAGS[x].icon} ธงใหม่: ${SV.FLAGS[x].th}`)]}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'sg-ok' }]} />} />)
