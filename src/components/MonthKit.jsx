@@ -5,6 +5,7 @@ import { Swords, ScrollText } from './px'
 import { Sheet } from './ui'
 import { monthLabel } from '../lib/format'
 import { bkNow } from '../lib/bkkDate'
+import { Info } from './IconChips'
 
 const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300'
 
@@ -33,7 +34,7 @@ export function MonthBossCard({ rpg }) {
         </div>
       ) : (
         <>
-          <div className="text-sm mb-2.5">เลือกบอสของเดือนนี้ 1 ตัว ทุกตัวตั้งเป้าสูงกว่าเดือนก่อนแค่หนึ่งก้าว เลือกแล้วเปลี่ยนไม่ได้จนจบเดือน</div>
+          <div className="text-sm mb-2.5 font-semibold">เลือก 1 ตัว · ล็อกจนจบเดือน <Info label="บอสประจำเดือนคืออะไร" testid="mboss-how">เลือกบอสของเดือนนี้ 1 ตัว ทุกตัวตั้งเป้าสูงกว่าเดือนก่อนแค่หนึ่งก้าว เลือกแล้วเปลี่ยนไม่ได้จนจบเดือน</Info></div>
           <div className="grid sm:grid-cols-3 gap-2">
             {B.options.map((o) => (
               <button key={o.id} onClick={() => setPick(o.id)} className={`px-inner p-3 text-left ${pick === o.id ? 'ring-2 ring-rose-500 bg-rose-50' : 'hover:bg-slate-900/[.02]'}`} data-testid={`boss-opt-${o.id}`}>

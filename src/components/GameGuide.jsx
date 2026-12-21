@@ -1,7 +1,7 @@
 /* ตำราเกม: the in-app handbook. Open from Settings → เกม, the "?" in the game header, or a "?" on a card (deep link to a section).
  * Every number is read from the game's own constants, so a rebalance updates the book by itself; "ของคุณตอนนี้" boxes show the
  * player's live values. tests/check-guide.mjs checks that the numbers match the code. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
@@ -48,6 +48,7 @@ const NPC_NAME_TH = { guard: 'ทหารยาม', bard: 'นักกวี'
 import { V2_CAP, TRAIN, TRAIN_DAYS, TRAIN_PRICE, SCRIBE, EXPEDITION, EVENTS } from '../lib/services'
 import { PT_VALUE, PT_MAX, MATCH_CAP, STANCES, STANCE_RIGHT, STANCE_WRONG, RESEARCH_KILLS } from '../lib/combatStats'
 import { Emo, PxIcon } from './px'
+import { GameSkin } from './ui'
 
 const pct = (x, d = 1) => `${+(x * 100).toFixed(d)}%`
 const n = (x) => Number(x).toLocaleString()
@@ -346,6 +347,7 @@ export default function GameGuide() {
     const t = q.trim().toLowerCase(); if (!t) return null
     return GUIDE.flatMap((c) => c.sections.filter((s) => `${c.title} ${s.h} ${s.kw}`.toLowerCase().includes(t)).map((s) => ({ c, s })))
   }, [q])
+  const game = useContext(GameSkin) || (typeof document !== 'undefined' && document.body.classList.contains('lq-game')) // the guide lives at app level; it is game content
   if (!open) return null
   const C = GUIDE.find((x) => x.id === ch) || GUIDE[0]
   const ctx = { rpg }
@@ -353,7 +355,7 @@ export default function GameGuide() {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" data-testid="game-guide">
       <div className="absolute inset-0 bg-slate-900/25 backdrop-blur-sm anim-fade" onClick={close} />
-      <div className="ui-sheet relative w-full md:max-w-4xl h-[92dvh] md:h-[86vh] bg-white border border-slate-200 rounded-t-[28px] md:rounded-[28px] shadow-2xl flex flex-col overflow-hidden anim-sheet md:anim-pop">
+      <div className={`ui-sheet ${game ? 'lq' : ''} relative w-full md:max-w-4xl h-[92dvh] md:h-[86vh] bg-white border border-slate-200 rounded-t-[28px] md:rounded-[28px] shadow-2xl flex flex-col overflow-hidden anim-sheet md:anim-pop`}>
         <div className="flex items-center gap-2 px-4 pt-3 pb-2 border-b border-slate-100">
           <PxIcon name="BookOpen" size={22} /><h3 className="font-bold text-lg flex-1">ตำราเกม LifeQuest</h3>
           <button onClick={close} className="p-2 rounded-full hover:bg-slate-100" aria-label="ปิด" data-testid="guide-close"><X size={20} /></button>

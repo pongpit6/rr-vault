@@ -120,7 +120,7 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
         <button className="px-btn px-2 py-1 text-xs disabled:opacity-30" disabled={!left} onClick={auto} data-testid="stat-auto">ลงแต้มอัตโนมัติตามบทบาท</button>
         <button className="px-btn px-2 py-1 text-xs disabled:opacity-30" disabled={!canReset || !used} onClick={reset} data-testid="stat-reset">{canReset ? 'รีเซ็ตแต้มคนนี้ (ฟรีสัปดาห์ละครั้ง)' : 'รีเซ็ตแล้วสัปดาห์นี้'}</button>
       </div>
-      {party && <div className="text-[11px] text-slate-500 mt-2">รวมทั้งทีม: {STATS.map((k) => `${STAT_TH[k]} ${Math.round(party[k])}`).join(' · ')}</div>}
+      {party && <div className="flex flex-wrap items-center gap-1 text-[11px] mt-2" data-testid="party-stat-total"><span className="opacity-70">ทั้งทีม</span>{STATS.map((k) => <span key={k} className="lq-chip">{STAT_TH[k]} <b className="num">{Math.round(party[k])}</b></span>)}</div>}
     </section>
   )
 }

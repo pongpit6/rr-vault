@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { RUNE_KINDS, RUNE_OPEN, RUNE_RECARVE, socketsOf, runeNext, runeText, DRILL_V, SHADOW_TRAIN, SHADOW_TRAIN_ACTIVE, shadowCh, shadowTier, shadowNext, shadowActive, tierText, PET_TRAIN, petCh, petTier, FRONT_SLOTS, FRONT_PCT, frontFit, frontLine } from '../lib/drill'
 import { V2_CAP, withNpc } from '../lib/services'
+import { Help } from './IconChips'
 
 const ROMAN = ['', 'I', 'II', 'III']
 
@@ -39,7 +40,7 @@ export function ShadowTrainBox({ rpg, id }) {
   return (
     <div className="px-inner p-2 text-[12px] space-y-1 bg-violet-50/60" data-testid={`shadow-train-${id}`}>
       <div className="text-[11px] font-semibold">🥷 ฝึกเงา {t ? `ขั้น ${ROMAN[t]} · ${tierText(ch, t)}` : 'ยังไม่ได้ฝึก'}{t ? (active ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : <span className="text-slate-500"> · ต้องออกรบ (นับ {SHADOW_TRAIN_ACTIVE} ตัวแรกที่ฝึกแล้ว)</span>) : ''}</div>
-      <div className="text-[10px] text-slate-500">ขั้น I/II/III: {SHADOW_TRAIN.map((s, i) => `${s.fiat.toLocaleString()} FIAT + รบ ${s.fights.toLocaleString()} ครั้งตอนออกรบ (${tierText(ch, i + 1)})`).join(' · ')}</div>
+      <Help label="ค่าฝึกแต่ละขั้น" testid="shadow-train-how">ขั้น I/II/III: {SHADOW_TRAIN.map((s, i) => `${s.fiat.toLocaleString()} FIAT + รบ ${s.fights.toLocaleString()} ครั้งตอนออกรบ (${tierText(ch, i + 1)})`).join(' · ')}</Help>
       {n && <button className={`px-btn w-full justify-center !py-1 text-[12px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`shadow-train-up-${id}`}
         onClick={() => showToast(rpg.trainShadow(id) ? `ฝึกเงาขั้น ${ROMAN[n.tier]} แล้ว` : 'ยังฝึกไม่ได้')}>
         {need || `ฝึกขั้น ${ROMAN[n.tier]} · ${n.fiat.toLocaleString()} FIAT`} <span className="text-[10px] opacity-70">(รบแล้ว {n.have.toLocaleString()}/{n.fights.toLocaleString()})</span></button>}
@@ -55,7 +56,7 @@ export function PetTrainBox({ rpg }) {
   return (
     <div className="px-inner p-2 mt-2 text-[12px] space-y-1 bg-emerald-50/60" data-testid="pet-train">
       <div className="text-[11px] font-semibold">🐾 ฝึกสัตว์เลี้ยง {t ? `ขั้น ${ROMAN[t]} · ${tierText(ch, t)}` : 'ยังไม่ได้ฝึก'} <span className="font-normal text-slate-500">· นับตอนตัวนี้เดินตามปาร์ตี้</span></div>
-      <div className="text-[10px] text-slate-500">ขั้น I/II/III: {PET_TRAIN.map((p, i) => `${p.toLocaleString()} FIAT (${tierText(ch, i + 1)})`).join(' · ')}</div>
+      <Help label="ค่าฝึกแต่ละขั้น" testid="pet-train-how">ขั้น I/II/III: {PET_TRAIN.map((p, i) => `${p.toLocaleString()} FIAT (${tierText(ch, i + 1)})`).join(' · ')}</Help>
       {t < 3 && <button className={`px-btn w-full justify-center !py-1 text-[12px] ${rpg.fiat >= price ? 'ready' : ''}`} disabled={rpg.fiat < price} data-testid="pet-train-up"
         onClick={() => showToast(rpg.trainPet(id) ? `ฝึกขั้น ${ROMAN[t + 1]} แล้ว` : 'FIAT ไม่พอ')}>ฝึกขั้น {ROMAN[t + 1]} · {price.toLocaleString()} FIAT</button>}
     </div>

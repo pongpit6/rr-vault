@@ -17,7 +17,7 @@ import { HuntBattleCard } from './FarmKit'
 import { Actor } from './GameScene'
 import { Avatar } from './ui'
 import { PxIcon } from './px'
-import { motionOn } from '../lib/juice'
+import { motionOn, rewardPop } from '../lib/juice'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
 
@@ -117,7 +117,7 @@ function HubChest({ rpg, onAdd }) {
   const open = () => {
     if (!rpg.chestReady || opening) return
     setOpening(true); sfx('open')
-    setTimeout(() => { const r = rpg.openChest(); setRes(r); setOpening(false); sfx('coin'); fx.rays(box.current, { color: '#fde047', r: 220, life: 1500 }); fx.spark(box.current, { n: 34, colors: ['#fde047', '#22c55e', '#ffffff'], speed: 460 }); fx.sparkle(box.current, { n: 16, spread: 80 }) }, 700)
+    setTimeout(() => { const r = rpg.openChest(); setRes(r); setOpening(false); sfx('coin'); if (r) rewardPop({ title: r.rare ? 'หีบหายาก!' : 'เปิดหีบ!', items: [{ k: 'em_fiat', v: `+${r.gain}` }], sound: 'win' }); fx.rays(box.current, { color: '#fde047', r: 220, life: 1500 }); fx.spark(box.current, { n: 34, colors: ['#fde047', '#22c55e', '#ffffff'], speed: 460 }); fx.sparkle(box.current, { n: 16, spread: 80 }) }, 700)
   }
   return (
     <section className={`lq-chest ${ready ? 'ready' : ''}`} id="daily-chest" data-testid="hub-chest">

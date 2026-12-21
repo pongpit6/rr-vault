@@ -662,3 +662,38 @@ body.lq-game .ui-aside * { border-color: #3f3058; }
 }
 .lq-h2 { font-size: 15px; font-weight: 800; line-height: 1.2; }
 .lq .lq-h2 { color: #fde68a; text-shadow: 1px 1px 0 #000; }
+
+/* ---- theme ก round 2 (21 Dec 2026): chips, sheets, radar, bag, album, tab enter, reward pop-up ---- */
+html:has(body.lq-game) { background: #0d0a16; }
+.lq .lq-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; color: #f3e8d0; font-size: 11px; line-height: 18px; white-space: nowrap; }
+.lq .lq-chip-gold { background: rgba(245,158,11,.16); border-color: rgba(251,191,36,.6); color: #fde68a; }
+.lq .lq-chip-mana { background: rgba(139,92,246,.18); border-color: rgba(167,139,250,.6); color: #ddd6fe; }
+.lq.ui-sheet { background: linear-gradient(180deg, #241a36, #150f1f); border-color: #c9a24a; color: #f3e8d0; box-shadow: 0 0 0 1px #000, 0 0 40px rgba(124,58,237,.35), 0 20px 60px rgba(0,0,0,.6); }
+.lq.ui-sheet h3 { color: #fde68a; text-shadow: 0 2px 0 #000; }
+.lq.ui-sheet .ui-sheet-foot { border-color: #3f3058; }
+.lq.ui-sheet .bg-slate-900\/10 { background: rgba(255,255,255,.2); }
+.lq svg polygon[fill="#f8fafc"] { fill: #120d1c; }
+.lq svg [stroke="#94a3b8"] { stroke: #6b5a8a; } .lq svg line[stroke="#cbd5e1"] { stroke: #3f3058; }
+.lq svg text[fill="#334155"] { fill: #e9dcc0; }
+.lq svg [stroke^="rgba(15"] { stroke: rgba(233,220,192,.16); }
+.lq svg text[fill="#0f172a"], .lq svg text[fill="#1e293b"], .lq svg text[fill="#475569"] { fill: #e9dcc0; }
+.lq .bag-empty { background: #120d1c; border-color: #3a2d4d; box-shadow: inset 0 2px 6px rgba(0,0,0,.6) !important; }
+.lq .bag-slot { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tier, #a8a29e) 38%, #2a2038), #160f20 80%) !important; }
+.lq .bag-slot:hover { filter: brightness(1.25); }
+.lq .lq-card { transition: translate .15s, filter .15s; }
+.lq .lq-card:hover { translate: 0 -4px; filter: drop-shadow(0 6px 10px rgba(251,191,36,.35)); }
+.juice-reward { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 26px 16px; min-width: 220px;
+  background: linear-gradient(180deg, #3a2410, #1c1009); border: 3px solid #fbbf24; border-radius: 16px; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(251,191,36,.6), 0 18px 40px rgba(0,0,0,.6);
+  animation: jrLife ease-out both; }
+.juice-reward.tone-mana { background: linear-gradient(180deg, #2e1a52, #140b26); border-color: #c4b5fd; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(167,139,250,.6), 0 18px 40px rgba(0,0,0,.6); }
+.juice-reward .jr-title { font-size: clamp(22px, 4vw, 34px); font-weight: 900; color: #fde047; letter-spacing: .03em; white-space: nowrap; text-shadow: 0 3px 0 #7c2d12, 0 0 18px rgba(253,224,71,.8); }
+.juice-reward.tone-mana .jr-title { color: #ede9fe; text-shadow: 0 3px 0 #4c1d95, 0 0 18px rgba(196,181,253,.9); }
+.juice-reward .jr-items { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.juice-reward .jr-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; min-width: 64px; background: rgba(0,0,0,.35); border: 1px solid rgba(251,191,36,.5); border-radius: 10px; animation: jrItem .45s cubic-bezier(.2,1.6,.4,1) both; }
+.juice-reward .jr-item i { font-style: normal; font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #000; }
+@keyframes jrLife { 0% { opacity: 0; scale: .3; rotate: -6deg } 14% { opacity: 1; scale: 1.08; rotate: 1deg } 22% { scale: 1; rotate: 0deg } 82% { opacity: 1; translate: 0 0; scale: 1 } 100% { opacity: 0; translate: 0 -60px; scale: .9 } }
+@keyframes jrItem { 0% { opacity: 0; scale: 0; translate: 0 16px } 100% { opacity: 1; scale: 1; translate: 0 0 } }
+.juice-reward.reduced, .juice-reward.reduced .jr-item { animation-name: fadeIn; }
+.lq .field, .lq .field:focus { background: #120d1c; color: #f3e8d0; border-color: #4c3a6b; }
+.lq .field option { background: #1b1427; color: #f3e8d0; }
+body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-color: #c9a24a; color: #fde68a; box-shadow: 0 0 10px rgba(201,162,74,.35); }

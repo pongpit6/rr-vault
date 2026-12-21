@@ -3,6 +3,7 @@ import { MASTERY, MASTERY_COST, MASTERY_LV, MASTERY_NAME, tierValue, grandMaster
 import { researchNext, researchTier, RESEARCH_NAME, RESEARCH_FX } from '../lib/research'
 import { V2_CAP } from '../lib/services'
 import { discounted, academyDiscount, researchDiscount } from '../lib/legacy'
+import { Help } from './IconChips'
 
 /** Skill Mastery under a Rank-5 skill (mastery.js): two branches, tiers I–III, one active (switching is free) */
 export function MasteryPanel({ t, rpg }) {
@@ -39,7 +40,7 @@ export function AcademyCard({ rpg }) {
   return (
     <section className="px-card p-3" data-testid="academy">
       <div className="text-sm font-bold">Academy</div>
-      <div className="text-[11px] text-slate-500 mb-2">เรียนด้วยแต้มสกิลอิสระ {rpg.freePts} แต้ม + FIAT · เรียนสะสมได้ทุกวิชา แต่ใช้งานได้ วิชาขั้นสูง 1 + สกิลประสาน 1 · รวมกับระบบใหม่อื่นไม่เกินเพดานเดียวกัน (พลัง +{V2_CAP.power}%, ชนะตามประเภท +{V2_CAP.kind} แต้ม)</div>
+      <Help label="เรียนยังไง" testid="academy-how" className="mb-2">เรียนด้วยแต้มสกิลอิสระ {rpg.freePts} แต้ม + FIAT · เรียนสะสมได้ทุกวิชา แต่ใช้งานได้ วิชาขั้นสูง 1 + สกิลประสาน 1 · รวมกับระบบใหม่อื่นไม่เกินเพดานเดียวกัน (พลัง +{V2_CAP.power}%, ชนะตามประเภท +{V2_CAP.kind} แต้ม)</Help>
       {['adv', 'combo'].map((kind) => (
         <div key={kind} className="mb-2">
           <div className="text-xs font-semibold">{kind === 'adv' ? 'วิชาขั้นสูง' : 'สกิลประสาน'}</div>

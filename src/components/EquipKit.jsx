@@ -11,6 +11,7 @@ import { stallBonus } from '../lib/legacy'
 import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
+import { Help, Info } from './IconChips'
 
 const pct = (x) => `${+(x * 100).toFixed(1)}%`
 /** an item icon in its rarity frame; dark = museum silhouette */
@@ -246,7 +247,7 @@ export function Museum({ rpg }) {
               <img src={`./sprites/eq/${id}.png`} alt="" className={`w-full ${got ? 'museum-glow' : ''}`} style={{ imageRendering: 'pixelated', filter: got ? 'drop-shadow(0 0 3px #fca5a5)' : 'brightness(0) opacity(.6)' }} />
             </button>) })}
         </div>
-        <div className="text-[11px] text-slate-500 mt-1">เงาดำ = ชิ้นที่ยังไม่มี · ตั้งได้เฉพาะอุปกรณ์ Immortal ชิ้นละ 1 · แตะเพื่อดูรายละเอียด</div>
+        <Help label="อ่านตู้โชว์" testid="museum-how" className="mt-1">เงาดำ = ชิ้นที่ยังไม่มี · ตั้งได้เฉพาะอุปกรณ์ Immortal ชิ้นละ 1 · แตะเพื่อดูรายละเอียด</Help>
       </div>
       {it && (
         <Sheet open onClose={() => setSel(null)} title={shown ? it.name : 'ยังไม่มีในพิพิธภัณฑ์'}>
@@ -310,8 +311,8 @@ export function Market({ rpg }) {
       </div>
       <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm">ผู้ซื้อประจำตลาด ({BUYERS.length} คน)</summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b} className="flex items-start gap-2" data-testid="buyer-row"><img src={buyerArt(b)} alt="" width={40} height={40} className="shrink-0 px-inner" style={{ imageRendering: 'pixelated' }} /><div><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div></div>)}</div></details>
       <div className="px-card p-3 space-y-2" data-testid="eq-merchant">
-        <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm">พ่อค้าอุปกรณ์วันอาทิตย์</b><div className="text-[11px] text-slate-500">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแมพที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</div></div></div>
-        <div className="text-[12px] text-slate-600" data-testid="merchant-lore">{MERCHANT_LORE}</div>
+        <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm">พ่อค้าอุปกรณ์วันอาทิตย์</b><div className="text-[11px] text-slate-500">อาทิตย์ · 2–5 ชิ้น · สูงสุด Epic <Info label="ของมาจากไหน" testid="eq-merchant-how">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแมพที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</Info></div></div></div>
+        <Help label="เรื่องของพ่อค้า" testid="merchant-lore">{MERCHANT_LORE}</Help>
         {!shop ? <div className="text-[12px] text-slate-500">ยังไม่ใช่วันอาทิตย์ พ่อค้าจะมาวันอาทิตย์นี้</div>
           : !shop.items.length ? <div className="text-[12px] text-slate-500">ยังไม่มีแมพที่ชนะได้ {Math.round(MERCHANT_WIN * 100)}% พ่อค้าเลยไม่มีของมาขายสัปดาห์นี้</div>
           : shop.items.map((x) => (

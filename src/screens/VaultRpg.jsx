@@ -2,7 +2,7 @@ import { thTitle } from '../lib/thTitle'
 import { StatPointsCard } from '../components/PowerKit'
 import { previewSfx } from '../lib/sfx'
 import { pushTheme } from '../lib/music'
-import { Help, Chips } from '../components/IconChips'
+import { Help, Chips, Info } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import EffectTags from '../components/EffectTags'
@@ -16,13 +16,13 @@ import { MAP_BY_ID, MAPS } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
 import { assetLabel, amcName, fundKind, FUND_KIND_TH, ASSET_TYPES } from '../lib/portfolio'
 import BattleScene from '../components/BattleScene'
 import { useBattleEvents, SpriteImg, XpBar, ChestCard, sceneProps, Portrait } from '../components/RpgBits'
-import { Avatar, Icon, Money, Sheet } from '../components/ui'
+import { Avatar, Icon, Money, Sheet, GameSkin } from '../components/ui'
 import { useProfile, useStore } from '../store'
 import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 
@@ -54,6 +54,7 @@ import { useGuide } from '../components/GameGuide'
 import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
 import { bkNow } from '../lib/bkkDate'
+import { rewardPop, motionOn } from '../lib/juice'
 
 function Section({ icon: I, title, right, children }) {
   return (
@@ -155,8 +156,17 @@ export default function VaultRpg({ onAdd, go }) {
   const showGuide = useGuide((g) => g.show)
   const side = preview != null || tab === 'quests' || tab === 'adv' || (townView && wide)
 
+  // theme ก: on every tab / sub-tab switch the visible panels deal in one after another (motion setting decides)
+  const stage = useRef(null)
+  useEffect(() => {
+    const el = stage.current, m = motionOn(); if (!el || !m.full || !el.animate) return
+    const all = [...el.querySelectorAll('section, .px-card, .lq-panel, .lq-tile, .lq-stage, .lq-subs, [data-testid=game-where]')]
+    const top = all.filter((x) => !x.closest('nav, .ui-nav') && !all.some((y) => y !== x && y.contains(x)) && x.getBoundingClientRect().top < innerHeight).slice(0, 12)
+    top.forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(18px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 320 / m.speed, delay: (i * 45) / m.speed, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }))
+  }, [tab, sub])
+
   return (
-    <div className="space-y-4 game-read lq">
+    <GameSkin.Provider value={true}><div className="space-y-4 game-read lq">
       <GameBackdrop />
       <GameHeader rpg={rpg} tools={<>
         {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
@@ -166,7 +176,7 @@ export default function VaultRpg({ onAdd, go }) {
       </>} />
 
       {!md && <GameBottomBar tab={tab} onTab={setTab} dots={dots} go={go} />}
-      <div className="md:flex gap-4 items-start">
+      <div ref={stage} className="md:flex gap-4 items-start" data-testid="game-stage">
       {md && <GameRail tab={tab} onTab={setTab} dots={dots} wide={xl} />}
       {tab === 'status' ? <div className="flex-1 min-w-0 space-y-4"><MonthEndSheet rpg={rpg} /><GlobalItemSheet rpg={rpg} /><TodayHub rpg={rpg} onAdd={onAdd} buffs={<BuffsCard rpg={rpg} />} /></div> : (
       <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? 'lg:grid-cols-[1.25fr_1fr]' : ''}`}>
@@ -250,7 +260,7 @@ export default function VaultRpg({ onAdd, go }) {
       </div>
       )}
       </div>
-    </div>
+    </div></GameSkin.Provider>
   )
 }
 
@@ -622,7 +632,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
       {view === 'monthly' && <RankCard rpg={rpg} />}
       {view === 'story' && <Section icon={Swords} title="BOSS · หนี้และเป้าหมาย">
         {rpg.bosses.length === 0 ? (
-          <div className="text-sm text-slate-500 py-2">ยังไม่มีบอส ตั้งเป้าหมายการออมในหน้าแผน บอสเงินกู้มาจากยอดเงินกู้ในหน้า “เงิน” ส่วนบอสบัตรจะโผล่เฉพาะเมื่อบิลบัตรเลยกำหนดชำระ</div>
+          <div className="text-sm text-slate-500 py-2">ยังไม่มีบอส <Info label="บอสมาจากไหน" testid="boss-how">ยังไม่มีบอส ตั้งเป้าหมายการออมในหน้าแผน บอสเงินกู้มาจากยอดเงินกู้ในหน้า “เงิน” ส่วนบอสบัตรจะโผล่เฉพาะเมื่อบิลบัตรเลยกำหนดชำระ</Info></div>
         ) : (
           <div className="space-y-3">
             {rpg.bosses.map((b) => (
@@ -667,7 +677,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
                       </div>
                     </div>
                     {q.claimable ? (
-                      <button onClick={() => rpg.claim(q)} className="px-btn shrink-0 !py-1 !px-2 text-[11px] anim-pop" data-testid="claim-btn">รับ {q.gold ? <><PxIcon name="em_gold" size={12} />{q.gold}</> : <><PxIcon name="em_fiat" size={12} />{q.fiat}</>}</button>
+                      <button onClick={(ev) => { const at = ev.currentTarget; if (rpg.claim(q)) rewardPop({ title: 'เควสต์สำเร็จ!', items: [q.gold ? { k: 'em_gold', v: `+${q.gold}` } : { k: 'em_fiat', v: `+${q.fiat}` }], at, sound: null }) }} className="px-btn shrink-0 !py-1 !px-2 text-[11px] anim-pop" data-testid="claim-btn">รับ {q.gold ? <><PxIcon name="em_gold" size={12} />{q.gold}</> : <><PxIcon name="em_fiat" size={12} />{q.fiat}</>}</button>
                     ) : (
                       <span className={`text-[11px] font-semibold shrink-0 num ${q.claimedAt ? 'text-slate-400 line-through' : q.gold ? 'text-amber-600' : 'text-emerald-700'}`}>{q.gold ? <><PxIcon name="em_gold" size={12} />{q.gold}</> : <><PxIcon name="em_fiat" size={12} />{q.fiat}</>}</span>
                     )}
