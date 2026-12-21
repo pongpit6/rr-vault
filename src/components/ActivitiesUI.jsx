@@ -179,6 +179,8 @@ import BoardV3 from './activity/BoardV3'
 import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
 import { actOn } from '../lib/activities/core'
+import { DigitalGateTile, useDgOwner } from './DigitalGateTile'
+const DigitalGate = lazy(() => import('./DigitalGate'))
 const GardenPage = HerbGarden
 
 /** กิจกรรม tab groups (gameRoutes.js play.<sub>) */
@@ -235,6 +237,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
     { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShopBoard, board: true },
   ]
   const g = G.find((x) => x.id === open)
+  const dgOwner = useDgOwner() // Digital Gate shows only for the owner's signed-in account (its data is private)
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="minigames">
       <div className="col-span-2"><TicketBar rpg={rpg} /></div>
@@ -243,6 +246,8 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
       {(() => { const RANK = { event: 0, claim: 1, play: 2 }, cont = G.filter((x) => views[x.id] && views[x.id].phase in RANK).sort((a, b) => RANK[views[a.id].phase] - RANK[views[b.id].phase]).slice(0, 2)
         return cont.length > 0 && <div className="col-span-2 space-y-1" data-testid="continue-list"><b className="text-[13px]">ทำต่อ</b>{cont.map((x) => <button key={x.id} type="button" onClick={() => setOpen(x.id)} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`continue-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[views[x.id].phase]}`}>{PHASE_ICON[views[x.id].phase]}</span><span className="flex-1 text-[13px]"><b>{x.name}</b> · {views[x.id].label}{views[x.id].detail ? <span className="text-slate-500"> · {views[x.id].detail}</span> : null}</span><span className="text-[12px] font-semibold text-amber-800">{views[x.id].primary} ›</span></button>)}</div> })()}
       {retired && <div className="col-span-2 px-inner p-2 text-[12px] flex items-start gap-2" data-testid="legacy-retired"><span className="flex-1"><b>เปลี่ยนเป็นกิจกรรมแบบใหม่ทั้งหมดแล้ว</b> รอบแบบเดิมที่ค้างอยู่ถูกปิด รางวัลที่ได้ไปแล้วไม่หาย และเริ่มรอบใหม่ได้เลยสัปดาห์นี้ (บอสนับหลักชัยที่รับแล้วต่อให้)</span><button type="button" className="px-tab min-h-[36px]" onClick={() => rpg.setFarm?.({ legacyRetiredSeen: true })} data-testid="legacy-ok">รับทราบ</button></div>}
+      {dgOwner && (group === 'all' || group === 'games') && <DigitalGateTile onOpen={() => setOpen('gate')} />}
+      {open === 'gate' && <Suspense fallback={null}><DigitalGate onClose={() => setOpen(null)} /></Suspense>}
       {G.filter((x) => !PLAY_GROUPS[group] || PLAY_GROUPS[group].includes(x.id)).map((x) => (
         <button key={x.id} type="button" onClick={() => setOpen(x.id)} data-testid={`game-tile-${x.id}`} className="px-card p-0 overflow-hidden text-left active:scale-[.98] transition">
           <Stage bg={x.bg} sky={x.sky} h={84} dark={x.dark}>

@@ -1,0 +1,80 @@
+/**
+ * Digital Gate loader: private packs and images from Supabase (owner-only dg_* functions), cached on this
+ * device by sha256 so they download once. The save lives in dg_game.saves (revisioned, cross-device).
+ */
+import { createStore, get as idbGet, set as idbSet, getMany, setMany } from 'idb-keyval'
+import { supabase } from '../supabase'
+import { PACKS, SAVE_KEY } from './assemble'
+
+const files = createStore('dg-cache', 'files')
+const b64bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+async function gunzip(bytes) {
+  const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  return new TextDecoder().decode(await new Response(s).arrayBuffer())
+}
+async function rpc(fn, args) {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) throw Object.assign(new Error(error.message), { code: error.code })
+  return data
+}
+
+/** true only for the owner's signed-in account (false when signed out, offline or anyone else) */
+export async function isOwner() {
+  try { const { data } = await supabase.auth.getSession(); if (!data?.session) return false; return !!(await rpc('dg_is_owner')) } catch { return false }
+}
+
+/** every pack the page needs, as text; onStep(done, total, label) for the progress bar */
+export async function loadPacks(onStep = () => {}) {
+  const list = await rpc('dg_pack_list'), by = Object.fromEntries(list.map((p) => [p.name, p]))
+  const missing = PACKS.filter((n) => !by[n]); if (missing.length) throw new Error('dg: missing packs ' + missing.join(', '))
+  const out = {}, keys = PACKS.map((n) => `pack:${by[n].sha256}`), cached = await getMany(keys, files)
+  let done = 0
+  for (const [i, n] of PACKS.entries()) {
+    let t = cached[i]
+    if (typeof t !== 'string') { t = await gunzip(b64bytes(await rpc('dg_pack', { p_name: n }))); await idbSet(keys[i], t, files) }
+    out[n] = t; onStep(++done, PACKS.length, 'ข้อมูล')
+  }
+  return out
+}
+
+/** { sha256: base64 GIF } for every image in the register; only missing ones are downloaded */
+export async function loadImages(onStep = () => {}) {
+  const index = await rpc('dg_sprite_index'), shas = [...new Set(index.map((x) => x.sha256))]
+  const keys = shas.map((s) => `img:${s}`), cached = await getMany(keys, files), out = {}, need = []
+  shas.forEach((s, i) => { if (typeof cached[i] === 'string') out[s] = cached[i]; else need.push(s) })
+  onStep(shas.length - need.length, shas.length, 'ภาพ')
+  for (let i = 0; i < need.length; i += 300) {
+    const rows = await rpc('dg_sprites', { p_sha: need.slice(i, i + 300) })
+    await setMany(rows.map((r) => [`img:${r.sha256}`, r.b64]), files)
+    for (const r of rows) out[r.sha256] = r.b64
+    onStep(shas.length - need.length + Math.min(need.length, i + 300), shas.length, 'ภาพ')
+  }
+  return out
+}
+
+/* ---------- save (dg_game.saves): { slot: V42 save object } ---------- */
+const pendingKey = 'pending-save'
+export async function getSave() {
+  const rows = await rpc('dg_save_get'), r = rows?.[0]
+  return r ? { data: r.data || {}, rev: Number(r.rev), at: r.updated_at } : { data: {}, rev: 0, at: null }
+}
+/** seed for the game frame: the V42 save under its own key */
+export const seedOf = (data) => (data?.slot ? { [SAVE_KEY]: JSON.stringify(data.slot) } : {})
+
+/**
+ * write with the revision we last saw. Returns { ok, rev } or { conflict: true } when another device saved
+ * first, or { offline: true } (kept on this device and retried on the next save or open).
+ */
+export async function putSave(slot, rev) {
+  try {
+    const r = await rpc('dg_save_put', { p_data: { slot, v: 42, at: new Date().toISOString() }, p_rev: rev })
+    if (r == null) return { conflict: true }
+    await idbSet(pendingKey, null, files)
+    return { ok: true, rev: Number(r) }
+  } catch (e) {
+    if (e.code === '42501') throw e
+    await idbSet(pendingKey, { slot, rev }, files)
+    return { offline: true }
+  }
+}
+export const pendingSave = () => idbGet(pendingKey, files)
