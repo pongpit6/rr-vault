@@ -826,3 +826,11 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .volley-foe { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 3px 0 rgba(0,0,0,.6)); }
 .volley-foe b { font-size: 14px; font-weight: 900; color: #fff; background: rgba(0,0,0,.65); border-radius: 6px; padding: 0 5px; white-space: nowrap; }
 .volley-wall { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: repeating-linear-gradient(90deg, #6b6b73 0 28px, #55555c 28px 30px), #6b6b73; border-top: 4px solid #2b2b30; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #f3e8d0; text-shadow: 0 1px 0 #000; }
+
+/* ---- treasure trail: search by lantern (21 Dec 2026) ---- */
+.trail-search { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: #07060a; color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: none; }
+.search-scene { position: relative; flex: 1; min-height: 240px; margin: 4px 10px 6px; border-radius: 14px; overflow: hidden; background: #2b2418 center / cover no-repeat; image-rendering: pixelated; cursor: none; }
+.search-dark { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--lx) var(--ly), rgba(0,0,0,0) 0, rgba(0,0,0,.05) 9%, rgba(4,3,8,.94) 18%, rgba(4,3,8,.97) 100%); }
+.search-mark { position: absolute; transform: translate(-50%,-50%); padding: 2px 6px; border-radius: 8px; color: #fde047; font-size: 18px; opacity: .06; }
+.search-mark.seen { opacity: 1; text-shadow: 0 0 10px #fde047, 0 2px 0 #000; background: rgba(0,0,0,.35); z-index: 2; }
+.search-mark b { white-space: nowrap; }

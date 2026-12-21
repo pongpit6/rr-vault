@@ -46,6 +46,14 @@ try {
   const acts = [{ d: 0, a: 'plan', place, builds: [] }, { d: 0, a: 'mid', builds: [], em: [] }]
   ok(SV.state(run, acts, 0).town === a.town && SV.state(run, [acts[0], { ...acts[1], volley: true }], 0).town === b.town, 'siege: replays use the saved volley; old saves stay the same')
   }
+  {
+    // treasure trail: search by lantern
+    const S = await s.ssrLoadModule('/src/components/activity/TrailSearch.jsx')
+    for (const seed of ['t:0:3:2', 't:1:5:4', 'x:9']) { const m1 = S.marksOf(seed, 1), m3 = S.marksOf(seed, 3)
+      ok(JSON.stringify(m1) === JSON.stringify(S.marksOf(seed, 1)) && m3.length === 3, `trail: marks are seeded (${seed})`)
+      ok(m3.every((m) => m.x >= 10 && m.x <= 90 && m.y >= 14 && m.y <= 84), `trail: marks stay in the scene (${seed})`) }
+    ok(S.lit({ x: 50, y: 50 }, { x: 55, y: 55 }) && !S.lit({ x: 50, y: 50 }, { x: 80, y: 80 }) && !S.lit({ x: 50, y: 50 }, null), 'trail: only the lantern shows a mark')
+  }
 } finally { await s.close() }
 const mb = src('components/activity/MerchantV3.jsx'), hr = src('components/activity/HaggleRead.jsx')
 ok(/if \(a === 'offer' && !read\) \{ setHaggle\(true\); return \}/.test(mb) && /doAct\('offer', p, true\)/.test(mb), 'merchant: an offer opens the haggle and sends the locked price')
@@ -59,5 +67,8 @@ const tb = src('components/activity/TourneyV3.jsx')
 ok(/if \(\(TV\.MOVES\[sel\]\?\.dmg \|\| 0\) > 0\) \{ sfx\('open'\); setStrike/.test(tb) && /rpg\.tourneyV3Move\(sel, sk\)/.test(tb), 'duel: attacks open the strike, the result goes with the move')
 ok(/sk0 === 'perfect' \? 'perfect' : null/.test(src('lib/rpg.js')), 'duel: the store accepts only perfect or nothing')
 ok(/const \[volley, setVolley\] = useState\(null\)/.test(src('components/activity/SiegeV3.jsx')) && /rpg\.siegeV3Mid\(builds, \[\.\.\.reposFirst, \.\.\.rest\], vol\)/.test(src('components/activity/SiegeV3.jsx')), 'siege: the evening subwave opens the volley and sends its result')
+const tv = src('components/activity/TrailV3.jsx'), ts = src('components/activity/TrailSearch.jsx')
+ok(/if \(x\.a === 'inspect' && !searched\) \{ setAsk\(null\); setSearch\(x\); return \}/.test(tv) && /act\(x, true\)/.test(tv), 'trail: inspecting opens the lantern search, then the same engine inspect')
+ok(/onDone\(false\)/.test(ts) && !/trailV3|rpg\.|C\.answer|answer:/.test(ts), 'trail: the search never touches the answer or the engine (the clue is the same either way)')
 console.log(`${n - fails}/${n} activity play checks passed`)
 process.exit(fails ? 1 : 0)

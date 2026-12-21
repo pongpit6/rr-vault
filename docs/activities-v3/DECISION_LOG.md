@@ -194,3 +194,7 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 ## 63 · Kingdom defense: the archers' volley (21 Dec 2026)
 - The planning stays (placement, builds, emergencies). The evening subwave opens with a volley: the attackers of the most threatened lane (highest raw threat before the evening's builds, `volleyLane`) charge the wall; tap each before it reaches the gate. 80% hits = a clean volley: that lane leaks 1 less (`VOLLEY_SAVE`, evening subwave only, so at most 3 a campaign). Less or skip = the old rules. Saved per day (`volley: true`), replays match. Lens on: attackers carry letters/words; the lookout calls one.
 - Siege solver unchanged without the volley; `check-act-play.mjs` siege block; act-siege-ui.py shoots with a bot (clean → the evening leak 8 → 7).
+
+## 64 · Treasure trail: search by lantern (21 Dec 2026)
+- The deduction stays the core (move, inspect, consult, the final action). Inspecting a place opens a dark scene of the map; move the lantern to light it and tap the hidden mark (12 s). The clue is the engine's and the same whether the mark is found or not, so the puzzle stays fair and solver-proven; finding it is the explorer's moment. Lens on: three marks carry letters/words and the guide names the one to find (a real review).
+- `TrailSearch.jsx`; `check-act-play.mjs` trail block.
