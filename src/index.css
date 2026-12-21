@@ -845,3 +845,26 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .route-wp b { white-space: nowrap; font-size: 15px; }
 .route-end { position: absolute; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 800; color: #3b2a12; background: rgba(255,255,255,.55); border-radius: 8px; padding: 2px 6px; pointer-events: none; }
 .route-end.start { left: 2%; } .route-end.goal { right: 2%; }
+
+/* ---- Digital Gate (V42) frame, LifeQuest theme ก (21 Dec 2026) ---- */
+.dg-shell { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #120d08; color: #f3e8d0; }
+.dg-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); background: linear-gradient(#2a1f12, #1a140c); border-bottom: 2px solid #b8862b; }
+.dg-bar > b { font-size: 16px; color: #fcd34d; letter-spacing: .02em; margin-right: auto; }
+.dg-chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #b8862b; background: #2d2215; color: #fde68a; }
+.dg-chip.on { background: #fcd34d; color: #3b2a12; }
+.dg-sync { font-size: 12px; color: #d6c7a6; }
+.dg-sync.offline, .dg-sync.conflict { color: #fca5a5; }
+.dg-close { width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid #b8862b; background: #2d2215; color: #fde68a; font-size: 16px; font-weight: 900; }
+.dg-frame { flex: 1; width: 100%; border: 0; background: #0b1320; }
+.dg-load { flex: 1; display: grid; place-content: center; gap: 10px; text-align: center; padding: 20px; }
+.dg-load b { font-size: 18px; color: #fcd34d; }
+.dg-load small { color: #d6c7a6; font-size: 12px; }
+.dg-meter { width: min(320px, 80vw); height: 12px; border-radius: 999px; background: #2d2215; border: 1.5px solid #b8862b; overflow: hidden; margin: auto; }
+.dg-meter i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width .2s; }
+.dg-tile { position: relative; height: 84px; display: flex; flex-direction: column; justify-content: center; padding: 0 14px 0 86px; background: radial-gradient(circle at 44px 50%, #2b5d6b 0, #12303a 34px, #0f1a22 70%), #0f1a22; color: #e6fbff; }
+.dg-tile b { font-size: 16px; color: #7ff3e0; }
+.dg-tile small { font-size: 11px; color: #bfe7ee; }
+.dg-tile-ring { position: absolute; left: 20px; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%; border: 3px solid #7ff3e0; box-shadow: 0 0 14px #7ff3e0, inset 0 0 10px #7ff3e0; animation: dgSpin 6s linear infinite; }
+.dg-tile-ring::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; border: 2px dashed #fcd34d; }
+@keyframes dgSpin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .dg-tile-ring { animation: none } }
