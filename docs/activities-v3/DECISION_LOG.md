@@ -181,3 +181,8 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Language lens on: three spots glow at once with letters or words; the smith calls one by its reading or meaning; strike that one (a real review; 1.7× slower).
 - Result: three clean strikes of four (average ≥ 0.75; perfect 1, good 0.7) = the command's existing "perfect" (+1 quality, exactly what the old timing bar gave); otherwise the base effect. The craft engine, gauges, medals and rewards are unchanged. "ช่วยเหลือ" (three buttons) and "ไม่ใช้" stay.
 - `src/lib/activities/forge.js`, `src/components/activity/ForgeStrike.jsx`; `tests/check-forge.mjs` (79) in CI; `tests/act-craft-ui.py` plays the anvil with a timing bot (4/4 → perfect).
+
+## 61 · Merchant: read the buyer · Garden: tend by hand (21 Dec 2026)
+- Merchant: an offer opens a sweeping price needle; the buyer's face follows it 0.25 s late (😄 well under what they'd pay, 🙂 just under, 🤔 a little over, 😠 far over); lock the price with the button or Space. The offer then goes through tycoon.js unchanged (prices, patience, the 100 FIAT/week premium cap, 1.15× per sale). "ใช้ราคาที่ตั้งไว้" = the old slider offer. Lens on: the buyer chats in the language; the right meaning slows the needle for a sweep.
+- Garden: pest and water care are done by hand first: catch the scurrying bugs, or hold to pour and let go in the blue band. Lens on: bugs carry letters/words, catch the one the gardener calls. The care is the same garden.js action whatever happens (cozy rule: plants never die); skip stays.
+- `HaggleRead.jsx`, `GardenTend.jsx`; `tests/check-act-play.mjs` (43) in CI; act-merchant-ui.py and act-garden-ui.py play them.
