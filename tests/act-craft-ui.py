@@ -24,10 +24,17 @@ with sync_playwright() as p:
         print(tag, pg.locator('[data-testid=act-result]').inner_text().replace('\n', ' / ')[:300], errs[:2]); b.close(); sys.exit()
     pg.keyboard.press('Enter'); pg.wait_for_timeout(600); shot(pg, 'started')
     pg.keyboard.press('Digit2'); pg.wait_for_timeout(450); shot(pg)
-    for i in range(300):
-        x = pg.evaluate("""() => { const t = document.querySelector('[data-testid=craft-timing] .bg-slate-900'); return t ? parseFloat(t.style.left.match(/calc\\(([\\d.]+)%/)[1]) : null }""")
-        if x is not None and abs(x - 50) < 6: shot(pg, 'timing'); pg.keyboard.press('Space'); break
-        pg.wait_for_timeout(10)
+    # the anvil: a bot strikes the glowing spot when the hammer ring closes
+    pg.wait_for_selector('[data-testid=forge-strike]'); shot(pg, 'anvil')
+    n = pg.evaluate('''() => new Promise((res) => { let n = 0, last = null; const iv = setInterval(() => {
+      if (document.querySelector('[data-testid=forge-end]')) { clearInterval(iv); res(n) }
+      const s = document.querySelector('[data-testid^=forge-spot-][data-ok="1"]'); if (!s) return
+      const r = s.querySelector('.forge-ring'); if (!r) return
+      const sc = parseFloat(r.style.transform.match(/scale\(([\d.]+)/)[1]), key = s.dataset.testid + ':' + document.querySelector('[data-testid=forge-strike] .lq-chip').textContent
+      if (sc <= 0.64 && key !== last) { last = key; n++; s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })) }
+    }, 5) })''')
+    shot(pg, 'timing'); print('forge strikes', n, pg.locator('[data-testid=forge-end]').inner_text().replace('\n', ' '))
+    pg.wait_for_timeout(1300)
     pg.wait_for_timeout(250); shot(pg, 'struck')
     pg.locator('[data-testid=cmd-heat]').click(); pg.wait_for_timeout(100); shot(pg)
     pg.locator('[data-testid=craft-confirm]').click(); pg.wait_for_timeout(500); shot(pg, 'day1')

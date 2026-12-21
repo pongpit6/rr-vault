@@ -20,6 +20,7 @@ import * as FX from '../../lib/fx'
 import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
 import { RuneEngrave } from '../LangLens'
+import ForgeStrike from './ForgeStrike'
 
 const PIECE = { sword: '🗡️', hammer: '🔨', spear: '🔱', ishield: '🛡️', helmet: '⛑️', mail: '🥋', wshield: '🛡️', orebox: '📦', wrod: '🎣', gloves: '🧤', bag: '👜', strap: '🎗️', ring: '💍', necklace: '📿', srod: '🎣', lamp: '🏮', staff: '🪄', charm: '🧿' }
 const STAGE_FX = ['grayscale(1) brightness(.85) blur(.5px)', 'grayscale(.6)', 'grayscale(.2)', 'none']
@@ -39,7 +40,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   const d = cr ? Math.min(daysBetween(cr.startDay, todayBkk()), run.days) : 0
   const st = cr ? CV.state(run, cr.actions, d) : CV.startState(run)
   const g = CV.gradeOf(run, Math.min(d, run.days - 1))
-  const [sel, setSel] = useState(null), [timing, setTiming] = useState(null), [mode, setMode] = useState('timing'), [fx, setFx] = useState(null), [res, setRes] = useState(null), [confirmSubmit, setConfirmSubmit] = useState(false)
+  const [forge, setForge] = useState(null), [sel, setSel] = useState(null), [timing, setTiming] = useState(null), [mode, setMode] = useState('timing'), [fx, setFx] = useState(null), [res, setRes] = useState(null), [confirmSubmit, setConfirmSubmit] = useState(false)
   const [pref] = useMotionPref(), raf = useRef(0), t0 = useRef(0), [pos, setPos] = useState(0)
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
   const commit = (cmd, tm) => {
@@ -63,7 +64,9 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   const choose = (cmd) => {
     if (!cr || st.over) return
     const e = CV.effect(run, st, cmd); if (!e.ok || st.used >= run.apDay) return
-    if ((cmd === 'shape' || cmd === 'fine') && mode !== 'skip') { setSel(cmd); setTiming({ cmd, ready: false }); setTimeout(() => { t0.current = performance.now(); setTiming({ cmd, ready: true }); const loop = (now) => { setPos(CV.timingPos(now - t0.current)); raf.current = requestAnimationFrame(loop) }; if (mode === 'timing') raf.current = requestAnimationFrame(loop) }, 400); return }
+    // the strike is played on the anvil (ForgeStrike.jsx); 'assist' keeps the three-button helper, 'skip' the base effect
+    if ((cmd === 'shape' || cmd === 'fine') && mode === 'timing') { setSel(cmd); setForge({ cmd, band: e.band }); return }
+    if ((cmd === 'shape' || cmd === 'fine') && mode === 'assist') { setSel(cmd); setTiming({ cmd, ready: false }); setTimeout(() => { t0.current = performance.now(); setTiming({ cmd, ready: true }); const loop = (now) => { setPos(CV.timingPos(now - t0.current)); raf.current = requestAnimationFrame(loop) }; if (mode === 'timing') raf.current = requestAnimationFrame(loop) }, 400); return }
     setSel(cmd)
   }
   const strike = () => { if (!timing?.ready || mode !== 'timing') return; commit(timing.cmd, CV.judgeTiming(run, pos)) }
@@ -125,7 +128,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
         <div className="text-[11px] text-slate-600 mt-1">พิเศษของงานนี้: {F.alias[O.perk.cmd]} {O.perk.P ? `คืบหน้า +${O.perk.P}` : O.perk.Q ? `คุณภาพ +${O.perk.Q}` : `ความทน +${O.perk.D}`}{O.perk.ideal ? ' (เฉพาะตอนไฟพอดี)' : ''}</div>
       </div>
       {gauges}
-      {cr && !st.over && <div className="flex gap-1 items-center text-[12px]"><span>จังหวะตี:</span>{[['timing', 'จับจังหวะ'], ['assist', 'ช่วยเหลือ'], ['skip', 'ไม่ใช้']].map(([k, l]) => <button key={k} type="button" className={`px-tab min-h-[36px] !text-[12px] ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)} data-testid={`craft-mode-${k}`}>{l}</button>)}</div>}
+      {cr && !st.over && <div className="flex gap-1 items-center text-[12px]"><span>จังหวะตี:</span>{[['timing', 'ตีบนทั่ง'], ['assist', 'ช่วยเหลือ'], ['skip', 'ไม่ใช้']].map(([k, l]) => <button key={k} type="button" className={`px-tab min-h-[36px] !text-[12px] ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)} data-testid={`craft-mode-${k}`}>{l}</button>)}</div>}
       {timingBox || cmdGrid}
       {cr && !st.over && (() => { const gw = CV.goldWhy(run, st); return <div className={`text-[12px] ${gw.length ? 'text-amber-800' : 'text-emerald-700'}`} data-testid="craft-goldwhy">{gw.length ? `ทองยังขาด: ${gw.join(' · ')}` : '✓ ตอนนี้ผ่านเกณฑ์ทอง'}</div> })()}
       {cr && !st.over && st.done && <div className="text-[12px] px-inner p-1.5 bg-emerald-50" data-testid="craft-ready">ความคืบหน้าครบแล้ว · ถ้าส่งตอนนี้ได้ {({ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' })[CV.medalOf(run, { ...st, submitted: d })]} · หรือทำต่อเพื่อเพิ่มคุณภาพ (ระบบไม่ส่งให้เอง)</div>}
@@ -144,10 +147,10 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>รับงาน 1 ชิ้นต่อสัปดาห์ ทำวันละ 2 ขั้นตอน (อัปเกรดโต๊ะช่างได้ 3)</li><li>ขึ้นรูปตอนไฟพอดีได้ผลดีสุด เย็นไปหรือร้อนไปจะเสียความทน ความร้อนลดลงทุกวันใหม่</li><li>ทำเช็กพอยต์ 3 ขั้นตามลำดับ และให้ถึงเกณฑ์คุณภาพ/ความทน จึงได้ทอง ลูกค้าแต่ละแบบมีเงื่อนไขเพิ่ม</li><li>ขึ้นรูปและงานละเอียดมีจังหวะตีให้ลอง (+1 คุณภาพ) จะใช้โหมดช่วยเหลือหรือข้ามก็ได้</li><li>ความทนเหลือ 0 ชิ้นงานแตก ความคืบหน้าครบส่งงานได้ทันที</li></ol></div>
   return (
     <ActivityShell id="craft" title={title} status={`${O.th} · ${C.th}`} onClose={onClose} bg={F.prop} hud={hud} keys={keys}
-      onCancel={() => { if (timing) { cancelAnimationFrame(raf.current); setTiming(null); setSel(null); return true } if (sel) { setSel(null); return true } return false }}
+      onCancel={() => { if (forge) { setForge(null); setSel(null); return true } if (timing) { cancelAnimationFrame(raf.current); setTiming(null); setSel(null); return true } if (sel) { setSel(null); return true } return false }}
       shortcuts={[['1–6', 'เลือกคำสั่ง'], ['Enter', 'ยืนยัน / รับงาน'], ['Space', 'ตีตามจังหวะ']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }} timing={!!timing?.ready && mode === 'timing'} onPause={() => { cancelAnimationFrame(raf.current); setTiming(null) }}
-      overlay={res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ส่งมอบ${res.order.th}แล้ว` : res.st.broken ? 'ชิ้นงานแตก' : 'งานยังไม่เสร็จ'}
+      overlay={forge ? <ForgeStrike run={run} d={d} used={st.used} alias={F.alias[forge.cmd]} heat={forge.band} onDone={(tm) => { const c = forge.cmd; setForge(null); commit(c, tm) }} onCancel={() => { setForge(null); setSel(null) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ส่งมอบ${res.order.th}แล้ว` : res.st.broken ? 'ชิ้นงานแตก' : 'งานยังไม่เสร็จ'}
         why={[`🔨 คืบหน้า ${res.st.P}/${res.order.P} · ✨ คุณภาพ ${res.st.Q} · 🛡️ ความทน ${res.st.D}`, `✔ เช็กพอยต์ ${res.st.cp}/3`, `👤 ${CV.CLIENTS[res.client].th}: ${CV.CLIENTS[res.client].what}`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`, ...Object.entries(res.items || {}).map(([k, v]) => `✨ ${k === 'ink' ? 'หมึกเวท' : k} +${v}`)]}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'craft-ok' }]}>{res.medal ? <RuneEngrave /> : null}</ResultSheet>} />)

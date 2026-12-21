@@ -175,3 +175,9 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Language lens on: each attack carries a word or letter; the parry is picking its meaning (a real review; the word fight is 1.8× slower).
 - Effect: the share of parries `sk` (0..1) adds up to +15% damage before the gear cap (`SKILL_BONUS`), saved with the day so replays match. Skipping the fight (button) = sk 0 = the old rules, so nobody earns less than before; milestones and tickets are unchanged and the cap still keeps a clear at ≥7 days (sim unchanged at sk 0: mid 17 days, full 10, high min 7).
 - `src/lib/activities/parry.js`, `src/components/activity/ParryFight.jsx`; `tests/check-parry.mjs` (122) in CI; `tests/act-boss-ui.py` plays the fight with a timing bot (7/7 → ×1.15) and the skip path.
+
+## 60 · Craft: strikes played on the anvil (21 Dec 2026)
+- The planning stays (choose heat / shape / fine / quench / polish / repair against the gauges and checkpoints). Shape and fine in "ตีบนทั่ง" mode now open the anvil: the piece glows at the heat band's colour, hot spots light one beat at a time, and the player strikes each (tap it, or Space / 1–5) while the hammer ring closes. 4 beats, seeded per run/day/action.
+- Language lens on: three spots glow at once with letters or words; the smith calls one by its reading or meaning; strike that one (a real review; 1.7× slower).
+- Result: three clean strikes of four (average ≥ 0.75; perfect 1, good 0.7) = the command's existing "perfect" (+1 quality, exactly what the old timing bar gave); otherwise the base effect. The craft engine, gauges, medals and rewards are unchanged. "ช่วยเหลือ" (three buttons) and "ไม่ใช้" stay.
+- `src/lib/activities/forge.js`, `src/components/activity/ForgeStrike.jsx`; `tests/check-forge.mjs` (79) in CI; `tests/act-craft-ui.py` plays the anvil with a timing bot (4/4 → perfect).
