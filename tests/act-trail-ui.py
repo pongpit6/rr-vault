@@ -19,7 +19,14 @@ with sync_playwright() as p:
     go = pg.locator('[data-testid^=tr-go-]').first; go.click(); pg.wait_for_timeout(150); shot(pg, 'ask')
     pg.locator('[data-testid=tr-ask-yes]').click()
     for i in range(3): pg.wait_for_timeout(130); shot(pg, 'walk' if i == 1 else None)
-    if pg.locator('[data-testid=tr-inspect]').is_enabled(): pg.keyboard.press('KeyI')
+    if pg.locator('[data-testid=tr-inspect]').is_enabled():
+        pg.keyboard.press('KeyI'); pg.wait_for_timeout(400)
+        if pg.locator('[data-testid=trail-search]').count():
+            # search by lantern: move the light onto the mark, then tap it
+            sc = pg.locator('[data-testid=search-scene]').bounding_box(); m = pg.locator('[data-testid=search-mark][data-ok="1"]')
+            x = sc['x'] + sc['width'] * float(m.get_attribute('data-x')) / 100; y = sc['y'] + sc['height'] * float(m.get_attribute('data-y')) / 100
+            pg.mouse.move(x - 60, y - 40); pg.wait_for_timeout(150); pg.mouse.move(x, y, steps=6); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/act/trail_{tag}_search.png')
+            pg.mouse.click(x, y); pg.wait_for_timeout(300); print('search', pg.locator('[data-testid=search-end]').inner_text().replace('\n', ' ')); pg.wait_for_timeout(1100)
     else:
         go = pg.locator('[data-testid^=tr-go-]').nth(1); go.click(); pg.locator('[data-testid=tr-ask-yes]').click()
     pg.wait_for_timeout(500); shot(pg, 'after')

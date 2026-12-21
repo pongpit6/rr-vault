@@ -189,7 +189,9 @@ function reduction(run, side, ms, a, inc, P) {
   return { red, used }
 }
 /** resolve one turn: a = player move, b = npc move (both must be affordable). returns a new match state */
-export function resolveTurn(run, ms, a, b) {
+/** sk = 'perfect' when the player struck the opening in the guard (TourneyStrike.jsx): an attack that lands deals +1 */
+export const OPENING_BONUS = 1
+export function resolveTurn(run, ms, a, b, sk = null) {
   const P = playerOf(run.tr, run.style)
   if (!affordable(ms.me, a) || !affordable(ms.npc, b) || ms.over) return null
   if (!P.moves.includes(a) || !BASIC.includes(b)) return null
@@ -198,6 +200,7 @@ export function resolveTurn(run, ms, a, b) {
   const oMe = outgoing(run, 'me', n, a, b, P), oN = outgoing(run, 'npc', n, b, a, P)
   const rMe = reduction(run, 'me', n, a, b, P), rN = reduction(run, 'npc', n, b, a, P)
   if (hasP(run, 'keenedge') && a === 'Q' && oMe.dmg > 0) { oMe.dmg += 1; oMe.parts.push('คมดาบ +1') }
+  if (sk === 'perfect' && oMe.dmg > 0) { oMe.dmg += OPENING_BONUS; oMe.parts.push(`เข้าช่อง +${OPENING_BONUS}`) }
   if (hasP(run, 'payback') && (a === 'C' || a === 'riposte') && ATK.has(b)) rMe.red += 1
   if (hasP(run, 'ironskin') && !n.me.flags.iron && oN.dmg - rMe.red > 0) { rMe.red += 2; n.me.flags.iron = 1 }
   const toNpc = Math.max(0, oMe.dmg - rN.red), toMe = Math.max(0, oN.dmg - rMe.red)
@@ -261,7 +264,7 @@ export function state(run, actions = [], today = 0) {
   for (let k = 0; k < 4 && !out; k++) {
     if (k > today) break
     let ms = newMatch(run, k)
-    for (const x of actions.filter((y) => y.k === k)) { if (ms.over) break; const b = npcMove(run, ms).m; const nx = resolveTurn(run, ms, x.m, b); if (nx) ms = nx }
+    for (const x of actions.filter((y) => y.k === k)) { if (ms.over) break; const b = npcMove(run, ms).m; const nx = resolveTurn(run, ms, x.m, b, x.sk || null); if (nx) ms = nx }
     if (!ms.over && k < today) { ms = ms.turn > 0 ? autoFinish(run, ms) : { ...ms, over: true, result: 'loss', how: 'forfeit' } }
     matches.push(ms)
     if (ms.over) { if (ms.result === 'win') wins++; else if (ms.result === 'draw') draws++; else out = true }

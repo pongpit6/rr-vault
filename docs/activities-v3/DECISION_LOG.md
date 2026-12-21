@@ -168,3 +168,38 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Craft: a finished piece can be engraved: write a letter stroke by stroke (KanjiVG / Make Me a Hanzi / own jamo data) or type the word for its meaning (English / word lens).
 - `src/lib/langLens.js`, `src/components/LangLens.jsx`; `tests/check-lang-lens.mjs` (75) in CI.
 - Next rounds (one game at a time, each with its new play style): merchant prices spoken in the language, boss parry with words, trail clues, siege word targets, garden seed labels, fishing letter catch.
+
+## 59 · Monthly boss: the parry fight (21 Dec 2026)
+- Owner: every activity needs its own way to play ("มีเอกลักษณ์การเล่นของตัวเองจริง ๆ"), with the language lens. Crystal Duel untouched.
+- The planning stays (3 actions against the boss's stance). The raid now opens with a 15–25 s parry fight: the boss throws a seeded string of attacks from the left, the top or the right, each with a closing ring; parry with ← ↑ → (or the buttons) when the ring hits the gold band. Perfect ±120 ms = 1, good = 0.6, miss = 0. The rhythm follows the stance (rage fast, guard slow, charge ends with a double) and speeds up in phases 2–3. Every 3 parries in a row the party counter-attacks (presentation).
+- Language lens on: each attack carries a word or letter; the parry is picking its meaning (a real review; the word fight is 1.8× slower).
+- Effect: the share of parries `sk` (0..1) adds up to +15% damage before the gear cap (`SKILL_BONUS`), saved with the day so replays match. Skipping the fight (button) = sk 0 = the old rules, so nobody earns less than before; milestones and tickets are unchanged and the cap still keeps a clear at ≥7 days (sim unchanged at sk 0: mid 17 days, full 10, high min 7).
+- `src/lib/activities/parry.js`, `src/components/activity/ParryFight.jsx`; `tests/check-parry.mjs` (122) in CI; `tests/act-boss-ui.py` plays the fight with a timing bot (7/7 → ×1.15) and the skip path.
+
+## 60 · Craft: strikes played on the anvil (21 Dec 2026)
+- The planning stays (choose heat / shape / fine / quench / polish / repair against the gauges and checkpoints). Shape and fine in "ตีบนทั่ง" mode now open the anvil: the piece glows at the heat band's colour, hot spots light one beat at a time, and the player strikes each (tap it, or Space / 1–5) while the hammer ring closes. 4 beats, seeded per run/day/action.
+- Language lens on: three spots glow at once with letters or words; the smith calls one by its reading or meaning; strike that one (a real review; 1.7× slower).
+- Result: three clean strikes of four (average ≥ 0.75; perfect 1, good 0.7) = the command's existing "perfect" (+1 quality, exactly what the old timing bar gave); otherwise the base effect. The craft engine, gauges, medals and rewards are unchanged. "ช่วยเหลือ" (three buttons) and "ไม่ใช้" stay.
+- `src/lib/activities/forge.js`, `src/components/activity/ForgeStrike.jsx`; `tests/check-forge.mjs` (79) in CI; `tests/act-craft-ui.py` plays the anvil with a timing bot (4/4 → perfect).
+
+## 61 · Merchant: read the buyer · Garden: tend by hand (21 Dec 2026)
+- Merchant: an offer opens a sweeping price needle; the buyer's face follows it 0.25 s late (😄 well under what they'd pay, 🙂 just under, 🤔 a little over, 😠 far over); lock the price with the button or Space. The offer then goes through tycoon.js unchanged (prices, patience, the 100 FIAT/week premium cap, 1.15× per sale). "ใช้ราคาที่ตั้งไว้" = the old slider offer. Lens on: the buyer chats in the language; the right meaning slows the needle for a sweep.
+- Garden: pest and water care are done by hand first: catch the scurrying bugs, or hold to pour and let go in the blue band. Lens on: bugs carry letters/words, catch the one the gardener calls. The care is the same garden.js action whatever happens (cozy rule: plants never die); skip stays.
+- `HaggleRead.jsx`, `GardenTend.jsx`; `tests/check-act-play.mjs` (43) in CI; act-merchant-ui.py and act-garden-ui.py play them.
+
+## 62 · Arena duel: strike the opening (21 Dec 2026)
+- The mind game stays (read the tell, pick a move). An attack is then struck through the opponent's guard: a shield wheel turns around them with one gold gap; strike (button / Space) when the gap passes under your blade's glint. A clean opening adds +1 to an attack that lands (`OPENING_BONUS`); missing, guarding or skipping = the old rules. Saved per move (`sk`), so replays match. Lens on: the gap carries a word or letter and the strike is its meaning.
+- Tourney sim at sk none unchanged; `check-act-play.mjs` duel block; act-tourney-ui.py strikes with a bot (clean every time → won 7:0 damage).
+
+## 63 · Kingdom defense: the archers' volley (21 Dec 2026)
+- The planning stays (placement, builds, emergencies). The evening subwave opens with a volley: the attackers of the most threatened lane (highest raw threat before the evening's builds, `volleyLane`) charge the wall; tap each before it reaches the gate. 80% hits = a clean volley: that lane leaks 1 less (`VOLLEY_SAVE`, evening subwave only, so at most 3 a campaign). Less or skip = the old rules. Saved per day (`volley: true`), replays match. Lens on: attackers carry letters/words; the lookout calls one.
+- Siege solver unchanged without the volley; `check-act-play.mjs` siege block; act-siege-ui.py shoots with a bot (clean → the evening leak 8 → 7).
+
+## 64 · Treasure trail: search by lantern (21 Dec 2026)
+- The deduction stays the core (move, inspect, consult, the final action). Inspecting a place opens a dark scene of the map; move the lantern to light it and tap the hidden mark (12 s). The clue is the engine's and the same whether the mark is found or not, so the puzzle stays fair and solver-proven; finding it is the explorer's moment. Lens on: three marks carry letters/words and the guide names the one to find (a real review).
+- `TrailSearch.jsx`; `check-act-play.mjs` trail block.
+
+## 65 · Guild board: draw the caravan route (21 Dec 2026)
+- Sending a mission opens a parchment map: drag one line from the guild through every waypoint in order to the destination. The mission, odds and rewards are board.js's and the same whether the route is drawn or skipped ("ส่งเลย"), so it is a moment of play, not a new lever
+- Lens on: each waypoint carries a letter/word; the guide calls the next one by meaning (reading); a wrong pick breaks the line and counts as a real review, never a payout
+- `RouteDraw.jsx`; `check-act-play.mjs` board block.

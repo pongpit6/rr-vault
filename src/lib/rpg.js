@@ -2133,12 +2133,12 @@ export function useRpg() {
     const nx = SV.applyPlan(sg.run, st, place, builds); if (!nx) return null
     sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'plan', place: { ...place }, builds }] }); sfx('hit'); return nx
   }
-  const siegeV3Mid = (builds = [], em = []) => {
+  const siegeV3Mid = (builds = [], em = [], volley = false) => {
     const f = F(), sg = SG(f); if (!sg) return null
     const d = sgDay(sg); if (d >= SV.DAYS) return null
     const st = SV.state(sg.run, sg.actions, d); if (st.over || st.day !== d || st.phase !== 'mid') return null
-    const nx = SV.applyMid(sg.run, st, builds, em); if (!nx) return null
-    sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'mid', builds, em }] }); sfx('hit'); return nx
+    const nx = SV.applyMid(sg.run, st, builds, em, !!volley); if (!nx) return null // volley = a clean archers' volley (SiegeVolley.jsx)
+    sgSave(f, { ...sg, actions: [...sg.actions, { d, a: 'mid', builds, em, ...(volley ? { volley: true } : {}) }] }); sfx('hit'); return nx
   }
   const siegeV3Claim = () => {
     const f = F(), sg = SG(f); if (!sg) return null
@@ -2171,14 +2171,15 @@ export function useRpg() {
     const carried = f.legacyBoss?.month === month ? f.legacyBoss.paid || [] : []
     bsSave(f, { run, month, actions: [], paid: [...carried], id: `boss_${month}` }); sfx('click'); return run
   }
-  const bossV3Raid = (list) => {
+  const bossV3Raid = (list, sk0 = 0) => {
     const f = F(), bs = BS(f), month = bsMonth(); if (!bs || bs.month !== month || !Array.isArray(list) || !list.length) return null
     const d = bsDay(); if (bs.actions.some((a) => a.d === d)) return null
     const prog = actProg(ACT(f), 'boss'), mr = contentRankOf(prog.masteryByContent?.[bs.run.profile] || 0)
     const st = BV.state(bs.run, bs.actions, d, mr); if (st.hp <= 0) return null
     const gear = BV.gearOf(prog.tracks); if (BV.queueWhy(list, gear, st)) return null
-    const base = BV.baseOf(rpg.power, bs.run.bossPower, BV.floorOf(bs.run)), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr }
-    const { st: nst, out } = BV.raid(bs.run, st, d, list, base, gear, mr)
+    const sk = Math.round(Math.max(0, Math.min(1, +sk0 || 0)) * 100) / 100 // the parry fight's share (parry.js); 0 = skipped
+    const base = BV.baseOf(rpg.power, bs.run.bossPower, BV.floorOf(bs.run)), act = { d, list: [...list], base, tr: { ...(prog.tracks || {}) }, mr, ...(sk ? { sk } : {}) }
+    const { st: nst, out } = BV.raid(bs.run, st, d, list, base, gear, mr, sk)
     const due = BV.dueOf(nst, bs.paid), extra = {}
     let added = 0, mats = 0, k = null
     if (due.length) {
@@ -2205,17 +2206,18 @@ export function useRpg() {
     const run = TV.newTourney({ week: per, bracket, style, tr: prog.tracks, passives: (passives || []).slice(0, slots) })
     tnSave(f, { run, actions: [], startDay: todayBkk(), period: per, id: `tourney_${per}` }, { campLast: { ...(f.campLast || {}), tourney: per } }); sfx('click'); return run
   }
-  const tourneyV3Move = (m) => {
+  const tourneyV3Move = (m, sk0 = null) => {
+    const sk = sk0 === 'perfect' ? 'perfect' : null // struck the opening (TourneyStrike.jsx); null = the old rules
     const f = F(), tn = TN(f); if (!tn) return null
     const d = tnDay(tn), st = TV.state(tn.run, tn.actions, d), cur = st.matches[d]
     if (!cur || cur.over || st.out) return null
-    const b = TV.npcMove(tn.run, cur).m, nx = TV.resolveTurn(tn.run, cur, m, b); if (!nx) return null
+    const b = TV.npcMove(tn.run, cur).m, nx = TV.resolveTurn(tn.run, cur, m, b, sk); if (!nx) return null
     let act = ACT(f), g = null
     if (nx.over) { g = actGrant(act, 'tourney', `tourney:${tn.id}:${d}`, nx.result === 'win' ? 1 : 0.5, weekKey()); act = g.act
       const pr = act.progress.tourney, rec = { ...(pr.best || {}) }; if (nx.result === 'win') rec[cur.npcId] = (rec[cur.npcId] || 0) + 1
       const mc = { ...(pr.masteryByContent || {}), [tn.run.style]: (pr.masteryByContent?.[tn.run.style] || 0) + 1 }
       act = { ...act, progress: { ...act.progress, tourney: { ...pr, best: rec, masteryByContent: mc } } } }
-    tnSave(f, { ...tn, actions: [...tn.actions, { k: d, m }] }, { act }); sfx(nx.hist.at(-1).meHit ? 'hit' : 'click')
+    tnSave(f, { ...tn, actions: [...tn.actions, { k: d, m, ...(sk ? { sk } : {}) }] }, { act }); sfx(nx.hist.at(-1).meHit ? 'hit' : 'click')
     return { ms: nx, npc: b, xp: g?.xp || 0, tk: g?.tk || 0, xpOver: g?.over, levelUp: g?.levelUp }
   }
   const tourneyV3Claim = () => {
