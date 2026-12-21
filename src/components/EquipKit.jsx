@@ -77,8 +77,8 @@ export function EquipPage({ rpg, part = 'all' }) {
           <button onClick={() => setShowWorn(!showWorn)} className={`px-tab !text-[11px] ${showWorn ? 'on' : ''}`} data-testid="eq-show-worn">{showWorn ? '✓ ' : ''}รวมชิ้นที่ใส่อยู่</button>
         </div>
         {list.length ? (
-          <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">{list.map((x) => (
-            <button key={x.u} onClick={() => setSel(x.u)} className="relative" title={`${EQ_BY_ID[x.b].name} · ${RARITY[x.r].name} · พลัง ${powerOf(x)}`} data-testid="eq-item">
+          <div className="grid grid-cols-[repeat(auto-fill,44px)] justify-start gap-1.5" data-testid="eq-grid">{list.map((x) => (
+            <button key={x.u} onClick={() => setSel(x.u)} className="relative w-[44px] h-[44px] grid place-items-center" title={`${EQ_BY_ID[x.b].name} · ${RARITY[x.r].name} · พลัง ${powerOf(x)}`} data-testid="eq-item">
               <EqIcon b={x.b} r={x.r} size={40} />
               {wornSet.has(x.u) && <span className="absolute -top-1 -right-1 text-[9px] bg-emerald-600 text-white px-0.5 rounded">E</span>}
               {x.lock && <span className="absolute -bottom-1 -right-1 bg-white rounded"><Lock size={10} /></span>}
