@@ -19,6 +19,7 @@ import { actFx } from '../../lib/juice'
 import * as FX from '../../lib/fx'
 import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
+import { RuneEngrave } from '../LangLens'
 
 const PIECE = { sword: '🗡️', hammer: '🔨', spear: '🔱', ishield: '🛡️', helmet: '⛑️', mail: '🥋', wshield: '🛡️', orebox: '📦', wrod: '🎣', gloves: '🧤', bag: '👜', strap: '🎗️', ring: '💍', necklace: '📿', srod: '🎣', lamp: '🏮', staff: '🪄', charm: '🧿' }
 const STAGE_FX = ['grayscale(1) brightness(.85) blur(.5px)', 'grayscale(.6)', 'grayscale(.2)', 'none']
@@ -149,5 +150,5 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
       overlay={res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ส่งมอบ${res.order.th}แล้ว` : res.st.broken ? 'ชิ้นงานแตก' : 'งานยังไม่เสร็จ'}
         why={[`🔨 คืบหน้า ${res.st.P}/${res.order.P} · ✨ คุณภาพ ${res.st.Q} · 🛡️ ความทน ${res.st.D}`, `✔ เช็กพอยต์ ${res.st.cp}/3`, `👤 ${CV.CLIENTS[res.client].th}: ${CV.CLIENTS[res.client].what}`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`, ...Object.entries(res.items || {}).map(([k, v]) => `✨ ${k === 'ink' ? 'หมึกเวท' : k} +${v}`)]}
-        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'craft-ok' }]} />} />)
+        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'craft-ok' }]}>{res.medal ? <RuneEngrave /> : null}</ResultSheet>} />)
 }

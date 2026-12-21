@@ -55,6 +55,7 @@ import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
 import { bkNow } from '../lib/bkkDate'
 import { rewardPop, motionOn } from '../lib/juice'
+import { LensChip } from '../components/LangLens'
 
 function Section({ icon: I, title, right, children }) {
   return (
@@ -171,7 +172,7 @@ export default function VaultRpg({ onAdd, go }) {
       <GameHeader rpg={rpg} tools={<>
         {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
         <button type="button" onClick={() => showGuide()} className="px-chip" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
-        <SoundChip /><MusicChip />
+        <LensChip /><SoundChip /><MusicChip />
         {rpg.streak > 0 && <div className="px-chip text-orange-600" title="วันติดต่อกัน"><Flame size={14} /> {rpg.streak}</div>}
       </>} />
 

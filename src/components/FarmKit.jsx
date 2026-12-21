@@ -6,7 +6,7 @@ import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem } from './px'
 import { Emo, PxIcon, hasPx } from './px'
 import { Portrait } from './RpgBits'
@@ -46,6 +46,7 @@ import { SPECIALS } from '../lib/specials'
 import { todOf, isFullMoon, NIGHT } from '../lib/timeOfDay'
 import { MON_GLOW_LORE, MAP_NIGHT, MOON_LEGEND } from '../lib/glowLore'
 import { rewardPop } from '../lib/juice'
+import { HuntLens } from './LangLens'
 const NIGHT_BG = ['meadow', 'forest', 'swamp', 'desert', 'snow', 'volcano'] // maps with a painted night backdrop
 
 const Bar = ({ pct, color = '#14b8a6' }) => <div className="px-xp !h-2"><div style={{ width: `${Math.max(0, Math.min(1, pct)) * 100}%`, background: color }} /></div>
@@ -162,7 +163,7 @@ export function useWide(q = '(min-width: 1024px)') {
 }
 /** the live hunt: scene, boss progress, today's card, buffs and the latest fights (left column on desktop, inside the hunt tab on phones) */
 export function HuntBattleCard({ rpg, sceneOnly = false }) {
-  const [full, setFull] = useState(false)
+  const [full, setFull] = useState(false), sceneBox = useRef(null)
   const setUiH = useStore((s) => s.setUi)
   useEffect(() => { if (sceneOnly) return; setUiH({ huntOpen: true }); return () => setUiH({ huntOpen: false }) }, [sceneOnly]) // eslint-disable-line -- only the real hunt tab fights at the live pace; the small scene elsewhere does not
   const f = rpg.farm
@@ -177,7 +178,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
-        <div className="relative">
+        <div className="relative" ref={sceneBox}>
           {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ ดูเต็มจอ</button>}
           {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
@@ -187,6 +188,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           {!rpg.camp?.on && <div className="absolute right-2 top-2 text-[11px] bg-white/85 px-1.5 py-0.5"><b>{last.name}</b> · พลัง {monPower(last)}{last.kind !== 'normal' && <span className="text-rose-600"> · {last.kind === 'boss' ? 'บอส' : 'หัวหน้า'}</span>}</div>}
           {!rpg.staminaLeft && <div className="absolute left-2 top-[50px] whitespace-nowrap text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" data-testid="replay-badge">{recent.length ? '▶ รีเพลย์การล่าล่าสุด' : 'ซ้อมกับหุ่นฝึก'} · พลังกายหมด +1 ในอีก {Math.ceil(rpg.nextHourIn / 60000)} นาที</div>}
         </div>
+        {!sceneOnly && !rpg.camp?.on && <div className="px-3 pt-3"><HuntLens sceneRef={sceneBox} /></div>}
         {!sceneOnly && <div className="p-3 space-y-2">
           {inCore && <div className="text-[11px] text-slate-500" data-testid="core-stats">{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · อัศวินเศษผลึกนำฝูงบางครั้ง · ผู้พิทักษ์แกนผลึกจะออกมาพร้อมผู้ติดตาม 2 ตัวเมื่อชนะครบ {BOSS_AFTER * ((f.core?.warden || 0) + 1)} ตัว (ล้มแล้ว {f.core?.warden || 0} ครั้ง)</div>}
           {inCore && <Bar pct={Math.min(1, ((f.core?.wins || 0) - BOSS_AFTER * (f.core?.warden || 0)) / BOSS_AFTER)} color="#22d3ee" />}
