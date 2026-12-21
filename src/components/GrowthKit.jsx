@@ -36,7 +36,7 @@ export function LifeStatsCard({ rpg }) {
     <section className="px-card p-4" data-testid="life-stats">
       <div className="flex items-center gap-2 mb-2">
         <Sparkles size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">STATUS · ค่าพลัง 5 ด้านของชีวิต</h2>
+        <h2 className="lq-h2 flex-1">ค่าพลัง 5 ด้านของชีวิต</h2>
       </div>
       <EffectTags hunt note="แต่ละด้านให้บัฟการล่าทุกวันตาม % ของด้านนั้น" />
       <div className="text-[11px] text-slate-500 mb-2">คิดจากการทำตามเป้า 30 วันล่าสุด แต่ละเป้าเต็มที่ 100% ทำเกินไม่ได้คะแนนเพิ่ม{L.rest ? ` · ไม่นับวันพัก ${L.rest} วัน` : ''}</div>

@@ -1,3 +1,4 @@
+import { Help } from './IconChips'
 /* "พลังมาจากไหน": party power and one fight's win chance, split by source (power.js, the central balance engine) */
 import { useState } from 'react'
 import { Sheet } from './ui'
@@ -96,7 +97,7 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
   return (
     <section className="px-card p-3" data-testid="stat-card">
       <div className="text-sm font-bold">ค่าสถานะต่อสู้</div>
-      <div className="text-[11px] text-slate-500 mb-2">โตตามบทบาททุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม) แยกจากแต้มสกิล · ทีมที่ค่าตรงจุดอ่อนมอนได้เปรียบ (ดูได้ที่ “พลังทีม” ในฉากล่า)</div>
+      <Help className="mb-2" label="ค่าสถานะคืออะไร" testid="stat-how"><div className="text-[11px] text-slate-500 mt-1">โตตามบทบาททุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม) แยกจากแต้มสกิล · ทีมที่ค่าตรงจุดอ่อนมอนได้เปรียบ (ดูได้ที่ “พลังทีม” ในฉากล่า)</div></Help>
       <div className="flex gap-1 mb-2 flex-wrap">
         {members.map((x) => <button key={x.id} onClick={() => setWho(x.id)} className={`px-btn px-2 py-1 text-xs ${x.id === m.id ? 'ring-2 ring-slate-900' : 'opacity-60'}`} data-testid={`stat-who-${x.id}`}>{MEMBER_TH[x.id]} Lv{x.lv || 1}</button>)}
       </div>

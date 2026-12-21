@@ -1,3 +1,4 @@
+import { thTitle } from '../lib/thTitle'
 import ServicesKit from './ServicesKit'
 import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
@@ -170,7 +171,7 @@ function Section({ icon: I, title, right, children }) {
     <section className="px-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <I size={16} className="text-teal-600" />
-        <h2 className="px-font text-[11px] tracking-wide flex-1">{title}</h2>
+        <h2 className="lq-h2 flex-1">{thTitle(title)}</h2>
         {right}
       </div>
       {children}

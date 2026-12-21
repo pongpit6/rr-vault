@@ -1,3 +1,4 @@
+import { thTitle } from '../lib/thTitle'
 import { bkNow } from '../lib/bkkDate'
 import { Help } from './IconChips'
 import { sellPct, merchantLv } from '../lib/merchant'
@@ -50,7 +51,7 @@ const Bar = ({ pct, color = '#14b8a6' }) => <div className="px-xp !h-2"><div sty
 function Card({ icon: I, title, right, children, testid }) {
   return (
     <section className="px-card p-4" data-testid={testid}>
-      <div className="flex items-center gap-2 mb-3"><I size={16} /><h2 className="px-font text-[11px] tracking-wide flex-1">{title}</h2>{right}</div>
+      <div className="flex items-center gap-2 mb-3"><I size={16} /><h2 className="lq-h2 flex-1">{thTitle(title)}</h2>{right}</div>
       {children}
     </section>
   )
@@ -75,7 +76,7 @@ function Energy({ rpg }) {
           <div className="text-[10px] text-slate-500 mt-0.5">รายวันเหลือ {rpg.staminaDaily}/{e.stamina} · คลังรายชั่วโมง {rpg.staminaBank}</div></div>
         <div><div className="flex justify-between"><b>มานา</b><span className="num">{rpg.manaLeft}/{e.mana}</span></div><Bar pct={rpg.manaLeft / Math.max(1, e.mana)} color="#6366f1" /><div className="text-[10px] text-slate-500 mt-0.5">สกิลแบบสุ่มใช้เองอัตโนมัติ</div></div>
       </div>
-      <div className="px-inner mt-2 p-2 text-xs" data-testid="stamina-ledger">
+      <Help label="ที่มาของพลังกาย" className="mt-2" testid="ledger-fold"><div className="px-inner mt-1 p-2 text-xs" data-testid="stamina-ledger">
         <div className="text-[10px] font-bold text-slate-500 mb-0.5">พลังกายรายวัน (รีเซ็ตเที่ยงคืน)</div>
         <Row label="ฐานทุกวัน" v={`+${STAMINA_BASE}`} />
         <Row label="วินัยวันนี้" sub={`ทำแล้ว ${e.parts.filter((p) => p.done).length}/${e.parts.length} อย่าง · สูงสุด +${STAMINA_BONUS_MAX}`} v={`+${disc}`} tone={disc ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-discipline" />
@@ -86,7 +87,7 @@ function Energy({ rpg }) {
         <Row label="ทุกชั่วโมง +1" sub={`วันนี้ได้แล้ว ${rpg.hourToday || 0} · ครั้งถัดไปอีก ${mins} นาที`} v={`+${rpg.hourToday || 0}`} testid="ledger-hour" />
         <Row label="โบนัสความสุขของเมือง" sub={`โอกาส ${chance}% ทุกชั่วโมง (ความสุข ${rpg.town.happiness}%)`} v={`+${rpg.happyBonusToday || 0}`} tone={rpg.happyBonusToday ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-happy" />
         <Row label="โบนัสไพ่ยิปซีวันนี้" sub={rpg.tarot ? 'ไพ่ใหญ่มีโอกาสให้ฟรีทุกชั่วโมง' : 'ยังไม่ได้จั่วไพ่'} v={`+${rpg.tarotStamToday || 0}`} tone={rpg.tarotStamToday ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-tarot" />
-      </div>
+      </div></Help>
       <button className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1" onClick={() => setOpen(!open)} data-testid="ledger-how"><PxIcon name={open ? 'ChevronUp' : 'ChevronDown'} size={12} /> วินัยแต่ละอย่างให้กี่แต้ม</button>
       {open && <div className="flex flex-wrap gap-1 mt-1">
         {e.parts.map((p) => <span key={p.id} className={`text-[10px] px-1.5 py-0.5 border ${p.done ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-400'}`}>{p.done ? '✓' : '+'}{p.pts} {p.name}</span>)}
@@ -229,7 +230,7 @@ export function Hunt({ rpg }) {
       <Energy rpg={rpg} />
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}
       <Card icon={Swords} title="HUNT · ล่าอัตโนมัติ" testid="farm-maps">
-        <div className="text-[11px] text-slate-500 mb-2">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div>
+        <Help className="mb-2" label="ล่ายังไง" testid="hunt-how"><div className="text-[12px] text-slate-500">ทีมออกล่าเองเมื่อมีพลังกาย ไม่ต้องกดอะไร · ตอนเปิดหน้านี้สู้ทุก 8 วินาที · ปิดแอปไว้ก็ยังล่าต่อ (ราว 5 นาทีต่อรอบ) · ชนะแล้วทุกคนในทีมได้ XP ตามระดับแผนที่ (หัวหน้า ×{HUNT_XP_KIND.elite} บอส ×{HUNT_XP_KIND.boss} ตัวเรืองแสง ×2) · วันนี้ได้ {rpg.huntXpToday.toLocaleString()} XP · กลางคืน 19:00–05:00 มอนแกร่งขึ้น {Math.round((NIGHT.monPow - 1) * 100)}% แต่ของแรร์ ×{NIGHT.rare} และมีตัวเรืองแสง {Math.round(NIGHT.glow * 100)}% (ของประจำตัว 100% วัสดุทั่วไปดรอปง่ายขึ้น) · คืนพระจันทร์เต็มดวงโบนัสคูณ {NIGHT.moonMult} · ทีมล่าให้ตอนคุณหลับ ไม่ต้องอดนอน</div></Help>
         <StanceBar rpg={rpg} />
         <div className="flex flex-wrap gap-1.5 mb-2" data-testid="map-mode">
           {MAP_MODES.map((m) => <button key={m.id} onClick={() => rpg.setFarm({ mapMode: m.id })} className={`px-tab ${mode === m.id ? 'on' : ''}`} title={m.text} data-testid={`mode-${m.id}`}>{m.name}</button>)}
@@ -801,7 +802,7 @@ export function Dex({ rpg }) {
       {monSheet}{itemSheet}
       {results}
       {!query && mode === 'mon' && <>
-        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div><div className="whitespace-pre-line">{MOON_LEGEND}</div><div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
+        <div className="px-inner p-3 text-[12px] text-indigo-100" style={{ background: '#1e1b4b' }} data-testid="glow-dex"><div className="flex items-center gap-1.5 font-semibold text-amber-200 mb-1"><Emo k="em_glowbook" size={18} /> สมุดตัวเรืองแสง {glowAll}/{MAPS.reduce((n, m) => n + m.mons.length, 0)}</div><Help label="อ่านตำนาน" testid="glow-legend"><div className="whitespace-pre-line mt-1">{MOON_LEGEND}</div></Help><div className="mt-1 text-indigo-300 flex items-center gap-1"><Emo k="em_nighthunt" size={14} /> ออก 19:00–05:00 โอกาส {pct(NIGHT.glow)} · <Emo k="em_fullmoon" size={14} /> คืนเพ็ญ {pct(NIGHT.glow * NIGHT.moonMult)}</div></div>
         <div className="flex gap-1 flex-wrap" data-testid="dex-maps">{DEX_MAPS.map((m) => { const s = m.mons.filter((x) => dex[x.id]).length
           return <button key={m.id} onClick={() => setMapSel(mapSel === m.id ? null : m.id)} className={`px-tab !text-[11px] ${mapSel === m.id ? 'on' : ''}`} data-testid={`dex-map-${m.id}`}><Emo e={m.emoji} size={14} /> {s}/{m.mons.length}</button> })}</div>
         {DEX_MAPS.filter((m) => !mapSel || m.id === mapSel).map((m) => {
