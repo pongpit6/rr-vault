@@ -811,3 +811,11 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .tend-soil { position: absolute; left: 50%; bottom: 10%; width: 70px; height: 70%; transform: translateX(-50%); border: 3px solid #000; border-radius: 10px; background: #3d2614; overflow: hidden; }
 .tend-band { position: absolute; left: 0; right: 0; background: rgba(125,211,252,.35); border-top: 2px solid #7dd3fc; border-bottom: 2px solid #7dd3fc; }
 .tend-water { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #7dd3fc, #0284c7); opacity: .85; }
+
+/* ---- arena duel: strike the opening (21 Dec 2026) ---- */
+.duel-strike { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 45%, #2a1840 0%, #120a1e 60%, #050308 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
+.duel-ring-wrap { position: relative; flex: 1; display: grid; place-items: center; min-height: 240px; }
+.duel-ring { position: relative; width: 220px; height: 220px; }
+.duel-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(167,139,250,.6)); }
+.duel-npc { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); }
+.duel-word { position: absolute; left: 50%; top: 50%; font-size: 18px; font-weight: 900; color: #fff; background: rgba(0,0,0,.7); border: 1px solid #fde047; border-radius: 8px; padding: 0 6px; white-space: nowrap; }

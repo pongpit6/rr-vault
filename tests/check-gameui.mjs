@@ -9,7 +9,7 @@ const rpg = readFileSync(new URL('../src/screens/VaultRpg.jsx', import.meta.url)
 // every theme rule is scoped to the game: .lq / body.lq-game / an lq- class
 const block = css.slice(css.indexOf('/* ---- Game UI theme ก')).replace(/\/\*[\s\S]*?\*\//g, '')
 const sels = [...block.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((s) => s && !/^(from|to|\d)/.test(s))
-for (const s of sels) for (const one of s.split(',')) ok(/\.lq|lq-game|^\.lq-|\[data-board\]|^\.juice-reward|^\.lens-|^\.parry-|^\.forge-|^\.haggle|^\.garden-tend|^\.tend-/.test(one.trim()) || /^\d+%|^(from|to)$/.test(one.trim()), `scoped: ${one.trim().slice(0, 60)}`)
+for (const s of sels) for (const one of s.split(',')) ok(/\.lq|lq-game|^\.lq-|\[data-board\]|^\.juice-reward|^\.lens-|^\.parry-|^\.forge-|^\.haggle|^\.garden-tend|^\.tend-|^\.duel-strike|^\.duel-ring|^\.duel-svg|^\.duel-npc|^\.duel-word/.test(one.trim()) || /^\d+%|^(from|to)$/.test(one.trim()), `scoped: ${one.trim().slice(0, 60)}`)
 ok(/className="space-y-4 game-read lq"/.test(rpg), 'game root carries .lq')
 ok(/<GameBackdrop \/>/.test(rpg) && /<GameHeader /.test(rpg) && /<TodayHub /.test(rpg), 'backdrop, header and hub mounted')
 ok(/classList\.add\('lq-game'\)/.test(hub) && /classList\.remove\('lq-game'\)/.test(hub), 'body class is removed when the game closes (money screens stay light)')

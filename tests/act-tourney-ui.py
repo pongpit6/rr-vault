@@ -16,6 +16,7 @@ with sync_playwright() as p:
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
     pg.locator('[data-testid=game-tile-tourney]').click(); pg.wait_for_timeout(900); shot(pg, 'pick')
     pg.locator('[data-testid=tn-st-counter]').click(); pg.locator('[data-testid=tn-start]').click(); pg.wait_for_timeout(700); shot(pg, 'match')
+    seen_strike = []
     for t in range(9):
         if pg.locator('[data-testid=act-result]').count(): break
         tell = pg.locator('[data-testid=tn-tell]').inner_text() if pg.locator('[data-testid=tn-tell]').count() else ''
@@ -23,7 +24,13 @@ with sync_playwright() as p:
         if pg.locator(f'[data-testid=tn-mv-{mv}]').is_disabled(): mv = 'G'
         if pg.locator('[data-testid=tn-mv-U]').is_enabled() and mv in ('Q', 'F'): mv = 'U'
         pg.locator(f'[data-testid=tn-mv-{mv}]').click(); pg.wait_for_timeout(120); shot(pg, 'select' if t == 0 else None)
-        pg.keyboard.press('Enter')
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
+        if pg.locator('[data-testid=tourney-strike]').count():
+            # strike the opening: a bot presses when the gap is under the glint
+            if not seen_strike: seen_strike.append(1); pg.wait_for_timeout(600); shot(pg, 'strike')
+            pg.evaluate('''() => new Promise((res) => { const iv = setInterval(() => { const r = document.querySelector('[data-testid=strike-ring]'); if (!r) { clearInterval(iv); res(0) }
+              else if (+r.dataset.off <= 6) { clearInterval(iv); document.querySelector('[data-testid=strike-go]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); res(1) } }, 4) })''')
+            pg.wait_for_timeout(200); print('strike', pg.locator('[data-testid=strike-end]').inner_text() if pg.locator('[data-testid=strike-end]').count() else '?'); pg.wait_for_timeout(700)
         for i in range(6): pg.wait_for_timeout(170); shot(pg, 'hit' if (t == 1 and i == 1) else 'float' if (t == 1 and i == 3) else None)
         pg.wait_for_timeout(500)
     shot(pg, 'result')

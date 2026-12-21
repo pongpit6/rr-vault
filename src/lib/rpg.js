@@ -2206,17 +2206,18 @@ export function useRpg() {
     const run = TV.newTourney({ week: per, bracket, style, tr: prog.tracks, passives: (passives || []).slice(0, slots) })
     tnSave(f, { run, actions: [], startDay: todayBkk(), period: per, id: `tourney_${per}` }, { campLast: { ...(f.campLast || {}), tourney: per } }); sfx('click'); return run
   }
-  const tourneyV3Move = (m) => {
+  const tourneyV3Move = (m, sk0 = null) => {
+    const sk = sk0 === 'perfect' ? 'perfect' : null // struck the opening (TourneyStrike.jsx); null = the old rules
     const f = F(), tn = TN(f); if (!tn) return null
     const d = tnDay(tn), st = TV.state(tn.run, tn.actions, d), cur = st.matches[d]
     if (!cur || cur.over || st.out) return null
-    const b = TV.npcMove(tn.run, cur).m, nx = TV.resolveTurn(tn.run, cur, m, b); if (!nx) return null
+    const b = TV.npcMove(tn.run, cur).m, nx = TV.resolveTurn(tn.run, cur, m, b, sk); if (!nx) return null
     let act = ACT(f), g = null
     if (nx.over) { g = actGrant(act, 'tourney', `tourney:${tn.id}:${d}`, nx.result === 'win' ? 1 : 0.5, weekKey()); act = g.act
       const pr = act.progress.tourney, rec = { ...(pr.best || {}) }; if (nx.result === 'win') rec[cur.npcId] = (rec[cur.npcId] || 0) + 1
       const mc = { ...(pr.masteryByContent || {}), [tn.run.style]: (pr.masteryByContent?.[tn.run.style] || 0) + 1 }
       act = { ...act, progress: { ...act.progress, tourney: { ...pr, best: rec, masteryByContent: mc } } } }
-    tnSave(f, { ...tn, actions: [...tn.actions, { k: d, m }] }, { act }); sfx(nx.hist.at(-1).meHit ? 'hit' : 'click')
+    tnSave(f, { ...tn, actions: [...tn.actions, { k: d, m, ...(sk ? { sk } : {}) }] }, { act }); sfx(nx.hist.at(-1).meHit ? 'hit' : 'click')
     return { ms: nx, npc: b, xp: g?.xp || 0, tk: g?.tk || 0, xpOver: g?.over, levelUp: g?.levelUp }
   }
   const tourneyV3Claim = () => {

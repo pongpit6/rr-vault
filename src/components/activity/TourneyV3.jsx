@@ -19,6 +19,7 @@ import { sfx } from '../../lib/sfx'
 import { shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { lunge, hurt, faint, revive, cast, hop } from '../../lib/anim'
+import TourneyStrike from './TourneyStrike'
 
 const MEDAL_TH = { gold: '🥇 แชมป์', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0']
@@ -63,9 +64,17 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
     const r = (a) => (Math.min(...a) === Math.max(...a) ? `${a[0]}` : `${Math.min(...a)}–${Math.max(...a)}`)
     return `ทำ ${r(give)} · โดน ${r(take)}`
   }
+  // an attack is struck through the opponent's guard first (TourneyStrike.jsx): a clean hit adds +1 if it lands
+  const [strike, setStrike] = useState(null)
   const confirm = () => {
+    if (!sel || why(sel) || strike) return
+    if ((TV.MOVES[sel]?.dmg || 0) > 0) { sfx('open'); setStrike({ m: sel, seed: `${tn?.id}:${today}:${cur?.turn ?? 0}` }); return }
+    land(null)
+  }
+  const land = (sk) => {
+    setStrike(null)
     if (!sel || why(sel)) return
-    const r = rpg.tourneyV3Move(sel); if (!r) return
+    const r = rpg.tourneyV3Move(sel, sk); if (!r) return
     setSel(null); timers.current.forEach(clearTimeout); timers.current = []
     const h = r.ms.hist.at(-1), w = dur('hit', pref)
     if (!w) { if (r.ms.over) setRes({ match: r.ms, ...r }); return }
@@ -175,7 +184,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
       onCancel={() => { if (anim) { skip(); return true } if (sel) { setSel(null); return true } return false }}
       shortcuts={[['1–7', 'ท่าหลัก'], ['8–0', 'ท่าเสริม'], ['Enter', 'ยืนยัน'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={res && (res.claim ? <ResultSheet outcome={res.claim.medal ? 'win' : 'fail'} medal={res.claim.medal} title={res.claim.medal ? `ทัวร์นาเมนต์ · ${MEDAL_TH[res.claim.medal]}` : 'ตกรอบ'} why={[`ชนะ ${res.claim.st.wins} · เสมอ ${res.claim.st.draws} · แต้ม ${res.claim.st.credits}`, 'แชมป์ = ชนะครบ 4 · เงิน ≥3 แต้ม · ทองแดง ≥2 แต้ม']} reward={[`🎟️ ตั๋ว +${res.claim.added}${res.claim.over ? ` (เกินเพดานสัปดาห์ ${res.claim.over})` : ''}`, `📦 วัสดุ +${res.claim.mats}`]} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />
+      overlay={strike ? <TourneyStrike seed={strike.seed} npcSprite={TV.NPCS[cur?.npcId]?.sprite || "hero"} moveTh={TV.MOVES[strike.m]?.th || ''} onDone={land} /> : res && (res.claim ? <ResultSheet outcome={res.claim.medal ? 'win' : 'fail'} medal={res.claim.medal} title={res.claim.medal ? `ทัวร์นาเมนต์ · ${MEDAL_TH[res.claim.medal]}` : 'ตกรอบ'} why={[`ชนะ ${res.claim.st.wins} · เสมอ ${res.claim.st.draws} · แต้ม ${res.claim.st.credits}`, 'แชมป์ = ชนะครบ 4 · เงิน ≥3 แต้ม · ทองแดง ≥2 แต้ม']} reward={[`🎟️ ตั๋ว +${res.claim.added}${res.claim.over ? ` (เกินเพดานสัปดาห์ ${res.claim.over})` : ''}`, `📦 วัสดุ +${res.claim.mats}`]} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />
         : <ResultSheet outcome={resM.result === 'win' ? 'win' : resM.result === 'draw' ? 'partial' : 'fail'} title={resM.result === 'win' ? `ชนะ ${TV.NPCS[resM.npcId].th}!` : resM.result === 'draw' ? 'เสมอ · ผ่านเข้ารอบ (ครึ่งแต้ม)' : `แพ้ ${TV.NPCS[resM.npcId].th}`}
           why={[`HP ${resM.me.hp} : ${resM.npc.hp} · ดาเมจที่ทำ ${resM.me.dealt} : ${resM.npc.dealt}`, resM.how === 'ko' ? 'น็อกเอาต์' : resM.how === 'sd' ? 'ตัดสินในเทิร์นต่อเวลา' : 'ครบ 7 เทิร์น ตัดสินตาม HP/ดาเมจ/สมาธิ/ST', ...reviewLines(run, tn, resM)]}
           reward={[{ e: '⏳', v: 'จบศึก', tip: 'ตั๋วและวัสดุจ่ายตอนจบศึก', tone: 'info' }]} progress={res.xp != null ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />)} />)
