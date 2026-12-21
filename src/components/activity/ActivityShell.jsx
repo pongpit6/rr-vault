@@ -144,7 +144,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
 }
 
 /** result sheet (spec §18.14): what happened, why, the real reward (and what a cap cut), progress, next steps */
-export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = [], progress, actions = [], onClose }) {
+export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = [], progress, actions = [], onClose, children }) {
   // juice: a jingle, confetti from the header on a win, and the rewards popping in one by one
   const head0 = useRef(null)
   useEffect(() => {
@@ -162,6 +162,7 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
           {why.length > 0 && <div className="space-y-0.5" data-testid="act-why">{why.map((w, i) => <div key={i}><EmoText text={w} size={14} /></div>)}</div>}
           {reward.length > 0 && <div className="px-inner p-2" data-testid="act-reward"><div className="flex items-center gap-1.5 flex-wrap"><Emo e="🎁" size={16} /><Chips items={reward.flatMap(lineChips)} size={15} testid="act-reward-chips" className="juice-stagger" /><Info label="รางวัลแบบเต็ม" testid="act-reward-info">{reward.map((r, i) => <span key={i} className="block">{typeof r === 'string' ? <EmoText text={r} size={13} /> : r.tip}</span>)}</Info></div></div>}
           {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress"><div className="flex items-center gap-1.5 flex-wrap juice-stagger"><Chips size={15} className="juice-stagger" items={[{ e: '⭐', v: `+${progress.xp}`, tip: `ความชำนาญ +${progress.xp} EXP`, tone: 'gain' }, { e: '🏅', v: `+${progress.tk}`, tip: `ตราความชำนาญ +${progress.tk}`, tone: 'gain' }, (progress.over?.xp || progress.over?.tk) ? { e: '⚠️', v: `−${progress.over.xp}/${progress.over.tk}`, tip: `เกินเพดานสัปดาห์: EXP ${progress.over.xp} ตรา ${progress.over.tk} ไม่ได้รับ`, tone: 'warn' } : null]} />{progress.levelUp && <b className="text-emerald-700 inline-flex items-center gap-1"><Emo e="⬆" size={14} />Lv {progress.levelUp}</b>}</div></div>}
+          {children}
           <div className="grid grid-cols-2 gap-2">{actions.map((a, i) => <ActBtn key={i} primary={a.primary} onClick={a.onClick} testid={a.testid}>{a.label}</ActBtn>)}{onClose && !actions.length && <ActBtn primary onClick={onClose} testid="act-result-close">ตกลง</ActBtn>}</div>
         </div>
       </div></div>

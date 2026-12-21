@@ -159,3 +159,12 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Cause: the pixel theme (the app default) paints buttons, fields and cards with its own white `--px-card`, and its rules (`html[data-theme] .x`) outweighed the game's `.lq .x` rules; the game then turned their text light. Light Tailwind backgrounds with an opacity suffix (`bg-white/80`, `bg-slate-300/90`) were not remapped either. In the night theme the game's purple/gold turned navy/teal and some light text went dark.
 - Fix: every game rule carries one more class of weight (`.lq.lq`, `html body.lq-game`); inside the game the pixel variables are dark and the night theme's colour variables are reset; app cards (`.card`), "…›" buttons, lore buttons and opacity backgrounds get the dark skin. Money screens are unchanged.
 - Checks: `tests/check-gameui.mjs` checks the rule weight, the variables and every opacity background used by game screens; `tests/game-contrast-ui.py` (local) measures real pixels behind every text, button and field on all game pages, sheets and the guide in the three themes.
+
+## 58 · Language lens, round 1: practise one language while playing (21 Dec 2026)
+- Owner: "อยากเล่นไป ฝึกไปด้วย ... ควรจะมีให้เลือกได้ว่าอยากเอาภาษาอะไรมาฝึก ไม่งั้นมันปนกันมั่ว". Crystal Duel is not touched (owner: "ไม่ต้องแตะเลย").
+- One choice for every game: a chip in the game header opens the picker: ไม่ฝึก / อังกฤษ / ญี่ปุ่น / จีน / เกาหลี, and ตัวอักษร (the writing course letters, ja/zh/ko) or คำศัพท์ (the word bank). Saved with the vocab progress (`vocab.prefs.gameLang`), so it follows the player across devices.
+- Answers are real reviews: they move the same review boxes as the vocab page (`lensGrade` = `vocab.grade`). Due reviews first, at most 10 new items a day from games. They do not tick the real-life vocab habit for the day, and never pay FIAT, GOLD, tickets or drops.
+- Hunt tab: "คาถาภาษา" panel under the hunt scene: the word or letter, a speaker, four answers; a right answer casts a glowing strike on the scene with a combo count.
+- Craft: a finished piece can be engraved: write a letter stroke by stroke (KanjiVG / Make Me a Hanzi / own jamo data) or type the word for its meaning (English / word lens).
+- `src/lib/langLens.js`, `src/components/LangLens.jsx`; `tests/check-lang-lens.mjs` (75) in CI.
+- Next rounds (one game at a time, each with its new play style): merchant prices spoken in the language, boss parry with words, trail clues, siege word targets, garden seed labels, fishing letter catch.

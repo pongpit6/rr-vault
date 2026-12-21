@@ -62,6 +62,7 @@ jobs:
       - run: node tests/check-v2-icons.mjs
       - run: node tests/check-juice.mjs
       - run: node tests/check-gameui.mjs
+      - run: node tests/check-lang-lens.mjs
       - run: node tests/check-power.mjs
       - run: node tests/check-routes.mjs
       - run: npm run build

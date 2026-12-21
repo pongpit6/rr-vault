@@ -488,7 +488,7 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 [data-motion="off"] .actor-sprite.breathe, [data-motion="off"] .scene-drift, [data-motion="off"] .scene-rays, [data-motion="off"] .result-rays { animation: none; }
 
 /* ---- Game UI theme ก (owner 18 Dec 2026): dark fantasy RPG skin, only inside the game (.lq) ---- */
-html body.lq-game { background: #0d0a16; color-scheme: dark; --px-page: #0d0a16; }
+html body.lq-game.lq-game { background: transparent; color-scheme: dark; --px-page: #0d0a16; } /* the page colour sits on <html>; the backdrop (on <body>, z -2) shows through */
 html body.lq-game::before { background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,.22), transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(234,88,12,.12), transparent 60%); }
 .lq-bg { position: fixed; inset: -24px; z-index: -2; pointer-events: none; background-position: center; background-size: cover; image-rendering: pixelated; filter: blur(7px) brightness(.28) saturate(1.2); }
 .lq-embers { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
@@ -726,3 +726,16 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .lq.lq .px-more, .lq.lq .lore-ico, .lq.lq .lore-chip { background: #2a2038; border-color: #6b5a8a; color: #fde68a; box-shadow: 0 2px 0 #000; }
 .lq.lq .px-more:hover, .lq.lq .lore-ico:hover, .lq.lq .lore-chip:hover { filter: brightness(1.25); }
 .lq.lq select option { background: #1b1427; color: #f3e8d0; }
+
+/* ---- language lens (21 Dec 2026): the quiz card games show; a dark spell panel that reads on light boards too ---- */
+.lens-panel { background: linear-gradient(180deg, #2a1d45, #1a1229); border: 2px solid #7c5cc4; border-radius: 12px; padding: 8px 10px; color: #f3e8d0; box-shadow: 0 0 16px rgba(139,92,246,.35); }
+.lens-panel .text-slate-500 { color: #c4b5d9; }
+.lens-panel .field { background: #120d1c; color: #f3e8d0; border-color: #6b5a8a; }
+.lens-show { color: #fff; text-shadow: 0 0 12px rgba(196,181,253,.9), 0 2px 0 #000; }
+.lens-opt { min-height: 40px; padding: 6px 8px; border-radius: 10px; background: #2a2038; border: 1px solid #6b5a8a; color: #f3e8d0; font-size: 14px; font-weight: 700; line-height: 1.2; transition: translate .12s, filter .12s; }
+.lens-opt:hover { filter: brightness(1.25); translate: 0 -1px; }
+.lens-opt.lens-right { background: linear-gradient(180deg,#86efac,#22c55e); color: #052e16; border-color: #14532d; box-shadow: 0 0 14px rgba(34,197,94,.6); }
+.lens-opt.lens-wrong { background: linear-gradient(180deg,#fda4af,#e11d48); color: #fff; border-color: #881337; }
+.lens-panel .lq-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; color: #f3e8d0; font-size: 11px; }
+.lens-panel .lq-chip-mana { background: rgba(139,92,246,.25); border-color: rgba(167,139,250,.7); color: #ede9fe; }
+.lens-panel .rune-pad svg { max-width: 230px; border-radius: 8px; box-shadow: 0 0 18px rgba(196,181,253,.45); }

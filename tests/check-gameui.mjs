@@ -9,7 +9,7 @@ const rpg = readFileSync(new URL('../src/screens/VaultRpg.jsx', import.meta.url)
 // every theme rule is scoped to the game: .lq / body.lq-game / an lq- class
 const block = css.slice(css.indexOf('/* ---- Game UI theme ก')).replace(/\/\*[\s\S]*?\*\//g, '')
 const sels = [...block.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((s) => s && !/^(from|to|\d)/.test(s))
-for (const s of sels) for (const one of s.split(',')) ok(/\.lq|lq-game|^\.lq-|\[data-board\]|^\.juice-reward/.test(one.trim()) || /^\d+%|^(from|to)$/.test(one.trim()), `scoped: ${one.trim().slice(0, 60)}`)
+for (const s of sels) for (const one of s.split(',')) ok(/\.lq|lq-game|^\.lq-|\[data-board\]|^\.juice-reward|^\.lens-/.test(one.trim()) || /^\d+%|^(from|to)$/.test(one.trim()), `scoped: ${one.trim().slice(0, 60)}`)
 ok(/className="space-y-4 game-read lq"/.test(rpg), 'game root carries .lq')
 ok(/<GameBackdrop \/>/.test(rpg) && /<GameHeader /.test(rpg) && /<TodayHub /.test(rpg), 'backdrop, header and hub mounted')
 ok(/classList\.add\('lq-game'\)/.test(hub) && /classList\.remove\('lq-game'\)/.test(hub), 'body class is removed when the game closes (money screens stay light)')
@@ -62,5 +62,6 @@ ok(/\.lq\.lq \.card \{/.test(css) && /\.lq\.lq \.px-more, \.lq\.lq \.lore-ico/.t
 const gameFiles = ['screens/VaultRpg.jsx', ...['IslandAtlas', 'EquipKit', 'FarmKit', 'CampKit', 'ProgressionKit', 'DrillKit', 'BagGrid', 'GameNav', 'HowTo', 'QuestWheel', 'DebtDue', 'GameHub', 'TownTab', 'HeroKit', 'PowerKit', 'CardAlbum', 'LegacyKit', 'ServicesKit', 'RpgBits'].map((f) => `components/${f}.jsx`)]
 for (const f of gameFiles) { let t = ''; try { t = src(f) } catch { continue }
   for (const [, cls, op] of t.matchAll(/(?<![\w:-])bg-((?:white|slate-(?:50|100|200|300)|[a-z]+-(?:50|100)))\/(\d+)/g)) if (+op >= 40) ok(css.includes(`[class*="bg-${cls}/${op}"]`) || css.includes(`[class*="bg-${cls}/"]`), `${f}: bg-${cls}/${op} is remapped in the game`) }
+ok(/return createPortal\(<>\s*<div className="lq-bg"/.test(hub), 'the game backdrop sits on <body>, under the app sidebar (it hid the PC menu)')
 console.log(`${n - fails}/${n} game UI checks passed`)
 process.exit(fails ? 1 : 0)
