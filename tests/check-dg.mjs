@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { PACKS, SAVE_KEY, assemble, bridgeScript } from '../src/lib/dg/assemble.js'
+import { PACKS, SAVE_KEY, PATCHES, assemble, bridgeScript, patched } from '../src/lib/dg/assemble.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 let n = 0, fails = 0
@@ -19,7 +19,7 @@ const fake = {
   'catalog/entries.json': '[{"key":"x:1","conditions":[{"a":1}]},{"key":"x:2","conditions":[]},{"key":"x:3","conditions":{}},{"key":"x:4","conditions":null}]',
   'catalog/atlas.json': '{"m":"</script>"}', 'qa/combat32.test32.json': '{"x:1":null}',
   'game/core.mjs': "export const VERSION='T'\nexport function createGate(){}", 'game/visuals.mjs': '// Render hints\nexport const V=1',
-  'stage/story.js': "let s=localStorage.getItem('dg.offline.v42');localStorage.setItem('dg.offline.v42','{}')",
+  'stage/story.js': "let s=localStorage.getItem('dg.offline.v42');localStorage.setItem('dg.offline.v42','{}')\nlet cost=secret||zone.ch>1||save.clear?2:0\nlet cost=zone.ch===1&&!save.clear?0:2\nx='/60 <strong>⚡ '+save.power+'/8　◆ '+c",
   'stage/layout.html': '<html><style>x{}</style><main id=m><script>/*DG7*/</script></main></html>', 'stage/atlas.css': '.a{}', 'stage/guide35.css': '.g{}',
 }
 for (const p of PACKS) if (!(p in fake)) fake[p] = p.endsWith('.js') ? `/* ${p} */` : ''
@@ -33,6 +33,13 @@ ok(page.includes('.a{}.g{}</style>') && page.indexOf('const TEST32=') < page.ind
 ok(page.includes('"s1":"R0lG"') && page.includes('{"a/1":"s1"}'), 'images joined by sha256, icons by asset id')
 ok(!page.includes('data-preview') && assemble((f) => fake[f], {}, { demo: true }).includes('<main data-preview'), 'demo = V42 no-save preview mode')
 ok(bridgeScript({ k: '</script>' }).includes('<\\/script>'), 'the save seed cannot close the script tag either')
+
+// owner decision 4 (21 Dec 2026): no ⚡ cost; drops untouched; a V42 change makes assembly stop, never half-patch
+ok(PATCHES.every(([f]) => f === 'stage/story.js') && !PATCHES.some(([, a, b]) => /drop|pity|RX|DROPS/i.test(a + b)), 'patches touch only the ⚡ cost/label, never drops or pity')
+ok(page.includes('let cost=0\nlet cost=0') && page.includes("x='/60 <strong>⚡ ∞　◆ '+c") && !page.includes('save.clear?2:0'), 'stages cost no power; header shows ∞')
+ok(assemble((f) => fake[f], {}, { bridge: false }).includes('save.clear?2:0'), 'parity mode keeps V42 untouched')
+let threw = false; try { patched('stage/story.js', 'nothing here') } catch { threw = true }
+ok(threw, 'if V42 changes, assembly stops instead of half-patching')
 
 // 2. privacy: no Digimon or cast names in public files (hashed list, so the names are not in this repo either)
 const guard = new Set(JSON.parse(read('tests/dg-name-guard.json'))), leaks = new Set()

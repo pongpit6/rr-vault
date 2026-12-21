@@ -19,6 +19,25 @@ export const PACKS = [
 ]
 
 export const SAVE_KEY = 'dg.offline.v42'
+/**
+ * Owner decisions applied on top of V42 (each must match exactly once, or assembly stops):
+ * 21 Dec 2026 decision 4, "อยากเล่นก็เล่น": entering a stage costs no ⚡ power (V42: 8 a day, 2 per stage).
+ * Drops stay as V42 rules them (once per enemy per Bangkok day, pity 10), so rewards cannot pile up.
+ */
+export const PATCHES = [
+  ['stage/story.js', 'let cost=secret||zone.ch>1||save.clear?2:0', 'let cost=0'],
+  ['stage/story.js', 'let cost=zone.ch===1&&!save.clear?0:2', 'let cost=0'],
+  ['stage/story.js', "<strong>⚡ '+save.power+'/8", '<strong>⚡ ∞'],
+]
+export function patched(name, src) {
+  for (const [f, from, to] of PATCHES) {
+    if (f !== name) continue
+    const at = src.indexOf(from)
+    if (at < 0 || src.indexOf(from, at + 1) >= 0) throw new Error(`dg: V42 changed, patch not applied (${f}: ${from})`)
+    src = src.replace(from, () => to)
+  }
+  return src
+}
 const stripBom = (s) => (s.charCodeAt(0) === 0xfeff ? s.slice(1) : s)
 const json = (x) => JSON.stringify(x)
 /** Python truthiness, as build_play.py filters `if x['conditions']` */
@@ -32,11 +51,12 @@ export function bridgeScript(seed) {
 }
 
 /**
- * @param text   (name) => the pack's text (UTF-8)
+ * @param text0  (name) => the pack's text (UTF-8); owner PATCHES apply unless bridge is false (parity test)
  * @param images { [sha256]: base64 GIF }
  * @param opt    { seed: { [key]: string } save seed, demo: true for V42's no-save preview mode, bridge: false to skip the bridge (parity test) }
  */
-export function assemble(text, images, opt = {}) {
+export function assemble(text0, images, opt = {}) {
+  const text = opt.bridge === false ? text0 : (f) => patched(f, text0(f))
   const j = (f) => JSON.parse(stripBom(text(f)))
   const src = (f) => stripBom(text(f))
   const assets = j('catalog/assets.json')
