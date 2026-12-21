@@ -783,3 +783,21 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .forge-ring { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; border-radius: 999px; border: 4px solid #fde68a; box-shadow: 0 0 14px #fbbf24; pointer-events: none; }
 @keyframes forgeHot { from { filter: brightness(1) } to { filter: brightness(1.3) } }
 @media (prefers-reduced-motion: reduce) { .forge-spot.hot { animation: none; } }
+
+/* ---- merchant read-the-buyer haggle (21 Dec 2026) ---- */
+.haggle { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 40%, #3b2a12 0%, #1a1208 60%, #080503 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
+.haggle-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; min-height: 160px; padding: 0 10px; }
+.haggle-buyer { position: relative; display: flex; align-items: flex-end; gap: 6px; }
+.haggle-face { font-size: 54px; line-height: 1; display: flex; flex-direction: column; align-items: center; transition: transform .15s; filter: drop-shadow(0 4px 0 #000); }
+.haggle-face small { font-size: 14px; font-weight: 800; color: #fde68a; margin-top: 4px; }
+.haggle-face.mood-angry { transform: scale(1.12) rotate(-6deg); } .haggle-face.mood-glad { transform: scale(1.05); }
+.haggle-talk { background: #f3e8d0; color: #1c1009; border-radius: 14px; padding: 8px 10px; box-shadow: 0 4px 0 #000; max-width: 320px; text-align: center; }
+.haggle-talk b { display: block; font-size: 20px; margin-bottom: 6px; }
+.haggle-bar { position: relative; height: 26px; margin: 6px 22px 0; border-radius: 999px; border: 2px solid #000;
+  background: linear-gradient(90deg, #22c55e 0%, #a3e635 35%, #facc15 60%, #f97316 80%, #ef4444 100%); box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
+.haggle-needle { position: absolute; top: -10px; bottom: -10px; width: 6px; margin-left: -3px; background: #fff; border: 2px solid #000; border-radius: 3px; box-shadow: 0 0 12px #fff; }
+.haggle-min, .haggle-max { position: absolute; top: 28px; font-size: 11px; color: #c4b5d9; } .haggle-min { left: 0; } .haggle-max { right: 0; }
+.haggle-price { text-align: center; font-size: 34px; font-weight: 900; color: #fde047; text-shadow: 0 3px 0 #7c2d12; margin-top: 18px; }
+.haggle-price small { font-size: 14px; color: #fde68a; }
+.haggle-go { margin: 6px auto 4px; min-width: 200px; min-height: 56px; border-radius: 14px; font-size: 22px; font-weight: 900; color: #1c1009; background: linear-gradient(180deg,#fde047,#f59e0b); border: 2px solid #7c2d12; box-shadow: 0 4px 0 #7c2d12, 0 0 18px rgba(251,191,36,.5); }
+.haggle-go:active { translate: 0 3px; box-shadow: 0 1px 0 #7c2d12; }

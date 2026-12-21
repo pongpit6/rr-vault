@@ -19,6 +19,7 @@ import { Actor } from '../GameScene'
 import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
+import HaggleRead from './HaggleRead'
 
 const ACTS = [['offer', '💰 เสนอราคา'], ['explain', '🗣️ อธิบายคุณภาพ'], ['bundle', '📦 ขายยกชุด'], ['discount', '🏷️ ลดราคา'], ['acceptCounter', '🤝 รับราคาที่เขาเสนอ'], ['walkAway', '🚶 เดินออก']]
 
@@ -33,7 +34,9 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
   const [slots, setSlots] = useState([]), usedNego = f.merchant?.negoDay === today, usedShop = f.merchant?.shopDay === today
   const buyer = bi != null ? m.buyers[bi] : null
   const askNow = d ? (ask ?? d.ask) : null
-  const doAct = (a) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } const r = rpg.merchV3Act(a, askNow); if (r) { const k = r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'; actFx(k); talkFx(k); setAsk(null); if (r.quote) setQuote(r.quote) } }
+  // an offer is made by reading the buyer's face (HaggleRead.jsx); "ใช้ราคาที่ตั้งไว้" sends the slider price as before
+  const [haggle, setHaggle] = useState(false)
+  const doAct = (a, askIn = null, read = false) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } if (a === 'offer' && !read) { setHaggle(true); return } const r = rpg.merchV3Act(a, askIn ?? askNow); if (r) { const k = r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'; actFx(k); talkFx(k); setAsk(null); if (r.quote) setQuote(r.quote) } }
   const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { actFx(r.sold ? 'deal' : 'walk', { text: r.sold && r.pay ? `+${r.pay}` : null }); talkFx(r.sold ? 'sold' : 'walk'); setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }
   // round 5: the two sides react — a nod and a lean for an offer, the buyer jumps on a deal, coins rain on a sale
   const talkFx = (k) => {
@@ -115,7 +118,7 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
       onCancel={() => { if (walk) { setWalk(false); return true } if (bi != null && !d) { setBi(null); return true } return false }}
       shortcuts={[['1–6', 'คำสั่งต่อรอง'], ['ลูกศรขึ้น/ลง', 'ปรับราคา'], ['Enter', 'ยืนยัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={res && <ResultSheet outcome={res.kind === 'shop' ? 'win' : res.sold ? 'win' : 'partial'} title={res.kind === 'shop' ? `ร้านปิดบัญชี: ได้ ${res.pay} FIAT` : res.sold ? `ขายได้ ${res.pay} FIAT` : 'ไม่ได้ขาย · ของคืนกระเป๋าแล้ว'}
+      overlay={haggle && d?.status === 'open' ? <HaggleRead deal={d} buyer={MV.BUYERS[d.buyer]} onOffer={(p) => { setHaggle(false); setAsk(p); doAct('offer', p, true) }} onClose={() => { setHaggle(false); doAct('offer', askNow, true) }} /> : res && <ResultSheet outcome={res.kind === 'shop' ? 'win' : res.sold ? 'win' : 'partial'} title={res.kind === 'shop' ? `ร้านปิดบัญชี: ได้ ${res.pay} FIAT` : res.sold ? `ขายได้ ${res.pay} FIAT` : 'ไม่ได้ขาย · ของคืนกระเป๋าแล้ว'}
         why={res.kind === 'shop' ? res.res.map((r) => `${itemName(r.k)}: ขาย ${r.sold}/${r.qty} · ${r.pay}${r.cut ? ` (เพดานตัด ${r.cut})` : ''}`) : res.sold ? [`พรีเมียมเหนือขายปกติ ${res.premium}${res.cut ? ` · ตัดตามเพดาน ${res.cut}` : ''}`] : [`คืน ${res.returned} ชิ้น`]}
         reward={res.kind === 'shop' || res.sold ? [`💰 +${res.pay} FIAT`, `⭐ XP พ่อค้า +${res.pay}`] : ['—']}
         progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'mk-ok' }]} />} />)

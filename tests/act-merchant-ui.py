@@ -20,7 +20,15 @@ with sync_playwright() as p:
         if pg.locator('[data-testid=mk-start]').is_enabled(): pg.locator('[data-testid=mk-start]').click(); started = True; break
     pg.wait_for_timeout(300); pg.screenshot(path=f'/tmp/act/merch_{tag}_deal.png')
     if started:
-        pg.keyboard.press('Digit1'); pg.wait_for_timeout(250); pg.screenshot(path=f'/tmp/act/merch_{tag}_after1.png')
+        pg.keyboard.press('Digit1'); pg.wait_for_timeout(500)
+        # the offer opens "read the buyer": a bot locks the price while the face still smiles (😄/🙂)
+        pg.wait_for_selector('[data-testid=haggle]'); pg.screenshot(path=f'/tmp/act/merch_{tag}_haggle.png')
+        got = pg.evaluate('''() => new Promise((res) => { let best = null; const t0 = Date.now(); const iv = setInterval(() => {
+          const m = document.querySelector('[data-testid=haggle-face]')?.dataset.mood, p = +document.querySelector('[data-testid=haggle-price]')?.textContent.replace(/[^0-9]/g, '')
+          if ((m === 'ok' && Date.now() - t0 > 400) || (m === 'glad' && Date.now() - t0 > 1600)) { clearInterval(iv); document.querySelector('[data-testid=haggle-go]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); res([m, p]) }
+          if (Date.now() - t0 > 6000) { clearInterval(iv); document.querySelector('[data-testid=haggle-close]').click(); res(['timeout', p]) }
+        }, 10) })''')
+        print('haggle', got); pg.wait_for_timeout(900); pg.screenshot(path=f'/tmp/act/merch_{tag}_after1.png')
         if pg.locator('[data-testid=mk-act-acceptCounter]').count() and pg.locator('[data-testid=mk-act-acceptCounter]').is_enabled(): pg.locator('[data-testid=mk-act-acceptCounter]').click(); pg.wait_for_timeout(250)
         pg.screenshot(path=f'/tmp/act/merch_{tag}_confirm.png')
         if pg.locator('[data-testid=mk-sell]').count(): pg.locator('[data-testid=mk-sell]').click()
