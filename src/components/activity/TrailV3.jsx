@@ -18,7 +18,7 @@ import { Actor } from '../GameScene'
 import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
-import TrailSearch from './TrailSearch'
+import ArcadePlay, { PracticeBtn } from '../arcade/Play'
 
 const MEDAL_TH = { gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const FINAL_TH = { treasure: 'ขุด', relic: 'เปิดแท่น', cipher: 'ใส่รหัส', mystery: 'ชี้ตัวคนร้าย', tracking: 'ขุดล้อมรัง', temple: 'เปิดผนึก' }
@@ -41,7 +41,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const cands = XV.candidates(C, st.known, st.cut)
   const marks = XV.marked(C, st.known)
   const siteKnown = C.obj === 'relic' ? true : C.obj === 'tracking' ? st.known.includes('t2') : C.obj === 'cipher' || C.obj === 'mystery'
-  // inspecting is done by lantern first (TrailSearch.jsx); the clue is the engine's either way
+  // inspecting = exploring the ruin by lantern (arcade/dungeon.js); the clue is found either way, a good run gives a step back
   const [search, setSearch] = useState(null)
   const act = (x, searched = false) => { if (x.a === 'inspect' && !searched) { setAsk(null); setSearch(x); return } const r = rpg.trailV3Act(x); if (!r) { actFx('bad'); return } trailFx(x, r); if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
   const apAll = (st.ap || 0) + (st.spare || 0)
@@ -143,6 +143,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const startBox = !tr && <div className="text-[13px]">{v1 ? 'มีการตามรอยแบบเดิมค้างอยู่' : usedWeek ? 'สัปดาห์นี้ออกสำรวจไปแล้ว' : `5 วัน วันละ ${Pm.ap} AP (ไม่สะสม) · ${O.what}`}</div>
   const panel = <div className="space-y-2 text-[14px]">
     <div className="px-inner p-2" data-testid="tr-obj"><b className="text-[15px]">{O.icon} {O.th}</b> <span className="text-[12px]">· {map.th}</span><div className="text-[12px] text-slate-700">{O.what}</div></div>
+    <PracticeBtn rpg={rpg} game="dungeon" opt={{ hard: 1 }} look={{ bg: map.bg }} label="ซ้อมสำรวจ" />
     {startBox}{askBox}{here}{tr && !live && !st.done && !st.failed && <div className="px-inner p-2 text-[13px]" data-testid="tr-wait">AP วันนี้หมดแล้ว พรุ่งนี้ได้ {Pm.ap} AP ใหม่</div>}{objPanel}{notebook}</div>
   const primary = !tr ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีการตามรอยแบบเดิมค้างอยู่' : 'สัปดาห์นี้ออกสำรวจแล้ว'} onClick={() => rpg.trailV3Start()} kbd="Enter" testid="tr-start">🧭 ออกสำรวจ</ActBtn>
     : (st.done || st.failed) ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="tr-claim">🏁 สรุปการสำรวจ</ActBtn> : null
@@ -154,7 +155,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
       onCancel={() => { if (ask) { setAsk(null); return true } if (focus != null) { setFocus(null); return true } return false }}
       shortcuts={[['Tab/ลูกศร', 'เลือกจุด'], ['Enter', 'ยืนยัน'], ['I', 'สำรวจ'], ['N', 'ถามชาวบ้าน'], ['P', 'สัตว์ช่วย'], ['D', FINAL_TH[C.obj]]]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={search ? <TrailSearch seed={`${tr?.id}:${st.day}:${st.node}:${st.known.length}`} place={map.names?.[st.node] || map.th} bg={map.bg ? `./sprites/${map.bg}.png` : null} onDone={() => { const x = search; setSearch(null); act(x, true) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `สำเร็จวันที่ ${res.st.day + 1} · ${MEDAL_TH[res.medal]}` : 'การสำรวจจบลง'}
+      overlay={search ? <ArcadePlay rpg={rpg} game="dungeon" seed={`${tr?.id}:${st.day}:${st.node}:${st.known.length}`} opt={{ hard: Math.min(2, st.day) }} look={{ bg: map.bg }} gain={`ออกมาได้สวย = ได้ก้าวเดินคืน 1 (เหลือ ${Math.max(0, XV.LAMP_MAX - (st.lamp || 0))} ครั้ง) · ข้าม = ได้เบาะแสปกติ`} onDone={(r) => { const x = search; setSearch(null); act({ ...x, q: r?.q || 0 }, true) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `สำเร็จวันที่ ${res.st.day + 1} · ${MEDAL_TH[res.medal]}` : 'การสำรวจจบลง'}
         why={[`${O.icon} ${O.th} · ${map.th}`, `ใช้ AP ${res.used} · ผิด ${res.st.wrong.length} ครั้ง`, `คำตอบ: ${C.obj === 'treasure' || C.obj === 'tracking' ? map.names[C.answer] : C.obj === 'cipher' || C.obj === 'temple' ? C.answer.split('').map((d) => XV.SYMS[d]).join(' ') : C.obj === 'mystery' ? XV.SUSPECTS[C.answer][1] : 'เปิดแท่นปลายทาง'}`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`]}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tr-ok' }]} />} />)

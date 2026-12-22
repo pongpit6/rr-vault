@@ -28,7 +28,7 @@ export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, tes
   const atk = live ? live.atk : c.atk, hp = live ? live.hp : c.hp
   const m = cost ?? c.mana
   return (
-    <Tag type={as === 'button' ? 'button' : undefined} onClick={onClick} data-testid={testid} className={`relative shrink-0 select-none transition block ${sel ? '-translate-y-2' : ''}`}
+    <Tag type={as === 'button' ? 'button' : undefined} onClick={onClick} data-testid={testid} data-duelcard={live ? id : undefined} className={`relative shrink-0 select-none transition block ${sel ? '-translate-y-2' : ''}`}
       style={{ width: size, height: h, filter: dim ? 'grayscale(.8) brightness(.7)' : undefined, outline: sel ? '2px solid #fbbf24' : undefined }}>
       <div className="absolute overflow-hidden" style={{ left: '6.5%', right: '7%', top: '10%', bottom: '31%', background: '#334155' }}>
         {SHEET.test(c.art) ? <Art src={c.art} className="absolute bottom-0 left-1/2 -translate-x-1/2 h-full" /> : <Art src={c.art} fit={wide ? 'cover' : 'contain'} className="absolute inset-0 w-full h-full" style={{ objectPosition: 'center bottom' }} />}

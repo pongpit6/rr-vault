@@ -94,7 +94,7 @@ export function baseDaysOf(kind, plan, id, fit) {
  * a new mission record: c = contract, plan, agent { who, fit, mastery }, kits [ids], cargo { k, n, price } (trade),
  * training = progress-only slot, tr = tracks, startAt (ms), ordinal.
  */
-export function newMission({ c, plan, agent = {}, kits = [], cargo = null, training = false, tr = {}, startAt, ordinal = 0, rv = 2 }) {
+export function newMission({ c, plan, agent = {}, kits = [], cargo = null, training = false, tr = {}, startAt, ordinal = 0, rv = 2, q = 0 }) {
   const S = SUBTYPES[c.sub], id = `${c.id}:${ordinal}`, P = paramsOf(tr)
   const base = baseDaysOf(S.kind, plan, id, !!agent.fit)
   const events = Array.from({ length: Math.max(0, base - 1) }, (_, i) => { const pool = S.pool; let h = pool[hash(`${id}:ev${i + 1}`) % pool.length]; return { k: i + 1, hazard: h } })
@@ -103,7 +103,7 @@ export function newMission({ c, plan, agent = {}, kits = [], cargo = null, train
   // V2 (rv 2): fix the LAST event to the first hazard in the table that has a goal-serving answer (no re-roll)
   if (rv >= 2 && events.length && !events.some((e) => servesAny(c.sub, e.hazard))) { const L = events.length - 1; events[L].hazard = S.pool.find((h) => servesAny(c.sub, h) && (L === 0 || h !== events[L - 1].hazard)) || S.pool.find((h) => servesAny(c.sub, h)) }
   if (events.length && !events.some((e) => servesAny(c.sub, e.hazard))) events[0].hazard = S.pool.find((h) => servesAny(c.sub, h) && (events.length < 2 || h !== events[1].hazard)) || S.pool.find((h) => servesAny(c.sub, h))
-  return { v: 3, rv, id, sub: c.sub, env: c.env, terr: c.terr, kind: S.kind, plan, who: agent.who || null, fit: !!agent.fit, mastery: agent.mastery || 0, kits: [...kits], cargo, training: !!training, startAt, base, speed: P.speed, safety: P.safety, yieldM: P.yield, emergMax: P.emerg, events, answers: {}, emerg: 0 }
+  return { v: 3, rv, id, sub: c.sub, env: c.env, terr: c.terr, kind: S.kind, plan, who: agent.who || null, fit: !!agent.fit, mastery: agent.mastery || 0, kits: [...kits], cargo, training: !!training, startAt, base, speed: P.speed, safety: P.safety, yieldM: P.yield, emergMax: P.emerg, events, answers: {}, emerg: 0, ...(q ? { q } : {}) }
 }
 const evAt = (ms, k) => ms.startAt + k * DAY * ms.speed
 /** event k is open from its time until the next event's time (the last one until the unshifted end) */
@@ -132,11 +132,13 @@ export function optionsOf(ms, k, now) {
 }
 export const openEvent = (ms, now) => ms.events.find((e) => !ms.answers[e.k] && now >= eventWindow(ms, e.k)[0] && now < eventWindow(ms, e.k)[1])
 /** final result (only meaningful once now ≥ plannedEnd) */
+/** a well-driven departure (arcade/caravan.js) makes the trip safer: up to −6% risk */
+export const DRIVE_SAFE = 0.06
 export function resultOf(ms, now = Infinity) {
   const P = PLANS[ms.kind][ms.plan], s = sums(ms, allAnswers(ms))
   const fitFail = ms.fit ? (ms.kind === 'forage' ? -0.12 : ms.kind === 'caravan' ? -0.1 : 0) : 0
   const mast = ms.fit ? [0, 0.02, 0.04, 0.06][clamp(ms.mastery || 0, 0, 3)] : 0
-  const fail = clamp(P.fail + fitFail + s.f - ms.safety - mast - 0.05 * (ms.emerg || 0), 0.02, 0.65)
+  const fail = clamp(P.fail + fitFail + s.f - ms.safety - mast - DRIVE_SAFE * (ms.q || 0) - 0.05 * (ms.emerg || 0), 0.02, 0.65)
   const m = clamp(s.m, 0.7, ms.kind === 'trade' ? 1.1 : 1.3)
   const rolledFail = U(`${ms.id}:fail`) < fail, goalOk = s.meter >= 2, ok = goalOk && !rolledFail
   const luck = 0.7 + 0.6 * U(`${ms.id}:luck`)

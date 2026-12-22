@@ -4,9 +4,9 @@
  * when there are two enemies); the preview shows what the queue does now — never the solution. Keys: 1–9 card ·
  * Delete remove last · Enter end turn · R rewind · H hint · Esc deselect.
  */
-import { actFx, floatText, shake, motionOn } from '../../lib/juice'
+import { actFx, floatText, shake, flashEl, motionOn } from '../../lib/juice'
 import * as fx from '../../lib/fx'
-import { strike, hurt, faint, revive, lunge, cast } from '../../lib/anim'
+import { strike, hurt, faint, revive, lunge, cast, hop } from '../../lib/anim'
 import { useEffect, useMemo, useState } from 'react'
 import { sfx } from '../../lib/sfx'
 import * as CP from '../../lib/activities/cardpuzzle'
@@ -53,9 +53,16 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
   const turnFx = (plan, a, b) => {
     if (!motionOn().full) return 0
     const q1 = (sel) => document.querySelector(`[data-board] ${sel}`), hero = q1('[data-testid=cp-hero] [data-actor]'), foe = (i) => q1(`[data-testid=cp-foe-${i}] [data-actor]`)
-    const alive = (a.foes || []).map((x, i) => (x.hp > 0 ? i : -1)).filter((i) => i >= 0), STEP = 300
+    const alive = (a.foes || []).map((x, i) => (x.hp > 0 ? i : -1)).filter((i) => i >= 0), STEP = plan.length > 1 ? 380 : 300
+    // the setup and the hit it was for: naming the pair makes a good order feel like a combo
+    const PAIR = { mark: 'เข้าจุดอ่อน!', break: 'ทะลุเกราะ!', echo: 'สะท้อนซ้ำ!', shatter: 'แตกกระจาย!', energy: 'พลังล้น!' }, scene = q1('[data-testid=act-scene]')
+    let marked = null
     plan.forEach((x, k) => setTimeout(() => {
       const C = CP.CARDS[x.c]; if (!C) return
+      // the card itself leaps out of the hand; every next card of the turn hits harder and raises the counter
+      if (hero) { const r = hero.getBoundingClientRect(); floatText({ x: r.left + r.width / 2, y: r.top - 6 }, C.th || C.name || '', { color: '#fef3c7', size: 14, dy: 34 }) }
+      if (k > 0) { const s = scene?.getBoundingClientRect(); if (s) floatText({ x: s.left + s.width / 2, y: s.top + s.height * 0.32 }, `คอมโบ ×${k + 1}`, { color: ['#fde047', '#fb923c', '#f472b6', '#c084fc'][Math.min(3, k - 1)], size: 22 + k * 5, crit: k > 1 }); fx.ring(hero, { color: '#fde047', r: 40 + k * 22, width: 4 + k * 2 }); if (k > 1) sfx('perfect') }
+      if (C.t === 'atk' && marked) { const w = PAIR[marked], f = foe(C.all ? alive[0] : x.to); setTimeout(() => { floatText(f, w, { color: '#fb923c', size: 20, crit: true }); fx.impact(f, { power: 1.8, crit: true, color: '#fb923c' }); flashEl(scene, 'rgba(253,186,116,.35)'); shake(scene, 1.1) }, 170); marked = null } else if (PAIR[C.t]) marked = C.t
       if (C.t === 'atk') { const tg = C.all ? alive : [x.to]; tg.forEach((i, j) => setTimeout(() => strike(hero, foe(i), { who: C.pierce || C.all ? 'mage' : 'hero', power: 0.5 + (C.v || 3) / 5, crit: (C.v || 0) >= 6, onHit: () => hurt(foe(i), { dir: 1, power: 0.5 + (C.v || 3) / 6 }) }), j * 90)) }
       else if (C.t === 'break' || C.t === 'echo') { fx.debris(foe(x.to), { n: 14, colors: ['#94a3b8', '#e2e8f0', '#64748b'], speed: 320 }); fx.ring(foe(x.to), { color: '#e2e8f0', r: 50 }); sfx('clash') }
       else if (C.t === 'mark') { fx.ring(foe(x.to) || foe(alive[0]), { color: '#fb923c', r: 46, flat: 0.4, width: 5, life: 600 }); fx.sparkle(foe(x.to) || foe(alive[0]), { color: '#fb923c', n: 8, spread: 30 }) }
@@ -68,7 +75,9 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
     const T = plan.length * STEP + 150
     // defeated foes break apart; survivors strike back
     setTimeout(() => {
-      (a.foes || []).forEach((x, i) => { if (x.hp > 0 && b.foes?.[i]?.hp <= 0) faint(foe(i), { dir: 1 }) })
+      const down = (a.foes || []).filter((x, i) => { const dmg = (x.hp || 0) - Math.max(0, b.foes?.[i]?.hp ?? 0); if (dmg > 0) floatText(foe(i), `−${dmg}`, { color: '#fde047', size: 20 + Math.min(16, dmg), crit: dmg >= 6 }); if (x.hp > 0 && b.foes?.[i]?.hp <= 0) { fx.rays(foe(i), { color: '#fde047', r: 150, n: 12, life: 700 }); faint(foe(i), { dir: 1 }); return true } return false }).length
+      if (down) { sfx('kill'); shake(scene, 1.2 + down * 0.4); flashEl(scene, 'rgba(255,255,255,.55)') }
+      if (down && (b.foes || []).every((x) => x.hp <= 0)) { const s = scene?.getBoundingClientRect(); if (s) floatText({ x: s.left + s.width / 2, y: s.top + s.height * 0.45 }, plan.length > 2 ? 'ปิดฉากสวยงาม!' : 'ปิดฉาก!', { color: '#fde047', size: 34, crit: true }); hop(hero, { h: 26, n: 2 }) }
       const hitters = (b.foes || []).map((x, i) => (x.hp > 0 ? i : -1)).filter((i) => i >= 0), lost = (a.hp || 0) - (b.hp || 0)
       if (!b.over || lost > 0) hitters.forEach((i, j) => setTimeout(() => lunge(foe(i), hero, { reach: 0.55, trail: '#fca5a5', onHit: () => {
         if (lost > 0) { hurt(hero, { dir: -1, power: 0.6 + lost / 6 }); fx.impact(hero, { power: 0.6 + lost / 6, color: '#f87171' }); if (!j) { floatText(hero, `−${lost}`, { color: '#fca5a5', size: 20 }); shake(q1('[data-testid=act-scene]'), 0.8) } }

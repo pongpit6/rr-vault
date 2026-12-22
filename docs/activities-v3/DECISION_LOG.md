@@ -203,3 +203,27 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Sending a mission opens a parchment map: drag one line from the guild through every waypoint in order to the destination. The mission, odds and rewards are board.js's and the same whether the route is drawn or skipped ("ส่งเลย"), so it is a moment of play, not a new lever
 - Lens on: each waypoint carries a letter/word; the guide calls the next one by meaning (reading); a wrong pick breaks the line and counts as a real review, never a payout
 - `RouteDraw.jsx`; `check-act-play.mjs` board block.
+
+## 66 · Arcade: every activity has a real-time game (22 Dec 2026, owner: "ฟีลลิ่งเหมือนเราเล่นเกมจริง ๆ")
+- Replaces the short plays of #59, #60, #61 (garden), #63, #64 and #65. The buyer-reading haggle (#61) and the turn-based duel with its opening strike (#62) stay.
+- Rules are pure modules in `src/lib/arcade/*.js` (`init` / `step` / `result` / `boost` / `bot`, seeded, no clock, no React). `src/components/arcade/` holds one screen for all of them (`Arcade.jsx`), the looks (`scenes.js`, `paint.js`) and the board glue (`Play.jsx`: a paid run, and unlimited practice that only keeps a personal record in `farm.act.arcade`).
+- Siege = three-lane defence · boss = phases, parry, armour break, team move · tourney = one-on-one fighter · trail = lantern maze · craft = rhythm forge · garden = beds to serve · board = caravan runner · merchant = shop rush · fishing = giants.
+- What a run may change (skipping or leaving = exactly the old result): siege −1/−2 leaks a subwave (`saveOf`), boss up to +25% damage under the old gear cap (`SKILL_BONUS`, was 15%), craft perfect = +1 quality at grade B, garden +1/+2 final quality a day, +6 a plant (`HAND_MAX`), trail 1 spare step twice an expedition (`LAMP_MAX`), board up to −6% risk (`DRIVE_SAFE`), merchant +1 patience and +3% willing inside the old 1.2× / 1.15× / 100 FIAT limits (`rushDeal`).
+- Arena: the real-time match is the match result. One try a match: `{k, rtx}` is saved when it starts, so leaving falls back to the turn-based match instead of a retry. Old saves replay unchanged.
+- Bots of four skill levels play every game in `tests/check-arcade.mjs` (skill must pay, rounds stay short, each arena bracket is harder). They are bots: real difficulty still needs the owner's feedback.
+- Language lens: twice a run the game pauses for a word with three meanings; a right answer gives that game's boost and is a real review.
+
+## 67 · Crystal Duel stage effects (22 Dec 2026)
+- Presentation only (`src/components/duelFx.js`), read from events that already happened: card slams, charges with knock-back, glass shatter on death, spells by element, entrances for epic/legendary cards and leaders. Rules, cards, bots, COIN: untouched (`src/lib/duel` has no diff). A button on the board switches full / fast / off per device.
+
+## 68 · Aquarium, breeding, books, giants, greenhouse (22 Dec 2026)
+- `src/lib/aqua.js` (rules), `src/lib/aquaLook.js` (looks), `src/components/aqua/`. Five tanks by water, fish swim, feeding is optional, nothing dies. Decorations open by collecting. 24 kinds can be bred; children inherit colour and pattern, and the shown odds are the real ones (`childOdds`, tested against 20,000 rolls).
+- Fish box with sell, cook, release is reachable again from the V3 board (it had been left on the old screen), and so is the herb bag (sell, equip).
+- Collection books: pages by water or tier, silhouettes with a hint, size records, first date, stamps.
+- Giants: one per water after 5 kinds there; unlimited fights; a trophy and a size record only.
+- Greenhouse: two plants cross into one of 24 flowers in 2 days; never sold.
+- No new income: fish still sell inside 80 FIAT a week, herbs inside 90. New sinks: tank sizes (40, 90 FIAT) and pen fees (3–12).
+- `tests/check-aqua.mjs`, `tests/act-aqua-ui.py`, `tests/act-arcade-ui.py`.
+
+## 69 · Card puzzle combos (22 Dec 2026)
+- Presentation only: a turn counts up as a combo, a set-up card and its hit are named together, damage numbers and finishers show on the foe.

@@ -17,6 +17,7 @@ import { sfx } from '../lib/sfx'
 import { burst, shake } from '../lib/juice'
 import * as fx from '../lib/fx'
 import { pushTheme } from '../lib/music'
+import * as stage from './duelFx'
 
 const ENGINE_CARDS = Object.fromEntries(CARDS.map((c) => [c.id, c]))
 const PRESET = Object.fromEntries(DECKS.presets.map((d) => [d.id, d]))
@@ -301,6 +302,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const [shown, setShown] = useState(0)
   const [sel, setSel] = useState(null)
   const [aim, setAim] = useState(null)
+  const [fxLv, setFxLv] = useState(stage.getLevel())
   const [log, setLog] = useState(false), [leave, setLeave] = useState(false)
   const [drag, setDrag] = useState(null)
   const [reward, setReward] = useState(null), reported = useRef(false)
@@ -314,14 +316,14 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const [tail, setTail] = useState(null), prev = useRef(null)
   useEffect(() => {
     if (live) { prev.current = live; return }
-    if (prev.current) { const t0 = prev.current; prev.current = null; setTail(t0); const t = setTimeout(() => setTail((x) => (x === t0 ? null : x)), DELAY[t0.type] ?? 300); return () => clearTimeout(t) }
+    if (prev.current) { const t0 = prev.current; prev.current = null; setTail(t0); const t = setTimeout(() => setTail((x) => (x === t0 ? null : x)), (DELAY[t0.type] ?? 300) + stage.extraDelay(t0, H)); return () => clearTimeout(t) }
   }, [live?.seq, caught]) // eslint-disable-line react-hooks/exhaustive-deps
   const cur = live || tail
   useEffect(() => {
     if (caught) return
     const ev = evs[shown]
     const slow = ev && SHOW_TYPES.has(ev.type) && (ev.side ?? ev.pid) !== H ? 1.6 : 1
-    const t = setTimeout(() => setShown((s) => Math.min(evs.length, s + 1)), (DELAY[ev?.type] ?? 200) * slow)
+    const t = setTimeout(() => setShown((s) => Math.min(evs.length, s + 1)), (DELAY[ev?.type] ?? 200) * slow * (stage.levelNow() === 'fast' ? 0.65 : 1) + stage.extraDelay(ev, H))
     return () => clearTimeout(t)
   }, [shown, evs.length, caught]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => pushTheme('battle'), [])
@@ -333,21 +335,10 @@ function Table({ g, setup, onExit, onDone, redraw }) {
     if (t === 'score') { if (cur.gained?.[H] > 0) { sfx('coin'); burst(table, { n: 18, spread: 120, colors: ['#fde047', '#22d3ee', '#fff'] }) } return }
     if (t === 'quest' && cur.progress >= cur.target) { sfx('perfect'); return }
     if (SND[t]) sfx(SND[t])
-    if (t === 'combat') shake(table, Math.min(1.6, 0.4 + ((cur.toDef || 0) + (cur.toAtk || 0)) / 8))
-    if (t === 'death') shake(table, 0.6)
-    // round 5: light on the table — impacts where units meet, a shatter where one dies, green light on a heal
-    const me = cur.side === H ? 'me' : 'foe', other = me === 'me' ? 'foe' : 'me'
-    const slot = (sd, lane) => document.querySelector(`[data-testid=duel-board] [data-slot=${sd}-u-${lane}]`)
-    if (cur.lane != null) {
-      if (t === 'combat') setTimeout(() => { const a = slot(me, cur.lane), d = slot(other, cur.lane); if (cur.toDef) fx.impact(d, { power: 0.6 + cur.toDef / 4, color: '#67e8f9' }); if (cur.toAtk) fx.impact(a, { power: 0.5 + cur.toAtk / 4, color: '#f472b6' }) }, 160)
-      if (t === 'damage') fx.impact(slot(me, cur.lane) || slot(other, cur.lane), { power: 0.7, color: '#f87171' })
-      if (t === 'death') { const el = slot(me, cur.lane); fx.debris(el, { n: 22, colors: ['#a5f3fc', '#e9d5ff', '#ffffff', '#67e8f9'], speed: 340, size: 4 }); fx.glow(el, { color: '#a5f3fc', r: 80, life: 320 }) }
-      if (t === 'heal') fx.heal(slot(me, cur.lane) || slot(other, cur.lane))
-      if (t === 'deploy') setTimeout(() => { const el = slot(me, cur.lane); fx.ring(el, { color: '#a5f3fc', r: 60, flat: 0.5, width: 5 }); fx.sparkle(el, { color: '#a5f3fc', n: 8, spread: 40 }) }, 120)
-      if (t === 'reaction') fx.ring(slot(me, cur.lane), { color: '#93c5fd', r: 56, width: 6 })
-    }
-    if (t === 'leader') fx.rays(table, { color: '#fde047', r: 300, life: 1100 })
+    // 22 Dec 2026: slams, charges, shatters, element spells and entrances (duelFx.js); presentation only
+    stage.play(cur, { H, table })
   }, [cur?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => stage.remember(document.querySelector('[data-testid=duel-board]')), 60); return () => clearTimeout(t) }, [shown, L])
   useEffect(() => {
     if (!g.over || !caught || reported.current) return
     reported.current = true
@@ -556,6 +547,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
             {myTurn && <button type="button" className="px-btn ready !py-2 !px-4 text-[17px] font-black flex items-center gap-1" onClick={() => act('action', { k: 'end' })} data-testid="duel-end"><PxIcon name="em_dusk" size={18} />จบเทิร์น</button>}
           </div>
           <div className="absolute flex gap-1" style={{ right: L.W - L.top.x, top: L.top.y, zIndex: 30 }}>
+            <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => { setFxLv(stage.nextLevel()); sfx('tap') }} data-testid="duel-fx" title="ความแรงของเอฟเฟกต์ (ไม่เปลี่ยนผลเกม)">✨ {stage.LEVEL_TH[fxLv]}</button>
             <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => setLog(true)} data-testid="log-open">📜 บันทึก</button>
             <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => setLeave(true)} data-testid="duel-leave">✕ ออก</button>
           </div>

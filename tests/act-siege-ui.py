@@ -1,5 +1,7 @@
 import sys, json, os, shutil, time; sys.path.insert(0, '/tmp/pw')
 import app
+import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+from arcade_bot import play
 from playwright.sync_api import sync_playwright
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 mode = sys.argv[4] if len(sys.argv) > 4 else 'play'
@@ -28,17 +30,12 @@ with sync_playwright() as p:
     pg.keyboard.press('Digit4'); pg.keyboard.press('ArrowLeft'); pg.keyboard.press('ArrowDown')
     pg.locator('[data-testid=sg-build-wall]').click(); pg.locator('[data-testid=sg-lane-0]').click(); pg.wait_for_timeout(150); shot(pg, 'drafted')
     print('pv1', [pg.locator(f'[data-testid=sg-lanepv-{l}]').inner_text() for l in range(3)])
-    pg.locator('[data-testid=sg-go1]').click()
+    pg.locator('[data-testid=sg-go1]').click(); play(pg, f'siege_{tag}')
     for i in range(8): pg.wait_for_timeout(180); shot(pg, 'clash' if i == 3 else None)
     pg.wait_for_timeout(600); shot(pg, 'mid')
     pg.locator('[data-testid=sg-em-reinforce]').click(); pg.locator('[data-testid=sg-lane-1]').click(); pg.wait_for_timeout(150); shot(pg, 'emerg')
     pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
-    if pg.locator('[data-testid=siege-volley]').count():
-        # the archers' volley: a bot shoots each attacker once it is a third of the way down
-        shot(pg, 'volley')
-        pg.evaluate('''() => new Promise((res) => { const iv = setInterval(() => { if (document.querySelector('[data-testid=volley-end]')) { clearInterval(iv); res(1) }
-          document.querySelectorAll('[data-testid=volley-foe][data-ok="1"]').forEach((e) => { if (+e.dataset.y > 0.3 && !e.dataset.shot) { e.dataset.shot = 1; e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })) } }) }, 30) })''')
-        print('volley', pg.locator('[data-testid=volley-end]').inner_text().replace('\n', ' ')); pg.wait_for_timeout(1400)
+    play(pg, skip=True)
     pg.keyboard.press('Space'); pg.wait_for_timeout(300); shot(pg, 'wait')
     print(tag, pg.locator('[data-testid=sg-hp]').inner_text(), '|', pg.locator('[data-testid=sg-log]').inner_text(), errs[:3])
     pg.locator('[data-testid=act-tab-collection]').click(); pg.wait_for_timeout(200); shot(pg, 'book')

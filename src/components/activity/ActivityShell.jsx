@@ -20,8 +20,24 @@ import { burst, floatText } from '../../lib/juice'
 import { pushTheme } from '../../lib/music'
 import SceneLife from '../SceneLife'
 import * as fx from '../../lib/fx'
+import { SKILL_BONUS } from '../../lib/activities/boss'
+import { HAND_MAX } from '../../lib/activities/garden'
+import { LAMP_MAX } from '../../lib/activities/trail'
+import { DRIVE_SAFE } from '../../lib/activities/board'
 const BOARD_THEME = { siege: 'battle', boss: 'battle', tourney: 'battle', fish: 'chill', garden: 'chill', craft: 'work', trail: 'work', cp: 'work', merchant: 'work', board: 'work', shop: 'town' }
 
+/** the hands-on game of each activity: what to do and what it changes (numbers from the engines' own constants) */
+const PLAY_HOW = {
+  siege: ['ก่อนรับแต่ละคลื่นจะได้ลงป้องกันเอง 3 เลน ย้ายเลน ใช้สกิล วางกับดัก ซ่อมด่าน', 'กันได้ 95% ขึ้นไป ศัตรูรั่วน้อยลง 2 · 70% ขึ้นไป น้อยลง 1 · กดข้ามได้ผลตามแผน'],
+  boss: ['หลังเลือกท่า จะได้สู้บอสเอง: หลบวงแดง กระโดดข้ามคลื่น ปัดท่าให้เกราะแตกแล้วรุมตี', `ฝีมือเพิ่มดาเมจวันนั้นสูงสุด ${Math.round(SKILL_BONUS * 100)}% (ยังอยู่ใต้เพดานเดิม) · กดข้ามได้ผลปกติ`],
+  tourney: ['ขึ้นสังเวียนสู้จริงได้แมตช์ละครั้ง: ฟันเร็ว ฟันหนัก การ์ด พุ่งหลบ ไม้ตาย ผลบนสังเวียนคือผลของแมตช์', 'ออกกลางคัน แมตช์นั้นจะเล่นต่อแบบวางแผนแทน'],
+  craft: ['ขึ้นรูปและงานละเอียดได้ตีเหล็กเอง: ตีตามจังหวะ คุมไฟ พลิกชิ้นงาน', 'เกรด B ขึ้นไป คุณภาพ +1 · กดข้ามได้ผลปกติ'],
+  garden: ['ออกไปดูแลสวนได้วันละครั้ง ลากผ่านแปลงที่มีป้ายให้ทัน', `เกรด A คุณภาพทุกต้นที่กำลังโต +2 · B +1 (ต้นละไม่เกิน +${HAND_MAX}) · ไม่เล่นก็ไม่เสียอะไร`, 'เรือนกระจก: ผสมสมุนไพร 2 ต้นเป็นดอกไม้สีใหม่ใน 2 วัน เก็บลงสมุดและวางโชว์'],
+  trail: ['กดสำรวจแล้วจะได้เดินในโบราณสถาน: หาผลึก 3 ชิ้น หลบผีและหนาม ก่อนตะเกียงดับ', `ออกมาได้สวยได้ก้าวเดินคืน 1 (ไม่เกิน ${LAMP_MAX} ครั้งต่อรอบ) · เบาะแสได้เหมือนกันทุกกรณี`],
+  board: ['ตอนส่งภารกิจจะได้ขับออกเดินทางเอง: เปลี่ยนเลน กระโดด หมอบ เลือกทางแยก', `ขับดีลดความเสี่ยงพลาดสูงสุด ${Math.round(DRIVE_SAFE * 100)}% · กดข้ามได้ผลปกติ`],
+  merchant: ['เปิดร้านช่วงคนแน่นได้วันละครั้ง หยิบของให้ถูกคน หยุดเข็มตอนต่อราคา', 'เกรดดี ลูกค้าวันนั้นใจเย็นขึ้น 1 รอบ · เกรด A+ ยอมจ่ายเพิ่ม 3% (เพดานรายได้เท่าเดิม)'],
+  fish: ['แตะน้ำเพื่อเลือกจุดเหวี่ยง ใกล้เงาตัวใหญ่ปลากินไวขึ้น (ชนิดปลาไม่เปลี่ยน)', 'พบปลา 5 ชนิดในน้ำนั้นแล้วจะสู้ปลายักษ์ได้ไม่จำกัด ได้ถ้วยและสถิติ ไม่มีรางวัลเงิน', 'อควาเรียม: เลี้ยงปลาแยกตามน้ำ ให้อาหาร ตกแต่ง และเพาะพันธุ์ ปลาไม่มีวันตาย'],
+}
 const PX = { imageRendering: 'pixelated' }
 function useView() {
   const get = () => ({ w: window.innerWidth, h: window.innerHeight })
@@ -103,7 +119,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
   const body = (
     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 py-2" data-testid="act-panel">
       {tab === 'play' ? panel : tab === 'upgrade' ? tabs.upgrade : tab === 'collection' ? tabs.collection : (
-        <div className="space-y-3 text-[14px]">{tabs.howto}
+        <div className="space-y-3 text-[14px]">{PLAY_HOW[id] && <div className="px-inner p-2" data-testid="act-playhow"><b><EmoText text="🎮 ช่วงลงมือเล่น" size={16} /></b><ul className="list-disc pl-5 space-y-1 mt-1">{PLAY_HOW[id].map((x) => <li key={x}>{x}</li>)}</ul></div>}{tabs.howto}
           {shortcuts.length > 0 && <div className="px-inner p-2" data-testid="act-keys"><b className="text-[13px]">ปุ่มลัด (คอม)</b> · แตะ/คลิกปุ่มบนจอได้เหมือนกันทุกอย่าง
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-1 text-[13px]">{[...shortcuts, ['Esc', 'ยกเลิก / ออก']].map(([k, t]) => <span key={k}><kbd className="font-mono bg-white border border-slate-400 rounded px-1 text-[12px]">{k}</kbd> {t}</span>)}</div></div>}
         </div>)}

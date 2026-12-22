@@ -33,6 +33,10 @@ It also has its own checks (`tests/check-act-*.mjs`, in CI) and a play-through s
 - **Siege:** medals go by the share of HP left (gold ≥80%, silver ≥50%).
 - **Mastery:** XP and tokens use the weekly caps in `progress.js` (PAY). They buy upgrades only, never currency.
 
+## Real-time games (22 Dec 2026)
+
+Each activity opens a real-time game before its result (decisions #66–#69). Skipping gives the result described above; playing well adds a small, capped bonus. Practice is unlimited and pays nothing.
+
 ## Not done / backlog
 
 - Arena player passives (slots at mastery 10/20) and multi-item negotiation were added on 15 Dec 2026 (decisions #43–44), so no spec item is deferred.

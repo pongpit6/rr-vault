@@ -20,6 +20,7 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import HaggleRead from './HaggleRead'
+import ArcadePlay, { PracticeBtn } from '../arcade/Play'
 
 const ACTS = [['offer', '💰 เสนอราคา'], ['explain', '🗣️ อธิบายคุณภาพ'], ['bundle', '📦 ขายยกชุด'], ['discount', '🏷️ ลดราคา'], ['acceptCounter', '🤝 รับราคาที่เขาเสนอ'], ['walkAway', '🚶 เดินออก']]
 
@@ -36,6 +37,8 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
   const askNow = d ? (ask ?? d.ask) : null
   // an offer is made by reading the buyer's face (HaggleRead.jsx); "ใช้ราคาที่ตั้งไว้" sends the slider price as before
   const [haggle, setHaggle] = useState(false)
+  // the shop rush (arcade/shop.js), once a day before the deal: a good one makes today's buyer more patient and generous
+  const [rush, setRush] = useState(false), rushed = f.merchant?.rush?.d === today ? f.merchant.rush.q : null
   const doAct = (a, askIn = null, read = false) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } if (a === 'offer' && !read) { setHaggle(true); return } const r = rpg.merchV3Act(a, askIn ?? askNow); if (r) { const k = r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'; actFx(k); talkFx(k); setAsk(null); if (r.quote) setQuote(r.quote) } }
   const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { actFx(r.sold ? 'deal' : 'walk', { text: r.sold && r.pay ? `+${r.pay}` : null }); talkFx(r.sold ? 'sold' : 'walk'); setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }
   // round 5: the two sides react — a nod and a lean for an offer, the buyer jumps on a deal, coins rain on a sale
@@ -106,7 +109,7 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
       <div className="text-[11px]">คาดขายได้ {pv.lo}–{pv.hi} ชิ้น · ชิ้นละ {pv.unit}</div></div> })}
     {slots.length < P.slots && <div className="grid grid-cols-2 gap-1">{trophies.filter(([kk]) => !slots.some((x) => x.k === kk)).slice(0, 8).map(([kk, v]) => <button key={kk} type="button" className="px-tab !justify-start min-h-[36px] !text-[11px]" onClick={() => setSlots([...slots, { k: kk, qty: Math.min(v, Math.max(1, MV.SHOP_QTY - slots.reduce((a, y) => a + y.qty, 0))), mode: 'fair' }])}>+ {itemName(kk)} ×{v}</button>)}</div>}
   </>}</div>
-  const panel = <div className="space-y-2 text-[14px]">{tabs}{tab === 'market' ? <>{endBox || confirmBox || negotiation}{pickBuyer}</> : shopTab}
+  const panel = <div className="space-y-2 text-[14px]">{tabs}{tab === 'market' && !d && rushed == null && <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setRush(true)} data-testid="mk-rush">🏪 เปิดร้านช่วงคนแน่น (เล่นวันละครั้ง)</button>}{tab === 'market' && rushed != null && <div className="px-inner p-1.5 text-[12px]" data-testid="mk-rushed">{rushed >= 0.85 ? '⭐ วันนี้ร้านดัง: ลูกค้าใจเย็นขึ้น 1 รอบ ยอมจ่ายเพิ่ม 3%' : rushed >= 0.6 ? '🙂 วันนี้ร้านคึกคัก: ลูกค้าใจเย็นขึ้น 1 รอบ' : 'วันนี้ร้านเงียบ ๆ: ลูกค้าปกติ'}</div>}{!d && <PracticeBtn rpg={rpg} game="shop" label="ซ้อมขายของ" />}{tab === 'market' ? <>{endBox || confirmBox || negotiation}{pickBuyer}</> : shopTab}
     <div className="text-[11px] text-slate-600">อาชีพพ่อค้า Lv{lv} • เปิดร้านที่ 10 · ความชำนาญกิจกรรม Lv{PG.levelOf(prog.xp || 0)} • ดูอัปเกรด · XP อาชีพ {f.merchant?.xp || 0}{nx ? ` / ${nx.need}` : ' (สูงสุด)'} · ราคาขายปกติ +{lv}%</div></div>
   const primary = tab === 'shop' ? (hasShop(lv) ? <ActBtn primary size="lg" disabled={usedShop || !slots.length} why={usedShop ? 'วันนี้เปิดร้านแล้ว' : 'ใส่ของอย่างน้อย 1 ช่อง'} onClick={() => { const r = rpg.shopV3Open(slots); if (r) { setRes({ kind: 'shop', ...r }); setSlots([]) } }} testid="mk-open">🏪 เปิดร้านและปิดบัญชีวันนี้</ActBtn> : null)
     : !d ? <ActBtn primary size="lg" disabled={usedNego || bi == null || !pickList.length} why={usedNego ? 'วันนี้ต่อรองแล้ว' : 'เลือกผู้ซื้อและของก่อน'} onClick={start} testid="mk-start">🤝 เริ่มต่อรอง (ใช้สิทธิ์วันนี้)</ActBtn> : null
@@ -118,7 +121,7 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
       onCancel={() => { if (walk) { setWalk(false); return true } if (bi != null && !d) { setBi(null); return true } return false }}
       shortcuts={[['1–6', 'คำสั่งต่อรอง'], ['ลูกศรขึ้น/ลง', 'ปรับราคา'], ['Enter', 'ยืนยัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={haggle && d?.status === 'open' ? <HaggleRead deal={d} buyer={MV.BUYERS[d.buyer]} onOffer={(p) => { setHaggle(false); setAsk(p); doAct('offer', p, true) }} onClose={() => { setHaggle(false); doAct('offer', askNow, true) }} /> : res && <ResultSheet outcome={res.kind === 'shop' ? 'win' : res.sold ? 'win' : 'partial'} title={res.kind === 'shop' ? `ร้านปิดบัญชี: ได้ ${res.pay} FIAT` : res.sold ? `ขายได้ ${res.pay} FIAT` : 'ไม่ได้ขาย · ของคืนกระเป๋าแล้ว'}
+      overlay={rush ? <ArcadePlay rpg={rpg} game="shop" seed={`rush:${today}`} opt={{ hard: Math.min(2, Math.floor(lv / 8)) }} gain="ขายเก่ง = ลูกค้าวันนี้ใจเย็นและยอมจ่ายเพิ่ม (เพดานรายได้เท่าเดิม)" onDone={(r) => { setRush(false); if (r) rpg.merchV3Rush(r.q) }} /> : haggle && d?.status === 'open' ? <HaggleRead deal={d} buyer={MV.BUYERS[d.buyer]} onOffer={(p) => { setHaggle(false); setAsk(p); doAct('offer', p, true) }} onClose={() => { setHaggle(false); doAct('offer', askNow, true) }} /> : res && <ResultSheet outcome={res.kind === 'shop' ? 'win' : res.sold ? 'win' : 'partial'} title={res.kind === 'shop' ? `ร้านปิดบัญชี: ได้ ${res.pay} FIAT` : res.sold ? `ขายได้ ${res.pay} FIAT` : 'ไม่ได้ขาย · ของคืนกระเป๋าแล้ว'}
         why={res.kind === 'shop' ? res.res.map((r) => `${itemName(r.k)}: ขาย ${r.sold}/${r.qty} · ${r.pay}${r.cut ? ` (เพดานตัด ${r.cut})` : ''}`) : res.sold ? [`พรีเมียมเหนือขายปกติ ${res.premium}${res.cut ? ` · ตัดตามเพดาน ${res.cut}` : ''}`] : [`คืน ${res.returned} ชิ้น`]}
         reward={res.kind === 'shop' || res.sold ? [`💰 +${res.pay} FIAT`, `⭐ XP พ่อค้า +${res.pay}`] : ['—']}
         progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'mk-ok' }]} />} />)

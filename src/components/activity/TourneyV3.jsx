@@ -20,6 +20,7 @@ import { shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { lunge, hurt, faint, revive, cast, hop } from '../../lib/anim'
 import TourneyStrike from './TourneyStrike'
+import ArcadePlay, { PracticeBtn } from '../arcade/Play'
 
 const MEDAL_TH = { gold: '🥇 แชมป์', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0']
@@ -66,6 +67,11 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
   }
   // an attack is struck through the opponent's guard first (TourneyStrike.jsx): a clean hit adds +1 if it lands
   const [strike, setStrike] = useState(null)
+  // the real-time match (arcade/duel.js): one try a match; leaving it falls back to the turn-based match below
+  const [rt, setRt] = useState(null)
+  const canRt = cur && !cur.over && cur.turn === 0 && !cur.rtx
+  const rtGo = () => { if (!canRt) return; const o = TV.rtOpt(run, cur.k); if (rpg.tourneyV3Rt('start')) { setSel(null); setRt({ opt: o, k: cur.k, npc: TV.NPCS[cur.npcId] }) } }
+  const rtEnd = (r) => { setRt(null); if (!r?.outcome) return; const x = rpg.tourneyV3Rt({ o: r.outcome, me: r.left[0], npc: r.left[1] }); if (x) setRes({ match: x.ms, ...x }) }
   const confirm = () => {
     if (!sel || why(sel) || strike) return
     if ((TV.MOVES[sel]?.dmg || 0) > 0) { sfx('open'); setStrike({ m: sel, seed: `${tn?.id}:${today}:${cur?.turn ?? 0}` }); return }
@@ -169,7 +175,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
         <span className="text-[13px] font-bold"><EmoText text={M.icon} size={14} /> {M.th}{M.st ? ` · ${M.st}ST` : ''}{M.f ? ` · ${M.f}สมาธิ` : ''} <kbd className="hidden md:inline text-[10px] font-mono bg-white/70 border border-slate-400 rounded px-1">{(i + 1) % 10}</kbd></span>
         <span className="text-[10px] leading-tight">{w || e || M.what}</span></button> })}</div></div>
   const doneToday = st && !cur && !st.over && <div className="px-inner p-2 text-[13px]" data-testid="tn-wait">แมตช์วันนี้จบแล้ว ({lastM?.result === 'win' ? 'ชนะ' : lastM?.result === 'draw' ? 'เสมอ ผ่านเข้ารอบ' : 'แพ้'}) · แมตช์ถัดไปเปิดพรุ่งนี้</div>
-  const panel = <div className="space-y-2 text-[14px]">{startBox}{bracketBar}{opp}{doneToday}{st?.over && <div className="px-inner p-2 text-[13px] font-bold" data-testid="tn-over">ศึกจบแล้ว: ชนะ {st.wins} เสมอ {st.draws}</div>}{grid}</div>
+  const panel = <div className="space-y-2 text-[14px]">{startBox}{bracketBar}{canRt && <button type="button" className="px-btn ready w-full justify-center min-h-[56px] font-black text-[16px]" onClick={rtGo} data-testid="tn-rt">⚔️ ขึ้นสังเวียนสู้จริง</button>}{cur && cur.turn === 0 && <div className="text-[12px] text-slate-600">{canRt ? 'สู้จริงได้แมตช์ละครั้ง หรือเลือกท่าแบบวางแผนด้านล่างแทนก็ได้' : 'ออกจากสังเวียนกลางคัน: แมตช์นี้ต่อด้วยแบบวางแผน'}</div>}{(!cur || cur.turn === 0) && <PracticeBtn rpg={rpg} game="duel" opt={{ bracket: tn ? run.bracket : bracket, k: 1, w: (N || TV.NPCS[run.roster[0]]).w }} look={{ npc: (N || TV.NPCS[run.roster[0]]).sprite, name: (N || TV.NPCS[run.roster[0]]).th, bg: 'bt_4' }} label="ซ้อมประลอง" />}{opp}{doneToday}{st?.over && <div className="px-inner p-2 text-[13px] font-bold" data-testid="tn-over">ศึกจบแล้ว: ชนะ {st.wins} เสมอ {st.draws}</div>}{grid}</div>
   const primary = !tn ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีศึกแบบเดิมค้างอยู่' : 'สัปดาห์นี้แข่งแล้ว'} onClick={() => rpg.tourneyV3Start(bracket, style, pas)} kbd="Enter" testid="tn-start">🏟️ ลงแข่ง</ActBtn>
     : anim ? <ActBtn size="lg" onClick={skip} kbd="Space" testid="tn-skip">ข้ามแอนิเมชัน</ActBtn>
     : cur ? <ActBtn primary size="lg" disabled={!sel} why="เลือกท่าก่อน" onClick={confirm} kbd="Enter" testid="tn-go">{sel ? `ยืนยัน: ${TV.MOVES[sel].th}` : 'เลือกท่า'}</ActBtn>
@@ -184,7 +190,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
       onCancel={() => { if (anim) { skip(); return true } if (sel) { setSel(null); return true } return false }}
       shortcuts={[['1–7', 'ท่าหลัก'], ['8–0', 'ท่าเสริม'], ['Enter', 'ยืนยัน'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={strike ? <TourneyStrike seed={strike.seed} npcSprite={TV.NPCS[cur?.npcId]?.sprite || "hero"} moveTh={TV.MOVES[strike.m]?.th || ''} onDone={land} /> : res && (res.claim ? <ResultSheet outcome={res.claim.medal ? 'win' : 'fail'} medal={res.claim.medal} title={res.claim.medal ? `ทัวร์นาเมนต์ · ${MEDAL_TH[res.claim.medal]}` : 'ตกรอบ'} why={[`ชนะ ${res.claim.st.wins} · เสมอ ${res.claim.st.draws} · แต้ม ${res.claim.st.credits}`, 'แชมป์ = ชนะครบ 4 · เงิน ≥3 แต้ม · ทองแดง ≥2 แต้ม']} reward={[`🎟️ ตั๋ว +${res.claim.added}${res.claim.over ? ` (เกินเพดานสัปดาห์ ${res.claim.over})` : ''}`, `📦 วัสดุ +${res.claim.mats}`]} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />
+      overlay={rt ? <ArcadePlay rpg={rpg} game="duel" seed={`${tn?.id}:${rt.k}`} opt={rt.opt} look={{ npc: rt.npc.sprite, name: rt.npc.th, bg: 'bt_4' }} quitText="ยอมออก (ไปเล่นแบบวางแผน)" skipText="เล่นแบบวางแผนแทน" gain="ผลบนสังเวียนคือผลของแมตช์นี้" onDone={rtEnd} /> : strike ? <TourneyStrike seed={strike.seed} npcSprite={TV.NPCS[cur?.npcId]?.sprite || "hero"} moveTh={TV.MOVES[strike.m]?.th || ''} onDone={land} /> : res && (res.claim ? <ResultSheet outcome={res.claim.medal ? 'win' : 'fail'} medal={res.claim.medal} title={res.claim.medal ? `ทัวร์นาเมนต์ · ${MEDAL_TH[res.claim.medal]}` : 'ตกรอบ'} why={[`ชนะ ${res.claim.st.wins} · เสมอ ${res.claim.st.draws} · แต้ม ${res.claim.st.credits}`, 'แชมป์ = ชนะครบ 4 · เงิน ≥3 แต้ม · ทองแดง ≥2 แต้ม']} reward={[`🎟️ ตั๋ว +${res.claim.added}${res.claim.over ? ` (เกินเพดานสัปดาห์ ${res.claim.over})` : ''}`, `📦 วัสดุ +${res.claim.mats}`]} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />
         : <ResultSheet outcome={resM.result === 'win' ? 'win' : resM.result === 'draw' ? 'partial' : 'fail'} title={resM.result === 'win' ? `ชนะ ${TV.NPCS[resM.npcId].th}!` : resM.result === 'draw' ? 'เสมอ · ผ่านเข้ารอบ (ครึ่งแต้ม)' : `แพ้ ${TV.NPCS[resM.npcId].th}`}
           why={[`HP ${resM.me.hp} : ${resM.npc.hp} · ดาเมจที่ทำ ${resM.me.dealt} : ${resM.npc.dealt}`, resM.how === 'ko' ? 'น็อกเอาต์' : resM.how === 'sd' ? 'ตัดสินในเทิร์นต่อเวลา' : 'ครบ 7 เทิร์น ตัดสินตาม HP/ดาเมจ/สมาธิ/ST', ...reviewLines(run, tn, resM)]}
           reward={[{ e: '⏳', v: 'จบศึก', tip: 'ตั๋วและวัสดุจ่ายตอนจบศึก', tone: 'info' }]} progress={res.xp != null ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tn-ok' }]} />)} />)

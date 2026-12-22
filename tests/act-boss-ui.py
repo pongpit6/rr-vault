@@ -1,5 +1,7 @@
 import sys, json, os, shutil, time; sys.path.insert(0, '/tmp/pw')
 import app
+import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+from arcade_bot import play
 from playwright.sync_api import sync_playwright
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].pop('camps', None); data['farm']['campLast'] = {}
@@ -18,19 +20,8 @@ with sync_playwright() as p:
     pg.keyboard.press('Digit7'); pg.locator('[data-testid=bs-act-volley]').click(); pg.locator('[data-testid=bs-act-strike]').click(); pg.wait_for_timeout(200); shot(pg, 'queued')
     print('pv', pg.locator('[data-testid=bs-preview]').inner_text())
     pg.locator('[data-testid=bs-go]').click(); pg.wait_for_timeout(300)
-    # the parry fight: a bot presses the shown direction when the ring reaches the gold band (miss mode presses late)
     miss = len(sys.argv) > 4 and sys.argv[4] == 'skip'
-    if miss: pg.locator('[data-testid=parry-skip]').click()
-    else:
-        pg.wait_for_selector('[data-testid=parry-fight]'); shot(pg, 'parry')
-        n = pg.evaluate('''() => new Promise((res) => { let n = 0, last = -1; const iv = setInterval(() => {
-          if (document.querySelector('[data-testid=parry-end]')) { clearInterval(iv); res(n) }
-          const t = document.querySelector('[data-testid=parry-tell]'); if (!t || +t.dataset.i === last) return
-          const sc = parseFloat(t.querySelector('.parry-ring').style.transform.match(/scale\(([\d.]+)/)[1])
-          if (sc <= 0.6) { last = +t.dataset.i; n++; document.body.dispatchEvent(new KeyboardEvent('keydown', { code: { L: 'ArrowLeft', U: 'ArrowUp', R: 'ArrowRight' }[t.dataset.dir], bubbles: true })) }
-        }, 5) })''')
-        shot(pg, 'parried'); print('parried', n, pg.locator('[data-testid=parry-end]').inner_text().replace('\n', ' '))
-        pg.wait_for_timeout(1700)
+    play(pg, f'boss_{tag}', skip=miss)
     for i in range(10): pg.wait_for_timeout(160); shot(pg, 'act' if i == 2 else 'dmg' if i == 7 else None)
     pg.wait_for_timeout(900); shot(pg, 'result')
     print(tag, pg.locator('[data-testid=act-result]').inner_text().replace('\n', ' / ')[:300], errs[:3])
