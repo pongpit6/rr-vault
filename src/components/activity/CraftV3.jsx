@@ -122,7 +122,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
     </div>)
   const panel = (
     <div className="space-y-2 text-[14px]">
-      <PracticeBtn rpg={rpg} game="forge" label="ซ้อมตีเหล็ก" />
+      
       <div className="px-inner p-2" data-testid="craft-order">
         <div className="flex items-center gap-2"><span className="text-[26px]">{PIECE[O.id]}</span><div className="flex-1"><b className="text-[15px]">{O.th}</b> <span className="text-[12px]">· {F.icon} {F.th} · {run.days} วัน</span><div className="text-[12px] text-slate-700">{C.th}: {C.what}</div></div></div>
         <div className="mt-1 space-y-0.5">{cps}</div>
@@ -147,7 +147,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   const book = <div className="space-y-2" data-testid="craft-book"><b>สมุดชิ้นงาน (เหรียญสูงสุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{CV.ORDERS.map((x) => { const b = prog.best?.[x.id] || 0; return <div key={x.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><span className="text-[18px]">{PIECE[x.id]}</span> <b>{x.th}</b><span className="block">{CV.FAMILY[x.fam].th} · {['ยังไม่เคยทำ', '🥉', '🥈', '🥇'][b]}</span></div> })}</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>รับงาน 1 ชิ้นต่อสัปดาห์ ทำวันละ 2 ขั้นตอน (อัปเกรดโต๊ะช่างได้ 3)</li><li>ขึ้นรูปตอนไฟพอดีได้ผลดีสุด เย็นไปหรือร้อนไปจะเสียความทน ความร้อนลดลงทุกวันใหม่</li><li>ทำเช็กพอยต์ 3 ขั้นตามลำดับ และให้ถึงเกณฑ์คุณภาพ/ความทน จึงได้ทอง ลูกค้าแต่ละแบบมีเงื่อนไขเพิ่ม</li><li>ขึ้นรูปและงานละเอียดมีจังหวะตีให้ลอง (+1 คุณภาพ) จะใช้โหมดช่วยเหลือหรือข้ามก็ได้</li><li>ความทนเหลือ 0 ชิ้นงานแตก ความคืบหน้าครบส่งงานได้ทันที</li></ol></div>
   return (
-    <ActivityShell id="craft" title={title} status={`${O.th} · ${C.th}`} onClose={onClose} bg={F.prop} hud={hud} keys={keys}
+    <ActivityShell practice={<PracticeBtn rpg={rpg} game="forge" label="ซ้อมตีเหล็ก" />} id="craft" title={title} status={`${O.th} · ${C.th}`} onClose={onClose} bg={F.prop} hud={hud} keys={keys}
       onCancel={() => { if (forge) { setForge(null); setSel(null); return true } if (timing) { cancelAnimationFrame(raf.current); setTiming(null); setSel(null); return true } if (sel) { setSel(null); return true } return false }}
       shortcuts={[['1–6', 'เลือกคำสั่ง'], ['Enter', 'ยืนยัน / รับงาน'], ['Space', 'ตีตามจังหวะ']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }} timing={!!timing?.ready && mode === 'timing'} onPause={() => { cancelAnimationFrame(raf.current); setTiming(null) }}

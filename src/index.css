@@ -1075,6 +1075,49 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .dg-cn small { position: absolute; left: 50%; top: 100%; translate: -50% 4px; font-size: 10.5px; font-weight: 800; line-height: 1.05; white-space: nowrap; max-width: 112px; overflow: hidden; text-overflow: ellipsis; color: #1c1c1c; background: #ffffffc4; border-radius: 4px; padding: 1px 4px; }
 .dg-cn.now { outline: 4px solid #22c55e; outline-offset: 2px; } .dg-cn.on { box-shadow: 0 0 0 4px #fde047, 0 0 18px #f59e0b; } .dg-cn.off { opacity: .45; } .dg-cn:hover { z-index: 3; } .dg-cn:hover small { max-width: none; }
 .dg-creq { position: absolute; border: 3px solid; background: #fff; color: #161616; text-align: left; padding: 2px 6px; display: flex; flex-direction: column; justify-content: center; box-shadow: 3px 3px 3px rgba(0,0,0,.35); } .dg-creq i { font-style: normal; color: #b9b9b9; } .dg-creq span { font-size: 11.5px; line-height: 15px; font-weight: 700; white-space: nowrap; }
+/* ---------- activity tables (ActivityShell.jsx, owner 22 Dec 2026: every activity its own table like Crystal Duel) ---------- */
+.tbl { --a: #6b4423; --b: #2a180b; --edge: #c9a24a; --grain: rgba(0,0,0,.16); color: #f3e8d0; background: #0b0704; }
+.tbl[data-skin="siege"] { --a: #56606e; --b: #232a35; --edge: #b8c4d4; } .tbl[data-skin="boss"] { --a: #5a1f27; --b: #1b080c; --edge: #e0565b; }
+.tbl[data-skin="tourney"] { --a: #243a78; --b: #0e1733; --edge: #f0c24b; } .tbl[data-skin="trail"] { --a: #83602f; --b: #38250f; --edge: #ecd08a; }
+.tbl[data-skin="craft"] { --a: #4b4643; --b: #1d1816; --edge: #f59342; } .tbl[data-skin="garden"] { --a: #3e6230; --b: #182a12; --edge: #a9d678; }
+.tbl[data-skin="board"] { --a: #7a5530; --b: #332010; --edge: #7fc0a4; } .tbl[data-skin="merchant"] { --a: #6d3a1c; --b: #2a1308; --edge: #f2c14e; }
+.tbl[data-skin="fish"] { --a: #1f5a6d; --b: #0b2632; --edge: #7fd8e6; } .tbl[data-skin="cp"] { --a: #4d3480; --b: #1c1236; --edge: #c5a5ff; }
+.tbl-top { padding: env(safe-area-inset-top) 0 0; background: repeating-linear-gradient(90deg, transparent 0 46px, var(--grain) 46px 48px), linear-gradient(180deg, var(--a), var(--b)); }
+.tbl-head { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 8px; flex: none; }
+.tbl-head[data-short="1"] { height: 44px; }
+.tbl-plaque { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 16px; font-size: 18px; font-weight: 900; color: #fff3cf; text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55)); border: 2px solid var(--edge); border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.5), 0 3px 0 rgba(0,0,0,.5); }
+.tbl-knob { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; font-size: 16px; font-weight: 900; color: #fff; background: rgba(0,0,0,.45); border: 2px solid var(--edge); border-radius: 50%; }
+.tbl-head[data-short="1"] .tbl-knob { height: 40px; min-width: 40px; }
+.tbl-scene { margin: 0 6px; background: #0b1220; border: 3px solid var(--edge); border-radius: 10px; box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 8px 18px rgba(0,0,0,.45); }
+.tbl-tokens { display: flex; justify-content: center; gap: 8px; padding: 9px 8px 2px; flex: none; }
+.tbl-token { position: relative; flex: 1 1 0; max-width: 128px; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 4px 5px; font-size: 13px; font-weight: 800; line-height: 1.15; color: #f8eccb; background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.35)); border: 2px solid var(--edge); border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,.55); }
+.tbl-token small { font-size: 12px; font-weight: 700; color: #fde68a; white-space: nowrap; }
+.tbl-token:hover { filter: brightness(1.18); }
+.tbl-main { flex: none; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(0,0,0,.55) 40%); }
+.tbl.tbl .tbl-main .px-btn.ready:not(:disabled) { min-height: 62px; font-size: 19px; color: #1c1009; background: linear-gradient(180deg, #fde047, #f59e0b); border: 3px solid #7c2d12; border-radius: 14px; box-shadow: 0 5px 0 #7c2d12, 0 0 20px rgba(251,191,36,.45); }
+.tbl-sheet { position: absolute; z-index: 60; inset: max(10px, env(safe-area-inset-top)) 0 0; margin: 0 auto; width: 100%; max-width: 980px; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--a), var(--b)); border: 3px solid var(--edge); border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.6); animation: tblUp .22s ease-out; }
+@keyframes tblUp { from { transform: translateY(40px); opacity: 0; } }
+.tbl-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 6px 10px; }
+.tbl-sheet-tabs { display: flex; gap: 6px; min-width: 0; overflow-x: auto; padding: 2px 0 5px; } .tbl-sheet-tabs .px-tab { flex: none; min-height: 44px; font-size: 14px; }
+.tbl-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 6px; padding: 10px 10px max(16px, env(safe-area-inset-bottom)); background: rgba(16,11,22,.88); border-radius: 10px 10px 0 0; }
+.tbl-box { background: linear-gradient(180deg, #2b2036, #171020); color: #f3e8d0; border: 3px solid var(--edge, #c9a24a); border-radius: 14px; box-shadow: 0 0 0 2px #000, 0 18px 50px rgba(0,0,0,.65); }
+/* what lies on the table: choices are cards of parchment, notes are dark slips */
+.tbl.tbl .px-inner { background: rgba(14,9,18,.72); border-color: color-mix(in srgb, var(--edge) 45%, transparent); border-radius: 10px; }
+.tbl.tbl .px-btn:not(:disabled):not(.ready):not([aria-disabled='true']) { color: #2b1a08; background: linear-gradient(180deg, #fff7dc, #f0d18c); border: 2px solid #0b0704; border-radius: 10px; box-shadow: inset 0 0 0 2px #c9a24a, 0 3px 0 rgba(0,0,0,.6); }
+.tbl.tbl .px-btn:not(:disabled):not([aria-disabled='true']) :is([class*="text-slate"], [class*="text-amber"], [class*="text-emerald"], [class*="text-rose"], [class*="text-sky"]) { color: #55380f; }
+.tbl.tbl .px-btn.ready:not(:disabled) :is([class*="text-slate"], [class*="text-amber"], [class*="text-emerald"]) { color: #0d3a1f; }
+.tbl.tbl .px-tab { background: rgba(14,9,18,.72); border-color: color-mix(in srgb, var(--edge) 55%, transparent); }
+.tbl.tbl .px-tab.on { background: linear-gradient(180deg, #fde68a, #f59e0b); border-color: #fde68a; }
+.tbl.tbl kbd[class], .tbl.tbl kbd { color: #1f2937; background: #fff; }
+.tbl.tbl :is([class*="text-[9px]"], [class*="text-[10px]"]) { font-size: 12px; }
+.tbl.tbl [class*="text-[11px]"] { font-size: 12.5px; }
+.tbl.tbl [class*="text-[12px]"] { font-size: 13px; }
+/* speech bubbles and labels inside the picture stay light */
+.tbl.tbl .tbl-scene :is([class*="bg-white/8"], [class*="bg-white/9"]) { color: #2b1a08; background-color: #fff7dc; }
+.tbl.tbl .tbl-scene :is([class*="bg-white/8"], [class*="bg-white/9"]) :is([class*="text-slate"], [class*="text-amber"], [class*="text-emerald"], [class*="text-rose"]) { color: #55380f; }
+.tbl.tbl .tbl-scene [class*="bg-white/1"] { color: inherit; background-color: rgba(255,255,255,.16); }
+.tbl.tbl .tbl-scene .bg-emerald-200 { color: #052e16; background-color: #a7f3d0; } .tbl.tbl .tbl-scene .bg-rose-200 { color: #4c0519; background-color: #fecdd3; }
+@media (prefers-reduced-motion: reduce) { .tbl-sheet { animation: none; } }
 /* ---------- arcade games (components/arcade) ---------- */
 .arc { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #0b1220; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: contain; }
 .arc-view { position: relative; flex: 1 1 auto; min-height: 0; }
@@ -1143,7 +1186,6 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
   .arc-legend kbd { font-family: ui-monospace, monospace; font-size: 12px; color: #1f2937; background: #fff; border-radius: 4px; padding: 0 6px; }
 }
 @media (max-height: 560px) and (orientation: landscape) { .arc-cards { position: absolute; left: 0; right: 0; bottom: 0; background: none; border: 0; pointer-events: none; opacity: .92; } .arc-cards button { height: 62px; font-size: 11px; pointer-events: auto; } .arc[data-cards="one"] .arc-cards { left: auto; } .arc[data-cards="one"] .arc-cards button { width: 74px; height: 74px; } }
-.arc-practice { width: 100%; justify-content: center; gap: 8px; }
 /* ---------- Crystal Duel stage effects (duelFx.js, presentation only) ---------- */
 .duel-shards { position: fixed; z-index: 96; pointer-events: none; }
 .duel-shard { position: absolute; inset: 0; pointer-events: none; }
