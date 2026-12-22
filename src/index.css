@@ -741,22 +741,9 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .lens-panel .rune-pad svg { max-width: 230px; border-radius: 8px; box-shadow: 0 0 18px rgba(196,181,253,.45); }
 
 /* ---- boss parry fight (21 Dec 2026): its own play style for the monthly boss ---- */
-.parry-fight { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 42%, #3a1650 0%, #160a22 55%, #07040c 100%); color: #f3e8d0; animation: fadeIn .25s; user-select: none; touch-action: manipulation; }
 .parry-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 15px; }
 .parry-top b { flex: 1; color: #fde047; text-shadow: 0 2px 0 #000; font-size: 18px; }
-.parry-fight .lq-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; font-size: 12px; }
-.parry-fight .lq-chip-gold { background: rgba(245,158,11,.2); border-color: rgba(251,191,36,.7); color: #fde68a; }
 .parry-skip { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: #2a2038; border: 1px solid #6b5a8a; color: #c4b5d9; }
-.parry-arena { position: relative; flex: 1; min-height: 200px; }
-.parry-boss { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); filter: drop-shadow(0 0 18px rgba(239,68,68,.35)); transition: filter .12s; }
-.parry-boss.winding { filter: drop-shadow(0 0 26px rgba(239,68,68,.95)) brightness(1.25); }
-.parry-tell { position: absolute; width: 120px; height: 120px; transform: translate(-50%,-50%); display: grid; place-items: center; pointer-events: none; }
-.parry-tell.dir-R { transform: translate(50%,-50%); }
-.parry-ring { position: absolute; left: 50%; top: 50%; width: 110px; height: 110px; border-radius: 999px; border: 4px solid #f87171; box-shadow: 0 0 18px #ef4444; }
-.parry-band { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%,-50%); border-radius: 999px; border: 5px solid #fbbf24; box-shadow: 0 0 16px rgba(251,191,36,.9), inset 0 0 12px rgba(251,191,36,.6); }
-.parry-glyph { position: relative; font-size: 30px; font-weight: 900; color: #fff; text-shadow: 0 0 12px #f87171, 0 2px 0 #000; white-space: nowrap; }
-.parry-pop { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-size: 30px; font-weight: 900; color: #fde047; text-shadow: 0 3px 0 #7c2d12, 0 0 16px rgba(253,224,71,.8); animation: jrItem .35s cubic-bezier(.2,1.6,.4,1) both; white-space: nowrap; }
-.parry-pop.bad { color: #fecaca; text-shadow: 0 3px 0 #7f1d1d, 0 0 14px rgba(248,113,113,.9); font-size: 22px; }
 .parry-end { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: rgba(5,3,10,.55); animation: fadeIn .2s; }
 .parry-end b { font-size: 30px; color: #fde047; text-shadow: 0 3px 0 #7c2d12; } .parry-end span { font-size: 16px; color: #ddd6fe; }
 .parry-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 10px 4px; }
@@ -768,19 +755,10 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 @media (prefers-reduced-motion: reduce) { .parry-pop, .parry-end { animation: none; } }
 
 /* ---- craft forge strike (21 Dec 2026): shaping is played on the anvil ---- */
-.forge-strike { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 60%, #4a1d0a 0%, #1c0d06 55%, #080403 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
 .forge-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
 .forge-top b { flex: 1; color: #fdba74; font-size: 18px; text-shadow: 0 2px 0 #000; }
-.forge-strike .lq-chip { display: inline-flex; padding: 1px 8px; border-radius: 999px; background: #2a1a10; border: 1px solid #7c4a1d; font-size: 12px; }
-.forge-call { text-align: center; font-size: 16px; min-height: 26px; padding: 0 10px; }
-.forge-call b { color: #fde047; font-size: 22px; text-shadow: 0 0 10px rgba(253,224,71,.7); }
-.forge-anvil { position: relative; flex: 1; display: grid; place-items: center; min-height: 180px; }
 .forge-piece { position: relative; width: min(92%, 760px); height: clamp(92px, 16vh, 150px); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 10px 14px; border-radius: 10px 46px 46px 10px;
   background: linear-gradient(180deg, #5b5b66 0%, #2b2b33 45%, color-mix(in srgb, var(--heat) 55%, #2b2b33) 100%); border: 3px solid #0b0b0f; box-shadow: 0 0 30px color-mix(in srgb, var(--heat) 50%, transparent), 0 14px 0 #1a1a1f, 0 18px 24px rgba(0,0,0,.7); }
-.forge-spot { position: relative; border-radius: 10px; background: rgba(0,0,0,.25); border: 1px dashed rgba(255,255,255,.12); display: grid; place-items: center; color: #fff; }
-.forge-spot.hot { background: radial-gradient(circle, #fff7d6 0%, #fde047 25%, #f97316 60%, rgba(239,68,68,.35) 100%); border: 2px solid #fde047; box-shadow: 0 0 24px #f97316; animation: forgeHot .5s ease-in-out infinite alternate; }
-.forge-spot b { position: relative; font-size: clamp(18px, 2.6vw, 30px); font-weight: 900; color: #1c0d06; text-shadow: 0 0 6px #fff; white-space: nowrap; }
-.forge-ring { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; border-radius: 999px; border: 4px solid #fde68a; box-shadow: 0 0 14px #fbbf24; pointer-events: none; }
 @keyframes forgeHot { from { filter: brightness(1) } to { filter: brightness(1.3) } }
 @media (prefers-reduced-motion: reduce) { .forge-spot.hot { animation: none; } }
 
@@ -803,14 +781,6 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .haggle-go:active { translate: 0 3px; box-shadow: 0 1px 0 #7c2d12; }
 
 /* ---- garden tend by hand (21 Dec 2026) ---- */
-.garden-tend { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 55%, #1f4a26 0%, #0e2412 60%, #050c06 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
-.tend-plot { position: relative; flex: 1; margin: 6px 12px; border-radius: 18px; min-height: 200px; overflow: hidden; background: radial-gradient(ellipse at 50% 90%, #6b4423 0%, #3d2614 45%, transparent 46%), radial-gradient(circle at 50% 45%, #2f7a3a 0%, #1f5a2a 40%, transparent 70%); }
-.tend-plant { position: absolute; left: 50%; top: 18%; width: 46%; height: 62%; transform: translateX(-50%); border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 35% 30%, #86efac, #22c55e 45%, #166534 80%); box-shadow: 0 0 30px rgba(34,197,94,.4); }
-.tend-bug { position: absolute; transform: translate(-50%,-50%); font-size: 30px; line-height: 1; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 2px 0 #000); }
-.tend-bug b { font-size: 15px; font-weight: 900; color: #fff; background: rgba(0,0,0,.6); border-radius: 6px; padding: 0 5px; margin-top: 2px; white-space: nowrap; }
-.tend-soil { position: absolute; left: 50%; bottom: 10%; width: 70px; height: 70%; transform: translateX(-50%); border: 3px solid #000; border-radius: 10px; background: #3d2614; overflow: hidden; }
-.tend-band { position: absolute; left: 0; right: 0; background: rgba(125,211,252,.35); border-top: 2px solid #7dd3fc; border-bottom: 2px solid #7dd3fc; }
-.tend-water { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #7dd3fc, #0284c7); opacity: .85; }
 
 /* ---- arena duel: strike the opening (21 Dec 2026) ---- */
 .duel-strike { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 45%, #2a1840 0%, #120a1e 60%, #050308 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
@@ -821,30 +791,10 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .duel-word { position: absolute; left: 50%; top: 50%; font-size: 18px; font-weight: 900; color: #fff; background: rgba(0,0,0,.7); border: 1px solid #fde047; border-radius: 8px; padding: 0 6px; white-space: nowrap; }
 
 /* ---- kingdom defense: archers' volley (21 Dec 2026) ---- */
-.siege-volley { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: linear-gradient(180deg, #1b2a1a 0%, #2a3a1d 55%, #3b2a14 100%); color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: manipulation; }
-.volley-field { position: relative; flex: 1; min-height: 260px; margin: 4px 10px 6px; border-radius: 14px; overflow: hidden; background: repeating-linear-gradient(180deg, rgba(0,0,0,.08) 0 24px, transparent 24px 48px), linear-gradient(180deg, #4a5d2a, #6b5a2e); box-shadow: inset 0 0 30px rgba(0,0,0,.6); }
-.volley-foe { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 3px 0 rgba(0,0,0,.6)); }
-.volley-foe b { font-size: 14px; font-weight: 900; color: #fff; background: rgba(0,0,0,.65); border-radius: 6px; padding: 0 5px; white-space: nowrap; }
-.volley-wall { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: repeating-linear-gradient(90deg, #6b6b73 0 28px, #55555c 28px 30px), #6b6b73; border-top: 4px solid #2b2b30; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #f3e8d0; text-shadow: 0 1px 0 #000; }
 
 /* ---- treasure trail: search by lantern (21 Dec 2026) ---- */
-.trail-search { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: #07060a; color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: none; }
-.search-scene { position: relative; flex: 1; min-height: 240px; margin: 4px 10px 6px; border-radius: 14px; overflow: hidden; background: #2b2418 center / cover no-repeat; image-rendering: pixelated; cursor: none; }
-.search-dark { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--lx) var(--ly), rgba(0,0,0,0) 0, rgba(0,0,0,.05) 9%, rgba(4,3,8,.94) 18%, rgba(4,3,8,.97) 100%); }
-.search-mark { position: absolute; transform: translate(-50%,-50%); padding: 2px 6px; border-radius: 8px; color: #fde047; font-size: 18px; opacity: .06; }
-.search-mark.seen { opacity: 1; text-shadow: 0 0 10px #fde047, 0 2px 0 #000; background: rgba(0,0,0,.35); z-index: 2; }
-.search-mark b { white-space: nowrap; }
 
 /* ---- guild board: draw the caravan's route (21 Dec 2026) ---- */
-.route-draw { position: absolute; inset: 0; z-index: 74; display: flex; flex-direction: column; background: #1a140c; color: #f3e8d0; animation: fadeIn .2s; user-select: none; touch-action: none; }
-.route-map { position: relative; flex: 1; min-height: 240px; margin: 4px 10px 6px; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 30% 40%, #e8d7a8 0%, #d4bd84 60%, #b39759 100%); box-shadow: inset 0 0 40px rgba(80,50,10,.6); cursor: crosshair; }
-.route-svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 3px #000); pointer-events: none; }
-.route-wp { position: absolute; transform: translate(-50%,-50%); min-width: 34px; height: 34px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: #3b2a12; border: 2px dashed #fde68a; color: #fde68a; font-weight: 900; pointer-events: none; }
-.route-wp.next { border-style: solid; box-shadow: 0 0 14px #fde047; }
-.route-wp.on { background: #16a34a; border: 2px solid #bbf7d0; color: #fff; }
-.route-wp b { white-space: nowrap; font-size: 15px; }
-.route-end { position: absolute; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 800; color: #3b2a12; background: rgba(255,255,255,.55); border-radius: 8px; padding: 2px 6px; pointer-events: none; }
-.route-end.start { left: 2%; } .route-end.goal { right: 2%; }
 
 /* ---- Digital Gate (V42) frame, LifeQuest theme ก (21 Dec 2026) ---- */
 .dg-shell { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #120d08; color: #f3e8d0; }
@@ -1125,3 +1075,57 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .dg-cn small { position: absolute; left: 50%; top: 100%; translate: -50% 4px; font-size: 10.5px; font-weight: 800; line-height: 1.05; white-space: nowrap; max-width: 112px; overflow: hidden; text-overflow: ellipsis; color: #1c1c1c; background: #ffffffc4; border-radius: 4px; padding: 1px 4px; }
 .dg-cn.now { outline: 4px solid #22c55e; outline-offset: 2px; } .dg-cn.on { box-shadow: 0 0 0 4px #fde047, 0 0 18px #f59e0b; } .dg-cn.off { opacity: .45; } .dg-cn:hover { z-index: 3; } .dg-cn:hover small { max-width: none; }
 .dg-creq { position: absolute; border: 3px solid; background: #fff; color: #161616; text-align: left; padding: 2px 6px; display: flex; flex-direction: column; justify-content: center; box-shadow: 3px 3px 3px rgba(0,0,0,.35); } .dg-creq i { font-style: normal; color: #b9b9b9; } .dg-creq span { font-size: 11.5px; line-height: 15px; font-weight: 700; white-space: nowrap; }
+/* ---------- arcade games (components/arcade) ---------- */
+.arc { position: fixed; inset: 0; z-index: 76; display: flex; flex-direction: column; background: #0b1220; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: contain; }
+.arc-view { position: relative; flex: 1 1 auto; min-height: 0; }
+.arc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
+.arc-pause { position: absolute; right: 8px; top: 4px; width: 40px; height: 32px; color: #fff; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.35); border-radius: 6px; font-size: 12px; }
+.arc-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 900; color: #fde047; text-shadow: 4px 4px 0 #0b1220; animation: arcPop .5s ease-out; pointer-events: none; }
+@keyframes arcPop { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.arc-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 430px); max-height: 94%; overflow-y: auto; touch-action: pan-y; background: #fffbeb; color: #1f2937; border: 3px solid #0b1220; border-radius: 10px; box-shadow: 0 0 0 3px #b45309, 0 14px 30px rgba(0,0,0,.5); padding: 14px; font-size: 15px; line-height: 1.45; }
+.arc-card h3 { font-size: 21px; font-weight: 900; margin: 0 0 6px; }
+.arc-card h3 em, .arc-score em { font-style: normal; font-size: 12px; font-weight: 800; margin-left: 8px; padding: 2px 7px; border-radius: 5px; background: #15803d; color: #fff; vertical-align: middle; }
+.arc-card ol { margin: 0 0 8px; padding-left: 20px; list-style: decimal; }
+.arc-card li { margin: 3px 0; }
+.arc-card p { margin: 4px 0; }
+.arc-card kbd, .arc-btns kbd { font-family: ui-monospace, monospace; font-size: 11px; background: #fff; color: #1f2937; border: 1px solid #64748b; border-radius: 4px; padding: 0 5px; }
+.arc-keys { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; }
+.arc-tap { display: none; font-size: 13px; }
+.arc-gain { font-size: 13px; color: #92400e; font-weight: 700; }
+.arc-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 10px; }
+.arc-row .px-btn { min-height: 48px; justify-content: center; font-weight: 800; }
+.arc-row .px-btn:only-child { grid-column: 1 / -1; }
+.arc-word { text-align: center; }
+.arc-word > b { display: block; font-size: 44px; line-height: 1.25; margin: 4px 0 10px; }
+.arc-opts { display: grid; gap: 7px; }
+.arc-opts .px-btn { min-height: 48px; justify-content: center; gap: 8px; font-size: 16px; }
+.arc-opts .px-btn.good { background: #86efac !important; }
+.arc-opts .px-btn.bad { background: #fca5a5 !important; }
+.arc-end { text-align: center; }
+.arc-grade { font-size: 84px; font-weight: 900; line-height: 1; text-shadow: 4px 4px 0 #0b1220; animation: arcPop .4s ease-out; }
+.arc-score { display: block; font-size: 24px; }
+.arc-ctl { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, #1e293b, #0b1220); border-top: 3px solid #0b1220; }
+.arc-ctl[data-live="0"] { opacity: .45; }
+.arc-pad { display: grid; gap: 6px; }
+.arc-pad-lr { grid-template-columns: 1fr 1fr; }
+.arc-pad-ud { grid-template-rows: 1fr 1fr; }
+.arc-pad-x4 { grid-template-columns: repeat(3, 1fr); }
+.arc-pad-x4 [data-dir="up"], .arc-pad-x4 [data-dir="down"] { grid-column: 2; }
+.arc-pad-x4 [data-dir="left"] { grid-column: 1; grid-row: 2; }
+.arc-pad-x4 [data-dir="right"] { grid-column: 3; grid-row: 2; }
+.arc-pad-x4 [data-dir="down"] { grid-row: 3; }
+.arc-pad button { width: 62px; height: 62px; font-size: 24px; color: #fff; background: #475569; border: 3px solid #0b1220; border-radius: 10px; box-shadow: inset 0 3px 0 #64748b, inset 0 -5px 0 #334155; touch-action: none; }
+.arc-pad-ud button { width: 74px; height: 54px; }
+.arc-pad-x4 button { width: 52px; height: 46px; }
+.arc-pad button[data-on], .arc-btns button[data-on] { transform: translateY(3px); filter: brightness(1.25); }
+.arc-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 7px; flex: 1; }
+.arc-btns button { position: relative; overflow: hidden; width: 62px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #1f2937; background: #fde68a; border: 3px solid #0b1220; border-radius: 10px; box-shadow: inset 0 3px 0 #fef9c3, inset 0 -5px 0 #d97706; font-size: 10.5px; font-weight: 800; line-height: 1.05; touch-action: none; }
+.arc-btns button[data-big="1"] { width: 82px; height: 76px; font-size: 12.5px; }
+.arc-btns button::after { content: ''; position: absolute; inset: 0; background: rgba(11,18,32,.62); transform-origin: bottom; transform: scaleY(var(--cd, 0)); pointer-events: none; }
+.arc-btns button[style*="--fill"]::after { transform: scaleY(calc(1 - var(--fill, 1))); }
+.arc-btns button kbd { display: none; position: absolute; left: 3px; top: 3px; padding: 0 3px; font-size: 9.5px; }
+.arc-btns button i { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .arc-btns button kbd { display: block; } .arc-pad { display: none; } .arc-ctl { justify-content: center; } .arc-btns { justify-content: center; } .arc-btns button { width: 92px; } }
+@media (hover: none) { .arc-keys { display: none; } .arc-tap { display: block; } .arc-btns button[data-pc="1"] { display: none; } }
+@media (max-height: 560px) and (orientation: landscape) { .arc-ctl { position: absolute; inset: auto 0 0 0; background: none; border: 0; pointer-events: none; align-items: flex-end; opacity: .88; } .arc-ctl button { pointer-events: auto; } .arc-btns { max-width: 330px; } .arc-pad button { width: 56px; height: 54px; } }
+.arc-practice { width: 100%; justify-content: center; gap: 8px; }

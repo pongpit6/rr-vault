@@ -256,6 +256,16 @@ export function autoFinish(run, ms) {
   return m
 }
 
+/* ---------------- the real-time match (arcade/duel.js) ---------------- */
+/** what the fighter brings into the ring: the defensive track's HP, the offensive track's and style's hits */
+export const rtOpt = (run, k) => { const P = playerOf(run.tr, run.style); return { bracket: run.bracket, k, w: NPCS[run.roster[k]].w, hp: Math.round((100 * P.maxHp) / 20 / 2 + 50), atk: 1 + 0.04 * (P.offBonus || 0) + (run.style === 'offensive' ? 0.04 : 0) } }
+/** a finished real-time match as a match record; me/npc = HP left as 0..1 */
+export function rtMatch(run, k, rt) {
+  const m = newMatch(run, k), hp = (x, max) => Math.max(0, Math.min(max, Math.ceil(x * max)))
+  const me = { ...m.me, hp: hp(rt.me, m.me.maxHp) }, npc = { ...m.npc, hp: hp(rt.npc, m.npc.maxHp) }
+  return { ...m, me: { ...me, dealt: m.npc.maxHp - npc.hp }, npc: { ...npc, dealt: m.me.maxHp - me.hp }, over: true, rt: true, result: ['win', 'draw'].includes(rt.o) ? rt.o : 'loss', how: rt.me <= 0 || rt.npc <= 0 ? 'ko' : 'time' }
+}
+
 /* ---------------- campaign ---------------- */
 /** replay: actions [{ k, d, m }] (player moves in order), today = Bangkok days since start */
 export function state(run, actions = [], today = 0) {
@@ -264,7 +274,7 @@ export function state(run, actions = [], today = 0) {
   for (let k = 0; k < 4 && !out; k++) {
     if (k > today) break
     let ms = newMatch(run, k)
-    for (const x of actions.filter((y) => y.k === k)) { if (ms.over) break; const b = npcMove(run, ms).m; const nx = resolveTurn(run, ms, x.m, b, x.sk || null); if (nx) ms = nx }
+    for (const x of actions.filter((y) => y.k === k)) { if (ms.over) break; if (x.rtx) { ms = { ...ms, rtx: true }; continue } if (x.rt) { ms = rtMatch(run, k, x.rt); break } const b = npcMove(run, ms).m; const nx = resolveTurn(run, ms, x.m, b, x.sk || null); if (nx) ms = nx }
     if (!ms.over && k < today) { ms = ms.turn > 0 ? autoFinish(run, ms) : { ...ms, over: true, result: 'loss', how: 'forfeit' } }
     matches.push(ms)
     if (ms.over) { if (ms.result === 'win') wins++; else if (ms.result === 'draw') draws++; else out = true }
@@ -285,7 +295,7 @@ export function rewardOf(st) {
  */
 export function worstTurn(run, actions, k) {
   let ms = newMatch(run, k), worst = null
-  for (const x of actions.filter((y) => y.k === k)) {
+  for (const x of actions.filter((y) => y.k === k && y.m)) {
     if (ms.over) break
     const b = npcMove(run, ms).m, nx = resolveTurn(run, ms, x.m, b); if (!nx) break
     const net = (ms.me.hp - nx.me.hp) - (ms.npc.hp - nx.npc.hp)

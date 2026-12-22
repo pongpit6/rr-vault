@@ -20,7 +20,7 @@ import { actFx } from '../../lib/juice'
 import * as FX from '../../lib/fx'
 import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
-import GardenTend from './GardenTend'
+import ArcadePlay, { PracticeBtn } from '../arcade/Play'
 
 const STAGE_ICON = ['🫘', '🌱', '🌿', '🪴']
 const left = (ms) => { const h = Math.max(0, Math.ceil(ms / 3600000)); return h >= 24 ? `${Math.floor(h / 24)} วัน ${h % 24} ชม.` : `${h} ชม.` }
@@ -42,11 +42,10 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const [pref] = useMotionPref()
   const P = plots[sel], H = P ? HF.HERB[P.herb] : null, legacy = P && P.v !== 3
   const L = P?.v === 3 ? GV.legalCare(P, now) : {}, ready = P && now >= (P.readyAt || (P.at + (H?.hours || 0) * 3600000))
-  // pest and water are done by hand first (GardenTend.jsx); the care itself is the same garden.js action
-  const [tend, setTend] = useState(null)
-  const doCare = (k, handsOn = false) => {
+  // the garden game (arcade/garden.js) tends every bed at once, once a day; the single cares below stay one tap
+  const [tend, setTend] = useState(false), rushed = hb.rush === todayBkk(), growing = plots.filter((p) => p?.v === 3 && now < p.readyAt).length
+  const doCare = (k) => {
     if (!P || P.v !== 3) return
-    if ((k === 'pest' || k === 'water') && !handsOn && !L[k]) { setTend(k); return }
     const r = rpg.gardenV3Care(sel, k); setPick(null)
     if (r?.ok) { actFx(k === 'water' ? 'water' : 'care'); bedFx(k === 'water' ? 'water' : 'care'); setFx({ k, n: Date.now() }); setTimeout(() => setFx(null), Math.max(150, dur('heal', pref))) }
   }
@@ -158,8 +157,8 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     <ActivityShell id="garden" title={title} status={`${wx.icon} ${wx.th}`} onClose={onClose} bg="stage_garden" hud={hud} keys={keys}
       onCancel={() => { if (pick) { setPick(null); return true } if (seeds) { setSeeds(false); return true } return false }}
       shortcuts={[['1–6', 'เลือกแปลง'], ['W D S L F P', 'เลือกการดูแล'], ['Enter', 'ยืนยัน'], ['H', 'เก็บเกี่ยว'], ['G', 'เลือกเมล็ด']]}
-      scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={tend ? <GardenTend kind={tend} seed={`${P?.herb}:${P?.at}:${P?.day}:${P?.ap}:${tend}`} herbName={H?.name || ''} onDone={() => { const k = tend; setTend(null); doCare(k, true) }} /> : res && <ResultSheet outcome="win" title={`เก็บเกี่ยว ${HF.HERB[res.id]?.name}`} why={[`🌿 คุณภาพ ${res.quality.band[2]} (${res.quality.score})`, `📅 เฉลี่ยจากการดูแล ${res.quality.mean}${res.quality.bonus ? ` + โบนัสความรู้/ความชำนาญ ${res.quality.bonus}` : ''}`, ...(res.first ? ['📖 ชนิดใหม่ในสมุดสมุนไพร!'] : []), ...(res.perfectNew ? ['🌟 ติดตราภาพสีทองในสมุด (คุณภาพ 90+ ครั้งแรก)'] : [])]}
+      scene={scene} panel={seeds ? panel : <div className="space-y-2">{growing > 0 && !rushed ? <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setTend(true)} data-testid="garden-rush">🌱 ออกไปดูแลสวน (เล่นวันละครั้ง)</button> : rushed ? <div className="px-inner p-1.5 text-[12px]" data-testid="garden-rushed">✅ วันนี้ออกไปดูแลสวนแล้ว</div> : null}<PracticeBtn rpg={rpg} game="garden" label="ซ้อมทำสวน" />{panel}</div>} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
+      overlay={tend ? <ArcadePlay rpg={rpg} game="garden" seed={`garden:${todayBkk()}`} opt={{ hard: Math.min(2, growing >> 1) }} gain={`เกรด A = คุณภาพทุกต้นที่ปลูกอยู่ +2 · B = +1 (ต้นละไม่เกิน +${GV.HAND_MAX})`} onDone={(r) => { setTend(false); if (r) { const o = rpg.gardenV3Rush(r.q); if (o?.add && o.n) actFx('perfect', { text: `คุณภาพ +${o.add} ทั้งสวน` }) } }} /> : res && <ResultSheet outcome="win" title={`เก็บเกี่ยว ${HF.HERB[res.id]?.name}`} why={[`🌿 คุณภาพ ${res.quality.band[2]} (${res.quality.score})`, `📅 เฉลี่ยจากการดูแล ${res.quality.mean}${res.quality.bonus ? ` + โบนัสความรู้/ความชำนาญ ${res.quality.bonus}` : ''}`, ...(res.first ? ['📖 ชนิดใหม่ในสมุดสมุนไพร!'] : []), ...(res.perfectNew ? ['🌟 ติดตราภาพสีทองในสมุด (คุณภาพ 90+ ครั้งแรก)'] : [])]}
         reward={res.nursery ? [practiceChip('ฝึกปลูก (แปลงอนุบาล): ไม่มีผลผลิต ไม่มี EXP/ตรา และไม่ลงสมุด')] : [`🧺 ${HF.HERB[res.id]?.name} ×${res.yield} เข้ากระเป๋าสมุนไพร`]}
         progress={res.nursery ? undefined : { xp: res.xp, tk: res.tk, over: res.over, levelUp: res.levelUp }} actions={[{ label: '🌱 ปลูกซ้ำ', onClick: () => { rpg.gardenV3Plant(res.i, res.id); setRes(null) }, testid: 'garden-replant' }, { label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'garden-ok' }]} />} />)
 }

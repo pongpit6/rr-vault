@@ -10,7 +10,7 @@ import { value, contentRank } from './progress'
 
 export const HP = 100, BREAK = 6, AP = 3
 /** the parry fight (parry.js) adds up to +15% damage before the gear cap; skipping it (sk 0) is today's rules */
-export const SKILL_BONUS = 0.15
+export const SKILL_BONUS = 0.25
 export const MEMBERS = { knight: 'ฮีโร่', mage: 'จอมเวท', ranger: 'นักธนู', healer: 'นักบวช' }
 export const MEMBER_SPRITE = { knight: 'hero', mage: 'mage', ranger: 'ranger', healer: 'healer' }
 export const ACTIONS = {

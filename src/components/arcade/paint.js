@@ -1,0 +1,68 @@
+/** Canvas helpers of the arcade games: pixel sprites, particles, bars and text. Game rules live in lib/arcade/*. */
+import { SHEETS } from '../../lib/spriteSheets'
+import { heroSheet, petSprite } from '../../lib/heroStage'
+import { mirrorMon } from '../../lib/farmData'
+import { drawPxIcon, emoKey } from '../px'
+
+const IM = {}, WHITE = {}
+export function img(name) { let i = IM[name]; if (!i) { i = IM[name] = new Image(); i.src = `./sprites/${name}.png` } return i.complete && i.naturalWidth ? i : null }
+/** a one-colour copy of a sheet, for the hit flash and the silhouettes */
+function tinted(name, colour) { const k = `${name}|${colour}`; if (WHITE[k]) return WHITE[k]; const im = img(name); if (!im) return null; const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); return (WHITE[k] = c) }
+/** name, frames and natural facing of an actor ('hero' | 'mage' | 'mon:<id>' | any still) */
+export function sheetOf(who, act = 'idle') {
+  if (who.startsWith('mon:')) { const id = who.slice(4), pose = act !== 'idle' && SHEETS[`mon_${id}_${act}`] ? `mon_${id}_${act}` : null, an = pose || (SHEETS[`mon_${id}_anim`] ? `mon_${id}_anim` : null); return { name: an || `mon_${id}`, sp: an ? SHEETS[an] : null, left: !mirrorMon(id) } }
+  const nm = heroSheet(`${who}_${act}`), idle = heroSheet(`${who}_idle`), k = SHEETS[nm] ? nm : SHEETS[idle] ? idle : null
+  return k ? { name: k, sp: SHEETS[k], left: false } : { name: petSprite(who), sp: null, left: false }
+}
+/** draw an actor standing on (x, y); p 0..1 = progress of a one-shot pose, else it loops */
+export function actor(g, who, x, y, h, { act = 'idle', t = 0, p = null, face = 1, flash = 0, alpha = 1, rot = 0, sx = 1, sy = 1, shadow = true, tint = null } = {}) {
+  const S = sheetOf(who, act), im = img(S.name); if (!im) return
+  const n = S.sp?.n || 1, fw = S.sp ? im.naturalWidth / n : im.naturalWidth, fh = im.naturalHeight, w = (h * fw) / fh, seq = S.sp?.seq || [0]
+  const f = p != null ? Math.min(n - 1, Math.floor(p * n)) : seq[Math.floor(t * 7) % seq.length]
+  if (shadow) { g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(x, y, w * 0.32, h * 0.07, 0, 0, 7); g.fill() }
+  g.save(); g.globalAlpha *= alpha; g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot)
+  g.scale((S.left ? -face : face) * sx, sy * (n > 1 ? 1 : 1 + Math.sin(t * 4) * 0.02))
+  g.drawImage(im, f * fw, 0, fw, fh, -w / 2, -h, w, h)
+  const c = flash > 0 ? '#ffffff' : tint; if (c) { const W = tinted(S.name, c); if (W) { g.globalAlpha *= flash > 0 ? 0.85 : 0.5; g.drawImage(W, f * fw, 0, fw, fh, -w / 2, -h, w, h) } }
+  g.restore()
+}
+export function pic(g, name, x, y, h, { alpha = 1, flip = false, rot = 0 } = {}) { const im = img(name); if (!im) return; const w = (h * im.naturalWidth) / im.naturalHeight; g.save(); g.globalAlpha *= alpha; g.translate(x, y); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore() }
+/** fill a box with a backdrop, cropped like object-fit: cover; ay 0..1 = which part of the height stays */
+export function cover(g, name, x, y, w, h, { ay = 1, dark = 0, ox = 0 } = {}) { const im = img(name); if (!im) { g.fillStyle = '#1e293b'; g.fillRect(x, y, w, h) } else { const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / k, sh = h / k; g.drawImage(im, (im.naturalWidth - sw) * (0.5 + ox), (im.naturalHeight - sh) * ay, sw, sh, x, y, w, h) } if (dark) { g.fillStyle = `rgba(8,12,28,${dark})`; g.fillRect(x, y, w, h) } }
+/** one horizontal strip scrolled endlessly */
+export function scroll(g, name, x0, y, w, h, off) { const im = img(name); if (!im) return; const iw = (h * im.naturalWidth) / im.naturalHeight; let x = x0 - (((off % (iw * 2)) + iw * 2) % (iw * 2)), k = 0; while (x < x0 + w) { g.save(); if (k % 2) { g.translate(x + iw, y); g.scale(-1, 1); g.drawImage(im, 0, 0, iw + 1, h) } else g.drawImage(im, x, y, iw + 1, h); g.restore(); x += iw; k++ } }
+export const icon = (g, e, x, y, s) => { const k = emoKey(e); if (!k || !drawPxIcon(g, k, x - s / 2, y - s / 2, s)) { g.font = `${s * 0.8}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y) } }
+export function text(g, str, x, y, size, color = '#fff', { align = 'center', outline = true, alpha = 1 } = {}) { g.save(); g.globalAlpha *= alpha; g.font = `900 ${size}px Sarabun, "Noto Sans Thai", system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; if (outline) { g.lineWidth = Math.max(2, size * 0.2); g.lineJoin = 'round'; g.strokeStyle = '#0b1220'; g.strokeText(str, x, y) } g.fillStyle = color; g.fillText(str, x, y); g.restore() }
+export function bar(g, x, y, w, h, p, color, { back = '#0f172acc', label = null, seg = 0 } = {}) { g.fillStyle = '#0b1220'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = back; g.fillRect(x, y, w, h); g.fillStyle = color; g.fillRect(x, y, Math.max(0, Math.min(1, p)) * w, h); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x, y, Math.max(0, Math.min(1, p)) * w, Math.max(1, h * 0.3)); if (seg) { g.fillStyle = '#0b1220'; for (let i = 1; i < seg; i++) g.fillRect(x + (w * i) / seg - 1, y, 2, h) } if (label) text(g, label, x + w / 2, y + h / 2 + 0.5, Math.max(10, h * 0.85)) }
+
+/** particles, floating numbers, screen shake and hit-stop */
+export function makeFx(calm = false) {
+  const F = { l: [], shake: 0, stop: 0, flash: 0, fc: '#fff', calm }, R = Math.random
+  const add = (o) => { if (F.l.length < 420) F.l.push({ t: 0, life: 0.5, x: 0, y: 0, vx: 0, vy: 0, g: 0, ...o }) }
+  F.spark = (x, y, { n = 10, colors = ['#fde047', '#f59e0b', '#fff'], sp = 220, life = 0.45, size = 3, grav = 420, up = 60 } = {}) => { for (let i = 0; i < (calm ? n / 3 : n); i++) { const a = R() * 6.28, v = sp * (0.3 + R() * 0.7); add({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, g: grav, life: life * (0.6 + R() * 0.6), size: size * (0.6 + R() * 0.8), c: colors[Math.floor(R() * colors.length)] }) } }
+  F.ring = (x, y, { r = 60, c = '#fde68a', w = 6, life = 0.4, flat = 1 } = {}) => add({ k: 'ring', x, y, r, c, w, life, flat })
+  F.slash = (x, y, { r = 40, c = '#e0f2fe', dir = 1, life = 0.2, tilt = 0, w = 10 } = {}) => add({ k: 'slash', x, y, r, c, dir, life, tilt, w })
+  F.text = (x, y, s, { c = '#fff', size = 18, life = 0.8, up = 60 } = {}) => add({ k: 'text', x, y, s, c, size, life, vy: -up })
+  F.smoke = (x, y, { n = 6, c = '#e2e8f0', r = 10, spread = 40 } = {}) => { for (let i = 0; i < (calm ? 2 : n); i++) add({ k: 'smoke', x: x + (R() - 0.5) * spread, y, vx: (R() - 0.5) * 40, vy: -20 - R() * 30, r: r * (0.6 + R()), c, life: 0.5 + R() * 0.4 }) }
+  F.sheet = (name, x, y, h, { life = 0.45 } = {}) => add({ k: 'sheet', name, x, y, h, life })
+  F.beam = (x1, y1, x2, y2, { c = '#fde68a', w = 5, life = 0.2 } = {}) => add({ k: 'beam', x: x1, y: y1, x2, y2, c, w, life })
+  F.fall = (name, x, y, h, { from = 160, life = 0.25 } = {}) => add({ k: 'fall', name, x, y, h, from, life })
+  F.pow = (n, stop = 0) => { if (!calm) { F.shake = Math.max(F.shake, n); F.stop = Math.max(F.stop, stop) } }
+  F.light = (c = '#fff', a = 0.6) => { F.flash = calm ? a * 0.3 : a; F.fc = c }
+  F.update = (dt) => { F.shake = Math.max(0, F.shake - dt * 34); F.flash = Math.max(0, F.flash - dt * 3.2); for (const p of F.l) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt } F.l = F.l.filter((p) => p.t < p.life) }
+  F.draw = (g) => {
+    for (const p of F.l) {
+      const q = p.t / p.life; g.save(); g.globalAlpha = Math.max(0, 1 - q * q)
+      if (p.k === 'dot') { g.fillStyle = p.c; const z = Math.max(1, p.size * (1 - q * 0.5)); g.fillRect(p.x - z / 2, p.y - z / 2, z, z) }
+      else if (p.k === 'ring') { g.strokeStyle = p.c; g.lineWidth = p.w * (1 - q); g.beginPath(); g.ellipse(p.x, p.y, p.r * (0.2 + 0.8 * Math.sqrt(q)), p.r * p.flat * (0.2 + 0.8 * Math.sqrt(q)), 0, 0, 7); g.stroke() }
+      else if (p.k === 'slash') { g.translate(p.x, p.y); g.scale(p.dir, 1); g.rotate(p.tilt); g.strokeStyle = p.c; g.lineCap = 'round'; g.lineWidth = p.w * (1 - q); g.beginPath(); g.arc(0, 0, p.r, -1.5 + q * 0.6, 0.2 + q * 1.6); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = p.w * 0.4 * (1 - q); g.beginPath(); g.arc(0, 0, p.r * 0.94, -1.2 + q * 0.6, 0.1 + q * 1.5); g.stroke() }
+      else if (p.k === 'text') text(g, p.s, p.x, p.y, p.size * (q < 0.15 ? 0.6 + q * 4 : 1.2 - q * 0.2), p.c)
+      else if (p.k === 'smoke') { g.globalAlpha *= 0.55; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + q), 0, 7); g.fill() }
+      else if (p.k === 'sheet') { const im = img(p.name), sp = SHEETS[p.name]; if (im && sp) { const f = Math.min(sp.n - 1, Math.floor(q * sp.n)); g.globalAlpha = 1; g.drawImage(im, f * sp.w, 0, sp.w, sp.h, p.x - p.h / 2, p.y - p.h / 2, p.h, p.h) } }
+      else if (p.k === 'beam') { g.strokeStyle = p.c; g.lineWidth = p.w * (1 - q); g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x2, p.y2); g.stroke() }
+      else if (p.k === 'fall') { g.globalAlpha = 1; pic(g, p.name, p.x, p.y - p.from * (1 - q), p.h) }
+      g.restore()
+    }
+  }
+  return F
+}

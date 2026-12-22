@@ -72,6 +72,11 @@ export function startDeal({ buyer, B, qty, demand, tr = {}, rel = 0, lines = nul
 const rangeOf = (willing, reference, X) => { const st = Math.max(1, Math.round(reference * X.rangeStep)); const lo = Math.floor(willing / st) * st; return [lo, lo + st] }
 const capW = (d) => Math.floor(d.reference * 1.2)
 /** one action: offer | explain | bundle | discount | acceptCounter | walkAway; ask = the price set on the slider */
+/** after a good shop rush today: the buyer waits one round longer (q ≥ .6) and is willing to pay 3% more (q ≥ .85), inside every old limit */
+export function rushDeal(d, q = 0) {
+  if (!d || q < 0.6) return d
+  return { ...d, patience: d.patience + 1, willing: q >= 0.85 ? Math.max(d.willing, Math.min(capW(d), d.willing + Math.ceil(d.reference * 0.03))) : d.willing, rush: q }
+}
 export function act(d0, action, ask = d0.ask, tr = {}) {
   if (d0.status !== 'open') return null
   const P = BUYERS[d0.buyer], X = paramsOf(tr), d = { ...d0, log: [...d0.log], ask: clamp(Math.round(ask), d0.minAsk, d0.maxAsk) }

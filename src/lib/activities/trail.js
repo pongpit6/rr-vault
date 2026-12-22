@@ -8,6 +8,8 @@
  */
 import { hash, U, shuffle } from './core'
 
+/** a ruin explored well (arcade/dungeon.js) gives 1 spare step back, at most twice an expedition */
+export const LAMP_Q = 0.8, LAMP_MAX = 2
 export const DAYS = 5, AP_DAY = 2, SPARE_MAX = 2
 const P = (x, y) => [x, y]
 /* ---------------- 12 maps: different topologies, node 0 = camp ---------------- */
@@ -239,7 +241,7 @@ export function apply(run, st, x, C = contentOf(run)) {
   const reveal = (f) => { if (f && !n.known.includes(f.id)) n.known.push(f.id) }
   const pickUnknown = () => { const order = C.obj === 'tracking' ? [C.facts.find((f) => f.id === nextTrace(C, n.known))] : C.facts.filter((f) => !n.known.includes(f.id)); return (x.fact && order.find((f) => f?.id === x.fact)) || order.find(Boolean) }
   if (x.a === 'move') n.node = x.to
-  if (x.a === 'inspect') { for (const f of C.facts.filter((f2) => f2.node === st.node)) reveal(f); if (L.cost === 0) n.free = st.free + 1 }
+  if (x.a === 'inspect') { for (const f of C.facts.filter((f2) => f2.node === st.node)) reveal(f); if (L.cost === 0) n.free = st.free + 1; if ((x.q || 0) >= LAMP_Q && (st.lamp || 0) < LAMP_MAX) { n.lamp = (st.lamp || 0) + 1; n.spare = Math.min(SPARE_MAX, n.spare + 1) } }
   if (x.a === 'consult') { reveal(pickUnknown()); n.consult = true }
   if (x.a === 'pet') { reveal(pickUnknown()); n.pet = st.pet + 1 }
   if (x.a === 'hint') { reveal(pickUnknown()); n.hints = st.hints + 1 }

@@ -19,7 +19,7 @@ import { sfx } from '../../lib/sfx'
 import { shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { strike, hurt, faint, revive, lunge, cast } from '../../lib/anim'
-import ParryFight from './ParryFight'
+import ArcadePlay, { PracticeBtn } from '../arcade/Play'
 
 const ORDER = BV.ACTION_IDS // 1..9,0
 const KEY = (i) => `Digit${(i + 1) % 10}`
@@ -49,9 +49,10 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const bossId = run.boss || null, boss = bossId ? MON_BY_ID[bossId] : null
   const tier = boss ? MAP_BY_ID[boss.map]?.tier || 1 : 1, bt = `bt_${Math.min(4, Math.max(1, Math.ceil(tier / 2)))}`
 
+  const look = { boss: boss?.id, bg: bt }
   const add = (a) => { if (!live || doneToday || cleared || anim) return; if (q.includes(a)) { sfx('close'); setQ(q.filter((x) => x !== a)); return } const nq = [...q, a]; if (!BV.queueWhy(nq, gear, st)) { sfx('place'); setQ(nq) } else sfx('error') }
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= q.length) return; const nq = [...q]; [nq[i], nq[j]] = [nq[j], nq[i]]; setQ(nq) }
-  // the day's raid opens with the parry fight (ParryFight.jsx); its share of parries adds damage, skipping adds none
+  // the day's raid is fought by hand first (arcade/boss.js); how well it went adds damage, skipping adds none
   const [fight, setFight] = useState(false)
   const go = () => { if (!q.length || why || fight || anim) return; sfx('open'); setFight(true) }
   const land = (sk = 0) => {
@@ -176,7 +177,7 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   })()
   const status = cleared ? <div className="px-inner p-2 text-[14px] font-bold text-emerald-700" data-testid="bs-cleared">🏆 ปราบบอสเดือนนี้แล้วใน {st.raids} วัน</div>
     : doneToday ? <div className="px-inner p-2 text-[13px]" data-testid="bs-done">วันนี้ตีแล้ว: −{lastOut?.dmg} ({lastOut && BV.STANCE[lastOut.stance].th}) · พรุ่งนี้มาต่อ{st.charge ? ` · ชาร์จ ×${st.charge} รออยู่` : ''}</div> : null
-  const panel = <div className="space-y-2 text-[14px]">{info}{practice}{!live && <div className="text-[13px]">{v1 ? 'เดือนนี้เริ่มบอสแบบเดิมไว้แล้ว ใช้กติกาเดิมจนจบเดือน' : 'เริ่มศึกได้ทุกเดือน ตีได้วันละ 1 ครั้ง HP บอสสะสมทั้งเดือน หลักชัย 25/50/75/100% จ่ายทันที'}</div>}
+  const panel = <div className="space-y-2 text-[14px]">{info}<PracticeBtn rpg={rpg} game="boss" opt={{ stance, phase: ph }} look={look} label="ซ้อมสู้บอส" />{practice}{!live && <div className="text-[13px]">{v1 ? 'เดือนนี้เริ่มบอสแบบเดิมไว้แล้ว ใช้กติกาเดิมจนจบเดือน' : 'เริ่มศึกได้ทุกเดือน ตีได้วันละ 1 ครั้ง HP บอสสะสมทั้งเดือน หลักชัย 25/50/75/100% จ่ายทันที'}</div>}
     {!live && !v1 && <div className="space-y-1" data-testid="bs-mode"><b className="text-[13px]">เลือกโหมด (ล็อกจนจบเดือน)</b><div className="grid grid-cols-2 gap-1">{Object.entries(BV.MODES).map(([k, M]) => <button key={k} type="button" onClick={() => setMode(k)} data-testid={`bs-mode-${k}`} aria-pressed={mode === k} className={`px-tab !flex !flex-col !items-start min-h-[56px] text-left !p-2 ${mode === k ? 'on' : ''}`}><b className="text-[13px]">{mode === k ? '✓ ' : ''}{M.th}</b><span className="text-[11px] leading-tight">{M.what}</span></button>)}</div>
       <div className="text-[12px] text-slate-600" data-testid="bs-left">เหลือ {BV.raidsLeft(month, todayBkk(), false)} ครั้งรวมวันนี้</div></div>}
     {live && <div className="text-[12px] text-slate-600" data-testid="bs-left">โหมด{BV.MODES[run.mode]?.th || 'เดิม (ขั้นต่ำ 0.60)'} · เหลือ {BV.raidsLeft(month, todayBkk(), doneToday)} ครั้งรวมวันนี้</div>}{status}{queue}{grid}</div>
@@ -191,8 +192,8 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
       onCancel={() => { if (fight) { setFight(false); return true } if (anim) { skip(); return true } if (q.length) { setQ([]); return true } return false }}
       shortcuts={[['1–9, 0', 'เพิ่มท่าตามเลข'], ['Delete', 'ลบท่าสุดท้าย'], ['Enter', 'เริ่ม Raid'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={fight ? <ParryFight month={month} d={d} phase={ph} stance={stance} boss={boss} onDone={land} /> : res && <ResultSheet outcome={res.st.hp <= 0 ? 'win' : 'partial'} medal={res.st.hp <= 0 ? 'gold' : null} title={res.st.hp <= 0 ? `ปราบ${boss?.name || 'บอส'}สำเร็จ!` : `ตีบอสไป ${res.out.dmg}`}
-        why={[`ท่าที ${BV.STANCE[res.out.stance].th} · ท่า ${res.out.list.map((a) => BV.ACTIONS[a].th).join(' → ')}`, ...(res.out.sk ? [`🛡️ ปัดท่าบอส ${Math.round(res.out.sk * 100)}% · ดาเมจ ×${res.out.skMult}`] : []), `ดาเมจ ${res.out.dmg} (ท่ารวม ${res.out.rawSum} × บอส ${res.out.sm}${res.out.exposed ? ' × Break 1.3' : ''}) · HP ${res.out.before} → ${res.st.hp}${res.out.regen ? ` (+${res.out.regen} ฟื้น)` : ''}`, `ล้า ${res.st.fatigue}/3 · Break ${res.st.brk}/6${res.st.charge ? ` · พรุ่งนี้ชาร์จ ×${res.st.charge}` : ''}`]}
+      overlay={fight ? <ArcadePlay rpg={rpg} game="boss" seed={`${month}:${d}:${ph}`} opt={{ stance, phase: ph }} look={look} gain={`สู้ดี = ดาเมจวันนี้เพิ่มสูงสุด ${Math.round(BV.SKILL_BONUS * 100)}% · ข้าม = ผลปกติ`} onDone={(r) => land(r ? Math.min(1, r.q * 1.2) : 0)} /> : res && <ResultSheet outcome={res.st.hp <= 0 ? 'win' : 'partial'} medal={res.st.hp <= 0 ? 'gold' : null} title={res.st.hp <= 0 ? `ปราบ${boss?.name || 'บอส'}สำเร็จ!` : `ตีบอสไป ${res.out.dmg}`}
+        why={[`ท่าที ${BV.STANCE[res.out.stance].th} · ท่า ${res.out.list.map((a) => BV.ACTIONS[a].th).join(' → ')}`, ...(res.out.sk ? [`⚔️ ฝีมือในศึก ${Math.round(res.out.sk * 100)}% · ดาเมจ ×${res.out.skMult}`] : []), `ดาเมจ ${res.out.dmg} (ท่ารวม ${res.out.rawSum} × บอส ${res.out.sm}${res.out.exposed ? ' × Break 1.3' : ''}) · HP ${res.out.before} → ${res.st.hp}${res.out.regen ? ` (+${res.out.regen} ฟื้น)` : ''}`, `ล้า ${res.st.fatigue}/3 · Break ${res.st.brk}/6${res.st.charge ? ` · พรุ่งนี้ชาร์จ ×${res.st.charge}` : ''}`]}
         reward={res.due.length ? [`🏁 หลักชัย ${res.due.map((m) => `${m.at}%`).join(' ')}`, `🎟️ ตั๋ว +${res.added}`, ...(res.mats ? [`📦 วัสดุ +${res.mats}`] : [])] : ['ยังไม่ถึงหลักชัยถัดไป']}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'bs-ok' }]} />} />)
 }

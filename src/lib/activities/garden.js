@@ -158,10 +158,13 @@ export function suggest(p, now) {
 export const QUALITY = [[90, 'perfect', 'เพอร์เฟกต์'], [75, 'excellent', 'ยอดเยี่ยม'], [60, 'fine', 'ดี'], [0, 'normal', 'ธรรมดา']]
 export const qualityOf = (score) => QUALITY.find(([t]) => score >= t)
 /** quality now (forecast while growing; final at harvest, including the ready day once) */
+/** the garden game's share: +2 / +1 quality a good day, at most +6 on one plant */
+export const HAND_MAX = 6
+export const handOf = (q) => (q >= 0.8 ? 2 : q >= 0.5 ? 1 : 0)
 export function quality(p, final = false) {
   const extra = final ? scoreOf(p) : 0, n = p.n + (final ? 1 : 0)
   const mean = n ? (p.sum + extra) / n : scoreOf(p)
-  const bonus = Math.floor(value(0, 20, p.tr.seed)) + [0, 2, 4, 6][p.mastery || 0]
+  const bonus = Math.floor(value(0, 20, p.tr.seed)) + [0, 2, 4, 6][p.mastery || 0] + Math.min(HAND_MAX, p.hand || 0)
   const score = clamp(Math.round(mean + bonus), 0, 100)
   return { score, mean: Math.round(mean), bonus, band: qualityOf(score) }
 }
