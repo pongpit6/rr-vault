@@ -24,15 +24,15 @@ export function step(s, inp, dt) {
     let pull = 0
     if (A) {
       A.t += dt; const on = A.t > A.tell
-      if (A.k === 'run' && on) { pull = 46 + 6 * s.hard; s.dist += 5 * dt }
-      if (A.k === 'dive' && on) { const ok = Math.sign(inp.x) === -A.dir; pull = ok ? 4 : 34 + 4 * s.hard; if (ok) { s.stam -= 13 * dt; s.score += 40 * dt } s.big.x = clamp(s.big.x + A.dir * 10 * dt, 14, 88) }
-      if (A.k === 'jump' && on && !A.done) { const u = (A.t - A.tell) / 0.75; if (inp.press.b && u > 0.25 && u < 0.85) { A.done = true; s.jumps++; s.stam -= 17; s.T = 52; s.score += 120; emit(s, 'bow') } else if (u >= 1) { A.done = true; s.T += 34; emit(s, 'thrash') } }
+      if (A.k === 'run' && on) { pull = 52 + 4 * s.hard; s.dist += 6 * dt }
+      if (A.k === 'dive' && on) { const ok = Math.sign(inp.x) === -A.dir; pull = ok ? 4 : 42 + 3 * s.hard; if (ok) { s.stam -= 13 * dt; s.score += 40 * dt } s.big.x = clamp(s.big.x + A.dir * 10 * dt, 14, 88) }
+      if (A.k === 'jump' && on && !A.done) { const u = (A.t - A.tell) / 0.75; if (inp.press.b && u > 0.25 && u < 0.85) { A.done = true; s.jumps++; s.stam -= 17; s.T = 52; s.score += 120; emit(s, 'bow') } else if (u >= 1) { A.done = true; s.T += 38; emit(s, 'thrash') } }
       if (A.t > A.tell + A.d) { s.act = null; s.wait = s.r.range(0.7, 1.5) + tired * 0.8 }
     } else if (s.wait <= 0) { const k = s.r.pick(['run', 'run', 'dive', 'jump']); s.act = { k, t: 0, tell: 0.6 - 0.06 * s.hard, d: k === 'jump' ? 0.8 : s.r.range(1.2, 2.1), dir: s.r() < 0.5 ? -1 : 1 }; emit(s, 'tell', { a: k, dir: s.act.dir }) }
     s.T = clamp(s.T + ((h ? 44 : -52) + pull) * dt, 0, 100); const good = s.T > 32 && s.T < 80
-    if (h) { s.dist -= (good ? 6.6 : 3) * (1 + tired * 0.8) * dt; if (good) { s.stam -= 3.4 * dt; s.score += 20 * dt } } if (s.dist < 100 && !h && s.T < 20) s.dist += 3 * dt
+    if (h) { s.dist -= (good ? 6.2 : 2.4) * (1 + tired * 0.8) * dt; if (good) { s.stam -= 3.4 * dt; s.score += 20 * dt } } if (s.dist < 100 && !h && s.T < 20) s.dist += 3 * dt
     s.stam = Math.max(0, s.stam); s.dist = Math.min(110, s.dist); s.snap = s.T >= 97 ? s.snap + dt : 0; s.slack = s.T <= 3 ? s.slack + dt : 0
-    if (s.snap > 0.35) back(s, true); else if (s.slack > 1.6) { s.slack = 0; s.dist += 14; emit(s, 'loose') }
+    if (s.snap > 0.3) back(s, true); else if (s.slack > 1.6) { s.slack = 0; s.dist += 14; emit(s, 'loose') }
     if (s.dist <= 0) { s.landed = true; s.over = true; s.score += 500 + s.lines * 150 + Math.round(Math.max(0, s.dur - s.t) * 6); emit(s, 'land') }
   }
   if (!s.over && s.t >= s.dur) { s.over = true; emit(s, 'end') }

@@ -5,6 +5,7 @@
  * Language lens on: twice a run a word pops up; the right meaning gives the game's boost (a real review of that word).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { GAMES } from '../../lib/arcade'
 import { DT, gradeOf, NOINPUT, rng } from '../../lib/arcade/kit'
 import { SCENES, preload } from './scenes'
@@ -28,8 +29,8 @@ function wordAt(pool, seen, seed) {
   return { ...q, opts: [...opts.slice(k), ...opts.slice(0, k)] }
 }
 
-export default function Arcade({ game, seed, opt = {}, look = {}, practice = false, record = null, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
-  const G = GAMES[game], S = SCENES[game]
+export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
+  const G = GAMES[game], S = SCENES[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
   const [round, setRound] = useState(0), [phase, setPhase] = useState('intro'), [n, setN] = useState(3), [word, setWord] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced
   const { lens, pool } = useLens(), worded = !!(lens.lang && pool.length)
@@ -118,7 +119,7 @@ export default function Arcade({ game, seed, opt = {}, look = {}, practice = fal
   })
   const PAD = { lr: [['left', '◀'], ['right', '▶']], ud: [['up', '▲'], ['down', '▼']], x4: [['up', '▲'], ['left', '◀'], ['right', '▶'], ['down', '▼']] }[S.pad]
   const KEYTXT = { Space: 'Space' }, kname = (k) => KEYTXT[k] || k.replace('Key', '')
-  return (
+  return createPortal(
     <div ref={box} className="arc" data-testid="arcade" data-game={game} data-phase={phase} data-pad={S.pad || 'none'}>
       <div className="arc-view">
         <canvas ref={cv} className="arc-canvas" data-testid="arc-canvas"
@@ -147,6 +148,5 @@ export default function Arcade({ game, seed, opt = {}, look = {}, practice = fal
         {PAD ? <div className={`arc-pad arc-pad-${S.pad}`}>{PAD.map(([k, t]) => <button key={k} type="button" data-dir={k} aria-label={k} {...hold(k)}>{t}</button>)}</div> : <span />}
         <div className="arc-btns">{S.btn.map((b) => <button key={b.k} type="button" data-k={b.k} data-big={b.big ? 1 : 0} data-pc={b.pc ? 1 : 0} data-testid={`arc-b-${b.k}`} {...hold(b.k)}><Emo e={b.e} size={b.big ? 32 : 24} /><span>{b.th}</span><kbd>{kname(b.key)}</kbd>{b.n && <i />}</button>)}</div>
       </div>
-    </div>
-  )
+    </div>, document.body)
 }

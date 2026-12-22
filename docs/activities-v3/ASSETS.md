@@ -92,3 +92,15 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Market counter | `ws_cook` backdrop + CSS counter | Stall → small shop → town shop → large shop → guild (5 tiers, 1 grid) |
 | 12 buyers | Existing NPC/hero sprites (curator `npc_guild`, innkeeper `npc_baker`, agent `npc_shopgirl`) | 7 new buyer sprites (≈7 gens) |
 | Scenario banners | Emoji 📈📦🎉🧭🏺🌙 | 6 banner icons (1 grid) |
+
+## arcade, aquarium, books (22 Dec 2026)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| 50 fish | drawn in code (`aqua/art.js`); add ids to `HAS` when `fish_<id>.png` exists | 50 fish, 48×30 (≈13 gens) |
+| 50 herbs | drawn in code; `herb_<id>.png` | 50 herbs, 28×32 (≈13 gens) |
+| 24 crossed flowers | drawn in code | 8 colours × 3 petal forms (≈6 gens) |
+| Hero in the games | idle and attack sheets, code motion | roll, guard, jump, hurt, faint sheets (≈15–25 gens) |
+| Boss and lane monsters | idle strip, code motion | attack and hurt poses for the 8 bosses first (≈15–25 gens) |
+| Siege | `bld_tower_2`, `ps_crates` | barricade in 3 damage states, spike trap (≈3 gens) |
+| Dungeon | code tiles, `cr_bonearch` | wall and floor tiles for 6 map themes (≈6 gens) |
+| Tanks | code sand and weeds, town props as decor | 5 tank backdrops, 12 underwater decorations (≈9 gens) |

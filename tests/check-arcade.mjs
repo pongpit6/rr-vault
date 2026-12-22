@@ -10,7 +10,7 @@ const s = await createServer({ server: { middlewareMode: true }, appType: 'custo
 try {
   const { GAMES, GAME_OF } = await s.ssrLoadModule('/src/lib/arcade/index.js'), K = await s.ssrLoadModule('/src/lib/arcade/kit.js')
   const avg = (g, opt, skill, m = 24) => { let q = 0, t = 0, win = 0; for (let i = 0; i < m; i++) { const r = K.playBot(GAMES[g], `c${i}`, opt, skill); q += r.q; t += r.s.t; win += r.outcome === 'win' ? 1 : 0; ok(r.q >= 0 && r.q <= 1 && Number.isFinite(r.score) && r.lines.length > 0, `${g}: result is well formed`) } return { q: q / m, t: t / m, win: win / m } }
-  const OPT = { siege: { hard: 2, lanes: [{ t: 'B', n: 4 }, { t: 'C', n: 4 }, { t: 'E', n: 1 }] }, duel: { bracket: 'master', k: 1 } }
+  const OPT = { siege: { hard: 2, lanes: [{ t: 'B', n: 4 }, { t: 'C', n: 4 }, { t: 'E', n: 1 }] }, duel: { bracket: 'master', k: 1 }, angler: { hard: 3 } }
   for (const g of Object.keys(GAMES)) {
     const opt = OPT[g] || {}, lo = avg(g, opt, 0), mid = avg(g, opt, 0.5), hi = avg(g, opt, 0.95)
     ok(lo.q < mid.q && mid.q < hi.q + 0.02, `${g}: better play scores better (${lo.q.toFixed(2)} < ${mid.q.toFixed(2)} < ${hi.q.toFixed(2)})`)
@@ -52,6 +52,7 @@ try {
 } finally { await s.close() }
 const A = src('components/arcade/Arcade.jsx'), P = src('components/arcade/Play.jsx')
 ok(!/fiat|FIAT|gold|GOLD|ticket/i.test(A + P + Object.values({ a: src('lib/arcade/kit.js') }).join('')), 'arcade: the screen never pays anything')
+ok(/\[seed\] = useState\(seedNow\)/.test(A), 'arcade: a re-render of the board never restarts the round')
 ok(/lensGrade\(/.test(A) && /G\.boost\(/.test(A), 'arcade: words of the chosen language give the boost and count as reviews')
 ok(/practice \? null|onDone\(null\)/.test(A) && /arc-skip/.test(A), 'arcade: every game can be skipped')
 for (const [f, g] of [['SiegeV3', 'siege'], ['BossV3', 'boss'], ['TourneyV3', 'duel'], ['TrailV3', 'dungeon'], ['CraftV3', 'forge'], ['GardenV3', 'garden'], ['BoardV3', 'caravan'], ['MerchantV3', 'shop']]) ok(new RegExp(`<ArcadePlay rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)) && new RegExp(`<PracticeBtn rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)), `${f}: has the game and unlimited practice`)
