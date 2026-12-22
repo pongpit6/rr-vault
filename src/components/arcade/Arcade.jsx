@@ -19,6 +19,7 @@ import { useStore } from '../../store'
 import { useMotionPref } from '../activity/motion'
 import { Emo } from '../px'
 import { sfx } from '../../lib/sfx'
+import { pushTheme, setHeat } from '../../lib/music'
 
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 const saveVocab = (v) => useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
@@ -36,7 +37,7 @@ function wordAt(pool, seen, seed) {
   return { ...q, opts: [...opts.slice(k), ...opts.slice(0, k)] }
 }
 
-export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
+export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, plain = false, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
   const G = GAMES[game], S = SCENES[game], HD = HANDS[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
   const [round, setRound] = useState(0), [phase, setPhase] = useState('intro'), [n, setN] = useState(3), [word, setWord] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced
@@ -48,12 +49,13 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const fx = useMemo(() => makeFx(calm), [calm]), key = `${seed}:${practice ? `p${round}` : 0}`
   if (!st.current || st.current.key !== key) st.current = { key, s: G.init(key, opt), asks: 0 }
   useEffect(() => { preload(look) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const pop = S.theme ? pushTheme(S.theme) : null; return () => { setHeat(0); pop?.() } }, [S])
   const best0 = useRef(record?.best || 0)
 
   const finish = useCallback(() => {
     if (done.current) return
     done.current = true; const r = G.result(st.current.s), grade = gradeOf(r.q)
-    const out = { ...r, grade, fresh: r.score > best0.current }; best0.current = Math.max(best0.current, r.score); setRes(out); setPhase('end')
+    const out = { ...r, grade, fresh: !plain && r.score > best0.current }; best0.current = Math.max(best0.current, r.score); setRes(out); setPhase('end')
     endRef.current?.({ score: r.score, grade })
     sfx(r.q >= 0.6 ? 'win' : 'coin')
   }, [G])
@@ -90,6 +92,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         }
         if (!L && s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.1)) finish() } else ending = 0
       }
+      setHeat(ph.current === 'play' && !s.over ? S.heat?.(s) ?? (s.combo >= 12 ? 1 : 0) : 0)
       fx.update(dt); S.tick?.(fx, dt)
       g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.save()
       if (fx.shake > 0) g.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake)
@@ -97,7 +100,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       if (L && !L.wait && ph.current === 'teach' && HD.teach[L.i]) { const Q = HD.teach[L.i], at = Q.at?.(s, v), live = !Q.hint || Q.hint(s); if (at && Q.g && live) hand(g, at[0] * W, at[1] * H, Q.g, now / 1000); if (window.__arcDebug) window.__arcHand = at && live ? { x: at[0] * W, y: at[1] * H, g: Q.g, i: L.i } : null }
       g.restore()
       if (fx.flash > 0) { g.globalAlpha = fx.flash; g.fillStyle = fx.fc; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
-      if (ph.current !== 'intro' && !L) { const top = g.createLinearGradient(0, 0, 0, W > 860 ? 145 : 100); top.addColorStop(0, 'rgba(8,12,28,.72)'); top.addColorStop(1, 'rgba(8,12,28,0)'); g.fillStyle = top; g.fillRect(0, 0, W, W > 860 ? 145 : 100); const hk = W > 860 ? 1.45 : 1; g.save(); g.scale(hk, hk); const hv = { ...v, W: W / hk, H: H / hk }; g.save(); if (hk === 1) g.translate(0, 14); S.hud(g, s, hv, look); g.restore(); text(g, `${Math.round(s.score)}`, hv.W / 2, 20, 22, '#fde047'); const left = Math.max(0, Math.ceil(s.dur - s.t)); text(g, `${left}`, 14, 20, 18, left < 10 ? '#fca5a5' : '#fff', { align: 'left' }); g.restore() }
+      if (ph.current !== 'intro' && !L) { const top = g.createLinearGradient(0, 0, 0, W > 860 ? 145 : 100); top.addColorStop(0, 'rgba(8,12,28,.72)'); top.addColorStop(1, 'rgba(8,12,28,0)'); g.fillStyle = top; g.fillRect(0, 0, W, W > 860 ? 145 : 100); const hk = W > 860 ? 1.45 : 1; g.save(); g.scale(hk, hk); const hv = { ...v, W: W / hk, H: H / hk }; g.save(); if (hk === 1) g.translate(0, 14); S.hud(g, s, hv, look); g.restore(); text(g, Math.round(s.score).toLocaleString(), hv.W / 2, 20, 22, '#fde047'); if (!S.free) { const left = Math.max(0, Math.ceil(s.dur - s.t)); text(g, `${left}`, 14, 20, 18, left < 10 ? '#fca5a5' : '#fff', { align: 'left' }) }; g.restore() }
       // buttons: cooldown sweep and charge without a React render
       for (const b of S.btn) { const el = box.current?.querySelector(`[data-k="${b.k}"]`); if (!el) continue; const cd = b.cd?.(s), p = cd ? cd[0] / cd[1] : 0; el.style.setProperty('--cd', p.toFixed(3)); el.dataset.off = p > 0.02 || (b.n && !b.n(s)) || (b.fill && b.fill(s) < 1) ? 1 : 0; if (b.fill) el.style.setProperty('--fill', b.fill(s).toFixed(3)); if (b.show) el.style.visibility = b.show(s) ? 'visible' : 'hidden'; if (b.n) el.querySelector('i').textContent = b.n(s) }
     }
@@ -124,7 +127,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   // keyboard
   const act = useRef({}); act.current = { answer, begin, resume, again }
   useEffect(() => {
-    const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ...Object.fromEntries(S.btn.map((b) => [b.key, b.k])) }
+    const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ...(S.sides ? { KeyZ: 'l', Slash: 'r', Space: 'l' } : {}), ...Object.fromEntries(S.btn.map((b) => [b.key, b.k])) }
     const down = (e) => {
       const p = ph.current
       e.stopPropagation() // the board under the game hears nothing
@@ -133,6 +136,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       if (p === 'word') { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code.replace('Numpad', 'Digit')); if (i >= 0) { e.preventDefault(); e.stopPropagation(); box.current?.querySelectorAll('[data-word]')[i]?.click() } return }
       if (p !== 'play' && p !== 'teach') return
       const dg = /^(Digit|Numpad)([1-9])$/.exec(e.code), k = MAP[e.code]
+      if (S.sides && (e.code === 'KeyN' || e.code === 'KeyM')) { e.preventDefault(); if (!e.repeat) inp.current.press.n = e.code === 'KeyN' ? -1 : 1; return }
       if (S.digits && dg && +dg[2] <= S.digits) inp.current.press[`n${dg[2] - 1}`] = 1
       else if (k) { if (!e.repeat) inp.current.press[k] = 1; inp.current.held[k] = 1 } else return
       e.preventDefault(); e.stopPropagation()
@@ -143,11 +147,12 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
     return () => { window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', up, true); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', blur) }
   }, [S])
   const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.height / r.width] }
-  const live = () => ph.current === 'play' || ph.current === 'teach', only = useRef(null) // the first finger plays; a second one is ignored
+  const live = () => ph.current === 'play' || ph.current === 'teach', only = useRef(null) // the first finger plays; a second one is ignored, except where each thumb has its own half (S.sides)
+  const thumbs = useRef(new Map()), sides = () => { const h = inp.current.held, on = [...thumbs.current.values()]; for (const k of ['l', 'r']) if (on.includes(k)) h[k] = 1; else delete h[k] }
   const pad = {
-    onPointerDown: (e) => { e.preventDefault(); if (!live() || only.current != null) return; only.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); const [x, y, ar] = pt(e); gest.current.down(x, y, performance.now(), ar) },
+    onPointerDown: (e) => { e.preventDefault(); if (S.sides && live()) { e.currentTarget.setPointerCapture?.(e.pointerId); thumbs.current.set(e.pointerId, pt(e)[0] < 0.5 ? 'l' : 'r'); sides() } if (!live() || only.current != null) return; only.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); const [x, y, ar] = pt(e); gest.current.down(x, y, performance.now(), ar) },
     onPointerMove: (e) => { if (e.pointerId === only.current) { const [x, y] = pt(e); gest.current.move(x, y, performance.now()) } },
-    onPointerUp: (e) => { if (e.pointerId === only.current) { only.current = null; gest.current.up(performance.now()) } }, onPointerCancel: (e) => { if (e.pointerId === only.current) { only.current = null; gest.current.cancel() } }, onContextMenu: (e) => e.preventDefault(),
+    onPointerUp: (e) => { if (S.sides) { thumbs.current.delete(e.pointerId); sides() } if (e.pointerId === only.current) { only.current = null; gest.current.up(performance.now()) } }, onPointerCancel: (e) => { if (S.sides) { thumbs.current.delete(e.pointerId); sides() } if (e.pointerId === only.current) { only.current = null; gest.current.cancel() } }, onContextMenu: (e) => e.preventDefault(),
   }
   // a card: tap it, or drag it onto the field and let go where it should land
   const [ghost, setGhost] = useState(null)

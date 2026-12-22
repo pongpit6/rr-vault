@@ -23,6 +23,9 @@ const THEMES = {
 }
 export const MUSIC_THEMES = Object.keys(THEMES)
 
+let heat = 0 // 0 calm · 1 a run of hits: hats and an octave above · 2 a boss: faster, a kick on every beat
+/** the playing game says how hot it is; the loop gets fuller, never a different song */
+export const setHeat = (n) => { heat = Math.max(0, Math.min(2, n | 0)) }
 let ctx = null, out = null, noiseBuf = null, timer = null, theme = null, step = 0, nextAt = 0
 const vol = () => { try { const u = useStore.getState().ui; return u.music ? (u.musicVol == null ? 0.6 : Math.max(0, Math.min(1, +u.musicVol))) : 0 } catch { return 0 } }
 function ac() {
@@ -44,15 +47,16 @@ function hit(t, kind) {
 }
 function tick() {
   if (!ctx || !theme) return
-  const T = THEMES[theme], spb = 60 / T.bpm / 4 // seconds per 16th
+  const T = THEMES[theme], spb = 60 / (T.bpm * (heat > 1 ? 1.1 : 1)) / 4 // seconds per 16th
   out.gain.setTargetAtTime(vol(), ctx.currentTime, 0.1)
   while (nextAt < ctx.currentTime + 0.12) {
     const bar = Math.floor(step / 16) % 4, s = step % 16, [root, shape] = T.chords[bar]
     const b = T.bass[s], a = T.arp[s]
     if (b >= 0) note(midi(root - 24 + shape[b]), nextAt, spb * 1.8, 'triangle', T.bassVol)
     if (a >= 0) note(midi(root + 12 + shape[a]), nextAt, spb * 0.9, T.wave, T.arpVol)
-    if (T.kick[s]) hit(nextAt, 'kick')
-    if (T.hat[s]) hit(nextAt, 'hat')
+    if (heat && a >= 0 && s % 2 === 0) note(midi(root + 24 + shape[a]), nextAt, spb * 0.7, 'triangle', T.arpVol * 0.55)
+    if (T.kick[s] || (heat > 1 && s % 4 === 0)) hit(nextAt, 'kick')
+    if (T.hat[s] || (heat && s % 2 === 1)) hit(nextAt, 'hat')
     nextAt += spb; step++
   }
 }

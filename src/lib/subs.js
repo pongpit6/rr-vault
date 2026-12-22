@@ -65,7 +65,7 @@ export function processDueSubs() {
     }
     if (next !== s.nextDate) st.put('sub', { ...s, nextDate: next })
   }
-  if (posted) st.showToast(`ตัดค่า Subscription อัตโนมัติ ${posted} รายการ`)
+  if (posted) st.showToast(`ตัดรายจ่ายประจำอัตโนมัติ ${posted} รายการ`)
 }
 
 /** Upcoming money events in the next `days` days: subscriptions + debt due dates. */

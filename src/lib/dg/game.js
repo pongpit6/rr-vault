@@ -210,6 +210,14 @@ export const canEnter = (g, i) => i >= 0 && i <= Math.min(59, g.area)
 export function arrive(g0, i) { const g = copy(g0); if (canEnter(g, i)) g.at = i; return g }
 /** the way out of area i is open: move the frontier (a boss area opens only by beating the boss) */
 export function passArea(g0, i) { const g = copy(g0); if (i === g.area && i % 5 !== 4) g.area = i + 1; return g }
+/** walking without a partner (owner 22 Dec 2026): chapter 1's five areas are open to anyone; fights, bosses and the road beyond need a partner */
+export const SOLO_AREAS = 5
+export const canWalk = (g, i, hasPartner) => (hasPartner ? canEnter(g, i) : i >= 0 && i < SOLO_AREAS)
+/** three crystals gathered alone: one of the chapter's material, once a day per area */
+export function forage(g0, i, now = Date.now()) {
+  const id = `F${i}`, d = day(now); if (i >= SOLO_AREAS || g0.claims[id] === d) return { g: g0, got: null }
+  const g = copy(g0), m = matOf(chapterOf(i)); g.claims[id] = d; add(g.bag, m, 1); return { g, got: m }
+}
 export const mark = (g0, id) => { if (g0.seen.includes(id)) return g0; const g = copy(g0); g.seen.push(id); return g }
 /** side quest of an area: once, 8 light shards (V42) */
 export function questDone(g0, id) { const g = copy(g0); if (g.quests.includes(id)) return { g, first: false }; g.quests.push(id); g.coins += 8; return { g, first: true } }

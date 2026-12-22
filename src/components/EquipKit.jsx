@@ -12,6 +12,7 @@ import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KI
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
 import { Help, Info } from './IconChips'
+import { Emo } from './px'
 
 const pct = (x) => `${+(x * 100).toFixed(1)}%`
 /** an item icon in its rarity frame; dark = museum silhouette */
@@ -42,14 +43,14 @@ export function EquipPage({ rpg, part = 'all' }) {
     return (
       <button type="button" onClick={() => (it ? setSel(it.u) : setPick(slot))} className="flex items-center gap-1.5 w-full px-1.5 py-1 border border-slate-200 bg-white/70 hover:bg-slate-50 text-left" data-testid={`eq-slot-${slot}`}>
         {it ? <EqIcon b={it.b} r={it.r} size={30} /> : <span className="w-[30px] h-[30px] grid place-items-center border border-dashed border-slate-300 text-slate-300 text-[10px] rounded">+</span>}
-        <span className="min-w-0 leading-tight"><span className="block text-[9px] text-slate-400">{SLOT_NAME[slot]}</span><span className="block text-[11px] truncate">{it ? EQ_BY_ID[it.b].name : '—'}</span></span>
+        <span className="min-w-0 leading-tight"><span className="block text-[9px] text-slate-400">{SLOT_NAME[slot]}</span><span className="block text-[11px] line-clamp-2">{it ? EQ_BY_ID[it.b].name : '—'}</span></span>
       </button>
     )
   }
   return (
     <div className="space-y-3" data-testid="equip-page">
       {part !== 'bag' && <div className="px-card p-3">
-        <div className="flex gap-1 mb-2 flex-wrap">{members.map((p) => <button key={p.id} onClick={() => setMem(p.id)} className={`px-tab ${mem === p.id ? 'on' : ''}`} data-testid={`eq-mem-${p.id}`}><Portrait sprite={p.sprite} size={18} /> {p.name}</button>)}</div>
+        <div className="lq-faces">{members.map((p) => <button key={p.id} onClick={() => setMem(p.id)} aria-pressed={mem === p.id} data-testid={`eq-mem-${p.id}`}><Portrait sprite={p.sprite} size={34} /><small>{p.name}</small></button>)}</div>
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
           <div className="space-y-1">{EQ_SLOTS.slice(0, 5).map((s) => <Slot key={s} slot={s} />)}</div>
           <div className="flex flex-col items-center gap-1 px-1">
@@ -73,7 +74,7 @@ export function EquipPage({ rpg, part = 'all' }) {
           <button className="px-chip text-[11px]" onClick={() => setAuto(true)} data-testid="eq-auto-open">อัตโนมัติ</button>
         </div>
         <div className="flex gap-1 mb-2 flex-wrap text-[11px]">
-          {[['all', 'ทั้งหมด'], ['mine', `ใส่ได้ (${M?.name})`], ...RARITY.map((R, i) => [String(i), R.name])].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={`px-tab !text-[11px] ${filter === k ? 'on' : ''}`}>{l}</button>)}
+          <select className="field !w-auto text-[13px]" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="กรองอุปกรณ์" data-testid="eq-filter">{[['all', 'ทุกชิ้น'], ['mine', `ใส่ได้ (${M?.name})`], ...RARITY.map((R, i) => [String(i), R.name])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <button onClick={() => setShowWorn(!showWorn)} className={`px-tab !text-[11px] ${showWorn ? 'on' : ''}`} data-testid="eq-show-worn">{showWorn ? '✓ ' : ''}รวมชิ้นที่ใส่อยู่</button>
         </div>
         {list.length ? (
@@ -238,7 +239,7 @@ export function Museum({ rpg }) {
     <div className="space-y-2" data-testid="museum">
       <div className="px-card p-3">
         <div className="flex items-center gap-2 mb-2"><b className="flex-1 text-sm">พิพิธภัณฑ์อุปกรณ์อมตะ</b><span className="text-[11px]">สะสม <b>{n}/{EQ_ITEMS.length}</b> · พลังทีม +{Math.min(MUSEUM_CAP, n * MUSEUM_PCT).toFixed(1)}%</span></div>
-        <div className="flex gap-1 mb-2 flex-wrap">{MAPS.map((m) => { const c = EQ_ITEMS.filter((x) => x.map === m.id && mus[x.id]).length; return <button key={m.id} onClick={() => setMap(m.id)} className={`px-tab !text-[11px] ${map === m.id ? 'on' : ''}`} data-testid={`museum-map-${m.id}`}>{m.name}{c ? ` ${c}/12` : ''}</button> })}</div>
+        <div className="lq-mapchips mb-2">{MAPS.map((m) => { const c = EQ_ITEMS.filter((x) => x.map === m.id && mus[x.id]).length; return <button key={m.id} onClick={() => setMap(m.id)} aria-label={m.name} aria-pressed={map === m.id} className={`px-tab ${map === m.id ? 'on' : ''}`} data-testid={`museum-map-${m.id}`}><Emo e={m.emoji} size={20} /><small>{c}/12</small></button> })}</div><div className="text-[13px] font-bold mb-1">{MAP_BY_ID[map].name}</div>
         <details className="px-inner p-2 mb-2 text-[12px] text-slate-600" data-testid="museum-lore"><summary className="font-semibold cursor-pointer">เรื่องของพิพิธภัณฑ์</summary><div className="mt-1 space-y-1"><div>{MUSEUM_LORE.hall}</div><div className="italic text-center">“{MUSEUM_LORE.motto}”</div><div>{MUSEUM_LORE.rite}</div></div></details>
         <div className="relative w-full overflow-hidden rounded" style={{ aspectRatio: '320 / 192' }}>
           <img src="./sprites/museum_hall.png" alt="" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} />

@@ -7,6 +7,9 @@
 import { cellAt, gridOf, cam, shelfAt } from './scenes'
 import { TYPES } from '../../lib/arcade/siege'
 import { needle } from '../../lib/arcade/shop'
+import { skyView, tableView } from './scenesFly'
+import { ringAt, laneAt, ringView } from './sceneRing'
+import { WIND } from '../../lib/arcade/ring'
 
 const ev = (...k) => (e) => k.includes(e.k)
 const U = (x) => x * 100
@@ -112,7 +115,48 @@ export const HANDS = {
       { t: 'ปลาดำน้ำ ปัดขึ้นงัดคัน · ปลากระโดด ปัดลง', k: '↑ · ↓', g: 'up', at: () => [0.5, 0.8], set: (s) => { s.act = { k: 'dive', t: 0, tell: 0.5, d: 6, dir: 1 }; s.lines = 3 }, ok: ev('lift') },
     ],
   },
+  sky: {
+    cards: ['e'],
+    // the drake moves as far as the finger does, from wherever it is, so the thumb never covers it; two quick taps = the storm
+    touch(T, s, v, R) {
+      const press = {}; if (T.tap) { if (s.t - (R.tap ?? -9) < 0.3) press.e = 1; R.tap = s.t; R.p = { x: T.tap.x, y: T.tap.y, sx: s.x, sy: s.y } }
+      if (!T.pos || !R.p) return { press }
+      const V = skyView(v); return { press, go: { x: R.p.sx + ((T.pos.x - R.p.x) * v.W * 1.25) / V.kx, y: R.p.sy + ((T.pos.y - R.p.y) * v.H * 1.25) / V.ky } }
+    },
+    teach: [
+      { t: 'ลากนิ้วตรงไหนก็ได้ มังกรบินตามนิ้ว และยิงเอง', k: '← ↑ ↓ →', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.x0 = s.x; s.rest = 99 }, done: (s) => Math.abs(s.x - s.x0) > 16 },
+      { t: 'บินชนดวงเวทที่อยากได้ เลือกได้หนึ่งดวง', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.orbs = ['fan', 'rate', 'power'].map((k, i) => ({ k, x: 20 + i * 30, y: 60 })) }, tick: (s) => { for (const o of s.orbs) o.y = Math.min(o.y, 124) }, ok: ev('charm'), again: (s) => !s.orbs.length && s.up.fan + s.up.rate + s.up.power === 0 },
+      { t: 'แถบเต็มแล้วแตะเร็วสองที หรือกดปุ่ม = พายุผลึก ล้างกระสุนทั้งจอ', k: 'Space', g: 'card', set: (s) => { s.storm = 100; s.orbs = []; s.rest = 99 }, ok: ev('storm') },
+    ],
+  },
+  pinball: {
+    touch: (T) => ({ press: T.flick === 'left' ? { n: -1 } : T.flick === 'right' ? { n: 1 } : {} }), // the halves of the screen are read by Arcade.jsx (two thumbs at once)
+    teach: [
+      { t: 'กดค้างที่ไหนก็ได้ แล้วปล่อย = ยิงลูก', k: '← หรือ →', g: 'hold', at: (s, v) => { const V = tableView(v); return [V.X(70) / v.W, V.Y(150) / v.H] }, ok: ev('launch') },
+      { t: 'แตะครึ่งซ้ายของจอ = ปีกซ้าย', k: '←', g: 'tap', at: () => [0.22, 0.8], set: (s) => hang(s, 38), ok: (e) => e.k === 'flip' && e.i === 0 },
+      { t: 'แตะครึ่งขวาของจอ = ปีกขวา', k: '→', g: 'tap', at: () => [0.78, 0.8], set: (s) => hang(s, 54), ok: (e) => e.k === 'flip' && e.i === 1 },
+      { t: 'ลูกติดหรือจะหล่น ปัดนิ้วไปข้าง ๆ = เขย่าโต๊ะ', k: 'N M', g: 'side', at: () => [0.5, 0.5], set: (s) => hang(s, 46), ok: ev('nudge') },
+    ],
+  },
+  ring: {
+    // a red ring is closing: any touch guards. Else: a quick tap on one's own monster = its skill, a drag to another lane = trade places
+    touch(T, s, v, R) {
+      const out = {}, danger = s.foe.some((u) => u.cast && u.cast.hit && u.cast.t > 0.25)
+      if (T.tap) { R.g = danger; R.u = danger ? null : ringAt(s, v, T.tap); if (danger) out.guard = 1 }
+      if (R.u && T.pos) { const l = laneAt(v, T.pos.y); if (l != null && l !== R.u.lane) { out.move = [R.u.i, l]; R.u = null; R.g = true } }
+      if (T.click && R.u && !R.g) { out.skill = R.u.i; R.u = null }
+      return out
+    },
+    teach: [
+      { t: 'แตะตัวที่เรืองแสง = ปล่อยสกิล', k: '1 2 3', g: 'tap', at: (s, v) => { const V = ringView(v), u = s.me.find((q) => q.lane >= 0 && q.en >= 100) || s.me[0]; return [V.X(0) / v.W, (V.Y(Math.max(0, u.lane)) - V.z * 0.4) / v.H] }, set: (s) => calm(s, 100), tick: (s) => heal(s), ok: (e) => e.k === 'skill' && e.side === 0 },
+      { t: 'ลากไปเลนอื่น = สลับที่ จับคู่ธาตุที่ได้เปรียบ', k: 'Q E', g: 'up', at: (s, v) => { const V = ringView(v); return [V.X(0) / v.W, (V.Y(1) - V.z * 0.3) / v.H] }, set: (s) => calm(s, 0), tick: (s) => heal(s), ok: ev('trade') },
+      { t: 'วงแดงหุบเข้ามา แตะที่ไหนก็ได้ = ปัดป้อง', k: 'Space', g: 'tap', at: () => [0.5, 0.62], set: (s) => calm(s, 0), tick: (s) => { heal(s); for (const m of s.me) m.stun = 0; const u = s.foe.find((q) => q.lane >= 0); if (u && !s.foe.some((q) => q.cast)) { u.ar = 'R'; u.cast = { t: -0.4, hit: 1, lane: u.lane } } }, hint: (s) => s.foe.some((u) => u.cast && u.cast.t > WIND - 0.55), ok: ev('guarded') },
+    ],
+  },
 }
+function calm(s, en) { for (const u of s.foe) { u.en = -9999; u.cast = null } for (const u of s.me) u.en = en }
+function heal(s) { for (const u of [...s.me, ...s.foe]) if (!u.down) u.hp = u.max }
+function hang(s, x) { s.left = 9; s.balls = [{ x, y: 96, vx: 0, vy: -20, lane: false, still: 0, trail: [] }]; s.saver = 20 }
 function beats(s, k) { s.notes = Array.from({ length: 60 }, (_, i) => ({ t: s.t + 1.8 + i * 1.5, k, spot: 2 })) }
 function need(s, l) { s.next = 99; s.cells.forEach((c, i) => { c.k = l.includes(i) ? 'water' : null; c.t = 0; c.p = 0; c.life = 60 }) }
 function ahead(s, k) { s.things = Array.from({ length: 30 }, (_, i) => ({ k, z: s.z + 34 + i * 46, lane: s.lane })) }

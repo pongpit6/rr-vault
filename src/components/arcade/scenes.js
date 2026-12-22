@@ -10,6 +10,8 @@ import { ITEMS, needle } from '../../lib/arcade/shop'
 import { clamp } from '../../lib/arcade/kit'
 import { sfx } from '../../lib/sfx'
 import { actor, pic, cover, scroll, icon, text, bar, img } from './paint'
+import { sky, pinball } from './scenesFly'
+import { ring } from './sceneRing'
 
 const HOT = ['#fde047', '#fb923c', '#fff'], ICE = ['#bae6fd', '#38bdf8', '#fff'], RED = ['#f87171', '#ef4444', '#fff']
 const hearts = (g, n, max, x, y, z) => { for (let i = 0; i < max; i++) { g.globalAlpha = i < n ? 1 : 0.25; icon(g, '❤', x + i * (z + 3), y, z) } g.globalAlpha = 1 }
@@ -52,7 +54,7 @@ const siege = {
 const TELL = { slam: '⬇ ทุบพื้น', sweep: '⬆ กระโดด!', charge: '➡ พุ่งชน', bolt: '🛡 ปัดกลับ', rain: '☄ หลบวงแดง' }
 const gy = (v) => v.H * (tall(v) ? 0.7 : 0.8)
 const boss = {
-  th: 'ศึกบอส', pad: 'lr',
+  th: 'ศึกบอส', pad: 'lr', heat: (s) => phaseOf(s) - 1,
   btn: [{ k: 'a', e: '⚔', th: 'ฟัน', key: 'KeyJ', big: true }, { k: 'd', e: '🛡', th: 'ปัด', key: 'KeyK' }, { k: 'c', e: '🏃', th: 'กลิ้ง', key: 'KeyL', cd: (s) => [s.rollCd, 0.75] }, { k: 'b', e: '⬆', th: 'กระโดด', key: 'Space' }, { k: 'e', e: '👥', th: 'ท่ารวม', key: 'KeyU', fill: (s) => s.ult / 100 }],
   how: ['วงแดง = อย่ายืน · คลื่นเหลือง = กระโดด', 'ปัดป้องพอดีจังหวะ เกราะบอสจะร้าวเร็ว', 'เกราะแตกแล้วรุมตี ดาเมจ ×2'],
   draw(g, s, v, fx, L) {
@@ -237,5 +239,5 @@ const angler = {
   on(e, s, v, fx) { const wl = WL(v), x = e.x != null ? SX(v, e.x) : SX(v, s.big.x); if (e.k === 'cast') { sfx('cast'); fx.ring(x, wl + 8, { r: 40, flat: 0.35, c: '#fff' }) } if (e.k === 'nibble') { sfx('tap'); fx.ring(x, wl + 8, { r: 24, flat: 0.35, c: '#e0f2fe', w: 3 }) } if (e.k === 'bite') { sfx('bite'); fx.spark(x, wl, { n: 16, colors: ICE }); fx.pow(6) } if (e.k === 'miss') { sfx('plop'); fx.text(x, wl - 30, 'พลาด…', { c: '#cbd5e1', size: 20 }) } if (e.k === 'hook') { sfx(e.q > 0.7 ? 'perfect' : 'hook'); fx.light('#fde047', 0.35); fx.pow(9, 0.1); fx.text(v.W / 2, v.H * 0.28, e.q > 0.7 ? 'ติดเต็ม ๆ!' : 'ติดแล้ว!', { c: '#fde047', size: 30 }) } if (e.k === 'tell') sfx(e.a === 'jump' ? 'whoosh' : 'strain'); if (e.k === 'lift') { sfx('perfect'); fx.light('#7dd3fc', 0.3); fx.spark(x, wl, { n: 22, colors: ICE, sp: 340 }); fx.text(v.W / 2, v.H * 0.3, 'งัดขึ้นมาได้!', { c: '#7dd3fc', size: 26 }); fx.pow(6, 0.08) } if (e.k === 'bow') { sfx('perfect'); fx.light('#7dd3fc', 0.4); fx.spark(x, wl - 40, { n: 30, colors: ICE, sp: 380 }); fx.text(v.W / 2, v.H * 0.3, 'รับจังหวะสวย!', { c: '#7dd3fc', size: 26 }); fx.pow(6, 0.1) } if (e.k === 'thrash') { sfx('splash'); fx.spark(x, wl, { n: 24, colors: ICE }); fx.pow(12) } if (e.k === 'snap') { sfx('snap'); fx.light('#ef4444', 0.5); fx.pow(14, 0.12); fx.text(v.W / 2, v.H * 0.3, 'สายขาด!', { c: '#fca5a5', size: 32 }) } if (e.k === 'loose') sfx('plop'); if (e.k === 'land') { sfx('catch'); sfx('win'); fx.light('#fff', 0.9); fx.spark(v.W * 0.25, wl, { n: 60, colors: [...ICE, '#fde047'], sp: 480 }); fx.pow(16, 0.2) } },
 }
 const inpBend = (s) => (s.mode === 'fight' ? (s.T - 40) / 60 : 0)
-export const SCENES = { siege, boss, duel, dungeon, forge, garden, caravan, shop, angler }
-export const preload = (L = {}) => ['stage_siege', 'stage_garden', 'ws_smith', 'ws_cook', 'camp_anvil', 'camp_crop', 'camp_ore', 'ps_wagon', 'ps_crates', 'bld_tower_2', 'am_ghost', 'am_bee', 'dc_flowers', 'fx_meteor', 'fx_boom_anim', L.bg].filter(Boolean).forEach(img)
+export const SCENES = { siege, boss, duel, dungeon, forge, garden, caravan, shop, angler, sky, pinball, ring }
+export const preload = (L = {}) => ['stage_siege', 'stage_garden', 'ws_smith', 'ws_cook', 'camp_anvil', 'camp_crop', 'camp_ore', 'ps_wagon', 'ps_crates', 'bld_tower_2', 'am_ghost', 'am_bee', 'dc_flowers', 'fx_meteor', 'fx_boom_anim', L.bg, ...(L.pre || [])].filter(Boolean).forEach(img)

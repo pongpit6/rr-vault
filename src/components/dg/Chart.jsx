@@ -10,15 +10,17 @@ const Node = memo(function Node({ n, sha, img, name, own, now, on, off, pick }) 
     {src ? <img src={src} alt={name} draggable="false" /> : <i>?</i>}<small>{name}</small></button>
 })
 
-export default function Chart({ group, book, img, own, now, goal, path, onPick, zoom, index }) {
-  const c = useMemo(() => chart(group, book), [group, book]), box = useRef(null), [seen, setSeen] = useState(index < 2), [over, setOver] = useState(null)
+/** phones: a tall chart is drawn smaller so its whole height fits on the screen, down to a size that can still be read */
+const fitOf = (h) => (typeof innerWidth === 'number' && innerWidth < 700 ? Math.max(0.78, Math.min(1, (innerHeight - 250) / h)) : 1)
+export default function Chart({ group, book, img, own, now, goal, path, onPick, zoom: zoomIn, index }) {
+  const c = useMemo(() => chart(group, book), [group, book]), zoom = zoomIn * fitOf(c.h), box = useRef(null), [seen, setSeen] = useState(index < 2), [over, setOver] = useState(null)
   useEffect(() => {
     if (seen) return
     const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setSeen(true) }, { rootMargin: '600px' })
     io.observe(box.current); return () => io.disconnect()
   }, [seen])
   // start at the form being raised now, or at the egg
-  useEffect(() => { const n = now && c.nodes.find((x) => x.k === now), el = box.current?.querySelector('.dg-cscroll'); if (n && el) el.scrollLeft = Math.max(0, n.x * zoom - el.clientWidth / 2) }, [now, c, zoom, seen])
+  useEffect(() => { const n = now && c.nodes.find((x) => x.k === now), el = box.current?.querySelector('.dg-cscroll'); if (!el) return; const first = c.nodes.reduce((a, b) => (b.x < a.x ? b : a), c.nodes[0]); el.scrollLeft = n ? Math.max(0, n.x * zoom - el.clientWidth / 2) : Math.max(0, first.x * zoom - 12); if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = Math.max(0, (n || first).y * zoom - el.clientHeight / 2) }, [now, c, zoom, seen])
   const p = progress(group, own), tone = COLORS[(index * 3 + 2) % COLORS.length], onPath = new Set(path), pairs = new Set(path.slice(1).map((k, i) => `${path[i]}>${k}`))
   const lit = (w) => (path.length ? (w.from ? pairs.has(`${w.from}>${w.to}`) : (w.froms || []).some((s) => pairs.has(`${s}>${w.to}`))) : over && (w.from === over || w.to === over || (w.froms || []).includes(over)))
   const focus = path.length > 0 || !!over

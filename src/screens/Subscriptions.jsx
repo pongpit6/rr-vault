@@ -30,7 +30,7 @@ export default function Subscriptions() {
   return (
     <div className="space-y-5 max-w-3xl">
       <div className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-bold">Subscription</h1>
+        <h1 className="text-2xl font-bold">รายจ่ายประจำ</h1>
         <Button className="!py-2 text-sm" onClick={() => setEdit({})}><Plus size={16} /> เพิ่ม</Button>
       </div>
 
@@ -44,8 +44,8 @@ export default function Subscriptions() {
       </section>
 
       {subs.length === 0 ? (
-        <Empty icon="repeat" title="ยังไม่มี Subscription" text="เพิ่ม Netflix, Spotify, YouTube ฯลฯ แล้วระบบจะตัดเงินให้อัตโนมัติเมื่อถึงรอบ"
-          action={<Button onClick={() => setEdit({})}><Plus size={18} /> เพิ่ม Subscription</Button>} />
+        <Empty icon="repeat" title="ยังไม่มีรายจ่ายประจำ" text="เพิ่ม Netflix, Spotify, YouTube ฯลฯ แล้วระบบจะตัดเงินให้อัตโนมัติเมื่อถึงรอบ"
+          action={<Button onClick={() => setEdit({})}><Plus size={18} /> เพิ่มรายจ่ายประจำ</Button>} />
       ) : (
         <section className="card divide-y divide-slate-100">
           {subs.map((s) => {
@@ -111,7 +111,7 @@ export function SubForm({ open, initial, onClose }) {
 
   if (f.step === 'pick') {
     return (
-      <Sheet open onClose={onClose} title="เพิ่ม Subscription" wide>
+      <Sheet open onClose={onClose} title="เพิ่มรายจ่ายประจำ" wide>
         <div className="relative">
           <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input className="field !pl-10" placeholder="ค้นหาบริการ เช่น Netflix" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
@@ -132,9 +132,9 @@ export function SubForm({ open, initial, onClose }) {
   }
 
   return (
-    <Sheet open onClose={onClose} title={editing ? 'แก้ไข Subscription' : 'รายละเอียด Subscription'}
+    <Sheet open onClose={onClose} title={editing ? 'แก้ไขรายจ่ายประจำ' : 'รายละเอียดรายจ่ายประจำ'}
       footer={<div className="flex gap-2">
-        {editing && <Button variant="danger" onClick={() => { remove(initial.id, { label: 'ลบ Subscription แล้ว' }); onClose() }}><Trash2 size={17} /></Button>}
+        {editing && <Button variant="danger" onClick={() => { remove(initial.id, { label: 'ลบรายจ่ายประจำแล้ว' }); onClose() }}><Trash2 size={17} /></Button>}
         {editing && <Button variant="ghost" onClick={() => { put('sub', { ...initial, active: !initial.active }); onClose() }}>{initial.active ? <><Pause size={16} /> หยุด</> : <><Play size={16} /> ใช้ต่อ</>}</Button>}
         <Button className="flex-1" onClick={save} disabled={!f.name.trim() || !(amount > 0)}><Check size={18} /> บันทึก</Button>
       </div>}>

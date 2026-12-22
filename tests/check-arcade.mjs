@@ -15,7 +15,7 @@ try {
     const opt = OPT[g] || {}, lo = avg(g, opt, 0), mid = avg(g, opt, 0.5), hi = avg(g, opt, 0.95)
     ok(lo.q < mid.q && mid.q < hi.q + 0.02, `${g}: better play scores better (${lo.q.toFixed(2)} < ${mid.q.toFixed(2)} < ${hi.q.toFixed(2)})`)
     ok(hi.q >= 0.6 && lo.q <= 0.72, `${g}: a good player does well, careless play does not (${lo.q.toFixed(2)} / ${hi.q.toFixed(2)})`)
-    ok(hi.t >= 13 && hi.t <= 180, `${g}: a round is short (${hi.t.toFixed(0)} s)`)
+    ok((g === 'sky' || g === 'pinball') ? hi.t > lo.t * 0.9 : hi.t >= 13 && hi.t <= 180, `${g}: a round is short (${hi.t.toFixed(0)} s)`)
     const a = K.playBot(GAMES[g], 'same', opt, 0.6), b = K.playBot(GAMES[g], 'same', opt, 0.6); ok(a.score === b.score && a.q === b.q, `${g}: the same seed and play give the same round`)
     const st = GAMES[g].init('boost', opt); for (let i = 0; i < 600; i++) GAMES[g].step(st, K.NOINPUT, K.DT); GAMES[g].boost(st); ok(!Number.isNaN(GAMES[g].result(st).q), `${g}: a right word helps and breaks nothing`)
     ok(!/Math\.random|Date\.now|from 'react'/.test(src(`lib/arcade/${g}.js`)), `${g}: rules are pure (seeded, no clock, no React)`)
@@ -23,6 +23,15 @@ try {
   ok(K.gradeOf(1) === 'S' && K.gradeOf(0.8) === 'A' && K.gradeOf(0.6) === 'B' && K.gradeOf(0) === 'D', 'grades')
   ok(Object.values(GAME_OF).every((g) => GAMES[g]), 'every activity points to a real game')
   const w = ['beginner', 'challenger', 'master', 'grand'].map((b) => avg('duel', { bracket: b, k: 1 }, 0.35).win); ok(w[0] >= w[1] && w[1] >= w[2] && w[2] >= w[3] && w[3] < 0.25, `duel: each bracket is harder (${w.map((x) => Math.round(x * 100)).join(' / ')}% for a beginner)`)
+
+  // the two free-play cabinets: endless, honour only, and the ball stays on the table
+  const P = await s.ssrLoadModule('/src/lib/arcade/pinball.js'), S2 = await s.ssrLoadModule('/src/lib/arcade/sky.js')
+  for (const map of Object.keys(P.TABLES)) for (let i = 0; i < 6; i++) { const t = P.init(`p${i}`, { map }), r = K.rng(`q${i}`); let esc = 0, quiet = 0, worst = 0; for (let k = 0; k < 60 * 150 && !t.over; k++) { P.step(t, { ...K.NOINPUT, ...P.bot(t, 0.7, r) }, K.DT); if (t.balls.some((b) => b.x < 1 || b.x > 99.5 || b.y < 1)) esc++; quiet = t.ev.length || t.balls.some((b) => b.lane) ? 0 : quiet + K.DT; worst = Math.max(worst, quiet); t.ev.length = 0 } ok(!esc, `pinball ${map} ${i}: the ball never leaves the table`); ok(worst < 12, `pinball ${map} ${i}: never stuck (${worst.toFixed(1)} s)`) }
+  { const t = P.init('hold', {}); for (let k = 0; k < 60; k++) P.step(t, { ...K.NOINPUT, hold: { r: 1 } }, K.DT); ok(t.charge > 0.9, 'pinball: holding pulls the plunger'); P.step(t, K.NOINPUT, K.DT); ok(t.balls[0].vy < -200, 'letting go shoots'); for (let k = 0; k < 90; k++) P.step(t, K.NOINPUT, K.DT); ok(!t.balls[0].lane, 'the ball reaches the table') }
+  { const t = P.init('two', {}); t.balls = [P.newBall({ x: 46, y: 90, lane: false })]; P.step(t, { ...K.NOINPUT, hold: { l: 1, r: 1 } }, K.DT); ok(t.flip[0].on && t.flip[1].on, 'both thumbs at once'); const o = P.init('one', { one: true }); o.balls = [P.newBall({ x: 46, y: 90, lane: false })]; P.step(o, { ...K.NOINPUT, hold: { l: 1 } }, K.DT); ok(o.flip[0].on && o.flip[1].on, 'one-finger mode moves both') }
+  for (const map of Object.keys(S2.MAPS)) { const w = [0, 0.5].map((k) => { let x = 0; for (let i = 0; i < 5; i++) x += K.playBot(S2, `w${i}`, { map }, k).s.wave / 5; return x }); ok(w[0] >= 3 && w[1] >= 8 && w[1] > w[0], `sky ${map}: a dodging player gets further (${w.map((x) => x.toFixed(1)).join(' < ')})`) }
+  ok(S2.charms(S2.init('c', {})).length === 3 && !S2.charms(S2.init('c', {})).includes('heart'), 'sky: three charms, no heart while all are full')
+  ok(!/fiat|gold|ticket/i.test(src('components/Cabinet.jsx').replace(/\/\*[^]*?\*\//g, '')), 'the cabinets pay nothing')
 
   // the dungeon can always be finished
   const D = await s.ssrLoadModule('/src/lib/arcade/dungeon.js')

@@ -120,7 +120,7 @@ function useWideAlbum(q = '(min-width: 1024px)') {
   return m
 }
 export default function CardAlbum({ rpg }) {
-  const [sel, setSel] = useState(null)
+  const [sel, setSel] = useState(null), [map, setMap] = useState(() => (MAPS.some((m) => m.id === rpg.farm.map) ? rpg.farm.map : MAPS[0].id))
   const wide = useWideAlbum()
   const showToast = useStore((s) => s.showToast)
   const f = rpg.farm, cards = f.cards || {}, gl = f.glowCards || {}, fx = rpg.cardFx || {}
@@ -136,7 +136,7 @@ export default function CardAlbum({ rpg }) {
         <div className="flex items-center gap-2 mb-1"><PxIcon name="em_album" size={22} /><b className="flex-1">สมุดสะสมการ์ด</b><span className="text-[11px] text-slate-500">{own}/{total} · เต็มขั้น {maxed} · <Emo k="em_glow" size={12} /> {glowN}/{total}</span></div>
         <Help label="การ์ดได้จากไหน" testid="album-how" className="mb-2">การ์ดหายากมาก (ดรอป {pct(CARD_DROP.normal)} ต่อการชนะจากทุกตัว · การ์ดเรืองแสง {pct(GLOW_CARD)} ต่อการชนะตัวเรืองแสง) · การ์ดแต่ละใบมีความสามารถของตัวเอง ใส่ใบซ้ำทับเพื่ออัปขั้น 1→{CARD_MAX} (ขั้น 10 แรงเป็น 2 เท่าของขั้น 1, หัวหน้า ×2, บอส ×3) · การ์ดเรืองแสงมีขั้นเดียว แรง 3 เท่าของขั้น 1 · ใบซ้ำที่เกินขั้นสูงสุดขายได้ {Math.round(SELL_RATE * 100)}% ของราคาพ่อค้า</Help>
         <div className="grid grid-cols-2 gap-1.5 text-[11px]" data-testid="card-bonus">
-          {Object.entries(ABILITY).map(([k, st]) => { const v = fx[k] || 0; return <div key={k} className="px-inner px-2 py-1 flex items-center gap-1"><Emo k={st.icon} size={14} /><span className="flex-1 truncate">{st.name}</span><b className={v ? 'text-emerald-600' : 'text-slate-400'}>+{v}%</b><span className="text-slate-400">/{st.cap}</span></div> })}
+          {Object.entries(ABILITY).map(([k, st]) => { const v = fx[k] || 0; return <div key={k} className="px-inner px-2 py-1 flex items-center gap-1"><Emo k={st.icon} size={14} /><span className="flex-1 leading-tight">{st.name}</span><b className={v ? 'text-emerald-600' : 'text-slate-400'}>+{v}%</b><span className="text-slate-400">/{st.cap}</span></div> })}
         </div>
       </section>
       <section className="px-card p-3" data-testid="card-shop">
@@ -146,7 +146,8 @@ export default function CardAlbum({ rpg }) {
           {shop.items.map((c) => { const m = MON_BY_ID[c.id]; return <div key={c.i} className="flex flex-col items-center gap-1"><button onClick={() => setSel({ id: c.id, glow: c.glow })} className="relative">{c.fresh && <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 text-[9px] font-bold px-1 rounded bg-pink-500 text-white" data-testid="shop-new">ใหม่</span>}<MonCard mon={m} glow={c.glow} lv={(c.glow ? (gl[c.id] ? 1 : 0) : cards[c.id]) || 0} size={60} anim={false} /></button><button disabled={c.sold || rpg.fiat < c.price} onClick={() => buy(c.i)} className="px-btn !py-0.5 !px-1 text-[10px] w-full disabled:opacity-40" data-testid={`card-buy-${c.i}`}>{c.sold ? 'ซื้อแล้ว' : `${c.price.toLocaleString()} FIAT`}</button></div> })}
         </div> : <div className="text-xs text-slate-400">วันนี้พ่อค้ายังไม่มา แวะมาใหม่วันอาทิตย์นะ</div>}
       </section>
-      {MAPS.map((m) => {
+      <div className="lq-mapchips" role="tablist" data-testid="card-maps">{MAPS.map((m) => <button key={m.id} type="button" role="tab" aria-selected={map === m.id} aria-label={m.name} onClick={() => setMap(m.id)} className={`px-tab ${map === m.id ? 'on' : ''}`} data-testid={`card-map-${m.id}`}><Emo e={m.emoji} size={20} /><small>{m.mons.filter((x) => cards[x.id]).length}/{m.mons.length}</small></button>)}</div>
+      {MAPS.filter((m) => m.id === map).map((m) => {
         const got = m.mons.filter((x) => cards[x.id]).length
         return (
           <section key={m.id} className="px-card p-3">

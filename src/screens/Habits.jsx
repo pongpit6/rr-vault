@@ -16,13 +16,13 @@ export default function Habits() {
     useStore.getState().setUi({ habitQuick: null })
   }, [quick]) // eslint-disable-line
   const today = todayISO()
-  const weeks = typeof window !== 'undefined' && window.innerWidth < 640 ? 6 : 12
+  const weeks = typeof window !== 'undefined' && window.innerWidth < 640 ? 8 : 16
   const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(today, i - (weeks * 7 - 1)))
   const noSpend = useStore((s) => s.items.rpg?.data?.noSpend) || {}
   return (
     <div className="space-y-4" data-testid="habits-screen">
       <section className="hero p-5 relative overflow-hidden" data-testid="life-card">
-        <div className="text-xs text-white/75">ยศแห่งวินัย · เฉลี่ย 30 วันของ 6 นิสัย</div>
+        <div className="text-xs text-white/75">ยศแห่งวินัย เฉลี่ย 30 วัน</div>
         <div className="flex items-end gap-3 mt-1">
           <span className="text-4xl"><Emo e={H.lifeRank.emoji} size={18} /></span>
           <div><div className="text-2xl font-bold leading-tight">{H.lifeRank.name}</div><div className="text-sm text-white/80 num">{Math.round(H.life * 100)}% ของวันทำครบ</div></div>
@@ -42,20 +42,16 @@ export default function Habits() {
       </button>
 
       <section className="card p-4" data-testid="habit-heatmap">
-        <div className="flex items-baseline justify-between mb-3"><div className="font-semibold text-sm">{weeks} สัปดาห์ล่าสุด</div><div className="text-[11px] text-slate-500">แตะชื่อเพื่อดูรายละเอียด</div></div>
+        <div className="flex items-baseline justify-between mb-3"><div className="font-semibold text-sm">{weeks} สัปดาห์ล่าสุด</div><div className="text-[11px] text-slate-500">แตะแถวเพื่อดูปฏิทิน</div></div>
         <div className="space-y-2.5">
           {HABITS.map((h) => (
-            <div key={h.id} className="flex items-center gap-2">
-              <button onClick={() => h.id !== 'nospend' && openHabit(h.id)} className="w-20 shrink-0 text-left text-xs truncate"><Emo k={`hb_${h.id}`} e={h.emoji} size={16} /> {h.short}</button>
-              <div className="flex-1 grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks * 7}, minmax(0,1fr))` }}>
-                {cells.map((d) => {
-                  const v = h.id === 'nospend' ? (noSpend[d] ? 1 : 0) : doneOf(h.id, { date: d, ...(H.days[d] || {}) })
-                  const tip = `${new Date(d + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })} · ${dayDetail(h.id, d, { date: d, ...(H.days[d] || {}) }, { noSpend })}`
-                  return <button type="button" key={d} title={tip} aria-label={tip} onClick={() => h.id !== 'nospend' && openHabit(h.id)} className="h-3.5 rounded-[2px]" style={{ background: v >= 1 ? h.color : v > 0 ? `${h.color}66` : 'rgba(15,23,42,.06)' }} />
-                })}
-              </div>
-              <span className="w-10 text-right text-[11px] num" style={{ color: h.color }}><Emo e="🔥" size={11} />{H.by[h.id].streak}</span>
-            </div>
+            <button type="button" key={h.id} disabled={h.id === 'nospend'} onClick={() => openHabit(h.id)} className="hab-row" data-testid={`heat-${h.id}`}>
+              <Emo k={`hb_${h.id}`} e={h.emoji} size={24} /><span className="nm">{h.short}</span>
+              <span className="heat" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0,1fr))` }} role="img" aria-label={`${h.name} ทำครบ ${cells.filter((d) => (h.id === 'nospend' ? noSpend[d] : doneOf(h.id, { date: d, ...(H.days[d] || {}) }) >= 1)).length} จาก ${cells.length} วัน`}>
+                {cells.map((d) => { const v = h.id === 'nospend' ? (noSpend[d] ? 1 : 0) : doneOf(h.id, { date: d, ...(H.days[d] || {}) }); return <i key={d} title={`${new Date(d + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })} · ${dayDetail(h.id, d, { date: d, ...(H.days[d] || {}) }, { noSpend })}`} style={{ background: v >= 1 ? h.color : v > 0 ? `${h.color}66` : undefined }} /> })}
+              </span>
+              <span className="st num"><Emo e="🔥" size={15} />{H.by[h.id].streak}</span>
+            </button>
           ))}
         </div>
       </section>

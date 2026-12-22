@@ -14,14 +14,16 @@ import { FortuneStatus } from './FortuneStatus'
 import PixelSummary from '../PixelSummary'
 import ReadingTopics from './ReadingTopics'
 import { baziTopics } from '../../lib/fortune/baziTopics'
+import { leadOf, WEATHER } from '../../lib/fortune/daily'
+import ElementWheel from './ElementWheel'
 
-const TONE_BG = { good: '#dcfce7', bad: '#fee2e2', info: '#e0e7ff' }
+const TONE_BG = { good: 'rgba(74,222,128,.13)', bad: 'rgba(251,113,133,.14)', info: 'rgba(165,180,252,.14)' }, TONE_TX = { good: '#86efac', bad: '#fda4af', info: '#c7d2fe' }
 const TH_D = (y, m, d) => `${d} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][m - 1]}`
 /** one event (a day / hour / year bringing a reaction) as a coloured alert */
 function EventBox({ e, small }) {
   return (
     <div className={`flex gap-2 items-start rounded-lg border-2 ${small ? 'p-1.5 text-[11px]' : 'p-2 text-xs'}`} style={{ background: TONE_BG[e.tone], borderColor: TONE_COLOR[e.tone] }} data-testid="event-box">
-      <PxIcon name={e.icon} size={small ? 18 : 24} /><div><b style={{ color: TONE_COLOR[e.tone] }}>{e.title}</b><div className="text-slate-700">{e.text}</div></div>
+      <PxIcon name={e.icon} size={small ? 18 : 24} /><div><b className="text-sm" style={{ color: TONE_TX[e.tone] }}>{e.title}</b><div className="text-slate-700">{e.text}</div></div>
     </div>
   )
 }
@@ -49,8 +51,8 @@ const nowParts = () => { const d = new Date(Date.now() + TZ); return { y: d.getU
 const TH_MONTH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
 const Chip = ({ lvl, small }) => <FortuneStatus level={RATE[lvl]} small={small} />
 const ElChip = ({ e }) => <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: EL_COLOR[e] }}><PxIcon name={EL_ICON[e]} size={14} />{EL[e]}</span>
-const Stem = ({ s, size = 28 }) => <span className="font-bold leading-none" style={{ color: EL_COLOR[stemEl(s)], fontSize: size }}>{STEMS[s]}</span>
-const Branch = ({ b, size = 28 }) => <span className="font-bold leading-none" style={{ color: EL_COLOR[BRANCH_EL[b]], fontSize: size }}>{BRANCHES[b]}</span>
+const Stem = ({ s, size = 28 }) => <span className="font-bold leading-none" style={{ color: `color-mix(in srgb, ${EL_COLOR[stemEl(s)]} 62%, #fff)`, fontSize: size }}>{STEMS[s]}</span>
+const Branch = ({ b, size = 28 }) => <span className="font-bold leading-none" style={{ color: `color-mix(in srgb, ${EL_COLOR[BRANCH_EL[b]]} 62%, #fff)`, fontSize: size }}>{BRANCHES[b]}</span>
 
 /** why a day / hour / year scores the way it does */
 function Why({ r }) {
@@ -87,16 +89,14 @@ function PillarSheet({ N, p, onClose }) {
 }
 
 function chartReading(N, r, c, period) {
-  const rows = baziTopics(N, r, c, eventsOf(N, c, period), period)
-  const lead = rows.find(row => row.headline.startsWith('ระวัง') && row.reason?.startsWith('จุดที่เห็นในผัง'))
-    ?? rows.find(row => row.reason?.startsWith('จุดที่เห็นในผัง'))
-    ?? rows[0]
+  const lead = leadOf(baziTopics(N, r, c, eventsOf(N, c, period), period))
   return `${lead.label} — ${lead.headline} ${lead.advice}`
 }
 
 function PeriodReading({ N, r, c, period, title, testid }) {
-  return <div className="px-inner space-y-2 p-3" data-testid={testid}>
-    <div className="flex flex-wrap items-center gap-2 text-xs"><b className="flex-1">{title}</b><Chip lvl={r.lvl} /></div>
+  const w = WEATHER[r.lvl]
+  return <div className="space-y-2" data-testid={testid}>
+    <div className="ftn-now !py-2" style={{ '--c': w.color }}><PxIcon name={w.icon} size={44} /><span className="min-w-0"><small>{title}</small><b className="!text-[22px]">{w.th}</b><em>{w.line}</em></span></div>
     <ReadingTopics rows={baziTopics(N, r, c, eventsOf(N, c, period), period)} />
   </div>
 }
@@ -112,7 +112,7 @@ function PeriodEvidence({ events, r, small }) {
 }
 
 /** a day: rating, reasons and its 12 hours */
-function DaySheet({ N, ymd, onClose }) {
+export function DaySheet({ N, ymd, onClose }) {
   if (!ymd) return null
   const [y, m, d] = ymd, c = dayIdx(y, m, d), r = rate(N, c, { label: 'วัน' }), hrs = hoursOf(N, y, m, d), np = nowParts()
   const isToday = np.y === y && np.m === m && np.d === d, curH = np.h === 23 ? 12 : Math.floor((np.h + 1) / 2)
@@ -155,6 +155,9 @@ function RateSheet({ N, item, onClose }) {
   )
 }
 
+
+/** one double hour from the dial on the today page */
+export const HourSheet = ({ N, h, onClose }) => <RateSheet N={N} onClose={onClose} item={{ title: `${h.label} · ยาม${ZODIAC[h.c % 12]}`, c: h.c, r: h, what: 'ยาม', sub: `เสายาม ${pillarName(h.c)}${h.late ? ' · นับเป็นวันถัดไป' : ''}` }} />
 
 /* ---------- ดวงสี่เสาตอนนี้ (流): the year, month, day and hour pillars right now, each read against your natal pillars ---------- */
 const NOW_KEYS = [['hour', 'เสายามนี้', 'ยาม'], ['day', 'เสาวันนี้', 'วัน'], ['month', 'เสาเดือนนี้', 'เดือน'], ['year', 'เสาปีนี้', 'ปี']]
@@ -228,13 +231,13 @@ function NowPillars({ N }) {
 }
 
 /** BaZi page sections: the overview stays on top, the rest is split so the page stays short */
-const BAZI_SECS = [['today', 'วันนี้', 'Sun'], ['chart', 'ผังดวง', 'ft_yinyang'], ['cal', 'ปฏิทิน', 'CalendarDays'], ['long', 'ระยะยาว', 'History']]
+const BAZI_SECS = [['chart', 'ตัวฉัน', 'ft_yinyang'], ['cal', 'ปฏิทิน', 'CalendarDays'], ['long', 'ระยะยาว', 'History']]
 export default function BaziTab({ birth, onEdit }) {
   const N = useMemo(() => natal(birth), [birth])
   const np = nowParts()
   const [ym, setYm] = useState([np.y, np.m])
   const [focus, setFocus] = useState('day')
-  const [sec, setSec] = useState('today'), [allUp, setAllUp] = useState(false)
+  const [sec, setSec] = useState('chart'), [allUp, setAllUp] = useState(false)
   const [pil, setPil] = useState(null), [day, setDay] = useState(null), [item, setItem] = useState(null), [showEv, setShowEv] = useState(false)
   const luck = useMemo(() => luckPillars(N, birth.sex), [N, birth.sex])
   const todayC = dayIdx(np.y, np.m, np.d), todayR = rate(N, todayC, { label: 'วัน' })
@@ -273,24 +276,21 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="ช่วงคำอ่านปาจื้อ">
           {[['hour', 'ยามนี้', hourNow], ['day', 'วันนี้', todayR], ['month', 'เดือนนี้', monthR], ['year', 'ปีนี้', currentYear.r]].map(([id, label, r]) => (
             <button key={id} type="button" onClick={() => setFocus(id)} aria-pressed={id === focus} data-testid={`bazi-focus-${id}`} className={`px-tab !px-1 justify-center flex-col !gap-0.5 ${id === focus ? 'on' : ''}`}>
-              <span className="text-xs">{label}</span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold" data-testid={`bazi-focus-lvl-${id}`}><span className="w-2.5 h-2.5 shrink-0" style={{ background: RATE[r.lvl].color, boxShadow: '0 0 0 1px #fff' }} />{RATE[r.lvl].th}</span>
+              <PxIcon name={WEATHER[r.lvl].icon} size={28} /><span className="text-[13px]">{label}</span>
+              <span className="text-[11.5px] font-semibold" data-testid={`bazi-focus-lvl-${id}`}>{WEATHER[r.lvl].th}</span>
             </button>
           ))}
         </div>
         <PeriodReading N={N} {...overview} testid="bazi-overview-reading" />
-        <button type="button" className="px-more" onClick={overview.open}>{overview.more}</button>
+        {focus === 'day' && todayEv.map((e, i) => <EventBox key={i} e={e} />)}
+        <div className="flex flex-wrap items-center gap-2"><button type="button" className="px-more" onClick={overview.open}>{overview.more}</button><span className="ml-auto"><Guide which="bazi" /></span></div>
       </section>
-      <div className="grid grid-cols-4 gap-1" role="tablist" data-testid="bazi-sections">{BAZI_SECS.map(([id, label, ic]) => (
+      <div className="grid grid-cols-3 gap-1.5" role="tablist" data-testid="bazi-sections">{BAZI_SECS.map(([id, label, ic]) => (
         <button key={id} type="button" role="tab" aria-selected={sec === id} onClick={() => setSec(id)} className={`px-tab !px-1 justify-center flex-col !gap-0.5 text-[11px] ${sec === id ? 'on' : ''}`} data-testid={`bazi-sec-${id}`}><PxIcon name={ic} size={18} />{label}</button>
       ))}</div>
-      {sec === 'today' && <>
-      <section className="px-card p-3 space-y-2" data-testid="bazi-alert">
-        <div className="flex items-center gap-2"><PxIcon name="ev_alert" size={22} /><b className="text-sm flex-1">แจ้งเตือนวันนี้</b><Guide which="bazi" /></div>
-        {todayEv.length ? todayEv.map((e, i) => <EventBox key={i} e={e} />) : <div className="text-xs text-slate-500">วันนี้ไม่พบปฏิกิริยาพิเศษในผัง ดูคำอ่านวันนี้ด้านบนเพื่อดูว่าควรโฟกัสเรื่องไหน</div>}
-      </section>
-      </>}
       {sec === 'chart' && <>
+      <section className="px-card p-4" data-testid="bazi-me"><b className="ftn-h">ธาตุในตัวคุณ</b><ElementWheel N={N} /></section>
+      <details className="px-card p-4" data-testid="bazi-more"><PixelSummary className="text-[15px] font-semibold">ดวงสี่เสาและที่มาแบบละเอียด</PixelSummary><div className="space-y-4 pt-3">
       <section className="px-card p-4" data-testid="bazi-chart">
         <div className="flex items-center gap-2 mb-3"><PxIcon name="ft_yinyang" size={22} /><b className="text-sm">ดวงสี่เสา</b><span className="ml-auto text-[11px] text-slate-500">แตะเสาเพื่อดูคำอธิบาย</span></div>
         <div className="grid grid-cols-4 gap-2">{order.map((k) => { const p = N.pillars.find((x) => x.key === k); return p ? (
@@ -318,11 +318,7 @@ export default function BaziTab({ birth, onEdit }) {
           <div className="flex flex-wrap items-center gap-1.5"><b>ธาตุที่ควรอ่านอย่างระวัง:</b>{N.unfav.map((e) => <ElChip key={e} e={e} />)}</div>
           {N.cold && <div className="text-slate-500">เกิดช่วงฤดูหนาว สูตรจึงนับไฟเป็นธาตุช่วยปรับสมดุล</div>}{N.hot && <div className="text-slate-500">เกิดช่วงฤดูร้อน สูตรจึงนับน้ำเป็นธาตุช่วยปรับสมดุล</div>}
         </div>
-        <div className="grid gap-1.5">{N.fav.map((e) => (
-          <div key={e} className="px-inner p-2 text-[11px] flex gap-2"><PxIcon name={EL_ICON[e]} size={20} /><div><b>เสริมธาตุ{EL[e]}:</b> สี{EL_ADVICE[e].color} · ทิศ{EL_ADVICE[e].dir} · งาน{EL_ADVICE[e].work}<div className="text-slate-500">{EL_ADVICE[e].act}</div></div></div>))}</div>
         <div className="text-xs"><b>โครงสร้างดวง:</b> {STRUCT_TEXT[N.structure]}</div>
-        <div className="flex gap-1 items-end h-16">{N.count.map((v, e) => (
-          <div key={e} className="flex-1 flex flex-col items-center gap-0.5"><div className="w-full rounded-t" style={{ height: `${Math.max(4, v * 9)}px`, background: EL_COLOR[e] }} /><PxIcon name={EL_ICON[e]} size={16} /><span className="text-[9px] text-slate-500">{EL[e]} {v}</span></div>))}</div>
         {(N.rels.length > 0 || N.groups.length > 0) && <div className="text-xs"><b>ความสัมพันธ์ในดวง:</b> {[...N.groups, ...N.rels.map((r) => `${r.lv}${r.txt}`)].join(' · ')}</div>}
       </section>
 
@@ -333,15 +329,16 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="space-y-2">{reacts.filter((c) => GROUPS.find((g) => g[0] === grp)[2].includes(c.kind)).map((c, i) => <ReactionCard key={i} c={c} nextDay={nextDay} nextYear={nextYear} />)}
           {!reacts.some((c) => GROUPS.find((g) => g[0] === grp)[2].includes(c.kind)) && <div className="text-xs text-slate-500">ไม่มีในดวงเดิม</div>}</div>
       </section>
+      </div></details>
 
       </>}
-      {sec === 'today' && <>
+      {sec === 'cal' && <>
       <section className="px-card p-4 space-y-2" data-testid="bazi-upcoming">
         <div className="flex items-center gap-2"><PxIcon name="ev_alert" size={20} /><b className="text-sm">เหตุการณ์ 30 วันข้างหน้า</b></div>
         {upcoming.length ? upcoming.slice(0, allUp ? 30 : 7).map((u) => (
           <button key={u.i} onClick={() => setDay([u.y, u.m, u.d])} className="w-full text-left flex gap-2 items-start border-b border-slate-100 pb-1.5">
             <div className="w-14 shrink-0 text-xs font-bold">{u.i === 0 ? 'วันนี้' : u.i === 1 ? 'พรุ่งนี้' : TH_D(u.y, u.m, u.d)}</div>
-            <div className="flex-1 flex flex-wrap gap-1">{u.ev.map((e, j) => <span key={j} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: TONE_BG[e.tone], color: TONE_COLOR[e.tone] }}><PxIcon name={e.icon} size={14} />{e.title}</span>)}</div>
+            <div className="flex-1 flex flex-wrap gap-1">{u.ev.map((e, j) => <span key={j} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: TONE_BG[e.tone], color: TONE_TX[e.tone] }}><PxIcon name={e.icon} size={14} />{e.title}</span>)}</div>
           </button>)) : <div className="text-xs text-slate-500">ช่วงนี้ไม่มีเหตุการณ์ใหญ่</div>}
         {upcoming.length > 7 && !allUp && <button type="button" className="px-more" onClick={() => setAllUp(true)} data-testid="bazi-upcoming-all">ดูทั้ง 30 วัน ({upcoming.length} วันที่มีเหตุการณ์)</button>}
       </section>
@@ -352,14 +349,6 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="flex items-center gap-2"><PxIcon name="ev_chart" size={20} /><b className="text-sm">กราฟดวงรายปี 12 ปีข้างหน้า</b></div>
         <BlockChart testid="bazi-c12" levels={RATE} items={yearBars.map((x, i) => ({ v: x.r.score, lvl: x.r.lvl, title: `ปี ${pillarName(x.c)} (${x.y + 543})`, sub: `ปี${ZODIAC[x.c % 12]} · ${thDT(lichun(x.y), false)} – ${thDT(lichun(x.y + 1), false)}`, text: chartReading(N, x.r, x.c, 'ปี'), icon: ZODIAC_ICON[x.c % 12], bottom: String(x.y + 543), now: i === 0, onOpen: () => setItem(yearItem(x)) }))} />
         <Legend levels={RATE.map((r) => ({ ...r }))} />
-      </section>
-
-      </>}
-      {sec === 'today' && <>
-      <section className="px-card p-4 space-y-2" data-testid="bazi-today">
-        <div className="flex items-center gap-2"><PxIcon name="Sun" size={20} /><b className="text-sm">กราฟยามวันนี้</b></div>
-        <div className="text-[11px] text-slate-500">ยามทั้งวัน (แตะหรือลากนิ้วเพื่อดูแต่ละยาม)</div>
-        <BlockChart compact testid="bazi-chours" levels={RATE} items={hrsToday.map((h) => ({ v: h.score, lvl: h.lvl, title: `${h.label} · ยาม${ZODIAC[h.c % 12]}`, sub: `เสายาม ${pillarName(h.c)}${h.late ? ' (นับเป็นวันถัดไป)' : ''}`, text: chartReading(N, h, h.c, 'ยาม'), icon: ZODIAC_ICON[h.c % 12], bottom: h.late ? '23' : h.label.slice(0, 2), now: h.h === curH, onOpen: () => setItem(hourItem(h)) }))} />
       </section>
 
       </>}
@@ -374,11 +363,11 @@ export default function BaziTab({ birth, onEdit }) {
             <button key={x.d} onClick={() => setDay([ym[0], ym[1], x.d])} className="relative rounded-md p-0.5 text-center border-2" style={{ background: RATE[x.r.lvl].color + '26', borderColor: today ? '#0f172a' : RATE[x.r.lvl].color + '66' }} data-testid={`cal-${x.d}`}>
               <div className="text-[10px] font-bold leading-tight">{x.d}</div>
               <div className="flex justify-center items-center gap-px leading-none"><Stem s={x.c % 10} size={11} /><Branch b={x.c % 12} size={11} /></div>
-              <div className="flex justify-center"><PxIcon name={ZODIAC_ICON[x.c % 12]} size={16} /></div>
+              <div className="flex justify-center"><PxIcon name={WEATHER[x.r.lvl].icon} size={20} /></div>
               {x.ev && <div className="absolute -top-1.5 -right-1.5"><PxIcon name={x.ev.icon} size={16} /></div>}
             </button>) })}
         </div>
-        <div className="flex flex-wrap gap-2 mt-2 text-[10px]">{RATE.map((r, i) => <span key={i} className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm" style={{ background: r.color }} />{r.th}</span>)}<span className="flex items-center gap-1"><PxIcon name="ev_triad" size={12} />ไอคอนมุม = เหตุการณ์พิเศษ</span><span className="text-slate-500">· แตะวันเพื่อดูเหตุผลและยามทั้ง 24 ชม.</span></div>
+        <div className="flex flex-wrap gap-2 mt-2 text-[10px]">{WEATHER.map((r) => <span key={r.id} className="flex items-center gap-1"><PxIcon name={r.icon} size={16} />{r.th}</span>)}<span className="flex items-center gap-1"><PxIcon name="ev_triad" size={12} />ไอคอนมุม = เหตุการณ์พิเศษ</span><span className="text-slate-500">· แตะวันเพื่อดูเหตุผลและยามทั้ง 24 ชม.</span></div>
       </section>
 
       </>}
