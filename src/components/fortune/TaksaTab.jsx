@@ -8,6 +8,8 @@ import { MAIN_TEXT, PAIR_TEXT } from '../../lib/fortune/taksaText'
 import { taksaMainTopics, taksaTopics } from '../../lib/fortune/taksaTopics'
 import ReadingTopics from './ReadingTopics'
 import PixelSummary from '../PixelSummary'
+import LifeRoad from './LifeRoad'
+import { WEATHER, taksaLevel } from '../../lib/fortune/daily'
 
 const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
 const WD = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์']
@@ -26,7 +28,7 @@ function PairSheet({ pair, onClose, birthP }) {
       <div className="space-y-3 text-sm" data-testid="pair-sheet">
         <div className="flex flex-wrap items-center gap-2"><Pl p={m} size={32} /><span className="text-slate-400">→</span><Pl p={q} size={32} /><Tone m={m} q={q} /><span className="ml-auto text-xs font-bold" style={{ color: scoreColor(pairScore(m, q, birthP)) }}>คะแนนตามสูตร {pairScore(m, q, birthP) > 0 ? '+' : ''}{pairScore(m, q, birthP)} · {scoreText(pairScore(m, q, birthP))}</span></div>
         <div className="text-xs text-slate-500">{thDT(start)} – {thDT(end)} · ระยะตามสูตร {sy.y ? `${sy.y} ปี ` : ''}{sy.m ? `${sy.m} เดือน ` : ''}{sy.d ? `${sy.d} วัน ` : ''}{sy.h ? `${sy.h} ชม.` : ''} ({POWER[m]}×{POWER[q]}÷108 ปีโหร)</div>
-        <div className="px-inner p-3"><ReadingTopics rows={taksaTopics(m, q, birthP)} testid="taksa-pair-reading" /></div>
+        <ReadingTopics rows={taksaTopics(m, q, birthP)} testid="taksa-pair-reading" />
         <details className="px-inner p-3 text-xs text-slate-600">
           <PixelSummary className="font-semibold">ที่มาของคำอ่านและคะแนน</PixelSummary>
           <div className="space-y-2 pt-2">
@@ -53,7 +55,7 @@ export default function TaksaTab({ birth, onEdit }) {
   const yr = bkkParts(now).y
   const years = useMemo(() => [yr, yr + 1].map((y) => ({ y, list: taksaRange(birthMs, bkkMs(`${y}-01-01`), bkkMs(`${y + 1}-01-01`), bp) })), [birthMs, bp, yr])
   if (!at) return <div className="px-card p-5 text-sm">วันเกิดอยู่ในอนาคต ตรวจข้อมูลเกิดอีกครั้ง <button className="px-more" onClick={onEdit}>แก้ไข</button></div>
-  const wd = bkkParts(birthMs).wd
+  const wd = bkkParts(birthMs).wd, wNow = WEATHER[taksaLevel(pairScore(at.main.planet, at.sub.planet, bp))]
   const lifeSubs = at.mains.slice(0, 8).flatMap((m) => subPeriods(m))
   const Y = 365.2425 * 864e5, ten = lifeSubs.filter((x) => x.end > now && x.start < now + 10 * Y)
   const span = at.mains.slice(0, 8), total = 108
@@ -62,31 +64,46 @@ export default function TaksaTab({ birth, onEdit }) {
   const seg = (f) => (x) => ({ from: f(x.start), to: f(x.end), v: pairScore(x.main, x.planet, bp), title: `${PLANET[x.main].name}เสวย · ${PLANET[x.planet].name}แทรก`, sub: `${thDT(x.start, false)} – ${thDT(x.end, false)} · อายุ ${ageTxt(x.start, x.end)}`, text: PAIR_TEXT[x.main][x.planet], icon: PLANET[x.planet].icon, now: x.start <= now && now < x.end, onOpen: () => setPair(x) })
   return (
     <div className="space-y-4" data-testid="taksa-tab">
+      <section className="px-card p-4 space-y-3" data-testid="taksa-now">
+        <button type="button" onClick={() => setPair(at.sub)} className="ftn-now" style={{ '--c': wNow.color }} data-testid="taksa-current">
+          <PxIcon name={wNow.icon} size={64} className="wx" />
+          <span className="min-w-0"><small>ช่วงนี้ของชีวิต</small><b>{wNow.th}</b><em>{TONE[toneOf(at.main.planet, at.sub.planet)].name}</em></span>
+        </button>
+        {[['main', at.main, 'ฉากหลังหลายปี', PLANET[at.main.planet], `อีก ${left(at.main.end)}`], ['sub', at.sub, 'เรื่องเด่นตอนนี้', PLANET[at.sub.planet], `อีก ${left(at.sub.end)} เป็นดาว${PLANET[at.next.planet].name}`]].map(([k, s, what, P, rest]) => <div key={k} className="ftn-star" data-testid={`star-${k}`}>
+          <PxIcon name={P.icon} size={k === 'main' ? 48 : 40} /><span className="min-w-0 flex-1"><small>{what}</small><b>ดาว{P.name} <span>เน้น{taksaMainTopics(s.planet)[0].headline.replace(/^เน้น/, '')}</span></b><i><u style={{ width: `${Math.round(((now - s.start) / (s.end - s.start)) * 100)}%`, background: P.color }} /></i><small>{thDT(s.start, false)} – {thDT(s.end, false)} · {rest}</small></span></div>)}
+        <ReadingTopics rows={taksaTopics(at.main.planet, at.sub.planet, bp)} testid="taksa-current-reading" />
+        <button className="px-more" onClick={() => setPair(at.sub)}>ดูที่มาของคำอ่าน</button>
+      </section>
+
+      <section className="px-card p-4" data-testid="taksa-road">
+        <div className="flex items-center gap-2 mb-2"><b className="ftn-h flex-1">เส้นทางชีวิต 108 ปี</b><span className="ftn-src">ลากซ้ายขวา</span></div>
+        <LifeRoad key={bp} mains={span} birthMs={birthMs} bp={bp} now={now} onOpen={setPair} dateText={(ms) => { const p = bkkParts(ms); return `${TH_M[p.m - 1]} ${(p.y + 543) % 100}` }} />
+        <div className="ftn-lands">{span.map((m) => <button key={m.ageFrom} type="button" onClick={() => setMainOpen(m)} data-now={m === at.main ? 1 : 0}><Pl p={m.planet} size={24} /><span>{PLANET[m.planet].name}<small>{m.ageFrom}–{m.ageTo} ปี</small></span></button>)}</div>
+      </section>
+
+      <section className="px-card p-4 space-y-2" data-testid="taksa-years">
+        <div className="flex items-center gap-2"><PxIcon name="CalendarDays" size={20} /><b className="text-sm">ปีนี้และปีหน้า</b></div>
+        {years.map(({ y, list }) => (
+          <div key={y}><div className="text-xs font-semibold text-slate-600 mt-1">พ.ศ. {y + 543}</div>
+            {list.map((s, i) => (
+              <button key={i} onClick={() => setPair(s)} className="w-full flex items-center gap-2 py-1.5 border-b border-slate-100 text-left text-xs">
+                <PxIcon name={WEATHER[taksaLevel(pairScore(s.main, s.planet, bp))].icon} size={30} />
+                <span className="flex-1 text-[13px]"><b>{WEATHER[taksaLevel(pairScore(s.main, s.planet, bp))].th}</b> ดาว{PLANET[s.planet].name}<small className="block text-slate-500 text-[12px]">{thDT(s.from, false)} – {thDT(s.to, false)}</small></span><Pl p={s.planet} size={26} />
+              </button>))}
+          </div>))}
+      </section>
+
+      <details className="px-card p-4" data-testid="taksa-more">
+        <PixelSummary className="text-sm font-semibold">กราฟและที่มาแบบละเอียด</PixelSummary>
+        <div className="space-y-4 pt-3">
       <section className="px-card p-4 space-y-2">
         <div className="flex items-center gap-2"><Pl p={bp} size={28} /><div className="text-sm"><b>ดาวประจำวันเกิด: {PLANET[bp].name}</b><div className="text-[11px] text-slate-500">เกิดวัน{WD[wd]}ตามปฏิทิน{opts ? ' · ไม่ทราบเวลาเกิด' : ` เวลา ${birth.time} น.`} (วันโหรเปลี่ยนตอน 06:00 · พุธหลัง 18:00 เป็นราหู)</div></div></div>
         {opts && opts.length > 1 && <div className="text-xs space-y-1"><div className="text-slate-500">ไม่ทราบเวลาเกิด ดาวเริ่มต้นเป็นได้ {opts.length} แบบ เลือกแบบที่ใช้:</div>
           <div className="flex gap-2">{opts.map((p) => <button key={p} onClick={() => saveFortune((c) => ({ birth: { ...c.birth, planet: p } }))} className={`px-btn text-xs ${p === bp ? '' : 'opacity-50'}`}><Pl p={p} size={16} /> {PLANET[p].name}</button>)}</div></div>}
       </section>
 
-      <section className="px-card p-4 space-y-3" data-testid="taksa-now">
-        <div className="text-xs text-slate-500"><T k="ดาวเสวย" /> คือภาพรวมช่วงยาว · <T k="ดาวแทรก" /> คือเรื่องที่เด่นในช่วงย่อย (อายุ {Math.floor((now - birthMs) / (365.2425 * 864e5))} ปี)</div>
-        <button onClick={() => setPair(at.sub)} className="w-full text-left flex items-center gap-3" data-testid="taksa-current">
-          <div className="flex items-center"><Pl p={at.main.planet} size={48} /><Pl p={at.sub.planet} size={30} /></div>
-          <div className="flex-1 min-w-0">
-            <div className="text-lg font-bold leading-tight">{PLANET[at.main.planet].name}เสวย · {PLANET[at.sub.planet].name}แทรก</div>
-            <div className="mt-1"><Tone m={at.main.planet} q={at.sub.planet} /></div>
-          </div>
-        </button>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="px-inner p-2"><div className="text-slate-500">ดาวเสวย {PLANET[at.main.planet].name} ({POWER[at.main.planet]} ปี)</div><b>{thDT(at.main.start, false)} – {thDT(at.main.end, false)}</b><div className="text-slate-500">อายุ {at.main.ageFrom}–{at.main.ageTo} ปี</div></div>
-          <div className="px-inner p-2"><div className="text-slate-500">ดาวแทรก {PLANET[at.sub.planet].name}</div><b>{thDT(at.sub.start)} – {thDT(at.sub.end)}</b><div className="text-slate-500">ถัดไป {PLANET[at.next.planet].name}แทรก ในอีก {left(at.sub.end)}</div></div>
-        </div>
-        <div className="px-inner p-3"><ReadingTopics rows={taksaTopics(at.main.planet, at.sub.planet, bp)} testid="taksa-current-reading" /></div>
-        <button className="px-more" onClick={() => setPair(at.sub)}>ดูที่มาของคำอ่าน</button>
-      </section>
-
       <section className="px-card p-4 space-y-2" data-testid="taksa-chart10">
-        <div className="flex items-center gap-2"><PxIcon name="ev_chart" size={20} /><b className="text-sm">กราฟดวง 10 ปีข้างหน้า</b><span className="ml-auto"><Guide which="taksa" /></span></div>
+        <div className="flex items-center gap-2"><PxIcon name="ev_chart" size={20} /><b className="text-sm">กราฟดวง 10 ปีข้างหน้า</b></div>
         <TimeChart testid="taksa-c10" items={ten.map(seg((ms) => ms))} x0={now} x1={now + 10 * Y} nowX={now} xTitle="พ.ศ."
           ticks={Array.from({ length: 5 }, (_, i) => { const y = bkkParts(now).y + 1 + i * 2; return { x: bkkMs(`${y}-01-01`), label: String(y + 543) } })} />
         <div className="flex items-center justify-between gap-2"><Legend levels={TAKSA_LEVELS} /><span className="text-[10px] text-slate-500">เส้นแต่ละขั้น = ช่วงดาวแทรก</span></div>
@@ -104,34 +121,14 @@ export default function TaksaTab({ birth, onEdit }) {
         <Legend levels={TAKSA_LEVELS} />
       </section>
 
-      <section className="px-card p-4 space-y-2" data-testid="taksa-years">
-        <div className="flex items-center gap-2"><PxIcon name="CalendarDays" size={20} /><b className="text-sm">ปีนี้และปีหน้า</b></div>
-        {years.map(({ y, list }) => (
-          <div key={y}><div className="text-xs font-semibold text-slate-600 mt-1">พ.ศ. {y + 543}</div>
-            {list.map((s, i) => (
-              <button key={i} onClick={() => setPair(s)} className="w-full flex items-center gap-2 py-1.5 border-b border-slate-100 text-left text-xs">
-                <Pl p={s.main} size={18} /><Pl p={s.planet} size={18} />
-                <span className="flex-1">{PLANET[s.main].name} → {PLANET[s.planet].name} · {thDT(s.from, false)} – {thDT(s.to, false)}</span><b style={{ color: scoreColor(pairScore(s.main, s.planet, bp)) }}>{scoreText(pairScore(s.main, s.planet, bp))}</b>
-              </button>))}
-          </div>))}
-      </section>
-
-      <section className="px-card p-4 space-y-2" data-testid="taksa-life">
-        <div className="flex items-center gap-2"><PxIcon name="History" size={20} /><b className="text-sm">เส้นชีวิต 108 ปี</b><span className="ml-auto text-[11px] text-slate-500">แตะช่วงเพื่อดูดาวแทรก</span></div>
-        <div className="flex h-10 rounded overflow-hidden border-2 border-slate-800">
-          {span.map((m) => (
-            <button key={m.ageFrom} onClick={() => setMainOpen(m)} className="relative grid place-items-center" style={{ width: `${(POWER[m.planet] / total) * 100}%`, background: PLANET[m.planet].color, outline: m === at.main ? '3px solid #0f172a' : undefined, zIndex: m === at.main ? 1 : 0 }} title={PLANET[m.planet].name}>
-              <PxIcon name={PLANET[m.planet].icon} size={18} />
-            </button>))}
-        </div>
-        <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600">{span.map((m) => <button key={m.ageFrom} onClick={() => setMainOpen(m)} className="flex items-center gap-1 text-left"><Pl p={m.planet} size={14} />{PLANET[m.planet].name} อายุ {m.ageFrom}–{m.ageTo}{m === at.main ? ' ◀ ตอนนี้' : ''}</button>)}</div>
-      </section>
-
       <section className="px-card p-4" data-testid="taksa-bhumi">
         <div className="flex items-center gap-2 mb-2"><PxIcon name="Map" size={20} /><b className="text-sm"><T k="ภูมิทักษา">ภูมิทักษากำเนิด</T></b></div>
         <div className="grid grid-cols-2 gap-1.5 text-xs">{bhumiOf(bp).map((b) => (
           <div key={b.name} className="px-inner p-2 flex items-center gap-2"><Pl p={b.planet} size={20} /><div><b>{b.name}</b> · {PLANET[b.planet].name}<div className="text-[10px] text-slate-500">{b.text}</div></div></div>))}</div>
       </section>
+          <Guide which="taksa" />
+        </div>
+      </details>
 
       {mainOpen && (
         <Sheet open onClose={() => setMainOpen(null)} title={`${PLANET[mainOpen.planet].name}เสวยอายุ ${mainOpen.ageFrom}–${mainOpen.ageTo} ปี`}>

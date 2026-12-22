@@ -16,6 +16,7 @@ export default function FortuneAlerts() {
       try { seen = JSON.parse(localStorage.getItem(LS) || '[]') } catch { /* */ }
       for (const a of fortuneAlerts(f)) {
         if (seen.includes(a.key)) continue
+        if (location.hash === '#fortune') continue // the page itself already shows it
         seen.push(a.key)
         let native = false
         try {

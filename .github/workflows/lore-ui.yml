@@ -68,6 +68,7 @@ jobs:
       - run: node tests/check-nightmare.mjs
       - run: node tests/check-chase.mjs
       - run: node tests/check-invest.mjs
+      - run: node tests/check-fortune.mjs
       - run: node tests/check-aqua.mjs
       - run: node tests/check-act-play.mjs
       - run: node tests/check-dg.mjs

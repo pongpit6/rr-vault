@@ -24,7 +24,7 @@ export function fortuneAlerts(fortune, now = Date.now()) {
     }
   }
   const h = new Date(now + 7 * 3600e3).getUTCHours()
-  if (!fortune?.tarot?.[day] && h >= 7) out.push({ key: `tr:${day}`, title: 'ยังไม่ได้จั่วไพ่วันนี้', body: "จั่วไพ่ที่เมนูดวงชะตา › ไพ่ยิปซี เพื่ออ่านธีมประจำวันและรับโบนัสการล่าตามใบที่จั่ว" })
+  if (!fortune?.tarot?.[day] && h >= 7) out.push({ key: `tr:${day}`, title: 'ยังไม่ได้จั่วไพ่วันนี้', body: "เปิดดวงชะตา › ไพ่ แล้วจั่ววันละใบ ได้พลังช่วยล่ามอนวันนี้" })
   return out
 }
 

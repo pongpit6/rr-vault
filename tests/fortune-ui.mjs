@@ -103,6 +103,8 @@ for (const width of [320, 390, 768, 1280]) {
   const current = page.getByTestId('taksa-current-reading')
   await hasTopics(current, 'current pair')
   check(await current.textContent().then(text => text.includes('เสวย') && text.includes('แทรก')), 'each area explains the role of the pair')
+  check(await page.getByTestId('life-road').isVisible() && await page.getByTestId('road-card').isVisible(), 'the life road shows')
+  await page.getByTestId('taksa-more').locator(':scope > summary').click()
   for (const text of await page.locator('[data-testid="taksa-c10"] svg text').all()) {
     check(await text.evaluate(el => el.getBBox().x >= -1), `chart axis label clipped at ${width}`)
   }
