@@ -41,6 +41,7 @@ import { COURSE_LANGS, DEGREES, DOCTOR, LANG_TH, LESSON_XP, CHECKPOINT_XP } from
 import { powerParts } from './power'
 import { partyStats, ARCH, monStats } from './combatStats'
 import * as HF from './herbFish'
+import * as AQ from './aqua'
 import * as FV from './activities/fish'
 import * as GV from './activities/garden'
 import * as CV from './activities/craft'
@@ -1995,6 +1996,43 @@ export function useRpg() {
     if (on) { if (tank.length >= HF.TANK) return false; tank.push(uid) }
     pondSave(f, { ...pd, tank }); sfx('click'); return true
   }
+  // ---- aquarium (aqua.js): five tanks, decorations opened by collecting, feeding just for fun; nothing dies, nothing pays ----
+  const aqWith = (pd, zid, patch) => { const T = AQ.tanksOf(pd), aq = Object.fromEntries(Object.values(T).map((t) => [t.id, { fish: t.fish, lv: t.lv, decor: t.decor }])); aq[zid] = { ...aq[zid], ...patch }; return { ...pd, aq, tank: Object.values(aq).flatMap((t) => t.fish) } }
+  const aqMove = (uid, on) => {
+    const f = F(), pd = PD(f), x = pd.fish[uid]; if (!x) return false
+    const zid = AQ.zoneOf(x.sp), t = AQ.tanksOf(pd)[zid], list = t.fish.filter((u) => u !== uid)
+    if (on && list.length >= t.cap) return false
+    pondSave(f, aqWith(pd, zid, { fish: on ? [...list, uid] : list })); sfx(on ? 'splash' : 'click'); return true
+  }
+  const aqUp = (zid) => {
+    const f = F(), pd = PD(f), t = AQ.tanksOf(pd)[zid]; if (!t || t.lv >= AQ.TANK_CAP.length - 1) return null
+    const cost = AQ.TANK_COST[t.lv + 1]; if (fiat < cost) return null
+    pay(-cost, 0, { icon: '🐠', text: `ขยายตู้ปลา ${t.name}` }, { farm: { ...f, pond: aqWith(pd, zid, { lv: t.lv + 1 }) } }); sfx('build'); return t.lv + 1
+  }
+  const aqDecor = (zid, list) => {
+    const f = F(), pd = PD(f), open = new Set(AQ.decorOpen(pd)); if (!HF.ZONE[zid]) return false
+    const decor = (list || []).filter((d) => open.has(d.k)).slice(0, AQ.DECOR_MAX).map((d) => ({ k: d.k, x: Math.round(Math.max(4, Math.min(96, +d.x || 50))) }))
+    pondSave(f, aqWith(pd, zid, { decor })); return true
+  }
+  const aqFeed = () => { const f = F(), pd = PD(f), day = todayBkk(); if (pd.fedDay === day || !AQ.inTank(pd).size) return null; pondSave(f, { ...pd, fedDay: day, feeds: (pd.feeds || 0) + 1 }); sfx('plop'); return (pd.feeds || 0) + 1 }
+  /** a giant beaten in the arcade fight (arcade/angler.js): a trophy and a size record, never fish, FIAT or tickets */
+  const pondGiant = (zid, r) => {
+    const f = F(), pd = PD(f), q = skill01(r?.q); if (!AQ.GIANTS[zid] || !AQ.giantOpen(pd, zid) || !r?.landed) return null
+    const kg = AQ.giantKg(zid, q), old = pd.giants?.[zid], best = !old || kg > old.kg
+    pondSave(f, { ...pd, giants: { ...(pd.giants || {}), [zid]: { at: old?.at || todayBkk(), n: (old?.n || 0) + 1, kg: Math.max(old?.kg || 0, kg), grade: best ? r.grade : old.grade } } }); sfx('levelup'); return { kg, first: !old, best }
+  }
+  // ---- flower crossing (aqua.js): two parents, two days, one new flower for the greenhouse; flowers are never sold ----
+  const herbCross = (a, b) => {
+    const f = F(), hb = HB(f), now = Date.now(); if (hb.cross || !AQ.parentLook(a) || !AQ.parentLook(b)) return null
+    const inv = { ...hb.inv }; for (const k of [a, b]) if (HF.HERB[k]) { if (!((inv[k] || 0) > 0)) return null; inv[k] -= 1; if (!inv[k]) delete inv[k] } else if (!hb.flowers?.[k]) return null
+    saveFarm({ ...f, herb: { ...hb, inv, cross: { a, b, at: now } } }); sfx('click'); return true
+  }
+  const herbCrossTake = () => {
+    const f = F(), hb = HB(f), x = hb.cross; if (!AQ.crossReady(x, Date.now())) return null
+    const k = AQ.crossOf(x.a, x.b, `cross:${x.at}`), old = hb.flowers?.[k], show = hb.show || []
+    saveFarm({ ...f, herb: { ...hb, cross: null, flowers: { ...(hb.flowers || {}), [k]: { at: old?.at || todayBkk(), n: (old?.n || 0) + 1 } }, show: !old && show.length < AQ.SHOW_MAX ? [...show, k] : show } }); sfx(old ? 'coin' : 'levelup'); return { k, first: !old }
+  }
+  const flowerShow = (k) => { const f = F(), hb = HB(f), s = hb.show || []; if (!hb.flowers?.[k]) return false; const show = s.includes(k) ? s.filter((x) => x !== k) : s.length < AQ.SHOW_MAX ? [...s, k] : s; saveFarm({ ...f, herb: { ...hb, show } }); sfx('click'); return true }
   /** cook camp supplies from fish points (and old credit): COOK_PTS points + COOK_FIAT FIAT → COOK_SUP supplies; extra points are lost */
   const pondCook = (uids = []) => {
     const f = F(), pd = PD(f), day = todayBkk(), ck = pd.cooked?.d === day ? pd.cooked.n : 0, cost = withNpc(HF.COOK_FIAT, 'fisher', rpg.town)
@@ -2011,10 +2049,10 @@ export function useRpg() {
     next.cooked = { d: day, n: ck + 1 }
     pay(-cost, 0, { icon: '🍲', text: `ทำเสบียงแคมป์จากปลา (+${HF.COOK_SUP})` }, { farm: { ...f, pond: next, camp: { ...(f.camp || {}), sup: sup + HF.COOK_SUP }, ...(!f.pond && f.fishing?.pts ? { fishing: { ...f.fishing, pts: 0 } } : {}) } }); sfx('coin'); return HF.COOK_SUP
   }
-  /** breeding: two self-caught fish of a breedable kind; the parents come back after hatching, the young grows in the nursery */
+  /** breeding: two fish of a breedable kind (caught or bred, their looks pass on, aqua.js); the parents come back after hatching, the young grows in the nursery */
   const pondBreed = (a, b) => {
     const f = F(), pd = PD(f), A = pd.fish[a], Bf = pd.fish[b], now = Date.now()
-    if (!A || !Bf || a === b || A.sp !== Bf.sp || A.src !== 'wild' || Bf.src !== 'wild' || !HF.BREED[A.sp] || pd.pen || pd.nursery) return null
+    if (!A || !Bf || a === b || A.sp !== Bf.sp || !HF.BREED[A.sp] || pd.pen || pd.nursery) return null
     const fee = HF.BREED[A.sp].fee; if (fiat < fee) return null
     const next = { ...takeFish(pd, [a, b]), pen: { sp: A.sp, at: now, parents: { [a]: A, [b]: Bf } }, nursery: { sp: A.sp, reserved: true } }
     pay(-fee, 0, { icon: '🐠', text: `ค่าดูแลคอกเพาะ${HF.FISH_SP[A.sp].name}` }, { farm: { ...f, pond: next } }); sfx('click'); return next.pen
@@ -2023,9 +2061,12 @@ export function useRpg() {
   const pondNursery = () => {
     const f = F(), pd = PD(f), now = Date.now(); let next = pd, out = null
     const ps = HF.penState(pd.pen, now)
-    if (ps?.hatched) { next = { ...next, fish: { ...next.fish, ...pd.pen.parents }, pen: null, nursery: { sp: pd.pen.sp, at: pd.pen.at } }; out = 'hatched' }
+    if (ps?.hatched) { next = { ...next, fish: { ...next.fish, ...pd.pen.parents }, pen: null, nursery: { sp: pd.pen.sp, at: pd.pen.at, m: AQ.childOf(...Object.values(pd.pen.parents), `pen:${pd.pen.at}`) } }; out = 'hatched' }
     const ns = next.nursery?.at ? HF.penState({ sp: next.nursery.sp, at: next.nursery.at }, now) : null
-    if (ns?.grown) { const uid = `b-${next.nursery.at}`; next = { ...next, fish: { ...next.fish, [uid]: { sp: next.nursery.sp, grade: 'good', day: todayBkk(), zone: null, src: 'bred' } }, nursery: null }; out = 'grown' }
+    if (ns?.grown) {
+      const uid = `b-${next.nursery.at}`, sp = next.nursery.sp, m = AQ.morphOf({ m: next.nursery.m }), wild = AQ.isWildLook(m), mk = AQ.morphKey(sp, m), om = next.morphs?.[mk]
+      next = { ...next, fish: { ...next.fish, [uid]: { sp, grade: 'good', day: todayBkk(), zone: null, src: 'bred', ...(wild ? {} : { m }) } }, bred: { ...(next.bred || {}), [sp]: (next.bred?.[sp] || 0) + 1 }, nursery: null, ...(wild ? {} : { morphs: { ...(next.morphs || {}), [mk]: { at: om?.at || todayBkk(), n: (om?.n || 0) + 1 } } }) }; out = 'grown'
+    }
     if (next !== pd) { pondSave(f, next); sfx('coin') }
     return out
   }
@@ -2670,7 +2711,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Rest, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, tourneyV3Rt, arcadeRecord, gardenV3Rush, merchV3Rush, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Rest, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, tourneyV3Rt, arcadeRecord, gardenV3Rush, merchV3Rush, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

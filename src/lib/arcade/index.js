@@ -7,5 +7,6 @@ import * as forge from './forge'
 import * as garden from './garden'
 import * as caravan from './caravan'
 import * as shop from './shop'
-export const GAMES = { siege, boss, duel, dungeon, forge, garden, caravan, shop }
+import * as angler from './angler'
+export const GAMES = { siege, boss, duel, dungeon, forge, garden, caravan, shop, angler }
 export const GAME_OF = { siege: 'siege', boss: 'boss', tourney: 'duel', trail: 'dungeon', craft: 'forge', garden: 'garden', board: 'caravan', merchant: 'shop' }

@@ -21,6 +21,10 @@ import * as FX from '../../lib/fx'
 import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
 import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import { HerbBook } from '../aqua/Book'
+import Greenhouse from '../aqua/Greenhouse'
+import { FlowerPic, HerbPic } from '../aqua/Pic'
+import { flowerKinds } from '../../lib/aqua'
 
 const STAGE_ICON = ['🫘', '🌱', '🌿', '🪴']
 const left = (ms) => { const h = Math.max(0, Math.ceil(ms / 3600000)); return h >= 24 ? `${Math.floor(h / 24)} วัน ${h % 24} ชม.` : `${h} ชม.` }
@@ -43,6 +47,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const P = plots[sel], H = P ? HF.HERB[P.herb] : null, legacy = P && P.v !== 3
   const L = P?.v === 3 ? GV.legalCare(P, now) : {}, ready = P && now >= (P.readyAt || (P.at + (H?.hours || 0) * 3600000))
   // the garden game (arcade/garden.js) tends every bed at once, once a day; the single cares below stay one tap
+  const [page, setPage] = useState(null) // the greenhouse and the herb book
   const [tend, setTend] = useState(false), rushed = hb.rush === todayBkk(), growing = plots.filter((p) => p?.v === 3 && now < p.readyAt).length
   const doCare = (k) => {
     if (!P || P.v !== 3) return
@@ -108,7 +113,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
       <div className="flex gap-1 overflow-x-auto pb-1">{['all', ...Object.keys(HF.HERB_EFFECT)].map((k) => <button key={k} type="button" onClick={() => setFilter(k)} className={`px-tab shrink-0 min-h-[40px] !text-[12px] ${filter === k ? 'on' : ''}`}>{k === 'all' ? 'ทั้งหมด' : HF.HERB_EFFECT[k].th}</button>)}</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">{seedList.map((h) => { const prf = GV.profileOf(h.id), tt = GV.HERB_TRAITS[h.id]; return (
         <button key={h.id} type="button" disabled={(rpg.wallet?.fiat ?? 0) < h.buy} onClick={() => doPlant(h.id)} data-testid={`seed-${h.id}`} className="text-left rounded-lg border-2 border-slate-300 bg-white p-1.5 min-h-[56px] disabled:opacity-50">
-          <div className="flex items-center gap-1"><b className="text-[13px] flex-1 truncate">{h.name}</b><span className="text-[12px] font-bold">{h.buy} FIAT</span></div>
+          <div className="flex items-center gap-1"><HerbPic id={h.id} size={30} /><b className="text-[13px] flex-1 truncate">{h.name}</b><span className="text-[12px] font-bold">{h.buy} FIAT</span></div>
           <div className="text-[11px] text-slate-700">{HF.RARITY_TH[h.rarity]} · โต {left(h.hours * 3600000)} · {prf.th} (น้ำ {prf.w} แสง {prf.l}) · {tt.map((t) => GV.TRAITS[t].th).join(', ')}</div>
           <div className="text-[11px] text-emerald-800">{HF.HERB_EFFECT[h.eff].text}</div>
         </button>) })}</div>
@@ -144,12 +149,11 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     : legacy && HF.plotState(P, now).ready ? <ActBtn primary size="lg" onClick={() => rpg.herbHarvest(`p${sel}`)} testid="garden-harvest-old">🧺 เก็บเกี่ยว</ActBtn>
     : pick && !L[pick] ? <ActBtn primary size="lg" onClick={() => doCare(pick)} kbd="Enter" testid="garden-confirm">{`ยืนยัน: ${GV.CARE[pick].th}`}</ActBtn> : null
   const book = (
-    <div className="space-y-2" data-testid="herb-book"><b>สมุดสมุนไพร {HF.harvestedKinds(hb)}/{HF.HERBS.length}</b>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{HF.HERBS.map((h) => { const fd = hb.found[h.id], m = prog.masteryByContent?.[h.id] || 0; return (
-        <div key={h.id} className={`rounded border-2 p-1.5 text-[12px] ${fd?.harvested ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}>
-          <b className="block truncate text-[13px]">{fd?.planted ? h.name : '???'}</b>{HF.RARITY_TH[h.rarity]} · {GV.profileOf(h.id).th}
-          {fd?.harvested ? <span className="block">เก็บ {fd.harvested} ครั้ง · ดีสุด {prog.best?.[h.id] ?? '-'} · ชำนาญ {['-', 'ทองแดง', 'เงิน', 'ทอง'][m >= 10 ? 3 : m >= 7 ? 2 : m >= 3 ? 1 : 0]}</span> : null}
-        </div>) })}</div></div>)
+    <div className="space-y-2" data-testid="herb-booktab">
+      <button type="button" className="px-btn ready w-full justify-center min-h-[56px] font-black" onClick={() => setPage('book')}><EmoText text="📖" size={22} /> เปิดสมุดสมุนไพร {HF.harvestedKinds(hb)}/50</button>
+      <b className="text-[13px]">ความชำนาญ</b>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{HF.HERBS.filter((h) => hb.found[h.id]?.harvested).map((h) => { const m = prog.masteryByContent?.[h.id] || 0; return (
+        <div key={h.id} className="rounded border-2 p-1.5 text-[12px] bg-white border-slate-400 flex items-center gap-1.5"><HerbPic id={h.id} size={34} /><span className="min-w-0"><b className="block truncate">{h.name}</b>ดีสุด {prog.best?.[h.id] ?? '-'} · {['ฝึกหัด', 'ทองแดง', 'เงิน', 'ทอง'][m >= 10 ? 3 : m >= 7 ? 2 : m >= 3 ? 1 : 0]}</span></div>) })}</div></div>)
   const tree = <UpgradeTree game="garden" prog={prog} week={wk} onUpgrade={(t) => rpg.actUpgradeTrack('garden', t)}
     preview={(t, rk) => <span className="text-[16px]">{t === 'plots' ? '🟫'.repeat(GV.plotCount({ plots: rk })) : t === 'irrigation' ? (rk >= 3 ? '🚿💧' : '🪣') : t === 'greenhouse' ? (rk >= 2 ? '🏠🌿' : '🌿') : t === 'pest' ? (rk >= 3 ? '🕸️' : '🐛') : t === 'fertilizer' ? '🧪'.repeat(1 + Math.floor(rk / 2)) : '🌱'.repeat(1 + Math.floor(rk / 2))}</span>} />
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>เลือกแปลง แล้วเลือกเมล็ด (ราคาและเวลาโตเท่าเดิม)</li><li>ทุกวันดูแลได้แปลงละ 2 ครั้ง: รดน้ำ ระบายน้ำ บังแดด เปิดแดด ใส่ปุ๋ย กำจัดแมลง ปุ่มบอกคะแนนก่อน→หลัง</li><li>ทุกวันอากาศเปลี่ยนน้ำและแสง ปุ๋ยลดลง 1 แมลงอาจมา คะแนนของแต่ละวันถูกนับตอนข้ามวัน</li><li>คุณภาพ = ค่าเฉลี่ยคะแนน: ยอดเยี่ยมขึ้นไปได้ 3 ชิ้น ต่ำกว่าได้ 2 ชิ้น ต้นไม้ไม่ตาย ไม่เข้ามาก็ไม่เสียต้น</li><li>แปลง 4–6 (อัปเกรด) เป็นแปลงอนุบาล ฝึกความชำนาญอย่างเดียว</li></ol></div>
@@ -157,8 +161,8 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     <ActivityShell id="garden" title={title} status={`${wx.icon} ${wx.th}`} onClose={onClose} bg="stage_garden" hud={hud} keys={keys}
       onCancel={() => { if (pick) { setPick(null); return true } if (seeds) { setSeeds(false); return true } return false }}
       shortcuts={[['1–6', 'เลือกแปลง'], ['W D S L F P', 'เลือกการดูแล'], ['Enter', 'ยืนยัน'], ['H', 'เก็บเกี่ยว'], ['G', 'เลือกเมล็ด']]}
-      scene={scene} panel={seeds ? panel : <div className="space-y-2">{growing > 0 && !rushed ? <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setTend(true)} data-testid="garden-rush">🌱 ออกไปดูแลสวน (เล่นวันละครั้ง)</button> : rushed ? <div className="px-inner p-1.5 text-[12px]" data-testid="garden-rushed">✅ วันนี้ออกไปดูแลสวนแล้ว</div> : null}<PracticeBtn rpg={rpg} game="garden" label="ซ้อมทำสวน" />{panel}</div>} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={tend ? <ArcadePlay rpg={rpg} game="garden" seed={`garden:${todayBkk()}`} opt={{ hard: Math.min(2, growing >> 1) }} gain={`เกรด A = คุณภาพทุกต้นที่ปลูกอยู่ +2 · B = +1 (ต้นละไม่เกิน +${GV.HAND_MAX})`} onDone={(r) => { setTend(false); if (r) { const o = rpg.gardenV3Rush(r.q); if (o?.add && o.n) actFx('perfect', { text: `คุณภาพ +${o.add} ทั้งสวน` }) } }} /> : res && <ResultSheet outcome="win" title={`เก็บเกี่ยว ${HF.HERB[res.id]?.name}`} why={[`🌿 คุณภาพ ${res.quality.band[2]} (${res.quality.score})`, `📅 เฉลี่ยจากการดูแล ${res.quality.mean}${res.quality.bonus ? ` + โบนัสความรู้/ความชำนาญ ${res.quality.bonus}` : ''}`, ...(res.first ? ['📖 ชนิดใหม่ในสมุดสมุนไพร!'] : []), ...(res.perfectNew ? ['🌟 ติดตราภาพสีทองในสมุด (คุณภาพ 90+ ครั้งแรก)'] : [])]}
+      scene={scene} panel={seeds ? panel : <div className="space-y-2">{growing > 0 && !rushed ? <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setTend(true)} data-testid="garden-rush">🌱 ออกไปดูแลสวน (เล่นวันละครั้ง)</button> : rushed ? <div className="px-inner p-1.5 text-[12px]" data-testid="garden-rushed">✅ วันนี้ออกไปดูแลสวนแล้ว</div> : null}<div className="grid grid-cols-2 gap-1.5"><button type="button" className={`px-btn justify-center min-h-[52px] font-bold ${hb.cross && now >= hb.cross.at + 172800000 ? 'ready' : ''}`} onClick={() => setPage('green')} data-testid="garden-green"><FlowerPic k="pink|double" size={34} /> เรือนกระจก {flowerKinds(hb) || ''}</button><button type="button" className="px-btn justify-center min-h-[52px] font-bold" onClick={() => setPage('book')} data-testid="garden-openbook"><EmoText text="📖" size={22} /> สมุด {HF.harvestedKinds(hb)}/50</button></div><PracticeBtn rpg={rpg} game="garden" label="ซ้อมทำสวน" />{panel}</div>} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
+      overlay={page === 'green' ? <Greenhouse rpg={rpg} onClose={() => setPage(null)} /> : page === 'book' ? <HerbBook hb={hb} onClose={() => setPage(null)} /> : tend ? <ArcadePlay rpg={rpg} game="garden" seed={`garden:${todayBkk()}`} opt={{ hard: Math.min(2, growing >> 1) }} gain={`เกรด A = คุณภาพทุกต้นที่ปลูกอยู่ +2 · B = +1 (ต้นละไม่เกิน +${GV.HAND_MAX})`} onDone={(r) => { setTend(false); if (r) { const o = rpg.gardenV3Rush(r.q); if (o?.add && o.n) actFx('perfect', { text: `คุณภาพ +${o.add} ทั้งสวน` }) } }} /> : res && <ResultSheet outcome="win" title={`เก็บเกี่ยว ${HF.HERB[res.id]?.name}`} why={[`🌿 คุณภาพ ${res.quality.band[2]} (${res.quality.score})`, `📅 เฉลี่ยจากการดูแล ${res.quality.mean}${res.quality.bonus ? ` + โบนัสความรู้/ความชำนาญ ${res.quality.bonus}` : ''}`, ...(res.first ? ['📖 ชนิดใหม่ในสมุดสมุนไพร!'] : []), ...(res.perfectNew ? ['🌟 ติดตราภาพสีทองในสมุด (คุณภาพ 90+ ครั้งแรก)'] : [])]}
         reward={res.nursery ? [practiceChip('ฝึกปลูก (แปลงอนุบาล): ไม่มีผลผลิต ไม่มี EXP/ตรา และไม่ลงสมุด')] : [`🧺 ${HF.HERB[res.id]?.name} ×${res.yield} เข้ากระเป๋าสมุนไพร`]}
         progress={res.nursery ? undefined : { xp: res.xp, tk: res.tk, over: res.over, levelUp: res.levelUp }} actions={[{ label: '🌱 ปลูกซ้ำ', onClick: () => { rpg.gardenV3Plant(res.i, res.id); setRes(null) }, testid: 'garden-replant' }, { label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'garden-ok' }]} />} />)
 }

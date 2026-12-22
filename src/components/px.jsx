@@ -180,6 +180,7 @@ export const EMOJI_PX = {
   '📉': 'TrendingDown', '💳': 'CreditCard', '🔔': 'Bell', '🍀': 'Sprout', '🧪': 'rl_flask', '🎒': 'Backpack', '👕': 'Shirt', '⚡': 'Zap', '🐾': 'PawPrint', '🏃': 'hb_exercise', '🌌': 'Moon', '🌸': 'dc_flowers', '🌥': 'Cloud', '🏖': 'Sun', '➕': 'Plus', '🎃': 'Gift', '🌙': 'em_night', '🌅': 'em_dawn', '🌇': 'em_dusk', '🌕': 'em_fullmoon', '👋': 'Smile', '✅': 'Check', '🥇': 'Award', '🥈': 'Award', '🥉': 'Award', '⛽': 'Fuel', '🛢': 'Droplet', '🛌': 'hb_sleep', '🧾': 'Receipt', '🦸': 'cr_hero', '🍜': 'Utensils',
   // V2 icon chips (16 Dec 2026)
   '⚠': 'AlertTriangle', '🔊': 'Volume2', '📅': 'CalendarDays', '🗓': 'CalendarClock', '🔁': 'Repeat', '↩': 'Undo2', '🏁': 'Flag', '😊': 'Smile', '👥': 'Users', '🕒': 'History',
+  '🎮': 'Gamepad2',
   // Crystal Duel board marks
   '💧': 'Droplet', '❤': 'HeartPulse', '❄': 'em_snow', '⚰': 'Ghost', '✋': 'em_card', '🏞': 'em_meadow', '🎴': 'Coins', '🃏': 'em_card', '📦': 'em_cardpack', '🔨': 'Hammer', '📱': 'Smartphone',
 }

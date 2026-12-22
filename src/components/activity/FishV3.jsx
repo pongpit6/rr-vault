@@ -22,6 +22,13 @@ import { useHold } from './input'
 import { useMotionPref, dur } from './motion'
 import { sfx } from '../../lib/sfx'
 import { burst, fly, floatText, shake, flashEl, motionOn } from '../../lib/juice'
+import Aquarium, { pondOf } from '../aqua/Aquarium'
+import { FishBook } from '../aqua/Book'
+import { FishPic } from '../aqua/Pic'
+import { fishUrl } from '../aqua/art'
+import { giantLook } from '../aqua/giantLook'
+import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import * as AQ from '../../lib/aqua'
 
 const ROD_C = { basic: '#7c4a1e', reinforced: '#2563eb', advanced: '#7c3aed', master: '#f59e0b' }
 const nextMidnightBkk = () => { const b = new Date(Date.now() + 7 * 3600e3); b.setUTCHours(24, 0, 0, 0); return b.getTime() - 7 * 3600e3 }
@@ -35,19 +42,25 @@ function useBox() {
   useEffect(() => { const el = ref.current?.parentElement; if (!el) return; const ro = new ResizeObserver(() => setB({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => ro.disconnect() }, [])
   return [ref, b]
 }
-function PondScene({ phase, r, held, tr, pref }) {
+const act2sp = { current: 'f_danio_rerio' } // the fish on the line, for the leap picture
+/** big shadows gliding under the water; tap the water to choose where to cast (nearer the marked shadow = a quicker bite) */
+const SHADOWS = [[52, 84, 9, 0, 1], [40, 90, 13, -4, 0.6], [62, 80, 16, -9, 0.75]]
+function PondScene({ phase, r, held, tr, pref, aim, onAim, act, rar }) {
   const [ref, { w, h }] = useBox()
   const sc = Math.max(w / 960, h / 540) || 1, ox = (w - 960 * sc) / 2, oy = h - 540 * sc
   const X = (x) => ox + x * sc, Y = (y) => oy + y * sc
   const tier = visualTier(tr.rod || 0), lineW = 1.5 + Math.min(2, Math.floor((tr.line || 0) / 2)), floatGlow = (tr.float || 0) >= 3
   const tension = r?.T ?? 50, bob = phase === 'wait' ? 'act-bob' : phase === 'bite' ? 'act-bite' : ''
   const tip = { x: X(352), y: Y(150 - (held ? 12 : 0)) }, base = { x: X(300), y: Y(250) }
-  const bob0 = { x: X(600), y: Y(390) }
-  const fishX = phase === 'reel' ? X(600 + (tension - 50) * 3) : X(640), fishY = Y(410)
+  const bob0 = aim ? { x: Math.min(w - 20, Math.max(X(430), aim.x * w)), y: Math.min(h - 18, Math.max(Y(345), aim.y * h)) } : { x: X(600), y: Y(390) }
+  const jump = act === 'jump'
+  const fishX = phase === 'reel' ? bob0.x + (tension - 50) * 3 * sc + 24 * sc : bob0.x + 40 * sc, fishY = Math.min(h - 10, bob0.y + 20 * sc)
   const bobP = phase === 'reel' ? { x: fishX - 24 * sc, y: fishY - 14 * sc } : bob0
   const sag = phase === 'reel' ? (tension > 70 ? 10 : tension < 30 ? 90 : 45) : 70
   return (
-    <div ref={ref} className="absolute inset-0" aria-hidden>
+    <div ref={ref} className="absolute inset-0" aria-hidden onPointerDown={(e) => { if (phase !== 'idle' || !onAim) return; const b = e.currentTarget.getBoundingClientRect(), y = (e.clientY - b.top) / b.height, x = (e.clientX - b.left) / b.width; if (y * h > Y(335) && x * w > X(420)) onAim({ x, y }) }}>
+      {(phase === 'idle' || phase === 'cast' || phase === 'wait') && SHADOWS.map(([a, b, d, dl, k], i) => <i key={i} className={`fish-swim ${pref.reduced ? 'still' : ''}`} data-swim={i} style={{ left: `${a}%`, top: `${b - (i % 2) * 6}%`, width: 150 * sc * k * (i ? 0.75 : { common: 0.6, uncommon: 0.8, rare: 1.05, epic: 1.35 }[rar] || 0.8), height: 44 * sc * k, animationDuration: `${d}s`, animationDelay: `${dl}s` }} />)}
+      {phase === 'idle' && <span className="fish-aim" style={{ left: bob0.x, top: bob0.y }} data-testid="fish-aim" />}
       <div className="absolute" style={{ left: X(120), top: Y(150) }}><Actor who="npc_fisher" size={108 * sc} /></div>
       <div className="absolute" style={{ left: X(230), top: Y(128) }} data-hero><Actor who="hero" size={132 * sc} act={phase === 'cast' ? 'atk' : 'idle'} /></div>
       <svg className="absolute inset-0 pointer-events-none" width={w} height={h}>
@@ -60,6 +73,7 @@ function PondScene({ phase, r, held, tr, pref }) {
         {phase === 'wait' && !pref.reduced && <span className="absolute left-1/2 top-3 -translate-x-1/2 w-10 h-2 rounded-[50%] border-2 border-white/70 act-ripple" />}
       </div>}
       {(phase === 'bite' || phase === 'reel') && <div data-fishshadow className="absolute rounded-[50%] bg-slate-900/45 transition-[left] duration-200" style={{ left: fishX, top: fishY, width: 120 * sc, height: 36 * sc, transform: 'translate(-50%,-50%)' }} />}
+      {phase === 'reel' && jump && !pref.reduced && <img src={fishUrl(act2sp.current)} alt="" className="fish-leap" style={{ left: fishX, top: fishY, width: 130 * sc }} />}
       {phase === 'bite' && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[22px] font-black text-amber-200 fx-pop" style={{ textShadow: '2px 2px 0 #000' }}>กัดเบ็ด!</div>}
       {(tr.clutch || 0) >= 5 && <span className="absolute right-1 bottom-1 text-[11px] font-bold bg-black/60 text-amber-200 rounded px-1">🛡️ เบรกรอก</span>}
     </div>)
@@ -87,6 +101,7 @@ const WATER = ['#e0f2fe', '#7dd3fc', '#38bdf8', '#fff']
 const splashAt = (sel, n = 14, spread = 60) => { const el = q(sel); if (!el) return false; burst(el, { n, colors: WATER, spread, size: 6, up: 1.1, ms: 700 }); return true }
 
 export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
+  const [page, setPage] = useState(null), [giant, setGiant] = useState(null) // the aquarium, the book, a giant fight
   const f = rpg.farm || {}, pd = { fish: {}, dex: {}, pity: {}, zone: 'z0', ...(f.pond || {}) }
   const day = todayBkk(), dd = pd.day?.d === day ? pd.day : { n: 0 }, left = HF.POND_CASTS - dd.n
   const prog = progOf(f.act || {}, 'fish'), tr = prog.tracks || {}, wk = f.act?.week?.fish?.wk === weekKey() ? f.act.week.fish : { xp: 0, tk: 0 }
@@ -111,7 +126,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const [ins, setIns] = useState(c?.inputs || []), [hookMs, setHookMs] = useState(0), [toggleOn, setToggleOn] = useState(false)
   const [result, setResult] = useState(null), [pausedWhy, setPausedWhy] = useState(c ? 'resume' : null)
   const [pref] = useMotionPref()
-  const [goTab, setGoTab] = useState(null)
+  const [goTab, setGoTab] = useState(null), [aim, setAim] = useState(null)
   const insRef = useRef(ins); insRef.current = ins
   const hookRef = useRef(c?.hook || null); if (c?.hook) hookRef.current = c.hook
   const encRef = useRef(enc); if (enc) encRef.current = enc
@@ -146,7 +161,11 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     const e = api.start(bait, mode); if (!e) return
     setIns([]); setPhase('cast'); setPausedWhy(null); sfx('cast')
     setTimeout(() => { setPhase('wait'); sfx('splash'); requestAnimationFrame(() => splashAt('[data-bobber]', 12, 45)) }, Math.max(dur('cast', pref), 60))
-    setTimeout(() => beginBite(), Math.max(dur('cast', pref), 60) + e.biteMs)
+    // casting near the big shadow brings it sooner (only the waiting time; the fish of this cast is fixed)
+    const sw = q('[data-swim="0"]')?.getBoundingClientRect(), ap = q('[data-testid=fish-aim]')?.getBoundingClientRect(), sc = q('[data-testid=act-scene]')?.getBoundingClientRect()
+    const near = sw && ap && sc ? Math.max(0, 1 - Math.hypot(sw.left + sw.width / 2 - ap.left - ap.width / 2, sw.top + sw.height / 2 - ap.top - ap.height / 2) / (sc.width * 0.3)) : 0
+    if (near > 0.6) setTimeout(() => floatText(q('[data-bobber]'), 'ใกล้เงาพอดี!', { color: '#86efac', size: 18 }), Math.max(dur('cast', pref), 60) + 80)
+    setTimeout(() => beginBite(), Math.max(dur('cast', pref), 60) + e.biteMs * (1 - 0.55 * near))
   }
   const beginBite = () => {
     const at = api.bite(); setPhase('bite'); runHook(at || Date.now())
@@ -241,8 +260,17 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
         {mode !== 'assist' && <div className="absolute inset-y-0 w-2 bg-slate-900" style={{ left: `calc(${FV.hookPos(enc, hookMs) * 100}% - 4px)` }} />}
       </div>
     </div>)
+  const lastPull = phase === 'reel' && r?.log?.length ? r.log.at(-1).pull : 0, fishAct = lastPull <= -4 ? 'jump' : lastPull >= 5 ? 'run' : null
+  if (enc) act2sp.current = enc.sp
+  const zGiant = AQ.GIANTS[pd.zone], gOpen = AQ.giantOpen(pd, pd.zone), tanks = AQ.inTank(pd).size
   const panel = (
     <div className="space-y-2 text-[14px]">
+      {phase === 'idle' && <div className="grid grid-cols-2 gap-1.5">
+        <button type="button" className="px-btn justify-center min-h-[52px] font-bold" onClick={() => setPage('aqua')} data-testid="fish-aqua"><FishPic sp="f_carassius_auratus" size={34} /> อควาเรียม {tanks || ''}</button>
+        <button type="button" className="px-btn justify-center min-h-[52px] font-bold" onClick={() => setPage('book')} data-testid="fish-openbook"><EmoText text="📖" size={22} /> สมุดปลา {HF.kindsFound(pd)}/50</button>
+        <button type="button" className={`px-btn col-span-2 justify-center min-h-[52px] font-bold ${gOpen && !pd.giants?.[pd.zone] ? 'ready' : ''}`} disabled={!gOpen} onClick={() => setGiant(pd.zone)} data-testid="fish-giant"><FishPic sp={zGiant.sp} size={44} dim={!pd.giants?.[pd.zone]} /> {gOpen ? `ศึกปลายักษ์: ${zGiant.th}` : `ปลายักษ์ · พบปลาในน้ำนี้ ${AQ.fishPage(pd, pd.zone)}/${AQ.GIANT_NEED} ชนิด`}</button>
+        <div className="col-span-2"><PracticeBtn rpg={rpg} game="angler" opt={{ hard: 1 }} look={giantLook(pd.zone)} label="ซ้อมสู้ปลาใหญ่" /></div></div>}
+      {phase === 'reel' && fishAct && <div className={`fish-cue ${fishAct}`} data-testid="fish-cue">{fishAct === 'jump' ? 'กระโดด! ดึงไว้' : 'พุ่งแรง! ผ่อนสาย'}</div>}
       {phase === 'idle' && <>
         <div className="flex gap-1 overflow-x-auto pb-1" data-testid="fish-zones">{HF.ZONES.map((z) => { const open = HF.zoneOpen(pd, z.id); return <button key={z.id} type="button" disabled={!open} onClick={() => rpg.pondZone(z.id)} className={`px-tab shrink-0 min-h-[44px] !text-[13px] ${pd.zone === z.id ? 'on' : ''}`} title={open ? z.name : `ต้องพบปลา ${z.need} ชนิด`}>{open ? z.name : `🔒 ${z.need} ชนิด`}</button> })}</div>
         <div><b className="text-[13px]">เหยื่อ (ฟรี ไม่ต้องซื้อ)</b><div className="grid grid-cols-3 gap-1 mt-1" role="radiogroup">{Object.entries(FV.BAIT).map(([k, b]) => <button key={k} type="button" role="radio" aria-checked={bait === k} onClick={() => setBait(k)} data-testid={`bait-${k}`} className={`rounded-lg border-2 p-1.5 text-left min-h-[64px] ${bait === k ? 'border-amber-500 bg-amber-100' : 'border-slate-300 bg-white'}`}><b className="text-[13px] block">{b.th}</b><span className="text-[11px] leading-tight block text-slate-700">{b.what}</span></button>)}</div></div>
@@ -273,16 +301,10 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     : phase === 'paused' ? <div className="grid grid-cols-2 gap-2"><ActBtn primary size="lg" onClick={resume} kbd="Enter" testid="fish-resume">เล่นต่อ</ActBtn><ActBtn size="lg" onClick={quit} testid="fish-quit">ยอมแพ้เบ็ดนี้</ActBtn></div>
     : null
   const book = (
-    <div className="space-y-2" data-testid="fish-book">
-      <b className="text-[14px]">สมุดปลา {Object.keys(pd.dex).length}/{HF.FISHES.length} · กล่องปลา {Object.keys(pd.fish).length} ตัว</b>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{HF.FISHES.map((x) => { const d = pd.dex[x.id], b = FV.FISH_BEHAVIOR[x.id]; return (
-        <div key={x.id} className={`rounded border-2 p-1.5 text-[12px] ${d ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-400'}`}>
-          <b className="block truncate text-[13px]">{d ? x.name : '???'}</b>{RAR_TH[x.rarity]} · {d ? `${FV.BEHAVIOR[b].icon} ${FV.BEHAVIOR[b].th}` : 'ยังไม่พบ'}
-          {d && <span className="block">จับได้ {d.n} · {d.maxG ? `ใหญ่สุด ${d.maxG.toLocaleString()} ก.` : 'ยังไม่มีบันทึกน้ำหนัก'}</span>}
-          <button type="button" className={`mt-0.5 px-tab min-h-[30px] !text-[11px] ${pd.pin === x.id ? 'on' : ''}`} onClick={() => rpg.setFarm?.({ pond: { ...pd, pin: pd.pin === x.id ? null : x.id } })} data-testid={`fish-pin-${x.id}`}>{pd.pin === x.id ? '📌 ปักแล้ว' : '📌 ปักเป้า'}</button>
-        </div>) })}</div>
-      <div className="flex flex-wrap gap-1 text-[12px]" data-testid="fish-frames">{HF.ZONES.map((z) => { const all = z.fish.every((id) => pd.dex[id]); return <span key={z.id} className={`px-1.5 py-0.5 border-2 ${all ? 'border-amber-500 bg-amber-100 font-bold' : 'border-slate-300 text-slate-400'}`}>{all ? '🖼️ ' : ''}{z.name} {z.fish.filter((id) => pd.dex[id]).length}/{z.fish.length}</span> })}</div>
-      <Help label="ทำอะไรกับปลาได้บ้าง">ขาย ทำเสบียง ปล่อย และเพาะพันธุ์ ทำได้ที่กล่องปลาเหมือนเดิม (กติกาเดิม)</Help>
+    <div className="space-y-2" data-testid="fish-booktab">
+      <button type="button" className="px-btn ready w-full justify-center min-h-[56px] font-black" onClick={() => setPage('book')} data-testid="fish-openbook2"><EmoText text="📖" size={22} /> เปิดสมุดปลา {HF.kindsFound(pd)}/50</button>
+      <button type="button" className="px-btn w-full justify-center min-h-[52px] font-bold" onClick={() => setPage('aqua')}><FishPic sp="f_carassius_auratus" size={34} /> อควาเรียม · กล่องปลา {Object.keys(pd.fish).length} ตัว</button>
+      <div className="grid grid-cols-2 gap-1 text-[12px]" data-testid="fish-frames">{HF.ZONES.map((z) => <span key={z.id} className="px-inner px-2 py-1">{z.name} <b className="num">{AQ.fishPage(pd, z.id)}/10</b></span>)}</div>
     </div>)
   const tree = <UpgradeTree game="fish" prog={prog} week={wk} activeRun={!!c} onUpgrade={(t) => rpg.actUpgradeTrack('fish', t)}
     preview={(t, rk) => t === 'rod' ? <div className="h-4 rounded" style={{ background: ROD_C[visualTier(rk)] }} title="สีคันเบ็ด" /> : t === 'line' ? <div className="bg-slate-800" style={{ height: 1 + Math.min(2, Math.floor(rk / 2)) }} /> : t === 'float' ? <div className="w-4 h-5 rounded-full border-2 border-slate-900 mx-auto" style={{ background: 'linear-gradient(180deg,#ef4444 50%,#fff 50%)', boxShadow: rk >= 3 ? '0 0 8px 3px rgba(250,204,21,.9)' : 'none' }} /> : null} />
@@ -292,10 +314,10 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     <ActivityShell goTab={goTab} id="fish" title={title} status={`วันนี้เหลือ ${left} เบ็ด`} onClose={() => { if (timing) pause('exit'); onClose?.() }} bg="stage_fish" bgFilter={ZONE_TINT[zi] === 'none' ? undefined : ZONE_TINT[zi]}
       hud={hud} timing={timing} onPause={pause} keys={keys}
       shortcuts={[['Enter', 'เหวี่ยงเบ็ด / เล่นต่อ'], ['Space', 'ตวัด · กดค้างดึง (โหมดกดค้าง) · สลับ (โหมดแตะ)'], ['1–3', 'ปุ่มโหมดช่วยเหลือ']]}
-      scene={<PondScene phase={phase === 'ready' || phase === 'paused' ? (c?.hook ? 'reel' : c ? 'wait' : 'idle') : phase} r={r} held={heldNow} tr={tr} pref={pref} />}
+      scene={<PondScene phase={phase === 'ready' || phase === 'paused' ? (c?.hook ? 'reel' : c ? 'wait' : 'idle') : phase} r={r} held={heldNow} tr={tr} pref={pref} aim={aim} onAim={(p) => { setAim(p); sfx('tap') }} act={fishAct} rar={enc?.rarity} />}
       panel={panel} primary={primary}
       tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
+      overlay={giant ? <ArcadePlay rpg={rpg} game="angler" seed={`giant:${giant}:${Date.now() % 1e5 | 0}`} opt={{ hard: AQ.GIANTS[giant].hard }} look={giantLook(giant)} gain="ชนะ = ถ้วยและสถิติขนาดในสมุด ไม่มีรางวัลเงิน" skipText="กลับ" quitText="กลับ" onDone={(res) => { const z = giant; setGiant(null); const g = res && rpg.pondGiant(z, res); if (g) { floatText({ x: innerWidth / 2, y: innerHeight * 0.4 }, `${AQ.GIANTS[z].th} ${g.kg} กก.${g.best ? ' สถิติใหม่!' : ''}`, { size: 24, crit: true }); setPage('book') } }} /> : page === 'aqua' ? <Aquarium rpg={rpg} onClose={() => setPage(null)} /> : page === 'book' ? <FishBook rpg={rpg} pd={pondOf(rpg)} onClose={() => setPage(null)} onGiant={(z) => { setPage(null); setGiant(z) }} /> : result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
         why={result.caught ? [`🐟 ${sp?.name} · ${RAR_TH[sp?.rarity] || ''} · ${result.grade === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'}`, `⚖️ น้ำหนัก ${result.weightG.toLocaleString()} กรัม${result.record ? ' · สถิติใหม่ของชนิดนี้!' : ''}`, `🎯 ตวัด${result.hook === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'} · อยู่ในช่วงปลอดภัย ${result.ratio}%`, ...(result.isNew ? ['📖 ชนิดใหม่ในสมุดปลา!'] : [])] : [`❌ ${FV.WHY_TH[result.why] || 'พลาด'}`, result.why === 'snap' ? '💡 ผ่อนเมื่อเข็มเข้าใกล้สีแดงขวา' : result.why === 'slack' ? '💡 ดึงเมื่อเข็มลงไปทางซ้ายมาก' : result.why === 'hook' ? '💡 กดตอนเข็มอยู่ในโซนเขียว' : '']}
         reward={result.practice ? [practiceChip('โหมดฝึก: ไม่ได้ปลา ไม่มี EXP/ตรา ไม่ลงสมุด และไม่ใช้เบ็ด')] : result.caught ? [{ e: '🐟', v: '+1', tip: 'ปลาเข้ากล่องปลาแล้ว (ขาย/ทำเสบียง/ปล่อย ได้ตามเดิม)', tone: 'gain' }] : []}
         progress={result.practice ? undefined : { xp: result.xp, tk: result.tk, over: result.over, levelUp: result.levelUp }}

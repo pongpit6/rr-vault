@@ -115,7 +115,15 @@ export const COOK_PTS = 3, COOK_FIAT = 20, COOK_SUP = 2, COOK_DAY = 2
 export const PITY_KINDS = 7, PITY_DRY = 20 // after 7 kinds caught here and 20 casts here with nothing new: the next cast is a missing kind
 export const TANK = 4
 /** breeding: two self-caught fish of the same kind (care fee, days to hatch + days to grow, juveniles) */
-export const BREED = { f_trichopodus_trichopterus: { fee: 4, hatch: 4, grow: 2 }, f_betta_splendens: { fee: 12, hatch: 7, grow: 2 } }
+export const BREED = {
+  f_trichopodus_trichopterus: { fee: 4, hatch: 4, grow: 2 }, f_betta_splendens: { fee: 12, hatch: 7, grow: 2 },
+  // 22 Dec 2026: more kinds people really keep in tanks (all five waters)
+  f_rasbora_borapetensis: { fee: 3, hatch: 2, grow: 1 }, f_trichopodus_pectoralis: { fee: 5, hatch: 3, grow: 2 }, f_trichopsis_vittata: { fee: 5, hatch: 3, grow: 2 },
+  f_danio_rerio: { fee: 3, hatch: 2, grow: 1 }, f_devario_malabaricus: { fee: 5, hatch: 3, grow: 1 }, f_epalzeorhynchos_bicolor: { fee: 12, hatch: 5, grow: 3 }, f_botia_dario: { fee: 6, hatch: 4, grow: 2 },
+  f_paracheirodon_axelrodi: { fee: 3, hatch: 2, grow: 1 }, f_paracheirodon_innesi: { fee: 3, hatch: 2, grow: 1 }, f_hyphessobrycon_eques: { fee: 5, hatch: 3, grow: 1 }, f_pterophyllum_scalare: { fee: 6, hatch: 3, grow: 2 }, f_symphysodon_discus: { fee: 9, hatch: 4, grow: 3 }, f_astronotus_ocellatus: { fee: 6, hatch: 4, grow: 2 },
+  f_oreochromis_niloticus: { fee: 3, hatch: 2, grow: 1 }, f_neolamprologus_brichardi: { fee: 5, hatch: 3, grow: 2 }, f_chindongo_demasoni: { fee: 6, hatch: 3, grow: 2 }, f_labidochromis_caeruleus: { fee: 5, hatch: 3, grow: 2 }, f_cyphotilapia_frontosa: { fee: 9, hatch: 4, grow: 3 },
+  f_cyprinus_carpio: { fee: 3, hatch: 3, grow: 1 }, f_carassius_auratus: { fee: 3, hatch: 2, grow: 1 }, f_tinca_tinca: { fee: 5, hatch: 3, grow: 2 }, f_lepomis_macrochirus: { fee: 3, hatch: 2, grow: 1 },
+}
 export const fishPts = (fish) => { const p = FISH_PTS[FISH_SP[fish.sp].rarity]; return fish.grade === 'perfect' ? p : Math.max(1, p - 1) }
 
 export const kindsFound = (pond) => Object.keys(pond?.dex || {}).length
