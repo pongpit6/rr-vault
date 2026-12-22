@@ -15,6 +15,7 @@ import { useMq } from '../lib/useMq'
 import Fold from '../components/Fold'
 import { HabitsToday } from '../components/HabitKit'
 import WeekReviewCard from '../components/WeekReview'
+import DailyMoney from '../components/DailyMoney'
 import { reviewDay } from '../lib/weekReview'
 import { useSubs } from './Subscriptions'
 import { upcoming } from '../lib/subs'
@@ -224,6 +225,8 @@ export default function Home({ onAdd, onEdit, go }) {
               <button onClick={() => go('money', 'plan')} className="rounded-2xl bg-white/15 px-3 py-2 text-left"><div className="text-white/70">มูลค่าสุทธิ</div><span className="font-semibold text-sm num">{privacy ? '••••' : pmoney(net, { decimals: false })}</span></button>
             </div>
           </section>
+
+          <DailyMoney subs={subs} />
 
           {/* phone: what needs you today comes straight after the balance (it used to sit two screens down) */}
           {!wide && todoCard}
