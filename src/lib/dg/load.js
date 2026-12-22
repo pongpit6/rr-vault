@@ -17,6 +17,14 @@ async function rpc(fn, args) {
   return data
 }
 
+/** every row of a list that can be long: the server answers at most 1,000 rows a call, so ask again from where it stopped */
+export async function allRows(page) {
+  const out = []
+  for (let i = 0; i < 100; i++) { const rows = await page(out.length, out.length + 999); if (!rows?.length) break; out.push(...rows) }
+  return out
+}
+const rpcAll = (fn) => allRows(async (a, b) => { const { data, error } = await supabase.rpc(fn).range(a, b); if (error) throw Object.assign(new Error(error.message), { code: error.code }); return data })
+
 /** true only for the owner's signed-in account (false when signed out, offline or anyone else) */
 export async function isOwner() {
   try { const { data } = await supabase.auth.getSession(); if (!data?.session) return false; return !!(await rpc('dg_is_owner')) } catch { return false }
@@ -38,7 +46,7 @@ export async function loadPacks(onStep = () => {}, names) {
 
 /** { sha256: base64 GIF } for every image in the register; only missing ones are downloaded */
 export async function loadImages(onStep = () => {}) {
-  const index = await rpc('dg_sprite_index'), shas = [...new Set(index.map((x) => x.sha256))]
+  const index = await rpcAll('dg_sprite_index'), shas = [...new Set(index.map((x) => x.sha256))]
   const keys = shas.map((s) => `img:${s}`), cached = await getMany(keys, files), out = {}, need = []
   shas.forEach((s, i) => { if (typeof cached[i] === 'string') out[s] = cached[i]; else need.push(s) })
   onStep(shas.length - need.length, shas.length, 'ภาพ')

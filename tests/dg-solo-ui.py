@@ -18,7 +18,7 @@ with sync_playwright() as p:
         while pg.locator(T('dg-story-ok')).count(): pg.locator(T('dg-story-ok')).click(); pg.wait_for_timeout(300)
     pos = lambda: pg.evaluate("()=>{const e=document.querySelector('[data-testid=dg-hero]');const w=document.querySelector('[data-testid=dg-walk]');if(!e)return -1;return new DOMMatrix(getComputedStyle(e).transform).m41/(w.clientHeight/420)}")
     pg.locator(T('dg-go')).click(); pg.wait_for_timeout(400); ok(pg.locator(T('dg-story')).count() == 1, 'the prologue plays for a lone traveller'); story(); story()
-    pg.wait_for_timeout(400); ok(pg.locator(T('dg-walk')).count() == 1, 'walking'); pg.screenshot(path=f'/tmp/lc/dgs_walk_{W}.png')
+    pg.wait_for_timeout(400); ok(pg.locator(T('dg-walk')).count() == 1, 'walking'); pg.wait_for_timeout(700); ok(pg.locator('.dg-walk .dg-mon-in > i, [data-testid=dg-walk] .dg-mon-in > i').count() == 0, 'everyone in the first area has a picture, no question marks'); pg.screenshot(path=f'/tmp/lc/dgs_walk_{W}.png')
     def cross(shot=False):
         bumped = False; back = 0
         for _ in range(1600):
