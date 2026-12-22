@@ -1,4 +1,4 @@
-/** The aquarium: five living tanks, the fish box (sell, cook, release), and the breeding pond (egg → fry → adult, looks pass on). */
+/** The aquarium: five living tanks, the fish box (sell, cook, release), and the breeding pond (egg → fry → grown, looks pass on). */
 import { useEffect, useState } from 'react'
 import Full from './Full'
 import TankView from './TankView'
