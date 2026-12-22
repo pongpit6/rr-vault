@@ -11,6 +11,7 @@ with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]'); shot = lambda n: pg.screenshot(path=f'/tmp/act/arc_{tag}_{n}.png')
     def tile(i): app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(500); T(f'game-tile-{i}').click(); pg.wait_for_timeout(900)
     def leave(): T('act-exit').click(); T('act-exit-yes').click(); pg.wait_for_timeout(400)
+    pg.evaluate("['siege','duel','shop'].forEach(g => localStorage.setItem('arc:taught:' + g, '1'))") # the lessons have their own test (arcade-touch-ui.py)
     for i in ('tourney', 'merchant', 'siege'): pg.evaluate(f"localStorage.setItem('vault:act','{i}')")
     tile('tourney'); T('practice-duel').click(); g, q = play(pg, f'duel_{tag}'); ok(g == 'duel' and q > 0.5, 'practice round is played'); ok('สถิติ' in T('practice-duel').inner_text(), 'practice keeps the record')
     T('tn-start').click(); pg.wait_for_timeout(500); shot('ring'); T('tn-rt').click(); g, q = play(pg); pg.wait_for_timeout(500); shot('result'); ok(q > 0.5 and 'ชนะ' in T('act-result').inner_text(), 'a real-time win is the match result'); leave() if not T('act-result').count() else (T('act-result').locator('button').last.click(), pg.wait_for_timeout(300), leave())
