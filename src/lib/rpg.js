@@ -1,5 +1,5 @@
 import { sfx } from './sfx'
-import { monPower } from './farmData'
+import { monPower, MATS } from './farmData'
 import { merchantLv, sellPct, stallExtra, requestPct, stallSpeed, hasShop, SHOP_MAX, SHOP_PCT } from './merchant'
 import { CASTS as FISH_CASTS, castOf as fishCastOf, judge as fishJudge, COOK_DAY, COOK_PTS, COOK_FIAT, COOK_SUP } from './fishing'
 import { CAMPAIGNS, BOSS_TACTICS, bossBase, dayState as campDay, newRun as newCamp, rewardOf as campReward, bossState as campBossState, COMMON_OF as campCommon } from './campaigns'
@@ -42,6 +42,7 @@ import { powerParts } from './power'
 import { partyStats, ARCH, monStats } from './combatStats'
 import * as HF from './herbFish'
 import * as AQ from './aqua'
+import * as RM from './ring'
 import * as FV from './activities/fish'
 import * as GV from './activities/garden'
 import * as CV from './activities/craft'
@@ -2288,6 +2289,34 @@ export function useRpg() {
     tnSave(f, { ...tn, actions: [...tn.actions, { k: d, rt }] }, { act: { ...g.act, progress: { ...g.act.progress, tourney: { ...pr, best: rec, masteryByContent: mc } } } }); sfx(nx.result === 'win' ? 'levelup' : 'click')
     return { ms: nx, xp: g.xp, tk: g.tk, xpOver: g.over, levelUp: g.levelUp }
   }
+  /* ---- สังเวียนมอน (ring.js): invite, feed, train by real habits, arenas, tower, monthly ladder; honour only, 3 tickets a month for the champion inside the weekly cap ---- */
+  const RG = (f) => ({ own: {}, team: [], arena: {}, tower: 0, ...(f.ring || {}) })
+  const ringSave = (f, r, extra = {}) => saveFarm({ ...f, ring: r, ...extra })
+  const ringGive = (r, ids, n) => { const own = { ...r.own }; for (const id of ids) if (own[id]) own[id] = { ...own[id], xp: Math.min(RM.xpFor(RM.MAX_LV), (own[id].xp || 0) + n) }; return { ...r, own } }
+  const ringStart = () => { const f = F(), r = RG(f), day = todayBkk(); if (Object.keys(r.own).length) return false; ringSave(f, { ...r, own: Object.fromEntries(RM.STARTERS.map((id) => [id, RM.newOne(id, day)])), team: [...RM.STARTERS] }); sfx('levelup'); return true }
+  const ringInvite = (id) => { const f = F(), r = RG(f); if (!MON_BY_ID[id] || id === 'aran' || !RM.askState(id, f.dex || {}, r.own).ok) return false; ringSave(f, { ...r, own: { ...r.own, [id]: RM.newOne(id, todayBkk(), RM.joinXp(r)) }, team: r.team.length < RM.TEAM ? [...r.team, id] : r.team }); sfx('levelup'); return true }
+  const ringTeam = (list) => { const f = F(), r = RG(f), t = [...new Set(list)].filter((id) => r.own[id]).slice(0, RM.TEAM); if (!t.length) return false; ringSave(f, { ...r, team: t }); sfx('click'); return true }
+  /** food = { mat } from the bag or { fish: uid } from the fish box (never one swimming in a tank); five meals a day each */
+  const ringFeed = (id, food) => {
+    const f = F(), r = RG(f), o = r.own[id], day = todayBkk(), fed = r.fed?.d === day ? r.fed : { d: day, n: {} }; if (!o || (fed.n[id] || 0) >= RM.FEEDS) return null
+    let xp = 0, extra = {}
+    if (food.mat) { if (!MATS[food.mat] || !((f.bag?.[food.mat] || 0) > 0)) return null; const bag = { ...f.bag, [food.mat]: f.bag[food.mat] - 1 }; if (!bag[food.mat]) delete bag[food.mat]; xp = RM.foodXp(id, food.mat); extra = { bag } }
+    else { const pd = PD(f), x = pd.fish[food.fish]; if (!x || AQ.inTank(pd).has(food.fish) || x.lock) return null; const fish = { ...pd.fish }; delete fish[food.fish]; xp = Math.round((RM.FISH_XP[HF.FISH_SP[x.sp]?.rarity] || 60) * (x.grade === 'perfect' ? 1.25 : 1)); extra = { pond: { ...pd, fish } } }
+    const g = ringGive(r, [id], xp), own = { ...g.own, [id]: { ...g.own[id], bond: (o.bond || 0) + 2 } }; ringSave(f, { ...g, own, fed: { d: day, n: { ...fed.n, [id]: (fed.n[id] || 0) + 1 } } }, extra); sfx('pickup'); return { xp, left: RM.FEEDS - (fed.n[id] || 0) - 1 }
+  }
+  /** habits really done today feed the whole team, once each */
+  const ringHabit = () => { const f = F(), r = RG(f), day = todayBkk(), had = r.hab?.d === day ? r.hab.n : 0, n = Math.min(RM.HABIT_MAX, rpg.energy.parts.filter((p) => p.done).length) - had; if (n <= 0 || !r.team.length) return null; ringSave(f, { ...ringGive(r, r.team, n * RM.HABIT_XP), hab: { d: day, n: had + n } }); sfx('levelup'); return { n, xp: n * RM.HABIT_XP } }
+  const ringGlow = (id) => { const f = F(), r = RG(f), o = r.own[id]; if (!o || !RM.canGlow(o, id, f.glowDex || {})) return false; ringSave(f, { ...r, own: { ...r.own, [id]: { ...o, glow: 1 } } }); sfx('win'); return true }
+  /** a finished fight: where = { arena: map, st } | { tower: floor } | { ladder: n }; foes only for their levels */
+  const ringFight = (where, res, foes) => {
+    const f = F(); let r = RG(f), extra = {}, out = { xp: 0, stars: 0, first: false }; const win = !!res?.win, again = where.arena ? (r.arena[where.arena]?.[where.st] || 0) > 0 : false
+    if (where.arena && !RM.arenaOpen(r, where.arena, where.st)) return null; if (where.tower && where.tower > (r.tower || 0) + 1) return null
+    out.xp = RM.fightXp(foes, win, again ? 1 : 0); r = ringGive(r, r.team, out.xp); r.own = { ...r.own }; for (const id of r.team) if (r.own[id]) r.own[id] = { ...r.own[id], bond: (r.own[id].bond || 0) + 1 }; r.wins = (r.wins || 0) + (win ? 1 : 0)
+    if (where.arena && win) { const st = RM.starsOf(res), A = r.arena[where.arena] || {}; out.stars = st; out.first = !A[where.st]; out.badge = where.st === 4 && out.first; r.arena = { ...r.arena, [where.arena]: { ...A, [where.st]: Math.max(A[where.st] || 0, st) } } }
+    if (where.tower && win) { out.first = where.tower > (r.tower || 0); r.tower = Math.max(r.tower || 0, where.tower) }
+    if (where.ladder != null) { const mo = todayBkk().slice(0, 7), L = RM.ladderOf(r, mo); if (where.ladder !== L.rank) return null; if (win) { const rank = L.rank + 1, champ = rank >= RM.TOP; r.ladder = { mo, rank, crowns: (L.crowns || 0) + (champ ? 1 : 0) }; out.first = true; if (champ) { const t = claimTickets(f.tickets, RM.CHAMP_TICKETS, weekKey(), `ring:${mo}`, true); extra = { tickets: t.tickets }; out.champ = true; out.tickets = t.added } } }
+    ringSave(f, r, extra); return out
+  }
   /** personal best of an arcade game (practice counts); numbers merge by the larger one across devices */
   const arcadeRecord = (game, r) => {
     const f = F(), a = ACT(f), old = a.arcade?.[game] || { best: 0, plays: 0 }, score = Math.max(0, Math.round(+r?.score || 0)), up = score > old.best
@@ -2718,7 +2747,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Rest, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, tourneyV3Rt, arcadeRecord, gardenV3Rush, merchV3Rush, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, craftV3Start, craftV3Do, craftV3Submit, craftV3Rest, craftV3Claim, siegeV3Start, siegeV3Plan, siegeV3Mid, siegeV3Claim, tourneyV3Rt, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, gardenV3Rush, merchV3Rush, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, bossV3Raid, tourneyV3Start, tourneyV3Move, tourneyV3Claim, trailV3Start, trailV3Act, trailV3Claim, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

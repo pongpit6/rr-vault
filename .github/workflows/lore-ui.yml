@@ -70,6 +70,7 @@ jobs:
       - run: node tests/check-invest.mjs
       - run: node tests/check-fortune.mjs
       - run: node tests/check-aqua.mjs
+      - run: node tests/check-ring.mjs
       - run: node tests/check-act-play.mjs
       - run: node tests/check-dg.mjs
       - run: node tests/check-power.mjs

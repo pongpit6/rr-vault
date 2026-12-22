@@ -8,6 +8,8 @@ import { cellAt, gridOf, cam, shelfAt } from './scenes'
 import { TYPES } from '../../lib/arcade/siege'
 import { needle } from '../../lib/arcade/shop'
 import { skyView, tableView } from './scenesFly'
+import { ringAt, laneAt, ringView } from './sceneRing'
+import { WIND } from '../../lib/arcade/ring'
 
 const ev = (...k) => (e) => k.includes(e.k)
 const U = (x) => x * 100
@@ -136,7 +138,24 @@ export const HANDS = {
       { t: 'ลูกติดหรือจะหล่น ปัดนิ้วไปข้าง ๆ = เขย่าโต๊ะ', k: 'N M', g: 'side', at: () => [0.5, 0.5], set: (s) => hang(s, 46), ok: ev('nudge') },
     ],
   },
+  ring: {
+    // a red ring is closing: any touch guards. Else: a quick tap on one's own monster = its skill, a drag to another lane = trade places
+    touch(T, s, v, R) {
+      const out = {}, danger = s.foe.some((u) => u.cast && u.cast.hit && u.cast.t > 0.25)
+      if (T.tap) { R.g = danger; R.u = danger ? null : ringAt(s, v, T.tap); if (danger) out.guard = 1 }
+      if (R.u && T.pos) { const l = laneAt(v, T.pos.y); if (l != null && l !== R.u.lane) { out.move = [R.u.i, l]; R.u = null; R.g = true } }
+      if (T.click && R.u && !R.g) { out.skill = R.u.i; R.u = null }
+      return out
+    },
+    teach: [
+      { t: 'แตะตัวที่เรืองแสง = ปล่อยสกิล', k: '1 2 3', g: 'tap', at: (s, v) => { const V = ringView(v), u = s.me.find((q) => q.lane >= 0 && q.en >= 100) || s.me[0]; return [V.X(0) / v.W, (V.Y(Math.max(0, u.lane)) - V.z * 0.4) / v.H] }, set: (s) => calm(s, 100), tick: (s) => heal(s), ok: (e) => e.k === 'skill' && e.side === 0 },
+      { t: 'ลากไปเลนอื่น = สลับที่ จับคู่ธาตุที่ได้เปรียบ', k: 'Q E', g: 'up', at: (s, v) => { const V = ringView(v); return [V.X(0) / v.W, (V.Y(1) - V.z * 0.3) / v.H] }, set: (s) => calm(s, 0), tick: (s) => heal(s), ok: ev('trade') },
+      { t: 'วงแดงหุบเข้ามา แตะที่ไหนก็ได้ = ปัดป้อง', k: 'Space', g: 'tap', at: () => [0.5, 0.62], set: (s) => calm(s, 0), tick: (s) => { heal(s); for (const m of s.me) m.stun = 0; const u = s.foe.find((q) => q.lane >= 0); if (u && !s.foe.some((q) => q.cast)) { u.ar = 'R'; u.cast = { t: -0.4, hit: 1, lane: u.lane } } }, hint: (s) => s.foe.some((u) => u.cast && u.cast.t > WIND - 0.55), ok: ev('guarded') },
+    ],
+  },
 }
+function calm(s, en) { for (const u of s.foe) { u.en = -9999; u.cast = null } for (const u of s.me) u.en = en }
+function heal(s) { for (const u of [...s.me, ...s.foe]) if (!u.down) u.hp = u.max }
 function hang(s, x) { s.left = 9; s.balls = [{ x, y: 96, vx: 0, vy: -20, lane: false, still: 0, trail: [] }]; s.saver = 20 }
 function beats(s, k) { s.notes = Array.from({ length: 60 }, (_, i) => ({ t: s.t + 1.8 + i * 1.5, k, spot: 2 })) }
 function need(s, l) { s.next = 99; s.cells.forEach((c, i) => { c.k = l.includes(i) ? 'water' : null; c.t = 0; c.p = 0; c.life = 60 }) }

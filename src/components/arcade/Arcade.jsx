@@ -36,7 +36,7 @@ function wordAt(pool, seen, seed) {
   return { ...q, opts: [...opts.slice(k), ...opts.slice(0, k)] }
 }
 
-export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
+export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, plain = false, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
   const G = GAMES[game], S = SCENES[game], HD = HANDS[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
   const [round, setRound] = useState(0), [phase, setPhase] = useState('intro'), [n, setN] = useState(3), [word, setWord] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced
@@ -53,7 +53,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const finish = useCallback(() => {
     if (done.current) return
     done.current = true; const r = G.result(st.current.s), grade = gradeOf(r.q)
-    const out = { ...r, grade, fresh: r.score > best0.current }; best0.current = Math.max(best0.current, r.score); setRes(out); setPhase('end')
+    const out = { ...r, grade, fresh: !plain && r.score > best0.current }; best0.current = Math.max(best0.current, r.score); setRes(out); setPhase('end')
     endRef.current?.({ score: r.score, grade })
     sfx(r.q >= 0.6 ? 'win' : 'coin')
   }, [G])
