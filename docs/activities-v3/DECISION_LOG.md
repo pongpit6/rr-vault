@@ -227,3 +227,23 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 
 ## 69 · Card puzzle combos (22 Dec 2026)
 - Presentation only: a turn counts up as a combo, a set-up card and its hit are named together, damage numbers and finishers show on the foe.
+
+## 70 · Playable with one thumb, one table per activity (22 Dec 2026, owner: "ปุ่มมันกดยาก … มือเราไม่ได้อยู่ตรงนั้น")
+- `src/lib/arcade/touch.js` turns a pointer into tap / hold / drag / swipe; `src/components/arcade/hands.js` maps them per game. No on-screen direction pad anywhere. PC keeps keys and mouse.
+- First round of each game opens a short lesson on the real field (`teach`), saved per device in `arc:taught:<game>`; it can be skipped and repeated.
+- Scenes are framed for upright phones. Rules changed for the new hand: boss, arena, dungeon, forge, garden, caravan, angler; the easy siege tiers got more and faster attackers because the new control is easier.
+- `ActivityShell.jsx` is now a table (`.tbl`): large scene, choices on it, one main button, corner tokens for practice / upgrades / book / help. Rules, saves and rewards unchanged. Crystal Duel untouched.
+- Tests: `check-arcade.mjs`, `arcade-touch-ui.py` (real gestures), `act-contrast-ui.py`.
+
+## 71 · Drops match their pictures (22 Dec 2026)
+- `src/lib/dropFit.js`: 44 trophies point to the picture the atlas already had in the wrong slot; 53 without art show the monster's portrait until PixelLab art exists. Names are unchanged (they are also duel cards).
+- Each monster drops materials that suit it. Every map's total per material and the drop rates are unchanged (`check-drops.mjs`).
+
+## 72 · Nightmare maps (22 Dec 2026)
+- `src/lib/nightmare.js`: after a map's boss falls and at level 30, the map can be hunted at 1–5 stars. Same drops, FIAT, GOLD and EXP as the normal map; rewards are card progress, book pages, titles and a hero light.
+- Audited 9-month profile: 97% normal / 81% boss at one star, 89% / 59% at five (`check-nightmare.mjs`).
+
+## 73 · Weekly chase, boss statues, photo mode; phone layout (22 Dec 2026)
+- `chase.js`: three games a week against your own last best; a star, no pay. `souvenir.js`: up to three beaten map bosses in stone on the town street, looks only. `aqua/Photo.jsx`: framed picture of the tank or shelf, made on the device.
+- Phone: one-row header, solid bottom bar, larger text and tap areas, town tabs in two groups. Financial-health explanations fold; no figure changed.
+- PC: the town scene gets the wider column. The aquarium pages use a dark water skin; books keep their paper.

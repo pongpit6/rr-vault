@@ -104,3 +104,10 @@ New PixelLab needs from fishing: rod ×4 tiers, bobber ×2 (plain/glow), fish sh
 | Siege | `bld_tower_2`, `ps_crates` | barricade in 3 damage states, spike trap (≈3 gens) |
 | Dungeon | code tiles, `cr_bonearch` | wall and floor tiles for 6 map themes (≈6 gens) |
 | Tanks | code sand and weeds, town props as decor | 5 tank backdrops, 12 underwater decorations (≈9 gens) |
+
+## UX rework (22 Dec 2026)
+| Use | Now (fallback) | Wanted (PixelLab) |
+|---|---|---|
+| 53 monster drops | the monster's portrait | 32×32 icons for the atlas (≈16 gens), list in `src/lib/dropFit.js` |
+| 3 drops with the wrong part | bee wing, spider legs, owlbear head | stinger, silk, claw (≈1 gen) |
+| Boss statues in town | the monster sprite in grey or gold by code | none needed |
