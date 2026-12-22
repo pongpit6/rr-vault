@@ -1,4 +1,5 @@
 /** The greenhouse: cross two plants for a new flower, show the finest pots on the shelves, and the herb bag (sell, equip). */
+import Photo, { shelfCanvas } from './Photo'
 import { useEffect, useState } from 'react'
 import Full from './Full'
 import { HerbPic, FlowerPic } from './Pic'
@@ -18,9 +19,9 @@ export default function Greenhouse({ rpg, onClose, start = 'show' }) {
   return <Full title="เรือนกระจก" testid="green" onClose={onClose} tab={tab} onTab={setTab} tabs={[['show', '🌷 ชั้นโชว์'], ['cross', `🌱 ผสมพันธุ์${hb.cross ? ' •' : ''}`], ['bag', `🧺 คลังสมุนไพร ${n}`]]}>{tab === 'show' ? <Show rpg={rpg} hb={hb} go={() => setTab('cross')} /> : tab === 'cross' ? <Cross rpg={rpg} hb={hb} /> : <Bag rpg={rpg} hb={hb} />}</Full>
 }
 function Show({ rpg, hb, go }) {
-  const show = (hb.show || []).filter((k) => hb.flowers?.[k]), have = Object.keys(hb.flowers || {}), [edit, setEdit] = useState(false)
-  return <div className="aq-col"><div className="gh" data-testid="gh-shelf">{[0, 1, 2].map((r) => <div key={r} className="gh-shelf">{[0, 1, 2, 3].map((c) => { const k = show[r * 4 + c]; return <span key={c}>{k && <FlowerPic k={k} size={92} style={{ animationDelay: `${(r * 4 + c) * -0.4}s` }} />}</span> })}</div>)}</div>
-    <div className="aq-foot">{have.length ? <button type="button" className={`px-btn ${edit ? 'ready' : ''}`} onClick={() => setEdit(!edit)} data-testid="gh-edit">{edit ? 'เสร็จ' : `จัดชั้น ${show.length}/${AQ.SHOW_MAX}`}</button> : <span>ยังไม่มีดอกไม้ผสมพันธุ์</span>}<button type="button" className="px-btn ready" onClick={go}>ผสมดอกใหม่</button></div>
+  const show = (hb.show || []).filter((k) => hb.flowers?.[k]), have = Object.keys(hb.flowers || {}), [edit, setEdit] = useState(false), [photo, setPhoto] = useState(false)
+  return <div className="aq-col">{photo && <Photo title="เรือนกระจกของฉัน" source={() => shelfCanvas(show)} onClose={() => setPhoto(false)} />}<div className="gh" data-testid="gh-shelf">{[0, 1, 2].map((r) => <div key={r} className="gh-shelf">{[0, 1, 2, 3].map((c) => { const k = show[r * 4 + c]; return <span key={c}>{k && <FlowerPic k={k} size={92} style={{ animationDelay: `${(r * 4 + c) * -0.4}s` }} />}</span> })}</div>)}</div>
+    <div className="aq-foot">{have.length ? <button type="button" className={`px-btn ${edit ? 'ready' : ''}`} onClick={() => setEdit(!edit)} data-testid="gh-edit">{edit ? 'เสร็จ' : `จัดชั้น ${show.length}/${AQ.SHOW_MAX}`}</button> : <span>ยังไม่มีดอกไม้ผสมพันธุ์</span>}{show.length > 0 && <button type="button" className="px-btn" onClick={() => setPhoto(true)} data-testid="gh-photo">📷 ถ่ายรูป</button>}<button type="button" className="px-btn ready" onClick={go}>ผสมดอกใหม่</button></div>
     {edit && <div className="aq-grid">{have.map((k) => <button key={k} type="button" className={`aq-cell ${show.includes(k) ? 'on' : ''}`} onClick={() => rpg.flowerShow(k)}><FlowerPic k={k} size={56} /><span>{AQ.flowerTh(k).replace('ดอก', '')}</span></button>)}</div>}</div>
 }
 function Cross({ rpg, hb }) {

@@ -20,6 +20,14 @@ export function init(seed, { hard = 0 } = {}) {
 }
 const free = (g, x, y) => g[Math.floor(y)]?.[Math.floor(x)] === 0
 const slide = (s, o, dx, dy, r = 0.28) => { if (dx && free(s.g, o.x + dx + Math.sign(dx) * r, o.y - r) && free(s.g, o.x + dx + Math.sign(dx) * r, o.y + r)) o.x += dx; if (dy && free(s.g, o.x - r, o.y + dy + Math.sign(dy) * r) && free(s.g, o.x + r, o.y + dy + Math.sign(dy) * r)) o.y += dy }
+/** the way to a tapped spot (the nearest floor cell if it is a wall) */
+function route(s, go) {
+  let gx = clamp(Math.floor(go.x), 1, W - 2), gy = clamp(Math.floor(go.y), 1, H - 2)
+  if (s.g[gy][gx]) { let best = null; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!s.g[y][x]) { const q = Math.hypot(x + 0.5 - go.x, y + 0.5 - go.y); if (!best || q < best.q) best = { q, x, y } } gx = best.x; gy = best.y }
+  const d = dist(s.g, gx, gy), path = []; let x = Math.floor(s.x), y = Math.floor(s.y); if (d[y]?.[x] == null || d[y][x] < 0) return
+  while (d[y][x] > 0) { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => d[y + b]?.[x + a] === d[y][x] - 1); if (!n) break; x += n[0]; y += n[1]; path.push({ x: x + 0.5, y: y + 0.5 }) }
+  if (path.length) { const c = { x: Math.floor(s.x) + 0.5, y: Math.floor(s.y) + 0.5 }, turn = Math.abs(path[0].x - s.x) > 0.15 && Math.abs(path[0].y - s.y) > 0.15; s.path = turn ? [c, ...path] : path } else s.path = [{ x: gx + 0.5, y: gy + 0.5 }]
+}
 export const spikeUp = (s, p) => (s.t + p.ph) % 2.2 > 1.35
 export const light = (s) => 2.1 + 2.5 * clamp(s.oil / 60, 0, 1)
 const ouch = (s) => { if (s.inv > 0) return; s.inv = 1.5; s.hits++; s.oil -= 9; s.combo = 0; emit(s, 'ouch', { x: s.x, y: s.y }) }
@@ -27,7 +35,12 @@ export function step(s, inp, dt) {
   if (s.over) return
   s.t += dt; s.oil -= dt; s.inv = Math.max(0, s.inv - dt)
   let { x, y } = inp; if (inp.drag) { const a = inp.drag.x - 0.5, b = (inp.drag.y - 0.5) * (inp.ar || 1), l = Math.hypot(a, b); if (l > 0.03) { x = a / l; y = b / l } }
-  const l = Math.hypot(x, y) || 1, v = 3.5 * (inp.hold.a && s.oil > 5 ? 1.5 : 1); if (inp.hold.a && (x || y)) s.oil -= dt * 0.8
+  if (inp.go) route(s, inp.go); if (x || y) s.path = null
+  if (s.path?.length) { // a tap on the map: walk there by the shortest way, waiting for spikes to go down
+    const p = s.path[0], a = p.x - s.x, b = p.y - s.y, d = Math.hypot(a, b), sp = s.spikes.find((q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.4)
+    if (d < 0.12) s.path.shift(); else if (!(sp && d > 0.55 && ((s.t + sp.ph) % 2.2 > 0.95))) { x = a / d; y = b / d }
+  }
+  const l = Math.hypot(x, y) || 1, v = 3.8 * (inp.hold.a && s.oil > 5 ? 1.5 : 1); if (inp.hold.a && (x || y)) s.oil -= dt * 0.8
   if (x || y) { slide(s, s, (x / Math.max(1, l)) * v * dt, (y / Math.max(1, l)) * v * dt); if (x) s.face = Math.sign(x); s.stepT = (s.stepT || 0) + dt; if (s.stepT > 0.3) { s.stepT = 0; emit(s, 'step') } s.walk = true } else s.walk = false
   for (const i of s.items) if (!i.got && Math.hypot(i.x - s.x, i.y - s.y) < 0.6) { i.got = true; addCombo(s); if (i.k === 'shard') { s.shards++; s.score += 100; if (s.shards === 3) { s.open = true; emit(s, 'open', { x: s.exit.x, y: s.exit.y }) } } else if (i.k === 'oil') { s.oil = Math.min(60, s.oil + 18); s.score += 20 } else s.score += 30; emit(s, 'get', { x: i.x, y: i.y, i: i.k }) }
   for (const p of s.spikes) if (spikeUp(s, p) && Math.hypot(p.x - s.x, p.y - s.y) < 0.55) ouch(s)

@@ -37,6 +37,8 @@ It also has its own checks (`tests/check-act-*.mjs`, in CI) and a play-through s
 
 Each activity opens a real-time game before its result (decisions #66–#69). Skipping gives the result described above; playing well adds a small, capped bonus. Practice is unlimited and pays nothing.
 
+They are played with one thumb since 22 Dec 2026 (#70), and each activity opens on its own table.
+
 ## Not done / backlog
 
 - Arena player passives (slots at mastery 10/20) and multi-item negotiation were added on 15 Dec 2026 (decisions #43–44), so no spec item is deferred.

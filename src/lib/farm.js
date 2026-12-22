@@ -3,7 +3,9 @@
 import { isNight, isFullMoon, NIGHT } from './timeOfDay'
 import { CARD_DROP, GLOW_CARD, addCard, pityCards } from './cards'
 import { glowBoosted } from './rarity'
-import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP } from './farmData'
+import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP, matOf } from './farmData'
+import { trophyArt } from './dropFit'
+import { nmStar, nmRatio, nmWin, nmBossReady } from './nightmare'
 import { addDays } from './habits'
 import { partyPower, winChance, mapWinRate, coreWinChance, raidWinChance, comebackReach, nightPower, CORE_POW, CORE_FATIGUE } from './power'
 import { dropEquip } from './equip'
@@ -314,7 +316,7 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   else if (mon.kind !== 'normal' || rnd() < (LOOT.trophy + (fx.shadowTrophy || 0) / 100) * (1 + (cf.trophyDrop || 0) / 100) * (STANCE_BY_ID[fx.stance]?.loot || 1)) add(`t:${mon.id}`, 1 + (meteor ? 1 : 0))
   // slot 2: materials (a second piece needs luck)
   const matChance = (STANCE_BY_ID[fx.stance]?.loot || 1) * (1 + ((cf.mat || 0) + (fx.legendMat || 0) + (fx.econMat || 0)) / 100) * gm * (LOOT.mat + rank('eye') * 0.04 + ctx.hard * 0.05 + ((fx.enh?.satchel || 0) + (fx.shadowMat || 0) + (fx.eqMat || 0)) / 100 + (ctx.traces.saved ? 0.1 : 0))
-  const mat = () => map.mats[Math.floor(rnd() * map.mats.length)]
+  const mat = () => matOf(mon, rnd())
   // the glow boost applies to common materials only: a rare one picked by a boosted roll is kept 1 time in gm
   const matOk = (k) => gm === 1 || glowBoosted(k) || rnd() < 1 / gm
   if (rnd() < matChance) { const a = mat(); if (matOk(a)) add(a, big); if (rnd() < 0.15 + (fx.rl_bag || 0) / 100) { const b = mat(); if (matOk(b)) add(b, 1) } }
@@ -346,23 +348,24 @@ export function fight(f, day, ctx, mapId = f.map) {
   const kills = f.kills[map.id] || 0, bossKills = f.bossKills?.[map.id] || 0
   const bossAfter = fx.rl_badge || BOSS_AFTER
   const norm = normalsOf(map)
-  const mon = kills >= bossAfter * (bossKills + 1) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
+  const star = nmStar(f, map, ctx.level ?? 0) // แผนที่ฝันร้าย: stronger monsters, the same drops
+  const mon = (star ? nmBossReady(f, map) : kills >= bossAfter * (bossKills + 1)) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
   // night hunt (19:00-05:00): monsters 10% tougher, rare drops ×1.5; some glow (trophies ×2); a full moon doubles both bonuses
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   const glow = night && rnd() < NIGHT.glow * nm * (1 + (cf.glow || 0) / 100)
-  let win = rnd() < winChance(night ? nightPower(ctx.power) : ctx.power, mon, fx)
+  let win = rnd() < winChance((night ? nightPower(ctx.power) : ctx.power) * (star ? nmRatio(mon, star, map.tier) : 1), mon, fx)
   let meteor = false
   if (mon.kind !== 'normal' && proc('meteor')) { win = true; meteor = true }
   if (!win && comeback(f, kit)) win = true
   potionTick(f, kit)
-  let loot = { drops: {}, card: null, glowCard: null, eq: null }
+  let newStar = 0, loot = { drops: {}, card: null, glowCard: null, eq: null }
   if (win) {
     f.kills[map.id] = kills + 1
-    if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: bossKills + 1 }
+    if (star) newStar = nmWin(f, map, mon, star); else if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: bossKills + 1 }
     loot = lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor })
   }
   const { drops, card, glowCard, eq, pity } = loot
-  return { mon: mon.id, map: map.id, win, drops, ...(eq ? { eq } : {}), note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}), ...(pity?.length ? { pity } : {}) }
+  return { mon: mon.id, map: map.id, win, drops, ...(star ? { nm: star } : {}), ...(newStar ? { nmNew: newStar } : {}), ...(eq ? { eq } : {}), note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}), ...(pity?.length ? { pity } : {}) }
 }
 
 /* ---------------- เขตแกนผลึกเวท (crystal core): packs of 2–5 glowing monsters from every map ---------------- */
@@ -462,7 +465,7 @@ export function defendRaid(f, raid, ctx) {
     for (const c of pityCards(f, [mon.id])) (res.pity = res.pity || []).push(c) // town defenders count toward the milestone too
     const add = (k, n) => { res.drops[k] = (res.drops[k] || 0) + n; f.bag[k] = (f.bag[k] || 0) + n }
     if (mon.kind !== 'normal' || rnd() < LOOT.trophy) add(`t:${mon.id}`, 1)
-    if (rnd() < LOOT.mat) add(map.mats[Math.floor(rnd() * map.mats.length)], 1)
+    if (rnd() < LOOT.mat) add(matOf(mon, rnd()), 1)
     if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards
     if (rnd() < LOOT.mcrystal[mon.kind]) add('mcrystal', 1)
   }
@@ -484,7 +487,7 @@ export function matUse(k) {
 /* ---------------- selling ---------------- */
 export const itemName = (k) => (k.startsWith('t:') ? MON_BY_ID[k.slice(2)]?.trophy : MATS[k]?.name) || k
 export const itemPrice = (k) => (k.startsWith('t:') ? trophyPrice(MON_BY_ID[k.slice(2)]) : MATS[k]?.noSell ? 0 : MATS[k]?.price || 0)
-export const itemIcon = (k) => (k.startsWith('t:') ? `tro_${k.slice(2)}` : `mat_${k}`)
+export const itemIcon = (k) => (k.startsWith('t:') ? trophyArt(k.slice(2)) : `mat_${k}`)
 
 export function emptyFarm() { return { map: 'meadow', kills: {}, bossKills: {}, bag: {}, dex: {}, skills: {}, relics: {}, worn: [], enh: {}, raids: [], raidSeen: null, shadows: {}, shadowWorn: [], runs: 0, day: null, last: null, mapMode: 'pick', hourly: null, idleAt: null, recent: [], away: null, potions: 0, bond: 0, kit: 0, chests: {}, bonusPts: 0 } }
 export { MAPS, MAP_BY_ID, MON_BY_ID, MATS }

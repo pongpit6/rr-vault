@@ -58,6 +58,8 @@ import { grant as actGrant0, upgrade as actUpgrade, progOf as actProg, contentRa
 const actGrant = (act, game, key, f, wk) => { const g = actGrant0(act, game, key, f, wk); return f > 0 && !g.dup && key ? { ...g, act: stampJournal(g.act, game, todayBkk(), wk) } : g }
 import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
+import { nmTotal, NM_STARS } from './nightmare'
+import { chaseOf, chaseScore } from './chase'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
 import { outfitOf, condition7, shadowRace, birthdayInfo, bdaySkin, storyAct, albumSnap, FREEDOM_STEPS } from './hero'
 import { usePrices } from './prices'
@@ -147,7 +149,10 @@ export const ACHIEVEMENTS = [
   { id: 'hunt100', name: 'นักล่าร้อยตัว', desc: 'ล่ามอนสเตอร์รวม 100 ตัว', px: 'Swords', group: 'game' },
   { id: 'hunt1000', name: 'ตำนานนักล่า', desc: 'ล่ามอนสเตอร์รวม 1,000 ตัว', px: 'Swords', group: 'game' },
   { id: 'boss_first', name: 'ผู้โค่นบอส', desc: 'ปราบบอสประจำแผนที่ได้ 1 ตัว', px: 'tro_king_slime', group: 'game' },
-  { id: 'boss_all', name: 'ผู้พิชิตแปดแดน', desc: 'ปราบบอสครบทั้ง 8 แผนที่', px: 'tro_shadow_lord', group: 'game' },
+  { id: 'boss_all', name: 'ผู้พิชิตแปดแดน', desc: 'ปราบบอสครบทั้ง 8 แผนที่', px: 'em_crown', group: 'game' },
+  { id: 'nm_first', name: 'หลับตาแล้วยังสู้', desc: 'ปราบบอสฝันร้ายได้ 1 ดาว', px: 'em_night', group: 'game' },
+  { id: 'nm_map', name: 'ฝันร้ายห้าดาว', desc: 'ปราบบอสฝันร้ายครบ 5 ดาวในแผนที่ใดก็ได้', px: 'Star', group: 'game' },
+  { id: 'nm_all', name: 'ผู้ตื่นจากฝันร้ายทั้งแปด', desc: 'เก็บดาวฝันร้ายครบ 40 ดวง', px: 'em_crown', group: 'game' },
   { id: 'dex_map', name: 'นักบันทึกแดนเดียว', desc: 'สมุดมอนสเตอร์ครบ 1 แผนที่ (15 ตัว)', px: 'BookOpen', group: 'game' },
   { id: 'dex_all', name: 'สารานุกรมมอนสเตอร์', desc: 'สมุดมอนสเตอร์ครบทั้ง 120 ตัว', px: 'BookOpen', group: 'game' },
   { id: 'glow_first', name: 'แสงแรกในความมืด', desc: 'เจอตัวเรืองแสงครั้งแรก', px: 'em_glow', group: 'game' },
@@ -420,13 +425,13 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const fullSet = Math.max(0, ...Object.values(eqd.worn || {}).map((sl) => Object.values(sl || {}).filter((u) => (eqd.bag || []).some((x) => x.u === u)).length))
   const prog = {
     eq_book48: [eqSeen, 48], museum_hall: [museumMap, 12], ls5: [lsTop, 5], ls10: [lsTop, 10], camp_rest7: [fm.camp?.restFull || 0, 7], ls_all5: [ls5n, 8], eq_fullset: [fullSet, 10],
-    hunt100: [kills, 100], hunt1000: [kills, 1000], boss_all: [bossMaps, MAPS.length], dex_map: [dexMap, 15], dex_all: [dexN, MON_COUNT],
+    hunt100: [kills, 100], hunt1000: [kills, 1000], boss_all: [bossMaps, MAPS.length], nm_map: [Math.max(0, ...Object.values(fm.nm?.best || {})), NM_STARS], nm_all: [nmTotal(fm), 40], dex_map: [dexMap, 15], dex_all: [dexN, MON_COUNT],
     glow10: [glowN, 10], card50: [cardN, 50], card_max: [cardTop, CARD_MAX], enh5: [enhTop, 5], enh10: [enhTop, 10], tarot30: [tarotDays.length, 30], tarot_review10: [reviews, 10],
     ...Object.fromEntries(COURSE_LANGS.flatMap((lang) => [1, 2, 3, 4].map((k) => [`deg_${lang}${k}`, [Math.min(k, h?.path?.degree?.[lang] || 0), k]]))),
     deg_doctor: [COURSE_LANGS.filter((l) => (h?.path?.degree?.[l] || 0) >= 4).length, 4],
   }
   Object.assign(cond, {
-    hunt_first: kills > 0, hunt100: kills >= 100, hunt1000: kills >= 1000, boss_first: bossMaps > 0, boss_all: bossMaps >= MAPS.length,
+    hunt_first: kills > 0, hunt100: kills >= 100, hunt1000: kills >= 1000, boss_first: bossMaps > 0, boss_all: bossMaps >= MAPS.length, nm_first: nmTotal(fm) > 0, nm_map: Object.values(fm.nm?.best || {}).some((v) => v >= NM_STARS), nm_all: nmTotal(fm) >= 40,
     dex_map: dexMap >= 15, dex_all: dexN >= MON_COUNT, glow_first: glowN > 0, glow10: glowN >= 10,
     card_first: cardN > 0, card50: cardN >= 50, card_max: cardTop >= CARD_MAX, card_glow: Object.values(fm.glowCards || {}).some(Boolean),
     gold_smelt: (fm.goldMade || 0) > 0, enh5: enhTop >= 5, enh10: enhTop >= 10, relic_first: Object.values(fm.relics || {}).some((v) => v > 0),
@@ -981,7 +986,7 @@ export function useRpg() {
     const hr = hourlyOf(f, nowMs, rpg.town.happiness, tarotStam(fortune))
     let bank = hr.bank
     const fx = { ...sumFx(sumFx(sumFx(sumFx(relicFx(f), shadowFx(f)), rpg.specialFx), lifeFx(f.life)), eqFx(f, rpg.party.filter((p) => p.joined).map((p) => p.id))), ...econFx(f, undefined, rpg.party.filter((p) => p.joined).map((p) => p.id), rpg.petId, { ...projectRaw(rpg.town?.town), ...(rpg.town?.policy?.xp ? { xp: (projectRaw(rpg.town?.town).xp || 0) + rpg.town.policy.xp } : {}) }), enh: f.enh || {}, card: cardFx(f), mastery: masteryFx(f), pstats: rpg.relicFx?.pstats, stance: f.stance || 'balanced', cheatDrop: !!rpg.cheat.drop }, baseCard = fx.card
-    const ctx = { power: rpg.power, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
+    const ctx = { power: rpg.power, level: rpg.level, skills: f.skills || {}, joined: rpg.party.filter((p) => p.joined).map((p) => p.id), hard: rpg.energy.hard, traces: rpg.traces, mana: rpg.energy.mana, fx }
     const maps = huntMaps(f, { level: rpg.level, realmTier: rpg.realm.tier, power: rpg.power, fx })
     // stamina: today's first, then the hourly bank; one per monster faced
     // camp (camp.js): at a new day, unused daily stamina becomes supplies; stamina order: today's → supplies → hourly bank
@@ -2286,7 +2291,9 @@ export function useRpg() {
   /** personal best of an arcade game (practice counts); numbers merge by the larger one across devices */
   const arcadeRecord = (game, r) => {
     const f = F(), a = ACT(f), old = a.arcade?.[game] || { best: 0, plays: 0 }, score = Math.max(0, Math.round(+r?.score || 0)), up = score > old.best
-    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade } } } }); return up
+    // สถิติประจำสัปดาห์ (chase.js): honour only
+    const week = weekKey(), wk = chaseScore(old, week, score), after = chaseOf({ ...a, arcade: { ...(a.arcade || {}), [game]: { ...old, wk } } }, week), chase = after.done && !after.won ? { wk: week, stars: after.stars + 1 } : a.chase || null
+    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk } }, chase } }); return up
   }
   const tourneyV3Claim = () => {
     const f = F(), tn = TN(f); if (!tn) return null

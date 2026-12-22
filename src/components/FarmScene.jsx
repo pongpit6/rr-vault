@@ -99,11 +99,11 @@ const SLOT = { ranger: 0, mage: 1, healer: 2, knight: 3 } // the hero stands at 
  * (sword, staff light, fireball, arrow), the monster flashes and shakes, damage pops up,
  * then it falls and its drops float up (or it strikes back when the party loses).
  */
-export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1 }) {
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null }) {
   const cv = useRef(null)
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage }
+  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -233,6 +233,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         const a = Math.min(1, k / 0.55); for (let j = 1; j <= 3; j++) { const xb = 18 + slot * 46 + Math.sin(Math.max(0, a - j * 0.06) * Math.PI) * 150; g.globalAlpha = 0.22 / j; g.drawImage(im, Math.round(xb), GY - h, h, h) } g.globalAlpha = 1
         if (!c.dust) { c.dust = true; for (let j = 0; j < 6; j++) s.fx.push({ kind: 'puff', x: x + h / 2, y: GY - 6, vx: -Math.random() * 0.06, vy: -Math.random() * 0.02, r: 2 + Math.random() * 3, life: 420 }) }
       }
+      if (p.id === 'knight' && P.current.aura) { const r = 46 + Math.sin(now / 420) * 5; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.drawImage(glowDot(P.current.aura), x + h / 2 - r, GY - h * 0.55 - r, r * 2, r * 2); g.globalAlpha = 0.8; g.drawImage(glowDot(P.current.aura), x + h / 2 - r, GY - 13, r * 2, 24); g.restore() } // hero light from the nightmares (looks only)
       if (im) g.drawImage(im, Math.round(x), GY - h, h, h)
     })
 
@@ -367,6 +368,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
 
     // night: a soft moonlight tint over the fighters so they sit in the scene
     if (tod.id === 'night') { g.fillStyle = 'rgba(30,41,90,.16)'; g.fillRect(0, 0, W, H) } else if (tod.id === 'evening') { g.fillStyle = 'rgba(251,146,60,.07)'; g.fillRect(0, 0, W, H) }
+    if (P.current.nm) { const v = g.createRadialGradient(W / 2, GY - 50, 60, W / 2, GY - 50, W * 0.62); v.addColorStop(0, 'rgba(88,28,135,.10)'); v.addColorStop(1, `rgba(46,8,84,${0.55 + 0.06 * P.current.nm})`); g.fillStyle = v; g.fillRect(0, 0, W, H) }
     drawAmbient(g, bgId, 'front', now, tod.id)
     // effects
     s.fx = s.fx.filter((p) => (p.life -= dt) > 0)

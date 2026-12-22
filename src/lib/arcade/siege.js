@@ -12,7 +12,7 @@ export function init(seed, { lanes = [{ t: 'S', n: 3 }, { t: 'S', n: 3 }, { t: '
   const s = Object.assign(base(seed, 62), { lane: 1, x: 24, atk: 0, foes: [], shots: [], traps: [], trapN: 3, cd: { b: 0, c: 0, d: 0, e: 0 }, wall: walls.map((w) => WALL_HP + 5 * w), wallMax: walls.map((w) => WALL_HP + 5 * w), lost: 0, total: 0, kills: 0, party: party.map((l) => ({ lane: l, t: 0 })), id: 0, hop: 0 })
   const plan = []
   lanes.forEach((g, l) => {
-    const n = Math.round((g.t === 'E' ? 1 : g.t === 'B' ? 2 : 3.6) * Math.max(1, g.n) + hard * 1.5) + (g.t === 'E' ? 0 : 5)
+    const n = Math.round((g.t === 'E' ? 1 : g.t === 'B' ? 2 : 3.6) * Math.max(1, g.n) + hard * 1.5) + (g.t === 'E' ? 0 : 5 + 4 * Math.max(0, 2 - hard))
     for (let i = 0; i < n; i++) { const surge = i % 3; plan.push({ at: 2 + surge * 17 + s.r() * 9 + l * 0.7, lane: s.r() < 0.78 ? l : s.r.int(3), t: g.t }) }
     if (g.t === 'E') for (let i = 0; i < 7 + hard * 2; i++) plan.push({ at: 3 + s.r() * 44, lane: s.r.int(3), t: s.r() < 0.5 ? 'S' : 'W' })
   })
@@ -32,8 +32,9 @@ export function step(s, inp, dt) {
   // hero: up/down (or a tap on a lane) changes the road, left/right walks a little
   if (inp.press.up) { s.lane = Math.max(0, s.lane - 1); s.hop = 0.18; emit(s, 'step') }
   if (inp.press.down) { s.lane = Math.min(2, s.lane + 1); s.hop = 0.18; emit(s, 'step') }
-  if (inp.tap) { const l = clamp(Math.floor(((inp.tap.y - 0.12) / 0.8) * 3), 0, 2); if (l !== s.lane) { s.lane = l; s.hop = 0.18; emit(s, 'step') } }
-  s.hop = Math.max(0, s.hop - dt); s.x = clamp(s.x + inp.x * 46 * dt, WALL + 4, 62)
+  if (inp.tap) { const l = clamp(Math.floor(((inp.tap.y - 0.2) / 0.78) * 3), 0, 2); if (l !== s.lane) { s.lane = l; s.hop = 0.18; emit(s, 'step') } }
+  let wx = inp.x; if (!wx && inp.auto) { const f = s.foes.filter((q) => q.lane === s.lane && q.hp > 0).sort((a, b) => a.x - b.x)[0], to = f ? clamp(f.x - 10, WALL + 6, 46) : 24; wx = Math.abs(to - s.x) > 1.5 ? Math.sign(to - s.x) * 0.8 : 0 } // no stick on a phone: he walks up to the nearest enemy himself
+  s.hop = Math.max(0, s.hop - dt); s.x = clamp(s.x + wx * 46 * dt, WALL + 4, 62)
   const near = (r, all = false) => s.foes.filter((f) => f.hp > 0 && (all || f.lane === s.lane) && f.x > s.x - 7 && f.x < s.x + r)
   s.atk -= dt
   if ((inp.hold.a || inp.press.a) && s.atk <= 0) { s.atk = 0.27; const t = near(15).sort((a, b) => a.x - b.x).slice(0, 2); emit(s, 'swing', { x: s.x, lane: s.lane, hit: t.length }); t.forEach((f) => { hurt(s, f, 1, 'cut'); if (!TYPES[f.t].boss) f.x = Math.min(104, f.x + 1.6) }) }
@@ -52,7 +53,7 @@ export function step(s, inp, dt) {
     const up = !T.fly && s.wall[f.lane] > 0
     if (T.shoot && f.x <= T.shoot && s.wall[f.lane] > 0) { f.gun = (f.gun ?? 1.4) - dt; if (f.gun <= 0) { f.gun = 1.8; s.wall[f.lane] = Math.max(0, s.wall[f.lane] - 1.4); emit(s, 'bolt', { lane: f.lane, from: f.x }) } continue }
     if (up && f.x <= WALL + 2) { s.wall[f.lane] -= T.d * dt; f.x = WALL + 2; if (s.wall[f.lane] <= 0) { s.wall[f.lane] = 0; emit(s, 'crash', { lane: f.lane }) } continue }
-    f.x -= T.v * (1 + 0.012 * s.t) * (f.slow ? 0.35 : 1) * dt
+    f.x -= T.v * (1 + 0.17 * Math.max(0, 2 - s.hard) + 0.012 * s.t) * (f.slow ? 0.35 : 1) * dt
     if (f.x <= 5) { f.hp = 0; s.lost += T.w; s.combo = 0; emit(s, 'leak', { lane: f.lane, n: T.w }) }
   }
   s.foes = s.foes.filter((f) => f.hp > 0)

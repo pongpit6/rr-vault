@@ -7,7 +7,7 @@ import { MAPS, MAP_BY_ID, MON_BY_ID } from '../lib/farmData'
 import { SHEETS } from '../lib/spriteSheets'
 import { MON_LORE } from '../lib/farmLore'
 import { MON_GLOW_LORE } from '../lib/glowLore'
-import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed } from '../lib/cards'
+import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed, pityCount } from '../lib/cards'
 import { bkNow } from '../lib/bkkDate'
 import { Help } from './IconChips'
 
@@ -61,7 +61,7 @@ function CardPips({ lv, glow, size }) {
 /** milestone card progress: wins against this monster (or its glowing form) toward the one guaranteed card */
 export function PityBar({ f, mon, glow = false, testid = 'pity-bar' }) {
   if (!mon || mon.map === 'core') return null
-  const need = pityNeed(mon), n = (glow ? f.glowDex : f.dex)?.[mon.id] || 0, got = (glow ? f.glowPity : f.cardPity)?.[mon.id]
+  const need = pityNeed(mon), n = glow ? f.glowDex?.[mon.id] || 0 : pityCount(f, mon.id), got = (glow ? f.glowPity : f.cardPity)?.[mon.id]
   return (
     <div className="px-inner p-2 text-[12px]" data-testid={testid}>
       <div className="flex items-center gap-1"><Emo k={glow ? 'em_cardglow' : 'em_card'} size={16} /><b className="flex-1">การ์ดหลักชัย{glow ? 'เรืองแสง' : ''}</b>

@@ -213,7 +213,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   const panel = (
     <div className="space-y-2 text-[14px]">
       <div className="px-inner p-2" data-testid="sg-camp"><b className="text-[15px]">🏰 {C.th}</b> <span className="text-[12px]">· {SV.DIFF[run.diff].th}</span><div className="text-[12px] text-slate-700">{C.what}</div></div>
-      <PracticeBtn rpg={rpg} game="siege" opt={{ lanes: SV.waveOf(run, Math.min(5, st.day * 2)).map((g) => ({ t: g.t, n: g.n })), hard: 1 }} look={look} />
+      
       {startBox}{brief}{fcBox}
       {sel && <div className="text-[12px] font-bold text-amber-800">เลือก {SV.UNIT_TH[sel]} แล้ว · แตะช่องในเลนเพื่อวาง</div>}
       {buildPalette}{emBox}
@@ -231,7 +231,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
     <b>ความชำนาญหน่วย</b><div className="text-[12px]">{SV.UNITS.map((u) => `${SV.UNIT_TH[u]} ${prog.masteryByContent?.[u] || 0} ศึก`).join(' · ')} · ขั้น 1 ที่ 3 ศึก, ขั้น 3 ที่ 10 ศึก</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>ศึก 3 วัน วันละ 2 คลื่น เลือดเมืองต่อเนื่องทั้งศึก</li><li>วาง 4 คนลง 6 ช่อง (เลนละหน้า/หลัง) แต่ละเลนแสดง ภัย / กัน / รั่ว ก่อนยืนยันเสมอ</li><li>เสบียงต่อวันใช้สร้างกำแพง (ถาวร) กับดัก หอธนู หรือเต็นท์พยาบาล (หมดวัน) สร้างได้ 2 ครั้งต่อวัน</li><li>หลังคลื่นแรกใช้คำสั่งฉุกเฉิน 1 อย่าง (ย้ายตำแหน่ง เสริมกำลัง ซ่อมกำแพง หรือทหารเงา)</li><li>วันที่ไม่ได้เข้ามา ทีมจะยืนตำแหน่งพื้นฐานเอง · เหรียญตามเลือดเมืองที่เหลือ: ทอง ≥80% เงิน ≥50%</li></ol></div>
   return (
-    <ActivityShell id="siege" title={title} status={`${C.th} · ${SV.DIFF[run.diff].th}`} onClose={onClose} bg="stage_siege" hud={hud} keys={keys} tray={tray} sceneH={portrait ? Math.round(Math.max(220, Math.min(340, window.innerHeight * 0.38))) : undefined}
+    <ActivityShell practice={<PracticeBtn rpg={rpg} game="siege" opt={{ lanes: SV.waveOf(run, Math.min(5, st.day * 2)).map((g) => ({ t: g.t, n: g.n })), hard: 1 }} look={look} />} id="siege" title={title} status={`${C.th} · ${SV.DIFF[run.diff].th}`} onClose={onClose} bg="stage_siege" hud={hud} keys={keys} tray={tray} sceneH={portrait ? Math.round(Math.max(220, Math.min(340, window.innerHeight * 0.38))) : undefined}
       onCancel={() => { if (anim) { skip(); return true } if (sel || tool || emPick) { setSel(null); setTool(null); setEmPick(null); return true } return false }}
       shortcuts={[['1–4', 'เลือกหน่วย'], ['ลูกศร', 'เลือกช่อง'], ['Enter', 'วาง / เริ่มคลื่น'], ['B', 'สิ่งก่อสร้าง'], ['E', 'ฉุกเฉิน'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

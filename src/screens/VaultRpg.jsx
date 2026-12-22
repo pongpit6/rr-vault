@@ -6,7 +6,7 @@ import { Help, Chips, Info } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import EffectTags from '../components/EffectTags'
-import { GAME_SUBS, TAB_LABEL, TOWN_SUBS, resolveGameRoute, routePatch } from '../lib/gameRoutes'
+import { GAME_SUBS, SUB_GROUPS, TAB_LABEL, TOWN_SUBS, resolveGameRoute, routePatch } from '../lib/gameRoutes'
 import { BUILDINGS } from '../lib/town'
 import { GameRail, GameBottomBar, GAME_ICON, useMq, rememberScroll, restoreScroll } from '../components/GameNav'
 import { STATS, PT_MAX, ptsOf } from '../lib/combatStats'
@@ -114,11 +114,11 @@ function TownHistory({ rpg }) {
 /** 🔊 sound switch in the game header (the same setting as Settings → เสียงเอฟเฟกต์) */
 function MusicChip() {
   const on = useStore((s) => s.ui.music), setUi = useStore((s) => s.setUi)
-  return <button type="button" onClick={() => setUi({ music: !on })} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเพลง' : 'เปิดเพลงประกอบ'} aria-pressed={!!on} data-testid="game-music"><span className="relative inline-flex"><PxIcon name="Music" size={14} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span></button>
+  return <button type="button" onClick={() => setUi({ music: !on })} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเพลง' : 'เปิดเพลงประกอบ'} aria-pressed={!!on} data-testid="game-music"><span className="relative inline-flex"><PxIcon name="Music" size={16} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span><span className="lq-tname md:hidden">เพลง</span></button>
 }
 function SoundChip() {
   const on = useStore((s) => s.ui.sfx), setUi = useStore((s) => s.setUi)
-  return <button type="button" onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเสียง' : 'เปิดเสียงเกม'} aria-pressed={!!on} data-testid="game-sound"><span className="relative inline-flex"><PxIcon name="Volume2" size={14} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span></button>
+  return <button type="button" onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเสียง' : 'เปิดเสียงเกม'} aria-pressed={!!on} data-testid="game-sound"><span className="relative inline-flex"><PxIcon name="Volume2" size={16} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span><span className="lq-tname md:hidden">เสียง</span></button>
 }
 
 export default function VaultRpg({ onAdd, go }) {
@@ -166,12 +166,21 @@ export default function VaultRpg({ onAdd, go }) {
     top.forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(18px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 320 / m.speed, delay: (i * 45) / m.speed, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }))
   }, [tab, sub])
 
+  // phone and tablet: the page title and its tabs come first on every page, the scene under them, so nothing jumps between tabs
+  const head = <>
+    <div className="lq-where" data-testid="game-where">{(() => { const I = GAME_ICON[tab]; return <I size={22} /> })()} {TAB_LABEL[tab]}</div>
+    {SUBS[tab]?.length > 1 && (
+      <div className="lq-subs" role="tablist" data-testid={`rpg-subs-${tab}`} data-n={SUBS[tab].length}>
+        {(SUB_GROUPS[tab] || [[null, SUBS[tab].map(([k]) => k)]]).map(([g, ks]) => <div key={g || 'all'} className="lq-subrow">{g && <span className="lq-subname">{g}</span>}{SUBS[tab].filter(([k]) => ks.includes(k)).map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`}>{label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}</div>)}
+      </div>)}
+  </>
+
   return (
-    <GameSkin.Provider value={true}><div className="space-y-4 game-read lq">
+    <GameSkin.Provider value={true}><div className="space-y-4 game-read lq" data-tab={tab}>
       <GameBackdrop />
       <GameHeader rpg={rpg} tools={<>
         {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
-        <button type="button" onClick={() => showGuide()} className="px-chip" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={14} /> ตำรา</button>
+        <button type="button" onClick={() => showGuide()} className="px-chip" title="ตำราเกม: วิธีเล่นและค่าต่าง ๆ" data-testid="guide-btn"><PxIcon name="BookOpen" size={16} /> <span className="lq-tname">ตำรา</span></button>
         <LensChip /><SoundChip /><MusicChip />
         {rpg.streak > 0 && <div className="px-chip text-orange-600" title="วันติดต่อกัน"><Flame size={14} /> {rpg.streak}</div>}
       </>} />
@@ -180,7 +189,8 @@ export default function VaultRpg({ onAdd, go }) {
       <div ref={stage} className="md:flex gap-4 items-start" data-testid="game-stage">
       {md && <GameRail tab={tab} onTab={setTab} dots={dots} wide={xl} />}
       {tab === 'status' ? <div className="flex-1 min-w-0 space-y-4"><MonthEndSheet rpg={rpg} /><GlobalItemSheet rpg={rpg} /><TodayHub rpg={rpg} onAdd={onAdd} buffs={<BuffsCard rpg={rpg} />} /></div> : (
-      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? 'lg:grid-cols-[1.25fr_1fr]' : ''}`}>
+      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? (townView && wide ? 'lg:grid-cols-[1fr_1.45fr]' : 'lg:grid-cols-[1.25fr_1fr]') : ''}`}>
+        {!wide && side && <div className="space-y-3 min-w-0">{head}</div>}
         {side && (
         <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
           {/* theme ก: the left column only where it adds something (hunt, camp, quests' boss, town, a realm preview); profile and chest live in the header and on วันนี้ */}
@@ -204,15 +214,10 @@ export default function VaultRpg({ onAdd, go }) {
 
         <div className="space-y-4 min-w-0">
           {/* V2 ch.14: the category menu is the rail (PC/tablet) or the bottom bar (phone); this heading says where you are */}
-          <div className="lq-where" data-testid="game-where">{(() => { const I = GAME_ICON[tab]; return <I size={22} /> })()} {TAB_LABEL[tab]}</div>
+          {(wide || !side) && head}
 
           <MonthEndSheet rpg={rpg} />
           <GlobalItemSheet rpg={rpg} />
-          {SUBS[tab]?.length > 1 && (
-            <div className="lq-subs" role="tablist" data-testid={`rpg-subs-${tab}`}>
-              {SUBS[tab].map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab !text-xs ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`}>{label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}
-            </div>
-          )}
           {townView && <TownTab rpg={rpg} view={townView} />}
           {townView === 'buildings' && <ProjectsCard rpg={rpg} />}
           {townView === 'buildings' && <TownHistory rpg={rpg} />}

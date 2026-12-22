@@ -3,7 +3,8 @@
  * A game is a pure module: init(seed, opt) → state, step(state, input, dt) mutates it, result(state) → { q 0..1, score,
  * lines }. No React, no canvas, no Math.random, so a bot can play thousands of rounds in a check (tests/check-arcade.mjs).
  * input: { x, y: −1..1 held direction, hold: { a… }, press: { a… } (one step only), tap: { x, y } | null (0..1 of the view),
- * drag: { x, y } | null }. Events for sound and sparks go to s.ev and are read and cleared by the screen.
+ * drag: { x, y } | null }. A finger never reaches the rules directly: scenes.js turns gestures (touch.js) into these fields,
+ * plus go (dungeon), cast (fishing), cell (garden) and auto (the hero steps in by himself). Events for sound and sparks go to s.ev and are read and cleared by the screen.
  */
 export const DT = 1 / 60
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -17,7 +18,7 @@ export function rng(seed) {
 }
 export const NOINPUT = { x: 0, y: 0, hold: {}, press: {}, tap: null, drag: null }
 export const base = (seed, dur) => ({ t: 0, dur, over: false, r: rng(seed), ev: [], score: 0, combo: 0, best: 0, boosts: 0 })
-export const emit = (s, k, d = {}) => { s.ev.push({ k, ...d }) }
+export const emit = (s, k, d = {}) => { s.ev.push({ ...d, k }) }
 export function addCombo(s, n = 1) { s.combo += n; s.best = Math.max(s.best, s.combo) }
 export const GRADES = [['S', 0.92], ['A', 0.78], ['B', 0.6], ['C', 0.35], ['D', 0]]
 export const gradeOf = (q) => GRADES.find(([, v]) => q >= v)[0]

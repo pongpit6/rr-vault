@@ -1,6 +1,7 @@
 /* Monster farming: 8 maps × 15 monsters (13 normal, 1 elite, 1 boss). Each monster drops its own trophy
  * (sell-only) and may drop shared materials (craft or sell). Art: public/sprites/mon_<id>.png (64×64). */
 
+import { matWeights } from './dropFit'
 // [id, name, trophy, art prompt]
 const M = (rows) => rows.map(([id, name, trophy, art]) => ({ id, name, trophy, art }))
 export const MAPS = [
@@ -94,6 +95,8 @@ export const MAPS = [
   ]) },
 ]
 MAPS.forEach((m) => m.mons.forEach((x, i) => { x.map = m.id; x.kind = i === m.mons.length - 1 ? 'boss' : i === m.mons.length - 2 ? 'elite' : 'normal' }))
+/** each everyday monster's own materials { key: share } (dropFit.js); elites and bosses share out the whole map list evenly */
+MAPS.forEach((m) => { const W = matWeights(m); m.mons.forEach((x) => { x.mats = W[x.id] || Object.fromEntries(m.mats.map((k) => [k, 1 / m.mats.length])) }) })
 export const bossOf = (map) => map.mons[map.mons.length - 1]
 export const eliteOf = (map) => map.mons[map.mons.length - 2]
 export const normalsOf = (map) => map.mons.slice(0, -2)
@@ -107,7 +110,9 @@ export const CORE_MAP = { id: 'core', name: 'เขตแกนผลึกเ�
   { id: 'core_warden', name: 'ผู้พิทักษ์แกนผลึก', trophy: 'หัวใจผลึกที่ถูกยึด', art: 'crystal core guardian golem', kind: 'boss', pow: 1.1 },
   { id: 'aran', name: 'อารัน', trophy: 'แว่นช่างผลึกของอารัน', art: 'aran the crystal smith', kind: 'boss', story: true, pow: 1.3 },
 ] }
-CORE_MAP.mons.forEach((x) => { x.map = 'core' })
+CORE_MAP.mons.forEach((x) => { x.map = 'core'; x.mats = Object.fromEntries(CORE_MAP.mats.map((k) => [k, 1 / CORE_MAP.mats.length])) })
+/** the material picked by a roll r in 0..1 from this monster's own list */
+export function matOf(mon, r) { const l = Object.entries(mon.mats); let a = 0; for (const [k, w] of l) { a += w; if (r < a) return k } return l.at(-1)[0] }
 export const MON_BY_ID = Object.fromEntries([...MAPS, CORE_MAP].flatMap((m) => m.mons.map((x) => [x.id, x])))
 export const MAP_BY_ID = Object.fromEntries([...MAPS, CORE_MAP].map((m) => [m.id, m]))
 

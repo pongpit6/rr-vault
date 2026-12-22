@@ -2,6 +2,7 @@
  * Visual versions of the activities (owner 7 Dec 2026). Rules, rewards and data are unchanged (games2.js / minigames.js);
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
+import ScoreChase from './ScoreChase'
 import { GameStage } from './GameStage'
 import { Chips } from './IconChips'
 import { SiegeBoard, BossBoard, TrailBoard, TourneyBoard, CraftBoard } from './CampaignBoards'
@@ -239,13 +240,14 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
   const g = G.find((x) => x.id === open)
   const dgOwner = useDgOwner() // Digital Gate shows only for the owner's signed-in account (its data is private)
   return (
-    <div className="grid grid-cols-2 gap-2" data-testid="minigames">
-      <div className="col-span-2"><TicketBar rpg={rpg} /></div>
+    <div className="play-tiles grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3" data-testid="minigames">
+      <div className="col-span-full"><TicketBar rpg={rpg} /></div>
+      {group === 'all' && <ScoreChase rpg={rpg} />}
       {(() => { const j = f.act?.journal, wkNow = weekKey(), days = j?.wk === wkNow ? j.days : {}, n = Object.keys(days).length, st = (j?.stickers || []).filter((x) => x.wk === wkNow)[0], name = (id) => G.find((x) => x.id === id)?.name || id
-        return <div className="col-span-2 px-inner px-2.5 py-1.5 text-[12px] flex items-center gap-2" data-testid="journal"><span>📔 สมุดเดินทาง</span><span className="flex gap-0.5">{Array.from({ length: 7 }, (_, i) => <i key={i} className={`inline-block w-3 h-3 rounded-full border border-slate-900 ${i < n ? 'bg-amber-400' : 'bg-white'}`} />)}</span><span className="flex-1 text-slate-600 truncate">{st ? `ได้สติกเกอร์ ${name(st.game)} แล้ว` : `ประทับวันละ 1 ดวงจากการเล่นจริง · ครบ 3 วันได้สติกเกอร์ (${n}/3)`}</span><span className="text-slate-500">{(j?.stickers || []).length} 🏷️</span></div> })()}
+        return <div className="col-span-full px-inner px-2.5 py-1.5 text-[12px] flex items-center gap-2" data-testid="journal"><span>📔 สมุดเดินทาง</span><span className="flex gap-0.5">{Array.from({ length: 7 }, (_, i) => <i key={i} className={`inline-block w-3 h-3 rounded-full border border-slate-900 ${i < n ? 'bg-amber-400' : 'bg-white'}`} />)}</span><span className="flex-1 text-slate-600 truncate">{st ? `ได้สติกเกอร์ ${name(st.game)} แล้ว` : `ประทับวันละ 1 ดวงจากการเล่นจริง · ครบ 3 วันได้สติกเกอร์ (${n}/3)`}</span><span className="text-slate-500">{(j?.stickers || []).length} 🏷️</span></div> })()}
       {(() => { const RANK = { event: 0, claim: 1, play: 2 }, cont = G.filter((x) => views[x.id] && views[x.id].phase in RANK).sort((a, b) => RANK[views[a.id].phase] - RANK[views[b.id].phase]).slice(0, 2)
-        return cont.length > 0 && <div className="col-span-2 space-y-1" data-testid="continue-list"><b className="text-[13px]">ทำต่อ</b>{cont.map((x) => <button key={x.id} type="button" onClick={() => setOpen(x.id)} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`continue-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[views[x.id].phase]}`}>{PHASE_ICON[views[x.id].phase]}</span><span className="flex-1 text-[13px]"><b>{x.name}</b> · {views[x.id].label}{views[x.id].detail ? <span className="text-slate-500"> · {views[x.id].detail}</span> : null}</span><span className="text-[12px] font-semibold text-amber-800">{views[x.id].primary} ›</span></button>)}</div> })()}
-      {retired && <div className="col-span-2 px-inner p-2 text-[12px] flex items-start gap-2" data-testid="legacy-retired"><span className="flex-1"><b>เปลี่ยนเป็นกิจกรรมแบบใหม่ทั้งหมดแล้ว</b> รอบแบบเดิมที่ค้างอยู่ถูกปิด รางวัลที่ได้ไปแล้วไม่หาย และเริ่มรอบใหม่ได้เลยสัปดาห์นี้ (บอสนับหลักชัยที่รับแล้วต่อให้)</span><button type="button" className="px-tab min-h-[36px]" onClick={() => rpg.setFarm?.({ legacyRetiredSeen: true })} data-testid="legacy-ok">รับทราบ</button></div>}
+        return cont.length > 0 && <div className="col-span-full space-y-1" data-testid="continue-list"><b className="text-[13px]">ทำต่อ</b>{cont.map((x) => <button key={x.id} type="button" onClick={() => setOpen(x.id)} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`continue-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[views[x.id].phase]}`}>{PHASE_ICON[views[x.id].phase]}</span><span className="flex-1 text-[13px]"><b>{x.name}</b> · {views[x.id].label}{views[x.id].detail ? <span className="text-slate-500"> · {views[x.id].detail}</span> : null}</span><span className="text-[12px] font-semibold text-amber-800">{views[x.id].primary} ›</span></button>)}</div> })()}
+      {retired && <div className="col-span-full px-inner p-2 text-[12px] flex items-start gap-2" data-testid="legacy-retired"><span className="flex-1"><b>เปลี่ยนเป็นกิจกรรมแบบใหม่ทั้งหมดแล้ว</b> รอบแบบเดิมที่ค้างอยู่ถูกปิด รางวัลที่ได้ไปแล้วไม่หาย และเริ่มรอบใหม่ได้เลยสัปดาห์นี้ (บอสนับหลักชัยที่รับแล้วต่อให้)</span><button type="button" className="px-tab min-h-[36px]" onClick={() => rpg.setFarm?.({ legacyRetiredSeen: true })} data-testid="legacy-ok">รับทราบ</button></div>}
       {dgOwner && (group === 'all' || group === 'games') && <DigitalGateTile onOpen={() => setOpen('gate')} />}
       {open === 'gate' && <Suspense fallback={null}><DigitalGate onClose={() => setOpen(null)} /></Suspense>}
       {G.filter((x) => !PLAY_GROUPS[group] || PLAY_GROUPS[group].includes(x.id)).map((x) => (

@@ -143,7 +143,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const startBox = !tr && <div className="text-[13px]">{v1 ? 'มีการตามรอยแบบเดิมค้างอยู่' : usedWeek ? 'สัปดาห์นี้ออกสำรวจไปแล้ว' : `5 วัน วันละ ${Pm.ap} AP (ไม่สะสม) · ${O.what}`}</div>
   const panel = <div className="space-y-2 text-[14px]">
     <div className="px-inner p-2" data-testid="tr-obj"><b className="text-[15px]">{O.icon} {O.th}</b> <span className="text-[12px]">· {map.th}</span><div className="text-[12px] text-slate-700">{O.what}</div></div>
-    <PracticeBtn rpg={rpg} game="dungeon" opt={{ hard: 1 }} look={{ bg: map.bg }} label="ซ้อมสำรวจ" />
+    
     {startBox}{askBox}{here}{tr && !live && !st.done && !st.failed && <div className="px-inner p-2 text-[13px]" data-testid="tr-wait">AP วันนี้หมดแล้ว พรุ่งนี้ได้ {Pm.ap} AP ใหม่</div>}{objPanel}{notebook}</div>
   const primary = !tr ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีการตามรอยแบบเดิมค้างอยู่' : 'สัปดาห์นี้ออกสำรวจแล้ว'} onClick={() => rpg.trailV3Start()} kbd="Enter" testid="tr-start">🧭 ออกสำรวจ</ActBtn>
     : (st.done || st.failed) ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="tr-claim">🏁 สรุปการสำรวจ</ActBtn> : null
@@ -151,7 +151,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const book = <div className="space-y-2" data-testid="tr-book"><b>แผนที่ 12 แห่ง × ภารกิจ 6 แบบ (AP น้อยที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{XV.MAPS.map((m) => <div key={m.id} className={`rounded border-2 p-1.5 text-[12px] ${prog.masteryByContent?.[m.id] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{m.th}</b><span className="block">{XV.OBJ_IDS.map((o) => (prog.best?.[`${m.id}:${o}`] ? XV.OBJECTIVES[o].icon : '·')).join('')}</span></div>)}</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>ออกสำรวจ 5 วัน วันละ {Pm.ap} AP ไม่สะสม · เดิน 1 · สำรวจ 1 · ถามชาวบ้าน 1 (ครั้งเดียว)</li><li>การกระทำสุดท้ายที่จุดหมาย ({FINAL_TH[C.obj]}) ใช้ {Pm.finalCost} AP ถ้าผิดเสีย AP อย่างเดียว ไม่มีสุ่มใหม่</li><li>ทุกด่านพิสูจน์แล้วว่าใช้เหตุผลชนะได้ภายใน 10 AP โดยไม่ต้องอัปเกรดหรือมีสัตว์เลี้ยง</li><li>สำเร็จวันที่ 2 ได้ 6 ตั๋ว (ทอง) · วัน 3–4 เงิน · วัน 5 ทองแดง</li></ol></div>
   return (
-    <ActivityShell id="trail" title={title} status={`${map.th} · ${O.th}`} onClose={onClose} bg={map.bg} hud={hud} keys={keys}
+    <ActivityShell practice={<PracticeBtn rpg={rpg} game="dungeon" opt={{ hard: 1 }} look={{ bg: map.bg }} label="ซ้อมสำรวจ" />} id="trail" title={title} status={`${map.th} · ${O.th}`} onClose={onClose} bg={map.bg} hud={hud} keys={keys}
       onCancel={() => { if (ask) { setAsk(null); return true } if (focus != null) { setFocus(null); return true } return false }}
       shortcuts={[['Tab/ลูกศร', 'เลือกจุด'], ['Enter', 'ยืนยัน'], ['I', 'สำรวจ'], ['N', 'ถามชาวบ้าน'], ['P', 'สัตว์ช่วย'], ['D', FINAL_TH[C.obj]]]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

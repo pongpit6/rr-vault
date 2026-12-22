@@ -15,6 +15,8 @@ export const GAME_SUBS = {
   quests: [['daily', 'รายวัน'], ['weekly', 'รายสัปดาห์'], ['monthly', 'รายเดือน'], ['story', 'เนื้อเรื่อง']],
   collection: [['dex', 'มอนสเตอร์'], ['cards', 'การ์ด'], ['museum', 'อุปกรณ์'], ['appearance', 'รูปลักษณ์'], ['achievements', 'ความสำเร็จ'], ['story', 'เรื่องราว']],
 }
+/** long tab rows are split by meaning, so no tab hides off the screen */
+export const SUB_GROUPS = { market: [['ตลาด', ['shop', 'craft', 'stall', 'exchange']], ['เมือง', ['town', 'buildings', 'npcs', 'decor', 'economy']]] }
 /** sub-tabs of the market that belong to the town (the old เมือง tab) */
 export const TOWN_SUBS = ['town', 'buildings', 'npcs', 'decor']
 /** old tab ids (links, saved state) → [tab, sub]; town keeps its saved sub through TOWN_OLD */

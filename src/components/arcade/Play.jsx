@@ -10,7 +10,7 @@ export default function ArcadePlay({ rpg, game, onDone, ...p }) {
 export function PracticeBtn({ rpg, game, opt, look, label }) {
   const [on, setOn] = useState(false), rec = rpg.farm?.act?.arcade?.[game]
   return <>
-    <button type="button" className="px-btn arc-practice min-h-[44px] text-[13px] font-bold" onClick={() => setOn(true)} data-testid={`practice-${game}`}><EmoText text={`🎮 ${label || 'ฝึกซ้อม'} (ไม่จำกัด)`} size={16} />{rec?.best ? <span className="num text-amber-700">สถิติ {rec.best.toLocaleString()} · {rec.grade}</span> : null}</button>
+    <button type="button" className="tbl-token" onClick={() => setOn(true)} data-testid={`practice-${game}`} title={`${label || 'ฝึกซ้อม'} ไม่จำกัด ไม่มีรางวัล`}><EmoText text="🎮" size={22} /><span>ฝึกซ้อม</span>{rec?.best ? <small className="num">สถิติ {rec.best.toLocaleString()} · {rec.grade}</small> : null}</button>
     {on && <ArcadePlay rpg={rpg} game={game} seed={`practice:${Date.now() % 1e6 | 0}`} opt={opt} look={look} practice onDone={() => setOn(false)} />}
   </>
 }
