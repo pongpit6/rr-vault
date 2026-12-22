@@ -3,6 +3,7 @@
  * Every conversation is a few lines back and forth, picked from what really happened today
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
+import { nmTotal, NM_LEVEL } from './nightmare'
 import { MAPS } from './farmData'
 import { todayBkk, bkNow } from './bkkDate'
 import { dayState as campDay } from './campaigns'
@@ -334,6 +335,9 @@ export function townChats(rpg) {
   // เขตแกนผลึกเวท, item rarity and special skills
   const core = f.core || {}
   if ((f.bossKills?.shadow || 0) > 0 && !core.packs) add(3, [by('mage', 'guard', 'bard')], [[by('mage', 'guard', 'bard'), 'แนวผลึกที่เห็นจากหอคอยปราสาทลอดออกไปทางเหนือ เลยขอบแผนที่กิลด์ไปอีก'], ['hero', 'ร่องผานั่นสินะ ข้าจะไปดูให้เห็นกับตา'], [by('mage', 'guard', 'bard'), 'ระวังด้วย ข่าวว่ามอนสเตอร์ที่นั่นเรืองแสงทุกตัว และไม่เคยเดินมาตัวเดียว']])
+  const nmStars = nmTotal(f)
+  if (!nmStars && rpg.level >= NM_LEVEL && Object.values(f.bossKills || {}).some((v) => v > 0)) add(3, [by('bard', 'mage', 'guard')], [[by('bard', 'mage', 'guard'), 'มีคนเล่าว่าบอสที่ท่านล้มไปแล้ว ยังตามมาในความฝันของแผนที่นั้น'], ['hero', 'แผนที่ฝันร้ายสินะ ตัวมันเก่งขึ้นตามจำนวนดาว'], [by('bard', 'mage', 'guard'), 'ของดรอปเหมือนเดิม แต่บันทึกกับแสงติดตัวหาที่อื่นไม่ได้']])
+  if (nmStars > 0) add(2, [by('bard', 'mage')], [[by('bard', 'mage'), `ข้านับให้แล้ว ท่านเก็บดาวจากฝันร้ายได้ ${nmStars} ดวง`], ['hero', 'ตื่นมาทุกครั้งก็ยังจำทางได้ เพราะจดไว้'], [by('bard', 'mage'), 'หน้าใหม่ในบันทึกฝันร้าย ข้าขอยืมอ่านนะ']])
   if ((core.wins || 0) > 0) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ยินว่าทีมท่านล้มของเรืองแสงในเขตแกนไปแล้ว ${core.wins.toLocaleString()} ตัว`], ['hero', 'มันมากันเป็นฝูง ตัวหลังรอจังหวะให้เราเหนื่อยก่อน'], [by('guard', 'bard'), 'งั้นก็อย่าฝืนสู้ทั้งฝูงตอนพลังเหลือน้อยนะ ถอยแล้วกลับไปใหม่ได้เสมอ']])
   if ((core.warden || 0) > 0) add(3, [by('smith', 'guard')], [[by('smith', 'guard'), 'ตัวหนีบทองเหลืองบนหัวใจผลึกนั่น ช่างที่ทำต้องฝีมือสูงมาก'], ['hero', 'ในโรงช่างกลางผามีเครื่องมือวางเรียงไว้เหมือนเจ้าของยังใช้ทุกวัน'], [by('smith', 'guard'), 'ช่างที่ดีไม่ทิ้งเครื่องมือหรอก เขาคงยังอยู่ที่นั่น']])
   if ((core.aranWins || 0) > 0) add(3, [by('apprentice', 'bard')], [[by('apprentice', 'bard'), 'ปิ่นเขียนชื่อน้องสาวของอารันไว้ในสมุดแล้วนะ'], ['hero', 'ยังไม่มีใครรู้ว่าเสียงในแกนคือเธอจริงหรือเปล่า'], [by('apprentice', 'bard'), 'บางเรื่องก็ต้องให้เวลาค่อย ๆ หาคำตอบ เหมือนการจดบัญชีทีละวันนั่นแหละ']])

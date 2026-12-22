@@ -1,6 +1,7 @@
 /* ตำราเกม: the in-app handbook. Open from Settings → เกม, the "?" in the game header, or a "?" on a card (deep link to a section).
  * Every number is read from the game's own constants, so a rebalance updates the book by itself; "ของคุณตอนนี้" boxes show the
  * player's live values. tests/check-guide.mjs checks that the numbers match the code. */
+import { NM_LEVEL, NM_STARS, NM_BOSS_AFTER } from '../lib/nightmare'
 import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -109,6 +110,7 @@ export const GUIDE = [
       ['ผลึกเวท', pct(LOOT.mcrystal.normal), pct(LOOT.mcrystal.elite), pct(LOOT.mcrystal.boss)],
       ['เศษทองคำ', pct(LOOT.shard.normal, 2), pct(LOOT.shard.elite, 2), pct(LOOT.shard.boss, 2)],
       ['การ์ด', pct(CARD_DROP.normal), pct(CARD_DROP.elite), pct(CARD_DROP.boss)]]} /> },
+    { id: 'nightmare', h: 'แผนที่ฝันร้าย', kw: 'nightmare star ดาว ฝัน', body: () => <Ul items={[`เปิดที่เลเวล ${NM_LEVEL} กับแผนที่ที่ปราบบอสได้แล้ว เลือกได้ในหน้าออกล่า`, `มีแผนที่ละ ${NM_STARS} ดาว มอนสเตอร์เก่งระดับท้ายเกมทุกแผนที่ ชนะ ${NM_BOSS_AFTER} ตัวบอสจะออกมา ปราบได้จึงเปิดดาวถัดไป`, 'ได้ความคืบหน้าการ์ดเพิ่ม หน้าบันทึก ฉายา และแสงฮีโร่ (ภาพเท่านั้น)', 'ของดรอป FIAT GOLD และ EXP เท่าแผนที่ปกติทุกอย่าง']} /> },
     { id: 'night', h: 'กลางคืน ตัวเรืองแสง พระจันทร์เต็มดวง', kw: 'night glow moon', body: () => <Ul items={[`กลางคืน (19:00–04:59) มอนสเตอร์แข็งขึ้น ${Math.round((NIGHT.monPow - 1) * 100)}% แต่โอกาสของหายาก ×${NIGHT.rare}`, `มอนสเตอร์กลางคืน ${pct(NIGHT.glow, 0)} เป็นตัวเรืองแสง: ดรอปของประจำตัวเสมอ (ของทั่วไป ×${NIGHT.glowTrophy}) ของดรอปอื่นออกบ่อยขึ้น ×${NIGHT.glowDrop} · การ์ดเรืองแสง ${pct(GLOW_CARD)}`, `คืนพระจันทร์เต็มดวง: โบนัสกลางคืนแรงขึ้น ×${NIGHT.moonMult} (เรืองแสง ${pct(NIGHT.glow * NIGHT.moonMult, 0)})`, 'ปาร์ตี้ออกล่าตอนกลางคืนได้แม้คุณนอนหลับ ไม่ต้องอดนอนเพื่อเฝ้าเกม']} /> },
     { id: 'mastery', h: 'ความชำนาญการล่า', kw: 'mastery ฆ่า', body: () => <Tbl head={['ขั้น', 'ธรรมดา', 'หัวหน้า', 'บอส', 'ผลกับมอนตัวนั้น']} rows={[1, 2, 3].map((t) => [MASTERY_NAME[t], `${MASTERY.normal[t - 1]} ตัว`, `${MASTERY.elite[t - 1]} ตัว`, `${MASTERY.boss[t - 1]} ตัว`, `พลัง +${MASTERY_FX[t].power}% · EXP +${MASTERY_FX[t].xp}%`])} /> },
   ] },

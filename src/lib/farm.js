@@ -5,6 +5,7 @@ import { CARD_DROP, GLOW_CARD, addCard, pityCards } from './cards'
 import { glowBoosted } from './rarity'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP, matOf } from './farmData'
 import { trophyArt } from './dropFit'
+import { nmStar, nmRatio, nmWin, nmBossReady } from './nightmare'
 import { addDays } from './habits'
 import { partyPower, winChance, mapWinRate, coreWinChance, raidWinChance, comebackReach, nightPower, CORE_POW, CORE_FATIGUE } from './power'
 import { dropEquip } from './equip'
@@ -347,23 +348,24 @@ export function fight(f, day, ctx, mapId = f.map) {
   const kills = f.kills[map.id] || 0, bossKills = f.bossKills?.[map.id] || 0
   const bossAfter = fx.rl_badge || BOSS_AFTER
   const norm = normalsOf(map)
-  const mon = kills >= bossAfter * (bossKills + 1) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
+  const star = nmStar(f, map, ctx.level ?? 0) // แผนที่ฝันร้าย: stronger monsters, the same drops
+  const mon = (star ? nmBossReady(f, map) : kills >= bossAfter * (bossKills + 1)) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
   // night hunt (19:00-05:00): monsters 10% tougher, rare drops ×1.5; some glow (trophies ×2); a full moon doubles both bonuses
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   const glow = night && rnd() < NIGHT.glow * nm * (1 + (cf.glow || 0) / 100)
-  let win = rnd() < winChance(night ? nightPower(ctx.power) : ctx.power, mon, fx)
+  let win = rnd() < winChance((night ? nightPower(ctx.power) : ctx.power) * (star ? nmRatio(mon, star, map.tier) : 1), mon, fx)
   let meteor = false
   if (mon.kind !== 'normal' && proc('meteor')) { win = true; meteor = true }
   if (!win && comeback(f, kit)) win = true
   potionTick(f, kit)
-  let loot = { drops: {}, card: null, glowCard: null, eq: null }
+  let newStar = 0, loot = { drops: {}, card: null, glowCard: null, eq: null }
   if (win) {
     f.kills[map.id] = kills + 1
-    if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: bossKills + 1 }
+    if (star) newStar = nmWin(f, map, mon, star); else if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: bossKills + 1 }
     loot = lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor })
   }
   const { drops, card, glowCard, eq, pity } = loot
-  return { mon: mon.id, map: map.id, win, drops, ...(eq ? { eq } : {}), note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}), ...(pity?.length ? { pity } : {}) }
+  return { mon: mon.id, map: map.id, win, drops, ...(star ? { nm: star } : {}), ...(newStar ? { nmNew: newStar } : {}), ...(eq ? { eq } : {}), note: procs.join(' · '), skills: used, ...(night ? { night: true } : {}), ...(moon ? { moon: true } : {}), ...(glow ? { glow: true } : {}), ...(card ? { card } : {}), ...(glowCard ? { glowCard } : {}), ...(pity?.length ? { pity } : {}) }
 }
 
 /* ---------------- เขตแกนผลึกเวท (crystal core): packs of 2–5 glowing monsters from every map ---------------- */

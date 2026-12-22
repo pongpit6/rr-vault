@@ -89,6 +89,8 @@ export function addCard(f, id, glow = false) {
  * glowing card once. Counts are the album's own win counters (dex / glowDex), so wins before this update count too.
  */
 export const CARD_PITY = { normal: 200, elite: 100, boss: 50 }
+/** wins that count toward the milestone: the album's counter plus the bonus of nightmare wins (nightmare.js) */
+export const pityCount = (f, id) => (f.dex?.[id] || 0) + (f.nm?.card?.[id] || 0)
 export const pityNeed = (mon) => CARD_PITY[mon.kind] || CARD_PITY.normal
 /** grant every milestone card these monsters have earned and not received yet (mutates f). returns [{ id, glow, res }] */
 export function pityCards(f, ids) {
@@ -96,7 +98,7 @@ export function pityCards(f, ids) {
   for (const id of ids) {
     const m = MON_BY_ID[id]; if (!m || m.map === 'core') continue // the core's own monsters have no cards
     const need = pityNeed(m)
-    if ((f.dex?.[id] || 0) >= need && !f.cardPity?.[id]) { f.cardPity = { ...(f.cardPity || {}), [id]: 1 }; out.push({ id, glow: false, res: addCard(f, id) }) }
+    if (pityCount(f, id) >= need && !f.cardPity?.[id]) { f.cardPity = { ...(f.cardPity || {}), [id]: 1 }; out.push({ id, glow: false, res: addCard(f, id) }) }
     if ((f.glowDex?.[id] || 0) >= need && !f.glowPity?.[id]) { f.glowPity = { ...(f.glowPity || {}), [id]: 1 }; out.push({ id, glow: true, res: addCard(f, id, true) }) }
   }
   return out
