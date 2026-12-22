@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Mon, Bar, Loot, itemIcon, USE_TH } from './shared'
 import { Emo } from '../px'
+import { Portrait } from '../RpgBits'
 import { useGame } from './useGame'
 import GateSheet from './GateSheet'
 import FieldScene from './FieldScene'
@@ -51,28 +52,24 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   const gateSheet = plug && <GateSheet ctx={ctx} gated={g.gated} device={plugDevice} onPlug={onPlug} onClose={() => { setPlug(false); clearPlug() }} goDevices={goDevices} />
 
-  if (!life) return (
-    <div className="dg-closed" data-testid="dg-closed">
-      <div className="dg-portal off" aria-hidden="true" /><b>ประตูยังปิดอยู่</b>
-      <span>Digital Gate เปิดด้วยดิจิมอนที่คุณเลี้ยงในเครื่องจริงเท่านั้น เสียบตัวแรกเข้ามา แล้วการเดินทางจะเริ่ม</span>
-      <button type="button" className="dg-btn gold big" onClick={() => setPlug(true)} data-testid="dg-plug">🌀 เสียบเข้า Gate</button>{gateSheet}
-    </div>
-  )
-
   /* ----- walking ----- */
-  const enter = (i) => { if (!field) return; const ch = G.chapterOf(i); update((x) => G.arrive(x, i)); setRun({ i, crystals: [], beaten: [], x: null }); sfx('open'); if (i % 5 === 0 && !g.seen.includes(`ch${ch}`)) setStory(`ch${ch}`) }
+  const solo = !field
+  const enter = (i, passed) => { if (!passed && !G.canWalk(g, i, !solo)) return; const ch = G.chapterOf(i); update((x) => G.arrive(x, i)); setRun({ i, crystals: [], beaten: [], x: null }); sfx('open'); if (!g.seen.includes('open')) setStory('open'); else if (i % 5 === 0 && !g.seen.includes(`ch${ch}`)) setStory(`ch${ch}`) }
   const area = run && areas[run.i], ch = run ? G.chapterOf(run.i) : 0, boss = run && bosses[ch - 1]
   const foes = run ? area.enemies.split(' ').map((id) => cast[id]).filter(Boolean) : []
   const last = run && run.i % 5 === 4
   const exit = () => {
     if (run.crystals.length < 3) return { ok: false, why: 'เก็บผลึกให้ครบก่อน', th: 'ประตูไปต่อ', boss: last }
     if (run.i % 5 === 2 && !g.quests.includes(area.questData.id)) return { ok: false, why: `ทำงาน "${area.questData.title}" ก่อน ประตูถึงจะเปิด`, th: 'ประตูไปต่อ' }
+    if (solo && last) return { ok: false, why: 'บอสรออยู่หลังประตูนี้ ต้องมีคู่หูก่อนถึงจะท้าได้', th: 'ประตูบอส', boss: true }
+    if (solo && run.i % 5 === 3) return { ok: true, th: 'ย่องผ่านไป' }
     if (run.i % 5 === 3 && run.beaten.length < foes.length) return { ok: false, why: 'ผู้เฝ้าทางยังอยู่ ต้องชนะทั้งคู่', th: 'ประตูไปต่อ' }
     return { ok: true, th: last ? `ท้าบอส ${g.clear >= ch ? 'อีกครั้ง' : ''}` : 'เดินทางต่อ', boss: last }
   }
   const leaveArea = () => {
     if (last) { setRun({ ...run, fight: { enemies: [boss] }, x: 1480 }); return }
-    update((x) => G.passArea(x, run.i)); enter(run.i + 1)
+    if (!(solo && run.i % 5 >= 3)) update((x) => G.passArea(x, run.i)) // the guardians still stand: a partner must beat them later
+    enter(run.i + 1, true)
   }
   const won = (enemies) => {
     const enemy = enemies[0], c = +enemy.area.slice(1, 3)
@@ -93,8 +90,9 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const npcId = area && area.encounter.split(' ').find((x) => x.startsWith('N')), npc = npcId && cast[npcId]
   if (run) return (
     <div className="dg-fieldwrap">
-      <FieldScene key={run.i} area={area} zone={zones[ch - 1]} img={img} partner={{ sha }} npc={npc} foes={foes} beaten={run.beaten} job={area.questData.title} jobDone={g.quests.includes(area.questData.id)} exit={exit()}
-        crystals={run.crystals} setCrystals={(c) => setRun((r) => ({ ...r, crystals: c }))} startX={run.x}
+      <FieldScene key={run.i} area={area} zone={zones[ch - 1]} img={img} partner={solo ? null : { sha }} npc={npc} foes={foes} beaten={run.beaten} job={area.questData.title} jobDone={g.quests.includes(area.questData.id)} exit={exit()}
+        crystals={run.crystals} setCrystals={(c) => { setRun((r) => ({ ...r, crystals: c })); if (solo && c.length === 3) { const r = G.forage(g, run.i); if (r.got) { update((x) => G.forage(x, run.i).g); setTimeout(() => rewardPop({ title: 'เก็บผลึกครบ', items: [{ e: itemIcon(r.got), v: `${items[r.got]?.name || r.got} ×1` }] }), 350) } } }} startX={run.x}
+        onBump={solo ? (i) => update((x) => G.mark(x, `foe:${foes[i].id}`)) : null}
         onFight={(i, x) => setRun((r) => ({ ...r, x: Math.max(90, x - 120), fight: run.i % 5 === 3 && !r.beaten.length ? { enemies: foes, i: foes.map((_, n) => n) } : { enemies: [foes[i]], i: [i] } }))} onTalk={() => { sfx('tap'); setStory(`npc:${npcId}`); update((y) => G.mark(y, npcId)) }} onJob={() => setRun({ ...run, task: true })} onExit={leaveArea} onLeave={() => setRun(null)} />
       <p className="dg-muted dg-hint">แตะพื้นเพื่อเดิน แตะที่ตัวเองหรือ ⤒ เพื่อกระโดด · คีย์บอร์ด ← → Space E · กระโดดข้ามศัตรูได้</p>
       {run.task && <AreaTask area={area} index={run.i} first={run.taskFirst} onDone={() => { const first = !g.quests.includes(area.questData.id); setRun((r) => ({ ...r, taskFirst: first })); update((x) => G.questDone(x, area.questData.id).g) }} onClose={() => setRun((r) => ({ ...r, task: false }))} />}
@@ -105,6 +103,24 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   /* ----- hub ----- */
   const useOn = (id, el) => { const n = G.useItem(g, id, g.partner); if (!n) { sfx('error'); return } update(() => n); sfx('magic'); fx.heal(card.current); floatText(el, USE_TH[id], { size: 14 }) }
   const ready = (g.week?.list || []).filter((r) => !r.done && r.n >= r.goal).length + Object.keys(g.line).filter((m) => { const s = G.lineSteps(m, prof)[g.line[m].step]; return s && g.line[m].n >= s.goal }).length
+  if (!life) return (
+    <div className="dg-hub" data-testid="dg-solo">
+      <section className="dg-partner dg-alone">
+        <div className="dg-portal" aria-hidden="true" /><Portrait sprite="hero" size={96} />
+        <div className="dg-pinfo"><small className="dg-muted">เดินทางคนเดียว</small><b>ประตูเปิดให้คุณเข้าไปเดินได้แล้ว</b>
+          <span>สำรวจบทแรก คุยกับชาวเมือง เก็บผลึกและวัสดุได้เลย ส่วนการสู้และเส้นทางต่อจากนั้นรอคู่หูจากเครื่องของคุณ</span>
+          <span className="dg-row"><span className="dg-lootchip" data-testid="dg-coins">◆ {g.coins}</span>{Object.entries(g.bag).filter(([k, n]) => n && /^M/.test(k)).map(([k, n]) => <span key={k} className="dg-lootchip"><Emo e={itemIcon(k)} size={16} /> {n}</span>)}</span></div>
+        <div className="dg-pside"><button type="button" className="dg-btn" onClick={() => setPlug(true)} data-testid="dg-plug">🌀 เสียบคู่หู</button></div>
+      </section>
+      <button type="button" className="dg-btn gold big" onClick={() => enter(Math.min(G.SOLO_AREAS - 1, g.area))} data-testid="dg-go">▶ ออกเดิน · {areas[Math.min(G.SOLO_AREAS - 1, g.area)].location}</button>
+      <div className="dg-areas dg-soloareas">{areas.slice(0, G.SOLO_AREAS).map((a, i) => <button key={a.area} type="button" className="dg-area" onClick={() => enter(i)} data-testid="dg-area"><b>{i + 1}. {a.location}</b><small>{g.quests.includes(a.questData.id) ? '✓ ' : '○ '}{a.questData.title}</small><small>{i === 4 ? '🚪 ประตูบอส รอคู่หู' : i === 3 ? '⚠ มีผู้เฝ้าทาง ย่องผ่านได้' : g.claims[`F${i}`] === G.day() ? '💠 วันนี้เก็บแล้ว' : '💠 มีวัสดุให้เก็บ'}</small></button>)}</div>
+      <h4>ตัวที่เคยเจอในบทแรก</h4>
+      <div className="dg-foebook" data-testid="dg-foebook">{[...new Set(areas.slice(0, G.SOLO_AREAS).flatMap((a) => a.enemies.split(' ')))].map((id) => cast[id]).filter(Boolean).map((f) => { const ok = g.seen.includes(`foe:${f.id}`); return <span key={f.id} data-on={ok ? 1 : 0}><Mon sha={f.sha256} img={img} size={58} still /><small>{ok ? book.byKey[f.key]?.name || f.name : '???'}</small></span> })}</div>
+      <Town ctx={ctx} world={world} game={g} onSquad={() => {}} onPartner={onPlug} onTalk={() => sfx('tap')} />
+      {gateSheet}
+      <Overlays {...{ story, setStory, result, setResult, world, g, update, items, book, img, name: 'คุณ' }} />
+    </div>
+  )
   return (
     <div className="dg-hub" data-testid="dg-hub">
       <section className="dg-partner" ref={card} data-testid="dg-partner">
@@ -112,7 +128,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
         <div className="dg-pinfo"><small className="dg-muted">คู่หูตอนนี้</small><b data-testid="dg-partner-name">{name}</b>
           <span className="dg-pstat">Lv.{lv.L} <Bar v={lv.into} max={lv.need} color="#fde047" /> <small>{lv.need ? `${lv.into}/${lv.need}` : 'เต็ม'}</small></span>
           <span className="dg-row"><span className="dg-lootchip">❤ ผูกพัน {G.bondLevel(g.bond[g.partner])}/5</span><span className="dg-lootchip">⚾ ฝึก {g.train[g.partner] || 0}/5</span><span className="dg-lootchip">🛡 เกราะ {g.gear[g.partner] || 0}/5</span>{field && <span className="dg-lootchip">⚔️ พลัง {G.powerOf(G.statsOf(world.gate, team[0], G.teamBond(team, prof)))}</span>}{field && G.focusLeft(g, g.partner) > 0 && <button type="button" className="dg-lootchip hot" onClick={() => setView('power')} data-testid="dg-points">✦ แต้มฝึก {G.focusLeft(g, g.partner)}</button>}</span>
-          {!field && <span className="dg-msg" data-testid="dg-baby">ยังเด็กเกินไปที่จะออกเดินทาง เลี้ยงในเครื่องจริงต่ออีกหน่อย หรือเรียกตัวอื่นจากเมืองมาก่อน</span>}
+          {!field && <span className="dg-msg" data-testid="dg-baby">ยังเด็กเกินไปที่จะสู้ คุณเดินสำรวจบทแรกคนเดียวได้ เลี้ยงในเครื่องต่ออีกหน่อย หรือเรียกตัวอื่นจากเมืองมา</span>}
           {team.length > 1 && <small className="dg-muted">ทีม: {team.slice(1).map((u) => prof[u.key].name).join(' · ')}</small>}
         </div>
         <div className="dg-pside"><span className="dg-lootchip" data-testid="dg-coins">◆ {g.coins}</span><button type="button" className="dg-btn gold" onClick={() => setPlug(true)} data-testid="dg-plug">🌀 เสียบตัวใหม่</button><small className={sync === 'offline' ? 'dg-warn' : 'dg-muted'} data-testid="dg-sync">{{ ok: '☁️ บันทึกแล้ว', saving: '☁️ กำลังบันทึก…', offline: '📴 เก็บในเครื่องไว้ก่อน' }[sync]}</small></div>
@@ -168,14 +184,14 @@ function Road({ world, g, update, enter, field, setStory, img, onSecret }) {
   const chNow = G.chapterOf(Math.min(59, g.area)), [open, setOpen] = useState(chNow)
   const secrets = bosses.slice(12).filter((b) => G.secretOpen(g, b) || g.secret.includes(b.id))
   return <div data-testid="dg-road">
-    <button type="button" className="dg-btn gold big" disabled={!field} onClick={() => enter(Math.min(59, g.area))} data-testid="dg-go">▶ ไปต่อ · บทที่ {chNow} {areas[Math.min(59, g.area)].location}</button>
+    <button type="button" className="dg-btn gold big" disabled={!G.canWalk(g, Math.min(59, g.area), !!field)} onClick={() => enter(Math.min(59, g.area))} data-testid="dg-go">▶ ไปต่อ · บทที่ {chNow} {areas[Math.min(59, g.area)].location}</button>
     {g.clear >= 12 && <div className="dg-row"><small className="dg-muted">ความยากของบอส</small>{CYCLE_TH.slice(0, g.cycleMax + 1).map((t, i) => <button key={t} type="button" className={`dg-chip sm ${g.cycle === i ? 'on' : ''}`} onClick={() => update((x) => ({ ...x, cycle: i }))}>{t}</button>)}</div>}
     <div className="dg-chapters">{bosses.slice(0, 12).map((b, n) => {
       const c = n + 1, known = c <= chNow, done = g.clear >= c
       if (!known) return c === chNow + 1 ? <div key={c} className="dg-chapter locked"><b>??? บทต่อไปรออยู่</b><span>{c < 12 ? `ยังมีอีก ${12 - chNow} บท` : 'บทสุดท้าย'}</span></div> : null
       return <div key={c} className={`dg-chapter ${done ? 'done' : 'now'}`} data-testid="dg-chapter" style={{ borderColor: zones[n].colors[2] }}>
         <button type="button" className="dg-chhead" onClick={() => setOpen(open === c ? 0 : c)}><b>บทที่ {c} · {b.title}</b><span>{done ? '✓ ผ่านแล้ว' : 'กำลังเดินทาง'} · พื้นที่ Lv.{G.areaLevel(c)}</span></button>
-        {open === c && <div className="dg-areas">{areas.slice(n * 5, n * 5 + 5).map((a, k) => { const i = n * 5 + k, ok = G.canEnter(g, i); return <button key={a.area} type="button" className="dg-area" disabled={!ok || !field} onClick={() => enter(i)} data-testid="dg-area"><b>{ok ? a.location : '???'}</b><small>{ok ? `${g.quests.includes(a.questData.id) ? '✓' : '○'} ${a.questData.title}${k === 4 ? ' · BOSS' : ''}` : 'ยังไปไม่ถึง'}</small></button> })}
+        {open === c && <div className="dg-areas">{areas.slice(n * 5, n * 5 + 5).map((a, k) => { const i = n * 5 + k, ok = G.canEnter(g, i) || (!field && i < G.SOLO_AREAS); return <button key={a.area} type="button" className="dg-area" disabled={!G.canWalk(g, i, !!field)} onClick={() => enter(i)} data-testid="dg-area"><b>{ok ? a.location : '???'}</b><small>{ok ? `${g.quests.includes(a.questData.id) ? '✓' : '○'} ${a.questData.title}${k === 4 ? ' · BOSS' : ''}` : 'ยังไปไม่ถึง'}</small></button> })}
           <button type="button" className="dg-btn sm" onClick={() => setStory(`ch${c}`)}>อ่านเรื่องบทนี้</button>{done && <button type="button" className="dg-btn sm" onClick={() => setStory(`end:${b.id}`)}>ตอนจบบท</button>}</div>}
       </div>
     })}</div>

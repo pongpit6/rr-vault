@@ -121,7 +121,7 @@ function Section({ icon: I, title, right, children }) {
     </section>
   )
 }
-const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300'
+const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:!bg-[#2a2138] disabled:!text-[#a99bc0] disabled:!border-[#4a3b66] min-h-[40px]'
 
 const DECOR_GROUPS = [
   { key: 'basic', tab: 'ทั่วไป', note: 'ซื้อได้ตลอด', list: DECOR.filter((d) => !d.craft && !d.event) },
@@ -175,7 +175,9 @@ export default function TownTab({ rpg, view }) {
 
   return (
     <div className="space-y-4">
-      {sub !== 'econ' && <section className="px-card overflow-hidden">
+      {['buildings', 'npcs', 'decor'].includes(sub) && <button type="button" className="lq-townline" onClick={() => goGame('market', 'town')} data-testid="town-line">
+        <span><Users size={14} /> {T.pop}</span><span><Smile size={14} /> {T.happiness}%</span><span><Coins size={14} /> +{T.dailyFiat}/วัน</span><b>ดูเมือง ›</b></button>}
+      {sub === 'over' && <section className="px-card overflow-hidden">
         <div className="p-3 flex items-center gap-2 flex-wrap">
           <div className="flex-1 min-w-0">
             <div className="font-bold">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-xs font-semibold text-slate-600">{T.land.name}</span></div>

@@ -37,12 +37,12 @@ export default function AcomTab({ ctx }) {
   const send = async (code) => { setErr(''); try { await link.send(code, { repeat }) } catch (e) { setErr(e.message || String(e)) } }
   const toggleFav = (fid) => { const n = fav.includes(fid) ? fav.filter((x) => x !== fid) : [...fav, fid]; setFav(n); keep(FAV, n) }
   const saveCustom = () => { const c = cleanCode(custom); if (!c || saved.includes(c)) return; const n = [c, ...saved].slice(0, 30); setSaved(n); keep(MINE, n) }
-  const connected = !!linkState.kind
+  const connected = !!linkState.kind, [codeOf, setCodeOf] = useState(null) // the long code shows after a tap on its row
 
   const Row = ({ r, showDev }) => (
     <div className="dg-cmd" data-testid="dg-cmd">
       <button type="button" className={`dg-star ${fav.includes(r.fid) ? 'on' : ''}`} onClick={() => toggleFav(r.fid)} aria-label="ติดดาว">★</button>
-      <div><b>{r.t || r.id}</b><code>{r.d}</code>{showDev && <small className="dg-muted">{r.dev}</small>}</div>
+      <button type="button" className="dg-cmdname" aria-expanded={codeOf === r.fid} onClick={() => setCodeOf(codeOf === r.fid ? null : r.fid)}><b>{r.t || r.id}</b>{showDev && <small className="dg-muted">{r.dev}</small>}{codeOf === r.fid ? <code>{r.d}</code> : <small className="dg-muted">แตะดูโค้ด</small>}</button>
       <button type="button" className="dg-btn gold" disabled={!connected} onClick={() => send(r.d)} data-testid="dg-send">ส่ง</button>
     </div>
   )

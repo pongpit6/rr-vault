@@ -14,11 +14,11 @@ import { motionOn, floatText } from '../../lib/juice'
 const W = 1700, GROUND = 0.8, SPEED = 250, HERO0 = 150
 const XTAL = [430, 800, 1230], FOE = [620, 1050], NPC_X = 300, JOB_X = 930, GATE_X = 1590
 
-export default function FieldScene({ area, zone, img, partner, npc, foes, beaten, job, jobDone, exit, crystals, setCrystals, startX, onFight, onTalk, onJob, onExit, onLeave }) {
+export default function FieldScene({ area, zone, img, partner, npc, foes, beaten, job, jobDone, exit, crystals, setCrystals, startX, onFight, onBump, onTalk, onJob, onExit, onLeave }) {
   const root = useRef(null), worldEl = useRef(null), bgEl = useRef(null), heroEl = useRef(null), petEl = useRef(null), foeEls = useRef([])
   const s = useRef({ x: startX || HERO0, pet: (startX || HERO0) - 60, y: 0, vy: 0, dir: 1, hold: 0, goal: null, keys: {}, foe: FOE.map((x, i) => ({ x, d: i ? -1 : 1 })), safe: 1.2, lock: false })
   const [size, setSize] = useState({ w: 800, h: 420 }), [walk, setWalk] = useState(false), [dir, setDir] = useState(1), [near, setNear] = useState(null)
-  const live = useRef({}); live.current = { crystals, beaten, onFight, setCrystals, near }
+  const live = useRef({}); live.current = { crystals, beaten, onFight, onBump, setCrystals, near }
   const u = size.h / 420 // one world unit in pixels
   const bg = BACKDROP[zone.theme] || 'bt_1', floor = FLOOR[bg] || 0.78, crop = CROP[bg] || 0, bgH = (size.h * GROUND) / (floor - crop)
   const spots = useMemo(() => [
@@ -54,12 +54,14 @@ export default function FieldScene({ area, zone, img, partner, npc, foes, beaten
       if (!a.lock) {
         let step = a.hold || ((a.keys.ArrowRight || a.keys.KeyD ? 1 : 0) - (a.keys.ArrowLeft || a.keys.KeyA ? 1 : 0))
         if (!step && a.goal != null) { if (Math.abs(a.goal - a.x) < 5) a.goal = null; else step = Math.sign(a.goal - a.x) }
+        if (a.kick) { a.x += a.kick.d * 460 * dt; a.kick.t -= dt; step = 0; if (a.kick.t <= 0) a.kick = null }
         a.x = Math.max(30, Math.min(W - 40, a.x + step * SPEED * dt)); if (step) a.dir = step
         if (a.vy || a.y) { a.y = Math.max(0, a.y + a.vy * dt); a.vy = a.y ? a.vy - 1500 * dt : 0 }
         a.pet += (a.x - 62 * a.dir - a.pet) * Math.min(1, dt * 6)
         a.safe = Math.max(0, a.safe - dt)
         a.foe.forEach((f, i) => { if (L.beaten.includes(i)) return; f.x += f.d * 46 * dt; if (Math.abs(f.x - FOE[i]) > 95) f.d = -Math.sign(f.x - FOE[i])
-          if (!a.safe && a.y < 46 && Math.abs(f.x - a.x) < 34) { a.lock = true; sfx('tap'); floatText(heroEl.current, '!', { color: '#fde047', size: 34, crit: true }); setTimeout(() => L.onFight(i, a.x), 420) } })
+          if (!a.safe && a.y < 46 && Math.abs(f.x - a.x) < 34 && L.onBump) { const away = a.x < f.x ? -1 : 1; a.safe = 1.6; a.goal = null; a.hold = 0; a.kick = { d: away, t: 0.32 }; a.vy = 330; sfx('hurt'); fx.impact(heroEl.current, { power: 0.8 }); floatText(heroEl.current, 'ไม่มีคู่หูช่วยสู้ กระโดดข้ามไปได้', { color: '#fde68a', size: 15 }); L.onBump(i) }
+          else if (!a.safe && a.y < 46 && Math.abs(f.x - a.x) < 34) { a.lock = true; sfx('tap'); floatText(heroEl.current, '!', { color: '#fde047', size: 34, crit: true }); setTimeout(() => L.onFight(i, a.x), 420) } })
         XTAL.forEach((x, i) => { if (!L.crystals.includes(i) && Math.abs(a.x - x) < 30 && (i !== 1 || a.y > 34)) { L.crystals = [...L.crystals, i]; L.setCrystals(L.crystals); sfx('pickup'); fx.sparkle(root.current?.querySelector(`[data-x="${i}"]`), { color: '#67e8f9', n: 14 }) } })
         if (!!step !== wasWalk) { wasWalk = !!step; setWalk(wasWalk) }
         if (a.dir !== wasDir) { wasDir = a.dir; setDir(a.dir) }
@@ -93,7 +95,7 @@ export default function FieldScene({ area, zone, img, partner, npc, foes, beaten
         <span className="dg-at" style={{ transform: `translate3d(${GATE_X * u}px,0,0)` }}><span className={`dg-exit ${exit.ok ? 'open' : ''} ${exit.boss ? 'boss' : ''}`} style={{ width: px * 1.15, height: px * 1.5 }}><b>{exit.boss ? 'BOSS' : '→'}</b></span></span>
         {XTAL.map((x, i) => !crystals.includes(i) && <span key={i} className="dg-at" style={{ transform: `translate3d(${x * u}px,${i === 1 ? -92 * u : -14 * u}px,0)` }}><i className="dg-xtal" data-x={i} data-testid="dg-xtal" /></span>)}
         {foes.map((f, i) => !beaten.includes(i) && <span key={f.id} className="dg-at dg-foe" ref={(e) => { foeEls.current[i] = e }}><Mon sha={f.sha256} img={img} size={px} still /></span>)}
-        <span className="dg-at" ref={petEl}><Mon sha={partner.sha} img={img} size={px} right={dir > 0} still={walk} /></span>
+        {partner && <span className="dg-at" ref={petEl}><Mon sha={partner.sha} img={img} size={px} right={dir > 0} still={walk} /></span>}
         <span className="dg-at" ref={heroEl} data-testid="dg-hero"><Actor who="hero" size={px * 1.05} face={dir > 0 ? 'right' : 'left'} speed={walk ? 0.45 : 0.9} /></span>
       </div>
       <div className="dg-fieldtop"><button type="button" className="dg-btn sm" onClick={onLeave} data-testid="dg-leave">← ออก</button><b>{area.location}</b><span className="dg-lootchip">💠 {crystals.length}/3</span></div>

@@ -85,6 +85,22 @@ function GearIcon({ slot, tier = 0, size = 40 }) {
 }
 
 const SUBS = GAME_SUBS
+/** shorter tab names on phones, so every row of tabs fits on one line */
+const SHORT_SUB = { 'adv.map': 'แผนที่', 'adv.log': 'บันทึก', 'market.town': 'ภาพรวม', 'market.npcs': 'NPC', 'play.weekly': 'ศึก', 'play.games': 'เกม', 'play.jobs': 'งาน', 'bag.equip': 'อุปกรณ์' }
+const subCols = (n) => (n > 5 ? 3 : n)
+
+/** phones: the debt boss as one slim bar on the quest tabs (the full scene is on เนื้อเรื่อง) */
+function SlimBoss({ rpg, hit, onGo }) {
+  const b = rpg.bosses.find((x) => x.active) || rpg.bosses[0]
+  if (!b) return null
+  const pct = Math.max(0, Math.min(1, b.hp / Math.max(1, b.maxHp)))
+  return (
+    <button type="button" className={`lq-slimboss ${hit ? 'hit' : ''}`} onClick={onGo} data-testid="slim-boss">
+      <Portrait sprite={b.sprite} size={44} />
+      <span><b>{b.name} <small>{b.accName}</small></b><i><u style={{ width: `${pct * 100}%` }} /></i><small>{hit ? 'เพิ่งโดนโจมตี! แตะดูฉากบอส' : <>เหลือ <Money value={b.hp} decimals={false} /></>}</small></span><em aria-hidden="true">›</em>
+    </button>
+  )
+}
 
 /** the card dragon's HP split (owner, 14 Dec 2026): this cycle's bill · new spending (next bill) · corrections outside any bill */
 function BossSplit({ c }) {
@@ -171,7 +187,7 @@ export default function VaultRpg({ onAdd, go }) {
     <div className="lq-where" data-testid="game-where">{(() => { const I = GAME_ICON[tab]; return <I size={22} /> })()} {TAB_LABEL[tab]}</div>
     {SUBS[tab]?.length > 1 && (
       <div className="lq-subs" role="tablist" data-testid={`rpg-subs-${tab}`} data-n={SUBS[tab].length}>
-        {(SUB_GROUPS[tab] || [[null, SUBS[tab].map(([k]) => k)]]).map(([g, ks]) => <div key={g || 'all'} className="lq-subrow">{g && <span className="lq-subname">{g}</span>}{SUBS[tab].filter(([k]) => ks.includes(k)).map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`}>{label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}</div>)}
+        {(SUB_GROUPS[tab] || [[null, SUBS[tab].map(([k]) => k)]]).map(([g, ks]) => <div key={g || 'all'} className="lq-subrow" style={{ '--n': subCols(ks.length) }}>{g && <span className="lq-subname">{g}</span>}{SUBS[tab].filter(([k]) => ks.includes(k)).map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`px-tab ${sub === k ? 'on' : ''}`} data-testid={`rpg-sub-${tab}-${k}`} aria-label={label}>{md ? label : SHORT_SUB[`${tab}.${k}`] || label}{subDots[`${tab}.${k}`] && <span className="dot" />}</button>)}</div>)}
       </div>)}
   </>
 
@@ -194,7 +210,7 @@ export default function VaultRpg({ onAdd, go }) {
         {side && (
         <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
           {/* theme ก: the left column only where it adds something (hunt, camp, quests' boss, town, a realm preview); profile and chest live in the header and on วันนี้ */}
-          {preview != null || tab === 'quests' ? (
+          {!wide && preview == null && tab === 'quests' && sub !== 'story' ? <SlimBoss rpg={rpg} hit={events.length > 0} onGo={() => setSub('story')} /> : preview != null || tab === 'quests' ? (
             <section className="px-card overflow-hidden" data-testid="boss-scene">
               <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
                 previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
@@ -203,7 +219,7 @@ export default function VaultRpg({ onAdd, go }) {
                 <button onClick={() => setPreview(null)} className="w-full py-2 text-sm font-semibold bg-amber-100 text-amber-800 flex items-center justify-center gap-1.5"><Eye size={15} /> กำลังดูตัวอย่าง “{REALMS[preview].name}” · แตะเพื่อกลับดินแดนจริง</button>
               )}
             </section>
-          ) : tab === 'adv' && sub === 'hunt' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : <HuntBattleCard rpg={rpg} sceneOnly />}
+          ) : tab === 'adv' && sub === 'hunt' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : wide ? <HuntBattleCard rpg={rpg} sceneOnly /> : null}
           {tab === 'adv' && sub === 'camp' && wide && preview == null && <WorkGrid rpg={rpg} />}
           {events.length > 0 && tab !== 'quests' && preview == null && (
             <button onClick={() => setUi(routePatch('quests', 'story', rpgSub))} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
@@ -223,7 +239,7 @@ export default function VaultRpg({ onAdd, go }) {
           {townView === 'buildings' && <TownHistory rpg={rpg} />}
           {townView === 'over' && <PolicyCard rpg={rpg} />}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
-            {sub === 'hunt' && <><RouteStrip rpg={rpg} /><Hunt rpg={rpg} /></>}
+            {sub === 'hunt' && <Hunt rpg={rpg} route={<RouteStrip rpg={rpg} />} />}
             {sub === 'camp' && <CampSub rpg={rpg} />}
             {sub === 'map' && <MapTab rpg={rpg} privacy={privacy} onPreview={(t) => { setPreview(t === rpg.realm.tier ? null : t); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
             {sub === 'log' && <AdventureLog rpg={rpg} />}

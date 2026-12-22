@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Sheet } from './ui'
+import { useMq } from '../lib/useMq'
 
 /**
  * Compact paged grid: small tiles (art + short name + one badge line), tap a tile for the details sheet.
  * items: [{ id, art, name, badge?, on?, owned?, dim?, testid?, tone?: 'ready'|'missing'|'done', foot?: status line }]
  * detail(item) → JSX for the sheet body (title = item.name). perPage tiles per page with ◀ ▶.
  */
-export default function ItemGrid({ items, detail, perPage = 12, cols = 4, testid, page: pageIn }) {
+export default function ItemGrid({ items, detail, perPage: per0 = 12, cols: cols0 = 4, testid, page: pageIn }) {
+  const phone = useMq('(max-width: 639px)'), cols = phone ? 3 : cols0, perPage = phone ? Math.ceil(per0 / 3) * 3 : per0 // names in full: three across on phones, two lines each
   const pages = Math.max(1, Math.ceil(items.length / perPage))
   const [page, setPage] = useState(pageIn || 0)
   const [sel, setSel] = useState(null)
@@ -22,9 +24,9 @@ export default function ItemGrid({ items, detail, perPage = 12, cols = 4, testid
             className={`relative px-inner p-1.5 flex flex-col items-center text-center min-w-0 ${it.on ? 'ring-2 ring-teal-500' : ''} ${it.tone === 'ready' ? 'ring-2 ring-emerald-500 bg-emerald-50' : it.tone === 'done' ? 'bg-amber-50 ring-1 ring-amber-400' : ''} ${it.dim && !it.foot ? 'opacity-60' : ''}`}>
             {it.owned && <span className="absolute top-0.5 right-1 text-[10px] font-bold text-teal-600">✓</span>}
             <div className="h-10 grid place-items-center" style={it.dim && it.foot ? { filter: 'grayscale(1)', opacity: 0.6 } : undefined}>{it.art}</div>
-            <div className="text-[10px] font-semibold leading-tight mt-0.5 w-full truncate">{it.name}</div>
-            {it.badge != null && <div className="text-[10px] leading-tight w-full truncate">{it.badge}</div>}
-            {it.foot && <div className={`text-[9px] font-bold leading-tight w-full truncate mt-0.5 px-0.5 py-px ${it.tone === 'ready' ? 'bg-emerald-500 text-white' : it.tone === 'done' ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-600'}`}>{it.foot}</div>}
+            <div className="text-[11px] font-semibold leading-tight mt-0.5 w-full min-h-[2.4em] grid place-items-center"><span className="line-clamp-2">{it.name}</span></div>
+            {it.badge != null && <div className="text-[11px] leading-tight w-full">{it.badge}</div>}
+            {it.foot && <div className={`text-[11px] font-bold leading-tight w-full mt-0.5 px-0.5 py-0.5 ${it.tone === 'ready' ? 'bg-emerald-500 text-white' : it.tone === 'done' ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-600'}`}>{it.foot}</div>}
           </button>
         ))}
       </div>

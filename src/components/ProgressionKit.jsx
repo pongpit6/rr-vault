@@ -44,18 +44,25 @@ export function AcademyCard({ rpg }) {
       {['adv', 'combo'].map((kind) => (
         <div key={kind} className="mb-2">
           <div className="text-xs font-semibold">{kind === 'adv' ? 'วิชาขั้นสูง' : 'สกิลประสาน'}</div>
-          {ACADEMY.filter((c) => c.kind === kind).map((c) => {
-            const learnt = !!ac.learnt?.[c.id], on = ac[kind] === c.id
-            const gate = learnt ? null : academyGate(c, { level: rpg.level, skills: f.skills, mastery: f.mastery, joined }) || (rpg.freePts < c.sp ? `ขาดแต้มอิสระ ${c.sp - rpg.freePts}` : rpg.wallet.fiat < discounted(c.fiat, academyDiscount(rpg.town?.town)) ? 'FIAT ไม่พอ' : null)
-            return (
-              <div key={c.id} className="flex items-center gap-2 text-xs mt-1" data-testid={`course-${c.id}`}>
-                <span className="flex-1 min-w-0"><b>{c.name}</b>{on ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : ''}<span className="block text-[10px] text-slate-600">{c.what} · {c.sp} แต้ม + {discounted(c.fiat, academyDiscount(rpg.town?.town)).toLocaleString()} FIAT · เลเวล {c.lv}+</span></span>
+          {(() => {
+            const all = ACADEMY.filter((c) => c.kind === kind).map((c) => {
+              const learnt = !!ac.learnt?.[c.id], price = discounted(c.fiat, academyDiscount(rpg.town?.town))
+              return { c, learnt, price, on: ac[kind] === c.id, gate: learnt ? null : academyGate(c, { level: rpg.level, skills: f.skills, mastery: f.mastery, joined }) || (rpg.freePts < c.sp ? `ขาดแต้มอิสระ ${c.sp - rpg.freePts}` : rpg.wallet.fiat < price ? 'FIAT ไม่พอ' : null) }
+            })
+            const Row = ({ c, learnt, price, on, gate }) => (
+              <div className={`lq-course ${gate ? 'shut' : ''}`} data-testid={`course-${c.id}`}>
+                <span><b>{c.name}</b>{on ? <em> ใช้งานอยู่</em> : ''}<small>{c.what}</small><small>{c.sp} แต้ม · {price.toLocaleString()} FIAT · เลเวล {c.lv}+</small></span>
                 {learnt
-                  ? (!on && <button className="px-btn !py-0.5 !px-2 text-[11px]" onClick={() => rpg.setCourse(c.id)} data-testid={`course-on-${c.id}`}>ใช้วิชานี้</button>)
-                  : <button className={`px-btn !py-0.5 !px-2 text-[11px] ${gate ? '' : 'ready'}`} disabled={!!gate} onClick={() => showToast(rpg.learnCourse(c.id) ? `เรียน ${c.name} แล้ว` : 'ยังเรียนไม่ได้')} data-testid={`course-learn-${c.id}`}>{gate || 'เรียน'}</button>}
-              </div>
-            )
-          })}
+                  ? (!on && <button className="px-btn text-[13px]" onClick={() => rpg.setCourse(c.id)} data-testid={`course-on-${c.id}`}>ใช้วิชานี้</button>)
+                  : gate ? <i data-testid={`course-gate-${c.id}`}>{gate}</i> : <button className="px-btn ready text-[13px]" onClick={() => showToast(rpg.learnCourse(c.id) ? `เรียน ${c.name} แล้ว` : 'ยังเรียนไม่ได้')} data-testid={`course-learn-${c.id}`}>เรียน</button>}
+              </div>)
+            const now = all.filter((x) => x.learnt || !x.gate), later = all.filter((x) => !x.learnt && x.gate).sort((x, y) => x.c.lv - y.c.lv)
+            return <>
+              {now.map((x) => <Row key={x.c.id} {...x} />)}
+              {!now.length && <p className="text-[12px] text-slate-500 my-1">ยังไม่มีวิชาที่เรียนได้ตอนนี้ วิชาแรกเปิดที่เลเวล {later[0]?.c.lv}</p>}
+              {later.length > 0 && <details className="lq-later" data-testid={`course-later-${kind}`}><summary>อีก {later.length} วิชาที่ยังเรียนไม่ได้</summary>{later.map((x) => <Row key={x.c.id} {...x} />)}</details>}
+            </>
+          })()}
         </div>
       ))}
     </section>
