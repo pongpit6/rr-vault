@@ -180,7 +180,7 @@ import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
 import { actOn } from '../lib/activities/core'
 import { DigitalGateTile, useDgOwner } from './DigitalGateTile'
-const DigitalGate = lazy(() => import('./DigitalGate'))
+const DigitalGate = lazy(() => import('./dg/DigitalGate'))
 const GardenPage = HerbGarden
 
 /** กิจกรรม tab groups (gameRoutes.js play.<sub>) */

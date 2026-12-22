@@ -4,7 +4,6 @@
  */
 import { createStore, get as idbGet, set as idbSet, getMany, setMany } from 'idb-keyval'
 import { supabase } from '../supabase'
-import { PACKS, SAVE_KEY } from './assemble'
 
 const files = createStore('dg-cache', 'files')
 const b64bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
@@ -24,15 +23,15 @@ export async function isOwner() {
 }
 
 /** every pack the page needs, as text; onStep(done, total, label) for the progress bar */
-export async function loadPacks(onStep = () => {}) {
+export async function loadPacks(onStep = () => {}, names) {
   const list = await rpc('dg_pack_list'), by = Object.fromEntries(list.map((p) => [p.name, p]))
-  const missing = PACKS.filter((n) => !by[n]); if (missing.length) throw new Error('dg: missing packs ' + missing.join(', '))
-  const out = {}, keys = PACKS.map((n) => `pack:${by[n].sha256}`), cached = await getMany(keys, files)
+  const missing = names.filter((n) => !by[n]); if (missing.length) throw new Error('dg: missing packs ' + missing.join(', '))
+  const out = {}, keys = names.map((n) => `pack:${by[n].sha256}`), cached = await getMany(keys, files)
   let done = 0
-  for (const [i, n] of PACKS.entries()) {
+  for (const [i, n] of names.entries()) {
     let t = cached[i]
     if (typeof t !== 'string') { t = await gunzip(b64bytes(await rpc('dg_pack', { p_name: n }))); await idbSet(keys[i], t, files) }
-    out[n] = t; onStep(++done, PACKS.length, 'ข้อมูล')
+    out[n] = t; onStep(++done, names.length, 'ข้อมูล')
   }
   return out
 }
@@ -52,29 +51,39 @@ export async function loadImages(onStep = () => {}) {
   return out
 }
 
-/* ---------- save (dg_game.saves): { slot: V42 save object } ---------- */
-const pendingKey = 'pending-save'
+/* ---------- game save (dg_game.saves.data.game), revisioned and cross-device ---------- */
+const pendingKey = 'pending-game'
 export async function getSave() {
   const rows = await rpc('dg_save_get'), r = rows?.[0]
-  return r ? { data: r.data || {}, rev: Number(r.rev), at: r.updated_at } : { data: {}, rev: 0, at: null }
+  return r ? { data: r.data || {}, rev: Number(r.rev) } : { data: {}, rev: 0 }
 }
-/** seed for the game frame: the V42 save under its own key */
-export const seedOf = (data) => (data?.slot ? { [SAVE_KEY]: JSON.stringify(data.slot) } : {})
-
 /**
- * write with the revision we last saw. Returns { ok, rev } or { conflict: true } when another device saved
- * first, or { offline: true } (kept on this device and retried on the next save or open).
+ * Write the game over the revision we last saw. When another device saved first, its game is merged with ours
+ * (merge(theirs, mine): progress never goes back) and written again. Offline: kept on this device, sent next time.
+ * `data` keeps whatever else is in the row (the old V42 slot is never deleted).
  */
-export async function putSave(slot, rev) {
+export async function putGame(game, base, merge) {
+  let cur = base
   try {
-    const r = await rpc('dg_save_put', { p_data: { slot, v: 42, at: new Date().toISOString() }, p_rev: rev })
-    if (r == null) return { conflict: true }
-    await idbSet(pendingKey, null, files)
-    return { ok: true, rev: Number(r) }
-  } catch (e) {
-    if (e.code === '42501') throw e
-    await idbSet(pendingKey, { slot, rev }, files)
-    return { offline: true }
-  }
+    for (let i = 0; i < 3; i++) {
+      const data = { ...cur.data, game, v: 42, at: new Date().toISOString() }
+      const r = await rpc('dg_save_put', { p_data: data, p_rev: cur.rev })
+      if (r != null) { await idbSet(pendingKey, null, files); return { ok: true, base: { data, rev: Number(r) }, game } }
+      cur = await getSave(); game = merge(cur.data.game, game)
+    }
+  } catch (e) { if (e.code === '42501') throw e }
+  await idbSet(pendingKey, game, files)
+  return { offline: true, base: cur, game }
 }
-export const pendingSave = () => idbGet(pendingKey, files)
+export const pendingGame = () => idbGet(pendingKey, files)
+
+/* ---------- collection (dg_game.devices / lives / life_events), owner-only functions ---------- */
+export const uuid = () => crypto.randomUUID()
+export const models = () => rpc('dg_models')
+export const devices = () => rpc('dg_devices')
+export const saveDevice = (d) => rpc('dg_device_save', { p_id: d.id || null, p_model: d.model, p_version: d.version || null, p_nickname: d.nickname || null, p_color: d.color || null, p_note: d.note || null, p_archived: d.archived ?? null })
+export const lives = () => rpc('dg_lives')
+export const lifeBegin = (device, entry, at, note) => rpc('dg_life_begin', { p_request: uuid(), p_device: device, p_entry: entry, p_at: at || null, p_note: note || null })
+export const lifeAdd = (life, entry, at, note, kind = 'form') => rpc('dg_life_add', { p_request: uuid(), p_life: life, p_kind: kind, p_entry: entry || null, p_at: at || null, p_note: note || null })
+export const lifeEnd = (life, kind, at) => rpc('dg_life_end', { p_life: life, p_kind: kind, p_at: at || null })
+export const eventRemove = (id) => rpc('dg_event_remove', { p_event: id })
