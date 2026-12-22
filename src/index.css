@@ -1127,7 +1127,7 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .arc-btns button i { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 13px; }
 @media (hover: hover) and (pointer: fine) { .arc-btns button kbd { display: block; } .arc-pad { display: none; } .arc-ctl { justify-content: center; } .arc-btns { justify-content: center; } .arc-btns button { width: 92px; } }
 @media (hover: none) { .arc-keys { display: none; } .arc-tap { display: block; } .arc-btns button[data-pc="1"] { display: none; } }
-@media (max-height: 560px) and (orientation: landscape) { .arc-ctl { position: absolute; inset: auto 0 0 0; background: none; border: 0; pointer-events: none; align-items: flex-end; opacity: .88; } .arc-ctl button { pointer-events: auto; } .arc-btns { max-width: 330px; } .arc-pad button { width: 56px; height: 54px; } }
+@media (max-height: 560px) and (orientation: landscape) { .arc-ctl { position: absolute; inset: auto 0 0 0; background: none; border: 0; pointer-events: none; align-items: flex-end; opacity: .88; } .arc-ctl button { pointer-events: auto; } .arc-btns { flex-wrap: nowrap; } .arc-btns button, .arc-btns button[data-big="1"] { width: 60px; height: 58px; font-size: 10px; } .arc-pad-x4 button { width: 48px; height: 42px; } .arc-pad button { width: 56px; height: 54px; } }
 .arc-practice { width: 100%; justify-content: center; gap: 8px; }
 /* ---------- Crystal Duel stage effects (duelFx.js, presentation only) ---------- */
 .duel-shards { position: fixed; z-index: 96; pointer-events: none; }
