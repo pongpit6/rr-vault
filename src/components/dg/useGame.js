@@ -4,7 +4,7 @@ import { loadPacks, getSave, putGame, pendingGame } from '../../lib/dg/load'
 import { createGate } from '../../lib/dg/engine'
 import { norm, merge, prune, makeWeek, weekOf } from '../../lib/dg/game'
 
-const PACKS = ['catalog/combat.json', 'game/cast.json', 'game/drops.json', 'game/items.json', 'stage/zones.json', 'stage/world.json', 'stage/bosses.json', 'game/Story_TH.md']
+const PACKS = ['catalog/combat.json', 'game/cast.json', 'game/drops.json', 'game/items.json', 'stage/zones.json', 'stage/world.json', 'stage/bosses.json', 'game/Story_TH.md', 'catalog/labels.th.json']
 
 /** the opening text of the story: paragraphs and "> who — words" lines before the second heading */
 export function opening(md) {
@@ -46,7 +46,7 @@ export function useGame({ mine, models }) {
         const w = {
           prof: Object.fromEntries(rows.map((r) => [r.key, r])), cast: Object.fromEntries(cast.map((c) => [c.id, c])), gate: createGate(rows, cast),
           drops: Object.fromEntries(j('game/drops.json').map((d) => [d.id, d])), items: j('game/items.json'), zones: j('stage/zones.json'),
-          areas: j('stage/world.json'), bosses: j('stage/bosses.json'), opening: opening(p['game/Story_TH.md']),
+          labels: j('catalog/labels.th.json'), areas: j('stage/world.json'), bosses: j('stage/bosses.json'), opening: opening(p['game/Story_TH.md']),
         }
         const s = await getSave(), pend = await pendingGame()
         if (!live) return

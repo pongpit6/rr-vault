@@ -41,9 +41,10 @@ export default function DigitalGate({ onClose }) {
         const packs = await loadPacks((d, t, l) => live && setProg({ done: d, total: t, label: l }), PACKS)
         const img = await loadImages((d, t, l) => live && setProg({ done: d, total: t, label: l }))
         const md = await getModels()
-        const book = indexBook(JSON.parse(packs['catalog/atlas.json']), JSON.parse(packs['catalog/entries.json']), JSON.parse(packs['catalog/assets.json']))
+        const labels = Object.fromEntries(md.map((m) => [m.model, { dm: 'Digital Monster 1997', pen: 'Digimon Pendulum 1998' }[m.model] || m.label]))
+        const book = indexBook(JSON.parse(packs['catalog/atlas.json']), JSON.parse(packs['catalog/entries.json']), JSON.parse(packs['catalog/assets.json']), labels)
         if (!live) return
-        setData({ book, acom: JSON.parse(packs['acom/devices.json']), img, models: Object.fromEntries(md.map((m) => [m.model, m.label])) })
+        setData({ book, acom: JSON.parse(packs['acom/devices.json']), img, models: labels })
         await refresh()
         if (live) setPhase('ready')
       } catch (e) { if (live) { setErr(e.code === '42501' ? 'บัญชีนี้ไม่มีสิทธิ์เปิด Digital Gate' : 'โหลดไม่สำเร็จ · ' + (e.message || e)); setPhase('error') } }

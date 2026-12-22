@@ -1,8 +1,9 @@
 /* eslint-disable */
 /**
- * Digital Gate battle engine DG36.0, copied verbatim from the owner's V42 package (game/core.mjs): formulas, statuses,
- * boss rules and numbers are V42's. Do not tune here: tests/check-dg.mjs guards the body with a hash. It holds no
- * Digimon names; profiles and enemies are private data passed to createGate(profiles, cast).
+ * Digital Gate battle engine. Base: DG36.0 from the owner's V42 package (game/core.mjs): formulas, roles, statuses, boss
+ * rules and numbers are V42's and unchanged. On top (owner 22 Dec 2026: "พัฒนาต่อได้เลย") an optional layer `x`:
+ * strike timing, parry, break gauge, trained stats, chips, team bond, foe scaling. Without `x` every fight is identical
+ * to V42: tests/check-dg.mjs compares it with tests/fixtures/dg-core-v42.mjs. No Digimon names here.
  */
 export const VERSION='DG36.0'
 const R=Math.round,C=Math.ceil,clip=(x,a,b)=>Math.max(a,Math.min(b,x))
@@ -33,7 +34,7 @@ export function createGate(rows,cast){
   let [h,a,d,s]=roles[p.role],v=50+.75*p.P,b=1+bonus.reduce((a,z)=>a+z,0)/100
   return {key,P:p.P,L,cost:p.cost,element:p.element,max:R((145+v*.54+L*7)*h*b),atk:R((23+v*.16+L*1.9)*a*b),def:R((14+v*.09+L*1.1)*d*b),spd:R((106+3*(5-(p.cost??2)))*s)}
  }
- function spawn(key,L,mods={},enemy=null,count=1,duo=false){
+ function spawn(key,L,mods={},enemy=null,count=1,duo=false,X=null){
   let p=profile(key),base=stats(key,L,mods),x={...base,base,p,mods,enemy,energy:2,clock:0,turn:0,ward:0,flags:{},status:{},bonus:[],life:mods.life}
   if(enemy){
    ok(enemy.key===key&&p.cost,'cast mismatch')
@@ -49,11 +50,21 @@ export function createGate(rows,cast){
     x.scale=(x.secret?1.40:1.25)*(.81+.019*ch)*(count===1?(x.secret?.78:.76):1)
    }
   }
+  // LifeQuest layer: trained stats, chips, team bond, tougher foes. Nothing here runs without X.
+  if(X&&enemy){x.max=R(x.max*X.hp);if(x.boss)x.scale*=X.atk;else x.atk=R(x.atk*X.atk);x.poiseMax=x.poise=x.boss?(x.secret?30:22):9;x.broken=0}
+  if(X&&!enemy){
+   let f=mods.focus||{},t=X.team||{}
+   x.chips=mods.chips||{}
+   x.max=R(x.max*(1+.006*(f.hp||0))*(1+(t.hp||0)));x.atk=R(x.atk*(1+.006*(f.atk||0))*(1+(t.atk||0)))
+   x.def=R(x.def*(1+.006*(f.def||0))*(1+(t.def||0)));x.spd=R(x.spd*(1+.003*(f.spd||0))*(1+.04*(x.chips.speed||0))*(1+(t.spd||0)))
+   x.energy=Math.min(5,x.energy+(x.chips.energy?1:0)+(x.chips.energy>1.2?1:0)+(t.energy||0))
+   x.ward=R(x.max*.10*(x.chips.ward||0))
+  }
   x.hp=x.max
   if(p.passive==='haste'&&x.enemy)x.clock-=6
   return x
  }
- function fight({team,ids,mode='story',seed=1,policy='read',trace=false,cycle=0,towerElement,command,observe,chapter=1}){
+ function fight({team,ids,mode='story',seed=1,policy='read',trace=false,cycle=0,towerElement,command,observe,chapter=1,x:X=null}){
   ok(['story','replay','tower','secret','training'].includes(mode),'mode')
   ok(Array.isArray(team)&&team.length>=1&&team.length<=5,'team')
   ok(ids.length===1||ids.length===2,'opponents')
@@ -67,7 +78,7 @@ export function createGate(rows,cast){
    ok(p.mode==='battle','not a starting form '+o.key)
    let ml=o.L??L
    ok(Number.isInteger(ml)&&ml>=1&&ml<=40,'level')
-   let x=spawn(p.key,['secret','training'].includes(mode)?ml:Math.max(ml,L),o)
+   let x=spawn(p.key,['secret','training'].includes(mode)?ml:Math.max(ml,L),o,null,1,false,X)
    x.slot=i
    if(o.life){ok(o.life.id&&o.life.confirmed.includes(o.key)&&o.life.model===p.model,'life')}
    if(o.inherit){
@@ -81,7 +92,7 @@ export function createGate(rows,cast){
   ok(new Set(lives).size===lives.length,'duplicate life')
   const cap=()=>roster.reduce((s,x)=>s+x.cost,0)
   ok(cap()<=25,'cost')
-  const A=roster.slice(0,n),bench=roster.slice(n),B=foes.map(b=>spawn(b.key,L,{},b,n,ids.length===2)),boss=B[0].boss?B[0]:null
+  const A=roster.slice(0,n),bench=roster.slice(n),B=foes.map(b=>spawn(b.key,L,{},b,n,ids.length===2,X)),boss=B[0].boss?B[0]:null
   if(mode==='tower'&&boss&&towerElement){ok(['Free','Virus','Vaccine','Data'].includes(towerElement),'tower');boss.element=towerElement}
   if(boss&&['story','replay','secret'].includes(mode)){
    ok(Number.isInteger(cycle)&&cycle>=0&&cycle<=3,'cycle')
@@ -91,34 +102,47 @@ export function createGate(rows,cast){
    boss.scale*= (boss.secret?1+0.1:1+0.18*ramp)*(boss.secret?(n===2?1:1.04):1+.12*ramp)*(1+.035*bench.length)
    boss.max=boss.hp=R(boss.hp*(1+.12*bench.length))
   }
-  let link=2,tc=0,steps=0,solved=0,guard=false,joined=false,log=[],now=0
+  let link=2+(X?roster.reduce((m,x)=>Math.max(m,x.chips.link?(x.chips.link>1.2?2:1):0),0):0),parry=null,q=null,tc=0,steps=0,solved=0,guard=false,joined=false,log=[],now=0
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   const out=(...v)=>{if(trace)log.push([now,...v])}
   const sustain=()=>clip((130-steps)/40,0,1)
-  const heal=(x,pct)=>{if(x?.hp>0)x.hp=Math.min(x.max,x.hp+R(x.max*pct*sustain()*(x.boss?.22:x.enemy?.6:1)))}
+  const heal=(x,pct)=>{if(x?.hp>0)x.hp=Math.min(x.max,x.hp+R(x.max*pct*sustain()*(x.boss?.22:x.enemy?.6:1)*(1+.15*(x.chips?.heal||0))))}
   const ward=(x,pct)=>{if(x?.hp>0)x.ward=Math.min(R(x.max*.35),x.ward+R(x.max*pct*sustain()*(x.boss?.5:1)))}
   const has=(x,k)=>x.p.deviceTrait===k||x.inherited===k
-  const buff=(x,k)=>{let resisted=(x.p.role==='wall'&&k==='crack')||(x.p.role==='speed'&&k==='chill')||(x.p.role==='aid'&&k==='poison');x.status[k]=resisted?1:2;if(resisted)out('resist',x.key,k)}
+  const buff=(x,k)=>{let resisted=(x.p.role==='wall'&&k==='crack')||(x.p.role==='speed'&&k==='chill')||(x.p.role==='aid'&&k==='poison');if(x.chips?.resist&&!resisted){resisted=true}x.status[k]=resisted?1:2;if(resisted)out('resist',x.key,k)}
   const slow=(x,v)=>{x.clock+=x.boss?C(v/2):v}
   const clean=x=>{x.status={};x.mark=false}
+  // timing: an ally's hit carries the player's strike quality, a foe's hit asks once per action for the parry
+  function ask(x,y){if(parry==null){let c=command?.({...state('foe',B.indexOf(x)),aim:A.indexOf(y)});parry=c?.parry||'auto';if(parry==='perfect'){y.energy=Math.min(5,y.energy+1);poise(x,x.boss?3:2);out('parry',y.key,x.key)}else if(parry==='good')out('softparry',y.key)}return ({perfect:.45,good:.75,miss:1,auto:.92})[parry]}
+  function poise(y,n){
+   if(!X||!y.enemy||y.broken||y.hp<=0)return
+   y.poise=Math.max(0,y.poise-n)
+   if(!y.poise){y.broken=2;slow(y,70);y.charge=false;if(y.charged){y.charged=false;guard=false;y.turn++}out('break',y.key)}
+  }
   function hit(x,y,m,pen=0){
    if(!y?.hp)return 0
+   if(X)m*=x.enemy?ask(x,y):({perfect:1.15,good:1.05,miss:.9})[q]||1
    let f=x.p.passive==='rage'&&x.hp<.4*x.max?1.12:x.p.passive==='slayer'&&y.p.dragon?1.12:x.p.passive==='focus'&&y.hp<=.5*y.max?1.1:1
    if(x.status.weaken)f*=.88
    if(has(x,'force'))f*=1.03
    if(y.cover){f*=.6;y.cover=false}
-   if(y.block){f*=.5;y.block=false}
+   if(y.block){f*=y.chips?.guard?.5-.12*y.chips.guard:.5;y.block=false}
+   if(X&&y.broken)f*=1.3
+   if(x.chips?.execute&&y.hp<.4*y.max)f*=1+.1*x.chips.execute
    if(y.p.passive==='shell'&&!y.flags.shell){f*=.8;y.flags.shell=true}
    if(y.mark){f*=1.2;y.mark=false}
    if(has(y,'guard'))f*=.97
    let def=y.def*(1-(y.status.crack?.15:0)-pen-(has(x,'pierce')?.08:0))
-   let roll=rand(),acc=clip(.93+(x.P-y.P)/1400,.82,.98),crit=roll<(x.p.role==='strike'?.09:.05)
+   let roll=rand(),acc=clip(.93+(x.P-y.P)/1400,.82,.98),crit=roll<(x.p.role==='strike'?.09:.05)+(X?(x.chips?.crit?.06*x.chips.crit:0)+(!x.enemy&&q==='perfect'?.06:0):0)
    let raw=(1+Math.max(0,steps-110)*.025)*x.atk*100/(100+def)*m*affinity(x.element,y.element)*f*(crit?1.35:roll<acc?1:.5)
    if(crit||roll>=acc)out(crit?'critical':'graze',x.key,y.key)
    let dmg=Math.max(1,R(raw)),absorbed=Math.min(dmg,y.ward)
    y.ward-=absorbed;y.hp=Math.max(0,y.hp-dmg+absorbed)
+   if(!y.hp&&y.chips?.last&&!y.flags.last){y.flags.last=true;y.hp=Math.max(1,R(y.max*.08*y.chips.last));out('last',y.key)}
    if(y.hp>0&&y.hp<.5*y.max&&!y.flags.grace&&y.p.passive==='grace'){heal(y,.08);y.flags.grace=true}
-   out('hit',x.key,y.key,dmg-absorbed,y.hp);return dmg-absorbed
+   out('hit',x.key,y.key,dmg-absorbed,y.hp)
+   if(X&&!x.enemy)poise(y,((x.kind==='ultimate'?3:x.kind==='special'?2:1)+(x.chips?.brk?(x.chips.brk>1.2?2:1):0))*(affinity(x.element,y.element)>1?2:1)+(q==='perfect'?1:0))
+   return dmg-absorbed
   }
   function act(x,g,h,pick,scale=1,aoe=false){
    let y=pick?.target!=null?h[pick.target]:living(h).find(t=>t.enemy?.pattern==="M5")||min(h,t=>({weak:t.hp/t.max,fast:-t.spd,tank:-t.def,strong:-t.atk})[x.p.ai])
@@ -127,7 +151,7 @@ export function createGate(rows,cast){
    let k=pick?.move||(!x.enemy&&x.energy>=2&&x.p.special.effect==='heal'&&weak(g).hp<weak(g).max*.45?'special':x.energy>=4?'ultimate':save?'normal':x.energy>=2?'special':'normal')
    if(k==='guard'){x.block=true;x.energy=Math.min(5,x.energy+2);out('guard',x.key);return}
    ok(['normal','special','ultimate'].includes(k),'move')
-   let move=x.p[k];ok(x.energy+move.energy>=0,'energy')
+   x.kind=k;let move=x.p[k];ok(x.energy+move.energy>=0,'energy')
    x.energy=Math.min(5,x.energy+move.energy)
    let fx=move.effect,m=move.pct/100*scale
    out(k,x.key,move.name,x.energy)
@@ -159,8 +183,8 @@ export function createGate(rows,cast){
     if(fx==='feast'||fx==='leech')heal(x,Math.min(.15,dealt*(fx==='feast'?.4:.25)/x.max))
     if(!t.hp)continue
     switch(fx){
-     case 'burn':if(rand()<.3+(has(x,'ember')?.1:0))buff(t,'burn');break
-     case 'poison':if(rand()<.5+(has(x,'toxin')?.1:0))buff(t,'poison');break
+     case 'burn':if(rand()<.3+(has(x,'ember')?.1:0)+.15*(x.chips?.status||0))buff(t,'burn');break
+     case 'poison':if(rand()<.5+(has(x,'toxin')?.1:0)+.15*(x.chips?.status||0))buff(t,'poison');break
      case 'mark':t.mark=true;break
      case 'chill':case 'root':buff(t,'chill');if(has(x,'frost'))slow(t,4);break
      case 'curse':case 'weaken':buff(t,'weaken');break
@@ -199,12 +223,14 @@ export function createGate(rows,cast){
    clean(x);x.block=false;x.ward=0;y.clock=now+C(10000/y.spd)
    A[i]=y;bench[j]=x;out('swap',i,y.key)
   }
+  const intent=x=>x.broken?'broken':x.boss?(x.charged?'burst':'tell'):(x.turn+1)%2?(x.charge?'heavy':'attack'):x.enemy.pattern
+  const look=x=>({key:x.key,hp:x.hp,max:x.max,boss:!!x.boss,dragon:!!x.p.dragon,L:x.L,P:x.P,atk:x.atk,def:x.def,spd:x.spd,element:x.element,clock:x.clock,st:{...x.status},ward:x.ward,mark:!!x.mark,block:!!x.block,ttl:x.ttl||0,used:!!x.flags.used,cost:x.cost,...(x.enemy?{poise:x.poise,poiseMax:x.poiseMax,broken:x.broken,cover:!!x.cover,intent:intent(x)}:{chips:x.chips,cap:roster.reduce((s,t)=>s+(t===x?0:Math.max(t.cost,t.revert?profile(t.revert).cost:0)),0)})})
   function state(who,actor){
-   return {steps,slots:A.map(x=>x.slot),who,actor,now,link,charged:!!boss?.charged&&!guard,team:A.map(x=>[x.key,x.hp,x.max,x.energy]),targets:B.map(x=>[x.key,x.hp,x.max]),bench:bench.map(x=>[x.key,x.hp])}
+   return {steps,slots:A.map(x=>x.slot),who,actor,now,link,charged:!!boss?.charged&&!guard,team:A.map(x=>[x.key,x.hp,x.max,x.energy]),targets:B.map(x=>[x.key,x.hp,x.max]),bench:bench.map(x=>[x.key,x.hp]),...(X?{x:{tc,team:A.map(look),foes:B.map(look)}}:{})}
   }
   function tamer(sel){
    let low=weak(A),warn=boss?.charged&&!guard,auto=warn&&policy!=='rush'&&(policy!=='late'||boss.turn!==1)&&(policy!=='alternate'||boss.turn%4===1)
-   let k=sel?.move||(auto?'counter':link>=2&&low.hp<=low.max*.6?'heal':'feed')
+   q=null;let k=sel?.move||(auto?'counter':link>=2&&low.hp<=low.max*.6?'heal':'feed')
    if(k==='counter'){ok(warn,'no warning');guard=true;solved++;link=Math.min(6,link+1)}
    else if(k==='heal'){ok(link>=2,'link');link-=2;living(A).forEach(t=>heal(t,.22))}
    else if(k==='feed'){let x=min(A,t=>t.energy);x.energy=Math.min(5,x.energy+1);link=Math.min(6,link+1)}
@@ -267,9 +293,11 @@ export function createGate(rows,cast){
    let x=min([...A,...B],t=>t.clock);steps++
    if(tc<=x.clock){lastActor='T';now=tc;tamer(command?.(state('T',null)));continue}
    lastActor=x.enemy?'foe':'ally'
-   now=x.clock;x.turn++
+   now=x.clock;parry=null;q=null
+   if(X&&x.broken){x.broken--;x.clock+=C(10000/x.spd);if(!x.broken){x.poiseMax=C(x.poiseMax*1.2);x.poise=x.poiseMax}out('recover',x.key);continue}
+   x.turn++
    if(x.enemy){if(x.boss)major(x);else monster(x)}
-   else act(x,A,B,command?.(state('ally',A.indexOf(x))))
+   else{let c=command?.(state('ally',A.indexOf(x)));q=X&&c?.q||null;act(x,A,B,c?.move||c?.target!=null?c:null);q=null}
    let speed=x.spd*(x.status.chill?.88:1)*(has(x,'tempo')?1.03:1)
    x.clock+=Math.max(x.boss?92:1,C(10000/speed)-(!x.enemy&&x.p.passive==='haste'&&x.turn===1?6:0))
    for(let k of Object.keys(x.status)){

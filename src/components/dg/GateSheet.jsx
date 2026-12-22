@@ -61,7 +61,7 @@ export default function GateSheet({ ctx, gated, onPlug, onClose, device = null, 
         {!devs.length && <div className="dg-empty"><b>ยังไม่มีเครื่องที่มีผังในสมุด</b><span>ลงทะเบียนเครื่องจริงของคุณก่อน แล้วกลับมาเสียบเข้า Gate</span><button type="button" className="dg-btn gold" onClick={goDevices} data-testid="dg-gate-register">ไปลงทะเบียนเครื่อง</button></div>}
         {devs.length > 0 && <>
           <h4>1 · เครื่องไหน</h4>
-          <div className="dg-row">{devs.map((x) => <button key={x.id} type="button" className={`dg-chip ${x.id === dev ? 'on' : ''}`} onClick={() => { setDev(x.id); setKey(null); setWay(0) }} data-testid="dg-gate-dev">{x.nickname || models[x.model] || x.model}{x.version ? ` · ${x.version}` : ''}</button>)}</div>
+          <div className="dg-row">{devs.map((x) => <button key={x.id} type="button" className={`dg-chip ${x.id === dev ? 'on' : ''}`} onClick={() => { setDev(x.id); setKey(null); setWay(0) }} data-testid="dg-gate-dev">{x.nickname || models[x.model] || x.model}{x.version ? ` · ${book.titleOf(x.model, x.version)}` : ''}</button>)}</div>
         </>}
         {d && !key && <>
           <h4>2 · ตอนนี้เป็นตัวไหน</h4>

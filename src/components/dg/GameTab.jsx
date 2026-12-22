@@ -11,6 +11,7 @@ import FieldScene from './FieldScene'
 import Battle from './Battle'
 import AreaTask from './AreaTask'
 import Town from './Town'
+import Power from './Power'
 import * as G from '../../lib/dg/game'
 import { timeline } from '../../lib/dg/book'
 import { sfx } from '../../lib/sfx'
@@ -18,7 +19,7 @@ import { pushTheme } from '../../lib/music'
 import { floatText, rewardPop, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 
-const VIEWS = [['road', '🧭 เดินทาง'], ['town', '🏘️ เมือง'], ['ask', '📮 คำขอ'], ['bag', '🎒 กระเป๋า']]
+const VIEWS = [['road', '🧭 เดินทาง'], ['power', '⚔️ พลัง'], ['town', '🏘️ เมือง'], ['ask', '📮 คำขอ'], ['bag', '🎒 กระเป๋า']]
 const ATTR = { Vaccine: 'Vaccine', Data: 'Data', Virus: 'Virus', Free: 'Free' }
 const CYCLE_TH = ['ปกติ', 'ท้าทาย I', 'ท้าทาย II', 'ท้าทาย III']
 
@@ -66,31 +67,35 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const exit = () => {
     if (run.crystals.length < 3) return { ok: false, why: 'เก็บผลึกให้ครบก่อน', th: 'ประตูไปต่อ', boss: last }
     if (run.i % 5 === 2 && !g.quests.includes(area.questData.id)) return { ok: false, why: `ทำงาน "${area.questData.title}" ก่อน ประตูถึงจะเปิด`, th: 'ประตูไปต่อ' }
-    if (run.i % 5 === 3 && run.beaten.length < foes.length) return { ok: false, why: 'ผู้เฝ้าทางยังอยู่ ต้องผ่านทั้งสองตัว', th: 'ประตูไปต่อ' }
+    if (run.i % 5 === 3 && run.beaten.length < foes.length) return { ok: false, why: 'ผู้เฝ้าทางยังอยู่ ต้องชนะทั้งคู่', th: 'ประตูไปต่อ' }
     return { ok: true, th: last ? `ท้าบอส ${g.clear >= ch ? 'อีกครั้ง' : ''}` : 'เดินทางต่อ', boss: last }
   }
   const leaveArea = () => {
-    if (last) { setRun({ ...run, fight: { enemy: boss }, x: 1480 }); return }
+    if (last) { setRun({ ...run, fight: { enemies: [boss] }, x: 1480 }); return }
     update((x) => G.passArea(x, run.i)); enter(run.i + 1)
   }
-  const won = (enemy) => {
-    const w = G.win(g, { enemy, ch: run ? ch : +enemy.area.slice(1, 3), team, lives: mine.lives, prof, drop: drops[enemy.id] })
+  const won = (enemies) => {
+    const enemy = enemies[0], c = +enemy.area.slice(1, 3)
+    let w = null
+    for (const e of enemies) {
+      const r = G.win(w ? w.g : g, { enemy: e, ch: c, team, lives: mine.lives, prof, drop: drops[e.id] })
+      if (w) { const loot = { ...w.loot }; for (const k in r.loot) loot[k] = (loot[k] || 0) + r.loot[k]; w = { ...r, loot, xp: w.xp + r.xp, coins: w.coins + r.coins, ups: [...w.ups, ...r.ups], requests: [...w.requests, ...r.requests] } } else w = r
+    }
     update(() => w.g)
-    const c = run ? ch : +enemy.area.slice(1, 3)
     setResult({ ...w, enemy, ch: c, before: lv, after: G.levelOf(w.g.xp[g.partner]) })
     if (w.ups.length) sfx('levelup')
-    if (enemy.kind === 'Monster') setRun({ ...run, fight: null, beaten: [...run.beaten, run.fight.i] })
+    if (enemy.kind === 'Monster') setRun({ ...run, fight: null, beaten: [...run.beaten, ...run.fight.i] })
     else setRun(null)
   }
   const fight = run?.fight || null
-  if (fight) return <Battle world={world} game={g} team={team} enemy={fight.enemy} ch={fight.ch || ch} zone={zones[(fight.ch || ch) - 1]} book={book} img={img} onWin={() => won(fight.enemy)} onExit={() => setRun(fight.solo ? null : { ...run, fight: null })} />
+  if (fight) return <Battle world={world} game={g} team={team} enemies={fight.enemies} ch={fight.ch || ch} zone={zones[(fight.ch || ch) - 1]} book={book} img={img} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onWin={() => won(fight.enemies)} onExit={() => setRun(fight.solo ? null : { ...run, fight: null })} />
 
   const npcId = area && area.encounter.split(' ').find((x) => x.startsWith('N')), npc = npcId && cast[npcId]
   if (run) return (
     <div className="dg-fieldwrap">
       <FieldScene key={run.i} area={area} zone={zones[ch - 1]} img={img} partner={{ sha }} npc={npc} foes={foes} beaten={run.beaten} job={area.questData.title} jobDone={g.quests.includes(area.questData.id)} exit={exit()}
         crystals={run.crystals} setCrystals={(c) => setRun((r) => ({ ...r, crystals: c }))} startX={run.x}
-        onFight={(i, x) => setRun((r) => ({ ...r, x: Math.max(90, x - 120), fight: { enemy: foes[i], i } }))} onTalk={() => { sfx('tap'); setStory(`npc:${npcId}`); update((y) => G.mark(y, npcId)) }} onJob={() => setRun({ ...run, task: true })} onExit={leaveArea} onLeave={() => setRun(null)} />
+        onFight={(i, x) => setRun((r) => ({ ...r, x: Math.max(90, x - 120), fight: run.i % 5 === 3 && !r.beaten.length ? { enemies: foes, i: foes.map((_, n) => n) } : { enemies: [foes[i]], i: [i] } }))} onTalk={() => { sfx('tap'); setStory(`npc:${npcId}`); update((y) => G.mark(y, npcId)) }} onJob={() => setRun({ ...run, task: true })} onExit={leaveArea} onLeave={() => setRun(null)} />
       <p className="dg-muted dg-hint">แตะพื้นเพื่อเดิน แตะที่ตัวเองหรือ ⤒ เพื่อกระโดด · คีย์บอร์ด ← → Space E · กระโดดข้ามศัตรูได้</p>
       {run.task && <AreaTask area={area} index={run.i} first={run.taskFirst} onDone={() => { const first = !g.quests.includes(area.questData.id); setRun((r) => ({ ...r, taskFirst: first })); update((x) => G.questDone(x, area.questData.id).g) }} onClose={() => setRun((r) => ({ ...r, task: false }))} />}
       <Overlays {...{ story, setStory, result, setResult, world, g, update, items, book, img, name }} />
@@ -106,7 +111,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
         <div className="dg-portal" aria-hidden="true" /><Mon sha={book.art(cur)} img={img} size={104} right />
         <div className="dg-pinfo"><small className="dg-muted">คู่หูตอนนี้</small><b data-testid="dg-partner-name">{name}</b>
           <span className="dg-pstat">Lv.{lv.L} <Bar v={lv.into} max={lv.need} color="#fde047" /> <small>{lv.need ? `${lv.into}/${lv.need}` : 'เต็ม'}</small></span>
-          <span className="dg-row"><span className="dg-lootchip">❤ ผูกพัน {G.bondLevel(g.bond[g.partner])}/5</span><span className="dg-lootchip">⚾ ฝึก {g.train[g.partner] || 0}/5</span><span className="dg-lootchip">🛡 เกราะ {g.gear[g.partner] || 0}/5</span>{field && <span className="dg-lootchip">{prof[field].element}</span>}</span>
+          <span className="dg-row"><span className="dg-lootchip">❤ ผูกพัน {G.bondLevel(g.bond[g.partner])}/5</span><span className="dg-lootchip">⚾ ฝึก {g.train[g.partner] || 0}/5</span><span className="dg-lootchip">🛡 เกราะ {g.gear[g.partner] || 0}/5</span>{field && <span className="dg-lootchip">⚔️ พลัง {G.powerOf(G.statsOf(world.gate, team[0], G.teamBond(team, prof)))}</span>}{field && G.focusLeft(g, g.partner) > 0 && <button type="button" className="dg-lootchip hot" onClick={() => setView('power')} data-testid="dg-points">✦ แต้มฝึก {G.focusLeft(g, g.partner)}</button>}</span>
           {!field && <span className="dg-msg" data-testid="dg-baby">ยังเด็กเกินไปที่จะออกเดินทาง เลี้ยงในเครื่องจริงต่ออีกหน่อย หรือเรียกตัวอื่นจากเมืองมาก่อน</span>}
           {team.length > 1 && <small className="dg-muted">ทีม: {team.slice(1).map((u) => prof[u.key].name).join(' · ')}</small>}
         </div>
@@ -114,7 +119,8 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
       </section>
       <nav className="dg-tabs dg-views">{VIEWS.map(([id, th]) => <button key={id} type="button" className={`dg-tab ${view === id ? 'on' : ''}`} onClick={() => setView(id)} data-testid={`dg-view-${id}`}>{th}{id === 'ask' && ready > 0 ? ` (${ready})` : ''}</button>)}</nav>
 
-      {view === 'road' && <Road {...{ world, g, update, enter, field, setStory, img }} onSecret={(b) => setRun({ i: g.at, crystals: [], beaten: [], fight: { enemy: b, solo: true, ch: +b.area.slice(1, 3) } })} />}
+      {view === 'road' && <Road {...{ world, g, update, enter, field, setStory, img }} onSecret={(b) => setRun({ i: g.at, crystals: [], beaten: [], fight: { enemies: [b], solo: true, ch: +b.area.slice(1, 3) } })} />}
+      {view === 'power' && <Power {...{ world, g, update, team, book, img }} />}
       {view === 'town' && <Town ctx={ctx} world={world} game={g} onSquad={(id) => update((x) => G.toggleSquad(x, id))} onPartner={onPlug} onTalk={(id, el) => { const r = G.talk(g, id); if (r.up) { update(() => r.g); sfx('heal'); floatText(el, 'ผูกพัน +1', { color: '#fda4af' }); fx.heal(el) } else { sfx('tap'); floatText(el, 'วันนี้คุยกันแล้ว', { color: '#e2e8f0', size: 14 }) } }} />}
       {view === 'ask' && <Asks {...{ g, update, prof, models, items, mine, life }} />}
       {view === 'bag' && <Bag {...{ g, update, items, useOn, name, bosses }} />}

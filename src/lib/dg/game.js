@@ -31,6 +31,7 @@ export const fresh = () => ({
   v: V, partner: null, partnerAt: 0, squad: [], gated: {}, xp: {}, bond: {}, bondDay: {}, train: {}, gear: {},
   area: 0, at: 0, clear: 0, cycle: 0, cycleMax: 0, quests: [], secret: [], seen: [], bag: {}, coins: 0, miss: 0, claims: {},
   shop: [], medals: [], line: {}, week: null, wins: 0,
+  focus: {}, chips: {}, worn: {}, inherit: {}, hard: 1, timing: true,
 })
 export const norm = (g) => ({ ...fresh(), ...(g || {}) })
 const copy = (g) => structuredClone(g)
@@ -46,7 +47,8 @@ export function merge(a, b) {
   const uni = (x, y) => [...new Set([...x, ...y])]
   const last = (b.partnerAt || 0) >= (a.partnerAt || 0) ? b : a
   const out = { ...a, ...b, partner: last.partner, partnerAt: last.partnerAt, squad: last.squad, at: last.at }
-  for (const k of ['xp', 'bond', 'bag', 'train', 'gear']) out[k] = maxMap(a[k], b[k])
+  for (const k of ['focus', 'worn', 'inherit']) out[k] = { ...a[k], ...b[k] }
+  for (const k of ['xp', 'bond', 'bag', 'train', 'gear', 'chips']) out[k] = maxMap(a[k], b[k])
   for (const k of ['claims', 'bondDay']) out[k] = lateMap(a[k], b[k])
   for (const k of ['quests', 'secret', 'seen', 'shop', 'medals']) out[k] = uni(a[k], b[k])
   for (const k of ['area', 'clear', 'coins', 'cycle', 'cycleMax', 'wins']) out[k] = Math.max(a[k], b[k])
@@ -77,13 +79,15 @@ export function unitOf(g, life, prof) {
   const old = forms.filter((k) => k !== key && prof[k].mode !== 'archive' && prof[k].inherit && (!DIGIVICE.includes(p.model) || prof[k].version === p.version))
   return {
     key, L: levelOf(g.xp[life.id]).L, bond: bondLevel(g.bond[life.id]), training: Math.min(5, g.train[life.id] || 0), gear: Math.min(5, g.gear[life.id] || 0),
-    life: { id: life.id, model: p.model, confirmed: forms }, ...(old.length ? { inherit: old[old.length - 1] } : {}),
+    life: { id: life.id, model: p.model, confirmed: forms }, ...(old.length ? { inherit: old.includes(g.inherit[life.id]) ? g.inherit[life.id] : old[old.length - 1], heirs: old } : {}),
+    focus: g.focus[life.id] || {}, chips: Object.fromEntries((g.worn[life.id] || []).filter((c) => g.chips[c]).map((c) => [CHIPS.find((x) => x.id === c).eff, g.chips[c] > 1 ? 1.5 : 1])),
   }
 }
 /** forms the partner can take for three turns inside a battle (digivice lines, recorded in this life only) */
 export const morphs = (unit, prof) => { const p = prof[unit.key]; return unit.life.confirmed.filter((k) => k !== unit.key && prof[k].mode === 'temporary3' && prof[k].cost && (!DIGIVICE.includes(p.model) || prof[k].version === p.version)) }
 
-export const squadMax = (g) => (g.clear >= 5 ? 2 : g.clear >= 2 ? 1 : 0)
+/** two fight beside the partner (after chapters 2 and 5), two more wait on the bench (after 7 and 9) and can be swapped in */
+export const squadMax = (g) => [2, 5, 7, 9].filter((c) => g.clear >= c).length
 export const CAP = 25 // V42 team cost
 /** engine team: partner first, then helpers from the town that can fight and still fit the V42 cost */
 export function teamOf(g, lives, prof) {
@@ -95,6 +99,67 @@ export function teamOf(g, lives, prof) {
     const c = Math.max(prof[u.key].cost, ...morphs(u, prof).map((k) => prof[k].cost))
     if (cost + c <= CAP) { cost += c; out.push(u) }
   }
+  return out
+}
+
+/* ---------- power system grown from V42 (owner 22 Dec 2026) ---------- */
+/** one training point per level, spent freely among four stats (+0.6% each, SPD +0.3%), max 20 in one; can be reset any time */
+export const FOCUS = [['hp', 'HP'], ['atk', 'ATK'], ['def', 'DEF'], ['spd', 'SPD']]
+export const focusLeft = (g, id) => levelOf(g.xp[id]).L - 1 - Object.values(g.focus[id] || {}).reduce((a, b) => a + b, 0)
+export function addFocus(g0, id, k, n = 1) { const have = g0.focus[id]?.[k] || 0; n = Math.min(n, focusLeft(g0, id), 20 - have); if (n < 1) return null; const g = copy(g0); g.focus[id] = { ...g.focus[id], [k]: have + n }; return g }
+export function resetFocus(g0, id) { const g = copy(g0); g.focus[id] = {}; return g }
+/** twelve chips, one from each chapter's material: 6 pieces make it, 10 more raise it to rank II (effect ×1.5) */
+export const CHIPS = [
+  ['crit', '🎯', 'ชิปเล็งจุด', 'โอกาสคริติคอล +6%'], ['ward', '🛡️', 'ชิปม่านแสง', 'เริ่มสู้พร้อมโล่ 10% ของ HP'], ['heal', '💚', 'ชิปน้ำใส', 'รับการฟื้น HP +15%'], ['link', '🔗', 'ชิปสายสัมพันธ์', 'เริ่มสู้ Link +1 (II: +2)'],
+  ['resist', '🧿', 'ชิปใจนิ่ง', 'ติดสถานะสั้นลงครึ่งหนึ่ง'], ['speed', '💨', 'ชิปเฟืองลม', 'SPD +4%'], ['status', '🔥', 'ชิปคลื่นร้อน', 'โอกาสทำให้ติดไฟหรือพิษ +15%'], ['brk', '🔨', 'ชิปค้อนหลอม', 'ทุกท่าตีเกจเกราะ +1 (II: +2)'],
+  ['guard', '🚪', 'ชิปบานประตู', 'ตั้งรับลดดาเมจเพิ่มจาก 50% เป็น 62%'], ['energy', '⚡', 'ชิปสัญญาณ', 'เริ่มสู้พลังงาน +1 (II: +2)'], ['execute', '🗡️', 'ชิปปิดฉาก', 'ดาเมจ +10% เมื่อเป้าเหลือ HP ต่ำกว่า 40%'], ['last', '🌅', 'ชิปรุ่งอรุณ', 'รอดจากการล้ม 1 ครั้งต่อศึก'],
+].map(([eff, e, th, d], i) => ({ id: `CH${String(i + 1).padStart(2, '0')}`, ch: i + 1, eff, e, th, d }))
+export const chipCost = (g, id) => [6, 10, 0][Math.min(2, g.chips[id] || 0)]
+export function makeChip(g0, id) { const c = CHIPS.find((x) => x.id === id), n = chipCost(g0, id), m = matOf(c.ch); if (!n || (g0.bag[m] || 0) < n) return null; const g = copy(g0); g.bag[m] -= n; g.chips[id] = (g.chips[id] || 0) + 1; return g }
+export const chipSlots = (g) => 1 + [3, 7].filter((c) => g.clear >= c).length
+export function wearChip(g0, life, id) { const g = copy(g0), w = g.worn[life] || []; if (w.includes(id)) g.worn[life] = w.filter((x) => x !== id); else if (g.chips[id] && w.length < chipSlots(g)) g.worn[life] = [...w, id]; else return null; return g }
+export function setInherit(g0, life, key) { const g = copy(g0); g.inherit[life] = key; return g }
+/** three fighters side by side: what they share gives a bonus; the same device line is what rotating devices builds up */
+export function teamBond(team, prof) {
+  const a = team.slice(0, 3).map((u) => prof[u.key]), out = { list: [] }
+  if (a.length < 2) return out
+  const el = new Set(a.map((p) => p.element)), add2 = (k, v, th) => { out[k] = (out[k] || 0) + v; out.list.push(th) }
+  if (new Set(a.map((p) => p.model)).size === 1) add2('energy', 1, 'เครื่องรุ่นเดียวกัน: เริ่มพลังงาน +1')
+  if (['Vaccine', 'Data', 'Virus'].every((x) => el.has(x))) add2('def', 0.08, 'ครบสามสาย: DEF +8%')
+  else if (el.size === 1) add2('atk', 0.06, 'สายเดียวกัน: ATK +6%')
+  if (a.length > 2 && new Set(a.map((p) => p.role)).size === 3) add2('hp', 0.06, 'สามบทบาท: HP +6%')
+  return out
+}
+export const HARD = [['ง่าย', 1.2, 1.25], ['ปกติ', 1.45, 1.65], ['ยาก', 1.6, 2]]
+/** a high form should feel strong, not end the fight at once: foes gain up to 25% HP and 12% attack against it (less for low forms) */
+export const layerOf = (g, team, prof) => { const [, hp, atk] = HARD[g.hard] || HARD[1], a = team.slice(0, 3), P = a.reduce((s, u) => s + prof[u.key].P, 0) / a.length, k = Math.max(-0.12, Math.min(0.25, (P - 100) / 400)); return { hp: hp * (1 + k), atk: atk * (1 + k / 2), team: teamBond(team, prof) } }
+/** final numbers of a unit as the fight will use them */
+export function statsOf(gate, u, bond = {}) {
+  const b = gate.stats(u.key, u.L, u), f = u.focus || {}, c = u.chips || {}
+  return { ...b, max: Math.round(b.max * (1 + 0.006 * (f.hp || 0)) * (1 + (bond.hp || 0))), atk: Math.round(b.atk * (1 + 0.006 * (f.atk || 0)) * (1 + (bond.atk || 0))), def: Math.round(b.def * (1 + 0.006 * (f.def || 0)) * (1 + (bond.def || 0))), spd: Math.round(b.spd * (1 + 0.003 * (f.spd || 0)) * (1 + 0.04 * (c.speed || 0))) }
+}
+export const powerOf = (s) => Math.round(s.max * 0.35 + s.atk * 2.2 + s.def * 2 + s.spd * 0.6)
+/** play the fight n times with the V42 auto plans: read the warnings / alternate / rush */
+export function tryOut(gate, opt, n = 40) {
+  return ['read', 'alternate', 'rush'].map((policy) => { let w = 0; for (let i = 0; i < n; i++) if (gate.fight({ ...opt, seed: 1000 + i * 77, policy }).won) w++; return Math.round((100 * w) / n) })
+}
+export const beats = { Vaccine: 'Virus', Virus: 'Data', Data: 'Vaccine' }
+/** what a move will do to a foe (before crits and timing), and which V42 combo it lights up. a, f = engine `x` views */
+export function forecast(a, f, p, kind) {
+  const m = p[kind], fx = m.effect, st = f.st, lit = []
+  let k = m.pct / 100
+  const on = (c, v, th) => { if (c) { k *= v; lit.push(th) } }
+  on(fx === 'ignite' && st.burn, 1.25, 'ติดไฟ ×1.25'); on(fx === 'venom' && st.poison, 1.25, 'ติดพิษ ×1.25'); on(fx === 'execute' && f.hp / f.max < 0.4, 1.2, 'ปิดฉาก ×1.2'); on(fx === 'hunt' && f.mark, 1.12, 'ล่าเป้า ×1.12')
+  on(fx === 'punish' && Object.keys(st).length > 0, 1.2, 'ซ้ำสถานะ ×1.2'); on(f.mark, 1.2, 'มีเครื่องหมาย ×1.2'); on(f.broken > 0, 1.3, 'เกราะแตก ×1.3'); on(f.cover, 0.6, 'มีเพื่อนบัง ×0.6')
+  on(p.passive === 'slayer' && f.dragon, 1.12, 'ปราบมังกร ×1.12'); on(p.passive === 'focus' && f.hp <= f.max / 2, 1.1, 'จดจ่อ ×1.1'); on(!!a.st.weaken, 0.88, 'เราอ่อนแรง ×0.88')
+  const af = beats[a.element] === f.element ? 1.15 : beats[f.element] === a.element ? 0.87 : 1
+  const pen = fx === 'pierce' ? 0.2 : fx === 'breach' ? 0.35 : 0, def = f.def * (1 - (st.crack ? 0.15 : 0) - pen)
+  return { dmg: Math.max(1, Math.round((a.atk * 100) / (100 + def) * k * af)), lit, af, poise: ((kind === 'ultimate' ? 3 : kind === 'special' ? 2 : 1) + (a.chips?.brk ? (a.chips.brk > 1.2 ? 2 : 1) : 0)) * (af > 1 ? 2 : 1) }
+}
+/** who acts next, from the clocks (the tamer included) */
+export function queue(x, n = 7) {
+  const all = [{ who: 'T', c: x.tc, s: 91 }, ...x.team.map((u, i) => ({ who: 'ally', i, c: u.clock, s: 10000 / u.spd, dead: u.hp <= 0 })), ...x.foes.map((u, i) => ({ who: 'foe', i, c: u.clock, s: Math.max(u.boss ? 92 : 1, 10000 / u.spd), dead: u.hp <= 0 }))].filter((u) => !u.dead), out = []
+  while (out.length < n && all.length) { const a = all.reduce((m, u) => (u.c < m.c || (u.c === m.c && u.who === 'T') ? u : m)); out.push({ who: a.who, i: a.i }); a.c += a.s }
   return out
 }
 
@@ -120,6 +185,7 @@ export function toggleSquad(g0, id) {
   else if (id !== g.partner && g.gated[id] && squadMax(g) > 0) g.squad = [...g.squad, id].slice(-squadMax(g))
   return g
 }
+export const teamIds = (g) => [g.partner, ...g.squad]
 export const residents = (g) => Object.keys(g.gated).filter((x) => x !== g.partner)
 
 /* ---------- lineage: plugged in at a later form ---------- */

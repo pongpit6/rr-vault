@@ -12,6 +12,7 @@ def jwt():
     return b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'sub': UID, 'role': 'authenticated', 'exp': int(time.time()) + 86400 * 30, 'aud': 'authenticated'}) + '.sig'
 SESSION = {'access_token': jwt(), 'refresh_token': 'r', 'token_type': 'bearer', 'expires_in': 86400 * 30, 'expires_at': int(time.time()) + 86400 * 30,
            'user': {'id': UID, 'aud': 'authenticated', 'role': 'authenticated', 'email': 'test@example.com'}}
+MODELS = {'d3c': 'D-3 -25th Color Evolution-', 'dac': 'D-Ark -25th Color Evolution-', 'dm': 'Digital Monster', 'dm20': 'Digimon Original (Ver.20th)', 'dmc': 'Digital Monster Color', 'dmgz': 'Digital Monster Color 70th Edition', 'dmh': 'Digital Monster Color Monster Hunter 20th Edition', 'dmx': 'Digital Monster X', 'dmxw': 'Digital Monster Color Digimon Xros Wars 15th Edition', 'dvc': 'Digivice -25th Color Evolution-', 'dvr': 'Digivice Ver.Revival', 'pen': 'Digimon Pendulum', 'pen20': 'Digimon Pendulum Ver. 20th', 'penc': 'Digimon Pendulum Color', 'pengz': 'Digimon Pendulum Color Edition', 'penz': 'Digimon Pendulum Z', 'vbbe': 'Vital Bracelet BE', 'vbdm': 'Vital Bracelet Digital Monster'}
 class Mock:
     def __init__(self, owner=True):
         self.owner = owner; self.save = None; self.rev = 0; self.calls = {}; self.puts = []
@@ -37,7 +38,7 @@ class Mock:
             self.rev += 1; self.save = a['p_data']; self.puts.append(a['p_data']); return ok(self.rev)
         import uuid, datetime
         today = (datetime.datetime.utcnow() + datetime.timedelta(hours=7)).date().isoformat()
-        if fn == 'dg_models': return ok([{'model': 'dmc', 'label': 'Digital Monster Color'}, {'model': 'penc', 'label': 'Digimon Pendulum Color'}, {'model': 'dm20', 'label': 'Digimon Original (Ver.20th)'}])
+        if fn == 'dg_models': return ok([{'model': m, 'label': l} for m, l in MODELS.items()])
         if fn == 'dg_devices': return ok(self.devices)
         if fn == 'dg_device_save':
             if a.get('p_id'):

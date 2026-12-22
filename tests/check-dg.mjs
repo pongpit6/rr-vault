@@ -19,7 +19,7 @@ const PLAIN = new Set(['vaccine', 'grace', 'venom'])
 const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d))) { const p = path.join(d, f), st = fs.statSync(path.join(root, p)); if (st.isDirectory()) walk(p); else if (/\.(jsx?|mjs|css|json|html|md|sql)$/.test(f)) for (const w of read(p).toLowerCase().match(/[a-z]{5,}/g) || []) if (!PLAIN.has(w) && guard.has(crypto.createHash('sha256').update(w).digest('hex').slice(0, 16))) leaks.add(p) } }
 for (const d of ['src', 'supabase', 'public', 'docs']) if (fs.existsSync(path.join(root, d))) walk(d)
 ok(guard.size > 500 && leaks.size === 0, `no Digimon/cast names in public files ${[...leaks].join(', ')}`)
-const ui = ['src/components/dg/DigitalGate.jsx', 'src/components/dg/BookTab.jsx', 'src/components/dg/DevicesTab.jsx', 'src/components/dg/AcomTab.jsx', 'src/components/dg/GameTab.jsx', 'src/components/dg/GateSheet.jsx', 'src/components/dg/Battle.jsx', 'src/components/dg/FieldScene.jsx', 'src/components/dg/Town.jsx', 'src/components/dg/useGame.js', 'src/lib/dg/game.js', 'src/lib/dg/load.js', 'src/lib/dg/book.js', 'src/lib/dg/acom.js'].map(read).join('\n')
+const ui = ['src/components/dg/DigitalGate.jsx', 'src/components/dg/BookTab.jsx', 'src/components/dg/DevicesTab.jsx', 'src/components/dg/AcomTab.jsx', 'src/components/dg/GameTab.jsx', 'src/components/dg/GateSheet.jsx', 'src/components/dg/Battle.jsx', 'src/components/dg/FieldScene.jsx', 'src/components/dg/Town.jsx', 'src/components/dg/Power.jsx', 'src/components/dg/Chart.jsx', 'src/lib/dg/chart.js', 'src/components/dg/useGame.js', 'src/lib/dg/game.js', 'src/lib/dg/load.js', 'src/lib/dg/book.js', 'src/lib/dg/acom.js'].map(read).join('\n')
 ok(!/\b(fiat|gold|rpg\.|addFiat|addGold)\b/i.test(ui.replace(/\/\*[\s\S]*?\*\//g, '').replace(/className="[^"]*"|'gold'|dg-btn gold|\bgold\b(?=[^\n]*className)/g, '')), 'no link to the main economy (owner: no rewards either way)')
 ok(!/device_verified['"]?\s*[,)]/.test(read('src/lib/dg/load.js')) && !/p_source/.test(read('src/lib/dg/load.js')), 'the page never claims a life came from a device')
 ok(!fs.existsSync(path.join(root, 'src/components/DigitalGate.jsx')) && !/assemble|srcDoc|iframe/.test(['dg/DigitalGate', 'dg/BookTab', 'dg/DevicesTab', 'dg/AcomTab'].map((f) => read(`src/components/${f}.jsx`)).join('')), 'V42 game screen removed (owner 21 Dec 2026)')
@@ -44,7 +44,7 @@ const lives = [{ id: 'a', started_at: '2026-12-01', events: [{ id: 1, kind: 'for
   { id: 'b', started_at: '2026-12-05', events: [{ id: 3, kind: 'form', source: 'device_verified', data: { key: 'x:1', at: '2026-12-05' } }] }]
 const own = B.ownedOf(lives)
 ok(own['x:1'].n === 2 && own['x:1'].first === '2026-12-01' && own['x:1'].verified && !own['x:2'].verified && !own['x:3'], 'owned forms count lives, first date and device proof')
-ok(B.condText(I.byKey['x:4'])[0] === 'ชนะ 5' && B.progress(g, own).got === 2, 'conditions and progress')
+ok(B.condText(I.byKey['x:4'], (c) => c.thresholds)[0] === 'ชนะ 5' && B.progress(g, own).got === 2, 'conditions and progress')
 
 // 3. the SQL: owner-only functions, no direct access, the page cannot claim device data
 const sql = read('supabase/digital-gate/001_dg_game.sql') + '\n' + read('supabase/digital-gate/002_collection.sql')
@@ -56,8 +56,31 @@ ok(/drop function if exists public\.dg_life_start/.test(sql) && /values \(uid, '
 ok(/primary key \(user_id, enemy_id, day\)/.test(sql) && /request_id uuid not null unique/.test(sql), 'one receipt per player, enemy and Bangkok day; each request runs once')
 ok(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.test(sql), 'no account id in the public SQL')
 // 4. the game (owner 22 Dec 2026)
-const eng = read('src/lib/dg/engine.js'), body = eng.slice(eng.indexOf('export const VERSION'))
-ok([body].some((t) => crypto.createHash('sha256').update(t).digest('hex') === 'fa721fc63f4cd31d8f31f5ce9d168d3840d347a1374e700eda288abc6a9f2b8f'), 'battle engine is V42 core.mjs, byte for byte')
+// the V42 engine kept as it came, against ours: with no LifeQuest layer every fight is the same, step for step
+import * as V42 from './fixtures/dg-core-v42.mjs'
+import * as ENG from '../src/lib/dg/engine.js'
+ok(crypto.createHash('sha256').update(read('tests/fixtures/dg-core-v42.mjs')).digest('hex') === 'fa721fc63f4cd31d8f31f5ce9d168d3840d347a1374e700eda288abc6a9f2b8f', 'the reference engine is V42 core.mjs, byte for byte')
+const FX = ['burn', 'ignite', 'mark', 'hunt', 'poison', 'venom', 'chill', 'time', 'ward', 'heal', 'execute', 'punish', 'volley', 'crack', 'rally', 'void', 'leech', 'cleanse'], RO = ['balanced', 'strike', 'wall', 'speed', 'aid', 'control'], EL = ['Vaccine', 'Data', 'Virus', 'Free']
+const RW = Array.from({ length: 36 }, (_, i) => ({ key: `k:${i}`, name: `K${i}`, model: 'k' + (i % 4), version: 'a', stage: ['III', 'IV', 'V', 'VI'][i % 4], mode: 'battle', P: 28 + (i * 13) % 150, cost: 3 + (i % 4), element: EL[i % 4], role: RO[i % 6], passive: ['rage', 'shell', 'focus', 'haste', 'grace'][i % 5], rider: ['surge', 'fortify', 'ambush', 'sync'][i % 4], deviceTrait: ['ember', 'force', 'frost', 'guard'][i % 4], inherit: 'mercy', ai: ['weak', 'fast', 'tank', 'strong'][i % 4], normal: { name: 'n', pct: 70, energy: 2, effect: null }, special: { name: 's', pct: 110, energy: -2, effect: FX[i % 18] }, ultimate: { name: 'u', pct: 170, energy: -4, effect: FX[(i * 5) % 18] } }))
+const CA = [...Array.from({ length: 20 }, (_, i) => ({ id: `E${String(1 + (i % 12)).padStart(2, '0')}_${i}`, kind: 'Monster', key: `k:${i}`, area: `C${String(1 + (i % 12)).padStart(2, '0')}A`, pattern: `M${1 + (i % 10)}` })), ...Array.from({ length: 12 }, (_, i) => ({ id: `B${String(i + 1).padStart(2, '0')}`, kind: 'Boss', key: `k:${35 - i}`, area: `C${String(i + 1).padStart(2, '0')}E`, effect: ['drain', 'lock', 'delay', 'repair', 'pierce'][i % 5], tell: 't' }))]
+const gA = V42.createGate(RW, CA), gB = ENG.createGate(RW, CA); let same = 0
+for (let i = 0; i < 640; i++) { const e = CA[i % 32], o = { team: [...new Set([i % 36, (i * 7 + 1) % 36, (i * 11 + 2) % 36, (i * 5 + 3) % 36].slice(0, 1 + (i % 4)))].map((n) => `k:${n}`), ids: [e.id], mode: 'replay', seed: i, trace: true, policy: ['read', 'rush', 'alternate'][i % 3], cycle: e.kind === 'Boss' ? i % 4 : 0 }; if (JSON.stringify(gA.fight(o)) === JSON.stringify(gB.fight(o))) same++ }
+ok(same === 640, `without the layer our engine fights exactly like V42 (${same}/640)`)
+// the layer: timing, parry, armour gauge, chips, training
+const LY = { hp: 1.45, atk: 1.65 }, duel = (q, parry, extra = {}, seeds = 80) => { let w = 0, brk = 0; for (let s = 0; s < seeds; s++) { const r = gB.fight({ team: [{ key: 'k:3', ...extra }], ids: ['B06'], mode: 'story', seed: s * 31 + 5, trace: true, x: LY, command: (S) => (S.who === 'foe' ? { parry } : S.who === 'ally' ? { q } : null) }); w += r.won; brk += r.log.filter((l) => l[1] === 'break').length } return { w, brk } }
+const good = duel('perfect', 'perfect'), idle = duel(undefined, undefined), bad = duel('miss', 'miss')
+ok(good.w > idle.w && idle.w >= bad.w && good.brk > bad.brk, `skill decides: perfect ${good.w} > auto ${idle.w} >= missed ${bad.w} of 80; armour breaks ${good.brk} > ${bad.brk}`)
+ok(duel(undefined, undefined, { focus: { hp: 20, atk: 19 }, chips: { ward: 1, crit: 1, last: 1 } }).w > idle.w, 'training points and chips make a stronger fighter')
+let gf = { ...G.fresh(), gated: { A: 1 }, xp: { A: 60 }, bag: { M01: 16 } }; const f0 = G.focusLeft(gf, 'A')
+ok(f0 === G.levelOf(60).L - 1 && G.focusLeft(G.addFocus(gf, 'A', 'atk'), 'A') === f0 - 1 && !G.addFocus(gf, 'A', 'atk', 0), 'one training point per level')
+gf = G.makeChip(gf, 'CH01'); ok(gf.bag.M01 === 10 && gf.chips.CH01 === 1 && G.makeChip(gf, 'CH01').chips.CH01 === 2 && G.wearChip(gf, 'A', 'CH01').worn.A.length === 1 && !G.wearChip(gf, 'A', 'CH02'), 'chips are made from a chapter material, raised once, and only owned ones are worn')
+// evolution charts
+const { chart, thai, condLines } = await import('../src/lib/dg/chart.js')
+const cb = { byKey: { a: { name: 'A', stage: 'I' }, b: { name: 'B', stage: 'II', conditions: [{ fromKey: 'a', anyOf: ['ไม่มีเกณฑ์เพิ่ม'] }] }, c: { name: 'C', stage: 'III', conditions: [{ fromKey: 'b', anyOf: ['0-3 ครั้งดูแลพลาด, 32+ ครั้งฝึก'] }] }, d: { name: 'D', stage: 'III', conditions: [{ fromKey: 'b', thresholds: { PP: '5+', Battles: 'N/A' } }] }, e: { name: 'E', stage: 'IV', conditions: [{ fromKey: 'c', anyOf: ['15+ ครั้งต่อสู้'] }, { fromKey: 'd', anyOf: ['15+ ครั้งต่อสู้'] }] } } }
+const ch = chart({ id: 'g', kind: 'raising', version: 'v', keys: ['a', 'b', 'c', 'd', 'e'], edges: [['a', 'b'], ['b', 'c'], ['b', 'd'], ['c', 'e'], ['d', 'e']] }, cb)
+ok(ch.nodes.length === 5 && ch.cols.length === 4 && ch.boxes.length === 3 && ch.boxes.find((x) => x.to === 'e').from.length === 2, 'chart: a column per stage, one box per different requirement, shared when the text is the same')
+ok(ch.nodes.every((n) => n.x + 74 <= ch.w && n.y >= 0 && n.y + 74 <= ch.h) && !ch.wires.some((w) => /NaN|undefined/.test(w.d)) && ch.nodes.every((n, i) => ch.nodes.every((m, j) => i === j || Math.abs(n.x - m.x) >= 74 || Math.abs(n.y - m.y) >= 74)), 'chart: nothing overlaps or leaves the sheet')
+ok(thai('0-3 ครั้งดูแลพลาด') === 'ดูแลพลาด 0-3' && condLines({ thresholds: { PP: '5+', Battles: 'N/A' } }).join() === 'PP 5+' && thai('1+ หัวใจสภาพ') === 'สภาพ ♥◐◐◐', 'requirements read in Thai, empty ones left out')
 const prof = { 'm:3': { key: 'm:3', model: 'm', stage: 'III', mode: 'battle', cost: 5, element: 'Data' }, 'm:4': { key: 'm:4', model: 'm', stage: 'IV', mode: 'battle', cost: 7, element: 'Virus', inherit: 1 }, 'n:3': { key: 'n:3', model: 'n', stage: 'III', mode: 'battle', cost: 5, element: 'Free' } }
 const LV = (id, model, ...ks) => ({ id, model, events: ks.map((k, i) => ({ id: i, kind: 'form', data: { key: k, at: '2026-12-0' + (i + 1) } })) })
 const LS = [LV('A', 'm', 'm:1', 'm:3', 'm:4'), LV('B', 'n', 'n:1', 'n:3'), LV('C', 'n', 'n:1')], t0 = Date.parse('2026-12-22T05:00:00Z')

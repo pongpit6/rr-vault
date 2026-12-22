@@ -54,7 +54,7 @@ export default function Town({ ctx, world, game, onTalk, onPartner, onSquad }) {
           <button type="button" className="dg-btn" disabled={!can || !squadMax(game)} onClick={() => { onSquad(pick); setPick(null) }} data-testid="dg-squad">{game.squad.includes(pick) ? 'ออกจากทีม' : 'ชวนเข้าทีม'}</button>
         </div>
         {!can && <p className="dg-muted">ร่างนี้ยังสู้ไม่ได้ (ยังเด็กอยู่ หรือไม่มีข้อมูลในสมุด)</p>}
-        {!squadMax(game) && <p className="dg-muted">ช่องผู้ช่วยเปิดเมื่อผ่านบท 2 และช่องที่สองเมื่อผ่านบท 5</p>}
+        {!squadMax(game) && <p className="dg-muted">ช่องผู้ช่วยเปิดเมื่อผ่านบท 2 และ 5 ตัวสำรองเปิดเมื่อผ่านบท 7 และ 9</p>}
       </div></div>}
     </div>
   )

@@ -35,18 +35,29 @@ with sync_playwright() as p:
         while pg.locator(T('dg-story-ok')).count(): pg.locator(T('dg-story-ok')).click(); pg.wait_for_timeout(250)
     def battle(want=True):
         pg.wait_for_selector(T('dg-battle'), timeout=8000); pg.locator(T('dg-fast')).click()
+        beats['fights'] += 1; hand = beats['fights'] <= 2 or want == 'boss'
+        if not hand and pg.locator(T('dg-timing-on')).get_attribute('class').endswith(' on'): pg.locator(T('dg-timing-on')).click()
+        if hand and not pg.locator(T('dg-timing-on')).get_attribute('class').endswith(' on'): pg.locator(T('dg-timing-on')).click()
         n = asked = 0
         while True:
-            pg.wait_for_function("document.querySelector('[data-testid=dg-battle-end],[data-testid=dg-answers],[data-testid=dg-feed],[data-testid=dg-normal]')", timeout=30000)
+            pg.wait_for_function("document.querySelector('[data-testid=dg-battle-end],[data-testid=dg-answers],[data-testid=dg-feed],[data-testid=dg-normal],[data-testid=dg-timing]')", timeout=30000)
             if pg.locator(T('dg-battle-end')).count(): break
+            if pg.locator(T('dg-timing')).count():
+                k = pg.locator(T('dg-timing')).get_attribute('data-kind'); beats[k] += 1
+                if beats[k] == 1: shot('beat_' + k)
+                try: pg.evaluate("()=>new Promise(r=>{const f=()=>{const e=document.querySelector('[data-testid=dg-timing]');if(!e)return r();if(+e.dataset.t>=.66){document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));r()}else requestAnimationFrame(f)};f()})")
+                except Exception: pass
+                pg.wait_for_timeout(80); continue
             n += 1
+            if pg.locator(T('dg-poise')).count() and pg.locator('.dg-poise.broken').count(): beats['broken'] += 1
             if pg.locator(T('dg-answers')).count():
                 asked += 1; asked == 1 and shot('warn'); pg.locator('[data-ok="1"]').click(force=True)
-            elif n == 5: shot('battle'); pg.locator(T('dg-auto')).click()
+            elif n == 4 and not beats.get('shot'): beats['shot'] = 1; shot('battle'); pg.locator(T('dg-help')).click(); pg.wait_for_timeout(200); shot('rules'); pg.locator(T('dg-rules')).locator('.dg-close').click()
+            elif n == 6 and not hand: pg.locator(T('dg-auto')).click()
             elif pg.locator(T('dg-feed')).count(): pg.locator(T('dg-feed')).click(force=True)
             else:
                 for t in ['dg-ultimate', 'dg-special', 'dg-normal']:
-                    if pg.locator(T(t)).is_enabled(): pg.locator(T(t)).click(force=True); break
+                    if pg.evaluate("(t)=>{const b=document.querySelector(`[data-testid=${t}]`);if(b&&!b.disabled){b.click();return true}}", t): break
             pg.wait_for_timeout(60)
         won = pg.locator(T('dg-claim')).count() == 1
         if won: pg.wait_for_timeout(300); pg.locator(T('dg-claim')).click(); pg.wait_for_selector(T('dg-result')); 
@@ -65,6 +76,7 @@ with sync_playwright() as p:
                 while not pg.locator(T('dg-task-done')).count() and pg.locator(T('dg-arrow')).nth(i).get_attribute('data-v') != '0': pg.locator(T('dg-arrow')).nth(i).click()
                 if pg.locator(T('dg-task-done')).count(): break
         pg.wait_for_selector(T('dg-task-done')); pg.locator(T('dg-task-close')).click()
+    beats = {'fights': 0, 'parry': 0, 'strike': 0, 'broken': 0}
     AREAS = json.load(open('/tmp/dg42/stage/world.json')); world = {'cur': 0}
     def walk(jobs=True):
         """walk right through one area: jump for the floating crystal, fight what is met, do the job, use the exit"""
@@ -99,9 +111,15 @@ with sync_playwright() as p:
     for i in range(5):
         world['cur'] = i; total += walk(); pg.wait_for_timeout(300)
     print('fights on the way', total)
-    ok(pg.locator(T('dg-battle')).count() == 1, 'chapter boss'); w = battle(); shot('bosswin'); ok(w[0], f'boss beaten, {w[1]} choices, {w[2]} warnings answered')
+    ok(pg.locator(T('dg-battle')).count() == 1, 'chapter boss'); w = battle('boss'); shot('bosswin'); ok(w[0], f'boss beaten, {w[1]} choices, {w[2]} warnings answered')
     pg.locator(T('dg-result-ok')).click(); pg.wait_for_timeout(300); shot('ending'); story(); pg.wait_for_timeout(1500)
     ok(pg.locator(T('dg-chapter')).count() == 2, 'chapter 2 opened'); g = m.save['game']; ok(g['clear'] == 1 and g['area'] == 5 and g['coins'] >= 24, f"saved online: clear {g['clear']} coins {g['coins']} xp {list(g['xp'].values())}")
+    ok(beats['parry'] > 0 and beats['strike'] > 0, f'strike and parry timing used {beats}')
+    pg.locator(T('dg-view-power')).click(); pg.wait_for_timeout(300); a0 = int(pg.locator(T('dg-stat-atk')).inner_text()); pg.locator(T('dg-add-atk')).click(); pg.locator(T('dg-add-atk')).click(); pg.locator(T('dg-add-atk')).click(); pg.wait_for_timeout(150)
+    ok(int(pg.locator(T('dg-stat-atk')).inner_text()) > a0, 'training points raise ATK'); mk = pg.locator(T('dg-chip-make')).first
+    if mk.is_enabled(): mk.click(); pg.wait_for_timeout(100); pg.locator(T('dg-chip-wear')).first.click(); ok(True, 'made and wore a chip')
+    if pg.locator(T('dg-heir')).count(): pg.locator(T('dg-heir')).first.click()
+    pg.locator(T('dg-tryout')).click(); pg.wait_for_selector(T('dg-lab')); print('try-out', pg.locator(T('dg-lab')).inner_text().replace(chr(10), ' ')); shot('power'); pg.screenshot(path=f'/tmp/lc/dgg_powerfull_{W}.png')
     pg.locator(T('dg-view-bag')).click(); pg.wait_for_timeout(200); shot('bag'); c = pg.locator(T('dg-craft-medal'))
     if c.is_enabled(): c.click(); ok(True, 'crafted a medal')
     pg.locator(T('dg-view-ask')).click(); pg.wait_for_timeout(200); shot('ask'); ok(pg.locator(T('dg-ask')).count() == 5, 'five weekly requests')

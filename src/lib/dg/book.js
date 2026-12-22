@@ -11,14 +11,28 @@ export const SOURCE_TH = { manual: 'บันทึกเอง', device_verifie
 /** ACom Wiki pages that are the same device as a book model (others are ACom-only devices) */
 export const ACOM_TO_MODEL = { dmc: 'dmc', dmx: 'dmx', dm20: 'dm20', penc: 'penc', pengz: 'pengz', pen20: 'pen20', penz: 'penz', penori: 'pen' }
 
+/** full version names (owner 22 Dec 2026: no abbreviations), as the makers and Humulos write them */
+const FULL = {
+  penc: { NSpC: '1 Nature Spirits', DSaC: '2 Deep Savers', NSoC: '3 Nightmare Soldiers', WGuC: '4 Wind Guardians', MEmC: '5 Metal Empire', VBuC: 'ZERO Virus Busters', SWaC: '6 Saiyu Warriors', TBrC: '7 Toho Braves', CWaC: '8 Celestial Walker', ASeC: '9 Astral Sentinel', PENC: 'ร่างในคลัง Pendulum Color', Quest: 'ตัวในโหมด Quest' },
+  dmx: { XA: 'Digital Monster X Version XA', XB: 'Digital Monster X Version XB', XC: 'Digital Monster X Ver.2 Version XC', XD: 'Digital Monster X Ver.2 Version XD', XE: 'Digital Monster X Ver.3 Version XE', XF: 'Digital Monster X Ver.3 Version XF', Special: 'ร่างพิเศษ' },
+  penz: { All: 'ทุกเวอร์ชัน', 'ZC / archive': 'ร่างในคลัง Pendulum Z' }, dm20: { Jogress: 'ร่าง Jogress' }, pen20: { Jogress: 'ร่าง Jogress' },
+}
+export function fullName(g, byKey) {
+  const f = FULL[g.model]?.[g.label]; if (f) return f
+  const v = /^Ver(?:sion |\.)(\d)$/.exec(g.label); if (v) return `Digital Monster Version ${v[1]}`
+  // an egg named after its line ("X") is written with the full name of the form it stands for
+  if (['dm20', 'pen20'].includes(g.model) && !g.label.includes(' ')) { const hit = g.keys.map((k) => byKey[k]?.name || '').find((n) => n.replace(/[^A-Za-z]/g, '').toLowerCase() === g.label.toLowerCase() + 'mon'); if (hit) return `สาย ${hit}` }
+  return g.label.replace(/ (EX|GP)$/, ' $1')
+}
+
 /** index the private data once: { groups, entries, art, byModel } */
-export function indexBook(atlas, entries, assets) {
+export function indexBook(atlas, entries, assets, models = {}) {
   const byKey = Object.fromEntries(entries.map((e) => [e.key, e]))
   const shaOf = Object.fromEntries(assets.map((a) => [a.asset_id, a.sha256]))
-  const groups = Object.entries(atlas.groups).map(([id, g]) => ({ id, ...g }))
+  const groups = Object.entries(atlas.groups).map(([id, g]) => ({ id, ...g, title: g.label === g.model.toUpperCase() && !FULL[g.model] ? models[g.model] || g.label : fullName(g, byKey) }))
   const byModel = {}
   for (const g of groups) (byModel[g.model] ??= []).push(g)
-  return { groups, byKey, byModel, art: (key) => { const e = byKey[key]; return e?.art?.length ? shaOf[e.art[0]] || null : null } }
+  return { groups, byKey, byModel, index: atlas.index42 || {}, titleOf: (model, version) => byModel[model]?.find((g) => g.label === version || g.version === version)?.title || version || '', art: (key) => { const e = byKey[key]; return e?.art?.length ? shaOf[e.art[0]] || null : null } }
 }
 
 /** columns for a group's tree: depth from the roots along its edges (forms without an edge sit by stage) */
@@ -61,7 +75,7 @@ export function route(group, from, to) {
 export const timeline = (life) => (life.events || []).filter((e) => e.kind === 'form' && e.data?.key).sort((a, b) => String(a.data.at).localeCompare(String(b.data.at)) || a.id - b.id)
 
 /** text of an entry's evolution conditions (V42 Thai thresholds) */
-export const condText = (e) => (e?.conditions || []).map((c) => [c.scope && c.scope !== e.version ? c.scope : null, ...(c.thresholds || [])].filter(Boolean).join(' · ')).filter(Boolean)
+export const condText = (e, lines) => (e?.conditions || []).map((c) => [c.previous ? `จาก ${c.previous}:` : null, lines(c).join(' · ') || null].filter(Boolean).join(' ')).filter((t) => t && !/:$/.test(t))
 
 /** how complete a group is for me */
 export function progress(group, own) { const ks = group.keys; const got = ks.filter((k) => own[k]).length; return { got, all: ks.length } }

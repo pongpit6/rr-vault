@@ -47,7 +47,7 @@ function DeviceCard({ ctx, d, label, onOpen }) {
   return (
     <button type="button" className="dg-card" onClick={onOpen} data-testid="dg-device">
       <Sprite sha={cur ? book.art(cur.entry_key) : null} img={img} size={48} />
-      <div><b>{d.nickname || label}</b><small>{label}{d.version ? ` · ${d.version}` : ''}</small>
+      <div><b>{d.nickname || label}</b><small>{label}{d.version ? ` · ${book.titleOf(d.model, d.version)}` : ''}</small>
         <small className="dg-muted">{cur ? `ตอนนี้: ${nameOf(book, cur.entry_key)}` : 'ไม่ได้เลี้ยงอยู่'} · {ls.length} ชีวิต</small></div>
     </button>
   )
@@ -61,7 +61,7 @@ function DeviceForm({ edit, setEdit, options, book, busy, onSave }) {
       <div className="dg-sheet-in">
         <div className="dg-sheet-head"><b>{edit.id ? 'แก้ไขเครื่อง' : 'ลงทะเบียนเครื่อง'}</b><button type="button" className="dg-close" onClick={() => setEdit(null)} aria-label="ปิด">✕</button></div>
         <label className="dg-field">รุ่น<select value={edit.model || ''} onChange={(e) => setEdit({ ...edit, model: e.target.value, version: '' })} data-testid="dg-f-model">{options.map((o) => <option key={o.id} value={o.id}>{o.label}{o.book ? '' : ' (ยังไม่มีผัง)'}</option>)}</select></label>
-        {vers.length > 1 && <label className="dg-field">เวอร์ชัน / สาย<select value={edit.version || ''} onChange={f('version')} data-testid="dg-f-version"><option value="">ยังไม่ระบุ</option>{vers.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>}
+        {vers.length > 1 && <label className="dg-field">เวอร์ชัน / สาย<select value={edit.version || ''} onChange={f('version')} data-testid="dg-f-version"><option value="">ยังไม่ระบุ</option>{vers.map((v) => <option key={v} value={v}>{book.titleOf(edit.model, v)}</option>)}</select></label>}
         <label className="dg-field">ชื่อเล่น<input value={edit.nickname || ''} onChange={f('nickname')} placeholder="เช่น DMC สีเหลือง" maxLength={40} data-testid="dg-f-nick" /></label>
         <label className="dg-field">สีเครื่อง<input value={edit.color || ''} onChange={f('color')} placeholder="ไม่บังคับ" maxLength={30} /></label>
         <label className="dg-field">หมายเหตุ<input value={edit.note || ''} onChange={f('note')} placeholder="ไม่บังคับ" maxLength={120} /></label>
@@ -101,7 +101,7 @@ function DeviceView({ ctx, dev, label, busy, run, msg, onBack, onEdit, edit, set
   }
   return (
     <div className="dg-devices" data-testid="dg-device-view">
-      <div className="dg-sum"><button type="button" className="dg-btn" onClick={onBack} data-testid="dg-back">← เครื่องทั้งหมด</button><b>{dev.nickname || label}</b><span className="dg-muted">{label}{dev.version ? ` · ${dev.version}` : ''}</span><button type="button" className="dg-btn" onClick={onEdit}>แก้ไข</button></div>
+      <div className="dg-sum"><button type="button" className="dg-btn" onClick={onBack} data-testid="dg-back">← เครื่องทั้งหมด</button><b>{dev.nickname || label}</b><span className="dg-muted">{label}{dev.version ? ` · ${book.titleOf(dev.model, dev.version)}` : ''}</span><button type="button" className="dg-btn" onClick={onEdit}>แก้ไข</button></div>
       {msg && <p className="dg-msg" data-testid="dg-msg">{msg}</p>}
       {groups.length > 0 && <button type="button" className="dg-btn big" disabled={busy} onClick={() => ctx.openGate(dev.id)} data-testid="dg-dev-gate">🌀 เสียบเข้า Gate · ไปเล่นกับตัวในเครื่องนี้</button>}
       {!current && <button type="button" className="dg-btn gold big" disabled={busy} onClick={() => setPickFor({ mode: 'start' })} data-testid="dg-life-start">🥚 เริ่มเลี้ยงตัวใหม่</button>}
