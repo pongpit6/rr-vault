@@ -384,10 +384,16 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 
 /* mobile readability (Dec 2026 audit): inside the game and every sheet, tiny captions grow a little and the faintest greys darken.
    Badge numbers on icons use 8px or inline sizes and are left alone so they still fit their corners. */
+/* owner 22 Dec 2026: half of the words were under 12px. The game everywhere, and every page of the app on a phone (size only) */
+:is(.game-read, .ui-sheet) .text-\[9px\] { font-size: 11px; }
+:is(.game-read, .ui-sheet) .text-\[10px\] { font-size: 12px; }
+:is(.game-read, .ui-sheet) .text-\[11px\] { font-size: 12.5px; }
+:is(.game-read, .ui-sheet) .text-\[12px\] { font-size: 13px; }
 @media (max-width: 640px) {
-  :is(.game-read, .ui-sheet) .text-\[9px\] { font-size: 10.5px; }
-  :is(.game-read, .ui-sheet) .text-\[10px\] { font-size: 11px; }
-  :is(.game-read, .ui-sheet) .text-\[11px\] { font-size: 11.5px; }
+  main .text-\[9px\] { font-size: 11px; }
+  main .text-\[10px\] { font-size: 12px; }
+  main .text-\[11px\] { font-size: 12.5px; }
+  main .text-\[12px\] { font-size: 13px; }
   :is(.game-read, .ui-sheet) .text-slate-400 { color: #64748b; }
   :is(.game-read, .ui-sheet) .text-slate-500 { color: #475569; }
   :is(.game-read, .ui-sheet) .text-slate-300 { color: #94a3b8; }
@@ -643,22 +649,32 @@ html body.lq-game::before { background: radial-gradient(ellipse at 50% 0%, rgba(
 .lq-bar { position: relative; height: 14px; background: #0d0a16; border: 2px solid #3f3058; border-radius: 999px; overflow: hidden; }
 .lq-bar > div { position: relative; height: 100%; background: linear-gradient(90deg,#7c3aed,#c084fc); overflow: hidden; }
 .lq-where { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #fde68a; text-shadow: 2px 2px 0 #000; }
-.lq-subs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
-.lq-subs > .px-tab { flex: none; }
+.lq-subs { display: grid; gap: 6px; }
+.lq-subrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lq-subrow > .px-tab { flex: none; min-height: 40px; font-size: 14px; }
+.lq-subname { flex: none; width: 46px; font-size: 14px; font-weight: 800; color: #fde68a; }
 .lq.lq .game-rail { background: rgba(20,15,30,.85); border-color: #4c3a6b; }
 .lq.lq .game-rail .px-tab { min-height: 46px; font-size: 15px; }
 .lq.lq .game-rail .px-tab .dot { position: absolute; right: -5px; top: -6px; width: 18px; height: 18px; border: 2px solid #fecaca; animation: lqBang 1.6s ease-in-out infinite; }
-html body.lq-game .ui-nav { background: rgba(20,15,30,.94) !important; border-color: #4c3a6b !important; }
+html body.lq-game .ui-nav { background: #140f1e !important; box-shadow: 0 -6px 14px rgba(0,0,0,.45); border-color: #4c3a6b !important; }
+.ui-nav .ui-nav-item { font-size: 11px; } html body.lq-game .ui-nav .ui-nav-item { font-size: 12.5px; }
 html body.lq-game .ui-nav .ui-nav-item { color: #c4b5d9 !important; } html body.lq-game .ui-nav .ui-on { color: #fde68a !important; }
 @media (prefers-reduced-motion: reduce) { .lq-embers, .lq-title, .lq-cta, .lq-shine, .lq-rays, .lq-wobble, .lq-ribbon, .lq.lq .game-rail .px-tab .dot { animation: none !important; } }
 html body.lq-game .ui-aside { background: rgba(20,15,30,.88) !important; border-color: #4c3a6b !important; }
 html body.lq-game .ui-aside .ui-side-item { color: #c4b5d9 !important; } html body.lq-game .ui-aside .ui-on { color: #fde68a !important; background: rgba(251,191,36,.12) !important; }
 html body.lq-game .ui-aside * { border-color: #3f3058; }
 @media (max-width: 639px) {
-  .lq-head { gap: 6px; padding-right: 44px; }
-  .lq-plaque { padding: 4px 10px; } .lq-title { font-size: 19px; }
-  .lq-pill { padding: 3px 9px 3px 4px; } .lq-pill small { display: none; } .lq-coin { width: 18px; height: 18px; }
-  .lq-badge b { max-width: 80px; }
+  /* one row: who, FIAT, GOLD. The small tools sit beside the page title (on วันนี้, which has no title, they get a row) */
+  .lq-head { position: relative; flex-wrap: nowrap; gap: 6px; padding-right: 48px; }
+  .lq-plaque, .lq-head > .flex-1 { display: none; }
+  .lq-badge { order: -1; flex: 1 1 auto; min-width: 0; gap: 6px; padding-right: 6px; } .lq-badge .lq-ava { flex: none; } .lq-badge b { max-width: none; } .lq-badge > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; }
+  .lq-pill { flex: none; padding: 7px 9px 7px 5px; } .lq-pill small { display: none; } .lq-coin { width: 18px; height: 18px; } .lq-pill .lq-num { font-size: 14px; }
+  .lq-tools { position: absolute; right: 0; top: calc(100% + 12px); z-index: 3; }
+  .lq.lq[data-tab="status"] .lq-head { margin-bottom: 58px; } .lq.lq[data-tab="status"] .lq-tools { left: 0; justify-content: space-between; } .lq.lq[data-tab="status"] .lq-tools > * { flex: 1; justify-content: center; }
+  .lq-tools > * { white-space: nowrap; font-size: 13px; min-width: 40px; min-height: 40px; justify-content: center; } .lq.lq:not([data-tab="status"]) .lq-tools :is(.lq-tname, div.px-chip, span.px-chip) { display: none; }
+  .lq-where { min-height: 40px; padding-right: 190px; white-space: nowrap; }
+  .lq-subrow > .px-tab { flex: 1 1 auto; justify-content: center; } .lq-subname { flex: 1 0 100%; width: auto; margin-bottom: -2px; }
+  .game-read button.px-chip, .game-read .px-tab { min-height: 40px; } .game-read .px-btn { min-height: 42px; } .lq.lq .px-tab { font-size: max(1em, 12.5px); } .game-read select { min-height: 42px; }
   .lq-cta { min-height: 54px; font-size: 21px; flex: 1 1 100%; justify-content: center; }
   .lq-tile { height: 110px; }
 }
@@ -667,7 +683,7 @@ html body.lq-game .ui-aside * { border-color: #3f3058; }
 
 /* ---- theme ก round 2 (21 Dec 2026): chips, sheets, radar, bag, album, tab enter, reward pop-up ---- */
 html:has(body.lq-game) { background: #0d0a16; }
-.lq.lq .lq-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; color: #f3e8d0; font-size: 11px; line-height: 18px; white-space: nowrap; }
+.lq.lq .lq-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: #241a33; border: 1px solid #4c3a6b; color: #f3e8d0; font-size: 12.5px; line-height: 20px; white-space: nowrap; }
 .lq.lq .lq-chip-gold { background: rgba(245,158,11,.16); border-color: rgba(251,191,36,.6); color: #fde68a; }
 .lq.lq .lq-chip-mana { background: rgba(139,92,246,.18); border-color: rgba(167,139,250,.6); color: #ddd6fe; }
 .lq.lq.ui-sheet { background: linear-gradient(180deg, #241a36, #150f1f); border-color: #c9a24a; color: #f3e8d0; box-shadow: 0 0 0 1px #000, 0 0 40px rgba(124,58,237,.35), 0 20px 60px rgba(0,0,0,.6); }

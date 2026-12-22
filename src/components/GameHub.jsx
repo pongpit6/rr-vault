@@ -61,9 +61,9 @@ export function GameHeader({ rpg, tools }) {
       <span className="lq-pill" title="GOLD — หายาก ไม่เฟ้อ" data-testid="head-gold"><Coin c={['#fef3c7', '#d97706', '#fbbf24']} /><b className="lq-num text-amber-200">{gold.toLocaleString()}</b><small>GOLD</small></span>
       <button type="button" className="lq-badge" onClick={() => go('party', 'identity')} title="ตัวตนของฉัน" data-testid="head-hero">
         <span className="lq-ava"><Avatar size={38} ring={false} /></span>
-        <span className="text-left leading-tight"><b className="block text-[14px] truncate max-w-[120px]">{profile.name}</b><span className="lq-num text-[12px] text-amber-300">LV {rpg.level} · พลัง {rpg.power}</span></span>
+        <span className="text-left leading-tight"><b className="block text-[14px] truncate max-w-[120px]">{profile.name}</b><span className="lq-num text-[12px] text-amber-300">LV {rpg.level} · <span className="max-sm:hidden">พลัง </span><PxIcon name="Swords" size={12} className="sm:hidden" />{rpg.power}</span></span>
       </button>
-      <div className="flex items-center gap-1.5">{tools}</div>
+      <div className="lq-tools flex items-center gap-1.5">{tools}</div>
     </header>
   )
 }

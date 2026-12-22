@@ -35,8 +35,8 @@ export function LensChip() {
   const st = lensStats(pool, vocab)
   return <>
     <button type="button" onClick={() => setOpen(true)} className={`px-chip ${lens.lang ? 'text-amber-700' : 'text-slate-500'}`} title="ภาษาที่ฝึกในเกม" data-testid="lens-chip">
-      {lens.lang ? <FlagImg e={FLAG[lens.lang]} size={16} /> : <PxIcon name="BookOpen" size={14} />}
-      <span className="max-sm:hidden">{lens.lang ? (lens.kind === 'char' ? 'ตัวอักษร' : 'คำศัพท์') : 'ฝึกภาษา'}</span>
+      {lens.lang ? <FlagImg e={FLAG[lens.lang]} size={16} /> : <PxIcon name="hb_vocab" size={18} />}
+      <span className="lq-tname">{lens.lang ? (lens.kind === 'char' ? 'ตัวอักษร' : 'คำศัพท์') : 'ฝึกภาษา'}</span>
       {lens.lang && st.due > 0 && <b className="num text-rose-600">{st.due}</b>}
     </button>
     <LensSheet open={open} onClose={() => setOpen(false)} />
