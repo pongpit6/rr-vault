@@ -133,7 +133,7 @@ export const ACHIEVEMENTS = [
   { id: 'first_strike', name: 'ดาบแรก', desc: 'ชำระหนี้ครั้งแรก', icon: 'shield' },
   { id: 'boss_slayer', name: 'ผู้ปราบบอส', desc: 'ปราบบอสหนี้ได้ 1 ตัว', icon: 'target' },
   { id: 'shield_wall', name: 'กำแพงโล่', desc: 'กันเงินชำระหนี้ครบ 100%', icon: 'vault' },
-  { id: 'saver20', name: 'นักออม', desc: 'เดือนที่ออมได้ 20% ขึ้นไป', icon: 'piggy' },
+  { id: 'saver20', name: 'นักออม', desc: 'เดือนที่ออม ลงทุน และกันหนี้ได้ 20% ขึ้นไป', icon: 'piggy' },
   { id: 'investor', name: 'นักลงทุนฝึกหัด', desc: 'ส่งเงินเข้ากระเป๋าลงทุนครั้งแรก', icon: 'trending' },
   { id: 'first_loot', name: 'นักล่าสมบัติ', desc: 'ซื้อสินทรัพย์ลงทุนครั้งแรก', icon: 'gem' },
   { id: 'diversified', name: 'คลังหลากหลาย', desc: 'ถือสินทรัพย์ 3 ประเภทขึ้นไป', icon: 'coins' },
@@ -483,7 +483,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   add('รายการที่บันทึก', [...days.values()].reduce((s, n) => s + Math.min(5, n) * 2, 0))
   add('โจมตีบอส (ชำระหนี้)', txns.filter((t) => t.kind === 'payment').reduce((s, t) => s + 20 + Math.min(200, t.amount / 200), 0))
   add('เดือนที่มีเงินเหลือ', Object.values(months).filter((m) => m.inc > m.exp && m.inc > 0).length * 100)
-  add('เดือนที่ออมได้ 20%+', goodMonths * 100)
+  add('เดือนที่ออม ลงทุน และกันหนี้ 20%+', goodMonths * 100)
   add('ส่งเงินไปลงทุน', investIn / 500)
   add('ซื้อสินทรัพย์ลงทุน', txns.filter((t) => t.kind === 'trade' && t.side === 'buy').reduce((s, t) => s + 15 + Math.min(300, (t.amount || t.total || 0) / 500), 0))
   if (habits) {
@@ -592,7 +592,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     evNow?.id === 'phansa'
       ? { tier: 'รายสัปดาห์', key: `w:${lastWeek}:phansa`, name: '🪷 เข้าพรรษา: สัปดาห์ที่แล้วใช้จ่ายไม่เกินงบ', progress: phansaOk ? 1 : 0, goal: 1, gold: 1, hint: budgetWeek > 0 ? `หมวดที่ตั้งงบ: งบต่อสัปดาห์ราว ฿${Math.round(budgetWeek).toLocaleString()} · ใช้ไป ฿${Math.round(lastWeekBudgeted).toLocaleString()}` : `ยังไม่ได้ตั้งงบ เทียบกับค่าเฉลี่ยรายสัปดาห์ ฿${Math.round(prevAvg).toLocaleString()}` }
       : null,
-    { tier: 'รายเดือน', key: `m:${lastMonth}:save`, name: 'เดือนที่แล้วออมได้ 20% ของรายรับ', progress: Math.max(0, Math.min(20, Math.round(lmRate * 100))), goal: 20, unit: '%', gold: 5 },
+    { tier: 'รายเดือน', key: `m:${lastMonth}:save`, name: 'เดือนที่แล้วออม ลงทุน และกันหนี้ 20% ของรายรับ', progress: Math.max(0, Math.min(20, Math.round(lmRate * 100))), goal: 20, unit: '%', gold: 5 },
     monthBoss.chosen ? { tier: 'รายเดือน', key: `m:${mk}:boss`, name: `${monthBoss.chosen.emoji} ปราบ${monthBoss.chosen.boss}: ${monthBoss.chosen.name(monthBoss.chosen.target)}`, progress: Math.min(monthBoss.chosen.target, monthBoss.progress), goal: monthBoss.chosen.target, unit: monthBoss.chosen.unit === '%' ? '%' : undefined, gold: 2, fiat: 150 } : null,
     { tier: 'รายเดือน', key: `m:${mk}:cover`, name: 'กันเงินชำระหนี้ให้ครบ 100%', progress: Math.round((summary.target > 0 ? summary.coverage : 1) * 100), goal: 100, unit: '%', gold: 1 },
     lastShadow ? { tier: 'รายเดือน', key: `m:${prevMonth(mk)}:shadow`, name: '👤 เดือนที่แล้วชนะเงาของตัวเอง (ชนะ 2 ใน 3 ด้าน)', progress: lastShadow.wins, goal: 2, fiat: 120, hint: lastShadow.lanes.map((l) => `${l.icon}${l.win ? 'ชนะ' : l.tie ? 'เสมอ' : 'แพ้'}`).join(' · ') } : null,

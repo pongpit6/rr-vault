@@ -2,27 +2,21 @@ import { useEffect, useState } from 'react'
 import { NEXT_HALVING_HEIGHT, rewardAt } from './powerlaw'
 
 /**
- * Live Bitcoin network numbers from mempool.space (fallback: blockchain.info for the height).
- * Refreshes every minute while the page is open.
+ * Live Bitcoin network numbers from mempool.space (backup: blockchain.info for the height). Refreshes every minute while the page is open.
+ * Every request gives up after 6 seconds: on some networks mempool.space never answers, and the tile then showed month-old numbers.
  */
-async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json() }
-async function getText(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.text() }
+const get = async (url) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.text() } finally { clearTimeout(t) } }
+const num = (t) => { const n = Number(t); if (!Number.isInteger(n) || n < 900000) throw new Error('bad height'); return n }
+const MP = 'https://mempool.space/api/'
 
 export async function fetchNetwork() {
   const out = { at: Date.now() }
-  try { out.height = Number(await getText('https://mempool.space/api/blocks/tip/height')) } catch {
-    try { out.height = Number(await getText('https://blockchain.info/q/getblockcount?cors=true')) } catch { /* offline */ }
-  }
-  try {
-    const d = await getJSON('https://mempool.space/api/v1/difficulty-adjustment')
-    out.blockTimeMs = d.timeAvg || null
-    out.retargetPct = d.progressPercent ?? null
-    out.diffChange = d.difficultyChange ?? null
-  } catch { /* keep going */ }
-  try {
-    const p = await getJSON('https://mempool.space/api/v1/mining/pools/24h')
-    out.blocks24h = p.blockCount ?? (p.pools || []).reduce((s, x) => s + (x.blockCount || 0), 0)
-  } catch { /* keep going */ }
+  const [h, d, p] = await Promise.allSettled([
+    get(`${MP}blocks/tip/height`).then(num).catch(() => get('https://blockchain.info/q/getblockcount?cors=true').then(num)),
+    get(`${MP}v1/difficulty-adjustment`).then(JSON.parse), get(`${MP}v1/mining/pools/24h`).then(JSON.parse)])
+  if (h.status === 'fulfilled') out.height = h.value
+  if (d.status === 'fulfilled') { out.blockTimeMs = d.value.timeAvg || null; out.retargetPct = d.value.progressPercent ?? null; out.diffChange = d.value.difficultyChange ?? null }
+  if (p.status === 'fulfilled') out.blocks24h = p.value.blockCount ?? (p.value.pools || []).reduce((s, x) => s + (x.blockCount || 0), 0)
   if (!out.height) throw new Error('no data')
   const avg = out.blockTimeMs || (out.blocks24h ? 86400000 / out.blocks24h : 600000)
   out.reward = rewardAt(out.height)
@@ -46,3 +40,6 @@ export function useBtcNetwork() {
   }, [])
   return { net, err }
 }
+
+/** "23 พ.ย." when the numbers are older than a day, else null */
+export const staleSince = (net, now = Date.now()) => (net?.at && now - net.at > 86400000 ? new Date(net.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' }) : null)

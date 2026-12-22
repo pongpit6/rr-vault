@@ -4,7 +4,7 @@
 import { NM_LEVEL, NM_STARS, NM_BOSS_AFTER } from '../lib/nightmare'
 import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
-import { create } from 'zustand'
+import { useGuide } from './guideStore'
 import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
 import { ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
 import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV, GEM_TO_FIAT } from '../lib/town'
@@ -319,14 +319,7 @@ export const GUIDE = [
   ] },
 ]
 
-/** which page is open (not saved: a reload starts with the book closed) */
-export const useGuide = create((set) => ({ open: null, show: (to) => set({ open: to || 'start' }), close: () => set({ open: null }) }))
-
-/** small "?" that opens the book at a section, e.g. <GuideBtn to="town.happy" /> */
-export function GuideBtn({ to = null, className = '' }) {
-  const show = useGuide((s) => s.show)
-  return <button type="button" onClick={(e) => { e.stopPropagation(); show(to) }} className={`w-5 h-5 shrink-0 grid place-items-center rounded-full border border-slate-300 text-[11px] font-bold text-slate-500 hover:bg-slate-100 ${className}`} aria-label="เปิดตำราเกม" title="ตำราเกม" data-testid={`guide-btn${to ? `-${to}` : ''}`}>?</button>
-}
+export { useGuide, GuideBtn } from './guideStore'
 
 /** the book window (mounted once in the app; opens when ui.guide is set) */
 export default function GameGuide() {

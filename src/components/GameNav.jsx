@@ -9,10 +9,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GAME_TABS, RAIL_LABEL, PHONE_BAR, PHONE_MORE } from '../lib/gameRoutes'
-import { Trophy, Swords, Gift, Users, Backpack, Store, ScrollText, BookOpen, Ellipsis, X, LayoutDashboard, Wallet, Sprout, LineChart, Settings as Cog } from './px'
+import { Trophy, Swords, Gift, Users, Backpack, Store, ScrollText, BookOpen, Ellipsis, X, LayoutDashboard, Wallet, Sprout, LineChart, Settings as Cog, PxIcon } from './px'
 
+const Ball = ({ size }) => <PxIcon name="ft_ball" size={size} />
 export const GAME_ICON = { status: Trophy, adv: Swords, play: Gift, party: Users, bag: Backpack, market: Store, quests: ScrollText, collection: BookOpen }
-const APP_PAGES = [['home', 'หน้าแรก', LayoutDashboard], ['money', 'เงิน', Wallet], ['habits', 'นิสัย', Sprout], ['portfolio', 'ลงทุน', LineChart], ['settings', 'ตั้งค่า', Cog]]
+const APP_PAGES = [['home', 'หน้าแรก', LayoutDashboard], ['money', 'เงิน', Wallet], ['habits', 'นิสัย', Sprout], ['portfolio', 'ลงทุน', LineChart], ['fortune', 'ดวงชะตา', Ball], ['settings', 'ตั้งค่า', Cog]]
 
 /** media-query hook (kept local so the nav has no other dependency) */
 export function useMq(q) {
@@ -51,7 +52,7 @@ export function GameBottomBar({ tab, onTab, dots = {}, go }) {
   return createPortal(<>
     {more && <div className="md:hidden fixed inset-0 z-[44] bg-black/30" onClick={() => setMore(false)} data-testid="game-more-bg" />}
     {more && (
-      <div className="md:hidden fixed inset-x-0 z-[45] px-card !rounded-b-none p-3 space-y-2 game-read" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))' }} data-testid="game-more">
+      <div className="md:hidden fixed inset-x-0 z-[45] game-read lq" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))' }}><div className="px-card !rounded-b-none p-3 space-y-2" data-testid="game-more">
         <div className="flex items-center"><b className="text-sm flex-1">เมนูเกม</b><button type="button" aria-label="ปิด" className="px-chip" onClick={() => setMore(false)}><X size={14} /></button></div>
         <div className="grid grid-cols-4 gap-1.5">
           {PHONE_MORE.map((id) => { const I = GAME_ICON[id]; return (
@@ -60,13 +61,13 @@ export function GameBottomBar({ tab, onTab, dots = {}, go }) {
             </button>) })}
         </div>
         <div className="text-[11px] text-slate-500 pt-1">กลับแอปหลัก</div>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-6 gap-1">
           {APP_PAGES.map(([id, label, I]) => (
-            <button key={id} type="button" onClick={() => { setMore(false); go?.(id) }} data-testid={`game-app-${id}`} className="px-tab flex-col !gap-1 !py-2 !justify-center">
+            <button key={id} type="button" onClick={() => { setMore(false); go?.(id) }} data-testid={`game-app-${id}`} className="px-tab flex-col !gap-1 !py-2 !px-0 !justify-center whitespace-nowrap">
               <I size={18} /><span className="text-[10px]">{label}</span>
             </button>))}
         </div>
-      </div>)}
+      </div></div>)}
     <nav className="ui-nav md:hidden fixed bottom-0 inset-x-0 z-[46] pb-safe bg-white/90 backdrop-blur-xl border-t border-slate-200" aria-label="เมนูเกม" data-testid="game-bottom-bar">
       <div className="grid grid-cols-5 items-stretch h-16 px-0.5">
         {PHONE_BAR.map((id) => <Btn key={id} id={id} label={RAIL_LABEL[id]} I={GAME_ICON[id]} on={tab === id && !more} onClick={() => { setMore(false); onTab(id) }} testid={`rpg-tab-${id}`} dot={dots[id]} />)}

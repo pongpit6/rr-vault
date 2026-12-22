@@ -239,7 +239,7 @@ export function BirthdayCard({ rpg }) {
 }
 
 const SAGA_ROWS = [
-  ['inc', 'รายรับ', true], ['exp', 'รายจ่าย', true, true], ['saved', 'ออม + ลงทุน', true], ['paid', 'จ่ายหนี้', true],
+  ['inc', 'รายรับ', true], ['exp', 'รายจ่าย', true, true], ['saved', 'ออม ลงทุน และกันหนี้', true], ['paid', 'จ่ายหนี้', true],
   ['noSpendDays', 'วันไม่ใช้เงิน'], ['books', 'หนังสือที่อ่านจบ'], ['pages', 'หน้าที่อ่าน'],
   ['habit.exercise', 'วันออกกำลังกาย'], ['habit.meditate', 'วันนั่งสมาธิ'], ['habit.vocab', 'วันท่องศัพท์'], ['habit.ontime', 'คืนที่นอนตรงเวลา'], ['active', 'วันที่ทำนิสัย'],
 ]
@@ -270,7 +270,7 @@ function YearSaga({ rpg, b }) {
           )
         })}
       </div>
-      {cur.saveRate != null && <div className="text-sm">ออม + ลงทุนเฉลี่ย <b>{Math.round(cur.saveRate * 100)}%</b> ของรายรับ{hasPrev && prev.saveRate != null ? ` (ปีก่อน ${Math.round(prev.saveRate * 100)}%)` : ''}</div>}
+      {cur.saveRate != null && <div className="text-sm">ออม ลงทุน และกันหนี้เฉลี่ย <b>{Math.round(cur.saveRate * 100)}%</b> ของรายรับ{hasPrev && prev.saveRate != null ? ` (ปีก่อน ${Math.round(prev.saveRate * 100)}%)` : ''}</div>}
       <div className="text-xs text-slate-500">เลเวลตอนนี้ {rpg.level} · {rpg.title} · {rpg.outfit.name} · {rpg.realm.name}</div>
     </div>
   )

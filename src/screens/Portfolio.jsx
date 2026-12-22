@@ -1,4 +1,6 @@
-import PowerLawCard from '../components/PowerLawCard'
+import { AllocationRing, ValueChart, Movers } from '../components/PortfolioKit'
+import DcaCard from '../components/DcaCard'
+import { useMq } from '../lib/useMq'
 import { useEffect, useState } from 'react'
 import { Plus, RefreshCw, Radio, Pencil, Check, TrendingUp, TrendingDown, Trash2 } from '../components/px'
 import { Sheet, Button, Money, Empty, Label } from '../components/ui'
@@ -18,11 +20,12 @@ const Delta = ({ v, className = '' }) => (
 )
 
 export default function Portfolio({ onTrade }) {
-  const { portfolio, assets, summary } = useVault()
+  const { portfolio, assets, summary, txns } = useVault()
   const status = usePrices((s) => s.status)
   const at = usePrices((s) => s.at)
   const privacy = useStore((s) => s.ui.privacy)
   const [detail, setDetail] = useState(null)
+  const wide = useMq('(min-width: 1024px)')
   const [showClosed, setShowClosed] = useState(false)
   const list = showClosed ? portfolio.holdings : portfolio.open
   const types = Object.entries(portfolio.byType).filter(([, v]) => v > 0)
@@ -33,7 +36,7 @@ export default function Portfolio({ onTrade }) {
       <div className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-bold">พอร์ตลงทุน</h1>
         <div className="flex items-center gap-2">
-          <button onClick={() => fetchQuotes(symbolsToPoll(assets))} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500" title="อัปเดตราคา">
+          <button onClick={() => fetchQuotes(symbolsToPoll(assets))} className="w-11 h-11 grid place-items-center rounded-xl hover:bg-slate-100 text-slate-600" title="อัปเดตราคา" aria-label="อัปเดตราคา">
             <RefreshCw size={18} className={status === 'loading' ? 'animate-spin' : ''} />
           </button>
           <Button className="!py-2 text-sm" onClick={() => onTrade({})}><Plus size={16} /> ซื้อ/ขาย</Button>
@@ -55,27 +58,23 @@ export default function Portfolio({ onTrade }) {
               <div className="rounded-2xl bg-white/15 px-3 py-2"><div className="text-white/70">เงินสดรอลงทุน</div><Money value={investCash} decimals={false} className="font-semibold text-sm" /></div>
             </div>
             {types.length > 0 && (
-              <>
-                <div className="mt-4 flex h-2.5 rounded-full overflow-hidden bg-white/25">
-                  {types.map(([k, v]) => <div key={k} style={{ width: `${(v / portfolio.value) * 100}%`, background: ASSET_TYPES[k].color }} />)}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/85">
-                  {types.map(([k, v]) => <span key={k} className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: ASSET_TYPES[k].color }} />{ASSET_TYPES[k].label} {Math.round((v / portfolio.value) * 100)}%</span>)}
-                </div>
-              </>
+              <AllocationRing types={types} total={types.reduce((t, x) => t + x[1], 0)} />
             )}
           </section>
           <div className="text-[11px] text-slate-500 px-1 flex items-center gap-1.5">
             <Radio size={12} className="text-emerald-500" /> คริปโตอัปเดตแบบ Realtime · หุ้น/โภคภัณฑ์อัปเดตทุก 1 นาที (อาจดีเลย์ ~15 นาทีตามตลาด)
             {at && <span>· ล่าสุด {new Date(at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</span>}
           </div>
+          {wide && <ValueChart txns={txns} value={portfolio.value} />}
         </div>
 
+        <div className="space-y-5">
+        <Movers open={portfolio.open} onOpen={setDetail} />
         <section>
           <div className="flex justify-between items-center px-1 mb-2 text-sm">
             <span className="text-slate-500">สินทรัพย์ที่ถือ ({portfolio.open.length})</span>
             {portfolio.holdings.length > portfolio.open.length && (
-              <button onClick={() => setShowClosed(!showClosed)} className="text-xs text-sky-600">{showClosed ? 'ซ่อนที่ขายหมดแล้ว' : 'แสดงที่ขายหมดแล้ว'}</button>
+              <button onClick={() => setShowClosed(!showClosed)} className="text-[13px] min-h-10 px-2 text-sky-700">{showClosed ? 'ซ่อนที่ขายหมดแล้ว' : 'แสดงที่ขายหมดแล้ว'}</button>
             )}
           </div>
           {list.length === 0 ? (
@@ -88,15 +87,15 @@ export default function Portfolio({ onTrade }) {
                   <AssetLogo asset={h.asset} size={44} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold truncate">{assetLabel(h.asset)}</span>
+                      <span className="font-semibold mkt-name">{assetLabel(h.asset)}</span>
                       {h.live && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Realtime" />}
                     </div>
-                    <div className="text-xs text-slate-500 truncate">
+                    <div className="text-xs text-slate-500 mkt-name">
                       {h.asset.source === 'thaigold' ? `${fmtQ(h.qty)} บาท` : `${fmtQ(h.qty)} ${h.asset.unit || ''}`} · {ccy(h.asset)}{fmtQ(h.price)}
                       {h.changePct != null && <> · <Delta v={h.changePct / 100} /></>}
                     </div>
                     {h.qty > 0 && h.avgPrice > 0 && (
-                      <div className="text-[11px] text-slate-500 truncate" data-testid="avg-cost">
+                      <div className="text-[12px] text-slate-500 mkt-name" data-testid="avg-cost">
                         ต้นทุนเฉลี่ย {privacy ? '••••' : <>{ccy(h.asset)}{fmtQ(h.avgPrice)}{ccy(h.asset) !== '฿' && <> · ฿{fmtQ(h.cost / h.qty)}</>}</>}
                       </div>
                     )}
@@ -110,9 +109,10 @@ export default function Portfolio({ onTrade }) {
             </div>
           )}
         </section>
+        <DcaCard onTrade={onTrade} />
+        </div>
       </div>
-
-      <PowerLawCard />
+      {!wide && <ValueChart txns={txns} value={portfolio.value} />}
 
       <AssetDetail id={detail} onClose={() => setDetail(null)} onTrade={(x) => { setDetail(null); onTrade(x) }} />
     </div>

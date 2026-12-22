@@ -1,30 +1,8 @@
 import { Emo } from './px'
 import { useEffect, useMemo, useState } from 'react'
 import { useXHover, ChartTip } from './Charts'
-import { ChevronRight } from './px'
 import { useCycle, cycleZone, gauges, levels, verdictTh, loadCycleHistory, loadChecklist, ZONE_COLOR, ZONE_TH } from '../lib/btcCycle'
 import { bkkDayOf, bkNow } from '../lib/bkkDate'
-
-/** tile inside "BITCOIN วันนี้" */
-export function CycleTile({ onClick }) {
-  const { d, err } = useCycle()
-  const z = d && cycleZone(d)
-  return (
-    <button onClick={onClick} className="col-span-2 lg:col-span-4 text-left rounded-2xl bg-white/[.06] hover:bg-white/[.1] border border-white/10 p-3 transition" data-testid="tile-cycle">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] text-slate-400">สัญญาณวัฏจักร BTC</span>
-        <ChevronRight size={14} className="text-slate-500" />
-      </div>
-      {!d ? <div className="text-sm text-slate-500 mt-1">{err ? 'โหลดไม่ได้ตอนนี้' : 'กำลังโหลด…'}</div> : (
-        <div className="flex items-center gap-3 mt-1 flex-wrap">
-          <span className="text-lg font-extrabold" style={{ color: z.color }} data-testid="cycle-zone"><Emo e={z.emoji} size={18} /> {z.name}</span>
-          <span className="text-[11px] text-slate-300 ml-auto">ก้นรอบ <b className="text-emerald-400">{d.bottom?.hitCount}/{d.bottom?.total}</b> · ยอดรอบ <b className="text-rose-400">{d.peak?.hitCount}/{d.peak?.total}</b></span>
-        </div>
-      )}
-      {d && <div className="flex gap-1 mt-2">{gauges(d).map((g) => <span key={g.id} className="flex-1 h-1.5 rounded-full" style={{ background: ZONE_COLOR[g.zone] }} title={`${g.name}: ${ZONE_TH[g.zone]}`} />)}</div>}
-    </button>
-  )
-}
 
 /** the full view (opened in a sheet) */
 export function CycleDetail({ M, myAvg }) {
@@ -35,7 +13,7 @@ export function CycleDetail({ M, myAvg }) {
   const G = gauges(d)
   return (
     <div className="space-y-4" data-testid="cycle-detail">
-      <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, ${z.color}, #0f172a)` }}>
+      <div className="rounded-2xl p-4" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${z.color} 70%, #0f172a), #0f172a)`, color: '#fff' }}>
         <div className="text-[11px] opacity-80">ภาพรวมตอนนี้ · ข้อมูล ณ {d.asOf ? new Date(d.asOf + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '—'}</div>
         <div className="text-2xl font-extrabold mt-0.5"><Emo e={z.emoji} size={18} /> {z.name}</div>
         <div className="grid grid-cols-2 gap-2 mt-3">

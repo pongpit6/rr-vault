@@ -1,14 +1,21 @@
+/**
+ * หน้า Bitcoin (ลงทุน → Bitcoin): one plain sentence about today, four tiles that are also the chart switch, then your own buys.
+ * It used to sit under the portfolio as five tiles, four sheets and three tabs.
+ */
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight } from './px'
-import { Sheet } from './ui'
-import FearGreedCard, { Gauge, useFngLive } from './FearGreedCard'
-import { CycleTile, CycleDetail } from './CycleKit'
+import { ChevronRight } from '../components/px'
+import { Sheet } from '../components/ui'
+import FearGreedCard, { Gauge, useFngLive } from '../components/FearGreedCard'
+import { CycleDetail } from '../components/CycleKit'
+import { useCycle, cycleZone } from '../lib/btcCycle'
+import BtcSpiral from '../components/BtcSpiral'
+import { phaseOf, turnAt } from '../lib/btcSpiral'
 import { usePrices, fxUSDTHB } from '../lib/prices'
 import { useStore } from '../store'
 import { useVault } from '../lib/useVault'
 import { daysAt, trendAt, floorAt, dateOfDay, dayFloorReaches, loadHistory, bearLows, dearerShare, computeStats, zonesOf, ladderOf, floorEpisodes, FLOOR_K } from '../lib/powerlaw'
-import PowerLawChart, { dLabel } from './PowerLawChart'
-import { useBtcNetwork } from '../lib/btcNetwork'
+import PowerLawChart, { dLabel } from '../components/PowerLawChart'
+import { useBtcNetwork, staleSince } from '../lib/btcNetwork'
 import { HALVINGS, NEXT_HALVING_HEIGHT } from '../lib/powerlaw'
 
 /** live BTC price: our own small Binance stream, falling back to the app's quotes */
@@ -34,9 +41,10 @@ function useLiveBtc() {
   return { price, live: Date.now() - fresh < 60000 }
 }
 
-const TABS = [['chart', 'กราฟ'], ['stats', 'หลุด Floor กี่ครั้ง'], ['ladder', 'ถูกหรือแพง?']]
+const TABS = [['chart', 'กราฟ'], ['stats', 'หลุด Floor กี่ครั้ง'], ['ladder', 'ถูกหรือแพง?'], ['now', 'ตอนนี้']]
+const VIEWS = ['spiral', 'power', 'cycle', 'fng']
 
-export default function PowerLawCard() {
+export default function Bitcoin() {
   const { price, live } = useLiveBtc()
   const { net, err: netErr } = useBtcNetwork()
   const nextHalvingDay = net?.nextHalvingAt ? daysAt(net.nextHalvingAt) : null
@@ -46,8 +54,10 @@ export default function PowerLawCard() {
   const setUi = useStore((s) => s.setUi)
   const privacy = useStore((s) => s.ui.privacy)
   const { portfolio } = useVault()
+  const viewPref = useStore((s) => s.ui.btcView)
+  const { d: cd } = useCycle()
   const [tab, setTab] = useState('chart')
-  const [open, setOpen] = useState(null) // detail sheet: price | fng | net
+  const [open, setOpen] = useState(null) // detail sheet: net
   const [allLots, setAllLots] = useState(false)
   const [hist, setHist] = useState(null)
   const [now, setNow] = useState(() => daysAt())
@@ -89,7 +99,6 @@ export default function PowerLawCard() {
   const avg = btc?.qty > 0 && btc.avgPrice ? (ccy === 'THB' ? btc.cost / btc.qty / fx : btc.avgPrice) : null
 
   const fng = useFngLive()
-  const secs = String(Math.floor((now % 1) * 86400) % 60).padStart(2, '0')
   const pctColor = pct == null ? '#94a3b8' : pct >= 0 ? (zone?.id === 'hot' ? '#fb923c' : '#4ade80') : '#fb7185'
   const halvDays = net?.nextHalvingAt ? Math.floor(Math.max(0, net.nextHalvingAt - Date.now()) / 86400000) : null
 
@@ -147,80 +156,64 @@ export default function PowerLawCard() {
       </div>
   )
 
+  const view = VIEWS.includes(viewPref) ? viewPref : 'spiral'
+  const phase = phaseOf(turnAt(now)), cyc = cd ? cycleZone(cd) : null
+  const pctTxt = pct == null ? '' : `${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}% ${pct >= 0 ? 'เหนือ Floor' : 'ใต้ Floor'}`
+  const mine = avg && p ? p / avg - 1 : null
+  const LiveDot = <span className={`flex items-center gap-1 text-[11px] ${live ? 'text-emerald-400' : 'text-slate-400'}`}><span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />{live ? 'สด' : 'ล่าสุด'}</span>
+
   return (
-    <section className="space-y-4" data-testid="powerlaw">
-      <div className="pl-dark p-4 md:p-5" data-testid="btc-today">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div>
-            <div className="text-[11px] font-bold tracking-[.14em] text-amber-400">BITCOIN วันนี้</div>
-            <div className="text-[11px] text-slate-400">แตะแต่ละช่องเพื่อดูรายละเอียด</div>
-          </div>
-          <div className="pl-seg" role="group" aria-label="สกุลเงิน">
-            {['USD', 'THB'].map((c) => <button key={c} onClick={() => setUi({ plCcy: c })} className={ccy === c ? 'on' : ''}>{c}</button>)}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <Tile label="ราคา BTC" badge={<span className={`flex items-center gap-1 text-[10px] ${live ? 'text-emerald-400' : 'text-slate-500'}`}><span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />{live ? 'LIVE' : 'ล่าสุด'}</span>} onClick={() => setOpen('price')} testid="tile-price">
-            <div className="text-xl md:text-2xl font-extrabold text-white tabular-nums leading-tight" data-testid="pl-price">{p ? M(p) : '—'}</div>
-            <div className="text-[11px] font-semibold tabular-nums" style={{ color: pctColor }} data-testid="pl-pct">{pct == null ? '' : `${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}% ${pct >= 0 ? 'เหนือ Floor' : 'ต่ำกว่า Floor'}`}</div>
-            <div className="relative mt-2.5">
-              <div className="flex h-1.5 rounded-full overflow-hidden">
-                {zones.map((z) => <span key={z.id} style={{ width: `${(pos(Math.min(4, z.to)) - pos(Math.max(0.3, z.from))) * 100}%`, background: z.color }} />)}
-              </div>
-              {xTrend && <span className="absolute top-[3px] w-3 h-3 rounded-full bg-white -translate-x-1/2 -translate-y-1/2 shadow" style={{ left: `${pos(xTrend) * 100}%`, boxShadow: `0 0 0 2px ${zone?.color || '#fff'}` }} />}
-            </div>
-            {zone && <div className="text-[10px] text-slate-400 mt-1.5 truncate" data-testid="pl-zone">โซน: <b className="text-slate-200">{zone.name}</b></div>}
-          </Tile>
-          <Tile label="Floor · Power Law" onClick={() => setOpen('price')} testid="tile-floor">
-            <div className="flex items-start gap-0.5"><span className="text-xl md:text-2xl font-extrabold text-white tabular-nums leading-tight" data-testid="pl-floor">{M(floor)}</span><span className="text-[10px] font-bold text-emerald-400 tabular-nums">{secs}</span></div>
-            <div className="text-[11px] text-slate-400 tabular-nums">Trend {M(trend)}</div>
-            <div className="text-[10px] text-slate-400 mt-2.5">ตอนนี้ <b className="text-slate-200">{xTrend ? `${xTrend.toFixed(2)}×` : '—'}</b> Trend · Floor ขึ้นวันละ {M(floorAt(now + 1) - floor, 0)}</div>
-          </Tile>
-          <Tile label="Fear & Greed" onClick={() => setOpen('fng')} testid="tile-fng">
-            {fng ? (
-              <div className="flex items-center gap-2">
-                <Gauge value={fng.now.score} dark ticks={false} className="w-[64px] md:w-[72px] shrink-0 -mb-1" />
-                <div className="min-w-0">
-                  <div className="text-xl md:text-2xl font-extrabold tabular-nums leading-tight" style={{ color: fng.zone.color }} data-testid="tile-fng-score">{fng.now.score}</div>
-                  <div className="text-[11px] font-semibold truncate" style={{ color: fng.zone.color }}>{fng.zone.th}</div>
-                </div>
-              </div>
-            ) : <div className="text-sm text-slate-500">กำลังโหลด…</div>}
-            {fng?.week != null && <div className="text-[10px] text-slate-400 mt-1.5">7 วันก่อน {fng.week} · <span className={fng.now.score - fng.week >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{fng.now.score - fng.week >= 0 ? '▲' : '▼'} {Math.abs(fng.now.score - fng.week)} จุด</span></div>}
-          </Tile>
-          <Tile label="Halving ครั้งที่ 5" onClick={() => setOpen('net')} testid="tile-halving">
-            <div className="text-xl md:text-2xl font-extrabold text-white tabular-nums leading-tight" data-testid="pl-halving-days">{halvDays != null ? `อีก ${halvDays.toLocaleString()} วัน` : '—'}</div>
-            <div className="text-[11px] text-slate-400 tabular-nums">{net ? `บล็อก ${net.height.toLocaleString()} · ${net.avgMin ? net.avgMin.toFixed(1) : '—'} นาที` : netErr ? 'ออฟไลน์' : 'กำลังโหลด…'}</div>
-            {net && <div className="h-1.5 rounded-full bg-white/10 mt-2.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, net.epochPct)) * 100}%`, background: 'linear-gradient(90deg,#8b5cf6,#c4b5fd)' }} /></div>}
-            {net && <div className="text-[10px] text-slate-400 mt-1.5">รอบนี้ผ่านไป {(net.epochPct * 100).toFixed(1)}% · รางวัล {net.reward} BTC</div>}
-          </Tile>
-          <CycleTile onClick={() => setOpen('cycle')} />
+    <section className="space-y-4" data-testid="bitcoin">
+      <div className="flex items-center justify-between gap-3 pt-2">
+        <h1 className="text-2xl font-bold">Bitcoin</h1>
+        <div className="pl-seg" role="group" aria-label="สกุลเงิน">
+          {['USD', 'THB'].map((c) => <button key={c} type="button" aria-pressed={ccy === c} onClick={() => setUi({ plCcy: c })} className={ccy === c ? 'on' : ''}>{c}</button>)}
         </div>
       </div>
 
-      <Sheet open={open === 'cycle'} onClose={() => setOpen(null)} title="สัญญาณวัฏจักร Bitcoin" wide><CycleDetail M={M} myAvg={avg || 0} /></Sheet>
-      <Sheet open={open === 'price'} onClose={() => setOpen(null)} title="ราคา BTC เทียบ Floor" wide>{detailPanels}</Sheet>
-      <Sheet open={open === 'fng'} onClose={() => setOpen(null)} title="Fear & Greed Index · BTC" wide><FearGreedCard bare /></Sheet>
-      <Sheet open={open === 'net'} onClose={() => setOpen(null)} title="เครือข่าย Bitcoin วันนี้" wide><NetworkCard net={net} err={netErr} /></Sheet>
-
-      <div className="card p-3 md:p-5">
-        <div className="pl-seg mb-3" role="tablist">
-          {TABS.map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={tab === id ? 'on' : ''} data-testid={`pl-tab-${id}`}>{label}</button>)}
+      <div className="pl-dark p-4 md:p-5" data-testid="btc-today">
+        <div className="flex items-end justify-between gap-3 flex-wrap">
+          <div><div className="flex items-center gap-2 text-xs text-slate-400">ราคาตอนนี้ {LiveDot}</div><div className="text-[34px] md:text-[42px] leading-tight font-extrabold text-white tabular-nums" data-testid="pl-price">{p ? M(p) : '—'}</div></div>
+          {mine != null && <div className="text-right"><div className="text-xs text-slate-400">เทียบต้นทุนเฉลี่ยของคุณ</div><div className="text-lg font-bold tabular-nums" style={{ color: mine >= 0 ? '#4ade80' : '#fb7185' }}>{privacy ? '••••' : `${mine >= 0 ? '+' : '−'}${Math.abs(mine * 100).toFixed(1)}%`}</div></div>}
         </div>
-        {tab === 'chart' && (
-          <div className="pl-dark p-2.5 md:p-4">
-            <PowerLawChart hist={hist} now={now} price={p} k={k} sym={sym} lows={lows} lots={lots} avg={avg} range={range} setRange={(r) => setUi({ plRange: r })} privacy={privacy} nextHalving={nextHalvingDay} />
-          </div>
-        )}
-        {tab === 'ladder' && <Ladder hist={hist} now={now} xTrend={xTrend} p={p} M={M} stats={stats} zones={zones} />}
-        {tab === 'stats' && <FloorStats now={now} p={p} M={M} k={k} sym={sym} stats={stats} hist={hist} />}
+        <p className="text-[14px] leading-relaxed text-slate-300 mt-2" data-testid="btc-line">วันนี้อยู่ช่วง<b className="text-white">{phase}</b>ของรอบ 4 ปี{ratio ? <> ราคา<b className="text-white">{pct >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'} Floor {Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}%</b></> : null}{dearer != null ? <> และ <b className="text-white">{Math.round(dearer * 100)}%</b> ของวันตั้งแต่ปี 2014 แพงกว่านี้เมื่อเทียบกับ Floor</> : null}</p>
+        <button type="button" className="btc-halving" onClick={() => setOpen('net')} data-testid="tile-halving"><span>Halving ครั้งที่ 5 <b data-testid="pl-halving-days">{halvDays != null ? `อีก ${halvDays.toLocaleString()} วัน${staleSince(net) ? ` (ข้อมูล ${staleSince(net)})` : ''}` : netErr ? 'ยังโหลดไม่ได้' : 'กำลังโหลด…'}</b></span><i><u style={{ width: `${net ? Math.max(0, Math.min(1, net.epochPct)) * 100 : 0}%` }} /></i><ChevronRight size={14} /></button>
+      </div>
 
-        {lots.length > 0 && tab === 'chart' && (
-          <div className="mt-4">
+      <div className="btc-views" role="tablist" aria-label="เลือกกราฟ">
+        {[['spiral', 'ก้นหอยรอบ 4 ปี', phase, '#fde047', 'ช่วงของรอบตอนนี้'], ['power', 'Power Law', pctTxt || '—', pctColor, zone ? `โซน${zone.name}` : `Floor ${M(floor)}`], ['cycle', 'สัญญาณวัฏจักร', cyc ? cyc.name : '…', cyc?.color || '#94a3b8', cd ? `ก้นรอบ ${cd.bottom?.hitCount}/${cd.bottom?.total} · ยอด ${cd.peak?.hitCount}/${cd.peak?.total}` : 'ข้อมูลออนเชน'], ['fng', 'Fear & Greed', fng ? `${fng.now.score} ${fng.zone.th}` : '…', fng?.zone.color || '#94a3b8', fng?.week != null ? `7 วันก่อน ${fng.week}` : 'อารมณ์ตลาด']].map(([id, name, val, color, sub]) =>
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setUi({ btcView: id })} data-testid={`btc-view-${id}`}><small>{name}</small><b style={{ color: `color-mix(in srgb, ${color} 72%, #fff)` }}>{val}</b><span>{sub}</span></button>)}
+      </div>
+
+      {view === 'spiral' && <div className="pl-dark p-3 md:p-5" data-testid="btc-panel-spiral">{hist && !hist.length ? <div className="spiral-wait">โหลดราคาย้อนหลังไม่ได้ ลองใหม่เมื่อมีอินเทอร์เน็ต</div> : <BtcSpiral hist={hist} price={price} now={now} M={M} lots={lots} privacy={privacy} />}</div>}
+      {view === 'cycle' && <div className="card p-3 md:p-5"><CycleDetail M={M} myAvg={avg || 0} /></div>}
+      {view === 'fng' && <div className="card p-3 md:p-5"><FearGreedCard bare /></div>}
+      {view === 'power' && (
+        <div className="card p-3 md:p-5" data-testid="powerlaw">
+          <div className="pl-seg mb-3 max-w-full overflow-x-auto no-scrollbar" role="tablist">
+            {TABS.map(([id, label]) => <button key={id} type="button" onClick={() => setTab(id)} className={tab === id ? 'on' : ''} data-testid={`pl-tab-${id}`}>{label}</button>)}
+          </div>
+          {tab === 'chart' && (
+            <div className="pl-dark p-2.5 md:p-4">
+              <PowerLawChart hist={hist} now={now} price={p} k={k} sym={sym} lows={lows} lots={lots} avg={avg} range={range} setRange={(r) => setUi({ plRange: r })} privacy={privacy} nextHalving={nextHalvingDay} />
+            </div>
+          )}
+          {tab === 'ladder' && <Ladder hist={hist} now={now} xTrend={xTrend} p={p} M={M} stats={stats} zones={zones} />}
+          {tab === 'stats' && <FloorStats now={now} p={p} M={M} k={k} sym={sym} stats={stats} hist={hist} />}
+          {tab === 'now' && detailPanels}
+          <p className="text-[11px] text-slate-500 leading-snug px-1 mt-3">
+            สูตรตาม btcpowerlaw.nl: Trend = 10<sup>−16.493</sup> × (วันนับจาก 3 ม.ค. 2009)<sup>5.688</sup>, Floor = 0.42 × Trend · ราคาย้อนหลัง MtGox/Bitstamp/Coinbase ถึง มิ.ย. 2022 และ Binance หลังจากนั้น
+            {ccy === 'THB' && <> · แปลงเป็นบาทด้วยเรทวันนี้ {fx.toFixed(2)}</>} · เป็นโมเดลสถิติจากอดีต ไม่ได้รับประกันอนาคต และไม่ใช่คำแนะนำการลงทุน
+          </p>
+        </div>
+      )}
+
+        {lots.length > 0 && (
+          <div className="card p-3 md:p-5" data-testid="btc-lots">
             <div className="text-sm font-semibold mb-2">ไม้ของฉันเทียบ Floor</div>
             <div className="overflow-x-auto -mx-1">
-              <table className="w-full text-sm min-w-[420px]">
-                <thead><tr className="text-[11px] text-slate-500 text-left"><th className="font-medium px-1 pb-1.5">วันที่ซื้อ</th><th className="font-medium px-1 pb-1.5 text-right">ราคา</th><th className="font-medium px-1 pb-1.5 text-right">ตอนซื้อเทียบ Floor</th><th className="font-medium px-1 pb-1.5 text-right">ตอนนี้</th></tr></thead>
+              <table className="w-full text-sm btc-lots">
+                <thead><tr className="text-[11px] text-slate-500 text-left"><th className="font-medium px-1 pb-1.5">วันที่ซื้อ</th><th className="font-medium px-1 pb-1.5 text-right">ราคา</th><th className="font-medium px-1 pb-1.5 text-right">ซื้อเทียบ Floor</th><th className="font-medium px-1 pb-1.5 text-right">ตอนนี้</th></tr></thead>
                 <tbody>
                   {(allLots ? lots : lots.slice(-3)).map((l, i) => (
                     <tr key={i} className="border-t border-slate-100">
@@ -233,26 +226,12 @@ export default function PowerLawCard() {
                 </tbody>
               </table>
             </div>
-            {lots.length > 3 && <button onClick={() => setAllLots(!allLots)} className="ui-link text-xs font-medium mt-1.5" data-testid="lots-more">{allLots ? 'ย่อ' : `ดูทั้งหมด (${lots.length})`}</button>}
-            <div className="text-[11px] text-slate-500 mt-1.5">ยิ่ง % ตอนซื้อใกล้ 0 = ซื้อใกล้ Floor (ถูกตามโมเดล) · กด “ช่วงที่ฉันซื้อ” เพื่อซูมไปดูไม้บนกราฟ</div>
+            {lots.length > 3 && <button onClick={() => setAllLots(!allLots)} className="ui-link text-[13px] font-medium min-h-10" data-testid="lots-more">{allLots ? 'ย่อ' : `ดูทั้งหมด (${lots.length})`}</button>}
+            <div className="text-[11px] text-slate-500 mt-1.5">ยิ่ง % ตอนซื้อใกล้ 0 = ซื้อใกล้ Floor (ถูกตามโมเดล) · จุดสีส้มบนก้นหอยและกราฟ Power Law คือวันที่ซื้อ</div>
           </div>
         )}
-      </div>
-
-      <p className="text-[11px] text-slate-400 leading-snug px-1">
-        สูตรตาม btcpowerlaw.nl: Trend = 10<sup>−16.493</sup> × (วันนับจาก 3 ม.ค. 2009)<sup>5.688</sup>, Floor = 0.42 × Trend · ราคาย้อนหลัง MtGox/Bitstamp/Coinbase ถึง มิ.ย. 2022 และ Binance หลังจากนั้น
-        {ccy === 'THB' && <> · แปลงเป็นบาทด้วยเรทวันนี้ {fx.toFixed(2)}</>} · เป็นโมเดลสถิติจากอดีต ไม่ได้รับประกันอนาคต และไม่ใช่คำแนะนำการลงทุน
-      </p>
+      <Sheet open={open === 'net'} onClose={() => setOpen(null)} title="เครือข่าย Bitcoin วันนี้" wide><NetworkCard net={net} err={netErr} /></Sheet>
     </section>
-  )
-}
-
-function Tile({ label, badge, onClick, children, testid }) {
-  return (
-    <button onClick={onClick} data-testid={testid} className="pl-tile p-3 text-left flex flex-col min-w-0 transition group">
-      <span className="flex items-center justify-between gap-1 mb-1 text-[10.5px] text-slate-400 font-semibold tracking-wide">{label}<span className="flex items-center gap-1">{badge}<ChevronRight size={12} className="text-slate-500 group-hover:text-slate-300" /></span></span>
-      {children}
-    </button>
   )
 }
 
@@ -407,7 +386,7 @@ function NetworkCard({ net, err }) {
     <div className="pl-dark p-4 md:p-5" data-testid="pl-network">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[11px] font-semibold tracking-[.14em] text-slate-400">เครือข่าย BITCOIN วันนี้</div>
-        <div className="text-[10px] text-slate-500">mempool.space · อัปเดต {new Date(net.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</div>
+        <div className="text-[10px] text-slate-500">{staleSince(net) ? <b className="text-amber-300">ข้อมูลวันที่ {staleSince(net)} </b> : 'mempool.space · '}อัปเดต {new Date(net.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</div>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">
         <div className="pl-stat text-left"><div>{b24 ?? '—'} <span className="text-xs text-slate-400 font-medium">/ 144</span></div><span>บล็อกที่ขุดได้ใน 24 ชม. {b24 ? (b24 >= 144 ? '(เร็วกว่าเป้า)' : '(ช้ากว่าเป้า)') : ''}</span></div>
