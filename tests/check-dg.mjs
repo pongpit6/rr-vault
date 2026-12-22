@@ -111,6 +111,7 @@ const bos = [1, 2, 3, 4].map((i) => ({ id: 'B' + i, solve: 's' + i })), an = G.a
 ok(an.length === 3 && an.filter((a) => a.ok).length === 1 && new Set(an.map((a) => a.t)).size === 3, 'a warning has three different answers, one right')
 const px = new Uint8ClampedArray(25 * 4).fill(255); for (const i of [6, 7, 8, 11, 13, 16, 17, 18]) px.set([0, 0, 0, 255], i * 4)
 ok(cutSheet(px, 5, 5) && px[12 * 4 + 3] === 255 && px[0 * 4 + 3] === 255, 'white inside the body stays when the sheet is cut')
+ok(/rpcAll\('dg_sprite_index'\)/.test(read('src/lib/dg/load.js')) && /\.range\(a, b\)/.test(read('src/lib/dg/load.js')), 'the picture list is read page by page (the server stops at 1,000 rows)')
 ok(/data = \{ \.\.\.cur\.data, game/.test(read('src/lib/dg/load.js')), 'saving keeps the old V42 slot in the row')
 console.log(`${n - fails}/${n} Digital Gate checks passed`)
 process.exit(fails ? 1 : 0)

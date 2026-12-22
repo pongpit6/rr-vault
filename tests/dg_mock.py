@@ -30,7 +30,10 @@ class Mock:
         if not self.owner: return route.fulfill(status=403, content_type='application/json', body=json.dumps({'code': '42501', 'message': 'dg: not allowed'}))
         if fn == 'dg_pack_list': return ok([{'name': n, 'version': 'V42', 'sha256': h, 'bytes': l} for n, (h, l, g) in PACK.items()])
         if fn == 'dg_pack': return ok(PACK[a['p_name']][2])
-        if fn == 'dg_sprite_index': return ok([{'asset_id': x['asset_id'], 'model': x['model'], 'sha256': x['sha256'], 'width': 0, 'height': 0} for x in REG])
+        if fn == 'dg_sprite_index':
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(route.request.url).query); o = int(q.get('offset', ['0'])[0]); n = min(1000, int(q.get('limit', ['1000'])[0]))
+            return ok([{'asset_id': x['asset_id'], 'model': x['model'], 'sha256': x['sha256'], 'width': 0, 'height': 0} for x in sorted(REG, key=lambda x: x['asset_id'])][o:o + n])
         if fn == 'dg_sprites': return ok([{'sha256': s, 'b64': base64.b64encode(open('/tmp/dgzip/' + PATH[s], 'rb').read()).decode()} for s in a['p_sha'] if s in PATH])
         if fn == 'dg_save_get': return ok([] if self.save is None else [{'data': self.save, 'rev': self.rev, 'updated_at': '2026-12-21T10:00:00Z'}])
         if fn == 'dg_save_put':
