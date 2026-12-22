@@ -147,7 +147,7 @@ export const ACHIEVEMENTS = [
   { id: 'hunt100', name: 'นักล่าร้อยตัว', desc: 'ล่ามอนสเตอร์รวม 100 ตัว', px: 'Swords', group: 'game' },
   { id: 'hunt1000', name: 'ตำนานนักล่า', desc: 'ล่ามอนสเตอร์รวม 1,000 ตัว', px: 'Swords', group: 'game' },
   { id: 'boss_first', name: 'ผู้โค่นบอส', desc: 'ปราบบอสประจำแผนที่ได้ 1 ตัว', px: 'tro_king_slime', group: 'game' },
-  { id: 'boss_all', name: 'ผู้พิชิตแปดแดน', desc: 'ปราบบอสครบทั้ง 8 แผนที่', px: 'tro_shadow_lord', group: 'game' },
+  { id: 'boss_all', name: 'ผู้พิชิตแปดแดน', desc: 'ปราบบอสครบทั้ง 8 แผนที่', px: 'em_crown', group: 'game' },
   { id: 'dex_map', name: 'นักบันทึกแดนเดียว', desc: 'สมุดมอนสเตอร์ครบ 1 แผนที่ (15 ตัว)', px: 'BookOpen', group: 'game' },
   { id: 'dex_all', name: 'สารานุกรมมอนสเตอร์', desc: 'สมุดมอนสเตอร์ครบทั้ง 120 ตัว', px: 'BookOpen', group: 'game' },
   { id: 'glow_first', name: 'แสงแรกในความมืด', desc: 'เจอตัวเรืองแสงครั้งแรก', px: 'em_glow', group: 'game' },

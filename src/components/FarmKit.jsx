@@ -647,6 +647,8 @@ function NpcWorkshop({ rpg, bag, showToast }) {
 const ALL_MONS = MAPS.flatMap((m) => m.mons)
 const DEX_MAPS = [...MAPS, CORE]
 const KIND_SHORT = { normal: 'ทั่วไป', elite: 'หัวหน้า', boss: 'บอส' }
+/** the everyday monsters that really drop this material, the best source first (each has its own list, dropFit.js) */
+const matRows = (map, k, rare) => { const by = {}; for (const m of map.mons) if (m.kind === 'normal' && m.mats[k]) { const o = pct(LOOT.mat * m.mats[k]); (by[o] = by[o] || { kind: 'normal', w: m.mats[k], mons: [], odds: o + (rare ? ` + ${pct(RARE_ODDS.normal / 2)}` : '') }).mons.push(m) } else if (m.kind === 'normal' && rare && map.mats.includes(k)) (by.x = by.x || { kind: 'normal', w: 0, mons: [], odds: `${pct(RARE_ODDS.normal / 2)} (ของหายาก)` }).mons.push(m); return Object.values(by).sort((a, b) => b.w - a.w) }
 /** where an item drops, read from the live drop tables (farm.js lootFor): [{ map, rows: [{ mons, odds }] }] plus other sources */
 export function itemSources(k) {
   const out = [], other = []
@@ -658,7 +660,7 @@ export function itemSources(k) {
   }
   for (const map of DEX_MAPS) {
     const n = map.mats.length, asMat = map.mats.includes(k), asRare = rareOf(map).includes(k)
-    if (asMat || asRare) out.push({ map, rows: byKind(map, (kind) => [asMat && `${pct(LOOT.mat / n)} ×${kind === 'boss' ? 4 : kind === 'elite' ? 2 : 1}`, asRare && `${pct(RARE_ODDS[kind] / 2)}${asMat ? '' : ' (ของหายาก)'}`].filter(Boolean).join(' + ')) })
+    if (asMat || asRare) out.push({ map, rows: matRows(map, k, asRare).concat(byKind(map, (kind) => kind === 'normal' && asMat ? null : [asMat && `${pct(LOOT.mat / n)} ×${kind === 'boss' ? 4 : 2}`, asRare && `${pct(RARE_ODDS[kind] / 2)}${asMat ? '' : ' (ของหายาก)'}`].filter(Boolean).join(' + '))) })
   }
   if (k === 'mcrystal') other.push(`มอนสเตอร์ทุกตัวทุกแผนที่ · ทั่วไป ${pct(LOOT.mcrystal.normal)} · หัวหน้า ${pct(LOOT.mcrystal.elite)} · บอส ${pct(LOOT.mcrystal.boss)}`)
   if (k === 'shard') other.push(`มอนสเตอร์ทุกตัวทุกแผนที่ · โอกาส ${pct(LOOT.shard.normal)} เท่ากันทุกตัว`)
@@ -965,7 +967,7 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <DropGrid onItem={onItem} items={[
             { k: `t:${mon.id}`, icon: <ItemIcon k={`t:${mon.id}`} />, frame: `t:${mon.id}`, badge: mon.kind === 'normal' ? pct(LOOT.trophy) : '100%', name: mon.trophy, tag: 'ของประจำตัว (ขายร้านได้อย่างเดียว)',
               detail: <>{mon.kind === 'normal' ? `โอกาส ${pct(LOOT.trophy)}` : 'ดรอปทุกครั้ง'} · {trophyPrice(mon)} FIAT{known && <div className="mt-1 italic text-slate-600 whitespace-pre-line" data-testid="dex-trophy-lore">{TROPHY_LORE[mon.id]}</div>}</> },
-            ...map.mats.map((k) => ({ k, icon: <ItemIcon k={k} />, frame: k, badge: pct(LOOT.mat), name: MATS[k].name, tag: `วัสดุ${mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}`, detail: `โอกาส ${pct(LOOT.mat)}+ (สุ่ม 1 ใน ${map.mats.length} ชนิด) · ${matUse(k)}` })),
+            ...Object.entries(mon.mats).sort((a, b) => b[1] - a[1]).map(([k, w]) => ({ k, icon: <ItemIcon k={k} />, frame: k, badge: pct(LOOT.mat * w), name: MATS[k].name, tag: `วัสดุ${mon.kind === 'boss' ? ' ×4' : mon.kind === 'elite' ? ' ×2' : ''}`, detail: `โอกาส ${pct(LOOT.mat * w)}+ · ${matUse(k)}` })),
             ...rareOf(map).map((k) => ({ k, icon: <ItemIcon k={k} />, frame: k, badge: pct(RARE_ODDS[mon.kind] / 2), name: MATS[k].name, tag: 'ของหายาก', detail: `โอกาส ${pct(RARE_ODDS[mon.kind] / 2)} (กลางคืน ×${NIGHT.rare}, คืนเพ็ญ ×${1 + (NIGHT.rare - 1) * NIGHT.moonMult}) · ${matUse(k)}` })),
             { k: 'mcrystal', icon: <ItemIcon k="mcrystal" />, frame: 'mcrystal', badge: pct(LOOT.mcrystal[mon.kind]), name: MATS.mcrystal.name, tag: 'ใช้ตีบวก', detail: `โอกาส ${pct(LOOT.mcrystal[mon.kind])} · ${matUse('mcrystal')}` },
             { k: 'shard', icon: <ItemIcon k="shard" />, frame: 'shard', badge: pct(LOOT.shard[mon.kind]), name: MATS.shard.name, tag: 'หายากมาก', detail: `โอกาส ${pct(LOOT.shard[mon.kind])} · ${matUse('shard')}` },
