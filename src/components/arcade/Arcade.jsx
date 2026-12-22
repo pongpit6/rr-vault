@@ -19,6 +19,7 @@ import { useStore } from '../../store'
 import { useMotionPref } from '../activity/motion'
 import { Emo } from '../px'
 import { sfx } from '../../lib/sfx'
+import { pushTheme, setHeat } from '../../lib/music'
 
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 const saveVocab = (v) => useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
@@ -48,6 +49,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const fx = useMemo(() => makeFx(calm), [calm]), key = `${seed}:${practice ? `p${round}` : 0}`
   if (!st.current || st.current.key !== key) st.current = { key, s: G.init(key, opt), asks: 0 }
   useEffect(() => { preload(look) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const pop = S.theme ? pushTheme(S.theme) : null; return () => { setHeat(0); pop?.() } }, [S])
   const best0 = useRef(record?.best || 0)
 
   const finish = useCallback(() => {
@@ -90,6 +92,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         }
         if (!L && s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.1)) finish() } else ending = 0
       }
+      setHeat(ph.current === 'play' && !s.over ? S.heat?.(s) ?? (s.combo >= 12 ? 1 : 0) : 0)
       fx.update(dt); S.tick?.(fx, dt)
       g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.save()
       if (fx.shake > 0) g.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake)

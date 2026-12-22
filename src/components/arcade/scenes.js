@@ -54,7 +54,7 @@ const siege = {
 const TELL = { slam: '⬇ ทุบพื้น', sweep: '⬆ กระโดด!', charge: '➡ พุ่งชน', bolt: '🛡 ปัดกลับ', rain: '☄ หลบวงแดง' }
 const gy = (v) => v.H * (tall(v) ? 0.7 : 0.8)
 const boss = {
-  th: 'ศึกบอส', pad: 'lr',
+  th: 'ศึกบอส', pad: 'lr', heat: (s) => phaseOf(s) - 1,
   btn: [{ k: 'a', e: '⚔', th: 'ฟัน', key: 'KeyJ', big: true }, { k: 'd', e: '🛡', th: 'ปัด', key: 'KeyK' }, { k: 'c', e: '🏃', th: 'กลิ้ง', key: 'KeyL', cd: (s) => [s.rollCd, 0.75] }, { k: 'b', e: '⬆', th: 'กระโดด', key: 'Space' }, { k: 'e', e: '👥', th: 'ท่ารวม', key: 'KeyU', fill: (s) => s.ult / 100 }],
   how: ['วงแดง = อย่ายืน · คลื่นเหลือง = กระโดด', 'ปัดป้องพอดีจังหวะ เกราะบอสจะร้าวเร็ว', 'เกราะแตกแล้วรุมตี ดาเมจ ×2'],
   draw(g, s, v, fx, L) {

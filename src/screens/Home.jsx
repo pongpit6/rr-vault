@@ -14,6 +14,8 @@ import { lazyPage } from '../lib/lazyPage'
 import { useMq } from '../lib/useMq'
 import Fold from '../components/Fold'
 import { HabitsToday } from '../components/HabitKit'
+import WeekReviewCard from '../components/WeekReview'
+import { reviewDay } from '../lib/weekReview'
 import { useSubs } from './Subscriptions'
 import { upcoming } from '../lib/subs'
 import { budgetStatus } from '../lib/plan'
@@ -226,6 +228,8 @@ export default function Home({ onAdd, onEdit, go }) {
           {/* phone: what needs you today comes straight after the balance (it used to sit two screens down) */}
           {!wide && todoCard}
 
+          {reviewDay(todayISO()) && <WeekReviewCard rpg={rpg} subs={subs} />}
+
           {/* the main action: import today's K PLUS slips */}
           <button onClick={() => setUi({ slipOpen: true })} data-testid="import-slips"
             className="w-full card px-4 py-3 flex items-center gap-3 text-left active:scale-[.99] transition">
@@ -249,6 +253,7 @@ export default function Home({ onAdd, onEdit, go }) {
           {wide && todoCard}
           {wide && <HabitsToday compact />}
 
+          {!reviewDay(todayISO()) && <WeekReviewCard rpg={rpg} subs={subs} />}
           <HomeInsightCard />
           {/* recent */}
           <section className="card p-2">

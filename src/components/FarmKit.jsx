@@ -199,6 +199,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
             : star ? <><div className="text-[11px] text-slate-500">ฝันร้าย {star} ดาว: บอส “{bossOf(map).name}” ออกหลังชนะครบ {NM_BOSS_AFTER} ตัว (ตอนนี้ {Math.min(NM_BOSS_AFTER, nmOf(f).k[map.id] || 0)})</div><Bar pct={(nmOf(f).k[map.id] || 0) / NM_BOSS_AFTER} color="#a855f7" /></>
             : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
           <Bar pct={kills / bossNext} color="#ef4444" /></>}
+          {!rpg.camp?.on && <div className="text-[12px] text-slate-500 flex items-center gap-1" data-testid="hunt-tap"><Emo e="👆" size={14} /> แตะฉากเพื่อฟันไปด้วยกัน ผลการล่าเท่าเดิม</div>}
           <TarotStrip t={rpg.tarot} />
           <div className="flex gap-1 flex-wrap text-[10px]" data-testid="farm-passives">
             {TREE.filter((t) => (f.skills?.[t.id] || 0) > 0).map((t) => <span key={t.id} className="px-inner px-1.5 py-0.5 flex items-center gap-1"><Emo k={t.icon} size={14} />{t.name} {t.kind === 'chance' ? `${Math.round(t.chance(f.skills[t.id]) * 100)}%` : `ขั้น ${f.skills[t.id]}`}</span>)}
@@ -896,14 +897,15 @@ function TarotStrip({ t }) {
 }
 
 function PhaseBadge() {
-  const [, tick] = useState(0)
+  const [, tick] = useState(0), [open, setOpen] = useState(false) // a short chip over the fight; a tap shows the numbers for a while
+  useEffect(() => { if (!open) return; const t = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(t) }, [open])
   useEffect(() => { const iv = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(iv) }, [])
   const tod = todOf(), moon = tod.id === 'night' && isFullMoon()
   const icon = tod.id === 'night' ? (moon ? 'em_fullmoon' : 'em_nighthunt') : { morning: 'em_dawn', day: 'em_day', evening: 'em_dusk' }[tod.id]
   const text = tod.id === 'night'
     ? `${moon ? 'คืนเพ็ญ' : 'ล่ายามราตรี'} · ของแรร์ ×${moon ? 1 + (NIGHT.rare - 1) * NIGHT.moonMult : NIGHT.rare} · ตัวเรืองแสง ${Math.round(NIGHT.glow * (moon ? NIGHT.moonMult : 1) * 100)}% · มอนแกร่ง +${Math.round((NIGHT.monPow - 1) * 100)}%`
     : `${tod.name} · โบนัสล่ายามราตรีเริ่ม 19:00`
-  return <div className={`absolute left-2 top-7 text-[10px] px-1.5 py-0.5 flex items-center gap-1 ${tod.id === 'night' ? 'bg-indigo-950/85 text-amber-200' : 'bg-white/85'}`} data-testid="phase-badge"><Emo k={icon} size={14} />{text}</div>
+  return <button type="button" onClick={() => setOpen(!open)} title={text} aria-expanded={open} className={`absolute left-2 top-7 z-[1] text-left text-[11px] px-1.5 py-0.5 flex items-center gap-1 ${tod.id === 'night' ? 'bg-indigo-950/85 text-amber-200' : 'bg-white/85'}`} data-testid="phase-badge"><Emo k={icon} size={14} />{open ? text : tod.id === 'night' ? `${moon ? 'คืนเพ็ญ' : 'กลางคืน'} แรร์ ×${moon ? 1 + (NIGHT.rare - 1) * NIGHT.moonMult : NIGHT.rare}` : tod.name}</button>
 }
 
 /** the monster moving (8-frame PixelLab strip), facing the same way as in the hunt; silhouette when unknown */

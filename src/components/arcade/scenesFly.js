@@ -14,7 +14,7 @@ const SKY = {
 export const skyView = (v) => { const ky = v.H / 150, kx = Math.min(v.W / 100, ky * 1.2), ox = (v.W - kx * 100) / 2; return { kx, ky, ox, X: (x) => ox + x * kx, Y: (y) => y * ky } }
 
 export const sky = {
-  th: 'ฝูงเงาบุกฟ้า', pad: 'x4', auto: true, free: true,
+  th: 'ฝูงเงาบุกฟ้า', pad: 'x4', auto: true, free: true, theme: 'battle', heat: (s) => (s.foes.some((f) => f.k === 'boss') ? 2 : s.mult > 2 ? 1 : 0),
   btn: [{ k: 'e', e: '🌪', th: 'พายุผลึก', key: 'Space', fill: (s) => s.storm / STORM }],
   how: ['ยิงเองตลอด ใช้นิ้วลากหลบอย่างเดียว', 'ผ่านคลื่นแล้วมีดวงเวทตกมาสามดวง บินชนดวงที่อยากได้', 'เฉียดกระสุนได้คะแนนและเติมพายุ', 'ไม่โดนตีเลยทั้งคลื่น โบนัสคลื่น ×2'],
   draw(g, s, v, fx, L) {
@@ -71,7 +71,7 @@ const TONE = { meadow: ['#14532d', '#4ade80', '#fde047'], mine: ['#292524', '#38
 export const tableView = (v) => { const k = Math.min(v.W / 102, v.H / (PH + 13)), ox = (v.W - k * 101) / 2, oy = v.H - k * (PH + 1); return { k, ox, oy, X: (x) => ox + x * k, Y: (y) => oy + y * k } }
 const line = (g, V, a, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(V.X(a[0]), V.Y(a[1])); g.lineTo(V.X(a[2]), V.Y(a[3])); g.stroke() }
 export const pinball = {
-  th: 'พินบอลผลึกเวท', pad: 'lr', sides: true, free: true, btn: [],
+  th: 'พินบอลผลึกเวท', pad: 'lr', sides: true, free: true, theme: 'work', heat: (s) => (s.boss || s.balls.length > 1 ? 2 : s.mult > 1 ? 1 : 0), btn: [],
   how: ['กดค้างแล้วปล่อย = ยิงลูก กดนานยิ่งแรง', 'ติดตราสามดวงบนโต๊ะครบ บอสจะตื่น ชนบอสให้แตกได้ลูกเพิ่มสองลูก', 'รูนบนสุดครบสามช่อง ตัวคูณเพิ่ม กดฟลิปเปอร์เพื่อเลื่อนไฟรูน', 'ปัดนิ้วเบา ๆ = เขย่าโต๊ะ เขย่าสามทีติดกันโต๊ะจะล็อก'],
   draw(g, s, v, fx, L) {
     const { W, H } = v, V = tableView(v), { X, Y, k } = V, C = TONE[s.map] || TONE.meadow, T = s.T

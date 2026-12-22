@@ -255,3 +255,25 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Saving rate: the formula, ranks and rewards are unchanged. The label now says "ออม ลงทุน และกันหนี้", because the debt reserve is counted.
 - `lazyPage`: only the home page is in the first file; other pages are fetched after the first screen is up. First load went from about 1,110 KB to about 620 KB (compressed script).
 - Bitcoin network numbers: requests give up after 6 seconds, blockchain.info is the backup, and data older than a day shows its date.
+
+## 75 · Fortune room redrawn (22 Dec 2026, owner: "อ่านปุ๊บเข้าใจปั๊บ มองภาพก็เข้าใจ")
+- Four tabs in a dark room: วันนี้ (crystal ball with one sentence, four go / slow / care tiles, hour dial, seven days), ไพ่ (hold to shuffle, a fan, flip), ดาวชีวิต, ปาจื้อ. `lib/fortune/daily.js` turns the existing readings into signs; no reading rule or bonus changed.
+
+## 76 · Money, home, habits and settings: one thing per page (22 Dec 2026)
+- Layout and wording only; figures and formulas unchanged. Transactions have one filter button and a flat list by day, the plan page four sub-pages, "รายจ่ายประจำ" is the one name for subscriptions, settings fold into groups with a search. Default buttons are green; red means delete.
+
+## 77 · Game pages (22 Dec 2026)
+- The fight comes first on ออกล่า and no longer repeats on map, camp and log; quest tabs show a slim debt-boss bar on phones. Every row of tabs fits one line. Town services are one card each with the price on the button. Item grids show full names, three across. Card album and museum show one map at a time. Academy lists what can be learned now, the rest folded. The picture-facing tool shows only with the cheat switch.
+- Digital Gate: chapter 1 can be walked with no partner. A wild one pushes the hero back; three crystals give one material a day per area; battles, bosses and later chapters still need a partner. Guardians passed on foot stay unbeaten in the save.
+
+## 78 · Sky shooter and pinball (22 Dec 2026)
+- `lib/arcade/sky.js`, `lib/arcade/pinball.js`: seeded pure rules like the other arcade games. Unlimited, honour only: stars and records per map, and they join the weekly chase from the week of 28 Dec 2026 (earlier weeks keep their picks).
+- Pinball reads two thumbs at once (`S.sides`) or one (`pin:one` on the device). Eight physics steps a frame; checked for escapes and stuck balls by bots.
+
+## 79 · สังเวียนมอน (22 Dec 2026)
+- `lib/ring.js` + `lib/arcade/ring.js`, saved in `farm.ring`. 122 kinds (never Aran) join after enough hunt wins; food uses bag materials and fish outside the tanks; habits really done give EXP. Real-time three lanes: tap, drag, guard. 40 arenas, tower, monthly ladder.
+- Pays honour. The month's champion gets 3 tickets through `claimTickets`, inside the 30 a week cap. No FIAT, no GOLD.
+
+## 80 · Hunt by hand, entrances, fuller music, weekly page (22 Dec 2026)
+- Tapping the hunt scene strikes along with a combo; the result, drops and pay are decided as before. Elites and bosses get an entrance and a slow last blow; chance skills get a cut-in. Music adds layers with the heat of a game (`setHeat`).
+- `lib/weekReview.js`: one week, Monday to Sunday, read-only; spending is the same sum the home page uses. The 30-day cash forecast is not built: the owner checks the formula first.

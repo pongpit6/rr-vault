@@ -13,7 +13,7 @@ export function ringAt(s, v, p) { const V = ringView(v); if (p.x > 0.5) return n
 export function laneAt(v, y) { const V = ringView(v), l = Math.floor((y * v.H - (V.Y(0) - V.lh * 0.88)) / V.lh); return l >= 0 && l < LANES ? l : null }
 
 export const ring = {
-  th: 'สังเวียนมอน', pad: null, digits: 3, btn: [{ k: 'a', e: '🛡', th: 'ปัด', key: 'Space' }, { k: 'q', e: '🔁', th: 'สลับเลน 1–2', key: 'KeyQ' }, { k: 'w', e: '🔁', th: 'สลับเลน 2–3', key: 'KeyE' }],
+  th: 'สังเวียนมอน', pad: null, digits: 3, heat: (s) => { const l = (t) => t.filter((u) => !u.down).length; return l(s.me) < 2 || l(s.foe) < 2 ? 2 : s.t > 15 ? 1 : 0 }, btn: [{ k: 'a', e: '🛡', th: 'ปัด', key: 'Space' }, { k: 'q', e: '🔁', th: 'สลับเลน 1–2', key: 'KeyQ' }, { k: 'w', e: '🔁', th: 'สลับเลน 2–3', key: 'KeyE' }],
   how: ['ธาตุวนกัน: ใบไม้ชนะน้ำ น้ำชนะไฟ ไฟชนะใบไม้', 'ใช้สกิลสองตัวติดกัน = ประสาน ตัวหลังแรงขึ้น', 'ปัดพอดีตอนวงแตะเส้น ศัตรูมึนและสกิลมันหาย', 'ตัวสำรองลงแทนเองเมื่อมีตัวล้ม'],
   draw(g, s, v, fx, L) {
     const { W, H } = v, V = ringView(v), { z } = V; cover(g, L.bg || 'bt_4', 0, 0, W, H, { ay: 1, dark: 0.3 })

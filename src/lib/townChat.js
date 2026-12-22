@@ -338,6 +338,13 @@ export function townChats(rpg) {
   const nmStars = nmTotal(f)
   if (!nmStars && rpg.level >= NM_LEVEL && Object.values(f.bossKills || {}).some((v) => v > 0)) add(3, [by('bard', 'mage', 'guard')], [[by('bard', 'mage', 'guard'), 'มีคนเล่าว่าบอสที่ท่านล้มไปแล้ว ยังตามมาในความฝันของแผนที่นั้น'], ['hero', 'แผนที่ฝันร้ายสินะ ตัวมันเก่งขึ้นตามจำนวนดาว'], [by('bard', 'mage', 'guard'), 'ของดรอปเหมือนเดิม แต่บันทึกกับแสงติดตัวหาที่อื่นไม่ได้']])
   if (nmStars > 0) add(2, [by('bard', 'mage')], [[by('bard', 'mage'), `ข้านับให้แล้ว ท่านเก็บดาวจากฝันร้ายได้ ${nmStars} ดวง`], ['hero', 'ตื่นมาทุกครั้งก็ยังจำทางได้ เพราะจดไว้'], [by('bard', 'mage'), 'หน้าใหม่ในบันทึกฝันร้าย ข้าขอยืมอ่านนะ']])
+  { // monsters living with the hero, the sky and the pinball table
+    const rg = f.ring, own = Object.keys(rg?.own || {}), t0 = MON_BY_ID[rg?.team?.[0]]?.name, sky = f.act?.arcade?.sky?.best || 0, pin = f.act?.arcade?.pinball?.best || 0
+    if (own.length) add(2, [by('farmer', 'guard')], [[by('farmer', 'guard'), `เห็น${t0 || 'มอน'}เดินตามท่านต้อย ๆ ตอนแรกข้าตกใจ เดี๋ยวนี้มันมาขอผลไม้ข้าทุกเช้า`], ['hero', 'มันโตขึ้นทุกวันที่ข้าทำสิ่งที่ตั้งใจไว้'], [by('farmer', 'guard'), 'เลี้ยงมอนก็เหมือนปลูกข้าวสินะ ดูแลนิดเดียวแต่ทุกวัน']])
+    if ((rg?.ladder?.crowns || 0) > 0) add(1, [by('bard', 'guard')], [[by('bard', 'guard'), 'แชมป์สังเวียนเดินผ่านมา เด็ก ๆ วิ่งตามกันเป็นแถว'], ['hero', 'ทีมข้าเก่ง ข้าแค่คอยบอกจังหวะ'], [by('bard', 'guard'), 'คนที่รู้จังหวะนั่นแหละหายาก']])
+    if (sky > 0) add(1, [by('guard', 'bard')], [[by('guard', 'bard'), 'เมื่อคืนฝูงเงาบนฟ้าหายไปทั้งแถบ ฝีมือท่านกับมังกรใช่ไหม'], ['hero', 'ข้าแค่บินหลบให้ทัน ที่เหลือมันบินเข้ามาหาเอง']])
+    if (pin > 0) add(1, [by('merchant', 'smith')], [[by('merchant', 'smith'), 'โต๊ะพินบอลผลึกเวทนั่นใครเล่นก็วางมือไม่ลง'], ['hero', 'ลูกจะหล่นก็ปล่อยให้หล่น รอบใหม่เริ่มได้เสมอ'], [by('merchant', 'smith'), 'พูดเหมือนคนที่เพิ่งหล่นไปสามลูก']])
+  }
   if ((f.act?.chase?.stars || 0) > 0) add(1, [by('bard', 'guard')], [[by('bard', 'guard'), `ท่านชนะสถิติตัวเองครบสามเกมมาแล้ว ${f.act.chase.stars} สัปดาห์`], ['hero', 'คู่แข่งที่ตามทันยากที่สุดคือตัวเองเมื่อสัปดาห์ก่อน']])
   if ((f.souv || []).length > 0) add(1, [by('smith', 'farmer', 'guard')], [[by('smith', 'farmer', 'guard'), 'รูปปั้นหน้าเมืองนั่นสลักได้เหมือนตัวจริงจนเด็ก ๆ ไม่กล้าเดินผ่าน'], ['hero', 'เดินผ่านได้ ตัวจริงไม่อยู่ที่นั่นแล้ว']])
   if ((core.wins || 0) > 0) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ยินว่าทีมท่านล้มของเรืองแสงในเขตแกนไปแล้ว ${core.wins.toLocaleString()} ตัว`], ['hero', 'มันมากันเป็นฝูง ตัวหลังรอจังหวะให้เราเหนื่อยก่อน'], [by('guard', 'bard'), 'งั้นก็อย่าฝืนสู้ทั้งฝูงตอนพลังเหลือน้อยนะ ถอยแล้วกลับไปใหม่ได้เสมอ']])

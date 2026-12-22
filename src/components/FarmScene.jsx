@@ -90,6 +90,19 @@ function banner(g, text, x, y, a) {
   const gr = g.createLinearGradient(0, -11, 0, 2); gr.addColorStop(0, '#fef9c3'); gr.addColorStop(1, '#f59e0b'); g.fillStyle = gr; g.fillText(text, 0, 0)
   g.restore()
 }
+/** a skill cut-in: a slanted band with the caster large on it */
+function cutIn(g, a, who, name, now) {
+  if (!who || a > 1) return; const e = a < 0.2 ? a / 0.2 : a > 0.8 ? (1 - a) / 0.2 : 1, y = 56, h = 60 * e, C = { knight: ['#b45309', '#fde047'], healer: ['#15803d', '#bbf7d0'], mage: ['#6d28d9', '#ddd6fe'], ranger: ['#0369a1', '#bae6fd'] }[who.id] || ['#334155', '#fff']
+  g.save(); g.beginPath(); g.moveTo(0, y + 30 - h / 2 + 10); g.lineTo(W, y + 30 - h / 2 - 10); g.lineTo(W, y + 30 + h / 2 - 10); g.lineTo(0, y + 30 + h / 2 + 10); g.closePath(); g.fillStyle = C[0]; g.fill(); g.clip(); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 12; i++) g.fillRect(((i * 71 - now * 0.9) % (W + 90) + W + 90) % (W + 90) - 60, y - 20 + ((i * 37) % 100), 60, 2)
+  const im = frame(`${who.sprite}_idle`, Math.floor(now / 140) % 6, 'normal', 0); if (im) g.drawImage(im, Math.round(26 + (1 - e) * -60 + a * 14), y - 34, 128, 128)
+  g.font = 'bold 25px sans-serif'; g.textAlign = 'left'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; const x = 168 + (1 - e) * 120 - a * 12; g.strokeText(name, x, y + 38); g.fillStyle = C[1]; g.fillText(name, x, y + 38); g.restore()
+}
+/** an elite or a boss walks in: black bars, its name, a rumble */
+function entrance(g, a, mon, now, c, s) {
+  if (!c.roared) { c.roared = true; sfx('roar'); kick(s, now, 5, 420) }
+  const e = a < 0.18 ? a / 0.18 : a > 0.78 ? (1 - a) / 0.22 : 1, boss = mon.kind === 'boss'; g.save(); g.fillStyle = 'rgba(2,6,23,.92)'; g.fillRect(0, 0, W, 24 * e); g.fillRect(0, H - 24 * e, W, 24 * e); g.globalAlpha = Math.max(0, e); g.fillStyle = boss ? 'rgba(127,29,29,.88)' : 'rgba(76,29,149,.85)'; g.fillRect(0, 70, W, 46)
+  g.textAlign = 'center'; g.font = 'bold 12px sans-serif'; g.fillStyle = '#fecaca'; g.fillText(boss ? 'บอสประจำแผนที่' : 'หัวหน้าฝูง', W / 2 + (1 - e) * 80, 86); g.font = 'bold 23px sans-serif'; g.lineWidth = 5; g.strokeStyle = '#0b1220'; g.strokeText(mon.name, W / 2 - (1 - e) * 80, 108); g.fillStyle = '#fff'; g.fillText(mon.name, W / 2 - (1 - e) * 80, 108); g.restore()
+}
 let JM = { on: true, full: true, speed: 1 } // juice: the player's motion setting (read each frame)
 const kick = (s, now, amp, ms) => { if (!(s.shakeUntil > now) || amp >= (s.shakeAmp || 0) * ((s.shakeUntil - now) / s.shakeMs)) { s.shakeAmp = amp; s.shakeMs = ms; s.shakeUntil = now + ms } }
 const SLOT = { ranger: 0, mage: 1, healer: 2, knight: 3 } // the hero stands at the front, facing the monster
@@ -126,6 +139,16 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     return () => { alive = false; cancelAnimationFrame(raf) }
   }, [])
 
+  /** a tap on the scene strikes along with the party: numbers, sparks and a combo. For the feel only: the result is already decided */
+  const strike = (e) => {
+    const s = S.current, c = s.cur, r = cv.current.getBoundingClientRect(), now = performance.now(); if (!c || c.t / c.dur > 0.74) return
+    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H, sweet = Math.abs(c.t / c.dur - 0.5) < 0.07, m = MON_H[MON_BY_ID[s.monId]?.kind] || 64
+    s.combo = now - (s.comboAt || 0) < 900 ? (s.combo || 0) + (sweet ? 2 : 1) : 1; s.comboAt = now; s.tapped = true
+    const cx = W - m / 2 - 14 + (x - (W - m / 2)) * 0.12, cy = GY - m / 2 + (y - GY + m / 2) * 0.12, im = still('fx_slash'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: cy, life: 260 })
+    popDmg(s.dmg, fmtDmg((P.current.power || 50) * (sweet ? 0.5 : 0.12) * (0.8 + Math.random() * 0.4)), cx + (Math.random() - 0.5) * 30, cy - m * 0.4, sweet ? 'crit' : 'hit')
+    for (let i = 0; i < (sweet ? 12 : 5); i++) { const a = Math.random() * 6.28, v = 0.1 + Math.random() * 0.2; s.fx.push({ kind: 'gl', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 3 + Math.random() * 3, color: sweet ? '#fde047' : '#e0f2fe', life: 300, max: 300 }) }
+    if (sweet) { s.fx.push({ kind: 'num', text: 'จังหวะดี!', x: cx, y: cy - m * 0.55, life: 800, color: '#fde047' }); kick(s, now, 5, 200); sfx('crit') } else sfx('slash')
+  }
   function draw(g, now, dt) {
     JM = motionOn()
     const s = S.current, { mapId, party, hue, shadows, parallel = [], recent, live } = P.current
@@ -150,7 +173,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       P.current.onMon?.(e.mon)
     }
     const c = s.cur
-    if (c && now >= (s.stopUntil || 0)) c.t += dt // juice: hit-stop freezes the fight for a few frames on impact
+    const big = c && !c.replay && !c.train && MON_BY_ID[c.mon]?.kind !== 'normal' && MON_BY_ID[c.mon] // an elite or a boss: an entrance, and the last blow in slow motion
+    if (big && JM.full && !c.ext) { c.ext = true; c.dur += 1000 } // time for the entrance before the first blow
+    const slow = big && c.win && JM.full && c.t / c.dur > 0.48 && c.t / c.dur < 0.6
+    if (c && now >= (s.stopUntil || 0)) c.t += dt * (slow ? 0.32 : 1) // juice: hit-stop freezes the fight for a few frames on impact
     const k0 = c ? c.t / c.dur : 0 // 0..1 progress of this fight
     // a fight with a chance skill opens with a cast (circle + banner); the attack timeline then runs on k
     const CP = 0.3, k = c && c.cast ? Math.max(0, (k0 - CP) / (1 - CP)) : k0, casting = c && c.cast && k0 < CP
@@ -160,6 +186,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
     // juice: camera shake that fades out (off with reduced motion / instant speed)
     if (s.shakeUntil > now && JM.full) { const a = s.shakeAmp * ((s.shakeUntil - now) / s.shakeMs); g.setTransform(1, 0, 0, 1, Math.round((Math.random() - 0.5) * 2 * a), Math.round((Math.random() - 0.5) * a)) }
+    if (slow) { const a = Math.sin(((c.t / c.dur - 0.48) / 0.12) * Math.PI) * 0.32, zx = W - 70, zy = GY - 40; g.transform(1 + a, 0, 0, 1 + a, -zx * a, -zy * a) }
     const bgId = s.bg || mapId, tod = todOf()
     // backdrop for this time of day (morning / day / evening / night), cross-fading near the change
     const top = GY - 2 * (MAP_GROUND[bgId] || 114)
@@ -399,11 +426,14 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
     drawDmg(g, s.dmg, dt)
+    if (JM.full && casting) cutIn(g, k0 / CP, members.find((p) => p.id === c.who), skillOf(c.cast).name, now) // the caster's face crosses the screen
+    if (JM.full && big && c.t < 1100) entrance(g, c.t / 1100, big, now, c, s)
+    if (c && s.tapped && now - (s.comboAt || 0) < 900 && s.combo > 1) { const z = 1 + Math.max(0, 1 - (now - s.comboAt) / 160) * 0.4; g.save(); g.translate(W / 2 + 34, 58); g.scale(z, z); g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#0f172a'; g.strokeText(`${s.combo} คอมโบ`, 0, 0); g.fillStyle = s.combo > 14 ? '#fb923c' : '#fde047'; g.fillText(`${s.combo} คอมโบ`, 0, 0); g.restore() }
     if (s.flashUntil > now && JM.on) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(0.55, (s.flashUntil - now) / 110 * 0.55); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (c && c.t >= c.dur) { s.cur = null; if (c.win) { s.monId = null; s.spawn = 0 } } // the beaten monster is gone; the next one walks in when its fight starts
   }
 
   const map = MAP_BY_ID[mapId]
-  return <canvas ref={cv} width={W} height={H} className="w-full block" style={{ imageRendering: 'pixelated', aspectRatio: `${W} / ${H}` }} aria-label={map?.name} data-testid="farm-scene" />
+  return <canvas ref={cv} width={W} height={H} className="w-full block" style={{ imageRendering: 'pixelated', aspectRatio: `${W} / ${H}` }} aria-label={map?.name} title="แตะฉากเพื่อฟันไปด้วยกัน" onPointerDown={strike} data-testid="farm-scene" />
 }
