@@ -37,30 +37,30 @@ export function HabitRow({ h, H, rpg, big = false }) {
       const sets = MOVES.reduce((a, m) => a + Math.min(SETS, ex[m.id] || 0), 0)
       const exPct = Math.round((sets / (SETS * MOVES.length)) * 100)
       status = ex.rest ? 'วันพัก (ไม่มีรางวัล)' : ex.done ? `จบวันนี้แล้ว · ${exPct}%${exPct < EX_STREAK_MIN * 100 ? ' (ไม่นับ streak)' : ''}` : sets ? `${sets}/${SETS * MOVES.length} เซ็ต` : `วิดพื้น · สควอท · ซิทอัพ ${SETS}×${REPS}`
-      if (!done && !ex.rest && !ex.done) action = <MiniBtn onClick={quick(() => H.allSets(), '💪 ทำครบทุกท่าแล้ว!')} label="ทำครบ" color={h.color} testid="q-exercise" />
+      if (!done && !ex.rest && !ex.done) action = <MiniBtn onClick={quick(() => H.allSets(), '💪 ทำครบทุกท่าแล้ว!')} label="ทำครบ" testid="q-exercise" />
       break
     }
     case 'meditate': status = H.dayOf().meditate ? `วันนี้ ${H.dayOf().meditate} นาที` : 'อย่างน้อย 5 นาที'; break
     case 'sleep': {
       const sl = H.dayOf().sleep
-      if (H.sleeping) { status = `เข้านอน ${tTime(H.sleeping)} · กดเมื่อตื่น`; action = <MiniBtn onClick={quick(() => { const r = H.wakeUp(); if (r) showToast(`☀️ นอนไป ${hrs(r.hours)}${r.onTime ? ' · เข้านอนตรงเวลา' : ''}`) })} label="ตื่นแล้ว" color={h.color} icon={<Sun size={13} />} testid="q-wake" /> }
+      if (H.sleeping) { status = `เข้านอน ${tTime(H.sleeping)} · กดเมื่อตื่น`; action = <MiniBtn onClick={quick(() => { const r = H.wakeUp(); if (r) showToast(`☀️ นอนไป ${hrs(r.hours)}${r.onTime ? ' · เข้านอนตรงเวลา' : ''}`) })} label="ตื่นแล้ว" icon={<Sun size={13} />} testid="q-wake" /> }
       else {
         status = sl ? `นอน ${hrs(sl.hours)}${sl.onTime ? ' · ตรงเวลา' : ''}` : `เป้า ≥6 ชม. · เข้านอนก่อน ${SLEEP_TARGET}`
         const hour = bkkHour()
-        if (hour >= 18 || hour < 4) action = <MiniBtn onClick={quick(() => H.goToBed(), '🌙 ราตรีสวัสดิ์ กดตื่นแล้วตอนเช้านะ')} label="เข้านอน" color={h.color} icon={<Moon size={13} />} testid="q-bed" />
+        if (hour >= 18 || hour < 4) action = <MiniBtn onClick={quick(() => H.goToBed(), '🌙 ราตรีสวัสดิ์ กดตื่นแล้วตอนเช้านะ')} label="เข้านอน" icon={<Moon size={13} />} testid="q-bed" />
       }
       break
     }
     case 'nocarb': {
       const f = fastingOf(H.lastMeal, H.fastHours)
       status = H.eating ? `กำลังกิน · เริ่ม ${tTime(H.eating)}` : f ? `อดมาแล้ว ${Math.floor(f.since)} ชม.${f.done ? ' · ครบแล้ว' : ` · กินได้ ${tTime(f.next.toISOString())}`}` : 'กดเมื่อวันนี้ไม่กินแป้งเลย'
-      if (!done) action = <MiniBtn onClick={quick(() => H.toggleNoCarb(), '🥗 ไม่กินแป้ง/น้ำตาล สุดยอด!')} label="ไม่กิน" color={h.color} testid="q-nocarb" />
+      if (!done) action = <MiniBtn onClick={quick(() => H.toggleNoCarb(), '🥗 ไม่กินแป้ง/น้ำตาล สุดยอด!')} label="ไม่กิน" testid="q-nocarb" />
       break
     }
     case 'vocab': status = H.dayOf().vocab?.rounds ? `วันนี้ ${H.dayOf().vocab.rounds} รอบ · จำได้ ${H.learnt} คำ` : `จำได้แล้ว ${H.learnt} คำ`; break
     case 'nospend': {
       status = rpg.spentToday ? 'วันนี้มีรายจ่ายแล้ว' : done ? 'วันนี้ไม่ใช้เงิน' : `+${rpg.noSpendReward.fiat} FIAT${rpg.noSpendReward.gold ? ` +${rpg.noSpendReward.gold} GOLD (วันเลขเบิ้ล ${rpg.noSpendReward.sale})` : ''} ถ้าวันนี้ไม่ใช้เงิน`
-      if (!done && !rpg.spentToday) action = <MiniBtn onClick={quick(() => { const r = rpg.markNoSpend(); if (r) showToast(`✨ วันไม่ใช้เงิน · +${r.fiat} FIAT${r.gold ? ` +${r.gold} GOLD 🛍️` : ''}`) })} label="ยืนยัน" color={h.color} testid="q-nospend" />
+      if (!done && !rpg.spentToday) action = <MiniBtn onClick={quick(() => { const r = rpg.markNoSpend(); if (r) showToast(`✨ วันไม่ใช้เงิน · +${r.fiat} FIAT${r.gold ? ` +${r.gold} GOLD 🛍️` : ''}`) })} label="ยืนยัน" testid="q-nospend" />
       break
     }
   }
@@ -83,8 +83,8 @@ export function HabitRow({ h, H, rpg, big = false }) {
     </div>
   )
 }
-function MiniBtn({ onClick, label, color, icon, testid }) {
-  return <button onClick={onClick} data-testid={testid} className="habit-btn shrink-0 flex items-center gap-1 text-xs font-semibold px-3 py-1.5 text-white" style={{ background: color }}>{icon}{label}</button>
+function MiniBtn({ onClick, label, color = '#16803d', icon, testid }) {
+  return <button onClick={onClick} data-testid={testid} className="habit-btn shrink-0 flex items-center gap-1 text-[13px] font-bold px-3.5 min-h-10 text-white" style={{ background: color }}>{icon}{label}</button>
 }
 
 /** Today's habits as one card. */

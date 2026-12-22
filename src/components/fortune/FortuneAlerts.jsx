@@ -25,7 +25,7 @@ export default function FortuneAlerts() {
             navigator.serviceWorker?.ready.then((reg) => reg.showNotification(a.title, { body: a.body, tag: a.key, icon: './icon-192.png', data: { url: './#fortune' } })).catch(() => { try { new Notification(a.title, { body: a.body, icon: './icon-192.png' }) } catch { /* */ } })
           }
         } catch { /* */ }
-        if (!native) useStore.getState().showToast(`${a.title} · ${a.body}`)
+        if (!native && !a.key.startsWith('tr:')) useStore.getState().showToast(a.title.replace(/ [\u4e00-\u9fff]+(?=:)/, ""))
       }
       try { localStorage.setItem(LS, JSON.stringify(seen.slice(-60))) } catch { /* */ }
     }

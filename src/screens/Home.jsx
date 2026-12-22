@@ -12,6 +12,7 @@ import { GameSummaryStrip } from '../components/GameSummary'
 
 import { lazyPage } from '../lib/lazyPage'
 import { useMq } from '../lib/useMq'
+import Fold from '../components/Fold'
 import { HabitsToday } from '../components/HabitKit'
 import { useSubs } from './Subscriptions'
 import { upcoming } from '../lib/subs'
@@ -162,6 +163,7 @@ export default function Home({ onAdd, onEdit, go }) {
   }
   if (summary.target > 0 && summary.gap > 0) todos.push({ key: 'gap', icon: <IconBadge name="shield" color="#a78bfa" size={36} icon={17} />, title: 'เงินใช้ได้ไม่พอกันจ่ายหนี้', sub: `ระบบกันเงินทั้งหมดที่มีให้หนี้แล้ว ยังขาดอีก ${pmoney(summary.gap, { decimals: false })} · เงินเข้าครั้งหน้าจะเติมส่วนนี้ก่อน`, onClick: () => go('money', 'plan') })
 
+  const moneyMore = <><FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} /><DebtDue bosses={rpg.bosses} onAdd={onAdd} compact /><DcaCard onTrade={onEdit} /></>
   const todoCard = todos.length > 0 && (
     <section className="card p-2" data-testid="home-todos">
       <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
@@ -238,15 +240,14 @@ export default function Home({ onAdd, onEdit, go }) {
           </button>
 
           <GameSummaryStrip rpg={rpg} onOpen={() => go('vault')} />
-          <FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} />
-          <DebtDue bosses={rpg.bosses} onAdd={onAdd} compact />
-          <DcaCard onTrade={onEdit} />
+          {!wide && <HabitsToday compact />}
+          {wide ? moneyMore : <Fold id="home-money" icon="shield" title="สุขภาพการเงินและหนี้" sub="เงินสำรอง บิลเดือนนี้ แผน DCA"><div className="space-y-3">{moneyMore}</div></Fold>}
           <Suspense fallback={<div className="card h-[330px]" aria-hidden="true" />}><TownHomeCard rpg={rpg} onOpen={() => go('vault')} /></Suspense>
         </div>
 
         <div className="space-y-4">
           {wide && todoCard}
-          <HabitsToday compact />
+          {wide && <HabitsToday compact />}
 
           <HomeInsightCard />
           {/* recent */}

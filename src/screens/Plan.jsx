@@ -30,6 +30,7 @@ export default function Plan({ onAdd }) {
   const { accounts, txns, settings, balances, summary, catById } = v
   const snaps = useList('snap')
   const [range, setRange] = useState('3M')
+  const [tab, setTab] = useState(() => useStore.getState().ui.planTab || 'all')
   const series = useMemo(() => netWorthSeries(accounts, txns, settings, snaps), [accounts, txns, settings, snaps])
   const view = useMemo(() => {
     const n = { '1M': 31, '3M': 92, '1Y': 366, ALL: 99999 }[range]
@@ -45,19 +46,14 @@ export default function Plan({ onAdd }) {
     <div className="space-y-5">
       <div className="pt-2">
         <h1 className="text-2xl font-bold">วางแผนการเงิน</h1>
-        <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar -mx-4 px-4">
-          {[['nw', 'มูลค่าสุทธิ'], ['month', 'สรุปรายเดือน'], ['budget', 'งบประมาณ'], ['goal', 'เป้าหมาย'], ['debt', 'แผนปลดหนี้'], ['alert', 'แจ้งเตือนราคา']].map(([id, l]) => (
-            <a key={id} href={`#plan`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}
-              className="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">{l}</a>
-          ))}
-        </div>
+        <Segmented className="mt-3" value={tab} onChange={(v) => { setTab(v); useStore.getState().setUi({ planTab: v }) }} options={[{ value: 'all', label: 'ภาพรวม' }, { value: 'budget', label: 'งบ' }, { value: 'goal', label: 'เป้าหมาย' }, { value: 'debt', label: 'ปลดหนี้' }]} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-5">
-        <Card id="nw" icon={LineChart} title="มูลค่าสุทธิย้อนหลัง" right={<Segmented className="text-xs w-48" value={range} onChange={setRange} options={['1M', '3M', '1Y', 'ALL'].map((x) => ({ value: x, label: x }))} />}>
+        {tab === 'all' && <><Card id="nw" icon={LineChart} title="มูลค่าสุทธิย้อนหลัง" right={<Segmented className="text-xs w-48" value={range} onChange={setRange} options={[['1M', '1 ด.'], ['3M', '3 ด.'], ['1Y', '1 ปี'], ['ALL', 'หมด']].map(([x, l]) => ({ value: x, label: l }))} />}>
           <div className="flex items-baseline gap-3 mb-2">
             <Money value={summary.net} className="text-2xl font-bold" />
-            {view.length > 1 && <span className={`text-sm font-semibold num ${change >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{change >= 0 ? '▲' : '▼'} <Money value={Math.abs(change)} decimals={false} /> ใน {range === 'ALL' ? 'ทั้งหมด' : range}</span>}
+            {view.length > 1 && <span className={`text-sm font-semibold num ${change >= 0 ? 'text-emerald-600' : 'text-rose'}`}>{change >= 0 ? '▲' : '▼'} <Money value={Math.abs(change)} decimals={false} /> {{ '1M': 'ใน 1 เดือน', '3M': 'ใน 3 เดือน', '1Y': 'ใน 1 ปี', ALL: 'ทั้งหมด' }[range]}</span>}
           </div>
           <AreaChart data={view} />
           <div className="text-[11px] text-slate-400 mt-1">ระบบบันทึกมูลค่าจริงทุกวันที่เปิดแอป วันก่อนหน้านั้นประมาณจากรายการ (สินทรัพย์ลงทุนคิดตามต้นทุน)</div>
@@ -78,12 +74,10 @@ export default function Plan({ onAdd }) {
           </div>
           <MonthBars months={months} />
           <CategoryDiff cur={cur} prev={prev} catById={catById} />
-        </Card>
-
-        <Budgets />
-        <Goals onAdd={onAdd} />
-        <DebtPlanCard />
-        <Alerts />
+        </Card></>}
+        {tab === 'budget' && <Budgets />}
+        {tab === 'goal' && <><Goals onAdd={onAdd} /><Alerts /></>}
+        {tab === 'debt' && <DebtPlanCard />}
       </div>
     </div>
   )

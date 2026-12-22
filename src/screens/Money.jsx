@@ -12,8 +12,8 @@ export default function Money({ onEdit, onAdd, onTrade, go, opt }) {
   useEffect(() => { if (opt) setTab(opt) }, [opt])
   return (
     <div className="space-y-4">
-      <Segmented className="ui-subtabs sticky top-0 z-20" value={tab} onChange={setTab}
-        options={[{ value: 'wallets', label: 'กระเป๋า' }, { value: 'txns', label: 'รายการ' }, { value: 'plan', label: 'แผน' }, { value: 'subs', label: 'รายเดือน' }, { value: 'tax', label: 'ภาษี' }]} />
+      <Segmented className="ui-subtabs sticky top-0 z-20" value={tab} onChange={(v) => { setTab(v); window.scrollTo({ top: 0 }) }}
+        options={[{ value: 'wallets', label: 'กระเป๋า' }, { value: 'txns', label: 'รายการ' }, { value: 'plan', label: 'แผน' }, { value: 'subs', label: 'ประจำ' }, { value: 'tax', label: 'ภาษี' }]} />
       {tab === 'txns' && <Transactions onEdit={onEdit} onAdd={onAdd} onTrade={onTrade} go={go} />}
       {tab === 'tax' && <Tax onAdd={onAdd} />}
       {tab === 'wallets' && <Wallets onEdit={onEdit} go={go} />}

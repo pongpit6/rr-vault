@@ -36,7 +36,7 @@ export default function Wallets({ onEdit, go }) {
       <div className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-bold">กระเป๋า</h1>
         <div className="flex gap-2">
-          <Button variant="ghost" className="!py-2 text-sm md:hidden" onClick={() => go?.('subs')}>Subscription</Button>
+          <Button variant="ghost" className="!py-2 text-sm md:hidden" onClick={() => go?.('subs')}>รายจ่ายประจำ</Button>
           <Button variant="ghost" className="!py-2 text-sm" onClick={() => setEditAcc({})}><Plus size={16} /> เพิ่มกระเป๋า</Button>
         </div>
       </div>

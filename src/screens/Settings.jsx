@@ -1,4 +1,4 @@
-import { Emo } from '../components/px'
+import { Emo, Search } from '../components/px'
 import { previewSfx, sfx } from '../lib/sfx'
 import { AUTO_DARK_DEFAULT, useActiveTheme } from '../lib/theme'
 import { ACCENTS, DEFAULT_ACCENT, accentColors, applyAccent } from '../lib/accent'
@@ -12,6 +12,7 @@ import { LockSettings } from '../components/Lock'
 import EmailAuto from '../components/EmailAuto'
 import GameSettings from '../components/GameSettings'
 import FinanceSettings from '../components/FinanceSettings'
+import Fold from '../components/Fold'
 import { useStore, useProfile } from '../store'
 import { DEFAULT_SETTINGS, journeyOf } from '../lib/defaults'
 import { useVault } from '../lib/useVault'
@@ -31,7 +32,7 @@ function Row({ icon, color = '#38bdf8', title, sub, right, onClick }) {
   )
 }
 
-export default function Settings({ opt }) {
+export default function Settings() {
   const profile = useProfile()
   const put = useStore((s) => s.put)
   const session = useStore((s) => s.session)
@@ -53,6 +54,8 @@ export default function Settings({ opt }) {
   const [mailOpen, setMailOpen] = useState(false)
   const lock = useStore((s) => s.ui.lock)
   const fileRef = useRef(null)
+  const [find, setFind] = useState('')
+  const want = find.trim().toLowerCase(), hit = (words) => !want || words.toLowerCase().includes(want)
 
   const exportJson = () => {
     const data = Object.values(items).filter((i) => !i.deleted)
@@ -92,9 +95,9 @@ export default function Settings({ opt }) {
         <button onClick={() => setNameEdit(profile.name)} className="p-2 rounded-full hover:bg-slate-900/[.06]"><Pencil size={18} /></button>
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-5 items-start" data-testid="settings-grid">
-      <div className="space-y-3">
-      <div className="text-sm text-slate-500 px-1">การซิงก์ข้อมูล</div>
+      <div className="relative"><Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" /><input className="field !pl-10" placeholder="ค้นหาการตั้งค่า เช่น เงินเดือน สี PIN" value={find} onChange={(e) => setFind(e.target.value)} data-testid="settings-find" /></div>
+      <div className="grid lg:grid-cols-2 gap-3 items-start" data-testid="settings-grid">
+      {hit('ซิงก์ ข้อมูล เข้าสู่ระบบ ออกจากระบบ sync login') && <div className="lg:col-span-2">
       <section className="card divide-y divide-slate-100">
         {session ? (
           <>
@@ -109,43 +112,36 @@ export default function Settings({ opt }) {
         )}
       </section>
 
-      <div className="text-sm text-slate-500 px-1">เงินเดือนและเมือง</div>
-      <LifeCard />
-
-      <div className="text-sm text-slate-500 px-1">การเงิน · ระบบแบ่งเงิน</div>
-      <FinanceSettings />
-
-      <div className="text-sm text-slate-500 px-1">การใช้งาน</div>
+      </div>}
+      {hit('เงินเดือน วันเงินเดือนออก อากาศ จังหวัด เมือง') && <Fold id="pay" icon="briefcase" color="#10b981" title="เงินเดือนและเมือง" sub="วันเงินเดือนออก จำนวน อากาศจริงในเมือง" force={!!want}><LifeCard /></Fold>}
+      {hit('การแบ่งเงิน phase สำรองฉุกเฉิน dca กระสุน หนี้ดอกเบี้ยสูง ปลายทาง waterfall หมวดจำเป็น') && <Fold id="split" icon="scale" color="#0ea5e9" title="การแบ่งเงิน" sub="เป้าเงินสำรอง DCA และปลายทางของแต่ละส่วน" force={!!want}><FinanceSettings /></Fold>}
+      {hit('บันทึกรายการ สลิป k plus อีเมล หมวดหมู่ ตัวช่วยตั้งค่า') && <Fold id="record" icon="receipt" color="#f59e0b" title="การบันทึกรายการ" sub="สลิป อีเมล K PLUS หมวดหมู่" force={!!want}>
+      <section className="card divide-y divide-slate-100">
+        <Row icon="scan" color="#10b981" title="นำเข้าสลิป K PLUS" sub={`เตือนทุกวัน ${(useStore.getState().items.settings?.data?.slipSummaryTime ?? '20:00') || 'ปิดอยู่'} · วิธีใช้`} onClick={() => setSlipOpen(true)} />
+        <Row icon="receipt" color="#0ea5e9" title="บันทึกอัตโนมัติจากอีเมล K PLUS" sub={useStore.getState().items.settings?.data?.emailAuto?.off ? 'ปิดอยู่' : 'อ่านอีเมลแจ้งผลจากกสิกรแล้วบันทึกให้เอง'} onClick={() => setMailOpen(true)} />
+        <Row icon="tag" color="#fbbf24" title="หมวดหมู่รายรับ-รายจ่าย" sub="เพิ่ม แก้ไข หรือลบหมวดหมู่ และเลือกไอคอน" onClick={() => setCatsOpen(true)} />
+        <Row icon="sparkles" color="#14b8a6" title="ตั้งค่าเริ่มต้นใหม่ (ตัวช่วยทีละขั้น)" sub="เงินสด บัตร ผ่อนผ่านบัตร และการแบ่งเงิน" onClick={() => setUi({ onboardingOpen: true })} />
+      </section>
+      </Fold>}
+      {hit('ความปลอดภัย pin face id ล็อก ซ่อนตัวเลข ติดตั้งลงมือถือ') && <Fold id="safe" icon="shield" color="#10b981" title="ความปลอดภัยและเครื่อง" sub="ซ่อนตัวเลข ล็อกแอป ติดตั้งลงมือถือ" force={!!want}>
       <section className="card divide-y divide-slate-100">
         <Row icon="sparkles" color="#a78bfa" title="ซ่อนตัวเลข" sub="เหมาะกับการเปิดแอปในที่สาธารณะ"
           right={<div className={`w-11 h-6 rounded-full p-0.5 transition ${privacy ? 'bg-ac' : 'bg-slate-900/10'}`}><div className={`w-5 h-5 rounded-full bg-white transition ${privacy ? 'translate-x-5' : ''}`} /></div>}
           onClick={() => setUi({ privacy: !privacy })} />
-        <Row icon="scan" color="#10b981" title="นำเข้าสลิป K PLUS" sub={`เตือนทุกวัน ${(useStore.getState().items.settings?.data?.slipSummaryTime ?? '20:00') || 'ปิดอยู่'} · วิธีใช้`} onClick={() => setSlipOpen(true)} />
-        <Row icon="receipt" color="#0ea5e9" title="บันทึกอัตโนมัติจากอีเมล K PLUS" sub={useStore.getState().items.settings?.data?.emailAuto?.off ? 'ปิดอยู่' : 'อ่านอีเมลแจ้งผลจากกสิกรแล้วบันทึกให้เอง'} onClick={() => setMailOpen(true)} />
         <Row icon="shield" color="#10b981" title="ล็อกแอปด้วย PIN / Face ID" sub={lock?.enabled ? `เปิดอยู่${lock.bio ? ' · ใช้ไบโอเมตริกซ์ได้' : ''}` : 'ปิดอยู่ · แนะนำให้เปิดเพื่อความปลอดภัย'} onClick={() => setLockOpen(true)} />
-        <Row icon="sparkles" color="#14b8a6" title="ตั้งค่าเริ่มต้นใหม่ (ตัวช่วยทีละขั้น)" sub="เงินสด บัตร ผ่อนผ่านบัตร และการแบ่งเงิน" onClick={() => setUi({ onboardingOpen: true })} />
-        <Row icon="tag" color="#fbbf24" title="หมวดหมู่รายรับ-รายจ่าย" sub="เพิ่ม แก้ไข หรือลบหมวดหมู่ และเลือกไอคอน" onClick={() => setCatsOpen(true)} />
         <Row icon="phone" color="#10b981" title="ติดตั้งลงมือถือ" sub="Android และ iPhone" onClick={() => setInstallOpen(true)} />
       </section>
-
-      <div className="text-sm text-slate-500 px-1">สำรองข้อมูล</div>
+      </Fold>}
+      {hit('หน้าตาแอป ธีม สี กลางคืน พิกเซล ข้อคิด') && <Fold id="look" icon="sparkles" color="#a78bfa" title="หน้าตาแอป" sub="ธีม สี และการ์ดข้อคิด" force={!!want}><div className="space-y-3"><ThemePicker /><AccentPicker /><section className="card"><InsightsToggle /></section></div></Fold>}
+      {hit('เกม สูตร โกง ความเร็ว เสียง เพลง') && <Fold id="game" icon="target" color="#fb7185" title="เกม" sub="ความเร็ว เวลาในเกม สูตรทดลอง" force={!!want}><GameSettings /></Fold>}
+      {hit('สำรองข้อมูล ส่งออก นำเข้า json กู้คืน') && <Fold id="backup" icon="vault" color="#14b8a6" title="สำรองข้อมูล" sub="ส่งออกและกู้คืนจากไฟล์" force={!!want}>
       <section className="card divide-y divide-slate-100">
         <Row icon="cash" color="#38bdf8" title="ส่งออกข้อมูล (JSON)" sub="ดาวน์โหลดไฟล์สำรองทั้งหมด" right={<Download size={16} className="text-slate-500" />} onClick={exportJson} />
         <Row icon="receipt" color="#14b8a6" title="นำเข้าข้อมูล" sub="กู้คืนจากไฟล์สำรอง" right={<Upload size={16} className="text-slate-500" />} onClick={() => fileRef.current?.click()} />
       </section>
+      </Fold>}
+      </div>
       <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importJson} />
-      </div>
-
-      <div className="space-y-3">
-      <div className="text-sm text-slate-500 px-1">หน้าตาแอป</div>
-      <ThemePicker />
-      <AccentPicker />
-      <section className="card"><InsightsToggle /></section>
-
-      <div className="text-sm text-slate-500 px-1">เกม</div>
-      <GameSettings />
-      </div>
-      </div>
 
       <div className="text-center text-xs text-slate-400 pt-2 pb-6">LifeQuest · {journeyOf(profile.name)} · v3</div>
 
