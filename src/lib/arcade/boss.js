@@ -27,8 +27,8 @@ export function step(s, inp, dt) {
   if (inp.press.b && s.y === 0) { s.vy = JUMP; emit(s, 'jump') }
   if (s.vy || s.y) { s.y = Math.max(0, s.y + s.vy * dt); s.vy = s.y ? s.vy - G * dt : 0 }
   if (inp.press.c && s.rollCd <= 0) { s.roll = 0.34; s.rollCd = 0.75; if (inp.x) s.dir = Math.sign(inp.x); emit(s, 'roll') }
-  if (inp.press.d && s.parCd <= 0) { s.par = 0.24; s.parCd = 0.5; emit(s, 'guard', { x: s.x }) }
-  if ((inp.press.a || inp.hold.a) && s.atk <= 0 && s.roll <= 0) {
+  if (inp.press.d && s.parCd <= 0) { s.par = 0.24; s.parCd = 0.62; emit(s, 'guard', { x: s.x }) }
+  if ((inp.press.a || (inp.hold.a && Math.abs(s.bx - s.x) < 17)) && s.atk <= 0 && s.roll <= 0) { // held (or on a phone): he swings by himself whenever the boss is in reach
     s.chain = s.chainT > 0 ? (s.chain + 1) % 3 : 0; s.atk = [0.24, 0.24, 0.42][s.chain]; s.chainT = 0.7
     const hit = Math.abs(s.bx - s.x) < 17; if (hit) s.dir = Math.sign(s.bx - s.x) || 1
     emit(s, 'swing', { x: s.x, n: s.chain, hit }); if (hit) { dmg(s, [1, 1, 2][s.chain], 'cut'); crack(s, [2, 2, 5][s.chain]) }

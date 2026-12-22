@@ -17,7 +17,7 @@ function judge(s, k) {
 }
 export function step(s, inp, dt) {
   if (s.over) return
-  s.t += dt; s.heat = clamp(s.heat + (inp.hold.c ? 27 : -5.2) * dt, 0, 100); if (band(s) === 'hot') s.hotT += dt; if (inp.hold.c) { s.puff = (s.puff || 0) + dt; if (s.puff > 0.35) { s.puff = 0; emit(s, 'puff') } }
+  s.t += dt; s.heat = clamp(s.heat + (inp.hold.c ? 27 * inp.hold.c : -5.2) * dt, 0, 100); if (band(s) === 'hot') s.hotT += dt; if (inp.hold.c) { s.puff = (s.puff || 0) + dt; if (s.puff > 0.35) { s.puff = 0; emit(s, 'puff') } }
   if (band(s) === 'burn' && !s.warn) { s.warn = true; emit(s, 'burn') } if (band(s) !== 'burn') s.warn = false
   if (inp.press.a || inp.tap) judge(s, 'hit'); if (inp.press.b) judge(s, 'flip')
   for (const n of s.notes) if (!n.g && s.t > n.t + GOOD) { n.g = 'miss'; s.combo = 0; emit(s, 'late', { spot: n.spot }) }

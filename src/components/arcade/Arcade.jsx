@@ -1,7 +1,8 @@
 /**
- * The screen every arcade game plays in: 30-second lesson → 3-2-1 → play → grade. Rules come from lib/arcade/<game>.js,
- * looks from scenes.js. Keys, touch buttons and dragging all feed the same input. Skipping or leaving = onDone(null):
- * the activity goes on with today's plain result, so playing can only help. practice = unlimited, nothing is paid.
+ * The screen every arcade game plays in: a short card → (first time) a hands-on lesson → 3-2-1 → play → grade. Rules come from
+ * lib/arcade/<game>.js, looks from scenes.js, the thumb from hands.js. Fingers, mouse and keys all feed the same input.
+ * Skipping or leaving = onDone(null): the activity goes on with today's plain result, so playing can only help.
+ * practice = unlimited, nothing is paid. The lesson runs in a state of its own and never touches the real round.
  * Language lens on: twice a run a word pops up; the right meaning gives the game's boost (a real review of that word).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -9,7 +10,9 @@ import { createPortal } from 'react-dom'
 import { GAMES } from '../../lib/arcade'
 import { DT, gradeOf, NOINPUT, rng } from '../../lib/arcade/kit'
 import { SCENES, preload } from './scenes'
-import { makeFx, text } from './paint'
+import { HANDS } from './hands'
+import { makeGesture } from '../../lib/arcade/touch'
+import { makeFx, text, hand } from './paint'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
 import { useStore } from '../../store'
@@ -20,6 +23,10 @@ import { sfx } from '../../lib/sfx'
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 const saveVocab = (v) => useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
 const AT = [0.32, 0.68]
+const TAUGHT = 'arc:taught:'
+const taught = (g) => { try { return !!localStorage.getItem(TAUGHT + g) } catch { return false } }
+const setTaught = (g) => { try { localStorage.setItem(TAUGHT + g, '1') } catch { /* private window */ } }
+const mouse = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 const TONE = { S: '#fde047', A: '#86efac', B: '#7dd3fc', C: '#fdba74', D: '#cbd5e1' }
 
 /** three meanings to choose from, the right one placed by the seed */
@@ -30,11 +37,12 @@ function wordAt(pool, seen, seed) {
 }
 
 export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
-  const G = GAMES[game], S = SCENES[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
+  const G = GAMES[game], S = SCENES[game], HD = HANDS[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
   const [round, setRound] = useState(0), [phase, setPhase] = useState('intro'), [n, setN] = useState(3), [word, setWord] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced
   const { lens, pool } = useLens(), worded = !!(lens.lang && pool.length)
-  const cv = useRef(null), box = useRef(null), st = useRef(null), inp = useRef({ held: {}, press: {}, tap: null, drag: null }), ph = useRef(phase), done = useRef(false), used = useRef([])
+  const [step, setStep] = useState(0), [praise, setPraise] = useState(false)
+  const cv = useRef(null), box = useRef(null), st = useRef(null), inp = useRef({ held: {}, press: {}, inject: null }), gest = useRef(makeGesture()), mem = useRef({}), les = useRef(null), ph = useRef(phase), done = useRef(false), used = useRef([])
   ph.current = phase
   const endRef = useRef(onEnd); endRef.current = onEnd
   const fx = useMemo(() => makeFx(calm), [calm]), key = `${seed}:${practice ? `p${round}` : 0}`
@@ -58,37 +66,59 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       raf = requestAnimationFrame(frame)
       const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), W = Math.max(1, r.width), H = Math.max(1, r.height)
       if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d) }
-      const v = { W, H, keys: window.matchMedia?.('(hover: hover)').matches }, s = st.current.s, I = inp.current, auto = window.__arcAuto
+      const v = { W, H, keys: mouse() }, L = ph.current === 'teach' ? les.current : null, s = L ? L.s : st.current.s, I = inp.current, auto = window.__arcAuto
       let dt = Math.min(0.05, (now - last) / 1000); last = now
-      if (ph.current === 'play') {
-        if (fx.stop > 0) { fx.stop -= dt } else acc += dt * (auto?.speed || 1)
+      if (ph.current === 'play' || L) {
+        if (fx.stop > 0) { fx.stop -= dt } else acc += dt * (L ? 0.72 : auto?.speed || 1)
         let k = 0
         while (acc >= DT && k++ < 90) {
           acc -= DT; const h = I.held, dir = (a, b) => (h[b] ? 1 : 0) - (h[a] ? 1 : 0)
-          const input = auto ? { ...NOINPUT, ...G.bot(s, auto.skill ?? 1, st.current.rnd || (st.current.rnd = rng('auto'))) } : { x: dir('left', 'right'), y: dir('up', 'down'), hold: S.auto ? { ...h, a: 1 } : h, press: I.press, tap: I.tap, drag: I.drag, ar: H / W }
-          G.step(s, input, DT); I.press = {}; I.tap = null
+          let input
+          if (auto && !L) input = { ...NOINPUT, ...G.bot(s, auto.skill ?? 1, st.current.rnd || (st.current.rnd = rng('auto'))) }
+          else {
+            const T = gest.current.read(now); if (T.tap) mem.current.hand = true; else if (Object.keys(I.press).length) mem.current.hand = false
+            const m = HD.touch(T, s, v, mem.current), press = { ...m.press, ...I.press }, hold = { ...(S.auto ? { a: 1 } : {}), ...m.hold, ...h }
+            if (!mem.current.hand && !S.auto) { delete hold.a; if (h.a) hold.a = 1 }
+            input = { ...NOINPUT, ...m, press, hold, x: dir('left', 'right') || m.x || 0, y: dir('up', 'down') || m.y || 0, tap: I.inject || m.tap || null, auto: (m.auto && (S.auto || mem.current.hand)) || false }
+          }
+          G.step(s, input, DT); I.press = {}; I.inject = null
+          if (L && !L.wait && HD.teach[L.i]) { const Q = HD.teach[L.i]; Q.tick?.(s); if (Q.ok && s.ev.some((e) => Q.ok(e, s))) L.hit = true; if (Q.done?.(s)) L.hit = true }
           for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0
+          if (L) { lesson(L, s, DT); if (!les.current || L.fresh) { L.fresh = false; break } continue }
           if (s.over) break
-          if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * AT[st.current.asks]) { const q = wordAt(pool, used.current, `${key}:${st.current.asks}`); st.current.asks++; if (q) { used.current.push(q.id); I.held = {}; setWord(q); setPhase('word'); sfx('magic'); break } }
+          if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * AT[st.current.asks]) { const q = wordAt(pool, used.current, `${key}:${st.current.asks}`); st.current.asks++; if (q) { used.current.push(q.id); I.held = {}; gest.current.cancel(); setWord(q); setPhase('word'); sfx('magic'); break } }
         }
-        if (s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.1)) finish() } else ending = 0
+        if (!L && s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.1)) finish() } else ending = 0
       }
       fx.update(dt); S.tick?.(fx, dt)
       g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.save()
       if (fx.shake > 0) g.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake)
-      S.draw(g, s, v, fx, look); fx.draw(g); g.restore()
+      S.draw(g, s, v, fx, look); fx.draw(g)
+      if (L && !L.wait && ph.current === 'teach' && HD.teach[L.i]) { const Q = HD.teach[L.i], at = Q.at?.(s, v), live = !Q.hint || Q.hint(s); if (at && Q.g && live) hand(g, at[0] * W, at[1] * H, Q.g, now / 1000); if (window.__arcDebug) window.__arcHand = at && live ? { x: at[0] * W, y: at[1] * H, g: Q.g, i: L.i } : null }
+      g.restore()
       if (fx.flash > 0) { g.globalAlpha = fx.flash; g.fillStyle = fx.fc; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
-      if (ph.current !== 'intro') { const top = g.createLinearGradient(0, 0, 0, W > 860 ? 145 : 100); top.addColorStop(0, 'rgba(8,12,28,.72)'); top.addColorStop(1, 'rgba(8,12,28,0)'); g.fillStyle = top; g.fillRect(0, 0, W, W > 860 ? 145 : 100); const hk = W > 860 ? 1.45 : 1; g.save(); g.scale(hk, hk); const hv = { ...v, W: W / hk, H: H / hk }; S.hud(g, s, hv, look); text(g, `${Math.round(s.score)}`, hv.W / 2, 20, 22, '#fde047'); const left = Math.max(0, Math.ceil(s.dur - s.t)); text(g, `${left}`, 14, 20, 18, left < 10 ? '#fca5a5' : '#fff', { align: 'left' }); g.restore() }
+      if (ph.current !== 'intro' && !L) { const top = g.createLinearGradient(0, 0, 0, W > 860 ? 145 : 100); top.addColorStop(0, 'rgba(8,12,28,.72)'); top.addColorStop(1, 'rgba(8,12,28,0)'); g.fillStyle = top; g.fillRect(0, 0, W, W > 860 ? 145 : 100); const hk = W > 860 ? 1.45 : 1; g.save(); g.scale(hk, hk); const hv = { ...v, W: W / hk, H: H / hk }; g.save(); if (hk === 1) g.translate(0, 14); S.hud(g, s, hv, look); g.restore(); text(g, `${Math.round(s.score)}`, hv.W / 2, 20, 22, '#fde047'); const left = Math.max(0, Math.ceil(s.dur - s.t)); text(g, `${left}`, 14, 20, 18, left < 10 ? '#fca5a5' : '#fff', { align: 'left' }); g.restore() }
       // buttons: cooldown sweep and charge without a React render
       for (const b of S.btn) { const el = box.current?.querySelector(`[data-k="${b.k}"]`); if (!el) continue; const cd = b.cd?.(s), p = cd ? cd[0] / cd[1] : 0; el.style.setProperty('--cd', p.toFixed(3)); el.dataset.off = p > 0.02 || (b.n && !b.n(s)) || (b.fill && b.fill(s) < 1) ? 1 : 0; if (b.fill) el.style.setProperty('--fill', b.fill(s).toFixed(3)); if (b.show) el.style.visibility = b.show(s) ? 'visible' : 'hidden'; if (b.n) el.querySelector('i').textContent = b.n(s) }
     }
     raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf)
   }, [G, S, fx, key, worded, pool, finish]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- the lesson: each step is done once in a slowed-down round of its own ----
+  function lesson(L, s, dt) {
+    const Q = HD.teach[L.i]; if (!Q) return; L.t += dt
+    if (L.wait) { L.wait -= dt; if (L.wait <= 0) { L.wait = 0; L.i++; L.t = 0; L.hit = false; setPraise(false); if (L.i >= HD.teach.length) { endLesson(); return } HD.teach[L.i].set?.(s); setStep(L.i) } return }
+    if (L.hit) { L.wait = 0.85; setPraise(true); sfx('perfect'); return }
+    if (s.over || Q.again?.(s)) { L.s = G.init('lesson', { ...opt, hard: 0 }); Q.set?.(L.s); L.fresh = true }
+    if (s.hearts != null) s.hearts = Math.max(3, s.hearts); if (s.me?.hp) { s.me.hp = s.me.max; s.foe.hp = Math.max(30, s.foe.hp) } if (s.oil) s.oil = Math.max(40, s.oil); if (s.lines) s.lines = 3
+  }
+  const endLesson = () => { setTaught(game); les.current = null; begin(true) }
+  const teach = () => { const s = G.init('lesson', { ...opt, hard: 0 }); mem.current = {}; gest.current.cancel(); inp.current = { held: {}, press: {}, inject: null }; HD.teach[0].set?.(s); les.current = { s, i: 0, t: 0, wait: 0, hit: false }; setStep(0); setPraise(false); fx.l.length = 0; sfx('open'); setPhase('teach') }
+
   useEffect(() => { if (phase !== 'count') return; if (n <= 0) { setPhase('play'); return } sfx('tap'); const t = setTimeout(() => setN(n - 1), window.__arcAuto ? 30 : 620); return () => clearTimeout(t) }, [phase, n])
-  const begin = () => { inp.current = { held: {}, press: {}, tap: null, drag: null }; sfx('open'); setN(3); setPhase('count') }
-  const again = () => { done.current = false; setRes(null); fx.l.length = 0; setRound((x) => x + 1); begin() }
-  const resume = () => { setN(2); setPhase('count') }
+  const begin = (known) => { if (known !== true && !window.__arcAuto && !taught(game)) { teach(); return } inp.current = { held: {}, press: {}, inject: null }; gest.current.cancel(); mem.current = { hand: mem.current.hand }; fx.l.length = 0; sfx('open'); setN(3); setPhase('count') }
+  const again = () => { done.current = false; setRes(null); fx.l.length = 0; setRound((x) => x + 1); begin(true) }
+  const resume = () => { gest.current.cancel(); setN(2); setPhase('count') }
   const answer = (a) => { if (!word || word.pick) return; const ok = a === word.ans; saveVocab(lensGrade(vocabNow(), word, ok)); setWord({ ...word, pick: a }); sfx(ok ? 'perfect' : 'error'); if (ok) { G.boost(st.current.s); fx.light('#fde047', 0.5) } setTimeout(() => { setWord(null); resume() }, ok ? 650 : 1500) }
 
   // keyboard
@@ -98,43 +128,53 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
     const down = (e) => {
       const p = ph.current
       e.stopPropagation() // the board under the game hears nothing
-      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); if (p === 'play') { inp.current.held = {}; setPhase('pause') } else if (p === 'pause') act.current.resume(); return }
+      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); if (p === 'teach') { les.current = null; act.current.begin(true) } else if (p === 'play') { inp.current.held = {}; setPhase('pause') } else if (p === 'pause') act.current.resume(); return }
       if (p === 'intro' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); act.current.begin(); return }
       if (p === 'word') { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code.replace('Numpad', 'Digit')); if (i >= 0) { e.preventDefault(); e.stopPropagation(); box.current?.querySelectorAll('[data-word]')[i]?.click() } return }
-      if (p !== 'play') return
+      if (p !== 'play' && p !== 'teach') return
       const dg = /^(Digit|Numpad)([1-9])$/.exec(e.code), k = MAP[e.code]
       if (S.digits && dg && +dg[2] <= S.digits) inp.current.press[`n${dg[2] - 1}`] = 1
       else if (k) { if (!e.repeat) inp.current.press[k] = 1; inp.current.held[k] = 1 } else return
       e.preventDefault(); e.stopPropagation()
     }
     const up = (e) => { const k = MAP[e.code]; if (k) delete inp.current.held[k] }
-    const blur = () => { inp.current.held = {}; if (ph.current === 'play' && !window.__arcAuto) setPhase('pause') }
+    const blur = () => { inp.current.held = {}; gest.current.cancel(); if (ph.current === 'play' && !window.__arcAuto) setPhase('pause') }
     window.addEventListener('keydown', down, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', blur); document.addEventListener('visibilitychange', blur)
     return () => { window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', up, true); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', blur) }
   }, [S])
-  const pt = (e) => { const r = cv.current.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height } }
-  const hold = (k) => ({
-    onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); if (ph.current !== 'play') return; inp.current.press[k] = 1; inp.current.held[k] = 1; e.currentTarget.dataset.on = 1 },
-    onPointerUp: (e) => { delete inp.current.held[k]; delete e.currentTarget.dataset.on }, onPointerCancel: (e) => { delete inp.current.held[k]; delete e.currentTarget.dataset.on }, onContextMenu: (e) => e.preventDefault(),
+  const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.height / r.width] }
+  const live = () => ph.current === 'play' || ph.current === 'teach', only = useRef(null) // the first finger plays; a second one is ignored
+  const pad = {
+    onPointerDown: (e) => { e.preventDefault(); if (!live() || only.current != null) return; only.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); const [x, y, ar] = pt(e); gest.current.down(x, y, performance.now(), ar) },
+    onPointerMove: (e) => { if (e.pointerId === only.current) { const [x, y] = pt(e); gest.current.move(x, y, performance.now()) } },
+    onPointerUp: (e) => { if (e.pointerId === only.current) { only.current = null; gest.current.up(performance.now()) } }, onPointerCancel: (e) => { if (e.pointerId === only.current) { only.current = null; gest.current.cancel() } }, onContextMenu: (e) => e.preventDefault(),
+  }
+  // a card: tap it, or drag it onto the field and let go where it should land
+  const [ghost, setGhost] = useState(null)
+  const card = (b) => ({
+    onPointerDown: (e) => { e.preventDefault(); if (!live()) return; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.on = 1; if (HD.dragCards) setGhost({ k: b.k, e: b.e, x: e.clientX, y: e.clientY, from: e.clientY }); else inp.current.press[b.k] = 1 },
+    onPointerMove: (e) => { if (ghost?.k === b.k) setGhost({ ...ghost, x: e.clientX, y: e.clientY }) },
+    onPointerUp: (e) => { delete e.currentTarget.dataset.on; if (!HD.dragCards || ghost?.k !== b.k) return; const [x, y] = pt(e); setGhost(null); if (!live()) return; if (y >= 0 && y <= 1 && ghost.from - e.clientY > 40) { inp.current.inject = { x, y } } inp.current.press[b.k] = 1; mem.current.hand = true },
+    onPointerCancel: (e) => { delete e.currentTarget.dataset.on; setGhost(null) }, onContextMenu: (e) => e.preventDefault(),
   })
-  const PAD = { lr: [['left', '◀'], ['right', '▶']], ud: [['up', '▲'], ['down', '▼']], x4: [['up', '▲'], ['left', '◀'], ['right', '▶'], ['down', '▼']] }[S.pad]
-  const KEYTXT = { Space: 'Space' }, kname = (k) => KEYTXT[k] || k.replace('Key', '')
+  const cards = (HD.cards || []).map((k) => S.btn.find((b) => b.k === k)), keysOnly = S.btn.filter((b) => !cards.includes(b))
+  const KEYTXT = { Space: 'Space', ArrowUp: '↑', ArrowDown: '↓' }, kname = (k) => KEYTXT[k] || k.replace('Key', '')
   return createPortal(
-    <div ref={box} className="arc" data-testid="arcade" data-game={game} data-phase={phase} data-pad={S.pad || 'none'}>
+    <div ref={box} className="arc" data-testid="arcade" data-game={game} data-phase={phase} data-cards={cards.length > 1 ? 'row' : cards.length ? 'one' : 'none'}>
       <div className="arc-view">
         <canvas ref={cv} className="arc-canvas" data-testid="arc-canvas"
-          onPointerDown={(e) => { e.preventDefault(); if (phase !== 'play') return; e.currentTarget.setPointerCapture?.(e.pointerId); inp.current.tap = pt(e); inp.current.drag = pt(e) }}
-          onPointerMove={(e) => { if (inp.current.drag) inp.current.drag = pt(e) }} onPointerUp={() => { inp.current.drag = null }} onPointerCancel={() => { inp.current.drag = null }} />
-        {phase !== 'intro' && phase !== 'end' && <button type="button" className="arc-pause" onClick={() => { if (phase === 'play') { inp.current.held = {}; setPhase('pause') } }} aria-label="พัก" data-testid="arc-pause">❚❚</button>}
+          {...pad} />
+        {phase !== 'intro' && phase !== 'end' && phase !== 'teach' && <button type="button" className="arc-pause" onClick={() => { if (phase === 'play') { inp.current.held = {}; setPhase('pause') } }} aria-label="พัก" data-testid="arc-pause">❚❚</button>}
         {phase === 'count' && <div className="arc-count" key={n}>{n || 'ลุย!'}</div>}
         {phase === 'intro' && <div className="arc-card" data-testid="arc-intro">
           <h3>{S.th}{practice && <em>ฝึกซ้อม</em>}</h3>
-          <ol>{S.how.map((h) => <li key={h}>{h}</li>)}</ol>
-          <p className="arc-keys">{S.pad && <span><kbd>{{ lr: '← →', ud: '↑ ↓', x4: '← ↑ ↓ →' }[S.pad]}</kbd> เดิน</span>}{S.digits && <span><kbd>1–{S.digits}</kbd> หยิบของ</span>}{S.btn.map((b) => <span key={b.k}><kbd>{kname(b.key)}</kbd> {b.th}</span>)}</p>
-          {S.tap && <p className="arc-tap">{S.tap}</p>}
+          <ul className="arc-moves">{HD.teach.map((q) => <li key={q.t}><i className={`arc-g arc-g-${q.g || 'eye'}`} aria-hidden /><span>{q.t}{q.k && <kbd>{q.k}</kbd>}</span></li>)}</ul>
+          <details className="arc-tips"><summary>เคล็ดลับ</summary>{S.how.map((h) => <p key={h}>{h}</p>)}</details>
           <p className="arc-gain">{practice ? 'เล่นได้ไม่จำกัด ไม่มีรางวัล ไม่ใช้สิทธิ์' : gain || 'เล่นเก่งได้โบนัส · ข้ามได้ผลปกติ'}{record?.best ? ` · สถิติ ${record.best}${record.grade ? ` (${record.grade})` : ''}` : ''}</p>
-          <div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-skip">{practice ? 'ปิด' : skipText}</button><button type="button" className="px-btn ready" onClick={begin} data-testid="arc-start">เริ่มเล่น</button></div>
+          <div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-skip">{practice ? 'ปิด' : skipText}</button><button type="button" className="px-btn ready" onClick={() => begin()} data-testid="arc-start">{taught(game) ? 'เริ่มเล่น' : 'เริ่ม (สอนก่อนเล่น)'}</button></div>
+          {taught(game) && <button type="button" className="arc-relearn" onClick={teach} data-testid="arc-relearn">ลองวิธีเล่นอีกครั้ง</button>}
         </div>}
+        {phase === 'teach' && <div className="arc-teach" data-testid="arc-teach" data-step={step} data-ok={praise ? 1 : 0}><div className="arc-dots">{HD.teach.map((q, i) => <i key={q.t} data-on={i < step || (i === step && praise) ? 1 : 0} data-now={i === step ? 1 : 0} />)}</div><b key={`${step}${praise}`}>{praise ? 'เยี่ยม!' : HD.teach[step]?.t}</b>{!praise && HD.teach[step]?.k && <kbd>{HD.teach[step].k}</kbd>}<button type="button" onClick={() => { les.current = null; setTaught(game); begin(true) }} data-testid="arc-teach-skip">ข้ามการสอน</button></div>}
         {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>พักอยู่</h3><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">เล่นต่อ</button></div></div>}
         {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.lang}>{word.show}</b>
           <div className="arc-opts">{word.opts.map((o, i) => <button key={o} type="button" data-word data-ok={o === word.ans ? 1 : 0} className={`px-btn ${word.pick ? (o === word.ans ? 'good' : o === word.pick ? 'bad' : '') : ''}`} onClick={() => answer(o)}><kbd>{i + 1}</kbd>{o}</button>)}</div></div>}
@@ -144,9 +184,8 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
           <div className="arc-row">{practice ? <><button type="button" className="px-btn" onClick={() => onDone(res)} data-testid="arc-done">ปิด</button><button type="button" className="px-btn ready" onClick={again} data-testid="arc-again">เล่นอีก</button></> : <button type="button" className="px-btn ready" onClick={() => onDone(res)} data-testid="arc-done">รับผล</button>}</div>
         </div>}
       </div>
-      <div className="arc-ctl" data-live={phase === 'play' ? 1 : 0}>
-        {PAD ? <div className={`arc-pad arc-pad-${S.pad}`}>{PAD.map(([k, t]) => <button key={k} type="button" data-dir={k} aria-label={k} {...hold(k)}>{t}</button>)}</div> : <span />}
-        <div className="arc-btns">{S.btn.map((b) => <button key={b.k} type="button" data-k={b.k} data-big={b.big ? 1 : 0} data-pc={b.pc ? 1 : 0} data-testid={`arc-b-${b.k}`} {...hold(b.k)}><Emo e={b.e} size={b.big ? 32 : 24} /><span>{b.th}</span><kbd>{kname(b.key)}</kbd>{b.n && <i />}</button>)}</div>
-      </div>
+      {cards.length > 0 && <div className="arc-cards" data-live={phase === 'play' || phase === 'teach' ? 1 : 0} data-hint={phase === 'teach' && HD.teach[step]?.g === 'card' ? 1 : 0}>{cards.map((b) => <button key={b.k} type="button" data-k={b.k} data-testid={`arc-b-${b.k}`} {...card(b)}><Emo e={b.e} size={cards.length > 1 ? 34 : 38} /><span>{b.th}</span><kbd>{kname(b.key)}</kbd>{b.n && <i />}</button>)}</div>}
+      {ghost && <span className="arc-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden><Emo e={ghost.e} size={44} /></span>}
+      {keysOnly.length > 0 && phase !== 'intro' && <div className="arc-legend" aria-hidden>{S.pad && <span><kbd>{{ lr: '← →', ud: '↑ ↓', x4: '← ↑ ↓ →' }[S.pad]}</kbd> {game === 'angler' ? 'เล็ง' : 'เดิน'}</span>}{keysOnly.map((b) => <span key={b.k}><kbd>{kname(b.key)}</kbd> {b.th}</span>)}</div>}
     </div>, document.body)
 }

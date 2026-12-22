@@ -21,7 +21,7 @@ export function step(s, inp, dt) {
   if (inp.press.up || inp.press.left) { if (s.lane > 0) { s.lane--; emit(s, 'step') } } if (inp.press.down || inp.press.right) { if (s.lane < 2) { s.lane++; emit(s, 'step') } }
   if (inp.tap) { const l = clamp(Math.floor(((inp.tap.y - 0.4) / 0.55) * 3), 0, 2); if (inp.tap.y > 0.4 && l !== s.lane) { s.lane = l; emit(s, 'step') } else if (s.y === 0) { s.vy = 21; emit(s, 'jump') } }
   s.laneX += (s.lane - s.laneX) * Math.min(1, dt * 14)
-  if (inp.press.a && s.y === 0) { s.vy = 21; emit(s, 'jump') } if (inp.press.b && s.y === 0) { s.slide = 0.65; emit(s, 'roll') }
+  if (inp.press.a && s.y === 0) { s.vy = 21; emit(s, 'jump') } if (inp.press.b && s.y === 0) { s.slide = 0.65; emit(s, 'roll') } if (inp.hold.b && s.y === 0) s.slide = Math.max(s.slide, 0.12)
   if (s.vy || s.y) { s.y = Math.max(0, s.y + s.vy * dt); s.vy = s.y ? s.vy - 56 * dt : 0 }
   for (const t of s.things) {
     if (t.done || t.z > s.z + 2) continue

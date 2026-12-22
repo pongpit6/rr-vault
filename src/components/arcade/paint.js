@@ -35,6 +35,18 @@ export const icon = (g, e, x, y, s) => { const k = emoKey(e); if (!k || !drawPxI
 export function text(g, str, x, y, size, color = '#fff', { align = 'center', outline = true, alpha = 1 } = {}) { g.save(); g.globalAlpha *= alpha; g.font = `900 ${size}px Sarabun, "Noto Sans Thai", system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; if (outline) { g.lineWidth = Math.max(2, size * 0.2); g.lineJoin = 'round'; g.strokeStyle = '#0b1220'; g.strokeText(str, x, y) } g.fillStyle = color; g.fillText(str, x, y); g.restore() }
 export function bar(g, x, y, w, h, p, color, { back = '#0f172acc', label = null, seg = 0 } = {}) { g.fillStyle = '#0b1220'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = back; g.fillRect(x, y, w, h); g.fillStyle = color; g.fillRect(x, y, Math.max(0, Math.min(1, p)) * w, h); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x, y, Math.max(0, Math.min(1, p)) * w, Math.max(1, h * 0.3)); if (seg) { g.fillStyle = '#0b1220'; for (let i = 1; i < seg; i++) g.fillRect(x + (w * i) / seg - 1, y, 2, h) } if (label) text(g, label, x + w / 2, y + h / 2 + 0.5, Math.max(10, h * 0.85)) }
 
+/** a pointing hand that shows the move of a lesson: tap, hold, drag, up, side */
+export function hand(g, x, y, k, t) {
+  const c = (t * 0.8) % 1, e = c < 0.5 ? 2 * c * c : 1 - (-2 * c + 2) ** 2 / 2; let dx = 0, dy = 0, press = 0
+  if (k === 'tap') press = c < 0.35 ? c / 0.35 : c < 0.55 ? 1 : 0; if (k === 'hold') press = Math.min(1, c * 4); if (k === 'drag') { dx = Math.sin(t * 2.4) * 80; press = 1 } if (k === 'up') { dy = 30 - e * 100; press = 1 } if (k === 'side') { dx = (Math.floor(t * 0.8) % 2 ? 1 : -1) * (e * 110 - 40); press = 1 }
+  g.save(); g.translate(x, y)
+  if (k === 'hold' || k === 'tap') { g.strokeStyle = `rgba(253,224,71,${1 - (k === 'hold' ? 0 : c)})`; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 30 + (k === 'hold' ? 0 : c * 34), -1.57, -1.57 + (k === 'hold' ? c * 6.28 : 6.28)); g.stroke() }
+  if (k === 'up' || k === 'side') { g.strokeStyle = 'rgba(253,224,71,.75)'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, k === 'up' ? 30 : 0); g.lineTo(dx, dy); g.stroke() }
+  if (k === 'drag') { g.strokeStyle = 'rgba(253,224,71,.5)'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(-80, 0); g.lineTo(80, 0); g.stroke() }
+  g.translate(dx, dy); const z = press ? 0.9 : 1.06; g.scale(z, z); g.fillStyle = '#fff'; g.strokeStyle = '#0b1220'; g.lineWidth = 4; g.lineJoin = 'round'
+  g.beginPath(); g.moveTo(-9, 4); g.arc(0, 0, 10, Math.PI, 0); g.lineTo(10, 24); g.lineTo(28, 28); g.quadraticCurveTo(36, 31, 34, 42); g.lineTo(28, 64); g.lineTo(-4, 64); g.lineTo(-20, 42); g.quadraticCurveTo(-22, 33, -10, 37); g.closePath(); g.fill(); g.stroke(); g.restore()
+}
+
 /** particles, floating numbers, screen shake and hit-stop */
 export function makeFx(calm = false) {
   const F = { l: [], shake: 0, stop: 0, flash: 0, fc: '#fff', calm }, R = Math.random

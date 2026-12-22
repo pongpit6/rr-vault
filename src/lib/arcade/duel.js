@@ -34,7 +34,7 @@ function body(s, a, b, c, dt, mult) {
     const g = !!c.guard && a.st > 4; if (g && !a.guard) a.gT = 0; a.guard = g; if (g) a.gT += dt
     if (!g) a.x = clamp(a.x + (c.x || 0) * 34 * dt, 4, 96)
     if (c.dash && a.st >= 18) { a.st -= 18; a.dash = 0.2; a.inv = 0.26; a.dashDir = c.x || -a.dir; emit(s, 'dash', { me: a === s.me }) }
-    else if (c.ult) start(s, a, 'ult'); else if (c.heavy) start(s, a, 'heavy'); else if (c.light) start(s, a, 'light')
+    else if (c.ult) start(s, a, 'ult'); else if (c.heavy) { if (start(s, a, 'heavy')) a.buf = null } else if (c.light) { if (start(s, a, 'light')) a.buf = null }
   } else a.guard = false
   if (!a.move) a.dir = Math.sign(b.x - a.x) || a.dir
 }
@@ -59,7 +59,11 @@ export function step(s, inp, dt) {
   if (s.over) return
   s.t += dt
   if (s.hold > 0) { s.hold -= dt; if (s.hold <= 0) { s.over = true; emit(s, 'end') } return }
-  body(s, s.me, s.foe, { x: inp.x, guard: inp.hold.c, light: inp.press.a, heavy: inp.press.b, dash: inp.press.d, ult: inp.press.e }, dt, s.atk)
+  // a blow asked for a moment too early (or just out of reach) is kept for a third of a second, and he steps in to land it
+  const me = s.me, gap = Math.abs(me.x - s.foe.x); if (inp.press.a || inp.press.b) me.buf = { k: inp.press.b ? 'heavy' : 'light', t: 0.36 }; if (me.buf && (me.buf.t -= dt) <= 0) me.buf = null
+  const want = inp.press.d || inp.hold.c ? null : me.buf, near = !want || gap < MOVES[want.k].r - 1; let x = inp.x
+  s.back = inp.press.d ? 0.7 : Math.max(0, (s.back || 0) - dt); if (!x && want && !near) x = me.dir; else if (!x && inp.auto && !s.back && !inp.hold.c && gap > 22) x = me.dir * 0.75
+  body(s, me, s.foe, { x, guard: inp.hold.c, light: want?.k === 'light' && near, heavy: want?.k === 'heavy' && near, dash: inp.press.d, ult: inp.press.e }, dt, s.atk)
   body(s, s.foe, s.me, think(s, dt), dt, s.L.dmg)
   if (Math.abs(s.me.x - s.foe.x) < 13) { const m = (s.me.x + s.foe.x) / 2, d = s.me.x < s.foe.x ? 1 : -1; s.me.x = clamp(m - 6.5 * d, 4, 96); s.foe.x = clamp(m + 6.5 * d, 4, 96) }
   if (s.me.hp <= 0 || s.foe.hp <= 0 || s.t >= s.dur) { s.hold = 1.1; emit(s, 'ko', { win: s.foe.hp <= 0 && s.me.hp > 0 }) }
