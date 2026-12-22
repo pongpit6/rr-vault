@@ -5,7 +5,7 @@ import { loadChart } from '../lib/market'
 import { EXCHANGE_WEEKLY, INFLATION, INFLATION_CAP, monthsSince, xauPrice } from '../lib/town'
 import { PxIcon, Repeat, Emo } from './px'
 import { useXHover, ChartTip } from './Charts'
-import { GuideBtn } from './GameGuide'
+import { GuideBtn } from './guideStore'
 import { Help } from './IconChips'
 
 const rateOf = (xau) => Math.max(300, Math.min(900, Math.round(xau / 8)))

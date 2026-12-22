@@ -2,7 +2,7 @@ import DebtDue from '../components/DebtDue'
 import DcaCard from '../components/DcaCard'
 import { Emo } from '../components/px'
 import { HomeInsightCard } from '../components/Insights'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Settings as Cog, Eye, EyeOff, ChevronRight, ChevronDown, Landmark, Cloud, CloudOff, RefreshCw, Plus, ScanLine, Check } from '../components/px'
 import { Avatar, Money, IconBadge, Empty, Button } from '../components/ui'
 import TxnRow from '../components/TxnRow'
@@ -10,7 +10,8 @@ import { SubLogo, AssetLogo } from '../components/Logos'
 import { useRpg } from '../lib/rpg'
 import { GameSummaryStrip } from '../components/GameSummary'
 
-import { TownHomeCard } from '../components/TownTab'
+import { lazyPage } from '../lib/lazyPage'
+import { useMq } from '../lib/useMq'
 import { HabitsToday } from '../components/HabitKit'
 import { useSubs } from './Subscriptions'
 import { upcoming } from '../lib/subs'
@@ -24,6 +25,8 @@ import AdjustReason from '../components/AdjustReason'
 import { adjustTxn } from '../lib/ledger'
 import { greeting, money, todayISO, monthKey, round2, shortDate, pmoney } from '../lib/format'
 import { bkNow } from '../lib/bkkDate'
+
+const TownHomeCard = lazyPage(() => import('../components/TownHome').then((m) => ({ default: m.TownHomeCard })))
 
 function useCountUp(target, ms = 900) {
   const [v, setV] = useState(0)
@@ -85,6 +88,7 @@ export default function Home({ onAdd, onEdit, go }) {
   const items = useStore((s) => s.items)
   const rpg = useRpg()
   const net = useCountUp(summary.net)
+  const wide = useMq('(min-width: 1024px)')
   const uncat = useMemo(() => txns.filter((t) => t.category === 'cat-uncat'), [txns])
   const bank = useMemo(() => bankCheck(accounts, txns, settings), [accounts, txns, settings])
   const budgets = useMemo(() => budgetStatus(selectList(items, 'budget'), txns), [items, txns])
@@ -158,6 +162,13 @@ export default function Home({ onAdd, onEdit, go }) {
   }
   if (summary.target > 0 && summary.gap > 0) todos.push({ key: 'gap', icon: <IconBadge name="shield" color="#a78bfa" size={36} icon={17} />, title: 'เงินใช้ได้ไม่พอกันจ่ายหนี้', sub: `ระบบกันเงินทั้งหมดที่มีให้หนี้แล้ว ยังขาดอีก ${pmoney(summary.gap, { decimals: false })} · เงินเข้าครั้งหน้าจะเติมส่วนนี้ก่อน`, onClick: () => go('money', 'plan') })
 
+  const todoCard = todos.length > 0 && (
+    <section className="card p-2" data-testid="home-todos">
+      <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
+      {todos.map((t) => <Fragment key={t.key}><Todo {...t} />{t.key === 'bank' && bankPanel}</Fragment>)}
+    </section>
+  )
+
   return (
     <div className="space-y-4">
       <header className="flex items-center gap-3 pt-2">
@@ -210,6 +221,9 @@ export default function Home({ onAdd, onEdit, go }) {
             </div>
           </section>
 
+          {/* phone: what needs you today comes straight after the balance (it used to sit two screens down) */}
+          {!wide && todoCard}
+
           {/* the main action: import today's K PLUS slips */}
           <button onClick={() => setUi({ slipOpen: true })} data-testid="import-slips"
             className="w-full card px-4 py-3 flex items-center gap-3 text-left active:scale-[.99] transition">
@@ -227,16 +241,11 @@ export default function Home({ onAdd, onEdit, go }) {
           <FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} />
           <DebtDue bosses={rpg.bosses} onAdd={onAdd} compact />
           <DcaCard onTrade={onEdit} />
-          <TownHomeCard rpg={rpg} onOpen={() => go('vault')} />
+          <Suspense fallback={<div className="card h-[330px]" aria-hidden="true" />}><TownHomeCard rpg={rpg} onOpen={() => go('vault')} /></Suspense>
         </div>
 
         <div className="space-y-4">
-          {todos.length > 0 && (
-            <section className="card p-2">
-              <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
-              {todos.map((t) => <Fragment key={t.key}><Todo {...t} />{t.key === 'bank' && bankPanel}</Fragment>)}
-            </section>
-          )}
+          {wide && todoCard}
           <HabitsToday compact />
 
           <HomeInsightCard />

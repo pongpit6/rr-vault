@@ -50,7 +50,7 @@ import CardAlbum from '../components/CardAlbum'
 import EconHistory from '../components/EconHistory'
 import { AcademyCard } from '../components/ProgressionKit'
 import { enhStep, ENH_FX } from '../lib/farm'
-import { useGuide } from '../components/GameGuide'
+import { useGuide } from '../components/guideStore'
 import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
 import { bkNow } from '../lib/bkkDate'
@@ -825,7 +825,7 @@ function RankCard({ rpg }) {
       <div className="w-12 h-12 grid place-items-center text-2xl bg-amber-50 shrink-0"><Emo e={r.emoji} size={16} /></div>
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2"><span className="font-semibold text-sm">{r.name}</span><span className="text-[11px] text-slate-500">ยศนักออม</span></div>
-        <div className="text-xs text-slate-500">เดือนนี้ออม+ลงทุน <b className="num text-slate-700">{pct(r.thisMonth)}</b> ของรายรับ{r.lastMonth != null ? <> · เดือนก่อน {pct(r.lastMonth)}</> : null}</div>
+        <div className="text-xs text-slate-500">ออม ลงทุน และกันหนี้ เดือนนี้ <b className="num text-slate-700">{pct(r.thisMonth)}</b> ของรายรับ{r.lastMonth != null ? <> · เดือนก่อน {pct(r.lastMonth)}</> : null}</div>
         <div className="px-hp mt-1.5"><div style={{ width: `${Math.min(100, (r.ratio / 0.3) * 100)}%`, background: '#f59e0b' }} /></div>
         <div className="text-[11px] text-slate-500 mt-1">{r.next ? `ถึง ${Math.round(r.next * 100)}% เพื่อเลื่อนยศ` : 'ยศสูงสุดแล้ว ธงทองปักบนศาลากลาง'}</div>
       </div>

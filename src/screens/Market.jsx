@@ -46,7 +46,7 @@ function Spark({ c, up, w = 72, h = 26 }) {
 function Badge({ it, size = 38 }) {
   const mk = MARKET_ICON[it.symbol] || (it.kind === 'metal' ? (/silver/i.test(it.name || '') ? 'mk_silver' : 'mk_goldspot') : null)
   if (mk) return <div className="shrink-0 grid place-items-center rounded-2xl bg-white border border-slate-200" style={{ width: size, height: size }}><img src={`./sprites/${mk}.png`} alt="" width={Math.round(size * 0.8)} height={Math.round(size * 0.8)} style={{ imageRendering: 'pixelated' }} /></div>
-  if (it.kind === 'fx') return <div className="shrink-0 grid place-items-center rounded-2xl bg-white border border-slate-200 overflow-hidden" style={{ width: size, height: size }}>{flagCode(it.flag) ? <FlagImg e={it.flag} size={Math.round(size * 0.72)} /> : <Emo e="💱" size={Math.round(size * 0.6)} />}</div>
+  if (it.kind === 'fx') return <div className="shrink-0 grid place-items-center rounded-2xl bg-white border border-slate-200 overflow-hidden" style={{ width: size, height: size }}>{flagCode(it.flag) ? <FlagImg e={it.flag} text={it.ccy} size={Math.round(size * 0.72)} /> : <Emo e="💱" size={Math.round(size * 0.6)} />}</div>
   if (it.kind === 'index') {
     const flag = /\.BK$/.test(it.symbol) ? '🇹🇭' : /HSI|\.SS|\.SZ/.test(it.symbol) ? '🇨🇳' : '🇺🇸'
     return <div className="shrink-0 relative grid place-items-center rounded-2xl bg-white border border-slate-200" style={{ width: size, height: size }}><img src="./sprites/mk_index.png" alt="" width={Math.round(size * 0.74)} height={Math.round(size * 0.74)} style={{ imageRendering: 'pixelated' }} /><span className="absolute -right-1 -bottom-1"><FlagImg e={flag} size={Math.round(size * 0.46)} /></span></div>
@@ -62,23 +62,22 @@ function Row({ it, q, starred, held, onStar, onOpen, premium, note }) {
   const prem = it.symbol.startsWith('BKUB:') ? premium?.(it.code) : null
   const sub = named ? (it.symbol === 'TH-GOLD' ? 'ต่อบาททองคำ · ประมาณ' : `${it.symbol.replace(/^\^/, '')}${it.unit ? ` · ต่อ${it.unit}` : ''}`) : it.name
   return (
-    <div onClick={onOpen} className="mkt-row flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-slate-900/[.025] cursor-pointer">
+    <div onClick={onOpen} className="mkt-row flex items-center gap-2 sm:gap-3 px-1 sm:px-2 py-2.5 rounded-xl hover:bg-slate-900/[.025] cursor-pointer">
       <Badge it={it} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className="font-semibold text-sm truncate">{label}</span>
+          <span className="font-semibold text-[15px] mkt-name">{label}</span>
           {q?.live && <Radio size={11} className="text-emerald-500 shrink-0" />}
-          {held && <span className="text-[9.5px] px-1.5 rounded bg-sky-100 text-sky-700 font-semibold shrink-0">ถืออยู่</span>}
         </div>
-        <div className="text-[11px] text-slate-500 truncate">{note && <span className={`mr-1.5 font-semibold ${note.cls || 'text-slate-600'}`}>{note.t}</span>}{sub}{prem != null && <span className={`ml-1.5 font-semibold ${prem > 0.5 ? 'text-amber-600' : prem < -0.5 ? 'text-emerald-600' : 'text-slate-400'}`} title="ส่วนต่างเทียบ Binance">{prem > 0 ? '+' : ''}{prem.toFixed(1)}% vs Binance</span>}</div>
+        <div className="text-[12px] text-slate-500 mkt-name">{held && <span className="mr-1.5 text-[11px] px-1.5 rounded bg-sky-100 text-sky-700 font-semibold whitespace-nowrap" data-testid="held">ถืออยู่</span>}{note && <span className={`mr-1.5 font-semibold ${note.cls || 'text-slate-600'}`}>{note.t}</span>}{sub}{prem != null && <span className={`ml-1.5 font-semibold ${prem > 0.5 ? 'text-amber-600' : prem < -0.5 ? 'text-emerald-600' : 'text-slate-400'}`} title="ส่วนต่างเทียบ Binance">{prem > 0 ? '+' : ''}{prem.toFixed(1)}% vs Binance</span>}</div>
       </div>
-      <div className="hidden min-[380px]:block"><Spark c={q?.c} up={up} /></div>
-      <div className="text-right min-w-[84px]">
+      <div className="mkt-spark hidden min-[380px]:block"><Spark c={q?.c} up={up} /></div>
+      <div className="text-right min-w-[70px] sm:min-w-[84px]">
         <div className="font-semibold num text-sm">{priceTxt(it, q)}</div>
         <div className={`text-[11px] num font-semibold ${q?.changePct == null ? 'text-slate-400' : up ? 'text-emerald-600' : 'text-rose'}`}>{pctTxt(q?.changePct)}</div>
       </div>
-      <button onClick={(e) => { e.stopPropagation(); onStar() }} className="p-1 -mr-1" aria-label={starred ? 'เลิกติดตาม' : 'ติดตาม'}>
-        <Star size={16} className={starred ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
+      <button onClick={(e) => { e.stopPropagation(); onStar() }} className="w-9 h-11 -mr-1 grid place-items-center shrink-0" aria-pressed={!!starred} aria-label={starred ? 'เลิกติดตาม' : 'ติดตาม'}>
+        <Star size={17} style={starred ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={starred ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
       </button>
     </div>
   )
@@ -86,7 +85,8 @@ function Row({ it, q, starred, held, onStar, onOpen, premium, note }) {
 
 /* ---------- screen ---------- */
 export default function Market({ onTrade }) {
-  const { assets } = useVault()
+  const { assets, portfolio } = useVault()
+  const openIds = new Set(portfolio.open.map((h) => h.asset.id))
   const q = useMarket((s) => s.q)
   const at = useMarket((s) => s.at)
   const loading = useMarket((s) => s.loading.spark)
@@ -116,6 +116,8 @@ export default function Market({ onTrade }) {
   const dedupe = (list) => { const seen = new Set(); return list.filter((x) => { const k = isCoin(x.symbol) ? `c:${coinCode(x.symbol)}` : x.symbol; if (seen.has(k)) return false; seen.add(k); return true }) }
   const watchItems = dedupe(watch.map((w) => asMode(itemFor(w.symbol, w))))
   const sameAs = (a, b) => a === b || (isCoin(a) && isCoin(b) && coinCode(a) === coinCode(b))
+  // what you own comes first; its rows are the same as everywhere else in the market
+  const heldItems = dedupe(assets.filter((a) => openIds.has(a.id) && (a.source === 'thaigold' || (a.symbol && a.source !== 'manual'))).map((a) => asMode(itemFor(a.source === 'thaigold' ? 'TH-GOLD' : a.symbol, { name: a.name, code: a.code }))))
   const isWatched = (s) => watch.some((w) => sameAs(w.symbol, s))
   const toggleWatch = (it) => {
     sfx('click')
@@ -124,7 +126,7 @@ export default function Market({ onTrade }) {
   const watchIn = (id) => watchItems.filter((w) => catOf(w) === id)
   const ccyToggle = (
     <span className="inline-flex ml-2 align-middle rounded-lg overflow-hidden border border-slate-200 text-[10px] font-semibold" onClick={(e) => e.stopPropagation()} data-testid="coin-ccy">
-      {['USD', 'THB'].map((c) => <button key={c} onClick={() => setUi({ cryptoCcy: c })} className={`px-2 py-0.5 ${coinCcy === c ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>{c === 'USD' ? '$ Binance' : '฿ Bitkub'}</button>)}
+      {['USD', 'THB'].map((c) => <button key={c} onClick={() => setUi({ cryptoCcy: c })} className={`px-2.5 min-h-9 text-[12px] ${coinCcy === c ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>{c === 'USD' ? '$ Binance' : '฿ Bitkub'}</button>)}
     </span>
   )
   // ---------- a category tab: the whole market, watched first, paged 30 at a time ----------
@@ -203,10 +205,10 @@ export default function Market({ onTrade }) {
   // which symbols are on screen → load them, refresh every minute, stream crypto live
   const visible = useMemo(() => {
     if (cat === 'fuel') return []
-    if (cat === 'all') return overviewCats.flatMap((c) => overviewItems(c.id).list).map((i) => i.symbol)
+    if (cat === 'all') return [...heldItems, ...overviewCats.flatMap((c) => overviewItems(c.id).list)].map((i) => i.symbol)
     if (cat === 'watch') return watchItems.map((i) => i.symbol)
     return tabView ? [...tabView.pinned, ...tabView.rows].map((i) => i.symbol) : []
-  }, [cat, watch.map((w) => w.symbol).join(','), heldFunds.length, coinCcy, !!bkCodes, tabView?.rows.map((r) => r.symbol).join(','), tabView?.pinned.length]) // eslint-disable-line
+  }, [cat, watch.map((w) => w.symbol).join(','), heldFunds.length, heldItems.map((i) => i.symbol).join(','), coinCcy, !!bkCodes, tabView?.rows.map((r) => r.symbol).join(','), tabView?.pinned.length]) // eslint-disable-line
   // Bitkub premium needs the Binance leg + USD/THB
   const pollSyms = useMemo(() => {
     // the crypto tab already has every price from one ticker call: only the top rows also fetch a sparkline
@@ -245,8 +247,8 @@ export default function Market({ onTrade }) {
     const d7 = sortNow.endsWith('7'), v = d7 ? r?.chg7 : r?.chg1
     return v != null ? { t: `${d7 ? '7 วัน' : '24 ชม.'} ${v >= 0 ? '+' : ''}${v.toFixed(1)}%`, cls: v >= 0 ? 'text-emerald-600' : 'text-rose-600' } : null
   }
-  const rowProps = (it) => ({ it, q: q[it.symbol], starred: isWatched(it.symbol), held: heldSyms.has(it.symbol), onStar: () => toggleWatch(it), onOpen: () => open(it), premium, note: rankNote(it) })
-  const tabs = [{ id: 'all', label: 'ภาพรวม', emoji: '🗺️' }, ...(watch.length ? [{ id: 'watch', label: `ติดตาม ${watch.length}`, emoji: '⭐' }] : []), { id: 'fuel', label: 'น้ำมันไทย', emoji: '⛽' }, ...CATS]
+  const rowProps = (it) => ({ it, q: q[it.symbol], starred: isWatched(it.symbol), held: heldSyms.has(it.symbol) || [...heldSyms].some((s) => sameAs(s, it.symbol)), onStar: () => toggleWatch(it), onOpen: () => open(it), premium, note: rankNote(it) })
+  const tabs = [{ id: 'all', label: 'ภาพรวม', emoji: '🗺️' }, ...(watch.length ? [{ id: 'watch', label: `ติดตาม ${watch.length}`, emoji: '⭐' }] : []), ...CATS, { id: 'fuel', label: 'น้ำมันไทย', emoji: '⛽' }]
 
   return (
     <div className="space-y-4">
@@ -254,7 +256,7 @@ export default function Market({ onTrade }) {
         <h1 className="text-2xl font-bold">ตลาด</h1>
         <div className="flex items-center gap-2 text-[11px] text-slate-500">
           {at && <span className="hidden sm:inline">อัปเดต {new Date(at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</span>}
-          <button onClick={() => { loadSpark(visible); if (cat === 'fuel' || cat === 'all') loadOil(true) }} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="อัปเดตราคา">
+          <button onClick={() => { loadSpark(visible); if (cat === 'fuel' || cat === 'all') loadOil(true) }} className="w-11 h-11 grid place-items-center rounded-xl hover:bg-slate-100 text-slate-600" aria-label="อัปเดตราคา">
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
@@ -275,7 +277,7 @@ export default function Market({ onTrade }) {
               <div key={r.symbol} onClick={() => open(it)} className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-slate-900/[.03] cursor-pointer">
                 <Badge it={it} size={34} />
                 <div className="flex-1 min-w-0"><div className="flex items-center gap-1.5"><span className="text-sm font-semibold truncate">{r.code || r.symbol}</span><span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-md bg-slate-900/[.05] text-slate-600" data-testid="type-badge">{typeLabel(r)}</span></div><div className="text-[11px] text-slate-500 truncate">{r.name} · {r.exchange}</div></div>
-                <button onClick={(e) => { e.stopPropagation(); toggleWatch(it) }} className="p-1" aria-label="ติดตาม"><Star size={16} className={isWatched(it.symbol) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} /></button>
+                <button onClick={(e) => { e.stopPropagation(); toggleWatch(it) }} className="w-10 h-11 grid place-items-center" aria-label="ติดตาม"><Star size={17} style={isWatched(it.symbol) ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={isWatched(it.symbol) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} /></button>
                 <ChevronRight size={16} className="text-slate-300" />
               </div>
             )
@@ -294,8 +296,7 @@ export default function Market({ onTrade }) {
 
       {cat === 'fuel' ? <FuelCard /> : cat === 'all' ? (
         <div className="space-y-4">
-          <FuelCard compact onOpen={() => setCat('fuel')} />
-          <TopTen onOpen={open} />
+          {heldItems.length > 0 && <Section title={<><Emo e="💼" size={18} /> ที่คุณถืออยู่ <span className="text-[11px] text-slate-500 font-normal">{heldItems.length}</span></>}><div className="md:grid md:grid-cols-2 md:gap-x-6" data-testid="mkt-held">{heldItems.map((it) => <Row key={it.symbol} {...rowProps(it)} held={false} />)}</div></Section>}
           <div className="mkt-masonry">
             {overviewCats.map((c) => {
               const { list, extra, mine } = overviewItems(c.id)
@@ -313,6 +314,8 @@ export default function Market({ onTrade }) {
               )
             })}
           </div>
+          <TopTen onOpen={open} />
+          <FuelCard compact onOpen={() => setCat('fuel')} />
         </div>
       ) : (
         cat === 'watch' ? (
@@ -407,7 +410,7 @@ function Section({ title, children, onMore, more, moreLabel = 'ดูทั้�
     <section className="card p-2 md:p-3 break-inside-avoid">
       <div className="flex items-center justify-between px-2 pt-1 pb-1">
         <div className="font-semibold text-sm">{title}</div>
-        {more && onMore && <button onClick={onMore} className="ui-link text-xs flex items-center">{moreLabel} <ChevronRight size={14} /></button>}
+        {more && onMore && <button onClick={onMore} className="ui-link text-[13px] min-h-10 px-1 flex items-center">{moreLabel} <ChevronRight size={14} /></button>}
       </div>
       {children}
     </section>
@@ -459,8 +462,8 @@ function DetailSheet({ it, onClose, starred, onStar, assets, onTrade }) {
   const title = it.kind === 'crypto' ? it.symbol.replace('-USD', '').replace('BKUB:', '') : it.kind === 'fx' ? `${it.ccy}/THB` : ['index', 'gold', 'commodity'].includes(it.kind) && KNOWN_NAME(it) ? it.name : it.code || it.symbol
   return (
     <Sheet open={!!it} onClose={onClose} title={title} wide
-      footer={canBuy ? <div className="flex gap-2"><Button variant="ghost" onClick={onStar}><Star size={16} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button><Button className="flex-1" onClick={buy}><Plus size={16} /> บันทึกซื้อ{existing ? ' (เพิ่มไม้)' : ''}</Button></div>
-        : <Button variant="ghost" className="w-full" onClick={onStar}><Star size={16} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button>}>
+      footer={canBuy ? <div className="flex gap-2"><Button variant="ghost" onClick={onStar}><Star size={17} style={starred ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button><Button className="flex-1" onClick={buy}><Plus size={16} /> บันทึกซื้อ{existing ? ' (เพิ่มไม้)' : ''}</Button></div>
+        : <Button variant="ghost" className="w-full" onClick={onStar}><Star size={17} style={starred ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button>}>
       <div className="flex items-center gap-3">
         <Badge it={it} size={44} />
         <div className="min-w-0">

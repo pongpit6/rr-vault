@@ -1,14 +1,15 @@
 import { Emo } from './px'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Check, Plus, Moon, Sun, Play, Pause, RotateCcw, BookOpen, Trash2, Utensils, X } from './px'
 import { Sheet, Button } from './ui'
 import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
 import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf, mealsOf, EX_STREAK_MIN, dayDetail } from '../lib/habits'
-import VocabSheet from './VocabKit'
+import { lazyPage } from '../lib/lazyPage'
 import { sfx, bell } from '../lib/sfx'
 import { todayISO } from '../lib/format'
 import { bkNow, bkkDayOf, bkkHour, BKK } from '../lib/bkkDate'
+const VocabSheet = lazyPage(() => import('./VocabKit'))
 
 const tTime = (iso) => new Date(iso).toLocaleTimeString('th-TH', { timeZone: BKK, hour: '2-digit', minute: '2-digit' })
 const tDate = (iso) => new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
@@ -217,7 +218,7 @@ function HabitSheetBody({ id, close }) {
       {id === 'meditate' && <MeditateSheet H={H} />}
       {id === 'sleep' && <SleepSheet H={H} />}
       {id === 'nocarb' && <NoCarbSheet H={H} />}
-      {id === 'vocab' && <VocabSheet H={H} close={close} />}
+      {id === 'vocab' && <Suspense fallback={null}><VocabSheet H={H} close={close} /></Suspense>}
       {id !== 'vocab' && <MonthDots id={id} H={H} />}
     </div>
   )

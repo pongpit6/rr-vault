@@ -148,7 +148,7 @@ export default function FearGreedCard({ bare = false }) {
             <div className="text-xs font-medium">ย้อนหลัง {range} วัน{src === 'cmc' && <span className="text-slate-500 font-normal"> · เส้นจาง = ราคา BTC</span>}</div>
             <div className="flex gap-1">
               {RANGES.map(([r, l]) => (
-                <button key={r} onClick={() => setRange(r)} className={`text-[11px] px-2.5 py-1 rounded-lg border ${range === r ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600'}`}>{l}</button>
+                <button key={r} onClick={() => setRange(r)} className={`text-[12.5px] min-h-9 px-3 rounded-lg border ${range === r ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600'}`}>{l}</button>
               ))}
             </div>
           </div>

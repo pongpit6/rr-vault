@@ -4,7 +4,7 @@ import { useVault } from '../lib/useVault'
 import { dcaStatus, finSettings, ammoCapOf } from '../lib/waterfall'
 import { shortDate, pmoney } from '../lib/format'
 import { Icon } from './ui'
-import { GuideBtn } from './GameGuide'
+import { GuideBtn } from './guideStore'
 
 export default function DcaCard({ onTrade }) {
   const { settings, accById, balances, txns } = useVault()

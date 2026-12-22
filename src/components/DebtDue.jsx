@@ -4,7 +4,7 @@ import { shortDate, todayISO, pmoney } from '../lib/format'
 import { PxIcon } from './px'
 /** W14: the day after the previous statement date (the bill covers that day to this statement date) */
 const prevStmt = (iso) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10) }
-import { GuideBtn } from './GameGuide'
+import { GuideBtn } from './guideStore'
 
 export default function DebtDue({ bosses = [], onAdd, compact = false }) {
   const today = todayISO()

@@ -222,6 +222,18 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
   const livePt = geo && price && now <= geo.d1 && now >= geo.d0 ? { x: geo.sx(now), y: geo.sy(price) } : null
   const futureLabel = geo && geo.d1 > now + 400 ? { x: geo.sx(geo.d1), y: geo.sy(floorAt(geo.d1)), v: floorAt(geo.d1), d: geo.d1 } : null
   const avgY = geo && avg ? geo.sy(avg) : null
+  // labels: the important ones are placed first; a later one moves aside, or is left out (its dot stays, tap it for the details)
+  const small = W < 560, boxes = [], hits = (b) => boxes.some((o) => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y)
+  const place = (w, h, spots) => { const b = spots.map(([x, y]) => ({ x, y, w, h })).find((q) => q.x >= X0 && q.x + w <= X1 + 6 && q.y >= Y0 - 2 && q.y + h <= Y1 && !hits(q)); if (b) boxes.push(b); return b || null }
+  const L = { pills: [], lows: [] }
+  if (geo) {
+    if (livePt) { boxes.push({ x: livePt.x - 8, y: livePt.y - 8, w: 16, h: 16 }); L.live = place(34, 15, [[livePt.x - 17, livePt.y - 50], [livePt.x - 48, livePt.y - 8], [livePt.x - 17, livePt.y + 14]]) }
+    if (futureLabel) L.future = place(74, 30, [[futureLabel.x - 76, futureLabel.y - 26], [futureLabel.x - 76, futureLabel.y + 8], [futureLabel.x - 76, futureLabel.y - 58]])
+    const pw = small ? 28 : 68
+    L.pills = halvings.filter((h) => h.d >= geo.d0 && h.d <= geo.d1).slice().reverse().map((h) => { const x = geo.sx(h.d); const b = place(pw, 17, [[x - pw / 2, Y0], [x - pw / 2, Y0 + 20], [x - pw - 1, Y0], [x - pw - 1, Y0 + 20]]); return b && { h, b } }).filter(Boolean)
+    if (avgY != null && avgY > Y0 + 8 && avgY < Y1 - 8) L.avg = place(130, 19, [[X0 + 6, avgY - 9.5], [X0 + 6, avgY - 30], [X0 + 6, avgY + 11], [X1 - 136, avgY + 11]])
+    L.lows = lows.filter((l) => l.d >= geo.d0 && l.d <= geo.d1).slice().reverse().map((l) => { const x = geo.sx(l.d), y = geo.sy(l.p); const b = place(32, 27, [[x + 8, y + 10], [x - 14, y + 11], [x - 42, y + 10], [x - 16, y - 38]]); return b && { l, b } }).filter(Boolean)
+  }
 
   return (
     <div>
@@ -259,10 +271,10 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
                 <line key={`h${h.n}`} x1={geo.sx(h.d)} x2={geo.sx(h.d)} y1={Y0 + 18} y2={Y1} stroke="#a78bfa" strokeOpacity={h.est ? 0.55 : 0.75} strokeWidth="1.3" strokeDasharray={h.est ? '2 4' : '5 4'} />
               ))}
             </g>
-            {halvings.filter((h) => h.d >= geo.d0 && h.d <= geo.d1).map((h) => (
+            {L.pills.map(({ h, b }) => (
               <g key={`hl${h.n}`}>
-                <rect x={geo.sx(h.d) - (W < 560 ? 15 : 34)} y={Y0} width={W < 560 ? 30 : 68} height="17" rx="8.5" fill={h.est ? '#2e1065' : '#4c1d95'} stroke="#a78bfa" strokeOpacity=".7" />
-                <text x={geo.sx(h.d)} y={Y0 + 12} fill="#ede9fe" fontSize="10" fontWeight="700" textAnchor="middle">{W < 560 ? `H${h.n}` : `Halving ${h.n}${h.est ? '?' : ''}`}</text>
+                <rect x={b.x} y={b.y} width={b.w} height="17" rx="8.5" fill={h.est ? '#2e1065' : '#4c1d95'} stroke="#a78bfa" strokeOpacity=".7" />
+                <text x={b.x + b.w / 2} y={b.y + 12} fill="#ede9fe" fontSize="10" fontWeight="700" textAnchor="middle">{small ? `H${h.n}` : `Halving ${h.n}${h.est ? '?' : ''}`}</text>
               </g>
             ))}
             <g clipPath="url(#plClip)" key={drawKey}>
@@ -274,13 +286,7 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
               <path d={geo.pricePath} fill="none" stroke="#e5e7eb" strokeWidth={geo.log ? 1.1 : 1.6} strokeLinejoin="round" className="pl-draw slow" pathLength="1" />
               {geo.belowPath && <path d={geo.belowPath} fill="none" stroke="#fb7185" strokeWidth={geo.log ? 2 : 2.4} strokeLinejoin="round" />}
               {avgY != null && avgY > Y0 && avgY < Y1 && <line x1={X0} x2={X1} y1={avgY} y2={avgY} stroke="#f59e0b" strokeWidth="1.4" strokeDasharray="4 4" />}
-              {lows.filter((l) => l.d >= geo.d0 && l.d <= geo.d1).map((l) => (
-                <g key={l.d}>
-                  <circle cx={geo.sx(l.d)} cy={geo.sy(l.p)} r="6.5" fill="#0b1220" stroke="#fff" strokeWidth="2.4" />
-                  <text x={geo.sx(l.d) + 8} y={geo.sy(l.p) + 22} fill="#f8fafc" fontSize="12" fontWeight="700">{dateOfDay(l.d).getUTCFullYear()}</text>
-                  <text x={geo.sx(l.d) + 8} y={geo.sy(l.p) + 36} fill={l.r >= 1 ? '#4ade80' : '#4ade80'} fontSize="11" fontWeight="600">{l.r >= 1 ? '+' : '−'}{Math.abs((l.r - 1) * 100).toFixed(0)}%</text>
-                </g>
-              ))}
+              {lows.filter((l) => l.d >= geo.d0 && l.d <= geo.d1).map((l) => <circle key={l.d} cx={geo.sx(l.d)} cy={geo.sy(l.p)} r="6.5" fill="#0b1220" stroke="#fff" strokeWidth="2.4" />)}
               {lots.filter((l) => l.d >= geo.d0 && l.d <= geo.d1).map((l, i) => (
                 <g key={i}>
                   <circle cx={geo.sx(l.d)} cy={geo.sy(l.p)} r={geo.log ? 7 : 10} fill="#f59e0b" fillOpacity=".22" />
@@ -288,22 +294,13 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
                 </g>
               ))}
             </g>
-            {avgY != null && avgY > Y0 + 8 && avgY < Y1 - 8 && (
-              <g>
-                <rect x={X0 + 150} y={avgY - 10} width="126" height="19" rx="9.5" fill="#f59e0b" />
-                <text x={X0 + 213} y={avgY + 3.5} fill="#1f1300" fontSize="10.5" fontWeight="700" textAnchor="middle">ต้นทุนเฉลี่ย {privacy ? '••••' : fmt(avg)}</text>
-              </g>
-            )}
-            {futureLabel && (
-              <g>
-                <text x={futureLabel.x - 4} y={futureLabel.y - 12} fill="#4ade80" fontSize={W < 560 ? 13 : 16} fontWeight="800" textAnchor="end">{sym}{short(futureLabel.v * k)}</text>
-                <text x={futureLabel.x - 4} y={futureLabel.y + 4} fill="#94a3b8" fontSize="10.5" textAnchor="end">Floor, {mLabel(futureLabel.d)}</text>
-              </g>
-            )}
+            {L.lows.map(({ l, b }) => <g key={`lw${l.d}`} textAnchor="middle" stroke="#0b1220" strokeWidth="3" paintOrder="stroke"><text x={b.x + 16} y={b.y + 11} fill="#f8fafc" fontSize="12" fontWeight="700">{dateOfDay(l.d).getUTCFullYear()}</text><text x={b.x + 16} y={b.y + 24} fill="#4ade80" fontSize="11" fontWeight="600">{l.r >= 1 ? '+' : '−'}{Math.abs((l.r - 1) * 100).toFixed(0)}%</text></g>)}
+            {L.avg && <g><rect x={L.avg.x} y={L.avg.y} width="130" height="19" rx="9.5" fill="#f59e0b" /><text x={L.avg.x + 65} y={L.avg.y + 13} fill="#1f1300" fontSize="10.5" fontWeight="700" textAnchor="middle">ต้นทุนเฉลี่ย {privacy ? '••••' : fmt(avg)}</text></g>}
+            {L.future && <g textAnchor="end" stroke="#0b1220" strokeWidth="3" paintOrder="stroke"><text x={L.future.x + 74} y={L.future.y + 13} fill="#4ade80" fontSize={small ? 13 : 16} fontWeight="800">{sym}{short(futureLabel.v * k)}</text><text x={L.future.x + 74} y={L.future.y + 27} fill="#94a3b8" fontSize="10.5">Floor, {mLabel(futureLabel.d)}</text></g>}
             {livePt && (
               <g>
-                <line x1={livePt.x} x2={livePt.x} y1={livePt.y - 10} y2={livePt.y - 34} stroke="#fb923c" strokeWidth="1.2" />
-                <text x={livePt.x} y={livePt.y - 40} fill="#fb923c" fontSize="12" fontWeight="700" textAnchor="middle">ล่าสุด</text>
+                {L.live && L.live.y < livePt.y - 30 && <line x1={livePt.x} x2={livePt.x} y1={livePt.y - 10} y2={livePt.y - 34} stroke="#fb923c" strokeWidth="1.2" />}
+                {L.live && <text x={L.live.x + 17} y={L.live.y + 12} fill="#fb923c" fontSize="12" fontWeight="700" textAnchor="middle">ล่าสุด</text>}
                 <circle cx={livePt.x} cy={livePt.y} r="9" fill="#fb923c" className="pl-pulse" />
                 <circle cx={livePt.x} cy={livePt.y} r="5.2" fill="#fb923c" stroke="#fff" strokeWidth="1.6" />
               </g>
@@ -314,10 +311,6 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
                 <circle cx={hover.x} cy={hover.y} r="5" fill={hover.lot ? '#f59e0b' : hover.halving ? '#a78bfa' : '#f8fafc'} stroke="#0b1220" strokeWidth="2" />
               </g>
             )}
-            <text x={X0 + 8} y={Y0 + 34} fill="#cbd5e1" fontSize="11"><tspan fill="#94a3b8">━ </tspan>Trend</text>
-            <text x={X0 + 8} y={Y0 + 50} fill="#4ade80" fontSize="11" fontWeight="700">━ Floor: 0.42× Trend</text>
-            <text x={X0 + 8} y={Y0 + 66} fill="#c4b5fd" fontSize="11">┆ Halving (รางวัลขุดลดครึ่ง)</text>
-            {geo.belowPath && <text x={X0 + 8} y={Y0 + 82} fill="#fb7185" fontSize="11">━ ช่วงที่ราคาหลุด Floor</text>}
           </svg>
         )}
         {tip && (
@@ -328,6 +321,7 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
           </div>
         )}
       </div>
+      <div className="pl-legend">{[['#94a3b8', 'Trend'], ['#22c55e', 'Floor 0.42× Trend'], ['#a78bfa', 'Halving'], ...(geo?.belowPath ? [['#fb7185', 'ช่วงหลุด Floor']] : []), ...(lots.length ? [['#f59e0b', 'วันที่คุณซื้อ']] : [])].map(([c, t]) => <span key={t}><i style={{ background: c }} />{t}</span>)}</div>
       <div className="text-[11px] text-slate-400 mt-1.5">ชี้หรือแตะเพื่อดูราคาแต่ละวัน · {geo?.log ? 'แกนแบบ log–log' : 'แกนราคาแบบ log'} · PC: หมุนล้อเพื่อซูม ลากเพื่อเลื่อน · มือถือ: ใช้ 2 นิ้วซูม</div>
     </div>
   )

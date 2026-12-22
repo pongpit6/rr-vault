@@ -1,5 +1,6 @@
 /* Pixel-art UI icons (PixelLab), one atlas. Same names and props as lucide-react, so screens import from here. */
 export { Bitcoin } from 'lucide-react' // a brand mark stays as it is
+import { useState } from 'react'
 
 const COLS = 12 // the atlas only grows at the bottom; its height comes from the image itself
 const URL = './icons-px.png?v=14'
@@ -192,10 +193,12 @@ export const flagCode = (e) => {
   return cps.length === 2 && cps.every((c) => c >= 0x1f1e6 && c <= 0x1f1ff) ? cps.map((c) => String.fromCharCode(c - 0x1f1e6 + 97)).join('') : null
 }
 /** a country's own flag (its official symbol, not redrawn) */
-export function FlagImg({ e, code, size = 22, className = '' }) {
-  const cc = code || flagCode(e)
+export function FlagImg({ e, code, size = 22, className = '', text = '' }) {
+  const cc = code || flagCode(e), [bad, setBad] = useState(false), h = Math.round(size * 0.72)
   if (!cc) return null
-  return <img src={`https://flagcdn.com/w80/${cc}.png`} alt={cc.toUpperCase()} width={size} height={Math.round(size * 0.72)} className={`inline-block align-middle object-cover rounded-[3px] border border-slate-900/10 ${className}`} style={{ width: size, height: Math.round(size * 0.72) }} loading="lazy" />
+  // no picture (offline, or the flag site is blocked): the currency or country letters instead of an empty box
+  if (bad) return <span role="img" aria-label={text || cc.toUpperCase()} className={`inline-grid place-items-center align-middle rounded-[3px] bg-slate-700 font-bold ${className}`} style={{ width: size, height: h, fontSize: Math.max(8, Math.round(size * 0.36)), lineHeight: 1, color: '#fff' }}>{text || cc.toUpperCase()}</span>
+  return <img src={`https://flagcdn.com/w80/${cc}.png`} alt={cc.toUpperCase()} width={size} height={h} onError={() => setBad(true)} className={`inline-block align-middle object-cover rounded-[3px] border border-slate-900/10 ${className}`} style={{ width: size, height: h }} />
 }
 export function Emo({ k, e, size = 22, className = '' }) {
   const key = k && k in IDX ? k : emoKey(e)

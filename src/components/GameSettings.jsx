@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
 import { LAND } from '../lib/town'
 import { weatherTH } from '../lib/world'
-import { useGuide } from './GameGuide'
+import { useGuide } from './guideStore'
 import { PxIcon } from './px'
 
 const Seg = ({ value, options, onChange, testid }) => (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, Suspense } from 'react'
 import JuiceLayer from './components/JuiceLayer'
 import { LayoutDashboard, Plus, Wallet, Settings as Cog, Swords, LineChart, Sprout, PxIcon, ChevronLeft, ChevronRight } from './components/px'
 import { applyAccent, DEFAULT_ACCENT } from './lib/accent'
@@ -7,16 +7,11 @@ import { HabitHost } from './components/HabitKit'
 import { useActiveTheme } from './lib/theme'
 import { useStore, selectList, useProfile } from './store'
 import Home from './screens/Home'
-import Money from './screens/Money'
-import Settings from './screens/Settings'
-import VaultRpg from './screens/VaultRpg'
-import Invest from './screens/Invest'
-const Fortune = lazy(() => import('./screens/Fortune'))
+import { lazyPage } from './lib/lazyPage'
+import { useGuide } from './components/guideStore'
 import FortuneAlerts from './components/fortune/FortuneAlerts'
-import Habits from './screens/Habits'
 import Onboarding from './components/Onboarding'
 import ErrorBoundary from './components/ErrorBoundary'
-import { BackdropHost } from './components/PageBackdrop'
 import { InsightsRunner } from './components/Insights'
 import SlipScanner from './components/SlipScanner'
 import { useVault } from './lib/useVault'
@@ -34,9 +29,29 @@ import { processDueSubs } from './lib/subs'
 import { processInstallments } from './lib/installments'
 import { useSlipReminder } from './lib/slipSummary'
 import EmailSplitter from './components/EmailSplitter'
-import GameGuide from './components/GameGuide'
 import { journeyOf } from './lib/defaults'
 import { bkkHour } from './lib/bkkDate'
+
+// only the home page is in the first file; every other page is its own file, fetched right after the first screen is up (see useWarmPages)
+const Money = lazyPage(() => import('./screens/Money'))
+const Habits = lazyPage(() => import('./screens/Habits'))
+const Settings = lazyPage(() => import('./screens/Settings'))
+const Invest = lazyPage(() => import('./screens/Invest'))
+const VaultRpg = lazyPage(() => import('./screens/VaultRpg'))
+const Fortune = lazyPage(() => import('./screens/Fortune'))
+const GameGuide = lazyPage(() => import('./components/GameGuide'))
+const BackdropHost = lazyPage(() => import('./components/PageBackdrop').then((m) => ({ default: m.BackdropHost })))
+function useWarmPages(ready) {
+  useEffect(() => {
+    if (!ready) return
+    let i = 0, t; const pages = [Money, Habits, Invest, VaultRpg, Settings, Fortune]
+    const next = () => { if (i < pages.length) pages[i++].preload().finally(() => { t = setTimeout(next, 150) }) }
+    t = setTimeout(next, 1800); return () => clearTimeout(t)
+  }, [ready])
+}
+/** the guide is only fetched the first time someone opens it */
+function GuideHost() { const open = useGuide((s) => !!s.open), [seen, setSeen] = useState(false); useEffect(() => { if (open) setSeen(true) }, [open]); return open || seen ? <Suspense fallback={null}><GameGuide /></Suspense> : null }
+function PageWait() { return <div className="page-wait" role="status" aria-label="กำลังเปิดหน้า"><i /><i /><i /></div> }
 
 /** ดวงชะตา uses the PixelLab crystal ball from the icon atlas */
 function CrystalBall({ size = 18, className = '' }) { return <PxIcon name="ft_ball" size={size} className={className} /> }
@@ -52,7 +67,7 @@ const NAV = [
 const ALL_TABS = NAV.map((n) => n.id)
 const ALIAS = {
   wallets: ['money', 'wallets'], subs: ['money', 'subs'], plan: ['money', 'plan'], txns: ['money', 'txns'], tax: ['money', 'tax'],
-  market: ['portfolio', 'market'],
+  market: ['portfolio', 'market'], bitcoin: ['portfolio', 'btc'],
 }
 const LAST = 'vault:lastTab'
 
@@ -156,6 +171,7 @@ export default function App() {
 
   useEffect(() => { useStore.getState().init() }, [])
   useMarketData(ready)
+  useWarmPages(ready)
   // ?share=1 (images shared from the gallery) or ?slip=1 (tapped the 20:00 reminder) → open the slip importer
   useEffect(() => {
     if (!ready) return
@@ -194,7 +210,7 @@ export default function App() {
   }, [])
   useEffect(() => { if (location.hash.slice(1) !== tab) history.pushState(null, '', '#' + tab); localStorage.setItem(LAST, tab); window.scrollTo({ top: 0 }) }, [tab])
   useEffect(() => {
-    const onHash = () => { const h = location.hash.slice(1); if (ALL_TABS.includes(h)) setTab(h); else if (ALIAS[h]) go(h) }
+    const onHash = () => { const h = location.hash.slice(1); if (ALL_TABS.includes(h) || ALIAS[h]) go(h) } // go() also clears the last sub page, so a page never opens on someone else's sub page
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -203,7 +219,7 @@ export default function App() {
       if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || document.querySelector('.fixed.inset-0.z-50, [data-layout][data-testid^="act-"]')) return
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setForm({}) }
       if (e.key === 't' || e.key === 'T') { e.preventDefault(); setTrade({}) }
-      if (e.key >= '1' && e.key <= '7') setTab(NAV[Number(e.key) - 1].id)
+      if (e.key >= '1' && e.key <= '7') go(NAV[Number(e.key) - 1].id)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -228,7 +244,7 @@ export default function App() {
     habits: <Habits go={go} opt={tabOpt} />,
     portfolio: <Invest onTrade={setTrade} opt={tabOpt} />,
     vault: <VaultRpg onAdd={onAdd} go={go} />,
-    fortune: <Suspense fallback={<div className="py-10 text-center text-sm text-slate-500">กำลังเปิดห้องหมอดู…</div>}><Fortune opt={tabOpt} /></Suspense>,
+    fortune: <Fortune opt={tabOpt} />,
     settings: <Settings opt={tabOpt} />,
   }[tab] || null
 
@@ -265,15 +281,15 @@ export default function App() {
       </aside>
 
       <main className="relative flex-1 min-w-0 px-4 md:px-8 pt-safe pb-28 md:pb-10">
-        {tab !== 'vault' && <BackdropHost tab={tab} />}
+        {tab !== 'vault' && <Suspense fallback={null}><BackdropHost tab={tab} /></Suspense>}
         {/* mobile: settings moved from the bottom bar to a gear at the top right */}
         {tab !== 'home' && <button onClick={() => go('settings')} aria-label="ตั้งค่า" data-testid="gear" className={`md:hidden absolute right-3 z-30 w-10 h-10 grid place-items-center rounded-full border ${tab === 'settings' ? 'bg-slate-900/[.08] border-slate-300' : 'bg-white/85 border-slate-200'} backdrop-blur shadow-sm`} style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
           <Cog size={22} />
         </button>}
-        <div className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary>{screen}</ErrorBoundary></div>
+        <div className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
       </main>
 
-      <GameGuide />
+      <GuideHost />
       {/* mobile bottom nav */}
       {tab !== 'vault' && <nav className="ui-nav md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-white/90 backdrop-blur-xl border-t border-slate-200">
         <div className="grid grid-cols-7 items-center h-16 px-0.5">

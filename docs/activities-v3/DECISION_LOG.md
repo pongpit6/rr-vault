@@ -247,3 +247,11 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - `chase.js`: three games a week against your own last best; a star, no pay. `souvenir.js`: up to three beaten map bosses in stone on the town street, looks only. `aqua/Photo.jsx`: framed picture of the tank or shelf, made on the device.
 - Phone: one-row header, solid bottom bar, larger text and tap areas, town tabs in two groups. Financial-health explanations fold; no figure changed.
 - PC: the town scene gets the wider column. The aquarium pages use a dark water skin; books keep their paper.
+
+## 74 · Bitcoin page, portfolio pictures, one file per page (22 Dec 2026)
+- ลงทุน has three tabs: พอร์ต, Bitcoin, ตลาด. The Bitcoin page is one sentence, four tiles that also switch the chart (4-year spiral, Power Law, cycle signals, Fear & Greed) and your own buys.
+- `lib/btcSpiral.js`: one turn = 4 calendar years, 16 calendar phases, log radius. Colour = price against an 80-day exponential average, which stands in for the short-term holders' cost and is labelled "ประมาณ" everywhere. The paid on-chain series is not used: its terms do not allow showing it in an app. Idea credited to Rational Root. No forecast is drawn.
+- `lib/portfolioHistory.js`: value from the daily snapshots next to money put in (buys − sales), so a top-up never looks like profit. Nothing new is stored.
+- Saving rate: the formula, ranks and rewards are unchanged. The label now says "ออม ลงทุน และกันหนี้", because the debt reserve is counted.
+- `lazyPage`: only the home page is in the first file; other pages are fetched after the first screen is up. First load went from about 1,110 KB to about 620 KB (compressed script).
+- Bitcoin network numbers: requests give up after 6 seconds, blockchain.info is the backup, and data older than a day shows its date.
