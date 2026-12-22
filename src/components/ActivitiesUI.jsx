@@ -2,6 +2,7 @@
  * Visual versions of the activities (owner 7 Dec 2026). Rules, rewards and data are unchanged (games2.js / minigames.js);
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
+import ScoreChase from './ScoreChase'
 import { GameStage } from './GameStage'
 import { Chips } from './IconChips'
 import { SiegeBoard, BossBoard, TrailBoard, TourneyBoard, CraftBoard } from './CampaignBoards'
@@ -241,6 +242,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="minigames">
       <div className="col-span-2"><TicketBar rpg={rpg} /></div>
+      {group === 'all' && <ScoreChase rpg={rpg} />}
       {(() => { const j = f.act?.journal, wkNow = weekKey(), days = j?.wk === wkNow ? j.days : {}, n = Object.keys(days).length, st = (j?.stickers || []).filter((x) => x.wk === wkNow)[0], name = (id) => G.find((x) => x.id === id)?.name || id
         return <div className="col-span-2 px-inner px-2.5 py-1.5 text-[12px] flex items-center gap-2" data-testid="journal"><span>📔 สมุดเดินทาง</span><span className="flex gap-0.5">{Array.from({ length: 7 }, (_, i) => <i key={i} className={`inline-block w-3 h-3 rounded-full border border-slate-900 ${i < n ? 'bg-amber-400' : 'bg-white'}`} />)}</span><span className="flex-1 text-slate-600 truncate">{st ? `ได้สติกเกอร์ ${name(st.game)} แล้ว` : `ประทับวันละ 1 ดวงจากการเล่นจริง · ครบ 3 วันได้สติกเกอร์ (${n}/3)`}</span><span className="text-slate-500">{(j?.stickers || []).length} 🏷️</span></div> })()}
       {(() => { const RANK = { event: 0, claim: 1, play: 2 }, cont = G.filter((x) => views[x.id] && views[x.id].phase in RANK).sort((a, b) => RANK[views[a.id].phase] - RANK[views[b.id].phase]).slice(0, 2)

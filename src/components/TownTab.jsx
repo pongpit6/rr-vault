@@ -1,3 +1,4 @@
+import { SOUVENIRS, SOUV_MAX, souvOn, souvOwned, souvGold, souvToggle } from '../lib/souvenir'
 import { thTitle } from '../lib/thTitle'
 import ServicesKit from './ServicesKit'
 import { routePatch } from '../lib/gameRoutes'
@@ -326,6 +327,10 @@ export default function TownTab({ rpg, view }) {
 
       </>}
       {sub === 'decor' && <>
+      <Section icon={Sparkles} title="ของที่ระลึกจากบอส">
+        <div className="text-[13px] text-slate-600 mb-2" data-testid="souv-note">บอสแผนที่ที่ปราบแล้วตั้งเป็นรูปปั้นหน้าเมืองได้ {SOUV_MAX} ตัว · ฝันร้ายครบ 5 ดาวเป็นสีทอง · ภาพเท่านั้น</div>
+        <div className="grid grid-cols-4 gap-2" data-testid="souv">{SOUVENIRS.map((s) => { const ok2 = souvOwned(rpg.farm, s), on = souvOn(rpg.farm).some((x) => x.id === s.id); return <button key={s.id} type="button" disabled={!ok2} aria-pressed={on} onClick={() => rpg.setFarm({ souv: souvToggle(rpg.farm, s.id) })} className={`px-tab !flex-col !gap-1 !py-2 ${on ? 'on' : ''}`} title={ok2 ? s.name : 'ปราบบอสของแผนที่นี้ก่อน'} data-testid={`souv-${s.id}`}><span style={{ filter: !ok2 ? 'brightness(0)' : souvGold(rpg.farm, s) ? 'grayscale(1) contrast(.8) brightness(1.3) sepia(1) saturate(4)' : 'grayscale(1) contrast(.72) brightness(1.55)' }}><Portrait sprite={`mon_${s.id}`} size={44} /></span><span className="text-[12px]">{ok2 ? (on ? 'ตั้งอยู่' : 'ตั้ง') : '🔒'}</span></button> })}</div>
+      </Section>
       <Section icon={Sparkles} title="DECOR · ตกแต่งเมือง">
         <Chips className="mb-2" size={13} items={[{ e: '😊', v: '+ ≤100%', tip: 'ของแต่งทุกชิ้นเพิ่มความสุขเมือง (สูงสุด 100%)', tone: 'gain' }, { e: '🌷', v: `${T.decor.length} ชิ้น`, tip: `ติดตั้งแล้ว ${T.decor.length} ชิ้น` }]} />
         <div className="flex gap-1.5 mb-2 flex-wrap" data-testid="decor-tabs">

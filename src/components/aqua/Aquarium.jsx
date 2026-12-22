@@ -1,4 +1,5 @@
 /** The aquarium: five living tanks, the fish box (sell, cook, release), and the breeding pond (egg → fry → grown, looks pass on). */
+import Photo from './Photo'
 import { useEffect, useState } from 'react'
 import Full from './Full'
 import TankView from './TankView'
@@ -30,7 +31,7 @@ export default function Aquarium({ rpg, onClose, start = 'tank' }) {
 
 function Tanks({ rpg, pd, toBox }) {
   const T = AQ.tanksOf(pd), first = Object.values(T).find((t) => t.fish.length)?.id || pd.zone || 'z0'
-  const [zid, setZid] = useState(first), [edit, setEdit] = useState(false), [food, setFood] = useState(0), [pick, setPick] = useState(null), [ask, setAsk] = useState(false)
+  const [zid, setZid] = useState(first), [edit, setEdit] = useState(false), [photo, setPhoto] = useState(false), [food, setFood] = useState(0), [pick, setPick] = useState(null), [ask, setAsk] = useState(false)
   const [pref] = useMotionPref(), t = T[zid], fish = t.fish.map((u) => ({ u, ...pd.fish[u] })), fed = pd.fedDay === todayBkk(), open = AQ.decorOpen(pd)
   const feed = () => { setFood((n) => n + 1); sfx('plop'); const r = rpg.aqFeed(); if (r) { setTimeout(() => say('อิ่มแล้ว!', '#86efac'), 900); if (r === 7) setTimeout(() => say('ปลดของแต่ง: บ้านเห็ด'), 1700) } }
   const toggle = (k) => { const has = t.decor.some((d) => d.k === k); rpg.aqDecor(zid, has ? t.decor.filter((d) => d.k !== k) : [...t.decor, { k, x: 15 + ((t.decor.length * 29) % 70) }]); sfx(has ? 'close' : 'place') }
@@ -38,6 +39,8 @@ function Tanks({ rpg, pd, toBox }) {
   return <div className="aq-cols">
     <div className="aq-stage">
       <div className="aq-zones">{HF.ZONES.map((z, i) => <button key={z.id} type="button" className={`px-tab ${zid === z.id ? 'on' : ''}`} onClick={() => { setZid(z.id); setPick(null) }} data-testid={`aq-z-${z.id}`}><EmoText text={ZIC[i]} size={16} /><span>{T[z.id].fish.length}/{T[z.id].cap}</span></button>)}</div>
+      {fish.length > 0 && !edit && <button type="button" className="aq-cam" onClick={() => { setPhoto(true); sfx('tap') }} aria-label="ถ่ายรูปตู้" data-testid="aq-photo"><EmoText text="📷" size={24} /></button>}
+      {photo && <Photo title={t.name} source={() => document.querySelector('.aq-tank')} onClose={() => setPhoto(false)} />}
       <TankView zid={zid} fish={fish} decor={t.decor} edit={edit} onDecor={(d) => rpg.aqDecor(zid, d)} onFish={(x) => setPick(x.u)} food={food} calm={pref.reduced || pref.speed === 0} />
       {!fish.length && <div className="aq-empty"><b>ตู้นี้ยังว่าง</b><span>{t.name}</span><button type="button" className="px-btn ready" onClick={toBox}>เลือกปลาลงตู้</button></div>}
     </div>

@@ -1,3 +1,4 @@
+import { souvOn, souvGold } from '../lib/souvenir'
 import { useEffect, useRef } from 'react'
 import { still, drawStill, frame, skyFor } from './BattleScene'
 import { NPC_BY_ID, RESIDENTS, WORKSHOP } from '../lib/town'
@@ -38,6 +39,12 @@ const PROSPER_ROAD = [
  * The painted backdrop changes with the town level (Land L1–L5) and the time of day; the buildings you own live in the
  * "ในเมือง" tab, not in this picture. Returns a full-res painter for the people on the street.
  */
+/** a boss in stone (or gold), for the souvenirs on the street */
+const STONE = {}
+function statue(id, gold) {
+  const k = `${id}|${gold ? 1 : 0}`; if (STONE[k]) return STONE[k]; const im = still(`mon_${id}`); if (!im) return null
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.filter = gold ? 'grayscale(1) contrast(.8) brightness(1.3) sepia(1) saturate(4) hue-rotate(-8deg)' : 'grayscale(1) contrast(.72) brightness(1.55)'; x.drawImage(im, 0, 0); return (STONE[k] = c)
+}
 export function drawTown(g, t, now, o = {}) {
   const w = LW, G = STREET
   const hour = o.hour ?? bkkHour()
@@ -73,6 +80,8 @@ export function drawTown(g, t, now, o = {}) {
   return () => {
     const W2 = w * 2, GY = G * 2
     const walkers = [...new Set([...RESIDENTS.map((r) => r.sprite), ...Object.values(WORKSHOP), ...(o.extra || []), ...t.npcs.map((id) => NPC_BY_ID[id]?.sprite).filter(Boolean)])]
+    // souvenirs of beaten bosses stand behind the walkers
+    { const f = useStore.getState().items.rpg?.data?.farm; souvOn(f).forEach((s, i) => { const x = W2 - 86 - i * 84, z = 54, im = statue(s.id, souvGold(f, s)); g.fillStyle = '#475569'; g.fillRect(x - 4, GY + 8, z + 8, 10); g.fillStyle = '#94a3b8'; g.fillRect(x - 4, GY + 8, z + 8, 3); if (im) g.drawImage(im, x, GY + 10 - z, z, z) }) }
     const at = {} // where each speaker stands this frame (for the chat bubble)
     const resting = (o.world && o.world.holiday) || (hour >= 22 || hour < 6)
     walkers.forEach((sp, k) => {

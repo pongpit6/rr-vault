@@ -189,7 +189,7 @@ export default function VaultRpg({ onAdd, go }) {
       <div ref={stage} className="md:flex gap-4 items-start" data-testid="game-stage">
       {md && <GameRail tab={tab} onTab={setTab} dots={dots} wide={xl} />}
       {tab === 'status' ? <div className="flex-1 min-w-0 space-y-4"><MonthEndSheet rpg={rpg} /><GlobalItemSheet rpg={rpg} /><TodayHub rpg={rpg} onAdd={onAdd} buffs={<BuffsCard rpg={rpg} />} /></div> : (
-      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? 'lg:grid-cols-[1.25fr_1fr]' : ''}`}>
+      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? (townView && wide ? 'lg:grid-cols-[1fr_1.45fr]' : 'lg:grid-cols-[1.25fr_1fr]') : ''}`}>
         {!wide && side && <div className="space-y-3 min-w-0">{head}</div>}
         {side && (
         <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
