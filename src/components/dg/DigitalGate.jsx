@@ -1,7 +1,7 @@
 /**
  * Digital Gate (owner 21 Dec 2026): a personal collection of every real Digimon device and every life raised on it,
- * with the ACom Wiki tools built in. V42's game is not shown and its simulated lives are dropped; the game comes later
- * and will only use Digimon from this book. All Digimon data/images are private (owner-only dg_* functions).
+ * with the ACom Wiki tools built in, and (22 Dec) the game, which only uses Digimon from this book (GameTab.jsx).
+ * V42's simulated lives are dropped. All Digimon data/images are private (owner-only dg_* functions).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -11,26 +11,19 @@ import { createLink } from '../../lib/dg/acom'
 import BookTab from './BookTab'
 import DevicesTab from './DevicesTab'
 import AcomTab from './AcomTab'
+import GameTab from './GameTab'
 
 const PACKS = ['catalog/atlas.json', 'catalog/entries.json', 'catalog/assets.json', 'acom/devices.json']
-const TABS = [['book', '📖 สมุด'], ['devices', '🎮 เครื่องของฉัน'], ['acom', '🔌 ACom']]
-
-export function Sprite({ sha, img, size = 40, dim = false, title }) {
-  const b64 = sha && img[sha]
-  return (
-    <span className={`dg-sprite ${dim ? 'dim' : ''}`} style={{ width: size, height: size }} title={title}>
-      {b64 ? <img src={`data:image/gif;base64,${b64}`} alt="" draggable="false" /> : <i>?</i>}
-    </span>
-  )
-}
+const TABS = [['game', '🚪 เข้า Gate'], ['book', '📖 สมุด'], ['devices', '🎮 เครื่องของฉัน'], ['acom', '🔌 ACom']]
 
 export default function DigitalGate({ onClose }) {
-  const [tab, setTab] = useState(() => { try { return localStorage.getItem('lq.dg.tab') || 'book' } catch { return 'book' } })
+  const [tab, setTab] = useState(() => { try { return localStorage.getItem('lq.dg.tab') || 'game' } catch { return 'game' } })
   const [phase, setPhase] = useState('load')
   const [prog, setProg] = useState({ done: 0, total: 1, label: '' })
   const [err, setErr] = useState('')
   const [data, setData] = useState(null) // { book, acom, img, models }
   const [mine, setMine] = useState({ devices: [], lives: [] })
+  const [plugDevice, setPlugDevice] = useState(null) // "เสียบเข้า Gate" pressed on a device
   const [log, setLog] = useState([])
   const link = useRef(null)
   if (!link.current) link.current = createLink((m) => setLog((l) => [...l.slice(-399), m]))
@@ -64,7 +57,7 @@ export default function DigitalGate({ onClose }) {
   useEffect(() => { const k = (e) => { if (e.key === 'Escape' && !document.querySelector('.dg-sheet')) onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
 
   const pct = Math.round((100 * prog.done) / Math.max(1, prog.total))
-  const ctx = useMemo(() => data && { ...data, mine, refresh, link: link.current, linkState, log, clearLog: () => setLog([]) }, [data, mine, refresh, linkState, log])
+  const ctx = useMemo(() => data && { ...data, mine, refresh, link: link.current, linkState, log, clearLog: () => setLog([]), openGate: (id) => { setPlugDevice(id); setTab('game') } }, [data, mine, refresh, linkState, log])
 
   return createPortal(
     <div className="dg-shell" data-testid="dg-shell" role="dialog" aria-label="Digital Gate">
@@ -80,6 +73,7 @@ export default function DigitalGate({ onClose }) {
       {phase === 'error' && <div className="dg-load" data-testid="dg-error"><b>เปิดไม่ได้</b><small>{err}</small></div>}
       {phase === 'ready' && ctx && (
         <div className="dg-body">
+          {tab === 'game' && <GameTab ctx={ctx} goDevices={() => setTab('devices')} plugDevice={plugDevice} clearPlug={() => setPlugDevice(null)} />}
           {tab === 'book' && <BookTab ctx={ctx} />}
           {tab === 'devices' && <DevicesTab ctx={ctx} />}
           {tab === 'acom' && <AcomTab ctx={ctx} />}

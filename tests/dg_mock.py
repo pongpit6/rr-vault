@@ -1,4 +1,4 @@
-# Local only: needs the private V42 package unzipped at /tmp/dg42 and /tmp/dgpack (see tests/dg-parity.mjs).
+# Local only: needs the private V42 package unzipped at /tmp/dg42 and /tmp/dgpack.
 """Answer the app's Supabase calls from the local V42 files: owner session, dg_* functions, an in-memory save."""
 import json, base64, time, csv
 ROWS = json.load(open('/tmp/dgpack/rows.json')) + json.load(open('/tmp/dgpack/extra_rows.json')) + json.load(open('/tmp/dgpack/acom_rows.json'))
@@ -54,11 +54,11 @@ class Mock:
             if a['p_request'] in self.req: return ok(self.req[a['p_request']])
             d = next(d for d in self.devices if d['id'] == a['p_device'])
             l = {'id': str(uuid.uuid4()), 'source': 'manual', 'model': d['model'], 'entry_key': a['p_entry'], 'device_id': d['id'], 'started_at': a['p_at'] or today, 'ended_at': None, 'end_kind': None, 'data': {'version': d['version']}, 'created_at': today}
-            self.lives.append(l); self.eid += 1; self.events.append({'id': self.eid, 'life': l['id'], 'kind': 'form', 'data': {'key': a['p_entry'], 'at': a['p_at'] or today}})
+            self.lives.append(l); self.eid += 1; self.events.append({'id': self.eid, 'life': l['id'], 'kind': 'form', 'data': {'key': a['p_entry'], 'at': a['p_at'] or today, 'note': a.get('p_note')}})
             self.req[a['p_request']] = l['id']; return ok(l['id'])
         if fn == 'dg_life_add':
             if a['p_request'] in self.req: return ok(self.req[a['p_request']])
-            self.eid += 1; self.events.append({'id': self.eid, 'life': a['p_life'], 'kind': a['p_kind'], 'data': {'key': a['p_entry'], 'at': a['p_at'] or today}})
+            self.eid += 1; self.events.append({'id': self.eid, 'life': a['p_life'], 'kind': a['p_kind'], 'data': {'key': a['p_entry'], 'at': a['p_at'] or today, 'note': a.get('p_note')}})
             if a['p_kind'] == 'form': next(l for l in self.lives if l['id'] == a['p_life'])['entry_key'] = a['p_entry']
             self.req[a['p_request']] = self.eid; return ok(self.eid)
         if fn == 'dg_life_end':

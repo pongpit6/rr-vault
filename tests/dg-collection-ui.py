@@ -12,7 +12,7 @@ with sync_playwright() as p:
     if sk.count(): sk.click(); pg.wait_for_timeout(1000)
     pg.goto('http://127.0.0.1:4173/#vault'); pg.wait_for_timeout(3000); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(1500)
     pg.locator('[data-testid=game-tile-gate]').click()
-    pg.wait_for_selector('[data-testid=dg-book]', timeout=90000); pg.wait_for_timeout(600)
+    pg.locator('[data-testid=dg-tab-book]').click(); pg.wait_for_selector('[data-testid=dg-book]', timeout=90000); pg.wait_for_timeout(600)
     print('book: models', pg.locator('[data-testid=dg-models] button').count(), 'nodes', pg.locator('[data-testid=dg-node]').count(), 'owned', pg.locator('[data-testid=dg-node][data-own="1"]').count())
     pg.locator('[data-testid=dg-tab-devices]').click(); pg.wait_for_timeout(300)
     print('empty state', pg.locator('[data-testid=dg-no-devices]').count())

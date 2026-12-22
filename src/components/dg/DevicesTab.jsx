@@ -3,7 +3,7 @@
  * ("บันทึกเอง" now; the A-Com reader will add "ยืนยันจากเครื่อง" entries later). Nothing here pays anything.
  */
 import { useMemo, useState } from 'react'
-import { Sprite } from './DigitalGate'
+import { Sprite } from './shared'
 import { layout, timeline, bangkokToday, END_TH, SOURCE_TH, STAGE_TH, ACOM_TO_MODEL } from '../../lib/dg/book'
 import { saveDevice, lifeBegin, lifeAdd, lifeEnd, eventRemove } from '../../lib/dg/load'
 
@@ -103,6 +103,7 @@ function DeviceView({ ctx, dev, label, busy, run, msg, onBack, onEdit, edit, set
     <div className="dg-devices" data-testid="dg-device-view">
       <div className="dg-sum"><button type="button" className="dg-btn" onClick={onBack} data-testid="dg-back">← เครื่องทั้งหมด</button><b>{dev.nickname || label}</b><span className="dg-muted">{label}{dev.version ? ` · ${dev.version}` : ''}</span><button type="button" className="dg-btn" onClick={onEdit}>แก้ไข</button></div>
       {msg && <p className="dg-msg" data-testid="dg-msg">{msg}</p>}
+      {groups.length > 0 && <button type="button" className="dg-btn big" disabled={busy} onClick={() => ctx.openGate(dev.id)} data-testid="dg-dev-gate">🌀 เสียบเข้า Gate · ไปเล่นกับตัวในเครื่องนี้</button>}
       {!current && <button type="button" className="dg-btn gold big" disabled={busy} onClick={() => setPickFor({ mode: 'start' })} data-testid="dg-life-start">🥚 เริ่มเลี้ยงตัวใหม่</button>}
       {!groups.length && <p className="dg-muted">รุ่นนี้ยังไม่มีผังวิวัฒนาการในสมุด พิมพ์ชื่อร่างเองได้ตอนบันทึก</p>}
       {groups.length > 1 && !group && <p className="dg-muted">ยังไม่ได้ระบุเวอร์ชันของเครื่องนี้ ระบบจะให้เลือกจากทุกสายของรุ่นนี้ (ระบุได้ที่ "แก้ไข")</p>}
@@ -131,7 +132,7 @@ function LifeCard({ ctx, l, busy, run, onNext }) {
     <div className={`dg-life ${l.end_kind ? 'ended' : ''}`} data-testid="dg-life">
       <div className="dg-life-head"><b>{l.end_kind ? END_TH[l.end_kind] : 'กำลังเลี้ยง'}</b><small className="dg-muted">{l.started_at}{l.ended_at ? ` → ${l.ended_at}` : ''} · {SOURCE_TH[l.source] || l.source}</small></div>
       <ol className="dg-steps">
-        {t.map((e, i) => <li key={e.id}><Sprite sha={book.art(e.data.key)} img={img} size={36} /><span><b>{nameOf(book, e.data.key)}</b><small className="dg-muted">{e.data.at}{e.source === 'device_verified' ? ' · ✔ เครื่อง' : ''}</small></span>
+        {t.map((e, i) => <li key={e.id}><Sprite sha={book.art(e.data.key)} img={img} size={36} /><span><b>{nameOf(book, e.data.key)}</b><small className="dg-muted">{e.data.at}{e.source === 'device_verified' ? ' · ✔ เครื่อง' : ''}{e.data.note ? ` · ${e.data.note}` : ''}</small></span>
           {!l.end_kind && i === t.length - 1 && e.source === 'manual' && <button type="button" className="dg-x" disabled={busy} aria-label="ลบรายการนี้" title="ลบ (บันทึกผิด)" onClick={() => run(() => eventRemove(e.id), 'ลบแล้ว')} data-testid="dg-undo">↶</button>}</li>)}
       </ol>
       {!l.end_kind && <div className="dg-actions">

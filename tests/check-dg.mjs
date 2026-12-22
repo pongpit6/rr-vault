@@ -1,55 +1,28 @@
-// Digital Gate (V42) checks that need no private data (owner decisions 21 Dec 2026, claude/digital-gate-v42-plan.md).
-// The full V42 parity test (assembled page == Digital_Gate_Play_V42.html, byte for byte) runs on the work machine
-// with the private package; here: the assembler contract on stand-in packs, the privacy guard, and the SQL rules.
+// Digital Gate checks that need no private data (claude/digital-gate-v42-plan.md): the V42 engine is unchanged, the
+// game rules on stand-in data (no real names), the save, the privacy guard and the SQL rules.
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { PACKS, SAVE_KEY, PATCHES, assemble, bridgeScript, patched } from '../src/lib/dg/assemble.js'
+import * as G from '../src/lib/dg/game.js'
+import { cutSheet } from '../src/components/dg/art.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 let n = 0, fails = 0
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m) } }
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
 
-// 1. assembler on stand-in packs (no real data): same joins as V42 build_play.py
-const fake = {
-  'catalog/combat.json': '[{"key":"x:1"}]', 'game/cast.json': '[]', 'stage/zones.json': '[]', 'stage/world.json': '[]', 'stage/bosses.json': '[]',
-  'catalog/assets.json': '[{"asset_id":"a/1","sha256":"s1"}]', 'game/items.json': '{}', 'game/drops.json': '[]', 'game/nursery.json': '[]',
-  'catalog/entries.json': '[{"key":"x:1","conditions":[{"a":1}]},{"key":"x:2","conditions":[]},{"key":"x:3","conditions":{}},{"key":"x:4","conditions":null}]',
-  'catalog/atlas.json': '{"m":"</script>"}', 'qa/combat32.test32.json': '{"x:1":null}',
-  'game/core.mjs': "export const VERSION='T'\nexport function createGate(){}", 'game/visuals.mjs': '// Render hints\nexport const V=1',
-  'stage/story.js': "let s=localStorage.getItem('dg.offline.v42');localStorage.setItem('dg.offline.v42','{}')\nlet cost=secret||zone.ch>1||save.clear?2:0\nlet cost=zone.ch===1&&!save.clear?0:2\nx='/60 <strong>⚡ '+save.power+'/8　◆ '+c",
-  'stage/layout.html': '<html><style>x{}</style><main id=m><script>/*DG7*/</script></main></html>', 'stage/atlas.css': '.a{}', 'stage/guide35.css': '.g{}',
-}
-for (const p of PACKS) if (!(p in fake)) fake[p] = p.endsWith('.js') ? `/* ${p} */` : ''
-const page = assemble((f) => fake[f], { s1: 'R0lG' }, { seed: { [SAVE_KEY]: '{"v":42}' } })
-ok(!page.includes('localStorage'), 'the game never touches the browser storage (sandboxed frame; the save goes through DGStore)')
-ok(page.includes("DGStore.getItem('dg.offline.v42')") && page.includes('parent.postMessage({dg:"save"'), 'save reads and writes go through the bridge')
-ok(page.includes('const createGate=(()=>{const VERSION=') && page.includes('return createGate})();\n// Render hints'), 'engine wrapped exactly as build_play.py does')
-ok(page.includes('const criteria={"x:1":[{"a":1}]};'), 'criteria keep only entries with conditions (Python truthiness)')
-ok(page.includes('<\\/script>') && !/"<\/script>"/.test(page), 'data cannot close the script tag')
-ok(page.includes('.a{}.g{}</style>') && page.indexOf('const TEST32=') < page.indexOf('const criteria='), 'styles and script order as V42')
-ok(page.includes('"s1":"R0lG"') && page.includes('{"a/1":"s1"}'), 'images joined by sha256, icons by asset id')
-ok(!page.includes('data-preview') && assemble((f) => fake[f], {}, { demo: true }).includes('<main data-preview'), 'demo = V42 no-save preview mode')
-ok(bridgeScript({ k: '</script>' }).includes('<\\/script>'), 'the save seed cannot close the script tag either')
-
-// owner decision 4 (21 Dec 2026): no ⚡ cost; drops untouched; a V42 change makes assembly stop, never half-patch
-ok(PATCHES.every(([f]) => f === 'stage/story.js') && !PATCHES.some(([, a, b]) => /drop|pity|RX|DROPS/i.test(a + b)), 'patches touch only the ⚡ cost/label, never drops or pity')
-ok(page.includes('let cost=0\nlet cost=0') && page.includes("x='/60 <strong>⚡ ∞　◆ '+c") && !page.includes('save.clear?2:0'), 'stages cost no power; header shows ∞')
-ok(assemble((f) => fake[f], {}, { bridge: false }).includes('save.clear?2:0'), 'parity mode keeps V42 untouched')
-let threw = false; try { patched('stage/story.js', 'nothing here') } catch { threw = true }
-ok(threw, 'if V42 changes, assembly stops instead of half-patching')
-
 // 2. privacy: no Digimon or cast names in public files (hashed list, so the names are not in this repo either)
 const guard = new Set(JSON.parse(read('tests/dg-name-guard.json'))), leaks = new Set()
-const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d))) { const p = path.join(d, f), st = fs.statSync(path.join(root, p)); if (st.isDirectory()) walk(p); else if (/\.(jsx?|mjs|css|json|html|md|sql)$/.test(f)) for (const w of read(p).toLowerCase().match(/[a-z]{5,}/g) || []) if (guard.has(crypto.createHash('sha256').update(w).digest('hex').slice(0, 16))) leaks.add(p) } }
+// plain words the battle rules need (an attribute and two status names), not names of anyone
+const PLAIN = new Set(['vaccine', 'grace', 'venom'])
+const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d))) { const p = path.join(d, f), st = fs.statSync(path.join(root, p)); if (st.isDirectory()) walk(p); else if (/\.(jsx?|mjs|css|json|html|md|sql)$/.test(f)) for (const w of read(p).toLowerCase().match(/[a-z]{5,}/g) || []) if (!PLAIN.has(w) && guard.has(crypto.createHash('sha256').update(w).digest('hex').slice(0, 16))) leaks.add(p) } }
 for (const d of ['src', 'supabase', 'public', 'docs']) if (fs.existsSync(path.join(root, d))) walk(d)
 ok(guard.size > 500 && leaks.size === 0, `no Digimon/cast names in public files ${[...leaks].join(', ')}`)
-const ui = ['src/components/dg/DigitalGate.jsx', 'src/components/dg/BookTab.jsx', 'src/components/dg/DevicesTab.jsx', 'src/components/dg/AcomTab.jsx', 'src/lib/dg/load.js', 'src/lib/dg/book.js', 'src/lib/dg/acom.js'].map(read).join('\n')
-ok(!/\b(fiat|gold|rpg\.|addFiat|addGold)\b/i.test(ui.replace(/className="[^"]*"|'gold'|dg-btn gold|\bgold\b(?=[^\n]*className)/g, '')), 'no link to the main economy (owner: no rewards either way)')
+const ui = ['src/components/dg/DigitalGate.jsx', 'src/components/dg/BookTab.jsx', 'src/components/dg/DevicesTab.jsx', 'src/components/dg/AcomTab.jsx', 'src/components/dg/GameTab.jsx', 'src/components/dg/GateSheet.jsx', 'src/components/dg/Battle.jsx', 'src/components/dg/FieldScene.jsx', 'src/components/dg/Town.jsx', 'src/components/dg/useGame.js', 'src/lib/dg/game.js', 'src/lib/dg/load.js', 'src/lib/dg/book.js', 'src/lib/dg/acom.js'].map(read).join('\n')
+ok(!/\b(fiat|gold|rpg\.|addFiat|addGold)\b/i.test(ui.replace(/\/\*[\s\S]*?\*\//g, '').replace(/className="[^"]*"|'gold'|dg-btn gold|\bgold\b(?=[^\n]*className)/g, '')), 'no link to the main economy (owner: no rewards either way)')
 ok(!/device_verified['"]?\s*[,)]/.test(read('src/lib/dg/load.js')) && !/p_source/.test(read('src/lib/dg/load.js')), 'the page never claims a life came from a device')
-ok(!fs.existsSync(path.join(root, 'src/components/DigitalGate.jsx')) && !/assemble|srcDoc|iframe/.test(['dg/DigitalGate', 'dg/BookTab', 'dg/DevicesTab', 'dg/AcomTab'].map((f) => read(`src/components/${f}.jsx`)).join('')), 'V42 game screen removed (owner 21 Dec 2026: collection first, game later)')
+ok(!fs.existsSync(path.join(root, 'src/components/DigitalGate.jsx')) && !/assemble|srcDoc|iframe/.test(['dg/DigitalGate', 'dg/BookTab', 'dg/DevicesTab', 'dg/AcomTab'].map((f) => read(`src/components/${f}.jsx`)).join('')), 'V42 game screen removed (owner 21 Dec 2026)')
 
 // ACom link = ACom Wiki / DMComm transports, the player's own WiFiCom app id
 const ac = read('src/lib/dg/acom.js')
@@ -82,5 +55,39 @@ ok(/security definer set search_path = ''/.test(sql) && !/search_path = public/.
 ok(/drop function if exists public\.dg_life_start/.test(sql) && /values \(uid, 'manual', mdl/.test(sql) && !/dg_life_begin[\s\S]*?p_source/.test(sql.slice(sql.indexOf('dg_life_begin'))), 'lives from the page are always manual; simulated lives are gone')
 ok(/primary key \(user_id, enemy_id, day\)/.test(sql) && /request_id uuid not null unique/.test(sql), 'one receipt per player, enemy and Bangkok day; each request runs once')
 ok(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.test(sql), 'no account id in the public SQL')
+// 4. the game (owner 22 Dec 2026)
+const eng = read('src/lib/dg/engine.js'), body = eng.slice(eng.indexOf('export const VERSION'))
+ok([body].some((t) => crypto.createHash('sha256').update(t).digest('hex') === 'fa721fc63f4cd31d8f31f5ce9d168d3840d347a1374e700eda288abc6a9f2b8f'), 'battle engine is V42 core.mjs, byte for byte')
+const prof = { 'm:3': { key: 'm:3', model: 'm', stage: 'III', mode: 'battle', cost: 5, element: 'Data' }, 'm:4': { key: 'm:4', model: 'm', stage: 'IV', mode: 'battle', cost: 7, element: 'Virus', inherit: 1 }, 'n:3': { key: 'n:3', model: 'n', stage: 'III', mode: 'battle', cost: 5, element: 'Free' } }
+const LV = (id, model, ...ks) => ({ id, model, events: ks.map((k, i) => ({ id: i, kind: 'form', data: { key: k, at: '2026-12-0' + (i + 1) } })) })
+const LS = [LV('A', 'm', 'm:1', 'm:3', 'm:4'), LV('B', 'n', 'n:1', 'n:3'), LV('C', 'n', 'n:1')], t0 = Date.parse('2026-12-22T05:00:00Z')
+let s0 = G.fresh()
+ok(!s0.partner && G.teamOf(s0, LS, prof).length === 0 && s0.area === 0 && !G.canEnter(s0, 1), 'starts empty: no free partner, only the first area')
+s0 = G.plugIn(s0, 'A', 1); ok(s0.partner === 'A' && G.residents(s0).length === 0, 'the plugged-in one is the partner')
+s0 = G.plugIn(s0, 'B', 2); ok(s0.partner === 'B' && G.residents(s0).join() === 'A', 'a new one takes over; the old partner lives in the town')
+ok(G.fieldForm(LS[2], prof) === null && G.fieldForm(LS[0], prof) === 'm:4', 'a baby cannot fight; the newest form does')
+ok(G.squadMax(s0) === 0 && G.toggleSquad(s0, 'A').squad.length === 0 && G.toggleSquad({ ...s0, clear: 2 }, 'A').squad.join() === 'A', 'helper slot opens after chapter 2')
+const tree = { keys: ['a', 'b', 'c', 'd'], edges: [['a', 'b'], ['a', 'c'], ['b', 'd'], ['c', 'd']] }
+ok(G.lineages(tree, 'd').length === 2 && JSON.stringify(G.lineages(tree, 'd', 'b')) === '[["b","d"]]', 'every way the tree leads to a form; from the last recorded one when there is a running life')
+const T1 = G.teamOf(s0, LS, prof), mob = { id: 'E1', kind: 'Monster' }, bs = { id: 'B01', kind: 'Boss', area: 'C01E' }, drop = { id: 'E1', material: 'M01', count: 1, utility: 'U1', chance: 0 }
+const w1 = G.win(s0, { enemy: mob, ch: 1, team: T1, lives: LS, prof, drop, now: t0, rnd: () => 0.99 }), w2 = G.win(w1.g, { enemy: mob, ch: 1, team: T1, lives: LS, prof, drop, now: t0, rnd: () => 0.99 }), w3 = G.win(w2.g, { enemy: mob, ch: 1, team: T1, lives: LS, prof, drop, now: t0 + 864e5, rnd: () => 0.99 })
+ok(w1.g.bag.M01 === 1 && w2.g.bag.M01 === 1 && w3.g.bag.M01 === 2 && w2.xp > 0, 'loot once per enemy per Bangkok day; EXP every time')
+ok(G.rollDrop({ ...s0, miss: 9 }, { ...drop, rare: 'RX', rareChance: 1 }, t0, () => 0.99).loot.RX === 1, 'the 10th try for a light core is sure (V42 pity)')
+const wb = G.win(s0, { enemy: bs, ch: 1, team: T1, lives: LS, prof, drop: null, now: t0 }), wb2 = G.win(wb.g, { enemy: bs, ch: 1, team: T1, lives: LS, prof, drop: null, now: t0 })
+ok(wb.first && wb.g.clear === 1 && wb.g.area === 5 && wb.coins === 24 && !wb2.first && wb2.coins === 12, 'the boss opens the next chapter once')
+ok(G.passArea({ ...s0, area: 4 }, 4).area === 4, 'a boss area cannot be walked past')
+const wk = G.makeWeek(s0, { devices: [{ model: 'm' }, { model: 'n' }], lives: LS, prof, models: ['m', 'n'] }, t0)
+ok(wk.id === '2026-12-21' && wk.list.length === 5 && wk.list[0].t === 'model' && wk.list[0].v === 'm', "weekly requests ask for the owner's other device")
+let gw = { ...s0, week: { id: wk.id, list: [{ ...wk.list[0], n: 5 }] } }; const cl = G.claimWeek(gw, 0)
+ok(cl && !G.claimWeek(cl.g, 0) && cl.g.coins === 16, 'a request pays once')
+const mA = { ...w1.g, coins: 30 }, mB = G.plugIn({ ...s0, clear: 1, area: 5, quests: ['q'] }, 'A', 9), mm = G.merge(mA, mB)
+ok(mm.clear === 1 && mm.coins === 30 && mm.bag.M01 === 1 && mm.partner === 'A' && mm.quests.length === 1, 'two devices: the further progress of both is kept, the latest plug-in is the partner')
+ok(G.merge(mA, mA).bag.M01 === 1, 'merging the same save twice never doubles anything')
+ok(G.useItem({ ...s0, bag: { U1: 1 } }, 'U1', 'B').bond.B === 3 && !G.useItem(s0, 'U1', 'B'), 'an item is spent when used')
+const bos = [1, 2, 3, 4].map((i) => ({ id: 'B' + i, solve: 's' + i })), an = G.answers(bos[0], bos, 'x')
+ok(an.length === 3 && an.filter((a) => a.ok).length === 1 && new Set(an.map((a) => a.t)).size === 3, 'a warning has three different answers, one right')
+const px = new Uint8ClampedArray(25 * 4).fill(255); for (const i of [6, 7, 8, 11, 13, 16, 17, 18]) px.set([0, 0, 0, 255], i * 4)
+ok(cutSheet(px, 5, 5) && px[12 * 4 + 3] === 255 && px[0 * 4 + 3] === 255, 'white inside the body stays when the sheet is cut')
+ok(/data = \{ \.\.\.cur\.data, game/.test(read('src/lib/dg/load.js')), 'saving keeps the old V42 slot in the row')
 console.log(`${n - fails}/${n} Digital Gate checks passed`)
 process.exit(fails ? 1 : 0)

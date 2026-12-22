@@ -11,7 +11,7 @@ export function useDgOwner() {
 export function DigitalGateTile({ onOpen }) {
   return (
     <button type="button" onClick={onOpen} data-testid="game-tile-gate" className="col-span-2 px-card p-0 overflow-hidden text-left active:scale-[.99] transition">
-      <div className="dg-tile"><span className="dg-tile-ring" aria-hidden="true" /><b>Digital Gate</b><small>สมุดสะสมเครื่องจริง · ทุกชีวิตที่เลี้ยง · เครื่องมือ ACom</small></div>
+      <div className="dg-tile"><span className="dg-tile-ring" aria-hidden="true" /><b>Digital Gate</b><small>เสียบตัวที่เลี้ยงจริงเข้ามาผจญภัย · สมุดสะสมเครื่อง · ACom</small></div>
     </button>
   )
 }

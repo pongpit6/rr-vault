@@ -1,6 +1,6 @@
 /** Collection book: trees per device model and version (Humulos-style). Raised = full colour, not yet = faded. */
 import { useMemo, useState } from 'react'
-import { Sprite } from './DigitalGate'
+import { Sprite } from './shared'
 import { layout, ownedOf, route, condText, progress, STAGE_TH, SOURCE_TH } from '../../lib/dg/book'
 
 const goalKey = (g) => `lq.dg.goal.${g}`
