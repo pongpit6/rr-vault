@@ -1,7 +1,7 @@
 /** Raid boss: move, jump, roll and parry through telegraphed attacks; parries and hits fill the armour gauge, a broken boss takes double. */
 import { base, emit, addCombo, clamp } from './kit.js'
 
-export const HP = 300, HEARTS = 5
+export const HP = 250, HEARTS = 6
 const G = 330, JUMP = 118
 /** which attacks each stance prefers */
 const DECK = { guard: ['slam', 'sweep', 'bolt'], rage: ['charge', 'slam', 'sweep', 'charge'], charge: ['charge', 'bolt', 'rain'], summon: ['rain', 'bolt', 'slam'], recover: ['sweep', 'slam', 'bolt'] }

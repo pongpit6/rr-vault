@@ -1,5 +1,7 @@
 import sys, json, os, shutil, time; sys.path.insert(0, '/tmp/pw')
 import app
+import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+from arcade_bot import play
 from playwright.sync_api import sync_playwright
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 up = len(sys.argv) > 4
@@ -23,16 +25,9 @@ with sync_playwright() as p:
     pg.locator('[data-testid^=seed-h_]').first.click(); pg.wait_for_timeout(500); shot(pg, 'planted')
     sc0 = pg.locator('[data-testid=garden-score]').inner_text()
     pg.keyboard.press('KeyW'); pg.wait_for_timeout(100); shot(pg); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); shot(pg)
-    if pg.locator('[data-testid=garden-tend]').count():
-        # watering by hand: hold, let go inside the blue band
-        shot(pg, 'tend'); box = pg.locator('[data-testid=tend-pour]').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 20); pg.mouse.down()
-        for i in range(400):
-            if float(pg.locator('[data-testid=tend-level]').get_attribute('data-level')) >= 0.7: break
-            pg.wait_for_timeout(10)
-        pg.mouse.up(); pg.wait_for_timeout(200); print('tend', pg.locator('[data-testid=tend-end]').inner_text().replace('\n', ' ')); pg.wait_for_timeout(1000)
+    pg.locator('[data-testid=garden-rush]').click(); play(pg, f'garden_{tag}'); print('rushed', pg.locator('[data-testid=garden-rushed]').count(), pg.locator('[data-testid=garden-score]').inner_text())
     btns = pg.locator('[data-testid=care-buttons] button:not([disabled])')
     if btns.count(): btns.first.click(); pg.wait_for_timeout(300)
-    if pg.locator('[data-testid=tend-skip]').count(): pg.locator('[data-testid=tend-skip]').click(); pg.wait_for_timeout(1300)
     shot(pg, 'cared'); sc1 = pg.locator('[data-testid=garden-score]').inner_text()
     dis = pg.locator('[data-testid=care-buttons] button[disabled]').count()
     pg.locator('[data-testid=bed-1]').click(); pg.wait_for_timeout(300); shot(pg, 'ready')

@@ -1129,3 +1129,22 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 @media (hover: none) { .arc-keys { display: none; } .arc-tap { display: block; } .arc-btns button[data-pc="1"] { display: none; } }
 @media (max-height: 560px) and (orientation: landscape) { .arc-ctl { position: absolute; inset: auto 0 0 0; background: none; border: 0; pointer-events: none; align-items: flex-end; opacity: .88; } .arc-ctl button { pointer-events: auto; } .arc-btns { max-width: 330px; } .arc-pad button { width: 56px; height: 54px; } }
 .arc-practice { width: 100%; justify-content: center; gap: 8px; }
+/* ---------- Crystal Duel stage effects (duelFx.js, presentation only) ---------- */
+.duel-shards { position: fixed; z-index: 96; pointer-events: none; }
+.duel-shard { position: absolute; inset: 0; pointer-events: none; }
+.duel-shard > * { width: 100% !important; height: 100% !important; }
+.duel-cine { position: absolute; inset: 0; z-index: 95; pointer-events: none; overflow: hidden; animation: duelCine 1.35s ease-in-out both; }
+.duel-cine::before, .duel-cine::after { content: ''; position: absolute; left: 0; right: 0; height: 15%; background: #050308; }
+.duel-cine::before { top: 0; border-bottom: 4px solid var(--c); animation: duelBarT 1.35s ease-out both; }
+.duel-cine::after { bottom: 0; border-top: 4px solid var(--c); animation: duelBarB 1.35s ease-out both; }
+.duel-cine-rays { position: absolute; left: 50%; top: 50%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 55%, transparent) 0 7deg, transparent 7deg 18deg); animation: duelRays 1.35s linear both; }
+.duel-cine-art { position: absolute; left: 50%; top: 47%; width: min(52vh, 74vw); height: min(52vh, 74vw); margin: calc(min(52vh, 74vw) / -2) 0 0 calc(min(52vh, 74vw) / -2); background: center bottom / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 24px var(--c)); animation: duelArt 1.35s cubic-bezier(.1,.8,.2,1) both; aspect-ratio: 1; overflow: hidden; }
+.duel-cine-name { position: absolute; left: 0; right: 0; bottom: 19%; text-align: center; color: #fff; animation: duelName 1.35s cubic-bezier(.1,.8,.2,1) both; }
+.duel-cine-name span { display: block; font-size: 15px; font-weight: 800; color: var(--c); text-shadow: 2px 2px 0 #000; }
+.duel-cine-name b { font-size: clamp(28px, 6vw, 54px); font-weight: 900; text-shadow: 4px 4px 0 #000; }
+@keyframes duelCine { 0% { background: rgba(5,3,8,0); opacity: 1; } 12%, 80% { background: rgba(5,3,8,.72); opacity: 1; } 100% { background: rgba(5,3,8,0); opacity: 0; } }
+@keyframes duelBarT { 0% { transform: translateY(-100%); } 14%, 82% { transform: none; } 100% { transform: translateY(-100%); } }
+@keyframes duelBarB { 0% { transform: translateY(100%); } 14%, 82% { transform: none; } 100% { transform: translateY(100%); } }
+@keyframes duelRays { from { transform: rotate(0) scale(.4); opacity: 0; } 20% { opacity: .8; } to { transform: rotate(40deg) scale(1); opacity: .25; } }
+@keyframes duelArt { 0% { transform: translateX(calc(var(--d) * -90vw)) scale(1.2); } 22% { transform: translateX(calc(var(--d) * 2vw)) scale(1); } 80% { transform: translateX(calc(var(--d) * 4vw)) scale(1.05); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes duelName { 0% { transform: translateX(calc(var(--d) * 90vw)); } 26% { transform: none; } 82% { transform: translateX(calc(var(--d) * -2vw)); opacity: 1; } 100% { opacity: 0; } }

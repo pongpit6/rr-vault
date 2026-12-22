@@ -44,7 +44,7 @@ try {
   ok(TV.state(run, [{ k: 0, rtx: 1 }, { k: 0, rt: { o: 'loss', me: 0, npc: 0.5 } }], 0).out, 'duel: a loss is a loss')
   ok(TV.worstTurn(run, [{ k: 0, rtx: 1 }, { k: 0, rt: { o: 'loss', me: 0, npc: 0.5 } }], 0) == null, 'duel: no turn review for a real-time match')
   ok(GV.handOf(1) === 2 && GV.handOf(0.5) === 1 && GV.handOf(0.4) === 0 && GV.HAND_MAX === 6, 'garden: +2 a day, +6 at most')
-  const p0 = GV.plant('h_mentha', Date.now(), 0, {}, 0) || {}; if (p0.herb) { const a = GV.quality(p0, true).score, b = GV.quality({ ...p0, hand: 99 }, true).score; ok(b - a <= 6 && b >= a, 'garden: the cap holds') }
+  const HF = await s.ssrLoadModule('/src/lib/herbFish.js'), p0 = GV.plant(HF.HERBS[0].id, Date.now(), 0, {}, 0) || {}; if (p0.herb) { const a = GV.quality(p0, true).score, b = GV.quality({ ...p0, hand: 99 }, true).score; ok(b - a <= 6 && b >= a, 'garden: the cap holds') }
   ok(XV.LAMP_MAX === 2, 'trail: at most two spare steps an expedition')
   const deal = MV.startDeal({ buyer: MV.BUYER_IDS[0], B: 10, qty: 3, demand: 1 }), good = MV.rushDeal(deal, 1)
   ok(MV.rushDeal(deal, 0) === deal && good.patience === deal.patience + 1 && good.willing <= Math.floor(deal.reference * 1.2) && good.maxAsk === deal.maxAsk, 'merchant: a rush only helps inside the old limits')
