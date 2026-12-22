@@ -8,5 +8,7 @@ import * as garden from './garden'
 import * as caravan from './caravan'
 import * as shop from './shop'
 import * as angler from './angler'
-export const GAMES = { siege, boss, duel, dungeon, forge, garden, caravan, shop, angler }
+import * as sky from './sky'
+import * as pinball from './pinball'
+export const GAMES = { siege, boss, duel, dungeon, forge, garden, caravan, shop, angler, sky, pinball }
 export const GAME_OF = { siege: 'siege', boss: 'boss', tourney: 'duel', trail: 'dungeon', craft: 'forge', garden: 'garden', board: 'caravan', merchant: 'shop' }

@@ -2293,7 +2293,7 @@ export function useRpg() {
     const f = F(), a = ACT(f), old = a.arcade?.[game] || { best: 0, plays: 0 }, score = Math.max(0, Math.round(+r?.score || 0)), up = score > old.best
     // สถิติประจำสัปดาห์ (chase.js): honour only
     const week = weekKey(), wk = chaseScore(old, week, score), after = chaseOf({ ...a, arcade: { ...(a.arcade || {}), [game]: { ...old, wk } } }, week), chase = after.done && !after.won ? { wk: week, stars: after.stars + 1 } : a.chase || null
-    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk } }, chase } }); return up
+    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk, ...(r.map || old.maps ? { maps: r.map ? { ...(old.maps || {}), [r.map]: Math.max(old.maps?.[r.map] || 0, score) } : old.maps } : {}) } }, chase } }); return up
   }
   const tourneyV3Claim = () => {
     const f = F(), tn = TN(f); if (!tn) return null

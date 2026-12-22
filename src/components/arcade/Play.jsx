@@ -4,7 +4,7 @@ import Arcade from './Arcade'
 import { EmoText } from '../px'
 
 export default function ArcadePlay({ rpg, game, onDone, ...p }) {
-  return <Arcade game={game} record={rpg.farm?.act?.arcade?.[game]} onEnd={(r) => rpg.arcadeRecord?.(game, r)} onDone={onDone} {...p} />
+  return <Arcade game={game} record={rpg.farm?.act?.arcade?.[game]} onEnd={(r) => rpg.arcadeRecord?.(game, p.opt?.map ? { ...r, map: p.opt.map } : r)} onDone={onDone} {...p} />
 }
 /** unlimited practice: nothing is paid and no turn is used; only the personal record is kept */
 export function PracticeBtn({ rpg, game, opt, look, label }) {

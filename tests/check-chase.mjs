@@ -7,7 +7,8 @@ try {
   const C = await s.ssrLoadModule('/src/lib/chase.js'), S = await s.ssrLoadModule('/src/lib/souvenir.js'), N = await s.ssrLoadModule('/src/lib/nightmare.js')
   const seen = {}
   for (let w = 1; w <= 52; w++) { const wk = `2027-W${String(w).padStart(2, '0')}`, g = C.gamesOfWeek(wk); ok(g.length === 3 && new Set(g).size === 3 && g.every((x) => C.GAME_TH[x]), `three different games in ${wk}`); ok(JSON.stringify(g) === JSON.stringify(C.gamesOfWeek(wk)), 'the same all week'); g.forEach((x) => (seen[x] = (seen[x] || 0) + 1)) }
-  ok(Object.keys(seen).length === 9 && Math.min(...Object.values(seen)) >= 8, `every game comes round ${JSON.stringify(seen)}`)
+  ok(Object.keys(seen).length === 11 && Math.min(...Object.values(seen)) >= 6, `every game comes round ${JSON.stringify(seen)}`)
+  ok(!C.gamesOfWeek('2026-12-21').some((x) => x === 'sky' || x === 'pinball'), 'the week the cabinets arrived keeps its three games')
   let rec = {}; rec.wk = C.chaseScore(rec, 'A', 100); ok(rec.wk.mark === 0 && C.beaten(rec.wk), 'the first week sets the mark')
   rec.wk = C.chaseScore(rec, 'A', 60); ok(rec.wk.best === 100, 'a worse round keeps the best')
   rec.wk = C.chaseScore(rec, 'B', 90); ok(rec.wk.mark === 100 && !C.beaten(rec.wk), 'next week must beat last week')
