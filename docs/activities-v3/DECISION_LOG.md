@@ -334,3 +334,14 @@ Owner asked for all of it (14:29–15:16). Rules, bots, cards.json, odds, reward
 - **Sky shooter**: formations stay between y 18 and 60 of 150 for any flock size (before: up to −9, where shots do not count), a flock over nine flies a second V, the boss stops below its health bar, charms appear inside the screen, big words have a line each. Bot scores before/after within 10%.
 - Small marks (ⓘ, help lines, atlas pins) answer to a whole fingertip on touch screens; a disabled green button is now grey with readable text.
 - **Bug: no way out of the fortune page on a PC or tablet.** Its full-screen picture sat inside the page's own layer and was painted over the app menu (the buttons were there, unseen). It is now on the body, behind everything, as in the game. `tests/menu-ui.py` checks on every main page, at three sizes, that nothing is painted over the menu.
+
+## 88 · The seconds that say "you did it" (23 Dec 2026)
+
+Owner asked what motion could still improve (18:42) and approved groups 1 and 2 (18:48). Presentation only: no reward, odds, money figure or formula changed.
+
+- **Moments** (`src/lib/moments.js`, `Moments.jsx`): a building goes up behind scaffolding with the smith hammering; a medal for an achievement; a new level; a new realm; a goal reached; every habit of the day done. One at a time, never over a running game or an open sheet, each event once, one tap ends it. On money and habit pages it is a small card at the top. Motion off = the old toast.
+- **Packs** (`PackOpen.jsx`): tear (tap or swipe), turn five cards one by one. A rare card glows before it is turned; epic and legendary darken the room first. "Turn all" and "skip" always there. The cards are in the collection before the scene starts, so leaving loses nothing.
+- **Gear** flies onto the wearer and the set's power runs up.
+- **Real life**: a habit gets its stamp and its light flies to the hero; a saved entry moves coins to or from the money tab; a savings goal's bar grows from where he last saw it (only the ratio is kept, on the device); charts draw in once. Figures are never delayed by any of it.
+- **Bug: lesson dialogues were silent in all four languages** since the curriculum shipped (`speechSynthesis.say` does not exist; it is `speak`). `tests/moments-ui.py` checks it.
+- Bug: the equipment set row showed a strip of icons instead of one.

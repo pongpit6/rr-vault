@@ -1,3 +1,4 @@
+import { coinTo } from '../lib/lifeFx'
 import { sfx } from '../lib/sfx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Trash2, Check, ShieldCheck, ArrowDown } from './px'
@@ -227,6 +228,7 @@ export default function TxnForm({ open, onClose, initial }) {
     }
     showToast(msg)
     sfx('save')
+    if (!editing) coinTo(t.kind)
     onClose()
   }
 

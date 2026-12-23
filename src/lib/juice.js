@@ -65,10 +65,10 @@ export function banner(text, { sub = '', tone = 'gold', at = null, ms = 1300, so
   const r = el?.getBoundingClientRect?.() || { left: 0, width: innerWidth, top: 0, height: innerHeight }
   emit({ id: ++seq, kind: 'banner', x: r.left + r.width / 2, y: r.top + r.height * y, w: r.width, text, sub, tone, ms: (m.full ? ms : 900) / m.speed, reduced: !m.full })
 }
-export function fly(from, to, icon, { item = null, ms = 650, size = 26, onArrive } = {}) {
+export function fly(from, to, icon, { item = null, node = null, ms = 650, size = 26, onArrive } = {}) {
   const m = motionOn()
   if (!m.full) { onArrive?.(); return }
-  emit({ id: ++seq, kind: 'fly', from: pt(from), to: pt(to), icon, item, size, ms: ms / m.speed, onArrive })
+  emit({ id: ++seq, kind: 'fly', from: pt(from), to: pt(to), icon, item, node, size, ms: ms / m.speed, onArrive })
 }
 
 /**

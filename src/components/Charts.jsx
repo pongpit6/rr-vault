@@ -58,7 +58,7 @@ export function AreaChart({ data, height = 180 }) {
   const ticks = [0, Math.floor((data.length - 1) / 2), data.length - 1]
   return (
     <div className="relative select-none">
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="w-full touch-none" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} onTouchMove={onMove} onTouchEnd={() => setHover(null)}>
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="w-full touch-none chart-in" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} onTouchMove={onMove} onTouchEnd={() => setHover(null)}>
         <defs>
           <linearGradient id="nwfill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={color} stopOpacity=".22" /><stop offset="1" stopColor={color} stopOpacity="0" />
@@ -104,8 +104,8 @@ export function MonthBars({ months, height = 160 }) {
         {months.map((m, i) => (
           <div key={m.key} className={`flex-1 flex flex-col items-center gap-1 h-full justify-end group rounded-md cursor-default ${hov === i ? 'bg-slate-900/[.05]' : ''}`} onMouseEnter={() => setHov(i)} onClick={() => setHov(hov === i ? null : i)}>
             <div className="flex items-end gap-1 w-full justify-center h-full">
-              <div className="w-[38%] max-w-[18px] rounded-t-md bg-emerald-400 transition-all" style={{ height: `${(m.inc / max) * 100}%` }} />
-              <div className="w-[38%] max-w-[18px] rounded-t-md bg-rose-400 transition-all" style={{ height: `${(m.exp / max) * 100}%` }} />
+              <div className="w-[38%] max-w-[18px] rounded-t-md bg-emerald-400 transition-all bar-in" style={{ height: `${(m.inc / max) * 100}%`, '--i': i }} />
+              <div className="w-[38%] max-w-[18px] rounded-t-md bg-rose-400 transition-all bar-in" style={{ height: `${(m.exp / max) * 100}%`, '--i': i + 0.5 }} />
             </div>
           </div>
         ))}

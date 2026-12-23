@@ -6,6 +6,9 @@ import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
 import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf, mealsOf, EX_STREAK_MIN, dayDetail } from '../lib/habits'
 import { lazyPage } from '../lib/lazyPage'
+import { habitLight } from '../lib/lifeFx'
+import { whenClear, moment } from '../lib/moments'
+import { Actor } from './GameScene'
 import { sfx, bell } from '../lib/sfx'
 import { todayISO } from '../lib/format'
 import { bkNow, bkkDayOf, bkkHour, BKK } from '../lib/bkkDate'
@@ -22,7 +25,9 @@ export const openHabit = (id) => useStore.getState().setUi({ habitOpen: id })
 export function HabitRow({ h, H, rpg, big = false }) {
   const s = H.by[h.id]
   const showToast = useStore((st) => st.showToast)
-  const done = s.today >= 1, partial = s.today > 0 && s.today < 1
+  const done = s.today >= 1, partial = s.today > 0 && s.today < 1, ico = useRef(null), was = useRef(done), [stamp, setStamp] = useState(0)
+  // done just now (not on opening the page): the stamp lands and its light goes to the hero
+  useEffect(() => { const b = was.current; was.current = done; if (!done || b) return; let live = true; whenClear(() => { if (!live) return; setStamp((n) => n + 1); habitLight(ico.current, h.color) }); return () => { live = false } }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
   let status = '', action = null
   const quick = (fn, msg) => (e) => { e.stopPropagation(); fn(); sfx('coin'); if (msg) showToast(msg) }
   switch (h.id) {
@@ -68,7 +73,7 @@ export function HabitRow({ h, H, rpg, big = false }) {
   return (
     <div role={tappable ? 'button' : undefined} tabIndex={tappable ? 0 : undefined} onClick={tappable ? () => openHabit(h.id) : undefined}
       className={`habit-row flex items-center gap-3 ${big ? 'py-3' : 'py-2.5'} px-3 ${tappable ? 'cursor-pointer hover:bg-slate-900/[.025]' : ''}`} data-testid={`habit-${h.id}`}>
-      <span className={`habit-ico grid place-items-center shrink-0 ${big ? 'w-11 h-11 text-xl' : 'w-9 h-9 text-lg'}`} style={{ background: `${h.color}1a`, color: h.color }}>
+      <span key={stamp} ref={ico} className={`habit-ico ${stamp ? 'stamped' : ''} grid place-items-center shrink-0 ${big ? 'w-11 h-11 text-xl' : 'w-9 h-9 text-lg'}`} style={{ background: `${h.color}1a`, color: h.color }}>
         {done ? <Check size={big ? 20 : 17} strokeWidth={3} /> : <Emo k={`hb_${h.id}`} e={h.emoji} size={big ? 26 : 22} />}
       </span>
       <div className="flex-1 min-w-0">
@@ -91,7 +96,8 @@ function MiniBtn({ onClick, label, color = '#16803d', icon, testid }) {
 export function HabitsToday({ compact = false }) {
   const H = useHabits()
   const rpg = useRpg()
-  const doneN = HABITS.filter((h) => H.by[h.id].today >= 1).length
+  const doneN = HABITS.filter((h) => H.by[h.id].today >= 1).length, before = useRef(doneN)
+  useEffect(() => { const b = before.current; before.current = doneN; if (doneN === HABITS.length && b < doneN) { const t = setTimeout(() => moment({ kind: 'day', key: `day:${todayISO()}`, sub: `+${H.todayFiat} FIAT วันนี้ · พรุ่งนี้เจอกันใหม่` }), 1100); return () => clearTimeout(t) } }, [doneN]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="card overflow-hidden" data-testid="habits-today">
       <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
@@ -99,7 +105,7 @@ export function HabitsToday({ compact = false }) {
           <div className="font-semibold text-sm">นิสัยวันนี้</div>
           <div className="text-[11px] text-slate-500">ทำแล้ว {doneN}/{HABITS.length} · +{H.todayFiat} FIAT วันนี้{H.mult > 1.01 ? ` · streak ×${H.mult.toFixed(1)}` : ''}</div>
         </div>
-        <div className="flex gap-0.5" aria-hidden="true">{HABITS.map((h) => <span key={h.id} className="w-2 h-5 rounded-sm" style={{ background: H.by[h.id].today >= 1 ? h.color : H.by[h.id].today > 0 ? `${h.color}66` : 'rgba(15,23,42,.08)' }} />)}</div>
+        <div className="flex items-end gap-0.5" aria-hidden="true"><span className="hab-hero mr-1.5" data-hab-hero><Actor who="hero" size={42} /></span>{HABITS.map((h) => <span key={h.id} className="w-2 h-5 rounded-sm" style={{ background: H.by[h.id].today >= 1 ? h.color : H.by[h.id].today > 0 ? `${h.color}66` : 'rgba(15,23,42,.08)' }} />)}</div>
       </div>
       <div className="divide-y divide-slate-900/[.06]">
         {HABITS.map((h) => <HabitRow key={h.id} h={h} H={H} rpg={rpg} big={!compact} />)}

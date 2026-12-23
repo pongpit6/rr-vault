@@ -57,6 +57,7 @@ import { daysBetween as campDaysBetween } from './campaigns'
 import { grant as actGrant0, upgrade as actUpgrade, progOf as actProg, contentRank as contentRankOf, levelOf as actLevel, stampJournal } from './activities/progress'
 /** activity mastery pay + the V2 travel-journal stamp for real play (f > 0) */
 const actGrant = (act, game, key, f, wk) => { const g = actGrant0(act, game, key, f, wk); return f > 0 && !g.dup && key ? { ...g, act: stampJournal(g.act, game, todayBkk(), wk) } : g }
+import { moment } from './moments'
 import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import { nmTotal, NM_STARS } from './nightmare'
@@ -2720,7 +2721,7 @@ export function useRpg() {
     const d = fresh()
     const now = new Date().toISOString()
     const patch = {}
-    if (rpg.newlyUnlocked.length) { patch.unlocked = { ...(d.unlocked || {}) }; rpg.newlyUnlocked.forEach((id) => { patch.unlocked[id] = now }) }
+    if (rpg.newlyUnlocked.length) { patch.unlocked = { ...(d.unlocked || {}) }; rpg.newlyUnlocked.forEach((id) => { patch.unlocked[id] = now }); if (d.unlocked) rpg.newlyUnlocked.forEach((id) => { const a = rpg.achievements.find((x) => x.id === id); if (a) moment({ kind: 'medal', key: `ach:${id}`, items: [{ px: a.px, icon: a.icon, name: a.name, sub: a.desc }] }) }) }
     // free curriculum rewards: graduation outfits (degree 1 / doctorate) and language shadows (degree 3)
     const got = (id) => rpg.achievements.some((a) => a.id === id && (a.unlockedAt || a.ready))
     const owned = { ...(d.owned || {}) }, shadows = { ...(d.farm?.shadows || {}) }
@@ -2736,9 +2737,9 @@ export function useRpg() {
     if (!d.econStart) patch.econStart = now
     if (d.gems && !d.gemsMigrated) { patch.fiat = (d.fiat || 0) + d.gems * GEM_TO_FIAT; patch.gemsMigrated = d.gems; patch.gems = 0; patch.econLog = [...(d.econLog || []), { at: now, icon: '💱', text: `แปลงเจมเดิม ${d.gems} เป็น FIAT`, fiat: d.gems * GEM_TO_FIAT }] }
     if (!d.maxLevel) patch.maxLevel = rpg.level
-    else if (rpg.level > d.maxLevel) { patch.maxLevel = rpg.level; patch.levels = [...(d.levels || []).slice(-40), { lv: rpg.level, at: now }] }
+    else if (rpg.level > d.maxLevel) { moment({ kind: 'level', key: `lv:${rpg.level}`, lv: rpg.level, name: rpg.title }); patch.maxLevel = rpg.level; patch.levels = [...(d.levels || []).slice(-40), { lv: rpg.level, at: now }] }
     if (d.tier === undefined) patch.tier = rpg.realm.tier
-    else if (rpg.realm.tier !== d.tier) { patch.tier = rpg.realm.tier; patch.realms = [...(d.realms || []).slice(-20), { name: rpg.realm.name, at: now, down: rpg.realm.tier < d.tier }] }
+    else if (rpg.realm.tier !== d.tier) { if (rpg.realm.tier > d.tier) moment({ kind: 'rank', key: `tier:${rpg.realm.tier}`, e: rpg.realm.emoji || '🏰', name: rpg.realm.name, sub: 'การเงินของคุณเติบโตขึ้นอีกขั้น' }); patch.tier = rpg.realm.tier; patch.realms = [...(d.realms || []).slice(-20), { name: rpg.realm.name, at: now, down: rpg.realm.tier < d.tier }] }
     if (rpg.act.free && !d.act2At) patch.act2At = now
     if (v.summary.net > (d.peakNet || 0) + 1) patch.peakNet = Math.round(v.summary.net)
     if (Object.keys(patch).length) save(patch)

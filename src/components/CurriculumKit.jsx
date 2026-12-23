@@ -424,7 +424,7 @@ function Dialog({ lines, lang }) {
   )
 }
 /** read a dialog aloud line by line */
-function playLines(lines, lang) {
+export function playLines(lines, lang) {
   try {
     const s = window.speechSynthesis; if (!s) return
     s.cancel()
@@ -433,7 +433,7 @@ function playLines(lines, lang) {
       const u = new SpeechSynthesisUtterance(lang === 'zh' ? rubyPlain(t) : rubyKana(t)); u.lang = LANGS[lang]?.voice || 'en-US'; u.rate = 0.85
       const vv = voices[who === 'B' && voices.length > 1 ? 1 : 0]; if (vv) u.voice = vv
       u.pitch = who === 'B' ? 1.15 : 0.95
-      s.say(u)
+      s.speak(u)
     })
   } catch { /* no voice */ }
 }

@@ -13,6 +13,8 @@ import { HowTo } from './HowTo'
 import { EmoText } from './px'
 import { C, nm, kindTh, Art, DuelCard, CardFacts, cardIcon } from './DuelCard'
 import { Card3D, CardFocus } from './Card3D'
+import { rewardPop } from '../lib/juice'
+import PackOpen from './PackOpen'
 import { duelFace } from '../lib/duel/cardArt'
 import { FbMatch } from './DuelBoard'
 import * as CL from '../lib/duel/collection.js'
@@ -136,22 +138,11 @@ function Opponents({ rpg, d, onStart }) {
 
 /* ---- 🛒 shop: packs and preset decks ---- */
 function Shop({ rpg, d }) {
-  const [opened, setOpened] = useState(null), [busy, setBusy] = useState(false), [big, setBig] = useState(null)
-  const buy = async (line) => { setBusy(true); const r = await rpg.duelBuyPack(line); setBusy(false); if (r) setOpened({ ...r, line }) }
+  const [opened, setOpened] = useState(null), [busy, setBusy] = useState(false)
+  const buy = async (line) => { setBusy(true); const r = await rpg.duelBuyPack(line); setBusy(false); if (r) setOpened((o) => ({ ...r, line, n: (o?.n || 0) + 1 })) }
   return (
     <div className="space-y-2">
-      {opened && (
-        <div className="px-inner p-2 bg-indigo-50 space-y-1" data-testid="pack-open">
-          <b className="text-[12px]">{CL.LINE_BY_ID[opened.line].name}</b> <span className="text-[11px] text-slate-600">แตะการ์ดเพื่อหมุนดูใบใหญ่</span>
-          {big && <CardFocus face={duelFace(C[big])} onClose={() => setBig(null)} testid="pack-focus"><CardFacts id={big} /></CardFocus>}
-          <div className="flex gap-1 justify-center flex-wrap">{opened.got.map((x, k) => (
-            <div key={k} className="relative" style={{ animation: `tarotIn .45s steps(6) ${k * 0.18}s both` }}>
-              <DuelCard id={x.id} size={60} onClick={() => setBig(x.id)} testid={`pack-card-${k}`} />
-              {x.isNew && <span className="absolute -top-1 -right-1 text-[8px] bg-emerald-400 border border-slate-900 px-0.5 font-bold">ใหม่</span>}
-              {x.dust > 0 && <span className="absolute -top-1 -right-1 text-[8px] bg-sky-300 border border-slate-900 px-0.5 font-bold">ผง+{x.dust}</span>}
-            </div>))}</div>
-          <button type="button" className="px-btn !py-0.5 text-[11px] w-full justify-center" onClick={() => setOpened(null)}>เก็บเข้าคลัง</button>
-        </div>)}
+      {opened && <PackOpen key={opened.n} line={opened.line} got={opened.got} coin={d.coin} busy={busy} onAgain={() => buy(opened.line)} onClose={() => setOpened(null)} />}
       <div className="text-[11px] text-slate-600">ซองละ {CL.PACK_SIZE} ใบ: ธรรมดา 3 · ดี 1 (ลุ้นหายาก {Math.round(CL.UNC_UP * 100)}%) · ช่องพิเศษ 1: {Object.entries(CL.TOP_ODDS).map(([r, p]) => `${CL.RARITY_TH[r]} ${+(p * 100).toFixed(1)}%`).join(' · ')} · ใบที่ {CL.KEEP + 1} ขึ้นไปของการ์ดเดียวกันกลายเป็นผงคริสตัล</div>
       <div className="grid grid-cols-2 gap-1.5">
         {CL.LINES.map((l) => (
@@ -164,7 +155,7 @@ function Shop({ rpg, d }) {
       <b className="text-[12px] block pt-1">เด็คสำเร็จรูป ({CL.PRESET_PRICE.toLocaleString()} COIN · ได้การ์ด 20 ใบ + ผู้นำ · ซื้อได้แบบละครั้ง)</b>
       <div className="grid grid-cols-2 gap-1">
         {Object.keys(CL.PRESET).map((id) => { const own = d.presets?.[id]; return (
-          <button key={id} type="button" disabled={own || busy || d.coin < CL.PRESET_PRICE} onClick={async () => { setBusy(true); await rpg.duelBuyPreset(id); setBusy(false) }} data-testid={`preset-${id}`}
+          <button key={id} type="button" disabled={own || busy || d.coin < CL.PRESET_PRICE} onClick={async () => { setBusy(true); const r = await rpg.duelBuyPreset(id); setBusy(false); if (r) rewardPop({ title: `ได้เด็ค ${CL.PRESET_INFO[id].name}`, items: [{ e: '🃏', v: '20 ใบ' }, { e: '👑', v: 'ผู้นำ' }] }) }} data-testid={`preset-${id}`}
             className="px-inner p-1 flex items-start gap-1 text-left text-[10px] disabled:opacity-60">
             <Art src={cardIcon(CL.PRESET[id].leader)} className="w-6 h-6 shrink-0" />
             <span className="min-w-0"><b className="block truncate">{CL.PRESET[id].tier !== 'Preset 15' && <span className="text-[8px] bg-emerald-400 border border-slate-900 px-0.5 mr-0.5">ใหม่</span>}{CL.PRESET_INFO[id].name}</b><span className="text-slate-500">{own ? '✓ มีแล้ว' : `${CL.PRESET_PRICE.toLocaleString()} COIN`}</span><span className="block text-slate-500 line-clamp-2">{CL.PRESET[id].combo}</span></span>
