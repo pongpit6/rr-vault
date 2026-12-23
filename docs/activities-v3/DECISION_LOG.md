@@ -345,3 +345,14 @@ Owner asked what motion could still improve (18:42) and approved groups 1 and 2 
 - **Real life**: a habit gets its stamp and its light flies to the hero; a saved entry moves coins to or from the money tab; a savings goal's bar grows from where he last saw it (only the ratio is kept, on the device); charts draw in once. Figures are never delayed by any of it.
 - **Bug: lesson dialogues were silent in all four languages** since the curriculum shipped (`speechSynthesis.say` does not exist; it is `speak`). `tests/moments-ui.py` checks it.
 - Bug: the equipment set row showed a strip of icons instead of one.
+
+## 89 · Smooth ways and a living world (23 Dec 2026)
+
+Owner, 19:55: groups 3 and 4 of the motion plan, then merge and deploy. Speaking is left out of the language plan for now (speech on phones is unreliable). Presentation only: no rule, odds, reward or money figure changed.
+
+- **Pages slide** (230 ms) from the side their tab lies on; **sheets and big cards grow out of the touched spot** (`src/lib/pageFx.js`). Nothing waits for either.
+- **Vibration** with the sounds that have weight (`src/lib/haptic.js`): Android only, inside games only, own switch in Settings, shown only where the phone can do it.
+- **Depth** (`src/lib/depth.js`): the backdrop drifts a few pixels, a strip of plants and stones in front (`fg_<land>.png`, nine lands, PixelLab) goes 2.4 times as far the other way; the view leans in on a blow. The picture is moved, never scaled, so pixels stay crisp; edges are its own mirror image.
+- **Guild board** (`GuildRoad.jsx`): the hall and one road a mission. The team walks out to the flag during the first half of the real mission time and comes home with a pack in the second; goods go by wagon with the guard beside it; a finished team waits at the door. The dots on the road are the mission's events. Rules and test ids unchanged.
+- **Fortune**: the eight stars circle the hero, the one ruling these years large on the inner ring (tap = its years); sparks run from each element to the one it feeds, more sparks for more of it.
+- All of it stops with the motion switch. `tests/motion-ui.py` checks this on a phone and a PC.

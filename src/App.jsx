@@ -1,3 +1,4 @@
+import { usePageIn } from './lib/pageFx'
 import { useEffect, useRef, useState, Suspense } from 'react'
 import Moments from './components/Moments'
 import JuiceLayer from './components/JuiceLayer'
@@ -161,6 +162,8 @@ export default function App() {
     return ALL_TABS.includes(h) ? h : ALIAS[h] ? ALIAS[h][0] : ALL_TABS.includes(last) ? last : ALIAS[last]?.[0] || 'home'
   })
   const [form, setForm] = useState(null) // null | {} | txn
+  const pageBox = useRef(null)
+  usePageIn(pageBox, tab, NAV.findIndex((n) => n.id === tab))
   const [asideOpen, setAsideOpen] = useState(false)
   const slim = tab === 'vault' && !asideOpen
   const [trade, setTrade] = useState(null)
@@ -287,7 +290,7 @@ export default function App() {
         {tab !== 'home' && <button onClick={() => go('settings')} aria-label="ตั้งค่า" data-testid="gear" className={`md:hidden absolute right-3 z-30 w-10 h-10 grid place-items-center rounded-full border ${tab === 'settings' ? 'bg-slate-900/[.08] border-slate-300' : 'bg-white/85 border-slate-200'} backdrop-blur shadow-sm`} style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
           <Cog size={22} />
         </button>}
-        <div className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
+        <div ref={pageBox} className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
       </main>
 
       <GuideHost />

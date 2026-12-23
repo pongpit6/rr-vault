@@ -9,6 +9,7 @@ import { useStore } from '../store'
 import { ACHIEVEMENTS } from '../lib/rpg'
 import { memberById } from '../lib/party'
 import { popDmg, drawDmg } from './dmgFx'
+import { camAt, drawPanned, drawFront, REALM_FRONT } from '../lib/depth'
 import { todOf, drawPhased, phaseArt } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { bkkHour } from '../lib/bkkDate'
@@ -526,7 +527,7 @@ export default function BattleScene({
       g.fillStyle = GR.speck
       if (GR.cobble) { for (let y = bgy + 5, r = 0; y < BH; y += 4, r++) for (let x = (r % 2) * 4; x < BW; x += 8) g.fillRect(x, y, 6, 1) }
       else for (let x = 2; x < BW; x += 9) g.fillRect(x, bgy + 6 + (x % 3), 2, 1)
-      } else { const top = bgy - BT_GROUND[tier]; const tod = todOf(); drawPhased(g, `bt_${tier}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, BW, 1, 0, 0, BW, top + 1); g.drawImage(im, 0, top, BW, 120) }, tod); if (sky.night > 0.2 && !still(phaseArt(`bt_${tier}`, 'night')) && tier !== 0) { g.fillStyle = 'rgba(15,23,42,.5)'; g.fillRect(0, 0, BW, BH) } }
+      } else { const top = bgy - BT_GROUND[tier]; const tod = todOf(); drawPhased(g, `bt_${tier}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, BW, 1, 0, 0, BW, top + 1); drawPanned(g, im, 0, top, BW, 120, camAt(now) / 2) }, tod); if (sky.night > 0.2 && !still(phaseArt(`bt_${tier}`, 'night')) && tier !== 0) { g.fillStyle = 'rgba(15,23,42,.5)'; g.fillRect(0, 0, BW, BH) } }
       if (decos.deco_banner) { const bx = Math.round((heroBaseX - 34 * backRow.length - 14) / 2); g.fillStyle = '#334155'; g.fillRect(bx, bgy - 28, 1, 30); const wv = Math.floor(now / 250) % 2; g.fillStyle = '#10b981'; g.fillRect(bx + 1, bgy - 28 + wv, 9, 3); g.fillStyle = '#38bdf8'; g.fillRect(bx + 1, bgy - 25 + wv, 9, 3) }
 
       // ---- sprites (full res) ----
@@ -695,6 +696,7 @@ export default function BattleScene({
         }
       }
       if (sky.night) { g.fillStyle = `rgba(15,23,60,${sky.night * (btArt ? 0.45 : 0.85)})`; g.fillRect(-10, -10, W + 20, H + 20) } // painted night backdrops are already dark
+      drawFront(g, REALM_FRONT[P.current.tier], camAt(now), { W, base: H + 5, still })
       drawAmbientList(g, BT_AMBIENT[P.current.tier] || [], 'front', now, todOf().id, { W, GY: gy, still })
       drawDmg(g, s.dmg, dt) // numbers stay bright above the night tint
       g.setTransform(1, 0, 0, 1, 0, 0)

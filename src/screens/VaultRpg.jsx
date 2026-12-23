@@ -1,3 +1,4 @@
+import { usePageIn } from '../lib/pageFx'
 import { thTitle } from '../lib/thTitle'
 import { StatPointsCard } from '../components/PowerKit'
 import { previewSfx, sfxOn } from '../lib/sfx'
@@ -87,7 +88,7 @@ function GearIcon({ slot, tier = 0, size = 40 }) {
   return <PxIcon name={`gr_${slot}${Math.max(0, Math.min(4, tier))}`} size={size} />
 }
 
-const SUBS = GAME_SUBS
+const SUBS = GAME_SUBS, GAME_TAB_IDS = Object.keys(GAME_SUBS)
 /** shorter tab names on phones, so every row of tabs fits on one line */
 const SHORT_SUB = { 'adv.map': 'แผนที่', 'adv.log': 'บันทึก', 'market.town': 'ภาพรวม', 'market.npcs': 'NPC', 'play.weekly': 'ศึก', 'play.games': 'เกม', 'play.jobs': 'งาน', 'bag.equip': 'อุปกรณ์' }
 const subCols = (n) => (n > 5 ? 3 : n)
@@ -178,6 +179,7 @@ export default function VaultRpg({ onAdd, go }) {
 
   // theme ก: on every tab / sub-tab switch the visible panels deal in one after another (motion setting decides)
   const stage = useRef(null)
+  usePageIn(stage, `${tab}.${sub}`, GAME_TAB_IDS.indexOf(tab) * 100 + (SUBS[tab] || []).findIndex(([k]) => k === sub), ':scope > :not(nav)')
   useEffect(() => {
     const el = stage.current, m = motionOn(); if (!el || !m.full || !el.animate) return
     const all = [...el.querySelectorAll('section, .px-card, .lq-panel, .lq-tile, .lq-stage, .lq-subs, [data-testid=game-where]')]

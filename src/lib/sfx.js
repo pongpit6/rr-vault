@@ -5,6 +5,7 @@
  * Juice round (owner 18 Dec 2026): a fuller set — taps, whooshes, slashes, hits, crits, coins, splashes,
  * fishing cues and short jingles. Every sound is synthesised: square/triangle/saw tones and filtered noise.
  */
+import { buzz } from './haptic'
 import { useStore } from '../store'
 import { inGame } from './music'
 
@@ -118,6 +119,7 @@ export const SOUNDS = {
 const lastAt = {}
 /** plays a sound when sound is on; the same sound at most once per 35 ms so bursts don't stack into noise */
 export function sfx(name) {
+  try { buzz(name, inGame() && useStore.getState().ui.buzz !== false) } catch { /* no haptics */ }
   try {
     const on = useStore.getState().ui.sfx; if (on === false || (on == null && !inGame())) return
     const t = performance.now(); if (t - (lastAt[name] || 0) < 35) return; lastAt[name] = t

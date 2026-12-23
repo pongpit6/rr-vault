@@ -1,4 +1,5 @@
 /* One big card that turns all the way round (ply2d). Used only where a single card is looked at; hands, table and lists stay flat. */
+import { useGrowIn } from '../lib/pageFx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -61,7 +62,8 @@ export function CardFocus({ face, onClose, children, testid = 'card-focus', clos
     const W = window.innerWidth, H = window.innerHeight, wide = W > H * 1.05 || W >= 860
     return { wide, w: Math.round(wide ? Math.min((H - 96) * RW / RH, W * .44, 560) : Math.min(W * .82, H * .47 * RW / RH)) }
   }
-  const [flip, setFlip] = useState(0), [v, setV] = useState(fit), shut = useRef(onClose)
+  const [flip, setFlip] = useState(0), [v, setV] = useState(fit), shut = useRef(onClose), grow = useRef(null)
+  useGrowIn(grow)
   useEffect(() => { shut.current = onClose })
   useEffect(() => {
     const on = () => setV(fit()), k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut.current() } }
@@ -71,7 +73,7 @@ export function CardFocus({ face, onClose, children, testid = 'card-focus', clos
   const out = (e) => { if (e.target === e.currentTarget) onClose() }
   return createPortal(
     <div className={`fixed inset-0 z-[130] flex items-center justify-center select-none ${v.wide ? 'gap-6 p-4' : 'flex-col gap-2 p-2'}`} style={{ background: 'radial-gradient(ellipse at 40% 42%, #43306bf5, #100c1bfa 70%)' }} onClick={out} role="dialog" aria-label={`การ์ด${face.name}`} data-testid={testid}>
-      <div className="shrink-0 text-center" onClick={out}>
+      <div ref={grow} className="shrink-0 text-center" onClick={out}>
         <Card3D face={face} width={v.w} flipKey={flip} onTap={() => setFlip((x) => x + 1)} testid="card-big" />
         <div className="text-[12px] text-white/75 mt-1">ลากเพื่อหมุน · แตะเพื่อพลิก</div>
       </div>

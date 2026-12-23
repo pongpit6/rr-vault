@@ -8,6 +8,7 @@ import { MAIN_TEXT, PAIR_TEXT } from '../../lib/fortune/taksaText'
 import { taksaMainTopics, taksaTopics } from '../../lib/fortune/taksaTopics'
 import ReadingTopics from './ReadingTopics'
 import PixelSummary from '../PixelSummary'
+import SkyOrbit from './SkyOrbit'
 import LifeRoad from './LifeRoad'
 import { WEATHER, taksaLevel } from '../../lib/fortune/daily'
 
@@ -65,6 +66,7 @@ export default function TaksaTab({ birth, onEdit }) {
   return (
     <div className="space-y-4" data-testid="taksa-tab">
       <section className="px-card p-4 space-y-3" data-testid="taksa-now">
+        <SkyOrbit main={at.main.planet} sub={at.sub.planet} mains={span} onOpen={setMainOpen} />
         <button type="button" onClick={() => setPair(at.sub)} className="ftn-now" style={{ '--c': wNow.color }} data-testid="taksa-current">
           <PxIcon name={wNow.icon} size={64} className="wx" />
           <span className="min-w-0"><small>ช่วงนี้ของชีวิต</small><b>{wNow.th}</b><em>{TONE[toneOf(at.main.planet, at.sub.planet)].name}</em></span>

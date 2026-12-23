@@ -63,6 +63,7 @@ for (const [w, h, me, foe] of sizes) {
       if (!(await card.locator('xpath=..').getByText('เล่นได้').count())) continue
       await card.click()
       if (w !== 844 && !plays) { // the big card: whole card in view, details beside it (or under it on a phone)
+        await page.waitForTimeout(360) // it grows out of the touched card first
         const c = await page.getByTestId('card-big').boundingBox(), d = await page.getByTestId('detail-rules').boundingBox()
         assert.ok(c.y >= 0 && c.y + c.height <= h && c.height > h * 0.36, `the whole card is shown big at ${w}x${h}`); assert.ok(w > h ? d.x > c.x + c.width * 0.9 : d.y > c.y + c.height * 0.9, 'details stand beside the card, not on it')
       }
