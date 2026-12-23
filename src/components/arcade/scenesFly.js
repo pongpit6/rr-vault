@@ -1,5 +1,5 @@
 /** Looks and sounds of the two free-play cabinets: the sky shooter (lib/arcade/sky.js) and the pinball table (lib/arcade/pinball.js). */
-import { CHARMS, HEARTS as SKY_HEARTS, STORM } from '../../lib/arcade/sky'
+import { CHARMS, HEARTS as SKY_HEARTS, STORM, levelOf } from '../../lib/arcade/sky'
 import { PIV, RUNES, POSTS, tipOf, R as BR, H as PH, MID } from '../../lib/arcade/pinball'
 import { clamp } from '../../lib/arcade/kit'
 import { sfx } from '../../lib/sfx'
@@ -16,7 +16,7 @@ export const skyView = (v) => { const ky = v.H / 150, kx = Math.min(v.W / 100, k
 export const sky = {
   th: 'ฝูงเงาบุกฟ้า', pad: 'x4', auto: true, free: true, theme: 'battle', heat: (s) => (s.foes.some((f) => f.k === 'boss') ? 2 : s.mult > 2 ? 1 : 0),
   btn: [{ k: 'e', e: '🌪', th: 'พายุผลึก', key: 'Space', fill: (s) => s.storm / STORM }],
-  how: ['ยิงเองตลอด ใช้นิ้วลากหลบอย่างเดียว', 'ผ่านคลื่นแล้วมีดวงเวทตกมาสามดวง บินชนดวงที่อยากได้', 'เฉียดกระสุนได้คะแนนและเติมพายุ', 'ไม่โดนตีเลยทั้งคลื่น โบนัสคลื่น ×2'],
+  how: ['ยิงเองตลอด ใช้นิ้วลากหลบอย่างเดียว', 'ผ่านคลื่นแล้วมีดวงเวทตกมาสามดวง ใต้ดวงบอกขั้นตอนนี้และขั้นสูงสุด อันที่เต็มแล้วจะไม่ตกมาอีก', 'เฉียดกระสุนได้คะแนนและเติมพายุ', 'ไม่โดนตีเลยทั้งคลื่น โบนัสคลื่น ×2'],
   draw(g, s, v, fx, L) {
     const { W, H } = v, C = SKY[s.map] || SKY.meadow, V = skyView(v), { X, Y, kx } = V, u = Math.min(kx, V.ky)
     const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, C[0]); q.addColorStop(0.55, C[1]); q.addColorStop(1, C[2]); g.fillStyle = q; g.fillRect(0, 0, W, H)
@@ -37,7 +37,7 @@ export const sky = {
       actor(g, `mon:${mon}`, x, y, z, { t: s.t + f.id * 0.3, face: (f.dir || -1) > 0.02 ? 1 : -1, flash: f.flash, shadow: false, rot: f.dive ? 0.25 : 0, sy: boss && f.act && f.act.t < 0.35 ? 0.9 : 1 }); if (f.k === 't' && f.hp < f.max) bar(g, x - z * 0.35, y - z - 6, z * 0.7, 4, f.hp / f.max, '#fbbf24')
     }
     for (const b of s.bul) { const x = X(b.x), y = Y(b.y), z = b.r * u; g.fillStyle = '#be123c'; g.beginPath(); g.arc(x, y, z * 1.35, 0, 7); g.fill(); g.fillStyle = '#fda4af'; g.beginPath(); g.arc(x, y, z * 0.9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, z * 0.45, 0, 7); g.fill() }
-    for (const o of s.orbs) { const x = X(o.x), y = Y(o.y), z = 8.6 * u, p = 1 + Math.sin(s.t * 6) * 0.05; g.fillStyle = 'rgba(15,23,42,.85)'; g.beginPath(); g.arc(x, y, z * p, 0, 7); g.fill(); g.strokeStyle = '#fde047'; g.lineWidth = 3; g.stroke(); icon(g, CHARMS[o.k].e, x, y, z * 1.1); text(g, CHARMS[o.k].th, x, y + z + 11, 14, '#fef9c3') }
+    for (const o of s.orbs) { const x = X(o.x), y = Y(o.y), z = 8.6 * u, p = 1 + Math.sin(s.t * 6) * 0.05; g.fillStyle = 'rgba(15,23,42,.85)'; g.beginPath(); g.arc(x, y, z * p, 0, 7); g.fill(); g.strokeStyle = '#fde047'; g.lineWidth = 3; g.stroke(); icon(g, CHARMS[o.k].e, x, y, z * 1.1); const [n, m] = levelOf(s, o.k), last = n + 1 >= m; text(g, CHARMS[o.k].th, x, y + z + 12, 15, '#fef9c3'); text(g, `${n} → ${n + 1} / ${m}`, x, y + z + 30, 15, last ? '#fde047' : '#86efac') }
     // the rider
     const hz = 15 * u, x = X(s.x), y = Y(s.y) + hz * 0.5, lean = clamp(s.vx / 400, -0.22, 0.22), a = s.inv > 0 && Math.floor(s.t * 16) % 2 ? 0.45 : 1, bob = Math.sin(s.t * 9) * 1.6
     if (s.up.pet) for (const d of s.up.pet > 1 ? [-1, 1] : [1]) actor(g, L.pet || 'pet_owl', X(s.x + d * 13), Y(s.y) + hz * 0.3 + Math.sin(s.t * 8 + d) * 3, hz * 0.62, { t: s.t, shadow: false })
@@ -50,6 +50,11 @@ export const sky = {
   hud(g, s, v) {
     for (let i = 0; i < SKY_HEARTS; i++) { g.globalAlpha = i < s.hearts ? 1 : 0.25; icon(g, '❤', 20 + i * 20, 52, 17) } g.globalAlpha = 1
     text(g, `คลื่น ${s.wave}`, 12, 74, 14, '#fff', { align: 'left' }); if (s.mult > 1) text(g, `×${s.mult}`, v.W - 14, 74, 24, '#fde047', { align: 'right' })
+    // every upgrade taken so far: picture, one pip a level, gold when it is at its highest
+    Object.keys(s.up).filter((k) => s.up[k] > 0).forEach((k, i) => {
+      const [n, m] = levelOf(s, k), y = 122 + i * 25, full = n >= m; g.globalAlpha = 0.92; g.fillStyle = 'rgba(8,12,28,.6)'; g.fillRect(6, y - 11, 30 + m * 9, 22); icon(g, CHARMS[k].e, 19, y, 17)
+      for (let j = 0; j < m; j++) { g.fillStyle = j < n ? (full ? '#fde047' : '#86efac') : 'rgba(255,255,255,.25)'; g.fillRect(32 + j * 9, y - 5, 6, 10) } g.globalAlpha = 1
+    })
     const b = s.foes.find((f) => f.k === 'boss'); if (b) bar(g, 12, 90, v.W - 24, 11, b.hp / b.max, '#f43f5e', { seg: 4 })
   },
   on(e, s, v, fx) {
@@ -57,7 +62,7 @@ export const sky = {
     if (e.k === 'hit') fx.spark(x, y, { n: 3, sp: 120, life: 0.25 }); if (e.k === 'kill') { sfx('kill'); fx.sheet('fx_boom_anim', x, y, e.r * V.ky * 3.4); fx.spark(x, y, { n: 12 }); fx.text(x, y - 10, String(e.n), { size: 14, c: '#fef08a', life: 0.6 }); fx.pow(2) }
     if (e.k === 'gem') sfx('pickup'); if (e.k === 'graze') { fx.spark(x, y, { n: 3, colors: ICE, life: 0.25 }); fx.text(x, y, 'เฉียด', { size: 12, c: '#bae6fd', life: 0.4 }) } if (e.k === 'dive') sfx('whoosh')
     if (e.k === 'ouch') { sfx('hurt'); fx.light('#ef4444', 0.55); fx.pow(14, 0.12); fx.spark(x, y, { n: 26, colors: RED, sp: 340 }) } if (e.k === 'shield') { sfx('block'); fx.ring(x, y, { r: 80, c: '#7dd3fc', w: 10 }) }
-    if (e.k === 'charm') { sfx('levelup'); fx.ring(x, y, { r: 90, c: '#fde047', w: 10 }); fx.spark(x, y, { n: 26 }); fx.text(x, y - 40, CHARMS[e.c].th, { c: '#fde047', size: 22, life: 1.1 }) } if (e.k === 'mult') { sfx('perfect'); fx.text(v.W / 2, v.H * 0.4, `คูณ ×${e.n}`, { c: '#fde047', size: 28, up: 20 }) }
+    if (e.k === 'charm') { sfx('levelup'); fx.ring(x, y, { r: 90, c: '#fde047', w: 10 }); fx.spark(x, y, { n: 26 }); fx.text(x, y - 40, `${CHARMS[e.c].th} ${e.n}/${e.m}${e.n >= e.m ? ' เต็มแล้ว!' : ''}`, { c: e.n >= e.m ? '#fde047' : '#86efac', size: 22, life: 1.4 }) } if (e.k === 'mult') { sfx('perfect'); fx.text(v.W / 2, v.H * 0.4, `คูณ ×${e.n}`, { c: '#fde047', size: 28, up: 20 }) }
     if (e.k === 'wave') { sfx('open'); fx.text(v.W / 2, v.H * 0.34, `คลื่น ${e.n}`, { size: 30, c: '#fff', life: 1.2, up: 16 }) } if (e.k === 'boss') { sfx('roar'); fx.pow(12); fx.light('#7f1d1d', 0.5); fx.text(v.W / 2, v.H * 0.34, 'หัวหน้าฝูงมาแล้ว!', { c: '#fca5a5', size: 28, life: 1.6, up: 14 }) }
     if (e.k === 'storm') { sfx('magic'); sfx('clash'); fx.light('#7dd3fc', 0.8); fx.pow(18, 0.16); for (let i = 0; i < 5; i++) fx.ring(x, y, { r: v.H * (0.3 + i * 0.16), c: ['#fff', '#7dd3fc', '#a78bfa', '#fde047', '#fff'][i], w: 16, life: 0.4 + i * 0.12 }); fx.sheet('fx_whirl_anim', x, y - 40, v.H * 0.5, { life: 0.6 }) }
     if (e.k === 'charge') sfx('magic'); if (e.k === 'beam') { sfx('rumble'); fx.pow(8) } if (e.k === 'tell') { sfx('cast'); fx.ring(x, y, { r: 70, c: '#fca5a5', w: 6 }) }

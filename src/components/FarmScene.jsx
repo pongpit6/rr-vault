@@ -148,11 +148,11 @@ function armyRush(g, s, now, power, party) {
   })
   if (t > end && !A.last) { A.last = 1; s.flashUntil = now + 110; if (JM.full) kick(s, now, 11, 420); sfx('crit'); popDmg(s.dmg, fmtDmg(power * (2 + n * 0.4)), mx - 6, my - 58, 'gold'); s.fx.push({ kind: 'bloom', x: mx, y: my, r: 90, color: A.sh ? '#a855f7' : '#fde047', life: 480, max: 480 }, { kind: 'ring', x: mx, y: my, r: 110, color: '#ffffff', life: 460, max: 460 }) }
 }
-export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, mini = false }) {
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, play = false }) {
   const cv = useRef(null), [full, setFull] = useState(0) // the call gauge, 0..100
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura }
+  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, play }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -180,7 +180,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   const call = (e) => { e.stopPropagation(); const s = S.current; if ((s.gauge || 0) < 100) return; s.gauge = 0; setFull(0); s.armyWant = true; sfx('march') }
   /** a tap on the scene strikes along with the party: numbers, sparks and a combo. For the feel only: the result is already decided */
   const strike = (e) => {
-    const s = S.current, c = s.cur, r = cv.current.getBoundingClientRect(), now = performance.now(); if (!c || c.ent > 0 || c.t / c.dur > 0.74) return
+    const s = S.current, c = s.cur, r = cv.current.getBoundingClientRect(), now = performance.now(); if (!play || !c || c.ent > 0 || c.t / c.dur > 0.74) return
     const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H, sweet = c.pre > 0 ? Math.abs(beatOf(c)) < 0.17 && c.beatHit !== beatNo(c) : Math.abs(c.t / c.dur - 0.5) < 0.07, m = MON_H[MON_BY_ID[s.monId]?.kind] || 64
     s.combo = now - (s.comboAt || 0) < 900 ? (s.combo || 0) + (sweet ? 2 : 1) : 1; s.comboAt = now; s.tapped = true
     const cx = W - m / 2 - 14 + (x - (W - m / 2)) * 0.12, cy = GY - m / 2 + (y - GY + m / 2) * 0.12, im = still('fx_slash'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: cy, life: 260 })
@@ -453,7 +453,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const goal = c.hitDone ? (c.win ? 0 : Math.max(0.22, c.hp - 0.05)) : c.hp; c.hpv = (c.hpv ?? 1) + (goal - (c.hpv ?? 1)) * Math.min(1, dt / 90)
       const bw = mon0.kind === 'normal' ? 74 : 104, bx = Math.min(W - bw - 8, mx - bw / 2), by = Math.max(56, GY - mh - 14)
       g.fillStyle = '#0f172a'; g.fillRect(bx - 2, by - 2, bw + 4, 10); g.fillStyle = '#450a0a'; g.fillRect(bx, by, bw, 6); g.fillStyle = c.hpv > 0.5 ? '#22c55e' : c.hpv > 0.25 ? '#f59e0b' : '#ef4444'; g.fillRect(bx, by, Math.round(bw * c.hpv), 6); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(bx, by, Math.round(bw * c.hpv), 2)
-      if (c.pre > 0 && !(c.ent > 0) && !s.army) {
+      if (P.current.play && c.pre > 0 && !(c.ent > 0) && !s.army) {
         const b = beatOf(c), hot = Math.abs(b) < 0.17, r = 22 + Math.max(0, -b) * 52
         g.save(); g.globalAlpha = 0.85; g.lineWidth = hot ? 4 : 2; g.strokeStyle = c.beatHit === beatNo(c) ? '#86efac' : hot ? '#fde047' : '#ffffff'; g.beginPath(); g.arc(mx, my, 22, 0, 7); g.stroke()
         if (b < 0.17 && c.beatHit !== beatNo(c)) { g.globalAlpha = 0.9; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, r, 0, 7); g.stroke() } g.restore()
@@ -504,8 +504,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   const map = MAP_BY_ID[mapId]
   return (
     <div className="relative">
-      <canvas ref={cv} width={W} height={H} className="w-full block" style={{ imageRendering: 'pixelated', aspectRatio: `${W} / ${H}` }} aria-label={map?.name} title="แตะฉากเพื่อฟันไปด้วยกัน" onPointerDown={strike} data-testid="farm-scene" />
-{!mini && <button type="button" className="arm" data-full={full >= 100 ? 1 : 0} disabled={full < 100} onClick={call} data-testid="army-call" aria-label={full >= 100 ? 'เรียกกองทัพ' : `เกจเรียกกองทัพ ${Math.round(full)} จาก 100`}><i style={{ width: `${full}%` }} /><span>{full >= 100 ? (shadows.length ? 'เรียกกองทัพเงา!' : 'บุกพร้อมกัน!') : 'แตะฉากตอนวงแหวนบรรจบ เติมเกจกองทัพ'}</span></button>}
+      <canvas ref={cv} width={W} height={H} className="w-full block" style={{ imageRendering: 'pixelated', aspectRatio: `${W} / ${H}` }} aria-label={map?.name} title={play ? 'แตะฉากเพื่อฟันไปด้วยกัน' : undefined} onPointerDown={play ? strike : undefined} data-testid="farm-scene" />
+{play && <button type="button" className="arm" data-full={full >= 100 ? 1 : 0} disabled={full < 100} onClick={call} data-testid="army-call" aria-label={full >= 100 ? 'เรียกกองทัพ' : `เกจเรียกกองทัพ ${Math.round(full)} จาก 100`}><i style={{ width: `${full}%` }} /><span>{full >= 100 ? (shadows.length ? 'เรียกกองทัพเงา!' : 'บุกพร้อมกัน!') : 'แตะฉากตอนวงแหวนบรรจบ เติมเกจกองทัพ'}</span></button>}
     </div>
   )
 }

@@ -22,6 +22,7 @@ import { useHold } from './input'
 import { useMotionPref, dur } from './motion'
 import { sfx } from '../../lib/sfx'
 import { burst, fly, floatText, shake, flashEl, motionOn } from '../../lib/juice'
+import { bestMoment, touchedAt } from '../../lib/arcade/touch'
 import Aquarium, { pondOf } from '../aqua/Aquarium'
 import { FishBook } from '../aqua/Book'
 import { FishPic } from '../aqua/Pic'
@@ -45,7 +46,7 @@ function useBox() {
 const act2sp = { current: 'f_danio_rerio' } // the fish on the line, for the leap picture
 /** big shadows gliding under the water; tap the water to choose where to cast (nearer the marked shadow = a quicker bite) */
 const SHADOWS = [[52, 84, 9, 0, 1], [40, 90, 13, -4, 0.6], [62, 80, 16, -9, 0.75]]
-function PondScene({ phase, r, held, tr, pref, aim, onAim, act, rar }) {
+function PondScene({ phase, r, held, tr, pref, aim, onAim, onHook, act, rar }) {
   const [ref, { w, h }] = useBox()
   const sc = Math.max(w / 960, h / 540) || 1, ox = (w - 960 * sc) / 2, oy = h - 540 * sc
   const X = (x) => ox + x * sc, Y = (y) => oy + y * sc
@@ -58,7 +59,7 @@ function PondScene({ phase, r, held, tr, pref, aim, onAim, act, rar }) {
   const bobP = phase === 'reel' ? { x: fishX - 24 * sc, y: fishY - 14 * sc } : bob0
   const sag = phase === 'reel' ? (tension > 70 ? 10 : tension < 30 ? 90 : 45) : 70
   return (
-    <div ref={ref} className="absolute inset-0" aria-hidden onPointerDown={(e) => { if (phase !== 'idle' || !onAim) return; const b = e.currentTarget.getBoundingClientRect(), y = (e.clientY - b.top) / b.height, x = (e.clientX - b.left) / b.width; if (y * h > Y(335) && x * w > X(420)) onAim({ x, y }) }}>
+    <div ref={ref} className="absolute inset-0" aria-hidden onPointerDown={(e) => { if (phase === 'bite') { onHook?.(e); return } if (phase !== 'idle' || !onAim) return; const b = e.currentTarget.getBoundingClientRect(), y = (e.clientY - b.top) / b.height, x = (e.clientX - b.left) / b.width; if (y * h > Y(335) && x * w > X(420)) onAim({ x, y }) }}>
       {(phase === 'idle' || phase === 'cast' || phase === 'wait') && SHADOWS.map(([a, b, d, dl, k], i) => <i key={i} className={`fish-swim ${pref.reduced ? 'still' : ''}`} data-swim={i} style={{ left: `${a}%`, top: `${b - (i % 2) * 6}%`, width: 150 * sc * k * (i ? 0.75 : { common: 0.6, uncommon: 0.8, rare: 1.05, epic: 1.35 }[rar] || 0.8), height: 44 * sc * k, animationDuration: `${d}s`, animationDelay: `${dl}s` }} />)}
       {phase === 'idle' && <span className="fish-aim" style={{ left: bob0.x, top: bob0.y }} data-testid="fish-aim" />}
       <div className="absolute" style={{ left: X(120), top: Y(150) }}><Actor who="npc_fisher" size={108 * sc} /></div>
@@ -130,7 +131,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const insRef = useRef(ins); insRef.current = ins
   const hookRef = useRef(c?.hook || null); if (c?.hook) hookRef.current = c.hook
   const encRef = useRef(enc); if (enc) encRef.current = enc
-  const clock = useRef({ last: 0, acc: 0, raf: 0 })
+  const clock = useRef({ last: 0, acc: 0, raf: 0 }), needleEl = useRef(null), tenth = useRef(-1)
   const [held, bind, release] = useHold({ active: phase === 'reel' && mode === 'hold', onInterrupt: (why) => pause(why) })
   const heldNow = mode === 'toggle' ? toggleOn : held
   const heldRef = useRef(false); heldRef.current = heldNow
@@ -174,7 +175,8 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const runHook = (at) => {
     stop()
     const loop = () => {
-      const ms = Date.now() - at; setHookMs(ms)
+      const ms = Date.now() - at, k = Math.floor(ms / 100); if (k !== tenth.current) { tenth.current = k; setHookMs(ms) } // the needle is moved without a React render, so it is never behind
+      if (needleEl.current && encRef.current) needleEl.current.style.left = `calc(${FV.hookPos(encRef.current, ms) * 100}% - 4px)`
       if (ms >= FV.HOOK_MS) { const res = api.hook(null); if (res?.done) finish(res.receipt); return }
       clock.current.raf = requestAnimationFrame(loop)
     }
@@ -183,7 +185,9 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const tapHook = (arg) => {
     if (phase !== 'bite') return
     stop()
-    const pos = arg ?? (encRef.current ? FV.hookPos(encRef.current, Date.now() - (api.cur()?.biteAt || Date.now())) : null)
+    // a touch is judged at the moment the finger landed, against the best needle position of the last 0.09 s (what the screen was showing)
+    const ev = arg?.timeStamp != null ? arg : null, en = encRef.current, at = api.cur()?.biteAt
+    const pos = arg != null && !ev ? arg : en && at ? FV.hookPos(en, bestMoment(touchedAt(ev) - at, (ms) => Math.abs(FV.hookPos(en, ms) - en.hookAt))) : null
     const res = api.hook(pos); if (!res) return
     if (res.done) return finish(res.receipt)
     hookRef.current = res.hook
@@ -235,7 +239,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   // ---- keys: Space = hook on a fresh press / hold to reel (hold mode, via useHold) / toggle; Enter = cast; 1–3 assisted
   const keys = {
     Enter: () => (phase === 'idle' && left > 0 ? startCast() : phase === 'paused' ? resume() : null),
-    Space: Object.assign(() => (phase === 'bite' ? tapHook() : phase === 'reel' && mode === 'toggle' ? setToggleOn((x) => !x) : null), { repeat: false }),
+    Space: Object.assign((e) => (phase === 'bite' ? tapHook(e) : phase === 'reel' && mode === 'toggle' ? setToggleOn((x) => !x) : null), { repeat: false }),
     Digit1: () => (phase === 'reel' && mode === 'assist' ? assistStep('pull') : phase === 'bite' && mode === 'assist' ? tapHook({ assist: 0 }) : null),
     Digit2: () => (phase === 'reel' && mode === 'assist' ? assistStep('relax') : phase === 'bite' && mode === 'assist' ? tapHook({ assist: 1 }) : null),
     Digit3: () => (phase === 'reel' && mode === 'assist' ? assistStep('alt') : phase === 'bite' && mode === 'assist' ? tapHook({ assist: 2 }) : null),
@@ -254,10 +258,10 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const hookBar = phase === 'bite' && enc && (
     <div className="space-y-1" data-testid="fish-hook">
       <div className="text-[13px] font-bold">ตวัดเมื่อเข็มอยู่ในโซนสีเขียว · เหลือ {Math.max(0, ((FV.HOOK_MS - hookMs) / 1000)).toFixed(1)} วิ</div>
-      <div className="relative h-8 bg-slate-300 border-2 border-slate-900 rounded overflow-hidden" onPointerDown={() => mode !== 'assist' && tapHook()}>
+      <div className="relative h-8 bg-slate-300 border-2 border-slate-900 rounded overflow-hidden" onPointerDown={(e) => mode !== 'assist' && tapHook(e)}>
         <div className="absolute inset-y-0 bg-emerald-300" style={{ left: `${(enc.hookAt - enc.hookW / 2) * 100}%`, width: `${enc.hookW * 100}%` }} />
         <div className="absolute inset-y-0 bg-emerald-600" style={{ left: `${(enc.hookAt - enc.hookW / 4) * 100}%`, width: `${enc.hookW * 50}%` }} />
-        {mode !== 'assist' && <div className="absolute inset-y-0 w-2 bg-slate-900" style={{ left: `calc(${FV.hookPos(enc, hookMs) * 100}% - 4px)` }} />}
+        {mode !== 'assist' && <div ref={needleEl} className="absolute inset-y-0 w-2 bg-slate-900" data-testid="fish-needle" />}
       </div>
     </div>)
   const lastPull = phase === 'reel' && r?.log?.length ? r.log.at(-1).pull : 0, fishAct = lastPull <= -4 ? 'jump' : lastPull >= 5 ? 'run' : null
@@ -295,9 +299,9 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const primary = phase === 'idle' && practice ? <div className="flex gap-1.5 w-full"><ActBtn primary size="lg" disabled={!HF.zoneOpen(pd, pd.zone)} why="แหล่งน้ำนี้ยังไม่เปิด" onClick={startCast} kbd="Enter" testid="fish-practice-cast">🎯 เหวี่ยงฝึก (ไม่ใช้เบ็ด)</ActBtn><ActBtn onClick={() => setPractice(false)} testid="fish-practice-off">ออกจากโหมดฝึก</ActBtn></div>
     : phase === 'idle' && left <= 0 ? <div className="flex gap-1.5 w-full items-center"><span className="text-[12px] flex-1" data-testid="fish-out">เบ็ดวันนี้หมดแล้ว · เบ็ดใหม่ {leftText(nextMidnightBkk(), Date.now())}</span><ActBtn primary size="lg" onClick={() => setPractice(true)} testid="fish-practice">🎯 ฝึกฟรี</ActBtn></div>
     : phase === 'idle' ? <ActBtn primary size="lg" disabled={left <= 0 || !HF.zoneOpen(pd, pd.zone)} why={left <= 0 ? `วันนี้เหวี่ยงครบ ${HF.POND_CASTS} เบ็ดแล้ว · เบ็ดใหม่ ${leftText(nextMidnightBkk(), Date.now())}` : 'แหล่งน้ำนี้ยังไม่เปิด'} onClick={startCast} kbd="Enter" testid="fish-cast">{left > 0 ? `🎣 เหวี่ยงเบ็ด • เหลือ ${left} → ${left - 1}` : '🎣 เบ็ดวันนี้หมดแล้ว'}</ActBtn>
-    : phase === 'bite' && mode !== 'assist' ? <ActBtn primary size="xl" onClick={() => tapHook()} kbd="Space" testid="fish-hook-btn">ตวัด!</ActBtn>
+    : phase === 'bite' && mode !== 'assist' ? <ActBtn primary size="xl" onDown={(e) => tapHook(e)} kbd="Space" testid="fish-hook-btn">ตวัด!</ActBtn>
     : phase === 'reel' && mode === 'hold' ? <button type="button" {...bind} data-testid="fish-reel" className={`w-full min-h-[100px] rounded-xl border-[3px] border-slate-900 text-[19px] font-black select-none ${held ? 'bg-sky-500 text-white' : 'bg-sky-100'}`}>{held ? 'กำลังดึง… ปล่อยเพื่อผ่อน' : 'กดค้างเพื่อดึง / ปล่อยเพื่อผ่อน'}</button>
-    : phase === 'reel' && mode === 'toggle' ? <ActBtn primary={toggleOn} size="xl" onClick={() => setToggleOn((x) => !x)} kbd="Space" testid="fish-toggle">{toggleOn ? 'กำลังดึง (แตะเพื่อผ่อน)' : 'กำลังผ่อน (แตะเพื่อดึง)'}</ActBtn>
+    : phase === 'reel' && mode === 'toggle' ? <ActBtn primary={toggleOn} size="xl" onDown={() => setToggleOn((x) => !x)} kbd="Space" testid="fish-toggle">{toggleOn ? 'กำลังดึง (แตะเพื่อผ่อน)' : 'กำลังผ่อน (แตะเพื่อดึง)'}</ActBtn>
     : phase === 'paused' ? <div className="grid grid-cols-2 gap-2"><ActBtn primary size="lg" onClick={resume} kbd="Enter" testid="fish-resume">เล่นต่อ</ActBtn><ActBtn size="lg" onClick={quit} testid="fish-quit">ยอมแพ้เบ็ดนี้</ActBtn></div>
     : null
   const book = (
@@ -314,7 +318,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     <ActivityShell practice={<PracticeBtn rpg={rpg} game="angler" opt={{ hard: 1 }} look={giantLook(pd.zone)} label="ซ้อมสู้ปลาใหญ่" />} goTab={goTab} id="fish" title={title} status={`วันนี้เหลือ ${left} เบ็ด`} onClose={() => { if (timing) pause('exit'); onClose?.() }} bg="stage_fish" bgFilter={ZONE_TINT[zi] === 'none' ? undefined : ZONE_TINT[zi]}
       hud={hud} timing={timing} onPause={pause} keys={keys}
       shortcuts={[['Enter', 'เหวี่ยงเบ็ด / เล่นต่อ'], ['Space', 'ตวัด · กดค้างดึง (โหมดกดค้าง) · สลับ (โหมดแตะ)'], ['1–3', 'ปุ่มโหมดช่วยเหลือ']]}
-      scene={<PondScene phase={phase === 'ready' || phase === 'paused' ? (c?.hook ? 'reel' : c ? 'wait' : 'idle') : phase} r={r} held={heldNow} tr={tr} pref={pref} aim={aim} onAim={(p) => { setAim(p); sfx('tap') }} act={fishAct} rar={enc?.rarity} />}
+      scene={<PondScene phase={phase === 'ready' || phase === 'paused' ? (c?.hook ? 'reel' : c ? 'wait' : 'idle') : phase} r={r} held={heldNow} tr={tr} pref={pref} aim={aim} onHook={mode !== 'assist' ? tapHook : null} onAim={(p) => { setAim(p); sfx('tap') }} act={fishAct} rar={enc?.rarity} />}
       panel={panel} primary={primary}
       tabs={{ upgrade: tree, collection: book, howto }}
       overlay={giant ? <ArcadePlay rpg={rpg} game="angler" seed={`giant:${giant}:${Date.now() % 1e5 | 0}`} opt={{ hard: AQ.GIANTS[giant].hard }} look={giantLook(giant)} gain="ชนะ = ถ้วยและสถิติขนาดในสมุด ไม่มีรางวัลเงิน" skipText="กลับ" quitText="กลับ" onDone={(res) => { const z = giant; setGiant(null); const g = res && rpg.pondGiant(z, res); if (g) { floatText({ x: innerWidth / 2, y: innerHeight * 0.4 }, `${AQ.GIANTS[z].th} ${g.kg} กก.${g.best ? ' สถิติใหม่!' : ''}`, { size: 24, crit: true }); setPage('book') } }} /> : page === 'aqua' ? <Aquarium rpg={rpg} onClose={() => setPage(null)} /> : page === 'book' ? <FishBook rpg={rpg} pd={pondOf(rpg)} onClose={() => setPage(null)} onGiant={(z) => { setPage(null); setGiant(z) }} /> : result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
