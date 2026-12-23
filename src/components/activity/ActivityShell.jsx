@@ -61,10 +61,11 @@ export const HudChip = ({ icon, label, value, tone = 'plain', testid, title }) =
 }
 
 /** big in-board button with a reason when disabled (spec: disabled buttons explain why) */
-export function ActBtn({ children, onClick, disabled, why, primary, tone, testid, className = '', kbd, size = 'md' }) {
+/** onDown: a timed press, fires the moment the finger lands (onClick stays for the keyboard) */
+export function ActBtn({ children, onClick, onDown, disabled, why, primary, tone, testid, className = '', kbd, size = 'md' }) {
   const h = size === 'lg' ? 'min-h-[56px] text-[17px]' : size === 'xl' ? 'min-h-[100px] text-[19px]' : 'min-h-[44px] text-[15px]'
   return (
-    <button type="button" disabled={disabled} onClick={onClick} data-testid={testid} title={disabled && why ? why : undefined} aria-disabled={disabled || undefined}
+    <button type="button" disabled={disabled} onClick={onDown ? (e) => { if (e.detail === 0) onDown(e) } : onClick} onPointerDown={onDown ? (e) => { e.preventDefault(); onDown(e) } : undefined} data-testid={testid} title={disabled && why ? why : undefined} aria-disabled={disabled || undefined}
       className={`px-btn ${primary ? 'ready' : ''} justify-center font-bold w-full flex-col !gap-0 ${h} ${className}`}>
       <span className="flex items-center gap-1.5">{typeof children === 'string' ? <EmoText text={children} size={16} /> : children}{kbd && <kbd className="hidden md:inline text-[11px] font-mono bg-white/70 border border-slate-400 rounded px-1">{kbd}</kbd>}</span>
       {disabled && why && <span className="text-[12px] font-normal text-slate-600 leading-tight">{why}</span>}

@@ -18,7 +18,15 @@ with sync_playwright() as p:
     tile('merchant'); T('mk-rush').click(); g, q = play(pg, f'shop_{tag}'); ok(T('mk-rushed').count() == 1 and T('mk-rush').count() == 0, 'the shop rush is once a day'); leave()
     # touch: a player's own input moves the hero, pause and leave give the plain result
     tile('siege'); T('practice-siege').click(); pg.wait_for_timeout(400); T('arc-start').click(); pg.wait_for_timeout(2600); y0 = pg.evaluate("performance.now()"); (pg.keyboard.press('ArrowDown')); pg.keyboard.press('KeyJ'); pg.wait_for_timeout(400); shot('hand'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); ok(T('arc-paused').count() == 1, 'Esc pauses the game, not the board'); T('arc-quit').click(); pg.wait_for_timeout(200); ok(T('arcade').count() == 0 and T('act-siege').count() == 1, 'leaving goes back to the board'); leave()
-    # the lens: a word pops up during play
-    app.goto(pg, 'adv', 'hunt', 1200); T('lens-chip').first.click(); pg.wait_for_timeout(400); T('lens-lang-en').click(); pg.wait_for_timeout(400); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    tile('siege'); T('practice-siege').click(); pg.wait_for_timeout(900); T('arc-start').click(); pg.wait_for_selector('[data-testid=arc-word]', timeout=120000); shot('word'); ok(pg.locator('[data-word]').count() == 3, 'three meanings'); pg.locator('[data-word][data-ok="1"]').click(); pg.wait_for_timeout(2600); ok(T('arcade').get_attribute('data-phase') == 'play', 'a right word goes on with a boost')
+    # the lens: only learned words; a duel never rests, so its word comes before the start and the fight waits for it
+    LEARN = '''async (n) => { const V = await import('/src/lib/vocab.js'); const S = (await import('/src/store.js')).useStore; const bank = await V.loadBank('en'); const cards = Object.fromEntries(bank.slice(50, 50 + n).map((w) => [w.id, { box: 2, seen: 2, due: '2099-01-01', last: '2026-12-01' }]));
+      S.getState().put('vocab', { ...(S.getState().items.vocab?.data || {}), id: 'vocab', cards, prefs: { gameLang: { lang: 'en', kind: 'word' } } }); return Object.fromEntries(bank.map((w) => [w.w, w.id in cards])) }'''
+    app.goto(pg, 'adv', 'hunt', 1200); pg.evaluate(LEARN, 0); pg.wait_for_timeout(700); T('lens-chip').first.click(); pg.wait_for_timeout(400); ok(T('lens-none').count() == 1, 'nothing learned: the sheet says to learn first'); shot('lens0')
+    known = pg.evaluate(LEARN, 20); pg.wait_for_timeout(900); ok(T('lens-none').count() == 0, 'learned words are counted'); shot('lens'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    tile('tourney'); asked = []
+    for i in range(5):
+        T('practice-duel').click(); pg.wait_for_timeout(700); T('arc-start').click(); pg.wait_for_selector('[data-testid=arc-word]', timeout=5000); pg.wait_for_timeout(500); w = pg.locator('[data-testid=arc-word] b').first.inner_text(); asked.append(w); shot('word') if not i else None
+        if not i: ok(pg.locator('[data-word]').count() == 3, 'three meanings')
+        pg.locator('[data-word][data-ok="1"]').click(); pg.wait_for_selector('[data-testid=arcade][data-phase=play]', timeout=6000); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); T('arc-quit').click(); pg.wait_for_timeout(500)
+    print(asked); ok(all(known.get(w) for w in asked), 'only learned words are asked'); ok(len(set(asked)) == 5, 'five runs, five different words')
     ok(not errs, f'no page errors {errs[:3]}'); print('FAILS', len(bad)); b.close(); sys.exit(1 if bad else 0)

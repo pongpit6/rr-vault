@@ -23,3 +23,13 @@ export function makeGesture() {
   }
   return G
 }
+
+/**
+ * When did the finger really land? A click fires when the finger is lifted, and a handler can run a frame or two late, so the
+ * browser's own time of the touch is used: ageOf = how many ms ago, touchedAt = when, on the Date.now() clock.
+ */
+export function ageOf(e, now = performance.now()) { const a = e?.timeStamp > 0 ? now - e.timeStamp : 0; return a > 0 && a < 400 ? a : 0 }
+export const touchedAt = (e) => Date.now() - ageOf(e)
+/** what is seen on a phone is a little older than the clock: a press counts for the best moment of the last LAG_MS */
+export const LAG_MS = 90
+export function bestMoment(ms, miss, lag = LAG_MS) { let b = ms, d = Infinity; for (let k = 0; k <= lag; k += 10) { const t = Math.max(0, ms - k), v = miss(t); if (v < d - 1e-9) { d = v; b = t } } return b }

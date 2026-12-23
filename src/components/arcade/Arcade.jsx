@@ -15,6 +15,7 @@ import { makeGesture } from '../../lib/arcade/touch'
 import { makeFx, text, hand } from './paint'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
+import { calmNow, BEFORE } from '../../lib/arcade/calm'
 import { useStore } from '../../store'
 import { useMotionPref } from '../activity/motion'
 import { Emo } from '../px'
@@ -22,8 +23,8 @@ import { sfx } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
 
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
-const saveVocab = (v) => useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
-const AT = [0.32, 0.68]
+const saveVocab = (v) => v !== vocabNow() && useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
+const AT = [0.3, 0.62], WINDOW = 0.2 // a word may come from these points of the run on, within WINDOW of it, and only while the game rests (lib/arcade/calm.js)
 const TAUGHT = 'arc:taught:'
 const taught = (g) => { try { return !!localStorage.getItem(TAUGHT + g) } catch { return false } }
 const setTaught = (g) => { try { localStorage.setItem(TAUGHT + g, '1') } catch { /* private window */ } }
@@ -32,7 +33,7 @@ const TONE = { S: '#fde047', A: '#86efac', B: '#7dd3fc', C: '#fdba74', D: '#cbd5
 
 /** three meanings to choose from, the right one placed by the seed */
 function wordAt(pool, seen, seed) {
-  const q = lensQuestion(pool, vocabNow(), { recent: seen }) || pool[seen.length % pool.length]; if (!q) return null
+  const q = lensQuestion(pool, vocabNow(), { recent: seen }); if (!q || q.options.length < 2) return null
   const wrong = [...new Set((q.options || pool.map((p) => p.ans)).filter((a) => a && a !== q.ans))].slice(0, 2), opts = [q.ans, ...wrong], k = rng(seed).int(opts.length)
   return { ...q, opts: [...opts.slice(k), ...opts.slice(0, k)] }
 }
@@ -41,9 +42,9 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const G = GAMES[game], S = SCENES[game], HD = HANDS[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
   const [round, setRound] = useState(0), [phase, setPhase] = useState('intro'), [n, setN] = useState(3), [word, setWord] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced
-  const { lens, pool } = useLens(), worded = !!(lens.lang && pool.length)
+  const { lens, pool } = useLens(), worded = !!(lens.lang && lens.act && pool.length > 1)
   const [step, setStep] = useState(0), [praise, setPraise] = useState(false)
-  const cv = useRef(null), box = useRef(null), st = useRef(null), inp = useRef({ held: {}, press: {}, inject: null }), gest = useRef(makeGesture()), mem = useRef({}), les = useRef(null), ph = useRef(phase), done = useRef(false), used = useRef([])
+  const cv = useRef(null), box = useRef(null), st = useRef(null), inp = useRef({ held: {}, press: {}, inject: null }), gest = useRef(makeGesture()), mem = useRef({}), les = useRef(null), ph = useRef(phase), done = useRef(false), used = useRef([]), ease = useRef(0)
   ph.current = phase
   const endRef = useRef(onEnd); endRef.current = onEnd
   const fx = useMemo(() => makeFx(calm), [calm]), key = `${seed}:${practice ? `p${round}` : 0}`
@@ -71,7 +72,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       const v = { W, H, keys: mouse() }, L = ph.current === 'teach' ? les.current : null, s = L ? L.s : st.current.s, I = inp.current, auto = window.__arcAuto
       let dt = Math.min(0.05, (now - last) / 1000); last = now
       if (ph.current === 'play' || L) {
-        if (fx.stop > 0) { fx.stop -= dt } else acc += dt * (L ? 0.72 : auto?.speed || 1)
+        if (fx.stop > 0) { fx.stop -= dt } else { if (ease.current > 0) ease.current -= dt; acc += dt * (L ? 0.72 : auto?.speed || (ease.current > 0 ? 1 - 0.65 * (ease.current / 1.1) : 1)) } // back from a word or a pause: time picks up speed over a second
         let k = 0
         while (acc >= DT && k++ < 90) {
           acc -= DT; const h = I.held, dir = (a, b) => (h[b] ? 1 : 0) - (h[a] ? 1 : 0)
@@ -83,12 +84,13 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
             if (!mem.current.hand && !S.auto) { delete hold.a; if (h.a) hold.a = 1 }
             input = { ...NOINPUT, ...m, press, hold, x: dir('left', 'right') || m.x || 0, y: dir('up', 'down') || m.y || 0, tap: I.inject || m.tap || null, auto: (m.auto && (S.auto || mem.current.hand)) || false }
           }
-          G.step(s, input, DT); I.press = {}; I.inject = null
+          s.touch = !!mem.current.hand; G.step(s, input, DT); I.press = {}; I.inject = null
           if (L && !L.wait && HD.teach[L.i]) { const Q = HD.teach[L.i]; Q.tick?.(s); if (Q.ok && s.ev.some((e) => Q.ok(e, s))) L.hit = true; if (Q.done?.(s)) L.hit = true }
           for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0
           if (L) { lesson(L, s, DT); if (!les.current || L.fresh) { L.fresh = false; break } continue }
           if (s.over) break
-          if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * AT[st.current.asks]) { const q = wordAt(pool, used.current, `${key}:${st.current.asks}`); st.current.asks++; if (q) { used.current.push(q.id); I.held = {}; gest.current.cancel(); setWord(q); setPhase('word'); sfx('magic'); break } }
+          if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * (AT[st.current.asks] + WINDOW)) st.current.asks++ // no quiet moment came: no word this time
+          if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * AT[st.current.asks] && calmNow(game, s)) { const q = wordAt(pool, used.current, `${key}:${st.current.asks}`); st.current.asks++; if (q) { used.current.push(q.id); I.held = {}; gest.current.cancel(); act.current.ask(q); break } }
         }
         if (!L && s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.1)) finish() } else ending = 0
       }
@@ -119,13 +121,15 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const teach = () => { const s = G.init('lesson', { ...opt, hard: 0 }); mem.current = {}; gest.current.cancel(); inp.current = { held: {}, press: {}, inject: null }; HD.teach[0].set?.(s); les.current = { s, i: 0, t: 0, wait: 0, hit: false }; setStep(0); setPraise(false); fx.l.length = 0; sfx('open'); setPhase('teach') }
 
   useEffect(() => { if (phase !== 'count') return; if (n <= 0) { setPhase('play'); return } sfx('tap'); const t = setTimeout(() => setN(n - 1), window.__arcAuto ? 30 : 620); return () => clearTimeout(t) }, [phase, n])
-  const begin = (known) => { if (known !== true && !window.__arcAuto && !taught(game)) { teach(); return } inp.current = { held: {}, press: {}, inject: null }; gest.current.cancel(); mem.current = { hand: mem.current.hand }; fx.l.length = 0; sfx('open'); setN(3); setPhase('count') }
+  const ask = (q) => { setWord({ ...q, at: performance.now() }); setPhase('word'); sfx('magic') }
+  const begin = (known) => { if (known !== true && !window.__arcAuto && !taught(game)) { teach(); return } inp.current = { held: {}, press: {}, inject: null }; gest.current.cancel(); mem.current = { hand: mem.current.hand }; fx.l.length = 0; if (worded && BEFORE.includes(game) && !window.__arcAuto) { const q = wordAt(pool, used.current, `${key}:b`); if (q) { used.current.push(q.id); ask(q); return } } sfx('open'); setN(3); setPhase('count') }
   const again = () => { done.current = false; setRes(null); fx.l.length = 0; setRound((x) => x + 1); begin(true) }
-  const resume = () => { gest.current.cancel(); setN(2); setPhase('count') }
-  const answer = (a) => { if (!word || word.pick) return; const ok = a === word.ans; saveVocab(lensGrade(vocabNow(), word, ok)); setWord({ ...word, pick: a }); sfx(ok ? 'perfect' : 'error'); if (ok) { G.boost(st.current.s); fx.light('#fde047', 0.5) } setTimeout(() => { setWord(null); resume() }, ok ? 650 : 1500) }
+  const resume = () => { gest.current.cancel(); ease.current = 1.1; setN(3); setPhase('count') }
+  const answer = (a) => { if (!word || word.pick || performance.now() - word.at < 350) return; // a finger still busy with the game never picks an answer
+     const ok = a === word.ans; saveVocab(lensGrade(vocabNow(), word, ok)); setWord({ ...word, pick: a }); sfx(ok ? 'perfect' : 'error'); if (ok) { G.boost(st.current.s); fx.light('#fde047', 0.5) } setTimeout(() => { setWord(null); resume() }, ok ? 650 : 1500) }
 
   // keyboard
-  const act = useRef({}); act.current = { answer, begin, resume, again }
+  const act = useRef({}); act.current = { answer, begin, resume, again, ask }
   useEffect(() => {
     const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ...(S.sides ? { KeyZ: 'l', Slash: 'r', Space: 'l' } : {}), ...Object.fromEntries(S.btn.map((b) => [b.key, b.k])) }
     const down = (e) => {
@@ -181,7 +185,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         </div>}
         {phase === 'teach' && <div className="arc-teach" data-testid="arc-teach" data-step={step} data-ok={praise ? 1 : 0}><div className="arc-dots">{HD.teach.map((q, i) => <i key={q.t} data-on={i < step || (i === step && praise) ? 1 : 0} data-now={i === step ? 1 : 0} />)}</div><b key={`${step}${praise}`}>{praise ? 'เยี่ยม!' : HD.teach[step]?.t}</b>{!praise && HD.teach[step]?.k && <kbd>{HD.teach[step].k}</kbd>}<button type="button" onClick={() => { les.current = null; setTaught(game); begin(true) }} data-testid="arc-teach-skip">ข้ามการสอน</button></div>}
         {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>พักอยู่</h3><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">เล่นต่อ</button></div></div>}
-        {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.lang}>{word.show}</b>
+        {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.rev ? undefined : word.lang}>{word.show}</b>
           <div className="arc-opts">{word.opts.map((o, i) => <button key={o} type="button" data-word data-ok={o === word.ans ? 1 : 0} className={`px-btn ${word.pick ? (o === word.ans ? 'good' : o === word.pick ? 'bad' : '') : ''}`} onClick={() => answer(o)}><kbd>{i + 1}</kbd>{o}</button>)}</div></div>}
         {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)}>
           <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>สถิติใหม่!</em>}</b>

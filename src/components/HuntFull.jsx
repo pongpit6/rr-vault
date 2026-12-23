@@ -32,7 +32,7 @@ export default function HuntFull({ onClose, title, ...scene }) {
           <div className="font-bold flex-1 truncate">{title}</div>
           <button className="w-9 h-9 grid place-items-center bg-white/10" onClick={close} aria-label="ปิด" data-testid="hunt-full-close"><X size={20} /></button>
         </div>
-        <div className="mx-auto" style={{ width: sw }}><FarmScene {...scene} /></div>
+        <div className="mx-auto" style={{ width: sw }}><FarmScene {...scene} play /></div>
       </div>
     </div>,
     document.body,

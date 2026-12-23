@@ -84,6 +84,14 @@ try {
   { const tot = ['common', 'uncommon', 'rare', 'epic'].reduce((t, r) => t + sim.r0[r].novice * sim.r0[r].n, 0) / ['common', 'uncommon', 'rare', 'epic'].reduce((t, r) => t + sim.r0[r].n, 0); ok(tot >= 0.5, `novice overall ≥50% (${tot.toFixed(3)})`) }
   for (const rar of ['common', 'uncommon', 'rare', 'epic']) ok(sim.r5[rar].novice >= sim.r0[rar].novice, `${rar} novice better with upgrades`)
   for (const rar of ['common', 'uncommon', 'rare', 'epic']) ok(sim.r0[rar].assisted >= 0.9, `assisted ${rar} ≥90% (${sim.r0[rar].assisted})`)
+  // a press on a phone (owner 23 Dec 2026: "ผมกดโดนจังหวะพอดี แต่มันดีเลย์"): the needle seen in the middle, the event read up to 90 ms later
+  { const T = await s.ssrLoadModule('/src/lib/arcade/touch.js'); let now = 0, wild = 0, all = 0
+    for (let k = 0; k < 40; k++) for (const lag of [0, 30, 60, 90]) {
+      const en = { hookAt: 0.35 + (k % 7) * 0.06, hookW: 0.2, speed: 0.9 + (k % 5) * 0.2 }, at = (en.hookAt / en.speed) * 1000, ms = at + lag, best = (m) => F.hookPos(en, T.bestMoment(m, (t) => Math.abs(F.hookPos(en, t) - en.hookAt)))
+      all++; now += Math.abs(best(ms) - en.hookAt) <= en.hookW / 4 ? 1 : 0; wild += Math.abs(best(at + 260) - en.hookAt) <= en.hookW / 4 ? 1 : 0
+    }
+    ok(now === all, `a press on the spot counts whatever the delay (${now}/${all})`); ok(wild === 0, `a press a quarter second late is still late (${wild})`)
+    ok(T.ageOf({ timeStamp: performance.now() - 60 }) >= 60 && T.ageOf({ timeStamp: 1 }) === 0 && T.ageOf() === 0, 'the age of a touch, never a wild one') }
 } finally { await s.close() }
 console.log(`check-act-fish: ${n - fails}/${n}`)
 process.exit(fails ? 1 : 0)

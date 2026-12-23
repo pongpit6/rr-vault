@@ -23,7 +23,8 @@ with sync_playwright() as p:
         if 'ทั้งวัน' in j: break
     ok('ทั้งวัน' in T('pet-joy').inner_text(),'heart bar fills by playing: '+j); shot('pet3'); print(T('pet-perk').inner_text())
     T('pet-tool-snack').click(); n0=T('pet-tool-snack').inner_text(); pg.mouse.click(bx['x']+bx['width']*.6, bx['y']+60); pg.wait_for_timeout(1500); ok(T('pet-tool-snack').inner_text()!=n0,'a snack is used')
-    app.goto(pg,'adv','hunt',2500); c=T('farm-scene').first; c.scroll_into_view_if_needed(); cb=c.bounding_box(); print(cb, T('farm-scene').count(), pg.evaluate('b=>{const e=document.elementFromPoint(b.x+b.width*.8,b.y+b.height*.6);return e&&(e.dataset.testid||e.className)}',cb)); shot('hunt'); ok(T('army-call').first.is_disabled(),'gauge starts empty')
+    app.goto(pg,'adv','hunt',2500); c=T('farm-scene').first; c.scroll_into_view_if_needed(); ok(T('army-call').count()==0,'the small scene has nothing to press'); shot('hunt0')
+    T('hunt-tap').click(); pg.wait_for_timeout(1500); ok(T('hunt-full').count()==1,'full screen opens'); c=T('hunt-full').locator('[data-testid=farm-scene]').first; cb=c.bounding_box(); shot('hunt1')
     for k in range(260):
         pg.mouse.click(cb['x']+cb['width']*.8, cb['y']+cb['height']*.6); pg.wait_for_timeout(45)
         if k in (12,24,40): c.screenshot(path=f'/tmp/r1/f_{W}_sk{k}.png')

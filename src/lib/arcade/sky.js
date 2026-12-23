@@ -67,9 +67,11 @@ function kill(s, f) {
   if (boss) { s.bosses++; s.bul = []; s.beams = []; for (const o of s.foes) if (o !== f && !o.dead) kill(s, o) }
 }
 function hit(s, f, n) { f.hp -= n; f.flash = 0.06; if (f.hp <= 0 && !f.dead) kill(s, f) }
+/** the level of a charm now and the highest it goes (hearts and shields fill up instead of levelling) */
+export const levelOf = (s, k) => (k === 'heart' ? [s.hearts, HEARTS] : k === 'shield' ? [s.shield, 2] : [s.up[k], CHARMS[k].max])
 /** three different charms still worth taking */
 export function charms(s) { const l = Object.keys(CHARMS).filter((k) => (k === 'heart' ? s.hearts < HEARTS : k === 'shield' ? s.shield < 2 : s.up[k] < CHARMS[k].max)), out = []; while (out.length < 3 && l.length) out.push(l.splice(s.r.int(l.length), 1)[0]); return out }
-function take(s, k) { if (k === 'heart') s.hearts = Math.min(HEARTS, s.hearts + 1); else if (k === 'shield') s.shield++; else s.up[k]++; emit(s, 'charm', { c: k, x: s.x, y: s.y }) }
+function take(s, k) { if (k === 'heart') s.hearts = Math.min(HEARTS, s.hearts + 1); else if (k === 'shield') s.shield++; else s.up[k]++; const [n, m] = levelOf(s, k); emit(s, 'charm', { c: k, x: s.x, y: s.y, n, m }) }
 
 function bossStep(s, b, dt) {
   b.t += dt; const T = tier(s), rage = b.hp < b.max * 0.5

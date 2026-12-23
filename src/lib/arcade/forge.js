@@ -10,9 +10,11 @@ export function init(seed, { hard = 0, spots = 5, dur = 38 } = {}) {
   s.total = s.notes.length; return s
 }
 export const band = (s) => (s.heat >= 55 && s.heat <= 88 ? 'hot' : s.heat > 88 ? 'burn' : 'cold')
+/** a phone shows the hammer mark a little late: a finger is judged against what it saw */
+const TOUCH_LAG = 0.045
 function judge(s, k) {
-  const n = s.notes.find((x) => !x.g && Math.abs(x.t - s.t) <= GOOD * 1.4); if (!n) { emit(s, 'clank'); s.combo = 0; return }
-  const d = Math.abs(n.t - s.t), ok = n.k === k; n.g = !ok || d > GOOD ? 'miss' : d <= PERFECT ? 'perfect' : 'good'
+  const now = s.t - (s.touch ? TOUCH_LAG : 0), n = s.notes.find((x) => !x.g && Math.abs(x.t - now) <= GOOD * 1.4); if (!n) { emit(s, 'clank'); s.combo = 0; return }
+  const d = Math.abs(n.t - now), ok = n.k === k; n.g = !ok || d > GOOD ? 'miss' : d <= PERFECT ? 'perfect' : 'good'
   if (n.g === 'miss') { s.combo = 0; emit(s, 'clank', { spot: n.spot }) } else { const b = band(s), v = (n.g === 'perfect' ? 1 : 0.65) * (b === 'hot' ? 1 : 0.5); s.shape += v; addCombo(s); s.score += Math.round(100 * v * (1 + Math.min(4, Math.floor(s.combo / 8)) * 0.25)); if (k === 'flip') s.side ^= 1; emit(s, k === 'flip' ? 'flip' : 'strike', { spot: n.spot, g: n.g, hot: b === 'hot' }) }
 }
 export function step(s, inp, dt) {
@@ -20,7 +22,7 @@ export function step(s, inp, dt) {
   s.t += dt; s.heat = clamp(s.heat + (inp.hold.c ? 27 * inp.hold.c : -5.2) * dt, 0, 100); if (band(s) === 'hot') s.hotT += dt; if (inp.hold.c) { s.puff = (s.puff || 0) + dt; if (s.puff > 0.35) { s.puff = 0; emit(s, 'puff') } }
   if (band(s) === 'burn' && !s.warn) { s.warn = true; emit(s, 'burn') } if (band(s) !== 'burn') s.warn = false
   if (inp.press.a || inp.tap) judge(s, 'hit'); if (inp.press.b) judge(s, 'flip')
-  for (const n of s.notes) if (!n.g && s.t > n.t + GOOD) { n.g = 'miss'; s.combo = 0; emit(s, 'late', { spot: n.spot }) }
+  for (const n of s.notes) if (!n.g && s.t > n.t + GOOD + (s.touch ? TOUCH_LAG : 0)) { n.g = 'miss'; s.combo = 0; emit(s, 'late', { spot: n.spot }) }
   if (s.t >= s.dur) { s.over = true; emit(s, 'end') }
 }
 export const boost = (s) => { s.heat = 74; for (const n of s.notes) if (!n.g && n.t > s.t && n.t < s.t + 3) n.easy = true; s.shape += 2 }

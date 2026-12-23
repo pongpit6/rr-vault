@@ -5,6 +5,7 @@ import { BLOWS, ZONES, markerAt, judge } from '../lib/forge'
 import { motionOn, shake, burst, floatText } from '../lib/juice'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
+import { bestMoment, ageOf } from '../lib/arcade/touch'
 
 const pc = (p) => `${Math.round(Math.min(1, p) * 100)}%`
 /**
@@ -32,16 +33,17 @@ export default function Forge({ art, title, goal, p, luck = 0, step = 5, cost, c
       else { sfx('snap'); shake(el, 2); if (full) { fx.smoke(el, { n: 12 }); fx.debris(el, { n: 12 }) } }
     }, full ? 950 : 250)
   }, [onTry, onClose, color])
-  const blow = useCallback(() => {
+  const blow = useCallback((e) => {
     if (ph !== 'blow' || busy.current) return
-    busy.current = true; const z = judge(pos.current), total = pts + z.add
+    const ms = performance.now() - ageOf(e) - t0.current, x = markerAt(bestMoment(ms, (t) => Math.abs(markerAt(t / 1000, i) - 0.5), 60) / 1000, i)
+    busy.current = true; const z = judge(x), total = pts + z.add
     setPts(total); setHits((h) => [...h, z.q])
     sfx(z.q === 'perfect' ? 'perfect' : 'clash'); if (z.q === 'perfect') sfx('crit')
     shake(item.current, z.q === 'perfect' ? 1.6 : 0.8); burst(item.current, { n: z.q === 'perfect' ? 30 : z.q === 'good' ? 16 : 7, colors: z.q === 'perfect' ? ['#fde047', '#fff', '#f97316'] : ['#f97316', '#fbbf24'], spread: 110, size: 5 })
     floatText(item.current, z.add ? `${z.th} +${z.add}%` : z.th, { color: z.q === 'perfect' ? '#fde047' : z.q === 'good' ? '#86efac' : '#cbd5e1', size: 24, crit: z.q === 'perfect' })
     later(() => { busy.current = false; if (i + 1 >= BLOWS) finish(total); else setI(i + 1) }, 420)
   }, [ph, i, pts, finish])
-  useEffect(() => { const k = (e) => { if (e.key === 'Escape' && ph !== 'wait') onClose(); if ((e.key === ' ' || e.key === 'Enter') && ph === 'blow') { e.preventDefault(); blow() } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) }, [blow, ph, onClose])
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape' && ph !== 'wait') onClose(); if ((e.key === ' ' || e.key === 'Enter') && ph === 'blow') { e.preventDefault(); blow(e) } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) }, [blow, ph, onClose])
   const again = () => { setRes(null); setPts(0); setHits([]); setI(0); busy.current = false; setPh('blow') }
   return createPortal(
     <div className="fg" role="dialog" aria-modal="true" aria-label={title} data-ph={ph} data-ok={res ? (res.ok ? 1 : 0) : undefined} data-testid="forge">
@@ -60,7 +62,7 @@ export default function Forge({ art, title, goal, p, luck = 0, step = 5, cost, c
           <div className="fg-odds"><span>โอกาสตอนนี้</span><b data-testid="forge-odds">{pc(p + pts / 100)}</b><small>{luck > 0 ? `รวมแรงสะสม +${luck * step}%` : 'ลงค้อนตรงจังหวะ เพิ่มได้อีกถึง 6%'}</small></div>
           <div className="fg-bar" aria-hidden="true">{[...ZONES].reverse().map((z) => <i key={z.q} data-q={z.q} style={{ left: `${(0.5 - z.w) * 100}%`, width: `${z.w * 200}%` }} />)}<u ref={mark} /></div>
           <div className="fg-dots" aria-hidden="true">{Array.from({ length: BLOWS }, (_, k) => <i key={k} data-q={hits[k] || ''} />)}</div>
-          <button type="button" className="fg-go big" disabled={ph !== 'blow'} onPointerDown={(e) => { e.preventDefault(); blow() }} data-testid="forge-blow">{ph === 'wait' ? 'ลุ้น…' : `ลงค้อน ${i + 1}/${BLOWS}`}</button>
+          <button type="button" className="fg-go big" disabled={ph !== 'blow'} onPointerDown={(e) => { e.preventDefault(); blow(e) }} data-testid="forge-blow">{ph === 'wait' ? 'ลุ้น…' : `ลงค้อน ${i + 1}/${BLOWS}`}</button>
           <button type="button" className="fg-skip" style={ph === 'blow' && !hits.length ? undefined : { visibility: 'hidden' }} onClick={() => finish(0)} data-testid="forge-skip">ข้ามจังหวะ ตีเลย · {cost}</button></div>
       )}
     </div>, document.body)
