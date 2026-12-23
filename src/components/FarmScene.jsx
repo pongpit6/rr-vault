@@ -7,6 +7,7 @@ import { MON_BY_ID, MAP_BY_ID, mirrorMon } from '../lib/farmData'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { LEGEND_BY_ID } from '../lib/legend'
 import { popDmg, drawDmg, fmtDmg } from './dmgFx'
+import { MAP_GROUND, camAt, drawPanned, drawFront } from '../lib/depth'
 import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { sfx } from '../lib/sfx'
@@ -53,7 +54,6 @@ function flashOf(im, key) {
   return (flashCache[key] = c)
 }
 /** row of each map backdrop (200×120) where feet stand: the sand, grass, cave floor… */
-const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
 /* ambient life on each map (PixelLab sprites am_*): [sprite, count, size, motion, layer, phases] — drawn from time, no state.
    phases: letters of the times of day it appears in (m morning, d day, e evening, n night); default all day */
 const AMBIENT = {
@@ -234,8 +234,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     if (slow) { const a = Math.sin(((c.t / c.dur - 0.48) / 0.12) * Math.PI) * 0.32, zx = W - 70, zy = GY - 40; g.transform(1 + a, 0, 0, 1 + a, -zx * a, -zy * a) }
     const bgId = s.bg || mapId, tod = todOf()
     // backdrop for this time of day (morning / day / evening / night), cross-fading near the change
-    const top = GY - 2 * (MAP_GROUND[bgId] || 114)
-    if (!drawPhased(g, `map_${bgId}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, 200, 1, 0, 0, 400, top + 2); g.drawImage(im, 0, top, 400, 240) }, tod)) { g.fillStyle = '#bae6fd'; g.fillRect(0, 0, W, H) }
+    const top = GY - 2 * (MAP_GROUND[bgId] || 114), cam = camAt(now, c && !hold && k > 0.3 && k < 0.8 ? Math.sin(((k - 0.3) / 0.5) * Math.PI) : 0)
+    if (!drawPhased(g, `map_${bgId}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, 200, 1, 0, 0, 400, top + 2); drawPanned(g, im, 0, top, 400, 240, cam) }, tod)) { g.fillStyle = '#bae6fd'; g.fillRect(0, 0, W, H) }
 
     drawAmbient(g, bgId, 'back', now, tod.id)
     // shadow soldiers: a back row on the far ground between the party members (smaller, purple aura); one lunges in now and then
@@ -461,6 +461,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (b < 0.17 && c.beatHit !== beatNo(c)) { g.globalAlpha = 0.9; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, r, 0, 7); g.stroke() } g.restore()
       }
     }
+    drawFront(g, bgId, cam, { W, base: H + 7, still })
     // night: a soft moonlight tint over the fighters so they sit in the scene
     if (tod.id === 'night') { g.fillStyle = 'rgba(30,41,90,.16)'; g.fillRect(0, 0, W, H) } else if (tod.id === 'evening') { g.fillStyle = 'rgba(251,146,60,.07)'; g.fillRect(0, 0, W, H) }
     if (P.current.nm) { const v = g.createRadialGradient(W / 2, GY - 50, 60, W / 2, GY - 50, W * 0.62); v.addColorStop(0, 'rgba(88,28,135,.10)'); v.addColorStop(1, `rgba(46,8,84,${0.55 + 0.06 * P.current.nm})`); g.fillStyle = v; g.fillRect(0, 0, W, H) }

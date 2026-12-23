@@ -1,10 +1,16 @@
 /**
  * 8-bit / chiptune sound effects made with Web Audio (no files, nothing to download).
- * Off unless the user turns them on (Settings, or the 🔊 button in the game header); volume in ui.sfxVol (0–1).
+ * On from the start inside the game (owner 23 Dec 2026: every action should be heard); the 🔊 button of any game turns it
+ * off. The money pages stay silent until he turns sound on himself. Volume in ui.sfxVol (0–1).
  * Juice round (owner 18 Dec 2026): a fuller set — taps, whooshes, slashes, hits, crits, coins, splashes,
  * fishing cues and short jingles. Every sound is synthesised: square/triangle/saw tones and filtered noise.
  */
+import { buzz } from './haptic'
 import { useStore } from '../store'
+import { inGame } from './music'
+
+/** the switch: untouched (undefined) = on inside the game only */
+export const sfxOn = (ui) => ui?.sfx ?? true
 
 let ctx = null, master = null, noiseBuf = null
 function ac() {
@@ -15,7 +21,7 @@ function ac() {
   if (ctx.state === 'suspended') ctx.resume()
   return ctx
 }
-const vol = () => { try { const v = useStore.getState().ui.sfxVol; return v == null ? 0.8 : Math.max(0, Math.min(1, +v)) } catch { return 0.8 } }
+const vol = () => { try { const v = useStore.getState().ui.sfxVol; return v == null ? 0.7 : Math.max(0, Math.min(1, +v)) } catch { return 0.8 } }
 
 /** one tone with a pitch slide: f → f2 over the note */
 function tone(freq, start, dur, type = 'square', v = 0.06, f2 = null) {
@@ -84,13 +90,38 @@ export const SOUNDS = {
   strain: () => tone(140, 0, 0.12, 'sawtooth', 0.03, 180),
   snap: () => { noise(0, 0.12, 0.1, { type: 'highpass', f: 2500 }); tone(1200, 0, 0.12, 'square', 0.04, 150) },
   catch: () => { noise(0, 0.25, 0.08, { type: 'lowpass', f: 2200, f2: 400 }); notes([784, 988, 1175, 1568], 'square', 0.045, 0.07, 0.12) },
+  // one voice for each element (Crystal Duel spells and hits)
+  el_fire: () => { noise(0, 0.45, 0.1, { type: 'lowpass', f: 500, f2: 2600 }); noise(0.12, 0.4, 0.07, { type: 'bandpass', f: 900, f2: 200, q: 0.7 }); tone(110, 0.05, 0.3, 'sawtooth', 0.04, 55) },
+  el_ice: () => { [2637, 3136, 2093, 3520].forEach((f, i) => tone(f, i * 0.05, 0.18, 'triangle', 0.022)); noise(0.16, 0.12, 0.06, { type: 'highpass', f: 5000 }) },
+  el_thunder: () => { noise(0, 0.06, 0.14, { type: 'highpass', f: 2500 }); noise(0.05, 0.5, 0.09, { type: 'lowpass', f: 700, f2: 90 }); tone(1600, 0, 0.07, 'sawtooth', 0.04, 120) },
+  el_poison: () => { [0, 0.09, 0.2, 0.27].forEach((t, i) => tone(240 + i * 55, t, 0.09, 'sine', 0.06, 420 + i * 60)); noise(0.05, 0.35, 0.03, { f: 1500, q: 2 }) },
+  el_nature: () => { noise(0, 0.35, 0.045, { type: 'highpass', f: 3000, f2: 5200 }); notes([659, 784, 988], 'triangle', 0.035, 0.07, 0.14) },
+  el_shadow: () => { tone(220, 0, 0.5, 'sawtooth', 0.04, 70); tone(233, 0, 0.5, 'sawtooth', 0.03, 74); noise(0.05, 0.4, 0.04, { type: 'lowpass', f: 600, f2: 120 }) },
+  el_light: () => { notes([1047, 1319, 1568, 2093, 2637], 'triangle', 0.035, 0.045, 0.2); tone(523, 0, 0.5, 'sine', 0.03) },
+  el_water: () => { noise(0, 0.35, 0.08, { type: 'lowpass', f: 2200, f2: 350 }); tone(520, 0.05, 0.12, 'sine', 0.05, 220); tone(640, 0.17, 0.12, 'sine', 0.04, 260) },
+  el_gold: () => { [1319, 1760, 1568, 2093].forEach((f, i) => tone(f, i * 0.055, 0.1, 'square', 0.022)) },
+  el_earth: () => { tone(90, 0, 0.35, 'square', 0.07, 38); noise(0, 0.4, 0.1, { type: 'lowpass', f: 420, f2: 80 }) },
+  el_arcane: () => { [784, 1175, 988, 1480].forEach((f, i) => tone(f, i * 0.05, 0.16, 'triangle', 0.032, f * 1.12)); noise(0.05, 0.25, 0.025, { type: 'highpass', f: 4200 }) },
+  // weight and small feedback
+  boom: () => { tone(120, 0, 0.42, 'sine', 0.16, 32); noise(0, 0.3, 0.13, { type: 'lowpass', f: 900, f2: 90 }) },
+  pew: () => tone(1250, 0, 0.05, 'square', 0.011, 620),
+  eshot: () => tone(420, 0, 0.08, 'triangle', 0.018, 240),
+  tick: () => { noise(0, 0.03, 0.035, { f: 2600, q: 2 }); tone(330, 0, 0.03, 'square', 0.014, 220) },
+  graze: () => tone(1900, 0, 0.07, 'triangle', 0.03, 2700),
+  turn: () => notes([659, 988], 'triangle', 0.05, 0.09, 0.16),
+  turnfoe: () => notes([392, 294], 'triangle', 0.05, 0.1, 0.18),
+  point: () => notes([784, 988, 1319, 1568], 'square', 0.045, 0.08, 0.16),
+  lost: () => notes([440, 349, 277], 'triangle', 0.055, 0.12, 0.22),
+  deal: () => [0, 0.09, 0.18, 0.27, 0.36].forEach((t) => noise(t, 0.05, 0.05, { type: 'highpass', f: 2600, f2: 5200 })),
+  page: () => noise(0, 0.14, 0.05, { type: 'highpass', f: 1800, f2: 4200 }),
 }
 
 const lastAt = {}
 /** plays a sound when sound is on; the same sound at most once per 35 ms so bursts don't stack into noise */
 export function sfx(name) {
+  try { buzz(name, inGame() && useStore.getState().ui.buzz !== false) } catch { /* no haptics */ }
   try {
-    if (!useStore.getState().ui.sfx) return
+    const on = useStore.getState().ui.sfx; if (on === false || (on == null && !inGame())) return
     const t = performance.now(); if (t - (lastAt[name] || 0) < 35) return; lastAt[name] = t
     SOUNDS[name]?.()
   } catch { /* audio blocked */ }

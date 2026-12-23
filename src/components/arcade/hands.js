@@ -125,7 +125,7 @@ export const HANDS = {
     },
     teach: [
       { t: 'ลากนิ้วตรงไหนก็ได้ มังกรบินตามนิ้ว และยิงเอง', k: '← ↑ ↓ →', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.x0 = s.x; s.rest = 99 }, done: (s) => Math.abs(s.x - s.x0) > 16 },
-      { t: 'บินชนดวงเวทที่อยากได้ เลือกได้หนึ่งดวง', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.orbs = ['fan', 'rate', 'power'].map((k, i) => ({ k, x: 20 + i * 30, y: 60 })) }, tick: (s) => { for (const o of s.orbs) o.y = Math.min(o.y, 124) }, ok: ev('charm'), again: (s) => !s.orbs.length && s.up.fan + s.up.rate + s.up.power === 0 },
+      { t: 'บินชนดวงเวทที่อยากได้ เลือกได้หนึ่งดวง', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.orbs = ['fan', 'rate', 'power'].map((k, i) => ({ k, x: 20 + i * 30, y: 70 })) }, tick: (s) => { for (const o of s.orbs) o.y = Math.min(o.y, 124) }, ok: ev('charm'), again: (s) => !s.orbs.length && s.up.fan + s.up.rate + s.up.power === 0 },
       { t: 'แถบเต็มแล้วแตะเร็วสองที หรือกดปุ่ม = พายุผลึก ล้างกระสุนทั้งจอ', k: 'Space', g: 'card', set: (s) => { s.storm = 100; s.orbs = []; s.rest = 99 }, ok: ev('storm') },
     ],
   },

@@ -10,6 +10,8 @@ import { RuneBox } from './DrillKit'
 import { stallBonus } from '../lib/legacy'
 import Forge from './Forge'
 import { smithBonus } from '../lib/camp'
+import { wearFx } from '../lib/lifeFx'
+import Roll from './Roll'
 import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, immortalP, EQ_LUCK, innateOf, setOf, SETS, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
@@ -57,9 +59,9 @@ export function EquipPage({ rpg, part = 'all' }) {
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
           <div className="space-y-1">{EQ_SLOTS.slice(0, 5).map((s) => <Slot key={s} slot={s} />)}</div>
           <div className="flex flex-col items-center gap-1 px-1">
-            <Portrait sprite={M?.sprite || 'hero'} size={84} />
+            <span data-eq-face className="relative"><Portrait sprite={M?.sprite || 'hero'} size={84} /></span>
             <div className="text-[11px] font-semibold">{M?.name}</div>
-            <div className="text-[10px] text-slate-500 text-center">อาวุธ: {KIND_NAME[WEAPON_OF[mem]]}<br />พลังจากชุด <b className="num">{Math.round(memPts * (1 + set.bonus))}</b></div>
+            <div className="text-[10px] text-slate-500 text-center">อาวุธ: {KIND_NAME[WEAPON_OF[mem]]}<br />พลังจากชุด <b className="num"><Roll v={Math.round(memPts * (1 + set.bonus))} /></b></div>
           </div>
           <div className="space-y-1">{EQ_SLOTS.slice(5).map((s) => <Slot key={s} slot={s} />)}</div>
         </div>
@@ -93,7 +95,7 @@ export function EquipPage({ rpg, part = 'all' }) {
       </div>
 
       {sel && bagBy[sel] && <ItemSheet rpg={rpg} it={bagBy[sel]} mem={mem} worn={wornSet.has(sel)} onClose={() => setSel(null)} />}
-      {pick && <PickSheet rpg={rpg} slot={pick} mem={mem} wornSet={wornSet} onPick={(u) => { rpg.equip(mem, u, pick); setPick(null) }} onClose={() => setPick(null)} />}
+      {pick && <PickSheet rpg={rpg} slot={pick} mem={mem} wornSet={wornSet} onPick={(u) => { const x = bagBy[u]; if (rpg.equip(mem, u, pick) !== false && x) wearFx(<EqIcon b={x.b} r={x.r} size={46} />, RARITY[x.r].color, pick); setPick(null) }} onClose={() => setPick(null)} />}
       {auto && <AutoSheet rpg={rpg} onClose={() => setAuto(false)} />}
     </div>
   )
@@ -191,7 +193,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
         )}
         <div className="grid grid-cols-2 gap-2">
           {worn ? <Button onClick={() => { rpg.unequip(it.u); onClose() }} data-testid="eq-unequip">ถอด</Button>
-            : target ? <Button onClick={() => { rpg.equip(target, it.u); onClose() }} data-testid="eq-equip">ใส่ให้{rpg.party.find((p) => p.id === target)?.name}</Button>
+            : target ? <Button onClick={() => { if (rpg.equip(target, it.u) !== false) wearFx(<EqIcon b={it.b} r={it.r} size={46} />, RARITY[it.r].color); onClose() }} data-testid="eq-equip">ใส่ให้{rpg.party.find((p) => p.id === target)?.name}</Button>
             : <Button disabled>ยังไม่มีคนใช้{KIND_NAME[base.kind]}</Button>}
           <Button variant="ghost" onClick={() => rpg.eqLock(it.u)} data-testid="eq-lock">{it.lock ? 'ปลดล็อกไอเทม' : 'ล็อกไอเทม'}</Button>
           <Button variant="ghost" disabled={worn || it.lock} onClick={() => { const x = rpg.eqSalvage(it.u); if (x) { showToast(`ย่อยได้เศษ ${x.n}`); onClose() } }} data-testid="eq-salvage">ย่อย (+{RARITY[it.r].salvage} เศษ)</Button>

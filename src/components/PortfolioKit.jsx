@@ -10,7 +10,7 @@ import { compact, pmoney, shortDate, todayISO } from '../lib/format'
 export function AllocationRing({ types, total }) {
   const R = 40, L = 2 * Math.PI * R, rows = types.slice().sort((a, b) => b[1] - a[1]); let at = 0
   return <div className="pf-ring" data-testid="pf-ring">
-    <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label={`สัดส่วนพอร์ต ${rows.map(([k, v]) => `${ASSET_TYPES[k].label} ${Math.round((v / total) * 100)}%`).join(', ')}`}>
+    <svg width="104" height="104" viewBox="0 0 104 104" className="ring-in" role="img" aria-label={`สัดส่วนพอร์ต ${rows.map(([k, v]) => `${ASSET_TYPES[k].label} ${Math.round((v / total) * 100)}%`).join(', ')}`}>
       <circle cx="52" cy="52" r={R} fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="17" />
       {rows.map(([k, v]) => { const len = (v / total) * L, off = at; at += len; return <circle key={k} cx="52" cy="52" r={R} fill="none" stroke={ASSET_TYPES[k].color} strokeWidth="17" strokeDasharray={`${Math.max(1, len - (rows.length > 1 ? 2 : 0))} ${L}`} strokeDashoffset={-off} transform="rotate(-90 52 52)" /> })}
       <text x="52" y="49" textAnchor="middle" fill="#fff" fontSize="20" fontWeight="800">{Math.round((rows[0][1] / total) * 100)}%</text><text x="52" y="64" textAnchor="middle" fill="#fff" fontSize="10.5">{ASSET_TYPES[rows[0][0]].label}</text>
@@ -34,7 +34,7 @@ export function ValueChart({ txns, value }) {
   return <section className="card p-4" data-testid="pf-history">
     <div className="flex items-center gap-2 flex-wrap mb-2"><b className="text-sm flex-1">มูลค่าพอร์ตเทียบเงินที่ใส่</b><div className="pf-ranges" role="group" aria-label="ช่วงเวลา">{RANGE.map(([id, t]) => <button key={id} type="button" aria-pressed={rg === id} onClick={() => setRg(id)}>{t}</button>)}</div></div>
     {data.length < 2 ? <div className="text-sm text-slate-500 py-8 text-center">ช่วงนี้มีข้อมูลวันเดียว เลือกช่วงที่ยาวขึ้น</div> : <div className="relative select-none">
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H, touchAction: 'pan-y' }} preserveAspectRatio="none" role="img" aria-label="กราฟมูลค่าพอร์ตเทียบเงินที่ใส่" {...handlers}>
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} key={rg} className="w-full chart-in" style={{ height: H, touchAction: 'pan-y' }} preserveAspectRatio="none" role="img" aria-label="กราฟมูลค่าพอร์ตเทียบเงินที่ใส่" {...handlers}>
         <path d={`${line('value')}L${x(data.length - 1)},${H - P.b}L${P.l},${H - P.b}Z`} fill="#10b981" fillOpacity=".12" />
         <path d={line('put')} fill="none" stroke="#64748b" strokeWidth="2" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
         <path d={line('value')} fill="none" stroke="#059669" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />

@@ -35,7 +35,7 @@ function Fx({ e, done }) {
     const mx = (e.from.x + e.to.x) / 2, my = Math.min(e.from.y, e.to.y) - 80
     return (
       <span className="juice-fly" style={{ '--x0': `${e.from.x}px`, '--y0': `${e.from.y}px`, '--x1': `${mx}px`, '--y1': `${my}px`, '--x2': `${e.to.x}px`, '--y2': `${e.to.y}px`, animationDuration: `${e.ms}ms` }}>
-        {e.item ? <ItemIcon k={e.item} size={e.size} /> : <Emo e={e.icon} size={e.size} />}
+        {e.node || (e.item ? <ItemIcon k={e.item} size={e.size} /> : <Emo e={e.icon} size={e.size} />)}
       </span>)
   }
   return null

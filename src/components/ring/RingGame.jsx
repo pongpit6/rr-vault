@@ -8,6 +8,7 @@ import { Portrait } from '../RpgBits'
 import { Emo } from '../px'
 import ItemIcon from '../ItemIcon'
 import Arcade from '../arcade/Arcade'
+import SoundBtns from '../SoundBtns'
 import * as R from '../../lib/ring'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS } from '../../lib/farmData'
 import { itemName } from '../../lib/farm'
@@ -92,7 +93,7 @@ export default function RingGame({ rpg, onClose }) {
 
   return createPortal(
     <div className="rg" data-testid="ring">
-      <header className="rg-top"><b>สังเวียนมอน</b><span className="rg-line"><Emo e="⭐" size={16} /> {R.starsAll(ring)} · <Emo e="👑" size={16} /> {lad.crowns || 0}</span><button type="button" onClick={onClose} aria-label="ออก" data-testid="ring-close">✕</button></header>
+      <header className="rg-top"><b>สังเวียนมอน</b><span className="rg-line"><Emo e="⭐" size={16} /> {R.starsAll(ring)} · <Emo e="👑" size={16} /> {lad.crowns || 0}</span><SoundBtns id="ring-snd" className="rg-snd" size={20} /><button type="button" onClick={onClose} aria-label="ออก" data-testid="ring-close">✕</button></header>
       {!any ? <div className="rg-start" data-testid="rg-start"><div>{R.STARTERS.map((id) => <Portrait key={id} sprite={`mon_${id}`} size={92} />)}</div><b>สามตัวนี้อยากไปกับคุณ</b><p>เลี้ยงให้โต จัดทีมสามตัวกับสำรองหนึ่ง แล้วพาไปสู้ตัวต่อตัวในสนาม ตัวที่คุณชนะในการล่าบ่อย ๆ จะยอมมาอยู่ด้วยเพิ่มขึ้นเรื่อย ๆ</p><button type="button" className="px-btn ready rg-go" onClick={() => rpg.ringStart()} data-testid="rg-begin">รับทั้งสามตัว</button></div> : <>
         <nav className="rg-tabs" role="tablist">{TABS.map(([k, e, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`rg-tab-${k}`}><Emo e={e} size={22} /><span>{t}</span>{dots[k] && <i />}</button>)}</nav>
         <main className="rg-main">

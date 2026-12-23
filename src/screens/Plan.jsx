@@ -1,3 +1,4 @@
+import GrowBar from '../components/GrowBar'
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Check, Trash2, Target, PiggyBank, Bell, BellRing, LineChart, BarChart3, Shield, Pencil, ArrowRightLeft } from '../components/px'
 import { Sheet, Button, Segmented, Label, Money, IconBadge, IconPicker, ColorPicker, Empty } from '../components/ui'
@@ -198,7 +199,7 @@ function Goals({ onAdd }) {
                   </div>
                   <button onClick={() => setEdit({ ...g, targetStr: String(g.target), deadline: g.deadline || '' })} className="p-2 rounded-xl hover:bg-slate-100 text-slate-400"><Pencil size={15} /></button>
                 </div>
-                <div className="h-2.5 rounded-full bg-slate-100 mt-3 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${st.ratio * 100}%`, background: g.color }} /></div>
+                <div className="mt-3"><GrowBar id={g.id} ratio={st.ratio} color={g.color} done={st.done} name={g.name} /></div>
                 <div className="flex items-center justify-between mt-2">
                   <span className="text-[11px] text-slate-500">{st.done ? 'บรรลุเป้าหมายแล้ว!' : st.perMonth != null ? `ต้องเก็บเดือนละ ${pmoney(st.perMonth, { decimals: false })} (${st.monthsLeft} เดือน)` : `ขาดอีก ${pmoney(st.left, { decimals: false })}`}</span>
                   {!st.done && <button onClick={() => onAdd({ kind: 'transfer', account: settings.allocation.targets.cash, to: g.account })} className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg flex items-center gap-1"><ArrowRightLeft size={12} /> เติมเงิน</button>}

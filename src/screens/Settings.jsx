@@ -1,3 +1,4 @@
+import { canBuzz } from '../lib/pageFx'
 import { Emo, Search } from '../components/px'
 import { previewSfx, sfx } from '../lib/sfx'
 import { AUTO_DARK_DEFAULT, useActiveTheme } from '../lib/theme'
@@ -288,7 +289,7 @@ const THEMES = [
 function ThemePicker() {
   const theme = useStore((s) => s.ui.theme) || 'pixel'
   const backdropOff = useStore((s) => s.ui.backdropOff)
-  const sfxOn = useStore((s) => s.ui.sfx)
+  const sfxOn = useStore((s) => s.ui.sfx ?? true), buzzOn = useStore((s) => s.ui.buzz !== false)
   const setUi = useStore((s) => s.setUi)
   const auto = { ...AUTO_DARK_DEFAULT, ...(useStore((s) => s.ui.autoDark) || {}) }
   const active = useActiveTheme()
@@ -342,6 +343,9 @@ function ThemePicker() {
           <span className={`w-10 h-[22px] rounded-full p-0.5 shrink-0 ${!backdropOff ? 'bg-ac' : 'bg-slate-900/10'}`}><span className={`block w-[18px] h-[18px] rounded-full bg-white transition ${!backdropOff ? 'translate-x-[18px]' : ''}`} /></span>
         </button>
       )}
+      {canBuzz() && <button onClick={() => { const v = !buzzOn; setUi({ buzz: v }); if (v) navigator.vibrate?.(30) }} className="w-full flex items-center gap-3 text-left text-sm py-1" data-testid="buzz-toggle">
+        <span className="flex-1">สั่นเบา ๆ ในเกม<span className="block text-[11px] text-slate-500">ตอนโจมตี โดนตี และได้รางวัล</span></span>
+        <span className={`w-10 h-[22px] rounded-full p-0.5 shrink-0 ${buzzOn ? 'bg-ac' : 'bg-slate-900/10'}`}><span className={`block w-[18px] h-[18px] rounded-full bg-white transition ${buzzOn ? 'translate-x-[18px]' : ''}`} /></span></button>}
       <button onClick={() => { const v = !sfxOn; setUi({ sfx: v }); if (v) previewSfx('levelup') }} className="w-full flex items-center gap-3 text-left text-sm py-1" data-testid="sfx-toggle">
         <span className="flex-1">เสียงเอฟเฟกต์ 8-bit<span className="block text-[11px] text-slate-500">ตอนบันทึกรายการ เปิดหีบ และเลเวลอัป</span></span>
         <span className={`w-10 h-[22px] rounded-full p-0.5 shrink-0 ${sfxOn ? 'bg-ac' : 'bg-slate-900/10'}`}><span className={`block w-[18px] h-[18px] rounded-full bg-white transition ${sfxOn ? 'translate-x-[18px]' : ''}`} /></span>

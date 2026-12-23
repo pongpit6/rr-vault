@@ -8,6 +8,7 @@ import { C, cardIcon } from './DuelCard'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
 import { shake, flashEl, motionOn } from '../lib/juice'
+import { leaderScene, kindOf, coloursOf, LEADER_SND } from './duelLeader'
 
 const KEY = 'duel:fx'
 export const LEVELS = ['full', 'fast', 'off'], LEVEL_TH = { full: 'เอฟเฟกต์เต็ม', fast: 'เอฟเฟกต์เร็ว', off: 'ปิดเอฟเฟกต์' }
@@ -64,10 +65,31 @@ function entrance(table, id, el, foe, title) {
 /** last picture of each unit slot, so a card can still shatter after React has removed it */
 const last = new Map()
 export function remember(table) { table?.querySelectorAll('[data-slot*="-u-"]').forEach((s) => { const card = s.querySelector('[data-duelcard]'); if (card) { const r = card.getBoundingClientRect(); last.set(s.dataset.slot, { html: card.outerHTML, r: { x: r.left, y: r.top, w: r.width, h: r.height } }) } }) }
+let striker = null // the unit that is attacking now: its element colours the clash
 let source = null // where the last spell came from: its damage flies from there
 
 /** extra time an event needs on screen (0 when effects are off) */
-export const extraDelay = (ev, H, lv = levelNow()) => { if (!ev || lv === 'off') return 0; if (lv === 'fast') return ev.type === 'combat' ? 0 : 0; if (ev.type === 'leader') return 700; if (ev.type === 'deploy' && isGrand(ev.card)) return 900; if (ev.type === 'combat') return 160; if (ev.type === 'death') return 150; if (ev.type === 'tactic') return 200; return 0 }
+export const extraDelay = (ev, H, lv = levelNow()) => { if (!ev || lv === 'off') return 0; if (lv === 'fast') return ev.type === 'leader' ? 500 : 0; if (ev.type === 'leader') return 1200; if (ev.type === 'deploy' && isGrand(ev.card)) return 900; if (ev.type === 'combat') return 160; if (ev.type === 'death') return 150; if (ev.type === 'tactic') return 200; return 0 }
+
+/** what every event sounds like; also with effects switched off */
+const SND = { deploy: 'place', attach: 'shield', field: 'magic', questStart: 'page', heal: 'heal', death: 'kill', reaction: 'block', move: 'whoosh', swap: 'whoosh', bounce: 'close', withdraw: 'close', revive: 'el_shadow', draw: 'deal', mill: 'page', archive: 'page', roundStart: 'march' }
+export function sound(ev, H) {
+  const t = ev?.type; if (!t) return
+  const mine = (ev.side ?? ev.pid) === H
+  if (t === 'attack') { striker = ev.card; sfx('whoosh') }
+  else if (t === 'combat') { // the harder the blow, the heavier it sounds, and the attacker's element rings with it
+    const n = Math.max(ev.toDef || 0, ev.toAtk || 0), e = elementOf(striker)
+    after(levelNow() === 'off' ? 0 : 180, () => { sfx(n >= 4 ? 'crit' : n >= 2 ? 'clash' : 'hit'); if (n >= 4) sfx('boom'); if (e !== 'arcane') after(50, () => sfx(`el_${e}`)) })
+  } else if (t === 'damage') { if (!ev.combat) sfx((ev.n || 1) >= 3 ? 'crit' : 'hit') }
+  else if (t === 'tactic') { const e = elementOf(ev.card); sfx('cast'); after(240, () => sfx(`el_${e}`)) }
+  else if (t === 'leader') { const [a, b] = LEADER_SND[kindOf(ev.card)]; sfx('roar'); after(120, () => sfx(a)); after(levelNow() === 'full' ? 800 : 300, () => sfx(b)) }
+  else if (t === 'turnStart') sfx(ev.pid === H ? 'turn' : 'turnfoe')
+  else if (t === 'score') { const g = ev.gained || [0, 0]; sfx(g[H] > g[1 - H] ? 'point' : g[1 - H] > g[H] ? 'lost' : 'close') }
+  else if (t === 'quest') sfx(ev.progress >= ev.target ? 'perfect' : 'tick')
+  else if (t === 'end') after(300, () => sfx(ev.winner === H ? 'win' : ev.winner === 1 - H ? 'fail' : 'close'))
+  else if (t === 'draw' && !mine) sfx('tap')
+  else if (SND[t]) sfx(SND[t])
+}
 
 export function play(ev, { H, table }) {
   const lv = levelNow(), t = ev?.type; if (!table || lv === 'off' || !t) return
@@ -77,22 +99,22 @@ export function play(ev, { H, table }) {
   if (t === 'deploy' && S) {
     const grand = full && isGrand(ev.card), wait = grand ? 850 : 0, u = unit(me, ev.lane)
     if (grand) { entrance(table, ev.card, el, me === 'foe', { epic: 'การ์ดเอพิก', legendary: 'การ์ดตำนาน' }[C[ev.card].rarity]); sfx('roar') }
-    u?.animate([{ transform: 'translate(-50%, -150px) scale(1.7) rotate(-8deg)', opacity: 0, offset: 0 }, { transform: 'translate(-50%, -120px) scale(1.6) rotate(-5deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%, 0) scale(.94)', offset: 0.8 }, { transform: 'translate(-50%, 0) scale(1.05)', offset: 0.9 }, { transform: 'translate(-50%, 0)', offset: 1 }], { duration: 380, delay: wait, fill: 'backwards', easing: 'ease-in' })
-    after(wait + 300, () => { const p = mid(S); sfx('hit'); shake(table, grand ? 1.8 : 0.5); fx.smoke({ x: p.x, y: p.y + p.h * 0.36 }, { n: grand ? 16 : 7, r: 13, spread: p.w * 0.9 }); fx.ring(p, { color: col[0], r: grand ? 150 : 80, flat: 0.5, width: grand ? 12 : 7 }); if (grand) { storm(el, p, 10, 70); flashEl(table, 'rgba(255,255,255,.4)') } else fx.sparkle(p, { color: col[0], n: 8 }) })
+    u?.animate([{ transform: 'translate(0, -150px) scale(1.7) rotate(-8deg)', opacity: 0, offset: 0 }, { transform: 'translate(0, -120px) scale(1.6) rotate(-5deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(0, 0) scale(.94)', offset: 0.8 }, { transform: 'translate(0, 0) scale(1.05)', offset: 0.9 }, { transform: 'translate(0, 0)', offset: 1 }], { duration: 380, delay: wait, fill: 'backwards', easing: 'ease-in' })
+    after(wait + 300, () => { const p = mid(S); if (grand) { sfx('boom'); sfx(`el_${el}`) } shake(table, grand ? 1.8 : 0.5); fx.smoke({ x: p.x, y: p.y + p.h * 0.36 }, { n: grand ? 16 : 7, r: 13, spread: p.w * 0.9 }); fx.ring(p, { color: col[0], r: grand ? 150 : 80, flat: 0.5, width: grand ? 12 : 7 }); if (grand) { storm(el, p, 10, 70); flashEl(table, 'rgba(255,255,255,.4)') } else fx.sparkle(p, { color: col[0], n: 8 }) })
   }
-  if (t === 'attack' && S) { const u = unit(me, ev.lane), d = me === 'me' ? 1 : -1; u?.animate([{ transform: 'translate(-50%, 0)' }, { transform: `translate(-50%, ${16 * d}px) scale(.94)` }], { duration: 260, fill: 'forwards', easing: 'ease-out' })?.finished?.catch?.(() => {}); fx.glow(S, { color: col[0], r: 90, life: 420, alpha: 0.7 }) }
+  if (t === 'attack' && S) { const u = unit(me, ev.lane), d = me === 'me' ? 1 : -1; u?.animate([{ transform: 'none' }, { transform: `translate(0, ${16 * d}px) scale(.94)`, offset: 0.5 }, { transform: `translate(0, ${16 * d}px) scale(.94)`, offset: 0.9 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' }); fx.glow(S, { color: col[0], r: 90, life: 420, alpha: 0.7 }) }
   if (t === 'combat' && S) {
     const A = unit(me, ev.lane), D = unit(other, ev.lane), ds = slot(other, ev.lane), d = me === 'me' ? -1 : 1, big = Math.max(ev.toDef || 0, ev.toAtk || 0) >= 4
     A?.getAnimations?.().forEach((a) => a.cancel()); const gap = ds ? Math.max(30, Math.abs(mid(ds).y - mid(S).y) * 0.42) : 50, k = table.querySelector('[data-testid=duel-playmat]')?.getBoundingClientRect().width / (table.querySelector('[data-testid=duel-playmat]')?.offsetWidth || 1) || 1
-    A?.animate([{ transform: `translate(-50%, ${-16 * d}px) scale(.94)` }, { transform: `translate(-50%, ${(gap / k) * d}px) scale(1.12)`, offset: 0.32, easing: 'linear' }, { transform: `translate(-50%, ${(gap / k) * d}px) scale(1.08)`, offset: 0.46 }, { transform: 'translate(-50%, 0)' }], { duration: 560, easing: 'cubic-bezier(.6,0,.9,.4)' })
+    A?.animate([{ transform: `translate(0, ${-16 * d}px) scale(.94)` }, { transform: `translate(0, ${(gap / k) * d}px) scale(1.12)`, offset: 0.32, easing: 'linear' }, { transform: `translate(0, ${(gap / k) * d}px) scale(1.08)`, offset: 0.46 }, { transform: 'translate(0, 0)' }], { duration: 560, easing: 'cubic-bezier(.6,0,.9,.4)' })
     after(180, () => {
-      const p = ds ? mid(ds) : mid(S); sfx(big ? 'crit' : 'clash'); shake(table, Math.min(2, 0.6 + ((ev.toDef || 0) + (ev.toAtk || 0)) / 7)); if (big) flashEl(table, 'rgba(255,255,255,.35)')
+      const p = ds ? mid(ds) : mid(S), be = elementOf(striker); if (be !== 'arcane') storm(be, p, full ? 4 : 2, 46); shake(table, Math.min(2, 0.6 + ((ev.toDef || 0) + (ev.toAtk || 0)) / 7)); if (big) flashEl(table, 'rgba(255,255,255,.35)')
       fx.spark({ x: p.x, y: (p.y + mid(S).y) / 2 }, { n: big ? 34 : 18, speed: big ? 620 : 420 }); fx.slash(p, { r: p.w * 0.55, tilt: Math.random() - 0.5, width: big ? 18 : 11 })
-      if (ev.toDef) { fx.impact(p, { power: 0.8 + ev.toDef / 3, color: '#67e8f9', crit: big }); D?.animate([{ transform: 'translate(-50%, 0)', filter: 'brightness(3)' }, { transform: `translate(-50%, ${26 * d}px) rotate(${5 * d}deg)`, offset: 0.25 }, { transform: `translate(-50%, ${-5 * d}px)`, offset: 0.7 }, { transform: 'translate(-50%, 0)' }], { duration: 380 }) }
+      if (ev.toDef) { fx.impact(p, { power: 0.8 + ev.toDef / 3, color: '#67e8f9', crit: big }); D?.animate([{ transform: 'translate(0, 0)', filter: 'brightness(3)' }, { transform: `translate(0, ${26 * d}px) rotate(${5 * d}deg)`, offset: 0.25 }, { transform: `translate(0, ${-5 * d}px)`, offset: 0.7 }, { transform: 'translate(0, 0)' }], { duration: 380 }) }
       if (ev.toAtk) { fx.impact(mid(S), { power: 0.6 + ev.toAtk / 4, color: '#f472b6' }) }
     })
   }
-  if (t === 'damage' && S && !ev.combat) { const go = () => { const p = mid(S); fx.impact(p, { power: 0.7 + (ev.n || 1) / 4, color: (source ? EL[source.el] : col)[0] }); unit(me, ev.lane)?.animate([{ transform: 'translate(-50%, 0)', filter: 'brightness(2.6)' }, { transform: 'translate(calc(-50% + 7px), 0)' }, { transform: 'translate(calc(-50% - 7px), 0)' }, { transform: 'translate(-50%, 0)' }], { duration: 240 }) }; if (source && Date.now() - source.at < 4000) fx.projectile(source.p, S, { kind: 'orb', color: EL[source.el][0], ms: 220, size: 12, onHit: go }); else go() }
+  if (t === 'damage' && S && !ev.combat) { const go = () => { const p = mid(S); fx.impact(p, { power: 0.7 + (ev.n || 1) / 4, color: (source ? EL[source.el] : col)[0] }); unit(me, ev.lane)?.animate([{ transform: 'translate(0, 0)', filter: 'brightness(2.6)' }, { transform: 'translate(7px, 0)' }, { transform: 'translate(-7px, 0)' }, { transform: 'translate(0, 0)' }], { duration: 240 }) }; if (source && Date.now() - source.at < 4000) fx.projectile(source.p, S, { kind: 'orb', color: EL[source.el][0], ms: 220, size: 12, onHit: go }); else go() }
   if (t === 'death') { const m = last.get(`${me}-u-${ev.lane}`); if (m) { shatter(m.html, m.r, el); last.delete(`${me}-u-${ev.lane}`) } shake(table, 0.9); sfx('snap') }
   if (t === 'heal' && S) { fx.heal(S, { n: 18 }); fx.ring(S, { color: '#4ade80', r: 70, flat: 0.5 }) }
   if (t === 'tactic' || t === 'reaction' || t === 'questStart') { const p = t === 'reaction' && S ? mid(S) : mid(table); source = { p, el, at: Date.now() }; fx.ring(p, { color: col[0], r: 120, width: 9 }); if (t === 'tactic') after(260, () => { storm(el, p, full ? 12 : 5, 190); if (full) shake(table, 0.7) }); if (t === 'reaction') { fx.ring(p, { color: '#ffffff', r: 80, width: 7 }); shake(table, 0.6) } }
@@ -101,7 +123,23 @@ export function play(ev, { H, table }) {
   if (t === 'revive' && S) { fx.rays(S, { color: '#c084fc', r: 130, n: 12, life: 800 }); fx.heal(S, { color: '#c084fc', n: 20 }) }
   if ((t === 'bounce' || t === 'withdraw') && S) { fx.smoke(S, { n: 10, r: 14 }); fx.ring(S, { color: '#e2e8f0', r: 70 }) }
   if (t === 'move' && ev.to != null) { const a = slot(me, ev.from), b = slot(me, ev.to); if (a && b) fx.projectile(a, b, { kind: 'orb', color: '#e2e8f0', ms: 200, arc: 0 }) }
-  if (t === 'leader') { if (full) entrance(table, ev.card, el, me === 'foe', 'พลังผู้นำ'); sfx('levelup'); const p = mid(table); source = { p, el, at: Date.now() }; after(full ? 620 : 60, () => { fx.rays(p, { color: col[0], r: 380, n: 22, life: 1000 }); storm(el, p, full ? 16 : 6, 240); shake(table, 1.8); flashEl(table, 'rgba(255,255,255,.55)') }) }
+  if (t === 'leader') {
+    const k = kindOf(ev.card), lc = coloursOf(ev.card), sc = leaderScene(table, ev.card, cardIcon(ev.card), me === 'foe', !full), p = mid(table), row = (sd) => [0, 1, 2].map((l) => slot(sd, l)).filter((x) => x?.querySelector('[data-duelcard]')).map(mid)
+    source = { p, el: k === 'freeze' ? 'ice' : k === 'heal' ? 'light' : el, at: Date.now() + 1500 }
+    after(full ? 800 : 300, () => { shake(table, k === 'strike' || k === 'buff' || k === 'ready' ? 2 : 1); flashEl(table, 'rgba(255,255,255,.4)'); fx.rays(p, { color: lc[1], r: 340, n: 18, life: 700 }) })
+    after(sc.ms - 120, () => { // back at the table: the power lands where it works
+      const mine = row(me), theirs = row(other), at = mine.length ? mine : [p], on = theirs.length ? theirs : [p]
+      if (k === 'strike') for (const q of on) { fx.slash(q, { r: q.w ? q.w * 0.6 : 80, width: 16 }); fx.spark(q, { n: 16, colors: lc }) }
+      if (k === 'freeze') for (const q of on) { fx.ring(q, { color: '#bae6fd', r: 90, width: 10 }); storm('ice', q, full ? 4 : 2, 40) }
+      if (k === 'heal') for (const q of at) fx.heal(q, { n: 18 })
+      if (k === 'shield') for (const q of at) { fx.ring(q, { color: lc[1], r: 90, width: 12 }); fx.sparkle(q, { color: lc[1], n: 12 }) }
+      if (k === 'buff' || k === 'ready') for (const q of at) { fx.rays(q, { color: lc[1], r: 130, n: 12, life: 700 }); fx.sparkle(q, { color: lc[0], n: 14 }) }
+      if (k === 'move') for (const q of at) fx.smoke(q, { n: 9, r: 13, spread: 90 })
+      if (k === 'revive') { fx.glow(p, { color: lc[0], r: 230, life: 620 }); for (const q of at) fx.heal(q, { color: lc[1], n: 14 }) }
+      if (k === 'draw' || k === 'mana' || k === 'quest') { const h = table.querySelector(`[data-testid=${k === 'draw' ? 'duel-hand' : k === 'mana' ? (me === 'me' ? 'mana-me' : 'mana-foe') : `quest-${me}-0`}] > *`) || table.querySelector('[data-testid=duel-score]'); if (h) { const q = mid(h); for (let i = 0; i < 8; i++) after(i * 40, () => fx.projectile({ x: p.x + (Math.random() - 0.5) * 160, y: p.y }, q, { kind: 'orb', color: lc[i % 2], ms: 380, size: 9, onHit: () => fx.sparkle(q, { color: lc[1], n: 5 }) })) } }
+    })
+  }
+  if (t === 'turnStart' && full) { const p = mid(table), c = ev.pid === H ? '#34d399' : '#fb7185'; fx.ring(p, { color: c, r: 300, width: 8, flat: 0.35, life: 600 }) }
   if (t === 'score' && ev.gained?.[H] > 0) { const p = mid(table); fx.rays(p, { color: '#fde047', r: 280, n: 16, life: 1100 }) }
   if (t === 'roundStart' && full) { const p = mid(table); fx.ring(p, { color: '#fbbf24', r: 260, width: 12, flat: 0.5, life: 700 }) }
 }

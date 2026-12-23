@@ -54,3 +54,27 @@ export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, tes
     </Tag>
   )
 }
+
+/** name, kind, numbers and the full ability of a card: the text side of the big view */
+export function CardFacts({ id, cost, atk, hp, rulesTestid }) {
+  const c = C[id], rar = RAR[c.rarity], num = (k, v, t) => <span className="inline-flex items-center gap-1 text-[16px] font-black" title={t}><img src={BADGE(k)} alt="" width={26} height={26} />{v}</span>
+  return (
+    <div className="space-y-2">
+      <div><b className="text-[20px] leading-tight block">{c.name}</b>
+        <div className="text-[13px] text-slate-600">{kindTh(c)}{c.tribe ? ` · เผ่า${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''} · <b style={{ color: rar?.color, textShadow: '0 0 1px #0f172a' }}>{rar?.nameTh}</b></div></div>
+      <div className="flex gap-3 flex-wrap">{num('mana_a', cost ?? c.mana, 'มานา')}{c.atk != null && num('atk_a', atk ?? c.atk, 'พลังโจมตี')}{c.hp != null && num('hp_a', hp ?? c.hp, 'พลังชีวิต')}</div>
+      <div className="text-[15px] leading-relaxed bg-white border border-amber-700/40 rounded p-2 whitespace-pre-line" data-testid={rulesTestid}>{c.rules || 'ไม่มีความสามารถพิเศษ'}</div>
+    </div>)
+}
+
+/** the short version beside the mouse: what the card costs, how strong it is and what it does */
+export function CardTip({ id, cost, note, style }) {
+  const c = C[id]; if (!c) return null
+  return (
+    <div className="absolute pointer-events-none bg-slate-950/95 text-white border-2 border-amber-300 rounded p-1.5 text-left shadow-2xl" style={{ width: 216, zIndex: 58, ...style }} data-testid="card-tip">
+      <b className="block text-[13px] leading-tight text-amber-200">{c.name}</b>
+      <div className="text-[11px] text-white/75">{c.sub || c.type} · มานา {cost ?? c.mana}{c.atk != null ? ` · โจมตี ${c.atk}` : ''}{c.hp != null ? ` · ชีวิต ${c.hp}` : ''}</div>
+      <div className="text-[12px] leading-snug mt-0.5 line-clamp-5">{c.rules || 'ไม่มีความสามารถพิเศษ'}</div>
+      {note && <div className="text-[11px] text-rose-300 mt-0.5">{note}</div>}
+    </div>)
+}

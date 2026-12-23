@@ -1,3 +1,5 @@
+import { moment } from '../lib/moments'
+import { motionOn } from '../lib/juice'
 import { SOUVENIRS, SOUV_MAX, souvOn, souvOwned, souvGold, souvToggle } from '../lib/souvenir'
 import { thTitle } from '../lib/thTitle'
 import ServicesKit from './ServicesKit'
@@ -172,7 +174,8 @@ export default function TownTab({ rpg, view }) {
   const wide = useWide()
   const sub = view || 'over' // game route town.<sub>: over (street, prosperity, festivals) · buildings (land level + plots) · npcs · decor · econ (shown under ตลาดและเมือง → เศรษฐกิจ)
   const party = rpg.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)
-  const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
+  // m = a moment to show instead of the toast (a building standing up); with motion off the toast stays
+  const ok = (done, msg, m) => { if (!done) showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้'); else if (m && motionOn().on) moment({ kind: 'build', ...m }); else showToast(msg) }
 
   return (
     <div className="space-y-4">
@@ -350,7 +353,7 @@ function LandCard({ rpg, T, ok }) {
           </div>
           <div className="flex items-center justify-between gap-2">
             <Price p={p} rpg={rpg} />
-            <button className={`px-btn ${can ? 'ready' : ''}`} disabled={!can} onClick={() => ok(rpg.upgradeLand(), `เมืองขยายเป็น ${next.name}!`)} data-testid="land-up"><ArrowUpCircle size={13} className="inline -mt-0.5" /> ขยายเมือง</button>
+            <button className={`px-btn ${can ? 'ready' : ''}`} disabled={!can} onClick={() => ok(rpg.upgradeLand(), `เมืองขยายเป็น ${next.name}!`, { from: `land${next.lv - 1}_day`, to: `land${next.lv}_day`, name: next.name, sub: buff(next) })} data-testid="land-up"><ArrowUpCircle size={13} className="inline -mt-0.5" /> ขยายเมือง</button>
           </div>
         </div>
       ) : <div className="px-inner p-2 mt-2 text-amber-700 font-semibold text-xs" data-testid="land-max">ระดับเมืองสูงสุดแล้ว</div>}
@@ -406,7 +409,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
         {p ? (
           <div className="mt-3 px-inner p-3">
             <div className="text-sm font-semibold">อัปเกรดเป็นระดับ {lv + 1}: ที่ดิน {HALL.plots[lv]} แปลง</div>
-            <div className="mt-2 flex items-center justify-between"><Price p={p} rpg={rpg} /><button className={`${btn} bg-teal-500 text-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.upgradeHall(), 'ขยายศาลากลางแล้ว!'); close() }}><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button></div>
+            <div className="mt-2 flex items-center justify-between"><Price p={p} rpg={rpg} /><button className={`${btn} bg-teal-500 text-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.upgradeHall(), 'ขยายศาลากลางแล้ว!', { from: `bld_hall_${lv}`, to: `bld_hall_${Math.min(3, lv + 1)}`, name: `${HALL.name} ระดับ ${lv + 1}`, sub: `ที่ดิน ${HALL.plots[lv]} แปลง` }); close() }}><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button></div>
           </div>
         ) : <div className="mt-3 text-sm text-teal-700 font-semibold">ระดับสูงสุดแล้ว 👑</div>}
         <LoreBlock category="buildings" id="hall" />
@@ -432,7 +435,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
                   <LoreBlock category="buildings" id={type} />
                 </div>
                 <div className="flex flex-col items-end gap-1"><Price p={p} rpg={rpg} />
-                  <button className={`${btn} bg-teal-500 text-white`} disabled={full || locked || !rpg.afford(p)} onClick={() => { ok(rpg.build(sel, type), `สร้าง${B.name}แล้ว!`); close() }}>{full ? 'ครบแล้ว' : 'สร้าง'}</button>
+                  <button className={`${btn} bg-teal-500 text-white`} disabled={full || locked || !rpg.afford(p)} onClick={() => { ok(rpg.build(sel, type), `สร้าง${B.name}แล้ว!`, { to: `bld_${type}_1`, name: B.name, sub: B.perkText(B.perk[0]) }); close() }}>{full ? 'ครบแล้ว' : 'สร้าง'}</button>
                 </div>
               </div>
             )
@@ -456,7 +459,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
       {next ? (
         <div className="mt-3 px-inner p-3 flex items-center justify-between gap-2">
           <div className="text-sm">อัปเกรดเป็น {'★'.repeat(b.lv + 1)}<div><Price p={next} rpg={rpg} /></div>{LEVEL_REQ[b.type]?.[b.lv + 1] && !LEVEL_REQ[b.type][b.lv + 1].req(rpg.habits) && <div className="text-[11px] text-amber-700">🔒 ต้อง: {LEVEL_REQ[b.type][b.lv + 1].text}</div>}</div>
-          <button className={`${btn} bg-teal-500 text-white`} disabled={!rpg.afford(next) || (LEVEL_REQ[b.type]?.[b.lv + 1] && !LEVEL_REQ[b.type][b.lv + 1].req(rpg.habits))} onClick={() => { ok(rpg.upgrade(sel), `อัปเกรด${B.name}แล้ว!`); close() }} data-testid="upgrade-btn"><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button>
+          <button className={`${btn} bg-teal-500 text-white`} disabled={!rpg.afford(next) || (LEVEL_REQ[b.type]?.[b.lv + 1] && !LEVEL_REQ[b.type][b.lv + 1].req(rpg.habits))} onClick={() => { ok(rpg.upgrade(sel), `อัปเกรด${B.name}แล้ว!`, { from: `bld_${b.type}_${b.lv}`, to: `bld_${b.type}_${b.lv + 1}`, name: `${B.name} ${'★'.repeat(b.lv + 1)}`, sub: B.perkText(B.perk[b.lv]) }); close() }} data-testid="upgrade-btn"><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button>
         </div>
       ) : <div className="mt-3 text-sm text-teal-700 font-semibold">ระดับสูงสุดแล้ว ✨</div>}
       <button className="mt-4 text-xs text-rose flex items-center gap-1" onClick={() => { if (!confirm) return setConfirm(true); ok(rpg.demolish(sel), `รื้อ${B.name}แล้ว`); close() }}>

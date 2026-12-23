@@ -4,7 +4,9 @@
  * top so an answer is ≤2 taps away even at 320 px. New missions go through one drawer: contract → plan → agent or
  * cargo → kits → review (paid or training shown before dispatch). Keys: 1–5 open a slot · Enter confirms the focused step.
  */
-import { actFx } from '../../lib/juice'
+import { actFx, burst } from '../../lib/juice'
+import { sfx } from '../../lib/sfx'
+import GuildRoad from '../GuildRoad'
 import { useEffect, useState } from 'react'
 import * as GB from '../../lib/activities/board'
 import { progOf } from '../../lib/activities/progress'
@@ -13,7 +15,6 @@ import { SHADOW_BY_ID, itemName } from '../../lib/farm'
 import { weekKey } from '../../lib/town'
 import { todayBkk, bkkWhen, leftText } from '../../lib/bkkDate'
 import { Actor } from '../GameScene'
-import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import ArcadePlay, { PracticeBtn } from '../arcade/Play'
@@ -39,24 +40,14 @@ export default function BoardV3({ rpg, onClose, title = 'กระดานภ�
   const lanes = Array.from({ length: P.slots }, (_, i) => i < GB.PAID_SLOTS ? missions.filter((m) => !m.training)[i - v1.length] || (i < v1.length ? { v1: v1[i] } : null) : missions.filter((m) => m.training)[i - GB.PAID_SLOTS] || null)
   const startDraft = (c) => setDraft({ step: 'plan', c, plan: 'bal', who: null, kits: [], cargo: null, training: paidUsed >= GB.PAID_SLOTS })
   // the departure is driven by hand first (arcade/caravan.js); a good drive makes the trip safer, skipping changes nothing
-  const [route, setRoute] = useState(false)
-  const send = (q = null) => { if (q === null) { setRoute(true); return } setRoute(false); actFx('send'); const r = rpg.boardV3Start({ contract: draft.c.id, plan: draft.plan, who: draft.who, kits: draft.kits, cargo: draft.cargo, training: draft.training, q }); if (r) { setDraft(null); setSel(r.id) } }
-  const claim = (id) => { const r = rpg.boardV3Claim(id); if (r) setRes(r) }
+  const [route, setRoute] = useState(false), [leaving, setLeaving] = useState(null)
+  const send = (q = null) => { if (q === null) { setRoute(true); return } setRoute(false); actFx('send'); const r = rpg.boardV3Start({ contract: draft.c.id, plan: draft.plan, who: draft.who, kits: draft.kits, cargo: draft.cargo, training: draft.training, q }); if (r) { setDraft(null); setSel(r.id); setNow(Date.now()); setLeaving(r.id); setTimeout(() => setLeaving(null), 2200) } }
+  const claim = (id) => { const el = document.querySelector('.gr-team.home'), r = rpg.boardV3Claim(id); if (r) { if (el) { sfx('pickup'); burst(el, { n: 26, spread: 110 }) } setRes(r) } }
   const keys = { ...Object.fromEntries([1, 2, 3, 4, 5].map((k) => [`Digit${k}`, () => { const m = lanes[k - 1]; if (m && !m.v1) setSel(m.id) }])), Enter: () => (draft?.step === 'review' ? send() : null) }
 
   /* ---------------- scene: guild hall + route lanes ---------------- */
-  const scene = (
-    <div className="absolute inset-0 pt-8 pb-1 px-1 flex flex-col gap-1" aria-label="เส้นทางภารกิจ">
-      {lanes.map((m, i) => { const ms = m && !m.v1 ? m : null, S = ms ? GB.SUBTYPES[ms.sub] : null, pr = ms ? GB.progressOf(ms, now) : m?.v1 ? 0.5 : 0, ev = ms && GB.openEvent(ms, now), back = ms && GB.isBack(ms, now)
-        return <button key={i} type="button" onClick={() => ms && setSel(ms.id)} data-testid={`gb-lane-${i}`} className={`relative flex-1 min-h-[36px] rounded-md border-2 text-left ${sel && ms?.id === sel ? 'border-amber-400' : 'border-white/40'} ${i >= GB.PAID_SLOTS ? 'bg-sky-900/40' : 'bg-black/30'}`}>
-          <span className="absolute left-1 top-0.5 text-[10px] font-bold text-white bg-black/60 rounded px-1 z-10">{i + 1}{i >= GB.PAID_SLOTS ? ' ฝึก' : ''}{ms ? ` · ${S.icon} ${GB.ENVS[ms.env].th}` : m?.v1 ? ' · ภารกิจแบบเดิม' : ' · ว่าง'}</span>
-          {ms && ms.events.map((e) => <i key={e.k} className={`absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-white ${ms.answers[e.k] ? 'bg-emerald-400' : now >= GB.eventWindow(ms, e.k)[1] ? 'bg-slate-400' : 'bg-amber-400'}`} style={{ left: `${8 + 84 * Math.min(1, (e.k * ms.speed * GB.DAY) / (GB.plannedEnd(ms) - ms.startAt))}%` }} />)}
-          <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[16px]" aria-hidden>🏁</span>
-          {(ms || m?.v1) && <span className="absolute top-1/2 -translate-y-1/2 transition-all" style={{ left: `calc(${6 + 84 * pr}% - 10px)` }}>{ms?.kind === 'forage' ? <Actor who={ms.who} size={28} /> : <EmoText text={ms?.kind === 'trade' ? '🛒' : '🐪'} size={22} />}</span>}
-          {ev && <span className="absolute right-8 top-0.5 text-[11px] font-black bg-amber-400 text-slate-900 rounded px-1 z-10">! เหตุการณ์</span>}
-          {back && <span className="absolute right-8 top-0.5 text-[11px] font-black bg-emerald-500 text-white rounded px-1 z-10">กลับแล้ว</span>}
-        </button> })}
-    </div>)
+  const free = [...pets, ...shadows].filter((id) => !busy.has(id))
+  const scene = <GuildRoad lanes={lanes} paid={GB.PAID_SLOTS} now={now} sel={sel} onSel={setSel} idle={free} leaving={leaving} onEmpty={() => document.querySelector('[data-testid=gb-contracts]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />
   const hud = <>
     <HudChip icon="📋" title="ช่องจ่ายรางวัล" value={`${paidUsed}/${GB.PAID_SLOTS}`} tone={paidUsed >= GB.PAID_SLOTS ? 'warn' : 'good'} testid="gb-paid" />
     {P.slots > GB.PAID_SLOTS && <HudChip icon="🎓" title="ช่องฝึก" value={`${trainUsed}/${P.slots - GB.PAID_SLOTS}`} tone="mana" />}

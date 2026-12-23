@@ -1,4 +1,6 @@
+import { usePageIn } from './lib/pageFx'
 import { useEffect, useRef, useState, Suspense } from 'react'
+import Moments from './components/Moments'
 import JuiceLayer from './components/JuiceLayer'
 import { LayoutDashboard, Plus, Wallet, Settings as Cog, Swords, LineChart, Sprout, PxIcon, ChevronLeft, ChevronRight } from './components/px'
 import { applyAccent, DEFAULT_ACCENT } from './lib/accent'
@@ -160,6 +162,8 @@ export default function App() {
     return ALL_TABS.includes(h) ? h : ALIAS[h] ? ALIAS[h][0] : ALL_TABS.includes(last) ? last : ALIAS[last]?.[0] || 'home'
   })
   const [form, setForm] = useState(null) // null | {} | txn
+  const pageBox = useRef(null)
+  usePageIn(pageBox, tab, NAV.findIndex((n) => n.id === tab))
   const [asideOpen, setAsideOpen] = useState(false)
   const slim = tab === 'vault' && !asideOpen
   const [trade, setTrade] = useState(null)
@@ -257,7 +261,7 @@ export default function App() {
         {tab === 'vault' && <button type="button" onClick={() => setAsideOpen((v) => !v)} className={`ui-side-item text-slate-500 hover:text-slate-900 rounded-xl ${slim ? 'w-10 h-10 grid place-items-center mb-2' : 'self-end px-2 py-1 text-xs flex items-center gap-1 -mb-2'}`} aria-label={slim ? 'เปิดเมนูแอป' : 'ย่อเมนูแอป'} title={slim ? 'เปิดเมนูแอป' : 'ย่อเมนูแอป'} data-testid="aside-toggle">{slim ? <ChevronRight size={18} /> : <><ChevronLeft size={14} /> ย่อ</>}</button>}
         {slim ? <>
           <button onClick={() => setForm({})} aria-label="บันทึกรายการ" title="บันทึกรายการ (N)" className="ui-btn ui-btn-primary w-10 h-10 grid place-items-center rounded-xl grad-bg text-white mb-1"><Plus size={18} /></button>
-          {NAV.map((n) => <button key={n.id} onClick={() => go(n.id)} title={n.label} aria-label={n.label} style={n.id === 'settings' ? { marginTop: 'auto' } : undefined}
+          {NAV.map((n) => <button key={n.id} data-nav={n.id} onClick={() => go(n.id)} title={n.label} aria-label={n.label} style={n.id === 'settings' ? { marginTop: 'auto' } : undefined}
             className={`ui-side-item w-10 h-10 grid place-items-center rounded-xl ${tab === n.id ? 'ui-on bg-slate-900/[.05] text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}><n.icon size={18} className={tab === n.id ? 'text-ac' : ''} /></button>)}
         </> : <>
         <div className="flex items-center gap-2.5 px-2 mb-6">
@@ -271,7 +275,7 @@ export default function App() {
           <LineChart size={16} /> ซื้อ/ขายสินทรัพย์ <kbd className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100">T</kbd>
         </button>
         {NAV.map((n) => (
-          <button key={n.id} onClick={() => go(n.id)} style={n.id === 'settings' ? { marginTop: 'auto' } : undefined}
+          <button key={n.id} data-nav={n.id} onClick={() => go(n.id)} style={n.id === 'settings' ? { marginTop: 'auto' } : undefined}
             className={`ui-side-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${tab === n.id ? 'ui-on bg-slate-900/[.05] text-slate-900' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-900/[.025]'}`}>
             <n.icon size={18} className={tab === n.id ? 'text-ac' : ''} /> {n.label}
           </button>
@@ -281,12 +285,12 @@ export default function App() {
       </aside>
 
       <main className="relative flex-1 min-w-0 px-4 md:px-8 pt-safe pb-28 md:pb-10">
-        {tab !== 'vault' && <Suspense fallback={null}><BackdropHost tab={tab} /></Suspense>}
+        {tab !== 'vault' && tab !== 'fortune' && <Suspense fallback={null}><BackdropHost tab={tab} /></Suspense>}
         {/* mobile: settings moved from the bottom bar to a gear at the top right */}
         {tab !== 'home' && <button onClick={() => go('settings')} aria-label="ตั้งค่า" data-testid="gear" className={`md:hidden absolute right-3 z-30 w-10 h-10 grid place-items-center rounded-full border ${tab === 'settings' ? 'bg-slate-900/[.08] border-slate-300' : 'bg-white/85 border-slate-200'} backdrop-blur shadow-sm`} style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
           <Cog size={22} />
         </button>}
-        <div className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
+        <div ref={pageBox} className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
       </main>
 
       <GuideHost />
@@ -317,13 +321,14 @@ export default function App() {
       <EmailSplitter />
       <Toast />
       <JuiceLayer />
+      <Moments />
     </div>
   )
 }
 
 function NavBtn({ n, active, onClick }) {
   return (
-    <button onClick={onClick} className={`ui-nav-item flex flex-col items-center gap-1 text-[10px] whitespace-nowrap ${active ? 'ui-on text-slate-900' : 'text-slate-500'}`}>
+    <button onClick={onClick} data-nav={n.id} className={`ui-nav-item flex flex-col items-center gap-1 text-[10px] whitespace-nowrap ${active ? 'ui-on text-slate-900' : 'text-slate-500'}`}>
       <n.icon size={21} className={active ? 'text-ac' : ''} strokeWidth={active ? 2.2 : 1.8} />
       {n.label}
     </button>

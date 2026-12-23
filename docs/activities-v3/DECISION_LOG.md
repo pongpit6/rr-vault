@@ -319,3 +319,40 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - One big card (deck detail, collection, opened pack, board detail, album) is drawn in layers with name, type, ability and numbers, and turns all the way round with ply2d (`src/vendor/ply2d.js`, Daniel White, MIT). It loads only when a card is opened. Drag turns it, a flick spins it, a tap flips it; let go, it comes to rest facing the reader. `prefers-reduced-motion`: no sway, no light band.
 - One back per set, so a back never tells the rarity. The ability gets smaller letters until it fits, and is cut at 7 px; the full text stays beside the card.
 - Rules, bots, card bonuses, odds and saves unchanged. The album's ability moved from the back to the front.
+
+## 87 · Crystal Duel you can read at a glance, sound in every game, the shooter back inside its frame (23 Dec 2026)
+
+Owner asked for all of it (14:29–15:16). Rules, bots, cards.json, odds, rewards and saves are unchanged.
+
+- **One screen from the dice to the last card.** The dice are rolled on the playmat, the opening five are chosen in the hand: a tap marks (lifts, ✕), a second tap unmarks, the button at the end-turn spot says "keep all" or "swap N". Holding a card (or the right mouse button) opens the big card. Still 0–5 cards, once.
+- **One big card everywhere** (`CardFocus`): match, collection, deck editor on a phone, opened pack, LifeQuest album. Card left, details and buttons right; under the card on an upright phone. Mouse over a card shows a short note first.
+- **Who scores is written out**: a strip gives the score if the round ended now, lanes say who gets +1 or "ยันกันอยู่ 0", the round banner names the winner lane by lane. Round 1 never scores and says so.
+- **Leaders act before their effect.** The match log inserts the leader event ahead of what it causes; 31 leaders share 11 scenes by kind of power (`duelLeader.js`), the effect is drawn on the table in the same colour.
+- **Bug: cards left their slot after a fight.** Tailwind v4 centres with the CSS `translate` property; the attack animations added −50% again through `transform` and `fill: forwards` kept it. Animations now start from 0 and never stay. Also gone: a stray "0", tags over mana numbers.
+- **Tall phones** use the spare height for a bigger hand instead of a black band.
+- **Sound is on by default inside games**, soft (effects .7, music .38), silent on money pages; a choice made earlier in Settings wins. Every game has both switches (board, arcade intro and pause cards, ring). Element sounds, heavier blows sound heavier, own tune for the duel that fills out near the end.
+- **Sky shooter**: formations stay between y 18 and 60 of 150 for any flock size (before: up to −9, where shots do not count), a flock over nine flies a second V, the boss stops below its health bar, charms appear inside the screen, big words have a line each. Bot scores before/after within 10%.
+- Small marks (ⓘ, help lines, atlas pins) answer to a whole fingertip on touch screens; a disabled green button is now grey with readable text.
+- **Bug: no way out of the fortune page on a PC or tablet.** Its full-screen picture sat inside the page's own layer and was painted over the app menu (the buttons were there, unseen). It is now on the body, behind everything, as in the game. `tests/menu-ui.py` checks on every main page, at three sizes, that nothing is painted over the menu.
+
+## 88 · The seconds that say "you did it" (23 Dec 2026)
+
+Owner asked what motion could still improve (18:42) and approved groups 1 and 2 (18:48). Presentation only: no reward, odds, money figure or formula changed.
+
+- **Moments** (`src/lib/moments.js`, `Moments.jsx`): a building goes up behind scaffolding with the smith hammering; a medal for an achievement; a new level; a new realm; a goal reached; every habit of the day done. One at a time, never over a running game or an open sheet, each event once, one tap ends it. On money and habit pages it is a small card at the top. Motion off = the old toast.
+- **Packs** (`PackOpen.jsx`): tear (tap or swipe), turn five cards one by one. A rare card glows before it is turned; epic and legendary darken the room first. "Turn all" and "skip" always there. The cards are in the collection before the scene starts, so leaving loses nothing.
+- **Gear** flies onto the wearer and the set's power runs up.
+- **Real life**: a habit gets its stamp and its light flies to the hero; a saved entry moves coins to or from the money tab; a savings goal's bar grows from where he last saw it (only the ratio is kept, on the device); charts draw in once. Figures are never delayed by any of it.
+- **Bug: lesson dialogues were silent in all four languages** since the curriculum shipped (`speechSynthesis.say` does not exist; it is `speak`). `tests/moments-ui.py` checks it.
+- Bug: the equipment set row showed a strip of icons instead of one.
+
+## 89 · Smooth ways and a living world (23 Dec 2026)
+
+Owner, 19:55: groups 3 and 4 of the motion plan, then merge and deploy. Speaking is left out of the language plan for now (speech on phones is unreliable). Presentation only: no rule, odds, reward or money figure changed.
+
+- **Pages slide** (230 ms) from the side their tab lies on; **sheets and big cards grow out of the touched spot** (`src/lib/pageFx.js`). Nothing waits for either.
+- **Vibration** with the sounds that have weight (`src/lib/haptic.js`): Android only, inside games only, own switch in Settings, shown only where the phone can do it.
+- **Depth** (`src/lib/depth.js`): the backdrop drifts a few pixels, a strip of plants and stones in front (`fg_<land>.png`, nine lands, PixelLab) goes 2.4 times as far the other way; the view leans in on a blow. The picture is moved, never scaled, so pixels stay crisp; edges are its own mirror image.
+- **Guild board** (`GuildRoad.jsx`): the hall and one road a mission. The team walks out to the flag during the first half of the real mission time and comes home with a pack in the second; goods go by wagon with the guard beside it; a finished team waits at the door. The dots on the road are the mission's events. Rules and test ids unchanged.
+- **Fortune**: the eight stars circle the hero, the one ruling these years large on the inner ring (tap = its years); sparks run from each element to the one it feeds, more sparks for more of it.
+- All of it stops with the motion switch. `tests/motion-ui.py` checks this on a phone and a PC.

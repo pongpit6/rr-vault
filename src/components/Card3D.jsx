@@ -1,4 +1,5 @@
 /* One big card that turns all the way round (ply2d). Used only where a single card is looked at; hands, table and lists stay flat. */
+import { useGrowIn } from '../lib/pageFx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -55,18 +56,30 @@ export function Card3D({ face, width = 220, onTap, flipKey = 0, testid = 'card-3
   return <canvas ref={ref} tabIndex={0} role="img" aria-label={`การ์ด${face.name} ลากซ้ายขวาเพื่อหมุนดู`} data-testid={testid} data-ready={ready ? 1 : 0} className="block mx-auto select-none" style={{ width, height: Math.round(width * RH / RW), touchAction: 'pan-y', cursor: 'grab', imageRendering: 'pixelated' }} />
 }
 
-/** the card on its own, as big as the screen allows */
-export function CardViewer({ face, onClose }) {
-  const [flip, setFlip] = useState(0), [w, setW] = useState(() => fit())
-  function fit() { return typeof window === 'undefined' ? 300 : Math.round(Math.max(200, Math.min(window.innerWidth * .94, (window.innerHeight - 130) * RW / RH, 520))) }
-  useEffect(() => { const on = () => setW(fit()), k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }; window.addEventListener('resize', on); window.addEventListener('keydown', k, true); return () => { window.removeEventListener('resize', on); window.removeEventListener('keydown', k, true) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+/** the big card with everything about it: card on the left, details and buttons on the right (an upright phone: details under the card) */
+export function CardFocus({ face, onClose, children, testid = 'card-focus', closeTestid = 'focus-close' }) {
+  const fit = () => {
+    const W = window.innerWidth, H = window.innerHeight, wide = W > H * 1.05 || W >= 860
+    return { wide, w: Math.round(wide ? Math.min((H - 96) * RW / RH, W * .44, 560) : Math.min(W * .82, H * .47 * RW / RH)) }
+  }
+  const [flip, setFlip] = useState(0), [v, setV] = useState(fit), shut = useRef(onClose), grow = useRef(null)
+  useGrowIn(grow)
+  useEffect(() => { shut.current = onClose })
+  useEffect(() => {
+    const on = () => setV(fit()), k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut.current() } }
+    window.addEventListener('resize', on); window.addEventListener('keydown', k, true)
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('keydown', k, true) }
+  }, [])
+  const out = (e) => { if (e.target === e.currentTarget) onClose() }
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex flex-col items-center justify-center gap-2 select-none" style={{ background: 'radial-gradient(ellipse at 50% 42%, #43306bf5, #100c1bfa 68%)' }} onClick={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-label={`ดูการ์ด${face.name}`} data-testid="card-viewer">
-      <Card3D face={face} width={w} flipKey={flip} onTap={() => setFlip((x) => x + 1)} testid="card-big" />
-      <div className="flex gap-2">
-        <button type="button" className="px-btn min-h-[44px] text-[14px]" onClick={() => setFlip((x) => x + 1)} data-testid="viewer-flip">พลิกการ์ด</button>
-        <button type="button" className="px-btn ready min-h-[44px] text-[14px]" onClick={onClose} data-testid="viewer-close">ปิด</button>
+    <div className={`fixed inset-0 z-[130] flex items-center justify-center select-none ${v.wide ? 'gap-6 p-4' : 'flex-col gap-2 p-2'}`} style={{ background: 'radial-gradient(ellipse at 40% 42%, #43306bf5, #100c1bfa 70%)' }} onClick={out} role="dialog" aria-label={`การ์ด${face.name}`} data-testid={testid}>
+      <div ref={grow} className="shrink-0 text-center" onClick={out}>
+        <Card3D face={face} width={v.w} flipKey={flip} onTap={() => setFlip((x) => x + 1)} testid="card-big" />
+        <div className="text-[12px] text-white/75 mt-1">ลากเพื่อหมุน · แตะเพื่อพลิก</div>
       </div>
-      <div className="text-[12px] text-white/70">ลากซ้ายขวาเพื่อหมุนดูรอบใบ</div>
+      <div className={`relative bg-amber-50 text-slate-900 border-2 border-slate-900 rounded-lg overflow-y-auto min-h-0 ${v.wide ? 'p-4 max-h-full' : 'p-3 w-full max-w-[520px]'}`} style={v.wide ? { width: Math.min(460, (window.innerWidth - v.w - 64) / Math.max(1, Math.min(1.35, window.innerWidth / 1400))), maxHeight: 'calc(100vh - 48px)', zoom: Math.max(1, Math.min(1.35, window.innerWidth / 1400)) } : undefined}>
+        <button type="button" className="sticky top-0 float-right z-10 px-btn min-w-[44px] min-h-[44px] justify-center text-[16px]" onClick={onClose} data-testid={closeTestid} aria-label="ปิด">✕</button>
+        {children}
+      </div>
     </div>, document.body)
 }
