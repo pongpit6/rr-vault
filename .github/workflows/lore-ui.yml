@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tests/check-lore.mjs
+      - run: node tests/check-cards.mjs
       - run: node tests/check-story.mjs
       - run: node tests/check-guide.mjs
       - run: node tests/check-eq-lore.mjs

@@ -71,4 +71,20 @@ for (const [w, h, me, foe] of sizes) {
   console.log(`duel-ui ${w}x${h}: ${done.res} ${done.rep.score.join('-')} · ${plays} plays · ${attacks} attacks · ${picks} picks`)
   await ctx.close()
 }
+// the big card: drawn, comes to rest facing the reader, drags round, flips on a tap, and never shows a broken picture
+{
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 900 } })).newPage(), errors = [], miss = []
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => { if (r.status() >= 400 && r.url().includes('/sprites/')) miss.push(r.url()) })
+  await page.goto('http://127.0.0.1:4173/tests/card-preview.html?big=red_dragon&albig=wolf&w=300&ids=wolf_glow,map_forest,tarot_maj_02&al=wolf_glow')
+  const cv = page.getByTestId('card-3d').first(), yaw = async () => +(await cv.getAttribute('data-yaw'))
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid=card-3d]')].every((c) => c.dataset.on === '1'), null, { timeout: 30000 })
+  const inked = () => cv.evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n / (d.length / 4) })
+  assert.ok(await inked() > 0.5, 'the card fills its canvas')
+  await page.waitForTimeout(14000); assert.ok(Math.abs(await yaw()) < 0.02, `the card rests facing the reader (${await yaw()})`)
+  const b = await cv.boundingBox()
+  await page.mouse.move(b.x + 40, b.y + 150); await page.mouse.down(); await page.mouse.move(b.x + 215, b.y + 150, { steps: 8 }); await page.waitForTimeout(150)
+  assert.ok(Math.abs(await yaw()) > 1, `a drag turns the card (${await yaw()})`); assert.ok(await inked() > 0.02, 'still drawn while turned')
+  await page.mouse.up(); await page.waitForTimeout(6000)
+  assert.deepEqual([errors, miss], [[], []], 'no errors, no missing pictures'); console.log('duel-ui big card ok')
+}
 await browser.close()

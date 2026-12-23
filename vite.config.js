@@ -47,7 +47,7 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => /\/(sprites\/.*|icons-px)\.png$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'art', expiration: { maxEntries: 2000 } },
+            options: { cacheName: 'art', expiration: { maxEntries: 3200 } },
           },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

@@ -11,7 +11,9 @@ import { speakers } from '../lib/townChat'
 import { Actor } from './GameScene'
 import { HowTo } from './HowTo'
 import { EmoText } from './px'
-import { C, nm, kindTh, Art, DuelCard } from './DuelCard'
+import { C, nm, kindTh, Art, DuelCard, cardIcon } from './DuelCard'
+import { Card3D, CardViewer } from './Card3D'
+import { duelFace } from '../lib/duel/cardArt'
 import { FbMatch } from './DuelBoard'
 import * as CL from '../lib/duel/collection.js'
 import * as LG from '../lib/duel/league.js'
@@ -134,16 +136,17 @@ function Opponents({ rpg, d, onStart }) {
 
 /* ---- 🛒 shop: packs and preset decks ---- */
 function Shop({ rpg, d }) {
-  const [opened, setOpened] = useState(null), [busy, setBusy] = useState(false)
+  const [opened, setOpened] = useState(null), [busy, setBusy] = useState(false), [big, setBig] = useState(null)
   const buy = async (line) => { setBusy(true); const r = await rpg.duelBuyPack(line); setBusy(false); if (r) setOpened({ ...r, line }) }
   return (
     <div className="space-y-2">
       {opened && (
         <div className="px-inner p-2 bg-indigo-50 space-y-1" data-testid="pack-open">
-          <b className="text-[12px]">{CL.LINE_BY_ID[opened.line].name}</b>
+          <b className="text-[12px]">{CL.LINE_BY_ID[opened.line].name}</b> <span className="text-[11px] text-slate-600">แตะการ์ดเพื่อหมุนดูใบใหญ่</span>
+          {big && <CardViewer face={duelFace(C[big])} onClose={() => setBig(null)} />}
           <div className="flex gap-1 justify-center flex-wrap">{opened.got.map((x, k) => (
             <div key={k} className="relative" style={{ animation: `tarotIn .45s steps(6) ${k * 0.18}s both` }}>
-              <DuelCard id={x.id} size={60} />
+              <DuelCard id={x.id} size={60} onClick={() => setBig(x.id)} testid={`pack-card-${k}`} />
               {x.isNew && <span className="absolute -top-1 -right-1 text-[8px] bg-emerald-400 border border-slate-900 px-0.5 font-bold">ใหม่</span>}
               {x.dust > 0 && <span className="absolute -top-1 -right-1 text-[8px] bg-sky-300 border border-slate-900 px-0.5 font-bold">ผง+{x.dust}</span>}
             </div>))}</div>
@@ -163,7 +166,7 @@ function Shop({ rpg, d }) {
         {Object.keys(CL.PRESET).map((id) => { const own = d.presets?.[id]; return (
           <button key={id} type="button" disabled={own || busy || d.coin < CL.PRESET_PRICE} onClick={async () => { setBusy(true); await rpg.duelBuyPreset(id); setBusy(false) }} data-testid={`preset-${id}`}
             className="px-inner p-1 flex items-start gap-1 text-left text-[10px] disabled:opacity-60">
-            <Art src={C[CL.PRESET[id].leader]?.art} className="w-6 h-6 shrink-0" />
+            <Art src={cardIcon(CL.PRESET[id].leader)} className="w-6 h-6 shrink-0" />
             <span className="min-w-0"><b className="block truncate">{CL.PRESET[id].tier !== 'Preset 15' && <span className="text-[8px] bg-emerald-400 border border-slate-900 px-0.5 mr-0.5">ใหม่</span>}{CL.PRESET_INFO[id].name}</b><span className="text-slate-500">{own ? '✓ มีแล้ว' : `${CL.PRESET_PRICE.toLocaleString()} COIN`}</span><span className="block text-slate-500 line-clamp-2">{CL.PRESET[id].combo}</span></span>
           </button>) })}
       </div>
@@ -174,7 +177,7 @@ function Shop({ rpg, d }) {
 /* ---- 🃏 collection + crafting ---- */
 const TYPES = [...new Set(CARDS.map((c) => c.type))]
 function Collection({ rpg, d }) {
-  const [show, setShow] = useState('own'), [type, setType] = useState(''), [rar, setRar] = useState(''), [q, setQ] = useState(''), [lim, setLim] = useState(48), [sel, setSel] = useState(null)
+  const [show, setShow] = useState('own'), [type, setType] = useState(''), [rar, setRar] = useState(''), [q, setQ] = useState(''), [lim, setLim] = useState(48), [sel, setSel] = useState(null), [big, setBig] = useState(null)
   const list = CARDS.filter((c) => (show === 'own' ? d.cards[c.id] : show === 'miss' ? !d.cards[c.id] : true) && (!type || c.type === type) && (!rar || c.rarity === rar) && (!q || c.name.includes(q)))
   const owned = Object.keys(d.cards).length
   const s = sel && C[sel], can = s && (d.cards[sel] || 0) < CL.KEEP, cost = s && CL.CRAFT[s.rarity]
@@ -189,7 +192,8 @@ function Collection({ rpg, d }) {
       </div>
       {s && (
         <div className="px-inner p-1.5 flex gap-2 text-[11px]" data-testid="coll-detail">
-          <DuelCard id={sel} size={70} />
+          <button type="button" className="shrink-0 self-start text-center" onClick={() => setBig(sel)} title="ดูใบใหญ่ หมุนได้รอบ" data-testid="coll-big"><DuelCard id={sel} size={84} as="div" /><span className="block mt-1 px-btn !py-1 justify-center text-[12px]">หมุนดู</span></button>
+          {big && <CardViewer face={duelFace(C[big])} onClose={() => setBig(null)} />}
           <div className="flex-1 min-w-0 space-y-0.5"><b>{s.name}</b> <span className="text-slate-500">{kindTh(s)}{s.tribe ? ` · ${s.tribe}` : ''}{s.region ? ` · ${s.region}` : ''}</span> · <span style={{ color: CL.RARITY_COLOR[s.rarity] }}>{CL.RARITY_TH[s.rarity]}</span>
             <div>{s.rules}</div><div className="text-slate-500">มี {d.cards[sel] || 0}/{CL.KEEP}</div>
             {can && <button type="button" className="px-btn !py-0.5 text-[11px]" disabled={d.dust < cost} onClick={() => rpg.duelCraft(sel)} data-testid="coll-craft"><EmoText text={`🔨 สร้าง (ผง ${cost})`} size={11} /></button>}
@@ -210,7 +214,7 @@ function Decks({ rpg, d }) {
     <div className="space-y-1.5">
       {d.decks.map((x) => { const bad = CL.deckProblem(x, d.cards); return (
         <div key={x.id} className={`px-inner p-1.5 flex items-center gap-1.5 ${d.active === x.id ? 'ring-2 ring-amber-400' : ''}`} data-testid={`mydeck-${x.id}`}>
-          <Art src={C[x.leader]?.art} className="w-8 h-8 shrink-0" />
+          <Art src={cardIcon(x.leader)} className="w-8 h-8 shrink-0" />
           <div className="flex-1 min-w-0 text-[10px]"><b className="text-[11px] block truncate">{x.name}</b><span className={bad ? 'text-rose-600' : 'text-slate-500'}>{bad || `${x.list.filter(CL.isUnit).length} ยูนิต · 👑 ${nm(x.leader)}`}</span></div>
           {d.active === x.id ? <span className="text-[10px] font-bold text-emerald-700">ใช้อยู่</span> : <button type="button" className="px-btn !py-0.5 text-[10px]" onClick={() => rpg.duelSetActive(x.id)}>ใช้เด็คนี้</button>}
           <button type="button" className="px-btn !py-0.5 text-[10px]" onClick={() => setEditing({ ...x, list: [...x.list] })} data-testid={`edit-${x.id}`}>แก้</button>
@@ -322,11 +326,13 @@ function DeckEditor({ rpg, d, editing, setEditing, msg, setMsg }) {
 
 /** one card, large, with everything needed to decide: cost, stats, full ability, how many you have, add / remove */
 function CardDetail({ id, d, editing, inDeck, onAdd, onRemove, onLeader }) {
+  const [big, setBig] = useState(false)
   const c = C[id], leader = CL.isLeader(id), block = !leader && CL.addBlock(editing, d.cards, id)
   return (
     <div className="space-y-2" data-testid="deck-detail">
+      {big && <CardViewer face={duelFace(c)} onClose={() => setBig(false)} />}
       <div className="flex gap-2 items-start">
-        <DuelCard id={id} size={140} as="div" />
+        <div className="shrink-0 text-center"><Card3D face={duelFace(c)} width={164} onTap={() => setBig(true)} testid="deck-card3d" /><button type="button" className="px-btn !py-1 text-[12px]" onClick={() => setBig(true)} data-testid="deck-big">ดูใบใหญ่</button></div>
         <div className="flex-1 min-w-0 space-y-1">
           <b className="text-[16px] leading-tight block">{c.name}</b>
           <div className="text-[12px] text-slate-600">{kindTh(c)}{c.tribe ? ` · ${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''}</div>
