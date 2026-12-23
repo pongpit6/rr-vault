@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import { PxIcon } from '../components/px'
 import { GameSkin } from '../components/ui'
@@ -17,7 +18,8 @@ export default function Fortune({ opt }) {
   useEffect(() => { document.body.classList.add('lq-game', 'ftn-room'); return () => document.body.classList.remove('lq-game', 'ftn-room') }, [])
   const pick = (t) => { setTab(t); useStore.getState().setUi({ fortuneTab: t }); window.scrollTo({ top: 0 }) }
   return <GameSkin.Provider value={true}>
-    <div className="lq-bg" aria-hidden style={{ backgroundImage: 'url(./sprites/pg_fortune.png)' }} />
+    {/* on the body, behind everything: inside the page's own layer this full-screen picture covered the app menu on a PC */}
+    {createPortal(<div className="lq-bg" aria-hidden style={{ backgroundImage: 'url(./sprites/pg_fortune.png)' }} />, document.body)}
     <div className="space-y-4 fortune-px lq game-read ftn" data-testid="fortune-screen">
       <div className="ftn-head"><h1>ดวงชะตา</h1><button type="button" onClick={edit} data-testid="birth-open"><PxIcon name="CalendarDays" size={20} />{birth?.date ? birth.date.split('-').reverse().join('/') : 'ใส่วันเกิด'}</button></div>
       <div className="ftn-tabs" role="tablist" data-testid="fortune-tabs">{TABS.map(([v, label, ic]) => <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => pick(v)} data-testid={`fortune-tab-${v}`}><PxIcon name={ic} size={26} />{label}</button>)}</div>
