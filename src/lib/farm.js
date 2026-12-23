@@ -142,23 +142,23 @@ export const RECIPES = [
 export const CRAFT_DECOR = { cr_garden: 6, cr_totem: 8, cr_tapestry: 8, cr_lamp: 10, cr_hero: 20, cr_featherwind: 6, cr_cactusgarden: 6, cr_mushhut: 7, cr_spiderweb: 7, cr_scarecrow: 7, cr_beetlecart: 8, cr_hidetent: 9, cr_slimefountain: 9, cr_bonearch: 9, cr_wispcage: 10, cr_crystaltree: 10, cr_lavabrazier: 11, cr_goldbeetle: 12, cr_icestatue: 12, cr_phoenixnest: 14, cr_bookgolem: 15 }
 
 /* ---------------- shadow soldiers: you in original hero costumes with a shadow aura; expensive, up to 5 ---------------- */
-// [id, name, gold, fiat, effect key, value, text] · prices/values rebalanced 8 Dec 2026 (balance audit: power shadows were weak, guard shadows cheap)
+// [id, name, gold, fiat, effect key, value, text, degree, second effect] · again 23 Dec 2026 (the dearest one was worth the least) · prices/values rebalanced 8 Dec 2026 (balance audit: power shadows were weak, guard shadows cheap)
 const SH = [
   ['sh_ninja', 'นินจาเงาจันทร์', 6, 1200, 'shadowMana', 3, "มานา +3 ต่อวัน (สกิลสุ่มทำงานได้บ่อยขึ้น)"],
-  ['sh_pirate', 'กัปตันพายุคลั่ง', 6, 1200, 'shadowRare', 3, "โอกาสดรอปของหายาก +3%"],
-  ['sh_star', 'ยอดมนุษย์ผ้าคลุมดาว', 8, 1500, 'shadowPower', 12, "พลังทีม +12%"],
-  ['sh_demon', 'นักดาบอสูรโลหิต', 8, 1500, 'shadowBoss', 10, "ชนะหัวหน้า/บอสง่ายขึ้น +10%"],
+  ['sh_pirate', 'กัปตันพายุคลั่ง', 6, 1200, 'shadowRare', 4, "โอกาสดรอปของหายาก +4%"],
+  ['sh_star', 'ยอดมนุษย์ผ้าคลุมดาว', 8, 1500, 'shadowPower', 14, "พลังทีม +14% · ชนะหัวหน้า/บอสง่ายขึ้น +6%", null, { shadowBoss: 6 }],
+  ['sh_demon', 'นักดาบอสูรโลหิต', 8, 1500, 'shadowBoss', 14, "ชนะหัวหน้า/บอสง่ายขึ้น +14%"],
   ['sh_crystal', 'ผู้พิทักษ์คริสตัล', 8, 1500, 'shadowGuard', 8, "กันแพ้ +8%"],
   ['sh_rider', 'นักบิดเกราะมังกร', 8, 1500, 'shadowStamina', 3, "พลังกาย +3 ต่อวัน"],
   ['sh_boxer', 'นักชกหมัดเงา', 5, 1000, 'shadowTrophy', 6, "ดรอปของประจำตัว +6%"],
   ['sh_sun', 'จอมเวทสุริยะดำ', 8, 1500, 'shadowMana', 4, "มานา +4 ต่อวัน"],
-  ['sh_samurai', 'ซามูไรเกราะดำ', 6, 1200, 'shadowPower', 10, "พลังทีม +10%"],
+  ['sh_samurai', 'ซามูไรเกราะดำ', 6, 1200, 'shadowPower', 10, "พลังทีม +10% · กันแพ้ +3%", null, { shadowGuard: 3 }],
   ['sh_cyborg', 'ไซบอร์กแขนพลังงาน', 6, 1200, 'shadowMat', 6, "ดรอปวัสดุ +6%"],
-  ['sh_astro', 'อัศวินอวกาศ', 6, 1200, 'shadowRaid', 30, "ป้องกันเมืองตอนถูกบุก +30%"],
-  ['sh_dragon', 'อัศวินมังกรทอง', 10, 2500, 'shadowPower', 20, "พลังทีม +20%"],
-  ['sh_assassin', 'นักฆ่าทะเลทราย', 5, 1000, 'shadowRare', 2, "โอกาสดรอปของหายาก +2%"],
+  ['sh_astro', 'อัศวินอวกาศ', 5, 1000, 'shadowRaid', 30, "ป้องกันเมืองตอนถูกบุก +30% · กันแพ้ +4%", null, { shadowGuard: 4 }],
+  ['sh_dragon', 'อัศวินมังกรทอง', 10, 2500, 'shadowPower', 20, "พลังทีม +20% · กันแพ้ +5%", null, { shadowGuard: 5 }],
+  ['sh_assassin', 'นักฆ่าทะเลทราย', 5, 1000, 'shadowRare', 3, "โอกาสดรอปของหายาก +3%"],
   ['sh_monk', 'พระสายฟ้า', 6, 1200, 'legendQuake', 6, "ชนะแล้วโอกาส 6% ฟาดตัวถัดไปฟรี (ไม่ใช้พลังกาย)"],
-  ['sh_gun', 'มือปืนพเนจร', 6, 1200, 'shadowElite', 2, "เจอหัวหน้าบ่อยขึ้น +2%"],
+  ['sh_gun', 'มือปืนพเนจร', 6, 1200, 'shadowElite', 3, "เจอหัวหน้าบ่อยขึ้น +3%"],
   ['sh_frost', 'นักล่าแม่มดน้ำแข็ง', 8, 1500, 'shadowGuard', 8, "กันแพ้ +8%"],
   // free with a bachelor's degree (ปริญญาตรี) in the language curriculum; never sold
   ['sh_en', 'ดยุกดาบพจนานุกรม', 0, 0, 'shadowPower', 3, "พลังทีม +3%", 'en'],
@@ -166,14 +166,14 @@ const SH = [
   ['sh_zh', 'บัณฑิตกังฟูไม้ไผ่', 0, 0, 'shadowMat', 3, "ดรอปวัสดุ +3%", 'zh'],
   ['sh_ko', 'นักดาบพัดฮันบก', 0, 0, 'shadowRare', 2, "ของหายาก +2%", 'ko'],
 ]
-export const SHADOWS = SH.map(([id, name, gold, fiat, key, val, text, deg], i) => ({ id, name, gold, fiat, key, val, text, art: i, deg: deg || null }))
+export const SHADOWS = SH.map(([id, name, gold, fiat, key, val, text, deg, also], i) => ({ id, name, gold, fiat, key, val, text, art: i, deg: deg || null, also: also || null })) // also = a second, smaller effect
 export const SHADOW_BY_ID = Object.fromEntries(SHADOWS.map((x) => [x.id, x]))
 export const SHADOW_SLOT_LV = [1, 15, 25, 35, 45]
 export const shadowSlots = (level) => SHADOW_SLOT_LV.filter((l) => level >= l).length
 /** effect totals of the shadow soldiers you field */
 export function shadowFx(f) {
   const fx = {}
-  for (const id of f.shadowWorn || []) { const x = SHADOW_BY_ID[id]; if (x && !x.deg && (f.shadows || {})[id]) fx[x.key] = (fx[x.key] || 0) + x.val } // language heroes are parallel selves now (parallel.js), never in a slot
+  for (const id of f.shadowWorn || []) { const x = SHADOW_BY_ID[id]; if (x && !x.deg && (f.shadows || {})[id]) for (const [k, v] of [[x.key, x.val], ...Object.entries(x.also || {})]) fx[k] = (fx[k] || 0) + v } // language heroes are parallel selves now (parallel.js), never in a slot
   return fx
 }
 
@@ -183,7 +183,12 @@ export const ENH = [null,
   { p: 0.6, c: 2, fiat: 80 }, { p: 0.5, c: 3, fiat: 100 }, { p: 0.4, c: 3, fiat: 150 }, { p: 0.3, c: 4, fiat: 200 }, { p: 0.2, c: 5, fiat: 300 }]
 export const ENH_FX = { weapon: 'พลังทีม', armor: 'กันแพ้', boots: 'เจอหัวหน้า', satchel: 'ดรอปวัสดุ', ring: 'ของหายาก' }
 /** next step from level n: chance, crystals, FIAT, what a miss does */
-export const enhStep = (n) => (n >= 10 ? null : { ...ENH[n + 1], down: n >= 5 })
+export const enhStep = (n, luck = 0) => (n >= 10 ? null : { ...ENH[n + 1], p: Math.min(1, ENH[n + 1].p + luckPp(luck)), luck, down: n >= 5 })
+/** แรงสะสม (23 Dec 2026): every miss at a step adds 5 points of chance to that same step until it is reached, so bad luck always ends */
+export const LUCK_PP = 0.05
+export const luckPp = (misses = 0) => Math.max(0, misses) * LUCK_PP
+/** misses so far at the step a piece is about to try: farm.enhLuck[slot][target level] */
+export const enhLuck = (f, slot) => f?.enhLuck?.[slot]?.[((f?.enh || {})[slot] || 0) + 1] || 0
 export const SHARDS_PER_GOLD = 10
 
 /* ---------------- town raids: monsters come to the town in the background (no stamina), up to 5 times a day ---------------- */

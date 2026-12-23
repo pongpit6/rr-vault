@@ -1,5 +1,5 @@
 import { tierInfo } from '../lib/rarity'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { frame, still, drawStill } from './BattleScene'
 import { drawPxIcon } from './px'
 import { itemIcon } from '../lib/farm'
@@ -112,8 +112,44 @@ const SLOT = { ranger: 0, mage: 1, healer: 2, knight: 3 } // the hero stands at 
  * (sword, staff light, fireball, arrow), the monster flashes and shakes, damage pops up,
  * then it falls and its drops float up (or it strikes back when the party loses).
  */
-export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null }) {
-  const cv = useRef(null)
+/** the beat of the skirmish: one every BEAT ms; −1..1 around it (0 = the ring meets the circle) */
+const BEAT = 950
+const beatOf = (c) => { const x = ((((c.pre || 0) % BEAT) + BEAT) % BEAT) / BEAT; return x > 0.5 ? (1 - x) * 2 : -x * 2 }
+const beatNo = (c) => Math.round((c.pre || 0) / BEAT)
+/** the party and the monster trading blows before the decided one: numbers, sparks, no result */
+function skirmish(s, c, now, members, power) {
+  if (!members.length) return
+  if (!c.nextJab) c.nextJab = now + 260
+  const mx = W - 52, my = GY - 34
+  if (now >= c.nextJab) { c.nj = (c.nj || 0) + 1; c.jab = { who: members[c.nj % members.length], at: now }; c.nextJab = now + 520 + Math.random() * 160 }
+  if (c.jab && !c.jab.hit && now - c.jab.at > (c.jab.who === 'knight' ? 170 : 300)) {
+    c.jab.hit = true; c.flinch = now; c.hp = Math.max(0.3, c.hp - 0.07); popDmg(s.dmg, fmtDmg(Math.max(3, power * (0.1 + Math.random() * 0.08))), mx + (Math.random() - 0.5) * 30, my - 26, 'hit')
+    const im = still(c.jab.who === 'knight' ? 'fx_slash' : 'fx_hit'); if (im) s.fx.push({ kind: 'img', im, x: mx, y: my, life: 220 }); if (!c.replay) sfx('hit')
+  }
+  if (!c.nextLunge) c.nextLunge = now + 1500
+  if (now >= c.nextLunge) { c.lunge = now; c.nextLunge = now + 1900; popDmg(s.dmg, fmtDmg(Math.max(2, power * 0.06)), 150, GY - 60, 'hurt', 210); if (!c.replay) sfx('hurt') }
+}
+/** the shadow army storms in: the scene goes dark, each one flies through the monster in turn, then one last blow together */
+function armyRush(g, s, now, power, party) {
+  const A = s.army, t = A.t, n = A.who.length, end = 700 + n * 190, mx = W - 52, my = GY - 40
+  const dark = Math.min(1, t / 260) * (t > end ? Math.max(0, 1 - (t - end) / 500) : 1)
+  g.save(); g.fillStyle = A.sh ? `rgba(24,4,54,${0.68 * dark})` : `rgba(15,23,42,${0.55 * dark})`; g.fillRect(0, 0, W, H)
+  if (t < 760) { const a = Math.min(1, t / 160), z = 1 + (1 - a) * 1.4; g.globalAlpha = t > 560 ? (760 - t) / 200 : a; g.translate(W / 2, 74); g.scale(z, z); g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = A.sh ? '#2e1065' : '#1e3a8a'; g.fillStyle = A.sh ? '#e9d5ff' : '#fef9c3'; const w = A.sh ? 'กองทัพเงา' : 'บุกพร้อมกัน'; g.strokeText(w, 0, 0); g.fillText(w, 0, 0) }
+  g.restore()
+  A.who.forEach((id, i) => {
+    const a = (t - 520 - i * 190) / 520; if (a < 0 || a > 1) return
+    const SZ = 74, x = -SZ + (W + SZ) * a * a * (3 - 2 * a), y = GY - SZ - 6 - (i % 3) * 16 - Math.sin(a * Math.PI) * 18
+    for (let j = 2; j >= 0; j--) { const im = frame(`${id}_atk`, Math.min(8, Math.floor(a * 9)), 'normal', 0); if (!im) return; g.save(); g.globalAlpha = j ? 0.26 / j : 1; g.drawImage(A.sh ? shadowOf(im, `${id}:a:${Math.min(8, Math.floor(a * 9))}`) : im, Math.round(x - j * 20), Math.round(y), SZ, SZ); g.restore() }
+    if (a > 0.72 && !A.hit[i]) {
+      A.hit[i] = 1; const col = A.sh ? '#c084fc' : '#fde047', sl = still('fx_slash'); if (sl) s.fx.push({ kind: 'img', im: sl, x: mx, y: my, life: 260 })
+      s.fx.push({ kind: 'ring', x: mx, y: my, r: 46, color: col, life: 300, max: 300 }); for (let q = 0; q < 12; q++) { const r = Math.random() * 6.28, v = 0.12 + Math.random() * 0.24; s.fx.push({ kind: 'gl', x: mx, y: my, vx: Math.cos(r) * v, vy: Math.sin(r) * v, size: 3 + Math.random() * 4, color: col, life: 380, max: 380, streak: 1 }) }
+      popDmg(s.dmg, fmtDmg(power * (0.6 + Math.random() * 0.4)), mx + (Math.random() - 0.5) * 40, my - 34 - i * 9, 'crit'); if (JM.full) kick(s, now, 6, 200); sfx('slash')
+    }
+  })
+  if (t > end && !A.last) { A.last = 1; s.flashUntil = now + 110; if (JM.full) kick(s, now, 11, 420); sfx('crit'); popDmg(s.dmg, fmtDmg(power * (2 + n * 0.4)), mx - 6, my - 58, 'gold'); s.fx.push({ kind: 'bloom', x: mx, y: my, r: 90, color: A.sh ? '#a855f7' : '#fde047', life: 480, max: 480 }, { kind: 'ring', x: mx, y: my, r: 110, color: '#ffffff', life: 460, max: 460 }) }
+}
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, mini = false }) {
+  const cv = useRef(null), [full, setFull] = useState(0) // the call gauge, 0..100
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
   const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura }
@@ -139,15 +175,19 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     return () => { alive = false; cancelAnimationFrame(raf) }
   }, [])
 
+  /** ฝูงเงา: tapping along fills the gauge; full, the whole shadow army (or the party) storms in. Feel only, like the taps */
+  const fill = (n) => { const s = S.current; if (s.army) return; const v = Math.min(100, (s.gauge || 0) + n); if (v >= 100 && s.gauge < 100) sfx('shield'); s.gauge = v; setFull(v) }
+  const call = (e) => { e.stopPropagation(); const s = S.current; if ((s.gauge || 0) < 100) return; s.gauge = 0; setFull(0); s.armyWant = true; sfx('march') }
   /** a tap on the scene strikes along with the party: numbers, sparks and a combo. For the feel only: the result is already decided */
   const strike = (e) => {
-    const s = S.current, c = s.cur, r = cv.current.getBoundingClientRect(), now = performance.now(); if (!c || c.t / c.dur > 0.74) return
-    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H, sweet = Math.abs(c.t / c.dur - 0.5) < 0.07, m = MON_H[MON_BY_ID[s.monId]?.kind] || 64
+    const s = S.current, c = s.cur, r = cv.current.getBoundingClientRect(), now = performance.now(); if (!c || c.ent > 0 || c.t / c.dur > 0.74) return
+    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H, sweet = c.pre > 0 ? Math.abs(beatOf(c)) < 0.17 && c.beatHit !== beatNo(c) : Math.abs(c.t / c.dur - 0.5) < 0.07, m = MON_H[MON_BY_ID[s.monId]?.kind] || 64
     s.combo = now - (s.comboAt || 0) < 900 ? (s.combo || 0) + (sweet ? 2 : 1) : 1; s.comboAt = now; s.tapped = true
     const cx = W - m / 2 - 14 + (x - (W - m / 2)) * 0.12, cy = GY - m / 2 + (y - GY + m / 2) * 0.12, im = still('fx_slash'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: cy, life: 260 })
     popDmg(s.dmg, fmtDmg((P.current.power || 50) * (sweet ? 0.5 : 0.12) * (0.8 + Math.random() * 0.4)), cx + (Math.random() - 0.5) * 30, cy - m * 0.4, sweet ? 'crit' : 'hit')
     for (let i = 0; i < (sweet ? 12 : 5); i++) { const a = Math.random() * 6.28, v = 0.1 + Math.random() * 0.2; s.fx.push({ kind: 'gl', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 3 + Math.random() * 3, color: sweet ? '#fde047' : '#e0f2fe', life: 300, max: 300 }) }
     if (sweet) { s.fx.push({ kind: 'num', text: 'จังหวะดี!', x: cx, y: cy - m * 0.55, life: 800, color: '#fde047' }); kick(s, now, 5, 200); sfx('crit') } else sfx('slash')
+    fill(sweet ? 12 : 4); c.hp = Math.max(0.3, (c.hp ?? 1) - (sweet ? 0.05 : 0.015)); if (c.pre > 0) { c.flinch = now; if (sweet) { c.beatHit = beatNo(c); c.pre -= 160 } }
   }
   function draw(g, now, dt) {
     JM = motionOn()
@@ -167,6 +207,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const cast = CAST_ORDER.find((id) => (e.skills || []).includes(id) && members.includes(skillOf(id).member))
       s.nf = (s.nf || 0) + 1
       s.cur = { ...e, par: parallel.length ? parallel[s.nf % parallel.length] : null, unison: (e.skills || []).includes('unison') && parallel.length > 1, shadow: shadows.length && Math.random() < 0.35 ? Math.floor(Math.random() * shadows.length) : -1, t: 0, dur: cast ? 2200 : s.queue.length > 2 ? 650 : 1100, who: cast ? skillOf(cast).member : members[Math.floor(Math.random() * members.length)] || 'knight', cast, dmg: 0, hitDone: false }
+      // a fight worth watching: the party and the monster trade blows first, then the decided blow lands (only when no other fight waits)
+      if (!e.train && !e.pack && !s.queue.length && JM.full) { s.cur.pre = e.replay ? 2600 : 5400; s.cur.hp = 1; if (MON_BY_ID[e.mon]?.kind !== 'normal' && !e.replay) s.cur.ent = 1100 }
       if (!e.replay && !e.train) setTimeout(() => sfx(cast ? 'magic' : 'whoosh'), cast ? 0 : 180)
       if (s.monId === null) s.spawn = now // the board was empty after a kill: the next monster walks in
       s.monId = e.mon; s.bg = e.map || s.bg
@@ -174,12 +216,15 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     }
     const c = s.cur
     const big = c && !c.replay && !c.train && MON_BY_ID[c.mon]?.kind !== 'normal' && MON_BY_ID[c.mon] // an elite or a boss: an entrance, and the last blow in slow motion
-    if (big && JM.full && !c.ext) { c.ext = true; c.dur += 1000 } // time for the entrance before the first blow
+    if (big && JM.full && !c.ext && c.hp == null) { c.ext = true; c.dur += 1000 } // time for the entrance before the first blow
     const slow = big && c.win && JM.full && c.t / c.dur > 0.48 && c.t / c.dur < 0.6
-    if (c && now >= (s.stopUntil || 0)) c.t += dt * (slow ? 0.32 : 1) // juice: hit-stop freezes the fight for a few frames on impact
+    if (s.armyWant && c && c.t / c.dur < 0.42 && JM.on) { const joined = party.filter((p) => p.joined).map((p) => p.sprite); s.armyWant = false; s.army = { t: 0, who: (shadows.length ? shadows : joined).slice(0, 5), sh: shadows.length > 0, hit: {} }; sfx('roar'); sfx('rumble') }
+    if (s.army) { s.army.t += dt; if (s.army.t > 700 + s.army.who.length * 190 + 520) s.army = null }
+    const hold = !!c && (c.ent > 0 || c.pre > 0)
+    if (c && !s.army && now >= (s.stopUntil || 0)) { if (c.ent > 0) c.ent -= dt; else if (c.pre > 0) { c.pre -= dt; skirmish(s, c, now, party.filter((p) => p.joined).map((p) => p.id), P.current.power || 50) } else c.t += dt * (slow ? 0.32 : 1) } // juice: hit-stop freezes the fight for a few frames on impact
     const k0 = c ? c.t / c.dur : 0 // 0..1 progress of this fight
     // a fight with a chance skill opens with a cast (circle + banner); the attack timeline then runs on k
-    const CP = 0.3, k = c && c.cast ? Math.max(0, (k0 - CP) / (1 - CP)) : k0, casting = c && c.cast && k0 < CP
+    const CP = 0.3, k = c && c.cast ? Math.max(0, (k0 - CP) / (1 - CP)) : k0, casting = c && !hold && c.cast && k0 < CP
     const { power: pw, skills: sk } = P.current
 
     // background (map art, bottom-aligned), dimmed slightly at the edges
@@ -246,7 +291,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (casting && c.who === p.id) {
         const ci = fxFrame('fx_circle', Math.floor(now / 70)); if (ci) { g.globalAlpha = Math.min(1, k0 / 0.08); g.drawImage(ci, Math.round(x + h / 2 - 32), GY - 22, 64, 32); g.globalAlpha = 1 }
         sheet = `${p.sprite}_atk`; f = Math.min(2, Math.floor(k0 / CP * 3)) // raises the weapon while casting
-      } else if (c && c.who === p.id && k < 0.55) {
+      } else if (hold && c.jab?.who === p.id && now - c.jab.at < 340) {
+        const a = (now - c.jab.at) / 340; sheet = `${p.sprite}_atk`; f = Math.floor(a * 8.99); x += Math.sin(a * Math.PI) * (p.id === 'knight' ? 130 : 16)
+      } else if (c && !hold && c.who === p.id && k < 0.55) {
         const a = Math.min(1, k / 0.55)
         sheet = `${p.sprite}_atk`; f = Math.floor(a * 8.99)
         if (p.id === 'knight') x += Math.sin(a * Math.PI) * 150 // the hero dashes in
@@ -267,7 +314,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     // the walking pet trots at the hero's feet and hops when the party wins
     if (P.current.pet && pos.knight) {
       const ps = [18, 22, 27][(P.current.petStage || 1) - 1], cheer = c && c.win && k > 0.7 ? Math.abs(Math.sin(now / 90)) * 6 : 0
-      drawStill(g, P.current.pet, pos.knight.x - 40, GY - (Math.floor(now / 380) % 2) - cheer, ps)
+      // after a win the pet runs to where the drops land and comes back with them
+      const ru = c && c.win && !c.train && k > 0.72 && JM.full ? Math.min(1, (k - 0.72) / 0.28) : 0, out = Math.sin(ru * Math.PI) * (W - 150 - pos.knight.x)
+      drawStill(g, P.current.pet, pos.knight.x - 40 + Math.max(0, out), GY - (Math.floor(now / 380) % 2) - (ru ? Math.abs(Math.sin(now / 60)) * 5 : cheer), ps, ru > 0.5)
     }
     s.heroAt = pos.knight ? { x: pos.knight.x, y: pos.knight.top + 30 } : { x: 160, y: GY - 30 }
     // the skill name over the caster while the circle glows
@@ -275,6 +324,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     const mon0 = MON_BY_ID[s.monId] || MON_BY_ID[idleMon], mh = MON_H[mon0?.kind] || 64
     const mx = W - mh / 2 - 14, my = GY - mh / 2 // monster centre
     // normal attacks: PixelLab projectiles for ranged members
+    if (hold && c.jab && c.jab.who !== 'knight' && now - c.jab.at < 340) {
+      const a = (now - c.jab.at) / 340, x0 = 40 + (SLOT[c.jab.who] ?? 1) * 46, x = x0 + (W - 70 - x0) * a, im = c.jab.who === 'mage' ? fxFrame('fx_fireball', Math.floor(now / 70)) : c.jab.who === 'ranger' ? still('fx_arrow') : still('fx_orb')
+      if (im) g.drawImage(im, Math.round(x - 12), Math.round(GY - 48 - Math.sin(a * Math.PI) * 18), 24, 24)
+    }
     if (c && !c.cast && c.who !== 'knight' && k > 0.25 && k < 0.55) {
       const a = (k - 0.25) / 0.3, x0 = 40 + (SLOT[c.who] ?? 1) * 46, x1 = W - 70
       const x = x0 + (x1 - x0) * a, y = GY - 36 - Math.sin(a * Math.PI) * 18
@@ -333,6 +386,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (k > 0.5 && k < 0.7) { const kb = 1 - (k - 0.5) / 0.2; x += Math.round((JM.full ? kb * 14 : 0) + Math.sin(now / 25) * 3); mode = true } // knocked back + flash
         if (c.win && k > 0.75) alpha = JM.full && !c.train ? 0 : Math.max(0, 1 - (k - 0.75) / 0.2) // breaks into pixels (or fades)
         if (!c.win && k > 0.55 && k < 0.8) x -= Math.sin(((k - 0.55) / 0.25) * Math.PI) * 120 // strikes back
+        if (hold && c.flinch && now - c.flinch < 130) { x += (1 - (now - c.flinch) / 130) * 9; mode = true }
+        if (hold && c.lunge && now - c.lunge < 420) x -= Math.sin(((now - c.lunge) / 420) * Math.PI) * 130
       }
       // a glowing night monster (✨ตัวเรืองแสง): golden aura and sparkles around it
       if (c && c.glow && alpha > 0.05) {
@@ -393,6 +448,17 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       }
     }
 
+    // the monster's health and the beat ring: tap when the ring meets the circle
+    if (c && c.hp != null && mon0 && s.monId !== null && k < 0.8) {
+      const goal = c.hitDone ? (c.win ? 0 : Math.max(0.22, c.hp - 0.05)) : c.hp; c.hpv = (c.hpv ?? 1) + (goal - (c.hpv ?? 1)) * Math.min(1, dt / 90)
+      const bw = mon0.kind === 'normal' ? 74 : 104, bx = Math.min(W - bw - 8, mx - bw / 2), by = Math.max(56, GY - mh - 14)
+      g.fillStyle = '#0f172a'; g.fillRect(bx - 2, by - 2, bw + 4, 10); g.fillStyle = '#450a0a'; g.fillRect(bx, by, bw, 6); g.fillStyle = c.hpv > 0.5 ? '#22c55e' : c.hpv > 0.25 ? '#f59e0b' : '#ef4444'; g.fillRect(bx, by, Math.round(bw * c.hpv), 6); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(bx, by, Math.round(bw * c.hpv), 2)
+      if (c.pre > 0 && !(c.ent > 0) && !s.army) {
+        const b = beatOf(c), hot = Math.abs(b) < 0.17, r = 22 + Math.max(0, -b) * 52
+        g.save(); g.globalAlpha = 0.85; g.lineWidth = hot ? 4 : 2; g.strokeStyle = c.beatHit === beatNo(c) ? '#86efac' : hot ? '#fde047' : '#ffffff'; g.beginPath(); g.arc(mx, my, 22, 0, 7); g.stroke()
+        if (b < 0.17 && c.beatHit !== beatNo(c)) { g.globalAlpha = 0.9; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, r, 0, 7); g.stroke() } g.restore()
+      }
+    }
     // night: a soft moonlight tint over the fighters so they sit in the scene
     if (tod.id === 'night') { g.fillStyle = 'rgba(30,41,90,.16)'; g.fillRect(0, 0, W, H) } else if (tod.id === 'evening') { g.fillStyle = 'rgba(251,146,60,.07)'; g.fillRect(0, 0, W, H) }
     if (P.current.nm) { const v = g.createRadialGradient(W / 2, GY - 50, 60, W / 2, GY - 50, W * 0.62); v.addColorStop(0, 'rgba(88,28,135,.10)'); v.addColorStop(1, `rgba(46,8,84,${0.55 + 0.06 * P.current.nm})`); g.fillStyle = v; g.fillRect(0, 0, W, H) }
@@ -425,9 +491,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       else if (p.kind === 'pix') { p.vy += 0.0009 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > p.floor) { p.y = p.floor; p.vy *= -0.35; p.vx *= 0.6 } g.globalAlpha = Math.min(1, p.life / 300); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); g.globalAlpha = 1 }
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
+    if (s.army) armyRush(g, s, now, P.current.power || 50, party)
     drawDmg(g, s.dmg, dt)
     if (JM.full && casting) cutIn(g, k0 / CP, members.find((p) => p.id === c.who), skillOf(c.cast).name, now) // the caster's face crosses the screen
-    if (JM.full && big && c.t < 1100) entrance(g, c.t / 1100, big, now, c, s)
+    if (JM.full && big && (c.hp != null ? c.ent > 0 : c.t < 1100)) entrance(g, c.hp != null ? 1 - c.ent / 1100 : c.t / 1100, big, now, c, s)
     if (c && s.tapped && now - (s.comboAt || 0) < 900 && s.combo > 1) { const z = 1 + Math.max(0, 1 - (now - s.comboAt) / 160) * 0.4; g.save(); g.translate(W / 2 + 34, 58); g.scale(z, z); g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#0f172a'; g.strokeText(`${s.combo} คอมโบ`, 0, 0); g.fillStyle = s.combo > 14 ? '#fb923c' : '#fde047'; g.fillText(`${s.combo} คอมโบ`, 0, 0); g.restore() }
     if (s.flashUntil > now && JM.on) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(0.55, (s.flashUntil - now) / 110 * 0.55); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
     g.setTransform(1, 0, 0, 1, 0, 0)
@@ -435,5 +502,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   }
 
   const map = MAP_BY_ID[mapId]
-  return <canvas ref={cv} width={W} height={H} className="w-full block" style={{ imageRendering: 'pixelated', aspectRatio: `${W} / ${H}` }} aria-label={map?.name} title="แตะฉากเพื่อฟันไปด้วยกัน" onPointerDown={strike} data-testid="farm-scene" />
+  return (
+    <div className="relative">
+      <canvas ref={cv} width={W} height={H} className="w-full block" style={{ imageRendering: 'pixelated', aspectRatio: `${W} / ${H}` }} aria-label={map?.name} title="แตะฉากเพื่อฟันไปด้วยกัน" onPointerDown={strike} data-testid="farm-scene" />
+{!mini && <button type="button" className="arm" data-full={full >= 100 ? 1 : 0} disabled={full < 100} onClick={call} data-testid="army-call" aria-label={full >= 100 ? 'เรียกกองทัพ' : `เกจเรียกกองทัพ ${Math.round(full)} จาก 100`}><i style={{ width: `${full}%` }} /><span>{full >= 100 ? (shadows.length ? 'เรียกกองทัพเงา!' : 'บุกพร้อมกัน!') : 'แตะฉากตอนวงแหวนบรรจบ เติมเกจกองทัพ'}</span></button>}
+    </div>
+  )
 }

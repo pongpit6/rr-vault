@@ -60,21 +60,23 @@ export const SKILLS = [
 /** every pet helps on the hunt; a dearer pet helps more (balanced by the hunt sim, 2 Dec 2026) */
 /** each pet's perk at stage 1; stage 2 = ×1.5, stage 3 = ×2 (the pet grows with days of any habit: 30 / 100). Whole-number perks (mana, stamina) round down. */
 export const PET_PERK = {
-  pet_fox: { key: 'legendMat', base: 2, name: 'จมูกไว', what: (v) => `ดรอปวัสดุ +${v}%` },
-  pet_owl: { key: 'legendRare', base: 10, name: 'ตาคมยามค่ำ', what: (v) => `โอกาสของหายาก ×${(1 + v / 100).toFixed(2).replace(/0$/, '')} (+${v}% ของโอกาสเดิม)` },
-  pet_drake: { key: 'shadowPower', base: 6, name: 'พ่นไฟช่วย', what: (v) => `พลังทีม +${v}%` },
+  pet_fox: { key: 'legendMat', base: 5, name: 'จมูกไว', what: (v) => `ดรอปวัสดุ +${v}%` },
+  pet_owl: { key: 'legendRare', base: 30, name: 'ตาคมยามค่ำ', what: (v) => `โอกาสของหายาก ×${(1 + v / 100).toFixed(2).replace(/0$/, '')} (+${v}% ของโอกาสเดิม)` },
+  pet_drake: { key: 'shadowPower', base: 8, name: 'พ่นไฟช่วย', what: (v) => `พลังทีม +${v}%` },
   pet_cat: { key: 'shadowGuard', base: 3, name: 'หลบเก่ง', what: (v) => `โอกาสชนะ +${v} แต้ม` },
-  pet_bunny: { key: 'xpPct', base: 3, name: 'กระโดดนำทาง', what: (v) => `EXP จากการล่า +${v}%` },
+  pet_bunny: { key: 'xpPct', base: 5, name: 'กระโดดนำทาง', what: (v) => `EXP จากการล่า +${v}%` },
   pet_turtle: { key: 'shadowMana', base: 2, whole: true, name: 'ใจเย็น', what: (v) => `มานา +${v} ต่อวัน` },
   pet_piggy: { key: 'stamina', base: 1, whole: true, name: 'ออมแรง', what: (v) => `พลังกายรายวัน +${v}` },
   pet_phoenix: { key: 'legendQuake', base: 4, name: 'ปีกเพลิง', what: (v) => `ชนะแล้วโอกาส ${v}% ฟันตัวถัดไปฟรี` },
 }
 export const PET_STAGE_MULT = [1, 1.5, 2]
 /** the perk of a pet at a growth stage: { fx, stamina, value, text } */
-export function petPerkOf(id, stage = 1) {
+/** a pet that was played with until its heart bar is full is cheerful for the rest of the day: perk ×1.25, whole-number perks +1 */
+export const PET_JOY = 1.25
+export function petPerkOf(id, stage = 1, joy = false) {
   const P = PET_PERK[id]
   if (!P) return { fx: {}, stamina: 0, value: 0, text: '' }
-  const raw = P.base * PET_STAGE_MULT[Math.max(1, Math.min(3, stage)) - 1], value = P.whole ? Math.floor(raw) : raw
+  const raw = P.base * PET_STAGE_MULT[Math.max(1, Math.min(3, stage)) - 1], value = P.whole ? Math.floor(raw) + (joy ? 1 : 0) : +(raw * (joy ? PET_JOY : 1)).toFixed(2)
   return { fx: P.key === 'stamina' ? {} : { [P.key]: value }, stamina: P.key === 'stamina' ? value : 0, value, text: `${P.name}: ${P.what(value)}` }
 }
 export const SHOP = [

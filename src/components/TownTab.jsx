@@ -12,6 +12,7 @@ import TownFull from './TownFull'
 import ExchangeCard from './ExchangeCard'
 import { useActiveTheme } from '../lib/theme'
 import { Hammer, Users, Smile, Coins, ArrowUpCircle, Trash2, Sparkles, Repeat, TrendingUp } from './px'
+import CoinBubbles from './CoinBubbles'
 import TownScene from './TownScene'
 import { sceneWorld, sceneExtra, TodayTraces, TownTalk, FiatChip, GoldChip, Wallet } from './TownHome'
 import { Portrait } from './RpgBits'
@@ -186,6 +187,7 @@ export default function TownTab({ rpg, view }) {
         </div>
         <div className="relative">
           <TownScene fill town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
+          <CoinBubbles rpg={rpg} />
           <button onClick={() => setFull(true)} className="absolute right-2 top-2 px-2 py-1 text-xs font-bold bg-slate-900/80 text-white" data-testid="town-full-open">⛶ ดูเต็มจอ</button>
         </div>
         {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}

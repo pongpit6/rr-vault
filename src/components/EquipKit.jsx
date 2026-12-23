@@ -8,7 +8,9 @@ import { Portrait } from './RpgBits'
 import { MUSEUM_LORE, BUYER_LORE, MERCHANT_LORE } from '../lib/eqLore'
 import { RuneBox } from './DrillKit'
 import { stallBonus } from '../lib/legacy'
-import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
+import Forge from './Forge'
+import { smithBonus } from '../lib/camp'
+import { originOf, BUYERS, buyerArt, EQ_BY_ID, EQ_ITEMS, EQ_SLOTS, SLOT_NAME, KIND_NAME, RARITY, WEAPON_OF, canWear, slotsFor, powerOf, POWER_PER_PT, EQ_POWER_CAP, EQ_BAG_MAX, OPT_BY, optText, optMax, rerollCost, upgradeCost, IMMORTAL, immortalP, EQ_LUCK, innateOf, setOf, SETS, shopPrice, valueOf, MUSEUM_PCT, MUSEUM_CAP, EQ_DROP, loreOf, STALL_SLOTS, STALL_FEE, PRICE_MIN, PRICE_MAX, saleHours, verdictOf, MERCHANT_WIN, MERCHANT_RARITY } from '../lib/equip'
 import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
 import { Help, Info } from './IconChips'
@@ -38,6 +40,7 @@ export function EquipPage({ rpg, part = 'all' }) {
   // owner 14 Dec 2026: pieces someone is wearing leave the bag (they show in that member's slots); a toggle brings them back
   const list = eq.bag.filter((x) => showWorn || !wornSet.has(x.u)).filter((x) => (filter === 'all' ? true : filter === 'mine' ? canWear(mem, EQ_BY_ID[x.b].kind) : x.r === +filter)).sort((a, b) => b.r - a.r || powerOf(b) - powerOf(a))
   const memPts = Object.values(worn).reduce((t, u) => t + (bagBy[u] ? powerOf(bagBy[u]) : 0), 0)
+  const set = setOf(Object.values(worn).map((u) => bagBy[u]).filter(Boolean))
   const Slot = ({ slot }) => {
     const it = bagBy[worn[slot]]
     return (
@@ -56,10 +59,11 @@ export function EquipPage({ rpg, part = 'all' }) {
           <div className="flex flex-col items-center gap-1 px-1">
             <Portrait sprite={M?.sprite || 'hero'} size={84} />
             <div className="text-[11px] font-semibold">{M?.name}</div>
-            <div className="text-[10px] text-slate-500 text-center">อาวุธ: {KIND_NAME[WEAPON_OF[mem]]}<br />พลังจากชุด <b className="num">{memPts}</b></div>
+            <div className="text-[10px] text-slate-500 text-center">อาวุธ: {KIND_NAME[WEAPON_OF[mem]]}<br />พลังจากชุด <b className="num">{Math.round(memPts * (1 + set.bonus))}</b></div>
           </div>
           <div className="space-y-1">{EQ_SLOTS.slice(5).map((s) => <Slot key={s} slot={s} />)}</div>
         </div>
+        <div className="eq-set" data-step={set.step} data-testid="eq-set">{set.count > 0 ? <><Emo e={MAP_BY_ID[set.map].emoji} size={22} /><span><b>ชุด{MAP_BY_ID[set.map].name}</b><i>{SETS.map(([k], i) => <u key={k} data-on={set.step > i ? 1 : 0}>{k} ชิ้น +{SETS[i][1] * 100}%</u>)}</i></span><em>{set.count}/10</em></> : <span>ใส่ของจากแมพเดียวกัน 3 ชิ้นขึ้นไป พลังของทั้งชุดเพิ่ม</span>}</div>
         <div className="mt-2 text-[11px] text-slate-600 px-inner p-2" data-testid="eq-total">
           ทั้งปาร์ตี้: พลัง {eq.points} แต้ม → พลังทีม <b>+{Math.min(EQ_POWER_CAP, eq.points * POWER_PER_PT).toFixed(2)}%</b> (เพดาน {EQ_POWER_CAP}%)
           {['eqWin', 'eqMat', 'eqRare', 'eqCrystal', 'eqXp', 'eqProc', 'eqMana'].filter((k) => eq.fx[k]).map((k) => { const o = OPT_BY[k.slice(2).toLowerCase()]; return <span key={k}> · {o.name} +{+eq.fx[k].toFixed(1)}{o.unit}</span> })}
@@ -115,7 +119,7 @@ function BulkBar({ rpg, wornSet }) {
 function ItemSheet({ rpg, it, mem, worn, onClose }) {
   const showToast = useStore((s) => s.showToast)
   const base = EQ_BY_ID[it.b], R = RARITY[it.r], lines = R.lines, opts = it.o || []
-  const rc = rerollCost(it), uc = upgradeCost(it), sh = rpg.eq.shards
+  const rc = rerollCost(it), uc = upgradeCost(it), sh = rpg.eq.shards, [forge, setForge] = useState(null), smith = smithBonus(rpg.farm.life), I = innateOf(it)
   const can = (c) => sh >= c.shards && rpg.fiat >= c.fiat
   const allLocked = opts.length >= lines && opts.every((o) => o.lock)
   const wearers = rpg.party.filter((p) => p.joined && canWear(p.id, base.kind))
@@ -128,6 +132,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap"><RarityTag r={it.r} /><span className="text-[11px] text-slate-500">{KIND_NAME[base.kind]} · {MAP_BY_ID[base.map].name}</span></div>
             <div className="mt-1">พลัง <b className="num">+{powerOf(it)}</b> <span className="text-[11px] text-slate-500">(= พลังทีม +{(powerOf(it) * POWER_PER_PT).toFixed(2)}%)</span></div>
+            {I && <div className="text-[13px] font-semibold text-emerald-700" data-testid="eq-innate">จุดเด่นของ{KIND_NAME[base.kind]}: {optText(I)}</div>}
             <div className="text-[11px] text-slate-500">ราคาประเมิน {valueOf(it).toLocaleString()} FIAT · ขายคืนร้าน {shopPrice(it).toLocaleString()}</div>
           </div>
         </div>
@@ -164,16 +169,21 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
         <RuneBox rpg={rpg} it={it} />
         {uc && (
           <div className="px-inner p-2 text-[12px] space-y-1">
-            <div>ตีขึ้นขั้นเป็น <RarityTag r={it.r + 1} /> · โอกาส <b>{pct(uc.p)}</b> · ไม่สำเร็จ ของยังอยู่</div>
-            <Button variant="ghost" className="w-full !py-1.5" disabled={!can(uc)} onClick={() => { const x = rpg.eqUpgrade(it.u); if (x) showToast(x.ok ? `สำเร็จ! เป็น ${RARITY[x.r].name}` : 'ไม่สำเร็จ ลองใหม่ได้') }} data-testid="eq-upgrade">ตีขึ้นขั้น · เศษ {uc.shards} + {uc.fiat} FIAT</Button>
+            <div>ตีขึ้นขั้นเป็น <RarityTag r={it.r + 1} /> · โอกาส <b>{pct(Math.min(1, uc.p + smith))}</b>{it.luck ? ` (แรงสะสม +${it.luck * 10}%)` : ''} · ไม่สำเร็จ ของยังอยู่และครั้งหน้าโอกาส +10%</div>
+            <Button variant="ghost" className="w-full !py-1.5" disabled={!can(uc)} onClick={() => setForge('up')} data-testid="eq-upgrade">ตีขึ้นขั้น · เศษ {uc.shards} + {uc.fiat} FIAT</Button>
           </div>
         )}
         {it.r === 3 && (
           <div className="px-inner p-2 text-[12px] space-y-1 bg-rose-50">
-            <div>พิธีอมตะ: ลุ้นเป็น <RarityTag r={4} /> (ออฟชั่น 5 บรรทัด พลัง ×{RARITY[4].mult}) · โอกาส <b>{pct(IMMORTAL.p)}</b> · ไม่สำเร็จ ยังเป็น Legend</div>
-            <Button variant="ghost" className="w-full !py-1.5" disabled={!can(IMMORTAL)} onClick={() => { const x = rpg.eqImmortal(it.u); if (x) showToast(x.ok ? 'พิธีอมตะสำเร็จ!' : 'พิธีไม่สำเร็จ') }} data-testid="eq-immortal">ทำพิธี · เศษ {IMMORTAL.shards} + {IMMORTAL.fiat.toLocaleString()} FIAT</Button>
+            <div>พิธีอมตะ: ลุ้นเป็น <RarityTag r={4} /> (ออฟชั่น 5 บรรทัด พลัง ×{RARITY[4].mult}) · โอกาส <b>{pct(immortalP(it))}</b>{it.luck ? ` (แรงสะสม +${it.luck * 5}%)` : ''} · ไม่สำเร็จ ยังเป็น Legend และครั้งหน้าโอกาส +5%</div>
+            <Button variant="ghost" className="w-full !py-1.5" disabled={!can(IMMORTAL)} onClick={() => setForge('imm')} data-testid="eq-immortal">ทำพิธี · เศษ {IMMORTAL.shards} + {IMMORTAL.fiat.toLocaleString()} FIAT</Button>
           </div>
         )}
+        {forge === 'up' && (uc || forge) && <Forge art={<EqIcon b={it.b} r={it.r} size={104} />} title={`ตีขึ้นขั้น ${base.name}`} color={RARITY[Math.min(4, it.r + 1)].color} step={EQ_LUCK.up * 100} luck={it.luck || 0} p={(uc?.p || 0) + smith}
+          goal={uc ? <>เป้าหมาย <RarityTag r={it.r + 1} /> พลัง {powerOf(it)} → <b>{powerOf({ ...it, r: it.r + 1 })}</b></> : ''} cost={uc ? `เศษ ${uc.shards} + ${uc.fiat} FIAT` : ''} can={!!uc && can(uc)} onClose={() => setForge(null)}
+          onTry={(pts) => { const x = rpg.eqUpgrade(it.u, pts); return x && { ok: x.ok, more: x.ok && x.r < 3, text: x.ok ? `${base.name} เป็น ${RARITY[x.r].name} แล้ว` : 'ของยังอยู่ครบ' } }} />}
+        {forge === 'imm' && <Forge art={<EqIcon b={it.b} r={it.r} size={104} />} title="พิธีอมตะ" color={RARITY[4].color} step={EQ_LUCK.imm * 100} luck={it.luck || 0} p={immortalP(it)} goal={<>เป้าหมาย <RarityTag r={4} /> พลัง {powerOf(it)} → <b>{powerOf({ ...it, r: 4 })}</b></>}
+          cost={`เศษ ${IMMORTAL.shards} + ${IMMORTAL.fiat.toLocaleString()} FIAT`} can={can(IMMORTAL) && it.r === 3} onClose={() => setForge(null)} onTry={(pts) => { const x = rpg.eqImmortal(it.u, pts); return x && { ok: x.ok, text: x.ok ? `${base.name} กลายเป็นของอมตะแล้ว` : 'ยังเป็น Legend อยู่' } }} />}
         {it.r === 4 && (
           <Button variant="ghost" className="w-full" disabled={!!rpg.eq.museum[it.b]} onClick={() => { if (rpg.eqMuseum(it.u)) { showToast('นำเข้าพิพิธภัณฑ์แล้ว'); onClose() } }} data-testid="eq-museum">
             {rpg.eq.museum[it.b] ? 'มีชิ้นนี้ในพิพิธภัณฑ์แล้ว' : `ตั้งในพิพิธภัณฑ์ (พลังทีม +${MUSEUM_PCT}% ถาวร · ออกจากกระเป๋า)`}
@@ -201,7 +211,7 @@ function PickSheet({ rpg, slot, mem, wornSet, onPick, onClose }) {
     <Sheet open onClose={onClose} title={`เลือก${SLOT_NAME[slot]}`}>
       {list.length ? <div className="space-y-1" data-testid="eq-pick">{list.map((x) => (
         <button key={x.u} onClick={() => onPick(x.u)} className="w-full flex items-center gap-2 px-2 py-1.5 border border-slate-200 hover:bg-slate-50 text-left text-sm">
-          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)} · ออฟชั่น {(x.o || []).length}{wornSet.has(x.u) ? ` · ${wearer(x.u)}ใส่อยู่` : ''}</span></span><RarityTag r={x.r} />
+          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)}{innateOf(x) ? ` · ${optText(innateOf(x))}` : ''} · ออฟชั่น {(x.o || []).length}{wornSet.has(x.u) ? ` · ${wearer(x.u)}ใส่อยู่` : ''}</span></span><RarityTag r={x.r} />
         </button>))}</div> : <div className="text-sm text-slate-500">ยังไม่มีอุปกรณ์สำหรับช่องนี้ · ล่ามอนสเตอร์เพื่อหาของ</div>}
     </Sheet>
   )

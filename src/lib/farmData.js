@@ -125,8 +125,8 @@ export const MATS = {
   stone: { name: 'หิน', price: 2 },
   iron: { name: 'แร่เหล็ก', price: 3 },
   crystal: { name: 'ผลึกใส', price: 4 },
-  hide: { name: 'หนังสัตว์', price: 2 },
-  feather: { name: 'ขนนก', price: 2 },
+  hide: { name: 'หนังสัตว์', price: 3 },
+  feather: { name: 'ขนนก', price: 3 },
   cloth: { name: 'ผ้า', price: 3 },
   dye: { name: 'สีย้อม', price: 3 },
   ink: { name: 'หมึกเวท', price: 4 },
@@ -136,8 +136,9 @@ export const MATS = {
   star: { name: 'ดาวแห่งวินัย', price: 30, rare: true },
 }
 
-/** trophy sell price (FIAT): grows with the map; elites ×2, bosses ×5 */
-export const trophyPrice = (mon) => { const t = MAP_BY_ID[mon.map].tier; const base = 1.5 + t * 0.55; return Math.round(base * (mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1)) }
+/** trophy sell price (FIAT) by map: from the mine on every map pays one more than the last (balance 23 Dec 2026; the swamp and the snow used to pay no more than the map before); elites ×2, bosses ×4 */
+export const TROPHY_BASE = [0, 2, 3, 3, 4, 5, 6, 7, 8, 9]
+export const trophyPrice = (mon) => { const base = TROPHY_BASE[MAP_BY_ID[mon.map].tier]; return Math.round(base * (mon.kind === 'boss' ? 4 : mon.kind === 'elite' ? 2 : 1)) }
 /** monster power (party needs about this much to win reliably) */
 /** power rework switch (power.js): v2 = level curve + soft cap on power % + monsters × (1 + MON_TIER_K × (tier − 1)) + combat-stat matchup */
 export const BALANCE = { v2: true }

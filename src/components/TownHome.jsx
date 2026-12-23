@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Emo, EmoText, PxIcon, MessageCircle } from './px'
 import { Portrait } from './RpgBits'
+import CoinBubbles from './CoinBubbles'
 import TownScene from './TownScene'
 import { traceList } from './TownTraces'
 import { useStore } from '../store'
@@ -93,7 +94,8 @@ export function TownHomeCard({ rpg, onOpen }) {
         </button>
         <Wallet rpg={rpg} />
       </div>
-      <div onClick={onOpen} className="cursor-pointer">
+      <div onClick={onOpen} className="cursor-pointer relative">
+        <CoinBubbles rpg={rpg} />
         <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} fill world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
       </div>
       <TodayTraces rpg={rpg} compact className="px-3 py-1.5 border-t-2 border-slate-800" />

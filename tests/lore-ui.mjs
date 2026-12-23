@@ -106,7 +106,11 @@ for (const width of sizes) {
   check(await page.getByTestId('enh-go').evaluate(el => el.classList.contains('ready')), 'enhance button green when affordable')
   await fits(); await quiet()
   await page.getByTestId('enh-go').click()
-  check(await page.evaluate(() => window.__mutations) === 1, 'enhancement still works')
+  check(await page.getByTestId('forge').isVisible() && !(await page.evaluate(() => window.__mutations)), 'the forge opens and nothing is spent before the hammer falls')
+  await page.getByTestId('forge-skip').click()
+  await page.waitForFunction(() => window.__mutations > 0, null, { timeout: 5000 })
+  check(await page.evaluate(() => window.__mutations) === 1, 'enhancement still works, once')
+  if (await page.getByTestId('forge').count()) await page.getByTestId('forge-close').click()
   await close()
 
   await load('shop')

@@ -29,6 +29,9 @@ import { useRpg, REALMS, SPECIALS } from '../lib/rpg'
 /** special skills unlocked by real-life milestones */
 const LIFE_SPECIALS = (rpg) => rpg.achievements.filter((a) => a.life && a.special && (a.unlockedAt || a.ready)).map((a) => SPECIALS[a.special])
 import { PetTrainBox } from '../components/DrillKit'
+import PetYard from '../components/PetYard'
+import Forge from '../components/Forge'
+import { smithBonus } from '../lib/camp'
 import { ActivitiesHub } from '../components/ActivitiesUI'
 import { powerOf as powerOfEq, POWER_PER_PT } from '../lib/equip'
 import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
@@ -49,7 +52,7 @@ import { SkillTree, ShadowCard, ParallelCard, HuntBattleCard, useWide, GlobalIte
 import CardAlbum from '../components/CardAlbum'
 import EconHistory from '../components/EconHistory'
 import { AcademyCard } from '../components/ProgressionKit'
-import { enhStep, ENH_FX } from '../lib/farm'
+import { enhStep, enhLuck, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/guideStore'
 import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum, Market } from '../components/EquipKit'
@@ -384,6 +387,7 @@ function PetCard({ rpg }) {
           <div className="text-[11px] text-slate-500">โตตามความสม่ำเสมอ: ทำนิสัยมาแล้ว {rpg.growth.pet.days} วัน{rpg.growth.pet.nextAt ? ` · โตขั้นถัดไปที่ ${rpg.growth.pet.nextAt} วัน` : ' · โตเต็มวัยแล้ว'}</div>
         </div>
       </div>
+      <PetYard rpg={rpg} />
       <div className="flex gap-1.5 mt-2" role="tablist" aria-label="ร่างของสัตว์เลี้ยง">{[1, 2, 3].map((n) => (
         <button key={n} type="button" role="tab" aria-selected={v === n} onClick={() => setV(n)} data-testid={`pet-stage-${n}`}
           className={`px-inner p-1 flex-1 flex items-center gap-1 justify-center text-[10px] ${v === n ? 'ring-2 ring-amber-400 bg-amber-50 font-bold' : ''}`}>
@@ -487,7 +491,7 @@ function GearList({ rpg }) {
   const [sel, setSel] = useState(null)
   const bag = rpg.farm.bag || {}, enh = rpg.farm.enh || {}
   const g = sel && rpg.gear.find((x) => x.slot === sel)
-  const n = g ? enh[g.slot] || 0 : 0, st = g && enhStep(n)
+  const n = g ? enh[g.slot] || 0 : 0, luck = g ? enhLuck(rpg.farm, g.slot) : 0, st = g && enhStep(n, luck), smith = smithBonus(rpg.farm.life), [forge, setForge] = useState(false)
   return (
     <Section icon={Gem} title="LIFE GEAR · ตราชีวิตและตีบวก" right={<ItemLink k="mcrystal" className="text-[11px]">คริสตัลเวท <b>{bag.mcrystal || 0}</b></ItemLink>}>
       <Help className="mb-2">ขั้นมาจากชีวิตจริง: อาวุธ = จ่ายหนี้ · เสื้อคลุม = เงินสำรอง · รองเท้า = ออกกำลังกาย · กระเป๋า = ความรู้ · แหวน = เงินที่ส่งเข้าลงทุน · +ตีบวก มาจากการล่า · แตะเพื่อดูรายละเอียดและตีบวก</Help>
@@ -513,10 +517,12 @@ function GearList({ rpg }) {
             {g.nextName ? <><Bar pct={g.pct} color={GEAR_TIERS[g.tier + 1].color} /><div className="text-slate-600">ขั้นถัดไป “{g.nextName}”: {g.toNext}</div></> : <div className="text-amber-700">ขั้นสูงสุดแล้ว!</div>}
             <div className="px-inner p-2 space-y-1">
               <b>ตีบวก +{n}</b> · {ENH_FX[g.slot]} +{n}%
-              <div className="text-slate-600">{st ? `ต่อไป +${n + 1}: โอกาส ${Math.round(st.p * 100)}% · คริสตัล ${st.c} · ${st.fiat} FIAT${st.down ? ' · พลาดลด 1 ขั้น' : ''}` : 'ตีบวกสูงสุดแล้ว'}</div>
+              <div className="text-slate-600">{st ? `ต่อไป +${n + 1}: โอกาส ${Math.round(Math.min(1, st.p + smith) * 100)}%${luck ? ` (แรงสะสม +${luck * 5}%)` : ''} · คริสตัล ${st.c} · ${st.fiat} FIAT${st.down ? ' · พลาดลด 1 ขั้น' : ''}` : 'ตีบวกสูงสุดแล้ว'}</div>
               <Chips size={11} items={[{ e: '🛡', v: 'ไม่แตก', tip: 'ตีบวกพลาดไม่มีแตก', tone: 'gain' }, { e: '⚠', v: '+5↓1', tip: 'ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น', tone: 'warn' }]} />
-              {st && <button className={`px-btn w-full justify-center ${(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat ? 'ready' : ''}`} disabled={(bag.mcrystal || 0) < st.c || rpg.fiat < st.fiat} onClick={() => { const r = rpg.enhance(g.slot); if (r) showToast(r.ok ? `สำเร็จ! ${g.name} +${r.to}` : `ไม่สำเร็จ${r.to < r.from ? ` ลดเหลือ +${r.to}` : ''}`) }} data-testid="enh-go">{(bag.mcrystal || 0) < st.c ? `คริสตัลไม่พอ (มี ${bag.mcrystal || 0}/${st.c})` : rpg.fiat < st.fiat ? `FIAT ไม่พอ (ขาด ${st.fiat - rpg.fiat})` : `ตีบวกเป็น +${n + 1} ✓`}</button>}
+              {st && <button className={`px-btn w-full justify-center ${(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat ? 'ready' : ''}`} disabled={(bag.mcrystal || 0) < st.c || rpg.fiat < st.fiat} onClick={() => setForge(true)} data-testid="enh-go">{(bag.mcrystal || 0) < st.c ? `คริสตัลไม่พอ (มี ${bag.mcrystal || 0}/${st.c})` : rpg.fiat < st.fiat ? `FIAT ไม่พอ (ขาด ${st.fiat - rpg.fiat})` : `ตีบวกเป็น +${n + 1} ✓`}</button>}
             </div>
+            {forge && st && <Forge key={g.slot} art={<GearIcon slot={g.slot} tier={g.tier} size={96} />} title={`ตีบวก ${g.name}`} goal={<>+{n} → <b>+{n + 1}</b> · {ENH_FX[g.slot]} +{n + 1}%</>} p={st.p + smith} luck={luck} cost={`คริสตัล ${st.c} + ${st.fiat} FIAT`} can={(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat} onClose={() => setForge(false)}
+              onTry={(pts) => { const r = rpg.enhance(g.slot, pts); return r && { ok: r.ok, more: r.to < 10, text: r.ok ? `${g.name} เป็น +${r.to} แล้ว` : r.to < r.from ? `ลดเหลือ +${r.to}` : 'ของยังอยู่ครบ' } }} />}
             <GearTiers g={g} />
           </div>
         </Sheet>

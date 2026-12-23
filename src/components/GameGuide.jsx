@@ -7,11 +7,11 @@ import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { useGuide } from './guideStore'
 import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
-import { ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
+import { LUCK_PP, ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
 import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV, GEM_TO_FIAT } from '../lib/town'
 import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT, LEGEND_STAMINA } from '../lib/prosperity'
 import { LIFE_BUFF, AREAS, PART_NAME } from '../lib/growth'
-import { PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS, SHOP } from '../lib/party'
+import { PET_JOY, PET_PERK, PET_STAGE_MULT, MEMBERS, GEAR_TIERS, SHOP } from '../lib/party'
 import { ABILITY, CARD_MAX, CARD_DROP, GLOW_CARD, SELL_RATE } from '../lib/cards'
 import { MASTERY, MASTERY_FX, MASTERY_NAME, WQ_SLOTS, WQ_SLOT_NAME, WQ_ITEMS, WQ_FIAT, WHEEL, wheelOdds, AUTO_WIN, REWARD_NAME, rewardText } from '../lib/npcQuest'
 import { LEGENDS, LEGEND_TIERS, AWAKE_NEED } from '../lib/legend'
@@ -21,7 +21,8 @@ import { NIGHT } from '../lib/timeOfDay'
 import * as EQM from '../lib/equip'
 import { ROUTINES, perkAt, LS_MAX, LS_XP, LS_TOTAL, CAMP_SUP_DAYS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX } from '../lib/camp'
 import { MATS as MATS_, MON_TIER_K } from '../lib/farmData'
-import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP } from '../lib/equip'
+import { BLOWS } from '../lib/forge'
+import { EQ_ITEMS, EQ_DROP, RARITY as EQ_RARITY, UPGRADE as EQ_UP, IMMORTAL as EQ_IMM, EQ_OPTS as EQ_OPTIONS, SHOP_RATE as EQ_SHOP, MUSEUM_PCT as EQ_MUS, MUSEUM_CAP as EQ_MUS_CAP, POWER_PER_PT as EQ_PPT, EQ_POWER_CAP as EQ_CAP, KIND_WEIGHT, KIND_NAME, INNATE, SETS, EQ_LUCK } from '../lib/equip'
 import { X, Search } from 'lucide-react'
 import { DUEL_MANA, DUEL_ROUNDS, DUEL_WIN_AT, DUEL_DECK, DUEL_HAND, DUEL_CHAIN, DUEL_QUESTS, DUEL_GEAR, DUEL_MIN_UNITS, COIN_WIN, COIN_LOSS, COIN_FIRST_WIN, FULL_MATCHES, MAX_MATCHES, PACK_PRICE, PRESET_PRICE, KEEP } from '../lib/duel/rules'
 import { DUELISTS } from '../lib/duel/npcs'
@@ -141,15 +142,19 @@ export const GUIDE = [
     { id: 'pets', h: 'สัตว์เลี้ยง', kw: 'pet', body: () => <>
       <P>ความสามารถจะมีผลเฉพาะสัตว์เลี้ยงที่พาออกเดินทางด้วย ขั้น 2 (นิสัย 30 วัน) ×{PET_STAGE_MULT[1]} · ขั้น 3 (100 วัน) ×{PET_STAGE_MULT[2]}</P>
       <Tbl head={['สัตว์เลี้ยง', 'ราคา', 'ขั้น 1']} rows={Object.entries(PET_PERK).map(([id, p]) => { const it = SHOP.find((x) => x.id === id); return [`${it?.name || 'จิ้งจอกมิ้นต์'} · ${p.name}`, it ? `${(it.price * GEM_TO_FIAT).toLocaleString()} FIAT` : 'ฟรี', p.what(p.base)] })} />
+      <P>ลานเล่น (ปาร์ตี้ → สัตว์เลี้ยง): ลูบ โยนบอล หรือให้ผลไม้ป่าจนหลอดหัวใจเต็ม ตัวที่พาไปจะอารมณ์ดีถึงเที่ยงคืน ความสามารถ ×{PET_JOY} (แบบนับเป็นจำนวน +1)</P>
       <P>ตัวที่ราคาสูงกว่าช่วยได้มากกว่า ราคาจริงในร้านขยับตามเงินเฟ้อของเมืองและส่วนลด</P>
     </> },
   ] },
   { id: 'gear', title: 'อุปกรณ์และของช่วย', icon: 'Shield', sections: [
     { id: 'tiers', h: 'ตราชีวิต (อุปกรณ์จากชีวิตจริง)', kw: 'gear เกราะ แหวน ตราชีวิต', body: () => <P>อุปกรณ์มี {GEAR_TIERS.length} ระดับ ({GEAR_TIERS.map((g) => g.name).join(' → ')}) โดยจะเติบโตตามความก้าวหน้าในชีวิตจริงของแต่ละด้าน ดูได้จากการ์ดสมาชิก ไม่สามารถซื้อด้วยเงินในเกม</P> },
     { id: 'equip', h: 'ชุดอุปกรณ์ (ของดรอป)', kw: 'equipment ดาบ ธนู หมวก rarity legend immortal ออฟชั่น เศษอุปกรณ์ ย่อย', body: ({ rpg }) => <>
-      <P>มอนสเตอร์ในแต่ละแผนที่จะดรอปอุปกรณ์ตามเอกลักษณ์ของดินแดน ({EQ_ITEMS.length} ชิ้น) สมาชิกแต่ละคนใส่ได้ 10 ช่อง โดยใช้อาวุธตามอาชีพ · โอกาสดรอปจากมอนสเตอร์ธรรมดา {pct(EQ_DROP.normal, 0)} หัวหน้า {pct(EQ_DROP.elite, 0)} บอส {pct(EQ_DROP.boss, 0)} · อุปกรณ์ที่เพิ่งดรอปจะเพิ่มเฉพาะพลัง โดยคำนวณจาก ระดับแมพ × ตัวคูณความแรร์ (1 แต้ม = พลังทีม +{EQ_PPT}% รวมไม่เกิน {EQ_CAP}%)</P>
+      <P>มอนสเตอร์ในแต่ละแผนที่จะดรอปอุปกรณ์ตามเอกลักษณ์ของดินแดน ({EQ_ITEMS.length} ชิ้น) สมาชิกแต่ละคนใส่ได้ 10 ช่อง โดยใช้อาวุธตามอาชีพ · โอกาสดรอปจากมอนสเตอร์ธรรมดา {pct(EQ_DROP.normal, 0)} หัวหน้า {pct(EQ_DROP.elite, 0)} บอส {pct(EQ_DROP.boss, 0)} · อุปกรณ์ที่เพิ่งดรอปจะเพิ่มเฉพาะพลัง โดยคำนวณจาก ระดับแมพ × ตัวคูณความแรร์ (อาวุธนับ ×{KIND_WEIGHT.sword} เสื้อ ×{KIND_WEIGHT.body} · 1 แต้ม = พลังทีม +{EQ_PPT}% รวมไม่เกิน {EQ_CAP}%)</P>
       <Tbl head={['ความแรร์', 'โอกาสดรอป', 'ตัวคูณพลัง', 'ออฟชั่นสูงสุด', 'ย่อยได้เศษ']} rows={EQ_RARITY.map((R) => [R.name, R.drop ? `${R.drop}%` : 'พิธีอมตะเท่านั้น', `×${R.mult}`, `${R.lines} บรรทัด`, R.salvage])} />
       <P>ใช้เศษอุปกรณ์และ FIAT เพื่อสุ่มออฟชั่น และล็อกบรรทัดที่ต้องการเก็บไว้ได้ (บรรทัดละ +2 เศษ) · ตีขึ้นขั้น {EQ_UP.map((u, i) => `${EQ_RARITY[i].name}→${EQ_RARITY[i + 1].name} ${u.shards} เศษ ${pct(u.p, 0)}`).join(' · ')} · พิธีอมตะ {EQ_IMM.shards} เศษ + {n(EQ_IMM.fiat)} FIAT โอกาส {pct(EQ_IMM.p, 0)}</P>
+      <P>แรงสะสม: พลาดแต่ละครั้ง ชิ้นนั้นได้โอกาสเพิ่ม +{EQ_LUCK.up * 100}% (พิธีอมตะ +{EQ_LUCK.imm * 100}%) จนกว่าจะสำเร็จ · ลงค้อนตรงจังหวะ 3 ครั้งเพิ่มได้อีกถึง {BLOWS * 2}%</P>
+      <Tbl head={['ชนิด', 'จุดเด่นในตัว (อมตะ แมพ 8)']} rows={Object.entries(INNATE).map(([k, [o, v]]) => [KIND_NAME[k], `${EQ_OPTIONS.find((x) => x.k === o).name} +${v}${EQ_OPTIONS.find((x) => x.k === o).unit}`])} />
+      <P>ชุดประจำแมพ: สมาชิกคนเดียวใส่ของแมพเดียวกัน {SETS.map(([k, b]) => `${k} ชิ้น พลังทั้งชุด +${b * 100}%`).join(' · ')}</P>
       <Tbl head={['ออฟชั่น', 'ต่อบรรทัด (แมพ 8)', 'เพดานรวม']} rows={EQ_OPTIONS.map((o) => [o.name, `${o.max}${o.unit}`, `${o.cap}${o.unit}`])} />
       <P>ร้านรับซื้อคืนทันทีที่ {Math.round(EQ_SHOP * 100)}% ของราคาประเมิน ตั้งให้เก็บ ขาย หรือย่อยอัตโนมัติแยกตามระดับความหายากได้ อุปกรณ์ Immortal ที่จัดแสดงในพิพิธภัณฑ์เพิ่มพลังทีมชิ้นละ {EQ_MUS}% (สูงสุด {EQ_MUS_CAP}%) พิพิธภัณฑ์ไม่จ่าย GOLD หรือเศษทอง เปิดดูของแต่ละชิ้นได้ที่ สมุดภาพ → ไอเทม → อุปกรณ์ หรือหน้ามอนสเตอร์</P>
       {rpg?.eq && <Me>อุปกรณ์ {rpg.eq.bag.length} ชิ้น · พลังจากชุด {rpg.eq.points} แต้ม · เศษอุปกรณ์ {rpg.eq.shards}</Me>}
@@ -160,7 +165,7 @@ export const GUIDE = [
       <P>พ่อค้าอุปกรณ์จะมาเยี่ยมเมืองทุกวันอาทิตย์ พร้อมสินค้า {EQM.merchantStock('2026-12-06', [{ id: 'meadow' }]).length > 0 ? '2–5' : ''} ชิ้น จากแมพที่ทีมชนะได้ {Math.round(EQM.MERCHANT_WIN * 100)}% ขึ้นไป · ความแรร์ {EQM.MERCHANT_RARITY.map((x, i) => `${EQ_RARITY[i].name} ${x}%`).join(' · ')} (สูงสุด Epic) · ราคา 130–180% ของราคาประเมิน · อุปกรณ์จากพ่อค้ายังไม่มีออฟชั่น</P>
     </> },
     { id: 'enh', h: 'ตีบวก', kw: 'enhance คริสตัลเวท ผลึกเวท', body: () => <>
-      <P>ใช้ผลึกเวทกับ FIAT ตีบวกได้โดยอุปกรณ์ไม่พัง ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น · ผลของแต่ละช่อง: {Object.values(ENH_FX).join(' · ')}</P>
+      <P>ใช้ผลึกเวทกับ FIAT ตีบวกได้โดยอุปกรณ์ไม่พัง ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น · แรงสะสม: พลาดที่ขั้นไหน ขั้นนั้นได้โอกาสเพิ่มครั้งละ +{LUCK_PP * 100}% จนกว่าจะผ่าน · ผลของแต่ละช่อง: {Object.values(ENH_FX).join(' · ')}</P>
       <Tbl head={['ขั้น', 'โอกาสสำเร็จ', 'ผลึก', 'FIAT']} rows={ENH.slice(1).map((e, i) => [`+${i} → +${i + 1}`, pct(e.p, 0), e.c, e.fiat])} />
     </> },
     { id: 'relic', h: 'เครื่องราง และทหารเงา', kw: 'relic shadow', body: ({ rpg }) => <Ul items={[`เครื่องราง: ชาวเมืองทำจากวัสดุ ใส่ได้ 3 ช่อง (+1 ที่เลเวล 20 และ 40)${rpg ? ` · ตอนนี้ ${relicSlots(rpg.level)} ช่อง` : ''}`, `ทหารเงา: ซื้อด้วย GOLD + FIAT ช่องปลดที่เลเวล ${SHADOW_SLOT_LV.join(' / ')}`]} /> },

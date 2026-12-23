@@ -20,7 +20,7 @@ export const basePower = (L) => (BALANCE.v2 ? 10 + 4 * L + 0.17 * Math.min(Math.
 /** soft cap on the summed power %: full up to SOFT_FULL, then SOFT_REST of the rest */
 export const SOFT_FULL = 60, SOFT_REST = 0.5 // owner 8 Dec 2026: 0.35 → 0.5 so end-game upgrades still count
 /** shadow power (shadows, drake pet, specials) is added after the soft cap, up to this much */
-export const SHADOW_CAP = 35
+export const SHADOW_CAP = 45 // 23 Dec 2026: 35 → 45, a third power shadow was worth nothing
 export const softCap = (B) => (BALANCE.v2 ? Math.min(SOFT_FULL, B) + SOFT_REST * Math.max(0, B - SOFT_FULL) : B)
 /** win points soft cap (owner chose option C, 8 Dec 2026): the first 20 count in full, every point above counts half.
  *  Stops a fully collected party from trivialising the end game while collecting still clearly pays. */
