@@ -2,8 +2,8 @@
  * What each monster really drops (owner 22 Dec 2026: "ไอเทมที่ดรอปจากมอนสเตอร์บางชิ้น ชื่อกับของที่ดรอปมา มันไม่สัมพันธ์กัน").
  *
  * 1. Pictures. The names were right, the trophy pictures sat in the wrong slots of the icon atlas from the day they were
- *    added. TROPHY_ART says which atlas slot really holds a monster's trophy. A monster in NO_ART has no picture of its
- *    own yet: it shows its portrait until the PixelLab art arrives (then delete it from NO_ART and point TROPHY_ART at it).
+ *    added. TROPHY_ART says which atlas slot really holds a monster's trophy. DROP_ART lists the ones drawn on
+ *    23 Dec 2026 (atlas `drop_<id>`). A monster in neither list shows its portrait.
  * 2. Materials. A monster now drops the materials that fit it, not any material of its map. matWeights() spreads the odds
  *    so that over the 13 everyday monsters of a map every material comes out exactly as often as before.
  */
@@ -17,8 +17,9 @@ export const TROPHY_ART = {
   lava_slime: 'book_mimic', magma_golem: 'shadow_cat', hellhound: 'red_dragon', ember: 'vampire_bat', fire_crab: 'chest_mimic', rock_turtle: 'wraith', ghost: 'banshee',
   gargoyle: 'fire_crab', book_mimic: 'frost_bird', death_knight: 'kobold',
 }
+const DROP_ART = new Set('deer mushroom_p monkey skeleton gem_crab worm ooze drill bat_g slime_r dwarf spider_c iron_golem crystal_wyrm leech hag toad_king turtle_s bog_lord scorpion cactus sandworm djinn jackal camel cobra sand_golem sphinx penguin snowman ice_imp mammoth seal owl_s fox_s walrus ice_dragon salamander imp phoenix_s efreet red_dragon vampire_bat armor shadow_cat chest_mimic wraith banshee lich shadow_lord core_knight core_warden aran bee spider owlbear'.split(' '))
 /** atlas key of a monster's trophy, or null when it has no picture yet (ItemIcon then shows the monster itself) */
-export const trophyArt = (id) => (TROPHY_ART[id] ? `tro_${TROPHY_ART[id]}` : null)
+export const trophyArt = (id) => (DROP_ART.has(id) ? `drop_${id}` : TROPHY_ART[id] ? `tro_${TROPHY_ART[id]}` : null)
 
 /** which of its map's materials suit each everyday monster (elites, bosses and anything not listed drop every material of the map) */
 const FIT = {

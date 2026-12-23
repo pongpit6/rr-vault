@@ -9,6 +9,7 @@ const s = await createServer({ server: { middlewareMode: true }, appType: 'custo
 try {
   const AQ = await s.ssrLoadModule('/src/lib/aqua.js'), HF = await s.ssrLoadModule('/src/lib/herbFish.js'), L = await s.ssrLoadModule('/src/lib/aquaLook.js')
   ok(HF.FISHES.every((f) => L.FISH_LOOK[f.id]) && HF.HERBS.every((h) => L.HERB_LOOK[h.id] && AQ.FLOWER_C[L.HERB_LOOK[h.id].c]), 'every fish and herb has a look')
+  { const { existsSync } = await import('node:fs'), at = (n) => existsSync(`public/sprites/${n}.png`); ok(HF.FISHES.every((f) => at(`fish_${f.id}`)) && HF.HERBS.every((h) => at(`herb_${h.id}`)) && AQ.FLOWERS.every((k) => at(`flower_${k.split('|').join('_')}`)), 'every fish, herb and crossed flower has its picture') }
   // breeding
   ok(Object.keys(HF.BREED).every((k) => HF.FISH_SP[k]) && AQ.BREED_LIST.length >= 20 && HF.ZONES.every((z) => z.fish.some((sp) => HF.BREED[sp])), 'every water has fish that can be bred')
   ok(HF.BREED.f_trichopodus_trichopterus.hatch === 4 && HF.BREED.f_betta_splendens.hatch === 7, 'pens already running keep their days')
@@ -22,7 +23,7 @@ try {
   const fish = { a: { sp: 'f_channa_striata' }, b: { sp: 'f_danio_rerio' }, c: { sp: 'f_carassius_auratus' } }, T = AQ.tanksOf({ fish, tank: ['a', 'b', 'gone'] })
   ok(T.z0.fish[0] === 'a' && T.z1.fish[0] === 'b' && !T.z4.fish.length && AQ.inTank({ fish, tank: ['a', 'b'] }).size === 2, 'the old show tank opens in the right waters, missing fish are skipped')
   ok(AQ.tanksOf({ fish, aq: { z0: { fish: ['a'], lv: 9, decor: [{ k: 'nope', x: 1 }] } } }).z0.cap === 8 && !AQ.tanksOf({ fish, aq: { z0: { decor: [{ k: 'nope' }] } } }).z0.decor.length, 'bad saves are cleaned')
-  ok(AQ.decorOpen({}).length === 2 && AQ.decorOpen({ feeds: 7 }).includes('shroom'), 'decorations open by collecting')
+  ok(AQ.decorOpen({}).length === 5 && AQ.decorOpen({ giants: { z0: 1, z1: 1, z2: 1 } }).includes('ship') && AQ.decorOpen({ feeds: 7 }).includes('shroom'), 'decorations open by collecting')
   // giants, flowers
   ok(!AQ.giantOpen({ dex: {} }, 'z0') && AQ.giantOpen({ dex: Object.fromEntries(HF.ZONE.z0.fish.slice(0, 5).map((x) => [x, {}])) }, 'z0') && AQ.giantKg('z0', 1) === AQ.GIANTS.z0.kg[1] && AQ.giantKg('z0', 0.6) === AQ.GIANTS.z0.kg[0], 'a giant needs 5 kinds; size follows the fight')
   ok(AQ.mixOf('red', 'white') === 'pink' && AQ.mixOf('white', 'red') === 'pink' && AQ.mixOf('blue', 'red') === 'purple' && AQ.mixOf('yellow', 'red') === 'orange', 'colours mix both ways round')

@@ -33,7 +33,7 @@ export function Actor({ who, size = 48, act = 'idle', face = 'right', dim = fals
     width: W, height: size, ...PX, backgroundImage: `url(${src})`, backgroundRepeat: 'no-repeat',
     backgroundSize: anim ? `${w * frames * k}px ${size}px` : 'contain', backgroundPosition: anim ? '0 0' : 'center bottom',
     transform: face === 'flip' ? 'scaleX(-1)' : undefined, filter: dim ? 'grayscale(1) brightness(.6) opacity(.5)' : undefined,
-    ...(anim ? { '--sx': `-${w * frames * k}px`, animation: `sheetRun ${speed}s steps(${frames}) infinite` } : {}),
+    ...(anim ? { '--sx': `-${w * frames * k}px`, animation: `sheetRun ${/^(npc_|buyer_)/.test(who) && act === 'idle' ? 2.4 : speed}s steps(${frames}) infinite` } : {}),
     ...(live ? { '--bd': `${(who.length % 7) * -0.31}s` } : {}), ...style,
   }
   if (!sh && !live) return <div className={`shrink-0 ${className}`} data-actor={who} data-sprite {...rest} style={sprite} />

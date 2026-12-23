@@ -399,7 +399,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       }
       if (c && c.win && !c.train && k > 0.75 && !c.shattered && JM.full && im) { c.shattered = true; s.fx.push(...pixelsOf(im, h, x, y, mirrorMon(mon.id, !!gl))) }
       if (im) {
-        const hurtM = mode && frame(`mon_${mon.id}_hurt`, Math.floor(((k - 0.5) / 0.2) * 3.99))
+        const lk = !c || gl ? null : !c.win && k > 0.5 && k < 0.85 && !(k < 0.6 && mode) ? (k - 0.5) / 0.35 : hold && c.lunge && now - c.lunge < 560 ? (now - c.lunge) / 560 : null
+        const hk = !c || gl ? null : hold && c.flinch && now - c.flinch < 260 ? (now - c.flinch) / 260 : mode ? Math.min(0.99, Math.max(0, (k - 0.5) / 0.2)) : null
+        const hurtM = lk != null ? frame(`mon_${mon.id}_atk`, Math.floor(lk * 6.99)) : hk != null ? frame(`mon_${mon.id}_hurt`, Math.floor(hk * 3.99)) : null
         const pic = hurtM || (mode && Math.floor(now / 60) % 2 ? flashOf(im, `${mon.id}${gl ? '_g' : ''}:${g8}`) : im)
         g.globalAlpha = alpha
         if (mirrorMon(mon.id, !!gl)) { g.save(); g.translate(x + h, y); g.scale(-1, 1); g.drawImage(pic, 0, 0, h, h); g.restore() } // face the party

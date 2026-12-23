@@ -232,19 +232,19 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
   const G = [
     { id: 'siege', name: 'ล้อมเมือง', when: '3 วัน · วันละ 1 คลื่น', bg: `land${landLv}_day`, sky: `land${landLv}_day_sky`, scene: 'stage_siege', actors: [['hero', 30], ['mon:wolf', 30, 'left']], cast: [['hero', 30], ['mon:wolf', 26, 'left'], ['mon:goblin', 28, 'left']], status: vs('siege'), C: SiegeBoard, board: true },
     { id: 'boss', name: 'บอสประจำเดือน', when: 'ตีวันละครั้งทั้งเดือน', bg: 'bt_2', actors: [['mage', 28], [`mon:${f.camps?.boss?.boss || 'king_slime'}`, 40, 'left']], status: vs('boss'), C: BossBoard, board: true },
-    { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'map_forest', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: vs('trail'), C: TrailBoard, board: true },
+    { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'st_map', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: vs('trail'), C: TrailBoard, board: true },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
-    { id: 'ring', name: 'สังเวียนมอน', when: 'เลี้ยงมอน จัดทีม พาไปสู้ · เล่นไม่จำกัด', bg: 'bt_4', actors: [['mon:slime_g', 30], ['mon:rabbit', 30], ['mon:king_slime', 34, 'left']], status: (() => { const t = f.ring?.team; return t?.length ? `ทีม Lv.${ringLv(f.ring)}` : 'พร้อมเล่น' })(), full: true },
+    { id: 'ring', name: 'สังเวียนมอน', when: 'เลี้ยงมอน จัดทีม พาไปสู้ · เล่นไม่จำกัด', bg: 'st_ring', actors: [['mon:slime_g', 30], ['mon:rabbit', 30], ['mon:king_slime', 34, 'left']], status: (() => { const t = f.ring?.team; return t?.length ? `ทีม Lv.${ringLv(f.ring)}` : 'พร้อมเล่น' })(), full: true },
     { id: 'sky', name: 'ฝูงเงาบุกฟ้า', when: 'บินยิงฝูงเงา 8 แผนที่ · เล่นไม่จำกัด', bg: 'land3_night', sky: 'land3_night_sky', actors: [['hero', 28], ['mon:bat', 28, 'left']], status: 'พร้อมเล่น', C: SkyPage },
-    { id: 'pinball', name: 'พินบอลผลึกเวท', when: 'พินบอล 3 โต๊ะ · เล่นไม่จำกัด', bg: 'ws_mine', actors: [['hero', 28], ['mon:iron_golem', 34, 'left']], status: 'พร้อมเล่น', C: PinballPage },
-    { id: 'cp', name: 'ปริศนาการ์ด', when: `${CPV3.STAGES.length} ด่าน · ${CPV3.CHAPTERS} บท`, bg: 'map_meadow', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CPV3.STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
-    { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'bt_1', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: vs('tourney'), C: TourneyBoard, board: true },
+    { id: 'pinball', name: 'พินบอลผลึกเวท', when: 'พินบอล 3 โต๊ะ · เล่นไม่จำกัด', bg: 'pin_mine', actors: [['hero', 28], ['mon:iron_golem', 34, 'left']], status: 'พร้อมเล่น', C: PinballPage },
+    { id: 'cp', name: 'ปริศนาการ์ด', when: `${CPV3.STAGES.length} ด่าน · ${CPV3.CHAPTERS} บท`, bg: 'st_cards', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CPV3.STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
+    { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'st_arena', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: vs('tourney'), C: TourneyBoard, board: true },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: vs('craft'), C: CraftBoard, board: true },
-    { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'map_desert', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: vs('board'), C: MissionBoardBoard, board: true },
+    { id: 'board', name: 'กระดานภารกิจ', when: 'ส่งสัตว์เลี้ยง/คาราวาน 1–5 วัน', bg: 'st_guild', actors: [[(w.ownedPets || ['pet_fox'])[0], 28], ['camp_tent', 34]], status: vs('board'), C: MissionBoardBoard, board: true },
     { id: 'garden', name: 'สวนสมุนไพร', when: 'ซื้อเมล็ด 50 ชนิด · โต 1–7 วัน', bg: 'ws_garden', scene: 'stage_garden', actors: [['npc_farmer', 30]], cast: [['hero', 30], ['npc_farmer', 30, 'left']], status: (() => { const hb = f.herb || {}, now = Date.now(), pl = Object.values(hb.plots || {}).filter(Boolean); const ready = pl.filter((p) => HF.plotState(p, now).ready).length, care = pl.filter((p) => HF.plotState(p, now).care?.state === 'open').length; return ready ? `🌾 เก็บได้ ${ready}` : care ? `💧 ดูแลได้ ${care}` : pl.length ? `กำลังโต ${pl.length}` : 'พร้อมเล่น' })(), C: GardenPage, board: true },
     { id: 'fish', name: 'ตกปลาและสมุดปลา', when: 'วันละ 5 เบ็ด · 5 แหล่งน้ำ 50 ชนิด', bg: 'map_swamp', scene: 'stage_fish', actors: [['npc_fisher', 30]], cast: [['npc_fisher', 30], ['hero', 30, 'left']], status: (() => { const pd = f.pond || {}, n = pd.day?.d === todayBkk() ? pd.day.n : 0; return n >= HF.POND_CASTS ? `ตกครบแล้ว · ${HF.kindsFound(pd)}/50 ชนิด` : n ? `เหลือ ${HF.POND_CASTS - n} เบ็ด` : 'พร้อมเล่น' })(), C: FishPond, board: true },
-    { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantBoard, board: true },
-    { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'ws_cook', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShopBoard, board: true },
+    { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'st_shop', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantBoard, board: true },
+    { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'st_ticket', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShopBoard, board: true },
   ]
   const g = G.find((x) => x.id === open)
   const dgOwner = useDgOwner() // Digital Gate shows only for the owner's signed-in account (its data is private)
@@ -883,7 +883,7 @@ export function MissionBoardBoard({ rpg, title, status, onClose }) {
 }
 
 /** shop-like activities on a counter scene: the shopkeeper on the left, the goods on a big parchment */
-export function ShopBoard({ rpg, title, status, onClose, id, C, who = 'npc_merchant', bg = 'ws_cook' }) {
+export function ShopBoard({ rpg, title, status, onClose, id, C, who = 'npc_merchant', bg = 'st_ticket' }) {
   return (
     <GameBoard id={id} title={title} bg={bg} status={status} onClose={onClose}>
       <div className="absolute" style={{ left: 40, top: 230, zIndex: 8 }}><Actor who={who} size={200} /></div>

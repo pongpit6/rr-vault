@@ -47,7 +47,7 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const mp = BV.mpOf(gear, st), mpUsed = q.reduce((a, x) => a + BV.ACTIONS[x].mp, 0)
   const lastOut = st.days.at(-1)
   const bossId = run.boss || null, boss = bossId ? MON_BY_ID[bossId] : null
-  const tier = boss ? MAP_BY_ID[boss.map]?.tier || 1 : 1, bt = `bt_${Math.min(4, Math.max(1, Math.ceil(tier / 2)))}`
+  const tier = boss ? MAP_BY_ID[boss.map]?.tier || 1 : 1, bt = tier >= 7 ? 'st_lair' : `bt_${Math.min(4, Math.max(1, Math.ceil(tier / 2)))}`
 
   const look = { boss: boss?.id, bg: bt }
   const add = (a) => { if (!live || doneToday || cleared || anim) return; if (q.includes(a)) { sfx('close'); setQ(q.filter((x) => x !== a)); return } const nq = [...q, a]; if (!BV.queueWhy(nq, gear, st)) { sfx('place'); setQ(nq) } else sfx('error') }

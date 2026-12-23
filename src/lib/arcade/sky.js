@@ -8,8 +8,8 @@ import { base, emit, clamp } from './kit.js'
 export const W = 100, H = 150, HEARTS = 5, STORM = 100, MULT = 6, CLEAR = 15
 /** charm: name and the most times it can be taken */
 export const CHARMS = {
-  fan: { th: 'กระสุนแตก', e: '🏹', max: 3 }, rate: { th: 'ยิงเร็ว', e: '⚡', max: 4 }, power: { th: 'ยิงแรง', e: '🔥', max: 5 }, pierce: { th: 'ทะลุ', e: '🗡️', max: 2 },
-  home: { th: 'ดาวตามล่า', e: '⭐', max: 3 }, pet: { th: 'คู่บิน', e: '🦉', max: 3 }, heart: { th: 'เติมหัวใจ', e: '❤', max: 99 }, shield: { th: 'เกราะ', e: '🛡️', max: 99 },
+  fan: { th: 'กระสุนแตก', e: 'ch_fan', max: 3 }, rate: { th: 'ยิงเร็ว', e: 'ch_rate', max: 4 }, power: { th: 'ยิงแรง', e: 'ch_power', max: 5 }, pierce: { th: 'ทะลุ', e: 'ch_pierce', max: 2 },
+  home: { th: 'ดาวตามล่า', e: 'ch_home', max: 3 }, pet: { th: 'คู่บิน', e: '🦉', max: 3 }, heart: { th: 'เติมหัวใจ', e: '❤', max: 99 }, shield: { th: 'เกราะ', e: '🛡️', max: 99 },
 }
 /** how each map fights: its favourite formations, how often it shoots and dives, and its boss's patterns */
 export const MAPS = {

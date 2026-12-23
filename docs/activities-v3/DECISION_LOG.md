@@ -304,3 +304,10 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Timing on a phone (`touch.js`): a press counts from the moment the finger landed, not when it was lifted or handled, against the best needle position of the last 90 ms. The fishing needle moves outside React. Same rule for the forge blows, the duel strike and the forge rhythm. The zone widths are unchanged.
 - Sky shooter: each charm shows level now → next / highest, the taken ones stay listed on the left, full ones turn gold.
 - Hunt: striking, the beat ring and the army gauge exist only on the full screen. The small scene plays by itself and has one button to go in.
+
+## 85 · PixelLab art, everything but Crystal Duel (23 Dec 2026)
+- Icon atlas 482 → 768: the 53 missing drops and 3 wrong ones (`drop_<id>`), about 170 emoji that still showed as phone emoji, shooter charms and shots (`ch_`, `sh_`), ring elements and skills (`el_`, `rs_`). `Emo` and the canvas `icon()` take an emoji or an atlas name.
+- `public/sprites`: 50 fish, 50 herbs, 24 crossed flowers. A bred fish colour repaints its own picture (`aqua/art.js` repaint), so shapes stay right. Seven more tank decorations, looks only, opened by play. Five tank backdrops, five fishing spots.
+- Poses: attack and hurt for all 123 monsters; hurt and faint for the party in every outfit; roll and jump for the hero; idle, act and hurt for 13 townsfolk; idle and cheer for 8 buyers; running strips for the 8 pets at every stage. `tests/check-sheets.mjs` keeps files and registry equal. Glowing monsters keep the coded motion, because their colours differ.
+- Sky shooter: rider and drake seen from behind (one look for every outfit). Pinball: table art, flippers, runes, targets, bumpers. New stages: ring, arena, ranch, shop, ticket booth, boss lair, card table, treasure map, guild hall, fortune room. Siege barricade breaks in three steps.
+- Rules, odds, prices and saves unchanged. Crystal Duel files untouched; its art waits for the owner.

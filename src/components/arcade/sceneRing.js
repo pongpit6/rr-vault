@@ -6,7 +6,6 @@ import { sfx } from '../../lib/sfx'
 import { actor, cover, icon, text, bar } from './paint'
 
 export const ringView = (v) => { const up = v.H > v.W, top = v.H * (up ? 0.2 : 0.2), h = v.H * (up ? 0.62 : 0.66), lh = h / LANES, z = Math.min(lh * 0.86, v.W * (up ? 0.3 : 0.16)); return { up, z, lh, Y: (l) => top + lh * (l + 0.88), X: (side) => v.W * (side ? (up ? 0.79 : 0.72) : up ? 0.21 : 0.28) } }
-const KIND = { B: '⚔️', S: '💨', R: '🔨', T: '🛡️', C: '✨', P: '💚', X: '☠️', E: '👻', G: '🌋', H: '📣' }
 const posOf = (V, u, s) => { const y0 = V.Y(u.lane), sw = u.swap > 0 ? Math.sin((u.swap / 0.25) * Math.PI) * V.z * 0.22 : 0, d = u.side ? -1 : 1, inn = (1 - u.x) * -d * V.z * 1.6, l = u.lunge > 0 ? Math.sin((u.lunge / 0.35) * Math.PI) * d * V.z * 0.55 : 0; return { x: V.X(u.side) + inn + l + sw * d, y: y0 } }
 /** which of one's own monsters is under the finger (0..1 of the view) */
 export function ringAt(s, v, p) { const V = ringView(v); if (p.x > 0.5) return null; const l = laneAt(v, p.y); return l == null ? null : s.me.find((u) => u.lane === l && !u.down) || null }
@@ -16,18 +15,19 @@ export const ring = {
   th: 'สังเวียนมอน', pad: null, digits: 3, heat: (s) => { const l = (t) => t.filter((u) => !u.down).length; return l(s.me) < 2 || l(s.foe) < 2 ? 2 : s.t > 15 ? 1 : 0 }, btn: [{ k: 'a', e: '🛡', th: 'ปัด', key: 'Space' }, { k: 'q', e: '🔁', th: 'สลับเลน 1–2', key: 'KeyQ' }, { k: 'w', e: '🔁', th: 'สลับเลน 2–3', key: 'KeyE' }],
   how: ['ธาตุวนกัน: ใบไม้ชนะน้ำ น้ำชนะไฟ ไฟชนะใบไม้', 'ใช้สกิลสองตัวติดกัน = ประสาน ตัวหลังแรงขึ้น', 'ปัดพอดีตอนวงแตะเส้น ศัตรูมึนและสกิลมันหาย', 'ตัวสำรองลงแทนเองเมื่อมีตัวล้ม'],
   draw(g, s, v, fx, L) {
-    const { W, H } = v, V = ringView(v), { z } = V; cover(g, L.bg || 'bt_4', 0, 0, W, H, { ay: 1, dark: 0.3 })
+    const { W, H } = v, V = ringView(v), { z } = V; cover(g, L.bg || 'st_ring', 0, 0, W, H, { ay: 1, dark: 0.3 })
     const casts = s.foe.filter((u) => u.cast), hot = new Set(casts.filter((u) => u.cast.hit).flatMap((u) => (u.cast.hit === 3 ? [0, 1, 2] : [u.cast.lane])))
     for (let l = 0; l < LANES; l++) { const y = V.Y(l); g.fillStyle = hot.has(l) ? `rgba(239,68,68,${0.2 + 0.12 * Math.sin(s.t * 16)})` : l % 2 ? 'rgba(15,23,42,.34)' : 'rgba(15,23,42,.22)'; g.fillRect(0, y - V.lh * 0.88, W, V.lh * 0.97); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y + 2, W, V.lh * 0.08) }
     for (const u of [...s.foe, ...s.me]) {
       if (u.lane < 0 || u.down) continue; const p = posOf(V, u, s), y = p.y, x = p.x, ready = u.side === 0 && u.en >= 100, who = `mon:${u.id}${u.glow ? '_glow' : ''}`, wind = u.cast ? u.cast.t / WIND : 0, base = V.X(u.side), bw = z * 0.92
       if (ready) { g.fillStyle = `rgba(253,224,71,${0.28 + 0.16 * Math.sin(s.t * 8)})`; g.beginPath(); g.ellipse(x, y, z * 0.5, z * 0.16, 0, 0, 7); g.fill() }
       g.fillStyle = `${ELEM[u.el].c}66`; g.beginPath(); g.ellipse(x, y, z * 0.36, z * 0.1, 0, 0, 7); g.fill()
-      actor(g, who, x + (wind ? Math.sin(s.t * 50) * 2.5 * wind : 0), y + 4, z, { t: s.t + u.i * 0.4, face: u.side ? -1 : 1, flash: u.flash > 0.05 ? 1 : 0, alpha: u.hide > 0 ? 0.35 : 1, sy: wind ? 1 - 0.14 * wind : 1, sx: wind ? 1 + 0.1 * wind : 1, tint: u.stun > 0 ? '#c084fc' : u.poison > 0 ? '#84cc16' : u.rage > 0 ? '#fb923c' : null, shadow: true })
+      if (u.flash > 0.05 && !(s.t - u.ht < 0.28)) u.ht = s.t; const lu = u.lunge > 0 ? 1 - u.lunge / 0.35 : wind ? 0.4 * wind : null, hu = lu == null && s.t - u.ht < 0.28 ? (s.t - u.ht) / 0.28 : null
+      actor(g, who, x + (wind ? Math.sin(s.t * 50) * 2.5 * wind : 0), y + 4, z, { act: u.glow ? 'idle' : lu != null ? 'atk' : hu != null ? 'hurt' : 'idle', p: u.glow ? null : lu ?? hu, t: s.t + u.i * 0.4, face: u.side ? -1 : 1, flash: u.flash > 0.05 ? 1 : 0, alpha: u.hide > 0 ? 0.35 : 1, sy: wind ? 1 - 0.14 * wind : 1, sx: wind ? 1 + 0.1 * wind : 1, tint: u.stun > 0 ? '#c084fc' : u.poison > 0 ? '#84cc16' : u.rage > 0 ? '#fb923c' : null, shadow: true })
       if (u.shield > 0) { g.strokeStyle = '#7dd3fc'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y - z * 0.42, z * 0.5, z * 0.52, 0, 0, 7); g.stroke() }
       if (u.stun > 0) for (let i = 0; i < 3; i++) icon(g, '⭐', x + Math.cos(s.t * 5 + i * 2.1) * z * 0.25, y - z * 0.92, 13)
       const by = y - z - 9; bar(g, base - bw / 2, by, bw, 8, u.hp / u.max, u.side ? '#fb7185' : u.hp < u.max * 0.3 ? '#f97316' : '#4ade80'); bar(g, base - bw / 2, by + 11, bw, 5, u.en / 100, ready ? '#fff' : '#fbbf24'); icon(g, ELEM[u.el].e, base - bw / 2 - 12, by + 6, 19); text(g, `${u.lv}`, base + bw / 2 + 4, by + 7, 12, '#fff', { align: 'left' })
-      if (ready) { const by2 = y - z * 0.2, bx = u.side ? x : Math.min(x + z * 0.62, W * 0.47); g.fillStyle = '#0b1220'; g.beginPath(); g.arc(bx, by2, 21, 0, 7); g.fill(); g.fillStyle = `hsl(48 96% ${60 + 8 * Math.sin(s.t * 9)}%)`; g.beginPath(); g.arc(bx, by2, 18, 0, 7); g.fill(); icon(g, KIND[u.ar], bx, by2, 23); if (v.keys) text(g, `${u.lane + 1}`, bx + 19, by2 - 17, 13, '#fff') }
+      if (ready) { const by2 = y - z * 0.2, bx = u.side ? x : Math.min(x + z * 0.62, W * 0.47); g.fillStyle = '#0b1220'; g.beginPath(); g.arc(bx, by2, 21, 0, 7); g.fill(); g.fillStyle = `hsl(48 96% ${60 + 8 * Math.sin(s.t * 9)}%)`; g.beginPath(); g.arc(bx, by2, 18, 0, 7); g.fill(); icon(g, `rs_${u.ar}`, bx, by2, 27); if (v.keys) text(g, `${u.lane + 1}`, bx + 19, by2 - 17, 13, '#fff') }
       // the warning: a ring closes on whoever will be struck
       if (u.cast) { text(g, SKILL[u.ar].th, x, y - z - 26, 16, u.cast.hit ? '#fecaca' : '#bbf7d0'); if (u.cast.hit) for (const k of u.cast.hit === 3 ? [0, 1, 2] : [u.cast.lane]) { const m = s.me.find((q) => q.lane === k && !q.down); if (!m) continue; const cx = V.X(0), cy = V.Y(k) - z * 0.42, r = z * 0.42, left = clamp(1 - u.cast.t / WIND, 0, 1), near = u.cast.t >= WIND - PERFECT; g.strokeStyle = '#ffffffaa'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.strokeStyle = near ? '#fde047' : '#ef4444'; g.lineWidth = near ? 8 : 5; g.beginPath(); g.arc(cx, cy, r * (1 + left * 1.5), 0, 7); g.stroke(); if (near) text(g, 'ปัด!', cx, cy, 24, '#fde047') } }
     }

@@ -69,10 +69,13 @@ export const morphKinds = (pd) => Object.keys(pd.morphs || {}).length
 export const flowerKinds = (hb) => Object.keys(hb.flowers || {}).length
 /** decorations: each opens by collecting, never by paying */
 export const DECOR = {
-  plant: { th: 'กอสาหร่าย', art: 'dc_bamboo', why: 'ได้ฟรี', on: () => true }, rock: { th: 'หินผลึก', art: 'cr_crystaltree', why: 'ได้ฟรี', on: () => true },
-  z0: { th: 'บัวกระถาง', art: 'pr_lotus_pot', why: 'หน้า 1 ครบ 10', on: (p) => fishPage(p, 'z0') >= 10 }, z1: { th: 'ซุ้มเถาวัลย์', art: 'dc_archway', why: 'หน้า 2 ครบ 10', on: (p) => fishPage(p, 'z1') >= 10 }, z2: { th: 'โทเทมป่า', art: 'cr_totem', why: 'หน้า 3 ครบ 10', on: (p) => fishPage(p, 'z2') >= 10 }, z3: { th: 'ซุ้มกระดูก', art: 'cr_bonearch', why: 'หน้า 4 ครบ 10', on: (p) => fishPage(p, 'z3') >= 10 }, z4: { th: 'รูปสลักน้ำแข็ง', art: 'cr_icestatue', why: 'หน้า 5 ครบ 10', on: (p) => fishPage(p, 'z4') >= 10 },
-  chest: { th: 'หีบสมบัติ', art: 'chest_open', why: 'ชนะปลายักษ์ 1 ตัว', on: (p) => Object.keys(p.giants || {}).length >= 1 }, statue: { th: 'รูปปั้นผู้พิชิต', art: 'dc_statue', why: 'ชนะปลายักษ์ครบ 5', on: (p) => Object.keys(p.giants || {}).length >= 5 },
-  lantern: { th: 'โคมใต้น้ำ', art: 'dc_lamp', why: 'เพาะได้ 3 แบบสี', on: (p) => morphKinds(p) >= 3 }, castle: { th: 'หอคอยจม', art: 'bld_tower_1', why: 'เพาะได้ 10 แบบสี', on: (p) => morphKinds(p) >= 10 }, shroom: { th: 'บ้านเห็ด', art: 'cr_mushhut', why: 'ให้อาหาร 7 วัน', on: (p) => (p.feeds || 0) >= 7 },
+  plant: { th: 'กอสาหร่าย', art: 'tk_weed', why: 'ได้ฟรี', on: () => true }, rock: { th: 'หินผลึก', art: 'tk_crystal', why: 'ได้ฟรี', on: () => true },
+  z0: { th: 'บัวกระถาง', art: 'pr_lotus_pot', why: 'หน้า 1 ครบ 10', on: (p) => fishPage(p, 'z0') >= 10 }, z1: { th: 'ซุ้มเถาวัลย์', art: 'tk_arch', why: 'หน้า 2 ครบ 10', on: (p) => fishPage(p, 'z1') >= 10 }, z2: { th: 'โทเทมป่า', art: 'cr_totem', why: 'หน้า 3 ครบ 10', on: (p) => fishPage(p, 'z2') >= 10 }, z3: { th: 'ซุ้มกระดูก', art: 'tk_bones', why: 'หน้า 4 ครบ 10', on: (p) => fishPage(p, 'z3') >= 10 }, z4: { th: 'รูปสลักน้ำแข็ง', art: 'cr_icestatue', why: 'หน้า 5 ครบ 10', on: (p) => fishPage(p, 'z4') >= 10 },
+  chest: { th: 'หีบสมบัติ', art: 'tk_chest', why: 'ชนะปลายักษ์ 1 ตัว', on: (p) => Object.keys(p.giants || {}).length >= 1 }, statue: { th: 'รูปปั้นผู้พิชิต', art: 'tk_statue', why: 'ชนะปลายักษ์ครบ 5', on: (p) => Object.keys(p.giants || {}).length >= 5 },
+  lantern: { th: 'โคมใต้น้ำ', art: 'tk_lantern', why: 'เพาะได้ 3 แบบสี', on: (p) => morphKinds(p) >= 3 }, castle: { th: 'หอคอยจม', art: 'tk_castle', why: 'เพาะได้ 10 แบบสี', on: (p) => morphKinds(p) >= 10 }, shroom: { th: 'บ้านเห็ด', art: 'tk_shroom', why: 'ให้อาหาร 7 วัน', on: (p) => (p.feeds || 0) >= 7 },
+  coral: { th: 'ปะการังชมพู', art: 'tk_coral', why: 'ได้ฟรี', on: () => true }, fan: { th: 'ปะการังพัด', art: 'tk_fan', why: 'ได้ฟรี', on: () => true }, redweed: { th: 'ไม้น้ำแดง', art: 'tk_redweed', why: 'ได้ฟรี', on: () => true },
+  clam: { th: 'หอยมุกยักษ์', art: 'tk_clam', why: 'เพาะได้ 6 แบบสี', on: (p) => morphKinds(p) >= 6 }, column: { th: 'เสาวิหารจม', art: 'tk_column', why: 'ให้อาหาร 14 วัน', on: (p) => (p.feeds || 0) >= 14 },
+  anchor: { th: 'สมอเก่า', art: 'tk_anchor', why: 'ชนะปลายักษ์ 2 ตัว', on: (p) => Object.keys(p.giants || {}).length >= 2 }, ship: { th: 'เรือจม', art: 'tk_ship', why: 'ชนะปลายักษ์ 3 ตัว', on: (p) => Object.keys(p.giants || {}).length >= 3 },
 }
 export const decorOpen = (pd) => Object.keys(DECOR).filter((k) => DECOR[k].on(pd))
 

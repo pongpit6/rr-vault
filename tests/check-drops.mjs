@@ -12,7 +12,7 @@ try {
   ok(new Set(slots).size === slots.length, 'two trophies share one picture')
   for (const [id, slot] of Object.entries(T.TROPHY_ART)) { ok(D.MON_BY_ID[id], `unknown monster ${id}`); ok(`tro_${slot}` in IDX, `no atlas slot ${slot}`) }
   for (const m of all) { const k = F.itemIcon(`t:${m.id}`); ok(k === null || k in IDX, `icon of ${m.id}`); ok(F.itemName(`t:${m.id}`) === m.trophy, `name of ${m.id}`) }
-  ok(F.itemIcon('t:duck') === 'tro_spider_c' && F.itemIcon('t:deer') === null && F.itemIcon('wood') === 'mat_wood', 'icon samples')
+  ok(F.itemIcon('t:duck') === 'tro_spider_c' && F.itemIcon('t:deer') === 'drop_deer' && all.every((m) => F.itemIcon(`t:${m.id}`)) && F.itemIcon('wood') === 'mat_wood', 'icon samples')
   for (const map of D.MAPS) {
     const N = D.normalsOf(map)
     for (const m of map.mons) { ok(Math.abs(Object.values(m.mats).reduce((a, b) => a + b, 0) - 1) < 1e-6, `${m.id} odds add up`); ok(Object.keys(m.mats).every((k) => map.mats.includes(k)), `${m.id} drops only its map's materials`) }

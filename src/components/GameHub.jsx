@@ -92,7 +92,7 @@ function HeroStage({ rpg }) {
   )
 }
 
-const TILES = [['siege', 'ล้อมเมือง', 'stage_siege'], ['boss', 'บอสประจำเดือน', 'bt_2'], ['trail', 'ตามรอยขุมทรัพย์', 'map_forest'], ['tourney', 'ทัวร์นาเมนต์', 'bt_1'], ['craft', 'งานสั่งทำ', 'ws_smith'], ['board', 'กระดานภารกิจ', 'map_desert']]
+const TILES = [['siege', 'ล้อมเมือง', 'stage_siege'], ['boss', 'บอสประจำเดือน', 'bt_2'], ['trail', 'ตามรอยขุมทรัพย์', 'st_map'], ['tourney', 'ทัวร์นาเมนต์', 'st_arena'], ['craft', 'งานสั่งทำ', 'ws_smith'], ['board', 'กระดานภารกิจ', 'st_guild']]
 const BADGE = { event: ['ตัดสินใจ!', 'bg-amber-400 text-slate-900'], claim: ['รับของ!', 'bg-amber-400 text-slate-900'], play: ['เล่นต่อ', 'bg-emerald-400 text-slate-900'], ready: ['พร้อม!', 'bg-emerald-400 text-slate-900'], wait: ['รอ', 'bg-slate-700 text-white'], done: ['เสร็จ', 'bg-slate-700 text-white'] }
 function ActTiles({ rpg }) {
   const f = rpg.farm, ctx = { loaded: !!f, today: todayBkk(), week: weekKey(), now: Date.now() }
