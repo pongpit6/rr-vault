@@ -4,7 +4,7 @@
  * element, epic and legendary cards and leaders get an entrance. Everything is drawn from the event that already happened.
  * Level per device: full · fast (no entrances, shorter) · off (the plain old board).
  */
-import { C } from './DuelCard'
+import { C, cardIcon } from './DuelCard'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
 import { shake, flashEl, motionOn } from '../lib/juice'
@@ -56,7 +56,7 @@ function shatter(html, r, el) {
 /** the entrance of an epic or legendary card, or a leader's power: black bars, the big card, light behind it */
 function entrance(table, id, el, foe, title) {
   const c = C[id], col = EL[el], box = document.createElement('div'); box.className = 'duel-cine'; box.dataset.testid = 'duel-cine'; box.style.setProperty('--c', col[0]); box.style.setProperty('--d', foe ? -1 : 1)
-  const sheet = /_(idle|anim)\.png$/.test(c.art || ''), art = document.createElement('div'); art.className = 'duel-cine-art'; art.style.backgroundImage = `url(${c.art})`; if (sheet) { art.style.backgroundSize = 'auto 100%'; art.style.backgroundPosition = 'left bottom' }
+  const art = document.createElement('div'); art.className = 'duel-cine-art'; art.style.backgroundImage = `url(${cardIcon(id)})`
   const t = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); t.className = 'duel-cine-name'; b.textContent = c.name; s.textContent = title; t.append(s, b)
   const rays = document.createElement('i'); rays.className = 'duel-cine-rays'; box.append(rays, art, t); table.appendChild(box); after(1350, () => box.remove())
 }

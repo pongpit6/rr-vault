@@ -311,3 +311,11 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 - Poses: attack and hurt for all 123 monsters; hurt and faint for the party in every outfit; roll and jump for the hero; idle, act and hurt for 13 townsfolk; idle and cheer for 8 buyers; running strips for the 8 pets at every stage. `tests/check-sheets.mjs` keeps files and registry equal. Glowing monsters keep the coded motion, because their colours differ.
 - Sky shooter: rider and drake seen from behind (one look for every outfit). Pinball: table art, flippers, runes, targets, bumpers. New stages: ring, arena, ranch, shop, ticket booth, boss lair, card table, treasure map, guild hall, fortune room. Siege barricade breaks in three steps.
 - Rules, odds, prices and saves unchanged. Crystal Duel files untouched; its art waits for the owner.
+
+## 86 · New cards: art, borders, and one that turns (23 Dec 2026)
+- Owner's choice: Crystal Duel (892 cards) uses the dark border in five rarities; the LifeQuest album (240 cards) uses the collectible border in four kinds (normal, elite, boss, glowing). Border ค. is not used.
+- 814 new pictures in `public/sprites/card/<id>.png` (128 px, subject only) and 46 scenes (184×160) behind them. The 78 tarot cards keep their art. `lib/duel/cardArt.js` says which picture, scene and border a card has; `cards.json` is untouched, and `tests/check-cards.mjs` holds it to that.
+- Small cards are flat: scene, picture, a border with a tall window and a big name (`s_<border>`). Attack is a sword shield, HP a heart, mana a crystal; green number = raised, red = hurt, as before.
+- One big card (deck detail, collection, opened pack, board detail, album) is drawn in layers with name, type, ability and numbers, and turns all the way round with ply2d (`src/vendor/ply2d.js`, Daniel White, MIT). It loads only when a card is opened. Drag turns it, a flick spins it, a tap flips it; let go, it comes to rest facing the reader. `prefers-reduced-motion`: no sway, no light band.
+- One back per set, so a back never tells the rarity. The ability gets smaller letters until it fits, and is cut at 7 px; the full text stays beside the card.
+- Rules, bots, card bonuses, odds and saves unchanged. The album's ability moved from the back to the front.

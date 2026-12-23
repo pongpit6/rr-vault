@@ -12,7 +12,9 @@ import DECKS from '../lib/duel/decks.json'
 import { newMatch, answer, cancel, cancelable, LEVELS, POLICY_TH, LANE_TH, WIN_AT, MAX_ROUNDS, MANA_CURVE, dieOf, botGoesFirst } from '../lib/duel/fb/match.js'
 import { Actor, Float, Ink } from './GameScene'
 import { EmoText, PxIcon } from './px'
-import { C, RAR, PX, nm, kindTh, Art, DuelCard } from './DuelCard'
+import { C, RAR, PX, nm, kindTh, Art, DuelCard, cardIcon } from './DuelCard'
+import { CardViewer } from './Card3D'
+import { duelFace } from '../lib/duel/cardArt'
 import { sfx } from '../lib/sfx'
 import { burst, shake } from '../lib/juice'
 import * as fx from '../lib/fx'
@@ -80,7 +82,7 @@ function UnitTile({ u, mine, hot, onClick, float, lunge, testid }) {
     <button type="button" onClick={onClick} data-testid={testid}
       className={`relative w-full h-full rounded-md border-2 overflow-hidden text-left ${hot ? 'border-amber-300 duel-hot bg-amber-300/25' : mine ? 'border-emerald-300/60 bg-emerald-950/40' : 'border-rose-300/60 bg-rose-950/40'} ${lunge ? (mine ? 'duel-lunge-up' : 'duel-lunge-down') : ''}`}>
       <div key={u.uid} className="absolute inset-0 duel-enter" style={{ '--from': mine ? '40px' : '-40px' }}>
-        <Art src={c?.art} className="absolute inset-x-0 top-0 h-[62%] w-full" style={{ objectPosition: 'center bottom', filter: u.frozen ? 'hue-rotate(160deg) saturate(1.5)' : undefined }} />
+        <Art src={cardIcon(u.id)} className="absolute inset-x-0 top-0 h-[62%] w-full" style={{ objectPosition: 'center bottom', filter: u.frozen ? 'hue-rotate(160deg) saturate(1.5)' : undefined }} />
         <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 px-0.5 pb-0.5">
           <div className="text-[10px] text-white font-bold truncate leading-tight">{c?.name}</div>
           <div className="flex items-center gap-0.5">
@@ -97,7 +99,7 @@ function UnitTile({ u, mine, hot, onClick, float, lunge, testid }) {
           {u.frozen && <span className="text-[10px] font-black bg-cyan-200 px-0.5 rounded border border-slate-900" title="ถูกตรึง: ย้ายไม่ได้">❄</span>}
           {u.poison && <span className="text-[10px] font-black bg-violet-300 px-0.5 rounded border border-slate-900" title="พิษ: เสีย 1 HP ตอนจบรอบ">☠</span>}
         </div>
-        {u.att.length > 0 && <div className="absolute right-0.5 top-0.5 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={C[id]?.art} title={`ติด: ${nm(id)}`} className="w-5 h-5 bg-amber-100 border border-slate-900 rounded" />)}</div>}
+        {u.att.length > 0 && <div className="absolute right-0.5 top-0.5 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={cardIcon(id)} title={`ติด: ${nm(id)}`} className="w-5 h-5 bg-amber-100 border border-slate-900 rounded" />)}</div>}
       </div>
       {float && <Float key={float.k} text={float.t} color={float.c} style={{ position: 'absolute', left: '50%', top: 6, transform: 'translateX(-50%)', fontSize: 18, zIndex: 4 }} />}
     </button>
@@ -108,7 +110,7 @@ function FieldSlot({ id, mine, hot, onClick, testid }) {
   return (
     <button type="button" onClick={onClick} data-testid={testid}
       className={`relative w-full h-full rounded border text-[10px] leading-tight overflow-hidden flex items-center gap-1 px-0.5 ${hot ? 'border-amber-300 duel-hot bg-amber-300/25' : id ? (mine ? 'border-emerald-300/50 bg-emerald-900/40' : 'border-rose-300/50 bg-rose-900/40') : 'border-dashed border-white/20 bg-black/10'}`}>
-      {id ? <><Art src={C[id]?.art} className="w-6 h-6 shrink-0" /><span className="text-white/90 truncate">{nm(id)}</span></> : <span className="text-white/35 mx-auto">สนาม</span>}
+      {id ? <><Art src={cardIcon(id)} className="w-6 h-6 shrink-0" /><span className="text-white/90 truncate">{nm(id)}</span></> : <span className="text-white/35 mx-auto">สนาม</span>}
     </button>
   )
 }
@@ -251,7 +253,7 @@ function QuestTag({ q, x, y, w, onClick, testid }) {
 function Pile({ x, y, n, label, testid }) {
   return (
     <div className="absolute" style={{ left: x, top: y, width: 46 }} data-testid={testid} title={`${label} ${n} ใบ`}>
-      {Array.from({ length: Math.min(4, Math.ceil(n / 5)) }, (_, k) => <img key={k} src="./sprites/duel_cardback.png" alt="" className="absolute" style={{ ...PX, width: 46, height: 61, left: k * 1.5, top: -k * 1.5 }} />)}
+      {Array.from({ length: Math.min(4, Math.ceil(n / 5)) }, (_, k) => <img key={k} src="./sprites/card/cb_a.png" alt="" className="absolute" style={{ width: 46, height: 61, left: k * 1.5, top: -k * 1.5 }} />)}
       {!n && <div className="absolute border-2 border-dashed border-amber-200/40 rounded" style={{ width: 46, height: 61 }} />}
       <div className="absolute text-center w-full" style={{ top: 63 }}><Ink className="text-[13px] leading-none whitespace-nowrap">{label} {n}</Ink></div>
     </div>
@@ -278,7 +280,7 @@ function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, float, lunge
             {u.hp < u.max && <span className="text-[11px] font-black bg-rose-600 text-white px-0.5 border border-slate-900 rounded" title="บาดเจ็บ: HP ต่ำกว่าเต็ม">เจ็บ</span>}
             {u.poison && <span className="text-[11px] font-black bg-violet-300 px-0.5 border border-slate-900 rounded" title="พิษ: เสีย 1 HP ตอนจบรอบ">☠</span>}
           </div>
-          {u.att.length > 0 && <div className="absolute right-0.5 top-1 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={C[id]?.art} title={`ติด: ${nm(id)}`} className="w-7 h-7 bg-amber-100 border border-slate-900 rounded" />)}</div>}
+          {u.att.length > 0 && <div className="absolute right-0.5 top-1 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={cardIcon(id)} title={`ติด: ${nm(id)}`} className="w-7 h-7 bg-amber-100 border border-slate-900 rounded" />)}</div>}
         </div>)}
       {u && slashed && <div key={`slash-${slashed}`} className="absolute inset-0 grid place-items-center pointer-events-none" style={{ zIndex: 5 }}><PxIcon name="sk_slash" size={L.card * 0.95} className="duel-slash" /></div>}
       {float && <Float key={float.k} text={float.t} color={float.c} style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', fontSize: 20, zIndex: 6 }} />}
@@ -290,7 +292,7 @@ function FieldChip({ L, side, lane, id, hot, onClick }) {
     <button type="button" onClick={onClick} data-testid={`field-${side}-${lane}`} data-slot={`${side}-f-${lane}`}
       className={`absolute rounded border flex items-center gap-1 px-1 overflow-hidden text-[11px] leading-none ${hot ? 'border-amber-300 duel-hot bg-amber-300/30' : id ? 'bg-amber-100/90 border-amber-700 text-amber-950' : 'border-dashed border-white/20 text-white/35'}`}
       style={{ left: L.laneX(lane), top: L.fieldY[side], width: L.slotW, height: L.fieldH }}>
-      {id ? <><Art src={C[id]?.art} className="w-4 h-4 shrink-0" /><span className="truncate font-bold">{nm(id)}</span></> : <span className="mx-auto">🏞 สนาม</span>}
+      {id ? <><Art src={cardIcon(id)} className="w-4 h-4 shrink-0" /><span className="truncate font-bold">{nm(id)}</span></> : <span className="mx-auto">🏞 สนาม</span>}
     </button>
   )
 }
@@ -475,7 +477,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
           </div>
           {foeKeys.map((key, k) => { const p = foeHandPos(L, k, op.handN); return (
             <div key={key} className="absolute" style={{ left: p.x, top: p.y, transform: `rotate(${p.r}deg)`, transition: 'left .3s, top .3s, transform .3s' }}>
-              <img src="./sprites/duel_cardback.png" alt="" style={{ ...PX, width: 40, height: 53 }} />
+              <img src="./sprites/card/cb_a.png" alt="" style={{ width: 40, height: 53 }} />
             </div>) })}
           <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }}><DuelCard id={op.leader.id} size={52} dim={op.leader.used} testid="leader-foe" onClick={() => setSel({ what: 'leader', side: 'foe' })} /><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[11px] text-slate-950 bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none"><EmoText text={op.leader.used ? 'ใช้แล้ว' : '👑 ผู้นำ'} size={11} /></span></div>
           {[0, 1].map((k) => <QuestTag key={k} q={op.quests[k]} x={L.quests.foe.x} y={L.quests.foe.y + k * 23} w={L === PORT ? 120 : 108} onClick={op.quests[k] ? () => setSel({ what: 'quest', side: 'foe', k }) : undefined} testid={`quest-foe-${k}`} />)}
@@ -679,6 +681,7 @@ function ChoiceSheet({ need, view, H, foeName, act }) {
 
 /* ---------------- detail sheet (hand card, unit, field, quest, leader, grave) ---------------- */
 function Sheet({ view, sel, setSel, foeName, opts, act, setAim }) {
+  const [big, setBig] = useState(null)
   const side = sel.side === 'foe' ? view.foe : view.me, mine = sel.side !== 'foe'
   const close = () => setSel(null)
   let id = sel.id, extra = null
@@ -746,12 +749,12 @@ function Sheet({ view, sel, setSel, foeName, opts, act, setAim }) {
   return (
     <div className="absolute inset-0 z-[5] bg-black/55 flex items-end lg:items-center justify-center" onClick={close} data-testid="card-detail">
       <div className="bg-amber-50 text-slate-900 border-2 border-slate-900 rounded-t-lg lg:rounded-lg w-full lg:w-[560px] max-h-[80%] overflow-y-auto p-2 flex gap-2 duel-pop" onClick={(e) => e.stopPropagation()}>
-        <div className="shrink-0"><DuelCard id={id} size={104} as="div" cost={sel.what === 'hand' ? opts?.hand[sel.i]?.cost : undefined} /></div>
+        <button type="button" className="shrink-0 self-start text-center" onClick={() => setBig(id)} title="ดูใบใหญ่ หมุนได้รอบ" data-testid="detail-big"><DuelCard id={id} size={104} as="div" cost={sel.what === 'hand' ? opts?.hand[sel.i]?.cost : undefined} /><span className="block mt-1 px-btn !py-1 justify-center text-[12px]">หมุนดูใบใหญ่</span></button>
+        {big && <CardViewer face={duelFace(C[big])} onClose={() => setBig(null)} />}
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-start justify-between gap-1"><div><b className="text-[15px]">{c.name}</b><div className="text-[11px] text-slate-600">{kindTh(c)}{c.tribe ? ` · เผ่า${c.tribe}` : ''} · <span style={{ color: RAR[c.rarity]?.color }}>{RAR[c.rarity]?.nameTh}</span> · มานา {c.mana}{c.atk != null ? ` · ⚔${c.atk} ❤${c.hp}` : ''}</div></div>
             <button type="button" className="text-[18px] leading-none" onClick={close} data-testid="detail-close" aria-label="ปิด">✕</button></div>
           <div className="text-[13px] bg-white border border-amber-700/40 rounded p-1.5" data-testid="detail-rules">{c.rules || '—'}</div>
-          {c.placeholder && <div className="text-[10px] text-slate-500">ภาพการ์ดชั่วคราว (รอวาดใหม่)</div>}
           {extra}
         </div>
       </div>

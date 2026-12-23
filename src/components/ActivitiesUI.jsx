@@ -354,7 +354,7 @@ export function SparScene({ rpg }) {
 }
 
 /* ======================= 🃏 Card puzzle ======================= */
-import { MonCard } from './CardAlbum'
+import { MonCard } from './MonCard'
 import { CP_BASIC, CP_HAND, CP_HP, CP_ENERGY, CP_TURNS, CP_TYPE_TH, CP_TRIES, CP_TK, cpCard, cpPlay } from '../lib/games2'
 import { MAPS } from '../lib/farmData'
 const TYPE_FX = { atk: 'fx_slash', block: 'fx_shield', heal: 'fx_heal_anim', mark: 'fx_arrow' }
@@ -417,7 +417,7 @@ export function CardPuzzleScene({ rpg }) {
           {owned.length > 0 && <div className="flex gap-1.5 overflow-x-auto pb-1">{owned.slice(0, 30).map(([k, c, id, lv, glow]) => (
             <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h))}
               className={`shrink-0 flex flex-col items-center ${hand.includes(k) ? 'ring-2 ring-amber-500' : 'opacity-80'}`}>
-              <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={54} anim={false} />
+              <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={54} />
               <span className="text-[9px] font-bold">{TYPE_IC[c.type]}{c.v} ⚡{c.cost}</span></button>))}</div>}
           <button className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={tries >= CP_TRIES} onClick={start} data-testid="cp-start">{tries >= CP_TRIES ? 'วันนี้ลองครบแล้ว' : `⚔️ เริ่มสู้ (ใช้ 1 ครั้ง)`}</button>
         </>}
@@ -780,7 +780,7 @@ export function CardPuzzleBoard({ rpg, title, status, onClose }) {
           : <div className="grid grid-cols-6 gap-2">{owned.slice(0, 36).map(([k, c, id, lv, glow]) => (
             <button key={k} type="button" aria-pressed={hand.includes(k)} data-testid={`cp-card-${k}`} onClick={() => setHand((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < CP_HAND ? [...h, k] : h))}
               className={`flex flex-col items-center rounded-lg p-1 ${hand.includes(k) ? 'ring-4 ring-amber-500 bg-amber-100' : ''}`}>
-              <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={84} anim={false} />
+              <MonCard mon={MON_BY_ID[id]} glow={glow} lv={lv} size={84} />
               <span className="text-[13px] font-bold"><EmoText text={`${TYPE_IC[c.type]}${c.v} ⚡${c.cost}`} size={13} /></span></button>))}</div>}
       </BoardModal>}>
       <div data-testid="card-puzzle">
