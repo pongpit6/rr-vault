@@ -277,3 +277,23 @@ Owner decisions on the spec: V3 runs already started finish on their rules and V
 ## 80 · Hunt by hand, entrances, fuller music, weekly page (22 Dec 2026)
 - Tapping the hunt scene strikes along with a combo; the result, drops and pay are decided as before. Elites and bosses get an entrance and a slow last blow; chance skills get a cut-in. Music adds layers with the heat of a game (`setHeat`).
 - `lib/weekReview.js`: one week, Monday to Sunday, read-only; spending is the same sum the home page uses. The 30-day cash forecast is not built: the owner checks the formula first.
+
+## 81 · Digital Gate pictures, and what can be spent a day (23 Dec 2026)
+- The private picture list is longer than the 1,000 rows the server gives in one call; it is now read page by page. The test mock has the same limit.
+- `lib/cashflow.js`, formula approved by the owner: spend a day = (cash now − payments before payday that are not set aside) ÷ days to payday; the 30-day line adds known payments, the salary and the usual spending a day. Reads only. The salary counts with the part that reached the cash wallets, so the line stays on one scale. A payment on a card counts too, because it moves cash to the reserve.
+
+## 82 · Balance of 23 Dec 2026 (owner: items, monsters, town, weapons, pets, shadows may be adjusted)
+- Measured with `fight()` on five profiles before and after. Drop odds of cards, equipment and gold shards are unchanged, and no new source of FIAT or GOLD was added.
+- Maps: the swamp and the snow paid no more than the map before them. Trophies now sell for 2, 3, 3, 4, 5, 6, 7, 8 by map (`TROPHY_BASE`); hide and feather 2 → 3. Hunting pays about 16% more at the last map, the same on the first.
+- Equipment: a weapon counts three times a hat, a shirt one and a half. Every other kind has one strength of its own (`INNATE`) inside the old caps. Pieces of one map on one member form a set (3 / 6 / 9 pieces: +10 / 25 / 50% of that member's equipment power). Cap 15 → 25%, because a Rare set of the last map already filled it.
+- Upgrades: one Immortal took about 1,500 shards at one or two a day. Costs 8 / 18 / 40 and 60 for the rite, salvage about doubled, and every miss adds chance to the same piece (`EQ_LUCK`). Enhancing has the same rule for each step (`LUCK_PP`).
+- Shadows: the dearest was worth the least. Dragon, Samurai, Star and Astronaut have a second effect; Demon, Pirate, Assassin and Gunner a little more; shadow power cap 35 → 45.
+- Pets: fox 2 → 5%, owl 10 → 30% of the odds, rabbit 3 → 5%, drake 6 → 8%.
+- Land levels: town income +2 / 4 / 6 / 8% → +3 / 6 / 10 / 15%.
+- `tests/check-balance.mjs` keeps these true.
+
+## 83 · Things to do with your hands (23 Dec 2026)
+- `components/Forge.jsx`: three timed blows before every upgrade, rite and enhancement; good timing adds up to 6 points of chance, skipping is free.
+- `FarmScene`: a fight now lasts most of the eight seconds. The party and the monster trade blows, the monster has a health bar, a ring shows the beat; taps fill a gauge that calls the shadow army. The result and the drops are decided as before.
+- `components/PetYard.jsx`: stroke, throw the ball, give a wild fruit. A full heart bar makes the pet cheerful until midnight (perk ×1.25, whole numbers +1), saved as `farm.petJoy`.
+- `components/CoinBubbles.jsx`: town income can be tapped from coins over the street; it is the same `collect()`.

@@ -30,18 +30,20 @@ export const EQ_ITEMS = MAPS.flatMap((m) => EQ_KINDS.map((k, i) => ({ id: `eq_${
 export const EQ_BY_ID = Object.fromEntries(EQ_ITEMS.map((x) => [x.id, x]))
 
 export const RARITY = [
-  { id: 'common', name: 'Common', th: 'ธรรมดา', color: '#94a3b8', mult: 1, lines: 1, drop: 70, salvage: 1, value: 1 },
-  { id: 'rare', name: 'Rare', th: 'หายาก', color: '#3b82f6', mult: 1.5, lines: 2, drop: 22, salvage: 3, value: 3 },
-  { id: 'epic', name: 'Epic', th: 'มหากาพย์', color: '#a855f7', mult: 2.2, lines: 3, drop: 7, salvage: 8, value: 8 },
-  { id: 'legend', name: 'Legend', th: 'ตำนาน', color: '#f59e0b', mult: 3, lines: 4, drop: 1, salvage: 20, value: 25 },
-  { id: 'immortal', name: 'Immortal', th: 'อมตะ', color: '#ef4444', mult: 4.5, lines: 5, drop: 0, salvage: 50, value: 80 },
+  { id: 'common', name: 'Common', th: 'ธรรมดา', color: '#94a3b8', mult: 1, lines: 1, drop: 70, salvage: 2, value: 1 },
+  { id: 'rare', name: 'Rare', th: 'หายาก', color: '#3b82f6', mult: 1.5, lines: 2, drop: 22, salvage: 5, value: 3 },
+  { id: 'epic', name: 'Epic', th: 'มหากาพย์', color: '#a855f7', mult: 2.2, lines: 3, drop: 7, salvage: 14, value: 8 },
+  { id: 'legend', name: 'Legend', th: 'ตำนาน', color: '#f59e0b', mult: 3, lines: 4, drop: 1, salvage: 40, value: 25 },
+  { id: 'immortal', name: 'Immortal', th: 'อมตะ', color: '#ef4444', mult: 4.5, lines: 5, drop: 0, salvage: 100, value: 80 },
 ]
 export const EQ_DROP = { normal: 0.01, elite: 0.03, boss: 0.05 }
 export const EQ_BAG_MAX = 60
 export const POWER_PER_PT = 0.02 // 1 power point = party power +0.02%
-export const EQ_POWER_CAP = 15 // % from all worn items
+export const EQ_POWER_CAP = 25 // % from all worn items (15 until 23 Dec 2026: a full Rare set of the last map already filled it)
 export const MUSEUM_PCT = 0.3, MUSEUM_CAP = 10 // each Immortal on display: party power +0.3% (max +10%)
-export const powerOf = (it) => Math.round((EQ_BY_ID[it.b]?.tier || 1) * RARITY[it.r].mult)
+/** balance 23 Dec 2026: a weapon weighs three times a hat, a shirt one and a half; every other piece has its own strength instead (INNATE) */
+export const KIND_WEIGHT = { sword: 3, bow: 3, staff2: 3, staff1: 3, body: 1.5 }
+export const powerOf = (it) => Math.round((EQ_BY_ID[it.b]?.tier || 1) * RARITY[it.r].mult * (KIND_WEIGHT[EQ_BY_ID[it.b]?.kind] || 1))
 
 /** option lines: max value per line at map tier 8 (lower maps roll smaller: ×0.4 at tier 1); total caps over everything worn */
 export const EQ_OPTS = [
@@ -61,15 +63,33 @@ export function rollOpt(tier, rnd = Math.random) {
   const v = o.int ? 1 : Math.max(0.1, Math.round(mx * (0.3 + 0.7 * rnd()) * 10) / 10)
   return { k: o.k, v }
 }
+/** what a kind of piece is good at by itself: [option line, value of an Immortal from the last map]. It shares the caps of the option lines */
+export const INNATE = { body: ['win', 0.6], pants: ['win', 0.4], cloak: ['mat', 1.6], boots: ['xp', 2], headTop: ['proc', 0.9], headMid: ['rare', 0.8], headLow: ['crystal', 2], acc: ['rare', 0.5] }
+export function innateOf(it) {
+  const x = EQ_BY_ID[it?.b], I = x && INNATE[x.kind]; if (!I) return null
+  return { k: I[0], v: Math.max(0.1, Math.round(I[1] * tierScale(x.tier) * (RARITY[it.r].mult / 4.5) * 10) / 10) }
+}
+/** ชุดประจำแมพ: pieces of the same map on one member raise the power of everything that member wears */
+export const SETS = [[3, 0.1], [6, 0.25], [9, 0.5]]
+export function setOf(items) {
+  const n = {}; for (const it of items) { const m = EQ_BY_ID[it.b]?.map; if (m) n[m] = (n[m] || 0) + 1 }
+  const [map, count] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [null, 0], i = SETS.filter(([k]) => count >= k).length
+  return { map, count, bonus: i ? SETS[i - 1][1] : 0, step: i, next: SETS[i]?.[0] || null }
+}
+export const wornOf = (f, member) => { const by = Object.fromEntries((f.eq?.bag || []).map((x) => [x.u, x])); return Object.values(f.eq?.worn?.[member] || {}).map((u) => by[u]).filter(Boolean) }
 export const optText = (o) => `${OPT_BY[o.k].name} +${o.v}${OPT_BY[o.k].unit}`
 /** 0–1: how good the rolled lines are (sum of value ÷ max, over the 5 possible lines) */
 export const qualityOf = (it) => (it.o || []).reduce((s, o) => s + Math.min(1, o.v / optMax(o.k, EQ_BY_ID[it.b]?.tier || 1)), 0) / 5
 
 /* ---- costs ---- */
 export const rerollCost = (it) => ({ shards: 2 + 2 * (it.o || []).filter((o) => o.lock).length, fiat: 50 * (EQ_BY_ID[it.b]?.tier || 1) })
-export const UPGRADE = [{ shards: 10, p: 0.6 }, { shards: 25, p: 0.4 }, { shards: 60, p: 0.2 }] // common→rare, rare→epic, epic→legend
-export const upgradeCost = (it) => (it.r < 3 ? { ...UPGRADE[it.r], fiat: 100 * (EQ_BY_ID[it.b]?.tier || 1) } : null)
-export const IMMORTAL = { shards: 150, fiat: 5000, p: 0.1 }
+// 23 Dec 2026: at the old prices one Immortal took about 1,500 shards while a day of hunting gives one or two; now about 250 for the rite
+export const UPGRADE = [{ shards: 8, p: 0.6 }, { shards: 18, p: 0.4 }, { shards: 40, p: 0.2 }] // common→rare, rare→epic, epic→legend
+/** แรงสะสม: every miss on a piece adds to the chance of its next try, until it succeeds (it.luck) */
+export const EQ_LUCK = { up: 0.1, imm: 0.05 }
+export const upgradeCost = (it) => (it.r < 3 ? { ...UPGRADE[it.r], p: Math.min(1, UPGRADE[it.r].p + (it.luck || 0) * EQ_LUCK.up), fiat: 100 * (EQ_BY_ID[it.b]?.tier || 1) } : null)
+export const IMMORTAL = { shards: 60, fiat: 5000, p: 0.1 }
+export const immortalP = (it) => Math.min(1, IMMORTAL.p + (it?.luck || 0) * EQ_LUCK.imm)
 /** appraised FIAT value (the market's reference price); selling to the shop pays SHOP_RATE of it */
 export const SHOP_RATE = 0.4
 export const valueOf = (it) => Math.round(20 * (EQ_BY_ID[it.b]?.tier || 1) * RARITY[it.r].value * (1 + qualityOf(it) * 0.5))
@@ -107,9 +127,10 @@ export function eqFx(f, joined = null) {
   const opt = {}
   for (const [m, slots] of Object.entries(eq.worn || {})) {
     if (joined && m !== 'knight' && !joined.includes(m)) continue
-    for (const u of Object.values(slots || {})) {
-      const it = bag[u]; if (!it) continue
-      pts += powerOf(it)
+    const own = Object.values(slots || {}).map((u) => bag[u]).filter(Boolean)
+    pts += own.reduce((t, it) => t + powerOf(it), 0) * (1 + setOf(own).bonus)
+    for (const it of own) {
+      const I = innateOf(it); if (I) opt[I.k] = (opt[I.k] || 0) + I.v
       for (const o of it.o || []) opt[o.k] = (opt[o.k] || 0) + o.v
     }
   }
@@ -120,7 +141,7 @@ export function eqFx(f, joined = null) {
     eqWin: cap('win'), eqMat: cap('mat'), eqRare: cap('rare'), eqCrystal: cap('crystal'), eqXp: cap('xp'), eqProc: cap('proc'), eqMana: cap('mana'),
   }
 }
-export const eqPoints = (f) => { const bag = Object.fromEntries((f.eq?.bag || []).map((x) => [x.u, x])); return Object.values(f.eq?.worn || {}).flatMap((s) => Object.values(s || {})).reduce((t, u) => t + (bag[u] ? powerOf(bag[u]) : 0), 0) }
+export const eqPoints = (f) => Math.round(Object.keys(f.eq?.worn || {}).reduce((t, m) => { const own = wornOf(f, m); return t + own.reduce((a, it) => a + powerOf(it), 0) * (1 + setOf(own).bonus) }, 0))
 
 /* ---- lore: one line per map theme + one per kind (every item gets both) ---- */
 export const MAP_EQ_LORE = {
