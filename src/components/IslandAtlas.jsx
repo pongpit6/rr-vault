@@ -36,7 +36,7 @@ export default function IslandAtlas({ open: isOpen = () => true }) {
           const [x, y] = PIN[p.id], ok = isOpen(p.id), on = hover === p.id
           return (
             <button type="button" key={p.id} onMouseEnter={() => setHover(p.id)} onFocus={(e) => { if (e.target.matches(':focus-visible')) setHover(p.id) }} onClick={() => tap(p)}
-              className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center" style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: on ? 20 : 10 }} aria-label={p.name} data-testid={'atlas-' + p.id}>
+              className="absolute -translate-x-1/2 -translate-y-full tap-big flex flex-col items-center" style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: on ? 20 : 10 }} aria-label={p.name} data-testid={'atlas-' + p.id}>
               <span className={`${on ? '' : 'hidden sm:block'} text-[9px] sm:text-[10px] font-bold px-1 leading-tight border whitespace-nowrap ${on ? 'bg-amber-300 border-slate-900 text-slate-900' : ok ? 'bg-white/90 border-slate-800 text-slate-800' : 'bg-slate-300/90 border-slate-500 text-slate-500'}`}>{p.name}</span>
               <span className={`w-3 h-3 sm:w-2.5 sm:h-2.5 border-2 border-slate-900 mt-px ${on ? 'bg-amber-400 animate-pulse' : ok ? 'bg-rose-500' : 'bg-slate-400'}`} />
             </button>

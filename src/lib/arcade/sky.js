@@ -32,12 +32,13 @@ export function init(seed, { map = 'meadow', hard = 0 } = {}) {
   })
 }
 const tier = (s) => s.wave / 5 + s.hard * 0.7
-/** where the i-th of n stands in a formation */
-function slot(f, i, n) {
+/** where the i-th of n stands in a formation: always between TOP and LOW, clear of the score line above and of the rider below */
+export const TOP = 18, LOW = 60
+export function slot(f, i, n) {
   if (f === 'row') { const c = Math.min(6, Math.ceil(n / 2)), r = Math.floor(i / c), k = i % c, m = Math.min(c, n - r * c); return [50 + (k - (m - 1) / 2) * 13, 22 + r * 14] }
-  if (f === 'vee') { const d = Math.ceil(i / 2), sd = i % 2 ? -1 : 1; return [50 + sd * d * 11, 40 - d * 7] }
-  if (f === 'column') { const sd = i % 2 ? 1 : -1, r = Math.floor(i / 2); return [50 + sd * (24 - (r % 2) * 8), 14 + r * 12] }
-  if (f === 'ring') { const a = (i / n) * Math.PI * 2; return [50 + Math.cos(a) * 25, 36 + Math.sin(a) * 17] }
+  if (f === 'vee') { const b = i >= 9, j = b ? i - 9 : i, d = Math.ceil(j / 2), sd = j % 2 ? -1 : 1; return b ? [50 + sd * d * 12, 30 - d * 5] : [50 + sd * d * 10.5, 46 - d * 6] } // a big flock flies a second, smaller V inside the first
+  if (f === 'column') { const sd = i % 2 ? 1 : -1, j = i % 8, r = Math.floor(j / 2); return [50 + sd * ((i > 7 ? 38 : 24) - (r % 2) * 8), 20 + r * 12] } // four pairs, then two outer files
+  if (f === 'ring') { const a = (i / n) * Math.PI * 2; return [50 + Math.cos(a) * 30, 38 + Math.sin(a) * 17] }
   return [14 + (i % 7) * 12, 20 + Math.floor(i / 7) * 14 + ((i % 7) % 2) * 6] // snake settles into a zigzag
 }
 function spawn(s) {
@@ -75,7 +76,7 @@ function take(s, k) { if (k === 'heart') s.hearts = Math.min(HEARTS, s.hearts + 
 
 function bossStep(s, b, dt) {
   b.t += dt; const T = tier(s), rage = b.hp < b.max * 0.5
-  if (b.y < 30) { b.y = Math.min(30, b.y + 22 * dt); return }
+  if (b.y < 36) { b.y = Math.min(36, b.y + 24 * dt); return }
   b.x = 50 + Math.sin(b.t * (rage ? 0.75 : 0.5)) * 27
   if (!b.act) { b.wait -= dt; if (b.wait <= 0) { const d = s.M.boss, k = d[b.n++ % d.length]; b.act = { k, t: 0, n: 0 }; if (k === 'beam') { const l = rage ? 3 : 2; for (let i = 0; i < l; i++) s.beams.push({ x: i ? s.r.range(8, 92) : s.x, t: 0, w: 1.05, d: 0.55, r: 5 }); emit(s, 'charge') } else emit(s, 'tell', { x: b.x, y: b.y }) } return }
   const a = b.act; a.t += dt; const fire = (every, max, fn) => { while (a.n < max && a.t > 0.35 + a.n * every) { fn(a.n); a.n++; emit(s, 'bshot') } if (a.n >= max) { b.act = null; b.wait = (rage ? 0.8 : 1.35) - Math.min(0.4, T * 0.06) } }, v = 40 + T * 5.5
@@ -116,7 +117,7 @@ export function step(s, inp, dt) {
       const enter = clamp(f.t / 1.5, 0, 1), px = f.x
       if (f.dive) { const d = f.dive; d.t += dt; f.y += (56 + T * 9) * dt; f.x += clamp(d.x - f.x, -1, 1) * 24 * dt + Math.sin(d.t * 5) * 14 * dt; if (f.y > 158) { f.dive = null; f.y = -8; f.t = 0.75; f.ret = true } }
       else if (enter < 1) { const e = 1 - (1 - enter) ** 3, sx = f.ret ? f.hx : f.side < 0 ? -10 : 110, sy = f.ret ? -8 : f.f === 'snake' ? 70 : -10; f.x = sx + (f.hx + sw - sx) * e + (f.ret ? 0 : Math.sin(e * Math.PI) * f.side * -16); f.y = sy + (f.hy - sy) * e }
-      else { f.ret = false; f.x = f.hx + sw + (f.f === 'ring' ? Math.cos(s.sway * 1.2 + f.id) * 4 : 0); f.y = f.hy + Math.sin(s.sway * 1.6 + f.id) * 2 + Math.min(16, (f.t - 1.5) * 0.35) }
+      else { f.ret = false; f.x = f.hx + sw + (f.f === 'ring' ? Math.cos(s.sway * 1.2 + f.id) * 4 : 0); f.y = Math.min(LOW, f.hy + Math.sin(s.sway * 1.6 + f.id) * 2 + Math.min(16, (f.t - 1.5) * 0.35)) }
       f.dir = f.x - px; f.cd -= dt * (enter < 1 ? 0 : 1)
       if (f.cd <= 0 && !f.dive) {
         if (f.k === 'd' || (f.k === 'g' && s.r() < 0.25)) { f.cd = s.r.range(3, 6) / (s.M.dive * (1 + T * 0.1)); if (s.foes.filter((q) => q.dive).length < 2 + T * 0.8) { f.dive = { x: s.x, t: 0 }; emit(s, 'dive', { x: f.x, y: f.y }) } }
@@ -133,10 +134,10 @@ export function step(s, inp, dt) {
   for (const g of s.gems) { g.t += dt; const d = Math.hypot(g.x - s.x, g.y - s.y); if (d < 20 && g.t > 0.25) { g.x += ((s.x - g.x) / d) * 130 * dt; g.y += ((s.y - g.y) / d) * 130 * dt } else { g.vy = Math.min(38, g.vy + 70 * dt); g.vx *= 1 - dt * 2; g.x = clamp(g.x + g.vx * dt, 2, 98); g.y += g.vy * dt } if (d < 5) { g.gone = true; s.score += 30 * s.mult; s.storm = Math.min(STORM, s.storm + 0.8); emit(s, 'gem') } }
   s.gems = s.gems.filter((g) => !g.gone && g.y < 156)
   // three charms fall between waves
-  for (const o of s.orbs) { o.y += 30 * dt; if (!o.gone && Math.hypot(o.x - s.x, o.y - s.y) < 9.5) { take(s, o.k); for (const q of s.orbs) q.gone = true } }
+  for (const o of s.orbs) { o.y += 26 * dt; if (!o.gone && Math.hypot(o.x - s.x, o.y - s.y) < 9.5) { take(s, o.k); for (const q of s.orbs) q.gone = true } }
   if (s.orbs.length) { s.orbs = s.orbs.filter((o) => !o.gone && o.y < 156); if (!s.orbs.length) s.rest = 0.7 }
   if (!s.foes.length && !s.orbs.length) {
-    if (s.wave && !s.given) { s.given = true; s.bul = []; const clean = s.hitw === 0; s.hitw = 0; const n = 500 * s.wave * (clean ? 2 : 1); s.score += n; emit(s, 'clear', { n, clean, w: s.wave }); const c = charms(s); s.orbs = c.map((k, i) => ({ k, x: 50 + (i - (c.length - 1) / 2) * 30, y: -8 - i * 0.01 })); if (s.orbs.length) return }
+    if (s.wave && !s.given) { s.given = true; s.bul = []; const clean = s.hitw === 0; s.hitw = 0; const n = 500 * s.wave * (clean ? 2 : 1); s.score += n; emit(s, 'clear', { n, clean, w: s.wave }); const c = charms(s); s.orbs = c.map((k, i) => ({ k, x: 50 + (i - (c.length - 1) / 2) * 30, y: 20 })); if (s.orbs.length) return }
     s.rest -= dt; if (s.rest <= 0) { s.given = false; s.rest = 0.7; spawn(s) }
   }
 }

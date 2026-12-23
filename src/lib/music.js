@@ -1,7 +1,7 @@
 /**
  * Background music (juice round 4, owner 18 Dec 2026): small chiptune loops made with Web Audio, no files.
- * Off unless the player turns it on (🎵 chip in the game header or the board ⚙ panel); volume ui.musicVol.
- * Themes: field (hunting and the game screens), town, battle (siege, boss, tourney, Crystal Duel), chill (fishing,
+ * Plays softly from the start in game screens (owner 23 Dec 2026); the 🎵 button of any game turns it off for good; volume ui.musicVol.
+ * Themes: field (hunting and the game screens), town, battle (siege, boss, tourney), duel (Crystal Duel, eight bars), chill (fishing,
  * garden), work (craft, trail, card puzzle, merchant, guild board). setTheme(null) stops the music.
  */
 import { useStore } from '../store'
@@ -16,6 +16,8 @@ const THEMES = {
     bass: [0, -1, 2, -1, 0, -1, 2, -1, 0, -1, 2, -1, 0, -1, 1, -1], arp: [2, -1, 1, -1, 0, -1, 1, 2, 3, -1, 2, -1, 1, -1, 0, -1], kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], hat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], arpVol: 0.03, bassVol: 0.05 },
   battle: { bpm: 138, wave: 'square', chords: [[57, MIN], [53, MAJ], [55, MAJ], [52, MAJ]],
     bass: [0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 1, 2], arp: [3, -1, 2, -1, 1, -1, 2, -1, 3, 2, 1, 0, 1, -1, 2, -1], kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0], hat: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], arpVol: 0.022, bassVol: 0.055 },
+  duel: { bpm: 96, wave: 'triangle', chords: [[57, MIN], [57, MIN7], [53, MAJ7], [55, MAJ], [57, MIN], [60, MAJ], [62, MIN7], [52, MAJ]],
+    bass: [0, -1, -1, 0, -1, -1, 2, -1, 0, -1, -1, 0, -1, 1, 2, -1], arp: [0, -1, 2, -1, 3, -1, 2, 1, -1, 2, -1, 3, -1, 1, 2, -1], arp2: [3, 2, -1, 1, -1, 2, 3, -1, 2, -1, 1, 0, -1, 2, -1, 1], kick: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0], hat: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1], arpVol: 0.032, bassVol: 0.06 },
   chill: { bpm: 80, wave: 'triangle', chords: [[65, MAJ7], [64, MIN7], [62, MIN7], [60, MAJ7]],
     bass: [0, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1], arp: [0, -1, 1, -1, 2, -1, 3, -1, 2, -1, 1, -1, 3, -1, 2, -1], kick: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], hat: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], arpVol: 0.03, bassVol: 0.045 },
   work: { bpm: 112, wave: 'square', chords: [[62, MIN], [67, MAJ], [60, MAJ], [57, MIN]],
@@ -27,11 +29,19 @@ let heat = 0 // 0 calm · 1 a run of hits: hats and an octave above · 2 a boss:
 /** the playing game says how hot it is; the loop gets fuller, never a different song */
 export const setHeat = (n) => { heat = Math.max(0, Math.min(2, n | 0)) }
 let ctx = null, out = null, noiseBuf = null, timer = null, theme = null, step = 0, nextAt = 0
-const vol = () => { try { const u = useStore.getState().ui; return u.music ? (u.musicVol == null ? 0.6 : Math.max(0, Math.min(1, +u.musicVol))) : 0 } catch { return 0 } }
+/** the switches: untouched (undefined) = on inside the game, softer than after a choice; false = he turned it off */
+export const musicOn = (ui) => ui?.music ?? true
+const vol = () => { try { const u = useStore.getState().ui; return musicOn(u) ? (u.musicVol == null ? (u.music == null ? 0.38 : 0.6) : Math.max(0, Math.min(1, +u.musicVol))) : 0 } catch { return 0 } }
 function ac() {
   if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.connect(ctx.destination) }
   if (ctx.state === 'suspended') ctx.resume()
   return ctx
+}
+// a browser lets sound start only after a touch or a key; a hidden page is silent
+if (typeof window !== 'undefined') {
+  const wake = () => { if (ctx?.state === 'suspended' && timer && !document.hidden) ctx.resume() }
+  for (const k of ['pointerdown', 'keydown']) window.addEventListener(k, wake, true)
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (timer) ctx.resume() })
 }
 function note(f, t, dur, type, v) {
   const o = ctx.createOscillator(), g = ctx.createGain()
@@ -50,8 +60,8 @@ function tick() {
   const T = THEMES[theme], spb = 60 / (T.bpm * (heat > 1 ? 1.1 : 1)) / 4 // seconds per 16th
   out.gain.setTargetAtTime(vol(), ctx.currentTime, 0.1)
   while (nextAt < ctx.currentTime + 0.12) {
-    const bar = Math.floor(step / 16) % 4, s = step % 16, [root, shape] = T.chords[bar]
-    const b = T.bass[s], a = T.arp[s]
+    const bar = Math.floor(step / 16) % T.chords.length, s = step % 16, [root, shape] = T.chords[bar]
+    const b = T.bass[s], a = (T.arp2 && Math.floor(step / 64) % 2 ? T.arp2 : T.arp)[s]
     if (b >= 0) note(midi(root - 24 + shape[b]), nextAt, spb * 1.8, 'triangle', T.bassVol)
     if (a >= 0) note(midi(root + 12 + shape[a]), nextAt, spb * 0.9, T.wave, T.arpVol)
     if (heat && a >= 0 && s % 2 === 0) note(midi(root + 24 + shape[a]), nextAt, spb * 0.7, 'triangle', T.arpVol * 0.55)
@@ -73,6 +83,8 @@ export const currentTheme = () => theme
 export const refreshMusic = () => setTheme(stack.length ? stack[stack.length - 1].name : theme)
 /** screens push their theme while shown (the game screen, then a board on top); the returned function pops it */
 const stack = []
+/** a game screen is open (it pushed its theme), so game sounds may play */
+export const inGame = () => stack.length > 0
 export function pushTheme(name) {
   const e = { name }; stack.push(e); setTheme(name)
   return () => { const i = stack.indexOf(e); if (i >= 0) stack.splice(i, 1); setTheme(stack.length ? stack[stack.length - 1].name : null) }

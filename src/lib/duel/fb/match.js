@@ -73,11 +73,17 @@ export function run(g) {
     event(ev) {
       if (ev.type === 'turnStart') turn = ev.pid
       const snap = snapshot(e, H); snap.active = turn
-      events.push({ ...ev, seq: events.length, snap })
+      // a leader's own event comes last in the engine; the screen wants it first (scene, then what it does), with the table as it was before
+      if (ev.type === 'leader' && leadAt != null && leadAt > 0 && leadAt <= events.length) {
+        events.splice(leadAt, 0, { ...ev, snap: events[leadAt - 1].snap }); events.push({ type: 'leaderEnd', side: ev.side, card: ev.card, snap })
+        for (let i = leadAt; i < events.length; i++) events[i].seq = i
+      } else events.push({ ...ev, seq: events.length, snap })
       if (ev.type === 'turnEnd' || ev.type === 'end') turn = null
     },
   }
+  let leadAt = null // how many events there were when the leader was called
   e = new Engine(g.cards, { opening_bonus_seat: 0, policies: H === 0 ? ['legacy', g.policy] : [g.policy, 'legacy'], hooks })
+  for (const k of ['_maybe_use_leader', '_use_grad_doctor']) { const f = e[k].bind(e); e[k] = (...a) => { const was = leadAt; if (was == null) leadAt = events.length; try { return f(...a) } finally { leadAt = was } } }
   const [s0, s1] = H === 0 ? [g.human, g.foe] : [g.foe, g.human]
   let need = null, result = null
   try {

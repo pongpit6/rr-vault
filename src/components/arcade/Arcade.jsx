@@ -19,6 +19,7 @@ import { calmNow, BEFORE } from '../../lib/arcade/calm'
 import { useStore } from '../../store'
 import { useMotionPref } from '../activity/motion'
 import { Emo } from '../px'
+import SoundBtns from '../SoundBtns'
 import { sfx } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
 
@@ -176,6 +177,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         {phase !== 'intro' && phase !== 'end' && phase !== 'teach' && <button type="button" className="arc-pause" onClick={() => { if (phase === 'play') { inp.current.held = {}; setPhase('pause') } }} aria-label="พัก" data-testid="arc-pause">❚❚</button>}
         {phase === 'count' && <div className="arc-count" key={n}>{n || 'ลุย!'}</div>}
         {phase === 'intro' && <div className="arc-card" data-testid="arc-intro">
+          <div className="arc-snd"><SoundBtns id="arc-snd" className="" size={22} /></div>
           <h3>{S.th}{practice && <em>ฝึกซ้อม</em>}</h3>
           <ul className="arc-moves">{HD.teach.map((q) => <li key={q.t}><i className={`arc-g arc-g-${q.g || 'eye'}`} aria-hidden /><span>{q.t}{q.k && <kbd>{q.k}</kbd>}</span></li>)}</ul>
           <details className="arc-tips"><summary>เคล็ดลับ</summary>{S.how.map((h) => <p key={h}>{h}</p>)}</details>
@@ -184,7 +186,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
           {taught(game) && <button type="button" className="arc-relearn" onClick={teach} data-testid="arc-relearn">ลองวิธีเล่นอีกครั้ง</button>}
         </div>}
         {phase === 'teach' && <div className="arc-teach" data-testid="arc-teach" data-step={step} data-ok={praise ? 1 : 0}><div className="arc-dots">{HD.teach.map((q, i) => <i key={q.t} data-on={i < step || (i === step && praise) ? 1 : 0} data-now={i === step ? 1 : 0} />)}</div><b key={`${step}${praise}`}>{praise ? 'เยี่ยม!' : HD.teach[step]?.t}</b>{!praise && HD.teach[step]?.k && <kbd>{HD.teach[step].k}</kbd>}<button type="button" onClick={() => { les.current = null; setTaught(game); begin(true) }} data-testid="arc-teach-skip">ข้ามการสอน</button></div>}
-        {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>พักอยู่</h3><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">เล่นต่อ</button></div></div>}
+        {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>พักอยู่</h3><div className="arc-snd in"><SoundBtns id="arc-snd" className="" size={24} /></div><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">เล่นต่อ</button></div></div>}
         {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.rev ? undefined : word.lang}>{word.show}</b>
           <div className="arc-opts">{word.opts.map((o, i) => <button key={o} type="button" data-word data-ok={o === word.ans ? 1 : 0} className={`px-btn ${word.pick ? (o === word.ans ? 'good' : o === word.pick ? 'bad' : '') : ''}`} onClick={() => answer(o)}><kbd>{i + 1}</kbd>{o}</button>)}</div></div>}
         {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)}>

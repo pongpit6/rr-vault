@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { MAPS, MAP_BY_ID, MON_BY_ID } from '../lib/farmData'
 import { albumFace } from '../lib/duel/cardArt'
 import { MonCard } from './MonCard'
-import { Card3D, CardViewer } from './Card3D'
+import { CardFocus } from './Card3D'
 import { MON_LORE } from '../lib/farmLore'
 import { MON_GLOW_LORE } from '../lib/glowLore'
 import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed, pityCount } from '../lib/cards'
@@ -31,7 +31,6 @@ export function PityBar({ f, mon, glow = false, testid = 'pity-bar' }) {
 }
 
 function CardSheet({ rpg, sel, onClose, onSwitch }) {
-  const [flip, setFlip] = useState(0), [big, setBig] = useState(false)
   const showToast = useStore((s) => s.showToast)
   if (!sel) return null
   const f = rpg.farm, mon = MON_BY_ID[sel.id], st = abilityOf(mon), glow = sel.glow
@@ -39,16 +38,7 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
   const now = glow ? (lv ? glowCardPct(mon) : 0) : cardPct(mon, lv)
   const face = albumFace(mon, glow, { type: `${KIND_TH[mon.kind]}${glow ? 'เรืองแสง' : ''} · ${MAP_BY_ID[mon.map].name}`, text: `${st.name} +${now}%${glow ? '\nเรืองแสง มีขั้นเดียว แรง 3 เท่าของขั้น 1' : ''}`, lv, max: CARD_MAX })
   const sell = () => { const g = rpg.sellCard(mon.id, glow); if (g) showToast(`ขายการ์ดซ้ำได้ ${g.toLocaleString()} FIAT`) }
-  return (
-    <Sheet open onClose={() => { setBig(false); onClose() }} title={lv ? `${mon.name}${glow ? ' (เรืองแสง)' : ''}` : '??? (ยังไม่มีการ์ดใบนี้)'}>
-      <div className="space-y-3" data-testid="card-sheet">
-        {lv ? <Card3D face={face} width={250} flipKey={flip} onTap={() => setFlip((x) => x + 1)} testid="card-3d" /> : <div className="grid place-items-center"><MonCard mon={mon} glow={glow} size={200} dim /></div>}
-        {lv > 0 && <div className="flex gap-1.5 justify-center items-center flex-wrap">
-          <button className="px-btn min-h-[40px] text-[13px]" onClick={() => setFlip((x) => x + 1)} data-testid="card-flip">พลิกการ์ด</button>
-          <button className="px-btn min-h-[40px] text-[13px]" onClick={() => setBig(true)} data-testid="card-full">ดูใบใหญ่</button>
-          <span className="text-[12px] text-slate-500 w-full text-center">ลากซ้ายขวาเพื่อหมุนดูรอบใบ</span>
-        </div>}
-        {big && lv > 0 && <CardViewer face={face} onClose={() => setBig(false)} />}
+  const info = <>
         <div className="flex gap-1 text-xs justify-center">
           <button onClick={() => onSwitch({ id: mon.id, glow: false })} className={`px-btn px-2 py-1 ${!glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-normal">การ์ดปกติ</button>
           <button onClick={() => onSwitch({ id: mon.id, glow: true })} className={`px-btn px-2 py-1 flex items-center gap-1 ${glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-glow"><Emo k="em_glow" size={14} /> การ์ดเรืองแสง</button>
@@ -62,6 +52,17 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
           <div className="text-[12px] text-slate-500">{glow ? `ได้จากตัวเรืองแสงเท่านั้น (${pct(GLOW_CARD)} ต่อครั้งที่ล่าชนะ) หรือพ่อค้าวันอาทิตย์` : `ดรอป ${pct(CARD_DROP[mon.kind])} ต่อการชนะ · ใส่ทับเพื่ออัปขั้น สูงสุด ${CARD_MAX} ขั้น`} · ราคาที่พ่อค้า {cardPrice(mon, glow).toLocaleString()} FIAT</div>
           {spare > 0 && <div className="flex items-center gap-2 pt-1"><span className="flex-1">การ์ดซ้ำเกินขั้นสูงสุด ×{spare}</span><button className="px-btn !py-1 !px-2 text-xs" onClick={sell} data-testid="card-sell"><PxIcon name="em_sell" size={14} /> ขาย {(sellPrice(mon, glow) * spare).toLocaleString()} FIAT</button></div>}
         </div>
+  </>
+  // a card he owns: the big card with its details beside it; one not found yet: its shadow in the usual sheet
+  if (lv) return (
+    <CardFocus face={face} onClose={onClose} testid="card-sheet">
+      <div className="space-y-3"><b className="text-[20px] leading-tight block">{mon.name}{glow ? ' (เรืองแสง)' : ''}</b>{info}</div>
+    </CardFocus>)
+  return (
+    <Sheet open onClose={onClose} title="??? (ยังไม่มีการ์ดใบนี้)">
+      <div className="space-y-3" data-testid="card-sheet">
+        <div className="grid place-items-center"><MonCard mon={mon} glow={glow} size={200} dim /></div>
+        {info}
       </div>
     </Sheet>
   )

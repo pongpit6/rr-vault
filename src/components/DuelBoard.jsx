@@ -12,20 +12,20 @@ import DECKS from '../lib/duel/decks.json'
 import { newMatch, answer, cancel, cancelable, LEVELS, POLICY_TH, LANE_TH, WIN_AT, MAX_ROUNDS, MANA_CURVE, dieOf, botGoesFirst } from '../lib/duel/fb/match.js'
 import { Actor, Float, Ink } from './GameScene'
 import { EmoText, PxIcon } from './px'
-import { C, RAR, PX, nm, kindTh, Art, DuelCard, cardIcon } from './DuelCard'
-import { CardViewer } from './Card3D'
+import { C, PX, nm, Art, DuelCard, CardFacts, CardTip, cardIcon } from './DuelCard'
+import { CardFocus } from './Card3D'
+import SoundBtns from './SoundBtns'
 import { duelFace } from '../lib/duel/cardArt'
 import { sfx } from '../lib/sfx'
-import { burst, shake } from '../lib/juice'
-import * as fx from '../lib/fx'
-import { pushTheme } from '../lib/music'
+import { burst } from '../lib/juice'
+import { pushTheme, setHeat } from '../lib/music'
 import * as stage from './duelFx'
 
 const ENGINE_CARDS = Object.fromEntries(CARDS.map((c) => [c.id, c]))
 const PRESET = Object.fromEntries(DECKS.presets.map((d) => [d.id, d]))
 const LANES = [0, 1, 2]
 const KIND_TH = { base: 'ค่าพื้นฐาน', stack: 'พลังสะสมติดตัว (สูงสุด +3)', round: 'บัฟชั่วคราวรอบนี้', aura: 'ออร่า/ความสามารถต่อเนื่อง' }
-const DELAY = { roundStart: 1300, turnStart: 900, deploy: 700, attach: 600, field: 600, tactic: 800, attack: 460, combat: 560, damage: 420, death: 650, reaction: 900, move: 420, swap: 420, bounce: 450, withdraw: 420, revive: 600, leader: 800, archive: 600, quest: 320, questStart: 600, score: 1800, draw: 260, mill: 450, heal: 360, end: 0, turnEnd: 120 }
+const DELAY = { roundStart: 1300, turnStart: 900, deploy: 700, attach: 600, field: 600, tactic: 800, attack: 460, combat: 560, damage: 420, death: 650, reaction: 900, move: 420, swap: 420, bounce: 450, withdraw: 420, revive: 600, leader: 800, archive: 600, quest: 320, questStart: 600, score: 2600, draw: 260, mill: 450, heal: 360, end: 0, turnEnd: 120, leaderEnd: 200 }
 
 /* ---------------- text ---------------- */
 const whoOf = (side, H, foeName) => (side === H ? 'เรา' : foeName)
@@ -68,53 +68,6 @@ function endText(e, H, foeName) {
 }
 
 /* ---------------- small pieces ---------------- */
-function Chip({ children, className = '', title, onClick, testid }) {
-  const T = onClick ? 'button' : 'span'
-  return <T type={onClick ? 'button' : undefined} title={title} onClick={onClick} data-testid={testid} className={`inline-flex items-center gap-0.5 px-1 rounded border border-slate-900 text-[11px] font-bold leading-tight ${className}`}>{children}</T>
-}
-function Bar({ n, max, color }) {
-  return <span className="inline-flex gap-[2px]">{Array.from({ length: max }, (_, k) => <span key={k} className="inline-block w-[7px] h-[9px] border border-slate-900" style={{ background: k < n ? color : 'transparent' }} />)}</span>
-}
-
-function UnitTile({ u, mine, hot, onClick, float, lunge, testid }) {
-  const c = C[u.id], up = u.atk > (c?.atk ?? 0), down = u.atk < (c?.atk ?? 0)
-  return (
-    <button type="button" onClick={onClick} data-testid={testid}
-      className={`relative w-full h-full rounded-md border-2 overflow-hidden text-left ${hot ? 'border-amber-300 duel-hot bg-amber-300/25' : mine ? 'border-emerald-300/60 bg-emerald-950/40' : 'border-rose-300/60 bg-rose-950/40'} ${lunge ? (mine ? 'duel-lunge-up' : 'duel-lunge-down') : ''}`}>
-      <div key={u.uid} className="absolute inset-0 duel-enter" style={{ '--from': mine ? '40px' : '-40px' }}>
-        <Art src={cardIcon(u.id)} className="absolute inset-x-0 top-0 h-[62%] w-full" style={{ objectPosition: 'center bottom', filter: u.frozen ? 'hue-rotate(160deg) saturate(1.5)' : undefined }} />
-        <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 px-0.5 pb-0.5">
-          <div className="text-[10px] text-white font-bold truncate leading-tight">{c?.name}</div>
-          <div className="flex items-center gap-0.5">
-            <span className={`text-[12px] font-black px-0.5 rounded ${up ? 'bg-lime-400 text-lime-950' : down ? 'bg-slate-400 text-slate-950' : 'bg-rose-600 text-white'}`} title="พลังโจมตีตอนนี้">⚔{u.atk}</span>
-            <span className={`text-[12px] font-black px-0.5 rounded ${u.hp < u.max ? 'bg-red-700 text-white duel-hurt' : u.max > (c?.hp ?? 0) ? 'bg-lime-400 text-lime-950' : 'bg-emerald-600 text-white'}`} title={`HP ${u.hp}/${u.max}`}>❤{u.hp}{u.hp < u.max ? `/${u.max}` : ''}</span>
-          </div>
-        </div>
-        <div className="absolute left-0.5 top-0.5 flex flex-col gap-0.5 items-start">
-          {u.ready && !u.attacked && <span className="text-[10px] font-black bg-amber-300 text-slate-950 px-0.5 rounded border border-slate-900" title="พร้อมโจมตี">✦พร้อม</span>}
-          {u.attacked && <span className="text-[10px] font-black bg-slate-300 px-0.5 rounded border border-slate-900" title="โจมตีไปแล้วรอบนี้">✓ตีแล้ว</span>}
-          {!u.ready && !u.attacked && <span className="text-[10px] font-bold bg-slate-700 text-white px-0.5 rounded border border-slate-900" title="ยังไม่พร้อม (เพิ่งลง/ย้าย)">ไม่พร้อม</span>}
-          {u.shield > 0 && <span className="text-[10px] font-black bg-sky-200 px-0.5 rounded border border-slate-900" title="โล่">🛡{u.shield}</span>}
-          {u.armor > 0 && <span className="text-[10px] font-black bg-zinc-200 px-0.5 rounded border border-slate-900" title="เกราะ (ลดการโจมตีครั้งแรกของรอบ)">⛨{u.armor}</span>}
-          {u.frozen && <span className="text-[10px] font-black bg-cyan-200 px-0.5 rounded border border-slate-900" title="ถูกตรึง: ย้ายไม่ได้">❄</span>}
-          {u.poison && <span className="text-[10px] font-black bg-violet-300 px-0.5 rounded border border-slate-900" title="พิษ: เสีย 1 HP ตอนจบรอบ">☠</span>}
-        </div>
-        {u.att.length > 0 && <div className="absolute right-0.5 top-0.5 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={cardIcon(id)} title={`ติด: ${nm(id)}`} className="w-5 h-5 bg-amber-100 border border-slate-900 rounded" />)}</div>}
-      </div>
-      {float && <Float key={float.k} text={float.t} color={float.c} style={{ position: 'absolute', left: '50%', top: 6, transform: 'translateX(-50%)', fontSize: 18, zIndex: 4 }} />}
-    </button>
-  )
-}
-
-function FieldSlot({ id, mine, hot, onClick, testid }) {
-  return (
-    <button type="button" onClick={onClick} data-testid={testid}
-      className={`relative w-full h-full rounded border text-[10px] leading-tight overflow-hidden flex items-center gap-1 px-0.5 ${hot ? 'border-amber-300 duel-hot bg-amber-300/25' : id ? (mine ? 'border-emerald-300/50 bg-emerald-900/40' : 'border-rose-300/50 bg-rose-900/40') : 'border-dashed border-white/20 bg-black/10'}`}>
-      {id ? <><Art src={cardIcon(id)} className="w-6 h-6 shrink-0" /><span className="text-white/90 truncate">{nm(id)}</span></> : <span className="text-white/35 mx-auto">สนาม</span>}
-    </button>
-  )
-}
-
 /* ---------------- dice ---------------- */
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
 function DieFace({ n, size = 96 }) {
@@ -129,10 +82,10 @@ function DiceRoll({ foe, seed, onStart, onExit }) {
     const t = setInterval(() => { k++; setFace(1 + ((k * 5 + die) % 6)); if (k >= 12) { clearInterval(t); setFace(die); setPhase('done'); sfx(right ? 'coin' : 'hit') } }, 100)
     return () => clearInterval(t)
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
-  return createPortal(
-    <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center gap-4 p-3 select-none text-white text-center" style={{ background: 'radial-gradient(circle at 50% 45%, #1e3a5f, #0b1220 70%)' }} data-testid="duel-dice">
-      <div className="text-[20px] font-black flex items-center gap-2"><Actor who="hero" size={36} />ทอยเต๋าเลือกคนเริ่ม<Actor who={foe.sprite} size={36} face="left" /></div>
-      <div className="h-[130px] grid place-items-center"><div key={phase} className={phase === 'roll' ? 'duel-die-roll' : phase === 'done' ? 'duel-die-land' : ''}><DieFace n={phase === 'guess' ? 6 : face} /></div></div>
+  return (
+    <div className="flex flex-col items-center gap-2 p-3 select-none text-white text-center rounded-lg border-2 border-amber-300/70 bg-slate-950/85" data-testid="duel-dice">
+      <div className="text-[18px] font-black flex items-center gap-2"><Actor who="hero" size={32} />ทอยเต๋าเลือกคนเริ่ม<Actor who={foe.sprite} size={32} face="left" /></div>
+      <div className="h-[104px] grid place-items-center"><div key={phase} className={phase === 'roll' ? 'duel-die-roll' : phase === 'done' ? 'duel-die-land' : ''}><DieFace n={phase === 'guess' ? 6 : face} size={78} /></div></div>
       {phase === 'guess' && <>
         <div className="text-[15px]">ทายก่อนทอย: <b>คี่</b> หรือ <b>คู่</b>? ทายถูก = เราเลือกเล่นก่อน/หลัง</div>
         <div className="flex gap-2">{[['odd', 'คี่ (1 3 5)'], ['even', 'คู่ (2 4 6)']].map(([k, t]) => <button key={k} type="button" className={`px-btn text-[16px] !px-5 ${guess === k ? 'ready' : ''}`} onClick={() => setGuess(k)} data-testid={`dice-${k}`}>{t}</button>)}</div>
@@ -151,41 +104,26 @@ function DiceRoll({ foe, seed, onStart, onExit }) {
         <div className="text-[12px] text-white/60">รอบคี่ฝ่ายที่เล่นก่อนเริ่ม · รอบคู่อีกฝ่ายเริ่ม · ฝ่ายเริ่มก่อนได้มานา +1 เฉพาะรอบ 1</div>
       </div>}
       <button type="button" className="px-btn text-[13px]" onClick={() => onExit(null, false)}>กลับ (ไม่นับผล)</button>
-    </div>, document.body)
+    </div>)
 }
 
-/* ---------------- mulligan ---------------- */
-function Mulligan({ g, foe, onAnswer, onInfo, onExit }) {
-  const [marked, setMarked] = useState(() => new Set())
-  const hand = g.need.hand
-  const toggle = (k) => setMarked((m) => { const n = new Set(m); if (n.has(k)) n.delete(k); else n.add(k); return n })
-  return (
-    <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center gap-2 p-2 select-none overflow-y-auto" style={{ background: 'radial-gradient(circle at 50% 40%, #3b1f5c, #140b1c 70%)' }} data-testid="duel-mulligan">
-      <div className="text-center text-white">
-        <div className="text-[19px] font-black flex items-center gap-2 justify-center"><Actor who={foe.sprite} size={34} face="left" />ไพ่เปิดมือ 5 ใบ · เลือกใบที่อยากเปลี่ยน</div>
-        <div className="text-[13px] text-white/75">แตะการ์ด = ทำเครื่องหมายเปลี่ยน · ⓘ ดูเต็ม · เปลี่ยนได้ 0–5 ใบครั้งเดียว (จั่วใบใหม่ก่อน แล้วสับใบที่คืนเข้ากอง)</div>
+/** the table before the match: the same playmat, decks and leaders as in play, with the dice in the middle, so nothing is swapped when it starts */
+function DiceTable({ setup, foeDeck, seed, onStart, onExit }) {
+  const { L, k: scale } = useStage(), tall = L.tall
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-pre">
+      <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
+        <div className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+          <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
+          <div className="absolute flex items-center gap-1.5 bg-black/55 rounded px-1.5 py-1" style={{ left: L.foeInfo.x, top: L.foeInfo.y, maxWidth: L.foeInfo.w }}><Actor who={setup.foe.sprite} size={40} face="left" /><b className="text-[14px] truncate">{setup.foe.name}</b></div>
+          <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }}><DuelCard id={foeDeck.leader} size={52} as="div" /></div>
+          <div className="absolute" style={{ left: L.leader.me.x, top: L.leader.me.y }}><DuelCard id={setup.live.my.leader} size={52} as="div" /></div>
+          <Pile x={L.deck.foe.x} y={L.deck.foe.y} n={20} label="เด็ค" /><Pile x={L.deck.me.x} y={L.deck.me.y} n={20} label="เด็ค" />
+          <div className="absolute" style={tall ? { left: 40, width: 460, top: 300 } : { left: 250, width: 460, top: 92 }}><DiceRoll foe={setup.foe} seed={seed} onStart={onStart} onExit={onExit} /></div>
+          <div className="absolute flex gap-1" style={{ right: L.W - L.top.x, top: L.top.y, zIndex: 30 }}><SoundBtns className="bg-black/55 rounded px-1.5 py-1" id="duel-snd" /></div>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2 justify-center">
-        {hand.map((id, k) => { const c = C[id], on = marked.has(k); return (
-          <div key={k} className="duel-deal flex flex-col items-center" style={{ animationDelay: `${k * 0.15}s`, width: 140 }}>
-            <button type="button" onClick={() => toggle(k)} className={`relative transition ${on ? 'translate-y-2 opacity-60' : ''}`} data-testid={`mull-${k}`} data-on={on ? 1 : 0}>
-              <DuelCard id={id} size={110} as="div" />
-              {on && <span className="absolute inset-0 grid place-items-center text-[60px] font-black text-rose-500 duel-pop" style={{ textShadow: '3px 3px 0 #000' }}>✕</span>}
-            </button>
-            <div className={`mt-1 w-full rounded border-2 p-1 text-[11px] leading-snug ${on ? 'bg-rose-100 border-rose-500' : 'bg-amber-50 border-slate-900'}`} data-testid={`mull-text-${k}`}>
-              <div className="flex items-start gap-1"><b className="flex-1 text-[12px]">{c?.name}</b><button type="button" className="text-[13px] leading-none px-1 bg-sky-200 border border-slate-900 rounded" onClick={() => onInfo({ what: 'card', id })} aria-label="รายละเอียด">ⓘ</button></div>
-              <div className="text-slate-600 text-[10px]">{kindTh(c)}{c?.tribe ? ` · ${c.tribe}` : ''}</div>
-              <div className="max-h-[90px] overflow-y-auto">{c?.rules || '—'}</div>
-            </div>
-          </div>) })}
-      </div>
-      <div className="flex flex-wrap gap-2 justify-center">
-        <button type="button" className="px-btn ready text-[16px] !px-5" onClick={() => onAnswer([...marked])} data-testid="mull-go">{marked.size ? `เปลี่ยน ${marked.size} ใบ` : 'เก็บไว้ทั้งหมด'}</button>
-        <button type="button" className="px-btn text-[15px]" onClick={() => onAnswer([0, 1, 2, 3, 4])} data-testid="mull-all">เปลี่ยนทั้งหมด</button>
-        <button type="button" className="px-btn text-[13px]" onClick={() => onExit(null, false)}>กลับ (ไม่นับผล)</button>
-      </div>
-    </div>
-  )
+    </div>, document.body)
 }
 
 /* ---------------- the match ---------------- */
@@ -195,9 +133,10 @@ export function FbMatch({ setup, onExit, onDone }) {
   const gRef = useRef(null)
   const [first, setFirst] = useState(null)
   const [, force] = useReducer((x) => x + 1, 0)
-  if (first == null) return <DiceRoll foe={setup.foe} seed={seedRef.current} onStart={setFirst} onExit={onExit} />
+  const foeDeck = PRESET[live.deck] ?? DECKS.presets[0]
+  useEffect(() => pushTheme('duel'), []) // the duel's own tune, from the dice to the last card
+  if (first == null) return <DiceTable setup={setup} foeDeck={foeDeck} seed={seedRef.current} onStart={setFirst} onExit={onExit} />
   if (!gRef.current) {
-    const foeDeck = PRESET[live.deck] ?? DECKS.presets[0]
     const policy = setup.policy || LEVELS[live.level]?.policy || 'legacy'
     gRef.current = newMatch({ cards: ENGINE_CARDS, human: { id: 'me', list: live.my.list, leader: live.my.leader }, foe: { id: foeDeck.id, list: foeDeck.list, leader: foeDeck.leader }, seed: seedRef.current, first, policy })
     gRef.current.autoReact = !!setup.autoReact
@@ -215,32 +154,48 @@ const LAND = {
   W: 960, H: 540, laneX: (i) => 262 + i * 150, slotW: 140, slotH: 108, unitY: { me: 278, foe: 126 }, fieldY: { me: 388, foe: 100 }, fieldH: 22,
   laneY: 240, laneH: 30, card: 76, foeInfo: { x: 8, y: 8, w: 236 }, foeHand: { cx: 480, y: -22, gap: 30 },
   deck: { me: { x: 742, y: 312 }, foe: { x: 742, y: 128 } }, grave: { me: { x: 800, y: 330 }, foe: { x: 800, y: 146 } },
-  leader: { me: { x: 136, y: 330 }, foe: { x: 136, y: 126 } }, quests: { me: { x: 128, y: 282 }, foe: { x: 128, y: 200 } },
+  leader: { me: { x: 136, y: 330 }, foe: { x: 136, y: 126 } }, quests: { me: { x: 128, y: 282 }, foe: { x: 128, y: 200 } }, cast: { x: 262, y: 72, w: 440, f: 13 },
   score: { x: 10, y: 230, w: 104 }, mana: { x: 10, y: 446 }, hand: { cx: 480, y: 432, w: 76, span: 520, dy: 2.2 },
-  prompt: { x: 262, y: 412, w: 440 }, end: { x: 948, y: 452 }, top: { x: 952, y: 8 }, phase: { x: 262, y: 74, w: 440 },
+  prompt: { x: 262, y: 412, w: 440 }, end: { x: 948, y: 452 }, top: { x: 952, y: 8 },
 }
 const PORT = {
-  W: 540, H: 960, laneX: (i) => 24 + i * 168, slotW: 156, slotH: 200, unitY: { me: 494, foe: 238 }, fieldY: { me: 700, foe: 206 }, fieldH: 28,
+  tall: true, W: 540, H: 960, laneX: (i) => 24 + i * 168, slotW: 156, slotH: 200, unitY: { me: 494, foe: 238 }, fieldY: { me: 700, foe: 206 }, fieldH: 28,
   laneY: 446, laneH: 40, card: 124, foeInfo: { x: 8, y: 8, w: 300 }, foeHand: { cx: 270, y: 66, gap: 28 },
   deck: { me: { x: 408, y: 736 }, foe: { x: 408, y: 128 } }, grave: { me: { x: 470, y: 744 }, foe: { x: 470, y: 136 } },
-  leader: { me: { x: 8, y: 736 }, foe: { x: 8, y: 128 } }, quests: { me: { x: 68, y: 740 }, foe: { x: 68, y: 132 } },
+  leader: { me: { x: 8, y: 736 }, foe: { x: 8, y: 128 } }, quests: { me: { x: 68, y: 740 }, foe: { x: 68, y: 132 } }, cast: { x: 66, y: 784, w: 336, f: 15 },
   score: { x: 196, y: 126, w: 150 }, mana: { x: 196, y: 740 }, hand: { cx: 270, y: 836, w: 92, span: 500, dy: 2.6 },
-  prompt: { x: 8, y: 808, w: 380 }, end: { x: 532, y: 804 }, top: { x: 532, y: 8 }, phase: null,
+  prompt: { x: 8, y: 808, w: 380 }, end: { x: 532, y: 808 }, top: { x: 532, y: 8 },
+}
+/** a phone taller than the table: the room under it goes to the hand (bigger cards) and to the buttons, instead of a black band */
+const portFor = (w, h) => {
+  const a = Math.max(0, Math.min(130, Math.floor(h / (w / 540) - 960))), P = PORT, dn = (o, n) => ({ ...o, y: Math.round(o.y + n) }), hw = Math.round(92 + a * 0.16); if (a < 12) return P
+  return { ...P, H: 960 + a, deck: { ...P.deck, me: dn(P.deck.me, a * 0.1) }, grave: { ...P.grave, me: dn(P.grave.me, a * 0.1) }, leader: { ...P.leader, me: dn(P.leader.me, a * 0.1) }, quests: { ...P.quests, me: dn(P.quests.me, a * 0.1) }, mana: dn(P.mana, a * 0.1),
+    cast: dn(P.cast, a * 0.2), prompt: dn(P.prompt, a * 0.32), end: dn(P.end, a * 0.36), hand: { ...P.hand, w: hw, y: Math.round(958 + a - (hw * 4) / 3) } }
 }
 const BURN_KINDS = new Set(['spell', 'resource', 'reaction'])
 const SHOW_TYPES = new Set(['deploy', 'tactic', 'attach', 'field', 'questStart', 'leader', 'reaction'])
 
 function useStage() {
   const get = () => {
-    const w = window.innerWidth, h = window.innerHeight, L = h > w * 1.1 ? PORT : LAND
+    const w = window.innerWidth, h = window.innerHeight, L = h > w * 1.1 ? portFor(w, h) : LAND
     return { L, k: Math.min(w / L.W, h / L.H) }
   }
   const [v, setV] = useState(get)
   useEffect(() => { const on = () => setV(get()); window.addEventListener('resize', on); window.addEventListener('orientationchange', on); return () => { window.removeEventListener('resize', on); window.removeEventListener('orientationchange', on) } }, [])
   return v
 }
-const handPos = (L, k, n) => { const mid = (n - 1) / 2, gap = Math.min(L.hand.w * 0.86, L.hand.span / Math.max(1, n)), d = k - mid; return { x: L.hand.cx + d * gap - L.hand.w / 2, y: L.hand.y + d * d * L.hand.dy, r: d * 5 } }
+const handPos = (L, k, n, big = false) => { const mid = (n - 1) / 2, gap = Math.min(L.hand.w * 0.86, L.hand.span / Math.max(1, n)) * (big ? (L.tall ? 0.97 : 1.39) : 1), d = k - mid; return { x: L.hand.cx + d * gap - L.hand.w / 2, y: L.hand.y + d * d * L.hand.dy, r: d * 5 } }
 const foeHandPos = (L, k, n) => { const mid = (n - 1) / 2, gap = Math.min(L.foeHand.gap, 240 / Math.max(1, n)), d = k - mid; return { x: L.foeHand.cx + d * gap - 20, y: L.foeHand.y - d * d * 1.2, r: -d * 5 } }
+const BIG = (L) => (L.tall ? 1 : 1.34) // the opening hand is held closer, so it can be read before choosing
+/** what the round would give right now, in words */
+function forecast(view, lanePts, H) {
+  const a = LANES.filter((l) => lanePts(l) === 'me').length, b = LANES.filter((l) => lanePts(l) === 'foe').length, x = view.me.score + a, y = view.foe.score + b
+  if (view.round < 1) return null
+  if (view.round < 2) return { tone: 'none', text: 'รอบแรกยังไม่นับแต้ม เริ่มนับตั้งแต่รอบ 2' }
+  const last = view.round >= MAX_ROUNDS, over = x !== y && (Math.max(x, y) >= WIN_AT || last), won = over && x > y
+  return { tone: a > b ? 'me' : b > a ? 'foe' : 'even', a, b, over: over ? (won ? 'me' : 'foe') : null, text: `จบรอบตอนนี้: เรา +${a} · เขา +${b}  →  ${x}–${y}${over ? (won ? ' เราชนะเกม!' : ' เขาชนะเกม!') : a > b ? ' เราได้รอบนี้' : b > a ? ' เขาได้รอบนี้' : ' ไม่มีใครนำ'}`, H }
+}
+const LANE_SAY = { me: 'เราได้ +1', foe: 'เขาได้ +1', both: 'ยันกันอยู่ 0', none: 'ว่าง' }
 const keysOf = (hand) => { const c = {}; return hand.map((id) => `${id}#${(c[id] = (c[id] ?? -1) + 1)}`) }
 
 function QuestTag({ q, x, y, w, onClick, testid }) {
@@ -259,10 +214,10 @@ function Pile({ x, y, n, label, testid }) {
     </div>
   )
 }
-function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, float, lunge, slashed, testid }) {
+function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, onHover, float, lunge, slashed, testid }) {
   const c = u ? C[u.id] : null
   return (
-    <button type="button" onClick={onClick} onPointerDown={onPointerDown} data-testid={testid} data-slot={`${side}-u-${lane}`}
+    <button type="button" onClick={onClick} onPointerDown={onPointerDown} onPointerEnter={onHover} onPointerLeave={onHover} data-testid={testid} data-slot={`${side}-u-${lane}`}
       className={`absolute rounded-md border-2 ${hot ? 'border-amber-300 bg-amber-300/25 duel-hot' : u ? 'border-black/25 bg-black/10' : 'border-dashed border-white/25 bg-black/10'}`}
       style={{ left: L.laneX(lane), top: L.unitY[side], width: L.slotW, height: L.slotH, touchAction: 'none' }}>
       {!u && <span className="absolute inset-0 grid place-items-center pointer-events-none"><span className="rounded-full border-2 border-dashed" style={{ width: L.card * 0.7, height: L.card * 0.7, borderColor: side === 'foe' ? 'rgba(251,113,133,.35)' : 'rgba(110,231,183,.35)' }} /></span>}
@@ -271,7 +226,7 @@ function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, float, lunge
           <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 1, filter: u.frozen ? 'hue-rotate(160deg) saturate(1.4)' : undefined }}>
             <DuelCard id={u.id} size={L.card} as="div" live={{ atk: u.atk, hp: u.hp, up: u.atk > (c?.atk ?? 0), down: u.atk < (c?.atk ?? 0), hurt: u.hp < u.max, hpUp: u.max > (c?.hp ?? 0) && u.hp >= u.max }} />
           </div>
-          <div className="absolute left-0.5 top-1 flex flex-col gap-0.5 items-start">
+          <div className="absolute left-0.5 flex flex-col gap-0.5 items-start" style={{ top: L.tall ? 44 : 4 }}>
             {u.ready && !u.attacked && side === 'me' && <span className="text-amber-300 text-[18px] leading-none" style={{ textShadow: '1px 1px 0 #000' }} title="พร้อมโจมตี">✦</span>}
             {u.attacked && side === 'me' && <span className="text-[11px] font-black bg-slate-300 px-0.5 border border-slate-900 rounded" title="ตีไปแล้วรอบนี้">✓⚔</span>}
             {u.shield > 0 && <span className="text-[12px] font-black bg-sky-200 px-0.5 border border-slate-900 rounded"><EmoText text={`🛡${u.shield}`} size={12} /></span>}
@@ -282,7 +237,7 @@ function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, float, lunge
           </div>
           {u.att.length > 0 && <div className="absolute right-0.5 top-1 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={cardIcon(id)} title={`ติด: ${nm(id)}`} className="w-7 h-7 bg-amber-100 border border-slate-900 rounded" />)}</div>}
         </div>)}
-      {u && slashed && <div key={`slash-${slashed}`} className="absolute inset-0 grid place-items-center pointer-events-none" style={{ zIndex: 5 }}><PxIcon name="sk_slash" size={L.card * 0.95} className="duel-slash" /></div>}
+      {u && !!slashed && <div key={`slash-${slashed}`} className="absolute inset-0 grid place-items-center pointer-events-none" style={{ zIndex: 5 }}><PxIcon name="sk_slash" size={L.card * 0.95} className="duel-slash" /></div>}
       {float && <Float key={float.k} text={float.t} color={float.c} style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', fontSize: 20, zIndex: 6 }} />}
     </button>
   )
@@ -308,6 +263,8 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const [log, setLog] = useState(false), [leave, setLeave] = useState(false)
   const [drag, setDrag] = useState(null)
   const [reward, setReward] = useState(null), reported = useRef(false)
+  const [tip, setTip] = useState(null) // the card under the mouse: { id, x, y (stage), cost, note }
+  const [marks, setMarks] = useState(() => new Set()), [back, setBack] = useState(null) // opening hand: cards to swap, and those flying back to the deck
   const stageRef = useRef(null), dragRef = useRef(null), seen = useRef([new Set(), new Set()]), suppress = useRef(false)
   const caught = shown >= evs.length
   const base = useRef(0) // events already played when the last answer was given: only newer ones animate
@@ -328,15 +285,12 @@ function Table({ g, setup, onExit, onDone, redraw }) {
     const t = setTimeout(() => setShown((s) => Math.min(evs.length, s + 1)), (DELAY[ev?.type] ?? 200) * slow * (stage.levelNow() === 'fast' ? 0.65 : 1) + stage.extraDelay(ev, H))
     return () => clearTimeout(t)
   }, [shown, evs.length, caught]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => pushTheme('battle'), [])
   // juice round 3: every played event has its own sound; hits shake the table, deaths puff, a won round sparkles
   useEffect(() => {
     const t = cur?.type; if (!t) return
     const table = document.querySelector('[data-testid=duel-board]')
-    const SND = { deploy: 'place', attach: 'shield', field: 'magic', questStart: 'open', tactic: 'magic', attack: 'whoosh', combat: 'clash', damage: 'hit', heal: 'heal', death: 'kill', reaction: 'block', move: 'tap', swap: 'tap', bounce: 'close', withdraw: 'close', revive: 'magic', leader: 'perfect', draw: 'tap', roundStart: 'march' }
-    if (t === 'score') { if (cur.gained?.[H] > 0) { sfx('coin'); burst(table, { n: 18, spread: 120, colors: ['#fde047', '#22d3ee', '#fff'] }) } return }
-    if (t === 'quest' && cur.progress >= cur.target) { sfx('perfect'); return }
-    if (SND[t]) sfx(SND[t])
+    stage.sound(cur, H)
+    if (t === 'score') { if (cur.gained?.[H] > 0) burst(table, { n: 18, spread: 120, colors: ['#fde047', '#22d3ee', '#fff'] }); stage.play(cur, { H, table }); return }
     // 22 Dec 2026: slams, charges, shatters, element spells and entrances (duelFx.js); presentation only
     stage.play(cur, { H, table })
   }, [cur?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -354,9 +308,17 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const myKeys = keysOf(me?.hand || []), foeKeys = Array.from({ length: op?.handN || 0 }, (_, k) => `b${k}`)
   const fresh0 = myKeys.filter((k) => !seen.current[0].has(k))
   useEffect(() => { seen.current = [new Set(myKeys), new Set(foeKeys)] })
-  const act = (kind, v) => { setSel(null); setAim(null); answer(g, kind, v); redraw() }
+  const act = (kind, v) => { setSel(null); setAim(null); setTip(null); answer(g, kind, v); redraw() }
+  const tense = !view ? 0 : Math.max(view.me.score, view.foe.score) >= WIN_AT - 1 || view.round >= MAX_ROUNDS ? 2 : view.round >= 4 || Math.max(view.me.score, view.foe.score) >= 3 ? 1 : 0
+  useEffect(() => { setHeat(tense); return () => setHeat(0) }, [tense]) // the tune gets fuller towards the end
   if (!view) return null
-  if (need?.kind === 'mulligan') return createPortal(<><Mulligan g={g} foe={foe} onAnswer={(v) => act('mulligan', v)} onInfo={setSel} onExit={onExit} />{sel && <Sheet view={view} sel={sel} setSel={setSel} foeName={foeName} opts={null} act={act} />}</>, document.body)
+  // the opening hand is chosen right here: a tap marks a card, the marked ones fly back into the deck
+  const mull = need?.kind === 'mulligan'
+  const mark = (k) => { sfx('tap'); setMarks((m) => { const n = new Set(m); if (n.has(k)) n.delete(k); else n.add(k); return n }) }
+  const swap = (list) => {
+    if (list.length) { setBack(list.map((k) => { const p = handPos(L, k, me.hand.length, true); return { k, x: p.x, y: p.y } })); setTimeout(() => setBack(null), 620); sfx('deal') }
+    setMarks(new Set()); act('mulligan', list)
+  }
 
   const sideOf = (pid) => (pid === H ? 'me' : 'foe')
   const boardPick = need && ['pick:ally', 'pick:enemy', 'pick:attach', 'deployLane', 'pick:lane', 'fieldLane'].includes(need.kind)
@@ -427,12 +389,22 @@ function Table({ g, setup, onExit, onDone, redraw }) {
     const cancel = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); dragRef.current = null; setDrag(null) }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel)
   }
+  /** mouse over a card: the short version beside it (a finger has no hover: it holds, or taps) */
+  const hover = (id, x, y, more) => (e) => { if (e.pointerType !== 'mouse') return; setTip(e.type === 'pointerleave' || !id || dragRef.current?.moved ? null : { id, x, y, ...more }) }
   const tapUnit = (side, lane) => {
     if (suppress.current) { suppress.current = false; return }
     if (aim?.k === 'leader' && side === 'me' && opts?.leader.targets?.includes(lane)) return act('action', { k: 'leader', target: lane })
     if (need && ['pick:ally', 'pick:enemy', 'pick:attach'].includes(need.kind)) { const o = need.options.find(([ow, l]) => sideOf(ow) === side && l === lane); if (o) return act(need.kind, o) }
     if (need && ['deployLane', 'pick:lane'].includes(need.kind) && side === 'me' && need.options.includes(lane)) return act(need.kind, lane)
     if ((side === 'me' ? me : op).units[lane]) setSel({ what: 'unit', side, lane })
+  }
+  /** opening hand: a tap marks the card and shows what it does; holding it (or the right button) opens the big card */
+  const holdOrMark = (k, id, p) => (e) => {
+    e.preventDefault(); const touch = e.pointerType !== 'mouse'
+    if (e.button === 2) { setTip(null); setSel({ what: 'card', id }); return }
+    let held = false; const t = setTimeout(() => { held = true; setTip(null); setSel({ what: 'card', id }) }, 450)
+    const up = (ev) => { clearTimeout(t); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (held || ev.type !== 'pointerup') return; mark(k); if (touch) setTip(marks.has(k) ? null : { id, x: p.x + L.hand.w / 2, y: p.y - 40 }) }
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up)
   }
   const tapField = (side, lane) => {
     if (need?.kind === 'fieldLane' && side === 'me' && need.options.includes(lane)) return act('fieldLane', lane)
@@ -453,6 +425,8 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const lanePts = (l) => (me.units[l] && !op.units[l] ? 'me' : op.units[l] && !me.units[l] ? 'foe' : me.units[l] ? 'both' : 'none')
   const myTurn = !!opts
   const listPick = need && !['action', 'mulligan'].includes(need.kind) && !boardPick
+  // if the round ended now: a lane gives one point to a side that stands in it alone (the first round never scores)
+  const cast = forecast(view, lanePts, H)
   const manaMax = MANA_CURVE[Math.min(6, Math.max(0, view.round - 1))] + (view.round === 1 && H === 0 ? 1 : 0)
   // the card just played (shown big in the middle), and cards leaving to a grave
   const show = cur && SHOW_TYPES.has(cur.type) ? cur : null
@@ -463,7 +437,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const showId = show && (show.type === 'leader' ? show.card : show.card)
 
   const table = (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-board" data-round={view.round} data-myturn={myTurn ? 1 : 0} data-layout={L === PORT ? 'tall' : 'wide'}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-board" data-round={view.round} data-myturn={myTurn ? 1 : 0} data-layout={L.tall ? 'tall' : 'wide'}>
       <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
         <div ref={stageRef} onDragStart={(e) => e.preventDefault()} className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }} data-testid="duel-playmat">
           <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
@@ -479,8 +453,8 @@ function Table({ g, setup, onExit, onDone, redraw }) {
             <div key={key} className="absolute" style={{ left: p.x, top: p.y, transform: `rotate(${p.r}deg)`, transition: 'left .3s, top .3s, transform .3s' }}>
               <img src="./sprites/card/cb_a.png" alt="" style={{ width: 40, height: 53 }} />
             </div>) })}
-          <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }}><DuelCard id={op.leader.id} size={52} dim={op.leader.used} testid="leader-foe" onClick={() => setSel({ what: 'leader', side: 'foe' })} /><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[11px] text-slate-950 bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none"><EmoText text={op.leader.used ? 'ใช้แล้ว' : '👑 ผู้นำ'} size={11} /></span></div>
-          {[0, 1].map((k) => <QuestTag key={k} q={op.quests[k]} x={L.quests.foe.x} y={L.quests.foe.y + k * 23} w={L === PORT ? 120 : 108} onClick={op.quests[k] ? () => setSel({ what: 'quest', side: 'foe', k }) : undefined} testid={`quest-foe-${k}`} />)}
+          <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }} onPointerEnter={hover(op.leader.id, L.leader.foe.x + 26, L.leader.foe.y + 74, { down: true })} onPointerLeave={hover()}><DuelCard id={op.leader.id} size={52} dim={op.leader.used} testid="leader-foe" onClick={() => setSel({ what: 'leader', side: 'foe' })} /><span className="absolute left-1/2 -translate-x-1/2 text-[11px] text-slate-950 bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none" style={{ top: 50 }}><EmoText text={op.leader.used ? 'ใช้แล้ว' : '👑 ผู้นำ'} size={11} /></span></div>
+          {[0, 1].map((k) => <QuestTag key={k} q={op.quests[k]} x={L.quests.foe.x} y={L.quests.foe.y + k * 23} w={L.tall ? 120 : 108} onClick={op.quests[k] ? () => setSel({ what: 'quest', side: 'foe', k }) : undefined} testid={`quest-foe-${k}`} />)}
           <Pile x={L.deck.foe.x} y={L.deck.foe.y} n={op.deckN} label="เด็ค" testid="deck-foe" />
           <button type="button" className="absolute flex flex-col items-center" style={{ left: L.grave.foe.x, top: L.grave.foe.y, width: 50 }} onClick={() => setSel({ what: 'grave', side: 'foe' })} data-testid="grave-foe" title="สุสาน (แตะเพื่อดู)">
             <img src="./sprites/duel_grave.png" alt="" style={{ ...PX, width: 40, height: 40 }} /><Ink className="text-[13px] leading-none whitespace-nowrap">สุสาน {op.grave.length}</Ink></button>
@@ -490,25 +464,27 @@ function Table({ g, setup, onExit, onDone, redraw }) {
           {LANES.map((l) => <FieldChip key={`mf${l}`} L={L} side="me" lane={l} id={me.fields[l]} hot={hotField('me', l)} onClick={() => tapField('me', l)} />)}
           {LANES.map((l) => { const p = lanePts(l); return (
             <div key={`lb${l}`} className={`absolute rounded flex items-center justify-center text-[14px] font-bold ${p === 'me' ? 'bg-emerald-500/85 text-emerald-950' : p === 'foe' ? 'bg-rose-500/85 text-rose-950' : p === 'both' ? 'bg-amber-400/70 text-amber-950' : 'bg-black/35 text-white/80'}`}
-              style={{ left: L.laneX(l), top: L.laneY, width: L.slotW, height: L.laneH }} data-testid={`lane-${l}`} title="ถ้าจบรอบตอนนี้">
-              <EmoText text={`${LANE_TH[l]}${p === 'me' ? ' · ⭐เรา' : p === 'foe' ? ' · ⭐เขา' : p === 'both' ? ' · ชิง' : ''}`} size={13} /></div>) })}
+              style={{ left: L.laneX(l), top: L.laneY, width: L.slotW, height: L.laneH }} data-testid={`lane-${l}`} title="ใครได้แต้มจากเลนนี้ ถ้าจบรอบตอนนี้">
+              {LANE_TH[l]}: {view.round < 2 && (p === 'me' || p === 'foe') ? { me: 'เราคุม', foe: 'เขาคุม' }[p] : LANE_SAY[p]}</div>) })}
+          {cast && !g.over && !(view.active == null && view.round > 1) && <div className={`absolute rounded text-center font-bold leading-none whitespace-pre flex items-center justify-center border ${cast.tone === 'me' ? 'bg-emerald-600 border-emerald-200 text-white' : cast.tone === 'foe' ? 'bg-rose-700 border-rose-200 text-white' : 'bg-slate-900/85 border-white/30 text-amber-100'} ${cast.over ? 'duel-warn' : ''}`} style={{ left: L.cast.x, top: L.cast.y, width: L.cast.w, height: L.cast.f + 9, fontSize: L.cast.f }} data-testid="duel-cast" data-tone={cast.tone}>{cast.text}</div>}
           {['foe', 'me'].map((side) => LANES.map((lane) => { const v = side === 'me' ? me : op; return (
             <BoardUnit key={`${side}-${lane}`} L={L} side={side} lane={lane} u={v.units[lane]} hot={hotUnit(side, lane)} float={floatFor(side, lane)} lunge={lungeAt(side, lane)} slashed={slashAt(side, lane)} testid={`unit-${side}-${lane}`}
-              onClick={() => tapUnit(side, lane)} onPointerDown={side === 'me' && v.units[lane] && myTurn ? startDrag({ unit: lane }) : undefined} />) }))}
+              onClick={() => tapUnit(side, lane)} onPointerDown={side === 'me' && v.units[lane] && myTurn ? startDrag({ unit: lane }) : undefined}
+              onHover={v.units[lane] ? hover(v.units[lane].id, L.laneX(lane) + L.slotW / 2, side === 'me' ? L.unitY.me - 4 : L.unitY.foe + L.slotH + 4, { down: side === 'foe' }) : undefined} />) }))}
 
           {/* round & score */}
           <div className="absolute text-center bg-black/55 rounded px-1 py-1" style={{ left: L.score.x, top: L.score.y, width: L.score.w }} data-testid="duel-hud">
             <div className="text-[13px] text-white/90 font-bold">รอบ {view.round}/{MAX_ROUNDS}</div>
             <div key={`${me.score}-${op.score}`} className="text-[22px] font-black leading-none duel-bump" data-testid="duel-score">{me.score}–{op.score}</div>
             <div className="text-[11px] text-white/80"><EmoText text={`🏁 ${WIN_AT} แต้มชนะ`} size={11} /></div>
-            <div className={`mt-0.5 text-[11px] font-black rounded px-0.5 ${view.active == null ? 'bg-white/20' : view.active === H ? 'bg-emerald-400 text-emerald-950' : 'bg-rose-400 text-rose-950'}`}>{view.active == null ? 'นับแต้ม' : view.active === H ? 'เทิร์นเรา' : 'เทิร์นคู่แข่ง'}</div>
+            <div className={`mt-0.5 text-[11px] font-black rounded px-0.5 ${view.active == null ? 'bg-white/20' : view.active === H ? 'bg-emerald-400 text-emerald-950' : 'bg-rose-400 text-rose-950'}`}>{mull ? 'เลือกไพ่' : view.active == null ? 'นับแต้ม' : view.active === H ? 'เทิร์นเรา' : 'เทิร์นคู่แข่ง'}</div>
           </div>
 
           {/* me: leader, quests, mana, deck, grave */}
-          {[0, 1].map((k) => <QuestTag key={k} q={me.quests[k]} x={L.quests.me.x} y={L.quests.me.y + k * 23} w={L === PORT ? 120 : 108} onClick={me.quests[k] ? () => setSel({ what: 'quest', side: 'me', k }) : undefined} testid={`quest-me-${k}`} />)}
-          <div className="absolute" style={{ left: L.leader.me.x, top: L.leader.me.y }}>
+          {[0, 1].map((k) => <QuestTag key={k} q={me.quests[k]} x={L.quests.me.x} y={L.quests.me.y + k * 23} w={L.tall ? 120 : 108} onClick={me.quests[k] ? () => setSel({ what: 'quest', side: 'me', k }) : undefined} testid={`quest-me-${k}`} />)}
+          <div className="absolute" style={{ left: L.leader.me.x, top: L.leader.me.y }} onPointerEnter={hover(me.leader.id, L.leader.me.x + 26, L.leader.me.y - 6)} onPointerLeave={hover()}>
             <div className={myTurn && opts.leader.ok ? 'duel-glow' : ''}><DuelCard id={me.leader.id} size={52} dim={me.leader.used || (myTurn && !opts.leader.ok)} testid="leader-me" onClick={() => setSel({ what: 'leader', side: 'me' })} /></div>
-            <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[11px] text-slate-950 bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none"><EmoText text={me.leader.used ? 'ใช้แล้ว' : '👑 ผู้นำ'} size={11} /></span>
+            <span className="absolute left-1/2 -translate-x-1/2 text-[11px] text-slate-950 bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none" style={{ top: 50 }}><EmoText text={me.leader.used ? 'ใช้แล้ว' : '👑 ผู้นำ'} size={11} /></span>
           </div>
           <div className="absolute flex flex-col gap-0.5" style={{ left: L.mana.x, top: L.mana.y }} data-testid="mana-me">
             <div className="flex">{Array.from({ length: Math.max(manaMax, me.mana) }, (_, k) => <img key={`${k}-${k < me.mana ? 1 : 0}`} src="./sprites/duel_mana.png" alt="" className={k < me.mana ? 'duel-mana-in' : 'duel-mana-out'} style={{ animationDelay: k < me.mana ? `${k * 60}ms` : undefined, ...PX, width: 22, height: 22, filter: k < me.mana ? undefined : 'grayscale(1) brightness(.5)' }} />)}</div>
@@ -523,33 +499,44 @@ function Table({ g, setup, onExit, onDone, redraw }) {
             {!caught ? (cur ? feedLine(cur, H, foeName) : '...') : g.over ? endText({ ...g.result }, H, foeName)
               : aim ? <>แตะยูนิตเราที่เรืองแสงเพื่อใช้ผู้นำ <button type="button" className="underline" onClick={() => setAim(null)}>ยกเลิก</button></>
               : boardPick ? <>{pickPrompt(need)} {cancelable(g) && <button type="button" className="underline ml-1" onClick={() => { cancel(g); redraw() }} data-testid="pick-cancel">ยกเลิก</button>}</>
-              : myTurn ? (setup.lesson ? lessonTip(setup.lesson, view, opts) : setup.tutorial ? coachTip(view, opts) : 'ลากการ์ดลงช่องที่สว่าง หรือแตะเพื่อดู · ลากยูนิตไปตีศัตรูตรงหน้า/ย้ายเลน') : ''}
+              : myTurn ? (setup.lesson ? lessonTip(setup.lesson, view, opts) : setup.tutorial ? coachTip(view, opts) : L.tall ? 'ลากการ์ดลงช่อง · ลากยูนิตไปตี/ย้ายเลน · แตะดู' : 'ลากการ์ดลงช่องที่สว่าง หรือแตะเพื่อดู · ลากยูนิตไปตีศัตรูตรงหน้า/ย้ายเลน') : ''}
           </div>
 
           {/* my hand: a curved fan; new cards fly in from the deck */}
-          <div data-testid="duel-hand">
+          <div data-testid="duel-hand" onContextMenu={(e) => e.preventDefault()}>
             {(me.hand || []).map((id, k) => {
-              const p = handPos(L, k, me.hand.length), key = myKeys[k], nw = fresh0.includes(key), o = opts?.hand[k], dragging = drag?.moved && drag.src.hand === k
+              const p = handPos(L, k, me.hand.length, mull), key = myKeys[k], nw = fresh0.includes(key), o = opts?.hand[k], dragging = drag?.moved && drag.src.hand === k, on = mull && marks.has(k), z = mull ? BIG(L) : 1
+              const peek = { cost: o?.cost, note: o && !o.ok ? `เล่นไม่ได้ตอนนี้: ${o.reason}` : null }
               return (
-                <div key={key} className="absolute duel-hc" onPointerDown={startDrag({ hand: k })}
-                  style={{ left: p.x, top: p.y, transform: `rotate(${p.r}deg)`, zIndex: 10 + k, transition: 'left .25s, top .2s, transform .2s', opacity: dragging ? 0.35 : 1, touchAction: 'none' }}>
-                  <div className={nw ? 'duel-draw' : ''} style={{ '--dx': `${L.deck.me.x - p.x}px`, '--dy': `${L.deck.me.y - p.y}px`, animationDelay: nw ? `${fresh0.indexOf(key) * 0.12}s` : undefined }}>
-                    <DuelCard id={id} size={L.hand.w} as="div" cost={o?.cost} dim={!!opts && !o?.ok} testid={`hand-${k}`} />
+                <div key={key} className="absolute duel-hc" onPointerDown={mull ? holdOrMark(k, id, p) : startDrag({ hand: k })} onPointerEnter={hover(id, p.x + L.hand.w / 2, p.y - 20 - L.hand.w * (z - 1) * 1.33, peek)} onPointerLeave={hover()}
+                  style={{ left: p.x, top: p.y - (on ? 26 : 0), transform: `rotate(${p.r}deg) scale(${z})`, transformOrigin: '50% 100%', zIndex: 10 + k, transition: 'left .25s, top .2s, transform .25s', opacity: dragging ? 0.35 : 1, touchAction: 'none', cursor: 'pointer' }}>
+                  <div className={nw ? 'duel-draw' : ''} style={{ '--dx': `${L.deck.me.x - p.x}px`, '--dy': `${L.deck.me.y - p.y}px`, animationDelay: nw ? `${fresh0.indexOf(key) * 0.12}s` : undefined }} data-on={on ? 1 : 0}>
+                    <DuelCard id={id} size={L.hand.w} as="div" cost={o?.cost} dim={on || (!!opts && !o?.ok)} testid={mull ? `mull-${k}` : `hand-${k}`} />
                     {o?.ok && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-black bg-emerald-400 text-slate-950 px-1 rounded border border-slate-900 whitespace-nowrap pointer-events-none">เล่นได้</span>}
+                    {on && <span className="absolute inset-0 grid place-items-center pointer-events-none"><b className="text-[44px] leading-none text-rose-500 duel-pop" style={{ textShadow: '2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000' }}>✕</b></span>}
                   </div>
                 </div>)
             })}
           </div>
+          {back?.map((q) => <div key={`bk${q.k}`} className="absolute duel-ghost pointer-events-none" style={{ left: q.x, top: q.y, zIndex: 40, '--tx': `${L.deck.me.x - q.x}px`, '--ty': `${L.deck.me.y - q.y}px`, animationDelay: `${q.k * 50}ms` }}><img src="./sprites/card/cb_a.png" alt="" style={{ width: L.hand.w, height: Math.round(L.hand.w * 4 / 3) }} /></div>)}
+          {mull && <div className="absolute rounded-lg border-2 border-amber-300 bg-slate-950/88 px-3 py-2 text-center" style={L.tall ? { left: 40, width: 460, top: 560 } : { left: 262, width: 440, top: 206 }} data-testid="duel-mulligan">
+            <div className="font-black text-amber-200" style={{ fontSize: L.tall ? 22 : 18 }}>{marks.size ? `จะเปลี่ยน ${marks.size} ใบ` : 'อยากเปลี่ยนไพ่ใบไหนไหม'}</div>
+            <div className="text-white/85" style={{ fontSize: L.tall ? 16 : 13 }}>แตะการ์ดบนมือที่ไม่อยากได้ แตะซ้ำเพื่อยกเลิก เปลี่ยนได้ครั้งเดียว{L.tall ? ' · กดค้างเพื่อดูใบใหญ่' : ' · คลิกขวาหรือกดค้างเพื่อดูใบใหญ่'}</div>
+          </div>}
+          {tip && !sel && !drag?.moved && (() => { const w = 216, z = L.tall ? 1.45 : 1, x = Math.max(6, Math.min(L.W - w * z - 6, tip.x - (w * z) / 2)); return <CardTip id={tip.id} cost={tip.cost} note={tip.note} style={{ left: x, transform: `scale(${z})`, ...(tip.down ? { top: tip.y, transformOrigin: '0 0' } : { bottom: L.H - tip.y, transformOrigin: '0 100%' }) }} /> })()}
           {drag?.moved && (() => { const id = drag.src.hand != null ? me.hand[drag.src.hand] : me.units[drag.src.unit]?.id; return id ? <div className="absolute pointer-events-none" style={{ left: drag.x - L.hand.w / 2, top: drag.y - L.hand.w * 0.66, zIndex: 60, transform: 'rotate(-4deg)' }}><DuelCard id={id} size={L.hand.w} as="div" /></div> : null })()}
 
           {/* buttons */}
-          <div className="absolute flex flex-col items-end gap-1" style={{ right: L.W - L.end.x, top: L.end.y, zIndex: 30 }}>
+          <div className="absolute flex flex-col items-end gap-1" style={{ right: L.W - L.end.x, ...(L.tall && mull ? { top: 668 } : { top: L.end.y }), zIndex: 30 }}>
+            {mull && marks.size === 0 && <button type="button" className="px-btn !py-1 text-[13px]" onClick={() => setMarks(new Set([0, 1, 2, 3, 4]))} data-testid="mull-all">เลือกทั้งหมด</button>}
+            {mull && <button type="button" className="px-btn ready !py-2 !px-4 text-[17px] font-black" onClick={() => swap([...marks].sort())} data-testid="mull-go">{marks.size ? `เปลี่ยน ${marks.size} ใบ` : 'เก็บไว้ทั้งหมด'}</button>}
             {!caught && <button type="button" className="px-btn !py-1 text-[13px]" onClick={() => setShown(evs.length)} data-testid="duel-skip">⏩ ข้าม</button>}
             {myTurn && opts.archive && <button type="button" className="px-btn !py-1 text-[13px]" onClick={() => act('action', { k: 'archive' })} data-testid="duel-archive" title="Archive ฉุกเฉิน: จ่าย 2 คืนการ์ดล่าสุดในสุสาน 3 ใบไว้ใต้กอง">♻ Archive</button>}
             {myTurn && <button type="button" className="px-btn ready !py-2 !px-4 text-[17px] font-black flex items-center gap-1" onClick={() => act('action', { k: 'end' })} data-testid="duel-end"><PxIcon name="em_dusk" size={18} />จบเทิร์น</button>}
           </div>
           <div className="absolute flex gap-1" style={{ right: L.W - L.top.x, top: L.top.y, zIndex: 30 }}>
-            <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => { setFxLv(stage.nextLevel()); sfx('tap') }} data-testid="duel-fx" title="ความแรงของเอฟเฟกต์ (ไม่เปลี่ยนผลเกม)">✨ {stage.LEVEL_TH[fxLv]}</button>
+            <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => { setFxLv(stage.nextLevel()); sfx('tap') }} data-testid="duel-fx" title="ความแรงของเอฟเฟกต์ (ไม่เปลี่ยนผลเกม)">✨ {L.tall ? { full: 'เต็ม', fast: 'เร็ว', off: 'ปิด' }[fxLv] : stage.LEVEL_TH[fxLv]}</button>
+            <SoundBtns className={`bg-black/55 rounded ${L.tall ? 'px-2 py-1' : 'px-1.5 py-0.5'}`} id="duel-snd" size={L.tall ? 22 : 16} />
             <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => setLog(true)} data-testid="log-open">📜 บันทึก</button>
             <button type="button" className="text-[13px] bg-black/55 rounded px-1.5 py-0.5" onClick={() => setLeave(true)} data-testid="duel-leave">✕ ออก</button>
           </div>
@@ -568,10 +555,14 @@ function Table({ g, setup, onExit, onDone, redraw }) {
               <span className="text-[13px]"><EmoText text={`💧 มานา เรา ${cur.mana[H]} · ${foeName} ${cur.mana[1 - H]} · ${cur.first === H ? 'เราเริ่มก่อน' : `${foeName}เริ่มก่อน`}`} size={13} /></span>
             </div></div>}
           {cur?.type === 'score' && <>
-            <div key={`s${cur.seq}`} className="absolute duel-banner-long pointer-events-none text-center" style={{ left: 0, right: 0, top: mid - 40, zIndex: 76 }} data-testid="duel-end-banner">
+            <div key={`s${cur.seq}`} className="absolute duel-banner-long pointer-events-none text-center" style={{ left: 0, right: 0, top: L.tall ? (mid - 80) / 1.32 : mid - 40, zIndex: 76, zoom: L.tall ? 1.32 : 1 }} data-testid="duel-end-banner">
               <div className="inline-flex flex-col items-center bg-slate-950/95 rounded border-2 border-amber-400 px-6 py-2 gap-1 shadow-2xl">
                 <span className="flex items-center gap-2 text-amber-200 text-[24px] font-black"><PxIcon name="em_dusk" size={28} />จบรอบ {cur.round}</span>
-                <span className="text-[14px] font-bold">{cur.round > 1 ? <>เรา <span className="text-emerald-300">+{cur.gained[H]}</span> · {foeName} <span className="text-rose-300">+{cur.gained[1 - H]}</span></> : 'รอบแรกยังไม่นับแต้ม'}</span>
+                {cur.round > 1 ? <>
+                  <b className={`text-[22px] leading-tight ${cur.gained[H] > cur.gained[1 - H] ? 'text-emerald-300' : cur.gained[1 - H] > cur.gained[H] ? 'text-rose-300' : 'text-white'}`} data-testid="round-winner">{cur.gained[H] > cur.gained[1 - H] ? 'รอบนี้เป็นของเรา!' : cur.gained[1 - H] > cur.gained[H] ? `รอบนี้เป็นของ${foeName}` : 'รอบนี้ไม่มีใครนำ'}</b>
+                  <span className="flex gap-1 text-[13px] font-bold">{LANES.map((l) => { const p = lanePts(l); return <span key={l} className={`px-1.5 py-0.5 rounded ${p === 'me' ? 'bg-emerald-500 text-emerald-950' : p === 'foe' ? 'bg-rose-500 text-rose-950' : 'bg-white/20 text-white'}`}>{LANE_TH[l]} {p === 'me' ? 'เรา +1' : p === 'foe' ? 'เขา +1' : 'ไม่ได้แต้ม'}</span> })}</span>
+                  <span className="text-[15px] font-bold">แต้มรวม เรา {cur.score[H]} – {cur.score[1 - H]} เขา · ใครถึง {WIN_AT} ก่อนชนะ</span>
+                </> : <span className="text-[14px] font-bold">รอบแรกยังไม่นับแต้ม</span>}
               </div></div>
             {cur.round > 1 && LANES.map((i) => { const p = lanePts(i); return p === 'me' || p === 'foe' ? <div key={`${cur.seq}-${i}`} className="absolute duel-scorefly pointer-events-none text-[26px] font-black" style={{ left: L.laneX(i) + L.slotW / 2 - 18, top: L.laneY - 8, zIndex: 77, color: p === 'foe' ? '#fb7185' : '#4ade80', textShadow: '2px 2px 0 #000', '--tx': `${L.score.x + 30 - (L.laneX(i) + L.slotW / 2 - 18)}px`, '--ty': `${L.score.y + 20 - L.laneY}px`, animationDelay: `${300 + i * 200}ms` }}>+1</div> : null })}
           </>}
@@ -681,7 +672,6 @@ function ChoiceSheet({ need, view, H, foeName, act }) {
 
 /* ---------------- detail sheet (hand card, unit, field, quest, leader, grave) ---------------- */
 function Sheet({ view, sel, setSel, foeName, opts, act, setAim }) {
-  const [big, setBig] = useState(null)
   const side = sel.side === 'foe' ? view.foe : view.me, mine = sel.side !== 'foe'
   const close = () => setSel(null)
   let id = sel.id, extra = null
@@ -747,16 +737,8 @@ function Sheet({ view, sel, setSel, foeName, opts, act, setAim }) {
   }
   const c = C[id]; if (!c) return null
   return (
-    <div className="absolute inset-0 z-[5] bg-black/55 flex items-end lg:items-center justify-center" onClick={close} data-testid="card-detail">
-      <div className="bg-amber-50 text-slate-900 border-2 border-slate-900 rounded-t-lg lg:rounded-lg w-full lg:w-[560px] max-h-[80%] overflow-y-auto p-2 flex gap-2 duel-pop" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="shrink-0 self-start text-center" onClick={() => setBig(id)} title="ดูใบใหญ่ หมุนได้รอบ" data-testid="detail-big"><DuelCard id={id} size={104} as="div" cost={sel.what === 'hand' ? opts?.hand[sel.i]?.cost : undefined} /><span className="block mt-1 px-btn !py-1 justify-center text-[12px]">หมุนดูใบใหญ่</span></button>
-        {big && <CardViewer face={duelFace(C[big])} onClose={() => setBig(null)} />}
-        <div className="flex-1 min-w-0 space-y-1">
-          <div className="flex items-start justify-between gap-1"><div><b className="text-[15px]">{c.name}</b><div className="text-[11px] text-slate-600">{kindTh(c)}{c.tribe ? ` · เผ่า${c.tribe}` : ''} · <span style={{ color: RAR[c.rarity]?.color }}>{RAR[c.rarity]?.nameTh}</span> · มานา {c.mana}{c.atk != null ? ` · ⚔${c.atk} ❤${c.hp}` : ''}</div></div>
-            <button type="button" className="text-[18px] leading-none" onClick={close} data-testid="detail-close" aria-label="ปิด">✕</button></div>
-          <div className="text-[13px] bg-white border border-amber-700/40 rounded p-1.5" data-testid="detail-rules">{c.rules || '—'}</div>
-          {extra}
-        </div>
-      </div>
-    </div>)
+    <CardFocus face={duelFace(c)} onClose={close} testid="card-detail" closeTestid="detail-close">
+      <CardFacts id={id} cost={sel.what === 'hand' ? opts?.hand[sel.i]?.cost : undefined} rulesTestid="detail-rules" />
+      <div className="mt-2">{extra}</div>
+    </CardFocus>)
 }

@@ -18,9 +18,9 @@ import { Chips, Info, lineChips } from '../IconChips'
 import { useBoardKeys } from './input'
 import { useMotionPref } from './motion'
 import { useStore } from '../../store'
-import { sfx, previewSfx } from '../../lib/sfx'
+import { sfx, previewSfx, sfxOn } from '../../lib/sfx'
 import { burst, floatText } from '../../lib/juice'
-import { pushTheme } from '../../lib/music'
+import { pushTheme, musicOn } from '../../lib/music'
 import SceneLife from '../SceneLife'
 import * as fx from '../../lib/fx'
 import { SKILL_BONUS } from '../../lib/activities/boss'
@@ -197,8 +197,8 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
 
 /** sound on/off and volume, shared by every board (the same switch as Settings → เสียงเอฟเฟกต์) */
 export function SoundOpts() {
-  const on = useStore((s) => s.ui.sfx), v = useStore((s) => s.ui.sfxVol ?? 0.8), setUi = useStore((s) => s.setUi)
-  const mOn = useStore((s) => s.ui.music), mv = useStore((s) => s.ui.musicVol ?? 0.6)
+  const on = useStore((s) => sfxOn(s.ui)), v = useStore((s) => s.ui.sfxVol ?? 0.8), setUi = useStore((s) => s.setUi)
+  const mOn = useStore((s) => musicOn(s.ui)), mv = useStore((s) => s.ui.musicVol ?? (s.ui.music == null ? 0.38 : 0.6))
   return (
     <div className="mt-2 pt-2 border-t border-slate-300" data-testid="act-sound">
       <b>เสียง</b>

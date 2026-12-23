@@ -1,7 +1,7 @@
 import { thTitle } from '../lib/thTitle'
 import { StatPointsCard } from '../components/PowerKit'
-import { previewSfx } from '../lib/sfx'
-import { pushTheme } from '../lib/music'
+import { previewSfx, sfxOn } from '../lib/sfx'
+import { pushTheme, musicOn } from '../lib/music'
 import { Help, Chips, Info } from '../components/IconChips'
 import { weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
@@ -132,11 +132,11 @@ function TownHistory({ rpg }) {
 
 /** 🔊 sound switch in the game header (the same setting as Settings → เสียงเอฟเฟกต์) */
 function MusicChip() {
-  const on = useStore((s) => s.ui.music), setUi = useStore((s) => s.setUi)
+  const on = useStore((s) => musicOn(s.ui)), setUi = useStore((s) => s.setUi)
   return <button type="button" onClick={() => setUi({ music: !on })} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเพลง' : 'เปิดเพลงประกอบ'} aria-pressed={!!on} data-testid="game-music"><span className="relative inline-flex"><PxIcon name="Music" size={16} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span><span className="lq-tname md:hidden">เพลง</span></button>
 }
 function SoundChip() {
-  const on = useStore((s) => s.ui.sfx), setUi = useStore((s) => s.setUi)
+  const on = useStore((s) => sfxOn(s.ui)), setUi = useStore((s) => s.setUi)
   return <button type="button" onClick={() => { setUi({ sfx: !on }); if (!on) previewSfx('coin') }} className={`px-chip ${on ? 'text-emerald-700' : 'text-slate-500'}`} title={on ? 'ปิดเสียง' : 'เปิดเสียงเกม'} aria-pressed={!!on} data-testid="game-sound"><span className="relative inline-flex"><PxIcon name="Volume2" size={16} />{!on && <span className="absolute left-[-1px] right-[-1px] top-1/2 h-[2px] bg-rose-600 rotate-[-35deg]" />}</span><span className="lq-tname md:hidden">เสียง</span></button>
 }
 

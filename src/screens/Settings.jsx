@@ -288,7 +288,7 @@ const THEMES = [
 function ThemePicker() {
   const theme = useStore((s) => s.ui.theme) || 'pixel'
   const backdropOff = useStore((s) => s.ui.backdropOff)
-  const sfxOn = useStore((s) => s.ui.sfx)
+  const sfxOn = useStore((s) => s.ui.sfx ?? true)
   const setUi = useStore((s) => s.setUi)
   const auto = { ...AUTO_DARK_DEFAULT, ...(useStore((s) => s.ui.autoDark) || {}) }
   const active = useActiveTheme()

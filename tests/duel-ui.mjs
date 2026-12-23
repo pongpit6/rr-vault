@@ -17,9 +17,20 @@ for (const [w, h, me, foe] of sizes) {
   await page.getByTestId('dice-even').click(); await page.getByTestId('dice-roll').click()
   await page.getByTestId('dice-result').waitFor()
   if (await page.getByTestId('dice-first').count()) await page.getByTestId('dice-first').click(); else await page.getByTestId('dice-go').click()
-  await page.getByTestId('duel-mulligan').waitFor()
-  await page.getByTestId('mull-0').click(); await page.getByTestId('mull-go').click()
-  await page.getByTestId('duel-board').waitFor()
+  // the opening hand is chosen on the board itself: a tap marks, a second tap unmarks, the cards never leave the screen
+  await page.getByTestId('duel-mulligan').waitFor(); assert.equal(await page.getByTestId('duel-board').count(), 1, 'the hand is chosen on the board, not on a screen of its own')
+  const goTxt = () => page.getByTestId('mull-go').innerText()
+  assert.match(await goTxt(), /เก็บไว้ทั้งหมด/); await page.getByTestId('mull-0').click(); await page.getByTestId('mull-1').click(); assert.match(await goTxt(), /เปลี่ยน 2 ใบ/)
+  await page.waitForTimeout(350); for (let i = 0; i < 5; i++) { const b = await page.getByTestId(`mull-${i}`).boundingBox(); assert.ok(b.x > -b.width * 0.12 && b.x + b.width < w + b.width * 0.12 && b.y < h, `opening card ${i} is on the screen at ${w}x${h}`) }
+  await page.screenshot({ path: `test-results/duel-hand-${w}x${h}.png` })
+  await page.getByTestId('mull-1').click(); assert.match(await goTxt(), /เปลี่ยน 1 ใบ/); await page.getByTestId('mull-go').click()
+  assert.equal(await page.getByTestId('duel-mulligan').count(), 0); assert.match(await page.getByTestId('duel-cast').innerText(), /รอบแรกยังไม่นับแต้ม/)
+  // every card on the table stays in the middle of its slot, whatever has been animated on it; nothing stray is printed beside it
+  await page.evaluate(() => { window.__off = []; window.__seen = 0; window.__cast = new Set(); window.__win = 0; setInterval(() => {
+    const c = document.querySelector('[data-testid=duel-cast]'); if (c) window.__cast.add(c.dataset.tone); if (document.querySelector('[data-testid=round-winner]')) window.__win++
+    for (const s of document.querySelectorAll('[data-slot*="-u-"]')) { const q = s.querySelector('[data-duelcard]'); if (!q || s.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && !(a.effect?.getTiming().iterations > 1))) continue
+      const a = s.getBoundingClientRect(), b = q.getBoundingClientRect(); window.__seen++; if (Math.abs(b.x + b.width / 2 - a.x - a.width / 2) > 5) window.__off.push([s.dataset.slot, Math.round(b.x + b.width / 2 - a.x - a.width / 2)])
+      if ([...s.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) window.__off.push('stray text') } }, 120) })
   let plays = 0, attacks = 0, picks = 0
   // drag & drop: a playable unit card dropped on our middle lane lands there
   if (w === 1280) {
@@ -51,6 +62,10 @@ for (const [w, h, me, foe] of sizes) {
       const card = page.getByTestId(`hand-${i}`)
       if (!(await card.locator('xpath=..').getByText('เล่นได้').count())) continue
       await card.click()
+      if (w !== 844 && !plays) { // the big card: whole card in view, details beside it (or under it on a phone)
+        const c = await page.getByTestId('card-big').boundingBox(), d = await page.getByTestId('detail-rules').boundingBox()
+        assert.ok(c.y >= 0 && c.y + c.height <= h && c.height > h * 0.36, `the whole card is shown big at ${w}x${h}`); assert.ok(w > h ? d.x > c.x + c.width * 0.9 : d.y > c.y + c.height * 0.9, 'details stand beside the card, not on it')
+      }
       if (await page.getByTestId('play-card').count()) { await page.getByTestId('play-card').click(); plays++; did = true } else await page.getByTestId('detail-close').click()
     }
     for (let l = 0; l < 3 && !did; l++) {
@@ -63,6 +78,8 @@ for (const [w, h, me, foe] of sizes) {
     if (step === 6) await page.screenshot({ path: `test-results/duel-${w}x${h}.png` })
   }
   await page.getByTestId('duel-result').waitFor()
+  const seen = await page.evaluate(() => ({ off: window.__off.slice(0, 5), n: window.__seen, cast: [...window.__cast], win: window.__win }))
+  assert.deepEqual(seen.off, [], `cards sit in their slots at ${w}x${h}`); assert.ok(seen.n > 20, 'cards were watched'); assert.ok(seen.cast.length > 1, `the forecast follows the board (${seen.cast})`)
   const done = await page.evaluate(() => window.__done)
   assert.ok(done && ['win', 'loss', 'draw'].includes(done.res), `match finished at ${w}x${h}`)
   assert.ok(plays > 0 && picks >= 0, `cards were played at ${w}x${h}`)
@@ -70,6 +87,21 @@ for (const [w, h, me, foe] of sizes) {
   assert.deepEqual(errors, [], `page errors at ${w}x${h}`)
   console.log(`duel-ui ${w}x${h}: ${done.res} ${done.rep.score.join('-')} · ${plays} plays · ${attacks} attacks · ${picks} picks`)
   await ctx.close()
+}
+// mouse over a card in hand: a short note, gone when the mouse leaves; every leader has a scene with a picture, made for its kind of power
+{
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage(), miss = []
+  page.on('response', (r) => { if (r.status() >= 400 && r.url().includes('/sprites/')) miss.push(r.url()) })
+  await page.goto('http://127.0.0.1:4173/tests/duel-preview.html?me=rush&foe=fort&level=1&seed=7'); await page.getByTestId('dice-even').click(); await page.getByTestId('dice-roll').click(); await page.getByTestId('dice-result').waitFor()
+  await (await page.getByTestId('dice-first').count() ? page.getByTestId('dice-first') : page.getByTestId('dice-go')).click()
+  await page.getByTestId('mull-2').hover(); await page.getByTestId('card-tip').waitFor(); assert.match(await page.getByTestId('card-tip').innerText(), /มานา/); await page.mouse.move(640, 60); await page.waitForTimeout(150); assert.equal(await page.getByTestId('card-tip').count(), 0)
+  await page.getByTestId('mull-go').click(); await page.waitForTimeout(3000)
+  const r = await page.evaluate(async () => {
+    const fx = await import('/src/components/duelFx.js'), L = await import('/src/components/duelLeader.js'), { default: C } = await import('/src/lib/duel/cards.json'), t = document.querySelector('[data-testid=duel-board]'), out = []
+    for (const c of (Array.isArray(C) ? C : C.cards ?? Object.values(C)).filter((x) => x.kind === 'leader' || x.type === 'leader' || x.leader)) { fx.play({ type: 'leader', side: 0, card: c.id }, { H: 0, table: t }); const e = [...t.querySelectorAll('.duel-cine')].at(-1), art = e && getComputedStyle(e.querySelector('.duel-cine-art')).backgroundImage.match(/url\("([^"]+)/)?.[1]; const ok = art && await new Promise((q) => { const i = new Image(); i.onload = () => q(true); i.onerror = () => q(false); i.src = art }); out.push([c.id, e?.dataset.kind, !!ok, L.kindOf(c.id)]); t.querySelectorAll('.duel-cine').forEach((x) => x.remove()) }
+    return out })
+  assert.ok(r.length >= 31, `all leaders tried (${r.length})`); assert.deepEqual(r.filter((x) => !x[1] || !x[2]), [], 'every leader has a scene and a picture'); assert.ok(new Set(r.map((x) => x[1])).size >= 9, 'scenes differ by the kind of power'); assert.deepEqual(miss, [])
+  console.log(`duel-ui leaders ${r.length} scenes · ${new Set(r.map((x) => x[1])).size} kinds`)
 }
 // the big card: drawn, comes to rest facing the reader, drags round, flips on a tap, and never shows a broken picture
 {
