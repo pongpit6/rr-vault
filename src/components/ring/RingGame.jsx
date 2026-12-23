@@ -27,7 +27,7 @@ const Stars = ({ n, size = 15 }) => <span className="rg-stars">{[0, 1, 2].map((i
 /** a fighter as a small tile */
 const Face = ({ f, size = 54 }) => <span className="rg-face"><Portrait sprite={spr(f.id, f.glow)} size={size} /><Elem el={f.el} size={13} /><small>Lv.{f.lv}</small></span>
 
-/** the four of the team stroll in front of their home map */
+/** the four of the team stroll in the ranch */
 function Ranch({ team, own, onPick }) {
   const box = useRef(null), els = useRef([]), key = team.join()
   useEffect(() => {
@@ -35,8 +35,7 @@ function Ranch({ team, own, onPick }) {
     const go = (t) => { const dt = Math.min(0.05, (t - last) / 1000), w = box.current?.clientWidth || 360; last = t; st.forEach((a, i) => { if (a.rest > 0) a.rest -= dt; else { a.x += a.d * 0.05 * dt * (1 + i * 0.2); if (a.x < 0.06 || a.x > 0.92) { a.x = Math.max(0.06, Math.min(0.92, a.x)); a.d *= -1 } if (Math.random() < dt * 0.3) { a.rest = 1 + Math.random() * 2; if (Math.random() < 0.5) a.d *= -1 } } const e = els.current[i]; if (e) e.style.transform = `translate3d(${a.x * w - 42}px,${a.rest > 0 || !motionOn().full ? 0 : -Math.abs(Math.sin(t / 150 + i)) * 7}px,0)` }); raf = requestAnimationFrame(go) }
     raf = requestAnimationFrame(go); return () => cancelAnimationFrame(raf)
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  const bg = MAP_BY_ID[MON_BY_ID[team[0]]?.map]?.id || 'meadow'
-  return <div className="rg-ranch" ref={box} style={{ backgroundImage: `url(./sprites/map_${bg === 'core' ? 'core' : bg}.png)` }} data-testid="rg-ranch">{team.map((id, i) => <button key={id} type="button" ref={(e) => { els.current[i] = e }} onClick={() => onPick(id)} aria-label={MON_BY_ID[id].name} style={{ bottom: 4 + (i % 2) * 12 }}><Portrait sprite={spr(id, own[id]?.glow)} size={84} /></button>)}</div>
+  return <div className="rg-ranch" ref={box} style={{ backgroundImage: 'url(./sprites/st_ranch.png)' }} data-testid="rg-ranch">{team.map((id, i) => <button key={id} type="button" ref={(e) => { els.current[i] = e }} onClick={() => onPick(id)} aria-label={MON_BY_ID[id].name} style={{ bottom: 4 + (i % 2) * 12 }}><Portrait sprite={spr(id, own[id]?.glow)} size={84} /></button>)}</div>
 }
 
 /** one monster: numbers as bars, food, the glowing form, a place in the team */
@@ -54,7 +53,7 @@ function MonSheet({ rpg, ring, id, onClose }) {
         <div><b>{f.name}</b><span className="rg-line"><Elem el={f.el} /> {R.roleOf(id)} · {R.PERS[o.pers]?.th}</span><span className="rg-line">Lv.{l.lv} <Lv xp={o.xp} /></span><span className="rg-line" title={`ผูกพัน ${hearts}/5`}>{[0, 1, 2, 3, 4].map((i) => <Emo key={i} e="❤" size={16} className={i < hearts ? '' : 'off'} />)}</span></div>
         <button type="button" className="rg-x" onClick={onClose} aria-label="ปิด">✕</button></header>
       <div className="rg-bars">{bars.map(([t, v, m]) => <span key={t}><small>{t}</small><i><u style={{ width: `${Math.min(100, (100 * v) / m)}%` }} /></i></span>)}</div>
-      <p className="rg-skill"><b>สกิล {R.SKILL[f.ar].th}</b> {R.SKILL[f.ar].tx}<small>{hearts >= R.SKILL2 ? 'สนิทกันแล้ว สกิลแรงขึ้น 25%' : `ผูกพันครบ ${R.SKILL2} ดวง สกิลแรงขึ้น 25%`} · นิสัย{R.PERS[o.pers]?.th}: {R.PERS[o.pers]?.fx}</small></p>
+      <p className="rg-skill"><Emo e={`rs_${f.ar}`} size={26} /><b>สกิล {R.SKILL[f.ar].th}</b> {R.SKILL[f.ar].tx}<small>{hearts >= R.SKILL2 ? 'สนิทกันแล้ว สกิลแรงขึ้น 25%' : `ผูกพันครบ ${R.SKILL2} ดวง สกิลแรงขึ้น 25%`} · นิสัย{R.PERS[o.pers]?.th}: {R.PERS[o.pers]?.fx}</small></p>
       <h4>ให้อาหาร <small>วันนี้อีก {left} มื้อ</small></h4>
       {left > 0 ? <div className="rg-food">{foods.map((x) => <button key={x.k} type="button" onClick={() => eat({ mat: x.k })} data-testid={`rg-food-${x.k}`}><ItemIcon k={x.k} size={28} /><b>+{x.xp}</b><small>{itemName(x.k)} ×{x.n}</small></button>)}{fish.map((x) => <button key={x.u} type="button" onClick={() => eat({ fish: x.u })} data-testid="rg-food-fish"><Emo e="🐟" size={26} /><b>+{x.xp}</b><small>{x.sp.name}</small></button>)}{!foods.length && !fish.length && <p>ยังไม่มีวัสดุหรือปลา ของจากการล่าและตกปลาใช้เป็นอาหารได้</p>}</div> : <p className="rg-note">อิ่มแล้ว พรุ่งนี้มาป้อนใหม่</p>}
       <div className="rg-acts"><button type="button" className="px-btn rg-sec" onClick={swap} disabled={inTeam && ring.team.length < 2} data-testid="rg-inteam">{inTeam ? 'ออกจากทีม' : ring.team.length < R.TEAM ? 'เข้าทีม' : 'เข้าแทนตัวสำรอง'}</button>

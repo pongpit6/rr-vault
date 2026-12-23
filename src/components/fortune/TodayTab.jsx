@@ -47,7 +47,7 @@ export default function TodayTab({ birth, go, onEdit }) {
   const main = D?.rows || cardRows, T = main?.find((x) => x.id === topic)
   const sources = topic ? [D && ['ปาจื้อ วันนี้', 'ft_yinyang', D.rows, w], star && [`ดาวช่วงนี้ (${PLANET[star.at.sub.planet].name})`, PLANET[star.at.sub.planet].icon, star.rows, sw], cardRows && [`ไพ่ ${card.th}`, 'tr_back', cardRows, null]].filter(Boolean) : []
   return <div className="space-y-4" data-testid="today-tab">
-    <section className="ftn-stage" data-testid="fortune-ball">
+    <section className="ftn-stage" data-testid="fortune-ball" style={{ backgroundImage: 'linear-gradient(180deg, rgba(20,13,32,.3), rgba(20,13,32,.6) 45%, #140d20 86%), url(./sprites/st_fortune.png)' }}>
       <Ball w={w} />
       <div className="tell">{D ? <><small>วันนี้ {D.p.d} {MO[D.p.m - 1]}</small><h2 style={{ color: w.color }}>{w.th}</h2><p>{w.line}</p></> : <><small>ห้องหมอดู</small><h2>ลูกแก้วยังมืดอยู่</h2><p>ใส่วันเกิดครั้งเดียว แล้วจะเห็นอากาศของวัน ช่วงเวลาดี และเส้นทางชีวิต</p><button type="button" className="px-btn mt-2" onClick={onEdit} data-testid="today-birth">ใส่วันเกิด</button></>}</div>
       <div className="orbs">

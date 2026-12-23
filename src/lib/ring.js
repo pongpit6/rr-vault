@@ -11,7 +11,7 @@ import { rng } from './arcade/kit'
 
 export const MAX_LV = 60, TEAM = 4, FEEDS = 5, STARTERS = ['slime_g', 'rabbit', 'mushroom'], CHAMP_TICKETS = 3
 /** three elements in a circle: each beats the next */
-export const ELEM = { leaf: { th: 'ใบไม้', e: '🍃', c: '#22c55e', beats: 'water' }, water: { th: 'น้ำ', e: '💧', c: '#0ea5e9', beats: 'fire' }, fire: { th: 'ไฟ', e: '🔥', c: '#f97316', beats: 'leaf' } }
+export const ELEM = { leaf: { th: 'ใบไม้', e: 'el_leaf', c: '#22c55e', beats: 'water' }, water: { th: 'น้ำ', e: 'el_water', c: '#0ea5e9', beats: 'fire' }, fire: { th: 'ไฟ', e: 'el_fire', c: '#f97316', beats: 'leaf' } }
 const RING = ['leaf', 'water', 'fire'], HOME = { meadow: 0, forest: 0, mine: 2, swamp: 1, desert: 2, snow: 1, volcano: 2, shadow: 1, core: 0 }
 export const LIST = [...MAPS.flatMap((m) => m.mons), MON_BY_ID.core_knight, MON_BY_ID.core_warden]
 const POS = Object.fromEntries(LIST.map((m, i) => [m.id, i]))

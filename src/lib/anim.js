@@ -41,6 +41,7 @@ export function lunge(el, target, { onHit, reach = 0.75, ms = 460, trail = null 
   if (!el || !m.full) { onHit?.(); return Promise.resolve() }
   const a = center(el), b = target ? center(target) : { x: a.x + 120, y: a.y }
   const dx = (b.x - a.x) * reach, dy = (b.y - a.y) * reach * 0.5, dir = Math.sign(dx) || 1, T = ms / m.speed
+  poseSwap(el, 'atk', T)
   setTimeout(() => {
     onHit?.()
     if (trail) fx.slash(target || { x: a.x + dx, y: a.y + dy }, { color: trail, ang: dir > 0 ? 0 : Math.PI, r: Math.max(30, (b.w || 60) * 0.55) })
@@ -74,7 +75,11 @@ export async function faint(el, { dir = 1, dissolve = true } = {}) {
   const m = M()
   if (!el) return
   if (!m.full) { el.style.opacity = '0.25'; return }
-  poseSwap(el, 'faint', 380 / m.speed)
+  if (poseSwap(el, 'faint', 620 / m.speed)) { // the pose lies down by itself: only a small knock back
+    await play(el, [{ translate: '0 0' }, { translate: `${dir * 14}px -6px`, offset: 0.3 }, { translate: `${dir * 18}px 0` }], 900 / m.speed)
+    if (dissolve) await fx.dissolve(el, { dir })
+    return
+  }
   await play(el, [
     { translate: '0 0', rotate: '0deg', opacity: 1 },
     { translate: `${dir * 8}px -10px`, rotate: `${dir * 12}deg`, opacity: 1, offset: 0.35 },

@@ -1,4 +1,5 @@
 /** ลานเล่นกับสัตว์เลี้ยง (owner 23 Dec 2026): stroke it, throw the ball, give a snack. A full heart bar makes it cheerful for the day (party.PET_JOY). */
+import { SHEETS } from '../lib/spriteSheets'
 import { useEffect, useRef, useState } from 'react'
 import { motionOn, floatText, burst } from '../lib/juice'
 import { sfx } from '../lib/sfx'
@@ -15,6 +16,7 @@ export default function PetYard({ rpg }) {
     jr.current = Math.min(NEED, jr.current + n); setJoy(jr.current)
     if (jr.current >= NEED) { done.current = true; act.current(); sfx('levelup'); floatText(box.current, 'อารมณ์ดีทั้งวัน!', { color: '#fde047', size: 22, crit: true }); burst(pet.current, { n: 40, colors: ['#fb7185', '#fde047', '#fff'], spread: 120 }) }
   }
+  const RUN = SHEETS[`${rpg.pet.sprite}_run`], legs = useRef(null) // the running strip shows while it moves
   const love = (n, e = '❤️') => { for (let k = 0; k < n; k++) setTimeout(() => floatText(pet.current, e, { size: 20, dy: 56 }), k * 110) }
   useEffect(() => {
     const st = (S.current = { x: 0.3, y: 0, vy: 0, dir: 1, go: null, rest: 1, ball: null, carry: false, t: 0, spin: 0, wag: 0 }); let raf, last = performance.now()
@@ -38,6 +40,7 @@ export default function PetYard({ rpg }) {
       st.y += st.vy * dt; st.vy -= 1100 * dt; if (st.y < 0) { st.y = 0; st.vy = 0 }
       const run = !!st.go, hop = run && full ? Math.abs(Math.sin(st.t * (st.go.fast ? 17 : 8))) * (st.go.fast ? 9 : 4) : 0, tilt = run && full ? Math.sin(st.t * (st.go.fast ? 17 : 8)) * 5 : 0, sq = run || !full ? 1 : 1 + Math.sin(st.t * 3) * 0.03
       if (pet.current) pet.current.style.transform = `translate(${st.x * w - 40}px,${gy - 76 - st.y - hop}px) scaleX(${st.dir}) rotate(${tilt}deg) scaleY(${sq})`
+      if (legs.current) { legs.current.style.opacity = run ? 1 : 0; if (legs.current.previousSibling) legs.current.previousSibling.style.opacity = run ? 0 : 1; if (run) legs.current.style.backgroundPosition = `${((Math.floor(st.t * (st.go.fast ? 16 : 9)) % 6) / 5) * 100}% 0` }
       if (sh.current) sh.current.style.transform = `translate(${st.x * w - 26}px,${gy - 5}px) scale(${Math.max(0.5, 1 - (st.y + hop) / 90)})`
       if (ball.current) { ball.current.style.opacity = st.ball ? 1 : 0; if (st.ball) { st.spin += (st.ball.vx || 0) * dt * 3; ball.current.style.transform = `translate(${st.ball.x - 13}px,${st.ball.y - 26}px) rotate(${st.spin}deg)`; ball.current.dataset.food = st.ball.food ? 1 : 0 } }
       raf = requestAnimationFrame(tick)
@@ -54,7 +57,7 @@ export default function PetYard({ rpg }) {
   return (
     <div className="pty" data-testid="pet-yard">
       <div className="pty-box" ref={box} onPointerDown={toss} style={{ backgroundImage: 'url(./sprites/map_meadow.png)' }} data-testid="pet-field">
-        <i className="pty-sh" ref={sh} /><button type="button" className="pty-pet" ref={pet} onPointerDown={pat} aria-label={`ลูบ${rpg.pet.name}`} data-testid="pet-pat"><img src={`./sprites/${rpg.pet.sprite}.png`} alt="" draggable="false" /></button>
+        <i className="pty-sh" ref={sh} /><button type="button" className="pty-pet" ref={pet} onPointerDown={pat} aria-label={`ลูบ${rpg.pet.name}`} data-testid="pet-pat"><img src={`./sprites/${rpg.pet.sprite}.png`} alt="" draggable="false" />{RUN && <i className="pty-run" ref={legs} style={{ backgroundImage: `url(./sprites/${rpg.pet.sprite}_run.png)`, backgroundSize: `${RUN.n * 100}% 100%` }} />}</button>
         <span className="pty-ball" ref={ball} aria-hidden="true"><i /></span>
         {say && <span className="pty-say">{say}</span>}
       </div>

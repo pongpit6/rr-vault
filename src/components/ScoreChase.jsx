@@ -8,7 +8,7 @@ import { flyLook } from './arcade/flyLook'
 import { Emo, PxIcon } from './px'
 
 const IC = { siege: '🏰', boss: '👑', duel: '⚔', dungeon: '🏮', forge: '🔨', garden: '🌱', caravan: '🐫', shop: '🏪', angler: '🎣', sky: '🐉', pinball: '🔮' }
-export const LOOK = { boss: { boss: 'king_slime', bg: 'bt_2' }, duel: { npc: 'npc_guard', name: 'ทหารยาม', bg: 'bt_4' }, dungeon: { bg: 'map_forest' }, caravan: { bg: 'land2_day', pet: 'pet_fox' }, siege: { mon: (t) => ({ S: 'slime_g', W: 'wolf', B: 'boar', F: 'bat', C: 'goblin', E: 'king_slime' }[t]) } }
+export const LOOK = { boss: { boss: 'king_slime', bg: 'bt_2' }, duel: { npc: 'npc_guard', name: 'ทหารยาม', bg: 'st_arena' }, dungeon: { bg: 'map_forest' }, caravan: { bg: 'land2_day', pet: 'pet_fox' }, siege: { mon: (t) => ({ S: 'slime_g', W: 'wolf', B: 'boar', F: 'bat', C: 'goblin', E: 'king_slime' }[t]) } }
 export default function ScoreChase({ rpg }) {
   const wk = weekKey(), C = chaseOf(rpg.farm?.act, wk), [play, setPlay] = useState(null)
   return <div className="col-span-full chase" data-testid="chase" data-done={C.done ? 1 : 0}>

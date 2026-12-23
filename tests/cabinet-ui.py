@@ -11,11 +11,11 @@ with sync_playwright() as p:
     for g in ('sky', 'pinball'):
         app.goto(pg, 'play', 'games'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); T('rpg-sub-play-games').click(); pg.wait_for_timeout(500); T(f'game-tile-{g}').click(); pg.wait_for_timeout(900); shot(f'{g}_lobby'); ok(T(f'cab-{g}').count() == 1, f'{g}: lobby opens')
         T(f'cab-play-{g}').click(); pg.wait_for_timeout(500); shot(f'{g}_intro'); T('arc-start').click(); pg.wait_for_timeout(500); ok(T('arc-teach').count() == 1, f'{g}: the first round teaches')
-        m = pg.mouse; box = T('arc-canvas').bounding_box(); X = lambda x: box['x'] + box['width'] * x; Y = lambda y: box['y'] + box['height'] * y; step = lambda: int(T('arc-teach').get_attribute('data-step')) if T('arc-teach').count() else 99
+        m = pg.mouse; box = T('arc-canvas').bounding_box(); X = lambda x: box['x'] + box['width'] * x; Y = lambda y: box['y'] + box['height'] * y; step = lambda: pg.evaluate("+(document.querySelector('[data-testid=arc-teach]')?.dataset.step ?? 99)")
         def until(n, act, tries=30):
             for _ in range(tries):
                 if step() > n: return True
-                if T('arc-teach').get_attribute('data-ok') == '0': act()
+                if pg.evaluate("document.querySelector('[data-testid=arc-teach]')?.dataset.ok") == '0': act()
                 pg.wait_for_timeout(260)
             return step() > n
         def drag(dx):
