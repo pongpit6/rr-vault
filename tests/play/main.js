@@ -6,6 +6,7 @@ import pot from '../../src/components/play/viewPot'
 import ride from '../../src/components/play/viewRide'
 import delve from '../../src/components/play/viewDelve'
 import fort from '../../src/components/play/viewFort'
+import keep from '../../src/components/play/viewKeep'
 import brawl from '../../src/components/play/viewBrawl'
 import blade from '../../src/components/play/viewBlade'
 import { CARDS, runCards } from '../../src/components/play/cards'
@@ -18,7 +19,7 @@ const app = document.getElementById('app'), G = { ride, delve, fort, brawl, blad
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 let best = load(), stop = null, off = null
 function open(id, map = null) { off?.(); off = null; stop?.(); app.innerHTML = ''; const st = map && stageOf(id, map), leave = () => pick(id)
-  stop = play(app, G[id], { best: best[id] || 0, onHome: leave, pause: true, ...(st ? { opt: { map, ...st.opt }, look: { bg: `map_${map}` }, goal: { tx: st.tx, law: st.law, mission: st.mission, again: true, quit: 'เลิกเล่น', grade: (s) => { const r = gradeRun(id, s); return { ...r, q: Math.max(0, Math.min(1, r.q)), grade: gradeOf(r.q) } } } } : {}), onEnd: (r) => { if (st) { leave(); return } if (r.main > (best[id] || 0)) { best = { ...best, [id]: r.main }; try { localStorage.setItem(KEY, JSON.stringify(best)) } catch { /* private mode */ } } } }) }
+  stop = play(app, map && id === 'fort' ? keep : G[id], { best: best[id] || 0, onHome: leave, pause: true, ...(st ? { opt: { map, ...st.opt }, look: { bg: `map_${map}` }, goal: { tx: st.tx, law: st.law, mission: st.mission, again: true, quit: 'เลิกเล่น', grade: (s) => { const r = gradeRun(id, s); return { ...r, q: Math.max(0, Math.min(1, r.q)), grade: gradeOf(r.q) } } } } : {}), onEnd: (r) => { if (st) { leave(); return } if (r.main > (best[id] || 0)) { best = { ...best, [id]: r.main }; try { localStorage.setItem(KEY, JSON.stringify(best)) } catch { /* private mode */ } } } }) }
 /** one game: eight lands and the run without an end */
 function pick(id) {
   off?.(); off = null; stop?.(); stop = null; const C = CARDS.find((c) => c[0] === id)
