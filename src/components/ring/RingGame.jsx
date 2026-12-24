@@ -8,6 +8,9 @@ import { Portrait } from '../RpgBits'
 import { Emo } from '../px'
 import ItemIcon from '../ItemIcon'
 import PlayGame from '../play/PlayGame'
+import { settleRun } from '../arcade/Play'
+import { kitOf, awakeCost, benchOf, AWAKE, OIL_XP } from '../../lib/bench'
+import { gradeOf } from '../../lib/arcade/kit'
 import SoundBtns from '../SoundBtns'
 import * as R from '../../lib/ring'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS } from '../../lib/farmData'
@@ -21,7 +24,7 @@ import { pushTheme } from '../../lib/music'
 import { sfx } from '../../lib/sfx'
 
 const TABS = [['team', '🐾', 'ทีม'], ['arena', '🏟️', 'สนาม'], ['tower', '🗼', 'หอคอย'], ['ladder', '👑', 'อันดับ'], ['invite', '🤝', 'ชวนมอน']]
-const LAND = (bg) => ({ map_meadow: 'meadow', map_forest: 'forest', map_mine: 'mine', map_desert: 'desert', map_snow: 'snow', map_volcano: 'volcano', map_shadow: 'shadow', map_swamp: 'forest' })[bg] || 'meadow'
+const LAND = (bg) => ({ map_meadow: 'meadow', map_forest: 'forest', map_mine: 'mine', map_desert: 'desert', map_snow: 'snow', map_volcano: 'volcano', map_shadow: 'shadow', map_swamp: 'swamp' })[bg] || 'meadow'
 const spr = (id, glow) => `mon_${id}${glow ? '_glow' : ''}`
 export const Elem = ({ el, size = 18 }) => <span className="rg-el" style={{ background: R.ELEM[el].c }} title={`ธาตุ${R.ELEM[el].th} ชนะธาตุ${R.ELEM[R.ELEM[el].beats].th}`}><Emo e={R.ELEM[el].e} size={size} /></span>
 const Lv = ({ xp }) => { const l = R.lvOf(xp); return <span className="rg-xp" title={l.need ? `EXP ${l.into}/${l.need}` : 'เลเวลสูงสุด'}><i style={{ width: `${l.need ? (100 * l.into) / l.need : 100}%` }} /></span> }
@@ -42,7 +45,7 @@ function Ranch({ team, own, onPick }) {
 
 /** one monster: numbers as bars, food, the glowing form, a place in the team */
 function MonSheet({ rpg, ring, id, onClose }) {
-  const o = ring.own[id], f = R.mine(ring, id), l = R.lvOf(o.xp), hearts = R.heartsOf(o.bond), day = todayBkk(), fed = ring.fed?.d === day ? ring.fed.n[id] || 0 : 0, left = R.FEEDS - fed, inTeam = ring.team.includes(id), art = useRef(null)
+  const o = ring.own[id], f = R.mine(ring, id), l = R.lvOf(o.xp), hearts = R.heartsOf(o.bond), day = todayBkk(), fed = ring.fed?.d === day ? ring.fed.n[id] || 0 : 0, left = R.FEEDS - fed, inTeam = ring.team.includes(id), art = useRef(null), bn = benchOf(rpg.farm), cores = bn.it.core || 0, oil = bn.it.oil || 0, cost = awakeCost(o.aw || 0, hearts)
   const bag = rpg.farm.bag || {}, pd = rpg.farm.pond || {}, tank = useMemo(() => (pd.fish ? inTank(pd) : new Set()), [pd])
   const foods = Object.keys(MATS).filter((k) => (bag[k] || 0) > 0).map((k) => ({ k, n: bag[k], xp: R.foodXp(id, k) })).sort((a, b) => b.xp - a.xp || b.n - a.n).slice(0, 6)
   const fish = Object.entries(pd.fish || {}).filter(([u]) => !tank.has(u)).map(([u, x]) => ({ u, sp: HF.FISH_SP[x.sp], xp: Math.round((R.FISH_XP[HF.FISH_SP[x.sp]?.rarity] || 60) * (x.grade === 'perfect' ? 1.25 : 1)) })).filter((x) => x.sp).sort((a, b) => a.xp - b.xp).slice(0, 3)
@@ -55,9 +58,11 @@ function MonSheet({ rpg, ring, id, onClose }) {
         <div><b>{f.name}</b><span className="rg-line"><Elem el={f.el} /> {R.roleOf(id)} · {R.PERS[o.pers]?.th}</span><span className="rg-line">Lv.{l.lv} <Lv xp={o.xp} /></span><span className="rg-line" title={`ผูกพัน ${hearts}/5`}>{[0, 1, 2, 3, 4].map((i) => <Emo key={i} e="❤" size={16} className={i < hearts ? '' : 'off'} />)}</span></div>
         <button type="button" className="rg-x" onClick={onClose} aria-label="ปิด">✕</button></header>
       <div className="rg-bars">{bars.map(([t, v, m]) => <span key={t}><small>{t}</small><i><u style={{ width: `${Math.min(100, (100 * v) / m)}%` }} /></i></span>)}</div>
-      <p className="rg-skill"><Emo e={`rs_${f.ar}`} size={26} /><b>สกิล {R.SKILL[f.ar].th}</b> {R.SKILL[f.ar].tx}<small>{hearts >= R.SKILL2 ? 'สนิทกันแล้ว สกิลแรงขึ้น 25%' : `ผูกพันครบ ${R.SKILL2} ดวง สกิลแรงขึ้น 25%`} · นิสัย{R.PERS[o.pers]?.th}: {R.PERS[o.pers]?.fx}</small></p>
+      <p className="rg-skill"><Emo e={`rs_${f.ar}`} size={26} /><b>สกิล {R.SKILL[f.ar].th}</b> {R.SKILL[f.ar].tx}<small>นิสัย{R.PERS[o.pers]?.th}: {R.PERS[o.pers]?.fx}</small></p>
+      <ul className="rg-hearts" data-testid="rg-hearts">{R.HEART_FX.map((t, i) => <li key={t} data-on={i < hearts ? 1 : 0}><Emo e="❤" size={16} className={i < hearts ? '' : 'off'} /><b>{i + 1}</b>{t}</li>)}</ul>
+      <button type="button" className="rg-awake" disabled={cost == null || cores < cost} onClick={() => { const n = rpg.ringAwake(id); if (n) banner(`ปลุกพลังขั้น ${n}`, { sub: `${f.name} แข็งแกร่งขึ้น 5%`, at: document.body, ms: 1400 }) }} data-testid="rg-awake"><Emo e="em_glow" size={30} /><span><b>ปลุกพลัง {o.aw || 0}/{AWAKE.length}</b><small>{cost == null ? 'ครบแล้ว โจมตีและชีวิต +25%' : `ขั้นต่อไป โจมตีและชีวิต +5% · แก่นมอน ${cores}/${cost}`}</small></span></button>
       <h4>ให้อาหาร <small>วันนี้อีก {left} มื้อ</small></h4>
-      {left > 0 ? <div className="rg-food">{foods.map((x) => <button key={x.k} type="button" onClick={() => eat({ mat: x.k })} data-testid={`rg-food-${x.k}`}><ItemIcon k={x.k} size={28} /><b>+{x.xp}</b><small>{itemName(x.k)} ×{x.n}</small></button>)}{fish.map((x) => <button key={x.u} type="button" onClick={() => eat({ fish: x.u })} data-testid="rg-food-fish"><Emo e="🐟" size={26} /><b>+{x.xp}</b><small>{x.sp.name}</small></button>)}{!foods.length && !fish.length && <p>ยังไม่มีวัสดุหรือปลา ของจากการล่าและตกปลาใช้เป็นอาหารได้</p>}</div> : <p className="rg-note">อิ่มแล้ว พรุ่งนี้มาป้อนใหม่</p>}
+      {left > 0 ? <div className="rg-food">{oil > 0 && <button type="button" onClick={() => eat({ oil: 1 })} data-testid="rg-food-oil"><Emo e="rl_flask" size={26} /><b>+{OIL_XP}</b><small>น้ำมันปลา ×{oil} ผูกพันไว 2 เท่า</small></button>}{foods.map((x) => <button key={x.k} type="button" onClick={() => eat({ mat: x.k })} data-testid={`rg-food-${x.k}`}><ItemIcon k={x.k} size={28} /><b>+{x.xp}</b><small>{itemName(x.k)} ×{x.n}</small></button>)}{fish.map((x) => <button key={x.u} type="button" onClick={() => eat({ fish: x.u })} data-testid="rg-food-fish"><Emo e="🐟" size={26} /><b>+{x.xp}</b><small>{x.sp.name}</small></button>)}{!foods.length && !fish.length && !oil && <p>ยังไม่มีวัสดุหรือปลา ของจากการล่าและตกปลาใช้เป็นอาหารได้</p>}</div> : <p className="rg-note">อิ่มแล้ว พรุ่งนี้มาป้อนใหม่</p>}
       <div className="rg-acts"><button type="button" className="px-btn rg-sec" onClick={swap} disabled={inTeam && ring.team.length < 2} data-testid="rg-inteam">{inTeam ? 'ออกจากทีม' : ring.team.length < R.TEAM ? 'เข้าทีม' : 'เข้าแทนตัวที่ 4'}</button>
         {o.glow ? <span className="rg-note">ร่างเรืองแสงแล้ว</span> : <button type="button" className="px-btn ready" disabled={!R.canGlow(o, id, rpg.farm.glowDex)} onClick={() => { if (rpg.ringGlow(id)) rewardPop({ title: 'ร่างเรืองแสง!', items: [{ e: '✨', v: f.name }] }) }} data-testid="rg-glow">✨ ร่างเรืองแสง{!R.canGlow(o, id, rpg.farm.glowDex) ? ` (Lv.${(rpg.farm.glowDex?.[id] || 0) > 0 ? 20 : R.GLOW_LV})` : ''}</button>}</div>
     </div></div>
@@ -124,6 +129,6 @@ export default function RingGame({ rpg, onClose }) {
         </main></>}
       {pick && ring.own[pick] && <MonSheet rpg={rpg} ring={ring} id={pick} onClose={() => setPick(null)} />}
       {vs && <Versus {...vs} mine={team} onGo={vs.go} onClose={() => setVs(null)} />}
-      {fight && <PlayGame key={fight.seed} game="fling" seed={fight.seed} opt={{ team, foes: fight.foes, land: LAND(fight.look.bg) }} goal={{ tx: 'ล้มลูกสมุน แล้วล้มตัวจริง', quit: 'ยอมแพ้ (ไม่ได้ EXP)' }} onDone={end} />}
+      {fight && <PlayGame key={fight.seed} game="fling" seed={fight.seed} opt={() => ({ team, foes: fight.foes, land: LAND(fight.look.bg), kit: { ...kitOf(rpg.farm, 'fling'), pow: 0 } })} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })} settle={(s, r) => settleRun(rpg, { game: 'fling', map: LAND(fight.look.bg), q: r.q, won: r.win, grade: gradeOf(r.q) })} goal={{ tx: 'ล้มลูกสมุน แล้วล้มตัวจริง', quit: 'ยอมแพ้ (ไม่ได้ EXP)' }} onDone={end} />}
     </div>, document.body)
 }

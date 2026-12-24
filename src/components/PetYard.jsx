@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { motionOn, floatText, burst } from '../lib/juice'
 import { sfx } from '../lib/sfx'
 import { Emo } from './px'
+import { petPerkOf } from '../lib/party'
+import { joyMul, joyNext, benchOf, ITEMS } from '../lib/bench'
+import { todayBkk } from '../lib/bkkDate'
 
 const GROUND = 0.8, NEED = 100, MAP_LINE = 0.76
 export default function PetYard({ rpg }) {
@@ -11,10 +14,11 @@ export default function PetYard({ rpg }) {
   const [joy, setJoy] = useState(happy ? NEED : 0), [mode, setMode] = useState('ball'), [say, setSay] = useState('')
   const jr = useRef(joy), done = useRef(happy), act = useRef(rpg.petHappy), snack = rpg.farm.bag?.fruit || 0
   act.current = rpg.petHappy
+  const days = rpg.farm.petJoyN || 0, mul = joyMul(happy ? days : days + 1), nx = joyNext(days), was = petPerkOf(rpg.petId, rpg.petStage, false), now = petPerkOf(rpg.petId, rpg.petStage, mul), bn = benchOf(rpg.farm), want = ITEMS[bn.got.petWant] ? bn.got.petWant : 'core', helped = bn.got.petRun === todayBkk()
   const gain = (n) => {
     if (done.current) return
     jr.current = Math.min(NEED, jr.current + n); setJoy(jr.current)
-    if (jr.current >= NEED) { done.current = true; act.current(); sfx('levelup'); floatText(box.current, 'อารมณ์ดีทั้งวัน!', { color: '#fde047', size: 22, crit: true }); burst(pet.current, { n: 40, colors: ['#fb7185', '#fde047', '#fff'], spread: 120 }) }
+    if (jr.current >= NEED) { done.current = true; const g = act.current(); sfx('levelup'); if (g?.gift) setTimeout(() => floatText(box.current, `คาบ${ITEMS[g.gift].th}มาให้ 1 ชิ้น`, { color: '#a5f3fc', size: 18 }), 700); floatText(box.current, 'อารมณ์ดีทั้งวัน!', { color: '#fde047', size: 22, crit: true }); burst(pet.current, { n: 40, colors: ['#fb7185', '#fde047', '#fff'], spread: 120 }) }
   }
   const RUN = SHEETS[`${rpg.pet.sprite}_run`], legs = useRef(null) // the running strip shows while it moves
   const love = (n, e = '❤️') => { for (let k = 0; k < n; k++) setTimeout(() => floatText(pet.current, e, { size: 20, dy: 56 }), k * 110) }
@@ -63,7 +67,14 @@ export default function PetYard({ rpg }) {
       </div>
       <div className="pty-bar" role="img" aria-label={`ความสุข ${joy} จาก ${NEED}`} data-full={joy >= NEED ? 1 : 0}><Emo e="❤️" size={20} /><i><u style={{ width: `${joy}%` }} /></i><b data-testid="pet-joy">{joy >= NEED ? 'อารมณ์ดีทั้งวัน' : `${joy}%`}</b></div>
       <div className="pty-tools">{[['ball', '⚾', 'โยนบอล'], ['snack', '🍎', `ผลไม้ป่า ${snack}`]].map(([k, e, l]) => <button key={k} type="button" aria-pressed={mode === k} disabled={k === 'snack' && !snack} onClick={() => setMode(k)} data-testid={`pet-tool-${k}`}><Emo e={e} size={22} />{l}</button>)}</div>
-      <p>{happy ? <>ความสามารถช่วยล่าแรงขึ้นถึงเที่ยงคืน</> : 'แตะตัวเพื่อลูบ แตะพื้นเพื่อโยน เต็มหลอดแล้วช่วยล่าแรงขึ้นทั้งวัน'}</p>
+      <div className="pty-gain" data-on={happy ? 1 : 0} data-testid="pet-gain">
+        <b>{happy ? 'วันนี้ได้แล้ว' : 'หัวใจเต็มแล้วได้'}</b>
+        <span><Emo e="🐾" size={18} /><s>{was.text.split(': ')[1]}</s><i>→</i><u>{now.text.split(': ')[1]}</u></span>
+        <span><Emo e={ITEMS[want].e} size={18} />คาบของมาให้วันละ 1 ชิ้น<select value={want} onChange={(e) => rpg.petWant(e.target.value)} aria-label="ของที่อยากให้คาบ" data-testid="pet-want">{Object.entries(ITEMS).map(([k, x]) => <option key={k} value={k}>{x.th}</option>)}</select></span>
+        <span><Emo e="🎮" size={18} />{happy && helped ? 'วันนี้ช่วยในลานเกมแล้ว 1 รอบ' : 'พาไปช่วยในลานเกมได้ 1 รอบ เริ่มพร้อมของขวัญ 1 อย่าง'}</span>
+        <small>{nx ? `เล่นจนเต็มมาแล้ว ${days} วัน อีก ${nx.days} วัน ความสามารถเพิ่มเป็น ×${nx.mul}` : `เล่นจนเต็มมาแล้ว ${days} วัน สนิทกันสูงสุดแล้ว ×${joyMul(days)}`}</small>
+      </div>
+      {!happy && <p>แตะตัวเพื่อลูบ แตะพื้นเพื่อโยน</p>}
     </div>
   )
 }

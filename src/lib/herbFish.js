@@ -131,12 +131,12 @@ export const zoneOpen = (pond, zid) => kindsFound(pond) >= ZONE[zid].need
 const kindsHere = (pond, zid) => ZONE[zid].fish.filter((sp) => pond?.dex?.[sp]).length
 
 /** the fish waiting on cast n of a day at a water (seeded; the pity cast brings the first missing kind, cheapest first) */
-export function pondCast(pond, day, n, zid) {
+export function pondCast(pond, day, n, zid, lure = false) { // lure: the magic bait of the sled game; without it the odds are what they always were
   const Z = ZONE[zid], pity = pond?.pity?.[zid]
   let sp
   if (pity?.on) sp = [...Z.fish].filter((x) => !pond?.dex?.[x]).sort((a, b) => RANK[FISH_SP[a].rarity] - RANK[FISH_SP[b].rarity])[0]
   if (!sp) {
-    const r = hash(`${day}:${n}:${zid}:${FISH_TABLE_V}:r`) / 4294967296
+    const r0 = hash(`${day}:${n}:${zid}:${FISH_TABLE_V}:r`) / 4294967296, r = lure ? 0.3 + 0.7 * r0 : r0
     let acc = 0, rar = 'common'
     for (const [k, w] of Object.entries(FISH_W)) { acc += w; if (r < acc) { rar = k; break } }
     let pool = Z.fish.filter((x) => FISH_SP[x].rarity === rar)

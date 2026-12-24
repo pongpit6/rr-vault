@@ -13,6 +13,11 @@ export const TABLES = {
   meadow: { b: [[29, 62, 7], [63, 62, 7], [46, 80, 7]], t: { x: 6.5, y: 92, d: 1 }, sp: [76, 88, 78], w: [[76, 62, 76, 92], [88, 102, 81.5, 109]], hp: 10 },
   mine: { b: [[24, 70, 6.5], [46, 60, 7.5], [66, 72, 6.5], [46, 88, 6]], t: { x: 85.5, y: 96, d: -1 }, sp: [4, 16, 74], w: [[16, 58, 17, 88], [4, 100, 10.5, 107]], hp: 13 },
   volcano: { b: [[34, 58, 6.5], [58, 58, 6.5], [28, 78, 6.5], [64, 78, 6.5]], t: { x: 6.5, y: 94, d: 1 }, sp: [77, 88, 70], w: [[77, 56, 77, 84], [88, 100, 81.5, 107], [41, 97, 46, 93], [46, 93, 51, 97]], hp: 16 },
+  forest: { b: [[27, 66, 6.5], [46, 58, 7], [65, 66, 6.5], [46, 78, 6]], t: { x: 85.5, y: 94, d: -1 }, sp: [4, 16, 80], w: [[16, 64, 16.5, 92], [4, 102, 10.5, 109]], hp: 11 },
+  swamp: { b: [[34, 62, 7.5], [60, 70, 7.5], [40, 86, 6]], t: { x: 6.5, y: 94, d: 1 }, sp: [77, 88, 76], w: [[77, 62, 77, 90], [88, 101, 81.5, 108]], hp: 12 },
+  desert: { b: [[25, 60, 6], [46, 66, 8], [67, 60, 6], [32, 82, 5.5], [60, 82, 5.5]], t: { x: 85.5, y: 95, d: -1 }, sp: [4, 15.5, 74], w: [[15.5, 58, 16.5, 86], [4, 101, 10.5, 108]], hp: 14 },
+  snow: { b: [[30, 58, 6], [62, 58, 6], [30, 76, 6], [62, 76, 6], [46, 67, 5.5]], t: { x: 6.5, y: 93, d: 1 }, sp: [77, 88, 74], w: [[77, 60, 77, 88], [88, 101, 81.5, 108]], hp: 15 },
+  shadow: { b: [[46, 56, 7], [28, 68, 6], [64, 68, 6], [38, 84, 5.5], [54, 84, 5.5]], t: { x: 85.5, y: 95, d: -1 }, sp: [4, 15.5, 76], w: [[15.5, 60, 16.5, 88], [4, 101, 10.5, 108]], hp: 18 },
 }
 export const RUNES = [30.5, 41, 51.5], POSTS = [25, 35.8, 46.3, 57]
 /** the ceiling: half an ellipse over the table and the launch lane */
@@ -27,14 +32,19 @@ const BONES = [
 const SLINGS = [[17.5, 119, 27, 139.4], [74.5, 119, 65, 139.4]]
 
 export const newBall = (o = {}) => ({ x: 92.5, y: 168, vx: 0, vy: 0, lane: true, still: 0, trail: [], ...o })
-export function init(seed, { map = 'meadow', one = false } = {}) {
-  const T = TABLES[map] || TABLES.meadow
-  return Object.assign(base(seed, 240), {
+export function init(seed, { map = 'meadow', one = false, kit = {}, bosses = 0, hard = 0 } = {}) {
+  const T0 = TABLES[map] || TABLES.meadow, T = { ...T0, hp: Math.round(T0.hp * (1 + hard)) }, B = kit.boons || {}
+  const s = Object.assign(base(seed, 240), {
     map, one, T, balls: [newBall()], left: BALLS, saver: 0, charge: 0, flip: [{ a: REST, w: 0, on: false }, { a: REST, w: 0, on: false }],
-    bump: T.b.map(() => 0), sling: [0, 0], runes: [0, 0, 0], tg: [1, 1, 1], tgT: 0, spin: 0, spinV: 0, spins: 0, seals: [0, 0, 0], boss: null, bossN: 0, mult: 1, kick: [1, 1], shakes: 0, shakeT: 0, tilt: 0, lanes: 0, jack: 0, slow: 0, drained: 0, hitsN: 0, wait: 0, walls: [...BONES, ...T.w.map((w) => [...w, 0.45])],
+    bump: T.b.map(() => 0), sling: [0, 0], runes: [0, 0, 0], tg: [1, 1, 1], tgT: 0, spin: 0, spinV: 0, spins: 0, seals: [0, 0, 0], boss: null, bossN: 0, mult: 1, kick: [1, 1], shakes: 0, shakeT: 0, tilt: 0, lanes: 0, jack: 0, slow: 0, drained: 0, hitsN: 0, wait: 0, walls: [...BONES, ...T.w.map((w) => [...w, 0.45])], goal: bosses, P: (1 + (kit.pow || 0)) * (B.gem ? 1.3 : 1), fire: !!B.fire, moon: B.moon ? 0.84 : 1, calm: kit.calm || 0, quest: null, quests: 0,
   })
+  s.left += kit.life || 0; s.full = s.left; s.mult = Math.min(6, 1 + (kit.first || 0) + (kit.offer || 0)); task(s); return s
 }
-const add = (s, n, x, y, k) => { const v = n * s.mult; s.score += v; emit(s, 'pts', { n: v, x, y, s: k }) }
+/** a job on the table, one after another: each gives points and a step of the multiplier */
+export const TASKS = { bump: ['ชนปุ่มมอน', 12], spin: ['หมุนกังหัน', 8], target: ['ยิงแผ่นผลึก', 4], rune: ['ผ่านช่องรูน', 4], sling: ['เด้งหนังสติ๊ก', 6] }
+function task(s) { const k = Object.keys(TASKS), t = k[(s.quests * 2 + (s.quests >> 2)) % k.length], n = Math.round(TASKS[t][1] * (1 + s.quests * 0.25)); s.quest = { k: t, n, i: 0, th: TASKS[t][0] } }
+function work(s, k, x, y) { const q = s.quest; if (q?.k !== k || ++q.i < q.n) return; s.quests++; s.mult = Math.min(6, s.mult + 1); const n = 4000 + s.quests * 2000; add(s, n, x, y, 'quest'); emit(s, 'quest', { n: n * s.mult, th: q.th, x, y }); task(s) }
+const add = (s, n, x, y, k) => { if (TASKS[k]) work(s, k, x, y); const v = Math.round(n * s.mult * s.P); s.score += v; emit(s, 'pts', { n: v, x, y, s: k }) }
 const SEAL = ['อักษรรูน', 'ผลึก', 'กังหัน']
 function seal(s, i, x, y) {
   if (s.boss || s.seals[i]) return
@@ -54,7 +64,7 @@ function seg(b, x1, y1, x2, y2, pad = 0) {
 export const tipOf = (i, a) => [PIV[i][0] + (i ? -1 : 1) * Math.cos(a) * FLEN, PIV[i][1] + Math.sin(a) * FLEN]
 
 function sub(s, b, dt) {
-  b.vy += G * dt; const v = Math.hypot(b.vx, b.vy); if (v > MAXV) { b.vx *= MAXV / v; b.vy *= MAXV / v }
+  b.vy += G * s.moon * dt; const v = Math.hypot(b.vx, b.vy); if (v > MAXV) { b.vx *= MAXV / v; b.vy *= MAXV / v }
   const ox = b.x, oy = b.y; b.x += b.vx * dt; b.y += b.vy * dt
   if (b.lane) { // on the way up the launch lane; the gate shuts behind it
     if (b.x < 86 && b.y < 60) { b.lane = false; emit(s, 'in') } else if (b.y > 168) { b.y = 168; b.vy = b.vy > 12 ? -b.vy * 0.2 : 0 }
@@ -67,7 +77,7 @@ function sub(s, b, dt) {
   // bumpers: the monsters
   s.T.b.forEach(([x, y, r], i) => { const d = Math.hypot(b.x - x, b.y - y); if (d >= r + R) return; const nx = (b.x - x) / (d || 1), ny = (b.y - y) / (d || 1); bounce(b, nx, ny, r + R - d, 0.6); const sp = b.vx * nx + b.vy * ny, want = 108; if (sp < want) { b.vx += nx * (want - sp); b.vy += ny * (want - sp) } s.bump[i] = 0.22; s.hitsN++; add(s, 100, x, y - r, 'bump'); emit(s, 'bump', { i, x, y }) })
   // the woken boss
-  const B = s.boss; if (B && B.in <= 0) { const d = Math.hypot(b.x - B.x, b.y - B.y); if (d < B.r + R) { const nx = (b.x - B.x) / (d || 1), ny = (b.y - B.y) / (d || 1); bounce(b, nx, ny, B.r + R - d, 0.6); b.vx += nx * 60; b.vy += ny * 60; if (B.flash <= 0) { B.hp--; B.flash = 0.18; add(s, 1000, B.x, B.y - B.r, 'boss'); emit(s, 'bosshit', { x: B.x, y: B.y }); if (B.hp <= 0) bossDown(s) } } }
+  const B = s.boss; if (B && B.in <= 0) { const d = Math.hypot(b.x - B.x, b.y - B.y); if (d < B.r + R) { const nx = (b.x - B.x) / (d || 1), ny = (b.y - B.y) / (d || 1); bounce(b, nx, ny, B.r + R - d, 0.6); b.vx += nx * 60; b.vy += ny * 60; if (B.flash <= 0) { B.hp -= s.fire ? 2 : 1; if (B.hp <= B.max / 2 && !B.rage) { B.rage = true; emit(s, 'bossrage', { x: B.x, y: B.y }) } B.flash = 0.18; add(s, 1000, B.x, B.y - B.r, 'boss'); emit(s, 'bosshit', { x: B.x, y: B.y }); if (B.hp <= 0) bossDown(s) } } }
   // crystal targets: three thin plates
   for (let i = 0; i < 3; i++) if (s.tg[i]) { const y = s.T.t.y + i * 8.2, c = seg(b, s.T.t.x, y, s.T.t.x, y + 6.6); if (c) { bounce(b, c.nx, c.ny, c.depth, 0.5); s.tg[i] = 0; add(s, 500, c.px + s.T.t.d * 6, c.py, 'target'); emit(s, 'target', { i, x: c.px, y: c.py }); if (!s.tg.some(Boolean)) { s.tgT = 2.2; add(s, 1500, c.px + s.T.t.d * 10, c.py, 'bank'); emit(s, 'bank'); seal(s, 1, c.px, c.py) } } }
   // rune lanes at the top and the spinner: crossed, not hit
@@ -79,7 +89,7 @@ function sub(s, b, dt) {
   if (b.y > 163 && b.vy > 0) { const i = b.x < 10 ? 0 : b.x > 82 ? 1 : -1; if (i >= 0 && s.kick[i]) { s.kick[i] = 0; b.vy = -205; b.vx = i ? -4 : 4; b.y = 162; b.x = i ? 85 : 7; emit(s, 'kick', { i, x: b.x, y: b.y }) } }
 }
 function bossDown(s) {
-  const B = s.boss; s.boss = null; s.bossN++; s.seals = [0, 0, 0]; s.jack = 20000 + s.bossN * 5000; add(s, s.jack, B.x, B.y, 'jackpot'); emit(s, 'bossdown', { x: B.x, y: B.y, n: s.jack * s.mult }); s.saver = 12; s.kick = [1, 1]
+  const B = s.boss; s.boss = null; s.bossN++; s.seals = [0, 0, 0]; s.jack = 20000 + s.bossN * 5000; add(s, s.jack, B.x, B.y, 'jackpot'); emit(s, 'bossdown', { x: B.x, y: B.y, n: s.jack * s.mult }); s.saver = 12; s.kick = [1, 1]; if (s.goal && s.bossN >= s.goal) { s.won = true; s.over = true; emit(s, 'end'); return }
   while (s.balls.length < 3) s.balls.push(newBall({ x: B.x + (s.balls.length - 1.5) * 9, y: B.y, vx: s.r.range(-40, 40), vy: -30, lane: false }))
 }
 export function step(s, inp, dt0) {
@@ -91,11 +101,11 @@ export function step(s, inp, dt0) {
   s.saver = Math.max(0, s.saver - dt); s.tilt = Math.max(0, s.tilt - dt); s.shakeT = Math.max(0, s.shakeT - dt); if (!s.shakeT) s.shakes = 0
   for (const l of [s.bump, s.sling]) for (let i = 0; i < l.length; i++) l[i] = Math.max(0, l[i] - dt)
   if (s.tgT) { s.tgT = Math.max(0, s.tgT - dt); if (!s.tgT) { s.tg = [1, 1, 1]; emit(s, 'reset') } }
-  if (s.boss) { const B = s.boss; B.t += dt; B.flash = Math.max(0, B.flash - dt); B.in = Math.max(0, B.in - dt); B.x = MID + Math.sin(B.t * 0.9) * 15; B.y = 46 + Math.sin(B.t * 1.7) * 3 }
+  if (s.boss) { const B = s.boss; B.t += dt; B.flash = Math.max(0, B.flash - dt); B.in = Math.max(0, B.in - dt); B.x = MID + Math.sin(B.t * (B.rage ? 1.5 : 0.9)) * (B.rage ? 19 : 15); B.y = 46 + Math.sin(B.t * 1.7) * 3 }
   if (s.spinV > 0.4) { s.spin += s.spinV * dt; while (s.spin >= 1) { s.spin--; s.spins++; add(s, 60, (s.T.sp[0] + s.T.sp[1]) / 2, s.T.sp[2] - 4, 'spin'); emit(s, 'tick'); if (s.spins >= 12) { s.spins = 0; seal(s, 2, (s.T.sp[0] + s.T.sp[1]) / 2, s.T.sp[2]) } } s.spinV *= 1 - 1.5 * dt } else s.spinV = 0
   // the plunger: hold to pull, let go to shoot
   const wait = s.balls.find((b) => b.lane && b.y > 160 && Math.abs(b.vy) < 5)
-  if (wait) { s.wait += dt; if (any) { s.charge = Math.min(1, s.charge + dt * 1.25); s.pull = true } else if (s.pull || s.wait > 6) { const p = s.pull ? 0.72 + 0.28 * s.charge : 0.9; wait.vy = -(150 + 118 * p); wait.vx = 0; s.pull = false; s.charge = 0; s.wait = 0; if (!s.used) s.saver = Math.max(s.saver, 9); emit(s, 'launch', { p }) } } else { s.charge = 0; s.pull = false; s.wait = 0 }
+  if (wait) { s.wait += dt; if (any) { s.charge = Math.min(1, s.charge + dt * 1.25); s.pull = true } else if (s.pull || s.wait > 6) { const p = s.pull ? 0.72 + 0.28 * s.charge : 0.9; wait.vy = -(150 + 118 * p); wait.vx = 0; s.pull = false; s.charge = 0; s.wait = 0; if (!s.used) s.saver = Math.max(s.saver, 9 + s.calm * 60); emit(s, 'launch', { p }) } } else { s.charge = 0; s.pull = false; s.wait = 0 }
   // flippers follow the thumbs
   const L1 = !wait && !s.tilt && (s.one ? any : h.left || h.l), R1 = !wait && !s.tilt && (s.one ? any : h.right || h.r)
   ;[L1, R1].forEach((on, i) => { const f = s.flip[i]; if (on && !f.on) { emit(s, 'flip', { i }); if (s.runes.some(Boolean)) s.runes = i ? [s.runes[2], s.runes[0], s.runes[1]] : [s.runes[1], s.runes[2], s.runes[0]] } f.on = !!on })
@@ -119,7 +129,7 @@ export function step(s, inp, dt0) {
   s.drained++; s.left--; s.used = false; s.mult = 1; s.kick = [1, 1]; emit(s, 'drain', { left: s.left }); if (s.left <= 0) { s.over = true; emit(s, 'end') } else s.balls = [newBall()]
 }
 export const boost = (s) => { s.saver = Math.max(s.saver, 15); s.kick = [1, 1]; s.mult = Math.min(6, s.mult + 1); emit(s, 'mult', { n: s.mult }) }
-export function result(s) { const q = clamp(Math.log10(Math.max(1, s.score) / 2500) / Math.log10(80), 0, 1); return { q, score: Math.round(s.score), lines: [`ปราบบอสโต๊ะ ${s.bossN} ครั้ง · ชนมอน ${s.hitsN}`, `ตัวคูณสุดท้าย ×${s.mult} · โดนลูกหล่น ${s.drained}`] } }
+export function result(s) { const q = s.goal ? (s.won ? 0.62 + 0.2 * clamp((s.left - 1) / 2, 0, 1) + 0.18 * clamp(s.score / 160000, 0, 1) : 0.5 * clamp(s.score / 60000, 0, 1)) : clamp(Math.log10(Math.max(1, s.score) / 2500) / Math.log10(80), 0, 1); return { q, ...(s.goal ? { won: !!s.won } : {}), score: Math.round(s.score), lines: [`ปราบบอสโต๊ะ ${s.bossN} ครั้ง · ชนมอน ${s.hitsN}`, `ตัวคูณสุดท้าย ×${s.mult} · โดนลูกหล่น ${s.drained}`] } }
 /** the bot flips when a ball is over a flipper and coming down; a weak one is late or misses the beat */
 export function bot(s, skill, rnd) {
   const hold = {}; if (s.balls.some((b) => b.lane && b.y > 160 && Math.abs(b.vy) < 5)) { if (s.charge < 0.55 + rnd() * 0.2) hold.left = 1; return { hold, press: {} } }

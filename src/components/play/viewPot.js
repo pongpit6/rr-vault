@@ -40,7 +40,7 @@ export default {
   on(e, s, V) {
     const x = X(V, e.x), y = Y(V, e.y), fx = V.fx, k = V.k
     if (e.k === 'drop') { sfx('plop'); if (V.tip === 0) V.tip = 1 } else if (e.k === 'land') { const b = s.balls.reduce((a, q) => (Math.hypot(q.x - e.x, q.y + q.q - e.y) < (a?.d ?? 9) ? { d: Math.hypot(q.x - e.x, q.y + q.q - e.y), q } : a), null); if (b) V.sq[b.q.id] = 1; if (e.v > 110) sfx('step_wood') }
-    else if (e.k === 'melt') {
+    else if (e.k === 'recipe') { sfx('perfect'); V.fx.text(V.w / 2, Y(V, 30), `สูตร ${e.i}/${s.rec.l.length}`, { c: '#fde68a', size: 20, life: 0.8 }) } else if (e.k === 'brew') { sfx('win'); V.fx.light('#fde047', 0.35); V.say = { t: 0, a: 'สำเร็จสูตรยา!', c: '#fde047' }; V.fx.text(V.w / 2, Y(V, 96), `+${e.pts} · คนหม้อฟรี 1`, { c: '#fff', size: 20, life: 1.2 }) } else if (e.k === 'boilup') { sfx('rumble'); V.fx.pow(8, 0.05) } else if (e.k === 'melt') {
       rise(e.chain * 2 + Math.floor(e.l / 2), 0.07); if (e.l >= 5) sfx('magic'); fx.ring(x, y, { r: e.r * k * 1.7, c: COL[e.l], w: 5 + e.l }); fx.spark(x, y, { n: 8 + e.l * 3, sp: 140 + e.l * 26, colors: [COL[e.l], '#fff', COL[e.l - 1]] }); fx.pow(1 + e.l * 1.1, e.l >= 4 ? 0.02 + e.l * 0.008 : 0)
       if (e.chain > 1) { fx.text(x, y - 8, `ต่อเนื่อง x${e.chain}`, { c: e.chain > 3 ? '#fca5a5' : '#fde047', size: 16 + Math.min(14, e.chain * 3), life: 0.9 }); if (e.chain > 3) sfx('perfect') } if (e.l >= 7) { fx.light(COL[e.l], 0.35); sfx('boom') } if (e.l === s.top && e.l >= 5 && V.topSeen !== `${e.l}`) { V.topSeen = `${e.l}`; V.say = { t: 0, a: `${P.NAMES[e.l]}!`, c: COL[e.l] } }
       if (V.tip === 1) V.tip = 2
@@ -69,6 +69,8 @@ export default {
     V.fx.draw(g)
     // head: score, next drop
     const hl = Math.max(12, V.fx0); text(g, s.score.toLocaleString(), hl, 25, 27, '#fde047', { align: 'left' }); if (s.goal) text(g, `ลูกค้า ${s.served}/${s.goal}`, hl, 50, 14, '#e2e8f0', { align: 'left' }); const nx = Math.min(V.w - 176, V.fx0 + V.fw - 76); text(g, 'ต่อไป', nx, 25, 13, '#e2e8f0', { align: 'left' }); drawDrop(g, s.next, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5); Object.entries(s.boons).forEach(([b, n], i) => { const x = hl + 8 + i * 25; const yb2 = s.goal ? 74 : 57; icon(g, P.BOONS[b].e, x, yb2, 19); if (n > 1) text(g, n, x + 8, yb2 + 8, 11, '#fde047') })
+    // the recipe: melt these sizes in this order
+    if (s.rec) { const n = s.rec.l.length, z = 25, x0r = V.w / 2 - ((n - 1) * z) / 2, y = Math.max(74, Y(V, 20)); g.globalAlpha = 0.85; g.fillStyle = '#050a18'; g.fillRect(x0r - 58, y - 15, n * z + 66, 30); g.globalAlpha = 1; text(g, 'สูตร', x0r - 36, y, 13, '#fde68a'); s.rec.l.forEach((l, i) => { const on = i === s.rec.i, x = x0r + i * z; g.globalAlpha = i < s.rec.i ? 0.3 : 1; drawDrop(g, l, x, y, on ? 11 + Math.sin(V.t * 6) * 1.2 : 9); if (i < s.rec.i) text(g, '✓', x, y, 14, '#86efac'); g.globalAlpha = 1; if (on) { g.strokeStyle = '#fde047'; g.lineWidth = 2; g.strokeRect(x - 12, y - 13, 24, 26) } }) }
     // three customers and the ladle, all under the thumb
     for (let i = 0; i < 3; i++) {
       const o = s.orders[i], x = V.fx0 + i * V.cw + 4, y = V.fy + 3, w2 = V.cw - 8, h = V.fh - 12, md = V.mood[i], can = !!wants[i]; if (md) { md.t += dt; if (md.t > 0.9) delete V.mood[i] }

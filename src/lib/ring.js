@@ -34,19 +34,21 @@ export function lvOf(xp = 0) { let lv = 1, x = xp; while (lv < MAX_LV && x >= ne
 export const xpFor = (lv) => { let t = 0; for (let i = 1; i < lv; i++) t += needXp(i); return t }
 export const heartsOf = (bond = 0) => Math.min(5, Math.floor(bond / 12))
 export const SKILL2 = 3 // hearts that make the skill stronger
+/** every heart is worth something (owner 24 Dec 2026) */
+export const HEART_FX = ['พลังโจมตี +3%', 'พลังชีวิต +5%', 'สกิลแรงขึ้น 25%', 'เริ่มสู้พร้อมเกจ 1 ใน 3', 'ปลุกพลังถูกลง 25% และเฝ้าป้อมเก่งขึ้น']
 export const GLOW_LV = 30
 /** the glowing form: level 30, or level 20 for a kind whose glowing one was beaten in the hunt */
 export const canGlow = (o, id, glowDex = {}) => !o.glow && (lvOf(o.xp).lv >= GLOW_LV || (lvOf(o.xp).lv >= 20 && (glowDex[id] || 0) > 0))
 /** the fighter that steps into the ring */
-export function fighter(id, { lv = 1, glow = 0, pers = null, bond = 0 } = {}) {
-  const v = monStats(id), m = MON_BY_ID[id], k = (1 + (lv - 1) * 0.07) * (glow ? 1.12 : 1) * ({ elite: 1.04, boss: 1.08 }[m.kind] || 1), magic = v.mag > v.atk
+export function fighter(id, { lv = 1, glow = 0, pers = null, bond = 0, aw = 0 } = {}) { // aw: awakened with monster cores, 5% a step
+  const v = monStats(id), m = MON_BY_ID[id], ht = heartsOf(bond), k = (1 + aw * 0.05) * (1 + (lv - 1) * 0.07) * (glow ? 1.12 : 1) * ({ elite: 1.04, boss: 1.08 }[m.kind] || 1), magic = v.mag > v.atk
   return {
     id, name: m.name, lv, glow: glow ? 1 : 0, el: elemOf(id), ar: archOf(id), magic, pers,
-    max: Math.round((230 + v.ten * 36 + v.def * 11 + v.res * 8) * k * (pers === 'sturdy' ? 1.08 : 1)), atk: (9 + Math.max(v.atk, v.mag) * 2.6) * k * (pers === 'brave' ? 1.08 : 1),
+    max: Math.round((230 + v.ten * 36 + v.def * 11 + v.res * 8) * k * (pers === 'sturdy' ? 1.08 : 1) * (ht >= 2 ? 1.05 : 1)), atk: (9 + Math.max(v.atk, v.mag) * 2.6) * k * (pers === 'brave' ? 1.08 : 1) * (ht >= 1 ? 1.03 : 1), start: ht >= 4 ? 1 : 0, aw,
     def: v.def, res: v.res, gap: (2.15 - v.spd * 0.2) * (pers === 'quick' ? 0.92 : 1), charge: (7.2 + v.spd * 0.35 + v.mag * 0.25) * (pers === 'wise' ? 1.1 : 1), crit: 0.06 + (pers === 'lucky' ? 0.08 : 0), sk: heartsOf(bond) >= SKILL2 ? 1.25 : 1,
   }
 }
-export const mine = (ring, id) => { const o = ring.own?.[id]; return o ? fighter(id, { lv: lvOf(o.xp).lv, glow: o.glow, pers: o.pers, bond: o.bond }) : null }
+export const mine = (ring, id) => { const o = ring.own?.[id]; return o ? fighter(id, { lv: lvOf(o.xp).lv, glow: o.glow, pers: o.pers, bond: o.bond, aw: o.aw || 0 }) : null }
 /** how his team looks and helps in the free game: kinds and skills only, everybody equally strong, so records compare */
 export const ringLook = (ring) => (ring?.team || []).map((id) => mine(ring, id)).filter(Boolean).map((f) => ({ id: f.id, glow: f.glow, ar: f.ar, el: f.el }))
 export const powerOf = (f) => Math.round((f.max * 0.12 + f.atk * 5 / f.gap * 1.6) * 1.0)

@@ -72,11 +72,11 @@ export const PET_PERK = {
 export const PET_STAGE_MULT = [1, 1.5, 2]
 /** the perk of a pet at a growth stage: { fx, stamina, value, text } */
 /** a pet that was played with until its heart bar is full is cheerful for the rest of the day: perk ×1.25, whole-number perks +1 */
-export const PET_JOY = 1.25
+export const PET_JOY = 1.25 // the first days; the closer they get the more it is worth (bench.joyMul)
 export function petPerkOf(id, stage = 1, joy = false) {
   const P = PET_PERK[id]
   if (!P) return { fx: {}, stamina: 0, value: 0, text: '' }
-  const raw = P.base * PET_STAGE_MULT[Math.max(1, Math.min(3, stage)) - 1], value = P.whole ? Math.floor(raw) + (joy ? 1 : 0) : +(raw * (joy ? PET_JOY : 1)).toFixed(2)
+  const raw = P.base * PET_STAGE_MULT[Math.max(1, Math.min(3, stage)) - 1], value = P.whole ? Math.floor(raw) + (joy ? 1 : 0) : +(raw * (joy ? (typeof joy === 'number' ? joy : PET_JOY) : 1)).toFixed(2)
   return { fx: P.key === 'stamina' ? {} : { [P.key]: value }, stamina: P.key === 'stamina' ? value : 0, value, text: `${P.name}: ${P.what(value)}` }
 }
 export const SHOP = [

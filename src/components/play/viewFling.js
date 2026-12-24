@@ -12,8 +12,9 @@ export const CAST = {
   mine: { small: ['cave_bat', 'kobold'], tank: 'worm', guard: 'gem_crab', bomb: 'drill', boss: 'crystal_wyrm' }, desert: { small: ['scorpion', 'jackal'], tank: 'sandworm', guard: 'beetle_s', bomb: 'tumble', boss: 'sphinx' },
   snow: { small: ['penguin', 'ice_imp'], tank: 'mammoth', guard: 'ice_golem', bomb: 'ice_slime', boss: 'ice_dragon' }, volcano: { small: ['imp', 'fire_bat'], tank: 'magma_golem', guard: 'rock_turtle', bomb: 'ember', boss: 'red_dragon' },
   shadow: { small: ['ghost', 'shadow_cat'], tank: 'gargoyle', guard: 'armor', bomb: 'candle', boss: 'shadow_lord' },
+  swamp: { small: ['frog', 'leech', 'mosquito'], tank: 'croc', guard: 'turtle_s', bomb: 'wisp', boss: 'bog_lord' },
 }
-const GROUND = { meadow: ['dw_t_path', 3, 3, null, '#2f6b35'], forest: ['dw_t_deep', 3, 3, null, '#0c3f3a'], mine: ['dw_t_cave', 0, 0, null, '#20263a'], desert: ['dw_t_sand', 3, 3, 'rgba(180,110,40,.22)', '#a8743a'], snow: ['dw_t_snow', 3, 3, 'rgba(60,110,170,.28)', '#5f86ad'], volcano: ['dw_t_deep', 0, 0, 'rgba(170,30,10,.25)', '#3a0f0f'], shadow: ['dw_t_plaza', 0, 0, 'rgba(50,20,90,.5)', '#1c1030'] }
+const GROUND = { meadow: ['dw_t_path', 3, 3, null, '#2f6b35'], forest: ['dw_t_deep', 3, 3, null, '#0c3f3a'], mine: ['dw_t_cave', 0, 0, null, '#20263a'], desert: ['dw_t_sand', 3, 3, 'rgba(180,110,40,.22)', '#a8743a'], snow: ['dw_t_snow', 3, 3, 'rgba(60,110,170,.28)', '#5f86ad'], volcano: ['dw_t_deep', 0, 0, 'rgba(170,30,10,.25)', '#3a0f0f'], shadow: ['dw_t_plaza', 0, 0, 'rgba(50,20,90,.5)', '#1c1030'], swamp: ['dw_t_deep', 3, 3, 'rgba(90,120,20,.3)', '#1f3a24'] }
 const who = (land, f) => { if (f.mon) return `mon:${f.mon}`; const c = CAST[land][f.t]; return `mon:${Array.isArray(c) ? c[f.id % c.length] : c}` }
 const TIP = ['ลากถอยหลัง แล้วปล่อย', 'จุดสีทองข้างตัว โดนแล้วเจ็บกว่ามาก', 'ผ่านเพื่อนเมื่อไร เพื่อนช่วยสู้', 'เลขบนหัว คืออีกกี่ตามันจะตีเรา']
 const EL = { leaf: '#22c55e', water: '#0ea5e9', fire: '#f97316' }, col = (s, id) => s.team.find((m) => m.id === id)?.c || '#fff'
@@ -32,7 +33,7 @@ const pull = (V) => { const a = V.aim; if (!a) return null; const dx = a.x0 - a.
 const pickup = { heart: '❤', sword: '⚔️' }
 
 export default {
-  id: 'fling', theme: 'battle', boons: F.BOONS, init: F.init, step: F.step, choose: F.choose,
+  id: 'fling', theme: 'battle', boons: F.BOONS, fit0: F.fits, init: F.init, step: F.step, choose: F.choose,
   giftLine: (s) => `ผ่านชั้น ${s.floor} แล้ว`,
   result: (s) => ({ main: s.floor, unit: 'ชั้นที่ไปถึง', title: 'หมดแรงแล้ว', stats: [['คอมโบสูงสุด', s.best], ['ล้มศัตรู', s.kills], ['คะแนน', s.score.toLocaleString()]] }),
   fit(V) { const topH = 52, botH = 76; V.k = Math.min(V.w / (F.W + 3), (V.h - topH - botH) / (F.H + 2)); V.ox = (V.w - F.W * V.k) / 2; V.oy = topH + Math.max(1, (V.h - topH - botH - F.H * V.k) / 2); V.by = V.oy + F.H * V.k; V.gk = null },
@@ -77,6 +78,7 @@ export default {
     const k = V.k, gr = ground(V, V.land); cover(g, `map_${V.land}`, -20, -20, V.w + 40, V.h + 40, { ay: 0.4, dark: 0.72 })
     const bx = X(V, 0), by = Y(V, 0), bw = F.W * k, bh = F.H * k
     g.fillStyle = '#050a18'; g.fillRect(bx - 5, by - 5, bw + 10, bh + 12); g.fillStyle = V.edge || '#334155'; g.fillRect(bx - 3, by - 3, bw + 6, bh + 6); if (gr) g.drawImage(gr, bx, by, bw, bh)
+    for (const p of s.pads || []) { g.fillStyle = V.land === 'shadow' ? 'rgba(76,29,149,.6)' : 'rgba(68,48,14,.62)'; g.beginPath(); g.ellipse(X(V, p.x), Y(V, p.y), p.r * k, p.r * k * 0.86, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3; g.stroke() }
     // items and round bumpers lie on the ground
     for (const i of s.items) { const b = Math.sin(V.t * 4 + i.x) * 2; g.fillStyle = i.k === 'heart' ? 'rgba(251,113,133,.35)' : 'rgba(253,224,71,.35)'; g.beginPath(); g.arc(X(V, i.x), Y(V, i.y), i.r * k * 1.15, 0, 7); g.fill(); icon(g, pickup[i.k], X(V, i.x), Y(V, i.y) + b, i.r * k * 1.7) }
     for (const b of s.bumps) { const z = 1 + (b.hit > 0 ? b.hit * 1.6 : 0), im = img('pb_bump2'); if (im) { const h = b.r * k * 2.3 * z; g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, X(V, b.x) - h / 2, Y(V, b.y) - h / 2, h, h) } }
@@ -119,7 +121,7 @@ export default {
     if (V.banner) { const b = V.banner; b.t += dt; const u = b.t / 1.15; if (u >= 1) V.banner = null; else { const z = u < 0.18 ? 1.9 - u * 5 : 1, a = u > 0.75 ? (1 - u) * 4 : 1; g.globalAlpha = a * 0.6; g.fillStyle = b.boss ? '#7f1d1d' : '#050a18'; g.fillRect(0, by + bh * 0.38 - 34, V.w, 68); g.globalAlpha = 1; text(g, b.a, V.w / 2, by + bh * 0.38, 42 * z, b.c, { alpha: a }) } }
     if (V.tip < TIP.length && s.phase === 'aim' && !q) { const y = by + bh * 0.52; g.font = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'; const w = g.measureText(TIP[V.tip]).width + 34; panel(g, V.w / 2 - w / 2, y - 19, w, 38, '#0f172aee', '#fde047'); text(g, TIP[V.tip], V.w / 2, y + 1, 17, '#fff', { outline: false }); if (V.tip === 0) { const u = (V.t * 0.7) % 1, e = u < 0.7 ? 1 - (1 - u / 0.7) ** 2 : 1, x = X(V, cur.x) + 12 * e, yy = Y(V, cur.y) + e * 16 * k * 0.5; g.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1; g.strokeStyle = '#fff'; g.lineWidth = 5; g.setLineDash([2, 10]); g.beginPath(); g.moveTo(X(V, cur.x), Y(V, cur.y)); g.lineTo(X(V, cur.x) - 24 * e, Y(V, cur.y) - 90 * e); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff'; g.strokeStyle = '#0b1220'; g.lineWidth = 4; g.beginPath(); g.arc(x, yy, 14 - e * 2, 0, 7); g.stroke(); g.fill(); g.globalAlpha = 1 } }
     // head line: floor and score
-    const hl = Math.max(12, V.ox); text(g, s.real ? `ยก ${s.floor}/${s.goal}` : `ชั้น ${s.floor}`, hl, 25, 24, '#fff', { align: 'left' }); text(g, s.score.toLocaleString(), hl + 88, 26, 17, '#fde047', { align: 'left' })
+    const hl = Math.max(12, V.ox); text(g, s.real ? `ยก ${s.floor}/${s.goal}` : `ชั้น ${s.floor}${s.goal ? `/${s.goal}` : ''}`, hl, 25, 24, '#fff', { align: 'left' }); text(g, s.score.toLocaleString(), hl + 88, 26, 17, '#fde047', { align: 'left' })
     // foot: hearts, who is next, the rage button
     const fy = V.by + 12, fw = Math.min(V.w, bw + 10), fx0 = (V.w - fw) / 2 + 8; V.hpv += (s.hp / s.maxHp - V.hpv) * Math.min(1, dt * 7); V.hpGlow = Math.max(0, (V.hpGlow || 0) - dt * 2); const hw = fw - 96
     icon(g, '❤', fx0 + 12, fy + 11, 26); bar(g, fx0 + 30, fy + 2, hw - 34, 18, Math.max(V.hpv, s.hp / s.maxHp), '#fde68a'); g.fillStyle = s.hp / s.maxHp < 0.3 ? '#ef4444' : V.hpGlow > 0 ? '#bbf7d0' : '#22c55e'; g.fillRect(fx0 + 30, fy + 2, (hw - 34) * (s.hp / s.maxHp), 18); text(g, `${s.hp} / ${s.maxHp}`, fx0 + 30 + (hw - 34) / 2, fy + 12, 14)

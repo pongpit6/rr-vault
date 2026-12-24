@@ -182,7 +182,6 @@ import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
 import { actOn } from '../lib/activities/core'
 import { DigitalGateTile, useDgOwner } from './DigitalGateTile'
-import { SkyPage, PinballPage } from './Cabinet'
 import { PLAY_TH } from '../lib/play'
 import { teamLv as ringLv } from '../lib/ring'
 const DigitalGate = lazyPage(() => import('./dg/DigitalGate'))
@@ -239,9 +238,9 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
     { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'st_map', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: vs('trail'), C: TrailBoard, board: true },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
     { id: 'ring', name: 'สังเวียนมอน', when: 'เลี้ยงมอน จัดทีม พาไปสู้ · เล่นไม่จำกัด', bg: 'st_ring', actors: [['mon:slime_g', 30], ['mon:rabbit', 30], ['mon:king_slime', 34, 'left']], status: (() => { const t = f.ring?.team; return t?.length ? `ทีม Lv.${ringLv(f.ring)}` : 'พร้อมเล่น' })(), full: true },
-    { id: 'hall', name: 'ลานเกม', when: '7 เกมนิ้วเดียว · เล่นไม่จำกัด', bg: 'map_snow', actors: [['hero', 30], ['mon:bandit', 30, 'left']], status: 'พร้อมเล่น', full: true },
-    { id: 'sky', name: 'ฝูงเงาบุกฟ้า', when: 'บินยิงฝูงเงา 8 แผนที่ · เล่นไม่จำกัด', bg: 'land3_night', sky: 'land3_night_sky', actors: [['hero', 28], ['mon:bat', 28, 'left']], status: 'พร้อมเล่น', C: SkyPage },
-    { id: 'pinball', name: 'พินบอลผลึกเวท', when: 'พินบอล 3 โต๊ะ · เล่นไม่จำกัด', bg: 'pin_mine', actors: [['hero', 28], ['mon:iron_golem', 34, 'left']], status: 'พร้อมเล่น', C: PinballPage },
+    { id: 'hall', name: 'ลานเกม', when: '10 เกม · เก็บของ ตีอาวุธ ประกอบชุด', bg: 'map_snow', actors: [['hero', 30], ['mon:bandit', 30, 'left']], status: 'พร้อมเล่น', full: true },
+    { id: 'sky', name: 'ฝูงเงาบุกฟ้า', when: 'บินยิงฝูงเงา 8 แผนที่ · เล่นไม่จำกัด', bg: 'land3_night', sky: 'land3_night_sky', actors: [['hero', 28], ['mon:bat', 28, 'left']], status: 'พร้อมเล่น', full: true },
+    { id: 'pinball', name: 'พินบอลผลึกเวท', when: 'พินบอล 8 โต๊ะ · เล่นไม่จำกัด', bg: 'pin_mine', actors: [['hero', 28], ['mon:iron_golem', 34, 'left']], status: 'พร้อมเล่น', full: true },
     { id: 'cp', name: 'ปริศนาการ์ด', when: `${CPV3.STAGES.length} ด่าน · ${CPV3.CHAPTERS} บท`, bg: 'st_cards', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CPV3.STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'st_arena', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: vs('tourney'), C: TourneyBoard, board: true },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: vs('craft'), C: CraftBoard, board: true },
@@ -273,7 +272,7 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
           <div className="px-2 py-1.5" title={x.when}><b className="text-[12px] block leading-tight">{x.name}</b>{TILE_CHIPS[x.id] ? <Chips items={TILE_CHIPS[x.id]} size={12} className="mt-0.5" testid={`tile-chips-${x.id}`} /> : <span className="text-[10px] text-slate-500 block truncate">{x.when}</span>}{!String(x.status).startsWith('พร้อม') && <span className="text-[10px] text-slate-500 block truncate">{x.status}</span>}</div>
         </button>))}
       {g && g.id === 'fish' && v3('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'garden' && v3('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'craft' && v3('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'siege' && v3('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'boss' && v3('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'tourney' && v3('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'trail' && v3('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'board' && v3('board') ? <BoardV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'cp' && v3('cp') ? <CardPuzzleV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'merchant' && v3('merchant') ? <MerchantV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => { setOpen(null) }} />}
-      {open === 'hall' && <GameHall rpg={rpg} onClose={() => setOpen(null)} />}
+      {(open === 'hall' || open === 'sky' || open === 'pinball') && <GameHall rpg={rpg} start={open === 'hall' ? null : open} onClose={() => setOpen(null)} />}
       {open === 'ring' && <Suspense fallback={null}><RingGame rpg={rpg} onClose={() => setOpen(null)} /></Suspense>}
       {g && !g.board && !g.full && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
     </div>

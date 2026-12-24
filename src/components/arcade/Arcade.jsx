@@ -19,6 +19,7 @@ import { calmNow, BEFORE } from '../../lib/arcade/calm'
 import { useStore } from '../../store'
 import { useMotionPref } from '../activity/motion'
 import { Emo } from '../px'
+import '../play/play.css'
 import SoundBtns from '../SoundBtns'
 import { sfx } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
@@ -39,7 +40,7 @@ function wordAt(pool, seen, seed) {
   return { ...q, opts: [...opts.slice(k), ...opts.slice(0, k)] }
 }
 
-export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, plain = false, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
+export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, practice = false, record = null, plain = false, stage = null, gain, skipText = 'ข้าม', quitText = 'เลิกเล่น (ผลปกติ)', onEnd, onDone }) {
   const G = GAMES[game], S = SCENES[game], HD = HANDS[game], [seed] = useState(seedNow) // fixed for the whole run: the board under it may re-render at any time
   const [round, setRound] = useState(0), [phase, setPhase] = useState('intro'), [n, setN] = useState(3), [word, setWord] = useState(null), [res, setRes] = useState(null)
   const [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced
@@ -58,7 +59,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
     if (done.current) return
     done.current = true; const r = G.result(st.current.s), grade = gradeOf(r.q)
     const out = { ...r, grade, fresh: !plain && r.score > best0.current }; best0.current = Math.max(best0.current, r.score); setRes(out); setPhase('end')
-    endRef.current?.({ score: r.score, grade })
+    const got = endRef.current?.({ score: r.score, grade, q: r.q, won: r.won, mission: stage ? !!stage.mission.done(st.current.s) : false }); if (got?.rows) setRes({ ...out, got })
     sfx(r.q >= 0.6 ? 'win' : 'coin')
   }, [G])
 
@@ -181,7 +182,8 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
           <h3>{S.th}{practice && <em>ฝึกซ้อม</em>}</h3>
           <ul className="arc-moves">{HD.teach.map((q) => <li key={q.t}><i className={`arc-g arc-g-${q.g || 'eye'}`} aria-hidden /><span>{q.t}{q.k && <kbd>{q.k}</kbd>}</span></li>)}</ul>
           <details className="arc-tips"><summary>เคล็ดลับ</summary>{S.how.map((h) => <p key={h}>{h}</p>)}</details>
-          <p className="arc-gain">{practice ? 'เล่นได้ไม่จำกัด ไม่มีรางวัล ไม่ใช้สิทธิ์' : gain || 'เล่นเก่งได้โบนัส · ข้ามได้ผลปกติ'}{record?.best ? ` · สถิติ ${record.best}${record.grade ? ` (${record.grade})` : ''}` : ''}</p>
+          {stage && <ul className="arc-stage" data-testid="arc-stage"><li><b>{stage.tx}</b></li><li>{stage.law}</li><li>★ {stage.mission.th}</li></ul>}
+          <p className="arc-gain">{stage ? 'ผ่านแล้วได้ดาวและของตามเกรด' : practice ? 'เล่นได้ไม่จำกัด เก็บของได้ตามรอบของวันนี้' : gain || 'เล่นเก่งได้โบนัส · ข้ามได้ผลปกติ'}{record?.best ? ` · สถิติ ${record.best}${record.grade ? ` (${record.grade})` : ''}` : ''}</p>
           <div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-skip">{practice ? 'ปิด' : skipText}</button><button type="button" className="px-btn ready" onClick={() => begin()} data-testid="arc-start">{taught(game) ? 'เริ่มเล่น' : 'เริ่ม (สอนก่อนเล่น)'}</button></div>
           {taught(game) && <button type="button" className="arc-relearn" onClick={teach} data-testid="arc-relearn">ลองวิธีเล่นอีกครั้ง</button>}
         </div>}
@@ -192,6 +194,8 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)}>
           <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>สถิติใหม่!</em>}</b>
           {res.lines.map((l) => <p key={l}>{l}</p>)}
+          {stage && <p>{stage.mission.done(st.current.s) ? '✓' : '✗'} ภารกิจ: {stage.mission.th}</p>}
+          {res.got && <div className="pl-got" data-testid="pl-got">{res.got.fresh > 0 && <p className="pl-star">{'★'.repeat(res.got.fresh)} ได้ดาวใหม่ {res.got.fresh} ดวง</p>}<div className="pl-gots">{res.got.rows.map(([e, t]) => <span key={t}><Emo e={e} size={28} /><i>{t}</i></span>)}</div><small>{res.got.rows.length ? `วันนี้เก็บของได้อีก ${res.got.left} รอบ` : 'วันนี้เก็บของครบแล้ว'}</small></div>}
           <div className="arc-row">{practice ? <><button type="button" className="px-btn" onClick={() => onDone(res)} data-testid="arc-done">ปิด</button><button type="button" className="px-btn ready" onClick={again} data-testid="arc-again">เล่นอีก</button></> : <button type="button" className="px-btn ready" onClick={() => onDone(res)} data-testid="arc-done">รับผล</button>}</div>
         </div>}
       </div>
