@@ -9,13 +9,13 @@ import { NODES, REGROW, MAPS } from './maps.js'
 
 const copy = (g) => structuredClone(g)
 const add = (o, k, n) => { o[k] = (o[k] || 0) + n }
-export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {}, pity: {}, gear: {}, gone: {}, eq: {}, lots: {}, look: { suit: 'auto', head: null, hue: 0 }, suits: [], heads: [], jobsAt: 0, yard: null, meal: null, shopDay: null, nodes: {}, wait: false, seen: {}, tide: 1, hunt: null, song: 0 })
+export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {}, pity: {}, gear: {}, gone: {}, eq: {}, lots: {}, look: { suit: 'auto', head: null, hue: 0 }, suits: [], heads: [], jobsAt: 0, yard: null, meal: null, shopDay: null, nodes: {}, wait: false, seen: {}, tide: 1, hunt: null, song: 0, pos: null })
 export const normW = (g) => { const n = { ...G.norm(g) }; n.w = { ...freshW(), ...(n.w || {}) }; return n }
 /** two devices: the further story, everything owned on either side, nothing broken down comes back */
 export function mergeW(a, b) {
   const g = G.merge(a, b); a = normW(a).w; b = normW(b).w
   const max = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.max(o[k] || 0, y[k]); return o }, uni = (x, y) => [...new Set([...x, ...y])], late = (b.at || 0) >= (a.at || 0) ? b : a
-  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: { ...b.res, ...a.res }, done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
+  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: { ...b.res, ...a.res }, done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, pos: late.pos || null, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
   for (const k in b.q) { const x = a.q[k], y = b.q[k]; w.q[k] = !x || y.s > x.s || (y.s === x.s && y.n >= x.n) ? y : x }
   for (const k in b.gear) { const x = w.gear[k], y = b.gear[k]; w.gear[k] = !x || y.u >= x.u ? y : x }
   for (const k in w.gone) delete w.gear[k]

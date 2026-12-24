@@ -103,6 +103,17 @@ export const SOUNDS = {
   el_gold: () => { [1319, 1760, 1568, 2093].forEach((f, i) => tone(f, i * 0.055, 0.1, 'square', 0.022)) },
   el_earth: () => { tone(90, 0, 0.35, 'square', 0.07, 38); noise(0, 0.4, 0.1, { type: 'lowpass', f: 420, f2: 80 }) },
   el_arcane: () => { [784, 1175, 988, 1480].forEach((f, i) => tone(f, i * 0.05, 0.16, 'triangle', 0.032, f * 1.12)); noise(0.05, 0.25, 0.025, { type: 'highpass', f: 4200 }) },
+  // walking and the land behind the Gate
+  step_grass: () => noise(0, 0.05, 0.022, { type: 'highpass', f: 2600, f2: 4200 }),
+  step_dirt: () => noise(0, 0.05, 0.03, { type: 'lowpass', f: 900, f2: 300 }),
+  step_sand: () => noise(0, 0.08, 0.024, { type: 'bandpass', f: 3200, f2: 1700, q: 0.6 }),
+  step_stone: () => { noise(0, 0.025, 0.03, { f: 2100, q: 2 }); tone(210, 0, 0.03, 'triangle', 0.018, 150) },
+  step_wood: () => { tone(170, 0, 0.05, 'triangle', 0.04, 110); noise(0, 0.03, 0.02, { f: 900, q: 1 }) },
+  rustle: () => { noise(0, 0.12, 0.03, { type: 'highpass', f: 3400, f2: 5600 }); noise(0.07, 0.1, 0.02, { type: 'highpass', f: 4200, f2: 3000 }) },
+  alert: () => { tone(880, 0, 0.06, 'square', 0.045); tone(1320, 0.06, 0.14, 'square', 0.045) },
+  blip: () => tone(520 + Math.random() * 90, 0, 0.022, 'square', 0.012),
+  dash: () => noise(0, 0.13, 0.055, { f: 900, f2: 3200, q: 0.7 }),
+  ult: () => { tone(98, 0, 0.7, 'sawtooth', 0.05, 392); noise(0.1, 0.6, 0.06, { type: 'bandpass', f: 300, f2: 3600, q: 0.8 }); notes([784, 988, 1175, 1568], 'square', 0.035, 0.09, 0.16) },
   // weight and small feedback
   boom: () => { tone(120, 0, 0.42, 'sine', 0.16, 32); noise(0, 0.3, 0.13, { type: 'lowpass', f: 900, f2: 90 }) },
   pew: () => tone(1250, 0, 0.05, 'square', 0.011, 620),

@@ -197,6 +197,15 @@ export function wayTo(a, b) {
   return null
 }
 
+/** places in the town for those who live there: spread out, on open ground, away from doors, signs and people */
+let spread = null
+export function homes() {
+  if (spread) return spread
+  const m = build('town'), busy = [...Object.values(m.lots).map(([x, y]) => [x, y - 0.6, 3.2]), ...m.lamps.map(([x, y]) => [x, y, 1.2]), ...PEOPLE_AT.town.map(([x, y]) => [x, y, 1.7]), ...m.exits.map((e) => [e.side === 'E' ? m.w : 0, e.at, 3]), [17, 5, 3.4], [20.6, 9.4, 1.4], [13.4, 9.2, 1.4], [17.5, 13, 1.6]], r = rng(977), out = []
+  for (let t = 0; t < 4000 && out.length < 30; t++) { const x = 3.5 + r() * (m.w - 7), y = 5 + r() * (m.h - 8), near = Math.hypot(x - 17, (y - 11) * 1.2); if (near > 6 + t / 160 || !walkable(m, x * 32, y * 32) || busy.some(([a, b, d]) => Math.hypot(a - x, (b - y) * 1.2) < d) || out.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.3) < 3)) continue; out.push([+x.toFixed(2), +y.toFixed(2)]) }
+  return (spread = out)
+}
+
 /** the ways still shut on a map: a story step opens it, or it is broken open once */
 export const shutGates = (map, w) => (MAPS[map].gates || []).filter((g) => (g.step != null ? w.step <= g.step : !w.done[g.id]))
 /** footprints to follow, in order */

@@ -12,7 +12,7 @@ export default function Talk({ lines, people, img, look, stage, fill = {}, onEnd
   const go = (to) => { if (to >= lines.length) onEnd(); else setI(to) }
   // a cue is a moment, not a line: show it and go on
   useEffect(() => { if (!cue) return; if (L[1] === 'bell') { sfx('gong'); setTimeout(() => sfx('gong'), 420); setTimeout(() => sfx('gong'), 900); shake(box.current, 1) } else sfx(L[1] === 'train' ? 'rumble' : L[1] === 'song' ? 'magic' : 'open'); const t = setTimeout(() => go(i + 1), L[1] === 'train' ? 3600 : L[1] === 'bell' ? 1500 : 1300); return () => clearTimeout(t) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setN(0); if (cue || !text) return; if (!motionOn().on) { setN(999); return } const t = setInterval(() => setN((x) => { if (x >= text.length) clearInterval(t); return x + 2 }), 28); return () => clearInterval(t) }, [i, text, cue])
+  useEffect(() => { setN(0); if (cue || !text) return; if (!motionOn().on) { setN(999); return } const t = setInterval(() => setN((x) => { if (x >= text.length) clearInterval(t); else if (who !== '-' && x % 6 === 0) sfx('blip'); return x + 2 }), 28); return () => clearInterval(t) }, [i, text, cue])
   const next = () => { if (cue) return; if (n < text.length) { setN(999); return } sfx('tap'); go(i + 1) }
   useEffect(() => { const k = (e) => { if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) next() } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) })
   const p = people[who], last = [...lines.slice(0, i)].reverse().find((x) => people[x[0]] && people[x[0]].sha256), other = p?.sha256 ? p : last && people[last[0]]

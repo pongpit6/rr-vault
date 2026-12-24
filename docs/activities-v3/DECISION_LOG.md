@@ -392,3 +392,11 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 
 ## 94 · A game opened from an old tab (24 Dec 2026)
 - Seen on the owner's PC right after a release: a tab left open since before it asked for a game file that no longer exists and showed the error page. Pages already reload once in that case (`lazyPage`); the duel, Digital Gate and the ring now do the same.
+
+## 95 · The Gate must feel like a game (24 Dec 2026)
+- Owner's words after playing: the layers on the map are not right, a hat looks odd on the head, effects do not feel like a game, and he starts at the signal man again after every look into another tab.
+- **Layers.** Order is by the foot; a house counts from the middle of its base. Everything that stands has a closed place for feet, so nobody walks through a house or a chest. Names have their own layer above all and show only when he is near. Followers walk in his steps, spaced by distance. Those who live in the town have places of their own.
+- **Hats.** A hat is no icon any more: it is drawn for the head, the hair under it is taken away, and it is set on every frame of every suit.
+- **Feel.** Dust, footprints, steps by ground, running, wind in the trees, moving light on water, leaves, butterflies, gulls and fireflies; an iris between maps; nine pixel attack effects, a cut-in for the strongest move, a short stop on every hit, camera and combo. Only pictures and sound: the engine and its numbers are unchanged. A small fight closes by itself two seconds after it is won.
+- **His place.** Kept every second on the device and at every change of map in the save; the newer one counts.
+- Test: `tests/dg-feel-ui.py` (local) checks his place, that things in the way never close a way, and the walls.

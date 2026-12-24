@@ -152,6 +152,14 @@ ok(g1.w.step === 0 && W.normW({ clear: 3, area: 12, quests: ['q'] }).clear === 3
   c.w.res = { R1: 1 }; c.w.jobsAt = now; ok(W.jobRounds(c, now + 3 * 3600e3) === 1 && W.jobRounds(c, now + 99 * 3600e3) === 4, 'with the clock tower residents are quicker')
   ok(Object.values(W.FOES).every((f) => !f.gear || f.gear[1].every((b) => W.GEAR[b])) && Object.keys(W.GEAR).every((b) => Object.values(W.FOES).some((f) => f.gear?.[1].includes(b))), 'every piece of gear drops from somebody')
   ok([...Object.keys(W.GEAR), ...Object.keys(W.HEADS), ...Object.keys(W.THINGS).filter((k) => k !== 'k_heart')].every((k) => W.ICONS.includes(k)), 'every thing has its picture') }
+{ // the feel of the world (owner 24 Dec 2026): worn hats, homes apart, his place kept
+  const { HEAD } = await import('../src/lib/dg/heads.js'), hero = read('src/components/dg/Hero.jsx'), size = (f) => { const b = fs.readFileSync(path.join(root, 'public/sprites', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)] }
+  const hats = [...hero.match(/const HATS = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+  ok(Object.keys(W.HEADS).every((k) => hats.includes(k)) && size('dw_hats.png').join() === `${hats.length * 64},128`, 'every hat is drawn for the head, with the hair that goes under it')
+  ok(Object.entries(HEAD).every(([f, a]) => size(`${f}.png`)[0] === a.length * 64), 'the head is known in every frame of every suit')
+  ok(size('dw_fx.png').join() === '960,864', 'nine attack effects of ten frames')
+  const h = M.homes(); ok(h.length >= 18 && h.every(([x, y], i) => M.walkable(M.build('town'), x * 32, y * 32) && h.every(([a, b], j) => i === j || Math.hypot(a - x, (b - y) * 1.3) >= 3)), `those who live in the town stand apart (${h.length})`)
+ }
 const words = read('src/lib/dg/world.js') + read('src/components/dg/GameTab.jsx') + read('src/components/dg/Panels.jsx')
 ok(!/finance|FIAT\b(?!, no)/.test(read('src/components/dg/GameTab.jsx')) && !/rpg\./.test(words), 'the world touches nothing of the main game')
 console.log(`${n - fails}/${n} Digital Gate checks passed`)

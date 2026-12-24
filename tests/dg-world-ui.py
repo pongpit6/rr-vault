@@ -87,7 +87,7 @@ def play(p, W, H):
         return False
     ok(gather({'m_rail': 3}, ('edge',)), 'things picked from the ground'); goto('town'); g.tap('lot_smith'); g.shot('lot'); pg.locator(T('dw-build')).click(); pg.wait_for_timeout(2600); g.talk(); ok(g.step() == 3, 'the smith opens')
     g.tap('lot_smith'); pg.locator(T('dw-forge')).click(); pg.wait_for_timeout(1200); g.shot('smith'); ok(g.step() == 4 and pg.locator(T('dw-forged')).count() == 1, 'the first piece is made'); pg.locator(T('dw-wearforged')).click(); pg.wait_for_timeout(300); pg.locator(T('dw-close')).click(); pg.wait_for_timeout(500); ok(g.talk() == 1, 'the friends point to the river')
-    ok(gather({'m_chip': 3, 'm_vine': 2}, ('edge', 'village')), 'wood and vines'); goto('stream'); g.shot('stream'); g.tap('g_bridge'); g.talk(); ok(g.step() == 5, 'the bridge is mended')
+    ok(gather({'m_chip': 3, 'm_vine': 2}, ('edge', 'village')), 'wood and vines'); goto('stream'); g.shot('stream'); ok(until(5, 'g_bridge'), 'the bridge is mended')
     goto('village'); g.shot('village'); ok(until(6, 'M'), 'the cook asks for help'); goto('stream')
     for t in ('t1', 't2'):
         want = 7 if t == 't1' else 8

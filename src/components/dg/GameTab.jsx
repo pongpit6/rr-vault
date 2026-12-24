@@ -17,28 +17,38 @@ import { Sheet, Got, GearCard, GearPage, Smith, Kitchen, Shop, Yard, Wardrobe, S
 import { stageNow } from '../../lib/heroStage'
 import * as G from '../../lib/dg/game'
 import * as W from '../../lib/dg/world'
-import { MAPS, NODES, PEOPLE_AT, TRAILS, shutGates, wayTo, exitSpot, build, tidal, findPath } from '../../lib/dg/maps'
+import { MAPS, NODES, PEOPLE_AT, TRAILS, shutGates, wayTo, exitSpot, build, tidal, findPath, walkable, homes } from '../../lib/dg/maps'
 import { timeline } from '../../lib/dg/book'
 import { isNight } from '../../lib/timeOfDay'
 import { sfx } from '../../lib/sfx'
 import { pushTheme } from '../../lib/music'
-import { floatText, rewardPop, banner } from '../../lib/juice'
+import { floatText, rewardPop, banner, fly, motionOn } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 
 const TABS = [['team', '⚔️ คู่หู'], ['gear', '🛡️ อุปกรณ์'], ['bag', '🎒 กระเป๋า'], ['wear', '👕 ชุด'], ['book', '📖 สมุดล่า'], ['story', '📜 เรื่องราว'], ['map', '🗺️ แผนที่']]
 const px = (p) => ({ x: p[0] * 32, y: p[1] * 32 })
 const AWAY = 80e3 // a beaten wild one stays away this long
+/** where he stood last, on this device: another tab of the Gate, a reload or tomorrow starts there again */
+const POS = 'lq.dg.pos'
+const lastPos = (w) => { let l = null; try { l = JSON.parse(localStorage.getItem(POS)) } catch { /* private mode */ } const p = [l, w.pos].filter((q) => q && MAPS[q.m]).sort((a, b) => (b.t || 0) - (a.t || 0))[0]; if (!p) return null; const m = build(p.m, w.tide); if (walkable(m, p.x, p.y)) return p; const e = m.exits[0], [x, y] = exitSpot(m, e); return { m: p.m, x: x + (e.side === 'W' ? 40 : e.side === 'E' ? -40 : 0), y: y + (e.side === 'N' ? 50 : e.side === 'S' ? -50 : 0) } }
 
 export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const { book, img, mine, models } = ctx, { world, game: g, update, err, sync } = useGame({ mine, models })
-  const [map, setMap] = useState('town'), [start, setStart] = useState({ x: 17.5 * 32, y: 13 * 32, key: 1 }), [talk, setTalk] = useState(null), [panel, setPanel] = useState(null), [fight, setFight] = useState(null), [won, setWon] = useState(null), [toast, setToast] = useState(null), [plug, setPlug] = useState(!!plugDevice), [tick, setTick] = useState(0), [fade, setFade] = useState(false)
-  const api = useRef(null), hud = useRef(null), [hudEl, setHud] = useState(null), away = useRef({}), begun = useRef(false), nth = useRef(1), gone = useRef(null)
+  const [map, setMap] = useState('town'), [start, setStart] = useState({ x: 17.5 * 32, y: 13 * 32, key: 1 }), [talk, setTalk] = useState(null), [panel, setPanel] = useState(null), [fight, setFight] = useState(null), [won, setWon] = useState(null), [toast, setToast] = useState(null), [plug, setPlug] = useState(!!plugDevice), [tick, setTick] = useState(0), [fade, setFade] = useState(null), [enc, setEnc] = useState(0)
+  const api = useRef(null), hud = useRef(null), [hudEl, setHud] = useState(null), away = useRef({}), begun = useRef(false), nth = useRef(1), gone = useRef(null), placed = useRef(false), here = useRef('town'), menuBtn = useRef(null), moving = useRef(false)
   const stage = stageNow(), night = isNight(), now = Date.now()
   const byId = useMemo(() => Object.fromEntries(mine.lives.map((l) => [l.id, l])), [mine.lives])
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 5000); return () => clearInterval(t) }, [])
   useEffect(() => { if (plugDevice) setPlug(true) }, [plugDevice])
   useEffect(() => pushTheme(fight ? 'battle' : MAPS[map].safe ? 'town' : 'field'), [!!fight, map]) // eslint-disable-line react-hooks/exhaustive-deps
   const pack = world?.pack, say = useCallback((id, after, fill) => { const l = pack?.scenes[id]; if (l) setTalk({ id, lines: l, after, fill }); else after?.() }, [pack])
+  // back to where he stood; and remember it every second and when this page is left
+  if (g && !placed.current) { placed.current = true; const p = lastPos(g.w); if (p && g.w.done.pro) { here.current = p.m; setMap(p.m); setStart({ x: p.x, y: p.y, key: 1 }) } }
+  const inFight = useRef(false); inFight.current = !!fight
+  useEffect(() => {
+    const keep = () => { const p = api.current?.at(); if (p && placed.current && !inFight.current && !moving.current) try { localStorage.setItem(POS, JSON.stringify({ m: here.current, x: Math.round(p.x), y: Math.round(p.y), t: Date.now() })) } catch { /* private mode */ } }
+    const t = setInterval(keep, 1000); window.addEventListener('pagehide', keep); return () => { clearInterval(t); window.removeEventListener('pagehide', keep); keep() }
+  }, [])
   // the first night: the two tickets
   useEffect(() => { if (!g || !pack || begun.current) return; begun.current = true; if (!g.w.done.pro) say('pro', () => { update((x) => W.flag(x, 'pro')); banner(MAPS.town.th, { sub: pack.regions[0].part, tone: 'blue', at: hud.current || document.body, ms: 1900 }) }) }, [g, pack, say, update])
   if (err) return <div className="dg-load"><b>เปิดประตูไม่ได้</b><small>{err}</small></div>
@@ -49,7 +59,11 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const talkTo = (id, i) => { const L = (pack.talk[id] || []).filter(([s]) => s <= step), last = L.filter(([s]) => s === L.at(-1)?.[0]); return last.length ? last[i % last.length][1] : '…' }
   const flash = (t) => { setToast({ ...t, k: Math.random() }); clearTimeout(gone.current); gone.current = setTimeout(() => setToast(null), 3400) }
   const show = (title, got, gx = g) => flash({ title, got, gear: gx.w.gear })
-  const go = (to, x, y) => { setFade(true); setTimeout(() => { setMap(to); setStart({ x: x * 32, y: y * 32, key: ++nth.current }); update((q) => { if (q.w.seen[to]) return q; const n = structuredClone(q); n.w.seen[to] = 1; return n }); setFade(false); sfx('open') }, 230) }
+  /** an iris closes on him and opens again in the next place */
+  const iris = () => { const r = api.current?.hero()?.getBoundingClientRect(), h = hud.current?.getBoundingClientRect(); return r && h ? { x: r.left - h.left, y: r.top - h.top - 50 } : { x: innerWidth / 2, y: innerHeight / 2 } }
+  const go = (to, x, y) => { if (moving.current) return; moving.current = true; setFade({ ...iris(), way: 'out' }); sfx('whoosh'); setTimeout(() => { here.current = to; setMap(to); setStart({ x: x * 32, y: y * 32, key: ++nth.current }); update((q) => { const n = structuredClone(q); n.w.seen[to] = 1; n.w.pos = { m: to, x: x * 32, y: y * 32, t: Date.now() }; return n }); setTimeout(() => { moving.current = false; setFade({ ...iris(), way: 'in' }); sfx('open'); setTimeout(() => setFade((f) => (f?.way === 'in' ? null : f)), 480) }, 60) }, motionOn().full ? 330 : 60) }
+  /** what he picked up flies into the menu */
+  const collect = (el, got) => { const to = menuBtn.current; if (!to || !el) return; Object.keys(got).filter((k) => k !== 'gear' && k !== 'head').forEach((k, i) => { for (let j = 0; j < Math.min(3, got[k] || 1); j++) setTimeout(() => fly(el, to, '✦', { node: W.ICONS.includes(k) ? <Ico id={k} size={30} /> : null, size: 30, ms: 620, onArrive: () => { sfx('coin'); to.animate?.([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 180 }) } }), i * 90 + j * 70) }) }
 
   /* ---------- what stands here ---------- */
   const fit = (sha, key) => standSize(img[sha] || '', ['V', 'VI', 'VI+'].includes(prof[key]?.stage) ? 1.15 : 1)
@@ -66,8 +80,8 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     const n = W.jobRounds(g, now); if (w.jobsAt) ents.push({ key: 'store', type: 'store', ...px([20.6, 9.4]), chest: true, open: false, top: 36, name: n ? 'คลังเมือง' : null, mark: n ? 'done' : null, act: 'เปิดคลังเมือง', th: 'คลังเมือง' })
     ents.push({ key: 'board', type: 'board', ...px([13.4, 9.2]), prop: 'sign', act: 'ดูคำขอ', th: 'กระดานคำขอ', top: 50, name: (g.week?.list || []).some((r) => !r.done && r.n >= r.goal) ? 'รับรางวัลคำขอ' : null })
     ents.push({ key: 'station', type: 'station', ...px([17, 7.4]), act: 'ดูประตูสถานี', th: 'สถานี', wide: 10 })
-    old.slice(-10).forEach((o, i) => { const c = 12 + (i % 5) * 2.4; ents.push({ key: `old_${o.id}`, type: 'folk', life: o.id, x: c * 32, y: (11 + (i % 3) * 1.6) * 32, r: 4, sha: book.art(o.key), size: fit(book.art(o.key), o.key), act: 'คุย', th: nameOf(o.key), name: nameOf(o.key), top: 50 }) })
-    Object.keys(w.res).filter((r) => P[r]).forEach((r, i) => { const L = Object.entries(W.LOTS).find(([, x]) => x.res === r), at = L && w.lots[L[0]] ? MAPS.town.lots[L[0]] : null, sz = fit(P[r].sha256, P[r].key), c = at ? [at[0] + (at[0] < 17 ? 2.6 : -2.6), at[1] + 0.6] : [12.4 + ((i * 3.1) % 9), 10.5 + (i % 4) * 1.3]; ents.push({ key: `res_${r}`, type: 'folk', res: r, x: c[0] * 32, y: c[1] * 32, r: at ? 0.7 : 4, sha: P[r].sha256, size: sz, act: 'คุย', th: P[r].name, name: P[r].name, top: sz - 4 }) })
+    const spots = homes(); let hn = 0; old.slice(-10).forEach((o) => { const c = spots[hn++ % spots.length]; ents.push({ key: `old_${o.id}`, type: 'folk', life: o.id, x: c[0] * 32, y: c[1] * 32, r: 1.8, sha: book.art(o.key), size: fit(book.art(o.key), o.key), act: 'คุย', th: nameOf(o.key), name: nameOf(o.key), top: 50 }) })
+    Object.keys(w.res).filter((r) => P[r]).forEach((r) => { const L = Object.entries(W.LOTS).find(([, x]) => x.res === r), at = L && w.lots[L[0]] ? MAPS.town.lots[L[0]] : null, sz = fit(P[r].sha256, P[r].key), c = at ? [at[0] + (at[0] < 17 ? 2.7 : -2.7), at[1] + 0.9] : spots[hn++ % spots.length]; ents.push({ key: `res_${r}`, type: 'folk', res: r, x: c[0] * 32, y: c[1] * 32, r: at ? 0.7 : 1.8, sha: P[r].sha256, size: sz, act: 'คุย', th: P[r].name, name: P[r].name, top: sz - 4 }) })
   }
   const M = MAPS[map], busy0 = !!(talk || panel || fight || won)
   ;(M.nodes || []).forEach(([k, x, y], i) => { const key = `${map}:${i}`, ok = W.nodeReady(g, key, now); ents.push({ key: `n${i}`, type: 'node', kind: k, nk: key, x: x * 32, y: y * 32, prop: `n_${k}`, off: !ok, act: ok ? 'เก็บ' : null, th: NODES[k].th, reachY: 12 }) })
@@ -102,7 +116,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const next = (to, extra) => update((x) => { const n = W.stepOn(x, to); extra?.(n); return n })
   const fightNow = (ids, at, opt = {}) => {
     if (!team.length) { sfx('error'); api.current.rest(2.5); banner('ยังไม่มีคู่หู', { sub: 'คุยกับคนในเมืองก่อน หรือเสียบตัวจากเครื่องของคุณ', tone: 'red', at: hud.current || document.body, ms: 1500 }); return }
-    const a = api.current.at(); sfx('strain'); setPanel(null); setFight({ ids, key: at.key, x: (a.x + at.x) / 2, y: (a.y + at.y) / 2 + 6, ...opt }); banner(ids.map((f) => prof[cast[f].key].name).join(' · '), { sub: W.FOES[ids[0]].boss ? 'BOSS' : W.FOES[ids[0]].elite ? 'ตัวเก่งประจำถิ่น' : '', tone: 'red', at: hud.current || document.body, ms: 850 })
+    const a = api.current.at(); sfx('strain'); setPanel(null); setEnc((n) => n + 1); setFight({ ids, key: at.key, x: (a.x + at.x) / 2, y: (a.y + at.y) / 2 + 6, ...opt }); banner(ids.map((f) => prof[cast[f].key].name).join(' · '), { sub: W.FOES[ids[0]].boss ? 'BOSS' : W.FOES[ids[0]].elite ? 'ตัวเก่งประจำถิ่น' : '', tone: 'red', at: hud.current || document.body, ms: 900, y: 0.2 })
   }
   const touch = (e) => {
     if (W.BOSS[e.foe]?.step === step || W.STORY_FOE[e.foe] === step) { say(`p${step}`, () => fightNow([e.foe], e, { story: e.foe })); return }
@@ -134,10 +148,11 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   const use = (e) => {
     if (talk || fight) return
+    if (e.type === 'person' || e.type === 'folk') api.current.el(e.key)?.querySelector('.sp')?.animate?.([{ translate: '-50% 0' }, { translate: '-50% -12px' }, { translate: '-50% 0' }], { duration: 230, easing: 'ease-out' })
     if (e.type === 'person') { sfx('tap'); return e.side ? sideTalk(e.side) : persons(e.id) }
     if (e.type === 'folk') { sfx('tap'); if (e.life) setPanel({ id: 'resident', life: e.life }); else setTalk({ lines: [[e.res, talkTo(e.res, 0)]] }); return }
-    if (e.type === 'node') { if (e.off) return; const r = W.gather(g, e.nk, e.kind); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('pickup'); fx.sparkle(el, { color: '#86efac', n: 10 }); fx.debris(el, { n: 5, colors: ['#4d7c0f', '#a16207', '#94a3b8'] }); const [k, n] = Object.entries(r.got)[0]; floatText(el, `${W.THINGS[k][0]} +${n}`, { size: 15, color: '#fef08a' }); return }
-    if (e.type === 'chest') { if (w.done[e.key]) return; const r = W.openChest(g, e.key); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('win'); fx.rays(el, { r: 130, life: 1100 }); show('เปิดหีบ!', r.got, r.g); return }
+    if (e.type === 'node') { if (e.off) return; const r = W.gather(g, e.nk, e.kind); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('pickup'); collect(el, r.got); el?.querySelector('.sp')?.animate?.([{ scale: '1 1' }, { scale: '1.2 .8' }, { scale: '.9 1.15' }, { scale: '1 1' }], { duration: 260 }); fx.sparkle(el, { color: '#86efac', n: 10 }); fx.debris(el, { n: 5, colors: ['#4d7c0f', '#a16207', '#94a3b8'] }); const [k, n] = Object.entries(r.got)[0]; floatText(el, `${W.THINGS[k][0]} +${n}`, { size: 15, color: '#fef08a' }); return }
+    if (e.type === 'chest') { if (w.done[e.key]) return; const r = W.openChest(g, e.key); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('win'); api.current.punch(1.16, 700); fx.rays(el, { r: 150, life: 1200 }); fx.spark(el, { n: 26 }); collect(el, { ...r.got, coins: undefined }); show('เปิดหีบ!', r.got, r.g); return }
     if (e.type === 'rematch') return fightNow([e.foe], e, {})
     if (e.type === 'wild') return touch(e)
     if (e.type === 'lot') { sfx('open'); setPanel({ id: W.lotState(g, e.lot) === 'open' ? e.lot : 'lot', lot: e.lot }); return }
@@ -188,22 +203,24 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   const onPlug = (id) => { const had = g.partner && g.partner !== id ? nameOf(timeline(byId[g.partner] || {}).at(-1)?.data.key) : null; update((x) => G.plugIn(x, id)); setPlug(false); setPanel(null); clearPlug(); sfx('levelup'); fx.rays({ x: innerWidth / 2, y: innerHeight * 0.4 }, { color: '#7ff3e0', r: 320, life: 1500 }); banner('ประตูเปิดแล้ว', { sub: had ? `${had} ย้ายไปอยู่ในเมือง เดินไปคุยได้เสมอ` : 'คู่หูของคุณก้าวเข้ามาแล้ว', tone: 'blue', at: hud.current || document.body, ms: 1900 }) }
   // for the play-through test only (dev server): take the next exit, look into the bag, let everything grow again
-  if (import.meta.env.DEV) window.__dw = { leave: (k) => { const e = map === k ? null : wayTo(map, k); if (e) go(e.to, e.x, e.y) }, bag: () => g.bag, at: () => api.current.at(), jump: (k, x, y) => go(k, x, y), give: (o) => update((x) => { const n = structuredClone(x); for (const k in o) n.bag[k] = (n.bag[k] || 0) + o[k]; return n }), w: () => g.w, tool: () => update((x) => { const n = structuredClone(x); n.bag.k_pick = 1; return n }), regrow: () => update((x) => { const n = structuredClone(x); n.w.nodes = {}; return n }) }
-  const busy = !!(talk || panel || won || plug || fade), partnerKey = me?.key || timeline(byId[g.partner] || {}).at(-1)?.data.key
+  if (import.meta.env.DEV) window.__dw = { leave: (k) => { const e = map === k ? null : wayTo(map, k); if (e) go(e.to, e.x, e.y) }, bag: () => g.bag, at: () => api.current.at(), reach: (free) => api.current.reach(free), turn: () => update((x) => W.turnTide(x) || x), jump: (k, x, y) => go(k, x, y), give: (o) => update((x) => { const n = structuredClone(x); for (const k in o) n.bag[k] = (n.bag[k] || 0) + o[k]; return n }), w: () => g.w, tool: () => update((x) => { const n = structuredClone(x); n.bag.k_pick = 1; return n }), regrow: () => update((x) => { const n = structuredClone(x); n.w.nodes = {}; return n }) }
+  const busy = !!(talk || panel || won || plug || fade?.way === 'out'), partnerKey = me?.key || timeline(byId[g.partner] || {}).at(-1)?.data.key
   const forged = (id) => { const p = g.w.gear[id]; if (step === 3) next(4); setPanel((x) => ({ ...x, got: id, then: x.then || (step === 3 && 's4') })); return p }
   const lot = panel?.lot && W.LOTS[panel.lot]
 
   return <div className="dw" data-testid="dw" data-step={step} ref={(e) => { hud.current = e; if (e && e !== hudEl) setHud(e) }}>
     <WorldMap id={map} start={start} ents={ents} team={team} book={book} img={img} look={w.look} stage={stage} paused={busy || !!fight} fightAt={fight} grown={W.townLevel(g)} night={night} tick={tick} gates={gates} tide={w.tide} onStuck={stuck} api={api} target={busy ? null : goalPoint}
       onUse={use} onTouch={touch} onLeave={(e) => go(e.to, e.x, e.y)}>
-      {fight && hudEl && <Fight world={world} g={g} team={team} ids={fight.ids} at={fight} z={api.current?.z || 1.6} hud={hudEl} size={api.current?.size || { w: 390, h: 640 }} stage3={stage} book={book} img={img} wait={w.wait} phones={w.look.head === 'h_phones'} onWait={(v) => update((x) => { const n = structuredClone(x); n.w.wait = v; return n })} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onEnd={ended} />}
+      {fight && hudEl && <Fight world={world} g={g} team={team} ids={fight.ids} at={fight} z={api.current?.z || 1.6} hud={hudEl} size={api.current?.size || { w: 390, h: 640 }} stage3={stage} book={book} img={img} wait={w.wait} phones={w.look.head === 'h_phones'} punch={(k, ms) => api.current?.punch(k, ms)} onWait={(v) => update((x) => { const n = structuredClone(x); n.w.wait = v; return n })} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onEnd={ended} />}
     </WorldMap>
-    {fade && <div className="dw-fade" />}
+    {fade && <div className={`dw-iris ${fade.way}`} style={{ '--x': `${fade.x}px`, '--y': `${fade.y}px` }} />}
+    {enc > 0 && fight && <div key={enc} className="dw-enc" aria-hidden="true" />}
+    {!fight && !talk && start.key > 1 && <div key={`${map}${start.key}`} className="dw-place" aria-hidden="true"><small>{pack.regions[W.regionOf(map) - 1].th}</small><b>{MAPS[map].th}</b></div>}
     {!fight && !talk && <div className="dw-hud">
       <button type="button" className="dw-pcard" onClick={() => (g.partner ? setPanel({ id: 'menu', tab: 'team' }) : setPlug(true))} data-testid="dg-partner">{partnerKey ? <Mon sha={book.art(partnerKey)} img={img} size={42} right still /> : <span className="q">🌀</span>}<span><b data-testid="dg-partner-name">{partnerKey ? nameOf(partnerKey) : 'ยังไม่มีคู่หู'}</b>{guest || !g.partner ? <small className="hot">{guest ? 'ตัวช่วยชั่วคราว · เสียบของคุณ' : 'แตะเพื่อเสียบตัวของคุณ'}</small> : <span className="dg-pstat">Lv.{lv.L} <Bar v={lv.into} max={lv.need} color="#fde047" h={7} /></span>}</span></button>
       <button type="button" className="dw-goal" onClick={() => setPanel({ id: 'menu', tab: 'story' })} data-testid="dw-goal"><small>{M.th}{goalAt && goalAt !== map ? ` → ${w.seen[goalAt] || goalAt === 'town' ? MAPS[goalAt].th : '???'}` : ''}</small><b>{pack.steps[step][0]}</b>{goal.need && <Cost g={g} cost={goal.need} items={items} />}</button>
       <span className="grow" /><span className="dg-lootchip" data-testid="dg-coins">◆ {g.coins}</span>{w.meal && <span className="dg-lootchip">🍙 {w.meal.n}</span>}<small className={sync === 'offline' ? 'dg-warn' : 'dg-muted'} data-testid="dg-sync">{{ ok: '☁️', saving: '☁️…', offline: '📴' }[sync]}</small>
-      <button type="button" className="dg-btn gold" onClick={() => setPanel({ id: 'menu', tab: g.partner ? 'gear' : 'bag' })} data-testid="dw-menu">☰ เมนู{G.focusLeft(g, g.partner) > 0 && g.partner ? <em>●</em> : null}</button>
+      <button type="button" ref={menuBtn} className="dg-btn gold" onClick={() => setPanel({ id: 'menu', tab: g.partner ? 'gear' : 'bag' })} data-testid="dw-menu">☰ เมนู{G.focusLeft(g, g.partner) > 0 && g.partner ? <em>●</em> : null}</button>
     </div>}
     {toast && !fight && <div className="dw-toast" key={toast.k} data-testid="dw-toast"><b>{toast.title}</b><Got got={toast.got} items={items} gear={toast.gear} />{toast.sure != null && <small>อุปกรณ์การันตีในอีก {toast.sure} ครั้ง</small>}</div>}
     {talk && <Talk key={talk.id || talk.lines[0][1]} lines={talk.lines} people={P} img={img} look={w.look} stage={stage} title={talk.title} fill={talk.fill} onEnd={() => { const a = talk.after; setTalk(null); a?.() }} />}
