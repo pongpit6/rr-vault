@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8" />
 <title>สนามลองเกม</title>
-<meta name="claude:search" content="Two small arcade games to try with one thumb, in Thai pixel art. In one you pull back and fling little monsters that bounce off walls and foes on a board seen from above. In the other you drop herbs into a pot, two alike melt into a bigger one, and customers ask for certain sizes. Each run ends when you lose, with a gift to choose along the way." />
+<meta name="claude:search" content="Seven small arcade games to try with one thumb, in Thai pixel art: a downhill sled run with flips, a swipe dungeon with telegraphed blows, a merge tower defence, a duel of dodging and counter hits, a smithy where you forge a sword and slice what is thrown, a monster slingshot, and a herb merging pot. Each run ends when you lose, with a gift to choose along the way." />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" />
 <style>
 html,body{margin:0;height:100%;background:#0b1220;color:#fff;font-family:"IBM Plex Sans Thai",Sarabun,system-ui,sans-serif;overscroll-behavior:none}
 #app{position:fixed;inset:0}
-.home{position:absolute;inset:0;display:grid;grid-template-rows:1fr 1fr;gap:6px;background:#050a18}
+.home{position:absolute;inset:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(168px,1fr);gap:5px;background:#050a18;-webkit-overflow-scrolling:touch}
 .home button{position:relative;border:0;padding:0;margin:0;overflow:hidden;font:inherit;color:#fff;cursor:pointer;background:#1e293b;text-align:left;-webkit-tap-highlight-color:transparent}
+.home button:first-child{grid-column:1/-1}
 .home canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.home div{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;background:linear-gradient(#050a1800,#050a18e6 55%)}
-.home b{display:block;font-size:36px;line-height:1.1;font-weight:700;text-shadow:0 4px 0 #050a18}
-.home span{display:block;font-size:16px;margin-top:4px;color:#e2e8f0}
+.home div{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 10px;background:linear-gradient(#050a1800,#050a18e6 60%)}
+.home b{display:block;font-size:22px;line-height:1.15;font-weight:700;text-shadow:0 3px 0 #050a18}
+.home button:first-child b{font-size:30px}
+.home span{display:block;font-size:14px;margin-top:2px;color:#e2e8f0}
 .home i{font-style:normal;color:#fde047;font-weight:600}
 .home button:focus-visible{outline:4px solid #fde047;outline-offset:-4px}
 .home button:active canvas{transform:scale(1.03)}
-@media(min-width:900px){.home{grid-template:1fr/1fr 1fr}.home div{padding:80px 40px 40px}.home b{font-size:56px}}
+@media(min-width:900px){.home{grid-template-columns:repeat(4,1fr)}.home button:first-child{grid-column:span 2}.home b{font-size:32px}.home button:first-child b{font-size:46px}.home div{padding:60px 24px 22px}.home span{font-size:17px}}
 </style>
 </head>
 <body><div id="app"><p style="position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:18px">กำลังเตรียมสนาม…</p></div><script type="module" src="./main.js"></script></body>

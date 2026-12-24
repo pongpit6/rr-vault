@@ -1,0 +1,64 @@
+/** ซิ่งลงเขา on screen: hill, sled with the crates you still have, bandits on your heels. */
+import * as R from '../../lib/play/ride'
+import { actor, img, icon, text, cover } from '../arcade/paint'
+import { panel } from './run'
+import { sfx, rise } from '../../lib/sfx'
+import { setHeat } from '../../lib/music'
+
+const LOOK = {
+  meadow: ['dw_t_path', 3, 3, '#86efac', '#15803d', ['dw_oak', 'dw_pine', 'dw_n_stump', 'dw_bush'], ['bandit', 'goblin', 'raccoon']], forest: ['dw_t_deep', 3, 3, '#5eead4', '#0f4c44', ['dw_pine', 'dw_pine', 'dw_n_stump', 'dw_oak'], ['bandit', 'monkey', 'wolf']],
+  desert: ['dw_t_sand', 3, 3, '#fef3c7', '#a16207', ['dw_palm', 'tk_column', 'dw_palm', 'dg_skulls'], ['jackal', 'scorpion', 'goblin']], snow: ['dw_t_snow', 3, 3, '#ffffff', '#7ba4cc', ['dw_snowpine', 'dw_snowpine', 'dw_snowman', 'dw_slog'], ['snow_wolf', 'ice_imp', 'penguin']],
+  volcano: ['dw_t_deep', 0, 0, '#fb923c', '#450a0a', ['dg_brazier', 'dw_boulder', 'dg_skulls', 'dw_boulder'], ['hellhound', 'imp', 'salamander']], shadow: ['dw_t_plaza', 0, 0, '#a78bfa', '#1e1b3a', ['dg_pillar', 'dg_torch', 'dg_skulls', 'dw_lamp1'], ['shadow_cat', 'ghost', 'armor']],
+}
+export const ART = [...new Set(Object.values(LOOK).flatMap((l) => l[5]))], MONS = [...new Set(Object.values(LOOK).flatMap((l) => l[6]))]
+const ROCK = { snow: 'dw_icerock', forest: 'dw_n_stump', shadow: 'dg_skulls' }, pats = {}
+const pat = (g, land, k) => { const L = LOOK[land], im = img(L[0]), key = `${land}|${k}`; if (!im) return L[4]; if (!pats[key]) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; for (const [x, y] of [[0, 0], [32, 0], [0, 32], [32, 32]]) q.drawImage(im, L[1] * 32, L[2] * 32, 32, 32, x, y, 32, 32); pats[key] = g.createPattern(c, 'repeat') } return pats[key] }
+const TIP = ['แตะ = กระโดด', 'กดค้างกลางอากาศ = ตีลังกา', 'ปล่อยก่อนถึงพื้น ให้เลื่อนขนานเนิน']
+
+export default {
+  id: 'ride', theme: 'field', boons: R.BOONS, init: R.init, step: R.step, choose: R.choose, bot: R.bot,
+  giftLine: (s) => `ถึงหมู่บ้านแล้ว ${s.dist.toLocaleString()} เมตร`,
+  result: (s) => ({ main: s.dist, unit: 'เมตร', title: s.crates <= 0 ? 'ลังหมดแล้ว' : 'จบเที่ยว', stats: [['คะแนนโชว์', s.score.toLocaleString()], ['ตีลังกา', s.flips], ['มากสุดครั้งเดียว', `${s.best} รอบ`]] }),
+  fit(V) { V.wide = V.w > V.h * 1.1 }, reset(V, s) { V.k = 9; V.cx = s.x; V.cy = s.y; V.land = 'meadow'; V.tip = V.taught ? 9 : 0; V.tt = 0; V.say = null; V.dropd = []; V.snow = Array.from({ length: 40 }, () => [Math.random(), Math.random(), 0.5 + Math.random()]) },
+  down(V, s) { R.press(s); if (V.tip === 0) { V.tip = 1; V.tt = 0 } }, move() {}, up(V, s) { R.release(s) }, cancel(V, s) { R.release(s) }, key(V, s, k, dn) { if (k === ' ' || k === 'ArrowUp') { if (dn) this.down(V, s); else R.release(s) } },
+  on(e, s, V) {
+    const x = V.X?.(e.x) ?? 0, y = V.Y?.(e.y) ?? 0, fx = V.fx
+    if (e.k === 'jump') { sfx(e.air ? 'whoosh' : 'dash'); fx.smoke(x, y, { n: 6, r: 8 }) } else if (e.k === 'land') { sfx(e.at > 0.7 ? 'step_wood' : 'step_dirt'); if (e.at > 0.5) { fx.smoke(x, y, { n: 7, r: 9 }); fx.pow(Math.min(7, e.v * 0.35)) } }
+    else if (e.k === 'trick') { rise(3 + e.combo + e.n * 2, 0.08); sfx(e.clean ? 'perfect' : 'catch'); fx.ring(x, y, { r: 90, c: e.clean ? '#fde047' : '#fff', w: 10, flat: 0.45 }); fx.spark(x, y, { n: 14 + e.n * 8, sp: 300 }); fx.pow(8 + e.n * 3, 0.05); V.say = { t: 0, a: `${e.n > 1 ? `ตีลังกา ${e.n} รอบ!` : 'ตีลังกา!'}`, b: `${e.clean ? 'ลงสวย ' : ''}+${e.pts}${e.combo > 1 ? `  ต่อเนื่อง x${e.combo}` : ''}`, c: e.clean ? '#fde047' : '#fff' }; setHeat(e.combo > 2 ? 2 : 1); V.taught = true; V.tip = 9 }
+    else if (e.k === 'coin') { rise(1 + (s.tricks % 10)); fx.spark(x, y, { n: 5, sp: 120, colors: ['#fde047', '#fff'] }) } else if (e.k === 'rock') { if (e.fire) { sfx('boom'); fx.spark(x, y, { n: 20, colors: ['#78716c', '#fb923c', '#fde047'] }); fx.pow(9, 0.04); fx.text(x, y - 30, '+40', { c: '#fde047' }) } else { sfx('clash'); fx.pow(12, 0.06) } }
+    else if (e.k === 'crash') { sfx('snap'); fx.smoke(x, y, { n: 14, r: 14, spread: 70 }); fx.pow(14, 0.08) } else if (e.k === 'lose') { sfx('hurt'); fx.light('#ef4444', 0.35); setHeat(0); fx.text(x, y - 70, 'ลังหล่น!', { c: '#fca5a5', size: 26, life: 1.1 }); V.dropd.push({ x: e.x, y: e.y - 2, vx: 6, vy: -9, a: 0 }) } else if (e.k === 'held') { sfx('block'); fx.text(x, y - 70, 'เชือกยึดไว้ได้!', { c: '#a5f3fc', size: 22, life: 1.1 }) }
+    else if (e.k === 'steal') { V.say = { t: 0, a: 'โจรถึงตัว!', b: '', c: '#fca5a5' }; sfx('roar') } else if (e.k === 'town') { sfx('win'); setHeat(0) } else if (e.k === 'boon') { sfx('levelup'); V.slow = 0.5 } else if (e.k === 'over') { sfx('fail'); V.slow = 0.8 }
+  },
+  draw(g, s, V, dt) {
+    const land = R.landOf(s.x), L = LOOK[land], fast = s.boost > 0, want = (V.wide ? Math.min(V.w / 80, V.h / 40) : V.w / 39) * (1 - Math.min(0.2, Math.max(0, s.v - 24) * 0.012)); V.k += (want - V.k) * Math.min(1, dt * 2.5); const k = V.k; V.cx = s.x; V.cy += (s.y - V.cy) * Math.min(1, dt * (s.air ? 4 : 9)); if (Math.abs(V.cy - s.y) * k > V.h * 0.3) V.cy += (s.y - V.cy) * 0.2
+    const ax = V.w * (V.wide ? 0.3 : 0.27), ay = V.h * 0.58, X = (V.X = (x) => ax + (x - V.cx) * k), Y = (V.Y = (y) => ay + (y - V.cy) * k)
+    // sky, two far rows
+    const im = img(`map_${land}`); if (im) { const h = V.h * 0.86, w = (h * im.naturalWidth) / im.naturalHeight, o = (s.x * 1.6) % (w * 2); for (let i = -1; i < V.w / w + 2; i++) { const x = i * w - (o % w), f = (Math.floor(o / w) + i) & 1; g.save(); if (f) { g.translate(x + w, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, w + 1, h) } else g.drawImage(im, x, 0, w + 1, h); g.restore() } } else cover(g, 'map_meadow', 0, 0, V.w, V.h)
+    g.fillStyle = 'rgba(8,12,28,.12)'; g.fillRect(0, 0, V.w, V.h); const back = (r, off, c, amp) => { g.fillStyle = c; g.beginPath(); g.moveTo(-10, V.h); for (let x = -10; x <= V.w + 12; x += 12) { const u = (x + s.x * k * r) / 150; g.lineTo(x, off + Math.sin(u) * amp + Math.sin(u * 2.3 + 1) * amp * 0.5) } g.lineTo(V.w + 12, V.h); g.fill() }; g.globalAlpha = 0.55; back(0.25, V.h * 0.5, L[4], 26); g.globalAlpha = 0.75; back(0.45, V.h * 0.6, L[4], 34); g.globalAlpha = 1
+    const x0 = s.x - ax / k - 2, x1 = s.x + (V.w - ax) / k + 2, thing = (d) => { const n = L[5][d.k], i = img(n); if (!i) return; const h = (i.naturalHeight > 60 ? 11 : i.naturalHeight > 46 ? 7 : 5) * d.z * k * (d.back ? 0.85 : 1), w = (h * i.naturalWidth) / i.naturalHeight; if (R.gapAt(s, d.x)) return; g.globalAlpha = d.back ? 0.85 : 1; g.drawImage(i, X(d.x) - w / 2, Y(R.hill(s, d.x)) - h + 5, w, h); g.globalAlpha = 1 }
+    for (const d of s.deco) if (d.x > x0 - 6 && d.x < x1 + 6) thing(d)
+    // the hill in one or more pieces between the chasms
+    const cut = [...s.gaps.filter((q) => q.b > x0 && q.a < x1), null]; let from = x0
+    for (const q of cut) { const to = q ? q.a : x1; if (to > from) { g.beginPath(); g.moveTo(X(from), V.h + 60); for (let x = from; x < to; x += 0.5) g.lineTo(X(x), Y(R.hill(s, x))); g.lineTo(X(to), Y(R.hill(s, to))); g.lineTo(X(to), V.h + 60); g.closePath(); const P = pat(g, land, 1); if (P.setTransform) P.setTransform(new DOMMatrix().translate(X(0) % 64, Y(0) % 64)); g.fillStyle = P; g.fill(); const gr = g.createLinearGradient(0, V.h * 0.45, 0, V.h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(2,6,23,.72)'); g.fillStyle = gr; g.fill(); g.beginPath(); for (let x = from; x < to; x += 0.5) g.lineTo(X(x), Y(R.hill(s, x))); g.lineTo(X(to), Y(R.hill(s, to))); g.lineJoin = 'round'; g.strokeStyle = '#0b1220'; g.lineWidth = 11; g.stroke(); g.strokeStyle = L[3]; g.lineWidth = 6; g.stroke() } if (q) { g.fillStyle = 'rgba(2,6,23,.55)'; g.fillRect(X(q.a), Y(R.hill(s, q.a)) + 8, (q.b - q.a) * k, V.h); from = q.b } }
+    for (const r of s.rocks) { if (r.x < x0 || r.x > x1 || r.hit) continue; const i = img(ROCK[land] || 'dw_boulder'); if (i) { const h = r.r * 2.3 * k, w = (h * i.naturalWidth) / i.naturalHeight; g.drawImage(i, X(r.x) - w / 2, Y(R.hill(s, r.x)) - h + 5, w, h) } if (!fast && r.x > s.x + 5 && r.x - s.x < 22) text(g, '!', X(r.x), Y(R.hill(s, r.x)) - r.r * 2.3 * k - 14, 24 + Math.sin(V.t * 14) * 3, '#fca5a5') }
+    { const tx = s.town, i = img('pr_gate'); if (tx < x1 + 8 && i) { const h = 13 * k, y = Y(R.hill(s, tx)); g.drawImage(i, X(tx) - h / 2, y - h + 6, h, h); text(g, 'หมู่บ้าน', X(tx), y - h - 8, 18, '#fde047') } }
+    for (const c of s.coins) { if (c.got || c.x < x0 || c.x > x1) continue; const z = Math.abs(Math.sin(V.t * 5 + c.id)); g.save(); g.translate(X(c.x), Y(R.hill(s, c.x) - c.dy)); g.scale(0.25 + z * 0.75, 1); icon(g, '🪙', 0, 0, 2.4 * k); g.restore() }
+    // bandits
+    const gapm = s.x - s.thief; for (let i = 0; i < 3; i++) { const tx = s.thief - i * 3.4 + Math.sin(V.t * 2 + i) * 0.6; if (tx < x0 - 4 || R.gapAt(s, tx)) continue; actor(g, `mon:${L[6][i]}`, X(tx), Y(R.hill(s, tx)) + 3 - Math.abs(Math.sin(V.t * 11 + i)) * 7, 6.8 * k, { t: V.t * 1.6 + i, act: gapm < 6 ? 'atk' : 'idle', p: gapm < 6 ? (V.t * 2) % 1 : null }) }
+    if (gapm < 40 && s.thief < x0 + 1) { const c = gapm < 24 ? '#ef4444' : '#f59e0b', y = V.h * 0.6; panel(g, 8, y, 74, 44, '#0f172ae0', c, 3); actor(g, `mon:${L[6][0]}`, 30, y + 40, 34, { t: V.t, shadow: false }); text(g, `${Math.max(0, Math.round(gapm))}`, 60, y + 16, 18, '#fff'); text(g, 'เมตร', 60, y + 33, 11, '#cbd5e1', { outline: false }) }
+    // the sled: crates are the lives
+    const px = X(s.x), py = Y(s.y); if (fast || s.v > 30) for (let i = 0; i < 2; i++) V.fx.spark(px - 26, py - 8, { n: 1, colors: fast ? ['#f97316', '#fde047', '#ef4444'] : ['#fff', '#bae6fd'], sp: 90, up: 20, life: 0.4, size: fast ? 8 : 4, grav: -60 }); else if (!s.air) V.fx.smoke(px - 20, py, { n: 1, r: 4, spread: 10, c: L[3] })
+    g.save(); g.translate(px, py - 3); g.rotate(s.a); g.scale(V.wide ? 1.2 : 1.4, V.wide ? 1.2 : 1.4); if (s.safe > 0 && Math.sin(V.t * 30) > 0) g.globalAlpha = 0.45; if (fast) { g.fillStyle = 'rgba(253,186,116,.35)'; g.beginPath(); g.ellipse(0, -2.4 * k, 4.6 * k, 3.4 * k, 0, 0, 7); g.fill() }
+    const sl = img('dw_sled'), z = 5.9 * k; if (sl) { g.save(); g.rotate(0.42); g.drawImage(sl, -z / 2, -z * 0.62, z, (z * sl.naturalHeight) / sl.naturalWidth); g.restore() } const cr = img('dw_crate'), n = Math.min(6, s.crates); if (cr) for (let i = 0; i < n; i++) { const c = 1.9 * k; g.drawImage(cr, -2.9 * k + (i % 2) * 1.5 * k - c / 2, -1.9 * k - Math.floor(i / 2) * 1.35 * k - c / 2, c, c) }
+    actor(g, 'hero', 1.05 * k, -1 * k, 4.6 * k, { t: V.t, act: s.air ? 'jump' : 'idle', p: s.air ? 0.45 : null, shadow: false }); g.restore()
+    for (const d of V.dropd) { d.vy += 27 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.a += dt * 7; if (cr) { g.save(); g.translate(X(d.x), Y(d.y)); g.rotate(d.a); g.drawImage(cr, -k, -k, 2 * k, 2 * k); g.restore() } } V.dropd = V.dropd.filter((d) => Y(d.y) < V.h + 60)
+    for (const d of s.deco) if (!d.back && d.x > x0 - 6 && d.x < x1 + 6 && d.k === 3) thing(d)
+    if (land === 'snow' || fast) { g.strokeStyle = land === 'snow' ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (const f of V.snow) { f[0] -= dt * f[2] * s.v * 0.05; f[1] += dt * f[2] * 0.2; if (f[0] < 0) f[0] = 1; if (f[1] > 1) f[1] = 0; const x = f[0] * V.w, y = f[1] * V.h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (fast ? 40 : 4) * f[2], y - 2); g.stroke() } }
+    V.fx.draw(g)
+    text(g, `${(s.dist || 0).toLocaleString()} ม.`, 12, 26, 26, '#fff', { align: 'left' }); text(g, s.score.toLocaleString(), 12, 52, 17, '#fde047', { align: 'left' }); for (let i = 0; i < Math.min(6, s.crates); i++) if (cr) g.drawImage(cr, 12 + i * 26, 66, 26, 26); Object.entries(s.boons).forEach(([b, c], i) => { icon(g, R.BOONS[b].e, 22 + i * 25, 108, 20); if (c > 1) text(g, c, 30 + i * 25, 117, 12, '#fde047') })
+    { const w = Math.min(260, V.w - 250), x = 92, u = 1 - (s.town - s.x) / R.TOWN; g.fillStyle = '#050a18cc'; g.fillRect(x, 48, w, 8); g.fillStyle = '#86efac'; g.fillRect(x, 48, w * Math.max(0, Math.min(1, u)), 8); const i = img('pr_gate'); if (i) g.drawImage(i, x + w - 10, 36, 24, 24) }
+    if (s.air && s.hold && Math.abs(s.turn) > 0.8) text(g, `${Math.floor((Math.abs(s.turn) + 0.9) / 6.283) || ''}`, px, py - 9 * k, 34, '#fde047')
+    if (V.say) { const b = V.say; b.t += dt; const u = b.t / 1.2; if (u >= 1) V.say = null; else { const a = u > 0.7 ? (1 - u) / 0.3 : 1, z2 = u < 0.14 ? 1.7 - u * 5 : 1; text(g, b.a, V.w / 2, V.h * 0.22, 38 * z2, b.c, { alpha: a }); if (b.b) text(g, b.b, V.w / 2, V.h * 0.22 + 34, 20, '#fff', { alpha: a }) } }
+    if (V.tip < 3 && !s.over) { V.tt += dt; if (V.tt > 7 && V.tip) { V.tip++; V.tt = 0 } const t = TIP[V.tip]; if (t) { g.font = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'; const w = g.measureText(t).width + 34, y = V.h * 0.82; panel(g, V.w / 2 - w / 2, y - 20, w, 40, '#0f172aee', '#fde047'); text(g, t, V.w / 2, y + 1, 17, '#fff', { outline: false }) } }
+  },
+}

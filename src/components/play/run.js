@@ -24,7 +24,7 @@ export function play(host, view, { best = 0, onEnd, onHome } = {}) {
   const close = () => { ov?.remove(); ov = null }
   const gifts = () => {
     const B = view.boons; ov = el('div', 'pl-ov', `<h2>เลือกของขวัญ 1 อย่าง</h2><p class="sub">${view.giftLine(s)}</p>`); const box = el('div', 'pl-gifts'); ov.append(box); let ready = false; setTimeout(() => { ready = true }, 260)
-    s.offer.forEach((k, i) => { const b = el('button', 'pl-gift'), c = el('canvas'), n = s.boons[k] || 0; c.width = c.height = 64; const paint = () => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 64, 64); icon(x, B[k].e, 32, 32, 64) }; paint(); setTimeout(paint, 300); b.append(c, el('div', '', `<b>${B[k].th}${n ? `<i>ขั้น ${n + 1}</i>` : ''}</b><span>${B[k].d}</span>`)); b.onclick = () => { if (!ready || !ov) return; close(); view.choose(s, i) }; box.append(b) }); root.append(ov)
+    s.offer.forEach((k, i) => { const b = el('button', 'pl-gift'), c = el('canvas'), n = s.boons[k] || 0; c.width = c.height = 64; const paint = () => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 64, 64); icon(x, B[k].e, 32, 32, 64) }; paint(); setTimeout(paint, 300); b.append(c, el('div', '', `<b>${B[k].th}${n ? `<i>ขั้น ${n + 1}</i>` : ''}</b><span>${B[k].d}</span>`)); b.onclick = () => { if (!ready || !ov) return; close(); view.choose(s, i) }; box.append(b) }); const lv = view.leave?.(s); if (lv) { const b = el('button', 'pl-home', lv); b.onclick = () => { if (!ready || !ov) return; close(); view.goHome(s) }; ov.append(b) } root.append(ov)
   }
   const end = () => {
     const r = view.result(s), nw = r.main > V.best; onEnd?.(r); ov = el('div', 'pl-ov', `<h2>${r.title}</h2>${nw && V.best > 0 ? '<div class="pl-new">สถิติใหม่!</div>' : ''}<div class="pl-big">${r.main.toLocaleString()}</div><p class="sub">${r.unit}${!nw ? ` · ดีที่สุด ${V.best.toLocaleString()}` : ''}</p><div class="pl-stats">${r.stats.map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('')}</div>`)
@@ -36,6 +36,7 @@ export function play(host, view, { best = 0, onEnd, onHome } = {}) {
   cv.addEventListener('pointerup', (e) => { if (V.pid !== e.pointerId) return; V.pid = null; if (!ov) view.up(V, s, at(e)) })
   cv.addEventListener('pointercancel', () => { V.pid = null; view.cancel?.(V, s) })
   cv.addEventListener('contextmenu', (e) => e.preventDefault())
+  const key = (dn) => (e) => { if (ov || e.repeat || !view.key) return; if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); view.key(V, s, e.key, dn) }, kd = key(true), ku = key(false); addEventListener('keydown', kd); addEventListener('keyup', ku)
   const frame = (now) => {
     if (dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; V.t += dt; V.slow = Math.max(0, V.slow - dt)
     if (V.fx.stop > 0) V.fx.stop -= dt; else if (!document.hidden) { acc += dt * (V.slow > 0 ? 0.3 : 1) * (window.__play?.speed || view.speed?.(V, s) || 1); let n = 0; while (acc >= DT && n++ < 40) { acc -= DT; window.__play?.bot?.(s, view, V); if (s.phase === 'pick') { acc = 0; break } view.step(s); for (const e of s.ev.splice(0)) view.on(e, s, V); if (V.fx.stop > 0) break } }
@@ -46,7 +47,7 @@ export function play(host, view, { best = 0, onEnd, onHome } = {}) {
     if (s.over && !V.shown) { V.ended += dt; if (V.ended > 1.5) { V.shown = true; end() } }
   }
   size(); start(); raf = requestAnimationFrame(frame); window.__run = () => ({ s, V, view, start })
-  return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); pops.forEach((p) => p()); setHeat(0); root.remove() }
+  return () => { dead = true; removeEventListener('keydown', kd); removeEventListener('keyup', ku); cancelAnimationFrame(raf); ro.disconnect(); pops.forEach((p) => p()); setHeat(0); root.remove() }
 }
 /** little coloured panel in the pixel look */
 export function panel(g, x, y, w, h, fill = '#0f172a', edge = '#475569', b = 2) { g.fillStyle = '#050a18'; g.fillRect(x - b - 1, y - b - 1, w + 2 * b + 2, h + 2 * b + 3); g.fillStyle = edge; g.fillRect(x - b, y - b, w + 2 * b, h + 2 * b); g.fillStyle = fill; g.fillRect(x, y, w, h) }

@@ -1,31 +1,34 @@
-// the private try page (24 Dec 2026): both samples behind one picture each. Nothing here touches the app's data.
+// the private try page (24 Dec 2026): the new games behind one picture each. Nothing here touches the app's data.
 import { artReady } from './art.js'
 import { play } from '../../src/components/play/run'
 import fling from '../../src/components/play/viewFling'
 import pot, { HERB_ART } from '../../src/components/play/viewPot'
-import { actor, img, cover } from '../../src/components/arcade/paint'
+import ride from '../../src/components/play/viewRide'
+import delve from '../../src/components/play/viewDelve'
+import fort from '../../src/components/play/viewFort'
+import brawl from '../../src/components/play/viewBrawl'
+import blade from '../../src/components/play/viewBlade'
+import { actor, img, cover, icon } from '../../src/components/arcade/paint'
 
-const app = document.getElementById('app'), G = { fling, pot }, KEY = 'lq-try-best'
+const app = document.getElementById('app'), G = { ride, delve, fort, brawl, blade, fling, pot }, KEY = 'lq-try-best'
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 let best = load(), stop = null, raf = 0
 function open(id) { cancelAnimationFrame(raf); stop?.(); app.innerHTML = ''; stop = play(app, G[id], { best: best[id] || 0, onHome: home, onEnd: (r) => { if (r.main > (best[id] || 0)) { best = { ...best, [id]: r.main }; try { localStorage.setItem(KEY, JSON.stringify(best)) } catch { /* private mode */ } } } }) }
+const pic = (g, n, x, y, h, rot = 0) => { const i = img(n); if (!i) return; const w = (h * i.naturalWidth) / i.naturalHeight; g.save(); g.translate(x, y - h / 2); g.rotate(rot); g.drawImage(i, -w / 2, -h / 2, w, h); g.restore() }
+/** one moving picture per game: g, width, height, seconds, scale */
+const CARDS = [
+  ['ride', 'ซิ่งลงเขา', 'ตีลังกาหนีโจร', 'เมตร', (g, w, h, t, S) => { cover(g, 'map_snow', 0, 0, w, h, { ay: 0.7 }); const f = (x) => h * 0.5 + (x / w) * h * 0.22 + Math.sin(x / 70 / S + t * 2.4) * 9 * S; g.fillStyle = '#dbeafe'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w + 8; x += 8) g.lineTo(x, f(x)); g.lineTo(w, h); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke(); const u = (t * 0.5) % 1, up = Math.sin(u * Math.PI) * 74 * S, x = w * 0.6; g.save(); g.translate(x, f(x) - up - 4); g.rotate(-u * 6.283 + 0.2); pic(g, 'dw_sled', 0, 12 * S, 48 * S, 0.42); actor(g, 'hero', 6 * S, 0, 52 * S, { t, act: 'jump', p: 0.4, shadow: false }); g.restore(); actor(g, 'mon:bandit', w * 0.16, f(w * 0.16) + 2 - Math.abs(Math.sin(t * 9)) * 6, 60 * S, { t: t * 1.6 }) }],
+  ['delve', 'ดันเจี้ยนลงลึก', 'หลบช่องแดง เก็บสมบัติ', 'สมบัติ', (g, w, h, t, S) => { cover(g, 'st_lair', 0, 0, w, h, { ay: 0.8 }); const c = 58 * S, y = h * 0.6, on = Math.sin(t * 5) > 0; for (let i = -2; i < 3; i++) { g.fillStyle = i === 0 ? `rgba(239,68,68,${on ? 0.6 : 0.35})` : 'rgba(15,23,42,.55)'; g.fillRect(w / 2 + i * c - c / 2 + 2, y - c * 0.35, c - 4, c * 0.6) } actor(g, 'hero', w / 2 - c * (1 + (on ? 0 : 0.0)), y + c * 0.08, c * 1.35, { t, act: on ? 'idle' : 'atk', p: on ? null : (t * 1.6) % 1 }); actor(g, 'mon:iron_golem', w / 2 + c * 1.05, y + c * 0.1, c * 1.7, { t, face: -1 }); pic(g, 'chest_open', w / 2 + c * 2.1, y + c * 0.1, c * 0.9) }],
+  ['fort', 'ป้อมกันเมือง', 'รวมป้อม ปาดาวตก', 'ระลอก', (g, w, h, t, S) => { cover(g, 'stage_siege', 0, 0, w, h, { ay: 0.7 }); const y = h * 0.64; pic(g, 'sg_tower', w * 0.2, y, 96 * S); pic(g, 'cr_lavabrazier', w * 0.42, y, 62 * S); pic(g, 'cr_icestatue', w * 0.6, y, 62 * S); for (let i = 0; i < 3; i++) { const x = w * 1.1 - ((t * 34 * S + i * 74 * S) % (w * 0.55)); actor(g, `mon:${['goblin', 'boar', 'goblin'][i]}`, x, y + 12 * S - Math.abs(Math.sin(t * 8 + i)) * 4, 46 * S, { t: t + i, face: -1 }) } const u = (t * 0.7) % 1; if (u < 0.5) { g.strokeStyle = '#fde68a'; g.lineWidth = 4; g.beginPath(); const x = w * 0.2 + u * 2 * w * 0.55; g.moveTo(x, y - 80 * S + u * 120 * S); g.lineTo(x - 16, y - 88 * S + u * 120 * S); g.stroke() } }],
+  ['brawl', 'สังเวียนประจัญบาน', 'อ่านท่า หลบ แล้วรัว', 'คน', (g, w, h, t, S) => { cover(g, 'st_arena', 0, 0, w, h, { ay: 0.9 }); const y = h * 0.66, u = (t * 0.6) % 1; actor(g, 'hero', w * 0.28 + (u > 0.5 ? 18 * S : 0), y, 104 * S, { t, act: u > 0.5 ? 'atk' : 'roll', p: u > 0.5 ? ((u - 0.5) * 6) % 1 : 0.5 }); actor(g, 'mon:jackal', w * 0.7, y, 124 * S, { t, face: -1, act: u > 0.5 ? 'hurt' : 'atk', p: u > 0.5 ? 0.5 : u * 2, flash: u > 0.5 && (u * 18) % 1 > 0.6 ? 1 : 0 }) }],
+  ['blade', 'ตีดาบแล้วฟัน', 'ตีให้คม อย่าให้ร้าว', 'คะแนน', (g, w, h, t, S) => { cover(g, 'ws_smith', 0, 0, w, h, { ay: 0.6, dark: 0.15 }); const L = [['dw_crate', 0.25, 0], ['dc_bamboo', 0.5, 0.35], ['dw_crystal', 0.76, 0.7]]; for (const [n, x, o] of L) { const u = (t * 0.5 + o) % 1; pic(g, n, w * x, h * (0.75 - Math.sin(u * Math.PI) * 0.45), 62 * S, u * 4) } const u = (t * 0.9) % 1; if (u < 0.35) { g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 9 * (1 - u / 0.35); g.beginPath(); g.moveTo(w * 0.1, h * 0.5); g.lineTo(w * (0.1 + u * 2.3), h * (0.5 - u * 0.6)); g.stroke() } icon(g, '🔨', w * 0.88, h * 0.62, 40 * S) }],
+  ['fling', 'ดีดมอน', 'ดึง ปล่อย แล้วดูมันชิ่ง', 'ชั้น', (g, w, h, t, S) => { cover(g, 'map_meadow', 0, 0, w, h, { ay: 0.8 }); const gy = h * 0.66, foes = [['mon:boar', 0.3, 80], ['mon:duck', 0.56, 54], ['mon:king_slime', 0.8, 108]], u = (t * 0.55) % 1, P = [[0.02, 0.5], [0.3, 0.34], [0.5, 0.58], [0.8, 0.2], [1.06, 0.4]], q = u * 4; foes.forEach(([m, x, z], j) => { const hit = Math.abs(q - (j + 1)) < 0.16; actor(g, m, x * w, gy, z * S, { t: t + j, act: hit ? 'hurt' : 'idle', p: hit ? 0.5 : null, face: -1, flash: hit ? 1 : 0 }) }); const k = Math.min(3, Math.floor(q)), v = q - k, a = P[k], b = P[k + 1]; actor(g, 'mon:slime_g', (a[0] + (b[0] - a[0]) * v) * w, (a[1] + (b[1] - a[1]) * v) * h - Math.sin(v * Math.PI) * h * 0.1 + 26 * S, 58 * S, { act: 'atk', p: (t * 2) % 1, shadow: false }) }],
+  ['pot', 'หม้อปรุงยา', 'หย่อน รวมร่าง ส่งให้ทัน', 'คะแนน', (g, w, h, t, S) => { cover(g, 'st_shop', 0, 0, w, h, { ay: 0.5, dark: 0.2 }); for (let i = 0; i < 9; i++) { const u = (t * 0.22 + i / 9) % 1; g.globalAlpha = Math.min(1, u * 6, (1 - u) * 8); pic(g, HERB_ART[i], w / 2 + Math.sin(i * 2.4 + u * 2) * 110 * S * (1 - u * 0.75), h * (0.1 + u * 0.42), (26 + i * 3) * S, u * 3 + i); g.globalAlpha = 1 } pic(g, 'camp_pot', w / 2, h * 0.8, 130 * S) }],
+]
 function home() {
-  stop?.(); stop = null; app.innerHTML = `<div class="home"><button id="g-fling"><canvas></canvas><div><b>ดีดมอน</b><span>ดึง ปล่อย แล้วดูมันชิ่ง${best.fling ? ` · <i>ไกลสุดชั้น ${best.fling}</i>` : ''}</span></div></button><button id="g-pot"><canvas></canvas><div><b>หม้อปรุงยา</b><span>หย่อน รวมร่าง ส่งให้ทันก่อนล้น${best.pot ? ` · <i>สูงสุด ${best.pot.toLocaleString()}</i>` : ''}</span></div></button></div>`
-  for (const id of ['fling', 'pot']) document.getElementById(`g-${id}`).onclick = () => open(id)
-  const cs = [...app.querySelectorAll('canvas')], t0 = performance.now()
-  const draw = (now) => {
-    raf = requestAnimationFrame(draw); const t = (now - t0) / 1000
-    cs.forEach((c, n) => {
-      const w = c.clientWidth, h = c.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d) } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; const S = Math.min(w / 390, h / 400)
-      if (!n) {
-        cover(g, 'map_meadow', 0, 0, w, h, { ay: 0.8 }); const gy = h * 0.66, foes = [['mon:boar', 0.3, 104], ['mon:duck', 0.56, 70], ['mon:king_slime', 0.8, 150]]; const u = (t * 0.55) % 1, P = [[0.02, 0.5], [0.3, 0.34], [0.5, 0.58], [0.8, 0.2], [1.06, 0.4]], q = u * 4, i = Math.min(3, Math.floor(q)), f = q - i
-        foes.forEach(([m, x, s], j) => { const hit = Math.abs(q - (j + 1)) < 0.16; actor(g, m, x * w, gy, s * S, { t: t + j, act: hit ? 'hurt' : 'idle', p: hit ? 0.5 : null, face: -1, flash: hit ? 1 : 0 }) })
-        for (let z = 7; z >= 0; z--) { const q2 = Math.max(0, q - z * 0.07), k = Math.min(3, Math.floor(q2)), v = q2 - k, a = P[k], b = P[k + 1], x = (a[0] + (b[0] - a[0]) * v) * w, y = (a[1] + (b[1] - a[1]) * v) * h - Math.sin(v * Math.PI) * h * 0.1; if (z) { g.globalAlpha = 0.4 - z * 0.05; g.fillStyle = '#4ade80'; g.beginPath(); g.arc(x, y, (30 - z * 3) * S, 0, 7); g.fill(); g.globalAlpha = 1 } else actor(g, 'mon:slime_g', x, y + 32 * S, 74 * S, { act: 'atk', p: (t * 2) % 1, shadow: false, rot: Math.sin(q * 3) * 0.3 }) } void f
-      } else {
-        cover(g, 'st_shop', 0, 0, w, h, { ay: 0.5 }); g.fillStyle = 'rgba(5,10,24,.25)'; g.fillRect(0, 0, w, h); const im = img('camp_pot'), z = 200 * S; for (let i = 0; i < 10; i++) { const u = (t * 0.22 + i / 10) % 1, a = img(HERB_ART[i]); if (!a) continue; const x = w / 2 + Math.sin(i * 2.4 + u * 2) * 150 * S * (1 - u * 0.75), y = h * (0.02 + u * 0.42), s = (34 + i * 3.4) * S; g.globalAlpha = Math.min(1, u * 6, (1 - u) * 8); g.save(); g.translate(x, y); g.rotate(u * 3 + i); g.drawImage(a, -s / 2, -s / 2, s, s); g.restore(); g.globalAlpha = 1 }
-        if (im) g.drawImage(im, w / 2 - z / 2, h * 0.36, z, z); actor(g, 'npc_alchemist', w / 2 - 128 * S, h * 0.74, 110 * S, { t }); actor(g, 'buyer_2', w / 2 + 122 * S, h * 0.74, 88 * S, { t, face: -1 }) }
-    })
-  }
-  raf = requestAnimationFrame(draw)
+  stop?.(); stop = null; app.innerHTML = `<div class="home">${CARDS.map(([id, n, d, u]) => `<button id="g-${id}"><canvas></canvas><div><b>${n}</b><span>${best[id] ? `<i>สถิติ ${best[id].toLocaleString()} ${u}</i>` : d}</span></div></button>`).join('')}</div>`
+  for (const [id] of CARDS) document.getElementById(`g-${id}`).onclick = () => open(id)
+  const cs = [...app.querySelectorAll('canvas')], t0 = performance.now(), box = app.firstChild
+  const draw = (now) => { raf = requestAnimationFrame(draw); const t = Math.max(0, now - t0) / 1000, v = box.getBoundingClientRect(); cs.forEach((c, n) => { const r = c.getBoundingClientRect(); if (r.bottom < v.top || r.top > v.bottom) return; const w = c.clientWidth, h = c.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d) } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; CARDS[n][4](g, w, h, t, Math.min(w / 300, h / 210)) }) }; raf = requestAnimationFrame(draw)
 }
 artReady.then(home)
