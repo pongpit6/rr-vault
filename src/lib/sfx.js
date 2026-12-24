@@ -142,6 +142,11 @@ export function sfx(name) {
     SOUNDS[name]?.()
   } catch { /* audio blocked */ }
 }
+const PENTA = [0, 2, 4, 7, 9]
+/** a note that climbs with a run of hits (n = 1, 2, 3 …), so a long combo can be heard */
+export function rise(n, v = 0.05) {
+  try { if (useStore.getState().ui.sfx === false || !inGame()) return; const k = Math.min(19, Math.max(0, n - 1)), f = 440 * 2 ** ((PENTA[k % 5] + 12 * Math.floor(k / 5) - 9) / 12); tone(f, 0, 0.13, 'triangle', v); tone(f * 2, 0.012, 0.07, 'square', v * 0.22) } catch { /* audio blocked */ }
+}
 /** Meditation bell: always plays (the user started the timer), soft sine with a long tail. */
 export function bell() {
   try { const a = ac(); if (!a) return; for (const [f, d, v] of [[528, 2.8, 0.09], [792, 2.2, 0.04], [1056, 1.6, 0.02]]) tone(f, 0, d, 'sine', v) } catch { /* */ }
