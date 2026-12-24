@@ -42,7 +42,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   }
   /** two or three ways on: the fork in the road, the next room */
   const fork = () => {
-    ov = el('div', 'pl-ov', '<h2>เลือกทางไปต่อ</h2>'); ov.dataset.testid = 'pl-fork'; const box = el('div', 'pl-gifts'); ov.append(box); let ready = false; setTimeout(() => { ready = true }, 260)
+    const [ft, fs] = view.forkLine?.(s) || ['เลือกทางไปต่อ', '']; ov = el('div', 'pl-ov', `<h2>${ft}</h2>${fs ? `<p class="sub">${fs}</p>` : ''}`); ov.dataset.testid = 'pl-fork'; const box = el('div', 'pl-gifts'); ov.append(box); let ready = false; setTimeout(() => { ready = true }, 260)
     s.ways.forEach((k, i) => { const W = view.ways[k], b = el('button', 'pl-gift pl-way'); b.append(pic(W.e), el('div', '', `<b>${W.th}</b><span>${W.d}</span>`)); b.onclick = () => { if (!ready || !ov) return; sfx('click'); close(); view.chooseWay(s, i) }; box.append(b) }); root.append(ov)
   }
   const pic = (e) => { const c = el('canvas'); c.width = c.height = 64; const paint = () => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 64, 64); icon(x, e, 32, 32, 64) }; paint(); setTimeout(paint, 300); return c }
@@ -87,7 +87,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
     // the law of the stage: the game stands still until he has read it and taps
     if (goal?.law && (V.lock > 0 || V.lawT > 0) && !s.over && !ov) { const a = V.lock > 0 ? 1 : Math.max(0, V.lawT / 0.4), L = [[goal.tx, 20, '#fff'], [goal.law, 16, '#fde68a'], [`★ ${goal.mission.th}`, 16, '#a5f3fc'], [V.lock > 0 ? 'แตะเพื่อเริ่ม' : 'เริ่ม!', 16, '#86efac']], F = 'px "IBM Plex Sans Thai",Sarabun,sans-serif'; g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = 0.5 * a; g.fillStyle = '#050a18'; g.fillRect(0, 0, V.w, V.h); g.globalAlpha = a; const wide = (t, z) => { g.font = `900 ${z}${F}`; return g.measureText(t).width }, max = Math.min(V.w - 48, 460), Z = L.map(([t, z]) => Math.min(z, (z * max) / Math.max(1, wide(t, z)))), w = Math.max(...L.map(([t], k) => wide(t, Z[k]))) + 40, y = V.h * 0.36; panel(g, V.w / 2 - w / 2, y - 28, w, 138, '#0f172af5', '#86efac', 3); L.forEach(([t, , c], k) => { if (k === 3) g.globalAlpha = a * (0.65 + 0.35 * Math.sin(V.t * 6)); text(g, t, V.w / 2, y + [0, 30, 56, 90][k], Z[k], c, { outline: false }) }); g.globalAlpha = 1 } else if (goal && !goal.law && V.t < 3 && !s.over) { const a = Math.min(1, (3 - V.t) * 2); g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = a; g.font = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'; const w = g.measureText(goal.tx).width + 40, y = V.h * 0.3; panel(g, V.w / 2 - w / 2, y - 21, w, 42, '#14532d', '#86efac', 3); text(g, goal.tx, V.w / 2, y + 1, 17, '#fff', { outline: false }); g.globalAlpha = 1 }
     if (s.phase === 'pick' && !ov && !s.over && !window.__play?.bot) gifts()
-    if (s.phase === 'fork' && !ov && !s.over && !window.__play?.bot) fork()
+    if (s.phase === 'fork' && !(V.lock > 0) && !ov && !s.over && !window.__play?.bot) fork()
     if (s.over && !V.shown) { V.ended += dt; if (V.ended > (s.won ? 1.1 : 1.5)) { V.shown = true; end() } }
   }
   size(); start(); raf = requestAnimationFrame(frame); window.__run = () => ({ s, V, view, start })

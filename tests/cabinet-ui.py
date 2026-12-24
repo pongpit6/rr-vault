@@ -23,6 +23,8 @@ with sync_playwright() as p:
             m.move(X(.5), Y(.7)); m.down(); [(m.move(X(.5 + dx * i / 8), Y(.7)), pg.wait_for_timeout(25)) for i in range(9)]; pg.wait_for_timeout(120); m.up()
         if g == 'sky':
             ok(until(0, lambda: drag(.3)), 'drag steers'); ok(until(1, lambda: (drag(-.25), pg.wait_for_timeout(300), drag(.25), pg.wait_for_timeout(300)), 40), 'a charm is caught'); ok(until(2, lambda: (lambda q: (m.move(q['x']+q['width']/2, q['y']+q['height']/2), m.down(), pg.wait_for_timeout(60), m.up()))(T('arc-b-e').bounding_box())), 'the storm button')
+            def press(k, ms): q = T(f'arc-b-{k}').bounding_box(); m.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); m.down(); pg.wait_for_timeout(ms); m.up()
+            ok(until(3, lambda: press('f', 500)), 'holding the focus'); ok(until(4, lambda: press('b', 60)), 'a bomb')
         else:
             def hold(x): m.move(X(x), Y(.8)); m.down(); pg.wait_for_timeout(450); m.up()
             ok(until(0, lambda: hold(.5)), 'hold and let go shoots'); ok(until(1, lambda: hold(.2)), 'left half = left flipper'); ok(until(2, lambda: hold(.8)), 'right half = right flipper')

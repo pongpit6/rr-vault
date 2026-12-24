@@ -9,6 +9,7 @@ import { MAP_BY_ID } from '../../lib/farmData'
 import { todayBkk } from '../../lib/bkkDate'
 import { LANDS, TOOLS, POTIONS, MOVES, WEAPONS, ELEMENTS, ITEMS, GIVES, STAR_FX, benchOf, starSet, starsAt, starsIn, starTier, stageWhy, toolOf, moveOf, trackRanks, runsLeft, costText, has } from '../../lib/bench'
 import { sfx } from '../../lib/sfx'
+import { StarTree, TeamPick, treeLine, teamLine } from './StarTree'
 
 export const Stars = ({ s, size = 18 }) => <span className="bn-stars">{['a', 'b', 'c'].map((k) => <Emo key={k} e="⭐" size={size} className={s?.[k] ? '' : 'off'} />)}</span>
 const ONE = 'pin:one', readOne = () => { try { return localStorage.getItem(ONE) === '1' } catch { return false } }
@@ -34,10 +35,14 @@ export default function StagePage({ rpg, game, name, unit, onBack, onBench }) {
         {armed && slot('wpn', w ? WEAPONS[w.k].e : 'gr_weapon0', w ? w.name || `${WEAPONS[w.k].th}${ELEMENTS[w.el].th}` : 'มือเปล่า', w ? `${WEAPONS[w.k].d} · ${ELEMENTS[w.el].game}` : 'ยังไม่มีอาวุธ ตีได้ที่คลังช่าง', !!w)}
         {game === 'brawl' && slot('move', 'sk_fireball', `ท่าไม้ตาย: ${MOVES[moveOf(f)].th}`, MOVES[moveOf(f)].d, moveOf(f) !== 'slash')}
         {game === 'pot' && slot('brew', POTIONS[brew].e, `ปรุง: ${POTIONS[brew].th}`, `ตอนล่า ${POTIONS[brew].hunt} · ในเกม ${POTIONS[brew].game}`, true)}
+        {game === 'fling' && slot('team', '🐾', 'ทีม 4 ตัวและลำดับ', teamLine(f), true)}
+        {slot('tree', '⭐', `ผังดาว ${n} ดวง`, treeLine(f, game), n >= 2)}
         {slot('potion', drink ? POTIONS[drink].e : 'rl_flask', drink ? POTIONS[drink].th : 'ไม่ดื่มยา', drink ? POTIONS[drink].game : 'แตะเพื่อเลือกยาก่อนเล่น', !!drink)}
         {petOk && <button type="button" className="bn-slot" data-on={pet ? 1 : 0} aria-pressed={pet} onClick={() => { sfx('click'); setPet(!pet) }} data-testid="bn-pet"><Emo e="🐾" size={30} /><span><b>{pet ? `${rpg.pet.name}ไปด้วย` : `พา${rpg.pet.name}ไปด้วย`}</b><small>เริ่มพร้อมของขวัญ 1 อย่าง วันละ 1 รอบ</small></span></button>}
       </div>
-      {tray && <div className="bn-tray" data-testid="bn-tray">
+      {tray === 'tree' && <StarTree rpg={rpg} game={game} />}
+      {tray === 'team' && <TeamPick rpg={rpg} />}
+      {tray && !['tree', 'team'].includes(tray) && <div className="bn-tray" data-testid="bn-tray">
         {tray === 'tool' && TOOLS[game].map((t) => { const own = !t.cost || b.own[`${game}:${t.id}`]; return <button key={t.id} type="button" aria-pressed={tool.id === t.id} disabled={!own && !has(b, t.cost)} onClick={() => pickTool(t)} data-testid={`bn-tool-${t.id}`}><b>{t.th}</b><small>{t.d}</small>{!own && <em>{costText(t.cost)}</em>}</button> })}
         {tray === 'wpn' && (Object.entries(b.wp).length ? Object.entries(b.wp).map(([u, x]) => <button key={u} type="button" aria-pressed={b.on === u} onClick={() => rpg.benchDo('wearWeapon', [u], { sound: 'click' })}><b><Emo e={WEAPONS[x.k].e} size={20} /> {x.name || WEAPONS[x.k].th} <Emo e={ELEMENTS[x.el].e} size={16} /></b><small>{WEAPONS[x.k].d}</small></button>) : <button type="button" onClick={() => onBench('weapon')} data-testid="bn-go-weapon"><b>ไปตีอาวุธ</b><small>ใช้แร่เงา เหล็กกล้า และรูนธาตุ</small></button>)}
         {tray === 'move' && Object.entries(MOVES).map(([k, m]) => { const own = !m.cost || b.own[`move:${k}`]; return <button key={k} type="button" aria-pressed={moveOf(f) === k} disabled={!own && !has(b, m.cost)} onClick={() => { if (!rpg.benchDo(own ? 'useTool' : 'buyTool', ['move', k], { sound: own ? 'click' : 'levelup' })) sfx('error') }} data-testid={`bn-move-${k}`}><b>{m.th}</b><small>{m.d}</small>{!own && <em>{costText(m.cost)}</em>}</button> })}
@@ -46,7 +51,7 @@ export default function StagePage({ rpg, game, name, unit, onBack, onBench }) {
       </div>}
       {game === 'pinball' && <button type="button" className="bn-one" aria-pressed={one} onClick={() => { setOne(!one); try { localStorage.setItem(ONE, one ? '0' : '1') } catch { /* private window */ } }} data-testid="pin-one"><Emo e={one ? '✅' : '👆'} size={20} />เล่นนิ้วเดียว {one ? 'เปิดอยู่' : 'ปิดอยู่'}</button>}
       <p className="bn-note"><Emo e={ITEMS[GIVES[game][0]]?.e || 'rl_flask'} size={18} /> ได้{GIVES[game][0] === 'potion' ? 'ยาที่เลือก' : [...new Set(GIVES[game])].map((k) => ITEMS[k].th).join('หรือ')} ชิ้นส่วนชุด{MAP_BY_ID[map].name} และเศษอุปกรณ์{ranks ? ` · อัปเกรดกิจกรรม ${ranks} ขั้น แรงขึ้น ${Math.min(25, ranks)}%` : ''}</p>
-      <p className="bn-note"><Emo e="⭐" size={18} /> {n}/24 ดวง {tier ? <b>{fx.th(fx.v[tier - 1])}</b> : null}{tier < 3 ? ` อีก ${[8, 16, 24][tier] - n} ดวง ได้${fx.th(fx.v[tier])} ถาวร` : ' ครบแล้ว'}</p>
+      <p className="bn-note"><Emo e="⭐" size={18} /> {n}/24 ดวง {tier ? <b>{fx.th(fx.v[tier - 1])}</b> : null}{tier < 3 ? ` อีก ${[8, 16, 24][tier] - n} ดวง ได้${fx.th(fx.v[tier])} ถาวร` : ' ครบแล้ว'} <span>(โบนัสตอนล่านับจากดาวทั้งหมด ไม่หายเมื่อวางในผัง)</span></p>
       <div className="bn-go"><button type="button" className="px-btn ready" onClick={() => go({ map, potion: drink, pet, brew })} data-testid="bn-play">▶ เล่นด่านนี้</button><button type="button" className="px-btn" onClick={() => go({ potion: drink, pet, brew })} data-testid="bn-free">ไม่มีจบ<small>{rec?.best ? `สถิติ ${rec.best.toLocaleString()} ${unit}` : 'เก็บสถิติ'}</small></button></div>
       {play && <ArcadePlay key={play.key} rpg={rpg} game={game} prep={play.prep} practice={!play.prep.map} seed={`${game}:${play.map}:${play.key % 1e7}`} opt={{ map: play.map, ...(game === 'pinball' ? { one } : {}), ...(game === 'angler' ? { hard: 1 } : {}) }} look={lookOf(play.map)} onDone={() => { setPlay(null); setPet(false) }} />}
     </div>

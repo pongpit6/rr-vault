@@ -51,7 +51,7 @@ function Weapons({ rpg, b }) {
       <div className="bn-chips">{Object.entries(B.ELEMENTS).map(([k, x]) => <button key={k} type="button" aria-pressed={mk.el === k} onClick={() => setMk({ ...mk, el: k })} data-testid={`bn-el-${k}`}><Emo e={x.e} size={24} /><b>{x.th}</b></button>)}</div><p className="bn-note">ในเกม {B.ELEMENTS[mk.el].game} · ตอนล่า {B.ELEMENTS[mk.el].hunt(B.ELEMENTS[mk.el].v)} เมื่ออาคมขั้น 5</p>
       <input className="bn-name" maxLength={18} placeholder="ตั้งชื่ออาวุธ (ไม่ใส่ก็ได้)" value={mk.name} onChange={(e) => setMk({ ...mk, name: e.target.value })} aria-label="ชื่ออาวุธ" />
       <div className="bn-acts"><button type="button" className={`px-btn ${can ? 'ready' : ''}`} disabled={!can} onClick={() => setForge({ seed: Date.now() })} data-testid="bn-forge">ลงมือตีเอง</button><button type="button" className="px-btn" disabled={!can} onClick={() => done(null)} data-testid="bn-forge-skip">ให้ช่างตี (พอใช้)</button></div>{!can && <p className="bn-note">แร่เงาและรูนได้จากดันเจี้ยน เหล็กกล้าได้จากตีดาบแล้วฟัน</p>}</section>
-    {forge && <ArcadePlay rpg={rpg} game="forge" quiet seed={`w:${forge.seed}`} opt={{ hard: 0 }} gain="เกรดที่ตีได้ คือคุณภาพของอาวุธ" quitText="ให้ช่างตีต่อ (พอใช้)" onDone={(r) => done(r && { grade: gradeOf(r.q) })} />}
+    {forge && <ArcadePlay rpg={rpg} game="forge" quiet seed={`w:${forge.seed}`} opt={{ hard: 0, wp: { staff: 'spear' }[mk.k] || mk.k }} gain="เกรดที่ตีได้ คือคุณภาพของอาวุธ" quitText="ให้ช่างตีต่อ (พอใช้)" onDone={(r) => done(r && { grade: gradeOf(r.q) })} />}
   </>
 }
 

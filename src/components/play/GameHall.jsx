@@ -12,7 +12,7 @@ import { benchOf, claimsOf, runsLeft, runsMax, starsIn, ITEMS, GIVES } from '../
 import { sfx } from '../../lib/sfx'
 
 /** the three from before, with a still picture */
-export const MORE = [['angler', 'ปลายักษ์', 'ผ่อนสายสู้ปลาใหญ่', 'คะแนน', 'stage_fish'], ['sky', 'ฝูงเงาบุกฟ้า', 'หลบกระสุน ผสมอาวุธ', 'คะแนน', 'map_volcano'], ['pinball', 'พินบอลผลึกเวท', 'จุดตราแล้วปราบบอสโต๊ะ', 'คะแนน', 'pin_meadow']]
+export const MORE = [['angler', 'ปลายักษ์', 'เลือกเหยื่อ อ่านท่า ผ่อนสาย', 'คะแนน', 'stage_fish'], ['sky', 'ฝูงเงาบุกฟ้า', 'หลบกระสุน ช่วยเพื่อน เลือกทาง', 'คะแนน', 'map_volcano'], ['pinball', 'พินบอลผลึกเวท', 'จุดตราแล้วปราบบอสโต๊ะ', 'คะแนน', 'pin_meadow']]
 export const ALL = [...CARDS, ...MORE]
 export default function GameHall({ rpg, onClose, start = null, tab: tab0 = null }) {
   const box = useRef(null), [on, setOn] = useState(start), [tab, setTab] = useState(tab0), rec = rpg.farm?.act?.arcade || {}, [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced, f = rpg.farm, b = benchOf(f), ctx = rpg.benchCtx(), left = runsLeft(f, ctx.day, ctx.habits), wait = claimsOf(f, rpg.benchClaims()).length, home = !on && !tab

@@ -163,13 +163,13 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   // a card: tap it, or drag it onto the field and let go where it should land
   const [ghost, setGhost] = useState(null)
   const card = (b) => ({
-    onPointerDown: (e) => { e.preventDefault(); if (!live()) return; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.on = 1; if (HD.dragCards) setGhost({ k: b.k, e: b.e, x: e.clientX, y: e.clientY, from: e.clientY }); else inp.current.press[b.k] = 1 },
+    onPointerDown: (e) => { e.preventDefault(); if (!live()) return; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.on = 1; if (HD.dragCards) setGhost({ k: b.k, e: b.e, x: e.clientX, y: e.clientY, from: e.clientY }); else { inp.current.press[b.k] = 1; if (b.hold) inp.current.held[b.k] = 1 } },
     onPointerMove: (e) => { if (ghost?.k === b.k) setGhost({ ...ghost, x: e.clientX, y: e.clientY }) },
-    onPointerUp: (e) => { delete e.currentTarget.dataset.on; if (!HD.dragCards || ghost?.k !== b.k) return; const [x, y] = pt(e); setGhost(null); if (!live()) return; if (y >= 0 && y <= 1 && ghost.from - e.clientY > 40) { inp.current.inject = { x, y } } inp.current.press[b.k] = 1; mem.current.hand = true },
-    onPointerCancel: (e) => { delete e.currentTarget.dataset.on; setGhost(null) }, onContextMenu: (e) => e.preventDefault(),
+    onPointerUp: (e) => { delete e.currentTarget.dataset.on; if (b.hold) delete inp.current.held[b.k]; if (!HD.dragCards || ghost?.k !== b.k) return; const [x, y] = pt(e); setGhost(null); if (!live()) return; if (y >= 0 && y <= 1 && ghost.from - e.clientY > 40) { inp.current.inject = { x, y } } inp.current.press[b.k] = 1; mem.current.hand = true },
+    onPointerCancel: (e) => { delete e.currentTarget.dataset.on; if (b.hold) delete inp.current.held[b.k]; setGhost(null) }, onContextMenu: (e) => e.preventDefault(),
   })
   const cards = (HD.cards || []).map((k) => S.btn.find((b) => b.k === k)), keysOnly = S.btn.filter((b) => !cards.includes(b))
-  const KEYTXT = { Space: 'Space', ArrowUp: '↑', ArrowDown: '↓' }, kname = (k) => KEYTXT[k] || k.replace('Key', '')
+  const KEYTXT = { Space: 'Space', ShiftLeft: 'Shift', ArrowUp: '↑', ArrowDown: '↓' }, kname = (k) => KEYTXT[k] || k.replace('Key', '')
   return createPortal(
     <div ref={box} className="arc" data-testid="arcade" data-game={game} data-phase={phase} data-cards={cards.length > 1 ? 'row' : cards.length ? 'one' : 'none'}>
       <div className="arc-view">

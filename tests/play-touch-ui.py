@@ -18,6 +18,7 @@ with sync_playwright() as p:
         T(f'hall-{g}').click(); T('bn-play').click(); pg.wait_for_selector('[data-testid=play] canvas'); pg.wait_for_timeout(900); a = pg.evaluate('JSON.stringify({...__run().s, t: 0})')
         for i in range(26):
             if pg.locator('[data-testid=pl-over]').count(): break
+            if pg.locator('.pl-gift').count(): pg.wait_for_timeout(400); pg.locator('.pl-gift').first.click(); pg.wait_for_timeout(200)
             swipe(80 + (i * 53) % (W - 160), H * (0.35 + 0.1 * (i % 5)), [0, 110, -90, 0, 60][i % 5], [-110, 0, 20, 100, -60][i % 5], [30, 30, 500, 30, 30][i % 5]); t('touchStart', (W * (0.2 + 0.15 * (i % 5)), H * 0.92)); pg.wait_for_timeout(50); t('touchEnd'); pg.wait_for_timeout(120)
         pg.screenshot(path=f'/tmp/act/pt_{g}.png'); ok(pg.evaluate('JSON.stringify({...__run().s, t: 0})') != a and not errs, f'{g}: answers the finger, no page errors {errs[:2]}')
         for _ in range(14): # whatever is on the screen: the end card, a gift, a fork, or the run itself

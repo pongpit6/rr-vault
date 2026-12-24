@@ -1,7 +1,7 @@
 /**
  * คลังช่าง (owner 24 Dec 2026: "ทุก ๆ อย่างที่เราทำผมอยากให้มันมีผลประโยชน์กลับมาเสมอ"). What the games give and what it is good for.
  * Saved in farm.bench: { it: {item: n}, part: {map: n}, pot: {potion: n}, day: {d, n}, stars: {game: {map: {a, b, c}}}, up: {upgrade: level},
- *   own: {tool|move: 1}, use: {game: tool}, wp: {uid: weapon}, on: uid, drink: {k, to}, made, claimed: {…} }.
+ *   tree: {game: [level of each branch]}, team: [monsters of the fling game, in order], own: {tool|move: 1}, use: {game: tool}, wp: {uid: weapon}, on: uid, drink: {k, to}, made, claimed: {…} }.
  * Rules: a day has a few harvests (3 + one for each real habit done, at most 8); every game gives a thing that another game needs;
  * nothing here can be sold or turned into FIAT, GOLD or tickets; what reaches the hunt goes through the one ceiling of services.econFx.
  * Everything is a plain function: (farm, …) → a new farm or null, so tests and the simulation play the same rules as the app.
@@ -9,6 +9,7 @@
 import { MAPS, MAP_BY_ID } from './farmData'
 import { EQ_ITEMS, RARITY, newUid } from './equip'
 import { souvOn, souvGold } from './souvenir'
+import { TREES, laid, lay, nodesOf } from './starTree'
 
 export const LANDS = MAPS.filter((m) => !m.core).map((m) => m.id)
 export const GAMES = ['pot', 'blade', 'delve', 'brawl', 'fort', 'fling', 'ride', 'angler', 'sky', 'pinball']
@@ -63,7 +64,7 @@ const tool = (id, th, d, boons = {}, kit = {}, cost = null) => ({ id, th, d, boo
 export const TOOLS = {
   pot: [tool('clay', 'หม้อดิน', 'หม้อคู่บ้าน'), tool('brass', 'หม้อทองเหลือง', 'ลูกค้าจ่ายดี แถบคนหม้อเต็มไว', { tip: 1, spoon: 1 }, {}, { dust: 4 }), tool('iron', 'หม้อเหล็ก', 'ก้นลึก ใส่ได้มาก', { brim: 1 }, {}, { ore: 5 })],
   blade: [tool('plain', 'ค้อนช่าง', 'ค้อนธรรมดา'), tool('light', 'ค้อนเบา', 'ช่องทองกว้าง ตีแม่นขึ้น', { zone: 1 }, {}, { oil: 4 }), tool('heavy', 'ค้อนหนัก', 'คมเริ่มต้นสูง เหล็กร้าวยาก', { edge: 1, cool: 1 }, {}, { ore: 6 })],
-  fort: [tool('mayor', 'เจ้าเมือง', 'ไม่มีถนัดพิเศษ'), tool('mage', 'จอมเวทดาวตก', 'ดาวตกชาร์จไวและแรง', { star: 1 }, {}, { rune: 2 }), tool('smith', 'นายช่าง', 'รวมป้อมแล้วมีโอกาสข้ามขั้น เหรียญดี', { twin: 1, coin: 1 }, {}, { steel: 5 })],
+  fort: [tool('mayor', 'เจ้าเมือง', 'ไม่มีถนัดพิเศษ'), tool('mage', 'จอมเวทดาวตก', 'ดาวตกชาร์จไวและแรง', { star: 1 }, {}, { rune: 2 }), tool('smith', 'นายช่าง', 'อัปเกรดและรวมป้อมคุ้มขึ้น เหรียญดี', { twin: 1, coin: 1 }, {}, { steel: 5 })],
   fling: [tool('flag', 'ธงทีม', 'ไม่มีถนัดพิเศษ'), tool('wall', 'ธงกำแพง', 'ชิ่งกำแพงแล้วแรงขึ้น', { wall: 1 }, {}, { mark: 3 }), tool('pals', 'ธงเพื่อนซี้', 'ท่าของเพื่อนแรงขึ้น', { friend: 1 }, {}, { core: 5 })],
   ride: [tool('wood', 'เลื่อนไม้', 'เลื่อนคู่ใจ'), tool('light', 'เลื่อนเบา', 'หมุนไว กระโดดสูง แต่ลังน้อยลง 1', { spin: 1, spring: 1 }, { life: -1 }, { steel: 4 }), tool('star', 'เลื่อนดาวตก', 'แต่งด้วยฝุ่นดาว ตีลังกาแล้วพุ่งแรงขึ้น ดูดเหรียญ', { flame: 1, magnet: 1 }, {}, { dust: 6 }), tool('cargo', 'เลื่อนบรรทุก', 'ลังเพิ่ม 2 ใบ แต่ลื่นน้อยลง', {}, { life: 2, pow: -0.08 }, { plan: 4 })],
   sky: [tool('drake', 'มังกรน้อย', 'บินคล่อง ยิงตรง'), tool('wide', 'ปีกพัด', 'ยิงกระจายตั้งแต่เริ่ม', { fan: 1 }, {}, { glass: 4 }), tool('lance', 'หัวหอก', 'กระสุนทะลุและแรง แต่หัวใจน้อยลง 1', { pierce: 1, power: 1 }, { life: -1 }, { dust: 6 })],
@@ -80,7 +81,7 @@ export const UPS = {
 export const costText = (c) => Object.entries(c || {}).map(([k, n]) => `${ITEMS[k].th} ${n}`).join(' + ')
 
 /* ---------- state helpers ---------- */
-export const benchOf = (f) => { const b = f?.bench || {}; return { made: 0, on: null, ...b, it: b.it || {}, part: b.part || {}, pot: b.pot || {}, stars: b.stars || {}, up: b.up || {}, own: b.own || {}, use: b.use || {}, wp: b.wp || {}, got: b.got || {} } }
+export const benchOf = (f) => { const b = f?.bench || {}; return { made: 0, on: null, ...b, it: b.it || {}, part: b.part || {}, pot: b.pot || {}, stars: b.stars || {}, up: b.up || {}, own: b.own || {}, use: b.use || {}, tree: b.tree || {}, team: Array.isArray(b.team) ? b.team : [], wp: b.wp || {}, got: b.got || {} } }
 const put = (f, b, extra = {}) => ({ ...f, ...extra, bench: b })
 export const has = (b, cost) => Object.entries(cost || {}).every(([k, n]) => (b.it[k] || 0) >= n)
 const spend = (b, cost) => ({ ...b, it: { ...b.it, ...Object.fromEntries(Object.entries(cost || {}).map(([k, n]) => [k, (b.it[k] || 0) - n])) } })
@@ -146,10 +147,17 @@ export const moveOf = (f) => { const b = benchOf(f); return MOVES[b.use.move] &&
 export function kitOf(f, g, { potion = null, pet = false } = {}) {
   const b = benchOf(f), k = { pow: 0, life: 0, first: 0, offer: 0, calm: 0, guard: 0, more: 0, boons: {}, roll: b.it.glass || 0 }, mix = (o) => { for (const [a, v] of Object.entries(o || {})) k[a] = Math.round((k[a] + v) * 1000) / 1000 }
   mix({ pow: Math.min(0.25, trackRanks(f, g) * 0.01) }); for (const [id, u] of Object.entries(UPS)) if (u.game === g && b.up[id]) mix(u.kit(b.up[id]))
-  const t = toolOf(f, g); if (t) { mix(t.kit); k.boons = { ...t.boons }; k.tool = t.id } if (potion && POTIONS[potion]) mix(POTIONS[potion].kit); if (pet) k.first++
+  const t = toolOf(f, g); if (t) { mix(t.kit); k.boons = { ...t.boons }; k.tool = t.id } for (const q of nodesOf(g, treeOf(f, g))) { mix(q.kit); for (const [a, v] of Object.entries(q.boons)) k.boons[a] = (k.boons[a] || 0) + v } if (potion && POTIONS[potion]) mix(POTIONS[potion].kit); if (pet) k.first++
   if (g === 'delve' || g === 'brawl') { const w = b.wp[b.on]; if (w) { k.wpn = { k: w.k, el: w.el, el2: w.el2 || null, name: w.name || WEAPONS[w.k].th, q: w.q }; mix({ pow: wpnPow(w) }) } if (g === 'brawl') k.move = moveOf(f) }
   return k
 }
+
+/* ---------- the star tree: stars are laid on nodes of his choice, and may be moved for nothing ---------- */
+export const treeOf = (f, g) => laid(benchOf(f).tree[g], starsIn(f, g))
+export function layStar(f, g, br, lv) { const b = benchOf(f), l = TREES[g] && lay(b.tree[g], starsIn(f, g), br, lv); return l ? { f: put(f, { ...b, tree: { ...b.tree, [g]: l } }) } : null }
+/** who flies in the fling game and in which order; an empty list = the team of the ring */
+export const TEAM_N = 4
+export function setTeam(f, ids) { if (!Array.isArray(ids) || ids.length > TEAM_N || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== 'string')) return null; return { f: put(f, { ...benchOf(f), team: ids }) } }
 
 /* ---------- actions: (farm, …) → { f, … } or null ---------- */
 export function buyUp(f, id) { const b = benchOf(f), u = UPS[id], l = b.up[id] || 0; if (!u || l >= u.cost.length) return null; const c = { [u.it]: u.cost[l] }; return has(b, c) ? { f: put(f, { ...spend(b, c), up: { ...b.up, [id]: l + 1 } }, id === 'tank' ? { pond: { ...(f.pond || {}), more: l + 1 } } : {}), lv: l + 1 } : null }

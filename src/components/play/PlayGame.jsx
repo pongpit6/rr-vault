@@ -8,6 +8,7 @@ import { play } from './run'
 import ride from './viewRide'
 import delve from './viewDelve'
 import fort from './viewFort'
+import keep from './viewKeep'
 import brawl from './viewBrawl'
 import blade from './viewBlade'
 import fling from './viewFling'
@@ -18,7 +19,7 @@ import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
 import { useStore } from '../../store'
 
-const VIEW = { ride, delve, fort, brawl, blade, fling, pot }
+const VIEW = { ride, delve, fort, brawl, blade, fling, pot }, STAGE_VIEW = { fort: keep }
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 
 /** settle(run) → what the run gave (Play.jsx) · onRoll() pays a crystal shard · opt may be a function: asked again for every new run
@@ -30,7 +31,7 @@ export default function PlayGame({ game, seed = null, opt = {}, goal = null, loo
     const seen = [], over = document.body.style.overflow; document.body.style.overflow = 'hidden'
     const word = () => { const p = wordy.current; if (!p) return null; const q = lensQuestion(p, vocabNow(), { recent: seen }); if (!q || q.options.length < 2) return null; seen.push(q.id); const wrong = [...new Set(q.options.filter((a) => a && a !== q.ans))].slice(0, 2), l = [q.ans, ...wrong], k = rng(`${Date.now()}`).int(l.length); return { ...q, opts: [...l.slice(k), ...l.slice(0, k)] } }
     const told = (q, ok) => { const v = lensGrade(vocabNow(), q, ok); if (v !== vocabNow()) useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' }) }
-    const stop = play(box.current, VIEW[game], {
+    const stop = play(box.current, (goal && STAGE_VIEW[game]) || VIEW[game], {
       best, opt: () => (typeof cb.current.opt === 'function' ? cb.current.opt() : cb.current.opt), look, roll: () => !!cb.current.onRoll?.(), settle: (s, r) => cb.current.settle?.(s, r), seed: goal && !goal.again ? seed : null, word, told, pause: true, onHome: () => cb.current.onDone?.(null),
       goal: goal && { ...goal, grade: (s) => { const r = gradeRun(game, s); return { ...r, q: Math.max(0, Math.min(1, r.q)), grade: gradeOf(r.q) } } },
       onEnd: (r) => (goal ? cb.current.onDone?.(r) : cb.current.onRecord?.({ score: r.main, grade: '' })),

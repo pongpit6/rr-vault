@@ -435,3 +435,17 @@ Owner: most of the activity games were too thin to play; he likes fishing, Cryst
 - Existing pictures of the atlas stand in for new icons (PixelLab: 6.5 left, about 20–30 would be needed).
 - Tests: `check-bench.mjs`, `check-stages.mjs`, `bench-ui.py W H tag`, balance tables `tests/play/stage-table*.mjs`, economy `tests/play/bench-sim.mjs`.
 
+
+## 99. The core play of all ten games goes deeper (owner, 25 Dec 2026 "ทำให้ครบเลย")
+- Depth had meant upgrades around the games; the owner asked for depth in the play itself, compared with well-known games of each kind.
+- **Towers** (`keep.js`, stages and the siege activity): eight roads, twelve places, five kinds with two branches each, barracks on the road, a hero to order, eight kinds of foes, a boss with a trick per land. The endless mode keeps the merging game.
+- **Forge**: weapon and metal, five parts of the blade, arrows, a beast in armour. **Arena**: light and heavy, parry, breath, combos, a trait and a second form per boss.
+- **Sled**: rails, walls to kick off, springs, mud, ice, one chain for all tricks, wings, a beast that hunts on the last stretch.
+- **Potions**: four natures of herbs, a place to put one drop aside, a pot of its own shape per land, a hard last customer with three wishes.
+- **Dungeon**: two skills per weapon paid with energy, four new foes, five sizes of rooms, altar and trader, eight bosses whose every blow leaves a way out.
+- **Fling**: a team of four in his order, an own great move each, warps, bars, chained pairs, a boss with two cores and a second form.
+- **Pinball**: a ramp per table, a third flipper, a secret room. **Sky**: focus, bombs, a fork every third wave, friends to free. **Big fish**: bait by hour and weather, place and depth, a brake with three steps.
+- **Star tree** (`starTree.js`): the stars of a game are laid on nodes (2, 3, 5) of three branches, moved for nothing, only felt inside that game. The hunt bonus still counts all stars, so laying never costs anything outside.
+- Rewards, daily harvests, ceilings, tickets, FIAT and GOLD did not change. The ring got tougher foes because the great moves made blind throws win.
+- Existing pictures stand in; no PixelLab was used.
+- Tests: `check-core.mjs`, `tests/play/icons.mjs`, `tree-ui.py W H tag`; balance `tests/play/sim.mjs <game> <N>`, `tests/play/sim-arcade.mjs <game> <N>`.

@@ -4,7 +4,8 @@
  * cards = the few things worth a picture on the screen (they can be dragged onto the field); every other button lives on the keyboard.
  * teach = the first round: three things to do once, in the real game, slowed down. No page of text to read.
  */
-import { cellAt, gridOf, cam, shelfAt } from './scenes'
+import { cellAt, gridOf, cam, shelfAt, inRow, zAt } from './scenes'
+import { BAITS } from '../../lib/arcade/angler'
 import { TYPES } from '../../lib/arcade/siege'
 import { needle } from '../../lib/arcade/shop'
 import { skyView, tableView } from './scenesFly'
@@ -102,21 +103,23 @@ export const HANDS = {
     ],
   },
   angler: {
-    touch(T, s) {
-      const press = {}, hold = {}; if (s.mode === 'aim') return T.tap && T.tap.y > 0.3 ? { cast: U(T.tap.x) } : {}
+    touch(T, s, v, R) {
+      const press = {}, hold = {}; if (s.mode === 'aim') { if (!T.tap) return {}; const i = inRow(v, 4, T.tap.x * v.W, T.tap.y * v.H); if (i >= 0) return { press: { bait: Object.keys(BAITS)[i] } }; return T.tap.y > 0.3 ? { cast: U(T.tap.x), castY: zAt(v, T.tap.y * v.H) } : {} }
+      if (s.mode === 'fight') { if (T.tap) { const i = inRow(v, 3, T.tap.x * v.W, T.tap.y * v.H); R.row = i >= 0; if (i >= 0) press.d = i + 1 } if (!T.on) R.row = false; if (R.row) return { press, hold } }
       if (s.mode === 'float') return T.tap ? { press: { a: 1 } } : {}
       if (T.on) hold.a = 1; if (T.flick === 'up') press.up = 1; if (T.flick === 'down') press.b = 1
       return { press, hold }
     },
     teach: [
-      { t: 'แตะน้ำใกล้เงาตัวใหญ่ = เหวี่ยงเบ็ด', k: '← →  Space', g: 'tap', at: (s) => [s.big.x / 100, 0.72], ok: ev('cast') },
+      { t: 'ดูเวลากับฟ้าฝนด้านบน แล้วแตะเลือกเหยื่อที่ตรงกัน', k: 'E', g: 'tap', at: (s) => [0.14 + Object.keys(BAITS).indexOf(s.like) * 0.24, 0.94], ok: ev('bait') },
+      { t: 'แตะตรงเงาตัวใหญ่ = เหวี่ยงเบ็ดไปที่นั่น ลึกเท่านั้น', k: '← → ↑ ↓  Space', g: 'tap', at: (s) => [s.big.x / 100, 0.72], ok: ev('cast') },
       { t: 'ทุ่นกระตุกเบา ๆ รอก่อน จมแรงแล้วค่อยแตะ', k: 'Space', g: 'tap', at: (s) => [s.cast / 100, 0.5], hint: (s) => s.dips.some((d) => d.on && d.real && !d.done), ok: ev('hook') },
       { t: 'กดค้าง = ดึง · ปล่อย = ผ่อนสาย ให้เข็มอยู่ช่วงเขียว', k: 'Space', g: 'hold', at: () => [0.5, 0.8], set: (s) => { s.wait = 99; s.act = null }, done: (s) => s.mode === 'fight' && s.dist < 82 },
       { t: 'ปลาดำน้ำ ปัดขึ้นงัดคัน · ปลากระโดด ปัดลง', k: '↑ · ↓', g: 'up', at: () => [0.5, 0.8], set: (s) => { s.act = { k: 'dive', t: 0, tell: 0.5, d: 6, dir: 1 }; s.lines = 3 }, ok: ev('lift') },
     ],
   },
   sky: {
-    cards: ['e'],
+    cards: ['f', 'e', 'b'],
     // the drake moves as far as the finger does, from wherever it is, so the thumb never covers it; two quick taps = the storm
     touch(T, s, v, R) {
       const press = {}; if (T.tap) { if (s.t - (R.tap ?? -9) < 0.3) press.e = 1; R.tap = s.t; R.p = { x: T.tap.x, y: T.tap.y, sx: s.x, sy: s.y } }
@@ -127,6 +130,8 @@ export const HANDS = {
       { t: 'ลากนิ้วตรงไหนก็ได้ มังกรบินตามนิ้ว และยิงเอง', k: '← ↑ ↓ →', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.x0 = s.x; s.rest = 99 }, done: (s) => Math.abs(s.x - s.x0) > 16 },
       { t: 'บินชนดวงเวทที่อยากได้ เลือกได้หนึ่งดวง', g: 'drag', at: () => [0.5, 0.78], set: (s) => { s.orbs = ['fan', 'rate', 'power'].map((k, i) => ({ k, x: 20 + i * 30, y: 70 })) }, tick: (s) => { for (const o of s.orbs) o.y = Math.min(o.y, 124) }, ok: ev('charm'), again: (s) => !s.orbs.length && s.up.fan + s.up.rate + s.up.power === 0 },
       { t: 'แถบเต็มแล้วแตะเร็วสองที หรือกดปุ่ม = พายุผลึก ล้างกระสุนทั้งจอ', k: 'Space', g: 'card', set: (s) => { s.storm = 100; s.orbs = []; s.rest = 99 }, ok: ev('storm') },
+      { t: 'กดเพ่งค้างไว้ = บินช้า ยิงแคบและแรงขึ้น', k: 'Shift', g: 'card', set: (s) => { s.rest = 99; s.orbs = [] }, done: (s) => s.focus },
+      { t: 'กระสุนล้นจอ แตะระเบิด = ล้างกระสุนทั้งจอ มี 2 ลูก', k: 'B', g: 'card', set: (s) => { s.rest = 99; s.bombs = 2; s.hearts = 5; for (let i = 0; i < 24; i++) s.bul.push({ x: 6 + i * 3.8, y: 24 + (i % 4) * 9, vx: 0, vy: 9, r: 1.7 }) }, ok: ev('bomb') },
     ],
   },
   pinball: {
