@@ -1,7 +1,7 @@
 # Local only: needs the private V42 package unzipped at /tmp/dg42 and /tmp/dgpack.
 """Answer the app's Supabase calls from the local V42 files: owner session, dg_* functions, an in-memory save."""
 import json, base64, time, csv
-ROWS = json.load(open('/tmp/dgpack/rows.json')) + json.load(open('/tmp/dgpack/extra_rows.json')) + json.load(open('/tmp/dgpack/acom_rows.json'))
+ROWS = json.load(open('/tmp/dgpack/rows.json')) + json.load(open('/tmp/dgpack/extra_rows.json')) + json.load(open('/tmp/dgpack/acom_rows.json')) + json.load(open('/tmp/dgpack/world_rows.json'))
 PACK = {n: (h, l, g) for n, h, l, g in ROWS}
 REG = list(csv.DictReader(open('/tmp/dg42/sprite_register/Existing.csv', encoding='utf-8-sig')))
 ASSETS = json.load(open('/tmp/dg42/catalog/assets.json'))

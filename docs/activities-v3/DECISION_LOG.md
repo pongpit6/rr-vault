@@ -356,3 +356,17 @@ Owner, 19:55: groups 3 and 4 of the motion plan, then merge and deploy. Speaking
 - **Guild board** (`GuildRoad.jsx`): the hall and one road a mission. The team walks out to the flag during the first half of the real mission time and comes home with a pack in the second; goods go by wagon with the guard beside it; a finished team waits at the door. The dots on the road are the mission's events. Rules and test ids unchanged.
 - **Fortune**: the eight stars circle the hero, the one ruling these years large on the inner ring (tap = its years); sparks run from each element to the one it feeds, more sparks for more of it.
 - All of it stops with the motion switch. `tests/motion-ui.py` checks this on a phone and a PC.
+
+## 90 · Digital Gate: a world of our own, part 1 (24 Dec 2026)
+
+Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, play and quests are to be ours; its formulas and power values may be used, and the sprites he already has. He wants to explore, let a town grow, farm gear and dress the Tamer. "ลุยยาว ๆ", we look at it together afterwards: **not to be merged before he says so.**
+
+- **Gone:** the 12 chapters and 60 corridors, their jobs, texts, bosses and borrowed backdrops (FieldScene, AreaTask, Town, Battle, scenery). Their progress stays untouched in the save. The book, devices, ACom, charts, power page, requests, chips, bonds and levels stay.
+- **Land** (`lib/dg/maps.js`, `WorldMap.jsx`): eight joined places from corner tiles; hold to walk, tap to go there around things, keys on a PC. Trees thin out when one walks behind them.
+- **Fight where you meet** (`Fight.jsx`): the engine and its layer decide as before (without the layer still identical to the original, checked). The partner acts by itself, an order is its next move; "รอคำสั่ง" stops the clock at each turn. The bell boss is answered with its own rhythm.
+- **Gear** (`lib/dg/world.js`): 12 pieces, 4 sets, 4 rarities, one rolled line, upgrades that never fail, chips sit in worn pieces. Odds are shown and used as shown; a guarantee counts per foe; no daily limit. Crafting, dismantling, meals, shop, training yard, gathering by residents (three rounds of four hours at most). Closed economy, nothing touches the main game.
+- **Town:** earlier partners and wild ones who were helped live in it; five old train carriages become shops; it grows with its people. Wild ones are residents only, so raising a real device keeps its worth.
+- **Without a device of his own** a friend's Digimon helps and learns nothing, so the story can be played at once.
+- **Costumes:** eight suits (six from the main game, two new), six hats that follow the head frame by frame (`heads.js`), six cloth colours by code.
+- **Private:** every name, line and who is who is in the pack `lq/world1.json`, never in this repo.
+- Tests: `check-dg.mjs` (every spot reachable, odds, guarantee, merge), `dg-world-ui.py` plays the whole part and all side stories (local, needs the private packs).

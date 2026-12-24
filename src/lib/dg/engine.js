@@ -57,6 +57,8 @@ export function createGate(rows,cast){
    x.chips=mods.chips||{}
    x.max=R(x.max*(1+.006*(f.hp||0))*(1+(t.hp||0)));x.atk=R(x.atk*(1+.006*(f.atk||0))*(1+(t.atk||0)))
    x.def=R(x.def*(1+.006*(f.def||0))*(1+(t.def||0)));x.spd=R(x.spd*(1+.003*(f.spd||0))*(1+.04*(x.chips.speed||0))*(1+(t.spd||0)))
+   let q=mods.wear||{}
+   x.max=R(x.max*(1+(q.hp||0)));x.atk=R(x.atk*(1+(q.atk||0)));x.def=R(x.def*(1+(q.def||0)));x.spd=R(x.spd*(1+(q.spd||0)))
    x.energy=Math.min(5,x.energy+(x.chips.energy?1:0)+(x.chips.energy>1.2?1:0)+(t.energy||0))
    x.ward=R(x.max*.10*(x.chips.ward||0))
   }

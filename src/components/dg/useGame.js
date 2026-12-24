@@ -2,15 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadPacks, getSave, putGame, pendingGame } from '../../lib/dg/load'
 import { createGate } from '../../lib/dg/engine'
-import { norm, merge, prune, makeWeek, weekOf } from '../../lib/dg/game'
+import { prune, makeWeek, weekOf } from '../../lib/dg/game'
+import { normW as norm, mergeW as merge, castOf } from '../../lib/dg/world'
 
-const PACKS = ['catalog/combat.json', 'game/cast.json', 'game/drops.json', 'game/items.json', 'stage/zones.json', 'stage/world.json', 'stage/bosses.json', 'game/Story_TH.md', 'catalog/labels.th.json']
-
-/** the opening text of the story: paragraphs and "> who — words" lines before the second heading */
-export function opening(md) {
-  const part = md.replace(/\r/g, '').split(/^## /m)[1] || ''
-  return part.split('\n').slice(1).map((l) => l.trim()).filter(Boolean).map((l) => (l.startsWith('>') ? { say: l.replace(/^>\s*/, '') } : { p: l.replace(/\*\*/g, '') })).slice(0, 16)
-}
+const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json']
 
 export function useGame({ mine, models }) {
   const [world, setWorld] = useState(null), [game, setGame] = useState(null), [err, setErr] = useState(''), [sync, setSync] = useState('ok')
@@ -42,12 +37,8 @@ export function useGame({ mine, models }) {
     ;(async () => {
       try {
         const p = await loadPacks(undefined, PACKS), j = (n) => JSON.parse(p[n].replace(/^\ufeff/, ''))
-        const rows = j('catalog/combat.json'), cast = j('game/cast.json')
-        const w = {
-          prof: Object.fromEntries(rows.map((r) => [r.key, r])), cast: Object.fromEntries(cast.map((c) => [c.id, c])), gate: createGate(rows, cast),
-          drops: Object.fromEntries(j('game/drops.json').map((d) => [d.id, d])), items: j('game/items.json'), zones: j('stage/zones.json'),
-          labels: j('catalog/labels.th.json'), areas: j('stage/world.json'), bosses: j('stage/bosses.json'), opening: opening(p['game/Story_TH.md']),
-        }
+        const rows = j('catalog/combat.json'), pack = j('lq/world1.json'), cast = castOf(pack)
+        const w = { prof: Object.fromEntries(rows.map((r) => [r.key, r])), cast: Object.fromEntries(cast.map((c) => [c.id, c])), gate: createGate(rows, cast), items: j('game/items.json'), labels: j('catalog/labels.th.json'), pack }
         const s = await getSave(), pend = await pendingGame()
         if (!live) return
         base.current = s

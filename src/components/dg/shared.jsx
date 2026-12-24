@@ -22,6 +22,9 @@ export function Mon({ sha, img, size = 72, right = false, className = '', still 
   )
 }
 
+/** how big a Digimon stands on the map, in map pixels: the small device sprites (36 px) one and a half times, the 72 px ones as they are */
+export function standSize(b64, k = 1) { let w = 72; try { const s = atob(b64.slice(0, 16)); w = s.charCodeAt(6) + s.charCodeAt(7) * 256 } catch { /* no picture yet */ } return Math.round((w <= 40 ? 54 : 70) * k) }
+
 export const ICON = {
   M01: '🔩', M02: '🌸', M03: '💧', M04: '🪙', M05: '💎', M06: '⚙️', M07: '🫧', M08: '🪨', M09: '🔑', M10: '📡', M11: '🎀', M12: '⭐',
   U1: '🍙', U2: '🌿', U3: '⚾', U4: '🛏️', RX: '🔆', coins: '◆', xp: '✦',
