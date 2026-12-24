@@ -3,14 +3,14 @@
  * foot, so one can walk behind a tree; houses, chests and people cannot be walked through. Names stand in their own layer
  * above everything and show when he is near. Partners follow in his steps, spaced by distance. Hold a finger (or the mouse) to walk towards it, tap a place to go there around
  * things, tap a person or thing to go and use it; arrows or WASD and E on a keyboard. Positions live in refs; React only
- * draws what changes. What the things do is the parent's business (GameTab): onUse(ent), onTouch(ent), onLeave(exit).
+ * draws what changes. On ice he slides until something stops him (lib/dg/maps.js slide); a button takes him back to the shore. What the things do is the parent's business (GameTab): onUse(ent), onTouch(ent), onLeave(exit).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Mon, standSize } from './shared'
 import { artTop } from './art'
 import Life from './Life'
 import Hero from './Hero'
-import { CELL, PROP, build, tile, walkable, exitAt, exitSpot, findPath, tidal } from '../../lib/dg/maps'
+import { CELL, PROP, build, tile, walkable, exitAt, exitSpot, findPath, tidal, icy, slide, cellAt, midOf, iceReach } from '../../lib/dg/maps'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { motionOn } from '../../lib/juice'
@@ -20,18 +20,32 @@ const pic = (n) => (img0[n] ??= new Promise((ok) => { const i = new Image(); i.o
 
 async function paint(cv, m, grown) {
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false
-  const [base, water, stone] = await Promise.all([pic(`dw_t_${m.set}`), (m.water || m.seas) && pic(m.seas ? 'dw_t_sea' : 'dw_t_water'), (m.plaza) && pic('dw_t_plaza')]); if (!base) return
+  const [base, water, stone, ice] = await Promise.all([pic(`dw_t_${m.set}`), (m.water || m.seas) && pic(m.seas ? 'dw_t_sea' : 'dw_t_water'), (m.plaza) && pic('dw_t_plaza'), m.ice && pic('dw_ice')]); if (!base) return
   const put = (t, i, x, y) => g.drawImage(t, (i % 4) * 32, (i >> 2) * 32, 32, 32, x * 32, y * 32, 32, 32)
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { put(base, tile(m.low, x, y), x, y); const s = tile(m.stone, x, y), w = tile(m.wet, x, y); if (stone && s < 15) put(stone, s, x, y); if (water && w < 15) put(water, w, x, y) }
   // small marks so that large lawns do not look like wallpaper
   let r = m.seed * 131; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 }
-  const col = m.set === 'cave' ? ['#4b5a78', '#333f58'] : m.set === 'deep' ? ['#167a68', '#0b3f3b'] : m.set === 'sand' ? ['#eccb7d', '#fff3c4'] : ['#5fbf56', '#2f7d3a']
+  const col = m.set === 'cave' ? ['#4b5a78', '#333f58'] : m.set === 'deep' ? ['#167a68', '#0b3f3b'] : m.set === 'sand' ? ['#eccb7d', '#fff3c4'] : m.set === 'snow' ? ['#c9dcf0', '#ffffff'] : ['#5fbf56', '#2f7d3a']
   for (let i = 0; i < m.w * m.h * 0.9; i++) { const x = rnd() * m.px, y = rnd() * m.py; if ((m.g[y >> 5]?.[x >> 5] === '.') === (m.set === 'cave')) continue; g.fillStyle = col[i % 2]; if (m.set === 'cave') g.fillRect(x | 0, y | 0, 3, 1); else { g.fillRect(x | 0, y | 0, 1, 3); g.fillRect((x | 0) + 2, (y | 0) + 1, 1, 2) } }
+  if (ice) frost(g, m, ice, rnd)
   if (m.id === 'town' && grown < 2) { g.fillStyle = '#3f7d46'; for (let i = 0; i < 90; i++) { const x = 360 + rnd() * 400, y = 200 + rnd() * 330; g.fillRect(x | 0, y | 0, 2, 5); g.fillRect((x | 0) + 3, (y | 0) + 2, 1, 3) } }
 }
 
+/** frozen water, cell by cell, so that what looks slippery is slippery: bank in shadow above, white lip around, long glints */
+function frost(g, m, ice, rnd) {
+  const is = (x, y) => m.g[y]?.[x] === 'i', cave = m.set === 'cave', lip = cave ? '#dff3ff' : '#ffffff', shade = cave ? '#2f5f86' : '#4f9fc9'
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { if (!is(x, y)) continue; const f = Math.floor(rnd() * 4); g.save(); g.translate(x * 32 + 16, y * 32 + 16); g.scale(f & 1 ? -1 : 1, f & 2 ? -1 : 1); g.drawImage(ice, -16, -16, 32, 32); g.restore() }
+  g.globalAlpha = 0.5; g.fillStyle = '#ffffff'
+  for (let i = 0; i < m.w * m.h / 9; i++) { const x = Math.floor(rnd() * m.w), y = Math.floor(rnd() * m.h), n = 5 + Math.floor(rnd() * 9); if (!is(x, y) || !is(x + 1, y) || !is(x, y - 1) || !is(x + 1, y - 1)) continue; for (let k = 0; k < n; k++) { g.fillRect(x * 32 + 6 + k * 2, y * 32 + 24 - k * 2, 3, 2); if (n > 8) g.fillRect(x * 32 + 14 + k * 2, y * 32 + 26 - k * 2, 2, 2) } }
+  g.globalAlpha = 1
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    if (!is(x, y)) continue; const X = x * 32, Y = y * 32, up = !is(x, y - 1), dn = !is(x, y + 1), lf = !is(x - 1, y), rt = !is(x + 1, y)
+    for (let k = 0; k < 32; k += 4) { const b = 2 + Math.floor(rnd() * 3); if (up) { g.fillStyle = shade; g.globalAlpha = 0.75; g.fillRect(X + k, Y, 4, b + 5); g.globalAlpha = 1; g.fillStyle = lip; g.fillRect(X + k, Y, 4, b) } if (dn) { g.fillStyle = lip; g.fillRect(X + k, Y + 32 - b, 4, b) } if (lf) { g.fillStyle = shade; g.globalAlpha = 0.4; g.fillRect(X, Y + k, b + 2, 4); g.globalAlpha = 1; g.fillStyle = lip; g.fillRect(X, Y + k, b, 4) } if (rt) { g.fillStyle = lip; g.fillRect(X + 32 - b, Y + k, b, 4) } }
+  }
+}
+
 /** things that move in the wind, and soft ones that rustle when somebody walks through */
-const SWAY = { oak: 1, pine: 1, palm: 1, deeptree: 1, bush: 2, duneg: 3, kelp: 3, reeds: 3, flowers: 3 }, SOFT = new Set(['flowers', 'duneg', 'kelp', 'bush', 'reeds'])
+const SWAY = { oak: 1, pine: 1, palm: 1, deeptree: 1, snowpine: 1, bush: 2, duneg: 3, kelp: 3, reeds: 3, flowers: 3 }, SOFT = new Set(['flowers', 'duneg', 'kelp', 'bush', 'reeds'])
 /** the ground something stands on, as a closed place for feet (cells): props by their foot, chests and people small */
 const solidOf = (e) => {
   let f = null
@@ -41,16 +55,16 @@ const solidOf = (e) => {
 }
 /** order from back to front, two steps a pixel: a house counts from the middle of its base */
 const depth = (y, prop, k = 1) => Math.round((y - (prop ? PROP[prop][3] * k * 0.55 : 0)) * 2)
-const groundOf = (m, x, y) => { const c = m.g[Math.floor(y / 32)]?.[Math.floor(x / 32)]; return c === '=' ? 'wood' : c === '#' || m.set === 'cave' ? 'stone' : m.set === 'sand' ? 'sand' : c === ',' ? 'dirt' : 'grass' }
-const DUST = { grass: '#86c06c', dirt: '#c9a27a', sand: '#f3dfa8', stone: '#a8b0bd', wood: '#b98a55' }
+const groundOf = (m, x, y) => { const c = m.g[Math.floor(y / 32)]?.[Math.floor(x / 32)]; return c === '=' ? 'wood' : c === 'i' ? 'ice' : m.set === 'snow' && c !== '#' ? 'snow' : c === '#' || m.set === 'cave' ? 'stone' : m.set === 'sand' ? 'sand' : c === ',' ? 'dirt' : 'grass' }
+const DUST = { grass: '#86c06c', dirt: '#c9a27a', sand: '#f3dfa8', stone: '#a8b0bd', wood: '#b98a55', snow: '#ffffff', ice: '#d8f3ff' }
 
-export default function WorldMap({ id, start, ents, team, book, img, look, stage, paused, fightAt, grown = 0, night, tick, gates, tide = 1, onUse, onTouch, onLeave, onStuck, api, target, children }) {
+export default function WorldMap({ id, start, ents, team, book, img, look, stage, paused, fightAt, grown = 0, night, tick, gates, tide = 1, storm = false, onUse, onPass, onTouch, onLeave, onStuck, api, target, children }) {
   const m = useMemo(() => build(id, tide), [id, tide]), ghost = useRef(null), was = useRef(null), root = useRef(null), world = useRef(null), cv = useRef(null), trace = useRef(null), heroEl = useRef(null), pets = useRef([]), els = useRef({}), tags = useRef({}), big = useRef({}), soft = useRef({}), darkEl = useRef(null), arrow = useRef(null), life = useRef(null)
-  const [size, setSize] = useState({ w: 390, h: 640 }), [walk, setWalk] = useState(''), [dir, setDir] = useState('right'), [near, setNear] = useState(null)
+  const [size, setSize] = useState({ w: 390, h: 640 }), [walk, setWalk] = useState(''), [dir, setDir] = useState('right'), [near0, setNear] = useState(null), near = near0 && ents.find((e) => e.key === near0.key && e.act), [adrift, setAdrift] = useState(false)
   const z = size.w < 700 ? 1.4 : size.h < 620 ? 1.6 : 2
   const s = useRef(null); if (!s.current || s.current.id !== id || s.current.key !== start.key) s.current = { id, key: start.key, x: start.x, y: start.y, trail: Array.from({ length: 60 }, (_, i) => [start.x - Math.min(i * 4, 90), start.y]), run: 0, keys: {}, path: null, go: null, hold: null, wild: {}, safe: 1.4, cx: null, step: 0, v: 0, k: 1, punch: null, foot: 1 }
   const solid = useMemo(() => [...(gates || []), ...ents.map(solidOf).filter(Boolean)], [gates, ents])
-  const L = useRef({}); L.current = { ents, paused, near, gates, solid, onUse, onTouch, onLeave, onStuck, fightAt, target }
+  const L = useRef({}); L.current = { ents, paused, near, gates, solid, onUse, onPass, onTouch, onLeave, onStuck, fightAt, target }
   useEffect(() => { const el = root.current, f = () => el.clientWidth && setSize({ w: el.clientWidth, h: el.clientHeight }); f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [])
   useEffect(() => {
     // the tide turns: the old shore fades over the new one, and nobody is left standing in the water
@@ -63,9 +77,19 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     paint(cv.current, m, grown)
   }, [m, grown])
   /** punch: the camera leans in for a moment (big hits, finds) */
-  api.current = { z, size, hero: () => heroEl.current, el: (k) => els.current[k], at: () => ({ x: s.current.x, y: s.current.y }), rest: (t = 1.6) => { s.current.safe = t; s.current.path = null; s.current.hold = null }, goTo: (e) => walkTo(e), punch: (k = 1.12, ms = 320) => { s.current.punch = { k, t: performance.now(), ms } }, reach: (free) => [...L.current.ents.filter((e) => (e.act || e.type === 'person') && e.type !== 'deco'), ...m.exits.map((e) => { const [x, y] = exitSpot(m, e); return { key: `exit_${e.to}`, x, y } })].filter((e) => { const p = findPath(m, [s.current.x, s.current.y], [e.x, e.y + (e.type === 'person' ? 3 : e.reachY ?? 14)], free ? L.current.gates : L.current.solid, 9000); if (!p) return true; const [x, y] = p.at(-1) || [s.current.x, s.current.y]; return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) > 50 + (e.wide || 0) }).map((e) => e.key) }
+  api.current = { z, size, hero: () => heroEl.current, el: (k) => els.current[k], at: () => ({ x: s.current.x, y: s.current.y }), rest: (t = 1.6) => { s.current.safe = t; s.current.path = null; s.current.hold = null }, goTo: (e) => walkTo(e), punch: (k = 1.12, ms = 320) => { s.current.punch = { k, t: performance.now(), ms } }, solids: () => L.current.solid, slideTo: (dx, dy) => { s.current.push = [dx, dy] }, home: () => goBack(), hop: (x, y) => { const a = s.current; a.x = x; a.y = y; a.sl = null; a.path = null; a.cx = null }, reach: (free) => [...L.current.ents.filter((e) => (e.act || e.type === 'person') && e.type !== 'deco'), ...m.exits.map((e) => { const [x, y] = exitSpot(m, e); return { key: `exit_${e.to}`, x, y } })].filter((e) => { if (m.ice) { const S = iceReach(m, s.current.x, s.current.y, free ? L.current.gates : L.current.solid); return ![...S.keys()].some((j) => { const [x, y] = midOf(j % m.w, Math.floor(j / m.w)); return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) < 48 + (e.wide || 0) }) } const p = findPath(m, [s.current.x, s.current.y], [e.x, e.y + (e.type === 'person' ? 3 : e.reachY ?? 14)], free ? L.current.gates : L.current.solid, 9000); if (!p) return true; const [x, y] = p.at(-1) || [s.current.x, s.current.y]; return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) > 50 + (e.wide || 0) }).map((e) => e.key) }
 
-  const walkTo = (e) => { const a = s.current, by = e.type === 'person' || e.type === 'folk' || e.type === 'rematch' ? (a.x < e.x ? -34 : 34) : 0, p = findPath(m, [a.x, a.y], [e.x + by, e.y + (by ? 3 : e.reachY ?? 14)], L.current.solid); if (!p && tidal(id)) L.current.onStuck?.(); a.go = e.key ? e : null; a.path = p?.length ? p : null; if (!p?.length && e.key && Math.hypot(e.x - a.x, e.y - a.y) < 70) { a.go = null; L.current.onUse(e) } }
+  /** back to the last snow he stood on */
+  const goBack = () => { const a = s.current; if (!a.shore || a.sl) return; a.path = null; a.go = null; a.hold = null; a.sl = { x: a.shore[0], y: a.shore[1], v: 420, back: true }; sfx('whoosh') }
+  const walkTo = (e) => {
+    const a = s.current
+    if (m.ice && icy(m, a.x, a.y)) { a.go = null; a.push = [e.x - a.x, e.y - a.y]; return }
+    if (m.ice && !e.key && icy(m, e.x, e.y)) { // a tap on the ice: to the shore next to it, then on
+      const p = findPath(m, [a.x, a.y], [e.x, e.y], L.current.solid), q = p?.at(-1) || [a.x, a.y]; if (Math.hypot(q[0] - e.x, q[1] - e.y) < 130 || Math.hypot(a.x - e.x, a.y - e.y) < 130) { a.go = null; a.path = p?.length ? p : null; a.push = [e.x - q[0], e.y - q[1]]; return }
+    }
+    a.push = null; walkOn(e)
+  }
+  const walkOn = (e) => { const a = s.current, by = e.type === 'person' || e.type === 'folk' || e.type === 'rematch' ? (a.x < e.x ? -34 : 34) : 0, p = findPath(m, [a.x, a.y], [e.x + by, e.y + (by ? 3 : e.reachY ?? 14)], L.current.solid); if (!p && (tidal(id) || m.ice)) L.current.onStuck?.(); a.go = e.key ? e : null; a.path = p?.length ? p : null; if (!p?.length && e.key && Math.hypot(e.x - a.x, e.y - a.y) < 70) { a.go = null; L.current.onUse(e) } }
   const spot = (ev) => { const r = root.current.getBoundingClientRect(), a = s.current, q = z * a.k; return [(ev.clientX - r.left - a.ox) / q, (ev.clientY - r.top - a.oy) / q] }
   const down = (ev) => { if (paused || ev.button > 0) return; s.current.hold = { c: { clientX: ev.clientX, clientY: ev.clientY }, t: performance.now(), id: ev.pointerId }; s.current.go = null; root.current.setPointerCapture?.(ev.pointerId) }
   const move = (ev) => { const h = s.current.hold; if (h && h.id === ev.pointerId) h.c = { clientX: ev.clientX, clientY: ev.clientY } }
@@ -87,20 +111,43 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     const loop = (t) => {
       const dt = Math.min(0.05, (t - last) / 1000), a = s.current, C = L.current, full = motionOn().full; last = t
       const scr = (x, y) => { const r = root.current.getBoundingClientRect(), q = z * a.k; return { x: r.left + a.ox + x * q, y: r.top + a.oy + y * q } }
+      if (!C.paused && !C.fightAt && a.sl) {
+        // on the ice: nothing to steer until he stops
+        const q = a.sl, vx = q.x - a.x, vy = q.y - a.y, d = Math.hypot(vx, vy); q.v = Math.min(q.back ? 520 : 330, (q.v || 150) + 620 * dt); const st = Math.min(d, q.v * dt); a.v = q.v
+        if (d > 0.5) { a.x += (vx / d) * st; a.y += (vy / d) * st; a.run += st; while (a.run >= 4) { a.run -= 4; a.trail.unshift([a.x, a.y]); a.trail.length = 60 } a.step += st; if (a.step > 22) { a.step = 0; if (full) fx.debris(scr(a.x, a.y - 2), { n: 2, colors: ['#ffffff', '#bfeaff'], speed: 90, size: 3, floor: 10 * z }); if (!q.back) { tracks.fillStyle = 'rgba(255,255,255,.75)'; tracks.fillRect(Math.round(a.x - 3), Math.round(a.y - 3), 2, 2); tracks.fillRect(Math.round(a.x + 3), Math.round(a.y - 1), 2, 2) } } }
+        for (const e of C.ents) if (e.pass && Math.hypot(e.x - a.x, e.y - a.y) < 26) C.onPass?.(e)
+        if (d - st < 0.5) { a.x = q.x; a.y = q.y; a.sl = null; a.v = 0; a.lock = q.dir ? q.dir.join() : null; a.slEnd = t; if (q.hit) { sfx('bump'); if (full) fx.debris(scr(a.x + q.dir[0] * 14, a.y - 10 + q.dir[1] * 12), { n: 7, colors: ['#ffffff', '#a5e3ff'], speed: 160, size: 4, floor: 16 * z }); } else if (!icy(m, a.x, a.y)) { sfx('step_snow'); if (full) fx.smoke(scr(a.x, a.y), { n: 6, r: 6, life: 460, spread: 40, alpha: 0.7, rise: 10, color: '#ffffff' }) } }
+        const on = icy(m, a.x, a.y) && !a.sl; if (on !== a.adrift) { a.adrift = on; setAdrift(on) }
+        const nd = q.dir?.[0] ? (q.dir[0] < 0 ? 'left' : 'right') : wasDir; if (nd !== wasDir) { wasDir = nd; setDir(nd) } if (wasWalk !== (a.sl ? 'slide' : '')) { wasWalk = a.sl ? 'slide' : ''; setWalk(wasWalk) }
+        a.safe = Math.max(a.safe, 0.5)
+      }
       if (!C.paused && !C.fightAt) {
         let dx = (a.keys.r ? 1 : 0) - (a.keys.l ? 1 : 0), dy = (a.keys.d ? 1 : 0) - (a.keys.u ? 1 : 0), since = 0
         if (dx || dy) since = t - Math.min(...['l', 'r', 'u', 'd'].map((k) => a.keys[k] || t))
         if (!dx && !dy && a.hold && t - a.hold.t > 160) { const p = spot(a.hold.c), vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) > 10) { dx = vx; dy = vy; a.path = null; since = Math.hypot(vx, vy) * z > 130 ? t - a.hold.t : 0 } } // the finger stays, the land moves under it
+        if (a.lock && !(m.ice && icy(m, a.x, a.y))) { if (!dx && !dy) a.lock = null; else { const h = Math.abs(dx) >= Math.abs(dy); if ((h ? [Math.sign(dx), 0] : [0, Math.sign(dy)]).join() === a.lock) dx = dy = 0; else a.lock = null } } // ashore: he stands until the key is let go
         if (!dx && !dy && a.path) { const p = a.path[0], vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) < 6) { a.path.shift(); if (!a.path.length) { a.path = null; const g = a.go; a.go = null; if (g) { const e = C.ents.find((q) => q.key === g.key); if (e) C.onUse(e) } } } else { dx = vx; dy = vy; since = a.path.length > 9 ? 9999 : 0 } }
+        if (!dx && !dy && !a.path && a.push) { [dx, dy] = a.push; a.pushT = (a.pushT || 0) + dt; if (a.pushT > 1.3) { a.push = null; a.pushT = 0 } }
+        const cold = m.ice && !a.sl && icy(m, a.x, a.y)
+        if (a.sl) { dx = dy = 0 } else if (cold) {
+          const h = Math.abs(dx) >= Math.abs(dy), dir = dx || dy ? (h ? [Math.sign(dx), 0] : [0, Math.sign(dy)]) : null
+          if (!dir) a.lock = null
+          else if (a.lock !== dir.join() && !(a.hold && !a.push && a.slEnd && a.hold.t < a.slEnd)) { // after a stop: a new key or a new touch
+            const [cx, cy] = cellAt(a.x, a.y), r = slide(m, cx, cy, dir[0], dir[1], C.solid); a.push = null; a.pushT = 0; a.path = null
+            if (r.n) { const [x, y] = midOf(r.x, r.y); a.sl = { x, y, dir, hit: r.hit, v: 150 }; sfx('slide') } else { a.lock = dir.join(); sfx('bump') }
+          }
+          dx = dy = 0
+        }
         const d = Math.hypot(dx, dy), on = d > 0, run = on && (a.keys.run || since > 650); a.v += ((on ? (run ? RUN : WALK) : 0) - a.v) * Math.min(1, dt * (on ? 9 : 16))
         if (on) {
           const v = a.v * dt, mx = (dx / d) * v, my = (dy / d) * v * 0.88, wall = walkable(m, a.x, a.y, C.solid) ? C.solid : C.gates, ok = (x, y) => walkable(m, x, y, wall); let moved = false
           if (ok(a.x + mx, a.y + my)) { a.x += mx; a.y += my; moved = true } else if (ok(a.x + mx, a.y) && Math.abs(mx) > 0.2) { a.x += mx; moved = true } else if (ok(a.x, a.y + my) && Math.abs(my) > 0.2) { a.y += my; moved = true }
           if (moved) {
-            a.stuck = 0; a.run += v; while (a.run >= 4) { a.run -= 4; a.trail.unshift([a.x, a.y]); a.trail.length = 60 }
+            a.stuck = 0; if (m.ice) { if (icy(m, a.x, a.y)) { const h = Math.abs(dx) >= Math.abs(dy), dir = h ? [Math.sign(dx), 0] : [0, Math.sign(dy)], [cx, cy] = cellAt(a.x, a.y), r = slide(m, cx, cy, dir[0], dir[1], C.solid), [x, y] = midOf(r.x, r.y); a.sl = { x, y, dir, hit: r.hit, v: 170 }; a.path = null; a.push = null; a.pushT = 0; sfx('slide') } else a.shore = midOf(...cellAt(a.x, a.y)) }
+            a.run += v; while (a.run >= 4) { a.run -= 4; a.trail.unshift([a.x, a.y]); a.trail.length = 60 }
             a.step += v; if (a.step > (run ? 40 : 30)) {
               a.step = 0; a.foot *= -1; const gr = groundOf(m, a.x, a.y); sfx(`step_${gr}`)
-              if (gr === 'sand' || gr === 'dirt') { tracks.fillStyle = gr === 'sand' ? 'rgba(150,104,48,.42)' : 'rgba(78,44,22,.34)'; const h = Math.abs(dx) > Math.abs(dy); tracks.fillRect(Math.round(a.x + (h ? 0 : a.foot * 4) - 2), Math.round(a.y - 3 + (h ? a.foot * 2.5 : 0)), h ? 5 : 3, h ? 3 : 5) }
+              if (gr === 'sand' || gr === 'dirt' || gr === 'snow') { tracks.fillStyle = gr === 'snow' ? 'rgba(92,128,170,.5)' : gr === 'sand' ? 'rgba(150,104,48,.42)' : 'rgba(78,44,22,.34)'; const h = Math.abs(dx) > Math.abs(dy); tracks.fillRect(Math.round(a.x + (h ? 0 : a.foot * 4) - 2), Math.round(a.y - 3 + (h ? a.foot * 2.5 : 0)), h ? 5 : 3, h ? 3 : 5) }
               if (full) fx.smoke(scr(a.x - Math.sign(dx) * 5, a.y - 1), { n: run ? 3 : 1, r: run ? 5 : 3.5, life: 420, spread: run ? 26 : 10, alpha: run ? 0.5 : 0.32, rise: 14, color: DUST[gr] })
             }
           } else if (a.path && (a.stuck = (a.stuck || 0) + dt) > 0.5) { a.path = null; a.stuck = 0 }
@@ -108,7 +155,8 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
           const e = exitAt(m, a.x, a.y); if (e && !out) { out = true; C.onLeave(e) }
           for (const k in soft.current) { const q = soft.current[k]; if (!q?.el) continue; const hit = Math.abs(q.o.x - a.x) < 24 && a.y > q.o.y - 22 && a.y < q.o.y + 10; if (hit && !q.on) { q.on = true; q.el.classList.remove('rus'); void q.el.offsetWidth; q.el.classList.add('rus'); sfx('rustle'); if (full) fx.debris(scr(q.o.x, q.o.y - 14), { n: 4, colors: m.set === 'sand' ? ['#d8b45c', '#a98238'] : ['#7fd06b', '#3f9a47', '#f6b7d2'], speed: 90, size: 3, floor: 24 * z }) } else if (!hit) q.on = false }
         }
-        const w = on ? (run ? 'run' : 'walk') : ''; if (w !== wasWalk) { wasWalk = w; setWalk(w) }
+        for (const e of C.ents) if (e.pass && Math.hypot(e.x - a.x, e.y - a.y) < 30) C.onPass?.(e)
+        const w = a.sl ? 'slide' : on ? (run ? 'run' : 'walk') : ''; if (w !== wasWalk) { wasWalk = w; setWalk(w) }
         a.safe = Math.max(0, a.safe - dt)
         // the wild ones wander about their place; those who saw him come closer; townsfolk keep a little distance to each other
         const bodies = C.ents.filter((e) => e.type === 'person' || e.type === 'folk')
@@ -120,7 +168,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
           if (seen && q.t <= 0) { q.vx = (a.x - q.x) / far * 84; q.vy = (a.y - q.y) / far * 72 }
           else if (q.t <= 0) { const home = Math.hypot(e.x - q.x, e.y - q.y) > e.r * CELL, an = home ? Math.atan2(e.y - q.y, e.x - q.x) : Math.random() * 6.3, rest = Math.random() < 0.5; q.vx = rest ? 0 : Math.cos(an) * 28; q.vy = rest ? 0 : Math.sin(an) * 22; q.t = 0.8 + Math.random() * 1.8 }
           let px = 0, py = 0; if (e.type === 'folk') for (const o of [...bodies, { x: a.x, y: a.y, key: '' }]) { if (o.key === e.key) continue; const p = a.wild[o.key] || o, ux = q.x - p.x, uy = (q.y - p.y) * 1.5, g = Math.hypot(ux, uy); if (g < 62) { const f = (62 - g) * 1.6; px += (g < 1 ? Math.cos(e.x) : ux / g) * f; py += (g < 1 ? Math.sin(e.x) : uy / g) * f } }
-          const nx = q.x + (q.vx + px) * dt, ny = q.y + (q.vy + py) * dt, block = e.type === 'wild' ? C.solid : walkable(m, q.x, q.y, C.solid) ? C.solid : []; if (!e.boss && walkable(m, nx, ny, block)) { q.x = nx; q.y = ny } else if (!seen) q.t = 0
+          const nx = q.x + (q.vx + px) * dt, ny = q.y + (q.vy + py) * dt, block = e.type === 'wild' ? C.solid : walkable(m, q.x, q.y, C.solid) ? C.solid : []; if (!e.boss && walkable(m, nx, ny, block) && !(m.ice && icy(m, nx, ny))) { q.x = nx; q.y = ny } else if (!seen) q.t = 0
           if (e.type === 'folk' && !q.vx && far < 60) q.d = a.x > q.x ? -1 : 1; else if (Math.abs(q.vx) > 4) q.d = q.vx > 0 ? -1 : 1
           q.go = q.vx || q.vy ? 1 : 0
           if (e.type === 'wild' && a.safe <= 0 && far < 32) { a.safe = 9; a.path = null; a.hold = null; C.onTouch({ ...e, x: q.x, y: q.y }) }
@@ -146,6 +194,8 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       if (darkEl.current) { darkEl.current.style.setProperty('--x', `${(gx * K + a.ox).toFixed(0)}px`); darkEl.current.style.setProperty('--y', `${((gy - 10) * K + a.oy).toFixed(0)}px`) }
       // a tree in front of him turns thin
       for (const k in big.current) { const b = big.current[k]; if (!b?.el) continue; const o = b.o, hid = !f && a.y < o.y - PROP[o.k][3] && a.y > o.y - PROP[o.k][1] - 6 && Math.abs(a.x - o.x) < PROP[o.k][0] / 2 + 6; if (hid !== b.hid) { b.hid = hid; b.el.style.opacity = hid ? 0.42 : 1 } }
+      // breath in the cold
+      if (m.set === 'snow' && full && t - (a.breath || 0) > 2600 && !f) { a.breath = t; fx.smoke(scr(a.x + (wasDir === 'left' ? -13 : 13), a.y - 34), { n: 3, r: 4, life: 900, spread: 10, alpha: 0.55, rise: 12, color: '#ffffff' }) }
       // footprints fade
       if (t - wash > 700) { wash = t; tracks.save(); tracks.globalCompositeOperation = 'destination-out'; tracks.fillStyle = 'rgba(0,0,0,.1)'; tracks.fillRect(Math.max(0, a.x - 500), Math.max(0, a.y - 400), 1000, 800); tracks.restore() }
       life.current?.(t, dt, { ox: a.ox, oy: a.oy, K, hx: a.x, hy: a.y, fight: !!f })
@@ -156,7 +206,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf)
   }, [m, z, size.w, size.h, start.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const thing = (o, i) => { const [w, h, foot] = PROP[o.k], hit = h > 80 ? big : SOFT.has(o.k) ? soft : null; return <span key={i} ref={hit ? (e) => { hit.current[i] = e ? { el: e, o } : null } : undefined} className={`dw-th ${SWAY[o.k] ? `sway s${SWAY[o.k]}` : ''}`} style={{ left: (o.x - w / 2) * z, top: (o.y - h + 4) * z, width: w * z, height: h * z, zIndex: depth(o.y, o.k) + (o.k === 'flowers' || o.k === 'buoy' ? -800 : 0), '--d': `${-((o.x * 7 + o.y * 13) % 50) / 10}s` }}>{foot > 0 && <i className="sh" style={{ '--w': `${Math.max(40, (foot * 2.5 * 100) / w)}%` }} />}<img src={`./sprites/dw_${o.k}.png`} alt="" draggable="false" /></span> }
+  const thing = (o, i) => { const [w, h, foot0] = PROP[o.k], foot = o.k === 'icerock' ? 15 : foot0, hit = h > 80 ? big : SOFT.has(o.k) ? soft : null; return <span key={i} ref={hit ? (e) => { hit.current[i] = e ? { el: e, o } : null } : undefined} className={`dw-th ${SWAY[o.k] ? `sway s${SWAY[o.k]}` : ''}`} style={{ left: (o.x - w / 2) * z, top: (o.y - h + 4) * z, width: w * z, height: h * z, zIndex: depth(o.y, o.k) + (o.k === 'flowers' || o.k === 'buoy' ? -800 : 0), '--d': `${-((o.x * 7 + o.y * 13) % 50) / 10}s` }}>{foot > 0 && <i className="sh" style={{ '--w': `${Math.max(40, (foot * 2.5 * 100) / w)}%` }} />}<img src={`./sprites/dw_${o.k}.png`} alt="" draggable="false" /></span> }
   const sprite = (e) => {
     if (e.sha !== undefined) return <span className="flip"><Mon sha={e.sha} img={img} size={(e.size || 56) * z} right={e.right} /></span>
     if (e.prop) { const [w, h, foot] = PROP[e.prop]; return <>{foot > 0 && !e.low && <i className="sh" style={{ '--w': `${Math.max(40, (foot * 2.5 * 100) / w)}%` }} />}<img src={`./sprites/dw_${e.prop}.png`} alt="" draggable="false" className={e.off ? 'off' : ''} style={{ width: w * z * (e.k || 1), height: h * z * (e.k || 1), rotate: e.turn ? '90deg' : undefined }} /></> }
@@ -175,14 +225,15 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       {ents.map((e) => <button key={e.key} type="button" ref={(el) => { els.current[e.key] = el }} className={`dw-ent ${e.type} ${e.off ? 'spent' : ''}`} style={e.type === 'wild' || e.type === 'folk' ? { display: fightAt?.key === e.key ? 'none' : undefined } : { visibility: fightAt?.key === e.key ? 'hidden' : undefined, transform: `translate3d(${e.x * z}px, ${e.y * z}px, 0)`, zIndex: depth(e.y, e.prop, e.k) + (e.low ? -600 : 0) }} onPointerDown={(v) => v.stopPropagation()} onClick={() => { if (!paused) { const q = s.current.wild[e.key]; walkTo(q ? { ...e, x: q.x, y: q.y } : e) } }} data-testid={`dw-e-${e.key}`} aria-label={e.th}>
         <span className="sp">{sprite(e)}</span></button>)}
       {!fightAt && team.map((u, i) => <span key={u.life.id} className="dw-pet" ref={(el) => { pets.current[i] = el }}><span><Mon sha={book.art(u.key)} img={img} size={standSize(img[book.art(u.key)] || '', i ? 0.9 : 1) * z} right /></span></span>)}
-      <span className="dw-me" ref={heroEl} data-testid="dw-hero" data-dir={dir} style={fightAt ? { visibility: 'hidden' } : undefined}><Hero look={look} stage={stage} size={64 * z} act={walk ? 'walk' : 'idle'} fast={walk === 'run'} face={dir} /></span>
+      <span className="dw-me" ref={heroEl} data-testid="dw-hero" data-dir={dir} style={fightAt ? { visibility: 'hidden' } : undefined}><Hero look={look} stage={stage} size={64 * z} act={walk && walk !== 'slide' ? 'walk' : 'idle'} fast={walk === 'run'} className={walk === 'slide' ? 'sliding' : ''} face={dir} /></span>
       {!fightAt && <div className="dw-names" aria-hidden="true">{ents.filter((e) => e.name || e.mark).map((e) => <span key={e.key} ref={(el) => { tags.current[e.key] = el }} className="dw-nm">{e.mark && <em className={e.mark}>{e.mark === 'ask' ? '!' : e.mark === 'done' ? '✓' : '…'}</em>}{e.name && <b>{e.name}</b>}</span>)}</div>}
       {fightAt && <i className="dw-dim" />}{children}
     </div>
-    <Life m={m} size={size} night={night} api={life} />
+    <Life m={m} size={size} night={night} api={life} storm={storm} />
     {(m.dark || m.dim || night) && <div ref={darkEl} className={`dw-dark ${m.dark ? 'cave' : m.dim ? 'dim' : 'night'}`} aria-hidden="true" />}
     <div className="dw-arrow" ref={arrow} aria-hidden="true"><span>➤</span></div>
     {near && !paused && !fightAt && <button type="button" className="dw-use" onPointerDown={(e) => e.stopPropagation()} onClick={() => onUse(near)} data-testid="dw-use">{near.act}<kbd>E</kbd></button>}
+    {adrift && !paused && !fightAt && <button type="button" className="dw-shore" onPointerDown={(e) => e.stopPropagation()} onClick={goBack} data-testid="dw-shore">↩ กลับฝั่ง</button>}
     <span hidden data-tick={tick} />
   </div>
 }

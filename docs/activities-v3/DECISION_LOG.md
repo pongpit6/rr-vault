@@ -400,3 +400,12 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 - **Feel.** Dust, footprints, steps by ground, running, wind in the trees, moving light on water, leaves, butterflies, gulls and fireflies; an iris between maps; nine pixel attack effects, a cut-in for the strongest move, a short stop on every hit, camera and combo. Only pictures and sound: the engine and its numbers are unchanged. A small fight closes by itself two seconds after it is won.
 - **His place.** Kept every second on the device and at every change of map in the save; the newer one counts.
 - Test: `tests/dg-feel-ui.py` (local) checks his place, that things in the way never close a way, and the walls.
+
+## 96 · Region 3: the station under the snow (24 Dec 2026)
+- Owner: "do the next region, then merge and deploy in one go". Way in: the town's west exit, once part 2 is closed. Five places, steps 22 to 32, a boss, three side stories, two houses (hot spring, lost and found), gear sets snow and ember, one suit, three hats, one meal.
+- **Its own play: ice.** Whoever steps on it slides until a block, the shore or something standing there stops him. Every lake was searched by a program: everything can be reached and there is no place without a way back (check-dg). A button takes him back to the shore at any time; after half a minute at the same place in the story the arrow shows the next slide.
+- Fires bring the storm down; a race against the clock instead of one more thing to fetch.
+- Hot spring: once a day 80 EXP for everybody in the town. Lost and found: three plain things for one, things from bosses count double. Nothing leaves the Gate: no FIAT, no GOLD.
+- While a fire is lit and the scene has not begun, nobody may attack (a fight and a talk could open together).
+- The words of part 3 are a small row of their own (`lq/part3.json`), laid over the first pack by `joinPack`; the old row is not touched.
+- Test: `tests/dg-world-ui.py W H snow`, ice with real keys, taps and a held finger in `tests/dg-feel-ui.py`.

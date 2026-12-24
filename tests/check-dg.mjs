@@ -160,6 +160,22 @@ ok(g1.w.step === 0 && W.normW({ clear: 3, area: 12, quests: ['q'] }).clear === 3
   ok(size('dw_fx.png').join() === '960,864', 'nine attack effects of ten frames')
   const h = M.homes(); ok(h.length >= 18 && h.every(([x, y], i) => M.walkable(M.build('town'), x * 32, y * 32) && h.every(([a, b], j) => i === j || Math.hypot(a - x, (b - y) * 1.3) >= 3)), `those who live in the town stand apart (${h.length})`)
  }
+{ // region 3: the ice can always be solved and never keeps anybody
+  const block = (m) => [...(m.nodes || []), ...(m.chests || [])].map(([, x, y]) => ({ x, y: y - 0.1, w: 1.1, h: 0.9 }))
+  for (const id of ['pass', 'lake', 'tunnel']) {
+    const m = M.build(id), e = m.exits[0], [ex, ey] = M.exitSpot(m, e), sx = ex + (e.side === 'E' ? -60 : e.side === 'W' ? 60 : 0), sy = ey + (e.side === 'S' ? -60 : e.side === 'N' ? 60 : 0), ex2 = [...block(m), ...(id === 'pass' ? [{ x: 21.5, y: 15.2, w: 1.1, h: 0.9 }] : [])], S = M.iceReach(m, sx, sy, ex2), near = (x, y) => [...S.keys()].some((j) => Math.hypot(j % m.w + 0.5 - x, Math.floor(j / m.w) + 0.66 - y) < 1.9)
+    const want = [...(m.nodes || []), ...(m.chests || [])].map(([, x, y]) => [x, y]).concat(m.exits.map((q) => M.exitSpot(m, q).map((v) => v / 32)), Object.values(M.TRAILS).filter((t) => t[0] === id).flatMap((t) => t[1]), Object.values(W.SIDE).flatMap((q) => q.spots || []).filter((p) => p[0] === id).map((p) => [p[1], p[2]]))
+    ok(want.every(([x, y]) => near(x, y)), `${id}: everything can be reached over the ice ${want.filter(([x, y]) => !near(x, y))}`)
+    const back = M.cellAt(sx, sy), b = back[1] * m.w + back[0], good = new Set(); let stuck = 0
+    for (const j of S.keys()) { if (good.has(j)) continue; if (M.iceReach(m, (j % m.w) * 32 + 16, Math.floor(j / m.w) * 32 + 21, ex2).has(b)) good.add(j); else stuck++ }
+    ok(!stuck, `${id}: no place without a way back (${stuck})`)
+  }
+  const J = W.joinPack({ people: { A: 1 }, foes: {}, scenes: {}, side: {}, talk: { A: [[0, 'a']] }, steps: ['x', 'end'], regions: ['1'] }, { from: 1, region: 1, people: { B: 2 }, foes: {}, scenes: {}, side: {}, talk: { A: [[1, 'b']] }, steps: ['y', 'z'], regions: ['2'] }); ok(J.people.A && J.people.B && J.talk.A.length === 2 && J.steps.join() === 'x,y,z' && J.regions.length === 2, 'the words of a later part are laid over the first')
+  const m = M.build('lake'), h = M.iceHint(m, [15.5 * 32, 23.4 * 32], [9 * 32, 10.8 * 32]); ok(h && Number.isFinite(h.x), 'the hint knows the way')
+  const c = { ...structuredClone(g1), bag: { m_chip: 7, m_plate: 1 }, w: { ...structuredClone(g1.w), step: 32, lots: { lost: 1, onsen: 1 } } }, s = W.swap(c, 'm_chip', 'm_plate'); ok(s && s.bag.m_chip === 1 && s.bag.m_plate === 2 && !W.swap(s, 'm_chip', 'm_vine') && W.swap(c, 'm_plate', 'm_vine').bag.m_vine === 1 && !W.swap(c, 'm_chip', 'm_shard'), 'the lost and found: three for one, six for a rare one')
+  const now = Date.parse('2026-12-24T03:00:00Z'), o = W.soak(c, now); ok(o && !W.soak(o.g, now + 1000) && W.soak(o.g, now + 86400e3), 'one bath a day')
+  ok(W.partOf(c) === 3 && W.openSets(c).includes('ember') && !W.openSets({ ...c, w: { ...c.w, step: 21 } }).includes('snow') && W.SCENES.length === 3 && W.END === W.PART_END[3], 'part 3 opens its things')
+  const r = W.SIDE.race, way = r.spots.reduce((a, p, i) => a + (i ? Math.hypot(p[1] - r.spots[i - 1][1], p[2] - r.spots[i - 1][2]) * 32 : 220), 0); ok(way / 190 < r.secs * 0.75, `the race can be won (${(way / 190).toFixed(0)} of ${r.secs} s)`) }
 const words = read('src/lib/dg/world.js') + read('src/components/dg/GameTab.jsx') + read('src/components/dg/Panels.jsx')
 ok(!/finance|FIAT\b(?!, no)/.test(read('src/components/dg/GameTab.jsx')) && !/rpg\./.test(words), 'the world touches nothing of the main game')
 console.log(`${n - fails}/${n} Digital Gate checks passed`)

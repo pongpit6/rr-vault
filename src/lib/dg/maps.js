@@ -12,21 +12,23 @@ export const PROP = {
   boulder: [54, 48, 26, 18], sign: [41, 50, 8, 6], lamp0: [32, 55, 6, 5], lamp1: [18, 56, 6, 5], flag: [33, 53, 5, 5], crystal: [44, 49, 18, 10], jar: [24, 36, 0, 0], bridge: [58, 56, 0, 0],
   n_stump: [52, 46, 16, 9], n_vine: [57, 40, 0, 0], n_dew: [39, 46, 14, 8], n_scrap: [56, 51, 18, 10],
   n_drift: [51, 38, 16, 8], n_shell: [45, 34, 0, 0], n_salt: [46, 43, 14, 8], kelp: [49, 52, 0, 0], coral: [52, 51, 16, 10], tiderock: [50, 39, 20, 12], crate: [57, 47, 22, 14], anchor: [47, 50, 16, 8], rowboat: [56, 47, 24, 14], lifebuoy: [37, 53, 8, 6], post: [26, 47, 8, 6],
+  n_coal: [51, 40, 16, 10], n_frost: [41, 49, 14, 9], n_wool: [52, 48, 14, 9], drift: [54, 45, 26, 18], icerock: [43, 47, 0, 0], brazier0: [34, 46, 11, 8], brazier1: [34, 54, 11, 8], snowman: [46, 47, 13, 9], sled: [52, 38, 22, 10], signal: [34, 53, 8, 6], sfence: [51, 35, 24, 8], rflag: [37, 44, 0, 0], plate: [48, 40, 0, 0], cases: [55, 46, 22, 12], slog: [55, 43, 24, 10], bench: [54, 51, 24, 10], snowpine: [57, 97, 10, 10], b_snowst: [130, 117, 52, 40], b_onsen: [118, 99, 50, 40], b_lost: [119, 91, 46, 32], b_vault: [118, 114, 54, 42],
   wheel: [32, 49, 12, 8], oldclock: [51, 42, 20, 10], duneg: [48, 52, 0, 0], buoy: [32, 54, 0, 0], raft: [58, 44, 0, 0], palm: [72, 109, 9, 9], b_light: [60, 153, 26, 24], b_port: [98, 95, 44, 30], b_clock: [114, 120, 44, 34], b_stage: [119, 100, 48, 32],
   b_smith: [115, 98, 42, 34], b_kitchen: [106, 106, 40, 34], b_tailor: [118, 91, 48, 26], b_shop: [116, 100, 42, 34], b_yard: [124, 98, 54, 46], b_ruin: [120, 94, 46, 30], b_station: [126, 110, 52, 40], b_tower: [92, 150, 34, 30], b_hut: [108, 119, 42, 36],
 }
 /** things to gather: what they give and how long until they grow again (ms) */
-export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' } }
+export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' } }
 export const REGROW = 4 * 60e3
 
 /* ---------- region 1: the junction town and the old rail forest ---------- */
 export const MAPS = {
   town: {
     th: 'เมืองชุมทาง', w: 34, h: 22, set: 'path', seed: 5, safe: true, music: 'town',
-    plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 20]]],
+    plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 20]], [[0, 12], [11, 12]]],
     border: ['oak', 'pine'], scatter: { oak: 5, pine: 4, bush: 7, flowers: 14 },
-    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }],
-    props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3] },
+    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }],
+    gates: [{ id: 'g_snow', prop: 'drift', k: 1.35, x: 1.3, y: 13.4, w: 2.4, h: 4, step: 21, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะกองสูงปิดรางสายเหนือไว้ ทั้งที่ในเมืองไม่มีหิมะตกเลยสักวัน', 'มีรอยเท้าเล็ก ๆ เดินเข้าไป แต่ไม่มีรอยเดินออก'] }],
+    props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3], onsen: [11.2, 20.2], lost: [23, 20.4] },
     lamps: [[12.5, 7.6], [21.5, 7.6], [12.5, 15.4], [21.5, 15.4]],
   },
   edge: {
@@ -113,6 +115,46 @@ export const MAPS = {
     exits: [{ side: 'W', at: 11, to: 'flats', x: 33.8, y: 12.4 }], props: [['b_light', 14, 8.6], ['oldclock', 18, 9.4], ['post', 9.6, 9.6], ['post', 18.6, 14.6], ['buoy', 25, 9]],
     nodes: [['drift', 5, 7], ['salt', 6, 15.6], ['shell', 20.4, 15]], wild: [['F17', 5, 14, 2], ['F17', 20, 6.6, 1]],
   },
+
+  /* ---------- region 3: the station under the snow ----------
+   * ice: whoever steps on it slides until something stops him · floes: snow put back in it · rocks: one closed cell each ·
+   * storm: thick snowfall until that step of the story. */
+  pass: {
+    th: 'รางสายเหนือ', w: 34, h: 21, set: 'snow', seed: 211, region: 3, storm: 24,
+    roads: [[[34, 10], [22, 9], [13, 6], [0, 8]]], ice: [[14, 11, 12, 7]], floes: [[20, 14, 2, 2]], rocks: [[20, 17], [17, 15], [20, 12], [16, 14], [23, 14], [21, 13]], border: ['snowpine'], scatter: { snowpine: 11 },
+    exits: [{ side: 'E', at: 10, to: 'town', x: 2.8, y: 13.4 }, { side: 'W', at: 8, to: 'snowst', x: 31.4, y: 12.2 }],
+    gates: [{ id: 'g_drift', prop: 'drift', k: 1.35, x: 1.3, y: 9.4, w: 2.4, h: 4, step: 23, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะพัดมากองปิดรางไว้ ขุดเท่าไรก็ตกลงมาใหม่', 'ถ้ากระถางไฟสามใบตามทางติดครบ พายุคงซาลง'] }],
+    clear: [[24.6, 6], [21.5, 15.4], [6.6, 10.8], [24.4, 8.4]], props: [['signal', 29.4, 9], ['sfence', 11, 5.6], ['sfence', 12.6, 5.6], ['slog', 28, 15.4], ['sled', 5, 12.6]],
+    nodes: [['coal', 26.6, 5.4], ['coal', 29.6, 13.6], ['coal', 9.4, 14.4], ['frost', 5.6, 5.2], ['wool', 17.4, 5]], wild: [['F20', 21, 6, 2], ['F20', 8.6, 11.6, 2], ['F21', 29, 17.4, 2]], chests: [['c12', 4.4, 17.4]],
+  },
+  snowst: {
+    th: 'สถานีใต้หิมะ', w: 34, h: 22, set: 'snow', seed: 223, region: 3, safe: true,
+    plaza: [[10, 9, 14, 7]], roads: [[[34, 11], [23, 11]], [[26, 11], [26, 0]], [[10, 13], [5, 16]]], border: ['snowpine'], scatter: { snowpine: 9 },
+    exits: [{ side: 'E', at: 11, to: 'pass', x: 2.8, y: 9.4 }, { side: 'N', at: 26, to: 'lake', x: 16, y: 24 }],
+    props: [['b_snowst', 16.6, 9.4], ['cases', 12, 10.4], ['bench', 21.6, 10], ['signal', 28, 9.8], ['sfence', 7, 7], ['sfence', 8.6, 7]],
+    clear: [[25.6, 16.6], [25.6, 18.2], [20, 18.4], [20, 20], [12.6, 18.6], [12.6, 20.2], [6, 14.6], [6, 16.2], [10.4, 8.2], [24.8, 8.4], [28.4, 14.8], [28.4, 16.4]],
+    nodes: [['wool', 4, 9.6], ['coal', 30.4, 18.4], ['frost', 16, 20]], chests: [['c13', 4.6, 18.6]],
+  },
+  lake: {
+    th: 'ทะเลสาบกระจก', w: 32, h: 27, set: 'snow', seed: 239, region: 3,
+    tracks: [[[15, 26], [15, 23]], [[15, 0], [15, 3]]], ice: [[2, 2, 28, 24]], floes: [[12, 0, 8, 5], [12, 21, 8, 6], [2, 8, 3, 7], [27, 13, 3, 7], [8, 9, 2, 2], [22, 9, 2, 2], [14, 13, 3, 2]], rocks: [[14, 19], [29, 20], [19, 15], [22, 16], [18, 19], [17, 18], [13, 17], [2, 20], [16, 15], [12, 14], [5, 6], [20, 2]], border: ['snowpine'], scatter: { snowpine: 7 },
+    exits: [{ side: 'S', at: 15, to: 'snowst', x: 27, y: 2.8 }, { side: 'N', at: 15, to: 'tunnel', x: 14.6, y: 19.6, dark: true }],
+    gates: [{ id: 'g_tin', prop: 'drift', k: 1.35, x: 16, y: 2, w: 3.4, h: 2.6, step: 28, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หลังกองหิมะมีลมอุ่นพัดออกมาเบา ๆ เหมือนมีใครหายใจอยู่ข้างใน', 'ยังไม่รู้เลยว่าข้างในมีใคร กลับไปถามที่สถานีก่อนดีกว่า'] }],
+    props: [['bench', 13.6, 23], ['sled', 18.4, 23.6]], nodes: [['frost', 3.4, 9.8], ['frost', 28.2, 18.8], ['coal', 3.4, 13.8], ['wool', 28.2, 14.8]],
+    wild: [['F21', 28, 16.8, 1], ['F20', 4, 11.8, 1], ['F25', 18.4, 22, 1, 'night'], ['F22', 18.2, 4, 1, 'boss']], chests: [['c14', 15.4, 14.4]],
+  },
+  tunnel: {
+    th: 'อุโมงค์ลมหายใจ', w: 30, h: 23, set: 'cave', seed: 251, region: 3, dark: true,
+    rooms: [[11, 18, 7, 5], [13, 16, 4, 3], [2, 9, 5, 6], [23, 9, 5, 6], [13, 0, 4, 8]], ice: [[7, 8, 16, 8]], floes: [], rocks: [[15, 14], [14, 13], [16, 15], [13, 14], [7, 13]],
+    exits: [{ side: 'S', at: 14, to: 'lake', x: 16, y: 3.8 }, { side: 'N', at: 14, to: 'peak', x: 14.6, y: 17 }], gates: [{ id: 'g_tun', prop: null, x: 15, y: 5.4, w: 5, step: 29, foe: ['F23', 'F24'] }],
+    props: [['crystal', 11.8, 19.6], ['crystal', 3, 10], ['crystal', 26.8, 14.2], ['jar', 17.4, 19.4]], nodes: [['frost', 5.4, 10], ['coal', 24.4, 10], ['frost', 17, 21.4]], wild: [['F21', 12.4, 20.6, 1]], chests: [['c15', 3.4, 13.8], ['c16', 26.6, 10.2]],
+  },
+  peak: {
+    th: 'โรงรถใต้น้ำแข็ง', w: 30, h: 21, set: 'snow', seed: 263, region: 3, storm: 31, music: 'battle',
+    plaza: [[10, 8, 10, 7]], roads: [[[14, 21], [14, 15]]], border: ['snowpine'], scatter: { snowpine: 6 },
+    exits: [{ side: 'S', at: 14, to: 'tunnel', x: 15, y: 2.8 }], props: [['b_vault', 15, 8.4], ['cases', 11, 9.8], ['signal', 19.4, 9.8], ['brazier1', 11.4, 14.6], ['brazier1', 18.8, 14.6]],
+    nodes: [['wool', 5, 7], ['coal', 25, 7], ['frost', 24, 17]], wild: [['F26', 5.6, 14, 1], ['F20', 25, 13, 2]], chests: [['c17', 4.4, 5]],
+  },
 }
 /** maps whose ground changes with the tide */
 export const tidal = (id) => !!(MAPS[id].flats || MAPS[id].rafts)
@@ -127,6 +169,8 @@ export function build(id, high = 1) {
   const rect = (list, c) => { for (const [x, y, a, b] of list || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) put(x + i, y + j, c) }
   for (const p of m.roads || []) line(p, 2, ',')
   rect(m.rooms, ','); rect(m.seas, '~'); rect(m.pools, '~'); rect(m.isles, '.')
+  rect(m.ice, 'i'); rect(m.floes, '.'); if (m.set === 'cave') rect(m.floes, ',')
+  for (const p of m.tracks || []) line(p, 2, ',')
   rect(m.flats, high ? '~' : ','); rect(m.rafts, high ? '=' : '~')
   if (m.isles) for (const p of m.roads || []) line(p.filter(([, y]) => y < 3).length === p.length ? p : [], 2, ',')
   for (const p of m.water || []) line(p, 2, '~')
@@ -135,13 +179,14 @@ export function build(id, high = 1) {
   const at = (x, y) => g[Math.max(0, Math.min(h - 1, y))][Math.max(0, Math.min(w - 1, x))]
   // corners: a corner belongs to the lower ground when any cell around it does
   const corner = (test) => Array.from({ length: h + 1 }, (_, y) => Array.from({ length: w + 1 }, (_, x) => ([[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => test(at(a, b))) ? 0 : 1)))
-  const low = corner((c) => c === ','), wet = corner((c) => c === '~' || c === '='), deep = corner((c) => c === '~'), stone = corner((c) => c === '#')
+  const low = corner((c) => c === ',' || (m.set === 'cave' && c === 'i')), wet = corner((c) => c === '~' || c === '='), deep = corner((c) => c === '~'), stone = corner((c) => c === '#')
   const block = Array.from({ length: h * 2 }, (_, y) => Array.from({ length: w * 2 }, (_, x) => { const v = [(y + 1) >> 1, (x + 1) >> 1], c = at(x >> 1, y >> 1); return m.set === 'cave' && !(m.seas && deep[v[0]][v[1]] === 0) && c !== '=' ? low[v[0]][v[1]] === 1 : deep[v[0]][v[1]] === 0 && c !== '=' ? 1 : 0 }).map((v) => (v ? 1 : 0)))
   const things = [], foot = (k, x, y) => { const [, , hw, d] = PROP[k]; if (!hw) return; for (let b = Math.floor((y * 32 - d) / 16); b <= Math.floor((y * 32 - 1) / 16); b++) for (let a = Math.floor((x * 32 - hw) / 16); a <= Math.floor((x * 32 + hw - 1) / 16); a++) if (block[b]?.[a] != null) block[b][a] = 1 }
   const add = (k, x, y, extra) => { things.push({ k, x: x * 32, y: y * 32, ...extra }); foot(k, x, y) }
   for (const [k, x, y] of m.props || []) add(k, x, y)
+  for (const [x, y] of m.rocks || []) { things.push({ k: 'icerock', x: x * 32 + 16, y: y * 32 + 31 }); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) block[y * 2 + b][x * 2 + a] = 1 }
   // keep trees off the ways, the water and everything placed by hand
-  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(PEOPLE_AT[id] || [])]
+  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
   const free = (x, y, d) => { for (let j = -d; j <= Math.max(1, d - 1); j++) for (let i = -d; i <= d; i++) if (at(Math.floor(x) + i, Math.floor(y) + j) !== '.') return false; return true }
   if (m.border) {
     const ring = []; for (let x = 0; x <= w; x += 1.7) ring.push([x, 1.5], [x, h + 0.4]); for (let y = 2.6; y < h; y += 1.7) ring.push([0.5, y], [w - 0.5, y])
@@ -158,7 +203,7 @@ export function build(id, high = 1) {
 export const tile = (v, x, y) => v[y][x] * 8 + v[y][x + 1] * 4 + v[y + 1][x] * 2 + v[y + 1][x + 1]
 
 /** where people may stand (kept clear of trees) */
-export const PEOPLE_AT = { town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
+export const PEOPLE_AT = { town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
 
 /** can a foot (half width a, depth b) stand at x, y? `extra` = closed gates */
 export function walkable(m, x, y, extra = []) {
@@ -174,7 +219,7 @@ export const exitSpot = (m, e) => (e.side === 'E' ? [m.px - 30, (e.at + 1) * 32]
 
 /** a way around things on the 16 px squares (A*), as points; null when there is none */
 export function findPath(m, from, to, extra = [], max = 2600) {
-  const S = 16, W = m.w * 2, H = m.h * 2, c = (v) => Math.floor(v / S), ok = (x, y) => walkable(m, x * S + 8, y * S + 12, extra)
+  const S = 16, W = m.w * 2, H = m.h * 2, c = (v) => Math.floor(v / S), ok = (x, y) => walkable(m, x * S + 8, y * S + 12, extra) && !(m.ice && icy(m, x * S + 8, y * S + 12)) // nobody plans a walk over ice
   const s = [c(from[0]), c(from[1] - 4)]; let t = [c(to[0]), c(to[1] - 4)]
   if (!ok(...t)) { let best = null; for (let d = 1; d < 7 && !best; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (ok(t[0] + i, t[1] + j) && (!best || Math.hypot(i, j) < best[2])) best = [t[0] + i, t[1] + j, Math.hypot(i, j)]; if (!best) return null; t = best }
   const id = (x, y) => y * W + x, G = new Map([[id(...s), 0]]), prev = new Map(), open = [[0, ...s]], h = (x, y) => Math.hypot(x - t[0], y - t[1])
@@ -209,4 +254,33 @@ export function homes() {
 /** the ways still shut on a map: a story step opens it, or it is broken open once */
 export const shutGates = (map, w) => (MAPS[map].gates || []).filter((g) => (g.step != null ? w.step <= g.step : !w.done[g.id]))
 /** footprints to follow, in order */
-export const TRAILS = { t1: ['stream', [[21, 11.6], [24, 7.4], [28.6, 11.8]]], t2: ['fork', [[6, 13.8], [21, 13.8], [28, 11.4]]], t3: ['flats', [[14.6, 11.4], [22.8, 12], [29.6, 13]]] }
+export const TRAILS = { t1: ['stream', [[21, 11.6], [24, 7.4], [28.6, 11.8]]], t2: ['fork', [[6, 13.8], [21, 13.8], [28, 11.4]]], t3: ['flats', [[14.6, 11.4], [22.8, 12], [29.6, 13]]], t4: ['pass', [[24.4, 8.4], [21.5, 15.4], [6.6, 10.8]]], t5: ['lake', [[9, 10.8], [23, 10.8], [13.4, 3.8]]] }
+
+/* ---------- ice ---------- */
+/** the cell under a foot, and the middle of a cell for a foot */
+export const cellAt = (x, y) => [Math.floor(x / 32), Math.floor((y - 5) / 32)]
+export const midOf = (cx, cy) => [cx * 32 + 16, cy * 32 + 21]
+export const icy = (m, x, y) => { const [a, b] = cellAt(x, y); return m.g[b]?.[a] === 'i' }
+/** where a slide from a cell ends: on until a rock, the shore (one cell in) or something standing there. n = cells moved */
+export function slide(m, cx, cy, dx, dy, extra = []) {
+  let x = cx, y = cy, n = 0, hit = false
+  for (; n < 60;) { const a = x + dx, b = y + dy, [px, py] = midOf(a, b); if (!walkable(m, px, py, extra)) { hit = true; break } x = a; y = b; n++; if (m.g[b][a] !== 'i') break }
+  return { x, y, n, hit }
+}
+const FOUR = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+/** every cell one can stand on from here, sliding and walking; the value is how he got there: [from cell, direction, slides so far] */
+export function iceReach(m, x, y, extra = []) {
+  const s = cellAt(x, y), id = (a, b) => b * m.w + a, seen = new Map([[id(...s), null]]); let q = [[...s, 0]]
+  while (q.length) { const later = []; for (let i = 0; i < q.length; i++) { const [a, b, k] = q[i], on = m.g[b]?.[a] === 'i'; for (const [dx, dy] of FOUR) { const c = [a + dx, b + dy]; let to = c, cost = 0; if (on || m.g[c[1]]?.[c[0]] === 'i') { const r = slide(m, a, b, dx, dy, extra); if (!r.n) continue; to = [r.x, r.y]; cost = 1 } else if (!walkable(m, ...midOf(...c), extra)) continue; const j = id(...to); if (seen.has(j)) continue; if (cost) { later.push([a, b, dx, dy, to, k + 1]); continue } seen.set(j, [a, b, dx, dy, k]); q.push([...to, k]) } } q = []; for (const [a, b, dx, dy, to, k] of later) { const j = id(...to); if (seen.has(j)) continue; seen.set(j, [a, b, dx, dy, k]); q.push([...to, k]) } }
+  return seen
+}
+/** the next slide on the way to a place: { x, y } to look at, or null */
+export function iceHint(m, from, to, extra = []) {
+  const seen = iceReach(m, from[0], from[1], extra), id = (a, b) => b * m.w + a, [tx, ty] = cellAt(to[0], to[1]), me = id(...cellAt(from[0], from[1])); let best = null
+  for (const j of seen.keys()) { const a = j % m.w, b = Math.floor(j / m.w), d = Math.hypot(a - tx, b - ty); if (d < 2 && (!best || d < best[1])) best = [j, d] }
+  if (!best) return null
+  let j = best[0], last = null; while (j !== me) { const p = seen.get(j); if (!p) break; const on = m.g[Math.floor(j / m.w)][j % m.w] === 'i' || m.g[p[1]][p[0]] === 'i' || m.g[p[1] + p[3]]?.[p[0] + p[2]] === 'i'; if (on) last = p; j = id(p[0], p[1]) }
+  if (!last) return null
+  // at the edge already: point along the slide; else at the place where the slide starts
+  const [mx, my] = cellAt(from[0], from[1]); return Math.hypot(last[0] - mx, last[1] - my) < 1.5 ? { x: (last[0] + last[2] * 2.2) * 32 + 16, y: (last[1] + last[3] * 2.2) * 32 + 21, dir: [last[2], last[3]] } : { x: last[0] * 32 + 16, y: last[1] * 32 + 21 }
+}

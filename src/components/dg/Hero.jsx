@@ -8,8 +8,8 @@ import { HEAD } from '../../lib/dg/heads'
 import { suitSprite, ICONS } from '../../lib/dg/world'
 
 /** worn hats: public/sprites/dw_hats.png, one 64 px cell each; the row below is the hair that goes under the hat. Drawn for the first idle frame, whose head is at BASE. */
-const HATS = ['h_straw', 'h_lamp', 'h_leaf', 'h_cap', 'h_phones', 'h_bear', 'h_sail', 'h_gog', 'h_star'], BASE = [33, 8]
-const cell = (i, s) => ({ width: s, height: s, backgroundImage: 'url(./sprites/dw_icons.png)', backgroundSize: `${s * 8}px ${s * 6}px`, backgroundPosition: `${-(i % 8) * s}px ${-Math.floor(i / 8) * s}px` })
+const HATS = ['h_straw', 'h_lamp', 'h_leaf', 'h_cap', 'h_phones', 'h_bear', 'h_sail', 'h_gog', 'h_star', 'h_knit', 'h_ear', 'h_ice'], BASE = [33, 8]
+const cell = (i, s) => ({ width: s, height: s, backgroundImage: 'url(./sprites/dw_icons.png)', backgroundSize: `${s * 8}px ${s * 8}px`, backgroundPosition: `${-(i % 8) * s}px ${-Math.floor(i / 8) * s}px` })
 const FPS = { idle: 5, walk: 11, atk: 10, hurt: 9 }
 const made = new Map(), wait = new Map()
 const load = (src) => { const im = new Image(); im.src = src; return im.decode().then(() => im) }
@@ -53,7 +53,7 @@ export default function Hero({ look = {}, stage = 1, size = 64, act = 'idle', fa
   const f = cur?.file
   useEffect(() => {
     if (!f) return
-    const n = HEAD[f].length, seq = /hero[789]_idle/.test(f) ? [0, 0, 0, n - 1] : null, once = /_(atk|hurt)$/.test(f), fps = (FPS[act] || 6) * (fast ? 1.5 : 1); let raf, was = -1; const t0 = performance.now()
+    const n = HEAD[f].length, seq = /hero([789]|10)_idle/.test(f) ? [0, 0, 0, n - 1] : null, once = /_(atk|hurt)$/.test(f), fps = (FPS[act] || 6) * (fast ? 1.5 : 1); let raf, was = -1; const t0 = performance.now()
     const go = (t) => {
       const q = Math.floor((Math.max(0, t - t0) / 1000) * fps), i = still ? 0 : seq ? seq[Math.floor(q / 2) % seq.length] : once ? Math.min(n - 1, q) : q % n
       if (i !== was) { was = i; if (body.current) body.current.style.backgroundPosition = `${-i * size}px 0` }
