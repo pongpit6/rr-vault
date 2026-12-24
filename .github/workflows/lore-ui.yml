@@ -76,6 +76,7 @@ jobs:
       - run: node tests/check-week.mjs
       - run: node tests/check-act-play.mjs
       - run: node tests/check-dg.mjs
+      - run: node tests/check-acom.mjs
       - run: node tests/check-balance.mjs
       - run: node tests/check-cashflow.mjs
       - run: node tests/check-power.mjs

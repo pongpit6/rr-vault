@@ -1044,11 +1044,15 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .dg-load small { color: #d6c7a6; font-size: 12px; }
 .dg-meter { width: min(320px, 80vw); height: 12px; border-radius: 999px; background: #2d2215; border: 1.5px solid #b8862b; overflow: hidden; margin: auto; }
 .dg-meter i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width .2s; }
-.dg-tile { position: relative; height: 84px; display: flex; flex-direction: column; justify-content: center; padding: 0 14px 0 86px; background: radial-gradient(circle at 44px 50%, #2b5d6b 0, #12303a 34px, #0f1a22 70%), #0f1a22; color: #e6fbff; }
-.dg-tile b { font-size: 16px; color: #7ff3e0; }
-.dg-tile small { font-size: 11px; color: #bfe7ee; }
-.dg-tile-ring { position: absolute; left: 20px; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%; border: 3px solid #7ff3e0; box-shadow: 0 0 14px #7ff3e0, inset 0 0 10px #7ff3e0; animation: dgSpin 6s linear infinite; }
-.dg-tile-ring::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; border: 2px dashed #fcd34d; }
+.dg-tile { display: flex; flex-direction: column; background: #0f1a22; }
+.dg-tile-art { container-type: inline-size; position: relative; flex: 1 0 116px; overflow: hidden; background: linear-gradient(#0b1230 0, #1c2f5c 52%, #35588a calc(100% - 22px), #2f7a3f calc(100% - 22px), #23602f calc(100% - 8px), #17401f 100%); }
+.dg-tile-art img { position: absolute; bottom: 8px; image-rendering: pixelated; max-width: none; }
+@container (min-width: 800px) { .dg-tile-art img { transform: scale(2); transform-origin: 0 100%; } }
+.dg-tile-txt { display: flex; flex-direction: column; padding: 7px 10px 9px; border-top: 2px solid #7ff3e0; }
+.dg-tile-txt b { font-size: 14px; color: #7ff3e0; }
+.dg-tile-txt small { font-size: 11px; color: #bfe7ee; }
+.dg-tile-ring { position: absolute; right: 14px; top: 10px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #7ff3e0; box-shadow: 0 0 14px #7ff3e0, inset 0 0 10px #7ff3e0; animation: dgSpin 6s linear infinite; }
+.dg-tile-ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 2px dashed #fcd34d; }
 @keyframes dgSpin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .dg-tile-ring { animation: none } }
 /* ---- Digital Gate collection + ACom (round 2, 21 Dec 2026) ---- */

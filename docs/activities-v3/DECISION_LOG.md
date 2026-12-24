@@ -370,3 +370,10 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 - **Costumes:** eight suits (six from the main game, two new), six hats that follow the head frame by frame (`heads.js`), six cloth colours by code.
 - **Private:** every name, line and who is who is in the pack `lq/world1.json`, never in this repo.
 - Tests: `check-dg.mjs` (every spot reachable, odds, guarantee, merge), `dg-world-ui.py` plays the whole part and all side stories (local, needs the private packs).
+
+## 91 · A-Com over USB: say what happened, and close properly (24 Dec 2026)
+- **Bug found:** the port was never closed on disconnect (its streams were still piped), so a second connect in the same visit failed until the page was reloaded. Both pipes now end first.
+- Pressing USB and picking nothing used to say nothing. Now each failure is told in words (nothing picked, port busy, not allowed), with a button to pick another port.
+- A port picked once is used again without the chooser. Pulling the cable out is noticed. The monitor names the port (vendor:product).
+- `tests/check-acom.mjs` runs this against a fake port that refuses to close while in use, like the real one. The real A-Com has not been tried yet: the chooser has to be answered by the owner in Chrome or Edge.
+- The Digital Gate tile in the activity page shows the town's night station instead of an empty band.
