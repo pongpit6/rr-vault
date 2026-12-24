@@ -26,6 +26,9 @@ class Game:
     def tap(self, key, wait=9):
         e = self.pg.locator(f'[data-testid="dw-e-{key}"]')
         if not e.count(): print('     (not here:', key, 'on', self.map(), 'step', self.step(), ')', flush=True); self.shot('miss'); self.pg.wait_for_timeout(800); return False
+        for _ in range(20): # the note about the last find must be gone, or it is taken for an answer
+            if not self.pg.locator(T('dw-toast')).count(): break
+            self.pg.wait_for_timeout(250)
         e.first.evaluate('e=>e.click()'); m = self.map(); t = time.time()
         while time.time() - t < wait:
             self.pg.wait_for_timeout(250)
@@ -87,7 +90,7 @@ def play(p, W, H):
         return False
     ok(gather({'m_rail': 3}, ('edge',)), 'things picked from the ground'); goto('town'); g.tap('lot_smith'); g.shot('lot'); pg.locator(T('dw-build')).click(); pg.wait_for_timeout(2600); g.talk(); ok(g.step() == 3, 'the smith opens')
     g.tap('lot_smith'); pg.locator(T('dw-forge')).click(); pg.wait_for_timeout(1200); g.shot('smith'); ok(g.step() == 4 and pg.locator(T('dw-forged')).count() == 1, 'the first piece is made'); pg.locator(T('dw-wearforged')).click(); pg.wait_for_timeout(300); pg.locator(T('dw-close')).click(); pg.wait_for_timeout(500); ok(g.talk() == 1, 'the friends point to the river')
-    ok(gather({'m_chip': 3, 'm_vine': 2}, ('edge', 'village')), 'wood and vines'); goto('stream'); g.shot('stream'); g.tap('g_bridge'); g.talk(); ok(g.step() == 5, 'the bridge is mended')
+    ok(gather({'m_chip': 3, 'm_vine': 2}, ('edge', 'village')), 'wood and vines'); goto('stream'); g.shot('stream'); ok(until(5, 'g_bridge'), 'the bridge is mended')
     goto('village'); g.shot('village'); ok(until(6, 'M'), 'the cook asks for help'); goto('stream')
     for t in ('t1', 't2'):
         want = 7 if t == 't1' else 8
@@ -186,10 +189,64 @@ def sides(p, W, H):
     for k in ('kitchen', 'tailor', 'shop', 'yard'): g.tap(f'lot_{k}', 16); pg.locator(T('dw-build')).click(); pg.wait_for_timeout(2400)
     ok(len(st()['lots']) == 5, 'every carriage is mended'); g.tap('lot_tailor', 16); pg.wait_for_timeout(400); pg.locator(T('dw-sew-c2')).click(); pg.wait_for_timeout(300); pg.locator(T('dw-suit-c2')).click(); pg.locator(T('dw-head-h_lamp')).click(); pg.locator(T('dw-hue-160')).click(); pg.wait_for_timeout(600); g.shot('tailor'); ok(st()['look'] == {'suit': 'c2', 'head': 'h_lamp', 'hue': 160}, 'a new suit, a hat, another colour'); pg.locator(T('dw-close')).click(); pg.wait_for_timeout(500); g.shot('grown')
     ok(not g.errs, f'no errors {g.errs[:3]}'); return g
+GLIDE = """async([map,tx,ty])=>{const M=await import('/src/lib/dg/maps.js'),m=M.build(map),ex=[],at=()=>window.__dw.at(),h=at();
+ const solids=window.__dw.solids(),S=M.iceReach(m,h.x,h.y,solids),id=(a,b)=>b*m.w+a;let best=null;for(const j of S.keys()){const a=j%m.w,b=Math.floor(j/m.w),d=Math.hypot(a+.5-tx,b+.85-ty);if(!best||d<best[1])best=[j,d]}
+ const seq=[],me=id(...M.cellAt(h.x,h.y));let j=best[0];while(j!==me){const p=S.get(j);if(!p)break;seq.unshift(p);j=id(p[0],p[1])}
+ let slides=0;for(const [a,b,dx,dy] of seq){const ice=m.g[b][a]==='i'||m.g[b+dy]?.[a+dx]==='i';if(!ice){window.__dw.hop((a+dx)+.5,(b+dy)+21/32);await new Promise(r=>setTimeout(r,20));continue}slides++;window.__dw.slide(dx,dy);await new Promise(r=>setTimeout(r,120));let q=at(),n=0;for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,50));const c=at();if(Math.hypot(c.x-q.x,c.y-q.y)<.6){if(++n>2)break}else n=0;q=c}}
+ return [slides,best[1]]}"""
+def snow(p, W, H):
+    """part 3: fires, the stove, the ice, the hidden one, the race, the new houses"""
+    m = owner(step=21, res=('R1', 'R2', 'R9', 'R10', 'R14'), lots=('smith', 'kitchen', 'clock')); sv = m.save['game']; sv['xp']['0life-aaaa'] = 1800; sv['xp']['3life-aaaa'] = 1500; sv['w']['done'].update(s1=1)
+    sv['w']['gear'] = {k: {'b': b, 'r': 2, 'u': 4, 's': ['hp', .05], 't': 1} for k, b in (('a', 'w_cog'), ('b', 'a_cog'), ('c', 'c_cog'), ('d', 'w_tide'), ('e', 'a_tide'), ('f', 'c_tide'))}; sv['w']['eq'] = {'0life-aaaa': {'w': 'a', 'a': 'b', 'c': 'c'}, '3life-aaaa': {'w': 'd', 'a': 'e', 'c': 'f'}}; sv['w']['seen'].update(dune=1, port=1, flats=1, grotto=1, cape=1)
+    g = Game(p, m, W, H); pg = g.pg; g.open(); pg.wait_for_timeout(500); st = lambda: pg.evaluate("()=>window.__dw.w()"); q = lambda k: st()['q'].get(k, {}).get('s')
+    def goto(k):
+        for _ in range(12):
+            if g.map() == k: return True
+            if pg.locator(T('dg-battle')).count(): g.fight(); g.talk()
+            pg.evaluate("(k)=>window.__dw.leave(k)", k); pg.wait_for_timeout(900); g.talk()
+        return g.map() == k
+    def do(k, done, n=6, wait=14):
+        for _ in range(n):
+            if done(): return True
+            if pg.locator(f'[data-testid="dw-e-{k}"]').count(): g.tap(k, wait)
+            g.talk(); pg.wait_for_timeout(350)
+            if pg.locator(T('dg-battle')).count(): g.fight(); pg.wait_for_timeout(400); g.talk()
+        return done()
+    def glide(x, y):
+        for _ in range(3):
+            r = pg.evaluate(GLIDE, [g.map(), x, y]); a = pg.evaluate("()=>window.__dw.at()")
+            if pg.locator(T('dg-battle')).count(): g.fight(); g.talk(); continue
+            if ((a['x'] / 32 - x) ** 2 + (a['y'] / 32 - y) ** 2) ** .5 < 2.4: print('     slides', r[0]); return True
+        return False
+    ok(do('Y', lambda: g.step() == 22) or goto('port') and do('Y', lambda: g.step() == 22), 'part 2 ends'); pg.wait_for_timeout(4200); goto('town'); ok(goto('pass'), 'up the northern line'); pg.wait_for_timeout(2600); g.shot('pass'); ok(do('L', lambda: g.step() == 23), 'she hears a whistle')
+    pg.evaluate("()=>window.__dw.give({m_coal:20,m_wool:12,m_frost:14,m_plate:9,m_rail:10,m_chip:10})"); pg.wait_for_timeout(300); do('t0', lambda: st()['done'].get('t4_0')); ok(st()['done'].get('t4_0'), 'the first fire'); ok(glide(20.5, 15.6), 'over the ice to the second'); g.shot('pond'); do('t1', lambda: st()['done'].get('t4_1')); ok(st()['done'].get('t4_1'), 'the second fire'); ok(glide(9, 10.6), 'back over the ice'); do('t2', lambda: g.step() == 24); ok(g.step() == 24, 'the third, and the storm is over'); pg.wait_for_timeout(600); g.shot('calm')
+    goto('snowst'); pg.wait_for_timeout(2600); g.shot('snowst'); ok(do('W', lambda: g.step() == 25), 'he digs for somebody'); ok(do('stove', lambda: g.step() == 26, 4), 'the stove burns'); do('R16', lambda: q('snowman') == 1); ok(q('snowman') == 1, 'snowmen: asked'); g.shot('stove')
+    goto('lake'); pg.wait_for_timeout(2600); g.shot('lake'); ok(do('R17', lambda: q('spring') == 2), 'coal for the spring')
+    for i, (x, y) in enumerate(((9, 10.8), (23, 10.8), (13.4, 3.8))):
+        ok(glide(x, y), f'to name plate {i + 1}'); i == 1 and g.shot('lake2'); do(f't{i}', lambda: g.step() > 26 or st()['done'].get(f't5_{i}')); ok(g.step() > 26 or st()['done'].get(f't5_{i}'), f'name plate {i + 1}')
+    ok(g.step() == 27, 'three names'); ok(do('w3', lambda: g.step() == 28, 8), 'the whistle is safe'); goto('snowst'); ok(do('W', lambda: g.step() == 29), 'he remembers one of them')
+    ok(do('R18', lambda: q('race') == 1), 'race: asked'); pg.wait_for_timeout(3300); g.shot('race')
+    for i, (x, y) in enumerate(((25.6, 16.6), (20, 18.4), (12.6, 18.6), (6, 14.6), (10.4, 8.2), (24.8, 8.4), (28.4, 14.8))): pg.evaluate("([x,y])=>window.__dw.hop(x,y)", [x, y]); pg.wait_for_timeout(420)
+    pg.wait_for_timeout(1800); g.talk(); pg.wait_for_timeout(500); ok(q('race') == 2, 'race: won'); pg.wait_for_timeout(2600)
+    goto('tunnel'); pg.wait_for_timeout(2600); g.shot('tunnel'); ok(glide(5.4, 12.6), 'to the west room'); do('sm2', lambda: 2 in st()['q']['snowman'].get('got', [])); do('c15', lambda: st()['done'].get('c15')); ok(st()['done'].get('c15'), 'a chest'); ok(glide(25.6, 11.4), 'to the east room'); do('c16', lambda: st()['done'].get('c16')); ok(glide(15, 7.2), 'to the north'); ok(do('g_tun0', lambda: g.step() == 30, 8), 'the two guards'); goto('peak'); pg.wait_for_timeout(2600); g.shot('peak')
+    ok(do('bz', lambda: g.step() == 31, 8, 9), 'found'); ok('R19' in st()['res'], 'and he moves in'); goto('snowst'); ok(do('W', lambda: g.step() == 32), 'part 3 ends'); pg.wait_for_timeout(3600); g.shot('end3')
+    pg.evaluate("()=>window.__dw.jump('pass',24.6,7.4)"); pg.wait_for_timeout(1000); do('sm0', lambda: 0 in st()['q']['snowman'].get('got', [])); pg.evaluate("()=>window.__dw.jump('lake',28.4,15.4)"); pg.wait_for_timeout(1000); do('sm1', lambda: 1 in st()['q']['snowman'].get('got', [])); goto('snowst'); ok(do('R16', lambda: q('snowman') == 2), 'three snowmen'); do('c13', lambda: st()['done'].get('c13')); ok('h_ear' in st()['heads'], 'ear muffs')
+    goto('town'); pg.evaluate("()=>window.__dw.give({m_coal:12,m_wool:12,m_frost:12,m_plate:6,m_rail:10,m_chip:10,m_drift:9})"); pg.wait_for_timeout(300)
+    for k in ('onsen', 'lost'): g.tap(f'lot_{k}', 16); pg.locator(T('dw-build')).click(); pg.wait_for_timeout(2600)
+    g.shot('town3'); ok(st()['lots'].get('onsen') and st()['lots'].get('lost'), 'two new houses'); g.tap('lot_onsen', 16); pg.locator(T('dw-soak')).click(); pg.wait_for_timeout(600); g.shot('onsen'); ok(pg.locator(T('dw-soak')).is_disabled(), 'one bath a day'); pg.locator(T('dw-close')).click(); pg.wait_for_timeout(300)
+    g.tap('lot_lost', 16); pg.locator(T('dw-from-m_drift')).click(); pg.locator(T('dw-to-m_plate')).click(); pg.wait_for_timeout(200); n = pg.evaluate("()=>window.__dw.bag().m_plate"); pg.locator(T('dw-swap')).click(); pg.wait_for_timeout(400); g.shot('lost'); ok(pg.evaluate("()=>window.__dw.bag().m_plate") == n + 1, 'six for a rare one'); pg.locator(T('dw-close')).click(); pg.wait_for_timeout(300)
+    for t in ('gear', 'bag', 'wear', 'book', 'story', 'map'):
+        if not pg.locator(T('dw-menu-sheet')).count(): pg.locator(T('dw-menu')).click(); pg.wait_for_timeout(300)
+        pg.locator(T(f'dw-tab-{t}')).click(); pg.wait_for_timeout(450)
+        if t == 'map': pg.locator(T('dw-area-3')).click(); pg.wait_for_timeout(250)
+        if t == 'wear': pg.locator(T('dw-suit-c4')).click(); pg.locator(T('dw-head-h_ear')).click(); pg.wait_for_timeout(300)
+        g.shot('o_' + t); w = pg.evaluate("()=>{const e=document.querySelector('.dg-sheet-in');return e.scrollWidth-e.clientWidth}"); ok(w <= 1, f'{t}: nothing hangs out ({w})')
+    ok(not g.errs, f'no errors {g.errs[:3]}'); return g
 if __name__ == '__main__':
     what = sys.argv[3] if len(sys.argv) > 3 else 'all'
     with sync_playwright() as p:
         if what in ('all', 'story'): play(p, W, H).b.close()
         if what in ('all', 'sides'): sides(p, W, H).b.close()
         if what in ('all', 'coast'): coast(p, W, H).b.close()
+        if what in ('all', 'snow'): snow(p, W, H).b.close()
     print('FAILS', len(fails)); sys.exit(1 if fails else 0)

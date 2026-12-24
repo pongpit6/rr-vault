@@ -389,3 +389,23 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 
 ## 93 · The owner's A-Com (24 Dec 2026)
 - It is a TTGO T-Display with its own games; it answers over USB (9600) only in WIFICOM, MODE: SERIAL, five to ten seconds late. The page says so, and has buttons for "which version" and for listening only. Repeated "nothing yet" lines are shown once.
+
+## 94 · A game opened from an old tab (24 Dec 2026)
+- Seen on the owner's PC right after a release: a tab left open since before it asked for a game file that no longer exists and showed the error page. Pages already reload once in that case (`lazyPage`); the duel, Digital Gate and the ring now do the same.
+
+## 95 · The Gate must feel like a game (24 Dec 2026)
+- Owner's words after playing: the layers on the map are not right, a hat looks odd on the head, effects do not feel like a game, and he starts at the signal man again after every look into another tab.
+- **Layers.** Order is by the foot; a house counts from the middle of its base. Everything that stands has a closed place for feet, so nobody walks through a house or a chest. Names have their own layer above all and show only when he is near. Followers walk in his steps, spaced by distance. Those who live in the town have places of their own.
+- **Hats.** A hat is no icon any more: it is drawn for the head, the hair under it is taken away, and it is set on every frame of every suit.
+- **Feel.** Dust, footprints, steps by ground, running, wind in the trees, moving light on water, leaves, butterflies, gulls and fireflies; an iris between maps; nine pixel attack effects, a cut-in for the strongest move, a short stop on every hit, camera and combo. Only pictures and sound: the engine and its numbers are unchanged. A small fight closes by itself two seconds after it is won.
+- **His place.** Kept every second on the device and at every change of map in the save; the newer one counts.
+- Test: `tests/dg-feel-ui.py` (local) checks his place, that things in the way never close a way, and the walls.
+
+## 96 · Region 3: the station under the snow (24 Dec 2026)
+- Owner: "do the next region, then merge and deploy in one go". Way in: the town's west exit, once part 2 is closed. Five places, steps 22 to 32, a boss, three side stories, two houses (hot spring, lost and found), gear sets snow and ember, one suit, three hats, one meal.
+- **Its own play: ice.** Whoever steps on it slides until a block, the shore or something standing there stops him. Every lake was searched by a program: everything can be reached and there is no place without a way back (check-dg). A button takes him back to the shore at any time; after half a minute at the same place in the story the arrow shows the next slide.
+- Fires bring the storm down; a race against the clock instead of one more thing to fetch.
+- Hot spring: once a day 80 EXP for everybody in the town. Lost and found: three plain things for one, things from bosses count double. Nothing leaves the Gate: no FIAT, no GOLD.
+- While a fire is lit and the scene has not begun, nobody may attack (a fight and a talk could open together).
+- The words of part 3 are a small row of their own (`lq/part3.json`), laid over the first pack by `joinPack`; the old row is not touched.
+- Test: `tests/dg-world-ui.py W H snow`, ice with real keys, taps and a held finger in `tests/dg-feel-ui.py`.

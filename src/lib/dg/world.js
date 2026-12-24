@@ -9,13 +9,13 @@ import { NODES, REGROW, MAPS } from './maps.js'
 
 const copy = (g) => structuredClone(g)
 const add = (o, k, n) => { o[k] = (o[k] || 0) + n }
-export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {}, pity: {}, gear: {}, gone: {}, eq: {}, lots: {}, look: { suit: 'auto', head: null, hue: 0 }, suits: [], heads: [], jobsAt: 0, yard: null, meal: null, shopDay: null, nodes: {}, wait: false, seen: {}, tide: 1, hunt: null, song: 0 })
+export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {}, pity: {}, gear: {}, gone: {}, eq: {}, lots: {}, look: { suit: 'auto', head: null, hue: 0 }, suits: [], heads: [], jobsAt: 0, yard: null, meal: null, shopDay: null, nodes: {}, wait: false, seen: {}, tide: 1, hunt: null, song: 0, soak: 0, pos: null })
 export const normW = (g) => { const n = { ...G.norm(g) }; n.w = { ...freshW(), ...(n.w || {}) }; return n }
 /** two devices: the further story, everything owned on either side, nothing broken down comes back */
 export function mergeW(a, b) {
   const g = G.merge(a, b); a = normW(a).w; b = normW(b).w
   const max = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.max(o[k] || 0, y[k]); return o }, uni = (x, y) => [...new Set([...x, ...y])], late = (b.at || 0) >= (a.at || 0) ? b : a
-  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: { ...b.res, ...a.res }, done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
+  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: { ...b.res, ...a.res }, done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, pos: late.pos || null, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), soak: Math.max(a.soak || 0, b.soak || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
   for (const k in b.q) { const x = a.q[k], y = b.q[k]; w.q[k] = !x || y.s > x.s || (y.s === x.s && y.n >= x.n) ? y : x }
   for (const k in b.gear) { const x = w.gear[k], y = b.gear[k]; w.gear[k] = !x || y.u >= x.u ? y : x }
   for (const k in w.gone) delete w.gear[k]
@@ -25,10 +25,12 @@ export function mergeW(a, b) {
 /* ---------- things ---------- */
 /** icons in public/sprites/dw_icons.png, 8 a row */
 export const ICONS = ['w_root', 'a_root', 'c_root', 'w_rail', 'a_rail', 'c_rail', 'w_bell', 'a_bell', 'c_bell', 'w_glow', 'a_glow', 'c_glow', 'm_chip', 'm_vine', 'm_dew', 'm_rail', 'm_bell', 'm_shard', 'h_lamp', 'h_leaf', 'h_cap', 'h_phones', 'h_straw', 'h_bear', 'k_ticket', 'k_lunch', 'k_pick', 'k_raft', 'k_key', 'k_map', 'k_silk', 'k_heart',
-  'w_tide', 'a_tide', 'c_tide', 'w_cog', 'a_cog', 'c_cog', 'm_drift', 'm_shell', 'm_salt', 'm_cog', 'h_sail', 'h_gog', 'h_star', 'k_harp', 'k_crank', 'k_song']
+  'w_tide', 'a_tide', 'c_tide', 'w_cog', 'a_cog', 'c_cog', 'm_drift', 'm_shell', 'm_salt', 'm_cog', 'h_sail', 'h_gog', 'h_star', 'k_harp', 'k_crank', 'k_song',
+  'w_snow', 'a_snow', 'c_snow', 'w_ember', 'a_ember', 'c_ember', 'm_coal', 'm_frost', 'm_wool', 'm_plate', 'h_knit', 'h_ear', 'h_ice', 'k_mitten', 'k_whistle', 'k_shovel']
 export const THINGS = {
   m_chip: ['ไม้เรืองแสง', 'จากตอไม้เรืองแสง'], m_vine: ['ใยเถาวัลย์', 'จากกอเถาวัลย์'], m_dew: ['หินน้ำค้าง', 'จากก้อนหินน้ำค้าง'], m_rail: ['ตะปูราง', 'จากกองเศษราง'], m_bell: ['เศษระฆัง', 'จากบอสหอระฆังและตัวเฝ้าทางในป่าลึก'], m_shard: ['ผลึกข้อมูล', 'จากการย่อยอุปกรณ์และหีบ'],
   m_drift: ['ไม้ลอยน้ำ', 'จากท่อนไม้ริมทะเล'], m_shell: ['เปลือกหอย', 'จากกองเปลือกหอย'], m_salt: ['ผลึกเกลือ', 'จากผลึกเกลือริมทะเลและในโพรงคลื่น'], m_cog: ['เฟืองนาฬิกา', 'จากตัวเก่งและบอสริมทะเล'],
+  m_coal: ['ถ่านเก่า', 'จากกองถ่านข้างรางสายเหนือ'], m_frost: ['ผลึกน้ำแข็ง', 'จากผลึกน้ำแข็งในหุบเขา'], m_wool: ['ขนปุย', 'จากพุ่มขนปุยกลางหิมะ'], m_plate: ['เศษแผ่นชื่อ', 'จากตัวเก่งและบอสในหุบเขาหิมะ'],
   k_ticket: ['ตั๋วสองใบ', 'ของในเรื่อง'], k_lunch: ['ข้าวกล่อง', 'ของในเรื่อง'], k_pick: ['พลั่วช่างราง', 'ทุบหินขวางทางได้เอง'], k_silk: ['หลอดไหมเงิน', 'ใช้ตัดชุด'], k_heart: ['หัวใจผลึก', 'ของในเรื่อง'], k_map: ['แผนที่เก่า', 'เห็นหีบที่ยังไม่เปิด'],
 }
 export const thingName = (id, items = {}) => THINGS[id]?.[0] || GEAR[id]?.th || HEADS[id]?.th || items[id]?.name || (id === 'coins' ? 'เศษแสง' : id)
@@ -41,6 +43,8 @@ export const SETS = {
   glow: { th: 'หิ่งห้อย', two: ['คริติคอล +6%', { fx: { crit: 1 } }], three: ['พลังงานเริ่ม +1 และติดสถานะง่ายขึ้น', { fx: { energy: 1, status: 1 } }], mat: 'm_dew', mat2: 'm_vine' },
   tide: { th: 'คลื่น', two: ['DEF +8%', { def: 0.08 }], three: ['เริ่มศึกด้วยโล่ 10% ของ HP', { fx: { ward: 1 } }], mat: 'm_shell', mat2: 'm_drift', part: 2 },
   cog: { th: 'เข็มนาฬิกา', two: ['ATK +4% และ SPD +2%', { atk: 0.04, spd: 0.02 }], three: ['SPD +4% และคริติคอล +6%', { fx: { speed: 1, crit: 1 } }], mat: 'm_cog', mat2: 'm_salt', part: 2 },
+  snow: { th: 'หิมะ', two: ['HP +5% และ DEF +4%', { hp: 0.05, def: 0.04 }], three: ['ติดสถานะสั้นลงครึ่งหนึ่ง และตั้งรับกันได้มากขึ้น', { fx: { resist: 1, guard: 1 } }], mat: 'm_frost', mat2: 'm_wool', part: 3 },
+  ember: { th: 'ถ่านไฟ', two: ['ATK +7%', { atk: 0.07 }], three: ['ดาเมจ +10% เมื่อเป้าเหลือ HP ต่ำกว่า 40% และติดไฟง่ายขึ้น', { fx: { execute: 1, status: 1 } }], mat: 'm_plate', mat2: 'm_coal', part: 3 },
 }
 const P = (hp, atk, def, spd) => ({ hp, atk, def, spd })
 export const GEAR = {
@@ -50,11 +54,16 @@ export const GEAR = {
   w_glow: { th: 'กรงเล็บหิ่งห้อย', set: 'glow', base: P(0, 0.045, 0, 0.01) }, a_glow: { th: 'ผ้าคลุมราตรี', set: 'glow', base: P(0.03, 0, 0.035, 0.01) }, c_glow: { th: 'ตะเกียงหิ่งห้อย', set: 'glow', base: P(0, 0.02, 0, 0.02) },
   w_tide: { th: 'สามง่ามปะการัง', set: 'tide', base: P(0.02, 0.055, 0, 0) }, a_tide: { th: 'เกราะกระดองเต่า', set: 'tide', base: P(0.04, 0, 0.075, 0) }, c_tide: { th: 'หอยมุก', set: 'tide', base: P(0.045, 0, 0.02, 0.01) },
   w_cog: { th: 'ดาบเข็มยาว', set: 'cog', base: P(0, 0.065, 0, 0.01) }, a_cog: { th: 'เกราะเฟืองทองเหลือง', set: 'cog', base: P(0.045, 0.01, 0.055, 0) }, c_cog: { th: 'นาฬิกาพก', set: 'cog', base: P(0, 0.025, 0, 0.025) },
+  w_snow: { th: 'กรงเล็บน้ำแข็ง', set: 'snow', base: P(0.015, 0.065, 0, 0) }, a_snow: { th: 'เสื้อขนปุย', set: 'snow', base: P(0.07, 0, 0.055, 0) }, c_snow: { th: 'เกล็ดหิมะ', set: 'snow', base: P(0.03, 0, 0.03, 0.015) },
+  w_ember: { th: 'ดาบคบเพลิง', set: 'ember', base: P(0, 0.08, 0, 0.005) }, a_ember: { th: 'เกราะถ่านแดง', set: 'ember', base: P(0.05, 0.02, 0.055, 0) }, c_ember: { th: 'เตาพกพา', set: 'ember', base: P(0.02, 0.035, 0, 0.015) },
 }
 export const slotOf = (b) => b[0]
 /** the step that closes each part; things of a part show once the part before it is closed */
-export const PART_END = [0, 13, 22]
-export const partOf = (g) => (g.w.step >= PART_END[1] ? 2 : 1)
+export const PART_END = [0, 13, 22, 32]
+export const partOf = (g) => (g.w.step >= PART_END[2] ? 3 : g.w.step >= PART_END[1] ? 2 : 1)
+export const REGION_TH = ['ป่ารางเก่า', 'ชายฝั่งเมื่อวาน', 'หุบเขาหิมะ']
+/** which part of the game a wild one belongs to */
+export const partOfFoe = (id) => (FOES[id].ch <= 3 ? 1 : FOES[id].ch <= 5 ? 2 : 3)
 export const openSets = (g) => Object.keys(SETS).filter((k) => (SETS[k].part || 1) <= partOf(g))
 export const openGear = (g) => Object.keys(GEAR).filter((b) => (SETS[GEAR[b].set].part || 1) <= partOf(g))
 const RATE = [1, 1.6, 2.3, 3.2] // by rarity
@@ -118,11 +127,25 @@ export const FOES = {
   F18: { ch: 5, pat: 'M6', m: [1.55, 1.65], elite: true, mats: [['m_shard', 1]], gear: [40, ['a_tide', 'w_cog'], MID], pity: 4 },
   F19: { ch: 5, pat: 'M4', m: [1.5, 1.75], mats: [['m_shell', 1], ['m_shard', 0.7]], gear: [30, ['w_tide', 'c_tide', 'c_cog'], MID], pity: 5 },
   BY: { ch: 5, boss: true, m: [1.05, 1.12], eff: 'lock', mats: [['m_cog', 1], ['m_cog', 0.6], ['m_shard', 1]], gear: [60, ['w_cog', 'a_cog', 'c_cog'], TOP], pity: 3 },
+  F20: { ch: 6, pat: 'M1', m: [1.4, 1.62], mats: [['m_wool', 0.7], ['m_coal', 0.4]], gear: [16, ['w_snow', 'a_snow', 'c_snow'], LOW], pity: 8 },
+  F21: { ch: 6, pat: 'M2', m: [1.4, 1.75], mats: [['m_frost', 0.8], ['m_coal', 0.3], ['m_shard', 0.3]], gear: [18, ['a_snow', 'c_snow'], MID], pity: 7 },
+  F22: { ch: 7, pat: 'M6', m: [1.5, 1.5], elite: true, mats: [['m_frost', 1], ['m_plate', 0.5], ['m_shard', 0.8]], gear: [40, ['w_snow', 'a_snow', 'c_snow'], MID], pity: 4 },
+  F23: { ch: 7, pat: 'M7', m: [1.2, 1.38], mats: [['m_frost', 0.8], ['m_plate', 0.2], ['m_shard', 0.5]], gear: [22, ['w_snow', 'c_snow', 'c_ember'], MID], pity: 6 },
+  F24: { ch: 7, pat: 'M10', m: [1.2, 1.38], mats: [['m_wool', 0.8], ['m_plate', 0.2], ['m_shard', 0.5]], gear: [22, ['w_snow', 'a_snow', 'w_ember'], MID], pity: 6 },
+  F25: { ch: 7, pat: 'M4', m: [1.5, 1.65], mats: [['m_wool', 1], ['m_shard', 0.7]], gear: [30, ['w_snow', 'c_snow', 'c_ember'], MID], pity: 5 },
+  F26: { ch: 7, pat: 'M6', m: [1.55, 1.6], elite: true, mats: [['m_coal', 1], ['m_plate', 0.6], ['m_shard', 0.8]], gear: [40, ['a_snow', 'a_ember', 'w_ember'], MID], pity: 4 },
+  BZ: { ch: 7, boss: true, m: [1.15, 1.12], eff: 'drain', mats: [['m_plate', 1], ['m_plate', 0.6], ['m_shard', 1]], gear: [60, ['w_ember', 'a_ember', 'c_ember'], TOP], pity: 3 },
 }
 /** the bosses: where they stand, at which step of the story, and what three wins give */
-export const BOSS = { BX: { map: 'tower', step: 11, x: 13, y: 9.6, size: 84, head: 'h_bear' }, BY: { map: 'cape', step: 20, x: 14, y: 10.6, size: 88, head: 'h_star' } }
+export const BOSS = { BX: { map: 'tower', step: 11, x: 13, y: 9.6, size: 84, head: 'h_bear' }, BY: { map: 'cape', step: 20, x: 14, y: 10.6, size: 88, head: 'h_star' }, BZ: { map: 'peak', step: 30, x: 15, y: 12, size: 96, head: 'h_ice' } }
 /** the strong ones a step of the story leads to: not there before it */
-export const STORY_FOE = { F8: 8, F14: 17 }
+export const STORY_FOE = { F8: 8, F14: 17, F22: 27 }
+/** the words of a later part laid over the first pack: new people, scenes and stories, more small talk, the road from step `from` on */
+export function joinPack(a, ...parts) {
+  const o = { ...a, people: { ...a.people }, foes: { ...a.foes }, scenes: { ...a.scenes }, side: { ...a.side }, talk: { ...a.talk } }
+  for (const p of parts) { for (const k of ['people', 'foes', 'scenes', 'side']) Object.assign(o[k], p[k]); for (const k in p.talk) o.talk[k] = [...(o.talk[k] || []), ...p.talk[k]]; o.steps = [...o.steps.slice(0, p.from), ...p.steps]; o.regions = [...o.regions.slice(0, p.region), ...p.regions] }
+  return o
+}
 /** rows for the engine; key and words come from the private pack */
 export const castOf = (pack) => Object.entries(FOES).filter(([id]) => pack.foes[id]).map(([id, f]) => ({ id, kind: f.boss ? 'Boss' : 'Monster', area: `C0${f.ch}A`, key: pack.foes[id].key, name: pack.foes[id].name, sha256: pack.foes[id].sha256, pattern: f.pat || 'M1', effect: f.eff || 'delay', tell: pack.foes[id].tell || '', intro: pack.foes[id].intro || '' }))
 /** won: what the foe leaves. The guarantee counts wins without gear, foe by foe. */
@@ -144,10 +167,10 @@ export const toSure = (g, id) => FOES[id].pity - (g.w.pity[id] || 0)
 /** the team with gear and costume on; without a fighter of his own a friend's Digimon helps (it learns nothing) */
 export function teamW(g, lives, prof, guestKey) {
   const own = G.teamOf(g, lives, prof)
-  const dress = (u, i) => { const w = wearOf(g, u.life.id), chips = { ...(u.chips || {}) }; for (const k in w.fx) chips[k] = Math.min(2, (chips[k] || 0) + w.fx[k]); if (!i && g.w.look.suit === 'c1') chips.link = Math.max(chips.link || 0, 1); if (!i && g.w.look.suit === 'c3') chips.ward = Math.max(chips.ward || 0, 1); if (!i && g.w.look.head === 'h_star') chips.energy = Math.max(chips.energy || 0, 1); const m = g.w.meal; return { ...u, chips, wear: { hp: w.hp + (m?.k === 'hp' ? 0.08 : m?.k === 'sea' ? 0.06 : 0), atk: w.atk + (m?.k === 'atk' ? 0.06 : 0), def: w.def, spd: w.spd + (m?.k === 'sea' ? 0.02 : 0) } } }
+  const dress = (u, i) => { const w = wearOf(g, u.life.id), chips = { ...(u.chips || {}) }; for (const k in w.fx) chips[k] = Math.min(2, (chips[k] || 0) + w.fx[k]); if (!i && g.w.look.suit === 'c1') chips.link = Math.max(chips.link || 0, 1); if (!i && g.w.look.suit === 'c3') chips.ward = Math.max(chips.ward || 0, 1); if (!i && g.w.look.head === 'h_star') chips.energy = Math.max(chips.energy || 0, 1); if (!i && g.w.look.suit === 'c4') chips.heal = Math.max(chips.heal || 0, 1); if (!i && g.w.look.head === 'h_ear') chips.resist = Math.max(chips.resist || 0, 1); if (!i && g.w.look.head === 'h_ice') chips.crit = Math.max(chips.crit || 0, 1); const m = g.w.meal; return { ...u, chips, wear: { hp: w.hp + (m?.k === 'hp' ? 0.08 : m?.k === 'sea' ? 0.06 : m?.k === 'hot' ? 0.05 : 0), atk: w.atk + (m?.k === 'atk' ? 0.06 : m?.k === 'hot' ? 0.05 : 0), def: w.def, spd: w.spd + (m?.k === 'sea' ? 0.02 : 0) } } }
   if (own.length) return own.map(dress)
   const p = prof[guestKey]
-  return p ? [dress({ key: guestKey, L: partOf(g) > 1 ? 11 : 5, bond: 0, training: 0, gear: 0, focus: {}, chips: {}, guest: true, life: { id: 'guest', model: p.model, confirmed: [guestKey] } }, 0)] : []
+  return p ? [dress({ key: guestKey, L: [5, 11, 17][partOf(g) - 1], bond: 0, training: 0, gear: 0, focus: {}, chips: {}, guest: true, life: { id: 'guest', model: p.model, confirmed: [guestKey] } }, 0)] : []
 }
 /** the player's own challenge, 0 to 5, open after part 1: foes 22% tougher a step, gear 20% likelier a step */
 export const HEAT = (h = 0) => 1.22 ** (h || 0)
@@ -159,11 +182,12 @@ export const layerW = (g, team, prof, foes) => { const X = G.layerOf(g, team, pr
 export const STEPS = [
   { at: 'town', who: 'K' }, { at: 'edge', who: 'T' }, { at: 'town', lot: 'smith', need: { m_rail: 3 } }, { at: 'town', gear: 1, lot: 'smith' }, { at: 'stream', gate: 'g_bridge', need: { m_chip: 3, m_vine: 2 } },
   { at: 'village', who: 'M' }, { at: 'stream', trail: 't1' }, { at: 'fork', trail: 't2' }, { at: 'deep', foe: 'F8' }, { at: 'town', who: 'K' }, { at: 'deep', foe: 'g_deep' }, { at: 'tower', foe: 'BX' }, { at: 'town', who: 'K' },
-  { at: 'dune', who: 'H' }, { at: 'port', who: 'Y' }, { at: 'port', gate: 'wheel', need: { m_drift: 3, m_salt: 2 } }, { at: 'flats', trail: 't3' }, { at: 'flats', foe: 'F14' }, { at: 'port', who: 'Y' }, { at: 'grotto', foe: 'g_grot' }, { at: 'cape', foe: 'BY' }, { at: 'port', who: 'Y' }, { end: true },
+  { at: 'dune', who: 'H' }, { at: 'port', who: 'Y' }, { at: 'port', gate: 'wheel', need: { m_drift: 3, m_salt: 2 } }, { at: 'flats', trail: 't3' }, { at: 'flats', foe: 'F14' }, { at: 'port', who: 'Y' }, { at: 'grotto', foe: 'g_grot' }, { at: 'cape', foe: 'BY' }, { at: 'port', who: 'Y' },
+  { at: 'pass', who: 'L' }, { at: 'pass', trail: 't4' }, { at: 'snowst', who: 'W' }, { at: 'snowst', gate: 'stove', need: { m_coal: 3, m_wool: 2 } }, { at: 'lake', trail: 't5' }, { at: 'lake', foe: 'F22' }, { at: 'snowst', who: 'W' }, { at: 'tunnel', foe: 'g_tun' }, { at: 'peak', foe: 'BZ' }, { at: 'snowst', who: 'W' }, { end: true },
 ]
 export const END = STEPS.length - 1
 /** scenes that can be read again, and the step from which they are known */
-export const SCENES = [{ pro: 0, s0: 1, s1: 2, w1: 2, b_smith: 3, s4: 4, bridge: 5, s5: 6, t1: 7, t2: 8, w8: 9, s9: 10, w10: 11, w11: 12, s12: 13 }, { s13: 14, s14: 15, wheel: 16, t3: 17, w17: 18, s18: 19, w19: 20, w20: 21, s21: 22 }]
+export const SCENES = [{ pro: 0, s0: 1, s1: 2, w1: 2, b_smith: 3, s4: 4, bridge: 5, s5: 6, t1: 7, t2: 8, w8: 9, s9: 10, w10: 11, w11: 12, s12: 13 }, { s13: 14, s14: 15, wheel: 16, t3: 17, w17: 18, s18: 19, w19: 20, w20: 21, s21: 22 }, { s22: 23, t4: 24, s24: 25, stove: 26, t5: 27, w27: 28, s28: 29, w29: 30, w30: 31, s31: 32 }]
 /** side stories. from: the main step that opens it; who gives it; kind: how it is done */
 export const SIDE = {
   flags: { from: 5, at: 'village', who: 'S', kind: 'spots', goal: 3, spots: [['edge', 20, 10.4], ['stream', 24, 7.6], ['fork', 20, 13.6]], prop: 'flag', prize: { head: 'h_leaf', coins: 12 }, res: 'R7' },
@@ -176,12 +200,18 @@ export const SIDE = {
   song: { from: 14, at: 'port', who: 'R11', kind: 'spots', goal: 3, spots: [['dune', 8.4, 17.4], ['port', 25.6, 18.6], ['flats', 14.8, 19]], prop: 'page', prize: { item: { m_shell: 4, m_shard: 6 }, coins: 12 }, res: 'R11' },
   raft2: { from: 16, at: 'flats', who: 'R12', kind: 'bring', need: { m_drift: 5 }, prize: { item: { m_salt: 4, U2: 1 } }, res: 'R12' },
   wrestle: { from: 18, at: 'cape', who: 'R13', kind: 'fight', foe: 'F18', prize: { gear: ['a_tide', 2] }, res: 'R13' },
+  snowman: { from: 24, at: 'snowst', who: 'R16', kind: 'spots', goal: 3, spots: [['pass', 24.6, 6], ['lake', 28.4, 16.4], ['tunnel', 5.4, 13.4]], prop: 'snowman', prize: { coins: 14, item: { m_frost: 4, m_shard: 8 } }, res: 'R16' },
+  spring: { from: 26, at: 'lake', who: 'R17', kind: 'bring', need: { m_coal: 5 }, prize: { item: { m_wool: 4, U2: 1 }, coins: 10 }, res: 'R17' },
+  race: { from: 28, at: 'snowst', who: 'R18', kind: 'race', secs: 24, spots: [['snowst', 25.6, 16.6], ['snowst', 20, 18.4], ['snowst', 12.6, 18.6], ['snowst', 6, 14.6], ['snowst', 10.4, 8.2], ['snowst', 24.8, 8.4], ['snowst', 28.4, 14.8]], prize: { gear: ['c_snow', 2] }, res: 'R18' },
 }
 export const stepOf = (g) => STEPS[Math.min(END, g.w.step)]
 /** who stands where now. Residents of the town have their own place. */
 export function peopleOn(g, map) {
   const s = g.w.step, out = [], put = (id, i) => out.push({ id, i }), q = (k) => g.w.q[k], side = (k) => s >= SIDE[k].from && q(k)?.s !== 2
-  if (map === 'town') { put('K', 0); if (s >= 2) put('T', 1); if (s >= 9) put('M', 2); if (q('lunch')?.s === 2) put('J', 3); if (q('flags')?.s === 2) put('S', 4); if (s >= 22) { put('Y', 5); put('H', 6) } }
+  if (map === 'town') { put('K', 0); if (s >= 2) put('T', 1); if (s >= 9) put('M', 2); if (q('lunch')?.s === 2) put('J', 3); if (q('flags')?.s === 2) put('S', 4); if (s >= 22) { put('Y', 5); put('H', 6) } if (s >= 32) { put('L', 7); put('W', 8) } }
+  if (map === 'pass' && s >= 22 && s < 24) put('L', 0)
+  if (map === 'snowst') { if (s >= 24 && s < 32) { put('W', 0); put('L', 1) } if (side('snowman')) put('R16', 2); if (side('race')) put('R18', 3) }
+  if (map === 'lake' && side('spring')) put('R17', 0)
   if (map === 'dune' && s === 13) put('H', 0)
   if (map === 'port') { if (s >= 14 && s < 22) { put('H', 0); put('Y', 1) } if (side('song')) put('R11', 2) }
   if (map === 'flats' && side('raft2')) put('R12', 0)
@@ -229,11 +259,12 @@ export const nodeReady = (g, key, now = Date.now()) => !(g.w.nodes[key] > now)
 export function gather(g0, key, kind, rnd = Math.random, now = Date.now()) {
   if (!nodeReady(g0, key, now)) return null
   const g = copy(g0), N = NODES[kind], n = N.n[0] + Math.floor(rnd() * (N.n[1] - N.n[0] + 1)) + (g.w.look.head === 'h_lamp' ? 1 : 0)
-  g.w.nodes[key] = now + REGROW; add(g.bag, N.give, n); return { g, got: { [N.give]: n } }
+  g.w.nodes[key] = now + REGROW * (g.w.look.head === 'h_knit' ? 0.55 : 1); add(g.bag, N.give, n); return { g, got: { [N.give]: n } }
 }
 /** chests are opened once; what is in them is fixed */
 export const CHESTS = { c1: { coins: 8, item: { m_rail: 2 } }, c2: { item: { U1: 1, m_vine: 3 }, head: 'h_straw' }, c3: { gear: ['c_rail', 1], item: { m_shard: 4 } }, c4: { gear: ['c_root', 1], coins: 10 }, c5: { gear: ['w_glow', 1], head: 'h_lamp' }, c6: { gear: ['a_glow', 1], item: { m_bell: 1, m_shard: 6 } },
-  c7: { gear: ['c_tide', 1], item: { m_shell: 3 } }, c8: { head: 'h_gog', item: { m_shard: 5 } }, c9: { gear: ['a_tide', 1], coins: 12 }, c10: { gear: ['w_tide', 2], item: { m_salt: 3 } }, c11: { item: { m_cog: 2, m_shard: 8, U1: 1 }, coins: 10 } }
+  c7: { gear: ['c_tide', 1], item: { m_shell: 3 } }, c8: { head: 'h_gog', item: { m_shard: 5 } }, c9: { gear: ['a_tide', 1], coins: 12 }, c10: { gear: ['w_tide', 2], item: { m_salt: 3 } }, c11: { item: { m_cog: 2, m_shard: 8, U1: 1 }, coins: 10 },
+  c12: { gear: ['c_snow', 1], item: { m_coal: 3 } }, c13: { head: 'h_ear', item: { m_wool: 3 } }, c14: { gear: ['w_snow', 2], item: { m_shard: 6 } }, c15: { gear: ['a_snow', 1], coins: 14 }, c16: { item: { m_plate: 2, m_shard: 8, U1: 1 } }, c17: { gear: ['c_ember', 1], item: { m_shard: 10 }, coins: 10 } }
 export function openChest(g0, id) { const g = copy(g0); if (g.w.done[id] || !CHESTS[id]) return null; g.w.done[id] = 1; return { g, got: prize(g, CHESTS[id]) } }
 
 /* ---------- the town ---------- */
@@ -241,28 +272,29 @@ export const LOTS = {
   smith: { th: 'ช่างตีเหล็ก', res: 'R1', cost: { m_rail: 3 }, does: 'ทำ อัปเกรด และย่อยอุปกรณ์' }, kitchen: { th: 'ครัว', res: 'R2', cost: { m_chip: 6, m_vine: 4 }, does: 'ทำอาหารก่อนออกเดินทาง' },
   tailor: { th: 'ร้านตัดชุด', res: 'R3', cost: { m_vine: 8, m_rail: 4 }, does: 'ชุดและของสวมหัวของคุณ' }, shop: { th: 'ร้านของนำโชค', res: 'R4', cost: { m_chip: 6, m_dew: 5 }, does: 'ของใหม่ทุกวัน' }, yard: { th: 'ลานฝึก', res: 'R5', cost: { m_rail: 8, m_chip: 6 }, does: 'ให้คนในเมืองฝึกระหว่างรอ' },
   stage: { th: 'เวทีริมราง', res: 'R11', cost: { m_drift: 6, m_shell: 5 }, does: 'เล่นเพลงวันละครั้ง ทั้งทีมและทั้งเมืองผูกพันขึ้น', part: 2 }, clock: { th: 'หอนาฬิกา', res: 'R14', cost: { m_cog: 4, m_salt: 4, m_rail: 6 }, does: 'ชาวเมืองหาของเร็วขึ้น และตั้งเวลาล่าได้วันละตัว', part: 2 },
+  onsen: { th: 'บ่อน้ำร้อน', res: 'R17', cost: { m_coal: 5, m_wool: 4, m_rail: 6 }, does: 'แช่วันละครั้ง ทุกตัวในเมืองได้ EXP', part: 3 }, lost: { th: 'ห้องของหาย', res: 'R19', cost: { m_plate: 4, m_frost: 5, m_chip: 6 }, does: 'แลกวัสดุที่เหลือเป็นวัสดุที่ขาด', part: 3 },
 }
 export const openLots = (g) => Object.keys(LOTS).filter((k) => (LOTS[k].part || 1) <= partOf(g))
 export const lotState = (g, k) => (g.w.lots[k] ? 'open' : g.w.res[LOTS[k].res] ? 'ready' : 'ruin')
 export function buildLot(g0, k) { const g = copy(g0); if (lotState(g, k) !== 'ready' || !can(g, LOTS[k].cost)) return null; pay(g, LOTS[k].cost); g.w.lots[k] = 1; g.w.done[`lot_${k}`] = 1; return g }
 /** how grown the town is: old partners and people 1, wild ones who moved in 2, buildings 2 */
 export const townPoints = (g) => G.residents(g).length + Object.keys(g.w.res).length * 2 + Object.keys(g.w.lots).length * 2 + (g.w.step >= 9 ? 1 : 0)
-export const TOWN_LV = [0, 3, 8, 14, 20, 30]
-export const TOWN_TH = ['ชานชาลาร้าง', 'ค่ายพักริมราง', 'หมู่บ้านชุมทาง', 'เมืองเล็ก', 'เมืองชุมทางเต็มตัว', 'เมืองสองสถานี']
+export const TOWN_LV = [0, 3, 8, 14, 20, 30, 44]
+export const TOWN_TH = ['ชานชาลาร้าง', 'ค่ายพักริมราง', 'หมู่บ้านชุมทาง', 'เมืองเล็ก', 'เมืองชุมทางเต็มตัว', 'เมืองสองสถานี', 'เมืองสามสถานี']
 export const townLevel = (g) => TOWN_LV.filter((n) => townPoints(g) >= n).length
 /** residents gather while he is away: one round each four hours, three rounds wait at most */
 export const ROUND = 4 * 3600e3
 export const roundMs = (g) => (g.w.lots.clock ? 3 * 3600e3 : ROUND), roundMax = (g) => (g.w.lots.clock ? 4 : 3)
 export const jobRounds = (g, now = Date.now()) => (g.w.jobsAt ? Math.max(0, Math.min(roundMax(g), Math.floor((now - g.w.jobsAt) / roundMs(g)))) : 0)
-const JOB = { R1: 'm_rail', R2: 'm_vine', R3: 'm_vine', R4: 'coins', R5: 'm_chip', R6: 'm_dew', R7: 'm_shard', R8: 'm_dew', R9: 'm_bell', R10: 'm_rail', R11: 'm_shell', R12: 'm_drift', R13: 'm_salt', R14: 'm_cog' }, FIND = ['m_chip', 'm_vine', 'm_dew', 'm_rail']
-export function jobGives(g, rounds) { const out = {}; for (const r in g.w.res) if (JOB[r]) add(out, JOB[r], rounds); G.residents(g).slice(0, 10).forEach((id, i) => add(out, FIND[(i + id.charCodeAt(0)) % 4], rounds)); for (const k of ['m_bell', 'm_cog']) if (out[k]) out[k] = Math.ceil(out[k] / 3); return out }
+const JOB = { R1: 'm_rail', R2: 'm_vine', R3: 'm_vine', R4: 'coins', R5: 'm_chip', R6: 'm_dew', R7: 'm_shard', R8: 'm_dew', R9: 'm_bell', R10: 'm_rail', R11: 'm_shell', R12: 'm_drift', R13: 'm_salt', R14: 'm_cog', R15: 'm_wool', R16: 'm_frost', R17: 'm_coal', R18: 'm_frost', R19: 'm_plate' }, FIND = ['m_chip', 'm_vine', 'm_dew', 'm_rail']
+export function jobGives(g, rounds) { const out = {}; for (const r in g.w.res) if (JOB[r]) add(out, JOB[r], rounds); G.residents(g).slice(0, 10).forEach((id, i) => add(out, FIND[(i + id.charCodeAt(0)) % 4], rounds)); for (const k of ['m_bell', 'm_cog', 'm_plate']) if (out[k]) out[k] = Math.ceil(out[k] / 3); return out }
 export function collect(g0, now = Date.now()) { const n = jobRounds(g0, now); if (!n) return null; const g = copy(g0), got = jobGives(g, n); if (!Object.keys(got).length) return null; for (const k in got) if (k === 'coins') g.coins += got[k]; else add(g.bag, k, got[k]); g.w.jobsAt = now - ((now - g.w.jobsAt) % roundMs(g)); return { g, got } }
-export const MEALS = { hp: { th: 'ข้าวต้มราก', d: 'HP +8%', cost: { m_vine: 2, m_dew: 1 } }, atk: { th: 'ปิ้งย่างรางเหล็ก', d: 'ATK +6%', cost: { m_chip: 2, m_rail: 1 } }, xp: { th: 'ข้าวกล่องนักเดินทาง', d: 'EXP +25%', cost: { m_vine: 2, m_chip: 2 } }, sea: { th: 'ซุปหอยริมทะเล', d: 'HP +6% และ SPD +2%', cost: { m_shell: 2, m_salt: 1 }, part: 2 } }
+export const MEALS = { hp: { th: 'ข้าวต้มราก', d: 'HP +8%', cost: { m_vine: 2, m_dew: 1 } }, atk: { th: 'ปิ้งย่างรางเหล็ก', d: 'ATK +6%', cost: { m_chip: 2, m_rail: 1 } }, xp: { th: 'ข้าวกล่องนักเดินทาง', d: 'EXP +25%', cost: { m_vine: 2, m_chip: 2 } }, sea: { th: 'ซุปหอยริมทะเล', d: 'HP +6% และ SPD +2%', cost: { m_shell: 2, m_salt: 1 }, part: 2 }, hot: { th: 'ช็อกโกแลตร้อน', d: 'HP +5% และ ATK +5%', cost: { m_coal: 1, m_wool: 1, m_dew: 2 }, part: 3 } }
 export function cook(g0, k) { const g = copy(g0); if (!can(g, MEALS[k].cost)) return null; pay(g, MEALS[k].cost); g.w.meal = { k, n: g.w.look.head === 'h_straw' ? 8 : 6 }; return g }
 /** the shop: four things a day, the same all day */
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 }
 export function shopList(g, now = Date.now()) {
-  const d = G.day(now), h = (n, m) => hash(`${d}:${n}`) % m, sold = g.w.shopDay?.d === d ? g.w.shopDay.sold : [], list = openGear(g).filter((b) => GEAR[b].set !== 'cog'), base = list[h('g', list.length)], mats = ['m_chip', 'm_vine', 'm_dew', 'm_rail', ...(partOf(g) > 1 ? ['m_drift', 'm_shell', 'm_salt'] : [])]
+  const d = G.day(now), h = (n, m) => hash(`${d}:${n}`) % m, sold = g.w.shopDay?.d === d ? g.w.shopDay.sold : [], list = openGear(g).filter((b) => !['cog', 'ember'].includes(GEAR[b].set)), base = list[h('g', list.length)], mats = ['m_chip', 'm_vine', 'm_dew', 'm_rail', ...(partOf(g) > 1 ? ['m_drift', 'm_shell', 'm_salt'] : []), ...(partOf(g) > 2 ? ['m_coal', 'm_frost', 'm_wool'] : [])]
   return [{ id: 'gear', b: base, r: h('r', 10) < 2 ? 2 : 1, c: h('r', 10) < 2 ? 45 : 20 }, { id: 'mat', item: mats[h('m', mats.length)], n: 5, c: 10 }, { id: 'care', item: ['U1', 'U2', 'U4', 'U3'][h('u', 4)], n: 1, c: 12 }, { id: 'shard', item: 'm_shard', n: 6, c: 14 }].map((x) => ({ ...x, sold: sold.includes(x.id) }))
 }
 export function shopBuy(g0, id, now = Date.now()) { const x = shopList(g0, now).find((y) => y.id === id); if (!x || x.sold || g0.coins < x.c) return null; const g = copy(g0), d = G.day(now); g.coins -= x.c; g.w.shopDay = { d, sold: [...(g.w.shopDay?.d === d ? g.w.shopDay.sold : []), id] }; let gear = null; if (x.b) gear = give(g, roll(x.b, x.r), now); else add(g.bag, x.item, x.n); return { g, gear } }
@@ -278,6 +310,16 @@ export function setHunt(g0, id, now = Date.now()) { if (!g0.w.lots.clock || hunt
 export const sungToday = (g, now = Date.now()) => g.w.song > 0 && G.day(g.w.song) === G.day(now)
 export function playSong(g0, now = Date.now()) { if (!g0.w.lots.stage || sungToday(g0, now)) return null; const g = copy(g0), who = [...new Set([g.partner, ...G.residents(g)])].filter(Boolean); for (const id of who) g.bond[id] = Math.min(100, (g.bond[id] || 0) + (id === g.partner || g.squad.includes(id) ? 2 : 1)); g.w.song = now; return { g, n: who.length } }
 
+/** the hot spring: once a day everyone who lives in the town learns something, the partner grows a little closer */
+export const SOAK_XP = 80
+export const soaked = (g, now = Date.now()) => g.w.soak > 0 && G.day(g.w.soak) === G.day(now)
+export function soak(g0, now = Date.now()) { if (!g0.w.lots.onsen || soaked(g0, now)) return null; const g = copy(g0), who = [...new Set([g.partner, ...G.residents(g)])].filter((id) => id && g.gated[id]); for (const id of who) add(g.xp, id, SOAK_XP); if (g.partner) g.bond[g.partner] = Math.min(100, (g.bond[g.partner] || 0) + 1); g.w.soak = now; return { g, n: who.length } }
+/** the lost and found: three things that are left over for one that is missing; the rare ones count for two */
+export const RARE_MAT = ['m_bell', 'm_cog', 'm_plate']
+export const swapList = (g) => ['m_chip', 'm_vine', 'm_dew', 'm_rail', 'm_bell', 'm_drift', 'm_shell', 'm_salt', 'm_cog', ...(partOf(g) > 2 ? ['m_coal', 'm_frost', 'm_wool', 'm_plate'] : [])]
+export const swapCost = (from, to) => (RARE_MAT.includes(from) ? (RARE_MAT.includes(to) ? 3 : 1) : RARE_MAT.includes(to) ? 6 : 3)
+export function swap(g0, from, to) { if (!g0.w.lots.lost || from === to || !swapList(g0).includes(from) || !swapList(g0).includes(to)) return null; const g = copy(g0), n = swapCost(from, to); if ((g.bag[from] || 0) < n) return null; g.bag[from] -= n; add(g.bag, to, 1); return g }
+
 /* ---------- the tide ---------- */
 export const turnTide = (g0) => { const g = copy(g0); g.w.tide = g.w.tide ? 0 : 1; return g }
 /** the wheels turn only after the first one is mended */
@@ -286,12 +328,12 @@ export const regionOf = (map) => MAPS[map].region || 1
 
 /* ---------- costumes ---------- */
 /** auto = the outfit of the main game; c1 and c2 are made for this world */
-export const SUITS = { auto: { th: 'ชุดปัจจุบัน', d: 'ชุดเดียวกับเกมหลัก' }, 1: { th: 'ผ้าฝ้าย' }, 2: { th: 'ชุดหนัง' }, 3: { th: 'นักสะสม' }, 4: { th: 'พ่อค้า' }, 5: { th: 'ขุนนาง' }, 6: { th: 'ผู้พิทักษ์' }, c1: { th: 'พนักงานรถไฟกลางคืน', d: 'Link เริ่ม +1', from: 'จบเนื้อเรื่องตอนที่ 1' }, c2: { th: 'นักสำรวจป่า', d: 'มีโอกาส 25% ได้วัสดุเพิ่ม 1 ชิ้นตอนชนะ', cost: { k_silk: 1, m_vine: 6, m_chip: 4 } }, c3: { th: 'กัปตันท่าเรือ', d: 'คู่หูเริ่มศึกด้วยโล่ 10% ของ HP', from: 'จบเนื้อเรื่องตอนที่ 2' } }
-export const HEADS = { h_lamp: { th: 'หมวกไฟฉาย', d: 'เก็บของได้เพิ่ม 1 ชิ้น', from: 'หีบในถ้ำ' }, h_leaf: { th: 'หมวกใบไม้', d: 'EXP +5%', from: 'เรื่องของธงสัญญาณ' }, h_cap: { th: 'หมวกพนักงาน', d: 'เศษแสง +1 ทุกครั้งที่ชนะ', cost: { k_silk: 0, m_bell: 3, m_vine: 4 } }, h_phones: { th: 'หูฟังแดง', d: 'จังหวะปัดป้องกว้างขึ้น', cost: { m_dew: 6, m_rail: 6 } }, h_straw: { th: 'หมวกฟาง', d: 'อาหารอยู่นานขึ้น 2 ศึก', from: 'หีบที่ลานบ้านต้นไม้' }, h_bear: { th: 'ที่คาดหูหมี', d: 'ผูกพัน +1 ทุกครั้งที่ชนะ', from: 'ชนะบอสหอระฆัง 3 ครั้ง' }, h_sail: { th: 'หมวกกะลาสี', d: 'โอกาสได้อุปกรณ์มากขึ้น 10%', cost: { m_shell: 6, m_drift: 4 }, part: 2 }, h_gog: { th: 'แว่นดำน้ำ', d: 'ผลึกข้อมูล +2 เมื่อชนะตัวเก่งหรือบอส', from: 'หีบบนเกาะท่าเรือ' }, h_star: { th: 'ดาวทะเลติดผม', d: 'พลังงานเริ่ม +1', from: 'ชนะบอสประภาคาร 3 ครั้ง' } }
+export const SUITS = { auto: { th: 'ชุดปัจจุบัน', d: 'ชุดเดียวกับเกมหลัก' }, 1: { th: 'ผ้าฝ้าย' }, 2: { th: 'ชุดหนัง' }, 3: { th: 'นักสะสม' }, 4: { th: 'พ่อค้า' }, 5: { th: 'ขุนนาง' }, 6: { th: 'ผู้พิทักษ์' }, c1: { th: 'พนักงานรถไฟกลางคืน', d: 'Link เริ่ม +1', from: 'จบเนื้อเรื่องตอนที่ 1' }, c2: { th: 'นักสำรวจป่า', d: 'มีโอกาส 25% ได้วัสดุเพิ่ม 1 ชิ้นตอนชนะ', cost: { k_silk: 1, m_vine: 6, m_chip: 4 } }, c3: { th: 'กัปตันท่าเรือ', d: 'คู่หูเริ่มศึกด้วยโล่ 10% ของ HP', from: 'จบเนื้อเรื่องตอนที่ 2' }, c4: { th: 'นักเดินทางหิมะ', d: 'คู่หูรับการฟื้น HP +15%', from: 'จบเนื้อเรื่องตอนที่ 3' } }
+export const HEADS = { h_lamp: { th: 'หมวกไฟฉาย', d: 'เก็บของได้เพิ่ม 1 ชิ้น', from: 'หีบในถ้ำ' }, h_leaf: { th: 'หมวกใบไม้', d: 'EXP +5%', from: 'เรื่องของธงสัญญาณ' }, h_cap: { th: 'หมวกพนักงาน', d: 'เศษแสง +1 ทุกครั้งที่ชนะ', cost: { k_silk: 0, m_bell: 3, m_vine: 4 } }, h_phones: { th: 'หูฟังแดง', d: 'จังหวะปัดป้องกว้างขึ้น', cost: { m_dew: 6, m_rail: 6 } }, h_straw: { th: 'หมวกฟาง', d: 'อาหารอยู่นานขึ้น 2 ศึก', from: 'หีบที่ลานบ้านต้นไม้' }, h_bear: { th: 'ที่คาดหูหมี', d: 'ผูกพัน +1 ทุกครั้งที่ชนะ', from: 'ชนะบอสหอระฆัง 3 ครั้ง' }, h_sail: { th: 'หมวกกะลาสี', d: 'โอกาสได้อุปกรณ์มากขึ้น 10%', cost: { m_shell: 6, m_drift: 4 }, part: 2 }, h_gog: { th: 'แว่นดำน้ำ', d: 'ผลึกข้อมูล +2 เมื่อชนะตัวเก่งหรือบอส', from: 'หีบบนเกาะท่าเรือ' }, h_star: { th: 'ดาวทะเลติดผม', d: 'พลังงานเริ่ม +1', from: 'ชนะบอสประภาคาร 3 ครั้ง' }, h_knit: { th: 'หมวกไหมพรม', d: 'จุดเก็บของงอกใหม่เร็วขึ้นเกือบเท่าตัว', cost: { m_wool: 6, m_coal: 3 }, part: 3 }, h_ear: { th: 'ที่ปิดหูขนฟู', d: 'คู่หูติดสถานะสั้นลงครึ่งหนึ่ง', from: 'หีบที่สถานีใต้หิมะ' }, h_ice: { th: 'มงกุฎน้ำแข็ง', d: 'คู่หูคริติคอล +6%', from: 'ชนะบอสโรงรถใต้น้ำแข็ง 3 ครั้ง' } }
 export const HUES = [0, 40, 90, 160, 210, 280]
 export function sew(g0, id) { const g = copy(g0), x = SUITS[id] || HEADS[id], own = SUITS[id] ? g.w.suits : g.w.heads; if (!x?.cost || own.includes(id)) return null; const c = Object.fromEntries(Object.entries(x.cost).filter(([, n]) => n)); if (!can(g, c)) return null; pay(g, c); own.push(id); return g }
 export function dress(g0, part) { const g = copy(g0); g.w.look = { ...g.w.look, ...part }; g.w.at = Date.now(); return g }
 /** hero sprite file prefix for the costume, given the outfit stage of the main game */
-export const suitSprite = (look, stage) => { const s = look?.suit === 'auto' || !look?.suit ? stage : look.suit; return s === 'c1' ? 'hero7' : s === 'c2' ? 'hero8' : s === 'c3' ? 'hero9' : +s > 1 ? `hero${s}` : 'hero' }
+export const suitSprite = (look, stage) => { const s = look?.suit === 'auto' || !look?.suit ? stage : look.suit; return s === 'c1' ? 'hero7' : s === 'c2' ? 'hero8' : s === 'c3' ? 'hero9' : s === 'c4' ? 'hero10' : +s > 1 ? `hero${s}` : 'hero' }
 /** can this team open a closed way? */
 export const skillOf = (team, prof, gate, bag) => (gate.tool && bag[gate.tool]) || team.some((u) => gate.skill?.includes(prof[u.key]?.role))

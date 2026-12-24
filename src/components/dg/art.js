@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react'
 
 const done = new Map() // sha → data URL
+const tops = new Map() // sha → how much of the picture is empty above the head (0 to 1)
+export const artTop = (sha) => tops.get(sha) ?? 0.1
 const raw = (b64) => `data:image/gif;base64,${b64}`
 
 /** d: RGBA bytes, changed in place; false when there is no white sheet */
@@ -31,7 +33,10 @@ async function cut(sha, b64) {
   const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0)
   const px = x.getImageData(0, 0, c.width, c.height)
-  if (cutSheet(px.data, c.width, c.height)) { x.putImageData(px, 0, 0); done.set(sha, c.toDataURL()) } else done.set(sha, raw(b64))
+  const sheet = cutSheet(px.data, c.width, c.height)
+  let top = 0; scan: for (; top < c.height; top++) for (let i = 0; i < c.width; i++) if (px.data[(top * c.width + i) * 4 + 3] > 40) break scan
+  tops.set(sha, top / c.height)
+  if (sheet) { x.putImageData(px, 0, 0); done.set(sha, c.toDataURL()) } else done.set(sha, raw(b64))
 }
 /** the image to show for a sha (undefined while it is being prepared) */
 export function useArt(sha, img) {

@@ -12,8 +12,9 @@ import { step, morphs, forecast, queue } from '../../lib/dg/game'
 import { layerW, FOES } from '../../lib/dg/world'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
-import { lunge, hurt, faint, cast, hop, revive } from '../../lib/anim'
-import { banner, floatText, shake, motionOn } from '../../lib/juice'
+import { moveOf, burst, barrage } from './moves'
+import { lunge, hurt, cast, hop, revive } from '../../lib/anim'
+import { banner, floatText, shake, motionOn, fly } from '../../lib/juice'
 
 export const ELEMENT = { Vaccine: '#38bdf8', Data: '#4ade80', Virus: '#c084fc', Free: '#fbbf24' }
 export const ROLE_TH = { balanced: 'สมดุล', strike: 'จู่โจม', wall: 'ป้องกัน', speed: 'ความเร็ว', aid: 'สนับสนุน', control: 'ควบคุม' }
@@ -29,13 +30,14 @@ const short = (n) => n.split(' • ').pop()
 const TELLS = ['heavy', 'burst', 'M1', 'M6', 'M9', 'M10']
 
 /** at, z: where on the map and how big a map pixel is · hud: element for the bars and buttons · size: the visible area */
-export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, book, img, wait, onWait, onEnd, onTiming, phones }) {
+export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, book, img, wait, onWait, onEnd, onTiming, phones, punch = () => {} }) {
   const { gate, prof, cast: C } = world
   const enemies = useMemo(() => ids.map((id) => C[id]), [ids, C]), enemy = enemies[0], boss = enemy.kind === 'Boss'
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6))
   const opt = useMemo(() => ({ team, ids, chapter: FOES[ids[0]].ch, mode: 'story', seed, x: layerW(g, team, prof, ids) }), [seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState(null), [choice, setChoice] = useState(null), [end, setEnd] = useState(null), [line, setLine] = useState('')
-  const [beat, setBeat] = useState(null), [target, setTarget] = useState(0), [help, setHelp] = useState(false), [order, setOrder] = useState(null), [fast, setFast] = useState(false), [bell, setBell] = useState(null)
+  const [beat, setBeat] = useState(null), [target, setTarget] = useState(0), [help, setHelp] = useState(false), [order, setOrder] = useState(null), [fast, setFast] = useState(false), [bell, setBell] = useState(null), [cut, setCut] = useState(null), [combo, setCombo] = useState(0)
+  const freeze = useRef(0), chain = useRef(0)
   const picks = useRef([]), shown = useRef(0), running = useRef(false), alive = useRef(true), flags = useRef({}), pend = useRef(null)
   const timing = g.timing !== false
   flags.current = { fast, timing, wait, target }
@@ -50,15 +52,16 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     const actorKey = move?.[2] || hits[0]?.[2], ai = Math.max(0, srcList.findIndex((x) => x[0] === actorKey && x[1] > 0))
     const me = tamer ? hero.current : (mine ? allies : foe).current[ai], targets = (mine ? foe : allies).current
     const struck = dstNew.map((x, i) => ({ i, lost: (dstOld[i]?.[1] ?? 0) - x[1], dead: x[1] <= 0 && (dstOld[i]?.[1] ?? 0) > 0 }))
-    const color = ELEMENT[prof[actorKey]?.element] || '#fde047'
+    const mv = moveOf(prof[actorKey]), color = mv.color, S0 = 74 * z // a hit as big as a Digimon
     const land = (power) => {
       setView(state)
       if (has('parry')) { sfx('clash'); targets.forEach((el) => el && fx.ring(el, { color: '#fde047', r: 110, life: 420, width: 10 })); floatText(targets.find(Boolean), 'ปัดได้!', { color: '#fde047', size: 20, dy: 80, crit: true }) }
       struck.forEach((d) => {
         const el = targets[d.i], n = Math.max(0, d.lost); if (!n) return
-        fx.impact(el, { power, crit, color }); hurt(el, { dir: mine ? 1 : -1, power: Math.min(2, power) }); floatText(el, `${n}${crit ? '!' : ''}`, { color: mine ? '#fde047' : '#fca5a5', crit, size: crit ? 26 : 20 })
-        if (d.dead) { sfx('kill'); faint(el, { dir: mine ? 1 : -1 }) }
+        fx.impact(el, { power, crit, color }); hurt(el, { dir: mine ? 1 : -1, power: Math.min(2, power * 1.25) }); floatText(el, `${n}${crit ? '!' : ''}`, { color: mine ? '#fde047' : '#fca5a5', crit, size: Math.round((power > 1.5 ? 40 : crit ? 32 : 25) * (z > 1.5 ? 1.15 : 1)), dy: 70 })
+        if (d.dead) { sfx('kill'); punch(1.16, 700); fx.sheet(el, 'boom', { size: S0 * 1.5, life: 700 }); fx.dissolve(el.querySelector('img') || el, { dir: mine ? 1 : -1, gap: 5, keep: true }); el.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }) }
       })
+      if (struck.some((d) => d.lost > 0)) { freeze.current = performance.now() + (power > 1.5 ? 190 : crit ? 130 : 80); punch(power > 1.5 ? 1.2 : crit ? 1.12 : 1.05, power > 1.5 ? 620 : 300); shake(hud, power > 1.5 ? 2 : crit ? 1.2 : 0.55); if (mine) { chain.current += Math.max(1, hits.length); setCombo(chain.current) } else if (!has('parry')) { chain.current = 0; setCombo(0) } }
       if (hits.length && !has('parry')) sfx(crit ? 'crit' : mine ? 'hit' : 'hurt')
     }
     const after = async () => {
@@ -80,7 +83,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     if (has('blocked')) { setLine('โล่รับคลื่นไว้ได้'); sfx('block'); allies.current.forEach((el) => el && fx.ring(el, { color: '#7dd3fc', r: 80 })); shake(hud, 0.6); land(0.8); await nap(T(750)); await after(); return }
     if (has('burst')) {
       if (has('signature')) banner(gate.bossRule27(enemy.id)?.name || 'ท่าเฉพาะตัว', { tone: 'red', at: hud, ms: 1000 })
-      setLine(`${nameOf(enemy.key)} ปล่อยคลื่นเต็มแรง`); sfx('roar'); cast(foe.current[0], { color: '#f87171' }); await nap(T(380)); shake(hud, 1.8); fx.ring(foe.current[0], { color: '#f87171', r: 320, life: 600, width: 12 }); land(1.8); await nap(T(800)); await after(); return
+      setLine(`${nameOf(enemy.key)} ปล่อยคลื่นเต็มแรง`); sfx('roar'); cast(foe.current[0], { color: '#f87171' }); await nap(T(380)); fx.ring(foe.current[0], { color: '#f87171', r: 340, life: 600, width: 14 }); allies.current.forEach((el, i) => el && setTimeout(() => burst(el, moveOf(prof[enemy.key]), S0 * 1.7), i * 70)); sfx('boom'); land(1.8); await nap(T(800)); await after(); return
     }
     const pat = !mine && ev.find((e) => /^M\d+$/.test(e[1]))
     if (pat) { setLine(`${nameOf(pat[2])} · ${INTENT[pat[1]]?.[1] || ''}`); if (!hits.length) { sfx(pat[1] === 'M7' ? 'strain' : 'shield'); fx.ring(foe.current[Math.max(0, state.targets.findIndex((x) => x[0] === pat[2]))], { color: '#fca5a5', r: 70 }); setView(state); await nap(T(520)); return } }
@@ -89,11 +92,18 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     if (kind === 'guard') { setLine(`${nameOf(actorKey)} ตั้งรับ พลังงาน +2`); sfx('shield'); fx.ring(me, { color: '#bae6fd', r: 60 }); setView(state); await nap(T(420)); return }
     if (!pat) setLine(`${nameOf(actorKey)} · ${kind === 'normal' ? 'โจมตี' : short(move[3])}${crit ? ' · คริติคอล!' : has('graze') ? ' · เฉี่ยว' : ''}`)
     const to = targets[struck.find((d) => d.lost > 0)?.i ?? 0]
-    if (kind === 'normal' || !motionOn().full) await new Promise((r) => { lunge(me, to, { trail: '#e0f2fe', onHit: () => land(0.9) }).then(r); setTimeout(r, T(520)) })
+    const dodge = () => { if (has('graze') && to) { to.animate?.([{ translate: '0 0' }, { translate: `${mine ? 26 : -26}px -14px` }, { translate: '0 0' }], { duration: T(260), easing: 'ease-out' }); sfx('whoosh') } }
+    if (kind === 'normal' || !motionOn().full) await new Promise((r) => { sfx('dash'); lunge(me, to, { reach: 0.84, ms: 430, onHit: () => { if (motionOn().full) { if (mv.kind === 'claw') burst(to, mv, S0, { flip: !mine }); else fx.sheet(to, 'boom', { size: S0 * 0.8, life: 420 }) } dodge(); land(0.9) } }).then(r); setTimeout(r, T(560)) })
+    else if (kind === 'ultimate') {
+      const sha = mine ? book.art(actorKey) : enemies.find((e) => e.key === actorKey)?.sha256
+      setCut({ sha, name: short(move[3]), who: nameOf(actorKey), color, mine, k: Math.random() }); sfx('ult'); cast(me, { color, ms: 700 }); await nap(T(880)); setCut(null)
+      await new Promise((r) => { fx.projectile(me, to, { kind: 'orb', color, ms: T(230), size: 30, arc: 6, onHit: () => barrage(to, mv, S0 * 1.25, T, () => { land(1.8); fx.glow(to, { color: '#ffffff', r: 260, life: 260 }) }).then(r) }); setTimeout(r, T(1900)) })
+      await nap(T(320))
+    }
     else {
-      if (kind === 'ultimate') { banner(short(move[3]), { tone: mine ? 'gold' : 'red', at: hud, ms: 900, y: 0.2 }); sfx('levelup') } else sfx('magic')
-      cast(me, { color, ms: kind === 'ultimate' ? 560 : 340 }); await nap(T(kind === 'ultimate' ? 480 : 260))
-      await new Promise((r) => { fx.projectile(me, to, { kind: kind === 'ultimate' ? 'orb' : 'bolt', color, ms: T(300), size: kind === 'ultimate' ? 22 : 11, arc: kind === 'ultimate' ? 10 : 34, onHit: () => { if (kind === 'ultimate') { shake(hud, 1.3); fx.ring(to, { color, r: 130 }) } land(kind === 'ultimate' ? 1.8 : 1.2); r() } }); setTimeout(r, T(700)) })
+      sfx('magic'); hop(me, { h: 22 }); cast(me, { color, ms: 380 }); await nap(T(330))
+      await new Promise((r) => { fx.projectile(me, to, { kind: 'bolt', color, ms: T(270), size: 17, arc: 40, onHit: () => { sfx(mv.sound); burst(to, mv, S0 * 1.55, { flip: !mine }); dodge(); land(1.25); r() } }); setTimeout(r, T(700)) })
+      await nap(T(160))
     }
     if (has('tell')) { sfx('strain'); setLine(enemy.tell); await nap(T(260)) }
     await nap(T(300)); await after()
@@ -137,19 +147,34 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; running.current = false } }, [])
   useEffect(() => {
-    picks.current = []; shown.current = 0; running.current = false; setEnd(null); setChoice(null); setView(null); setBeat(null); setBell(null); setTarget(0); give(null)
+    picks.current = []; shown.current = 0; running.current = false; setEnd(null); setChoice(null); setView(null); setCut(null); setCombo(0); chain.current = 0; setBeat(null); setBell(null); setTarget(0); give(null)
     ;[...allies.current, ...foe.current].forEach(revive)
     setLine(enemy.intro || ''); sfx(boss ? 'roar' : 'strain')
     const t = setTimeout(() => advance(), 900)
     return () => clearTimeout(t)
   }, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!wait && choice && !bell) advance(null) }, [wait]) // eslint-disable-line react-hooks/exhaustive-deps
-  // both sides keep moving a little while they wait for their turn
+  // both sides keep moving: short hops around their place, dust where they land; everything stands still for a blink when a hit lands
   useEffect(() => {
-    if (!motionOn().full) return
-    let raf; const go = (t) => { const f = (el, i, s) => { if (el) el.style.transform = `translate(${(Math.sin(t / 700 + i * 2 + s) * 7 * z).toFixed(1)}px, ${(Math.cos(t / 900 + i * 1.7 + s) * 4 * z).toFixed(1)}px)` }; walkA.current.forEach((e, i) => f(e, i, 0)); walkF.current.forEach((e, i) => f(e, i, 3)); raf = requestAnimationFrame(go) }
+    fx.loadSheet(); if (!motionOn().full) return
+    const U = new Map(); let raf, last = performance.now()
+    const go = (t) => {
+      const dt = Math.min(50, t - last); last = t
+      if (t > freeze.current) for (const [side, list] of [['a', walkA.current], ['f', walkF.current]]) list.forEach((el, i) => {
+        if (!el) return; const k = side + i, u = U.get(k) || { x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, p: 1, wait: 300 + Math.random() * 700 }; U.set(k, u)
+        if (u.p >= 1) { u.wait -= dt; if (u.wait <= 0) { u.fx = u.x; u.fy = u.y; u.tx = (Math.random() - 0.5) * 44 * z; u.ty = (Math.random() - 0.5) * 24 * z; u.p = 0; u.wait = 420 + Math.random() * 1100 } } else { u.p = Math.min(1, u.p + dt / 300); u.x = u.fx + (u.tx - u.fx) * u.p; u.y = u.fy + (u.ty - u.fy) * u.p; if (u.p >= 1) { const r = el.getBoundingClientRect(); if (r.width || r.height || r.left) fx.smoke({ x: r.left, y: r.bottom - 2 }, { n: 2, r: 4, life: 320, spread: 24, alpha: 0.35, rise: 6 }) } }
+        const h = Math.sin(u.p * Math.PI) * 11 * z; el.style.transform = `translate(${u.x.toFixed(1)}px, ${(u.y - h).toFixed(1)}px) scale(${u.p < 1 ? '.96, 1.05' : '1, 1'})`
+      })
+      raf = requestAnimationFrame(go)
+    }
     raf = requestAnimationFrame(go); return () => cancelAnimationFrame(raf)
   }, [z])
+  // won: the light it held flies to the partner, and small fights close by themselves
+  useEffect(() => {
+    if (!end?.won) return
+    const from = foe.current.find(Boolean), to = allies.current.find(Boolean); if (from && to) for (let i = 0; i < 6; i++) setTimeout(() => fly(from, to, '◆', { size: 20, ms: 520, onArrive: () => sfx('coin') }), 260 + i * 80)
+    if (boss) return; const t = setTimeout(() => onEnd(true), 2100); return () => clearTimeout(t)
+  }, [end]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const X = view?.x, tm = view?.team || team.slice(0, 3).map((u) => [u.key, 1, 1, 2]), tg = view?.targets || enemies.map((e) => [e.key, 1, 1])
   const orderQ = useMemo(() => (X ? queue(X, 6) : []), [X])
@@ -167,6 +192,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   return <>
     <div className="dw-arena" ref={stage} style={{ left: at.x * z, top: at.y * z }} data-testid="dw-fight" data-boss={boss ? 1 : 0}>
       <i className="dw-ring" style={{ width: sx * 3.1, height: sx * 1.5 }} aria-hidden="true" />
+      {cut && <i className="dw-ultdark" aria-hidden="true" />}
       <span ref={hero} className="dw-u" style={{ left: -sx * 1.42, top: 6 * z }}><Hero look={g.w.look} stage={stage3} size={64 * z} act={order || beat?.kind === 'strike' ? 'atk' : 'idle'} /></span>
       {tm.map((x, i) => <span key={i} className={`dw-u ${choice?.who === 'ally' && choice.actor === i ? 'turn' : ''}`} style={{ left: -sx * (i ? 1.05 : 0.72), top: (i ? (i === 1 ? -30 : 34) : 8) * z }}><span ref={(e) => { walkA.current[i] = e }}><Mon innerRef={(e) => { allies.current[i] = e }} sha={book.art(x[0])} img={img} size={big(x[0], book.art(x[0])) * (i ? 0.85 : 1)} right /></span></span>)}
       {tg.map((x, i) => { const v = X?.foes[i], it = v && INTENT[v.intent]; return <button key={i} type="button" className={`dw-u foe ${tg.length > 1 && target === i ? 'aim' : ''}`} style={{ left: sx * (0.78 + i * 0.35), top: (tg.length > 1 ? (i ? 30 : -22) : 4) * z }} onClick={() => x[1] > 0 && setTarget(i)} data-testid="dg-foe" aria-label={nameOf(x[0])}>
@@ -174,6 +200,8 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
         <span ref={(e) => { walkF.current[i] = e }}><Mon innerRef={(e) => { foe.current[i] = e }} sha={enemies[i]?.sha256} img={img} size={big(x[0], enemies[i]?.sha256, boss)} /></span></button> })}
     </div>
     {createPortal(<div className="dw-fhud" data-testid="dg-battle">
+      {cut && <div key={cut.k} className={`dw-cut ${cut.mine ? '' : 'foe'}`} style={{ '--c': cut.color }} aria-hidden="true"><i className="lines" /><span><Mon sha={cut.sha} img={img} size={Math.min(230, size.h * 0.3)} right={cut.mine} still /></span><b><small>{cut.who}</small>{cut.name}</b></div>}
+      {combo > 1 && <div key={combo} className="dw-combo" data-testid="dw-combo"><b>{combo}</b> HIT</div>}
       <div className="dw-ftop">{tg.map((x, i) => { const v = X?.foes[i]; return <div key={i} className={`dw-fbar ${tg.length > 1 && target === i ? 'aim' : ''}`} onClick={() => x[1] > 0 && setTarget(i)}><small><b>{nameOf(x[0])}</b>{boss && <b className="dg-tag">BOSS</b>} <i style={{ color: ELEMENT[prof[x[0]]?.element] }}>{prof[x[0]]?.element}</i> <span data-testid="dg-foe-hp">{x[1]}/{x[2]}</span></small><Bar v={x[1]} max={x[2]} color="#f87171" h={boss ? 13 : 10} />{v && <span className={`dg-poise ${v.broken ? 'broken' : ''}`} data-testid="dg-poise"><i style={{ width: `${(100 * v.poise) / v.poiseMax}%` }} /></span>}{tags(v)}</div> })}
         <div className="dg-order" data-testid="dg-order">{orderQ.map((o, i) => <span key={i} className={`${o.who} ${i ? '' : 'first'}`}>{o.who === 'T' ? <Hero look={g.w.look} stage={stage3} size={26} still /> : <Mon sha={o.who === 'ally' ? book.art(tm[o.i][0]) : enemies[o.i]?.sha256} img={img} size={28} right={o.who === 'ally'} still />}</span>)}</div></div>
       {beat && <Timing key={beat.n + beat.kind} kind={beat.kind} at={beat.at} done={beatDone} />}

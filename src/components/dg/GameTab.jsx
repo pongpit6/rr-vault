@@ -13,32 +13,49 @@ import Fight from './Fight'
 import Talk from './Talk'
 import Power from './Power'
 import { Ico } from './Hero'
-import { Sheet, Got, GearCard, GearPage, Smith, Kitchen, Shop, Yard, Wardrobe, Stage, ClockTower, HuntBook, Journal, MapPage, Bag, Asks, Cost, Thing } from './Panels'
+import { Sheet, Got, GearCard, GearPage, Smith, Kitchen, Shop, Yard, Wardrobe, Stage, ClockTower, Onsen, LostRoom, HuntBook, Journal, MapPage, Bag, Asks, Cost, Thing } from './Panels'
 import { stageNow } from '../../lib/heroStage'
 import * as G from '../../lib/dg/game'
 import * as W from '../../lib/dg/world'
-import { MAPS, NODES, PEOPLE_AT, TRAILS, shutGates, wayTo, exitSpot, build, tidal, findPath } from '../../lib/dg/maps'
+import { MAPS, NODES, PEOPLE_AT, TRAILS, shutGates, wayTo, exitSpot, build, tidal, findPath, walkable, homes, iceHint } from '../../lib/dg/maps'
 import { timeline } from '../../lib/dg/book'
 import { isNight } from '../../lib/timeOfDay'
 import { sfx } from '../../lib/sfx'
 import { pushTheme } from '../../lib/music'
-import { floatText, rewardPop, banner } from '../../lib/juice'
+import { floatText, rewardPop, banner, fly, motionOn } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 
 const TABS = [['team', '⚔️ คู่หู'], ['gear', '🛡️ อุปกรณ์'], ['bag', '🎒 กระเป๋า'], ['wear', '👕 ชุด'], ['book', '📖 สมุดล่า'], ['story', '📜 เรื่องราว'], ['map', '🗺️ แผนที่']]
 const px = (p) => ({ x: p[0] * 32, y: p[1] * 32 })
 const AWAY = 80e3 // a beaten wild one stays away this long
+/** where he stood last, on this device: another tab of the Gate, a reload or tomorrow starts there again */
+const POS = 'lq.dg.pos'
+const lastPos = (w) => { let l = null; try { l = JSON.parse(localStorage.getItem(POS)) } catch { /* private mode */ } const p = [l, w.pos].filter((q) => q && MAPS[q.m]).sort((a, b) => (b.t || 0) - (a.t || 0))[0]; if (!p) return null; const m = build(p.m, w.tide); if (walkable(m, p.x, p.y)) return p; const e = m.exits[0], [x, y] = exitSpot(m, e); return { m: p.m, x: x + (e.side === 'W' ? 40 : e.side === 'E' ? -40 : 0), y: y + (e.side === 'N' ? 50 : e.side === 'S' ? -50 : 0) } }
+
+/** the clock of the race, on its own so that the map is not drawn ten times a second */
+function RaceClock({ race, secs, of, onOut }) {
+  const [t, setT] = useState(secs), out = useRef(onOut); out.current = onOut
+  useEffect(() => { const i = setInterval(() => { const l = secs - (Date.now() - race.at) / 1000; setT(Math.min(secs, Math.max(0, l))); if (l <= 0) { clearInterval(i); out.current() } }, 100); return () => clearInterval(i) }, [race.at, secs])
+  return <div className={`dw-race ${t < 6 ? 'hot' : ''}`} data-testid="dw-race"><b>{t.toFixed(1)}</b><span>🚩 {race.i}/{of}</span></div>
+}
 
 export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const { book, img, mine, models } = ctx, { world, game: g, update, err, sync } = useGame({ mine, models })
-  const [map, setMap] = useState('town'), [start, setStart] = useState({ x: 17.5 * 32, y: 13 * 32, key: 1 }), [talk, setTalk] = useState(null), [panel, setPanel] = useState(null), [fight, setFight] = useState(null), [won, setWon] = useState(null), [toast, setToast] = useState(null), [plug, setPlug] = useState(!!plugDevice), [tick, setTick] = useState(0), [fade, setFade] = useState(false)
-  const api = useRef(null), hud = useRef(null), [hudEl, setHud] = useState(null), away = useRef({}), begun = useRef(false), nth = useRef(1), gone = useRef(null)
+  const [map, setMap] = useState('town'), [start, setStart] = useState({ x: 17.5 * 32, y: 13 * 32, key: 1 }), [talk, setTalk] = useState(null), [panel, setPanel] = useState(null), [fight, setFight] = useState(null), [won, setWon] = useState(null), [toast, setToast] = useState(null), [plug, setPlug] = useState(!!plugDevice), [tick, setTick] = useState(0), [fade, setFade] = useState(null), [enc, setEnc] = useState(0), [race, setRace] = useState(null), [pause, setPause] = useState(false)
+  const api = useRef(null), hud = useRef(null), [hudEl, setHud] = useState(null), away = useRef({}), begun = useRef(false), nth = useRef(1), gone = useRef(null), placed = useRef(false), here = useRef('town'), menuBtn = useRef(null), moving = useRef(false), hint = useRef({ k: '', t: 0 }), lap = useRef(null)
   const stage = stageNow(), night = isNight(), now = Date.now()
   const byId = useMemo(() => Object.fromEntries(mine.lives.map((l) => [l.id, l])), [mine.lives])
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 5000); return () => clearInterval(t) }, [])
   useEffect(() => { if (plugDevice) setPlug(true) }, [plugDevice])
   useEffect(() => pushTheme(fight ? 'battle' : MAPS[map].safe ? 'town' : 'field'), [!!fight, map]) // eslint-disable-line react-hooks/exhaustive-deps
   const pack = world?.pack, say = useCallback((id, after, fill) => { const l = pack?.scenes[id]; if (l) setTalk({ id, lines: l, after, fill }); else after?.() }, [pack])
+  // back to where he stood; and remember it every second and when this page is left
+  if (g && !placed.current) { placed.current = true; const p = lastPos(g.w); if (p && g.w.done.pro) { here.current = p.m; setMap(p.m); setStart({ x: p.x, y: p.y, key: 1 }) } }
+  const inFight = useRef(false); inFight.current = !!fight
+  useEffect(() => {
+    const keep = () => { const p = api.current?.at(); if (p && placed.current && !inFight.current && !moving.current) try { localStorage.setItem(POS, JSON.stringify({ m: here.current, x: Math.round(p.x), y: Math.round(p.y), t: Date.now() })) } catch { /* private mode */ } }
+    const t = setInterval(keep, 1000); window.addEventListener('pagehide', keep); return () => { clearInterval(t); window.removeEventListener('pagehide', keep); keep() }
+  }, [])
   // the first night: the two tickets
   useEffect(() => { if (!g || !pack || begun.current) return; begun.current = true; if (!g.w.done.pro) say('pro', () => { update((x) => W.flag(x, 'pro')); banner(MAPS.town.th, { sub: pack.regions[0].part, tone: 'blue', at: hud.current || document.body, ms: 1900 }) }) }, [g, pack, say, update])
   if (err) return <div className="dg-load"><b>เปิดประตูไม่ได้</b><small>{err}</small></div>
@@ -48,8 +65,14 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const old = G.residents(g).map((id) => ({ id, key: timeline(byId[id] || {}).at(-1)?.data.key })).filter((x) => x.key), nameOf = (k) => prof[k]?.name || book.byKey[k]?.name || ''
   const talkTo = (id, i) => { const L = (pack.talk[id] || []).filter(([s]) => s <= step), last = L.filter(([s]) => s === L.at(-1)?.[0]); return last.length ? last[i % last.length][1] : '…' }
   const flash = (t) => { setToast({ ...t, k: Math.random() }); clearTimeout(gone.current); gone.current = setTimeout(() => setToast(null), 3400) }
+  /** a moment to look at something before the scene goes on: nobody may attack meanwhile */
+  const later = (ms, fn) => { setPause(true); setTimeout(() => { setPause(false); fn() }, ms) }
   const show = (title, got, gx = g) => flash({ title, got, gear: gx.w.gear })
-  const go = (to, x, y) => { setFade(true); setTimeout(() => { setMap(to); setStart({ x: x * 32, y: y * 32, key: ++nth.current }); update((q) => { if (q.w.seen[to]) return q; const n = structuredClone(q); n.w.seen[to] = 1; return n }); setFade(false); sfx('open') }, 230) }
+  /** an iris closes on him and opens again in the next place */
+  const iris = () => { const r = api.current?.hero()?.getBoundingClientRect(), h = hud.current?.getBoundingClientRect(); return r && h ? { x: r.left - h.left, y: r.top - h.top - 50 } : { x: innerWidth / 2, y: innerHeight / 2 } }
+  const go = (to, x, y) => { if (moving.current) return; if (race) { lap.current = null; setRace(null) }; moving.current = true; setFade({ ...iris(), way: 'out' }); sfx('whoosh'); setTimeout(() => { here.current = to; setMap(to); setStart({ x: x * 32, y: y * 32, key: ++nth.current }); update((q) => { const n = structuredClone(q); n.w.seen[to] = 1; n.w.pos = { m: to, x: x * 32, y: y * 32, t: Date.now() }; return n }); setTimeout(() => { moving.current = false; setFade({ ...iris(), way: 'in' }); sfx('open'); setTimeout(() => setFade((f) => (f?.way === 'in' ? null : f)), 480) }, 60) }, motionOn().full ? 330 : 60) }
+  /** what he picked up flies into the menu */
+  const collect = (el, got) => { const to = menuBtn.current; if (!to || !el) return; Object.keys(got).filter((k) => k !== 'gear' && k !== 'head').forEach((k, i) => { for (let j = 0; j < Math.min(3, got[k] || 1); j++) setTimeout(() => fly(el, to, '✦', { node: W.ICONS.includes(k) ? <Ico id={k} size={30} /> : null, size: 30, ms: 620, onArrive: () => { sfx('coin'); to.animate?.([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 180 }) } }), i * 90 + j * 70) }) }
 
   /* ---------- what stands here ---------- */
   const fit = (sha, key) => standSize(img[sha] || '', ['V', 'VI', 'VI+'].includes(prof[key]?.stage) ? 1.15 : 1)
@@ -66,8 +89,8 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     const n = W.jobRounds(g, now); if (w.jobsAt) ents.push({ key: 'store', type: 'store', ...px([20.6, 9.4]), chest: true, open: false, top: 36, name: n ? 'คลังเมือง' : null, mark: n ? 'done' : null, act: 'เปิดคลังเมือง', th: 'คลังเมือง' })
     ents.push({ key: 'board', type: 'board', ...px([13.4, 9.2]), prop: 'sign', act: 'ดูคำขอ', th: 'กระดานคำขอ', top: 50, name: (g.week?.list || []).some((r) => !r.done && r.n >= r.goal) ? 'รับรางวัลคำขอ' : null })
     ents.push({ key: 'station', type: 'station', ...px([17, 7.4]), act: 'ดูประตูสถานี', th: 'สถานี', wide: 10 })
-    old.slice(-10).forEach((o, i) => { const c = 12 + (i % 5) * 2.4; ents.push({ key: `old_${o.id}`, type: 'folk', life: o.id, x: c * 32, y: (11 + (i % 3) * 1.6) * 32, r: 4, sha: book.art(o.key), size: fit(book.art(o.key), o.key), act: 'คุย', th: nameOf(o.key), name: nameOf(o.key), top: 50 }) })
-    Object.keys(w.res).filter((r) => P[r]).forEach((r, i) => { const L = Object.entries(W.LOTS).find(([, x]) => x.res === r), at = L && w.lots[L[0]] ? MAPS.town.lots[L[0]] : null, sz = fit(P[r].sha256, P[r].key), c = at ? [at[0] + (at[0] < 17 ? 2.6 : -2.6), at[1] + 0.6] : [12.4 + ((i * 3.1) % 9), 10.5 + (i % 4) * 1.3]; ents.push({ key: `res_${r}`, type: 'folk', res: r, x: c[0] * 32, y: c[1] * 32, r: at ? 0.7 : 4, sha: P[r].sha256, size: sz, act: 'คุย', th: P[r].name, name: P[r].name, top: sz - 4 }) })
+    const spots = homes(); let hn = 0; old.slice(-10).forEach((o) => { const c = spots[hn++ % spots.length]; ents.push({ key: `old_${o.id}`, type: 'folk', life: o.id, x: c[0] * 32, y: c[1] * 32, r: 1.8, sha: book.art(o.key), size: fit(book.art(o.key), o.key), act: 'คุย', th: nameOf(o.key), name: nameOf(o.key), top: 50 }) })
+    Object.keys(w.res).filter((r) => P[r]).forEach((r) => { const L = Object.entries(W.LOTS).find(([, x]) => x.res === r), at = L && w.lots[L[0]] ? MAPS.town.lots[L[0]] : null, sz = fit(P[r].sha256, P[r].key), c = at ? [at[0] + (at[0] < 17 ? 2.7 : -2.7), at[1] + 0.9] : spots[hn++ % spots.length]; ents.push({ key: `res_${r}`, type: 'folk', res: r, x: c[0] * 32, y: c[1] * 32, r: at ? 0.7 : 1.8, sha: P[r].sha256, size: sz, act: 'คุย', th: P[r].name, name: P[r].name, top: sz - 4 }) })
   }
   const M = MAPS[map], busy0 = !!(talk || panel || fight || won)
   ;(M.nodes || []).forEach(([k, x, y], i) => { const key = `${map}:${i}`, ok = W.nodeReady(g, key, now); ents.push({ key: `n${i}`, type: 'node', kind: k, nk: key, x: x * 32, y: y * 32, prop: `n_${k}`, off: !ok, act: ok ? 'เก็บ' : null, th: NODES[k].th, reachY: 12 }) })
@@ -78,10 +101,15 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   // the wheels that turn the tide
   ;(M.wheels || []).forEach(([x, y], i) => { const first = map === 'port' && step === 15; ents.push({ key: `wheel${i}`, type: 'wheel', gate: first ? 'wheel' : null, x: x * 32, y: y * 32, prop: 'wheel', act: W.wheelsWork(g) ? (w.tide ? 'ปล่อยน้ำลง' : 'ปล่อยน้ำขึ้น') : first ? 'ซ่อมกังหัน' : 'ดูกังหัน', th: 'กังหันคุมน้ำ', mark: first ? 'ask' : null, top: 52, reachY: 12 }) })
   const gates = shutGates(map, w)
-  for (const q of gates) { if (q.id === 'g_bridge') ents.push({ key: q.id, type: 'gate', gate: q.id, x: 12.9 * 32, y: 10 * 32, prop: 'sign', act: 'ดูสะพานขาด', th: 'สะพานขาด', mark: step === 4 ? 'ask' : null, top: 48 }); else if (q.id === 'g_sea') [-1, 0.6].forEach((d, i) => ents.push({ key: `${q.id}${i}`, type: 'gate', gate: q.id, x: (q.x + d) * 32, y: q.y * 32, prop: 'fence', act: 'อ่านป้าย', th: 'รั้วปิดทาง', wide: 14 })); else if (q.prop) ents.push({ key: q.id, type: 'gate', gate: q.id, q, x: q.x * 32, y: q.y * 32, prop: q.prop, k: 1.5, act: 'ลองขยับหิน', th: 'หินขวางทาง', reachY: 40, wide: 24 }); else if (step >= q.step) q.foe.forEach((f, i) => ents.push({ key: `${q.id}${i}`, type: 'wild', foe: f, pair: q.foe, gate: q.id, boss: true, x: (q.x - 0.9 + i * 1.9) * 32, y: (q.y + 0.6) * 32, r: 0, sha: cast[f].sha256, size: 66, th: prof[cast[f].key].name, mark: i ? null : 'ask', top: 62 })) }
+  for (const q of gates) { if (q.id === 'g_bridge') ents.push({ key: q.id, type: 'gate', gate: q.id, x: 12.9 * 32, y: 10 * 32, prop: 'sign', act: 'ดูสะพานขาด', th: 'สะพานขาด', mark: step === 4 ? 'ask' : null, top: 48 }); else if (q.id === 'g_sea') [-1, 0.6].forEach((d, i) => ents.push({ key: `${q.id}${i}`, type: 'gate', gate: q.id, x: (q.x + d) * 32, y: q.y * 32, prop: 'fence', act: 'อ่านป้าย', th: 'รั้วปิดทาง', wide: 14 })); else if (q.prop) ents.push({ key: q.id, type: 'gate', gate: q.id, q, x: q.x * 32, y: q.y * 32, prop: q.prop, k: q.k || 1.5, act: q.act || 'ลองขยับหิน', th: q.th || 'หินขวางทาง', reachY: q.say ? 6 : 40, wide: q.say ? 34 : 24 }); else if (step >= q.step) q.foe.forEach((f, i) => ents.push({ key: `${q.id}${i}`, type: 'wild', foe: f, pair: q.foe, gate: q.id, boss: true, x: (q.x - 0.9 + i * 1.9) * 32, y: (q.y + 0.6) * 32, r: 0, sha: cast[f].sha256, size: 66, th: prof[cast[f].key].name, mark: i ? null : 'ask', top: 62 })) }
+  // region 3: the stove, the fires that burn, the snowmen, the flags of the race
+  if (map === 'snowst') ents.push({ key: 'stove', type: step === 25 ? 'gate' : 'deco', gate: 'stove', ...px([17.4, 11.8]), prop: step > 25 ? 'brazier1' : 'brazier0', act: step === 25 ? 'จุดเตาสถานี' : step > 25 ? 'ผิงไฟ' : 'ดูเตา', th: 'เตาสถานี', mark: step === 25 ? 'ask' : null, top: 60 })
+  if (map === 'pass') TRAILS.t4[1].forEach((p, i) => { if (step > 23 || w.done[`t4_${i}`]) ents.push({ key: `fire${i}`, type: 'deco', ...px(p), prop: 'brazier1', act: 'ผิงไฟ', th: 'กระถางไฟ' }) })
+  if (w.q.snowman) W.SIDE.snowman.spots.forEach(([m, x, y], i) => { if (m === map) { const has = w.q.snowman.got?.includes(i); ents.push({ key: `sm${i}`, type: 'spot', side: 'snowman', i, x: x * 32, y: y * 32, prop: 'snowman', off: !has, act: has ? null : 'ปั้นให้เสร็จ', th: 'กองหิมะที่ปั้นค้างไว้', mark: has ? null : 'ask', top: 56 }) } })
+  if (race) W.SIDE.race.spots.forEach(([m, x, y], i) => { if (m === map && i >= race.i && i < race.i + 2) ents.push({ key: `rf${i}`, type: 'flag', i, x: x * 32, y: y * 32, prop: 'rflag', k: 1.15, off: i > race.i, pass: i === race.i, act: null, th: 'ธงแข่ง', mark: i === race.i ? 'ask' : null, top: 54 }) })
   if (map === 'stream' && step > 4) ents.push({ key: 'bridge', type: 'deco', turn: true, x: 16.25 * 32, y: 12.2 * 32, prop: 'bridge', k: 2.35, low: true, deep: 999, th: 'สะพาน' })
   const T = W.STEPS[step].trail && TRAILS[W.STEPS[step].trail]
-  if (T && T[0] === map) { const n = T[1].findIndex((_, i) => !w.done[`${W.STEPS[step].trail}_${i}`]); if (n >= 0) ents.push({ key: `t${n}`, type: 'trail', n, last: n === T[1].length - 1, ...px(T[1][n]), ...(W.STEPS[step].trail === 't3' ? { node: <Ico id="m_cog" size={26 * (api.current?.z || 1.6)} />, act: 'เก็บเฟือง', th: 'เฟืองที่ตกอยู่' } : { prop: 'flowers', k: 0.62, act: 'ดูกลีบดอกไม้', th: 'รอยกลีบดอกไม้' }), mark: 'ask', reachY: 4, top: 30 }) }
+  if (T && T[0] === map) { const n = T[1].findIndex((_, i) => !w.done[`${W.STEPS[step].trail}_${i}`]); if (n >= 0) ents.push({ key: `t${n}`, type: 'trail', n, last: n === T[1].length - 1, ...px(T[1][n]), ...(W.STEPS[step].trail === 't3' ? { node: <Ico id="m_cog" size={26 * (api.current?.z || 1.6)} />, act: 'เก็บเฟือง', th: 'เฟืองที่ตกอยู่' } : W.STEPS[step].trail === 't4' ? { prop: 'brazier0', act: 'จุดไฟ', th: 'กระถางไฟที่ดับอยู่', reachY: 12 } : W.STEPS[step].trail === 't5' ? { prop: 'plate', act: 'เก็บป้ายชื่อ', th: 'ป้ายชื่อที่จมหิมะ', reachY: 10 } : { prop: 'flowers', k: 0.62, act: 'ดูกลีบดอกไม้', th: 'รอยกลีบดอกไม้' }), mark: 'ask', reachY: 4, top: 30 }) }
   if (step >= W.SIDE.flags.from && w.q.flags) W.SIDE.flags.spots.forEach(([m, x, y], i) => { if (m === map) { const has = w.q.flags.got?.includes(i); ents.push({ key: `fl${i}`, type: 'spot', side: 'flags', i, x: x * 32, y: y * 32, prop: 'flag', off: !has, act: has ? null : 'ปักธง', th: 'ที่ปักธง', mark: has ? null : 'ask', top: 52 }) } })
   if (w.q.song?.s === 1) W.SIDE.song.spots.forEach(([m, x, y], i) => { if (m === map && !w.q.song.got?.includes(i)) ents.push({ key: `pg${i}`, type: 'spot', side: 'song', i, x: x * 32, y: y * 32, node: <Ico id="k_song" size={34 * (api.current?.z || 1.6)} />, act: 'เก็บหน้าโน้ต', th: 'หน้าโน้ตเพลง', mark: 'ask', top: 36 }) })
   if (step >= W.SIDE.silk.from && w.q.silk?.s !== 2) W.SIDE.silk.spots.forEach(([m, x, y], i) => { if (m === map && i === (w.q.silk?.n || 0)) ents.push({ key: `hd${i}`, type: 'spot', side: 'silk', i, x: x * 32, y: y * 32, prop: 'bush', wig: true, act: 'แหวกพุ่มไม้', th: 'พุ่มไม้ที่ขยับได้', mark: 'wait', top: 44 }) })
@@ -93,6 +121,8 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     if (goalAt !== map) { const e = wayTo(map, goalAt); if (!e) return null; const [x, y] = exitSpot(build(map, w.tide), e); p = { x, y, up: 20 } } else {
       const e = ents.find((q) => q.mark === 'ask' && (goal.who ? q.id === goal.who : goal.lot ? q.lot === goal.lot : goal.trail ? q.type === 'trail' : goal.gate ? q.gate === goal.gate : q.type === 'wild')) || (goal.lot && ents.find((q) => q.lot === goal.lot)); p = e ? { x: e.x, y: e.y, up: (e.top || 56) + 40 } : null
     }
+    // ice in between: after half a minute at the same place in the story, show where to slide next
+    const M3 = MAPS[map]; if (M3.ice && p && api.current) { const k = `${map}:${step}:${T ? T[1].findIndex((_, i) => !w.done[`${W.STEPS[step].trail}_${i}`]) : ''}`; if (hint.current.k !== k) hint.current = { k, t: Date.now() }; else if (Date.now() - hint.current.t > 30e3) { const h = api.current.at(), i = iceHint(build(map), [h.x, h.y], [p.x, p.y + (goalAt === map ? 0 : -8)], gates); if (i) return { ...i, up: 20 } } }
     // water in between: point at the nearest wheel he can reach
     if (p && tidal(map) && W.wheelsWork(g) && api.current && !busy0) { const h = api.current.at(), mm = build(map, w.tide); if (!findPath(mm, [h.x, h.y], [p.x, p.y + 12], gates, 1400)) { const q = ents.filter((e) => e.type === 'wheel').map((e) => ({ e, r: findPath(mm, [h.x, h.y], [e.x, e.y + 14], gates, 1400) })).filter((o) => o.r).sort((m, n) => m.r.length - n.r.length)[0]; if (q) return { x: q.e.x, y: q.e.y, up: 92 } } }
     return p
@@ -102,7 +132,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const next = (to, extra) => update((x) => { const n = W.stepOn(x, to); extra?.(n); return n })
   const fightNow = (ids, at, opt = {}) => {
     if (!team.length) { sfx('error'); api.current.rest(2.5); banner('ยังไม่มีคู่หู', { sub: 'คุยกับคนในเมืองก่อน หรือเสียบตัวจากเครื่องของคุณ', tone: 'red', at: hud.current || document.body, ms: 1500 }); return }
-    const a = api.current.at(); sfx('strain'); setPanel(null); setFight({ ids, key: at.key, x: (a.x + at.x) / 2, y: (a.y + at.y) / 2 + 6, ...opt }); banner(ids.map((f) => prof[cast[f].key].name).join(' · '), { sub: W.FOES[ids[0]].boss ? 'BOSS' : W.FOES[ids[0]].elite ? 'ตัวเก่งประจำถิ่น' : '', tone: 'red', at: hud.current || document.body, ms: 850 })
+    const a = api.current.at(); sfx('strain'); setPanel(null); setEnc((n) => n + 1); setFight({ ids, key: at.key, x: (a.x + at.x) / 2, y: (a.y + at.y) / 2 + 6, ...opt }); banner(ids.map((f) => prof[cast[f].key].name).join(' · '), { sub: W.FOES[ids[0]].boss ? 'BOSS' : W.FOES[ids[0]].elite ? 'ตัวเก่งประจำถิ่น' : '', tone: 'red', at: hud.current || document.body, ms: 900, y: 0.2 })
   }
   const touch = (e) => {
     if (W.BOSS[e.foe]?.step === step || W.STORY_FOE[e.foe] === step) { say(`p${step}`, () => fightNow([e.foe], e, { story: e.foe })); return }
@@ -111,13 +141,23 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   const sideTalk = (k) => {
     const S = W.SIDE[k], q = w.q[k], d = pack.side[k]
-    if (!q) { setTalk({ lines: d.ask, title: d.title, after: () => { update((x) => W.sideStart(x, k)); banner('เรื่องใหม่', { sub: d.title, tone: 'blue', at: hud.current || document.body, ms: 1300 }); if (S.kind === 'fight') { const e = ents.find((z) => z.id === S.who); fightNow([S.foe], e, { side: k }) } } }); return }
+    if (!q) { setTalk({ lines: d.ask, title: d.title, after: () => { update((x) => W.sideStart(x, k)); banner('เรื่องใหม่', { sub: d.title, tone: 'blue', at: hud.current || document.body, ms: 1300 }); if (S.kind === 'fight') { const e = ents.find((z) => z.id === S.who); fightNow([S.foe], e, { side: k }) } if (S.kind === 'race') raceOn() } }); return }
+    if (S.kind === 'race') { setTalk({ lines: [[S.who, d.wait]], after: raceOn }); return }
     if (S.kind === 'fight') { const e = ents.find((z) => z.id === S.who); setTalk({ lines: [[S.who, d.wait]], after: () => fightNow([S.foe], e, { side: k }) }); return }
     const r = S.to && S.to[0] !== map ? null : W.sideDone(g, k)
     if (r) setTalk({ lines: d.done, title: d.title, after: () => { update(() => r.g); sfx('win'); show(`สำเร็จ · ${d.title}`, r.got, r.g); if (S.res) setTimeout(() => moved(S.res), 900) } })
     else setTalk({ lines: [[S.who, d.wait.replace('{n}', q.n)]] })
   }
   const moved = (r) => banner(`${P[r].name} ย้ายมาอยู่เมืองแล้ว`, { sub: Object.values(W.LOTS).find((l) => l.res === r) ? `ซ่อมตู้รถร้างในเมืองเพื่อเปิด${Object.values(W.LOTS).find((l) => l.res === r).th}` : P[r].job, tone: 'gold', at: hud.current || document.body, ms: 2100 })
+  /** the race: seven flags in order against the clock */
+  const raceOn = () => { const t = Date.now() + 3000; lap.current = t; setRace({ i: 0, at: t }); banner('เตรียมตัว…', { sub: `วิ่งผ่านธง ${W.SIDE.race.spots.length} ผืนตามลำดับ ใน ${W.SIDE.race.secs} วินาที`, tone: 'blue', at: hud.current || document.body, ms: 2600 }); [0, 1, 2].forEach((i) => setTimeout(() => sfx('tick'), i * 1000)); setTimeout(() => { if (lap.current === t) { sfx('strain'); banner('ไป!', { tone: 'gold', at: hud.current || document.body, ms: 700 }) } }, 3000) }
+  const pass = (e) => {
+    if (e.type !== 'flag' || !race || race.at > Date.now() || e.i !== race.i || lap.i === `${race.at}:${e.i}`) return
+    lap.i = `${race.at}:${e.i}`; const el = api.current.el(e.key); sfx('coin'); fx.sparkle(el, { color: '#fca5a5', n: 14 }); const n = race.i + 1
+    if (n < W.SIDE.race.spots.length) { floatText(api.current.hero(), `${n}/${W.SIDE.race.spots.length}`, { size: 18, color: '#fef08a' }); setRace({ ...race, i: n }); return }
+    const sec = ((Date.now() - race.at) / 1000).toFixed(1), d = pack.side.race; lap.current = null; setRace(null); sfx('win'); fx.rays(api.current.hero(), { r: 180, life: 1300 }); banner('เข้าเส้นชัย!', { sub: `${sec} วินาที`, tone: 'gold', at: hud.current || document.body, ms: 1500 })
+    later(1300, () => setTalk({ lines: d.done, title: d.title, after: () => { let got, gx; update((x) => { const s = W.sideDone(x, 'race'); got = s?.got; gx = s?.g; return s ? s.g : x }); setTimeout(() => { if (got) { show(`สำเร็จ · ${d.title}`, got, gx); moved(W.SIDE.race.res) } }, 60) } }))
+  }
   const persons = (id) => {
     if (goal.who === id && goalAt === map) {
       if (step === 0) return say('s0', () => next(1))
@@ -128,29 +168,40 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
       if (step === 13) return say('s13', () => next(14))
       if (step === 14) return say('s14', () => next(15))
       if (step === 18) return say('s18', () => next(19))
-      if (step === 21) return say('s21', () => { next(22, (n) => { if (!n.w.suits.includes('c3')) n.w.suits.push('c3') }); rewardPop({ title: 'จบตอนที่ 2', items: [{ e: '⚓', v: 'ชุดกัปตันท่าเรือ' }, { e: '🏠', v: 'หอนาฬิกาพร้อมซ่อมในเมือง' }], ms: 3200 }) })
+      if (step === 22) return say('s22', () => next(23))
+      if (step === 24) return say('s24', () => next(25))
+      if (step === 28) return say('s28', () => next(29))
+      if (step === 31) return say('s31', () => { next(32, (n) => { if (!n.w.suits.includes('c4')) n.w.suits.push('c4') }); rewardPop({ title: 'จบตอนที่ 3', items: [{ e: '🧣', v: 'ชุดนักเดินทางหิมะ' }, { e: '🏠', v: 'ห้องของหายพร้อมซ่อมในเมือง' }], ms: 3200 }) })
+      if (step === 21) return say('s21', () => { setTimeout(() => banner(pack.regions[2].part, { sub: 'รางสายเหนือ ทางซ้ายของเมือง เปิดแล้ว', tone: 'blue', at: hud.current || document.body, ms: 2300 }), 3400); next(22, (n) => { if (!n.w.suits.includes('c3')) n.w.suits.push('c3') }); rewardPop({ title: 'จบตอนที่ 2', items: [{ e: '⚓', v: 'ชุดกัปตันท่าเรือ' }, { e: '🏠', v: 'หอนาฬิกาพร้อมซ่อมในเมือง' }], ms: 3200 }) })
     }
     setTalk({ lines: [[id, talkTo(id, nth.current++)]] })
   }
   const use = (e) => {
-    if (talk || fight) return
+    if (talk || fight || pause) return
+    if (e.type === 'person' || e.type === 'folk') api.current.el(e.key)?.querySelector('.sp')?.animate?.([{ translate: '-50% 0' }, { translate: '-50% -12px' }, { translate: '-50% 0' }], { duration: 230, easing: 'ease-out' })
     if (e.type === 'person') { sfx('tap'); return e.side ? sideTalk(e.side) : persons(e.id) }
     if (e.type === 'folk') { sfx('tap'); if (e.life) setPanel({ id: 'resident', life: e.life }); else setTalk({ lines: [[e.res, talkTo(e.res, 0)]] }); return }
-    if (e.type === 'node') { if (e.off) return; const r = W.gather(g, e.nk, e.kind); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('pickup'); fx.sparkle(el, { color: '#86efac', n: 10 }); fx.debris(el, { n: 5, colors: ['#4d7c0f', '#a16207', '#94a3b8'] }); const [k, n] = Object.entries(r.got)[0]; floatText(el, `${W.THINGS[k][0]} +${n}`, { size: 15, color: '#fef08a' }); return }
-    if (e.type === 'chest') { if (w.done[e.key]) return; const r = W.openChest(g, e.key); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('win'); fx.rays(el, { r: 130, life: 1100 }); show('เปิดหีบ!', r.got, r.g); return }
+    if (e.type === 'node') { if (e.off) return; const r = W.gather(g, e.nk, e.kind); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('pickup'); collect(el, r.got); el?.querySelector('.sp')?.animate?.([{ scale: '1 1' }, { scale: '1.2 .8' }, { scale: '.9 1.15' }, { scale: '1 1' }], { duration: 260 }); fx.sparkle(el, { color: '#86efac', n: 10 }); fx.debris(el, { n: 5, colors: ['#4d7c0f', '#a16207', '#94a3b8'] }); const [k, n] = Object.entries(r.got)[0]; floatText(el, `${W.THINGS[k][0]} +${n}`, { size: 15, color: '#fef08a' }); return }
+    if (e.type === 'chest') { if (w.done[e.key]) return; const r = W.openChest(g, e.key); if (!r) return; update(() => r.g); const el = api.current.el(e.key); sfx('win'); api.current.punch(1.16, 700); fx.rays(el, { r: 150, life: 1200 }); fx.spark(el, { n: 26 }); collect(el, { ...r.got, coins: undefined }); show('เปิดหีบ!', r.got, r.g); return }
     if (e.type === 'rematch') return fightNow([e.foe], e, {})
     if (e.type === 'wild') return touch(e)
     if (e.type === 'lot') { sfx('open'); setPanel({ id: W.lotState(g, e.lot) === 'open' ? e.lot : 'lot', lot: e.lot }); return }
     if (e.type === 'store') { const r = W.collect(g); if (r) { update(() => r.g); const el = api.current.el('store'); sfx('coin'); fx.sparkle(el, { n: 14 }); show('ของที่ชาวเมืองหามาให้', r.got, r.g) } else setTalk({ lines: [['-', 'ชาวเมืองยังออกไปหาของอยู่ ทุก ' + W.roundMs(g) / 3600e3 + ' ชั่วโมงจะมีของมาเพิ่ม เก็บค้างไว้ได้ ' + W.roundMax(g) + ' รอบ']] }); return }
     if (e.type === 'board') return setPanel({ id: 'asks' })
     if (e.type === 'station') return setPanel({ id: 'station' })
-    if (e.type === 'trail') { const k = goal.trail; sfx('magic'); fx.sparkle(api.current.el(e.key), { color: '#f9a8d4', n: 14 }); update((x) => W.flag(x, `${k}_${e.n}`)); if (e.last) say(k, () => next(step + 1)); else floatText(api.current.hero(), 'รอยไปต่อทางนั้น!', { size: 15, color: '#fbcfe8' }); return }
+    if (e.type === 'deco') { if (e.prop === 'brazier1') { sfx('heal'); fx.heal(api.current.hero()); floatText(api.current.hero(), 'อุ่นจัง', { size: 15, color: '#fdba74' }) } else if (e.key === 'stove') setTalk({ lines: [['-', 'เตาเหล็กเย็นเฉียบ มีน้ำแข็งเกาะจนถึงปากเตา']] }); return }
+    if (e.type === 'trail' && goal.trail === 't4') {
+      const n = W.handIn(g, { m_coal: 1 }); if (!n) return setPanel({ id: 'need', title: 'จุดไฟ', cost: { m_coal: 1 } })
+      const el = api.current.el(e.key); update(() => W.flag(n, `t4_${e.n}`)); sfx('el_fire'); fx.sheet(el, 'fire', { size: 150 }); fx.spark(el, { n: 18, colors: ['#fdba74', '#fef08a'] }); if (e.last) later(700, () => say('t4', () => next(24))); else floatText(api.current.hero(), `ติดแล้ว ${e.n + 1}/3`, { size: 17, color: '#fdba74' }); return
+    }
+    if (e.type === 'trail') { const k = goal.trail; sfx('magic'); fx.sparkle(api.current.el(e.key), { color: '#f9a8d4', n: 14 }); update((x) => W.flag(x, `${k}_${e.n}`)); if (e.last) say(k, () => next(step + 1)); else floatText(api.current.hero(), k === 't5' ? `ป้ายชื่อ ${e.n + 1}/3` : 'รอยไปต่อทางนั้น!', { size: 15, color: '#fbcfe8' }); return }
     if (e.type === 'gate') return gate(e)
     if (e.type === 'wheel') return wheel(e)
     if (e.type === 'spot') {
       const d = pack.side[e.side]
       if (e.side === 'flags') { const n = W.sideStep(g, 'flags', e.i); if (!n) return; update(() => n); const el = api.current.el(e.key); sfx('build'); fx.sparkle(el, { color: '#fca5a5', n: 14 }); floatText(el, `ธง ${n.w.q.flags.n}/3`, { size: 17 }); return }
       if (e.side === 'song') { const n = W.sideStep(g, 'song', e.i); if (!n) return; const el = api.current.el(e.key); update(() => n); sfx('pickup'); fx.sparkle(el, { color: '#fde68a', n: 14 }); floatText(api.current.hero(), `หน้าโน้ต ${n.w.q.song.n}/3`, { size: 17 }); return }
+      if (e.side === 'snowman') { const n = W.sideStep(g, 'snowman', e.i); if (!n) return; update(() => n); const el = api.current.el(e.key); sfx('build'); fx.smoke(el, { n: 10, r: 8, spread: 60, color: '#ffffff' }); fx.sparkle(el, { color: '#bfeaff', n: 14 }); floatText(el, `ตุ๊กตาหิมะ ${n.w.q.snowman.n}/3`, { size: 17 }); return }
       const add = (x) => W.sideStep(W.sideStart(x, 'silk'), 'silk', e.i), n = add(g); if (!n) return; sfx('whoosh'); fx.smoke(api.current.el(e.key), { n: 8 })
       if (n.w.q.silk.n >= 3) { const r = W.sideDone(n, 'silk'); setTalk({ lines: d.done, title: d.title, after: () => { update(() => r.g); show(`สำเร็จ · ${d.title}`, r.got, r.g); setTimeout(() => moved('R3'), 900) } }) } else setTalk({ lines: n.w.q.silk.n === 1 ? [...d.ask, ['-', d.found[0]]] : [['-', d.found[1]]], title: n.w.q.silk.n === 1 ? d.title : '', after: () => update(add) })
     }
@@ -160,10 +211,12 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     if (!W.wheelsWork(g)) { if (e.gate !== 'wheel') return setTalk({ lines: [['-', 'กังหันคุมน้ำฝืดจนหมุนไม่ไป ต้องซ่อมตัวหลักที่ท่าเรือก่อน']] }); const need = goal.need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'ซ่อมกังหันคุมน้ำ', cost: need }); update(() => n); sfx('build'); fx.debris(el, { n: 12 }); return say('wheel', () => next(16, (x) => { x.w.tide = 0 })) }
     const up = !w.tide; update((x) => W.turnTide(x)); sfx('whoosh'); setTimeout(() => sfx('splash'), 160); fx.sparkle(el, { color: '#67e8f9', n: 12 }); floatText(api.current.hero(), up ? 'น้ำขึ้น! แพลอยแล้ว' : 'น้ำลง! มีทางทรายโผล่', { size: 17, color: '#a5f3fc' })
   }
-  const stuck = () => { const t = Date.now(); if (t < (gone.stuck || 0)) return; gone.stuck = t + 2500; floatText(api.current.hero(), W.wheelsWork(g) ? 'น้ำขวางอยู่ ลองหมุนกังหัน' : 'น้ำขวางอยู่ ข้ามไม่ได้', { size: 15, color: '#a5f3fc' }) }
+  const stuck = () => { const t = Date.now(); if (t < (gone.stuck || 0)) return; gone.stuck = t + 2500; floatText(api.current.hero(), MAPS[map].ice ? 'น้ำแข็งขวางอยู่ เดินลงไปแล้วจะไถลจนชนอะไรสักอย่าง' : W.wheelsWork(g) ? 'น้ำขวางอยู่ ลองหมุนกังหัน' : 'น้ำขวางอยู่ ข้ามไม่ได้', { size: 15, color: '#a5f3fc' }) }
   const gate = (e) => {
     if (e.gate === 'g_sea') return setTalk({ lines: [['-', 'ป้ายเก่าเขียนว่า “ชายหาดปิดจนถึงพรุ่งนี้” มองข้ามรั้วไปเห็นฟ้าโล่ง ๆ'], ['me', 'พรุ่งนี้… ของวันไหนนะ']] })
     if (e.gate === 'g_bridge') { if (step < 4) return setTalk({ lines: [['-', 'สะพานขาดครึ่ง น้ำเชี่ยวเกินกว่าจะเดินลุยไป']] }); const need = W.STEPS[4].need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'ซ่อมสะพาน', cost: need }); update(() => n); sfx('build'); return say('bridge', () => next(5)) }
+    if (e.gate === 'stove') { const need = goal.need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'จุดเตาสถานี', cost: need }); update(() => n); const el = api.current.el(e.key); sfx('el_fire'); fx.sheet(el, 'fire', { size: 190 }); api.current.punch(1.14, 600); return later(650, () => say('stove', () => next(26))) }
+    if (e.q?.say) return setTalk({ lines: e.q.say.map((t) => ['-', t]) })
     const q = e.q, ok = W.skillOf(team, prof, q, g.bag)
     if (!ok) return setTalk({ lines: [['-', 'หินก้อนใหญ่ปิดปากทาง ข้างหลังมีลมเย็นพัดออกมา'], ['-', 'ต้องใช้คู่หูสายจู่โจมหรือป้องกัน หรือพลั่วช่างราง (มีขายที่ช่างตีเหล็ก)']] })
     const el = api.current.el(e.key); sfx('hit'); fx.debris(el, { n: 26, speed: 380 }); fx.smoke(el, { n: 10 }); setTimeout(() => { sfx('rumble'); update((x) => W.flag(x, q.id)); floatText(api.current.hero(), 'ทางเปิดแล้ว!', { size: 18 }) }, 260)
@@ -181,30 +234,35 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
       else if (f.story === 'g_deep') say('w10', () => next(11))
       else if (f.story === 'g_grot') say('w19', () => next(20))
       else if (f.story === 'F14') say('w17', () => { next(18, (n) => W.recruit(n, 'R10')); moved('R10') })
-      else if (f.story === 'BX' || f.story === 'BY') { const two = f.story === 'BY', names = old.slice(0, 3).map((o) => nameOf(o.key)).join(', '); say(two ? 'w20' : 'w11', () => { const r = two ? 'R14' : 'R9'; next(two ? 21 : 12, (n) => W.recruit(n, r)); moved(r) }, { old: names ? pack.old[0].replace('{names}', names) : pack.old[1] }) }
+      else if (f.story === 'g_tun') say('w29', () => next(30))
+      else if (f.story === 'F22') say('w27', () => { next(28, (n) => W.recruit(n, 'R15')); moved('R15') })
+      else if (W.BOSS[f.story]) { const [sc, to, r] = { BX: ['w11', 12, 'R9'], BY: ['w20', 21, 'R14'], BZ: ['w30', 31, 'R19'] }[f.story], names = old.slice(0, 3).map((o) => nameOf(o.key)).join(', '); say(sc, () => { next(to, (n) => W.recruit(n, r)); moved(r) }, { old: names ? pack.old[0].replace('{names}', names) : pack.old[1] }) }
       else if (f.side) { const d = pack.side[f.side]; setTalk({ lines: d.done, title: d.title, after: () => { let got; update((x) => { const s = W.sideDone(x, f.side); got = s?.got; return s ? s.g : x }); if (got) { sfx('win'); setTimeout(() => moved(W.SIDE[f.side].res), 300) } } }) }
     }
     if (res.gear.length || res.ups.length || boss || res.newHead) { if (res.ups.length) sfx('levelup'); setWon({ ...res, ids: f.ids, after, first }) } else { flash({ title: guest ? 'ชนะ!' : `ชนะ! EXP +${res.xp}`, got: { ...res.mats, coins: res.coins }, gear: res.g.w.gear, sure: W.FOES[f.ids[0]].gear ? W.toSure(res.g, f.ids[0]) : null }); after() }
   }
   const onPlug = (id) => { const had = g.partner && g.partner !== id ? nameOf(timeline(byId[g.partner] || {}).at(-1)?.data.key) : null; update((x) => G.plugIn(x, id)); setPlug(false); setPanel(null); clearPlug(); sfx('levelup'); fx.rays({ x: innerWidth / 2, y: innerHeight * 0.4 }, { color: '#7ff3e0', r: 320, life: 1500 }); banner('ประตูเปิดแล้ว', { sub: had ? `${had} ย้ายไปอยู่ในเมือง เดินไปคุยได้เสมอ` : 'คู่หูของคุณก้าวเข้ามาแล้ว', tone: 'blue', at: hud.current || document.body, ms: 1900 }) }
   // for the play-through test only (dev server): take the next exit, look into the bag, let everything grow again
-  if (import.meta.env.DEV) window.__dw = { leave: (k) => { const e = map === k ? null : wayTo(map, k); if (e) go(e.to, e.x, e.y) }, bag: () => g.bag, at: () => api.current.at(), jump: (k, x, y) => go(k, x, y), give: (o) => update((x) => { const n = structuredClone(x); for (const k in o) n.bag[k] = (n.bag[k] || 0) + o[k]; return n }), w: () => g.w, tool: () => update((x) => { const n = structuredClone(x); n.bag.k_pick = 1; return n }), regrow: () => update((x) => { const n = structuredClone(x); n.w.nodes = {}; return n }) }
-  const busy = !!(talk || panel || won || plug || fade), partnerKey = me?.key || timeline(byId[g.partner] || {}).at(-1)?.data.key
+  if (import.meta.env.DEV) window.__dw = { leave: (k) => { const e = map === k ? null : wayTo(map, k); if (e) go(e.to, e.x, e.y) }, bag: () => g.bag, at: () => api.current.at(), reach: (free) => api.current.reach(free), solids: () => api.current.solids(), slide: (dx, dy) => api.current.slideTo(dx, dy), hop: (x, y) => api.current.hop(x * 32, y * 32), done: (k) => update((x) => W.flag(x, k)), turn: () => update((x) => W.turnTide(x) || x), jump: (k, x, y) => go(k, x, y), give: (o) => update((x) => { const n = structuredClone(x); for (const k in o) n.bag[k] = (n.bag[k] || 0) + o[k]; return n }), w: () => g.w, tool: () => update((x) => { const n = structuredClone(x); n.bag.k_pick = 1; return n }), regrow: () => update((x) => { const n = structuredClone(x); n.w.nodes = {}; return n }) }
+  const busy = !!(talk || panel || won || plug || pause || fade?.way === 'out'), partnerKey = me?.key || timeline(byId[g.partner] || {}).at(-1)?.data.key
   const forged = (id) => { const p = g.w.gear[id]; if (step === 3) next(4); setPanel((x) => ({ ...x, got: id, then: x.then || (step === 3 && 's4') })); return p }
   const lot = panel?.lot && W.LOTS[panel.lot]
 
   return <div className="dw" data-testid="dw" data-step={step} ref={(e) => { hud.current = e; if (e && e !== hudEl) setHud(e) }}>
     <WorldMap id={map} start={start} ents={ents} team={team} book={book} img={img} look={w.look} stage={stage} paused={busy || !!fight} fightAt={fight} grown={W.townLevel(g)} night={night} tick={tick} gates={gates} tide={w.tide} onStuck={stuck} api={api} target={busy ? null : goalPoint}
-      onUse={use} onTouch={touch} onLeave={(e) => go(e.to, e.x, e.y)}>
-      {fight && hudEl && <Fight world={world} g={g} team={team} ids={fight.ids} at={fight} z={api.current?.z || 1.6} hud={hudEl} size={api.current?.size || { w: 390, h: 640 }} stage3={stage} book={book} img={img} wait={w.wait} phones={w.look.head === 'h_phones'} onWait={(v) => update((x) => { const n = structuredClone(x); n.w.wait = v; return n })} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onEnd={ended} />}
+      storm={!!MAPS[map].storm && step < MAPS[map].storm} onPass={pass} onUse={use} onTouch={touch} onLeave={(e) => go(e.to, e.x, e.y)}>
+      {fight && hudEl && <Fight world={world} g={g} team={team} ids={fight.ids} at={fight} z={api.current?.z || 1.6} hud={hudEl} size={api.current?.size || { w: 390, h: 640 }} stage3={stage} book={book} img={img} wait={w.wait} phones={w.look.head === 'h_phones'} punch={(k, ms) => api.current?.punch(k, ms)} onWait={(v) => update((x) => { const n = structuredClone(x); n.w.wait = v; return n })} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onEnd={ended} />}
     </WorldMap>
-    {fade && <div className="dw-fade" />}
+    {fade && <div className={`dw-iris ${fade.way}`} style={{ '--x': `${fade.x}px`, '--y': `${fade.y}px` }} />}
+    {enc > 0 && fight && <div key={enc} className="dw-enc" aria-hidden="true" />}
+    {!fight && !talk && start.key > 1 && <div key={`${map}${start.key}`} className="dw-place" aria-hidden="true"><small>{pack.regions[W.regionOf(map) - 1].th}</small><b>{MAPS[map].th}</b></div>}
     {!fight && !talk && <div className="dw-hud">
       <button type="button" className="dw-pcard" onClick={() => (g.partner ? setPanel({ id: 'menu', tab: 'team' }) : setPlug(true))} data-testid="dg-partner">{partnerKey ? <Mon sha={book.art(partnerKey)} img={img} size={42} right still /> : <span className="q">🌀</span>}<span><b data-testid="dg-partner-name">{partnerKey ? nameOf(partnerKey) : 'ยังไม่มีคู่หู'}</b>{guest || !g.partner ? <small className="hot">{guest ? 'ตัวช่วยชั่วคราว · เสียบของคุณ' : 'แตะเพื่อเสียบตัวของคุณ'}</small> : <span className="dg-pstat">Lv.{lv.L} <Bar v={lv.into} max={lv.need} color="#fde047" h={7} /></span>}</span></button>
       <button type="button" className="dw-goal" onClick={() => setPanel({ id: 'menu', tab: 'story' })} data-testid="dw-goal"><small>{M.th}{goalAt && goalAt !== map ? ` → ${w.seen[goalAt] || goalAt === 'town' ? MAPS[goalAt].th : '???'}` : ''}</small><b>{pack.steps[step][0]}</b>{goal.need && <Cost g={g} cost={goal.need} items={items} />}</button>
       <span className="grow" /><span className="dg-lootchip" data-testid="dg-coins">◆ {g.coins}</span>{w.meal && <span className="dg-lootchip">🍙 {w.meal.n}</span>}<small className={sync === 'offline' ? 'dg-warn' : 'dg-muted'} data-testid="dg-sync">{{ ok: '☁️', saving: '☁️…', offline: '📴' }[sync]}</small>
-      <button type="button" className="dg-btn gold" onClick={() => setPanel({ id: 'menu', tab: g.partner ? 'gear' : 'bag' })} data-testid="dw-menu">☰ เมนู{G.focusLeft(g, g.partner) > 0 && g.partner ? <em>●</em> : null}</button>
+      <button type="button" ref={menuBtn} className="dg-btn gold" onClick={() => setPanel({ id: 'menu', tab: g.partner ? 'gear' : 'bag' })} data-testid="dw-menu">☰ เมนู{G.focusLeft(g, g.partner) > 0 && g.partner ? <em>●</em> : null}</button>
     </div>}
+    {race && !fight && <RaceClock race={race} secs={W.SIDE.race.secs} of={W.SIDE.race.spots.length} onOut={() => { lap.current = null; setRace(null); sfx('error'); banner('หมดเวลา', { sub: 'คุยกับเจ้าของสนามเพื่อลองใหม่ วิ่งยาว ๆ จะเร็วขึ้น', tone: 'red', at: hud.current || document.body, ms: 1700 }) }} />}
     {toast && !fight && <div className="dw-toast" key={toast.k} data-testid="dw-toast"><b>{toast.title}</b><Got got={toast.got} items={items} gear={toast.gear} />{toast.sure != null && <small>อุปกรณ์การันตีในอีก {toast.sure} ครั้ง</small>}</div>}
     {talk && <Talk key={talk.id || talk.lines[0][1]} lines={talk.lines} people={P} img={img} look={w.look} stage={stage} title={talk.title} fill={talk.fill} onEnd={() => { const a = talk.after; setTalk(null); a?.() }} />}
     {won && <Sheet title={W.FOES[won.ids[0]].boss ? 'ชนะบอส!' : 'ได้ของแล้ว!'} id="dg-result" onClose={() => { const a = won.after; setWon(null); a?.() }}>
@@ -224,7 +282,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
       {panel.tab === 'map' && <MapPage g={g} at={map} target={goalAt} onGo={step >= 2 ? (k) => { setPanel(null); const e = MAPS[k].exits[0], s = k === 'town' ? [17.5, 13] : (() => { const q = build(k), [x, y] = exitSpot(q, e); return [x / 32 + (e.side === 'W' ? 1.4 : e.side === 'E' ? -1.4 : 0), y / 32 + (e.side === 'N' ? 1.6 : e.side === 'S' ? -1.6 : 0)] })(); go(k, ...s) } : null} />}
     </Sheet>}
     {panel?.id === 'smith' && <Sheet wide title={W.LOTS.smith.th} sub={P.R1.name} id="dw-panel" face={<Mon sha={P.R1.sha256} img={img} size={56} still />} onClose={() => { const k = panel.then; setPanel(null); if (k) say(k) }}>{panel.got && g.w.gear[panel.got] && <div className="dw-new" style={{ '--c': W.RARE[g.w.gear[panel.got].r][1] }}><GearCard p={g.w.gear[panel.got]} id="dw-forged" onClick={() => {}} /><button type="button" className="dg-btn gold" onClick={() => { update((x) => W.wear(x, guest ? 'guest' : g.partner, panel.got)); sfx('build'); setPanel({ id: 'smith', then: panel.then }) }} data-testid="dw-wearforged">ใส่เลย</button></div>}<Smith {...{ g, update, world, onForged: forged }} />{!g.bag.k_pick && step >= 4 && <div className="dg-ask"><span className="ic"><Ico id="k_pick" size={36} /></span><div><b>พลั่วช่างราง</b><small>ทุบหินขวางทางได้เอง ใช้ได้ตลอด</small><Cost g={g} cost={{ m_rail: 5, m_chip: 3 }} items={items} /></div><button type="button" className="dg-btn gold" disabled={!W.can(g, { m_rail: 5, m_chip: 3 })} onClick={() => { const n = W.handIn(g, { m_rail: 5, m_chip: 3 }); if (n) { n.bag.k_pick = 1; update(() => n); sfx('build') } }} data-testid="dw-pick">ทำ</button></div>}</Sheet>}
-    {['kitchen', 'shop', 'yard', 'tailor', 'stage', 'clock'].includes(panel?.id) && <Sheet wide={panel.id === 'tailor' || panel.id === 'clock'} title={W.LOTS[panel.id].th} sub={P[W.LOTS[panel.id].res].name} id="dw-panel" face={<Mon sha={P[W.LOTS[panel.id].res].sha256} img={img} size={56} still />} onClose={() => setPanel(null)}>{panel.id === 'kitchen' && <Kitchen {...{ g, update, world }} />}{panel.id === 'shop' && <Shop {...{ g, update, world, onGear: (id) => floatText({ x: innerWidth / 2, y: innerHeight / 2 }, `ได้ ${W.GEAR[g.w.gear[id]?.b]?.th || 'อุปกรณ์'}`, {}) }} />}{panel.id === 'yard' && <Yard {...{ g, update, lives: mine.lives, prof, book, img, now }} />}{panel.id === 'stage' && <Stage {...{ g, update }} />}{panel.id === 'clock' && <ClockTower {...{ g, update, world, img }} />}{panel.id === 'tailor' && <Wardrobe {...{ g, update, stage, world, sewing: true }} />}</Sheet>}
+    {['kitchen', 'shop', 'yard', 'tailor', 'stage', 'clock', 'onsen', 'lost'].includes(panel?.id) && <Sheet wide={panel.id === 'tailor' || panel.id === 'clock'} title={W.LOTS[panel.id].th} sub={P[W.LOTS[panel.id].res].name} id="dw-panel" face={<Mon sha={P[W.LOTS[panel.id].res].sha256} img={img} size={56} still />} onClose={() => setPanel(null)}>{panel.id === 'kitchen' && <Kitchen {...{ g, update, world }} />}{panel.id === 'shop' && <Shop {...{ g, update, world, onGear: (id) => floatText({ x: innerWidth / 2, y: innerHeight / 2 }, `ได้ ${W.GEAR[g.w.gear[id]?.b]?.th || 'อุปกรณ์'}`, {}) }} />}{panel.id === 'yard' && <Yard {...{ g, update, lives: mine.lives, prof, book, img, now }} />}{panel.id === 'onsen' && <Onsen {...{ g, update }} />}{panel.id === 'lost' && <LostRoom {...{ g, update }} />}{panel.id === 'stage' && <Stage {...{ g, update }} />}{panel.id === 'clock' && <ClockTower {...{ g, update, world, img }} />}{panel.id === 'tailor' && <Wardrobe {...{ g, update, stage, world, sewing: true }} />}</Sheet>}
     {panel?.id === 'lot' && lot && <Sheet title={W.lotState(g, panel.lot) === 'ready' ? `ซ่อมเป็น${lot.th}` : 'ตู้รถร้าง'} id="dw-panel" onClose={() => setPanel(null)}>{W.lotState(g, panel.lot) === 'ready' ? <><p>{P[lot.res].name} จะมาเปิดที่นี่ · {lot.does}</p><Cost g={g} cost={lot.cost} items={items} /><button type="button" className="dg-btn gold big" disabled={!W.can(g, lot.cost)} onClick={() => { const k = panel.lot, n = W.buildLot(g, k); if (!n) return; if (k === 'smith' && step === 2) { n.w.step = 3; n.bag.m_chip = (n.bag.m_chip || 0) + 4; n.bag.m_vine = (n.bag.m_vine || 0) + 2 } setPanel(null); const el = api.current.el(`lot_${k}`); sfx('build'); fx.smoke(el, { n: 22, r: 18, spread: 130 }); fx.debris(el, { n: 14 }); setTimeout(() => { update(() => n); sfx('win'); fx.rays(el, { r: 220, life: 1500 }); banner(`${lot.th} เปิดแล้ว!`, { sub: lot.does, at: hud.current || document.body, ms: 1700 }); if (k === 'smith') setTimeout(() => say('b_smith'), 900) }, 420) }} data-testid="dw-build">ซ่อมเลย</button></> : <p>ตู้รถไฟเก่าที่ไม่มีใครอยู่ ถ้ามีคนอยากมาเปิดร้าน ที่นี่คงเหมาะดี</p>}</Sheet>}
     {panel?.id === 'need' && <Sheet title={panel.title} id="dw-panel" onClose={() => setPanel(null)}><p>ของยังไม่ครบ</p><Cost g={g} cost={panel.cost} items={items} />{Object.keys(panel.cost).map((k) => <p key={k} className="dg-muted"><Thing id={k} /> {W.THINGS[k][0]} · {W.THINGS[k][1]}</p>)}</Sheet>}
     {panel?.id === 'asks' && <Sheet wide title="กระดานคำขอ" id="dw-panel" onClose={() => setPanel(null)}>{byId[g.partner] ? <Asks {...{ g, update, prof, models, items, mine, life: byId[g.partner] }} /> : <p className="dg-muted">คำขอรายสัปดาห์เปิดเมื่อคุณเสียบคู่หูจากเครื่องของตัวเอง</p>}</Sheet>}

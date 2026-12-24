@@ -7,7 +7,8 @@ import { GameStage } from './GameStage'
 import { Chips } from './IconChips'
 import { SiegeBoard, BossBoard, TrailBoard, TourneyBoard, CraftBoard } from './CampaignBoards'
 import * as HF from '../lib/herbFish'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { lazyPage } from '../lib/lazyPage'
 import { useStore } from '../store'
 import { Actor, Fx, Stage, Hp, Float, Ink } from './GameScene'
 import { kdRun, KD_LANES, KD_MEMBER, KD_MEMBER_ROLE, KD_SHADOW, KD_SUPPLY, KD_WALL, KD_TOWN, KD_REWARD } from '../lib/games2'
@@ -166,7 +167,7 @@ import { CP_STAGES } from '../lib/games2'
 import { MerchantScene, campStatus, SiegePage, TrailPage, CraftPage, TourneyPage, BossPage } from './CampaignsUI'
 const BoardPage = (p) => <MissionBoard {...p} pool="board" />
 // Crystal Duel loads its 892-card data only when opened
-const DuelLazy = lazy(() => import('./DuelUI'))
+const DuelLazy = lazyPage(() => import('./DuelUI'))
 const DuelPage = (p) => <Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelLazy {...p} /></Suspense>
 import { HerbGarden, FishPond } from './HerbFishUI'
 import FishV3 from './activity/FishV3'
@@ -183,8 +184,8 @@ import { actOn } from '../lib/activities/core'
 import { DigitalGateTile, useDgOwner } from './DigitalGateTile'
 import { SkyPage, PinballPage } from './Cabinet'
 import { teamLv as ringLv } from '../lib/ring'
-const DigitalGate = lazy(() => import('./dg/DigitalGate'))
-const RingGame = lazy(() => import('./ring/RingGame'))
+const DigitalGate = lazyPage(() => import('./dg/DigitalGate'))
+const RingGame = lazyPage(() => import('./ring/RingGame'))
 const GardenPage = HerbGarden
 
 /** กิจกรรม tab groups (gameRoutes.js play.<sub>) */

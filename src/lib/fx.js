@@ -116,6 +116,11 @@ function tick(now) {
       const gr = g.createRadialGradient(0, 0, 0, 0, 0, p.r); gr.addColorStop(0, p.color); gr.addColorStop(1, p.color + '00'); g.fillStyle = gr
       for (let i = 0; i < p.n; i++) { g.rotate((Math.PI * 2) / p.n); g.beginPath(); g.moveTo(0, 0); g.lineTo(p.r, -p.r * 0.09); g.lineTo(p.r, p.r * 0.09); g.fill() }
       g.restore()
+    } else if (p.kind === 'sheet') {
+      if (!sheetImg?.complete || !sheetImg.naturalWidth) continue
+      if (p.el?.isConnected) { const r = p.el.getBoundingClientRect(); if (r.width) { p.x = r.left + r.width / 2 + p.dx; p.y = r.top + r.height * (p.base ? 1.05 : 0.5) + p.dy } } // the camera may move meanwhile
+      const f = Math.min(9, Math.floor(k * 10)), z = p.size; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false
+      g.save(); g.translate(Math.round(p.x), Math.round(p.y)); if (p.flip) g.scale(-1, 1); g.drawImage(sheetImg, f * 96, p.row * 96, 96, 96, -z / 2, p.base ? -z : -z / 2, z, z); g.restore()
     } else if (p.kind === 'plus') {
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.max(0, fade)
       g.fillStyle = p.color; const z = p.size; g.fillRect(p.x - z / 2, p.y - z / 6, z, z / 3); g.fillRect(p.x - z / 6, p.y - z / 2, z / 3, z)
@@ -126,6 +131,14 @@ function tick(now) {
   else { raf = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height) }
 }
 const ok = () => motionOn().full && ensure()
+/** pixel attack effects, ten frames each (public/sprites/dw_fx.png); the first ones stand on the ground, dark and boom hang in the air */
+const ROWS = ['fire', 'volt', 'boom', 'water', 'ice', 'leaf', 'dark', 'light', 'rock'], AIR = new Set(['boom', 'dark', 'volt'])
+let sheetImg = null
+export const loadSheet = () => { if (!sheetImg && typeof Image !== 'undefined') { sheetImg = new Image(); sheetImg.src = './sprites/dw_fx.png' } }
+export function sheet(at, name, { size = 120, life = 560, flip = false, dx = 0, dy = 0 } = {}) {
+  if (!ok()) return; loadSheet(); const row = ROWS.indexOf(name); if (row < 0) return
+  const p = pt(at), base = !AIR.has(name); add({ kind: 'sheet', row, base, flip, size, life, dx, dy, el: at?.getBoundingClientRect ? at : null, x: p.x + dx, y: (base ? p.y + (p.h || 0) * 0.55 : p.y) + dy, vx: 0, vy: 0 })
+}
 
 export function spark(at, { n = 16, colors = ['#fde047', '#f59e0b', '#ffffff'], speed = 420, life = 520, gravity = 700, size = 2.5, up = 0.35, len } = {}) {
   if (!ok() || at === null) return
