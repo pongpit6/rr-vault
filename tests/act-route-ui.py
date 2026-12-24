@@ -17,6 +17,6 @@ with sync_playwright() as p:
         if pg.locator('[data-testid^=gb-agent-]').count(): pg.locator('[data-testid^=gb-agent-]').first.click(); pg.wait_for_timeout(150)
         if pg.locator('[data-testid=gb-send]').is_enabled(): break
     print('send enabled', pg.locator('[data-testid=gb-send]').is_enabled())
-    pg.locator('[data-testid=gb-send]').click(); pg.wait_for_timeout(500)
+    pg.locator('[data-testid=gb-ride]').click(); pg.wait_for_timeout(500)
     play(pg, f'board_{W}')
     print('lanes', pg.locator('[data-testid^=gb-ms-]').count(), errs[:3]); b.close()

@@ -12,6 +12,7 @@ import { addDaysISO, todayBkk } from './bkkDate'
 import { progressionRaw } from './mastery'
 import { researchFx } from './research'
 import { drillRaw } from './drill'
+import { benchRaw } from './bench'
 
 export const V2_CAP = { power: 15, win: 5, kind: 5, xp: 15, mana: 6, stamina: 5, mat: 10, rare: 5, proc: 10, free: 3 }
 
@@ -60,6 +61,7 @@ export function econFx(farm = {}, today = todayBkk(), joined = [], pet = null, e
   if (t) raw[TRAIN[t.stat].key] += TRAIN[t.stat].v[t.adv ? 1 : 0]
   for (const [k, v] of Object.entries(progressionRaw(farm, joined))) raw[k] = (raw[k] || 0) + v
   for (const [k, v] of Object.entries(drillRaw(farm, joined, pet))) raw[k] = (raw[k] || 0) + v // runes, shadow and pet training (drill.js)
+  for (const [k, v] of Object.entries(benchRaw(farm, today))) raw[k] = (raw[k] || 0) + v // potion, weapon, stars of the games, statues (bench.js)
   for (const [k, v] of Object.entries(extra || {})) raw[k] = (raw[k] || 0) + v // town projects (legacy.projectRaw)
   const kind = (v) => Math.min(V2_CAP.kind, v)
   return {

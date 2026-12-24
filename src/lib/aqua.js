@@ -56,7 +56,7 @@ export const zoneOf = (sp) => ZONES.find((z) => z.name === FISH_SP[sp]?.zone)?.i
 export function tanksOf(pd) {
   return Object.fromEntries(ZONES.map((z) => {
     const t = pd.aq?.[z.id], lv = Math.max(0, Math.min(2, t?.lv || 0)), own = t ? t.fish || [] : (pd.tank || []).filter((u) => pd.fish?.[u] && zoneOf(pd.fish[u].sp) === z.id)
-    return [z.id, { id: z.id, name: z.name, lv, cap: TANK_CAP[lv], fish: own.filter((u) => pd.fish?.[u]).slice(0, TANK_CAP[lv]), decor: (t?.decor || []).filter((d) => DECOR[d.k]).slice(0, DECOR_MAX) }]
+    return [z.id, { id: z.id, name: z.name, lv, cap: TANK_CAP[lv] + (pd.more || 0), fish: own.filter((u) => pd.fish?.[u]).slice(0, TANK_CAP[lv] + (pd.more || 0)), decor: (t?.decor || []).filter((d) => DECOR[d.k]).slice(0, DECOR_MAX) }]
   }))
 }
 export const inTank = (pd) => new Set(Object.values(tanksOf(pd)).flatMap((t) => t.fish))

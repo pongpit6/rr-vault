@@ -17,6 +17,7 @@ import { rewardPop } from '../lib/juice'
 import PackOpen from './PackOpen'
 import { duelFace } from '../lib/duel/cardArt'
 import { FbMatch } from './DuelBoard'
+import CardPuzzleV3 from './activity/CardPuzzleV3'
 import * as CL from '../lib/duel/collection.js'
 import * as LG from '../lib/duel/league.js'
 import * as SS from '../lib/duel/stats.js'
@@ -436,7 +437,7 @@ function Stats({ d }) {
 export default function DuelPage({ rpg }) {
   const d = { coin: 0, dust: 0, cards: {}, decks: [], presets: {}, npc: {}, vis: {}, stats: { w: 0, l: 0, d: 0 }, ...(rpg.farm?.duel || {}) }
   const S = speakers(rpg)
-  const [tab, setTab] = useState('play'), [autoReact, setAutoReact] = useState(false), [match, setMatch] = useState(null), [err, setErr] = useState('')
+  const [tab, setTab] = useState('play'), [autoReact, setAutoReact] = useState(false), [match, setMatch] = useState(null), [err, setErr] = useState(''), [puzzle, setPuzzle] = useState(false)
   const startLeague = async () => {
     const live = await rpg.duelBegin({ league: true })
     if (!live) { setErr('แข่งลีกไม่ได้ตอนนี้: ตรวจเด็คหรือจำนวนตาวันนี้'); return }
@@ -474,6 +475,8 @@ export default function DuelPage({ rpg }) {
       </div>
       <div className="grid grid-cols-5 gap-1">{TABS.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-testid={`duel-tab-${k}`} className={`py-1 text-[11px] border-2 border-slate-900 font-bold ${tab === k ? 'bg-amber-300' : 'bg-white'}`}><EmoText text={l} size={11} /></button>)}</div>
       {err && <div className="text-[11px] text-rose-600">{err}</div>}
+      {puzzle && <CardPuzzleV3 rpg={rpg} onClose={() => setPuzzle(false)} />}
+      {tab === 'play' && <button type="button" className="px-btn w-full justify-center min-h-[44px] text-[14px]" onClick={() => setPuzzle(true)} data-testid="duel-puzzle"><EmoText text="🧩 ปริศนาการ์ด" size={16} /></button>}
       {tab === 'play' && <>
         <Lessons d={d} onStart={startLesson} />
         <Opponents rpg={rpg} d={d} onStart={start} />

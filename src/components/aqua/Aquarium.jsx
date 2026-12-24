@@ -33,7 +33,7 @@ function Tanks({ rpg, pd, toBox }) {
   const T = AQ.tanksOf(pd), first = Object.values(T).find((t) => t.fish.length)?.id || pd.zone || 'z0'
   const [zid, setZid] = useState(first), [edit, setEdit] = useState(false), [photo, setPhoto] = useState(false), [food, setFood] = useState(0), [pick, setPick] = useState(null), [ask, setAsk] = useState(false)
   const [pref] = useMotionPref(), t = T[zid], fish = t.fish.map((u) => ({ u, ...pd.fish[u] })), fed = pd.fedDay === todayBkk(), open = AQ.decorOpen(pd)
-  const feed = () => { setFood((n) => n + 1); sfx('plop'); const r = rpg.aqFeed(); if (r) { setTimeout(() => say('อิ่มแล้ว!', '#86efac'), 900); if (r === 7) setTimeout(() => say('ปลดของแต่ง: บ้านเห็ด'), 1700) } }
+  const feed = () => { setFood((n) => n + 1); sfx('plop'); const r = rpg.aqFeed(); if (r) { setTimeout(() => say('อิ่มแล้ว! น้ำมันปลา +1', '#86efac'), 900); if (r === 7) setTimeout(() => say('ปลดของแต่ง: บ้านเห็ด'), 1700) } }
   const toggle = (k) => { const has = t.decor.some((d) => d.k === k); rpg.aqDecor(zid, has ? t.decor.filter((d) => d.k !== k) : [...t.decor, { k, x: 15 + ((t.decor.length * 29) % 70) }]); sfx(has ? 'close' : 'place') }
   const P = pick && pd.fish[pick] ? { u: pick, ...pd.fish[pick] } : null
   return <div className="aq-cols">
@@ -45,7 +45,7 @@ function Tanks({ rpg, pd, toBox }) {
       {!fish.length && <div className="aq-empty"><b>ตู้นี้ยังว่าง</b><span>{t.name}</span><button type="button" className="px-btn ready" onClick={toBox}>เลือกปลาลงตู้</button></div>}
     </div>
     <div className="aq-side">
-      <div className="aq-btns"><button type="button" className={`px-btn ${fed ? '' : 'ready'}`} disabled={!fish.length} onClick={feed} data-testid="aq-feed"><EmoText text={`🧺 ให้อาหาร${fed ? ' (อิ่มแล้ว)' : ''}`} size={16} /></button><button type="button" className={`px-btn ${edit ? 'on ready' : ''}`} onClick={() => setEdit(!edit)} data-testid="aq-edit"><EmoText text={edit ? '✨ เสร็จ' : '✨ ตกแต่ง'} size={16} /></button></div>
+      <div className="aq-btns"><button type="button" className={`px-btn ${fed ? '' : 'ready'}`} disabled={!fish.length} onClick={feed} data-testid="aq-feed"><EmoText text={`🧺 ให้อาหาร${fed ? ' (อิ่มแล้ว)' : ' · น้ำมันปลา 1'}`} size={16} /></button><button type="button" className={`px-btn ${edit ? 'on ready' : ''}`} onClick={() => setEdit(!edit)} data-testid="aq-edit"><EmoText text={edit ? '✨ เสร็จ' : '✨ ตกแต่ง'} size={16} /></button></div>
       {edit && <div className="px-inner p-2" data-testid="aq-decor"><b>ของแต่ง {t.decor.length}/{AQ.DECOR_MAX}</b><small>แตะเพื่อวางหรือเก็บ แล้วลากในตู้เพื่อย้าย</small><div className="aq-grid">{Object.entries(AQ.DECOR).map(([k, D]) => { const ok = open.includes(k), on = t.decor.some((d) => d.k === k); return <button key={k} type="button" disabled={!ok || (!on && t.decor.length >= AQ.DECOR_MAX)} className={`aq-cell ${on ? 'on' : ''}`} onClick={() => toggle(k)} data-testid={`aq-d-${k}`}><img src={`./sprites/${D.art}.png`} alt="" style={{ filter: ok ? undefined : 'brightness(0) opacity(.3)' }} /><span>{ok ? D.th : D.why}</span></button> })}</div></div>}
       {P && !edit && <FishCard rpg={rpg} pd={pd} x={P} onClose={() => setPick(null)} />}
       {!edit && !P && <div className="px-inner p-2 aq-note"><b>{t.name}</b><span>แตะปลาเพื่อดูประวัติ แตะน้ำแล้วปลาจะว่ายมาหา</span>{pd.feeds ? <span>ให้อาหารมาแล้ว {pd.feeds} วัน</span> : null}

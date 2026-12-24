@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<title>สนามลองเกม</title>
+<meta name="claude:search" content="Seven small arcade games to try with one thumb, in Thai pixel art: a downhill sled run with flips, a swipe dungeon with telegraphed blows, a merge tower defence, a duel of dodging and counter hits, a smithy where you forge a sword and slice what is thrown, a monster slingshot, and a herb merging pot. Each run ends when you lose, with a gift to choose along the way." />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" />
+<style>
+html,body{margin:0;height:100%;background:#0b1220;color:#fff;font-family:"IBM Plex Sans Thai",Sarabun,system-ui,sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0}
+.home{position:absolute;inset:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(168px,1fr);gap:5px;background:#050a18;-webkit-overflow-scrolling:touch}
+.home button{position:relative;border:0;padding:0;margin:0;overflow:hidden;font:inherit;color:#fff;cursor:pointer;background:#1e293b;text-align:left;-webkit-tap-highlight-color:transparent}
+.home button:first-child{grid-column:1/-1}
+.home canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.home div{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 10px;background:linear-gradient(#050a1800,#050a18e6 60%)}
+.home b{display:block;font-size:22px;line-height:1.15;font-weight:700;text-shadow:0 3px 0 #050a18}
+.home button:first-child b{font-size:30px}
+.home span{display:block;font-size:14px;margin-top:2px;color:#e2e8f0}
+.home i{font-style:normal;color:#fde047;font-weight:600}
+.home button:focus-visible{outline:4px solid #fde047;outline-offset:-4px}
+.home button:active canvas{transform:scale(1.03)}
+.lands{position:absolute;inset:0;overflow-y:auto;padding:12px;display:grid;gap:8px;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}.lands header{grid-column:1/-1;display:flex;align-items:center;gap:12px}.lands h1{font-size:26px;margin:0}
+.lands button{font:inherit;color:#fff;text-align:left;background:#16233c;border:2px solid #33476b;padding:12px 14px;min-height:48px;cursor:pointer}.lands button.free{background:#14532d;border-color:#22c55e}.lands b{display:block;font-size:19px}.lands span,.lands i,.lands u{display:block;font-size:15px;font-style:normal;text-decoration:none;line-height:1.45}.lands i{color:#fde68a}.lands u{color:#a5f3fc}.lands button:focus-visible{outline:4px solid #fde047}
+@media(min-width:900px){.home{grid-template-columns:repeat(4,1fr)}.home button:first-child{grid-column:span 2}.home b{font-size:32px}.home button:first-child b{font-size:46px}.home div{padding:60px 24px 22px}.home span{font-size:17px}}
+</style>
+</head>
+<body><div id="app"><p style="position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:18px">กำลังเตรียมสนาม…</p></div><script type="module" src="./main.js"></script></body>
+</html>

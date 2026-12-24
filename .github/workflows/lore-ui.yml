@@ -65,6 +65,11 @@ jobs:
       - run: node tests/check-gameui.mjs
       - run: node tests/check-lang-lens.mjs
       - run: node tests/check-arcade.mjs
+      - run: node tests/check-play.mjs
+      - run: node tests/check-bench.mjs
+      - run: node tests/check-stages.mjs
+      - run: node tests/check-core.mjs
+      - run: node tests/play/icons.mjs
       - run: node tests/check-drops.mjs
       - run: node tests/check-sheets.mjs
       - run: node tests/check-nightmare.mjs
