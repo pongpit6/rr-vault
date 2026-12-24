@@ -389,3 +389,6 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 
 ## 93 · The owner's A-Com (24 Dec 2026)
 - It is a TTGO T-Display with its own games; it answers over USB (9600) only in WIFICOM, MODE: SERIAL, five to ten seconds late. The page says so, and has buttons for "which version" and for listening only. Repeated "nothing yet" lines are shown once.
+
+## 94 · A game opened from an old tab (24 Dec 2026)
+- Seen on the owner's PC right after a release: a tab left open since before it asked for a game file that no longer exists and showed the error page. Pages already reload once in that case (`lazyPage`); the duel, Digital Gate and the ring now do the same.
