@@ -117,7 +117,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
           const q = (a.wild[e.key] ??= { x: e.x, y: e.y, d: 1, t: Math.random() * 2, vx: 0, vy: 0 }), far = Math.hypot(a.x - q.x, a.y - q.y)
           const seen = e.type === 'wild' && !e.calm && a.safe <= 0 && far < 104 && Math.hypot(q.x - e.x, q.y - e.y) < 170; if (seen && !q.seen) { q.seen = true; q.t = 0.45; q.vx = q.vy = 0; els.current[e.key]?.classList.add('saw'); sfx('alert') } if (!seen && q.seen) { q.seen = false; els.current[e.key]?.classList.remove('saw') }
           q.t -= dt
-          if (seen && q.t <= 0) { q.vx = (a.x - q.x) / far * 96; q.vy = (a.y - q.y) / far * 82 }
+          if (seen && q.t <= 0) { q.vx = (a.x - q.x) / far * 84; q.vy = (a.y - q.y) / far * 72 }
           else if (q.t <= 0) { const home = Math.hypot(e.x - q.x, e.y - q.y) > e.r * CELL, an = home ? Math.atan2(e.y - q.y, e.x - q.x) : Math.random() * 6.3, rest = Math.random() < 0.5; q.vx = rest ? 0 : Math.cos(an) * 28; q.vy = rest ? 0 : Math.sin(an) * 22; q.t = 0.8 + Math.random() * 1.8 }
           let px = 0, py = 0; if (e.type === 'folk') for (const o of [...bodies, { x: a.x, y: a.y, key: '' }]) { if (o.key === e.key) continue; const p = a.wild[o.key] || o, ux = q.x - p.x, uy = (q.y - p.y) * 1.5, g = Math.hypot(ux, uy); if (g < 62) { const f = (62 - g) * 1.6; px += (g < 1 ? Math.cos(e.x) : ux / g) * f; py += (g < 1 ? Math.sin(e.x) : uy / g) * f } }
           const nx = q.x + (q.vx + px) * dt, ny = q.y + (q.vy + py) * dt, block = e.type === 'wild' ? C.solid : walkable(m, q.x, q.y, C.solid) ? C.solid : []; if (!e.boss && walkable(m, nx, ny, block)) { q.x = nx; q.y = ny } else if (!seen) q.t = 0

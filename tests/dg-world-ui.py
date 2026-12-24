@@ -26,6 +26,9 @@ class Game:
     def tap(self, key, wait=9):
         e = self.pg.locator(f'[data-testid="dw-e-{key}"]')
         if not e.count(): print('     (not here:', key, 'on', self.map(), 'step', self.step(), ')', flush=True); self.shot('miss'); self.pg.wait_for_timeout(800); return False
+        for _ in range(20): # the note about the last find must be gone, or it is taken for an answer
+            if not self.pg.locator(T('dw-toast')).count(): break
+            self.pg.wait_for_timeout(250)
         e.first.evaluate('e=>e.click()'); m = self.map(); t = time.time()
         while time.time() - t < wait:
             self.pg.wait_for_timeout(250)
