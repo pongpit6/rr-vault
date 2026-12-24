@@ -377,3 +377,15 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 - A port picked once is used again without the chooser. Pulling the cable out is noticed. The monitor names the port (vendor:product).
 - `tests/check-acom.mjs` runs this against a fake port that refuses to close while in use, like the real one. The real A-Com has not been tried yet: the chooser has to be answered by the owner in Chrome or Edge.
 - The Digital Gate tile in the activity page shows the town's night station instead of an empty band.
+
+## 92 · Digital Gate, region 2: the coast where it is always yesterday (24 Dec 2026)
+- Owner, 24 Dec 09:11: no toy at hand to read, go on with the other parts. So the next region of the plan: steps 13–22, five maps (dune, port, tidal flats, grotto, cape), nine wild ones and a boss, three side stories.
+- **The tide.** Wheels turn the water for the whole coast. Low: sand ways lie open. High: rafts float and carry. The two are never open together, so the flats are a small puzzle. Wheels stand on dry ground only; `check-dg` floods every map in both states from every way in, so nobody can be stuck. The story arrow points at a wheel when water is in between, and a tap on a place across water says why he cannot go.
+- **The clock boss** is answered differently from the bell: stop a hand that runs backwards at twelve, three times; it turns round each time.
+- Two gear sets (tide, clock hand), four materials, one suit, three things for the head, one meal. Shown only once part 1 is closed.
+- Town: a stage (one song a day, everybody a little closer) and a clock tower (residents every 3 hours instead of 4, four rounds kept; one beaten foe a day gives gear ×1.5 until midnight).
+- Difficulty by simulation: a partner of Lv.8 with plain gear wins most fights and loses to the strong ones; Lv.11 with a good set wins all, the pair in the grotto stays the hard gate. The friend who helps an owner without a partner is Lv.11 from here on.
+- Every spoken line and who is who stay in the private pack.
+
+## 93 · The owner's A-Com (24 Dec 2026)
+- It is a TTGO T-Display with its own games; it answers over USB (9600) only in WIFICOM, MODE: SERIAL, five to ten seconds late. The page says so, and has buttons for "which version" and for listening only. Repeated "nothing yet" lines are shown once.

@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import { HEAD } from '../../lib/dg/heads'
 import { suitSprite, ICONS } from '../../lib/dg/world'
 
-const HAT = { h_lamp: [22, 3], h_leaf: [22, 4], h_cap: [22, 4], h_phones: [23, 9], h_straw: [27, 5], h_bear: [21, 4] } // size and how far it sits down on the hair
-const cell = (i, s) => ({ width: s, height: s, backgroundImage: 'url(./sprites/dw_icons.png)', backgroundSize: `${s * 8}px ${s * 4}px`, backgroundPosition: `${-(i % 8) * s}px ${-Math.floor(i / 8) * s}px` })
+const HAT = { h_lamp: [22, 3], h_leaf: [22, 4], h_cap: [22, 4], h_phones: [23, 9], h_straw: [27, 5], h_bear: [21, 4], h_sail: [21, 4], h_gog: [22, 9], h_star: [13, 3] } // size and how far it sits down on the hair
+const cell = (i, s) => ({ width: s, height: s, backgroundImage: 'url(./sprites/dw_icons.png)', backgroundSize: `${s * 8}px ${s * 6}px`, backgroundPosition: `${-(i % 8) * s}px ${-Math.floor(i / 8) * s}px` })
 const FPS = { idle: 5, walk: 11, atk: 10, hurt: 9 }
 const dyed = new Map()
 const wait = new Map()
@@ -37,7 +37,7 @@ export default function Hero({ look = {}, stage = 1, size = 64, act = 'idle', fa
   const [src, setSrc] = useState(hue ? null : `./sprites/${file}.png`), body = useRef(null), hat = useRef(null), head = look.head, H = HAT[head]
   useEffect(() => { let on = true; dye(file, hue).then((u) => on && setSrc(u)); return () => { on = false } }, [file, hue])
   useEffect(() => {
-    const F = HEAD[file], n = F.length, seq = /hero[78]_idle/.test(file) ? [0, 0, 0, n - 1] : null; let raf, was = -1; const t0 = performance.now()
+    const F = HEAD[file], n = F.length, seq = /hero[789]_idle/.test(file) ? [0, 0, 0, n - 1] : null; let raf, was = -1; const t0 = performance.now()
     const go = (t) => {
       const q = Math.floor((Math.max(0, t - t0) / 1000) * (FPS[act] || 6)), i = still ? 0 : seq ? seq[Math.floor(q / 2) % seq.length] : act === 'atk' || act === 'hurt' ? Math.min(n - 1, q) : q % n
       if (i !== was) { was = i; if (body.current) body.current.style.backgroundPosition = `${-i * size}px 0`; if (hat.current && H) hat.current.style.transform = `translate(${((F[i][0] - H[0] / 2) * k).toFixed(1)}px, ${((F[i][1] - H[0] * 0.62 + H[1]) * k).toFixed(1)}px)` }

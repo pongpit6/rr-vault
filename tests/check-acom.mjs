@@ -11,6 +11,7 @@ await link.send('v1-0000'); await wait(250); ok('sent', w.__acomSent.join('') ==
 await link.disconnect(); ok('port really closed', !w.__acomOpen()); const picks = w.__acomPicks
 await link.connect('usb'); ok('second connect asks nothing', link.state().kind === 'usb' && w.__acomPicks === picks)
 await link.send('V1-0000'); await wait(250); ok('talks after reconnect', texts('in').length === 4)
+{ const k = texts('in').length; w.__acomSay('t\nt\nt\nr:1234\nt\n'); await wait(60); ok('waiting is said once', texts('in').slice(k).join('|') === 't|r:1234|t', texts('in').slice(k)) }
 w.__acomPull(); await wait(100); ok('pulled out is noticed', link.state().kind === null && texts('sys').includes('A-Com หลุดจาก USB'), texts('sys'))
 await link.disconnect(); w.__acomMode = 'busy'; e = await link.connect('usb').catch((x) => x); ok('busy port is said in words', /โปรแกรมหรือแท็บอื่น/.test(usbHelp(e)), e)
 w.__acomMode = 'ok'; await link.connect('usb', { pick: true }); ok('pick another port', w.__acomPicks === picks + 1 && link.state().kind === 'usb'); await link.disconnect()

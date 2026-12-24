@@ -18,6 +18,7 @@
     async close() { if (port.readable?.locked || port.writable?.locked) throw new TypeError('Cannot cancel a locked stream'); open = false },
   };
   w.__acomPull = () => { ctl.error(new DOMException('The device has been lost.', 'NetworkError')) };
+  w.__acomSay = (t) => ctl.enqueue(new TextEncoder().encode(t));
   w.__acomOpen = () => open;
   Object.defineProperty(navigator, 'serial', { value: {
     getPorts: async () => known.slice(),

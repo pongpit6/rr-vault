@@ -11,7 +11,7 @@ export default function Talk({ lines, people, img, look, stage, fill = {}, onEnd
   const L = lines[i], cue = L?.[0] === '!', text = L && !cue ? put(L[1]) : '', who = L?.[0]
   const go = (to) => { if (to >= lines.length) onEnd(); else setI(to) }
   // a cue is a moment, not a line: show it and go on
-  useEffect(() => { if (!cue) return; if (L[1] === 'bell') { sfx('gong'); setTimeout(() => sfx('gong'), 420); setTimeout(() => sfx('gong'), 900); shake(box.current, 1) } else sfx(L[1] === 'train' ? 'rumble' : 'open'); const t = setTimeout(() => go(i + 1), L[1] === 'train' ? 3600 : L[1] === 'bell' ? 1500 : 1300); return () => clearTimeout(t) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!cue) return; if (L[1] === 'bell') { sfx('gong'); setTimeout(() => sfx('gong'), 420); setTimeout(() => sfx('gong'), 900); shake(box.current, 1) } else sfx(L[1] === 'train' ? 'rumble' : L[1] === 'song' ? 'magic' : 'open'); const t = setTimeout(() => go(i + 1), L[1] === 'train' ? 3600 : L[1] === 'bell' ? 1500 : 1300); return () => clearTimeout(t) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setN(0); if (cue || !text) return; if (!motionOn().on) { setN(999); return } const t = setInterval(() => setN((x) => { if (x >= text.length) clearInterval(t); return x + 2 }), 28); return () => clearInterval(t) }, [i, text, cue])
   const next = () => { if (cue) return; if (n < text.length) { setN(999); return } sfx('tap'); go(i + 1) }
   useEffect(() => { const k = (e) => { if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) next() } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) })
@@ -21,6 +21,8 @@ export default function Talk({ lines, people, img, look, stage, fill = {}, onEnd
     {title && i === 0 && <b className="ttl">{title}</b>}
     {cue && L[1] === 'train' && <div className="train" aria-hidden="true"><img src="./sprites/dw_train.png" alt="" /></div>}
     {cue && L[1] === 'ticket' && <Ico id="k_ticket" size={150} className="big" />}
+    {cue && L[1] === 'song' && <Ico id="k_harp" size={150} className="big ringing" />}
+    {cue && L[1] === 'clock' && <Ico id="c_cog" size={150} className="big ringing" />}
     {cue && L[1] === 'bell' && <Ico id="c_bell" size={150} className="big ringing" />}
     <div className="cast"><span className={who === 'me' ? 'on' : ''}><Hero look={look} stage={stage} size={132} /></span>{other && <span className={p && who !== 'me' ? 'on' : ''}><Mon sha={other.sha256} img={img} size={other.human ? 148 : 120} still /></span>}</div>
     {!cue && <div className={`say ${who === '-' ? 'nar' : ''}`}><b>{who === 'me' ? 'คุณ' : p?.name || ''}</b><p data-testid="dw-line">{text.slice(0, n)}<span className="ghost">{text.slice(n)}</span></p><i>▼</i></div>}

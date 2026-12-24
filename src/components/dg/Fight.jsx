@@ -177,7 +177,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       <div className="dw-ftop">{tg.map((x, i) => { const v = X?.foes[i]; return <div key={i} className={`dw-fbar ${tg.length > 1 && target === i ? 'aim' : ''}`} onClick={() => x[1] > 0 && setTarget(i)}><small><b>{nameOf(x[0])}</b>{boss && <b className="dg-tag">BOSS</b>} <i style={{ color: ELEMENT[prof[x[0]]?.element] }}>{prof[x[0]]?.element}</i> <span data-testid="dg-foe-hp">{x[1]}/{x[2]}</span></small><Bar v={x[1]} max={x[2]} color="#f87171" h={boss ? 13 : 10} />{v && <span className={`dg-poise ${v.broken ? 'broken' : ''}`} data-testid="dg-poise"><i style={{ width: `${(100 * v.poise) / v.poiseMax}%` }} /></span>}{tags(v)}</div> })}
         <div className="dg-order" data-testid="dg-order">{orderQ.map((o, i) => <span key={i} className={`${o.who} ${i ? '' : 'first'}`}>{o.who === 'T' ? <Hero look={g.w.look} stage={stage3} size={26} still /> : <Mon sha={o.who === 'ally' ? book.art(tm[o.i][0]) : enemies[o.i]?.sha256} img={img} size={28} right={o.who === 'ally'} still />}</span>)}</div></div>
       {beat && <Timing key={beat.n + beat.kind} kind={beat.kind} at={beat.at} done={beatDone} />}
-      {bell && <Bell key={bell.n} text={enemy.tell} still={wait} onDone={(ok) => { if (ok) banner('ตอบถูกจังหวะ!', { tone: 'blue', at: hud, ms: 800 }); else { sfx('error'); banner('จังหวะไม่ตรง', { tone: 'red', at: hud, ms: 700 }) } advance({ move: ok ? 'counter' : 'feed' }) }} />}
+      {bell && <Signal key={bell.n} kind={enemy.id} text={enemy.tell} still={wait} wide={phones} onDone={(ok) => { if (ok) banner('ตอบถูกจังหวะ!', { tone: 'blue', at: hud, ms: 800 }); else { sfx('error'); banner('จังหวะไม่ตรง', { tone: 'red', at: hud, ms: 700 }) } advance({ move: ok ? 'counter' : 'feed' }) }} />}
       <div className="dw-fbot">
         <p className="dg-lineout" data-testid="dg-line">{line}</p>
         <div className="dw-mine">{tm.map((x, i) => <div key={i} className={i ? 'help' : ''}><small><b>{nameOf(x[0])}</b> {x[1]}/{x[2]}</small><Bar v={x[1]} max={x[2]} h={i ? 6 : 10} />{!i && <span className="dw-en" title="พลังงาน">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= x[3] ? 'on' : ''} />)}</span>}{!i && tags(me)}</div>)}</div>
@@ -213,6 +213,24 @@ function Bell({ text, still, onDone }) {
   return <div className="dw-bell" data-testid="dw-bell"><b>⚠ {text}</b><span className="marks">{[0, 1, 2].map((i) => <i key={i} className={`${i === 2 ? 'long' : ''} ${got[i] == null ? '' : got[i] === (i === 2) ? 'ok' : 'bad'}`} />)}</span>
     <button type="button" className={down ? 'down' : ''} onPointerDown={press} onPointerUp={lift} onPointerLeave={lift} onContextMenu={(e) => e.preventDefault()} data-testid="dw-bell-btn"><Ico id="c_bell" size={56} />ตีตอบ</button><small>แตะสั้น · แตะสั้น · กดค้าง</small></div>
 }
+
+/** the clock that runs backwards: stop its hand at twelve three times; it turns round after each good stop */
+function Clock({ text, still, wide, onDone }) {
+  const [n, setN] = useState(0), [bad, setBad] = useState(false), hand = useRef(null), box = useRef(null), a = useRef(150), dir = useRef(-1), hits = useRef(0), over = useRef(false), fin = useRef(onDone), Z = wide ? 44 : 34; fin.current = onDone
+  useEffect(() => { if (still) return; const t = setTimeout(() => { if (!over.current) { over.current = true; fin.current(false) } }, 11000); return () => clearTimeout(t) }, [still])
+  useEffect(() => { let raf, last = performance.now(); const go = (t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!over.current) a.current = (a.current + dir.current * (190 + hits.current * 32) * dt + 720) % 360; if (hand.current) hand.current.style.rotate = `${a.current}deg`; if (box.current) box.current.dataset.a = Math.round(a.current); raf = requestAnimationFrame(go) }; raf = requestAnimationFrame(go); return () => cancelAnimationFrame(raf) }, [])
+  const press = (e) => {
+    e.preventDefault(); if (over.current) return; const off = Math.min(a.current, 360 - a.current)
+    if (off > Z) { over.current = true; setBad(true); sfx('error'); setTimeout(() => fin.current(false), 350); return }
+    hits.current++; setN(hits.current); dir.current *= -1; a.current = dir.current > 0 ? Z + 14 : 360 - Z - 14; sfx(hits.current === 3 ? 'gong' : 'coin')
+    if (hits.current === 3) { over.current = true; setTimeout(() => fin.current(true), 350) }
+  }
+  useEffect(() => { const k = (e) => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) press(e) }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) })
+  return <div className="dw-bell clock" ref={box} data-testid="dw-clock" data-z={Z}><b>⚠ {text}</b><button type="button" className={`face ${bad ? 'bad' : ''}`} onPointerDown={press} onContextMenu={(e) => e.preventDefault()} data-testid="dw-clock-btn" aria-label="หยุดเข็มที่เลข 12"><i className="zone" style={{ background: `conic-gradient(from ${-Z}deg, rgba(74,222,128,.75) ${Z * 2}deg, transparent 0)` }} /><em>12</em><i className="hand" ref={hand} /><i className="pin" /></button>
+    <span className="marks">{[0, 1, 2].map((i) => <i key={i} className={i < n ? 'ok' : ''} />)}</span><small>แตะเมื่อเข็มอยู่ในแถบเขียว · 3 ครั้ง</small></div>
+}
+/** each boss is answered in its own way */
+const Signal = (p) => (p.kind === 'BY' ? <Clock {...p} /> : <Bell {...p} />)
 
 /** the mechanics in one sheet */
 export function Rules({ onClose }) {

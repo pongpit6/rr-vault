@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Mon, standSize } from './shared'
 import Hero from './Hero'
-import { CELL, PROP, build, tile, walkable, exitAt, findPath } from '../../lib/dg/maps'
+import { CELL, PROP, build, tile, walkable, exitAt, findPath, tidal } from '../../lib/dg/maps'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { motionOn } from '../../lib/juice'
@@ -17,27 +17,36 @@ const pic = (n) => (img0[n] ??= new Promise((ok) => { const i = new Image(); i.o
 
 async function paint(cv, m, grown) {
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false
-  const [base, water, stone] = await Promise.all([pic(`dw_t_${m.set}`), m.water && pic('dw_t_water'), (m.plaza) && pic('dw_t_plaza')]); if (!base) return
+  const [base, water, stone] = await Promise.all([pic(`dw_t_${m.set}`), (m.water || m.seas) && pic(m.seas ? 'dw_t_sea' : 'dw_t_water'), (m.plaza) && pic('dw_t_plaza')]); if (!base) return
   const put = (t, i, x, y) => g.drawImage(t, (i % 4) * 32, (i >> 2) * 32, 32, 32, x * 32, y * 32, 32, 32)
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { put(base, tile(m.low, x, y), x, y); const s = tile(m.stone, x, y), w = tile(m.wet, x, y); if (stone && s < 15) put(stone, s, x, y); if (water && w < 15) put(water, w, x, y) }
   // small marks so that large lawns do not look like wallpaper
   let r = m.seed * 131; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 }
-  const col = m.set === 'cave' ? ['#4b5a78', '#333f58'] : m.set === 'deep' ? ['#167a68', '#0b3f3b'] : ['#5fbf56', '#2f7d3a']
+  const col = m.set === 'cave' ? ['#4b5a78', '#333f58'] : m.set === 'deep' ? ['#167a68', '#0b3f3b'] : m.set === 'sand' ? ['#eccb7d', '#fff3c4'] : ['#5fbf56', '#2f7d3a']
   for (let i = 0; i < m.w * m.h * 0.9; i++) { const x = rnd() * m.px, y = rnd() * m.py; if ((m.g[y >> 5]?.[x >> 5] === '.') === (m.set === 'cave')) continue; g.fillStyle = col[i % 2]; if (m.set === 'cave') g.fillRect(x | 0, y | 0, 3, 1); else { g.fillRect(x | 0, y | 0, 1, 3); g.fillRect((x | 0) + 2, (y | 0) + 1, 1, 2) } }
   if (m.id === 'town' && grown < 2) { g.fillStyle = '#3f7d46'; for (let i = 0; i < 90; i++) { const x = 360 + rnd() * 400, y = 200 + rnd() * 330; g.fillRect(x | 0, y | 0, 2, 5); g.fillRect((x | 0) + 3, (y | 0) + 2, 1, 3) } }
 }
 
-export default function WorldMap({ id, start, ents, team, book, img, look, stage, paused, fightAt, grown = 0, night, tick, gates, onUse, onTouch, onLeave, api, target, children }) {
-  const m = useMemo(() => build(id), [id]), root = useRef(null), world = useRef(null), cv = useRef(null), heroEl = useRef(null), pets = useRef([]), els = useRef({}), big = useRef({}), darkEl = useRef(null), arrow = useRef(null)
+export default function WorldMap({ id, start, ents, team, book, img, look, stage, paused, fightAt, grown = 0, night, tick, gates, tide = 1, onUse, onTouch, onLeave, onStuck, api, target, children }) {
+  const m = useMemo(() => build(id, tide), [id, tide]), ghost = useRef(null), was = useRef(null), root = useRef(null), world = useRef(null), cv = useRef(null), heroEl = useRef(null), pets = useRef([]), els = useRef({}), big = useRef({}), darkEl = useRef(null), arrow = useRef(null)
   const [size, setSize] = useState({ w: 390, h: 640 }), [walk, setWalk] = useState(false), [dir, setDir] = useState('right'), [near, setNear] = useState(null)
   const z = size.w < 700 ? 1.4 : size.h < 620 ? 1.6 : 2
   const s = useRef(null); if (!s.current || s.current.id !== id || s.current.key !== start.key) s.current = { id, key: start.key, x: start.x, y: start.y, trail: Array.from({ length: 150 }, (_, i) => [start.x - Math.min(70, i * 1.9), start.y - 2]), keys: {}, path: null, go: null, hold: null, wild: {}, safe: 1.4, cx: null, step: 0 }
-  const L = useRef({}); L.current = { ents, paused, near, gates, onUse, onTouch, onLeave, fightAt, target }
+  const L = useRef({}); L.current = { ents, paused, near, gates, onUse, onTouch, onLeave, onStuck, fightAt, target }
   useEffect(() => { const el = root.current, f = () => setSize({ w: el.clientWidth, h: el.clientHeight }); f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [])
-  useEffect(() => { paint(cv.current, m, grown) }, [m, grown])
+  useEffect(() => {
+    // the tide turns: the old shore fades over the new one, and nobody is left standing in the water
+    const turned = was.current && was.current.id === m.id && was.current.high !== m.high; was.current = m
+    if (turned) {
+      const o = ghost.current, c = cv.current; o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); o.classList.remove('go'); void o.offsetWidth; o.classList.add('go')
+      const a = s.current; a.path = null; a.hold = null; for (const k in a.wild) if (!walkable(m, a.wild[k].x, a.wild[k].y)) delete a.wild[k]
+      for (let d = 0; d < 90 && !walkable(m, a.x, a.y); d += 6) for (let i = 0; i < 12; i++) { const x = a.x + Math.cos(i / 1.91) * d, y = a.y + Math.sin(i / 1.91) * d; if (walkable(m, x, y)) { a.x = x; a.y = y; break } }
+    }
+    paint(cv.current, m, grown)
+  }, [m, grown])
   api.current = { z, size, hero: () => heroEl.current, el: (k) => els.current[k], at: () => ({ x: s.current.x, y: s.current.y }), rest: (t = 1.6) => { s.current.safe = t; s.current.path = null; s.current.hold = null }, goTo: (e) => walkTo(e) }
 
-  const walkTo = (e) => { const a = s.current, by = e.type === 'person' || e.type === 'folk' || e.type === 'rematch' ? (a.x < e.x ? -32 : 32) : 0, p = findPath(m, [a.x, a.y], [e.x + by, e.y + (by ? 3 : e.reachY ?? 14)], L.current.gates); a.go = e.key ? e : null; a.path = p?.length ? p : null; if (!p?.length && e.key && Math.hypot(e.x - a.x, e.y - a.y) < 60) { a.go = null; L.current.onUse(e) } }
+  const walkTo = (e) => { const a = s.current, by = e.type === 'person' || e.type === 'folk' || e.type === 'rematch' ? (a.x < e.x ? -32 : 32) : 0, p = findPath(m, [a.x, a.y], [e.x + by, e.y + (by ? 3 : e.reachY ?? 14)], L.current.gates); if (!p && tidal(id)) L.current.onStuck?.(); a.go = e.key ? e : null; a.path = p?.length ? p : null; if (!p?.length && e.key && Math.hypot(e.x - a.x, e.y - a.y) < 60) { a.go = null; L.current.onUse(e) } }
   const spot = (ev) => { const r = root.current.getBoundingClientRect(), a = s.current; return [(ev.clientX - r.left - a.ox) / z, (ev.clientY - r.top - a.oy) / z] }
   const down = (ev) => { if (paused || ev.button > 0) return; s.current.hold = { c: { clientX: ev.clientX, clientY: ev.clientY }, t: performance.now(), id: ev.pointerId }; s.current.go = null; root.current.setPointerCapture?.(ev.pointerId) }
   const move = (ev) => { const h = s.current.hold; if (h && h.id === ev.pointerId) h.c = { clientX: ev.clientX, clientY: ev.clientY } }
@@ -104,7 +113,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf)
   }, [m, z, size.w, size.h, start.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const thing = (o, i) => { const [w, h] = PROP[o.k]; return <img key={i} ref={h > 80 ? (e) => { big.current[i] = e ? { el: e, o } : null } : undefined} src={`./sprites/dw_${o.k}.png`} alt="" draggable="false" className={`dw-th ${o.k}`} style={{ left: (o.x - w / 2) * z, top: (o.y - h + 4) * z, width: w * z, height: h * z, zIndex: Math.round(o.y) + (o.k === 'flowers' ? -400 : 0) }} /> }
+  const thing = (o, i) => { const [w, h] = PROP[o.k]; return <img key={i} ref={h > 80 ? (e) => { big.current[i] = e ? { el: e, o } : null } : undefined} src={`./sprites/dw_${o.k}.png`} alt="" draggable="false" className={`dw-th ${o.k}`} style={{ left: (o.x - w / 2) * z, top: (o.y - h + 4) * z, width: w * z, height: h * z, zIndex: Math.round(o.y) + (o.k === 'flowers' || o.k === 'buoy' ? -400 : 0) }} /> }
   const sprite = (e) => {
     if (e.sha !== undefined) return <span className="flip"><Mon sha={e.sha} img={img} size={(e.size || 56) * z} right={e.right} /></span>
     if (e.prop) { const [w, h] = PROP[e.prop]; return <img src={`./sprites/dw_${e.prop}.png`} alt="" draggable="false" className={e.off ? 'off' : ''} style={{ width: w * z * (e.k || 1), height: h * z * (e.k || 1), rotate: e.turn ? '90deg' : undefined }} /> }
@@ -114,8 +123,10 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
   return <div className="dw-map" ref={root} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { s.current.hold = null }} data-testid="dw-map" data-map={id}>
     <div className="dw-world" ref={world} style={{ width: m.px * z, height: m.py * z }}>
       <canvas ref={cv} width={m.px} height={m.py} style={{ width: m.px * z, height: m.py * z }} />
+      <canvas ref={ghost} className="ghost" aria-hidden="true" style={{ width: m.px * z, height: m.py * z }} />
+      {(m.rafts || []).flatMap(([x, y, a]) => Array.from({ length: Math.ceil(a / 2) }, (_, i) => <img key={`r${x}${y}${i}`} src="./sprites/dw_raft.png" alt="" draggable="false" className={`dw-raft ${tide ? '' : 'sunk'}`} style={{ left: ((x + i * 2 + 1) * 32 - 34) * z, top: (y * 32 + 4) * z, width: 68 * z, height: 52 * z, '--n': i }} />))}
       {m.things.map(thing)}
-      {ents.map((e) => <button key={e.key} type="button" ref={(el) => { els.current[e.key] = el }} className={`dw-ent ${e.type} ${e.off ? 'spent' : ''}`} style={e.type === 'wild' || e.type === 'folk' ? { display: fightAt?.key === e.key ? 'none' : undefined } : { transform: `translate3d(${e.x * z}px, ${e.y * z}px, 0)`, zIndex: Math.round(e.y) + (e.low ? -300 : 0) }} onPointerDown={(v) => v.stopPropagation()} onClick={() => { if (!paused) { const q = s.current.wild[e.key]; walkTo(q ? { ...e, x: q.x, y: q.y } : e) } }} data-testid={`dw-e-${e.key}`} aria-label={e.th}>
+      {ents.map((e) => <button key={e.key} type="button" ref={(el) => { els.current[e.key] = el }} className={`dw-ent ${e.type} ${e.off ? 'spent' : ''}`} style={e.type === 'wild' || e.type === 'folk' ? { display: fightAt?.key === e.key ? 'none' : undefined } : { visibility: fightAt?.key === e.key ? 'hidden' : undefined, transform: `translate3d(${e.x * z}px, ${e.y * z}px, 0)`, zIndex: Math.round(e.y) + (e.low ? -300 : 0) }} onPointerDown={(v) => v.stopPropagation()} onClick={() => { if (!paused) { const q = s.current.wild[e.key]; walkTo(q ? { ...e, x: q.x, y: q.y } : e) } }} data-testid={`dw-e-${e.key}`} aria-label={e.th}>
         <span className="sp">{sprite(e)}</span>{(e.name || e.mark) && <span className="nm" style={{ bottom: (e.top || 58) * z }}>{e.mark && <em className={e.mark}>{e.mark === 'ask' ? '!' : e.mark === 'done' ? '✓' : '…'}</em>}{e.name}</span>}</button>)}
       {!fightAt && team.map((u, i) => <span key={u.life.id} className="dw-pet" ref={(el) => { pets.current[i] = el }}><span><Mon sha={book.art(u.key)} img={img} size={standSize(img[book.art(u.key)] || '', i ? 0.9 : 1) * z} right /></span></span>)}
       <span className="dw-me" ref={heroEl} data-testid="dw-hero" style={fightAt ? { visibility: 'hidden' } : undefined}><Hero look={look} stage={stage} size={64 * z} act={walk ? 'walk' : 'idle'} face={dir} /></span>
