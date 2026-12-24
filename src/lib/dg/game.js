@@ -87,7 +87,8 @@ export function unitOf(g, life, prof) {
 export const morphs = (unit, prof) => { const p = prof[unit.key]; return unit.life.confirmed.filter((k) => k !== unit.key && prof[k].mode === 'temporary3' && prof[k].cost && (!DIGIVICE.includes(p.model) || prof[k].version === p.version)) }
 
 /** two fight beside the partner (after chapters 2 and 5), two more wait on the bench (after 7 and 9) and can be swapped in */
-export const squadMax = (g) => [2, 5, 7, 9].filter((c) => g.clear >= c).length
+/** in the new world (24 Dec): a first helper once the road to the forest is safe, a second after part 1, two reserves as the town fills */
+export const squadMax = (g) => Math.max([2, 5, 7, 9].filter((c) => g.clear >= c).length, g.w ? [g.w.step >= 9, g.w.step >= 13, Object.keys(g.w.res).length >= 6, Object.keys(g.w.res).length >= 8].filter(Boolean).length : 0)
 export const CAP = 25 // V42 team cost
 /** engine team: partner first, then helpers from the town that can fight and still fit the V42 cost */
 export function teamOf(g, lives, prof) {
@@ -116,8 +117,9 @@ export const CHIPS = [
 ].map(([eff, e, th, d], i) => ({ id: `CH${String(i + 1).padStart(2, '0')}`, ch: i + 1, eff, e, th, d }))
 export const chipCost = (g, id) => [6, 10, 0][Math.min(2, g.chips[id] || 0)]
 export function makeChip(g0, id) { const c = CHIPS.find((x) => x.id === id), n = chipCost(g0, id), m = matOf(c.ch); if (!n || (g0.bag[m] || 0) < n) return null; const g = copy(g0); g.bag[m] -= n; g.chips[id] = (g.chips[id] || 0) + 1; return g }
-export const chipSlots = (g) => 1 + [3, 7].filter((c) => g.clear >= c).length
-export function wearChip(g0, life, id) { const g = copy(g0), w = g.worn[life] || []; if (w.includes(id)) g.worn[life] = w.filter((x) => x !== id); else if (g.chips[id] && w.length < chipSlots(g)) g.worn[life] = [...w, id]; else return null; return g }
+/** chips sit in the gear that is worn: one slot always, one more for each piece after the first */
+export const chipSlots = (g, life) => Math.max(1 + [3, 7].filter((c) => g.clear >= c).length, Math.min(3, Object.keys(g.w?.eq?.[life] || {}).length))
+export function wearChip(g0, life, id) { const g = copy(g0), w = g.worn[life] || []; if (w.includes(id)) g.worn[life] = w.filter((x) => x !== id); else if (g.chips[id] && w.length < chipSlots(g, life)) g.worn[life] = [...w, id]; else return null; return g }
 export function setInherit(g0, life, key) { const g = copy(g0); g.inherit[life] = key; return g }
 /** three fighters side by side: what they share gives a bonus; the same device line is what rotating devices builds up */
 export function teamBond(team, prof) {
@@ -135,8 +137,8 @@ export const HARD = [['ง่าย', 1.2, 1.25], ['ปกติ', 1.45, 1.65], 
 export const layerOf = (g, team, prof) => { const [, hp, atk] = HARD[g.hard] || HARD[1], a = team.slice(0, 3), P = a.reduce((s, u) => s + prof[u.key].P, 0) / a.length, k = Math.max(-0.12, Math.min(0.25, (P - 100) / 400)); return { hp: hp * (1 + k), atk: atk * (1 + k / 2), team: teamBond(team, prof) } }
 /** final numbers of a unit as the fight will use them */
 export function statsOf(gate, u, bond = {}) {
-  const b = gate.stats(u.key, u.L, u), f = u.focus || {}, c = u.chips || {}
-  return { ...b, max: Math.round(b.max * (1 + 0.006 * (f.hp || 0)) * (1 + (bond.hp || 0))), atk: Math.round(b.atk * (1 + 0.006 * (f.atk || 0)) * (1 + (bond.atk || 0))), def: Math.round(b.def * (1 + 0.006 * (f.def || 0)) * (1 + (bond.def || 0))), spd: Math.round(b.spd * (1 + 0.003 * (f.spd || 0)) * (1 + 0.04 * (c.speed || 0))) }
+  const b = gate.stats(u.key, u.L, u), f = u.focus || {}, c = u.chips || {}, q = u.wear || {}
+  return { ...b, max: Math.round(b.max * (1 + 0.006 * (f.hp || 0)) * (1 + (bond.hp || 0)) * (1 + (q.hp || 0))), atk: Math.round(b.atk * (1 + 0.006 * (f.atk || 0)) * (1 + (bond.atk || 0)) * (1 + (q.atk || 0))), def: Math.round(b.def * (1 + 0.006 * (f.def || 0)) * (1 + (bond.def || 0)) * (1 + (q.def || 0))), spd: Math.round(b.spd * (1 + 0.003 * (f.spd || 0)) * (1 + 0.04 * (c.speed || 0)) * (1 + (q.spd || 0))) }
 }
 export const powerOf = (s) => Math.round(s.max * 0.35 + s.atk * 2.2 + s.def * 2 + s.spd * 0.6)
 /** play the fight n times with the V42 auto plans: read the warnings / alternate / rush */
@@ -308,7 +310,7 @@ export function fits(r, p) {
   if (r.t === 'stage') return p.stage === r.v
   return true
 }
-function countRequests(g, c) {
+export function countRequests(g, c) {
   const p = c.prof[c.team[0].key], big = c.enemy.kind !== 'Monster', done = []
   for (const r of g.week?.list || []) if (!r.done && fits(r, p) && (r.kind !== 'boss' || big)) { r.n = Math.min(r.goal, r.n + 1); if (r.n >= r.goal) done.push('week') }
   const st = (g.line[p.model] ??= { step: 0, n: 0 }), steps = lineSteps(p.model, c.prof), s = steps[st.step]

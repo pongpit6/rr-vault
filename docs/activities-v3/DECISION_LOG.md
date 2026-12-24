@@ -356,3 +356,36 @@ Owner, 19:55: groups 3 and 4 of the motion plan, then merge and deploy. Speaking
 - **Guild board** (`GuildRoad.jsx`): the hall and one road a mission. The team walks out to the flag during the first half of the real mission time and comes home with a pack in the second; goods go by wagon with the guard beside it; a finished team waits at the door. The dots on the road are the mission's events. Rules and test ids unchanged.
 - **Fortune**: the eight stars circle the hero, the one ruling these years large on the inner ring (tap = its years); sparks run from each element to the one it feeds, more sparks for more of it.
 - All of it stops with the motion switch. `tests/motion-ui.py` checks this on a phone and a PC.
+
+## 90 · Digital Gate: a world of our own, part 1 (24 Dec 2026)
+
+Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, play and quests are to be ours; its formulas and power values may be used, and the sprites he already has. He wants to explore, let a town grow, farm gear and dress the Tamer. "ลุยยาว ๆ", we look at it together afterwards: **not to be merged before he says so.**
+
+- **Gone:** the 12 chapters and 60 corridors, their jobs, texts, bosses and borrowed backdrops (FieldScene, AreaTask, Town, Battle, scenery). Their progress stays untouched in the save. The book, devices, ACom, charts, power page, requests, chips, bonds and levels stay.
+- **Land** (`lib/dg/maps.js`, `WorldMap.jsx`): eight joined places from corner tiles; hold to walk, tap to go there around things, keys on a PC. Trees thin out when one walks behind them.
+- **Fight where you meet** (`Fight.jsx`): the engine and its layer decide as before (without the layer still identical to the original, checked). The partner acts by itself, an order is its next move; "รอคำสั่ง" stops the clock at each turn. The bell boss is answered with its own rhythm.
+- **Gear** (`lib/dg/world.js`): 12 pieces, 4 sets, 4 rarities, one rolled line, upgrades that never fail, chips sit in worn pieces. Odds are shown and used as shown; a guarantee counts per foe; no daily limit. Crafting, dismantling, meals, shop, training yard, gathering by residents (three rounds of four hours at most). Closed economy, nothing touches the main game.
+- **Town:** earlier partners and wild ones who were helped live in it; five old train carriages become shops; it grows with its people. Wild ones are residents only, so raising a real device keeps its worth.
+- **Without a device of his own** a friend's Digimon helps and learns nothing, so the story can be played at once.
+- **Costumes:** eight suits (six from the main game, two new), six hats that follow the head frame by frame (`heads.js`), six cloth colours by code.
+- **Private:** every name, line and who is who is in the pack `lq/world1.json`, never in this repo.
+- Tests: `check-dg.mjs` (every spot reachable, odds, guarantee, merge), `dg-world-ui.py` plays the whole part and all side stories (local, needs the private packs).
+
+## 91 · A-Com over USB: say what happened, and close properly (24 Dec 2026)
+- **Bug found:** the port was never closed on disconnect (its streams were still piped), so a second connect in the same visit failed until the page was reloaded. Both pipes now end first.
+- Pressing USB and picking nothing used to say nothing. Now each failure is told in words (nothing picked, port busy, not allowed), with a button to pick another port.
+- A port picked once is used again without the chooser. Pulling the cable out is noticed. The monitor names the port (vendor:product).
+- `tests/check-acom.mjs` runs this against a fake port that refuses to close while in use, like the real one. The real A-Com has not been tried yet: the chooser has to be answered by the owner in Chrome or Edge.
+- The Digital Gate tile in the activity page shows the town's night station instead of an empty band.
+
+## 92 · Digital Gate, region 2: the coast where it is always yesterday (24 Dec 2026)
+- Owner, 24 Dec 09:11: no toy at hand to read, go on with the other parts. So the next region of the plan: steps 13–22, five maps (dune, port, tidal flats, grotto, cape), nine wild ones and a boss, three side stories.
+- **The tide.** Wheels turn the water for the whole coast. Low: sand ways lie open. High: rafts float and carry. The two are never open together, so the flats are a small puzzle. Wheels stand on dry ground only; `check-dg` floods every map in both states from every way in, so nobody can be stuck. The story arrow points at a wheel when water is in between, and a tap on a place across water says why he cannot go.
+- **The clock boss** is answered differently from the bell: stop a hand that runs backwards at twelve, three times; it turns round each time.
+- Two gear sets (tide, clock hand), four materials, one suit, three things for the head, one meal. Shown only once part 1 is closed.
+- Town: a stage (one song a day, everybody a little closer) and a clock tower (residents every 3 hours instead of 4, four rounds kept; one beaten foe a day gives gear ×1.5 until midnight).
+- Difficulty by simulation: a partner of Lv.8 with plain gear wins most fights and loses to the strong ones; Lv.11 with a good set wins all, the pair in the grotto stays the hard gate. The friend who helps an owner without a partner is Lv.11 from here on.
+- Every spoken line and who is who stay in the private pack.
+
+## 93 · The owner's A-Com (24 Dec 2026)
+- It is a TTGO T-Display with its own games; it answers over USB (9600) only in WIFICOM, MODE: SERIAL, five to ten seconds late. The page says so, and has buttons for "which version" and for listening only. Repeated "nothing yet" lines are shown once.

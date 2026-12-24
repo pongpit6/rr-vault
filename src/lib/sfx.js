@@ -58,6 +58,7 @@ export const SOUNDS = {
   save: () => { tone(660, 0, 0.07); tone(990, 0.07, 0.1) },
   // money / rewards
   coin: () => { tone(988, 0, 0.06); tone(1319, 0.06, 0.18) },
+  gong: () => { tone(392, 0, 1.1, 'sine', 0.07); tone(587, 0.01, 0.8, 'sine', 0.04); tone(988, 0.02, 0.4, 'sine', 0.025) },
   pickup: () => { tone(1175, 0, 0.05, 'square', 0.035); tone(1568, 0.045, 0.08, 'square', 0.03) },
   levelup: () => notes([523, 659, 784, 1047]),
   win: () => { notes([523, 659, 784], 'square', 0.045, 0.09, 0.1); tone(1047, 0.27, 0.32, 'square', 0.05); tone(523, 0.27, 0.32, 'triangle', 0.04) },

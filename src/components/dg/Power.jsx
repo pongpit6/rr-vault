@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { Mon, Bar } from './shared'
 import { Emo } from '../px'
 import * as G from '../../lib/dg/game'
-import { ELEMENT, ROLE_TH, Rules } from './Battle'
+import { ELEMENT, ROLE_TH, Rules } from './Fight'
+import { FOES, layerW } from '../../lib/dg/world'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { floatText } from '../../lib/juice'
@@ -11,18 +12,14 @@ import { floatText } from '../../lib/juice'
 const TOP = { hp: 700, atk: 170, def: 90, spd: 160 }
 
 export default function Power({ world, g, update, team, book, img }) {
-  const { gate, prof, bosses, labels, items } = world
+  const { gate, prof, cast, labels, items } = world
   const [who, setWho] = useState(0), [rules, setRules] = useState(false), [foe, setFoe] = useState(''), [lab, setLab] = useState(null)
   const u = team[Math.min(who, team.length - 1)], bond = useMemo(() => G.teamBond(team, prof), [team, prof])
   if (!u) return <div className="dg-empty"><b>คู่หูยังสู้ไม่ได้</b><span>เลี้ยงในเครื่องจริงต่อ หรือเรียกตัวอื่นจากเมือง</span></div>
-  const id = u.life.id, p = prof[u.key], s = G.statsOf(gate, u, bond), left = G.focusLeft(g, id), f = g.focus[id] || {}, worn = g.worn[id] || [], slots = G.chipSlots(g)
+  const id = u.life.id, p = prof[u.key], s = G.statsOf(gate, u, bond), left = G.focusLeft(g, id), f = g.focus[id] || {}, worn = g.worn[id] || [], slots = G.chipSlots(g, id)
   const val = { hp: s.max, atk: s.atk, def: s.def, spd: s.spd }
-  const known = bosses.filter((b) => (b.kind === 'Boss' ? +b.id.slice(1) <= Math.min(12, g.clear + 1) : G.secretOpen(g, b) || g.secret.includes(b.id)))
-  const pickFoe = known.find((b) => b.id === foe) || known.filter((b) => b.kind === 'Boss').at(-1)
-  const test = () => {
-    const secret = pickFoe.kind === 'Secret', ch = +pickFoe.area.slice(1, 3)
-    setLab({ id: pickFoe.id, r: G.tryOut(gate, { team, ids: [pickFoe.id], chapter: ch, mode: secret ? 'secret' : 'story', cycle: g.cycle, x: G.layerOf(g, team, prof) }) })
-  }
+  const known = Object.keys(FOES).filter((k) => cast[k] && g.w.kills[k]).sort((a, b) => FOES[a].ch - FOES[b].ch), pickFoe = known.includes(foe) ? foe : known.at(-1)
+  const test = () => setLab({ id: pickFoe, r: G.tryOut(gate, { team, ids: [pickFoe], chapter: FOES[pickFoe].ch, mode: 'story', x: layerW(g, team, prof, [pickFoe]) }) })
   const act = (n, el, th) => { if (!n) { sfx('error'); return } update(() => n); sfx('build'); if (el) { fx.sparkle(el, { n: 10 }); if (th) floatText(el, th, { size: 14 }) } }
   const move = (k, th) => <div className="dg-mv"><b>{th} · {p[k].name.split(' • ').pop()} <em>{p[k].pct}%</em></b><small>{p[k].effect ? labels[p[k].effect] : 'ไม่มีผลเสริม'} · ⚡{p[k].energy > 0 ? '+' : ''}{p[k].energy}</small></div>
   return <div data-testid="dg-power">
@@ -37,14 +34,14 @@ export default function Power({ world, g, update, team, book, img }) {
       <div className="dg-row">{p.passive && labels[p.passive] && <span className="dg-trait"><b>ติดตัว</b>{labels[p.passive]}</span>}{p.rider && labels[p.rider] && <span className="dg-trait"><b>ลูกเล่น</b>{labels[p.rider]}</span>}{p.deviceTrait && <span className="dg-trait"><b>จากเครื่อง</b>{labels[p.deviceTrait === 'pierce' ? 'legacyPierce' : p.deviceTrait]}</span>}</div>
       {u.heirs && <><h4>สืบทอดจากร่างก่อน <span className="dg-muted">ยิ่งบันทึกสายเลี้ยงครบ ยิ่งมีให้เลือก</span></h4><div className="dg-row">{u.heirs.map((k) => { const t = prof[k].inherit; return <button key={k} type="button" className={`dg-trait ${u.inherit === k ? 'on' : ''}`} onClick={() => update((x) => G.setInherit(x, id, k))} data-testid="dg-heir"><b>{prof[k].name}</b>{labels[t === 'pierce' ? 'legacyPierce' : t]}</button> })}</div></>}
     </section>
-    <section className="dg-pw"><h4>ชิป <span className="dg-muted">ใส่ได้ {worn.length}/{slots} ช่อง{slots < 3 ? ` · ช่องต่อไปเปิดหลังบท ${slots < 2 ? 3 : 7}` : ''} · ทำจากวัสดุของแต่ละบท</span></h4>
-      <div className="dg-itemgrid">{G.CHIPS.map((c) => { const rank = g.chips[c.id] || 0, n = G.chipCost(g, c.id), m = G.matOf(c.ch), have = g.bag[m] || 0, on = worn.includes(c.id), seen = c.ch <= G.chapterOf(Math.min(59, g.area)); return seen || rank ? <div key={c.id} className={`dg-item ${on ? 'on' : ''}`} data-testid="dg-chipcard"><Emo e={c.e} size={26} /><b>{c.th} {rank ? (rank > 1 ? 'II' : 'I') : ''}</b><small>{c.d}</small>
+    <section className="dg-pw"><h4>ชิป <span className="dg-muted">ใส่ได้ {worn.length}/{slots} ช่อง{slots < 3 ? ' · ใส่อุปกรณ์เพิ่มอีกชิ้นเพื่อเปิดช่อง' : ''}</span></h4>
+      <div className="dg-itemgrid">{G.CHIPS.map((c) => { const rank = g.chips[c.id] || 0, n = G.chipCost(g, c.id), m = G.matOf(c.ch), have = g.bag[m] || 0, on = worn.includes(c.id), seen = c.ch <= 2 || have > 0; return seen || rank ? <div key={c.id} className={`dg-item ${on ? 'on' : ''}`} data-testid="dg-chipcard"><Emo e={c.e} size={26} /><b>{c.th} {rank ? (rank > 1 ? 'II' : 'I') : ''}</b><small>{c.d}</small>
         <span className="dg-row">{rank > 0 && <button type="button" className={`dg-btn sm ${on ? 'gold' : ''}`} disabled={!on && worn.length >= slots} onClick={(e) => act(G.wearChip(g, id, c.id), e.currentTarget)} data-testid="dg-chip-wear">{on ? 'ถอด' : 'ใส่'}</button>}{n > 0 && <button type="button" className="dg-btn sm" disabled={have < n} onClick={(e) => act(G.makeChip(g, c.id), e.currentTarget, 'สำเร็จ!')} data-testid="dg-chip-make">{rank ? 'อัปเกรด' : 'ทำ'} {have}/{n}</button>}</span><small className="dg-muted">{items[m]?.name}</small></div> : null })}</div></section>
     <section className="dg-pw"><h4>พลังทีม</h4>{bond.list.length ? <div className="dg-row">{bond.list.map((t) => <span key={t} className="dg-lootchip">✦ {t}</span>)}</div> : <p className="dg-muted">{G.squadMax(g) ? 'ชวนเพื่อนจากเมืองเข้าทีม: รุ่นเดียวกัน ครบสามสาย หรือสามบทบาท ได้โบนัส' : 'เปิดเมื่อมีผู้ช่วยคนแรก (หลังบท 2)'}</p>}
       <h4>ความยาก</h4><div className="dg-row">{G.HARD.map(([t], i) => <button key={t} type="button" className={`dg-chip ${g.hard === i ? 'on' : ''}`} onClick={() => { update((x) => ({ ...x, hard: i })); setLab(null) }} data-testid="dg-hard">{t}</button>)}</div>
-      <h4>ลองทีมกับบอส <span className="dg-muted">จำลอง 40 ศึกด้วย Auto ไม่มีจังหวะและปัดป้อง เล่นเองทำได้ดีกว่านี้</span></h4>
-      <div className="dg-row"><select className="dg-search" style={{ width: 'auto', margin: 0 }} value={pickFoe.id} onChange={(e) => { setFoe(e.target.value); setLab(null) }}>{known.map((b) => <option key={b.id} value={b.id}>{b.kind === 'Secret' ? 'ลับ · ' : `บท ${+b.id.slice(1)} · `}{b.title}</option>)}</select><button type="button" className="dg-btn gold" onClick={test} data-testid="dg-tryout">ลองสู้</button></div>
-      {lab && lab.id === pickFoe.id && <div className="dg-lab" data-testid="dg-lab">{['อ่านสัญญาณทุกครั้ง', 'อ่านบ้างไม่อ่านบ้าง', 'บุกอย่างเดียว'].map((t, i) => <div key={t}><span>{t}</span><Bar v={lab.r[i]} max={100} color={lab.r[i] >= 60 ? '#4ade80' : lab.r[i] >= 30 ? '#fde047' : '#f87171'} h={12} /><b>{lab.r[i]}%</b></div>)}</div>}
+      {pickFoe && <><h4>ลองทีม <span className="dg-muted">จำลอง 40 ศึก ไม่มีจังหวะและปัดป้อง เล่นเองทำได้ดีกว่านี้</span></h4>
+      <div className="dg-row"><select className="dg-search" style={{ width: 'auto', margin: 0 }} value={pickFoe} onChange={(e) => { setFoe(e.target.value); setLab(null) }}>{known.map((k) => <option key={k} value={k}>{FOES[k].boss ? 'บอส · ' : ''}{prof[cast[k].key].name}</option>)}</select><button type="button" className="dg-btn gold" onClick={test} data-testid="dg-tryout">ลองสู้</button></div>
+      {lab && lab.id === pickFoe && <div className="dg-lab" data-testid="dg-lab">{['อ่านสัญญาณทุกครั้ง', 'อ่านบ้างไม่อ่านบ้าง', 'บุกอย่างเดียว'].map((t, i) => <div key={t}><span>{t}</span><Bar v={lab.r[i]} max={100} color={lab.r[i] >= 60 ? '#4ade80' : lab.r[i] >= 30 ? '#fde047' : '#f87171'} h={12} /><b>{lab.r[i]}%</b></div>)}</div>}</>}
     </section>
     {rules && <Rules onClose={() => setRules(false)} />}
   </div>

@@ -3,7 +3,7 @@
  * Commands come from the private pack (compiled by the ACom Wiki team and contributors; credits shown below).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { support, wifiConfig, saveWifiConfig, looksLikeCode, cleanCode } from '../../lib/dg/acom'
+import { support, wifiConfig, saveWifiConfig, looksLikeCode, cleanCode, usbHelp, LISTEN } from '../../lib/dg/acom'
 
 const FAV = 'lq.dg.acom.fav', LAST = 'lq.dg.acom.dev', MINE = 'lq.dg.acom.custom'
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
@@ -33,7 +33,7 @@ export default function AcomTab({ ctx }) {
   const byMethod = useMemo(() => { const m = new Map(); for (const r of rows) { const k = r.m || 'อื่น ๆ'; if (!m.has(k)) m.set(k, []); m.get(k).push(r) } return [...m] }, [rows])
   const favRows = acom.devices.flatMap((d) => d.rows.map((r, i) => ({ ...r, fid: `${d.id}:${i}`, dev: d.title }))).filter((r) => fav.includes(r.fid))
 
-  const connect = async (k) => { setErr(''); try { await link.connect(k) } catch (e) { if (e?.name !== 'NotFoundError') setErr(e.message || String(e)) } }
+  const connect = async (k, opt) => { setErr(''); try { await link.connect(k, opt) } catch (e) { if (k === 'usb') setErr(usbHelp(e)); else if (e?.name !== 'NotFoundError') setErr(e.message || String(e)) } }
   const send = async (code) => { setErr(''); try { await link.send(code, { repeat }) } catch (e) { setErr(e.message || String(e)) } }
   const toggleFav = (fid) => { const n = fav.includes(fid) ? fav.filter((x) => x !== fid) : [...fav, fid]; setFav(n); keep(FAV, n) }
   const saveCustom = () => { const c = cleanCode(custom); if (!c || saved.includes(c)) return; const n = [c, ...saved].slice(0, 30); setSaved(n); keep(MINE, n) }
@@ -58,8 +58,11 @@ export default function AcomTab({ ctx }) {
           {connected && <button type="button" className="dg-btn" onClick={() => link.disconnect()} data-testid="dg-disconnect">ตัดการเชื่อมต่อ</button>}
           <label className="dg-toggle" title="BTCom / WiFiCom ส่งซ้ำทุก 4 วินาที"><input type="checkbox" checked={repeat} onChange={(e) => { setRepeat(e.target.checked); if (!e.target.checked) link.stopRepeat() }} data-testid="dg-repeat" /> ส่งซ้ำทุก 4 วิ (BTCom/WiFiCom)</label>
         </div>
+        {linkState.kind === 'usb' && <div className="dg-row" data-testid="dg-listen"><button type="button" className="dg-btn sm" onClick={() => send('I')} data-testid="dg-ask-version">ถามรุ่น A-Com</button><span className="dg-muted">ฟังอย่างเดียว:</span>{LISTEN.map(([c, th]) => <button key={c} type="button" className="dg-btn sm" onClick={() => send(c)} data-testid={`dg-listen-${c}`}>{th}</button>)}</div>}
+        <details className="dw-det"><summary>A-Com แบบมีจอ ต้องทำอย่างไร</summary><p>ที่ตัวเครื่อง เข้าเมนู WIFICOM แล้วเลือก MODE: SERIAL ให้ขึ้น USB Serial ก่อน จึงจะตอบคำสั่งจากหน้านี้</p><p>เครื่องตอบช้าประมาณ 5–10 วินาที รอคำตอบก่อนค่อยกดใหม่</p><p>จะอ่านเครื่องเล่น: กดปุ่มฟังให้ตรงกับแบบของเครื่อง เสียบเครื่องเล่น แล้วกดเมนูสู้บนเครื่องเล่น ถ้าได้ข้อมูลจะขึ้นบรรทัดที่มี r: ตามด้วยตัวเลข</p></details>
         {!sup.usb && <p className="dg-muted">USB ต้องใช้ Chrome หรือ Edge บน PC · มือถือใช้ BTCom หรือ WiFiCom</p>}
         {err && <p className="dg-msg" data-testid="dg-acom-err">{err}</p>}
+        {err && sup.usb && !connected && <button type="button" className="dg-btn sm" onClick={() => connect('usb', { pick: true })} data-testid="dg-usb-pick">เลือกพอร์ตใหม่</button>}
       </section>
 
       <section className="dg-panel">

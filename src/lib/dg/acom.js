@@ -27,27 +27,43 @@ export const looksLikeCode = (s) => /^[A-Z0-9]{1,3}[0-9]?(-[0-9A-Fa-f@^#~+!?xX-]
 export const wifiConfig = () => { try { return JSON.parse(localStorage.getItem(WIFI_KEY) || '{}') } catch { return {} } }
 export const saveWifiConfig = (c) => { try { localStorage.setItem(WIFI_KEY, JSON.stringify({ apiKey: String(c.apiKey || '').trim(), appUuid: String(c.appUuid || '').trim() })) } catch { /* private mode */ } }
 
+/** listen only: nothing is sent to the toy. One command for each kind of prong signal (DMComm). `I` asks the link itself for its version. */
+export const LISTEN = [['V0', 'จอขาวดำ'], ['C0', 'จอสี (Color)'], ['X0', 'Pendulum X']]
+/** ports the owner has already picked for this site: no chooser is needed for them again */
+export const knownPorts = async () => { try { return support().usb ? await navigator.serial.getPorts() : [] } catch { return [] } }
+const hex = (n) => (n == null ? '????' : n.toString(16).padStart(4, '0').toUpperCase())
+export const portName = (p) => { const i = p?.getInfo?.() || {}; return i.usbVendorId == null ? 'พอร์ตอนุกรม' : `USB ${hex(i.usbVendorId)}:${hex(i.usbProductId)}` }
+/** what to tell the owner when the USB link fails, in plain words */
+export const usbHelp = (e) => {
+  if (e?.name === 'NotFoundError') return 'ยังไม่ได้เลือกพอร์ต ถ้าหน้าต่างเลือกพอร์ตไม่ขึ้น ให้เปิดหน้านี้ใน Chrome หรือ Edge บน PC ถ้าขึ้นแต่รายการว่าง ลองเปลี่ยนสาย USB เป็นเส้นที่ส่งข้อมูลได้ แล้วเสียบใหม่'
+  if (e?.name === 'NetworkError' || e?.name === 'InvalidStateError') return 'เปิดพอร์ตไม่ได้ อาจมีโปรแกรมหรือแท็บอื่นใช้ A-Com อยู่ ปิดตัวนั้นก่อนแล้วกดใหม่'
+  if (e?.name === 'SecurityError') return 'เบราว์เซอร์ไม่อนุญาตให้หน้านี้ใช้ USB ตรวจสิทธิ์ "พอร์ตอนุกรม" ของเว็บนี้'
+  return e?.message || String(e)
+}
+
 /**
  * One link at a time. onLog({ dir: 'in'|'out'|'sys'|'err', text, via, at }) receives everything for the monitor.
  * Returns { connect(kind), disconnect(), send(code, { repeat }), stopRepeat(), state() }.
  */
 export function createLink(onLog = () => {}) {
-  let kind = null, port = null, writer = null, reader = null, bt = null, rxChar = null, txChar = null
+  let kind = null, port = null, writer = null, reader = null, pipes = [], bt = null, rxChar = null, txChar = null
   let repeatTimer = null, repeatBusy = false, pollTimer = null, lastSig = '', sent = 0
   const log = (dir, text, extra = {}) => onLog({ dir, text: String(text), via: kind, at: Date.now(), ...extra })
 
   async function readUsb() {
-    let buf = ''
+    let buf = '', idle = false // while it listens it says 't' (nothing yet) every few seconds: once is enough
+    const got = (l) => { const t = l.trim(); if (!t) return; if (t === 't') { if (idle) return; idle = true } else idle = false; log('in', t) }
     try {
       for (;;) {
         const { value, done } = await reader.read()
         if (done) break
         buf += value
         const lines = buf.split(/\r?\n/); buf = lines.pop()
-        for (const l of lines) if (l.trim()) log('in', l.trim())
+        lines.forEach(got)
       }
     } catch (e) { if (kind === 'usb') log('err', 'USB: ' + (e.message || e)) }
     if (buf.trim()) log('in', buf.trim())
+    if (kind === 'usb') { log('sys', 'A-Com หลุดจาก USB'); await api.disconnect() } // pulled out: say so, never stay "connected"
   }
 
   async function wifiReq(endpoint, body) {
@@ -76,15 +92,16 @@ export function createLink(onLog = () => {}) {
 
   const api = {
     state: () => ({ kind, sent, repeating: !!repeatTimer }),
-    async connect(k) {
+    async connect(k, { pick = false } = {}) {
       await api.disconnect()
       if (k === 'usb') {
         if (!support().usb) throw new Error('เบราว์เซอร์นี้ต่อ USB ไม่ได้ ใช้ Chrome หรือ Edge บน PC')
-        port = await navigator.serial.requestPort()
-        await port.open({ baudRate: BAUD })
-        const enc = new TextEncoderStream(); enc.readable.pipeTo(port.writable).catch(() => {}); writer = enc.writable.getWriter()
-        const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(() => {}); reader = dec.readable.getReader()
-        kind = 'usb'; log('sys', 'เชื่อม USB แล้ว (9600)'); readUsb()
+        const known = pick ? [] : await knownPorts()
+        const chosen = known.length === 1 ? known[0] : await navigator.serial.requestPort()
+        await chosen.open({ baudRate: BAUD }); port = chosen
+        const enc = new TextEncoderStream(); const up = enc.readable.pipeTo(port.writable).catch(() => {}); writer = enc.writable.getWriter()
+        const dec = new TextDecoderStream(); const down = port.readable.pipeTo(dec.writable).catch(() => {}); pipes = [up, down]; reader = dec.readable.getReader()
+        kind = 'usb'; log('sys', `เชื่อมแล้ว · ${portName(port)} · 9600`); readUsb()
       } else if (k === 'bt') {
         if (!support().bt) throw new Error('เบราว์เซอร์นี้ใช้ Bluetooth ไม่ได้')
         bt = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [BLE.service] })
@@ -104,7 +121,9 @@ export function createLink(onLog = () => {}) {
       api.stopRepeat(); clearInterval(pollTimer); pollTimer = null
       const was = kind; kind = null
       try { await reader?.cancel() } catch { /* closed */ }
-      try { writer?.releaseLock() } catch { /* closed */ }
+      // both pipes must end before the port can close, or the next connect finds it still open
+      try { await writer?.close() } catch { /* closed */ }
+      await Promise.race([Promise.all(pipes), new Promise((ok) => setTimeout(ok, 1500))]); pipes = []
       try { await port?.close() } catch { /* closed */ }
       try { bt?.gatt?.connected && bt.gatt.disconnect() } catch { /* closed */ }
       port = writer = reader = bt = rxChar = txChar = null
