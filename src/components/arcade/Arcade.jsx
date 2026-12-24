@@ -179,7 +179,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         {phase === 'count' && <div className="arc-count" key={n}>{n || 'ลุย!'}</div>}
         {phase === 'intro' && <div className="arc-card" data-testid="arc-intro">
           <div className="arc-snd"><SoundBtns id="arc-snd" className="" size={22} /></div>
-          <h3>{S.th}{practice && <em>ฝึกซ้อม</em>}</h3>
+          <h3>{S.th}{practice && !stage && <em>ไม่มีจบ</em>}</h3>
           <ul className="arc-moves">{HD.teach.map((q) => <li key={q.t}><i className={`arc-g arc-g-${q.g || 'eye'}`} aria-hidden /><span>{q.t}{q.k && <kbd>{q.k}</kbd>}</span></li>)}</ul>
           <details className="arc-tips"><summary>เคล็ดลับ</summary>{S.how.map((h) => <p key={h}>{h}</p>)}</details>
           {stage && <ul className="arc-stage" data-testid="arc-stage"><li><b>{stage.tx}</b></li><li>{stage.law}</li><li>★ {stage.mission.th}</li></ul>}
@@ -194,7 +194,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)}>
           <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>สถิติใหม่!</em>}</b>
           {res.lines.map((l) => <p key={l}>{l}</p>)}
-          {stage && <p>{stage.mission.done(st.current.s) ? '✓' : '✗'} ภารกิจ: {stage.mission.th}</p>}
+          {stage && <p>{!(res.won ?? res.q >= 0.35) ? '★' : stage.mission.done(st.current.s) ? '✓' : '✗'} ภารกิจ: {stage.mission.th}{!(res.won ?? res.q >= 0.35) ? ' (นับเมื่อผ่านด่าน)' : ''}</p>}
           {res.got && <div className="pl-got" data-testid="pl-got">{res.got.fresh > 0 && <p className="pl-star">{'★'.repeat(res.got.fresh)} ได้ดาวใหม่ {res.got.fresh} ดวง</p>}<div className="pl-gots">{res.got.rows.map(([e, t]) => <span key={t}><Emo e={e} size={28} /><i>{t}</i></span>)}</div><small>{res.got.rows.length ? `วันนี้เก็บของได้อีก ${res.got.left} รอบ` : 'วันนี้เก็บของครบแล้ว'}</small></div>}
           <div className="arc-row">{practice ? <><button type="button" className="px-btn" onClick={() => onDone(res)} data-testid="arc-done">ปิด</button><button type="button" className="px-btn ready" onClick={again} data-testid="arc-again">เล่นอีก</button></> : <button type="button" className="px-btn ready" onClick={() => onDone(res)} data-testid="arc-done">รับผล</button>}</div>
         </div>}

@@ -15,13 +15,13 @@ import { progOf, visualTier } from '../../lib/activities/progress'
 import { todayBkk, leftText } from '../../lib/bkkDate'
 import { weekKey } from '../../lib/town'
 import { Actor } from '../GameScene'
-import { EmoText } from '../px'
+import { Emo, EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { useHold } from './input'
 import { useMotionPref, dur } from './motion'
 import { sfx } from '../../lib/sfx'
-import { burst, fly, floatText, shake, flashEl, motionOn } from '../../lib/juice'
+import { rewardPop, burst, fly, floatText, shake, flashEl, motionOn } from '../../lib/juice'
 import { bestMoment, touchedAt } from '../../lib/arcade/touch'
 import Aquarium, { pondOf } from '../aqua/Aquarium'
 import { FishBook } from '../aqua/Book'
@@ -30,6 +30,7 @@ import { fishUrl } from '../aqua/art'
 import { giantLook } from '../aqua/giantLook'
 import ArcadePlay, { PracticeBtn } from '../arcade/Play'
 import * as AQ from '../../lib/aqua'
+import { benchOf, gainRows } from '../../lib/bench'
 
 const ROD_C = { basic: '#7c4a1e', reinforced: '#2563eb', advanced: '#7c3aed', master: '#f59e0b' }
 const nextMidnightBkk = () => { const b = new Date(Date.now() + 7 * 3600e3); b.setUTCHours(24, 0, 0, 0); return b.getTime() - 7 * 3600e3 }
@@ -101,6 +102,7 @@ const q = (sel) => document.querySelector(`[data-board] ${sel}`)
 const WATER = ['#e0f2fe', '#7dd3fc', '#38bdf8', '#fff']
 const splashAt = (sel, n = 14, spread = 60) => { const el = q(sel); if (!el) return false; burst(el, { n, colors: WATER, spread, size: 6, up: 1.1, ms: 700 }); return true }
 
+const giantGain = (pd, z) => (!pd.giants?.[z] ? 'ชนะครั้งแรก = ถ้วย เกล็ดมุก 3 และเศษอุปกรณ์ 5' : pd.giants[z].wk !== weekKey() ? 'ชนะ = เกล็ดมุก 2 (สัปดาห์ละครั้ง) และสถิติขนาดในสมุด' : 'ชนะ = สถิติขนาดในสมุด เกล็ดมุกของสัปดาห์นี้ได้แล้ว')
 export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
   const [page, setPage] = useState(null), [giant, setGiant] = useState(null) // the aquarium, the book, a giant fight
   const f = rpg.farm || {}, pd = { fish: {}, dex: {}, pity: {}, zone: 'z0', ...(f.pond || {}) }
@@ -122,6 +124,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
     }
   }, [practice, rpg]) // eslint-disable-line react-hooks/exhaustive-deps
   const c = practice ? pRef.current : pd.v3, enc = c?.enc
+  const [magic, setMagic] = useState(false), nBait = benchOf(rpg.farm).it.bait || 0
   const [bait, setBait] = useState('standard'), [mode, setMode] = useState(() => { try { return localStorage.getItem('vault:fishMode') || 'hold' } catch { return 'hold' } })
   const [phase, setPhase] = useState(c ? (c.hook ? 'paused' : 'paused') : 'idle')
   const [ins, setIns] = useState(c?.inputs || []), [hookMs, setHookMs] = useState(0), [toggleOn, setToggleOn] = useState(false)
@@ -159,7 +162,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
 
   // ---- start a cast: swing → splash → wait for the bite (seeded delay) → bite window
   const startCast = () => {
-    const e = api.start(bait, mode); if (!e) return
+    const e = api.start(bait, mode, magic); if (!e) return; if (magic && nBait < 2) setMagic(false)
     setIns([]); setPhase('cast'); setPausedWhy(null); sfx('cast')
     setTimeout(() => { setPhase('wait'); sfx('splash'); requestAnimationFrame(() => splashAt('[data-bobber]', 12, 45)) }, Math.max(dur('cast', pref), 60))
     // casting near the big shadow brings it sooner (only the waiting time; the fish of this cast is fixed)
@@ -277,7 +280,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       {phase === 'reel' && fishAct && <div className={`fish-cue ${fishAct}`} data-testid="fish-cue">{fishAct === 'jump' ? 'กระโดด! ดึงไว้' : 'พุ่งแรง! ผ่อนสาย'}</div>}
       {phase === 'idle' && <>
         <div className="flex gap-1 overflow-x-auto pb-1" data-testid="fish-zones">{HF.ZONES.map((z) => { const open = HF.zoneOpen(pd, z.id); return <button key={z.id} type="button" disabled={!open} onClick={() => rpg.pondZone(z.id)} className={`px-tab shrink-0 min-h-[44px] !text-[13px] ${pd.zone === z.id ? 'on' : ''}`} title={open ? z.name : `ต้องพบปลา ${z.need} ชนิด`}>{open ? z.name : `🔒 ${z.need} ชนิด`}</button> })}</div>
-        <div><b className="text-[13px]">เหยื่อ (ฟรี ไม่ต้องซื้อ)</b><div className="grid grid-cols-3 gap-1 mt-1" role="radiogroup">{Object.entries(FV.BAIT).map(([k, b]) => <button key={k} type="button" role="radio" aria-checked={bait === k} onClick={() => setBait(k)} data-testid={`bait-${k}`} className={`rounded-lg border-2 p-1.5 text-left min-h-[64px] ${bait === k ? 'border-amber-500 bg-amber-100' : 'border-slate-300 bg-white'}`}><b className="text-[13px] block">{b.th}</b><span className="text-[11px] leading-tight block text-slate-700">{b.what}</span></button>)}</div></div>
+        <div><b className="text-[13px]">เหยื่อ (ฟรี ไม่ต้องซื้อ)</b><div className="grid grid-cols-3 gap-1 mt-1" role="radiogroup">{Object.entries(FV.BAIT).map(([k, b]) => <button key={k} type="button" role="radio" aria-checked={bait === k} onClick={() => setBait(k)} data-testid={`bait-${k}`} className={`rounded-lg border-2 p-1.5 text-left min-h-[64px] ${bait === k ? 'border-amber-500 bg-amber-100' : 'border-slate-300 bg-white'}`}><b className="text-[13px] block">{b.th}</b><span className="text-[11px] leading-tight block text-slate-700">{b.what}</span></button>)}</div>{nBait > 0 && !practice && <button type="button" className={`px-tab w-full justify-center min-h-[44px] !text-[13px] mt-1 ${magic ? 'on' : ''}`} aria-pressed={magic} onClick={() => setMagic(!magic)} data-testid="bait-magic"><Emo e="it_rod" size={20} /> เกี่ยวเหยื่อวิเศษเพิ่ม (มี {nBait}): เบ็ดนี้มีโอกาสได้ปลาหายากขึ้น</button>}</div>
         {pd.pin && HF.FISH_SP?.[pd.pin] && <div className="px-inner p-1.5 text-[12px]" data-testid="fish-target">📌 เป้าหมาย: <b>{pd.dex[pd.pin] ? HF.FISH_SP[pd.pin].name : '???'}</b> · พบที่ {HF.FISH_SP[pd.pin].zone}{pd.dex[pd.pin] ? ` · จับแล้ว ${pd.dex[pd.pin].n}` : ''}</div>}
         <div><b className="text-[13px]">วิธีดึงรอก (เลือกก่อนเหวี่ยง รางวัลเท่ากัน)</b><div className="grid grid-cols-3 gap-1 mt-1" role="radiogroup">{[['hold', 'กดค้าง'], ['toggle', 'แตะสลับ'], ['assist', 'ช่วยเหลือ']].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)} data-testid={`mode-${k}`} className={`px-tab justify-center min-h-[44px] ${mode === k ? 'on' : ''}`}>{l}</button>)}</div>
           <div className="text-[12px] text-slate-600 mt-1">{mode === 'hold' ? 'กดค้างปุ่มใหญ่ (หรือ Space) = ดึง · ปล่อย = ผ่อน' : mode === 'toggle' ? 'แตะปุ่มใหญ่ (หรือ Space) สลับ ดึง/ผ่อน ไม่ต้องกดค้าง' : 'เลือกทีละ 4 จังหวะ: ดึง / ผ่อน / สลับ พร้อมเห็นผลล่วงหน้า ไม่มีเวลาจำกัด'}</div></div>
@@ -321,7 +324,7 @@ export default function FishV3({ rpg, onClose, title = 'ตกปลา' }) {
       scene={<PondScene phase={phase === 'ready' || phase === 'paused' ? (c?.hook ? 'reel' : c ? 'wait' : 'idle') : phase} r={r} held={heldNow} tr={tr} pref={pref} aim={aim} onHook={mode !== 'assist' ? tapHook : null} onAim={(p) => { setAim(p); sfx('tap') }} act={fishAct} rar={enc?.rarity} />}
       panel={panel} primary={primary}
       tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={giant ? <ArcadePlay rpg={rpg} game="angler" seed={`giant:${giant}:${Date.now() % 1e5 | 0}`} opt={{ hard: AQ.GIANTS[giant].hard }} look={giantLook(giant)} gain="ชนะ = ถ้วยและสถิติขนาดในสมุด ไม่มีรางวัลเงิน" skipText="กลับ" quitText="กลับ" onDone={(res) => { const z = giant; setGiant(null); const g = res && rpg.pondGiant(z, res); if (g) { floatText({ x: innerWidth / 2, y: innerHeight * 0.4 }, `${AQ.GIANTS[z].th} ${g.kg} กก.${g.best ? ' สถิติใหม่!' : ''}`, { size: 24, crit: true }); setPage('book') } }} /> : page === 'aqua' ? <Aquarium rpg={rpg} onClose={() => setPage(null)} /> : page === 'book' ? <FishBook rpg={rpg} pd={pondOf(rpg)} onClose={() => setPage(null)} onGiant={(z) => { setPage(null); setGiant(z) }} /> : result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
+      overlay={giant ? <ArcadePlay rpg={rpg} game="angler" seed={`giant:${giant}:${Date.now() % 1e5 | 0}`} opt={{ hard: AQ.GIANTS[giant].hard }} look={giantLook(giant)} gain={giantGain(pd, giant)} skipText="กลับ" quitText="กลับ" onDone={(res) => { const z = giant; setGiant(null); const g = res && rpg.pondGiant(z, res); if (g) { floatText({ x: innerWidth / 2, y: innerHeight * 0.4 }, `${AQ.GIANTS[z].th} ${g.kg} กก.${g.best ? ' สถิติใหม่!' : ''}`, { size: 24, crit: true }); if (g.gain) rewardPop({ title: 'ของจากปลายักษ์', items: gainRows(g.gain).map(([e, v]) => ({ e, v })) }); setPage('book') } }} /> : page === 'aqua' ? <Aquarium rpg={rpg} onClose={() => setPage(null)} /> : page === 'book' ? <FishBook rpg={rpg} pd={pondOf(rpg)} onClose={() => setPage(null)} onGiant={(z) => { setPage(null); setGiant(z) }} /> : result && <ResultSheet outcome={result.caught ? 'win' : 'fail'} title={`${result.practice ? '🎯 ฝึก: ' : ''}${result.caught ? `จับได้ ${sp?.name || ''}` : 'ปลาหลุด'}`} medal={null}
         why={result.caught ? [`🐟 ${sp?.name} · ${RAR_TH[sp?.rarity] || ''} · ${result.grade === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'}`, `⚖️ น้ำหนัก ${result.weightG.toLocaleString()} กรัม${result.record ? ' · สถิติใหม่ของชนิดนี้!' : ''}`, `🎯 ตวัด${result.hook === 'perfect' ? 'เพอร์เฟกต์' : 'ดี'} · อยู่ในช่วงปลอดภัย ${result.ratio}%`, ...(result.isNew ? ['📖 ชนิดใหม่ในสมุดปลา!'] : [])] : [`❌ ${FV.WHY_TH[result.why] || 'พลาด'}`, result.why === 'snap' ? '💡 ผ่อนเมื่อเข็มเข้าใกล้สีแดงขวา' : result.why === 'slack' ? '💡 ดึงเมื่อเข็มลงไปทางซ้ายมาก' : result.why === 'hook' ? '💡 กดตอนเข็มอยู่ในโซนเขียว' : '']}
         reward={result.practice ? [practiceChip('โหมดฝึก: ไม่ได้ปลา ไม่มี EXP/ตรา ไม่ลงสมุด และไม่ใช้เบ็ด')] : result.caught ? [{ e: '🐟', v: '+1', tip: 'ปลาเข้ากล่องปลาแล้ว (ขาย/ทำเสบียง/ปล่อย ได้ตามเดิม)', tone: 'gain' }] : []}
         progress={result.practice ? undefined : { xp: result.xp, tk: result.tk, over: result.over, levelUp: result.levelUp }}

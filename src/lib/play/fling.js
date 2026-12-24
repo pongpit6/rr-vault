@@ -45,7 +45,7 @@ function place(s, r, y0, y1, gap) { for (let i = 0; i < 160; i++) { const x = be
 export function nextFloor(s) {
   s.floor++; const f = s.floor, boss = s.bossAt ? f === s.bossAt : f % 5 === 0, g = f + s.up, k = 1.14 ** (g - 1) * 1.011 ** ((g - 1) ** 2) * (1 + g * 0.05) * (s.bossAt && boss ? 0.8 : 1); s.pads = []; s.foes = []; s.bumps = []; s.items = []; s.combo = 0
   const add = (t, o, at) => { const p = at || place(s, o.r, 20, 104, 4); if (p) s.foes.push({ id: s.id++, t, ...p, ...o, max: o.hp, spot: between(s, 0, 6.283), n: Math.max(1, o.cd + law(s, 'cd') + (s.kit.calm ? 1 : 0)), last: -9, in: 0, flash: 0, born: s.t + s.foes.length * 0.07 }) }
-  if (s.real) { ring(s, add); bits(s, f); s.phase = 'drop'; s.pt = 0; emit(s, 'floor', { n: f, boss: false, land: s.land || 'meadow', ring: true, last: f >= s.goal }); return }
+  if (s.real) { ring(s, add); bits(s, f); s.phase = 'drop'; s.pt = 0; s.here = 0; emit(s, 'floor', { n: f, boss: false, land: s.land || 'meadow', ring: true, last: f >= s.goal }); return }
   if (boss) add('boss', { r: 17, hp: Math.round(420 * k), cd: 3, dmg: 13 + f * 1.6 }, { x: 50, y: 46 })
   const n = boss ? 3 + Math.min(2, Math.floor(f / 10)) : 4 + Math.min(4, Math.floor(f / 2.5))
   for (let i = 0; i < n; i++) {
@@ -53,7 +53,7 @@ export function nextFloor(s) {
     if (t === 'bomb') add(t, { r: 6.5, hp: Math.round(30 * k), cd: 4, dmg: 18 + f * 1.6 }); else if (t === 'guard') add(t, { r: 8.5, hp: Math.round(52 * k), cd: 3, dmg: 8 + f * 0.7, face: between(s, 0, 6.283) })
     else if (t === 'tank') add(t, { r: 11, hp: Math.round(98 * k), cd: 3 + int(s, 2), dmg: 11 + f * 1.5 }); else add(t, { r: 7.5, hp: Math.round(44 * k), cd: 2 + int(s, 3), dmg: 6 + f * 1.2 })
   }
-  bits(s, f); s.phase = 'drop'; s.pt = 0; emit(s, 'floor', { n: f, boss, land: landOf(f, s) })
+  bits(s, f); s.phase = 'drop'; s.pt = 0; s.here = 0; emit(s, 'floor', { n: f, boss, land: landOf(f, s) })
 }
 /** a stage of the ring: first their kin (weaker, no plan), then the team itself */
 function ring(s, add) {
@@ -69,7 +69,7 @@ export function launch(s, ang, pow = 1) {
   if (s.phase !== 'aim') return false
   const m = s.team[s.turn], rage = s.rage && s.fury >= FURY, v = V0 * m.spd * clamp(pow, 0.35, 1) * (1 + 0.1 * has(s, 'fast')) * (rage ? 1.2 : 1), one = (a, ghost) => ({ i: s.turn, x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: m.r * (1 + 0.22 * has(s, 'big')), ghost, sq: 0 })
   s.run = [one(ang, false)]; for (let i = 0; i < has(s, 'twin'); i++) s.run.push(one(i ? ang + Math.PI * 0.5 : Math.PI - ang, true))
-  s.team.forEach((q) => { q.used = false; q.uses = 0; q.wait = 0 }); s.foes.forEach((f) => { f.in = 0; f.cold = false }); s.combo = 0; s.mul = 1; s.sword = 1; s.steady = rage ? 1.7 : 0; if (rage) { s.fury = 0; s.rage = false } s.raging = rage; s.shots++; s.phase = 'fly'; s.pt = 0; emit(s, 'launch', { x: m.x, y: m.y, a: ang, rage, id: m.id }); return true
+  s.team.forEach((q) => { q.used = false; q.uses = 0; q.wait = 0 }); s.foes.forEach((f) => { f.in = 0; f.cold = false }); s.combo = 0; s.mul = 1; s.sword = 1; s.steady = rage ? 1.7 : 0; if (rage) { s.fury = 0; s.rage = false } s.raging = rage; s.shots++; if (++s.here === ANGRY + 1 && !s.real) emit(s, 'angry'); s.phase = 'fly'; s.pt = 0; emit(s, 'launch', { x: m.x, y: m.y, a: ang, rage, id: m.id }); return true
 }
 const angleGap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 function hurt(s, f, n, d = {}) {
@@ -90,6 +90,8 @@ function touch(s, m, f, nx, ny) { // nx, ny: from the foe to the monster
 }
 /** a share of the whole life (all numbers of the gifts were written for 100) */
 const part = (s, n) => (n * s.maxHp) / 100
+/** a floor that takes too long: after ANGRY shots no frost holds them and they hit harder each turn, so an endless run always has an end (not in the ring) */
+const ANGRY = 10, angry = (s) => (s.real ? 1 : 1 + Math.max(0, s.here - ANGRY) * 0.2)
 const heal = (s, n) => { const a = s.hp; s.hp = Math.min(s.maxHp, Math.round(s.hp + n)); if (s.hp > a) emit(s, 'heal', { n: Math.round(s.hp - a) }) }
 function friend(s, m, p) {
   const k = p.friend, P = (1 + 0.6 * has(s, 'friend')) * p.pow, atk = p.atk * mult(s) * P * (1 + s.floor * 0.045); p.uses = (p.uses || 0) + 1; p.used = p.uses >= 1 + has(s, 'choir'); p.wait = s.t + 0.25; emit(s, 'friend', { x: p.x, y: p.y, f: k, id: p.id }); const live = s.foes.filter((f) => f.hp > 0)
@@ -144,10 +146,10 @@ export function step(s, dt = DT) {
     s.steady = Math.max(0, s.steady - dt); s.items = s.items.filter((i) => !i.got)
     const left = s.foes.some((f) => f.hp > 0); if (!left && !s.done) { s.done = true; emit(s, 'last') }
     if (!left && s.run.some((m) => !m.stop)) for (const m of s.run) { m.vx *= 1 - 1.8 * dt; m.vy *= 1 - 1.8 * dt }
-    if (s.run.every((m) => m.stop) && !s.bul.length && !s.q.length) { apart(s); s.run = []; s.done = false; s.pt = 0; s.foes = s.foes.filter((f) => f.hp > 0); if (s.combo >= 10) s.score += s.combo * 5; s.phase = left ? 'foe' : 'clear'; if (left) for (const f of s.foes) { f.n--; f.spot += 1.1 + rnd(s) * 1.2 } else { s.score += 100 * s.floor; heal(s, part(s, 5)); emit(s, 'clear', { n: s.floor }) } }
+    if (s.run.every((m) => m.stop) && !s.bul.length && !s.q.length) { apart(s); s.run = []; s.done = false; s.pt = 0; s.foes = s.foes.filter((f) => f.hp > 0); if (s.combo >= 10) s.score += s.combo * 5; s.phase = left ? 'foe' : 'clear'; if (left) for (const f of s.foes) { if (!s.real && s.here > ANGRY) f.n = Math.min(f.n, 1); f.n--; f.spot += 1.1 + rnd(s) * 1.2 } else { s.score += 100 * s.floor; heal(s, part(s, 5)); emit(s, 'clear', { n: s.floor }) } }
   } else if (s.phase === 'foe') {
     const f = s.pt > 0.42 && s.foes.find((q) => q.n <= 0)
-    if (f) { s.pt = 0; f.n = f.cd; f.lunge = s.t; const hit = Math.round(f.dmg * (1 - s.ward) * (f.el ? (s.team.reduce((a, m) => a + (m.el ? edge(f.el, m.el) : 1), 0) / s.team.length) : 1)); s.hp = Math.max(0, s.hp - hit); emit(s, 'strike', { x: f.x, y: f.y, n: hit, t: f.t, ward: s.ward > 0 }); if (f.t === 'bomb') { f.hp = 0; s.foes = s.foes.filter((q) => q !== f); emit(s, 'burst', { x: f.x, y: f.y, r: 34 }) } if (s.hp <= 0) { s.over = true; emit(s, 'over') } }
+    if (f) { s.pt = 0; f.n = f.cd; f.lunge = s.t; const hit = Math.round(f.dmg * angry(s) * (1 - s.ward) * (f.el ? (s.team.reduce((a, m) => a + (m.el ? edge(f.el, m.el) : 1), 0) / s.team.length) : 1)); s.hp = Math.max(0, s.hp - hit); emit(s, 'strike', { x: f.x, y: f.y, n: hit, t: f.t, ward: s.ward > 0 }); if (f.t === 'bomb') { f.hp = 0; s.foes = s.foes.filter((q) => q !== f); emit(s, 'burst', { x: f.x, y: f.y, r: 34 }) } if (s.hp <= 0) { s.over = true; emit(s, 'over') } }
     else if (s.pt > 0.42) { if (!s.foes.length) { s.phase = 'clear'; s.pt = 0; emit(s, 'clear', { n: s.floor }) } else { s.ward = 0; s.phase = 'aim'; s.pt = 0; s.turn = (s.turn + 1) % s.team.length; emit(s, 'turn', { i: s.turn }) } }
   } else if (s.phase === 'clear' && s.pt > 0.9) { s.ward = 0; if (s.goal && s.floor >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return } s.turn = (s.turn + 1) % s.team.length; offerNow(s, BOONS, fits(s)) }
 }

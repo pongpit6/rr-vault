@@ -25,7 +25,7 @@ const LANDS = ['mine', 'shadow', 'forest', 'volcano', 'snow', 'desert']
 export const landOf = (f, s) => s?.map || LANDS[Math.floor((f - 1) / 5) % LANDS.length]
 const has = (s, k) => s.boons[k] || 0, K = (x, y) => y * W + x, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H
 export const needOf = (s) => 5 - has(s, 'dash') - (s.kit?.wpn?.k === 'staff' ? 1 : 0)
-const law = (s, k, d = 0) => s.law?.[k] ?? d, W1 = (s) => s.kit?.wpn?.k, EL = (s) => s.kit?.wpn?.el
+const law = (s, k, d = 0) => s.law?.[k] ?? d, W1 = (s) => s.kit?.wpn?.k, EL = (s, e) => { const w = s.kit?.wpn; return !!w && (w.el === e || w.el2 === e) }
 export const foeAt = (s, x, y) => s.foes.find((f) => f.hp > 0 && f.x === x && f.y === y)
 const solid = (s, x, y) => !inside(x, y) || s.walls.includes(K(x, y))
 
@@ -43,9 +43,9 @@ function floor(s) {
 }
 const loot = (s, n) => { const v = Math.round(n * (1 + (s.floor - 1) * 0.15) * (1 + 0.3 * has(s, 'gold') + 0.8 * has(s, 'cgold'))); s.loot += v; return v }
 function hurt(s, f, n, by = 'hero') {
-  if (f.hp <= 0) return; if (by === 'hero') { const el = EL(s); if (el === 'fire') f.burn = 1; if (el === 'ice' && f.k !== 'boss' && rnd(s) < 0.45) { f.rest = Math.max(f.rest, 1); f.aim = null } } f.hp -= n; emit(s, 'hurt', { x: f.x, y: f.y, n, id: f.id, by }); if (f.hp > 0) return
+  if (f.hp <= 0) return; if (by === 'hero') { if (EL(s, 'fire')) f.burn = 1; if (EL(s, 'ice') && f.k !== 'boss' && rnd(s) < 0.45) { f.rest = Math.max(f.rest, 1); f.aim = null } } f.hp -= n; emit(s, 'hurt', { x: f.x, y: f.y, n, id: f.id, by }); if (f.hp > 0) return
   f.hp = 0; f.aim = null; s.kills++; const g = loot(s, KIND[f.k].gold * (by === 'foe' ? 1.5 : 1)); s.power = Math.min(needOf(s), s.power + 1); emit(s, 'kill', { x: f.x, y: f.y, who: f.k, id: f.id, g, by })
-  if (has(s, 'vamp') && ++s.drink >= 5 - has(s, 'vamp') - has(s, 'blood')) { s.drink = 0; heal(s, 1 + has(s, 'blood')) } if (EL(s) === 'light' && ++s.glow >= 6) { s.glow = 0; heal(s, 1) } if (by === 'env') s.lured = (s.lured || 0) + 1; if (by === 'foe') s.lured = (s.lured || 0) + 1; if (f.k === 'bomb' && by !== 'self') burst(s, f)
+  if (has(s, 'vamp') && ++s.drink >= 5 - has(s, 'vamp') - has(s, 'blood')) { s.drink = 0; heal(s, 1 + has(s, 'blood')) } if (EL(s, 'light') && ++s.glow >= 6) { s.glow = 0; heal(s, 1) } if (by === 'env') s.lured = (s.lured || 0) + 1; if (by === 'foe') s.lured = (s.lured || 0) + 1; if (f.k === 'bomb' && by !== 'self') burst(s, f)
   if (has(s, 'thunder') && by !== 'bolt') { const l = s.foes.filter((q) => q.hp > 0); if (l.length) { const q = pick(s, l); emit(s, 'bolt', { x: q.x, y: q.y }); hurt(s, q, has(s, 'thunder'), 'bolt') } }
   if (!s.open && s.foes.every((q) => q.hp <= 0)) { s.open = true; emit(s, 'open', { x: s.stairs.x, y: s.stairs.y }) }
 }
@@ -57,13 +57,13 @@ export function hitOf(s) { const v = (1 + has(s, 'blade') + 2 * has(s, 'cblade')
 function strike(s, f, dx, dy) {
   emit(s, 'slash', { x: s.x, y: s.y, dx, dy }); const l = has(s, 'spin') ? s.foes.filter((q) => q.hp > 0 && Math.max(Math.abs(q.x - s.x), Math.abs(q.y - s.y)) <= 1) : [f]
   if (W1(s) === 'spear') { const b = foeAt(s, f.x + dx, f.y + dy); if (b && !l.includes(b)) l.push(b) }
-  for (const q of l) { const atk = hitOf(s) + has(s, 'whirl'); if (W1(s) === 'twin') { const a = Math.max(1, Math.ceil(atk / 2)); hurt(s, q, a); if (q.hp > 0) hurt(s, q, Math.max(1, atk - a + (rnd(s) < 0.5 ? 1 : 0))) } else hurt(s, q, atk); if (EL(s) === 'bolt' && rnd(s) < 0.3) { const o = s.foes.filter((z) => z.hp > 0 && z !== q); if (o.length) { const z = pick(s, o); emit(s, 'bolt', { x: z.x, y: z.y }); hurt(s, z, 1, 'bolt') } } if ((has(s, 'push') || has(s, 'whirl') || W1(s) === 'hammer') && q.hp > 0 && q.k !== 'boss') { const a = q.x + Math.sign(q.x - s.x), b = q.y + Math.sign(q.y - s.y), o = foeAt(s, a, b), at = s.env?.a.some(([x, y]) => x === a && y === b); void at; if (solid(s, a, b) || o) { hurt(s, q, 1); if (o) hurt(s, o, 1) } else { q.x = a; q.y = b; q.aim = null; q.rest = 1 } } }
+  for (const q of l) { const atk = hitOf(s) + has(s, 'whirl'); if (W1(s) === 'twin') { const a = Math.max(1, Math.ceil(atk / 2)); hurt(s, q, a); if (q.hp > 0) hurt(s, q, Math.max(1, atk - a + (rnd(s) < 0.5 ? 1 : 0))) } else hurt(s, q, atk); if (EL(s, 'bolt') && rnd(s) < 0.3) { const o = s.foes.filter((z) => z.hp > 0 && z !== q); if (o.length) { const z = pick(s, o); emit(s, 'bolt', { x: z.x, y: z.y }); hurt(s, z, 1, 'bolt') } } if ((has(s, 'push') || has(s, 'whirl') || W1(s) === 'hammer') && q.hp > 0 && q.k !== 'boss') { const a = q.x + Math.sign(q.x - s.x), b = q.y + Math.sign(q.y - s.y), o = foeAt(s, a, b), at = s.env?.a.some(([x, y]) => x === a && y === b); void at; if (solid(s, a, b) || o) { hurt(s, q, 1); if (o) hurt(s, o, 1) } else { q.x = a; q.y = b; q.aim = null; q.rest = 1 } } }
 }
 export function act(s, d) {
   if (s.phase !== 'hero' || s.over) return false
   if (d !== 'wait') {
     const [dx, dy] = DIR[d]; if (s.arm) { let x = s.x, y = s.y, n = 0; const hit = []; while (!solid(s, x + dx, y + dy)) { x += dx; y += dy; const f = foeAt(s, x, y); if (f) hit.push(f); n++ } if (!n) return false; while (foeAt(s, x, y) && !(x === s.x && y === s.y) && foeAt(s, x, y).k === 'boss') { x -= dx; y -= dy } s.arm = false; s.power = 0; emit(s, 'dash', { x: s.x, y: s.y, tx: x, ty: y }); for (const f of hit) hurt(s, f, Math.round((3 + has(s, 'blade') * 2 + (W1(s) === 'staff' ? 2 : 0)) * s.P)); if (has(s, 'storm')) for (const f of s.foes.filter((q) => q.hp > 0 && !hit.includes(q))) { emit(s, 'bolt', { x: f.x, y: f.y }); hurt(s, f, 2, 'bolt') } let k = 0; while (foeAt(s, x, y) && k++ < 9) { x -= dx; y -= dy } s.x = x; s.y = y }
-    else { const x = s.x + dx, y = s.y + dy, f = foeAt(s, x, y); if (f) strike(s, f, dx, dy); else if (solid(s, x, y)) { emit(s, 'bump', { dx, dy }); return false } else if (W1(s) === 'spear' && foeAt(s, x + dx, y + dy)) strike(s, foeAt(s, x + dx, y + dy), dx, dy); else { s.x = x; s.y = y; emit(s, 'step', { x, y }); if (EL(s) === 'wind' && ++s.gust >= 4) { s.gust = 0; s.power = Math.min(needOf(s), s.power + 1) } const q = foeAt(s, x + dx, y + dy); if (has(s, 'lunge') && q) { emit(s, 'slash', { x, y, dx, dy }); hurt(s, q, has(s, 'lunge')) } } }
+    else { const x = s.x + dx, y = s.y + dy, f = foeAt(s, x, y); if (f) strike(s, f, dx, dy); else if (solid(s, x, y)) { emit(s, 'bump', { dx, dy }); return false } else if (W1(s) === 'spear' && foeAt(s, x + dx, y + dy)) strike(s, foeAt(s, x + dx, y + dy), dx, dy); else { s.x = x; s.y = y; emit(s, 'step', { x, y }); if (EL(s, 'wind') && ++s.gust >= 4) { s.gust = 0; s.power = Math.min(needOf(s), s.power + 1) } const q = foeAt(s, x + dx, y + dy); if (has(s, 'lunge') && q) { emit(s, 'slash', { x, y, dx, dy }); hurt(s, q, has(s, 'lunge')) } } }
   } else emit(s, 'wait', { x: s.x, y: s.y })
   s.turns++; if (has(s, 'keep') && s.turns % 8 === 0) s.guard = Math.max(1, s.guard); const it = s.items.find((q) => q.x === s.x && q.y === s.y); if (it) { if (it.k === 'spike') { harm(s, 1, null, 'spike') } else { s.items = s.items.filter((q) => q !== it); if (it.k === 'heart') heal(s, 1); else { const g = loot(s, 30 + int(s, 20)); emit(s, 'chest', { x: s.x, y: s.y, g }) } } }
   if (s.over) return true

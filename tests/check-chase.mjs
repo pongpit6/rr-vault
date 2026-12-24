@@ -14,8 +14,8 @@ try {
   rec.wk = C.chaseScore(rec, 'B', 90); ok(rec.wk.mark === 100 && !C.beaten(rec.wk), 'next week must beat last week')
   rec.wk = C.chaseScore(rec, 'B', 101); ok(C.beaten(rec.wk), 'one point more is enough')
   ok(C.weekRow(rec, 'D').mark === 101, 'a skipped week keeps the last mark')
-  const src = readFileSync('src/lib/rpg.js', 'utf8'), i = src.indexOf('const arcadeRecord'), body = src.slice(i, src.indexOf('const tourneyV3Claim', i))
-  ok(!/fiat|gold|pay\(|tickets|bag/i.test(body), 'a record never pays anything')
+  const src = readFileSync('src/lib/rpg.js', 'utf8'), i = src.indexOf('const arcadeRecord'), body = src.slice(i, src.indexOf('/* ---- คลังช่าง', i))
+  ok(!/fiat|gold|pay\(|tickets|bag/i.test(body), 'a record never pays money or tickets (one shard a day at most, bench.js)')
   ok(!/fiat|gold(?!en)|happy/i.test(readFileSync('src/lib/chase.js', 'utf8')), 'no money in the chase')
   const f = { bossKills: { [S.SOUVENIRS[0].map]: 1, [S.SOUVENIRS[1].map]: 3, [S.SOUVENIRS[2].map]: 1, [S.SOUVENIRS[3].map]: 1 } }
   for (const x of S.SOUVENIRS) ok(existsSync(`public/sprites/mon_${x.id}.png`), `${x.id} has art`)

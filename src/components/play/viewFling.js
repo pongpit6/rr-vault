@@ -71,6 +71,7 @@ export default {
     else if (e.k === 'item') { sfx('pickup'); fx.spark(x, y, { n: 12, colors: ['#fff', e.i === 'heart' ? '#fb7185' : '#fde047'] }); fx.text(x, y - 20, e.i === 'heart' ? `+${Math.round(s.maxHp * 0.18)}` : 'ดาบ! แรง x1.6', { c: e.i === 'heart' ? '#86efac' : '#fde047', size: 17, life: 1 }) }
     else if (e.k === 'heal') { sfx('heal'); V.hpGlow = 1 } else if (e.k === 'cold') { sfx('el_ice'); fx.text(x, y - 26, '❄ ช้าลง', { c: '#a5f3fc', size: 15 }) }
     else if (e.k === 'strike') { V.lunge = { t: 0 }; sfx('hurt'); fx.light('#ef4444', 0.4); fx.pow(16, 0.06); fx.text(V.w / 2, V.by - 26, `-${e.n}`, { c: '#fca5a5', size: 38, life: 1 }); fx.beam(x, y, V.w / 2, V.by + 20, { c: '#fca5a5', w: 14, life: 0.25 }) }
+    else if (e.k === 'angry') { sfx('fail'); V.banner = { t: 0, a: 'ศัตรูเดือดแล้ว ตีทุกตาและแรงขึ้น', c: '#fca5a5' } }
     else if (e.k === 'clear') { sfx('win'); V.banner = { t: 0, a: 'ผ่าน!', c: '#86efac' } } else if (e.k === 'pick') sfx('open'); else if (e.k === 'boon') sfx('levelup')
     else if (e.k === 'over') { sfx('fail'); V.slow = 0.8; V.banner = { t: 0, a: 'หมดแรง…', c: '#fca5a5' } }
   },

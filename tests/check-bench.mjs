@@ -37,4 +37,10 @@ ok(B.joyMul(0) === 1.25 && B.joyMul(7) === 1.3 && B.joyMul(100) === 1.4 && B.joy
 { let c = 0, r = 0, r2 = 0; for (let i = 0; i < 3000; i++) { const a = pondCast({}, `d${i}`, 0, 'z0'), b = pondCast({}, `d${i}`, 0, 'z0', true); if (a.rarity === 'common') c++; if (['rare', 'epic'].includes(a.rarity)) r++; if (['rare', 'epic'].includes(b.rarity)) r2++ } ok(Math.abs(c / 3000 - 0.45) < 0.03, 'odds without bait unchanged'); ok(r2 > r * 1.3, `with bait rare fish ${r} → ${r2}`) }
 // two devices: spent here, earned there
 { const base = { bench: { it: { ore: 5 } } }, m = mergeGame3({ farm: base }, { data: { farm: { bench: { it: { ore: 2 } } } }, rev: 1 }, { data: { farm: { bench: { it: { ore: 7 } } } }, rev: 2 }); ok(m.data.farm.bench.it.ore === 4, 'merge adds opposite changes') }
+// spare things: swapped, heaped, brewed; a second rune; and never for free
+{ const f = { bench: { it: { oil: 14, scale: 8, mark: 6, rune: 2 }, wp: { a: { k: 'sword', el: 'fire', q: 2, lv: 5, pol: 0 } }, on: 'a' } }, s = B.swap(f, 'oil', 'core'), h = B.heap(f, 'oil', 'meadow'), w = B.brew(f, 'power'), r = B.secondRune(f, 'a', 'ice')
+  ok(s.f.bench.it.core === 1 && s.f.bench.it.oil === 11, 'three for one'); ok(!B.swap(f, 'oil', 'oil') && !B.swap(f, 'dust', 'ore'), 'not for itself, not from nothing')
+  ok(h.f.bench.it.oil === 4 && h.f.bench.part.meadow === 2 && h.f.eq.shards === 1, 'ten for parts and a shard'); ok(w.f.bench.pot.power === 1 && w.f.bench.it.scale === 4, 'a potion from scales')
+  ok(r.f.bench.wp.a.el2 === 'ice' && r.f.bench.it.mark === 0, 'second rune slot'); ok(!B.secondRune(f, 'a', 'fire') && !B.secondRune(s.f, 'zz', 'ice'), 'not the same rune twice'); const raw = B.benchRaw(r.f, 'x'); ok(raw.power === 3 && raw.win === 0.5, `the second rune is half as strong in the hunt (${raw.power}/${raw.win})`)
+  ok(B.kitOf(r.f, 'brawl').wpn.el2 === 'ice', 'and whole in the games') }
 await S.close(); console.log(`${n - bad}/${n} ok`); process.exit(bad ? 1 : 0)

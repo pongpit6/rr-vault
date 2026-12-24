@@ -1,0 +1,21 @@
+// The 80 stages (10 games × 8 lands): every one has a law and a mission in words, can be started with anything he may carry, stays free of NaN, gives the same run
+// twice, can be won, and never offers a gift that does nothing.
+import { createServer } from 'vite'
+import { run, botOf } from './play/bots.mjs'
+const S = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
+const T = await S.ssrLoadModule('/src/lib/play/stages.js'), { PLAY: P } = await S.ssrLoadModule('/src/lib/play/index.js'), B = await S.ssrLoadModule('/src/lib/bench.js'), K = await S.ssrLoadModule('/src/lib/arcade/kit.js')
+let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m) } }
+const LIT = (s) => JSON.stringify(s, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? 'NAN!' : v))
+ok(B.GAMES.length === 10 && T.LANDS.length === 8, 'ten games, eight lands')
+// everything he may carry
+const rich = { act: {}, bench: { it: { glass: 9 }, up: Object.fromEntries(Object.entries(B.UPS).map(([k, u]) => [k, u.cost.length])), own: Object.fromEntries([...Object.entries(B.TOOLS).flatMap(([g, l]) => l.map((t) => [`${g}:${t.id}`, 1])), ...Object.keys(B.MOVES).map((m) => [`move:${m}`, 1])]), wp: {}, use: {} } }
+const PLAYS = Object.keys(P)
+for (const id of B.GAMES) for (const m of T.LANDS) {
+  const st = T.stageOf(id, m); ok(st?.law?.th?.length > 3 || st?.tx?.length > 3 || typeof st?.law === 'string', `${id} ${m}: the law in words`); ok(st.mission.th.length > 5 && typeof st.mission.done === 'function', `${id} ${m}: a mission in words`)
+  if (PLAYS.includes(id)) { let won = 0; const N = 5; for (let i = 0; i < N; i++) { const kit = B.kitOf({ ...rich, bench: { ...rich.bench, use: { [id]: B.TOOLS[id]?.[i % B.TOOLS[id].length]?.id, move: Object.keys(B.MOVES)[i % 6] }, on: 'w', wp: { w: { k: Object.keys(B.WEAPONS)[i % 5], el: Object.keys(B.ELEMENTS)[i % 5], el2: Object.keys(B.ELEMENTS)[(i + 1) % 5], q: 4, lv: 5, pol: 3, name: '' } } } }, id, { potion: Object.keys(B.POTIONS)[i % 6], pet: i % 2 === 0 }), s = run(id, P, `${m}${i}`, { ...st.opt, kit }, 0.92); won += !!s.won; ok(!LIT(s).includes('NAN!'), `${id} ${m} ${i}: numbers`); ok(s.over || id === 'delve', `${id} ${m} ${i}: ends`); st.mission.done(s) } ok(won > 0, `${id} ${m}: a good player with full gear can win (${won}/${N})`)
+    const a = run(id, P, `same${m}`, { ...st.opt, kit: {} }, 0.5), b = run(id, P, `same${m}`, { ...st.opt, kit: {} }, 0.5); ok(LIT(a) === LIT(b), `${id} ${m}: same twice`) }
+  else { const G = await S.ssrLoadModule(`/src/lib/arcade/${id}.js`), kit = B.kitOf(rich, id, { potion: 'power', pet: true }), s = G.init(`${m}`, { ...st.opt, kit }), rnd = K.rng(m); let c = 0; while (!s.over && c++ < 60 * 500) { G.step(s, { ...K.NOINPUT, ...G.bot(s, 0.9, rnd) }, K.DT); s.ev.length = 0 } ok(s.over, `${id} ${m}: ends`); ok(!LIT(s).includes('NAN!'), `${id} ${m}: numbers`); const r = G.result(s); ok(r.q >= 0 && r.q <= 1, `${id} ${m}: a grade`); st.mission.done(s) }
+}
+// gifts: each choice is new, each changes something, a melted gift appears once its two parts are full; a fork shows what lies ahead
+for (const id of PLAYS) { const G = P[id], bot = botOf(id, P, K.rng('g')); let picks = 0, forks = 0, dead = 0, mixes = 0; for (let i = 0; i < 6; i++) { const s = G.init(`g${i}`, {}); let c = 0; while (!s.over && c++ < 60 * 60 * 8) { s.ev.length = 0; if (s.phase === 'pick') { picks++; if (!s.offer.length || new Set(s.offer).size !== s.offer.length) dead++; const j = Math.max(0, s.offer.findIndex((k) => G.BOONS[k]?.mix)), k = s.offer[j], was = s.boons[k] || 0; if (G.BOONS[k]?.mix) mixes++; G.choose(s, j); if (!((s.boons[k] || 0) > was)) dead++ } else if (s.phase === 'fork') { forks++; if (!(s.ways?.length >= 2)) dead++; G.chooseWay(s, i % s.ways.length) } else { bot(s, 0.95); G.step(s) } } } ok(picks > 0 && !dead, `${id}: every gift is real (${picks} picks, ${dead} dead)`); if (['ride', 'delve'].includes(id)) ok(forks > 0, `${id}: the road forks`); ok(Object.values(G.BOONS).filter((x) => x.mix).length >= 2, `${id}: melted gifts exist (${Object.values(G.BOONS).filter((x) => x.mix).length}, met ${mixes})`) }
+await S.close(); console.log(`check-stages: ${n - bad}/${n}`); process.exit(bad ? 1 : 0)

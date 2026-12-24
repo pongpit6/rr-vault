@@ -69,6 +69,7 @@ with sync_playwright() as p:
                 app.goto(pg, t, s, 1400); scan(pg, f'{t}.{s}', '.game-read', theme, res)
         # a light app card (the debt card on quests › story) shown inside the game
         app.goto(pg, 'quests', 'story', 1400)
+        pg.wait_for_selector('.game-read [data-testid=game-where]', state='attached', timeout=20000)
         pg.evaluate("""() => { const s = document.createElement('section'); s.className = 'card p-3.5'; s.dataset.testid = 'probe-card'
           s.innerHTML = '<b class="text-sm">หนี้ที่ต้องจ่ายเดือนนี้</b><div class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs"><div class="text-emerald-700 font-semibold">จ่ายบิลรอบนี้ครบแล้ว</div><div class="text-[11px] text-slate-500">รูดเพิ่มหลังตัดรอบ</div></div><div class="bg-white/80 text-slate-600 px-2">ป้ายโปร่ง</div>'
           document.querySelector('.game-read [data-testid=game-where]').after(s) }""")

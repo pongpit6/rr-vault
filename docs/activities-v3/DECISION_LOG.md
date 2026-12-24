@@ -422,3 +422,16 @@ Owner: most of the activity games were too thin to play; he likes fishing, Cryst
 - Found while testing in the app: a tower run lost its gift when a slow enemy was still on the road; a job at the forge ended with the first crack, so luck decided it. Both fixed (a crack now costs edge and one blade, the hammering goes on).
 - The old engines in `src/lib/arcade` (siege, boss, duel, dungeon, forge, garden, shop, caravan, ring) stay in the repo, unused, until the owner has approved the new ones.
 - Tests: `check-play.mjs`, `play-ui.py W H tag`, `play-touch-ui.py`, player in `play_bot.py`.
+
+## 98. Depth for every game: stages, things, the workshop (24 Dec 2026)
+- Owner: before the next deploy, every game except Crystal Duel gets more depth; what he does must always give something back; gear must be farmable, not only a drop. Plan approved on 24 Dec 19:55 (`claude/games-depth-plan.md` in the project).
+- `src/lib/bench.js` holds all rules: harvests (3 a day + 1 per real habit, max 8, by grade), things of the ten games, potions, weapons, tools, upgrades, stars, gear from parts, claims, swaps. Pure functions `(farm, …) → { f, … } | null`; `rpg.benchDo` is the only door to the save.
+- Effects on the hunt go through `econFx` and `V2_CAP`; the workshop page shows the sum and says when a ceiling is reached. Things can never be sold or turned into FIAT, GOLD or tickets.
+- 80 stages (`src/lib/play/stages.js`): one law, one goal, one mission each; three stars. The old score stars of the sky and pinball count as the first two.
+- Melted gifts (`outfit.js`): two gifts at their full level offer a third; the gift card names the partner. The sled and the dungeon have forks.
+- An endless fling run could never end when frost held every enemy: after ten shots on one floor no frost holds them and they hit harder each turn (not in the ring).
+- Spare things: 3 for 1 of another kind, or 10 for 2 parts and 1 shard, so a player who likes one game only is not stuck and nothing piles up without a use.
+- Second rune slot of a weapon: 6 boss marks + 1 rune, half strength in the hunt.
+- Existing pictures of the atlas stand in for new icons (PixelLab: 6.5 left, about 20–30 would be needed).
+- Tests: `check-bench.mjs`, `check-stages.mjs`, `bench-ui.py W H tag`, balance tables `tests/play/stage-table*.mjs`, economy `tests/play/bench-sim.mjs`.
+

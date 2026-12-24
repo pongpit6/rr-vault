@@ -16,9 +16,9 @@ export const GAMES = ['pot', 'blade', 'delve', 'brawl', 'fort', 'fling', 'ride',
 /* ---------- things ---------- */
 export const ITEMS = {
   core: { th: 'แก่นมอน', e: 'em_glow', from: 'fling', use: 'ปลุกพลังมอนที่เลี้ยง' }, ore: { th: 'แร่เงา', e: 'mat_iron', from: 'delve', use: 'ตีอาวุธ' }, rune: { th: 'รูนธาตุ', e: 'ev_blade', from: 'delve', use: 'ใส่ธาตุให้อาวุธ' },
-  steel: { th: 'เหล็กกล้า', e: 'it_hammer', from: 'blade', use: 'ตีอาวุธและทำเลื่อน' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
+  steel: { th: 'เหล็กกล้า', e: 'it_hammer', from: 'blade', use: 'ตีอาวุธ เสริมเลื่อนและโต๊ะพินบอล' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
   seed: { th: 'เมล็ดหายาก', e: 'pl_seed', from: 'ride', use: 'ปลูกสมุนไพรโดยไม่จ่ายค่าเมล็ด' }, bait: { th: 'เหยื่อวิเศษ', e: 'it_rod', from: 'ride', use: 'เหวี่ยงครั้งนั้นมีโอกาสได้ปลาหายากขึ้น' }, oil: { th: 'น้ำมันปลา', e: 'rl_flask', from: 'angler', use: 'อาหารชั้นดีของมอน' },
-  scale: { th: 'เกล็ดมุก', e: 'ch_pierce', from: 'angler', use: 'ขัดอาวุธ' }, dust: { th: 'ฝุ่นดาว', e: 'mat_star', from: 'sky', use: 'อัปอาคมอาวุธ' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น' },
+  scale: { th: 'เกล็ดมุก', e: 'ch_pierce', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'mat_star', from: 'sky', use: 'อัปอาคมอาวุธ แต่งเลื่อน เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูกพินบอล' },
 }
 /** a thing of the game is drawn from this list, once for every one he gets (the pot brews what he chose) */
 export const GIVES = { pot: ['potion'], blade: ['steel'], delve: ['ore', 'ore', 'rune'], brawl: ['mark'], fort: ['plan'], fling: ['core'], ride: ['seed', 'bait'], angler: ['oil', 'scale'], sky: ['dust'], pinball: ['glass'] }
@@ -47,6 +47,10 @@ export const QUAL = { C: 1, D: 1, B: 2, A: 3, S: 4 }, QUAL_TH = ['', 'พอใ�
 /** how much stronger it makes a run */
 export const wpnPow = (w) => (w ? 0.04 * w.q + 0.03 * (w.pol || 0) : 0)
 export const enchVal = (w) => (w ? Math.round((ELEMENTS[w.el].v * w.lv) / 5 * 10) / 10 : 0)
+/** the second rune slot (paid with boss marks): the whole element in the games, half of it in the hunt */
+export const SLOT_COST = { mark: 6, rune: 1 }, ench2Val = (w) => (w?.el2 ? Math.round((ELEMENTS[w.el2].v * w.lv) / 10 * 10) / 10 : 0)
+/** any potion he likes, brewed from fish scales */
+export const BREW_COST = { scale: 4, oil: 1 }
 
 /* ---------- finishing moves of the brawl ---------- */
 export const MOVES = {
@@ -61,7 +65,7 @@ export const TOOLS = {
   blade: [tool('plain', 'ค้อนช่าง', 'ค้อนธรรมดา'), tool('light', 'ค้อนเบา', 'ช่องทองกว้าง ตีแม่นขึ้น', { zone: 1 }, {}, { oil: 4 }), tool('heavy', 'ค้อนหนัก', 'คมเริ่มต้นสูง เหล็กร้าวยาก', { edge: 1, cool: 1 }, {}, { ore: 6 })],
   fort: [tool('mayor', 'เจ้าเมือง', 'ไม่มีถนัดพิเศษ'), tool('mage', 'จอมเวทดาวตก', 'ดาวตกชาร์จไวและแรง', { star: 1 }, {}, { rune: 2 }), tool('smith', 'นายช่าง', 'รวมป้อมแล้วมีโอกาสข้ามขั้น เหรียญดี', { twin: 1, coin: 1 }, {}, { steel: 5 })],
   fling: [tool('flag', 'ธงทีม', 'ไม่มีถนัดพิเศษ'), tool('wall', 'ธงกำแพง', 'ชิ่งกำแพงแล้วแรงขึ้น', { wall: 1 }, {}, { mark: 3 }), tool('pals', 'ธงเพื่อนซี้', 'ท่าของเพื่อนแรงขึ้น', { friend: 1 }, {}, { core: 5 })],
-  ride: [tool('wood', 'เลื่อนไม้', 'เลื่อนคู่ใจ'), tool('light', 'เลื่อนเบา', 'หมุนไว กระโดดสูง แต่ลังน้อยลง 1', { spin: 1, spring: 1 }, { life: -1 }, { steel: 4 }), tool('cargo', 'เลื่อนบรรทุก', 'ลังเพิ่ม 2 ใบ แต่ลื่นน้อยลง', {}, { life: 2, pow: -0.08 }, { plan: 4 })],
+  ride: [tool('wood', 'เลื่อนไม้', 'เลื่อนคู่ใจ'), tool('light', 'เลื่อนเบา', 'หมุนไว กระโดดสูง แต่ลังน้อยลง 1', { spin: 1, spring: 1 }, { life: -1 }, { steel: 4 }), tool('star', 'เลื่อนดาวตก', 'แต่งด้วยฝุ่นดาว ตีลังกาแล้วพุ่งแรงขึ้น ดูดเหรียญ', { flame: 1, magnet: 1 }, {}, { dust: 6 }), tool('cargo', 'เลื่อนบรรทุก', 'ลังเพิ่ม 2 ใบ แต่ลื่นน้อยลง', {}, { life: 2, pow: -0.08 }, { plan: 4 })],
   sky: [tool('drake', 'มังกรน้อย', 'บินคล่อง ยิงตรง'), tool('wide', 'ปีกพัด', 'ยิงกระจายตั้งแต่เริ่ม', { fan: 1 }, {}, { glass: 4 }), tool('lance', 'หัวหอก', 'กระสุนทะลุและแรง แต่หัวใจน้อยลง 1', { pierce: 1, power: 1 }, { life: -1 }, { dust: 6 })],
   pinball: [tool('steel', 'ลูกเหล็ก', 'ลูกมาตรฐาน'), tool('fire', 'ลูกไฟ', 'ชนปุ่มมอนแรงเป็นสองเท่า', { fire: 1 }, {}, { glass: 5 }), tool('gem', 'ลูกผลึก', 'คะแนนทุกอย่าง +30%', { gem: 1 }, {}, { dust: 5 }), tool('moon', 'ลูกจันทร์', 'ตกช้าลง คุมง่าย', { moon: 1 }, {}, { scale: 5 })],
   angler: [tool('bamboo', 'คันไผ่', 'คันคู่บ้าน'), tool('strong', 'คันเหล็กกล้า', 'สายทนขึ้น ปลาดิ้นแรงก็ไม่ขาดง่าย', { strong: 1 }, {}, { steel: 4 }), tool('swift', 'รอกลม', 'กรอสายไวขึ้น', { swift: 1 }, {}, { plan: 4 })],
@@ -86,7 +90,7 @@ export const giveAll = (f, gain) => put(f, add(benchOf(f), gain), shardsUp(f, ga
 /** gains of a run or a claim as short rows for the screen: [icon, text] */
 export function gainRows(g) {
   const o = []; for (const [k, n] of Object.entries(g.it || {})) if (n) o.push([ITEMS[k].e, `${ITEMS[k].th} ${n}`]); for (const [k, n] of Object.entries(g.pot || {})) if (n) o.push([POTIONS[k].e, `${POTIONS[k].th} ${n}`])
-  for (const [k, n] of Object.entries(g.part || {})) if (n) o.push(['gr_armor1', `ชิ้นส่วนชุด${MAP_BY_ID[k]?.name || ''} ${n}`]); if (g.shards) o.push(['gr_chest', `เศษอุปกรณ์ ${g.shards}`]); return o
+  for (const [k, n] of Object.entries(g.part || {})) if (n) o.push(['gr_armor1', `ชิ้นส่วนชุด${MAP_BY_ID[k]?.name || ''} ${n}`]); if (g.shards) o.push(['💠', `เศษอุปกรณ์ ${g.shards}`]); return o
 }
 
 /* ---------- harvests ---------- */
@@ -126,7 +130,7 @@ export const STAR_FX = {
 export const drinkOn = (f, day) => { const d = benchOf(f).drink; return d && POTIONS[d.k] && d.to >= day ? d : null }
 export function benchRaw(f, day) {
   const raw = {}, up = (k, v) => { if (v) raw[k] = Math.round(((raw[k] || 0) + v) * 100) / 100 }; if (!f?.bench && !f?.souv) return raw
-  const b = benchOf(f), d = drinkOn(f, day), w = b.wp[b.on]; if (d) up(POTIONS[d.k].key, POTIONS[d.k].v); if (w) up(ELEMENTS[w.el].key, enchVal(w))
+  const b = benchOf(f), d = drinkOn(f, day), w = b.wp[b.on]; if (d) up(POTIONS[d.k].key, POTIONS[d.k].v); if (w) { up(ELEMENTS[w.el].key, enchVal(w)); if (w.el2) up(ELEMENTS[w.el2].key, ench2Val(w)) }
   for (const g of GAMES) { const t = starTier(starsIn(f, g)); if (t) up(STAR_FX[g].key, STAR_FX[g].v[t - 1]) }
   for (const s of souvOn(f)) up('boss', souvGold(f, s) ? 1 : 0.5)
   return raw
@@ -143,7 +147,7 @@ export function kitOf(f, g, { potion = null, pet = false } = {}) {
   const b = benchOf(f), k = { pow: 0, life: 0, first: 0, offer: 0, calm: 0, guard: 0, more: 0, boons: {}, roll: b.it.glass || 0 }, mix = (o) => { for (const [a, v] of Object.entries(o || {})) k[a] = Math.round((k[a] + v) * 1000) / 1000 }
   mix({ pow: Math.min(0.25, trackRanks(f, g) * 0.01) }); for (const [id, u] of Object.entries(UPS)) if (u.game === g && b.up[id]) mix(u.kit(b.up[id]))
   const t = toolOf(f, g); if (t) { mix(t.kit); k.boons = { ...t.boons }; k.tool = t.id } if (potion && POTIONS[potion]) mix(POTIONS[potion].kit); if (pet) k.first++
-  if (g === 'delve' || g === 'brawl') { const w = b.wp[b.on]; if (w) { k.wpn = { k: w.k, el: w.el, name: w.name || WEAPONS[w.k].th, q: w.q }; mix({ pow: wpnPow(w) }) } if (g === 'brawl') k.move = moveOf(f) }
+  if (g === 'delve' || g === 'brawl') { const w = b.wp[b.on]; if (w) { k.wpn = { k: w.k, el: w.el, el2: w.el2 || null, name: w.name || WEAPONS[w.k].th, q: w.q }; mix({ pow: wpnPow(w) }) } if (g === 'brawl') k.move = moveOf(f) }
   return k
 }
 
@@ -160,7 +164,13 @@ export function wearWeapon(f, u) { const b = benchOf(f); return b.wp[u] ? { f: p
 export function meltWeapon(f, u) { const b = benchOf(f), w = b.wp[u]; if (!w || b.on === u) return null; const wp = { ...b.wp }; delete wp[u]; const gain = { it: { ore: 2, steel: 1 + (w.q > 2 ? 1 : 0), dust: Math.floor(ENCH.slice(2, w.lv + 1).reduce((a, x) => a + x, 0) / 2) } }; return { f: put(f, add({ ...b, wp }, gain)), gain } }
 export function enchant(f, u) { const b = benchOf(f), w = b.wp[u]; if (!w || w.lv >= 5) return null; const c = { dust: ENCH[w.lv + 1] }; return has(b, c) ? { f: put(f, { ...spend(b, c), wp: { ...b.wp, [u]: { ...w, lv: w.lv + 1 } } }), lv: w.lv + 1 } : null }
 export function polish(f, u) { const b = benchOf(f), w = b.wp[u], n = w?.pol || 0; if (!w || n >= POLISH.length) return null; const c = { scale: POLISH[n] }; return has(b, c) ? { f: put(f, { ...spend(b, c), wp: { ...b.wp, [u]: { ...w, pol: n + 1 } } }) } : null }
-export function rerune(f, u, el) { const b = benchOf(f), w = b.wp[u]; if (!w || !ELEMENTS[el] || w.el === el || !has(b, { rune: 1 })) return null; return { f: put(f, { ...spend(b, { rune: 1 }), wp: { ...b.wp, [u]: { ...w, el } } }) } }
+export function rerune(f, u, el) { const b = benchOf(f), w = b.wp[u]; if (!w || !ELEMENTS[el] || w.el === el || w.el2 === el || !has(b, { rune: 1 })) return null; return { f: put(f, { ...spend(b, { rune: 1 }), wp: { ...b.wp, [u]: { ...w, el } } }) } }
+export function secondRune(f, u, el) { const b = benchOf(f), w = b.wp[u], c = w?.el2 ? { rune: 1 } : SLOT_COST; if (!w || !ELEMENTS[el] || w.el === el || w.el2 === el || !has(b, c)) return null; return { f: put(f, { ...spend(b, c), wp: { ...b.wp, [u]: { ...w, el2: el } } }) } }
+export function brew(f, k) { const b = benchOf(f); if (!POTIONS[k] || !has(b, BREW_COST)) return null; const n = spend(b, BREW_COST); return { f: put(f, { ...n, pot: { ...n.pot, [k]: (n.pot[k] || 0) + 1 } }) } }
+/** spare things never lie about: SWAP of one kind for one of another, or a heap of one kind for gear parts and a shard */
+export const SWAP = 3, HEAP = { n: 10, parts: 2, shards: 1 }
+export function swap(f, from, to) { const b = benchOf(f); if (from === to || !ITEMS[from] || !ITEMS[to] || !has(b, { [from]: SWAP })) return null; const gain = { it: { [to]: 1 } }; return { f: put(f, add(spend(b, { [from]: SWAP }), gain)), gain } }
+export function heap(f, from, map) { const b = benchOf(f); if (!ITEMS[from] || !LANDS.includes(map) || !has(b, { [from]: HEAP.n })) return null; const gain = { part: { [map]: HEAP.parts }, shards: HEAP.shards }; return { f: giveAll(put(f, spend(b, { [from]: HEAP.n })), gain), gain } }
 export function renameWeapon(f, u, name) { const b = benchOf(f), w = b.wp[u]; return w ? { f: put(f, { ...b, wp: { ...b.wp, [u]: { ...w, name: String(name).trim().slice(0, 18) } } }) } : null }
 /** one potion works until midnight; brewed with a crossed flower it works tomorrow too */
 export function drink(f, k, day, next, flower = null) {

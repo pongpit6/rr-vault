@@ -129,7 +129,7 @@ export function step(s, inp, dt0) {
   s.drained++; s.left--; s.used = false; s.mult = 1; s.kick = [1, 1]; emit(s, 'drain', { left: s.left }); if (s.left <= 0) { s.over = true; emit(s, 'end') } else s.balls = [newBall()]
 }
 export const boost = (s) => { s.saver = Math.max(s.saver, 15); s.kick = [1, 1]; s.mult = Math.min(6, s.mult + 1); emit(s, 'mult', { n: s.mult }) }
-export function result(s) { const q = s.goal ? (s.won ? 0.62 + 0.2 * clamp((s.left - 1) / 2, 0, 1) + 0.18 * clamp(s.score / 160000, 0, 1) : 0.5 * clamp(s.score / 60000, 0, 1)) : clamp(Math.log10(Math.max(1, s.score) / 2500) / Math.log10(80), 0, 1); return { q, ...(s.goal ? { won: !!s.won } : {}), score: Math.round(s.score), lines: [`ปราบบอสโต๊ะ ${s.bossN} ครั้ง · ชนมอน ${s.hitsN}`, `ตัวคูณสุดท้าย ×${s.mult} · โดนลูกหล่น ${s.drained}`] } }
+export function result(s) { const q = s.goal ? (s.won ? 0.62 + 0.2 * clamp((s.left - 1) / 2, 0, 1) + 0.18 * clamp(s.score / 160000, 0, 1) : 0.5 * clamp(s.score / 60000, 0, 1)) : clamp(Math.log10(Math.max(1, s.score) / 4000) / Math.log10(90), 0, 1); return { q, ...(s.goal ? { won: !!s.won } : {}), score: Math.round(s.score), lines: [`ปราบบอสโต๊ะ ${s.bossN} ครั้ง · ชนมอน ${s.hitsN}`, `ตัวคูณสุดท้าย ×${s.mult} · โดนลูกหล่น ${s.drained}`] } }
 /** the bot flips when a ball is over a flipper and coming down; a weak one is late or misses the beat */
 export function bot(s, skill, rnd) {
   const hold = {}; if (s.balls.some((b) => b.lane && b.y > 160 && Math.abs(b.vy) < 5)) { if (s.charge < 0.55 + rnd() * 0.2) hold.left = 1; return { hold, press: {} } }

@@ -5,6 +5,7 @@ import { NM_STARS, NM_LEVEL, NM_BOSS_AFTER, NM_PAGES, NM_TITLE, AURAS, auraOf, n
 import { Emo, PxIcon } from './px'
 import { Sheet } from './ui'
 import { sfx } from '../lib/sfx'
+import { NM_PARTS } from '../lib/bench'
 
 const pct = (x) => `${Math.round(x * 100)}%`
 export const Stars = ({ n, of = NM_STARS, size = 14 }) => <span className="inline-flex" aria-label={`${n} จาก ${of} ดาว`}>{Array.from({ length: of }, (_, i) => <span key={i} style={{ opacity: i < n ? 1 : 0.22 }}><PxIcon name="Star" size={size} /></span>)}</span>
@@ -26,7 +27,7 @@ export default function NightmareCard({ rpg, fx }) {
         <div className="nm-stars" role="radiogroup" aria-label="ระดับฝันร้าย">{Array.from({ length: NM_STARS }, (_, i) => i + 1).map((s) => <button key={s} type="button" role="radio" aria-checked={star === s} disabled={s > top} data-done={s <= best ? 1 : 0} onClick={() => setPick({ ...pick, [map.id]: s })} data-testid={`nm-star-${s}`}><PxIcon name="Star" size={24} /><span>{s}</span></button>)}</div>
         <div className="nm-odds" data-testid="nm-odds"><span>ทั่วไป <b>{pct(nmMapRate(map, rpg.power, fx, star))}</b></span><span>หัวหน้า <b>{pct(nmChance(rpg.power, eliteOf(map), fx, star, map.tier))}</b></span><span>บอส <b>{pct(nmChance(rpg.power, bossOf(map), fx, star, map.tier))}</b></span></div>
         <p>ชนะ 1 ตัว นับความคืบหน้าการ์ดเพิ่ม +{nmCardBonus(star)} · ของดรอป เงิน และ EXP เท่าแผนที่ปกติ</p>
-        {now > 0 && f.map === map.id && <p data-testid="nm-boss">บอสฝันร้ายออกหลังชนะอีก {Math.max(0, NM_BOSS_AFTER - (n.k[map.id] || 0))} ตัว · ปราบได้ = ดาวดวงถัดไป</p>}
+        {now > 0 && f.map === map.id && <p data-testid="nm-boss">บอสฝันร้ายออกหลังชนะอีก {Math.max(0, NM_BOSS_AFTER - (n.k[map.id] || 0))} ตัว · ปราบได้ = ดาวดวงถัดไป และชิ้นส่วนชุดของแผนที่นี้ {NM_PARTS} ชิ้น (รับในคลังช่าง)</p>}
         {here ? <button type="button" className="px-btn w-full justify-center" onClick={() => go(0)} data-testid="nm-leave">ตื่นจากฝัน (กลับแผนที่ปกติ)</button>
           : <button type="button" className="nm-go" onClick={() => go(star)} data-testid="nm-enter">เข้าสู่ฝันร้าย {star} ดาว</button>}
       </div>

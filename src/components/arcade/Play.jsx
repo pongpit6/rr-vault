@@ -27,7 +27,10 @@ export function settleRun(rpg, r) { const x = rpg.benchRun?.(r); return x ? { ro
  * prep: { map, potion, pet, brew } = a stage chosen in ลานเกม; without it a free run, or a goal of an activity */
 export default function ArcadePlay({ rpg, game, onDone, prep = null, quiet = false, ...p }) {
   const id = playId(game), rec = rpg.farm?.act?.arcade?.[id || game]
-  const brought = (g) => { let potion = null, pet = false; if (prep?.potion && benchOf(rpg.farm).pot[prep.potion] > 0 && rpg.benchDo('usePotion', [prep.potion], { sound: null })) potion = prep.potion; if (prep?.pet && rpg.petRunUse()) pet = true; return { kit: kitOf(rpg.farm, g, { potion, pet }), potion } }
+  const once = useRef({ at: 0, v: null }) // one potion a start, even if the frame is mounted twice in a row
+  const brought = (g) => {
+    if (Date.now() - once.current.at < 500) return once.current.v
+    let potion = null, pet = false; if (prep?.potion && benchOf(rpg.farm).pot[prep.potion] > 0 && rpg.benchDo('usePotion', [prep.potion], { sound: null })) potion = prep.potion; if (prep?.pet && rpg.petRunUse()) pet = true; const v = { kit: kitOf(rpg.farm, g, { potion, pet }), potion }; once.current = { at: Date.now(), v }; return v }
   const more = useRef(0), [kit0] = useState(() => (id ? null : { ...brought(game) }))
   if (!id) {
     const free = p.practice, map = prep?.map || p.opt?.map || landNow(rpg)

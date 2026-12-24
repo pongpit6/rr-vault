@@ -13,7 +13,7 @@ import { progOf, rankOf } from '../../lib/activities/progress'
 import { weekKey } from '../../lib/town'
 import { todayBkk } from '../../lib/bkkDate'
 import { Actor } from '../GameScene'
-import { EmoText } from '../px'
+import { Emo, EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import { actFx } from '../../lib/juice'
@@ -25,6 +25,7 @@ import { HerbBook } from '../aqua/Book'
 import Greenhouse from '../aqua/Greenhouse'
 import { FlowerPic, HerbPic } from '../aqua/Pic'
 import { flowerKinds } from '../../lib/aqua'
+import { benchOf } from '../../lib/bench'
 
 const STAGE_ICON = ['🫘', '🌱', '🌿', '🪴']
 const left = (ms) => { const h = Math.max(0, Math.ceil(ms / 3600000)); return h >= 24 ? `${Math.floor(h / 24)} วัน ${h % 24} ชม.` : `${h} ชม.` }
@@ -42,7 +43,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const prog = progOf(f.act || {}, 'garden'), tr = prog.tracks || {}, wk = f.act?.week?.garden?.wk === weekKey() ? f.act.week.garden : { xp: 0, tk: 0 }
   const count = GV.plotCount(tr), day = todayBkk(), wx = GV.WEATHER[GV.weatherOf(day)]
   const plots = useMemo(() => Array.from({ length: count }, (_, i) => { const pl = hb.plots[`p${i}`]; return pl?.v === 3 ? GV.advance(pl, now, [hb.plots[`p${i - 1}`]?.herb, hb.plots[`p${i + 1}`]?.herb]) : pl || null }), [hb.plots, now, count])
-  const [sel, setSel] = useState(0), [pick, setPick] = useState(null), [seeds, setSeeds] = useState(false), [res, setRes] = useState(null), [fx, setFx] = useState(null), [filter, setFilter] = useState('all')
+  const [sel, setSel] = useState(0), [pick, setPick] = useState(null), [seeds, setSeeds] = useState(false), [res, setRes] = useState(null), [fx, setFx] = useState(null), [filter, setFilter] = useState('all'), [rare, setRare] = useState(false), nSeed = benchOf(rpg.farm).it.seed || 0, freeSeed = rare && nSeed > 0
   const [pref] = useMotionPref()
   const P = plots[sel], H = P ? HF.HERB[P.herb] : null, legacy = P && P.v !== 3
   const L = P?.v === 3 ? GV.legalCare(P, now) : {}, ready = P && now >= (P.readyAt || (P.at + (H?.hours || 0) * 3600000))
@@ -55,7 +56,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     if (r?.ok) { actFx(k === 'water' ? 'water' : 'care'); bedFx(k === 'water' ? 'water' : 'care'); setFx({ k, n: Date.now() }); setTimeout(() => setFx(null), Math.max(150, dur('heal', pref))) }
   }
   const doHarvest = () => { const r = rpg.gardenV3Harvest(sel); if (r?.ok) { actFx('harvest', { text: r.yield ? `🌿×${r.yield}` : null }); bedFx('harvest'); setTimeout(() => setRes(r), 650) } }
-  const doPlant = (id) => { if (rpg.gardenV3Plant(sel, id)) { actFx('plant'); bedFx('plant'); setSeeds(false) } else actFx('bad') }
+  const doPlant = (id) => { if (rpg.gardenV3Plant(sel, id, freeSeed)) { actFx('plant'); bedFx('plant'); setSeeds(false) } else actFx('bad') }
   // round 5: the farmer steps up to the bed; water rains down, soil flies, a harvest bursts out of the ground
   const bedFx = (k) => {
     const bed = document.querySelector(`[data-board] [data-testid=bed-${sel}]`), farmer = document.querySelector('[data-board] [data-testid=garden-farmer]')
@@ -110,10 +111,11 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const panel = seeds ? (
     <div className="space-y-2" data-testid="seed-picker">
       <div className="flex items-center gap-2"><b className="text-[15px] flex-1">เลือกเมล็ดสำหรับแปลง {sel + 1}{GV.isNursery(sel) ? ' (อนุบาล: ฝึกความชำนาญ ไม่ได้ผลผลิต)' : ''}</b><ActBtn onClick={() => setSeeds(false)} testid="seed-close" className="!w-auto px-3">ปิด</ActBtn></div>
+      {nSeed > 0 && <button type="button" className={`px-tab w-full justify-center min-h-[44px] !text-[13px] ${freeSeed ? 'on' : ''}`} aria-pressed={freeSeed} onClick={() => setRare(!rare)} data-testid="seed-rare"><Emo e="pl_seed" size={20} /> ใช้เมล็ดหายาก {nSeed} เมล็ด: ปลูกต้นนี้ไม่จ่าย FIAT</button>}
       <div className="flex gap-1 overflow-x-auto pb-1">{['all', ...Object.keys(HF.HERB_EFFECT)].map((k) => <button key={k} type="button" onClick={() => setFilter(k)} className={`px-tab shrink-0 min-h-[40px] !text-[12px] ${filter === k ? 'on' : ''}`}>{k === 'all' ? 'ทั้งหมด' : HF.HERB_EFFECT[k].th}</button>)}</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">{seedList.map((h) => { const prf = GV.profileOf(h.id), tt = GV.HERB_TRAITS[h.id]; return (
-        <button key={h.id} type="button" disabled={(rpg.wallet?.fiat ?? 0) < h.buy} onClick={() => doPlant(h.id)} data-testid={`seed-${h.id}`} className="text-left rounded-lg border-2 border-slate-300 bg-white p-1.5 min-h-[56px] disabled:opacity-50">
-          <div className="flex items-center gap-1"><HerbPic id={h.id} size={30} /><b className="text-[13px] flex-1 truncate">{h.name}</b><span className="text-[12px] font-bold">{h.buy} FIAT</span></div>
+        <button key={h.id} type="button" disabled={!freeSeed && (rpg.wallet?.fiat ?? 0) < h.buy} onClick={() => doPlant(h.id)} data-testid={`seed-${h.id}`} className="text-left rounded-lg border-2 border-slate-300 bg-white p-1.5 min-h-[56px] disabled:opacity-50">
+          <div className="flex items-center gap-1"><HerbPic id={h.id} size={30} /><b className="text-[13px] flex-1 truncate">{h.name}</b><span className="text-[12px] font-bold">{freeSeed ? 'ฟรี' : `${h.buy} FIAT`}</span></div>
           <div className="text-[11px] text-slate-700">{HF.RARITY_TH[h.rarity]} · โต {left(h.hours * 3600000)} · {prf.th} (น้ำ {prf.w} แสง {prf.l}) · {tt.map((t) => GV.TRAITS[t].th).join(', ')}</div>
           <div className="text-[11px] text-emerald-800">{HF.HERB_EFFECT[h.eff].text}</div>
         </button>) })}</div>
@@ -161,7 +163,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     <ActivityShell practice={<PracticeBtn rpg={rpg} game="garden" label="ซ้อมทำสวน" />} id="garden" title={title} status={`${wx.icon} ${wx.th}`} onClose={onClose} bg="stage_garden" hud={hud} keys={keys}
       onCancel={() => { if (pick) { setPick(null); return true } if (seeds) { setSeeds(false); return true } return false }}
       shortcuts={[['1–6', 'เลือกแปลง'], ['W D S L F P', 'เลือกการดูแล'], ['Enter', 'ยืนยัน'], ['H', 'เก็บเกี่ยว'], ['G', 'เลือกเมล็ด']]}
-      scene={scene} panel={seeds ? panel : <div className="space-y-2">{growing > 0 && !rushed ? <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setTend(true)} data-testid="garden-rush">🌱 ออกไปดูแลสวน (เล่นวันละครั้ง)</button> : rushed ? <div className="px-inner p-1.5 text-[12px]" data-testid="garden-rushed">✅ วันนี้ออกไปดูแลสวนแล้ว</div> : null}<div className="grid grid-cols-2 gap-1.5"><button type="button" className={`px-btn justify-center min-h-[52px] font-bold ${hb.cross && now >= hb.cross.at + 172800000 ? 'ready' : ''}`} onClick={() => setPage('green')} data-testid="garden-green"><FlowerPic k="pink|double" size={34} /> เรือนกระจก {flowerKinds(hb) || ''}</button><button type="button" className="px-btn justify-center min-h-[52px] font-bold" onClick={() => setPage('book')} data-testid="garden-openbook"><EmoText text="📖" size={22} /> สมุด {HF.harvestedKinds(hb)}/50</button></div>{panel}</div>} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
+      scene={scene} panel={seeds ? panel : <div className="space-y-2">{growing > 0 && !rushed ? <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setTend(true)} data-testid="garden-rush">🌱 ออกไปดูแลสวน (เล่นวันละครั้ง)</button> : rushed ? <div className="px-inner p-1.5 text-[12px]" data-testid="garden-rushed">✅ วันนี้ออกไปดูแลสวนแล้ว</div> : null}<div className="grid grid-cols-2 gap-1.5"><button type="button" className={`px-btn justify-center min-h-[52px] font-bold ${[hb.cross, hb.cross2].some((x) => x && now >= x.at + 172800000) ? 'ready' : ''}`} onClick={() => setPage('green')} data-testid="garden-green"><FlowerPic k="pink|double" size={34} /> เรือนกระจก {flowerKinds(hb) || ''}</button><button type="button" className="px-btn justify-center min-h-[52px] font-bold" onClick={() => setPage('book')} data-testid="garden-openbook"><EmoText text="📖" size={22} /> สมุด {HF.harvestedKinds(hb)}/50</button></div>{panel}</div>} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
       overlay={page === 'green' ? <Greenhouse rpg={rpg} onClose={() => setPage(null)} /> : page === 'book' ? <HerbBook hb={hb} onClose={() => setPage(null)} /> : tend ? <ArcadePlay rpg={rpg} game="garden" seed={`garden:${todayBkk()}`} opt={{ hard: Math.min(2, growing >> 1) }} gain={`เกรด A = คุณภาพทุกต้นที่ปลูกอยู่ +2 · B = +1 (ต้นละไม่เกิน +${GV.HAND_MAX})`} onDone={(r) => { setTend(false); if (r) { const o = rpg.gardenV3Rush(r.q); if (o?.add && o.n) actFx('perfect', { text: `คุณภาพ +${o.add} ทั้งสวน` }) } }} /> : res && <ResultSheet outcome="win" title={`เก็บเกี่ยว ${HF.HERB[res.id]?.name}`} why={[`🌿 คุณภาพ ${res.quality.band[2]} (${res.quality.score})`, `📅 เฉลี่ยจากการดูแล ${res.quality.mean}${res.quality.bonus ? ` + โบนัสความรู้/ความชำนาญ ${res.quality.bonus}` : ''}`, ...(res.first ? ['📖 ชนิดใหม่ในสมุดสมุนไพร!'] : []), ...(res.perfectNew ? ['🌟 ติดตราภาพสีทองในสมุด (คุณภาพ 90+ ครั้งแรก)'] : [])]}
         reward={res.nursery ? [practiceChip('ฝึกปลูก (แปลงอนุบาล): ไม่มีผลผลิต ไม่มี EXP/ตรา และไม่ลงสมุด')] : [`🧺 ${HF.HERB[res.id]?.name} ×${res.yield} เข้ากระเป๋าสมุนไพร`]}
         progress={res.nursery ? undefined : { xp: res.xp, tk: res.tk, over: res.over, levelUp: res.levelUp }} actions={[{ label: '🌱 ปลูกซ้ำ', onClick: () => { rpg.gardenV3Plant(res.i, res.id); setRes(null) }, testid: 'garden-replant' }, { label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'garden-ok' }]} />} />)

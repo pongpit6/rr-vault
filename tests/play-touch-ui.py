@@ -15,15 +15,18 @@ with sync_playwright() as p:
         pg.wait_for_timeout(hold); t('touchEnd')
     app.goto(pg, 'play', 'games'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); T('game-tile-hall').first.click(); pg.wait_for_timeout(900)
     for g in ('ride', 'delve', 'fort', 'brawl', 'blade', 'fling', 'pot'):
-        T(f'hall-{g}').click(); pg.wait_for_selector('[data-testid=play] canvas'); pg.wait_for_timeout(900); a = pg.evaluate('JSON.stringify({...__run().s, t: 0})')
+        T(f'hall-{g}').click(); T('bn-play').click(); pg.wait_for_selector('[data-testid=play] canvas'); pg.wait_for_timeout(900); a = pg.evaluate('JSON.stringify({...__run().s, t: 0})')
         for i in range(26):
             if pg.locator('[data-testid=pl-over]').count(): break
             swipe(80 + (i * 53) % (W - 160), H * (0.35 + 0.1 * (i % 5)), [0, 110, -90, 0, 60][i % 5], [-110, 0, 20, 100, -60][i % 5], [30, 30, 500, 30, 30][i % 5]); t('touchStart', (W * (0.2 + 0.15 * (i % 5)), H * 0.92)); pg.wait_for_timeout(50); t('touchEnd'); pg.wait_for_timeout(120)
         pg.screenshot(path=f'/tmp/act/pt_{g}.png'); ok(pg.evaluate('JSON.stringify({...__run().s, t: 0})') != a and not errs, f'{g}: answers the finger, no page errors {errs[:2]}')
-        if T('pl-over').count(): T('pl-quit').click() if T('pl-quit').count() else pg.keyboard.press('Escape')
-        else:
-            if pg.locator('.pl-gift').count(): pg.wait_for_timeout(500); pg.locator('.pl-gift').first.click(); pg.wait_for_timeout(300)
-            if not T('pl-quit').count(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-            T('pl-quit').click()
-        pg.wait_for_timeout(500); ok(pg.locator('[data-testid=play]').count() == 0, f'{g}: a way out')
+        for _ in range(14): # whatever is on the screen: the end card, a gift, a fork, or the run itself
+            if not pg.locator('[data-testid=play]').count(): break
+            for k in ('pl-done', 'pl-quit'):
+                if T(k).count(): T(k).first.click(); break
+            else:
+                if pg.locator('.pl-gift').count(): pg.wait_for_timeout(400); pg.locator('.pl-gift').first.click()
+                else: pg.keyboard.press('Escape')
+            pg.wait_for_timeout(450)
+        pg.wait_for_timeout(500); ok(pg.locator('[data-testid=play]').count() == 0, f'{g}: a way out'); T('bn-back').click(); pg.wait_for_timeout(400)
     print('FAILS', len(bad)); b.close(); sys.exit(1 if bad else 0)

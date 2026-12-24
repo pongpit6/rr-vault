@@ -4,6 +4,7 @@
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
 import { nmTotal, NM_LEVEL } from './nightmare'
+import * as BN from './bench'
 import { MAPS } from './farmData'
 import { todayBkk, bkNow } from './bkkDate'
 import { dayState as campDay } from './campaigns'
@@ -349,6 +350,15 @@ export function townChats(rpg) {
     if (best('blade') > 0) add(1, [by('smith', 'guard')], [[by('smith', 'guard'), 'ดาบที่ท่านตีเมื่อวานคมดี แต่ข้าเห็นรอยร้าวนะ'], ['hero', 'ข้าขอตีอีกทีเดียว แล้วก็อีกทีเดียว'], [by('smith', 'guard'), 'รู้จักพอตอนยังไม่ร้าว นั่นแหละฝีมือ']])
     if (sky > 0) add(1, [by('guard', 'bard')], [[by('guard', 'bard'), 'เมื่อคืนฝูงเงาบนฟ้าหายไปทั้งแถบ ฝีมือท่านกับมังกรใช่ไหม'], ['hero', 'ข้าแค่บินหลบให้ทัน ที่เหลือมันบินเข้ามาหาเอง']])
     if (pin > 0) add(1, [by('merchant', 'smith')], [[by('merchant', 'smith'), 'โต๊ะพินบอลผลึกเวทนั่นใครเล่นก็วางมือไม่ลง'], ['hero', 'ลูกจะหล่นก็ปล่อยให้หล่น รอบใหม่เริ่มได้เสมอ'], [by('merchant', 'smith'), 'พูดเหมือนคนที่เพิ่งหล่นไปสามลูก']])
+  }
+  { // คลังช่าง (bench.js): what the games gave and what he made of it
+    const bn = BN.benchOf(f), w = bn.wp[bn.on], dk = BN.drinkOn(f, todayBkk()), full = BN.GAMES.filter((g) => BN.starsIn(f, g) >= 24).length, bits = Object.values(bn.it).reduce((s, n) => s + n, 0), near = Object.entries(bn.part).find(([, n]) => n >= BN.GEAR_PARTS)
+    if (w) add(2, [by('smith', 'guard')], [[by('smith', 'guard'), `${w.name ? `“${w.name}” ` : ''}${BN.WEAPONS[w.k].th}ธาตุ${BN.ELEMENTS[w.el].th}เล่มนั้น เสียงตอนชักออกมายังก้องในหูข้าอยู่เลย`], ['hero', w.lv >= 5 ? 'ลงอาคมจนสุดทางแล้ว มันรู้ใจข้ามากกว่าข้าเอง' : 'ยังลงอาคมได้อีก ข้าเก็บฝุ่นดาวทีละนิด'], [by('smith', 'guard'), 'ของที่ทำเองกับมือ ใช้แล้วไม่เหมือนของที่เก็บได้หรอก']])
+    if (dk) add(3, [by('alchemist', 'farmer')], [[by('alchemist', 'farmer'), `กลิ่น${BN.POTIONS[dk.k].th}ลอยมาแต่ไกล วันนี้ออกล่าเต็มที่สินะ`], ['hero', 'ขวดเดียวพอ เก็บที่เหลือไว้วันที่ต้องใช้จริง']])
+    if (near) add(3, [by('smith')], [[by('smith'), `ชิ้นส่วนชุด${MAP_BY_ID[near[0]]?.name || ''}ของท่านครบแล้วนะ จะประกอบเป็นชิ้นไหนดี`], ['hero', 'ขอเลือกเองทีเดียว ไม่ต้องลุ้นจากมอนอย่างเดียวแล้ว'], [by('smith'), 'ถ้าท่านลงค้อนเองด้วย ข้าว่าได้ของดีกว่าให้ข้าทำ']])
+    if (bn.made > 0) add(1, [by('smith', 'merchant')], [[by('smith', 'merchant'), `ชุดที่ท่านประกอบเองออกมา ${bn.made} ชิ้นแล้ว มีคนมาถามซื้อด้วย`], ['hero', 'ไม่ขายหรอก ทุกชิ้นข้ารู้ว่าได้มาจากวันไหน']])
+    if (full > 0) add(1, [by('bard', 'guard')], [[by('bard', 'guard'), `มีเกมที่ท่านเก็บดาวครบทุกด่านแล้ว ${full} เกม ข้าจดไว้ในเพลงแล้วนะ`], ['hero', 'ดวงสุดท้ายยากสุด แต่ก็จำได้แม่นสุด']])
+    if (!bits && rpg.level >= 3) add(1, [by('merchant', 'smith')], [[by('merchant', 'smith'), 'ลานเกมมีของให้เก็บกลับมาทุกวัน วันละไม่กี่รอบ ทำสิ่งที่ตั้งใจไว้ครบก็ได้รอบเพิ่ม'], ['hero', 'เล่นแล้วได้ของมาใช้ต่อสินะ ค่อยน่าแวะหน่อย']])
   }
   if ((f.act?.chase?.stars || 0) > 0) add(1, [by('bard', 'guard')], [[by('bard', 'guard'), `ท่านชนะสถิติตัวเองครบสามเกมมาแล้ว ${f.act.chase.stars} สัปดาห์`], ['hero', 'คู่แข่งที่ตามทันยากที่สุดคือตัวเองเมื่อสัปดาห์ก่อน']])
   if ((f.souv || []).length > 0) add(1, [by('smith', 'farmer', 'guard')], [[by('smith', 'farmer', 'guard'), 'รูปปั้นหน้าเมืองนั่นสลักได้เหมือนตัวจริงจนเด็ก ๆ ไม่กล้าเดินผ่าน'], ['hero', 'เดินผ่านได้ ตัวจริงไม่อยู่ที่นั่นแล้ว']])

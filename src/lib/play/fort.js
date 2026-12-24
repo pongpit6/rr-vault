@@ -29,7 +29,7 @@ export const dmgOf = (s, t) => s.P * (s.law?.weak === t.k ? 1.6 : s.law?.firm ==
 export const reachOf = (s, t) => (KIND[t.k].r + (t.l - 1) * 1.5) * (1 + 0.1 * has(s, 'reach')) * law(s, 'sight', 1)
 
 /** opt.waves: hold that many (an activity) · opt.hard 0..3 */
-export function init(seed, opt = {}) { const s = { goal: opt.waves || 0, up: opt.waves ? 15 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 1.2, gate: 10, max: 10, coin: opt.waves ? 62 + (opt.hard || 0) * 12 : 32, bought: 0, tows: [], foes: [], shots: [], queue: [], mana: 2, score: 0, kills: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }; outfit(s, opt, BOONS, gain); s.gate = s.max = Math.max(4, s.max + 2 * s.kit.life); put(s, 'bow', 7); put(s, 'bow', 6)
+export function init(seed, opt = {}) { const s = { goal: opt.waves || 0, up: opt.waves ? 15 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 1.2, gate: 10, max: 10, coin: opt.waves ? Math.round(62 + (opt.hard || 0) * 12) : 32, bought: 0, tows: [], foes: [], shots: [], queue: [], mana: 2, score: 0, kills: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }; outfit(s, opt, BOONS, gain); s.gate = s.max = Math.max(4, s.max + 2 * s.kit.life); put(s, 'bow', 7); put(s, 'bow', 6)
   s.guards = (opt.guards || []).slice(0, 2).map((g, i) => ({ ...g, x: GUARDS[i][0], y: GUARDS[i][1], cd: 1 + i })); return s }
 const put = (s, k, spot, l = 1) => { const t = { id: s.id++, k, l, spot, cd: 0.2, born: s.t }; s.tows.push(t); return t }
 export const freeSpots = (s) => SPOTS.map((_, i) => i).filter((i) => !s.tows.some((t) => t.spot === i))
