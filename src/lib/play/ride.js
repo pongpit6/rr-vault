@@ -15,8 +15,9 @@ const LANDS = ['meadow', 'forest', 'desert', 'snow', 'volcano', 'shadow']
 export const landOf = (x) => LANDS[Math.floor(x / TOWN) % LANDS.length]
 const has = (s, k) => s.boons[k] || 0
 
-export function init(seed) {
-  const s = { rs: seedOf(seed), t: 0, ev: [], h: [], hx: 0, x: 8, y: 0, v: 17, vx: 17, vy: 0, a: 0, w: 0, air: false, turn: 0, at: 0, jumps: 0, hold: false, crates: 3, lost: 0, score: 0, coins: [], rocks: [], gaps: [], deco: [], town: TOWN, thief: -32, safe: 0, boost: 0, combo: 0, best: 0, flips: 0, tricks: 0, vested: false, boons: {}, offer: null, phase: 'play', over: false, id: 1, gen: 0, base: 0 }
+/** opt.towns: stop at that village (an activity); without it the hill never ends */
+export function init(seed, opt = {}) {
+  const s = { goal: opt.towns || 0, up: (opt.hard || 0) * 420, rs: seedOf(seed), t: 0, ev: [], h: [], hx: 0, x: 8, y: 0, v: 17, vx: 17, vy: 0, a: 0, w: 0, air: false, turn: 0, at: 0, jumps: 0, hold: false, crates: 3, lost: 0, score: 0, coins: [], rocks: [], gaps: [], deco: [], town: TOWN, thief: -32, safe: 0, boost: 0, combo: 0, best: 0, flips: 0, tricks: 0, vested: false, boons: {}, offer: null, phase: 'play', over: false, id: 1, gen: 0, base: 0 }
   piece(s, 'flat', 40); while (s.h.length < 260) next(s); s.y = hill(s, s.x); return s
 }
 /** heights are kept one per metre, from metre s.hx on */
@@ -29,7 +30,7 @@ function piece(s, k, L, A = 0) {
 }
 function coins(s, x0, n, up, arc) { for (let i = 0; i < n; i++) s.coins.push({ x: x0 + i * 2.6, dy: up + (arc ? Math.sin(((i + 0.5) / n) * Math.PI) * arc : 0), id: s.id++ }) }
 function next(s) {
-  const far = s.hx + s.h.length, hard = Math.min(1, far / 2600), r = rnd(s); s.gen++
+  const far = s.hx + s.h.length, hard = Math.min(1, (far + s.up) / 2600), r = rnd(s); s.gen++
   if (r < 0.34) { const L = int(s, 14) + 26, A = between(s, 3.2, 6.5), x = piece(s, 'hill', L, A); if (rnd(s) < 0.6) coins(s, x + L * 0.42, 6, 1.6, 3) }
   else if (r < 0.52 - hard * 0.1) { const L = int(s, 12) + 24, x = piece(s, 'drop', L, between(s, 6, 13)); if (rnd(s) < 0.5) coins(s, x + 4, 5, 1.2, 0) }
   else if (r < 0.7 - hard * 0.1) { const A = between(s, 3.4, 5.4), x = piece(s, 'ramp', 26, A); coins(s, x + 17, 9, 2.5, 6); piece(s, 'flat', 12) }
@@ -56,7 +57,7 @@ function land(s, a) {
   if (n) { s.combo = s.t - (s.last ?? -9) < CALM ? s.combo + 1 : 1; s.last = s.t; s.flips += n; s.best = Math.max(s.best, n); const pts = Math.round(60 * n * n * (1 + Math.min(12, s.combo) * 0.25) * (clean ? 1.5 : 1) * (1 + 0.5 * has(s, 'bounty'))); s.score += pts; s.boost = Math.min(3.2, s.boost + (0.7 + n * 0.5) * (clean ? 1.25 : 0.8)); s.v += (4 + n * 3.4) * (clean ? 1 : 0.5) * (1 + 0.3 * has(s, 'flame')); emit(s, 'trick', { x: s.x, y: s.y, n, clean, pts, combo: s.combo }) }
   else emit(s, 'land', { x: s.x, y: s.y, v: s.vy, clean, at: s.at })
 }
-export const thiefV = (s) => (17 + s.x * 0.0042) * (1 - 0.07 * has(s, 'dog'))
+export const thiefV = (s) => (17 + (s.x + s.up) * 0.0042) * (1 - 0.07 * has(s, 'dog'))
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; s.boons[k] = has(s, k) + 1; if (k === 'crate') s.crates++; s.offer = null; s.phase = 'play'; s.vested = false; s.safe = Math.max(s.safe, 1.2); s.thief = Math.min(s.thief, s.x - 34); emit(s, 'boon', { b: k }) }
 export function step(s, dt = DT) {
   if (s.over || s.phase === 'pick') return
@@ -76,7 +77,7 @@ export function step(s, dt = DT) {
   for (const r of s.rocks) if (!r.hit && Math.abs(r.x - s.x) < r.r + 0.7 && s.y > hill(s, r.x) - r.r * 1.5) { r.hit = true; const fire = s.boost > 0; emit(s, 'rock', { x: r.x, y: hill(s, r.x), fire, id: r.id }); if (fire) s.score += 40; else { s.v *= 0.55; s.vx *= 0.7; lose(s, 'rock') } }
   const reach = 1.9 + 2.4 * has(s, 'magnet'); for (const c of s.coins) if (!c.got && Math.abs(c.x - s.x) < reach && Math.abs(hill(s, c.x) - c.dy - (s.y - 1.2)) < reach) { c.got = true; s.score += 10; s.tricks++; emit(s, 'coin', { x: c.x, y: hill(s, c.x) - c.dy }) }
   s.thief = Math.max(s.x - 58, s.thief + thiefV(s) * dt); if (s.x - s.thief < 1.6) { emit(s, 'steal', { x: s.x, y: s.y }); s.safe = 0; lose(s, 'thief'); s.thief = s.x - 36; s.v += 7 }
-  if (s.x > s.town && !s.air && !s.over) { s.town += TOWN; s.score += 100; const l = Object.keys(BOONS).filter((k) => has(s, k) < (BOONS[k].max || 99)); s.offer = []; while (s.offer.length < 3 && l.length) s.offer.push(l.splice(int(s, l.length), 1)[0]); s.phase = 'pick'; s.hold = false; emit(s, 'town', { land: landOf(s.x + 5) }) }
+  if (s.x > s.town && !s.air && !s.over) { s.town += TOWN; s.score += 100; s.seen = (s.seen || 0) + 1; if (s.goal && s.seen >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return } const l = Object.keys(BOONS).filter((k) => has(s, k) < (BOONS[k].max || 99)); s.offer = []; while (s.offer.length < 3 && l.length) s.offer.push(l.splice(int(s, l.length), 1)[0]); s.phase = 'pick'; s.hold = false; emit(s, 'town', { land: landOf(s.x + 5) }) }
   if (s.x - s.hx > 130) { const n = 60; s.h.splice(0, n); s.hx += n; const o = (l) => l.filter((q) => (q.x ?? q.b) > s.hx); s.coins = o(s.coins).filter((c) => !c.got); s.rocks = o(s.rocks); s.gaps = o(s.gaps); s.deco = o(s.deco) } while (s.hx + s.h.length - s.x < 170) next(s)
 }
 /** a plain driver for tests: jumps rocks and chasms, turns over when there is time */

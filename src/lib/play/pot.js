@@ -19,10 +19,11 @@ const has = (s, k) => s.boons[k] || 0
 export const brimOf = (s) => BRIM0 - 5 * has(s, 'brim') + rushOf(s) * 3.6
 const fresh = (s) => { const lo = Math.min(2, has(s, 'small')), q = rnd(s) + Math.min(0.2, rushOf(s) * 0.02); return lo + (q < 0.36 ? 0 : q < 0.66 ? 1 : q < 0.88 ? 2 : 3) }
 /** how busy the shop is: one step for every six served. Less patience, bigger wishes, and lumps that boil up by themselves */
-export const rushOf = (s) => Math.floor(s.served / 6)
+export const rushOf = (s) => Math.floor(s.served / 6) + s.up
 const lumpEvery = (s) => (rushOf(s) < 2 ? 0 : Math.max(5, 20 - rushOf(s) * 1.6 | 0))
-export function init(seed) {
-  const s = { rs: seedOf(seed), t: 0, ev: [], balls: [], x: 50, cur: 0, next: 1, wait: 0, drops: 0, served: 0, lost: 0, orders: [], score: 0, stir: 0, stirs: 1, swirl: 0, chain: 0, chainT: 0, bestChain: 0, top: 0, hot: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1, who: 0 }
+/** opt.serve: that many customers and the day is done (an activity) */
+export function init(seed, opt = {}) {
+  const s = { goal: opt.serve || 0, up: opt.hard || 0, rs: seedOf(seed), t: 0, ev: [], balls: [], x: 50, cur: 0, next: 1, wait: 0, drops: 0, served: 0, lost: 0, orders: [], score: 0, stir: 0, stirs: 1, swirl: 0, chain: 0, chainT: 0, bestChain: 0, top: 0, hot: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1, who: 0 }
   s.cur = fresh(s); s.next = fresh(s); for (let i = 0; i < SLOTS; i++) s.orders.push(null); s.orders[0] = order(s); s.orders[1] = order(s); return s
 }
 const patience = (s, k) => Math.max(8, Math.round(11 + 2 ** k * 0.5) - rushOf(s)) + 5 * has(s, 'calm')
@@ -43,6 +44,7 @@ export function serve(s, id) {
   if (s.phase !== 'play') return false
   const b = s.balls.find((q) => q.id === id), i = b ? wantOf(s, b) : -1; if (i < 0) return false
   const o = s.orders[i], fast = o.left / o.max; s.balls = s.balls.filter((q) => q !== b); s.orders[i] = null; (s.gap ??= {})[i] = 3; s.served++; const pay = Math.round(60 * (b.l + 1) * (1 + 0.5 * fast) * (1 + 0.4 * has(s, 'tip'))); s.score += pay; charge(s, 24); emit(s, 'serve', { i, x: b.x, y: b.y, l: b.l, pay, who: o.who })
+  if (s.goal && s.served >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return true }
   if (has(s, 'clean')) for (const q of s.balls.filter((z) => z.l >= 0 && z.l < 90).sort((a, c) => a.l - c.l).slice(0, has(s, 'clean'))) { emit(s, 'gone', { x: q.x, y: q.y, l: q.l }); s.balls = s.balls.filter((z) => z !== q) }
   if (s.served % 5 === 0 && Object.keys(BOONS).some((k) => has(s, k) < BOONS[k].max)) { s.phase = 'gift'; s.pt = s.t } if (s.served % 6 === 0) emit(s, 'rush', { n: rushOf(s) }); return true
 }

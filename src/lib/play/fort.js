@@ -24,7 +24,8 @@ export const cost = (s) => 10 + s.bought * 2
 export const dmgOf = (s, t) => KIND[t.k].dmg * 2.45 ** (t.l - 1) * (1 + ({ bow: 0.4, fire: 0.3, ice: 0.4, bolt: 0.25, spore: 0.45 }[t.k] || 0) * has(s, t.k))
 export const reachOf = (s, t) => (KIND[t.k].r + (t.l - 1) * 1.5) * (1 + 0.1 * has(s, 'reach'))
 
-export function init(seed) { const s = { rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 1.2, gate: 10, max: 10, coin: 32, bought: 0, tows: [], foes: [], shots: [], queue: [], mana: 2, score: 0, kills: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }; put(s, 'bow', 7); put(s, 'bow', 6); return s }
+/** opt.waves: hold that many (an activity) · opt.hard 0..3 */
+export function init(seed, opt = {}) { const s = { goal: opt.waves || 0, up: opt.waves ? 15 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 1.2, gate: 10, max: 10, coin: opt.waves ? 62 + (opt.hard || 0) * 12 : 32, bought: 0, tows: [], foes: [], shots: [], queue: [], mana: 2, score: 0, kills: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }; put(s, 'bow', 7); put(s, 'bow', 6); return s }
 const put = (s, k, spot, l = 1) => { const t = { id: s.id++, k, l, spot, cd: 0.2, born: s.t }; s.tows.push(t); return t }
 export const freeSpots = (s) => SPOTS.map((_, i) => i).filter((i) => !s.tows.some((t) => t.spot === i))
 export function call(s) { const f = freeSpots(s), c = cost(s); if (s.phase !== 'play' || s.over || !f.length || s.coin < c) return null; s.coin -= c; s.bought++; const t = put(s, pick(s, Object.keys(KIND)), pick(s, f)); emit(s, 'call', { x: SPOTS[t.spot].x, y: SPOTS[t.spot].y, t: t.k }); return t }
@@ -34,10 +35,10 @@ export function move(s, id, spot) {
   if (o && o.k === t.k && o.l === t.l && t.l < TOP) { s.tows = s.tows.filter((q) => q !== t); o.l = Math.min(TOP, o.l + (rnd(s) < 0.2 * has(s, 'twin') ? 2 : 1)); o.cd = 0; o.born = s.t; emit(s, 'merge', { x: P.x, y: P.y, l: o.l, t: o.k }); return 'merge' }
   if (o) o.spot = t.spot; t.spot = spot; emit(s, 'move', { x: P.x, y: P.y }); return 'move'
 }
-export function meteor(s, x, y) { if (s.phase !== 'play' || s.over || s.mana < 1) return false; s.mana--; s.shots.push({ k: 'meteor', x, y, t: 0, d: 0.42, n: 26 * grow(Math.max(1, s.wave)) * (1 + 0.35 * has(s, 'star')) }); emit(s, 'cast', { x, y }); return true }
+export function meteor(s, x, y) { if (s.phase !== 'play' || s.over || s.mana < 1) return false; s.mana--; s.shots.push({ k: 'meteor', x, y, t: 0, d: 0.42, n: 26 * grow(Math.max(1, s.wave + s.up)) * (1 + 0.35 * has(s, 'star')) }); emit(s, 'cast', { x, y }); return true }
 const grow = (w) => 1.17 ** (w - 1) * (1 + w * 0.03)
 function wave(s) {
-  s.wave++; const w = s.wave, boss = w % 6 === 0, k = grow(w), add = (t, n, hp, v, sp, o = {}) => { for (let i = 0; i < n; i++) s.queue.push({ t, hp: Math.round(hp * k), v, at: s.t + 0.6 + i * sp + (o.late || 0), coin: 3, bite: 1, r: 3.6, ...o }) }, r = rnd(s)
+  s.wave++; const w = s.wave, boss = s.goal ? w === s.goal : w % 6 === 0, k = grow(w + s.up) * (s.goal && boss ? 0.42 : 1), add = (t, n, hp, v, sp, o = {}) => { for (let i = 0; i < n; i++) s.queue.push({ t, hp: Math.round(hp * k), v, at: s.t + 0.6 + i * sp + (o.late || 0), coin: 3, bite: 1, r: 3.6, ...o }) }, r = rnd(s)
   if (boss) { add('boss', 1, 620, 6.6, 0, { bite: 4, coin: 25, r: 7 }); add('small', 5, 34, 11, 0.8, { late: 2 }) } else if (w > 2 && r < 0.3) add('fast', 6 + Math.floor(w * 0.5), 22, 19, 0.5, { r: 3.2 }); else if (w > 3 && r < 0.58) { add('tank', 2 + Math.floor(w / 5), 125, 7.5, 2, { coin: 5, r: 5 }); add('small', 4, 34, 11, 0.8, { late: 1.5 }) } else add('small', 6 + Math.floor(w * 0.6), 34, 11, 0.85); if (w > 8 && w % 2) add('fast', 4, 22, 19, 0.6, { late: 4, r: 3.2 })
   s.gap = boss ? 20 : 13; emit(s, 'wave', { n: w, boss, land: landOf(w) })
 }
@@ -46,7 +47,9 @@ export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; 
 export function step(s, dt = DT) {
   if (s.over || s.phase === 'pick') return
   s.t += dt; s.mana = Math.min(3, s.mana + (dt / 8) * (1 + 0.3 * has(s, 'star'))); s.gap -= dt
-  if (s.gap <= 0 || (s.wave && !s.queue.length && !s.foes.length && s.gap > 1.4)) { if (!s.queue.length && !s.foes.length && s.wave && s.wave % 3 === 0 && s.given !== s.wave) { s.given = s.wave; const own = new Set(s.tows.map((t) => t.k)), l = Object.keys(BOONS).filter((k) => has(s, k) < (BOONS[k].max || 99) && (!KIND[k] || own.has(k))); s.offer = []; while (s.offer.length < 3 && l.length) s.offer.push(l.splice(int(s, l.length), 1)[0]); s.phase = 'pick'; emit(s, 'pick'); return } if (s.gap <= 0) { wave(s); s.coin += 4 + Math.floor(s.wave / 2) } else s.gap = 1.4 }
+  if (s.goal && s.wave >= s.goal && !s.queue.length && !s.foes.length) { s.won = true; s.over = true; emit(s, 'won'); return }
+  if (s.goal && s.wave >= s.goal) s.gap = 5
+  if (s.gap <= 0 || (s.wave && !s.queue.length && !s.foes.length && s.gap > 1.4)) { if (s.wave && s.wave % 3 === 0 && s.given !== s.wave) { /* a slow enemy still on the road does not cost him the gift */ s.given = s.wave; const own = new Set(s.tows.map((t) => t.k)), l = Object.keys(BOONS).filter((k) => has(s, k) < (BOONS[k].max || 99) && (!KIND[k] || own.has(k))); s.offer = []; while (s.offer.length < 3 && l.length) s.offer.push(l.splice(int(s, l.length), 1)[0]); s.phase = 'pick'; emit(s, 'pick'); return } if (s.gap <= 0) { wave(s); s.coin += 4 + Math.floor(s.wave / 2) } else s.gap = 1.4 }
   for (const q of s.queue) if (s.t >= q.at) { q.in = true; s.foes.push({ id: s.id++, ...q, max: q.hp, d: 0, x: -6, y: 14, slow: 0, dot: 0, flash: 0 }) } if (s.queue.some((q) => q.in)) s.queue = s.queue.filter((q) => !q.in)
   for (const f of s.foes) {
     f.flash = Math.max(0, f.flash - dt); f.slow = Math.max(0, f.slow - dt); if (f.dot > 0) { f.hp -= f.dn * dt; f.dot -= dt; if (f.hp <= 0) { f.hp = 0.01; hit(s, f, 1, '#86efac') } }

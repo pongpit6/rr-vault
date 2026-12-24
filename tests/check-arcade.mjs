@@ -67,6 +67,7 @@ ok(!/fiat|FIAT|gold|GOLD|ticket/i.test(A + P + Object.values({ a: src('lib/arcad
 ok(/\[seed\] = useState\(seedNow\)/.test(A), 'arcade: a re-render of the board never restarts the round')
 ok(/lensGrade\(/.test(A) && /G\.boost\(/.test(A), 'arcade: words of the chosen language give the boost and count as reviews')
 ok(/practice \? null|onDone\(null\)/.test(A) && /arc-skip/.test(A), 'arcade: every game can be skipped')
-for (const [f, g] of [['SiegeV3', 'siege'], ['BossV3', 'boss'], ['TourneyV3', 'duel'], ['TrailV3', 'dungeon'], ['CraftV3', 'forge'], ['GardenV3', 'garden'], ['BoardV3', 'caravan'], ['MerchantV3', 'shop']]) ok(new RegExp(`<ArcadePlay rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)) && new RegExp(`<PracticeBtn rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)), `${f}: has the game and unlimited practice`)
+{ const b = src('components/activity/BoardV3.jsx'); ok(/testid="gb-send"/.test(b) && /data-testid="gb-ride"/.test(b) && /game="caravan"/.test(b), 'guild board: sending is one tap, the ride is a choice') }
+for (const [f, g] of [['SiegeV3', 'siege'], ['BossV3', 'boss'], ['TourneyV3', 'duel'], ['TrailV3', 'dungeon'], ['CraftV3', 'forge'], ['GardenV3', 'garden'], ['MerchantV3', 'shop']]) ok(new RegExp(`<ArcadePlay rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)) && new RegExp(`<PracticeBtn rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)), `${f}: has the game and unlimited practice`)
 console.log(`${n - fails}/${n} arcade checks passed`)
 process.exit(fails ? 1 : 0)

@@ -409,3 +409,16 @@ Owner, 06:11 to 06:42: the earlier package is a skeleton only. Story, places, pl
 - While a fire is lit and the scene has not begun, nobody may attack (a fight and a talk could open together).
 - The words of part 3 are a small row of their own (`lq/part3.json`), laid over the first pack by `joinPack`; the old row is not touched.
 - Test: `tests/dg-world-ui.py W H snow`, ice with real keys, taps and a held finger in `tests/dg-feel-ui.py`.
+
+## 97 · Seven new games instead of nine thin ones (24 Dec 2026)
+Owner: most of the activity games were too thin to play; he likes fishing, Crystal Duel, pinball and the sky shooter, so those four stay as they are. He played the new ride and pot on a private page and asked for the rest and for the integration.
+- **Games** (`src/lib/play`, drawn in `src/components/play`): ซิ่งลงเขา (sled), ดันเจี้ยนลงลึก (delve), ป้อมกันเมือง (towers), สังเวียนประจัญบาน (brawl), ตีดาบแล้วฟัน (blade), ดีดมอน (fling), หม้อปรุงยา (pot). Each has gifts to choose, and rules checked by bots without a screen.
+- **Two ways in.** An activity gives a goal (4 waves, 3 floors, 10 customers …) and gets one result with a grade, exactly where the old game stood: siege and town defence → towers, month boss and arena → brawl, trail → delve, forge → blade, garden and shop → pot, escort → sled. ลานเกม (new tile) and "เล่นฟรี" play without an end and keep a personal record.
+- **Rewards, ceilings and tickets are unchanged.** Leaving by the pause card gives the plain result, as "ข้าม" did. Free play gives nothing but the record.
+- **Monster ring** is fought with ดีดมอน by the four monsters he raised: levels, elements, friend skills. Stars: win, half of the life left, at most 11 shots. Giving up gives nothing, as before.
+- **Card puzzles** moved behind Crystal Duel (button in its menu). **Guild board** sends a team with one press; riding along is a choice.
+- Weekly score chase uses the new games; the running week keeps its game under its new name. Records start fresh under the new ids, old ones stay in the save.
+- Words from the language sheet come before a gift, at most twice a run; the right meaning adds a fourth gift.
+- Found while testing in the app: a tower run lost its gift when a slow enemy was still on the road; a job at the forge ended with the first crack, so luck decided it. Both fixed (a crack now costs edge and one blade, the hammering goes on).
+- The old engines in `src/lib/arcade` (siege, boss, duel, dungeon, forge, garden, shop, caravan, ring) stay in the repo, unused, until the owner has approved the new ones.
+- Tests: `check-play.mjs`, `play-ui.py W H tag`, `play-touch-ui.py`, player in `play_bot.py`.

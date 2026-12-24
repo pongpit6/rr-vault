@@ -1,8 +1,8 @@
-"""One thumb, for real: every arcade game's lesson is finished with the gestures it asks for (tap, hold, drag, flick, card),
+"""One thumb, for real: the lesson of a game that still uses the first arcade is finished with the gestures it asks for (tap, hold, drag, flick, card),
 then a few seconds of the real round are played by thumb. python3 tests/arcade-touch-ui.py [games]"""
 import sys, os, time
 from playwright.sync_api import sync_playwright
-games = (sys.argv[1] if len(sys.argv) > 1 else 'siege,boss,duel,dungeon,forge,garden,caravan,shop,angler').split(','); W, H, bad = 390, 844, []; os.makedirs('/tmp/act', exist_ok=True)
+games = (sys.argv[1] if len(sys.argv) > 1 else 'angler').split(','); W, H, bad = 390, 844, []; os.makedirs('/tmp/act', exist_ok=True)
 def ok(c, m): print('ok  ' if c else 'FAIL', m); (None if c else bad.append(m))
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True)

@@ -49,7 +49,7 @@ export default {
     else if (e.k === 'gone') fx.spark(x, y, { n: 6, colors: [COL[e.l], '#fff'] }); else if (e.k === 'come') { sfx('blip'); V.mood[e.i] = { k: 'in', t: 0 } }
     else if (e.k === 'angry') { sfx('alert'); V.mood[e.i] = { k: 'mad', t: 0, who: e.who }; fx.pow(7); fx.text(V.fx0 + V.cw * (e.i + 0.5), V.fy - 12, 'รอนานไป!', { c: '#fca5a5', size: 17, life: 1.1 }) } else if (e.k === 'lump') { sfx('rumble'); fx.pow(5) }
     else if (e.k === 'ready') { sfx('levelup'); fx.ring(V.fx0 + V.cw * 3.5, V.fy + 50, { r: 60, c: '#67e8f9' }) } else if (e.k === 'stir') { sfx('splash'); sfx('whoosh'); fx.pow(12); V.say = { t: 0, a: 'คนหม้อ!', c: '#a5f3fc' } }
-    else if (e.k === 'rush') { V.say = { t: 0, a: 'คนเยอะขึ้น เส้นขอบลดลง', c: '#fdba74', s: 24 }; sfx('gong'); setHeat(Math.min(2, Math.floor(e.n / 4))) } else if (e.k === 'pick') sfx('open'); else if (e.k === 'boon') sfx('levelup'); else if (e.k === 'over') { sfx('fail'); fx.pow(18); fx.light('#ef4444', 0.4); V.say = { t: 0, a: 'หม้อล้น!', c: '#fca5a5' } }
+    else if (e.k === 'rush') { V.say = { t: 0, a: 'คนเยอะขึ้น เส้นขอบลดลง', c: '#fdba74', s: 24 }; sfx('gong'); setHeat(Math.min(2, Math.floor(e.n / 4))) } else if (e.k === 'won') { sfx('win'); fx.light('#fde047', 0.4); V.say = { t: 0, a: 'ครบแล้ว!', c: '#86efac' } } else if (e.k === 'pick') sfx('open'); else if (e.k === 'boon') sfx('levelup'); else if (e.k === 'over') { sfx('fail'); fx.pow(18); fx.light('#ef4444', 0.4); V.say = { t: 0, a: 'หม้อล้น!', c: '#fca5a5' } }
   },
   draw(g, s, V, dt) {
     const k = V.k, brim = P.brimOf(s), x0 = X(V, P.L), x1 = X(V, P.R), yb = Y(V, P.FLOOR), yt = Y(V, 39 - 5 * (s.boons.brim || 0)); cover(g, 'st_shop', -20, -20, V.w + 40, V.h + 40, { ay: 0.3, dark: 0.55 })
@@ -68,7 +68,7 @@ export default {
     if (hot > 0.05) { text(g, `จะล้นใน ${Math.max(0, P.HOLD - s.hot).toFixed(1)}`, V.w / 2, by - 18, 22 + Math.sin(V.t * 12) * 2, '#fca5a5'); g.fillStyle = `rgba(220,38,38,${hot * 0.2})`; g.fillRect(0, 0, V.w, V.h) }
     V.fx.draw(g)
     // head: score, next drop
-    const hl = Math.max(12, V.fx0); text(g, s.score.toLocaleString(), hl, 25, 27, '#fde047', { align: 'left' }); const nx = Math.min(V.w - 176, V.fx0 + V.fw - 76); text(g, 'ต่อไป', nx, 25, 13, '#e2e8f0', { align: 'left' }); drawDrop(g, s.next, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5); Object.entries(s.boons).forEach(([b, n], i) => { const x = hl + 8 + i * 25; icon(g, P.BOONS[b].e, x, 57, 19); if (n > 1) text(g, n, x + 8, 65, 11, '#fde047') })
+    const hl = Math.max(12, V.fx0); text(g, s.score.toLocaleString(), hl, 25, 27, '#fde047', { align: 'left' }); if (s.goal) text(g, `ลูกค้า ${s.served}/${s.goal}`, hl, 50, 14, '#e2e8f0', { align: 'left' }); const nx = Math.min(V.w - 176, V.fx0 + V.fw - 76); text(g, 'ต่อไป', nx, 25, 13, '#e2e8f0', { align: 'left' }); drawDrop(g, s.next, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5); Object.entries(s.boons).forEach(([b, n], i) => { const x = hl + 8 + i * 25; const yb2 = s.goal ? 74 : 57; icon(g, P.BOONS[b].e, x, yb2, 19); if (n > 1) text(g, n, x + 8, yb2 + 8, 11, '#fde047') })
     // three customers and the ladle, all under the thumb
     for (let i = 0; i < 3; i++) {
       const o = s.orders[i], x = V.fx0 + i * V.cw + 4, y = V.fy + 3, w2 = V.cw - 8, h = V.fh - 12, md = V.mood[i], can = !!wants[i]; if (md) { md.t += dt; if (md.t > 0.9) delete V.mood[i] }

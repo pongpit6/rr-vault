@@ -693,6 +693,22 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @media (max-width: 480px) { .dw-graph button { width: 74px; padding: 3px 4px; } .dw-talk .cast > span { zoom: .86; } .dw-doll .slot { width: 68px; } }
 @keyframes dwGlint { 50% { filter: brightness(1.25) drop-shadow(0 0 5px rgba(255,255,200,.7)); } } @keyframes dwSaw { from { transform: translateY(14px) scale(.4); } 60% { transform: translateY(-8px) scale(1.3); } } @keyframes dwWig { 0%, 70%, 100% { rotate: 0deg; } 76%, 88% { rotate: 5deg; } 82%, 94% { rotate: -5deg; } } @keyframes dwMote { 50% { transform: translate(46px, -60px); opacity: .25; } } @keyframes dwPop { from { transform: scale(.6); opacity: 0; } } @keyframes dwToast { 0% { transform: translateY(20px); opacity: 0; } 8%, 86% { transform: none; opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } } @keyframes dwFade { from { opacity: 0; } } @keyframes dwRing { 25% { rotate: 14deg; } 75% { rotate: -14deg; } } @keyframes dwTrain { from { left: 100%; } to { left: -520px; } }
 
+.hall-page { position: fixed; inset: 0; z-index: 75; overflow-y: auto; overscroll-behavior: contain; background: #0b1220; color: #fff; padding: 0 max(10px, calc((100vw - 1400px) / 2)) 24px; }
+.hall-page > header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 60px; background: #0b1220; }
+.hall-page > header > b { flex: 1; font-size: 24px; font-weight: 800; }
+.hall-page > header button { width: 44px; height: 44px; display: grid; place-items: center; color: #fff; font-size: 17px; background: #1e293b; border: 2px solid #475569; border-radius: 6px; }
+.hall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hall > button { position: relative; min-height: 150px; padding: 0; overflow: hidden; text-align: left; color: #fff; background: #1e293b; border: 3px solid #0b1220; border-radius: 8px; box-shadow: 0 3px 0 #0b1220; }
+.hall > button:first-child { grid-column: 1 / -1; min-height: 176px; }
+.hall > button:active { transform: translateY(2px); box-shadow: none; }
+.hall canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.hall > button > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 10px 8px; background: linear-gradient(#050a1800, #050a18e6 60%); }
+.hall b { display: block; font-size: 19px; line-height: 1.15; font-weight: 800; text-shadow: 0 2px 0 #050a18; }
+.hall > button:first-child b { font-size: 26px; }
+.hall small { display: block; font-size: 13px; color: #e2e8f0; }
+.hall small i { font-style: normal; font-weight: 700; color: #fde047; }
+.hall > p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 14px; text-align: center; color: #cbd5e1; }
+@media (min-width: 900px) { .hall { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .hall > button, .hall > button:first-child { min-height: clamp(230px, calc((100vh - 150px) / 2), 420px); } .hall > button:first-child { grid-column: span 2; } .hall b, .hall > button:first-child b { font-size: 30px; } .hall small { font-size: 17px; } .hall > p { font-size: 16px; } }
 /* ---- Game UI theme ก (owner 18 Dec 2026): dark fantasy RPG skin, only inside the game (.lq) ---- */
 html body.lq-game.lq-game { background: transparent; color-scheme: dark; --px-page: #0d0a16; } /* the page colour sits on <html>; the backdrop (on <body>, z -2) shows through */
 html body.lq-game::before { background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,.22), transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(234,88,12,.12), transparent 60%); }

@@ -1,6 +1,6 @@
 /**
  * สังเวียนมอน (owner 22 Dec 2026: raise monsters and take a team to fight). Rules only: who can be invited, how they grow, what
- * they eat, who stands in each arena, the monthly ladder and the tower. The fight itself is lib/arcade/ring.js.
+ * they eat, who stands in each arena, the monthly ladder and the tower. The fight itself is lib/play/fling.js.
  * Saved in rpg data farm.ring: { own: { id: { at, xp, bond, pers, glow } }, team: [id ×4], arena: { map: { stage: stars } },
  * tower, ladder: { mo, rank, crowns }, fed: { d, n: {id} }, hab: { d, n } }. Numbers merge by the larger one across devices.
  * It pays honour: stars, badges, crowns, and 3 tickets a month for the champion, inside the weekly ticket cap.
@@ -16,14 +16,14 @@ const RING = ['leaf', 'water', 'fire'], HOME = { meadow: 0, forest: 0, mine: 2, 
 export const LIST = [...MAPS.flatMap((m) => m.mons), MON_BY_ID.core_knight, MON_BY_ID.core_warden]
 const POS = Object.fromEntries(LIST.map((m, i) => [m.id, i]))
 export const elemOf = (id) => { const m = MON_BY_ID[id]; return RING[(HOME[m.map] + (m.kind === 'normal' && POS[id] % 3 === 2 ? 1 : 0)) % 3] }
-export const edge = (a, b) => (ELEM[a].beats === b ? 1.35 : ELEM[b].beats === a ? 0.75 : 1)
+export { edge } from './play/elem.js'
 /** what a personality changes */
-export const PERS = { brave: { th: 'กล้าหาญ', fx: 'พลังโจมตี +8%' }, sturdy: { th: 'อดทน', fx: 'พลังชีวิต +8%' }, quick: { th: 'ใจร้อน', fx: 'ตีเร็วขึ้น 8%' }, wise: { th: 'ช่างคิด', fx: 'พลังสกิลมาเร็วขึ้น 10%' }, lucky: { th: 'ขี้เล่น', fx: 'โอกาสตีแรง +8%' } }
+export const PERS = { brave: { th: 'กล้าหาญ', fx: 'พลังโจมตี +8%' }, sturdy: { th: 'อดทน', fx: 'พลังชีวิต +8%' }, quick: { th: 'ใจร้อน', fx: 'พุ่งเร็วขึ้น' }, wise: { th: 'ช่างคิด', fx: 'ท่าช่วยเพื่อนแรงขึ้น 10%' }, lucky: { th: 'ขี้เล่น', fx: 'โอกาสตีแรง +8%' } }
 /** one skill per archetype */
 export const SKILL = {
-  B: { th: 'ฟันคู่', tx: 'ฟันสองครั้งใส่ตัวตรงหน้า', atk: 1 }, S: { th: 'รัวเร็ว', tx: 'ตีห้าครั้งติดกัน', atk: 1 }, R: { th: 'พุ่งทุบ', tx: 'ตีหนักและทำให้มึน', atk: 1 }, T: { th: 'โล่หมู่', tx: 'เกราะให้ทั้งทีม' },
-  C: { th: 'ระเบิดเวท', tx: 'โดนศัตรูทุกเลน', atk: 1, all: 1 }, P: { th: 'แสงเยียวยา', tx: 'ฟื้นพลังตัวที่เจ็บสุด' }, X: { th: 'หมอกพิษ', tx: 'พิษต่อเนื่องและทำให้ช้า', atk: 1 }, E: { th: 'หายตัว', tx: 'หลบทุกอย่าง 3 วิ แล้วตีแรง' },
-  G: { th: 'แผ่นดินไหว', tx: 'โดนทุกเลนและล่อเป้า', atk: 1, all: 1 }, H: { th: 'คำรามศึก', tx: 'ทั้งทีมตีแรงขึ้น' },
+  B: { th: 'ฟันกากบาท', tx: 'เพื่อนแตะแล้วฟันยาวทั้งแนวตั้งและแนวนอน', atk: 1 }, S: { th: 'รัวเร็ว', tx: 'เพื่อนแตะแล้วยิงกระสุนไล่เป้า 6 นัด', atk: 1 }, R: { th: 'พุ่งทุบ', tx: 'เพื่อนแตะแล้วส่งให้พุ่งแรงและเจ็บขึ้น', atk: 1 }, T: { th: 'โล่หมู่', tx: 'เพื่อนแตะแล้วตานี้โดนเบาลง' },
+  C: { th: 'ระเบิดเวท', tx: 'เพื่อนแตะแล้วระเบิดวงกว้างรอบตัว', atk: 1, all: 1 }, P: { th: 'แสงเยียวยา', tx: 'เพื่อนแตะแล้วฟื้นหัวใจทีม' }, X: { th: 'หมอกพิษ', tx: 'เพื่อนแตะแล้วศัตรูใกล้ ๆ เจ็บและตีช้าลง 1 ตา', atk: 1 }, E: { th: 'หายตัว', tx: 'ทะลุศัตรู และส่งแรงให้เพื่อนที่แตะ' },
+  G: { th: 'แผ่นดินไหว', tx: 'เพื่อนแตะแล้วศัตรูทุกตัวโดนพร้อมกัน', atk: 1, all: 1 }, H: { th: 'คำรามศึก', tx: 'เพื่อนแตะแล้วนัดนั้นแรงขึ้น' },
 }
 export const archOf = (id) => MON_ARCH[id] || 'B'
 export const roleOf = (id) => ARCH[archOf(id)].name
@@ -47,6 +47,8 @@ export function fighter(id, { lv = 1, glow = 0, pers = null, bond = 0 } = {}) {
   }
 }
 export const mine = (ring, id) => { const o = ring.own?.[id]; return o ? fighter(id, { lv: lvOf(o.xp).lv, glow: o.glow, pers: o.pers, bond: o.bond }) : null }
+/** how his team looks and helps in the free game: kinds and skills only, everybody equally strong, so records compare */
+export const ringLook = (ring) => (ring?.team || []).map((id) => mine(ring, id)).filter(Boolean).map((f) => ({ id: f.id, glow: f.glow, ar: f.ar, el: f.el }))
 export const powerOf = (f) => Math.round((f.max * 0.12 + f.atk * 5 / f.gap * 1.6) * 1.0)
 
 /* ---------- inviting ---------- */
@@ -79,8 +81,9 @@ export const arenaLv = (map, st) => Math.max(1, Math.round(BASE[map] + st * 1.5)
 export const arenaOpen = (ring, map, st) => { const A = ring.arena || {}; if (st > 0) return (A[map]?.[st - 1] || 0) > 0; const i = MAPS.findIndex((m) => m.id === map); return i <= 0 || (A[MAPS[i - 1].id]?.[2] || 0) > 0 }
 export const badge = (ring, map) => (ring.arena?.[map]?.[4] || 0) > 0
 export const starsAll = (ring) => Object.values(ring.arena || {}).reduce((t, m) => t + Object.values(m).reduce((a, b) => a + b, 0), 0)
-/** what a finished fight earns: 1 won, 2 nobody fell, 3 and within a minute */
-export const starsOf = (r) => (r.win ? 1 + (r.lost === 0 ? 1 : 0) + (r.lost === 0 && r.time <= 60 ? 1 : 0) : 0)
+/** what a finished fight earns: 1 won, 2 with half the life left, 3 and in few throws */
+export const SHOTS3 = 11
+export const starsOf = (r) => (r.win ? 1 + (r.hp >= 0.5 ? 1 : 0) + (r.hp >= 0.5 && r.shots <= SHOTS3 ? 1 : 0) : 0)
 export function towerTeam(f) { const r = rng(`tower:${f}`), pool = LIST.filter((m) => m.kind === (f % 10 === 0 ? 'boss' : f % 5 === 0 ? 'elite' : 'normal')).map((m) => m.id), all = LIST.filter((m) => m.kind === 'normal').map((m) => m.id), lv = Math.round(2 + f * 1.15); return [pickOf(r, pool), pickOf(r, all), pickOf(r, all), ...(f > 5 ? [pickOf(r, all)] : [])].map((id) => fighter(id, { lv, glow: f > 25 ? 1 : 0 })) }
 /** ten townspeople; each keeps the kinds that suit them. The month shuffles their teams, never their order. */
 export const RIVALS = [

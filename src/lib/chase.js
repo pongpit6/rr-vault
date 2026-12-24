@@ -4,10 +4,13 @@
  * act.arcade[game].wk = { w, best, mark } · act.chase = { wk, stars }
  */
 import { rng } from './arcade/kit'
-export const CHASE_GAMES = ['siege', 'boss', 'duel', 'dungeon', 'forge', 'garden', 'caravan', 'shop', 'angler', 'sky', 'pinball']
-const FROM = '2026-12-28' // the two free-play cabinets join from this week on, so the picks of an earlier week never change under the player
-export const GAME_TH = { siege: 'ป้องกันเมือง', boss: 'ศึกบอส', duel: 'ดวลในสนาม', dungeon: 'สำรวจโบราณสถาน', forge: 'ตีเหล็ก', garden: 'ช่วยสวน', caravan: 'ขับคาราวาน', shop: 'ร้านคนแน่น', angler: 'ปลายักษ์', sky: 'ฝูงเงาบุกฟ้า', pinball: 'พินบอลผลึกเวท' }
-export function gamesOfWeek(week) { const r = rng(`chase:${week}`), l = week >= FROM ? [...CHASE_GAMES] : CHASE_GAMES.slice(0, 9), out = []; while (out.length < 3) out.push(l.splice(r.int(l.length), 1)[0]); return out }
+import { NOW, PLAY_TH } from './play'
+export const CHASE_GAMES = ['ride', 'delve', 'fort', 'brawl', 'blade', 'fling', 'pot', 'angler', 'sky', 'pinball']
+// before the new games (24 Dec 2026): the three of the running week stay, played as the game that took their place
+const OLD = ['siege', 'boss', 'duel', 'dungeon', 'forge', 'garden', 'caravan', 'shop', 'angler']
+const FROM = '2026-12-28' // the first week of the new list
+export const GAME_TH = { ...PLAY_TH, angler: 'ปลายักษ์', sky: 'ฝูงเงาบุกฟ้า', pinball: 'พินบอลผลึกเวท' }
+export function gamesOfWeek(week) { const r = rng(`chase:${week}`), neu = week >= FROM, l = neu ? [...CHASE_GAMES] : [...OLD], out = []; while (out.length < 3 && l.length) { const g = l.splice(r.int(l.length), 1)[0], id = neu ? g : NOW[g] || g; if (!out.includes(id)) out.push(id) } return out }
 /** this week's row of one game, starting a new week with last week's best as the mark */
 export function weekRow(rec, week) { const k = rec?.wk; return k?.w === week ? k : { w: week, best: 0, mark: k?.best || 0 } }
 /** record a round: mutates nothing, returns the new record fields */
