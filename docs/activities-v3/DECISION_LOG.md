@@ -537,3 +537,9 @@ His words: "ผมเลยอยากให้พวกเกมพวกน�
 - Money: raising a piece costs FIAT each try. Expected cost and value were compared: from Common about even or a loss, a piece that already is Epic can earn a little when sold dear at the stall. The number of pieces stays limited (hunt drops, parts), so this is no money machine. The Immortal rite still costs 5,000 FIAT a try.
 - Fixed on the way: ENDLESS of the sky shooter and pinball counted as the stage of the furthest land and could give its stars. Stars already won stay.
 
+
+## 106. The Games page split in two on his phone (25 Dec 2026, 21:20)
+His words: "ในมือถือหน้ากิจกรรม แสดงผลผิดพลาดนะครับ", with a screenshot of the live page.
+- Cause: the Digital Gate card, shown only to the owner's account, still asked for two columns from the page before PR #125. The new page has one, so the browser made a second one for the whole page and squeezed everything. With a job under way ("WAITING FOR YOU") it stood beside the strip instead of under it. It had been so since PR #125, on every width.
+- Not found before because no test save had the owner's card. `tests/games-home-ui.py` opens the page with and without that card, with and without jobs, at five widths; it fails on the old code and passes now.
+- Rule: a page that is a grid names its one column, and its children never bring a span of their own.

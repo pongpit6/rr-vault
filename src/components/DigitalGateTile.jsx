@@ -13,7 +13,7 @@ const ART = [['pine', -1, 42], ['oak', 9, 64], ['b_station', 24, 100], ['lamp1',
 
 export function DigitalGateTile({ onOpen }) {
   return (
-    <button type="button" onClick={onOpen} data-testid="game-tile-gate" className="col-span-2 px-card p-0 overflow-hidden text-left active:scale-[.99] transition dg-tile">
+    <button type="button" onClick={onOpen} data-testid="game-tile-gate" className="w-full px-card p-0 overflow-hidden text-left active:scale-[.99] transition dg-tile">
       <div className="dg-tile-art" aria-hidden="true">
         {ART.map(([f, l, w]) => <img key={f + l} src={`${import.meta.env.BASE_URL}sprites/dw_${f}.png`} alt="" style={{ left: `${l}%`, width: w }} />)}
         <i className="dg-tile-ring" />
