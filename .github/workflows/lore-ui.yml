@@ -57,6 +57,7 @@ jobs:
       - run: node tests/check-fb-match.mjs 200
       - run: node tests/check-herbfish.mjs
       - run: node tests/check-card-pity.mjs
+      - run: node tests/check-cardshop.mjs
       - run: node tests/check-v2-tickets.mjs
       - run: node tests/check-v2-view.mjs
       - run: node tests/check-v2-rest.mjs

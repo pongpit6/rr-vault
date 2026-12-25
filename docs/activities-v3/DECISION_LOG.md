@@ -543,3 +543,10 @@ His words: "ในมือถือหน้ากิจกรรม แสด�
 - Cause: the Digital Gate card, shown only to the owner's account, still asked for two columns from the page before PR #125. The new page has one, so the browser made a second one for the whole page and squeezed everything. With a job under way ("WAITING FOR YOU") it stood beside the strip instead of under it. It had been so since PR #125, on every width.
 - Not found before because no test save had the owner's card. `tests/games-home-ui.py` opens the page with and without that card, with and without jobs, at five widths; it fails on the old code and passes now.
 - Rule: a page that is a grid names its one column, and its children never bring a span of their own.
+
+## 107. The Sunday card merchant: new cards more often (owner, 26 Dec 2026, 06:06)
+His words: "ให้สุ่มเอาแต่การ์ดที่แมพที่เราไปได้มาขายพอ แต่อาจจะปรับเป็น มีโอกาสได้การ์ดที่ไม่มีมากขึ้น แต่ไม่ได้มากเกินไป".
+- Only cards of maps he can enter: that was the rule already and is now checked (`tests/check-cardshop.mjs`), also for cards he owns from a map that is closed.
+- `SHOP_NEW` 5% → 15% a slot: a card he lacks on about 56% of Sundays (was 23%), about 3 in four weeks (was 1). No guarantee: 20% with one sure card a week was offered and was more than he wanted.
+- The draw used the date itself as the seed, so neighbouring Sundays came out alike (new cards several weeks in a row, then long nothing). The date is mixed first now. The gear trader in `lib/equip.js` still uses the old way; not changed.
+- Kinds among the new ones (78/15/5, glowing 2), prices, five cards, one of each a week, drop odds: unchanged.
