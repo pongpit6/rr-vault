@@ -20,7 +20,7 @@ import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 
 const MED = { gold: '🥇', silver: '🥈', bronze: '🥉' }
-const MODE_TH = { classic: 'คลาสสิก (โจทย์ตายตัว)', adventure: 'ผจญภัย (ใช้อัปเกรด)', master: 'มาสเตอร์ (ศัตรูตี +1)', practice: 'ฝึกซ้อม (ไม่ใช้สิทธิ์ ไม่มีรางวัล)' }
+const MODE_TH = { classic: 'คลาสสิก (ทุกคนได้โจทย์เหมือนกัน)', adventure: 'ผจญภัย (ใช้อัปเกรด)', master: 'มาสเตอร์ (ศัตรูตี +1)', practice: 'ฝึกซ้อม (ไม่ใช้สิทธิ์ ไม่มีรางวัล)' }
 const T_COL = { atk: 'bg-rose-100 border-rose-500', block: 'bg-sky-100 border-sky-500', heal: 'bg-emerald-100 border-emerald-500', mark: 'bg-amber-100 border-amber-500', break: 'bg-stone-200 border-stone-600', shatter: 'bg-stone-200 border-stone-600', ally: 'bg-indigo-100 border-indigo-500', energy: 'bg-violet-100 border-violet-500', cleanse: 'bg-teal-100 border-teal-500', regen: 'bg-lime-100 border-lime-600', echo: 'bg-pink-100 border-pink-500' }
 const goalTxt = (st) => (['survive'].includes(st.o) ? `ทอง: HP ≥ ${st.g}` : st.o === 'rescue' ? `ทอง: พันธมิตร ≥ ${st.g}` : `ทอง: ภายใน ${st.g} เทิร์น`)
 
@@ -158,7 +158,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
     : <ActBtn primary size="lg" disabled={!pick || (mode !== 'practice' && tries <= 0)} why={!pick ? 'เลือกด่านก่อน' : 'สิทธิ์วันนี้หมดแล้ว'} onClick={() => start(mode)} testid="cp-start">🃏 เริ่มด่าน</ActBtn>
   const tree = <UpgradeTree game="cp" prog={prog} week={wkp} activeRun={!!fight} onUpgrade={(t) => rpg.actUpgradeTrack('cp', t)} />
   const book = <div className="space-y-1" data-testid="cp-book"><b>เหรียญทั้ง 60 ด่าน</b>{Array.from({ length: CP.CHAPTERS }, (_, i) => i + 1).map((c) => <div key={c} className="text-[12px]">บท {c} {chTh(c)}: {CP.STAGES.filter((x) => x.ch === c).map((x) => (f.cpuz?.[x.id] ? MED[f.cpuz[x.id]] : '▫️')).join(' ')}</div>)}</div>
-  const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>การ์ดพื้นฐาน 3 ใบใช้ได้ทุกเทิร์น การ์ดยืม 3 ใบใช้ได้ครั้งเดียวทั้งศึก พลังเทิร์นละ 3</li><li>จัดลำดับการ์ดในเทิร์น ลำดับมีผล (เครื่องหมายก่อนโจมตี ทำลายเกราะก่อนฟัน)</li><li>ศัตรูบอกล่วงหน้าว่าจะตีเท่าไร ไม่มีการสุ่ม</li><li>คลาสสิกใช้โจทย์ตายตัวเสมอ ผจญภัย/มาสเตอร์ใช้อัปเกรดได้ เหรียญคลาสสิกกับผจญภัยใช้ร่วมกัน</li><li>ทุกด่านพิสูจน์แล้วว่าได้เหรียญทองในโหมดคลาสสิก</li></ol></div>
+  const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>การ์ดพื้นฐาน 3 ใบใช้ได้ทุกเทิร์น การ์ดยืม 3 ใบใช้ได้ครั้งเดียวทั้งศึก พลังเทิร์นละ 3</li><li>จัดลำดับการ์ดในเทิร์น ลำดับมีผล (เช่น ใส่เครื่องหมายก่อนโจมตี ทำลายเกราะก่อนฟัน)</li><li>ศัตรูบอกล่วงหน้าว่าจะตีเท่าไร ไม่มีการสุ่ม</li><li>คลาสสิกใช้อัปเกรดไม่ได้ ส่วนผจญภัยและมาสเตอร์ใช้ได้ เหรียญคลาสสิกกับผจญภัยใช้ร่วมกัน</li><li>ทุกด่านทำเหรียญทองได้จริงในโหมดคลาสสิก</li></ol></div>
   return (
     <ActivityShell id="cp" title={title} status={fight ? `${chTh(st.ch)} · ด่าน ${st.k + 1}` : `สิทธิ์ ${tries}/${CP.CP_TRIES}`} onClose={() => { rpg.cpV3Leave?.(); onClose?.() }} bg={fight ? `bt_${Math.min(4, Math.max(1, Math.ceil(st.ch / 3)))}` : 'st_cards'} hud={hud} keys={keys}
       onCancel={() => { if (selCard) { setSelCard(null); return true } if (q.length) { setQ([]); return true } return false }}

@@ -37,7 +37,7 @@ export default function FinanceSettings() {
         <div className="flex gap-1.5">{[6, 9, 12].map((m) => (
           <button key={m} type="button" onClick={() => setFin({ emergencyMonths: m })} data-testid={`em-target-${m}`}
             className={`flex-1 h-9 rounded-lg border text-sm font-semibold ${S.emergencyMonths === m ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200'}`}>{m} เดือน</button>))}</div>
-        <div className="text-[11px] text-slate-500 mt-1">ขั้นความมั่นคง: {EMERGENCY_STEPS.join(' / ')} เดือน · เป้าตอนนี้ {pmoney(fin.targetAmt, { decimals: false })}</div>
+        <div className="text-[11px] text-slate-500 mt-1">เป้าย่อยของเงินสำรอง: {EMERGENCY_STEPS.join(' / ')} เดือน · เป้าตอนนี้ {pmoney(fin.targetAmt, { decimals: false })}</div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs">หนี้ดอกเบี้ยสูง ตั้งแต่ (%/ปี)
@@ -55,7 +55,7 @@ export default function FinanceSettings() {
       </div>
           <div className="card p-4 space-y-3" data-testid="invest-split">
             <div className="text-sm font-medium">แบ่งเงินลงทุน · DCA + กระสุนรอจังหวะ</div>
-            <div className="text-xs text-slate-500">ส่วนลงทุนที่แบ่งได้แต่ละครั้ง ซอยต่อเป็น <b>ลงทุน DCA</b> (ซื้อทุกรอบเงินเดือนเข้า วันที่ {S.payday}) กับ <b>กระสุนรอจังหวะ</b> (เก็บไว้ช้อนตอนราคาลงแรง เลือกจังหวะเอง) · ซื้ออะไรก็ได้ ไม่บังคับสินทรัพย์</div>
+            <div className="text-xs text-slate-500">ส่วนลงทุนที่แบ่งได้แต่ละครั้ง แบ่งต่อเป็น <b>ลงทุน DCA</b> (ซื้อทุกรอบเงินเดือนเข้า วันที่ {S.payday}) กับ <b>กระสุนรอจังหวะ</b> (เก็บไว้ซื้อตอนราคาลงแรง เลือกจังหวะเอง) · ซื้ออะไรก็ได้ ไม่บังคับสินทรัพย์</div>
             {!ammoOn ? (
               <button type="button" className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold" onClick={enableAmmo} data-testid="ammo-enable">เปิดใช้: สร้างกระเป๋า "กระสุนรอจังหวะ"</button>
             ) : <>
@@ -70,7 +70,7 @@ export default function FinanceSettings() {
                 <div className="grid grid-cols-3 gap-1.5" data-testid="ammo-cap">
                   {[[6, '6 เดือน'], [12, '12 เดือน'], [0, 'ไม่มีเพดาน']].map(([v, l]) => <button key={v} type="button" onClick={() => setFin({ ammoCapMonths: v })} className={`py-1.5 rounded-xl border text-xs font-semibold ${S.ammoCapMonths === v ? 'bg-sky-600 text-white border-sky-600' : 'border-slate-200'}`}>{l}</button>)}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">{S.ammoCapMonths ? `กระสุนเก็บได้ถึง ${S.ammoCapMonths} เท่าของส่วน DCA ที่เข้าแต่ละครั้ง (ราว ${S.ammoCapMonths} เดือน) เกินจากนั้นไหลเข้า DCA เอง ไม่ปล่อยเงินจม` : 'กระสุนสะสมได้ไม่จำกัด'}</div>
+                <div className="text-[11px] text-slate-500 mt-1">{S.ammoCapMonths ? `กระสุนเก็บได้ถึง ${S.ammoCapMonths} เท่าของส่วน DCA ที่เข้าแต่ละครั้ง (ราว ${S.ammoCapMonths} เดือน) ส่วนที่เกินจะไปเข้า DCA ให้เอง เงินไม่ค้างเฉย ๆ` : 'กระสุนสะสมได้ไม่จำกัด'}</div>
               </div>
             </>}
           </div>
@@ -92,7 +92,7 @@ export default function FinanceSettings() {
               </select>
             </div>
             <div className="flex gap-2 text-xs text-slate-500 pt-1"><Info size={14} className="shrink-0 mt-0.5" />
-              ลำดับคือ ① กันหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตาม Phase · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นจะคืนไม่นับ · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
+              ลำดับคือ ① กันเงินจ่ายหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตาม Phase · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นยังไม่คืน ไม่นับรวม · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
           </div>
     </div>
   )

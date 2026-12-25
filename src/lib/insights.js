@@ -92,7 +92,7 @@ function suggestSplit(cur, m, fixedMonthly, tight) {
   const reasons = []
   if (pct.cash > (cur?.cash ?? 0)) reasons.push(tight.negative ? `เงินใช้ได้ติดลบ ${tight.negative} วันในช่วงนี้` : `ใช้จ่ายจริงเฉลี่ย ${Math.round(((m.expense - m.card) / m.income) * 100)}% ของรายรับ`)
   if (pct.cash < (cur?.cash ?? 0)) reasons.push(`ใช้จ่ายจริงแค่ ${Math.round(((m.expense - m.card) / m.income) * 100)}% ของรายรับ เหลือเงินไปทำงานได้มากขึ้น`)
-  if (pct.reserve !== (cur?.reserve ?? 0)) reasons.push(m.card ? `รูดบัตรรวม ${Math.round((m.card / m.income) * 100)}% ของรายรับ ต้องกันไว้จ่ายบิลให้พอ` : 'ไม่ได้รูดบัตรเลยในช่วงนี้ ลดเงินกันหนี้ลงได้')
+  if (pct.reserve !== (cur?.reserve ?? 0)) reasons.push(m.card ? `รูดบัตรรวม ${Math.round((m.card / m.income) * 100)}% ของรายรับ ต้องกันไว้จ่ายบิลให้พอ` : 'ไม่ได้รูดบัตรเลยในช่วงนี้ จึงกันเงินจ่ายบิลน้อยลงได้')
   return { pct, diff, worth: diff >= 5, reasons }
 }
 

@@ -178,7 +178,7 @@ function NowSheet({ N, cur, onClose }) {
   if (!cur) return null
   const s = cur.c % 10, b = cur.c % 12, god = godOf(N.dm, s), r = rate(N, cur.c, { label: cur.what })
   const se = stemEl(s), be = BRANCH_EL[b]
-  const word = (e) => (N.fav.includes(e) ? 'ธาตุที่ช่วยคุณ' : N.unfav.includes(e) ? 'ธาตุที่ควรอ่านอย่างระวัง' : 'ธาตุกลาง ๆ สำหรับผังคุณ')
+  const word = (e) => (N.fav.includes(e) ? 'ธาตุที่ช่วยคุณ' : N.unfav.includes(e) ? 'ธาตุที่ควรระวัง' : 'ธาตุที่ไม่ส่งผลกับดวงคุณมากนัก')
   const hits = N.pillars.map((p) => ({ p, rels: [...branchRel(b, p.b).map((x) => ({ ...x, on: 'กิ่ง', a: BRANCHES[b], z: BRANCHES[p.b] })), ...stemRel(s, p.s).map((x) => ({ ...x, on: 'ก้าน', a: STEMS[s], z: STEMS[p.s] }))] }))
   const ev = eventsOf(N, cur.c, cur.what)
   return (
@@ -318,7 +318,7 @@ export default function BaziTab({ birth, onEdit, go }) {
         </div>
         <div className="space-y-1.5 text-xs">
           <div className="flex flex-wrap items-center gap-1.5"><b><T k="ธาตุที่ช่วย">ธาตุที่ช่วยคุณ</T>:</b>{N.fav.map((e) => <ElChip key={e} e={e} />)}</div>
-          <div className="flex flex-wrap items-center gap-1.5"><b>ธาตุที่ควรอ่านอย่างระวัง:</b>{N.unfav.map((e) => <ElChip key={e} e={e} />)}</div>
+          <div className="flex flex-wrap items-center gap-1.5"><b>ธาตุที่ควรระวัง:</b>{N.unfav.map((e) => <ElChip key={e} e={e} />)}</div>
           {N.cold && <div className="text-slate-500">เกิดช่วงฤดูหนาว สูตรจึงนับไฟเป็นธาตุช่วยปรับสมดุล</div>}{N.hot && <div className="text-slate-500">เกิดช่วงฤดูร้อน สูตรจึงนับน้ำเป็นธาตุช่วยปรับสมดุล</div>}
         </div>
         <div className="text-xs"><b>โครงสร้างดวง:</b> {STRUCT_TEXT[N.structure]}</div>

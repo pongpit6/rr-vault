@@ -72,7 +72,7 @@ export function CardFocus({ face, onClose, children, testid = 'card-focus', clos
   }, [])
   const out = (e) => { if (e.target === e.currentTarget) onClose() }
   return createPortal(
-    <div className={`fixed inset-0 z-[130] flex items-center justify-center select-none ${v.wide ? 'gap-6 p-4' : 'flex-col gap-2 p-2'}`} style={{ background: 'radial-gradient(ellipse at 40% 42%, #43306bf5, #100c1bfa 70%)' }} onClick={out} role="dialog" aria-label={`การ์ด${face.name}`} data-testid={testid}>
+    <div className={`keep-day fixed inset-0 z-[130] flex items-center justify-center select-none ${v.wide ? 'gap-6 p-4' : 'flex-col gap-2 p-2'}`} style={{ background: 'radial-gradient(ellipse at 40% 42%, #43306bf5, #100c1bfa 70%)' }} onClick={out} role="dialog" aria-label={`การ์ด${face.name}`} data-testid={testid}>
       <div ref={grow} className="shrink-0 text-center" onClick={out}>
         <Card3D face={face} width={v.w} flipKey={flip} onTap={() => setFlip((x) => x + 1)} testid="card-big" />
         <div className="text-[12px] text-white/75 mt-1">ลากเพื่อหมุน · แตะเพื่อพลิก</div>

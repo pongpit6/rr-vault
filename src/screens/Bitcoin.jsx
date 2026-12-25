@@ -41,7 +41,7 @@ function useLiveBtc() {
   return { price, live: Date.now() - fresh < 60000 }
 }
 
-const TABS = [['chart', 'กราฟ'], ['stats', 'หลุด Floor กี่ครั้ง'], ['ladder', 'ถูกหรือแพง?'], ['now', 'ตอนนี้']]
+const TABS = [['chart', 'กราฟ'], ['stats', 'เคยต่ำกว่า Floor กี่ครั้ง'], ['ladder', 'ถูกหรือแพง?'], ['now', 'ตอนนี้']]
 const VIEWS = ['spiral', 'power', 'cycle', 'fng']
 
 export default function Bitcoin() {
@@ -117,7 +117,7 @@ export default function Bitcoin() {
           {stats && (
             <div className="flex items-start gap-2 text-xs text-slate-300">
               <span className="mt-1 w-2 h-2 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_#34d399]" />
-              <span>ตั้งแต่ปี 2016 ราคาปิดต่ำกว่า Floor แค่ <b className="text-white">{(stats.below2016Pct * 100).toFixed(1)}%</b> ของวัน นานสุด {stats.longest2016} วัน · ทั้งหมดตั้งแต่ 2010: {stats.belowDays} จาก {stats.total.toLocaleString()} วัน</span>
+              <span>ตั้งแต่ปี 2016 มีแค่ <b className="text-white">{(stats.below2016Pct * 100).toFixed(1)}%</b> ของวันทั้งหมดที่ราคาปิดต่ำกว่า Floor และอยู่ต่ำกว่านานสุด {stats.longest2016} วันติด · นับตั้งแต่ปี 2010: {stats.belowDays} จาก {stats.total.toLocaleString()} วัน</span>
             </div>
           )}
         </div>
@@ -147,10 +147,10 @@ export default function Bitcoin() {
           </div>
           {zone && <div className="text-xs mt-1" data-testid="pl-zone"><span className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style={{ background: zone.color }} /><span className="text-slate-300">โซนตอนนี้: <b className="text-white">{zone.name}</b></span></div>}
           <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-            {dearer != null && <><b className="text-white">{Math.round(dearer * 100)}%</b> ของวันตั้งแต่ปี 2014 แพงกว่าวันนี้ (เทียบกับ Floor) </>}
+            {dearer != null && <><b className="text-white">{Math.round(dearer * 100)}%</b> ของวันทั้งหมดตั้งแต่ปี 2014 ราคาแพงกว่าวันนี้ เมื่อเทียบกับ Floor (ราคาต่ำสุดตามโมเดล) </>}
             {ratio == null ? '' : ratio >= 1
               ? <>· Floor จะขึ้นมาถึงราคาวันนี้ใน <b className="text-white">{daysToCatch < 60 ? `${Math.max(1, Math.round(daysToCatch))} วัน` : `${(daysToCatch / 30.44).toFixed(daysToCatch < 300 ? 1 : 0)} เดือน`}</b></>
-              : <>· ราคาอยู่ใต้ Floor — เกิดขึ้นแค่ราว {stats ? ((stats.belowDays / stats.total) * 100).toFixed(1) : '4'}% ของวันในประวัติศาสตร์</>}
+              : <>· ราคาต่ำกว่า Floor ซึ่งเคยเกิดแค่ราว {stats ? ((stats.belowDays / stats.total) * 100).toFixed(1) : '4'}% ของวันทั้งหมด</>}
           </p>
         </div>
       </div>
@@ -158,7 +158,7 @@ export default function Bitcoin() {
 
   const view = VIEWS.includes(viewPref) ? viewPref : 'spiral'
   const phase = phaseOf(turnAt(now)), cyc = cd ? cycleZone(cd) : null
-  const pctTxt = pct == null ? '' : `${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}% ${pct >= 0 ? 'เหนือ Floor' : 'ใต้ Floor'}`
+  const pctTxt = pct == null ? '' : `${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}% ${pct >= 0 ? 'สูงกว่า Floor' : 'ต่ำกว่า Floor'}`
   const mine = avg && p ? p / avg - 1 : null
   const LiveDot = <span className={`flex items-center gap-1 text-[11px] ${live ? 'text-emerald-400' : 'text-slate-400'}`}><span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />{live ? 'สด' : 'ล่าสุด'}</span>
 
@@ -176,12 +176,12 @@ export default function Bitcoin() {
           <div><div className="flex items-center gap-2 text-xs text-slate-400">ราคาตอนนี้ {LiveDot}</div><div className="text-[34px] md:text-[42px] leading-tight font-extrabold text-white tabular-nums" data-testid="pl-price">{p ? M(p) : '—'}</div></div>
           {mine != null && <div className="text-right"><div className="text-xs text-slate-400">เทียบต้นทุนเฉลี่ยของคุณ</div><div className="text-lg font-bold tabular-nums" style={{ color: mine >= 0 ? '#4ade80' : '#fb7185' }}>{privacy ? '••••' : `${mine >= 0 ? '+' : '−'}${Math.abs(mine * 100).toFixed(1)}%`}</div></div>}
         </div>
-        <p className="text-[14px] leading-relaxed text-slate-300 mt-2" data-testid="btc-line">วันนี้อยู่ช่วง<b className="text-white">{phase}</b>ของรอบ 4 ปี{ratio ? <> ราคา<b className="text-white">{pct >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'} Floor {Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}%</b></> : null}{dearer != null ? <> และ <b className="text-white">{Math.round(dearer * 100)}%</b> ของวันตั้งแต่ปี 2014 แพงกว่านี้เมื่อเทียบกับ Floor</> : null}</p>
+        <p className="text-[14px] leading-relaxed text-slate-300 mt-2" data-testid="btc-line">วันนี้อยู่ช่วง<b className="text-white">{phase}</b>ของรอบ 4 ปี{ratio ? <> ราคา<b className="text-white">{pct >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'} Floor {Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 1 : 0)}%</b></> : null}{dearer != null ? <> และ <b className="text-white">{Math.round(dearer * 100)}%</b> ของวันทั้งหมดตั้งแต่ปี 2014 ราคาแพงกว่าวันนี้ เมื่อเทียบกับ Floor</> : null}</p>
         <button type="button" className="btc-halving" onClick={() => setOpen('net')} data-testid="tile-halving"><span>Halving ครั้งที่ 5 <b data-testid="pl-halving-days">{halvDays != null ? `อีก ${halvDays.toLocaleString()} วัน${staleSince(net) ? ` (ข้อมูล ${staleSince(net)})` : ''}` : netErr ? 'ยังโหลดไม่ได้' : 'กำลังโหลด…'}</b></span><i><u style={{ width: `${net ? Math.max(0, Math.min(1, net.epochPct)) * 100 : 0}%` }} /></i><ChevronRight size={14} /></button>
       </div>
 
       <div className="btc-views" role="tablist" aria-label="เลือกกราฟ">
-        {[['spiral', 'ก้นหอยรอบ 4 ปี', phase, '#fde047', 'ช่วงของรอบตอนนี้'], ['power', 'Power Law', pctTxt || '—', pctColor, zone ? `โซน${zone.name}` : `Floor ${M(floor)}`], ['cycle', 'สัญญาณวัฏจักร', cyc ? cyc.name : '…', cyc?.color || '#94a3b8', cd ? `ก้นรอบ ${cd.bottom?.hitCount}/${cd.bottom?.total} · ยอด ${cd.peak?.hitCount}/${cd.peak?.total}` : 'ข้อมูลออนเชน'], ['fng', 'Fear & Greed', fng ? `${fng.now.score} ${fng.zone.th}` : '…', fng?.zone.color || '#94a3b8', fng?.week != null ? `7 วันก่อน ${fng.week}` : 'อารมณ์ตลาด']].map(([id, name, val, color, sub]) =>
+        {[['spiral', 'ก้นหอยรอบ 4 ปี', phase, '#fde047', 'ช่วงของรอบตอนนี้'], ['power', 'Power Law', pctTxt || '—', pctColor, zone ? `โซน${zone.name}` : `Floor ${M(floor)}`], ['cycle', 'สัญญาณวัฏจักร', cyc ? cyc.name : '…', cyc?.color || '#94a3b8', cd ? `จุดต่ำสุด ${cd.bottom?.hitCount}/${cd.bottom?.total} · จุดสูงสุด ${cd.peak?.hitCount}/${cd.peak?.total}` : 'ข้อมูลออนเชน'], ['fng', 'Fear & Greed', fng ? `${fng.now.score} ${fng.zone.th}` : '…', fng?.zone.color || '#94a3b8', fng?.week != null ? `7 วันก่อน ${fng.week}` : 'อารมณ์ตลาด']].map(([id, name, val, color, sub]) =>
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setUi({ btcView: id })} data-testid={`btc-view-${id}`}><small>{name}</small><b style={{ color: `color-mix(in srgb, ${color} 72%, #fff)` }}>{val}</b><span>{sub}</span></button>)}
       </div>
 
@@ -210,7 +210,7 @@ export default function Bitcoin() {
 
         {lots.length > 0 && (
           <div className="card p-3 md:p-5" data-testid="btc-lots">
-            <div className="text-sm font-semibold mb-2">ไม้ของฉันเทียบ Floor</div>
+            <div className="text-sm font-semibold mb-2">ราคาที่ฉันซื้อ เทียบกับ Floor</div>
             <div className="overflow-x-auto -mx-1">
               <table className="w-full text-sm btc-lots">
                 <thead><tr className="text-[11px] text-slate-500 text-left"><th className="font-medium px-1 pb-1.5">วันที่ซื้อ</th><th className="font-medium px-1 pb-1.5 text-right">ราคา</th><th className="font-medium px-1 pb-1.5 text-right">ซื้อเทียบ Floor</th><th className="font-medium px-1 pb-1.5 text-right">ตอนนี้</th></tr></thead>
@@ -255,12 +255,12 @@ function Ladder({ hist, now, xTrend, p, M, stats, zones }) {
           มีแค่ <span className="text-emerald-400">{Math.round(cheaper * 100)}%</span> ของวันในประวัติศาสตร์ ที่ BTC ถูกกว่าวันนี้
         </div>
         <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-          เทียบทุกวันตั้งแต่ปี 2010 ({stats.total.toLocaleString()} วัน) แบบยุติธรรม: ไม่ได้ดูราคาดิบ แต่ดูว่าวันนั้นราคาอยู่ห่างเส้น Trend ของตัวเองแค่ไหน แล้วแปลงเป็น “ราคาที่เทียบเท่าในวันนี้”
+          เทียบกับทุกวันตั้งแต่ปี 2010 ({stats.total.toLocaleString()} วัน) โดยไม่ได้เทียบราคาตรง ๆ แต่ดูว่าวันนั้นราคาห่างจากเส้น Trend แค่ไหน แล้วแปลงเป็น “ราคาที่เทียบเท่าในวันนี้”
         </p>
       </div>
       <div className="rounded-2xl border border-slate-200 overflow-hidden">
         <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)_52px] gap-2 px-3 py-2 bg-slate-50 text-[11px] font-semibold text-slate-500">
-          <span>ถ้าวันนี้ราคาอยู่ช่วง…</span><span>เคยแพงระดับนี้กี่วัน</span><span className="text-right">% วัน</span>
+          <span>ถ้าวันนี้ราคาอยู่ช่วง…</span><span>เคยอยู่ระดับนี้กี่วัน</span><span className="text-right">% ของวันทั้งหมด</span>
         </div>
         {[...bins].reverse().map((b, i) => {
           const here = xTrend >= b.from && xTrend < b.to
@@ -306,8 +306,8 @@ function FloorStats({ now, p, M, k, sym, stats, hist }) {
         <div className="pl-dark p-4" data-testid="pl-below">
           <div className="text-[11px] font-semibold tracking-[.14em] text-slate-400">BTC เคยต่ำกว่า FLOOR กี่ครั้ง?</div>
           <div className="flex flex-wrap items-end gap-x-6 gap-y-2 mt-2">
-            <div><div className="text-4xl font-extrabold text-white tabular-nums">{eps.length}</div><div className="text-xs text-slate-400">ช่วงที่หลุด Floor</div></div>
-            <div><div className="text-2xl font-bold text-white tabular-nums">{stats.belowVisits}</div><div className="text-xs text-slate-400">ครั้ง (นับทุกครั้งที่ปิดใต้แล้วกลับขึ้น)</div></div>
+            <div><div className="text-4xl font-extrabold text-white tabular-nums">{eps.length}</div><div className="text-xs text-slate-400">ช่วงที่ราคาต่ำกว่า Floor</div></div>
+            <div><div className="text-2xl font-bold text-white tabular-nums">{stats.belowVisits}</div><div className="text-xs text-slate-400">ครั้ง (นับทุกครั้งที่ราคาปิดต่ำกว่า Floor แล้วกลับขึ้นไป)</div></div>
             <div><div className="text-2xl font-bold text-white tabular-nums">{stats.belowDays}</div><div className="text-xs text-slate-400">วัน จาก {stats.total.toLocaleString()} ({((stats.belowDays / stats.total) * 100).toFixed(1)}%)</div></div>
           </div>
           {/* timeline */}
@@ -321,7 +321,7 @@ function FloorStats({ now, p, M, k, sym, stats, hist }) {
           </div>
           <div className="flex justify-between text-[10px] text-slate-500"><span>{firstYear}</span><span>{Math.round((firstYear + lastYear) / 2)}</span><span>วันนี้</span></div>
           <p className="text-xs text-slate-300 mt-3 leading-relaxed">
-            ส่วนใหญ่เกิดช่วงปีแรก ๆ ที่ตลาดยังเล็ก · ตั้งแต่ปี 2016 ปิดใต้ Floor แค่ <b className="text-white">{(stats.below2016Pct * 100).toFixed(1)}%</b> ของวัน นานสุด {stats.longest2016} วัน
+            ส่วนใหญ่เกิดช่วงปีแรก ๆ ที่ตลาดยังเล็ก · ตั้งแต่ปี 2016 ปิดต่ำกว่า Floor แค่ <b className="text-white">{(stats.below2016Pct * 100).toFixed(1)}%</b> ของวัน นานสุด {stats.longest2016} วัน
             {stats.deepest && <> · ลึกสุดคือ {dLabel(stats.deepest.lowD)} ต่ำกว่า Floor {Math.round((1 - stats.deepest.low) * 100)}%</>} · ทุกครั้งราคากลับขึ้นมาเหนือ Floor ได้
           </p>
         </div>
@@ -329,7 +329,7 @@ function FloorStats({ now, p, M, k, sym, stats, hist }) {
       {eps.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-slate-200">
           <table className="w-full text-sm">
-            <thead><tr className="text-[11px] text-slate-500 text-left bg-slate-50"><th className="font-medium px-3 py-2">ช่วงที่หลุด</th><th className="font-medium px-2 py-2 text-right">ปิดใต้ (วัน)</th><th className="font-medium px-2 py-2 text-right">ลึกสุด</th><th className="font-medium px-2 py-2 text-right hidden sm:table-cell">ราคาต่ำสุด</th><th className="font-medium px-3 py-2 text-right">ราคา 1 ปีหลังจุดต่ำสุด</th></tr></thead>
+            <thead><tr className="text-[11px] text-slate-500 text-left bg-slate-50"><th className="font-medium px-3 py-2">ช่วงเวลา</th><th className="font-medium px-2 py-2 text-right">ต่ำกว่า (วัน)</th><th className="font-medium px-2 py-2 text-right">ลึกสุด</th><th className="font-medium px-2 py-2 text-right hidden sm:table-cell">ราคาต่ำสุด</th><th className="font-medium px-3 py-2 text-right">ราคา 1 ปีหลังจุดต่ำสุด</th></tr></thead>
             <tbody>
               {[...eps].reverse().map((e, i) => (
                 <tr key={i} className="border-t border-slate-100">
@@ -347,8 +347,8 @@ function FloorStats({ now, p, M, k, sym, stats, hist }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <div className="pl-stat light"><div>{p ? (p / floorAt(now)).toFixed(2) : '—'}×</div><span>ราคา ÷ Floor</span></div>
         <div className="pl-stat light"><div>+{M(floorAt(now + 1) - floorAt(now), 2)}</div><span>Floor ขึ้นต่อวัน</span></div>
-        <div className="pl-stat light"><div>{stats ? `${((stats.belowDays / stats.total) * 100).toFixed(1)}%` : '—'}</div><span>วันที่ปิดใต้ Floor (ตั้งแต่ 2010)</span></div>
-        <div className="pl-stat light"><div>{stats ? `${stats.longest} วัน` : '—'}</div><span>อยู่ใต้ Floor นานสุด ({stats?.belowVisits || 0} ครั้ง)</span></div>
+        <div className="pl-stat light"><div>{stats ? `${((stats.belowDays / stats.total) * 100).toFixed(1)}%` : '—'}</div><span>จำนวนวันที่ปิดต่ำกว่า Floor (ตั้งแต่ 2010)</span></div>
+        <div className="pl-stat light"><div>{stats ? `${stats.longest} วัน` : '—'}</div><span>อยู่ต่ำกว่า Floor นานสุด ({stats?.belowVisits || 0} ครั้ง)</span></div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

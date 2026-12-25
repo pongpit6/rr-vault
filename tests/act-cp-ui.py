@@ -13,7 +13,10 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
     pg.evaluate("localStorage.setItem('vault:act','cp')")
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-cp]').click(); pg.wait_for_timeout(900); shot(pg, 'select')
+    pg.locator('[data-testid=game-tile-duel]').click(); pg.wait_for_timeout(1200)
+    if not pg.locator('[data-testid=duel-puzzle]').count(): pg.locator('[data-testid^=starter-]').first.click(); pg.wait_for_timeout(1200)  # the puzzles live inside Crystal Duel
+    if pg.locator('[data-testid=pack-open]').count(): pg.keyboard.press('Escape')
+    pg.locator('[data-testid=duel-puzzle]').click(); pg.wait_for_timeout(900); shot(pg, 'select')
     pg.locator('[data-testid=cp-st-cp_meadow_2]').click() if pg.locator('[data-testid=cp-st-cp_meadow_2]').is_enabled() else pg.locator('[data-testid=cp-st-cp_meadow_0]').click()
     sid = 'cp_meadow_2' if pg.locator('[data-testid=cp-st-cp_meadow_2]').is_enabled() else 'cp_meadow_0'
     pg.locator('[data-testid=cp-start]').click(); pg.wait_for_timeout(500); shot(pg, 'fight')

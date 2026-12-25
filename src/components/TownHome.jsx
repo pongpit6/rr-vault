@@ -102,7 +102,7 @@ export function TownHomeCard({ rpg, onOpen }) {
       <TownTalk rpg={rpg} className="px-3 py-1.5 border-t-2 border-slate-800/10" />
       <div className="px-3 py-2.5 flex items-center gap-2 border-t-2 border-slate-800 text-xs">
         <span className="flex-1 min-w-0 truncate text-slate-600"><EmoText size={13} text={rpg.collectReady ? `🧺 รายได้เมืองสะสม ${rpg.collectDays} วัน (+${rpg.collectAmount} FIAT)` : '🧺 รายได้เมืองสะสมทุกวันที่คุณทำอะไรสักอย่าง'} /></span>
-        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); if (r) { showToast(`🧺 +${r.fiat} FIAT`); rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) } }} data-testid="home-collect">เก็บ</button>
+        <button className={`${btn} bg-emerald-700 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); if (r) { showToast(`🧺 +${r.fiat} FIAT`); rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) } }} data-testid="home-collect">เก็บ</button>
         <button className={`${btn} bg-white`} onClick={onOpen}>ไปเมือง</button>
       </div>
     </section>

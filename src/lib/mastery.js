@@ -42,7 +42,7 @@ export const academySpent = (academy = {}) => Object.keys(academy.learnt || {}).
 /** why a course cannot be learnt yet (null = it can) */
 export function academyGate(c, { level = 1, skills = {}, mastery = {}, joined = [] }) {
   if (level < c.lv) return `ต้องเลเวลปาร์ตี้ ${c.lv}`
-  if (c.skill && (skills[c.skill] || 0) < 5) return 'ต้องอัปสกิลที่เกี่ยวข้องถึง Rank 5'
+  if (c.skill && (skills[c.skill] || 0) < 5) return 'ต้องอัปสกิลที่เกี่ยวข้องถึงขั้น 5'
   if (c.mastery && !((mastery[c.skill]?.a || 0) >= c.mastery || (mastery[c.skill]?.b || 0) >= c.mastery)) return 'ต้องมี Mastery I ของสกิลที่เกี่ยวข้อง'
   if (c.anyMastery && !Object.values(mastery).some((m) => (m?.a || 0) >= 1 || (m?.b || 0) >= 1)) return 'ต้องมี Mastery I อย่างน้อย 1 สกิล'
   if (c.pair && !c.pair.every((m) => m === 'knight' || joined.includes(m))) return 'สมาชิกทั้งคู่ต้องเข้าทีมแล้ว'

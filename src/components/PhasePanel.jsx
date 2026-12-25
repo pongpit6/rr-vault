@@ -44,7 +44,7 @@ export default function PhasePanel() {
   const expense = categories.filter((c) => c.kind === 'expense' && c.id !== 'cat-uncat')
   return (
     <div className="card p-4 space-y-3" data-testid="phase-panel">
-      <div className="text-xs text-slate-600 leading-relaxed">เงินเข้าทุกครั้ง: <b className="text-violet-700">① เติมเงินกันหนี้ให้ครบก่อน</b> แล้วแบ่งส่วนที่เหลือตาม Phase ความมั่นคง (เปลี่ยนขึ้นลงเองตามเงินสำรองจริง)</div>
+      <div className="text-xs text-slate-600 leading-relaxed">เงินเข้าทุกครั้ง: <b className="text-violet-700">① กันเงินจ่ายหนี้ให้ครบก่อน</b> แล้วแบ่งส่วนที่เหลือตาม Phase ความมั่นคง (Phase ขึ้นลงเองตามเงินสำรองที่มีจริง)</div>
       <div className="grid grid-cols-4 gap-1" data-testid="phase-strip">
         {PHASES.slice(1).map((P) => (
           <button key={P.n} type="button" onClick={() => setPh(P.n)} className={`rounded-lg border px-1 py-1.5 text-center text-[11px] ${P.n === fin.phase ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-300 font-semibold' : P.n < fin.phase ? 'border-slate-200 text-slate-500' : 'border-slate-200 text-slate-400'}`} data-testid={`phase-${P.n}`}>
@@ -71,15 +71,15 @@ export default function PhasePanel() {
       )}
       {rb && <Sheet open onClose={() => setRb(false)} title="จัดเงินที่มีอยู่ตาม Phase">
         <div className="space-y-2 text-sm" data-testid="rebalance-sheet">
-          <div className="text-xs text-slate-600">บันทึกเป็น “โอนระหว่างกระเป๋า” เท่านั้น ยอดรวมไม่เปลี่ยน เงินกันหนี้และเงินลงทุนเดิมไม่ถูกแตะ</div>
+          <div className="text-xs text-slate-600">บันทึกเป็น “โอนระหว่างกระเป๋า” เท่านั้น ยอดรวมไม่เปลี่ยน และไม่ยุ่งกับเงินกันชำระหนี้หรือเงินลงทุนเดิม</div>
           {[['ใช้ชีวิต (คงไว้)', plan.living, '#059669'], ['→ สำรองฉุกเฉิน', plan.emergency, '#16a34a'], ['→ ลงทุน', plan.invest, '#0284c7']].map(([k, v, c]) => (
             <div key={k} className="flex"><span className="flex-1" style={{ color: c }}>{k}</span><b className="num">{pmoney(v)}</b></div>))}
-          <div className="text-[11px] text-slate-500">ใช้ชีวิตเก็บไว้อย่างน้อยค่าใช้จ่ายจำเป็นถึงวันเงินเข้า (วันที่ {S.payday}) อีก {plan.days} วัน ≈ {pmoney(plan.floor)}{plan.floorWins ? ' ซึ่งมากกว่า 50% จึงใช้ยอดนี้' : ''}</div>
+          <div className="text-[11px] text-slate-500">เหลือไว้ใช้ชีวิตอย่างน้อย {pmoney(plan.floor)} ให้พอค่าใช้จ่ายจำเป็นอีก {plan.days} วันจนถึงวันเงินเข้า (วันที่ {S.payday}){plan.floorWins ? ' ยอดนี้มากกว่า 50% ของเงินที่มี จึงใช้ยอดนี้แทน' : ''}</div>
           {!fin.emergencyWallets.length && <div className="text-[11px] text-amber-700">จะสร้างกระเป๋า “เงินสำรองฉุกเฉิน” ให้ด้วย</div>}
           <button type="button" className="w-full h-11 rounded-xl bg-emerald-600 text-white font-semibold" onClick={applyRebalance} data-testid="rebalance-go">ยืนยันจัดเงิน</button>
         </div>
       </Sheet>}
-      <a href="#settings" className="block text-xs text-sky-700 underline" data-testid="fin-settings-link">ปรับการแบ่งเงิน: ปลายทาง เป้าเงินสำรอง เส้นหนี้ดอกเบี้ยสูง หมวดจำเป็น → ตั้งค่า</a>
+      <a href="#settings" className="block text-xs text-sky-700 underline" data-testid="fin-settings-link">ปรับการแบ่งเงินได้ที่ ตั้งค่า: กระเป๋าปลายทาง เป้าเงินสำรอง เกณฑ์หนี้ดอกเบี้ยสูง หมวดจำเป็น</a>
     </div>
   )
 }

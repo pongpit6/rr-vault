@@ -9,7 +9,7 @@ export const TierChip = ({ k }) => {
 /** an item name in its tier colour */
 export const TierName = ({ k, n }) => {
   const t = tierInfo(k)
-  return <span className={t.rank >= 3 ? 'font-semibold' : ''} style={{ color: t.text }}>{itemName(k)}{n != null ? `×${n}` : ''}</span>
+  return <span className={`tier-name ${t.rank >= 3 ? 'font-semibold' : ''}`} style={{ '--tn': t.text, '--tl': t.light }}>{itemName(k)}{n != null ? `×${n}` : ''}</span>
 }
 /** a list of drops, comma separated, each in its tier colour (highest tier first) */
 export const DropList = ({ drops }) => {

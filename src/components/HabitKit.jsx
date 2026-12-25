@@ -136,7 +136,7 @@ function MonthDots({ id, H }) {
   return (
     <div>
       <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
-        <span>streak <b className="text-slate-800">{H.by[id].streak}</b> · ดีที่สุด <b className="text-slate-800">{H.by[id].best}</b> · รวม {H.by[id].total} วัน</span>
+        <span>ต่อเนื่อง <b className="text-slate-800">{H.by[id].streak}</b> · ดีที่สุด <b className="text-slate-800">{H.by[id].best}</b> · รวม {H.by[id].total} วัน</span>
       </div>
       <div className="max-w-[320px]" data-testid="month-dots">
         <div className="flex items-center justify-between mb-1">
@@ -170,7 +170,7 @@ function MonthDots({ id, H }) {
         </div>
       )}
       <div className="text-[10px] text-slate-500 mt-1.5">ชี้หรือแตะวันที่เพื่อดูรายละเอียด · ลืมกด? แตะวันใน {BACKFILL_DAYS} วันล่าสุด (มีกรอบ) เพื่อลงย้อนหลัง</div>
-      <div className="text-[10px] text-slate-500 mt-1">GOLD จาก streak: 7 วัน = 1 · 30 วัน = 3 · 100 วัน = 10 (ได้ครั้งเดียวต่อขั้น) · ได้แล้ว {H.by[id].gold} GOLD</div>
+      <div className="text-[10px] text-slate-500 mt-1">ทำต่อเนื่องได้ GOLD: 7 วัน = 1 · 30 วัน = 3 · 100 วัน = 10 (ได้ขั้นละครั้งเดียว) · ได้แล้ว {H.by[id].gold} GOLD</div>
     </div>
   )
 }
@@ -347,14 +347,14 @@ function ExerciseSheet({ H }) {
       ))}
       {!lock && !ex.rest && sets > 0 && sets < all && (
         <Button variant="ghost" className="w-full" onClick={() => { H.finishExercise(); sfx('coin') }} data-testid="ex-finish">
-          <Check size={16} /> จบวันนี้แค่นี้ ({pct}%{pct >= EX_STREAK_MIN * 100 ? ' · นับ streak' : ' · ยังไม่นับ streak'})
+          <Check size={16} /> จบวันนี้แค่นี้ ({pct}%{pct >= EX_STREAK_MIN * 100 ? ' · นับเป็นวันต่อเนื่อง' : ' · ยังไม่นับเป็นวันต่อเนื่อง'})
         </Button>
       )}
       <div className="flex gap-2">
         <Button className="flex-1" onClick={() => { H.allSets(); sfx('levelup') }} disabled={lock || sets >= all} data-testid="ex-all"><Check size={16} /> ทำครบทุกท่า</Button>
         <Button variant="ghost" className="flex-1" onClick={() => H.restDay()} data-testid="ex-rest">{ex.rest ? 'ยกเลิกวันพัก' : '😌 วันนี้พัก'}</Button>
       </div>
-      {ex.rest && <div className="text-xs text-slate-500 text-center">วันพักไม่ได้รางวัล และไม่นับ streak แต่ร่างกายก็ต้องการพักบ้าง</div>}
+      {ex.rest && <div className="text-xs text-slate-500 text-center">วันพักไม่ได้รางวัล และไม่นับเป็นวันต่อเนื่อง แต่ร่างกายก็ต้องการพักบ้าง</div>}
     </>
   )
 }

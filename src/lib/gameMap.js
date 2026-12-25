@@ -17,7 +17,7 @@ export const TOWN_ACTS = ['merchant', 'shop']
 export const ACT_INFO = {
   siege: { th: 'ล้อมเมือง', e: 'em_tower', when: 'สัปดาห์ละครั้ง ใช้ 3 วัน', give: 'ตั๋ว วัสดุ EXP' }, boss: { th: 'บอสประจำเดือน', e: '👑', when: 'ตีได้วันละครั้งทั้งเดือน', give: 'ตั๋ว วัสดุ EXP' }, tourney: { th: 'ทัวร์นาเมนต์', e: '🏆', when: 'สัปดาห์ละครั้ง วันละแมตช์ 4 วัน', give: 'ตั๋ว วัสดุ EXP' },
   trail: { th: 'ตามรอยขุมทรัพย์', e: '🗺️', when: 'สัปดาห์ละครั้ง ใช้ 5 วัน', give: 'ตั๋ว วัสดุ EXP' }, craft: { th: 'งานสั่งทำ', e: 'it_hammer', when: 'สัปดาห์ละครั้ง 3–4 วัน', give: 'ตั๋ว วัสดุ EXP' }, board: { th: 'กระดานภารกิจ', e: 'em_sign', when: 'ส่งไป 1–5 วัน', give: 'ของ FIAT ตั๋ว EXP' },
-  garden: { th: 'สวนสมุนไพร', e: '🌿', when: 'ปลูก 1–7 วัน', give: 'สมุนไพร EXP' }, fish: { th: 'บ่อตกปลา', e: '🎣', when: `วันละ ${POND_CASTS} เบ็ด`, give: 'ปลา EXP' }, ring: { th: 'สังเวียนมอน', e: '🐾', when: 'เล่นไม่จำกัด', give: 'EXP มอน ตั๋ว' },
+  garden: { th: 'สวนสมุนไพร', e: '🌿', when: 'ปลูก 1–7 วัน', give: 'สมุนไพร EXP' }, fish: { th: 'บ่อตกปลา', e: '🎣', when: `วันละ ${POND_CASTS} ครั้ง`, give: 'ปลา EXP' }, ring: { th: 'สังเวียนมอน', e: '🐾', when: 'เล่นไม่จำกัด', give: 'EXP มอน ตั๋ว' },
   merchant: { th: 'ทักษะพ่อค้า', e: '🪙', when: 'ต่อรองได้วันละครั้ง', give: 'FIAT และ XP พ่อค้า' }, shop: { th: 'ร้านแลกตั๋ว', e: '🎟️', when: 'แลกได้ตามตั๋วที่มี', give: 'ของ หีบสุ่ม GOLD' },
 }
 /** the phases that ask for him today, the most urgent first */

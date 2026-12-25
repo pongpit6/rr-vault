@@ -31,7 +31,7 @@ export const givesText = (g = {}) => Object.entries(g).map(([k, v]) => (k === 'c
 /** the odds table under a weekly quest */
 export function WheelOdds({ q }) {
   const odds = wheelOdds(q.slot, q.band), fiat = q.reward.fiat || 0
-  const amt = (p) => (p.k === 'fiat' || p.k === 'bigfiat' ? `${Math.round(fiat * p.amt)} FIAT` : p.k === 'card' ? '1 ใบ (มอนแมพนี้)' : p.k === 'mat' ? `${p.amt} ชิ้น (แมพนี้)` : p.k === 'scroll' ? `อย่างละ ${p.amt}` : p.amt)
+  const amt = (p) => (p.k === 'fiat' || p.k === 'bigfiat' ? `${Math.round(fiat * p.amt)} FIAT` : p.k === 'card' ? '1 ใบ (มอนแผนที่นี้)' : p.k === 'mat' ? `${p.amt} ชิ้น (แผนที่นี้)` : p.k === 'scroll' ? `อย่างละ ${p.amt}` : p.amt)
   return (
     <div className="px-inner p-2 space-y-1" data-testid="wheel-odds">
       <div className="flex items-center gap-1.5 font-semibold text-[11px]"><img src="./sprites/quest_wheel.png" alt="" width={18} height={18} style={{ imageRendering: 'pixelated' }} />วงล้อนำโชค · หมุน 1 ครั้งตอนส่ง</div>

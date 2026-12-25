@@ -44,7 +44,8 @@ body::before {
 
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; letter-spacing: -0.01em; }
 .grad-text { background: linear-gradient(100deg, var(--ac1), var(--ac2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.grad-bg { background: linear-gradient(120deg, var(--ac1), var(--ac2)); }
+/* the accent stays as picked, shaded enough for white letters to read on it */
+.grad-bg { background: linear-gradient(rgba(2,12,27,.3), rgba(2,12,27,.3)), linear-gradient(120deg, var(--ac1), var(--ac2)); }
 .card {
   background: #ffffff;
   border: 1px solid rgba(15,23,42,.06);
@@ -53,7 +54,8 @@ body::before {
 }
 .hero {
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.22), transparent 50%),
+    radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.1), transparent 50%),
+    linear-gradient(rgba(2,12,27,.3), rgba(2,12,27,.3)),
     linear-gradient(125deg, var(--ac1) 0%, var(--ac-mid) 45%, var(--ac2) 100%);
   color: #fff;
   border-radius: 26px;
@@ -70,6 +72,11 @@ body::before {
 }
 .field:focus { border-color: var(--ac-mid); background: #fff; box-shadow: 0 0 0 4px var(--ac-soft); }
 input[type="date"].field { color-scheme: light; }
+/* the opened list of a select always says both its colours: on the light pages inside the dark game the browser paints the list black
+   while the letters stay dark (owner, 25 Dec 2026: unreadable card filter) */
+select { color-scheme: light; } select :is(option, optgroup) { background-color: #ffffff; color: #0f172a; } select option:disabled { color: #64748b; }
+:is(.lq, .hall-page, .bn-box, .bn-row, .dg-field, .arc, .aq-full, .pty-gain) select, select.dg-search { color-scheme: dark; }
+:is(.lq, .hall-page, .bn-box, .bn-row, .dg-field, .arc, .aq-full, .pty-gain) select :is(option, optgroup), select.dg-search :is(option, optgroup) { background-color: #1b1427; color: #f3e8d0; }
 
 }
 input[type=range].slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: #e2e8f0; outline: none; }
@@ -120,8 +127,8 @@ input[type=range].slider::-moz-range-thumb { width: 18px; height: 18px; border-r
 .px-btn:disabled, .px-btn[aria-disabled='true'] { background: #cbd5e1; color: #64748b; border-color: #94a3b8; box-shadow: 0 3px 0 #94a3b8; cursor: not-allowed; opacity: 1; }
 .px-btn:disabled:active { transform: none; }
 /* ready to make: green */
-.px-btn.ready { background: #22c55e; box-shadow: 0 3px 0 #15803d; }
-.px-btn.ready:active { box-shadow: 0 1px 0 #15803d; }
+.px-btn.ready { background: #15803d; box-shadow: 0 3px 0 #14532d; }
+.px-btn.ready:active { box-shadow: 0 1px 0 #14532d; }
 .px-btn.ready:disabled, .px-btn.ready[aria-disabled='true'] { background: #cbd5e1; color: #475569; box-shadow: 0 3px 0 #94a3b8; }
 .px-disclosure { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; cursor: pointer; list-style: none; }
 .px-disclosure::-webkit-details-marker { display: none; }
@@ -863,7 +870,7 @@ html body.lq-game::before { background: radial-gradient(ellipse at 50% 0%, rgba(
 .lq-tile-text { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 1; color: #fff; }
 .lq-tile-text b { display: block; font-size: 16px; font-weight: 800; text-shadow: 2px 2px 0 #000; line-height: 1.2; }
 .lq-tile-text small { display: block; font-size: 12px; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lq-ribbon { position: absolute; z-index: 1; top: 7px; right: 7px; padding: 1px 9px; font-size: 12px; font-weight: 800; border-radius: 999px; }
+.lq.lq .lq-ribbon { color: #052e16; } .lq-ribbon { position: absolute; z-index: 1; top: 7px; right: 7px; padding: 1px 9px; font-size: 12px; font-weight: 800; border-radius: 999px; }
 .lq-tile.hot .lq-ribbon { box-shadow: 0 0 12px rgba(74,222,128,.7); animation: lqBang 1.8s ease-in-out infinite; }
 @keyframes lqBang { 0%,70%,100% { translate: 0 0 } 76% { translate: 0 -5px } }
 .lq-chest { position: relative; overflow: hidden; padding: 16px; text-align: center; background: linear-gradient(180deg,#2a1f3d,#160f22); border: 3px solid #4c3a6b; border-radius: 14px; }

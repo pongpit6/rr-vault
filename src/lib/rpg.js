@@ -137,7 +137,7 @@ export const ACHIEVEMENTS = [
   { id: 'first_strike', name: 'ดาบแรก', desc: 'ชำระหนี้ครั้งแรก', icon: 'shield' },
   { id: 'boss_slayer', name: 'ผู้ปราบบอส', desc: 'ปราบบอสหนี้ได้ 1 ตัว', icon: 'target' },
   { id: 'shield_wall', name: 'กำแพงโล่', desc: 'กันเงินชำระหนี้ครบ 100%', icon: 'vault' },
-  { id: 'saver20', name: 'นักออม', desc: 'เดือนที่ออม ลงทุน และกันหนี้ได้ 20% ขึ้นไป', icon: 'piggy' },
+  { id: 'saver20', name: 'นักออม', desc: 'เดือนที่ออม ลงทุน และกันเงินจ่ายหนี้ได้ 20% ขึ้นไป', icon: 'piggy' },
   { id: 'investor', name: 'นักลงทุนฝึกหัด', desc: 'ส่งเงินเข้ากระเป๋าลงทุนครั้งแรก', icon: 'trending' },
   { id: 'first_loot', name: 'นักล่าสมบัติ', desc: 'ซื้อสินทรัพย์ลงทุนครั้งแรก', icon: 'gem' },
   { id: 'diversified', name: 'คลังหลากหลาย', desc: 'ถือสินทรัพย์ 3 ประเภทขึ้นไป', icon: 'coins' },
@@ -172,12 +172,12 @@ export const ACHIEVEMENTS = [
   { id: 'chest_first', name: 'หีบแห่งวินัย', desc: 'เปิดหีบวินัยใบแรก', px: 'Gift', group: 'game' },
   { id: 'decor_first', name: 'แต่งเมือง', desc: 'สร้างของตกแต่งเมืองจากวัสดุชิ้นแรก', px: 'dc_fountain', group: 'game' },
   { id: 'eq_first', name: 'ของสวมใส่ชิ้นแรก', desc: 'ได้อุปกรณ์จากมอนสเตอร์ชิ้นแรก', px: 'eq_meadow_sword', group: 'game' },
-  { id: 'eq_epic', name: 'ประกายสีม่วง', desc: 'ได้อุปกรณ์ระดับ Epic ขึ้นไป', px: 'eq_snow_staff1', group: 'game' },
-  { id: 'eq_legend', name: 'ของในตำนาน', desc: 'ได้อุปกรณ์ระดับ Legend', px: 'eq_shadow_headTop', group: 'game' },
+  { id: 'eq_epic', name: 'ประกายสีม่วง', desc: 'ได้อุปกรณ์ระดับล้ำค่าขึ้นไป', px: 'eq_snow_staff1', group: 'game' },
+  { id: 'eq_legend', name: 'ของในตำนาน', desc: 'ได้อุปกรณ์ระดับตำนาน', px: 'eq_shadow_headTop', group: 'game' },
   { id: 'eq_immortal', name: 'อมตะ', desc: 'ทำพิธีอมตะสำเร็จ', px: 'eq_volcano_staff1', group: 'game' },
   { id: 'eq_fullset', name: 'ชุดครบสิบช่อง', desc: 'ใส่อุปกรณ์ครบ 10 ช่องให้สมาชิก 1 คน', px: 'eq_forest_body', group: 'game' },
   { id: 'eq_book48', name: 'นักสำรวจคลังอาวุธ', desc: 'สมุดอุปกรณ์พบครบ 48 ชิ้น', px: 'BookOpen', group: 'game' },
-  { id: 'museum_hall', name: 'ภัณฑารักษ์', desc: 'พิพิธภัณฑ์ครบ 12 ชิ้นของแมพใดก็ได้', px: 'eq_desert_acc', group: 'game' },
+  { id: 'museum_hall', name: 'ภัณฑารักษ์', desc: 'พิพิธภัณฑ์ครบ 12 ชิ้นของแผนที่ใดก็ได้', px: 'eq_desert_acc', group: 'game' },
   { id: 'camp_first', name: 'คืนแรกใต้ดวงดาว', desc: 'ตั้งแคมป์ครั้งแรก', px: 'camp_tent', group: 'game' },
   { id: 'camp_rest7', name: 'นอนเต็มอิ่ม', desc: 'พักฟื้นในแคมป์ได้ 8 แต้มขึ้นไปในวันเดียว ครบ 7 วัน', px: 'camp_tent', group: 'game' },
   { id: 'ls5', name: 'มือใหม่หัดทำ', desc: 'ทักษะชีวิตใดก็ได้ถึงเลเวล 5', px: 'camp_anvil', group: 'game' },
@@ -223,7 +223,7 @@ const LIFE = [
   ['investv', 100000, 'เงินลงทุนรวม ฿100,000', 'trending', 1000], ['investv', 500000, 'เงินลงทุนรวม ฿500,000', 'trending', 3000], ['investv', 1000000, 'เงินลงทุนรวม ฿1,000,000', 'gem', 6000],
   ['fi', 10, 'อิสรภาพทางการเงิน 10%', 'target', 1000], ['fi', 25, 'อิสรภาพทางการเงิน 25%', 'target', 3000], ['fi', 50, 'อิสรภาพทางการเงิน 50%', 'target', 6000], ['fi', 100, 'อิสรภาพทางการเงิน 100%', 'award', 10000],
   ['dca', 3, 'DCA ตรงรอบติดกัน 3 รอบ', 'trending', 500], ['dca', 6, 'DCA ตรงรอบติดกัน 6 รอบ', 'trending', 1500], ['dca', 12, 'DCA ตรงรอบครบ 12 รอบติด', 'trending', 4000],
-  ['ammo', 1, 'ใช้กระสุนรอจังหวะไม้แรก', 'target', 300], ['ammo', 5, 'ใช้กระสุนรอจังหวะครบ 5 ไม้', 'target', 1000], ['ammofull', 1, 'กระสุนเต็มเพดาน', 'target', 1000],
+  ['ammo', 1, 'ใช้เงินกระสุนซื้อครั้งแรก', 'target', 300], ['ammo', 5, 'ใช้เงินกระสุนซื้อครบ 5 ครั้ง', 'target', 1000], ['ammofull', 1, 'กระสุนเต็มเพดาน', 'target', 1000],
   ['lessons', 10, 'ผ่านบทเรียนภาษา 10 บท', 'edu', 300, null, true], ['lessons', 50, 'ผ่านบทเรียนภาษา 50 บท', 'edu', 1000, 'polyglot', true], ['lessons', 128, 'ผ่านบทเรียนครบทั้ง 128 บท', 'edu', 3000, null, true],
 ]
 /** daily stamina from the security phase (Financial Waterfall): the more secure your real money, the more the party can hunt */
@@ -487,7 +487,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   add('รายการที่บันทึก', [...days.values()].reduce((s, n) => s + Math.min(5, n) * 2, 0))
   add('โจมตีบอส (ชำระหนี้)', txns.filter((t) => t.kind === 'payment').reduce((s, t) => s + 20 + Math.min(200, t.amount / 200), 0))
   add('เดือนที่มีเงินเหลือ', Object.values(months).filter((m) => m.inc > m.exp && m.inc > 0).length * 100)
-  add('เดือนที่ออม ลงทุน และกันหนี้ 20%+', goodMonths * 100)
+  add('เดือนที่ออม ลงทุน และกันเงินจ่ายหนี้ 20%+', goodMonths * 100)
   add('ส่งเงินไปลงทุน', investIn / 500)
   add('ซื้อสินทรัพย์ลงทุน', txns.filter((t) => t.kind === 'trade' && t.side === 'buy').reduce((s, t) => s + 15 + Math.min(300, (t.amount || t.total || 0) / 500), 0))
   if (habits) {
@@ -518,7 +518,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const clamp = (v) => Math.max(0, Math.min(99, Math.round(v)))
   const stats = [
     { key: 'STR', name: 'พลังออม', value: clamp(rate * 200), hint: 'อัตราการออมเดือนนี้' },
-    { key: 'DEF', name: 'ป้องกัน', value: clamp((summary.target > 0 ? summary.coverage : 1) * 60 + Math.min(39, avgExp > 0 ? (cash / avgExp) * 10 : 0)), hint: 'เงินกันหนี้ + เงินสำรองกี่เดือน' },
+    { key: 'DEF', name: 'ป้องกัน', value: clamp((summary.target > 0 ? summary.coverage : 1) * 60 + Math.min(39, avgExp > 0 ? (cash / avgExp) * 10 : 0)), hint: 'เงินกันชำระหนี้ + เงินสำรองกี่เดือน' },
     { key: 'INT', name: 'ปัญญา', value: clamp((((summary.byType.invest || 0) + (summary.byType.saving || 0) + portfolio.value) / assets) * 150 + typesHeld * 8), hint: 'สัดส่วนเงินลงทุน/ออม + ความหลากหลายของพอร์ต' },
     { key: 'AGI', name: 'วินัย', value: clamp(streak * 3.3), hint: 'บันทึกต่อเนื่อง (วัน)' },
     { key: 'LUK', name: 'โชค', value: clamp(50 + (portfolio.cost > 0 ? portfolio.pnlPct * 200 : 0)), hint: 'ผลตอบแทนพอร์ตลงทุน (50 = เท่าทุน)' },
@@ -596,7 +596,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
     evNow?.id === 'phansa'
       ? { tier: 'รายสัปดาห์', key: `w:${lastWeek}:phansa`, name: '🪷 เข้าพรรษา: สัปดาห์ที่แล้วใช้จ่ายไม่เกินงบ', progress: phansaOk ? 1 : 0, goal: 1, gold: 1, hint: budgetWeek > 0 ? `หมวดที่ตั้งงบ: งบต่อสัปดาห์ราว ฿${Math.round(budgetWeek).toLocaleString()} · ใช้ไป ฿${Math.round(lastWeekBudgeted).toLocaleString()}` : `ยังไม่ได้ตั้งงบ เทียบกับค่าเฉลี่ยรายสัปดาห์ ฿${Math.round(prevAvg).toLocaleString()}` }
       : null,
-    { tier: 'รายเดือน', key: `m:${lastMonth}:save`, name: 'เดือนที่แล้วออม ลงทุน และกันหนี้ 20% ของรายรับ', progress: Math.max(0, Math.min(20, Math.round(lmRate * 100))), goal: 20, unit: '%', gold: 5 },
+    { tier: 'รายเดือน', key: `m:${lastMonth}:save`, name: 'เดือนที่แล้วออม ลงทุน และกันเงินจ่ายหนี้ 20% ของรายรับ', progress: Math.max(0, Math.min(20, Math.round(lmRate * 100))), goal: 20, unit: '%', gold: 5 },
     monthBoss.chosen ? { tier: 'รายเดือน', key: `m:${mk}:boss`, name: `${monthBoss.chosen.emoji} ปราบ${monthBoss.chosen.boss}: ${monthBoss.chosen.name(monthBoss.chosen.target)}`, progress: Math.min(monthBoss.chosen.target, monthBoss.progress), goal: monthBoss.chosen.target, unit: monthBoss.chosen.unit === '%' ? '%' : undefined, gold: 2, fiat: 150 } : null,
     { tier: 'รายเดือน', key: `m:${mk}:cover`, name: 'กันเงินชำระหนี้ให้ครบ 100%', progress: Math.round((summary.target > 0 ? summary.coverage : 1) * 100), goal: 100, unit: '%', gold: 1 },
     lastShadow ? { tier: 'รายเดือน', key: `m:${prevMonth(mk)}:shadow`, name: '👤 เดือนที่แล้วชนะเงาของตัวเอง (ชนะ 2 ใน 3 ด้าน)', progress: lastShadow.wins, goal: 2, fiat: 120, hint: lastShadow.lanes.map((l) => `${l.icon}${l.win ? 'ชนะ' : l.tie ? 'เสมอ' : 'แพ้'}`).join(' · ') } : null,
@@ -784,7 +784,7 @@ export function useRpg() {
   let econArchiveNext = null // set by logE when an old entry is folded into the archive
   const save = (patch) => {
     const st = useStore.getState()
-    if (st.session && !st.pulled) { st.showToast('กำลังโหลดข้อมูลเกมจากระบบ ลองอีกครั้งในอีกสักครู่'); return }
+    if (st.session && !st.pulled) { st.showToast('กำลังโหลดข้อมูลเกม ลองใหม่อีกครั้งในอีกสักครู่'); return }
     // an entry folded out of the detailed log goes to the monthly archive in the same save
     if (patch.econLog && econArchiveNext) { patch = { ...patch, econArchive: econArchiveNext }; econArchiveNext = null }
     put('rpg', { ...fresh(), id: 'rpg', ...patch })
@@ -1150,7 +1150,7 @@ export function useRpg() {
     if (eq.shards < c.shards || fiat < c.fiat) return null
     const tier = EQ_BY_ID[it.b].tier, o = Array.from({ length: n }, (_, i) => (cur[i]?.lock ? cur[i] : rollOpt(tier)))
     eq.shards -= c.shards; eq.bag = eq.bag.map((x) => (x.u === u ? { ...x, o } : x))
-    eqSave(f, eq, -c.fiat, { icon: '🎲', text: `สุ่มออฟชั่น ${EQ_BY_ID[it.b].name}` }); sfx('coin'); return { o }
+    eqSave(f, eq, -c.fiat, { icon: '🎲', text: `สุ่มออปชัน ${EQ_BY_ID[it.b].name}` }); sfx('coin'); return { o }
   }
   /** try to raise the rarity one step (common→rare→epic→legend); a miss keeps the item */
   const eqUpgrade = (u, focus = 0) => {
@@ -2634,7 +2634,7 @@ export function useRpg() {
     const spin = q.slot ? spinWheel(q) : null
     if (spin) give(spin.gives)
     const rec = q.slot ? { at: now(), map: q.map, spin } : now()
-    pay(dF, dG, { icon: '📜', text: `ส่งเควส: ${q.name}${spin ? ' · หมุนวงล้อ' : ''}` }, { farm: nf, npcQuests: { ...done, [q.id]: rec } }); sfx('levelup')
+    pay(dF, dG, { icon: '📜', text: `ส่งเควสต์: ${q.name}${spin ? ' · หมุนวงล้อ' : ''}` }, { farm: nf, npcQuests: { ...done, [q.id]: rec } }); sfx('levelup')
     return spin ? { spin } : true
   }
   /** weekly quest board: choose the map for a slot (until that slot is handed in) */

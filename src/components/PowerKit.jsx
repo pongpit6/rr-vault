@@ -8,7 +8,7 @@ import { NIGHT } from '../lib/timeOfDay'
 import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
 
 export const POWER_PCT = [
-  ['econ', 'ระบบใหม่: โรงฝึก Mastery Academy รูน ฝึกเงา·สัตว์เลี้ยง · รวมไม่เกิน +15%'],
+  ['econ', 'ระบบเสริม: โรงฝึก สกิลขั้นสูง Academy รูน ฝึกเงา ฝึกสัตว์เลี้ยง · รวมไม่เกิน +15%'],
   ['card', 'การ์ดสะสมและไพ่ยิปซีวันนี้'],
   ['blade', 'สกิลคมดาบวินัย (ฮีโร่)'],
   ['arcane', 'สกิลพลังเวท (ไพร์)'],
@@ -20,7 +20,7 @@ export const POWER_PCT = [
   ['stance', 'ท่าทีทีม'],
 ]
 const WIN_PTS = [
-  ['econ', 'ระบบใหม่: โรงฝึก Mastery Academy วิจัย รูน ฝึกเงา·สัตว์เลี้ยง · ทั่วไปไม่เกิน +5 ตามประเภทไม่เกิน +5'],
+  ['econ', 'ระบบเสริม: โรงฝึก สกิลขั้นสูง Academy วิจัย รูน ฝึกเงา ฝึกสัตว์เลี้ยง · กับมอนทุกตัวไม่เกิน +5 เฉพาะประเภทไม่เกิน +5'],
   ['relic', 'ของติดตัว: โล่ไม้โอ๊ก'],
   ['enh', 'ตีบวกเกราะ (ตราชีวิต)'],
   ['shadow', 'ทหารเงา สัตว์เลี้ยง ร่างคู่ขนาน และสถานะชีวิต'],
@@ -54,7 +54,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
           <div className="mt-2" />
           {POWER_PCT.map(([k, label]) => <Row key={k} label={label} v={`${parts.pctBy[k] < 0 ? '' : '+'}${Math.round((parts.pctBy[k] || 0) * 10) / 10}`} unit="%" muted={!parts.pctBy[k]} />)}
           <Row label="โบนัสรวม" v={`+${Math.round((parts.pctRaw ?? parts.pct) * 10) / 10}`} unit="%" strong />
-          {parts.pctRaw > parts.pct && <Row label={`หลังเพดาน (เต็มถึง ${SOFT_FULL}% ส่วนเกินได้ ${SOFT_REST * 100}% · ทหารเงา/สัตว์เลี้ยงบวกแยกนอกเพดาน สูงสุด ${SHADOW_CAP}%)`} v={`+${Math.round(parts.pct * 10) / 10}`} unit="%" strong />}
+          {parts.pctRaw > parts.pct && <Row label={`ใช้จริงหลังคิดเพดาน (ถึง ${SOFT_FULL}% นับเต็ม ส่วนที่เกินนับ ${SOFT_REST * 100}% · ทหารเงาและสัตว์เลี้ยงบวกแยก สูงสุด ${SHADOW_CAP}%)`} v={`+${Math.round(parts.pct * 10) / 10}`} unit="%" strong />}
           <Row label={`พลังทีม = ${Math.round(parts.flat)} × ${(1 + parts.pct / 100).toFixed(2)}`} v={parts.power.toLocaleString()} strong />
         </section>
         <section>
@@ -67,10 +67,10 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
           <Row label={`พลังมอน${w.weaken ? ` (การ์ดทำให้อ่อนลง −${w.weaken}%)` : ''}`} v={Math.round(w.mp).toLocaleString()} />
           <Row label="จากส่วนต่างพลัง" v={`${w.gap >= 0 ? '+' : ''}${Math.round(w.gap * 1000) / 10}`} unit=" แต้ม" />
           {WIN_PTS.map(([k, label]) => <Row key={k} label={label} v={`${w.ptsBy[k] < 0 ? '' : '+'}${w.ptsBy[k] ?? 0}`} unit=" แต้ม" muted={!w.ptsBy[k]} />)}
-          {w.ptsRaw > PTS_FULL && <Row label={`แต้มรวม ${w.ptsRaw} → ใช้จริง (${PTS_FULL} แรกเต็ม ส่วนเกินได้ ${PTS_REST * 100}%)`} v={`+${Math.round(w.pts * 10) / 10}`} unit=" แต้ม" />}
+          {w.ptsRaw > PTS_FULL && <Row label={`แต้มรวม ${w.ptsRaw} → ใช้จริง (${PTS_FULL} แต้มแรกนับเต็ม ส่วนที่เกินนับ ${PTS_REST * 100}%)`} v={`+${Math.round(w.pts * 10) / 10}`} unit=" แต้ม" />}
           <Row label="รวมก่อนจำกัด" v={pct(w.raw)} strong />
           <Row label="โอกาสชนะจริง" v={pct(w.chance)} strong />
-          <div className="text-[11px] text-slate-500 mt-1">ยังไม่รวมสกิลพลิกเกม (ฟื้นคืนชีพ พร อุกกาบาต ยา) ซึ่งทำงานหลังแพ้หรือเจอหัวหน้า/บอส</div>
+          <div className="text-[11px] text-slate-500 mt-1">ยังไม่รวมสกิลที่ช่วยพลิกผล (ฟื้นคืนชีพ พร อุกกาบาต ยา) ซึ่งทำงานตอนกำลังจะแพ้หรือเจอหัวหน้า/บอส</div>
         </section>
       </div>
     </Sheet>

@@ -30,11 +30,11 @@ export const EQ_ITEMS = MAPS.flatMap((m) => EQ_KINDS.map((k, i) => ({ id: `eq_${
 export const EQ_BY_ID = Object.fromEntries(EQ_ITEMS.map((x) => [x.id, x]))
 
 export const RARITY = [
-  { id: 'common', name: 'Common', th: 'ธรรมดา', color: '#94a3b8', mult: 1, lines: 1, drop: 70, salvage: 2, value: 1 },
-  { id: 'rare', name: 'Rare', th: 'หายาก', color: '#3b82f6', mult: 1.5, lines: 2, drop: 22, salvage: 5, value: 3 },
-  { id: 'epic', name: 'Epic', th: 'มหากาพย์', color: '#a855f7', mult: 2.2, lines: 3, drop: 7, salvage: 14, value: 8 },
-  { id: 'legend', name: 'Legend', th: 'ตำนาน', color: '#f59e0b', mult: 3, lines: 4, drop: 1, salvage: 40, value: 25 },
-  { id: 'immortal', name: 'Immortal', th: 'อมตะ', color: '#ef4444', mult: 4.5, lines: 5, drop: 0, salvage: 100, value: 80 },
+  { id: 'common', name: 'ธรรมดา', en: 'Common', color: '#94a3b8', mult: 1, lines: 1, drop: 70, salvage: 2, value: 1 },
+  { id: 'rare', name: 'หายาก', en: 'Rare', color: '#3b82f6', mult: 1.5, lines: 2, drop: 22, salvage: 5, value: 3 },
+  { id: 'epic', name: 'ล้ำค่า', en: 'Epic', color: '#a855f7', mult: 2.2, lines: 3, drop: 7, salvage: 14, value: 8 },
+  { id: 'legend', name: 'ตำนาน', en: 'Legend', color: '#f59e0b', mult: 3, lines: 4, drop: 1, salvage: 40, value: 25 },
+  { id: 'immortal', name: 'อมตะ', en: 'Immortal', color: '#ef4444', mult: 4.5, lines: 5, drop: 0, salvage: 100, value: 80 },
 ]
 export const EQ_DROP = { normal: 0.01, elite: 0.03, boss: 0.05 }
 export const EQ_BAG_MAX = 60
@@ -69,7 +69,7 @@ export function innateOf(it) {
   const x = EQ_BY_ID[it?.b], I = x && INNATE[x.kind]; if (!I) return null
   return { k: I[0], v: Math.max(0.1, Math.round(I[1] * tierScale(x.tier) * (RARITY[it.r].mult / 4.5) * 10) / 10) }
 }
-/** ชุดประจำแมพ: pieces of the same map on one member raise the power of everything that member wears */
+/** ชุดประจำแผนที่: pieces of the same map on one member raise the power of everything that member wears */
 export const SETS = [[3, 0.1], [6, 0.25], [9, 0.5]]
 export function setOf(items) {
   const n = {}; for (const it of items) { const m = EQ_BY_ID[it.b]?.map; if (m) n[m] = (n[m] || 0) + 1 }

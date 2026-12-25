@@ -223,7 +223,7 @@ export default function TownTab({ rpg, view }) {
             <div>• รายได้เมืองรายวัน ×{T.happyMult.toFixed(2)} <span className="text-slate-400">(0% = ×0.60 · 100% = ×1.00)</span></div>
             <div>• ทุกชั่วโมงมีโอกาส {Math.round(happyBonusChance(T.happiness) * 100)}% ได้พลังกายโบนัส +1 <span className="text-slate-400">(100% = 50%)</span></div>
           </div>
-          <Chips size={12} items={[{ e: '🏠', v: '−3/หลังที่เกิน', tip: 'บ้านมากกว่าอาคารอื่นจะแออัด −3 ความสุขต่อหลังที่เกิน', tone: 'warn' }]} />
+          <Chips size={12} items={[{ e: '🏠', v: '−3/หลังที่เกิน', tip: 'ถ้ามีบ้านมากกว่าอาคารอื่น เมืองจะแออัด ความสุขลดหลังละ 3', tone: 'warn' }]} />
         </div>
       </Section>
       <ProsperityCard rpg={rpg} T={T} />
@@ -246,7 +246,7 @@ export default function TownTab({ rpg, view }) {
             </button>
           ))}
         </div>
-        <Help className="mt-2" label="แปลงเพิ่มได้อย่างไร">เมืองตั้งอยู่ในหุบเขาตอนใต้ ทางเกวียนตะวันออกออกสู่ทุ่ง · แปลงเพิ่มเมื่อขยายศาลากลางและเมื่อระดับดินแดนสูงขึ้นตามมูลค่าสุทธิ</Help>
+        <Help className="mt-2" label="แปลงเพิ่มได้อย่างไร">แปลงเพิ่มเมื่อขยายศาลากลาง และเมื่อดินแดนเลื่อนระดับตามมูลค่าสุทธิ</Help>
       </Section>
 
       </>}
@@ -301,7 +301,7 @@ export default function TownTab({ rpg, view }) {
               return (
                 <div className="space-y-2">
                   <DetailHead art={<Art name={DECOR_ART[d.id] || d.id} size={64} fallback={d.emoji} />} lines={[
-                    d.looks ? <span key="h" className="text-slate-600 font-semibold">ของตกแต่งภาพเท่านั้น (ไม่มีบัฟ · ซื้อครั้งเดียว · ขายคืนไม่ได้)</span> : <span key="h" className="text-teal-700 font-semibold">ความสุข +{d.happy}</span>, d.scene,
+                    d.looks ? <span key="h" className="text-slate-600 font-semibold">ตกแต่งเท่านั้น ไม่มีบัฟ (ซื้อครั้งเดียว ขายคืนไม่ได้)</span> : <span key="h" className="text-teal-700 font-semibold">ความสุข +{d.happy}</span>, d.scene,
                     d.event && <span key="e" className={onSale ? 'text-rose-600 font-semibold' : 'text-slate-500'}>{onSale ? 'ขายอยู่ตอนนี้ · ' : ''}ของเทศกาล{d.event === 'sale' ? 'วันเลขเบิ้ล' : EVENTS[d.event]?.name || ''}</span>,
                   ]} />
                   {own ? <div className="text-sm text-teal-700 font-semibold">ติดตั้งแล้ว ✓</div>

@@ -39,10 +39,10 @@ export function ProjectsCard({ rpg }) {
           {legacyInfo(legacyTotal(f)).got.length > 0 && <div>ฉายาจากงานวิจัยมรดก: {legacyInfo(legacyTotal(f)).got.map((t) => t.reward).join(' · ')}</div>}
         </div>)}
       {hasProject(town, 'museum') && (
-        <div className="px-inner p-2 mt-2 text-[11px]" data-testid="showcase"><b className="text-[12px]">🖼️ ตู้จัดแสดง {(town.showcase || []).length}/{SHOWCASE_SLOTS}</b> <span className="text-slate-500">แตะเพื่อวางหรือเก็บ · จัดแสดงอย่างเดียว ไม่เพิ่มพลัง</span>
+        <div className="px-inner p-2 mt-2 text-[11px]" data-testid="showcase"><b className="text-[12px]">🖼️ ตู้จัดแสดง {(town.showcase || []).length}/{SHOWCASE_SLOTS}</b> <span className="text-slate-500">แตะเพื่อวางหรือเก็บ · ตั้งโชว์เท่านั้น ไม่เพิ่มพลัง</span>
           <div className="flex flex-wrap gap-1 mt-1">{seen.slice(0, 60).map(([b, r]) => {
             const on = (town.showcase || []).includes(b)
-            return <button key={b} type="button" title={`${EQ_BY_ID[b]?.name} · ${RARITY[r]?.th}`} aria-pressed={on} onClick={() => rpg.setShowcase(b)} data-testid="showcase-item"
+            return <button key={b} type="button" title={`${EQ_BY_ID[b]?.name} · ${RARITY[r]?.name}`} aria-pressed={on} onClick={() => rpg.setShowcase(b)} data-testid="showcase-item"
               className={`p-0.5 border ${on ? 'border-amber-500 bg-amber-50' : 'border-transparent opacity-60'}`}><EqIcon b={b} r={r} size={28} /></button>
           })}</div>
         </div>)}
@@ -56,7 +56,7 @@ export function GoldCollectCard({ rpg }) {
   const own = rpg.goldCollect || {}, n = GOLD_ITEMS.filter((x) => own[x.id]).length
   return (
     <section className="px-card p-3" data-testid="gold-collect">
-      <div className="font-semibold text-sm">🏆 ของสะสม GOLD {n}/{GOLD_ITEMS.length} <span className="text-[11px] font-normal text-slate-500">เป็นเกียรติประวัติ ไม่เพิ่มพลัง ไม่ต้องซื้อก็เล่นจบได้</span></div>
+      <div className="font-semibold text-sm">🏆 ของสะสม GOLD {n}/{GOLD_ITEMS.length} <span className="text-[11px] font-normal text-slate-500">ของสะสมล้วน ๆ ไม่เพิ่มพลัง ไม่ซื้อก็ไม่เสียอะไร</span></div>
       {rpg.cosmetics?.[FESTIVAL_KEEPSAKE.id] && <div className="text-[11px] mt-1 text-amber-700" data-testid="festival-keepsake">{FESTIVAL_KEEPSAKE.icon} {FESTIVAL_KEEPSAKE.name} · ได้จากการจัดเทศกาลเมืองครั้งแรก</div>}
       <div className="grid grid-cols-2 gap-1.5 mt-2">{GOLD_ITEMS.map((x) => {
         const has = !!own[x.id]
@@ -76,17 +76,17 @@ export function GoldCollectCard({ rpg }) {
 export function LegacyCard({ rpg }) {
   const showToast = useStore((s) => s.showToast)
   const f = rpg.farm || {}, total = legacyTotal(f), left = legacyWeekLeft(f, weekKey()), info = legacyInfo(total)
-  const give = (n) => { const k = rpg.legacyGive(n); showToast(k ? `สมทบงานวิจัยมรดก ${k} แต้ม` : 'แต้มอิสระไม่พอ หรือครบสัปดาห์นี้แล้ว') }
+  const give = (n) => { const k = rpg.legacyGive(n); showToast(k ? `ใส่แต้มให้งานวิจัยมรดก ${k} แต้ม` : 'แต้มอิสระไม่พอ หรือใส่ครบโควตาสัปดาห์นี้แล้ว') }
   return (
     <section className="px-card p-3" data-testid="legacy">
-      <div className="font-semibold text-sm">📚 งานวิจัยมรดก <Info label="งานวิจัยมรดกคืออะไร" testid="legacy-how">สมทบแต้มสกิลอิสระได้สัปดาห์ละ {LEGACY_WEEK} · ได้ฉายาและเกียรติประวัติ ไม่คืน FIAT/GOLD/พลัง · แนะนำเก็บแต้มสำรองไว้ ~100</Info></div>
-      <div className="text-[12px] mt-1">สมทบแล้ว <b className="num">{total}</b> แต้ม · สัปดาห์นี้เหลือ {left} · แต้มอิสระ {rpg.freePts}</div>
+      <div className="font-semibold text-sm">📚 งานวิจัยมรดก <Info label="งานวิจัยมรดกคืออะไร" testid="legacy-how">ที่ใช้แต้มสกิลอิสระที่เหลือ ใส่ได้สัปดาห์ละ {LEGACY_WEEK} แต้ม เพื่อแลกฉายาและเกียรติประวัติ · ใส่แล้วเอาคืนไม่ได้ และไม่ได้ FIAT GOLD หรือพลัง · แนะนำให้เหลือแต้มไว้ใช้ราว 100</Info></div>
+      <div className="text-[12px] mt-1">ใส่ไปแล้ว <b className="num">{total}</b> แต้ม · สัปดาห์นี้เหลือ {left} · แต้มอิสระ {rpg.freePts}</div>
       <div className="flex flex-wrap gap-1 mt-1 text-[10px]">{LEGACY_TIERS.map((t) => <span key={t.sp} className={`px-1.5 py-0.5 border ${total >= t.sp ? 'bg-amber-100 border-amber-400 font-bold' : 'border-slate-200 text-slate-500'}`}>{t.name} {t.sp} · {t.reward}</span>)}</div>
       {info.eternal > 0 && <div className="text-[11px] text-amber-700 mt-1">เกียรติประวัติ Eternal ×{info.eternal} (ทุก {LEGACY_ETERNAL} แต้มหลัง Legendary)</div>}
       <div className="text-[11px] text-slate-500 mt-1">{info.next ? `ขั้นถัดไป ${info.next.name}: อีก ${info.next.sp - total} แต้ม` : `Eternal ถัดไปที่ ${info.nextEternal}`}</div>
       <div className="grid grid-cols-2 gap-2 mt-2">
-        <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(1)} data-testid="legacy-give-1">สมทบ 1 แต้ม</button>
-        <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(left)} data-testid="legacy-give-all">สมทบที่เหลือ ({Math.min(left, rpg.freePts)})</button>
+        <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(1)} data-testid="legacy-give-1">ใส่ 1 แต้ม</button>
+        <button className="px-btn justify-center !py-1 text-[12px]" disabled={!left || rpg.freePts < 1} onClick={() => give(left)} data-testid="legacy-give-all">ใส่ที่เหลือทั้งหมด ({Math.min(left, rpg.freePts)})</button>
       </div>
     </section>
   )
@@ -98,7 +98,7 @@ export function BuildsCard({ rpg }) {
   const f = rpg.farm || {}, n = buildSlots(rpg.town?.town)
   return (
     <section className="px-card p-3" data-testid="builds">
-      <div className="font-semibold text-sm">💾 ชุดการจัดทีม (Build) <Info label="Build เก็บอะไร" testid="build-how">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · เก็บสาย Mastery ที่ใช้ วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัว (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</Info></div>
+      <div className="font-semibold text-sm">💾 ชุดจัดทีมที่บันทึกไว้ <Info label="ชุดจัดทีมเก็บอะไรบ้าง" testid="build-how">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · จำสายสกิลขั้นสูง วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัวไว้ให้ (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</Info></div>
       <div className="space-y-1.5 mt-2">{Array.from({ length: n }, (_, i) => { const b = f.builds?.[i]
         return (
           <div key={i} className="px-inner p-1.5 flex items-center gap-2 text-[11px]" data-testid={`build-${i}`}>

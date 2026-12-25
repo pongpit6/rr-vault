@@ -77,11 +77,11 @@ function Section({ icon: I, title, right, children }) {
 const Bar = ({ pct, color = '#14b8a6' }) => <div className="px-xp !h-2"><div style={{ width: `${Math.max(0, Math.min(1, pct)) * 100}%`, background: color }} /></div>
 
 const REALM_INFO = [
-  "ภาพเมืองในหมอกใช้แทนช่วงที่มูลค่าสุทธิติดลบ ลานพักกับไฟประตูยังเป็นจุดเริ่มตั้งหลักของผู้เดินทาง",
-  "บ้านหลังเล็กในหุบเขาเป็นภาพเมืองช่วงเริ่มต้น ถนนจากตลาดออกไปยังทุ่งทางตะวันออก",
-  "ร้านค้าและกันสาดสีสันแสดงเมืองที่รองรับผู้คนได้มากขึ้น เป็นการเติบโตของเมืองเดิม",
-  "กำแพงกับหอคอยเป็นภาพเมืองที่ขยายตัวและพร้อมดูแลชุมชน โดยมีฉากเปลี่ยนตามเวลา",
-  "พระราชวังและยอดอาคารสีทองเป็นภาพระดับการเติบโตสูงสุดของเมือง ส่วนนักเดินทางยังออกสำรวจถิ่นต่าง ๆ บนทวีป",
+  "มูลค่าสุทธิยังติดลบ เมืองจึงอยู่ในหมอก แต่ไฟหน้าประตูยังติดอยู่ เป็นจุดเริ่มต้นให้ตั้งหลัก",
+  "หมู่บ้านเล็ก ๆ ในหุบเขา จุดเริ่มต้นของเมือง มีถนนจากตลาดออกไปทุ่งทางตะวันออก",
+  "เมืองโตขึ้น มีร้านค้าสีสันสดใสและคนเข้ามาอยู่มากขึ้น",
+  "มีกำแพงและหอคอย เมืองใหญ่พอจะดูแลทุกคนได้ ฉากเปลี่ยนไปตามเวลาจริง",
+  "ระดับสูงสุดของเมือง มีพระราชวังและยอดอาคารสีทอง",
 ]
 
 /* gear icons: PixelLab art per slot and tier (gr_<slot><0-4> in the icon atlas) */
@@ -126,7 +126,7 @@ function TownHistory({ rpg }) {
   return (
     <details className="px-inner p-2 text-[12px]" data-testid="town-history">
       <summary className="font-semibold cursor-pointer">ประวัติอาคารรายวัน ({log.length})</summary>
-      <Help className="my-1">รายได้ของวันที่ผ่านมาจ่ายตามระดับอาคารของวันนั้นเสมอ: ก่อนสร้าง อัปเกรด หรือรื้อ ระบบเก็บรายได้ค้างให้ก่อนอัตโนมัติ</Help>
+      <Help className="my-1">รายได้ย้อนหลังคิดตามระดับอาคารของวันนั้น ก่อนสร้าง อัปเกรด หรือรื้อ ระบบจะเก็บรายได้ที่ค้างให้ก่อนเสมอ</Help>
       <ul className="space-y-0.5">{log.slice().reverse().slice(0, 20).map((e, k) => <li key={k} className="flex gap-2"><span className="num text-slate-500 w-[84px] shrink-0">{e.d}</span><span>แปลง {e.i + 1} · {BUILDINGS[e.type]?.name || e.type} {e.lv ? `ระดับ ${e.lv}` : 'รื้อแล้ว'}</span></li>)}</ul>
     </details>
   )
@@ -463,7 +463,7 @@ function MemberBreakdown({ rpg, m }) {
   const pts = rpg.farm?.statPts?.[m.id] || {}, spent = Object.values(pts).reduce((t, v) => t + v, 0)
   return (
     <div className="px-inner p-2 space-y-0.5 text-[11px]" data-testid="member-breakdown">
-      <div><b>เติบโตจาก:</b> {m.id === 'knight' ? 'ชีวิตจริงสำหรับเลเวลทีม (บันทึกเงิน นิสัย อ่านหนังสือ ภาษา ฯลฯ) และ EXP จากการล่าสำหรับเลเวลต่อสู้ของฮีโร่' : 'EXP จากการล่า: ทุกชัยชนะที่ทีมได้ สมาชิกที่ร่วมทีมได้ EXP เต็มจำนวน'}</div>
+      <div><b>เติบโตจาก:</b> {m.id === 'knight' ? 'เลเวลทีมมาจากชีวิตจริง (บันทึกเงิน นิสัย อ่านหนังสือ ภาษา ฯลฯ) ส่วนเลเวลต่อสู้ของฮีโร่มาจาก EXP ที่ได้ตอนล่า' : 'EXP จากการล่า: ทีมชนะเมื่อไร ทุกคนในทีมได้ EXP เต็มจำนวน'}</div>
       <div><b>ช่วยพลังทีม (ต่อสู้):</b> สมาชิก +6 แต้มพื้นฐาน · อุปกรณ์ที่สวม {eqPts} แต้ม (≈ พลัง +{(eqPts * POWER_PER_PT).toFixed(2)}%) · แต้มค่าสถานะที่ลงเอง {spent}</div>
       <div className="text-slate-500">ดูพลังทั้งหมดแยกตามแหล่งได้ที่ปุ่ม “พลังทีม” ในหน้าออกล่า</div>
     </div>
@@ -520,7 +520,7 @@ function GearList({ rpg }) {
             <div className="px-inner p-2 space-y-1">
               <b>ตีบวก +{n}</b> · {ENH_FX[g.slot]} +{n}%
               <div className="text-slate-600">{st ? `ต่อไป +${n + 1}: โอกาส ${Math.round(Math.min(1, st.p + smith) * 100)}%${luck ? ` (แรงสะสม +${luck * 5}%)` : ''} · คริสตัล ${st.c} · ${st.fiat} FIAT${st.down ? ' · พลาดลด 1 ขั้น' : ''}` : 'ตีบวกสูงสุดแล้ว'}</div>
-              <Chips size={11} items={[{ e: '🛡', v: 'ไม่แตก', tip: 'ตีบวกพลาดไม่มีแตก', tone: 'gain' }, { e: '⚠', v: '+5↓1', tip: 'ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น', tone: 'warn' }]} />
+              <Chips size={11} items={[{ e: '🛡', v: 'ของไม่หาย', tip: 'ตีบวกพลาดแล้วอุปกรณ์ไม่หาย', tone: 'gain' }, { e: '⚠', v: '+5↓1', tip: 'ตั้งแต่ +5 ถ้าพลาดจะลด 1 ขั้น', tone: 'warn' }]} />
               {st && <button className={`px-btn w-full justify-center ${(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat ? 'ready' : ''}`} disabled={(bag.mcrystal || 0) < st.c || rpg.fiat < st.fiat} onClick={() => setForge(true)} data-testid="enh-go">{(bag.mcrystal || 0) < st.c ? `คริสตัลไม่พอ (มี ${bag.mcrystal || 0}/${st.c})` : rpg.fiat < st.fiat ? `FIAT ไม่พอ (ขาด ${st.fiat - rpg.fiat})` : `ตีบวกเป็น +${n + 1} ✓`}</button>}
             </div>
             {forge && st && <Forge key={g.slot} art={<GearIcon slot={g.slot} tier={g.tier} size={96} />} title={`ตีบวก ${g.name}`} goal={<>+{n} → <b>+{n + 1}</b> · {ENH_FX[g.slot]} +{n + 1}%</>} p={st.p + smith} luck={luck} cost={`คริสตัล ${st.c} + ${st.fiat} FIAT`} can={(bag.mcrystal || 0) >= st.c && rpg.fiat >= st.fiat} onClose={() => setForge(false)}
@@ -568,12 +568,12 @@ function ShopTab({ rpg, only, ownedOnly = false }) {
     <div className="space-y-3">
       {!ownedOnly && <section className="px-card p-3.5 flex items-center gap-3">
         <Portrait sprite="npc_merchant" size={48} />
-        <div className="flex-1 text-sm line-clamp-2" title="ของจากคาราวานขายเป็น FIAT · ราคาขึ้นตามเงินเฟ้อของเมือง"><b>พ่อค้าประจำหมู่บ้าน:</b> “ของจากคาราวานขายเป็น FIAT นะ ราคาเพิ่มตามเงินเฟ้อของเมืองจนถึงเพดาน ดูของที่ใช้กับแผนเดินทางก่อนเลือกได้เลย”{rpg.town.shopDiscount ? ` · ตลาดนัดลดให้ ${rpg.town.shopDiscount}%` : ''}</div>
+        <div className="flex-1 text-sm line-clamp-2" title="ขายเป็น FIAT · ราคาขึ้นตามเงินเฟ้อของเมือง"><b>พ่อค้าประจำหมู่บ้าน:</b> “ของทุกชิ้นขายเป็น FIAT นะ ราคาขึ้นตามเงินเฟ้อของเมืองจนถึงเพดาน ค่อย ๆ เลือกชิ้นที่ได้ใช้จริงก่อนก็ได้”{rpg.town.shopDiscount ? ` · ตลาดนัดลดให้ ${rpg.town.shopDiscount}%` : ''}</div>
         <div className="flex flex-col gap-1 shrink-0"><Wallet rpg={rpg} /></div>
       </section>}
       {!only && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('party', 'shadows')} data-testid="shop-shadow-link">ทหารเงา (ซื้อด้วย GOLD + FIAT) อยู่ที่ ปาร์ตี้ → ทหารเงา แตะเพื่อไป</button>}
       {types.map(([type, label]) => (
-        <Section key={type} icon={Store} title={label.toUpperCase()} right={type === 'skin' ? <span className="text-[10px] text-slate-500">ซื้อแล้วโบนัสติดตัวถาวร ใส่ชุดไหนก็ได้</span> : type === 'pet' ? <span className="text-[10px] text-slate-500">โตได้ 3 ร่างตามความสม่ำเสมอ</span> : null}>
+        <Section key={type} icon={Store} title={label.toUpperCase()} right={type === 'skin' ? <span className="text-[10px] text-slate-500">ซื้อแล้วได้โบนัสถาวร จะใส่ชุดไหนอยู่ก็ได้</span> : type === 'pet' ? <span className="text-[10px] text-slate-500">โตได้ 3 ร่างตามความสม่ำเสมอ</span> : null}>
           {type === 'skin' && rpg.town.skinPerk && Object.keys(rpg.town.skinPerk).length > 0 && <div className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1.5 mb-2" data-testid="skin-perks">โบนัสจากชุดที่มี: {Object.entries(rpg.town.skinPerk).map(([k, v]) => `${{ townPct: 'รายได้เมือง', habitPct: 'FIAT นิสัย', chestPct: 'หีบรายวัน', nospendPct: 'วันไม่ใช้เงิน', questPct: 'เควสต์', xpPct: 'XP', shopPct: 'ส่วนลดร้าน' }[k]} +${v}%`).join(' · ')}</div>}
           <ItemGrid testid={`shop-${type}`} items={[
             ...(type === 'pet' ? [{ id: 'pet_fox', name: 'จิ้งจอกมิ้นต์', desc: 'สัตว์เลี้ยงตัวแรก', big: <Portrait sprite="pet_fox" size={56} />, art: <Portrait sprite="pet_fox" size={36} />, owned: true, on: rpg.pet.id === 'pet_fox', use: () => rpg.setEquip({ pet: null }) }] : []),
@@ -613,7 +613,7 @@ function MapTab({ rpg, onPreview, privacy }) {
     <div className="lq-cols space-y-3" data-testid="realm-tab">
       <IslandAtlas open={(id) => id === 'town' || (id === 'core' ? coreOpen(rpg.farm) : !!MAP_BY_ID[id] && mapUnlocked(MAP_BY_ID[id], { level: rpg.level, realmTier: rpg.realm.tier }).ok)} />
       <section className="px-card p-3 space-y-2.5" data-testid="realm-ladder">
-        <div className="flex items-center gap-2"><Castle size={16} /><b className="text-sm flex-1">ระดับดินแดน</b><span className="text-[10px] text-slate-500">ตามมูลค่าสุทธิสูงสุด · ไม่ถอยกลับ</span></div>
+        <div className="flex items-center gap-2"><Castle size={16} /><b className="text-sm flex-1">ระดับดินแดน</b><span className="text-[10px] text-slate-500">ตามมูลค่าสุทธิสูงสุดที่เคยถึง · ได้แล้วไม่ลดลง</span></div>
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${REALMS.length}, minmax(0,1fr))` }}>{REALMS.map((r) => {
           const here = r.tier === cur, done = r.tier < cur
           return <button key={r.tier} type="button" onClick={() => setSel(r.tier)} data-testid={`realm-step-${r.tier}`}
@@ -768,7 +768,7 @@ function Achievements({ list }) {
                 : <div className="text-slate-500">ยังไม่ได้รับ</div>}
               {sel.prog && <div className="mt-2"><div className="flex justify-between text-[11px] text-slate-500"><span>ความคืบหน้า</span><span className="num">{Math.min(sel.prog[0], sel.prog[1]).toLocaleString()}/{sel.prog[1].toLocaleString()}</span></div><div className="px-xp !h-2 mt-1"><div style={{ width: `${Math.min(1, sel.prog[0] / sel.prog[1]) * 100}%`, background: '#14b8a6' }} /></div></div>}
             </div>
-            <div className="text-[11px] text-slate-500">{sel.group && sel.group !== 'degree' ? 'ถ้วยฝั่งเกมและดวงชะตาเป็นเกียรติยศอย่างเดียว ไม่ได้ GOLD และ FIAT' : sel.life ? `รางวัล: ${sel.fiat.toLocaleString()} FIAT + แต้มสกิลอิสระ 1${sel.special ? ` + สกิลพิเศษ “${SPECIALS[sel.special].name}” (${SPECIALS[sel.special].text})` : ''}` : 'รางวัล: +3 GOLD และ +100 FIAT เมื่อได้รับ'}</div>
+            <div className="text-[11px] text-slate-500">{sel.group && sel.group !== 'degree' ? 'ถ้วยฝั่งเกมและดวงชะตามีไว้สะสม ไม่ได้ GOLD หรือ FIAT' : sel.life ? `รางวัล: ${sel.fiat.toLocaleString()} FIAT + แต้มสกิลอิสระ 1${sel.special ? ` + สกิลพิเศษ “${SPECIALS[sel.special].name}” (${SPECIALS[sel.special].text})` : ''}` : 'รางวัล: +3 GOLD และ +100 FIAT เมื่อได้รับ'}</div>
           </div>
         </Sheet>
       )}
@@ -820,7 +820,7 @@ function StatusTab({ rpg, go, view = 'today' }) {
         </div>
       </Section>}
       {show('ach') && <Section icon={Trophy} title="ACHIEVEMENTS" right={<span className="px-font text-[9px] text-slate-500">{unlocked}/{rpg.achievements.length}</span>}>
-        <EffectTags town note="ถ้วยนิสัย/เงิน/ปริญญาให้ XP, FIAT, GOLD · ถ้วยชีวิตจริงให้ FIAT + แต้มสกิล · ถ้วยเกมเป็นเกียรติยศ" />
+        <EffectTags town note="ถ้วยนิสัย/เงิน/ปริญญาให้ XP, FIAT, GOLD · ถ้วยชีวิตจริงให้ FIAT + แต้มสกิล · ถ้วยเกมมีไว้สะสม" />
         <Achievements list={rpg.achievements} />
       </Section>}
       {show('me') && <Section icon={Sparkles} title="LEVELS · เลเวลตัวละคร">
@@ -834,7 +834,7 @@ function StatusTab({ rpg, go, view = 'today' }) {
           ))}
         </div>
         {LIFE_SPECIALS(rpg).length > 0 && <div className="mt-2 text-xs"><b>สกิลพิเศษจากชีวิตจริง:</b> {LIFE_SPECIALS(rpg).map((x) => `${x.name} (${x.text})`).join(' · ')}</div>}
-        <Help className="mt-2">EXP ได้จากการล่า: ทุกคนที่อยู่ในทีมได้ XP ของทุกตัวที่ชนะ · ใครเลเวลอัปได้แต้มสกิล 1 แต้มของสายตัวเอง · เลเวลฮีโร่ใช้เปิดแผนที่ ช่องของติดตัว และช่องทหารเงา · วินัยในชีวิตจริงให้พลังกายสำหรับออกล่า และให้รางวัลผ่าน Achievement (FIAT แต้มสกิลอิสระ และสกิลพิเศษ)</Help>
+        <Help className="mt-2">ชนะมอนแล้วทุกคนในทีมได้ EXP · เลเวลอัปทีไรได้แต้มสกิลของคนนั้น 1 แต้ม · เลเวลทีมใช้เปิดแผนที่ ช่องของติดตัว และช่องทหารเงา · นิสัยดีในชีวิตจริงให้พลังกายไว้ออกล่า ส่วนความสำเร็จในชีวิตจริงให้ FIAT แต้มสกิลอิสระ และสกิลพิเศษ</Help>
       </Section>}
     </div>
   )
@@ -849,7 +849,7 @@ function RankCard({ rpg }) {
       <div className="w-12 h-12 grid place-items-center text-2xl bg-amber-50 shrink-0"><Emo e={r.emoji} size={16} /></div>
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2"><span className="font-semibold text-sm">{r.name}</span><span className="text-[11px] text-slate-500">ยศนักออม</span></div>
-        <div className="text-xs text-slate-500">ออม ลงทุน และกันหนี้ เดือนนี้ <b className="num text-slate-700">{pct(r.thisMonth)}</b> ของรายรับ{r.lastMonth != null ? <> · เดือนก่อน {pct(r.lastMonth)}</> : null}</div>
+        <div className="text-xs text-slate-500">ออม ลงทุน และกันเงินจ่ายหนี้ เดือนนี้ <b className="num text-slate-700">{pct(r.thisMonth)}</b> ของรายรับ{r.lastMonth != null ? <> · เดือนก่อน {pct(r.lastMonth)}</> : null}</div>
         <div className="px-hp mt-1.5"><div style={{ width: `${Math.min(100, (r.ratio / 0.3) * 100)}%`, background: '#f59e0b' }} /></div>
         <div className="text-[11px] text-slate-500 mt-1">{r.next ? `ถึง ${Math.round(r.next * 100)}% เพื่อเลื่อนยศ` : 'ยศสูงสุดแล้ว ธงทองปักบนศาลากลาง'}</div>
       </div>
@@ -869,7 +869,7 @@ function TodayCard({ rpg }) {
     rpg.chests.length > 0 && ['หีบวินัยรอเปิด', rpg.chests.length, 'quests', 'daily'],
     rpg.quests.some((q) => q.claimable) && ['เควสต์รับรางวัลได้', rpg.quests.filter((q) => q.claimable).length, 'quests', rpg.quests.find((q) => q.claimable)?.tier === 'รายวัน' ? 'daily' : rpg.quests.find((q) => q.claimable)?.tier === 'รายสัปดาห์' ? 'weekly' : rpg.quests.find((q) => q.claimable)?.tier === 'รายเดือน' ? 'monthly' : 'story'],
     rpg.collectReady && ['รายได้เมืองรอเก็บ', '', 'market', 'town'],
-    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสรายสัปดาห์ได้', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly'],
+    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสต์รายสัปดาห์ได้', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly'],
     cDone && ['สัญญากิลด์ส่งได้', '', 'quests', 'weekly'],
     statLeft > 0 && ['แต้มค่าสถานะยังไม่ได้ลง', statLeft, 'party', 'members'],
     rpg.skillPts > 0 && ['แต้มสกิลยังไม่ได้ใช้', rpg.skillPts, 'party', 'skills'],

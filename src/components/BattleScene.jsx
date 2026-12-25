@@ -440,7 +440,7 @@ export default function BattleScene({
           }
           tell(T[ev.skill] || '', 5500)
         } else {
-          tell(ev.skill === 'shield' ? `🛡️ ฮีโร่เก็บเงินเข้าคลังกันหนี้ ${M(ev.amount)}` : `💰 ฮีโร่ส่งเงินเข้าคลังลงทุน ${M(ev.amount)}`, 5000)
+          tell(ev.skill === 'shield' ? `🛡️ ฮีโร่เก็บเงินเข้าคลังกันชำระหนี้ ${M(ev.amount)}` : `💰 ฮีโร่ส่งเงินเข้าคลังลงทุน ${M(ev.amount)}`, 5000)
           s.glow = 900
         }
         ev._done = true

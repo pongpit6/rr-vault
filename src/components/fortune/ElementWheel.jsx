@@ -27,7 +27,7 @@ export default function ElementWheel({ N }) {
     <div className="say">
       <p>คุณคือธาตุ<b>{EL[N.dmEl]}</b> {N.strength === 'strong' ? 'กำลังแข็ง' : N.strength === 'weak' ? 'กำลังอ่อน' : 'กำลังค่อนข้างกลาง'} ในผังมี<b>{EL[most]}</b>มากสุด{none.length ? <> และไม่มี<b>{none.map((e) => EL[e]).join(' ')}</b></> : ' และครบทั้งห้าธาตุ'}</p>
       <div className="tip" style={{ '--c': color }} data-testid="element-tip"><div className="flex items-center gap-2"><PxIcon name={EL_ICON[sel]} size={32} /><b>ธาตุ{EL[sel]}</b><span style={{ color }}>{word}</span></div>
-        {N.fav.includes(sel) ? <ul><li><small>สี</small>{EL_ADVICE[sel].color}</li><li><small>ทิศ</small>{EL_ADVICE[sel].dir}</li><li><small>งาน</small>{EL_ADVICE[sel].work}</li><li><small>ลองทำ</small>{EL_ADVICE[sel].act}</li></ul> : <p>{N.unfav.includes(sel) ? 'มีมากไปจะเพิ่มแรงกดให้ผัง ใช้แต่พอดี' : 'ไม่ได้ช่วยหรือถ่วงเป็นพิเศษ'}</p>}</div>
+        {N.fav.includes(sel) ? <ul><li><small>สี</small>{EL_ADVICE[sel].color}</li><li><small>ทิศ</small>{EL_ADVICE[sel].dir}</li><li><small>งาน</small>{EL_ADVICE[sel].work}</li><li><small>ลองทำ</small>{EL_ADVICE[sel].act}</li></ul> : <p>{N.unfav.includes(sel) ? 'มีมากไปจะเพิ่มแรงกดให้ผัง ใช้แต่พอดี' : 'ไม่ได้ช่วยหรือถ่วงดวงเป็นพิเศษ'}</p>}</div>
       <p className="ftn-src">วงใหญ่ = มีมากในผัง · ประกายที่วิ่ง = ธาตุหนึ่งหนุนธาตุถัดไป</p>
     </div>
   </div>

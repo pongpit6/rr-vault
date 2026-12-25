@@ -12,7 +12,7 @@ import { bkkDayOf } from './bkkDate'
 /* ---------------- party ---------------- */
 export const MEMBERS = [
   { id: 'knight', name: 'ฮีโร่', role: 'นักผจญภัย · ตัวคุณเอง', sprite: 'hero', color: '#10b981', area: 'วินัยการบันทึก + ชำระหนี้', join: 'อยู่กับคุณตั้งแต่วันแรก' },
-  { id: 'healer', name: 'ลูน่า', role: "นักบวชจากค่ายพักภูเขาหิมะ", sprite: 'healer', color: '#14b8a6', area: 'เงินกันจ่ายหนี้ + เงินสำรอง', join: 'กันเงินจ่ายหนี้ให้ครบ 100%' },
+  { id: 'healer', name: 'ลูน่า', role: "นักบวชจากค่ายพักภูเขาหิมะ", sprite: 'healer', color: '#14b8a6', area: 'เงินกันชำระหนี้ + เงินสำรอง', join: 'กันเงินจ่ายหนี้ให้ครบ 100%' },
   { id: 'mage', name: 'ไพร์', role: "นักเวทผู้ศึกษาผลึกส่งข่าว", sprite: 'mage', color: '#3b82f6', area: 'การลงทุน', join: 'ส่งเงินเข้าลงทุนครั้งแรก (เช่น เติม Bitkub)' },
   { id: 'ranger', name: 'ฟิน', role: "นักธนูผู้รู้ทางชายป่า", sprite: 'ranger', color: '#65a30d', area: 'วินัย + การออม', join: 'บันทึกต่อเนื่อง 7 วัน หรือมีเดือนที่ออมได้ 20%' },
 ]
@@ -132,7 +132,7 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
   }
   const lvOf = {
     knight: { lv: level, pct: into / need, nextText: `อีก ${need - into} XP` },
-    healer: (() => { const v = Math.max(0, summary.reserve || 0) + Math.max(0, safeCash); const r = tableLevel(v, MONEY_LV); return { ...r, nextText: r.next ? `เงินกันหนี้ + เงินสำรองรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
+    healer: (() => { const v = Math.max(0, summary.reserve || 0) + Math.max(0, safeCash); const r = tableLevel(v, MONEY_LV); return { ...r, nextText: r.next ? `เงินกันชำระหนี้ + เงินสำรองรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
     mage: (() => { const r = tableLevel(invTotal, MONEY_LV); return { ...r, nextText: r.next ? `เงินลงทุนรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
     ranger: (() => { const lv = 1 + Math.floor(bestStreak / 5) + goodMonths * 2; const nx = (Math.floor(bestStreak / 5) + 1) * 5; return { lv, pct: (bestStreak % 5) / 5, nextText: `บันทึกต่อเนื่องให้ถึง ${nx} วัน (ตอนนี้ ${streak} วัน) หรือออมให้ได้ 20% อีก 1 เดือน` } })(),
   }
@@ -227,12 +227,12 @@ function buildLog({ txns, accById, catById, pm, gearBy, has, data, privacy, avgD
       push(day, { at, who: 'boss', icon: '🐉', tone: 'bad', text: `รูดบัตร “${label || 'ไม่ระบุ'}”${ward ? ' — ลูน่ากางบาเรีย เงินถูกกันไว้จ่ายแล้ว' : ' — จ่ายบิลให้ทันกำหนด ไม่งั้น' + BOSS_NAME.credit + 'จะตื่น'}`, amount: `-${M(t.amount)}` })
     } else if (t.kind === 'transfer' && to?.type === 'reserve' && acc?.type !== 'reserve') {
       const h = joined('healer', day)
-      push(day, { at, who: h ? 'healer' : 'knight', icon: '🛡️', tone: 'good', text: h ? 'ลูน่าร่าย “โล่ศักดิ์สิทธิ์” กันเงินไว้จ่ายหนี้' : 'ฮีโร่เก็บเงินเข้าคลังกันหนี้', amount: M(t.amount) })
+      push(day, { at, who: h ? 'healer' : 'knight', icon: '🛡️', tone: 'good', text: h ? 'ลูน่าร่าย “โล่ศักดิ์สิทธิ์” กันเงินไว้จ่ายหนี้' : 'ฮีโร่เก็บเงินเข้าคลังกันชำระหนี้', amount: M(t.amount) })
     } else if (t.kind === 'transfer' && to?.type === 'invest' && acc?.type !== 'invest') {
       const m = joined('mage', day), meteor = m && has('meteor') && t.amount >= 5000
       push(day, { at, who: m ? 'mage' : 'knight', icon: meteor ? '☄️' : '🔥', tone: 'good', text: m ? `ไพร์ร่าย “${meteor ? 'อุกกาบาตกำไร' : 'ลูกไฟทองคำ'}” ส่งเงินเข้าคลังลงทุน${t.note ? ` · ${t.note}` : ''}` : `ส่งเงินเข้าคลังลงทุนครั้งแรก${t.note ? ` · ${t.note}` : ''}`, amount: M(t.amount) })
     } else if (t.kind === 'trade') {
-      push(day, { at, who: 'mage', icon: t.side === 'buy' ? '💎' : '💰', tone: 'good', text: t.side === 'buy' ? `ไพร์เสกเงินเป็นไอเท็มลงทุน${t.note ? ` (${t.note})` : ''}` : `ขายไอเท็มลงทุนกลับเป็นเงิน${t.note ? ` (${t.note})` : ''}`, amount: M(t.amount) })
+      push(day, { at, who: 'mage', icon: t.side === 'buy' ? '💎' : '💰', tone: 'good', text: t.side === 'buy' ? `ไพร์เสกเงินเป็นไอเทมลงทุน${t.note ? ` (${t.note})` : ''}` : `ขายไอเทมลงทุนกลับเป็นเงิน${t.note ? ` (${t.note})` : ''}`, amount: M(t.amount) })
     } else if (t.kind === 'income') {
       d.inc += t.amount
       const h = joined('healer', day) && has('heal')

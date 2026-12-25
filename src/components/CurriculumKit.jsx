@@ -83,7 +83,7 @@ export default function CurriculumView({ H, lang, setLang, onScript }) {
           </section>
         )
       })}
-      <div className="text-[10px] text-slate-500 leading-relaxed">หลักสูตรนี้เรียบเรียงจากกรอบ Can-do ไม่ใช่การรับรองระดับสอบ (CEFR/JLPT/HSK/TOPIK) · ฟังเสียงจริงเพิ่ม: {path.SOURCES.slice(0, 4).map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer" className="ui-link mr-1">{s.name.split('—')[0].trim()}</a>)}</div>
+      <div className="text-[10px] text-slate-500 leading-relaxed">หลักสูตรนี้เรียงตามสิ่งที่ทำได้จริงในแต่ละระดับ (Can-do) ไม่ใช่ใบรับรองระดับสอบ (CEFR/JLPT/HSK/TOPIK) · ฟังเสียงจริงเพิ่ม: {path.SOURCES.slice(0, 4).map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer" className="ui-link mr-1">{s.name.split('—')[0].trim()}</a>)}</div>
       {log && <LogSheet v={v} onClose={() => setLog(false)} />}
       {skip && <SkipTest H={H} lang={lang} path={path} sec={skip} onClose={() => setSkip(null)} />}
     </div>
@@ -198,7 +198,7 @@ function StepOne({ H, lang, l, onDone, onBack }) {
   const [res, setRes] = useState(null)
   const playAll = () => playLines(b.dialog.lines, lang)
   return (
-    <StepFrame H={H} title="ช่วง 1 · รับรู้" l={l} onBack={onBack}>
+    <StepFrame H={H} title="ช่วง 1 · ทำความเข้าใจ" l={l} onBack={onBack}>
       {phase === 'listen' && <div className="space-y-3 text-center">
         <div className="text-sm">ฟังบทสนทนาก่อน <b>ยังไม่ต้องดูข้อความ</b> จับว่า ใคร อยู่ไหน ต้องการอะไร</div>
         <Button onClick={playAll} data-testid="s1-play"><Volume2 size={16} /> เปิดฟังบทสนทนา</Button>
@@ -222,7 +222,7 @@ function StepOne({ H, lang, l, onDone, onBack }) {
         ))}
         <Button className="w-full" onClick={() => setPhase('practice')} data-testid="s1-topractice">ฝึกคำของบท</Button>
       </div>}
-      {phase === 'practice' && <WordPractice H={H} lang={lang} words={b.words} onDone={(r) => { H.vocabRound(r.right, r.total); addLog(H, { lang, id: l.id, task: 'รับรู้: ฟังบทสนทนา + คำศัพท์', evidence: `ฟังเข้าใจ ${res?.right}/${res?.total} · คำศัพท์ ${r.right}/${r.total}` }); onDone((res?.right || 0) / Math.max(1, res?.total || 1)) }} />}
+      {phase === 'practice' && <WordPractice H={H} lang={lang} words={b.words} onDone={(r) => { H.vocabRound(r.right, r.total); addLog(H, { lang, id: l.id, task: 'ทำความเข้าใจ: ฟังบทสนทนา + คำศัพท์', evidence: `ฟังเข้าใจ ${res?.right}/${res?.total} · คำศัพท์ ${r.right}/${r.total}` }); onDone((res?.right || 0) / Math.max(1, res?.total || 1)) }} />}
     </StepFrame>
   )
 }
@@ -290,7 +290,7 @@ function StepThree({ H, lang, l, p, onDone, onBack }) {
       {phase === 'speak' && <SpeakPart lang={lang} speak={b.speak} onDone={() => setPhase('write')} />}
       {phase === 'write' && <div className="space-y-2" data-testid="s3-write">
         <div className="px-inner p-2 text-xs"><b>เขียน:</b> {b.write.prompt}</div>
-        <textarea className="field min-h-[90px]" value={written} onChange={(e) => setWritten(e.target.value)} placeholder="พิมพ์เป็นภาษาเป้าหมาย" data-testid="s3-text" />
+        <textarea className="field min-h-[90px]" value={written} onChange={(e) => setWritten(e.target.value)} placeholder="พิมพ์เป็นภาษาที่กำลังเรียน" data-testid="s3-text" />
         <details className="px-inner p-2 text-xs"><summary className="cursor-pointer">ดูตัวอย่างและเช็กลิสต์ (หลังเขียนเสร็จ)</summary><div className="mt-1 whitespace-pre-line"><b>ตัวอย่าง:</b> <Tx t={b.write.model} /></div><ul className="list-disc ml-4 mt-1">{b.write.check.map((c) => <li key={c}>{c}</li>)}</ul></details>
         <Button className="w-full" onClick={() => setPhase('rub')} disabled={written.trim().length < 3} data-testid="s3-towrub">ต่อ: ประเมินตัวเอง</Button>
       </div>}

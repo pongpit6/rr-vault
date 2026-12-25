@@ -11,11 +11,11 @@ export function RuneBox({ rpg, it }) {
   const showToast = useStore((s) => s.showToast)
   const [kind, setKind] = useState(RUNE_KINDS[0])
   const n = socketsOf(it), rn = it.rn || [], n0 = runeNext(it), next = n0 && { ...n0, fiat: withNpc(n0.fiat, 'smith', rpg.town) }, rc = { ...RUNE_RECARVE, fiat: withNpc(RUNE_RECARVE.fiat, 'smith', rpg.town) }, sh = rpg.eq?.shards || 0
-  if (!n) return <div className="px-inner p-2 text-[11px] text-slate-500" data-testid="rune-box">ช่องรูน: ของขั้น มหากาพย์ ขึ้นไปเท่านั้น (มหากาพย์ 1 · ตำนาน 2 · อมตะ 3 ช่อง)</div>
+  if (!n) return <div className="px-inner p-2 text-[11px] text-slate-500" data-testid="rune-box">ช่องรูนมีเฉพาะอุปกรณ์ระดับล้ำค่าขึ้นไป (ล้ำค่า 1 · ตำนาน 2 · อมตะ 3 ช่อง)</div>
   const can = (c) => sh >= c.shards && rpg.fiat >= c.fiat
   return (
     <div className="px-inner p-2 space-y-1 text-[12px] bg-sky-50/60" data-testid="rune-box">
-      <div className="text-[11px] font-semibold">💠 ช่องรูน {rn.length}/{n} <span className="font-normal text-slate-500">· นับเมื่อสวมใส่ · รวมกับระบบใหม่อื่นไม่เกินเพดานเดียวกัน (พลัง +{V2_CAP.power}%) · ขายหรือย่อยของ รูนหายไปด้วย</span></div>
+      <div className="text-[11px] font-semibold">💠 ช่องรูน {rn.length}/{n} <span className="font-normal text-slate-500">· มีผลเมื่อใส่อยู่ · รวมกับโบนัสจากระบบเสริมอื่นแล้วพลังไม่เกิน +{V2_CAP.power}% · ถ้าขายหรือย่อยชิ้นนี้ รูนจะหายไปด้วย</span></div>
       {rn.map((k, i) => (
         <div key={i} className="flex items-center gap-2" data-testid="rune-slot">
           <span className="flex-1">ช่อง {i + 1}: <b>{runeText(k)}</b></span>

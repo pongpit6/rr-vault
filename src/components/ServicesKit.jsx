@@ -41,7 +41,7 @@ export default function ServicesKit({ rpg }) {
           <div><small>พื้นฐาน</small><b>{T.text(T.v[0])}</b><Btn ok={fiat >= TRAIN_PRICE.basic} price={TRAIN_PRICE.basic} onClick={() => act(rpg.buyTraining(stat, false), `เริ่มฝึก ${T.name}`)} data-testid={`train-${stat}`}>เรียน</Btn></div>
           <div><small>ขั้นสูง</small><b>{T.text(T.v[1])}</b><Btn ok={fiat >= TRAIN_PRICE.adv} price={TRAIN_PRICE.adv} onClick={() => act(rpg.buyTraining(stat, true), `เริ่มฝึก ${T.name} ขั้นสูง`)} data-testid={`train-${stat}-adv`}>เรียน</Btn></div>
         </div>
-        <div className="flex items-center gap-1 flex-wrap"><Chips size={12} items={[{ e: '⚔', v: `≤+${V2_CAP.power}%`, tip: `เพดานพลังจากบริการทั้งหมด +${V2_CAP.power}%`, tone: 'warn' }, { e: '🎯', v: `≤+${V2_CAP.win}`, tip: `เพดานโอกาสชนะ +${V2_CAP.win} แต้ม`, tone: 'warn' }, { e: '💧', v: `≤+${V2_CAP.mana}`, tip: `เพดานมานา +${V2_CAP.mana}`, tone: 'warn' }]} /><Info label="เพดานโบนัส">{`ใช้ FIAT ให้เกิดประโยชน์ ราคาไม่แพง · โบนัสต่อสู้จากระบบใหม่ทั้งหมดรวมกันไม่เกิน พลัง +${V2_CAP.power}% · โอกาสชนะ +${V2_CAP.win} แต้ม · มานา +${V2_CAP.mana} · ไม่เพิ่มเรทการ์ดหรืออุปกรณ์`}</Info></div>
+        <div className="flex items-center gap-1 flex-wrap"><Chips size={12} items={[{ e: '⚔', v: `≤+${V2_CAP.power}%`, tip: `เพดานพลังจากบริการทั้งหมด +${V2_CAP.power}%`, tone: 'warn' }, { e: '🎯', v: `≤+${V2_CAP.win}`, tip: `เพดานโอกาสชนะ +${V2_CAP.win} แต้ม`, tone: 'warn' }, { e: '💧', v: `≤+${V2_CAP.mana}`, tip: `เพดานมานา +${V2_CAP.mana}`, tone: 'warn' }]} /><Info label="เพดานโบนัส">{`ใช้ FIAT แลกโบนัสชั่วคราว ราคาไม่แพง · โบนัสต่อสู้จากระบบเสริมทั้งหมดรวมกันไม่เกิน พลัง +${V2_CAP.power}% · โอกาสชนะ +${V2_CAP.win} แต้ม · มานา +${V2_CAP.mana} · ไม่เพิ่มโอกาสได้การ์ดหรืออุปกรณ์`}</Info></div>
       </Svc>
       {msg && <div className="px-inner p-2 text-[13px] text-emerald-700" data-testid="svc-msg">{msg}</div>}
 
@@ -62,7 +62,7 @@ export default function ServicesKit({ rpg }) {
         )}
       </Svc>
 
-      <Svc e="🎉" name="งานฉลองเมือง" text={`ความสุขตอนนี้ ${rpg.town?.happiness ?? '-'}/100 · งานที่มากกว่ามีผลงานเดียว${bard ? ` · นักกวีลด ${bard}%` : ''}`} testid="svc-event">
+      <Svc e="🎉" name="งานฉลองเมือง" text={`ความสุขตอนนี้ ${rpg.town?.happiness ?? '-'}/100 · จัดสองงานพร้อมกันนับแค่งานที่ให้มากกว่า${bard ? ` · นักกวีลด ${bard}%` : ''}`} testid="svc-event">
         {ev && <p className="svc-on">กำลังจัด{ev.name}: ความสุข +{ev.happy} ถึง {shortDate(ev.until)}</p>}
         {Object.entries(EVENTS).map(([k, e]) => { const running = events[k]?.until >= today, cost = withNpc(e.fiat, 'bard', rpg.town); return (
           <div key={k} className="svc-row"><span><b>{e.name}</b><small>ความสุข +{e.happy} นาน {e.days} วัน</small></span>

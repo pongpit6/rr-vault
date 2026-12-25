@@ -64,6 +64,6 @@ try {
   ok(/now - hist\[hist\.length - 1\]\[0\] > 30/.test(sp), 'years that failed to load are not drawn as a flat line')
   ok(/ประมาณ/.test(sp) && /Rational Root/.test(sp) && /ไม่ใช่คำทำนาย/.test(sp), 'the spiral says it is an estimate, whose idea it is, and that it is no forecast')
   ok(home.indexOf('{!wide && todoCard}') > 0 && home.indexOf('{!wide && todoCard}') < home.indexOf('data-testid="import-slips"'), 'on phones the to-do card comes right after the balance')
-  for (const [f, re] of [['lib/chronicle.js', /ออมและลงทุน|ออม\/ลงทุน/], ['components/HeroKit.jsx', /ออม \+ ลงทุน/], ['components/MonthKit.jsx', /ออม\/ลงทุน/], ['lib/hero.js', /ออม \+ ลงทุน/], ['screens/VaultRpg.jsx', /ออม\+ลงทุน/]]) ok(!re.test(src(f)) && src(f).includes('ออม ลงทุน และกันหนี้'), `${f} names the debt reserve in the saving rate`)
+  for (const [f, re] of [['lib/chronicle.js', /ออมและลงทุน|ออม\/ลงทุน/], ['components/HeroKit.jsx', /ออม \+ ลงทุน/], ['components/MonthKit.jsx', /ออม\/ลงทุน/], ['lib/hero.js', /ออม \+ ลงทุน/], ['screens/VaultRpg.jsx', /ออม\+ลงทุน/]]) ok(!re.test(src(f)) && src(f).includes('ออม ลงทุน และกันเงินจ่ายหนี้'), `${f} names the debt reserve in the saving rate`)
 } finally { await s.close() }
 console.log(`invest: ${n - fails}/${n}`); process.exit(fails ? 1 : 0)

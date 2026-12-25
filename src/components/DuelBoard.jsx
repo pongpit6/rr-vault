@@ -111,7 +111,7 @@ function DiceRoll({ foe, seed, onStart, onExit }) {
 function DiceTable({ setup, foeDeck, seed, onStart, onExit }) {
   const { L, k: scale } = useStage(), tall = L.tall
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-pre">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none keep-day" style={{ background: '#140b1c' }} data-testid="duel-pre">
       <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
         <div className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
           <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
@@ -437,7 +437,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const showId = show && (show.type === 'leader' ? show.card : show.card)
 
   const table = (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none" style={{ background: '#140b1c' }} data-testid="duel-board" data-round={view.round} data-myturn={myTurn ? 1 : 0} data-layout={L.tall ? 'tall' : 'wide'}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none keep-day" style={{ background: '#140b1c' }} data-testid="duel-board" data-round={view.round} data-myturn={myTurn ? 1 : 0} data-layout={L.tall ? 'tall' : 'wide'}>
       <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
         <div ref={stageRef} onDragStart={(e) => e.preventDefault()} className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }} data-testid="duel-playmat">
           <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />

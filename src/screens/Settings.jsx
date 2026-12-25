@@ -79,7 +79,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold pt-2">ตั้งค่า <span className="text-[11px] font-normal text-slate-400 align-middle" data-testid="build-stamp">เวอร์ชัน {__BUILD__}</span>
+      <h1 className="text-2xl font-bold pt-2">ตั้งค่า <span className="text-[11px] font-normal text-slate-500 align-middle" data-testid="build-stamp">เวอร์ชัน {__BUILD__}</span>
         <button className="ml-2 align-middle text-[11px] font-normal px-2 py-0.5 rounded border border-slate-300 text-slate-500" data-testid="force-update"
           onClick={async () => { try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); for (const k of await caches.keys()) if (k !== 'vault-share') await caches.delete(k) } catch { /* offline or unsupported */ } location.reload() }}>อัปเดตแอปเดี๋ยวนี้</button></h1>
 
@@ -144,7 +144,7 @@ export default function Settings() {
       </div>
       <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importJson} />
 
-      <div className="text-center text-xs text-slate-400 pt-2 pb-6">LifeQuest · {journeyOf(profile.name)} · v3</div>
+      <div className="text-center text-xs text-slate-500 pt-2 pb-6">LifeQuest · {journeyOf(profile.name)} · v3</div>
 
       <AvatarEditor open={avatarOpen} onClose={() => setAvatarOpen(false)}
         onSave={(avatar) => put('profile', { ...profile, avatar })} onReset={() => put('profile', { ...profile, avatar: null })} />

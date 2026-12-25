@@ -30,7 +30,7 @@ export function GameBoard({ id, title, bg, bgFilter, sky, dark, status, onClose,
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
   }, [help, onClose, modal])
   return createPortal(
-    <div className="fixed inset-0 z-[55] grid place-items-center overflow-hidden select-none" style={{ background: '#0b1220' }} data-testid={`stage-${id}`}>
+    <div className="fixed inset-0 z-[55] grid place-items-center overflow-hidden select-none keep-day" style={{ background: '#0b1220' }} data-testid={`stage-${id}`}>
       <div style={{ width: (rot ? BH : BW) * k, height: (rot ? BW : BH) * k, position: 'relative' }}>
         <div className="absolute overflow-hidden" data-testid="board" style={{ width: BW, height: BH, left: 0, top: 0, transformOrigin: '0 0', transform: rot ? `translate(${BH * k}px,0) rotate(90deg) scale(${k})` : `scale(${k})` }}>
           <div className="absolute inset-0 gs-zoom">

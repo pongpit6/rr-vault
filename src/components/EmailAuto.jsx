@@ -89,7 +89,7 @@ export default function EmailAuto({ open, onClose }) {
           <div className="flex items-center gap-2 font-semibold"><Mail size={16} className="text-emerald-600" /> สถานะ</div>
           {mails.length ? (
             <div className="text-slate-600">รับจากอีเมลแล้ว {mails.length} รายการ · ล่าสุด {last.date.split('-').reverse().join('/')} {last.time || ''}</div>
-          ) : <div className="text-slate-500">ยังไม่มีรายการจากอีเมล ทำ 3 ขั้นด้านล่างครั้งเดียว</div>}
+          ) : <div className="text-slate-500">ยังไม่มีรายการจากอีเมล ทำตาม 3 ขั้นตอนด้านล่างครั้งเดียวพอ</div>}
           {check && (
             <div className={`rounded-xl px-3 py-2 text-xs ${check.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
               {check.ok ? <>✓ ยอดในแอปตรงกับธนาคาร (<Money value={check.bank} />)</> : <>ยอดธนาคาร <Money value={check.bank} /> · ในแอป <Money value={check.app} /> · ต่าง <Money value={check.diff} sign /></>}

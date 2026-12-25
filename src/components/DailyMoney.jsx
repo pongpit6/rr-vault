@@ -37,7 +37,7 @@ export default function DailyMoney({ subs }) {
   const F = useMemo(() => cashflow({ accounts, txns, accById, balances, summary, subs, cycles, settings, fx, today }), [accounts, txns, accById, balances, summary, subs, cycles, settings, fx, today])
   if (!accounts.length || !txns.length) return null
   const U = F.usual.perDay, ratio = U > 0 ? F.perDay / U : null, mood = F.perDay <= 0 ? 'stop' : !F.usual.ready || ratio == null || ratio >= 1 ? 'good' : ratio >= 0.6 ? 'slow' : 'stop'
-  const word = F.perDay <= 0 ? 'เงินก้อนนี้จองไว้จ่ายหมดแล้ว' : !F.usual.ready || ratio == null ? 'จดรายจ่ายครบ 7 วันแล้วจะเทียบกับที่ใช้จริงให้' : ratio >= 1 ? 'ใช้แบบปกติได้ ถึงวันเงินเดือนออก' : mood === 'slow' ? 'ใช้น้อยกว่าปกตินิดหน่อย' : 'ต้องประหยัดกว่าปกติมาก'
+  const word = F.perDay <= 0 ? 'เงินที่มีต้องเก็บไว้จ่ายรายการที่จะถึงทั้งหมด' : !F.usual.ready || ratio == null ? 'จดรายจ่ายครบ 7 วัน แล้วจะเทียบกับที่คุณใช้จริงให้' : ratio >= 1 ? 'ใช้เท่าที่เคยใช้ได้จนถึงวันเงินเดือนออก' : mood === 'slow' ? 'ควรใช้น้อยกว่าที่เคยเล็กน้อย' : 'ต้องใช้น้อยกว่าที่เคยมาก'
   const scale = Math.max(F.perDay, U, 1), names = { sub: '🔁', inst: '💳', short: '⚠️', refill: '🛡️' }
   return (
     <>

@@ -61,7 +61,7 @@ const Delta = ({ a, b, unit = '' }) => {
 
 function compareRows(cur, prev) {
   return [
-    ['🐷 ออม ลงทุน และกันหนี้', cur.saveRate == null ? '—' : `${Math.round(cur.saveRate * 100)}%`, cur.saveRate == null ? null : Math.round(cur.saveRate * 100), prev?.saveRate == null ? null : Math.round(prev.saveRate * 100), '%'],
+    ['🐷 ออม ลงทุน และกันเงินจ่ายหนี้', cur.saveRate == null ? '—' : `${Math.round(cur.saveRate * 100)}%`, cur.saveRate == null ? null : Math.round(cur.saveRate * 100), prev?.saveRate == null ? null : Math.round(prev.saveRate * 100), '%'],
     ['✨ วันไม่ใช้เงิน', `${cur.noSpendDays} วัน`, cur.noSpendDays, prev?.noSpendDays],
     ['📖 วันที่อ่าน', `${cur.habit.read} วัน`, cur.habit.read, prev?.habit.read],
     ['💪 วันออกกำลังกาย', `${cur.habit.exercise} วัน`, cur.habit.exercise, prev?.habit.exercise],

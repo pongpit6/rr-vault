@@ -463,3 +463,34 @@ Owner: most of the activity games were too thin to play; he likes fishing, Cryst
 - Bugs fixed on the way: number keys left a game; Enter pressed the play button under a running game; the second skill step of the frost tower did nothing; the year chart of ba zi ran out of its box on a zoomed screen; a town bubble could say "undefined".
 - Rewards, harvests, ceilings, tickets, FIAT, GOLD and odds did not change. PixelLab: none used.
 - Tests: helper `tests/open_act.py` opens a game the way he does; `check-v2-icons.mjs` now proves every activity has exactly one place.
+
+## 101. One word for one thing: the wording of the whole app (owner, 25 Dec 2026, 13:24)
+His words: "สำรวจคำอธิบายทุกส่วนในแอป ว่ามีส่วนไหนที่ใช้คำผิดแปลก หรือเข้าใจยากหรือไม่ และปรับปรุงคำเหล่านั้นให้ดียิ่งขึ้นไป ยกเว้นพวก Lore ของ เกมไม่ต้องแตก".
+Every label and explanation outside the lore was read. Text only: no formula, number, odd, reward or saved value changed.
+
+Words to use from now on:
+| Use | Not |
+|---|---|
+| เควสต์ · ออปชัน · บัฟ · ไอเทม · เรียลไทม์ | เควส · ออฟชั่น · บัพ · ไอเท็ม · Realtime |
+| แผนที่ | แมพ, ด่าน (for a hunting map) |
+| พลังกาย | สตามินา (a fighter's ST in the tournament is "แรง (ST)") |
+| ระดับความหายาก: ธรรมดา · ดี · หายาก · ล้ำค่า · ตำนาน · อมตะ | แรร์, Common, Rare, Epic, Legend, Immortal, มหากาพย์ |
+| ของประจำตัว (from a monster) · ถ้วยรางวัล (achievement) | ถ้วยรางวัล for both |
+| หัวหน้า | อีลิต |
+| กันชำระหนี้ (the wallet) · กันเงินจ่ายหนี้ (the act) | กันหนี้, กันจ่ายหนี้ |
+| ระบบเสริม | ระบบใหม่ |
+| ความสำเร็จ | Achievement |
+| ต่อเนื่อง, วันต่อเนื่อง | streak |
+| จุดต่ำสุด / จุดสูงสุดของรอบ · ต่ำกว่า Floor | ก้นรอบ / ยอดรอบ · หลุด Floor |
+| ซื้อครั้งที่… | ไม้ (his own term "กระสุน" stays) |
+| ครั้ง (casts a day) · ปีกปัด (pinball) · แปลงฝึกปลูก | เบ็ด · ฟลิปเปอร์ · แปลงอนุบาล |
+
+The handbook still explained the activities by their December rules (one wave a day, eight suspects, 24 puzzles). The sections กิจกรรม and กระดานภารกิจ now read the constants of `src/lib/activities/*`, so they follow the games.
+Left alone: lore, stories, cards.json, rules and bots of Crystal Duel, the boards of the old activities (never shown).
+
+## 102. Words he could not see (25 Dec 2026)
+His words 14:42: "มองไม่เห็นตัวอักษร ฝากตรวจสอบทั้งหมดด้วย ว่ายังมีแบบนี้ตรงไหนอีกไหม" (the type filter of the Crystal Duel collection).
+- Cause: the game skin says `color-scheme: dark`, so the browser paints an opened list black; the Crystal Duel page is cream and gave the list its dark letters. Every `option` now has its own ground and ink, one pair for light pages, one for dark ones.
+- Same family, found by the scan: cream game pages in the night theme (tabs, deck editor and league had pale letters on cream) now carry `keep-day`; the accent card of the money pages is shaded so that white letters read on it, also at night; helper grey is darker on white pages; tier colours are lighter on the dark skin; green "ready" buttons are darker.
+- `tests/dropdown-ui.py` measures it: money pages, Crystal Duel, activities, game pages, three themes. Lists need 4.5:1, words 2.9:1. A new light page inside a game needs `keep-day`.
+- Figures, rules, cards and lore: untouched.

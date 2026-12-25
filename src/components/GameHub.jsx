@@ -151,7 +151,7 @@ function ReadyList({ rpg }) {
     rpg.chests.length > 0 && ['หีบวินัยรอเปิด', rpg.chests.length, 'quests', 'daily', 'Gift', 'เปิด', '#7c3aed'],
     qc.length > 0 && ['เควสต์รับรางวัลได้', qc.length, 'quests', qTier, 'ScrollText', 'รับ', '#b45309'],
     rpg.collectReady && ['รายได้เมืองรอเก็บ', '', 'market', 'town', 'Store', 'เก็บ', '#15803d'],
-    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสรายสัปดาห์', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly', 'ScrollText', 'ส่ง', '#7c3aed'],
+    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสต์รายสัปดาห์', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly', 'ScrollText', 'ส่ง', '#7c3aed'],
     cDone && ['สัญญากิลด์ส่งได้', '', 'quests', 'weekly', 'Award', 'ส่ง', '#0e7490'],
     statLeft > 0 && ['แต้มค่าสถานะ', statLeft, 'party', 'members', 'Users', 'ลง', '#0e7490'],
     rpg.skillPts > 0 && ['แต้มสกิล', rpg.skillPts, 'party', 'skills', 'Sparkles', 'ใช้', '#0e7490'],
@@ -166,7 +166,7 @@ function ReadyList({ rpg }) {
           <span className="flex-1 min-w-0 text-[14px] font-semibold truncate">{label}{n !== '' && <b className="lq-num text-amber-300 ml-1.5">{n}</b>}</span>
           <button type="button" className="lq-mini" onClick={() => go(t, s)} title={TAB_LABEL[t]}>{cta}</button>
         </div>))}</div>
-        : <div className="flex items-center gap-2 text-[13px] text-[#c4b5d9]"><Actor who="pet_fox" size={32} shadow={false} />ว่างหมดแล้ว ทีมล่าเองอยู่</div>}
+        : <div className="flex items-center gap-2 text-[13px] text-[#c4b5d9]"><Actor who="pet_fox" size={32} shadow={false} />ทำครบแล้ว ทีมกำลังออกล่าเอง</div>}
     </section>
   )
 }

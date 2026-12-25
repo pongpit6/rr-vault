@@ -115,7 +115,7 @@ function Opponents({ rpg, d, onStart }) {
       {visitors.map((v) => { const st = d.vis?.[v.id]; return (
         <div key={v.id} className={`px-inner p-1.5 flex items-center gap-1.5 ${foe === v.id ? 'ring-2 ring-amber-400 bg-amber-50' : ''}`} data-testid={`visitor-${v.id}`}>
           <Actor who={v.sprite} size={36} />
-          <div className="flex-1 min-w-0 text-[10px]"><b className="text-[11px] block truncate">{v.name}</b>{CL.PRESET_INFO[v.deck]?.name} · ระดับ{LEVELS[v.level].name} · การ์ดประจำตัว: <span style={{ color: CL.RARITY_COLOR[C[v.sig].rarity] }}>{nm(v.sig)}</span></div>
+          <div className="flex-1 min-w-0 text-[10px]"><b className="text-[11px] block truncate">{v.name}</b>{CL.PRESET_INFO[v.deck]?.name} · ระดับ{LEVELS[v.level].name} · การ์ดประจำตัว: <span className="font-semibold" style={{ color: `color-mix(in srgb, ${CL.RARITY_COLOR[C[v.sig].rarity]} 60%, #1c1009)` }}>{nm(v.sig)}</span></div>
           {st === 'won' ? <span className="text-[10px] font-bold text-emerald-700">✓ ชนะแล้ว</span> : st === 'no' ? <span className="text-[10px] text-slate-500">ปฏิเสธแล้ว</span> : (
             <div className="flex flex-col gap-1"><button type="button" className="px-btn ready !py-0.5 text-[10px]" onClick={() => setFoe(v.id)} data-testid={`visit-accept-${v.id}`}>รับคำท้า</button><button type="button" className="px-btn !py-0.5 text-[10px]" onClick={() => { rpg.duelDecline(v.id); if (foe === v.id) setFoe(null) }} data-testid={`visit-decline-${v.id}`}>ไม่รับ</button></div>)}
         </div>) })}
@@ -250,7 +250,7 @@ function DeckEditor({ rpg, d, editing, setEditing, msg, setMsg }) {
   const narrow = typeof window !== 'undefined' && window.innerWidth < 768
   const detail = sel && C[sel] ? <CardDetail plain={narrow} id={sel} d={d} editing={editing} inDeck={inDeck(sel)} onAdd={() => add(sel)} onRemove={() => remove(sel)} onLeader={() => setEditing({ ...editing, leader: sel })} /> : null
   return createPortal(
-    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain" style={{ background: '#fdf8ec' }} data-testid="deck-page">
+    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain keep-day" style={{ background: '#fdf8ec' }} data-testid="deck-page">
     <div className="max-w-[1180px] mx-auto px-3 pt-2 pb-3 space-y-2" data-testid="deck-edit">
       <div className="flex items-center gap-2 sticky top-0 z-10 py-1.5" style={{ background: '#fdf8ec' }}><b className="text-[17px] flex-1">📚 จัดเด็ค</b><button type="button" className="px-btn min-h-[40px] !px-3 text-[13px]" onClick={() => setEditing(null)} data-testid="deck-close">✕ ปิด</button></div>
       {/* summary: name, 20 cards, 12 units, every problem */}
@@ -324,7 +324,7 @@ function CardDetail({ id, plain, d, editing, inDeck, onAdd, onRemove, onLeader }
         <div className="flex-1 min-w-0 space-y-1">
           <b className="text-[16px] leading-tight block">{c.name}</b>
           <div className="text-[12px] text-slate-600">{kindTh(c)}{c.tribe ? ` · ${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''}</div>
-          <div className="text-[12px] font-semibold" style={{ color: CL.RARITY_COLOR[c.rarity] }}>{CL.RARITY_TH[c.rarity]}</div>
+          <div className="text-[12px] font-semibold" style={{ color: `color-mix(in srgb, ${CL.RARITY_COLOR[c.rarity]} 60%, #1c1009)` }}>{CL.RARITY_TH[c.rarity]}</div>
           <div className="flex gap-1 flex-wrap text-[13px] font-bold">
             <span className="px-1.5 border border-slate-900 bg-blue-600 text-white">มานา {c.mana}</span>
             {c.atk != null && <span className="px-1.5 border border-slate-900 bg-rose-600 text-white">โจมตี {c.atk}</span>}

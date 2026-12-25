@@ -68,7 +68,7 @@ export function LensSheet({ open, onClose }) {
         </div> : <div className="text-[12px] text-slate-500">เลือกภาษา แล้วเกมจะถามคำหรือตัวอักษรของภาษานั้นภาษาเดียว</div>}
         {lens.lang && st.total < 2 && <div className="text-[13px] font-semibold text-amber-700" data-testid="lens-none">ยังไม่มี{lens.kind === 'char' ? 'ตัวอักษรจากบทที่ผ่านแล้ว' : 'คำที่เรียนแล้ว'} เรียนที่หน้านิสัย › คำศัพท์ก่อน แล้วเกมจะเริ่มถาม</div>}
         {lens.lang && <label className="flex items-center gap-2 text-[14px] min-h-[44px]"><input type="checkbox" className="w-5 h-5" checked={lens.act} onChange={(e) => { saveVocab({ prefs: { ...(vocabNow().prefs || {}), gameLang: { lang: lens.lang, kind: lens.kind, act: e.target.checked } } }); sfx('tap') }} data-testid="lens-act" /> ถามระหว่างเกมแอคชัน (เฉพาะช่วงพักจังหวะ)</label>}
-        <div className="text-[11px] text-slate-500">เกมถามเฉพาะที่เรียนแล้ว คำที่ถึงคิวทวนนับเป็นการทวนจริงในกล่องทบทวน (หน้านิสัย › คำศัพท์) · ไม่ให้ FIAT/GOLD · Crystal Duel ไม่ใช้</div>
+        <div className="text-[11px] text-slate-500">เกมถามเฉพาะคำที่เรียนแล้ว ถ้าเป็นคำที่ถึงเวลาทบทวน จะนับเป็นการทบทวนจริงให้เลย (หน้านิสัย › คำศัพท์) · ไม่ได้ FIAT หรือ GOLD · ไม่มีใน Crystal Duel</div>
       </div>
     </Sheet>
   )

@@ -239,7 +239,7 @@ export function BirthdayCard({ rpg }) {
 }
 
 const SAGA_ROWS = [
-  ['inc', 'รายรับ', true], ['exp', 'รายจ่าย', true, true], ['saved', 'ออม ลงทุน และกันหนี้', true], ['paid', 'จ่ายหนี้', true],
+  ['inc', 'รายรับ', true], ['exp', 'รายจ่าย', true, true], ['saved', 'ออม ลงทุน และกันเงินจ่ายหนี้', true], ['paid', 'จ่ายหนี้', true],
   ['noSpendDays', 'วันไม่ใช้เงิน'], ['books', 'หนังสือที่อ่านจบ'], ['pages', 'หน้าที่อ่าน'],
   ['habit.exercise', 'วันออกกำลังกาย'], ['habit.meditate', 'วันนั่งสมาธิ'], ['habit.vocab', 'วันท่องศัพท์'], ['habit.ontime', 'คืนที่นอนตรงเวลา'], ['active', 'วันที่ทำนิสัย'],
 ]
@@ -270,7 +270,7 @@ function YearSaga({ rpg, b }) {
           )
         })}
       </div>
-      {cur.saveRate != null && <div className="text-sm">ออม ลงทุน และกันหนี้เฉลี่ย <b>{Math.round(cur.saveRate * 100)}%</b> ของรายรับ{hasPrev && prev.saveRate != null ? ` (ปีก่อน ${Math.round(prev.saveRate * 100)}%)` : ''}</div>}
+      {cur.saveRate != null && <div className="text-sm">ออม ลงทุน และกันเงินจ่ายหนี้เฉลี่ย <b>{Math.round(cur.saveRate * 100)}%</b> ของรายรับ{hasPrev && prev.saveRate != null ? ` (ปีก่อน ${Math.round(prev.saveRate * 100)}%)` : ''}</div>}
       <div className="text-xs text-slate-500">เลเวลตอนนี้ {rpg.level} · {rpg.title} · {rpg.outfit.name} · {rpg.realm.name}</div>
     </div>
   )
@@ -285,7 +285,7 @@ export function ActCard({ rpg }) {
         <div className="text-xs text-slate-600">ทุกครั้งที่สะสางภาระ ทางกลับเมืองก็ชัดขึ้น · ผ่านภาคนี้แล้วเข้าสู่ภาค 2 “สร้างอาณาจักร”</div>
         <div className="mt-2"><Bar pct={a.act1Pct} color="#ef4444" /></div>
         <div className="text-[11px] text-slate-500 mt-1">ปราบไปแล้ว {Math.round(a.act1Pct * 100)}% · หนี้คงเหลือ <Money value={a.owed} decimals={false} /> · เงินกู้ {a.loansLeft} ก้อน · บัตร {a.cardsLeft} ใบ</div>
-        <Help className="mt-1">จบภาคเมื่อ: ไม่มีเงินกู้เหลือ และยอดบัตรเครดิตที่ค้างอยู่มีเงินกันจ่ายครบ 100%</Help>
+        <Help className="mt-1">จบภาคเมื่อ: ไม่มีเงินกู้เหลือ และกันเงินไว้จ่ายยอดบัตรเครดิตที่ค้างอยู่ครบ 100%</Help>
       </Section>
     )
   }

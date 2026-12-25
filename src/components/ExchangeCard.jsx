@@ -72,7 +72,7 @@ export default function ExchangeCard({ rpg, ok, btn }) {
       </div>
       {last30.length > 2 ? <Spark pts={last30} avg={avg30} dates={rows.slice(-22).map((r) => ms(r[1]))} xau={closes.slice(-22)} /> : <div className="text-[11px] text-slate-400">กำลังโหลดกราฟราคาทองโลก…</div>}
       {signal && <div className={`px-2 py-1.5 text-xs font-semibold ring-1 ${signal.c}`} data-testid="xau-signal">{signal.t}</div>}
-      <Help label="เรตคิดยังไง" testid="rate-how">อิงราคาทองโลกจริง (XAUUSD){xau ? ` $${Math.round(xau).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · เรตต่ำ = ใช้ FIAT น้อยลงต่อ 1 GOLD · การล่าไม่ดรอป GOLD เป็นเหรียญ มีแค่เศษทองคำ (10 เศษ = 1 GOLD)</Help>
+      <Help label="เรตคิดยังไง" testid="rate-how">อิงราคาทองโลกจริง (XAUUSD){xau ? ` $${Math.round(xau).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · เรตต่ำ = ใช้ FIAT แลก 1 GOLD น้อยลง · ล่ามอนไม่ได้ GOLD โดยตรง ได้แค่เศษทองคำ (10 เศษ = 1 GOLD)</Help>
       <div className="flex gap-2">
         {[1, 2].map((n) => <button key={n} className={`${btn} bg-amber-400`} disabled={rpg.exchangedThisWeek + n > EXCHANGE_WEEKLY || rpg.fiat < rate * n} onClick={() => ok(rpg.exchange(n), `แลกได้ ${n} GOLD`)} data-testid={`exchange-${n}`}>แลก {n} <PxIcon name="em_gold" size={13} /> ({(rate * n).toLocaleString()} <PxIcon name="em_fiat" size={13} />)</button>)}
       </div>
@@ -80,7 +80,7 @@ export default function ExchangeCard({ rpg, ok, btn }) {
         <div className="flex items-center gap-1.5"><PxIcon name="em_fiat" size={14} /><b className="flex-1">เงินเฟ้อ FIAT ในเกม</b><b className={capped ? 'text-rose-600' : 'text-amber-700'}>+{Math.round((infl - 1) * 100)}%</b></div>
         <div className="px-xp !h-2"><div style={{ width: `${Math.min(1, (infl - 1) / (INFLATION_CAP - 1)) * 100}%`, background: capped ? '#e11d48' : '#f59e0b' }} /></div>
         {!capped && <div className="text-[11px] text-amber-300 font-semibold" data-testid="infl-tip"><Emo e="⏳" size={12} /> ซื้อด้วย FIAT ก่อน {nextAt ? fmtD(nextAt) : 'สิ้นเดือน'} ถูกกว่า</div>}
-        <Help label="เงินเฟ้อคืออะไร" testid="infl-how"><>ราคาที่จ่ายด้วย FIAT ขึ้น {INFLATION * 100}% ทุกเดือน (เดือนที่ {m}) สูงสุด +{Math.round((INFLATION_CAP - 1) * 100)}%{capped ? ' · ถึงเพดานแล้ว ไม่ขึ้นอีก' : nextAt ? ` · ขึ้นอีกครั้ง ${fmtD(nextAt)}` : ''} · ของราคา 1,000 FIAT ตอนเริ่ม ตอนนี้ {Math.round(1000 * infl).toLocaleString()} FIAT · GOLD ไม่เฟ้อ{!capped && <> · ถ้าตั้งใจจะซื้อของด้วย FIAT ซื้อก่อน {nextAt ? fmtD(nextAt) : 'สิ้นเดือน'} ถูกกว่า · FIAT ที่เก็บไว้เฉย ๆ ค่าลดลงทุกเดือน</>}</></Help>
+        <Help label="เงินเฟ้อคืออะไร" testid="infl-how"><>ราคาที่จ่ายด้วย FIAT ขึ้น {INFLATION * 100}% ทุกเดือน (เดือนที่ {m}) สูงสุด +{Math.round((INFLATION_CAP - 1) * 100)}%{capped ? ' · ถึงเพดานแล้ว ไม่ขึ้นอีก' : nextAt ? ` · ขึ้นอีกครั้ง ${fmtD(nextAt)}` : ''} · ของราคา 1,000 FIAT ตอนเริ่ม ตอนนี้ {Math.round(1000 * infl).toLocaleString()} FIAT · GOLD ไม่เฟ้อ{!capped && <> · ถ้าตั้งใจจะซื้อของด้วย FIAT ซื้อก่อน {nextAt ? fmtD(nextAt) : 'สิ้นเดือน'} ถูกกว่า · FIAT ที่เก็บไว้เฉย ๆ จะซื้อของได้น้อยลงทุกเดือน</>}</></Help>
       </div>
     </section>
   )

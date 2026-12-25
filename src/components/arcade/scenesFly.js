@@ -88,7 +88,7 @@ export const tableView = (v) => { const k = Math.min(v.W / 102, v.H / (PH + 13))
 const line = (g, V, a, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(V.X(a[0]), V.Y(a[1])); g.lineTo(V.X(a[2]), V.Y(a[3])); g.stroke() }
 export const pinball = {
   th: 'พินบอลผลึกเวท', pad: 'lr', sides: true, free: true, theme: 'work', heat: (s) => (s.boss || s.balls.length > 1 ? 2 : s.mult > 1 ? 1 : 0), btn: [],
-  how: ['กดค้างแล้วปล่อย = ยิงลูก กดนานยิ่งแรง', 'ติดตราสามดวงบนโต๊ะครบ บอสจะตื่น ชนบอสให้แตกได้ลูกเพิ่มสองลูก', 'รูนบนสุดครบสามช่อง ตัวคูณเพิ่ม กดฟลิปเปอร์เพื่อเลื่อนไฟรูน', 'ปัดนิ้วเบา ๆ = เขย่าโต๊ะ เขย่าสามทีติดกันโต๊ะจะล็อก'],
+  how: ['กดค้างแล้วปล่อย = ยิงลูก กดนานยิ่งแรง', 'ติดตราสามดวงบนโต๊ะครบ บอสจะตื่น ชนบอสให้แตกได้ลูกเพิ่มอีกสองลูก', 'รูนบนสุดครบสามช่อง ตัวคูณเพิ่ม กดปีกปัดเพื่อเลื่อนไฟรูน', 'ปัดนิ้วเบา ๆ = เขย่าโต๊ะ เขย่าสามทีติดกันโต๊ะจะล็อก'],
   draw(g, s, v, fx, L) {
     const { W, H } = v, V = tableView(v), { X, Y, k } = V, C = TONE[s.map] || TONE.meadow, T = s.T
     cover(g, `map_${s.map}`, 0, 0, W, H, { ay: 0.8, dark: 0.72 })

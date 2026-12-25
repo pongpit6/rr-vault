@@ -50,7 +50,7 @@ export function shadowRace(cur, prev) {
   if (!cur || !prev) return null
   const lanes = [
     { id: 'spend', name: 'ใช้จ่าย', icon: '💸', you: cur.exp, ghost: prev.exp, lower: true, money: true },
-    { id: 'save', name: 'ออม ลงทุน และกันหนี้', icon: '🐷', you: cur.saved, ghost: prev.saved, money: true },
+    { id: 'save', name: 'ออม ลงทุน และกันเงินจ่ายหนี้', icon: '🐷', you: cur.saved, ghost: prev.saved, money: true },
     { id: 'habit', name: 'วันทำนิสัย + วันไม่ใช้เงิน', icon: '🌱', you: cur.active + cur.noSpendDays, ghost: prev.active + prev.noSpendDays },
   ].map((l) => {
     const tie = Math.abs(l.you - l.ghost) < (l.money ? 1 : 0.5)

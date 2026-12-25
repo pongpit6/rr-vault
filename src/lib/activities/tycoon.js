@@ -25,14 +25,14 @@ export const BUYERS = {
 }
 export const BUYER_IDS = Object.keys(BUYERS)
 export const AFF_TH = { discount: 'ชอบของถูก', quality: 'สนใจคุณภาพ', bundle: 'ชอบซื้อยกชุด' }
-export const TAGS = ['normal', 'elite', 'boss'], TAG_TH = { normal: 'ถ้วยรางวัลทั่วไป', elite: 'ถ้วยรางวัลอีลิต', boss: 'ถ้วยรางวัลบอส' }
+export const TAGS = ['normal', 'elite', 'boss'], TAG_TH = { normal: 'ของจากมอนทั่วไป', elite: 'ของจากหัวหน้า', boss: 'ของจากบอส' }
 export const SCENARIOS = {
-  high: { th: 'ตลาดคึกคัก', icon: '📈', what: 'ความต้องการตามปกติ: สูง 1.10 · กลาง 1.00 · ต่ำ 0.90' },
-  oversupply: { th: 'ของล้นตลาด', icon: '📦', what: 'หมวดหนึ่งราคาตกเหลือ 0.85' },
-  festival: { th: 'เทศกาล', icon: '🎉', what: 'ร้านขายออกง่ายขึ้น +10%' },
-  expedition: { th: 'ฤดูออกสำรวจ', icon: '🧭', what: 'ถ้วยรางวัลทั่วไปเป็นที่ต้องการ' },
-  collector: { th: 'งานนักสะสม', icon: '🏺', what: 'ถ้วยรางวัลอีลิตและบอสเป็นที่ต้องการ' },
-  quiet: { th: 'ตลาดเงียบ', icon: '🌙', what: 'ราคาพรีเมียมขายออกยากขึ้น −10%' },
+  high: { th: 'ตลาดคึกคัก', icon: '📈', what: 'ราคาตามความต้องการ: สูง ×1.10 · กลาง ×1.00 · ต่ำ ×0.90' },
+  oversupply: { th: 'ของล้นตลาด', icon: '📦', what: 'ของหมวดหนึ่งราคาตกเหลือ ×0.85' },
+  festival: { th: 'เทศกาล', icon: '🎉', what: 'ร้านของคุณขายออกง่ายขึ้น 10%' },
+  expedition: { th: 'ฤดูออกสำรวจ', icon: '🧭', what: 'คนอยากได้ของจากมอนทั่วไป' },
+  collector: { th: 'งานนักสะสม', icon: '🏺', what: 'คนอยากได้ของจากหัวหน้าและบอส' },
+  quiet: { th: 'ตลาดเงียบ', icon: '🌙', what: 'ของที่ตั้งราคาแพงขายออกยากขึ้น 10%' },
 }
 export const MODES = { quick: { th: 'ขายเร็ว', f: 0.95, pct: 95, fill: [1, 1, 1] }, fair: { th: 'ราคายุติธรรม', f: 1.05, pct: 105, fill: [1, 0.85, 0.65] }, premium: { th: 'ราคาพรีเมียม', f: 1.15, pct: 115, fill: [0.85, 0.6, 0.35] } }
 /** V2: price per unit with an integer rate (95/105/115 per 100); B may carry decimals, so scale before dividing */

@@ -37,7 +37,7 @@ export function GameStage({ id, title, bg, sky, dark, actors = [], status, onClo
     ? { left: '50%', '--gx': '-50%', top: 58, bottom: 10, width: pw }
     : { left: 6, right: 6, top: band, bottom: 6, '--gx': '0px' }
   return createPortal(
-    <div className="fixed inset-0 z-[55] overflow-hidden select-none" style={{ background: '#0f172a' }} data-testid={`stage-${id}`}>
+    <div className="fixed inset-0 z-[55] overflow-hidden select-none keep-day" style={{ background: '#0f172a' }} data-testid={`stage-${id}`}>
       {/* the scene */}
       <div className="absolute inset-0 gs-zoom" style={land ? undefined : { bottom: 'auto', height: band + 40 }}>
         {sky && <img src={`./sprites/${sky}.png`} alt="" className="absolute inset-0 w-full h-full object-cover" style={PX} />}

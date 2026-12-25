@@ -1,5 +1,5 @@
 /**
- * "บัพตอนนี้" (owner 14 Dec 2026): every bonus the party has right now, from every source, with where it came from
+ * "บัฟตอนนี้" (owner 14 Dec 2026): every bonus the party has right now, from every source, with where it came from
  * and when it ends. Numbers come from the same functions the fights use (power.js, cards.js, farm.js, equip.js,
  * camp.js, services.js, weekly.js, tarot.js); nothing is estimated here. Totals are shown only where the game itself
  * adds them up (team power after the soft cap, win points before a fight's own match-ups).
@@ -24,7 +24,7 @@ const SLOT_TH = { weapon: 'อาวุธ', armor: 'เกราะ', boots: '�
 const ECON = {
   econPower: ['พลังทีม', '%'], econWin: ['โอกาสชนะ', ' แต้ม'], econFast: ['รับมือมอนว่องไว', ' แต้ม'], econTough: ['รับมือมอนตัวอึด', ' แต้ม'],
   econMagic: ['รับมือมอนเวท', ' แต้ม'], econBoss: ['ชนะหัวหน้า/บอส', ' แต้ม'], econProc: ['สกิลสุ่มทำงาน', '%'], econMat: ['ดรอปวัสดุ', '%'],
-  econRare: ['ของหายาก', '%'], econMana: ['มานา', ' ต่อวัน'], econXp: ['EXP การล่า', '%'], econStamina: ['สตามินา', ' ต่อวัน'], econFree: ['ไม่เสียสตามินาเมื่อชนะ', '%'],
+  econRare: ['ของหายาก', '%'], econMana: ['มานา', ' ต่อวัน'], econXp: ['EXP การล่า', '%'], econStamina: ['พลังกาย', ' ต่อวัน'], econFree: ['ชนะแล้วไม่เสียพลังกาย', '%'],
 }
 /** which group a bonus belongs to (icon chips on top) */
 const GROUPS = [
@@ -52,7 +52,7 @@ export function buffRows(rpg) {
   const t = rpg.tarot
   if (t) {
     for (const [k, v] of Object.entries(t)) if (ABILITY[k] && typeof v === 'number' && v) add('ไพ่ยิปซีวันนี้', '🔮', ABILITY[k].name, `${ABILITY[k].name} +${v}${k === 'mana' ? ' ต่อวัน' : '%'}`, GROUP_OF[k], END_TODAY())
-    if (t.stam) add('ไพ่ยิปซีวันนี้', '🔮', 'สตามินาสุ่ม', `ทุกชั่วโมงลุ้นสตามินา +${t.stam.min}–${t.stam.max} (${t.stam.chance}%)`, 'stam', END_TODAY())
+    if (t.stam) add('ไพ่ยิปซีวันนี้', '🔮', 'สุ่มได้พลังกาย', `ทุกชั่วโมงมีโอกาสได้พลังกาย +${t.stam.min}–${t.stam.max} (${t.stam.chance}%)`, 'stam', END_TODAY())
   }
   // worn relics
   for (const id of f.worn || []) { const R = RELIC_BY_ID[id], lv = (f.relics || {})[id]; if (R && lv) add('ของติดตัว', '🧿', `${R.name} ขั้น ${lv}`, R.text(R.eff[lv - 1])) }
@@ -84,7 +84,7 @@ export function buffRows(rpg) {
   const tr = trainActive(f)
   if (tr) { const T = TRAIN[tr.stat]; add('โรงฝึก', '🏋️', T.name, `${T.text(T.v[tr.adv ? 1 : 0])} (นับรวมในระบบเสริมแล้ว)`, null, bkkDayEnd(tr.until)) }
   // extra daily stamina
-  for (const [name, v] of rpg.energy?.extra || []) add('สตามินาวันนี้', '⚡', name, `สตามินา +${v} ต่อวัน`, 'stam')
+  for (const [name, v] of rpg.energy?.extra || []) add('พลังกายวันนี้', '⚡', name, `พลังกาย +${v} ต่อวัน`, 'stam')
   return rows
 }
 
@@ -110,16 +110,16 @@ export function BuffsCard({ rpg }) {
   return (
     <section className="px-card p-3" data-testid="buffs-card">
       <button type="button" className="w-full text-left" onClick={() => setOpen(true)} data-testid="buffs-open">
-        <div className="flex items-center gap-2"><PxIcon name="Sparkles" size={18} /><b className="text-[15px] flex-1">บัพตอนนี้ ({rows.length})</b>{rows.some((r) => r.until) && <span className="text-[11px] text-amber-800" title="บัพที่มีเวลาหมด">⏳ {rows.filter((r) => r.until).length}</span>}<span className="text-[12px] text-sky-800 underline">ดูทั้งหมด</span></div>
+        <div className="flex items-center gap-2"><PxIcon name="Sparkles" size={18} /><b className="text-[15px] flex-1">บัฟตอนนี้ ({rows.length})</b>{rows.some((r) => r.until) && <span className="text-[11px] text-amber-800" title="บัฟที่มีเวลาหมด">⏳ {rows.filter((r) => r.until).length}</span>}<span className="text-[12px] text-sky-800 underline">ดูทั้งหมด</span></div>
         <div className="flex gap-1.5 flex-wrap mt-2">
           <span className="px-inner px-2 py-1 text-[13px] font-bold" title="พลังทีม % หลังเพดาน">⚔️ +{r1(pw?.pct || 0)}%</span>
           <span className="px-inner px-2 py-1 text-[13px] font-bold" title="แต้มโอกาสชนะทุกไฟต์ (ก่อนการแก้ทางรายตัว)">🎯 +{r1(pts)}</span>
           {GROUPS.filter(([g]) => by[g]).map(([g, ic, name]) => <span key={g} className="px-inner px-2 py-1 text-[13px]"><Emo e={ic} size={14} /> {name} {by[g]}</span>)}
         </div>
       </button>
-      {open && <Sheet open onClose={() => setOpen(false)} title="บัพตอนนี้ · ได้มาจากไหน">
+      {open && <Sheet open onClose={() => setOpen(false)} title="บัฟตอนนี้ · ได้มาจากไหน">
         <div className="space-y-3 text-[13px]" data-testid="buffs-sheet">
-          <div className="px-inner p-2 text-[12px]">⚔️ พลังทีม +{r1(pw?.pctRaw ?? pw?.pct ?? 0)}%{pw?.pctRaw > pw?.pct ? ` → ใช้จริง +${r1(pw.pct)}% (เต็มถึง ${SOFT_FULL}% ส่วนเกินนับครึ่ง)` : ''} · 🎯 โอกาสชนะ +{r1(pts)} แต้มทุกไฟต์</div>
+          <div className="px-inner p-2 text-[12px]">⚔️ พลังทีม +{r1(pw?.pctRaw ?? pw?.pct ?? 0)}%{pw?.pctRaw > pw?.pct ? ` → ใช้จริง +${r1(pw.pct)}% (ถึง ${SOFT_FULL}% นับเต็ม ส่วนที่เกินนับครึ่งเดียว)` : ''} · 🎯 โอกาสชนะ +{r1(pts)} แต้มทุกไฟต์</div>
           {GROUPS.filter(([g]) => by[g]).map(([g, ic, name]) => (
             <div key={g} data-testid={`buffs-${g}`}>
               <div className="font-bold text-[14px] mb-1"><Emo e={ic} size={16} /> {name}</div>
@@ -130,7 +130,7 @@ export function BuffsCard({ rpg }) {
                   {r.until && <Until at={r.until} now={now} />}
                 </div>))}</div>
             </div>))}
-          {!rows.length && <div className="text-slate-500">ยังไม่มีบัพ · ล่ามอน เก็บการ์ด และทำวินัยเพื่อเพิ่ม</div>}
+          {!rows.length && <div className="text-slate-500">ยังไม่มีบัฟ · ล่ามอน เก็บการ์ด และทำวินัยเพื่อเพิ่ม</div>}
         </div>
       </Sheet>}
     </section>
