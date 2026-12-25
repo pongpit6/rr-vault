@@ -9,9 +9,11 @@ import { Emo } from '../px'
 import ItemIcon from '../ItemIcon'
 import PlayGame from '../play/PlayGame'
 import { settleRun } from '../arcade/Play'
-import { kitOf, awakeCost, benchOf, AWAKE, OIL_XP } from '../../lib/bench'
+import { kitOf, broughtOf, awakeCost, benchOf, AWAKE, OIL_XP } from '../../lib/bench'
 import { gradeOf } from '../../lib/arcade/kit'
 import SoundBtns from '../SoundBtns'
+import TeamBoard from './TeamBoard'
+import StagePage from '../play/StagePage'
 import * as R from '../../lib/ring'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS } from '../../lib/farmData'
 import { itemName } from '../../lib/farm'
@@ -23,7 +25,7 @@ import { rewardPop, banner, motionOn } from '../../lib/juice'
 import { pushTheme } from '../../lib/music'
 import { sfx } from '../../lib/sfx'
 
-const TABS = [['team', '🐾', 'ทีม'], ['arena', '🏟️', 'สนาม'], ['tower', '🗼', 'หอคอย'], ['ladder', '👑', 'อันดับ'], ['invite', '🤝', 'ชวนมอน']]
+const TABS = [['team', '🐾', 'ทีม'], ['arena', '🏟️', 'สนาม'], ['stage', '⭐', 'ด่าน'], ['tower', '🗼', 'หอคอย'], ['ladder', '👑', 'อันดับ'], ['invite', '🤝', 'ชวนมอน']]
 const LAND = (bg) => ({ map_meadow: 'meadow', map_forest: 'forest', map_mine: 'mine', map_desert: 'desert', map_snow: 'snow', map_volcano: 'volcano', map_shadow: 'shadow', map_swamp: 'swamp' })[bg] || 'meadow'
 const spr = (id, glow) => `mon_${id}${glow ? '_glow' : ''}`
 export const Elem = ({ el, size = 18 }) => <span className="rg-el" style={{ background: R.ELEM[el].c }} title={`ธาตุ${R.ELEM[el].th} ชนะธาตุ${R.ELEM[R.ELEM[el].beats].th}`}><Emo e={R.ELEM[el].e} size={size} /></span>
@@ -69,6 +71,12 @@ function MonSheet({ rpg, ring, id, onClose }) {
   )
 }
 
+/** what this team is good at, read from the elements of the four */
+function TeamSum({ team }) {
+  if (!team.length) return null; const els = Object.keys(R.ELEM).map((el) => [el, team.filter((f) => f.el === el).length]).filter(([, n]) => n), wins = [...new Set(els.map(([el]) => R.ELEM[el].beats))], miss = Object.keys(R.ELEM).filter((el) => !wins.includes(el)), lv = Math.round(team.reduce((a, f) => a + f.lv, 0) / team.length)
+  return <div className="tb-sum" data-testid="team-sum"><span>เลเวลเฉลี่ย <b>{lv}</b></span><span>{els.map(([el, n]) => <i key={el}><Elem el={el} size={13} /> ×{n}</i>)}</span><span className="ok">ได้เปรียบธาตุ{wins.map((el) => R.ELEM[el].th).join(' ')}</span>{miss.length > 0 && <span className="no">ยังไม่มีตัวแก้ธาตุ{miss.map((el) => R.ELEM[el].th).join(' ')}</span>}</div>
+}
+
 /** before a fight: who stands there, and who of ours is the better match */
 function Versus({ title, sub, foes, mine, stars, onGo, onClose }) {
   const good = mine.reduce((n, m) => n + (foes.some((f) => R.edge(m.el, f.el) > 1) ? 1 : 0), 0), lv = (l) => Math.round(l.reduce((a, f) => a + f.lv, 0) / l.length), d = lv(mine) - lv(foes)
@@ -106,10 +114,10 @@ export default function RingGame({ rpg, onClose }) {
           {tab === 'team' && <>
             <Ranch team={ring.team} own={ring.own} onPick={setPick} />
             {habLeft > 0 ? <button type="button" className="rg-hab" onClick={() => { const r = rpg.ringHabit(); if (r) rewardPop({ title: 'พลังจากวินัยวันนี้', items: [{ e: '💪', v: `${r.n} อย่าง` }, { e: '⭐', v: `EXP +${r.xp} ทั้งทีม` }] }) }} data-testid="rg-habit"><Emo e="💪" size={26} /><span><b>รับพลังจากวินัย</b><small>วันนี้ทำแล้ว {habLeft} อย่างที่ยังไม่ได้รับ · EXP +{habLeft * R.HABIT_XP} ทุกตัวในทีม</small></span></button> : <p className="rg-note">ทำนิสัยประจำวันจริงหนึ่งอย่าง ทั้งทีมได้ EXP +{R.HABIT_XP} (วันนี้รับแล้ว {done} อย่าง)</p>}
-            <h3>ทีมลงสนาม</h3>
-            <div className="rg-team">{[0, 1, 2, 3].map((i) => { const f = team[i]; return <button key={i} type="button" onClick={() => (f ? setPick(f.id) : setTab('invite'))} data-testid={`rg-slot-${i}`}>{f ? <><Portrait sprite={spr(f.id, f.glow)} size={64} /><b>{f.name}</b><span className="rg-line"><Elem el={f.el} size={13} /> Lv.{f.lv}</span></> : <><i>+</i><b>ว่าง</b></>}<small>คนที่ {i + 1}</small></button> })}</div>
-            <h3>ที่บ้าน <small>{Object.keys(ring.own).length}/{R.LIST.length}</small></h3>
-            <div className="rg-grid">{Object.keys(ring.own).sort((a, b) => ring.own[b].xp - ring.own[a].xp).map((id) => { const f = R.mine(ring, id); return <button key={id} type="button" className={ring.team.includes(id) ? 'on' : ''} onClick={() => setPick(id)} data-testid={`rg-mon-${id}`}><Portrait sprite={spr(id, f.glow)} size={56} /><Elem el={f.el} size={13} /><b>{f.name}</b><span>Lv.{f.lv}</span><Lv xp={ring.own[id].xp} /></button> })}</div>
+            <h3>จัดทีม <small>ที่บ้าน {Object.keys(ring.own).length}/{R.LIST.length}</small></h3>
+            <TeamBoard team={ring.team.filter((id) => ring.own[id])} pool={Object.keys(ring.own).sort((a, b) => ring.own[b].xp - ring.own[a].xp)} max={R.TEAM} sprite={(id) => spr(id, ring.own[id]?.glow)} names={(id) => MON_BY_ID[id].name}
+              onChange={(l) => rpg.ringTeam(l)} onTap={(id) => (id ? setPick(id) : setTab('invite'))} foot={<TeamSum team={team} />}
+              tile={(id, big) => { const f = R.mine(ring, id); return <><Portrait sprite={spr(id, f.glow)} size={big ? 72 : 56} /><Elem el={f.el} size={13} /><b>{f.name}</b><span>Lv.{f.lv} · {R.roleOf(id)}</span><Lv xp={ring.own[id].xp} /></> }} />
           </>}
           {tab === 'arena' && <>
             <div className="lq-mapchips rg-maps">{MAPS.map((m) => { const ok = R.arenaOpen(ring, m.id, 0); return <button key={m.id} type="button" disabled={!ok} aria-pressed={mapId === m.id} aria-label={m.name} className={`px-tab ${mapId === m.id ? 'on' : ''}`} onClick={() => setMap(m.id)} data-testid={`rg-map-${m.id}`}><Emo e={ok ? m.emoji : '🔒'} size={20} />{R.badge(ring, m.id) && <Emo e="🏅" size={16} />}</button> })}</div>
@@ -117,6 +125,7 @@ export default function RingGame({ rpg, onClose }) {
               {Array.from({ length: R.STAGES }, (_, st) => { const ok = R.arenaOpen(ring, mapId, st), foes = R.arenaTeam(mapId, st), n = ring.arena[mapId]?.[st] || 0; return <button key={st} type="button" disabled={!ok} className={st === 4 ? 'boss' : ''} onClick={() => setVs({ title: `${MAP_BY_ID[mapId].name} · ด่าน ${st + 1}`, sub: `ศัตรูราวเลเวล ${R.arenaLv(mapId, st)}`, foes, stars: n, go: () => start({ arena: mapId, st }, foes, `ด่าน ${st + 1}`, `map_${mapId}`) })} data-testid={`rg-stage-${st}`}><i>{ok ? (st === 4 ? '👑' : st + 1) : '🔒'}</i><span className="rg-mini">{foes.map((f, i) => <Portrait key={i} sprite={spr(f.id, f.glow)} size={38} dim={!ok} />)}</span><span><small>Lv.{R.arenaLv(mapId, st)}</small><Stars n={n} /></span></button> })}</div>
             <p className="rg-note">ผ่านด่าน 3 ของแผนที่นี้ แผนที่ถัดไปจะเปิด · ผ่านด่าน 5 ได้ตราประจำแผนที่</p>
           </>}
+          {tab === 'stage' && <StagePage rpg={rpg} game="fling" name="ดีดมอน" unit="ชั้น" embedded />}
           {tab === 'tower' && (() => { const foes = R.towerTeam(floor), next = R.MILES.find((x) => x >= floor); return <div className="rg-tower" data-testid="rg-tower"><div className="rg-floor">{[2, 1, 0].map((k) => <span key={k} data-now={k === 0 ? 1 : 0}><b>ชั้น {floor + k}</b>{k === 0 ? foes.map((f, i) => <Face key={i} f={f} size={48} />) : <small>{(floor + k) % 10 === 0 ? 'บอสเฝ้าชั้น' : (floor + k) % 5 === 0 ? 'หัวหน้าเฝ้าชั้น' : '???'}</small>}</span>)}</div>
             <p className="rg-note">ขึ้นไปได้สูงสุด {ring.tower || 0} ชั้น · แพ้แล้วลองใหม่ได้ ไม่ตกชั้น{next ? ` · หมุดหมายต่อไปชั้น ${next}` : ''}</p><div className="rg-miles">{R.MILES.map((x) => <span key={x} data-on={(ring.tower || 0) >= x ? 1 : 0}><Emo e="🏅" size={24} />{x}</span>)}</div>
             <button type="button" className="px-btn ready rg-go" onClick={() => setVs({ title: `หอคอยชั้น ${floor}`, foes, go: () => start({ tower: floor }, foes, `ชั้น ${floor}`, 'map_shadow') })} data-testid="rg-climb">ขึ้นชั้น {floor}</button></div> })()}
@@ -129,6 +138,6 @@ export default function RingGame({ rpg, onClose }) {
         </main></>}
       {pick && ring.own[pick] && <MonSheet rpg={rpg} ring={ring} id={pick} onClose={() => setPick(null)} />}
       {vs && <Versus {...vs} mine={team} onGo={vs.go} onClose={() => setVs(null)} />}
-      {fight && <PlayGame key={fight.seed} game="fling" seed={fight.seed} opt={() => ({ team, foes: fight.foes, land: LAND(fight.look.bg), kit: { ...kitOf(rpg.farm, 'fling'), pow: 0 } })} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })} settle={(s, r) => settleRun(rpg, { game: 'fling', map: LAND(fight.look.bg), q: r.q, won: r.win, grade: gradeOf(r.q) })} goal={{ tx: 'ล้มลูกสมุน แล้วล้มตัวจริง', quit: 'ยอมแพ้ (ไม่ได้ EXP)' }} onDone={end} />}
+      {fight && <PlayGame key={fight.seed} game="fling" seed={fight.seed} opt={() => ({ team, foes: fight.foes, land: LAND(fight.look.bg), kit: { ...kitOf(rpg.farm, 'fling'), pow: 0 } })} brought={() => broughtOf(rpg.farm, 'fling')} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })} settle={(s, r) => settleRun(rpg, { game: 'fling', map: LAND(fight.look.bg), q: r.q, won: r.win, grade: gradeOf(r.q) })} goal={{ tx: 'ล้มลูกสมุน แล้วล้มตัวจริง', quit: 'ยอมแพ้ (ไม่ได้ EXP)' }} onDone={end} />}
     </div>, document.body)
 }

@@ -5,7 +5,7 @@ import {
   natal, STEMS, BRANCHES, STEM_TH, STEM_PIN, BRANCH_PIN, ZODIAC, ZODIAC_ICON, EL, EL_ICON, EL_COLOR, stemEl, BRANCH_EL, GOD, GOD_TH, RATE, rate, hoursOf,
   luckPillars, yearPillar, lichun, dayIdx, pillarName, pillarsAt, branchRel, stemRel, godOf,
 } from '../../lib/fortune/bazi'
-import { DM_TEXT, GOD_TEXT, PALACE, EL_ADVICE, STRENGTH_TEXT, STRUCT_TEXT } from '../../lib/fortune/baziText'
+import { DM_TEXT, GOD_TEXT, PALACE, STRENGTH_TEXT, STRUCT_TEXT } from '../../lib/fortune/baziText'
 import { thDT } from './TaksaTab'
 import { natalReactions, eventsOf, upcomingEvents, TONE_COLOR } from '../../lib/fortune/baziReact'
 import { Guide, T } from './FortuneKit'
@@ -16,6 +16,7 @@ import ReadingTopics from './ReadingTopics'
 import { baziTopics } from '../../lib/fortune/baziTopics'
 import { leadOf, WEATHER } from '../../lib/fortune/daily'
 import ElementWheel from './ElementWheel'
+import Room, { Lay } from './Room'
 
 const TONE_BG = { good: 'rgba(74,222,128,.13)', bad: 'rgba(251,113,133,.14)', info: 'rgba(165,180,252,.14)' }, TONE_TX = { good: '#86efac', bad: '#fda4af', info: '#c7d2fe' }
 const TH_D = (y, m, d) => `${d} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][m - 1]}`
@@ -232,7 +233,7 @@ function NowPillars({ N }) {
 
 /** BaZi page sections: the overview stays on top, the rest is split so the page stays short */
 const BAZI_SECS = [['chart', 'ตัวฉัน', 'ft_yinyang'], ['cal', 'ปฏิทิน', 'CalendarDays'], ['long', 'ระยะยาว', 'History']]
-export default function BaziTab({ birth, onEdit }) {
+export default function BaziTab({ birth, onEdit, go }) {
   const N = useMemo(() => natal(birth), [birth])
   const np = nowParts()
   const [ym, setYm] = useState([np.y, np.m])
@@ -271,7 +272,9 @@ export default function BaziTab({ birth, onEdit }) {
   const shiftM = (k) => setYm(([y, m]) => { const t = (y * 12 + m - 1) + k; return [Math.floor(t / 12), (t % 12) + 1] })
   const order = ['hour', 'day', 'month', 'year'] // traditional right-to-left reading: year on the right
   return (
-    <div className="space-y-4" data-testid="bazi-tab">
+    <div data-testid="bazi-tab"><Lay room={<Room view="bazi" w={WEATHER[todayR.lvl]} hours={hrsToday} nowH={curH} go={go} />} plaque={<>
+      <div className="tell"><PxIcon name={WEATHER[hourNow.lvl].icon} size={64} /><span><small>ยามนี้ {hourNow.label}</small><h2 style={{ color: WEATHER[hourNow.lvl].color }}>{WEATHER[hourNow.lvl].th}</h2><p>{WEATHER[hourNow.lvl].line}</p></span></div>
+      <p className="ftn-src">หน้าต่าง 12 ช่องคือ 12 ยามของวันนี้ เริ่มเที่ยงคืนที่ช่องขวาบน ช่องที่สว่างคือยามนี้ สีบอกว่ายามไหนเปิดทางหรือควรเผื่อใจ</p></>}>
       <section className="px-card p-3 space-y-2" data-testid="bazi-overview">
         <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="ช่วงคำอ่านปาจื้อ">
           {[['hour', 'ยามนี้', hourNow], ['day', 'วันนี้', todayR], ['month', 'เดือนนี้', monthR], ['year', 'ปีนี้', currentYear.r]].map(([id, label, r]) => (
@@ -360,7 +363,7 @@ export default function BaziTab({ birth, onEdit }) {
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: cal.first }, (_, i) => <div key={'e' + i} />)}
           {cal.days.map((x) => { const today = ym[0] === np.y && ym[1] === np.m && x.d === np.d; return (
-            <button key={x.d} onClick={() => setDay([ym[0], ym[1], x.d])} className="relative rounded-md p-0.5 text-center border-2" style={{ background: RATE[x.r.lvl].color + '26', borderColor: today ? '#0f172a' : RATE[x.r.lvl].color + '66' }} data-testid={`cal-${x.d}`}>
+            <button key={x.d} onClick={() => setDay([ym[0], ym[1], x.d])} className="relative rounded-md p-0.5 text-center border-2" style={{ background: RATE[x.r.lvl].color + '26', borderColor: today ? '#fde68a' : RATE[x.r.lvl].color + '66' }} data-testid={`cal-${x.d}`}>
               <div className="text-[10px] font-bold leading-tight">{x.d}</div>
               <div className="flex justify-center items-center gap-px leading-none"><Stem s={x.c % 10} size={11} /><Branch b={x.c % 12} size={11} /></div>
               <div className="flex justify-center"><PxIcon name={WEATHER[x.r.lvl].icon} size={20} /></div>
@@ -393,6 +396,7 @@ export default function BaziTab({ birth, onEdit }) {
       </section>
 
       </>}
+      </Lay>
       <PillarSheet N={N} p={pil} onClose={() => setPil(null)} />
       <DaySheet N={N} ymd={day} onClose={() => setDay(null)} />
       <RateSheet N={N} item={item} onClose={() => setItem(null)} />

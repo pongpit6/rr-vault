@@ -1,6 +1,7 @@
 import sys, json, os; sys.path.insert(0, '/tmp/pw')
 import app
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 data = json.load(open('/tmp/fx/rpg.json'))
 data['farm']['merchant'] = {'xp': 30000}
@@ -12,7 +13,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
     pg.evaluate("localStorage.setItem('vault:act','merchant')")
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-merchant]').click(); pg.wait_for_timeout(900); pg.screenshot(path=f'/tmp/act/merch_{tag}_market.png')
+    act(pg, 'merchant'); pg.wait_for_timeout(900); pg.screenshot(path=f'/tmp/act/merch_{tag}_market.png')
     # pick the first buyer that has stock
     started = False
     for i in range(3):

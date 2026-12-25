@@ -51,7 +51,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const endRef = useRef(onEnd); endRef.current = onEnd
   const fx = useMemo(() => makeFx(calm), [calm]), key = `${seed}:${practice ? `p${round}` : 0}`
   if (!st.current || st.current.key !== key) st.current = { key, s: G.init(key, opt), asks: 0 }
-  useEffect(() => { preload(look) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.activeElement?.blur?.(); preload(look) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const pop = S.theme ? pushTheme(S.theme) : null; return () => { setHeat(0); pop?.() } }, [S])
   const best0 = useRef(record?.best || 0)
 

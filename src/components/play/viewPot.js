@@ -38,7 +38,8 @@ const forOrder = (s, i) => { const o = s.orders[i]; return o ? s.balls.filter((b
 const cell = (V, p) => (p.y < V.fy ? -1 : p.x < V.fx0 || p.x >= V.fx0 + V.fw ? -1 : p.x < V.fx0 + 3 * V.cw ? Math.floor((p.x - V.fx0) / V.cw) : p.x < V.fx0 + 3 * V.cw + V.cs ? 4 : 3)
 
 export default {
-  id: 'pot', theme: 'work', boons: P.BOONS, init: P.init, step: P.step, choose: P.choose,
+  id: 'pot', theme: 'work', keys: [['เมาส์', 'เล็ง คลิกเพื่อหย่อน'], ['A D', 'เลื่อน'], ['Space', 'หย่อน'], ['1 2 3', 'ส่งให้ลูกค้า'], ['C', 'พักลูกไว้'], ['X', 'คนหม้อ']],
+  sheet: (s) => (P.NATS[s.map] ? [{ t: 'ของพิเศษในหม้อนี้', rows: P.NATS[s.map].map((k) => ({ e: '🌿', th: P.NAT[k].th, d: P.NAT[k].d })) }] : []), boons: P.BOONS, init: P.init, step: P.step, choose: P.choose,
   giftLine: (s) => `ลูกค้าพอใจแล้ว ${s.served} คน`,
   result: (s) => ({ main: s.score, unit: 'คะแนน', title: 'หม้อล้นแล้ว', stats: [['เสิร์ฟได้', s.served], ['ต่อเนื่อง', `x${s.bestChain}`], ['ใหญ่สุด', P.NAMES[s.top]]] }),
   fit(V) { const topH = 50; V.fh = 116; V.k = Math.min(V.w / 100, (V.h - topH - V.fh - 12) / (P.H - P0)); V.ox = (V.w - 100 * V.k) / 2; V.fy = V.h - V.fh; V.oy = V.fy - 10 - (P.H - P0) * V.k; V.fw = Math.min(V.w, Math.max(100 * V.k, 360)); V.fx0 = (V.w - V.fw) / 2; V.cs = V.fw * 0.17; V.cw = (V.fw - 2 * V.cs) / 3 },
@@ -82,7 +83,7 @@ export default {
     if (hot > 0.05) { text(g, `จะล้นใน ${Math.max(0, P.HOLD - s.hot).toFixed(1)}`, V.w / 2, by - 18, 22 + Math.sin(V.t * 12) * 2, '#fca5a5'); g.fillStyle = `rgba(220,38,38,${hot * 0.2})`; g.fillRect(0, 0, V.w, V.h) }
     V.fx.draw(g)
     // head: score, next drop
-    const hl = Math.max(12, V.fx0); text(g, s.score.toLocaleString(), hl, 25, 27, '#fde047', { align: 'left' }); if (s.goal) text(g, `ลูกค้า ${s.served}/${s.goal}`, hl, 50, 14, '#e2e8f0', { align: 'left' }); const nx = Math.min(V.w - 176, V.fx0 + V.fw - 76); text(g, 'ต่อไป', nx, 25, 13, '#e2e8f0', { align: 'left' }); drawDrop(g, s.next, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5); natMark(g, s.nextN, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5, V.t); Object.entries(s.boons).forEach(([b, n], i) => { const x = hl + 8 + i * 25; const yb2 = s.goal ? 74 : 57; icon(g, P.BOONS[b].e, x, yb2, 19); if (n > 1) text(g, n, x + 8, yb2 + 8, 11, '#fde047') })
+    const hl = Math.max(12, V.fx0); text(g, s.score.toLocaleString(), hl, 25, 27, '#fde047', { align: 'left' }); if (s.goal) text(g, `ลูกค้า ${s.served}/${s.goal}`, hl, 50, 14, '#e2e8f0', { align: 'left' }); const nx = Math.min(V.w - 188, V.fx0 + V.fw - 76); text(g, 'ต่อไป', nx, 25, 13, '#e2e8f0', { align: 'left' }); drawDrop(g, s.next, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5); natMark(g, s.nextN, nx + 56, 25, s.next === 99 ? 13 : 10 + s.next * 1.5, V.t); Object.entries(s.boons).forEach(([b, n], i) => { const x = hl + 8 + i * 25; const yb2 = s.goal ? 74 : 57; icon(g, P.BOONS[b].e, x, yb2, 19); if (n > 1) text(g, n, x + 8, yb2 + 8, 11, '#fde047') })
     // the recipe: melt these sizes in this order
     if (s.rec) { const n = s.rec.l.length, z = 25, x0r = V.w / 2 - ((n - 1) * z) / 2, y = Math.max(74, Y(V, 20)); g.globalAlpha = 0.85; g.fillStyle = '#050a18'; g.fillRect(x0r - 58, y - 15, n * z + 66, 30); g.globalAlpha = 1; text(g, 'สูตร', x0r - 36, y, 13, '#fde68a'); s.rec.l.forEach((l, i) => { const on = i === s.rec.i, x = x0r + i * z; g.globalAlpha = i < s.rec.i ? 0.3 : 1; drawDrop(g, l, x, y, on ? 11 + Math.sin(V.t * 6) * 1.2 : 9); if (i < s.rec.i) text(g, '✓', x, y, 14, '#86efac'); g.globalAlpha = 1; if (on) { g.strokeStyle = '#fde047'; g.lineWidth = 2; g.strokeRect(x - 12, y - 13, 24, 26) } }) }
     // three customers and the ladle, all under the thumb

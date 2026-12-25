@@ -1,6 +1,7 @@
 import sys, json; sys.path.insert(0, '/tmp/pw')
 import app
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].update(json.load(open('tests/fixtures-legacy-runs.json'))); data['farm'].pop('act', None); data['farm'].pop('cpFight', None)
 app.data = data
 def home(pg):
@@ -12,7 +13,7 @@ with sync_playwright() as p:
     print('banner:', pg.locator('[data-testid=legacy-retired]').count()); pg.screenshot(path='/tmp/act/force_hub.png')
     for g, start in [('siege', 'sg-start'), ('trail', 'tr-start'), ('craft', 'craft-start'), ('tourney', 'tn-start'), ('boss', 'bs-start'), ('board', None)]:
         pg.reload(); pg.wait_for_timeout(1000); home(pg)
-        pg.locator(f'[data-testid=game-tile-{g}]').click(); pg.wait_for_timeout(800)
+        act(pg, g); pg.wait_for_timeout(800)
         v3 = pg.locator('[data-layout]').count() > 0
         en = pg.locator(f'[data-testid={start}]').is_enabled() if start and pg.locator(f'[data-testid={start}]').count() else None
         extra = ''

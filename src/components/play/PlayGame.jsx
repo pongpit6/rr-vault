@@ -24,15 +24,15 @@ const vocabNow = () => useStore.getState().items.vocab?.data || {}
 
 /** settle(run) → what the run gave (Play.jsx) · onRoll() pays a crystal shard · opt may be a function: asked again for every new run
  * goal { tx, quit } = a run for an activity: onDone(result | null) · without it onDone() when he leaves, onRecord after every run */
-export default function PlayGame({ game, seed = null, opt = {}, goal = null, look = {}, best = 0, onRecord, onDone, settle, onRoll }) {
-  const box = useRef(null), cb = useRef({}); cb.current = { onDone, onRecord, settle, onRoll, opt }
+export default function PlayGame({ game, seed = null, opt = {}, goal = null, look = {}, best = 0, onRecord, onDone, settle, onRoll, brought = null }) {
+  const box = useRef(null), cb = useRef({}); cb.current = { onDone, onRecord, settle, onRoll, opt, brought }
   const { lens, pool } = useLens(), wordy = useRef(null); wordy.current = lens.lang && lens.act && pool.length > 1 ? pool : null
   useEffect(() => {
     const seen = [], over = document.body.style.overflow; document.body.style.overflow = 'hidden'
     const word = () => { const p = wordy.current; if (!p) return null; const q = lensQuestion(p, vocabNow(), { recent: seen }); if (!q || q.options.length < 2) return null; seen.push(q.id); const wrong = [...new Set(q.options.filter((a) => a && a !== q.ans))].slice(0, 2), l = [q.ans, ...wrong], k = rng(`${Date.now()}`).int(l.length); return { ...q, opts: [...l.slice(k), ...l.slice(0, k)] } }
     const told = (q, ok) => { const v = lensGrade(vocabNow(), q, ok); if (v !== vocabNow()) useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' }) }
     const stop = play(box.current, (goal && STAGE_VIEW[game]) || VIEW[game], {
-      best, opt: () => (typeof cb.current.opt === 'function' ? cb.current.opt() : cb.current.opt), look, roll: () => !!cb.current.onRoll?.(), settle: (s, r) => cb.current.settle?.(s, r), seed: goal && !goal.again ? seed : null, word, told, pause: true, onHome: () => cb.current.onDone?.(null),
+      best, opt: () => (typeof cb.current.opt === 'function' ? cb.current.opt() : cb.current.opt), look, brought: () => cb.current.brought?.() || [], roll: () => !!cb.current.onRoll?.(), settle: (s, r) => cb.current.settle?.(s, r), seed: goal && !goal.again ? seed : null, word, told, pause: true, onHome: () => cb.current.onDone?.(null),
       goal: goal && { ...goal, grade: (s) => { const r = gradeRun(game, s); return { ...r, q: Math.max(0, Math.min(1, r.q)), grade: gradeOf(r.q) } } },
       onEnd: (r) => (goal ? cb.current.onDone?.(r) : cb.current.onRecord?.({ score: r.main, grade: '' })),
     })

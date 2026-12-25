@@ -19,7 +19,7 @@ export function MonthBossCard({ rpg }) {
     <section className="px-card p-4" data-testid="month-boss">
       <div className="flex items-center gap-2 mb-3">
         <Swords size={16} className="text-rose-600" />
-        <h2 className="lq-h2 flex-1">บอสประจำเดือน · {monthLabel(B.mk)}</h2>
+        <h2 className="lq-h2 flex-1">ปีศาจนิสัยประจำเดือน · {monthLabel(B.mk)}</h2>
         {c && <span className="text-[11px] text-amber-600 font-semibold">ชนะ = <PxIcon name="em_gold" size={12} />2 · <PxIcon name="em_fiat" size={12} />150</span>}
       </div>
       {c ? (
@@ -34,7 +34,7 @@ export function MonthBossCard({ rpg }) {
         </div>
       ) : (
         <>
-          <div className="text-sm mb-2.5 font-semibold">เลือก 1 ตัว · ล็อกจนจบเดือน <Info label="บอสประจำเดือนคืออะไร" testid="mboss-how">เลือกบอสของเดือนนี้ 1 ตัว ทุกตัวตั้งเป้าสูงกว่าเดือนก่อนแค่หนึ่งก้าว เลือกแล้วเปลี่ยนไม่ได้จนจบเดือน</Info></div>
+          <div className="text-sm mb-2.5 font-semibold">เลือก 1 ตัว · ล็อกจนจบเดือน <Info label="ปีศาจนิสัยประจำเดือนคืออะไร" testid="mboss-how">เลือกปีศาจนิสัยของเดือนนี้ 1 ตัว ทุกตัวตั้งเป้าสูงกว่าเดือนก่อนแค่หนึ่งก้าว เลือกแล้วเปลี่ยนไม่ได้จนจบเดือน</Info></div>
           <div className="grid sm:grid-cols-3 gap-2">
             {B.options.map((o) => (
               <button key={o.id} onClick={() => setPick(o.id)} className={`px-inner p-3 text-left ${pick === o.id ? 'ring-2 ring-rose-500 bg-rose-50' : 'hover:bg-slate-900/[.02]'}`} data-testid={`boss-opt-${o.id}`}>
@@ -45,7 +45,7 @@ export function MonthBossCard({ rpg }) {
               </button>
             ))}
           </div>
-          <button className={`${btn} mt-3 bg-rose-500 text-white w-full`} disabled={!pick} onClick={() => rpg.chooseMonthBoss(pick)} data-testid="boss-choose">ท้าสู้บอสตัวนี้</button>
+          <button className={`${btn} mt-3 bg-rose-500 text-white w-full`} disabled={!pick} onClick={() => rpg.chooseMonthBoss(pick)} data-testid="boss-choose">ท้าสู้ตัวนี้</button>
         </>
       )}
     </section>
@@ -125,7 +125,7 @@ export function MonthEndSheet({ rpg }) {
       {step === 0 ? (
         <>
           <MonthChapter stats={C.prev} prev={null} chapter={C.prevChapter} label="บทที่เพิ่งจบ" />
-          <button className={`${btn} mt-4 w-full bg-teal-500 text-white`} onClick={() => (rpg.monthBoss.chosen ? close() : setStep(1))} data-testid="recap-next">{rpg.monthBoss.chosen ? 'ปิด' : 'ต่อไป: เลือกบอสเดือนนี้'}</button>
+          <button className={`${btn} mt-4 w-full bg-teal-500 text-white`} onClick={() => (rpg.monthBoss.chosen ? close() : setStep(1))} data-testid="recap-next">{rpg.monthBoss.chosen ? 'ปิด' : 'ต่อไป: เลือกปีศาจนิสัยเดือนนี้'}</button>
         </>
       ) : (
         <>

@@ -56,7 +56,7 @@ try {
 
   // wiring
   const app = src('App.jsx'), inv = src('screens/Invest.jsx'), btc = src('screens/Bitcoin.jsx'), sp = src('components/BtcSpiral.jsx'), home = src('screens/Home.jsx')
-  ok(/ALL_TABS\.includes\(h\) \|\| ALIAS\[h\]\) go\(h\)/.test(app) && /go\(NAV\[Number\(e\.key\) - 1\]\.id\)/.test(app), 'links and number keys clear the last sub page')
+  ok(/ALL_TABS\.includes\(h\) \|\| ALIAS\[h\]\) go\(h\)/.test(app) && /go\(NAV\[Number\(e\.code\.slice\(-1\)\) - 1\]\.id\)/.test(app), 'links and number keys clear the last sub page')
   ok(/bitcoin: \['portfolio', 'btc'\]/.test(app) && /value: 'btc', label: 'Bitcoin'/.test(inv), 'Bitcoin has its own tab and link')
   for (const f of ['Money', 'Habits', 'Settings', 'Invest', 'VaultRpg', 'Fortune']) ok(new RegExp(`const ${f} = lazyPage\\(`).test(app) && !new RegExp(`import ${f} from`).test(app), `${f} is fetched on its own`)
   for (const f of ['screens/Home.jsx', 'components/HabitKit.jsx', 'components/DcaCard.jsx', 'components/DebtDue.jsx']) ok(!/from '[^']*(TownTab|FarmKit|GameGuide|VaultRpg|VocabKit)'/.test(src(f)), `${f} does not pull the game into the first load`)

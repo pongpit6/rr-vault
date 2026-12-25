@@ -3,6 +3,7 @@ import app
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 from arcade_bot import play
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 up = len(sys.argv) > 4
 data = json.load(open('/tmp/fx/rpg.json'))
@@ -20,7 +21,7 @@ with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H)
     pg.evaluate("localStorage.setItem('vault:act','garden')")
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-garden]').click(); pg.wait_for_timeout(900); shot(pg, 'open')
+    act(pg, 'garden'); pg.wait_for_timeout(900); shot(pg, 'open')
     pg.locator('[data-testid=garden-plant]').click(); pg.wait_for_timeout(300); shot(pg, 'seeds')
     pg.locator('[data-testid^=seed-h_]').first.click(); pg.wait_for_timeout(500); shot(pg, 'planted')
     sc0 = pg.locator('[data-testid=garden-score]').inner_text()

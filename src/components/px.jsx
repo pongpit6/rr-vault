@@ -15,6 +15,9 @@ export function PxIcon({ name, size = 24, className = '', style, title }) {
 }
 const make = (name) => { const C = (p) => <PxIcon name={name} size={p.size} className={p.className} style={p.style} title={p['aria-label']} />; C.displayName = name; return C }
 
+/** arrows are drawn as pixel steps in the text colour: from the atlas they fell apart into loose dots at small sizes */
+const arrow = (d) => function Arrow({ size = 24, className = '', style, 'aria-label': label }) { return <svg viewBox="0 0 14 14" width={size} height={size} className={`inline-block shrink-0 align-middle ${className}`} style={style} shapeRendering="crispEdges" fill="currentColor" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><path d={d} /></svg> }
+
 export const SLOT_ICON = { weapon: 'g_weapon', armor: 'g_armor', boots: 'g_boots', satchel: 'g_satchel', ring: 'g_ring', chest: 'g_chest' }
 export const LayoutDashboard = make('LayoutDashboard')
 export const Wallet = make('Wallet')
@@ -52,10 +55,10 @@ export const Camera = make('Camera')
 export const Car = make('Car')
 export const Castle = make('Castle')
 export const Check = make('Check')
-export const ChevronDown = make('ChevronDown')
-export const ChevronLeft = make('ChevronLeft')
-export const ChevronRight = make('ChevronRight')
-export const ChevronUp = make('ChevronUp')
+export const ChevronDown = arrow('M2 4h2v2h2v2h2V6h2V4h2v2h-2v2H8v2H6V8H4V6H2z')
+export const ChevronLeft = arrow('M8 2h2v2H8v2H6v2h2v2h2v2H8v-2H6V8H4V6h2V4h2z')
+export const ChevronRight = arrow('M4 2h2v2h2v2h2v2H8v2H6v2H4v-2h2V8h2V6H6V4H4z')
+export const ChevronUp = arrow('M6 4h2v2h2v2h2v2h-2V8H8V6H6v2H4v2H2V8h2V6h2z')
 export const CircleDollarSign = make('CircleDollarSign')
 export const Cloud = make('Cloud')
 export const CloudOff = make('CloudOff')
@@ -67,7 +70,7 @@ export const Delete = make('Delete')
 export const Download = make('Download')
 export const Droplet = make('Droplet')
 export const Dumbbell = make('Dumbbell')
-export const Ellipsis = make('Ellipsis')
+export const Ellipsis = arrow('M1 2h5v5H1zM8 2h5v5H8zM1 9h5v5H1zM8 9h5v5H8z')
 export const ExternalLink = make('ExternalLink')
 export const Eye = make('Eye')
 export const EyeOff = make('EyeOff')

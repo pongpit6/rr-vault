@@ -20,7 +20,7 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import HaggleRead from './HaggleRead'
-import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import ArcadePlay from '../arcade/Play'
 
 const ACTS = [['offer', '💰 เสนอราคา'], ['explain', '🗣️ อธิบายคุณภาพ'], ['bundle', '📦 ขายยกชุด'], ['discount', '🏷️ ลดราคา'], ['acceptCounter', '🤝 รับราคาที่เขาเสนอ'], ['walkAway', '🚶 เดินออก']]
 
@@ -117,7 +117,7 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
   const book = <div className="space-y-2" data-testid="mk-book"><b>ลูกค้าประจำ 12 คน</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{MV.BUYER_IDS.map((id) => { const n2 = prog.masteryByContent?.[id] || 0; return <div key={id} className={`rounded border-2 p-1.5 text-[12px] ${n2 ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{MV.BUYERS[id].th}</b><span className="block">ขายสำเร็จ {n2} · สนิท {MV.relRank(n2, P.relNeed)}/3</span></div> })}</div><div className="text-[12px]">ยอดขายต่อรองสูงสุด {prog.best?.top || 0} · สำเร็จ {prog.best?.sales || 0} ครั้ง</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>ทุกวันมีสถานการณ์ตลาด 1 แบบ และผู้ซื้อ 3 คน เลือกคนที่อยากได้ของที่คุณมี</li><li>ตั้งราคาแล้วเสนอ ถ้าไม่ถึงงบเขาจะเสนอราคากลับ อธิบาย/ยกชุด/ลดราคา ใช้ความอดทนของเขา</li><li>ส่วนที่ได้มากกว่าขายปกติใช้ "โบนัสพรีเมียม" รวมไม่เกิน {MV.PREMIUM_WEEK} ต่อสัปดาห์ (รวมร้าน Lv10) และไม่เกิน 1.15 เท่าต่อการขาย</li><li>ล้มเหลว/เดินออก ของกลับเข้ากระเป๋าทั้งหมด</li><li>ร้าน Lv10: 3–6 ช่อง รวมไม่เกิน 20 ชิ้น ขายทันทีวันละครั้ง ของที่ขายไม่ออกกลับคืน</li></ol></div>
   return (
-    <ActivityShell practice={<PracticeBtn rpg={rpg} game="shop" label="ซ้อมขายของ" />} id="merchant" title={title} status={`${MV.SCENARIOS[m.scenario].icon} ${MV.SCENARIOS[m.scenario].th}`} onClose={onClose} bg="st_shop" hud={hud} keys={keys}
+    <ActivityShell id="merchant" title={title} status={`${MV.SCENARIOS[m.scenario].icon} ${MV.SCENARIOS[m.scenario].th}`} onClose={onClose} bg="st_shop" hud={hud} keys={keys}
       onCancel={() => { if (walk) { setWalk(false); return true } if (bi != null && !d) { setBi(null); return true } return false }}
       shortcuts={[['1–6', 'คำสั่งต่อรอง'], ['ลูกศรขึ้น/ลง', 'ปรับราคา'], ['Enter', 'ยืนยัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

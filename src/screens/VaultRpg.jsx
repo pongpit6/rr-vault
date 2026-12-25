@@ -18,7 +18,7 @@ import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
 import { useEffect, useRef, useState } from 'react'
-import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift } from '../components/px'
+import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift, ChevronUp, ChevronDown } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
 import { assetLabel, amcName, fundKind, FUND_KIND_TH, ASSET_TYPES } from '../lib/portfolio'
 import BattleScene from '../components/BattleScene'
@@ -33,7 +33,8 @@ import { PetTrainBox } from '../components/DrillKit'
 import PetYard from '../components/PetYard'
 import Forge from '../components/Forge'
 import { smithBonus } from '../lib/camp'
-import { ActivitiesHub } from '../components/ActivitiesUI'
+import GameHome from '../components/play/GameHome'
+import TradeDoors from '../components/play/TradeDoors'
 import { powerOf as powerOfEq, POWER_PER_PT } from '../lib/equip'
 import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
 import { ProjectsCard, GoldCollectCard, LegacyCard, BuildsCard } from '../components/LegacyKit'
@@ -175,7 +176,9 @@ export default function VaultRpg({ onAdd, go }) {
   const townView = tab === 'market' && TOWN_SUBS.includes(sub) ? (sub === 'town' ? 'over' : sub) : null
   const wide = useWide()
   const showGuide = useGuide((g) => g.show)
-  const side = preview != null || tab === 'quests' || tab === 'adv' || (townView && wide)
+  // two columns only where the scene is what he looks at; every other page gets the whole width (owner 25 Dec 2026: PC first-class)
+  const quiet = !preview && ((tab === 'quests' && sub !== 'story') || (tab === 'adv' && sub !== 'hunt' && sub !== 'camp'))
+  const side = preview != null || (tab === 'quests' && sub === 'story') || (tab === 'adv' && (sub === 'hunt' || sub === 'camp')) || (townView === 'over' && wide)
 
   // theme ก: on every tab / sub-tab switch the visible panels deal in one after another (motion setting decides)
   const stage = useRef(null)
@@ -210,12 +213,12 @@ export default function VaultRpg({ onAdd, go }) {
       <div ref={stage} className="md:flex gap-4 items-start" data-testid="game-stage">
       {md && <GameRail tab={tab} onTab={setTab} dots={dots} wide={xl} />}
       {tab === 'status' ? <div className="flex-1 min-w-0 space-y-4"><MonthEndSheet rpg={rpg} /><GlobalItemSheet rpg={rpg} /><TodayHub rpg={rpg} onAdd={onAdd} buffs={<BuffsCard rpg={rpg} />} /></div> : (
-      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? (townView && wide ? 'lg:grid-cols-[1fr_1.45fr]' : 'lg:grid-cols-[1.25fr_1fr]') : ''}`}>
-        {!wide && side && <div className="space-y-3 min-w-0">{head}</div>}
+      <div className={`grid gap-4 items-start flex-1 min-w-0 ${side ? (townView && wide ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[1.25fr_1fr]') : 'grid-cols-[minmax(0,1fr)]'}`}>
+        <div className="space-y-3 min-w-0 lg:col-span-full">{head}{quiet && tab === 'quests' && <SlimBoss rpg={rpg} hit={events.length > 0} onGo={() => setSub('story')} />}</div>
         {side && (
-        <div className={`space-y-4 ${(tab === 'adv' || townView) && wide ? '' : 'lg:sticky lg:top-4'}`}>
+        <div className={`space-y-4 min-w-0 ${townView && wide ? 'lg:order-last' : tab === 'adv' && wide ? '' : 'lg:sticky lg:top-4'}`}>
           {/* theme ก: the left column only where it adds something (hunt, camp, quests' boss, town, a realm preview); profile and chest live in the header and on วันนี้ */}
-          {!wide && preview == null && tab === 'quests' && sub !== 'story' ? <SlimBoss rpg={rpg} hit={events.length > 0} onGo={() => setSub('story')} /> : preview != null || tab === 'quests' ? (
+          {preview != null || tab === 'quests' ? (
             <section className="px-card overflow-hidden" data-testid="boss-scene">
               <BattleScene big {...sceneProps(rpg)} events={events} onConsumed={consume}
                 previewTier={preview} previewName={preview != null ? REALMS[preview].name : ''}
@@ -224,55 +227,52 @@ export default function VaultRpg({ onAdd, go }) {
                 <button onClick={() => setPreview(null)} className="w-full py-2 text-sm font-semibold bg-amber-100 text-amber-800 flex items-center justify-center gap-1.5"><Eye size={15} /> กำลังดูตัวอย่าง “{REALMS[preview].name}” · แตะเพื่อกลับดินแดนจริง</button>
               )}
             </section>
-          ) : tab === 'adv' && sub === 'hunt' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : wide ? <HuntBattleCard rpg={rpg} sceneOnly /> : null}
+          ) : tab === 'adv' && sub === 'hunt' ? (wide ? <HuntBattleCard rpg={rpg} /> : null) : wide && !townView ? <HuntBattleCard rpg={rpg} sceneOnly /> : null}
           {tab === 'adv' && sub === 'camp' && wide && preview == null && <WorkGrid rpg={rpg} />}
           {events.length > 0 && tab !== 'quests' && preview == null && (
             <button onClick={() => setUi(routePatch('quests', 'story', rpgSub))} className="w-full px-inner py-1.5 text-xs font-semibold text-rose-700 flex items-center justify-center gap-1.5 hover:bg-rose-50" data-testid="boss-hit-go"><Swords size={14} /> บอสหนี้โดนโจมตีจากการจ่ายหนี้จริง · แตะเพื่อไปดู</button>
           )}
-          {townView && wide && <TownSide rpg={rpg} />}
+          {townView && wide && <><TownSide rpg={rpg} /><PolicyCard rpg={rpg} /></>}
         </div>
         )}
 
         <div className="space-y-4 min-w-0">
           {/* V2 ch.14: the category menu is the rail (PC/tablet) or the bottom bar (phone); this heading says where you are */}
-          {(wide || !side) && head}
-
           <MonthEndSheet rpg={rpg} />
           <GlobalItemSheet rpg={rpg} />
-          {townView && <TownTab rpg={rpg} view={townView} />}
+          {townView && <div className={townView === 'over' ? 'space-y-4' : 'lq-cols space-y-4'}><TownTab rpg={rpg} view={townView} />
           {townView === 'buildings' && <ProjectsCard rpg={rpg} />}
           {townView === 'buildings' && <TownHistory rpg={rpg} />}
-          {townView === 'over' && <PolicyCard rpg={rpg} />}
+          {townView === 'over' && !wide && <PolicyCard rpg={rpg} />}</div>}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
             {sub === 'hunt' && <Hunt rpg={rpg} route={<RouteStrip rpg={rpg} />} />}
             {sub === 'camp' && <CampSub rpg={rpg} />}
             {sub === 'map' && <MapTab rpg={rpg} privacy={privacy} onPreview={(t) => { setPreview(t === rpg.realm.tier ? null : t); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
             {sub === 'log' && <AdventureLog rpg={rpg} />}
           </div>}
-          {tab === 'play' && <ActivitiesHub rpg={rpg} group={sub} />}
+          {tab === 'play' && <GameHome rpg={rpg} />}
           {tab === 'bag' && <>
             {sub === 'items' && <div className="space-y-3"><RequestsCard rpg={rpg} /><Bag rpg={rpg} /></div>}
-            {sub === 'equip' && <EquipPage rpg={rpg} part="bag" />}
           </>}
           {tab === 'party' && <>
-            {sub === 'members' && <PartyTab rpg={rpg} />}
-            {sub === 'identity' && <StatusTab rpg={rpg} go={go} view="identity" />}
-            {sub === 'skills' && <SkillsTab rpg={rpg} />}
+            {sub === 'members' && <div className="lq-cols"><PartyTab rpg={rpg} /></div>}
+            {sub === 'identity' && <div className="lq-cols"><StatusTab rpg={rpg} go={go} view="identity" /></div>}
+            {sub === 'skills' && <div className="lq-cols"><SkillsTab rpg={rpg} /></div>}
             {sub === 'gear' && <GearTab rpg={rpg} />}
             {sub === 'shadows' && <ShadowCard rpg={rpg} />}
-            {sub === 'pets' && <div className="space-y-3">{rpg.growth?.pet && <PetCard rpg={rpg} />}<ShopTab rpg={rpg} only="pet" /></div>}
+            {sub === 'pets' && <div className="space-y-3">{rpg.growth?.pet && <PetCard rpg={rpg} />}<ShopTab rpg={rpg} only="pet" ownedOnly /><button type="button" className="px-inner w-full p-3 text-sm text-left" onClick={() => goGame('market', 'shop')} data-testid="pets-shop-link">อยากได้ตัวใหม่ ซื้อที่ <b>เมือง › ร้านค้า</b></button></div>}
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopTab rpg={rpg} />}
-            {sub === 'craft' && <Workshop rpg={rpg} />}
-            {sub === 'stall' && <Market rpg={rpg} />}
+            {sub === 'craft' && <><TradeDoors rpg={rpg} ids={['bench', 'craft']} /><Workshop rpg={rpg} /></>}
+            {sub === 'stall' && <><TradeDoors rpg={rpg} ids={['merchant', 'shop']} /><Market rpg={rpg} /></>}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
             {sub === 'economy' && <StatusTab rpg={rpg} go={go} view="economy" />}
           </>}
           {tab === 'quests' && <>
-            {sub === 'daily' && <div className="space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
-            {sub === 'weekly' && <div className="space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
-            {sub === 'monthly' && <QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" />}
+            {sub === 'daily' && <div className="lq-cols space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
+            {sub === 'weekly' && <div className="lq-cols space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
+            {sub === 'monthly' && <div className="lq-cols"><QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" /></div>}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
           </>}
           {tab === 'collection' && <>
@@ -300,7 +300,7 @@ function dayTitle(d) {
   return d === t ? 'วันนี้' : d === ys ? 'เมื่อวาน' : shortDate(d)
 }
 function AdventureLog({ rpg }) {
-  return <div className="space-y-4"><MonthRecapCard rpg={rpg} /><DayLog rpg={rpg} /></div>
+  return <div className="lq-cols space-y-4"><MonthRecapCard rpg={rpg} /><DayLog rpg={rpg} /></div>
 }
 /** totals of FIAT and XP written in the log lines of one day */
 function dayTotals(items) {
@@ -340,7 +340,7 @@ function DayCard({ d, rpg, first }) {
           <span className="text-slate-500 shrink-0">{d.items.length} เหตุการณ์</span>
           {fiat !== 0 && <b className={`num shrink-0 ${fiat < 0 ? 'text-rose-600' : 'text-amber-600'}`}>{fiat > 0 ? '+' : ''}{fiat.toLocaleString()} FIAT</b>}
           {xp > 0 && <b className="num shrink-0 text-emerald-700">+{xp.toLocaleString()} XP</b>}
-          <span className="shrink-0 text-slate-400" aria-hidden="true"><PxIcon name={open ? "ChevronUp" : "ChevronDown"} size={14} /></span>
+          <span className="shrink-0 text-slate-400" aria-hidden="true">{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
         </div>
       </button>
       {shown.length > 0 && <div className="space-y-1.5 mt-2.5 pt-2 border-t border-slate-200">{shown.map((e, i) => <LogLine key={i} e={e} rpg={rpg} />)}</div>}
@@ -610,7 +610,7 @@ function MapTab({ rpg, onPreview, privacy }) {
   const need = (r) => Number.isFinite(r.min) ? `${pmoney(r.min, { decimals: false })}+` : 'ติดลบ'
   const R = sel != null && REALMS[sel]
   return (
-    <div className="space-y-3" data-testid="realm-tab">
+    <div className="lq-cols space-y-3" data-testid="realm-tab">
       <IslandAtlas open={(id) => id === 'town' || (id === 'core' ? coreOpen(rpg.farm) : !!MAP_BY_ID[id] && mapUnlocked(MAP_BY_ID[id], { level: rpg.level, realmTier: rpg.realm.tier }).ok)} />
       <section className="px-card p-3 space-y-2.5" data-testid="realm-ladder">
         <div className="flex items-center gap-2"><Castle size={16} /><b className="text-sm flex-1">ระดับดินแดน</b><span className="text-[10px] text-slate-500">ตามมูลค่าสุทธิสูงสุด · ไม่ถอยกลับ</span></div>

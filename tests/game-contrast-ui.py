@@ -13,8 +13,8 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 import app
 
-SUBS = {'status': ['today'], 'adv': ['hunt', 'map', 'camp', 'log'], 'play': ['all', 'weekly', 'games', 'jobs'],
-        'party': ['members', 'identity', 'skills', 'gear', 'shadows', 'pets'], 'bag': ['items', 'equip'],
+SUBS = {'status': ['today'], 'adv': ['hunt', 'map', 'camp', 'log'], 'play': ['all'],
+        'party': ['members', 'identity', 'skills', 'gear', 'shadows', 'pets'], 'bag': ['items'],
         'market': ['shop', 'craft', 'stall', 'exchange', 'town', 'buildings', 'npcs', 'decor', 'economy'],
         'quests': ['daily', 'weekly', 'monthly', 'story'], 'collection': ['dex', 'cards', 'museum', 'appearance', 'achievements', 'story']}
 OK_TID = {'eq-shards', 'guide-sec-start-tabs'}

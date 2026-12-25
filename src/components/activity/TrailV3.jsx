@@ -18,7 +18,7 @@ import { Actor } from '../GameScene'
 import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
-import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import ArcadePlay from '../arcade/Play'
 
 const MEDAL_TH = { gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const FINAL_TH = { treasure: 'ขุด', relic: 'เปิดแท่น', cipher: 'ใส่รหัส', mystery: 'ชี้ตัวคนร้าย', tracking: 'ขุดล้อมรัง', temple: 'เปิดผนึก' }
@@ -63,9 +63,15 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
       if (x.a === 'seal' || x.a === 'final') { fx.ring(feet, { color: '#c084fc', r: 120, width: 8, life: 700 }); fx.rays(feet, { color: '#c084fc', r: 220, n: 16, life: 1300 }); fx.spark(feet, { n: 30, colors: ['#e9d5ff', '#c084fc', '#ffffff'], speed: 420 }) }
     }, wait)
   }
+  /** WASD: the first press picks the road that way, the same press again walks it (a step costs AP) */
+  const step = (dx, dy) => {
+    if (!live || walk) return; const [x0, y0] = map.xy[st.node]; let best = null; for (const i of adj[st.node]) { const x = map.xy[i][0] - x0, y = map.xy[i][1] - y0, c = (x * dx + y * dy) / (Math.hypot(x, y) || 1); if (c > 0.35 && (!best || c > best.c)) best = { i, c } }
+    if (!best) { actFx('bad'); return } if (ask?.a === 'move' && ask.to === best.i) act(ask); else tapNode(best.i)
+  }
   const keys = {
     KeyI: () => can('inspect') && act({ a: 'inspect' }), KeyN: () => can('consult') && setAsk({ a: 'consult' }), KeyP: () => can('pet') && act({ a: 'pet' }),
-    KeyD: () => (can('final') || can('seal')) && setAsk(finalX()),
+    KeyG: () => (can('final') || can('seal')) && setAsk(finalX()),
+    ...Object.fromEntries([['KeyW', 'ArrowUp', 0, -1], ['KeyA', 'ArrowLeft', -1, 0], ['KeyS', 'ArrowDown', 0, 1], ['KeyD', 'ArrowRight', 1, 0]].flatMap(([a, b, x, y]) => { const f = () => step(x, y); return [[a, f], [b, f]] })),
     Enter: () => (ask ? act(ask) : !tr ? rpg.trailV3Start() : (st.done || st.failed) ? claim() : null),
   }
 
@@ -132,7 +138,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
       <ActBtn onClick={() => setAsk({ a: 'consult' })} disabled={!can('consult') || apAll < 1} why={st.consult ? 'ถามไปแล้ว' : st.node === 0 ? 'ถามที่ค่ายไม่ได้' : 'AP ไม่พอ'} kbd="N" testid="tr-consult">💬 ถามชาวบ้าน · 1</ActBtn>
       {Pm.pet > 0 && <ActBtn onClick={() => act({ a: 'pet' })} disabled={!can('pet') || apAll < 1} why={apAll < 1 ? 'AP ไม่พอ' : 'ใช้ครบแล้ว'} kbd="P" testid="tr-pet">🐾 สัตว์ช่วยดม ({Pm.pet - st.pet}) · 1</ActBtn>}
       {Pm.hints > 0 && <ActBtn onClick={() => act({ a: 'hint' })} disabled={!can('hint')} why="ใช้คำใบ้ครบแล้ว" testid="tr-hint">📖 ตำรารหัส ({Pm.hints - st.hints})</ActBtn>}
-      <ActBtn primary onClick={() => setAsk(finalX())} disabled={!(can('final') || can('seal')) || apAll < (can('final') || can('seal'))?.cost || (C.obj === 'mystery' && suspect == null)} why={C.obj === 'mystery' && suspect == null ? 'เลือกผู้ต้องสงสัยก่อน' : !(can('final') || can('seal')) ? 'ต้องอยู่ที่จุดหมาย' : 'AP ไม่พอ'} kbd="D" testid="tr-final">{O.icon} {FINAL_TH[C.obj]} · {(can('final') || can('seal'))?.cost ?? Pm.finalCost}</ActBtn>
+      <ActBtn primary onClick={() => setAsk(finalX())} disabled={!(can('final') || can('seal')) || apAll < (can('final') || can('seal'))?.cost || (C.obj === 'mystery' && suspect == null)} why={C.obj === 'mystery' && suspect == null ? 'เลือกผู้ต้องสงสัยก่อน' : !(can('final') || can('seal')) ? 'ต้องอยู่ที่จุดหมาย' : 'AP ไม่พอ'} kbd="G" testid="tr-final">{O.icon} {FINAL_TH[C.obj]} · {(can('final') || can('seal'))?.cost ?? Pm.finalCost}</ActBtn>
     </div>
     <div className="text-[12px] text-slate-600">เดินได้: {adj[st.node].map((i) => <button key={i} type="button" className="underline mx-0.5 min-h-[32px]" onClick={() => tapNode(i)} data-testid={`tr-go-${i}`}>{map.names[i]}</button>)}</div>
   </div>
@@ -151,9 +157,9 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const book = <div className="space-y-2" data-testid="tr-book"><b>แผนที่ 12 แห่ง × ภารกิจ 6 แบบ (AP น้อยที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{XV.MAPS.map((m) => <div key={m.id} className={`rounded border-2 p-1.5 text-[12px] ${prog.masteryByContent?.[m.id] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{m.th}</b><span className="block">{XV.OBJ_IDS.map((o) => (prog.best?.[`${m.id}:${o}`] ? XV.OBJECTIVES[o].icon : '·')).join('')}</span></div>)}</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>ออกสำรวจ 5 วัน วันละ {Pm.ap} AP ไม่สะสม · เดิน 1 · สำรวจ 1 · ถามชาวบ้าน 1 (ครั้งเดียว)</li><li>การกระทำสุดท้ายที่จุดหมาย ({FINAL_TH[C.obj]}) ใช้ {Pm.finalCost} AP ถ้าผิดเสีย AP อย่างเดียว ไม่มีสุ่มใหม่</li><li>ทุกด่านพิสูจน์แล้วว่าใช้เหตุผลชนะได้ภายใน 10 AP โดยไม่ต้องอัปเกรดหรือมีสัตว์เลี้ยง</li><li>สำเร็จวันที่ 2 ได้ 6 ตั๋ว (ทอง) · วัน 3–4 เงิน · วัน 5 ทองแดง</li></ol></div>
   return (
-    <ActivityShell practice={<PracticeBtn rpg={rpg} game="dungeon" opt={{ hard: 1 }} look={{ bg: map.bg }} label="ซ้อมสำรวจ" />} id="trail" title={title} status={`${map.th} · ${O.th}`} onClose={onClose} bg={map.bg} hud={hud} keys={keys}
+    <ActivityShell id="trail" title={title} status={`${map.th} · ${O.th}`} onClose={onClose} bg={map.bg} hud={hud} keys={keys}
       onCancel={() => { if (ask) { setAsk(null); return true } if (focus != null) { setFocus(null); return true } return false }}
-      shortcuts={[['Tab/ลูกศร', 'เลือกจุด'], ['Enter', 'ยืนยัน'], ['I', 'สำรวจ'], ['N', 'ถามชาวบ้าน'], ['P', 'สัตว์ช่วย'], ['D', FINAL_TH[C.obj]]]}
+      shortcuts={[['W A S D', 'เลือกทาง กดซ้ำเพื่อเดิน'], ['Enter', 'ยืนยัน'], ['I', 'สำรวจ'], ['N', 'ถามชาวบ้าน'], ['P', 'สัตว์ช่วย'], ['G', FINAL_TH[C.obj]]]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
       overlay={search ? <ArcadePlay rpg={rpg} game="dungeon" seed={`${tr?.id}:${st.day}:${st.node}:${st.known.length}`} opt={{ hard: Math.min(2, st.day) }} look={{ bg: map.bg }} gain={`ออกมาได้สวย = ได้ก้าวเดินคืน 1 (เหลือ ${Math.max(0, XV.LAMP_MAX - (st.lamp || 0))} ครั้ง) · ข้าม = ได้เบาะแสปกติ`} onDone={(r) => { const x = search; setSearch(null); act({ ...x, q: r?.q || 0 }, true) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `สำเร็จวันที่ ${res.st.day + 1} · ${MEDAL_TH[res.medal]}` : 'การสำรวจจบลง'}
         why={[`${O.icon} ${O.th} · ${map.th}`, `ใช้ AP ${res.used} · ผิด ${res.st.wrong.length} ครั้ง`, `คำตอบ: ${C.obj === 'treasure' || C.obj === 'tracking' ? map.names[C.answer] : C.obj === 'cipher' || C.obj === 'temple' ? C.answer.split('').map((d) => XV.SYMS[d]).join(' ') : C.obj === 'mystery' ? XV.SUSPECTS[C.answer][1] : 'เปิดแท่นปลายทาง'}`]}

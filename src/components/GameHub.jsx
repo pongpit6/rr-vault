@@ -99,15 +99,20 @@ function ActTiles({ rpg }) {
   const list = TILES.map(([id, th, bg]) => ({ id, th, bg, v: getActivityView(id, f, ctx) }))
   const RANK = { event: 0, claim: 1, play: 2, ready: 3, wait: 4, done: 5 }
   list.sort((a, b) => (RANK[a.v.phase] ?? 9) - (RANK[b.v.phase] ?? 9))
+  // only what he can do now; everything else is one tab away
+  const now = list.filter((x) => ['event', 'claim', 'play', 'ready'].includes(x.v.phase)).slice(0, 4)
   return (
-    <section className="grid grid-cols-2 sm:grid-cols-3 gap-3" aria-label="กิจกรรมวันนี้" data-testid="hub-tiles">
-      {list.map((x) => { const b = BADGE[x.v.phase], hot = ['event', 'claim', 'play', 'ready'].includes(x.v.phase)
+    <section aria-label="กิจกรรมวันนี้" data-testid="hub-tiles">
+      <div className="gh-head"><h2>{now.length ? 'ทำวันนี้' : 'งานวันนี้ครบแล้ว'}</h2><button type="button" onClick={() => go('play')} data-testid="hub-allgames">เกมทั้งหมด</button></div>
+      <div className="grid grid-cols-2 gap-3">
+      {now.map((x) => { const b = BADGE[x.v.phase]
         return (
-          <button key={x.id} type="button" className={`lq-tile ${hot ? 'hot' : 'idle'}`} onClick={() => go('play', 'all', { actOpen: x.id })} data-testid={`today-next-${x.id}`} title={x.v.label}>
+          <button key={x.id} type="button" className="lq-tile hot" onClick={() => go('play', 'all', { actOpen: x.id })} data-testid={`today-next-${x.id}`} title={x.v.label}>
             <span className="lq-tile-bg" aria-hidden style={{ backgroundImage: `url(./sprites/${x.bg}.png)` }} />
             {b && <span className={`lq-ribbon ${b[1]}`}>{b[0]}</span>}
             <span className="lq-tile-text"><b>{x.th}</b><small>{x.v.label?.split('•')[0]?.trim()}</small></span>
           </button>) })}
+      </div>
     </section>
   )
 }

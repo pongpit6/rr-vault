@@ -19,10 +19,11 @@ try {
   c = t({ item: 'mat_wood', v: '+2' }); ok(c[0].item === 'mat_wood', 'item objects pass through')
   ok(I.effectPart('เรื่อง · ผลผลิต FIAT ทุกวัน') === 'ผลผลิต FIAT ทุกวัน' && I.effectPart('แค่ผล') === 'แค่ผล', 'building effect part')
   ok(I.practiceChip('x').e === '🎯', 'practice chip')
-  // every activity tile has chips; limits come from the rule constants
-  const A = src('src/components/ActivitiesUI.jsx')
-  for (const id of ['siege', 'boss', 'trail', 'tourney', 'craft', 'duel', 'cp', 'fish', 'board', 'garden', 'merchant', 'shop']) ok(new RegExp(`\\n  ${id}: \\[`).test(A), `tile chips for ${id}`)
-  ok(A.includes('${HF.POND_CASTS}/วัน') && A.includes('${CP_TRIES}/วัน'), 'tile limits read the constants')
+  // one card a game: every activity is reached from exactly one place, and says how often and what it gives
+  const M = await sv.ssrLoadModule('/src/lib/gameMap.js'), inside = [...M.GAME_CARDS.flatMap((x) => [...(x.acts || []), ...(x.full ? [x.full] : [])]), ...M.TOWN_ACTS]
+  for (const id of ['siege', 'boss', 'trail', 'tourney', 'craft', 'fish', 'board', 'garden', 'merchant', 'shop', 'ring']) ok(inside.filter((x) => x === id).length === 1 && M.ACT_INFO[id].th && M.ACT_INFO[id].when && M.ACT_INFO[id].give, `one place for ${id}`)
+  ok(M.GAME_CARDS.length === 10 && new Set(M.GAME_CARDS.map((x) => x.g)).size === 10, 'ten games, ten cards')
+  ok(M.openOf('siege').act === 'siege' && M.openOf('fort').game === 'fort' && M.openOf('hall') === null && M.openOf('bench').bench === 'items' && M.openOf('zzz') === null, 'links open the right thing')
   // the result sheet keeps the full text behind ⓘ and shows caps as chips
   const S = src('src/components/activity/ActivityShell.jsx')
   ok(S.includes('act-reward-info') && S.includes('lineChips') && S.includes('เกินเพดานสัปดาห์: EXP'), 'result sheet: chips + full text')

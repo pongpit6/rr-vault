@@ -5,6 +5,7 @@ import { panel } from './run'
 import { sfx, rise } from '../../lib/sfx'
 import { setHeat } from '../../lib/music'
 import { edge } from '../../lib/play/elem'
+import { MON_BY_ID } from '../../lib/farmData'
 
 /** who plays which part on each land: two small ones, a big one, a shield, a bomb and the boss */
 export const CAST = {
@@ -34,7 +35,8 @@ const pull = (V) => { const a = V.aim; if (!a) return null; const dx = a.x0 - a.
 const pickup = { heart: '❤', sword: '⚔️' }
 
 export default {
-  id: 'fling', theme: 'battle', boons: F.BOONS, fit0: F.fits, init: F.init, step: F.step, choose: F.choose,
+  id: 'fling', theme: 'battle', keys: [['เมาส์', 'ลากถอยหลังแล้วปล่อย'], ['E', 'เปิดท่าไม้ตาย']],
+  sheet: (s) => [{ t: 'ทีมที่ลงสนาม', rows: s.team.map((m, i) => ({ art: `mon_${m.spr || m.id}`, th: `${i + 1}. ${m.th || MON_BY_ID[m.id]?.name || m.id}`, d: `${m.move === 'pierce' ? 'พุ่งทะลุศัตรู' : 'ชนแล้วเด้ง'} · เพื่อนแตะโดน: ${F.FRIEND[m.friend]}`, note: `ท่าไม้ตาย ${F.ULT[m.friend].th} (${Math.min(m.ch, m.need)}/${m.need} นัด): ${F.ULT[m.friend].d}`, tone: i === s.turn ? 'now' : '' })) }], boons: F.BOONS, fit0: F.fits, init: F.init, step: F.step, choose: F.choose,
   giftLine: (s) => `ผ่านชั้น ${s.floor} แล้ว`,
   result: (s) => ({ main: s.floor, unit: 'ชั้นที่ไปถึง', title: 'หมดแรงแล้ว', stats: [['คอมโบสูงสุด', s.best], ['ล้มศัตรู', s.kills], ['คะแนน', s.score.toLocaleString()]] }),
   fit(V) { const topH = 52, botH = 76; V.k = Math.min(V.w / (F.W + 3), (V.h - topH - botH) / (F.H + 2)); V.ox = (V.w - F.W * V.k) / 2; V.oy = topH + Math.max(1, (V.h - topH - botH - F.H * V.k) / 2); V.by = V.oy + F.H * V.k; V.gk = null },
@@ -48,6 +50,7 @@ export default {
   move(V, s, p) { if (!V.aim || !V.pid) return; V.aim.x = p.x; V.aim.y = p.y; const n = Math.floor(pull(V).p * 5); if (n > V.aim.n) sfx('tick'); V.aim.n = n },
   up(V, s) { const q = pull(V); V.aim = null; if (!q?.ok || s.phase !== 'aim') return; F.launch(s, q.a, 0.45 + 0.55 * q.p) },
   cancel(V) { V.aim = null },
+  key(V, s, k, dn) { if (!dn || !/^(e|Enter)$/.test(k) || s.phase !== 'aim') return; const r = V.rageBox; if (r) { this.down(V, s, r); V.aim = null } },
   on(e, s, V) {
     const x = X(V, e.x), y = Y(V, e.y), fx = V.fx, k = V.k
     if (e.k === 'great') { V.cut = { t: 0, id: e.id, u: e.u }; sfx('ult'); fx.pow(14, 0.12); fx.light(col(s, e.id), 0.5); fx.ring(x, y, { r: 40 * k, c: col(s, e.id), w: 14, life: 0.5 }) } else if (e.k === 'warp') { sfx('magic'); for (const [a, b] of [[x, y], [X(V, e.tx), Y(V, e.ty)]]) { fx.ring(a, b, { r: 11 * k, c: '#c4b5fd', w: 8 }); fx.spark(a, b, { n: 9, sp: 200, colors: ['#c4b5fd', '#fff', '#67e8f9'] }) } }

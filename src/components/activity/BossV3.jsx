@@ -19,7 +19,7 @@ import { sfx } from '../../lib/sfx'
 import { shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { strike, hurt, faint, revive, lunge, cast } from '../../lib/anim'
-import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import ArcadePlay from '../arcade/Play'
 
 const ORDER = BV.ACTION_IDS // 1..9,0
 const KEY = (i) => `Digit${(i + 1) % 10}`
@@ -188,7 +188,7 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const book = <div className="space-y-2" data-testid="bs-book"><b>ตำราบอส 12 ฉายา (ปราบเร็วที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{BV.PROFILES.map((p) => { const b = prog.best?.[p.id]; return <div key={p.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{p.th}</b><span className="block">{b ? `ปราบใน ${b} วัน` : prog.masteryByContent?.[p.id] ? `สู้ ${prog.masteryByContent[p.id]} วัน` : 'ยังไม่เคยเจอ'}</span></div> })}</div></div>
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>บอส HP 100 สะสมทั้งเดือน ตีได้วันละครั้ง ครั้งละไม่เกิน 3 ท่า (สมาชิกคนละไม่เกิน 2)</li><li>ป้ายเหนือบอสบอกท่าทีวันนี้ตามจริงเสมอ: ตั้งการ์ด→ทุบเกราะ · คลั่ง→ตั้งรับ · ชาร์จ→ขัดจังหวะ · ลูกน้อง→ฟาดกวาด</li><li>ติดเป้า/ทุบเกราะก่อน แล้วตามด้วยท่าดาเมจ = คอมโบ · Break ครบ 6 ดาเมจวันนั้น ×1.3</li><li>ความล้าลดดาเมจ ลดได้ด้วยตั้งรับ/รักษา และลดเองวันละ 1 เมื่อไม่ได้ตี</li><li>หลักชัย 25/50/75/100% จ่ายตั๋วทันทีครั้งเดียว</li></ol></div>
   return (
-    <ActivityShell practice={<PracticeBtn rpg={rpg} game="boss" opt={{ stance, phase: ph }} look={look} label="ซ้อมสู้บอส" />} id="boss" title={title} status={`${P.th} · เฟส ${ph}`} onClose={onClose} bg={bt} hud={hud} keys={keys}
+    <ActivityShell id="boss" title={title} status={`${P.th} · เฟส ${ph}`} onClose={onClose} bg={bt} hud={hud} keys={keys}
       onCancel={() => { if (fight) { setFight(false); return true } if (anim) { skip(); return true } if (q.length) { setQ([]); return true } return false }}
       shortcuts={[['1–9, 0', 'เพิ่มท่าตามเลข'], ['Delete', 'ลบท่าสุดท้าย'], ['Enter', 'เริ่ม Raid'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

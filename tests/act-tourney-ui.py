@@ -1,6 +1,7 @@
 import sys, json, os, shutil; sys.path.insert(0, '/tmp/pw')
 import app
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].pop('camps', None); data['farm']['campLast'] = {}
 app.data = data
@@ -14,7 +15,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
     pg.evaluate("localStorage.setItem('vault:act','tourney')")
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-tourney]').click(); pg.wait_for_timeout(900); shot(pg, 'pick')
+    act(pg, 'tourney'); pg.wait_for_timeout(900); shot(pg, 'pick')
     pg.locator('[data-testid=tn-st-counter]').click(); pg.locator('[data-testid=tn-start]').click(); pg.wait_for_timeout(700); shot(pg, 'match')
     seen_strike = []
     for t in range(9):

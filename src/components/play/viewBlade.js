@@ -19,7 +19,8 @@ function forged(g, s, bx, y, bw, u) {
   }; if (k === 'twin') { one(y - 20, 0.55); one(y + 20, 0.55) } else one(y, tall); g.restore()
 }
 export default {
-  id: 'blade', theme: 'work', boons: K.BOONS, init: K.init, step: K.step, choose: K.choose, bot: K.bot, ways: K.WAYS, chooseWay: K.chooseWay, forkLine: (s) => [`งานที่ ${s.job} จะตีอะไรดี`, `${s.beast ? 'สัตว์เกราะ! · ' : ''}ลูกค้าอยากได้${K.WP[s.wish].th} ทำตามใจ งานจะน้อยลง`], giftLine: (s) => `จบงานที่ ${s.job}`,
+  id: 'blade', theme: 'work', keys: [['1 2 3', 'เลือกเหล็ก'], ['Space', 'ตีค้อน'], ['Enter', 'ชุบน้ำ'], ['เมาส์', 'กดค้างแล้วลากเพื่อฟัน']],
+  sheet: (s) => (K.WP[s.wp] ? [{ t: 'งานตอนนี้', rows: [{ e: K.WP[s.wp].e, th: K.WP[s.wp].th, d: K.WP[s.wp].d }] }] : []), boons: K.BOONS, init: K.init, step: K.step, choose: K.choose, bot: K.bot, ways: K.WAYS, chooseWay: K.chooseWay, forkLine: (s) => [`งานที่ ${s.job} จะตีอะไรดี`, `${s.beast ? 'สัตว์เกราะ! · ' : ''}ลูกค้าอยากได้${K.WP[s.wish].th} ทำตามใจ งานจะน้อยลง`], giftLine: (s) => `จบงานที่ ${s.job}`,
   result: (s) => ({ main: s.score, unit: 'คะแนน', title: 'อาวุธหัก', stats: [['งานที่ทำ', s.job], ['ฟันขาด', `${s.cuts} ชิ้น`], ['ต่อเนื่อง', s.best]] }),
   fit(V) { V.k = Math.min(V.w / 100, (V.h - 40) / K.H); V.ox = (V.w - 100 * V.k) / 2; V.oy = V.h - K.H * V.k }, reset(V) { V.trail = []; V.half = []; V.say = null; V.p = null; V.hold = false; V.tip = V.taught ? 9 : 0; V.bp = 0 },
   down(V, s, p) { const b = V.btn; if (s.part === 'forge') { if (!s.n) for (const q of V.metals || []) if (p.x > q.x && p.x < q.x + q.w && p.y > q.y - 4 && p.y < q.y + q.h + 4) { K.setMetal(s, q.m); return } if (b && p.x > b.x && p.x < b.x + b.w && p.y > b.y - 6 && p.y < b.y + b.h + 8) { if (!K.quench(s)) sfx('error'); return } K.strike(s); if (V.tip === 0) V.tip = 1; return } if (s.wp === 'hammer') { K.smash(s, (p.x - V.ox) / V.k, (p.y - V.oy) / V.k); return } V.hold = true; V.p = p; V.trail = [{ ...p, t: 0 }] },

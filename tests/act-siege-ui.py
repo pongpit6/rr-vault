@@ -3,6 +3,7 @@ import app
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 from arcade_bot import play
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 mode = sys.argv[4] if len(sys.argv) > 4 else 'play'
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].pop('camps', None); data['farm']['campLast'] = {}
@@ -19,7 +20,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
     pg.evaluate("localStorage.setItem('vault:act','siege')")
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-siege]').click(); pg.wait_for_timeout(900); shot(pg, 'preview')
+    act(pg, 'siege'); pg.wait_for_timeout(900); shot(pg, 'preview')
     if mode == 'claim':
         pg.locator('[data-testid=sg-claim]').click(); pg.wait_for_timeout(700); shot(pg, 'result')
         print(tag, pg.locator('[data-testid=act-result]').inner_text().replace('\n', ' / ')[:260], errs[:3]); b.close(); sys.exit()

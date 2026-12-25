@@ -7,7 +7,7 @@ import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
 import { useEffect, useState, useRef } from 'react'
-import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem } from './px'
+import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem, ChevronUp, ChevronDown, ChevronRight } from './px'
 import { Emo, PxIcon, hasPx } from './px'
 import { Portrait } from './RpgBits'
 import { SHEETS } from '../lib/spriteSheets'
@@ -92,7 +92,7 @@ function Energy({ rpg }) {
         <Row label="โบนัสความสุขของเมือง" sub={`โอกาส ${chance}% ทุกชั่วโมง (ความสุข ${rpg.town.happiness}%)`} v={`+${rpg.happyBonusToday || 0}`} tone={rpg.happyBonusToday ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-happy" />
         <Row label="โบนัสไพ่ยิปซีวันนี้" sub={rpg.tarot ? 'ไพ่ใหญ่มีโอกาสให้ฟรีทุกชั่วโมง' : 'ยังไม่ได้จั่วไพ่'} v={`+${rpg.tarotStamToday || 0}`} tone={rpg.tarotStamToday ? 'text-emerald-700' : 'text-slate-400'} testid="ledger-tarot" />
       </div></Help>
-      <button className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1" onClick={() => setOpen(!open)} data-testid="ledger-how"><PxIcon name={open ? 'ChevronUp' : 'ChevronDown'} size={12} /> วินัยแต่ละอย่างให้กี่แต้ม</button>
+      <button className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1" onClick={() => setOpen(!open)} data-testid="ledger-how">{open ? <ChevronUp size={12} /> : <ChevronDown size={12} />} วินัยแต่ละอย่างให้กี่แต้ม</button>
       {open && <div className="flex flex-wrap gap-1 mt-1">
         {e.parts.map((p) => <span key={p.id} className={`text-[10px] px-1.5 py-0.5 border ${p.done ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-400'}`}>{p.done ? '✓' : '+'}{p.pts} {p.name}</span>)}
         <div className="text-[10px] text-slate-500 w-full mt-1">วินัยยาก (ออกกำลังกาย ไม่กินแป้ง จ่ายหนี้ ออม) วันนี้ {e.hard} อย่าง → ดรอปวัสดุดีขึ้น · มานา = 3 + แต้มวินัย ÷ 2</div>
@@ -471,7 +471,7 @@ export function ChestsAndBoard({ rpg, part = 'all' }) {
   return (
     <div className="space-y-3">
       {part !== 'board' && <Card icon={Gift} title="DISCIPLINE CHEST · หีบวินัย" testid="discipline-chests">
-        <Help className="mb-2">ได้จากวินัยที่ยากในชีวิตจริงเท่านั้น: ออกกำลังกาย 14 วันติด, ไม่กินแป้ง 7 วันติด, สมาธิ 21 วันติด, ไม่ใช้เงิน 7 วันติด, อ่านจบ 1 เล่ม, ชนะบอสประจำเดือน, ออม 20% ทั้งเดือน, ทุกหมวดอยู่ในงบทั้งเดือน, ปิดเงินกู้ได้ 1 ก้อน</Help>
+        <Help className="mb-2">ได้จากวินัยที่ยากในชีวิตจริงเท่านั้น: ออกกำลังกาย 14 วันติด, ไม่กินแป้ง 7 วันติด, สมาธิ 21 วันติด, ไม่ใช้เงิน 7 วันติด, อ่านจบ 1 เล่ม, ชนะปีศาจนิสัยประจำเดือน, ออม 20% ทั้งเดือน, ทุกหมวดอยู่ในงบทั้งเดือน, ปิดเงินกู้ได้ 1 ก้อน</Help>
         {rpg.chests.length ? rpg.chests.map((c) => (
           <div key={c.key} className="px-inner p-2 flex items-center gap-2 mb-1.5"><PxIcon name="g_chest" size={30} /><div className="flex-1 text-sm"><b>{c.name}</b><div className="text-[10px] text-slate-500">{['', 'หีบเงิน', 'หีบทอง', 'หีบตำนาน'][c.tier]}</div></div>
             <button className="px-btn !py-1 text-xs" onClick={() => { const L = rpg.openDiscipline(c); if (L) showToast(`ได้ ${L.fiat} FIAT · แต้มสกิล +${L.points} · หน้าคัมภีร์ ${L.page}${L.star ? ' · ดาวแห่งวินัย 1' : ''}`) }}>เปิด</button></div>
@@ -1077,7 +1077,7 @@ function StoryRow({ id, name, emoji, open, night, extra, onOpen, locked }) {
         </div>
         {extra && <div className="text-[10px] text-cyan-700 mt-0.5">{extra}</div>}
       </div>
-      <div className="grid place-items-center pr-2 text-slate-400"><PxIcon name={locked ? 'Lock' : 'ChevronRight'} size={14} /></div>
+      <div className="grid place-items-center pr-2 text-slate-400">{locked ? <PxIcon name="Lock" size={14} /> : <ChevronRight size={14} />}</div>
     </button>
   )
 }

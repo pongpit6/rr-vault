@@ -220,10 +220,9 @@ export default function App() {
   }, [])
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || document.querySelector('.fixed.inset-0.z-50, [data-layout][data-testid^="act-"]')) return
-      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setForm({}) }
-      if (e.key === 't' || e.key === 'T') { e.preventDefault(); setTrade({}) }
-      if (e.key >= '1' && e.key <= '7') go(NAV[Number(e.key) - 1].id)
+      // never while a game, a board or a sheet covers the page: they lock the page's scroll and use the same keys (a "1" used to throw him out of a run)
+      if (e.target.closest?.('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.body.style.overflow === 'hidden' || document.querySelector('.fixed.inset-0.z-50, [data-layout][data-testid^="act-"], .pl-app, .arc, .hall-page, .rg, [role=dialog]')) return
+      if (e.code === 'KeyN') { e.preventDefault(); setForm({}) } else if (e.code === 'KeyT') { e.preventDefault(); setTrade({}) } else if (/^(Digit|Numpad)[1-7]$/.test(e.code)) go(NAV[Number(e.code.slice(-1)) - 1].id)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -290,7 +289,7 @@ export default function App() {
         {tab !== 'home' && <button onClick={() => go('settings')} aria-label="ตั้งค่า" data-testid="gear" className={`md:hidden absolute right-3 z-30 w-10 h-10 grid place-items-center rounded-full border ${tab === 'settings' ? 'bg-slate-900/[.08] border-slate-300' : 'bg-white/85 border-slate-200'} backdrop-blur shadow-sm`} style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
           <Cog size={22} />
         </button>}
-        <div ref={pageBox} className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
+        <div ref={pageBox} className={`relative z-10 ${tab === 'vault' ? 'max-w-[2240px]' : 'max-w-6xl'} mx-auto pt-3 md:pt-6 ${tab !== 'vault' && tab !== 'fortune' && backdrop ? 'has-backdrop' : ''}`} key={tab}><ErrorBoundary><Suspense fallback={<PageWait />}>{screen}</Suspense></ErrorBoundary></div>
       </main>
 
       <GuideHost />

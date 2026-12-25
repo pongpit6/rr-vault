@@ -71,7 +71,7 @@ export default function PetYard({ rpg }) {
         <b>{happy ? 'วันนี้ได้แล้ว' : 'หัวใจเต็มแล้วได้'}</b>
         <span><Emo e="🐾" size={18} /><s>{was.text.split(': ')[1]}</s><i>→</i><u>{now.text.split(': ')[1]}</u></span>
         <span><Emo e={ITEMS[want].e} size={18} />คาบของมาให้วันละ 1 ชิ้น<select value={want} onChange={(e) => rpg.petWant(e.target.value)} aria-label="ของที่อยากให้คาบ" data-testid="pet-want">{Object.entries(ITEMS).map(([k, x]) => <option key={k} value={k}>{x.th}</option>)}</select></span>
-        <span><Emo e="🎮" size={18} />{happy && helped ? 'วันนี้ช่วยในลานเกมแล้ว 1 รอบ' : 'พาไปช่วยในลานเกมได้ 1 รอบ เริ่มพร้อมของขวัญ 1 อย่าง'}</span>
+        <span><Emo e="🎮" size={18} />{happy && helped ? 'วันนี้ช่วยในเกมแล้ว 1 รอบ' : 'พาไปช่วยในเกมได้ 1 รอบ เริ่มพร้อมของขวัญ 1 อย่าง'}</span>
         <small>{nx ? `เล่นจนเต็มมาแล้ว ${days} วัน อีก ${nx.days} วัน ความสามารถเพิ่มเป็น ×${nx.mul}` : `เล่นจนเต็มมาแล้ว ${days} วัน สนิทกันสูงสุดแล้ว ×${joyMul(days)}`}</small>
       </div>
       {!happy && <p>แตะตัวเพื่อลูบ แตะพื้นเพื่อโยน</p>}

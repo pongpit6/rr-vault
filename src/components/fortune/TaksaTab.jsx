@@ -8,7 +8,7 @@ import { MAIN_TEXT, PAIR_TEXT } from '../../lib/fortune/taksaText'
 import { taksaMainTopics, taksaTopics } from '../../lib/fortune/taksaTopics'
 import ReadingTopics from './ReadingTopics'
 import PixelSummary from '../PixelSummary'
-import SkyOrbit from './SkyOrbit'
+import Room, { Lay } from './Room'
 import LifeRoad from './LifeRoad'
 import { WEATHER, taksaLevel } from '../../lib/fortune/daily'
 
@@ -44,7 +44,7 @@ function PairSheet({ pair, onClose, birthP }) {
   )
 }
 
-export default function TaksaTab({ birth, onEdit }) {
+export default function TaksaTab({ birth, onEdit, go, w = null }) {
   const birthMs = bkkMs(birth.date, birth.unknownTime ? '12:00' : birth.time)
   const opts = birth.unknownTime ? possiblePlanets(birth.date) : null
   const bp = opts ? (opts.includes(birth.planet) ? birth.planet : opts[0]) : birthPlanet(birthMs)
@@ -64,15 +64,16 @@ export default function TaksaTab({ birth, onEdit }) {
   const ageTxt = (a, b) => { const p = Math.floor(age(a)), q = Math.floor(age(b) - 1e-9); return p === q ? `${p}` : `${p}–${q}` }
   const seg = (f) => (x) => ({ from: f(x.start), to: f(x.end), v: pairScore(x.main, x.planet, bp), title: `${PLANET[x.main].name}เสวย · ${PLANET[x.planet].name}แทรก`, sub: `${thDT(x.start, false)} – ${thDT(x.end, false)} · อายุ ${ageTxt(x.start, x.end)}`, text: PAIR_TEXT[x.main][x.planet], icon: PLANET[x.planet].icon, now: x.start <= now && now < x.end, onOpen: () => setPair(x) })
   return (
-    <div className="space-y-4" data-testid="taksa-tab">
-      <section className="px-card p-4 space-y-3" data-testid="taksa-now">
-        <SkyOrbit main={at.main.planet} sub={at.sub.planet} mains={span} onOpen={setMainOpen} />
+    <div data-testid="taksa-tab"><Lay testid="taksa-now" room={<Room view="taksa" w={w} go={go} sky={{ order: span.map((m) => m.planet), at: span.indexOf(at.main), sub: at.sub.planet }} onStar={(i) => setMainOpen(span[i])} />} plaque={<>
         <button type="button" onClick={() => setPair(at.sub)} className="ftn-now" style={{ '--c': wNow.color }} data-testid="taksa-current">
           <PxIcon name={wNow.icon} size={64} className="wx" />
           <span className="min-w-0"><small>ช่วงนี้ของชีวิต</small><b>{wNow.th}</b><em>{TONE[toneOf(at.main.planet, at.sub.planet)].name}</em></span>
         </button>
         {[['main', at.main, 'ฉากหลังหลายปี', PLANET[at.main.planet], `อีก ${left(at.main.end)}`], ['sub', at.sub, 'เรื่องเด่นตอนนี้', PLANET[at.sub.planet], `อีก ${left(at.sub.end)} เป็นดาว${PLANET[at.next.planet].name}`]].map(([k, s, what, P, rest]) => <div key={k} className="ftn-star" data-testid={`star-${k}`}>
           <PxIcon name={P.icon} size={k === 'main' ? 48 : 40} /><span className="min-w-0 flex-1"><small>{what}</small><b>ดาว{P.name} <span>เน้น{taksaMainTopics(s.planet)[0].headline.replace(/^เน้น/, '')}</span></b><i><u style={{ width: `${Math.round(((now - s.start) / (s.end - s.start)) * 100)}%`, background: P.color }} /></i><small>{thDT(s.start, false)} – {thDT(s.end, false)} · {rest}</small></span></div>)}
+        <p className="ftn-src">ดาวแปดดวงเรียงตามลำดับชีวิต เส้นทองคือช่วงที่ผ่านมาแล้ว แตะดาวเพื่ออ่าน</p></>}>
+      <section className="px-card p-4 space-y-3">
+        <b className="ftn-h">ช่วงนี้ควรทำอะไร</b>
         <ReadingTopics rows={taksaTopics(at.main.planet, at.sub.planet, bp)} testid="taksa-current-reading" />
         <button className="px-more" onClick={() => setPair(at.sub)}>ดูที่มาของคำอ่าน</button>
       </section>
@@ -131,6 +132,7 @@ export default function TaksaTab({ birth, onEdit }) {
           <Guide which="taksa" />
         </div>
       </details>
+      </Lay>
 
       {mainOpen && (
         <Sheet open onClose={() => setMainOpen(null)} title={`${PLANET[mainOpen.planet].name}เสวยอายุ ${mainOpen.ageFrom}–${mainOpen.ageTo} ปี`}>
