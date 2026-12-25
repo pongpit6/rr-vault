@@ -5,6 +5,7 @@
  * their exact effect shown before you choose. Shape and fine offer an optional strike timing (+1 quality) — or
  * assisted spots, or skip; the reward rules are the same. Keys: 1–6 command · Enter confirm · Space strike.
  */
+import { En } from '../EnTitle'
 import { useEffect, useRef, useState } from 'react'
 import * as CV from '../../lib/activities/craft'
 import { daysBetween } from '../../lib/campaigns'
@@ -21,6 +22,7 @@ import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
 import { RuneEngrave } from '../LangLens'
 import ArcadePlay from '../arcade/Play'
+import { Dots } from '../Dots'
 
 const PIECE = { sword: '🗡️', hammer: '🔨', spear: '🔱', ishield: '🛡️', helmet: '⛑️', mail: '🥋', wshield: '🛡️', orebox: '📦', wrod: '🎣', gloves: '🧤', bag: '👜', strap: '🎗️', ring: '💍', necklace: '📿', srod: '🎣', lamp: '🏮', staff: '🪄', charm: '🧿' }
 const STAGE_FX = ['grayscale(1) brightness(.85) blur(.5px)', 'grayscale(.6)', 'grayscale(.2)', 'none']
@@ -31,7 +33,7 @@ const Gauge = ({ label, icon, v, max, mark, tone, testid, hint }) => (
     {hint && <div className="text-[11px] text-slate-600 mt-0.5 leading-tight">{hint}</div>}
   </div>)
 
-export default function CraftV3({ rpg, onClose, title = 'งานสั่งทำโรงช่าง' }) {
+export default function CraftV3({ rpg, onClose, title = 'Craft Orders' }) {
   const f = rpg.farm || {}, cr = f.act?.runs?.craft || null, wk = weekKey()
   const prog = progOf(f.act || {}, 'craft'), wkp = f.act?.week?.craft?.wk === wk ? f.act.week.craft : { xp: 0, tk: 0 }
   const usedWeek = f.campLast?.craft === wk && !cr, v1 = !!f.camps?.craft
@@ -45,7 +47,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
   const commit = (cmd, tm) => {
     cancelAnimationFrame(raf.current); setTiming(null); setSel(null)
-    const r = rpg.craftV3Do(cmd, tm); if (r?.ok) { actFx(cmd === 'heat' ? 'heat' : cmd === 'quench' ? 'quench' : cmd === 'polish' ? 'polish' : cmd === 'rest' ? 'answer' : 'strike', { shakeIt: cmd === 'shape' || cmd === 'fine' ? (tm === 'perfect' ? 0.9 : 0.5) : 0 }); if (tm === 'perfect') setTimeout(() => actFx('perfect', { text: 'เพอร์เฟกต์!', crit: true }), 90); forgeFx(cmd, tm); setFx({ cmd, tm, n: Date.now() }); setTimeout(() => setFx(null), Math.max(200, dur(cmd === 'heat' ? 'glow' : cmd === 'quench' ? 'steam' : cmd === 'polish' ? 'sheen' : 'strike', pref) + 300)) }
+    const r = rpg.craftV3Do(cmd, tm); if (r?.ok) { actFx(cmd === 'heat' ? 'heat' : cmd === 'quench' ? 'quench' : cmd === 'polish' ? 'polish' : cmd === 'rest' ? 'answer' : 'strike', { shakeIt: cmd === 'shape' || cmd === 'fine' ? (tm === 'perfect' ? 0.9 : 0.5) : 0 }); if (tm === 'perfect') setTimeout(() => actFx('perfect', { text: 'PERFECT!', crit: true }), 90); forgeFx(cmd, tm); setFx({ cmd, tm, n: Date.now() }); setTimeout(() => setFx(null), Math.max(200, dur(cmd === 'heat' ? 'glow' : cmd === 'quench' ? 'steam' : cmd === 'polish' ? 'sheen' : 'strike', pref) + 300)) }
   }
   // round 5: the smith swings at the piece, sparks fly, the forge breathes fire, steam rolls off the quench
   const forgeFx = (cmd, tm) => {
@@ -64,7 +66,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   const choose = (cmd) => {
     if (!cr || st.over) return
     const e = CV.effect(run, st, cmd); if (!e.ok || st.used >= run.apDay) return
-    // the strike is played on the anvil (arcade/forge.js); 'assist' keeps the three-button helper, 'skip' the base effect
+    // the strike is played on the anvil (lib/play/blade.js); 'assist' keeps the three-button helper, 'skip' the base effect
     if ((cmd === 'shape' || cmd === 'fine') && mode === 'timing') { setSel(cmd); setForge({ cmd, band: e.band }); return }
     if ((cmd === 'shape' || cmd === 'fine') && mode === 'assist') { setSel(cmd); setTiming({ cmd, ready: false }); setTimeout(() => { t0.current = performance.now(); setTiming({ cmd, ready: true }); const loop = (now) => { setPos(CV.timingPos(now - t0.current)); raf.current = requestAnimationFrame(loop) }; if (mode === 'timing') raf.current = requestAnimationFrame(loop) }, 400); return }
     setSel(cmd)
@@ -87,20 +89,20 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
         <div className={`absolute left-1/2 bottom-[60%] -translate-x-1/2 z-10 leading-none ${fx && !pref.reduced ? 'fx-pop' : ''}`} style={{ fontSize: 'clamp(30px, 8vmin, 56px)', filter: `${STAGE_FX[stage]} drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 ${Math.round(heatGlow * 14)}px rgba(249,115,22,${heatGlow.toFixed(2)}))` }} data-testid="craft-piece" data-stage={stage}>{PIECE[O.id]}</div>
         <div className="absolute left-[92%] bottom-[4%] text-[clamp(24px,6vmin,44px)]" title="เตา" data-testid="craft-forge">{st.H >= 3 ? '🔥' : st.H >= 1 ? '🕯️' : '🪨'}</div>
       </div>
-      {fx && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[24px] font-black text-white whitespace-nowrap" style={{ textShadow: '2px 2px 0 #000' }}><span className="act-float">{CV.CMD_ICON[fx.cmd]} {fx.tm === 'perfect' ? 'เพอร์เฟกต์!' : F.alias[fx.cmd]}</span></div>}
+      {fx && <div className="absolute left-1/2 top-[18%] -translate-x-1/2 text-[24px] font-black text-white whitespace-nowrap" style={{ textShadow: '2px 2px 0 #000' }}><span className="act-float">{CV.CMD_ICON[fx.cmd]} {fx.tm === 'perfect' ? 'PERFECT!' : F.alias[fx.cmd]}</span></div>}
     </div>)
   const hud = <>
-    <HudChip icon="📅" label="วัน" value={cr ? `${Math.min(d + 1, run.days)}/${run.days}` : `—/${run.days}`} testid="craft-day" />
-    {cr && !st.over && <HudChip icon="✋" label="ขั้นตอน" value={`${st.left}/${run.apDay}`} tone={st.left ? 'good' : 'warn'} testid="craft-ap" />}
+    <HudChip icon="📅" label="Day" value={cr ? `${Math.min(d + 1, run.days)}/${run.days}` : `—/${run.days}`} testid="craft-day" />
+    {cr && !st.over && <HudChip icon="✋" label="Steps" value={`${st.left}/${run.apDay}`} tone={st.left ? 'good' : 'warn'} testid="craft-ap" />}
     {cr && !st.over && <HudChip icon="🪨" label="วัสดุวันนี้" value={['', 'ธรรมดา', 'ดี', 'เยี่ยม'][g]} tone="mana" testid="craft-grade" />}
   </>
   const cps = F.cp.map(([cmd, th, ideal], i) => <div key={i} className={`flex items-center gap-1 text-[13px] ${i < st.cp ? 'text-emerald-700 font-bold' : i === st.cp ? '' : 'text-slate-500'}`}>{i < st.cp ? '✅' : i === st.cp ? '▶️' : '⬜'} {th} <span className="text-[11px]">({F.alias[cmd]}{ideal ? ` ที่ไฟ ${O.H[0]}–${O.H[1]}` : ''})</span></div>)
   const gauges = (
     <div className="grid grid-cols-2 gap-1.5" data-testid="craft-gauges">
-      <Gauge label="ความคืบหน้า" icon="🔨" v={st.P} max={O.P} tone="bg-sky-500" testid="g-p" hint={st.P >= O.P ? 'ครบแล้ว ส่งงานได้' : `ต้องอีก ${O.P - st.P}`} />
-      <Gauge label="คุณภาพ" icon="✨" v={st.Q} max={Math.max(O.Q + 2, st.Q)} mark={O.Q + (run.client === 'perfection' ? 1 : 0)} tone="bg-amber-400" testid="g-q" hint={`ทองต้อง ${O.Q + (run.client === 'perfection' ? 1 : 0)}`} />
-      <Gauge label="ความทน" icon="🛡️" v={st.D} max={run.maxD} mark={Math.max(O.D, run.client === 'durable' ? 4 : 0)} tone={st.D <= 2 ? 'bg-rose-500' : 'bg-emerald-500'} testid="g-d" hint={st.D <= 2 ? 'ใกล้แตก! ซ่อมหรือชุบ' : `ทองต้อง ≥${Math.max(O.D, run.client === 'durable' ? 4 : 0)}`} />
-      <Gauge label={O.fam === 'metal' || O.fam === 'armor' || O.fam === 'jewelry' ? 'ความร้อน' : 'ความพร้อมวัสดุ'} icon="🔥" v={st.H} max={5} tone="bg-orange-500" testid="g-h" hint={`พอดี ${O.H[0]}–${O.H[1]} · ตอนนี้${st.H < O.H[0] ? 'เย็นไป' : st.H > O.H[1] ? 'ร้อนไป' : 'พอดี'}`} />
+      <Gauge label="Progress" icon="🔨" v={st.P} max={O.P} tone="bg-sky-500" testid="g-p" hint={st.P >= O.P ? 'ครบแล้ว ส่งงานได้' : `ต้องอีก ${O.P - st.P}`} />
+      <Gauge label="Quality" icon="✨" v={st.Q} max={Math.max(O.Q + 2, st.Q)} mark={O.Q + (run.client === 'perfection' ? 1 : 0)} tone="bg-amber-400" testid="g-q" hint={`ทองต้อง ${O.Q + (run.client === 'perfection' ? 1 : 0)}`} />
+      <Gauge label="Durability" icon="🛡️" v={st.D} max={run.maxD} mark={Math.max(O.D, run.client === 'durable' ? 4 : 0)} tone={st.D <= 2 ? 'bg-rose-500' : 'bg-emerald-500'} testid="g-d" hint={st.D <= 2 ? 'ใกล้แตก! ซ่อมหรือชุบ' : `ทองต้อง ≥${Math.max(O.D, run.client === 'durable' ? 4 : 0)}`} />
+      <Gauge label={O.fam === 'metal' || O.fam === 'armor' || O.fam === 'jewelry' ? 'Heat' : 'Material'} icon="🔥" v={st.H} max={5} tone="bg-orange-500" testid="g-h" hint={`พอดี ${O.H[0]}–${O.H[1]} · ตอนนี้${st.H < O.H[0] ? 'เย็นไป' : st.H > O.H[1] ? 'ร้อนไป' : 'พอดี'}`} />
     </div>)
   const cmdGrid = cr && !st.over && (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5" data-testid="craft-cmds">{CV.CMDS.map((c, i) => { const e = CV.effect(run, st, c), why = st.used >= run.apDay ? 'วันนี้ทำครบแล้ว' : e.why
@@ -108,10 +110,10 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
       return <button key={c} type="button" disabled={!!why} onClick={() => choose(c)} data-testid={`cmd-${c}`} title={why || undefined}
         className={`px-btn !flex-col !gap-0 justify-center min-h-[60px] w-full ${sel === c ? 'ring-2 ring-amber-500' : ''} ${next && !why ? 'ready' : ''}`}>
         <span className="text-[14px] font-bold"><EmoText text={CV.CMD_ICON[c]} size={15} /> {F.alias[c]} <kbd className="hidden md:inline text-[10px] font-mono bg-white/70 border border-slate-400 rounded px-1">{i + 1}</kbd></span>
-        <span className="text-[11px] leading-tight">{why || [e.dP && `คืบ +${e.dP}`, e.dQ && `คุณภาพ +${e.dQ}`, e.dD && `ทน ${e.dD > 0 ? '+' : ''}${e.dD}`, `ไฟ→${e.H}`].filter(Boolean).join(' · ')}{next && !why ? ' · ✔ เช็กพอยต์' : ''}</span></button> })}</div>)
+        <span className="text-[11px] leading-tight">{why || [e.dP && `คืบ +${e.dP}`, e.dQ && `คุณภาพ +${e.dQ}`, e.dD && `ทน ${e.dD > 0 ? '+' : ''}${e.dD}`, `ไฟ→${e.H}`].filter(Boolean).join(' · ')}{next && !why ? ' · ✔ ขั้นหลัก' : ''}</span></button> })}</div>)
   const timingBox = timing && (
     <div className="px-inner p-2 space-y-1.5" data-testid="craft-timing">
-      <b className="text-[14px]">{F.alias[timing.cmd]}: {mode === 'timing' ? (timing.ready ? 'กดตีตอนค้อนอยู่กลางช่อง (+1 คุณภาพ)' : 'เตรียม…') : 'เลือกตำแหน่งตี (ช่วยเหลือ)'}</b>
+      <b className="text-[14px]">{F.alias[timing.cmd]}: {mode === 'timing' ? (timing.ready ? 'กดตีตอนค้อนอยู่กลางช่อง (+1 คุณภาพ)' : 'เตรียม…') : 'เลือกตำแหน่งตี (โหมดช่วยเหลือ)'}</b>
       {mode === 'timing' ? <>
         <div className="relative h-8 bg-slate-300 border-2 border-slate-900 rounded overflow-hidden" onPointerDown={strike}>
           <div className="absolute inset-y-0 bg-emerald-500" style={{ left: `${(0.5 - CV.timingWidth(run)) * 100}%`, width: `${CV.timingWidth(run) * 200}%` }} />
@@ -132,10 +134,10 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
       {cr && !st.over && <div className="flex gap-1 items-center text-[12px]"><span>จังหวะตี:</span>{[['timing', 'ตีบนทั่ง'], ['assist', 'ช่วยเหลือ'], ['skip', 'ไม่ใช้']].map(([k, l]) => <button key={k} type="button" className={`px-tab min-h-[36px] !text-[12px] ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)} data-testid={`craft-mode-${k}`}>{l}</button>)}</div>}
       {timingBox || cmdGrid}
       {cr && !st.over && (() => { const gw = CV.goldWhy(run, st); return <div className={`text-[12px] ${gw.length ? 'text-amber-800' : 'text-emerald-700'}`} data-testid="craft-goldwhy">{gw.length ? `ทองยังขาด: ${gw.join(' · ')}` : '✓ ตอนนี้ผ่านเกณฑ์ทอง'}</div> })()}
-      {cr && !st.over && st.done && <div className="text-[12px] px-inner p-1.5 bg-emerald-50" data-testid="craft-ready">ความคืบหน้าครบแล้ว · ถ้าส่งตอนนี้ได้ {({ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' })[CV.medalOf(run, { ...st, submitted: d })]} · หรือทำต่อเพื่อเพิ่มคุณภาพ (ระบบไม่ส่งให้เอง)</div>}
+      {cr && !st.over && st.done && <div className="text-[12px] px-inner p-1.5 bg-emerald-50" data-testid="craft-ready"><Dots>ความคืบหน้าครบแล้ว · ถ้าส่งตอนนี้ได้ {({ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' })[CV.medalOf(run, { ...st, submitted: d })]} · หรือทำต่อเพื่อเพิ่มคุณภาพก็ได้ (ต้องกดส่งเอง)</Dots></div>}
       {cr && !st.over && st.left > 0 && st.log.some((l) => l.d === d) && <button type="button" className="px-tab min-h-[40px] !text-[12px]" onClick={() => rpg.craftV3Rest()} data-testid="craft-rest">จบวันนี้ (ทิ้ง {st.left} ขั้นตอน · ทำต่อพรุ่งนี้)</button>}
       {cr && st.log.length > 0 && <div className="text-[12px] text-slate-600" data-testid="craft-log">ล่าสุด: {st.log.slice(-3).map((l) => `วัน ${l.d + 1} ${F.alias[l.cmd]}${l.cp ? ' ✔' : ''}`).join(' · ')}</div>}
-      {!cr && <div className="text-[13px]">{v1 ? 'มีงานสั่งทำแบบเดิมค้างอยู่ ทำให้จบก่อน' : usedWeek ? 'สัปดาห์นี้รับงานไปแล้ว งานใหม่มาวันจันทร์' : 'รับงานแล้ววันละ 2 ขั้นตอน วัสดุแต่ละวันคุณภาพไม่เท่ากัน ดูก่อนตัดสินใจได้เสมอ'}</div>}
+      {!cr && <div className="text-[13px]">{v1 ? 'มี Craft Orders แบบเดิมค้างอยู่ ทำให้จบก่อน' : usedWeek ? 'สัปดาห์นี้รับงานไปแล้ว งานใหม่มาวันจันทร์' : 'รับงานแล้ววันละ 2 ขั้นตอน วัสดุแต่ละวันคุณภาพไม่เท่ากัน ดูก่อนตัดสินใจได้เสมอ'}</div>}
       {confirmSubmit && <div className="px-inner p-2 space-y-1" data-testid="craft-submit-confirm"><b>ส่งงานก่อนกำหนด?</b><div className="text-[13px]">ขั้นตอนที่เหลือจะหายไป · ผลตอนนี้: {({ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' })[CV.medalOf(run, { ...st, submitted: d })] || 'ไม่มีเหรียญ'}</div><div className="grid grid-cols-2 gap-1.5"><ActBtn onClick={() => setConfirmSubmit(false)}>ยังก่อน</ActBtn><ActBtn primary onClick={() => { rpg.craftV3Submit(); setConfirmSubmit(false) }} testid="craft-submit-yes">ส่งเลย</ActBtn></div></div>}
     </div>)
   const primary = !cr ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีงานแบบเดิมค้างอยู่' : 'สัปดาห์นี้รับงานแล้ว'} onClick={() => rpg.craftV3Start()} kbd="Enter" testid="craft-start">🔨 รับงานนี้</ActBtn>
@@ -144,15 +146,15 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
     : st.done && !confirmSubmit ? <ActBtn size="lg" onClick={() => setConfirmSubmit(true)} testid="craft-submit">📦 ส่งงาน</ActBtn> : null
   const tree = <UpgradeTree game="craft" prog={prog} week={wkp} activeRun={!!cr} onUpgrade={(t) => rpg.actUpgradeTrack('craft', t)}
     preview={(t, rk) => <span className="text-[16px]" style={{ filter: `drop-shadow(0 0 ${rk * 1.5}px ${['#94a3b8', '#94a3b8', '#60a5fa', '#60a5fa', '#a78bfa', '#fbbf24'][rk]})` }}>{({ hammer: '🔨', anvil: '🪨', forge: '🔥', polish: '🧽', precision: '🔍', table: '🪑' })[t]}{'·'.repeat(rk)}</span>} />
-  const book = <div className="space-y-2" data-testid="craft-book"><b>สมุดชิ้นงาน (เหรียญสูงสุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{CV.ORDERS.map((x) => { const b = prog.best?.[x.id] || 0; return <div key={x.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><span className="text-[18px]">{PIECE[x.id]}</span> <b>{x.th}</b><span className="block">{CV.FAMILY[x.fam].th} · {['ยังไม่เคยทำ', '🥉', '🥈', '🥇'][b]}</span></div> })}</div></div>
-  const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>รับงาน 1 ชิ้นต่อสัปดาห์ ทำวันละ 2 ขั้นตอน (อัปเกรดโต๊ะช่างได้ 3)</li><li>ขึ้นรูปตอนไฟพอดีได้ผลดีสุด เย็นไปหรือร้อนไปจะเสียความทน ความร้อนลดลงทุกวันใหม่</li><li>ทำเช็กพอยต์ 3 ขั้นตามลำดับ และให้ถึงเกณฑ์คุณภาพ/ความทน จึงได้ทอง ลูกค้าแต่ละแบบมีเงื่อนไขเพิ่ม</li><li>ขึ้นรูปและงานละเอียดมีจังหวะตีให้ลอง (+1 คุณภาพ) จะใช้โหมดช่วยเหลือหรือข้ามก็ได้</li><li>ความทนเหลือ 0 ชิ้นงานแตก ความคืบหน้าครบส่งงานได้ทันที</li></ol></div>
+  const book = <div className="space-y-2" data-testid="craft-book"><b><En t="Finished Works" th="สมุดชิ้นงานและเหรียญสูงสุด" /> </b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{CV.ORDERS.map((x) => { const b = prog.best?.[x.id] || 0; return <div key={x.id} className={`rounded border-2 p-1.5 text-[12px] ${b ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><span className="text-[18px]">{PIECE[x.id]}</span> <b>{x.th}</b><span className="block">{CV.FAMILY[x.fam].th} · {['ยังไม่เคยทำ', '🥉', '🥈', '🥇'][b]}</span></div> })}</div></div>
+  const howto = <div className="space-y-1.5 text-[14px]"><b>How to Play</b><ol className="list-decimal pl-5 space-y-1"><li>รับงาน 1 ชิ้นต่อสัปดาห์ ทำวันละ 2 ขั้นตอน (อัปเกรดโต๊ะช่างแล้วทำได้ 3)</li><li>ขึ้นรูปตอนไฟพอดีได้ผลดีที่สุด เย็นหรือร้อนเกินไปความทนจะลด และเหล็กจะเย็นลงทุกวัน</li><li>ถ้าอยากได้ทอง ต้องทำ 3 ขั้นหลักตามลำดับ และให้คุณภาพกับความทนถึงเกณฑ์ ลูกค้าบางคนมีเงื่อนไขเพิ่ม</li><li>ขึ้นรูปและงานละเอียดมีจังหวะตีให้ลอง (+1 คุณภาพ) จะใช้โหมดช่วยเหลือหรือข้ามก็ได้</li><li>ความทนเหลือ 0 ชิ้นงานจะแตก · ความคืบหน้าครบแล้วส่งงานได้ทันที</li></ol></div>
   return (
     <ActivityShell id="craft" title={title} status={`${O.th} · ${C.th}`} onClose={onClose} bg={F.prop} hud={hud} keys={keys}
       onCancel={() => { if (forge) { setForge(null); setSel(null); return true } if (timing) { cancelAnimationFrame(raf.current); setTiming(null); setSel(null); return true } if (sel) { setSel(null); return true } return false }}
       shortcuts={[['1–6', 'เลือกคำสั่ง'], ['Enter', 'ยืนยัน / รับงาน'], ['Space', 'ตีตามจังหวะ']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }} timing={!!timing?.ready && mode === 'timing'} onPause={() => { cancelAnimationFrame(raf.current); setTiming(null) }}
       overlay={forge ? <ArcadePlay rpg={rpg} game="forge" seed={`${cr?.id}:${d}:${st.used}:${forge.cmd}`} opt={{ dur: 24, hard: O.Q >= 9 ? 2 : O.Q >= 7 ? 1 : 0 }} gain={`${F.alias[forge.cmd]}: เกรด B ขึ้นไป = คุณภาพ +1 · ข้าม = ผลปกติ`} onDone={(r) => { const c = forge.cmd; setForge(null); commit(c, (r?.q || 0) >= 0.6 ? 'perfect' : null) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ส่งมอบ${res.order.th}แล้ว` : res.st.broken ? 'ชิ้นงานแตก' : 'งานยังไม่เสร็จ'}
-        why={[`🔨 คืบหน้า ${res.st.P}/${res.order.P} · ✨ คุณภาพ ${res.st.Q} · 🛡️ ความทน ${res.st.D}`, `✔ เช็กพอยต์ ${res.st.cp}/3`, `👤 ${CV.CLIENTS[res.client].th}: ${CV.CLIENTS[res.client].what}`]}
+        why={[`🔨 คืบหน้า ${res.st.P}/${res.order.P} · ✨ คุณภาพ ${res.st.Q} · 🛡️ ความทน ${res.st.D}`, `✔ ขั้นหลัก ${res.st.cp}/3`, `👤 ${CV.CLIENTS[res.client].th}: ${CV.CLIENTS[res.client].what}`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`, ...Object.entries(res.items || {}).map(([k, v]) => `✨ ${k === 'ink' ? 'หมึกเวท' : k} +${v}`)]}
-        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'craft-ok' }]}>{res.medal ? <RuneEngrave /> : null}</ResultSheet>} />)
+        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'OK', primary: true, onClick: () => setRes(null), testid: 'craft-ok' }]}>{res.medal ? <RuneEngrave /> : null}</ResultSheet>} />)
 }

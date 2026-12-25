@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { econMonth, econMonths, catOf, CAT_NAME } from '../lib/gameLedger'
@@ -28,7 +29,7 @@ export default function EconHistory({ rpg }) {
   return (
     <section className="px-card p-3 space-y-3" data-testid="econ-history">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-sm font-bold">ประวัติเศรษฐกิจ</div>
+        <div className="text-sm font-bold"><En t="Economy History" th="เงินในเกมเข้าออกเดือนนี้" /></div>
         {months.length > 0 && (
           <select className="field !w-auto !py-1 text-xs" value={month} onChange={(e) => setMonth(e.target.value)} data-testid="econ-month">
             {months.map((x) => <option key={x} value={x}>{x}</option>)}
@@ -41,11 +42,11 @@ export default function EconHistory({ rpg }) {
       </div>
       {(w.owedFiat > 0 || w.owedGold > 0) && (
         <div className="px-inner p-2 text-xs bg-amber-50 text-amber-800" data-testid="econ-owed">
-          ติดค้าง {w.owedFiat > 0 ? `${n(w.owedFiat)} FIAT` : ''}{w.owedFiat > 0 && w.owedGold > 0 ? ' · ' : ''}{w.owedGold > 0 ? `${n(w.owedGold)} GOLD` : ''} — รายได้ที่เคยได้ถูกยกเลิกหลังใช้ไปแล้ว (เช่น ลบรายการ) ยอดจึงแสดง 0 และรายได้ถัดไปจะหักคืนให้เอง
+          ติดค้าง {w.owedFiat > 0 ? `${n(w.owedFiat)} FIAT` : ''}{w.owedFiat > 0 && w.owedGold > 0 ? ' · ' : ''}{w.owedGold > 0 ? `${n(w.owedGold)} GOLD` : ''} — เคยได้รางวัลและใช้ไปแล้ว แต่ภายหลังลบรายการนั้น ยอดจึงแสดง 0 ระบบจะหักจากรายได้ครั้งต่อไปเองจนครบ
         </div>
       )}
       <div>
-        <div className="text-xs font-semibold mb-1">ในเกม แยกตามหมวด</div>
+        <div className="text-xs font-semibold mb-1"><En t="By Category" th="แยกตามหมวด" /></div>
         {cats.length ? cats.map(([k, c]) => (
           <div key={k} className="flex justify-between text-xs py-0.5 border-b border-slate-100" data-testid={`econ-cat-${k}`}><span>{CAT_NAME(k)}</span><span className="num">{c.fiat ? `${sign(c.fiat)} FIAT` : ''}{c.fiat && c.gold ? ' · ' : ''}{c.gold ? `${sign(c.gold)} GOLD` : ''}</span></div>
         )) : <div className="text-xs text-slate-500">เดือนนี้ยังไม่มีการได้หรือใช้ในเกม</div>}
@@ -55,7 +56,7 @@ export default function EconHistory({ rpg }) {
         {LIFE.filter(([k]) => p[k]).map(([k, label, ccy]) => (
           <div key={k + ccy} className="flex justify-between text-xs py-0.5 border-b border-slate-100"><span>{label}</span><span className="num">+{n(p[k])} {ccy === 'gold' ? 'GOLD' : 'FIAT'}</span></div>
         ))}
-        <div className="flex justify-between text-xs py-0.5"><span>ใช้และได้ในเกมสุทธิ (ตั้งแต่เริ่ม)</span><span className="num">{sign(p.spentFiat)} FIAT · {sign(p.spentGold)} GOLD</span></div>
+        <div className="flex justify-between text-xs py-0.5"><span>ได้หักใช้ในเกม (ตั้งแต่เริ่ม)</span><span className="num">{sign(p.spentFiat)} FIAT · {sign(p.spentGold)} GOLD</span></div>
       </div>
       <div>
         <div className="flex items-center justify-between"><div className="text-xs font-semibold">รายการ{all ? 'ทั้งหมดที่เก็บไว้' : 'ของเดือนนี้'}</div><button className="text-[11px] underline" onClick={() => setAll(!all)} data-testid="econ-all">{all ? 'เฉพาะเดือนนี้' : 'ดูทั้งหมด'}</button></div>

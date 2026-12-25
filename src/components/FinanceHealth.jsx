@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { pmoney } from '../lib/format'
 import { INVEST_MILESTONES } from '../lib/waterfall'
 import { PxIcon } from './px'
+import { Dots } from './Dots'
 
 /**
  * Home → "สุขภาพการเงิน": the questions the Financial Waterfall answers —
@@ -20,7 +21,7 @@ export default function FinanceHealth({ onPay, onOpen }) {
     ['เงินใช้ได้', m(fin.cash), 'กระเป๋าประเภทเงินใช้จ่ายเท่านั้น · ไม่รวมสำรอง ลงทุน บัตร ลูกหนี้'],
     ['พร้อมจ่ายหนี้', `${Math.round(fin.debtReady * 100)}%`, fin.gap > 0 ? `ขาด ${m(fin.gap)}` : 'กันครบแล้ว'],
     ['หนี้รวม', m(fin.debts), fin.highDebt.length ? `ดอกสูง ${fin.highDebt.length} ก้อน` : ''],
-    ['อยู่ได้ถ้าไม่มีรายได้', months(fin.runway), 'สำรอง + เงินใช้ได้ ÷ รายจ่ายพื้นฐาน'],
+    ['อยู่ได้ถ้าไม่มีรายได้', months(fin.runway), '(สำรอง + เงินใช้ได้) ÷ รายจ่ายพื้นฐาน'],
     ['มูลค่าลงทุน', m(fin.invest), fin.nextInvest ? `เป้าถัดไป ${m(fin.nextInvest)}` : 'ผ่าน 1 ล้านแล้ว'],
     ['ทรัพย์สินสุทธิ', m(fin.net), fin.receivable > 0 ? `รวมเงินรอคืน ${m(fin.receivable)}` : ''],
   ]
@@ -28,23 +29,23 @@ export default function FinanceHealth({ onPay, onOpen }) {
     <section className="card p-4 space-y-3" data-testid="finance-health">
       <button type="button" onClick={onOpen} className="w-full flex items-center gap-2 text-left">
         <PxIcon name="fin_fall" size={34} />
-        <div className="flex-1"><div className="font-semibold">สุขภาพการเงิน</div><div className="text-xs text-slate-500">Financial Waterfall · เงินทุกบาทมีหน้าที่</div></div>
-        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-600 text-white" data-testid="fh-phase"><PxIcon name={`ph_${P.n}`} size={16} className="mr-1" />Phase {P.n} · {P.name}</span>
+        <div className="flex-1"><div className="font-semibold">สุขภาพการเงิน</div><div className="text-xs text-slate-500">แบ่งเงินตามลำดับ · เงินทุกบาทมีหน้าที่</div></div>
+        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-600 text-white" data-testid="fh-phase"><PxIcon name={`ph_${P.n}`} size={16} className="mr-1" />ขั้นการเงิน {P.n} · {P.name}</span>
       </button>
       <div>
         <div className="flex items-center text-xs"><PxIcon name="fin_vault" size={18} className="mr-1" /><span className="flex-1">เงินสำรองฉุกเฉิน <b>{months(fin.months)}</b> / เป้า {fin.target} เดือน</span><b className="num">{m(fin.emergency)}</b></div>
         <Bar v={fin.emergencyPct} color="#16a34a" />
-        <div className="text-[10px] text-slate-500 mt-0.5">{!fin.emergencyWallets.length ? 'ยังไม่มีกระเป๋าสำรองฉุกเฉิน · สร้างได้ที่หน้ากระเป๋า' : fin.nextStep ? `ขั้นถัดไป ${fin.nextStep} เดือน = ${m(fin.monthly * fin.nextStep)}` : 'ครบทุกขั้นแล้ว'} · เงินเข้าครั้งหน้าแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}% (หลังกันหนี้)</div>
+        <div className="text-[10px] text-slate-500 mt-0.5"><Dots>{!fin.emergencyWallets.length ? 'ยังไม่มีกระเป๋าสำรองฉุกเฉิน · สร้างได้ที่หน้ากระเป๋า' : fin.nextStep ? `ขั้นถัดไป ${fin.nextStep} เดือน = ${m(fin.monthly * fin.nextStep)}` : 'ครบทุกขั้นแล้ว'} · เงินเข้าครั้งหน้าแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}% (หลังกันเงินจ่ายหนี้)</Dots></div>
       </div>
-      <details className="rounded-xl bg-slate-900/[.03] px-2.5 text-[12px] text-slate-600" data-testid="fh-why"><summary className="cursor-pointer font-semibold min-h-[40px] flex items-center">ทำไมเป็น Phase {P.n} · คิดจากอะไร ▾</summary><div className="space-y-1 pb-2">
-        <div><b>ทำไม Phase {P.n}:</b> {fin.unknown ? 'ยังไม่มีประวัติรายจ่าย จึงยังอยู่ Phase 1' : `เงินสำรองพอใช้ ${fin.months.toFixed(1)} เดือน`} (เกณฑ์: ต่ำกว่า 1 เดือน = 1 · 1–3 = 2 · 3–{fin.target} = 3 · ครบ {fin.target} = 4){!fin.unknown && P.n < 4 ? ` · ขึ้น Phase ${P.n + 1} เมื่อถึง ${[1, 3, fin.target][P.n - 1]} เดือน (ต้องมีสำรองอีก ${m(Math.max(0, [1, 3, fin.target][P.n - 1] * fin.monthly - fin.months * fin.monthly))})` : ''}</div>
+      <details className="rounded-xl bg-slate-900/[.03] px-2.5 text-[12px] text-slate-600" data-testid="fh-why"><summary className="cursor-pointer font-semibold min-h-[40px] flex items-center">ทำไมเป็นขั้นการเงิน {P.n} · คิดจากอะไร ▾</summary><div className="space-y-1 pb-2">
+        <div><Dots><b>ทำไมขั้นการเงิน {P.n}:</b> {fin.unknown ? 'ยังไม่มีประวัติรายจ่าย จึงยังอยู่ขั้นการเงิน 1' : `เงินสำรองพอใช้ ${fin.months.toFixed(1)} เดือน`} (สำรองต่ำกว่า 1 เดือน = ขั้นการเงิน 1 · 1–3 เดือน = ขั้นการเงิน 2 · 3–{fin.target} เดือน = ขั้นการเงิน 3 · ครบ {fin.target} เดือน = ขั้นการเงิน 4){!fin.unknown && P.n < 4 ? ` · ขึ้นขั้นการเงิน ${P.n + 1} เมื่อถึง ${[1, 3, fin.target][P.n - 1]} เดือน (ต้องมีสำรองอีก ${m(Math.max(0, [1, 3, fin.target][P.n - 1] * fin.monthly - fin.months * fin.monthly))})` : ''}</Dots></div>
         <div><b>รายจ่ายพื้นฐาน:</b> {m(fin.monthly)}/เดือน = รายจ่ายจำเป็น {m(fin.essMonthly)} {fin.paceMonths ? `(เฉลี่ย ${fin.paceMonths} เดือนเต็มล่าสุด)` : '(ประมาณจากเดือนนี้ ยังไม่มีเดือนเต็ม)'}{fin.debtMonthly ? ` + ค่างวด ${m(fin.debtMonthly)}` : ''}</div>
         <div><b>อิสรภาพทางการเงิน:</b> มูลค่าลงทุน {m(fin.invest)} ÷ เป้า (รายจ่ายรวมทุกหมวด {m(fin.spendMonthly)}/เดือน × 12 × {fin.S.fiMult})</div>
       </div></details>
       <div>
         <div className="flex items-center text-xs"><PxIcon name="fin_key" size={18} className="mr-1" /><span className="flex-1">สู่อิสรภาพทางการเงิน <b>{Math.round(fin.fiPct * 100)}%</b></span><span className="num text-slate-500">{m(fin.invest)} / {m(fin.fiTarget)}</span></div>
         <Bar v={fin.fiPct} color="#0284c7" />
-        <div className="text-[10px] text-slate-500 mt-0.5">เป้า = รายจ่ายต่อปี {m(fin.spendMonthly * 12)} × {fin.S.fiMult} · หมุด {INVEST_MILESTONES.map((x) => (x >= 1e6 ? `${x / 1e6} ล้าน` : `${x / 1000}k`)).join(' / ')}</div>
+        <div className="text-[10px] text-slate-500 mt-0.5">เป้า = รายจ่ายต่อปี {m(fin.spendMonthly * 12)} × {fin.S.fiMult} · เป้าย่อย {INVEST_MILESTONES.map((x) => (x >= 1e6 ? `${x / 1e6} ล้าน` : `${x / 1000}k`)).join(' / ')}</div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {rows.map(([k, v, sub]) => (

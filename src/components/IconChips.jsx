@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { Emo, EmoText } from './px'
 import ItemIcon from './ItemIcon'
+import { Dots } from './Dots'
 import { itemName } from '../lib/farm'
 
 const TONE = {
@@ -38,7 +39,7 @@ export function Info({ children, label = 'รายละเอียด', class
     <span className={`inline ${className}`}>
       <button type="button" onClick={(ev) => { ev.stopPropagation(); setOpen((o) => !o) }} aria-expanded={open} aria-label={label} title={label}
         className={`tap-big inline-grid place-items-center w-[18px] h-[18px] rounded-full border text-[11px] font-bold align-middle ${open ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-300 hover:text-slate-900'}`} data-testid={testid}>i</button>
-      {open && <span className="block mt-1 px-inner px-2 py-1.5 text-[12px] text-slate-700 font-normal text-left whitespace-normal" data-testid={`${testid}-body`} onClick={(ev) => ev.stopPropagation()}>{typeof children === 'string' ? <EmoText text={children} size={13} /> : children}</span>}
+      {open && <span className="block mt-1 px-inner px-2 py-1.5 text-[12px] text-slate-700 font-normal text-left whitespace-normal" data-testid={`${testid}-body`} onClick={(ev) => ev.stopPropagation()}><Dots>{children}</Dots></span>}
     </span>
   )
 }
@@ -71,7 +72,7 @@ export function Help({ children, label = 'วิธีใช้', className = ''
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="tap-big inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-900" data-testid={`${testid}-btn`}>
         <span className={`inline-grid place-items-center w-[16px] h-[16px] rounded-full border text-[10px] font-bold ${open ? 'bg-slate-800 text-white border-slate-800' : 'bg-white border-slate-300'}`}>i</span>{label}
       </button>
-      {open && <div className="mt-1 px-inner px-2 py-1.5 text-[12px] text-slate-700" data-testid={`${testid}-body`}>{typeof children === 'string' ? <EmoText text={children} size={13} /> : children}</div>}
+      {open && <div className="mt-1 px-inner px-2 py-1.5 text-[12px] text-slate-700" data-testid={`${testid}-body`}><Dots>{children}</Dots></div>}
     </div>
   )
 }

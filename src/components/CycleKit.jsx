@@ -17,7 +17,7 @@ export function CycleDetail({ M, myAvg }) {
         <div className="text-[11px] opacity-80">ภาพรวมตอนนี้ · ข้อมูล ณ {d.asOf ? new Date(d.asOf + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '—'}</div>
         <div className="text-2xl font-extrabold mt-0.5"><Emo e={z.emoji} size={18} /> {z.name}</div>
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <Verdict title="สัญญาณก้นรอบ" v={d.bottom} color="#4ade80" onClick={() => setOpen(open === 'bottom-signals' ? null : 'bottom-signals')} />
+          <Verdict title="สัญญาณจุดต่ำสุดของรอบ" v={d.bottom} color="#4ade80" onClick={() => setOpen(open === 'bottom-signals' ? null : 'bottom-signals')} />
           <Verdict title="สัญญาณยอดรอบ" v={d.peak} color="#fb7185" onClick={() => setOpen(open === 'peak-signals' ? null : 'peak-signals')} />
         </div>
       </div>
@@ -65,7 +65,7 @@ function Checklist({ id }) {
   const fmt = (s, x) => (x == null ? '—' : s.format === 'pct' ? `${(x * 100).toFixed(1)}%` : s.format === 'usd' ? `$${Math.round(x).toLocaleString()}` : Number(x).toLocaleString('en-US', { maximumFractionDigits: 2 }))
   return (
     <div className="card p-3 space-y-2" data-testid="cycle-checklist">
-      <div className="text-sm font-semibold">{id === 'bottom-signals' ? 'เช็กลิสต์ก้นรอบ' : 'เช็กลิสต์ยอดรอบ'}</div>
+      <div className="text-sm font-semibold">{id === 'bottom-signals' ? 'สัญญาณว่าใกล้จุดต่ำสุดของรอบ' : 'สัญญาณว่าใกล้จุดสูงสุดของรอบ'}</div>
       {(c.signals || []).filter((s) => !/open.?interest|funding|long.?short|taker/i.test(`${s.id} ${s.name}`)).map((s) => (
         <div key={s.id} className="text-xs">
           <div className="flex justify-between gap-2"><span className="font-medium">{s.hit ? <Emo e="✅" size={13} /> : '⬜'} {s.name}</span><span className="tabular-nums text-slate-500">{s.currentLabel || fmt(s, s.current)} {s.refOp} {fmt(s, s.reference)}</span></div>

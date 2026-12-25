@@ -43,8 +43,8 @@ export function monthStats(mk, { txns = [], accounts = [], days = {}, noSpend = 
 export function monthChapter(cur, prev) {
   const lines = []
   const up = (a, b) => (prev ? a > b : a > 0)
-  if (cur.saveRate != null && cur.saveRate >= 0.1) lines.push({ icon: '🐷', text: `ออม ลงทุน และกันหนี้ ${Math.round(cur.saveRate * 100)}% ของรายรับ`, good: true })
-  else if (cur.saved > 0) lines.push({ icon: '🐷', text: `ส่งเงินเข้าออม ลงทุน และกันหนี้ ฿${Math.round(cur.saved).toLocaleString()}`, good: true })
+  if (cur.saveRate != null && cur.saveRate >= 0.1) lines.push({ icon: '🐷', text: `ออม ลงทุน และกันเงินจ่ายหนี้ ${Math.round(cur.saveRate * 100)}% ของรายรับ`, good: true })
+  else if (cur.saved > 0) lines.push({ icon: '🐷', text: `ส่งเงินเข้าออม ลงทุน และกันเงินจ่ายหนี้ ฿${Math.round(cur.saved).toLocaleString()}`, good: true })
   if (cur.payN) lines.push({ icon: '⚔️', text: `ฟันบอสหนี้ ${cur.payN} ครั้ง รวม ฿${Math.round(cur.paid).toLocaleString()}`, good: true })
   if (cur.noSpendDays) lines.push({ icon: '✨', text: `วันไม่ใช้เงิน ${cur.noSpendDays} วัน${prev && cur.noSpendDays > prev.noSpendDays ? ` (มากกว่าเดือนก่อน ${cur.noSpendDays - prev.noSpendDays} วัน)` : ''}`, good: true })
   if (cur.finished.length) lines.push({ icon: '📖', text: `อ่านจบ ${cur.finished.length} เล่ม: ${cur.finished.map((b) => b.title).join(', ')}`, good: true })
@@ -72,7 +72,7 @@ export const CHALLENGES = [
   { id: 'ontime', boss: 'ค้างคาวนอนดึก', emoji: '🦇', unit: 'คืน', name: (n) => `เข้านอนตรงเวลา ${n} คืน`, last: (p) => p.habit.ontime, step: 3, min: 6, max: 22, cur: (c) => c.habit.ontime },
   { id: 'nocarb', boss: 'สไลม์น้ำตาล', emoji: '🍩', unit: 'วัน', name: (n) => `ไม่กินแป้ง/น้ำตาล ${n} วัน`, last: (p) => p.habit.nocarb, step: 3, min: 6, max: 22, cur: (c) => c.habit.nocarb },
   { id: 'vocab', boss: 'นกแก้วลืมคำ', emoji: '🦜', unit: 'วัน', name: (n) => `ท่องศัพท์ ${n} วัน`, last: (p) => p.habit.vocab, step: 3, min: 8, max: 25, cur: (c) => c.habit.vocab },
-  { id: 'save', boss: 'หนูแทะกระเป๋า', emoji: '🐀', unit: '%', name: (n) => `ออม ลงทุน และกันหนี้ ${n}% ของรายรับ`, last: (p) => Math.round((p.saveRate || 0) * 100), step: 3, min: 5, max: 30, cur: (c) => Math.round((c.saveRate || 0) * 100) },
+  { id: 'save', boss: 'หนูแทะกระเป๋า', emoji: '🐀', unit: '%', name: (n) => `ออม ลงทุน และกันเงินจ่ายหนี้ ${n}% ของรายรับ`, last: (p) => Math.round((p.saveRate || 0) * 100), step: 3, min: 5, max: 30, cur: (c) => Math.round((c.saveRate || 0) * 100) },
 ]
 export const CHALLENGE_BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]))
 export const challengeTarget = (c, prev) => clamp((prev ? c.last(prev) : 0) + c.step, c.min, c.max)

@@ -50,7 +50,7 @@ export function DuelCard({ id, size = 72, dim = false, sel = false, onClick, tes
       <Num k="mana_a" v={m} f={f} color={m < c.mana ? '#bef264' : m > c.mana ? '#fca5a5' : '#fff'} title={m !== c.mana ? `ราคาพิมพ์ ${c.mana} · จ่ายจริงตอนนี้ ${m}` : `มานา ${c.mana}`} style={{ left: -1, top: -1 }} />
       <img src={BADGE(`gem_${c.rarity}`)} alt="" title={rar?.nameTh} className="absolute" style={{ width: f * 1.2, height: f * 1.2, left: `calc(50% - ${f * 0.6}px)`, bottom: -f * 0.15 }} />
       {atk != null && <Num k="atk_a" v={atk} f={f} color={live?.up ? '#bef264' : live?.down ? '#cbd5e1' : '#fff'} title={`พลังโจมตี ${atk}`} style={{ left: -1, bottom: '20%' }} />}
-      {hp != null && <Num k="hp_a" v={hp} f={f} className={live?.hurt ? 'duel-hurt' : ''} color={live?.hurt ? '#fecaca' : live?.hpUp ? '#bef264' : '#fff'} title={`พลังชีวิต ${hp}`} style={{ right: -1, bottom: '20%' }} />}
+      {hp != null && <Num k="hp_a" v={hp} f={f} className={live?.hurt ? 'duel-hurt' : ''} color={live?.hurt ? '#fecaca' : live?.hpUp ? '#bef264' : '#fff'} title={`HP ${hp}`} style={{ right: -1, bottom: '20%' }} />}
     </Tag>
   )
 }
@@ -62,7 +62,7 @@ export function CardFacts({ id, cost, atk, hp, rulesTestid }) {
     <div className="space-y-2">
       <div><b className="text-[20px] leading-tight block">{c.name}</b>
         <div className="text-[13px] text-slate-600">{kindTh(c)}{c.tribe ? ` · เผ่า${c.tribe}` : ''}{c.region ? ` · ${c.region}` : ''} · <b style={{ color: rar?.color, textShadow: '0 0 1px #0f172a' }}>{rar?.nameTh}</b></div></div>
-      <div className="flex gap-3 flex-wrap">{num('mana_a', cost ?? c.mana, 'มานา')}{c.atk != null && num('atk_a', atk ?? c.atk, 'พลังโจมตี')}{c.hp != null && num('hp_a', hp ?? c.hp, 'พลังชีวิต')}</div>
+      <div className="flex gap-3 flex-wrap">{num('mana_a', cost ?? c.mana, 'มานา')}{c.atk != null && num('atk_a', atk ?? c.atk, 'พลังโจมตี')}{c.hp != null && num('hp_a', hp ?? c.hp, 'HP')}</div>
       <div className="text-[15px] leading-relaxed bg-white border border-amber-700/40 rounded p-2 whitespace-pre-line" data-testid={rulesTestid}>{c.rules || 'ไม่มีความสามารถพิเศษ'}</div>
     </div>)
 }

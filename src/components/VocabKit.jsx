@@ -8,6 +8,7 @@ import CurriculumView from './CurriculumKit'
 import { useStore } from '../store'
 import { sfx } from '../lib/sfx'
 import { LANGS, CATS, LEVELS, MODES, modesFor, loadBank, bankNow, pickRound, grade, sameWord, statsFor, customOf, speak, canSpeak, LEARNT_BOX } from '../lib/vocab'
+import { Dots } from './Dots'
 
 const ROUND = 10
 
@@ -61,7 +62,7 @@ export default function VocabSheet({ H }) {
             </select>
           </div>
           <Button className="w-full" onClick={start} data-testid="vocab-start">เริ่มรอบละ {ROUND} คำ</Button>
-          <div className="text-[11px] text-slate-500">คำที่ตอบถูกจะเว้นไปทบทวน 1 → 3 → 7 → 21 → 60 วัน · ตอบผิดกลับไปเริ่มใหม่และวนกลับมาในรอบเดิมอีกได้ 2 ครั้ง · ถูกครบ {LEARNT_BOX} ครั้งนับว่าจำได้ · คำที่ทำแล้ววันนี้จะไม่ขึ้นซ้ำ</div>
+          <div className="text-[11px] text-slate-500"><Dots>คำที่ตอบถูกจะเว้นไปทบทวน 1 → 3 → 7 → 21 → 60 วัน · ตอบผิดกลับไปเริ่มใหม่และวนกลับมาในรอบเดิมอีกได้ 2 ครั้ง · ถูกครบ {LEARNT_BOX} ครั้งนับว่าจำได้ · คำที่ทำแล้ววันนี้จะไม่ขึ้นซ้ำ</Dots></div>
         </>
       ) : <WordList H={H} lang={prefs.lang} bank={bank} />}
     </div>

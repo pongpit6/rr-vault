@@ -352,7 +352,7 @@ export default function TxnForm({ open, onClose, initial }) {
           </div>
           {keepSplit && (
             <div className="rounded-xl bg-sky-50 text-sky-800 text-xs px-3 py-2 mb-2 flex items-center justify-between gap-2" data-testid="keep-split">
-              <span>คงการแบ่งเงินเดิมของรายการนี้ไว้ (แก้แค่ชื่อหรือวันที่ ยอดในกระเป๋าไม่ขยับ)</span>
+              <span>ใช้การแบ่งเงินเดิมของรายการนี้ (แก้แค่ชื่อหรือวันที่ ยอดในกระเป๋าไม่เปลี่ยน)</span>
               <button className="underline shrink-0" onClick={() => set({ resplit: true })}>คำนวณใหม่</button>
             </div>
           )}
@@ -462,7 +462,7 @@ export function AllocationEditor({ pct: pct0, onPct, split, gap, compact = false
         <Icon name="shield" size={15} className="opacity-90 shrink-0 mt-0.5" />
         <div className="flex-1 text-xs text-slate-600 leading-relaxed">
           <b className="text-violet-700">กันชำระหนี้ อัตโนมัติ · ได้ก่อนเสมอ</b><br />
-          เงินเข้าจะเติมส่วนที่ยังขาดให้ครบหนี้ก่อน{gap !== undefined && <> (ตอนนี้ขาด <span className="num text-slate-900">{pmoney(gap)}</span>)</>} หนี้ครบแล้วจะไม่หักอีก รูดบัตรเพิ่มระบบดึงจากเงินใช้ได้มากันให้ทันที ไม่แตะเงินลงทุน
+          เงินที่เข้ามาจะกันไว้จ่ายหนี้ให้ครบก่อน{gap !== undefined && <> (ตอนนี้ขาด <span className="num text-slate-900">{pmoney(gap)}</span>)</>} ครบแล้วจะไม่หักอีก ถ้ารูดบัตรเพิ่ม ระบบจะย้ายเงินใช้ได้มากันไว้ให้ทันที ไม่ยุ่งกับเงินลงทุน
         </div>
         {split && <span className="text-sm font-semibold num shrink-0">{pmoney(split.reserve)}</span>}
       </div>
@@ -500,7 +500,7 @@ export function AllocationEditor({ pct: pct0, onPct, split, gap, compact = false
             <button type="button" onClick={apply} disabled={!dirty || sum !== 100} data-testid="alloc-confirm"
               className={`flex-[2] h-11 rounded-xl font-bold text-sm text-white ${saved && !dirty ? 'bg-teal-700' : 'bg-ac disabled:bg-slate-300'}`}>{saved && !dirty ? 'บันทึกแล้ว ✓' : 'ยืนยัน'}</button>
           </div>
-          <div className="text-[11px] text-slate-500">ลาก พิมพ์ หรือเลือกสไตล์ได้ ค่าที่เปลี่ยนเป็นแค่ร่าง จนกว่าจะกด “ยืนยัน”</div>
+          <div className="text-[11px] text-slate-500">ลาก พิมพ์ หรือเลือกสไตล์ได้ ค่าที่เปลี่ยนยังไม่บันทึกจนกว่าจะกด “ยืนยัน”</div>
         </div>
       )}
     </div>
@@ -518,7 +518,7 @@ export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset
   const P = fin.P
   return (
     <div className="rounded-2xl bg-slate-900/[.025] border border-slate-200/70 p-3 space-y-2" data-testid="waterfall-box">
-      <div className="text-xs text-slate-600">Phase {P.n} · <b>{P.name}</b> · เงินสำรอง {monthsText(fin)} เดือน → ส่วนที่เหลือหลังกันหนี้แบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
+      <div className="text-xs text-slate-600">ขั้นการเงิน {P.n} · <b>{P.name}</b> · เงินสำรอง {monthsText(fin)} เดือน → หลังกันเงินจ่ายหนี้แล้ว ส่วนที่เหลือแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
       {WF_ROWS.map(([k, label, icon, color]) => (
         <div key={k} className="flex items-center gap-2 text-sm" data-testid={`wf-${k}`}>
           <span style={{ color }} className="shrink-0"><Icon name={icon} size={15} /></span>
@@ -529,12 +529,12 @@ export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset
             : <span className="text-sm font-semibold num">{wf ? pmoney(wf[k]) : '—'}</span>}
         </div>
       ))}
-      {inv2 && wf?.invest > 0 && <div className="text-[11px] text-sky-700 pl-6" data-testid="wf-invest-split">→ ลงทุน DCA <b className="num">{pmoney(inv2.dca)}</b> · กระสุนรอจังหวะ <b className="num">{pmoney(inv2.ammo)}</b>{inv2.overflow > 0 ? ` (กระสุนเต็มเพดาน ${pmoney(inv2.cap)} แล้ว ส่วนเกิน ${pmoney(inv2.overflow)} ไป DCA)` : ''}</div>}
-      {gap > 0 && <div className="text-[11px] text-violet-700">ตอนนี้เงินกันหนี้ยังขาด {pmoney(gap)} · เงินที่คนอื่นจะคืนไม่นับเป็นเงินกันหนี้</div>}
-      {wf?.livingBoost && <div className="text-[11px] text-emerald-700">ใช้ชีวิตได้มากกว่า {P.living}% เพราะค่าใช้จ่ายจำเป็นเดือนนี้ยังไม่พอ</div>}
+      {inv2 && wf?.invest > 0 && <div className="text-[11px] text-sky-700 pl-6" data-testid="wf-invest-split">→ ลงทุน DCA <b className="num">{pmoney(inv2.dca)}</b> · กระสุนรอจังหวะ <b className="num">{pmoney(inv2.ammo)}</b>{inv2.overflow > 0 ? ` (กระสุนเต็มเพดาน ${pmoney(inv2.cap)} แล้ว ส่วนที่เกิน ${pmoney(inv2.overflow)} ไปเข้า DCA)` : ''}</div>}
+      {gap > 0 && <div className="text-[11px] text-violet-700">ตอนนี้เงินกันชำระหนี้ยังขาด {pmoney(gap)} · เงินที่คนอื่นยังไม่คืน ไม่นับรวม</div>}
+      {wf?.livingBoost && <div className="text-[11px] text-emerald-700">ครั้งนี้แบ่งไว้ใช้ชีวิตมากกว่า {P.living}% เพราะเงินสำหรับค่าใช้จ่ายจำเป็นเดือนนี้ยังไม่พอ</div>}
       {!hasEm && P.emergency > 0 && <div className="text-[11px] text-amber-700">ยังไม่มีกระเป๋าสำรองฉุกเฉิน ส่วนนี้จะอยู่ในเงินใช้ได้ไปก่อน · สร้างได้ที่หน้ากระเป๋า</div>}
-      {wf?.payDebtFirst && <div className="text-[11px] text-rose-700 font-semibold" data-testid="wf-paydebt">มีหนี้ดอกเบี้ยสูง ({wf.payDebtFirst.name} {wf.payDebtFirst.apr}%/ปี) แนะนำใช้ส่วนลงทุนโปะหนี้ก่อน · ใส่ 0 ในช่องลงทุนเพื่อเก็บไว้จ่ายหนี้</div>}
-      {wf?.edited && <button type="button" className="text-[11px] underline text-slate-500" onClick={onReset}>กลับไปใช้ตัวเลขตาม Phase</button>}
+      {wf?.payDebtFirst && <div className="text-[11px] text-rose-700 font-semibold" data-testid="wf-paydebt">มีหนี้ดอกเบี้ยสูง ({wf.payDebtFirst.name} {wf.payDebtFirst.apr}%/ปี) แนะนำให้เอาส่วนลงทุนไปจ่ายหนี้ก่อน · ใส่ 0 ในช่องลงทุน แล้วเก็บเงินนั้นไว้จ่ายหนี้</div>}
+      {wf?.edited && <button type="button" className="text-[11px] underline text-slate-500" onClick={onReset}>กลับไปใช้ตัวเลขตามขั้นการเงิน</button>}
     </div>
   )
 }

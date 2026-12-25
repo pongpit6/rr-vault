@@ -16,9 +16,9 @@ export const TEAM = {
 }
 /** the great move of every kind of monster: ready after its own number of shots */
 export const ULT = {
-  shots: { th: 'ฝนดาวตก', d: 'หยุดเมื่อไร ดาวตกใส่ทุกตัว', n: 7 }, push: { th: 'ความเร็วเสียง', d: 'พุ่งเร็วไม่ช้าลง 2.5 วินาที', n: 6 }, spore: { th: 'ระเบิดทุกย่างก้าว', d: 'ชนอะไรก็ระเบิดรอบตัว', n: 7 },
-  beam: { th: 'กากบาทแสง', d: 'ยิงลำแสงทุกครั้งที่ชนกำแพง', n: 7 }, heal: { th: 'พรของป่า', d: 'ฟื้นหัวใจ 30% แล้วพุ่ง', n: 8 }, guard: { th: 'ป้อมปราการ', d: 'ตานี้กันได้ 90% เลขทุกตัว +1', n: 7 },
-  quake: { th: 'แผ่นดินแยก', d: 'ชนกำแพงทีไร แผ่นดินไหวทีนั้น', n: 7 }, roar: { th: 'คำรามราชัน', d: 'นัดนี้แรง 2 เท่า', n: 7 }, mist: { th: 'หมอกมรณะ', d: 'ทุกตัวโดนพิษ เลข +2', n: 8 },
+  shots: { th: 'Meteor Shower', d: 'หยุดเมื่อไร ดาวตกใส่ทุกตัว', n: 7 }, push: { th: 'Sonic Speed', d: 'พุ่งเร็วไม่ช้าลง 2.5 วินาที', n: 6 }, spore: { th: 'Bomb Steps', d: 'ชนอะไรก็ระเบิดรอบตัว', n: 7 },
+  beam: { th: 'Light Cross', d: 'ยิงลำแสงทุกครั้งที่ชนกำแพง', n: 7 }, heal: { th: 'Forest Blessing', d: 'ฟื้นหัวใจ 30% แล้วพุ่ง', n: 8 }, guard: { th: 'Fortress', d: 'ตานี้กันได้ 90% เลขทุกตัว +1', n: 7 },
+  quake: { th: 'Earth Split', d: 'ชนกำแพงทีไร แผ่นดินไหวทีนั้น', n: 7 }, roar: { th: 'Royal Roar', d: 'นัดนี้แรง 2 เท่า', n: 7 }, mist: { th: 'Death Mist', d: 'ทุกตัวโดนพิษ เลข +2', n: 8 },
 }
 /** what waits on the board of a land; an endless run brings them one after another */
 export const TRAPS = { meadow: [], forest: ['bar'], mine: ['warp'], swamp: ['tie'], desert: ['warp', 'bar'], snow: ['tie', 'bar'], volcano: ['bar', 'warp'], shadow: ['warp', 'tie'] }
@@ -28,13 +28,13 @@ export const STYLE = { B: ['bounce', 'beam', '#93c5fd'], S: ['pierce', 'shots', 
 /** one of the four: a default one, or a raised one { id, glow, ar, el } with its numbers when they count { atk, max, sk, gap, charge, crit } */
 const member = (f, i, real) => { const b = { x: 20 + i * 20, y: 132, r: 6.4, used: false }; if (typeof f === 'string') return { id: f, spr: f, ...TEAM[f], pow: 1, spd: 1, crit: 0, ...b }; const [move, friend, c] = STYLE[f.ar] || STYLE.B; return { id: f.id, spr: f.glow ? `${f.id}_glow` : f.id, move, friend, c, el: f.el, atk: real ? f.atk * 2.2 : 11, pow: real ? (f.sk || 1) * clamp((f.charge || 8) / 8, 0.85, 1.35) : 1, spd: real ? clamp(1 + (1.7 - (f.gap || 1.7)) * 0.12, 0.92, 1.12) : 1, crit: real ? f.crit || 0 : 0, ...b } }
 export const BOONS = {
-  wall: { th: 'ชิ่งแรง', d: 'ชนกำแพงทุกครั้ง ดาเมจนัดนั้น +10%', e: '🧱' }, friend: { th: 'เพื่อนคึก', d: 'ท่าของเพื่อนแรงขึ้น 60%', e: '🤝' },
-  boom: { th: 'ล้มแล้วระเบิด', d: 'ศัตรูที่ล้มจะระเบิดใส่ตัวรอบ ๆ', e: '💥' }, twin: { th: 'เงาแฝด', d: 'มีเงาพุ่งไปอีกฝั่งพร้อมกัน', e: '👥', max: 2 },
-  spot: { th: 'ตาไว', d: 'จุดอ่อนกว้างขึ้นและเจ็บขึ้น', e: '🎯', max: 4 }, heart: { th: 'หัวใจอุ่น', d: 'ฟื้น 40 และหัวใจสูงสุด +10', e: '❤' },
-  bolt: { th: 'สายฟ้าคอมโบ', d: 'ทุก 8 ฮิต ฟ้าผ่าศัตรูทุกตัว', e: '⚡' }, fast: { th: 'ลมส่งท้าย', d: 'พุ่งเร็วขึ้นและไปได้นานขึ้น', e: '💨', max: 4 },
-  big: { th: 'ตัวโต', d: 'ตัวที่พุ่งใหญ่ขึ้น ชนง่ายขึ้น', e: '🍄', max: 3 }, ice: { th: 'มือเย็น', d: 'โดนครั้งแรกในนัด เลขศัตรู +1 (โอกาส 35%)', e: '🧊', max: 2 },
-  leech: { th: 'ดูดพลัง', d: 'ทุก 10 ฮิต ฟื้นหัวใจ 2', e: '💧', max: 4 }, power: { th: 'แรงฮึด', d: 'ดาเมจทุกตัว +18%', e: '💪' },
-  chain: { th: 'ระเบิดสายฟ้า', d: 'ศัตรูที่ล้มปล่อยสายฟ้าใส่ตัวที่เหลือทุกตัว', e: 'sk_storm', max: 1, mix: ['boom', 'bolt'] }, pinball: { th: 'ลูกคลั่ง', d: 'ชนกำแพงแล้วได้ความเร็วคืนเกือบเต็ม', e: 'it_ball', max: 1, mix: ['wall', 'fast'] }, choir: { th: 'ประสานเสียง', d: 'เพื่อนแต่ละตัวช่วยได้ 2 ครั้งต่อนัด', e: 'el_wood', max: 1, mix: ['friend', 'twin'] }, titan: { th: 'ร่างยักษ์', d: 'แรงขึ้น 30% และเลขศัตรูที่โดน +1 ทุกนัดแรก', e: 'ev_guide', max: 1, mix: ['big', 'power'] },
+  wall: { th: 'Power Bounce', d: 'ชนกำแพงทุกครั้ง ดาเมจนัดนั้น +10%', e: '🧱' }, friend: { th: 'Hyped Friends', d: 'ท่าของเพื่อนแรงขึ้น 60%', e: '🤝' },
+  boom: { th: 'Last Burst', d: 'ศัตรูที่ล้มจะระเบิดใส่ตัวรอบ ๆ', e: '💥' }, twin: { th: 'Twin Shadow', d: 'มีเงาพุ่งไปอีกฝั่งพร้อมกัน', e: '👥', max: 2 },
+  spot: { th: 'Sharp Eye', d: 'จุดอ่อนกว้างขึ้นและเจ็บขึ้น', e: '🎯', max: 4 }, heart: { th: 'Warm Heart', d: 'ฟื้น 40 และหัวใจสูงสุด +10', e: '❤' },
+  bolt: { th: 'Combo Bolt', d: 'ทุก 8 ฮิต ฟ้าผ่าศัตรูทุกตัว', e: '⚡' }, fast: { th: 'Tailwind', d: 'พุ่งเร็วขึ้นและไปได้นานขึ้น', e: '💨', max: 4 },
+  big: { th: 'Giant Size', d: 'ตัวที่พุ่งใหญ่ขึ้น ชนง่ายขึ้น', e: '🍄', max: 3 }, ice: { th: 'Cold Touch', d: 'โดนครั้งแรกในนัด เลขศัตรู +1 (โอกาส 35%)', e: '🧊', max: 2 },
+  leech: { th: 'Drain', d: 'ทุก 10 ฮิต ฟื้นหัวใจ 2', e: '💧', max: 4 }, power: { th: 'Power Surge', d: 'ดาเมจทุกตัว +18%', e: '💪' },
+  chain: { th: 'Thunder Burst', d: 'ศัตรูที่ล้มปล่อยสายฟ้าใส่ตัวที่เหลือทุกตัว', e: 'sk_storm', max: 1, mix: ['boom', 'bolt'] }, pinball: { th: 'Mad Ball', d: 'ชนกำแพงแล้วได้ความเร็วคืนเกือบเต็ม', e: 'it_ball', max: 1, mix: ['wall', 'fast'] }, choir: { th: 'Choir', d: 'เพื่อนแต่ละตัวช่วยได้ 2 ครั้งต่อนัด', e: 'el_wood', max: 1, mix: ['friend', 'twin'] }, titan: { th: 'Titan', d: 'แรงขึ้น 30% และเลขศัตรูที่โดน +1 ทุกนัดแรก', e: 'ev_guide', max: 1, mix: ['big', 'power'] },
 }
 const LANDS = ['meadow', 'forest', 'mine', 'desert', 'snow', 'volcano', 'shadow']
 const law = (s, k, d = 0) => s.law?.[k] ?? d

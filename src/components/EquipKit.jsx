@@ -1,5 +1,6 @@
 /* ชุดอุปกรณ์ (Ragnarok-style equipment) + พิพิธภัณฑ์อุปกรณ์อมตะ. Rules and numbers: lib/equip.js.
  * Item icons and the museum hall are PixelLab art; empty museum spots show the item's own icon as a dark silhouette. */
+import { En } from './EnTitle'
 import { stallExtra, merchantLv } from '../lib/merchant'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
@@ -17,6 +18,7 @@ import { MAPS, MAP_BY_ID } from '../lib/farmData'
 import { Lock } from 'lucide-react'
 import { Help, Info } from './IconChips'
 import { Emo } from './px'
+import { Dots } from './Dots'
 
 const pct = (x) => `${+(x * 100).toFixed(1)}%`
 /** an item icon in its rarity frame; dark = museum silhouette */
@@ -65,7 +67,7 @@ export function EquipPage({ rpg, part = 'all' }) {
           </div>
           <div className="space-y-1">{EQ_SLOTS.slice(5).map((s) => <Slot key={s} slot={s} />)}</div>
         </div>
-        <div className="eq-set" data-step={set.step} data-testid="eq-set">{set.count > 0 ? <><Emo e={MAP_BY_ID[set.map].emoji} size={22} /><span><b>ชุด{MAP_BY_ID[set.map].name}</b><i>{SETS.map(([k], i) => <u key={k} data-on={set.step > i ? 1 : 0}>{k} ชิ้น +{SETS[i][1] * 100}%</u>)}</i></span><em>{set.count}/10</em></> : <span>ใส่ของจากแมพเดียวกัน 3 ชิ้นขึ้นไป พลังของทั้งชุดเพิ่ม</span>}</div>
+        <div className="eq-set" data-step={set.step} data-testid="eq-set">{set.count > 0 ? <><Emo e={MAP_BY_ID[set.map].emoji} size={22} /><span><b>ชุด{MAP_BY_ID[set.map].name}</b><i>{SETS.map(([k], i) => <u key={k} data-on={set.step > i ? 1 : 0}>{k} ชิ้น +{SETS[i][1] * 100}%</u>)}</i></span><em>{set.count}/10</em></> : <span>ใส่ของจากแผนที่เดียวกัน 3 ชิ้นขึ้นไป พลังของทั้งชุดเพิ่ม</span>}</div>
         <div className="mt-2 text-[11px] text-slate-600 px-inner p-2" data-testid="eq-total">
           ทั้งปาร์ตี้: พลัง {eq.points} แต้ม → พลังทีม <b>+{Math.min(EQ_POWER_CAP, eq.points * POWER_PER_PT).toFixed(2)}%</b> (เพดาน {EQ_POWER_CAP}%)
           {['eqWin', 'eqMat', 'eqRare', 'eqCrystal', 'eqXp', 'eqProc', 'eqMana'].filter((k) => eq.fx[k]).map((k) => { const o = OPT_BY[k.slice(2).toLowerCase()]; return <span key={k}> · {o.name} +{+eq.fx[k].toFixed(1)}{o.unit}</span> })}
@@ -75,12 +77,12 @@ export function EquipPage({ rpg, part = 'all' }) {
 
       <div className="px-card p-3" data-testid="eq-bag">
         <div className="flex items-center gap-2 mb-2">
-          <b className="text-sm flex-1">กระเป๋าอุปกรณ์ <span className="text-[12px] font-normal">ไม่ได้สวม <span className="num font-bold" data-testid="eq-free-count">{eq.bag.length - wornSet.size}</span> • สวมอยู่ {wornSet.size} • ช่องเหลือ <span className={EQ_BAG_MAX - eq.bag.length <= 5 ? 'text-rose-600 font-bold' : ''}>{EQ_BAG_MAX - eq.bag.length}</span></span></b>
+          <b className="text-sm flex-1">Gear Bag <span className="text-[12px] font-normal">ไม่ได้สวม <span className="num font-bold" data-testid="eq-free-count">{eq.bag.length - wornSet.size}</span> • สวมอยู่ {wornSet.size} • ช่องเหลือ <span className={EQ_BAG_MAX - eq.bag.length <= 5 ? 'text-rose-600 font-bold' : ''}>{EQ_BAG_MAX - eq.bag.length}</span></span></b>
           <span className="text-[11px]">เศษอุปกรณ์ <b className="num" data-testid="eq-shards">{eq.shards}</b></span>
-          <button className="px-chip text-[11px]" onClick={() => setAuto(true)} data-testid="eq-auto-open">อัตโนมัติ</button>
+          <button className="px-chip text-[11px]" onClick={() => setAuto(true)} data-testid="eq-auto-open" title="Auto Manage · จัดการอุปกรณ์ที่ดรอป">Auto</button>
         </div>
         <div className="flex gap-1 mb-2 flex-wrap text-[11px]">
-          <select className="field !w-auto text-[13px]" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="กรองอุปกรณ์" data-testid="eq-filter">{[['all', 'ทุกชิ้น'], ['mine', `ใส่ได้ (${M?.name})`], ...RARITY.map((R, i) => [String(i), R.name])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <select className="field !w-auto text-[13px]" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="กรองอุปกรณ์" data-testid="eq-filter">{[['all', 'All'], ['mine', `ใส่ได้ (${M?.name})`], ...RARITY.map((R, i) => [String(i), R.name])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <button onClick={() => setShowWorn(!showWorn)} className={`px-tab !text-[11px] ${showWorn ? 'on' : ''}`} data-testid="eq-show-worn">{showWorn ? '✓ ' : ''}รวมชิ้นที่ใส่อยู่</button>
         </div>
         {list.length ? (
@@ -143,10 +145,10 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
           <div className="text-[11px] text-slate-500">{originOf(it.b)}</div>
           <div className="text-[11px]">ใส่ได้: {rpg.party.filter((p) => canWear(p.id, base.kind)).map((p) => p.name).join(', ') || '-'} · ช่อง {slotsFor(base.kind).map((x) => SLOT_NAME[x]).join(' / ')}</div>
           <div className="text-[11px]">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[base.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)}{it.at ? ` · ได้มาเมื่อ ${new Date(it.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })}` : ''}</div>
-          <div className="text-[11px]">ใช้ทำอะไรได้: ใส่เพิ่มพลัง · สุ่มออฟชั่น · ตีขึ้นขั้น{it.r === 3 ? ' · พิธีอมตะ' : ''}{it.r === 4 ? ' · ตั้งพิพิธภัณฑ์' : ''} · ย่อยเป็นเศษ · ขายคืนร้าน · วางขายที่แผงตลาด</div>
+          <div className="text-[11px]">ใช้ทำอะไรได้: ใส่เพิ่มพลัง · สุ่มออปชัน · ตีขึ้นขั้น{it.r === 3 ? ' · พิธี Immortal' : ''}{it.r === 4 ? ' · ตั้งพิพิธภัณฑ์' : ''} · ย่อยเป็นเศษ · ขายคืนร้าน · วางขายที่แผงตลาด</div>
         </div>
         <div className="px-inner p-2 space-y-1" data-testid="eq-opts">
-          <div className="text-[11px] font-semibold">ออฟชั่น {opts.length}/{lines} บรรทัด <span className="font-normal text-slate-500">· แตะ 🔒 เพื่อเก็บบรรทัดที่ชอบไว้ตอนสุ่มใหม่</span></div>
+          <div className="text-[11px] font-semibold">Options {opts.length}/{lines} บรรทัด <span className="font-normal text-slate-500">· แตะ 🔒 เพื่อเก็บบรรทัดที่ชอบไว้ตอนสุ่มใหม่</span></div>
           {Array.from({ length: lines }, (_, i) => opts[i]).map((o, i) => (
             <div key={i} className="flex items-center gap-2 text-[12px]" data-testid="eq-opt">
               {o ? <>
@@ -154,14 +156,14 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
                 <button className={`px-1.5 border text-[11px] ${o.lock ? 'bg-amber-100 border-amber-400' : 'border-slate-200'}`} onClick={() => rpg.eqLockLine(it.u, i)} data-testid="eq-opt-lock">{o.lock ? 'ล็อกอยู่' : 'ล็อก'}</button>
               </> : <span className="text-slate-400 text-[11px]">— ว่าง (สุ่มเพื่อเติม)</span>}
             </div>))}
-          <Button className="w-full !py-1.5 mt-1" disabled={allLocked || !can(rc)} onClick={() => { if (rpg.eqReroll(it.u)) showToast('สุ่มออฟชั่นใหม่แล้ว') }} data-testid="eq-reroll">
-            สุ่มออฟชั่น · เศษ {rc.shards} + {rc.fiat} FIAT
+          <Button className="w-full !py-1.5 mt-1" disabled={allLocked || !can(rc)} onClick={() => { if (rpg.eqReroll(it.u)) showToast('สุ่มออปชันใหม่แล้ว') }} data-testid="eq-reroll">
+            สุ่มออปชัน · เศษ {rc.shards} + {rc.fiat} FIAT
           </Button>
         </div>
         {!worn && target && (() => { // W21: compare with what the wearer has in that slot now
           const cur = slotsFor(base.kind).map((sl) => rpg.eq.worn?.[target]?.[sl]).map((u) => rpg.eq.bag.find((x) => x.u === u)).find(Boolean)
           if (!cur) return <div className="px-inner p-2 text-[11px] text-emerald-700" data-testid="eq-compare">ช่องนี้ของ{rpg.party.find((p) => p.id === target)?.name}ยังว่าง ใส่แล้วพลัง +{powerOf(it)}</div>
-          const d = powerOf(it) - powerOf(cur), opt = (x) => (x.o || []).map(optText).join(' · ') || 'ไม่มีออฟชั่น'
+          const d = powerOf(it) - powerOf(cur), opt = (x) => (x.o || []).map(optText).join(' · ') || 'ไม่มีออปชัน'
           return <div className="px-inner p-2 text-[11px] space-y-0.5" data-testid="eq-compare">
             <div className="font-semibold">เทียบกับที่{rpg.party.find((p) => p.id === target)?.name}ใส่อยู่: {EQ_BY_ID[cur.b].name} <RarityTag r={cur.r} /></div>
             <div>พลัง {powerOf(cur)} → {powerOf(it)} <b className={d > 0 ? 'text-emerald-700' : d < 0 ? 'text-rose-700' : ''}>({d > 0 ? '+' : ''}{d})</b> · พลังจากอุปกรณ์รวมไม่เกิน +{EQ_POWER_CAP}%</div>
@@ -177,15 +179,15 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
         )}
         {it.r === 3 && (
           <div className="px-inner p-2 text-[12px] space-y-1 bg-rose-50">
-            <div>พิธีอมตะ: ลุ้นเป็น <RarityTag r={4} /> (ออฟชั่น 5 บรรทัด พลัง ×{RARITY[4].mult}) · โอกาส <b>{pct(immortalP(it))}</b>{it.luck ? ` (แรงสะสม +${it.luck * 5}%)` : ''} · ไม่สำเร็จ ยังเป็น Legend และครั้งหน้าโอกาส +5%</div>
+            <div>พิธี Immortal: ลุ้นเป็น <RarityTag r={4} /> (ออปชัน 5 บรรทัด พลัง ×{RARITY[4].mult}) · โอกาส <b>{pct(immortalP(it))}</b>{it.luck ? ` (แรงสะสม +${it.luck * 5}%)` : ''} · ไม่สำเร็จก็ยังเป็นระดับ Legendary และครั้งหน้าโอกาสเพิ่ม 5%</div>
             <Button variant="ghost" className="w-full !py-1.5" disabled={!can(IMMORTAL)} onClick={() => setForge('imm')} data-testid="eq-immortal">ทำพิธี · เศษ {IMMORTAL.shards} + {IMMORTAL.fiat.toLocaleString()} FIAT</Button>
           </div>
         )}
-        {forge === 'up' && (uc || forge) && <Forge art={<EqIcon b={it.b} r={it.r} size={104} />} title={`ตีขึ้นขั้น ${base.name}`} color={RARITY[Math.min(4, it.r + 1)].color} step={EQ_LUCK.up * 100} luck={it.luck || 0} p={(uc?.p || 0) + smith}
+        {forge === 'up' && (uc || forge) && <Forge art={<EqIcon b={it.b} r={it.r} size={104} />} title={`Upgrade Tier · ตีขึ้นขั้น ${base.name}`} color={RARITY[Math.min(4, it.r + 1)].color} step={EQ_LUCK.up * 100} luck={it.luck || 0} p={(uc?.p || 0) + smith}
           goal={uc ? <>เป้าหมาย <RarityTag r={it.r + 1} /> พลัง {powerOf(it)} → <b>{powerOf({ ...it, r: it.r + 1 })}</b></> : ''} cost={uc ? `เศษ ${uc.shards} + ${uc.fiat} FIAT` : ''} can={!!uc && can(uc)} onClose={() => setForge(null)}
           onTry={(pts) => { const x = rpg.eqUpgrade(it.u, pts); return x && { ok: x.ok, more: x.ok && x.r < 3, text: x.ok ? `${base.name} เป็น ${RARITY[x.r].name} แล้ว` : 'ของยังอยู่ครบ' } }} />}
-        {forge === 'imm' && <Forge art={<EqIcon b={it.b} r={it.r} size={104} />} title="พิธีอมตะ" color={RARITY[4].color} step={EQ_LUCK.imm * 100} luck={it.luck || 0} p={immortalP(it)} goal={<>เป้าหมาย <RarityTag r={4} /> พลัง {powerOf(it)} → <b>{powerOf({ ...it, r: 4 })}</b></>}
-          cost={`เศษ ${IMMORTAL.shards} + ${IMMORTAL.fiat.toLocaleString()} FIAT`} can={can(IMMORTAL) && it.r === 3} onClose={() => setForge(null)} onTry={(pts) => { const x = rpg.eqImmortal(it.u, pts); return x && { ok: x.ok, text: x.ok ? `${base.name} กลายเป็นของอมตะแล้ว` : 'ยังเป็น Legend อยู่' } }} />}
+        {forge === 'imm' && <Forge art={<EqIcon b={it.b} r={it.r} size={104} />} title="Immortal Rite · พิธีเลื่อนเป็นขั้นสูงสุด" color={RARITY[4].color} step={EQ_LUCK.imm * 100} luck={it.luck || 0} p={immortalP(it)} goal={<>เป้าหมาย <RarityTag r={4} /> พลัง {powerOf(it)} → <b>{powerOf({ ...it, r: 4 })}</b></>}
+          cost={`เศษ ${IMMORTAL.shards} + ${IMMORTAL.fiat.toLocaleString()} FIAT`} can={can(IMMORTAL) && it.r === 3} onClose={() => setForge(null)} onTry={(pts) => { const x = rpg.eqImmortal(it.u, pts); return x && { ok: x.ok, text: x.ok ? `${base.name} กลายเป็นของ Immortal แล้ว` : 'ยังเป็นระดับ Legendary อยู่' } }} />}
         {it.r === 4 && (
           <Button variant="ghost" className="w-full" disabled={!!rpg.eq.museum[it.b]} onClick={() => { if (rpg.eqMuseum(it.u)) { showToast('นำเข้าพิพิธภัณฑ์แล้ว'); onClose() } }} data-testid="eq-museum">
             {rpg.eq.museum[it.b] ? 'มีชิ้นนี้ในพิพิธภัณฑ์แล้ว' : `ตั้งในพิพิธภัณฑ์ (พลังทีม +${MUSEUM_PCT}% ถาวร · ออกจากกระเป๋า)`}
@@ -210,10 +212,10 @@ function PickSheet({ rpg, slot, mem, wornSet, onPick, onClose }) {
   const wearer = (u) => { for (const [id, sl] of Object.entries(rpg.eq.worn || {})) if (Object.values(sl || {}).includes(u)) return rpg.party.find((p) => p.id === id)?.name || id; return null }
   const list = rpg.eq.bag.filter((x) => slotsFor(EQ_BY_ID[x.b].kind).includes(slot) && canWear(mem, EQ_BY_ID[x.b].kind)).sort((a, b) => wornSet.has(a.u) - wornSet.has(b.u) || powerOf(b) - powerOf(a))
   return (
-    <Sheet open onClose={onClose} title={`เลือก${SLOT_NAME[slot]}`}>
+    <Sheet open onClose={onClose} title={`Choose Gear · เลือก${SLOT_NAME[slot]}`}>
       {list.length ? <div className="space-y-1" data-testid="eq-pick">{list.map((x) => (
         <button key={x.u} onClick={() => onPick(x.u)} className="w-full flex items-center gap-2 px-2 py-1.5 border border-slate-200 hover:bg-slate-50 text-left text-sm">
-          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)}{innateOf(x) ? ` · ${optText(innateOf(x))}` : ''} · ออฟชั่น {(x.o || []).length}{wornSet.has(x.u) ? ` · ${wearer(x.u)}ใส่อยู่` : ''}</span></span><RarityTag r={x.r} />
+          <EqIcon b={x.b} r={x.r} size={34} /><span className="flex-1 min-w-0"><span className="block truncate">{EQ_BY_ID[x.b].name}</span><span className="text-[11px] text-slate-500">พลัง +{powerOf(x)}{innateOf(x) ? ` · ${optText(innateOf(x))}` : ''} · ออปชัน {(x.o || []).length}{wornSet.has(x.u) ? ` · ${wearer(x.u)}ใส่อยู่` : ''}</span></span><RarityTag r={x.r} />
         </button>))}</div> : <div className="text-sm text-slate-500">ยังไม่มีอุปกรณ์สำหรับช่องนี้ · ล่ามอนสเตอร์เพื่อหาของ</div>}
     </Sheet>
   )
@@ -222,9 +224,9 @@ function PickSheet({ rpg, slot, mem, wornSet, onPick, onClose }) {
 function AutoSheet({ rpg, onClose }) {
   const auto = rpg.eq.auto || {}
   return (
-    <Sheet open onClose={onClose} title="จัดการอุปกรณ์ที่ดรอปอัตโนมัติ">
+    <Sheet open onClose={onClose} title="Auto Manage · จัดการอุปกรณ์ที่ดรอป">
       <div className="space-y-2 text-sm" data-testid="eq-auto">
-        <div className="text-[11px] text-slate-500">เลือกแยกตามความแรร์ว่าของที่ดรอปใหม่จะ เก็บ / ขายคืนร้าน / ย่อย ทันที · กระเป๋าเต็ม ({EQ_BAG_MAX}) ของใหม่จะถูกย่อยเป็นเศษ · ของที่ใส่หรือล็อกไว้ไม่ถูกแตะ</div>
+        <div className="text-[11px] text-slate-500"><Dots>เลือกแยกตามระดับความหายากว่าของที่ดรอปใหม่จะ เก็บ / ขายคืนร้าน / ย่อย ทันที · กระเป๋าเต็ม ({EQ_BAG_MAX}) ของใหม่จะถูกย่อยเป็นเศษ · ของที่ใส่หรือล็อกไว้ไม่ถูกแตะ</Dots></div>
         {RARITY.slice(0, 4).map((R, i) => (
           <div key={i} className="flex items-center gap-2">
             <span className="w-20"><RarityTag r={i} /></span>
@@ -250,7 +252,7 @@ export function Museum({ rpg }) {
   return (
     <div className="space-y-2" data-testid="museum">
       <div className="px-card p-3">
-        <div className="flex items-center gap-2 mb-2"><b className="flex-1 text-sm">พิพิธภัณฑ์อุปกรณ์อมตะ</b><span className="text-[11px]">สะสม <b>{n}/{EQ_ITEMS.length}</b> · พลังทีม +{Math.min(MUSEUM_CAP, n * MUSEUM_PCT).toFixed(1)}%</span></div>
+        <div className="flex items-center gap-2 mb-2"><b className="flex-1 text-sm"><En t="Museum" th="ตู้โชว์อุปกรณ์ระดับ Immortal" /></b><span className="text-[11px]">สะสม <b>{n}/{EQ_ITEMS.length}</b> · พลังทีม +{Math.min(MUSEUM_CAP, n * MUSEUM_PCT).toFixed(1)}%</span></div>
         <div className="lq-mapchips mb-2">{MAPS.map((m) => { const c = EQ_ITEMS.filter((x) => x.map === m.id && mus[x.id]).length; return <button key={m.id} onClick={() => setMap(m.id)} aria-label={m.name} aria-pressed={map === m.id} className={`px-tab ${map === m.id ? 'on' : ''}`} data-testid={`museum-map-${m.id}`}><Emo e={m.emoji} size={20} /><small>{c}/12</small></button> })}</div><div className="text-[13px] font-bold mb-1">{MAP_BY_ID[map].name}</div>
         <details className="px-inner p-2 mb-2 text-[12px] text-slate-600" data-testid="museum-lore"><summary className="font-semibold cursor-pointer">เรื่องของพิพิธภัณฑ์</summary><div className="mt-1 space-y-1"><div>{MUSEUM_LORE.hall}</div><div className="italic text-center">“{MUSEUM_LORE.motto}”</div><div>{MUSEUM_LORE.rite}</div></div></details>
         <div className="relative w-full overflow-hidden rounded" style={{ aspectRatio: '320 / 192' }}>
@@ -260,7 +262,7 @@ export function Museum({ rpg }) {
               <img src={`./sprites/eq/${id}.png`} alt="" className={`w-full ${got ? 'museum-glow' : ''}`} style={{ imageRendering: 'pixelated', filter: got ? 'drop-shadow(0 0 3px #fca5a5)' : 'brightness(0) opacity(.6)' }} />
             </button>) })}
         </div>
-        <Help label="อ่านตู้โชว์" testid="museum-how" className="mt-1">เงาดำ = ชิ้นที่ยังไม่มี · ตั้งได้เฉพาะอุปกรณ์ Immortal ชิ้นละ 1 · แตะเพื่อดูรายละเอียด</Help>
+        <Help label="อ่านตู้โชว์" testid="museum-how" className="mt-1">เงาดำ = ชิ้นที่ยังไม่มี · ตั้งได้เฉพาะอุปกรณ์ระดับ Immortal แบบละ 1 ชิ้น · แตะเพื่อดูรายละเอียด</Help>
       </div>
       {it && (
         <Sheet open onClose={() => setSel(null)} title={shown ? it.name : 'ยังไม่มีในพิพิธภัณฑ์'}>
@@ -272,7 +274,7 @@ export function Museum({ rpg }) {
                 <div className="text-[11px] text-slate-500">ตั้งเมื่อ {new Date(shown.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' })}</div>
                 <div className="text-[12px] text-slate-600">{loreOf(it.id)}</div>
                 {(shown.o || []).map((o, i) => <div key={i} className="text-[12px]">{optText(o)}</div>)}
-              </> : <div className="text-[12px] text-slate-500">ทำให้ชิ้นนี้เป็น Immortal ด้วยพิธีอมตะ แล้วนำมาตั้งที่นี่ เพื่อพลังทีม +{MUSEUM_PCT}% ถาวร</div>}
+              </> : <div className="text-[12px] text-slate-500">ทำพิธี Immortal ให้ชิ้นนี้สำเร็จ แล้วนำมาตั้งที่นี่ ได้พลังทีม +{MUSEUM_PCT}% ถาวร</div>}
             </div>
           </div>
         </Sheet>
@@ -289,7 +291,7 @@ function ListForm({ rpg, it, onDone }) {
   const price = Math.round(v * ratio), vd = verdictOf(ratio), h = saleHours(ratio)
   return (
     <div className="px-inner p-2 space-y-1.5 text-[12px]" data-testid="eq-listform">
-      <div className="font-semibold">วางขายที่แผงตลาด <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
+      <div className="font-semibold"><En t="Sell on Stall" th="วางขายที่แผงตลาด" /> <span className="font-normal text-slate-500">(แผง {(rpg.eq.stall || []).length}/{STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))} · ค่าธรรมเนียม {STALL_FEE * 100}%)</span></div>
       <input type="range" min={PRICE_MIN} max={PRICE_MAX} step={0.05} value={ratio} onChange={(e) => setRatio(+e.target.value)} className="w-full" data-testid="eq-list-ratio" />
       <div className="flex items-center gap-2">
         <b className="num text-base">{price.toLocaleString()} FIAT</b>
@@ -309,7 +311,7 @@ export function Market({ rpg }) {
   return (
     <div className="space-y-3" data-testid="market">
       <div className="px-card p-3 space-y-2">
-        <div className="flex items-center gap-2"><b className="flex-1 text-sm">แผงขายของคุณ {stall.length}/{STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
+        <div className="flex items-center gap-2"><b className="flex-1 text-sm">Your Stall {stall.length}/{STALL_SLOTS + stallBonus(rpg.town?.town) + stallExtra(merchantLv(rpg.farm?.merchant?.xp))}</b><span className="text-[11px] text-slate-500">นักผจญภัยแวะมาซื้อทุกชั่วโมง แม้ปิดแอป</span></div>
         {stall.length ? stall.map((l) => { const v = valueOf(l.item), vd = verdictOf(l.price / v); return (
           <div key={l.item.u} className="flex items-center gap-2 px-inner p-1.5" data-testid="stall-row">
             <EqIcon b={l.item.b} r={l.item.r} size={34} />
@@ -318,16 +320,16 @@ export function Market({ rpg }) {
             <button className="px-chip text-[11px]" onClick={() => { if (rpg.eqUnlist(l.item.u)) showToast('เก็บคืนกระเป๋าแล้ว') }} data-testid="stall-unlist">เก็บคืน</button>
           </div>) }) : <div className="text-[12px] text-slate-500">ยังไม่มีของวางขาย · แตะอุปกรณ์ในกระเป๋า แล้วกด "วางขาย"</div>}
         {(eq.sales || []).length > 0 && <div className="text-[11px] text-slate-600 space-y-0.5" data-testid="sales">
-          <div className="font-semibold">ขายได้ล่าสุด</div>
+          <div className="font-semibold"><En t="Recent Sales" th="ขายได้ล่าสุด" /></div>
           {(eq.sales || []).slice(-5).reverse().map((x, i) => <div key={i} className="flex items-start gap-1.5" data-testid="market-sale">{buyerArt(x.buyer) && <img src={buyerArt(x.buyer)} alt="" width={24} height={24} className="shrink-0" style={{ imageRendering: 'pixelated' }} />}<span className="flex-1">{x.buyer} ซื้อ{EQ_BY_ID[x.b]?.name} ({RARITY[x.r].name}) {x.price.toLocaleString()} FIAT · ได้รับ {x.net.toLocaleString()} · {new Date(x.at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span></div>)}
         </div>}
       </div>
-      <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm">ผู้ซื้อประจำตลาด ({BUYERS.length} คน)</summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b} className="flex items-start gap-2" data-testid="buyer-row"><img src={buyerArt(b)} alt="" width={40} height={40} className="shrink-0 px-inner" style={{ imageRendering: 'pixelated' }} /><div><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div></div>)}</div></details>
+      <details className="px-card p-3 text-[12px]" data-testid="buyer-lore"><summary className="font-semibold cursor-pointer text-sm"><En t="Regular Buyers">ผู้ซื้อประจำตลาด {BUYERS.length} คน</En></summary><div className="mt-1.5 space-y-1">{BUYERS.map((b) => <div key={b} className="flex items-start gap-2" data-testid="buyer-row"><img src={buyerArt(b)} alt="" width={40} height={40} className="shrink-0 px-inner" style={{ imageRendering: 'pixelated' }} /><div><b>{b}</b> <span className="text-slate-600">{BUYER_LORE[b]}</span></div></div>)}</div></details>
       <div className="px-card p-3 space-y-2" data-testid="eq-merchant">
-        <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm">พ่อค้าอุปกรณ์วันอาทิตย์</b><div className="text-[11px] text-slate-500">อาทิตย์ · 2–5 ชิ้น · สูงสุด Epic <Info label="ของมาจากไหน" testid="eq-merchant-how">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแมพที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</Info></div></div></div>
+        <div className="flex items-center gap-2"><Portrait sprite="npc_merchant" size={34} /><div className="flex-1"><b className="text-sm"><En t="Sunday Gear Trader" th="พ่อค้าอุปกรณ์วันอาทิตย์" /></b><div className="text-[11px] text-slate-500">อาทิตย์ · 2–5 ชิ้น · สูงสุด Epic <Info label="ของมาจากไหน" testid="eq-merchant-how">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแผนที่ที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((x, i) => `${RARITY[i].name} ${x}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80%</Info></div></div></div>
         <Help label="เรื่องของพ่อค้า" testid="merchant-lore">{MERCHANT_LORE}</Help>
         {!shop ? <div className="text-[12px] text-slate-500">ยังไม่ใช่วันอาทิตย์ พ่อค้าจะมาวันอาทิตย์นี้</div>
-          : !shop.items.length ? <div className="text-[12px] text-slate-500">ยังไม่มีแมพที่ชนะได้ {Math.round(MERCHANT_WIN * 100)}% พ่อค้าเลยไม่มีของมาขายสัปดาห์นี้</div>
+          : !shop.items.length ? <div className="text-[12px] text-slate-500">ยังไม่มีแผนที่ที่ชนะได้ {Math.round(MERCHANT_WIN * 100)}% พ่อค้าเลยไม่มีของมาขายสัปดาห์นี้</div>
           : shop.items.map((x) => (
             <div key={x.i} className={`flex items-center gap-2 px-inner p-1.5 ${x.sold ? 'opacity-50' : ''}`} data-testid="merchant-row">
               <EqIcon b={x.item.b} r={x.item.r} size={34} />
@@ -346,10 +348,10 @@ export function EqInfoSheet({ b, r = 0, onClose }) {
   return (
     <Sheet open onClose={onClose} title={x.name}>
       <div className="space-y-2 text-sm" data-testid="eq-info">
-        <div className="flex items-center gap-3"><EqIcon b={b} r={r} size={56} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออฟชั่นสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
+        <div className="flex items-center gap-3"><EqIcon b={b} r={r} size={56} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออปชันสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
         <div className="text-[12px] text-slate-600" data-testid="eq-info-lore">{loreOf(b)}</div>
         <div className="text-[11px] text-slate-500">{originOf(b)}</div>
-        <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ ปาร์ตี้ → อุปกรณ์ → ชุดอุปกรณ์</div>
+        <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ Party › Gear › Equipment</div>
       </div>
     </Sheet>
   )

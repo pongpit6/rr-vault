@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { requestPct, merchantLv } from '../lib/merchant'
 import { Chips, Info } from './IconChips'
 import { useStore } from '../store'
@@ -14,7 +15,7 @@ export function PolicyCard({ rpg }) {
   const cur = rpg.town?.policy
   return (
     <section className="px-card p-3" data-testid="town-policy">
-      <div className="font-semibold text-sm">📜 นโยบายเมืองสัปดาห์นี้ <Info label="นโยบายเมือง">เลือกได้ 1 ข้อ ฟรี เปลี่ยนได้ระหว่างสัปดาห์ · เริ่มใหม่ทุกวันจันทร์</Info></div>
+      <div className="font-semibold text-sm"><En t="📜 Town Policy" th="นโยบายเมืองสัปดาห์นี้" /> <Info label="นโยบายเมือง">เลือกได้ 1 ข้อ ฟรี เปลี่ยนได้ระหว่างสัปดาห์ · เริ่มใหม่ทุกวันจันทร์</Info></div>
       <div className="grid grid-cols-2 gap-1.5 mt-2">{POLICIES.map((p) => {
         const on = cur?.id === p.id
         return (
@@ -23,7 +24,7 @@ export function PolicyCard({ rpg }) {
             <b>{p.icon} {p.name}</b>{on && <span className="text-emerald-700"> ✓</span>}<Chips className="mt-0.5" size={12} items={[p.income ? { e: '💵', v: `${p.income > 0 ? '+' : '−'}${Math.abs(p.income)}%`, tip: 'รายได้เมือง', tone: p.income > 0 ? 'gain' : 'cost' } : null, p.happy ? { e: '😊', v: `${p.happy > 0 ? '+' : '−'}${Math.abs(p.happy)}`, tip: 'ความสุขเมือง', tone: p.happy > 0 ? 'gain' : 'cost' } : null, p.raid ? { e: '🛡', v: `+${p.raid}%`, tip: 'ป้องกันเมืองตอนถูกบุก', tone: 'gain' } : null, p.xp ? { e: '⭐', v: `+${p.xp}%`, tip: 'EXP ล่า (อยู่ในเพดานรวม)', tone: 'gain' } : null]} />
           </button>)
       })}</div>
-      {!cur && <div className="text-[11px] text-amber-700 mt-1.5">ยังไม่ได้เลือกนโยบายของสัปดาห์นี้ (ไม่เลือกก็ไม่มีผลอะไร)</div>}
+      {!cur && <div className="text-[11px] text-amber-700 mt-1.5">สัปดาห์นี้ยังไม่ได้เลือกนโยบาย (ไม่เลือกก็ไม่เสียอะไร)</div>}
     </section>
   )
 }
@@ -34,7 +35,7 @@ export function RequestsCard({ rpg }) {
   const f = rpg.farm || {}, rp = 1 + requestPct(merchantLv(f.merchant?.xp)) / 100, list = (rpg.weekly?.requests || []).map((rq) => ({ ...rq, fiat: Math.round(rq.fiat * rp) }))
   return (
     <section className="px-card p-3" data-testid="merchant-requests">
-      <div className="font-semibold text-sm flex items-center gap-1">🛒 คำขอพ่อค้าประจำสัปดาห์ <span className="ml-auto text-[11px] font-normal text-slate-600" title="ส่งครบจำนวนได้ราคาขาย +20% และของหายาก 1 ชิ้น · ส่งได้ครั้งเดียวต่อคำขอ">+20% · 🎁 · 1 ครั้ง</span></div>
+      <div className="font-semibold text-sm flex items-center gap-1"><En t="🛒 Trader Requests" th="คำขอพ่อค้าสัปดาห์นี้" /> <span className="ml-auto text-[11px] font-normal text-slate-600" title="ส่งครบจำนวนได้ราคาขาย +20% และของหายาก 1 ชิ้น · ส่งได้ครั้งเดียวต่อคำขอ">+20% · 🎁 · 1 ครั้ง</span></div>
       <div className="space-y-1.5 mt-2">{list.map((rq) => {
         const have = f.bag?.[rq.k] || 0, done = !!f.requests?.[rq.id], ready = !done && have >= rq.qty
         return (
@@ -60,7 +61,7 @@ export function RouteStrip({ rpg }) {
   if (!m) return null
   return (
     <div className="px-inner px-2.5 py-1.5 text-[12px] bg-sky-50" data-testid="route-buff">
-      🧭 เส้นทางนำโชคสัปดาห์นี้: <b>{m.name}</b> · EXP ล่าที่นี่ +{ROUTE_XP}% <span className="text-[10px] text-slate-500">(รวมกับระบบใหม่อื่นไม่เกิน +{V2_CAP.xp}%)</span>
+      🧭 เส้นทางนำโชคสัปดาห์นี้: <b>{m.name}</b> · ล่าที่นี่ได้ EXP +{ROUTE_XP}% <span className="text-[10px] text-slate-500">(รวมกับระบบเสริมอื่นไม่เกิน +{V2_CAP.xp}%)</span>
     </div>
   )
 }
@@ -71,7 +72,7 @@ export function QuestHistory({ rpg }) {
   if (!log.length) return null
   return (
     <section className="px-card p-3" data-testid="quest-history">
-      <div className="font-semibold text-sm">🗂️ รางวัลที่รับแล้ว <span className="text-[11px] font-normal text-slate-500">ล่าสุด {log.length} รายการ · ดูทั้งหมดได้ที่ ตลาดและเมือง → เศรษฐกิจ</span></div>
+      <div className="font-semibold text-sm"><En t="🗂️ Claimed Rewards" th="รางวัลที่รับแล้ว" /> <span className="text-[11px] font-normal text-slate-500">ล่าสุด {log.length} รายการ · ดูทั้งหมดได้ที่ Town › Economy</span></div>
       <div className="mt-1.5 space-y-0.5">{log.map((e, i) => (
         <div key={e.id || i} className="flex items-center gap-2 text-[11px]"><span className="text-slate-400 shrink-0">{new Date(e.at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' })}</span><span className="flex-1 truncate">{e.icon} {e.text}</span>{e.fiat ? <b className="num text-emerald-700">+{e.fiat}</b> : null}{e.gold ? <b className="num text-amber-700"> +{e.gold}G</b> : null}</div>))}</div>
     </section>

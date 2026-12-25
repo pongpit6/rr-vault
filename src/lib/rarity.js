@@ -6,11 +6,11 @@ import { MON_BY_ID } from './farmData'
 
 export const TIERS = {
   // color: frame/text on light cards · bg: slot fill · text: readable name colour · light: on the dark hunt scene
-  common: { name: 'ธรรมดา', en: 'Common', rank: 1, color: '#9ca3af', bg: '#f8fafc', text: '#475569', light: '#e5e7eb' },
-  uncommon: { name: 'ดี', en: 'Uncommon', rank: 2, color: '#22c55e', bg: '#f0fdf4', text: '#15803d', light: '#86efac' },
-  rare: { name: 'หายาก', en: 'Rare', rank: 3, color: '#3b82f6', bg: '#eff6ff', text: '#1d4ed8', light: '#93c5fd' },
-  epic: { name: 'ล้ำค่า', en: 'Epic', rank: 4, color: '#a855f7', bg: '#faf5ff', text: '#7e22ce', light: '#d8b4fe' },
-  legendary: { name: 'ตำนาน', en: 'Legendary', rank: 5, color: '#f59e0b', bg: '#fffbeb', text: '#b45309', light: '#fcd34d' },
+  common: { name: 'Common', rank: 1, color: '#9ca3af', bg: '#f8fafc', text: '#475569', light: '#e5e7eb' },
+  uncommon: { name: 'Uncommon', rank: 2, color: '#22c55e', bg: '#f0fdf4', text: '#15803d', light: '#86efac' },
+  rare: { name: 'Rare', rank: 3, color: '#3b82f6', bg: '#eff6ff', text: '#1d4ed8', light: '#93c5fd' },
+  epic: { name: 'Epic', rank: 4, color: '#a855f7', bg: '#faf5ff', text: '#7e22ce', light: '#d8b4fe' },
+  legendary: { name: 'Legendary', rank: 5, color: '#f59e0b', bg: '#fffbeb', text: '#b45309', light: '#fcd34d' },
 }
 const MAT_TIER = {
   herb: 'common', fruit: 'common', wood: 'common', fiber: 'common', stone: 'common', hide: 'common', feather: 'common',

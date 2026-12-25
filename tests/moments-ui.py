@@ -17,7 +17,7 @@ with sync_playwright() as p:
     # --- a building: the sheet closes, the scene plays with the right pictures, a tap ends it
     store("s=>{const d=s.items.rpg.data;s.put('rpg',{...d,id:'rpg',fiat:900000,cheat:{...(d.cheat||{})}})}"); pg.wait_for_timeout(400)
     tab('market', 'buildings')
-    if not pg.locator('[data-testid^=plot-]').count(): pg.get_by_text('อาคาร', exact=True).first.click(); pg.wait_for_timeout(600)
+    if not pg.locator('[data-testid^=plot-]').count(): pg.get_by_text('Buildings', exact=True).first.click(); pg.wait_for_timeout(600)
     plot = pg.locator('[data-testid^=plot-]:not([data-testid=plot-hall])'); n = plot.count(); done = False
     for i in range(n):
         plot.nth(i).click(); pg.wait_for_timeout(300); go = pg.locator('[data-testid^=build-] button', has_text='สร้าง').locator('visible=true')

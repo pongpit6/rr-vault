@@ -12,6 +12,7 @@ import { MON_GLOW_LORE } from '../lib/glowLore'
 import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed, pityCount } from '../lib/cards'
 import { bkNow } from '../lib/bkkDate'
 import { Help } from './IconChips'
+import { Dots } from './Dots'
 
 const pct = (x) => `${+(x * 100).toFixed(2)}%`
 const KIND_TH = { normal: 'ทั่วไป', elite: 'หัวหน้า', boss: 'บอส' }
@@ -25,7 +26,7 @@ export function PityBar({ f, mon, glow = false, testid = 'pity-bar' }) {
       <div className="flex items-center gap-1"><Emo k={glow ? 'em_cardglow' : 'em_card'} size={16} /><b className="flex-1">การ์ดหลักชัย{glow ? 'เรืองแสง' : ''}</b>
         {got ? <span className="text-emerald-700 font-bold">✓ รับแล้ว</span> : <span className="font-bold tabular-nums">{Math.min(n, need).toLocaleString()}/{need}</span>}</div>
       {!got && <div className="h-2 mt-1 border border-slate-900 bg-white"><div className={glow ? 'h-full bg-fuchsia-400' : 'h-full bg-indigo-400'} style={{ width: `${Math.min(100, (n / need) * 100)}%` }} /></div>}
-      <div className="text-[11px] text-slate-500 mt-0.5">{got ? 'ได้รับการ์ดจากหลักชัยไปแล้ว (ได้ครั้งเดียว) · ดรอปปกติยังได้ต่อ' : `ล่า${glow ? 'ร่างเรืองแสงของ' : ''}ตัวนี้ชนะครบ ${need} ตัว รับการ์ด 1 ใบแน่นอน (ครั้งเดียว) · อีก ${Math.max(0, need - n).toLocaleString()} ตัว`}</div>
+      <div className="text-[11px] text-slate-500 mt-0.5"><Dots>{got ? 'ได้รับการ์ดจากหลักชัยไปแล้ว (ได้ครั้งเดียว) · ดรอปปกติยังได้ต่อ' : `ล่า${glow ? 'ร่างเรืองแสงของ' : ''}ตัวนี้ชนะครบ ${need} ตัว รับการ์ด 1 ใบแน่นอน (ครั้งเดียว) · อีก ${Math.max(0, need - n).toLocaleString()} ตัว`}</Dots></div>
     </div>
   )
 }
@@ -40,8 +41,8 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
   const sell = () => { const g = rpg.sellCard(mon.id, glow); if (g) showToast(`ขายการ์ดซ้ำได้ ${g.toLocaleString()} FIAT`) }
   const info = <>
         <div className="flex gap-1 text-xs justify-center">
-          <button onClick={() => onSwitch({ id: mon.id, glow: false })} className={`px-btn px-2 py-1 ${!glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-normal">การ์ดปกติ</button>
-          <button onClick={() => onSwitch({ id: mon.id, glow: true })} className={`px-btn px-2 py-1 flex items-center gap-1 ${glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-glow"><Emo k="em_glow" size={14} /> การ์ดเรืองแสง</button>
+          <button onClick={() => onSwitch({ id: mon.id, glow: false })} className={`px-btn px-2 py-1 ${!glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-normal">Normal</button>
+          <button onClick={() => onSwitch({ id: mon.id, glow: true })} className={`px-btn px-2 py-1 flex items-center gap-1 ${glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-glow"><Emo k="em_glow" size={14} /> Glowing</button>
         </div>
         <PityBar f={f} mon={mon} glow={glow} />
         <div className="px-inner p-3 text-sm space-y-1">
@@ -49,7 +50,7 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
           <div className="flex items-center gap-1"><Emo k={st.icon} size={14} /> {st.name} <b>+{now}%</b>{CARD_CAP[st.key] ? ` (รวมทุกใบสูงสุด ${CARD_CAP[st.key]}%)` : ''}</div>
           <div className="text-[12px] text-slate-500">ตอนนี้ทั้งสมุดให้{st.name}รวม +{rpg.cardFx?.[st.key] || 0}%{!glow && ` · ขั้น 1 = ${cardPct(mon, 1)}% · ขั้น 10 = ${cardPct(mon, CARD_MAX)}% (${KIND_TH[mon.kind]} ×${KIND_MULT[mon.kind]})`}</div>
           {lv > 0 && <Help label="อ่านตำนาน" testid="card-lore" className="pt-1">{glow ? MON_GLOW_LORE[mon.id] : MON_LORE[mon.id]}</Help>}
-          <div className="text-[12px] text-slate-500">{glow ? `ได้จากตัวเรืองแสงเท่านั้น (${pct(GLOW_CARD)} ต่อครั้งที่ล่าชนะ) หรือพ่อค้าวันอาทิตย์` : `ดรอป ${pct(CARD_DROP[mon.kind])} ต่อการชนะ · ใส่ทับเพื่ออัปขั้น สูงสุด ${CARD_MAX} ขั้น`} · ราคาที่พ่อค้า {cardPrice(mon, glow).toLocaleString()} FIAT</div>
+          <div className="text-[12px] text-slate-500"><Dots>{glow ? `ได้จากตัวเรืองแสงเท่านั้น (${pct(GLOW_CARD)} ต่อครั้งที่ล่าชนะ) หรือพ่อค้าวันอาทิตย์` : `ดรอป ${pct(CARD_DROP[mon.kind])} ต่อการชนะ · ใส่ทับเพื่ออัปขั้น สูงสุด ${CARD_MAX} ขั้น`} · ราคาที่พ่อค้า {cardPrice(mon, glow).toLocaleString()} FIAT</Dots></div>
           {spare > 0 && <div className="flex items-center gap-2 pt-1"><span className="flex-1">การ์ดซ้ำเกินขั้นสูงสุด ×{spare}</span><button className="px-btn !py-1 !px-2 text-xs" onClick={sell} data-testid="card-sell"><PxIcon name="em_sell" size={14} /> ขาย {(sellPrice(mon, glow) * spare).toLocaleString()} FIAT</button></div>}
         </div>
   </>
@@ -82,7 +83,7 @@ export default function CardAlbum({ rpg }) {
   const own = Object.keys(cards).length, maxed = Object.values(cards).filter((v) => v >= CARD_MAX).length, glowN = Object.keys(gl).length
   const shop = rpg.cardShopToday
   const daysToSun = (7 - bkNow().getDay()) % 7
-  const buy = (i) => { const r = rpg.buyCard(i); if (r) showToast(r === 'new' ? 'ได้การ์ดใหม่เข้าสมุด!' : r === 'up' ? 'อัปขั้นการ์ดแล้ว!' : 'การ์ดเต็มขั้นแล้ว เก็บไว้ขายได้'); else showToast('FIAT ไม่พอ') }
+  const buy = (i) => { const r = rpg.buyCard(i); if (r) showToast(r === 'new' ? 'ได้การ์ดใหม่เข้าสมุด!' : r === 'up' ? 'อัปขั้นการ์ดแล้ว!' : 'การ์ดเต็มขั้นแล้ว เก็บไว้ขายได้'); else showToast('FIAT ไม่พอ ล่ามอนหรือขายของที่ Town › Market Stall ก่อน') }
   return (
     <div className="space-y-3" data-testid="card-album">
       <CardSheet rpg={rpg} sel={sel} onClose={() => setSel(null)} onSwitch={setSel} />
@@ -97,7 +98,7 @@ export default function CardAlbum({ rpg }) {
         <div className="flex items-center gap-2 mb-1"><PxIcon name="em_cardshop" size={22} /><b className="flex-1">พ่อค้าการ์ดวันอาทิตย์</b>{shop?.off > 0 && <span className="text-[10px] font-bold text-amber-700 border-2 border-amber-500 px-1" data-testid="card-shop-off">เมืองคึกคัก −{shop.off}%</span>}{!shop && <span className="text-[11px] text-slate-500">มาอีก {daysToSun} วัน</span>}</div>
         <Help label="พ่อค้าการ์ดขายอะไร" testid="cardshop-how" className="mb-2">ทุกวันอาทิตย์นำการ์ดมา 5 ใบจากแผนที่ที่คุณไปได้ · ส่วนใหญ่เป็นใบที่คุณมีแล้ว ไว้อัปขั้น · แต่ละช่องมีโอกาส {pct(SHOP_NEW)} เป็นใบที่ยังไม่มี · ซื้อได้ใบละครั้ง</Help>
         {shop ? <div className="grid grid-cols-5 gap-1">
-          {shop.items.map((c) => { const m = MON_BY_ID[c.id]; return <div key={c.i} className="flex flex-col items-center gap-1"><button onClick={() => setSel({ id: c.id, glow: c.glow })} className="relative">{c.fresh && <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 text-[9px] font-bold px-1 rounded bg-pink-500 text-white" data-testid="shop-new">ใหม่</span>}<MonCard mon={m} glow={c.glow} lv={(c.glow ? (gl[c.id] ? 1 : 0) : cards[c.id]) || 0} size={60} /></button><button disabled={c.sold || rpg.fiat < c.price} onClick={() => buy(c.i)} className="px-btn !py-0.5 !px-1 text-[10px] w-full disabled:opacity-40" data-testid={`card-buy-${c.i}`}>{c.sold ? 'ซื้อแล้ว' : `${c.price.toLocaleString()} FIAT`}</button></div> })}
+          {shop.items.map((c) => { const m = MON_BY_ID[c.id]; return <div key={c.i} className="flex flex-col items-center gap-1"><button onClick={() => setSel({ id: c.id, glow: c.glow })} className="relative">{c.fresh && <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 text-[9px] font-bold px-1 rounded bg-pink-500 text-white" data-testid="shop-new">NEW</span>}<MonCard mon={m} glow={c.glow} lv={(c.glow ? (gl[c.id] ? 1 : 0) : cards[c.id]) || 0} size={60} /></button><button disabled={c.sold || rpg.fiat < c.price} onClick={() => buy(c.i)} className="px-btn !py-0.5 !px-1 text-[10px] w-full disabled:opacity-40" data-testid={`card-buy-${c.i}`}>{c.sold ? 'ซื้อแล้ว' : `${c.price.toLocaleString()} FIAT`}</button></div> })}
         </div> : <div className="text-xs text-slate-400">วันนี้พ่อค้ายังไม่มา แวะมาใหม่วันอาทิตย์นะ</div>}
       </section>
       <div className="lq-mapchips" role="tablist" data-testid="card-maps">{MAPS.map((m) => <button key={m.id} type="button" role="tab" aria-selected={map === m.id} aria-label={m.name} onClick={() => setMap(m.id)} className={`px-tab ${map === m.id ? 'on' : ''}`} data-testid={`card-map-${m.id}`}><Emo e={m.emoji} size={20} /><small>{m.mons.filter((x) => cards[x.id]).length}/{m.mons.length}</small></button>)}</div>

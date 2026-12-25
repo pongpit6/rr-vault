@@ -12,8 +12,8 @@ export const MOVES = {
   Q: { th: 'ฟันเร็ว', icon: '💨', st: 1, f: 0, dmg: 2, grp: 'atk', what: 'ดาเมจ 2 · ตัดการรวมสมาธิของอีกฝ่าย' },
   H: { th: 'ฟันหนัก', icon: '🪓', st: 2, f: 0, dmg: 5, grp: 'atk', what: 'ดาเมจ 5' },
   G: { th: 'ตั้งการ์ด', icon: '🛡️', st: 0, f: 0, dmg: 0, grp: 'def', what: 'ลดดาเมจ 4 · จบเทิร์น ST +1' },
-  E: { th: 'หลบ', icon: '🌀', st: 1, f: 0, dmg: 0, grp: 'evade', what: 'หลบฟันหนัก/ท่าไม้ตายเต็ม · ลดฟันเร็ว 1' },
-  C: { th: 'สวนกลับ', icon: '⚡', st: 2, f: 0, dmg: 4, grp: 'def', what: 'ถ้าอีกฝ่ายโจมตี: ดาเมจ 4 และลดที่โดน 2' },
+  E: { th: 'หลบ', icon: '🌀', st: 1, f: 0, dmg: 0, grp: 'evade', what: 'หลบฟันหนักและท่าไม้ตายได้หมด · โดนฟันเร็วเบาลง 1' },
+  C: { th: 'สวนกลับ', icon: '⚡', st: 2, f: 0, dmg: 4, grp: 'def', what: 'ถ้าอีกฝ่ายโจมตี: สวน 4 และโดนเบาลง 2' },
   F: { th: 'รวมสมาธิ', icon: '🧘', st: 0, f: 0, dmg: 0, grp: 'focus', what: 'สมาธิ +1 · ST +1 (ถูกฟันเร็วตัดได้)' },
   U: { th: 'ท่าไม้ตาย', icon: '🌟', st: 0, f: 3, dmg: 7, grp: 'atk', what: 'ใช้สมาธิ 3 · ดาเมจ 7' },
   feint: { th: 'หลอกล่อ', icon: '🎭', st: 1, f: 0, dmg: 1, grp: 'atk', what: 'ดาเมจ 1 · +2 ถ้าอีกฝ่ายตั้งการ์ด', unlock: ['offensive', 3] },
@@ -256,7 +256,7 @@ export function autoFinish(run, ms) {
   return m
 }
 
-/* ---------------- the real-time match (arcade/duel.js) ---------------- */
+/* ---------------- the real-time match (lib/play/brawl.js) ---------------- */
 /** what the fighter brings into the ring: the defensive track's HP, the offensive track's and style's hits */
 export const rtOpt = (run, k) => { const P = playerOf(run.tr, run.style); return { bracket: run.bracket, k, w: NPCS[run.roster[k]].w, hp: Math.round((100 * P.maxHp) / 20 / 2 + 50), atk: 1 + 0.04 * (P.offBonus || 0) + (run.style === 'offensive' ? 0.04 : 0) } }
 /** a finished real-time match as a match record; me/npc = HP left as 0..1 */

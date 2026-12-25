@@ -45,36 +45,6 @@ export function Actor({ who, size = 48, act = 'idle', face = 'right', dim = fals
   )
 }
 
-/** a one-shot effect over something (fx sheet plays once, still fx pops) */
-export function Fx({ name, size = 40, style = {} }) {
-  const sp = SHEETS[name]
-  if (!sp) return <img src={`./sprites/${name}.png`} alt="" className="absolute pointer-events-none fx-pop" style={{ width: size, height: size, ...PX, ...style }} />
-  const k = size / sp.h
-  return <div className="absolute pointer-events-none" style={{ width: sp.w * k, height: size, ...PX, backgroundImage: `url(./sprites/${name}.png)`, backgroundSize: `${sp.w * sp.n * k}px ${size}px`, '--sx': `-${sp.w * sp.n * k}px`, animation: `sheetRun .6s steps(${sp.n}) 1 forwards`, ...style }} />
-}
-
-/** a pixel backdrop box; children are absolutely placed on it */
-export function Stage({ bg, sky, h = 200, children, className = '', testid, dark = false }) {
-  return (
-    <div className={`relative overflow-hidden border-2 border-slate-800 ${className}`} data-testid={testid} style={{ height: h, background: '#1e293b' }}>
-      {sky && <img src={`./sprites/${sky}.png`} alt="" className="absolute inset-0 w-full h-full object-cover" style={PX} />}
-      {bg && <img src={`./sprites/${bg}.png`} alt="" className="absolute inset-0 w-full h-full object-cover object-bottom" style={{ ...PX, filter: dark ? 'brightness(.55) saturate(.8)' : undefined }} />}
-      {children}
-    </div>
-  )
-}
-
-/** pixel HP bar with a label */
-export function Hp({ v, max, color = '#e11d48', w = 80, label }) {
-  const p = Math.max(0, Math.min(1, v / max))
-  return (
-    <div className="inline-flex items-center gap-1" style={{ width: w }}>
-      <div className="flex-1 h-2 bg-slate-900/70 border border-slate-900"><div style={{ width: `${p * 100}%`, height: '100%', background: color, transition: 'width .4s steps(8)' }} /></div>
-      {label != null && <span className="text-[9px] font-bold text-white" style={{ textShadow: '1px 1px 0 #000' }}>{label}</span>}
-    </div>
-  )
-}
-
 /** floating damage / text number (re-mount with a new key to replay) */
 export const Float = ({ text, color = '#fff', style }) => <div className="px-float text-[13px]" style={{ color, ...style }}>{text}</div>
 

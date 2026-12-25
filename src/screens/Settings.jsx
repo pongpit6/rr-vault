@@ -73,13 +73,13 @@ export default function Settings() {
       if (!Array.isArray(j.items)) throw new Error('ไฟล์ไม่ถูกต้อง')
       restoreMany(j.items)
       showToast(`นำเข้า ${j.items.length} รายการแล้ว`)
-    } catch (err) { showToast('นำเข้าไม่สำเร็จ: ' + err.message) }
+    } catch (err) { showToast('นำเข้าไม่สำเร็จ ตรวจว่าเป็นไฟล์สำรองของแอปนี้ · ' + err.message) }
     e.target.value = ''
   }
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold pt-2">ตั้งค่า <span className="text-[11px] font-normal text-slate-400 align-middle" data-testid="build-stamp">เวอร์ชัน {__BUILD__}</span>
+      <h1 className="text-2xl font-bold pt-2">ตั้งค่า <span className="text-[11px] font-normal text-slate-500 align-middle" data-testid="build-stamp">เวอร์ชัน {__BUILD__}</span>
         <button className="ml-2 align-middle text-[11px] font-normal px-2 py-0.5 rounded border border-slate-300 text-slate-500" data-testid="force-update"
           onClick={async () => { try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); for (const k of await caches.keys()) if (k !== 'vault-share') await caches.delete(k) } catch { /* offline or unsupported */ } location.reload() }}>อัปเดตแอปเดี๋ยวนี้</button></h1>
 
@@ -103,7 +103,7 @@ export default function Settings() {
         {session ? (
           <>
             <Row icon="vault" color="#10b981" title="ซิงก์ข้ามอุปกรณ์เปิดอยู่"
-              sub={sync.state === 'error' ? `ผิดพลาด: ${sync.error}` : sync.at ? `ซิงก์ล่าสุด ${new Date(sync.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok' })}` : 'กำลังเชื่อมต่อ…'}
+              sub={sync.state === 'error' ? `ซิงก์ไม่สำเร็จ ลองเช็กอินเทอร์เน็ตแล้วกดซิงก์อีกครั้ง (${sync.error})` : sync.at ? `ซิงก์ล่าสุด ${new Date(sync.at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok' })}` : 'กำลังเชื่อมต่อ…'}
               right={<RefreshCw size={16} className={sync.state === 'syncing' ? 'animate-spin text-sky' : 'text-slate-500'} />} onClick={syncNow} />
             <Row icon="more" color="#fb7185" title="ออกจากระบบ" sub="ข้อมูลยังอยู่บนคลาวด์ เข้าสู่ระบบใหม่เมื่อไรก็ได้" right={<LogOut size={16} className="text-rose" />}
               onClick={() => confirm('ออกจากระบบและล้างข้อมูลในเครื่องนี้?') && signOut()} />
@@ -144,7 +144,7 @@ export default function Settings() {
       </div>
       <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importJson} />
 
-      <div className="text-center text-xs text-slate-400 pt-2 pb-6">LifeQuest · {journeyOf(profile.name)} · v3</div>
+      <div className="text-center text-xs text-slate-500 pt-2 pb-6">LifeQuest · {journeyOf(profile.name)} · v3</div>
 
       <AvatarEditor open={avatarOpen} onClose={() => setAvatarOpen(false)}
         onSave={(avatar) => put('profile', { ...profile, avatar })} onReset={() => put('profile', { ...profile, avatar: null })} />

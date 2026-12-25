@@ -18,7 +18,7 @@ const Pot = ({ k, size }) => (HF.HERB[k] ? <HerbPic id={k} size={size} /> : <Flo
 const nameOf = (k) => HF.HERB[k]?.name || AQ.flowerTh(k)
 export default function Greenhouse({ rpg, onClose, start = 'show' }) {
   const hb = { inv: {}, found: {}, ...(rpg.farm?.herb || {}) }, [tab, setTab] = useState(start), n = Object.values(hb.inv).reduce((a, b) => a + b, 0)
-  return <Full title="เรือนกระจก" testid="green" onClose={onClose} tab={tab} onTab={setTab} tabs={[['show', '🌷 ชั้นโชว์'], ['cross', `🌱 ผสมพันธุ์${hb.cross || hb.cross2 ? ' •' : ''}`], ['bag', `🧺 คลังสมุนไพร ${n}`]]}>{tab === 'show' ? <Show rpg={rpg} hb={hb} go={() => setTab('cross')} /> : tab === 'cross' ? <Cross rpg={rpg} hb={hb} /> : <Bag rpg={rpg} hb={hb} />}</Full>
+  return <Full title="Greenhouse" testid="green" onClose={onClose} tab={tab} onTab={setTab} tabs={[['show', '🌷 Shelf'], ['cross', `🌱 ผสมพันธุ์${hb.cross || hb.cross2 ? ' •' : ''}`], ['bag', `🧺 คลังสมุนไพร ${n}`]]}>{tab === 'show' ? <Show rpg={rpg} hb={hb} go={() => setTab('cross')} /> : tab === 'cross' ? <Cross rpg={rpg} hb={hb} /> : <Bag rpg={rpg} hb={hb} />}</Full>
 }
 function Show({ rpg, hb, go }) {
   const show = (hb.show || []).filter((k) => hb.flowers?.[k]), have = Object.keys(hb.flowers || {}), [edit, setEdit] = useState(false), [photo, setPhoto] = useState(false)

@@ -1,4 +1,5 @@
 /** One game in ลานเกม: eight lands with stars, what he takes along, and the run without an end. Everything on one screen. */
+import { En } from '../EnTitle'
 import { useEffect, useRef, useState } from 'react'
 import { Emo } from '../px'
 import ArcadePlay from '../arcade/Play'
@@ -7,34 +8,35 @@ import { giantLook } from '../aqua/giantLook'
 import { stageOf } from '../../lib/play/stages'
 import { MAP_BY_ID } from '../../lib/farmData'
 import { todayBkk } from '../../lib/bkkDate'
-import { LANDS, TOOLS, POTIONS, MOVES, WEAPONS, ELEMENTS, ITEMS, GIVES, STAR_FX, benchOf, starSet, starsAt, starsIn, starTier, stageWhy, toolOf, moveOf, trackRanks, runsLeft, costText, has, UPS, treeOf, CHASE } from '../../lib/bench'
+import { LANDS, TOOLS, POTIONS, MOVES, WEAPONS, ELEMENTS, ITEMS, GIVES, STAR_FX, benchOf, starSet, starsAt, starsIn, starTier, stageWhy, toolOf, moveOf, trackRanks, runsLeft, costText, has, UPS, treeOf, CHASE, SHARD_N, SHARD_P, shardTier } from '../../lib/bench'
 import { TREES } from '../../lib/starTree'
 import { GAME_CARDS, ACT_INFO, HOT } from '../../lib/gameMap'
 import { chaseOf, beaten } from '../../lib/chase'
 import { weekKey } from '../../lib/town'
 import './play.css'
 import { sfx } from '../../lib/sfx'
+import { ACT_LINE } from '../../lib/gameNames'
 import { StarTree, TeamPick, treeLine, teamLine } from './StarTree'
 
 export const Stars = ({ s, size = 18 }) => <span className="bn-stars">{['a', 'b', 'c'].map((k) => <Emo key={k} e="⭐" size={size} className={s?.[k] ? '' : 'off'} />)}</span>
 const ONE = 'pin:one', readOne = () => { try { return localStorage.getItem(ONE) === '1' } catch { return false } }
 
 /** what he already has for this game and how far each can still go: ■■□ */
-const Pips = ({ lv, max }) => <span className="bn-pips"><span>{Array.from({ length: Math.min(max, 6) }, (_, i) => <i key={i} data-on={i < lv ? 1 : 0} />)}</span><em data-full={lv >= max ? 1 : 0}>{lv >= max ? 'เต็มแล้ว' : `ขั้น ${lv}/${max}`}</em></span>
+const Pips = ({ lv, max }) => <span className="bn-pips"><span>{Array.from({ length: Math.min(max, 6) }, (_, i) => <i key={i} data-on={i < lv ? 1 : 0} />)}</span><em data-full={lv >= max ? 1 : 0}>{lv >= max ? 'MAX' : `Lv ${lv}/${max}`}</em></span>
 function Upgrades({ f, game, onBench }) {
   const b = benchOf(f), ups = Object.entries(UPS).filter(([, u]) => u.game === game), tree = treeOf(f, game), ranks = trackRanks(f, game)
-  return <section className="bn-ups" data-testid="bn-ups"><h3>อัปเกรดของเกมนี้</h3>
+  return <section className="bn-ups" data-testid="bn-ups"><h3><En t="UPGRADES" th="อัปเกรดของเกมนี้" /></h3>
     {ups.map(([id, u]) => { const l = b.up[id] || 0; return <button key={id} type="button" onClick={() => onBench?.('ups')} data-testid={`bn-up-${id}`}><Emo e={u.e} size={26} /><span><b>{u.th}</b><small>{l ? `ตอนนี้ ${u.d(l)}` : 'ยังไม่ได้อัป'}{l < u.cost.length ? ` · ขั้นต่อไป ${u.d(l + 1)}` : ''}</small></span><Pips lv={l} max={u.cost.length} /></button> })}
-    {(TREES[game] || []).map((t, i) => <div key={t.th}><Emo e={t.e} size={26} /><span><b>ผังดาว {t.th}</b><small>{tree[i] ? t.l.slice(0, tree[i]).map((x) => x.d).join(' · ') : `ขั้นแรก ${t.l[0].d}`}</small></span><Pips lv={tree[i] || 0} max={t.l.length} /></div>)}
-    {ranks > 0 && <div><Emo e="em_glow" size={26} /><span><b>อัปเกรดกิจกรรม</b><small>แรงขึ้น {Math.min(25, ranks)}% จากที่อัปไว้ในกิจกรรม (สูงสุด 25%)</small></span></div>}
+    {(TREES[game] || []).map((t, i) => <div key={t.th}><Emo e={t.e} size={26} /><span><b>Star Tree: {t.th}</b><small>{tree[i] ? t.l.slice(0, tree[i]).map((x) => x.d).join(' · ') : `ขั้นแรก ${t.l[0].d}`}</small></span><Pips lv={tree[i] || 0} max={t.l.length} /></div>)}
+    {ranks > 0 && <div><Emo e="em_glow" size={26} /><span><b>Activity Upgrades</b><small>แรงขึ้น {Math.min(25, ranks)}% จากที่อัปไว้ในกิจกรรม (สูงสุด 25%)</small></span></div>}
   </section>
 }
 /** the jobs that are played with this game, and the mark of the week */
 function Quests({ rpg, game, states, onAct }) {
   const card = GAME_CARDS.find((c) => c.g === game), chase = chaseOf(rpg.farm?.act, weekKey()).rows.find((r) => r.g === game), [run, setRun] = useState(false), sky = game === 'sky' || game === 'pinball'; if (!card?.acts?.length && !chase) return null
-  return <section className="bn-quests" data-testid="bn-quests"><h3>งานของเกมนี้</h3>
-    {(onAct ? card?.acts || [] : []).map((id) => { const A = ACT_INFO[id], s = states[id]; return <button key={id} type="button" data-hot={s && s.phase in HOT ? 1 : 0} onClick={() => { sfx('open'); onAct(id) }} data-testid={`game-tile-${id}`}><Emo e={A.e} size={34} /><span><b>{A.th}</b><small>{s?.tx}</small><small>{A.when} · ได้{A.give}</small></span><em>{!s || s.phase === 'ready' ? 'เริ่ม' : s.phase === 'claim' ? 'รับ' : s.phase === 'event' ? 'ตัดสินใจ' : s.phase === 'play' ? 'เล่นต่อ' : 'ดู'}</em></button> })}
-    {chase && <button type="button" data-hot={beaten(chase) ? 0 : 1} onClick={() => { sfx('open'); setRun(true) }} data-testid={`chase-${game}`}><Emo e="🏆" size={34} /><span><b>เป้าสัปดาห์นี้</b><small>{beaten(chase) ? `ทำได้ ${chase.best.toLocaleString()} ผ่านแล้ว` : chase.mark ? `ทำให้เกิน ${chase.mark.toLocaleString()}` : chase.best ? `ดีที่สุด ${chase.best.toLocaleString()}` : 'เล่นตั้งสถิติ 1 รอบ'}</small><small>ทำครบ 3 เกม ได้เศษอุปกรณ์ {CHASE.shards} กับชิ้นส่วนชุด {CHASE.parts}</small></span><em>เล่น</em></button>}
+  return <section className="bn-quests" data-testid="bn-quests"><h3><En t="QUESTS" th="งานของเกมนี้" /></h3>
+    {(onAct ? card?.acts || [] : []).map((id) => { const A = ACT_INFO[id], s = states[id]; return <button key={id} type="button" data-hot={s && s.phase in HOT ? 1 : 0} onClick={() => { sfx('open'); onAct(id) }} data-testid={`game-tile-${id}`}><Emo e={A.e} size={34} /><span><b>{A.th}</b><small>{ACT_LINE[id]}</small><small>{s?.tx}</small><small>{A.when} · ได้{A.give}</small></span><em>{!s || s.phase === 'ready' ? 'START' : s.phase === 'claim' ? 'CLAIM' : s.phase === 'event' ? 'DECIDE' : s.phase === 'play' ? 'PLAY' : 'VIEW'}</em></button> })}
+    {chase && <button type="button" data-hot={beaten(chase) ? 0 : 1} onClick={() => { sfx('open'); setRun(true) }} data-testid={`chase-${game}`}><Emo e="🏆" size={34} /><span><b>Weekly Target</b><small>{beaten(chase) ? `ทำได้ ${chase.best.toLocaleString()} ผ่านแล้ว` : chase.mark ? `ทำให้เกิน ${chase.mark.toLocaleString()}` : chase.best ? `ดีที่สุด ${chase.best.toLocaleString()}` : 'เล่นตั้งสถิติ 1 รอบ'}</small><small>ทำครบ 3 เกม ได้เศษอุปกรณ์ {CHASE.shards} กับชิ้นส่วนชุด {CHASE.parts}</small></span><em>PLAY</em></button>}
     {run && <ArcadePlay rpg={rpg} game={game} seed={`chase:${weekKey()}:${game}:${rpg.farm?.act?.arcade?.[game]?.plays || 0}`} opt={sky ? { hard: 0, map: 'meadow' } : { hard: 1 }} look={game === 'angler' ? giantLook('z0') : sky ? flyLook('meadow', rpg.pet?.sprite) : {}} practice onDone={() => setRun(false)} />}
   </section>
 }
@@ -61,13 +63,13 @@ export default function StagePage({ rpg, game, name, unit, states = {}, onAct, o
       <div className="bn-maps">{LANDS.map((m) => { const why = stageWhy(f, game, m, open); return <button key={m} type="button" disabled={!!why} aria-pressed={map === m} title={why || MAP_BY_ID[m].name} onClick={() => { sfx('tap'); setMap(m) }} data-testid={`bn-map-${m}`}><Emo e={why ? '🔒' : MAP_BY_ID[m].emoji} size={24} /><Stars s={starSet(f, game, m)} size={11} /></button> })}</div>
       <div className="bn-prep">
         {tool && slot('tool', { ride: 'mat_wood', fort: 'em_tower', pot: 'pl_pot', blade: 'it_hammer', fling: 'em_sign', sky: 'mat_feather', pinball: 'it_ball', angler: 'it_rod' }[game], tool.th, tool.d, tool.cost)}
-        {armed && slot('wpn', w ? WEAPONS[w.k].e : 'gr_weapon0', w ? w.name || `${WEAPONS[w.k].th}${ELEMENTS[w.el].th}` : 'มือเปล่า', w ? `${WEAPONS[w.k].d} · ${ELEMENTS[w.el].game}` : 'ยังไม่มีอาวุธ ตีได้ที่คลังช่าง', !!w)}
-        {game === 'brawl' && slot('move', 'sk_fireball', `ท่าไม้ตาย: ${MOVES[moveOf(f)].th}`, MOVES[moveOf(f)].d, moveOf(f) !== 'slash')}
-        {game === 'pot' && slot('brew', POTIONS[brew].e, `ปรุง: ${POTIONS[brew].th}`, `ตอนล่า ${POTIONS[brew].hunt} · ในเกม ${POTIONS[brew].game}`, true)}
-        {game === 'fling' && slot('team', '🐾', 'ทีม 4 ตัวและลำดับ', teamLine(f), true)}
-        {slot('tree', '⭐', `ผังดาว ${n} ดวง`, treeLine(f, game), n >= 2)}
-        {game === 'fort' && slot('book', '📖', 'ตำราป้อม', 'ป้อม 5 แบบ ทำอะไรได้ แพ้อะไร อัปได้กี่ขั้น', false)}
-        {slot('potion', drink ? POTIONS[drink].e : 'rl_flask', drink ? POTIONS[drink].th : 'ไม่ดื่มยา', drink ? POTIONS[drink].game : 'แตะเพื่อเลือกยาก่อนเล่น', !!drink)}
+        {armed && slot('wpn', w ? WEAPONS[w.k].e : 'gr_weapon0', w ? w.name || `${WEAPONS[w.k].th}${ELEMENTS[w.el].th}` : 'มือเปล่า', w ? `${WEAPONS[w.k].d} · ${ELEMENTS[w.el].game}` : 'ยังไม่มีอาวุธ ตีได้ที่ Workshop', !!w)}
+        {game === 'brawl' && slot('move', 'sk_fireball', `Finisher: ${MOVES[moveOf(f)].th}`, MOVES[moveOf(f)].d, moveOf(f) !== 'slash')}
+        {game === 'pot' && slot('brew', POTIONS[brew].e, `Brew: ${POTIONS[brew].th}`, `ตอนล่า ${POTIONS[brew].hunt} · ในเกม ${POTIONS[brew].game}`, true)}
+        {game === 'fling' && slot('team', '🐾', 'Team Order', teamLine(f), true)}
+        {slot('tree', '⭐', `Star Tree · ${n}`, treeLine(f, game), n >= 2)}
+        {game === 'fort' && slot('book', '📖', 'Tower Book', 'ป้อม 5 แบบ ทำอะไรได้ แพ้อะไร อัปได้กี่ขั้น', false)}
+        {slot('potion', drink ? POTIONS[drink].e : 'rl_flask', drink ? POTIONS[drink].th : 'No Potion', drink ? POTIONS[drink].game : 'แตะเพื่อเลือกยาก่อนเล่น', !!drink)}
         {petOk && <button type="button" className="bn-slot" data-on={pet ? 1 : 0} aria-pressed={pet} onClick={() => { sfx('click'); setPet(!pet) }} data-testid="bn-pet"><Emo e="🐾" size={30} /><span><b>{pet ? `${rpg.pet.name}ไปด้วย` : `พา${rpg.pet.name}ไปด้วย`}</b><small>เริ่มพร้อมของขวัญ 1 อย่าง วันละ 1 รอบ</small></span></button>}
       </div>
       {tray === 'tree' && <StarTree rpg={rpg} game={game} />}
@@ -81,11 +83,12 @@ export default function StagePage({ rpg, game, name, unit, states = {}, onAct, o
         {tray === 'potion' && [[null, { th: 'ไม่ดื่ม', game: 'เก็บไว้ก่อน' }], ...Object.entries(POTIONS)].map(([k, x]) => <button key={k || 'none'} type="button" aria-pressed={drink === k} disabled={!!k && !(b.pot[k] > 0)} onClick={() => { setPotion(k); setTray(null) }} data-testid={`bn-potion-${k || 'none'}`}><b>{k && <Emo e={x.e} size={18} />} {x.th}{k ? ` ×${b.pot[k] || 0}` : ''}</b><small>{x.game}</small></button>)}
       </div>}
       {game === 'pinball' && <button type="button" className="bn-one" aria-pressed={one} onClick={() => { setOne(!one); try { localStorage.setItem(ONE, one ? '0' : '1') } catch { /* private window */ } }} data-testid="pin-one"><Emo e={one ? '✅' : '👆'} size={20} />เล่นนิ้วเดียว {one ? 'เปิดอยู่' : 'ปิดอยู่'}</button>}
-      <p className="bn-note"><Emo e={ITEMS[GIVES[game][0]]?.e || 'rl_flask'} size={18} /> ได้{GIVES[game][0] === 'potion' ? 'ยาที่เลือก' : [...new Set(GIVES[game])].map((k) => ITEMS[k].th).join('หรือ')} ชิ้นส่วนชุด{MAP_BY_ID[map].name} และเศษอุปกรณ์{ranks ? ` · อัปเกรดกิจกรรม ${ranks} ขั้น แรงขึ้น ${Math.min(25, ranks)}%` : ''}</p>
+      <p className="bn-note"><Emo e={ITEMS[GIVES[game][0]]?.e || 'rl_flask'} size={18} /> ได้{GIVES[game][0] === 'potion' ? 'ยาที่เลือก' : [...new Set(GIVES[game])].map((k) => ITEMS[k].th).join('หรือ')} และชิ้นส่วนชุด{MAP_BY_ID[map].name}{ranks ? ` · อัปเกรดกิจกรรม ${ranks} ขั้น แรงขึ้น ${Math.min(25, ranks)}%` : ''}</p>
+      <p className="bn-note" data-testid="bn-shards"><Emo e="💠" size={18} /> ผ่านด่านนี้มีโอกาสได้ <b>เศษอุปกรณ์ {SHARD_N[shardTier(map)].join('–')}</b> ทุกรอบ ไม่จำกัด (เกรด A {SHARD_P.A * 100}% · S แน่นอน)</p>
       <p className="bn-note"><Emo e="⭐" size={18} /> {n}/24 ดวง {tier ? <b>{fx.th(fx.v[tier - 1])}</b> : null}{tier < 3 ? ` อีก ${[8, 16, 24][tier] - n} ดวง ได้${fx.th(fx.v[tier])} ถาวร` : ' ครบแล้ว'} <span>(โบนัสตอนล่านับจากดาวทั้งหมด ไม่หายเมื่อวางในผัง)</span></p>
       </div>
       <Upgrades f={f} game={game} onBench={onBench} />
-      <div className="bn-go"><button type="button" className="px-btn ready" onClick={() => go({ map, potion: drink, pet, brew })} data-testid="bn-play">▶ เล่นด่านนี้</button><button type="button" className="px-btn" onClick={() => go({ potion: drink, pet, brew })} data-testid="bn-free">ไม่มีจบ<small>{rec?.best ? `สถิติ ${rec.best.toLocaleString()} ${unit}` : 'เก็บสถิติ'}</small></button></div>
+      <div className="bn-go"><button type="button" className="px-btn ready" onClick={() => go({ map, potion: drink, pet, brew })} data-testid="bn-play">▶ PLAY</button><button type="button" className="px-btn" onClick={() => go({ potion: drink, pet, brew })} data-testid="bn-free">ENDLESS<small>{rec?.best ? `สถิติ ${rec.best.toLocaleString()} ${unit}` : 'เก็บสถิติ'}</small></button></div>
       {play && <ArcadePlay key={play.key} rpg={rpg} game={game} prep={play.prep} practice={!play.prep.map} seed={`${game}:${play.map}:${play.key % 1e7}`} opt={{ map: play.map, ...(game === 'pinball' ? { one } : {}), ...(game === 'angler' ? { hard: 1 } : {}) }} look={lookOf(play.map)} onDone={() => { setPlay(null); setPet(false) }} />}
     </div>
   )

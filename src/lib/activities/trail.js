@@ -8,7 +8,7 @@
  */
 import { hash, U, shuffle } from './core'
 
-/** a ruin explored well (arcade/dungeon.js) gives 1 spare step back, at most twice an expedition */
+/** a ruin explored well (lib/play/delve.js) gives 1 spare step back, at most twice an expedition */
 export const LAMP_Q = 0.8, LAMP_MAX = 2
 export const DAYS = 5, AP_DAY = 2, SPARE_MAX = 2
 const P = (x, y) => [x, y]

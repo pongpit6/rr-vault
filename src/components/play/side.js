@@ -19,8 +19,8 @@ export function giftRows(s, B) {
 }
 export function sectionsOf(s, view, V, brought) {
   const l = [...(view.sheet?.(s, V) || [])]
-  if (view.boons) l.push({ t: 'ของขวัญที่ได้', rows: giftRows(s, view.boons), empty: 'ยังไม่มี ผ่านแต่ละช่วงแล้วจะได้เลือก' })
-  if (brought?.length) l.push({ t: 'เตรียมมาก่อนเล่น', rows: brought })
+  if (view.boons) l.push({ t: 'Gifts', rows: giftRows(s, view.boons), empty: 'ยังไม่มี ผ่านแต่ละช่วงแล้วจะได้เลือก' })
+  if (brought?.length) l.push({ t: 'Prepared', rows: brought })
   return l
 }
 export function sheetEl(sections, pic) {

@@ -7,9 +7,10 @@ const ok = (c, msg) => { n++; if (!c) { fails++; console.log('FAIL', msg) } }
 try {
   const R = await s.ssrLoadModule('/src/lib/gameRoutes.js')
   const real = (r) => R.GAME_TABS.includes(r.tab) && R.GAME_SUBS[r.tab].some(([k]) => k === r.sub)
-  ok(R.GAME_TABS.length === 8 && R.GAME_TABS[0] === 'status', '8 tabs, วันนี้ first')
+  ok(R.GAME_TABS.length === 8 && R.GAME_TABS[0] === 'status', '8 tabs, Today first')
   ok(Object.values(R.GAME_SUBS).reduce((t, x) => t + x.length, 0) === 32, 'sub-tab count')
-  ok(R.TAB_LABEL.status === 'วันนี้' && R.TAB_LABEL.bag === 'กระเป๋า' && R.TAB_LABEL.play === 'กิจกรรม', 'labels')
+  ok(R.TAB_LABEL.status === 'Today' && R.TAB_LABEL.bag === 'Bag' && R.TAB_LABEL.play === 'Games', 'labels are English')
+  ok(R.GAME_TABS.every((t) => /[ก-๙]/.test(R.TAB_TH[t]) && R.GAME_SUBS[t].every(([k, l]) => /^[A-Za-z ]+$/.test(l) && /[ก-๙]/.test(R.SUB_TH[`${t}.${k}`]))), 'every tab is named in English and explained in Thai')
   const cases = [
     [[undefined, {}], { tab: 'status', sub: 'today' }],
     [['town', {}], { tab: 'market', sub: 'town' }],

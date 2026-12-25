@@ -22,7 +22,7 @@ export const MON_ABILITY = {
   scarecrow: 'ฝูงอีกาคุ้มกัน: ว่องไวขึ้นเมื่อสู้นาน',
   king_slime: 'แตกร่าง: ฟื้นพลังส่วนหนึ่งครั้งเดียว',
   bandit: 'ซุ่มโจมตี: ตีแรงก่อนในจังหวะแรก',
-  ent: 'รากหยั่งลึก: ต้านกายภาพสูงขึ้นเมื่อเลือดน้อย',
+  ent: 'รากหยั่งลึก: ต้านกายภาพสูงขึ้นเมื่อ HP น้อย',
   iron_golem: 'ผิวเหล็ก: กายภาพเข้ายาก แต่แพ้เวท',
   crystal_wyrm: 'ลมหายใจผลึก: เวทแรงทุก 3 จังหวะ',
   hydra_jr: 'หัวงอกใหม่: ฟื้นตัวเมื่อไม่ถูกตีหนัก',
@@ -94,7 +94,7 @@ export function matchup(ps, mon) {
 export const STANCES = [
   { id: 'balanced', name: 'สมดุล', text: 'ไม่ได้ไม่เสีย', power: 0, win: 0, mana: 0, loot: 1 },
   { id: 'burst', name: 'บุกหนัก', text: 'พลังทีม +10% แต่มานาสำหรับสกิลลดลง 2 ต่อวัน', power: 10, win: 0, mana: -2, loot: 1 },
-  { id: 'guard', name: 'ตั้งรับ', text: 'โอกาสชนะ +4 แต้ม แต่โอกาสได้ถ้วยรางวัลและวัสดุ ×0.9', power: 0, win: 4, mana: 0, loot: 0.9 },
+  { id: 'guard', name: 'ตั้งรับ', text: 'โอกาสชนะ +4 แต้ม แต่โอกาสได้ของประจำตัวและวัสดุ ×0.9', power: 0, win: 4, mana: 0, loot: 0.9 },
   { id: 'conserve', name: 'ถนอมแรง', text: 'พลังทีม −10% แต่มานาสำหรับสกิลเพิ่ม 2 ต่อวัน', power: -10, win: 0, mana: 2, loot: 1 },
 ]
 export const STANCE_BY_ID = Object.fromEntries(STANCES.map((s) => [s.id, s]))

@@ -233,7 +233,7 @@ export function volleyLane(run, st) { const w = st.day * 2 + 1, wave = waveOf(ru
 function resolve(run, st, s, vol = null, save = 0) {
   const w = st.day * 2 + s, wave = waveOf(run, w)
   const lanes = wave.map((g, l) => { const r = laneResult(run, st, w, l, g); return vol === l && s === 1 && r.leak > 0 ? { ...r, leak: r.leak - VOLLEY_SAVE, volley: VOLLEY_SAVE } : r })
-  // the hands-on defence (arcade/siege.js) stops leaks where most get through
+  // the hands-on defence (lib/play/fort.js) stops leaks where most get through
   for (let k = save; k > 0; k--) { const l = lanes.reduce((b, x, i) => (x.leak > lanes[b].leak ? i : b), 0); if (lanes[l].leak <= 0) break; lanes[l] = { ...lanes[l], leak: lanes[l].leak - 1, saved: (lanes[l].saved || 0) + 1 } }
   const lost = lanes.reduce((a, x) => a + x.leak, 0)
   const n = { ...st, town: Math.max(0, st.town - lost), subs: [...st.subs, { w, day: st.day, s, lanes, lost, town: Math.max(0, st.town - lost), place: { ...st.place }, walls: [...st.walls] }] }

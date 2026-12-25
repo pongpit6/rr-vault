@@ -38,7 +38,7 @@ export default function Habits() {
 
       <button onClick={() => H.togglePause()} className={`w-full px-inner px-3 py-2.5 flex items-center gap-2 text-left text-xs ${H.paused ? 'bg-sky-50' : ''}`} data-testid="habit-pause">
         <Emo e={H.paused ? '🛌' : '☕'} size={20} />
-        <span className="flex-1 min-w-0">{H.paused ? <><b>วันนี้เป็นวันพัก</b> · ทุก streak หยุดนิ่ง ไม่ขาด · แตะเพื่อยกเลิก</> : <><b>พักวันนี้</b> · ป่วยหรือติดธุระ ตั้งเป็นวันพักได้ streak จะไม่ขาด</>}</span>
+        <span className="flex-1 min-w-0">{H.paused ? <><b>วันนี้เป็นวันพัก</b> · จำนวนวันต่อเนื่องไม่ขาด · แตะเพื่อยกเลิก</> : <><b>พักวันนี้</b> · ป่วยหรือติดธุระ ตั้งเป็นวันพักได้ streak จะไม่ขาด</>}</span>
       </button>
 
       <section className="card p-4" data-testid="habit-heatmap">

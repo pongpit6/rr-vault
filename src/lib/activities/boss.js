@@ -14,21 +14,21 @@ export const SKILL_BONUS = 0.25
 export const MEMBERS = { knight: 'ฮีโร่', mage: 'จอมเวท', ranger: 'นักธนู', healer: 'นักบวช' }
 export const MEMBER_SPRITE = { knight: 'hero', mage: 'mage', ranger: 'ranger', healer: 'healer' }
 export const ACTIONS = {
-  strike: { m: 'knight', mp: 0, raw: 0.5, th: 'ฟัน', icon: '⚔️', what: 'ดาเมจ 0.50 · กินเกราะแตก/เป้า' },
+  strike: { m: 'knight', mp: 0, raw: 0.5, th: 'ฟัน', icon: '⚔️', what: 'ดาเมจ 0.50 · แรงขึ้นถ้าเกราะแตกหรือติดเป้าอยู่' },
   smash: { m: 'knight', mp: 1, raw: 0.35, br: 2, th: 'ทุบเกราะ', icon: '🔨', what: 'ดาเมจ 0.35 · Break +2 · ทำให้เกราะแตก' },
   defend: { m: 'knight', mp: 0, raw: 0, th: 'ตั้งรับ', icon: '🛡️', what: 'ความล้า −1 · กันความล้าจากท่าคลั่ง' },
-  fire: { m: 'mage', mp: 2, raw: 0.85, th: 'ลูกไฟ', icon: '🔥', what: 'ดาเมจ 0.85 · กินเกราะแตก/เป้า' },
+  fire: { m: 'mage', mp: 2, raw: 0.85, th: 'ลูกไฟ', icon: '🔥', what: 'ดาเมจ 0.85 · แรงขึ้นถ้าเกราะแตกหรือติดเป้าอยู่' },
   interrupt: { m: 'mage', mp: 1, raw: 0.25, th: 'ขัดจังหวะ', icon: '⚡', what: 'ดาเมจ 0.25 · ขัดท่าชาร์จ/ฟื้นฟู · Break +1 (+2 ตอนชาร์จ/ฟื้น)' },
-  cleave: { m: 'mage', mp: 1, raw: 0.45, br: 1, th: 'ฟาดกวาด', icon: '🌪️', what: 'ดาเมจ 0.45 · กวาดลูกน้อง · Break +1 · กินเกราะแตก/เป้า' },
+  cleave: { m: 'mage', mp: 1, raw: 0.45, br: 1, th: 'ฟาดกวาด', icon: '🌪️', what: 'ดาเมจ 0.45 · กวาดลูกน้อง · Break +1 · แรงขึ้นถ้าเกราะแตกหรือติดเป้าอยู่' },
   mark: { m: 'ranger', mp: 0, raw: 0.15, br: 1, th: 'ติดเป้า', icon: '🎯', what: 'ดาเมจ 0.15 · Break +1 · ท่าดาเมจถัดไป ×1.35' },
-  volley: { m: 'ranger', mp: 1, raw: 0.55, th: 'ยิงห่าธนู', icon: '🏹', what: 'ดาเมจ 0.55 · กินเกราะแตก/เป้า' },
+  volley: { m: 'ranger', mp: 1, raw: 0.55, th: 'ยิงห่าธนู', icon: '🏹', what: 'ดาเมจ 0.55 · แรงขึ้นถ้าเกราะแตกหรือติดเป้าอยู่' },
   heal: { m: 'healer', mp: 0, raw: 0, th: 'รักษา', icon: '✚', what: 'ความล้า −2 · ลดความล้าที่จะเพิ่มตอนจบอีก 1' },
   focus: { m: 'healer', mp: 1, raw: 0, th: 'รวมพลัง', icon: '✨', what: 'พรุ่งนี้ดาเมจรวม ×1.25' },
 }
 export const ACTION_IDS = Object.keys(ACTIONS)
 const CONSUMERS = new Set(['strike', 'fire', 'volley', 'cleave'])
 export const STANCE = {
-  guard: { th: 'ตั้งการ์ด', icon: '🛡️', tip: 'ดาเมจ ×0.78 · ทุบเกราะช่วย' },
+  guard: { th: 'ตั้งการ์ด', icon: '🛡️', tip: 'ดาเมจเหลือ ×0.78 · แก้ด้วยทุบเกราะ' },
   rage: { th: 'คลั่ง', icon: '😡', tip: 'ไม่ตั้งรับ = ความล้า +1' },
   charge: { th: 'ชาร์จพลัง', icon: '🔮', tip: 'ขัดจังหวะ = ดาเมจ ×1.15 · ไม่ขัด = ความล้า +1' },
   summon: { th: 'เรียกลูกน้อง', icon: '👥', tip: 'ดาเมจ ×0.75 · ฟาดกวาด = ×1.10 · ไม่กวาด = ความล้า +1' },
@@ -44,7 +44,7 @@ export const PROFILES = [
   { id: 'frost', th: 'ราชินีน้ำแข็ง', cyc: ['charge', 'guard', 'rage'], rule: 'ชาร์จที่ไม่ถูกขัด พรุ่งนี้มานา −1 (ต่ำสุด 2)' },
   { id: 'thunder', th: 'มังกรสายฟ้า', cyc: ['charge', 'rage', 'guard'], rule: 'ชาร์จที่ไม่ถูกขัด ความล้า +1 เพิ่ม · เฟส 3 ตั้งรับไม่ลดความล้าวันชาร์จ' },
   { id: 'hydra', th: 'ไฮดราพิษ', cyc: ['rage', 'recover', 'guard'], rule: 'ไม่รักษา พิษ +1 (สูงสุด 2) · รักษา พิษ −1 · พิษลดดาเมจ 8% ต่อขั้น' },
-  { id: 'phantom', th: 'นักฆ่าเงา', cyc: ['guard', 'rage', 'charge'], rule: 'วันตั้งการ์ดถ้าไม่ติดเป้า ดาเมจรวม ×0.80' },
+  { id: 'phantom', th: 'นักฆ่าเงา', cyc: ['guard', 'rage', 'charge'], rule: 'วันที่ตั้งการ์ด ถ้าไม่ใช้ท่าติดเป้า ดาเมจรวม ×0.80' },
   { id: 'time', th: 'ผู้คุมกาลเวลา', cyc: ['charge', 'guard', 'rage'], rule: 'รวมพลังเป็นท่าสุดท้าย พรุ่งนี้ ×1.35 · ถ้าใช้ก่อนจะเสียผล' },
   { id: 'chaos', th: 'จักรพรรดิโกลาหล', cyc: ['rage', 'summon', 'recover'], rule: 'เฟส 2 เปลี่ยนเป็น ตั้งการ์ด/ชาร์จ/คลั่ง · เฟส 3 เรียกลูกน้อง/ฟื้นฟู/ชาร์จ' },
 ]

@@ -36,7 +36,7 @@ export const RUNE_OPEN = [{ fiat: 2500, shards: 5 }, { fiat: 7500, shards: 15 },
 export const RUNE_RECARVE = { fiat: 500, shards: 2 }
 export const socketsOf = (it) => RUNE_SOCKETS[it?.r] || 0
 export const runeNext = (it) => { const n = (it?.rn || []).length; return n < socketsOf(it) ? RUNE_OPEN[n] : null }
-export const rarityName = (r) => RARITY[r]?.th || ''
+export const rarityName = (r) => RARITY[r]?.name || ''
 
 /* ---- shadow training ---- */
 export const SHADOW_TRAIN = [{ fiat: 1000, fights: 300 }, { fiat: 2500, fights: 1000 }, { fiat: 5000, fights: 3000 }]

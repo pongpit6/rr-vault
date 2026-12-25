@@ -136,7 +136,7 @@ export const CE_REWARD = { gold: { fiat: 100, mats: 12, items: { mcrystal: 1, in
 // the first win of the week pays by medal (town HP left).
 export const KD_LANES = ['ซ้าย', 'กลาง', 'ขวา'], KD_TOWN = 20, KD_SUPPLY = 6, KD_WALL = 2, KD_WAVES = 5
 export const KD_MEMBER = { knight: 4, healer: 2, mage: 3, ranger: 3 } // base defence of each member on a lane
-export const KD_MEMBER_ROLE = { knight: 'แนวหน้ารับหนัก', healer: 'รักษาแนว: ลดความเสียหายที่ทะลุ 1', mage: 'เวทกวาด: +1 เมื่อคลื่นมี 3 ตัวขึ้นไป', ranger: 'ยิงไกล: +1 กับเลนข้าง ๆ' }
+export const KD_MEMBER_ROLE = { knight: 'แนวหน้ารับหนัก', healer: 'รักษาแนว: ลดดาเมจที่ทะลุ 1', mage: 'เวทกวาด: +1 เมื่อคลื่นมี 3 ตัวขึ้นไป', ranger: 'ยิงไกล: +1 กับเลนข้าง ๆ' }
 export const KD_SHADOW = 2 // each fielded shadow on a lane
 /** this week's siege: per wave, the strength on each lane and how many monsters (from open maps) */
 export function kdSiege(week, openMaps = MAPS) {

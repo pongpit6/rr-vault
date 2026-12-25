@@ -27,8 +27,8 @@ export function TeamPick({ rpg }) {
   const save = (l) => { if (!rpg.benchDo('setTeam', [l.slice(0, TEAM_N)], { sound: null })) sfx('error') }
   const tap = (id) => { if (!id) return; const i = now.indexOf(id), l = i >= 0 ? [...now.filter((x) => x !== id), id] : [...now.slice(0, TEAM_N - 1), id]; for (const d of Object.keys(TEAM)) if (l.length < TEAM_N && !l.includes(d)) l.push(d); save(l) }
   return <div className="bn-tree" data-testid="bn-team">
-    <p className="bn-note">เลขคือลำดับการดีด{Object.keys(f.ring?.own || {}).length < 4 ? ' · เลี้ยงมอนในสังเวียนมอนเพิ่ม จะมีให้เลือกมากขึ้น' : ''}</p>
+    <p className="bn-note">เลขคือลำดับการดีด{Object.keys(f.ring?.own || {}).length < 4 ? ' · เลี้ยงมอนใน Monster Arena เพิ่ม จะมีให้เลือกมากขึ้น' : ''}</p>
     <TeamBoard team={now} pool={all} max={TEAM_N} min={TEAM_N} sprite={(id) => `mon_${of(id).spr}`} onChange={save} onTap={tap}
-      tile={(id, big) => { const m = of(id); return <><img src={`./sprites/mon_${m.spr}.png`} alt="" width={big ? 64 : 52} height={big ? 64 : 52} onError={(e) => { e.currentTarget.src = `./sprites/mon_${m.id}.png` }} /><b>{m.th}{m.lv ? ` Lv.${m.lv}` : ''}</b><span>{m.move === 'pierce' ? 'พุ่งทะลุ' : 'ชนแล้วเด้ง'} · {ULT[m.friend].th}</span></> }} />
+      tile={(id, big) => { const m = of(id); return <><img src={`./sprites/mon_${m.spr}.png`} alt="" width={big ? 64 : 52} height={big ? 64 : 52} onError={(e) => { e.currentTarget.src = `./sprites/mon_${m.id}.png` }} /><b>{m.th}{m.lv ? ` Lv ${m.lv}` : ''}</b><span>{m.move === 'pierce' ? 'พุ่งทะลุ' : 'ชนแล้วเด้ง'} · {ULT[m.friend].th}</span></> }} />
   </div>
 }

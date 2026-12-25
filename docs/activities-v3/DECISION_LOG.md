@@ -463,3 +463,83 @@ Owner: most of the activity games were too thin to play; he likes fishing, Cryst
 - Bugs fixed on the way: number keys left a game; Enter pressed the play button under a running game; the second skill step of the frost tower did nothing; the year chart of ba zi ran out of its box on a zoomed screen; a town bubble could say "undefined".
 - Rewards, harvests, ceilings, tickets, FIAT, GOLD and odds did not change. PixelLab: none used.
 - Tests: helper `tests/open_act.py` opens a game the way he does; `check-v2-icons.mjs` now proves every activity has exactly one place.
+
+## 101. One word for one thing: the wording of the whole app (owner, 25 Dec 2026, 13:24)
+His words: "สำรวจคำอธิบายทุกส่วนในแอป ว่ามีส่วนไหนที่ใช้คำผิดแปลก หรือเข้าใจยากหรือไม่ และปรับปรุงคำเหล่านั้นให้ดียิ่งขึ้นไป ยกเว้นพวก Lore ของ เกมไม่ต้องแตก".
+Every label and explanation outside the lore was read. Text only: no formula, number, odd, reward or saved value changed.
+
+Words to use from now on (rarity and game names were replaced the same evening, see #104):
+| Use | Not |
+|---|---|
+| เควสต์ · ออปชัน · บัฟ · ไอเทม · เรียลไทม์ | เควส · ออฟชั่น · บัพ · ไอเท็ม · Realtime |
+| แผนที่ | แมพ, ด่าน (for a hunting map) |
+| พลังกาย | สตามินา (a fighter's ST in the tournament is "แรง (ST)") |
+| ระดับความหายาก: Common · Uncommon · Rare · Epic · Legendary · Immortal (#104) | แรร์, มหากาพย์, any Thai name for a tier |
+| ของประจำตัว (from a monster) · ถ้วยรางวัล (achievement) | ถ้วยรางวัล for both |
+| หัวหน้า | อีลิต |
+| กันชำระหนี้ (the wallet) · กันเงินจ่ายหนี้ (the act) | กันหนี้, กันจ่ายหนี้ |
+| ระบบเสริม | ระบบใหม่ |
+| ความสำเร็จ | Achievement |
+| ต่อเนื่อง, วันต่อเนื่อง | streak |
+| จุดต่ำสุด / จุดสูงสุดของรอบ · ต่ำกว่า Floor | ก้นรอบ / ยอดรอบ · หลุด Floor |
+| ซื้อครั้งที่… | ไม้ (his own term "กระสุน" stays) |
+| ครั้ง (casts a day) · ปีกปัด (pinball) · แปลงฝึกปลูก | เบ็ด · ฟลิปเปอร์ · แปลงอนุบาล |
+
+The handbook still explained the activities by their December rules (one wave a day, eight suspects, 24 puzzles). The sections กิจกรรม and กระดานภารกิจ now read the constants of `src/lib/activities/*`, so they follow the games.
+Left alone: lore, stories, cards.json, rules and bots of Crystal Duel, the boards of the old activities (never shown).
+
+## 102. Words he could not see (25 Dec 2026)
+His words 14:42: "มองไม่เห็นตัวอักษร ฝากตรวจสอบทั้งหมดด้วย ว่ายังมีแบบนี้ตรงไหนอีกไหม" (the type filter of the Crystal Duel collection).
+- Cause: the game skin says `color-scheme: dark`, so the browser paints an opened list black; the Crystal Duel page is cream and gave the list its dark letters. Every `option` now has its own ground and ink, one pair for light pages, one for dark ones.
+- Same family, found by the scan: cream game pages in the night theme (tabs, deck editor and league had pale letters on cream) now carry `keep-day`; the accent card of the money pages is shaded so that white letters read on it, also at night; helper grey is darker on white pages; tier colours are lighter on the dark skin; green "ready" buttons are darker.
+- `tests/dropdown-ui.py` measures it: money pages, Crystal Duel, activities, game pages, three themes. Lists need 4.5:1, words 2.9:1. A new light page inside a game needs `keep-day`.
+- Figures, rules, cards and lore: untouched.
+
+## 103. The replaced games are gone (25 Dec 2026)
+His words 16:01: "ดำเนินการต่อได้เลย แล้วเดี๋ยวค่อย Merge Deploy ทีเดียว ตรวจสอบความเรียบร้อยให้ดีนะครับ", after the note that removing the old engines comes next.
+- Removed: nine first-arcade engines (`lib/arcade` siege, boss, duel, dungeon, forge, garden, shop, caravan, ring) with their scenes, thumb code and lessons; the first boards of all ten activities (`CampaignBoards`, `CampaignsUI`, `HerbFishUI`, `Games2Kit`, `MiniGamesKit`, `GameBoard`, most of `ActivitiesUI`); how-to texts nobody could open. None of them could be reached: `lib/play` and `activity/*V3` took their place on 24 Dec and before.
+- `Arcade.jsx` now plays three games: giant fish, sky shooter, pinball. `ActBoard` is a short list of screens.
+- Kept on purpose: the rules in `minigames.js`, `games2.js`, `campaigns.js` and the actions in `rpg.js`, because old saves, records and town talk still read them; all pictures; the old tarot text (lore).
+- The ticket shop was the last page still drawn sideways on a phone. It stands upright now, with larger letters, and says how many tickets are missing. Goods, prices, odds and limits unchanged.
+- Two tidy-ups: no button inside a button in the starter decks, no React warnings in the page sweep.
+- About 3,400 lines and 220 KB of script less. No save, reward or number changed.
+
+## 104. English headings with a Thai line, in every game (owner, 25 Dec 2026, 18:27)
+His words: "ใจผมอยากได้ หัวข้อ Eng นะ และคำอธิบายไทย สำหรับทุก ๆ เกม เพราะมันดูสากลกว่า แต่ส่วนอื่น ๆ ของแอปใช้ตามความเหมาะสมครับ", then "ดำเนินการทำทั้งหมดได้เลยครับ" to the list below.
+
+**In the games**
+- English, one to three words: game and activity names, menu, tabs, headings, stats, tiers, medals, words that pop up in play (PERFECT!, COMBO, PARRY!, YOU WIN!), short buttons (CONTINUE, PLAY AGAIN), and the names of gifts, towers, moves and stars. A Thai line stands under or behind each heading; a gift, tower or star says in Thai what it does.
+- Thai: every explanation, how-to, talk and story; names of monsters, items, maps, tools and potions; buttons that spend money or things, so that nobody taps wrongly.
+- All names live in `lib/gameNames.js` and `lib/gameRoutes.js` (`TAB_LABEL`, `TAB_TH`, `SUB_TH`). Never type a game name by hand. A heading is `<En t="Upgrade" th="..." />` or a card title "English · ไทย".
+- Digital Gate: only its tile in the menu. Crystal Duel: page headings, tabs and tiers; the board, the rules and the card data are unchanged.
+
+**Outside the games** Thai, with English only for words people really use (DCA, ETF, FIAT, GOLD). "Phase 2" is "ขั้นการเงิน 2".
+
+**One word for one thing**
+| Use | Not |
+|---|---|
+| EXP · HP · Lv 5 (badge) · เลเวล 5 (sentence) | XP · เลือด, พลังชีวิต · Lv.5 |
+| ดาเมจ | ความเสียหาย |
+| เทิร์น (a move) · เกม (a whole match) | ตา |
+| ไม่สำเร็จ, with what to do next | ล้มเหลว, ผิดพลาด |
+| กด a button · แตะ something on the screen (คลิก when a mouse is used) | คลิ๊ก |
+
+- A text of three or more facts joined by "·" shows itself as a short list (`components/Dots.jsx`, used by every help box).
+- `tests/check-words.mjs` reads the source in CI and stops a word outside the list, a tab without its Thai line, or a heading in the wrong language.
+- Old log lines with "XP" still count (`weekReview.js`, `VaultRpg.jsx`). No formula, number, price, odd, reward or saved value changed.
+
+## 105. Equipment shards from every game, without a daily limit (owner, 25 Dec 2026, 20:47 and 20:50)
+His words: "ผมเลยอยากให้พวกเกมพวกนี้ เล่นแล้วมีโอกาสดรอปเศษ 1-5 สุ่มเอาเลย ยิ่งเล่นยาก ก็อาจจะได้เยอะขึ้น", then "ไม่ต้องลิมิตนะครับ ขึ้นอยู่กับความขยัน ถ้าขยันเล่นก็ฟาร์มเศษได้ และเด้งขึ้นมาให้เห็นด้วยตอนจบเกมว่าได้หรือไม่ได้".
+- `lib/bench.js` `shardsOf`: only a won run. Chance by grade: C–D 60%, B 75%, A 90%, S 100%. Number by stage: lands 1–3 give 1–3, 4–6 give 2–4, 7–8 give 3–5; an S rolls twice and keeps the better. Endless runs and runs from an activity take the grade for the stage.
+- A lost run gives none, so that losing on purpose is no way to farm.
+- Things, potions and gear parts keep the harvests of the day (3 + habits, at most 8).
+- The end card of every game shows it: "+4 เศษอุปกรณ์ · มีทั้งหมด …" pops up, or "NO DROP" with the reason. The stage page tells the range before he plays. `tests/drop-ui.py`.
+- Money: raising a piece costs FIAT each try. Expected cost and value were compared: from Common about even or a loss, a piece that already is Epic can earn a little when sold dear at the stall. The number of pieces stays limited (hunt drops, parts), so this is no money machine. The Immortal rite still costs 5,000 FIAT a try.
+- Fixed on the way: ENDLESS of the sky shooter and pinball counted as the stage of the furthest land and could give its stars. Stars already won stay.
+
+
+## 106. The Games page split in two on his phone (25 Dec 2026, 21:20)
+His words: "ในมือถือหน้ากิจกรรม แสดงผลผิดพลาดนะครับ", with a screenshot of the live page.
+- Cause: the Digital Gate card, shown only to the owner's account, still asked for two columns from the page before PR #125. The new page has one, so the browser made a second one for the whole page and squeezed everything. With a job under way ("WAITING FOR YOU") it stood beside the strip instead of under it. It had been so since PR #125, on every width.
+- Not found before because no test save had the owner's card. `tests/games-home-ui.py` opens the page with and without that card, with and without jobs, at five widths; it fails on the old code and passes now.
+- Rule: a page that is a grid names its one column, and its children never bring a span of their own.

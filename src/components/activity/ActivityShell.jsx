@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Emo, EmoText } from '../px'
 import { Chips, Info, lineChips } from '../IconChips'
+import { ACT_LINE } from '../../lib/gameNames'
 import { useBoardKeys } from './input'
 import { useMotionPref } from './motion'
 import { useStore } from '../../store'
@@ -31,14 +32,14 @@ const BOARD_THEME = { siege: 'battle', boss: 'battle', tourney: 'battle', fish: 
 
 /** the hands-on game of each activity: what to do and what it changes (numbers from the engines' own constants) */
 const PLAY_HOW = {
-  siege: ['ก่อนรับแต่ละคลื่นจะได้เล่นป้อมกันเมือง 4 ระลอก: เรียกป้อม ลากป้อมเหมือนกันมารวม ปาดาวตก', 'กันได้โดยประตูแทบไม่เสีย ศัตรูรั่วน้อยลง 2 · กันได้แต่ประตูเสียหาย น้อยลง 1 · กดพักแล้วข้ามได้ผลตามแผน'],
-  boss: ['หลังเลือกท่า จะได้สู้บอสเอง: ฟันบนปัดลง กวาดขาปัดขึ้น พุ่งแทงปัดข้าง หลบครบแล้วแตะรัว', `ฝีมือเพิ่มดาเมจวันนั้นสูงสุด ${Math.round(SKILL_BONUS * 100)}% (ยังอยู่ใต้เพดานเดิม) · กดข้ามได้ผลปกติ`],
-  tourney: ['ขึ้นสังเวียนสู้จริงได้แมตช์ละครั้ง: อ่านท่า ปัดหลบให้ถูกทาง แล้วแตะรัว ผลบนสังเวียนคือผลของแมตช์', 'ออกกลางคัน แมตช์นั้นจะเล่นต่อแบบวางแผนแทน'],
-  craft: ['ขึ้นรูปและงานละเอียดได้ตีดาบเอง แล้วลองฟันของที่โยนมา: ยิ่งตียิ่งคม แต่ยิ่งเสี่ยงร้าว', 'เกรด B ขึ้นไป คุณภาพ +1 · กดข้ามได้ผลปกติ'],
-  garden: ['ปรุงยาบำรุงสวนได้วันละครั้ง: หย่อนสมุนไพรให้รวมร่าง แล้วส่งลูกค้าให้ครบก่อนหม้อล้น', `เกรด A คุณภาพทุกต้นที่กำลังโต +2 · B +1 (ต้นละไม่เกิน +${HAND_MAX}) · ไม่เล่นก็ไม่เสียอะไร`, 'เรือนกระจก: ผสมสมุนไพร 2 ต้นเป็นดอกไม้สีใหม่ใน 2 วัน เก็บลงสมุดและวางโชว์'],
-  trail: ['กดสำรวจแล้วจะได้ลงดันเจี้ยน 3 ชั้น: ปัดเดินทีละก้าว หลบช่องแดง ล้มครบบันไดเปิด', `ออกมาได้สวยได้ก้าวเดินคืน 1 (ไม่เกิน ${LAMP_MAX} ครั้งต่อรอบ) · เบาะแสได้เหมือนกันทุกกรณี`],
-  board: ['เลือกสัญญา จัดคน แล้วกดส่งได้เลย', `อยากช่วยเอง กดซิ่งนำขบวน ไปถึงดีลดความเสี่ยงพลาดสูงสุด ${Math.round(DRIVE_SAFE * 100)}%`],
-  merchant: ['เปิดหม้อปรุงยาขายได้วันละครั้ง: รวมสมุนไพรให้ตรงที่ลูกค้าขอ ส่งให้ทันก่อนหม้อล้น', 'เกรดดี ลูกค้าวันนั้นใจเย็นขึ้น 1 รอบ · เกรด A+ ยอมจ่ายเพิ่ม 3% (เพดานรายได้เท่าเดิม)'],
+  siege: ['ก่อนรับแต่ละคลื่นจะได้เล่นเกม Tower Defense 5 ระลอก: วางป้อมข้างถนน อัปเกรด แล้วสั่งฮีโร่ไปช่วย', 'กันได้โดยประตูแทบไม่เสีย ศัตรูหลุดเข้าเมืองน้อยลง 2 · กันได้แต่ประตูเสียหาย น้อยลง 1 · กดพักแล้วเลือกข้ามได้ ผลจะเป็นไปตามแผนที่วางไว้'],
+  boss: ['หลังเลือกท่า จะได้สู้บอสเอง: บอสฟันบนให้ปัดลง กวาดขาให้ปัดขึ้น พุ่งแทงให้ปัดข้าง พอบอสเปิดช่องให้แตะรัว', `ฝีมือเพิ่มดาเมจวันนั้นสูงสุด ${Math.round(SKILL_BONUS * 100)}% (ไม่เกินเพดานเดิม) · กดข้ามก็ได้ผลปกติ`],
+  tourney: ['แต่ละแมตช์ขึ้นสังเวียนสู้เองได้ 1 ครั้ง: ดูท่าคู่แข่ง ปัดหลบให้ถูกทาง แล้วแตะรัว ผลบนสังเวียนคือผลของแมตช์นั้น', 'ถ้าออกกลางคัน แมตช์นั้นต้องเล่นต่อแบบวางแผนแทน'],
+  craft: ['ขึ้นรูปและงานละเอียดได้ตีดาบเอง แล้วลองฟันของที่โยนมา: ยิ่งตียิ่งคม แต่ยิ่งเสี่ยงร้าว', 'ได้เกรด B ขึ้นไป คุณภาพ +1 · กดข้ามก็ได้ผลปกติ'],
+  garden: ['ปรุงยาบำรุงสวนได้วันละครั้ง: หย่อนสมุนไพรให้ลูกที่เหมือนกันรวมกัน แล้วส่งลูกค้าให้ครบก่อนหม้อล้น', `เกรด A เพิ่มคุณภาพทุกต้นที่กำลังโต +2 · เกรด B +1 (ต้นละไม่เกิน +${HAND_MAX}) · ไม่เล่นก็ไม่เสียอะไร`, 'เรือนกระจก: ผสมสมุนไพร 2 ต้นเป็นดอกไม้สีใหม่ใน 2 วัน เก็บลงสมุดและวางโชว์'],
+  trail: ['กดสำรวจแล้วจะได้ลงดันเจี้ยน 3 ชั้น: ปัดเดินทีละก้าว หลบช่องแดง ล้มศัตรูครบแล้วบันไดจะเปิด', `ถ้าทำได้ดี ได้แต้มเดิน (AP) คืน 1 (ไม่เกิน ${LAMP_MAX} ครั้งต่อรอบ) · จะเล่นได้ดีหรือไม่ก็ได้เบาะแสเหมือนกัน`],
+  board: ['เลือกสัญญา จัดคน แล้วกดส่งได้เลย', `อยากช่วยเองให้กด “ซิ่งนำขบวน” ยิ่งไปถึงได้ดี ภารกิจยิ่งเสี่ยงพลาดน้อยลง สูงสุด ${Math.round(DRIVE_SAFE * 100)}%`],
+  merchant: ['เปิด Potion Pot ขายได้วันละครั้ง: รวมสมุนไพรให้ตรงที่ลูกค้าขอ ส่งให้ทันก่อนหม้อล้น', 'ถ้าได้เกรดดี ลูกค้าวันนั้นอดทนขึ้น 1 รอบ · เกรด A ขึ้นไป ยอมจ่ายเพิ่ม 3% (ไม่เกินเพดานรายได้เดิม)'],
   fish: ['แตะน้ำเพื่อเลือกจุดเหวี่ยง ใกล้เงาตัวใหญ่ปลากินไวขึ้น (ชนิดปลาไม่เปลี่ยน)', 'พบปลา 5 ชนิดในน้ำนั้นแล้วจะสู้ปลายักษ์ได้ไม่จำกัด ได้ถ้วยและสถิติ ไม่มีรางวัลเงิน', 'อควาเรียม: เลี้ยงปลาแยกตามน้ำ ให้อาหาร ตกแต่ง และเพาะพันธุ์ ปลาไม่มีวันตาย'],
 }
 const PX = { imageRendering: 'pixelated' }
@@ -98,10 +99,10 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
   useBoardKeys(root, { Escape: esc, ...(tab === 'play' && !exit && !opts ? keys : {}) })
   const narrow = v.w < 360
   const bandH = sceneH ?? (mode === 'stack' ? Math.round(Math.max(narrow ? 160 : 200, Math.min(narrow ? 250 : 400, v.h * 0.4))) : null)
-  const TABS = [['upgrade', 'อัปเกรด', '⬆️'], ['collection', 'สมุดสะสม', '📚'], ['howto', 'วิธีเล่น', '📖']].filter(([k]) => tabs[k])
+  const TABS = [['upgrade', 'Upgrade', '⬆️'], ['collection', 'Collection', '📚'], ['howto', 'How to Play', '📖']].filter(([k]) => tabs[k])
   const header = (
     <div className="tbl-head" data-short={mode === 'side' ? 1 : 0}>
-      <b className="tbl-plaque">{title}</b>
+      <b className="tbl-plaque">{title}{ACT_LINE[id] && <small>{ACT_LINE[id]}</small>}</b>
       {status && <span className="hidden sm:inline text-[12px] font-bold bg-black/50 text-amber-200 rounded px-1.5 py-0.5 truncate max-w-[40%]" data-testid="act-status"><EmoText text={status} size={12} /></span>}
       <span className="flex-1" />
       <button type="button" onClick={() => setOpts((x) => !x)} className="tbl-knob" aria-label="ตั้งค่าแอนิเมชัน" data-testid="act-opts"><EmoText text="⚙️" size={16} /></button>
@@ -128,8 +129,8 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
     <div className="tbl-sheet" role="dialog" aria-label={TABS.find(([k]) => k === tab)?.[1]} data-testid="act-sheet">
       <div className="tbl-sheet-head"><div className="tbl-sheet-tabs" role="tablist">{TABS.map(([k, label, ic]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`px-tab ${tab === k ? 'on' : ''}`} onClick={() => openTab(k)} data-testid={`act-tab-${k}`}><EmoText text={ic} size={16} />{label}</button>)}</div><button type="button" className="tbl-knob" onClick={() => setTab('play')} aria-label="กลับไปที่โต๊ะ" data-testid="act-tab-play">✕</button></div>
       <div className="tbl-sheet-body" data-testid="act-sheet-body">{tab === 'upgrade' ? tabs.upgrade : tab === 'collection' ? tabs.collection : (
-        <div className="space-y-3 text-[14px]">{PLAY_HOW[id] && <div className="px-inner p-2" data-testid="act-playhow"><b><EmoText text="🎮 ช่วงลงมือเล่น" size={16} /></b><ul className="list-disc pl-5 space-y-1 mt-1">{PLAY_HOW[id].map((x) => <li key={x}>{x}</li>)}</ul></div>}{tabs.howto}
-          {shortcuts.length > 0 && <div className="px-inner p-2" data-testid="act-keys"><b className="text-[13px]">ปุ่มลัด (คอม)</b> · แตะ/คลิกปุ่มบนจอได้เหมือนกันทุกอย่าง
+        <div className="space-y-3 text-[14px]">{PLAY_HOW[id] && <div className="px-inner p-2" data-testid="act-playhow"><b><EmoText text="🎮 In the Game" size={16} /></b><ul className="list-disc pl-5 space-y-1 mt-1">{PLAY_HOW[id].map((x) => <li key={x}>{x}</li>)}</ul></div>}{tabs.howto}
+          {shortcuts.length > 0 && <div className="px-inner p-2" data-testid="act-keys"><b className="text-[13px]">Shortcuts</b> · ปุ่มลัดบนคอมพิวเตอร์ ใช้แทนปุ่มบนจอได้ทุกอย่าง
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-1 text-[13px]">{[...shortcuts, ['Esc', 'ยกเลิก / ออก']].map(([k, t]) => <span key={k}><kbd className="font-mono bg-white border border-slate-400 rounded px-1 text-[12px]">{k}</kbd> {t}</span>)}</div></div>}
         </div>)}</div>
     </div>)
@@ -162,7 +163,7 @@ export function ActivityShell({ goTab, id, title, status, onClose, bg, bgFilter,
           <div className="tbl-box p-4 w-full max-w-[360px] space-y-2">
             <b className="text-[17px]">ออกจากเกม?</b>
             <div className="text-[14px] text-slate-700">สิ่งที่ยืนยันแล้วถูกบันทึกไว้ กลับมาเล่นต่อได้ทุกเมื่อ{timing ? ' จังหวะที่กำลังเล่นจะถูกหยุดไว้' : ''}</div>
-            <div className="grid grid-cols-2 gap-2"><ActBtn onClick={() => setExit(false)} testid="act-exit-stay">เล่นต่อ</ActBtn><ActBtn primary onClick={() => { setExit(false); onPause?.('exit'); onClose?.() }} testid="act-exit-yes">ออก</ActBtn></div>
+            <div className="grid grid-cols-2 gap-2"><ActBtn onClick={() => setExit(false)} testid="act-exit-stay">CONTINUE</ActBtn><ActBtn primary onClick={() => { setExit(false); onPause?.('exit'); onClose?.() }} testid="act-exit-yes">EXIT</ActBtn></div>
           </div>
         </div>)}
       {overlay}
@@ -178,18 +179,18 @@ export function ResultSheet({ outcome = 'win', title, medal, why = [], reward = 
     if (outcome === 'win') setTimeout(() => { fx.rays(head0.current, { color: '#fde047', r: 260, n: 16, life: 1600 }); fx.sparkle(head0.current, { color: '#fde047', n: 18, spread: 160 }); burst(head0.current, { n: 26, spread: 140, colors: ['#fde047', '#22c55e', '#38bdf8', '#f472b6', '#fff'], size: 7, ms: 900 }); if (medal === 'gold') floatText(head0.current, '🥇', { size: 34, crit: true }) }, 120)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const tone = outcome === 'win' ? 'bg-emerald-600' : outcome === 'partial' ? 'bg-amber-500' : 'bg-slate-600'
-  const head = outcome === 'win' ? 'สำเร็จ!' : outcome === 'partial' ? 'ผ่านบางส่วน' : 'ยังไม่สำเร็จ'
+  const head = outcome === 'win' ? 'SUCCESS!' : outcome === 'partial' ? 'PARTIAL SUCCESS' : 'FAILED'
   return (
     <div className="absolute inset-0 z-[75] bg-black/60 grid place-items-center p-3 duel-fade" role="dialog" aria-modal="true" aria-label={title || head} data-testid="act-result">
       <div className="relative w-full max-w-[440px]">{outcome === 'win' && <div className="result-rays" aria-hidden />}
       <div className="tbl-box relative w-full max-h-[92vh] overflow-y-auto duel-pop">
-        <div ref={head0} className={`${tone} text-white px-3 py-2 rounded-t-lg flex items-center gap-2`}><b className="text-[19px] flex-1">{title || head}</b>{medal && <span className="text-[15px] font-black bg-black/25 rounded px-2 py-0.5" data-testid="act-medal">{{ gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }[medal] || medal}</span>}</div>
+        <div ref={head0} className={`${tone} text-white px-3 py-2 rounded-t-lg flex items-center gap-2`}><b className="text-[19px] flex-1">{title || head}</b>{medal && <span className="text-[15px] font-black bg-black/25 rounded px-2 py-0.5" data-testid="act-medal">{{ gold: '🥇 Gold', silver: '🥈 Silver', bronze: '🥉 Bronze' }[medal] || medal}</span>}</div>
         <div className="p-3 space-y-2 text-[14px]">
           {why.length > 0 && <div className="space-y-0.5" data-testid="act-why">{why.map((w, i) => <div key={i}><EmoText text={w} size={14} /></div>)}</div>}
           {reward.length > 0 && <div className="px-inner p-2" data-testid="act-reward"><div className="flex items-center gap-1.5 flex-wrap"><Emo e="🎁" size={16} /><Chips items={reward.flatMap(lineChips)} size={15} testid="act-reward-chips" className="juice-stagger" /><Info label="รางวัลแบบเต็ม" testid="act-reward-info">{reward.map((r, i) => <span key={i} className="block">{typeof r === 'string' ? <EmoText text={r} size={13} /> : r.tip}</span>)}</Info></div></div>}
           {progress && <div className="px-inner p-2 text-[13px]" data-testid="act-progress"><div className="flex items-center gap-1.5 flex-wrap juice-stagger"><Chips size={15} className="juice-stagger" items={[{ e: '⭐', v: `+${progress.xp}`, tip: `ความชำนาญ +${progress.xp} EXP`, tone: 'gain' }, { e: '🏅', v: `+${progress.tk}`, tip: `ตราความชำนาญ +${progress.tk}`, tone: 'gain' }, (progress.over?.xp || progress.over?.tk) ? { e: '⚠️', v: `−${progress.over.xp}/${progress.over.tk}`, tip: `เกินเพดานสัปดาห์: EXP ${progress.over.xp} ตรา ${progress.over.tk} ไม่ได้รับ`, tone: 'warn' } : null]} />{progress.levelUp && <b className="text-emerald-700 inline-flex items-center gap-1"><Emo e="⬆" size={14} />Lv {progress.levelUp}</b>}</div></div>}
           {children}
-          <div className="grid grid-cols-2 gap-2">{actions.map((a, i) => <ActBtn key={i} primary={a.primary} onClick={a.onClick} testid={a.testid}>{a.label}</ActBtn>)}{onClose && !actions.length && <ActBtn primary onClick={onClose} testid="act-result-close">ตกลง</ActBtn>}</div>
+          <div className="grid grid-cols-2 gap-2">{actions.map((a, i) => <ActBtn key={i} primary={a.primary} onClick={a.onClick} testid={a.testid}>{a.label}</ActBtn>)}{onClose && !actions.length && <ActBtn primary onClick={onClose} testid="act-result-close">OK</ActBtn>}</div>
         </div>
       </div></div>
     </div>)

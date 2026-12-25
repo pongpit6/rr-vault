@@ -3,6 +3,7 @@ import { Sheet } from './ui'
 import { LoreBlock } from './Lore'
 import { PxIcon } from './px'
 import { Help } from './IconChips'
+import { En } from './EnTitle'
 
 const PLACES = [
   { id: 'town', name: 'หมู่บ้านเริ่มต้น', location: 'หุบเขาตอนใต้', image: 'town_bg_morning' },
@@ -28,7 +29,7 @@ export default function IslandAtlas({ open: isOpen = () => true }) {
   const tap = (p) => { if (hover === p.id) setSelected(p); else setHover(p.id) }
   return (
     <section className="px-card p-3 mb-3" data-testid="island-atlas">
-      <div className="flex items-center gap-2 mb-1"><PxIcon name="Map" size={18} /><b className="text-sm flex-1">แผนที่ทวีป</b></div>
+      <div className="flex items-center gap-2 mb-1"><PxIcon name="Map" size={18} /><b className="text-sm flex-1"><En t="World Map" th="แผนที่ทวีป" /></b></div>
       <Help label="วิธีดูแผนที่" testid="atlas-how" className="mb-2">ชี้หรือแตะจุดบนแผนที่เพื่อดูฉากของที่นั้น แตะอีกครั้งเพื่ออ่านเรื่อง · จุดสีเทาคือที่ที่ปาร์ตี้ยังไปไม่ถึง</Help>
       <div className="relative border-2 border-slate-800 select-none" style={{ aspectRatio: '384 / 240' }} data-testid="world-map">
         <img src="./sprites/world_map.png" alt="แผนที่ทวีป" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} draggable={false} />

@@ -62,7 +62,7 @@ export default function Portfolio({ onTrade }) {
             )}
           </section>
           <div className="text-[11px] text-slate-500 px-1 flex items-center gap-1.5">
-            <Radio size={12} className="text-emerald-500" /> คริปโตอัปเดตแบบ Realtime · หุ้น/โภคภัณฑ์อัปเดตทุก 1 นาที (อาจดีเลย์ ~15 นาทีตามตลาด)
+            <Radio size={12} className="text-emerald-500" /> คริปโตอัปเดตแบบเรียลไทม์ · หุ้นและโภคภัณฑ์อัปเดตทุก 1 นาที (ราคาอาจช้ากว่าจริงราว 15 นาที)
             {at && <span>· ล่าสุด {new Date(at).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}</span>}
           </div>
           {wide && <ValueChart txns={txns} value={portfolio.value} />}
@@ -88,7 +88,7 @@ export default function Portfolio({ onTrade }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold mkt-name">{assetLabel(h.asset)}</span>
-                      {h.live && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Realtime" />}
+                      {h.live && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="เรียลไทม์" />}
                     </div>
                     <div className="text-xs text-slate-500 mkt-name">
                       {h.asset.source === 'thaigold' ? `${fmtQ(h.qty)} บาท` : `${fmtQ(h.qty)} ${h.asset.unit || ''}`} · {ccy(h.asset)}{fmtQ(h.price)}
@@ -182,7 +182,7 @@ function AssetDetail({ id, onClose, onTrade }) {
       )}
 
       <div className="mt-5 flex items-center justify-between">
-        <div className="text-sm font-semibold">ประวัติแต่ละไม้ (Lot)</div>
+        <div className="text-sm font-semibold">ประวัติการซื้อแต่ละครั้ง (Lot)</div>
         <button onClick={() => setEdit({ name: a.name, manualPrice: a.manualPrice || '', multiplier: a.multiplier || '' })} className="text-xs text-sky-600 flex items-center gap-1"><Pencil size={13} /> แก้ไขสินทรัพย์</button>
       </div>
       <div className="mt-2 space-y-2">

@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { GAME_TABS, RAIL_LABEL, PHONE_BAR, PHONE_MORE } from '../lib/gameRoutes'
+import { GAME_TABS, RAIL_LABEL, TAB_TH, PHONE_BAR, PHONE_MORE } from '../lib/gameRoutes'
 import { Trophy, Swords, Gift, Users, Backpack, Store, ScrollText, BookOpen, Ellipsis, X, LayoutDashboard, Wallet, Sprout, LineChart, Settings as Cog, PxIcon } from './px'
 
 const Ball = ({ size }) => <PxIcon name="ft_ball" size={size} />
@@ -31,7 +31,7 @@ export function GameRail({ tab, onTab, dots = {}, wide }) {
   return (
     <nav className={`game-rail hidden md:flex flex-col gap-1 shrink-0 self-start sticky top-4 px-card p-1.5 ${wide ? 'w-[184px]' : 'w-16 items-center'}`} aria-label="เมนูเกม" data-testid="game-rail">
       {GAME_TABS.map((id) => { const I = GAME_ICON[id], on = tab === id; return (
-        <button key={id} type="button" onClick={() => onTab(id)} aria-current={on ? 'page' : undefined} title={RAIL_LABEL[id]} data-testid={`rpg-tab-${id}`}
+        <button key={id} type="button" onClick={() => onTab(id)} aria-current={on ? 'page' : undefined} title={TAB_TH[id]} data-testid={`rpg-tab-${id}`}
           className={`px-tab relative ${on ? 'on' : ''} ${wide ? 'w-full !justify-start gap-2 !py-2' : 'w-12 h-12 !p-0 !justify-center flex-col !gap-0.5'}`}>
           <I size={wide ? 16 : 18} />{wide ? <span className="text-[13px]">{RAIL_LABEL[id]}</span> : <span className="text-[9px] leading-none">{RAIL_LABEL[id]}</span>}
           {dots[id] && <span className="dot grid place-items-center text-[11px] font-black text-white">!</span>}
@@ -71,7 +71,7 @@ export function GameBottomBar({ tab, onTab, dots = {}, go }) {
     <nav className="ui-nav md:hidden fixed bottom-0 inset-x-0 z-[46] pb-safe bg-white/90 backdrop-blur-xl border-t border-slate-200" aria-label="เมนูเกม" data-testid="game-bottom-bar">
       <div className="grid grid-cols-5 items-stretch h-16 px-0.5">
         {PHONE_BAR.map((id) => <Btn key={id} id={id} label={RAIL_LABEL[id]} I={GAME_ICON[id]} on={tab === id && !more} onClick={() => { setMore(false); onTab(id) }} testid={`rpg-tab-${id}`} dot={dots[id]} />)}
-        <Btn id="more" label="เพิ่มเติม" I={Ellipsis} on={more || inMore} onClick={() => setMore((m) => !m)} testid="game-more-btn" dot={moreDot} />
+        <Btn id="more" label="More" I={Ellipsis} on={more || inMore} onClick={() => setMore((m) => !m)} testid="game-more-btn" dot={moreDot} />
       </div>
     </nav>
   </>, document.body)

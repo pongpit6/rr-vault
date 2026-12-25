@@ -12,7 +12,7 @@ export const TRAIT = {
   sphinx: { k: 'riddle', th: 'ซ่อนท่าไว้ เผยให้เห็นช้า' }, ice_dragon: { k: 'chill', th: 'หนาวจัด แรงฟื้นช้า' }, red_dragon: { k: 'blaze', th: 'ท่าต่อเนื่องยาว ตีแรง' }, shadow_lord: { k: 'shade', th: 'ร่างเลือนราง ชอบหลอก' },
 }
 /** rows of light (L) and heavy (H) blows that end in something special */
-export const COMBO = [{ q: 'LLH', th: 'ตวัดเปิดช่อง', d: 'เปิดช่องนานขึ้น' }, { q: 'HH', th: 'ทลายการ์ด', d: 'เกจ +25' }, { q: 'LLLH', th: 'เตะจันทร์เสี้ยว', d: 'แรงมาก' }, { q: 'LHLH', th: 'มังกรคำราม', d: 'แรงสุด ฟื้นพลัง' }]
+export const COMBO = [{ q: 'LLH', th: 'Open Slash', d: 'เปิดช่องนานขึ้น' }, { q: 'HH', th: 'Guard Crush', d: 'เกจ +25' }, { q: 'LLLH', th: 'Crescent Kick', d: 'แรงมาก' }, { q: 'LHLH', th: 'Dragon Roar', d: 'แรงสุด ฟื้นพลัง' }]
 export const NEED = { high: 'duck', low: 'jump', push: 'back', grab: 'away' }, LIVE = 0.42, PERFECT = 0.17
 /** tempo: length of a tell · string: how many blows in a row · w: which blows he likes · trick: chance to change his mind */
 export const FOES = [
@@ -23,10 +23,10 @@ export const FOES = [
   { id: 'red_dragon', th: 'มังกรเพลิง', boss: true, tempo: 0.95, w: [3, 3, 3] },
 ]
 export const BOONS = {
-  fist: { th: 'หมัดหนัก', d: 'ตีแรงขึ้น 25%', e: '💪' }, heart: { th: 'ใจสู้', d: 'พลังสูงสุด +15 และฟื้น 45', e: '❤' }, eye: { th: 'ตาไว', d: 'ท่าของคู่ต่อสู้ช้าลง 7%', e: 'rl_glasses', max: 4 }, counter: { th: 'สวนกลับ', d: 'หลบเฉียดฉิว สวนทันทีแรงเท่า 3 หมัด', e: '⚡', max: 3 },
-  open: { th: 'ซ้ำให้น่วม', d: 'คู่ต่อสู้เปิดช่องนานขึ้น 0.3 วินาที', e: '⏳', max: 3 }, smash: { th: 'ทุบการ์ด', d: 'ตีใส่การ์ดได้ ไม่โดนดีดกลับ', e: '🔨', max: 1 }, iron: { th: 'หนังเหนียว', d: 'โดนแล้วเจ็บน้อยลง 14%', e: '🛡️', max: 4 }, blood: { th: 'กระหายเลือด', d: 'ตีครบ 12 ที ฟื้น 3', e: '💧', max: 3 },
-  rage: { th: 'เลือดร้อน', d: 'เกจท่าไม้ตายเต็มไวขึ้น 30%', e: '🔥', max: 3 }, crit: { th: 'จุดตาย', d: 'ทุกหมัดที่ 5 แรง 3 เท่า', e: '🎯', max: 2 }, again: { th: 'ลุกอีกครั้ง', d: 'ล้มแล้วลุกได้ 1 หน พลังครึ่งหนึ่ง', e: 'sk_heal', max: 1 },
-  dragon: { th: 'หมัดมังกร', d: 'จุดตายแรงเกือบ 5 เท่า และสะเทือนจนเปิดนานขึ้น', e: 'ev_punish', max: 1, mix: ['fist', 'crit'] }, shade: { th: 'เงาสะท้อน', d: 'หลบได้ทุกแบบก็สวนกลับ ไม่ต้องเฉียดฉิว', e: '👥', max: 1, mix: ['eye', 'counter'] }, frenzy: { th: 'คลั่งเลือด', d: 'ทุก 5 หมัดฟื้นพลัง 2 และเกจเต็มไวขึ้น', e: 'ev_noble', max: 1, mix: ['blood', 'rage'] }, ram: { th: 'ปราการเหล็ก', d: 'ทุบการ์ดแล้วคู่ต่อสู้เสียหลักทันที', e: 'rl_shield', max: 1, mix: ['iron', 'smash'] },
+  fist: { th: 'Heavy Fist', d: 'ตีแรงขึ้น 25%', e: '💪' }, heart: { th: 'Fighting Spirit', d: 'พลังสูงสุด +15 และฟื้น 45', e: '❤' }, eye: { th: 'Sharp Eye', d: 'ท่าของคู่ต่อสู้ช้าลง 7%', e: 'rl_glasses', max: 4 }, counter: { th: 'Counter', d: 'หลบเฉียดฉิว สวนทันทีแรงเท่า 3 หมัด', e: '⚡', max: 3 },
+  open: { th: 'Follow Up', d: 'คู่ต่อสู้เปิดช่องนานขึ้น 0.3 วินาที', e: '⏳', max: 3 }, smash: { th: 'Guard Break', d: 'ตีใส่การ์ดได้ ไม่โดนดีดกลับ', e: '🔨', max: 1 }, iron: { th: 'Thick Skin', d: 'โดนแล้วเจ็บน้อยลง 14%', e: '🛡️', max: 4 }, blood: { th: 'Bloodthirst', d: 'ตีครบ 12 ที ฟื้น 3', e: '💧', max: 3 },
+  rage: { th: 'Hot Blood', d: 'เกจท่าไม้ตายเต็มไวขึ้น 30%', e: '🔥', max: 3 }, crit: { th: 'Critical Spot', d: 'ทุกหมัดที่ 5 แรง 3 เท่า', e: '🎯', max: 2 }, again: { th: 'Second Wind', d: 'ล้มแล้วลุกได้ 1 หน พลังครึ่งหนึ่ง', e: 'sk_heal', max: 1 },
+  dragon: { th: 'Dragon Fist', d: 'จุดตายแรงเกือบ 5 เท่า และสะเทือนจนเปิดนานขึ้น', e: 'ev_punish', max: 1, mix: ['fist', 'crit'] }, shade: { th: 'Shadow Mirror', d: 'หลบได้ทุกแบบก็สวนกลับ ไม่ต้องเฉียดฉิว', e: '👥', max: 1, mix: ['eye', 'counter'] }, frenzy: { th: 'Blood Frenzy', d: 'ทุก 5 หมัดฟื้นพลัง 2 และเกจเต็มไวขึ้น', e: 'ev_noble', max: 1, mix: ['blood', 'rage'] }, ram: { th: 'Iron Bulwark', d: 'ทุบการ์ดแล้วคู่ต่อสู้เสียหลักทันที', e: 'rl_shield', max: 1, mix: ['iron', 'smash'] },
 }
 const has = (s, k) => s.boons[k] || 0
 /** opt.match { th, spr, w, lv, hp, atk }: one opponent, one round · opt.raid { id, th, phase }: the month's boss, a gift at two thirds and one third of his life */

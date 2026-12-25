@@ -21,13 +21,13 @@ export const ENVS = {
 }
 export const ENV_IDS = Object.keys(ENVS)
 export const SUBTYPES = {
-  scout: { th: 'สำรวจเส้นทาง', kind: 'forage', icon: '🧭', goal: 'ผ่านจุดสำรวจอย่างน้อย 2 จุด (ตอบเหตุการณ์ด้วยตัวเอง)', pool: ['route', 'weather', 'monster', 'find'] },
-  gather: { th: 'เก็บวัตถุดิบ', kind: 'forage', icon: '🧺', goal: 'เน้นวัสดุ: เก็บเพิ่มหรือใช้อุปกรณ์', pool: ['find', 'weather', 'route', 'lost'] },
+  scout: { th: 'สำรวจเส้นทาง', kind: 'forage', icon: '🧭', goal: 'ผ่านจุดสำรวจอย่างน้อย 2 จุด (ตอบเหตุการณ์เอง)', pool: ['route', 'weather', 'monster', 'find'] },
+  gather: { th: 'เก็บวัตถุดิบ', kind: 'forage', icon: '🧺', goal: 'เก็บวัสดุให้มาก: เลือกเก็บเพิ่มหรือใช้อุปกรณ์', pool: ['find', 'weather', 'route', 'lost'] },
   search: { th: 'ค้นหาของหายาก', kind: 'forage', icon: '🔍', goal: 'ต้องได้เบาะแสจากชาวบ้านหรือของตกหล่น', pool: ['npc', 'find', 'route', 'lost'] },
   escort: { th: 'คุ้มกันสินค้า', kind: 'caravan', icon: '🛡️', goal: 'รักษาสภาพสินค้า: เลือกทางปลอดภัยหรือใช้อุปกรณ์', pool: ['monster', 'lost', 'weather', 'npc'] },
-  rescue: { th: 'ช่วยเหลือผู้ประสบภัย', kind: 'caravan', icon: '⛑️', goal: 'ห้ามช้า: เร่งเดินหรือใช้อุปกรณ์', pool: ['npc', 'weather', 'route', 'monster'] },
+  rescue: { th: 'ช่วยเหลือผู้ประสบภัย', kind: 'caravan', icon: '⛑️', goal: 'ต้องไปให้ทัน: เลือกเร่งหรือใช้อุปกรณ์', pool: ['npc', 'weather', 'route', 'monster'] },
   investigate: { th: 'สืบสวน', kind: 'caravan', icon: '🕵️', goal: 'เก็บหลักฐานจากชาวบ้าน ของตกหล่น หรือเส้นทาง', pool: ['npc', 'lost', 'monster', 'route'] },
-  delivery: { th: 'ขนส่งสินค้าขาย', kind: 'trade', icon: '🛒', goal: 'กำไรสุทธิ: ปกป้องสินค้าจากสัตว์ร้าย/ของหาย เร่งเมื่ออากาศหรือตลาดเปิดโอกาส', pool: ['lost', 'weather', 'monster', 'npc'] },
+  delivery: { th: 'ขนส่งสินค้าขาย', kind: 'trade', icon: '🛒', goal: 'ส่งสินค้าให้ได้กำไร: ป้องกันสัตว์ร้ายและของหาย แล้วเร่งเมื่ออากาศหรือตลาดเป็นใจ', pool: ['lost', 'weather', 'monster', 'npc'] },
 }
 export const SUB_IDS = Object.keys(SUBTYPES)
 export const PLANS = {
@@ -132,7 +132,7 @@ export function optionsOf(ms, k, now) {
 }
 export const openEvent = (ms, now) => ms.events.find((e) => !ms.answers[e.k] && now >= eventWindow(ms, e.k)[0] && now < eventWindow(ms, e.k)[1])
 /** final result (only meaningful once now ≥ plannedEnd) */
-/** a well-driven departure (arcade/caravan.js) makes the trip safer: up to −6% risk */
+/** a well-driven departure (lib/play/ride.js) makes the trip safer: up to −6% risk */
 export const DRIVE_SAFE = 0.06
 export function resultOf(ms, now = Infinity) {
   const P = PLANS[ms.kind][ms.plan], s = sums(ms, allAnswers(ms))

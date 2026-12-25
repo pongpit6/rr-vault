@@ -54,9 +54,9 @@ export default function Forge({ art, title, goal, p, luck = 0, step = 5, cost, c
         <img className="fg-anvil" src="./sprites/camp_anvil.png" alt="" draggable="false" />
       </div>
       {ph === 'done' && res ? (
-        <div className="fg-panel" aria-live="assertive"><strong className={res.ok ? 'ok' : 'no'} data-testid="forge-result">{res.ok ? 'สำเร็จ!' : 'ยังไม่สำเร็จ'}</strong><p>{res.text}</p>
+        <div className="fg-panel" aria-live="assertive"><strong className={res.ok ? 'ok' : 'no'} data-testid="forge-result">{res.ok ? 'SUCCESS!' : 'FAILED'}</strong><p>{res.text}</p>
           {!res.ok && <p className="fg-luck">แรงสะสม +{step}% ครั้งหน้าโอกาส <b>{pc(p)}</b></p>}
-          <div className="fg-btns">{(!res.ok || res.more) && <button type="button" className="fg-go" disabled={!can} onClick={again} data-testid="forge-again">{can ? 'ตีต่อ' : 'ของไม่พอตีต่อ'}<small>{cost}</small></button>}<button type="button" onClick={onClose} data-testid="forge-done">เสร็จแล้ว</button></div></div>
+          <div className="fg-btns">{(!res.ok || res.more) && <button type="button" className="fg-go" disabled={!can} onClick={again} data-testid="forge-again">{can ? 'ตีต่อ' : 'ของไม่พอตีต่อ'}<small>{cost}</small></button>}<button type="button" onClick={onClose} data-testid="forge-done">DONE</button></div></div>
       ) : (
         <div className="fg-panel"><p className="fg-goal">{goal}</p>
           <div className="fg-odds"><span>โอกาสตอนนี้</span><b data-testid="forge-odds">{pc(p + pts / 100)}</b><small>{luck > 0 ? `รวมแรงสะสม +${luck * step}%` : 'ลงค้อนตรงจังหวะ เพิ่มได้อีกถึง 6%'}</small></div>

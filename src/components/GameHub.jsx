@@ -6,7 +6,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useStore, useProfile } from '../store'
-import { routePatch, TAB_LABEL } from '../lib/gameRoutes'
+import { routePatch, TAB_TH } from '../lib/gameRoutes'
+import { ACT_NAME, ACT_LINE } from '../lib/gameNames'
+import { En } from './EnTitle'
 import { getActivityView } from '../lib/activities/view'
 import { todayBkk } from '../lib/bkkDate'
 import { weekKey } from '../lib/town'
@@ -61,7 +63,7 @@ export function GameHeader({ rpg, tools }) {
       <span className="lq-pill" title="GOLD — หายาก ไม่เฟ้อ" data-testid="head-gold"><Coin c={['#fef3c7', '#d97706', '#fbbf24']} /><b className="lq-num text-amber-200">{gold.toLocaleString()}</b><small>GOLD</small></span>
       <button type="button" className="lq-badge" onClick={() => go('party', 'identity')} title="ตัวตนของฉัน" data-testid="head-hero">
         <span className="lq-ava"><Avatar size={38} ring={false} /></span>
-        <span className="text-left leading-tight"><b className="block text-[14px] truncate max-w-[120px]">{profile.name}</b><span className="lq-num text-[12px] text-amber-300">LV {rpg.level} <span className="max-sm:hidden">· พลัง </span><PxIcon name="Swords" size={12} className="sm:hidden" />{rpg.power}</span></span>
+        <span className="text-left leading-tight"><b className="block text-[14px] truncate max-w-[120px]">{profile.name}</b><span className="lq-num text-[12px] text-amber-300">Lv {rpg.level} <span className="max-sm:hidden">· พลัง </span><PxIcon name="Swords" size={12} className="sm:hidden" />{rpg.power}</span></span>
       </button>
       <div className="lq-tools flex items-center gap-1.5">{tools}</div>
     </header>
@@ -86,14 +88,14 @@ function HeroStage({ rpg }) {
           <div className="flex items-center gap-2"><PxIcon name="Droplet" size={16} /><b className="text-[13px] w-14 shrink-0">มานา</b>
             <span className="flex gap-1.5" data-testid="hub-mana">{Array.from({ length: Math.min(8, manaMax) }, (_, i) => <i key={i} className={`lq-orb ${i < rpg.manaLeft ? '' : 'off'}`} />)}</span></div>
         </div>
-        <button type="button" className="lq-cta" onClick={go1} data-testid="hub-hunt"><PxIcon name="Swords" size={24} />{rpg.staminaLeft > 0 ? 'ออกล่า!' : 'ดูการล่า'}<i aria-hidden className="lq-shine" /></button>
+        <button type="button" className="lq-cta" onClick={go1} data-testid="hub-hunt"><PxIcon name="Swords" size={24} />{rpg.staminaLeft > 0 ? 'HUNT!' : 'WATCH'}<i aria-hidden className="lq-shine" /></button>
       </div>
     </section>
   )
 }
 
-const TILES = [['siege', 'ล้อมเมือง', 'stage_siege'], ['boss', 'บอสประจำเดือน', 'bt_2'], ['trail', 'ตามรอยขุมทรัพย์', 'st_map'], ['tourney', 'ทัวร์นาเมนต์', 'st_arena'], ['craft', 'งานสั่งทำ', 'ws_smith'], ['board', 'กระดานภารกิจ', 'st_guild']]
-const BADGE = { event: ['ตัดสินใจ!', 'bg-amber-400 text-slate-900'], claim: ['รับของ!', 'bg-amber-400 text-slate-900'], play: ['เล่นต่อ', 'bg-emerald-400 text-slate-900'], ready: ['พร้อม!', 'bg-emerald-400 text-slate-900'], wait: ['รอ', 'bg-slate-700 text-white'], done: ['เสร็จ', 'bg-slate-700 text-white'] }
+const TILES = [['siege', 'stage_siege'], ['boss', 'bt_2'], ['trail', 'st_map'], ['tourney', 'st_arena'], ['craft', 'ws_smith'], ['board', 'st_guild']].map(([id, bg]) => [id, ACT_NAME[id], bg])
+const BADGE = { event: ['DECIDE', 'bg-amber-400 text-slate-900'], claim: ['CLAIM', 'bg-amber-400 text-slate-900'], play: ['PLAY', 'bg-emerald-400 text-slate-900'], ready: ['READY', 'bg-emerald-400 text-slate-900'], wait: ['WAIT', 'bg-slate-700 text-white'], done: ['DONE', 'bg-slate-700 text-white'] }
 function ActTiles({ rpg }) {
   const f = rpg.farm, ctx = { loaded: !!f, today: todayBkk(), week: weekKey(), now: Date.now() }
   const list = TILES.map(([id, th, bg]) => ({ id, th, bg, v: getActivityView(id, f, ctx) }))
@@ -103,14 +105,14 @@ function ActTiles({ rpg }) {
   const now = list.filter((x) => ['event', 'claim', 'play', 'ready'].includes(x.v.phase)).slice(0, 4)
   return (
     <section aria-label="กิจกรรมวันนี้" data-testid="hub-tiles">
-      <div className="gh-head"><h2>{now.length ? 'ทำวันนี้' : 'งานวันนี้ครบแล้ว'}</h2><button type="button" onClick={() => go('play')} data-testid="hub-allgames">เกมทั้งหมด</button></div>
+      <div className="gh-head"><h2>{now.length ? <En t="DO NOW" th="ทำได้วันนี้" /> : <En t="ALL DONE" th="งานวันนี้ครบแล้ว" />}</h2><button type="button" onClick={() => go('play')} data-testid="hub-allgames">All Games</button></div>
       <div className="grid grid-cols-2 gap-3">
       {now.map((x) => { const b = BADGE[x.v.phase]
         return (
           <button key={x.id} type="button" className="lq-tile hot" onClick={() => go('play', 'all', { actOpen: x.id })} data-testid={`today-next-${x.id}`} title={x.v.label}>
             <span className="lq-tile-bg" aria-hidden style={{ backgroundImage: `url(./sprites/${x.bg}.png)` }} />
             {b && <span className={`lq-ribbon ${b[1]}`}>{b[0]}</span>}
-            <span className="lq-tile-text"><b>{x.th}</b><small>{x.v.label?.split('•')[0]?.trim()}</small></span>
+            <span className="lq-tile-text"><b>{x.th}</b><small>{ACT_LINE[x.id]} · {x.v.label?.split('•')[0]?.trim()}</small></span>
           </button>) })}
       </div>
     </section>
@@ -124,18 +126,18 @@ function HubChest({ rpg, onAdd }) {
   const open = () => {
     if (!rpg.chestReady || opening) return
     setOpening(true); sfx('open')
-    setTimeout(() => { const r = rpg.openChest(); setRes(r); setOpening(false); sfx('coin'); if (r) rewardPop({ title: r.rare ? 'หีบหายาก!' : 'เปิดหีบ!', items: [{ k: 'em_fiat', v: `+${r.gain}` }], sound: 'win' }); fx.rays(box.current, { color: '#fde047', r: 220, life: 1500 }); fx.spark(box.current, { n: 34, colors: ['#fde047', '#22c55e', '#ffffff'], speed: 460 }); fx.sparkle(box.current, { n: 16, spread: 80 }) }, 700)
+    setTimeout(() => { const r = rpg.openChest(); setRes(r); setOpening(false); sfx('coin'); if (r) rewardPop({ title: r.rare ? 'RARE CHEST!' : 'CHEST OPENED!', items: [{ k: 'em_fiat', v: `+${r.gain}` }], sound: 'win' }); fx.rays(box.current, { color: '#fde047', r: 220, life: 1500 }); fx.spark(box.current, { n: 34, colors: ['#fde047', '#22c55e', '#ffffff'], speed: 460 }); fx.sparkle(box.current, { n: 16, spread: 80 }) }, 700)
   }
   return (
     <section className={`lq-chest ${ready ? 'ready' : ''}`} id="daily-chest" data-testid="hub-chest">
       {ready && <i aria-hidden className="lq-rays" />}
-      <b className="relative text-[14px] text-amber-200">หีบรายวัน</b>
+      <b className="relative text-[14px] text-amber-200"><En t="DAILY CHEST" th="หีบรายวัน" /></b>
       <div ref={box} className={`relative mx-auto my-1 w-24 h-24 ${ready && !opening ? 'lq-wobble' : ''} ${opening ? 'anim-shake' : ''}`}>
         <img src={`./sprites/${res ? 'chest_open' : 'chest_closed'}.png`} alt="" className={`w-full h-full ${!rpg.chestReady && !res ? 'grayscale opacity-60' : ''}`} style={{ imageRendering: 'pixelated' }} />
         {res && <b className="lq-gain">+{res.gain}</b>}
       </div>
       {res ? <div className="relative text-[13px] text-emerald-200 font-semibold">{res.rare ? 'หีบหายาก! ' : ''}+{res.gain} FIAT{res.bonus ? ` · โบนัส +${res.bonus}` : ''}</div>
-        : ready ? <button type="button" className="lq-big green" onClick={open} data-testid="hub-chest-open">เปิดหีบ!</button>
+        : ready ? <button type="button" className="lq-big green" onClick={open} data-testid="hub-chest-open">OPEN</button>
           : rpg.loggedToday ? <div className="relative text-[13px] text-[#c4b5d9]">เปิดแล้ว · พรุ่งนี้มาใหม่</div>
             : <button type="button" className="lq-big" onClick={() => onAdd?.()} data-testid="hub-chest-log">บันทึก 1 รายการเพื่อเปิด</button>}
     </section>
@@ -151,7 +153,7 @@ function ReadyList({ rpg }) {
     rpg.chests.length > 0 && ['หีบวินัยรอเปิด', rpg.chests.length, 'quests', 'daily', 'Gift', 'เปิด', '#7c3aed'],
     qc.length > 0 && ['เควสต์รับรางวัลได้', qc.length, 'quests', qTier, 'ScrollText', 'รับ', '#b45309'],
     rpg.collectReady && ['รายได้เมืองรอเก็บ', '', 'market', 'town', 'Store', 'เก็บ', '#15803d'],
-    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสรายสัปดาห์', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly', 'ScrollText', 'ส่ง', '#7c3aed'],
+    (rpg.npcQuests?.weekly || []).some((q) => q.ready) && ['ส่งเควสต์รายสัปดาห์', (rpg.npcQuests.weekly || []).filter((q) => q.ready).length, 'quests', 'weekly', 'ScrollText', 'ส่ง', '#7c3aed'],
     cDone && ['สัญญากิลด์ส่งได้', '', 'quests', 'weekly', 'Award', 'ส่ง', '#0e7490'],
     statLeft > 0 && ['แต้มค่าสถานะ', statLeft, 'party', 'members', 'Users', 'ลง', '#0e7490'],
     rpg.skillPts > 0 && ['แต้มสกิล', rpg.skillPts, 'party', 'skills', 'Sparkles', 'ใช้', '#0e7490'],
@@ -159,14 +161,14 @@ function ReadyList({ rpg }) {
   ].filter(Boolean)
   return (
     <section className="lq-panel" data-testid="status-today">
-      <div className="flex items-center gap-2 mb-2"><b className="text-[16px]">รับได้เลย</b>{rows.length > 0 && <span className="lq-count">{rows.length}</span>}</div>
+      <div className="flex items-center gap-2 mb-2"><b className="text-[16px]"><En t="READY" th="รับหรือใช้ได้เลย" /></b>{rows.length > 0 && <span className="lq-count">{rows.length}</span>}</div>
       {rows.length ? <div className="space-y-2">{rows.map(([label, n, t, s, ic, cta, tint]) => (
         <div key={label} className="lq-row" data-testid="today-ready">
           <span className="lq-ic" style={{ background: tint }}><PxIcon name={ic} size={18} /></span>
           <span className="flex-1 min-w-0 text-[14px] font-semibold truncate">{label}{n !== '' && <b className="lq-num text-amber-300 ml-1.5">{n}</b>}</span>
-          <button type="button" className="lq-mini" onClick={() => go(t, s)} title={TAB_LABEL[t]}>{cta}</button>
+          <button type="button" className="lq-mini" onClick={() => go(t, s)} title={TAB_TH[t]}>{cta}</button>
         </div>))}</div>
-        : <div className="flex items-center gap-2 text-[13px] text-[#c4b5d9]"><Actor who="pet_fox" size={32} shadow={false} />ว่างหมดแล้ว ทีมล่าเองอยู่</div>}
+        : <div className="flex items-center gap-2 text-[13px] text-[#c4b5d9]"><Actor who="pet_fox" size={32} shadow={false} />ทำครบแล้ว ทีมกำลังออกล่าเอง</div>}
     </section>
   )
 }
@@ -176,7 +178,7 @@ function NextGoal({ rpg }) {
   if (!next) return null
   return (
     <section className="lq-panel" data-testid="hub-next">
-      <div className="flex justify-between text-[14px]"><b>ปลดล็อก {next.name}</b><span className="lq-num text-amber-300">LV {rpg.level}/{next.unlock.level}</span></div>
+      <div className="flex justify-between text-[14px]"><b>NEXT: {next.name}</b><span className="lq-num text-amber-300">Lv {rpg.level}/{next.unlock.level}</span></div>
       <div className="lq-bar mt-2"><div style={{ width: `${Math.min(100, (rpg.level / next.unlock.level) * 100)}%` }}><i className="lq-shine" /></div></div>
     </section>
   )

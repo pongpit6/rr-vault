@@ -105,7 +105,7 @@ export default function Wallets({ onEdit, go }) {
         <Receivables />
 
         <section>
-          <div className="px-1 mb-2 text-sm text-slate-500">ระบบแบ่งเงิน · Financial Waterfall</div>
+          <div className="px-1 mb-2 text-sm text-slate-500">ระบบแบ่งเงินตามลำดับ</div>
           <PhasePanel />
         </section>
         </div>
@@ -279,7 +279,7 @@ export function AccountForm({ open, initial, onClose }) {
           {editing && !isTarget && (used
             ? (!initial.archived && Math.abs(balances[initial.id] || 0) >= 0.005
               ? <span className="text-[11px] text-slate-500 self-center max-w-[9rem]" data-testid="archive-blocked">เก็บถาวรได้เมื่อยอดเป็น 0 (โอนหรือชำระให้หมดก่อน)</span>
-              : <Button variant="ghost" onClick={() => { put('account', { ...initial, archived: !initial.archived }); onClose() }}><Archive size={17} /> {initial.archived ? 'เลิกเก็บ' : 'เก็บถาวร'}</Button>)
+              : <Button variant="ghost" onClick={() => { put('account', { ...initial, archived: !initial.archived }); onClose() }}><Archive size={17} /> {initial.archived ? 'นำกลับมาใช้' : 'เก็บถาวร'}</Button>)
             : <Button variant="danger" onClick={() => { remove(initial.id, { label: 'ลบกระเป๋าแล้ว' }); onClose() }}><Trash2 size={17} /> ลบ</Button>)}
           <Button className="flex-1" onClick={save} disabled={!f.name.trim()}><Check size={18} /> บันทึก</Button>
         </div>

@@ -1,5 +1,6 @@
 /* EXCHANGE · แลกเงิน: the FIAT→GOLD rate follows the real world gold price (XAUUSD ÷ 8, 300–900).
  * Shows today's move, the 30-day trend as a small chart, whether today is cheap or dear, and how much FIAT has inflated. */
+import { En } from './EnTitle'
 import { useEffect, useState } from 'react'
 import { loadChart } from '../lib/market'
 import { EXCHANGE_WEEKLY, INFLATION, INFLATION_CAP, monthsSince, xauPrice } from '../lib/town'
@@ -66,21 +67,21 @@ export default function ExchangeCard({ rpg, ok, btn }) {
     <section className="px-card p-3.5 space-y-2.5" data-testid="exchange-card">
       <div className="flex items-center gap-2"><Repeat size={16} /><b className="flex-1 text-sm">แลก FIAT → GOLD</b><GuideBtn to="town.exchange" /><span className="text-[11px] text-slate-500">สัปดาห์นี้แลกแล้ว {rpg.exchangedThisWeek}/{EXCHANGE_WEEKLY}</span></div>
       <div className="grid grid-cols-3 gap-1.5 text-center" data-testid="xau-stats">
-        <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">เรตตอนนี้</div><div className="font-bold num text-lg leading-tight">{rate}</div><div className="text-[10px] text-slate-500">FIAT / 1 GOLD</div></div>
-        <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">เทียบเมื่อวาน</div><div className={`font-bold num text-lg leading-tight ${dDay == null ? '' : tone(dDay)}`}>{dDay == null ? '–' : pctTxt(dDay)}</div><div className="text-[10px] text-slate-500">7 วัน {dWeek == null ? '–' : <span className={tone(dWeek)}>{pctTxt(dWeek)}</span>}</div></div>
-        <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">30 วัน ต่ำ–สูง</div><div className="font-bold num text-sm leading-tight mt-1">{lo30}–{hi30}</div><div className="text-[10px] text-slate-500">ห่างเฉลี่ย <span className={tone(vsAvg)}>{pctTxt(vsAvg)}</span></div></div>
+        <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">Rate Now</div><div className="font-bold num text-lg leading-tight">{rate}</div><div className="text-[10px] text-slate-500">FIAT / 1 GOLD</div></div>
+        <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">vs Yesterday</div><div className={`font-bold num text-lg leading-tight ${dDay == null ? '' : tone(dDay)}`}>{dDay == null ? '–' : pctTxt(dDay)}</div><div className="text-[10px] text-slate-500">7 วัน {dWeek == null ? '–' : <span className={tone(dWeek)}>{pctTxt(dWeek)}</span>}</div></div>
+        <div className="px-inner p-1.5"><div className="text-[10px] text-slate-500">30-Day Range</div><div className="font-bold num text-sm leading-tight mt-1">{lo30}–{hi30}</div><div className="text-[10px] text-slate-500">ห่างเฉลี่ย <span className={tone(vsAvg)}>{pctTxt(vsAvg)}</span></div></div>
       </div>
       {last30.length > 2 ? <Spark pts={last30} avg={avg30} dates={rows.slice(-22).map((r) => ms(r[1]))} xau={closes.slice(-22)} /> : <div className="text-[11px] text-slate-400">กำลังโหลดกราฟราคาทองโลก…</div>}
       {signal && <div className={`px-2 py-1.5 text-xs font-semibold ring-1 ${signal.c}`} data-testid="xau-signal">{signal.t}</div>}
-      <Help label="เรตคิดยังไง" testid="rate-how">อิงราคาทองโลกจริง (XAUUSD){xau ? ` $${Math.round(xau).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · เรตต่ำ = ใช้ FIAT น้อยลงต่อ 1 GOLD · การล่าไม่ดรอป GOLD เป็นเหรียญ มีแค่เศษทองคำ (10 เศษ = 1 GOLD)</Help>
+      <Help label="เรตคิดยังไง" testid="rate-how">อิงราคาทองโลกจริง (XAUUSD){xau ? ` $${Math.round(xau).toLocaleString()}/ออนซ์` : ''} ÷ 8 · ต่ำสุด 300 สูงสุด 900 · เรตต่ำ = ใช้ FIAT แลก 1 GOLD น้อยลง · ล่ามอนไม่ได้ GOLD โดยตรง ได้แค่เศษทองคำ (10 เศษ = 1 GOLD)</Help>
       <div className="flex gap-2">
         {[1, 2].map((n) => <button key={n} className={`${btn} bg-amber-400`} disabled={rpg.exchangedThisWeek + n > EXCHANGE_WEEKLY || rpg.fiat < rate * n} onClick={() => ok(rpg.exchange(n), `แลกได้ ${n} GOLD`)} data-testid={`exchange-${n}`}>แลก {n} <PxIcon name="em_gold" size={13} /> ({(rate * n).toLocaleString()} <PxIcon name="em_fiat" size={13} />)</button>)}
       </div>
       <div className="px-inner p-2 text-xs space-y-1" data-testid="inflation-box">
-        <div className="flex items-center gap-1.5"><PxIcon name="em_fiat" size={14} /><b className="flex-1">เงินเฟ้อ FIAT ในเกม</b><b className={capped ? 'text-rose-600' : 'text-amber-700'}>+{Math.round((infl - 1) * 100)}%</b></div>
+        <div className="flex items-center gap-1.5"><PxIcon name="em_fiat" size={14} /><b className="flex-1"><En t="Inflation" th="เงินเฟ้อของ FIAT" /></b><b className={capped ? 'text-rose-600' : 'text-amber-700'}>+{Math.round((infl - 1) * 100)}%</b></div>
         <div className="px-xp !h-2"><div style={{ width: `${Math.min(1, (infl - 1) / (INFLATION_CAP - 1)) * 100}%`, background: capped ? '#e11d48' : '#f59e0b' }} /></div>
         {!capped && <div className="text-[11px] text-amber-300 font-semibold" data-testid="infl-tip"><Emo e="⏳" size={12} /> ซื้อด้วย FIAT ก่อน {nextAt ? fmtD(nextAt) : 'สิ้นเดือน'} ถูกกว่า</div>}
-        <Help label="เงินเฟ้อคืออะไร" testid="infl-how"><>ราคาที่จ่ายด้วย FIAT ขึ้น {INFLATION * 100}% ทุกเดือน (เดือนที่ {m}) สูงสุด +{Math.round((INFLATION_CAP - 1) * 100)}%{capped ? ' · ถึงเพดานแล้ว ไม่ขึ้นอีก' : nextAt ? ` · ขึ้นอีกครั้ง ${fmtD(nextAt)}` : ''} · ของราคา 1,000 FIAT ตอนเริ่ม ตอนนี้ {Math.round(1000 * infl).toLocaleString()} FIAT · GOLD ไม่เฟ้อ{!capped && <> · ถ้าตั้งใจจะซื้อของด้วย FIAT ซื้อก่อน {nextAt ? fmtD(nextAt) : 'สิ้นเดือน'} ถูกกว่า · FIAT ที่เก็บไว้เฉย ๆ ค่าลดลงทุกเดือน</>}</></Help>
+        <Help label="เงินเฟ้อคืออะไร" testid="infl-how"><>ราคาที่จ่ายด้วย FIAT ขึ้น {INFLATION * 100}% ทุกเดือน (เดือนที่ {m}) สูงสุด +{Math.round((INFLATION_CAP - 1) * 100)}%{capped ? ' · ถึงเพดานแล้ว ไม่ขึ้นอีก' : nextAt ? ` · ขึ้นอีกครั้ง ${fmtD(nextAt)}` : ''} · ของราคา 1,000 FIAT ตอนเริ่ม ตอนนี้ {Math.round(1000 * infl).toLocaleString()} FIAT · GOLD ไม่เฟ้อ{!capped && <> · ถ้าตั้งใจจะซื้อของด้วย FIAT ซื้อก่อน {nextAt ? fmtD(nextAt) : 'สิ้นเดือน'} ถูกกว่า · FIAT ที่เก็บไว้เฉย ๆ จะซื้อของได้น้อยลงทุกเดือน</>}</></Help>
       </div>
     </section>
   )

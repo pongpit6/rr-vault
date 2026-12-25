@@ -46,7 +46,7 @@ try {
   has('life.dca', `${wf.FIN_DEFAULTS.dcaPct}:${100 - wf.FIN_DEFAULTS.dcaPct}`, `${wf.FIN_DEFAULTS.ammoCapMonths} เท่า`)
   has('collect.ach', ...rpgM.LIFE_ACH.map((a) => a.name))
   const wq = await load('/src/lib/npcQuest.js')
-  has('boss.weekly', ...[1, 2, 3].map((b) => `${wq.wheelOdds('c', b)[0].pct}%`), ...[1, 2, 3].map((b) => `${wq.wheelOdds('c', b).find((p) => p.k === 'shard').pct}%`), `${wq.WQ_FIAT.c} × ระดับแมพ`, `${Math.round(wq.AUTO_WIN * 100)}%`)
+  has('boss.weekly', ...[1, 2, 3].map((b) => `${wq.wheelOdds('c', b)[0].pct}%`), ...[1, 2, 3].map((b) => `${wq.wheelOdds('c', b).find((p) => p.k === 'shard').pct}%`), `${wq.WQ_FIAT.c} × ระดับแผนที่`, `${Math.round(wq.AUTO_WIN * 100)}%`)
   // the wheel: gold 1% and shards 7.5% at band 3, half of that at band 2…; no gold/shards outside the boss slot; every band sums to 100
   ok(wq.wheelOdds('c', 3).find((p) => p.k === 'gold').pct === 1 && wq.wheelOdds('c', 3).find((p) => p.k === 'shard').pct === 7.5, 'boss wheel band 3: GOLD 1%, shards 7.5%')
   for (const sl of wq.WQ_SLOTS) for (const b of [1, 2, 3]) { const o = wq.wheelOdds(sl, b); ok(Math.abs(o.reduce((t, p) => t + p.pct, 0) - 100) < 1e-6 && o.every((p) => p.pct >= 0), `wheel ${sl} band ${b} sums to 100`) }

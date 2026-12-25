@@ -354,7 +354,7 @@ export default function Market({ onTrade }) {
       )}
 
       <div className="text-[11px] text-slate-500 px-1 flex items-center gap-1.5">
-        <Radio size={12} className="text-emerald-500" /> คริปโต Realtime จาก Binance · หุ้น/ดัชนี/ค่าเงินจาก Yahoo Finance (อาจดีเลย์ ~15 นาที) · น้ำมันจากบางจาก/PTT OR
+        <Radio size={12} className="text-emerald-500" /> คริปโตเรียลไทม์จาก Binance · หุ้น/ดัชนี/ค่าเงินจาก Yahoo Finance (อาจช้ากว่าจริงราว 15 นาที) · น้ำมันจากบางจาก/PTT OR
       </div>
 
       <DetailSheet it={detail} onClose={() => setDetail(null)} starred={detail && isWatched(detail.symbol)} onStar={() => detail && toggleWatch(detail)} assets={assets} onTrade={onTrade} />
@@ -462,7 +462,7 @@ function DetailSheet({ it, onClose, starred, onStar, assets, onTrade }) {
   const title = it.kind === 'crypto' ? it.symbol.replace('-USD', '').replace('BKUB:', '') : it.kind === 'fx' ? `${it.ccy}/THB` : ['index', 'gold', 'commodity'].includes(it.kind) && KNOWN_NAME(it) ? it.name : it.code || it.symbol
   return (
     <Sheet open={!!it} onClose={onClose} title={title} wide
-      footer={canBuy ? <div className="flex gap-2"><Button variant="ghost" onClick={onStar}><Star size={17} style={starred ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button><Button className="flex-1" onClick={buy}><Plus size={16} /> บันทึกซื้อ{existing ? ' (เพิ่มไม้)' : ''}</Button></div>
+      footer={canBuy ? <div className="flex gap-2"><Button variant="ghost" onClick={onStar}><Star size={17} style={starred ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button><Button className="flex-1" onClick={buy}><Plus size={16} /> บันทึกซื้อ{existing ? ' (ซื้อเพิ่ม)' : ''}</Button></div>
         : <Button variant="ghost" className="w-full" onClick={onStar}><Star size={17} style={starred ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} className={starred ? 'fill-amber-400 text-amber-400' : ''} /> {starred ? 'ติดตามอยู่' : 'ติดตาม'}</Button>}>
       <div className="flex items-center gap-3">
         <Badge it={it} size={44} />

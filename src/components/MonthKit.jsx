@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { ShadowRaceCard } from './HeroKit'
 import { Emo, EmoText, PxIcon } from './px'
 import { useState } from 'react'
@@ -19,7 +20,7 @@ export function MonthBossCard({ rpg }) {
     <section className="px-card p-4" data-testid="month-boss">
       <div className="flex items-center gap-2 mb-3">
         <Swords size={16} className="text-rose-600" />
-        <h2 className="lq-h2 flex-1">ปีศาจนิสัยประจำเดือน · {monthLabel(B.mk)}</h2>
+        <h2 className="lq-h2 flex-1"><En t="HABIT DEMON">ปีศาจนิสัยประจำเดือน · {monthLabel(B.mk)}</En></h2>
         {c && <span className="text-[11px] text-amber-600 font-semibold">ชนะ = <PxIcon name="em_gold" size={12} />2 · <PxIcon name="em_fiat" size={12} />150</span>}
       </div>
       {c ? (
@@ -61,7 +62,7 @@ const Delta = ({ a, b, unit = '' }) => {
 
 function compareRows(cur, prev) {
   return [
-    ['🐷 ออม ลงทุน และกันหนี้', cur.saveRate == null ? '—' : `${Math.round(cur.saveRate * 100)}%`, cur.saveRate == null ? null : Math.round(cur.saveRate * 100), prev?.saveRate == null ? null : Math.round(prev.saveRate * 100), '%'],
+    ['🐷 ออม ลงทุน และกันเงินจ่ายหนี้', cur.saveRate == null ? '—' : `${Math.round(cur.saveRate * 100)}%`, cur.saveRate == null ? null : Math.round(cur.saveRate * 100), prev?.saveRate == null ? null : Math.round(prev.saveRate * 100), '%'],
     ['✨ วันไม่ใช้เงิน', `${cur.noSpendDays} วัน`, cur.noSpendDays, prev?.noSpendDays],
     ['📖 วันที่อ่าน', `${cur.habit.read} วัน`, cur.habit.read, prev?.habit.read],
     ['💪 วันออกกำลังกาย', `${cur.habit.exercise} วัน`, cur.habit.exercise, prev?.habit.exercise],
@@ -102,7 +103,7 @@ export function MonthRecapCard({ rpg }) {
     <section className="px-card p-4" data-testid="month-recap">
       <div className="flex items-center gap-2 mb-3">
         <ScrollText size={16} className="text-teal-600" />
-        <h2 className="lq-h2 flex-1">บทของเดือน</h2>
+        <h2 className="lq-h2 flex-1"><En t="MONTHLY CHAPTER" th="บทของเดือน" /></h2>
         {C.prev && <button className="text-xs ui-link" onClick={() => setShowPrev(!showPrev)}>{showPrev ? 'เดือนนี้' : 'ดูเดือนก่อน'}</button>}
       </div>
       {showPrev && C.prev
@@ -121,7 +122,7 @@ export function MonthEndSheet({ rpg }) {
   if (!due) return null
   const close = () => rpg.markMonthSeen(C.prev.mk)
   return (
-    <Sheet open onClose={close} title={`📜 ปิดเล่ม ${monthLabel(C.prev.mk)}`}>
+    <Sheet open onClose={close} title={`📜 Chapter Closed · ปิดเล่ม ${monthLabel(C.prev.mk)}`}>
       {step === 0 ? (
         <>
           <MonthChapter stats={C.prev} prev={null} chapter={C.prevChapter} label="บทที่เพิ่งจบ" />

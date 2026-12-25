@@ -5,6 +5,7 @@ import { dcaStatus, finSettings, ammoCapOf } from '../lib/waterfall'
 import { shortDate, pmoney } from '../lib/format'
 import { Icon } from './ui'
 import { GuideBtn } from './guideStore'
+import { Dots } from './Dots'
 
 export default function DcaCard({ onTrade }) {
   const { settings, accById, balances, txns } = useVault()
@@ -34,7 +35,7 @@ export default function DcaCard({ onTrade }) {
             <div className="font-semibold">{ammo.name} <b className="num">{pmoney(aBal)}</b>{cap ? <span className="font-normal text-slate-500"> / เพดาน {pmoney(cap, { decimals: false })}</span> : null}</div>
             {cap ? <div className="text-[10px] text-slate-500" data-testid="ammo-cap-why">เพดาน = {S.ammoCapMonths} × ส่วน DCA ของรายได้ล่าสุด ({pmoney(cap / S.ammoCapMonths, { decimals: false })}) · ตั้งค่าได้ที่ ตั้งค่า → การเงิน</div> : null}
             {cap ? <div className="h-1.5 rounded-full bg-amber-100 mt-1 overflow-hidden"><div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (aBal / cap) * 100)}%` }} /></div> : null}
-            <div className="text-[11px] text-slate-500 mt-1">{aBal >= (cap || Infinity) ? 'กระสุนเต็มเพดาน · ส่วนใหม่ไหลเข้า DCA' : 'เก็บไว้ช้อนตอนราคาลงแรง จังหวะไหนให้คุณตัดสินใจเอง'} · ใช้ไปแล้ว {ammoUses} ไม้</div>
+            <div className="text-[11px] text-slate-500 mt-1"><Dots>{aBal >= (cap || Infinity) ? 'กระสุนเต็มเพดาน · เงินที่เข้าใหม่จะไปเข้า DCA' : 'เก็บไว้ซื้อตอนราคาลงแรง คุณเลือกจังหวะเอง'} · ซื้อไปแล้ว {ammoUses} ครั้ง</Dots></div>
           </div>
           {aBal > 0 && <button type="button" className="px-btn !py-1 !px-2 text-xs shrink-0" onClick={() => onTrade({ kind: 'trade', account: ammo.id })} data-testid="ammo-buy">ใช้กระสุน</button>}
         </div>

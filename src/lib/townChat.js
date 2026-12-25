@@ -72,7 +72,7 @@ export function townChats(rpg) {
   if (lv === 3) add(0.8, ['merchant'], [['merchant', 'มีกำแพงเมืองแล้ว คาราวานกล้าแวะมาขายของบ่อยขึ้น'], ['hero', 'ธงบนกำแพงสวยดีนะ'], ['merchant', 'ชาวเมืองนอนหลับสบายขึ้น ตื่นมามีแรงกันทุกคนเลย']])
   if (lv === 4) add(0.8, ['merchant'], [['merchant', 'น้ำในคลองใต้ประตูใสจนเห็นปลาเลย'], ['hero', 'หอนาฬิกาก็ตีบอกเวลาตรงทุกชั่วโมง'], ['merchant', 'เมืองใหญ่ขึ้นแต่ค่าใช้จ่ายก็ต้องคุมนะท่าน อย่าลืมกระเป๋าฉุกเฉิน']])
   if (lv === 5) add(0.8, ['merchant'], [['merchant', 'เห็นเรือเหาะลำนั้นไหม คาราวานจากเกาะลอยฟ้ามาแล้ว!'], ['hero', 'โคมคริสตัลตอนกลางคืนสวยมากเลย'], ['merchant', 'กว่าจะมาถึงนครนี้ได้ ท่านเก็บทีละนิดมาตลอดเลยนะ']])
-  if (rpg.landReady && lv < 5) add(1.3, ['farmer'], [['farmer', 'ได้ยินว่าเงินพอขยายเมืองแล้วนี่นา'], ['hero', 'ใช่ ไปดูได้ที่ ตลาดและเมือง → อาคาร'], ['farmer', 'คิดให้ดีก่อนนะ GOLD หายาก ใช้แล้วต้องคุ้ม']])
+  if (rpg.landReady && lv < 5) add(1.3, ['farmer'], [['farmer', 'ได้ยินว่าเงินพอขยายเมืองแล้วนี่นา'], ['hero', 'ใช่ ไปดูได้ที่ Town › Buildings'], ['farmer', 'คิดให้ดีก่อนนะ GOLD หายาก ใช้แล้วต้องคุ้ม']])
 
   // ---------- greetings by the time of day ----------
   if (tod === 'morning') {
@@ -212,14 +212,14 @@ export function townChats(rpg) {
     if (rpg.farm?.expedition && expeditionReady(rpg.farm)) add(3, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), 'คณะสำรวจกลับมาแล้ว ของรออยู่ที่บริการเมืองนะ'], ['hero', 'ดีเลย ได้ของที่ขาดพอดี']])
     else if (rpg.farm?.expedition) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
     const ready5 = Object.entries(rpg.farm?.skills || {}).filter(([, r]) => r >= 5).map(([id]) => id).filter((id) => !rpg.farm?.mastery?.[id])
-    if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็น Mastery ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])
+    if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็นสกิลขั้นสูง (Mastery) ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])
     if ((rpg.freePts || 0) >= 25 && (rpg.level || 0) >= 20 && !Object.keys(rpg.farm?.academy?.learnt || {}).length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'ที่ Academy เปิดสอนวิชาขั้นสูงแล้ว แต้มอิสระของท่านพอเรียนสักวิชาแล้วนะ'], ['hero', 'ขอดูก่อนว่าวิชาไหนเข้ากับแผนที่ที่ไป']])
     // step 3b (drill.js): runes, shadow training, pet training
     const f3 = rpg.farm || {}, wornU = new Set(Object.values(f3.eq?.worn || {}).flatMap((x) => Object.values(x || {})))
     const runeFree = (f3.eq?.bag || []).find((it) => wornU.has(it.u) && runeNext(it))
     if (runeFree && (f3.eq?.shards || 0) >= runeNext(runeFree).shards) add(2, [by('smith')], [['smith', 'อุปกรณ์ชั้นดีที่ท่านใส่อยู่ยังมีช่องรูนว่าง ถ้าเศษพอ ข้าสลักให้ได้นะ'], ['hero', 'ขอคิดก่อนว่าจะสลักพลังหรือดวงดรอปดี'], ['smith', 'เลือกตามแผนที่ที่ไปบ่อยก็ได้ เปลี่ยนทีหลังได้อยู่แล้ว']])
     const shReady = (f3.shadowWorn || []).find((id) => { const nx = shadowNext(f3, id); return nx && nx.have >= nx.fights && (f3.shadows || {})[id] })
-    if (shReady) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), 'ทหารเงาของท่านรบมามากพอจะฝึกขั้นต่อไปแล้ว ไปดูที่ปาร์ตี้ → ทหารเงาได้เลย'], ['hero', 'ขอบใจที่บอก จะดูว่าตัวไหนคุ้มที่สุด']])
+    if (shReady) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), 'ทหารเงาของท่านรบมามากพอจะฝึกขั้นต่อไปแล้ว ไปดูที่ Party › Shadows ได้เลย'], ['hero', 'ขอบใจที่บอก จะดูว่าตัวไหนคุ้มที่สุด']])
     if (petTier(f3, rpg.petId) >= 2) add(1, [by('farmer')], [['farmer', 'สัตว์เลี้ยงของท่านว่องไวขึ้นเยอะเลย ฝึกมาดีจริง ๆ'], ['hero', 'มันขยันกว่าข้าอีก']])
     // step 4 (legacy.js): town projects, GOLD collectibles, legacy research
     const tw = rpg.town?.town || {}
@@ -242,7 +242,7 @@ export function townChats(rpg) {
     const openToday = Object.entries(cmp).filter(([, r]) => { const d = campDay(r, todayC); return d.open })
     if (openToday.length) { const [k] = openToday[0]; const sp = by(k === 'siege' ? 'guard' : k === 'craft' ? 'smith' : k === 'tourney' ? 'guard' : 'farmer', 'merchant'); if (sp) add(3, [sp], [[sp, k === 'siege' ? 'คลื่นมอนสเตอร์ของวันนี้มาถึงชานเมืองแล้ว ช่วยจัดแนวป้องกันที' : k === 'craft' ? 'วัสดุของวันนี้มาส่งแล้ว มาดูเกรดก่อนตัดสินใจนะ' : k === 'tourney' ? 'แมตช์ของวันนี้ใกล้เริ่มแล้ว คู่แข่งรออยู่ที่ลาน' : k === 'boss' ? 'บอสประจำเดือนยังรออยู่ วันนี้ยังไม่ได้ลงมือเลยนะ' : 'วันนี้ยังไม่ได้ตามรอยขุมทรัพย์เลย เบาะแสใหม่รออยู่'], ['hero', 'ขอบใจที่เตือน วันละตาเท่านั้น ข้าจะคิดให้ดีก่อนลงมือ']]) }
     const doneC = Object.entries(cmp).find(([k, r]) => k !== 'boss' && campDay(r, todayC).over)
-    if (doneC) add(3, [by('merchant', 'farmer')], [[by('merchant', 'farmer'), 'กิจกรรมของท่านจบแล้วนะ รางวัลรออยู่ที่หน้ากิจกรรม'], ['hero', 'จริงด้วย เดี๋ยวไปรับตั๋ว']])
+    if (doneC) add(3, [by('merchant', 'farmer')], [[by('merchant', 'farmer'), 'กิจกรรมของท่านจบแล้วนะ รางวัลรออยู่ที่หน้า Games'], ['hero', 'จริงด้วย เดี๋ยวไปรับตั๋ว']])
     if (!rpg.farm?.camps?.siege && rpg.farm?.campLast?.siege !== rpg.weekly?.week) add(1, [by('guard')], [['guard', 'สัปดาห์นี้มีข่าวว่ามอนสเตอร์จะมาล้อมเมืองสามวัน เราเห็นได้แค่คลื่นของแต่ละวันเท่านั้น'], ['hero', 'งั้นต้องอ่านทีละวัน แล้วค่อยสร้างกำแพงตรงที่น่าห่วง']])
     if (rpg.farm?.champ) add(1, [by('guard', 'bard')], [[by('guard', 'bard'), 'แชมป์ทัวร์นาเมนต์มาแล้ว! ท่านอ่านนิสัยคู่แข่งออกได้ยังไง'], ['hero', 'ดูว่าเขาชอบทำอะไรบ่อย ๆ แล้วเตรียมท่าที่ชนะทางนั้น เหมือนดูนิสัยการใช้เงินตัวเองแหละ']])
     // Crystal Duel: the teacher runs the card table; the other duelists each have their own deck
@@ -272,7 +272,7 @@ export function townChats(rpg) {
   if (rpg.chestReady) add(2, ['merchant'], [['merchant', 'หีบรายวันของท่านยังไม่ได้เปิดเลยนะ'], ['hero', 'จริงด้วย เดี๋ยวไปเปิด'], ['merchant', 'เปิดฟรีทุกวัน พร้อมแล้วค่อยไปเปิดดูนะ']])
   if (rpg.collectReady) add(2, [by('farmer')], [['farmer', `รายได้เมืองสะสมไว้ ${rpg.collectDays} วันแล้ว (+${fmt(rpg.collectAmount || 0)} FIAT)`], ['hero', 'เก็บได้ที่ไหนนะ'], ['farmer', 'กดเก็บใต้ฉากเมืองเลย เก็บไว้ได้สูงสุด 7 วัน']])
   const claimable = (rpg.quests || []).filter((q) => q.done && !q.claimedAt)
-  if (claimable.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), `เควสต์ “${claimable[0].name}” ทำสำเร็จแล้ว รอรับรางวัลอยู่นะ`], ['hero', 'ไปรับที่แท็บเควสต์ใช่ไหม'], [by('guard', 'merchant'), 'ใช่แล้ว ข้าจดไว้ให้ กลับจากพักแล้วค่อยไปรับก็ได้']])
+  if (claimable.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), `เควสต์ “${claimable[0].name}” ทำสำเร็จแล้ว รอรับรางวัลอยู่นะ`], ['hero', 'ไปรับที่แท็บ Quests ใช่ไหม'], [by('guard', 'merchant'), 'ใช่แล้ว ข้าจดไว้ให้ กลับจากพักแล้วค่อยไปรับก็ได้']])
   if (rpg.monthBoss && !rpg.monthBoss.chosen && (rpg.monthBoss.options || []).length) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'เดือนนี้ท่านยังไม่ได้เลือกปีศาจนิสัยประจำเดือนเลย'], ['hero', 'มีให้เลือกอะไรบ้างนะ'], [by('guard', 'farmer'), 'ทุกตัวสูงกว่าเดือนก่อนแค่ก้าวเดียว เลือกตัวที่ท้าทายแต่ทำได้']])
   if (rpg.monthBoss?.chosen && !rpg.monthBoss.done) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `ปีศาจนิสัยประจำเดือน “${rpg.monthBoss.chosen.name}” ทำไปแล้ว ${fmt(rpg.monthBoss.progress)}/${fmt(rpg.monthBoss.chosen.target)}`], ['hero', 'เห็นระยะที่เดินมาแล้ว เดี๋ยวค่อยดูว่าจะเดินต่ออย่างไร']])
   if (rpg.monthBoss?.done) add(3, [by('bard', 'merchant')], [[by('bard', 'merchant'), `ท่านปราบปีศาจนิสัยประจำเดือน “${rpg.monthBoss.chosen.name}” แล้ว!`], ['hero', 'ขอบคุณที่อยู่ด้วยกัน เดือนหน้าค่อยดูว่าแรงพอรับเรื่องไหน']])
@@ -325,7 +325,7 @@ export function townChats(rpg) {
   if ((rpg.staminaLeft || 0) === 0) add(1, ['farmer'], [['farmer', 'ทีมกลับมาพักแล้ว พลังกายหมดเกลี้ยง'], ['hero', 'ทุกชั่วโมงได้คืน 1 แต้ม หรือไปทำวินัยเพิ่มก็ได้'], ['farmer', 'งั้นข้าว่าไปออกกำลังกายดีกว่า ได้ทั้งสุขภาพทั้งพลัง']])
   if (f2.mapMode === 'safe' || f2.mapMode === 'all') add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'ทีมวนล่าหลายแผนที่เลยนะช่วงนี้'], ['hero', `ตั้งให้ล่า${f2.mapMode === 'safe' ? 'เฉพาะที่ชนะ 70% ขึ้นไป' : 'ทุกแผนที่ที่สู้ไหว'}ไว้`]])
   if (Object.keys(f2.relics || {}).length && S.smith) add(1, ['smith'], [['smith', 'ของติดตัวที่ชาวเมืองทำให้ ใช้ดีไหม'], ['hero', 'ดีมาก อัปขั้นต่อได้ถ้ามีวัสดุครบ']])
-  if ((rpg.shadowSlots || 0) > (f2.shadowWorn || []).length && Object.keys(f2.shadows || {}).length) add(1, ['merchant'], [['merchant', 'ช่องทหารเงายังว่างอยู่นะ ไม่ส่งออกรบเหรอ'], ['hero', 'จริงด้วย ไปจัดทีมที่แท็บปาร์ตี้ก่อน']])
+  if ((rpg.shadowSlots || 0) > (f2.shadowWorn || []).length && Object.keys(f2.shadows || {}).length) add(1, ['merchant'], [['merchant', 'ช่องทหารเงายังว่างอยู่นะ ไม่ส่งออกรบเหรอ'], ['hero', 'จริงด้วย ไปจัดทีมที่แท็บ Party ก่อน']])
   // the town itself
   const T = rpg.town || {}
   const empty = (T.plots || []).filter((b) => !b).length
@@ -367,7 +367,7 @@ export function townChats(rpg) {
   if ((core.wins || 0) > 0) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ยินว่าทีมท่านล้มของเรืองแสงในเขตแกนไปแล้ว ${core.wins.toLocaleString()} ตัว`], ['hero', 'มันมากันเป็นฝูง ตัวหลังรอจังหวะให้เราเหนื่อยก่อน'], [by('guard', 'bard'), 'งั้นก็อย่าฝืนสู้ทั้งฝูงตอนพลังเหลือน้อยนะ ถอยแล้วกลับไปใหม่ได้เสมอ']])
   if ((core.warden || 0) > 0) add(3, [by('smith', 'guard')], [[by('smith', 'guard'), 'ตัวหนีบทองเหลืองบนหัวใจผลึกนั่น ช่างที่ทำต้องฝีมือสูงมาก'], ['hero', 'ในโรงช่างกลางผามีเครื่องมือวางเรียงไว้เหมือนเจ้าของยังใช้ทุกวัน'], [by('smith', 'guard'), 'ช่างที่ดีไม่ทิ้งเครื่องมือหรอก เขาคงยังอยู่ที่นั่น']])
   if ((core.aranWins || 0) > 0) add(3, [by('apprentice', 'bard')], [[by('apprentice', 'bard'), 'ปิ่นเขียนชื่อน้องสาวของอารันไว้ในสมุดแล้วนะ'], ['hero', 'ยังไม่มีใครรู้ว่าเสียงในแกนคือเธอจริงหรือเปล่า'], [by('apprentice', 'bard'), 'บางเรื่องก็ต้องให้เวลาค่อย ๆ หาคำตอบ เหมือนการจดบัญชีทีละวันนั่นแหละ']])
-  if (Object.keys(f.bag || {}).some((k) => k === 'shard' || k === 'star')) add(1, [by('banker', 'guard')], [[by('banker', 'guard'), 'กรอบสีทองในกระเป๋าท่านคือของระดับตำนาน เก็บไว้ดี ๆ'], ['hero', 'กรอบเทาคือของทั่วไป เขียวดี ฟ้าหายาก ม่วงล้ำค่า ทองตำนาน ใช่ไหม'], [by('banker', 'guard'), 'ถูกต้อง ตัวเรืองแสงให้ของกรอบเทากับเขียวเยอะขึ้น แต่ของกรอบทองยังหายากเท่าเดิม']])
+  if (Object.keys(f.bag || {}).some((k) => k === 'shard' || k === 'star')) add(1, [by('banker', 'guard')], [[by('banker', 'guard'), 'กรอบสีทองในกระเป๋าท่านคือของระดับ Legendary เก็บไว้ดี ๆ'], ['hero', 'กรอบเทาคือ Common เขียว Uncommon ฟ้า Rare ม่วง Epic ทอง Legendary ใช่ไหม'], [by('banker', 'guard'), 'ถูกต้อง ตัวเรืองแสงให้ของกรอบเทากับเขียวเยอะขึ้น แต่ของกรอบทองยังหายากเท่าเดิม']])
   // legendary skills from real habits: awake / asleep (never scolding)
   for (const L of (rpg.legends || []).filter((x) => x.tier > 0)) {
     if (L.awake) add(2, [by('guard', 'bard', 'farmer')], [[by('guard', 'bard', 'farmer'), `สกิลตำนาน “${L.name}” ตื่นเต็มที่เลยนะช่วงนี้`], ['hero', `ก็แค่${L.from}ต่อเนื่องทุกวัน มันเลยติดตัวมาถึงสนามล่า`], [by('guard', 'bard', 'farmer'), 'ทำต่อไปแบบนี้แหละ ไม่ต้องรีบ']])
@@ -383,7 +383,7 @@ export function townChats(rpg) {
   if (pt >= 3) add(3, [by('bard', 'farmer')], [[by('bard', 'farmer'), 'โคมทองแขวนทั้งเมือง คนเดินทางเรียกที่นี่ว่านครตำนานแล้วนะ'], ['hero', 'เริ่มจากที่ดินว่าง ๆ แปลงเดียวเอง'], [by('bard', 'farmer'), 'ทุกเช้าข้ารู้สึกมีแรงขึ้นเลย']])
   const specials = (rpg.achievements || []).filter((a) => a.life && a.special && (a.unlockedAt || a.ready))
   if (specials.length) add(2, [by('guard', 'bard')], [[by('guard', 'bard'), `ได้ข่าวว่าท่านได้สกิลพิเศษ “${SPECIALS[specials[specials.length - 1].special]?.name || 'ใหม่'}” จากวินัยในชีวิตจริง`], ['hero', 'ทำสิ่งเดิมทุกวันจนครบ สุดท้ายมันก็ติดตัวมาถึงสนามล่า'], [by('guard', 'bard'), 'นั่นแหละที่ข้านับถือ']])
-  if ((rpg.huntXpToday || 0) > 0) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), `วันนี้ทีมได้ประสบการณ์จากการล่า ${rpg.huntXpToday.toLocaleString()} XP แล้ว`], ['hero', 'ทุกคนที่ออกล่าด้วยกันได้เท่ากัน ใครเลเวลขึ้นก็ได้แต้มสกิลของสายตัวเอง'], [by('guard', 'farmer'), 'ส่วนวินัยในชีวิตจริงยังเป็นพลังกายให้ทีมออกล่าได้มากขึ้นนะ']])
+  if ((rpg.huntXpToday || 0) > 0) add(1, [by('guard', 'farmer')], [[by('guard', 'farmer'), `วันนี้ทีมได้ประสบการณ์จากการล่า ${rpg.huntXpToday.toLocaleString()} EXP แล้ว`], ['hero', 'ทุกคนที่ออกล่าด้วยกันได้เท่ากัน ใครเลเวลขึ้นก็ได้แต้มสกิลของสายตัวเอง'], [by('guard', 'farmer'), 'ส่วนวินัยในชีวิตจริงยังเป็นพลังกายให้ทีมออกล่าได้มากขึ้นนะ']])
   if (rpg.world?.birthday?.week) add(3, ['farmer', 'merchant'], [['farmer', `สัปดาห์นี้ทั้งเมืองฉลองวันเกิดท่าน${me}!`], ['merchant', 'ข้าลดราคาให้วันเดียว ฮ่า ๆ'], ['hero', 'ขอบคุณทุกคนมาก ปีนี้จะดีกว่าปีที่แล้ว']])
   if ((rpg.gold || 0) >= 1 && rpg.exchangeRate) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), `ตอนนี้เรตแลก GOLD อยู่ที่ ${fmt(rpg.exchangeRate)} FIAT`], ['hero', 'ทองหายาก เก็บไว้ใช้กับของสำคัญ']])
 
@@ -391,18 +391,18 @@ export function townChats(rpg) {
   const F = rpg.fin
   if (F) {
     const sp = by('banker', 'merchant')
-    if (F.phase === 1) add(2, [sp], [[sp, `ตอนนี้ยังอยู่ Phase 1 นะ เงินสำรองไม่ถึงเดือน เงินเข้าครั้งหน้าแบ่งครึ่งเข้ากระเป๋าสำรองก่อน`], ['hero', 'ไม่ลงทุนเลยเหรอ'], [sp, 'ยังก่อน ต้องมีเกราะสักเดือนก่อน แล้วระบบจะเริ่มแบ่งไปลงทุนเอง']])
-    else add(2, [sp], [[sp, `ท่านอยู่ Phase ${F.phase} “${F.P.name}” แล้ว เงินสำรองพอใช้ ${F.unknown ? 'ยังบอกไม่ได้ (ยังไม่มีรายจ่ายให้คิด)' : F.months >= 99 ? 'อีกนาน' : F.months.toFixed(1) + ' เดือน'}`], ['hero', 'ทีมเลยมีแรงล่ามากขึ้นด้วย'], [sp, 'ใช่ เงินจริงมั่นคง ทีมก็ไม่ต้องกังวล']])
-    if (!F.emergencyWallets.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), 'ข้าเห็นว่าท่านยังไม่มีกระเป๋าเงินสำรองฉุกเฉินแยกไว้'], ['hero', 'สร้างได้ที่หน้ากระเป๋าใช่ไหม'], [by('guard', 'merchant'), 'ใช่ เงินกันหนี้กับเงินสำรองต้องแยกกัน จะได้ไม่หยิบผิดตอนฉุกเฉิน']])
+    if (F.phase === 1) add(2, [sp], [[sp, `ตอนนี้ยังอยู่ขั้นการเงิน 1 นะ เงินสำรองไม่ถึงเดือน เงินเข้าครั้งหน้าแบ่งครึ่งเข้ากระเป๋าสำรองก่อน`], ['hero', 'ไม่ลงทุนเลยเหรอ'], [sp, 'ยังก่อน ต้องมีเกราะสักเดือนก่อน แล้วระบบจะเริ่มแบ่งไปลงทุนเอง']])
+    else add(2, [sp], [[sp, `ท่านอยู่ขั้นการเงิน ${F.phase} “${F.P.name}” แล้ว เงินสำรองพอใช้ ${F.unknown ? 'ยังบอกไม่ได้ (ยังไม่มีรายจ่ายให้คิด)' : F.months >= 99 ? 'อีกนาน' : F.months.toFixed(1) + ' เดือน'}`], ['hero', 'ทีมเลยมีแรงล่ามากขึ้นด้วย'], [sp, 'ใช่ เงินจริงมั่นคง ทีมก็ไม่ต้องกังวล']])
+    if (!F.emergencyWallets.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), 'ข้าเห็นว่าท่านยังไม่มีกระเป๋าเงินสำรองฉุกเฉินแยกไว้'], ['hero', 'สร้างได้ที่หน้ากระเป๋าใช่ไหม'], [by('guard', 'merchant'), 'ใช่ เงินกันชำระหนี้กับเงินสำรองต้องแยกกัน จะได้ไม่หยิบผิดตอนฉุกเฉิน']])
     if (F.highDebt.length) add(3, ['smith'], [['smith', `หนี้ ${F.highDebt[0].name} ดอก ${F.highDebt[0].apr}% ต่อปีนั่น ร้อนกว่าเตาข้าอีก`], ['hero', 'เลยควรโปะก่อนลงทุนสินะ'], ['smith', 'ดับไฟก่อน แล้วค่อยตีเหล็กชิ้นใหม่']])
     if (F.fiPct >= 0.01) add(1, ['teacher'], [['teacher', `ข้าคำนวณให้แล้ว ท่านเดินมาได้ ${Math.round(F.fiPct * 100)}% ของทางสู่อิสรภาพทางการเงิน`], ['hero', 'อีกไกลแต่เห็นปลายทางแล้ว'], ['teacher', 'ปลายทางที่เห็นได้ เดินง่ายกว่าเสมอ']])
   }
   const swiped = (rpg.bosses || []).find((b) => b.account?.type === 'credit' && b.active && !b.overdue)
-  if (swiped) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `มังกรดอกเบี้ยตัวใหญ่ขึ้นทุกครั้งที่รูดบัตรนะ ตอนนี้ ${privacyless(swiped.hp)}`], ['hero', 'แต่เงินกันหนี้ครบอยู่แล้ว'], [by('guard', 'farmer'), 'ดีแล้ว จ่ายตามรอบมันก็หายไป อย่าปล่อยให้เลยกำหนดก็พอ']])
+  if (swiped) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `มังกรดอกเบี้ยตัวใหญ่ขึ้นทุกครั้งที่รูดบัตรนะ ตอนนี้ ${privacyless(swiped.hp)}`], ['hero', 'แต่เงินกันชำระหนี้ครบอยู่แล้ว'], [by('guard', 'farmer'), 'ดีแล้ว จ่ายตามรอบมันก็หายไป อย่าปล่อยให้เลยกำหนดก็พอ']])
 
   // ---------- quest board, NPC levels, hunting mastery (npcQuest.js) ----------
   const qReady = [...(rpg.npcQuests?.weekly || []), ...(rpg.npcQuests?.story || [])].find((q) => q.ready)
-  if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควส “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควส`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
+  if (qReady) add(3, ['guild'], [['guild', `ของสำหรับเควสต์ “${qReady.name}” ครบแล้วนะ ส่งได้ที่กระดานเควสต์`], ['hero', 'ไม่ต้องขายของพวกนี้ทิ้งสินะ'], ['guild', 'ใช่ ของจากหัวหน้ากับบอสมีค่ากว่าเหรียญไม่กี่เหรียญเยอะ']])
   // camp: resting or working
   if (rpg.camp?.on) {
     const wk = Object.values(rpg.camp.work || {}).filter(Boolean).length
@@ -412,15 +412,15 @@ export function townChats(rpg) {
   if ((rpg.camp?.meals || 0) > 0) add(2, ['baker'], [['baker', 'เจ้าทำอาหารเก็บไว้ในแคมป์ด้วยเหรอ กินก่อนออกล่าจะมีแรงขึ้นนะ'], ['hero', `ยังเหลือ ${rpg.camp.meals} จาน ไว้กินตอนสู้`]])
   // equipment: drops, the museum
   const eqB = rpg.eq?.bag || [], eqBest = eqB.reduce((m, x) => (!m || x.r > m.r ? x : m), null)
-  if (eqBest && eqBest.r >= 3) add(3, ['smith'], [['smith', 'ข้าได้ยินว่าเจ้าได้ของระดับตำนานมา เอามาให้ข้าดูหน่อย'], ['hero', 'ถ้าวันหนึ่งได้ทำพิธีอมตะสำเร็จ ข้าจะเอาไปตั้งในพิพิธภัณฑ์'], ['smith', 'งั้นเก็บเศษอุปกรณ์ไว้เยอะ ๆ นะ พิธีนั้นกินเศษไม่น้อยเลย']])
-  else if (eqB.length) add(1, ['smith'], [['smith', 'ของที่ไม่ได้ใช้อย่าทิ้งเฉย ๆ ย่อยเป็นเศษอุปกรณ์ไว้สุ่มออฟชั่นได้'], ['hero', 'บรรทัดไหนดีแล้วข้าจะล็อกไว้ สุ่มแค่ที่เหลือ']])
-  if (Object.keys(rpg.eq?.museum || {}).length) add(2, ['bard'], [['bard', 'พิพิธภัณฑ์ของเราเริ่มมีของอมตะมาตั้งแล้ว ผู้คนมาต่อแถวดูกันเลย'], ['hero', 'ยังมีเงาดำอีกหลายช่องที่รอให้เติม']])
+  if (eqBest && eqBest.r >= 3) add(3, ['smith'], [['smith', 'ข้าได้ยินว่าเจ้าได้ของระดับ Legendary มา เอามาให้ข้าดูหน่อย'], ['hero', 'ถ้าวันหนึ่งได้ทำพิธี Immortal สำเร็จ ข้าจะเอาไปตั้งในพิพิธภัณฑ์'], ['smith', 'งั้นเก็บเศษอุปกรณ์ไว้เยอะ ๆ นะ พิธีนั้นกินเศษไม่น้อยเลย']])
+  else if (eqB.length) add(1, ['smith'], [['smith', 'ของที่ไม่ได้ใช้อย่าทิ้งเฉย ๆ ย่อยเป็นเศษอุปกรณ์ไว้สุ่มออปชันได้'], ['hero', 'บรรทัดไหนดีแล้วข้าจะล็อกไว้ สุ่มแค่ที่เหลือ']])
+  if (Object.keys(rpg.eq?.museum || {}).length) add(2, ['bard'], [['bard', 'พิพิธภัณฑ์ของเราเริ่มมีของ Immortal มาตั้งแล้ว ผู้คนมาต่อแถวดูกันเลย'], ['hero', 'ยังมีเงาดำอีกหลายช่องที่รอให้เติม']])
   // weekly board: pick your own map, and the guild's lucky wheel
   const hard = (rpg.npcQuests?.weekly || []).find((q) => !q.done && q.win != null && q.win < 0.5)
-  if (hard) add(3, ['guild'], [['guild', `เควส “${hard.name}” อยู่ที่${MAP_BY_ID[hard.map]?.name || 'แมพที่ยาก'}นะ ตอนนี้ทีมเจ้าชนะที่นั่นได้ไม่ถึงครึ่ง`], ['hero', 'งั้นข้าขอเปลี่ยนไปส่งที่แมพที่สู้ไหวก่อน'], ['guild', 'ได้เลย แตะเควสบนกระดานแล้วเลือกแมพเอง แมพยากกว่าค่อยให้รางวัลมากกว่า']])
+  if (hard) add(3, ['guild'], [['guild', `เควสต์ “${hard.name}” อยู่ที่${MAP_BY_ID[hard.map]?.name || 'แมพที่ยาก'}นะ ตอนนี้ทีมเจ้าชนะที่นั่นได้ไม่ถึงครึ่ง`], ['hero', 'งั้นข้าขอเปลี่ยนไปส่งที่แมพที่สู้ไหวก่อน'], ['guild', 'ได้เลย แตะเควสต์บนกระดานแล้วเลือกแมพเอง แมพยากกว่าค่อยให้รางวัลมากกว่า']])
   const spun = (rpg.npcQuests?.weekly || []).map((q) => q.done?.spin).find((x) => x && (x.k === 'gold' || x.k === 'shard'))
   if (spun) add(3, ['guild'], [['guild', spun.k === 'gold' ? 'เข็มหยุดช่อง GOLD จริงด้วย เจ้าช่วยตรวจตรารางวัลกับข้าหน่อย ข้าจะได้ลงสมุดถูกช่อง' : 'เข็มหยุดที่เศษทองคำ เก็บรวมกับเศษที่มีไว้ได้เลย'], ['hero', spun.k === 'gold' ? 'ได้ GOLD แล้ว ข้าจะเก็บไว้กับเหรียญที่กันไว้พัฒนาเมือง' : 'ข้าจะเก็บเศษนี้ไว้แลกตอนรวมครบ']])
-  else add(1, ['guild'], [['guild', 'พอส่งเควสรายสัปดาห์ช่องไหนครบ ก็มาหมุนวงล้อของช่องนั้นได้หนึ่งครั้ง'], ['hero', 'ถ้าหา GOLD หรือเศษทอง ต้องดูวงไหนล่ะ'], ['guild', 'วงล้อภารกิจบอสวงเดียวเลย ส่วนใหญ่จะได้ของใช้กับ FIAT เหมือนเดิม']])
+  else add(1, ['guild'], [['guild', 'พอส่งเควสต์รายสัปดาห์ช่องไหนครบ ก็มาหมุนวงล้อของช่องนั้นได้หนึ่งครั้ง'], ['hero', 'ถ้าหา GOLD หรือเศษทอง ต้องดูวงไหนล่ะ'], ['guild', 'วงล้อภารกิจบอสวงเดียวเลย ส่วนใหญ่จะได้ของใช้กับ FIAT เหมือนเดิม']])
   const upNpc = (rpg.town.npcs || []).find((id) => (rpg.town.npcLv?.(id) || 1) >= 2 && S[id])
   if (upNpc) add(2, [upNpc], [[upNpc, `ขอบคุณที่ช่วยหาของมาให้ ตอนนี้ข้าทำงานได้ดีขึ้นแล้ว (ขั้น ${rpg.town.npcLv(upNpc)})`], ['hero', 'ของจากการล่าเอามาใช้แบบนี้ดีกว่าขายทิ้ง'], [upNpc, 'ข้าก็คิดอย่างนั้น']])
   const mast = Object.entries(f.dex || {}).map(([id, n]) => ({ m: MON_BY_ID[id], n })).filter((x) => x.m && x.m.map !== 'core' && x.n >= ({ normal: 100, elite: 25, boss: 10 }[x.m.kind] || 100)).sort((a, b) => b.n - a.n)[0]

@@ -8,9 +8,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m) } }
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
 const s = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 try {
-  const { GAMES, GAME_OF } = await s.ssrLoadModule('/src/lib/arcade/index.js'), K = await s.ssrLoadModule('/src/lib/arcade/kit.js')
+  const { GAMES } = await s.ssrLoadModule('/src/lib/arcade/index.js'), K = await s.ssrLoadModule('/src/lib/arcade/kit.js')
   const avg = (g, opt, skill, m = 24) => { let q = 0, t = 0, win = 0; for (let i = 0; i < m; i++) { const r = K.playBot(GAMES[g], `c${i}`, opt, skill); q += r.q; t += r.s.t; win += r.outcome === 'win' ? 1 : 0; ok(r.q >= 0 && r.q <= 1 && Number.isFinite(r.score) && r.lines.length > 0, `${g}: result is well formed`) } return { q: q / m, t: t / m, win: win / m } }
-  const OPT = { siege: { hard: 2, lanes: [{ t: 'B', n: 4 }, { t: 'C', n: 4 }, { t: 'E', n: 1 }] }, duel: { bracket: 'master', k: 1 }, angler: { hard: 3 } }
+  const OPT = { angler: { hard: 3 } }
   for (const g of Object.keys(GAMES)) {
     const opt = OPT[g] || {}, lo = avg(g, opt, 0), mid = avg(g, opt, 0.5), hi = avg(g, opt, 0.95)
     ok(lo.q < mid.q && mid.q < hi.q + (hi.q > 0.85 ? 0.05 : 0.02) /* both near the top */, `${g}: better play scores better (${lo.q.toFixed(2)} < ${mid.q.toFixed(2)} < ${hi.q.toFixed(2)})`)
@@ -21,8 +21,7 @@ try {
     ok(!/Math\.random|Date\.now|from 'react'/.test(src(`lib/arcade/${g}.js`)), `${g}: rules are pure (seeded, no clock, no React)`)
   }
   ok(K.gradeOf(1) === 'S' && K.gradeOf(0.8) === 'A' && K.gradeOf(0.6) === 'B' && K.gradeOf(0) === 'D', 'grades')
-  ok(Object.values(GAME_OF).every((g) => GAMES[g]), 'every activity points to a real game')
-  const w = ['beginner', 'challenger', 'master', 'grand'].map((b) => avg('duel', { bracket: b, k: 1 }, 0.35).win); ok(w[0] >= w[1] && w[1] >= w[2] && w[2] >= w[3] && w[3] < 0.25, `duel: each bracket is harder (${w.map((x) => Math.round(x * 100)).join(' / ')}% for a beginner)`)
+  { const { NOW, PLAY } = await s.ssrLoadModule('/src/lib/play/index.js'); ok(Object.keys(GAMES).join() === 'angler,sky,pinball' && Object.values(NOW).every((g) => PLAY[g]) && !Object.keys(NOW).some((g) => GAMES[g]), 'every activity points to a game that exists; only three still play in Arcade.jsx') }
 
   // the two free-play cabinets: endless, honour only, and the ball stays on the table
   const P = await s.ssrLoadModule('/src/lib/arcade/pinball.js'), S2 = await s.ssrLoadModule('/src/lib/arcade/sky.js')
@@ -36,9 +35,6 @@ try {
   ok(S2.charms(S2.init('c', {})).length === 3 && !S2.charms(S2.init('c', {})).includes('heart'), 'sky: three charms, no heart while all are full')
   { const B = await s.ssrLoadModule('/src/lib/bench.js'); for (const game of ['sky', 'pinball', 'angler']) { const x = B.settle({}, { game, map: 'meadow', stage: true, q: 1, won: true, grade: 'S', mission: true }, { day: 'd', habits: 0 }); ok(Object.keys(x.gain).every((k) => ['it', 'pot', 'part', 'shards'].includes(k)) && !/fiat|gold|ticket/i.test(JSON.stringify(x.f)), `${game}: things only, never money or tickets`) } }
 
-  // the dungeon can always be finished
-  const D = await s.ssrLoadModule('/src/lib/arcade/dungeon.js')
-  for (let i = 0; i < 60; i++) { const d = D.init(`d${i}`, { hard: i % 3 }), m = D.dist(d.g, 1, 1); ok(d.items.filter((x) => x.k === 'shard').length === 3 && [...d.items, d.exit].every((p) => m[Math.floor(p.y)][Math.floor(p.x)] > 0), `dungeon ${i}: every shard and the exit can be reached`) }
 
   // ---- what a result may change, and by how much ----
   const SV = await s.ssrLoadModule('/src/lib/activities/siege.js'), BV = await s.ssrLoadModule('/src/lib/activities/boss.js'), TV = await s.ssrLoadModule('/src/lib/activities/tourney.js'), GV = await s.ssrLoadModule('/src/lib/activities/garden.js'), XV = await s.ssrLoadModule('/src/lib/activities/trail.js'), GB = await s.ssrLoadModule('/src/lib/activities/board.js'), MV = await s.ssrLoadModule('/src/lib/activities/tycoon.js')

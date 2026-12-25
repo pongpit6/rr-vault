@@ -119,7 +119,7 @@ export function gauges(v) {
   const z = v.mvrv?.zScore
   if (z != null) out.push({ id: 'mvrv', field: 'zScore', name: 'MVRV Z-Score', val: z.toFixed(2), pos: band(z, -1, 7),
     zone: z < 0 ? 'cheap' : z < 3 ? 'mid' : z < 6 ? 'warm' : 'hot',
-    about: 'ราคาตลาดเทียบต้นทุนเฉลี่ยของทุกเหรียญ ต่ำกว่า 0 = ถูกกว่าที่ทุกคนซื้อมา, เกิน 6–7 = มักเป็นยอดรอบ', refs: [[0, 'ถูก'], [7, 'ยอด']] })
+    about: 'ราคาตลาดเทียบต้นทุนเฉลี่ยของทุกเหรียญ ต่ำกว่า 0 = ถูกกว่าที่ทุกคนซื้อมา, เกิน 6–7 = มักใกล้จุดสูงสุดของรอบ', refs: [[0, 'ถูก'], [7, 'ยอด']] })
   const my = v.mayer?.mayer
   if (my != null) { const lo = v.mayer.refs?.bottom ?? 0.8, hi = v.mayer.refs?.top ?? 2.4
     out.push({ id: 'mayer', field: 'mayer', name: 'Mayer Multiple', val: my.toFixed(2), pos: band(my, 0.5, hi + 0.3), zone: my < lo ? 'cheap' : my < 1.3 ? 'mid' : my < hi ? 'warm' : 'hot',
@@ -127,17 +127,17 @@ export function gauges(v) {
   const pu = v.puell?.puell
   if (pu != null) { const lo = v.puell.refs?.bottom ?? 0.5, hi = v.puell.refs?.top ?? 4
     out.push({ id: 'puell', field: 'puell', name: 'Puell Multiple', val: pu.toFixed(2), pos: band(pu, 0.3, hi + 0.5), zone: pu < lo ? 'cheap' : pu < 1.2 ? 'mid' : pu < hi ? 'warm' : 'hot',
-      about: 'รายได้คนขุดวันนี้เทียบค่าเฉลี่ย 1 ปี ต่ำ = คนขุดลำบาก (มักเป็นช่วงก้นรอบ), สูง = คนขุดกำไรหนัก', refs: [[lo, 'ก้นรอบ'], [hi, 'ยอด']] }) }
+      about: 'รายได้คนขุดวันนี้เทียบค่าเฉลี่ย 1 ปี ต่ำ = คนขุดได้กำไรน้อย (มักอยู่ช่วงจุดต่ำสุดของรอบ), สูง = คนขุดกำไรมาก', refs: [[lo, 'จุดต่ำสุด'], [hi, 'จุดสูงสุด']] }) }
   const r = v.rsi?.rsiWeekly14 ?? v.rsi?.rsi14
   if (r != null) out.push({ id: 'rsi', field: 'rsi14', histName: 'RSI รายวัน', name: v.rsi?.rsiWeekly14 != null ? 'RSI รายสัปดาห์' : 'RSI รายวัน', val: r.toFixed(0), pos: band(r, 20, 90), zone: r < 35 ? 'cheap' : r < 60 ? 'mid' : r < 75 ? 'warm' : 'hot',
     about: `แรงซื้อขายรายสัปดาห์ ต่ำกว่า 35 = ขายมากเกิน, เกิน 75 = ซื้อมากเกิน${v.rsi?.rsi14 != null ? ` · รายวันตอนนี้ ${v.rsi.rsi14.toFixed(0)}` : ''}`, refs: [[30, 'ขายมากเกิน'], [70, 'ซื้อมากเกิน']] })
   const a = v.ahr?.ahr999
   if (a != null) out.push({ id: 'ahr999', field: 'ahr999', name: 'AHR999', val: a.toFixed(2), pos: band(a, 0.2, 4), zone: a < 0.45 ? 'cheap' : a < 1.2 ? 'mid' : a < 4 ? 'warm' : 'hot',
-    about: 'ดัชนีสำหรับคนซื้อสะสม ต่ำกว่า 0.45 = ช้อนได้, 0.45–1.2 = ซื้อสะสมแบบเฉลี่ย, เกิน 1.2 = รอ', refs: [[0.45, 'ช้อน'], [1.2, 'รอ']] })
+    about: 'ดัชนีสำหรับคนซื้อสะสม ต่ำกว่า 0.45 = ถูกกว่าปกติมาก, 0.45–1.2 = ช่วงซื้อสะสมแบบเฉลี่ย (DCA), เกิน 1.2 = แพงกว่าช่วงที่เหมาะสะสม', refs: [[0.45, 'ช้อน'], [1.2, 'รอ']] })
   const pi = v.pi
   if (pi?.ma111 && pi?.ma350x2) { const gap = pi.ma111 / pi.ma350x2
-    out.push({ id: 'pi-cycle', field: 'ma111/ma350x2', histName: 'เส้น 111 วัน ÷ เส้น 350 วัน×2 (ถึง 1 = ยอด)', name: 'Pi Cycle', val: pi.topSignal ? 'ยอด!' : pi.bottomSignal ? 'ก้น!' : `${Math.round(gap * 100)}%`, pos: band(gap, 0.3, 1), zone: pi.topSignal ? 'hot' : pi.bottomSignal ? 'cheap' : gap > 0.85 ? 'warm' : 'mid',
-      about: 'เส้น 111 วันวิ่งชนเส้น 350 วัน×2 = สัญญาณยอดรอบ (ตัวเลขคือระยะที่วิ่งมาแล้ว) · มีสัญญาณก้นรอบแยกด้วย', refs: [[1, 'ยอด']] }) }
+    out.push({ id: 'pi-cycle', field: 'ma111/ma350x2', histName: 'เส้น 111 วัน ÷ เส้น 350 วัน×2 (ถึง 1 = จุดสูงสุด)', name: 'Pi Cycle', val: pi.topSignal ? 'ยอด!' : pi.bottomSignal ? 'ก้น!' : `${Math.round(gap * 100)}%`, pos: band(gap, 0.3, 1), zone: pi.topSignal ? 'hot' : pi.bottomSignal ? 'cheap' : gap > 0.85 ? 'warm' : 'mid',
+      about: 'เมื่อเส้น 111 วันขึ้นไปแตะเส้น 350 วัน×2 = สัญญาณจุดสูงสุดของรอบ (ตัวเลขบอกว่าเข้าใกล้แค่ไหนแล้ว)', refs: [[1, 'จุดสูงสุด']] }) }
   return out
 }
 export const ZONE_COLOR = { cheap: '#22c55e', mid: '#38bdf8', warm: '#f59e0b', hot: '#ef4444' }
@@ -149,11 +149,11 @@ export function levels(v) {
   const L = [
     [v.ma2y?.ma2y, 'ค่าเฉลี่ย 2 ปี', 'เส้นแบ่งตลาดหมี/กระทิงระยะยาว'],
     [v.mayer?.ma200, 'ค่าเฉลี่ย 200 วัน', 'แนวรับ/ต้านหลักของรอบ'],
-    [v.ma4y?.ma4y, 'ค่าเฉลี่ย 4 ปี', 'ทั้งรอบ halving ราคาแทบไม่หลุดเส้นนี้นาน'],
+    [v.ma4y?.ma4y, 'ค่าเฉลี่ย 4 ปี', 'ในแต่ละรอบ halving ราคาไม่ค่อยอยู่ต่ำกว่าเส้นนี้นาน'],
     [v.cost?.cost, 'ต้นทุนการขุด', 'ถ้าราคาต่ำกว่านี้ คนขุดขาดทุน'],
     [v.mvrv?.realizedPrice, 'ต้นทุนเฉลี่ยทั้งตลาด', 'ราคาเฉลี่ยที่ทุกเหรียญถูกซื้อครั้งล่าสุด'],
     [v.lth?.lthRealizedPrice, 'ต้นทุนผู้ถือระยะยาว', 'คนถือเกิน 155 วัน ซื้อมาเฉลี่ยราคานี้'],
-    [v.cvdd?.cvdd, 'CVDD', 'มักเป็นก้นรอบในตลาดหมี'],
+    [v.cvdd?.cvdd, 'CVDD', 'มักเป็นจุดต่ำสุดในตลาดหมี'],
   ]
   return L.filter(([p]) => p > 0).map(([p, name, about]) => ({ p, name, about }))
 }

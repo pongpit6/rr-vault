@@ -1,0 +1,17 @@
+/**
+ * Every name of the game part of the app, in one place (owner, 25 Dec 2026: "หัวข้อ Eng และคำอธิบายไทย สำหรับทุก ๆ เกม").
+ * A name or a heading is English, one to three words; the line under it says in Thai what it is. Items, monsters, lands, story and talk stay Thai.
+ */
+export const GAME_NAME = { ride: 'Downhill Rush', delve: 'Deep Dungeon', fort: 'Tower Defense', brawl: 'Brawl', blade: 'Blade Forge', fling: 'Monster Arena', pot: 'Potion Pot', angler: 'Giant Catch', sky: 'Shadow Skies', pinball: 'Crystal Pinball' }
+export const ACT_NAME = {
+  siege: 'Siege', boss: 'Monthly Boss', trail: 'Treasure Trail', tourney: 'Tournament', craft: 'Craft Orders', board: 'Mission Board', garden: 'Herb Garden', fish: 'Fishing',
+  ring: 'Monster Arena', merchant: 'Merchant', shop: 'Ticket Shop', cp: 'Card Puzzle', duel: 'Crystal Duel', gate: 'Digital Gate', bench: 'Workshop',
+}
+/** what each activity is, in one short Thai line under its name */
+export const ACT_LINE = {
+  siege: 'ป้องกันเมือง 3 วัน', boss: 'ตีบอสวันละครั้งทั้งเดือน', trail: 'ตามเบาะแสหาขุมทรัพย์', tourney: 'แข่งแบบแพ้คัดออก', craft: 'รับงานสั่งทำจากลูกค้า', board: 'ส่งทีมออกไปทำภารกิจ', garden: 'ปลูกและดูแลสมุนไพร', fish: 'ตกปลาและสมุดปลา',
+  ring: 'เลี้ยงมอนแล้วพาไปสู้', merchant: 'ต่อรองราคาและเปิดร้าน', shop: 'ใช้ตั๋วแลกของ', cp: 'ใช้การ์ดผ่านด่านให้ทันเทิร์น', bench: 'ใช้ของที่ได้จากเกม',
+}
+/** rarity by step, the same words everywhere */
+export const RARITY_NAME = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', legend: 'Legendary', immortal: 'Immortal' }
+export const MEDAL_NAME = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' }

@@ -35,4 +35,4 @@ export function judge(cast, pos) {
   if (d <= cast.zone / 2) return { grade: 'good', pts: Math.max(1, F.pts - 1) }
   return { grade: 'miss', pts: 0 }
 }
-export const GRADE_TH = { perfect: 'เป๊ะ!', good: 'ได้', miss: 'หลุด' }
+export const GRADE_TH = { perfect: 'PERFECT!', good: 'GOOD', miss: 'MISS' }

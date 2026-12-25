@@ -35,7 +35,7 @@ with sync_playwright() as p:
         pg.evaluate("window.__arcAuto={skill:.8,speed:1}"); 
         for i in range(4): pg.wait_for_timeout(5200 if g == 'sky' else 3000); shot(f'{g}_play{i}'); pg.evaluate("window.__arcAuto={skill:.8,speed:12}"); pg.wait_for_timeout(1500); pg.evaluate("window.__arcAuto={skill:.8,speed:1}") 
         pg.evaluate("window.__arcAuto={skill:.4,speed:25}"); pg.wait_for_selector('[data-testid=arc-end]', timeout=120000); pg.wait_for_timeout(400); shot(f'{g}_end'); pg.evaluate('delete window.__arcAuto'); print('   ', T('arc-end').inner_text().replace(chr(10), ' ')); T('arc-done').click(); pg.wait_for_timeout(700)
-        ok('สถิติ' in T('bn-free').inner_text() and '0' in T('bn-free').inner_text(), f'{g}: record kept'); shot(f'{g}_after')
+        tx = T('bn-free').inner_text(); print('   ', tx.replace(chr(10), ' ')); ok('สถิติ' in tx and any(c in '123456789' for c in tx), f'{g}: record kept'); shot(f'{g}_after')
         if g == 'pinball': T('pin-one').click(); ok(T('pin-one').get_attribute('aria-pressed') == 'true', 'one-finger switch')
         T('hall-close').click(); pg.wait_for_timeout(500)
     over = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); ok(over <= 0, f'no overflow {over}'); ok(not errs, f'no page errors {errs[:3]}'); print('FAILS', len(bad)); b.close(); sys.exit(1 if bad else 0)

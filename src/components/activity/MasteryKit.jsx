@@ -19,9 +19,9 @@ export function MasteryPanel({ game, prog, week, compact }) {
   const wk = week || { xp: 0, tk: 0 }
   return (
     <div className="px-inner p-2 space-y-1" data-testid="mastery-panel">
-      <div className="flex items-center gap-2"><b className="text-[15px]">ความชำนาญ Lv{lv}</b><span className="text-[13px] text-slate-600 num">{prog.xp.toLocaleString()} EXP</span><span className="flex-1" /><span className="text-[13px] font-bold" title={G.token} data-testid="mastery-tokens">🔶 {G.token} {prog.tokens}</span></div>
+      <div className="flex items-center gap-2"><b className="text-[15px]">Mastery Lv{lv}</b><span className="text-[13px] text-slate-600 num">{prog.xp.toLocaleString()} EXP</span><span className="flex-1" /><span className="text-[13px] font-bold" title={G.token} data-testid="mastery-tokens">🔶 {G.token} {prog.tokens}</span></div>
       <div className="h-2.5 bg-slate-200 border border-slate-900/30"><div className="h-full bg-emerald-500" style={{ width: `${lv >= MAX_LV ? 100 : Math.round(((prog.xp - a) / (b - a)) * 100)}%` }} /></div>
-      {!compact && <div className="text-[12px] text-slate-600">สัปดาห์นี้ EXP {wk.xp}/{P.capXp} · ตรา {wk.tk}/{P.capTk} · ได้ต่อ{P.unit === 'cast' ? 'เบ็ด' : 'รอบ'}ที่สำเร็จ {P.xp} EXP / {P.tk} ตรา (แพ้หลังเล่นจริงได้ครึ่ง, ฝึกซ้อมไม่ได้)</div>}
+      {!compact && <div className="text-[12px] text-slate-600">สัปดาห์นี้ EXP {wk.xp}/{P.capXp} · ตรา {wk.tk}/{P.capTk} · สำเร็จ{P.unit === 'cast' ? 'ครั้ง' : 'รอบ'}ละ {P.xp} EXP / {P.tk} ตรา (แพ้ได้ครึ่งหนึ่ง ฝึกซ้อมไม่ได้)</div>}
       {!compact && <div className="flex flex-wrap gap-1">{MILESTONES.map((m) => <span key={m.lv} className={`text-[12px] px-1.5 rounded border ${lv >= m.lv ? 'bg-amber-200 border-amber-700' : 'bg-white border-slate-300 text-slate-500'}`}>Lv{m.lv} {m.th}</span>)}</div>}
     </div>)
 }
@@ -46,13 +46,13 @@ export function UpgradeTree({ game, prog, week, onUpgrade, preview, activeRun })
       {cur && (
         <div className="px-inner p-2 space-y-1.5" data-testid="upgrade-card">
           <div className="flex items-center gap-2"><b className="text-[15px] flex-1">{cur.th}</b><Pips r={r} /><span className="text-[12px] text-slate-600">{VISUAL_TH[visualTier(r)]}</span></div>
-          {r >= MAX_RANK ? <div className="text-[14px] text-amber-800 font-bold">สูงสุดแล้ว · {cur.what(r)}</div> : <>
+          {r >= MAX_RANK ? <div className="text-[14px] text-amber-800 font-bold">MAX · {cur.what(r)}</div> : <>
             <div className="grid grid-cols-2 gap-1.5 text-[13px]">
               <div className="rounded border border-slate-300 bg-white p-1.5" data-testid="upgrade-now"><div className="text-[11px] text-slate-500">ตอนนี้ (ขั้น {r})</div>{preview && <div className="my-1">{preview(cur.id, r)}</div>}{cur.what(r)}</div>
               <div className="rounded border-2 border-emerald-600 bg-emerald-50 p-1.5" data-testid="upgrade-next"><div className="text-[11px] text-emerald-800">หลังอัป (ขั้น {r + 1})</div>{preview && <div className="my-1">{preview(cur.id, r + 1)}</div>}{cur.what(r + 1)}</div>
             </div>
             <div className="text-[13px]">ใช้ 🔶 {RANK_COST[r]} · ต้องความชำนาญ Lv{RANK_REQ[r]} · ไม่ใช้ FIAT หรือวัสดุ</div>
-            {activeRun && <div className="text-[12px] text-amber-800">มีรอบที่กำลังเล่นอยู่: อัปตอนนี้มีผลรอบถัดไป</div>}
+            {activeRun && <div className="text-[12px] text-amber-800">มีรอบที่กำลังเล่นอยู่ อัปตอนนี้จะเริ่มมีผลในรอบถัดไป</div>}
             {err && <div className="text-[13px] text-rose-700">{err}</div>}
             <ActBtn primary disabled={!c.ok} why={c.ok ? null : c.why} testid="upgrade-confirm" onClick={() => { const res = onUpgrade?.(cur.id); if (res?.ok) { setShine(cur.id); setTimeout(() => setShine(null), 700) } else setErr(res?.why || 'อัปเกรดไม่สำเร็จ') }}>{`ยืนยันอัปเกรด → ขั้น ${r + 1}`}</ActBtn>
           </>}

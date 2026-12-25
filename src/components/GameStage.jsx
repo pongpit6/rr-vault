@@ -37,7 +37,7 @@ export function GameStage({ id, title, bg, sky, dark, actors = [], status, onClo
     ? { left: '50%', '--gx': '-50%', top: 58, bottom: 10, width: pw }
     : { left: 6, right: 6, top: band, bottom: 6, '--gx': '0px' }
   return createPortal(
-    <div className="fixed inset-0 z-[55] overflow-hidden select-none" style={{ background: '#0f172a' }} data-testid={`stage-${id}`}>
+    <div className="fixed inset-0 z-[55] overflow-hidden select-none keep-day" style={{ background: '#0f172a' }} data-testid={`stage-${id}`}>
       {/* the scene */}
       <div className="absolute inset-0 gs-zoom" style={land ? undefined : { bottom: 'auto', height: band + 40 }}>
         {sky && <img src={`./sprites/${sky}.png`} alt="" className="absolute inset-0 w-full h-full object-cover" style={PX} />}
@@ -58,8 +58,8 @@ export function GameStage({ id, title, bg, sky, dark, actors = [], status, onClo
         <b className="text-[20px] text-white font-black truncate min-w-0" style={{ textShadow: '2px 2px 0 #000' }}>{title}</b>
         {status && land && <span className="text-[12px] font-bold bg-black/55 text-amber-200 rounded px-1.5 py-0.5 truncate max-w-[40%]"><EmoText text={status} size={12} /></span>}
         <span className="flex-1" />
-        {hasHowTo(id) && <button type="button" onClick={() => setHelp(true)} className="shrink-0 whitespace-nowrap text-[14px] font-bold text-white bg-black/55 rounded px-2 py-1" data-testid="stage-help" aria-label="วิธีเล่น"><EmoText text={land ? '📖 วิธีเล่น' : '📖'} size={15} /></button>}
-        <button type="button" onClick={onClose} className="shrink-0 whitespace-nowrap text-[14px] font-bold text-white bg-black/55 rounded px-2 py-1" data-testid="stage-close" aria-label="ออก">{land ? '✕ ออก' : '✕'}</button>
+        {hasHowTo(id) && <button type="button" onClick={() => setHelp(true)} className="shrink-0 whitespace-nowrap text-[14px] font-bold text-white bg-black/55 rounded px-2 py-1" data-testid="stage-help" aria-label="วิธีเล่น"><EmoText text={land ? '📖 How to Play' : '📖'} size={15} /></button>}
+        <button type="button" onClick={onClose} className="shrink-0 whitespace-nowrap text-[14px] font-bold text-white bg-black/55 rounded px-2 py-1" data-testid="stage-close" aria-label="ออก">{land ? '✕ EXIT' : '✕'}</button>
       </div>
       {/* the game */}
       <div className="absolute gs-rise" style={{ ...panel, zIndex: 4 }}>

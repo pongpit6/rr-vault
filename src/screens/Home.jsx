@@ -114,7 +114,7 @@ export default function Home({ onAdd, onEdit, go }) {
   const liquid = round2(Math.max(0, (summary.byType.cash || 0) + (summary.byType.reserve || 0) + (summary.byType.emergency || 0) + (summary.byType.saving || 0) + (summary.byType.invest || 0)))
   const split = [
     { key: 'cash', label: 'ใช้ได้เลย', v: Math.max(0, cash), color: '#ffffff', onClick: () => go('money') },
-    { key: 'reserve', label: 'กันจ่ายหนี้', v: Math.max(0, summary.byType.reserve || 0), color: '#c4b5fd', onClick: () => go('money', 'plan') },
+    { key: 'reserve', label: 'กันชำระหนี้', v: Math.max(0, summary.byType.reserve || 0), color: '#c4b5fd', onClick: () => go('money', 'plan') },
     { key: 'emergency', label: 'สำรองฉุกเฉิน', v: Math.max(0, summary.byType.emergency || 0), color: '#86efac', onClick: () => go('money') },
     { key: 'saving', label: 'ออมไว้', v: Math.max(0, summary.byType.saving || 0), color: '#99f6e4', onClick: () => go('money', 'plan') },
     { key: 'invest', label: 'รอลงทุน', v: Math.max(0, summary.byType.invest || 0), color: '#7dd3fc', onClick: () => go('portfolio') },
@@ -164,13 +164,13 @@ export default function Home({ onAdd, onEdit, go }) {
       if (!logged) todos.unshift({ key: 'payday', icon: <IconBadge name="briefcase" color="#10b981" size={36} icon={17} />, title: day === pday ? 'วันนี้เงินเดือนออก 🎉' : 'เงินเดือนออกแล้ว ยังไม่ได้บันทึก', sub: `บันทึก ${pd.amount ? pmoney(pd.amount, { decimals: false }) : 'รายรับ'} แล้วแบ่งตามแผนในครั้งเดียว`, onClick: () => onAdd({ kind: 'income', amount: pd.amount || undefined, category: 'cat-salary', note: 'เงินเดือน' }) })
     }
   }
-  if (summary.target > 0 && summary.gap > 0) todos.push({ key: 'gap', icon: <IconBadge name="shield" color="#a78bfa" size={36} icon={17} />, title: 'เงินใช้ได้ไม่พอกันจ่ายหนี้', sub: `ระบบกันเงินทั้งหมดที่มีให้หนี้แล้ว ยังขาดอีก ${pmoney(summary.gap, { decimals: false })} · เงินเข้าครั้งหน้าจะเติมส่วนนี้ก่อน`, onClick: () => go('money', 'plan') })
+  if (summary.target > 0 && summary.gap > 0) todos.push({ key: 'gap', icon: <IconBadge name="shield" color="#a78bfa" size={36} icon={17} />, title: 'เงินที่กันไว้จ่ายหนี้ยังไม่ครบ', sub: `กันเงินใช้ได้ทั้งหมดไว้จ่ายหนี้แล้ว แต่ยังขาดอีก ${pmoney(summary.gap, { decimals: false })} · เงินเข้าครั้งหน้าจะเติมส่วนนี้ก่อน`, onClick: () => go('money', 'plan') })
 
   const moneyMore = <><FinanceHealth onPay={(loanId) => onAdd({ kind: 'payment', to: loanId })} onOpen={() => go('money')} /><DebtDue bosses={rpg.bosses} onAdd={onAdd} compact /><DcaCard onTrade={onEdit} /></>
   const todoCard = todos.length > 0 && (
     <section className="card p-2" data-testid="home-todos">
       <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
-      {todos.map((t) => <Fragment key={t.key}><Todo {...t} />{t.key === 'bank' && bankPanel}</Fragment>)}
+      {todos.map(({ key, ...t }) => <Fragment key={key}><Todo {...t} />{key === 'bank' && bankPanel}</Fragment>)}
     </section>
   )
 
@@ -179,7 +179,7 @@ export default function Home({ onAdd, onEdit, go }) {
       <header className="flex items-center gap-3 pt-2">
         <button onClick={() => go('settings')}><Avatar size={44} /></button>
         <div className="flex-1 min-w-0">
-          <div className="text-xs text-slate-500">{greeting()} <Emo e="👋" size={14} /></div>
+          <div className="text-xs text-slate-700">{greeting()} <Emo e="👋" size={14} /></div>
           <div className="font-semibold truncate">{profile.name}</div>
         </div>
         <SyncDot />
@@ -248,7 +248,7 @@ export default function Home({ onAdd, onEdit, go }) {
 
           <GameSummaryStrip rpg={rpg} onOpen={() => go('vault')} />
           {!wide && <HabitsToday compact />}
-          {wide ? moneyMore : <Fold id="home-money" icon="shield" title="สุขภาพการเงินและหนี้" sub="เงินสำรอง บิลเดือนนี้ แผน DCA"><div className="space-y-3">{moneyMore}</div></Fold>}
+          {wide ? moneyMore : <Fold id="home-money" icon="shield" title="สุขภาพการเงินและหนี้" sub="เงินสำรอง บิลเดือนนี้ แผนทยอยซื้อ (DCA)"><div className="space-y-3">{moneyMore}</div></Fold>}
           <Suspense fallback={<div className="card h-[330px]" aria-hidden="true" />}><TownHomeCard rpg={rpg} onOpen={() => go('vault')} /></Suspense>
         </div>
 

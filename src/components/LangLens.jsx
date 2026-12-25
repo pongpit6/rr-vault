@@ -13,6 +13,7 @@ import { WritePad } from './WriteKit'
 import { sfx } from '../lib/sfx'
 import { floatText, shake } from '../lib/juice'
 import * as FX from '../lib/fx'
+import { Dots } from './Dots'
 
 const FLAG = { en: '🇬🇧', ja: '🇯🇵', zh: '🇨🇳', ko: '🇰🇷' }
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
@@ -36,7 +37,7 @@ export function LensChip() {
   return <>
     <button type="button" onClick={() => setOpen(true)} className={`px-chip ${lens.lang ? 'text-amber-700' : 'text-slate-500'}`} title="ภาษาที่ฝึกในเกม" data-testid="lens-chip">
       {lens.lang ? <FlagImg e={FLAG[lens.lang]} size={16} /> : <PxIcon name="hb_vocab" size={18} />}
-      <span className="lq-tname">{lens.lang ? (lens.kind === 'char' ? 'ตัวอักษร' : 'คำศัพท์') : 'ฝึกภาษา'}</span>
+      <span className="lq-tname">{lens.lang ? (lens.kind === 'char' ? 'Letters' : 'Words') : 'Language'}</span>
       {lens.lang && st.due > 0 && <b className="num text-rose-600">{st.due}</b>}
     </button>
     <LensSheet open={open} onClose={() => setOpen(false)} />
@@ -51,7 +52,7 @@ export function LensSheet({ open, onClose }) {
     saveVocab({ prefs: { ...(vocabNow().prefs || {}), gameLang: { lang, kind: k, act: lens.act } } }); sfx('tap')
   }
   return (
-    <Sheet open={open} onClose={onClose} title="ฝึกภาษาในเกม">
+    <Sheet open={open} onClose={onClose} title="Language Lens · ฝึกภาษาในเกม">
       <div className="space-y-3" data-testid="lens-sheet">
         <div className="grid grid-cols-5 gap-1.5">
           <button type="button" onClick={() => set(null)} className={`px-tab !py-2 flex flex-col items-center gap-1 ${!lens.lang ? 'on' : ''}`} data-testid="lens-off"><PxIcon name="X" size={16} /><span className="text-[11px]">ไม่ฝึก</span></button>
@@ -68,7 +69,7 @@ export function LensSheet({ open, onClose }) {
         </div> : <div className="text-[12px] text-slate-500">เลือกภาษา แล้วเกมจะถามคำหรือตัวอักษรของภาษานั้นภาษาเดียว</div>}
         {lens.lang && st.total < 2 && <div className="text-[13px] font-semibold text-amber-700" data-testid="lens-none">ยังไม่มี{lens.kind === 'char' ? 'ตัวอักษรจากบทที่ผ่านแล้ว' : 'คำที่เรียนแล้ว'} เรียนที่หน้านิสัย › คำศัพท์ก่อน แล้วเกมจะเริ่มถาม</div>}
         {lens.lang && <label className="flex items-center gap-2 text-[14px] min-h-[44px]"><input type="checkbox" className="w-5 h-5" checked={lens.act} onChange={(e) => { saveVocab({ prefs: { ...(vocabNow().prefs || {}), gameLang: { lang: lens.lang, kind: lens.kind, act: e.target.checked } } }); sfx('tap') }} data-testid="lens-act" /> ถามระหว่างเกมแอคชัน (เฉพาะช่วงพักจังหวะ)</label>}
-        <div className="text-[11px] text-slate-500">เกมถามเฉพาะที่เรียนแล้ว คำที่ถึงคิวทวนนับเป็นการทวนจริงในกล่องทบทวน (หน้านิสัย › คำศัพท์) · ไม่ให้ FIAT/GOLD · Crystal Duel ไม่ใช้</div>
+        <div className="text-[11px] text-slate-500"><Dots>เกมถามเฉพาะคำที่เรียนแล้ว ถ้าเป็นคำที่ถึงเวลาทบทวน จะนับเป็นการทบทวนจริงให้เลย (หน้านิสัย › คำศัพท์) · ไม่ได้ FIAT หรือ GOLD · ไม่มีใน Crystal Duel</Dots></div>
       </div>
     </Sheet>
   )

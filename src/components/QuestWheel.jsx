@@ -31,7 +31,7 @@ export const givesText = (g = {}) => Object.entries(g).map(([k, v]) => (k === 'c
 /** the odds table under a weekly quest */
 export function WheelOdds({ q }) {
   const odds = wheelOdds(q.slot, q.band), fiat = q.reward.fiat || 0
-  const amt = (p) => (p.k === 'fiat' || p.k === 'bigfiat' ? `${Math.round(fiat * p.amt)} FIAT` : p.k === 'card' ? '1 ใบ (มอนแมพนี้)' : p.k === 'mat' ? `${p.amt} ชิ้น (แมพนี้)` : p.k === 'scroll' ? `อย่างละ ${p.amt}` : p.amt)
+  const amt = (p) => (p.k === 'fiat' || p.k === 'bigfiat' ? `${Math.round(fiat * p.amt)} FIAT` : p.k === 'card' ? '1 ใบ (มอนแผนที่นี้)' : p.k === 'mat' ? `${p.amt} ชิ้น (แผนที่นี้)` : p.k === 'scroll' ? `อย่างละ ${p.amt}` : p.amt)
   return (
     <div className="px-inner p-2 space-y-1" data-testid="wheel-odds">
       <div className="flex items-center gap-1.5 font-semibold text-[11px]"><img src="./sprites/quest_wheel.png" alt="" width={18} height={18} style={{ imageRendering: 'pixelated' }} />วงล้อนำโชค · หมุน 1 ครั้งตอนส่ง</div>
@@ -55,7 +55,7 @@ export default function QuestWheel({ q, spin, onClose }) {
     <div className="fixed inset-0 z-[70] flex items-center justify-center" data-testid="quest-wheel" data-prize={spin.k}>
       <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm anim-fade" onClick={done ? onClose : undefined} />
       <div className="ui-sheet relative w-[min(92vw,360px)] bg-white border border-slate-200 rounded-[28px] shadow-2xl p-4 flex flex-col items-center gap-3 anim-pop">
-        <div className="flex items-center gap-2 self-stretch"><Portrait sprite={q.giver} size={34} /><div className="text-xs leading-tight"><b>วงล้อนำโชคของกิลด์</b><div className="text-slate-500">{q.name}</div></div></div>
+        <div className="flex items-center gap-2 self-stretch"><Portrait sprite={q.giver} size={34} /><div className="text-xs leading-tight"><b>Lucky Wheel</b><div className="text-slate-500">{q.name}</div></div></div>
         <div className="relative" style={{ width: 256, height: 268 }}>
           <img src="./sprites/quest_pointer.png" alt="" width={40} height={40} className={`absolute left-1/2 -translate-x-1/2 top-0 z-10 ${done ? '' : 'wheel-tick'}`} style={{ imageRendering: 'pixelated' }} />
           <div className="absolute left-0 top-3" style={{ width: 256, height: 256, transform: `rotate(${turn}deg)`, transition: 'transform 4.2s cubic-bezier(.12,.72,.14,1)' }} data-testid="wheel-disc">
@@ -68,7 +68,7 @@ export default function QuestWheel({ q, spin, onClose }) {
           {done && big && <div className="absolute inset-0 pointer-events-none">{Array.from({ length: 14 }, (_, i) => <span key={i} className="wheel-spark" style={{ left: `${10 + ((i * 53) % 80)}%`, top: `${8 + ((i * 31) % 70)}%`, animationDelay: `${(i % 7) * 0.12}s` }} />)}</div>}
         </div>
         <div className={`self-stretch text-center rounded-xl px-3 py-2 text-sm transition-opacity ${done ? 'opacity-100' : 'opacity-0'} ${big ? 'bg-amber-50 border border-amber-300 text-amber-900' : 'bg-emerald-50 border border-emerald-300 text-emerald-900'}`} data-testid="wheel-result">
-          {spin.k === 'gold' ? <b>แจ็กพอต! </b> : big ? <b>โชคดี! </b> : null}ได้ {givesText(spin.gives)}
+          {spin.k === 'gold' ? <b>JACKPOT! </b> : big ? <b>LUCKY! </b> : null}ได้ {givesText(spin.gives)}
           <div className="text-[11px] opacity-80">รางวัลหลัก: {givesText(q.reward)}</div>
         </div>
         <button type="button" className="px-btn w-full justify-center" disabled={!done} onClick={onClose} data-testid="wheel-close">{done ? 'รับรางวัล' : 'กำลังหมุน…'}</button>
