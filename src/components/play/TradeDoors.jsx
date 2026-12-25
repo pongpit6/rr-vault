@@ -12,7 +12,7 @@ const GameHall = lazy(() => import('./GameHall'))
 export default function TradeDoors({ rpg, ids }) {
   const [on, setOn] = useState(null), f = rpg.farm || {}, ctx = rpg.benchCtx?.() || {}
   const row = (id) => {
-    if (id === 'bench') { const n = claimsOf(f, rpg.benchClaims?.() || {}).length; return { e: 'it_hammer', th: 'Workshop', tx: n ? `รอรับ ${n} อย่าง` : `ของจากเกม อาวุธ ยา และประกอบชุด · วันนี้เก็บได้อีก ${runsLeft(f, ctx.day, ctx.habits)} รอบ`, hot: n > 0 } }
+    if (id === 'bench') { const n = claimsOf(f, rpg.benchClaims?.() || {}).length; return { e: 'it_hammer', th: 'Workshop', tx: n ? `รอรับ ${n} อย่าง` : `ของจากเกม อาวุธ ยา และประกอบชุด · เก็บของได้อีก ${runsLeft(f, ctx.day, ctx.habits)} รอบ`, hot: n > 0 } }
     if (id === 'merchant') return { ...ACT_INFO[id], tx: `Lv ${merchantLv(f.merchant?.xp)} · ${ACT_INFO[id].when} · ได้${ACT_INFO[id].give}` }
     if (id === 'shop') return { ...ACT_INFO[id], tx: `มีตั๋ว ${f.tickets?.bal || 0} ใบ · แลก${ACT_INFO[id].give}` }
     const s = actState(f, id); return { ...ACT_INFO[id], tx: s.tx, hot: isHot(s) }

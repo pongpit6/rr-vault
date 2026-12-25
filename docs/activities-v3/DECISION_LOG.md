@@ -527,3 +527,13 @@ His words: "ใจผมอยากได้ หัวข้อ Eng นะ แ�
 - A text of three or more facts joined by "·" shows itself as a short list (`components/Dots.jsx`, used by every help box).
 - `tests/check-words.mjs` reads the source in CI and stops a word outside the list, a tab without its Thai line, or a heading in the wrong language.
 - Old log lines with "XP" still count (`weekReview.js`, `VaultRpg.jsx`). No formula, number, price, odd, reward or saved value changed.
+
+## 105. Equipment shards from every game, without a daily limit (owner, 25 Dec 2026, 20:47 and 20:50)
+His words: "ผมเลยอยากให้พวกเกมพวกนี้ เล่นแล้วมีโอกาสดรอปเศษ 1-5 สุ่มเอาเลย ยิ่งเล่นยาก ก็อาจจะได้เยอะขึ้น", then "ไม่ต้องลิมิตนะครับ ขึ้นอยู่กับความขยัน ถ้าขยันเล่นก็ฟาร์มเศษได้ และเด้งขึ้นมาให้เห็นด้วยตอนจบเกมว่าได้หรือไม่ได้".
+- `lib/bench.js` `shardsOf`: only a won run. Chance by grade: C–D 60%, B 75%, A 90%, S 100%. Number by stage: lands 1–3 give 1–3, 4–6 give 2–4, 7–8 give 3–5; an S rolls twice and keeps the better. Endless runs and runs from an activity take the grade for the stage.
+- A lost run gives none, so that losing on purpose is no way to farm.
+- Things, potions and gear parts keep the harvests of the day (3 + habits, at most 8).
+- The end card of every game shows it: "+4 เศษอุปกรณ์ · มีทั้งหมด …" pops up, or "NO DROP" with the reason. The stage page tells the range before he plays. `tests/drop-ui.py`.
+- Money: raising a piece costs FIAT each try. Expected cost and value were compared: from Common about even or a loss, a piece that already is Epic can earn a little when sold dear at the stall. The number of pieces stays limited (hunt drops, parts), so this is no money machine. The Immortal rite still costs 5,000 FIAT a try.
+- Fixed on the way: ENDLESS of the sky shooter and pinball counted as the stage of the furthest land and could give its stars. Stars already won stay.
+

@@ -8,7 +8,7 @@ import { giantLook } from '../aqua/giantLook'
 import { stageOf } from '../../lib/play/stages'
 import { MAP_BY_ID } from '../../lib/farmData'
 import { todayBkk } from '../../lib/bkkDate'
-import { LANDS, TOOLS, POTIONS, MOVES, WEAPONS, ELEMENTS, ITEMS, GIVES, STAR_FX, benchOf, starSet, starsAt, starsIn, starTier, stageWhy, toolOf, moveOf, trackRanks, runsLeft, costText, has, UPS, treeOf, CHASE } from '../../lib/bench'
+import { LANDS, TOOLS, POTIONS, MOVES, WEAPONS, ELEMENTS, ITEMS, GIVES, STAR_FX, benchOf, starSet, starsAt, starsIn, starTier, stageWhy, toolOf, moveOf, trackRanks, runsLeft, costText, has, UPS, treeOf, CHASE, SHARD_N, SHARD_P, shardTier } from '../../lib/bench'
 import { TREES } from '../../lib/starTree'
 import { GAME_CARDS, ACT_INFO, HOT } from '../../lib/gameMap'
 import { chaseOf, beaten } from '../../lib/chase'
@@ -83,7 +83,8 @@ export default function StagePage({ rpg, game, name, unit, states = {}, onAct, o
         {tray === 'potion' && [[null, { th: 'ไม่ดื่ม', game: 'เก็บไว้ก่อน' }], ...Object.entries(POTIONS)].map(([k, x]) => <button key={k || 'none'} type="button" aria-pressed={drink === k} disabled={!!k && !(b.pot[k] > 0)} onClick={() => { setPotion(k); setTray(null) }} data-testid={`bn-potion-${k || 'none'}`}><b>{k && <Emo e={x.e} size={18} />} {x.th}{k ? ` ×${b.pot[k] || 0}` : ''}</b><small>{x.game}</small></button>)}
       </div>}
       {game === 'pinball' && <button type="button" className="bn-one" aria-pressed={one} onClick={() => { setOne(!one); try { localStorage.setItem(ONE, one ? '0' : '1') } catch { /* private window */ } }} data-testid="pin-one"><Emo e={one ? '✅' : '👆'} size={20} />เล่นนิ้วเดียว {one ? 'เปิดอยู่' : 'ปิดอยู่'}</button>}
-      <p className="bn-note"><Emo e={ITEMS[GIVES[game][0]]?.e || 'rl_flask'} size={18} /> ได้{GIVES[game][0] === 'potion' ? 'ยาที่เลือก' : [...new Set(GIVES[game])].map((k) => ITEMS[k].th).join('หรือ')} ชิ้นส่วนชุด{MAP_BY_ID[map].name} และเศษอุปกรณ์{ranks ? ` · อัปเกรดกิจกรรม ${ranks} ขั้น แรงขึ้น ${Math.min(25, ranks)}%` : ''}</p>
+      <p className="bn-note"><Emo e={ITEMS[GIVES[game][0]]?.e || 'rl_flask'} size={18} /> ได้{GIVES[game][0] === 'potion' ? 'ยาที่เลือก' : [...new Set(GIVES[game])].map((k) => ITEMS[k].th).join('หรือ')} และชิ้นส่วนชุด{MAP_BY_ID[map].name}{ranks ? ` · อัปเกรดกิจกรรม ${ranks} ขั้น แรงขึ้น ${Math.min(25, ranks)}%` : ''}</p>
+      <p className="bn-note" data-testid="bn-shards"><Emo e="💠" size={18} /> ผ่านด่านนี้มีโอกาสได้ <b>เศษอุปกรณ์ {SHARD_N[shardTier(map)].join('–')}</b> ทุกรอบ ไม่จำกัด (เกรด A {SHARD_P.A * 100}% · S แน่นอน)</p>
       <p className="bn-note"><Emo e="⭐" size={18} /> {n}/24 ดวง {tier ? <b>{fx.th(fx.v[tier - 1])}</b> : null}{tier < 3 ? ` อีก ${[8, 16, 24][tier] - n} ดวง ได้${fx.th(fx.v[tier])} ถาวร` : ' ครบแล้ว'} <span>(โบนัสตอนล่านับจากดาวทั้งหมด ไม่หายเมื่อวางในผัง)</span></p>
       </div>
       <Upgrades f={f} game={game} onBench={onBench} />

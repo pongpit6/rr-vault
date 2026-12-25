@@ -69,3 +69,9 @@
 .pl-slot:empty{display:none}.pl-slot{border:3px solid #64748b;border-radius:6px;padding:10px 12px;margin-bottom:14px;background:#0f172a;font-size:14px;line-height:1.45;color:#e2e8f0}
 .pl-gift .pl-step .pl-pips{display:inline-flex}.pl-gift .pl-step .pl-pips i{margin:0}.pl-sheet[hidden]{display:none}.pl-pause .pl-sheet{max-height:none}
 .pl-pause.list .pl-go{position:sticky;bottom:10px;z-index:1}
+/* did a run drop equipment shards: pops up once on the end card of every game */
+.pl-drop{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:2px solid #475569;border-radius:6px;background:#1e293b;text-align:left;color:#cbd5e1}.pl-drop canvas,.pl-drop img{width:40px;height:40px;flex:none;image-rendering:pixelated;filter:grayscale(1);opacity:.55}
+.pl-drop b{display:block;font-size:18px;font-weight:900;line-height:1.2;color:#e2e8f0}.pl-drop span{display:block;font-size:14px;line-height:1.4;color:#cbd5e1}
+.pl-drop.on{border-color:#22d3ee;background:#083344;animation:pl-drop .55s .45s cubic-bezier(.2,1.6,.4,1) both}.pl-drop.on canvas,.pl-drop.on img{filter:none;opacity:1}.pl-drop.on b{font-size:28px;color:#67e8f9}.pl-drop.on span{color:#e0f2fe}
+@keyframes pl-drop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1;box-shadow:0 0 26px #22d3ee}100%{transform:none;opacity:1;box-shadow:0 0 0 transparent}}
+.pl-drop.calm{animation:none}@media (prefers-reduced-motion:reduce){.pl-drop.on{animation:none}}

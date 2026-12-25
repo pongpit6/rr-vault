@@ -50,7 +50,7 @@ export default function GameHome({ rpg }) {
   const open = (o) => { sfx('open'); setOn(o) }
   return <div className="gmh" data-testid="game-home">
     <div className="gh-strip" data-testid="gh-strip">
-      <button type="button" onClick={() => open({ bench: 'items' })} data-testid="gh-bench"><Emo e="it_hammer" size={28} /><span><b>Workshop{claims > 0 && <i>{claims}</i>}</b><small>วันนี้เก็บของจากเกมได้อีก {left}/{runsMax(ctx.habits)} รอบ</small></span></button>
+      <button type="button" onClick={() => open({ bench: 'items' })} data-testid="gh-bench"><Emo e="it_hammer" size={28} /><span><b>Workshop{claims > 0 && <i>{claims}</i>}</b><small>เก็บของได้อีก {left}/{runsMax(ctx.habits)} รอบ เศษอุปกรณ์ไม่จำกัด</small></span></button>
       <button type="button" onClick={() => open({ act: 'shop' })} data-testid="ticket-bar"><Emo e="🎟️" size={28} /><span><b>{t.bal || 0} Tickets</b><small>สัปดาห์นี้ได้แล้ว {got}/{TICKET_WEEK}{late > 0 ? ` · อีก ${late} ใบเข้าสัปดาห์หน้า` : ' · แตะเพื่อแลกของ'}</small></span></button>
       <div data-testid="chase" data-done={chase.done ? 1 : 0}><Emo e="🏆" size={28} /><span><b>Weekly Record {chase.rows.filter(beaten).length}/3</b><small>{chase.done ? 'ครบแล้ว รับรางวัลที่ Workshop' : chase.rows.filter((r) => !beaten(r)).map((r) => GAME_TH[r.g]).join(' · ')}</small></span></div>
       <div data-testid="journal"><Emo e="📖" size={28} /><span><b>Travel Log {Math.min(3, days)}/3</b><small>{days >= 3 ? 'ได้สติกเกอร์สัปดาห์นี้แล้ว' : 'เล่นกิจกรรมครบ 3 วัน ได้สติกเกอร์'}</small></span></div>

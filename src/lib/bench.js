@@ -23,8 +23,17 @@ export const ITEMS = {
 }
 /** a thing of the game is drawn from this list, once for every one he gets (the pot brews what he chose) */
 export const GIVES = { pot: ['potion'], blade: ['steel'], delve: ['ore', 'ore', 'rune'], brawl: ['mark'], fort: ['plan'], fling: ['core'], ride: ['seed', 'bait'], angler: ['oil', 'scale'], sky: ['dust'], pinball: ['glass'] }
-/** by grade: things, gear parts, equipment shards (.5 = every second time) */
-export const HARVEST = { fail: [1, 0, 0], D: [1, 1, 0.5], C: [1, 1, 0.5], B: [1, 1, 0.5], A: [2, 1, 1], S: [3, 2, 2] }
+/** by grade: things, gear parts (counted against the harvests of the day) */
+export const HARVEST = { fail: [1, 0], D: [1, 1], C: [1, 1], B: [1, 1], A: [2, 1], S: [3, 2] }
+/** equipment shards: every run that is won may drop some, as often as he plays (owner, 25 Dec 2026: "ไม่ต้องลิมิต ขึ้นอยู่กับความขยัน").
+ * The chance goes by the grade, the number by the stage (lands 1–3, 4–6, 7–8); an S rolls twice and keeps the better. A run without a stage takes the grade for the stage. */
+export const SHARD_P = { fail: 0, D: 0.6, C: 0.6, B: 0.75, A: 0.9, S: 1 }, SHARD_N = [[1, 3], [2, 4], [3, 5]]
+export const shardTier = (map) => { const i = LANDS.indexOf(map); return i >= 6 ? 2 : i >= 3 ? 1 : 0 }
+export function shardsOf(r, rnd = Math.random) {
+  const g = r.won ? (r.grade in SHARD_P ? r.grade : 'D') : 'fail'; if (!SHARD_P[g] || rnd() >= SHARD_P[g]) return 0
+  const [a, z] = SHARD_N[r.stage ? shardTier(r.map) : g === 'S' ? 2 : g === 'A' ? 1 : 0], roll = () => a + Math.floor(rnd() * (z - a + 1))
+  return g === 'S' ? Math.max(roll(), roll()) : roll()
+}
 export const RUNS = { base: 3, max: 8 }
 
 /* ---------- potions: one a day in the hunt, or one before a run ---------- */
@@ -99,17 +108,18 @@ export const runsMax = (habits = 0) => Math.min(RUNS.max, RUNS.base + Math.max(0
 export const runsLeft = (f, day, habits = 0) => { const b = benchOf(f); return Math.max(0, runsMax(habits) - (b.day?.d === day ? b.day.n || 0 : 0)) }
 /** r: { game, map, q, won, grade, brew, more } → what it gives, without touching the save */
 export function harvestOf(r, rnd = Math.random) {
-  const [n0, parts, sh] = HARVEST[r.won ? r.grade : 'fail'] || HARVEST.fail, n = n0 + (r.won ? r.more || 0 : 0), it = {}, pot = {}, l = GIVES[r.game]
+  const [n0, parts] = HARVEST[r.won ? r.grade : 'fail'] || HARVEST.fail, n = n0 + (r.won ? r.more || 0 : 0), it = {}, pot = {}, l = GIVES[r.game]
   for (let i = 0; i < n; i++) { const k = l[Math.floor(rnd() * l.length)]; if (k === 'potion') pot[r.brew in POTIONS ? r.brew : 'power'] = (pot[r.brew in POTIONS ? r.brew : 'power'] || 0) + 1; else it[k] = (it[k] || 0) + 1 }
-  return { it, pot, part: parts && LANDS.includes(r.map) ? { [r.map]: parts } : {}, shards: sh === 0.5 ? (rnd() < 0.5 ? 1 : 0) : sh }
+  return { it, pot, part: parts && LANDS.includes(r.map) ? { [r.map]: parts } : {} }
 }
-/** the end of a run: stars for a stage, and a harvest while there is one left today → { f, gain, left, fresh } */
+/** the end of a run: stars for a stage, a harvest while there is one left today, and the shards of every run → { f, gain, shards, total, left, fresh } */
 export function settle(f, r, { day, habits = 0, rnd = Math.random } = {}) {
   let b = benchOf(f), fresh = 0, gain = null; const left = runsLeft(f, day, habits)
   if (r.stage) { const old = starSet(f, r.game, r.map), now = { a: old.a || (r.won ? 1 : 0), b: old.b || (r.won && r.q >= STAR2 ? 1 : 0), c: old.c || (r.won && r.mission ? 1 : 0) }; fresh = now.a + now.b + now.c - (old.a || 0) - (old.b || 0) - (old.c || 0); b = { ...b, stars: { ...b.stars, [r.game]: { ...(b.stars[r.game] || {}), [r.map]: now } } } }
   let out = { ...f, bench: b }
   if (left > 0) { gain = harvestOf(r, rnd); b = { ...b, day: { d: day, n: (b.day?.d === day ? b.day.n || 0 : 0) + 1 } }; out = giveAll({ ...out, bench: b }, gain) }
-  return { f: out, gain, left: Math.max(0, left - (gain ? 1 : 0)), fresh }
+  const shards = shardsOf(r, rnd); if (shards) out = giveAll(out, { shards })
+  return { f: out, gain, shards, total: out.eq?.shards || 0, left: Math.max(0, left - (gain ? 1 : 0)), fresh }
 }
 
 /* ---------- stages and stars ---------- */

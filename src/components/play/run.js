@@ -62,8 +62,9 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   /** what the run gave, as a row of pictures */
   const given = (h) => {
     if (!h) return null; const d = el('div', 'pl-got'); d.dataset.testid = 'pl-got'; if (h.fresh) d.append(el('p', 'pl-star', `${'★'.repeat(h.fresh)} ได้ดาวใหม่ ${h.fresh} ดวง`))
+    if (h.shards != null) { const n = h.shards, r = el('div', `pl-drop${n ? ' on' : ''}${calm ? ' calm' : ''}`); r.dataset.testid = 'pl-drop'; r.dataset.n = n; r.append(pic('💠'), el('div', '', n ? `<b>+${n}</b><span>เศษอุปกรณ์ · มีทั้งหมด ${h.total.toLocaleString()}</span>` : `<b>NO DROP</b><span>${h.won ? 'รอบนี้เศษอุปกรณ์ไม่ดรอป เล่นอีกได้ไม่จำกัด' : 'ต้องผ่านก่อน เศษอุปกรณ์ถึงจะมีโอกาสดรอป'}</span>`)); d.append(r); if (n) setTimeout(() => { if (!dead) sfx(n >= 4 ? 'levelup' : 'coin') }, 520) }
     if (h.rows?.length) { const r = el('div', 'pl-gots'); for (const [e, t] of h.rows) { const q = el('span'); q.append(pic(e), el('i', '', t)); r.append(q) } d.append(r) }
-    d.append(el('small', '', h.rows?.length ? `วันนี้เก็บของได้อีก ${h.left} รอบ` : 'วันนี้เก็บของครบแล้ว พรุ่งนี้มาใหม่ ทำนิสัยจริงเพิ่มได้อีก')); return d
+    d.append(el('small', '', h.rows?.length ? `ของอื่นวันนี้เก็บได้อีก ${h.left} รอบ · เศษอุปกรณ์ไม่จำกัด` : 'ของอื่นวันนี้เก็บครบแล้ว · เศษอุปกรณ์ยังได้ทุกรอบ')); return d
   }
   const gifts = () => {
     if (word && V.words < 2 && s.asked !== s.offer) { s.asked = s.offer; const q = word(); if (q) { V.words++; ask(q); return } }
