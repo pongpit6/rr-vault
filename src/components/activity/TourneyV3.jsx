@@ -20,7 +20,7 @@ import { shake, flashEl, banner } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { lunge, hurt, faint, revive, cast, hop } from '../../lib/anim'
 import TourneyStrike from './TourneyStrike'
-import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import ArcadePlay from '../arcade/Play'
 
 const MEDAL_TH = { gold: '🥇 แชมป์', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0']
@@ -186,7 +186,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>คู่แข่งเลือกท่าไว้ก่อนคุณเสมอ ป้ายบอกท่าเป็นความจริงตามรุ่น</li><li>ทั้งสองฝ่ายออกท่าพร้อมกัน: ฟันเร็วตัดการรวมสมาธิ · การ์ดลด 4 · หลบกันฟันหนัก/ท่าไม้ตาย · สวนกลับลงโทษคนที่บุก</li><li>ST ฟื้นทุกเทิร์น +1 (การ์ด/รวมสมาธิ +2) · สมาธิครบ 3 ใช้ท่าไม้ตาย</li><li>ครบ 7 เทิร์นวัด HP เหลือ → ดาเมจที่ทำ → สมาธิ → ST ถ้ายังเท่าต่อเวลา 1 เทิร์น</li><li>ชนะ 4 แมตช์ = แชมป์ · เสมอได้ครึ่งแต้มและผ่านเข้ารอบ · แพ้ตกรอบ</li></ol></div>
   const resM = res?.match
   return (
-    <ActivityShell practice={<PracticeBtn rpg={rpg} game="duel" opt={{ bracket: tn ? run.bracket : bracket, k: 1, w: (N || TV.NPCS[run.roster[0]]).w }} look={{ npc: (N || TV.NPCS[run.roster[0]]).sprite, name: (N || TV.NPCS[run.roster[0]]).th, bg: 'st_arena' }} label="ซ้อมประลอง" />} id="tourney" title={title} status={tn ? `${TV.BRACKETS[run.bracket].th} · ${TV.STYLES[run.style].th}` : 'เลือกรุ่นและสไตล์'} onClose={onClose} bg="st_arena" hud={hud} keys={keys}
+    <ActivityShell id="tourney" title={title} status={tn ? `${TV.BRACKETS[run.bracket].th} · ${TV.STYLES[run.style].th}` : 'เลือกรุ่นและสไตล์'} onClose={onClose} bg="st_arena" hud={hud} keys={keys}
       onCancel={() => { if (anim) { skip(); return true } if (sel) { setSel(null); return true } return false }}
       shortcuts={[['1–7', 'ท่าหลัก'], ['8–0', 'ท่าเสริม'], ['Enter', 'ยืนยัน'], ['Space', 'ข้ามแอนิเมชัน']]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

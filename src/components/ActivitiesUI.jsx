@@ -2,7 +2,6 @@
  * Visual versions of the activities (owner 7 Dec 2026). Rules, rewards and data are unchanged (games2.js / minigames.js);
  * this file only draws them on pixel stages with the existing art (GameScene.jsx).
  */
-import ScoreChase from './ScoreChase'
 import { GameStage } from './GameStage'
 import { Chips } from './IconChips'
 import { SiegeBoard, BossBoard, TrailBoard, TourneyBoard, CraftBoard } from './CampaignBoards'
@@ -181,54 +180,16 @@ import BoardV3 from './activity/BoardV3'
 import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
 import { actOn } from '../lib/activities/core'
-import { DigitalGateTile, useDgOwner } from './DigitalGateTile'
-import { PLAY_TH } from '../lib/play'
 import { teamLv as ringLv } from '../lib/ring'
 const DigitalGate = lazyPage(() => import('./dg/DigitalGate'))
-const RingGame = lazyPage(() => import('./ring/RingGame')), HallLazy = lazyPage(() => import('./play/GameHall'))
-const GameHall = (p) => <Suspense fallback={null}><HallLazy {...p} /></Suspense>
+const RingGame = lazyPage(() => import('./ring/RingGame'))
 const GardenPage = HerbGarden
 
-/** กิจกรรม tab groups (gameRoutes.js play.<sub>) */
-/* V2 less text: what each activity gives (green), what it uses (red) and how often (grey), as chips on the tile.
-   Numbers come from the rule constants; the old sentence stays in the tooltip. */
-const G_EXP = { e: '⭐', v: 'EXP', tip: 'ความชำนาญกิจกรรม (EXP และตรา)', tone: 'gain' }
-const G_TK = { e: '🎟️', v: '', tip: 'ตั๋วผจญภัย (เพดาน 30/สัปดาห์)', tone: 'gain' }
-const G_MAT = { item: 'mat_wood', v: '', tip: 'วัสดุ', tone: 'gain' }
-const WEEK = { e: '📅', v: '1/สัปดาห์', tip: 'เริ่มได้สัปดาห์ละ 1 ครั้ง', tone: 'info' }
-export const TILE_CHIPS = {
-  siege: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '3 วัน', tip: '3 วัน วันละ 1 คลื่น' }],
-  boss: [G_TK, G_MAT, G_EXP, { e: '🗓', v: '1/เดือน', tip: 'บอสเปลี่ยนทุกเดือน ตีได้วันละครั้ง' }],
-  trail: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '5 วัน', tip: '5 วัน วันละ 1 เบาะแส' }],
-  tourney: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '4 วัน', tip: '4 วัน วันละ 1 แมตช์' }],
-  craft: [G_TK, G_MAT, G_EXP, WEEK, { e: '⏳', v: '3–4 วัน', tip: '3–4 วัน วันละ 2 ขั้นตอน' }],
-  duel: [{ e: '🎴', v: 'COIN', tip: 'COIN ของ Crystal Duel และการ์ดดรอป', tone: 'gain' }, { e: '🃏', v: '', tip: 'การ์ด', tone: 'gain' }, { e: '📘', v: '3 บทฝึก', tip: 'บทฝึกยืมเด็คครู ไม่มีรางวัล' }],
-  ring: [{ e: '🐾', v: 'เลี้ยง', tip: 'ชวนมอนที่เคยชนะมาเลี้ยงและจัดทีม' }, { e: '⚔', v: '40 ด่าน', tip: '8 แผนที่ × 5 ด่าน หอคอย และอันดับรายเดือน' }, G_TK],
-  hall: [{ e: '🎮', v: `${Object.keys(PLAY_TH).length} เกม`, tip: Object.values(PLAY_TH).join(' · ') }, { e: '🎒', v: 'ของจากเกม', tip: 'วันละ 3 รอบแรกได้ของ ชิ้นส่วนชุด และเศษอุปกรณ์ ทำนิสัยจริงได้รอบเพิ่ม', tone: 'gain' }, { e: '🔁', v: 'ไม่จำกัด', tip: 'ครบรอบเก็บของแล้วเล่นต่อได้เรื่อย ๆ' }],
-  sky: [{ e: '🔁', v: 'ไม่จำกัด', tip: 'เล่นกี่รอบก็ได้ ไม่ใช้สิทธิ์' }, { e: '🏆', v: 'สถิติ', tip: 'เก็บดาวของแต่ละแผนที่ รอบที่นับของวันนี้ได้ฝุ่นดาวและชิ้นส่วนชุด', tone: 'gain' }],
-  pinball: [{ e: '🔁', v: 'ไม่จำกัด', tip: 'เล่นกี่รอบก็ได้ ไม่ใช้สิทธิ์' }, { e: '🏆', v: 'สถิติ', tip: 'เก็บดาวของแต่ละโต๊ะ รอบที่นับของวันนี้ได้เศษผลึกและชิ้นส่วนชุด', tone: 'gain' }],
-  cp: [G_TK, G_EXP, { e: '🔁', v: `${CP_TRIES}/วัน`, tip: `วันละ ${CP_TRIES} ครั้ง (โหมดฝึกไม่จำกัด)` }],
-  fish: [{ e: '🐟', v: '', tip: 'ปลาเข้ากล่องปลา', tone: 'gain' }, G_EXP, { e: '🎣', v: `${HF.POND_CASTS}/วัน`, tip: `วันละ ${HF.POND_CASTS} เบ็ด · หมดแล้วฝึกฟรีได้`, tone: 'cost' }],
-  board: [{ e: '🎒', v: '', tip: 'ของจากภารกิจ', tone: 'gain' }, { e: '💵', v: '', tip: 'FIAT จากคาราวาน', tone: 'gain' }, G_TK, G_EXP, { e: '⏳', v: '1–5 วัน', tip: 'ส่งสัตว์เลี้ยงหรือคาราวาน 1–5 วัน' }],
-  garden: [{ e: '🌿', v: '', tip: 'สมุนไพรเข้ากระเป๋า', tone: 'gain' }, G_EXP, { e: '💵', v: 'เมล็ด', tip: 'ซื้อเมล็ดด้วย FIAT', tone: 'cost' }, { e: '⏳', v: '1–7 วัน', tip: 'โต 1–7 วัน' }],
-  merchant: [{ e: '💵', v: 'FIAT', tip: 'ขายของได้ FIAT', tone: 'gain' }, { e: '⭐', v: 'XP', tip: 'XP พ่อค้าและความชำนาญ', tone: 'gain' }, { e: '🎒', v: '', tip: 'ใช้ของในกระเป๋า', tone: 'cost' }, { e: '🤝', v: '1/วัน', tip: 'ต่อรองได้วันละ 1 ครั้ง' }],
-  shop: [{ e: '🎟️', v: '', tip: 'ใช้ตั๋วแลก', tone: 'cost' }, { e: '🎁', v: '', tip: 'ของ / หีบสุ่ม', tone: 'gain' }, { e: '🪙', v: '1/เดือน', tip: 'GOLD แลกได้เดือนละ 1', tone: 'gain' }],
-}
-
-export const PLAY_GROUPS = { weekly: ['siege', 'boss', 'trail', 'tourney', 'craft'], games: ['hall', 'ring', 'duel', 'sky', 'pinball', 'fish'], jobs: ['board', 'garden', 'merchant', 'shop'] }
-export function ActivitiesHub({ rpg, group = 'all' }) {
-  const [open, setOpen] = useState(null)
-  // "ทำได้ทันที" on วันนี้ (and any other shortcut) opens a board directly: ui.actOpen = game id, used once
-  const askOpen = useStore((s) => s.ui.actOpen)
-  useEffect(() => { if (askOpen) { setOpen(askOpen); useStore.getState().setUi({ actOpen: null }) } }, [askOpen])
-  // owner 15 Dec 2026: play only the new boards — old-rule runs are closed once (nothing paid is taken back)
-  const fv = rpg.farm || {}, hasLegacy = ['siege', 'trail', 'craft', 'tourney', 'boss'].some((id) => fv.camps?.[id]) || !!fv.cpFight
-  useEffect(() => { if (hasLegacy && rpg.retireLegacy) rpg.retireLegacy() }, [hasLegacy]) // eslint-disable-line react-hooks/exhaustive-deps
+/** one activity's board on top of everything; the page that lists them is play/GameHome.jsx */
+export function ActBoard({ rpg, id, onClose }) {
   const v3 = (id) => actOn(id)
-  const retired = fv.legacyRetired && Date.now() - fv.legacyRetired.at < 3 * 86400000 && !fv.legacyRetiredSeen
   const f = rpg.farm || {}, w = rpg.weekly || {}
   const landLv = rpg.town?.landLv || 1
-  const medal = (m) => (m ? `${MEDAL_IC[m]} ได้เหรียญ${MEDAL_TH[m]}แล้ว` : null)
   const cpIds = new Set(CPV3.STAGES.map((x) => x.id)), cpN = Object.keys(f.cpuz || {}).filter((k) => cpIds.has(k)).length // V2: count real V3 Classic ids only
   // one status reader for hub and boards (activities/view.js); the tile shows its label, the chip its phase
   const views = {}, vs = (id) => { const x = getActivityView(id, f, { loaded: !!rpg.farm, today: todayBkk(), week: weekKey(), now: Date.now() }); views[id] = x; return x.label }
@@ -238,9 +199,6 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
     { id: 'trail', name: 'ตามรอยขุมทรัพย์', when: '5 วัน · วันละ 1 เบาะแส', bg: 'st_map', dark: true, actors: [['ranger', 30], ['mon:bat', 28, 'left']], status: vs('trail'), C: TrailBoard, board: true },
     { id: 'duel', name: 'Crystal Duel', when: 'เกมการ์ด 3 เลน · ดวลกับคนในเมือง', bg: 'bt_1', actors: [['hero', 30], ['npc_teacher', 30, 'left']], status: 'พร้อมเล่น', C: DuelPage },
     { id: 'ring', name: 'สังเวียนมอน', when: 'เลี้ยงมอน จัดทีม พาไปสู้ · เล่นไม่จำกัด', bg: 'st_ring', actors: [['mon:slime_g', 30], ['mon:rabbit', 30], ['mon:king_slime', 34, 'left']], status: (() => { const t = f.ring?.team; return t?.length ? `ทีม Lv.${ringLv(f.ring)}` : 'พร้อมเล่น' })(), full: true },
-    { id: 'hall', name: 'ลานเกม', when: '10 เกม · เก็บของ ตีอาวุธ ประกอบชุด', bg: 'map_snow', actors: [['hero', 30], ['mon:bandit', 30, 'left']], status: 'พร้อมเล่น', full: true },
-    { id: 'sky', name: 'ฝูงเงาบุกฟ้า', when: 'บินยิงฝูงเงา 8 แผนที่ · เล่นไม่จำกัด', bg: 'land3_night', sky: 'land3_night_sky', actors: [['hero', 28], ['mon:bat', 28, 'left']], status: 'พร้อมเล่น', full: true },
-    { id: 'pinball', name: 'พินบอลผลึกเวท', when: 'พินบอล 8 โต๊ะ · เล่นไม่จำกัด', bg: 'pin_mine', actors: [['hero', 28], ['mon:iron_golem', 34, 'left']], status: 'พร้อมเล่น', full: true },
     { id: 'cp', name: 'ปริศนาการ์ด', when: `${CPV3.STAGES.length} ด่าน · ${CPV3.CHAPTERS} บท`, bg: 'st_cards', actors: [['hero', 30], ['mon:slime_g', 30, 'left']], status: cpN ? `ผ่านแล้ว ${cpN}/${CPV3.STAGES.length} ด่าน` : 'พร้อมเล่น', C: CardPuzzleBoard, board: true },
     { id: 'tourney', name: 'ทัวร์นาเมนต์', when: '4 วัน · วันละ 1 แมตช์', bg: 'st_arena', actors: [['hero', 32], ['npc_guard', 30, 'left']], status: vs('tourney'), C: TourneyBoard, board: true },
     { id: 'craft', name: 'งานสั่งทำโรงช่าง', when: '3–4 วัน · วันละ 2 ขั้นตอน', bg: 'ws_smith', actors: [['npc_smith', 30]], status: vs('craft'), C: CraftBoard, board: true },
@@ -250,33 +208,13 @@ export function ActivitiesHub({ rpg, group = 'all' }) {
     { id: 'merchant', name: 'ทักษะพ่อค้า', when: 'ขายของ = XP พ่อค้า', bg: 'st_shop', actors: [['npc_merchant', 30]], status: `Lv ${merchantLv(f.merchant?.xp)}${merchantLv(f.merchant?.xp) >= 10 && f.merchant?.shopDay !== todayBkk() ? ' · 🏬 ร้านเปิดได้' : ''}`, C: MerchantBoard, board: true },
     { id: 'shop', name: 'ร้านแลกตั๋ว', when: 'ตั๋ว → ของ / หีบสุ่ม / GOLD เดือนละ 1', bg: 'st_ticket', actors: [['npc_merchant', 30]], status: (f.tickets?.bal || 0) >= 10 ? `🎟️ ${f.tickets.bal} พร้อมแลก` : `🎟️ ${f.tickets?.bal || 0}`, C: TicketShopBoard, board: true },
   ]
-  const g = G.find((x) => x.id === open)
-  const dgOwner = useDgOwner() // Digital Gate shows only for the owner's signed-in account (its data is private)
-  return (
-    <div className="play-tiles grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3" data-testid="minigames">
-      <div className="col-span-full"><TicketBar rpg={rpg} /></div>
-      {group === 'all' && <ScoreChase rpg={rpg} />}
-      {(() => { const j = f.act?.journal, wkNow = weekKey(), days = j?.wk === wkNow ? j.days : {}, n = Object.keys(days).length, st = (j?.stickers || []).filter((x) => x.wk === wkNow)[0], name = (id) => G.find((x) => x.id === id)?.name || id
-        return <div className="col-span-full px-inner px-2.5 py-1.5 text-[12px] flex items-center gap-2" data-testid="journal"><span>📔 สมุดเดินทาง</span><span className="flex gap-0.5">{Array.from({ length: 7 }, (_, i) => <i key={i} className={`inline-block w-3 h-3 rounded-full border border-slate-900 ${i < n ? 'bg-amber-400' : 'bg-white'}`} />)}</span><span className="flex-1 text-slate-600 truncate">{st ? `ได้สติกเกอร์ ${name(st.game)} แล้ว` : `ประทับวันละ 1 ดวงจากการเล่นจริง · ครบ 3 วันได้สติกเกอร์ (${n}/3)`}</span><span className="text-slate-500">{(j?.stickers || []).length} 🏷️</span></div> })()}
-      {(() => { const RANK = { event: 0, claim: 1, play: 2 }, cont = G.filter((x) => views[x.id] && views[x.id].phase in RANK).sort((a, b) => RANK[views[a.id].phase] - RANK[views[b.id].phase]).slice(0, 2)
-        return cont.length > 0 && <div className="col-span-full space-y-1" data-testid="continue-list"><b className="text-[13px]">ทำต่อ</b>{cont.map((x) => <button key={x.id} type="button" onClick={() => setOpen(x.id)} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`continue-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[views[x.id].phase]}`}>{PHASE_ICON[views[x.id].phase]}</span><span className="flex-1 text-[13px]"><b>{x.name}</b> · {views[x.id].label}{views[x.id].detail ? <span className="text-slate-500"> · {views[x.id].detail}</span> : null}</span><span className="text-[12px] font-semibold text-amber-800">{views[x.id].primary} ›</span></button>)}</div> })()}
-      {retired && <div className="col-span-full px-inner p-2 text-[12px] flex items-start gap-2" data-testid="legacy-retired"><span className="flex-1"><b>เปลี่ยนเป็นกิจกรรมแบบใหม่ทั้งหมดแล้ว</b> รอบแบบเดิมที่ค้างอยู่ถูกปิด รางวัลที่ได้ไปแล้วไม่หาย และเริ่มรอบใหม่ได้เลยสัปดาห์นี้ (บอสนับหลักชัยที่รับแล้วต่อให้)</span><button type="button" className="px-tab min-h-[36px]" onClick={() => rpg.setFarm?.({ legacyRetiredSeen: true })} data-testid="legacy-ok">รับทราบ</button></div>}
-      {dgOwner && (group === 'all' || group === 'games') && <DigitalGateTile onOpen={() => setOpen('gate')} />}
-      {open === 'gate' && <Suspense fallback={null}><DigitalGate onClose={() => setOpen(null)} /></Suspense>}
-      {G.filter((x) => !PLAY_GROUPS[group] || PLAY_GROUPS[group].includes(x.id)).map((x) => (
-        <button key={x.id} type="button" onClick={() => setOpen(x.id)} data-testid={`game-tile-${x.id}`} className="px-card p-0 overflow-hidden text-left active:scale-[.98] transition">
-          <Stage bg={x.bg} sky={x.sky} h={84} dark={x.dark}>
-            <div className="absolute inset-x-0 bottom-1 flex items-end justify-around">{x.actors.map(([who, sz, face], i) => <Actor key={i} who={who} size={sz} face={face || 'right'} />)}</div>
-            <span data-testid={`tile-phase-${x.id}`} data-phase={views[x.id]?.phase || ''} className={`absolute right-1 top-1 text-[9px] font-bold px-1 py-0.5 border border-slate-900 ${views[x.id] ? PHASE_STYLE[views[x.id].phase] : x.status === 'พร้อมเล่น' ? 'bg-emerald-400' : /❗|📦|🌾/.test(x.status) ? 'bg-amber-300 animate-pulse' : 'bg-slate-200'}`}>{views[x.id] ? `${PHASE_ICON[views[x.id].phase]} ${views[x.id].label.split(' • ')[0]}` : x.status === 'พร้อมเล่น' ? '● พร้อมเล่น' : /❗|📦|🌾/.test(x.status) ? x.status.split(' ')[0] : '✓'}</span>
-          </Stage>
-          <div className="px-2 py-1.5" title={x.when}><b className="text-[12px] block leading-tight">{x.name}</b>{TILE_CHIPS[x.id] ? <Chips items={TILE_CHIPS[x.id]} size={12} className="mt-0.5" testid={`tile-chips-${x.id}`} /> : <span className="text-[10px] text-slate-500 block truncate">{x.when}</span>}{!String(x.status).startsWith('พร้อม') && <span className="text-[10px] text-slate-500 block truncate">{x.status}</span>}</div>
-        </button>))}
+  const g = G.find((x) => x.id === id), setOpen = onClose
+  return <>
       {g && g.id === 'fish' && v3('fish') ? <FishV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'garden' && v3('garden') ? <GardenV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'craft' && v3('craft') ? <CraftV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'siege' && v3('siege') ? <SiegeV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'boss' && v3('boss') ? <BossV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'tourney' && v3('tourney') ? <TourneyV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'trail' && v3('trail') ? <TrailV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'board' && v3('board') ? <BoardV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'cp' && v3('cp') ? <CardPuzzleV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.id === 'merchant' && v3('merchant') ? <MerchantV3 rpg={rpg} title={g.name} onClose={() => { setOpen(null) }} /> : g && g.board && <g.C rpg={rpg} title={g.name} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => { setOpen(null) }} />}
-      {(open === 'hall' || open === 'sky' || open === 'pinball') && <GameHall rpg={rpg} start={open === 'hall' ? null : open} onClose={() => setOpen(null)} />}
-      {open === 'ring' && <Suspense fallback={null}><RingGame rpg={rpg} onClose={() => setOpen(null)} /></Suspense>}
+      {id === 'ring' && <Suspense fallback={null}><RingGame rpg={rpg} onClose={() => setOpen(null)} /></Suspense>}
+      {id === 'gate' && <Suspense fallback={null}><DigitalGate onClose={() => setOpen(null)} /></Suspense>}
       {g && !g.board && !g.full && <GameStage id={g.id} title={g.name} bg={g.scene || g.bg} sky={g.scene ? undefined : g.sky} dark={g.dark} actors={g.cast || g.actors} status={g.status === 'พร้อมเล่น' ? g.when : g.status} onClose={() => setOpen(null)}><g.C rpg={rpg} /></GameStage>}
-    </div>
-  )
+  </>
 }
 
 /* ======================= 🗝️ Treasure hunt ======================= */

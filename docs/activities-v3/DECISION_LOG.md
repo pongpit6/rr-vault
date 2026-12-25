@@ -449,3 +449,17 @@ Owner: most of the activity games were too thin to play; he likes fishing, Cryst
 - Rewards, daily harvests, ceilings, tickets, FIAT and GOLD did not change. The ring got tougher foes because the great moves made blind throws win.
 - Existing pictures stand in; no PixelLab was used.
 - Tests: `check-core.mjs`, `tests/play/icons.mjs`, `tree-ui.py W H tag`; balance `tests/play/sim.mjs <game> <N>`, `tests/play/sim-arcade.mjs <game> <N>`.
+
+
+## 100. One card a game, one room for the fortunes, the whole app looked over (owner, 25 Dec 2026)
+- Owner: the old activities open the same games again, so the menu is double; check every section on a PC and a phone; the fortune pages feel like cut-out pictures pasted on. Proposal approved 09:35 (`claude/games-menu-ux-plan.md` in the project).
+- **กิจกรรม** is one page (`GameHome.jsx`, map in `src/lib/gameMap.js`): eleven cards, one a game. The weekly and daily jobs are on the page of the game they are played with (`StagePage.jsx`: jobs, stages, what is upgraded and how far). The pond and the monster arena open directly and hold the stages of their own game. The trader and the ticket shop are in เมือง → แผงตลาด, คลังช่าง also in เมือง → โรงช่าง. The "free play" buttons on eight boards are gone: free play is on the game's page.
+- **In a run** (`run.js`, `side.js`): a panel on the left on a PC, a bag button on a phone, saying what every gift, tower, skill and team member does, its step now and its last step. WASD and arrows by key position (works with a Thai keyboard), Space, digits for gifts. The app's own 1–7 keys rest while a game, a board or a sheet is open: "1" used to throw him out of a run.
+- **Team**: drag and drop (`TeamBoard.jsx`), hold and drag on touch, tap still works.
+- **Fortunes** (`Room.jsx`): `st_fortune.png` is one place. The weather is drawn inside its own ball, the camera moves in the same room (ball, table, left window → star sky, round window → the twelve double hours), everything in the painting's own pixels. The dial and the five elements are drawn the same way (`Pix.jsx`). Readings, formulas and card odds did not change.
+- **PC pages**: content uses the full width, two columns (`.lq-cols`); the hunt scene stays only where it is looked at. Page headers are a framed banner as wide as the page. Text under 12 px grows on a PC as it already did on a phone. Arrows are drawn as pixels in the text colour.
+- **Recurring expense form** says what pressing save does: recorded now or on which day, and what it does to the card limit shown in the app. No formula changed.
+- The quest "month boss" is called ปีศาจนิสัยประจำเดือน now, so it is not confused with the activity บอสประจำเดือน. Pets are bought in the shop only; ปาร์ตี้ → สัตว์เลี้ยง shows his own.
+- Bugs fixed on the way: number keys left a game; Enter pressed the play button under a running game; the second skill step of the frost tower did nothing; the year chart of ba zi ran out of its box on a zoomed screen; a town bubble could say "undefined".
+- Rewards, harvests, ceilings, tickets, FIAT, GOLD and odds did not change. PixelLab: none used.
+- Tests: helper `tests/open_act.py` opens a game the way he does; `check-v2-icons.mjs` now proves every activity has exactly one place.

@@ -13,6 +13,7 @@ import { bkkHour } from '../lib/bkkDate'
  * home = your village (real realm + time of day), txns = market, money = treasury, portfolio = mage tower,
  * settings = forge. Runs at ~8 fps and stops when the app is hidden.
  */
+const SIDE = 104 // canvas px added on each side
 const W = 400, H = 240, GY = 196 // canvas px; background shapes are drawn at 2× (half-res space 200×120, ground at 96)
 
 function sky(g, top, bottom, h = 98) {
@@ -49,7 +50,7 @@ const SCENES = {
       const k = 0.75, span = LW * k - 200
       const off = Math.round(((Math.sin(now / 24000) + 1) / 2) * span)
       g.save(); g.translate(-off, 0); g.scale(k, k)
-      const fg = drawTown(g, o.town, now, { party: o.party.filter((p) => p !== 'knight'), pet: o.pet, hue: o.hue, dark: o.dark, world: o.world })
+      const fg = drawTown(g, o.town, now, { party: o.party.filter((p) => p !== 'knight'), pet: o.pet, hue: o.hue, dark: o.dark, world: o.world, quiet: true }) // the banner shows a slice of the town: a bubble would be cut
       g.restore()
       return () => { g.save(); g.translate(-off * 2, 0); g.scale(k, k); fg(); g.restore() }
     }
@@ -194,8 +195,10 @@ export default function PageBackdrop({ tab, tier = 1, party = [], pet = 'pet_fox
   const show = scene && !off && theme !== 'minimal'
   useEffect(() => {
     if (!show) return
-    const cv = ref.current, g = cv.getContext('2d')
-    g.imageSmoothingEnabled = false
+    // the scene is 400 wide; the banner is wider, so the background goes on at both sides as its own mirror image
+    const out = ref.current.getContext('2d'), cv = document.createElement('canvas'), g = cv.getContext('2d')
+    cv.width = W; cv.height = H; g.imageSmoothingEnabled = false; out.imageSmoothingEnabled = false
+    const sides = () => { for (const x of [SIDE, SIDE + 2 * W]) { out.setTransform(-1, 0, 0, 1, x, 0); out.drawImage(cv, 0, 0) } out.setTransform(1, 0, 0, 1, 0, 0) }
     let timer, alive = true
     const draw = () => {
       if (!alive) return
@@ -210,7 +213,7 @@ export default function PageBackdrop({ tab, tier = 1, party = [], pet = 'pet_fox
           if (O.current.dark && ['home', 'market', 'habits'].includes(tab)) { g.fillStyle = 'rgba(15,23,42,.45)'; g.fillRect(0, 0, 200, 120) }
         }
         g.setTransform(1, 0, 0, 1, 0, 0)
-        fg?.()
+        sides(); fg?.(); out.drawImage(cv, SIDE, 0)
       }
       timer = setTimeout(draw, useStore.getState().ui.lowAnim ? 400 : 125)
     }
@@ -218,7 +221,7 @@ export default function PageBackdrop({ tab, tier = 1, party = [], pet = 'pet_fox
     return () => { alive = false; clearTimeout(timer) }
   }, [show, tab]) // eslint-disable-line
   if (!show) return null
-  return <div className="page-backdrop" aria-hidden="true"><canvas ref={ref} width={W} height={H} /></div>
+  return <div className="page-backdrop" aria-hidden="true"><canvas ref={ref} width={W + 2 * SIDE} height={H} /></div>
 }
 
 /** Reads just what the backdrop needs (realm, party, pet, outfit) without running the whole RPG. */

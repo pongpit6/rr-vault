@@ -4,6 +4,7 @@ import sys, json, time, copy; sys.path.insert(0, '/tmp/pw')
 W, H = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (390, 844)
 import app
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 bad = []
 def ok(c, m): print('ok  ' if c else 'FAIL', m, flush=True); (None if c else bad.append(m))
 now = int(time.time() * 1000); DAY = 86400000
@@ -32,20 +33,21 @@ with sync_playwright() as p:
     c = pg.evaluate("async()=>{const d=await import('/src/lib/depth.js');const off=d.camAt(5000,1);localStorage.setItem('vault:actMotion',JSON.stringify({speed:1}));await new Promise(r=>setTimeout(r,600));const on=[0,8000,16000].map(t=>d.camAt(t,0));return {off,on}}"); ok(c['off'] == 0 and len(set(c['on'])) == 3 and max(map(abs, c['on'])) <= 7, f'the view sways, and holds still when motion is off {c}')
     lands = pg.evaluate("async()=>{const d=await import('/src/lib/depth.js');return (await Promise.all(Object.keys(d.MAP_GROUND).map(async k=>[k,(await fetch('./sprites/fg_'+k+'.png')).headers.get('content-type')]))).filter(x=>x[1]!=='image/png')}"); ok(not lands, f'every land has its front strip {lands}')
     # the guild board
-    calm('full'); pg.evaluate("localStorage.setItem('vault:act','board')"); app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); T('game-tile-board').click(); pg.wait_for_timeout(1300)
+    calm('full'); pg.evaluate("localStorage.setItem('vault:act','board')"); app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); act(pg, 'board'); pg.wait_for_timeout(1300)
     L = pg.evaluate("[...document.querySelectorAll('.gr-lane')].map(l=>{const t=l.querySelector('.gr-team'),r=l.getBoundingClientRect(),q=t&&t.getBoundingClientRect();return {away:l.dataset.away,home:!!l.querySelector('.gr-team.home'),x:q?(q.x-r.x)/r.width:null,inside:!q||(q.x>=r.x-14&&q.right<=r.right+6),walk:l.querySelector('.gr-fg').dataset.walk}})"); print(L)
     out = [x for x in L if x['walk'] == 'out']; inn = [x for x in L if x['walk'] == 'in']; home = [x for x in L if x['home']]
     ok(out and .3 < out[0]['x'] < .75, 'a team on its way out is on the road'); ok(inn and .15 < inn[0]['x'] < .7, 'a team coming back is on the road'); ok(home and home[0]['x'] < .12, 'a finished team stands at the door'); ok(all(x['inside'] for x in L), 'nobody walks out of the picture'); ok(wide() <= 0, 'board: no sideways scroll')
     sprites = pg.evaluate("[...document.querySelectorAll('.gr img')].filter(i=>i.complete&&!i.naturalWidth).map(i=>i.src)"); ok(not sprites, f'every picture is there {sprites}')
     pg.locator('[data-testid^=gb-claim-]').first.click(); pg.wait_for_timeout(500); ok(T('act-result').count() == 1, 'the goods are handed in')
-    calm('off'); app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); T('game-tile-board').click(); pg.wait_for_timeout(1000)
+    calm('off'); app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); act(pg, 'board'); pg.wait_for_timeout(1000)
     n = pg.evaluate("document.getAnimations().filter(a=>a.animationName?.startsWith('gr')).length"); ok(n == 0, f'motion off: the roads are still ({n})')
     # the stars and the elements
     for mode in ('full', 'off'):
         pg.goto('http://127.0.0.1:4173/#fortune'); calm(mode); pg.evaluate(FORT); pg.wait_for_timeout(500); T('fortune-tab-taksa').click(); pg.wait_for_timeout(900)
-        s = pg.evaluate("({n:document.querySelectorAll('.orb button').length,main:document.querySelectorAll('.orb button[data-k=main]').length,run:document.getAnimations().filter(a=>a.animationName==='skyTurn').length})")
-        ok(s['n'] == 8 and s['main'] == 1 and (s['run'] > 0) == (mode == 'full'), f'{mode}: eight stars, one rules {s}'); ok(wide() <= 0, 'stars: no sideways scroll')
-        if mode == 'full': pg.locator('.orb button[data-k=main]').dispatch_event('click'); pg.wait_for_timeout(500); ok(pg.get_by_text('เสวยอายุ').count() > 0, 'a star opens its years'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-        T('fortune-tab-bazi').click(); pg.wait_for_timeout(900); f = pg.locator('[data-flow]').count(); ok((f > 0) == (mode == 'full'), f'{mode}: sparks of the elements {f}')
+        pic = lambda q: pg.evaluate("(q) => document.querySelector(q).toDataURL()", q)
+        def moves(q): pg.wait_for_timeout(900); one = pic(q); pg.wait_for_timeout(700); return pic(q) != one
+        n = pg.locator('[data-testid=sky-orbit] button').count(); mv = moves('.ftn-room-view canvas'); ok(n == 8 and mv == (mode == 'full'), f'{mode}: eight stars, the sky lives {n} {mv}'); ok(wide() <= 0, 'stars: no sideways scroll')
+        if mode == 'full': pg.locator('[data-testid=sky-orbit] button').first.dispatch_event('click'); pg.wait_for_timeout(500); ok(pg.get_by_text('เสวยอายุ').count() > 0, 'a star opens its years'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        T('fortune-tab-bazi').click(); pg.wait_for_timeout(900); T('element-wheel').scroll_into_view_if_needed(); pg.wait_for_timeout(3000); f = moves('[data-testid=element-wheel] canvas'); ok(f == (mode == 'full'), f'{mode}: sparks of the elements {f}')
     ok(not errs, f'no errors {errs[:3]}'); b.close()
 print('FAILS', len(bad)); sys.exit(1 if bad else 0)

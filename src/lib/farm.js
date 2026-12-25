@@ -94,7 +94,7 @@ export function chestsDue({ habits, rpg, today }) {
   streakKeys('meditate', 21, 'นั่งสมาธิ')
   if ((rpg.noSpendStreak || 0) >= 7) for (let k = 7; k <= rpg.noSpendStreak; k += 7) out.push({ key: `nospend:${addDays(today, -(rpg.noSpendStreak - 1))}:${k}`, name: `ไม่ใช้เงิน ${k} วันติด`, tier: 1 })
   for (const b of habits?.finished || []) out.push({ key: `book:${b.id}`, name: `อ่านจบ “${b.title}”`, tier: 1 })
-  if (rpg.monthBoss?.done) out.push({ key: `mboss:${rpg.monthBoss.mk}`, name: 'ชนะบอสประจำเดือน', tier: 2 })
+  if (rpg.monthBoss?.done) out.push({ key: `mboss:${rpg.monthBoss.mk}`, name: 'ชนะปีศาจนิสัยประจำเดือน', tier: 2 })
   const save = rpg.quests?.find((q) => q.key.endsWith(':save') && q.key.startsWith('m:'))
   if (save?.done) out.push({ key: `save:${save.key}`, name: 'ออมได้ 20% ทั้งเดือน', tier: 2 })
   for (const b of rpg.bosses || []) if (!b.isGoal && b.defeated && b.account?.type === 'loan') out.push({ key: `debt:${b.id}`, name: `ปลดหนี้ ${b.accName}`, tier: 3 })

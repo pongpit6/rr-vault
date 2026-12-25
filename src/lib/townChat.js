@@ -273,9 +273,9 @@ export function townChats(rpg) {
   if (rpg.collectReady) add(2, [by('farmer')], [['farmer', `รายได้เมืองสะสมไว้ ${rpg.collectDays} วันแล้ว (+${fmt(rpg.collectAmount || 0)} FIAT)`], ['hero', 'เก็บได้ที่ไหนนะ'], ['farmer', 'กดเก็บใต้ฉากเมืองเลย เก็บไว้ได้สูงสุด 7 วัน']])
   const claimable = (rpg.quests || []).filter((q) => q.done && !q.claimedAt)
   if (claimable.length) add(3, [by('guard', 'merchant')], [[by('guard', 'merchant'), `เควสต์ “${claimable[0].name}” ทำสำเร็จแล้ว รอรับรางวัลอยู่นะ`], ['hero', 'ไปรับที่แท็บเควสต์ใช่ไหม'], [by('guard', 'merchant'), 'ใช่แล้ว ข้าจดไว้ให้ กลับจากพักแล้วค่อยไปรับก็ได้']])
-  if (rpg.monthBoss && !rpg.monthBoss.chosen && (rpg.monthBoss.options || []).length) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'เดือนนี้ท่านยังไม่ได้เลือกบอสประจำเดือนเลย'], ['hero', 'มีให้เลือกอะไรบ้างนะ'], [by('guard', 'farmer'), 'ทุกตัวสูงกว่าเดือนก่อนแค่ก้าวเดียว เลือกตัวที่ท้าทายแต่ทำได้']])
-  if (rpg.monthBoss?.chosen && !rpg.monthBoss.done) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `บอสประจำเดือน “${rpg.monthBoss.chosen.name}” ทำไปแล้ว ${fmt(rpg.monthBoss.progress)}/${fmt(rpg.monthBoss.chosen.target)}`], ['hero', 'เห็นระยะที่เดินมาแล้ว เดี๋ยวค่อยดูว่าจะเดินต่ออย่างไร']])
-  if (rpg.monthBoss?.done) add(3, [by('bard', 'merchant')], [[by('bard', 'merchant'), `ท่านปราบบอสประจำเดือน “${rpg.monthBoss.chosen.name}” แล้ว!`], ['hero', 'ขอบคุณที่อยู่ด้วยกัน เดือนหน้าค่อยดูว่าแรงพอรับเรื่องไหน']])
+  if (rpg.monthBoss && !rpg.monthBoss.chosen && (rpg.monthBoss.options || []).length) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), 'เดือนนี้ท่านยังไม่ได้เลือกปีศาจนิสัยประจำเดือนเลย'], ['hero', 'มีให้เลือกอะไรบ้างนะ'], [by('guard', 'farmer'), 'ทุกตัวสูงกว่าเดือนก่อนแค่ก้าวเดียว เลือกตัวที่ท้าทายแต่ทำได้']])
+  if (rpg.monthBoss?.chosen && !rpg.monthBoss.done) add(2, [by('guard', 'farmer')], [[by('guard', 'farmer'), `ปีศาจนิสัยประจำเดือน “${rpg.monthBoss.chosen.name}” ทำไปแล้ว ${fmt(rpg.monthBoss.progress)}/${fmt(rpg.monthBoss.chosen.target)}`], ['hero', 'เห็นระยะที่เดินมาแล้ว เดี๋ยวค่อยดูว่าจะเดินต่ออย่างไร']])
+  if (rpg.monthBoss?.done) add(3, [by('bard', 'merchant')], [[by('bard', 'merchant'), `ท่านปราบปีศาจนิสัยประจำเดือน “${rpg.monthBoss.chosen.name}” แล้ว!`], ['hero', 'ขอบคุณที่อยู่ด้วยกัน เดือนหน้าค่อยดูว่าแรงพอรับเรื่องไหน']])
   // debt bosses, goals and the story act
   const debt = (rpg.bosses || []).filter((b) => b.active && !b.isGoal).sort((a, b) => b.hp - a.hp)[0]
   if (debt && debt.maxHp) {
@@ -360,7 +360,7 @@ export function townChats(rpg) {
     const laidOn = BN.GAMES.find((g) => BN.treeOf(f, g).some((l) => l >= 3))
     if (laidOn) add(1, [by('bard', 'teacher', 'guard')], [[by('bard', 'teacher', 'guard'), 'ข้าเห็นท่านนั่งย้ายดาวในผังไปมาอยู่นาน ตกลงเลือกสายไหน'], ['hero', 'เลือกสายที่ถนัดก่อน ไม่ชอบก็ย้ายได้ ดาวไม่หายไปไหน'], [by('bard', 'teacher', 'guard'), 'ครบทุกสายไม่ได้สินะ แบบนี้แหละถึงได้คิด']])
     if (full > 0) add(1, [by('bard', 'guard')], [[by('bard', 'guard'), `มีเกมที่ท่านเก็บดาวครบทุกด่านแล้ว ${full} เกม ข้าจดไว้ในเพลงแล้วนะ`], ['hero', 'ดวงสุดท้ายยากสุด แต่ก็จำได้แม่นสุด']])
-    if (!bits && rpg.level >= 3) add(1, [by('merchant', 'smith')], [[by('merchant', 'smith'), 'ลานเกมมีของให้เก็บกลับมาทุกวัน วันละไม่กี่รอบ ทำสิ่งที่ตั้งใจไว้ครบก็ได้รอบเพิ่ม'], ['hero', 'เล่นแล้วได้ของมาใช้ต่อสินะ ค่อยน่าแวะหน่อย']])
+    if (!bits && rpg.level >= 3) add(1, [by('merchant', 'smith')], [[by('merchant', 'smith'), 'เกมในกิจกรรมมีของให้เก็บกลับมาทุกวัน วันละไม่กี่รอบ ทำสิ่งที่ตั้งใจไว้ครบก็ได้รอบเพิ่ม'], ['hero', 'เล่นแล้วได้ของมาใช้ต่อสินะ ค่อยน่าแวะหน่อย']])
   }
   if ((f.act?.chase?.stars || 0) > 0) add(1, [by('bard', 'guard')], [[by('bard', 'guard'), `ท่านชนะสถิติตัวเองครบสามเกมมาแล้ว ${f.act.chase.stars} สัปดาห์`], ['hero', 'คู่แข่งที่ตามทันยากที่สุดคือตัวเองเมื่อสัปดาห์ก่อน']])
   if ((f.souv || []).length > 0) add(1, [by('smith', 'farmer', 'guard')], [[by('smith', 'farmer', 'guard'), 'รูปปั้นหน้าเมืองนั่นสลักได้เหมือนตัวจริงจนเด็ก ๆ ไม่กล้าเดินผ่าน'], ['hero', 'เดินผ่านได้ ตัวจริงไม่อยู่ที่นั่นแล้ว']])

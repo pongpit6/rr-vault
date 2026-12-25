@@ -6,6 +6,7 @@ from collections import Counter
 from PIL import Image
 from playwright.sync_api import sync_playwright
 import app, json
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].pop('camps', None); data['farm']['campLast'] = {}; data['farm'].setdefault('act', {}).pop('runs', None); app.data = data
 JS = r'''() => { const root = document.querySelector('[data-testid=act-sheet]') || document.querySelector('[data-board]'); const out = []; if (!root) return out; const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',') }
  root.querySelectorAll('*').forEach(el => { if (el.closest('svg') || el.closest('[aria-hidden=true]') || el.tagName === 'KBD') return; const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); const btn = el.tagName === 'BUTTON'; if (own.length < 2 && !btn) return
@@ -19,7 +20,7 @@ bad = []
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]')
     for g in ['siege', 'boss', 'tourney', 'trail', 'craft', 'garden', 'board', 'merchant', 'fish', 'cp']:
-        app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(400); T(f'game-tile-{g}').click(); pg.wait_for_timeout(1500)
+        app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(400); act(pg, g); pg.wait_for_timeout(1500)
         for sheet in ['', 'upgrade', 'collection', 'howto']:
             if sheet:
                 if not T(f'act-tab-{sheet}').count(): continue

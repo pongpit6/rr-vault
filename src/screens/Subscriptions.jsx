@@ -28,7 +28,7 @@ export default function Subscriptions() {
   const monthly = round2(active.reduce((t, s) => t + monthlyOf(s, fx), 0))
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5 max-w-3xl mx-auto">
       <div className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-bold">รายจ่ายประจำ</h1>
         <Button className="!py-2 text-sm" onClick={() => setEdit({})}><Plus size={16} /> เพิ่ม</Button>
@@ -75,6 +75,24 @@ export default function Subscriptions() {
       <SubForm open={!!edit} initial={edit} onClose={() => setEdit(null)} />
     </div>
   )
+}
+
+/** what pressing บันทึก does, in words: recorded now or on which day, and what it does to the card limit shown in the app (display only) */
+export function nextWords(f, today = todayISO()) {
+  const full = (d) => `${shortDate(d)} ${+d.slice(0, 4) + 543}`, n = daysUntil(f.nextDate)
+  if (f.active === false) return { now: false, head: 'หยุดชั่วคราวอยู่ จะยังไม่จดรายการ', tail: null }
+  if (!f.auto) return { now: false, head: 'แอปจะไม่จดให้ เป็นแค่การเตือนวันตัดเงิน', tail: `ครั้งถัดไป ${full(f.nextDate)}` }
+  if (f.nextDate > today) return { now: false, head: `ยังไม่จดตอนนี้ จะจดวันที่ ${full(f.nextDate)} (อีก ${n} วัน)`, tail: `รอบต่อไป ${full(addCycle(f.nextDate, f.cycle))}` }
+  let d = f.nextDate, k = 0; while (d <= today && k < 60) { d = addCycle(d, f.cycle); k++ }
+  return { now: true, head: k > 1 ? `กดบันทึกแล้วจดทันที ${k} รายการ (รอบที่ผ่านมาแล้ว)` : 'กดบันทึกแล้วจดเป็นรายจ่ายทันที', tail: `รอบต่อไป ${full(d)}` }
+}
+function WhatNext({ f, acc }) {
+  const w = nextWords(f), card = acc?.type === 'credit'
+  return <div className={`mt-3 p-3 rounded-2xl border text-sm ${w.now ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`} data-testid="sub-next" data-now={w.now ? 1 : 0}>
+    <div className="font-semibold flex items-start gap-2"><CalendarClock size={18} className="shrink-0 mt-0.5" /> {w.head}</div>
+    {f.auto && f.active !== false && <div className="mt-1 text-slate-600">{card ? (w.now ? `วงเงิน ${acc.name} ในแอปลดลงทันที` : `วงเงิน ${acc.name} ในแอปลดลงวันนั้น วันนี้ยังเท่าเดิม`) : acc ? `หักจาก ${acc.name}${w.now ? 'ทันที' : 'วันนั้น'}` : ''}</div>}
+    {w.tail && <div className="mt-0.5 text-slate-500">{w.tail}</div>}
+  </div>
 }
 
 export function SubForm({ open, initial, onClose }) {
@@ -162,7 +180,6 @@ export function SubForm({ open, initial, onClose }) {
 
       <Label className="mt-4">ตัดเงินครั้งถัดไป</Label>
       <input type="date" className="field" value={f.nextDate} onChange={(e) => set({ nextDate: e.target.value || todayISO() })} />
-      <div className="text-xs text-slate-500 mt-1 flex items-center gap-1"><CalendarClock size={13} /> รอบถัดจากนั้น {shortDate(addCycle(f.nextDate, f.cycle))}</div>
 
       <Label className="mt-4">ตัดจาก</Label>
       <AccountChips accounts={accounts} balances={balances} value={f.account} onChange={(account) => set({ account })} filter={(a) => a.type !== 'loan' && a.type !== 'invest'} />
@@ -172,6 +189,7 @@ export function SubForm({ open, initial, onClose }) {
         <div className="flex-1 text-sm"><div className="font-medium">บันทึกรายจ่ายอัตโนมัติเมื่อถึงรอบ</div><div className="text-xs text-slate-500">ถ้าตัดผ่านบัตรเครดิต ระบบจะกันเงินชำระบัตรให้ด้วย</div></div>
         <div className={`w-11 h-6 rounded-full p-0.5 transition ${f.auto ? 'bg-ac' : 'bg-slate-900/10'}`}><div className={`w-5 h-5 rounded-full bg-white shadow transition ${f.auto ? 'translate-x-5' : ''}`} /></div>
       </button>
+      <WhatNext f={f} acc={accounts.find((a) => a.id === f.account)} />
     </Sheet>
   )
 }

@@ -1,6 +1,7 @@
 import sys, json, re, os, shutil; sys.path.insert(0, '/tmp/pw')
 from app import boot, goto
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H = int(sys.argv[1]), int(sys.argv[2]); tag = sys.argv[3]; mode = sys.argv[4] if len(sys.argv) > 4 else 'hold'
 frames = f'/tmp/act/fr_{tag}'; shutil.rmtree(frames, ignore_errors=True); os.makedirs(frames)
 k = [0]
@@ -11,7 +12,7 @@ with sync_playwright() as p:
     b, pg, errs = boot(p, W, H)
     pg.evaluate("localStorage.setItem('vault:act','fish'); localStorage.setItem('vault:fishMode', '%s')" % mode)
     goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-fish]').click(); pg.wait_for_timeout(800)
+    act(pg, 'fish'); pg.wait_for_timeout(800)
     shot(pg, 'idle')
     pg.locator('[data-testid=bait-stable]').click()
     pg.locator('[data-testid=fish-cast]').click()

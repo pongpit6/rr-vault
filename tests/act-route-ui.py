@@ -3,6 +3,7 @@ from playwright.sync_api import sync_playwright
 import app
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 from arcade_bot import play
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].pop('missions', None); app.data = data
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H)
@@ -10,7 +11,7 @@ with sync_playwright() as p:
     if LENS:
         app.goto(pg, 'adv', 'hunt', 1500); pg.locator('[data-testid=lens-chip]').first.click(); pg.wait_for_timeout(500); pg.locator('[data-testid=lens-lang-ja]').click(); pg.wait_for_timeout(500); pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-board]').click(); pg.wait_for_timeout(900)
+    act(pg, 'board'); pg.wait_for_timeout(900)
     cs = pg.locator('[data-testid^=gb-c-]'); print('contracts', cs.count())
     for i in range(cs.count()):
         cs.nth(i).click(); pg.wait_for_timeout(250)

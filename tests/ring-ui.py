@@ -5,13 +5,14 @@ import app
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from play_bot import play
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H = int(sys.argv[1]), int(sys.argv[2]); os.makedirs('/tmp/act', exist_ok=True); bad = []
 def ok(c, m): print('ok  ' if c else 'FAIL', m, flush=True); (None if c else bad.append(m))
 d = json.load(open('/tmp/fx/rpg.json')); f = d['farm']; f.pop('ring', None); f['dex'] = {**(f.get('dex') or {}), 'boar': 40, 'bee': 25, 'wolf': 12, 'king_slime': 9, 'crow': 3}; f['bag'] = {**(f.get('bag') or {}), 'herb': 30, 'wood': 10, 'fiber': 5}; app.data = d
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]'); shot = lambda n: pg.screenshot(path=f'/tmp/act/ring_{W}_{n}.png'); w = lambda n: pg.wait_for_timeout(n)
     farm = lambda: pg.evaluate("()=>new Promise(r=>{const q=indexedDB.open('keyval-store');q.onsuccess=()=>{const g=q.result.transaction('keyval').objectStore('keyval').get('vault:items');g.onsuccess=()=>r(g.result.rpg.data.farm)}})")
-    app.goto(pg, 'play', 'games'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); w(500); T('rpg-sub-play-games').click(); w(500); fiat = pg.locator('.lq-pill').first.inner_text(); T('game-tile-ring').click(); w(1500); shot('start'); T('rg-begin').click(); w(900)
+    app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); w(500); w(500); fiat = pg.locator('.lq-pill').first.inner_text(); act(pg, 'ring'); w(1500); shot('start'); T('rg-begin').click(); w(900)
     ok(T('rg-slot-0').count() == 1 and pg.locator('.rg-ranch button').count() == 3, 'three starters live here')
     T('rg-mon-slime_g').click(); w(400); shot('mon'); n0 = farm()['bag']['herb']; T('rg-food-herb').click(); w(900); r = farm(); ok(r['bag']['herb'] == n0 - 1 and r['ring']['own']['slime_g']['xp'] > 0, 'a meal uses one herb and gives EXP')
     for _ in range(4): T('rg-food-herb').click(); w(250)

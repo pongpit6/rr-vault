@@ -17,7 +17,7 @@ function useWidth() {
   const ref = useRef(null), [w, setW] = useState(320)
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return
-    const set = () => setW(Math.max(200, Math.round(el.getBoundingClientRect().width)))
+    const set = () => setW(Math.max(200, el.clientWidth) /* the page may be zoomed on a large screen: layout pixels, not screen pixels */)
     set()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null
     ro?.observe(el); return () => ro?.disconnect()
@@ -52,7 +52,7 @@ function Detail({ it, l, onPrev, onNext, testid }) {
       </div>
       {it.sub && <div className="text-slate-500">{it.sub}{it.now ? ' · ตอนนี้' : ''}</div>}
       {it.text && <div className="line-clamp-3">{it.text}</div>}
-      {it.onOpen && <button className="px-more" onClick={it.onOpen} data-testid={`${testid}-open`}>อ่านเต็ม ›</button>}
+      {it.onOpen && <button className="px-more" onClick={it.onOpen} data-testid={`${testid}-open`}>อ่านเต็ม</button>}
     </div>
   )
 }
@@ -134,12 +134,12 @@ export function BlockChart({ items, levels, compact = false, testid }) {
         <div className="flex">
           {items.map((it, i) => { const l = lv(it); return (
             <div key={i} className="flex flex-col items-center" style={{ width: cw }} data-testid={testid && `${testid}-${i}`}>
-              <div className="text-[9px] h-3 leading-3 font-bold text-pink-600">{it.now ? (compact ? '▼' : 'ตอนนี้') : ''}</div>
+              <div className="text-[11px] h-4 leading-4 font-bold text-pink-600 whitespace-nowrap">{it.now ? (compact ? '▼' : 'ตอนนี้') : ''}</div>
               <div className="grid place-items-center rounded-md text-white font-bold" style={{ width: Math.max(8, cw - (compact ? 2 : 4)), height: bh, background: l.color, outline: i === sel ? '2px solid #0f172a' : it.now ? '2px solid #db2777' : undefined, outlineOffset: 1, fontSize: cw < 30 ? 10 : 12 }}>
                 {!compact && (it.top ?? sgn(it.v))}
               </div>
               {it.icon && !compact && <PxIcon name={it.icon} size={Math.min(16, cw - 6)} className="mt-0.5" />}
-              <div className="text-[9px] text-slate-600 leading-tight text-center whitespace-nowrap overflow-hidden" style={{ maxWidth: cw }}>{it.bottom}</div>
+              <div className="text-[11px] text-slate-600 leading-tight text-center whitespace-nowrap overflow-hidden" style={{ maxWidth: cw }}>{cw < 32 && /^\d{4}$/.test(it.bottom) ? `’${String(it.bottom).slice(2)}` : it.bottom}</div>
             </div>) })}
         </div>
         <Tip tip={tip} w={w} />

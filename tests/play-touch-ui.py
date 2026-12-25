@@ -2,6 +2,7 @@
 and the game answers the finger. python3 tests/play-touch-ui.py [W H]"""
 import sys, json; sys.path.insert(0, '/tmp/pw')
 import app
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act, stages, home  # noqa
 from playwright.sync_api import sync_playwright
 W, H = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (390, 844); bad = []
 def ok(c, m): print('ok  ' if c else 'FAIL', m); (None if c else bad.append(m))
@@ -13,9 +14,9 @@ with sync_playwright() as p:
         t('touchStart', (x, y))
         for i in range(1, 6): t('touchMove', (x + dx * i / 5, y + dy * i / 5)); pg.wait_for_timeout(12)
         pg.wait_for_timeout(hold); t('touchEnd')
-    app.goto(pg, 'play', 'games'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); T('game-tile-hall').first.click(); pg.wait_for_timeout(900)
+    app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); pg.wait_for_timeout(900)
     for g in ('ride', 'delve', 'fort', 'brawl', 'blade', 'fling', 'pot'):
-        T(f'hall-{g}').click(); T('bn-play').click(); pg.wait_for_selector('[data-testid=play] canvas'); pg.wait_for_timeout(900); a = pg.evaluate('JSON.stringify({...__run().s, t: 0})')
+        stages(pg, g); T('bn-play').click(); pg.wait_for_selector('[data-testid=play] canvas'); pg.wait_for_timeout(900); a = pg.evaluate('JSON.stringify({...__run().s, t: 0})')
         for i in range(26):
             if pg.locator('[data-testid=pl-over]').count(): break
             if pg.locator('.pl-gift').count(): pg.wait_for_timeout(400); pg.locator('.pl-gift').first.click(); pg.wait_for_timeout(200)
@@ -29,5 +30,5 @@ with sync_playwright() as p:
                 if pg.locator('.pl-gift').count(): pg.wait_for_timeout(400); pg.locator('.pl-gift').first.click()
                 else: pg.keyboard.press('Escape')
             pg.wait_for_timeout(450)
-        pg.wait_for_timeout(500); ok(pg.locator('[data-testid=play]').count() == 0, f'{g}: a way out'); T('bn-back').click(); pg.wait_for_timeout(400)
+        pg.wait_for_timeout(500); ok(pg.locator('[data-testid=play]').count() == 0, f'{g}: a way out'); home(pg, g)
     print('FAILS', len(bad)); b.close(); sys.exit(1 if bad else 0)

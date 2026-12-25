@@ -13,8 +13,8 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 import app
 
-SUBS = {'status': ['today'], 'adv': ['hunt', 'map', 'camp', 'log'], 'play': ['all', 'weekly', 'games', 'jobs'],
-        'party': ['members', 'identity', 'skills', 'gear', 'shadows', 'pets'], 'bag': ['items', 'equip'],
+SUBS = {'status': ['today'], 'adv': ['hunt', 'map', 'camp', 'log'], 'play': ['all'],
+        'party': ['members', 'identity', 'skills', 'gear', 'shadows', 'pets'], 'bag': ['items'],
         'market': ['shop', 'craft', 'stall', 'exchange', 'town', 'buildings', 'npcs', 'decor', 'economy'],
         'quests': ['daily', 'weekly', 'monthly', 'story'], 'collection': ['dex', 'cards', 'museum', 'appearance', 'achievements', 'story']}
 OK_TID = {'eq-shards', 'guide-sec-start-tabs'}
@@ -65,6 +65,8 @@ with sync_playwright() as p:
         b, pg, errs = app.boot(p, W, H)
         app.goto(pg, 'status', 'today', 1200)
         for t, ss in SUBS.items():
+            if t != 'status': # a fresh browser per tab: one page reloaded forty times stops answering
+                res += [{'page': 'errors', 'theme': theme, 'tag': '-', 'ratio': 0, 'text': e[:50], 'cls': '', 'tid': ''} for e in errs[:1]]; b.close(); b, pg, errs = app.boot(p, W, H)
             for s in ss:
                 app.goto(pg, t, s, 1400); scan(pg, f'{t}.{s}', '.game-read', theme, res)
         # a light app card (the debt card on quests › story) shown inside the game

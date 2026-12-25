@@ -126,15 +126,18 @@ html[data-theme="pixel-night"] .px-chip, html[data-theme="pixel-night"] .px-box 
 /* ---------- page backdrops: a scene strip above each page ---------- */
 /* canvas 400×240, feet at y=196: sized so the party stands just above the page title */
 .page-backdrop { position: absolute; left: 0; right: 0; top: 0; height: 132px; pointer-events: none; z-index: 0; overflow: hidden; }
-.page-backdrop canvas { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); width: 520px; height: 312px; max-width: none; image-rendering: pixelated; opacity: .6;
+.page-backdrop canvas { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); width: 790px; height: 312px; max-width: none; image-rendering: pixelated; opacity: .6;
   -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .page-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, transparent 72%, var(--px-page) 100%); }
 html[data-theme="pixel-night"] .page-backdrop canvas { opacity: .65; }
 .has-backdrop { padding-top: 104px !important; }
 @media (min-width: 768px) {
-  .page-backdrop { height: 170px; }
-  .page-backdrop canvas { width: 760px; height: 456px; bottom: -58px; }
-  .has-backdrop { padding-top: 140px !important; }
+  /* a framed banner as wide as the page, not a faded patch in the middle that the tabs cut (owner 25 Dec 2026) */
+  .page-backdrop { left: 32px; right: 32px; top: 16px; height: 152px; max-width: 1152px; margin: 0 auto; border: 2px solid var(--px-ink); border-radius: 10px; }
+  .page-backdrop canvas { width: 1156px; height: 456px; bottom: -58px; opacity: 1; -webkit-mask: none; mask: none; }
+  html[data-theme="pixel-night"] .page-backdrop canvas { opacity: .85; }
+  .page-backdrop::after { content: none; }
+  .has-backdrop { padding-top: 180px !important; }
 }
 
 /* ---------- Bitcoin power law (same look in every theme) ---------- */

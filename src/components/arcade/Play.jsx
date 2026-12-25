@@ -10,10 +10,10 @@ import { stageOf } from '../../lib/play/stages'
 import { gradeOf } from '../../lib/arcade/kit'
 import { MON_BY_ID } from '../../lib/farmData'
 import { ringLook, mine, powerOf } from '../../lib/ring'
-import { kitOf, gainRows, LANDS, POTIONS, benchOf } from '../../lib/bench'
+import { kitOf, broughtOf, gainRows, LANDS, POTIONS, benchOf } from '../../lib/bench'
 import { EmoText } from '../px'
 
-const PlayGame = lazy(() => import('../play/PlayGame'))
+const PlayGame = lazy(() => import('../play/PlayGame')), GameHall = lazy(() => import('../play/GameHall'))
 /** which game a name means today */
 export const playId = (game) => NOW[game] || (PLAY[game] ? game : null)
 /** where the gear parts of a run without a land of its own come from: the furthest land he may hunt in */
@@ -40,14 +40,14 @@ export default function ArcadePlay({ rpg, game, onDone, prep = null, quiet = fal
   const pick = benchOf(rpg.farm).team, team = pick.length === 4 ? pick.map((q) => { const m = mine(rpg.farm?.ring || {}, q); return m ? { id: m.id, glow: m.glow, ar: m.ar, el: m.el } : PLAY.fling.TEAM[q] ? q : null }).filter(Boolean) : ringLook(rpg.farm?.ring), lv = rpg.farm?.ring?.team?.length ? rpg.farm.ring.team.map((q) => mine(rpg.farm.ring, q)).filter(Boolean).reduce((a, f, _, l) => a + (f.lv * 0.006 + (f.aw || 0) * 0.05) / l.length, 0) : 0
   const opt = () => { const b = brought(id); more.current = POTIONS[b.potion]?.kit.more || 0; if (id === 'fling') b.kit.pow = Math.round((b.kit.pow + Math.min(0.6, lv)) * 100) / 100; return { ...(st ? st.opt : g ? g.opt : {}), ...(id === 'fling' ? { team } : {}), ...(id === 'fort' ? { guards: guardsOf(rpg) } : {}), kit: b.kit } }
   const settle = (s, r) => { const x = r ? { q: r.q, won: !!s.won || r.q >= 0.6, grade: r.grade } : (({ q, won }) => ({ q, won, grade: gradeOf(q) }))(gradeFree(id, s)); return settleRun(rpg, { game: id, map: land, stage: !!st, ...x, won: st ? !!s.won : x.won, mission: st ? st.mission.done(s) : false, brew: prep?.brew || benchOf(rpg.farm).use.brew, more: more.current }) }
-  return <Suspense fallback={null}><PlayGame game={id} seed={p.seed} opt={opt} look={st ? { bg: `map_${prep.map}` } : free ? {} : look} best={rec?.best || 0} settle={quiet ? null : settle} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })}
+  return <Suspense fallback={null}><PlayGame game={id} seed={p.seed} opt={opt} look={st ? { bg: `map_${prep.map}` } : free ? {} : look} best={rec?.best || 0} settle={quiet ? null : settle} brought={() => broughtOf(rpg.farm, id, { potion: once.current.v?.potion })} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })}
     goal={st ? { tx: st.tx, law: st.law, mission: st.mission, again: true, quit: 'เลิกเล่น (ไม่ใช้สิทธิ์เก็บของ)' } : g && { tx: g.tx, gain: p.gain, quit: p.quitText || 'ข้าม (ผลปกติ)' }} onRecord={(r) => rpg.arcadeRecord?.(id, r)} onDone={onDone} /></Suspense>
 }
-/** unlimited: no turn of an activity is used; the personal record is kept, and it counts as one of today's harvests while any is left */
-export function PracticeBtn({ rpg, game, label }) {
-  const [on, setOn] = useState(false), id = playId(game) || game, rec = rpg.farm?.act?.arcade?.[id]
+/** from a board to the stages of its game (the pond → the giant fish) */
+export function StageDoor({ rpg, game, e, th }) {
+  const [on, setOn] = useState(false)
   return <>
-    <button type="button" className="tbl-token" onClick={() => setOn(true)} data-testid={`practice-${game}`} title={`${label || 'เล่นฟรี'} ไม่จำกัด`}><EmoText text="🎮" size={22} /><span>เล่นฟรี</span>{rec?.best ? <small className="num">สถิติ {rec.best.toLocaleString()}</small> : null}</button>
-    {on && <ArcadePlay rpg={rpg} game={game} practice onDone={() => setOn(false)} />}
+    <button type="button" className="tbl-token" onClick={() => setOn(true)} data-testid={`door-${game}`}><EmoText text={e} size={22} /><span>{th}</span></button>
+    {on && <Suspense fallback={null}><GameHall rpg={rpg} start={game} onClose={() => setOn(false)} /></Suspense>}
   </>
 }

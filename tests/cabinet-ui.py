@@ -3,13 +3,14 @@ python3 tests/cabinet-ui.py W H"""
 import sys, json, os; sys.path.insert(0, '/tmp/pw')
 import app
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H = int(sys.argv[1]), int(sys.argv[2]); os.makedirs('/tmp/act', exist_ok=True); bad = []
 def ok(c, m): print('ok  ' if c else 'FAIL', m, flush=True); (None if c else bad.append(m))
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]'); shot = lambda n: pg.screenshot(path=f'/tmp/act/cab_{W}_{n}.png')
     fiat0 = None
     for g in ('sky', 'pinball'):
-        app.goto(pg, 'play', 'games'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); T('rpg-sub-play-games').click(); pg.wait_for_timeout(500); T(f'game-tile-{g}').click(); pg.wait_for_timeout(900); shot(f'{g}_lobby'); ok(T(f'stage-{g}').count() == 1, f'{g}: its page opens')
+        app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]:visible').first.click(); pg.wait_for_timeout(500); pg.wait_for_timeout(500); act(pg, g); pg.wait_for_timeout(900); shot(f'{g}_lobby'); ok(T(f'stage-{g}').count() == 1, f'{g}: its page opens')
         T('bn-free').click(); pg.wait_for_timeout(500); shot(f'{g}_intro'); T('arc-start').click(); pg.wait_for_timeout(500); ok(T('arc-teach').count() == 1, f'{g}: the first round teaches')
         m = pg.mouse; box = T('arc-canvas').bounding_box(); X = lambda x: box['x'] + box['width'] * x; Y = lambda y: box['y'] + box['height'] * y; step = lambda: pg.evaluate("+(document.querySelector('[data-testid=arc-teach]')?.dataset.step ?? 99)")
         def until(n, act, tries=30):

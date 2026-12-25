@@ -120,7 +120,7 @@ export function drawTown(g, t, now, o = {}) {
     if (o.pet) { const ps = [22, 27, 33][(gr?.pet?.stage || 1) - 1]; drawStill(g, o.pet, hx2 - 30 - (ps - 22), fy - (Math.floor(now / 400) % 2), ps) }
     // whoever is talking in the town chat gets a speech bubble
     const tk = useStore.getState().ui.townTalk
-    if (tk && Date.now() - tk.at < 5000 && !useStore.getState().ui.noBubbles) {
+    if (tk && !o.quiet && Date.now() - tk.at < 5000 && !useStore.getState().ui.noBubbles) {
       const sp = tk.who === 'hero' ? 'hero' : ['healer', 'mage', 'ranger'].includes(tk.who) ? tk.who : tk.who === 'apprentice' ? 'npc_apprentice' : tk.who === 'visitor' ? (o.extra || []).find((e) => e.startsWith('visitor_')) : (RESIDENTS.find((r) => r.id === tk.who) || NPC_BY_ID[tk.who])?.sprite
       const p = at[sp]
       if (p) speech(g, tk.text, p[0], p[1], W2)
@@ -130,6 +130,7 @@ export function drawTown(g, t, now, o = {}) {
 
 /** a pixel speech bubble above (x, y): up to two lines, emoji stripped */
 function speech(g, text, x, y, W2) {
+  if (!text) return
   const clean = String(text).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s+/g, ' ').trim()
   g.font = '600 11px sans-serif'
   const segs = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(clean)].map((x) => x.segment) : clean.split('')

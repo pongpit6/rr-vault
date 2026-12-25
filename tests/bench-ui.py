@@ -2,6 +2,7 @@
 import sys, json; sys.path[:0] = ['/tmp/pw', 'tests']
 import app
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 d = json.load(open('/tmp/fx/rpg.json')); f = d['farm']; IT = ['core', 'ore', 'rune', 'steel', 'mark', 'plan', 'seed', 'bait', 'oil', 'scale', 'dust', 'glass']
 f['bench'] = {'it': {k: 20 for k in IT}, 'part': {'meadow': 45}, 'pot': {'power': 2}, 'up': {'cross': 1}}
@@ -14,7 +15,7 @@ with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]'); shot = lambda n: pg.screenshot(path=f'/tmp/act/bench_{tag}_{n}.png')
     farm = lambda: pg.evaluate("import('/src/store.js').then((m) => (m.useStore || m.default).getState().items.rpg.data.farm)")
     back = lambda: (pg.keyboard.press('Escape'), pg.wait_for_timeout(500))
-    app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); T('game-tile-hall').first.click(); T('hall-bench').wait_for(); T('hall-bench').click(); pg.wait_for_timeout(400)
+    app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); T('gh-bench').wait_for(); T('gh-bench').click(); pg.wait_for_timeout(400)
     T('bn-drink-power').click(); pg.wait_for_timeout(500); fm = farm(); ok('a potion is drunk', fm['bench']['drink']['k'] == 'power' and fm['bench']['pot']['power'] == 1); ok('only one a day', T('bn-drink-power').is_disabled())
     T('bn-cook-rare').click(); pg.wait_for_timeout(400); fm = farm(); ok('a potion from scales', fm['bench']['pot']['rare'] == 1 and fm['bench']['it']['scale'] == 16); shot('items')
     T('bn-it-oil').click(); T('bn-swap-to').select_option('core'); T('bn-swap-go').click(); pg.wait_for_timeout(400); T('bn-heap').click(); pg.wait_for_timeout(400); fm = farm(); ok('spare things are changed', fm['bench']['it']['core'] == 21 and fm['bench']['it']['oil'] == 6 and fm['bench']['part']['meadow'] == 47); T('bn-swap').scroll_into_view_if_needed(); pg.wait_for_timeout(1800); shot('swap')
@@ -23,11 +24,11 @@ with sync_playwright() as p:
     T('bench-gear').click(); pg.wait_for_timeout(300); T('bn-kind-hat_top').click() if T('bn-kind-hat_top').count() else None; n0 = len(farm()['eq']['bag'] if farm().get('eq') else []); T('bn-make-skip').click(); pg.wait_for_timeout(600); fm = farm(); ok('gear from parts', len(fm['eq']['bag']) == n0 + 1 and fm['bench']['part']['meadow'] == 27); shot('gear')
     T('bench-ups').click(); pg.wait_for_timeout(300); T('bn-up-tower').click(); pg.wait_for_timeout(300); T('bn-up-tank').click(); pg.wait_for_timeout(300); fm = farm(); ok('upgrades', fm['bench']['up']['tower'] == 1 and fm['pond']['more'] == 1); ok('what helps the hunt is listed', 'พลังทีม' in T('bn-buffs').inner_text()); shot('ups')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-    if T('hall-bench').count(): pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    if T('hall-page').count(): pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     # garden: a rare seed pays
     pg.reload(); pg.wait_for_timeout(2500); app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500)
     # the harness keeps its data in memory only: the farm is as at the start again
-    T('game-tile-garden').click(); pg.wait_for_timeout(1200); keys = set((farm().get('herb') or {}).get('plots', {})); fiat = pg.evaluate("import('/src/store.js').then((m) => JSON.stringify((m.useStore || m.default).getState().items.rpg.data.wallet || {}))")
+    act(pg, 'garden'); pg.wait_for_timeout(1200); keys = set((farm().get('herb') or {}).get('plots', {})); fiat = pg.evaluate("import('/src/store.js').then((m) => JSON.stringify((m.useStore || m.default).getState().items.rpg.data.wallet || {}))")
     beds = T('garden-plant')
     if not beds.count():
         for i in range(3):
@@ -41,7 +42,7 @@ with sync_playwright() as p:
     for t in (0, 1):
         T(f'gh-t-{t}').click(); pg.wait_for_timeout(200); c = pg.locator('[data-testid^="gh-p-"]'); c.nth(0).click(); c.nth(1).click(); T('gh-go').click(); pg.wait_for_timeout(300)
     h = farm()['herb']; ok('both grow at once', bool(h.get('cross')) and bool(h.get('cross2'))); shot('green')
-    pg.reload(); pg.wait_for_timeout(2500); app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); T('game-tile-fish').click(); pg.wait_for_timeout(1200)
+    pg.reload(); pg.wait_for_timeout(2500); app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); act(pg, 'fish'); pg.wait_for_timeout(1200)
     T('bait-magic').scroll_into_view_if_needed(); T('bait-magic').click(); pg.wait_for_timeout(200); shot('fish'); n = farm()['bench']['it']['bait']; T('fish-cast').first.click(); pg.wait_for_timeout(700); fm = farm(); ok('magic bait is used', fm['bench']['it']['bait'] == n - 1 or bool((fm['pond'].get('pity') or {}).get('z0', {}).get('on')))
     pg.reload(); pg.wait_for_timeout(2500)
     pg.evaluate("import('/src/components/guideStore.jsx').then((m) => Object.values(m).find((x) => x.setState).setState({ open: true }))"); pg.wait_for_timeout(1500); i = T('game-guide').locator('input').first; i.fill('คลังช่าง'); pg.wait_for_timeout(500); shot('guide'); ok('the guide knows the workshop', 'คลังช่าง' in T('guide-body').inner_text())

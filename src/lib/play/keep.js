@@ -120,6 +120,16 @@ const hpMul = (s) => ROAD_HP[s.road] * (1 + s.hard * 0.2) * (1 + Math.max(0, s.w
 export const reachOf = (s, t) => KIND[t.k].r * (1 + (t.l - 1) * 0.05) * (t.br === 'snipe' || t.br === 'quake' ? 1.5 : 1) * (1 + 0.08 * has(s, 'reach')) * law(s, 'sight', 1)
 export const dmgOf = (s, t) => KIND[t.k].dmg * POW[t.l] * s.P * (1 + { bow: 0.25, bolt: 0.25, fire: 0.25, ice: 0.4 }[t.k] * has(s, t.k) || 1) * (s.law?.weak === t.k ? 1.35 : s.law?.firm === t.k ? 0.7 : 1)
 const statOf = (s, t) => { const k = KIND.camp, b = t.br; return { max: Math.round(k.hp * [0, 1, 1.7, 2.7, b === 'guard' ? 6 : 3.8][t.l] * (1 + 0.3 * has(s, 'camp')) * (1 + s.kit.pow)), dmg: k.dmg * [0, 1, 1.8, 3, b === 'blade' ? 7 : 4][t.l] * s.P * (1 + has(s, 'rally')) } }
+/** what a tower does per blow, for the card he reads before he pays: the same numbers the fight uses */
+export function numsOf(s, t) {
+  if (t.k === 'camp') { const c = statOf(s, t); return { hp: c.max, dmg: Math.round(c.dmg), every: t.br === 'blade' ? 0.7 : 1, n: 3 } }
+  const K = KIND[t.k], n = dmgOf(s, t), one = { snipe: 2.6, venom: 0.55, storm: 0.8, rune: 1.35, hail: 0.42 }[t.br] || 1
+  return { dmg: Math.round(n * one), every: Math.round((t.br === 'hail' ? 0.5 : K.cd * (t.br === 'snipe' ? 2.2 : t.br === 'quake' ? 1.3 : 1)) * 10) / 10, reach: Math.round(reachOf(s, t)), n: t.br === 'venom' ? 3 : t.br === 'storm' ? 4 + 3 * (t.sk || 0) : 1 }
+}
+/** what a tower is good at and what beats it (from FOES: armour 55%, resistance 70%, flyers) */
+export const GOOD = { bow: ['ตัวบินและตัวกันเวท', 'เกราะหนา'], camp: ['ขวางตัวเดินดินให้ป้อมอื่นยิง', 'ตัวบิน (ข้ามไปได้)'], bolt: ['เกราะหนาและตัวบิน', 'ตัวกันเวท'], fire: ['ฝูงที่เดินมาเป็นกลุ่ม', 'ตัวบิน (ยิงไม่ถึง)'], ice: ['ตัววิ่งไวและกลุ่มใหญ่', 'แรงน้อย ใช้คู่ป้อมอื่น'] }
+/** what the skill of a branch does at its first and second step */
+export const SKILL_AT = { snipe: ['ทุก 5 นัด แรง 4 เท่า', 'ทุก 5 นัด แรง 6 เท่า'], venom: ['พิษเจ็บ 2 เท่า', 'พิษเจ็บ 3 เท่า'], guard: ['ทหารเจ็บเหลือ 55%', 'ทหารเจ็บเหลือ 30%'], blade: ['ฟันโดนทุกตัวรอบ ๆ', 'วงฟันกว้างขึ้นอีก'], storm: ['แล่นต่อ 7 ตัว', 'แล่นต่อ 10 ตัว'], rune: ['ศัตรูเจ็บขึ้น 25% นาน 4 วินาที', 'ศัตรูเจ็บขึ้น 25% นาน 6 วินาที'], lava: ['พื้นไฟอยู่ 4.5 วินาที', 'พื้นไฟอยู่ 6 วินาที กว้างสุด'], quake: ['มึนนานขึ้น 60%', 'มึนนานขึ้น 120%'], frost: ['ตัวที่แข็งเจ็บขึ้น 50%', 'ตัวที่แข็งเจ็บขึ้น 100%'], hail: ['ช้าลง 43%', 'ช้าลง 51%'] }
 function recruit(s, t) { const st = statOf(s, t); for (let i = 0; i < 3; i++) { let m = s.men.find((q) => q.camp === t.id && q.i === i); if (!m) s.men.push((m = { id: s.id++, camp: t.id, i, x: t.x, y: t.y, cd: 0, r: 9, foe: 0, down: 0, hp: 0 })); Object.assign(m, st, { hp: m.down > 0 ? 0 : st.max, br: t.br, sk: t.sk, l: t.l }) } post(s, t) }
 function post(s, t) { for (const m of s.men) if (m.camp === t.id) { m.rx = t.rx + [0, -3.4, 3.4][m.i]; m.ry = t.ry + [-2.4, 1.8, 1.8][m.i]; m.foe = 0 } }
 function send(s) {
@@ -128,7 +138,7 @@ function send(s) {
 }
 function enter(s, q) { const F = FOES[q.t], m = hpMul(s) * (q.t === 'boss' ? (s.goal < 8 ? 0.5 : 0.8) : 1), hp = Math.round(F.hp * m * (q.hp || 1)), [x, y] = at(s.road, q.lane, q.d || 0); const f = { id: s.id++, t: q.t, lane: q.lane, d: q.d || 0, x, y, hp, max: hp, v: F.v * law(s, 'fast', 1), arm: F.arm || 0, res: F.res || 0, air: F.air || 0, r: F.r * (q.hp ? 0.75 : 1), bite: F.bite, coin: q.free ? 2 : F.coin, dmg: F.dmg * (1 + s.hard * 0.12), slow: 0, sl: 0, dot: 0, dn: 0, stun: 0, by: 0, cd: 0, flash: 0, off: ((s.id * 7) % 5) - 2, curse: 0, trick: 6 }; if (law(s, 'firmall')) f.arm = Math.min(0.8, f.arm + law(s, 'firmall')); s.foes.push(f); return f }
 function hit(s, f, n, ty, c) {
-  if (f.hp <= 0 || f.hide > s.t) return 0; let v = n * (1 - (ty === 'ph' ? f.arm : ty === 'mg' ? f.res : 0)); if (f.shield > s.t && ty === 'ph') v *= 0.1; if (f.curse > s.t) v *= 1.25; if (f.stun > 0 && f.crisp) v *= 1.5; f.hp -= v; f.flash = 0.09; emit(s, 'hit', { x: f.x, y: f.y, n: Math.max(1, Math.round(v)), c, id: f.id, block: v < n * 0.5 }); if (f.hp <= 0) fall(s, f); return v
+  if (f.hp <= 0 || f.hide > s.t) return 0; let v = n * (1 - (ty === 'ph' ? f.arm : ty === 'mg' ? f.res : 0)); if (f.shield > s.t && ty === 'ph') v *= 0.1; if (f.curse > s.t) v *= 1.25; if (f.stun > 0 && f.crisp) v *= 1 + 0.5 * f.crisp; f.hp -= v; f.flash = 0.09; emit(s, 'hit', { x: f.x, y: f.y, n: Math.max(1, Math.round(v)), c, id: f.id, block: v < n * 0.5 }); if (f.hp <= 0) fall(s, f); return v
 }
 function fall(s, f) {
   f.hp = 0; if (f.gone) return; f.gone = true; s.kills++; const g = Math.max(1, Math.round(f.coin * (1 + 0.15 * has(s, 'coin')))); s.coin += g; s.score += Math.round(10 * s.wave * (f.t === 'boss' ? 12 : f.t === 'tank' ? 3 : 1)); emit(s, 'kill', { x: f.x, y: f.y, t: f.t, g })
@@ -205,7 +215,7 @@ function shots(s, dt) {
     if (b.k === 'meteor') { emit(s, 'boom', { x: b.x, y: b.y, r: 15, big: true }); boom(s, b.x, b.y, 15, b.n, 'mg', '#fdba74', (f) => { f.stun = Math.max(f.stun, f.t === 'boss' ? 0 : 0.5) }); continue }
     const f = s.foes.find((q) => q.id === b.f && q.hp > 0), K = KIND[b.k], x = f ? f.x : b.tx, y = f ? f.y : b.ty
     if (b.k === 'fire') { const r = K.splash * (1 + 0.1 * has(s, 'fire')) * (b.br === 'quake' ? 1.45 : 1); emit(s, 'boom', { x, y, r }); boom(s, x, y, r, b.n, 'ph', K.c, (q) => { if (b.br === 'quake') q.stun = Math.max(q.stun, (q.t === 'boss' ? 0.15 : 0.45) * (1 + b.sk * 0.6)) }); if (b.br === 'lava') s.fires.push({ x, y, r: 7 + b.sk * 1.5, n: b.n * 0.22, till: s.t + 3 + b.sk * 1.5 }) }
-    else if (b.k === 'ice') { const r = K.splash; emit(s, 'nova', { x, y, r }); for (const q of [...s.foes]) if (q.hp > 0 && Math.hypot(q.x - x, q.y - y) < r + q.r * 0.5) { hit(s, q, b.n, 'mg', K.c); if (b.br === 'frost' && q.t !== 'boss') { q.stun = Math.max(q.stun, 0.55); q.crisp = b.sk > 0 } slowDown(s, q, K.slow + b.l * 0.03, 1.6 * (1 + 0.2 * has(s, 'ice'))) } }
+    else if (b.k === 'ice') { const r = K.splash; emit(s, 'nova', { x, y, r }); for (const q of [...s.foes]) if (q.hp > 0 && Math.hypot(q.x - x, q.y - y) < r + q.r * 0.5) { hit(s, q, b.n, 'mg', K.c); if (b.br === 'frost' && q.t !== 'boss') { q.stun = Math.max(q.stun, 0.55); q.crisp = b.sk || 0 } slowDown(s, q, K.slow + b.l * 0.03, 1.6 * (1 + 0.2 * has(s, 'ice'))) } }
     else if (f) { hit(s, f, b.n * (b.k === 'bolt' ? chill(s, f) : 1), K.ty, b.crit ? '#f43f5e' : K.c); if (b.crit) emit(s, 'crit', { x: f.x, y: f.y }); if (b.br === 'venom') { f.dn = Math.max(f.dot > 0 ? f.dn : 0, b.n * 0.8 * (1 + b.sk)); f.dot = 3 } if (has(s, 'pin') && b.k === 'bow') { f.dn = Math.max(f.dot > 0 ? f.dn : 0, b.n * 0.6); f.dot = Math.max(f.dot, 2) } if (b.br === 'rune') { f.arm = Math.max(0, f.arm - 0.12); if (b.sk) f.curse = s.t + 2 + b.sk * 2 } }
   }
   for (const q of s.fires) { q.cd = (q.cd || 0) - dt; if (q.cd <= 0) { q.cd = 0.4; boom(s, q.x, q.y, q.r, q.n * 0.4 / 0.22 * 0.22, 'mg', '#fb923c') } } s.fires = s.fires.filter((q) => q.till > s.t)

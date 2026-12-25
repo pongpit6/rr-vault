@@ -2,6 +2,7 @@
 import * as K from '../../lib/play/keep'
 import { actor, img, icon, text, bar, cover } from '../arcade/paint'
 import { panel } from './run'
+import { el } from './side'
 import { sfx, rise } from '../../lib/sfx'
 import { setHeat } from '../../lib/music'
 
@@ -18,7 +19,7 @@ const GROUND = { meadow: ['dw_t_path', 3, 3, null, 'dw_t_path'], forest: ['dw_t_
 const DECO = { meadow: ['dw_bush', 'dw_flowers', 'dw_oak'], forest: ['dw_pine', 'dw_bush', 'dw_n_stump'], mine: ['dw_boulder', 'dw_crystal', 'dw_n_coal'], swamp: ['dw_reeds', 'dw_n_vine', 'dw_deeptree'], desert: ['dw_palm', 'dw_duneg', 'tk_bones'], snow: ['dw_snowpine', 'dw_icerock', 'dw_n_frost'], volcano: ['dw_boulder', 'dw_brazier1', 'tk_bones'], shadow: ['tk_column', 'dw_deeptree', 'dw_lamp1'] }
 /** a line for each kind when it comes for the first time */
 const MEET = { fast: 'วิ่งไว ให้ทหารหรือหอน้ำแข็งหยุดไว้', tank: 'เกราะหนา ใช้หอเวทเจาะ', fly: 'บินข้ามทหาร ต้องใช้ธนูหรือเวท', mage: 'กันเวท ใช้ธนูหรือปืนใหญ่', heal: 'รักษาพวกมันเอง ล้มตัวนี้ก่อน', split: 'ล้มแล้วแตกเป็น 2 ตัว', boss: '' }
-const LV = ['#94a3b8', '#94a3b8', '#4ade80', '#38bdf8', '#fde047'], FOOT = 108, FONT = '"IBM Plex Sans Thai",Sarabun,sans-serif', EASY = { ph: 'กายภาพ', mg: 'เวท' }
+const LV = ['#94a3b8', '#94a3b8', '#4ade80', '#38bdf8', '#fde047'], FOOT = 108, FONT = '"IBM Plex Sans Thai",Sarabun,sans-serif'
 const X = (V, x) => V.ox + x * V.k, Y = (V, y) => V.oy + y * V.k, back = (V, p) => [(p.x - V.ox) / V.k, (p.y - V.oy) / V.k]
 /** the ground of a stage, painted once */
 function ground(V, s) {
@@ -31,6 +32,31 @@ function ground(V, s) {
 }
 const hitSpot = (V, s, p) => { const [x, y] = back(V, p); let b = -1, d = 8.4; K.spotsOf(s).forEach((q, i) => { const e = Math.hypot(q.x - x, q.y - 2 - y); if (e < d) { d = e; b = i } }); return b }
 const nameOf = (t) => (t.br ? K.BRANCH[t.br].th : K.KIND[t.k].th)
+const artImg = (a) => { const i = el('img'); i.src = `./sprites/${a}.png`; i.alt = ''; return i }
+const goodLine = (k) => { const p = el('p'), [a, b] = K.GOOD[k]; p.append(el('span', 'ok', `เก่ง: ${a}`), document.createTextNode(' · '), el('span', 'no', `แพ้: ${b}`)); return p }
+/** the numbers now and after the next step, side by side */
+function numsEl(s, t, next) {
+  const a = K.numsOf(s, t), b = next ? K.numsOf(s, next) : null, d = el('dl'), cell = (th, x, y, u = '') => { const c = el('div'), v = el('dd', '', `${x}${u}`); if (y != null && y !== x) { v.append(document.createTextNode(' → ')); v.append(el('i', '', `${y}${u}`)) } c.append(el('dt', '', th), v); d.append(c) }
+  const many = (n) => (n.n > 1 ? `${n.dmg}×${n.n}` : n.dmg); cell(t.k === 'camp' ? 'แรง (3 นาย)' : 'แรงต่อนัด', t.k === 'camp' ? a.dmg : many(a), b && (t.k === 'camp' ? b.dmg : many(b))); cell('ทุก', a.every, b?.every, ' วิ'); if (t.k === 'camp') cell('พลังทหาร', a.hp, b?.hp); else cell('ระยะ', a.reach, b?.reach); return d
+}
+/** the whole way up: three steps, a fork at the fourth, two skill steps */
+function wayEl(t) { const o = el('ol'), li = (tx, on, nx) => { const q = el('li', '', tx); q.dataset.on = on ? 1 : 0; q.dataset.next = nx ? 1 : 0; o.append(q) }; for (let i = 1; i < 4; i++) li(`ขั้น ${i}`, t.l >= i, t.l + 1 === i); li(t.br ? 'ขั้น 4' : 'ขั้น 4', t.l === 4, t.l === 3); for (let i = 1; i < 3; i++) li(`สกิล ${i}`, (t.sk || 0) >= i, t.l === 4 && (t.sk || 0) + 1 === i); return o }
+export const isMax = (t) => t.l === 4 && (t.sk || 0) >= 2
+/** the card of a tower: what it does, how far it is, what the next step gives */
+function towerCard(s, t, want) {
+  const c = el('div', 'kp'), h = el('h4', '', nameOf(t)), br = want?.startsWith('r:') ? want.slice(2) : null, next = t.l === 3 ? (br ? { ...t, l: 4, br } : null) : t.l < 3 ? { ...t, l: t.l + 1 } : null
+  h.append(isMax(t) ? el('em', '', 'เต็มแล้ว') : el('small', '', t.l < 4 ? `ขั้น ${t.l} จาก 4` : `ขั้น 4 · สกิล ${t.sk || 0}/2`)); c.append(h, goodLine(t.k), numsEl(s, t, want === 'sell' ? null : next), wayEl(t))
+  if (t.l === 3) { if (br) c.append(el('p', '', `${K.BRANCH[br].th}: ${K.BRANCH[br].d}`)); else for (const b of K.KIND[t.k].br) c.append(el('p', '', `${K.BRANCH[b].th}: ${K.BRANCH[b].d}`)) } else if (t.l === 4) { const B = K.BRANCH[t.br], n = t.sk || 0; c.append(el('p', '', n < 2 ? `สกิลขั้นต่อไป ${B.sk}: ${K.SKILL_AT[t.br][n]}` : `สกิล ${B.sk}: ${K.SKILL_AT[t.br][1]}`)) }
+  if (want === 'sell') c.append(el('p', 'no', `ขายแล้วได้คืน ${K.sellFor(t)} เหรียญ`)); return c
+}
+function buildCard(s, k) { const c = el('div', 'kp'), h = el('h4', '', K.KIND[k].th); h.append(el('small', '', `${K.costOf(s, k)} เหรียญ · อัปได้ 4 ขั้น + สกิล 2`)); c.append(h, el('p', '', K.KIND[k].d), goodLine(k), numsEl(s, { k, l: 1 })); return c }
+/** ตำราป้อม: every tower with every step, to read while the game rests and before a stage */
+export function bookOf(s) {
+  const n = el('div'); for (const k of Object.keys(K.KIND)) {
+    const d = el('details'), m = el('summary'); m.append(artImg(ART[k]), document.createTextNode(K.KIND[k].th)); d.append(m); const b = el('div', 'kp'); b.append(el('p', '', K.KIND[k].d), goodLine(k)); if (s) b.append(numsEl(s, { k, l: 1 }, { k, l: 3 }), el('p', '', 'ตัวเลขซ้ายคือขั้น 1 ขวาคือขั้น 3'))
+    for (const r of K.KIND[k].br) { const R = K.BRANCH[r]; b.append(el('p', 'ok', `ขั้น 4 ${R.th}: ${R.d}`), el('p', '', `สกิล ${R.sk}: 1) ${K.SKILL_AT[r][0]} 2) ${K.SKILL_AT[r][1]}`)) } d.append(b); n.append(d)
+  } return n
+}
 /** the buttons of the bar under the field, for what is chosen now: [{ id, art | icon, th, cost, on, tip }] */
 function buttons(V, s) {
   const t = V.pick?.t && s.tows.find((q) => q.id === V.pick.t)
@@ -42,8 +68,9 @@ function buttons(V, s) {
   const h = K.heroOf(s), n = K.upNext(s); return [{ id: 'hero', hero: h, th: h?.down > 0 ? `พัก ${Math.ceil(h.down)}` : 'กระทืบ', wait: h ? h.sk / K.CD.H : 1, off: h?.down > 0 }, { id: 'M', icon: '☄️', th: 'ดาวตก', wait: s.cdM / K.CD.M, on: V.arm === 'M' }, { id: 'R', icon: '🛡️', th: 'กำลังเสริม', wait: s.cdR / K.CD.R, on: V.arm === 'R' }, { id: 'wave', next: n, th: !s.wave ? 'เริ่ม!' : n ? 'เรียกเลย' : 'ระลอกสุดท้าย', off: !n || s.queue.length > 0 }]
 }
 const slots = (V, n) => { const gap = 6, w = Math.min(108, (V.fw - 12 - gap * (n - 1)) / n), x0 = V.fx0 + (V.fw - (w * n + gap * (n - 1))) / 2; return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (w + gap), y: V.fy + 8, w, h: FOOT - 18 })) }
-function press(V, s, b) {
-  const [a, k] = b.id.split(':'); if (a === 'b' || a === 'r' || a === 'up' || a === 'sell') { if (V.want !== b.id) { V.want = b.id; sfx('click'); return } } // the first tap shows, the second one pays
+/** a finger: the first tap shows, the second one pays · a mouse has already read the card by pointing at it, only selling is asked twice */
+function press(V, s, b, sure = false) {
+  const [a, k] = b.id.split(':'); if (a === 'b' || a === 'r' || a === 'up' || a === 'sell') { if (V.want !== b.id && !(sure && a !== 'sell')) { V.want = b.id; sfx('click'); return } } // the first tap shows, the second one pays
   let ok = true; if (a === 'b') { ok = !!K.build(s, V.pick.spot, k); if (ok) V.pick = V.want = null } else if (a === 'r') { ok = K.upgrade(s, V.pick.t, k); if (ok) V.want = null } else if (a === 'up') { ok = K.upgrade(s, V.pick.t); if (ok && !K.nextCost(s, s.tows.find((t) => t.id === V.pick.t))) V.want = null } else if (a === 'sell') { K.sell(s, V.pick.t); V.pick = V.want = null }
   else if (a === 'flag') { V.flag = !V.flag; sfx('click') } else if (a === 'M' || a === 'R') { const w = a === 'M' ? s.cdM : s.cdR; if (w > 0) ok = false; else { V.arm = V.arm === a ? null : a; sfx('click') } } else if (a === 'hero') ok = K.stomp(s); else if (a === 'wave') ok = K.early(s)
   if (!ok) { sfx('error'); V.no = { id: b.id, t: 0.4 } }
@@ -51,12 +78,19 @@ function press(V, s, b) {
 const TIPS = ['แตะจุดวงกลมข้างถนน เพื่อสร้างป้อม', 'แตะ “เริ่ม!” เมื่อพร้อม', 'แตะพื้นที่ว่าง ฮีโร่จะเดินไป', 'แตะป้อมเพื่ออัปเกรด']
 
 export default {
-  id: 'fort', theme: 'battle', boons: K.BOONS, fit0: K.fits, init: K.init, step: K.step, choose: K.choose, bot: K.bot, fits: (s, k) => K.fits(s)(k), speed: (V) => V.fast || 1,
+  id: 'fort', theme: 'battle', keys: [['1 - 5', 'ปุ่มแถบล่าง'], ['Space', 'เรียกระลอก'], ['F', 'เร่งเวลา ×2'], ['เมาส์', 'ชี้ป้อมเพื่ออ่าน คลิกเพื่อซื้อ']],
+  book: (s) => [{ t: 'ตำราป้อม', node: bookOf(s) }],
+  card(s, V) {
+    if (s.over || !V.pick) return null; const t = V.pick.t && s.tows.find((q) => q.id === V.pick.t), want = V.want || V.peek, at = K.spotsOf(s)[V.pick.spot], top = at.y > K.H * 0.52
+    if (t) return { key: `t${t.id}|${t.l}|${t.br}|${t.sk}|${want}|${JSON.stringify(s.boons)}`, top, node: () => towerCard(s, t, want) }
+    const k = want?.startsWith('b:') ? want.slice(2) : null; return k ? { key: `b${k}|${JSON.stringify(s.boons)}`, top, node: () => buildCard(s, k) } : null
+  },
+  sheet: (s) => (s.tows.length ? [{ t: `ป้อมที่สร้าง ${s.tows.length}/${K.spotsOf(s).length}`, rows: Object.entries(s.tows.reduce((o, t) => { const k = `${t.br || t.k}|${t.l}|${t.sk || 0}`; (o[k] ??= { t, n: 0 }).n++; return o }, {})).map(([, { t, n }]) => ({ art: ART[t.br || t.k], th: `${nameOf(t)}${n > 1 ? ` ×${n}` : ''}`, d: K.KIND[t.k].d, lv: t.l + (t.sk || 0), max: 6 })) }] : []), boons: K.BOONS, fit0: K.fits, init: K.init, step: K.step, choose: K.choose, bot: K.bot, fits: (s, k) => K.fits(s)(k), speed: (V) => V.fast || 1,
   giftLine: (s) => `ผ่านระลอกที่ ${s.wave} แล้ว`, result: (s) => ({ main: s.wave, unit: 'ระลอก', title: s.won ? 'กันเมืองไว้ได้' : 'ประตูเมืองแตก', stats: [['ล้มศัตรู', s.kills], ['ประตูเหลือ', s.gate], ['ป้อม', s.tows.length]] }),
   fit(V) { V.k = Math.min(V.w / K.W, (V.h - 52 - FOOT) / K.H); V.ox = (V.w - K.W * V.k) / 2; V.oy = 52 + Math.max(0, (V.h - 52 - FOOT - K.H * V.k) / 2); V.fy = Math.min(V.h - FOOT, V.oy + K.H * V.k + 2); V.fw = Math.min(V.w, Math.max(K.W * V.k, 480)); V.fx0 = (V.w - V.fw) / 2 },
-  reset(V) { V.pick = V.want = V.arm = V.flag = V.no = V.banner = V.card = null; V.nums = {}; V.gk = null; V.met ??= {}; V.tip ??= 0; V.sayT = 0 }, cancel(V) { V.at0 = null },
-  down(V, s, p) { V.at0 = p; if (p.y >= V.fy) { const B = buttons(V, s), S = slots(V, B.length), i = S.findIndex((q) => p.x >= q.x - 3 && p.x <= q.x + q.w + 3); if (i >= 0) press(V, s, B[i]) ; V.at0 = null } else if (p.y < 48 && Math.abs(p.x - V.spx) < 34) { V.fast = V.fast === 2 ? 1 : 2; sfx('click'); V.at0 = null } },
-  move(V, s, p) { V.hover = p }, key(V, s, k, dn) { if (!dn) return; const n = +k; if (n >= 1 && n <= 5) { const B = buttons(V, s); if (B[n - 1]) press(V, s, B[n - 1]) } else if (k === ' ') K.early(s); else if (k === 'f' || k === 'F') V.fast = V.fast === 2 ? 1 : 2 },
+  reset(V) { V.pick = V.want = V.peek = V.arm = V.flag = V.no = V.banner = V.card = null; V.nums = {}; V.gk = null; V.met ??= {}; V.tip ??= 0; V.sayT = 0 }, cancel(V) { V.at0 = null },
+  down(V, s, p) { V.at0 = p; if (p.y >= V.fy) { const B = buttons(V, s), S = slots(V, B.length), i = S.findIndex((q) => p.x >= q.x - 3 && p.x <= q.x + q.w + 3); if (i >= 0) press(V, s, B[i], p.mouse); V.at0 = null } else if (p.y < 48 && Math.abs(p.x - V.spx) < 34) { V.fast = V.fast === 2 ? 1 : 2; sfx('click'); V.at0 = null } },
+  move(V, s, p) { V.hover = p; V.peek = null; if (p.mouse && V.pick && p.y >= V.fy) { const B = buttons(V, s), S = slots(V, B.length), i = S.findIndex((q) => p.x >= q.x - 3 && p.x <= q.x + q.w + 3); if (i >= 0) V.peek = B[i].id } }, key(V, s, k, dn) { if (!dn) return; const n = +k; if (n >= 1 && n <= 5) { const B = buttons(V, s); if (B[n - 1]) press(V, s, B[n - 1]) } else if (k === ' ') K.early(s); else if (k === 'f' || k === 'F') V.fast = V.fast === 2 ? 1 : 2 },
   up(V, s, p) {
     if (!V.at0) return; V.at0 = null; const [x, y] = back(V, p); if (V.arm) { const a = V.arm; V.arm = null; if (!(a === 'M' ? K.meteor(s, x, y) : K.help(s, x, y))) sfx('error'); return }
     if (V.flag) { if (K.rally(s, V.pick?.t, x, y)) V.flag = false; else { sfx('error'); V.flag = false } return }
@@ -84,7 +118,7 @@ export default {
     for (const q of s.fires) { g.globalAlpha = 0.55 + Math.sin(V.t * 12 + q.x) * 0.15; g.fillStyle = '#f97316'; g.beginPath(); g.ellipse(X(V, q.x), Y(V, q.y), q.r * k, q.r * k * 0.6, 0, 0, 7); g.fill(); g.fillStyle = '#fde047'; g.beginPath(); g.ellipse(X(V, q.x), Y(V, q.y), q.r * k * 0.55, q.r * k * 0.32, 0, 0, 7); g.fill(); g.globalAlpha = 1 }
     K.spotsOf(s).forEach((p, i) => { if (s.tows.some((t) => t.spot === i)) return; const on = V.pick?.spot === i, x = X(V, p.x), y = Y(V, p.y), u = 1 + Math.sin(V.t * 3 + i) * 0.05; g.fillStyle = on ? 'rgba(253,224,71,.4)' : 'rgba(15,23,42,.5)'; g.strokeStyle = on ? '#fde047' : 'rgba(255,255,255,.75)'; g.lineWidth = on ? 4 : 2.5; g.beginPath(); g.ellipse(x, y, 5.6 * k * u, 3.6 * k * u, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = on ? '#fde047' : '#fff'; const z = 1.5 * k; g.fillRect(x - z, y - 1.5, z * 2, 3); g.fillRect(x - 1.5, y - z, 3, z * 2) })
     // how far it sees: what is chosen, or what he is about to build
-    const wk = V.want?.startsWith('b:') ? V.want.slice(2) : null, R = T ? K.reachOf(s, V.want?.startsWith('r:') ? { ...T, l: 4, br: V.want.slice(2) } : T) : wk && sel ? K.reachOf(s, { k: wk, l: 1 }) : 0; if (R && sel) { g.fillStyle = 'rgba(255,255,255,.1)'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(V, sel.x), Y(V, sel.y), R * k, 0, 7); g.fill(); g.stroke() }
+    const wt = V.want || V.peek, wk = wt?.startsWith('b:') ? wt.slice(2) : null, R = T ? K.reachOf(s, wt?.startsWith('r:') ? { ...T, l: 4, br: wt.slice(2) } : T) : wk && sel ? K.reachOf(s, { k: wk, l: 1 }) : 0; if (R && sel) { g.fillStyle = 'rgba(255,255,255,.1)'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(V, sel.x), Y(V, sel.y), R * k, 0, 7); g.fill(); g.stroke() }
     for (const f of s.foes) list.push({ y: f.air ? f.y + 6 : f.y, d: () => { if (f.hide > s.t) return; const x = X(V, f.x), y = Y(V, f.y) - (f.air ? 5 * k + Math.sin(V.t * 5 + f.id) * 3 : 0), [nx] = K.at(s.road, f.lane, f.d + 2), h = f.r * k * (f.t === 'boss' ? 2.7 : 3); if (f.air) { g.fillStyle = 'rgba(2,6,23,.35)'; g.beginPath(); g.ellipse(x, Y(V, f.y) + 2, f.r * k, f.r * k * 0.4, 0, 0, 7); g.fill() } if (f.slow > 0) { g.fillStyle = 'rgba(125,211,252,.5)'; g.beginPath(); g.ellipse(x, y + 2, f.r * k * 1.4, f.r * k * 0.6, 0, 0, 7); g.fill() }
       const a = s.t - (f.hitAt ?? -9); actor(g, `mon:${C[f.t]}`, x, y + f.r * k * 0.8 - (f.by || f.stun > 0 ? 0 : Math.abs(Math.sin(V.t * 9 + f.id)) * 4), h, { t: V.t * 1.4 + f.id, face: nx >= f.x ? 1 : -1, act: a < 0.35 ? 'atk' : 'idle', p: a < 0.35 ? a / 0.35 : null, shadow: !f.air, flash: f.flash > 0.03 ? 1 : 0, tint: f.dot > 0 ? '#86efac' : f.stun > 0 ? '#bae6fd' : f.slow > 0 ? '#7dd3fc' : null }); if (f.shield > s.t) { g.strokeStyle = '#a5f3fc'; g.lineWidth = 4; g.globalAlpha = 0.8; g.beginPath(); g.arc(x, y - h * 0.3, h * 0.55, 0, 7); g.stroke(); g.globalAlpha = 1 }
       const by = y - h * 0.72; bar(g, x - f.r * k, by, f.r * k * 2, f.t === 'boss' ? 7 : 4, f.hp / f.max, f.t === 'boss' ? '#fb7185' : '#4ade80'); if (f.arm > 0.4) icon(g, '🛡️', x - f.r * k - 7, by + 2, 13); if (f.res > 0.5) icon(g, '🔮', x - f.r * k - 7, by + 2, 13); if (f.t === 'heal') icon(g, '💚', x - f.r * k - 7, by + 2, 13) } })
@@ -105,8 +139,8 @@ function entrance(g, V, s, C) {
   const n = K.upNext(s); if (!n || s.queue.length) return; const by = {}; for (const [q, m, lane] of n) (by[lane] ??= []).push([q, m]); for (const [lane, l] of Object.entries(by)) { const [px, py] = K.at(s.road, +lane, 14), w = l.length * 34 + 8, x = Math.max(6, Math.min(V.w - w - 6, X(V, px) - w / 2)), y = Math.max(54, Y(V, py) - 46); g.globalAlpha = 0.94; panel(g, x, y, w, 32, '#450a0aee', '#f87171', 2); l.forEach(([q, m], i) => { actor(g, `mon:${C[q]}`, x + 16 + i * 34, y + 27, 23, { t: V.t, shadow: false }); text(g, m, x + 28 + i * 34, y + 24, 13, '#fff') }); g.globalAlpha = 1 }
 }
 function hud(g, V, s) {
-  const x = Math.max(8, V.ox); icon(g, '🪙', x + 12, 25, 24); text(g, s.coin, x + 28, 26, 21, '#fde047', { align: 'left' }); icon(g, '❤', x + 92, 25, 21); text(g, s.gate, x + 106, 26, 20, s.gate < 7 ? '#fca5a5' : '#fff', { align: 'left' }); text(g, `ระลอก ${s.wave}/${s.goal}`, x + 146, 26, 16, '#fff', { align: 'left' })
-  V.spx = x + 262; panel(g, V.spx - 20, 10, 40, 30, V.fast === 2 ? '#14532d' : '#0f172a', V.fast === 2 ? '#86efac' : '#64748b'); text(g, V.fast === 2 ? '×2' : '×1', V.spx, 26, 17, V.fast === 2 ? '#86efac' : '#e2e8f0'); Object.entries(s.boons).forEach(([b, n], i) => { icon(g, K.BOONS[b].e, x + 10 + i * 22, V.fy - 12, 17); if (n > 1) text(g, n, x + 18 + i * 22, V.fy - 6, 11, '#fde047') })
+  const x = Math.max(8, V.ox); icon(g, '🪙', x + 12, 25, 24); text(g, s.coin, x + 28, 26, s.coin > 999 ? 18 : 21, '#fde047', { align: 'left' }); icon(g, '❤', x + 98, 25, 21); text(g, s.gate, x + 111, 26, 20, s.gate < 7 ? '#fca5a5' : '#fff', { align: 'left' }); text(g, `ระลอก ${s.wave}/${s.goal}`, x + 146, 26, 16, '#fff', { align: 'left' })
+  V.spx = Math.min(x + 262, V.w - 126); panel(g, V.spx - 20, 10, 40, 30, V.fast === 2 ? '#14532d' : '#0f172a', V.fast === 2 ? '#86efac' : '#64748b'); text(g, V.fast === 2 ? '×2' : '×1', V.spx, 26, 17, V.fast === 2 ? '#86efac' : '#e2e8f0'); Object.entries(s.boons).forEach(([b, n], i) => { icon(g, K.BOONS[b].e, x + 10 + i * 22, V.fy - 12, 17); if (n > 1) text(g, n, x + 18 + i * 22, V.fy - 6, 11, '#fde047') })
 }
 function foot(g, V, s, C, dt) {
   const B = buttons(V, s), S = slots(V, B.length), w0 = V.want && B.find((b) => b.id === V.want); g.fillStyle = '#0b1220ee'; g.fillRect(V.fx0, V.fy, V.fw, V.h - V.fy)
@@ -114,7 +148,7 @@ function foot(g, V, s, C, dt) {
     const q = S[i], poor = b.cost > 0 && s.coin < b.cost, on = b.on || V.want === b.id, dim = poor || b.off || b.wait > 0, sh = V.no?.id === b.id ? Math.sin(V.t * 60) * 4 : 0, x = q.x + sh, cx = x + q.w / 2; panel(g, x, q.y, q.w, q.h, on ? '#1e3a5f' : b.id === 'wave' && !b.off ? '#7f1d1d' : '#1e293b', on ? '#fde047' : poor ? '#475569' : b.id === 'wave' && !b.off ? (Math.sin(V.t * 6) > 0 ? '#fecaca' : '#f87171') : '#94a3b8', 3); g.globalAlpha = dim ? 0.55 : 1
     if (b.hero) { actor(g, b.hero.spr ? `mon:${b.hero.spr}` : 'hero2', cx, q.y + 50, 46, { t: V.t, shadow: false }); g.globalAlpha = 1; bar(g, x + 8, q.y + 54, q.w - 16, 6, b.hero.hp / b.hero.max, '#4ade80') } else if (b.art) { const im = img(b.art); if (im) { const h = 44, w = Math.min(q.w - 8, (h * im.naturalWidth) / im.naturalHeight), z = (w * im.naturalHeight) / im.naturalWidth; g.drawImage(im, cx - w / 2, q.y + 27 - z / 2, w, z) } } else if (b.next) { b.next.slice(0, 3).forEach(([m], j, l) => actor(g, `mon:${C[m]}`, cx + (j - (l.length - 1) / 2) * Math.min(30, q.w / 3.3), q.y + 44, 30, { t: V.t, shadow: false })) } else if (b.icon) icon(g, b.icon, cx, q.y + 28, 36); g.globalAlpha = 1
     if (b.wait > 0) { g.fillStyle = 'rgba(2,6,23,.6)'; const z = q.h * Math.min(1, b.wait); g.fillRect(x, q.y + q.h - z, q.w, z) } g.font = `900 14px ${FONT}`; const th = b.th, z = Math.min(14, (14 * (q.w - 6)) / g.measureText(th).width), low = b.cost != null; text(g, th, cx, q.y + (low ? 58 : 72), z, dim ? '#cbd5e1' : '#fff'); if (low) { icon(g, '🪙', cx - 18, q.y + 78, 15); text(g, b.cost < 0 ? `+${-b.cost}` : b.cost, cx - 8, q.y + 79, 15, poor ? '#fca5a5' : '#fde047', { align: 'left' }) } if (b.id === 'wave' && s.wave && b.next && !s.queue.length) { const u = Math.ceil(s.gap); text(g, `${u} วิ · +${Math.min(20, u)}`, cx, q.y + 56, 12, '#fde047') }
-  }); if (w0) say(g, V, `${w0.tip} · แตะซ้ำเพื่อยืนยัน`, '#86efac'); else if (V.pick && !V.pick.t) say(g, V, 'เลือกป้อมที่จะสร้าง'); else if (V.flag) say(g, V, 'แตะถนนในวง ให้ทหารไปยืนตรงนั้น', '#93c5fd'); else if (V.arm) say(g, V, V.arm === 'M' ? 'แตะจุดที่จะให้ดาวตกลง' : 'แตะถนนที่จะส่งกำลังเสริม', '#fdba74'); else if (V.pick?.t) { const t = s.tows.find((q) => q.id === V.pick.t); if (t) say(g, V, `${nameOf(t)} ขั้น ${t.l}${t.k === 'camp' ? '' : ` · แรง ${Math.round(K.dmgOf(s, t))} (${EASY[K.KIND[t.k].ty]})`}`) } void dt
+  }); if (w0) { if (!/^(b|r|up|sell)/.test(w0.id)) say(g, V, w0.tip, '#86efac') } else if (V.pick && !V.pick.t && !V.peek) say(g, V, V.pc ? 'ชี้ที่ป้อมเพื่ออ่าน คลิกเพื่อสร้าง' : 'แตะป้อมเพื่ออ่าน แตะซ้ำเพื่อสร้าง'); else if (V.flag) say(g, V, 'แตะถนนในวง ให้ทหารไปยืนตรงนั้น', '#93c5fd'); else if (V.arm) say(g, V, V.arm === 'M' ? 'แตะจุดที่จะให้ดาวตกลง' : 'แตะถนนที่จะส่งกำลังเสริม', '#fdba74'); void dt
 }
 function man(g, V, s, m) {
   if (m.down > 0) { if (m.hero) { const x = X(V, m.x), y = Y(V, m.y); g.globalAlpha = 0.5; actor(g, m.spr ? `mon:${m.spr}` : 'hero2', x, y + 6, 9 * V.k, { t: 0, rot: 1.4 }); g.globalAlpha = 1; text(g, Math.ceil(m.down), x, y - 12, 18, '#fde047') } return }

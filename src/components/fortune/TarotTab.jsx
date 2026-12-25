@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { sfx } from '../../lib/sfx'
 import { rays, sparkle } from '../../lib/fx'
 import { motionOn } from '../../lib/juice'
-import { useStore } from '../../store'
 import { Sheet } from '../ui'
 import { PxIcon } from '../px'
 import { useFortune, saveFortune } from './FortuneKit'
@@ -12,6 +11,7 @@ import TAROT_TOPICS from '../../lib/fortune/tarotTopics.json'
 import { topicRows } from '../../lib/fortune/readingTopics'
 import ReadingTopics from './ReadingTopics'
 import PixelSummary from '../PixelSummary'
+import Room, { Lay } from './Room'
 
 const BACK = './sprites/tarot/back.png'
 const thDay = (d) => { const [y, m, dd] = d.split('-'); return `${+dd}/${+m}/${(+y + 543) % 100}` }
@@ -106,7 +106,7 @@ export function CardSheet({ open, onClose, id, rev = false, both = false, day })
 
 const REVIEW = [['hit', 'ตรงเลย', '#4ade80'], ['part', 'บางส่วน', '#f59e0b'], ['miss', 'ไม่เกี่ยว', '#94a3b8']]
 
-export default function TarotTab() {
+export default function TarotTab({ go, w = null }) {
   const { tarot = {} } = useFortune()
   const today = bkkDate()
   const d = tarot[today]
@@ -128,45 +128,35 @@ export default function TarotTab() {
     later(() => setPhase('shown'), 1900)
   }
   const review = (v) => saveFortune((cur) => ({ tarot: { ...cur.tarot, [today]: { ...cur.tarot[today], review: { v, note } } } }))
+  const plaque = d && phase === 'shown' ? <div className="tell"><span><small>ไพ่ของวันนี้ {thDay(today)} · {d.rev ? 'กลับหัว' : 'ตั้งตรง'}</small><h2>{CARD_BY_ID[d.id].th}</h2><p>{CARD_BY_ID[d.id].theme}</p><span className="flex flex-wrap items-center gap-2 mt-2"><Luck id={d.id} rev={d.rev} /><button className="px-more" onClick={() => setSheet({ id: d.id, rev: d.rev, day: today })}>ดูคำอธิบายเต็ม</button></span></span></div>
+    : <div className="tell"><span><small>ไพ่ประจำวัน {thDay(today)}</small><h2>{phase === 'fan' ? 'เลือกใบที่รู้สึกถูกใจ' : phase === 'shuffle' ? 'ปล่อยเมื่อพร้อม' : phase === 'flip' ? 'ไพ่ของคุณคือ' : 'กดค้างที่ไพ่เพื่อสับ'}</h2><p>นึกถึงเรื่องที่อยากรู้วันนี้ วันละใบ ได้พลังช่วยล่ามอนถึงเที่ยงคืน</p></span></div>
   return (
-    <div className="space-y-4" data-testid="tarot-tab">
-      <section className="px-card p-4">
-        <div className="flex items-center gap-2 mb-3"><PxIcon name="tr_back" size={22} /><b className="text-sm">ไพ่ประจำวัน · {thDay(today)}</b></div>
-        {(phase === 'idle' || phase === 'shuffle') && !d && <div className="ftn-shuffle" data-on={phase === 'shuffle' ? 1 : 0}>
-          <button type="button" onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); shuffle() }} onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); shuffle() } }} onKeyUp={(e) => (e.key === 'Enter' || e.key === ' ') && release()} aria-label="กดค้างเพื่อสับไพ่" data-testid="tarot-draw">{[0, 1, 2, 3, 4].map((i) => <img key={i} src={BACK} alt="" draggable={false} style={{ '--i': i - 2 }} />)}</button>
-          <b>{phase === 'shuffle' ? 'ปล่อยเมื่อพร้อม' : 'กดค้างที่ไพ่เพื่อสับ'}</b><small>นึกถึงเรื่องที่อยากรู้วันนี้</small></div>}
-        {phase === 'fan' && <div className="ftn-fan" data-testid="tarot-fan"><div>{Array.from({ length: 9 }, (_, i) => <button key={i} type="button" onClick={() => take(i)} style={{ '--i': i - 4, animationDelay: `${i * 45}ms` }} aria-label={`เลือกไพ่ใบที่ ${i + 1}`} data-testid={`tarot-pick-${i}`}><img src={BACK} alt="" draggable={false} /></button>)}</div><b>เลือกใบที่รู้สึกถูกใจ</b></div>}
-        {phase === 'flip' && picked && <div className="ftn-flip" ref={flipRef} data-testid="tarot-flip"><div><img src={BACK} alt="" /><img src={cardArt(picked.id)} alt={CARD_BY_ID[picked.id].en} style={{ '--z': picked.rev ? '180deg' : '0deg' }} /></div></div>}
-        {d && phase === 'shown' && (
-          <div className="space-y-3">
-            <div className="flex gap-3 items-start">
-              <div className="tarot-in"><TarotCard id={d.id} rev={d.rev} w={132} onClick={() => setSheet({ id: d.id, rev: d.rev, day: today })} testid="tarot-today" /></div>
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="text-2xl font-bold leading-tight">{CARD_BY_ID[d.id].th}</div>
-                <div className="text-sm text-slate-600">{CARD_BY_ID[d.id].en} · {d.rev ? 'กลับหัว' : 'ตั้งตรง'}</div>
-                <div className="text-[15px] leading-snug">{CARD_BY_ID[d.id].theme}</div>
-                <Luck id={d.id} rev={d.rev} />
-                <button className="px-more" onClick={() => setSheet({ id: d.id, rev: d.rev, day: today })}>ดูคำอธิบายเต็ม</button>
-              </div>
-            </div>
-            <Reading id={d.id} rev={d.rev} />
-            <Effect id={d.id} rev={d.rev} />
-            <div className="px-inner p-3 space-y-2" data-testid="tarot-review">
-              <div className="text-xs font-semibold">วันนี้คำอ่านตรงกับเรื่องที่เจอแค่ไหน?</div>
-              <textarea className="field w-full text-sm" rows={2} placeholder="อะไรเกี่ยวข้อง อะไรไม่เกี่ยว และฉันได้ลองทำอะไรบ้าง (ไม่บังคับ)" value={note} onChange={(e) => setNote(e.target.value)} />
-              <div className="flex gap-2">{REVIEW.map(([v, t, col]) => <button key={v} onClick={() => review(v)} className="px-tab flex-1 justify-center !text-[13.5px] min-h-11" aria-pressed={d.review?.v === v} style={d.review?.v === v ? { background: col, color: '#1c1009' } : undefined} data-testid={`review-${v}`}>{t}</button>)}</div>
-            </div>
-          </div>
-        )}
-      </section>
+    <div data-testid="tarot-tab"><Lay plaque={plaque} room={<Room view="tarot" w={w} go={go}>
+      {(phase === 'idle' || phase === 'shuffle') && !d && <div className="ftn-shuffle" data-on={phase === 'shuffle' ? 1 : 0}>
+        <button type="button" onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); shuffle() }} onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); shuffle() } }} onKeyUp={(e) => (e.key === 'Enter' || e.key === ' ') && release()} aria-label="กดค้างเพื่อสับไพ่" data-testid="tarot-draw">{[0, 1, 2, 3, 4].map((i) => <img key={i} src={BACK} alt="" draggable={false} style={{ '--i': i - 2 }} />)}</button></div>}
+      {phase === 'fan' && <div className="ftn-fan" data-testid="tarot-fan"><div>{Array.from({ length: 9 }, (_, i) => <button key={i} type="button" onClick={() => take(i)} style={{ '--i': i - 4, animationDelay: `${i * 45}ms` }} aria-label={`เลือกไพ่ใบที่ ${i + 1}`} data-testid={`tarot-pick-${i}`}><img src={BACK} alt="" draggable={false} /></button>)}</div></div>}
+      {phase === 'flip' && picked && <div className="ftn-flip" ref={flipRef} data-testid="tarot-flip"><div><img src={BACK} alt="" /><img src={cardArt(picked.id)} alt={CARD_BY_ID[picked.id].en} style={{ '--z': picked.rev ? '180deg' : '0deg' }} /></div></div>}
+      {d && phase === 'shown' && <button type="button" className="ftn-held" onClick={() => setSheet({ id: d.id, rev: d.rev, day: today })} aria-label={`อ่านไพ่ ${CARD_BY_ID[d.id].th}`} data-testid="tarot-today"><img src={cardArt(d.id)} alt={CARD_BY_ID[d.id].en} draggable={false} style={{ transform: d.rev ? 'rotate(180deg)' : undefined }} /></button>}
+    </Room>}>
+      {d && phase === 'shown' && <section className="px-card p-4 space-y-3">
+        <b className="ftn-h">ไพ่บอกอะไร</b>
+        <Reading id={d.id} rev={d.rev} />
+        <Effect id={d.id} rev={d.rev} />
+        <div className="px-inner p-3 space-y-2" data-testid="tarot-review">
+          <div className="text-[14px] font-semibold">วันนี้คำอ่านตรงกับเรื่องที่เจอแค่ไหน?</div>
+          <textarea className="field w-full text-sm" rows={2} placeholder="อะไรเกี่ยวข้อง อะไรไม่เกี่ยว และฉันได้ลองทำอะไรบ้าง (ไม่บังคับ)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <div className="flex gap-2">{REVIEW.map(([v, t, col]) => <button key={v} onClick={() => review(v)} className="px-tab flex-1 justify-center !text-[13.5px] min-h-11" aria-pressed={d.review?.v === v} style={d.review?.v === v ? { background: col, color: '#1c1009' } : undefined} data-testid={`review-${v}`}>{t}</button>)}</div>
+        </div>
+      </section>}
 
       <section className="px-card p-4" data-testid="tarot-deck">
         <div className="flex items-center gap-2 mb-2"><PxIcon name="BookOpen" size={20} /><b className="text-sm">ไพ่ทั้งสำรับ 78 ใบ</b></div>
         <div className="flex gap-1.5 mb-3 overflow-x-auto">{Object.entries(SUITS).map(([k, s]) => <button key={k} onClick={() => setSuit(k)} className={`px-tab !text-[13px] shrink-0 ${suit === k ? 'on' : ''}`} data-testid={`deck-${k}`}><PxIcon name={s.icon} size={16} /> {s.name}</button>)}</div>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">{CARDS.filter((c) => suitOf(c.id) === suit).map((c) => (
+        <div className="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-5 gap-2">{CARDS.filter((c) => suitOf(c.id) === suit).map((c) => (
           <div key={c.id} className="text-center"><TarotCard id={c.id} w={64} className="mx-auto" onClick={() => setSheet({ id: c.id, rev: false, both: true })} testid={`card-${c.id}`} />
-            <div className="text-[10px] leading-tight mt-0.5 text-slate-600">{c.th}</div></div>))}</div>
+            <div className="text-[12px] leading-tight mt-1 text-slate-600">{c.th}</div></div>))}</div>
       </section>
+      </Lay>
 
       <CardSheet open={!!sheet} onClose={() => setSheet(null)} {...(sheet || {})} key={sheet ? sheet.id + sheet.day + sheet.both : 'x'} />
     </div>

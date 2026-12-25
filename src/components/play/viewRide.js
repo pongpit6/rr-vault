@@ -21,7 +21,7 @@ const BOSS = { boar: 'หมูป่าคลั่ง', ent: 'อสูรไ�
 const inBtn = (V, p) => V.btn && p && Math.hypot(p.x - V.btn.x, p.y - V.btn.y) < V.btn.r + 10
 
 export default {
-  id: 'ride', theme: 'field', boons: R.BOONS, ways: R.WAYS, chooseWay: R.chooseWay, init: R.init, step: R.step, choose: R.choose, bot: R.bot,
+  id: 'ride', theme: 'field', keys: [['Space', 'กระโดด กดค้าง = ตีลังกา'], ['F', 'บิน เมื่อเกจเต็ม']], boons: R.BOONS, ways: R.WAYS, chooseWay: R.chooseWay, init: R.init, step: R.step, choose: R.choose, bot: R.bot,
   giftLine: (s) => `ถึงหมู่บ้านแล้ว ${s.dist.toLocaleString()} เมตร`,
   result: (s) => ({ main: s.dist, unit: 'เมตร', title: s.crates <= 0 ? 'ลังหมดแล้ว' : 'จบเที่ยว', stats: [['คะแนนโชว์', s.score.toLocaleString()], ['ตีลังกา', s.flips], ['ชุดท่ายาวสุด', `${s.chain || 0} ท่า`]] }),
   fit(V) { V.wide = V.w > V.h * 1.1 }, reset(V, s) { V.k = 9; V.cx = s.x; V.cy = s.y; V.land = 'meadow'; V.tip = V.taught ? 9 : 0; V.tt = 0; V.say = null; V.dropd = []; V.told = {}; V.hint = null; V.shot = null; V.wingAt = 0; V.snow = Array.from({ length: 40 }, () => [Math.random(), Math.random(), 0.5 + Math.random()]) },

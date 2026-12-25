@@ -3,6 +3,7 @@ import app
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 from arcade_bot import play
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 inject = len(sys.argv) > 4
 data = json.load(open('/tmp/fx/rpg.json'))
@@ -20,7 +21,7 @@ with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H)
     pg.evaluate("localStorage.setItem('vault:act','craft')")
     app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600)
-    pg.locator('[data-testid=game-tile-craft]').click(); pg.wait_for_timeout(900); shot(pg, 'preview')
+    act(pg, 'craft'); pg.wait_for_timeout(900); shot(pg, 'preview')
     if inject:
         pg.locator('[data-testid=craft-claim]').click(); pg.wait_for_timeout(700); shot(pg, 'result')
         print(tag, pg.locator('[data-testid=act-result]').inner_text().replace('\n', ' / ')[:300], errs[:2]); b.close(); sys.exit()

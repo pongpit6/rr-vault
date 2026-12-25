@@ -6,34 +6,47 @@
  * word: () => a question or null, told(q, ok) saves the answer; it comes before a gift, never while something moves.
  */
 import './play.css'
-import { makeFx, icon, text } from '../arcade/paint'
+import { makeFx, icon, text, words } from '../arcade/paint'
 import { DT } from '../../lib/play/kit'
 import { partner, reroll } from '../../lib/play/outfit'
 import { pushTheme, setHeat, refreshMusic, musicOn } from '../../lib/music'
 import { sfx, sfxOn } from '../../lib/sfx'
 import { readMotionPref } from '../activity/motion'
 import { useStore } from '../../store'
+import { sectionsOf, sheetEl, keysEl, pips } from './side'
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
-export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = null, goal = null, look = {}, word = null, told = null, pause = false, settle = null, roll = null } = {}) {
-  const root = el('div', 'pl'), cv = el('canvas', 'pl-c'), top = el('div', 'pl-top'), g = cv.getContext('2d'); root.append(cv, top); host.append(root)
-  const calm = !!readMotionPref().reduced, V = { w: 0, h: 0, k: 1, t: 0, slow: 0, calm, fx: makeFx(calm), best, first: true, look, goal }
+export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = null, goal = null, look = {}, word = null, told = null, pause = false, settle = null, roll = null, brought = null } = {}) {
+  const root = el('div', 'pl'), cv = el('canvas', 'pl-c'), top = el('div', 'pl-top'), g = cv.getContext('2d'); root.append(cv, top)
+  // PC: what he has stands beside the field, so nothing has to be opened · phone: behind the bag button
+  const side = el('aside', 'pl-side'), card = el('div', 'pl-card'); side.dataset.testid = 'pl-side'; card.hidden = true; const slot = el('div', 'pl-slot'), list0 = el('div'); side.append(slot, list0); host.append(side, root); root.append(card); let wide = null, sig = ''
+  document.activeElement?.blur?.() // the button that opened the game keeps no focus: Space or Enter would press it again under the game
+  const calm = !!readMotionPref().reduced, V = { pc: !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches, w: 0, h: 0, k: 1, t: 0, slow: 0, calm, fx: makeFx(calm), best, first: true, look, goal }
   let s, raf = 0, last = 0, acc = 0, ov = null, dead = false, pops = [pushTheme(view.theme)]
   const btn = (label, title, fn) => { const b = el('button', 'pl-ib', ''); b.title = title; b.setAttribute('aria-label', title); const c = el('canvas'); c.width = c.height = 26; b.append(c); const paint = () => { const x = c.getContext('2d'); x.clearRect(0, 0, 26, 26); x.imageSmoothingEnabled = false; if (label === 'x') { x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(6, 6); x.lineTo(20, 20); x.moveTo(20, 6); x.lineTo(6, 20); x.stroke() } else icon(x, label, 13, 13, 24) }; paint(); setTimeout(paint, 500); b.onclick = () => fn(b); top.append(b); return b }
   // the app keeps both sound switches on the pause card, the try page has one on top
   const ui = () => useStore.getState().ui, setUi = (p) => { useStore.getState().setUi?.(p); refreshMusic() }
   if (!pause) { const m = btn('🔊', 'เปิดหรือปิดเสียง', (b) => { const on = ui().sfx === false; setUi({ sfx: on, music: on }); b.classList.toggle('off', !on); if (on) sfx('click') }); m.classList.toggle('off', ui().sfx === false) }
   const leave = () => { if (s?.over && goal) return; if (s?.over || !pause) return onHome?.(); if (!ov) hold() }
+  const bag = btn('🎒', 'ของที่มีและขั้นอัปเกรด', () => { if (!ov && !s?.over) hold(true) }); bag.classList.add('pl-bag'); bag.dataset.testid = 'pl-bag'
   if (onHome || goal) btn('x', pause ? 'พัก' : 'ออก', leave)
-  const size = () => { const r = root.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); V.w = Math.max(280, r.width); V.h = Math.max(320, r.height); cv.width = Math.round(V.w * d); cv.height = Math.round(V.h * d); V.d = d; view.fit(V) }
-  const ro = new ResizeObserver(size); ro.observe(root)
+  const size = () => { const hw = host.getBoundingClientRect().width, w1 = hw >= 1000; if (w1 !== wide) { wide = w1; side.hidden = !w1; root.dataset.side = w1 ? 1 : 0; sig = '' } const r = root.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); V.w = Math.max(280, r.width); V.h = Math.max(320, r.height); cv.width = Math.round(V.w * d); cv.height = Math.round(V.h * d); V.d = d; view.fit(V) }
+  const ro = new ResizeObserver(size); ro.observe(root); ro.observe(host)
   const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.pressed = null; view.reset?.(V, s); close(); setHeat(0) }
   const close = () => { ov?.remove(); ov = null }
   /** the pause card: also when the page is left for a moment */
-  const hold = () => {
-    V.pid = null; view.cancel?.(V, s); ov = el('div', 'pl-ov', `<h2>พักอยู่</h2>${goal?.law ? `<p class="sub">${goal.tx}<br>${goal.law}<br>★ ${goal.mission.th}</p>` : ''}${goal?.gain ? `<p class="pl-gain">${goal.gain}</p>` : ''}`); const a = el('button', 'pl-go', 'เล่นต่อ'); a.onclick = () => { sfx('click'); close() }; ov.append(a); a.dataset.testid = 'pl-resume'
+  const hold = (list = false) => {
+    V.pid = null; view.cancel?.(V, s); ov = el('div', `pl-ov pl-pause${list ? ' list' : ''}`, `<h2>${list ? 'ของที่มี' : 'พักอยู่'}</h2>${goal?.law ? `<p class="sub">${goal.tx}<br>${goal.law}<br>★ ${goal.mission.th}</p>` : ''}${goal?.gain ? `<p class="pl-gain">${goal.gain}</p>` : ''}`); const a = el('button', 'pl-go', 'เล่นต่อ'); a.onclick = () => { sfx('click'); close() }; ov.append(a); a.dataset.testid = 'pl-resume'
     const b = el('button', goal ? 'pl-home' : 'pl-back', goal ? goal.quit : 'เลิกเล่น'); b.dataset.testid = 'pl-quit'; b.onclick = () => { if (!goal) onEnd?.(view.result(s)); onHome?.() }; ov.append(b)
-    const row = el('div', 'pl-snd'); for (const [k, t] of [['sfx', 'เสียง'], ['music', 'เพลง']]) { const c = el('button', 'pl-sw'), draw = () => { const on = k === 'sfx' ? sfxOn(ui()) : musicOn(ui()); c.textContent = `${t} ${on ? 'เปิด' : 'ปิด'}`; c.dataset.on = on ? 1 : 0 }; c.onclick = () => { setUi({ [k]: k === 'sfx' ? !sfxOn(ui()) : !musicOn(ui()) }); draw(); sfx('click') }; draw(); row.append(c) } ov.append(row); root.append(ov)
+    const row = el('div', 'pl-snd'); for (const [k, t] of [['sfx', 'เสียง'], ['music', 'เพลง']]) { const c = el('button', 'pl-sw'), draw = () => { const on = k === 'sfx' ? sfxOn(ui()) : musicOn(ui()); c.textContent = `${t} ${on ? 'เปิด' : 'ปิด'}`; c.dataset.on = on ? 1 : 0 }; c.onclick = () => { setUi({ [k]: k === 'sfx' ? !sfxOn(ui()) : !musicOn(ui()) }); draw(); sfx('click') }; draw(); row.append(c) } ov.append(row)
+    const sh = sheetEl([...(wide ? [] : sectionsOf(s, view, V, brought?.())), ...(view.book?.(s) || [])], pic); sh.hidden = !sh.childNodes.length; sh.dataset.testid = 'pl-sheet'; if (list) ov.insertBefore(sh, a); else ov.append(sh); if (V.pc && !wide && view.keys) ov.insertBefore(keysEl(view.keys), sh.nextSibling); root.append(ov); ov.scrollTop = 0
+  }
+  /** the panel beside the field and the card of what is chosen now: drawn again only when something changed */
+  let look0 = 0
+  const refresh = () => {
+    const C = ov ? null : view.card?.(s, V), ck = C ? C.key : ''; if (card.dataset.k !== ck + wide) { card.dataset.k = ck + wide; const at = wide ? slot : card; slot.replaceChildren(); card.replaceChildren(); card.hidden = !C || wide; if (C) at.append(C.node()) } if (C && !wide) { card.style.top = C.top ? '56px' : 'auto'; card.style.bottom = C.top ? 'auto' : `${Math.max(8, V.h - (V.fy || V.h) + 8)}px` }
+    if (V.t - look0 < 0.25) return; look0 = V.t; const l = sectionsOf(s, view, V, brought?.()), k = JSON.stringify(l, (q, v) => (q === 'node' ? undefined : v)); if (k === sig) return; sig = k
+    bag.dataset.n = Object.keys(s.boons || {}).length || ''; if (!wide) return; const top0 = side.scrollTop; list0.replaceChildren(sheetEl(l, pic)); if (view.keys) list0.append(keysEl(view.keys)); side.scrollTop = top0
   }
   /** a word he is learning, before the gifts: the right meaning adds a fourth gift */
   const ask = (q) => {
@@ -55,7 +68,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   const gifts = () => {
     if (word && V.words < 2 && s.asked !== s.offer) { s.asked = s.offer; const q = word(); if (q) { V.words++; ask(q); return } }
     const B = view.boons; ov = el('div', 'pl-ov', `<h2>เลือกของขวัญ 1 อย่าง</h2><p class="sub">${view.giftLine(s)}</p>`); const box = el('div', 'pl-gifts'); ov.append(box); let ready = false; setTimeout(() => { ready = true }, 260)
-    s.offer.forEach((k, i) => { const b = el('button', `pl-gift${B[k].mix ? ' mix' : B[k].curse ? ' curse' : ''}`), n = s.boons[k] || 0, pr = B[k].mix ? null : partner(s, B, k); b.append(pic(B[k].e), el('div', '', `<b>${B[k].th}${B[k].mix ? '<i>ผสมร่าง!</i>' : B[k].curse ? '<i>ต้องสาป</i>' : n ? `<i>ขั้น ${n + 1}</i>` : ''}</b><span>${B[k].d}</span>${pr ? `<em${pr.ready ? ' class="on"' : ''}>${pr.ready ? 'ครบคู่ กลายเป็น' : `เข้าคู่กับ${B[pr.other].th} =`} ${B[pr.mix].th}</em>` : ''}`)); b.onclick = () => { if (!ready || !ov) return; close(); view.choose(s, i) }; box.append(b) }); if (roll && V.rolls > 0) { const b = el('button', 'pl-roll', `สุ่มใหม่ · เศษผลึก ${V.rolls}`); b.dataset.testid = 'pl-roll'; b.onclick = () => { if (!ready || !ov || !roll()) return; V.rolls--; s.asked = null; sfx('magic'); close(); reroll(s, B, view.fit0?.(s)); s.asked = s.offer; gifts() }; ov.append(b) } const lv = view.leave?.(s); if (lv) { const b = el('button', 'pl-home', lv); b.onclick = () => { if (!ready || !ov) return; close(); view.goHome(s) }; ov.append(b) } root.append(ov)
+    s.offer.forEach((k, i) => { const b = el('button', `pl-gift${B[k].mix ? ' mix' : B[k].curse ? ' curse' : ''}`), n = s.boons[k] || 0, pr = B[k].mix ? null : partner(s, B, k); b.append(pic(B[k].e), el('div', '', `<b>${B[k].th}${B[k].mix ? '<i>ผสมร่าง!</i>' : B[k].curse ? '<i>ต้องสาป</i>' : ''}</b><span>${B[k].d}</span>${pr ? `<em${pr.ready ? ' class="on"' : ''}>${pr.ready ? 'ครบคู่ กลายเป็น' : `เข้าคู่กับ${B[pr.other].th} =`} ${B[pr.mix].th}</em>` : ''}`)); if (!B[k].mix && !B[k].curse) { const mx = B[k].max || 0, st = el('p', 'pl-step'); if (mx > 1) st.append(pips(n + 1, mx)); st.append(document.createTextNode(mx === 1 ? 'มีได้ครั้งเดียว' : mx ? (n ? `ขั้น ${n} → ${n + 1} จาก ${mx}` : `ขั้น 1 จาก ${mx}`) : n ? `มีแล้ว ${n} → ${n + 1} เพิ่มได้เรื่อย ๆ` : 'เพิ่มได้เรื่อย ๆ')); if (mx > 1 && n + 1 >= mx) st.append(el('em', '', 'เต็มเลย')); b.lastChild.append(st) } if (V.pc) b.append(el('kbd', 'pl-num', `${i + 1}`)); b.onclick = () => { if (!ready || !ov) return; close(); view.choose(s, i) }; box.append(b) }); if (roll && V.rolls > 0) { const b = el('button', 'pl-roll', `สุ่มใหม่ · เศษผลึก ${V.rolls}`); b.dataset.testid = 'pl-roll'; b.onclick = () => { if (!ready || !ov || !roll()) return; V.rolls--; s.asked = null; sfx('magic'); close(); reroll(s, B, view.fit0?.(s)); s.asked = s.offer; gifts() }; ov.append(b) } const lv = view.leave?.(s); if (lv) { const b = el('button', 'pl-home', lv); b.onclick = () => { if (!ready || !ov) return; close(); view.goHome(s) }; ov.append(b) } root.append(ov)
   }
   const TONE = { S: '#fde047', A: '#86efac', B: '#7dd3fc', C: '#fdba74', D: '#cbd5e1' }
   /** the end of a run with a goal: a grade and what it was for; one result, no second try */
@@ -70,12 +83,18 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
     const gv = given(got); if (gv) ov.append(gv); V.best = Math.max(V.best, r.main); const go = el('button', 'pl-go', 'เล่นอีกตา'); go.dataset.testid = 'pl-again'; go.onclick = () => { sfx('click'); start() }; ov.append(go); ov.dataset.testid = 'pl-over'; if (onHome) { const b = el('button', 'pl-back', pause ? 'ออก' : 'กลับไปเลือกเกม'); b.dataset.testid = 'pl-quit'; b.onclick = () => onHome(); ov.append(b) } root.append(ov)
   }
   const at = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * V.w) / r.width, y: ((e.clientY - r.top) * V.h) / r.height, mouse: e.pointerType === 'mouse' } }
-  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (ov) return; if (V.lock > 0) { V.lock = Math.min(V.lock, 0.01); sfx('click'); return } try { cv.setPointerCapture(e.pointerId) } catch { /* old browser */ } V.pid = e.pointerId; view.down(V, s, at(e)) })
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') V.pc = false; if (ov) return; if (V.lock > 0) { V.lock = Math.min(V.lock, 0.01); sfx('click'); return } try { cv.setPointerCapture(e.pointerId) } catch { /* old browser */ } V.pid = e.pointerId; view.down(V, s, at(e)) })
   cv.addEventListener('pointermove', (e) => { if (!ov && (V.pid == null || V.pid === e.pointerId)) view.move(V, s, at(e)) })
   cv.addEventListener('pointerup', (e) => { if (V.pid !== e.pointerId) return; V.pid = null; if (!ov) view.up(V, s, at(e)) })
   cv.addEventListener('pointercancel', () => { V.pid = null; view.cancel?.(V, s) })
   cv.addEventListener('contextmenu', (e) => e.preventDefault())
-  const key = (dn) => (e) => { if (ov || e.repeat || !view.key) return; if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); if (V.lock > 0) { if (dn && !/^(Shift|Control|Alt|Meta|Tab|Escape)$/.test(e.key)) V.lock = Math.min(V.lock, 0.01); return } view.key(V, s, e.key, dn) }, kd = key(true), ku = key(false); addEventListener('keydown', kd); addEventListener('keyup', ku)
+  // the place of a key counts, not the letter: WASD works with a Thai keyboard too, and means the same as the arrows
+  const CODE = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight', Space: ' ', NumpadEnter: 'Enter' }, keyOf = (e) => CODE[e.code] || (/^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : e.key)
+  const key = (dn) => (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; const k = keyOf(e); if (dn) V.pc = true
+    if (ov) { if (!dn || e.repeat) return; const l = ov.querySelectorAll('.pl-gift, .pl-opt'); if (l.length && k >= '1' && k <= '9') { l[k - 1]?.click(); e.preventDefault() } else if (!l.length && (k === 'Enter' || k === ' ') && !e.target?.closest?.('button')) { ov.querySelector('.pl-go, .pl-home')?.click(); e.preventDefault() } return }
+    if (e.repeat || !view.key) return; if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault(); if (V.lock > 0) { if (dn && !/^(Shift|Control|Alt|Meta|Tab|Escape)$/.test(e.key)) V.lock = Math.min(V.lock, 0.01); return } view.key(V, s, k, dn)
+  }, kd = key(true), ku = key(false); addEventListener('keydown', kd); addEventListener('keyup', ku)
   const held = () => ov && s.phase !== 'pick' && s.phase !== 'fork' && !s.over, away = () => { if (pause && document.hidden && !ov && !s.over && s.phase !== 'pick' && s.phase !== 'fork') hold() }; document.addEventListener('visibilitychange', away)
   const frame = (now) => {
     if (dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; V.t += dt; V.slow = Math.max(0, V.slow - dt)
@@ -85,13 +104,14 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
     if (V.fx.flash > 0) { g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = Math.min(0.7, V.fx.flash); g.fillStyle = V.fx.fc; g.fillRect(0, 0, V.w, V.h); g.globalAlpha = 1 }
     if (V.lawT > 0) V.lawT -= dt
     // the law of the stage: the game stands still until he has read it and taps
-    if (goal?.law && (V.lock > 0 || V.lawT > 0) && !s.over && !ov) { const a = V.lock > 0 ? 1 : Math.max(0, V.lawT / 0.4), L = [[goal.tx, 20, '#fff'], [goal.law, 16, '#fde68a'], [`★ ${goal.mission.th}`, 16, '#a5f3fc'], [V.lock > 0 ? 'แตะเพื่อเริ่ม' : 'เริ่ม!', 16, '#86efac']], F = 'px "IBM Plex Sans Thai",Sarabun,sans-serif'; g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = 0.5 * a; g.fillStyle = '#050a18'; g.fillRect(0, 0, V.w, V.h); g.globalAlpha = a; const wide = (t, z) => { g.font = `900 ${z}${F}`; return g.measureText(t).width }, max = Math.min(V.w - 48, 460), Z = L.map(([t, z]) => Math.min(z, (z * max) / Math.max(1, wide(t, z)))), w = Math.max(...L.map(([t], k) => wide(t, Z[k]))) + 40, y = V.h * 0.36; panel(g, V.w / 2 - w / 2, y - 28, w, 138, '#0f172af5', '#86efac', 3); L.forEach(([t, , c], k) => { if (k === 3) g.globalAlpha = a * (0.65 + 0.35 * Math.sin(V.t * 6)); text(g, t, V.w / 2, y + [0, 30, 56, 90][k], Z[k], c, { outline: false }) }); g.globalAlpha = 1 } else if (goal && !goal.law && V.t < 3 && !s.over) { const a = Math.min(1, (3 - V.t) * 2); g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = a; g.font = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'; const w = g.measureText(goal.tx).width + 40, y = V.h * 0.3; panel(g, V.w / 2 - w / 2, y - 21, w, 42, '#14532d', '#86efac', 3); text(g, goal.tx, V.w / 2, y + 1, 17, '#fff', { outline: false }); g.globalAlpha = 1 }
+    if (goal?.law && (V.lock > 0 || V.lawT > 0) && !s.over && !ov) { const a = V.lock > 0 ? 1 : Math.max(0, V.lawT / 0.4), L = [[goal.tx, 20, '#fff'], [goal.law, 16, '#fde68a'], [`★ ${goal.mission.th}`, 16, '#a5f3fc'], [V.lock > 0 ? (V.pc ? 'คลิก หรือกดปุ่มใดก็ได้ เพื่อเริ่ม' : 'แตะเพื่อเริ่ม') : 'เริ่ม!', 16, '#86efac']], F = 'px "IBM Plex Sans Thai",Sarabun,sans-serif'; g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = 0.5 * a; g.fillStyle = '#050a18'; g.fillRect(0, 0, V.w, V.h); g.globalAlpha = a; const wide = (t, z) => { g.font = `900 ${z}${F}`; return g.measureText(t).width }, max = Math.min(V.w - 48, 460), Z = L.map(([t, z]) => Math.min(z, (z * max) / Math.max(1, wide(t, z)))), w = Math.max(...L.map(([t], k) => wide(t, Z[k]))) + 40, y = V.h * 0.36; panel(g, V.w / 2 - w / 2, y - 28, w, 138, '#0f172af5', '#86efac', 3); L.forEach(([t, , c], k) => { if (k === 3) g.globalAlpha = a * (0.65 + 0.35 * Math.sin(V.t * 6)); text(g, t, V.w / 2, y + [0, 30, 56, 90][k], Z[k], c, { outline: false }) }); g.globalAlpha = 1 } else if (goal && !goal.law && V.t < 3 && !s.over) { const a = Math.min(1, (3 - V.t) * 2); g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = a; g.font = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'; const w = g.measureText(goal.tx).width + 40, y = V.h * 0.3; panel(g, V.w / 2 - w / 2, y - 21, w, 42, '#14532d', '#86efac', 3); text(g, goal.tx, V.w / 2, y + 1, 17, '#fff', { outline: false }); g.globalAlpha = 1 }
+    words.pc = V.pc; refresh()
     if (s.phase === 'pick' && !ov && !s.over && !window.__play?.bot) gifts()
     if (s.phase === 'fork' && !(V.lock > 0) && !ov && !s.over && !window.__play?.bot) fork()
     if (s.over && !V.shown) { V.ended += dt; if (V.ended > (s.won ? 1.1 : 1.5)) { V.shown = true; end() } }
   }
   size(); start(); raf = requestAnimationFrame(frame); window.__run = () => ({ s, V, view, start })
-  return () => { dead = true; removeEventListener('keydown', kd); removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', away); cancelAnimationFrame(raf); ro.disconnect(); pops.forEach((p) => p()); setHeat(0); root.remove() }
+  return () => { dead = true; removeEventListener('keydown', kd); removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', away); cancelAnimationFrame(raf); ro.disconnect(); pops.forEach((p) => p()); setHeat(0); words.pc = false; root.remove(); side.remove() }
 }
 /** little coloured panel in the pixel look */
 export function panel(g, x, y, w, h, fill = '#0f172a', edge = '#475569', b = 2) { g.fillStyle = '#050a18'; g.fillRect(x - b - 1, y - b - 1, w + 2 * b + 2, h + 2 * b + 3); g.fillStyle = edge; g.fillRect(x - b, y - b, w + 2 * b, h + 2 * b); g.fillStyle = fill; g.fillRect(x, y, w, h) }

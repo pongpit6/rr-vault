@@ -152,6 +152,17 @@ export function kitOf(f, g, { potion = null, pet = false } = {}) {
   return k
 }
 
+/** what he prepared before a run, in words: tool, star tree, weapon, potion and lasting upgrades (the panel beside the field) */
+export function broughtOf(f, g, { potion = null } = {}) {
+  const b = benchOf(f), o = [], t = toolOf(f, g), w = b.wp[b.on], l = treeOf(f, g)
+  if ((g === 'delve' || g === 'brawl') && w) o.push({ e: WEAPONS[w.k].e, th: w.name || WEAPONS[w.k].th, d: `${WEAPONS[w.k].d} · ${ELEMENTS[w.el].game}` })
+  if (t?.cost) o.push({ e: '🎒', th: t.th, d: t.d }); if (potion && POTIONS[potion]) o.push({ e: POTIONS[potion].e, th: POTIONS[potion].th, d: POTIONS[potion].game })
+  for (const [i, br] of (TREES[g] || []).entries()) if (l[i]) o.push({ e: '⭐', th: `ผังดาว ${br.th}`, d: br.l.slice(0, l[i]).map((x) => x.d).join(' · '), lv: l[i], max: br.l.length })
+  for (const [id, u] of Object.entries(UPS)) if (u.game === g && b.up[id]) o.push({ e: u.e, th: u.th, d: u.d(b.up[id]), lv: b.up[id], max: u.cost.length })
+  const r = Math.min(25, trackRanks(f, g)); if (r) o.push({ e: 'em_glow', th: 'อัปเกรดกิจกรรม', d: `แรงขึ้น ${r}%` })
+  return o
+}
+
 /* ---------- the star tree: stars are laid on nodes of his choice, and may be moved for nothing ---------- */
 export const treeOf = (f, g) => laid(benchOf(f).tree[g], starsIn(f, g))
 export function layStar(f, g, br, lv) { const b = benchOf(f), l = TREES[g] && lay(b.tree[g], starsIn(f, g), br, lv); return l ? { f: put(f, { ...b, tree: { ...b.tree, [g]: l } }) } : null }

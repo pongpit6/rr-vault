@@ -20,7 +20,7 @@ import { actFx } from '../../lib/juice'
 import * as FX from '../../lib/fx'
 import { lunge, hop } from '../../lib/anim'
 import { useMotionPref, dur } from './motion'
-import ArcadePlay, { PracticeBtn } from '../arcade/Play'
+import ArcadePlay from '../arcade/Play'
 import { HerbBook } from '../aqua/Book'
 import Greenhouse from '../aqua/Greenhouse'
 import { FlowerPic, HerbPic } from '../aqua/Pic'
@@ -160,7 +160,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
     preview={(t, rk) => <span className="text-[16px]">{t === 'plots' ? '🟫'.repeat(GV.plotCount({ plots: rk })) : t === 'irrigation' ? (rk >= 3 ? '🚿💧' : '🪣') : t === 'greenhouse' ? (rk >= 2 ? '🏠🌿' : '🌿') : t === 'pest' ? (rk >= 3 ? '🕸️' : '🐛') : t === 'fertilizer' ? '🧪'.repeat(1 + Math.floor(rk / 2)) : '🌱'.repeat(1 + Math.floor(rk / 2))}</span>} />
   const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>เลือกแปลง แล้วเลือกเมล็ด (ราคาและเวลาโตเท่าเดิม)</li><li>ทุกวันดูแลได้แปลงละ 2 ครั้ง: รดน้ำ ระบายน้ำ บังแดด เปิดแดด ใส่ปุ๋ย กำจัดแมลง ปุ่มบอกคะแนนก่อน→หลัง</li><li>ทุกวันอากาศเปลี่ยนน้ำและแสง ปุ๋ยลดลง 1 แมลงอาจมา คะแนนของแต่ละวันถูกนับตอนข้ามวัน</li><li>คุณภาพ = ค่าเฉลี่ยคะแนน: ยอดเยี่ยมขึ้นไปได้ 3 ชิ้น ต่ำกว่าได้ 2 ชิ้น ต้นไม้ไม่ตาย ไม่เข้ามาก็ไม่เสียต้น</li><li>แปลง 4–6 (อัปเกรด) เป็นแปลงอนุบาล ฝึกความชำนาญอย่างเดียว</li></ol></div>
   return (
-    <ActivityShell practice={<PracticeBtn rpg={rpg} game="garden" label="ซ้อมทำสวน" />} id="garden" title={title} status={`${wx.icon} ${wx.th}`} onClose={onClose} bg="stage_garden" hud={hud} keys={keys}
+    <ActivityShell id="garden" title={title} status={`${wx.icon} ${wx.th}`} onClose={onClose} bg="stage_garden" hud={hud} keys={keys}
       onCancel={() => { if (pick) { setPick(null); return true } if (seeds) { setSeeds(false); return true } return false }}
       shortcuts={[['1–6', 'เลือกแปลง'], ['W D S L F P', 'เลือกการดูแล'], ['Enter', 'ยืนยัน'], ['H', 'เก็บเกี่ยว'], ['G', 'เลือกเมล็ด']]}
       scene={scene} panel={seeds ? panel : <div className="space-y-2">{growing > 0 && !rushed ? <button type="button" className="px-btn ready w-full justify-center min-h-[52px] font-bold" onClick={() => setTend(true)} data-testid="garden-rush">🌱 ออกไปดูแลสวน (เล่นวันละครั้ง)</button> : rushed ? <div className="px-inner p-1.5 text-[12px]" data-testid="garden-rushed">✅ วันนี้ออกไปดูแลสวนแล้ว</div> : null}<div className="grid grid-cols-2 gap-1.5"><button type="button" className={`px-btn justify-center min-h-[52px] font-bold ${[hb.cross, hb.cross2].some((x) => x && now >= x.at + 172800000) ? 'ready' : ''}`} onClick={() => setPage('green')} data-testid="garden-green"><FlowerPic k="pink|double" size={34} /> เรือนกระจก {flowerKinds(hb) || ''}</button><button type="button" className="px-btn justify-center min-h-[52px] font-bold" onClick={() => setPage('book')} data-testid="garden-openbook"><EmoText text="📖" size={22} /> สมุด {HF.harvestedKinds(hb)}/50</button></div>{panel}</div>} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}

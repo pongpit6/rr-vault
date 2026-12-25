@@ -3,6 +3,7 @@ import sys, json, os, time; sys.path.insert(0, '/tmp/pw'); sys.path.insert(0, os
 import app
 from arcade_bot import play
 from playwright.sync_api import sync_playwright
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 W, H, tag = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]; os.makedirs('/tmp/act', exist_ok=True)
 data = json.load(open('/tmp/fx/rpg.json')); cat = json.load(open(os.path.join(os.path.dirname(__file__), '../src/lib/herbFishData.json'))); now = int(time.time() * 1000)
 F = cat['fish']; fish = {}; dex = {}
@@ -17,7 +18,7 @@ app.data = data; bad = []
 def ok(c, m): print('ok  ' if c else 'FAIL', m); (None if c else bad.append(m))
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); shot = lambda n: pg.screenshot(path=f'/tmp/act/aqua_{tag}_{n}.png'); T = lambda x: pg.locator(f'[data-testid="{x}"]')
-    pg.evaluate("localStorage.setItem('vault:act','fish')"); app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600); T('game-tile-fish').click(); pg.wait_for_timeout(900); shot('pond')
+    pg.evaluate("localStorage.setItem('vault:act','fish')"); app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(600); act(pg, 'fish'); pg.wait_for_timeout(900); shot('pond')
     T('fish-aqua').click(); pg.wait_for_timeout(1800); shot('tank'); ok(T('aq-tank').get_attribute('data-n') == '3', 'old show tank fish are in their water')
     T('aq-feed').click(); pg.wait_for_timeout(1500); shot('feed'); T('aq-edit').click(); pg.wait_for_timeout(200); T('aq-d-rock').click(); T('aq-d-plant').click(); T('aq-d-shroom').click(); pg.wait_for_timeout(500); shot('decor'); ok('บ้านเห็ด' in T('aq-decor').inner_text(), 'the 7th feeding opens a decoration'); T('aq-edit').click()
     n0 = T('aq-z-z0').inner_text(); T('aqua-tab-box').click(); pg.wait_for_timeout(300); shot('box'); T('fish-w2').click(); T('fish-totank').click(); pg.wait_for_timeout(400); ok(T('fish-w2').count() == 0, 'a fish moves into the tank')
@@ -29,6 +30,6 @@ with sync_playwright() as p:
     if W < 760: pg.locator('.bk-back').click()
     T('fish-book-p-giant').click(); T('fish-book-i-z0').click(); T('giant-z0').click(); g, q = play(pg, f'giant_{tag}'); pg.wait_for_timeout(500); ok(q > 0.5, 'the giant is landed'); T('fish-book-p-giant').click(); T('fish-book-i-z0').click(); ok('กก.' in T('fish-book-detail').inner_text(), 'the trophy is in the book'); shot('giant'); T('fish-book-close').click()
     T('act-exit').click(); T('act-exit-yes').click(); pg.wait_for_timeout(500)
-    T('game-tile-garden').click(); pg.wait_for_timeout(900); shot('garden'); T('garden-green').click(); pg.wait_for_timeout(400); shot('green'); T('green-tab-cross').click(); T('gh-take').click(); pg.wait_for_timeout(500); shot('flower'); ok(T('gh-got').count() == 1, 'the crossed flower opens'); pg.locator('[data-testid=gh-got] button').click(); pg.wait_for_timeout(300)
+    act(pg, 'garden'); pg.wait_for_timeout(900); shot('garden'); T('garden-green').click(); pg.wait_for_timeout(400); shot('green'); T('green-tab-cross').click(); T('gh-take').click(); pg.wait_for_timeout(500); shot('flower'); ok(T('gh-got').count() == 1, 'the crossed flower opens'); pg.locator('[data-testid=gh-got] button').click(); pg.wait_for_timeout(300)
     pg.locator('[data-testid^="gh-p-h_"]').nth(0).click(); pg.locator('[data-testid^="gh-p-h_"]').nth(1).click(); shot('cross'); T('gh-go').click(); pg.wait_for_timeout(300); ok(T('gh-go').count() == 0, 'a new cross grows'); T('green-tab-bag').click(); pg.wait_for_timeout(200); shot('bag'); T('green-close').click(); T('garden-openbook').click(); pg.wait_for_timeout(300); shot('herbbook'); T('herb-book-p-uncommon').click(); T('herb-book-i-' + herbs[18]).click(); pg.wait_for_timeout(200); shot('herbpage')
     over = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); ok(over <= 0, 'no sideways overflow'); ok(not errs, f'no page errors {errs[:3]}'); print('FAILS', len(bad)); b.close(); sys.exit(1 if bad else 0)
