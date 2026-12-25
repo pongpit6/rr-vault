@@ -697,7 +697,7 @@ function Sheet({ view, sel, setSel, foeName, opts, act, setAim }) {
         </div>
         <div className="bg-white border border-slate-300 rounded p-1.5 text-[12px]" data-testid="detail-hp">
           <b>❤ HP {u.hp}/{u.max}</b>{u.max > (C[u.id]?.hp ?? 0) ? ` (สูงสุดเพิ่มจากการ์ดพิมพ์ +${u.max - C[u.id].hp})` : ''}
-          {u.shield > 0 && <div>🛡 โล่ {u.shield}: กันความเสียหายครั้งถัดไปได้ {u.shield} แล้วหายทั้งก้อน (หมดตอนเริ่มรอบใหม่)</div>}
+          {u.shield > 0 && <div>🛡 โล่ {u.shield}: กันดาเมจครั้งถัดไปได้ {u.shield} แล้วหายทั้งก้อน (หมดตอนเริ่มรอบใหม่)</div>}
           {u.armor > 0 && <div>⛨ เกราะ {u.armor}: ลดการโจมตีครั้งแรกของรอบ (ต่ำสุดเหลือ 1) จาก {u.armorFrom.map((x) => `“${nm(x)}”`).join(', ')}</div>}
           <div className="text-slate-600">{u.attacked ? '✓ โจมตีแล้วรอบนี้' : u.ready ? '✦ พร้อมโจมตี' : 'ยังไม่พร้อม'}{u.moved ? ' · ย้ายแล้วรอบนี้' : ''}{u.frozen ? ` · ❄ ถูกตรึงถึงจบรอบ ${u.frozenUntil}` : ''}{u.poison ? ' · ☠ พิษ (เสีย 1 HP ตอนจบรอบ ย้ายเลนเพื่อล้าง)' : ''}{u.freeMove ? ' · ย้ายฟรี' : ''}</div>
         </div>

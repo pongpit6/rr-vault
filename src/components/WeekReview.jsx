@@ -30,7 +30,7 @@ function Body({ rpg, subs }) {
         <div className="wkr-grid"><span /><>{DOW.map((d) => <small key={d}>{d}</small>)}</>{r.habits.rows.map((h) => <Row key={h.id} h={h} />)}</div>
       </section>
       <section><h3><Emo e="⚔️" size={22} /> การผจญภัย</h3>
-        <div className="wkr-chips"><span><b>{r.game.xp.toLocaleString()}</b>EXP</span><span><b>{r.game.fiat.toLocaleString()}</b>FIAT ที่ได้</span><span><b>Lv.{rpg.level}</b>ตอนนี้</span></div>
+        <div className="wkr-chips"><span><b>{r.game.xp.toLocaleString()}</b>EXP</span><span><b>{r.game.fiat.toLocaleString()}</b>FIAT ที่ได้</span><span><b>Lv {rpg.level}</b>ตอนนี้</span></div>
       </section>
       <section className="wkr-next"><h3><Emo e="🧭" size={22} /> สัปดาห์หน้า</h3>
         {r.next && <p>ลอง{r.next.name}เพิ่มอีกหนึ่งวัน (สัปดาห์นี้ทำ {r.next.n} วัน)</p>}<p>{soon ? `มีรายการที่ต้องจ่ายใน 7 วันนี้ ${soon} รายการ` : 'ไม่มีรายการที่ต้องจ่ายใน 7 วันนี้'}</p>

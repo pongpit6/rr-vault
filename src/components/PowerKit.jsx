@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { Help } from './IconChips'
 /* "พลังมาจากไหน": party power and one fight's win chance, split by source (power.js, the central balance engine) */
 import { useState } from 'react'
@@ -42,10 +43,10 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
   const mon = mon0 || MON_BY_ID.slime_g
   const w = winParts(night ? nightPower(rpg.power) : rpg.power, mon, rpg.relicFx || {})
   return (
-    <Sheet open={open} onClose={onClose} title="พลังมาจากไหน">
+    <Sheet open={open} onClose={onClose} title="Power Breakdown · พลังมาจากไหน">
       <div className="space-y-4" data-testid="power-sheet">
         <section>
-          <div className="text-sm font-bold mb-1">พลังทีม {rpg.power.toLocaleString()}</div>
+          <div className="text-sm font-bold mb-1">Team Power {rpg.power.toLocaleString()}</div>
           <div className="text-[11px] text-slate-500 mb-1">พลังพื้นฐาน × (1 + โบนัส % รวม)</div>
           <Row label="เลเวลทีม" v={Math.round(parts.base.level)} />
           <Row label="ตราชีวิต (10 ต่อระดับ)" v={parts.base.gear} />
@@ -59,7 +60,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
         </section>
         <section>
           <div className="flex items-center justify-between mb-1">
-            <div className="text-sm font-bold">โอกาสชนะ {mon.name}</div>
+            <div className="text-sm font-bold">Win Chance <small className="font-semibold">{mon.name}</small></div>
             <button className={`text-[11px] px-2 py-0.5 border ${night ? 'bg-slate-900 text-white' : ''}`} onClick={() => setNight((x) => !x)} data-testid="power-night">กลางคืน</button>
           </div>
           <div className="text-[11px] text-slate-500 mb-1">50% + (พลังเรา − พลังมอน) ÷ (2 × พลังมอน) + แต้มโอกาสชนะ · ต่ำสุด {pct(WIN_MIN)} สูงสุด {pct(WIN_MAX)}</div>
@@ -96,7 +97,7 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
   const party = rpg.relicFx?.pstats
   return (
     <section className="px-card p-3" data-testid="stat-card">
-      <div className="text-sm font-bold">ค่าสถานะต่อสู้</div>
+      <div className="text-sm font-bold"><En t="Battle Stats" th="ค่าสถานะต่อสู้" /></div>
       <Help className="mb-2" label="ค่าสถานะคืออะไร" testid="stat-how"><div className="text-[11px] text-slate-500 mt-1">โตตามบทบาททุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม) แยกจากแต้มสกิล · ทีมที่ค่าตรงจุดอ่อนมอนได้เปรียบ (ดูได้ที่ “พลังทีม” ในฉากล่า)</div></Help>
       <div className="flex gap-1 mb-2 flex-wrap">
         {members.map((x) => <button key={x.id} onClick={() => setWho(x.id)} className={`px-btn px-2 py-1 text-xs ${x.id === m.id ? 'ring-2 ring-slate-900' : 'opacity-60'}`} data-testid={`stat-who-${x.id}`}>{MEMBER_TH[x.id]} Lv{x.lv || 1}</button>)}

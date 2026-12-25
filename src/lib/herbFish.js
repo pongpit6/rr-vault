@@ -18,7 +18,7 @@ const hash = (s) => {
   return h >>> 0
 }
 const HOUR = 3600000, DAY = 24 * HOUR
-export const RARITY_TH = { common: 'ธรรมดา', uncommon: 'ดี', rare: 'หายาก', epic: 'ล้ำค่า' }
+export const RARITY_TH = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' }
 export const RARITY_COLOR = { common: '#9ca3af', uncommon: '#22c55e', rare: '#3b82f6', epic: '#a855f7' }
 const RANK = { common: 0, uncommon: 1, rare: 2, epic: 3 }
 

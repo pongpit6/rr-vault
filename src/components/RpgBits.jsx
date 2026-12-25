@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { sceneCheers } from '../lib/townChat'
 import { useEffect, useMemo, useState } from 'react'
 import { Flame, ChevronRight, PxIcon } from './px'
@@ -116,14 +117,14 @@ export function ChestCard({ rpg, onAdd }) {
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="lq-h2 flex-1">หีบรายวัน</h2>
+            <h2 className="lq-h2 flex-1"><En t="DAILY CHEST" th="หีบรายวัน" /></h2>
             <span className="px-chip text-emerald-700"><PxIcon name="em_fiat" size={15} /> <b className="num">{rpg.fiat.toLocaleString()}</b></span>
           </div>
           {res ? (
             <div className="mt-1.5 anim-pop">
               <div className="text-sm font-semibold text-amber-600">{res.rare ? 'หีบหายาก! ' : ''}ได้ +{res.gain} FIAT{res.bonus ? ` (ไฟแห่งวินัย +${res.bonus})` : ''}{res.double ? ' ×2 ตำนานแห่งวินัย' : ''}</div>
               {res.angpao && <div className="text-sm font-bold text-rose-600 mt-0.5">🧧 เจออั่งเปาตรุษจีน! +1 GOLD</div>}
-              <div className="text-xs text-violet-600 mt-0.5">เอา FIAT ไปสร้างเมืองหรือซื้อของได้ที่แท็บ “เมือง” และ “ตลาด”</div>
+              <div className="text-xs text-violet-600 mt-0.5">เอา FIAT ไปสร้างเมืองหรือซื้อของได้ที่แท็บ Town</div>
               <div className="text-xs text-slate-600 mt-1">💡 {res.tip}</div>
             </div>
           ) : rpg.chestReady ? (

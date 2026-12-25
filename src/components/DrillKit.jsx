@@ -11,11 +11,11 @@ export function RuneBox({ rpg, it }) {
   const showToast = useStore((s) => s.showToast)
   const [kind, setKind] = useState(RUNE_KINDS[0])
   const n = socketsOf(it), rn = it.rn || [], n0 = runeNext(it), next = n0 && { ...n0, fiat: withNpc(n0.fiat, 'smith', rpg.town) }, rc = { ...RUNE_RECARVE, fiat: withNpc(RUNE_RECARVE.fiat, 'smith', rpg.town) }, sh = rpg.eq?.shards || 0
-  if (!n) return <div className="px-inner p-2 text-[11px] text-slate-500" data-testid="rune-box">ช่องรูนมีเฉพาะอุปกรณ์ระดับล้ำค่าขึ้นไป (ล้ำค่า 1 · ตำนาน 2 · อมตะ 3 ช่อง)</div>
+  if (!n) return <div className="px-inner p-2 text-[11px] text-slate-500" data-testid="rune-box">ช่องรูนมีเฉพาะอุปกรณ์ระดับ Epic ขึ้นไป (Epic 1 · Legendary 2 · Immortal 3 ช่อง)</div>
   const can = (c) => sh >= c.shards && rpg.fiat >= c.fiat
   return (
     <div className="px-inner p-2 space-y-1 text-[12px] bg-sky-50/60" data-testid="rune-box">
-      <div className="text-[11px] font-semibold">💠 ช่องรูน {rn.length}/{n} <span className="font-normal text-slate-500">· มีผลเมื่อใส่อยู่ · รวมกับโบนัสจากระบบเสริมอื่นแล้วพลังไม่เกิน +{V2_CAP.power}% · ถ้าขายหรือย่อยชิ้นนี้ รูนจะหายไปด้วย</span></div>
+      <div className="text-[11px] font-semibold">💠 Rune Slots {rn.length}/{n} <span className="font-normal text-slate-500">· มีผลเมื่อใส่อยู่ · รวมกับโบนัสจากระบบเสริมอื่นแล้วพลังไม่เกิน +{V2_CAP.power}% · ถ้าขายหรือย่อยชิ้นนี้ รูนจะหายไปด้วย</span></div>
       {rn.map((k, i) => (
         <div key={i} className="flex items-center gap-2" data-testid="rune-slot">
           <span className="flex-1">ช่อง {i + 1}: <b>{runeText(k)}</b></span>
@@ -39,7 +39,7 @@ export function ShadowTrainBox({ rpg, id }) {
   const need = n ? (n.have < n.fights ? `รบอีก ${(n.fights - n.have).toLocaleString()} ครั้ง` : rpg.fiat < n.fiat ? `ขาด ${(n.fiat - rpg.fiat).toLocaleString()} FIAT` : '') : ''
   return (
     <div className="px-inner p-2 text-[12px] space-y-1 bg-violet-50/60" data-testid={`shadow-train-${id}`}>
-      <div className="text-[11px] font-semibold">🥷 ฝึกเงา {t ? `ขั้น ${ROMAN[t]} · ${tierText(ch, t)}` : 'ยังไม่ได้ฝึก'}{t ? (active ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : <span className="text-slate-500"> · ต้องออกรบ (นับ {SHADOW_TRAIN_ACTIVE} ตัวแรกที่ฝึกแล้ว)</span>) : ''}</div>
+      <div className="text-[11px] font-semibold">🥷 Shadow Training {t ? `ขั้น ${ROMAN[t]} · ${tierText(ch, t)}` : 'ยังไม่ได้ฝึก'}{t ? (active ? <span className="text-emerald-700"> · ใช้งานอยู่</span> : <span className="text-slate-500"> · ต้องออกรบ (นับ {SHADOW_TRAIN_ACTIVE} ตัวแรกที่ฝึกแล้ว)</span>) : ''}</div>
       <Help label="ค่าฝึกแต่ละขั้น" testid="shadow-train-how">ขั้น I/II/III: {SHADOW_TRAIN.map((s, i) => `${s.fiat.toLocaleString()} FIAT + รบ ${s.fights.toLocaleString()} ครั้งตอนออกรบ (${tierText(ch, i + 1)})`).join(' · ')}</Help>
       {n && <button className={`px-btn w-full justify-center !py-1 text-[12px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`shadow-train-up-${id}`}
         onClick={() => showToast(rpg.trainShadow(id) ? `ฝึกเงาขั้น ${ROMAN[n.tier]} แล้ว` : 'ยังฝึกไม่ได้')}>
@@ -55,7 +55,7 @@ export function PetTrainBox({ rpg }) {
   if (!id) return null
   return (
     <div className="px-inner p-2 mt-2 text-[12px] space-y-1 bg-emerald-50/60" data-testid="pet-train">
-      <div className="text-[11px] font-semibold">🐾 ฝึกสัตว์เลี้ยง {t ? `ขั้น ${ROMAN[t]} · ${tierText(ch, t)}` : 'ยังไม่ได้ฝึก'} <span className="font-normal text-slate-500">· นับตอนตัวนี้เดินตามปาร์ตี้</span></div>
+      <div className="text-[11px] font-semibold">🐾 Pet Training {t ? `ขั้น ${ROMAN[t]} · ${tierText(ch, t)}` : 'ยังไม่ได้ฝึก'} <span className="font-normal text-slate-500">· นับตอนตัวนี้เดินตามปาร์ตี้</span></div>
       <Help label="ค่าฝึกแต่ละขั้น" testid="pet-train-how">ขั้น I/II/III: {PET_TRAIN.map((p, i) => `${p.toLocaleString()} FIAT (${tierText(ch, i + 1)})`).join(' · ')}</Help>
       {t < 3 && <button className={`px-btn w-full justify-center !py-1 text-[12px] ${rpg.fiat >= price ? 'ready' : ''}`} disabled={rpg.fiat < price} data-testid="pet-train-up"
         onClick={() => showToast(rpg.trainPet(id) ? `ฝึกขั้น ${ROMAN[t + 1]} แล้ว` : 'FIAT ไม่พอ')}>ฝึกขั้น {ROMAN[t + 1]} · {price.toLocaleString()} FIAT</button>}

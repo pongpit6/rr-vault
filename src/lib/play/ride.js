@@ -10,13 +10,13 @@ import { outfit, offerNow } from './outfit.js'
 
 export const G = 27, TOWN = 450, CALM = 5
 export const BOONS = {
-  crate: { th: 'ลังใบใหม่', d: 'ได้ลังเพิ่ม 1 ใบ', e: '📦' }, spring: { th: 'สปริงใต้เลื่อน', d: 'กระโดดสูงขึ้น 14%', e: 'sk_streak3', max: 3 }, spin: { th: 'ตีลังกาไว', d: 'หมุนตัวเร็วขึ้น 18%', e: '🌀', max: 3 },
-  wax: { th: 'ขี้ผึ้งลื่น', d: 'เลื่อนฝืดน้อยลง วิ่งเร็วขึ้น', e: '🧊', max: 3 }, magnet: { th: 'แม่เหล็กเหรียญ', d: 'ดูดเหรียญจากไกลขึ้น', e: '🪙', max: 3 }, wing: { th: 'กระโดดกลางอากาศ', d: 'แตะซ้ำกลางอากาศได้อีก 1 ครั้ง', e: '🦅', max: 2 },
-  dog: { th: 'หมาเฝ้าท้าย', d: 'โจรวิ่งช้าลง', e: 'em_glowpaw', max: 3 }, vest: { th: 'เชือกมัดแน่น', d: 'พลาดครั้งแรกของทุกช่วง ลังไม่หล่น', e: '🪢', max: 1 }, flame: { th: 'ไฟท้าย', d: 'แรงส่งหลังลงพื้นแรงขึ้น 30%', e: '🔥', max: 3 }, bounty: { th: 'ค่าโชว์', d: 'คะแนนตีลังกาเพิ่ม 50%', e: '⭐' },
-  comet: { th: 'ดาวหางลงเขา', d: 'แรงส่งอยู่นานขึ้นเกือบ 2 เท่า ชนหินแตกได้ตลอดช่วงนั้น', e: '☄️', max: 1, mix: ['flame', 'wax'] }, glide: { th: 'ปีกร่อน', d: 'กลางอากาศร่วงช้าลง มีเวลาตีลังกาเพิ่ม', e: '🦅', max: 1, mix: ['spring', 'wing'] }, burst: { th: 'ฝนดาว', d: 'ลงพื้นสวยหลังตีลังกา ดูดเหรียญรอบ ๆ ทั้งหมด', e: '🌟', max: 1, mix: ['magnet', 'bounty'] }, iron: { th: 'ลังเหล็ก', d: 'เชือกมัดซ่อมตัวเองทุก 20 วินาที', e: '🛡️', max: 1, mix: ['vest', 'crate'] },
+  crate: { th: 'Extra Crate', d: 'ได้ลังเพิ่ม 1 ใบ', e: '📦' }, spring: { th: 'Sled Springs', d: 'กระโดดสูงขึ้น 14%', e: 'sk_streak3', max: 3 }, spin: { th: 'Quick Flip', d: 'หมุนตัวเร็วขึ้น 18%', e: '🌀', max: 3 },
+  wax: { th: 'Slick Wax', d: 'เลื่อนฝืดน้อยลง วิ่งเร็วขึ้น', e: '🧊', max: 3 }, magnet: { th: 'Coin Magnet', d: 'ดูดเหรียญจากไกลขึ้น', e: '🪙', max: 3 }, wing: { th: 'Air Jump', d: 'แตะซ้ำกลางอากาศได้อีก 1 ครั้ง', e: '🦅', max: 2 },
+  dog: { th: 'Guard Dog', d: 'โจรวิ่งช้าลง', e: 'em_glowpaw', max: 3 }, vest: { th: 'Tight Ropes', d: 'พลาดครั้งแรกของทุกช่วง ลังไม่หล่น', e: '🪢', max: 1 }, flame: { th: 'Tail Fire', d: 'แรงส่งหลังลงพื้นแรงขึ้น 30%', e: '🔥', max: 3 }, bounty: { th: 'Show Bounty', d: 'คะแนนตีลังกาเพิ่ม 50%', e: '⭐' },
+  comet: { th: 'Comet Run', d: 'แรงส่งอยู่นานขึ้นเกือบ 2 เท่า ชนหินแตกได้ตลอดช่วงนั้น', e: '☄️', max: 1, mix: ['flame', 'wax'] }, glide: { th: 'Glide Wings', d: 'กลางอากาศร่วงช้าลง มีเวลาตีลังกาเพิ่ม', e: '🦅', max: 1, mix: ['spring', 'wing'] }, burst: { th: 'Star Rain', d: 'ลงพื้นสวยหลังตีลังกา ดูดเหรียญรอบ ๆ ทั้งหมด', e: '🌟', max: 1, mix: ['magnet', 'bounty'] }, iron: { th: 'Iron Crate', d: 'เชือกมัดซ่อมตัวเองทุก 20 วินาที', e: '🛡️', max: 1, mix: ['vest', 'crate'] },
 }
 /** the two roads after a village */
-export const WAYS = { high: { th: 'ทางหลวง', d: 'เรียบกว่า พักมือได้', e: 'em_meadow' }, wild: { th: 'ทางลัดหน้าผา', d: 'หลุมและหินถี่ แต่คะแนน ×1.6 และได้ลังเพิ่ม 1 ใบเมื่อถึงหมู่บ้าน', e: 'em_mine' } }
+export const WAYS = { high: { th: 'Highway', d: 'เรียบกว่า พักมือได้', e: 'em_meadow' }, wild: { th: 'Cliff Shortcut', d: 'หลุมและหินถี่ แต่คะแนน ×1.6 และได้ลังเพิ่ม 1 ใบเมื่อถึงหมู่บ้าน', e: 'em_mine' } }
 /** what a land has that others have not: rail, wall, pad (a spring), mud, ice */
 export const PARTS = { meadow: ['rail', 'pad'], forest: ['rail', 'rail', 'wall'], mine: ['rail', 'wall', 'rail'], swamp: ['pad', 'mud', 'pad'], desert: ['mud', 'rail', 'wall'], snow: ['ice', 'rail', 'ice'], volcano: ['pad', 'wall', 'pad'], shadow: ['rail', 'wall', 'pad'] }
 export const HUNTER = { meadow: 'boar', forest: 'ent', mine: 'crystal_wyrm', swamp: 'croc', desert: 'sandworm', snow: 'mammoth', volcano: 'red_dragon', shadow: 'shadow_lord' }

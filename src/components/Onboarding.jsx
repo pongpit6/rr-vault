@@ -150,8 +150,8 @@ function Wizard({ settings, accounts, balances }) {
               <p className="text-sm text-slate-500">ทุกครั้งที่บันทึกรายรับ แอปจะแบ่งตามนี้ให้ก่อน (ปรับเฉพาะครั้งได้) ลำดับคือ หนี้ → ใช้ได้ → ลงทุน</p>
               <div className="card p-4 text-sm space-y-2" data-testid="onboard-waterfall">
                 <div><b className="text-violet-700">① กันเงินจ่ายหนี้ให้ครบก่อนเสมอ</b> (ยอดบัตร + ค่างวดที่ต้องจ่าย)</div>
-                <div>② ส่วนที่เหลือแบ่งตาม Phase ความมั่นคง ซึ่งขึ้นกับเงินสำรองฉุกเฉินของคุณ:</div>
-                {PHASES.slice(1).map((P) => <div key={P.n} className="text-xs text-slate-600">Phase {P.n} ({P.when}): ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>)}
+                <div>② ส่วนที่เหลือแบ่งตามขั้นการเงิน ซึ่งขึ้นกับเงินสำรองฉุกเฉินของคุณ:</div>
+                {PHASES.slice(1).map((P) => <div key={P.n} className="text-xs text-slate-600">ขั้นการเงิน {P.n} ({P.when}): ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>)}
                 <div className="text-xs text-slate-500">ปรับเป้าเงินสำรอง (6/9/12 เดือน) และหมวดค่าใช้จ่ายจำเป็นได้ที่หน้ากระเป๋า</div>
               </div>
             </>

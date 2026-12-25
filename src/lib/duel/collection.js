@@ -8,7 +8,7 @@ export { COIN_WIN, COIN_DRAW, COIN_LOSS, COIN_FIRST_WIN, FULL_MATCHES, MAX_MATCH
 
 export const CARD = Object.fromEntries(CARDS.map((c) => [c.id, c]))
 export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary']
-export const RARITY_TH = Object.fromEntries(DECKS.rarity.map((r) => [r.id, r.nameTh]))
+export const RARITY_TH = Object.fromEntries(DECKS.rarity.map((r) => [r.id, r.name]))
 export const RARITY_COLOR = Object.fromEntries(DECKS.rarity.map((r) => [r.id, r.color]))
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r, i]))
 

@@ -54,7 +54,7 @@ export default function DebtDue({ bosses = [], onAdd, compact = false }) {
           <b>ผ่อนผ่านบัตร {viaCard.length} รายการ</b> ≈ {pmoney(perMonth, { decimals: false })}/เดือน · ระบบย้ายค่างวดเข้าบิลบัตรให้เองทุกวันตัดรอบ <b>ไม่ต้องจ่ายแยก</b> แค่จ่ายบิลบัตรด้านบน
         </div>
       )}
-      {!compact && <div className="text-[11px] text-slate-500">จ่ายหนี้ = บันทึกรายการ → ชำระหนี้ (หรือกดปุ่มด้านบน) · บอสในเกมเลือดลดเองตามยอดหนี้จริง ไม่ต้องกดโจมตีในเกม</div>}
+      {!compact && <div className="text-[11px] text-slate-500">จ่ายหนี้ = บันทึกรายการ → ชำระหนี้ (หรือกดปุ่มด้านบน) · HP บอสในเกมลดเองตามยอดหนี้จริง ไม่ต้องกดโจมตีในเกม</div>}
     </section>
   )
 }

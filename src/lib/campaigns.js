@@ -12,6 +12,7 @@
  */
 import { MAPS, MON_BY_ID, MAP_BY_ID } from './farmData'
 import { huntCase, huntClues } from './minigames'
+import { ACT_NAME } from './gameNames'
 
 const hash = (s) => {
   let h = 2166136261
@@ -25,11 +26,11 @@ const DAY = 86400000
 export const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
 
 export const CAMPAIGNS = {
-  siege: { name: 'ล้อมเมือง', icon: '🏰', period: 'week', what: '3 วัน วันละ 1 คลื่น เห็นแค่คลื่นของวันนี้ เลือดเมืองต่อเนื่องทั้ง 3 วัน' },
-  trail: { name: 'ตามรอยขุมทรัพย์', icon: '🗺️', period: 'week', what: '5 วัน วันละ 1 อย่าง: เปิดเบาะแส 1 ใบ หรือทายผู้ซ่อน 1 ครั้ง ทายถูกเร็วได้มาก' },
-  craft: { name: 'งานสั่งทำโรงช่าง', icon: '🔨', period: 'week', what: '3–4 วัน วันละ 2 ขั้นตอน วัสดุของแต่ละวันคุณภาพไม่เท่ากัน' },
-  tourney: { name: 'ทัวร์นาเมนต์', icon: '🏆', period: 'week', what: '4 วัน วันละ 1 แมตช์ ล็อกท่า 3 ยกล่วงหน้า แพ้คือตกรอบ' },
-  boss: { name: 'บอสประจำเดือน', icon: '👹', period: 'month', what: 'ตีได้วันละ 1 ครั้งทั้งเดือน ความเสียหายสะสม ถึง 25/50/75/100% ได้รางวัล' },
+  siege: { name: ACT_NAME.siege, icon: '🏰', period: 'week', what: '3 วัน วันละ 1 คลื่น เห็นแค่คลื่นของวันนี้ HP เมืองนับต่อเนื่องทั้ง 3 วัน' },
+  trail: { name: ACT_NAME.trail, icon: '🗺️', period: 'week', what: '5 วัน วันละ 1 อย่าง: เปิดเบาะแส 1 ใบ หรือทายผู้ซ่อน 1 ครั้ง ทายถูกเร็วได้มาก' },
+  craft: { name: ACT_NAME.craft, icon: '🔨', period: 'week', what: '3–4 วัน วันละ 2 ขั้นตอน วัสดุของแต่ละวันคุณภาพไม่เท่ากัน' },
+  tourney: { name: ACT_NAME.tourney, icon: '🏆', period: 'week', what: '4 วัน วันละ 1 แมตช์ ล็อกท่า 3 ยกล่วงหน้า แพ้คือตกรอบ' },
+  boss: { name: ACT_NAME.boss, icon: '👹', period: 'month', what: 'ตีได้วันละ 1 ครั้งทั้งเดือน ดาเมจสะสม ถึง 25/50/75/100% ได้รางวัล' },
 }
 export const WEEKLY_KINDS = ['siege', 'trail', 'craft', 'tourney']
 
@@ -55,7 +56,7 @@ const isFinished = (run) => {
 /* ======================= 🏰 siege (3 days) ======================= */
 export const SIEGE_TOWN = 20, SIEGE_LANES = ['ซ้าย', 'กลาง', 'ขวา']
 export const SIEGE_MEMBER = { knight: 4, healer: 2, mage: 3, ranger: 3 }
-export const SIEGE_ROLE = { knight: 'แนวหน้า +4', healer: '+2 และลดความเสียหายที่หลุดผ่านเลนของเธอ 1', mage: '+3 และ +2 ถ้าเลนนั้นมีมอน 3 ตัวขึ้นไป', ranger: '+3 และ +1 ให้เลนข้าง ๆ' }
+export const SIEGE_ROLE = { knight: 'แนวหน้า +4', healer: '+2 และลดดาเมจที่หลุดผ่านเลนของเธอ 1', mage: '+3 และ +2 ถ้าเลนนั้นมีมอน 3 ตัวขึ้นไป', ranger: '+3 และ +1 ให้เลนข้าง ๆ' }
 export const SIEGE_WALL = 2 // a wall built on a lane gives +2 for the rest of the siege (one wall a day)
 /** today's wave: monster counts per lane are shown; the strength roll stays hidden until the move is locked */
 export function siegeWave(run, d) {

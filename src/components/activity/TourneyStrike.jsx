@@ -48,7 +48,7 @@ export default function TourneyStrike({ seed, npcSprite, moveTh, onDone }) {
   const R = 92
   return (
     <div className="duel-strike" data-testid="tourney-strike">
-      <div className="forge-top"><b>{moveTh}: ฟันเข้าช่อง!</b><button type="button" className="parry-skip" onClick={() => finish(null, 'skip')} data-testid="strike-skip">ข้าม</button></div>
+      <div className="forge-top"><b>{moveTh}: ฟันเข้าช่อง!</b><button type="button" className="parry-skip" onClick={() => finish(null, 'skip')} data-testid="strike-skip">SKIP</button></div>
       <div className="duel-ring-wrap">
         <div className="duel-ring" data-testid="strike-ring" data-deg={Math.round(deg)} data-off={Math.round(offTop(deg))}>
           <svg viewBox="-110 -110 220 220" className="duel-svg">
@@ -62,7 +62,7 @@ export default function TourneyStrike({ seed, npcSprite, moveTh, onDone }) {
       </div>
       {wait ? <><div className="text-center text-[30px] font-bold text-white" lang={q.rev ? undefined : q.lang} data-testid="strike-word">{q.show}</div>
         <div className="parry-keys words">{q.opts.map((o) => <button key={o} type="button" className="parry-key" style={pick ? { opacity: o === q.ans ? 1 : 0.35 } : undefined} onClick={() => answer(o)} data-testid="strike-opt" data-ok={o === q.ans ? 1 : 0}>{o}</button>)}</div></>
-        : <button type="button" className="haggle-go" onPointerDown={(e) => { e.preventDefault(); strike(e) }} data-testid="strike-go">ฟัน!</button>}
+        : <button type="button" className="haggle-go" onPointerDown={(e) => { e.preventDefault(); strike(e) }} data-testid="strike-go">SLASH!</button>}
       <div className="parry-hint">{wait ? 'ตอบก่อนแบบไม่จับเวลา ตอบถูกโล่จะหมุนช้าลง' : 'กดตอนช่องว่างของโล่วิ่งมาอยู่ใต้ลูกศรทอง (Space)'} · เข้าช่อง = ท่าโจมตีที่โดน +1</div>
     </div>
   )

@@ -45,6 +45,6 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(2500); app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); act(pg, 'fish'); pg.wait_for_timeout(1200)
     T('bait-magic').scroll_into_view_if_needed(); T('bait-magic').click(); pg.wait_for_timeout(200); shot('fish'); n = farm()['bench']['it']['bait']; T('fish-cast').first.click(); pg.wait_for_timeout(700); fm = farm(); ok('magic bait is used', fm['bench']['it']['bait'] == n - 1 or bool((fm['pond'].get('pity') or {}).get('z0', {}).get('on')))
     pg.reload(); pg.wait_for_timeout(2500)
-    pg.evaluate("import('/src/components/guideStore.jsx').then((m) => Object.values(m).find((x) => x.setState).setState({ open: true }))"); pg.wait_for_timeout(1500); i = T('game-guide').locator('input').first; i.fill('คลังช่าง'); pg.wait_for_timeout(500); shot('guide'); ok('the guide knows the workshop', 'คลังช่าง' in T('guide-body').inner_text())
+    pg.evaluate("import('/src/components/guideStore.jsx').then((m) => Object.values(m).find((x) => x.setState).setState({ open: true }))"); pg.wait_for_timeout(1500); i = T('game-guide').locator('input').first; i.fill('คลังช่าง'); pg.wait_for_timeout(500); shot('guide'); ok('the guide knows the workshop', 'Workshop' in T('guide-body').inner_text())
     ok(f'no page errors {errs[:3]}', not errs); b.close()
 print('FAILED ' + str(bad) if bad else 'ALL OK'); sys.exit(1 if bad else 0)

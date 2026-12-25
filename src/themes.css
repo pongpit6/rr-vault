@@ -264,3 +264,8 @@ html:not([data-theme="pixel-night"]) body:not(.lq-game) .text-slate-400:not(.pl-
 .tier-name { color: var(--tn); } .lq .tier-name { color: var(--tl); }
 html[data-theme="pixel-night"] .dm-bars em { color: #cbd5e1; } html[data-theme="pixel-night"] :is(.dm-l small, .dm-ticks, .dm-row small, .dm-note) { color: #a3b1c9; }
 html[data-theme="pixel-night"] body.lq-game .ui-nav .ui-on { background: #4c3a72; }
+/* a long line cut into short points (components/Dots.jsx) */
+.pts { display: grid; gap: 4px; line-height: 1.5; } .pts > [role="listitem"] { display: block; position: relative; padding-left: 13px; } .pts > [role="listitem"]::before { content: "•"; position: absolute; left: 1px; color: #d97706; font-weight: 900; }
+/* an English heading with its Thai line (components/EnTitle.jsx), also outside the game skin */
+.en-t { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; } .en-t > small { font-size: 13px; font-weight: 600; opacity: .85; }
+li > .pts > [role="listitem"]:first-child { padding-left: 0; } li > .pts > [role="listitem"]:first-child::before { content: none; }

@@ -29,7 +29,7 @@ export default function BagGrid({ items, icon, tip, selected, onSelect, minRows 
           if (!it) return <div key={`e${i}`} className="bag-empty aspect-square rounded-[3px] border border-amber-200 bg-amber-50/60" style={{ boxShadow: 'inset 1px 1px 0 rgba(0,0,0,.08)' }} />
           const on = selected === it.k, t = tierInfo(it.k) // slot frame in the item's rarity colour
           return (
-            <button key={it.k} onClick={() => onSelect(on ? null : it.k)} data-testid={testid && `${testid}-${it.k.replace(':', '_')}`} data-tier={t.en.toLowerCase()}
+            <button key={it.k} onClick={() => onSelect(on ? null : it.k)} data-testid={testid && `${testid}-${it.k.replace(':', '_')}`} data-tier={t.name.toLowerCase()}
               onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
               className={`bag-slot relative aspect-square rounded-[3px] grid place-items-center hover:brightness-95 ${t.rank === 5 && !on ? 'tier-shine' : ''}`}
               style={{ '--tier': t.color, border: `2px solid ${on ? '#0ea5e9' : t.color}`, background: on ? '#f0f9ff' : t.bg, boxShadow: on ? '0 0 0 2px #0ea5e9' : 'inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(0,0,0,.08)' }}

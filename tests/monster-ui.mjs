@@ -56,7 +56,7 @@ try {
     for (const mon of cases) {
       await page.evaluate(id => window.qaMonster(id), mon.id)
       await page.waitForFunction(id => document.querySelector('[data-testid="monster-preview"]').dataset.monsterId === id, mon.id)
-      await page.getByRole('button', { name: 'ร่างปกติ', exact: true }).click()
+      await page.getByRole('button', { name: 'Normal', exact: true }).click()
       check(await page.getByTestId('mon-sheet').textContent().then(text => text.includes(mon.day)), 'complete normal lore: ' + mon.id)
       await fits(mon.id); readings++
       await page.getByTestId('mon-form-glow').click()
@@ -67,11 +67,11 @@ try {
     await page.getByTestId('mon-next').click()
     await page.waitForFunction(id => document.querySelector('[data-testid="monster-preview"]').dataset.monsterId !== id, previousId)
     await page.waitForFunction(() => document.querySelector('[data-testid="mon-form"] button').classList.contains('ring-2'))
-    check(await page.getByRole('button', { name: 'ร่างปกติ', exact: true }).getAttribute('class').then(value => value.includes('ring-2')), 'navigation returns to normal form')
+    check(await page.getByRole('button', { name: 'Normal', exact: true }).getAttribute('class').then(value => value.includes('ring-2')), 'navigation returns to normal form')
     await page.screenshot({ path: 'test-results/monsters-' + width + '.png', fullPage: true })
     await page.evaluate(id => window.qaMonster(id, false), all[0].id)
     await page.waitForFunction(() => document.querySelector('[data-testid="monster-preview"]').dataset.known === 'false')
-    await page.getByRole('button', { name: 'ร่างปกติ', exact: true }).click()
+    await page.getByRole('button', { name: 'Normal', exact: true }).click()
     check(!await page.getByTestId('mon-sheet').textContent().then(text => text.includes(all[0].day)), 'unseen normal lore remains locked')
     await page.getByTestId('mon-form-glow').click()
     check(!await page.getByTestId('mon-sheet').textContent().then(text => text.includes(all[0].night)), 'unseen night lore remains locked')

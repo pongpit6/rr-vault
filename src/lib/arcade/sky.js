@@ -9,14 +9,14 @@ import { base, emit, clamp } from './kit.js'
 export const W = 100, H = 150, HEARTS = 5, STORM = 100, MULT = 6, CLEAR = 15
 /** charm: name and the most times it can be taken */
 export const ROUTES = {
-  calm: { th: 'ฟ้าเปิด', d: 'ศัตรูน้อยลง', e: 'em_day' }, dense: { th: 'ฝูงใหญ่', d: 'ศัตรูมากขึ้น คะแนน ×1.6 ได้ระเบิด 1', e: 'em_nighthunt' },
-  rescue: { th: 'รังเงา', d: 'มีเพื่อนถูกจับแน่นอน', e: 'em_glowpaw' }, thunder: { th: 'เมฆพายุ', d: 'กระสุนเร็วขึ้น แต่พายุผลึกเต็มทันที', e: 'em_storm' },
+  calm: { th: 'Clear Sky', d: 'ศัตรูน้อยลง', e: 'em_day' }, dense: { th: 'Big Swarm', d: 'ศัตรูมากขึ้น คะแนน ×1.6 ได้ระเบิด 1', e: 'em_nighthunt' },
+  rescue: { th: 'Shadow Nest', d: 'มีเพื่อนถูกจับแน่นอน', e: 'em_glowpaw' }, thunder: { th: 'Storm Cloud', d: 'กระสุนเร็วขึ้น แต่พายุผลึกเต็มทันที', e: 'em_storm' },
 }
 export const PALS = ['pet_owl', 'pet_fox', 'pet_cat', 'pet_bunny', 'pet_turtle']
 export const CHARMS = {
-  fan: { th: 'กระสุนแตก', e: 'ch_fan', max: 3 }, rate: { th: 'ยิงเร็ว', e: 'ch_rate', max: 4 }, power: { th: 'ยิงแรง', e: 'ch_power', max: 5 }, pierce: { th: 'ทะลุ', e: 'ch_pierce', max: 2 },
-  home: { th: 'ดาวตามล่า', e: 'ch_home', max: 3 }, pet: { th: 'คู่บิน', e: '🦉', max: 3 }, heart: { th: 'เติมหัวใจ', e: '❤', max: 99 }, shield: { th: 'เกราะ', e: '🛡️', max: 99 },
-  nova: { th: 'ดาวระเบิด', e: 'mat_star', max: 1, mix: ['fan', 'power'], d: 'ทุก 9 นัด ยิงแตกรอบตัว 12 ทิศ' }, rail: { th: 'ลำแสงผ่าเมฆ', e: 'sk_storm', max: 1, mix: ['pierce', 'rate'], d: 'กระสุนทะลุไม่จำกัดและแรงขึ้น 25%' }, pack: { th: 'ฝูงล่าดาว', e: 'em_glowpaw', max: 1, mix: ['home', 'pet'], d: 'คู่บินยิงดาวตามล่าด้วย' },
+  fan: { th: 'Split Shot', e: 'ch_fan', max: 3 }, rate: { th: 'Rapid Fire', e: 'ch_rate', max: 4 }, power: { th: 'Power Shot', e: 'ch_power', max: 5 }, pierce: { th: 'Pierce', e: 'ch_pierce', max: 2 },
+  home: { th: 'Homing Star', e: 'ch_home', max: 3 }, pet: { th: 'Wingman', e: '🦉', max: 3 }, heart: { th: 'Heal', e: '❤', max: 99 }, shield: { th: 'Shield', e: '🛡️', max: 99 },
+  nova: { th: 'Nova', e: 'mat_star', max: 1, mix: ['fan', 'power'], d: 'ทุก 9 นัด ยิงแตกรอบตัว 12 ทิศ' }, rail: { th: 'Sky Rail', e: 'sk_storm', max: 1, mix: ['pierce', 'rate'], d: 'กระสุนทะลุไม่จำกัดและแรงขึ้น 25%' }, pack: { th: 'Star Pack', e: 'em_glowpaw', max: 1, mix: ['home', 'pet'], d: 'คู่บินยิงดาวตามล่าด้วย' },
 }
 /** how each map fights: its favourite formations, how often it shoots and dives, and its boss's patterns */
 export const MAPS = {

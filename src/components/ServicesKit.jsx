@@ -34,7 +34,7 @@ export default function ServicesKit({ rpg }) {
   const T = TRAIN[stat]
   return (
     <div className="space-y-3" data-testid="services">
-      <Svc e="🥋" name="โรงฝึก" text={`เรียน ${TRAIN_DAYS} วัน ทีละวิชา`} testid="svc-train">
+      <Svc e="🥋" name="Training Hall" text={`เรียน ${TRAIN_DAYS} วัน ทีละวิชา`} testid="svc-train">
         {train ? <p className="svc-on" data-testid="svc-train-on">กำลังฝึก {TRAIN[train.stat].name}{train.adv ? ' ขั้นสูง' : ''}: {TRAIN[train.stat].text(TRAIN[train.stat].v[train.adv ? 1 : 0])} · ถึง {shortDate(train.until)} (เรียนวิชาใหม่จะแทนวิชานี้)</p> : null}
         <div className="svc-pick" role="tablist">{Object.entries(TRAIN).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={stat === k} className={`px-tab ${stat === k ? 'on' : ''}`} onClick={() => setStat(k)} data-testid={`train-pick-${k}`}><Emo e={STAT_ICON[k.toLowerCase()] || '📘'} size={20} /><span>{t.name.replace(/^ฝึก/, '').replace(/ \(.*/, '')}</span></button>)}</div>
         <div className="svc-two">
@@ -45,13 +45,13 @@ export default function ServicesKit({ rpg }) {
       </Svc>
       {msg && <div className="px-inner p-2 text-[13px] text-emerald-700" data-testid="svc-msg">{msg}</div>}
 
-      <Svc e="📜" name="ห้องคัดลอกคัมภีร์" text="เปลี่ยนวัสดุทั่วไปเป็นวัสดุอัปสกิล" testid="svc-scribe">
+      <Svc e="📜" name="Scriptorium" text="เปลี่ยนวัสดุทั่วไปเป็นวัสดุอัปสกิล" testid="svc-scribe">
         {SCRIBE.map((r) => { const left = scribeLeft(f, r.id, wk), ok = left > 0 && fiat >= r.fiat && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v); return (
           <div key={r.id} className="svc-row"><span><b>{r.name}</b><small><Need need={r.need} bag={bag} /></small><small>สัปดาห์นี้ทำได้อีก {left}/{r.week}</small></span>
             <Btn ok={ok} price={r.fiat} onClick={() => act(rpg.scribe(r.id), `ได้${r.name} 1 ชิ้น`)} data-testid={`scribe-${r.id}`}>ทำ 1 ชิ้น</Btn></div>) })}
       </Svc>
 
-      <Svc e="🧭" name="คณะสำรวจ" text={`กลับใน ${EXPEDITION.days} วัน พร้อมวัสดุ ${EXPEDITION.qty} ชิ้น ไม่ใช้พลังกาย${guard ? ` · ทหารยามลด ${guard}%` : ''}`} testid="svc-exp">
+      <Svc e="🧭" name="Expedition" text={`กลับใน ${EXPEDITION.days} วัน พร้อมวัสดุ ${EXPEDITION.qty} ชิ้น ไม่ใช้พลังกาย${guard ? ` · ทหารยามลด ${guard}%` : ''}`} testid="svc-exp">
         {f.expedition ? (
           <div className="svc-row"><span><b>ไป{MAPS.find((m) => m.id === f.expedition.map)?.name}</b><small>หา{itemName(f.expedition.mat)} · {expeditionReady(f, today) ? 'กลับมาแล้ว' : `กลับ ${shortDate(f.expedition.back)}`}</small></span>
             <Btn ok={expeditionReady(f, today)} onClick={() => { const r = rpg.claimExpedition(); act(!!r, r ? `ได้${itemName(r.mat)} ${r.n} ชิ้น` : '') }} data-testid="exp-claim">รับของ</Btn></div>
@@ -62,7 +62,7 @@ export default function ServicesKit({ rpg }) {
         )}
       </Svc>
 
-      <Svc e="🎉" name="งานฉลองเมือง" text={`ความสุขตอนนี้ ${rpg.town?.happiness ?? '-'}/100 · จัดสองงานพร้อมกันนับแค่งานที่ให้มากกว่า${bard ? ` · นักกวีลด ${bard}%` : ''}`} testid="svc-event">
+      <Svc e="🎉" name="Town Party" text={`ความสุขตอนนี้ ${rpg.town?.happiness ?? '-'}/100 · จัดสองงานพร้อมกันนับแค่งานที่ให้มากกว่า${bard ? ` · นักกวีลด ${bard}%` : ''}`} testid="svc-event">
         {ev && <p className="svc-on">กำลังจัด{ev.name}: ความสุข +{ev.happy} ถึง {shortDate(ev.until)}</p>}
         {Object.entries(EVENTS).map(([k, e]) => { const running = events[k]?.until >= today, cost = withNpc(e.fiat, 'bard', rpg.town); return (
           <div key={k} className="svc-row"><span><b>{e.name}</b><small>ความสุข +{e.happy} นาน {e.days} วัน</small></span>

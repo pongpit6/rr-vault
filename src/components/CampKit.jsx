@@ -1,5 +1,6 @@
 /* ตั้งแคมป์: the camp scene (drawn over the current map's backdrop, by time of day) and the camp card (rest / routines /
  * life skills). Rules: lib/camp.js. Art: PixelLab tent, fire, routine props and sit-down poses (camp_* in /sprites). */
+import { En } from './EnTitle'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { SHEETS } from '../lib/spriteSheets'
@@ -13,6 +14,7 @@ import { Sheet } from './ui'
 import { Help } from './IconChips'
 import { Emo } from './px'
 import { bkkDayOf, bkkDayEnd, bkNow } from '../lib/bkkDate'
+import { Dots } from './Dots'
 
 const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
@@ -162,7 +164,7 @@ export function WorkGrid({ rpg }) {
   const itemName = (k) => (k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS[k]?.name || k)
   return (
     <section className="px-card p-2.5 space-y-2" data-testid="work-grid">
-      <div className="text-[12px] font-semibold px-0.5">สถานที่ทำงาน <span className="font-normal text-slate-500">· แตะฉากเพื่อดูใกล้ ๆ · ส่งคนไปทำงานได้ที่การ์ดแคมป์</span></div>
+      <div className="text-[12px] font-semibold px-0.5">Workplaces <span className="font-normal text-slate-500">· แตะฉากเพื่อดูใกล้ ๆ · ส่งคนไปทำงานได้ที่การ์ดแคมป์</span></div>
       <div className="grid grid-cols-2 gap-1.5">{ROUTINES.map((r) => <WorkScene key={r.id} rpg={rpg} rid={r.id} now={now} onOpen={() => setOpen(r.id)} />)}</div>
       {open && (
         <Sheet open onClose={() => setOpen(null)} title={`${L?.place || R.name} · ${R.name}`}>
@@ -186,7 +188,7 @@ export function CampCard({ rpg }) {
   return (
     <section className="px-card p-3 space-y-2" data-testid="camp-card">
       <div className="flex items-center gap-2">
-        <b className="flex-1 text-sm">ตั้งแคมป์</b>
+        <b className="flex-1 text-sm"><En t="Camp" th="ตั้งแคมป์พักทีม" /></b>
         <button className={`px-btn !py-1 text-xs ${c.on ? '' : 'grad-bg text-white'}`} onClick={() => { const on = rpg.campToggle(); showToast(on ? 'ตั้งแคมป์แล้ว ทีมหยุดล่า' : 'เก็บแคมป์ ออกล่าต่อ') }} data-testid="camp-toggle">{c.on ? 'เก็บแคมป์ ออกล่า' : 'ตั้งแคมป์'}</button>
       </div>
       <Help label="แคมป์ทำงานยังไง" testid="camp-how">ตั้งแคมป์แล้วทีมหยุดล่าและพักฟื้น: ได้พลังกาย +1 ทุก {REST_H} ชม. (+1 ทุกชั่วโมงถ้ากด “เข้านอน” ในหน้านิสัย) สูงสุดวันละ {REST_DAY_MAX} ตามสัดส่วนคนที่พัก · พลังรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) · ส่งคนไปทำงานไม่ใช้พลังกาย ทำทุก 1.5 ชม. วันละ {WORK_DAY} ครั้งต่อคน · เก็บแคมป์เมื่อไหร่ ทีมลุยด้วยพลังที่เก็บไว้</Help>
@@ -204,7 +206,7 @@ export function CampCard({ rpg }) {
       </div>
       {c.away && <div className="text-[11px] px-inner p-2">ระหว่างไม่อยู่ ทำงาน {c.away.n} ครั้ง · ได้ {Object.entries(c.away.got).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || '-'}</div>}
       <div className="space-y-1" data-testid="camp-work">
-        <div className="text-[11px] font-semibold">ใครทำอะไร {!c.on && <span className="font-normal text-slate-500">(ทำงานเฉพาะตอนตั้งแคมป์)</span>}</div>
+        <div className="text-[11px] font-semibold"><En t="Jobs" th="ใครทำอะไร" /> {!c.on && <span className="font-normal text-slate-500">(ทำงานเฉพาะตอนตั้งแคมป์)</span>}</div>
         {members.map((p) => (
           <div key={p.id}>
           <div className="flex items-center gap-2 text-[12px]">
@@ -218,7 +220,7 @@ export function CampCard({ rpg }) {
           </div>))}
       </div>
       <details className="px-inner p-2" data-testid="camp-skills">
-        <summary className="text-[12px] font-semibold cursor-pointer">ทักษะชีวิต (เลเวล 1–{LS_MAX})</summary>
+        <summary className="text-[12px] font-semibold cursor-pointer"><En t="Life Skills">ทักษะชีวิต เลเวล 1–{LS_MAX}</En></summary>
         <div className="mt-1.5 space-y-1.5">{c.skills.map((s) => (
           <div key={s.id} className="text-[11px]" data-testid={`ls-${s.id}`}>
             <div className="flex items-center gap-1"><b className="flex-1">{s.name}</b><span>Lv {s.lv}</span></div>
@@ -284,7 +286,7 @@ function WorkBar({ rpg, p }) {
             <div>EXP ทักษะที่ได้ <b>+{w?.xp || 0}</b> · ตอนนี้เลเวล {s.lv}{s.need ? ` (${s.into}/${s.need})` : ' (สูงสุด)'}</div>
             <div className="px-xp"><div style={{ width: `${s.need ? (s.into / s.need) * 100 : 100}%` }} /></div>
             <div>ของที่ได้รอบนี้: {Object.entries(w?.got || {}).map(([k, v]) => `${itemName(k)} ${v}`).join(' · ') || 'ยังไม่มี'}</div>
-            <div className="text-[12px] text-slate-500">{rpg.traces?.[R.habit] ? `วันนี้${R.habitName}แล้ว ได้ EXP ×2` : `${R.habitName}จริงวันนี้ เพื่อรับ EXP ×2`} · ทำงานทุก 1.5 ชม. วันละ {WORK_DAY} ครั้ง ระหว่างตั้งแคมป์ · คนที่ทำงานไม่นับเป็นคนพัก</div>
+            <div className="text-[12px] text-slate-500"><Dots>{rpg.traces?.[R.habit] ? `วันนี้${R.habitName}แล้ว ได้ EXP ×2` : `${R.habitName}จริงวันนี้ เพื่อรับ EXP ×2`} · ทำงานทุก 1.5 ชม. วันละ {WORK_DAY} ครั้ง ระหว่างตั้งแคมป์ · คนที่ทำงานไม่นับเป็นคนพัก</Dots></div>
           </div>
         </Sheet>
       )}

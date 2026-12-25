@@ -152,7 +152,7 @@ function LessonView({ H, lang, path, lesson: l, onClose }) {
         <div className="text-xs"><b>เมื่อจบบทนี้:</b> {l.goal}</div>
         <div className="text-[11px] text-slate-500"><b>เนื้อหา:</b> {l.topics}</div>
         <div className="text-[11px] text-slate-500"><b>ภารกิจท้ายบท:</b> {l.task}</div>
-        {p.passed && <div className="text-xs text-emerald-700 font-semibold">ผ่านบทนี้แล้ว · {p.passed}{p.skip ? ' (ทดสอบข้าม)' : ` · +${l.check ? LESSON_XP + CHECKPOINT_XP : LESSON_XP} XP`}</div>}
+        {p.passed && <div className="text-xs text-emerald-700 font-semibold">ผ่านบทนี้แล้ว · {p.passed}{p.skip ? ' (ทดสอบข้าม)' : ` · +${l.check ? LESSON_XP + CHECKPOINT_XP : LESSON_XP} EXP`}</div>}
       </div>
       {!l.body ? <div className="px-inner p-4 text-sm text-center text-slate-600">เนื้อหาบทนี้กำลังทยอยเพิ่มครับ ระหว่างนี้ฝึกตัวอักษรและคำศัพท์ไปก่อนได้</div> : (
         <div className="space-y-2">
@@ -353,7 +353,7 @@ function Recheck({ H, lang, l, p, onDone, onBack }) {
       {!res ? <QuestionRunner lang={lang} qs={qs} intro="โจทย์ใหม่ 5 ข้อ ต้องถูก 70% ขึ้นไป" onDone={save} /> : (
         <div className="text-center space-y-3 py-4" data-testid="recheck-result">
           <div className="flex justify-center"><PxIcon name={res.right / res.total >= RECHECK_PASS ? 'GraduationCap' : 'BookOpen'} size={48} /></div>
-          <div className="font-semibold">{res.right / res.total >= RECHECK_PASS ? `ผ่านบท ${l.id}! +${l.check ? LESSON_XP + CHECKPOINT_XP : LESSON_XP} XP${l.check ? ' + หีบวินัย' : ''}` : 'ยังไม่ผ่าน ลองทำช่วง "ใช้เอง" ซ้ำด้วยข้อมูลชุดใหม่ แล้วกลับมาทบทวนพรุ่งนี้'}</div>
+          <div className="font-semibold">{res.right / res.total >= RECHECK_PASS ? `ผ่านบท ${l.id}! +${l.check ? LESSON_XP + CHECKPOINT_XP : LESSON_XP} EXP${l.check ? ' + หีบวินัย' : ''}` : 'ยังไม่ผ่าน ลองทำช่วง "ใช้เอง" ซ้ำด้วยข้อมูลชุดใหม่ แล้วกลับมาทบทวนพรุ่งนี้'}</div>
           <div className="text-xs text-slate-500">ถูก {res.right}/{res.total}</div>
           <Button onClick={onDone}>กลับไปที่บท</Button>
         </div>
@@ -378,7 +378,7 @@ function SkipTest({ H, lang, path, sec, onClose }) {
   }
   return (
     <Sheet open onClose={onClose} title={`ทดสอบข้ามช่วง ${sec}`}>
-      {!res ? <QuestionRunner lang={lang} qs={qs} intro="10 ข้อจากทุกบทในช่วงนี้ ต้องถูก 80% · ข้ามแล้วไม่ได้ XP/หีบของบทที่ข้าม" onDone={done} /> :
+      {!res ? <QuestionRunner lang={lang} qs={qs} intro="10 ข้อจากทุกบทในช่วงนี้ ต้องถูก 80% · ข้ามแล้วไม่ได้ EXP และหีบของบทที่ข้าม" onDone={done} /> :
         <div className="text-center py-4 space-y-2"><div className="font-semibold">{res.right / res.total >= 0.8 ? 'ผ่าน ข้ามช่วงนี้แล้ว' : 'ยังไม่ถึง 80% เรียนตามบทไปก่อนดีกว่า'}</div><div className="text-xs">ถูก {res.right}/{res.total}</div><Button onClick={onClose}>ปิด</Button></div>}
     </Sheet>
   )

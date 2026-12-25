@@ -35,7 +35,7 @@ export default function TownFull({ onClose, ...scene }) {
     <div className="fixed inset-0 z-[80] bg-slate-950 keep-day" data-testid="town-full">
       <div style={sideways ? { position: 'absolute', width: W, height: H, left: (vw.w - W) / 2, top: (vw.h - H) / 2, transform: 'rotate(90deg)' } : { position: 'absolute', inset: 0 }}>
         <div className="flex items-center gap-2 px-3 h-12 text-white">
-          <div className="font-bold flex-1 truncate">เมืองของฉัน</div>
+          <div className="font-bold flex-1 truncate">My Town</div>
           <button className="w-9 h-9 grid place-items-center bg-white/10" onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} aria-label="ซูมออก"><Minus size={20} /></button>
           <span className="text-xs w-9 text-center">{zoom}×</span>
           <button className="w-9 h-9 grid place-items-center bg-white/10" onClick={() => setZoom((z) => Math.min(3, +(z + 0.5).toFixed(1)))} aria-label="ซูมเข้า"><Plus size={20} /></button>

@@ -1,4 +1,4 @@
-import { thTitle } from '../lib/thTitle'
+import { EnTitle, En } from './EnTitle'
 import { bkNow } from '../lib/bkkDate'
 import { Help } from './IconChips'
 import EffectTags from './EffectTags'
@@ -19,13 +19,14 @@ import { netWorthSeries } from '../lib/plan'
 import { todayISO, shiftMonth } from '../lib/format'
 import { monthsText } from '../lib/waterfall'
 import { rewardPop } from '../lib/juice'
+import { Dots } from './Dots'
 
 function Section({ icon: I, title, right, children, testid }) {
   return (
     <section className="px-card p-4" data-testid={testid}>
       <div className="flex items-center gap-2 mb-3">
         <I size={16} className="text-teal-600" />
-        <h2 className="lq-h2 flex-1">{thTitle(title)}</h2>
+        <h2 className="lq-h2 flex-1"><EnTitle t={title} /></h2>
         {right}
       </div>
       {children}
@@ -57,7 +58,7 @@ export function HeroCard({ rpg }) {
       <div className="grid grid-cols-6 gap-1 mt-3" data-testid="outfit-strip">{OUTFITS.map((x, i) => (
         <button type="button" key={i} onClick={() => setViewOutfit({ ...x, stage: i + 1 })} className={`text-center px-inner py-1 ${i + 1 === o.stage ? 'ring-2 ring-emerald-500' : ''}`} aria-label={`อ่านเรื่องราว: ${x.name}`} title={`${x.name} · เลเวล ${x.lv}`}>
           <div className="mx-auto w-fit"><Portrait sprite={`hero${i + 1}`} size={36} dim={i + 1 > o.stage} /></div>
-          <div className="text-[9px] text-slate-500">Lv.{x.lv}</div>
+          <div className="text-[9px] text-slate-500">Lv {x.lv}</div>
         </button>
       ))}</div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
@@ -75,7 +76,7 @@ export function HeroCard({ rpg }) {
           <div className="flex-1">
             <div><b>สภาพร่างกาย 7 วัน: {c.name}</b>{c.score != null && <span className="text-slate-500"> · {Math.round(c.score * 100)}%</span>}</div>
             <div className="text-slate-500">นอนตรงเวลา {c.ontime} คืน · ออกกำลังกาย {c.ex} วัน · สมาธิ {c.med} วัน — {c.tip}</div>
-            <div className={`mt-1 font-semibold ${c.id === 'fit' ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="hero-condition-effect">{c.id === 'fit' ? 'ผลตอนนี้: พลังกายรายวัน +5 · หีบรายวัน +3 FIAT' : c.id === 'worn' ? 'ผลตอนนี้: ไม่มีบทลงโทษในการล่า (ฮีโร่แค่เดินช้าลง) · ฟิตแล้วจะได้พลังกาย +5/วัน' : 'ผลตอนนี้: ยังไม่มีโบนัส · ถึงขั้น “ฟิตพร้อมลุย” จะได้พลังกาย +5/วัน และหีบรายวัน +3 FIAT'}</div>
+            <div className={`mt-1 font-semibold ${c.id === 'fit' ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="hero-condition-effect"><Dots>{c.id === 'fit' ? 'ผลตอนนี้: พลังกายรายวัน +5 · หีบรายวัน +3 FIAT' : c.id === 'worn' ? 'ผลตอนนี้: ไม่มีบทลงโทษในการล่า (ฮีโร่แค่เดินช้าลง) · ฟิตแล้วจะได้พลังกาย +5/วัน' : 'ผลตอนนี้: ยังไม่มีโบนัส · ถึงขั้น “ฟิตพร้อมลุย” จะได้พลังกาย +5/วัน และหีบรายวัน +3 FIAT'}</Dots></div>
           </div>
         </div>
       )}
@@ -83,9 +84,9 @@ export function HeroCard({ rpg }) {
         <div className={`mt-2 px-inner p-2.5 text-xs flex items-start gap-2 ${rpg.fin.phase >= 3 ? 'bg-emerald-50' : ''}`} data-testid="hero-phase">
           <PxIcon name={`ph_${rpg.fin.phase}`} size={28} />
           <div className="flex-1">
-            <div><b>Phase ความมั่นคง {rpg.fin.phase} · {rpg.fin.P.name}</b> <span className="text-slate-500">· เงินสำรอง {monthsText(rpg.fin)}/{rpg.fin.target} เดือน</span></div>
-            <div className="text-slate-500">มาจากเงินจริง: Phase ขึ้นลงตามเงินสำรองฉุกเฉิน · เกราะขึ้นขั้นที่ 1 / 3 / 6 / 12 เดือน</div>
-            <div className={`mt-1 font-semibold ${rpg.fin.phase > 1 ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="hero-phase-effect">{rpg.fin.phase > 1 ? `ผลตอนนี้: พลังกายรายวัน +${PHASE_STAMINA[rpg.fin.phase]}` : `ถึง Phase 2 (สำรอง 1 เดือน) ได้พลังกายรายวัน +${PHASE_STAMINA[2]} · Phase 3 +${PHASE_STAMINA[3]} · Phase 4 +${PHASE_STAMINA[4]}`}</div>
+            <div><b>ขั้นการเงิน {rpg.fin.phase} · {rpg.fin.P.name}</b> <span className="text-slate-500">· เงินสำรอง {monthsText(rpg.fin)}/{rpg.fin.target} เดือน</span></div>
+            <div className="text-slate-500">มาจากเงินจริง: ขั้นการเงินขึ้นลงตามเงินสำรองฉุกเฉิน · เกราะขึ้นขั้นที่ 1 / 3 / 6 / 12 เดือน</div>
+            <div className={`mt-1 font-semibold ${rpg.fin.phase > 1 ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="hero-phase-effect"><Dots>{rpg.fin.phase > 1 ? `ผลตอนนี้: พลังกายรายวัน +${PHASE_STAMINA[rpg.fin.phase]}` : `ถึงขั้นการเงิน 2 (สำรอง 1 เดือน) ได้พลังกายรายวัน +${PHASE_STAMINA[2]} · ขั้นการเงิน 3 +${PHASE_STAMINA[3]} · ขั้นการเงิน 4 +${PHASE_STAMINA[4]}`}</Dots></div>
           </div>
         </div>
       )}
@@ -98,7 +99,7 @@ export function HeroCard({ rpg }) {
 export function ShadowRaceCard({ rpg, bare }) {
   const s = rpg.shadow
   if (!s) return null
-  const Wrap = bare ? ({ children }) => <div className="mt-3 pt-3 border-t border-slate-100" data-testid="shadow-race"><div className="text-[11px] font-bold mb-1">👤 แข่งกับเงาของตัวเอง (เดือนก่อน ณ วันที่ {bkNow().getDate()})</div>{children}</div> : ({ children }) => <Section icon={Ghost} title="SHADOW · เงาของตัวเอง" testid="shadow-race">{children}</Section>
+  const Wrap = bare ? ({ children }) => <div className="mt-3 pt-3 border-t border-slate-100" data-testid="shadow-race"><div className="text-[11px] font-bold mb-1"><En t="👤 Shadow Race">แข่งกับตัวเองเดือนก่อน ณ วันที่ {bkNow().getDate()}</En></div>{children}</div> : ({ children }) => <Section icon={Ghost} title="SHADOW · เงาของตัวเอง" testid="shadow-race">{children}</Section>
   const you = Math.max(8, Math.min(92, 50 + s.lead * 14))
   return (
     <Wrap>
@@ -281,7 +282,7 @@ export function ActCard({ rpg }) {
   const a = rpg.act
   if (a.id === 1) {
     return (
-      <Section icon={Flag} title="ภาคที่ 1 · ปลดหนี้" testid="story-act">
+      <Section icon={Flag} title="CHAPTER 1 · ปลดหนี้" testid="story-act">
         <div className="text-xs text-slate-600">ทุกครั้งที่สะสางภาระ ทางกลับเมืองก็ชัดขึ้น · ผ่านภาคนี้แล้วเข้าสู่ภาค 2 “สร้างอาณาจักร”</div>
         <div className="mt-2"><Bar pct={a.act1Pct} color="#ef4444" /></div>
         <div className="text-[11px] text-slate-500 mt-1">ปราบไปแล้ว {Math.round(a.act1Pct * 100)}% · หนี้คงเหลือ <Money value={a.owed} decimals={false} /> · เงินกู้ {a.loansLeft} ก้อน · บัตร {a.cardsLeft} ใบ</div>
@@ -290,7 +291,7 @@ export function ActCard({ rpg }) {
     )
   }
   return (
-    <Section icon={Flag} title="ภาคที่ 2 · สร้างอาณาจักร" testid="story-act">
+    <Section icon={Flag} title="CHAPTER 2 · สร้างอาณาจักร" testid="story-act">
       <div className="text-xs text-slate-600">จากการเปิดทางกลับบ้าน สู่การสร้างเมืองที่ดูแลชีวิตในระยะยาว · เป้าหมายใหม่คือให้เงินลงทุนทำงานแทนคุณ</div>
       <div className="mt-2"><Bar pct={a.freedom} color="#f59e0b" /></div>
       <div className="text-[11px] text-slate-500 mt-1">อิสรภาพทางการเงิน <b>{(a.freedom * 100).toFixed(1)}%</b> · เงินลงทุนจ่ายได้ราว <Money value={a.monthlyPassive} decimals={false} />/เดือน</div>

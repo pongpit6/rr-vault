@@ -155,7 +155,7 @@ export function suggest(p, now) {
   for (const k of ['pest', 'water', 'drain', 'shade', 'sun', 'fertilize']) { if (L[k]) continue; const s = scoreOf(care(p, k, now).plot, true); if (s > base && (!best || s > best.s)) best = { k, s } }
   return best
 }
-export const QUALITY = [[90, 'perfect', 'เพอร์เฟกต์'], [75, 'excellent', 'ยอดเยี่ยม'], [60, 'fine', 'ดี'], [0, 'normal', 'ธรรมดา']]
+export const QUALITY = [[90, 'perfect', 'PERFECT'], [75, 'excellent', 'ยอดเยี่ยม'], [60, 'fine', 'ดี'], [0, 'normal', 'ธรรมดา']]
 export const qualityOf = (score) => QUALITY.find(([t]) => score >= t)
 /** quality now (forecast while growing; final at harvest, including the ready day once) */
 /** the garden game's share: +2 / +1 quality a good day, at most +6 on one plant */

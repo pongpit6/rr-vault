@@ -4,6 +4,7 @@
  * when there are two enemies); the preview shows what the queue does now — never the solution. Keys: 1–9 card ·
  * Delete remove last · Enter end turn · R rewind · H hint · Esc deselect.
  */
+import { En } from '../EnTitle'
 import { actFx, floatText, shake, flashEl, motionOn } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { strike, hurt, faint, revive, lunge, cast, hop } from '../../lib/anim'
@@ -25,7 +26,7 @@ const T_COL = { atk: 'bg-rose-100 border-rose-500', block: 'bg-sky-100 border-sk
 const goalTxt = (st) => (['survive'].includes(st.o) ? `ทอง: HP ≥ ${st.g}` : st.o === 'rescue' ? `ทอง: พันธมิตร ≥ ${st.g}` : `ทอง: ภายใน ${st.g} เทิร์น`)
 
 const hintText = (h) => h.level === 1 ? `คำใบ้: ${h.text}` : h.card ? `คำใบ้: ใบถัดไป “${CP.CARDS[h.card].th}”${h.to != null ? ` → เป้า ${h.to + 1}` : ''}${h.medal ? ` (ทางนี้ไปถึง${{ gold: 'ทอง', silver: 'เงิน', bronze: 'ทองแดง' }[h.medal]})` : ''}` : h.cut ? 'คำใบ้: ยังค้นไม่จบในรอบนี้ ลองกดอีกครั้งหลังเล่นอีกใบ' : 'คำใบ้: จากตรงนี้ไม่มีทางชนะแล้ว ลองฝึกจากต้นเทิร์น'
-export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนาการ์ด' }) {
+export default function CardPuzzleV3({ rpg, onClose, title = 'Card Puzzle' }) {
   const f = rpg.farm || {}, wk = weekKey(), today = todayBkk()
   const prog = progOf(f.act || {}, 'cp'), wkp = f.act?.week?.cp?.wk === wk ? f.act.week.cp : { xp: 0, tk: 0 }
   const tries = CP.CP_TRIES - (f.cpTries?.day === today ? f.cpTries.n : 0)
@@ -77,7 +78,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
     setTimeout(() => {
       const down = (a.foes || []).filter((x, i) => { const dmg = (x.hp || 0) - Math.max(0, b.foes?.[i]?.hp ?? 0); if (dmg > 0) floatText(foe(i), `−${dmg}`, { color: '#fde047', size: 20 + Math.min(16, dmg), crit: dmg >= 6 }); if (x.hp > 0 && b.foes?.[i]?.hp <= 0) { fx.rays(foe(i), { color: '#fde047', r: 150, n: 12, life: 700 }); faint(foe(i), { dir: 1 }); return true } return false }).length
       if (down) { sfx('kill'); shake(scene, 1.2 + down * 0.4); flashEl(scene, 'rgba(255,255,255,.55)') }
-      if (down && (b.foes || []).every((x) => x.hp <= 0)) { const s = scene?.getBoundingClientRect(); if (s) floatText({ x: s.left + s.width / 2, y: s.top + s.height * 0.45 }, plan.length > 2 ? 'ปิดฉากสวยงาม!' : 'ปิดฉาก!', { color: '#fde047', size: 34, crit: true }); hop(hero, { h: 26, n: 2 }) }
+      if (down && (b.foes || []).every((x) => x.hp <= 0)) { const s = scene?.getBoundingClientRect(); if (s) floatText({ x: s.left + s.width / 2, y: s.top + s.height * 0.45 }, plan.length > 2 ? 'FINISH!' : 'ปิดฉาก!', { color: '#fde047', size: 34, crit: true }); hop(hero, { h: 26, n: 2 }) }
       const hitters = (b.foes || []).map((x, i) => (x.hp > 0 ? i : -1)).filter((i) => i >= 0), lost = (a.hp || 0) - (b.hp || 0)
       if (!b.over || lost > 0) hitters.forEach((i, j) => setTimeout(() => lunge(foe(i), hero, { reach: 0.55, trail: '#fca5a5', onHit: () => {
         if (lost > 0) { hurt(hero, { dir: -1, power: 0.6 + lost / 6 }); fx.impact(hero, { power: 0.6 + lost / 6, color: '#f87171' }); if (!j) { floatText(hero, `−${lost}`, { color: '#fca5a5', size: 20 }); shake(q1('[data-testid=act-scene]'), 0.8) } }
@@ -134,7 +135,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
     <div className="px-inner p-2 text-[12px]" data-testid="cp-obj"><b className="text-[13px]">{CP.OBJ[st.o].icon} {CP.OBJ[st.o].th}</b><div>{goalTxt(st)} · {MODE_TH[fight.x.mode]}{fight.x.weekly ? ' · ปริศนาประจำสัปดาห์' : ''}</div></div>
     {selCard && <div className="text-[12px] font-bold text-amber-800">เลือกเป้าหมายของ “{CP.CARDS[selCard].th}” (แตะศัตรู)</div>}
     <div className="grid grid-cols-3 sm:grid-cols-3 gap-1.5" data-testid="cp-hand">{hand.map(card)}</div>
-    <div className="px-inner p-1.5 text-[12px]" data-testid="cp-queue"><b>ลำดับเทิร์นนี้:</b> {q.length ? q.map((x, i) => <span key={i} className="inline-flex items-center gap-0.5 mx-0.5 bg-white border border-slate-500 rounded px-1">{i + 1}. {CP.CARDS[x.c].th}{s.foes.length > 1 && (CP.CARDS[x.c].t === 'atk' || CP.CARDS[x.c].t === 'break') ? `→${x.to + 1}` : ''}
+    <div className="px-inner p-1.5 text-[12px]" data-testid="cp-queue"><b>Turn Order:</b> {q.length ? q.map((x, i) => <span key={i} className="inline-flex items-center gap-0.5 mx-0.5 bg-white border border-slate-500 rounded px-1">{i + 1}. {CP.CARDS[x.c].th}{s.foes.length > 1 && (CP.CARDS[x.c].t === 'atk' || CP.CARDS[x.c].t === 'break') ? `→${x.to + 1}` : ''}
       <button type="button" aria-label="เลื่อนขึ้น" className="px-1" onClick={() => { if (!i) return; const n2 = [...q]; [n2[i - 1], n2[i]] = [n2[i], n2[i - 1]]; setQ(n2) }}>▲</button><button type="button" aria-label="ลบ" className="px-1" onClick={() => setQ(q.filter((_, j) => j !== i))}>✕</button></span>) : 'ยังไม่มี (จบเทิร์นเลยก็ได้)'}
       {preview?.bad && <div className="text-rose-700">{preview.bad}</div>}{preview && !preview.bad && preview.over && <div className="font-bold">{preview.win ? '✅ ลำดับนี้ชนะ' : `❌ ${preview.why}`}</div>}</div>
     {msg && <div className="text-[12px] text-amber-800 font-bold" data-testid="cp-msg">{msg}</div>}
@@ -148,17 +149,17 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
     <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="บท">{Array.from({ length: CP.CHAPTERS }, (_, i) => i + 1).map((c) => <button key={c} type="button" role="tab" aria-selected={ch === c} className={`px-tab shrink-0 min-h-[40px] !text-[12px] ${ch === c ? 'on' : ''}`} onClick={() => setCh(c)} data-testid={`cp-ch-${c}`}>บท {c}</button>)}</div>
     <b className="text-[13px]">{chTh(ch)}</b>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">{stages.map((x) => { const lk = !CP.unlocked(x.id, f.cpuz || {}, openMaps); return <button key={x.id} type="button" disabled={lk} onClick={() => setPick(x.id)} data-testid={`cp-st-${x.id}`} className={`px-btn !flex-row !justify-start gap-2 min-h-[52px] text-left ${pick === x.id ? 'ring-2 ring-amber-500' : ''}`}>
-      <Actor who={`mon:${x.foe}`} size={30} face="left" /><span className="text-[12px] leading-tight"><b>ด่าน {x.k + 1} {CP.OBJ[x.o].icon}</b> {f.cpuz?.[x.id] ? MED[f.cpuz[x.id]] : ''}{lk ? ' 🔒' : ''}<br />{CP.OBJ[x.o].th.split(':')[0]} · {goalTxt(x)}</span></button> })}</div>
-    {pick && <><b className="text-[13px]">โหมด</b><div className="grid grid-cols-2 gap-1" role="radiogroup">{Object.entries(MODE_TH).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} className={`px-tab min-h-[44px] !text-[11px] ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)} data-testid={`cp-mode-${k}`}>{l}</button>)}</div>
-      {(mode === 'adventure' || mode === 'master') && P.lib.length > 0 && <div><b className="text-[12px]">คลังการ์ด (เลือกได้ {P.lib.length})</b><div className="grid grid-cols-3 gap-1">{CP.LIBRARY.map((c) => <button key={c} type="button" className={`px-tab !text-[11px] min-h-[40px] ${lib.includes(c) ? 'on' : ''}`} onClick={() => setLib(lib.includes(c) ? lib.filter((x) => x !== c) : [...lib, c].slice(-P.lib.length))}>{CP.CARDS[c].th}</button>)}</div></div>}</>}
+      <Actor who={`mon:${x.foe}`} size={30} face="left" /><span className="text-[12px] leading-tight"><b>Stage {x.k + 1} {CP.OBJ[x.o].icon}</b> {f.cpuz?.[x.id] ? MED[f.cpuz[x.id]] : ''}{lk ? ' 🔒' : ''}<br />{CP.OBJ[x.o].th.split(':')[0]} · {goalTxt(x)}</span></button> })}</div>
+    {pick && <><b className="text-[13px]">Mode</b><div className="grid grid-cols-2 gap-1" role="radiogroup">{Object.entries(MODE_TH).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} className={`px-tab min-h-[44px] !text-[11px] ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)} data-testid={`cp-mode-${k}`}>{l}</button>)}</div>
+      {(mode === 'adventure' || mode === 'master') && P.lib.length > 0 && <div><b className="text-[12px]">Cards (เลือกได้ {P.lib.length})</b><div className="grid grid-cols-3 gap-1">{CP.LIBRARY.map((c) => <button key={c} type="button" className={`px-tab !text-[11px] min-h-[40px] ${lib.includes(c) ? 'on' : ''}`} onClick={() => setLib(lib.includes(c) ? lib.filter((x) => x !== c) : [...lib, c].slice(-P.lib.length))}>{CP.CARDS[c].th}</button>)}</div></div>}</>}
     <ActBtn onClick={() => start('weekly')} disabled={tries <= 0} why="สิทธิ์วันนี้หมดแล้ว" testid="cp-weekly">🗓️ ปริศนาประจำสัปดาห์ {f.cpWeekly?.week === wk ? MED[f.cpWeekly.medal] : ''}</ActBtn>
   </div>
   const panel = <div className="space-y-2 text-[14px]">{fightPanel}{selectPanel}</div>
-  const primary = fight ? <ActBtn primary size="lg" onClick={endTurn} kbd="Enter" testid="cp-end">จบเทิร์น ({q.length} ใบ)</ActBtn>
+  const primary = fight ? <ActBtn primary size="lg" onClick={endTurn} kbd="Enter" testid="cp-end">END TURN ({q.length} ใบ)</ActBtn>
     : <ActBtn primary size="lg" disabled={!pick || (mode !== 'practice' && tries <= 0)} why={!pick ? 'เลือกด่านก่อน' : 'สิทธิ์วันนี้หมดแล้ว'} onClick={() => start(mode)} testid="cp-start">🃏 เริ่มด่าน</ActBtn>
   const tree = <UpgradeTree game="cp" prog={prog} week={wkp} activeRun={!!fight} onUpgrade={(t) => rpg.actUpgradeTrack('cp', t)} />
-  const book = <div className="space-y-1" data-testid="cp-book"><b>เหรียญทั้ง 60 ด่าน</b>{Array.from({ length: CP.CHAPTERS }, (_, i) => i + 1).map((c) => <div key={c} className="text-[12px]">บท {c} {chTh(c)}: {CP.STAGES.filter((x) => x.ch === c).map((x) => (f.cpuz?.[x.id] ? MED[f.cpuz[x.id]] : '▫️')).join(' ')}</div>)}</div>
-  const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>การ์ดพื้นฐาน 3 ใบใช้ได้ทุกเทิร์น การ์ดยืม 3 ใบใช้ได้ครั้งเดียวทั้งศึก พลังเทิร์นละ 3</li><li>จัดลำดับการ์ดในเทิร์น ลำดับมีผล (เช่น ใส่เครื่องหมายก่อนโจมตี ทำลายเกราะก่อนฟัน)</li><li>ศัตรูบอกล่วงหน้าว่าจะตีเท่าไร ไม่มีการสุ่ม</li><li>คลาสสิกใช้อัปเกรดไม่ได้ ส่วนผจญภัยและมาสเตอร์ใช้ได้ เหรียญคลาสสิกกับผจญภัยใช้ร่วมกัน</li><li>ทุกด่านทำเหรียญทองได้จริงในโหมดคลาสสิก</li></ol></div>
+  const book = <div className="space-y-1" data-testid="cp-book"><b><En t="Medals" th="เหรียญทั้ง 60 ด่าน" /> </b>{Array.from({ length: CP.CHAPTERS }, (_, i) => i + 1).map((c) => <div key={c} className="text-[12px]">บท {c} {chTh(c)}: {CP.STAGES.filter((x) => x.ch === c).map((x) => (f.cpuz?.[x.id] ? MED[f.cpuz[x.id]] : '▫️')).join(' ')}</div>)}</div>
+  const howto = <div className="space-y-1.5 text-[14px]"><b>How to Play</b><ol className="list-decimal pl-5 space-y-1"><li>การ์ดพื้นฐาน 3 ใบใช้ได้ทุกเทิร์น การ์ดยืม 3 ใบใช้ได้ครั้งเดียวทั้งศึก พลังเทิร์นละ 3</li><li>จัดลำดับการ์ดในเทิร์น ลำดับมีผล (เช่น ใส่เครื่องหมายก่อนโจมตี ทำลายเกราะก่อนฟัน)</li><li>ศัตรูบอกล่วงหน้าว่าจะตีเท่าไร ไม่มีการสุ่ม</li><li>คลาสสิกใช้อัปเกรดไม่ได้ ส่วนผจญภัยและมาสเตอร์ใช้ได้ เหรียญคลาสสิกกับผจญภัยใช้ร่วมกัน</li><li>ทุกด่านทำเหรียญทองได้จริงในโหมดคลาสสิก</li></ol></div>
   return (
     <ActivityShell id="cp" title={title} status={fight ? `${chTh(st.ch)} · ด่าน ${st.k + 1}` : `สิทธิ์ ${tries}/${CP.CP_TRIES}`} onClose={() => { rpg.cpV3Leave?.(); onClose?.() }} bg={fight ? `bt_${Math.min(4, Math.max(1, Math.ceil(st.ch / 3)))}` : 'st_cards'} hud={hud} keys={keys}
       onCancel={() => { if (selCard) { setSelCard(null); return true } if (q.length) { setQ([]); return true } return false }}
@@ -167,5 +168,5 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'ปริศนา
       overlay={res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `ผ่านด่าน · ${MED[res.medal]}` : 'ยังไม่ผ่าน'}
         why={[res.s?.why || (res.medal ? 'ทำเป้าหมายสำเร็จ' : ''), `เทิร์น ${res.s?.t} · HP ${res.s?.hp}${res.s?.ally != null ? ` · พันธมิตร ${res.s.ally}` : ''}`].filter(Boolean)}
         reward={[res.newBest ? `🎟️ ตั๋ว +${res.added} (เหรียญดีขึ้น)` : 'ไม่มีรางวัลเพิ่ม (เหรียญไม่ดีขึ้น/ฝึกซ้อม)']}
-        progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'cp-ok' }]} />} />)
+        progress={res.xp ? { xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp } : undefined} actions={[{ label: 'OK', primary: true, onClick: () => setRes(null), testid: 'cp-ok' }]} />} />)
 }

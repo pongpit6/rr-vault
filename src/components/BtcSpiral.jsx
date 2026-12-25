@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { PHASES, phaseOf, cycleName, spiralOf, turningPoints, sameMoment, outerPrice, radiusOf, pickAt, gapColor, turnAt } from '../lib/btcSpiral'
 import { dLabel } from './PowerLawChart'
 import { Emo } from './px'
+import { Dots } from './Dots'
 
 const pc = (v, d = 0) => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(d)}%`
 export default function BtcSpiral({ hist, price, now, M, lots = [], privacy }) {
@@ -68,6 +69,6 @@ export default function BtcSpiral({ hist, price, now, M, lots = [], privacy }) {
         <div className="spiral-same" data-testid="spiral-same"><b>จุดเดียวกันของแต่ละรอบ</b><table><thead><tr><th>วันที่</th><th>ราคา</th><th>เทียบต้นทุน</th><th>อีก 1 ปี</th></tr></thead><tbody>{same.map((r) => <tr key={r.k} data-now={r.now ? 1 : 0}><td>{dLabel(r.d)}</td><td>{M(r.p, r.p < 10 ? 2 : 0)}</td><td style={{ color: r.gap >= 0 ? '#4ade80' : '#fb7185' }}>{pc(r.gap)}</td><td>{r.after == null ? 'ยังไม่ถึง' : pc(r.after)}</td></tr>)}</tbody></table></div>
       </div>
     </div>
-    <p className="spiral-note"><Emo e="🟢" size={12} /> จุดสูงสุดของรอบ <Emo e="🔴" size={12} /> จุดต่ำสุดของรอบ <span className="lot" /> {lots.length ? `จุดที่คุณซื้อ${privacy ? '' : ` ${lots.length} ครั้ง`}` : 'จุดที่คุณซื้อ (ยังไม่มี)'} <span className="lot now" /> วันนี้<br />หมุนครบวง = 4 ปี ยิ่งไกลศูนย์กลางราคายิ่งสูง ชื่อช่วงมาจากปฏิทิน ไม่ได้วัดอารมณ์จริง · ต้นทุนคนถือสั้นประมาณจากราคาเฉลี่ยถ่วงน้ำหนัก 80 วัน · มีให้เทียบแค่ {Math.max(0, same.length - 1)} รอบก่อน เป็นรูปแบบในอดีต ไม่ใช่คำทำนายหรือคำแนะนำให้ซื้อขาย · แนวคิดกราฟจาก Rational Root</p>
+    <p className="spiral-note"><Dots><Emo e="🟢" size={12} /> จุดสูงสุดของรอบ <Emo e="🔴" size={12} /> จุดต่ำสุดของรอบ <span className="lot" /> {lots.length ? `จุดที่คุณซื้อ${privacy ? '' : ` ${lots.length} ครั้ง`}` : 'จุดที่คุณซื้อ (ยังไม่มี)'} <span className="lot now" /> วันนี้<br />หมุนครบวง = 4 ปี ยิ่งไกลศูนย์กลางราคายิ่งสูง ชื่อช่วงมาจากปฏิทิน ไม่ได้วัดอารมณ์จริง · ต้นทุนคนถือสั้นประมาณจากราคาเฉลี่ยถ่วงน้ำหนัก 80 วัน · มีให้เทียบแค่ {Math.max(0, same.length - 1)} รอบก่อน เป็นรูปแบบในอดีต ไม่ใช่คำทำนายหรือคำแนะนำให้ซื้อขาย · แนวคิดกราฟจาก Rational Root</Dots></p>
   </div>
 }

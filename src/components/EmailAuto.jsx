@@ -6,6 +6,7 @@ import { useVault } from '../lib/useVault'
 import { supabase, SUPABASE_URL } from '../lib/supabase'
 import { makeToken } from '../lib/notify'
 import { emailCfg, bankCheck } from '../lib/bankcheck'
+import { Dots } from './Dots'
 
 const LABEL = 'gmail-kplus'
 
@@ -74,7 +75,7 @@ export default function EmailAuto({ open, onClose }) {
       const { error } = await supabase.from('vault_tokens').insert({ token_hash: hash, label: LABEL })
       if (error) throw error
       setToken(t)
-    } catch (e) { showToast('สร้างรหัสไม่สำเร็จ: ' + (e.message || e)) }
+    } catch (e) { showToast('สร้างรหัสไม่สำเร็จ ลองอีกครั้ง · ' + (e.message || e)) }
     setBusy(false)
   }
   const copy = async () => {
@@ -155,7 +156,7 @@ export default function EmailAuto({ open, onClose }) {
               )}
               <div><b>2.</b> เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer" className="text-sky-600 underline inline-flex items-center gap-0.5">script.google.com <ExternalLink size={12} /></a> ด้วยบัญชี Gmail เดียวกับที่ใช้เข้าแอป ลบโค้ดเดิมทั้งหมด แล้ววางสคริปต์ กดบันทึก</div>
               <div><b>3.</b> เลือกฟังก์ชัน <code className="px-1 bg-slate-100 rounded">setup</code> ด้านบน แล้วกด <b>Run</b> → กดอนุญาตสิทธิ์ (ถ้าขึ้นว่าแอปยังไม่ได้รับการยืนยัน ให้กด “Advanced” → “Go to …”) เป็นอันเสร็จ</div>
-              <div className="text-xs text-slate-500">สคริปต์อยู่ในบัญชี Google ของคุณเอง อ่านเฉพาะอีเมลจาก KPLUS@kasikornbank.com ตั้งแต่วันนี้เป็นต้นไป รายการที่นำเข้าสลิปหรือบันทึกเองไว้แล้วจะไม่ซ้ำ ระบบจับคู่ด้วยเลขที่รายการและยอดเงิน</div>
+              <div className="text-xs text-slate-500"><Dots>สคริปต์อยู่ในบัญชี Google ของคุณเอง · อ่านเฉพาะอีเมลจาก KPLUS@kasikornbank.com ตั้งแต่วันนี้เป็นต้นไป · รายการที่นำเข้าสลิปหรือบันทึกเองแล้วจะไม่ซ้ำ เพราะจับคู่ด้วยเลขที่รายการและยอดเงิน</Dots></div>
             </>
           )}
         </div>

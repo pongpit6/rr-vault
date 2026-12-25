@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { lazyPage } from '../lib/lazyPage'
 import { todayBkk } from '../lib/bkkDate'
 import { weekKey } from '../lib/town'
+import { ACT_NAME } from '../lib/gameNames'
 import { TICKET_WEEK, EXCHANGE, CHEST, COMMON, ticketsLeftWeek, ticketsPending, limitKey } from '../lib/missions'
 import { itemName } from '../lib/farm'
 import { GameStage } from './GameStage'
@@ -20,19 +21,20 @@ import TrailV3 from './activity/TrailV3'
 import BoardV3 from './activity/BoardV3'
 import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
+import { Dots } from './Dots'
 
 // Crystal Duel loads its 892-card data only when opened
 const DuelPage = lazyPage(() => import('./DuelUI')), DigitalGate = lazyPage(() => import('./dg/DigitalGate')), RingGame = lazyPage(() => import('./ring/RingGame'))
 /** activity → its screen and the name on top */
 const SCREENS = {
-  siege: [SiegeV3, 'ล้อมเมือง'], boss: [BossV3, 'บอสประจำเดือน'], trail: [TrailV3, 'ตามรอยขุมทรัพย์'], cp: [CardPuzzleV3, 'ปริศนาการ์ด'], tourney: [TourneyV3, 'ทัวร์นาเมนต์'],
-  craft: [CraftV3, 'งานสั่งทำโรงช่าง'], board: [BoardV3, 'กระดานภารกิจ'], garden: [GardenV3, 'สวนสมุนไพร'], fish: [FishV3, 'ตกปลาและสมุดปลา'], merchant: [MerchantV3, 'ทักษะพ่อค้า'],
+  siege: [SiegeV3, ACT_NAME.siege], boss: [BossV3, ACT_NAME.boss], trail: [TrailV3, ACT_NAME.trail], cp: [CardPuzzleV3, ACT_NAME.cp], tourney: [TourneyV3, ACT_NAME.tourney],
+  craft: [CraftV3, ACT_NAME.craft], board: [BoardV3, ACT_NAME.board], garden: [GardenV3, ACT_NAME.garden], fish: [FishV3, ACT_NAME.fish], merchant: [MerchantV3, ACT_NAME.merchant],
 }
 
 export function ActBoard({ rpg, id, onClose }) {
   const close = () => onClose(null), V = SCREENS[id]
   if (V) { const [C, name] = V; return <C rpg={rpg} title={name} onClose={close} /> }
-  if (id === 'shop') return <GameStage id="shop" title="ร้านแลกตั๋ว" bg="st_ticket" actors={[['hero', 30], ['npc_merchant', 34, 'left']]} status={`🎟️ ${rpg.farm?.tickets?.bal || 0} ใบ`} onClose={close}><TicketShop rpg={rpg} /></GameStage>
+  if (id === 'shop') return <GameStage id="shop" title={ACT_NAME.shop} bg="st_ticket" actors={[['hero', 30], ['npc_merchant', 34, 'left']]} status={`🎟️ ${rpg.farm?.tickets?.bal || 0} ใบ`} onClose={close}><TicketShop rpg={rpg} /></GameStage>
   if (id === 'ring') return <Suspense fallback={null}><RingGame rpg={rpg} onClose={close} /></Suspense>
   if (id === 'gate') return <Suspense fallback={null}><DigitalGate onClose={close} /></Suspense>
   if (id === 'duel') return <GameStage id="duel" title="Crystal Duel" bg="bt_1" actors={[['hero', 30], ['npc_teacher', 30, 'left']]} status="เกมการ์ด 3 เลน · ดวลกับคนในเมือง" onClose={close}><Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelPage rpg={rpg} /></Suspense></GameStage>
@@ -52,7 +54,7 @@ function TicketShop({ rpg }) {
   return (
     <div className="space-y-2" data-testid="ticket-shop">
       <TicketBar rpg={rpg} />
-      <div className="text-[13px] leading-relaxed text-slate-700">ตั๋วได้จากกิจกรรม รวมกันไม่เกินสัปดาห์ละ {TICKET_WEEK} ใบ · แลกเป็น FIAT ได้น้อย เพื่อให้ของที่ได้จากมอนยังมีค่า · วัสดุที่เลือกได้: <select className="border border-slate-500 bg-white rounded px-1.5 min-h-[36px]" value={pick} onChange={(e) => setPick(e.target.value)} data-testid="pick-mat">{COMMON.map((k) => <option key={k} value={k}>{itemName(k)}</option>)}</select></div>
+      <div className="text-[13px] leading-relaxed text-slate-700"><Dots>ตั๋วได้จากกิจกรรม รวมกันไม่เกินสัปดาห์ละ {TICKET_WEEK} ใบ · แลกเป็น FIAT ได้น้อย เพื่อให้ของที่ได้จากมอนยังมีค่า · วัสดุที่เลือกได้: <select className="border border-slate-500 bg-white rounded px-1.5 min-h-[36px]" value={pick} onChange={(e) => setPick(e.target.value)} data-testid="pick-mat">{COMMON.map((k) => <option key={k} value={k}>{itemName(k)}</option>)}</select></Dots></div>
       {opened && <div className="px-inner p-2 flex items-center gap-2 bg-amber-50"><img src="./sprites/chest_open.png" alt="" width={40} height={40} className="fx-pop" style={{ imageRendering: 'pixelated', animationIterationCount: 1, animationFillMode: 'none' }} /><b className="text-[13px]">หีบผจญภัย: {opened}</b></div>}
       <div className="grid grid-cols-2 gap-1.5">{EXCHANGE.map((x) => {
         const used = x.limit && f.exch?.[x.id]?.key === limitKey(x.limit.per, wk, mo) ? f.exch[x.id].n : 0, owned = x.give.cosmetic && rpg.cosmetics?.[x.give.cosmetic]

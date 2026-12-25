@@ -887,7 +887,7 @@ html body.lq-game .ui-aside * { border-color: #3f3058; }
   .lq.lq[data-tab="status"] .lq-head { margin-bottom: 58px; } .lq.lq[data-tab="status"] .lq-tools { left: 0; justify-content: space-between; } .lq.lq[data-tab="status"] .lq-tools > * { flex: 1; justify-content: center; }
   .lq-tools > * { white-space: nowrap; font-size: 13px; min-width: 40px; min-height: 40px; justify-content: center; } .lq.lq:not([data-tab="status"]) .lq-tools :is(.lq-tname, div.px-chip, span.px-chip) { display: none; }
   .lq-where { min-height: 40px; padding-right: 190px; white-space: nowrap; }
-  .lq-subrow { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 5px; } .lq.lq .lq-subrow > .px-tab { justify-content: center; padding: 4px 2px; font-size: 14px; white-space: nowrap; } .lq-subname { display: none; }
+  .lq-subrow { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 5px; } .lq.lq .lq-subrow > .px-tab { justify-content: center; padding: 4px 1px; font-size: clamp(12px, 3.35vw, 14px); letter-spacing: -.01em; white-space: nowrap; } .lq-subname { display: none; }
   .game-read button.px-chip, .game-read .px-tab { min-height: 40px; } .game-read .px-btn { min-height: 42px; } .lq.lq .px-tab { font-size: max(1em, 12.5px); } .game-read select { min-height: 42px; }
   .lq-cta { min-height: 54px; font-size: 21px; flex: 1 1 100%; justify-content: center; }
   .lq-tile { height: 110px; }
@@ -1382,7 +1382,7 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .tbl-top { padding: env(safe-area-inset-top) 0 0; background: repeating-linear-gradient(90deg, transparent 0 46px, var(--grain) 46px 48px), linear-gradient(180deg, var(--a), var(--b)); }
 .tbl-head { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 8px; flex: none; }
 .tbl-head[data-short="1"] { height: 44px; }
-.tbl-plaque { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 16px; font-size: 18px; font-weight: 900; color: #fff3cf; text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55)); border: 2px solid var(--edge); border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.5), 0 3px 0 rgba(0,0,0,.5); }
+.tbl-plaque { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 16px; line-height: 1.2; font-size: 18px; font-weight: 900; color: #fff3cf; text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55)); border: 2px solid var(--edge); border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.5), 0 3px 0 rgba(0,0,0,.5); }
 .tbl-knob { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; font-size: 16px; font-weight: 900; color: #fff; background: rgba(0,0,0,.45); border: 2px solid var(--edge); border-radius: 50%; }
 .tbl-head[data-short="1"] .tbl-knob { height: 40px; min-width: 40px; }
 .tbl-scene { margin: 0 6px; background: #0b1220; border: 3px solid var(--edge); border-radius: 10px; box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 8px 18px rgba(0,0,0,.45); }
@@ -1788,3 +1788,9 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .ftn-tabs { background: #070625; } .ftn-tabs button[aria-selected="true"] { border-color: #f2c891; box-shadow: none; }
 @media (max-width: 767px) { .ftn-head { min-height: 56px; padding-right: 50px; } }
 @media (min-width: 1000px) { .ftn-read .ftn-dial { grid-template-columns: 230px minmax(0,1fr); } .ftn-read .ftn-el { grid-template-columns: 1fr; } .ftn-lay { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 20px; align-items: start; } .ftn-lay > .ftn-scene { position: sticky; top: 72px; } .ftn-read { margin-top: 0; } .ftn-read .ftn-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } .ftn .ftn-read .ftn-topics { grid-template-columns: 1fr; } }
+/* English headings with a small Thai line behind (EnTitle.jsx), and the Thai line under the sub-tabs */
+.lq.lq .en-t, .tbl .en-t, .hall-page .en-t { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.lq.lq .en-t > small, .tbl .en-t > small, .hall-page .en-t > small { font-size: 13px; font-weight: 600; color: #d6c8ea; text-shadow: none; letter-spacing: 0; }
+/* the Thai line under an English title */
+.tbl-plaque small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; color: #f3e3b8; text-shadow: 1px 1px 0 #000; }
+.lq-subline { margin: -4px 0 0; font-size: 14px; color: #d6c8ea; text-shadow: 1px 1px 0 #000; }

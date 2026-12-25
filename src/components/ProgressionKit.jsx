@@ -1,9 +1,11 @@
+import { En } from './EnTitle'
 import { useStore } from '../store'
 import { MASTERY, MASTERY_COST, MASTERY_LV, MASTERY_NAME, tierValue, grandMaster, ACADEMY, academyGate } from '../lib/mastery'
 import { researchNext, researchTier, RESEARCH_NAME, RESEARCH_FX } from '../lib/research'
 import { V2_CAP } from '../lib/services'
 import { discounted, academyDiscount, researchDiscount } from '../lib/legacy'
 import { Help } from './IconChips'
+import { Dots } from './Dots'
 
 /** Skill Mastery under a Rank-5 skill (mastery.js): two branches, tiers I–III, one active (switching is free) */
 export function MasteryPanel({ t, rpg }) {
@@ -43,7 +45,7 @@ export function AcademyCard({ rpg }) {
       <Help label="เรียนยังไง" testid="academy-how" className="mb-2">เรียนด้วยแต้มสกิลอิสระ {rpg.freePts} แต้ม + FIAT · เรียนเก็บไว้ได้ทุกวิชา แต่เปิดใช้พร้อมกันได้ วิชาขั้นสูง 1 + สกิลประสาน 1 · รวมกับระบบเสริมอื่นแล้วไม่เกิน พลัง +{V2_CAP.power}% และโอกาสชนะเฉพาะประเภท +{V2_CAP.kind} แต้ม</Help>
       {['adv', 'combo'].map((kind) => (
         <div key={kind} className="mb-2">
-          <div className="text-xs font-semibold">{kind === 'adv' ? 'วิชาขั้นสูง' : 'สกิลประสาน'}</div>
+          <div className="text-xs font-semibold">{kind === 'adv' ? <En t="Advanced Classes" th="วิชาขั้นสูง" /> : <En t="Team Skills" th="สกิลประสาน" />}</div>
           {(() => {
             const all = ACADEMY.filter((c) => c.kind === kind).map((c) => {
               const learnt = !!ac.learnt?.[c.id], price = discounted(c.fiat, academyDiscount(rpg.town?.town))
@@ -76,8 +78,8 @@ export function ResearchBox({ mon, rpg }) {
   if (mon.map === 'core') return null
   return (
     <div className="px-inner p-2 text-[11px]" data-testid="research">
-      <div className="font-semibold">งานวิจัยสายพันธุ์ {t ? `· ขั้น ${t} ${RESEARCH_NAME[t]}` : ''}</div>
-      <div className="text-slate-600">ขั้น 1 สำรวจ: ตรานักสำรวจ · ขั้น 2 วิเคราะห์: โอกาสชนะตัวนี้ +{RESEARCH_FX[2].pts} แต้ม · ขั้น 3 เชี่ยวชาญ: เพิ่มเป็น +{RESEARCH_FX[3].pts} แต้ม และได้ EXP จากตัวนี้ +{RESEARCH_FX[3].xp}% (นับรวมในเพดานโอกาสชนะเฉพาะประเภท)</div>
+      <div className="font-semibold"><En t="Species Research" th="งานวิจัยสายพันธุ์" /> {t ? `· ขั้น ${t} ${RESEARCH_NAME[t]}` : ''}</div>
+      <div className="text-slate-600"><Dots>ขั้น 1 สำรวจ: ตรานักสำรวจ · ขั้น 2 วิเคราะห์: โอกาสชนะตัวนี้ +{RESEARCH_FX[2].pts} แต้ม · ขั้น 3 เชี่ยวชาญ: เพิ่มเป็น +{RESEARCH_FX[3].pts} แต้ม และได้ EXP จากตัวนี้ +{RESEARCH_FX[3].xp}% (นับรวมในเพดานโอกาสชนะเฉพาะประเภท)</Dots></div>
       {n ? (
         <div className="flex items-center gap-2 mt-1">
           <span className="flex-1">ขั้น {n.tier}: ล่า {n.kills}/{n.gate} · ของประจำตัว {n.have}/{n.trophy} · {n.fiat.toLocaleString()} FIAT</span>

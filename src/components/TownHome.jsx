@@ -89,7 +89,7 @@ export function TownHomeCard({ rpg, onOpen }) {
     <section className="px-card overflow-hidden" data-testid="home-town">
       <div className="px-3 pt-3 pb-2 flex items-center gap-2">
         <button onClick={onOpen} className="flex-1 min-w-0 text-left">
-          <div className="font-bold text-sm">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-[11px] font-semibold text-slate-600">{T.land.name}</span></div>
+          <div className="font-bold text-sm">My Town <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-[11px] font-semibold text-slate-600">{T.land.name}</span></div>
           <div className="text-[11px] text-slate-500 truncate"><EmoText size={12} text={(rpg.world.event ? `${rpg.world.event.emoji} ${rpg.world.event.name} · ` : '') + (rpg.world.wx ? `${W[rpg.world.weather] || ''} ${weatherTH(rpg.world.weather)}${rpg.world.temp != null ? ` ${Math.round(rpg.world.temp)}°` : ''} · ` : '')} /><Emo e={rpg.rank.emoji} size={16} /> {rpg.rank.name}</div>
         </button>
         <Wallet rpg={rpg} />
@@ -103,7 +103,7 @@ export function TownHomeCard({ rpg, onOpen }) {
       <div className="px-3 py-2.5 flex items-center gap-2 border-t-2 border-slate-800 text-xs">
         <span className="flex-1 min-w-0 truncate text-slate-600"><EmoText size={13} text={rpg.collectReady ? `🧺 รายได้เมืองสะสม ${rpg.collectDays} วัน (+${rpg.collectAmount} FIAT)` : '🧺 รายได้เมืองสะสมทุกวันที่คุณทำอะไรสักอย่าง'} /></span>
         <button className={`${btn} bg-emerald-700 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); if (r) { showToast(`🧺 +${r.fiat} FIAT`); rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) } }} data-testid="home-collect">เก็บ</button>
-        <button className={`${btn} bg-white`} onClick={onOpen}>ไปเมือง</button>
+        <button className={`${btn} bg-white`} onClick={onOpen}>GO TO TOWN</button>
       </div>
     </section>
   )

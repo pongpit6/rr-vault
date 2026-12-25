@@ -518,7 +518,7 @@ export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset
   const P = fin.P
   return (
     <div className="rounded-2xl bg-slate-900/[.025] border border-slate-200/70 p-3 space-y-2" data-testid="waterfall-box">
-      <div className="text-xs text-slate-600">Phase {P.n} · <b>{P.name}</b> · เงินสำรอง {monthsText(fin)} เดือน → หลังกันเงินจ่ายหนี้แล้ว ส่วนที่เหลือแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
+      <div className="text-xs text-slate-600">ขั้นการเงิน {P.n} · <b>{P.name}</b> · เงินสำรอง {monthsText(fin)} เดือน → หลังกันเงินจ่ายหนี้แล้ว ส่วนที่เหลือแบ่ง ใช้ชีวิต {P.living}% · สำรอง {P.emergency}% · ลงทุน {P.invest}%</div>
       {WF_ROWS.map(([k, label, icon, color]) => (
         <div key={k} className="flex items-center gap-2 text-sm" data-testid={`wf-${k}`}>
           <span style={{ color }} className="shrink-0"><Icon name={icon} size={15} /></span>
@@ -534,7 +534,7 @@ export function WaterfallBox({ fin, wf, inv2 = null, gap, hasEm, onEdit, onReset
       {wf?.livingBoost && <div className="text-[11px] text-emerald-700">ครั้งนี้แบ่งไว้ใช้ชีวิตมากกว่า {P.living}% เพราะเงินสำหรับค่าใช้จ่ายจำเป็นเดือนนี้ยังไม่พอ</div>}
       {!hasEm && P.emergency > 0 && <div className="text-[11px] text-amber-700">ยังไม่มีกระเป๋าสำรองฉุกเฉิน ส่วนนี้จะอยู่ในเงินใช้ได้ไปก่อน · สร้างได้ที่หน้ากระเป๋า</div>}
       {wf?.payDebtFirst && <div className="text-[11px] text-rose-700 font-semibold" data-testid="wf-paydebt">มีหนี้ดอกเบี้ยสูง ({wf.payDebtFirst.name} {wf.payDebtFirst.apr}%/ปี) แนะนำให้เอาส่วนลงทุนไปจ่ายหนี้ก่อน · ใส่ 0 ในช่องลงทุน แล้วเก็บเงินนั้นไว้จ่ายหนี้</div>}
-      {wf?.edited && <button type="button" className="text-[11px] underline text-slate-500" onClick={onReset}>กลับไปใช้ตัวเลขตาม Phase</button>}
+      {wf?.edited && <button type="button" className="text-[11px] underline text-slate-500" onClick={onReset}>กลับไปใช้ตัวเลขตามขั้นการเงิน</button>}
     </div>
   )
 }

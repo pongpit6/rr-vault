@@ -248,7 +248,7 @@ export default function Home({ onAdd, onEdit, go }) {
 
           <GameSummaryStrip rpg={rpg} onOpen={() => go('vault')} />
           {!wide && <HabitsToday compact />}
-          {wide ? moneyMore : <Fold id="home-money" icon="shield" title="สุขภาพการเงินและหนี้" sub="เงินสำรอง บิลเดือนนี้ แผน DCA"><div className="space-y-3">{moneyMore}</div></Fold>}
+          {wide ? moneyMore : <Fold id="home-money" icon="shield" title="สุขภาพการเงินและหนี้" sub="เงินสำรอง บิลเดือนนี้ แผนทยอยซื้อ (DCA)"><div className="space-y-3">{moneyMore}</div></Fold>}
           <Suspense fallback={<div className="card h-[330px]" aria-hidden="true" />}><TownHomeCard rpg={rpg} onOpen={() => go('vault')} /></Suspense>
         </div>
 

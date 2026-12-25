@@ -23,7 +23,7 @@ export function habitsOf(days, noSpend, mon, today) {
 /** FIAT and EXP written in the adventure log of that week */
 export function gameOf(log, mon) {
   const end = addDaysISO(mon, 6); let fiat = 0, xp = 0, n = 0
-  for (const d of log || []) { if (d.day < mon || d.day > end) continue; for (const e of d.items) { n++; for (const m of String(e.amount || '').matchAll(/([+\-−]?)\s*([\d,]+)\s*(FIAT|XP)/g)) { const v = +m[2].replace(/,/g, '') * (m[1] === '-' || m[1] === '−' ? -1 : 1); if (v > 0) { if (m[3] === 'FIAT') fiat += v; else xp += v } } } }
+  for (const d of log || []) { if (d.day < mon || d.day > end) continue; for (const e of d.items) { n++; for (const m of String(e.amount || '').matchAll(/([+\-−]?)\s*([\d,]+)\s*(FIAT|E?XP)/g)) { const v = +m[2].replace(/,/g, '') * (m[1] === '-' || m[1] === '−' ? -1 : 1); if (v > 0) { if (m[3] === 'FIAT') fiat += v; else xp += v } } } }
   return { fiat, xp, n }
 }
 export function reviewOf({ txns = [], days = {}, noSpend = {}, log = [], today, mon = reviewMonday(today) }) {

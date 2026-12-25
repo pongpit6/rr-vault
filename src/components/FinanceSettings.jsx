@@ -33,7 +33,7 @@ export default function FinanceSettings() {
     <div className="space-y-3" data-testid="finance-settings">
       <div className="card p-4 space-y-3">
       <div>
-        <div className="text-xs font-semibold mb-1">เป้าเงินสำรองระยะยาว (เข้า Phase 4)</div>
+        <div className="text-xs font-semibold mb-1">เป้าเงินสำรองระยะยาว (เข้าขั้นการเงิน 4)</div>
         <div className="flex gap-1.5">{[6, 9, 12].map((m) => (
           <button key={m} type="button" onClick={() => setFin({ emergencyMonths: m })} data-testid={`em-target-${m}`}
             className={`flex-1 h-9 rounded-lg border text-sm font-semibold ${S.emergencyMonths === m ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200'}`}>{m} เดือน</button>))}</div>
@@ -92,7 +92,7 @@ export default function FinanceSettings() {
               </select>
             </div>
             <div className="flex gap-2 text-xs text-slate-500 pt-1"><Info size={14} className="shrink-0 mt-0.5" />
-              ลำดับคือ ① กันเงินจ่ายหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตาม Phase · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นยังไม่คืน ไม่นับรวม · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
+              ลำดับคือ ① กันเงินจ่ายหนี้ให้ครบก่อน (อัตโนมัติ) ② ใช้ชีวิต ③ สำรองฉุกเฉิน ④ ลงทุน ตามขั้นการเงิน · ยอด “กันชำระหนี้” เท่ากับหนี้ที่ต้องจ่ายเสมอ ระบบย้ายจากเงินใช้ได้ให้เอง · เงินที่คนอื่นยังไม่คืน ไม่นับรวม · ปรับตัวเลขเฉพาะครั้งได้ในหน้าบันทึกรายรับ</div>
           </div>
     </div>
   )

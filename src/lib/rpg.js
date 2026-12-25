@@ -172,9 +172,9 @@ export const ACHIEVEMENTS = [
   { id: 'chest_first', name: 'หีบแห่งวินัย', desc: 'เปิดหีบวินัยใบแรก', px: 'Gift', group: 'game' },
   { id: 'decor_first', name: 'แต่งเมือง', desc: 'สร้างของตกแต่งเมืองจากวัสดุชิ้นแรก', px: 'dc_fountain', group: 'game' },
   { id: 'eq_first', name: 'ของสวมใส่ชิ้นแรก', desc: 'ได้อุปกรณ์จากมอนสเตอร์ชิ้นแรก', px: 'eq_meadow_sword', group: 'game' },
-  { id: 'eq_epic', name: 'ประกายสีม่วง', desc: 'ได้อุปกรณ์ระดับล้ำค่าขึ้นไป', px: 'eq_snow_staff1', group: 'game' },
-  { id: 'eq_legend', name: 'ของในตำนาน', desc: 'ได้อุปกรณ์ระดับตำนาน', px: 'eq_shadow_headTop', group: 'game' },
-  { id: 'eq_immortal', name: 'อมตะ', desc: 'ทำพิธีอมตะสำเร็จ', px: 'eq_volcano_staff1', group: 'game' },
+  { id: 'eq_epic', name: 'ประกายสีม่วง', desc: 'ได้อุปกรณ์ระดับ Epic ขึ้นไป', px: 'eq_snow_staff1', group: 'game' },
+  { id: 'eq_legend', name: 'ของในตำนาน', desc: 'ได้อุปกรณ์ระดับ Legendary', px: 'eq_shadow_headTop', group: 'game' },
+  { id: 'eq_immortal', name: 'อมตะ', desc: 'ทำ พิธี Immortal สำเร็จ', px: 'eq_volcano_staff1', group: 'game' },
   { id: 'eq_fullset', name: 'ชุดครบสิบช่อง', desc: 'ใส่อุปกรณ์ครบ 10 ช่องให้สมาชิก 1 คน', px: 'eq_forest_body', group: 'game' },
   { id: 'eq_book48', name: 'นักสำรวจคลังอาวุธ', desc: 'สมุดอุปกรณ์พบครบ 48 ชิ้น', px: 'BookOpen', group: 'game' },
   { id: 'museum_hall', name: 'ภัณฑารักษ์', desc: 'พิพิธภัณฑ์ครบ 12 ชิ้นของแผนที่ใดก็ได้', px: 'eq_desert_acc', group: 'game' },
@@ -218,7 +218,7 @@ const LIFE = [
   ['habits', 100, 'ทำนิสัย 100 ครั้ง', 'sparkles', 300, null, true], ['habits', 500, 'ทำนิสัย 500 ครั้ง', 'sparkles', 1000, null, true], ['habits', 2000, 'ทำนิสัย 2,000 ครั้ง', 'sparkles', 3000, 'still_mind', true],
   ['books', 5, 'อ่านจบ 5 เล่ม', 'book', 1000, null, true], ['books', 25, 'อ่านจบ 25 เล่ม', 'book', 3000, 'book_sage', true],
   ['words', 1000, 'จำศัพท์ได้ 1,000 คำ', 'edu', 1000, null, true], ['words', 3000, 'จำศัพท์ได้ 3,000 คำ', 'edu', 3000, null, true],
-  ['phase', 2, 'ถึง Phase 2 · สร้างเกราะ', 'shield', 500], ['phase', 3, 'ถึง Phase 3 · มั่นคง', 'shield', 1500], ['phase', 4, 'ถึง Phase 4 · สร้างอิสรภาพ', 'award', 4000],
+  ['phase', 2, 'ถึงขั้นการเงิน 2 · สร้างเกราะ', 'shield', 500], ['phase', 3, 'ถึงขั้นการเงิน 3 · มั่นคง', 'shield', 1500], ['phase', 4, 'ถึงขั้นการเงิน 4 · สร้างอิสรภาพ', 'award', 4000],
   ['emerg', 1, 'เงินสำรองฉุกเฉิน 1 เดือน', 'vault', 300], ['emerg', 3, 'เงินสำรองฉุกเฉิน 3 เดือน', 'vault', 800], ['emerg', 6, 'เงินสำรองฉุกเฉิน 6 เดือน', 'vault', 2000], ['emerg', 9, 'เงินสำรองฉุกเฉิน 9 เดือน', 'vault', 3000], ['emerg', 12, 'เงินสำรองฉุกเฉิน 12 เดือน', 'vault', 5000],
   ['investv', 100000, 'เงินลงทุนรวม ฿100,000', 'trending', 1000], ['investv', 500000, 'เงินลงทุนรวม ฿500,000', 'trending', 3000], ['investv', 1000000, 'เงินลงทุนรวม ฿1,000,000', 'gem', 6000],
   ['fi', 10, 'อิสรภาพทางการเงิน 10%', 'target', 1000], ['fi', 25, 'อิสรภาพทางการเงิน 25%', 'target', 3000], ['fi', 50, 'อิสรภาพทางการเงิน 50%', 'target', 6000], ['fi', 100, 'อิสรภาพทางการเงิน 100%', 'award', 10000],
@@ -677,7 +677,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   const tarot = tarotBuff(fortune)
   const fxR = { ...sumFx(sumFx(sumFx(sumFx(relicFx(farm), shadowFx(farm)), specialFx), lifeFx(farm.life)), eqFx(farm, party.party.filter((p) => p.joined).map((p) => p.id))), ...econFx(farm, undefined, party.party.filter((p) => p.joined).map((p) => p.id), petId, { ...projectRaw(town.town), ...(town.policy?.xp ? { xp: (projectRaw(town.town).xp || 0) + town.policy.xp } : {}) }), enh: farm.enh || {}, card: withTarot(cardFx(farm), tarot), mastery: masteryFx(farm), stance: farm.stance || 'balanced', pstats: partyStats(party.party.filter((p) => p.joined || p.id === 'knight').map((p) => ({ id: p.id, lv: p.lv || 1, pts: farm.statPts?.[p.id] }))) }
   const energy0 = energyOf({ traces, habitDays, condition, today })
-  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ/ทหารเงา', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`Phase ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina], fxR.econStamina && ['การฝึกสัตว์เลี้ยง/เงา (Economy V2)', fxR.econStamina]].filter(Boolean)
+  const stamExtra = [fxR.shadowStamina && ['สกิลพิเศษ/ทหารเงา', fxR.shadowStamina], town.prosperTier >= 3 && ['ความรุ่งเรือง “นครตำนาน”', LEGEND_STAMINA], petPerk.stamina && [`สัตว์เลี้ยง (ออมแรง ร่าง ${growth.pet.stage})`, petPerk.stamina], fin.phase > 1 && [`ขั้นการเงิน ${fin.phase} · ${fin.P.name}`, PHASE_STAMINA[fin.phase]], town.landStamina && [`ระดับเมือง ${town.landLv} · ${town.land.name}`, town.landStamina], fxR.econStamina && ['การฝึกสัตว์เลี้ยง/เงา (Economy V2)', fxR.econStamina]].filter(Boolean)
   const cheat = cheatOf(data)
   const stam0 = energy0.stamina + stamExtra.reduce((t, [, v]) => t + v, 0)
   if (cheat.stam) stamExtra.push(['สูตร พลังกาย ×2', stam0])
@@ -1168,7 +1168,7 @@ export function useRpg() {
     eq.shards -= IMMORTAL.shards
     const ok = Math.random() < immortalP(it) + focusPp(focus)
     eq.bag = eq.bag.map((x) => (x.u === u ? (ok ? { ...x, r: 4, luck: 0 } : { ...x, luck: (x.luck || 0) + 1 }) : x))
-    eqSave(f, eq, -IMMORTAL.fiat, { icon: ok ? '🌟' : '💥', text: `${ok ? 'พิธีอมตะสำเร็จ' : 'พิธีอมตะไม่สำเร็จ'}: ${EQ_BY_ID[it.b].name}` }); sfx(ok ? 'levelup' : 'hit'); return { ok }
+    eqSave(f, eq, -IMMORTAL.fiat, { icon: ok ? '🌟' : '💥', text: `${ok ? 'พิธี Immortal สำเร็จ' : 'พิธี Immortal ไม่สำเร็จ'}: ${EQ_BY_ID[it.b].name}` }); sfx(ok ? 'levelup' : 'hit'); return { ok }
   }
   const eqRemove = (eq, u) => { unwear(eq, u); eq.bag = eq.bag.filter((x) => x.u !== u); return eq }
   const eqSalvage = (us) => {
@@ -1588,7 +1588,7 @@ export function useRpg() {
     if (cards.some((c) => !c)) return null
     const r = cpPlay(st, cards, turns); if (!r.ok || !r.win) return r
     const prev = f.cpuz?.[sid]
-    if (MEDAL_RANK[r.medal] > (MEDAL_RANK[prev] || 0)) giveReward(f, cpReward(st, r.medal), '🃏', `ปริศนาการ์ด ${MAP_BY_ID[st.map].name} ด่าน ${st.n} เหรียญ${r.medal === 'gold' ? 'ทอง' : r.medal === 'silver' ? 'เงิน' : 'ทองแดง'}`, { cpuz: { ...(f.cpuz || {}), [sid]: r.medal } })
+    if (MEDAL_RANK[r.medal] > (MEDAL_RANK[prev] || 0)) giveReward(f, cpReward(st, r.medal), '🃏', `Card Puzzle ${MAP_BY_ID[st.map].name} ด่าน ${st.n} เหรียญ${r.medal === 'gold' ? 'ทอง' : r.medal === 'silver' ? 'เงิน' : 'ทองแดง'}`, { cpuz: { ...(f.cpuz || {}), [sid]: r.medal } })
     return { ...r, newBest: MEDAL_RANK[r.medal] > (MEDAL_RANK[prev] || 0) }
   }
   /* card puzzle, turn by turn (owner 8 Dec 2026): 3 tries a Bangkok day; the fight lives in farm.cpFight until it ends */

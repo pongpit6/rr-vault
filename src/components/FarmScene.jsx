@@ -446,7 +446,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (c.train) s.fx.push({ kind: 'num', text: 'ซ้อมดี!', x: W - 80, y: GY - 40, life: 1000, color: '#93c5fd' })
         if (c.win && !c.train) Object.keys(c.drops || {}).slice(0, 6).forEach((key, i) => s.fx.push({ kind: 'loot', key, age: -i * 110, life: 1500 + i * 110, x0: mx - 6 + (i - 1) * 6, y0: my, gx: mx - 24 - i * 13, rare: (tierInfo(key)?.rank || 1) >= 3 }))
         if (c.win) Object.entries(c.drops || {}).forEach(([key, v], i) => s.fx.push({ kind: 'num', text: `+${itemName(key)}${v > 1 ? ` ×${v}` : ''}`, x: W - 80, y: GY - 40 - i * 14, life: 1300, color: tierInfo(key).light }))
-        else s.fx.push({ kind: 'num', text: 'แพ้…', x: 120, y: GY - 70, life: 900, color: '#fca5a5' })
+        else s.fx.push({ kind: 'num', text: 'DEFEATED…', x: 120, y: GY - 70, life: 900, color: '#fca5a5' })
       }
     }
 

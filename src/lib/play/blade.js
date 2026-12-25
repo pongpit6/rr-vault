@@ -13,10 +13,10 @@ export const THINGS = [
   { k: 'tk_column', h: 4, r: 10 }, { k: 'dw_icerock', h: 5, r: 10 }, { k: 'dw_boulder', h: 6, r: 10 }, { k: 'dw_crystal', h: 7, r: 9.5 }, { k: 'dw_tiderock', h: 8, r: 10 }, { k: 'camp_anvil', h: 10, r: 10.5 }, { k: 'item_gold', h: 12, r: 9 },
 ]
 export const BOONS = {
-  zone: { th: 'มือนิ่ง', d: 'ช่องทองบนทั่งกว้างขึ้น 25%', e: '🎯', max: 3 }, cool: { th: 'เหล็กเนื้อดี', d: 'โอกาสร้าวลดลง 30%', e: '🧊', max: 3 }, life: { th: 'ต่อดาบ', d: 'ใบดาบ +1', e: '❤' }, edge: { th: 'หินลับมีด', d: 'คมเริ่มต้น +1 ทุกงาน', e: 'sk_slash', max: 5 },
-  long: { th: 'ดาบยาว', d: 'รอยฟันกว้างขึ้น', e: '⚔️', max: 3 }, slow: { th: 'ใจเย็น', d: 'ของที่โยนมาช้าลง 9%', e: '⏳', max: 3 }, gold: { th: 'ค่าจ้างงาม', d: 'คะแนนทุกอย่าง +25%', e: '💰' }, polish: { th: 'น้ำมันทาดาบ', d: 'เริ่มงานใหม่โดยมีคมเดิมติดมาบ้าง', e: '💧', max: 3 },
-  guard: { th: 'ถุงมือหนา', d: 'ระเบิดลูกแรกของทุกงาน ไม่เป็นไร', e: '🧤', max: 1 }, swift: { th: 'ฟันรวบ', d: 'ฟันหลายชิ้นในครั้งเดียว โบนัสเพิ่ม 2 เท่า', e: '🌀', max: 3 },
-  moon: { th: 'คลื่นดาบ', d: 'ฟันได้ 3 ชิ้นในครั้งเดียว คลื่นตัดของที่ตัดได้ทั้งจอ', e: 'pl_moon', max: 1, mix: ['long', 'swift'] }, ember: { th: 'คมอมตะ', d: 'ทุกงานเริ่มด้วยคมหนึ่งในสามของที่ต้องใช้', e: 'mat_star', max: 1, mix: ['edge', 'polish'] }, hand: { th: 'มือเทพ', d: 'ตีเข้าจังหวะพอดี เหล็กไม่มีวันร้าว', e: 'ev_blade', max: 1, mix: ['zone', 'cool'] },
+  zone: { th: 'Steady Hand', d: 'ช่องทองบนทั่งกว้างขึ้น 25%', e: '🎯', max: 3 }, cool: { th: 'Fine Steel', d: 'โอกาสร้าวลดลง 30%', e: '🧊', max: 3 }, life: { th: 'Blade Repair', d: 'ใบดาบ +1', e: '❤' }, edge: { th: 'Whetstone', d: 'คมเริ่มต้น +1 ทุกงาน', e: 'sk_slash', max: 5 },
+  long: { th: 'Long Blade', d: 'รอยฟันกว้างขึ้น', e: '⚔️', max: 3 }, slow: { th: 'Cool Head', d: 'ของที่โยนมาช้าลง 9%', e: '⏳', max: 3 }, gold: { th: 'Good Pay', d: 'คะแนนทุกอย่าง +25%', e: '💰' }, polish: { th: 'Blade Oil', d: 'เริ่มงานใหม่โดยมีคมเดิมติดมาบ้าง', e: '💧', max: 3 },
+  guard: { th: 'Thick Gloves', d: 'ระเบิดลูกแรกของทุกงาน ไม่เป็นไร', e: '🧤', max: 1 }, swift: { th: 'Sweep Cut', d: 'ฟันหลายชิ้นในครั้งเดียว โบนัสเพิ่ม 2 เท่า', e: '🌀', max: 3 },
+  moon: { th: 'Blade Wave', d: 'ฟันได้ 3 ชิ้นในครั้งเดียว คลื่นตัดของที่ตัดได้ทั้งจอ', e: 'pl_moon', max: 1, mix: ['long', 'swift'] }, ember: { th: 'Eternal Edge', d: 'ทุกงานเริ่มด้วยคมหนึ่งในสามของที่ต้องใช้', e: 'mat_star', max: 1, mix: ['edge', 'polish'] }, hand: { th: 'Divine Hand', d: 'ตีเข้าจังหวะพอดี เหล็กไม่มีวันร้าว', e: 'ev_blade', max: 1, mix: ['zone', 'cool'] },
 }
 const law = (s, k, d = 0) => s.law?.[k] ?? d
 const has = (s, k) => s.boons[k] || 0

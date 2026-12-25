@@ -15,25 +15,25 @@ export default function NightmareCard({ rpg, fx }) {
   const [sel, setSel] = useState(null), [book, setBook] = useState(false)
   const map = MAP_BY_ID[sel] || (open.includes(MAP_BY_ID[f.map]) ? MAP_BY_ID[f.map] : open[0])
   const [pick, setPick] = useState({})
-  if (!open.length) return <div className="nm-card" data-testid="nm-locked"><div className="nm-head"><Emo k="em_night" size={26} /><b>แผนที่ฝันร้าย</b></div><p>เปิดที่เลเวล {NM_LEVEL} กับแผนที่ที่ปราบบอสได้แล้ว{rpg.level < NM_LEVEL ? ` (ตอนนี้เลเวล ${rpg.level})` : ''}</p></div>
+  if (!open.length) return <div className="nm-card" data-testid="nm-locked"><div className="nm-head"><Emo k="em_night" size={26} /><b>Nightmare Maps</b></div><p>เปิดที่เลเวล {NM_LEVEL} กับแผนที่ที่ปราบบอสได้แล้ว{rpg.level < NM_LEVEL ? ` (ตอนนี้เลเวล ${rpg.level})` : ''}</p></div>
   const top = nmTop(f, map), best = n.best[map.id] || 0, star = Math.min(top, pick[map.id] || now || top), here = f.map === map.id && now === star, aura = auraOf(f)
   const go = (s) => { rpg.setFarm({ map: map.id, mapMode: 'pick', nm: { ...n, on: { ...n.on, [map.id]: s } } }); sfx(s ? 'roar' : 'close') }
   return (
     <section className="nm-card" data-testid="nightmare" data-star={now}>
-      <div className="nm-head"><Emo k="em_night" size={26} /><b>แผนที่ฝันร้าย</b><span className="num" data-testid="nm-total">{total}/40</span><PxIcon name="Star" size={16} /><button type="button" className="px-chip" onClick={() => setBook(true)} data-testid="nm-book"><PxIcon name="BookOpen" size={16} /> บันทึก</button></div>
+      <div className="nm-head"><Emo k="em_night" size={26} /><b>Nightmare Maps</b><span className="num" data-testid="nm-total">{total}/40</span><PxIcon name="Star" size={16} /><button type="button" className="px-chip" onClick={() => setBook(true)} data-testid="nm-book"><PxIcon name="BookOpen" size={16} /> บันทึก</button></div>
       <div className="nm-maps">{MAPS.map((m) => { const ok = open.includes(m); return <button key={m.id} type="button" disabled={!ok} aria-pressed={map.id === m.id} onClick={() => setSel(m.id)} data-testid={`nm-map-${m.id}`} title={ok ? m.name : 'ปราบบอสของแผนที่นี้ก่อน'}><Emo e={ok ? m.emoji : '🔒'} size={24} /><span className="num">{n.best[m.id] || 0}★</span></button> })}</div>
       <div className="nm-body">
         <b>{map.name}</b>
         <div className="nm-stars" role="radiogroup" aria-label="ระดับฝันร้าย">{Array.from({ length: NM_STARS }, (_, i) => i + 1).map((s) => <button key={s} type="button" role="radio" aria-checked={star === s} disabled={s > top} data-done={s <= best ? 1 : 0} onClick={() => setPick({ ...pick, [map.id]: s })} data-testid={`nm-star-${s}`}><PxIcon name="Star" size={24} /><span>{s}</span></button>)}</div>
         <div className="nm-odds" data-testid="nm-odds"><span>ทั่วไป <b>{pct(nmMapRate(map, rpg.power, fx, star))}</b></span><span>หัวหน้า <b>{pct(nmChance(rpg.power, eliteOf(map), fx, star, map.tier))}</b></span><span>บอส <b>{pct(nmChance(rpg.power, bossOf(map), fx, star, map.tier))}</b></span></div>
         <p>ชนะ 1 ตัว นับความคืบหน้าการ์ดเพิ่ม +{nmCardBonus(star)} · ของดรอป เงิน และ EXP เท่าแผนที่ปกติ</p>
-        {now > 0 && f.map === map.id && <p data-testid="nm-boss">บอสฝันร้ายออกหลังชนะอีก {Math.max(0, NM_BOSS_AFTER - (n.k[map.id] || 0))} ตัว · ปราบได้ = ดาวดวงถัดไป และชิ้นส่วนชุดของแผนที่นี้ {NM_PARTS} ชิ้น (รับในคลังช่าง)</p>}
+        {now > 0 && f.map === map.id && <p data-testid="nm-boss">บอสฝันร้ายออกหลังชนะอีก {Math.max(0, NM_BOSS_AFTER - (n.k[map.id] || 0))} ตัว · ปราบได้ = ดาวดวงถัดไป และชิ้นส่วนชุดของแผนที่นี้ {NM_PARTS} ชิ้น (รับใน Workshop)</p>}
         {here ? <button type="button" className="px-btn w-full justify-center" onClick={() => go(0)} data-testid="nm-leave">ตื่นจากฝัน (กลับแผนที่ปกติ)</button>
           : <button type="button" className="nm-go" onClick={() => go(star)} data-testid="nm-enter">เข้าสู่ฝันร้าย {star} ดาว</button>}
       </div>
-      <Sheet open={book} onClose={() => setBook(false)} title="บันทึกฝันร้าย">
+      <Sheet open={book} onClose={() => setBook(false)} title="Nightmare Log · บันทึกฝันร้าย">
         <div className="space-y-3 text-sm" data-testid="nm-pages">
-          <div><b>แสงรอบตัวฮีโร่</b> <span className="text-slate-500">ตกแต่งเท่านั้น ไม่เพิ่มพลัง</span><div className="grid grid-cols-2 gap-2 mt-1">{AURAS.map((a) => { const ok = total >= a.need, on = aura?.id === a.id; return <button key={a.id} type="button" disabled={!ok} aria-pressed={on} className={`px-tab !justify-start gap-2 ${on ? 'on' : ''}`} onClick={() => rpg.setFarm({ nm: { ...n, aura: on ? null : a.id } })} data-testid={`nm-aura-${a.id}`}><i className="nm-dot" style={{ '--c': a.c }} />{a.name}{!ok && <small className="num">{a.need}★</small>}</button> })}</div></div>
+          <div><b>Hero Aura</b> <span className="text-slate-500">ตกแต่งเท่านั้น ไม่เพิ่มพลัง</span><div className="grid grid-cols-2 gap-2 mt-1">{AURAS.map((a) => { const ok = total >= a.need, on = aura?.id === a.id; return <button key={a.id} type="button" disabled={!ok} aria-pressed={on} className={`px-tab !justify-start gap-2 ${on ? 'on' : ''}`} onClick={() => rpg.setFarm({ nm: { ...n, aura: on ? null : a.id } })} data-testid={`nm-aura-${a.id}`}><i className="nm-dot" style={{ '--c': a.c }} />{a.name}{!ok && <small className="num">{a.need}★</small>}</button> })}</div></div>
           {nmTitles(f).length > 0 && <div data-testid="nm-titles"><b>ฉายา</b> <span className="text-amber-700">{nmTitles(f).join(' · ')}</span></div>}
           {MAPS.map((m) => { const b = n.best[m.id] || 0; return <details key={m.id} className="px-inner p-2" open={m.id === map.id && b > 0}><summary className="flex items-center gap-2 min-h-[40px] cursor-pointer"><Emo e={m.emoji} size={20} /><b className="flex-1">{m.name}</b><Stars n={b} /></summary>
             <ol className="list-decimal pl-5 space-y-1.5 mt-1">{NM_PAGES[m.id].map((t, i) => <li key={i} className={i < b ? '' : 'text-slate-400'}>{i < b ? t : `ปราบบอสฝันร้าย ${i + 1} ดาวเพื่ออ่านหน้านี้`}</li>)}</ol>

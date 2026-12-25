@@ -6,6 +6,8 @@
  * `step` never mutates its input. Events drive the animation layer (MotionPlayer); they never decide the outcome.
  */
 
+import { ACT_NAME } from '../gameNames.js'
+
 /* ---------------- seeded numbers (same FNV-1a + murmur finaliser as missions.js / campaigns.js) ---------------- */
 export const hash = (s) => {
   let h = 2166136261
@@ -26,16 +28,16 @@ export const round1 = (x) => Math.round(x * 10) / 10
 
 /* ---------------- the ten activities ---------------- */
 export const ACT_GAMES = [
-  { id: 'siege', name: 'ล้อมเมือง', token: 'ตราพิทักษ์อาณาจักร', icon: '🏰' },
-  { id: 'boss', name: 'บอสประจำเดือน', token: 'ผลึกแก่นบอส', icon: '👹' },
-  { id: 'trail', name: 'ตามรอยขุมทรัพย์', token: 'ชิ้นส่วนโบราณวัตถุ', icon: '🗺️' },
-  { id: 'cp', name: 'ปริศนาการ์ด', token: 'เศษอักขระ', icon: '🃏' },
-  { id: 'tourney', name: 'ทัวร์นาเมนต์', token: 'เหรียญนักสู้', icon: '🏆' },
-  { id: 'craft', name: 'งานสั่งทำโรงช่าง', token: 'ตราปรมาจารย์ช่าง', icon: '🔨' },
-  { id: 'board', name: 'กระดานภารกิจ', token: 'ตรากิลด์', icon: '📜' },
-  { id: 'garden', name: 'สวนสมุนไพร', token: 'เมล็ดพันธุ์เวท', icon: '🌿' },
-  { id: 'fish', name: 'ตกปลา', token: 'ไข่มุกแห่งสายน้ำ', icon: '🎣' },
-  { id: 'merchant', name: 'ทักษะพ่อค้า', token: 'ตราสมาคมการค้า', icon: '🏪' },
+  { id: 'siege', name: ACT_NAME.siege, token: 'ตราพิทักษ์อาณาจักร', icon: '🏰' },
+  { id: 'boss', name: ACT_NAME.boss, token: 'ผลึกแก่นบอส', icon: '👹' },
+  { id: 'trail', name: ACT_NAME.trail, token: 'ชิ้นส่วนโบราณวัตถุ', icon: '🗺️' },
+  { id: 'cp', name: ACT_NAME.cp, token: 'เศษอักขระ', icon: '🃏' },
+  { id: 'tourney', name: ACT_NAME.tourney, token: 'เหรียญนักสู้', icon: '🏆' },
+  { id: 'craft', name: ACT_NAME.craft, token: 'ตราปรมาจารย์ช่าง', icon: '🔨' },
+  { id: 'board', name: ACT_NAME.board, token: 'ตรากิลด์', icon: '📜' },
+  { id: 'garden', name: ACT_NAME.garden, token: 'เมล็ดพันธุ์เวท', icon: '🌿' },
+  { id: 'fish', name: ACT_NAME.fish, token: 'ไข่มุกแห่งสายน้ำ', icon: '🎣' },
+  { id: 'merchant', name: ACT_NAME.merchant, token: 'ตราสมาคมการค้า', icon: '🏪' },
 ]
 export const ACT_BY_ID = Object.fromEntries(ACT_GAMES.map((g) => [g.id, g]))
 

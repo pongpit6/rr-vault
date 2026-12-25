@@ -5,6 +5,7 @@
  * The notebook keeps every clue found; the objective panel changes per family. Nothing on a node (art, label, data
  * attribute, tooltip) depends on the hidden answer. Keys: I inspect · N consult · P pet · D final action (asks first).
  */
+import { En } from '../EnTitle'
 import { actFx } from '../../lib/juice'
 import * as fx from '../../lib/fx'
 import { hop } from '../../lib/anim'
@@ -20,12 +21,12 @@ import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import ArcadePlay from '../arcade/Play'
 
-const MEDAL_TH = { gold: '🥇 ทอง', silver: '🥈 เงิน', bronze: '🥉 ทองแดง' }
+const MEDAL_TH = { gold: '🥇 Gold', silver: '🥈 Silver', bronze: '🥉 Bronze' }
 const FINAL_TH = { treasure: 'ขุด', relic: 'เปิดแท่น', cipher: 'ใส่รหัส', mystery: 'ชี้ตัวคนร้าย', tracking: 'ขุดล้อมรัง', temple: 'เปิดผนึก' }
 const SITE_ICON = { relic: '🏛️', cipher: '🗿', mystery: '🏛️', tracking: '🕳️' }
 const bitsTxt = (sig) => [0, 1, 2].map((b) => XV.BIT_TH[b][(sig >> (2 - b)) & 1]).join(' · ')
 
-export default function TrailV3({ rpg, onClose, title = 'ตามรอยขุมทรัพย์' }) {
+export default function TrailV3({ rpg, onClose, title = 'Treasure Trail' }) {
   const f = rpg.farm || {}, tr = f.act?.runs?.trail || null, wk = weekKey()
   const prog = progOf(f.act || {}, 'trail'), wkp = f.act?.week?.trail?.wk === wk ? f.act.week.trail : { xp: 0, tk: 0 }
   const usedWeek = f.campLast?.trail === wk && !tr, v1 = !!f.camps?.trail
@@ -104,28 +105,28 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
       </div>
     </div>)
   const hud = tr && <>
-    <HudChip icon="📅" title="วัน" value={`วัน ${Math.min(st.day + 1, 5)}/5`} testid="tr-day" />
+    <HudChip icon="📅" title="วัน" value={`Day ${Math.min(st.day + 1, 5)}/5`} testid="tr-day" />
     {live && <HudChip icon="👣" title="AP" value={`${st.ap}/${Pm.ap}${st.spare ? ` +สำรอง ${st.spare}` : ''}`} tone={apAll ? 'good' : 'warn'} testid="tr-ap" />}
     <HudChip icon={O.icon} title="เป้าหมาย" value={O.th} tone="mana" />
   </>
 
   /* ---------------- panel ---------------- */
   const notebook = (
-    <div className="px-inner p-2 text-[13px]" data-testid="tr-notebook"><b>สมุดบันทึก ({st.known.length}/{C.facts.length})</b>
+    <div className="px-inner p-2 text-[13px]" data-testid="tr-notebook"><b>Notebook ({st.known.length}/{C.facts.length})</b>
       {st.known.length === 0 ? <div className="text-slate-500 text-[12px]">ยังไม่มีเบาะแส · จุด ❓ บนแผนที่คือที่ที่สำรวจได้</div>
         : <ul className="mt-0.5 space-y-0.5">{C.facts.filter((x) => st.known.includes(x.id)).map((x) => <li key={x.id}><button type="button" className={`text-left ${cross.includes(x.id) ? 'line-through text-slate-400' : ''}`} onClick={() => setCross(cross.includes(x.id) ? cross.filter((y) => y !== x.id) : [...cross, x.id])} title="แตะเพื่อขีดฆ่าในสมุดของคุณ (ไม่มีผลกับเกม)">📝 {x.text} <span className="text-[10px] text-slate-500">({map.names[x.node]})</span></button></li>)}</ul>}
     </div>)
   const objPanel = (() => {
-    if (C.obj === 'treasure') return <div className="px-inner p-2 text-[12px]" data-testid="tr-cands"><b className="text-[13px]">จุดที่ยังเป็นไปได้ {cands.length}/{C.cands.length}</b>
+    if (C.obj === 'treasure') return <div className="px-inner p-2 text-[12px]" data-testid="tr-cands"><b className="text-[13px]">Possible Spots {cands.length}/{C.cands.length}</b>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-0.5 mt-0.5">{C.cands.map((x) => <span key={x} className={cands.includes(x) ? '' : 'line-through text-slate-400'}>{cands.includes(x) ? '◇' : '·'} {map.names[x]} <span className="text-[10px] text-slate-600">({bitsTxt(C.sig[x])})</span></span>)}</div></div>
-    if (C.obj === 'relic') return <div className="px-inner p-2 text-[12px]" data-testid="tr-relic"><b className="text-[13px]">ชิ้นส่วน</b><div className="flex gap-1 mt-0.5">{[0, 1, 2].map((i) => <span key={i} className={`flex-1 text-center rounded border-2 py-1 ${st.known.includes(`p${i}`) ? 'bg-amber-200 border-amber-600' : 'border-dashed border-slate-400 text-slate-400'}`}>🏺 {i + 1}</span>)}</div><div className="mt-0.5">แท่นปลายทาง: {map.names[C.site]}</div></div>
-    if (C.obj === 'cipher') return <div className="px-inner p-2 text-[12px]" data-testid="tr-cipher"><b className="text-[13px]">เรียงรหัส (เป็นไปได้ {cands.length}/6)</b>
+    if (C.obj === 'relic') return <div className="px-inner p-2 text-[12px]" data-testid="tr-relic"><b className="text-[13px]">Pieces</b><div className="flex gap-1 mt-0.5">{[0, 1, 2].map((i) => <span key={i} className={`flex-1 text-center rounded border-2 py-1 ${st.known.includes(`p${i}`) ? 'bg-amber-200 border-amber-600' : 'border-dashed border-slate-400 text-slate-400'}`}>🏺 {i + 1}</span>)}</div><div className="mt-0.5">แท่นปลายทาง: {map.names[C.site]}</div></div>
+    if (C.obj === 'cipher') return <div className="px-inner p-2 text-[12px]" data-testid="tr-cipher"><b className="text-[13px]">Code (เป็นไปได้ {cands.length}/6)</b>
       <div className="flex gap-1 mt-0.5">{draft.map((sy, i) => <span key={i} className="flex-1 flex items-center justify-center gap-0.5 rounded border-2 border-slate-700 bg-white py-0.5"><button type="button" className="px-tab !min-h-[32px] !px-1" aria-label="เลื่อนซ้าย" onClick={() => { if (!i) return; const d2 = [...draft]; [d2[i - 1], d2[i]] = [d2[i], d2[i - 1]]; setDraft(d2) }}>◀</button><span className="text-[18px]">{XV.SYMS[sy]}</span><button type="button" className="px-tab !min-h-[32px] !px-1" aria-label="เลื่อนขวา" onClick={() => { if (i === 2) return; const d2 = [...draft]; [d2[i + 1], d2[i]] = [d2[i], d2[i + 1]]; setDraft(d2) }}>▶</button></span>)}</div>
       <div className="mt-0.5">แท่นศิลา: {map.names[C.site]}{st.wrong.length ? ` · ใส่ผิดแล้ว: ${st.wrong.map((w) => w.split('').map((d) => XV.SYMS[d]).join('')).join(', ')}` : ''}</div></div>
-    if (C.obj === 'mystery') return <div className="px-inner p-2 text-[12px]" data-testid="tr-mystery"><b className="text-[13px]">ผู้ต้องสงสัย (พยานโกหก 1 คน)</b>
+    if (C.obj === 'mystery') return <div className="px-inner p-2 text-[12px]" data-testid="tr-mystery"><b className="text-[13px]"><En t="Suspects" th="ผู้ต้องสงสัย มีพยานโกหก 1 คน" /> </b>
       <div className="grid grid-cols-2 gap-1 mt-0.5">{XV.SUSPECTS.map(([, th], i) => <button key={i} type="button" className={`px-tab min-h-[40px] !text-[12px] ${suspect === i ? 'on' : ''} ${cands.includes(i) ? '' : 'line-through opacity-60'}`} onClick={() => setSuspect(i)} data-testid={`tr-sus-${i}`}>{th}</button>)}</div><div className="mt-0.5">ห้องโถง: {map.names[C.site]}</div></div>
-    if (C.obj === 'tracking') return <div className="px-inner p-2 text-[12px]" data-testid="tr-track"><b className="text-[13px]">ร่องรอย</b> {[0, 1, 2].map((i) => (st.known.includes(`t${i}`) ? '🐾' : '◌')).join(' ')} {st.known.includes('t2') ? `· รังอยู่ที่ ${map.names[C.site]}` : `· จุดแรก: ${map.names[C.chain[0]]}`}</div>
-    if (C.obj === 'temple') return <div className="px-inner p-2 text-[12px]" data-testid="tr-temple"><b className="text-[13px]">ผนึกที่เปิดแล้ว</b> {st.seals.map((x) => XV.SYMS[x]).join(' → ') || '—'} · ลำดับที่ยังเป็นไปได้ {cands.length}/6
+    if (C.obj === 'tracking') return <div className="px-inner p-2 text-[12px]" data-testid="tr-track"><b className="text-[13px]">Tracks</b> {[0, 1, 2].map((i) => (st.known.includes(`t${i}`) ? '🐾' : '◌')).join(' ')} {st.known.includes('t2') ? `· รังอยู่ที่ ${map.names[C.site]}` : `· จุดแรก: ${map.names[C.chain[0]]}`}</div>
+    if (C.obj === 'temple') return <div className="px-inner p-2 text-[12px]" data-testid="tr-temple"><b className="text-[13px]">Opened Seals</b> {st.seals.map((x) => XV.SYMS[x]).join(' → ') || '—'} · ลำดับที่ยังเป็นไปได้ {cands.length}/6
       <div>ผนึก: {C.seals.map((n2, i) => `${XV.SYMS[i]} ${map.names[n2]}`).join(' · ')}</div>{st.wrong.length > 0 && <div className="text-rose-700">เปิดผิดลำดับ {st.wrong.length} ครั้ง (เสีย AP)</div>}</div>
     return null
   })()
@@ -154,8 +155,8 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const primary = !tr ? <ActBtn primary size="lg" disabled={usedWeek || v1} why={v1 ? 'มีการตามรอยแบบเดิมค้างอยู่' : 'สัปดาห์นี้ออกสำรวจแล้ว'} onClick={() => rpg.trailV3Start()} kbd="Enter" testid="tr-start">🧭 ออกสำรวจ</ActBtn>
     : (st.done || st.failed) ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="tr-claim">🏁 สรุปการสำรวจ</ActBtn> : null
   const tree = <UpgradeTree game="trail" prog={prog} week={wkp} activeRun={!!tr} onUpgrade={(t) => rpg.actUpgradeTrack('trail', t)} />
-  const book = <div className="space-y-2" data-testid="tr-book"><b>แผนที่ 12 แห่ง × ภารกิจ 6 แบบ (AP น้อยที่สุด)</b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{XV.MAPS.map((m) => <div key={m.id} className={`rounded border-2 p-1.5 text-[12px] ${prog.masteryByContent?.[m.id] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{m.th}</b><span className="block">{XV.OBJ_IDS.map((o) => (prog.best?.[`${m.id}:${o}`] ? XV.OBJECTIVES[o].icon : '·')).join('')}</span></div>)}</div></div>
-  const howto = <div className="space-y-1.5 text-[14px]"><b>วิธีเล่น</b><ol className="list-decimal pl-5 space-y-1"><li>ออกสำรวจ 5 วัน ได้แต้มเดิน (AP) วันละ {Pm.ap} ใช้ไม่หมดไม่เก็บข้ามวัน · เดิน สำรวจ หรือถามชาวบ้านใช้อย่างละ 1 (ถามได้ครั้งเดียว)</li><li>เมื่อมั่นใจแล้ว ไปที่จุดหมายแล้วลงมือ ({FINAL_TH[C.obj]}) ใช้ {Pm.finalCost} AP ถ้าผิดเสียแค่ AP ลองใหม่ได้ คำตอบไม่เปลี่ยน</li><li>ทุกด่านคิดหาคำตอบได้จากเบาะแสภายใน 10 AP ไม่ต้องเดา และไม่ต้องมีอัปเกรดหรือสัตว์เลี้ยง</li><li>สำเร็จวันที่ 2 ได้ 6 ตั๋ว (ทอง) · วัน 3–4 เงิน · วัน 5 ทองแดง</li></ol></div>
+  const book = <div className="space-y-2" data-testid="tr-book"><b><En t="Trail Records" th="12 แผนที่ × 6 ภารกิจ แสดง AP ที่ใช้น้อยที่สุด" /> </b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{XV.MAPS.map((m) => <div key={m.id} className={`rounded border-2 p-1.5 text-[12px] ${prog.masteryByContent?.[m.id] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{m.th}</b><span className="block">{XV.OBJ_IDS.map((o) => (prog.best?.[`${m.id}:${o}`] ? XV.OBJECTIVES[o].icon : '·')).join('')}</span></div>)}</div></div>
+  const howto = <div className="space-y-1.5 text-[14px]"><b>How to Play</b><ol className="list-decimal pl-5 space-y-1"><li>ออกสำรวจ 5 วัน ได้แต้มเดิน (AP) วันละ {Pm.ap} ใช้ไม่หมดไม่เก็บข้ามวัน · เดิน สำรวจ หรือถามชาวบ้านใช้อย่างละ 1 (ถามได้ครั้งเดียว)</li><li>เมื่อมั่นใจแล้ว ไปที่จุดหมายแล้วลงมือ ({FINAL_TH[C.obj]}) ใช้ {Pm.finalCost} AP ถ้าผิดเสียแค่ AP ลองใหม่ได้ คำตอบไม่เปลี่ยน</li><li>ทุกด่านคิดหาคำตอบได้จากเบาะแสภายใน 10 AP ไม่ต้องเดา และไม่ต้องมีอัปเกรดหรือสัตว์เลี้ยง</li><li>สำเร็จวันที่ 2 ได้ 6 ตั๋ว (ทอง) · วัน 3–4 เงิน · วัน 5 ทองแดง</li></ol></div>
   return (
     <ActivityShell id="trail" title={title} status={`${map.th} · ${O.th}`} onClose={onClose} bg={map.bg} hud={hud} keys={keys}
       onCancel={() => { if (ask) { setAsk(null); return true } if (focus != null) { setFocus(null); return true } return false }}
@@ -164,5 +165,5 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
       overlay={search ? <ArcadePlay rpg={rpg} game="dungeon" seed={`${tr?.id}:${st.day}:${st.node}:${st.known.length}`} opt={{ hard: Math.min(2, st.day) }} look={{ bg: map.bg }} gain={`ถ้าทำได้ดี ได้แต้มเดินคืน 1 (เหลืออีก ${Math.max(0, XV.LAMP_MAX - (st.lamp || 0))} ครั้ง) · ข้ามก็ได้เบาะแสปกติ`} onDone={(r) => { const x = search; setSearch(null); act({ ...x, q: r?.q || 0 }, true) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `สำเร็จวันที่ ${res.st.day + 1} · ${MEDAL_TH[res.medal]}` : 'การสำรวจจบลง'}
         why={[`${O.icon} ${O.th} · ${map.th}`, `ใช้ AP ${res.used} · ผิด ${res.st.wrong.length} ครั้ง`, `คำตอบ: ${C.obj === 'treasure' || C.obj === 'tracking' ? map.names[C.answer] : C.obj === 'cipher' || C.obj === 'temple' ? C.answer.split('').map((d) => XV.SYMS[d]).join(' ') : C.obj === 'mystery' ? XV.SUSPECTS[C.answer][1] : 'เปิดแท่นปลายทาง'}`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`]}
-        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'ตกลง', primary: true, onClick: () => setRes(null), testid: 'tr-ok' }]} />} />)
+        progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'OK', primary: true, onClick: () => setRes(null), testid: 'tr-ok' }]} />} />)
 }

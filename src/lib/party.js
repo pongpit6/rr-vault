@@ -131,7 +131,7 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
     ranger: bestStreak >= 7 || goodMonths > 0,
   }
   const lvOf = {
-    knight: { lv: level, pct: into / need, nextText: `อีก ${need - into} XP` },
+    knight: { lv: level, pct: into / need, nextText: `อีก ${need - into} EXP` },
     healer: (() => { const v = Math.max(0, summary.reserve || 0) + Math.max(0, safeCash); const r = tableLevel(v, MONEY_LV); return { ...r, nextText: r.next ? `เงินกันชำระหนี้ + เงินสำรองรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
     mage: (() => { const r = tableLevel(invTotal, MONEY_LV); return { ...r, nextText: r.next ? `เงินลงทุนรวมถึง ${pmoney(r.next, { decimals: false })}` : 'เลเวลสูงสุด' } })(),
     ranger: (() => { const lv = 1 + Math.floor(bestStreak / 5) + goodMonths * 2; const nx = (Math.floor(bestStreak / 5) + 1) * 5; return { lv, pct: (bestStreak % 5) / 5, nextText: `บันทึกต่อเนื่องให้ถึง ${nx} วัน (ตอนนี้ ${streak} วัน) หรือออมให้ได้ 20% อีก 1 เดือน` } })(),
@@ -139,7 +139,7 @@ export function computeParty({ emMonths = null, growthG = {}, accounts, txns, su
   // levels now come from hunting (levels.js): each member starts from the level they had under the old real-life rules
   // (frozen in farm.lvBase the first time the farm is saved) and adds the XP of every win they take part in (farm.mxp)
   const lvBase = Object.fromEntries(MEMBERS.map((m) => [m.id, farm.lvBase?.[m.id] ?? xpAt(Math.max(1, lvOf[m.id].lv || 1), lvOf[m.id].pct || 0)]))
-  const huntLv = Object.fromEntries(MEMBERS.map((m) => { const x = levelFromXp(lvBase[m.id] + (farm.mxp?.[m.id] || 0)); return [m.id, { lv: x.level, into: x.into, need: x.need, pct: x.into / x.need, nextText: `อีก ${(x.need - x.into).toLocaleString()} XP จากการล่า` }] }))
+  const huntLv = Object.fromEntries(MEMBERS.map((m) => { const x = levelFromXp(lvBase[m.id] + (farm.mxp?.[m.id] || 0)); return [m.id, { lv: x.level, into: x.into, need: x.need, pct: x.into / x.need, nextText: `อีก ${(x.need - x.into).toLocaleString()} EXP จากการล่า` }] }))
   const party = MEMBERS.map((m) => ({ ...m, joined: !!(cond[m.id] || joinedData[m.id]), joinedAt: joinedData[m.id] || null, ready: cond[m.id], ...huntLv[m.id] }))
   const pm = Object.fromEntries(party.map((p) => [p.id, p]))
   const newlyJoined = party.filter((p) => p.id !== 'knight' && p.ready && !joinedData[p.id]).map((p) => p.id)
@@ -248,7 +248,7 @@ function buildLog({ txns, accById, catById, pm, gearBy, has, data, privacy, avgD
     const r = joined('ranger', day)
     const top = Object.entries(d.cats).sort((a, b) => b[1] - a[1])[0]
     const eagle = r && has('eagle') && top ? ` · ตาเหยี่ยวเห็นว่าเงินไหลไปที่ “${catById[top[0]]?.name || 'อื่น ๆ'}” มากสุด` : ''
-    push(day, { at: `${day}T23:59`, who: r ? 'ranger' : 'knight', icon: '🏹', tone: 'info', text: `${r ? 'ฟินลาดตระเวน' : 'ฮีโร่ออกตรวจตลาด'} บันทึก ${d.n} รายการ${d.out ? ` ใช้ไป ${M(d.out)}` : ''}${eagle}`, amount: `+${10 + Math.min(5, d.n) * 2} XP · +${Math.min(5, d.n) * 10} FIAT` })
+    push(day, { at: `${day}T23:59`, who: r ? 'ranger' : 'knight', icon: '🏹', tone: 'info', text: `${r ? 'ฟินลาดตระเวน' : 'ฮีโร่ออกตรวจตลาด'} บันทึก ${d.n} รายการ${d.out ? ` ใช้ไป ${M(d.out)}` : ''}${eagle}`, amount: `+${10 + Math.min(5, d.n) * 2} EXP · +${Math.min(5, d.n) * 10} FIAT` })
   }
   // milestones kept in the rpg item
   for (const [id, at] of Object.entries(data.joined || {})) if (pm[id]) push(localDay(at), { at, who: id, icon: '✨', tone: 'gold', text: `${pm[id].name} ${pm[id].role.split(' ')[0]} เข้าร่วมปาร์ตี้แล้ว!` })
@@ -284,8 +284,8 @@ export function statusLines(rpg) {
   const boss = rpg.bosses.find((b) => b.active)
   const mad = rpg.bosses.find((b) => b.active && b.overdue)
   if (mad) L.push(`🐉 ${mad.name}คลั่ง! บิล${mad.accName}เลยกำหนด — จ่ายด่วนเพื่อสงบมัน`)
-  if (boss) L.push(`🐉 ${boss.name}ยังเหลือพลัง — ชำระ${boss.accName}เพื่อให้ฮีโร่ฟัน${boss.account?.type === 'credit' ? ' (รูดบัตรเพิ่ม = มันฟื้นเลือด)' : ''}`)
-  if (rpg.fin) L.push(`🛡 Phase ${rpg.fin.phase} · ${rpg.fin.P.name} — เงินสำรอง ${monthsText(rpg.fin)}/${rpg.fin.target} เดือน`)
+  if (boss) L.push(`🐉 ${boss.name}ยังเหลือพลัง — ชำระ${boss.accName}เพื่อให้ฮีโร่ฟัน${boss.account?.type === 'credit' ? ' (รูดบัตรเพิ่ม = มันฟื้น HP)' : ''}`)
+  if (rpg.fin) L.push(`🛡 ขั้นการเงิน ${rpg.fin.phase} · ${rpg.fin.P.name} — เงินสำรอง ${monthsText(rpg.fin)}/${rpg.fin.target} เดือน`)
   else L.push('🟢 ไม่มีบอสหนี้ ปาร์ตี้กำลังฝึกซ้อมกับสไลม์')
   const waiting = rpg.party.find((p) => !p.joined)
   if (waiting) L.push(`👤 ${waiting.name} (${waiting.role}) รอเข้าปาร์ตี้: ${waiting.join}`)

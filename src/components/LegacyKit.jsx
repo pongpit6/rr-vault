@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { useStore } from '../store'
 import { Chip, Chips, Info } from './IconChips'
 import { PROJECTS, hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo, buildSlots, BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
@@ -15,7 +16,7 @@ export function ProjectsCard({ rpg }) {
   const seen = Object.entries(f.eq?.seen || {}).filter(([, r]) => r >= 0).sort((a, b) => b[1] - a[1])
   return (
     <section className="px-card p-3" data-testid="town-projects">
-      <div className="font-semibold text-sm">🏗️ โครงการเมือง <Chip e="🏘" v={`Lv ${land}`} tip={`ระดับเมืองตอนนี้ ${land}`} /> <Info label="โครงการเมือง">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก</Info></div>
+      <div className="font-semibold text-sm"><En t="🏗️ Town Projects" th="โครงการใหญ่ของเมือง" /> <Chip e="🏘" v={`Lv ${land}`} tip={`ระดับเมืองตอนนี้ ${land}`} /> <Info label="โครงการเมือง">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก</Info></div>
       <div className="mt-2 space-y-1.5">{PROJECTS.map((p) => {
         const built = hasProject(town, p.id), need = built ? '' : land < p.land ? `ต้องระดับเมือง ${p.land}` : rpg.wallet.fiat < withNpc(p.fiat, 'banker', rpg.town) ? `ขาด ${(withNpc(p.fiat, 'banker', rpg.town) - rpg.wallet.fiat).toLocaleString()} FIAT` : ''
         return (
@@ -56,7 +57,7 @@ export function GoldCollectCard({ rpg }) {
   const own = rpg.goldCollect || {}, n = GOLD_ITEMS.filter((x) => own[x.id]).length
   return (
     <section className="px-card p-3" data-testid="gold-collect">
-      <div className="font-semibold text-sm">🏆 ของสะสม GOLD {n}/{GOLD_ITEMS.length} <span className="text-[11px] font-normal text-slate-500">ของสะสมล้วน ๆ ไม่เพิ่มพลัง ไม่ซื้อก็ไม่เสียอะไร</span></div>
+      <div className="font-semibold text-sm">🏆 GOLD Collection {n}/{GOLD_ITEMS.length} <span className="text-[11px] font-normal text-slate-500">ของสะสมล้วน ๆ ไม่เพิ่มพลัง ไม่ซื้อก็ไม่เสียอะไร</span></div>
       {rpg.cosmetics?.[FESTIVAL_KEEPSAKE.id] && <div className="text-[11px] mt-1 text-amber-700" data-testid="festival-keepsake">{FESTIVAL_KEEPSAKE.icon} {FESTIVAL_KEEPSAKE.name} · ได้จากการจัดเทศกาลเมืองครั้งแรก</div>}
       <div className="grid grid-cols-2 gap-1.5 mt-2">{GOLD_ITEMS.map((x) => {
         const has = !!own[x.id]
@@ -79,7 +80,7 @@ export function LegacyCard({ rpg }) {
   const give = (n) => { const k = rpg.legacyGive(n); showToast(k ? `ใส่แต้มให้งานวิจัยมรดก ${k} แต้ม` : 'แต้มอิสระไม่พอ หรือใส่ครบโควตาสัปดาห์นี้แล้ว') }
   return (
     <section className="px-card p-3" data-testid="legacy">
-      <div className="font-semibold text-sm">📚 งานวิจัยมรดก <Info label="งานวิจัยมรดกคืออะไร" testid="legacy-how">ที่ใช้แต้มสกิลอิสระที่เหลือ ใส่ได้สัปดาห์ละ {LEGACY_WEEK} แต้ม เพื่อแลกฉายาและเกียรติประวัติ · ใส่แล้วเอาคืนไม่ได้ และไม่ได้ FIAT GOLD หรือพลัง · แนะนำให้เหลือแต้มไว้ใช้ราว 100</Info></div>
+      <div className="font-semibold text-sm"><En t="📚 Legacy Research" th="งานวิจัยมรดก" /> <Info label="งานวิจัยมรดกคืออะไร" testid="legacy-how">ที่ใช้แต้มสกิลอิสระที่เหลือ ใส่ได้สัปดาห์ละ {LEGACY_WEEK} แต้ม เพื่อแลกฉายาและเกียรติประวัติ · ใส่แล้วเอาคืนไม่ได้ และไม่ได้ FIAT GOLD หรือพลัง · แนะนำให้เหลือแต้มไว้ใช้ราว 100</Info></div>
       <div className="text-[12px] mt-1">ใส่ไปแล้ว <b className="num">{total}</b> แต้ม · สัปดาห์นี้เหลือ {left} · แต้มอิสระ {rpg.freePts}</div>
       <div className="flex flex-wrap gap-1 mt-1 text-[10px]">{LEGACY_TIERS.map((t) => <span key={t.sp} className={`px-1.5 py-0.5 border ${total >= t.sp ? 'bg-amber-100 border-amber-400 font-bold' : 'border-slate-200 text-slate-500'}`}>{t.name} {t.sp} · {t.reward}</span>)}</div>
       {info.eternal > 0 && <div className="text-[11px] text-amber-700 mt-1">เกียรติประวัติ Eternal ×{info.eternal} (ทุก {LEGACY_ETERNAL} แต้มหลัง Legendary)</div>}
@@ -98,7 +99,7 @@ export function BuildsCard({ rpg }) {
   const f = rpg.farm || {}, n = buildSlots(rpg.town?.town)
   return (
     <section className="px-card p-3" data-testid="builds">
-      <div className="font-semibold text-sm">💾 ชุดจัดทีมที่บันทึกไว้ <Info label="ชุดจัดทีมเก็บอะไรบ้าง" testid="build-how">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · จำสายสกิลขั้นสูง วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัวไว้ให้ (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</Info></div>
+      <div className="font-semibold text-sm"><En t="💾 Saved Builds" th="ชุดจัดทีมที่บันทึกไว้" /> <Info label="ชุดจัดทีมเก็บอะไรบ้าง" testid="build-how">{n} ช่อง{n === BUILD_SLOTS ? ` · สร้างสถาบันนักผจญภัยได้อีก ${BUILD_SLOTS_INSTITUTE} ช่อง` : ''} · จำสายสกิลขั้นสูง วิชา Academy ท่าทีปาร์ตี้ ทหารเงาที่ออกรบ และของติดตัวไว้ให้ (ไม่รวมแต้มค่าสถานะ) · สลับฟรี</Info></div>
       <div className="space-y-1.5 mt-2">{Array.from({ length: n }, (_, i) => { const b = f.builds?.[i]
         return (
           <div key={i} className="px-inner p-1.5 flex items-center gap-2 text-[11px]" data-testid={`build-${i}`}>

@@ -468,13 +468,13 @@ Owner: most of the activity games were too thin to play; he likes fishing, Cryst
 His words: "สำรวจคำอธิบายทุกส่วนในแอป ว่ามีส่วนไหนที่ใช้คำผิดแปลก หรือเข้าใจยากหรือไม่ และปรับปรุงคำเหล่านั้นให้ดียิ่งขึ้นไป ยกเว้นพวก Lore ของ เกมไม่ต้องแตก".
 Every label and explanation outside the lore was read. Text only: no formula, number, odd, reward or saved value changed.
 
-Words to use from now on:
+Words to use from now on (rarity and game names were replaced the same evening, see #104):
 | Use | Not |
 |---|---|
 | เควสต์ · ออปชัน · บัฟ · ไอเทม · เรียลไทม์ | เควส · ออฟชั่น · บัพ · ไอเท็ม · Realtime |
 | แผนที่ | แมพ, ด่าน (for a hunting map) |
 | พลังกาย | สตามินา (a fighter's ST in the tournament is "แรง (ST)") |
-| ระดับความหายาก: ธรรมดา · ดี · หายาก · ล้ำค่า · ตำนาน · อมตะ | แรร์, Common, Rare, Epic, Legend, Immortal, มหากาพย์ |
+| ระดับความหายาก: Common · Uncommon · Rare · Epic · Legendary · Immortal (#104) | แรร์, มหากาพย์, any Thai name for a tier |
 | ของประจำตัว (from a monster) · ถ้วยรางวัล (achievement) | ถ้วยรางวัล for both |
 | หัวหน้า | อีลิต |
 | กันชำระหนี้ (the wallet) · กันเงินจ่ายหนี้ (the act) | กันหนี้, กันจ่ายหนี้ |
@@ -503,3 +503,27 @@ His words 16:01: "ดำเนินการต่อได้เลย แล�
 - The ticket shop was the last page still drawn sideways on a phone. It stands upright now, with larger letters, and says how many tickets are missing. Goods, prices, odds and limits unchanged.
 - Two tidy-ups: no button inside a button in the starter decks, no React warnings in the page sweep.
 - About 3,400 lines and 220 KB of script less. No save, reward or number changed.
+
+## 104. English headings with a Thai line, in every game (owner, 25 Dec 2026, 18:27)
+His words: "ใจผมอยากได้ หัวข้อ Eng นะ และคำอธิบายไทย สำหรับทุก ๆ เกม เพราะมันดูสากลกว่า แต่ส่วนอื่น ๆ ของแอปใช้ตามความเหมาะสมครับ", then "ดำเนินการทำทั้งหมดได้เลยครับ" to the list below.
+
+**In the games**
+- English, one to three words: game and activity names, menu, tabs, headings, stats, tiers, medals, words that pop up in play (PERFECT!, COMBO, PARRY!, YOU WIN!), short buttons (CONTINUE, PLAY AGAIN), and the names of gifts, towers, moves and stars. A Thai line stands under or behind each heading; a gift, tower or star says in Thai what it does.
+- Thai: every explanation, how-to, talk and story; names of monsters, items, maps, tools and potions; buttons that spend money or things, so that nobody taps wrongly.
+- All names live in `lib/gameNames.js` and `lib/gameRoutes.js` (`TAB_LABEL`, `TAB_TH`, `SUB_TH`). Never type a game name by hand. A heading is `<En t="Upgrade" th="..." />` or a card title "English · ไทย".
+- Digital Gate: only its tile in the menu. Crystal Duel: page headings, tabs and tiers; the board, the rules and the card data are unchanged.
+
+**Outside the games** Thai, with English only for words people really use (DCA, ETF, FIAT, GOLD). "Phase 2" is "ขั้นการเงิน 2".
+
+**One word for one thing**
+| Use | Not |
+|---|---|
+| EXP · HP · Lv 5 (badge) · เลเวล 5 (sentence) | XP · เลือด, พลังชีวิต · Lv.5 |
+| ดาเมจ | ความเสียหาย |
+| เทิร์น (a move) · เกม (a whole match) | ตา |
+| ไม่สำเร็จ, with what to do next | ล้มเหลว, ผิดพลาด |
+| กด a button · แตะ something on the screen (คลิก when a mouse is used) | คลิ๊ก |
+
+- A text of three or more facts joined by "·" shows itself as a short list (`components/Dots.jsx`, used by every help box).
+- `tests/check-words.mjs` reads the source in CI and stops a word outside the list, a tab without its Thai line, or a heading in the wrong language.
+- Old log lines with "XP" still count (`weekReview.js`, `VaultRpg.jsx`). No formula, number, price, odd, reward or saved value changed.

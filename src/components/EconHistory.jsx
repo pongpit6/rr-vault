@@ -1,3 +1,4 @@
+import { En } from './EnTitle'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { econMonth, econMonths, catOf, CAT_NAME } from '../lib/gameLedger'
@@ -28,7 +29,7 @@ export default function EconHistory({ rpg }) {
   return (
     <section className="px-card p-3 space-y-3" data-testid="econ-history">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-sm font-bold">ประวัติเศรษฐกิจ</div>
+        <div className="text-sm font-bold"><En t="Economy History" th="เงินในเกมเข้าออกเดือนนี้" /></div>
         {months.length > 0 && (
           <select className="field !w-auto !py-1 text-xs" value={month} onChange={(e) => setMonth(e.target.value)} data-testid="econ-month">
             {months.map((x) => <option key={x} value={x}>{x}</option>)}
@@ -45,7 +46,7 @@ export default function EconHistory({ rpg }) {
         </div>
       )}
       <div>
-        <div className="text-xs font-semibold mb-1">ในเกม แยกตามหมวด</div>
+        <div className="text-xs font-semibold mb-1"><En t="By Category" th="แยกตามหมวด" /></div>
         {cats.length ? cats.map(([k, c]) => (
           <div key={k} className="flex justify-between text-xs py-0.5 border-b border-slate-100" data-testid={`econ-cat-${k}`}><span>{CAT_NAME(k)}</span><span className="num">{c.fiat ? `${sign(c.fiat)} FIAT` : ''}{c.fiat && c.gold ? ' · ' : ''}{c.gold ? `${sign(c.gold)} GOLD` : ''}</span></div>
         )) : <div className="text-xs text-slate-500">เดือนนี้ยังไม่มีการได้หรือใช้ในเกม</div>}

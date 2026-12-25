@@ -1,7 +1,7 @@
 import { moment } from '../lib/moments'
 import { motionOn } from '../lib/juice'
 import { SOUVENIRS, SOUV_MAX, souvOn, souvOwned, souvGold, souvToggle } from '../lib/souvenir'
-import { thTitle } from '../lib/thTitle'
+import { EnTitle, En } from './EnTitle'
 import ServicesKit from './ServicesKit'
 import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
@@ -38,6 +38,7 @@ import { ItemLink, useWide } from './FarmKit'
 import { itemName } from '../lib/farm'
 import { GuideBtn } from './guideStore'
 import { rewardPop } from '../lib/juice'
+import { Dots } from './Dots'
 
 const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
 
@@ -117,7 +118,7 @@ function Section({ icon: I, title, right, children }) {
     <section className="px-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <I size={16} className="text-teal-600" />
-        <h2 className="lq-h2 flex-1">{thTitle(title)}</h2>
+        <h2 className="lq-h2 flex-1"><EnTitle t={title} /></h2>
         {right}
       </div>
       {children}
@@ -128,7 +129,7 @@ const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disable
 
 const DECOR_GROUPS = [
   { key: 'basic', tab: 'ทั่วไป', note: 'ซื้อได้ตลอด', list: DECOR.filter((d) => !d.craft && !d.event) },
-  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่ ตลาดและเมือง → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
+  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่ Town › NPCs (ให้ชาวเมืองประดิษฐ์) ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
   { key: 'event', tab: 'เทศกาล', note: 'วางขายเฉพาะช่วงเทศกาลนั้น ซื้อแล้วเก็บไว้ตลอดไป', list: DECOR.filter((d) => d.event) },
 ]
 
@@ -160,7 +161,7 @@ export const goGame = (tab, sub) => { const st = useStore.getState(); st.setUi(r
 /** แลกเงิน FIAT → GOLD, shown in the ตลาด tab */
 export function ExchangeBox({ rpg }) {
   const showToast = useStore((s) => s.showToast)
-  const ok = (done, msg) => { if (done) showToast(msg); else showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้') }
+  const ok = (done, msg) => { if (done) showToast(msg); else showToast('ยังทำไม่ได้ ดูว่า FIAT และ GOLD พอไหม แล้วลองอีกครั้ง') }
   return <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
 }
 export default function TownTab({ rpg, view }) {
@@ -172,10 +173,10 @@ export default function TownTab({ rpg, view }) {
   const [sel, setSel] = useState(null) // plot index | 'hall' | null
   const [full, setFull] = useState(false)
   const wide = useWide()
-  const sub = view || 'over' // game route town.<sub>: over (street, prosperity, festivals) · buildings (land level + plots) · npcs · decor · econ (shown under ตลาดและเมือง → เศรษฐกิจ)
+  const sub = view || 'over' // game route town.<sub>: over (street, prosperity, festivals) · buildings (land level + plots) · npcs · decor · econ (shown under Town › Economy)
   const party = rpg.party.filter((p) => p.joined && p.id !== 'knight').map((p) => p.id)
   // m = a moment to show instead of the toast (a building standing up); with motion off the toast stays
-  const ok = (done, msg, m) => { if (!done) showToast('FIAT/GOLD ไม่พอ หรือทำไม่ได้ตอนนี้'); else if (m && motionOn().on) moment({ kind: 'build', ...m }); else showToast(msg) }
+  const ok = (done, msg, m) => { if (!done) showToast('ยังทำไม่ได้ ดูว่า FIAT และ GOLD พอไหม แล้วลองอีกครั้ง'); else if (m && motionOn().on) moment({ kind: 'build', ...m }); else showToast(msg) }
 
   return (
     <div className="space-y-4">
@@ -184,7 +185,7 @@ export default function TownTab({ rpg, view }) {
       {sub === 'over' && <section className="px-card overflow-hidden">
         <div className="p-3 flex items-center gap-2 flex-wrap">
           <div className="flex-1 min-w-0">
-            <div className="font-bold">เมืองของฉัน <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-xs font-semibold text-slate-600">{T.land.name}</span></div>
+            <div className="font-bold">My Town <span className="px-font text-[9px] text-teal-600">LAND {T.landLv}</span> <span className="text-xs font-semibold text-slate-600">{T.land.name}</span></div>
             <Help>ถนนในเมือง เพื่อน ๆ และชาวเมืองเดินเล่นอยู่ · อาคาร NPC และของแต่งอยู่ในแท็บย่อย “อาคาร” “NPC และบริการ” “ตกแต่ง”</Help>
           </div>
         </div>
@@ -198,10 +199,10 @@ export default function TownTab({ rpg, view }) {
         <TownTalk rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800/10" />
         <div className="grid grid-cols-4 text-center text-[11px] border-t-2 border-slate-800">
           <WorldStrip world={rpg.world} rank={rpg.rank} bdayReady={rpg.bdayReady} />
-          <Stat icon={<Users size={13} />} label="ประชากร" v={T.pop} />
-          <Stat icon={<Smile size={13} />} label="ความสุข" v={`${T.happiness}%`} />
-          <Stat icon={<Coins size={13} />} label="FIAT/วัน" v={`+${T.dailyFiat}`} />
-          <Stat icon={<Sparkles size={13} />} label="ร่องรอยวันนี้" v={rpg.traces?.count || 0} />
+          <Stat icon={<Users size={13} />} label="People" v={T.pop} />
+          <Stat icon={<Smile size={13} />} label="Happiness" v={`${T.happiness}%`} />
+          <Stat icon={<Coins size={13} />} label="FIAT / day" v={`+${T.dailyFiat}`} />
+          <Stat icon={<Sparkles size={13} />} label="Traces" v={rpg.traces?.count || 0} />
         </div>
       </section>}
 
@@ -212,7 +213,7 @@ export default function TownTab({ rpg, view }) {
       </>}
 
       {sub === 'econ' && <>
-      <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('market', 'exchange')} data-testid="town-exchange-link">แลกเงิน FIAT ↔ GOLD ย้ายไปอยู่ที่แท็บ “ตลาดและเมือง → แลกเงิน” แตะเพื่อไป</button>
+      <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('market', 'exchange')} data-testid="town-exchange-link">แลกเงิน FIAT ↔ GOLD ย้ายไปอยู่ที่แท็บ “Town › Exchange” แตะเพื่อไป</button>
       <Section icon={Smile} title="HAPPINESS · ความสุขของเมือง" right={<span className="flex items-center gap-1.5"><b className="num text-sm" data-testid="happy-now">{T.happiness}%</b><GuideBtn to="town.happy" /></span>}>
         <EffectTags hunt town />
         <div className="space-y-1 text-xs">
@@ -252,7 +253,7 @@ export default function TownTab({ rpg, view }) {
       </>}
       {sub === 'npcs' && <ServicesKit rpg={rpg} />}
       {sub === 'npcs' && <>
-      <Section icon={Users} title={`NPC · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
+      <Section icon={Users} title={`NPCS · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
         {!T.npcSlots && <div className="text-xs text-slate-500 mb-2">สร้าง <PxIcon name="Beer" size={13} /> โรงเตี๊ยมก่อน เพื่อมีที่พักให้ NPC ที่จ้างมา</div>}
         <ItemGrid testid="npc-grid" perPage={8} items={[
           ...RESIDENTS.map((n) => ({ id: n.id, n, res: true, owned: true, name: n.name, art: <Portrait sprite={n.sprite} size={36} />, badge: <span className="text-slate-500">ชาวบ้าน</span> })),
@@ -275,8 +276,8 @@ export default function TownTab({ rpg, view }) {
 
       </>}
       {sub === 'decor' && <>
-      <Section icon={Sparkles} title="ของที่ระลึกจากบอส">
-        <div className="text-[13px] text-slate-600 mb-2" data-testid="souv-note">บอสแผนที่ที่ปราบแล้วตั้งเป็นรูปปั้นหน้าเมืองได้ {SOUV_MAX} ตัว · ตัวละ +0.5 โอกาสชนะหัวหน้าและบอส · ฝันร้ายครบ 5 ดาวเป็นสีทองได้ +1</div>
+      <Section icon={Sparkles} title="BOSS TROPHIES · ของที่ระลึกจากบอส">
+        <div className="text-[13px] text-slate-600 mb-2" data-testid="souv-note"><Dots>บอสแผนที่ที่ปราบแล้วตั้งเป็นรูปปั้นหน้าเมืองได้ {SOUV_MAX} ตัว · ตัวละ +0.5 โอกาสชนะหัวหน้าและบอส · ฝันร้ายครบ 5 ดาวเป็นสีทองได้ +1</Dots></div>
         <div className="grid grid-cols-4 gap-2" data-testid="souv">{SOUVENIRS.map((s) => { const ok2 = souvOwned(rpg.farm, s), on = souvOn(rpg.farm).some((x) => x.id === s.id); return <button key={s.id} type="button" disabled={!ok2} aria-pressed={on} onClick={() => rpg.setFarm({ souv: souvToggle(rpg.farm, s.id) })} className={`px-tab !flex-col !gap-1 !py-2 ${on ? 'on' : ''}`} title={ok2 ? s.name : 'ปราบบอสของแผนที่นี้ก่อน'} data-testid={`souv-${s.id}`}><span style={{ filter: !ok2 ? 'brightness(0)' : souvGold(rpg.farm, s) ? 'grayscale(1) contrast(.8) brightness(1.3) sepia(1) saturate(4)' : 'grayscale(1) contrast(.72) brightness(1.55)' }}><Portrait sprite={`mon_${s.id}`} size={44} /></span><span className="text-[12px]">{ok2 ? (on ? 'ตั้งอยู่' : 'ตั้ง') : '🔒'}</span></button> })}</div>
       </Section>
       <Section icon={Sparkles} title="DECOR · ตกแต่งเมือง">
@@ -305,7 +306,7 @@ export default function TownTab({ rpg, view }) {
                     d.event && <span key="e" className={onSale ? 'text-rose-600 font-semibold' : 'text-slate-500'}>{onSale ? 'ขายอยู่ตอนนี้ · ' : ''}ของเทศกาล{d.event === 'sale' ? 'วันเลขเบิ้ล' : EVENTS[d.event]?.name || ''}</span>,
                   ]} />
                   {own ? <div className="text-sm text-teal-700 font-semibold">ติดตั้งแล้ว ✓</div>
-                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่ ตลาดและเมือง → ชาวเมืองประดิษฐ์ ไม่มีขายในร้าน</div>
+                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่ Town › NPCs (ให้ชาวเมืองประดิษฐ์) ไม่มีขายในร้าน</div>
                     : !onSale ? <div className="text-xs text-slate-600">รอเทศกาลรอบหน้า</div>
                     : <button className={`${btn} w-full bg-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.buyDecor(d.id), `ติดตั้ง${d.name}แล้ว`); close() }} data-testid="decor-buy">ซื้อและติดตั้ง <Price p={p} rpg={rpg} /></button>}
                   <LoreBlock category="decor" id={d.id} />
@@ -346,7 +347,7 @@ function LandCard({ rpg, T, ok }) {
           <div className="flex gap-2 items-center">
             <img src={`./sprites/land${next.lv}_day.png`} alt="" className="w-28 shrink-0" style={{ imageRendering: 'pixelated' }} />
             <div className="min-w-0">
-              <div className="font-bold">ขั้นต่อไป L{next.lv} · {next.name}</div>
+              <div className="font-bold">Next Lv {next.lv} · {next.name}</div>
               <div className="text-slate-500">{next.note}</div>
               <div className="text-teal-700 font-semibold">{buff(next)} <span className="text-slate-400 font-normal">(แทนของเดิม)</span></div>
             </div>
@@ -403,7 +404,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
   if (sel === 'hall') {
     const p = rpg.hallPrice(), lv = T.town.hall
     return (
-      <Sheet open onClose={close} title={`${HALL.name} ระดับ ${lv}`}>
+      <Sheet open onClose={close} title={`Town Hall Lv ${lv} · ${HALL.name}`}>
         <div className="text-sm">ศูนย์กลางของเมือง ยิ่งระดับสูง ยิ่งมีที่ดินให้สร้างมากขึ้น</div>
         <div className="mt-3 px-inner p-3 text-sm">ตอนนี้: ที่ดิน {HALL.plots[lv - 1]} แปลง (+ โบนัสจากดินแดน {T.plotCount - HALL.plots[lv - 1]})</div>
         {p ? (
@@ -419,7 +420,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
   const b = T.plots[sel]
   if (!b) {
     return (
-      <Sheet open onClose={close} title={`แปลงที่ ${sel + 1} · เลือกสิ่งที่จะสร้าง`}>
+      <Sheet open onClose={close} title={`Plot ${sel + 1} · เลือกสิ่งที่จะสร้าง`}>
         <div className="space-y-2">
           {Object.entries(BUILDINGS).map(([type, B]) => {
             const p = rpg.buildPrice(type, 1), full = T.count(type) >= B.max
@@ -446,7 +447,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
   }
   const B = BUILDINGS[b.type], next = b.lv < 3 ? rpg.buildPrice(b.type, b.lv + 1) : null
   return (
-    <Sheet open onClose={close} title={`${B.name} · แปลงที่ ${sel + 1}`}>
+    <Sheet open onClose={close} title={`Plot ${sel + 1} · ${B.name}`}>
       <div className="text-sm text-slate-600">{B.desc}</div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {B.perk.map((v, k) => (
@@ -496,7 +497,7 @@ function WorldStrip({ world, rank, bdayReady }) {
       {world.birthday?.week && (
         <div className="px-inner px-3 py-2 flex items-center gap-2 text-xs" style={{ background: 'linear-gradient(90deg, rgba(244,114,182,.18), rgba(167,139,250,.16))' }} data-testid="bday-banner">
           <span className="text-lg">🎂</span>
-          <div className="flex-1 min-w-0"><b>{world.birthday.isToday ? `สุขสันต์วันเกิดอายุ ${world.birthday.age}!` : `สัปดาห์วันเกิดอายุ ${world.birthday.age}`}</b> <Chips size={12} items={[bdayReady ? { e: '👕', v: '+1', tip: 'ชุดวันเกิดประจำปี (รับได้ที่ ปาร์ตี้ → ตัวตนของฉัน)', tone: 'gain' } : null, bdayReady ? { e: '🪙', v: '+1', tip: '1 GOLD (รับได้ที่ ปาร์ตี้ → ตัวตนของฉัน)', tone: 'gain' } : { e: '🎁', v: '✓', tip: 'รับของขวัญปีนี้แล้ว' }]} /><Info label="ของขวัญวันเกิด">{bdayReady ? 'ชาวเมืองจัดงานฉลองให้ · รับชุดวันเกิดประจำปี + 1 GOLD ได้ที่ ปาร์ตี้ → ตัวตนของฉัน' : 'ชาวเมืองจัดงานฉลองให้ · รับของขวัญปีนี้แล้ว'}</Info></div>
+          <div className="flex-1 min-w-0"><b>{world.birthday.isToday ? `สุขสันต์วันเกิดอายุ ${world.birthday.age}!` : `สัปดาห์วันเกิดอายุ ${world.birthday.age}`}</b> <Chips size={12} items={[bdayReady ? { e: '👕', v: '+1', tip: 'ชุดวันเกิดประจำปี (รับได้ที่ Party › Identity)', tone: 'gain' } : null, bdayReady ? { e: '🪙', v: '+1', tip: '1 GOLD (รับได้ที่ Party › Identity)', tone: 'gain' } : { e: '🎁', v: '✓', tip: 'รับของขวัญปีนี้แล้ว' }]} /><Info label="ของขวัญวันเกิด">{bdayReady ? 'ชาวเมืองจัดงานฉลองให้ · รับชุดวันเกิดประจำปี + 1 GOLD ได้ที่ Party › Identity' : 'ชาวเมืองจัดงานฉลองให้ · รับของขวัญปีนี้แล้ว'}</Info></div>
         </div>
       )}
       {parts.length > 0 && <div className="text-[11px] text-slate-500 px-1 flex flex-wrap gap-x-3 gap-y-0.5">{parts.map((p, i) => <span key={i}><EmoText text={p} size={13} /></span>)}</div>}
@@ -529,7 +530,7 @@ function FestivalCalendar({ T, rpgEvent = null }) {
         <div className="space-y-2.5 text-sm" data-testid="festival-sheet">
           <div className="flex items-center gap-2 text-xs text-slate-500">{fest.icon}<span>{fest.when}</span></div>
           <div className="px-inner p-2.5 text-xs"><div className="text-[10px] font-bold text-slate-500">โบนัส</div>{fest.bonus}</div>
-          {fest.decor && <div className="px-inner p-2.5 text-xs"><div className="text-[10px] font-bold text-slate-500">ของเฉพาะเทศกาล</div>{fest.decor}</div>}
+          {fest.decor && <div className="px-inner p-2.5 text-xs"><div className="text-[10px] font-bold text-slate-500">Festival Items</div>{fest.decor}</div>}
           <LoreText category="festivals" id={fest.id} />
         </div>
       </Sheet>}

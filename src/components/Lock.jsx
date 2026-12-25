@@ -122,7 +122,7 @@ export function LockSettings({ open, onClose }) {
   }
   const enableBio = async () => {
     try { const id = await bioRegister(); setUi({ lock: { ...lock, bio: id } }); showToast('เปิดใช้ Face ID / ลายนิ้วมือแล้ว') }
-    catch { showToast('เปิดใช้ไม่สำเร็จ หรือถูกยกเลิก') }
+    catch { showToast('ยังไม่ได้เปิดใช้ ลองอีกครั้งได้ ระหว่างนี้ใช้ PIN ไปก่อน') }
   }
 
   return (

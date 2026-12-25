@@ -18,11 +18,11 @@ const POS = Object.fromEntries(LIST.map((m, i) => [m.id, i]))
 export const elemOf = (id) => { const m = MON_BY_ID[id]; return RING[(HOME[m.map] + (m.kind === 'normal' && POS[id] % 3 === 2 ? 1 : 0)) % 3] }
 export { edge } from './play/elem.js'
 /** what a personality changes */
-export const PERS = { brave: { th: 'กล้าหาญ', fx: 'พลังโจมตี +8%' }, sturdy: { th: 'อดทน', fx: 'พลังชีวิต +8%' }, quick: { th: 'ใจร้อน', fx: 'พุ่งเร็วขึ้น' }, wise: { th: 'ช่างคิด', fx: 'ท่าช่วยเพื่อนแรงขึ้น 10%' }, lucky: { th: 'ขี้เล่น', fx: 'โอกาสตีแรง +8%' } }
+export const PERS = { brave: { th: 'กล้าหาญ', fx: 'พลังโจมตี +8%' }, sturdy: { th: 'อดทน', fx: 'HP +8%' }, quick: { th: 'ใจร้อน', fx: 'พุ่งเร็วขึ้น' }, wise: { th: 'ช่างคิด', fx: 'ท่าช่วยเพื่อนแรงขึ้น 10%' }, lucky: { th: 'ขี้เล่น', fx: 'โอกาสตีแรง +8%' } }
 /** one skill per archetype */
 export const SKILL = {
   B: { th: 'ฟันกากบาท', tx: 'เพื่อนแตะแล้วฟันยาวทั้งแนวตั้งและแนวนอน', atk: 1 }, S: { th: 'รัวเร็ว', tx: 'เพื่อนแตะแล้วยิงกระสุนไล่เป้า 6 นัด', atk: 1 }, R: { th: 'พุ่งทุบ', tx: 'เพื่อนแตะแล้วส่งให้พุ่งแรงและเจ็บขึ้น', atk: 1 }, T: { th: 'โล่หมู่', tx: 'เพื่อนแตะแล้วตานี้โดนเบาลง' },
-  C: { th: 'ระเบิดเวท', tx: 'เพื่อนแตะแล้วระเบิดวงกว้างรอบตัว', atk: 1, all: 1 }, P: { th: 'แสงเยียวยา', tx: 'เพื่อนแตะแล้วฟื้นหัวใจทีม' }, X: { th: 'หมอกพิษ', tx: 'เพื่อนแตะแล้วศัตรูใกล้ ๆ เจ็บและตีช้าลง 1 ตา', atk: 1 }, E: { th: 'หายตัว', tx: 'ทะลุศัตรู และส่งแรงให้เพื่อนที่แตะ' },
+  C: { th: 'ระเบิดเวท', tx: 'เพื่อนแตะแล้วระเบิดวงกว้างรอบตัว', atk: 1, all: 1 }, P: { th: 'แสงเยียวยา', tx: 'เพื่อนแตะแล้วฟื้นหัวใจทีม' }, X: { th: 'หมอกพิษ', tx: 'เพื่อนแตะแล้วศัตรูใกล้ ๆ เจ็บและตีช้าลง 1 เทิร์น', atk: 1 }, E: { th: 'หายตัว', tx: 'ทะลุศัตรู และส่งแรงให้เพื่อนที่แตะ' },
   G: { th: 'แผ่นดินไหว', tx: 'เพื่อนแตะแล้วศัตรูทุกตัวโดนพร้อมกัน', atk: 1, all: 1 }, H: { th: 'คำรามศึก', tx: 'เพื่อนแตะแล้วนัดนั้นแรงขึ้น' },
 }
 export const archOf = (id) => MON_ARCH[id] || 'B'
@@ -35,7 +35,7 @@ export const xpFor = (lv) => { let t = 0; for (let i = 1; i < lv; i++) t += need
 export const heartsOf = (bond = 0) => Math.min(5, Math.floor(bond / 12))
 export const SKILL2 = 3 // hearts that make the skill stronger
 /** every heart is worth something (owner 24 Dec 2026) */
-export const HEART_FX = ['พลังโจมตี +3%', 'พลังชีวิต +5%', 'สกิลแรงขึ้น 25%', 'เริ่มสู้พร้อมเกจ 1 ใน 3', 'ปลุกพลังถูกลง 25% และเฝ้าป้อมเก่งขึ้น']
+export const HEART_FX = ['พลังโจมตี +3%', 'HP +5%', 'สกิลแรงขึ้น 25%', 'เริ่มสู้พร้อมเกจ 1 ใน 3', 'ปลุกพลังถูกลง 25% และเฝ้าป้อมเก่งขึ้น']
 export const GLOW_LV = 30
 /** the glowing form: level 30, or level 20 for a kind whose glowing one was beaten in the hunt */
 export const canGlow = (o, id, glowDex = {}) => !o.glow && (lvOf(o.xp).lv >= GLOW_LV || (lvOf(o.xp).lv >= 20 && (glowDex[id] || 0) > 0))

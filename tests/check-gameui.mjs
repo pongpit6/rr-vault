@@ -1,6 +1,6 @@
 // Game UI theme ก (owner 18 Dec 2026): the dark game skin stays inside the game, the home hub has its parts, card titles drop the English prefix
 import { readFileSync } from 'node:fs'
-import { thTitle } from '../src/lib/thTitle.js'
+import { splitTitle } from '../src/lib/thTitle.js'
 let n = 0, fails = 0
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m) } }
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
@@ -16,7 +16,7 @@ ok(/classList\.add\('lq-game'\)/.test(hub) && /classList\.remove\('lq-game'\)/.t
 for (const id of ['hub-stage', 'hub-hunt', 'hub-tiles', 'hub-chest', 'status-today', 'hub-next', 'head-fiat', 'head-gold']) ok(hub.includes(`data-testid="${id}"`), `hub part ${id}`)
 ok(/motionOn\(\)\.full/.test(hub), 'count-up follows the motion setting')
 ok(/prefers-reduced-motion[^}]*lq-embers/.test(css), 'reduced motion stops the theme animations')
-ok(thTitle('ENERGY · พลังกายและมานา') === 'พลังกายและมานา' && thTitle('HUNT · ล่าอัตโนมัติ') === 'ล่าอัตโนมัติ' && thTitle('ร้านค้า · ของ') === 'ร้านค้า · ของ' && thTitle('ผจญภัย') === 'ผจญภัย', 'thTitle drops only an English prefix')
+ok(splitTitle('ENERGY · พลังกายและมานา')?.join() === 'ENERGY,พลังกายและมานา' && splitTitle('Quick Sell · ขาย')?.[0] === 'Quick Sell' && !splitTitle('ร้านค้า · ของ') && !splitTitle('ทุ่งหญ้า'), 'headings: English in front, Thai behind')
 
 // round 2 (21 Dec 2026): less text per tab, dark sheets, bag/radar, tab deal-in, reward pop-up
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
@@ -48,7 +48,7 @@ ok(/\.lq svg polygon\[fill="#f8fafc"\]/.test(css), 'radar panel is dark in the g
 ok(/auto-fill/.test(src('components/CardAlbum.jsx')) && /size=\{wide \? 86 : 62\}/.test(src('components/CardAlbum.jsx')), 'card album fills the PC width with bigger cards')
 const party = src('lib/party.js'), rpgLib = src('lib/rpg.js')
 ok(/export const setAchNames/.test(party) && /setAchNames\(Object\.fromEntries\(ACHIEVEMENTS\.map/.test(rpgLib), 'every achievement id shows its name in the scene log (no raw ids)')
-ok(!/<b[^>]*>WORLD MAP/.test(src('components/IslandAtlas.jsx')), 'world map title is Thai only')
+ok(!/<b[^>]*>WORLD MAP/.test(src('components/IslandAtlas.jsx')), 'world map title is not shouted')
 
 // fix 21 Dec 2026: the pixel / pixel-night themes (html[data-theme] .x = 0,2,1) must never win inside the game
 const themeBlock = css.slice(css.indexOf('/* ---- Game UI theme ก')).replace(/\/\*[\s\S]*?\*\//g, '')

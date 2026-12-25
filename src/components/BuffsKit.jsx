@@ -4,6 +4,7 @@
  * camp.js, services.js, weekly.js, tarot.js); nothing is estimated here. Totals are shown only where the game itself
  * adds them up (team power after the soft cap, win points before a fight's own match-ups).
  */
+import { En } from './EnTitle'
 import { useState, useEffect } from 'react'
 import { todayBkk, addDaysISO, bkkDayEnd, leftText, bkkWhen } from '../lib/bkkDate'
 import { TRAIN, trainActive } from '../lib/services'
@@ -28,10 +29,10 @@ const ECON = {
 }
 /** which group a bonus belongs to (icon chips on top) */
 const GROUPS = [
-  ['power', '⚔️', 'พลัง/ชนะ'], ['loot', '🎁', 'ดรอป'], ['money', '💰', 'ขาย/FIAT'], ['xp', '⭐', 'EXP'], ['mana', '🔮', 'มานา/สกิล'], ['stam', '⚡', 'สตามินา'], ['other', '✨', 'อื่น ๆ'],
+  ['power', '⚔️', 'Power'], ['loot', '🎁', 'Loot'], ['money', '💰', 'Sell'], ['xp', '⭐', 'EXP'], ['mana', '🔮', 'Mana'], ['stam', '⚡', 'Stamina'], ['other', '✨', 'Other'],
 ]
 const GROUP_OF = { power: 'power', weaken: 'power', second: 'power', elite: 'loot', mat: 'loot', rare: 'loot', crystal: 'loot', trophyDrop: 'loot', night: 'loot', glow: 'loot', sell: 'money', trophy: 'money', mana: 'mana', proc: 'mana', win: 'power', xp: 'xp' }
-const groupOfText = (t) => (/พลัง|ชนะ|แพ้|ยา/.test(t) ? 'power' : /ดรอป|หายาก|วัสดุ|คริสตัล|หัวหน้า|เรืองแสง|ถ้วย/.test(t) ? 'loot' : /ขาย|FIAT|รายได้/.test(t) ? 'money' : /EXP/.test(t) ? 'xp' : /มานา|สกิล/.test(t) ? 'mana' : /สตามินา/.test(t) ? 'stam' : 'other')
+const groupOfText = (t) => (/พลัง|ชนะ|แพ้|ยา/.test(t) ? 'power' : /ดรอป|หายาก|วัสดุ|คริสตัล|หัวหน้า|เรืองแสง|ถ้วย/.test(t) ? 'loot' : /ขาย|FIAT|รายได้/.test(t) ? 'money' : /EXP/.test(t) ? 'xp' : /มานา|สกิล/.test(t) ? 'mana' : /พลังกาย/.test(t) ? 'stam' : 'other')
 
 /** expiry moments (epoch ms, Bangkok clock): the game day ends at 00:00; the game week ends Monday 00:00 */
 const END_TODAY = () => bkkDayEnd(todayBkk())
@@ -110,14 +111,14 @@ export function BuffsCard({ rpg }) {
   return (
     <section className="px-card p-3" data-testid="buffs-card">
       <button type="button" className="w-full text-left" onClick={() => setOpen(true)} data-testid="buffs-open">
-        <div className="flex items-center gap-2"><PxIcon name="Sparkles" size={18} /><b className="text-[15px] flex-1">บัฟตอนนี้ ({rows.length})</b>{rows.some((r) => r.until) && <span className="text-[11px] text-amber-800" title="บัฟที่มีเวลาหมด">⏳ {rows.filter((r) => r.until).length}</span>}<span className="text-[12px] text-sky-800 underline">ดูทั้งหมด</span></div>
+        <div className="flex items-center gap-2"><PxIcon name="Sparkles" size={18} /><b className="text-[15px] flex-1"><En t={`Buffs ${rows.length}`} th="บัฟที่ทำงานอยู่ตอนนี้" /></b>{rows.some((r) => r.until) && <span className="text-[11px] text-amber-800" title="บัฟที่มีเวลาหมด">⏳ {rows.filter((r) => r.until).length}</span>}<span className="text-[12px] text-sky-800 underline">ดูทั้งหมด</span></div>
         <div className="flex gap-1.5 flex-wrap mt-2">
           <span className="px-inner px-2 py-1 text-[13px] font-bold" title="พลังทีม % หลังเพดาน">⚔️ +{r1(pw?.pct || 0)}%</span>
           <span className="px-inner px-2 py-1 text-[13px] font-bold" title="แต้มโอกาสชนะทุกไฟต์ (ก่อนการแก้ทางรายตัว)">🎯 +{r1(pts)}</span>
           {GROUPS.filter(([g]) => by[g]).map(([g, ic, name]) => <span key={g} className="px-inner px-2 py-1 text-[13px]"><Emo e={ic} size={14} /> {name} {by[g]}</span>)}
         </div>
       </button>
-      {open && <Sheet open onClose={() => setOpen(false)} title="บัฟตอนนี้ · ได้มาจากไหน">
+      {open && <Sheet open onClose={() => setOpen(false)} title="Active Buffs · บัฟตอนนี้และได้มาจากไหน">
         <div className="space-y-3 text-[13px]" data-testid="buffs-sheet">
           <div className="px-inner p-2 text-[12px]">⚔️ พลังทีม +{r1(pw?.pctRaw ?? pw?.pct ?? 0)}%{pw?.pctRaw > pw?.pct ? ` → ใช้จริง +${r1(pw.pct)}% (ถึง ${SOFT_FULL}% นับเต็ม ส่วนที่เกินนับครึ่งเดียว)` : ''} · 🎯 โอกาสชนะ +{r1(pts)} แต้มทุกไฟต์</div>
           {GROUPS.filter(([g]) => by[g]).map(([g, ic, name]) => (

@@ -3,20 +3,30 @@
  * saved or linked route (old tab ids, old sub ids, unknown ids) into a real screen. No game data is written here.
  */
 export const GAME_TABS = ['status', 'adv', 'play', 'party', 'bag', 'market', 'quests', 'collection']
-export const TAB_LABEL = { status: 'วันนี้', adv: 'ผจญภัย', play: 'กิจกรรม', party: 'ปาร์ตี้', bag: 'กระเป๋า', market: 'ตลาดและเมือง', quests: 'เควสต์', collection: 'คลังสะสม' }
+export const TAB_LABEL = { status: 'Today', adv: 'Adventure', play: 'Games', party: 'Party', bag: 'Bag', market: 'Town', quests: 'Quests', collection: 'Collection' }
+/** the same in Thai, for tooltips and screen readers */
+export const TAB_TH = { status: 'วันนี้', adv: 'ผจญภัย', play: 'เกมและกิจกรรม', party: 'ปาร์ตี้', bag: 'กระเป๋า', market: 'ตลาดและเมือง', quests: 'เควสต์', collection: 'คลังสะสม' }
 /** each tab's sub-tabs (id, label); the first is the default */
 export const GAME_SUBS = {
-  status: [['today', 'วันนี้']],
-  adv: [['hunt', 'ออกล่า'], ['map', 'แผนที่โลก'], ['camp', 'แคมป์'], ['log', 'บันทึกการล่า']],
-  play: [['all', 'กิจกรรม']],
-  party: [['members', 'สมาชิก'], ['identity', 'ตัวตนของฉัน'], ['skills', 'สกิล'], ['gear', 'อุปกรณ์'], ['shadows', 'ทหารเงา'], ['pets', 'สัตว์เลี้ยง']],
-  bag: [['items', 'ของในกระเป๋า']],
-  market: [['shop', 'ร้านค้า'], ['craft', 'โรงช่าง'], ['stall', 'แผงตลาด'], ['exchange', 'แลกเงิน'], ['town', 'ภาพรวมเมือง'], ['buildings', 'อาคาร'], ['npcs', 'NPC และบริการ'], ['decor', 'ตกแต่ง'], ['economy', 'เศรษฐกิจ']],
-  quests: [['daily', 'รายวัน'], ['weekly', 'รายสัปดาห์'], ['monthly', 'รายเดือน'], ['story', 'เนื้อเรื่อง']],
-  collection: [['dex', 'มอนสเตอร์'], ['cards', 'การ์ด'], ['museum', 'อุปกรณ์'], ['appearance', 'รูปลักษณ์'], ['achievements', 'ความสำเร็จ'], ['story', 'เรื่องราว']],
+  status: [['today', 'Today']],
+  adv: [['hunt', 'Hunt'], ['map', 'World Map'], ['camp', 'Camp'], ['log', 'Hunt Log']],
+  play: [['all', 'Games']],
+  party: [['members', 'Members'], ['identity', 'Identity'], ['skills', 'Skills'], ['gear', 'Gear'], ['shadows', 'Shadows'], ['pets', 'Pets']],
+  bag: [['items', 'Items']],
+  market: [['shop', 'Shop'], ['craft', 'Crafting'], ['stall', 'Market Stall'], ['exchange', 'Exchange'], ['town', 'Overview'], ['buildings', 'Buildings'], ['npcs', 'NPCs'], ['decor', 'Decor'], ['economy', 'Economy']],
+  quests: [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['story', 'Story']],
+  collection: [['dex', 'Monsters'], ['cards', 'Cards'], ['museum', 'Museum'], ['appearance', 'Skins'], ['achievements', 'Achievements'], ['story', 'Lore']],
+}
+/** one Thai line for every sub-tab, shown under the tabs */
+export const SUB_TH = {
+  'status.today': 'สิ่งที่ทำได้วันนี้', 'adv.hunt': 'ส่งทีมออกล่ามอนสเตอร์และเก็บของ', 'adv.map': 'เลือกดินแดนและดูว่าเปิดเมื่อไร', 'adv.camp': 'พักทีม ทำงาน และฝึกทักษะชีวิต', 'adv.log': 'ผลการล่าย้อนหลัง',
+  'play.all': 'เลือกเกมที่อยากเล่น', 'party.members': 'เพื่อนร่วมทีมและค่าสถานะ', 'party.identity': 'ตัวคุณในเกม เทียบกับชีวิตจริง', 'party.skills': 'ใช้แต้มสกิลให้ทีมเก่งขึ้น', 'party.gear': 'สวม ตีบวก และจัดชุดอุปกรณ์', 'party.shadows': 'กองทัพทหารเงาที่ช่วยรบ', 'party.pets': 'เลี้ยงและเล่นกับสัตว์เลี้ยง',
+  'bag.items': 'ของทุกชิ้นที่มี ใช้หรือขายได้จากตรงนี้', 'market.shop': 'ซื้อของด้วย FIAT และ GOLD', 'market.craft': 'ใช้วัสดุทำของชิ้นใหม่', 'market.stall': 'วางขายอุปกรณ์ ต่อรอง และแลกตั๋ว', 'market.exchange': 'แลก FIAT กับ GOLD', 'market.town': 'รายได้ ความสุข และเทศกาลของเมือง', 'market.buildings': 'สร้างและอัปเกรดอาคาร', 'market.npcs': 'จ้างชาวเมืองและใช้บริการ', 'market.decor': 'ตกแต่งเมืองเพื่อเพิ่มความสุข', 'market.economy': 'เงินในเกมเข้าออกทางไหน',
+  'quests.daily': 'งานวันนี้ เริ่มใหม่ทุกเที่ยงคืน', 'quests.weekly': 'งานของสัปดาห์นี้', 'quests.monthly': 'เป้าใหญ่ของเดือนนี้', 'quests.story': 'บอสหนี้และเป้าหมายระยะยาว',
+  'collection.dex': 'สมุดมอนสเตอร์และไอเทม', 'collection.cards': 'อัลบั้มการ์ดมอนสเตอร์', 'collection.museum': 'อุปกรณ์ที่เคยได้และตู้โชว์', 'collection.appearance': 'ชุดและสัตว์เลี้ยงที่ปลดล็อก', 'collection.achievements': 'ถ้วยจากชีวิตจริงและในเกม', 'collection.story': 'เรื่องราวของดินแดนต่าง ๆ',
 }
 /** long tab rows are split by meaning, so no tab hides off the screen */
-export const SUB_GROUPS = { market: [['ตลาด', ['shop', 'craft', 'stall', 'exchange']], ['เมือง', ['town', 'buildings', 'npcs', 'decor', 'economy']]] }
+export const SUB_GROUPS = { market: [['Market', ['shop', 'craft', 'stall', 'exchange']], ['Town', ['town', 'buildings', 'npcs', 'decor', 'economy']]] }
 /** sub-tabs of the market that belong to the town (the old เมือง tab) */
 export const TOWN_SUBS = ['town', 'buildings', 'npcs', 'decor']
 /** old tab ids (links, saved state) → [tab, sub]; town keeps its saved sub through TOWN_OLD */
@@ -49,6 +59,6 @@ export function routePatch(tab, sub, rpgSub = {}) {
   return { rpgTab: r.tab, rpgSub: out }
 }
 /** V2 ch.14 menu: short labels for the rail and the phone bar; the phone bar shows 4 + เพิ่มเติม */
-export const RAIL_LABEL = { status: 'วันนี้', adv: 'ผจญภัย', play: 'กิจกรรม', party: 'ปาร์ตี้', bag: 'กระเป๋า', market: 'เมือง', quests: 'เควสต์', collection: 'คลัง' }
+export const RAIL_LABEL = TAB_LABEL
 export const PHONE_BAR = ['status', 'adv', 'play', 'party']
 export const PHONE_MORE = ['bag', 'market', 'quests', 'collection']

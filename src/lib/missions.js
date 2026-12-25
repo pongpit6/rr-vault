@@ -108,7 +108,7 @@ export const KINDS = {
     fit: { fail: 0, days: 0 },
   },
   garden: {
-    name: 'สวนสมุนไพร', icon: '🌿', pool: 'garden', bg: 'ws_garden',
+    name: 'Herb Garden', icon: '🌿', pool: 'garden', bg: 'ws_garden',
     plans: {
       safe: { name: 'สะระแหน่ (โตเร็ว)', days: [2, 2], fail: 0.05, mats: 8, mat: 'herb', tk: 0, rare: 0 },
       bal: { name: 'ต้นคราม', days: [3, 3], fail: 0.1, mats: 8, mat: 'dye', tk: 1, rare: 0 },

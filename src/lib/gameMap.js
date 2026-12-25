@@ -4,10 +4,11 @@
  * stages of its game are inside. Nothing here pays or counts anything.
  */
 import { POND_CASTS } from './herbFish'
+import { ACT_NAME } from './gameNames'
 
 export const GAME_CARDS = [
-  { g: 'fort', acts: ['siege'] }, { g: 'brawl', acts: ['boss', 'tourney'] }, { g: 'delve', acts: ['trail'] }, { g: 'fling', full: 'ring', th: 'สังเวียนมอน', line: 'เลี้ยงมอน จัดทีม แล้วดีดใส่ศัตรู' },
-  { g: 'blade', acts: ['craft'] }, { g: 'ride', acts: ['board'] }, { g: 'pot', acts: ['garden'] }, { g: 'angler', full: 'fish', th: 'ตกปลา', line: '5 แหล่งน้ำ ตู้ปลา และปลายักษ์' }, { g: 'sky' }, { g: 'pinball' },
+  { g: 'fort', acts: ['siege'] }, { g: 'brawl', acts: ['boss', 'tourney'] }, { g: 'delve', acts: ['trail'] }, { g: 'fling', full: 'ring', th: ACT_NAME.ring, line: 'เลี้ยงมอน จัดทีม แล้วดีดใส่ศัตรู' },
+  { g: 'blade', acts: ['craft'] }, { g: 'ride', acts: ['board'] }, { g: 'pot', acts: ['garden'] }, { g: 'angler', full: 'fish', th: ACT_NAME.fish, line: '5 แหล่งน้ำ ตู้ปลา และปลายักษ์' }, { g: 'sky' }, { g: 'pinball' },
 ]
 /** activity → the game it is played with */
 export const GAME_OF = Object.fromEntries(GAME_CARDS.flatMap((c) => [...(c.acts || []), ...(c.full ? [c.full] : [])].map((a) => [a, c.g])))
@@ -15,10 +16,10 @@ export const GAME_OF = Object.fromEntries(GAME_CARDS.flatMap((c) => [...(c.acts 
 export const TOWN_ACTS = ['merchant', 'shop']
 /** name, how long and how often, what it gives */
 export const ACT_INFO = {
-  siege: { th: 'ล้อมเมือง', e: 'em_tower', when: 'สัปดาห์ละครั้ง ใช้ 3 วัน', give: 'ตั๋ว วัสดุ EXP' }, boss: { th: 'บอสประจำเดือน', e: '👑', when: 'ตีได้วันละครั้งทั้งเดือน', give: 'ตั๋ว วัสดุ EXP' }, tourney: { th: 'ทัวร์นาเมนต์', e: '🏆', when: 'สัปดาห์ละครั้ง วันละแมตช์ 4 วัน', give: 'ตั๋ว วัสดุ EXP' },
-  trail: { th: 'ตามรอยขุมทรัพย์', e: '🗺️', when: 'สัปดาห์ละครั้ง ใช้ 5 วัน', give: 'ตั๋ว วัสดุ EXP' }, craft: { th: 'งานสั่งทำ', e: 'it_hammer', when: 'สัปดาห์ละครั้ง 3–4 วัน', give: 'ตั๋ว วัสดุ EXP' }, board: { th: 'กระดานภารกิจ', e: 'em_sign', when: 'ส่งไป 1–5 วัน', give: 'ของ FIAT ตั๋ว EXP' },
-  garden: { th: 'สวนสมุนไพร', e: '🌿', when: 'ปลูก 1–7 วัน', give: 'สมุนไพร EXP' }, fish: { th: 'บ่อตกปลา', e: '🎣', when: `วันละ ${POND_CASTS} ครั้ง`, give: 'ปลา EXP' }, ring: { th: 'สังเวียนมอน', e: '🐾', when: 'เล่นไม่จำกัด', give: 'EXP มอน ตั๋ว' },
-  merchant: { th: 'ทักษะพ่อค้า', e: '🪙', when: 'ต่อรองได้วันละครั้ง', give: 'FIAT และ XP พ่อค้า' }, shop: { th: 'ร้านแลกตั๋ว', e: '🎟️', when: 'แลกได้ตามตั๋วที่มี', give: 'ของ หีบสุ่ม GOLD' },
+  siege: { th: ACT_NAME.siege, e: 'em_tower', when: 'สัปดาห์ละครั้ง ใช้ 3 วัน', give: 'ตั๋ว วัสดุ EXP' }, boss: { th: ACT_NAME.boss, e: '👑', when: 'ตีได้วันละครั้งทั้งเดือน', give: 'ตั๋ว วัสดุ EXP' }, tourney: { th: ACT_NAME.tourney, e: '🏆', when: 'สัปดาห์ละครั้ง วันละแมตช์ 4 วัน', give: 'ตั๋ว วัสดุ EXP' },
+  trail: { th: ACT_NAME.trail, e: '🗺️', when: 'สัปดาห์ละครั้ง ใช้ 5 วัน', give: 'ตั๋ว วัสดุ EXP' }, craft: { th: ACT_NAME.craft, e: 'it_hammer', when: 'สัปดาห์ละครั้ง 3–4 วัน', give: 'ตั๋ว วัสดุ EXP' }, board: { th: ACT_NAME.board, e: 'em_sign', when: 'ส่งไป 1–5 วัน', give: 'ของ FIAT ตั๋ว EXP' },
+  garden: { th: ACT_NAME.garden, e: '🌿', when: 'ปลูก 1–7 วัน', give: 'สมุนไพร EXP' }, fish: { th: ACT_NAME.fish, e: '🎣', when: `วันละ ${POND_CASTS} ครั้ง`, give: 'ปลา EXP' }, ring: { th: ACT_NAME.ring, e: '🐾', when: 'เล่นไม่จำกัด', give: 'EXP มอน ตั๋ว' },
+  merchant: { th: ACT_NAME.merchant, e: '🪙', when: 'ต่อรองได้วันละครั้ง', give: 'FIAT และ EXP พ่อค้า' }, shop: { th: ACT_NAME.shop, e: '🎟️', when: 'แลกได้ตามตั๋วที่มี', give: 'ของ หีบสุ่ม GOLD' },
 }
 /** the phases that ask for him today, the most urgent first */
 export const HOT = { event: 0, claim: 1, play: 2 }

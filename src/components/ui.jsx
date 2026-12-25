@@ -1,3 +1,4 @@
+import { EnTitle } from './EnTitle'
 import { useGrowIn } from '../lib/pageFx'
 import { EmoText } from './px'
 import { useEffect, useRef, createContext, useContext } from 'react'
@@ -63,7 +64,7 @@ export function Sheet({ open, onClose, title, children, footer, wide = false }) 
       >
         <div className="md:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-slate-900/10" />
         <div className="flex items-center justify-between px-5 pt-3 pb-2 md:pt-5">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 className="text-lg font-semibold">{game ? <EnTitle t={title} /> : title}</h3>
           <button onClick={onClose} className="p-2 -mr-2 rounded-full hover:bg-slate-900/[.04] text-slate-600" aria-label="ปิด"><X size={20} /></button>
         </div>
         <div className="overflow-y-auto px-5 pb-4 flex-1">{children}</div>

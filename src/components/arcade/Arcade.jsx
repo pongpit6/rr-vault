@@ -23,6 +23,7 @@ import '../play/play.css'
 import SoundBtns from '../SoundBtns'
 import { sfx } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
+import { Dots } from '../Dots'
 
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 const saveVocab = (v) => v !== vocabNow() && useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
@@ -173,27 +174,27 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         <canvas ref={cv} className="arc-canvas" data-testid="arc-canvas"
           {...pad} />
         {phase !== 'intro' && phase !== 'end' && phase !== 'teach' && <button type="button" className="arc-pause" onClick={() => { if (phase === 'play') { inp.current.held = {}; setPhase('pause') } }} aria-label="พัก" data-testid="arc-pause">❚❚</button>}
-        {phase === 'count' && <div className="arc-count" key={n}>{n || 'ลุย!'}</div>}
+        {phase === 'count' && <div className="arc-count" key={n}>{n || 'GO!'}</div>}
         {phase === 'intro' && <div className="arc-card" data-testid="arc-intro">
           <div className="arc-snd"><SoundBtns id="arc-snd" className="" size={22} /></div>
-          <h3>{S.th}{practice && !stage && <em>ไม่มีจบ</em>}</h3>
+          <h3>{S.th}{practice && !stage && <em>Endless</em>}</h3>
           <ul className="arc-moves">{HD.teach.map((q) => <li key={q.t}><i className={`arc-g arc-g-${q.g || 'eye'}`} aria-hidden /><span>{q.t}{q.k && <kbd>{q.k}</kbd>}</span></li>)}</ul>
-          <details className="arc-tips"><summary>เคล็ดลับ</summary>{S.how.map((h) => <p key={h}>{h}</p>)}</details>
+          <details className="arc-tips"><summary>Tips</summary>{S.how.map((h) => <p key={h}>{h}</p>)}</details>
           {stage && <ul className="arc-stage" data-testid="arc-stage"><li><b>{stage.tx}</b></li><li>{stage.law}</li><li>★ {stage.mission.th}</li></ul>}
-          <p className="arc-gain">{stage ? 'ผ่านแล้วได้ดาวและของตามเกรด' : practice ? 'เล่นได้ไม่จำกัด เก็บของได้ตามรอบของวันนี้' : gain || 'เล่นเก่งได้โบนัส · ข้ามได้ผลปกติ'}{record?.best ? ` · สถิติ ${record.best}${record.grade ? ` (${record.grade})` : ''}` : ''}</p>
-          <div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-skip">{practice ? 'ปิด' : skipText}</button><button type="button" className="px-btn ready" onClick={() => begin()} data-testid="arc-start">{taught(game) ? 'เริ่มเล่น' : 'เริ่ม (สอนก่อนเล่น)'}</button></div>
+          <p className="arc-gain"><Dots>{stage ? 'ผ่านแล้วได้ดาวและของตามเกรด' : practice ? 'เล่นได้ไม่จำกัด เก็บของได้ตามรอบของวันนี้' : gain || 'เล่นเก่งได้โบนัส · ข้ามได้ผลปกติ'}{record?.best ? ` · สถิติ ${record.best}${record.grade ? ` (${record.grade})` : ''}` : ''}</Dots></p>
+          <div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-skip">{practice ? 'ปิด' : skipText}</button><button type="button" className="px-btn ready" onClick={() => begin()} data-testid="arc-start">{taught(game) ? 'START' : 'START (สอนก่อนเล่น)'}</button></div>
           {taught(game) && <button type="button" className="arc-relearn" onClick={teach} data-testid="arc-relearn">ลองวิธีเล่นอีกครั้ง</button>}
         </div>}
         {phase === 'teach' && <div className="arc-teach" data-testid="arc-teach" data-step={step} data-ok={praise ? 1 : 0}><div className="arc-dots">{HD.teach.map((q, i) => <i key={q.t} data-on={i < step || (i === step && praise) ? 1 : 0} data-now={i === step ? 1 : 0} />)}</div><b key={`${step}${praise}`}>{praise ? 'เยี่ยม!' : HD.teach[step]?.t}</b>{!praise && HD.teach[step]?.k && <kbd>{HD.teach[step].k}</kbd>}<button type="button" onClick={() => { les.current = null; setTaught(game); begin(true) }} data-testid="arc-teach-skip">ข้ามการสอน</button></div>}
-        {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>พักอยู่</h3><div className="arc-snd in"><SoundBtns id="arc-snd" className="" size={24} /></div><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">เล่นต่อ</button></div></div>}
+        {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>PAUSED</h3><div className="arc-snd in"><SoundBtns id="arc-snd" className="" size={24} /></div><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">CONTINUE</button></div></div>}
         {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.rev ? undefined : word.lang}>{word.show}</b>
           <div className="arc-opts">{word.opts.map((o, i) => <button key={o} type="button" data-word data-ok={o === word.ans ? 1 : 0} className={`px-btn ${word.pick ? (o === word.ans ? 'good' : o === word.pick ? 'bad' : '') : ''}`} onClick={() => answer(o)}><kbd>{i + 1}</kbd>{o}</button>)}</div></div>}
         {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)}>
-          <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>สถิติใหม่!</em>}</b>
+          <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>NEW RECORD!</em>}</b>
           {res.lines.map((l) => <p key={l}>{l}</p>)}
           {stage && <p>{!(res.won ?? res.q >= 0.35) ? '★' : stage.mission.done(st.current.s) ? '✓' : '✗'} ภารกิจ: {stage.mission.th}{!(res.won ?? res.q >= 0.35) ? ' (นับเมื่อผ่านด่าน)' : ''}</p>}
           {res.got && <div className="pl-got" data-testid="pl-got">{res.got.fresh > 0 && <p className="pl-star">{'★'.repeat(res.got.fresh)} ได้ดาวใหม่ {res.got.fresh} ดวง</p>}<div className="pl-gots">{res.got.rows.map(([e, t]) => <span key={t}><Emo e={e} size={28} /><i>{t}</i></span>)}</div><small>{res.got.rows.length ? `วันนี้เก็บของได้อีก ${res.got.left} รอบ` : 'วันนี้เก็บของครบแล้ว'}</small></div>}
-          <div className="arc-row">{practice ? <><button type="button" className="px-btn" onClick={() => onDone(res)} data-testid="arc-done">ปิด</button><button type="button" className="px-btn ready" onClick={again} data-testid="arc-again">เล่นอีก</button></> : <button type="button" className="px-btn ready" onClick={() => onDone(res)} data-testid="arc-done">รับผล</button>}</div>
+          <div className="arc-row">{practice ? <><button type="button" className="px-btn" onClick={() => onDone(res)} data-testid="arc-done">CLOSE</button><button type="button" className="px-btn ready" onClick={again} data-testid="arc-again">PLAY AGAIN</button></> : <button type="button" className="px-btn ready" onClick={() => onDone(res)} data-testid="arc-done">CLAIM</button>}</div>
         </div>}
       </div>
       {cards.length > 0 && <div className="arc-cards" data-live={phase === 'play' || phase === 'teach' ? 1 : 0} data-hint={phase === 'teach' && HD.teach[step]?.g === 'card' ? 1 : 0}>{cards.map((b) => <button key={b.k} type="button" data-k={b.k} data-testid={`arc-b-${b.k}`} {...card(b)}><Emo e={b.e} size={cards.length > 1 ? 34 : 38} /><span>{b.th}</span><kbd>{kname(b.key)}</kbd>{b.n && <i />}</button>)}</div>}

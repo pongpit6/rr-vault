@@ -17,26 +17,26 @@ export const KIND = {
 }
 /** two skills for every weapon. dir: swipe where to; without it the skill goes off at once */
 export const SKILL = {
-  dash: { th: 'พุ่งทะลุ', d: 'ทะลุทุกตัวในแนวเดียว', e: '💨', cost: 6, dir: 1 }, whirl: { th: 'ฟันรอบตัว', d: 'โดนทั้ง 8 ช่องรอบเรา', e: '🌀', cost: 5 },
-  hurl: { th: 'ขว้างหอก', d: 'แทงทุกตัวในแนว ไม่ต้องขยับ', e: '🗡️', cost: 5, dir: 1 }, vault: { th: 'ค้ำข้ามหัว', d: 'กระโดดข้าม 1 ช่อง แล้วแทงตัวที่ข้าม', e: '🦅', cost: 4, dir: 1 },
-  slam: { th: 'ทุบพื้น', d: 'รอบตัวเจ็บและมึน 2 ก้าว', e: '🔨', cost: 5 }, shove: { th: 'กระแทก', d: 'ดันปลิวไปจนชน ยิ่งไกลยิ่งเจ็บ', e: 'hb_exercise', cost: 4, dir: 1 },
-  blink: { th: 'ก้าวเงา', d: 'โผล่หลังตัวแรกในแนว แทงแรง 3', e: 'sk_eagle', cost: 4, dir: 1 }, fan: { th: 'พายุใบมีด', d: 'ทุกตัวในระยะ 2 ช่อง โดน 2', e: '⚔️', cost: 6 },
-  fire: { th: 'ลูกไฟ', d: 'ยิงตัวแรกในแนว ระเบิดรอบ ๆ', e: '🔥', cost: 5, dir: 1 }, frost: { th: 'แช่แข็ง', d: 'ทุกตัวหยุด 2 ก้าว ท่าที่เล็งไว้หาย', e: '❄️', cost: 6 },
+  dash: { th: 'Dash', d: 'ทะลุทุกตัวในแนวเดียว', e: '💨', cost: 6, dir: 1 }, whirl: { th: 'Whirl', d: 'โดนทั้ง 8 ช่องรอบเรา', e: '🌀', cost: 5 },
+  hurl: { th: 'Spear Throw', d: 'แทงทุกตัวในแนว ไม่ต้องขยับ', e: '🗡️', cost: 5, dir: 1 }, vault: { th: 'Vault', d: 'กระโดดข้าม 1 ช่อง แล้วแทงตัวที่ข้าม', e: '🦅', cost: 4, dir: 1 },
+  slam: { th: 'Slam', d: 'รอบตัวเจ็บและมึน 2 ก้าว', e: '🔨', cost: 5 }, shove: { th: 'Shove', d: 'ดันปลิวไปจนชน ยิ่งไกลยิ่งเจ็บ', e: 'hb_exercise', cost: 4, dir: 1 },
+  blink: { th: 'Shadow Step', d: 'โผล่หลังตัวแรกในแนว แทงแรง 3', e: 'sk_eagle', cost: 4, dir: 1 }, fan: { th: 'Blade Fan', d: 'ทุกตัวในระยะ 2 ช่อง โดน 2', e: '⚔️', cost: 6 },
+  fire: { th: 'Fireball', d: 'ยิงตัวแรกในแนว ระเบิดรอบ ๆ', e: '🔥', cost: 5, dir: 1 }, frost: { th: 'Freeze', d: 'ทุกตัวหยุด 2 ก้าว ท่าที่เล็งไว้หาย', e: '❄️', cost: 6 },
 }
 export const KIT = { sword: ['dash', 'whirl'], spear: ['hurl', 'vault'], hammer: ['slam', 'shove'], twin: ['blink', 'fan'], staff: ['fire', 'frost'] }
 export const POWER = 8
 /** the blows of every boss in turn, and what he does when he is down to half */
 export const BOSS = { meadow: [['leap', 'star'], 'split'], forest: [['ring', 'x', 'leap'], 'call'], mine: [['breath', 'leap', 'star'], 'rocks'], swamp: [['x', 'ring', 'half'], 'call'], desert: [['most', 'breath', 'x'], 'rocks'], snow: [['half', 'star', 'ring'], 'chill'], volcano: [['breath', 'x', 'most'], 'burn'], shadow: [['checker', 'most', 'leap'], 'step'] }
 export const BOONS = {
-  blade: { th: 'ดาบคม', d: 'ตีแรงขึ้น 1', e: '⚔️', max: 4 }, heart: { th: 'หัวใจใหญ่', d: 'หัวใจสูงสุด +1 และฟื้น 2', e: '❤', max: 5 }, lunge: { th: 'พุ่งแทง', d: 'เดินเข้าไปหยุดติดศัตรู ได้แทงฟรี 1 ที', e: '🗡️', max: 2 },
-  spin: { th: 'ฟันหมุน', d: 'ตีครั้งเดียว โดนทุกตัวที่ติดเรา', e: '🌀', max: 1 }, vamp: { th: 'ดื่มวิญญาณ', d: 'ล้มศัตรูครบ 4 ตัว ฟื้นหัวใจ 1', e: '💧', max: 2 }, boots: { th: 'รองเท้าเงียบ', d: 'เข้าชั้นใหม่ ศัตรูหลับ 2 ก้าว', e: 'g_boots', max: 3 },
-  shield: { th: 'โล่ใบแรก', d: 'กันการโดนครั้งแรกของทุกชั้น', e: '🛡️', max: 2 }, push: { th: 'หมัดหนัก', d: 'ตีแล้วศัตรูกระเด็น ชนอะไรเจ็บเพิ่ม 1', e: 'hb_exercise', max: 1 }, thunder: { th: 'สายฟ้าตาม', d: 'ล้มศัตรู ฟ้าผ่าอีกตัว 1', e: '⚡', max: 3 },
-  dash: { th: 'พลังไหล', d: 'สกิลใช้พลังงานน้อยลง 1', e: '💨', max: 2 }, gold: { th: 'ถุงใหญ่', d: 'สมบัติที่ได้ +30%', e: '💰', max: 4 }, thorn: { th: 'เกราะหนาม', d: 'ใครตีเรา โดนคืน 2', e: '🌵', max: 2 },
-  whirl: { th: 'พายุดาบ', d: 'ฟันหมุนแรงขึ้น 1 และเหวี่ยงทุกตัวกระเด็น', e: 'ev_blade', max: 1, mix: ['spin', 'push'] }, storm: { th: 'พุ่งสายฟ้า', d: 'ใช้สกิลแล้วฟ้าผ่าตัวที่เหลือทุกตัว 1', e: 'sk_storm', max: 1, mix: ['thunder', 'dash'] }, blood: { th: 'ราชันโลหิต', d: 'ดื่มวิญญาณไวขึ้น ฟื้นครั้งละ 2', e: 'ev_noble', max: 1, mix: ['vamp', 'heart'] }, keep: { th: 'ป้อมเดินได้', d: 'กันได้แล้วสะท้อนคืน 3 และโล่กลับมาทุก 8 ก้าว', e: 'rl_shield', max: 1, mix: ['shield', 'thorn'] },
-  cblade: { th: 'ดาบต้องสาป', d: 'ตีแรงขึ้น 2 แต่หัวใจสูงสุด −1', e: 'gr_weapon3', max: 1, curse: true }, cgold: { th: 'เหรียญต้องสาป', d: 'สมบัติ +80% แต่ศัตรูเพิ่มชั้นละ 1 ตัว', e: '🪙', max: 1, curse: true },
+  blade: { th: 'Sharp Blade', d: 'ตีแรงขึ้น 1', e: '⚔️', max: 4 }, heart: { th: 'Big Heart', d: 'หัวใจสูงสุด +1 และฟื้น 2', e: '❤', max: 5 }, lunge: { th: 'Lunge', d: 'เดินเข้าไปหยุดติดศัตรู ได้แทงฟรี 1 ที', e: '🗡️', max: 2 },
+  spin: { th: 'Spin Slash', d: 'ตีครั้งเดียว โดนทุกตัวที่ติดเรา', e: '🌀', max: 1 }, vamp: { th: 'Soul Drink', d: 'ล้มศัตรูครบ 4 ตัว ฟื้นหัวใจ 1', e: '💧', max: 2 }, boots: { th: 'Quiet Boots', d: 'เข้าชั้นใหม่ ศัตรูหลับ 2 ก้าว', e: 'g_boots', max: 3 },
+  shield: { th: 'First Shield', d: 'กันการโดนครั้งแรกของทุกชั้น', e: '🛡️', max: 2 }, push: { th: 'Heavy Fist', d: 'ตีแล้วศัตรูกระเด็น ชนอะไรเจ็บเพิ่ม 1', e: 'hb_exercise', max: 1 }, thunder: { th: 'Chain Spark', d: 'ล้มศัตรู ฟ้าผ่าอีกตัว 1', e: '⚡', max: 3 },
+  dash: { th: 'Energy Flow', d: 'สกิลใช้พลังงานน้อยลง 1', e: '💨', max: 2 }, gold: { th: 'Big Bag', d: 'สมบัติที่ได้ +30%', e: '💰', max: 4 }, thorn: { th: 'Thorn Armor', d: 'ใครตีเรา โดนคืน 2', e: '🌵', max: 2 },
+  whirl: { th: 'Sword Storm', d: 'ฟันหมุนแรงขึ้น 1 และเหวี่ยงทุกตัวกระเด็น', e: 'ev_blade', max: 1, mix: ['spin', 'push'] }, storm: { th: 'Thunder Dash', d: 'ใช้สกิลแล้วฟ้าผ่าตัวที่เหลือทุกตัว 1', e: 'sk_storm', max: 1, mix: ['thunder', 'dash'] }, blood: { th: 'Blood King', d: 'ดื่มวิญญาณไวขึ้น ฟื้นครั้งละ 2', e: 'ev_noble', max: 1, mix: ['vamp', 'heart'] }, keep: { th: 'Walking Keep', d: 'กันได้แล้วสะท้อนคืน 3 และโล่กลับมาทุก 8 ก้าว', e: 'rl_shield', max: 1, mix: ['shield', 'thorn'] },
+  cblade: { th: 'Cursed Blade', d: 'ตีแรงขึ้น 2 แต่หัวใจสูงสุด −1', e: 'gr_weapon3', max: 1, curse: true }, cgold: { th: 'Cursed Coin', d: 'สมบัติ +80% แต่ศัตรูเพิ่มชั้นละ 1 ตัว', e: '🪙', max: 1, curse: true },
 }
 /** rooms to choose from on the way down */
-export const WAYS = { hall: { th: 'ห้องโถง', d: 'ห้องธรรมดา', e: 'it_lantern' }, vault: { th: 'ห้องสมบัติ', d: 'หีบเพิ่ม 2 ใบ แต่ศัตรูเพิ่ม 1 ตัว', e: '💰' }, spring: { th: 'น้ำพุศักดิ์สิทธิ์', d: 'ฟื้นหัวใจ 2 ไม่มีหีบ', e: '❤' }, altar: { th: 'ห้องแท่นบูชา', d: 'สละหัวใจ 1 ดวง แลกของขวัญ 1 อย่าง', e: 'camp_altar' }, shop: { th: 'พ่อค้าใต้ดิน', d: 'ใช้สมบัติซื้อหัวใจหรือของขวัญ', e: '🪙' }, nest: { th: 'รังศัตรู', d: 'ศัตรูเพิ่ม 2 ตัว ผ่านได้ของขวัญเพิ่มอีกอย่าง', e: '🥚' } }
+export const WAYS = { hall: { th: 'Hall', d: 'ห้องธรรมดา', e: 'it_lantern' }, vault: { th: 'Treasure Room', d: 'หีบเพิ่ม 2 ใบ แต่ศัตรูเพิ่ม 1 ตัว', e: '💰' }, spring: { th: 'Holy Spring', d: 'ฟื้นหัวใจ 2 ไม่มีหีบ', e: '❤' }, altar: { th: 'Altar', d: 'สละหัวใจ 1 ดวง แลกของขวัญ 1 อย่าง', e: 'camp_altar' }, shop: { th: 'Underground Trader', d: 'ใช้สมบัติซื้อหัวใจหรือของขวัญ', e: '🪙' }, nest: { th: 'Enemy Nest', d: 'ศัตรูเพิ่ม 2 ตัว ผ่านได้ของขวัญเพิ่มอีกอย่าง', e: '🥚' } }
 export const ROW = 12
 const LANDS = ['mine', 'shadow', 'forest', 'volcano', 'snow', 'desert']
 export const landOf = (f, s) => s?.map || LANDS[Math.floor((f - 1) / 5) % LANDS.length]

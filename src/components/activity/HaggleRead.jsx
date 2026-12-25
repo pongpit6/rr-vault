@@ -13,6 +13,7 @@ import { useStore } from '../../store'
 import { sfx } from '../../lib/sfx'
 import { Actor } from '../GameScene'
 import { Emo } from '../px'
+import { Dots } from '../Dots'
 
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 const saveVocab = (v) => v !== vocabNow() && useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
@@ -58,7 +59,7 @@ export default function HaggleRead({ deal, buyer, onOffer, onClose }) {
       </div>
       <div className="haggle-price" data-testid="haggle-price">{price}<small> FIAT</small></div>
       <button type="button" className="haggle-go" onPointerDown={(e) => { e.preventDefault(); lock() }} data-testid="haggle-go">{locked != null ? 'เสนอแล้ว…' : 'เสนอ!'}</button>
-      <div className="parry-hint">ดูสีหน้าลูกค้า แล้วกดตอนเข็มอยู่ช่วงที่เขายิ้ม (สีหน้าจะช้ากว่าเข็มนิดหนึ่ง) · บน PC กด Space{word ? ' · ตอบคำที่ลูกค้าพูดก่อน ถูกแล้วเข็มจะเดินช้าลง' : ''}</div>
+      <div className="parry-hint"><Dots>ดูสีหน้าลูกค้า แล้วกดตอนเข็มอยู่ช่วงที่เขายิ้ม (สีหน้าจะช้ากว่าเข็มนิดหนึ่ง) · บน PC กด Space{word ? ' · ตอบคำที่ลูกค้าพูดก่อน ถูกแล้วเข็มจะเดินช้าลง' : ''}</Dots></div>
     </div>
   )
 }

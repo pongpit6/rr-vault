@@ -27,7 +27,7 @@ export function HowTo({ id, make: given, closed = false }) {
   const toggle = (e) => { const o = e.currentTarget.open; setOpen(o); if (!o) try { localStorage.setItem(key, '1') } catch { /* ignore */ } }
   return (
     <details open={open} onToggle={toggle} className="px-inner p-2 text-[11px] mb-2 bg-amber-50/60" data-testid={`howto-${id}`}>
-      <summary className="cursor-pointer font-bold text-[12px]">📖 วิธีเล่น {open ? '' : '(แตะเพื่ออ่าน)'}</summary>
+      <summary className="cursor-pointer font-bold text-[12px]">📖 How to Play {open ? '' : '(แตะเพื่ออ่าน)'}</summary>
       <div className="mt-1 space-y-1.5">{make().map(([h, lines]) => (
         <div key={h}><b className="text-amber-900">{h}</b><ul className="list-disc pl-4 space-y-0.5">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div>))}</div>
     </details>

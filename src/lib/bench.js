@@ -17,9 +17,9 @@ export const GAMES = ['pot', 'blade', 'delve', 'brawl', 'fort', 'fling', 'ride',
 /* ---------- things ---------- */
 export const ITEMS = {
   core: { th: 'แก่นมอน', e: 'em_glow', from: 'fling', use: 'ปลุกพลังมอนที่เลี้ยง' }, ore: { th: 'แร่เงา', e: 'mat_iron', from: 'delve', use: 'ตีอาวุธ' }, rune: { th: 'รูนธาตุ', e: 'ev_blade', from: 'delve', use: 'ใส่ธาตุให้อาวุธ' },
-  steel: { th: 'เหล็กกล้า', e: 'it_hammer', from: 'blade', use: 'ตีอาวุธ เสริมเลื่อนและโต๊ะพินบอล' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
+  steel: { th: 'เหล็กกล้า', e: 'it_hammer', from: 'blade', use: 'ตีอาวุธ เสริมเลื่อนและโต๊ะ Pinball' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
   seed: { th: 'เมล็ดหายาก', e: 'pl_seed', from: 'ride', use: 'ปลูกสมุนไพรโดยไม่จ่ายค่าเมล็ด' }, bait: { th: 'เหยื่อวิเศษ', e: 'it_rod', from: 'ride', use: 'เหวี่ยงครั้งนั้นมีโอกาสได้ปลาหายากขึ้น' }, oil: { th: 'น้ำมันปลา', e: 'rl_flask', from: 'angler', use: 'อาหารชั้นดีของมอน' },
-  scale: { th: 'เกล็ดมุก', e: 'ch_pierce', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'mat_star', from: 'sky', use: 'อัปอาคมอาวุธ แต่งเลื่อน เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูกพินบอล' },
+  scale: { th: 'เกล็ดมุก', e: 'ch_pierce', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'mat_star', from: 'sky', use: 'อัปอาคมอาวุธ แต่งเลื่อน เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูก Pinball' },
 }
 /** a thing of the game is drawn from this list, once for every one he gets (the pot brews what he chose) */
 export const GIVES = { pot: ['potion'], blade: ['steel'], delve: ['ore', 'ore', 'rune'], brawl: ['mark'], fort: ['plan'], fling: ['core'], ride: ['seed', 'bait'], angler: ['oil', 'scale'], sky: ['dust'], pinball: ['glass'] }
@@ -55,8 +55,8 @@ export const BREW_COST = { scale: 4, oil: 1 }
 
 /* ---------- finishing moves of the brawl ---------- */
 export const MOVES = {
-  slash: { th: 'ผ่าฟ้า', d: 'ฟันทีเดียวแรงมาก', cost: null }, flurry: { th: 'ห่าพายุ', d: 'ตีรัว 12 ที คอมโบพุ่ง', cost: { mark: 4 } }, drain: { th: 'ดูดวิญญาณ', d: 'แรงน้อยกว่า แต่ฟื้นพลัง 35', cost: { mark: 6 } },
-  freeze: { th: 'หยุดเวลา', d: 'คู่ต่อสู้ค้าง ตีฟรีเกือบ 4 วินาที', cost: { mark: 8 } }, burn: { th: 'เพลิงผลาญ', d: 'เผาต่อเนื่อง 8 วินาที', cost: { mark: 10 } }, mirror: { th: 'เงากระจก', d: 'หลบให้เอง 4 ท่าถัดไป', cost: { mark: 12 } },
+  slash: { th: 'Sky Splitter', d: 'ฟันทีเดียวแรงมาก', cost: null }, flurry: { th: 'Storm Flurry', d: 'ตีรัว 12 ที คอมโบพุ่ง', cost: { mark: 4 } }, drain: { th: 'Soul Drain', d: 'แรงน้อยกว่า แต่ฟื้นพลัง 35', cost: { mark: 6 } },
+  freeze: { th: 'Time Stop', d: 'คู่ต่อสู้ค้าง ตีฟรีเกือบ 4 วินาที', cost: { mark: 8 } }, burn: { th: 'Inferno', d: 'เผาต่อเนื่อง 8 วินาที', cost: { mark: 10 } }, mirror: { th: 'Mirror Image', d: 'หลบให้เอง 4 ท่าถัดไป', cost: { mark: 12 } },
 }
 
 /* ---------- tools: what he takes along; the first of each game is free ---------- */
@@ -74,9 +74,9 @@ export const TOOLS = {
 
 /* ---------- upgrades that stay ---------- */
 export const UPS = {
-  tower: { th: 'ป้อมแกร่ง', e: 'em_tower', d: (l) => `ทุกป้อมแรงขึ้น ${l * 5}%`, it: 'plan', cost: [2, 4, 6, 9, 12], game: 'fort', kit: (l) => ({ pow: l * 0.05 }) }, gate: { th: 'ประตูเมืองหนา', e: 'fin_vault', d: (l) => `ประตูเมือง +${l * 2}`, it: 'plan', cost: [2, 3, 5, 7, 10], game: 'fort', kit: (l) => ({ life: l }) },
-  sled: { th: 'โครงเลื่อน', e: 'mat_wood', d: (l) => `ลังเพิ่ม ${Math.ceil(l / 2)} ใบ${l > 1 ? ` ลื่นขึ้น ${Math.floor(l / 2) * 6}%` : ''}`, it: 'steel', cost: [3, 4, 6, 9], game: 'ride', kit: (l) => ({ life: Math.ceil(l / 2), pow: Math.floor(l / 2) * 0.06 }) }, wing: { th: 'เกราะปีก', e: 'mat_feather', d: (l) => `ฝูงเงา: เกราะเริ่มต้น ${l} · ยิงแรงขึ้น ${l * 5}%`, it: 'dust', cost: [4, 8], game: 'sky', kit: (l) => ({ guard: l, pow: l * 0.05 }) },
-  table: { th: 'ปีกตีเหล็กกล้า', e: 'it_ball', d: (l) => `พินบอล: ลูกเพิ่ม ${l}`, it: 'steel', cost: [5, 10], game: 'pinball', kit: (l) => ({ life: l }) }, tank: { th: 'ขยายตู้ปลา', e: 'em_splash', d: (l) => `ทุกตู้เลี้ยงปลาเพิ่ม ${l} ตัว`, it: 'plan', cost: [6, 12] }, cross: { th: 'โต๊ะผสมดอกไม้ตัวที่สอง', e: 'pl_potbud', d: () => 'ผสมดอกไม้ได้พร้อมกัน 2 คู่', it: 'plan', cost: [10] },
+  tower: { th: 'Strong Towers', e: 'em_tower', d: (l) => `ทุกป้อมแรงขึ้น ${l * 5}%`, it: 'plan', cost: [2, 4, 6, 9, 12], game: 'fort', kit: (l) => ({ pow: l * 0.05 }) }, gate: { th: 'Thick Gate', e: 'fin_vault', d: (l) => `ประตูเมือง +${l * 2}`, it: 'plan', cost: [2, 3, 5, 7, 10], game: 'fort', kit: (l) => ({ life: l }) },
+  sled: { th: 'Sled Frame', e: 'mat_wood', d: (l) => `ลังเพิ่ม ${Math.ceil(l / 2)} ใบ${l > 1 ? ` ลื่นขึ้น ${Math.floor(l / 2) * 6}%` : ''}`, it: 'steel', cost: [3, 4, 6, 9], game: 'ride', kit: (l) => ({ life: Math.ceil(l / 2), pow: Math.floor(l / 2) * 0.06 }) }, wing: { th: 'Wing Armor', e: 'mat_feather', d: (l) => `ฝูงเงา: เกราะเริ่มต้น ${l} · ยิงแรงขึ้น ${l * 5}%`, it: 'dust', cost: [4, 8], game: 'sky', kit: (l) => ({ guard: l, pow: l * 0.05 }) },
+  table: { th: 'Steel Flippers', e: 'it_ball', d: (l) => `Pinball: ลูกเพิ่ม ${l}`, it: 'steel', cost: [5, 10], game: 'pinball', kit: (l) => ({ life: l }) }, tank: { th: 'Bigger Tank', e: 'em_splash', d: (l) => `ทุกตู้เลี้ยงปลาเพิ่ม ${l} ตัว`, it: 'plan', cost: [6, 12] }, cross: { th: 'Second Flower Table', e: 'pl_potbud', d: () => 'ผสมดอกไม้ได้พร้อมกัน 2 คู่', it: 'plan', cost: [10] },
 }
 export const costText = (c) => Object.entries(c || {}).map(([k, n]) => `${ITEMS[k].th} ${n}`).join(' + ')
 

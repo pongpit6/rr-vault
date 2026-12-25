@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { daysAt, trendAt, floorAt, dateOfDay, HALVINGS } from '../lib/powerlaw'
+import { Dots } from './Dots'
 
 const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
 export const dLabel = (d) => { const t = dateOfDay(d); return `${t.getUTCDate()} ${TH_M[t.getUTCMonth()]} ${t.getUTCFullYear()}` }
@@ -322,7 +323,7 @@ export default function PowerLawChart({ hist, now, price, k, sym, lows, lots, av
         )}
       </div>
       <div className="pl-legend">{[['#94a3b8', 'Trend'], ['#22c55e', 'Floor 0.42× Trend'], ['#a78bfa', 'Halving'], ...(geo?.belowPath ? [['#fb7185', 'ช่วงที่ต่ำกว่า Floor']] : []), ...(lots.length ? [['#f59e0b', 'วันที่คุณซื้อ']] : [])].map(([c, t]) => <span key={t}><i style={{ background: c }} />{t}</span>)}</div>
-      <div className="text-[11px] text-slate-400 mt-1.5">ชี้หรือแตะเพื่อดูราคาแต่ละวัน · {geo?.log ? 'แกนแบบ log–log' : 'แกนราคาแบบ log'} · PC: หมุนล้อเพื่อซูม ลากเพื่อเลื่อน · มือถือ: ใช้ 2 นิ้วซูม</div>
+      <div className="text-[11px] text-slate-400 mt-1.5"><Dots>ชี้หรือแตะเพื่อดูราคาแต่ละวัน · {geo?.log ? 'แกนแบบ log–log' : 'แกนราคาแบบ log'} · PC: หมุนล้อเพื่อซูม ลากเพื่อเลื่อน · มือถือ: ใช้ 2 นิ้วซูม</Dots></div>
     </div>
   )
 }

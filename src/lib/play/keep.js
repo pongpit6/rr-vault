@@ -33,19 +33,19 @@ export const SPOTS = Object.fromEntries(Object.keys(ROADS).map((m) => {
 
 /** ph = body, stopped by armour · mg = magic, stopped by resistance · air: can it shoot at what flies */
 export const KIND = {
-  bow: { th: 'หอธนู', c: '#fde68a', d: 'ยิงไว โดนตัวบินได้', cost: 70, dmg: 8, cd: 0.7, r: 26, ty: 'ph', air: 1, br: ['snipe', 'venom'] },
-  camp: { th: 'ค่ายทหาร', c: '#93c5fd', d: 'ทหาร 3 นายออกไปขวางถนน', cost: 70, dmg: 4, cd: 1, r: 24, hp: 46, ty: 'ph', br: ['guard', 'blade'] },
-  bolt: { th: 'หอเวท', c: '#c4b5fd', d: 'ทะลุเกราะ โดนตัวบินได้', cost: 100, dmg: 21, cd: 1.6, r: 24, ty: 'mg', air: 1, br: ['storm', 'rune'] },
-  fire: { th: 'ปืนใหญ่', c: '#fb923c', d: 'ระเบิดเป็นวง ยิงตัวบินไม่ได้', cost: 120, dmg: 22, cd: 2.4, r: 23, splash: 9, ty: 'ph', br: ['lava', 'quake'] },
-  ice: { th: 'หอน้ำแข็ง', c: '#7dd3fc', d: 'ทำให้ทั้งกลุ่มช้าลง', cost: 80, dmg: 6, cd: 1.5, r: 21, splash: 11, slow: 0.35, ty: 'mg', air: 1, br: ['frost', 'hail'] },
+  bow: { th: 'Archer Tower', c: '#fde68a', d: 'ยิงไว โดนตัวบินได้', cost: 70, dmg: 8, cd: 0.7, r: 26, ty: 'ph', air: 1, br: ['snipe', 'venom'] },
+  camp: { th: 'Barracks', c: '#93c5fd', d: 'ทหาร 3 นายออกไปขวางถนน', cost: 70, dmg: 4, cd: 1, r: 24, hp: 46, ty: 'ph', br: ['guard', 'blade'] },
+  bolt: { th: 'Mage Tower', c: '#c4b5fd', d: 'ทะลุเกราะ โดนตัวบินได้', cost: 100, dmg: 21, cd: 1.6, r: 24, ty: 'mg', air: 1, br: ['storm', 'rune'] },
+  fire: { th: 'Cannon', c: '#fb923c', d: 'ระเบิดเป็นวง ยิงตัวบินไม่ได้', cost: 120, dmg: 22, cd: 2.4, r: 23, splash: 9, ty: 'ph', br: ['lava', 'quake'] },
+  ice: { th: 'Ice Tower', c: '#7dd3fc', d: 'ทำให้ทั้งกลุ่มช้าลง', cost: 80, dmg: 6, cd: 1.5, r: 21, splash: 11, slow: 0.35, ty: 'mg', air: 1, br: ['frost', 'hail'] },
 }
 /** the fourth step: two ways, each with a skill he can buy twice */
 export const BRANCH = {
-  snipe: { of: 'bow', th: 'หอนักแม่นปืน', d: 'ยิงไกลมาก นัดเดียวหนัก', sk: 'ยิงหัว', sd: 'ทุก 5 นัด แรง 4 เท่า', e: '🎯' }, venom: { of: 'bow', th: 'หอธนูพิษ', d: 'ยิง 3 ดอกพร้อมกัน ติดพิษ', sk: 'พิษแรง', sd: 'พิษเจ็บขึ้นเท่าตัว', e: '☠️' },
-  guard: { of: 'camp', th: 'ป้อมอัศวิน', d: 'ทหารหนา ฟื้นตัวเอง', sk: 'โล่ใหญ่', sd: 'ลดดาเมจที่โดนครึ่งหนึ่ง', e: '🛡️' }, blade: { of: 'camp', th: 'ค่ายนักดาบ', d: 'ทหารตีแรงและไว', sk: 'ฟันหมุน', sd: 'ฟันโดนทุกตัวรอบ ๆ', e: '⚔️' },
-  storm: { of: 'bolt', th: 'หอสายฟ้า', d: 'ฟ้าแล่นต่อ 4 ตัว', sk: 'ฟ้าแรง', sd: 'แล่นต่อเพิ่ม 3 ตัว', e: '⚡' }, rune: { of: 'bolt', th: 'หอรูนมืด', d: 'นัดหนัก ทำลายเกราะถาวร', sk: 'คำสาป', sd: 'ตัวที่โดนเจ็บจากทุกอย่าง +25%', e: '🔮' },
-  lava: { of: 'fire', th: 'เตาลาวา', d: 'ทิ้งพื้นไฟไว้บนถนน', sk: 'ลาวาเดือด', sd: 'พื้นไฟอยู่นานและกว้างขึ้น', e: '🔥' }, quake: { of: 'fire', th: 'ครกยักษ์', d: 'ยิงไกล ระเบิดกว้าง ศัตรูมึน', sk: 'แรงสะเทือน', sd: 'มึนนานขึ้นเท่าตัว', e: '💥' },
-  frost: { of: 'ice', th: 'หอเหมันต์', d: 'แช่แข็งทั้งกลุ่ม', sk: 'น้ำแข็งแตก', sd: 'ตัวที่แข็งโดนตีเจ็บขึ้น 50%', e: '🧊' }, hail: { of: 'ice', th: 'หอพายุหิมะ', d: 'หิมะตกรอบหอไม่หยุด', sk: 'ลมหนาว', sd: 'ช้าลงถึงครึ่งหนึ่ง', e: '❄️' },
+  snipe: { of: 'bow', th: 'Sniper Tower', d: 'ยิงไกลมาก นัดเดียวหนัก', sk: 'ยิงหัว', sd: 'ทุก 5 นัด แรง 4 เท่า', e: '🎯' }, venom: { of: 'bow', th: 'Poison Tower', d: 'ยิง 3 ดอกพร้อมกัน ติดพิษ', sk: 'พิษแรง', sd: 'พิษเจ็บขึ้นเท่าตัว', e: '☠️' },
+  guard: { of: 'camp', th: 'Knight Keep', d: 'ทหารหนา ฟื้นตัวเอง', sk: 'โล่ใหญ่', sd: 'ลดดาเมจที่โดนครึ่งหนึ่ง', e: '🛡️' }, blade: { of: 'camp', th: 'Blade Camp', d: 'ทหารตีแรงและไว', sk: 'ฟันหมุน', sd: 'ฟันโดนทุกตัวรอบ ๆ', e: '⚔️' },
+  storm: { of: 'bolt', th: 'Storm Tower', d: 'ฟ้าแล่นต่อ 4 ตัว', sk: 'ฟ้าแรง', sd: 'แล่นต่อเพิ่ม 3 ตัว', e: '⚡' }, rune: { of: 'bolt', th: 'Dark Rune Tower', d: 'นัดหนัก ทำลายเกราะถาวร', sk: 'คำสาป', sd: 'ตัวที่โดนเจ็บจากทุกอย่าง +25%', e: '🔮' },
+  lava: { of: 'fire', th: 'Lava Furnace', d: 'ทิ้งพื้นไฟไว้บนถนน', sk: 'ลาวาเดือด', sd: 'พื้นไฟอยู่นานและกว้างขึ้น', e: '🔥' }, quake: { of: 'fire', th: 'Giant Mortar', d: 'ยิงไกล ระเบิดกว้าง ศัตรูมึน', sk: 'แรงสะเทือน', sd: 'มึนนานขึ้นเท่าตัว', e: '💥' },
+  frost: { of: 'ice', th: 'Frost Tower', d: 'แช่แข็งทั้งกลุ่ม', sk: 'น้ำแข็งแตก', sd: 'ตัวที่แข็งโดนตีเจ็บขึ้น 50%', e: '🧊' }, hail: { of: 'ice', th: 'Blizzard Tower', d: 'หิมะตกรอบหอไม่หยุด', sk: 'ลมหนาว', sd: 'ช้าลงถึงครึ่งหนึ่ง', e: '❄️' },
 }
 export const POW = [0, 1, 1.75, 2.9, 4.6], PAY = [0, 1, 1.25, 1.9, 2.9], SKILL_PAY = [2, 2.8]
 /** v = steps a second · arm/res: part of the blow that is stopped · bite = what the gate loses */
@@ -69,9 +69,9 @@ export function waveOf(map, w, n) {
 }
 export const TOP = 4
 export const BOONS = {
-  bow: { th: 'ลูกธนูเหล็ก', d: 'หอธนูแรงขึ้น 25%', e: '🏹', max: 3 }, camp: { th: 'ชุดเกราะทหาร', d: 'ทหารและฮีโร่อึดขึ้น 30%', e: '🛡️', max: 3 }, bolt: { th: 'ผลึกเวท', d: 'หอเวทแรงขึ้น 25%', e: 'sk_storm', max: 3 }, fire: { th: 'ดินปืนดี', d: 'ปืนใหญ่แรงขึ้น 25% วงกว้างขึ้น', e: '💥', max: 3 }, ice: { th: 'ลมเหนือ', d: 'หอน้ำแข็งช้านานขึ้นและแรงขึ้น 40%', e: '🧊', max: 3 },
-  coin: { th: 'คลังเมือง', d: 'เหรียญจากศัตรู +15%', e: '🪙', max: 4 }, wall: { th: 'ซ่อมประตู', d: 'ประตูเมือง +4', e: '🏰' }, star: { th: 'ดาวตกถี่', d: 'ดาวตกพร้อมไวขึ้น 25% และแรงขึ้น 35%', e: '☄️', max: 3 }, reach: { th: 'หอสูง', d: 'ทุกป้อมมองไกลขึ้น 8%', e: '🔍', max: 3 }, hero: { th: 'ใจนักสู้', d: 'ฮีโร่ตีแรงขึ้น 40% สกิลพร้อมไวขึ้น', e: '👑', max: 3 }, twin: { th: 'ช่างประจำเมือง', d: 'อัปเกรดป้อมถูกลง 10%', e: '🔨', max: 3 },
-  pin: { th: 'หอกเพลิง', d: 'ธนูจุดไฟ ตัวที่โดนไหม้ต่อ', e: '🌋', max: 1, mix: ['bow', 'fire'] }, hail: { th: 'พายุหิมะ', d: 'หอเวทฟาดตัวที่ช้าอยู่ แรงขึ้น 60%', e: 'em_storm', max: 1, mix: ['bolt', 'ice'] }, rally: { th: 'กองทัพฮีโร่', d: 'ทหารตีแรงขึ้นเท่าตัว', e: '⚔️', max: 1, mix: ['camp', 'hero'] }, shower: { th: 'ฝนดาวตก', d: 'ดาวตกตกซ้ำอีก 2 ลูก', e: 'mat_star', max: 1, mix: ['star', 'reach'] },
+  bow: { th: 'Iron Arrows', d: 'หอธนูแรงขึ้น 25%', e: '🏹', max: 3 }, camp: { th: 'Soldier Armor', d: 'ทหารและฮีโร่อึดขึ้น 30%', e: '🛡️', max: 3 }, bolt: { th: 'Mage Crystal', d: 'หอเวทแรงขึ้น 25%', e: 'sk_storm', max: 3 }, fire: { th: 'Fine Powder', d: 'ปืนใหญ่แรงขึ้น 25% วงกว้างขึ้น', e: '💥', max: 3 }, ice: { th: 'North Wind', d: 'หอน้ำแข็งช้านานขึ้นและแรงขึ้น 40%', e: '🧊', max: 3 },
+  coin: { th: 'City Bank', d: 'เหรียญจากศัตรู +15%', e: '🪙', max: 4 }, wall: { th: 'Gate Repair', d: 'ประตูเมือง +4', e: '🏰' }, star: { th: 'Rapid Meteor', d: 'ดาวตกพร้อมไวขึ้น 25% และแรงขึ้น 35%', e: '☄️', max: 3 }, reach: { th: 'High Tower', d: 'ทุกป้อมมองไกลขึ้น 8%', e: '🔍', max: 3 }, hero: { th: 'Fighter Heart', d: 'ฮีโร่ตีแรงขึ้น 40% สกิลพร้อมไวขึ้น', e: '👑', max: 3 }, twin: { th: 'City Engineer', d: 'อัปเกรดป้อมถูกลง 10%', e: '🔨', max: 3 },
+  pin: { th: 'Flame Spear', d: 'ธนูจุดไฟ ตัวที่โดนไหม้ต่อ', e: '🌋', max: 1, mix: ['bow', 'fire'] }, hail: { th: 'Blizzard', d: 'หอเวทฟาดตัวที่ช้าอยู่ แรงขึ้น 60%', e: 'em_storm', max: 1, mix: ['bolt', 'ice'] }, rally: { th: 'Hero Army', d: 'ทหารตีแรงขึ้นเท่าตัว', e: '⚔️', max: 1, mix: ['camp', 'hero'] }, shower: { th: 'Meteor Shower', d: 'ดาวตกตกซ้ำอีก 2 ลูก', e: 'mat_star', max: 1, mix: ['star', 'reach'] },
 }
 const law = (s, k, d = 0) => s.law?.[k] ?? d, has = (s, k) => s.boons[k] || 0
 /** opt.waves: hold that many · opt.hard 0…: tougher enemies · opt.guards: his raised monsters, the first one is the hero */

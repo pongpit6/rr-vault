@@ -53,9 +53,9 @@ export default function Moments() {
   </> : m.kind === 'medal' ? <span className="mo-medal"><MedalIcon m={one} size={m.small ? 30 : 62} /></span>
     : m.kind === 'level' ? <><span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span><b className="mo-lv num">{m.lv}</b></>
     : m.kind === 'day' ? <span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span> : <span className="mo-medal"><MedalIcon m={m} size={m.small ? 30 : 62} /></span>
-  const title = { build: m.name, medal: m.items?.length > 1 ? `ปลดล็อก ${m.items.length} ความสำเร็จ` : one?.name, level: `เลเวล ${m.lv}!`, rank: m.name, goal: m.name, day: 'ครบทุกนิสัยวันนี้!' }[m.kind]
+  const title = { build: m.name, medal: m.items?.length > 1 ? `${m.items.length} ACHIEVEMENTS` : one?.name, level: `LEVEL ${m.lv}!`, rank: m.name, goal: m.name, day: 'PERFECT DAY!' }[m.kind]
   const sub = { build: m.sub, medal: m.items?.length > 1 ? m.items.slice(0, 3).map((x) => x.name).join(' · ') : one?.sub, level: m.name, rank: m.sub, goal: m.sub, day: m.sub }[m.kind]
-  const over = { build: 'สร้างเสร็จแล้ว', medal: 'ความสำเร็จใหม่', level: 'เลื่อนขั้น', rank: 'ดินแดนใหม่', goal: 'ถึงเป้าหมายแล้ว', day: 'วินัยเต็มร้อย' }[m.kind]
+  const over = { build: 'BUILD COMPLETE', medal: 'NEW ACHIEVEMENT', level: 'LEVEL UP', rank: 'NEW REALM', goal: 'GOAL REACHED', day: 'วินัยเต็มร้อย' }[m.kind]
   return createPortal(
     <div ref={box} className={`moment mk-${m.kind} ${m.small ? 'small' : ''} ${full ? '' : 'calm'}`} style={{ '--ms': `${((m.small ? 2400 : MS[m.kind]) || 2600) / speed}ms` }} role="status" data-testid="moment" data-kind={m.kind}>
       {m.kind === 'build' && !m.small && <><span className="mo-side l"><Actor who="npc_smith" act={full ? 'atk' : 'idle'} size={86} /></span><span className="mo-side r"><Actor who="npc_farmer" size={78} face="left" /></span></>}
