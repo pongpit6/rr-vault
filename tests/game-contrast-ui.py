@@ -65,6 +65,8 @@ with sync_playwright() as p:
         b, pg, errs = app.boot(p, W, H)
         app.goto(pg, 'status', 'today', 1200)
         for t, ss in SUBS.items():
+            if t != 'status': # a fresh browser per tab: one page reloaded forty times stops answering
+                res += [{'page': 'errors', 'theme': theme, 'tag': '-', 'ratio': 0, 'text': e[:50], 'cls': '', 'tid': ''} for e in errs[:1]]; b.close(); b, pg, errs = app.boot(p, W, H)
             for s in ss:
                 app.goto(pg, t, s, 1400); scan(pg, f'{t}.{s}', '.game-read', theme, res)
         # a light app card (the debt card on quests › story) shown inside the game
