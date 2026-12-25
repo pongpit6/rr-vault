@@ -170,7 +170,7 @@ export default function Home({ onAdd, onEdit, go }) {
   const todoCard = todos.length > 0 && (
     <section className="card p-2" data-testid="home-todos">
       <div className="px-3 pt-2 pb-1 text-sm font-semibold">วันนี้ต้องทำ</div>
-      {todos.map((t) => <Fragment key={t.key}><Todo {...t} />{t.key === 'bank' && bankPanel}</Fragment>)}
+      {todos.map(({ key, ...t }) => <Fragment key={key}><Todo {...t} />{key === 'bank' && bankPanel}</Fragment>)}
     </section>
   )
 

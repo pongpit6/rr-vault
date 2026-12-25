@@ -67,7 +67,7 @@ export default function TourneyV3({ rpg, onClose, title = 'ทัวร์นา
   }
   // an attack is struck through the opponent's guard first (TourneyStrike.jsx): a clean hit adds +1 if it lands
   const [strike, setStrike] = useState(null)
-  // the real-time match (arcade/duel.js): one try a match; leaving it falls back to the turn-based match below
+  // the real-time match (lib/play/brawl.js): one try a match; leaving it falls back to the turn-based match below
   const [rt, setRt] = useState(null)
   const canRt = cur && !cur.over && cur.turn === 0 && !cur.rtx
   const rtGo = () => { if (!canRt) return; const o = TV.rtOpt(run, cur.k); if (rpg.tourneyV3Rt('start')) { setSel(null); setRt({ opt: o, k: cur.k, npc: TV.NPCS[cur.npcId] }) } }

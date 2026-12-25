@@ -355,41 +355,11 @@ html[data-theme^="pixel"] .ui-fab-notch { background: var(--px-card); border: 2p
 @keyframes duelDieLand { 0% { transform: scale(1.25) } 100% { transform: scale(1) } }
 .duel-die-land { animation: duelDieLand .3s ease-out both; }
 
-/* ---- mini-game boards (GameBoard.jsx) ---- */
-@keyframes gbFly { 0% { transform: translate(0,0) } 50% { transform: translate(calc(var(--tx) * .5), calc(var(--ty) * .5 - var(--arc, 120px))) } 100% { transform: translate(var(--tx), var(--ty)) } }
-.gb-fly { animation: gbFly var(--dur, .7s) cubic-bezier(.3,.6,.4,1) both; }
-@keyframes gbBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(5px) } }
-.gb-bob { animation: gbBob 1.1s ease-in-out infinite; }
-@keyframes gbDip { 0% { transform: translateY(0) } 30% { transform: translateY(16px) } 55% { transform: translateY(4px) } 75% { transform: translateY(14px) } 100% { transform: translateY(10px) } }
-.gb-dip { animation: gbDip .6s ease-in-out infinite; }
-@keyframes gbRipple { 0% { transform: scale(.3); opacity: .9 } 100% { transform: scale(1.8); opacity: 0 } }
-.gb-ripple { animation: gbRipple 1.2s ease-out infinite; }
-@keyframes gbSwim { 0%,100% { transform: translateX(-40px) scaleX(1) } 49% { transform: translateX(40px) scaleX(1) } 50% { transform: translateX(40px) scaleX(-1) } 99% { transform: translateX(-40px) scaleX(-1) } }
-.gb-swim { animation: gbSwim 3.2s linear infinite; }
-@keyframes gbDrop { 0% { transform: translateY(-10px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(90px); opacity: 0 } }
-.gb-drop { animation: gbDrop .7s ease-in infinite; }
-@keyframes gbPour { 0% { transform: rotate(0) } 25%,85% { transform: rotate(-35deg) } 100% { transform: rotate(0) } }
-.gb-pour { animation: gbPour 1.2s ease-in-out both; transform-origin: 80% 80%; }
-@keyframes gbGrow { 0% { transform: scale(.2) translateY(20px); opacity: 0 } 70% { transform: scale(1.12) } 100% { transform: none; opacity: 1 } }
-.gb-grow { animation: gbGrow .7s cubic-bezier(.2,.8,.3,1.3) both; transform-origin: 50% 100%; }
-@keyframes gbSway { 0%,100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
-.gb-sway { animation: gbSway 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+/* ---- shared by the activity boards ---- */
 @keyframes gbPulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.08) } }
 .gb-pulse { animation: gbPulse 1s ease-in-out infinite; }
-@keyframes gbBanner { 0% { transform: scale(.5) rotate(-4deg); opacity: 0 } 60% { transform: scale(1.08) rotate(1deg); opacity: 1 } 100% { transform: none; opacity: 1 } }
-.gb-banner { animation: gbBanner .45s cubic-bezier(.2,.8,.3,1.2) both; }
-@keyframes gbSplash { 0% { transform: scale(.2); opacity: 1 } 100% { transform: scale(1.6) translateY(-14px); opacity: 0 } }
-.gb-splash { animation: gbSplash .7s ease-out both; }
-@keyframes gbWalk { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
-.gb-step { animation: gbWalk .35s steps(2) infinite; }
 @keyframes gbHit { 0% { transform: translateX(0) } 25% { transform: translateX(-10px) } 50% { transform: translateX(10px) } 75% { transform: translateX(-5px) } 100% { transform: none } }
 .gb-hit { animation: gbHit .4s ease-in-out both; }
-@keyframes gbLunge { 0%,100% { transform: none } 45% { transform: translateX(var(--lx, 60px)) scale(1.08) } }
-.gb-lunge { animation: gbLunge .5s ease-in-out both; }
-@keyframes gbDigUp { 0% { transform: translateY(30px) scale(.3); opacity: 0 } 60% { transform: translateY(-20px) scale(1.15); opacity: 1 } 100% { transform: none } }
-.gb-dig { animation: gbDigUp .6s cubic-bezier(.2,.8,.3,1.2) both; }
-@keyframes gbSpin { from { transform: rotate(0) } to { transform: rotate(360deg) } }
-.gb-spin { animation: gbSpin 1s linear infinite; }
 
 /* mobile readability (Dec 2026 audit): inside the game and every sheet, tiny captions grow a little and the faintest greys darken.
    Badge numbers on icons use 8px or inline sizes and are left alone so they still fit their corners. */
@@ -1485,7 +1455,6 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .arc-tips { font-size: 13.5px; margin-bottom: 4px; } .arc-tips summary { min-height: 32px; font-weight: 800; color: #92400e; cursor: pointer; }
 .arc-relearn { display: block; margin: 8px auto 0; min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; color: #1d4ed8; text-decoration: underline; }
 .arc-teach { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(94%, 460px); padding: 12px 14px 8px; text-align: center; background: rgba(11,18,32,.9); border: 3px solid #fde047; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5); pointer-events: none; }
-.arc[data-game="dungeon"] .arc-teach { top: auto; bottom: max(26px, env(safe-area-inset-bottom)); }
 .arc-teach > b { display: block; font-size: 19px; line-height: 1.35; animation: arcPop .3s ease-out; }
 .arc-teach[data-ok="1"] { border-color: #4ade80; } .arc-teach[data-ok="1"] > b { font-size: 28px; color: #86efac; }
 .arc-teach button { pointer-events: auto; min-height: 36px; margin-top: 2px; padding: 0 12px; font-size: 13px; color: #cbd5e1; text-decoration: underline; }
@@ -1505,7 +1474,6 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .arc[data-cards="one"] .arc-cards { position: absolute; right: 14px; bottom: max(26px, env(safe-area-inset-bottom)); padding: 0; background: none; border: 0; }
 .arc[data-cards="one"] .arc-cards button { width: 92px; height: 92px; border-radius: 50%; }
 .arc[data-cards="one"] .arc-cards button[data-off="0"] { box-shadow: inset 0 0 0 3px #fde047, 0 0 22px #fde047; animation: arcHint .9s ease-in-out infinite; }
-.arc-ghost { position: fixed; z-index: 95; transform: translate(-50%, -70%); padding: 10px; pointer-events: none; background: rgba(253,224,71,.35); border: 3px solid #fde047; border-radius: 12px; }
 .arc-legend { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .arc-cards button kbd, .arc-teach kbd, .arc-moves kbd { display: inline-block; }

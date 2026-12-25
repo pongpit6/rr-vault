@@ -37,7 +37,7 @@ export default function MerchantV3({ rpg, onClose, title = 'ทักษะพ�
   const askNow = d ? (ask ?? d.ask) : null
   // an offer is made by reading the buyer's face (HaggleRead.jsx); "ใช้ราคาที่ตั้งไว้" sends the slider price as before
   const [haggle, setHaggle] = useState(false)
-  // the shop rush (arcade/shop.js), once a day before the deal: a good one makes today's buyer more patient and generous
+  // the shop rush (lib/play/pot.js), once a day before the deal: a good one makes today's buyer more patient and generous
   const [rush, setRush] = useState(false), rushed = f.merchant?.rush?.d === today ? f.merchant.rush.q : null
   const doAct = (a, askIn = null, read = false) => { if (!d || d.status !== 'open') return; if (a === 'walkAway') { setWalk(true); return } if (a === 'offer' && !read) { setHaggle(true); return } const r = rpg.merchV3Act(a, askIn ?? askNow); if (r) { const k = r.deal?.status === 'accepted' || r.status === 'accepted' ? 'deal' : a === 'ask' || a === 'counter' ? 'counter' : 'offer'; actFx(k); talkFx(k); setAsk(null); if (r.quote) setQuote(r.quote) } }
   const settle = (ok) => { const r = rpg.merchV3Settle(ok); if (r) { actFx(r.sold ? 'deal' : 'walk', { text: r.sold && r.pay ? `+${r.pay}` : null }); talkFx(r.sold ? 'sold' : 'walk'); setRes({ kind: 'deal', ...r }); setQuote(null); setWalk(false); setBi(null); setPicks({}) } }

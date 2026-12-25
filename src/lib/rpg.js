@@ -1879,7 +1879,7 @@ export function useRpg() {
     const r = GV.care(pl, act, now); if (!r.ok) return r
     saveFarm({ ...f, herb: { ...hb, plots: { ...hb.plots, [`p${i}`]: r.plot } } }); sfx('click'); return r
   }
-  /** the garden game (arcade/garden.js), once a Bangkok day: a good round lifts the final quality of everything growing (garden.js HAND_MAX) */
+  /** the garden game (lib/play/pot.js), once a Bangkok day: a good round lifts the final quality of everything growing (garden.js HAND_MAX) */
   const gardenV3Rush = (q0) => {
     const f = F(), hb = HB(f), day = todayBkk(), now = Date.now(); if (hb.rush === day) return null
     const add = GV.handOf(skill01(q0)), plots = { ...hb.plots }; let n = 0
@@ -2522,7 +2522,7 @@ export function useRpg() {
   }
   const pay0 = (fiat, farm, text) => pay(fiat, 0, { icon: '🏪', text }, { farm })
   /** k = one item key with qty, or a list [{ k, qty }] of up to 3 kinds of the buyer's tag (multi-item deal) */
-  /** the shop rush (arcade/shop.js), once a Bangkok day: buyers hear about the stall (tycoon.js rushDeal). No FIAT by itself; every cap stays. */
+  /** the shop rush (lib/play/pot.js), once a Bangkok day: buyers hear about the stall (tycoon.js rushDeal). No FIAT by itself; every cap stays. */
   const merchV3Rush = (q0) => {
     const f = F(), day = todayBkk(); if (f.merchant?.rush?.d === day) return null
     const q = skill01(q0); saveFarm({ ...f, merchant: { ...(f.merchant || {}), rush: { d: day, q } } }); sfx(q >= 0.6 ? 'levelup' : 'click'); return { q }

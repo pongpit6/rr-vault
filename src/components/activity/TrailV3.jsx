@@ -41,7 +41,7 @@ export default function TrailV3({ rpg, onClose, title = 'ตามรอยข�
   const cands = XV.candidates(C, st.known, st.cut)
   const marks = XV.marked(C, st.known)
   const siteKnown = C.obj === 'relic' ? true : C.obj === 'tracking' ? st.known.includes('t2') : C.obj === 'cipher' || C.obj === 'mystery'
-  // inspecting = exploring the ruin by lantern (arcade/dungeon.js); the clue is found either way, a good run gives a step back
+  // inspecting = exploring the ruin by lantern (lib/play/delve.js); the clue is found either way, a good run gives a step back
   const [search, setSearch] = useState(null)
   const act = (x, searched = false) => { if (x.a === 'inspect' && !searched) { setAsk(null); setSearch(x); return } const r = rpg.trailV3Act(x); if (!r) { actFx('bad'); return } trailFx(x, r); if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
   const apAll = (st.ap || 0) + (st.spare || 0)

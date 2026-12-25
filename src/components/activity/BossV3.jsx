@@ -52,7 +52,7 @@ export default function BossV3({ rpg, onClose, title = 'บอสประจำ
   const look = { boss: boss?.id, bg: bt }
   const add = (a) => { if (!live || doneToday || cleared || anim) return; if (q.includes(a)) { sfx('close'); setQ(q.filter((x) => x !== a)); return } const nq = [...q, a]; if (!BV.queueWhy(nq, gear, st)) { sfx('place'); setQ(nq) } else sfx('error') }
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= q.length) return; const nq = [...q]; [nq[i], nq[j]] = [nq[j], nq[i]]; setQ(nq) }
-  // the day's raid is fought by hand first (arcade/boss.js); how well it went adds damage, skipping adds none
+  // the day's raid is fought by hand first (lib/play/brawl.js); how well it went adds damage, skipping adds none
   const [fight, setFight] = useState(false)
   const go = () => { if (!q.length || why || fight || anim) return; sfx('open'); setFight(true) }
   const land = (sk = 0) => {

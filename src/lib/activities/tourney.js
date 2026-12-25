@@ -256,7 +256,7 @@ export function autoFinish(run, ms) {
   return m
 }
 
-/* ---------------- the real-time match (arcade/duel.js) ---------------- */
+/* ---------------- the real-time match (lib/play/brawl.js) ---------------- */
 /** what the fighter brings into the ring: the defensive track's HP, the offensive track's and style's hits */
 export const rtOpt = (run, k) => { const P = playerOf(run.tr, run.style); return { bracket: run.bracket, k, w: NPCS[run.roster[k]].w, hp: Math.round((100 * P.maxHp) / 20 / 2 + 50), atk: 1 + 0.04 * (P.offBonus || 0) + (run.style === 'offensive' ? 0.04 : 0) } }
 /** a finished real-time match as a match record; me/npc = HP left as 0..1 */

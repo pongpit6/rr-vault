@@ -76,7 +76,7 @@ function StarterPick({ rpg }) {
       {CL.STARTERS.map((id) => { const d = CL.PRESET_INFO[id]; return (
         <button key={id} type="button" disabled={busy} onClick={async () => { setBusy(true); await rpg.duelStarter(id); setBusy(false) }} data-testid={`starter-${id}`}
           className="px-inner p-2 w-full text-left flex gap-2 items-center active:scale-[.99]">
-          <DuelCard id={CL.PRESET[id].leader} size={52} />
+          <DuelCard as="div" id={CL.PRESET[id].leader} size={52} />
           <span className="text-[11px]"><b className="text-[12px] block">{d.name}</b>{d.combo}</span>
         </button>) })}
     </div>

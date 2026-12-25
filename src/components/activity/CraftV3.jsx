@@ -64,7 +64,7 @@ export default function CraftV3({ rpg, onClose, title = 'งานสั่ง�
   const choose = (cmd) => {
     if (!cr || st.over) return
     const e = CV.effect(run, st, cmd); if (!e.ok || st.used >= run.apDay) return
-    // the strike is played on the anvil (arcade/forge.js); 'assist' keeps the three-button helper, 'skip' the base effect
+    // the strike is played on the anvil (lib/play/blade.js); 'assist' keeps the three-button helper, 'skip' the base effect
     if ((cmd === 'shape' || cmd === 'fine') && mode === 'timing') { setSel(cmd); setForge({ cmd, band: e.band }); return }
     if ((cmd === 'shape' || cmd === 'fine') && mode === 'assist') { setSel(cmd); setTiming({ cmd, ready: false }); setTimeout(() => { t0.current = performance.now(); setTiming({ cmd, ready: true }); const loop = (now) => { setPos(CV.timingPos(now - t0.current)); raf.current = requestAnimationFrame(loop) }; if (mode === 'timing') raf.current = requestAnimationFrame(loop) }, 400); return }
     setSel(cmd)

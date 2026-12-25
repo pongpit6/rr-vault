@@ -494,3 +494,12 @@ His words 14:42: "มองไม่เห็นตัวอักษร ฝา�
 - Same family, found by the scan: cream game pages in the night theme (tabs, deck editor and league had pale letters on cream) now carry `keep-day`; the accent card of the money pages is shaded so that white letters read on it, also at night; helper grey is darker on white pages; tier colours are lighter on the dark skin; green "ready" buttons are darker.
 - `tests/dropdown-ui.py` measures it: money pages, Crystal Duel, activities, game pages, three themes. Lists need 4.5:1, words 2.9:1. A new light page inside a game needs `keep-day`.
 - Figures, rules, cards and lore: untouched.
+
+## 103. The replaced games are gone (25 Dec 2026)
+His words 16:01: "ดำเนินการต่อได้เลย แล้วเดี๋ยวค่อย Merge Deploy ทีเดียว ตรวจสอบความเรียบร้อยให้ดีนะครับ", after the note that removing the old engines comes next.
+- Removed: nine first-arcade engines (`lib/arcade` siege, boss, duel, dungeon, forge, garden, shop, caravan, ring) with their scenes, thumb code and lessons; the first boards of all ten activities (`CampaignBoards`, `CampaignsUI`, `HerbFishUI`, `Games2Kit`, `MiniGamesKit`, `GameBoard`, most of `ActivitiesUI`); how-to texts nobody could open. None of them could be reached: `lib/play` and `activity/*V3` took their place on 24 Dec and before.
+- `Arcade.jsx` now plays three games: giant fish, sky shooter, pinball. `ActBoard` is a short list of screens.
+- Kept on purpose: the rules in `minigames.js`, `games2.js`, `campaigns.js` and the actions in `rpg.js`, because old saves, records and town talk still read them; all pictures; the old tarot text (lore).
+- The ticket shop was the last page still drawn sideways on a phone. It stands upright now, with larger letters, and says how many tickets are missing. Goods, prices, odds and limits unchanged.
+- Two tidy-ups: no button inside a button in the starter decks, no React warnings in the page sweep.
+- About 3,400 lines and 220 KB of script less. No save, reward or number changed.

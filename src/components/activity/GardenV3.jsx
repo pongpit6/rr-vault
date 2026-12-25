@@ -47,7 +47,7 @@ export default function GardenV3({ rpg, onClose, title = 'สวนสมุน�
   const [pref] = useMotionPref()
   const P = plots[sel], H = P ? HF.HERB[P.herb] : null, legacy = P && P.v !== 3
   const L = P?.v === 3 ? GV.legalCare(P, now) : {}, ready = P && now >= (P.readyAt || (P.at + (H?.hours || 0) * 3600000))
-  // the garden game (arcade/garden.js) tends every bed at once, once a day; the single cares below stay one tap
+  // the garden game (lib/play/pot.js) tends every bed at once, once a day; the single cares below stay one tap
   const [page, setPage] = useState(null) // the greenhouse and the herb book
   const [tend, setTend] = useState(false), rushed = hb.rush === todayBkk(), growing = plots.filter((p) => p?.v === 3 && now < p.readyAt).length
   const doCare = (k) => {

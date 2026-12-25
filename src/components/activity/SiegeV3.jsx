@@ -111,7 +111,7 @@ export default function SiegeV3({ rpg, onClose, title = 'ล้อมเมื�
   }
   const skip = () => { if (anim) { timers.current.forEach(clearTimeout); setAnim(null) } }
   const start1 = (q = null) => { if (q === null) { setFight(0); return } setFight(null); const r = rpg.siegeV3Plan(place, builds, q); if (r) { setBuilds([]); setSel(null); setTool(null); play(r.subs.at(-1)) } }
-  // each subwave is fought by hand on the real lanes first (arcade/siege.js); a clean defence stops leaks, skipping = the plan alone
+  // each subwave is fought by hand on the real lanes first (lib/play/fort.js); a clean defence stops leaks, skipping = the plan alone
   const [fight, setFight] = useState(null)
   const mon = (t) => monOf(run, t), look = { mon }
   const start2 = (q = null) => { if (q === null) { setFight(1); return } setFight(null); const reposFirst = em.filter((e) => e.id === 'reposition'), rest = em.filter((e) => e.id !== 'reposition'); const r = rpg.siegeV3Mid(builds, [...reposFirst, ...rest], q); if (r) { setBuilds([]); setEm([]); setEmPick(null); setSel(null); setPlace({ ...(r.place || place) }); play(r.subs.at(-1)) } }
