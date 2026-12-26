@@ -12,6 +12,7 @@ import { Emo, PxIcon } from './px'
 import { Portrait } from './RpgBits'
 import { SHEETS } from '../lib/spriteSheets'
 import FarmScene from './FarmScene'
+import { lifeOf, livesOf } from '../lib/mapLife'
 import { sfx } from '../lib/sfx'
 import CardAlbum, { PityBar } from './CardAlbum'
 import * as HA from '../lib/huntAdvice'
@@ -183,13 +184,14 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const star = nmStar(f, map, rpg.level) // แผนที่ฝันร้าย
   const wpn = f.bench?.wp?.[f.bench.on] || null // the weapon he forged: only how the last blow looks
+  const lives = livesOf(f, [...MAPS.map((m) => m.id), 'core']), life = lives[map.id]
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative" ref={sceneBox}>
-          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene nm={star} aura={auraOf(f)?.c} wpn={wpn} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
+          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene lives={lives} nm={star} aura={auraOf(f)?.c} wpn={wpn} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ Full Screen</button>}
-          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} nm={star} aura={auraOf(f)?.c} wpn={wpn} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
+          {full && <HuntFull lives={lives} onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} nm={star} aura={auraOf(f)?.c} wpn={wpn} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setPw(true)} className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5 underline decoration-dotted" data-testid="power-open" title="ดูว่าพลังมาจากไหน">พลังทีม {rpg.power}</button>}
           <PowerSheet rpg={rpg} mon={last} open={pw} onClose={() => setPw(false)} />
           <PhaseBadge />
@@ -205,7 +207,9 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           {inCore ? null
             : star ? <><div className="text-[11px] text-slate-500">ฝันร้าย {star} ดาว: บอส “{bossOf(map).name}” ออกหลังชนะครบ {NM_BOSS_AFTER} ตัว (ตอนนี้ {Math.min(NM_BOSS_AFTER, nmOf(f).k[map.id] || 0)})</div><Bar pct={(nmOf(f).k[map.id] || 0) / NM_BOSS_AFTER} color="#a855f7" /></>
             : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
-          <Bar pct={kills / bossNext} color="#ef4444" /></>}
+          <Bar pct={kills / bossNext} color="#ef4444" />
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500" data-testid="map-life" data-pct={life.pct}><Emo e="🌸" size={16} /><b className="text-slate-700">Map Life {life.pct}%</b><span>{life.pct >= 100 ? 'แมพนี้บานเต็มที่แล้ว' : life.p < 1 ? 'ล่าต่อ สีของแมพจะค่อย ๆ กลับมา' : 'ล้มบอสอีก ดอกไม้จะเพิ่มขึ้น'}</span></div>
+          <Bar pct={life.pct / 100} color="#ec4899" /></>}
           {!rpg.camp?.on && <button type="button" onClick={() => setFull(true)} className="px-btn ready w-full justify-center min-h-[52px] font-bold" data-testid="hunt-tap"><Emo e="⚔️" size={20} /> เข้าไปสู้เองแบบเต็มจอ</button>}
           <TarotStrip t={rpg.tarot} />
           <div className="flex gap-1 flex-wrap text-[10px]" data-testid="farm-passives">
@@ -976,7 +980,7 @@ function MapStoryBody({ m, f, rpg }) {
   const gl = m.mons.filter((x) => f.glowDex?.[x.id]), on = gl.length > 0
   return (
     <div className="space-y-2.5" data-testid={`story-body-${m.id}`}>
-      <div className="h-24 border-2 border-slate-800" style={{ backgroundImage: `url(./sprites/map_${m.id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? 'none' : 'grayscale(1) brightness(.6)' }} />
+      <div className="h-24 border-2 border-slate-800" style={{ backgroundImage: `url(./sprites/map_${m.id}.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated', filter: u ? `saturate(${(0.25 + lifeOf(f, m.id).p * 0.75).toFixed(2)})` : 'grayscale(1) brightness(.6)' }} />
       <div className="text-[12px] text-slate-600 italic whitespace-pre-line">{MAP_LORE[m.id]}</div>
       {STORY[m.id].map((text, i) => (
         <div key={i} className={`px-inner p-2.5 ${open[i] ? '' : 'opacity-60'}`}>

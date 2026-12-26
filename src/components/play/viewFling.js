@@ -1,6 +1,6 @@
 /** ดีดมอน on screen: the board from above, monsters standing in their circles, everything answers a touch. */
 import * as F from '../../lib/play/fling'
-import { actor, img, icon, text, bar, cover, wideOf } from '../arcade/paint'
+import { actor, img, icon, text, bar, cover, wideOf, aura } from '../arcade/paint'
 import { panel } from './run'
 import { sfx, rise } from '../../lib/sfx'
 import { setHeat } from '../../lib/music'
@@ -20,7 +20,7 @@ export const CAST = {
 const GROUND = { meadow: ['dw_t_path', 3, 3, null, '#2f6b35'], forest: ['dw_t_deep', 3, 3, null, '#0c3f3a'], mine: ['dw_t_cave', 0, 0, null, '#20263a'], desert: ['dw_t_sand', 3, 3, 'rgba(180,110,40,.22)', '#a8743a'], snow: ['dw_t_snow', 3, 3, 'rgba(60,110,170,.28)', '#5f86ad'], volcano: ['dw_t_deep', 0, 0, 'rgba(170,30,10,.25)', '#3a0f0f'], shadow: ['dw_t_plaza', 0, 0, 'rgba(50,20,90,.5)', '#1c1030'], swamp: ['dw_t_deep', 3, 3, 'rgba(90,120,20,.3)', '#1f3a24'] }
 const who = (land, f) => { if (f.mon) return `mon:${f.mon}`; const c = CAST[land][f.t]; return `mon:${Array.isArray(c) ? c[f.id % c.length] : c}` }
 const TIP = ['ลากถอยหลัง แล้วปล่อย', 'จุดสีทองข้างตัว โดนแล้วเจ็บกว่ามาก', 'ผ่านเพื่อนเมื่อไร เพื่อนช่วยสู้', 'เลขบนหัว คืออีกกี่เทิร์นมันจะตีเรา']
-const NEW = { brick: 'กำแพงผลึก: ชนทีเดียวแตก ก้อนสีทองมีของข้างใน', warp: 'ประตูมิติ: พุ่งเข้าบานหนึ่ง โผล่อีกบาน', bar: 'กำแพงแสง: ชน 4 ครั้งแล้วแตก', tie: 'ล่ามโซ่: ต้องล้มคู่นี้ในนัดเดียวกัน ไม่งั้นฟื้น', core: 'แกนพลัง: ยังอยู่ บอสเจ็บแค่ครึ่งเดียว', ult: 'ท่าไม้ตายเต็มแล้ว แตะปุ่มก่อนดีด' }
+const NEW = { brick: 'กำแพงผลึก: ชนทีเดียวแตก ก้อนสีทองมีของข้างใน', warp: 'ประตูมิติ: พุ่งเข้าบานหนึ่ง โผล่อีกบาน', bar: 'กำแพงแสง: ชน 4 ครั้งแล้วแตก', tie: 'ล่ามโซ่: ต้องล้มคู่นี้ในนัดเดียวกัน ไม่งั้นฟื้น', core: 'แกนพลัง: ยังอยู่ บอสเจ็บแค่ครึ่งเดียว', daze: 'โดนจุดสีทอง 2 ครั้งในนัดเดียว = สับสน ตาหน้ามันจะตีพวกเดียวกัน', ult: 'ท่าไม้ตายเต็มแล้ว แตะปุ่มก่อนดีด' }
 const EL = { leaf: '#22c55e', water: '#0ea5e9', fire: '#f97316' }, col = (s, id) => s.team.find((m) => m.id === id)?.c || '#fff'
 const X = (V, x) => V.ox + x * V.k, Y = (V, y) => V.oy + y * V.k
 
@@ -82,6 +82,8 @@ export default {
     else if (e.k === 'item') { sfx('pickup'); fx.spark(x, y, { n: 12, colors: ['#fff', e.i === 'heart' ? '#fb7185' : '#fde047'] }); fx.text(x, y - 20, e.i === 'heart' ? `+${Math.round(s.maxHp * 0.18)}` : 'ดาบ! แรง x1.6', { c: e.i === 'heart' ? '#86efac' : '#fde047', size: 17, life: 1 }) }
     else if (e.k === 'heal') { sfx('heal'); V.hpGlow = 1; fx.gv('healburst', V.w / 2, V.by - 20, 24 * k, { life: 0.6 }) } else if (e.k === 'cold') { sfx('el_ice'); fx.gv('icecrystaltrap', x, y, 17 * k, { life: 0.8 }); fx.text(x, y - 26, '❄ ช้าลง', { c: '#a5f3fc', size: 15 }) }
     else if (e.k === 'strike') { V.lunge = { t: 0 }; sfx('hurt'); fx.light('#ef4444', 0.4); fx.pow(16, 0.06); fx.text(V.w / 2, V.by - 26, `-${e.n}`, { c: '#fca5a5', size: 38, life: 1 }); fx.beam(x, y, V.w / 2, V.by + 20, { c: '#fca5a5', w: 14, life: 0.25 }) }
+    else if (e.k === 'daze') { sfx('magic'); fx.ring(x, y, { r: 15 * k, c: '#f0abfc', w: 9 }); fx.spark(x, y - e.r * k * 0.6, { n: 14, sp: 190, colors: ['#fde047', '#f0abfc', '#fff'] }); fx.text(x, y - e.r * k - 14, 'CONFUSED!', { c: '#f0abfc', size: 21, life: 1.2 }); if (!V.told.daze) { V.told.daze = 1; V.note = { t: 0, s: NEW.daze } } }
+    else if (e.k === 'muddle') { const a = X(V, e.tx), b = Y(V, e.ty); sfx('whoosh'); sfx('clash'); if (!e.self) { fx.beam(x, y, a, b, { c: '#f0abfc', w: 12, life: 0.3 }); fx.beam(x, y, a, b, { c: '#fff', w: 5, life: 0.24 }) } fx.gv('impact', a, b, 26 * k, { life: 0.4 }); fx.pow(12, 0.07); fx.text(a, b - 13 * k, e.self ? 'ล้มเอง!' : 'FRIENDLY FIRE!', { c: '#fde047', size: 20, life: 1.2 }); if (!V.calm) V.slow = Math.max(V.slow || 0, 0.18) }
     else if (e.k === 'angry') { sfx('fail'); V.banner = { t: 0, a: 'ศัตรูเดือดแล้ว ตีทุกเทิร์นและแรงขึ้น', c: '#fca5a5' } }
     else if (e.k === 'clear') { sfx('win'); stamp(V, 'ROOM CLEAR!', '#86efac') } else if (e.k === 'pick') sfx('open'); else if (e.k === 'boon') sfx('levelup')
     else if (e.k === 'over') { sfx('fail'); V.slow = 0.8; V.banner = { t: 0, a: 'DEFEATED…', c: '#fca5a5' } }
@@ -121,7 +123,8 @@ export default {
         const sp = F.SPOT * (1 + 0.22 * (s.boons.spot || 0)); g.lineCap = 'butt'; g.strokeStyle = '#7c2d12'; g.lineWidth = R * 0.27; g.beginPath(); g.arc(x, y, R * 0.98, f.spot - sp, f.spot + sp); g.stroke(); g.strokeStyle = Math.sin(V.t * 6) > 0 ? '#fef08a' : '#facc15'; g.lineWidth = R * 0.17; g.beginPath(); g.arc(x, y, R * 0.98, f.spot - sp + 0.05, f.spot + sp - 0.05); g.stroke()
         if (f.t === 'guard') { g.strokeStyle = '#0f172a'; g.lineWidth = R * 0.34; g.beginPath(); g.arc(x, y, R * 1.04, f.face - 1.05, f.face + 1.05); g.stroke(); g.strokeStyle = '#cbd5e1'; g.lineWidth = R * 0.2; g.beginPath(); g.arc(x, y, R * 1.04, f.face - 1, f.face + 1); g.stroke() }
         const bw2 = R * 1.5; life(g, V, f.id, x - bw2 / 2, y + R * 0.92, bw2, f.t === 'boss' ? 8 : 5, f.hp / f.max, hot ? '#f87171' : '#4ade80', { boss: f.t === 'boss' })
-        const nx = x - R * 0.82, ny = y - R * 0.95, z = f.n <= 1 ? 12 + Math.sin(V.t * 9) * 1.5 : 11; g.fillStyle = '#050a18'; g.beginPath(); g.arc(nx, ny, z + 2, 0, 7); g.fill(); g.fillStyle = hot ? '#dc2626' : f.n === 2 ? '#d97706' : '#334155'; g.beginPath(); g.arc(nx, ny, z, 0, 7); g.fill(); text(g, Math.max(0, f.n), nx, ny + 1, 15, '#fff', { outline: false })
+        if (f.conf) aura(g, 'confuseorbit', x, y - R * 0.55, R * 1.9, V.t + f.id); else if (f.gold && s.phase === 'fly') for (let i = 0; i < F.DAZE; i++) { g.fillStyle = '#050a18'; g.beginPath(); g.arc(x + (i - 0.5) * 14, y - R * 1.25, 6, 0, 7); g.fill(); g.fillStyle = i < f.gold ? '#fde047' : '#475569'; g.beginPath(); g.arc(x + (i - 0.5) * 14, y - R * 1.25, 4, 0, 7); g.fill() }
+        const nx = x - R * 0.82, ny = y - R * 0.95, z = f.n <= 1 ? 12 + Math.sin(V.t * 9) * 1.5 : 11; g.fillStyle = '#050a18'; g.beginPath(); g.arc(nx, ny, z + 2, 0, 7); g.fill(); g.fillStyle = f.conf ? '#a21caf' : hot ? '#dc2626' : f.n === 2 ? '#d97706' : '#334155'; g.beginPath(); g.arc(nx, ny, z, 0, 7); g.fill(); text(g, Math.max(0, f.n), nx, ny + 1, 15, '#fff', { outline: false })
         if (f.el) { const m = s.team[s.turn], up = m?.el ? edge(m.el, f.el) : 1; g.fillStyle = '#050a18'; g.beginPath(); g.arc(x + R * 0.82, ny, 11, 0, 7); g.fill(); g.fillStyle = EL[f.el]; g.beginPath(); g.arc(x + R * 0.82, ny, 8.5, 0, 7); g.fill(); if (s.phase === 'aim' && up !== 1) text(g, up > 1 ? '▲' : '▼', x + R * 0.82, ny + 1, 13, '#fff') }
         if (f.t === 'bomb') icon(g, '💥', x + R * 0.85, y - R * 0.85, 20)
       } else {

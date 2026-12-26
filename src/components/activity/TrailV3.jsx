@@ -20,6 +20,8 @@ import { EmoText } from '../px'
 import { ActivityShell, HudChip, ActBtn, ResultSheet } from './ActivityShell'
 import { UpgradeTree } from './MasteryKit'
 import ArcadePlay from '../arcade/Play'
+import DigHand, { DIG_OF, digOn, setDig } from './DigHand'
+import { useMotionPref } from './motion'
 
 const MEDAL_TH = { gold: '🥇 Gold', silver: '🥈 Silver', bronze: '🥉 Bronze' }
 const FINAL_TH = { treasure: 'ขุด', relic: 'เปิดแท่น', cipher: 'ใส่รหัส', mystery: 'ชี้ตัวคนร้าย', tracking: 'ขุดล้อมรัง', temple: 'เปิดผนึก' }
@@ -43,8 +45,10 @@ export default function TrailV3({ rpg, onClose, title = 'Treasure Trail' }) {
   const marks = XV.marked(C, st.known)
   const siteKnown = C.obj === 'relic' ? true : C.obj === 'tracking' ? st.known.includes('t2') : C.obj === 'cipher' || C.obj === 'mystery'
   // inspecting = exploring the ruin by lantern (lib/play/delve.js); the clue is found either way, a good run gives a step back
-  const [search, setSearch] = useState(null)
-  const act = (x, searched = false) => { if (x.a === 'inspect' && !searched) { setAsk(null); setSearch(x); return } const r = rpg.trailV3Act(x); if (!r) { actFx('bad'); return } trailFx(x, r); if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
+  const [search, setSearch] = useState(null), [dig, setDigging] = useState(null), [byHand, setByHand] = useState(digOn), [pref] = useMotionPref()
+  const act = (x, searched = false) => { if (x.a === 'inspect' && !searched) { setAsk(null); setSearch(x); return } if ((x.a === 'final' || x.a === 'seal') && DIG_OF[C.obj] && byHand) { setAsk(null); setDigging({ x, obj: C.obj, seed: 1 + st.node * 7 + st.day * 31 + st.log.length }); return } const r = rpg.trailV3Act(x); if (!r) { actFx('bad'); return } trailFx(x, r); if (x.a === 'move') { setWalk({ from: st.node, to: x.to, k: Date.now() }); setTimeout(() => setWalk(null), 420) } setAsk(null); setFocus(null) }
+  /** the work is done: the same action as ever; true when it was the right place */
+  const dug = () => { const r = rpg.trailV3Act(dig.x); setFocus(null); if (!r) { actFx('bad'); return false } return !!r.done || r.seals.length > st.seals.length }
   const apAll = (st.ap || 0) + (st.spare || 0)
   const tapNode = (i) => { setFocus(i); if (live && adj[st.node].includes(i) && apAll >= 1) setAsk({ a: 'move', to: i }) }
   // V2 "ไปที่นี่": walk the shortest path one step at a time, stop at new information or when AP runs out
@@ -146,7 +150,8 @@ export default function TrailV3({ rpg, onClose, title = 'Treasure Trail' }) {
   const askBox = ask && <div className="px-inner p-2 space-y-1 border-amber-500" data-testid="tr-ask" role="dialog" aria-label="ยืนยัน">
     <b className="text-[14px]">{ask.a === 'move' ? `เดินไป ${map.names[ask.to]}` : ask.a === 'consult' ? 'ถามชาวบ้าน (ได้ครั้งเดียวทั้งศึก)' : `${FINAL_TH[C.obj]}${C.obj === 'treasure' ? `ที่ ${map.names[st.node]}` : C.obj === 'cipher' ? ` ${ask.answer.split('').map((d) => XV.SYMS[d]).join('')}` : C.obj === 'mystery' ? `: ${XV.SUSPECTS[ask.answer]?.[1]}` : ''}`}</b>
     <div className="text-[12px]">{ask.a === 'move' ? `ใช้ 1 AP · เหลือ ${st.ap - 1}` : ask.a === 'consult' ? 'ใช้ 1 AP · ได้เบาะแสที่ยังไม่รู้ 1 ข้อ' : `ใช้ ${(can('final') || can('seal'))?.cost} AP${['treasure', 'cipher', 'mystery'].includes(C.obj) ? ` · ตอนนี้ยังเป็นไปได้ ${cands.length} ตัวเลือก` : ''} · ถ้าผิด เสียแค่ AP`}</div>
-    <div className="grid grid-cols-2 gap-1"><ActBtn onClick={() => setAsk(null)}>ยกเลิก</ActBtn><ActBtn primary onClick={() => act(ask)} kbd="Enter" testid="tr-ask-yes">ยืนยัน</ActBtn></div></div>
+    <div className="grid grid-cols-2 gap-1"><ActBtn onClick={() => setAsk(null)}>ยกเลิก</ActBtn><ActBtn primary onClick={() => act(ask)} kbd="Enter" testid="tr-ask-yes">ยืนยัน</ActBtn></div>
+    {(ask.a === 'final' || ask.a === 'seal') && DIG_OF[C.obj] && <button type="button" className="px-tab w-full min-h-[44px] !text-[13px]" onClick={() => { setDig(!byHand); setByHand(!byHand) }} aria-pressed={byHand} data-testid="tr-byhand">{byHand ? '⛏️ ลงมือเอง: เปิดอยู่' : '⛏️ ลงมือเอง: ปิดอยู่'}</button>}</div>
   const startBox = !tr && <div className="text-[13px]">{v1 ? 'มีการตามรอยแบบเดิมค้างอยู่' : usedWeek ? 'สัปดาห์นี้ออกสำรวจไปแล้ว' : `5 วัน วันละ ${Pm.ap} AP (ไม่สะสม) · ${O.what}`}</div>
   const panel = <div className="space-y-2 text-[14px]">
     <div className="px-inner p-2" data-testid="tr-obj"><b className="text-[15px]">{O.icon} {O.th}</b> <span className="text-[12px]">· {map.th}</span><div className="text-[12px] text-slate-700">{O.what}</div></div>
@@ -156,13 +161,13 @@ export default function TrailV3({ rpg, onClose, title = 'Treasure Trail' }) {
     : (st.done || st.failed) ? <ActBtn primary size="lg" onClick={claim} kbd="Enter" testid="tr-claim">🏁 สรุปการสำรวจ</ActBtn> : null
   const tree = <UpgradeTree game="trail" prog={prog} week={wkp} activeRun={!!tr} onUpgrade={(t) => rpg.actUpgradeTrack('trail', t)} />
   const book = <div className="space-y-2" data-testid="tr-book"><b><En t="Trail Records" th="12 แผนที่ × 6 ภารกิจ แสดง AP ที่ใช้น้อยที่สุด" /> </b><div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">{XV.MAPS.map((m) => <div key={m.id} className={`rounded border-2 p-1.5 text-[12px] ${prog.masteryByContent?.[m.id] ? 'bg-white border-slate-400' : 'bg-slate-100 border-slate-300 text-slate-500'}`}><b>{m.th}</b><span className="block">{XV.OBJ_IDS.map((o) => (prog.best?.[`${m.id}:${o}`] ? XV.OBJECTIVES[o].icon : '·')).join('')}</span></div>)}</div></div>
-  const howto = <div className="space-y-1.5 text-[14px]"><b>How to Play</b><ol className="list-decimal pl-5 space-y-1"><li>ออกสำรวจ 5 วัน ได้แต้มเดิน (AP) วันละ {Pm.ap} ใช้ไม่หมดไม่เก็บข้ามวัน · เดิน สำรวจ หรือถามชาวบ้านใช้อย่างละ 1 (ถามได้ครั้งเดียว)</li><li>เมื่อมั่นใจแล้ว ไปที่จุดหมายแล้วลงมือ ({FINAL_TH[C.obj]}) ใช้ {Pm.finalCost} AP ถ้าผิดเสียแค่ AP ลองใหม่ได้ คำตอบไม่เปลี่ยน</li><li>ทุกด่านคิดหาคำตอบได้จากเบาะแสภายใน 10 AP ไม่ต้องเดา และไม่ต้องมีอัปเกรดหรือสัตว์เลี้ยง</li><li>สำเร็จวันที่ 2 ได้ 6 ตั๋ว (ทอง) · วัน 3–4 เงิน · วัน 5 ทองแดง</li></ol></div>
+  const howto = <div className="space-y-1.5 text-[14px]"><b>How to Play</b><ol className="list-decimal pl-5 space-y-1"><li>ออกสำรวจ 5 วัน ได้แต้มเดิน (AP) วันละ {Pm.ap} ใช้ไม่หมดไม่เก็บข้ามวัน · เดิน สำรวจ หรือถามชาวบ้านใช้อย่างละ 1 (ถามได้ครั้งเดียว)</li><li>เมื่อมั่นใจแล้ว ไปที่จุดหมายแล้วลงมือ ({FINAL_TH[C.obj]}) ใช้ {Pm.finalCost} AP ถ้าผิดเสียแค่ AP ลองใหม่ได้ คำตอบไม่เปลี่ยน</li>{DIG_OF[C.obj] && <li>ตอนลงมือ ได้ขุดหรือกะเทาะหินเอง ผลเหมือนกดปุ่มทุกอย่าง กด “ทำให้เลย” เพื่อข้าม หรือปิดไว้ในหน้ายืนยัน</li>}<li>ทุกด่านคิดหาคำตอบได้จากเบาะแสภายใน 10 AP ไม่ต้องเดา และไม่ต้องมีอัปเกรดหรือสัตว์เลี้ยง</li><li>สำเร็จวันที่ 2 ได้ 6 ตั๋ว (ทอง) · วัน 3–4 เงิน · วัน 5 ทองแดง</li></ol></div>
   return (
     <ActivityShell id="trail" title={title} status={`${map.th} · ${O.th}`} onClose={onClose} bg={map.bg} hud={hud} keys={keys}
       onCancel={() => { if (ask) { setAsk(null); return true } if (focus != null) { setFocus(null); return true } return false }}
       shortcuts={[['W A S D', 'เลือกทาง กดซ้ำเพื่อเดิน'], ['Enter', 'ยืนยัน'], ['I', 'สำรวจ'], ['N', 'ถามชาวบ้าน'], ['P', 'สัตว์ช่วย'], ['G', FINAL_TH[C.obj]]]}
       scene={scene} panel={panel} primary={primary} tabs={{ upgrade: tree, collection: book, howto }}
-      overlay={search ? <ArcadePlay rpg={rpg} game="dungeon" seed={`${tr?.id}:${st.day}:${st.node}:${st.known.length}`} opt={{ hard: Math.min(2, st.day) }} look={{ bg: map.bg }} gain={`ถ้าทำได้ดี ได้แต้มเดินคืน 1 (เหลืออีก ${Math.max(0, XV.LAMP_MAX - (st.lamp || 0))} ครั้ง) · ข้ามก็ได้เบาะแสปกติ`} onDone={(r) => { const x = search; setSearch(null); act({ ...x, q: r?.q || 0 }, true) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `สำเร็จวันที่ ${res.st.day + 1} · ${MEDAL_TH[res.medal]}` : 'การสำรวจจบลง'}
+      overlay={dig ? <DigHand obj={dig.obj} seed={dig.seed} bg={map.bg} calm={pref.speed === 0 || pref.reduced} onDone={dug} onClose={() => setDigging(null)} onCancel={() => setDigging(null)} /> : search ? <ArcadePlay rpg={rpg} game="dungeon" seed={`${tr?.id}:${st.day}:${st.node}:${st.known.length}`} opt={{ hard: Math.min(2, st.day) }} look={{ bg: map.bg }} gain={`ถ้าทำได้ดี ได้แต้มเดินคืน 1 (เหลืออีก ${Math.max(0, XV.LAMP_MAX - (st.lamp || 0))} ครั้ง) · ข้ามก็ได้เบาะแสปกติ`} onDone={(r) => { const x = search; setSearch(null); act({ ...x, q: r?.q || 0 }, true) }} /> : res && <ResultSheet outcome={res.medal ? 'win' : 'fail'} medal={res.medal} title={res.medal ? `สำเร็จวันที่ ${res.st.day + 1} · ${MEDAL_TH[res.medal]}` : 'การสำรวจจบลง'}
         why={[`${O.icon} ${O.th} · ${map.th}`, `ใช้ AP ${res.used} · ผิด ${res.st.wrong.length} ครั้ง`, `คำตอบ: ${C.obj === 'treasure' || C.obj === 'tracking' ? map.names[C.answer] : C.obj === 'cipher' || C.obj === 'temple' ? C.answer.split('').map((d) => XV.SYMS[d]).join(' ') : C.obj === 'mystery' ? XV.SUSPECTS[C.answer][1] : 'เปิดแท่นปลายทาง'}`]}
         reward={[`🎟️ ตั๋ว +${res.added}${res.over ? ` (เกินเพดานสัปดาห์ ${res.over})` : ''}`, `📦 วัสดุ +${res.mats}`]}
         progress={{ xp: res.xp, tk: res.tk, over: res.xpOver, levelUp: res.levelUp }} actions={[{ label: 'OK', primary: true, onClick: () => setRes(null), testid: 'tr-ok' }]} />} />)

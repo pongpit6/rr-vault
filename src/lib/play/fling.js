@@ -3,6 +3,7 @@
  * Four monsters take turns. A foe's number counts down after each shot; at zero it strikes. The bright spot on a foe takes
  * far more. Every monster fills its own great move and lets it off when he says so. Boards of the lands hold warps, bars of light and
  * foes tied by a chain; the boss of a stage carries two cores and changes when he is half down. After every floor one gift out of three; every fifth floor a boss. The run ends when the hearts are gone.
+ * Round four (27 Dec 2026): two touches of the bright spot in one flight and the foe is confused: at its next blow it strikes its nearest friend.
  */
 import { DT, clamp, seedOf, rnd, between, int, pick, emit } from './kit.js'
 import { edge } from './elem.js'
@@ -35,7 +36,7 @@ export const BOONS = {
   spot: { th: 'Sharp Eye', d: 'จุดอ่อนกว้างขึ้นและเจ็บขึ้น', e: '🎯', max: 4 }, heart: { th: 'Warm Heart', d: 'ฟื้น 40 และหัวใจสูงสุด +10', e: '❤' },
   bolt: { th: 'Combo Bolt', d: 'ทุก 8 ฮิต ฟ้าผ่าศัตรูทุกตัว', e: '⚡' }, fast: { th: 'Tailwind', d: 'พุ่งเร็วขึ้นและไปได้นานขึ้น', e: '💨', max: 4 },
   big: { th: 'Giant Size', d: 'ตัวที่พุ่งใหญ่ขึ้น ชนง่ายขึ้น', e: '🍄', max: 3 }, ice: { th: 'Cold Touch', d: 'โดนครั้งแรกในนัด เลขศัตรู +1 (โอกาส 35%)', e: '🧊', max: 2 },
-  leech: { th: 'Drain', d: 'ทุก 10 ฮิต ฟื้นหัวใจ 2', e: '💧', max: 4 }, power: { th: 'Power Surge', d: 'ดาเมจทุกตัว +18%', e: '💪' },
+  daze: { th: 'Dizzy Star', d: 'โดนจุดอ่อนครั้งเดียวก็มีโอกาส 40% ที่จะสับสน', e: '💫', max: 2 }, leech: { th: 'Drain', d: 'ทุก 10 ฮิต ฟื้นหัวใจ 2', e: '💧', max: 4 }, power: { th: 'Power Surge', d: 'ดาเมจทุกตัว +18%', e: '💪' },
   chain: { th: 'Thunder Burst', d: 'ศัตรูที่ล้มปล่อยสายฟ้าใส่ตัวที่เหลือทุกตัว', e: 'sk_storm', max: 1, mix: ['boom', 'bolt'] }, pinball: { th: 'Mad Ball', d: 'ชนกำแพงแล้วได้ความเร็วคืนเกือบเต็ม', e: 'it_ball', max: 1, mix: ['wall', 'fast'] }, choir: { th: 'Choir', d: 'เพื่อนแต่ละตัวช่วยได้ 2 ครั้งต่อนัด', e: 'el_wood', max: 1, mix: ['friend', 'twin'] }, titan: { th: 'Titan', d: 'แรงขึ้น 30% และเลขศัตรูที่โดน +1 ทุกนัดแรก', e: 'ev_guide', max: 1, mix: ['big', 'power'] },
 }
 const LANDS = ['meadow', 'forest', 'mine', 'desert', 'snow', 'volcano', 'shadow']
@@ -55,7 +56,7 @@ const clear = (s, x, y, r, gap = 3) => [...s.foes, ...s.bumps, ...s.items, ...s.
 function place(s, r, y0, y1, gap) { for (let i = 0; i < 160; i++) { const x = between(s, r + 3, W - r - 3), y = between(s, y0, y1); if (clear(s, x, y, r, i > 90 ? 1 : gap)) return { x, y } } return null }
 export function nextFloor(s) {
   s.floor++; const f = s.floor, boss = s.bossAt ? f === s.bossAt : f % 5 === 0, g = f + s.up, k = (s.map ? 1.12 : 1.17) ** (g - 1) * (s.map ? 1.12 : 1) * 1.011 ** ((g - 1) ** 2) * (1 + g * 0.05) * (s.bossAt && boss ? 0.8 : 1); s.pads = []; s.bars = []; s.warps = []; s.bricks = []; s.foes = []; s.bumps = []; s.items = []; s.combo = 0
-  const add = (t, o, at) => { const p = at || place(s, o.r, 20, 104, 4); if (p) s.foes.push({ id: s.id++, t, ...p, ...o, max: o.hp, spot: between(s, 0, 6.283), n: Math.max(1, o.cd + law(s, 'cd') + (s.kit.calm ? 1 : 0)), last: -9, in: 0, flash: 0, born: s.t + s.foes.length * 0.07 }) }
+  const add = (t, o, at) => { const p = at || place(s, o.r, 20, 104, 4); if (p) s.foes.push({ id: s.id++, t, ...p, ...o, dmg: o.dmg * (s.real ? 1.1 : 1 + g * 0.055), max: o.hp, spot: between(s, 0, 6.283), n: Math.max(1, o.cd + law(s, 'cd') + (s.kit.calm ? 1 : 0)), last: -9, in: 0, flash: 0, born: s.t + s.foes.length * 0.07 }) }
   if (s.real) { ring(s, add); bits(s, f); s.phase = 'drop'; s.pt = 0; s.here = 0; emit(s, 'floor', { n: f, boss: false, land: s.land || 'meadow', ring: true, last: f >= s.goal }); return }
   if (boss) add('boss', { r: 17, hp: Math.round(420 * k), cd: 3, dmg: 13 + f * 1.6 }, { x: 50, y: 46 }); if (boss && s.map) { const B = s.foes[0]; for (const x of [20, 80]) add('core', { r: 8, hp: Math.round(120 * k), cd: 99, dmg: 0, of: B.id }, { x, y: 38 + int(s, 14) }) }
   const n = boss ? (s.map ? 1 : 3) + Math.min(2, Math.floor(f / 10)) : 4 + Math.min(4, Math.floor(f / 2.5))
@@ -90,7 +91,7 @@ export function launch(s, ang, pow = 1) {
   if (s.phase !== 'aim') return false
   const m = s.team[s.turn], rage = s.rage && m.ch >= m.need, uk = rage ? m.friend : null, v = V0 * m.spd * clamp(pow, 0.35, 1) * (1 + 0.1 * has(s, 'fast')) * (rage ? 1.18 : 1), one = (a, ghost) => ({ i: s.turn, x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: m.r * (1 + 0.22 * has(s, 'big')), ghost, sq: 0 })
   s.run = [one(ang, false)]; for (let i = 0; i < has(s, 'twin'); i++) s.run.push(one(i ? ang + Math.PI * 0.5 : Math.PI - ang, true))
-  s.team.forEach((q) => { q.used = false; q.uses = 0; q.wait = 0 }); s.foes.forEach((f) => { f.in = 0; f.cold = false }); s.combo = 0; s.mul = 1; s.sword = 1; s.steady = rage ? (uk === 'push' ? 2.5 : 1.3) : 0; s.team.forEach((q) => { q.ch = Math.min(q.need, q.ch + 1) }); if (rage) { m.ch = 0; s.ults++; great(s, m, uk) } s.rage = false; s.raging = rage; s.uk = uk; s.un = 0; s.shots++; if (++s.here === ANGRY + 1 && !s.real) emit(s, 'angry'); s.phase = 'fly'; s.pt = 0; emit(s, 'launch', { x: m.x, y: m.y, a: ang, rage, id: m.id }); return true
+  s.team.forEach((q) => { q.used = false; q.uses = 0; q.wait = 0 }); s.foes.forEach((f) => { f.in = 0; f.cold = false; f.gold = 0 }); s.combo = 0; s.mul = 1; s.sword = 1; s.steady = rage ? (uk === 'push' ? 2.5 : 1.3) : 0; s.team.forEach((q) => { q.ch = Math.min(q.need, q.ch + 1) }); if (rage) { m.ch = 0; s.ults++; great(s, m, uk) } s.rage = false; s.raging = rage; s.uk = uk; s.un = 0; s.shots++; if (++s.here === ANGRY + 1 && !s.real) emit(s, 'angry'); s.phase = 'fly'; s.pt = 0; emit(s, 'launch', { x: m.x, y: m.y, a: ang, rage, id: m.id }); return true
 }
 /** what a great move does the moment it starts */
 function great(s, m, k) {
@@ -117,10 +118,18 @@ function form(s, f) {
   for (let i = 0; i < 2; i++) { const p = place(s, 7.5, 20, 100, 2); if (p) s.foes.push({ id: s.id++, t: 'small', ...p, r: 7.5, hp: Math.round(40 * k), max: Math.round(40 * k), cd: 3, n: 3, dmg: 6 + s.floor * 1.2, spot: between(s, 0, 6.283), last: -9, in: 0, flash: 0, born: s.t }) }
 }
 const mult = (s) => (1 + 0.18 * has(s, 'power')) * s.P * (has(s, 'titan') ? 1.3 : 1)
+/** touches of the bright spot in one flight that confuse; a boss needs one more */
+export const DAZE = 2
+/** a confused foe strikes the nearest of its own; alone it falls over its feet */
+function muddle(s, f) {
+  f.conf = false; const o = s.foes.filter((q) => q !== f && q.hp > 0 && q.t !== 'core').sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0], t = o || f; s.tricked = (s.tricked || 0) + 1; emit(s, 'muddle', { x: f.x, y: f.y, tx: t.x, ty: t.y, self: !o, id: f.id })
+  if (f.t === 'bomb') { f.hp = 0; s.kills++; s.q.push({ at: s.t + 0.05, k: 'burst', x: f.x, y: f.y, r: 34, n: f.max * 1.3 }) } else hurt(s, t, Math.min(f.max, t.max) * (o ? 0.45 : 0.25)); untie(s); s.foes = s.foes.filter((q) => q.hp > 0)
+}
 /** one touch of the flying monster */
 function touch(s, m, f, nx, ny) { // nx, ny: from the foe to the monster
   s.combo++; s.best = Math.max(s.best, s.combo); const a = Math.atan2(ny, nx), T = s.team[m.i], crit = angleGap(a, f.spot) < SPOT * (1 + 0.22 * has(s, 'spot')), shield = f.t === 'guard' && angleGap(a, f.face) < 1.05
   let n = T.atk * (T.el && f.el ? edge(T.el, f.el) : 1) * (T.crit && rnd(s) < T.crit ? 1.6 : 1) * mult(s) * s.mul * s.sword * (1 + Math.min(1.5, s.combo * 0.025)) * (m.ghost ? 0.55 : 1) * (s.raging ? 1.35 : 1) * (T.move === 'pierce' ? 1.25 : 1); if (shield) n *= 0.15; else if (crit) n *= 2.4 + 0.4 * has(s, 'spot')
+  if (crit && !shield && !m.ghost && f.t !== 'core' && !f.conf) { f.gold = (f.gold || 0) + 1; if (f.gold >= (f.t === 'boss' ? DAZE + 1 : DAZE) || (has(s, 'daze') && rnd(s) < 0.4 * has(s, 'daze') * (f.t === 'boss' ? 0.4 : 1))) { f.conf = true; s.dazed = (s.dazed || 0) + 1; emit(s, 'daze', { x: f.x, y: f.y, r: f.r, id: f.id }) } }
   if (has(s, 'ice') && !f.cold && rnd(s) < 0.35 * has(s, 'ice')) { f.n++; emit(s, 'cold', { x: f.x, y: f.y }) } if (has(s, 'titan') && !f.cold) { f.n++; emit(s, 'cold', { x: f.x, y: f.y }) } f.cold = true
   emit(s, 'touch', { x: f.x + nx * f.r, y: f.y + ny * f.r, crit: crit && !shield, shield, combo: s.combo, ghost: m.ghost }); hurt(s, f, n, { crit: crit && !shield, shield })
   if (has(s, 'bolt') && s.combo % 8 === 0) { emit(s, 'bolt'); for (const o of s.foes) if (o.hp > 0) { emit(s, 'zap', { x: o.x, y: o.y }); hurt(s, o, 7 * has(s, 'bolt') * mult(s) * (1 + s.floor * 0.1), { soft: true }) } }
@@ -194,7 +203,7 @@ export function step(s, dt = DT) {
     if (s.run.every((m) => m.stop) && !s.bul.length && !s.q.length) { apart(s); untie(s); s.run = []; s.done = false; s.pt = 0; s.foes = s.foes.filter((f) => f.hp > 0); if (s.combo >= 10) s.score += s.combo * 5; const more = s.foes.length > 0; s.bars = s.bars.filter((b) => b.hp > 0); s.bricks = s.bricks.filter((b) => !b.gone); s.phase = more ? 'foe' : 'clear'; if (more) for (const f of s.foes) { if (f.t === 'core') { f.spot += 1; continue } if (!s.real && s.here > ANGRY) f.n = Math.min(f.n, 1); f.n--; f.spot += 1.1 + rnd(s) * 1.2 } else { s.score += 100 * s.floor; heal(s, part(s, 5)); emit(s, 'clear', { n: s.floor }) } }
   } else if (s.phase === 'foe') {
     const f = s.pt > 0.42 && s.foes.find((q) => q.n <= 0)
-    if (f) { s.pt = 0; f.n = f.cd; f.lunge = s.t; const hit = Math.round(f.dmg * angry(s) * (1 - s.ward) * (f.el ? (s.team.reduce((a, m) => a + (m.el ? edge(f.el, m.el) : 1), 0) / s.team.length) : 1)); s.hp = Math.max(0, s.hp - hit); emit(s, 'strike', { x: f.x, y: f.y, n: hit, t: f.t, ward: s.ward > 0 }); if (f.t === 'bomb') { f.hp = 0; s.foes = s.foes.filter((q) => q !== f); emit(s, 'burst', { x: f.x, y: f.y, r: 34 }) } if (s.hp <= 0) { s.over = true; emit(s, 'over') } }
+    if (f?.conf) { s.pt = 0; f.n = f.cd; f.lunge = s.t; muddle(s, f) } else if (f) { s.pt = 0; f.n = f.cd; f.lunge = s.t; const hit = Math.round(f.dmg * angry(s) * (1 - s.ward) * (f.el ? (s.team.reduce((a, m) => a + (m.el ? edge(f.el, m.el) : 1), 0) / s.team.length) : 1)); s.hp = Math.max(0, s.hp - hit); emit(s, 'strike', { x: f.x, y: f.y, n: hit, t: f.t, ward: s.ward > 0 }); if (f.t === 'bomb') { f.hp = 0; s.foes = s.foes.filter((q) => q !== f); emit(s, 'burst', { x: f.x, y: f.y, r: 34 }) } if (s.hp <= 0) { s.over = true; emit(s, 'over') } }
     else if (s.pt > 0.42) { if (!s.foes.length) { s.phase = 'clear'; s.pt = 0; emit(s, 'clear', { n: s.floor }) } else { s.ward = 0; s.phase = 'aim'; s.pt = 0; s.turn = (s.turn + 1) % s.team.length; emit(s, 'turn', { i: s.turn }) } }
   } else if (s.phase === 'clear' && s.pt > 0.9) { s.ward = 0; if (s.goal && s.floor >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return } s.turn = (s.turn + 1) % s.team.length; offerNow(s, BOONS, fits(s)) }
 }

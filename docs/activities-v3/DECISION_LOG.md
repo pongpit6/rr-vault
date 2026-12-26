@@ -619,3 +619,14 @@ Owner, 17:06 to 17:22: the sled is no fun and its physics are not real, make a k
 - **Whole app:** big announcements and small notices wait for each other instead of covering one another. Money pages are as they were.
 - Pictures from Pixel Grove (CC0) only for things we had none of: garden tools, parts of the dungeon, forge and track. PixelLab: 0.
 
+
+## #116 Round four: what is left of the game juice page that changes how a game is played (27 Dec 2026)
+Owner, 01:00 and 01:06: "is there anything left in Game Juice that makes the hunt or the activities more fun", then "all of it" to the seven points below. Rewards, chances, FIAT, GOLD, tickets, EXP: unchanged. Crystal Duel, Digital Gate, money pages: not touched.
+- **Map Life (hunt, looks only, `lib/mapLife.js`):** a land is pale until 30 wins and the first fall of its boss have brought the colour back; every further boss brings flowers, up to ten. Read from wins that are counted anyway, nothing new is saved.
+- **Swarm:** every 19 seconds something turns up in shuffled order: three powder barrels (touch, lead the swarm to them), a straw man the swarm runs to for six seconds, a great wave in the manner of the land. None hurts him. The swarm grows a little tougher for it. Still only a record.
+- **Treasure Trail:** the end by hand (`DigHand.jsx`): dig two layers, crack two rocks, then the chest or an empty hole; shrine and seals lie under a stone with five bright spots. It runs the same action as the button when the work is done, so steps, answers and prizes are the same; leaving spends nothing; "ทำให้เลย" and a switch skip it. Code and culprit quests stay as they are.
+- **Brawl** (Monthly Boss, Tournament, stages): hold = charge in three steps, let go in the gold moment = PERFECT; caught while holding = 35% more damage, held too long = out of breath. Rows of blows and held blows are worth about the same (bots).
+- **Deep Dungeon:** the ghost is shy: it stands still while he looks its way and comes two squares behind his back; two gates lead to each other. A gate never blocks the only way (counted as a wall when a room is built and when a floor falls).
+- **Monster Arena:** two touches of the bright spot in one flight confuse a foe (a boss needs three): its next blow hits its nearest friend. New gift Dizzy Star. Enemy blows are stronger in the later lands to keep the level.
+- **Tower Defense:** three powder barrels beside the road, a tap lights the fuse, one can set off the next, new ones after every third wave; enemies have 9% more life for it.
+- Pictures: shovel, pickaxe, rock, seal, shrine from Pixel Grove (CC0), where we had none. PixelLab: 0.
