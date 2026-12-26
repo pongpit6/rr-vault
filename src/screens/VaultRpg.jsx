@@ -37,6 +37,8 @@ import GameHome from '../components/play/GameHome'
 import TradeDoors from '../components/play/TradeDoors'
 import { powerOf as powerOfEq, POWER_PER_PT } from '../lib/equip'
 import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
+import ShopPage from '../components/town/ShopPage'
+import StallPage from '../components/town/StallPage'
 import { ProjectsCard, GoldCollectCard, LegacyCard, BuildsCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
 import { money, compact, todayISO, shortDate, pmoney, privacyOn } from '../lib/format'
@@ -57,7 +59,7 @@ import { AcademyCard } from '../components/ProgressionKit'
 import { enhStep, enhLuck, ENH_FX } from '../lib/farm'
 import { useGuide } from '../components/guideStore'
 import { WorkGrid } from '../components/CampKit'
-import { EquipPage, Museum, Market } from '../components/EquipKit'
+import { EquipPage, Museum } from '../components/EquipKit'
 import { bkNow } from '../lib/bkkDate'
 import { ACT_NAME } from '../lib/gameNames'
 import { rewardPop, motionOn } from '../lib/juice'
@@ -242,7 +244,7 @@ export default function VaultRpg({ onAdd, go }) {
           {/* V2 ch.14: the category menu is the rail (PC/tablet) or the bottom bar (phone); this heading says where you are */}
           <MonthEndSheet rpg={rpg} />
           <GlobalItemSheet rpg={rpg} />
-          {townView && <div className={townView === 'over' ? 'space-y-4' : 'lq-cols space-y-4'}><TownTab rpg={rpg} view={townView} />
+          {townView && <div className="space-y-4"><TownTab rpg={rpg} view={townView} />
           {townView === 'buildings' && <ProjectsCard rpg={rpg} />}
           {townView === 'buildings' && <TownHistory rpg={rpg} />}
           {townView === 'over' && !wide && <PolicyCard rpg={rpg} />}</div>}
@@ -262,12 +264,12 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'skills' && <div className="lq-cols"><SkillsTab rpg={rpg} /></div>}
             {sub === 'gear' && <GearTab rpg={rpg} />}
             {sub === 'shadows' && <ShadowCard rpg={rpg} />}
-            {sub === 'pets' && <div className="space-y-3">{rpg.growth?.pet && <PetCard rpg={rpg} />}<ShopTab rpg={rpg} only="pet" ownedOnly /><button type="button" className="px-inner w-full p-3 text-sm text-left" onClick={() => goGame('market', 'shop')} data-testid="pets-shop-link">อยากได้ตัวใหม่ ซื้อที่ <b>Town › Shop</b></button></div>}
+            {sub === 'pets' && <div className="space-y-3">{rpg.growth?.pet && <PetCard rpg={rpg} />}<Wardrobe rpg={rpg} only="pet" /><button type="button" className="px-inner w-full p-3 text-sm text-left" onClick={() => goGame('market', 'shop')} data-testid="pets-shop-link">อยากได้ตัวใหม่ ซื้อที่ <b>Town › Shop</b></button></div>}
           </>}
           {tab === 'market' && <>
-            {sub === 'shop' && <ShopTab rpg={rpg} />}
-            {sub === 'craft' && <><TradeDoors rpg={rpg} ids={['bench', 'craft']} /><Workshop rpg={rpg} /></>}
-            {sub === 'stall' && <><TradeDoors rpg={rpg} ids={['merchant', 'shop']} /><Market rpg={rpg} /></>}
+            {sub === 'shop' && <ShopPage rpg={rpg} />}
+            {sub === 'craft' && <><Workshop rpg={rpg} /><TradeDoors rpg={rpg} ids={['bench', 'craft']} /></>}
+            {sub === 'stall' && <StallPage rpg={rpg}><TradeDoors rpg={rpg} ids={['merchant', 'shop']} /></StallPage>}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
             {sub === 'economy' && <StatusTab rpg={rpg} go={go} view="economy" />}
           </>}
@@ -281,7 +283,7 @@ export default function VaultRpg({ onAdd, go }) {
             {sub === 'dex' && <Dex rpg={rpg} />}
             {sub === 'cards' && <CardAlbum rpg={rpg} />}
             {sub === 'museum' && <Museum rpg={rpg} />}
-            {sub === 'appearance' && <ShopTab rpg={rpg} only="skin" ownedOnly />}
+            {sub === 'appearance' && <Wardrobe rpg={rpg} only="skin" />}
             {sub === 'achievements' && <div className="space-y-3"><StatusTab rpg={rpg} go={go} view="achievements" /><GoldCollectCard rpg={rpg} /></div>}
             {sub === 'story' && <div className="space-y-4"><Story rpg={rpg} /><AlbumCard rpg={rpg} /></div>}
           </>}
@@ -562,18 +564,11 @@ function SkillsTab({ rpg }) {
   return <div className="space-y-3"><SkillTree rpg={rpg} /><AcademyCard rpg={rpg} /><BuildsCard rpg={rpg} /><LegacyCard rpg={rpg} /></div>
 }
 
-/* ---------------- shop ---------------- */
-function ShopTab({ rpg, only, ownedOnly = false }) {
-  const showToast = useStore((s) => s.showToast)
+/* ---------------- wardrobe: the pets and outfits he owns (Party › Pets, Collection › Appearance); buying is in town/ShopPage.jsx ---------------- */
+function Wardrobe({ rpg, only }) {
   const types = [['pet', 'Pets'], ['skin', 'Hero Skins']].filter(([t]) => !only || t === only)
   return (
     <div className="space-y-3">
-      {!ownedOnly && <section className="px-card p-3.5 flex items-center gap-3">
-        <Portrait sprite="npc_merchant" size={48} />
-        <div className="flex-1 text-sm line-clamp-2" title="ขายเป็น FIAT · ราคาขึ้นตามเงินเฟ้อของเมือง"><b>พ่อค้าประจำหมู่บ้าน:</b> “ของทุกชิ้นขายเป็น FIAT นะ ราคาขึ้นตามเงินเฟ้อของเมืองจนถึงเพดาน ค่อย ๆ เลือกชิ้นที่ได้ใช้จริงก่อนก็ได้”{rpg.town.shopDiscount ? ` · ตลาดนัดลดให้ ${rpg.town.shopDiscount}%` : ''}</div>
-        <div className="flex flex-col gap-1 shrink-0"><Wallet rpg={rpg} /></div>
-      </section>}
-      {!only && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => goGame('party', 'shadows')} data-testid="shop-shadow-link">ทหารเงา (ซื้อด้วย GOLD + FIAT) อยู่ที่ Party › Shadows แตะเพื่อไป</button>}
       {types.map(([type, label]) => (
         <Section key={type} icon={Store} title={label.toUpperCase()} right={type === 'skin' ? <span className="text-[10px] text-slate-500">ซื้อแล้วได้โบนัสถาวร จะใส่ชุดไหนอยู่ก็ได้</span> : type === 'pet' ? <span className="text-[10px] text-slate-500">โตได้ 3 ร่างตามความสม่ำเสมอ</span> : null}>
           {type === 'skin' && rpg.town.skinPerk && Object.keys(rpg.town.skinPerk).length > 0 && <div className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1.5 mb-2" data-testid="skin-perks">โบนัสจากชุดที่มี: {Object.entries(rpg.town.skinPerk).map(([k, v]) => `${{ townPct: 'รายได้เมือง', habitPct: 'FIAT นิสัย', chestPct: 'หีบรายวัน', nospendPct: 'วันไม่ใช้เงิน', questPct: 'เควสต์', xpPct: 'EXP', shopPct: 'ส่วนลดร้าน' }[k]} +${v}%`).join(' · ')}</div>}
@@ -581,18 +576,16 @@ function ShopTab({ rpg, only, ownedOnly = false }) {
             ...(type === 'pet' ? [{ id: 'pet_fox', name: 'จิ้งจอกมิ้นต์', desc: 'สัตว์เลี้ยงตัวแรก', big: <Portrait sprite="pet_fox" size={56} />, art: <Portrait sprite="pet_fox" size={36} />, owned: true, on: rpg.pet.id === 'pet_fox', use: () => rpg.setEquip({ pet: null }) }] : []),
             ...(type === 'skin' ? [{ id: 'rank', name: `ชุดตามยศ: ${rpg.outfit.name}`, desc: 'เปลี่ยนเองเมื่อเลื่อนยศ', big: <Portrait sprite={`hero${rpg.outfit.stage}`} size={64} />, art: <Portrait sprite={`hero${rpg.outfit.stage}`} size={40} />, owned: true, on: !rpg.skin, use: () => rpg.setEquip({ skin: null }) },
               ...Object.keys(rpg.owned).map(freeSkin).filter(Boolean).map((i) => ({ id: i.id, name: i.name, desc: i.desc, big: <Portrait sprite={i.sheet} size={64} />, art: <Portrait sprite={i.sheet} size={40} />, owned: true, on: rpg.skin?.id === i.id, use: () => rpg.setEquip({ skin: rpg.skin?.id === i.id ? null : i.id }) }))] : []),
-            ...SHOP.filter((i) => i.type === type).map((i) => {
-              const owned = !!rpg.owned[i.id], on = type === 'pet' ? rpg.pet.id === i.id : rpg.skin?.id === i.id
+            ...SHOP.filter((i) => i.type === type && rpg.owned[i.id]).map((i) => {
+              const on = type === 'pet' ? rpg.pet.id === i.id : rpg.skin?.id === i.id
               const sp = i.type === 'pet' ? i.sprite : i.art ? i.sheet || i.id : 'hero'
-              return { id: i.id, name: i.name, desc: i.desc, owned, on, dim: !owned && !rpg.afford(rpg.shopPrice(i)), big: <Portrait sprite={sp} size={64} hue={i.hue} />, art: <Portrait sprite={sp} size={type === 'pet' ? 36 : 40} hue={i.hue} />,
-                badge: owned ? null : <Price p={rpg.shopPrice(i)} rpg={rpg} />, price: rpg.shopPrice(i),
-                buy: () => { if (rpg.buy(i)) showToast(`ซื้อ “${i.name}” แล้ว!`) }, use: () => rpg.setEquip({ [type]: on ? null : i.id }) }
+              return { id: i.id, name: i.name, desc: i.desc, on, big: <Portrait sprite={sp} size={64} hue={i.hue} />, art: <Portrait sprite={sp} size={type === 'pet' ? 36 : 40} hue={i.hue} />,
+                use: () => rpg.setEquip({ [type]: on ? null : i.id }) }
             }),
-          ].filter((x) => !ownedOnly || x.owned !== false).map((x) => ({ ...x, badge: x.badge ?? <span className="text-teal-700">{x.on ? 'ใช้อยู่' : 'มีแล้ว'}</span> }))} detail={(x, close) => (
+          ].map((x) => ({ ...x, owned: true, badge: <span className="text-teal-700">{x.on ? 'ใช้อยู่' : 'มีแล้ว'}</span> }))} detail={(x, close) => (
             <div className="space-y-2">
               <DetailHead art={x.big} lines={[x.desc]} />
-              {x.owned ? <button className={`w-full py-2 text-sm font-semibold border-2 border-slate-800 ${x.on ? 'bg-teal-500 text-white' : 'bg-white'}`} onClick={() => { x.use(); close() }}>{x.on ? (x.id === 'rank' || x.id === 'pet_fox' ? 'ใช้อยู่ ✓' : 'ใช้อยู่ ✓ · แตะเพื่อถอด') : 'ใช้'}</button>
-                : <button onClick={() => { x.buy(); close() }} disabled={!rpg.afford(x.price)} className="w-full py-2 text-sm font-semibold border-2 border-slate-800 bg-violet-500 text-white disabled:bg-slate-200 disabled:border-slate-300 flex items-center justify-center gap-1 [&_span]:!text-white disabled:[&_span]:!text-slate-500">ซื้อ <Price p={x.price} rpg={rpg} /></button>}
+              <button className={`w-full py-2 text-sm font-semibold border-2 border-slate-800 ${x.on ? 'bg-teal-500 text-white' : 'bg-white'}`} onClick={() => { x.use(); close() }}>{x.on ? (x.id === 'rank' || x.id === 'pet_fox' ? 'ใช้อยู่ ✓' : 'ใช้อยู่ ✓ · แตะเพื่อถอด') : 'ใช้'}</button>
               <LoreBlock category={type === 'pet' ? 'pets' : x.id === 'rank' ? 'outfits' : 'skins'} id={x.id === 'rank' ? rpg.outfit.lv : x.id} />
             </div>
           )} />
@@ -860,7 +853,7 @@ function RankCard({ rpg }) {
 }
 
 // Presentation panels are also used by the isolated UI checks.
-export { PartyTab, PetCard, GearList, SkillsTab, ShopTab, MapTab }
+export { PartyTab, PetCard, GearList, SkillsTab, ShopPage, MapTab }
 
 /** ภาพรวม → วันนี้: the team's state and only the things that can be done now, each a link to its screen */
 function TodayCard({ rpg }) {

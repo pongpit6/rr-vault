@@ -108,7 +108,7 @@ export function townChats(rpg) {
     }
     // collector cards and the Sunday card merchant
     const nCards = Object.keys(f.cards || {}).length, maxed = Object.values(f.cards || {}).filter((v) => v >= 10).length
-    if (bkNow().getDay() === 0) { const sp = by0('merchant', 'banker', 'farmer'); if (sp) add(3, [sp], [[sp, 'วันอาทิตย์แล้ว! ข้าเอาการ์ดมอนสเตอร์มาขาย 5 ใบ ไปดูที่คลังสะสม แท็บการ์ดนะ'], ['hero', 'มีใบหายาก ๆ ไหม'], [sp, 'บางสัปดาห์ก็มีบอส หรือแม้แต่ใบเรืองแสงนะ ลุ้นเอา']]) }
+    if (bkNow().getDay() === 0) { const sp = by0('merchant', 'banker', 'farmer'); if (sp) add(3, [sp], [[sp, 'วันอาทิตย์แล้ว! ข้าเอาการ์ดมอนสเตอร์มาขาย 5 ใบ ไปดูที่ตลาดนัดในเมืองนะ'], ['hero', 'มีใบหายาก ๆ ไหม'], [sp, 'บางสัปดาห์ก็มีบอส หรือแม้แต่ใบเรืองแสงนะ ลุ้นเอา']]) }
     else { const sp = by0('merchant', 'farmer'); if (sp) add(1, [sp], [['hero', 'พ่อค้าการ์ดมาวันไหนนะ'], [sp, 'ทุกวันอาทิตย์ มาทีละ 5 ใบ เก็บ FIAT ไว้ให้พอนะ']]) }
     if (nCards > 0) { const sp = by0('bard', 'apprentice', 'farmer'); if (sp) add(2, [sp], [[sp, `สมุดการ์ดของท่านมี ${nCards} ใบแล้วนะ!`], ['hero', "รอยจากมอนสเตอร์ติดอยู่ในแผ่นผลึกเหมือนภาพเลย ปิ่นบอกว่าจะช่วยเรียงตามถิ่น"], [sp, 'ใส่ใบซ้ำทับ ความสามารถก็แรงขึ้นเรื่อย ๆ']]) }
     else { const sp = by0('bard', 'farmer'); if (sp) add(1, [sp], [[sp, "ผลึกจากมอนสเตอร์บางตัวเก็บภาพไว้เป็นการ์ด กิลด์ใส่กรอบให้สะสม หายากพอ ๆ กับเศษทองเลย"], ['hero', 'ถ้าได้มาจะเอาใส่สมุดสะสมไว้']]) }

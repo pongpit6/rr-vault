@@ -22,6 +22,7 @@ import { PxIcon } from './px'
 import { motionOn, rewardPop } from '../lib/juice'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
+import { SundayNote } from './town/SundayMarket'
 import { createPortal } from 'react-dom'
 
 const go = (tab, sub, extra) => { const st = useStore.getState(); st.setUi({ ...routePatch(tab, sub, st.ui.rpgSub || {}), ...(extra || {}) }) }
@@ -105,6 +106,7 @@ function ActTiles({ rpg }) {
   const now = list.filter((x) => ['event', 'claim', 'play', 'ready'].includes(x.v.phase)).slice(0, 4)
   return (
     <section aria-label="กิจกรรมวันนี้" data-testid="hub-tiles">
+      <SundayNote rpg={rpg} go={() => go('market', 'stall')} />
       <div className="gh-head"><h2>{now.length ? <En t="DO NOW" th="ทำได้วันนี้" /> : <En t="ALL DONE" th="งานวันนี้ครบแล้ว" />}</h2><button type="button" onClick={() => go('play')} data-testid="hub-allgames">All Games</button></div>
       <div className="grid grid-cols-2 gap-3">
       {now.map((x) => { const b = BADGE[x.v.phase]

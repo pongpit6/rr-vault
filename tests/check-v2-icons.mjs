@@ -29,7 +29,7 @@ try {
   ok(S.includes('act-reward-info') && S.includes('lineChips') && S.includes('เกินเพดานสัปดาห์: EXP'), 'result sheet: chips + full text')
   // moved help text is still in the code (behind Help / Info)
   const T = src('src/components/TownTab.jsx')
-  for (const k of ['เก็บไว้ได้สูงสุด 7 วัน', 'แปลงเพิ่มเมื่อขยายศาลากลาง', 'ความสุขที่เกิน 100 ไม่หายไปไหน', 'วันนี้ไม่ใช้เงิน', 'ของเปลี่ยนทุกวันจันทร์', 'แตะไอเทมเพื่อดูว่าดรอปจากมอนตัวไหน']) ok(T.includes(k), `town help kept: ${k}`)
+  for (const k of ['เก็บไว้ได้สูงสุด 7 วัน', 'แปลงเพิ่มเมื่อขยายศาลากลาง', 'ความสุขที่เกิน 100 ไม่หายไปไหน', 'วันนี้ไม่ใช้เงิน', 'ของเปลี่ยนทุกวันจันทร์', 'แตะไอเทมเพื่อดูว่าดรอปจากมอนตัวไหน']) ok((T + src('src/components/town/BuildPage.jsx')).includes(k), `town help kept: ${k}`)
   ok(!/<div className="text-\[1[01]px\] text-slate-[45]00[^"]*">[^<{]{30,}<\/div>/.test(T), 'no long static grey help line left in town')
   for (const f of ['src/components/FarmKit.jsx', 'src/components/HeroKit.jsx', 'src/screens/VaultRpg.jsx']) ok(!/<div className="text-\[1[01]px\] text-slate-[45]00[^"]*">[^<{]{30,}<\/div>/.test(src(f).replace('ดรอปจาก (โอกาสต่อตัว ก่อนโบนัส)', '')), `no long static grey help line in ${f}`)
   const px = await sv.ssrLoadModule('/src/components/px.jsx')

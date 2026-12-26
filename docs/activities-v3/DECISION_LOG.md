@@ -543,3 +543,20 @@ His words: "ในมือถือหน้ากิจกรรม แสด�
 - Cause: the Digital Gate card, shown only to the owner's account, still asked for two columns from the page before PR #125. The new page has one, so the browser made a second one for the whole page and squeezed everything. With a job under way ("WAITING FOR YOU") it stood beside the strip instead of under it. It had been so since PR #125, on every width.
 - Not found before because no test save had the owner's card. `tests/games-home-ui.py` opens the page with and without that card, with and without jobs, at five widths; it fails on the old code and passes now.
 - Rule: a page that is a grid names its one column, and its children never bring a span of their own.
+
+## 107. The Sunday card merchant: new cards more often (owner, 26 Dec 2026, 06:06)
+His words: "ให้สุ่มเอาแต่การ์ดที่แมพที่เราไปได้มาขายพอ แต่อาจจะปรับเป็น มีโอกาสได้การ์ดที่ไม่มีมากขึ้น แต่ไม่ได้มากเกินไป".
+- Only cards of maps he can enter: that was the rule already and is now checked (`tests/check-cardshop.mjs`), also for cards he owns from a map that is closed.
+- `SHOP_NEW` 5% → 15% a slot: a card he lacks on about 56% of Sundays (was 23%), about 3 in four weeks (was 1). No guarantee: 20% with one sure card a week was offered and was more than he wanted.
+- The draw used the date itself as the seed, so neighbouring Sundays came out alike (new cards several weeks in a row, then long nothing). The date is mixed first now. The gear trader in `lib/equip.js` still uses the old way; not changed.
+- Kinds among the new ones (78/15/5, glowing 2), prices, five cards, one of each a week, drop odds: unchanged.
+
+## 108. Town pages: pictures first, words second (26 Dec 2026)
+Owner: "ข้อความมันเยอะ … ควรทำให้เห็นไอคอนของ และให้ความรู้สึกเหมือนเล่นเกม"; sample shown the same morning, then "ลุย และ Merge Deploy ได้เลย".
+- One pattern for 13 pages (`src/components/town/`, shared parts in `Stage.jsx`, classes `tn-`): a living scene with the person who runs the place, goods as pictures with a price tag, one large card for the chosen thing, one button; the reason it cannot be pressed stands on the button. Long explanations are behind ⓘ.
+- Sunday Market = gear trader + card merchant in one place: Town › Market Stall (first on Sundays), the card stall also in Collection › Cards, a note on Today while something is still for sale. Cards lie face down until tapped; which ones were turned is remembered in the browser only (`lq-turned-<date>`), nothing depends on it.
+- Gear shows the change against what the wearer has on in that slot (the best among the members who can use it).
+- Try before buying: pets and outfits on the hero, decor in the street.
+- Services show one place at a time; the tab has a dot when an expedition is back or a manuscript can be made.
+- Not touched: Overview, Economy, the list of townsfolk, prices, odds, limits, bonuses and saves. No PixelLab; five still pictures lost one stray speck at the edge.
+- Checks: `tests/check-town-look.mjs` (CI) and `tests/town-ui.py W H tag [theme] [still]`, which buys on every page and compares the wallet with the price on the button.

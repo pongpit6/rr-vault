@@ -106,8 +106,10 @@ export function pityCards(f, ids) {
 
 /* ---------------- the Sunday card merchant ---------------- */
 /** odds for a card you don't have yet (per slot); the rest are cards you own, to level them up */
-export const SHOP_NEW = 0.05
+export const SHOP_NEW = 0.15 // owner 26 Dec 2026: more often a card he lacks, not too often (was 0.05)
 const NEW_ODDS = [['glow', 0.02], ['boss', 0.05], ['elite', 0.15], ['normal', 0.78]]
+/** two Sundays differ by 7 in the seed; without mixing, their draws came out almost alike for weeks */
+const mix = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return (n ^ (n >>> 16)) >>> 0 }
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 /** the Sunday (yyyy-mm-dd, local) of the week a date is in, or null if it is not Sunday */
 export const sundayOf = (t = new Date()) => { const d = bkNow(t); return d.getDay() === 0 ? ymdOf(d) : null }
@@ -117,7 +119,7 @@ export const sundayOf = (t = new Date()) => { const d = bkNow(t); return d.getDa
  * With nothing owned to level, the slot falls back to a new card.
  */
 export function shopCards(sunday, openMaps, f = {}) {
-  const r = seeded(Number(sunday.replace(/-/g, ''))), maps = openMaps.length ? openMaps : [MAPS[0]], out = []
+  const r = seeded(mix(Number(sunday.replace(/-/g, '')))), maps = openMaps.length ? openMaps : [MAPS[0]], out = []
   const mons = maps.flatMap((m) => m.mons), cards = f.cards || {}, glows = f.glowCards || {}
   const owned = mons.filter((m) => cards[m.id] && cards[m.id] < CARD_MAX).sort((a, b) => (a.id < b.id ? -1 : 1))
   const seen = new Set()

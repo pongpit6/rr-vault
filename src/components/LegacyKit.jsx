@@ -1,32 +1,22 @@
+import { Projects } from './town/BuildPage'
 import { En } from './EnTitle'
 import { useStore } from '../store'
-import { Chip, Chips, Info } from './IconChips'
-import { PROJECTS, hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo, buildSlots, BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
+import { Info } from './IconChips'
+import { hasProject, SHOWCASE_SLOTS, GOLD_ITEMS, LEGACY_WEEK, LEGACY_TIERS, LEGACY_ETERNAL, legacyTotal, legacyWeekLeft, legacyInfo, buildSlots, BUILD_SLOTS, BUILD_SLOTS_INSTITUTE } from '../lib/legacy'
 import { weekKey } from '../lib/town'
 import { STANCE_BY_ID } from '../lib/combatStats'
-import { withNpc, npcService, FESTIVAL_KEEPSAKE } from '../lib/services'
+import { FESTIVAL_KEEPSAKE } from '../lib/services'
 import { EQ_BY_ID, RARITY } from '../lib/equip'
 import { EqIcon } from './EquipKit'
 
 /** town projects (Town → buildings): five one-time builds behind land levels */
 export function ProjectsCard({ rpg }) {
-  const showToast = useStore((s) => s.showToast)
-  const town = rpg.town?.town || {}, land = rpg.town?.landLv || 1, f = rpg.farm || {}
+  const town = rpg.town?.town || {}, f = rpg.farm || {}
   const kills = Object.values(f.kills || {}).reduce((a, b) => a + b, 0), bossKills = Object.values(f.bossKills || {}).reduce((a, b) => a + b, 0)
   const seen = Object.entries(f.eq?.seen || {}).filter(([, r]) => r >= 0).sort((a, b) => b[1] - a[1])
   return (
-    <section className="px-card p-3" data-testid="town-projects">
-      <div className="font-semibold text-sm"><En t="🏗️ Town Projects" th="โครงการใหญ่ของเมือง" /> <Chip e="🏘" v={`Lv ${land}`} tip={`ระดับเมืองตอนนี้ ${land}`} /> <Info label="โครงการเมือง">สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก</Info></div>
-      <div className="mt-2 space-y-1.5">{PROJECTS.map((p) => {
-        const built = hasProject(town, p.id), need = built ? '' : land < p.land ? `ต้องระดับเมือง ${p.land}` : rpg.wallet.fiat < withNpc(p.fiat, 'banker', rpg.town) ? `ขาด ${(withNpc(p.fiat, 'banker', rpg.town) - rpg.wallet.fiat).toLocaleString()} FIAT` : ''
-        return (
-          <div key={p.id} className={`px-inner p-2 flex items-center gap-2 text-[12px] ${built ? 'bg-emerald-50' : ''}`} data-testid={`project-${p.id}`}>
-            <span className="text-xl">{p.icon}</span>
-            <div className="flex-1 min-w-0"><b>{p.name}</b>{built && <span className="text-emerald-700"> · สร้างแล้ว</span>}<div className="text-[11px] text-slate-600">{p.what}</div>{!built && <Chips className="mt-0.5" size={12} items={[{ e: '💵', v: withNpc(p.fiat, 'banker', rpg.town).toLocaleString(), tip: `ราคา FIAT${npcService('banker', rpg.town) ? ` (นายธนาคารลด ${npcService('banker', rpg.town)}%)` : ''}`, tone: 'cost' }, { e: '🏘', v: `Lv ${p.land}+`, tip: `ต้องระดับเมือง ${p.land}`, tone: land >= p.land ? 'gain' : 'warn' }]} />}</div>
-            {!built && <button className={`px-btn !py-0.5 !px-2 text-[11px] ${need ? '' : 'ready'}`} disabled={!!need} data-testid={`project-build-${p.id}`}
-              onClick={() => showToast(rpg.buildProject(p.id) ? `สร้าง${p.name}แล้ว` : 'ยังสร้างไม่ได้')}>{need || 'สร้าง'}</button>}
-          </div>)
-      })}</div>
+    <section className="tn-card" data-testid="town-projects">
+      <Projects rpg={rpg} />
       {hasProject(town, 'archive') && (
         <div className="px-inner p-2 mt-2 text-[11px] grid grid-cols-2 gap-x-3" data-testid="archive-stats">
           <b className="col-span-2 text-[12px]">📜 บันทึกหอจดหมายเหตุ</b>
