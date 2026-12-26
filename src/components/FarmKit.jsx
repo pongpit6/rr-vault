@@ -8,7 +8,7 @@ import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
 import { useEffect, useState, useRef } from 'react'
 import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem, ChevronUp, ChevronDown, ChevronRight } from './px'
-import { Emo, PxIcon, hasPx } from './px'
+import { Emo, PxIcon } from './px'
 import { Portrait } from './RpgBits'
 import { SHEETS } from '../lib/spriteSheets'
 import FarmScene from './FarmScene'
@@ -22,7 +22,8 @@ import { TierChip, DropList, TierFrame } from './Rarity'
 import { useStore } from '../store'
 import { LANG_TH } from '../lib/course'
 import ItemGrid, { DetailHead } from './ItemGrid'
-import { SHADOW_BY_ID, STAMINA_BASE, STAMINA_BONUS_MAX, CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, RECIPES, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND, dayKey } from '../lib/farm'
+import CraftPage from './town/CraftPage'
+import { SHADOW_BY_ID, STAMINA_BASE, STAMINA_BONUS_MAX, CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND, dayKey } from '../lib/farm'
 import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMon, toggleFaceFix, faceFixes, clearFaceFixes } from '../lib/farmData'
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
@@ -555,7 +556,6 @@ function MapPick({ q, rpg }) {
 }
 
 /** villagers who make things: pick one at a time, each order is one compact row */
-const missingOf = (need, bag) => Object.entries(need).reduce((t, [k, v]) => t + Math.max(0, v - (bag[k] || 0)), 0)
 /** tap any required item to see where it drops (opens the item sheet over whatever is open) */
 export const openItem = (k) => useStore.getState().setUi({ itemKey: k })
 export function ItemLink({ k, children, className = '' }) {
@@ -578,83 +578,8 @@ export function GlobalItemSheet({ rpg }) {
   const k = useStore((s) => s.ui.itemKey)
   return k ? <ItemSheet k={k} rpg={rpg} onClose={() => openItem(null)} /> : null
 }
-const Need = ({ need, bag }) => <div className="text-[10px] leading-tight">{Object.entries(need).map(([k, v]) => <ItemLink key={k} k={k} className={`mr-1.5 whitespace-nowrap ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-rose-500'}`}>{itemName(k)} {bag[k] || 0}/{v}</ItemLink>)}</div>
-function RecipeRow({ r, rpg, bag, showToast }) {
-  const ok = Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v), done = r.decor && rpg.town.decor.includes(r.id)
-  return (
-    <div className={`px-inner px-2 py-1.5 flex items-center gap-2 ${ok && !done ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`} data-testid={`recipe-row-${r.id}`}>
-      <span className="shrink-0">{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</span>
-      <div className="flex-1 min-w-0 text-xs"><div className="font-semibold truncate">{r.name}</div><div className="text-slate-500 text-[11px] leading-tight">{r.gives}</div>{!done && <Need need={r.need} bag={bag} />}</div>
-      {!r.decor && <LoreButton category="recipes" id={r.id} title={r.name} icon />}
-      {done ? <span className="text-[10px] font-bold text-amber-700 border-2 border-amber-500 px-1 shrink-0">มีแล้ว ✓</span>
-        : <button className={`px-btn !py-1 !px-2 text-xs shrink-0 ${ok ? 'ready' : ''}`} disabled={!ok} data-state={ok ? 'ready' : 'missing'} onClick={() => showToast(rpg.craft(r.id) ? `ได้ “${r.name}” แล้ว` : 'วัสดุไม่พอ')}>{ok ? 'ส่งของ ✓' : `ขาด ${missingOf(r.need, bag)}`}</button>}
-    </div>
-  )
-}
 /** ชาวเมืองประดิษฐ์: materials → relics and decor (ตลาด tab) */
-export function Workshop({ rpg }) {
-  const showToast = useStore((s) => s.showToast)
-  return <NpcWorkshop rpg={rpg} bag={rpg.farm.bag || {}} showToast={showToast} />
-}
-function NpcWorkshop({ rpg, bag, showToast }) {
-  const ids = Object.keys(NPC_INFO)
-  const ready = (npc) => RELICS.some((r) => r.npc === npc && r.need[(rpg.farm.relics || {})[r.id] || 0] && Object.entries(r.need[(rpg.farm.relics || {})[r.id] || 0]).every(([k, v]) => (bag[k] || 0) >= v))
-    || RECIPES.some((r) => r.npc === npc && !(r.decor && rpg.town.decor.includes(r.id)) && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v))
-  const [npc, setNpc] = useState(() => ids.find(ready) || ids[0])
-  const can = (need) => need && Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
-  const rank = (ready, done) => (ready ? 0 : done ? 2 : 1)
-  const info = NPC_INFO[npc]
-  const rel = RELICS.filter((r) => r.npc === npc).sort((a, b) => { const ta = (rpg.farm.relics || {})[a.id] || 0, tb = (rpg.farm.relics || {})[b.id] || 0; return rank(can(a.need[ta]), !a.need[ta]) - rank(can(b.need[tb]), !b.need[tb]) })
-  const rec = RECIPES.filter((r) => r.npc === npc), isDone = (r) => r.decor && rpg.town.decor.includes(r.id)
-  const deco = rec.filter((r) => r.decor).sort((a, b) => rank(!isDone(a) && can(a.need), isDone(a)) - rank(!isDone(b) && can(b.need), isDone(b)))
-  const [pick, setPick] = useState(null)
-  return (
-    <section className="px-card p-3" data-testid="npc-workshop">
-      <div className="grid gap-1.5 mb-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))' }}>
-        {ids.map((id) => <button key={id} onClick={() => setNpc(id)} className={`px-inner p-1 text-center relative ${id === npc ? 'ring-2 ring-slate-900 bg-amber-50' : ''}`} data-testid={`npc-tab-${id}`} aria-pressed={id === npc}>
-          <Portrait sprite={id} size={34} /><div className="text-[11px] leading-tight min-h-[2.4em] grid place-items-center">{NPC_INFO[id].name}</div>{ready(id) && <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500" title="มีของที่ทำได้" />}</button>)}
-      </div>
-      <div className="flex items-start gap-2 mb-2" data-testid={`npc-${npc}`}>
-        <div className="flex-1 min-w-0"><div className="font-bold text-sm">{info.name}</div><div className="text-[11px] text-slate-500 leading-snug">“{info.line}”</div></div>
-        <LoreButton category="npcs" id={npc} title={info.name} art={<Portrait sprite={npc} size={64} />} icon />
-      </div>
-      <div className="space-y-1">
-        {rel.map((r) => {
-          const t = (rpg.farm.relics || {})[r.id] || 0, need = r.need[t], worn = (rpg.farm.worn || []).includes(r.id)
-          const ok = need && Object.entries(need).every(([k, v]) => (bag[k] || 0) >= v)
-          return (
-            <div key={r.id} className={`px-inner px-2 py-1.5 flex items-center gap-2 ${worn ? 'ring-2 ring-amber-400' : ok ? 'ring-2 ring-emerald-500 bg-emerald-50' : ''}`} data-testid={`relic-${r.id}`}>
-              <button disabled={!t} onClick={() => { if (!rpg.wearRelic(r.id)) showToast('ช่องเต็มแล้ว ถอดชิ้นอื่นก่อน') }} className={`shrink-0 ${t ? '' : 'opacity-40'}`} aria-label={worn ? `ถอด ${r.name}` : `สวม ${r.name}`}><Emo k={r.id} size={28} /></button>
-              <div className="flex-1 min-w-0 text-xs">
-                <div className="font-semibold truncate">{r.name} {t ? <span className="text-amber-600">{'★'.repeat(t)}</span> : null}{worn && <span className="text-[10px] text-amber-700"> · สวมอยู่</span>}</div>
-                <div className="text-slate-700 text-[11px] leading-tight">{t ? r.text(r.eff[t - 1]) : <><span className="text-slate-400">ทำแล้วได้: </span>{r.text(r.eff[0])}</>}</div>
-                {t > 0 && t < 3 && <div className="text-slate-400 text-[10px] leading-tight">ขั้น {t + 1}: {r.text(r.eff[t])}</div>}
-                {need && <Need need={need} bag={bag} />}
-              </div>
-              <LoreButton category="relics" id={r.id} title={r.name} art={<Emo k={r.id} size={56} />} icon />
-              {need ? <button className={`px-btn !py-1 !px-2 text-xs shrink-0 ${ok ? 'ready' : ''}`} disabled={!ok} data-state={ok ? 'ready' : 'missing'} onClick={() => showToast(rpg.makeRelic(r.id) ? (t ? `อัป ${r.name} เป็นระดับ ${t + 1}` : `ได้ ${r.name}`) : 'วัสดุไม่พอ')}>{ok ? (t ? 'อัปได้ ✓' : 'ส่งของ ✓') : `ขาด ${missingOf(need, bag)}`}</button> : <span className="text-[10px] font-bold text-amber-700 border-2 border-amber-500 px-1 shrink-0">MAX</span>}
-            </div>
-          )
-        })}
-        {rec.filter((r) => !r.decor).map((r) => <RecipeRow key={r.id} r={r} rpg={rpg} bag={bag} showToast={showToast} />)}
-      </div>
-      {deco.length > 0 && <>
-        <div className="text-[11px] font-bold mt-3 mb-1.5 flex"><span className="flex-1">ของตกแต่งเมือง</span><span className="text-slate-500 font-normal" data-testid="decor-count">มีแล้ว {deco.filter(isDone).length}/{deco.length} · สร้างได้ {deco.filter((r) => !isDone(r) && can(r.need)).length}</span></div>
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5" data-testid="decor-grid">{deco.map((r) => {
-          const done = isDone(r), ok = !done && can(r.need), miss = done ? 0 : missingOf(r.need, bag)
-          return <button key={r.id} onClick={() => setPick(r)} className={`px-inner p-1 text-center relative ${ok ? 'ring-2 ring-emerald-500 bg-emerald-50' : done ? 'bg-amber-50 ring-1 ring-amber-400' : 'bg-slate-50'}`} title={r.name} data-testid={`recipe-${r.id}`} data-state={done ? 'done' : ok ? 'ready' : 'missing'}>
-            <div className="grid place-items-center h-8" style={{ filter: !ok && !done ? 'grayscale(1)' : undefined, opacity: !ok && !done ? 0.6 : 1 }}>{r.art ? <img src={`./sprites/${r.art}.png`} alt="" width={28} height={28} style={{ imageRendering: 'pixelated' }} /> : <Emo k={hasPx(r.id) ? r.id : r.icon} size={28} />}</div>
-            <div className="text-[11px] leading-tight min-h-[2.4em] grid place-items-center">{r.name}</div>
-            <div className={`text-[9px] font-bold mt-0.5 ${done ? 'bg-amber-400 text-white' : ok ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{done ? 'มีแล้ว ✓' : ok ? 'สร้างได้' : `ขาด ${miss}`}</div>
-          </button>
-        })}</div>
-      </>}
-      {pick && <Sheet open onClose={() => setPick(null)} title={pick.name}>
-        <div className="space-y-2" data-testid="decor-sheet"><RecipeRow r={pick} rpg={rpg} bag={bag} showToast={showToast} /><LoreBlock category="decor" id={pick.id} defaultOpen /></div>
-      </Sheet>}
-    </section>
-  )
-}
+export const Workshop = ({ rpg }) => <CraftPage rpg={rpg} />
 
 const ALL_MONS = MAPS.flatMap((m) => m.mons)
 const DEX_MAPS = [...MAPS, CORE]

@@ -1,73 +1,92 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Chips, Info } from './IconChips'
-import { TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy, V2_CAP } from '../lib/services'
-import { withNpc, npcService } from '../lib/services'
+import { TRAIN, TRAIN_PRICE, TRAIN_DAYS, trainActive, SCRIBE, scribeLeft, EXPEDITION, EXPEDITION_MATS, expeditionReady, EVENTS, eventHappy, V2_CAP, withNpc, npcService } from '../lib/services'
 import { MAPS, mapUnlocked, itemName } from '../lib/farm'
-import { ItemLink } from './FarmKit'
-import { Emo } from './px'
-import { weekKey } from '../lib/town'
+import { MAP_BY_ID } from '../lib/farmData'
+import { RESIDENTS, NPC_BY_ID, weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import { shortDate } from '../lib/format'
+import { sfx } from '../lib/sfx'
+import { Emo } from './px'
+import { En } from './EnTitle'
+import ItemIcon from './ItemIcon'
+import { Tn, Side, Scene, Sprite, Tabs, Go, Fiat, Pick, Rail, Needs, Pips, missTxt, shortOf, heroName, nowArt, spr, useSay } from './town/Stage'
 
-const Btn = ({ ok, children, price, ...p }) => <button type="button" className={`px-btn svc-btn ${ok ? '' : 'opacity-40'}`} disabled={!ok} {...p}>{children}{price != null && <small><Emo k="em_fiat" size={14} /> {price.toLocaleString()}</small>}</button>
-/** one service per card: a picture, what it is in one line, then its choices */
-const Svc = ({ e, name, text, testid, children }) => <section className="px-card p-3 svc" data-testid={testid}><header><span><Emo e={e} size={30} /></span><div><b>{name}</b><small>{text}</small></div></header>{children}</section>
-const STAT_ICON = { str: '⚔️', vit: '🛡️', int: '🔮', dex: '🏹', luk: '🍀', wis: '💧' }
-const Need = ({ need, bag }) => <span>{Object.entries(need).map(([k, v]) => <ItemLink key={k} k={k} className={`${(bag[k] || 0) >= v ? '' : 'text-rose-600'} mr-1`}>{itemName(k)} {bag[k] || 0}/{v}</ItemLink>)}</span>
+const STAT = { str: ['⚔️', 'พละกำลัง'], vit: ['🛡️', 'ความอึด'], int: ['🔮', 'เวทมนตร์'], dex: ['🏹', 'ว่องไว'], luk: ['🍀', 'โชค'], wis: ['💧', 'สมาธิ'] }
+const statOf = (k) => STAT[k.toLowerCase()] || ['📘', TRAIN[k].name.replace(/^ฝึก/, '').replace(/ \(.*/, '')]
+const NO = 'ตอนนี้ยังทำไม่ได้ ดูว่า FIAT และวัสดุพอไหม'
 
+/** the hero swings when a subject is tapped or bought */
+function Train({ rpg, fiat, today }) {
+  const f = rpg.farm || {}, train = trainActive(f, today), hero = heroName(rpg)
+  const [stat, setStat] = useState(train?.stat || Object.keys(TRAIN)[0]), [hit, setHit] = useState(0), T = TRAIN[stat]
+  const [say, setSay] = useSay(train ? `กำลังฝึก${statOf(train.stat)[1]} ถึง ${shortDate(train.until)}` : 'วันนี้อยากฝึกอะไรดี')
+  useEffect(() => { if (!hit) return; const t = setTimeout(() => setHit(0), 900); return () => clearTimeout(t) }, [hit])
+  const learn = (adv) => { const ok = rpg.buyTraining(stat, adv); if (!ok) { sfx('error'); return setSay(NO) } setHit(Date.now()); setSay(`เริ่มฝึก${statOf(stat)[1]}แล้ว ${TRAIN_DAYS} วันนับจากนี้`) }
+  return <Tn split testid="svc-train">
+    <Side><Scene bg={nowArt('ws_train')} say={say} sayId={train ? 'svc-train-on' : 'svc-msg'}><Sprite n={`${hero}_${hit ? 'atk' : 'idle'}`} w={116} ms={hit ? 800 : 900} className="tn-npc" /></Scene>
+      <div className="tn-stats" role="group" aria-label="เลือกวิชา">{Object.keys(TRAIN).map((k) => <button key={k} type="button" aria-pressed={stat === k} onClick={() => { sfx('slash'); setStat(k); setHit(Date.now()) }} data-testid={`train-pick-${k}`}><Emo e={statOf(k)[0]} size={28} />{statOf(k)[1]}</button>)}</div></Side>
+    <Side><div className="tn-two">{[['พื้นฐาน', false, TRAIN_PRICE.basic], ['ขั้นสูง', true, TRAIN_PRICE.adv]].map(([n, adv, price]) => { const now = train?.stat === stat && !!train.adv === adv; return <div key={n} className={now ? 'now' : ''}>
+      <span className="tn-stars" aria-hidden>{adv ? '★★' : '★'}</span><b>{T.text(T.v[adv ? 1 : 0])}</b><small>{now ? `กำลังฝึก ถึง ${shortDate(train.until)}` : `${n} · ${TRAIN_DAYS} วัน`}</small><Go ok={fiat >= price} why={<>ขาด {(price - fiat).toLocaleString()} FIAT</>} onClick={() => learn(adv)} testid={`train-${stat}${adv ? '-adv' : ''}`}>{now ? 'เรียนซ้ำ' : 'เรียน'} <Fiat v={price} /></Go></div> })}</div>
+      <div className="flex items-center gap-1 flex-wrap"><Chips size={13} items={[{ e: '⚔', v: `≤+${V2_CAP.power}%`, tip: `เพดานพลังจากบริการทั้งหมด +${V2_CAP.power}%`, tone: 'warn' }, { e: '🎯', v: `≤+${V2_CAP.win}`, tip: `เพดานโอกาสชนะ +${V2_CAP.win} แต้ม`, tone: 'warn' }, { e: '💧', v: `≤+${V2_CAP.mana}`, tip: `เพดานมานา +${V2_CAP.mana}`, tone: 'warn' }]} /><Info label="เพดานโบนัส">{`เรียนได้ทีละวิชา เรียนวิชาใหม่จะแทนวิชาเดิม · โบนัสต่อสู้จากระบบเสริมทั้งหมดรวมกันไม่เกิน พลัง +${V2_CAP.power}% · โอกาสชนะ +${V2_CAP.win} แต้ม · มานา +${V2_CAP.mana} · ไม่เพิ่มโอกาสได้การ์ดหรืออุปกรณ์`}</Info></div></Side>
+  </Tn>
+}
+
+function Scribe({ rpg, fiat, wk }) {
+  const f = rpg.farm || {}, bag = f.bag || {}, [say, setSay] = useSay('อยากให้คัดเล่มไหนดี'), [pop, setPop] = useState({})
+  return <Tn split testid="svc-scribe">
+    <Side><Scene bg={nowArt('ws_study')} npc="npc_teacher" say={say} sayId="svc-msg" /></Side>
+    <Side>{SCRIBE.map((r) => { const left = scribeLeft(f, r.id, wk), short = shortOf(r.need, bag).length, poor = fiat < r.fiat; return <div key={r.id} className="tn-rc">
+      <Needs need={r.need} bag={bag} pop={pop[r.id]} out={<ItemIcon k={r.id} size={54} />} />
+      <div className="tn-rc-foot"><span><b>{r.name}</b><Pips n={left} max={r.week} label={`สัปดาห์นี้ทำได้อีก ${left} จาก ${r.week} ครั้ง`} /><small>มี {bag[r.id] || 0}</small></span>
+        <Go ok={left > 0 && !short && !poor} why={left <= 0 ? 'ครบสัปดาห์นี้แล้ว' : short ? missTxt(r.need, bag) : `ขาด ${(r.fiat - fiat).toLocaleString()} FIAT`} onClick={() => { if (!rpg.scribe(r.id)) { sfx('error'); return setSay(NO) } sfx('page'); setPop({ ...pop, [r.id]: Date.now() }); setSay(`ได้${r.name} 1 ชิ้น หมึกยังไม่แห้งดีนะ`) }} testid={`scribe-${r.id}`}>ทำ <Fiat v={r.fiat} /></Go></div></div> })}
+      <p className="tn-hint">ช่องเหลืองคือจำนวนครั้งที่ยังทำได้ในสัปดาห์นี้</p></Side>
+  </Tn>
+}
+
+const TEAM = ['npc_guard', 'npc_fisher', 'npc_farmer']
+function Expedition({ rpg, fiat, today }) {
+  const f = rpg.farm || {}, open = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok), e = f.expedition
+  const [map, setMap] = useState(open[open.length - 1]?.id || 'meadow'), [mat, setMat] = useState(''), M = MAP_BY_ID[e?.map || map]
+  const mats = (MAP_BY_ID[map]?.mats || []).filter((k) => EXPEDITION_MATS.includes(k)), pick = mats.includes(mat) ? mat : mats[0]
+  const cost = withNpc(EXPEDITION.fiat, 'guard', rpg.town), cut = npcService('guard', rpg.town), ready = expeditionReady(f, today)
+  const left = e ? Math.max(0, Math.round((Date.parse(e.back) - Date.parse(today)) / 864e5)) : 0, day = Math.max(0, Math.min(EXPEDITION.days, EXPEDITION.days - left))
+  const [say, setSay] = useSay(null), line = say || (e ? (ready ? 'กลับมาแล้ว ของเต็มเกวียนเลย!' : `ออกเดินทางแล้ว อีก ${left} วันกลับ`) : 'จะให้ไปที่ไหนดี')
+  const team = <Scene bg={`map_${M?.id || 'meadow'}`} pos="50% 100%" say={line} sayId="svc-msg"><div className={`tn-team ${e && !ready ? 'mv' : ''}`}>{TEAM.map((n) => <Sprite key={n} n={`${n}_idle`} w={66} />)}</div></Scene>
+  if (e) return <Tn split testid="svc-exp"><Side>{team}
+    <div className="tn-road" role="img" aria-label={`เดินทางมาแล้ว ${day} จาก ${EXPEDITION.days} วัน`}>{Array.from({ length: EXPEDITION.days + 1 }, (_, i) => <i key={i} className={i <= day ? 'f' : ''}>{i === day ? <img src={spr('npc_guard')} alt="" width="32" /> : i === EXPEDITION.days ? <Emo e="🏠" size={24} /> : null}</i>)}</div></Side>
+    <Side><Pick art={<ItemIcon k={e.mat} size={72} />} name={`${itemName(e.mat)} ×${EXPEDITION.qty}`} sub={`จาก${M?.name || ''}`} action={<Go ok={ready} why={`กลับ ${shortDate(e.back)}`} onClick={() => { const r = rpg.claimExpedition(); if (!r) { sfx('error'); return setSay(NO) } sfx('win'); setSay(`ได้${itemName(r.mat)} ${r.n} ชิ้น`) }} testid="exp-claim">รับของ</Go>} /></Side></Tn>
+  return <Tn split testid="svc-exp"><Side>{team}
+    <div className="tn-maps" role="group" aria-label="เลือกแผนที่" data-testid="exp-map">{open.map((m) => <button key={m.id} type="button" aria-pressed={m.id === map} style={{ backgroundImage: `url(${spr(`map_${m.id}`)})` }} onClick={() => { sfx('tap'); setMap(m.id); setSay(null) }} data-testid={`exp-map-${m.id}`}><b>{m.name}</b></button>)}</div></Side>
+    <Side><Rail label="เลือกวัสดุ" testid="exp-mat" on={pick} onPick={setMat} items={mats.map((k) => ({ id: k, art: <ItemIcon k={k} size={46} />, tag: itemName(k), label: `${itemName(k)} มี ${(f.bag || {})[k] || 0}`, testid: `exp-mat-${k}` }))} />
+      <Go ok={fiat >= cost && !!pick} why={pick ? `ขาด ${(cost - fiat).toLocaleString()} FIAT` : 'แผนที่นี้ไม่มีวัสดุให้หา'} onClick={() => { if (!rpg.startExpedition(map, pick)) { sfx('error'); return setSay(NO) } sfx('march') }} testid="exp-go">ส่งไปหา{pick ? itemName(pick) : ''} ×{EXPEDITION.qty} <Fiat v={cost} /></Go>
+      <p className="tn-hint">กลับใน {EXPEDITION.days} วัน ไม่ใช้พลังกาย{cut ? ` · ทหารยามลด ${cut}%` : ''}</p></Side></Tn>
+}
+
+const CONF = ['#f472b6', '#fde047', '#34d399', '#60a5fa']
+function Party({ rpg, fiat, today }) {
+  const town = rpg.town?.town || {}, ev = eventHappy(town, today), events = town.events || {}, hap = Math.min(100, rpg.town?.happiness ?? 0), cut = npcService('bard', rpg.town)
+  const [say, setSay] = useSay(null), folk = [...RESIDENTS.map((n) => n.sprite), ...(rpg.town?.npcs || []).map((id) => NPC_BY_ID[id]?.sprite).filter(Boolean), 'npc_smith', 'npc_shopgirl', 'npc_teacher'].filter((x, i, a) => a.indexOf(x) === i).slice(0, 5)
+  return <Tn split testid="svc-event"><Side><Scene bg="pg_market" h={190} say={say || (ev ? `กำลังจัด${ev.name} ถึง ${shortDate(ev.until)}` : 'จัดงานกันไหม เมืองเงียบไปหน่อย')} sayId="svc-msg"><div className={`tn-crowd ${ev ? 'joy' : ''}`}>{folk.map((n) => <Sprite key={n} n={`${n}_idle`} w={64} />)}</div>
+      {ev && <div className="tn-conf" aria-hidden>{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, background: CONF[i % 4], animationDelay: `${(i % 9) * 0.17}s` }} />)}</div>}</Scene>
+    <div className="tn-bar" title="ความสุขของเมือง"><Emo e="😊" size={24} /><div role="img" aria-label={`ความสุขของเมือง ${hap} จาก 100`}><i style={{ width: `${hap}%` }} /></div><b>{hap}/100</b></div></Side>
+    <Side><div className="tn-two">{Object.entries(EVENTS).map(([k, x], i) => { const on = events[k]?.until >= today, cost = withNpc(x.fiat, 'bard', rpg.town); return <div key={k} className={on ? 'now' : ''}><img src={spr(i ? 'ps_tent_red' : 'ps_tent_blue')} alt="" width="84" /><b>{x.name}</b><small>ความสุข +{x.happy} · {x.days} วัน</small>
+      <Go ok={!on && fiat >= cost} why={on ? 'กำลังจัด' : `ขาด ${(cost - fiat).toLocaleString()} FIAT`} onClick={() => { if (!rpg.holdEvent(k)) { sfx('error'); return setSay(NO) } sfx('win'); setSay('เมืองคึกคักสุด ๆ!') }} testid={`event-${k}`}>จัดงาน <Fiat v={cost} /></Go></div> })}</div>
+      <p className="tn-hint">จัดสองงานพร้อมกัน นับแค่งานที่ให้มากกว่า{cut ? ` · นักกวีลด ${cut}%` : ''}</p></Side></Tn>
+}
+
+const PLACES = [['train', 'Training', 'โรงฝึก', 'npc_guard', Train], ['scribe', 'Scriptorium', 'ห้องคัดลอก', 'npc_teacher', Scribe], ['exp', 'Expedition', 'คณะสำรวจ', 'npc_fisher', Expedition], ['party', 'Party', 'งานฉลอง', 'npc_bard', Party]]
 /**
- * บริการเมือง (Economy V2 step 2, services.js): training hall, scribe room, expeditions, town celebrations.
- * Every number on this card comes from services.js; bonuses that reach the fight share one cap with all new systems.
+ * บริการเมือง (Economy V2 step 2, services.js): training hall, scribe room, expeditions, town celebrations; one place at a time (Town look, DECISION_LOG #108).
+ * Every number on this page comes from services.js; bonuses that reach the fight share one cap with all new systems.
  */
 export default function ServicesKit({ rpg }) {
-  const f = rpg.farm || {}, bag = f.bag || {}, fiat = rpg.wallet.fiat, today = todayBkk(), wk = weekKey()
-  const train = trainActive(f, today)
-  const open = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok)
-  const [map, setMap] = useState(open[open.length - 1]?.id || 'meadow')
-  const mats = (MAPS.find((m) => m.id === map)?.mats || []).filter((k) => EXPEDITION_MATS.includes(k))
-  const [mat, setMat] = useState(''), [stat, setStat] = useState(train?.stat || Object.keys(TRAIN)[0])
-  const pickMat = mats.includes(mat) ? mat : mats[0]
-  const ev = eventHappy(rpg.town?.town || {}, today), events = rpg.town?.town?.events || {}
-  const [msg, setMsg] = useState('')
-  const act = (ok, text) => { setMsg(ok ? text : 'ทำไม่ได้ตอนนี้ (FIAT หรือวัสดุไม่พอ หรือยังมีรายการเดิมอยู่)') }
-  const guard = npcService('guard', rpg.town), bard = npcService('bard', rpg.town), expFiat = withNpc(EXPEDITION.fiat, 'guard', rpg.town)
-  const T = TRAIN[stat]
-  return (
-    <div className="space-y-3" data-testid="services">
-      <Svc e="🥋" name="Training Hall" text={`เรียน ${TRAIN_DAYS} วัน ทีละวิชา`} testid="svc-train">
-        {train ? <p className="svc-on" data-testid="svc-train-on">กำลังฝึก {TRAIN[train.stat].name}{train.adv ? ' ขั้นสูง' : ''}: {TRAIN[train.stat].text(TRAIN[train.stat].v[train.adv ? 1 : 0])} · ถึง {shortDate(train.until)} (เรียนวิชาใหม่จะแทนวิชานี้)</p> : null}
-        <div className="svc-pick" role="tablist">{Object.entries(TRAIN).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={stat === k} className={`px-tab ${stat === k ? 'on' : ''}`} onClick={() => setStat(k)} data-testid={`train-pick-${k}`}><Emo e={STAT_ICON[k.toLowerCase()] || '📘'} size={20} /><span>{t.name.replace(/^ฝึก/, '').replace(/ \(.*/, '')}</span></button>)}</div>
-        <div className="svc-two">
-          <div><small>พื้นฐาน</small><b>{T.text(T.v[0])}</b><Btn ok={fiat >= TRAIN_PRICE.basic} price={TRAIN_PRICE.basic} onClick={() => act(rpg.buyTraining(stat, false), `เริ่มฝึก ${T.name}`)} data-testid={`train-${stat}`}>เรียน</Btn></div>
-          <div><small>ขั้นสูง</small><b>{T.text(T.v[1])}</b><Btn ok={fiat >= TRAIN_PRICE.adv} price={TRAIN_PRICE.adv} onClick={() => act(rpg.buyTraining(stat, true), `เริ่มฝึก ${T.name} ขั้นสูง`)} data-testid={`train-${stat}-adv`}>เรียน</Btn></div>
-        </div>
-        <div className="flex items-center gap-1 flex-wrap"><Chips size={12} items={[{ e: '⚔', v: `≤+${V2_CAP.power}%`, tip: `เพดานพลังจากบริการทั้งหมด +${V2_CAP.power}%`, tone: 'warn' }, { e: '🎯', v: `≤+${V2_CAP.win}`, tip: `เพดานโอกาสชนะ +${V2_CAP.win} แต้ม`, tone: 'warn' }, { e: '💧', v: `≤+${V2_CAP.mana}`, tip: `เพดานมานา +${V2_CAP.mana}`, tone: 'warn' }]} /><Info label="เพดานโบนัส">{`ใช้ FIAT แลกโบนัสชั่วคราว ราคาไม่แพง · โบนัสต่อสู้จากระบบเสริมทั้งหมดรวมกันไม่เกิน พลัง +${V2_CAP.power}% · โอกาสชนะ +${V2_CAP.win} แต้ม · มานา +${V2_CAP.mana} · ไม่เพิ่มโอกาสได้การ์ดหรืออุปกรณ์`}</Info></div>
-      </Svc>
-      {msg && <div className="px-inner p-2 text-[13px] text-emerald-700" data-testid="svc-msg">{msg}</div>}
-
-      <Svc e="📜" name="Scriptorium" text="เปลี่ยนวัสดุทั่วไปเป็นวัสดุอัปสกิล" testid="svc-scribe">
-        {SCRIBE.map((r) => { const left = scribeLeft(f, r.id, wk), ok = left > 0 && fiat >= r.fiat && Object.entries(r.need).every(([k, v]) => (bag[k] || 0) >= v); return (
-          <div key={r.id} className="svc-row"><span><b>{r.name}</b><small><Need need={r.need} bag={bag} /></small><small>สัปดาห์นี้ทำได้อีก {left}/{r.week}</small></span>
-            <Btn ok={ok} price={r.fiat} onClick={() => act(rpg.scribe(r.id), `ได้${r.name} 1 ชิ้น`)} data-testid={`scribe-${r.id}`}>ทำ 1 ชิ้น</Btn></div>) })}
-      </Svc>
-
-      <Svc e="🧭" name="Expedition" text={`กลับใน ${EXPEDITION.days} วัน พร้อมวัสดุ ${EXPEDITION.qty} ชิ้น ไม่ใช้พลังกาย${guard ? ` · ทหารยามลด ${guard}%` : ''}`} testid="svc-exp">
-        {f.expedition ? (
-          <div className="svc-row"><span><b>ไป{MAPS.find((m) => m.id === f.expedition.map)?.name}</b><small>หา{itemName(f.expedition.mat)} · {expeditionReady(f, today) ? 'กลับมาแล้ว' : `กลับ ${shortDate(f.expedition.back)}`}</small></span>
-            <Btn ok={expeditionReady(f, today)} onClick={() => { const r = rpg.claimExpedition(); act(!!r, r ? `ได้${itemName(r.mat)} ${r.n} ชิ้น` : '') }} data-testid="exp-claim">รับของ</Btn></div>
-        ) : (
-          <div className="svc-send"><label><small>ไปที่</small><select className="field" value={map} onChange={(e) => setMap(e.target.value)} data-testid="exp-map">{open.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-            <label><small>หาอะไร</small><select className="field" value={pickMat || ''} onChange={(e) => setMat(e.target.value)} data-testid="exp-mat">{mats.map((k) => <option key={k} value={k}>{itemName(k)}</option>)}</select></label>
-            <Btn ok={fiat >= expFiat && !!pickMat} price={expFiat} onClick={() => act(rpg.startExpedition(map, pickMat), 'ส่งคณะสำรวจแล้ว')} data-testid="exp-go">ส่งไป</Btn></div>
-        )}
-      </Svc>
-
-      <Svc e="🎉" name="Town Party" text={`ความสุขตอนนี้ ${rpg.town?.happiness ?? '-'}/100 · จัดสองงานพร้อมกันนับแค่งานที่ให้มากกว่า${bard ? ` · นักกวีลด ${bard}%` : ''}`} testid="svc-event">
-        {ev && <p className="svc-on">กำลังจัด{ev.name}: ความสุข +{ev.happy} ถึง {shortDate(ev.until)}</p>}
-        {Object.entries(EVENTS).map(([k, e]) => { const running = events[k]?.until >= today, cost = withNpc(e.fiat, 'bard', rpg.town); return (
-          <div key={k} className="svc-row"><span><b>{e.name}</b><small>ความสุข +{e.happy} นาน {e.days} วัน</small></span>
-            <Btn ok={!running && fiat >= cost} price={running ? null : cost} onClick={() => act(rpg.holdEvent(k), `จัด${e.name}แล้ว`)} data-testid={`event-${k}`}>{running ? 'กำลังจัด' : 'จัดงาน'}</Btn></div>) })}
-      </Svc>
-    </div>
-  )
+  const f = rpg.farm || {}, fiat = rpg.wallet.fiat, today = todayBkk(), wk = weekKey()
+  const dots = { exp: expeditionReady(f, today), scribe: SCRIBE.some((r) => scribeLeft(f, r.id, wk) > 0 && fiat >= r.fiat && !shortOf(r.need, f.bag || {}).length) }
+  const [at, setAt] = useState(dots.exp ? 'exp' : 'train'), Place = PLACES.find((p) => p[0] === at)[4]
+  return <section className="tn-card" data-testid="services">
+    <div className="tn-head"><b><En t="Town Services" th="บริการเมือง" /></b><Fiat v={fiat} /></div>
+    <Tn><Tabs label="บริการเมือง" className="four" on={at} onPick={setAt} items={PLACES.map(([id, t, th, s]) => ({ id, t, th, art: <img src={spr(s)} alt="" width="44" />, dot: dots[id], testid: `svc-tab-${id}` }))} /></Tn>
+    <div style={{ height: 10 }} /><Place rpg={rpg} fiat={fiat} today={today} wk={wk} />
+  </section>
 }

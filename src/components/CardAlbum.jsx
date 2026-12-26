@@ -9,8 +9,9 @@ import { MonCard } from './MonCard'
 import { CardFocus } from './Card3D'
 import { MON_LORE } from '../lib/farmLore'
 import { MON_GLOW_LORE } from '../lib/glowLore'
-import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, SHOP_NEW, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed, pityCount } from '../lib/cards'
-import { bkNow } from '../lib/bkkDate'
+import { ABILITY, CARD_CAP, CARD_MAX, KIND_MULT, CARD_DROP, GLOW_CARD, SELL_RATE, cardPct, glowCardPct, abilityOf, cardPrice, sellPrice, pityNeed, pityCount } from '../lib/cards'
+import SundayMarket, { daysToSunday } from './town/SundayMarket'
+import { goGame } from './TownTab'
 import { Help } from './IconChips'
 import { Dots } from './Dots'
 import { En } from './EnTitle'
@@ -78,13 +79,10 @@ function useWideAlbum(q = '(min-width: 1024px)') {
 export default function CardAlbum({ rpg }) {
   const [sel, setSel] = useState(null), [map, setMap] = useState(() => (MAPS.some((m) => m.id === rpg.farm.map) ? rpg.farm.map : MAPS[0].id))
   const wide = useWideAlbum()
-  const showToast = useStore((s) => s.showToast)
   const f = rpg.farm, cards = f.cards || {}, gl = f.glowCards || {}, fx = rpg.cardFx || {}
   const total = MAPS.reduce((n, m) => n + m.mons.length, 0)
   const own = Object.keys(cards).length, maxed = Object.values(cards).filter((v) => v >= CARD_MAX).length, glowN = Object.keys(gl).length
   const shop = rpg.cardShopToday
-  const daysToSun = (7 - bkNow().getDay()) % 7
-  const buy = (i) => { const r = rpg.buyCard(i); if (r) showToast(r === 'new' ? 'ได้การ์ดใหม่เข้าสมุด!' : r === 'up' ? 'อัปขั้นการ์ดแล้ว!' : 'การ์ดเต็มขั้นแล้ว เก็บไว้ขายได้'); else showToast('FIAT ไม่พอ ล่ามอนหรือขายของที่ Town › Market Stall ก่อน') }
   return (
     <div className="space-y-3" data-testid="card-album">
       <CardSheet rpg={rpg} sel={sel} onClose={() => setSel(null)} onSwitch={setSel} />
@@ -95,13 +93,7 @@ export default function CardAlbum({ rpg }) {
           {Object.entries(ABILITY).map(([k, st]) => { const v = fx[k] || 0; return <div key={k} className="px-inner px-2 py-1 flex items-center gap-1"><Emo k={st.icon} size={14} /><span className="flex-1 leading-tight">{st.name}</span><b className={v ? 'text-emerald-600' : 'text-slate-400'}>+{v}%</b><span className="text-slate-400">/{st.cap}</span></div> })}
         </div>
       </section>
-      <section className="px-card p-3" data-testid="card-shop">
-        <div className="flex items-center gap-2 mb-1"><PxIcon name="em_cardshop" size={22} /><b className="flex-1"><En t="Sunday Card Merchant" th="พ่อค้าการ์ดวันอาทิตย์" /></b>{shop?.off > 0 && <span className="text-[10px] font-bold text-amber-700 border-2 border-amber-500 px-1" data-testid="card-shop-off">เมืองคึกคัก −{shop.off}%</span>}{!shop && <span className="text-[11px] text-slate-500">มาอีก {daysToSun} วัน</span>}</div>
-        <Help label="พ่อค้าการ์ดขายอะไร" testid="cardshop-how" className="mb-2">ทุกวันอาทิตย์นำการ์ดมา 5 ใบ เฉพาะมอนในแผนที่ที่คุณไปได้แล้ว · ส่วนใหญ่เป็นใบที่คุณมีแล้ว ไว้อัปขั้น · แต่ละช่องมีโอกาส {pct(SHOP_NEW)} เป็นใบที่ยังไม่มี · ซื้อได้ใบละครั้ง</Help>
-        {shop ? <div className="grid grid-cols-5 gap-1">
-          {shop.items.map((c) => { const m = MON_BY_ID[c.id]; return <div key={c.i} className="flex flex-col items-center gap-1"><button onClick={() => setSel({ id: c.id, glow: c.glow })} className="relative">{c.fresh && <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 text-[9px] font-bold px-1 rounded bg-pink-500 text-white" data-testid="shop-new">NEW</span>}<MonCard mon={m} glow={c.glow} lv={(c.glow ? (gl[c.id] ? 1 : 0) : cards[c.id]) || 0} size={60} /></button><button disabled={c.sold || rpg.fiat < c.price} onClick={() => buy(c.i)} className="px-btn !py-0.5 !px-1 text-[10px] w-full disabled:opacity-40" data-testid={`card-buy-${c.i}`}>{c.sold ? 'ซื้อแล้ว' : `${c.price.toLocaleString()} FIAT`}</button></div> })}
-        </div> : <div className="text-xs text-slate-400">วันนี้พ่อค้ายังไม่มา แวะมาใหม่วันอาทิตย์นะ</div>}
-      </section>
+      {shop ? <SundayMarket rpg={rpg} first="cards" /> : <button type="button" className="tn-card tn-door" onClick={() => goGame('market', 'stall')} data-testid="card-shop"><img src="./sprites/ps_tent_blue.png" alt="" width="52" /><span><b>Sunday Card Merchant</b><small>พ่อค้าการ์ดวันอาทิตย์ มาอีก {daysToSunday()} วัน</small></span><i>›</i></button>}
       <div className="lq-mapchips" role="tablist" data-testid="card-maps">{MAPS.map((m) => <button key={m.id} type="button" role="tab" aria-selected={map === m.id} aria-label={m.name} onClick={() => setMap(m.id)} className={`px-tab ${map === m.id ? 'on' : ''}`} data-testid={`card-map-${m.id}`}><Emo e={m.emoji} size={20} /><small>{m.mons.filter((x) => cards[x.id]).length}/{m.mons.length}</small></button>)}</div>
       {MAPS.filter((m) => m.id === map).map((m) => {
         const got = m.mons.filter((x) => cards[x.id]).length

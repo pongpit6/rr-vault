@@ -1,8 +1,9 @@
 import { moment } from '../lib/moments'
 import { motionOn } from '../lib/juice'
-import { SOUVENIRS, SOUV_MAX, souvOn, souvOwned, souvGold, souvToggle } from '../lib/souvenir'
-import { EnTitle, En } from './EnTitle'
+import { EnTitle } from './EnTitle'
 import ServicesKit from './ServicesKit'
+import DecorPage from './town/DecorPage'
+import { Street } from './town/BuildPage'
 import { routePatch } from '../lib/gameRoutes'
 import EffectTags from './EffectTags'
 import ItemGrid, { DetailHead } from './ItemGrid'
@@ -22,7 +23,7 @@ import { Sheet } from './ui'
 import { useStore } from '../store'
 import { weatherTH } from '../lib/world'
 import { loadCycle, shareWithTown } from '../lib/btcCycle'
-import { visitorFor, decorOnSale, nextDoubleDay, EVENT_DECOR } from '../lib/festivals'
+import { visitorFor, nextDoubleDay, EVENT_DECOR } from '../lib/festivals'
 import { EVENTS } from '../lib/world'
 import { traceList } from './TownTraces'
 import { townLines, storyOf, APPRENTICE } from '../lib/townTalk'
@@ -38,11 +39,10 @@ import { ItemLink, useWide } from './FarmKit'
 import { itemName } from '../lib/farm'
 import { GuideBtn } from './guideStore'
 import { rewardPop } from '../lib/juice'
-import { Dots } from './Dots'
 
-const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
+export const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
 
-const DECOR_ART = { tree: 'dc_tree', bench: 'dc_bench', lamp: 'dc_lamp', flowers: 'dc_flowers', banner: 'dc_banner', well: 'dc_well', fountain: 'dc_fountain', statue: 'dc_statue' }
+export const DECOR_ART = { tree: 'dc_tree', bench: 'dc_bench', lamp: 'dc_lamp', flowers: 'dc_flowers', banner: 'dc_banner', well: 'dc_well', fountain: 'dc_fountain', statue: 'dc_statue' }
 /** the apprentice's story, one chapter per reading milestone */
 function TownStory({ rpg }) {
   const st = storyOf(rpg.habits)
@@ -127,10 +127,10 @@ function Section({ icon: I, title, right, children }) {
 }
 const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:!bg-[#2a2138] disabled:!text-[#a99bc0] disabled:!border-[#4a3b66] min-h-[40px]'
 
-const DECOR_GROUPS = [
-  { key: 'basic', tab: 'ทั่วไป', note: 'ซื้อได้ตลอด', list: DECOR.filter((d) => !d.craft && !d.event) },
-  { key: 'craft', tab: 'จากวัสดุมอนสเตอร์', note: 'สร้างที่ Town › NPCs (ให้ชาวเมืองประดิษฐ์) ไม่มีขายในร้าน', list: DECOR.filter((d) => d.craft) },
-  { key: 'event', tab: 'เทศกาล', note: 'วางขายเฉพาะช่วงเทศกาลนั้น ซื้อแล้วเก็บไว้ตลอดไป', list: DECOR.filter((d) => d.event) },
+export const DECOR_GROUPS = [
+  { key: 'basic', tab: 'ทั่วไป', list: DECOR.filter((d) => !d.craft && !d.event) },
+  { key: 'craft', tab: 'งานช่าง', list: DECOR.filter((d) => d.craft) },
+  { key: 'event', tab: 'เทศกาล', list: DECOR.filter((d) => d.event) },
 ]
 
 /** town income + the town story: under the hero on wide screens (VaultRpg left column), in the street tab on phones */
@@ -162,12 +162,11 @@ export const goGame = (tab, sub) => { const st = useStore.getState(); st.setUi(r
 export function ExchangeBox({ rpg }) {
   const showToast = useStore((s) => s.showToast)
   const ok = (done, msg) => { if (done) showToast(msg); else showToast('ยังทำไม่ได้ ดูว่า FIAT และ GOLD พอไหม แล้วลองอีกครั้ง') }
-  return <ExchangeCard rpg={rpg} ok={ok} btn={btn} />
+  return <ExchangeCard rpg={rpg} ok={ok} />
 }
 export default function TownTab({ rpg, view }) {
   useEffect(() => { loadCycle().then(shareWithTown).catch(() => {}) }, [])
   const T = rpg.town
-  const [decTab, setDecTab] = useState('basic')
   const showToast = useStore((s) => s.showToast)
   const theme = useActiveTheme()
   const [sel, setSel] = useState(null) // plot index | 'hall' | null
@@ -232,25 +231,8 @@ export default function TownTab({ rpg, view }) {
 
       {sub === 'over' && <FestivalCalendar T={T} rpgEvent={rpg.world.event?.id || null} />}
 
+            {sub === 'buildings' && <Street rpg={rpg} sel={sel} onSelect={setSel} />}
       {sub === 'buildings' && <LandCard rpg={rpg} T={T} ok={ok} />}
-      {sub === 'buildings' && <>
-      <Section icon={Hammer} title={`BUILDINGS · อาคาร ${T.built.length}/${T.plotCount} แปลง`} right={<GuideBtn to="town.buildings" />}>
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-          <button onClick={() => setSel('hall')} className="px-inner p-2 text-center hover:bg-teal-50" data-testid="plot-hall">
-            <Art name={`bld_hall_${T.town.hall}`} size={34} fallback={HALL.emoji} /><div className="text-[11px] font-semibold">{HALL.name}</div><div className="px-font text-[8px] text-amber-600">{'★'.repeat(T.town.hall)}</div>
-          </button>
-          {T.plots.map((b, i) => (
-            <button key={i} onClick={() => setSel(i)} className={`px-inner p-2 text-center hover:bg-teal-50 ${sel === i ? 'ring-2 ring-amber-400' : ''}`} data-testid={`plot-${i}`}>
-              {b ? <Art name={`bld_${b.type}_${b.lv}`} size={34} fallback={BUILDINGS[b.type].emoji} /> : <Art name="pr_plot" size={34} fallback="➕" />}
-              <div className="text-[11px] font-semibold truncate">{b ? BUILDINGS[b.type].name : `แปลง ${i + 1}`}</div>
-              <div className="px-font text-[8px] text-amber-600 h-3">{b ? '★'.repeat(b.lv) : <span className="text-slate-400">ว่าง</span>}</div>
-            </button>
-          ))}
-        </div>
-        <Help className="mt-2" label="แปลงเพิ่มได้อย่างไร">แปลงเพิ่มเมื่อขยายศาลากลาง และเมื่อดินแดนเลื่อนระดับตามมูลค่าสุทธิ</Help>
-      </Section>
-
-      </>}
       {sub === 'npcs' && <ServicesKit rpg={rpg} />}
       {sub === 'npcs' && <>
       <Section icon={Users} title={`NPCS · ชาวเมือง (${T.npcs.length}/${T.npcSlots})`} right={<GuideBtn to="town.npc" />}>
@@ -275,49 +257,7 @@ export default function TownTab({ rpg, view }) {
       </Section>
 
       </>}
-      {sub === 'decor' && <>
-      <Section icon={Sparkles} title="BOSS TROPHIES · ของที่ระลึกจากบอส">
-        <div className="text-[13px] text-slate-600 mb-2" data-testid="souv-note"><Dots>บอสแผนที่ที่ปราบแล้วตั้งเป็นรูปปั้นหน้าเมืองได้ {SOUV_MAX} ตัว · ตัวละ +0.5 โอกาสชนะหัวหน้าและบอส · ฝันร้ายครบ 5 ดาวเป็นสีทองได้ +1</Dots></div>
-        <div className="grid grid-cols-4 gap-2" data-testid="souv">{SOUVENIRS.map((s) => { const ok2 = souvOwned(rpg.farm, s), on = souvOn(rpg.farm).some((x) => x.id === s.id); return <button key={s.id} type="button" disabled={!ok2} aria-pressed={on} onClick={() => rpg.setFarm({ souv: souvToggle(rpg.farm, s.id) })} className={`px-tab !flex-col !gap-1 !py-2 ${on ? 'on' : ''}`} title={ok2 ? s.name : 'ปราบบอสของแผนที่นี้ก่อน'} data-testid={`souv-${s.id}`}><span style={{ filter: !ok2 ? 'brightness(0)' : souvGold(rpg.farm, s) ? 'grayscale(1) contrast(.8) brightness(1.3) sepia(1) saturate(4)' : 'grayscale(1) contrast(.72) brightness(1.55)' }}><Portrait sprite={`mon_${s.id}`} size={44} /></span><span className="text-[12px]">{ok2 ? (on ? 'ตั้งอยู่' : 'ตั้ง') : '🔒'}</span></button> })}</div>
-      </Section>
-      <Section icon={Sparkles} title="DECOR · ตกแต่งเมือง">
-        <Chips className="mb-2" size={13} items={[{ e: '😊', v: '+ ≤100%', tip: 'ของแต่งทุกชิ้นเพิ่มความสุขเมือง (สูงสุด 100%)', tone: 'gain' }, { e: '🌷', v: `${T.decor.length} ชิ้น`, tip: `ติดตั้งแล้ว ${T.decor.length} ชิ้น` }]} />
-        <div className="flex gap-1.5 mb-2 flex-wrap" data-testid="decor-tabs">
-          {DECOR_GROUPS.map((g) => { const n = g.list.filter((d) => T.decor.includes(d.id)).length; return <button key={g.key} onClick={() => setDecTab(g.key)} className={`px-tab ${decTab === g.key ? 'on' : ''}`} data-testid={`decor-tab-${g.key}`}>{g.tab} <span className="opacity-70">{n}/{g.list.length}</span></button> })}
-        </div>
-        {DECOR_GROUPS.filter((g) => g.key === decTab).map((grp) => (
-          <div key={grp.key} className="mb-3" data-testid={`decor-${grp.key}`}>
-            {grp.note && <Help className="mb-1.5" label="เกี่ยวกับกลุ่มนี้">{grp.note}</Help>}
-            <ItemGrid testid={`decor-grid-${grp.key}`} items={grp.list.map((d) => {
-              const own = T.decor.includes(d.id), onSale = !d.event || decorOnSale(d, rpg.world)
-              const pr = rpg.decorPrice ? rpg.decorPrice(d) : priceOf(d.cost, rpg.econData), can = !own && !d.craft && onSale && rpg.afford(pr)
-              const short = [pr.fiat > rpg.fiat && `${(pr.fiat - rpg.fiat).toLocaleString()} FIAT`, pr.gold > rpg.gold && `${pr.gold - rpg.gold} GOLD`].filter(Boolean).join(' ')
-              const cost = [pr.fiat > 0 && pr.fiat.toLocaleString(), pr.gold > 0 && `${pr.gold} GOLD`].filter(Boolean).join(' + ') || 'ฟรี'
-              const tone = own ? 'done' : can ? 'ready' : 'missing'
-              const foot = own ? 'ติดตั้งแล้ว ✓' : d.craft ? 'ทำที่ชาวเมือง' : !onSale ? 'รอเทศกาล' : can ? `ซื้อ ${cost}` : `ขาด ${short}`
-              return { id: d.id, d, own, onSale, tone, foot, dim: !own && !can, name: d.name, art: <Art name={DECOR_ART[d.id] || d.id} size={32} fallback={d.emoji} />,
-                badge: d.looks ? <span className="text-slate-600">ภาพ</span> : <span className="text-teal-700">+{d.happy}</span> }
-            }).sort((a, b) => ({ ready: 0, missing: 1, done: 2 }[a.tone] - { ready: 0, missing: 1, done: 2 }[b.tone]))} detail={({ d, own, onSale }, close) => {
-              const p = rpg.decorPrice ? rpg.decorPrice(d) : priceOf(d.cost, rpg.econData)
-              return (
-                <div className="space-y-2">
-                  <DetailHead art={<Art name={DECOR_ART[d.id] || d.id} size={64} fallback={d.emoji} />} lines={[
-                    d.looks ? <span key="h" className="text-slate-600 font-semibold">ตกแต่งเท่านั้น ไม่มีบัฟ (ซื้อครั้งเดียว ขายคืนไม่ได้)</span> : <span key="h" className="text-teal-700 font-semibold">ความสุข +{d.happy}</span>, d.scene,
-                    d.event && <span key="e" className={onSale ? 'text-rose-600 font-semibold' : 'text-slate-500'}>{onSale ? 'ขายอยู่ตอนนี้ · ' : ''}ของเทศกาล{d.event === 'sale' ? 'วันเลขเบิ้ล' : EVENTS[d.event]?.name || ''}</span>,
-                  ]} />
-                  {own ? <div className="text-sm text-teal-700 font-semibold">ติดตั้งแล้ว ✓</div>
-                    : d.craft ? <div className="text-xs text-slate-600">สร้างจากวัสดุมอนสเตอร์ที่ Town › NPCs (ให้ชาวเมืองประดิษฐ์) ไม่มีขายในร้าน</div>
-                    : !onSale ? <div className="text-xs text-slate-600">รอเทศกาลรอบหน้า</div>
-                    : <button className={`${btn} w-full bg-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.buyDecor(d.id), `ติดตั้ง${d.name}แล้ว`); close() }} data-testid="decor-buy">ซื้อและติดตั้ง <Price p={p} rpg={rpg} /></button>}
-                  <LoreBlock category="decor" id={d.id} />
-                </div>
-              )
-            }} />
-          </div>
-        ))}
-      </Section>
-
-      </>}
+      {sub === 'decor' && <DecorPage rpg={rpg} />}
 
       <PlotSheet rpg={rpg} sel={sel} onClose={() => setSel(null)} ok={ok} />
     </div>
