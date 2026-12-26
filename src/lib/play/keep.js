@@ -182,6 +182,7 @@ function foes(s, dt) {
     if (f.by) { if (Math.hypot(m.x - f.x, m.y - f.y) < f.r + 5) { f.cd -= dt; if (f.cd <= 0) { f.cd = 1.1; f.hitAt = s.t; hurt(s, m, f.dmg) } } continue }
     f.d += f.v * (1 - s.kit.calm) * (f.slow > 0 ? 1 - f.sl : 1) * dt; const [x, y] = at(s.road, f.lane, f.d); f.x = x + (f.air ? 0 : f.off * 0.7); f.y = y + (f.air ? 0 : f.off * 0.5)
     if (f.d >= longOf(s.road, f.lane) && s.wardT > s.t && (f.thrown || 0) < THROWS) { f.thrown = (f.thrown || 0) + 1; f.d -= f.t === 'boss' ? 16 : 34; f.stun = Math.max(f.stun, f.t === 'boss' ? 0.2 : 0.7); s.warded++; if (!s.wardN++) s.cdG = Math.min(s.cdG, CD.G * 0.6); const [bx, by] = at(s.road, f.lane, f.d); emit(s, 'thrown', { x: f.x, y: f.y, tx: bx, ty: by }); f.x = bx; f.y = by; hit(s, f, Math.max(12 * hpMul(s), f.max * (f.t === 'boss' ? 0.07 : 0.2)), '', '#a5f3fc'); continue }
+    if (f.d >= longOf(s.road, f.lane) && s.cdG <= 0 && (f.at ??= s.t) > s.t - 0.13) { f.d = longOf(s.road, f.lane); continue } // a breath late still counts
     if (f.d >= longOf(s.road, f.lane)) { f.gone = true; s.gate = Math.max(0, s.gate - f.bite); emit(s, 'leak', { x: f.x, y: f.y, n: f.bite }); if (s.gate <= 0) { s.over = true; emit(s, 'over') } }
   }
 }

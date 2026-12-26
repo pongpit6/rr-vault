@@ -5,7 +5,7 @@ import { panel } from './run'
 import { el } from './side'
 import { sfx, rise } from '../../lib/sfx'
 import { setHeat } from '../../lib/music'
-import { bossIn, stamp } from './juice'
+import { bossIn, gain, stamp } from './juice'
 import { TYPE, badge, tag, named, foeCard, foeRows } from './foeSign'
 import { embers, gate, half, life, sore, weather } from './show'
 
@@ -86,7 +86,7 @@ function press(V, s, b, sure = false) {
 const TIPS = ['แตะจุดวงกลมข้างถนน เพื่อสร้างป้อม', 'แตะ “START” เมื่อพร้อม', 'แตะพื้นที่ว่าง ฮีโร่จะเดินไป', 'แตะป้อมเพื่ออัปเกรด', 'แตะมอนเพื่อดูว่าเป็นประเภทไหน แพ้อะไร', 'ศัตรูถึงประตูเมื่อไหร่ แตะประตูตอนวงหุบ = กันได้หมด']
 
 export default {
-  id: 'fort', theme: 'battle', keys: [['1 - 5', 'ปุ่มแถบล่าง'], ['Space', 'เรียกระลอก'], ['G', 'กางโล่ประตู'], ['F', 'เร่งเวลา ×2'], ['เมาส์', 'ชี้ป้อมเพื่ออ่าน คลิกเพื่อซื้อ']],
+  id: 'fort', ready: false, theme: 'battle', keys: [['1 - 5', 'ปุ่มแถบล่าง'], ['Space', 'เรียกระลอก'], ['G', 'กางโล่ประตู'], ['F', 'เร่งเวลา ×2'], ['เมาส์', 'ชี้ป้อมเพื่ออ่าน คลิกเพื่อซื้อ']],
   book: (s) => [{ t: 'Tower Book', node: bookOf(s) }],
   card(s, V) {
     if (s.over) return null; const look = !V.pick && (s.foes.find((f) => f.id === V.hov) || s.foes.find((f) => f.id === V.look && f.hp > 0)); if (look) return { key: `f${look.id}|${Math.ceil((look.hp / look.max) * 20)}`, top: look.y > K.H * 0.5, node: () => foeCard(look, CAST[s.road][look.t], ART, shortName, look.t === 'boss' ? `${K.ARMY[s.road].th} เกราะกันอาวุธ 25%` : null) }
@@ -110,7 +110,7 @@ export default {
     const x = X(V, e.x), y = Y(V, e.y), k = V.k, fx = V.fx
     if (e.k === 'wave') { V.banner = { t: 0, a: e.boss ? `BOSS · ${K.ARMY[s.road].th}` : `WAVE ${e.n}`, boss: e.boss }; sfx(e.boss ? 'roar' : 'march'); setHeat(e.boss ? 2 : e.n > s.goal / 2 ? 1 : 0); if (e.boss && bossIn(V, `mon:${CAST[s.road].boss}`, null, `WAVE ${e.n}`)) V.banner = null; if (V.tip === 1) V.tip = 2; const n = K.waveOf(s.road, e.n, s.goal).map((q) => q[0]).find((q) => MEET[q] && !V.met[q]); if (n) { V.met[n] = 1; V.card = { k: n, t: 0 } } }
     else if (e.k === 'call') { sfx('build'); fx.smoke(x, y, { n: 10, r: 9, spread: 40 }); fx.ring(x, y, { r: 11 * k, c: K.KIND[e.t].c, w: 7 }); if (V.tip === 0) V.tip = 1 }
-    else if (e.k === 'merge') { rise(e.l * 2 + (e.sk || 0) * 2, 0.09); sfx('levelup'); fx.spark(x, y, { n: 14 + e.l * 6, sp: 220 + e.l * 30, colors: [LV[e.l], '#fff', K.KIND[e.t].c] }); fx.ring(x, y, { r: (10 + e.l * 2) * k, c: LV[e.l], w: 10 }); fx.gv('levelupglow', x, y + 4 * k, (19 + e.l * 2.4) * k, { life: 0.75, foot: true }); fx.text(x, y - 15 * k, e.sk ? `${K.BRANCH[e.br].sk}!` : e.br ? K.BRANCH[e.br].th : `LV ${e.l}!`, { c: LV[e.l], size: 21, life: 1.2 }); if (e.l === 4) fx.pow(9, 0.06); if (V.tip === 3) V.tip = 4 }
+    else if (e.k === 'merge') { rise(e.l * 2 + (e.sk || 0) * 2, 0.09); sfx('levelup'); fx.spark(x, y, { n: 14 + e.l * 6, sp: 220 + e.l * 30, colors: [LV[e.l], '#fff', K.KIND[e.t].c] }); fx.ring(x, y, { r: (10 + e.l * 2) * k, c: LV[e.l], w: 10 }); fx.gv('levelupglow', x, y + 4 * k, (19 + e.l * 2.4) * k, { life: 0.75, foot: true }); fx.text(x, y - 15 * k, e.sk ? `${K.BRANCH[e.br].sk}!` : e.br ? K.BRANCH[e.br].th : `LV ${e.l}!`, { c: LV[e.l], size: 21, life: 1.2 }); if (e.l === 4) { fx.pow(9, 0.06); V.seen ??= {}; if (!e.sk && !V.seen[e.br]) { V.seen[e.br] = 1; gain(V, ART[e.br], K.BRANCH[e.br].th, K.BRANCH[e.br].d, 'NEW TOWER') } } if (V.tip === 3) V.tip = 4 }
     else if (e.k === 'sold') { sfx('coin'); fx.text(x, y, `+${e.g}`, { c: '#fde047', size: 20 }); fx.smoke(x, y, { n: 8, r: 8, spread: 30 }) } else if (e.k === 'early') { sfx('coin'); if (e.c) fx.text(V.w / 2, V.fy - 30, `เรียกไว +${e.c}`, { c: '#fde047', size: 22 }) }
     else if (e.k === 'shoot') sfx(e.k2 === 'bow' ? 'pew' : e.k2 === 'ice' ? 'graze' : 'plop'); else if (e.k === 'zap') { sfx('eshot'); for (let i = 1; i < e.p.length; i++) { const [a, b] = e.p[i - 1], [c, d] = e.p[i]; fx.beam(X(V, a), Y(V, b), X(V, c), Y(V, d), { c: '#c4b5fd', w: 8, life: 0.2 }); fx.beam(X(V, a), Y(V, b), X(V, c), Y(V, d), { c: '#fff', w: 3, life: 0.16 }) } }
     else if (e.k === 'hit') { const n = V.nums[e.id]; if (!n || V.t - n > 0.3) { V.nums[e.id] = V.t; fx.text(x, y - 7 * k, e.block ? `กัน ${e.n}` : e.n, { c: e.block ? '#94a3b8' : e.c, size: e.block ? 12 : 14, life: 0.5, up: 40 }) } } else if (e.k === 'crit') { fx.text(x, y - 10 * k, 'HEADSHOT!', { c: '#fda4af', size: 20 }); fx.pow(4, 0.03) }

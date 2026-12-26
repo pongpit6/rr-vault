@@ -2,9 +2,9 @@
  * What every game of the hall shares on top of its own picture: the entrance of a boss, a stamp when a room or a wave is done, the red edge when he is
  * nearly down. Looks only: no rule, number or reward is read or changed here (DECISION_LOG #110).
  */
-import { actor, text, img } from '../arcade/paint'
+import { actor, text, img, icon } from '../arcade/paint'
 import { SHEETS } from '../../lib/spriteSheets'
-import { sfx } from '../../lib/sfx'
+import { sfx, rise } from '../../lib/sfx'
 import { MON_BY_ID } from '../../lib/farmData'
 
 /** the test players do not wait for a show, except when a test asks to see it (__play.show) */
@@ -13,12 +13,26 @@ const bot = () => typeof window !== 'undefined' && !window.__play?.show && !wind
 export function bossIn(V, who, name, sub = '', tag = 'BOSS') { if (bot()) return false; V.stamp = null; V.intro = { t: 0, who, name: name || MON_BY_ID[who.slice(4)]?.name || '', sub, tag, d: V.calm ? 1.1 : 1.7, hit: false }; return true }
 export const stamp = (V, a, c = '#86efac', b = '') => { V.stamp = { t: 0, a, b, c } }
 /** the end card: the grade is slammed on, the number runs up, paper rain when it is a win. node = .pl-big */
-export function finale(card, { n = null, won = false, calm = false } = {}) {
-  const b = card.querySelector('.pl-big, .arc-grade'); if (calm || bot() || !b) return; b.classList.add('pl-slam'); const t = setTimeout(() => { if (b.isConnected) { sfx('stamp'); card.classList.add('pl-thud') } }, 300)
+export function finale(card, { n = null, won = false, calm = false, wait = 0 } = {}) {
+  const b = card.querySelector('.pl-big, .arc-grade'); if (calm || bot() || !b) return; b.classList.add('pl-slam'); const t = setTimeout(() => { if (b.isConnected) { sfx('stamp'); card.classList.add('pl-thud') } }, 300 + wait * 1000)
   if (won) { const c = document.createElement('div'); c.className = 'pl-rain'; c.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 34; i++) { const p = document.createElement('i'); p.style.cssText = `left:${(i * 37) % 100}%;background:${['#fde047', '#f43f5e', '#38bdf8', '#4ade80', '#c084fc', '#fff'][i % 6]};animation-delay:${((i * 13) % 30) / 30}s;--x:${((i * 29) % 80) - 40}px;--r:${(i * 97) % 720}deg`; c.append(p) } card.prepend(c); setTimeout(() => c.remove(), 3600) }
-  if (n > 9) { const t0 = performance.now(), run = () => { if (!b.isConnected) return; const u = Math.min(1, (performance.now() - t0) / 700); b.textContent = Math.round(n * (1 - (1 - u) ** 3)).toLocaleString(); if (u < 1) requestAnimationFrame(run) }; run() }
+  if (n > 9) { const t0 = performance.now() + wait * 1000, run = () => { if (!b.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now() - t0) / 700)); b.textContent = Math.round(n * (1 - (1 - u) ** 3)).toLocaleString(); if (u < 1) requestAnimationFrame(run) }; run() }
   return () => clearTimeout(t)
 }
+
+/** the round shutter of the old films: u = 0 shut … 1 open, round (x, y) */
+export function iris(g, V, x, y, u) { const R = Math.hypot(V.w, V.h) * u; g.save(); g.fillStyle = '#04060d'; g.beginPath(); g.rect(-30, -30, V.w + 60, V.h + 60); g.moveTo(x + R, y); g.arc(x, y, Math.max(0.1, R), 0, Math.PI * 2, true); g.closePath(); g.fill('evenodd'); g.restore() }
+/** a run begins: the shutter opens, READY, GO. The rules wait for it (held), a finger already on the screen does not get lost */
+export function begin(V, words = true) { V.go = bot() ? null : { t: 0, words, d: words ? 0.95 : 0.4 } }
+export const held = (V) => !!V.go && V.go.t < V.go.d - 0.25
+/** a new power: the game stops for a breath, it stands on a pedestal of light with its name and how to use it. A tap goes on */
+export function gain(V, e, th, how, tag = 'NEW POWER') { if (bot()) return false; V.gain = { t: 0, e, th, how, tag, d: V.calm ? 1.3 : 2.1 }; return true }
+/** the colours leave when it is lost: a CSS filter on the canvas, no drawing cost */
+export function grey(cv, lost, dt, calm) { const v = (cv.__grey = Math.max(0, Math.min(1, (cv.__grey || 0) + (lost ? dt * 1.6 : -dt * 6)))), f = v > 0.02 ? `grayscale(${v.toFixed(2)}) brightness(${(1 - v * 0.22).toFixed(2)})` : ''; if (cv.style.filter !== f) cv.style.filter = f; void calm }
+/** the lines of an end card come one after another, each with a tick; the grade slams last. Returns how long that takes */
+export function countUp(card, sel, calm) { const l = [...card.querySelectorAll(sel)]; if (calm || bot() || !l.length) return 0; l.forEach((q, i) => { q.style.animationDelay = `${0.1 + i * 0.17}s`; q.classList.add('pl-count'); setTimeout(() => { if (q.isConnected) sfx('tick') }, 100 + i * 170) }); return 0.1 + l.length * 0.17 }
+/** the stars of a stage, one by one, each a tone higher */
+export function starsIn(node, n, wait = 0) { if (bot()) return; node.querySelectorAll('i').forEach((q, i) => { q.style.animationDelay = `${wait + i * 0.32}s`; setTimeout(() => { if (q.isConnected && i < n) rise(4 + i * 4, 0.12) }, (wait + i * 0.32) * 1000 + 120) }) }
 
 const FONT = '"IBM Plex Sans Thai",Sarabun,sans-serif'
 /** drawn after the view, before the flash. low = 0..1 how much life is left */
@@ -34,6 +48,15 @@ export function overlay(g, V, dt, low) {
       g.save(); g.translate(w / 2, y); g.rotate(-0.05); g.scale(z, z); text(g, b.a, 0, 0, size, b.c, { alpha: a }); g.restore(); if (b.b) text(g, b.b, w / 2, y + size * 0.85, 18, '#fff', { alpha: a }) }
   }
   if (V.intro) intro(g, V, dt)
+  if (V.gain) shown(g, V, dt)
+  if (V.go) opening(g, V, dt)
+}
+function opening(g, V, dt) { const q = V.go, { w, h } = V; q.t += dt; if (q.t >= q.d) { V.go = null; return } const u = Math.min(1, q.t / 0.42); if (u < 1 && !V.calm) iris(g, V, w / 2, h * 0.5, u * u * 0.62); if (!q.words) return; const go = q.t > q.d - 0.42, v = go ? (q.t - (q.d - 0.42)) / 0.42 : Math.min(1, q.t / 0.2), z = V.calm ? 1 : go ? 1 + v * 0.5 : 1.5 - v * 0.5; if (go && !q.hit) { q.hit = true; sfx('gong') } else if (!go && !q.one) { q.one = true; sfx('tap') } text(g, go ? 'GO!' : 'READY', w / 2, h * 0.42, Math.min(64, w * 0.15) * z, go ? '#86efac' : '#fde047', { alpha: go ? Math.min(1, (1 - v) * 2) : v }) }
+function shown(g, V, dt) {
+  const q = V.gain, { w, h } = V; q.t += dt; if (q.t >= q.d) { V.gain = null; return } const a = Math.min(1, q.t * 6, (q.d - q.t) * 5), e = 1 - (1 - Math.min(1, q.t / 0.35)) ** 3, cy = h * 0.42, z = Math.min(108, w * 0.27); if (!q.hit) { q.hit = true; sfx('magic'); sfx('levelup') }
+  g.save(); g.globalAlpha = a * 0.78; g.fillStyle = '#070b18'; g.fillRect(0, 0, w, h); g.globalAlpha = a; g.save(); g.translate(w / 2, cy); if (!V.calm) g.rotate(q.t * 0.5); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = i % 2 ? 'rgba(253,224,71,.16)' : 'rgba(103,232,249,.12)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-w * 0.07, -h * 0.34 * e); g.lineTo(w * 0.07, -h * 0.34 * e); g.fill() } g.restore()
+  const py = cy + z * 0.72; g.fillStyle = 'rgba(253,224,71,.28)'; g.beginPath(); g.moveTo(w / 2 - z * 0.62, py); g.lineTo(w / 2 - z * 0.42, cy - z); g.lineTo(w / 2 + z * 0.42, cy - z); g.lineTo(w / 2 + z * 0.62, py); g.fill(); for (const [k, c] of [[0.95, '#0b1220'], [0.88, '#b45309'], [0.74, '#fde68a']]) { g.fillStyle = c; g.beginPath(); g.ellipse(w / 2, py + (1 - k) * 8, z * k, z * k * 0.24, 0, 0, 7); g.fill() }
+  icon(g, q.e, w / 2, cy + (1 - e) * 90 + (V.calm ? 0 : Math.sin(V.t * 4) * 4), z * (0.6 + 0.4 * e)); text(g, q.tag, w / 2, py + z * 0.5, 16, '#a5f3fc', { alpha: a }); text(g, q.th, w / 2, py + z * 0.5 + 34, Math.min(34, (w * 1.6) / Math.max(8, q.th.length)), '#fde047', { alpha: a }); const s = Math.min(17, ((w - 28) * 1.9) / Math.max(10, String(q.how).length)); text(g, q.how, w / 2, py + z * 0.5 + 66, s, '#fff', { alpha: a }); g.restore()
 }
 function intro(g, V, dt) {
   const q = V.intro, { w, h } = V; q.t += dt; if (q.t >= q.d) { V.intro = null; return } const a = Math.min(1, q.t * 6, (q.d - q.t) * 5), e = 1 - (1 - Math.min(1, q.t / 0.32)) ** 3, bar = h * 0.13 * a, z = Math.min(h * 0.36, w * 0.62), cy = h * 0.6

@@ -18,6 +18,9 @@ const subs = new Set()
 let seq = 0
 export const onJuice = (fn) => { subs.add(fn); return () => subs.delete(fn) }
 const emit = (e) => { subs.forEach((fn) => fn(e)) }
+/** big announcements never lie on top of each other: the next one waits until the last has been read (at most three wait) */
+let freeAt = 0, waiting = 0
+const inLine = (e) => { const now = performance.now(), at = Math.max(now, freeAt); if (at - now < 30) { freeAt = now + e.ms * 0.82; emit(e); return } if (waiting >= 3) return; waiting++; freeAt = at + e.ms * 0.82; setTimeout(() => { waiting--; emit(e) }, at - now) }
 
 let mCache = null, mAt = 0
 /** the player's motion setting, cached for half a second (canvas scenes read it every frame) */
@@ -63,7 +66,7 @@ export function banner(text, { sub = '', tone = 'gold', at = null, ms = 1300, so
   if (sound) sfx(sound)
   const el = at || document.querySelector('[data-board] [data-testid=act-scene]')
   const r = el?.getBoundingClientRect?.() || { left: 0, width: innerWidth, top: 0, height: innerHeight }
-  emit({ id: ++seq, kind: 'banner', x: r.left + r.width / 2, y: r.top + r.height * y, w: r.width, text, sub, tone, ms: (m.full ? ms : 900) / m.speed, reduced: !m.full })
+  inLine({ id: ++seq, kind: 'banner', x: r.left + r.width / 2, y: r.top + r.height * y, w: r.width, text, sub, tone, ms: (m.full ? ms : 900) / m.speed, reduced: !m.full })
 }
 export function fly(from, to, icon, { item = null, node = null, ms = 650, size = 26, onArrive } = {}) {
   const m = motionOn()
@@ -111,7 +114,7 @@ export function rewardPop({ title = 'ได้รับ!', items = [], tone = 'g
     fx.spark(c, { n: 26 + (rare || 0) * 14, speed: 520, life: 760 })
     if (at) fx.sparkle(pt(at), { n: 8 })
   }
-  emit({ id: ++seq, kind: 'reward', rare, x: c.x, y: c.y, title, items: items.slice(0, 5), tone, ms: (m.full ? ms : 1100) / m.speed, reduced: !m.full })
+  inLine({ id: ++seq, kind: 'reward', rare, x: c.x, y: c.y, title, items: items.slice(0, 5), tone, ms: (m.full ? ms : 1100) / m.speed, reduced: !m.full })
 }
 // dev builds only: lets the UI checks show a pop-up without claiming anything
 if (import.meta.env?.DEV && typeof window !== 'undefined') window.__rewardPop = rewardPop

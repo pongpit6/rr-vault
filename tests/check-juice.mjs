@@ -20,7 +20,7 @@ ok(!/useStore|saveFarm|setFarm|rpg\./.test(juice), 'juice.js never touches game 
 ok(/motionOn\(\)/.test(juice) && /speed !== 0/.test(juice), 'juice honours the motion setting')
 ok(/sfxOn = \(ui\) => ui\?\.sfx \?\? true/.test(sfxSrc) && /on === false \|\| \(on == null && !inGame\(\)\)/.test(sfxSrc) && /sfxVol/.test(sfxSrc), 'his own switch wins; untouched = on inside a game, silent on the money pages')
 const fish = readFileSync(join(root, 'components/activity/FishV3.jsx'), 'utf8')
-ok(/const finish = \(rc\) =>[\s\S]*?setTimeout\(\(\) => \{ setPhase\('idle'\); setResult\(rc\) \}/.test(fish), 'fishing shows the catch before the result sheet')
+ok(/const finish = \(rc\) =>[\s\S]*?setTimeout\(\(\) => \{ setPhase\('idle'\); if \(full && rc\.caught\) setShow\(rc\); else setResult\(rc\) \}/.test(fish), 'fishing shows the catch before the result sheet')
 const scene = readFileSync(join(root, 'components/FarmScene.jsx'), 'utf8')
 ok(/stopUntil/.test(scene) && /shakeUntil/.test(scene) && /poofDone/.test(scene), 'hunt scene has hit-stop, shake and the finishing puff')
 // round 3: table boards and Crystal Duel

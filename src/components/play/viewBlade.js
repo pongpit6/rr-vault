@@ -92,7 +92,7 @@ function iai(g, V, dt) {
   if (q.t < 0.42) { const u = 1 - q.t / 0.42; g.save(); g.translate(x, y); g.rotate(q.a); g.fillStyle = '#fff'; g.fillRect(-L, -5 * u - 1, L * 2, 10 * u + 2); g.fillStyle = V.elc || '#67e8f9'; g.globalAlpha = 0.5; g.fillRect(-L, -11 * u, L * 2, 22 * u); g.restore() }
 }
 export default {
-  id: 'blade', theme: 'work', keys: [['1 2 3', 'เลือกเหล็ก หรือน้ำที่ชุบ'], ['Space', 'สูบลม ตีค้อน และปล่อย BLADE RUSH'], ['Enter', 'ขั้นต่อไป'], ['เมาส์', 'กดค้างแล้วลากเพื่อฟัน']],
+  id: 'blade', ready: false, theme: 'work', keys: [['1 2 3', 'เลือกเหล็ก หรือน้ำที่ชุบ'], ['Space', 'สูบลม ตีค้อน และปล่อย BLADE RUSH'], ['Enter', 'ขั้นต่อไป'], ['เมาส์', 'กดค้างแล้วลากเพื่อฟัน']],
   sheet: (s) => (K.WP[s.wp] ? [{ t: 'Current Job', rows: [{ e: K.WP[s.wp].e, th: K.WP[s.wp].th, d: K.WP[s.wp].d }] }] : []), boons: K.BOONS, init: K.init, step: K.step, choose: K.choose, bot: K.bot, ways: K.WAYS, chooseWay: K.chooseWay, forkLine: (s) => [`งานที่ ${s.job} จะตีอะไรดี`, `${s.beast ? 'สัตว์เกราะ! · ' : ''}ลูกค้าอยากได้${K.WP[s.wish].th} ทำตามใจ งานจะน้อยลง`], low: (s) => s.life / s.max, giftLine: (s) => `จบงานที่ ${s.job}`,
   result: (s) => ({ main: s.score, unit: 'Score', title: 'WEAPON BROKEN', stats: [['Jobs', s.job], ['Cuts', `${s.cuts} ชิ้น`], ['Combo', s.best]] }),
   fit(V) { V.k = Math.min(V.w / 100, (V.h - 40) / K.H); V.ox = (V.w - 100 * V.k) / 2; V.oy = V.h - K.H * V.k }, reset(V) { V.trail = []; V.half = []; V.say = null; V.p = null; V.hold = false; V.tip = V.taught ? 9 : 0; V.bp = 0; V.iai = V.ham = V.lines = null; V.metals = V.baths = null; V.pumped = V.taught; V.blocks = [] },
