@@ -4,7 +4,7 @@
  * random towers that melt stays in fort.js.
  * Round three (owner 26 Dec 2026): the gate can be shielded at the right moment (nothing gets in and the enemy is thrown back), some dig and
  * cannot be hit until they come up, two mage towers side by side join by a current that burns what walks through.
- * Round four (27 Dec 2026): three powder barrels stand beside the road. A tap lights the fuse, one blast can set off the next; new ones after every third wave.
+ * Round four (27 Dec 2026): three powder barrels stand beside the road. A tap lights the fuse, one burst can set off the next; new ones after every third wave.
  */
 import { DT, seedOf, rnd, clamp, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -33,7 +33,7 @@ export const SPOTS = Object.fromEntries(Object.keys(ROADS).map((m) => {
   c.sort((a, b) => b.v - a.v || a.y - b.y || a.x - b.x); const o = []; for (const p of c) if (o.length < 12 && o.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= 15.5)) o.push({ x: p.x, y: p.y }); return [m, o.sort((a, b) => a.y - b.y || a.x - b.x)]
 }))
 
-/** barrels of powder: close to the road, away from the building places, the gate and each other. How far the blast goes, how long the fuse burns */
+/** barrels of powder: close to the road, away from the building places, the gate and each other. How far the burst goes, how long the fuse burns */
 export const KEG = { r: 15, fuse: 0.55, n: 3 }
 export const KEGS = Object.fromEntries(Object.keys(ROADS).map((m) => {
   const c = []; for (let y = 14; y <= 118; y += 2) for (let x = 8; x <= 92; x += 2) { const n = near(m, x, y); if (n.d < 5.6 || n.d > 8 || n.at < 26 || longOf(m, n.lane) - n.at < 26 || SPOTS[m].some((q) => Math.hypot(q.x - x, q.y - y) < 11.5)) continue; let v = 0; LANES[m].forEach((L, li) => { for (let d = 0; d < L.long; d += 3) { const [a, b] = at(m, li, d); if (Math.hypot(a - x, b - y) < 15) v++ } }); c.push({ x, y, v, u: n.at / longOf(m, n.lane) }) }
@@ -87,7 +87,7 @@ const law = (s, k, d = 0) => s.law?.[k] ?? d, has = (s, k) => s.boons[k] || 0
 /** opt.waves: hold that many · opt.hard 0…: tougher enemies · opt.guards: his raised monsters; the hero is he himself, the first of them lends him its power */
 export function init(seed, opt = {}) {
   const map = ROADS[opt.map] ? opt.map : 'meadow', hard = Math.max(0, opt.hard || 0)
-  const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, cdG: 0, kegs: KEGS[map].map((q) => ({ ...q, at: 0, on: true })), blasts: 0, wardT: -9, warded: 0, arc: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
+  const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, cdG: 0, kegs: KEGS[map].map((q) => ({ ...q, at: 0, on: true })), booms: 0, wardT: -9, warded: 0, arc: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
   outfit(s, opt, BOONS, gain); s.gate += s.kit.life * 2; s.max = s.gate; const g = opt.guards?.[0], G = LANES[map][0], [hx, hy] = at(map, 0, G.long * 0.6), p = g?.pow || 1
   s.men.push(s.hero = { id: s.id++, hero: 1, pow: p, x: hx, y: hy, rx: hx, ry: hy, max: Math.round(150 * (0.7 + p * 0.3) * (1 + 0.3 * has(s, 'camp'))), hp: 0, dmg: 11 * (0.7 + p * 0.3), cd: 0, r: 11, sk: 8, foe: 0, down: 0 }); s.hero.hp = s.hero.max; s.hero = s.hero.id; return s
 }
@@ -123,11 +123,11 @@ export const LINK = 27
 export function linksOf(s) { const l = s.tows.filter((t) => t.k === 'bolt' && !(t.jam > s.t)), o = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) <= LINK) o.push([l[i], l[j]]); return o }
 function current(s, dt) { s.arc -= dt; if (s.arc > 0) return; s.arc = 0.4; for (const [a, b] of linksOf(s)) { const px = b.x - a.x, py = b.y - a.y, L = px * px + py * py, n = (dmgOf(s, a) + dmgOf(s, b)) * 0.1; for (const f of [...s.foes]) { if (f.hp <= 0 || f.hide > s.t) continue; const u = clamp(((f.x - a.x) * px + (f.y - a.y) * py) / L, 0, 1); if (Math.hypot(a.x + px * u - f.x, a.y + py * u - f.y) < 2.4 + f.r * 0.6) { hit(s, f, n, 'mg', '#c4b5fd'); emit(s, 'arc', { x: f.x, y: f.y }) } } } }
 export function meteor(s, x, y) { if (s.over || s.phase !== 'play' || s.cdM > 0) return false; s.cdM = CD.M / (1 + 0.25 * has(s, 'star')); const n = (70 + s.wave * 16) * hpMul(s) * (1 + 0.35 * has(s, 'star')); for (let i = 0; i < 1 + 2 * has(s, 'shower'); i++) s.shots.push({ k: 'meteor', x: x + (i ? (rnd(s) - 0.5) * 16 : 0), y: y + (i ? (rnd(s) - 0.5) * 16 : 0), t: -i * 0.22, d: 0.45, n: i ? n * 0.6 : n }); emit(s, 'cast', { x, y }); return true }
-/** a tap on a barrel: the fuse burns, then everybody near is hit, whatever armour he wears; a barrel in the blast goes up too */
+/** a tap on a barrel: the fuse burns, then everybody near is hit, whatever armour he wears; a barrel in the burst goes up too */
 export function light(s, i, quick = false) { const q = s.kegs[i]; if (s.over || s.phase !== 'play' || !q?.on || q.at) return false; q.at = s.t + (quick ? 0.16 : KEG.fuse); if (!quick) emit(s, 'fuse', { x: q.x, y: q.y }); return true }
 /** how many stand in the reach of a barrel now */
 export const crowd = (s, q) => s.foes.filter((f) => f.hp > 0 && !(f.hide > s.t) && Math.hypot(f.x - q.x, f.y - q.y) < KEG.r).length
-function kegs(s) { s.kegs.forEach((q) => { if (!q.on || !q.at || q.at > s.t) return; q.on = false; q.at = 0; s.blasts++; const n = s.kills; emit(s, 'keg', { x: q.x, y: q.y, r: KEG.r }); boom(s, q.x, q.y, KEG.r, (30 + s.wave * 6) * hpMul(s), '', '#fdba74', (f) => { f.stun = Math.max(f.stun, f.t === 'boss' ? 0.2 : 0.7) }); if (s.kills - n > 1) emit(s, 'blast', { x: q.x, y: q.y, n: s.kills - n }); s.kegs.forEach((o, j) => { if (o.on && !o.at && Math.hypot(o.x - q.x, o.y - q.y) < KEG.r + 8) light(s, j, true) }) }) }
+function kegs(s) { s.kegs.forEach((q) => { if (!q.on || !q.at || q.at > s.t) return; q.on = false; q.at = 0; s.booms++; const n = s.kills; emit(s, 'keg', { x: q.x, y: q.y, r: KEG.r }); boom(s, q.x, q.y, KEG.r, (30 + s.wave * 6) * hpMul(s), '', '#fdba74', (f) => { f.stun = Math.max(f.stun, f.t === 'boss' ? 0.2 : 0.7) }); if (s.kills - n > 1) emit(s, 'many', { x: q.x, y: q.y, n: s.kills - n }); s.kegs.forEach((o, j) => { if (o.on && !o.at && Math.hypot(o.x - q.x, o.y - q.y) < KEG.r + 8) light(s, j, true) }) }) }
 /** two farmers with forks: they hold the road for a while */
 export function help(s, x, y) { if (s.over || s.phase !== 'play' || s.cdR > 0) return false; const n = near(s.road, x, y); s.cdR = CD.R; for (let i = 0; i < 2; i++) s.men.push({ id: s.id++, temp: s.t + 14, x: n.x + i * 4 - 2, y: n.y, rx: n.x + i * 4 - 2, ry: n.y, hp: 40 + s.wave * 5, max: 40 + s.wave * 5, dmg: 4 + s.wave * 0.5, cd: 0, r: 9, foe: 0, down: 0, i }); emit(s, 'help', { x: n.x, y: n.y }); return true }
 /** the hero strikes the ground */

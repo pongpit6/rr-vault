@@ -26,8 +26,8 @@ const has = (s, k) => s.boons[k] || 0
 export const need = (lv) => Math.round(3 + lv * 1.5 + (lv > 12 ? (lv - 12) * 1.2 : 0))
 const gain = (s, k) => { s.boons[k] = has(s, k) + 1; if (k === 'heart') { s.max += 25; s.hp = Math.min(s.max, s.hp + 45) } }
 /** opt.mons = how many pictures the land has for each kind · opt.hard 0…1 */
-/** what turns up: the first after so many seconds, then every GAP · how long it waits for him, the reach of a blast, how long the straw man lives */
-export const FIRST = 15, GAP = 19, WAIT = 24, BLAST = 27, LURE = 6, TIDE = 1.7
+/** what turns up: the first after so many seconds, then every GAP · how long it waits for him, the reach of a burst, how long the straw man lives */
+export const FIRST = 15, GAP = 19, WAIT = 24, BURST = 27, LURE = 6, TIDE = 1.7
 export function init(seed, opt = {}) {
   const s = { rs: seedOf(seed), t: 0, ev: [], over: false, won: false, phase: 'play', x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, in: { x: 0, y: 0, dash: false }, hp: HP, max: HP, inv: 0, dash: 0, dashT: 0, lv: 1, xp: 0, kills: 0, foes: [], shots: [], bad: [], gems: [], fires: [], zones: [], cd: {}, boons: {}, offer: null, id: 1, next: 0.4, wave: 0, hard: opt.hard || 0, boss: null, score: 1, streak: 0, st: 0 }
   s.things = []; s.tides = []; s.nextUp = FIRST; s.bagUp = []; s.ups = 0; outfit(s, opt, BOONS, gain); gain(s, 'blade'); return s
@@ -72,7 +72,7 @@ function turnUp(s) {
   }
   const bang = (q, r, d) => { q.gone = true; const n = s.kills; emit(s, 'bang', { x: q.x, y: q.y, r, t: q.k }); wave(s, q.x, q.y, r, d * pow(s), 46, 'keg'); if (s.kills - n > 3) emit(s, 'cleared', { x: q.x, y: q.y, n: s.kills - n }); for (const o of s.things) if (o.k === 'keg' && !o.gone && !o.fuse && Math.hypot(o.x - q.x, o.y - q.y) < r + 4) { o.fuse = 0.18 } }
   for (const q of s.things) {
-    if (s.over) return; q.t -= DT; const d = Math.hypot(q.x - s.x, q.y - s.y); if (q.fuse > 0) { q.fuse -= DT; if (q.fuse <= 0) bang(q, BLAST, 34 + s.t * 0.9); continue } if (q.on > 0) { q.on -= DT; if (q.on <= 0) bang(q, BLAST * 0.8, 24 + s.t * 0.7); continue }
+    if (s.over) return; q.t -= DT; const d = Math.hypot(q.x - s.x, q.y - s.y); if (q.fuse > 0) { q.fuse -= DT; if (q.fuse <= 0) bang(q, BURST, 34 + s.t * 0.9); continue } if (q.on > 0) { q.on -= DT; if (q.on <= 0) bang(q, BURST * 0.8, 24 + s.t * 0.7); continue }
     if (d < 6.5) { if (q.k === 'keg') { q.fuse = 1; emit(s, 'lit', { x: q.x, y: q.y }) } else { q.on = LURE; emit(s, 'lure', { x: q.x, y: q.y }) } s.used = (s.used || 0) + 1 } else if (q.t <= 0) q.gone = true
   }
   s.things = s.things.filter((q) => !q.gone)
