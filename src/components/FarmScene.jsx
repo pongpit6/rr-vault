@@ -12,6 +12,7 @@ import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { sfx } from '../lib/sfx'
 import { motionOn } from '../lib/juice'
+import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, gvFx, lastBlow, levelUp, markOf, marks, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
 
 const W = 400, H = 180, GY = 168
 const shadowCache = {}
@@ -117,17 +118,16 @@ const BEAT = 950
 const beatOf = (c) => { const x = ((((c.pre || 0) % BEAT) + BEAT) % BEAT) / BEAT; return x > 0.5 ? (1 - x) * 2 : -x * 2 }
 const beatNo = (c) => Math.round((c.pre || 0) / BEAT)
 /** the party and the monster trading blows before the decided one: numbers, sparks, no result */
-function skirmish(s, c, now, members, power) {
+function skirmish(s, c, now, members, power, wpn) {
   if (!members.length) return
   if (!c.nextJab) c.nextJab = now + 260
   const mx = W - 52, my = GY - 34
   if (now >= c.nextJab) { c.nj = (c.nj || 0) + 1; c.jab = { who: members[c.nj % members.length], at: now }; c.nextJab = now + 520 + Math.random() * 160 }
   if (c.jab && !c.jab.hit && now - c.jab.at > (c.jab.who === 'knight' ? 170 : 300)) {
-    c.jab.hit = true; c.flinch = now; c.hp = Math.max(0.3, c.hp - 0.07); popDmg(s.dmg, fmtDmg(Math.max(3, power * (0.1 + Math.random() * 0.08))), mx + (Math.random() - 0.5) * 30, my - 26, 'hit')
+    c.jab.hit = true; c.flinch = now; c.hp = Math.max(c.spar ? 0.6 : 0.3, c.hp - (c.spar ? 0.03 : 0.07)); popDmg(s.dmg, fmtDmg(Math.max(3, power * (0.1 + Math.random() * 0.08))), mx + (Math.random() - 0.5) * 30, my - 26, 'hit'); const mk = markOf(c.jab.who, wpn); if (mk && (c.nj % 2 || c.jab.who !== 'knight')) { c.mark = { k: mk, until: now + 1900, next: now + 400 } } if (c.pack && mk === 'bolt') s.chainAt = now
     const im = still(c.jab.who === 'knight' ? 'fx_slash' : 'fx_hit'); if (im) s.fx.push({ kind: 'img', im, x: mx, y: my, life: 220 }); if (!c.replay) sfx('hit')
   }
-  if (!c.nextLunge) c.nextLunge = now + 1500
-  if (now >= c.nextLunge) { c.lunge = now; c.nextLunge = now + 1900; popDmg(s.dmg, fmtDmg(Math.max(2, power * 0.06)), 150, GY - 60, 'hurt', 210); if (!c.replay) sfx('hurt') }
+  foeTurn(s, c, now, members, s.pos || {}, (p) => popDmg(s.dmg, fmtDmg(Math.max(2, power * 0.06)), p.x, p.top, 'hurt', 30), c.replay)
 }
 /** the shadow army storms in: the scene goes dark, each one flies through the monster in turn, then one last blow together */
 function armyRush(g, s, now, power, party) {
@@ -148,11 +148,11 @@ function armyRush(g, s, now, power, party) {
   })
   if (t > end && !A.last) { A.last = 1; s.flashUntil = now + 110; if (JM.full) kick(s, now, 11, 420); sfx('crit'); popDmg(s.dmg, fmtDmg(power * (2 + n * 0.4)), mx - 6, my - 58, 'gold'); s.fx.push({ kind: 'bloom', x: mx, y: my, r: 90, color: A.sh ? '#a855f7' : '#fde047', life: 480, max: 480 }, { kind: 'ring', x: mx, y: my, r: 110, color: '#ffffff', life: 460, max: 460 }) }
 }
-export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, play = false }) {
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, wpn = null, play = false }) {
   const cv = useRef(null), [full, setFull] = useState(0) // the call gauge, 0..100
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, play }
+  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, wpn, play }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -200,6 +200,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         s.idleSince = 0
       }
     } else s.idleSince = 0
+    // the next real fight is still to come: they keep trading blows with the one in front of them, without a result
+    if (s.cur?.spar && (s.queue.length || !live || !JM.full)) { s.cur = null; s.monId = s.queue.length ? null : s.monId }
+    if (!s.cur && !s.queue.length && live && JM.full && party.some((p) => p.joined)) { if (s.monId == null && now - (s.goneAt || 0) > 1700) { s.monId = s.nextMon || idleMon; s.spawn = now } if (s.monId != null && MON_BY_ID[s.monId] && now - (s.spawn || 0) > 640) s.cur = { spar: true, replay: true, mon: s.monId, win: false, drops: {}, t: 0, dur: 1e9, pre: 1e9, hp: 1, who: 'none', shadow: -1 } }
     // next fight from the queue; faster when several are waiting
     if (!s.cur && s.queue.length) {
       const e = s.queue.shift()
@@ -211,6 +214,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (!e.train && !e.pack && !s.queue.length && JM.full) { s.cur.pre = e.replay ? 2600 : 5400; s.cur.hp = 1; if (MON_BY_ID[e.mon]?.kind !== 'normal' && !e.replay) s.cur.ent = 1100 }
       if (!e.replay && !e.train) setTimeout(() => sfx(cast ? 'magic' : 'whoosh'), cast ? 0 : 180)
       if (s.monId === null) s.spawn = now // the board was empty after a kill: the next monster walks in
+      if (!e.replay && !e.train) s.nextMon = e.mon
       s.monId = e.mon; s.bg = e.map || s.bg
       P.current.onMon?.(e.mon)
     }
@@ -221,7 +225,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     if (s.armyWant && c && c.t / c.dur < 0.42 && JM.on) { const joined = party.filter((p) => p.joined).map((p) => p.sprite); s.armyWant = false; s.army = { t: 0, who: (shadows.length ? shadows : joined).slice(0, 5), sh: shadows.length > 0, hit: {} }; sfx('roar'); sfx('rumble') }
     if (s.army) { s.army.t += dt; if (s.army.t > 700 + s.army.who.length * 190 + 520) s.army = null }
     const hold = !!c && (c.ent > 0 || c.pre > 0)
-    if (c && !s.army && now >= (s.stopUntil || 0)) { if (c.ent > 0) c.ent -= dt; else if (c.pre > 0) { c.pre -= dt; skirmish(s, c, now, party.filter((p) => p.joined).map((p) => p.id), P.current.power || 50) } else c.t += dt * (slow ? 0.32 : 1) } // juice: hit-stop freezes the fight for a few frames on impact
+    if (c && !s.army && now >= (s.stopUntil || 0)) { if (c.ent > 0) c.ent -= dt; else if (c.pre > 0) { c.pre -= dt; skirmish(s, c, now, party.filter((p) => p.joined).map((p) => p.id), P.current.power || 50, P.current.wpn) } else c.t += dt * (slow ? 0.32 : 1) } // juice: hit-stop freezes the fight for a few frames on impact
     const k0 = c ? c.t / c.dur : 0 // 0..1 progress of this fight
     // a fight with a chance skill opens with a cast (circle + banner); the attack timeline then runs on k
     const CP = 0.3, k = c && c.cast ? Math.max(0, (k0 - CP) / (1 - CP)) : k0, casting = c && !hold && c.cast && k0 < CP
@@ -235,7 +239,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     const bgId = s.bg || mapId, tod = todOf()
     // backdrop for this time of day (morning / day / evening / night), cross-fading near the change
     const top = GY - 2 * (MAP_GROUND[bgId] || 114), cam = camAt(now, c && !hold && k > 0.3 && k < 0.8 ? Math.sin(((k - 0.3) / 0.5) * Math.PI) : 0)
-    if (!drawPhased(g, `map_${bgId}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, 200, 1, 0, 0, 400, top + 2); drawPanned(g, im, 0, top, 400, 240, cam) }, tod)) { g.fillStyle = '#bae6fd'; g.fillRect(0, 0, W, H) }
+    if (JM.full) walkOn(s, dt, now, s.heroAt?.x || 180, !c && s.monId === null && now - (s.goneAt || now) < 2600); const road = JM.full ? Math.asin(Math.sin((s.road || 0) / 60)) * 9 : 0
+    if (!drawPhased(g, `map_${bgId}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, 200, 1, 0, 0, 400, top + 2); drawPanned(g, im, 0, top, 400, 240, cam + road) }, tod)) { g.fillStyle = '#bae6fd'; g.fillRect(0, 0, W, H) }
 
     drawAmbient(g, bgId, 'back', now, tod.id)
     // shadow soldiers: a back row on the far ground between the party members (smaller, purple aura); one lunges in now and then
@@ -277,6 +282,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (k > 0.3 && k < 0.75) { const im = still('fx_unison'); if (im) { const z = 60 + Math.sin(k * 20) * 6; g.globalAlpha = 0.95; g.drawImage(im, Math.round(W - 74 - z / 2), Math.round(GY - 50 - z / 2), z, z); g.globalAlpha = 1 } }
       }
     }
+    if (JM.full) drawProp(g, s, GY)
     // party
     const members = party.filter((p) => p.joined).sort((a, b) => (SLOT[a.id] ?? 0) - (SLOT[b.id] ?? 0)) // back row first, the hero drawn last (in front)
     const pos = {}
@@ -299,8 +305,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (p.id === 'knight') x += Math.sin(a * Math.PI) * 150 // the hero dashes in
         else x += Math.sin(a * Math.PI) * 18
       }
+      let lift = 0; const off = JM.full && offOf(c, p.id, now); if (off) { x += off[0]; lift = off[1] } if (s.pace > 0 && !c) lift -= Math.abs(Math.sin(now / 95 + i * 1.3)) * 4 * s.pace; if (p.id === 'knight' && !c && s.swing && now - s.swing < 340) { const a = (now - s.swing) / 340; sheet = `${p.sprite}_atk`; f = Math.floor(a * 8.99); x += Math.sin(a * Math.PI) * 14 }
       // a hurt pose sheet (PixelLab, backlog §5) replaces the white flash as soon as it exists
-      const hurtNow = c && !c.win && k > 0.55 && k < 0.8, hurtIm = hurtNow && frame(`${p.sprite}_hurt`, Math.floor(((k - 0.55) / 0.25) * 3.99), 'normal', p.id === 'knight' ? hue : 0)
+      const hitNow = c?.hurt?.who === p.id && now - c.hurt.at < 300, hurtNow = hitNow || (c && !c.win && k > 0.55 && k < 0.8), hurtIm = hurtNow && frame(`${p.sprite}_hurt`, Math.floor((hitNow ? (now - c.hurt.at) / 300 : (k - 0.55) / 0.25) * 3.99), 'normal', p.id === 'knight' ? hue : 0)
       const im = hurtIm || frame(sheet, f, hurtNow ? 'flash' : 'normal', p.id === 'knight' ? hue : 0)
       // juice round 5: the dash leaves afterimages and kicks up dust
       if (im && JM.full && c && c.who === p.id && p.id === 'knight' && k > 0.05 && k < 0.45) {
@@ -308,8 +315,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (!c.dust) { c.dust = true; for (let j = 0; j < 6; j++) s.fx.push({ kind: 'puff', x: x + h / 2, y: GY - 6, vx: -Math.random() * 0.06, vy: -Math.random() * 0.02, r: 2 + Math.random() * 3, life: 420 }) }
       }
       if (p.id === 'knight' && P.current.aura) { const r = 46 + Math.sin(now / 420) * 5; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.drawImage(glowDot(P.current.aura), x + h / 2 - r, GY - h * 0.55 - r, r * 2, r * 2); g.globalAlpha = 0.8; g.drawImage(glowDot(P.current.aura), x + h / 2 - r, GY - 13, r * 2, 24); g.restore() } // hero light from the nightmares (looks only)
-      if (im) g.drawImage(im, Math.round(x), GY - h, h, h)
+      if (off && im) { g.globalAlpha = 0.3; g.drawImage(im, Math.round(x + 14), GY - h, h, h); g.globalAlpha = 1 }
+      if (im) g.drawImage(im, Math.round(x), Math.round(GY - h + lift), h, h)
     })
+    s.pos = pos
 
     // the walking pet trots at the hero's feet and hops when the party wins
     if (P.current.pet && pos.knight) {
@@ -381,13 +390,14 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const im = (gl && (frame(`mon_${mon.id}_glow_anim`, g8) || still(`mon_${mon.id}_glow`))) || frame(`mon_${mon.id}_anim`, g8) || still(`mon_${mon.id}`)
       const h = MON_H[mon.kind] || 64
       let x = W - h - 14, y = GY - h + (Math.floor(now / 400) % 2), alpha = 1, mode = false
-      if (s.spawn && now - s.spawn < 450) { const a = (now - s.spawn) / 450; x += (1 - a) * 140; alpha = a }
+      const inU = s.spawn && JM.full && now - s.spawn < 620 ? (now - s.spawn) / 620 : 1; if (inU === 1 && s.spawn && now - s.spawn < 450) { const a = (now - s.spawn) / 450; x += (1 - a) * 140; alpha = a }
       if (c) {
         if (k > 0.5 && k < 0.7) { const kb = 1 - (k - 0.5) / 0.2; x += Math.round((JM.full ? kb * 14 : 0) + Math.sin(now / 25) * 3); mode = true } // knocked back + flash
         if (c.win && k > 0.75) alpha = JM.full && !c.train ? 0 : Math.max(0, 1 - (k - 0.75) / 0.2) // breaks into pixels (or fades)
         if (!c.win && k > 0.55 && k < 0.8) x -= Math.sin(((k - 0.55) / 0.25) * Math.PI) * 120 // strikes back
         if (hold && c.flinch && now - c.flinch < 130) { x += (1 - (now - c.flinch) / 130) * 9; mode = true }
-        if (hold && c.lunge && now - c.lunge < 420) x -= Math.sin(((now - c.lunge) / 420) * Math.PI) * 130
+        if (hold && c.wind && now - c.wind < WIND) x += ((now - c.wind) / WIND) * 13 + Math.sin(now / 22) * 1.5; if (hold && c.stun > now) x += 12 + Math.sin(now / 45) * 2
+        if (hold && c.lunge && now >= c.lunge && now - c.lunge < 420) x -= Math.sin(((now - c.lunge) / 420) * Math.PI) * Math.max(60, W - h - 24 - ((pos[c.tgt]?.x || 150) + 20))
       }
       // a glowing night monster (✨ตัวเรืองแสง): golden aura and sparkles around it
       if (c && c.glow && alpha > 0.05) {
@@ -397,16 +407,21 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (Math.random() < dt / 90) s.fx.push({ kind: 'spark', x: x + Math.random() * h, y: y + Math.random() * h, vx: 0, vy: -0.03, life: 600 })
         if (!c.glowSaid) { c.glowSaid = true; s.fx.push({ kind: 'num', text: '✨ตัวเรืองแสง!', x: x + h / 2, y: y - 10, life: 1500, color: '#fde047' }) }
       }
-      if (c && c.win && !c.train && k > 0.75 && !c.shattered && JM.full && im) { c.shattered = true; s.fx.push(...pixelsOf(im, h, x, y, mirrorMon(mon.id, !!gl))) }
+      if (c && c.win && !c.train && k > 0.75 && !c.shattered && JM.full && im) { c.shattered = true; const fl = mirrorMon(mon.id, !!gl), die = dieFx(mon.id, im, x, y, h, fl); if (die) { s.fx.push(die); if (die.st === 'fling') s.fx.push(gvFx('vanishpoof', x + h * 1.4, y + h * 0.2, h * 0.8, 380, 420)) } else s.fx.push(...pixelsOf(im, h, x, y, fl)); s.fx.push(...gems(x + h / 2, y + h / 2, mon.kind === 'normal' ? 5 : 11)) }
+      // the armour of a big one bursts half way through
+      if (c && c.hp != null && mon.kind !== 'normal' && !c.broken && c.hpv < 0.62 && hold && JM.full) { c.broken = true; s.fx.push(gvFx('shieldshatter', x + h / 2, y + h / 2, h * 1.3, 560), { kind: 'num', text: 'ARMOR BREAK!', x: x + h / 2 - 20, y: y - 16, life: 1100, color: '#fca5a5' }); kick(s, now, 7, 260); if (!c.replay) { sfx('snap'); sfx('roar') } }
       if (im) {
         const lk = !c || gl ? null : !c.win && k > 0.5 && k < 0.85 && !(k < 0.6 && mode) ? (k - 0.5) / 0.35 : hold && c.lunge && now - c.lunge < 560 ? (now - c.lunge) / 560 : null
         const hk = !c || gl ? null : hold && c.flinch && now - c.flinch < 260 ? (now - c.flinch) / 260 : mode ? Math.min(0.99, Math.max(0, (k - 0.5) / 0.2)) : null
         const hurtM = lk != null ? frame(`mon_${mon.id}_atk`, Math.floor(lk * 6.99)) : hk != null ? frame(`mon_${mon.id}_hurt`, Math.floor(hk * 3.99)) : null
+        const show = () => {
         const pic = hurtM || (mode && Math.floor(now / 60) % 2 ? flashOf(im, `${mon.id}${gl ? '_g' : ''}:${g8}`) : im)
         g.globalAlpha = alpha
         if (mirrorMon(mon.id, !!gl)) { g.save(); g.translate(x + h, y); g.scale(-1, 1); g.drawImage(pic, 0, 0, h, h); g.restore() } // face the party
         else g.drawImage(pic, x, y, h, h)
-        g.globalAlpha = 1
+        g.globalAlpha = 1 }
+        if (inU < 1) comeIn(g, mon.id, inU, now, x + h / 2, y + h, h, show); else show()
+        if (c && alpha > 0.05 && k < 0.75) { if (c.broken) strip(g, 'burnsparks', (now / 900) % 1, x + h / 2, y + h * 0.5, h, 0.55); if (c.stun > now) strip(g, 'stunbolts', (now / 800) % 1, x + h / 2, y + h * 0.3, h * 0.9); marks(g, c, now, x + h / 2, y + h / 2, h, (col) => s.fx.push({ kind: 'num', text: fmtDmg(Math.max(1, pw * 0.03 * (0.8 + Math.random() * 0.4))), x: x + h * (0.3 + Math.random() * 0.4), y: y + 8, life: 480, color: col })); warn(g, c, now, x + h / 2, y) }
       }
       // hit: damage number + sparks + sound once
       if (c && !c.hitDone && k > 0.5) {
@@ -424,6 +439,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         }
         if (c.note && !c.cast) s.fx.push({ kind: 'num', text: `${c.note}!`, x: cx, y: y - 18, life: 1000, color: '#fde047' })
         { const im = still('fx_hit'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: y + h / 2, life: 260 }) }
+        // the blow of the weapon itself
+        if (c.win && !c.train && JM.full && !c.cast) s.fx.push(gvFx(lastBlow(c.who, P.current.wpn), cx, y + h / 2, h * (crit ? 1.7 : 1.35), 480))
         // juice round 5: a bloom, a shock ring and glowing sparks instead of flat squares
         s.fx.push({ kind: 'bloom', x: x + h / 2, y: y + h / 2, r: crit ? 46 : 30, color: crit ? '#fde047' : '#fed7aa', life: 220, max: 220 })
         s.fx.push({ kind: 'ring', x: x + h / 2, y: y + h / 2, r: crit ? 52 : 34, color: crit ? '#fde68a' : '#ffffff', life: 320, max: 320 })
@@ -436,8 +453,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       }
       // the finishing blow: a puff of smoke and pixel debris, a thud
       if (c && c.win && !c.train && k > 0.76 && !c.poofDone) {
-        c.poofDone = true
-        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; s.fx.push({ kind: 'puff', x: x + h / 2, y: y + h * 0.65, vx: Math.cos(a) * 0.06, vy: Math.sin(a) * 0.04 - 0.03, r: 4 + Math.random() * 6, life: 520 }) }
+        c.poofDone = true; s.goneAt = now + 400; s.propped = false
+        for (let i = 0; i < (JM.full && dieFx(mon.id, null, 0, 0, h, false) ? 5 : 16); i++) { const a = (i / 16) * Math.PI * 2; s.fx.push({ kind: 'puff', x: x + h / 2, y: y + h * 0.65, vx: Math.cos(a) * 0.06, vy: Math.sin(a) * 0.04 - 0.03, r: 4 + Math.random() * 6, life: 520 }) }
         kick(s, now, 3, 200)
         if (!c.replay) sfx('kill')
       }
@@ -461,11 +478,13 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (b < 0.17 && c.beatHit !== beatNo(c)) { g.globalAlpha = 0.9; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, r, 0, 7); g.stroke() } g.restore()
       }
     }
-    drawFront(g, bgId, cam, { W, base: H + 7, still })
+    if (bgId === 'swamp') wade(g, now, [...Object.values(pos).map((q) => q.x), ...(mon0 && s.monId !== null ? [mx] : [])], GY, W)
+    drawFront(g, bgId, cam - (JM.full ? (s.road || 0) / 2.4 : 0), { W, base: H + 7, still })
     // night: a soft moonlight tint over the fighters so they sit in the scene
     if (tod.id === 'night') { g.fillStyle = 'rgba(30,41,90,.16)'; g.fillRect(0, 0, W, H) } else if (tod.id === 'evening') { g.fillStyle = 'rgba(251,146,60,.07)'; g.fillRect(0, 0, W, H) }
     if (P.current.nm) { const v = g.createRadialGradient(W / 2, GY - 50, 60, W / 2, GY - 50, W * 0.62); v.addColorStop(0, 'rgba(88,28,135,.10)'); v.addColorStop(1, `rgba(46,8,84,${0.55 + 0.06 * P.current.nm})`); g.fillStyle = v; g.fillRect(0, 0, W, H) }
     drawAmbient(g, bgId, 'front', now, tod.id)
+    if (JM.full) skyFx(g, bgId, dt, W, H, bgId === 'meadow' || bgId === 'forest' ? 0.35 : 0.7); const hero = party.find((p) => p.id === 'knight'); expBar(g, s, hero, now, dt)
     // effects
     s.fx = s.fx.filter((p) => (p.life -= dt) > 0)
     for (const p of s.fx) {
@@ -481,6 +500,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (p.rare) { g.globalAlpha = 0.35 + 0.25 * Math.sin(now / 80); g.fillStyle = '#fde047'; g.beginPath(); g.arc(x, y, sz * 0.8, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1 }
         if (!drawPxIcon(g, itemIcon(p.key), x - sz / 2, y - sz / 2, sz) && p.key.startsWith('t:')) { const im = still(`mon_${p.key.slice(2)}`); if (im) g.drawImage(im, Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz) }
       }
+      else if (p.kind === 'gv') { if (p.life <= p.max) strip(g, p.name, 1 - p.life / p.max, p.x, p.y, p.z) } else if (p.kind === 'die') drawDie(g, p); else if (p.kind === 'gem') drawGem(g, p, dt, { x: BAR.x + 32 + (BAR.w - 34) * (s.xp || 0), y: BAR.y }, GY, () => { s.xpPop = 120; if (!c?.replay) sfx('point') })
       else if (p.kind === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 0.012; g.globalAlpha = Math.max(0, p.life / 520) * 0.8; g.fillStyle = '#e2e8f0'; g.fillRect(Math.round(p.x - p.r), Math.round(p.y - p.r), Math.round(p.r * 2), Math.round(p.r * 2)); g.globalAlpha = 1 }
       else if (p.kind === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, p.life / 250); g.drawImage(glowDot('#fde047'), p.x - 5, p.y - 5, 10, 10); g.restore() }
       else if (p.kind === 'gl') {
@@ -494,6 +514,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       else if (p.kind === 'pix') { p.vy += 0.0009 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > p.floor) { p.y = p.floor; p.vy *= -0.35; p.vx *= 0.6 } g.globalAlpha = Math.min(1, p.life / 300); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); g.globalAlpha = 1 }
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
+    { const u = levelUp(s, now); if (u != null) { const q = pos.knight || { x: 180, top: 100 }; strip(g, 'levelupglow', u, q.x, q.top + 22, 96); const z = 1 + Math.max(0, 1 - u * 6) * 1.2; g.save(); g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; g.translate(W / 2, 62); g.scale(z, z); g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; g.strokeText('LEVEL UP!', 0, 0); g.fillStyle = '#fde047'; g.fillText('LEVEL UP!', 0, 0); g.restore(); if (!s.lvSaid) { s.lvSaid = true; sfx('levelup') } } else s.lvSaid = false }
     if (s.army) armyRush(g, s, now, P.current.power || 50, party)
     drawDmg(g, s.dmg, dt)
     if (JM.full && casting) cutIn(g, k0 / CP, members.find((p) => p.id === c.who), skillOf(c.cast).name, now) // the caster's face crosses the screen

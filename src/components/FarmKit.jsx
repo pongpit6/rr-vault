@@ -6,12 +6,13 @@ import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
-import { useEffect, useState, useRef } from 'react'
+import { Suspense, lazy, useEffect, useState, useRef } from 'react'
 import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem, ChevronUp, ChevronDown, ChevronRight } from './px'
 import { Emo, PxIcon } from './px'
 import { Portrait } from './RpgBits'
 import { SHEETS } from '../lib/spriteSheets'
 import FarmScene from './FarmScene'
+import { sfx } from '../lib/sfx'
 import CardAlbum, { PityBar } from './CardAlbum'
 import * as HA from '../lib/huntAdvice'
 import HuntFull from './HuntFull'
@@ -51,6 +52,7 @@ import { MON_GLOW_LORE, MAP_NIGHT, MOON_LEGEND } from '../lib/glowLore'
 import { rewardPop } from '../lib/juice'
 import { HuntLens } from './LangLens'
 import { Dots } from './Dots'
+const PlayGame = lazy(() => import('./play/PlayGame'))
 const NIGHT_BG = ['meadow', 'forest', 'swamp', 'desert', 'snow', 'volcano'] // maps with a painted night backdrop
 
 const Bar = ({ pct, color = '#14b8a6' }) => <div className="px-xp !h-2"><div style={{ width: `${Math.max(0, Math.min(1, pct)) * 100}%`, background: color }} /></div>
@@ -167,7 +169,7 @@ export function useWide(q = '(min-width: 1024px)') {
 }
 /** the live hunt: scene, boss progress, today's card, buffs and the latest fights (left column on desktop, inside the hunt tab on phones) */
 export function HuntBattleCard({ rpg, sceneOnly = false }) {
-  const [full, setFull] = useState(false), sceneBox = useRef(null)
+  const [full, setFull] = useState(false), [swarm, setSwarm] = useState(null), sceneBox = useRef(null)
   const setUiH = useStore((s) => s.setUi)
   useEffect(() => { if (sceneOnly) return; setUiH({ huntOpen: true }); return () => setUiH({ huntOpen: false }) }, [sceneOnly]) // eslint-disable-line -- only the real hunt tab fights at the live pace; the small scene elsewhere does not
   const f = rpg.farm
@@ -180,19 +182,22 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const [shown, setShown] = useState(null), [eqInfo, setEqInfo] = useState(null), [pw, setPw] = useState(false)
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const star = nmStar(f, map, rpg.level) // แผนที่ฝันร้าย
+  const wpn = f.bench?.wp?.[f.bench.on] || null // the weapon he forged: only how the last blow looks
   const kills = f.kills[map.id] || 0, bossNext = BOSS_AFTER * ((f.bossKills?.[map.id] || 0) + 1)
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative" ref={sceneBox}>
-          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene nm={star} aura={auraOf(f)?.c} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
+          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene nm={star} aura={auraOf(f)?.c} wpn={wpn} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ Full Screen</button>}
-          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} nm={star} aura={auraOf(f)?.c} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
+          {full && <HuntFull onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} nm={star} aura={auraOf(f)?.c} wpn={wpn} pet={rpg.pet.sprite} petStage={rpg.growth?.pet?.stage || 1} mapId={map.id} party={rpg.party} power={rpg.power} skills={f.skills || {}} shadows={(f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg)} parallel={rpg.parallel?.on.map((p) => p.id) || []} recent={recent} live={rpg.staminaLeft > 0} onMon={setShown} hue={rpg.skin?.hue || 0} idleMon={(map.mons[0] || MAPS[7].mons[14]).id} />}
           {!rpg.camp?.on && <button onClick={() => setPw(true)} className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5 underline decoration-dotted" data-testid="power-open" title="ดูว่าพลังมาจากไหน">พลังทีม {rpg.power}</button>}
           <PowerSheet rpg={rpg} mon={last} open={pw} onClose={() => setPw(false)} />
           <PhaseBadge />
           {!rpg.camp?.on && <div className="absolute right-2 top-2 text-[11px] bg-white/85 px-1.5 py-0.5"><b>{last.name}</b> · พลัง {star ? nmPower(last, star, map.tier) : monPower(last)}{star > 0 && <span className="text-violet-700 font-bold"> · ฝันร้าย {star}★</span>}{last.kind !== 'normal' && <span className="text-rose-600"> · {last.kind === 'boss' ? 'บอส' : 'หัวหน้า'}</span>}</div>}
           {!rpg.staminaLeft && <div className="absolute left-2 top-[50px] whitespace-nowrap text-[10px] bg-slate-900/80 text-white px-1.5 py-0.5" data-testid="replay-badge">{recent.length ? '▶ รีเพลย์การล่าล่าสุด' : 'ซ้อมกับหุ่นฝึก'} · พลังกายหมด +1 ในอีก {Math.ceil(rpg.nextHourIn / 60000)} นาที</div>}
         </div>
+        {!sceneOnly && !rpg.camp?.on && <button type="button" className="swarm-go" style={{ backgroundImage: `linear-gradient(90deg,#0b1220ee 35%,#0b122066), url(./sprites/map_${map.id === 'core' ? 'mine' : map.id}.png)` }} onClick={() => { sfx('open'); setSwarm(map.id) }} data-testid="swarm-open"><Emo e="⚔️" size={34} /><span><b>Swarm</b><small>ฝูงบุก: เล่นเองราว 2 นาที เดินหลบ อาวุธออกเอง</small><small>เล่นสนุกอย่างเดียว ไม่มีดรอป{f.act?.arcade?.swarm?.best ? ` · ไกลสุด Level ${f.act.arcade.swarm.best}` : ''}</small></span><em>PLAY</em></button>}
+        {swarm && <Suspense fallback={null}><PlayGame game="swarm" opt={{ map: swarm, hard: Math.round((Math.max(0, (MAP_BY_ID[swarm]?.tier || 8) - 1) / 7) * 60) / 100 }} best={f.act?.arcade?.swarm?.best || 0} onRecord={(r) => rpg.arcadeRecord('swarm', r)} onDone={() => setSwarm(null)} /></Suspense>}
         {!sceneOnly && !rpg.camp?.on && <div className="px-3 pt-3"><HuntLens sceneRef={sceneBox} /></div>}
         {!sceneOnly && <div className="p-3 space-y-2">
           {inCore && <div className="text-[11px] text-slate-500" data-testid="core-stats"><Dots>{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · อัศวินเศษผลึกนำฝูงบางครั้ง · ผู้พิทักษ์แกนผลึกจะออกมาพร้อมผู้ติดตาม 2 ตัวเมื่อชนะครบ {BOSS_AFTER * ((f.core?.warden || 0) + 1)} ตัว (ล้มแล้ว {f.core?.warden || 0} ครั้ง)</Dots></div>}

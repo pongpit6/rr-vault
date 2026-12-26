@@ -14,7 +14,7 @@ import { close, weather } from './show'
 
 const SQ = 0.74, FONT = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'
 /** ground [sheet, x, y], road colours [road, line], verge, wall [side, top] or what lies below, and what stands beside the road */
-const LOOK = {
+export const LOOK = {
   meadow: { g: ['dw_t_path', 3, 3], road: ['#6b6470', '#8b8492'], verge: '#c9a26a', wall: ['#14532d', '#22c55e'], deco: ['dw_oak', 'dw_bush', 'dw_flowers', 'dw_pine'] },
   forest: { g: ['dw_t_deep', 3, 3], road: ['#5b5148', '#7a6d60'], verge: '#8a6a43', wall: ['#1c3b2a', '#2f6b48'], deco: ['dw_pine', 'dw_deeptree', 'dw_bush', 'dw_n_stump'] },
   mine: { g: ['dw_t_cave', 0, 0], road: ['#4b5563', '#6b7280'], verge: '#7c6f64', wall: ['#1f2937', '#64748b'], deco: ['dw_crystal', 'dw_boulder', 'dw_n_coal'] },
@@ -28,7 +28,7 @@ const PAINT = ['#ef4444', '#3b82f6', '#eab308', '#a855f7', '#14b8a6', '#f97316']
 const TIP = ['ลากนิ้วซ้ายขวา = เลี้ยว', 'ลากสุดแล้วค้างไว้ในโค้ง = ดริฟต์', 'ประกายเปลี่ยนสีแล้วปล่อยนิ้ว = เทอร์โบ'], TIPK = ['A D หรือ ◀ ▶ = เลี้ยว', 'กด Space ค้างในโค้ง = ดริฟต์', 'ประกายเปลี่ยนสีแล้วปล่อย Space = เทอร์โบ']
 const NEW = { jump: 'เนินกระโดด: ตั้งรถให้ตรงก่อนลงพื้น ได้แรงส่ง', gap: 'หลุมข้างหน้า: ขึ้นเนินให้เร็วพอ', mud: 'โคลน: ช้าลง เลี่ยงได้เลี่ยง', ice: 'น้ำแข็ง: รถไถลออกนอกโค้ง เลี้ยวแต่เนิ่น ๆ', belt: 'สายพาน: พารถไปข้างหน้า', cut: 'ทางลัด: แคบและคดเคี้ยว แต่สั้นกว่า', bridge: 'ทางลัด: สะพานถล่มไล่หลัง ห้ามชะลอ' }
 const pats = {}
-function pat(g, k, L) { const im = img(L[0]); if (!im) return null; if (!pats[k]) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; for (const [x, y, f] of [[0, 0, 1], [32, 0, -1], [0, 32, -1], [32, 32, 1]]) { q.save(); q.translate(x + 16, y + 16); q.scale(f, 1); q.drawImage(im, L[1] * 32, L[2] * 32, 32, 32, -16, -16, 32, 32); q.restore() } pats[k] = g.createPattern(c, 'repeat') } return pats[k] }
+export function pat(g, k, L) { const im = img(L[0]); if (!im) return null; if (!pats[k]) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; for (const [x, y, f] of [[0, 0, 1], [32, 0, -1], [0, 32, -1], [32, 32, 1]]) { q.save(); q.translate(x + 16, y + 16); q.scale(f, 1); q.drawImage(im, L[1] * 32, L[2] * 32, 32, 32, -16, -16, 32, 32); q.restore() } pats[k] = g.createPattern(c, 'repeat') } return pats[k] }
 
 /* ---------- karts: baked once a direction ---------- */
 const TURNS = 48, CELL = 24, baked = {}

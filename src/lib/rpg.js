@@ -2334,7 +2334,7 @@ export function useRpg() {
     const f = F(), a = ACT(f), old = a.arcade?.[game] || { best: 0, plays: 0 }, score = Math.max(0, Math.round(+r?.score || 0)), up = score > old.best
     // สถิติประจำสัปดาห์ (chase.js): honour only
     const week = weekKey(), wk = chaseScore(old, week, score), after = chaseOf({ ...a, arcade: { ...(a.arcade || {}), [game]: { ...old, wk } } }, week), chase = after.done && !after.won ? { wk: week, stars: after.stars + 1 } : a.chase || null
-    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk, ...(r.map || old.maps ? { maps: r.map ? { ...(old.maps || {}), [r.map]: Math.max(old.maps?.[r.map] || 0, score) } : old.maps } : {}) } }, chase } }); if (up && old.best > 0) benchDo('recordGift', [todayBkk()], { sound: null }); return up
+    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk, ...(r.map || old.maps ? { maps: r.map ? { ...(old.maps || {}), [r.map]: Math.max(old.maps?.[r.map] || 0, score) } : old.maps } : {}) } }, chase } }); if (up && old.best > 0 && game !== 'swarm') benchDo('recordGift', [todayBkk()], { sound: null }); return up
   }
   /* ---- คลังช่าง (bench.js): one door for every action there. fiat = what it costs */
   const benchDo = (fn, args = [], { sound = 'coin', fiat: cost = 0, log = null } = {}) => { if (cost > fiat) return null; const r = BN[fn]?.(F(), ...args); if (!r) return null; if (cost) pay(-cost, 0, log, { farm: r.f }); else saveFarm(r.f); if (sound) sfx(sound); return r }
