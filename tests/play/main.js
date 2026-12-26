@@ -1,5 +1,6 @@
 // the private try page (24 Dec 2026): the new games behind one picture each. Nothing here touches the app's data.
 import { artReady } from './art.js'
+import * as KeepRules from '../../src/lib/play/keep' // for the picture script only
 import { play } from '../../src/components/play/run'
 import fling from '../../src/components/play/viewFling'
 import pot from '../../src/components/play/viewPot'
@@ -33,4 +34,5 @@ function home() {
   for (const [id] of SHOW) document.getElementById(`g-${id}`).onclick = () => pick(id)
   off = runCards(app, SHOW)
 }
+window.__K = KeepRules
 artReady.then(home)
