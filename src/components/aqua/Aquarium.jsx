@@ -14,6 +14,7 @@ import { Emo, EmoText } from '../px'
 import { useMotionPref } from '../activity/motion'
 import { floatText, burst } from '../../lib/juice'
 import { sfx } from '../../lib/sfx'
+import { Grill } from '../activity/Pier'
 
 const left = (ms) => (ms >= 86400000 ? `${Math.floor(ms / 86400000)} วัน ${Math.floor((ms % 86400000) / 3600000)} ชม.` : `${Math.max(1, Math.ceil(ms / 3600000))} ชม.`)
 export const ZIC = ['🌾', '💧', '🌲', '🏜', '🍂']
@@ -60,7 +61,7 @@ function FishCard({ rpg, pd, x, onClose }) {
 }
 
 export function Box({ rpg, pd }) {
-  const [sel, setSel] = useState([]), [sure, setSure] = useState(null)
+  const [sel, setSel] = useState([]), [sure, setSure] = useState(null), [grill, setGrill] = useState(false)
   const f = rpg.farm || {}, wk = weekKey(), quota = HF.quotaLeft(pd.sold, wk, HF.FISH_SELL_WEEK), T = AQ.tanksOf(pd), tk = AQ.inTank(pd)
   const list = Object.entries(pd.fish).filter(([u]) => !tk.has(u)).sort((a, b) => (b[1].day || '').localeCompare(a[1].day || '')), S = sel.filter((u) => pd.fish[u] && !tk.has(u))
   const price = S.reduce((a, u) => a + HF.FISH_SELL[HF.FISH_SP[pd.fish[u].sp].rarity], 0), pts = (pd.pts || 0) + S.reduce((a, u) => a + HF.fishPts(pd.fish[u]), 0)
@@ -69,9 +70,10 @@ export function Box({ rpg, pd }) {
   const one = S.length === 1 ? pd.fish[S[0]] : null, room = one && T[AQ.zoneOf(one.sp)], done = (t) => { setSel([]); setSure(null); say(t) }
   const act = { sell: () => { const r = rpg.pondSell(S); if (r) done(`+${r.got} FIAT`) }, cook: () => { const r = rpg.pondCook(S); if (r) done(`เสบียง +${r}`) }, free: () => { const n = rpg.pondRelease(S); if (n) done(`ปล่อย ${n} ตัว`) } }
   return <div className="aq-col" data-testid="fish-box">
+    {grill && S.length > 0 && <Grill fish={S.map((u) => pd.fish[u].sp)} line={`พลิกสวยหรือไม่ก็ได้เสบียงเท่ากัน · ใช้ ${S.length} ตัว −${cost} FIAT`} onCancel={() => { setGrill(false); setSure(null) }} onDone={(g) => { setGrill(false); act.cook(); if (g.length === 2 && g.every((x) => x === 2)) say('PERFECT GRILL!', '#fde047') }} />}
     <div className="aq-chips"><span><Emo e="💵" size={15} /> รับซื้ออีก {quota}/{HF.FISH_SELL_WEEK}</span><span><Emo e="🧺" size={15} /> เสบียง {sup}/{cap}</span>{pd.pts ? <span>แต้มค้าง {pd.pts}</span> : null}</div>
     {!list.length ? <div className="aq-note px-inner p-4"><b>กล่องว่าง</b><span>ปลาที่ตกได้จะมาอยู่ที่นี่</span></div> : <div className="aq-grid big">{list.map(([u, x]) => { const s = HF.FISH_SP[x.sp], on = S.includes(u); return <button key={u} type="button" className={`aq-cell ${on ? 'on' : ''}`} onClick={() => { setSure(null); setSel(on ? S.filter((v) => v !== u) : [...S, u]); sfx('tap') }} data-testid={`fish-${u}`} style={{ '--r': HF.RARITY_COLOR[s.rarity] }}><FishPic sp={x.sp} m={AQ.morphOf(x)} size={84} /><span>{s.name.replace(/^ปลา/, '')}</span><small>{x.grade === 'perfect' ? 'PERFECT' : x.src === 'bred' ? 'เพาะเอง' : 'ดี'} · {HF.FISH_SELL[s.rarity]} FIAT</small></button> })}</div>}
-    <div className="aq-foot" data-testid="fish-actions">{!S.length ? <span>แตะปลาเพื่อเลือก เลือกได้หลายตัว</span> : sure ? <><button type="button" className="px-btn" onClick={() => setSure(null)}>ยกเลิก</button><button type="button" className="px-btn ready" onClick={act[sure]} data-testid="fish-sure">{{ sell: `ขาย ${S.length} ตัว +${price}`, cook: `ใช้ ${S.length} ตัวทำเสบียง −${cost}`, free: `ปล่อย ${S.length} ตัว` }[sure]}</button></> : <>
+    <div className="aq-foot" data-testid="fish-actions">{!S.length ? <span>แตะปลาเพื่อเลือก เลือกได้หลายตัว</span> : sure ? <><button type="button" className="px-btn" onClick={() => setSure(null)}>ยกเลิก</button><button type="button" className="px-btn ready" onClick={() => (sure === 'cook' ? (sfx('open'), setGrill(true)) : act[sure]())} data-testid="fish-sure">{{ sell: `ขาย ${S.length} ตัว +${price}`, cook: `ใช้ ${S.length} ตัวทำเสบียง −${cost}`, free: `ปล่อย ${S.length} ตัว` }[sure]}</button></> : <>
       <button type="button" className="px-btn ready" disabled={!one || room.fish.length >= room.cap} onClick={() => { if (rpg.aqMove(S[0], true)) done('ลงตู้แล้ว') }} data-testid="fish-totank">{one && room.fish.length >= room.cap ? 'ตู้เต็ม' : 'ลงตู้'}</button>
       <button type="button" className="px-btn" disabled={price > quota} onClick={() => setSure('sell')} data-testid="fish-sell">{price > quota ? 'เกินโควตา' : `ขาย ${price}`}</button><button type="button" className="px-btn" disabled={!!cookWhy} onClick={() => setSure('cook')} data-testid="fish-cook">{cookWhy || 'ทำเสบียง'}</button><button type="button" className="px-btn" onClick={() => setSure('free')} data-testid="fish-release">ปล่อย</button></>}</div>
   </div>

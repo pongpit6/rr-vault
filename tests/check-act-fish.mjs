@@ -51,6 +51,8 @@ try {
   const trophy = enc0({ sp: c1.sp, at: 0.5, zone: 0.2, speed: 1 }, { bait: 'trophy' })
   ok(F.outcome(trophy, 'perfect', { end: 'caught', ratio: 1 }).weightG === Math.floor(trophy.weightBase * 1.1), 'trophy bait weight ×1.10 on a perfect catch')
 
+  // round three (26 Dec 2026): the rod against the run is a help and never a trap; the old inputs play as before
+  { let q = 0, same = 0, more = 0, sides = new Set(); for (let i = 0; i < 60; i++) { const en = F.encounter({ cast: HF.pondCast({ dex: {}, pity: {} }, `2026-3-${1 + (i % 28)}`, i % 5, `z${i % 5}`), day: `s${i}`, n: i % 5, zid: `z${i % 5}` }), one = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0], two = one.map((x) => (x ? 2 : 0)), a = F.reel(en, 'good', one), b = F.reel(en, 'good', two); for (let j = 0; j < 48; j++) sides.add(F.sideAt(en, j)); q++; if (JSON.stringify(F.reel(en, 'good', one.map(Boolean))) === JSON.stringify({ ...a })) same++; if (b.P >= a.P && b.T <= a.T) more++ } ok(same === q && more === q && sides.size === 3, `lean: never worse than a plain pull (${more}/${q})`); ok(F.inputOf(2) === 2 && F.inputOf(true) === 1 && F.inputOf(0) === 0, 'lean: inputs are read') }
   // ---- policy simulation (fixed seeds) ----
   const ctrl = (enc, hook) => { // rule-based: pull if the projected tension after pulling stays inside the band
     const ins = []

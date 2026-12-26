@@ -1964,7 +1964,7 @@ export function useRpg() {
   /** reel checkpoint: the full list of tick inputs so far (only new ticks are taken); finishes on a terminal tick */
   const fishV3Reel = (inputs) => {
     const f = F(), pd = PD(f), c = pd.v3; if (!c || !c.hook || c.hook === 'miss') return null
-    const all = [...c.inputs, ...(inputs || []).slice(c.inputs.length)].slice(0, FV.TICKS).map((x) => (x ? 1 : 0))
+    const all = [...c.inputs, ...(inputs || []).slice(c.inputs.length)].slice(0, FV.TICKS).map(FV.inputOf)
     const r = FV.reel(c.enc, c.hook, all), cut = r.end ? all.slice(0, r.ticks) : all
     if (r.end) return fishV3End(f, pd, { ...c, inputs: cut }, null)
     pondSave(f, { ...pd, v3: { ...c, inputs: cut } }); return { r }

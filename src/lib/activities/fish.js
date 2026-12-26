@@ -85,8 +85,13 @@ export function judgeHook(enc, pos) {
 export const ASSIST_SPOTS = [0.25, 0.5, 0.75]
 export const assistRight = (enc) => ASSIST_SPOTS.reduce((best, s, i) => (Math.abs(s - enc.hookAt) < Math.abs(ASSIST_SPOTS[best] - enc.hookAt) ? i : best), 0)
 
+/** where the fish runs on tick j: −1 left, 1 right, 0 nowhere; it changes its mind every 1.5 s. A rod held against it (input 2) reels in a
+ *  little better; whoever only pulls and lets go plays exactly as before */
+export const sideAt = (enc, j) => [-1, -1, 1, 1, 0][hash(`${enc.seed}:side:${Math.floor(j / 6)}`) % 5]
+export const LEAN = { pull: 5, prog: 1.15 }
+export const inputOf = (x) => (x === 2 ? 2 : x ? 1 : 0)
 /**
- * Replay the reel from the snapshot and inputs (1 = pull, 0 = relax) — returns the state and one event per tick.
+ * Replay the reel from the snapshot and inputs (1 = pull, 2 = pull with the rod against the run, 0 = relax) — returns the state and one event per tick.
  * Terminal: caught / snap / slack / timeout.
  */
 export function reel(enc, hook, inputs = []) {
@@ -94,10 +99,10 @@ export function reel(enc, hook, inputs = []) {
   const [lo, hi] = enc.band, pm = (BEHAVIOR[enc.behavior].prog || 1) * enc.reelMult, log = []
   let j = 0
   for (; j < inputs.length && j < TICKS && !end; j++) {
-    const hold = inputs[j] ? 1 : 0, pull = pullAt(enc, j)
-    T = clamp(T + (hold ? 6 : -6) + pull, 0, 100)
+    const hold = inputs[j] ? 1 : 0, pull = pullAt(enc, j), lean = inputs[j] === 2 && sideAt(enc, j) !== 0
+    T = clamp(T + (hold ? (lean ? LEAN.pull : 6) : -6) + pull, 0, 100)
     const inBand = T >= lo && T <= hi
-    if (inBand) { safe++; P += (hold ? 5 : 2) * pm } else if (T > lo && T < 90) P += (hold ? 1 : 0) * pm
+    if (inBand) { safe++; P += (hold ? 5 * (lean ? LEAN.prog : 1) : 2) * pm } else if (T > lo && T < 90) P += (hold ? 1 : 0) * pm
     else if (T <= lo) P = Math.max(0, P - 1)
     snap = T >= 95 ? snap + 1 : 0; slack = T <= 5 ? slack + 1 : 0
     if ((snap >= enc.tol || slack >= enc.tol) && enc.clutch && !clutchUsed) { clutchUsed = true; snap = 0; slack = 0; T = 50; P = Math.max(0, P - 10); log.push({ j, kind: 'clutch', T, P }); continue }
