@@ -15,7 +15,7 @@ import { chaseOf, beaten } from '../../lib/chase'
 import { weekKey } from '../../lib/town'
 import './play.css'
 import { sfx } from '../../lib/sfx'
-import { ACT_LINE } from '../../lib/gameNames'
+import { ACT_LINE, recKey } from '../../lib/gameNames'
 import { StarTree, TeamPick, treeLine, teamLine } from './StarTree'
 
 export const Stars = ({ s, size = 18 }) => <span className="bn-stars">{['a', 'b', 'c'].map((k) => <Emo key={k} e="⭐" size={size} className={s?.[k] ? '' : 'off'} />)}</span>
@@ -37,7 +37,7 @@ function Quests({ rpg, game, states, onAct }) {
   return <section className="bn-quests" data-testid="bn-quests"><h3><En t="QUESTS" th="งานของเกมนี้" /></h3>
     {(onAct ? card?.acts || [] : []).map((id) => { const A = ACT_INFO[id], s = states[id]; return <button key={id} type="button" data-hot={s && s.phase in HOT ? 1 : 0} onClick={() => { sfx('open'); onAct(id) }} data-testid={`game-tile-${id}`}><Emo e={A.e} size={34} /><span><b>{A.th}</b><small>{ACT_LINE[id]}</small><small>{s?.tx}</small><small>{A.when} · ได้{A.give}</small></span><em>{!s || s.phase === 'ready' ? 'START' : s.phase === 'claim' ? 'CLAIM' : s.phase === 'event' ? 'DECIDE' : s.phase === 'play' ? 'PLAY' : 'VIEW'}</em></button> })}
     {chase && <button type="button" data-hot={beaten(chase) ? 0 : 1} onClick={() => { sfx('open'); setRun(true) }} data-testid={`chase-${game}`}><Emo e="🏆" size={34} /><span><b>Weekly Target</b><small>{beaten(chase) ? `ทำได้ ${chase.best.toLocaleString()} ผ่านแล้ว` : chase.mark ? `ทำให้เกิน ${chase.mark.toLocaleString()}` : chase.best ? `ดีที่สุด ${chase.best.toLocaleString()}` : 'เล่นตั้งสถิติ 1 รอบ'}</small><small>ทำครบ 3 เกม ได้เศษอุปกรณ์ {CHASE.shards} กับชิ้นส่วนชุด {CHASE.parts}</small></span><em>PLAY</em></button>}
-    {run && <ArcadePlay rpg={rpg} game={game} seed={`chase:${weekKey()}:${game}:${rpg.farm?.act?.arcade?.[game]?.plays || 0}`} opt={sky ? { hard: 0, map: 'meadow' } : { hard: 1 }} look={game === 'angler' ? giantLook('z0') : sky ? flyLook('meadow', rpg.pet?.sprite) : {}} practice onDone={() => setRun(false)} />}
+    {run && <ArcadePlay rpg={rpg} game={game} seed={`chase:${weekKey()}:${game}:${rpg.farm?.act?.arcade?.[recKey(game)]?.plays || 0}`} opt={sky ? { hard: 0, map: 'meadow' } : { hard: 1 }} look={game === 'angler' ? giantLook('z0') : sky ? flyLook('meadow', rpg.pet?.sprite) : {}} practice onDone={() => setRun(false)} />}
   </section>
 }
 /** ตำราป้อม as in the game itself */
@@ -46,7 +46,7 @@ function TowerBook() { const box = useRef(null); useEffect(() => { let on = true
 export default function StagePage({ rpg, game, name, unit, states = {}, onAct, onBench, embedded = false }) {
   const f = rpg.farm, b = benchOf(f), open = rpg.openLands, first = LANDS.find((m) => !stageWhy(f, game, m, open) && !starsAt(f, game, m)) || LANDS.filter((m) => !stageWhy(f, game, m, open)).at(-1) || 'meadow'
   const [map, setMap] = useState(first), [potion, setPotion] = useState(null), [pet, setPet] = useState(false), [brew, setBrew] = useState('power'), [play, setPlay] = useState(null), [tray, setTray] = useState(null), [one, setOne] = useState(readOne)
-  const st = stageOf(game, map), s = starSet(f, game, map), ctx = rpg.benchCtx(), left = runsLeft(f, ctx.day, ctx.habits), n = starsIn(f, game), tier = starTier(n), fx = STAR_FX[game], tool = toolOf(f, game), w = b.wp[b.on], ranks = trackRanks(f, game), armed = game === 'delve' || game === 'brawl', petOk = rpg.petJoy && b.got.petRun !== todayBkk(), rec = f.act?.arcade?.[game], drink = potion && b.pot[potion] > 0 ? potion : null
+  const st = stageOf(game, map), s = starSet(f, game, map), ctx = rpg.benchCtx(), left = runsLeft(f, ctx.day, ctx.habits), n = starsIn(f, game), tier = starTier(n), fx = STAR_FX[game], tool = toolOf(f, game), w = b.wp[b.on], ranks = trackRanks(f, game), armed = game === 'delve' || game === 'brawl', petOk = rpg.petJoy && b.got.petRun !== todayBkk(), rec = f.act?.arcade?.[recKey(game)], drink = potion && b.pot[potion] > 0 ? potion : null
   const lookOf = (m) => (game === 'angler' ? giantLook(`z${LANDS.indexOf(m) % 5}`) : ['sky', 'pinball'].includes(game) ? flyLook(m, rpg.pet?.sprite) : {}), go = (prep) => { sfx('open'); setPlay({ prep, key: Date.now(), map: prep?.map || map }) }
   const slot = (k, e, t, d, on) => <button type="button" className="bn-slot" aria-expanded={tray === k} data-on={on ? 1 : 0} onClick={() => { sfx('click'); setTray(tray === k ? null : k) }} data-testid={`bn-slot-${k}`}><Emo e={e} size={30} /><span><b>{t}</b><small>{d}</small></span></button>
   const pickTool = (t) => { const r = !t.cost || b.own[`${game}:${t.id}`] ? rpg.benchDo('useTool', [game, t.id], { sound: 'click' }) : rpg.benchDo('buyTool', [game, t.id], { sound: 'levelup' }); if (!r) sfx('error') }
@@ -62,7 +62,7 @@ export default function StagePage({ rpg, game, name, unit, states = {}, onAct, o
       </section>
       <div className="bn-maps">{LANDS.map((m) => { const why = stageWhy(f, game, m, open); return <button key={m} type="button" disabled={!!why} aria-pressed={map === m} title={why || MAP_BY_ID[m].name} onClick={() => { sfx('tap'); setMap(m) }} data-testid={`bn-map-${m}`}><Emo e={why ? '🔒' : MAP_BY_ID[m].emoji} size={24} /><Stars s={starSet(f, game, m)} size={11} /></button> })}</div>
       <div className="bn-prep">
-        {tool && slot('tool', { ride: 'mat_wood', fort: 'em_tower', pot: 'pl_pot', blade: 'it_hammer', fling: 'em_sign', sky: 'mat_feather', pinball: 'it_ball', angler: 'it_rod' }[game], tool.th, tool.d, tool.cost)}
+        {tool && slot('tool', { ride: 'gv/k_tire', fort: 'em_tower', pot: 'pl_pot', blade: 'it_hammer', fling: 'em_sign', sky: 'mat_feather', pinball: 'it_ball', angler: 'it_rod' }[game], tool.th, tool.d, tool.cost)}
         {armed && slot('wpn', w ? WEAPONS[w.k].e : 'gr_weapon0', w ? w.name || `${WEAPONS[w.k].th}${ELEMENTS[w.el].th}` : 'มือเปล่า', w ? `${WEAPONS[w.k].d} · ${ELEMENTS[w.el].game}` : 'ยังไม่มีอาวุธ ตีได้ที่ Workshop', !!w)}
         {game === 'brawl' && slot('move', 'sk_fireball', `Finisher: ${MOVES[moveOf(f)].th}`, MOVES[moveOf(f)].d, moveOf(f) !== 'slash')}
         {game === 'pot' && slot('brew', POTIONS[brew].e, `Brew: ${POTIONS[brew].th}`, `ตอนล่า ${POTIONS[brew].hunt} · ในเกม ${POTIONS[brew].game}`, true)}

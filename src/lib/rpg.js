@@ -1,4 +1,5 @@
 import { sfx } from './sfx'
+import { recKey } from './gameNames'
 import { monPower, MATS } from './farmData'
 import { merchantLv, sellPct, stallExtra, requestPct, stallSpeed, hasShop, SHOP_MAX, SHOP_PCT } from './merchant'
 import { CASTS as FISH_CASTS, castOf as fishCastOf, judge as fishJudge, COOK_DAY, COOK_PTS, COOK_FIAT, COOK_SUP } from './fishing'
@@ -2328,7 +2329,8 @@ export function useRpg() {
     ringSave(f, r, extra); return out
   }
   /** personal best of an arcade game (practice counts); numbers merge by the larger one across devices */
-  const arcadeRecord = (game, r) => {
+  const arcadeRecord = (g0, r) => {
+    const game = recKey(g0)
     const f = F(), a = ACT(f), old = a.arcade?.[game] || { best: 0, plays: 0 }, score = Math.max(0, Math.round(+r?.score || 0)), up = score > old.best
     // สถิติประจำสัปดาห์ (chase.js): honour only
     const week = weekKey(), wk = chaseScore(old, week, score), after = chaseOf({ ...a, arcade: { ...(a.arcade || {}), [game]: { ...old, wk } } }, week), chase = after.done && !after.won ? { wk: week, stars: after.stars + 1 } : a.chase || null

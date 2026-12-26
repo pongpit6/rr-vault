@@ -3,6 +3,7 @@
  * are the new games of lib/play (owner 24 Dec 2026). An activity still names its old game and gets the same { q, … } back.
  * What he brings into a run and what a run gives is counted here, in one place (lib/bench.js).
  */
+import { recKey } from '../../lib/gameNames'
 import { useRef, useState, lazy, Suspense } from 'react'
 import Arcade from './Arcade'
 import { NOW, PLAY, goalOf, gradeFree } from '../../lib/play'
@@ -26,7 +27,7 @@ export function settleRun(rpg, r) { const x = rpg.benchRun?.(r); return x ? { ro
 /** quiet = the hammering of a workshop order: no harvest of its own.
  * prep: { map, potion, pet, brew } = a stage chosen in ลานเกม; without it a free run, or a goal of an activity */
 export default function ArcadePlay({ rpg, game, onDone, prep = null, quiet = false, ...p }) {
-  const id = playId(game), rec = rpg.farm?.act?.arcade?.[id || game]
+  const id = playId(game), rec = rpg.farm?.act?.arcade?.[recKey(id || game)]
   const once = useRef({ at: 0, v: null }) // one potion a start, even if the frame is mounted twice in a row
   const brought = (g) => {
     if (Date.now() - once.current.at < 500) return once.current.v

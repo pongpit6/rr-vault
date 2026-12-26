@@ -2,7 +2,9 @@
  * Every name of the game part of the app, in one place (owner, 25 Dec 2026: "หัวข้อ Eng และคำอธิบายไทย สำหรับทุก ๆ เกม").
  * A name or a heading is English, one to three words; the line under it says in Thai what it is. Items, monsters, lands, story and talk stay Thai.
  */
-export const GAME_NAME = { ride: 'Downhill Rush', delve: 'Deep Dungeon', fort: 'Tower Defense', brawl: 'Brawl', blade: 'Blade Forge', fling: 'Monster Arena', pot: 'Potion Pot', angler: 'Giant Catch', sky: 'Shadow Skies', pinball: 'Crystal Pinball' }
+/** where the personal record of a game is kept: the kart race counts points, the sled before it counted metres, so it has a place of its own */
+export const recKey = (g) => (g === 'ride' ? 'kart' : g)
+export const GAME_NAME = { ride: 'Kart Rush', delve: 'Deep Dungeon', fort: 'Tower Defense', brawl: 'Brawl', blade: 'Blade Forge', fling: 'Monster Arena', pot: 'Potion Pot', angler: 'Giant Catch', sky: 'Shadow Skies', pinball: 'Crystal Pinball' }
 export const ACT_NAME = {
   siege: 'Siege', boss: 'Monthly Boss', trail: 'Treasure Trail', tourney: 'Tournament', craft: 'Craft Orders', board: 'Mission Board', garden: 'Herb Garden', fish: 'Fishing',
   ring: 'Monster Arena', merchant: 'Merchant', shop: 'Ticket Shop', cp: 'Card Puzzle', duel: 'Crystal Duel', gate: 'Digital Gate', bench: 'Workshop',

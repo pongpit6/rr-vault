@@ -132,7 +132,7 @@ export function optionsOf(ms, k, now) {
 }
 export const openEvent = (ms, now) => ms.events.find((e) => !ms.answers[e.k] && now >= eventWindow(ms, e.k)[0] && now < eventWindow(ms, e.k)[1])
 /** final result (only meaningful once now ≥ plannedEnd) */
-/** a well-driven departure (lib/play/ride.js) makes the trip safer: up to −6% risk */
+/** a well-driven departure (lib/play/kart.js) makes the trip safer: up to −6% risk */
 export const DRIVE_SAFE = 0.06
 export function resultOf(ms, now = Infinity) {
   const P = PLANS[ms.kind][ms.plan], s = sums(ms, allAnswers(ms))

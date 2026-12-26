@@ -5,7 +5,7 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { play } from './run'
-import ride from './viewRide'
+import ride from './viewKart'
 import delve from './viewDelve'
 import fort from './viewFort'
 import keep from './viewKeep'

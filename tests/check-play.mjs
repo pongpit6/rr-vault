@@ -9,7 +9,7 @@ function pot(seed) { const s = P.init(seed), r = rng(seed); let g = 0, out = 0; 
 for (let i = 1; i <= 12; i++) { const a = fling(i), b = fling(i); ok(a.s.over, `fling ${i} ends`); ok(!a.out, `fling ${i} inside`); ok(a.s.score === b.s.score && a.s.shots === b.s.shots, `fling ${i} same twice`) }
 for (let i = 1; i <= 8; i++) { const a = pot(i), b = pot(i); ok(a.s.over, `pot ${i} ends`); ok(!a.out, `pot ${i} inside ${a.out}`); ok(a.s.score === b.s.score, `pot ${i} same twice`) }
 { const s = P.init(1); s.served = 200; for (const k of Object.keys(P.BOONS)) s.boons[k] = P.BOONS[k].max; s.balls.push({ ...s.balls[0], id: 999, l: s.orders[0].l, x: 50, y: 100, vx: 0, vy: 0, r: 5, q: 5, g: 1, age: 1, a: 0 }); s.served = 204; P.serve(s, 999); ok(s.phase === 'play', 'all gifts full: play goes on') }
-for (const id of ['ride', 'delve', 'fort', 'brawl', 'blade']) {
+for (const id of ['kart', 'delve', 'fort', 'brawl', 'blade']) {
   const R = await import(`../src/lib/play/${id}.js`)
   const run = (seed, skill) => { const s = R.init(seed); let g = 0, nan = 0; while (!s.over && g++ < 60 * 60 * 14) { s.ev.length = 0; if (s.phase === 'pick') { ok(s.offer.length > 0 && new Set(s.offer).size === s.offer.length, `${id} gifts`); R.choose(s, g % s.offer.length) } R.bot(s, skill); R.step(s); if ([s.x, s.y, s.v, s.hp, s.score, s.sharp].some((v) => v !== undefined && !Number.isFinite(v))) nan++ } return { s, nan, g } }
   for (let i = 1; i <= 6; i++) { const a = run(`${id}${i}`, 0.5), b = run(`${id}${i}`, 0.5); ok(a.s.over || id === 'delve', `${id} ${i} ends (${a.g})`); ok(!a.nan, `${id} ${i} numbers`); ok(JSON.stringify(a.s) === JSON.stringify(b.s), `${id} ${i} same twice`) }
