@@ -7,6 +7,7 @@
  * - Copies beyond level 10 (and spare glowing cards) can be sold.
  * - Every Sunday the merchant brings 5 cards: mostly cards you already own (to level them up), SHOP_NEW of them new.
  */
+import { mix, seeded } from './seed'
 import { MAPS, MAP_BY_ID, MON_BY_ID } from './farmData'
 import { bkNow, ymdOf } from './bkkDate'
 
@@ -108,9 +109,6 @@ export function pityCards(f, ids) {
 /** odds for a card you don't have yet (per slot); the rest are cards you own, to level them up */
 export const SHOP_NEW = 0.15 // owner 26 Dec 2026: more often a card he lacks, not too often (was 0.05)
 const NEW_ODDS = [['glow', 0.02], ['boss', 0.05], ['elite', 0.15], ['normal', 0.78]]
-/** two Sundays differ by 7 in the seed; without mixing, their draws came out almost alike for weeks */
-const mix = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return (n ^ (n >>> 16)) >>> 0 }
-const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 /** the Sunday (yyyy-mm-dd, local) of the week a date is in, or null if it is not Sunday */
 export const sundayOf = (t = new Date()) => { const d = bkNow(t); return d.getDay() === 0 ? ymdOf(d) : null }
 /**

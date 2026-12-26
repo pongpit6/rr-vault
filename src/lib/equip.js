@@ -2,6 +2,7 @@
  * An item = a base (map + kind) + a rarity rolled at drop + up to 5 option lines rolled later with equipment shards.
  * Drops add only power; options come from rerolling. GOLD and gold shards never come from this system.
  * Stored in farm.eq = { bag: [item], worn: { member: { slot: uid } }, shards, museum: { baseId: item }, auto: { r: 'keep'|'sell'|'salvage' }, pend } */
+import { mix, seeded } from './seed'
 import { ITEM_LORE } from './eqLore'
 import { MAPS, MAP_BY_ID } from './farmData'
 
@@ -197,10 +198,9 @@ export function marketTick(eq, now = Date.now(), rnd = Math.random) {
 /* ---- the Sunday equipment merchant: 2–5 items from maps you win 90%+, Epic at most, priced above the appraisal ---- */
 export const MERCHANT_WIN = 0.9
 export const MERCHANT_RARITY = [62, 30, 8] // Common / Rare / Epic (%)
-const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 export function merchantStock(sunday, maps) {
   if (!maps.length) return []
-  const r = seeded(Number(sunday.replace(/-/g, '')) * 7 + 3), n = 2 + Math.floor(r() * 4), out = []
+  const r = seeded(mix(Number(sunday.replace(/-/g, '')) * 7 + 3)), n = 2 + Math.floor(r() * 4), out = []
   for (let i = 0, tries = 0; out.length < n && tries < 40; tries++) {
     const m = maps[Math.floor(r() * maps.length)], base = EQ_ITEMS.filter((x) => x.map === m.id), b = base[Math.floor(r() * base.length)].id
     if (out.some((x) => x.item.b === b)) continue // no two of the same item
