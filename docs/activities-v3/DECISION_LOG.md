@@ -560,3 +560,10 @@ Owner: "ข้อความมันเยอะ … ควรทำให้�
 - Services show one place at a time; the tab has a dot when an expedition is back or a manuscript can be made.
 - Not touched: Overview, Economy, the list of townsfolk, prices, odds, limits, bonuses and saves. No PixelLab; five still pictures lost one stray speck at the edge.
 - Checks: `tests/check-town-look.mjs` (CI) and `tests/town-ui.py W H tag [theme] [still]`, which buys on every page and compares the wallet with the price on the button.
+
+## 109. The Sunday gear trader really draws how many pieces he brings (26 Dec 2026)
+Owner: "ปรับปรุงเรื่องนี้ให้เกิดการสุ่มจริง ๆ … เริ่มตั้งแต่พรุ่งนี้เลย".
+- The number (2 to 5) came from the plain date, so it stood still for weeks: 3 pieces until 31 Jan, 4 all February, 5 all March. The date is mixed first now, the same way as the card merchant (#107); both share `src/lib/seed.js`.
+- From Sunday 27 Dec 2026. 2, 3, 4 and 5 come on a quarter of the Sundays each. Still the same on every device and not to be rerolled by opening the page again.
+- Unchanged: 62/30/8, only maps with a 90% win chance, price 130 to 180% of the appraisal, no options. Which pieces come on a given Sunday is a new draw.
+- `tests/check-geartrader.mjs` (CI) measures 2,000 Sundays.
