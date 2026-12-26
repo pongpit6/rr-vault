@@ -1,7 +1,6 @@
 /**
  * ป้อมกันเมือง, the stages (owner 25 Dec 2026: "like Kingdom Rush"). He chooses the kind of a tower and its place, every tower splits into
- * two at its fourth step and learns a skill, a camp sends soldiers who hold the enemy on the road, his own monster is a hero he sends
- * about. Eight roads, some with two entrances. Every wave is shown before it comes; calling it early pays. The endless game with
+ * two at its fourth step and learns a skill, a camp sends soldiers who hold the enemy on the road, he himself walks among them as the hero. Eight roads, some with two entrances. Every wave is shown before it comes; calling it early pays. The endless game with
  * random towers that melt stays in fort.js.
  */
 import { DT, seedOf, rnd, clamp, emit } from './kit.js'
@@ -74,12 +73,12 @@ export const BOONS = {
   pin: { th: 'Flame Spear', d: 'ธนูจุดไฟ ตัวที่โดนไหม้ต่อ', e: '🌋', max: 1, mix: ['bow', 'fire'] }, hail: { th: 'Blizzard', d: 'หอเวทฟาดตัวที่ช้าอยู่ แรงขึ้น 60%', e: 'em_storm', max: 1, mix: ['bolt', 'ice'] }, rally: { th: 'Hero Army', d: 'ทหารตีแรงขึ้นเท่าตัว', e: '⚔️', max: 1, mix: ['camp', 'hero'] }, shower: { th: 'Meteor Shower', d: 'ดาวตกตกซ้ำอีก 2 ลูก', e: 'mat_star', max: 1, mix: ['star', 'reach'] },
 }
 const law = (s, k, d = 0) => s.law?.[k] ?? d, has = (s, k) => s.boons[k] || 0
-/** opt.waves: hold that many · opt.hard 0…: tougher enemies · opt.guards: his raised monsters, the first one is the hero */
+/** opt.waves: hold that many · opt.hard 0…: tougher enemies · opt.guards: his raised monsters; the hero is he himself, the first of them lends him its power */
 export function init(seed, opt = {}) {
   const map = ROADS[opt.map] ? opt.map : 'meadow', hard = Math.max(0, opt.hard || 0)
   const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
   outfit(s, opt, BOONS, gain); s.gate += s.kit.life * 2; s.max = s.gate; const g = opt.guards?.[0], G = LANES[map][0], [hx, hy] = at(map, 0, G.long * 0.6), p = g?.pow || 1
-  s.men.push(s.hero = { id: s.id++, hero: 1, spr: g?.spr || null, x: hx, y: hy, rx: hx, ry: hy, max: Math.round(150 * (0.7 + p * 0.3) * (1 + 0.3 * has(s, 'camp'))), hp: 0, dmg: 11 * (0.7 + p * 0.3), cd: 0, r: 11, sk: 8, foe: 0, down: 0 }); s.hero.hp = s.hero.max; s.hero = s.hero.id; return s
+  s.men.push(s.hero = { id: s.id++, hero: 1, pow: p, x: hx, y: hy, rx: hx, ry: hy, max: Math.round(150 * (0.7 + p * 0.3) * (1 + 0.3 * has(s, 'camp'))), hp: 0, dmg: 11 * (0.7 + p * 0.3), cd: 0, r: 11, sk: 8, foe: 0, down: 0 }); s.hero.hp = s.hero.max; s.hero = s.hero.id; return s
 }
 export const heroOf = (s) => s.men.find((m) => m.hero)
 function gain(s, k) { s.boons[k] = has(s, k) + 1; if (k === 'wall') { s.gate += 4; s.max = Math.max(s.max, s.gate) } if (k === 'camp') for (const m of s.men || []) { m.max = Math.round(m.max * 1.3); m.hp = Math.round(m.hp * 1.3) } }

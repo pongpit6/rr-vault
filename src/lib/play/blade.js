@@ -22,7 +22,7 @@ const law = (s, k, d = 0) => s.law?.[k] ?? d
 const has = (s, k) => s.boons[k] || 0
 /** how each weapon cuts; soft = how much harder things may be than the blade is sharp */
 export const WP = {
-  sword: { th: 'ดาบ', d: 'ฟันตามรอยนิ้ว คล่องที่สุด', e: 'gr_weapon1', soft: 0 }, spear: { th: 'หอก', d: 'ปัดครั้งเดียวแทงทะลุยาวเป็นแนว', e: '🔱', soft: 0.5 },
+  sword: { th: 'ดาบ', d: 'ฟันตามรอยนิ้ว คล่องที่สุด', e: 'gr_weapon1', soft: 0 }, spear: { th: 'หอก', d: 'ปัดแล้วหอกพุ่งต่อไปข้างหน้า แทงทะลุทั้งแนว', e: '🔱', soft: 0.5 },
   hammer: { th: 'ค้อนศึก', d: 'แตะเพื่อทุบเป็นวง ไม่สนทิศลูกศร', e: '🔨', soft: 1.5 }, twin: { th: 'ดาบคู่', d: 'ฟันสองรอยพร้อมกัน แต่คมน้อยลง 1', e: '⚔️', soft: -1 },
 }
 export const METAL = { copper: { th: 'ทองแดง', d: 'ตีง่าย ร้าวยาก', c: '#f59e0b', g: 0.85, risk: 0.45, base: 1 }, iron: { th: 'เหล็ก', d: 'กลาง ๆ', c: '#cbd5e1', g: 1, risk: 1, base: 0.5 }, star: { th: 'เหล็กดาวตก', d: 'คมมาก แต่ร้าวง่าย', c: '#a78bfa', g: 1.35, risk: 1.7, base: 0 } }
@@ -59,7 +59,7 @@ function chip(s, why) { s.life--; s.combo = 0; emit(s, 'chip', { why }); if (s.l
 export const powerOf = (s) => Math.round((s.sharp + WP[s.wp].soft) * 10) / 10
 const DIRS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]
 function toss(s) {
-  s.part = 'cut'; s.pt = 0; s.done = 0; s.things = []; s.queue = []; s.combo = 0; s.keep = s.sharp; if (s.beast) return beast(s)
+  s.part = 'cut'; s.pt = 0; s.path = s.th = null; s.far = 0; s.done = 0; s.things = []; s.queue = []; s.combo = 0; s.keep = s.sharp; if (s.beast) return beast(s)
   const n = 9 + Math.min(12, s.job), top = Math.max(2, s.want + 1.5), grain = Math.min(0.5, (s.job + s.up * 0.5 - 1) * 0.09 + law(s, 'grain')); let t = 0.5, cut = 0, i = 0
   while (i < n) { const g = Math.min(n - i, 1 + int(s, Math.min(4, 1 + Math.floor(s.job / 2)))), mid = between(s, 25, 75), line = rnd(s) < 0.35; for (let j = 0; j < g; j++) { const l = THINGS.filter((q) => q.h <= top), soft = l.filter((q) => q.h <= s.want), T = pick(s, rnd(s) < 0.78 ? soft : l), x = clamp(mid + (j - (g - 1) / 2) * 19, 12, 88); if (T.h <= s.want) cut++; s.queue.push({ ...T, dir: rnd(s) < grain ? pick(s, DIRS) : null, at: t + j * (line ? 0 : 0.09), x, vx: line ? 0 : (50 - x) * between(s, 0.05, 0.4) + law(s, 'wind') * (rnd(s) < 0.5 ? -1 : 1), vy: line ? -146 : -between(s, 134, 158) }); i++ } if (rnd(s) < Math.min(0.42, 0.05 + s.job * 0.04) + law(s, 'bomb')) s.queue.push({ k: 'bomb', h: 99, r: 7.5, at: t + between(s, 0, 0.3), x: between(s, 15, 85), vx: between(s, -8, 8), vy: -between(s, 130, 152) }); t += between(s, 0.75, 1.25) * Math.max(0.62, 1 - s.job * 0.025) + g * 0.12 }
   s.quota = Math.max(3, Math.round(cut * ((s.wp === s.wish ? 0.5 : 0.62) + Math.min(0.24, s.up * 0.024)))); s.cuttable = cut; emit(s, 'toss', { q: s.quota })
@@ -71,20 +71,27 @@ function beast(s) {
 }
 export const plateXY = (b, p) => [b.x + p.dx, b.y + p.dy]
 const near = (a, b, c, d, x, y) => { const p = c - a, q = d - b, l = p * p + q * q || 1e-6, u = clamp(((x - a) * p + (y - b) * q) / l, 0, 1); return Math.hypot(a + p * u - x, b + q * u - y) }
-export const lift = (s) => { s.swipe++; if (s.multi > 1) { const pts = Math.round(s.multi * s.multi * 12 * (1 + has(s, 'swift'))); s.score += pts; emit(s, 'multi', { n: s.multi, pts, x: s.lx, y: s.ly }) } s.multi = 0 }
+/** where the finger has been in this swipe; the direction is read over a hand's breadth, because the first bits of a swipe wobble */
+const BACK = 7
+function trace(s, x0, y0, x1, y1) { const l = (s.path ??= [[x0, y0]]); l.push([x1, y1]); s.far = Math.max(s.far || 0, Math.hypot(x1 - l[0][0], y1 - l[0][1])); let i = l.length - 2; while (i > 0 && Math.hypot(x1 - l[i][0], y1 - l[i][1]) < BACK) i--; const p = l[i]; if (l.length > 16) l.shift(); return Math.atan2(y1 - p[1], x1 - p[0]) }
+/** the spear shoots out ahead of the finger, along the way the finger really went */
+function thrust(s, x, y, a) { s.last = s.t; s.poke = s.swipe; const X = x + Math.cos(a) * 54, Y = y + Math.sin(a) * 54, x0 = x - Math.cos(a) * 6, y0 = y - Math.sin(a) * 6; s.th = { x: x0, y: y0, x2: X, y2: Y, a, till: s.t + 0.14 }; emit(s, 'thrust', { x: x0, y: y0, x2: X, y2: Y }); sweep(s, a, onSpear(s)) }
+const onSpear = (s) => { const q0 = s.th, pad = 1 + 2.2 * has(s, 'long'); return (q) => near(q0.x, q0.y, q0.x2, q0.y2, q.x, q.y) <= q.r * 0.78 + pad }
+export const lift = (s) => { if (s.wp === 'spear' && s.path?.length > 1 && s.poke !== s.swipe && s.far >= 1.5 && s.part === 'cut' && s.phase === 'play' && !s.over) { const l = s.path, z = l[l.length - 1]; thrust(s, z[0], z[1], Math.atan2(z[1] - l[0][1], z[0] - l[0][0])) } s.path = null; s.far = 0; s.th = null; s.swipe++; if (s.multi > 1) { const pts = Math.round(s.multi * s.multi * 12 * (1 + has(s, 'swift'))); s.score += pts; emit(s, 'multi', { n: s.multi, pts, x: s.lx, y: s.ly }) } s.multi = 0 }
 /** a cut along the arrow, either way round */
 const along = (dir, a) => { let d = Math.abs(a - dir) % Math.PI; d = Math.min(d, Math.PI - d); return d < 0.68 }
 /** the finger went from a to b while down */
 export function slash(s, x0, y0, x1, y1) {
-  if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp === 'hammer') return; if (Math.hypot(x1 - x0, y1 - y0) < 1) return; const a = Math.atan2(y1 - y0, x1 - x0), pad = 1 + 2.2 * has(s, 'long'), nx = -Math.sin(a), ny = Math.cos(a)
-  if (s.wp === 'spear') { if (s.t - (s.last || -9) < 0.24) return; s.last = s.t; const X = x0 + Math.cos(a) * 58, Y = y0 + Math.sin(a) * 58; emit(s, 'thrust', { x: x0, y: y0, x2: X, y2: Y }); sweep(s, a, (q) => near(x0, y0, X, Y, q.x, q.y) <= q.r * 0.7 + pad); return }
+  if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp === 'hammer') return; if (Math.hypot(x1 - x0, y1 - y0) < 1) return; const a = trace(s, x0, y0, x1, y1), pad = 1 + 2.2 * has(s, 'long'), nx = -Math.sin(a), ny = Math.cos(a)
+  // what the finger itself crosses is cut too: the trail he sees must be the trail that counts
+  if (s.wp === 'spear') { if (s.far >= 5 && s.t - (s.last || -9) >= 0.24) thrust(s, x1, y1, a); if (!s.over && s.part === 'cut') sweep(s, a, (q) => near(x0, y0, x1, y1, q.x, q.y) <= q.r * 0.82 + pad); return }
   if (s.wp === 'twin') { const o = 4.6; sweep(s, a, (q) => near(x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, q.x, q.y) <= q.r * 0.72 + pad * 0.7 || near(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, q.x, q.y) <= q.r * 0.72 + pad * 0.7); return }
   sweep(s, a, (q) => near(x0, y0, x1, y1, q.x, q.y) <= q.r * 0.82 + pad)
 }
 /** the hammer comes down where he taps */
 export function smash(s, x, y) { if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp !== 'hammer' || s.t - (s.last || -9) < 0.2) return false; s.last = s.t; const r = 12 + 2.2 * has(s, 'long'); emit(s, 'smash', { x, y, r }); sweep(s, null, (q) => Math.hypot(q.x - x, q.y - y) < r + q.r * 0.4); lift(s); return true }
-function sweep(s, a, hits) {
-  const B = s.boss, pow = powerOf(s) + 0.001; if (B && !B.dead) {
+function sweep(s, a, hits, still = false) {
+  const B = s.boss, pow = powerOf(s) + 0.001; if (B && !B.dead && !still) {
     let any = false; for (const p of B.plates) { if (p.hp <= 0) continue; const [x, y] = plateXY(B, p); if (!hits({ x, y, r: 8 })) continue; any = true; if (p.last === s.swipe && s.t - p.lt < 0.16) continue; p.last = s.swipe; p.lt = s.t; if (a != null && p.dir != null && !along(p.dir, a)) { emit(s, 'wrong', { x, y }); continue } if (p.h > pow) { emit(s, 'clang', { x, y, h: p.h }); p.hp -= 0.5 } else p.hp--; if (p.hp <= 0) { s.done++; s.cuts++; s.combo++; s.best = Math.max(s.best, s.combo); s.score += p.h * 25; emit(s, 'plate', { x, y, a: a || 0, pts: p.h * 25, left: B.plates.filter((q) => q.hp > 0).length }) } else emit(s, 'whack', { x, y, a: a || 0, left: p.hp }) }
     if (!any && B.plates.every((p) => p.hp <= 0) && hits({ x: B.x, y: B.y, r: 13 }) && !(B.last === s.swipe && s.t - B.lt < 0.1)) { B.last = s.swipe; B.lt = s.t; B.heart--; s.score += 15; emit(s, 'whack', { x: B.x, y: B.y, a: a || 0, left: B.heart, heart: true }); if (B.heart <= 0) { B.dead = s.t; s.done++; s.score += 60 * s.job; emit(s, 'fell', { x: B.x, y: B.y, a: a || 0, pts: 60 * s.job }) } }
   }
@@ -104,7 +111,7 @@ export function step(s, dt = DT) {
   if (s.part === 'quench') { if (s.pt > 0.95) toss(s); return }
   const slow = (1 - 0.09 * has(s, 'slow')) * (1 - s.kit.calm) * law(s, 'pace', 1) * (1 + Math.min(0.35, s.up * 0.022)), h = dt * slow, B = s.boss; for (const q of s.queue) if (s.pt >= q.at) { q.in = true; s.things.push({ ...q, id: s.id++, y: q.y ?? H + 8, rot: q.dir != null ? 0 : between(s, -0.5, 0.5), w: q.dir != null ? between(s, -0.35, 0.35) : between(s, -2.4, 2.4) }) } if (s.queue.some((q) => q.in)) s.queue = s.queue.filter((q) => !q.in)
   if (B && !B.dead) { B.left -= dt; B.x = 50 + Math.sin(s.t * 0.9) * 13; B.y = 56 + Math.sin(s.t * 1.7) * 5; B.throw -= h; if (B.throw <= 0) { const rage = B.plates.every((p) => p.hp <= 0); B.throw = Math.max(0.85, (rage ? 1.9 : 2.5) - s.up * 0.13); B.act = s.t; for (let i = 0; i < 1 + (rnd(s) < 0.25 + s.up * 0.07 ? 1 : 0); i++) s.queue.push({ k: rnd(s) < 0.16 + law(s, 'bomb') * 0.5 ? 'bomb' : 'dw_boulder', rock: true, h: 1, r: 7.5, at: s.pt + i * 0.35, x: B.x, y: B.y, vx: between(s, -26, 26), vy: -52 }); emit(s, 'throw', { x: B.x, y: B.y }) } if (B.left <= 0) { B.dead = -1; emit(s, 'away') } }
-  for (const q of s.things) { q.vy += 92 * h * (q.rock ? 0.62 : 1); q.x = q.rock ? clamp(q.x + q.vx * h, 8, 92) : q.x + q.vx * h; q.y += q.vy * h; q.rot += q.w * h; if (q.y > H + 16 && q.vy > 0) { q.gone = true; if (q.rock && q.k !== 'bomb') { emit(s, 'land', { x: q.x }); chip(s, 'rock'); if (s.over) return } else if (!q.cut && !q.rock && q.h <= powerOf(s) && q.k !== 'bomb') { s.combo = 0; emit(s, 'lost', { x: q.x }) } } } if (s.things.some((q) => q.gone || q.cut)) s.things = s.things.filter((q) => !q.gone && !q.cut)
+  for (const q of s.things) { q.vy += 92 * h * (q.rock ? 0.62 : 1); q.x = q.rock ? clamp(q.x + q.vx * h, 8, 92) : q.x + q.vx * h; q.y += q.vy * h; q.rot += q.w * h; if (q.y > H + 16 && q.vy > 0) { q.gone = true; if (q.rock && q.k !== 'bomb') { emit(s, 'land', { x: q.x }); chip(s, 'rock'); if (s.over) return } else if (!q.cut && !q.rock && q.h <= powerOf(s) && q.k !== 'bomb') { s.combo = 0; emit(s, 'lost', { x: q.x }) } } } if (s.th) { if (s.th.till > s.t) sweep(s, s.th.a, (q) => q.k !== 'bomb' && onSpear(s)(q), true); else s.th = null; if (s.over) return } if (s.things.some((q) => q.gone || q.cut)) s.things = s.things.filter((q) => !q.gone && !q.cut)
   if (B ? B.dead && (B.dead < 0 || s.t - B.dead > 1) : !s.queue.length && !s.things.length && s.pt > 1) {
     s.things = []; s.queue = []; const good = B ? B.dead > 0 : s.done >= s.quota
     if (s.goal && s.job >= s.goal) { good ? (s.won = true) : chip(s, 'short'); s.over = true; emit(s, s.won ? 'won' : 'over'); return }
