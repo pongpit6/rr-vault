@@ -13,6 +13,8 @@ import { pushTheme, setHeat, refreshMusic, musicOn } from '../../lib/music'
 import { sfx, sfxOn } from '../../lib/sfx'
 import { readMotionPref } from '../activity/motion'
 import { useStore } from '../../store'
+import { overlay, finale } from './juice'
+import { warmFx } from '../arcade/paint'
 import { sectionsOf, sheetEl, keysEl, pips } from './side'
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
@@ -20,7 +22,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   const root = el('div', 'pl'), cv = el('canvas', 'pl-c'), top = el('div', 'pl-top'), g = cv.getContext('2d'); root.append(cv, top)
   // PC: what he has stands beside the field, so nothing has to be opened · phone: behind the bag button
   const side = el('aside', 'pl-side'), card = el('div', 'pl-card'); side.dataset.testid = 'pl-side'; card.hidden = true; const slot = el('div', 'pl-slot'), list0 = el('div'); side.append(slot, list0); host.append(side, root); root.append(card); let wide = null, sig = ''
-  document.activeElement?.blur?.() // the button that opened the game keeps no focus: Space or Enter would press it again under the game
+  warmFx(); document.activeElement?.blur?.() // the button that opened the game keeps no focus: Space or Enter would press it again under the game
   const calm = !!readMotionPref().reduced, V = { pc: !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches, w: 0, h: 0, k: 1, t: 0, slow: 0, calm, fx: makeFx(calm), best, first: true, look, goal }
   let s, raf = 0, last = 0, acc = 0, ov = null, dead = false, pops = [pushTheme(view.theme)]
   const btn = (label, title, fn) => { const b = el('button', 'pl-ib', ''); b.title = title; b.setAttribute('aria-label', title); const c = el('canvas'); c.width = c.height = 26; b.append(c); const paint = () => { const x = c.getContext('2d'); x.clearRect(0, 0, 26, 26); x.imageSmoothingEnabled = false; if (label === 'x') { x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(6, 6); x.lineTo(20, 20); x.moveTo(20, 6); x.lineTo(6, 20); x.stroke() } else icon(x, label, 13, 13, 24) }; paint(); setTimeout(paint, 500); b.onclick = () => fn(b); top.append(b); return b }
@@ -32,7 +34,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   if (onHome || goal) btn('x', pause ? 'พัก' : 'ออก', leave)
   const size = () => { const hw = host.getBoundingClientRect().width, w1 = hw >= 1000; if (w1 !== wide) { wide = w1; side.hidden = !w1; root.dataset.side = w1 ? 1 : 0; sig = '' } const r = root.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); V.w = Math.max(280, r.width); V.h = Math.max(320, r.height); cv.width = Math.round(V.w * d); cv.height = Math.round(V.h * d); V.d = d; view.fit(V) }
   const ro = new ResizeObserver(size); ro.observe(root); ro.observe(host)
-  const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.pressed = null; view.reset?.(V, s); close(); setHeat(0) }
+  const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.intro = V.stamp = null; V.bornT = null; V.beat = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.pressed = null; view.reset?.(V, s); close(); setHeat(0) }
   const close = () => { ov?.remove(); ov = null }
   /** the pause card: also when the page is left for a moment */
   const hold = (list = false) => {
@@ -76,15 +78,15 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   const endGoal = () => {
     const r = goal.grade(s), got = settle?.(s, r) || null; ov = el('div', 'pl-ov', `<h2>${s.won ? 'STAGE CLEAR!' : 'NOT YET'}</h2><div class="pl-big" style="color:${TONE[r.grade] || '#fff'}">${r.grade}</div>${r.lines.map((l) => `<p class="sub">${l}</p>`).join('')}${goal.mission ? `<p class="sub">${!s.won ? '★' : goal.mission.done(s) ? '✓' : '✗'} Mission: ${goal.mission.th}${!s.won ? ' (นับเมื่อผ่านด่าน)' : ''}</p>` : ''}${goal.gain && !goal.again ? `<p class="pl-gain">${goal.gain}</p>` : ''}`); const gv = given(got); if (gv) ov.append(gv); ov.dataset.testid = 'pl-end'; ov.dataset.q = r.q.toFixed(3)
     if (goal.again) { const a = el('button', 'pl-go', s.won ? 'PLAY AGAIN' : 'TRY AGAIN'); a.dataset.testid = 'pl-again'; a.onclick = () => { sfx('click'); start() }; ov.append(a) }
-    const go = el('button', goal.again ? 'pl-back' : 'pl-go', goal.again ? 'STAGES' : 'CONTINUE'); go.dataset.testid = 'pl-done'; go.onclick = () => { sfx('click'); onEnd?.(r) }; ov.append(go); root.append(ov); sfx(r.q >= 0.6 ? 'win' : 'coin')
+    const go = el('button', goal.again ? 'pl-back' : 'pl-go', goal.again ? 'STAGES' : 'CONTINUE'); go.dataset.testid = 'pl-done'; go.onclick = () => { sfx('click'); onEnd?.(r) }; ov.append(go); root.append(ov); finale(ov, { won: s.won, calm }); sfx(r.q >= 0.6 ? 'win' : 'coin')
   }
   const end = () => {
     if (goal) { endGoal(); return }
     const r = view.result(s), nw = r.main > V.best, got = settle?.(s, null) || null; onEnd?.(r); ov = el('div', 'pl-ov', `<h2>${r.title}</h2>${nw && V.best > 0 ? '<div class="pl-new">NEW RECORD!</div>' : ''}<div class="pl-big">${r.main.toLocaleString()}</div><p class="sub">${r.unit}${!nw ? ` · Best ${V.best.toLocaleString()}` : ''}</p><div class="pl-stats">${r.stats.map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('')}</div>`)
-    const gv = given(got); if (gv) ov.append(gv); V.best = Math.max(V.best, r.main); const go = el('button', 'pl-go', 'PLAY AGAIN'); go.dataset.testid = 'pl-again'; go.onclick = () => { sfx('click'); start() }; ov.append(go); ov.dataset.testid = 'pl-over'; if (onHome) { const b = el('button', 'pl-back', pause ? 'EXIT' : 'GAMES'); b.dataset.testid = 'pl-quit'; b.onclick = () => onHome(); ov.append(b) } root.append(ov)
+    const gv = given(got); if (gv) ov.append(gv); V.best = Math.max(V.best, r.main); const go = el('button', 'pl-go', 'PLAY AGAIN'); go.dataset.testid = 'pl-again'; go.onclick = () => { sfx('click'); start() }; ov.append(go); ov.dataset.testid = 'pl-over'; if (onHome) { const b = el('button', 'pl-back', pause ? 'EXIT' : 'GAMES'); b.dataset.testid = 'pl-quit'; b.onclick = () => onHome(); ov.append(b) } root.append(ov); finale(ov, { n: r.main, won: nw && r.main > 0, calm })
   }
   const at = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * V.w) / r.width, y: ((e.clientY - r.top) * V.h) / r.height, mouse: e.pointerType === 'mouse' } }
-  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') V.pc = false; if (ov) return; if (V.lock > 0) { V.lock = Math.min(V.lock, 0.01); sfx('click'); return } try { cv.setPointerCapture(e.pointerId) } catch { /* old browser */ } V.pid = e.pointerId; view.down(V, s, at(e)) })
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') V.pc = false; if (ov) return; if (V.lock > 0) { V.lock = Math.min(V.lock, 0.01); sfx('click'); return } if (V.intro) { if (V.intro.t > 0.35) V.intro.t = Math.max(V.intro.t, V.intro.d - 0.15); return } try { cv.setPointerCapture(e.pointerId) } catch { /* old browser */ } V.pid = e.pointerId; view.down(V, s, at(e)) })
   cv.addEventListener('pointermove', (e) => { if (!ov && (V.pid == null || V.pid === e.pointerId)) view.move(V, s, at(e)) })
   cv.addEventListener('pointerup', (e) => { if (V.pid !== e.pointerId) return; V.pid = null; if (!ov) view.up(V, s, at(e)) })
   cv.addEventListener('pointercancel', () => { V.pid = null; view.cancel?.(V, s) })
@@ -94,14 +96,14 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   const key = (dn) => (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; const k = keyOf(e); if (dn) V.pc = true
     if (ov) { if (!dn || e.repeat) return; const l = ov.querySelectorAll('.pl-gift, .pl-opt'); if (l.length && k >= '1' && k <= '9') { l[k - 1]?.click(); e.preventDefault() } else if (!l.length && (k === 'Enter' || k === ' ') && !e.target?.closest?.('button')) { ov.querySelector('.pl-go, .pl-home')?.click(); e.preventDefault() } return }
-    if (e.repeat || !view.key) return; if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault(); if (V.lock > 0) { if (dn && !/^(Shift|Control|Alt|Meta|Tab|Escape)$/.test(e.key)) V.lock = Math.min(V.lock, 0.01); return } view.key(V, s, k, dn)
+    if (e.repeat || !view.key) return; if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault(); if (V.lock > 0) { if (dn && !/^(Shift|Control|Alt|Meta|Tab|Escape)$/.test(e.key)) V.lock = Math.min(V.lock, 0.01); return } if (V.intro && dn) { if (V.intro.t > 0.35) V.intro.t = Math.max(V.intro.t, V.intro.d - 0.15); return } view.key(V, s, k, dn)
   }, kd = key(true), ku = key(false); addEventListener('keydown', kd); addEventListener('keyup', ku)
   const held = () => ov && s.phase !== 'pick' && s.phase !== 'fork' && !s.over, away = () => { if (pause && document.hidden && !ov && !s.over && s.phase !== 'pick' && s.phase !== 'fork') hold() }; document.addEventListener('visibilitychange', away)
   const frame = (now) => {
     if (dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; V.t += dt; V.slow = Math.max(0, V.slow - dt)
-    if (V.fx.stop > 0) V.fx.stop -= dt; else if (V.lock > 0 && !window.__play?.bot) { if (!held() && !document.hidden) V.lock -= dt; if (V.lock <= 0) V.lawT = 0.4 } else if (!document.hidden && !held()) { V.lock = 0; acc += dt * (V.slow > 0 ? 0.3 : 1) * (window.__play?.speed || view.speed?.(V, s) || 1); let n = 0; while (acc >= DT && n++ < 40) { acc -= DT; window.__play?.bot?.(s, view, V); if (s.phase === 'pick' || (s.phase === 'fork' && !window.__play?.bot)) { acc = 0; break } view.step(s); for (const e of s.ev.splice(0)) view.on(e, s, V); if (V.fx.stop > 0) break } }
+    if (V.fx.stop > 0) V.fx.stop -= dt; else if (V.lock > 0 && !window.__play?.bot) { if (!held() && !document.hidden) V.lock -= dt; if (V.lock <= 0) V.lawT = 0.4 } else if (V.intro) acc = 0; else if (!document.hidden && !held()) { V.lock = 0; acc += dt * (V.slow > 0 ? 0.3 : 1) * (window.__play?.speed || view.speed?.(V, s) || 1); let n = 0; while (acc >= DT && n++ < 40) { acc -= DT; window.__play?.bot?.(s, view, V); if (s.phase === 'pick' || (s.phase === 'fork' && !window.__play?.bot)) { acc = 0; break } view.step(s); for (const e of s.ev.splice(0)) view.on(e, s, V); if (V.fx.stop > 0 || V.intro) break } }
     for (const e of s.ev.splice(0)) view.on(e, s, V)
-    V.fx.update(dt); for (const p of V.fx.l) if (p.k === 'text') { const m = Math.min(V.w / 2, String(p.s).length * p.size * 0.33 + 8); p.x = Math.max(m, Math.min(V.w - m, p.x)) } const z = V.fx.shake * 0.55; g.setTransform(V.d, 0, 0, V.d, 0, 0); g.imageSmoothingEnabled = false; g.translate((Math.random() - 0.5) * z, (Math.random() - 0.5) * z); view.draw(g, s, V, dt)
+    V.fx.update(dt); for (const p of V.fx.l) if (p.k === 'text') { const m = Math.min(V.w / 2, String(p.s).length * p.size * 0.33 + 8); p.x = Math.max(m, Math.min(V.w - m, p.x)) } const z = V.fx.shake * 0.55; g.setTransform(V.d, 0, 0, V.d, 0, 0); g.imageSmoothingEnabled = false; g.translate((Math.random() - 0.5) * z, (Math.random() - 0.5) * z); view.draw(g, s, V, dt); g.setTransform(V.d, 0, 0, V.d, 0, 0); overlay(g, V, dt, s.over ? null : view.low?.(s))
     if (V.fx.flash > 0) { g.setTransform(V.d, 0, 0, V.d, 0, 0); g.globalAlpha = Math.min(0.7, V.fx.flash); g.fillStyle = V.fx.fc; g.fillRect(0, 0, V.w, V.h); g.globalAlpha = 1 }
     if (V.lawT > 0) V.lawT -= dt
     // the law of the stage: the game stands still until he has read it and taps

@@ -18,7 +18,7 @@ try {
   }
   const craft = src(dir + 'CraftPage.jsx'), room = Object.fromEntries([...craft.match(/ROOM = \{([^}]*)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map((x) => [x[1], x[2]]))
   for (const id of Object.keys(F.NPC_INFO)) { ok(room[id] && ['', '_morning', '_evening', '_night'].every((p) => pic(room[id] + p)), `a room for ${id}`); ok(Sh.SHEETS[`${id}_idle`] && Sh.SHEETS[`${id}_atk`], `${id} stands and works`); ok((craft.match(new RegExp(`${id}: '`, 'g')) || []).length === 3, `${id}: room, English name and a line to say`) }
-  const build = src(dir + 'BuildPage.jsx'); for (const p of G.PROJECTS) { const m = build.match(new RegExp(`${p.id}: '(\\w+)'`)); ok(m && pic(m[1]), `project ${p.id} has a silhouette`) }
+  const build = src(dir + 'BuildPage.jsx'); for (const p of G.PROJECTS) { const m = build.match(new RegExp(`${p.id}: '([\\w/]+)'`)); ok(m && pic(m[1]), `project ${p.id} has a silhouette`) }
   for (const k of Object.keys(T.BUILDINGS)) for (const lv of [1, 2, 3]) ok(pic(`bld_${k}_${lv}`), `house ${k} ${lv}`)
   for (let lv = 1; lv <= T.LAND_MAX; lv++) for (const p of ['day', 'morning', 'evening', 'night']) ok(pic(`land${lv}_${p}`), `street ${lv} ${p}`)
   for (const m of D.MAPS) ok(pic(`map_${m.id}`), `map card ${m.id}`)

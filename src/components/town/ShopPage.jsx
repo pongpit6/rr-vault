@@ -9,6 +9,7 @@ import { SHOP, PET_DEFAULT } from '../../lib/party'
 import { freeSkin } from '../../lib/hero'
 import { SHEETS } from '../../lib/spriteSheets'
 import { sfx } from '../../lib/sfx'
+import { strip } from '../../lib/fx'
 import { goGame } from '../TownTab'
 
 const PERK = { townPct: 'รายได้เมือง', habitPct: 'FIAT นิสัย', chestPct: 'หีบรายวัน', nospendPct: 'วันไม่ใช้เงิน', questPct: 'เควสต์', xpPct: 'EXP', shopPct: 'ส่วนลดร้าน' }
@@ -23,9 +24,9 @@ export default function ShopPage({ rpg }) {
   const perks = Object.entries(rpg.town.skinPerk || {})
   const pick = (id) => { const i = L.find((y) => y.id === id); (type === 'pet' ? setPet : setSkin)(id); setSay(using(i) ? 'ใช้อยู่ตอนนี้พอดี' : own(i) ? 'ชิ้นนี้ของเจ้าแล้ว' : i.type === 'pet' ? 'ดูสิ เข้ากับเจ้าดีนะ' : 'ใส่แล้วดูดีเลย') }
   const act = () => {
-    if (price) { if (!rpg.buy(x)) return sfx('error'); sfx('win'); return setSay(`ขอบใจที่อุดหนุน ${x.name}เป็นของเจ้าแล้ว`) }
+    if (price) { if (!rpg.buy(x)) return sfx('error'); sfx('win'); strip(type === 'pet' ? '.tn-petspot' : '.tn-model', 'levelupglow', { size: type === 'pet' ? 110 : 170, life: 900 }); return setSay(`ขอบใจที่อุดหนุน ${x.name}เป็นของเจ้าแล้ว`) }
     const free = x.id === 'rank' || x.id === PET_DEFAULT.id; if (using(x) && free) return
-    rpg.setEquip({ [type]: free || using(x) ? null : x.id }); sfx('place'); setSay(using(x) ? 'ถอดแล้ว' : 'เหมาะมาก!')
+    rpg.setEquip({ [type]: free || using(x) ? null : x.id }); sfx('place'); strip(type === 'pet' ? '.tn-petspot' : '.tn-model', 'vanishpoof', { size: type === 'pet' ? 90 : 150, life: 420 }); setSay(using(x) ? 'ถอดแล้ว' : 'เหมาะมาก!')
   }
   const done = !price && using(x) && (x.id === 'rank' || x.id === PET_DEFAULT.id)
   return <section className="tn-card" data-testid="shop-page">

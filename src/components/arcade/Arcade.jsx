@@ -13,6 +13,8 @@ import { SCENES, preload } from './scenes'
 import { HANDS } from './hands'
 import { makeGesture } from '../../lib/arcade/touch'
 import { makeFx, text, hand } from './paint'
+import { warmFx } from './paint'
+import { overlay, finale } from '../play/juice'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
 import { calmNow, BEFORE } from '../../lib/arcade/calm'
@@ -52,7 +54,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const endRef = useRef(onEnd); endRef.current = onEnd
   const fx = useMemo(() => makeFx(calm), [calm]), key = `${seed}:${practice ? `p${round}` : 0}`
   if (!st.current || st.current.key !== key) st.current = { key, s: G.init(key, opt), asks: 0 }
-  useEffect(() => { document.activeElement?.blur?.(); preload(look) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.activeElement?.blur?.(); preload(look); warmFx() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const pop = S.theme ? pushTheme(S.theme) : null; return () => { setHeat(0); pop?.() } }, [S])
   const best0 = useRef(record?.best || 0)
 
@@ -66,7 +68,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
 
   // one loop for the whole screen: fixed steps for the rules, one picture a frame
   useEffect(() => {
-    let raf = 0, last = performance.now(), acc = 0, ending = 0
+    let raf = 0, last = performance.now(), acc = 0, ending = 0; const J = fx.J = { fx, calm, t: 0, w: 1, h: 1 }
     const c = cv.current, g = c.getContext('2d')
     const frame = (now) => {
       raf = requestAnimationFrame(frame)
@@ -74,7 +76,8 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d) }
       const v = { W, H, keys: mouse() }, L = ph.current === 'teach' ? les.current : null, s = L ? L.s : st.current.s, I = inp.current, auto = window.__arcAuto
       let dt = Math.min(0.05, (now - last) / 1000); last = now
-      if (ph.current === 'play' || L) {
+      J.w = W; J.h = H; J.t += dt; if (window.__arcAuto) window.__arcJ = J; if (J.intro) { acc = 0; if (Object.keys(I.press).length && J.intro.t > 0.35) J.intro.t = Math.max(J.intro.t, J.intro.d - 0.15); I.press = {} }
+      if ((ph.current === 'play' || L) && !J.intro) {
         if (fx.stop > 0) { fx.stop -= dt } else { if (ease.current > 0) ease.current -= dt; acc += dt * (L ? 0.72 : auto?.speed || (ease.current > 0 ? 1 - 0.65 * (ease.current / 1.1) : 1)) } // back from a word or a pause: time picks up speed over a second
         let k = 0
         while (acc >= DT && k++ < 90) {
@@ -89,7 +92,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
           }
           s.touch = !!mem.current.hand; G.step(s, input, DT); I.press = {}
           if (L && !L.wait && HD.teach[L.i]) { const Q = HD.teach[L.i]; Q.tick?.(s); if (Q.ok && s.ev.some((e) => Q.ok(e, s))) L.hit = true; if (Q.done?.(s)) L.hit = true }
-          for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0
+          for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0; if (J.intro) break
           if (L) { lesson(L, s, DT); if (!les.current || L.fresh) { L.fresh = false; break } continue }
           if (s.over) break
           if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * (AT[st.current.asks] + WINDOW)) st.current.asks++ // no quiet moment came: no word this time
@@ -101,7 +104,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       fx.update(dt)
       g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.save()
       if (fx.shake > 0) g.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake)
-      S.draw(g, s, v, fx, look); fx.draw(g)
+      S.draw(g, s, v, fx, look); fx.draw(g); overlay(g, J, dt, ph.current === 'play' && !s.over ? S.low?.(s) : null)
       if (L && !L.wait && ph.current === 'teach' && HD.teach[L.i]) { const Q = HD.teach[L.i], at = Q.at?.(s, v), live = !Q.hint || Q.hint(s); if (at && Q.g && live) hand(g, at[0] * W, at[1] * H, Q.g, now / 1000); if (window.__arcDebug) window.__arcHand = at && live ? { x: at[0] * W, y: at[1] * H, g: Q.g, i: L.i } : null }
       g.restore()
       if (fx.flash > 0) { g.globalAlpha = fx.flash; g.fillStyle = fx.fc; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
@@ -189,7 +192,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>PAUSED</h3><div className="arc-snd in"><SoundBtns id="arc-snd" className="" size={24} /></div><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">CONTINUE</button></div></div>}
         {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.rev ? undefined : word.lang}>{word.show}</b>
           <div className="arc-opts">{word.opts.map((o, i) => <button key={o} type="button" data-word data-ok={o === word.ans ? 1 : 0} className={`px-btn ${word.pick ? (o === word.ans ? 'good' : o === word.pick ? 'bad' : '') : ''}`} onClick={() => answer(o)}><kbd>{i + 1}</kbd>{o}</button>)}</div></div>}
-        {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)}>
+        {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)} ref={(el) => { if (el && !el.dataset.fin) { el.dataset.fin = 1; finale(el, { won: res.won ?? res.q >= 0.35, calm }) } }}>
           <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>NEW RECORD!</em>}</b>
           {res.lines.map((l) => <p key={l}>{l}</p>)}
           {stage && <p>{!(res.won ?? res.q >= 0.35) ? '★' : stage.mission.done(st.current.s) ? '✓' : '✗'} ภารกิจ: {stage.mission.th}{!(res.won ?? res.q >= 0.35) ? ' (นับเมื่อผ่านด่าน)' : ''}</p>}

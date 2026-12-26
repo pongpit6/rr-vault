@@ -1,9 +1,10 @@
 /** ดีดมอน on screen: the board from above, monsters standing in their circles, everything answers a touch. */
 import * as F from '../../lib/play/fling'
-import { actor, img, icon, text, bar, cover } from '../arcade/paint'
+import { actor, img, icon, text, bar, cover, wideOf } from '../arcade/paint'
 import { panel } from './run'
 import { sfx, rise } from '../../lib/sfx'
 import { setHeat } from '../../lib/music'
+import { bossIn, stamp } from './juice'
 import { edge } from '../../lib/play/elem'
 import { MON_BY_ID } from '../../lib/farmData'
 
@@ -37,7 +38,7 @@ const pickup = { heart: '❤', sword: '⚔️' }
 export default {
   id: 'fling', theme: 'battle', keys: [['เมาส์', 'ลากถอยหลังแล้วปล่อย'], ['E', 'เปิดท่าไม้ตาย']],
   sheet: (s) => [{ t: 'Your Team', rows: s.team.map((m, i) => ({ art: `mon_${m.spr || m.id}`, th: `${i + 1}. ${m.th || MON_BY_ID[m.id]?.name || m.id}`, d: `${m.move === 'pierce' ? 'พุ่งทะลุศัตรู' : 'ชนแล้วเด้ง'} · เพื่อนแตะโดน: ${F.FRIEND[m.friend]}`, note: `ท่าไม้ตาย ${F.ULT[m.friend].th} (${Math.min(m.ch, m.need)}/${m.need} นัด): ${F.ULT[m.friend].d}`, tone: i === s.turn ? 'now' : '' })) }], boons: F.BOONS, fit0: F.fits, init: F.init, step: F.step, choose: F.choose,
-  giftLine: (s) => `ผ่านชั้น ${s.floor} แล้ว`,
+  low: (s) => s.hp / s.maxHp, giftLine: (s) => `ผ่านชั้น ${s.floor} แล้ว`,
   result: (s) => ({ main: s.floor, unit: 'Floor Reached', title: 'DEFEATED', stats: [['Best Combo', s.best], ['Kills', s.kills], ['Score', s.score.toLocaleString()]] }),
   fit(V) { const topH = 52, botH = 76; V.k = Math.min(V.w / (F.W + 3), (V.h - topH - botH) / (F.H + 2)); V.ox = (V.w - F.W * V.k) / 2; V.oy = topH + Math.max(1, (V.h - topH - botH - F.H * V.k) / 2); V.by = V.oy + F.H * V.k; V.gk = null },
   reset(V) { V.aim = null; V.trail = []; V.land = 'meadow'; V.banner = null; V.combo = 0; V.lean = {}; V.hpv = 1; V.tip = V.taught ? 9 : 0; V.fast = 0; V.told = {}; V.note = null },
@@ -53,10 +54,10 @@ export default {
   key(V, s, k, dn) { if (!dn || !/^(e|Enter)$/.test(k) || s.phase !== 'aim') return; const r = V.rageBox; if (r) { this.down(V, s, r); V.aim = null } },
   on(e, s, V) {
     const x = X(V, e.x), y = Y(V, e.y), fx = V.fx, k = V.k
-    if (e.k === 'great') { V.cut = { t: 0, id: e.id, u: e.u }; sfx('ult'); fx.pow(14, 0.12); fx.light(col(s, e.id), 0.5); fx.ring(x, y, { r: 40 * k, c: col(s, e.id), w: 14, life: 0.5 }) } else if (e.k === 'warp') { sfx('magic'); for (const [a, b] of [[x, y], [X(V, e.tx), Y(V, e.ty)]]) { fx.ring(a, b, { r: 11 * k, c: '#c4b5fd', w: 8 }); fx.spark(a, b, { n: 9, sp: 200, colors: ['#c4b5fd', '#fff', '#67e8f9'] }) } }
-    else if (e.k === 'bar') { rise(e.combo); fx.spark(x, y, { n: 6, sp: 180, colors: ['#67e8f9', '#fff'] }); fx.pow(3); V.combo = e.combo } else if (e.k === 'barbreak') { sfx('snap'); fx.spark(x, y, { n: 24, sp: 300, colors: ['#67e8f9', '#fff', '#a5f3fc'] }); fx.pow(8, 0.04) } else if (e.k === 'again') { sfx('el_shadow'); fx.ring(x, y, { r: 14 * k, c: '#c084fc', w: 8 }); fx.text(x, y - 24, 'ฟื้นแล้ว! ล้มพร้อมกันสิ', { c: '#e9d5ff', size: 15, life: 1.4 }) } else if (e.k === 'rain') { sfx('rumble'); fx.light('#fde047', 0.4) }
+    if (e.k === 'great') { V.cut = { t: 0, id: e.id, u: e.u }; sfx('ult'); fx.gv('starfall', x, y, 44 * k, { life: 0.7 }); fx.pow(14, 0.12); fx.light(col(s, e.id), 0.5); fx.ring(x, y, { r: 40 * k, c: col(s, e.id), w: 14, life: 0.5 }) } else if (e.k === 'warp') { sfx('magic'); for (const [a, b] of [[x, y], [X(V, e.tx), Y(V, e.ty)]]) { fx.ring(a, b, { r: 11 * k, c: '#c4b5fd', w: 8 }); fx.spark(a, b, { n: 9, sp: 200, colors: ['#c4b5fd', '#fff', '#67e8f9'] }) } }
+    else if (e.k === 'bar') { rise(e.combo); fx.spark(x, y, { n: 6, sp: 180, colors: ['#67e8f9', '#fff'] }); fx.pow(3); V.combo = e.combo } else if (e.k === 'barbreak') { sfx('snap'); fx.gv('glassshatter', x, y, 26 * k, { life: 0.55 }); fx.spark(x, y, { n: 24, sp: 300, colors: ['#67e8f9', '#fff', '#a5f3fc'] }); fx.pow(8, 0.04) } else if (e.k === 'again') { sfx('el_shadow'); fx.ring(x, y, { r: 14 * k, c: '#c084fc', w: 8 }); fx.text(x, y - 24, 'ฟื้นแล้ว! ล้มพร้อมกันสิ', { c: '#e9d5ff', size: 15, life: 1.4 }) } else if (e.k === 'rain') { sfx('rumble'); fx.light('#fde047', 0.4) }
     else if (e.k === 'form') { sfx('roar'); setHeat(2); fx.pow(20, 0.14); fx.light('#ef4444', 0.45); V.banner = { t: 0, a: 'PHASE 2!', c: '#fca5a5', boss: true } }
-    else if (e.k === 'floor') { V.land = e.land; V.banner = { t: 0, a: e.ring ? (e.last ? 'ตัวจริงมาแล้ว' : 'ลูกสมุนมาก่อน') : e.boss ? `FLOOR ${e.n} · BOSS` : `FLOOR ${e.n}`, c: e.boss ? '#fca5a5' : '#fff', boss: e.boss }; sfx(e.boss ? 'roar' : 'march'); setHeat(e.boss ? 2 : 0) }
+    else if (e.k === 'floor') { V.land = e.land; V.banner = { t: 0, a: e.ring ? (e.last ? 'ตัวจริงมาแล้ว' : 'ลูกสมุนมาก่อน') : e.boss ? `FLOOR ${e.n} · BOSS` : `FLOOR ${e.n}`, c: e.boss ? '#fca5a5' : '#fff', boss: e.boss }; sfx(e.boss ? 'roar' : 'march'); setHeat(e.boss ? 2 : 0); if (e.boss) { const b = s.foes.find((f) => f.t === 'boss'); if (b && bossIn(V, who(e.land, b), null, `FLOOR ${e.n}`)) V.banner = null } }
     else if (e.k === 'turn') sfx('turn')
     else if (e.k === 'launch') { V.trail = []; V.combo = 0; sfx(e.rage ? 'ult' : 'dash'); fx.smoke(x, y, { n: 8, spread: 30 }); fx.ring(x, y, { r: 14 * k, c: col(s, e.id), w: 8 }); if (e.rage) fx.light('#fde047', 0.45); V.tip++; if (V.tip > TIP.length) V.taught = true }
     else if (e.k === 'wall') { sfx('bump'); fx.spark(x, y, { n: 5, sp: 130, colors: ['#fff', '#cbd5e1'], life: 0.25, up: 0, grav: 0 }); if (e.v > 150) fx.pow(2.5) }
@@ -67,19 +68,19 @@ export default {
       else if (e.crit) { sfx('crit'); fx.spark(x, y, { n: 18, sp: 340 }); fx.ring(x, y, { r: 15 * k, c: '#fde047', w: 9, life: 0.3 }); fx.pow(9, e.ghost ? 0.03 : 0.075) }
       else { sfx('hit'); fx.spark(x, y, { n: 9, sp: 240 }); fx.pow(5, e.ghost ? 0 : 0.028) }
     } else if (e.k === 'hurt') { V.lean[e.id] = 1; fx.text(x + (Math.random() - 0.5) * 6 * k, y - e.r * k * 0.7, e.n, { c: e.crit ? '#fde047' : e.shield ? '#94a3b8' : e.soft ? '#a5f3fc' : '#fff', size: e.crit ? 30 : e.shield ? 14 : 20, life: e.crit ? 0.9 : 0.65 }) }
-    else if (e.k === 'kill') { sfx('kill'); fx.spark(x, y, { n: 20, sp: 300, colors: ['#fff', '#fca5a5', '#fde047'] }); fx.smoke(x, y, { n: 7, r: 14, spread: 30 }); fx.pow(e.t === 'boss' ? 22 : 9, e.t === 'boss' ? 0.2 : 0.06); if (e.t === 'boss') { fx.light('#fff', 0.7); sfx('boom') } }
+    else if (e.k === 'kill') { sfx('kill'); fx.spark(x, y, { n: 20, sp: 300, colors: ['#fff', '#fca5a5', '#fde047'] }); fx.die(x, y, { big: e.t === 'boss', far: 20 * k }); fx.pow(e.t === 'boss' ? 22 : 9, e.t === 'boss' ? 0.2 : 0.06); if (e.t === 'boss') { fx.light('#fff', 0.7); sfx('boom') } }
     else if (e.k === 'last') { V.slow = 0.55; fx.light('#fff', 0.35); fx.pow(12, 0.14); sfx('gong') }
     else if (e.k === 'burst') { sfx('boom'); for (let i = 0; i < 7; i++) { const a = i * 0.9, d = i ? e.r * k * 0.62 : 0; fx.sheet('fx_boom_anim', x + Math.cos(a) * d, y + Math.sin(a) * d, i ? 72 : 110, { life: 0.38 + i * 0.035 }) } fx.ring(x, y, { r: e.r * k, c: e.spore ? '#fdba74' : '#fca5a5', w: 10 }); fx.pow(11, 0.04) }
     else if (e.k === 'friend') { sfx('magic'); fx.ring(x, y, { r: 16 * k, c: col(s, e.id), w: 9 }); fx.text(x, y - 11 * k, F.FRIEND[e.f], { c: col(s, e.id), size: 17, life: 1, up: 30 }); V.lean[`t${e.id}`] = 1; if (e.f === 'push') sfx('dash') }
     else if (e.k === 'beam') { sfx('el_light'); const o = { c: '#fef08a', w: 9 * k, life: 0.42 }, i = { c: '#fff', w: 4 * k, life: 0.34 }; for (const b of [o, i]) { fx.beam(X(V, 0), y, X(V, F.W), y, b); fx.beam(x, Y(V, 0), x, Y(V, F.H), b) } fx.pow(9, 0.05) }
-    else if (e.k === 'quake') { sfx('rumble'); fx.pow(16, 0.06); fx.ring(x, y, { r: 80 * k, c: '#d6a26a', w: 14, life: 0.5 }) } else if (e.k === 'mist') { sfx('el_poison'); fx.smoke(x, y, { n: 20, r: 20, spread: 60 * k, c: '#a3e635' }) } else if (e.k === 'won') { sfx('win'); fx.light('#fde047', 0.4) }
+    else if (e.k === 'quake') { sfx('rumble'); fx.gv('groundcrack', x, y, 70 * k, { life: 0.8 }); fx.pow(16, 0.06); fx.ring(x, y, { r: 80 * k, c: '#d6a26a', w: 14, life: 0.5 }) } else if (e.k === 'mist') { sfx('el_poison'); fx.smoke(x, y, { n: 20, r: 20, spread: 60 * k, c: '#a3e635' }) } else if (e.k === 'won') { sfx('win'); fx.light('#fde047', 0.4) }
     else if (e.k === 'pop') { sfx('pew'); fx.spark(x, y, { n: 6, colors: [e.c, '#fff'] }) }
-    else if (e.k === 'bolt') { sfx('el_thunder'); fx.light('#a5f3fc', 0.35) } else if (e.k === 'zap') { fx.beam(x + 14, Y(V, 0), x, y, { c: '#67e8f9', w: 8, life: 0.24 }); fx.beam(x - 6, Y(V, 0), x, y, { c: '#fff', w: 3, life: 0.2 }) }
+    else if (e.k === 'bolt') { sfx('el_thunder'); fx.light('#a5f3fc', 0.35) } else if (e.k === 'zap') { fx.beam(x + 14, Y(V, 0), x, y, { c: '#67e8f9', w: 8, life: 0.24 }); fx.beam(x - 6, Y(V, 0), x, y, { c: '#fff', w: 3, life: 0.2 }); fx.gv('thunderstrike', x, y + 6 * k, 22 * k, { life: 0.4, foot: true }) }
     else if (e.k === 'item') { sfx('pickup'); fx.spark(x, y, { n: 12, colors: ['#fff', e.i === 'heart' ? '#fb7185' : '#fde047'] }); fx.text(x, y - 20, e.i === 'heart' ? `+${Math.round(s.maxHp * 0.18)}` : 'ดาบ! แรง x1.6', { c: e.i === 'heart' ? '#86efac' : '#fde047', size: 17, life: 1 }) }
-    else if (e.k === 'heal') { sfx('heal'); V.hpGlow = 1 } else if (e.k === 'cold') { sfx('el_ice'); fx.text(x, y - 26, '❄ ช้าลง', { c: '#a5f3fc', size: 15 }) }
+    else if (e.k === 'heal') { sfx('heal'); V.hpGlow = 1; fx.gv('healburst', V.w / 2, V.by - 20, 24 * k, { life: 0.6 }) } else if (e.k === 'cold') { sfx('el_ice'); fx.gv('icecrystaltrap', x, y, 17 * k, { life: 0.8 }); fx.text(x, y - 26, '❄ ช้าลง', { c: '#a5f3fc', size: 15 }) }
     else if (e.k === 'strike') { V.lunge = { t: 0 }; sfx('hurt'); fx.light('#ef4444', 0.4); fx.pow(16, 0.06); fx.text(V.w / 2, V.by - 26, `-${e.n}`, { c: '#fca5a5', size: 38, life: 1 }); fx.beam(x, y, V.w / 2, V.by + 20, { c: '#fca5a5', w: 14, life: 0.25 }) }
     else if (e.k === 'angry') { sfx('fail'); V.banner = { t: 0, a: 'ศัตรูเดือดแล้ว ตีทุกเทิร์นและแรงขึ้น', c: '#fca5a5' } }
-    else if (e.k === 'clear') { sfx('win'); V.banner = { t: 0, a: 'CLEAR!', c: '#86efac' } } else if (e.k === 'pick') sfx('open'); else if (e.k === 'boon') sfx('levelup')
+    else if (e.k === 'clear') { sfx('win'); stamp(V, 'ROOM CLEAR!', '#86efac') } else if (e.k === 'pick') sfx('open'); else if (e.k === 'boon') sfx('levelup')
     else if (e.k === 'over') { sfx('fail'); V.slow = 0.8; V.banner = { t: 0, a: 'DEFEATED…', c: '#fca5a5' } }
   },
   draw(g, s, V, dt) {
@@ -134,7 +135,7 @@ export default {
     if (V.banner) { const b = V.banner; b.t += dt; const u = b.t / 1.15; if (u >= 1) V.banner = null; else { const z = u < 0.18 ? 1.9 - u * 5 : 1, a = u > 0.75 ? (1 - u) * 4 : 1; g.globalAlpha = a * 0.6; g.fillStyle = b.boss ? '#7f1d1d' : '#050a18'; g.fillRect(0, by + bh * 0.38 - 34, V.w, 68); g.globalAlpha = 1; text(g, b.a, V.w / 2, by + bh * 0.38, 42 * z, b.c, { alpha: a }) } }
     if (V.tip < TIP.length && s.phase === 'aim' && !q) { const y = by + bh * 0.52; g.font = '900 17px "IBM Plex Sans Thai",Sarabun,sans-serif'; const w = g.measureText(TIP[V.tip]).width + 34; panel(g, V.w / 2 - w / 2, y - 19, w, 38, '#0f172aee', '#fde047'); text(g, TIP[V.tip], V.w / 2, y + 1, 17, '#fff', { outline: false }); if (V.tip === 0) { const u = (V.t * 0.7) % 1, e = u < 0.7 ? 1 - (1 - u / 0.7) ** 2 : 1, x = X(V, cur.x) + 12 * e, yy = Y(V, cur.y) + e * 16 * k * 0.5; g.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1; g.strokeStyle = '#fff'; g.lineWidth = 5; g.setLineDash([2, 10]); g.beginPath(); g.moveTo(X(V, cur.x), Y(V, cur.y)); g.lineTo(X(V, cur.x) - 24 * e, Y(V, cur.y) - 90 * e); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff'; g.strokeStyle = '#0b1220'; g.lineWidth = 4; g.beginPath(); g.arc(x, yy, 14 - e * 2, 0, 7); g.stroke(); g.fill(); g.globalAlpha = 1 } }
     // head line: floor and score
-    const hl = Math.max(12, V.ox); text(g, s.real ? `ROUND ${s.floor}/${s.goal}` : `FLOOR ${s.floor}${s.goal ? `/${s.goal}` : ''}`, hl, 25, 24, '#fff', { align: 'left' }); text(g, s.score.toLocaleString(), hl + 88, 26, 17, '#fde047', { align: 'left' })
+    const hl = Math.max(12, V.ox); const fl = s.real ? `ROUND ${s.floor}/${s.goal}` : `FLOOR ${s.floor}${s.goal ? `/${s.goal}` : ''}`; text(g, fl, hl, 25, 24, '#fff', { align: 'left' }); text(g, s.score.toLocaleString(), hl + wideOf(g, fl, 24) + 10, 26, 17, '#fde047', { align: 'left' })
     // foot: hearts, who is next, the rage button
     const fy = V.by + 12, fw = Math.min(V.w, bw + 10), fx0 = (V.w - fw) / 2 + 8; V.hpv += (s.hp / s.maxHp - V.hpv) * Math.min(1, dt * 7); V.hpGlow = Math.max(0, (V.hpGlow || 0) - dt * 2); const hw = fw - 96
     icon(g, '❤', fx0 + 12, fy + 11, 26); bar(g, fx0 + 30, fy + 2, hw - 34, 18, Math.max(V.hpv, s.hp / s.maxHp), '#fde68a'); g.fillStyle = s.hp / s.maxHp < 0.3 ? '#ef4444' : V.hpGlow > 0 ? '#bbf7d0' : '#22c55e'; g.fillRect(fx0 + 30, fy + 2, (hw - 34) * (s.hp / s.maxHp), 18); text(g, `${s.hp} / ${s.maxHp}`, fx0 + 30 + (hw - 34) / 2, fy + 12, 14)

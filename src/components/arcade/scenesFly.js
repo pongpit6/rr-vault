@@ -4,6 +4,7 @@ import { RUNES, POSTS, HOLE, flipAt, tipAt, R as BR, H as PH, MID } from '../../
 import { clamp } from '../../lib/arcade/kit'
 import { sfx, rise } from '../../lib/sfx'
 import { actor, pic, cover, icon, text, bar, img } from './paint'
+import { bossIn } from '../play/juice'
 
 const HOT = ['#fde047', '#fb923c', '#fff'], ICE = ['#bae6fd', '#38bdf8', '#fff'], RED = ['#f87171', '#ef4444', '#fff']
 /** sky colours of every map: top, middle, bottom, cloud */
@@ -15,7 +16,7 @@ const gun = (g, x, y, z, t) => { const i = img('pb_gem'); g.fillStyle = 'rgba(8,
 export const skyView = (v) => { const ky = v.H / 150, kx = Math.min(v.W / 100, ky * 1.2), ox = (v.W - kx * 100) / 2; return { kx, ky, ox, X: (x) => ox + x * kx, Y: (y) => y * ky } }
 
 export const sky = {
-  th: 'Shadow Skies', pad: 'x4', auto: true, free: true, theme: 'battle', heat: (s) => (s.foes.some((f) => f.k === 'boss') ? 2 : s.mult > 2 ? 1 : 0),
+  th: 'Shadow Skies', low: (s) => (s.hearts <= 1 ? 0.2 : 1), pad: 'x4', auto: true, free: true, theme: 'battle', heat: (s) => (s.foes.some((f) => f.k === 'boss') ? 2 : s.mult > 2 ? 1 : 0),
   btn: [{ k: 'f', e: '🎯', th: 'Focus', key: 'ShiftLeft', hold: true }, { k: 'e', e: 'ch_storm', th: 'Crystal Storm', key: 'Space', fill: (s) => s.storm / STORM }, { k: 'b', e: '💥', th: 'Bomb', key: 'KeyB', n: (s) => s.bombs }],
   how: ['ยิงเองตลอด ใช้นิ้วลากหลบอย่างเดียว', 'ผ่านคลื่นแล้วมีดวงเวทตกมาสามดวง ใต้ดวงบอกขั้นตอนนี้และขั้นสูงสุด อันที่เต็มแล้วจะไม่ตกมาอีก', 'เฉียดกระสุนได้คะแนนและเติมพายุ', 'ไม่โดนตีเลยทั้งคลื่น โบนัสคลื่น ×2', 'กดเพ่งค้าง = บินช้า ตัวเล็กลง ยิงแคบและแรงขึ้น 30% แตะสั้น ๆ = เพ่งค้างไว้', 'ตัวที่หิ้วกรงคือผู้คุม ล้มแล้วรับเพื่อนที่ตกลงมา เพื่อนช่วยยิงและรับกระสุนแทน 1 ครั้ง'],
   draw(g, s, v, fx, L) {
@@ -55,7 +56,7 @@ export const sky = {
   },
   hud(g, s, v) {
     for (let i = 0; i < (s.maxH || 5); i++) { g.globalAlpha = i < s.hearts ? 1 : 0.25; icon(g, '❤', 20 + i * 20, 52, 17) } g.globalAlpha = 1
-    text(g, `คลื่น ${s.wave}${s.goal ? `/${s.goal}` : ''}`, 12, 74, 14, '#fff', { align: 'left' }); if (s.mult > 1) text(g, `×${s.mult}`, v.W - 14, 74, 24, '#fde047', { align: 'right' })
+    text(g, `WAVE ${s.wave}${s.goal ? `/${s.goal}` : ''}`, 12, 74, 14, '#fff', { align: 'left' }); if (s.mult > 1) text(g, `×${s.mult}`, v.W - 14, 74, 24, '#fde047', { align: 'right' })
     // every upgrade taken so far: picture, one pip a level, gold when it is at its highest
     Object.keys(s.up).filter((k) => s.up[k] > 0).forEach((k, i) => {
       const [n, m] = levelOf(s, k), y = 122 + i * 25, full = n >= m; g.globalAlpha = 0.92; g.fillStyle = 'rgba(8,12,28,.6)'; g.fillRect(6, y - 11, 30 + m * 9, 22); icon(g, CHARMS[k].e, 19, y, 17)
@@ -63,20 +64,20 @@ export const sky = {
     })
     const b = s.foes.find((f) => f.k === 'boss'); if (b) bar(g, 12, 90, v.W - 24, 11, b.hp / b.max, '#f43f5e', { seg: 4 })
   },
-  on(e, s, v, fx) {
+  on(e, s, v, fx, look = {}) {
     const V = skyView(v), x = e.x != null ? V.X(e.x) : v.W / 2, y = e.y != null ? V.Y(e.y) : v.H * 0.3
     const say = v.H * 0.3 // the big words each have a line of their own: wave, then result, then multiplier
     if (e.k === 'shot') sfx('pew'); if (e.k === 'bshot' || e.k === 'fshot') sfx('eshot')
-    if (e.k === 'hit') { sfx('tick'); fx.spark(x, y, { n: 3, sp: 120, life: 0.25 }) } if (e.k === 'kill') { sfx('kill'); fx.sheet('fx_boom_anim', x, y, e.r * V.ky * 3.4); fx.spark(x, y, { n: 12 }); fx.text(x, y - 10, String(e.n), { size: 14, c: '#fef08a', life: 0.6 }); fx.pow(2) }
+    if (e.k === 'hit') { sfx('tick'); fx.spark(x, y, { n: 3, sp: 120, life: 0.25 }) } if (e.k === 'kill') { sfx('kill'); fx.die(x, y, { far: e.r * V.ky * 3 }); fx.sheet('fx_boom_anim', x, y, e.r * V.ky * 2.2, { life: 0.3 }); fx.spark(x, y, { n: 12 }); fx.text(x, y - 10, String(e.n), { size: 14, c: '#fef08a', life: 0.6 }); fx.pow(2) }
     if (e.k === 'gem') sfx('pickup'); if (e.k === 'graze') { sfx('graze'); fx.spark(x, y, { n: 3, colors: ICE, life: 0.25 }); fx.text(x, y, 'GRAZE', { size: 12, c: '#bae6fd', life: 0.4 }) } if (e.k === 'dive') sfx('whoosh')
     if (e.k === 'ouch') { sfx('hurt'); fx.light('#ef4444', 0.55); fx.pow(14, 0.12); fx.spark(x, y, { n: 26, colors: RED, sp: 340 }) } if (e.k === 'shield') { sfx('block'); fx.ring(x, y, { r: 80, c: '#7dd3fc', w: 10 }) }
     if (e.k === 'charm') { sfx('levelup'); fx.ring(x, y, { r: 90, c: '#fde047', w: 10 }); fx.spark(x, y, { n: 26 }); fx.text(x, y - 40, `${CHARMS[e.c].th} ${e.n}/${e.m}${e.n >= e.m ? ' เต็มแล้ว!' : ''}`, { c: e.n >= e.m ? '#fde047' : '#86efac', size: 22, life: 1.4 }) } if (e.k === 'mult') { sfx('perfect'); fx.text(v.W / 2, say + 88, `คูณ ×${e.n}`, { c: '#fde047', size: 28, up: 20 }) }
-    if (e.k === 'wave') { sfx('open'); fx.text(v.W / 2, say, `คลื่น ${e.n}`, { size: 30, c: '#fff', life: 1.2, up: 16 }) } if (e.k === 'boss') { sfx('roar'); fx.pow(12); fx.light('#7f1d1d', 0.5); fx.text(v.W / 2, say, 'BOSS INCOMING!', { c: '#fca5a5', size: 28, life: 1.6, up: 14 }) }
+    if (e.k === 'wave') { sfx('open'); fx.text(v.W / 2, say, `WAVE ${e.n}`, { size: 30, c: '#fff', life: 1.2, up: 16 }) } if (e.k === 'boss') { sfx('roar'); fx.pow(12); fx.light('#7f1d1d', 0.5); if (!bossIn(fx.J, `mon:${look.boss || 'king_slime'}`)) fx.text(v.W / 2, say, 'BOSS INCOMING!', { c: '#fca5a5', size: 28, life: 1.6, up: 14 }) }
     if (e.k === 'bomb') { sfx('boom'); sfx('rumble'); fx.light('#fff', 0.9); fx.pow(16, 0.1); for (let i = 0; i < 3; i++) fx.ring(x, y, { r: v.H * (0.35 + i * 0.25), c: ['#fff', '#fdba74', '#fde047'][i], w: 14, life: 0.35 + i * 0.1 }) } if (e.k === 'free') { sfx('perfect'); fx.text(x, y - 20, 'กรงแตกแล้ว!', { c: '#86efac', size: 20, life: 1 }) } if (e.k === 'pal') { sfx('levelup'); fx.ring(x, y, { r: 80, c: '#86efac', w: 9 }); fx.text(x, y - 34, `เพื่อนมาช่วยแล้ว +${e.n.toLocaleString()}`, { c: '#86efac', size: 20, life: 1.4 }) } if (e.k === 'palhit') { sfx('hurt'); fx.pow(9, 0.06); fx.text(x, y - 34, 'เพื่อนรับแทน!', { c: '#fdba74', size: 20, life: 1.2 }) } if (e.k === 'gates') sfx('open'); if (e.k === 'road') { sfx('march'); fx.text(v.W / 2, v.H * 0.36, `${ROUTES[e.r].th}: ${ROUTES[e.r].d}`, { c: '#a5f3fc', size: 19, life: 1.6, up: 14 }) }
     if (e.k === 'storm') { sfx('magic'); sfx('clash'); fx.light('#7dd3fc', 0.8); fx.pow(18, 0.16); for (let i = 0; i < 5; i++) fx.ring(x, y, { r: v.H * (0.3 + i * 0.16), c: ['#fff', '#7dd3fc', '#a78bfa', '#fde047', '#fff'][i], w: 16, life: 0.4 + i * 0.12 }); fx.sheet('fx_whirl_anim', x, y - 40, v.H * 0.5, { life: 0.6 }) }
     if (e.k === 'charge') sfx('magic'); if (e.k === 'beam') { sfx('rumble'); fx.pow(8) } if (e.k === 'tell') { sfx('cast'); fx.ring(x, y, { r: 70, c: '#fca5a5', w: 6 }) }
     if (e.k === 'part') { sfx('boom'); fx.pow(12, 0.08); fx.sheet('fx_boom_anim', x, y, 90); fx.text(x, y - 20, 'ปืนข้างหลุด!', { c: '#fdba74', size: 20, life: 1.1 }) }
-    if (e.k === 'bossdown') { sfx('win'); fx.light('#fff', 1); fx.pow(24, 0.35); fx.spark(x, y, { n: 80, sp: 520, size: 6 }); for (let i = 0; i < 4; i++) fx.sheet('fx_boom_anim', x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 90, 130, { life: 0.4 + i * 0.15 }); fx.text(x, y, `+${e.n.toLocaleString()}`, { c: '#fde047', size: 32, life: 1.5 }) }
+    if (e.k === 'bossdown') { sfx('win'); fx.light('#fff', 1); fx.pow(24, 0.35); fx.die(x, y, { big: true, far: 60 * V.ky, air: true }); fx.spark(x, y, { n: 80, sp: 520, size: 6 }); for (let i = 0; i < 4; i++) fx.sheet('fx_boom_anim', x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 90, 130, { life: 0.4 + i * 0.15 }); fx.text(x, y, `+${e.n.toLocaleString()}`, { c: '#fde047', size: 32, life: 1.5 }) }
     if (e.k === 'clear') { sfx('coin'); fx.text(v.W / 2, say + 46, e.clean ? `ไร้รอยขีดข่วน! +${e.n}` : `ผ่านคลื่น +${e.n}`, { c: e.clean ? '#86efac' : '#fff', size: 22, life: 1.2, up: 20 }) } if (e.k === 'down') { sfx('fail'); fx.pow(22, 0.3); fx.sheet('fx_boom_anim', x, y, 160) }
   },
 }
@@ -129,15 +130,15 @@ export const pinball = {
     if (s.slow > 0.02) { g.fillStyle = `rgba(56,189,248,${0.12 * s.slow})`; g.fillRect(0, 0, W, H) }
   },
   hud(g, s) { if (s.quest) { const q = s.quest; g.fillStyle = 'rgba(8,12,28,.78)'; g.fillRect(8, 68, 184, 26); text(g, `${q.th} ${Math.min(q.i, q.n)}/${q.n}`, 16, 81, 13, '#a5f3fc', { align: 'left' }); bar(g, 126, 77, 58, 7, q.i / q.n, '#67e8f9') } for (let i = 0; i < Math.max(3, s.full || 3); i++) { g.globalAlpha = i < s.left ? 1 : 0.22; g.fillStyle = '#0b1220'; g.beginPath(); g.arc(22 + i * 20, 52, 9, 0, 7); g.fill(); g.fillStyle = '#7dd3fc'; g.beginPath(); g.arc(22 + i * 20, 52, 7, 0, 7); g.fill() } g.globalAlpha = 1 },
-  on(e, s, v, fx) {
+  on(e, s, v, fx, look = {}) {
     const V = tableView(v), x = e.x != null ? V.X(e.x) : V.X(MID), y = e.y != null ? V.Y(e.y) : V.Y(80), k = V.k
     if (e.k === 'pts' && e.n >= 300) fx.text(x, y - 6, e.n.toLocaleString(), { size: Math.min(30, 12 + Math.log10(e.n) * 3), c: e.n >= 5000 ? '#fde047' : '#fff', life: 0.7 }); if (e.k === 'flip') sfx('tap'); if (e.k === 'flipped') { sfx('whoosh'); fx.spark(x, y, { n: 5, colors: ICE, sp: 160 }) } if (e.k === 'tok') sfx('click'); if (e.k === 'spin') sfx('tick'); if (e.k === 'in' || e.k === 'reset') sfx('open')
     if (e.k === 'bump') { sfx('hit'); fx.ring(x, y, { r: 11 * k, c: '#fde047', w: 7, life: 0.25 }); fx.spark(x, y, { n: 8 }); fx.pow(3) } if (e.k === 'sling') { sfx('block'); fx.spark(x, y, { n: 6 }); fx.pow(2) }
     if (e.k === 'target') { sfx('perfect'); fx.spark(x, y, { n: 14, colors: ICE }) } if (e.k === 'bank' || e.k === 'mult') { sfx('levelup'); fx.light('#fde047', 0.25); if (e.k === 'mult') fx.text(V.X(MID), V.Y(104), `คูณ ×${e.n}`, { c: '#fde047', size: 28, life: 1.1 }) } if (e.k === 'rune') { sfx('coin'); fx.ring(x, V.Y(31), { r: 5 * k, c: '#fde047' }) } if (e.k === 'tick') sfx('click')
     if (e.k === 'ramp') { sfx('whoosh'); sfx('levelup'); fx.light('#fde047', 0.2); fx.text(V.X(MID), V.Y(96), e.n > 1 ? `ทางลาด x${e.n}` : 'ขึ้นทางลาด!', { c: '#fde047', size: 24, life: 1.1 }) } if (e.k === 'hole') { sfx('gong'); fx.ring(x, y, { r: 14 * k, c: '#f0abfc', w: 9, life: 0.6 }); fx.text(x, y - 12 * k, 'SECRET ROOM OPEN!', { c: '#f0abfc', size: 24, life: 1.6 }) } if (e.k === 'room') { sfx('magic'); fx.light('#c084fc', 0.7); fx.pow(12, 0.12); fx.text(V.X(MID), V.Y(90), 'เก็บผลึกให้หมด!', { c: '#f5d0fe', size: 28, life: 1.6 }) } if (e.k === 'gem') { rise(e.n); fx.spark(x, y, { n: 14, colors: ['#f0abfc', '#fff', '#a78bfa'], sp: 240 }); fx.ring(x, y, { r: 7 * k, c: '#f0abfc' }) } if (e.k === 'roomall') { sfx('win'); fx.light('#fff', 0.8); fx.text(V.X(MID), V.Y(80), 'ALL COLLECTED!', { c: '#fde047', size: 30, life: 1.6 }) } if (e.k === 'roomout') sfx('open')
     if (e.k === 'quest') { sfx('levelup'); fx.light('#67e8f9', 0.3); fx.text(V.X(MID), V.Y(110), `ภารกิจสำเร็จ +${e.n.toLocaleString()}`, { c: '#a5f3fc', size: 22, life: 1.4, up: 18 }) } if (e.k === 'bossrage') { sfx('roar'); fx.pow(10); fx.text(V.X(MID), V.Y(84), 'BOSS ENRAGED!', { c: '#fdba74', size: 24, life: 1.2 }) }
-    if (e.k === 'seal') { sfx('win'); fx.light('#a78bfa', 0.45); fx.text(V.X(MID), V.Y(96), `ตรา${e.th}!`, { c: '#ddd6fe', size: 26, life: 1.4, up: 20 }) } if (e.k === 'boss') { sfx('roar'); fx.pow(14); fx.light('#7f1d1d', 0.6); fx.text(V.X(MID), V.Y(84), 'บอสตื่นแล้ว ชนเลย!', { c: '#fca5a5', size: 26, life: 1.6, up: 14 }) }
-    if (e.k === 'bosshit') { sfx('crit'); fx.pow(7, 0.05); fx.spark(x, y, { n: 20, colors: HOT, sp: 320 }) } if (e.k === 'bossdown') { sfx('win'); sfx('kill'); fx.light('#fff', 1); fx.pow(24, 0.35); fx.spark(x, y, { n: 80, sp: 540, size: 6 }); fx.sheet('fx_boom_anim', x, y, 40 * k); fx.text(V.X(MID), V.Y(70), `แจ็กพอต ${e.n.toLocaleString()}`, { c: '#fde047', size: 30, life: 2, up: 16 }); fx.text(V.X(MID), V.Y(82), 'MULTIBALL!', { c: '#fff', size: 22, life: 2, up: 16 }) }
+    if (e.k === 'seal') { sfx('win'); fx.light('#a78bfa', 0.45); fx.text(V.X(MID), V.Y(96), `ตรา${e.th}!`, { c: '#ddd6fe', size: 26, life: 1.4, up: 20 }) } if (e.k === 'boss') { sfx('roar'); fx.pow(14); fx.light('#7f1d1d', 0.6); if (!bossIn(fx.J, `mon:${look.boss || 'king_slime'}`, null, 'ใช้ลูกชนมันเลย')) fx.text(V.X(MID), V.Y(84), 'บอสตื่นแล้ว ชนเลย!', { c: '#fca5a5', size: 26, life: 1.6, up: 14 }) }
+    if (e.k === 'bosshit') { sfx('crit'); fx.pow(7, 0.05); fx.spark(x, y, { n: 20, colors: HOT, sp: 320 }) } if (e.k === 'bossdown') { sfx('win'); sfx('kill'); fx.light('#fff', 1); fx.pow(24, 0.35); fx.die(x, y, { big: true, far: 40 * k, air: true }); fx.spark(x, y, { n: 80, sp: 540, size: 6 }); fx.sheet('fx_boom_anim', x, y, 40 * k); fx.text(V.X(MID), V.Y(70), `แจ็กพอต ${e.n.toLocaleString()}`, { c: '#fde047', size: 30, life: 2, up: 16 }); fx.text(V.X(MID), V.Y(82), 'MULTIBALL!', { c: '#fff', size: 22, life: 2, up: 16 }) }
     if (e.k === 'launch') { sfx('whoosh'); fx.pow(3 + e.p * 4) } if (e.k === 'kick') { sfx('magic'); fx.spark(x, y, { n: 18, colors: ['#4ade80', '#fff'] }) } if (e.k === 'nudge') { sfx('rumble'); fx.pow(8) } if (e.k === 'tilt') sfx('fail'); if (e.k === 'drop') sfx('error'); if (e.k === 'saved') { sfx('heal'); fx.text(V.X(MID), V.Y(120), 'BALL SAVED', { c: '#86efac', size: 24, life: 1.2 }) } if (e.k === 'drain') { sfx('hurt'); fx.light('#ef4444', 0.35); fx.pow(9); if (e.left) fx.text(V.X(MID), V.Y(110), `เหลือ ${e.left} ลูก`, { c: '#fca5a5', size: 26, life: 1.3 }) }
   },
 }

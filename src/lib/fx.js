@@ -9,6 +9,7 @@
  *   dissolve(el, { dir })   break an element (Actor / img) into pixels
  * `at` is an element or { x, y } in viewport pixels.
  */
+import { GV } from './gvSheets'
 import { motionOn } from './juice'
 
 let cv = null, g = null, dpr = 1, raf = 0, last = 0
@@ -121,6 +122,9 @@ function tick(now) {
       if (p.el?.isConnected) { const r = p.el.getBoundingClientRect(); if (r.width) { p.x = r.left + r.width / 2 + p.dx; p.y = r.top + r.height * (p.base ? 1.05 : 0.5) + p.dy } } // the camera may move meanwhile
       const f = Math.min(9, Math.floor(k * 10)), z = p.size; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false
       g.save(); g.translate(Math.round(p.x), Math.round(p.y)); if (p.flip) g.scale(-1, 1); g.drawImage(sheetImg, f * 96, p.row * 96, 96, 96, -z / 2, p.base ? -z : -z / 2, z, z); g.restore()
+    } else if (p.kind === 'strip') {
+      const im = p.img; if (p.age < 0 || !im.complete || !im.naturalWidth) continue
+      const f = Math.min(p.n - 1, Math.floor(k * p.n)), z = p.size; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(im, f * p.w, 0, p.w, p.w, Math.round(p.x - z / 2), Math.round(p.y - z / 2), z, z)
     } else if (p.kind === 'plus') {
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.max(0, fade)
       g.fillStyle = p.color; const z = p.size; g.fillRect(p.x - z / 2, p.y - z / 6, z, z / 3); g.fillRect(p.x - z / 6, p.y - z / 2, z / 3, z)
@@ -140,6 +144,12 @@ export function sheet(at, name, { size = 120, life = 560, flip = false, dx = 0, 
   const p = pt(at), base = !AIR.has(name); add({ kind: 'sheet', row, base, flip, size, life, dx, dy, el: at?.getBoundingClientRect ? at : null, x: p.x + dx, y: (base ? p.y + (p.h || 0) * 0.55 : p.y) + dy, vx: 0, vy: 0 })
 }
 
+const strips = {}
+/** one of the Pixel Grove strips (lib/gvSheets.js) over the page: strip('.tn-out', 'levelupglow'); at = an element, a point or a selector */
+export function strip(at, name, { size = 130, life = 620, delay = 0, dx = 0, dy = 0 } = {}) {
+  const S = GV[`gv/${name}`]; if (!S || !motionOn().full) return; const img = strips[name] || (strips[name] = Object.assign(new Image(), { src: `./sprites/gv/${name}.png` }))
+  setTimeout(() => { const el = typeof at === 'string' ? document.querySelector(at) : at; if (!el || !ok()) return; const p = pt(el); add({ kind: 'strip', img, n: S.n, w: S.w, size, life, x: p.x + dx, y: p.y + dy, vx: 0, vy: 0 }) }, delay + (img.complete ? 0 : 60))
+}
 export function spark(at, { n = 16, colors = ['#fde047', '#f59e0b', '#ffffff'], speed = 420, life = 520, gravity = 700, size = 2.5, up = 0.35, len } = {}) {
   if (!ok() || at === null) return
   const c = pt(at)

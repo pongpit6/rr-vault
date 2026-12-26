@@ -13,6 +13,7 @@ import { decorOnSale } from '../../lib/festivals'
 import { SOUVENIRS, SOUV_MAX, souvOn, souvOwned, souvGold, souvToggle } from '../../lib/souvenir'
 import { todOf } from '../../lib/timeOfDay'
 import { sfx } from '../../lib/sfx'
+import { strip } from '../../lib/fx'
 
 export const landArt = (lv) => `land${lv}_${todOf().id}`
 const artOf = (d) => DECOR_ART[d.id] || d.id
@@ -26,7 +27,7 @@ export default function DecorPage({ rpg }) {
   const L = ids.map((i) => DECOR.find((d) => d.id === i)), d = L.find((x) => x.id === on) || L[0], p = priceFor(d), own = has(d), can = stateOf(d) === 'ready'
   const placed = DECOR.filter((x) => has(x) && x.id !== d.id).slice(-6), souv = souvOn(rpg.farm)
   const why = own ? 'ตั้งอยู่ในเมืองแล้ว ✓' : d.craft ? null : !sale(d) ? 'รอเทศกาลรอบหน้า' : <><Cost p={p} /> ขาด {lack(rpg, p)}</>
-  const buy = () => { if (!rpg.buyDecor(d.id)) return sfx('error'); sfx('build'); setPop(Date.now()); setSay('สวยขึ้นเยอะเลย!') }
+  const buy = () => { if (!rpg.buyDecor(d.id)) return sfx('error'); sfx('build'); setPop(Date.now()); strip('.tn-put', 'vanishpoof', { size: 120, life: 480, delay: 260 }); setSay('สวยขึ้นเยอะเลย!') }
   return <section className="tn-card" data-testid="decor-page">
     <div className="tn-head"><b><En t="Decor" th="ตกแต่งเมือง" /></b><small><Emo e="😊" size={16} /> {T.happiness}%</small></div>
     <Tn split="tri">
