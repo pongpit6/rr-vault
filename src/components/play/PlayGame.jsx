@@ -5,7 +5,7 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { play } from './run'
-import ride from './viewRide'
+import ride from './viewKart'
 import delve from './viewDelve'
 import fort from './viewFort'
 import keep from './viewKeep'
@@ -13,13 +13,14 @@ import brawl from './viewBrawl'
 import blade from './viewBlade'
 import fling from './viewFling'
 import pot from './viewPot'
+import swarm from './viewSwarm'
 import { gradeRun } from '../../lib/play'
 import { gradeOf, rng } from '../../lib/arcade/kit'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
 import { useStore } from '../../store'
 
-const VIEW = { ride, delve, fort, brawl, blade, fling, pot }, STAGE_VIEW = { fort: keep }
+const VIEW = { ride, delve, fort, brawl, blade, fling, pot, swarm }, STAGE_VIEW = { fort: keep }
 const vocabNow = () => useStore.getState().items.vocab?.data || {}
 
 /** settle(run) → what the run gave (Play.jsx) · onRoll() pays a crystal shard · opt may be a function: asked again for every new run

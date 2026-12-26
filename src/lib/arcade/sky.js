@@ -123,7 +123,7 @@ export function step(s, inp, dt) {
   for (const b of s.shots) {
     if (b.home) { b.t += dt; const f = alive.reduce((m, q) => { const d = Math.hypot(q.x - b.x, q.y - b.y); return !m || d < m[0] ? [d, q] : m }, null); if (f && b.t > 0.15) { const a = Math.atan2(f[1].y - b.y, f[1].x - b.x), v = 120; b.vx += (Math.cos(a) * v - b.vx) * Math.min(1, dt * 7); b.vy += (Math.sin(a) * v - b.vy) * Math.min(1, dt * 7) } if (b.t > 3) b.gone = true }
     b.x += b.vx * dt; b.y += b.vy * dt
-    for (const f of alive) if (!f.dead && !b.gone && !b.h.includes(f.id) && Math.abs(b.x - f.x) < f.r + (f.wings ? 3.2 : 1.2) && Math.abs(b.y - f.y) < f.r + 2.5) { b.h.push(f.id); if (f.wings) wing(s, b, f, b.d); hit(s, f, b.d); emit(s, 'hit', { x: b.x, y: b.y }); if (b.p-- <= 0) b.gone = true }
+    for (const f of alive) if (!f.dead && !b.gone && !b.h.includes(f.id) && Math.abs(b.x - f.x) < f.r + (f.wings ? 3.2 : 1.2) && Math.abs(b.y - f.y) < f.r + 2.5) { b.h.push(f.id); if (f.wings) wing(s, b, f, b.d); hit(s, f, b.d); emit(s, 'hit', { x: b.x, y: b.y, w: b.home ? 'home' : b.pet ? 'pet' : U.rail ? 'rail' : U.power > 2 ? 'fire' : 'bolt', big: f.k === 'boss' }); if (b.p-- <= 0) b.gone = true }
   }
   s.shots = s.shots.filter((b) => !b.gone && b.y > -6 && b.x > -6 && b.x < 106 && b.y < 156)
   // the flock

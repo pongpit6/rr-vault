@@ -66,6 +66,10 @@ try {
   ok(sim.r5_casual.fineOrBetter >= 0.99, `full upgrades Fine+ ≈100% (${sim.r5_casual.fineOrBetter})`)
   ok(sim.r5_none.fineOrBetter >= sim.r0_none.fineOrBetter && sim.r5_daily.excellentOrBetter >= sim.r0_daily.excellentOrBetter, 'upgrades never make it worse')
   ok(sim.r0_daily.meanYield <= 3 && sim.r0_none.meanYield >= 2, 'yield stays within the old 2–3')
+  // the garden by hand (26 Dec 2026): every work can be finished with one finger, and nothing in it touches the plant
+  { const W = await s.ssrLoadModule('/src/components/activity/GardenHand.jsx'); ok(Object.keys(G.CARE).every((k) => W.WORK[k]) && W.WORK.plant && W.WORK.harvest, 'every care has a work of its own')
+    for (const k of Object.keys(W.WORK)) { const q = W.freshWork(k); let done = null, c = 0; while (!done && c++ < 40) { const L = c % 2 ? [0, 1] : [1, 0], ev = []; if (k === 'pest') { const b = q.bugs.find((z) => !z.got); ev.push(...W.workTap(q, b?.x ?? 0.5, 0.4, true), ...W.workTap(q, 0.5, 0.4, false)) } else { const a = k === 'shade' ? 0.06 : k === 'sun' ? 0.5 : L[0], b = k === 'shade' ? 0.5 : k === 'sun' ? 1.1 : L[1]; ev.push(...W.workTap(q, a, 0.4, true)); let was = a; for (let i = 0; i <= 30; i++) { const u = a + ((b - a) * i) / 30; ev.push(...W.workAt(q, u, 0.4, true, 0.05, was)); was = u } ev.push(...W.workTap(q, b, 0.4, false)) } done = ev.find((e) => e.k === 'done') } ok(done && c <= 8, `${k}: done after ${c} strokes`) }
+    { const q = W.freshWork('harvest'); W.workTap(q, 0, 0, true); const e = W.workAt(q, 1, 0, true, 0.016, 0); ok(e.filter((z) => z.k === 'cut').length === 7 && e.at(-1).perfect, 'one fast sweep cuts the whole row') } }
 } finally { await s.close() }
 console.log(`check-act-garden: ${n - fails}/${n}`)
 process.exit(fails ? 1 : 0)

@@ -1,4 +1,5 @@
 import { sfx } from './sfx'
+import { recKey } from './gameNames'
 import { monPower, MATS } from './farmData'
 import { merchantLv, sellPct, stallExtra, requestPct, stallSpeed, hasShop, SHOP_MAX, SHOP_PCT } from './merchant'
 import { CASTS as FISH_CASTS, castOf as fishCastOf, judge as fishJudge, COOK_DAY, COOK_PTS, COOK_FIAT, COOK_SUP } from './fishing'
@@ -1963,7 +1964,7 @@ export function useRpg() {
   /** reel checkpoint: the full list of tick inputs so far (only new ticks are taken); finishes on a terminal tick */
   const fishV3Reel = (inputs) => {
     const f = F(), pd = PD(f), c = pd.v3; if (!c || !c.hook || c.hook === 'miss') return null
-    const all = [...c.inputs, ...(inputs || []).slice(c.inputs.length)].slice(0, FV.TICKS).map((x) => (x ? 1 : 0))
+    const all = [...c.inputs, ...(inputs || []).slice(c.inputs.length)].slice(0, FV.TICKS).map(FV.inputOf)
     const r = FV.reel(c.enc, c.hook, all), cut = r.end ? all.slice(0, r.ticks) : all
     if (r.end) return fishV3End(f, pd, { ...c, inputs: cut }, null)
     pondSave(f, { ...pd, v3: { ...c, inputs: cut } }); return { r }
@@ -2328,11 +2329,12 @@ export function useRpg() {
     ringSave(f, r, extra); return out
   }
   /** personal best of an arcade game (practice counts); numbers merge by the larger one across devices */
-  const arcadeRecord = (game, r) => {
+  const arcadeRecord = (g0, r) => {
+    const game = recKey(g0)
     const f = F(), a = ACT(f), old = a.arcade?.[game] || { best: 0, plays: 0 }, score = Math.max(0, Math.round(+r?.score || 0)), up = score > old.best
     // สถิติประจำสัปดาห์ (chase.js): honour only
     const week = weekKey(), wk = chaseScore(old, week, score), after = chaseOf({ ...a, arcade: { ...(a.arcade || {}), [game]: { ...old, wk } } }, week), chase = after.done && !after.won ? { wk: week, stars: after.stars + 1 } : a.chase || null
-    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk, ...(r.map || old.maps ? { maps: r.map ? { ...(old.maps || {}), [r.map]: Math.max(old.maps?.[r.map] || 0, score) } : old.maps } : {}) } }, chase } }); if (up && old.best > 0) benchDo('recordGift', [todayBkk()], { sound: null }); return up
+    saveFarm({ ...f, act: { ...a, arcade: { ...(a.arcade || {}), [game]: { best: Math.max(old.best, score), plays: (old.plays || 0) + 1, grade: up ? r.grade : old.grade || r.grade, wk, ...(r.map || old.maps ? { maps: r.map ? { ...(old.maps || {}), [r.map]: Math.max(old.maps?.[r.map] || 0, score) } : old.maps } : {}) } }, chase } }); if (up && old.best > 0 && game !== 'swarm') benchDo('recordGift', [todayBkk()], { sound: null }); return up
   }
   /* ---- คลังช่าง (bench.js): one door for every action there. fiat = what it costs */
   const benchDo = (fn, args = [], { sound = 'coin', fiat: cost = 0, log = null } = {}) => { if (cost > fiat) return null; const r = BN[fn]?.(F(), ...args); if (!r) return null; if (cost) pay(-cost, 0, log, { farm: r.f }); else saveFarm(r.f); if (sound) sfx(sound); return r }

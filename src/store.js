@@ -38,6 +38,7 @@ export function mergeGame(local, remote) {
 
 const now = () => Date.now()
 let saveTimer = null, syncTimer = null
+let toastTimer = null; const toastLine = [] // notices that wait their turn
 
 export const useStore = create((set, get) => ({
   ready: false,
@@ -132,11 +133,15 @@ export const useStore = create((set, get) => ({
   },
 
   showToast(text, onUndo) {
+    // two notices at the same moment: the second waits until the first could be read
+    const last = get().toast, wait = last && last.text !== text ? 1300 - (Date.now() - last.at) : 0
+    if (wait > 0) { if (toastLine.length < 4) toastLine.push([text, onUndo]); clearTimeout(toastTimer); toastTimer = setTimeout(() => { const q = toastLine.shift(); if (q) get().showToast(...q) }, wait); return }
     const id = now()
-    set({ toast: { id, text, onUndo } })
+    set({ toast: { id, text, onUndo, at: Date.now() } })
+    if (toastLine.length) { clearTimeout(toastTimer); toastTimer = setTimeout(() => { const q = toastLine.shift(); if (q) get().showToast(...q) }, 1300) }
     setTimeout(() => { if (get().toast?.id === id) set({ toast: null }) }, 5000)
   },
-  hideToast() { set({ toast: null }) },
+  hideToast() { set({ toast: null }); if (toastLine.length) { clearTimeout(toastTimer); get().showToast(...toastLine.shift()) } },
 
   // ---------- sync ----------
   scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => get().syncNow(), 1200) },

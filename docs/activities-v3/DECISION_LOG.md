@@ -599,3 +599,23 @@ His pick from the list ("Game Juice 1-6"). All of it lives in `components/play/s
 6. **Weather by land:** petals, leaves, dust, rain, blown sand, snow, embers, dark motes with far lightning. Not in the sky and the pinball (it would hide shots and the ball), not in the arena under a roof.
 
 Test: `tests/check-show.mjs` (CI), `tests/juice-ui.py`.
+
+## #113 Round three of game juice: a kart race, the forge, the hunt, the pier (26 Dec 2026)
+Owner, 17:06 to 17:22: the sled is no fun and its physics are not real, make a kart race of it; the hunt is idle and may only look alive, with a game to join for fun and without drops; the pier, the forge and every other game may take what fits from the game juice page. "ดำเนินการทั้งหมดได้เลย".
+- **Kart Rush** replaces the sled in the same place (same stars, prizes, chances): heading and movement are two things, so a kart slides and drifts; eight tracks, five rivals, items, a new record table (best place and time cannot be compared with the old distance).
+- **Blade Forge:** fire (colour of the steel), a bath that gives the blade its element, a name and a rack of the best six (to look at), rounds of their own (a log, a row of bamboo, a wall), Blade Rush, a beast whose red line can be parried. Difficulty measured before and after with the same bots.
+- **Hunt:** wind-up, dodge, parry, last blow by weapon, crates, gems into the bar, weather. Nothing of a fight changes: the picture reads the finished fight. **Swarm** is optional and pays nothing, only a record.
+- **Fishing:** cast by dragging back, nibbles, a ring on the float, pull against the run (a bonus only; catch rates measured the same), the catch held up, a grill. Assisted mode stays.
+
+## #114 Round three: dungeon, towers, sky, pinball, arena, pot (26 Dec 2026)
+- **Deep Dungeon:** crates, jars, an iron barrel (three blows), a locked chest whose key one foe carries, diggers, floors that crack after a step, belts, a fire on every third floor, the way so far and an arrow to the stairs. A floor never falls if that would shut the way out. On the way an old bug: the rocks of a boss could wall off the stairs for ever.
+- **Tower Defense:** the shield of the gate (a tap in the last moment: nobody gets in, everybody is thrown back; a breath late still counts; the same enemy at most three times), diggers in the mine and the desert (they cannot be hit below ground), two mage towers side by side join by a current. The healing of the swamp boss fades each time, a fight in front of the gate could last for ever before.
+- **Sky:** light and kick of the gun, a mark of its own for every kind of shot, chains, a beam that aims first, a ring that shows how long he cannot be hurt. **Pinball:** running lamps, a current from each seal to the sleeping boss, two small walls of crystal (a rising ball smashes through, a falling one bounces), a word before TILT. **Arena:** walls of crystal that may hide a heart or a sword. **Pot:** weight, a trail, a warning at the brim, the clock of a combo, PERFECT when a customer is served early (looks only).
+- All new rules measured with bots before and after; the level stays within what chance does.
+
+## #115 The garden by hand, and one show for every game (26 Dec 2026)
+- **Garden:** till, sow, water until the soil is dark, pick the caterpillars, one sweep of the sickle. It runs the same action as the button, so cares a day, growth, scores and harvest are the same; "ทำให้เลย" and the keyboard skip it, a switch turns it off, leaving costs nothing.
+- **Every game** (`components/play/juice.js`): the round shutter, READY GO (the rules wait), grey at a loss and a tap to go on, R or one button to try again, a gift flies into the bag and its number jumps, a new power stands on a pedestal with its name and use, the lines of the end card one by one and the grade last, stars one by one, the score of the arcade games rolls. Swipes a breath too early count in the arena of fists as they did in the dungeon.
+- **Whole app:** big announcements and small notices wait for each other instead of covering one another. Money pages are as they were.
+- Pictures from Pixel Grove (CC0) only for things we had none of: garden tools, parts of the dungeon, forge and track. PixelLab: 0.
+

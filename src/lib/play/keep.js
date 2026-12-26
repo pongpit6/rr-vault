@@ -2,6 +2,8 @@
  * ป้อมกันเมือง, the stages (owner 25 Dec 2026: "like Kingdom Rush"). He chooses the kind of a tower and its place, every tower splits into
  * two at its fourth step and learns a skill, a camp sends soldiers who hold the enemy on the road, he himself walks among them as the hero. Eight roads, some with two entrances. Every wave is shown before it comes; calling it early pays. The endless game with
  * random towers that melt stays in fort.js.
+ * Round three (owner 26 Dec 2026): the gate can be shielded at the right moment (nothing gets in and the enemy is thrown back), some dig and
+ * cannot be hit until they come up, two mage towers side by side join by a current that burns what walks through.
  */
 import { DT, seedOf, rnd, clamp, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -51,16 +53,17 @@ export const POW = [0, 1, 1.75, 2.9, 4.6], PAY = [0, 1, 1.25, 1.9, 2.9], SKILL_P
 export const FOES = {
   small: { th: 'ตัวเล็ก', hp: 38, v: 9.5, coin: 5, bite: 1, r: 3.6, dmg: 3 }, fast: { th: 'วิ่งไว', hp: 27, v: 17, coin: 5, bite: 1, r: 3.2, dmg: 2 }, tank: { th: 'เกราะหนา', hp: 150, v: 6.5, coin: 15, bite: 2, r: 5, dmg: 9, arm: 0.55 },
   fly: { th: 'ตัวบิน', hp: 46, v: 11, coin: 8, bite: 1, r: 3.6, dmg: 0, air: 1 }, mage: { th: 'กันเวท', hp: 85, v: 8, coin: 11, bite: 1, r: 4, dmg: 7, res: 0.7 }, heal: { th: 'หมอผี', hp: 80, v: 7.5, coin: 13, bite: 1, r: 4, dmg: 3, res: 0.3 },
+  dig: { th: 'มุดดิน', hp: 72, v: 8.5, coin: 10, bite: 1, r: 4, dmg: 5 },
   split: { th: 'แตกร่าง', hp: 90, v: 8, coin: 6, bite: 1, r: 4.6, dmg: 5 }, boss: { th: 'หัวหน้า', hp: 1500, v: 4.6, coin: 120, bite: 8, r: 8, dmg: 30, arm: 0.25 },
 }
 /** who comes, in this order; the boss with a trick of its own at the end */
 export const ARMY = {
   meadow: { l: ['small', 'small', 'fast', 'small', 'tank'], boss: 'split', th: 'ราชาสไลม์แตกตัวเป็นฝูง' }, forest: { l: ['small', 'fast', 'fly', 'small', 'tank', 'fly'], boss: 'jam', th: 'เอนท์ใช้รากรัดป้อม' },
-  mine: { l: ['small', 'tank', 'fly', 'tank', 'mage'], boss: 'shield', th: 'มังกรผลึกกางโล่กันอาวุธ' }, swamp: { l: ['split', 'small', 'fly', 'heal', 'split', 'tank'], boss: 'mend', th: 'เจ้าหนองฟื้นพลังตัวเอง' },
-  desert: { l: ['fast', 'small', 'fast', 'tank', 'fly', 'mage'], boss: 'rush', th: 'สฟิงซ์วาร์ปไปข้างหน้า' }, snow: { l: ['small', 'tank', 'mage', 'fly', 'heal', 'tank'], boss: 'freeze', th: 'มังกรน้ำแข็งแช่แข็งป้อม' },
+  mine: { l: ['small', 'tank', 'dig', 'fly', 'tank', 'mage'], boss: 'shield', th: 'มังกรผลึกกางโล่กันอาวุธ' }, swamp: { l: ['split', 'small', 'fly', 'heal', 'split', 'tank'], boss: 'mend', th: 'เจ้าหนองฟื้นพลังตัวเอง' },
+  desert: { l: ['fast', 'small', 'dig', 'fast', 'tank', 'fly', 'mage'], boss: 'rush', th: 'สฟิงซ์วาร์ปไปข้างหน้า' }, snow: { l: ['small', 'tank', 'mage', 'fly', 'heal', 'tank'], boss: 'freeze', th: 'มังกรน้ำแข็งแช่แข็งป้อม' },
   volcano: { l: ['small', 'split', 'fly', 'heal', 'tank', 'fast', 'mage'], boss: 'burn', th: 'มังกรแดงเผาทหารทั้งแถว' }, shadow: { l: ['fast', 'mage', 'fly', 'split', 'heal', 'tank'], boss: 'shade', th: 'จอมมารเงาหายตัวและเรียกฝูง' },
 }
-const N0 = { small: 7, fast: 7, tank: 2.4, fly: 5, mage: 3.4, heal: 2.4, split: 4 }, ORDER = Object.keys(ROADS)
+const N0 = { small: 7, fast: 7, tank: 2.4, fly: 5, mage: 3.4, heal: 2.4, split: 4, dig: 3.6 }, ORDER = Object.keys(ROADS)
 /** everything that comes in wave w (1…n): [[kind, how many, road]], always the same for a land, so it can be shown and learnt */
 export function waveOf(map, w, n) {
   const A = ARMY[map], l = A.l, two = ROADS[map].length > 1, grow = 0.72 + w * 0.13, a = l[(w - 1) % l.length], b = l[(w * 2 + 1) % l.length], o = [[a, Math.max(1, Math.round(N0[a] * grow)), two ? w % 2 : 0]]
@@ -76,7 +79,7 @@ const law = (s, k, d = 0) => s.law?.[k] ?? d, has = (s, k) => s.boons[k] || 0
 /** opt.waves: hold that many · opt.hard 0…: tougher enemies · opt.guards: his raised monsters; the hero is he himself, the first of them lends him its power */
 export function init(seed, opt = {}) {
   const map = ROADS[opt.map] ? opt.map : 'meadow', hard = Math.max(0, opt.hard || 0)
-  const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
+  const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, cdG: 0, wardT: -9, warded: 0, arc: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
   outfit(s, opt, BOONS, gain); s.gate += s.kit.life * 2; s.max = s.gate; const g = opt.guards?.[0], G = LANES[map][0], [hx, hy] = at(map, 0, G.long * 0.6), p = g?.pow || 1
   s.men.push(s.hero = { id: s.id++, hero: 1, pow: p, x: hx, y: hy, rx: hx, ry: hy, max: Math.round(150 * (0.7 + p * 0.3) * (1 + 0.3 * has(s, 'camp'))), hp: 0, dmg: 11 * (0.7 + p * 0.3), cd: 0, r: 11, sk: 8, foe: 0, down: 0 }); s.hero.hp = s.hero.max; s.hero = s.hero.id; return s
 }
@@ -102,7 +105,15 @@ export function sell(s, id) { const t = s.tows.find((q) => q.id === id); if (!t 
 /** where the soldiers of a camp stand: anywhere on the road the camp can see */
 export function rally(s, id, x, y) { const t = s.tows.find((q) => q.id === id), n = near(s.road, x, y); if (!t || t.k !== 'camp' || Math.hypot(n.x - t.x, n.y - t.y) > reachOf(s, t) + 2) return false; t.rx = n.x; t.ry = n.y; post(s, t); emit(s, 'rally', { x: n.x, y: n.y }); return true }
 export function go(s, x, y) { const h = heroOf(s); if (!h || s.over) return false; h.rx = clamp(x, 4, W - 4); h.ry = clamp(y, 4, H - 6); h.foe = 0; emit(s, 'go', { x: h.rx, y: h.ry }); return true }
-export const CD = { M: 26, R: 16, H: 18 }
+export const CD = { M: 26, R: 16, H: 18, G: 12 }, WARD = 0.8, THROWS = 3 // the same one is thrown back three times, then it breaks through
+/** how long until the first of them reaches the gate, as they walk now */
+export function arrival(s) { let b = 99; for (const f of s.foes) if (f.hp > 0 && !f.by && !(f.stun > 0)) b = Math.min(b, (longOf(s.road, f.lane) - f.d) / Math.max(0.5, f.v * (f.slow > 0 ? 1 - f.sl : 1))); return b }
+/** the shield of the gate: up for a moment. Whoever arrives in it is thrown back and does nothing; a good moment makes it ready again sooner */
+export function ward(s) { if (s.over || s.phase !== 'play' || s.cdG > 0) return false; s.cdG = CD.G; s.wardT = s.t + WARD; s.wardN = 0; emit(s, 'ward', {}); return true }
+/** mage towers that stand side by side */
+export const LINK = 27
+export function linksOf(s) { const l = s.tows.filter((t) => t.k === 'bolt' && !(t.jam > s.t)), o = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) <= LINK) o.push([l[i], l[j]]); return o }
+function current(s, dt) { s.arc -= dt; if (s.arc > 0) return; s.arc = 0.4; for (const [a, b] of linksOf(s)) { const px = b.x - a.x, py = b.y - a.y, L = px * px + py * py, n = (dmgOf(s, a) + dmgOf(s, b)) * 0.1; for (const f of [...s.foes]) { if (f.hp <= 0 || f.hide > s.t) continue; const u = clamp(((f.x - a.x) * px + (f.y - a.y) * py) / L, 0, 1); if (Math.hypot(a.x + px * u - f.x, a.y + py * u - f.y) < 2.4 + f.r * 0.6) { hit(s, f, n, 'mg', '#c4b5fd'); emit(s, 'arc', { x: f.x, y: f.y }) } } } }
 export function meteor(s, x, y) { if (s.over || s.phase !== 'play' || s.cdM > 0) return false; s.cdM = CD.M / (1 + 0.25 * has(s, 'star')); const n = (70 + s.wave * 16) * hpMul(s) * (1 + 0.35 * has(s, 'star')); for (let i = 0; i < 1 + 2 * has(s, 'shower'); i++) s.shots.push({ k: 'meteor', x: x + (i ? (rnd(s) - 0.5) * 16 : 0), y: y + (i ? (rnd(s) - 0.5) * 16 : 0), t: -i * 0.22, d: 0.45, n: i ? n * 0.6 : n }); emit(s, 'cast', { x, y }); return true }
 /** two farmers with forks: they hold the road for a while */
 export function help(s, x, y) { if (s.over || s.phase !== 'play' || s.cdR > 0) return false; const n = near(s.road, x, y); s.cdR = CD.R; for (let i = 0; i < 2; i++) s.men.push({ id: s.id++, temp: s.t + 14, x: n.x + i * 4 - 2, y: n.y, rx: n.x + i * 4 - 2, ry: n.y, hp: 40 + s.wave * 5, max: 40 + s.wave * 5, dmg: 4 + s.wave * 0.5, cd: 0, r: 9, foe: 0, down: 0, i }); emit(s, 'help', { x: n.x, y: n.y }); return true }
@@ -132,7 +143,7 @@ export const SKILL_AT = { snipe: ['ทุก 5 นัด แรง 4 เท่�
 function recruit(s, t) { const st = statOf(s, t); for (let i = 0; i < 3; i++) { let m = s.men.find((q) => q.camp === t.id && q.i === i); if (!m) s.men.push((m = { id: s.id++, camp: t.id, i, x: t.x, y: t.y, cd: 0, r: 9, foe: 0, down: 0, hp: 0 })); Object.assign(m, st, { hp: m.down > 0 ? 0 : st.max, br: t.br, sk: t.sk, l: t.l }) } post(s, t) }
 function post(s, t) { for (const m of s.men) if (m.camp === t.id) { m.rx = t.rx + [0, -3.4, 3.4][m.i]; m.ry = t.ry + [-2.4, 1.8, 1.8][m.i]; m.foe = 0 } }
 function send(s) {
-  s.wave++; const l = waveOf(s.road, s.wave, s.goal); let base = 0.3; for (const [k, n0, lane] of l) { const more = k !== 'boss' && law(s, 'more') === k ? 1.3 : 1, n = Math.round(n0 * more), gap = { small: 0.85, fast: 0.6, tank: 2.1, fly: 0.9, mage: 1.6, heal: 1.8, split: 1.5, boss: 1 }[k]; for (let i = 0; i < n; i++) s.queue.push({ t: k, lane: ROADS[s.road].length > 1 && s.wave === s.goal && k !== 'boss' ? i % 2 : lane, at: s.t + base + i * gap }); base += k === 'boss' ? 0 : 1.6 }
+  s.wave++; const l = waveOf(s.road, s.wave, s.goal); let base = 0.3; for (const [k, n0, lane] of l) { const more = k !== 'boss' && law(s, 'more') === k ? 1.3 : 1, n = Math.round(n0 * more), gap = { small: 0.85, fast: 0.6, tank: 2.1, fly: 0.9, mage: 1.6, heal: 1.8, split: 1.5, dig: 1.5, boss: 1 }[k]; for (let i = 0; i < n; i++) s.queue.push({ t: k, lane: ROADS[s.road].length > 1 && s.wave === s.goal && k !== 'boss' ? i % 2 : lane, at: s.t + base + i * gap }); base += k === 'boss' ? 0 : 1.6 }
   s.gap = s.wave < s.goal ? 26 : 0; emit(s, 'wave', { n: s.wave, boss: s.wave === s.goal, land: s.road }); s.coin += s.wave > 1 ? 12 : 0
 }
 function enter(s, q) { const F = FOES[q.t], m = hpMul(s) * (q.t === 'boss' ? (s.goal < 8 ? 0.5 : 0.8) : 1), hp = Math.round(F.hp * m * (q.hp || 1)), [x, y] = at(s.road, q.lane, q.d || 0); const f = { id: s.id++, t: q.t, lane: q.lane, d: q.d || 0, x, y, hp, max: hp, v: F.v * law(s, 'fast', 1), arm: F.arm || 0, res: F.res || 0, air: F.air || 0, r: F.r * (q.hp ? 0.75 : 1), bite: F.bite, coin: q.free ? 2 : F.coin, dmg: F.dmg * (1 + s.hard * 0.12), slow: 0, sl: 0, dot: 0, dn: 0, stun: 0, by: 0, cd: 0, flash: 0, off: ((s.id * 7) % 5) - 2, curse: 0, trick: 6 }; if (law(s, 'firmall')) f.arm = Math.min(0.8, f.arm + law(s, 'firmall')); s.foes.push(f); return f }
@@ -149,14 +160,14 @@ const slowDown = (s, f, sl, sec) => { if (f.t === 'boss') sl *= 0.5; f.sl = Math
 
 export function step(s, dt = DT) {
   if (s.over || s.phase === 'pick') return
-  s.t += dt; s.cdM = Math.max(0, s.cdM - dt); s.cdR = Math.max(0, s.cdR - dt)
+  s.t += dt; s.cdM = Math.max(0, s.cdM - dt); s.cdR = Math.max(0, s.cdR - dt); s.cdG = Math.max(0, s.cdG - dt)
   if (s.wave >= s.goal && !s.queue.length && !s.foes.length) { s.won = true; s.over = true; emit(s, 'won'); return }
   if (s.wave) { // the first wave waits until he calls it
     const calm = !s.queue.length && !s.foes.length; if (calm && s.wave % 3 === 0 && s.wave < s.goal && s.given !== s.wave) { s.given = s.wave; offerNow(s, BOONS, fits(s)); return }
     if (s.wave < s.goal && !s.queue.length) { s.gap -= dt; if (s.gap <= 0) send(s) }
   }
   for (const q of s.queue) if (s.t >= q.at) { q.in = true; enter(s, q) } if (s.queue.some((q) => q.in)) s.queue = s.queue.filter((q) => !q.in)
-  foes(s, dt); men(s, dt); towers(s, dt); shots(s, dt)
+  foes(s, dt); men(s, dt); towers(s, dt); current(s, dt); shots(s, dt)
   if (law(s, 'quake') && (s.qk = (s.qk || 0) + dt) > law(s, 'quake')) { s.qk = 0; const l = s.tows.filter((t) => t.jam < s.t); if (l.length) { const t = l[Math.floor(rnd(s) * l.length)]; t.jam = s.t + 3; emit(s, 'boom', { x: t.x, y: t.y, r: 8 }); emit(s, 'jam', { x: t.x, y: t.y, th: 'หินถล่มใส่ป้อม' }) } }
   s.foes = s.foes.filter((f) => !f.gone); s.men = s.men.filter((m) => !(m.temp && (m.temp < s.t || m.down > 0)))
 }
@@ -166,10 +177,12 @@ function foes(s, dt) {
     if (f.hp <= 0) { fall(s, f); continue } f.flash = Math.max(0, f.flash - dt); f.slow = Math.max(0, f.slow - dt); f.stun = Math.max(0, f.stun - dt)
     if (f.dot > 0) { f.hp -= f.dn * dt * (f.t === 'boss' ? 0.6 : 1); f.dot -= dt; if (f.hp <= 0) { fall(s, f); continue } } else if (law(s, 'mend') && f.hp < f.max) f.hp = Math.min(f.max, f.hp + f.max * law(s, 'mend') * dt)
     if (f.t === 'heal') { f.pulse = (f.pulse || 0) + dt; if (f.pulse > 2.6) { f.pulse = 0; let any = false; for (const q of s.foes) if (q !== f && q.hp > 0 && q.hp < q.max && Math.hypot(q.x - f.x, q.y - f.y) < 16) { q.hp = Math.min(q.max, q.hp + 20 * hpMul(s)); any = true } if (any) emit(s, 'mend', { x: f.x, y: f.y }) } }
-    if (f.t === 'boss') trick(s, f, dt)
+    if (f.t === 'boss') trick(s, f, dt); if (f.t === 'dig') { const un = !f.by && f.d > 8 && f.d < longOf(s.road, f.lane) - 18 && f.d % 44 > 23; if (un) f.hide = s.t + 0.05; if (un !== !!f.un) { f.un = un; if (!un) f.hide = 0; emit(s, un ? 'dive' : 'surface', { x: f.x, y: f.y }) } }
     if (f.stun > 0) continue; const m = f.by && man.get(f.by); if (f.by && (!m || m.down > 0 || m.foe !== f.id)) f.by = 0
     if (f.by) { if (Math.hypot(m.x - f.x, m.y - f.y) < f.r + 5) { f.cd -= dt; if (f.cd <= 0) { f.cd = 1.1; f.hitAt = s.t; hurt(s, m, f.dmg) } } continue }
     f.d += f.v * (1 - s.kit.calm) * (f.slow > 0 ? 1 - f.sl : 1) * dt; const [x, y] = at(s.road, f.lane, f.d); f.x = x + (f.air ? 0 : f.off * 0.7); f.y = y + (f.air ? 0 : f.off * 0.5)
+    if (f.d >= longOf(s.road, f.lane) && s.wardT > s.t && (f.thrown || 0) < THROWS) { f.thrown = (f.thrown || 0) + 1; f.d -= f.t === 'boss' ? 16 : 34; f.stun = Math.max(f.stun, f.t === 'boss' ? 0.2 : 0.7); s.warded++; if (!s.wardN++) s.cdG = Math.min(s.cdG, CD.G * 0.6); const [bx, by] = at(s.road, f.lane, f.d); emit(s, 'thrown', { x: f.x, y: f.y, tx: bx, ty: by }); f.x = bx; f.y = by; hit(s, f, Math.max(12 * hpMul(s), f.max * (f.t === 'boss' ? 0.07 : 0.2)), '', '#a5f3fc'); continue }
+    if (f.d >= longOf(s.road, f.lane) && s.cdG <= 0 && (f.at ??= s.t) > s.t - 0.13) { f.d = longOf(s.road, f.lane); continue } // a breath late still counts
     if (f.d >= longOf(s.road, f.lane)) { f.gone = true; s.gate = Math.max(0, s.gate - f.bite); emit(s, 'leak', { x: f.x, y: f.y, n: f.bite }); if (s.gate <= 0) { s.over = true; emit(s, 'over') } }
   }
 }
@@ -179,7 +192,7 @@ function trick(s, f, dt) {
   const A = ARMY[s.road].boss, P = (k, d = {}) => emit(s, 'trick', { x: f.x, y: f.y, b: k, ...d }); f.trick -= dt; if (A === 'split') { const q = f.hp / f.max, n = q < 0.33 ? 2 : q < 0.66 ? 1 : 0; if (n > (f.cut || 0)) { f.cut = n; for (let i = 0; i < 5; i++) enter(s, { t: 'small', lane: f.lane, d: Math.max(0, f.d - 2 - i * 2.4), free: 1 }); P(A) } return }
   if (f.trick > 0) return; f.trick = { jam: 8, shield: 9, mend: 7, rush: 8, freeze: 9, burn: 7, shade: 9 }[A]
   const by = [...s.tows].filter((t) => t.jam < s.t).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))
-  if (A === 'jam') { if (by[0]) { by[0].jam = s.t + 4.5; P(A, { tx: by[0].x, ty: by[0].y }) } } else if (A === 'freeze') { for (const t of by.slice(0, 2)) { t.jam = s.t + 4; emit(s, 'jam', { x: t.x, y: t.y, th: 'ป้อมแข็ง' }) } P(A) } else if (A === 'shield') { f.shield = s.t + 4; P(A) } else if (A === 'mend') { f.hp = Math.min(f.max, f.hp + f.max * 0.08); P(A) }
+  if (A === 'jam') { if (by[0]) { by[0].jam = s.t + 4.5; P(A, { tx: by[0].x, ty: by[0].y }) } } else if (A === 'freeze') { for (const t of by.slice(0, 2)) { t.jam = s.t + 4; emit(s, 'jam', { x: t.x, y: t.y, th: 'ป้อมแข็ง' }) } P(A) } else if (A === 'shield') { f.shield = s.t + 4; P(A) } else if (A === 'mend') { f.hp = Math.min(f.max, f.hp + f.max * 0.08 * 0.86 ** (f.mends = (f.mends || 0) + 1)); P(A) } // every time a little less, so a fight in front of the gate ends
   else if (A === 'rush') { if (!f.by) { f.d = Math.min(longOf(s.road, f.lane) - 24, f.d + 14); P(A) } else f.trick = 2 } else if (A === 'burn') { for (const m of s.men) if (Math.hypot(m.x - f.x, m.y - f.y) < 18) hurt(s, m, 46 + s.hard * 8); P(A) } else if (A === 'shade') { f.hide = s.t + 2.5; for (let i = 0; i < 3; i++) enter(s, { t: 'fast', lane: f.lane, d: Math.max(0, f.d - i * 3), free: 1 }); P(A) }
 }
 function men(s, dt) {
@@ -222,6 +235,7 @@ function shots(s, dt) {
 }
 /** a plain governor for tests: builds by a fixed taste, better players act more often, use the spells and call early */
 export function bot(s, skill = 1) {
+  if (s.phase === 'play' && s.cdG <= 0 && s.foes.length && arrival(s) < 0.45 && rnd(s) < 0.02 + skill * 0.12) ward(s)
   if (s.phase !== 'play' || rnd(s) > 0.05) return; const P = spotsOf(s), free = P.map((_, i) => i).filter((i) => !s.tows.some((t) => t.spot === i)); s.rank ??= P.map((p, i) => { let v = 0; LANES[s.road].forEach((_, li) => { for (let d = 0; d < longOf(s.road, li); d += 5) { const [x, y] = at(s.road, li, d); if (Math.hypot(x - p.x, y - p.y) < 24) v++ } }); return [v, i] }).sort((a, b) => b[0] - a[0]).map((q) => q[1])
   if (rnd(s) < 0.25 + skill * 0.75) {
     const want = ['bow', 'camp', 'bolt', 'bow', 'fire', 'ice', 'bolt', 'fire', 'camp', 'bow', 'bolt', 'ice'], n = s.tows.length, weak = s.tows.filter((t) => t.l < 4).sort((a, b) => a.l - b.l)[0], up = [...s.tows].sort((a, b) => nextCost(s, a) - nextCost(s, b)).find((t) => nextCost(s, t) > 0)

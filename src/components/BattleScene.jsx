@@ -13,6 +13,7 @@ import { camAt, drawPanned, drawFront, REALM_FRONT } from '../lib/depth'
 import { todOf, drawPhased, phaseArt } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { bkkHour } from '../lib/bkkDate'
+import { motionOn } from '../lib/juice'
 
 /* ambient creatures per realm (bt_0 graveyard … bt_4 golden palace) and time of day — same format as the hunt scene */
 const BT_AMBIENT = [
@@ -69,6 +70,10 @@ const IDLE_ACTS = {
   mage: { skill: 'spark', lines: ['ดอกเบี้ยทบต้นคือเวทที่แรงที่สุด ✨', 'ทำวินัยวันนี้ มานาเต็มถัง!', 'ทยอยลงทุน ไม่ทุ่มหมดหน้าตัก', 'ตลาดลงคือเวลาเก็บของถูก', 'อย่าเทรดตามอารมณ์นะ'], narr: 'ไพร์ยิงเวทเบา ๆ ใส่ศัตรู — ส่งเงินเข้าลงทุนเพื่อปลดล็อกเวทใหญ่' },
   ranger: { skill: 'arrow', lines: ['ข้าเห็นค่ากาแฟแอบอยู่ตรงนั้น!', 'ลาดตระเวนเรียบร้อย', 'จดทุกบาท ไม่มีอะไรหลุดตาข้า', 'ค่าสมาชิกรายเดือนซ่อนอยู่ตรงนั้น!', 'งบหมวดนี้ใกล้เต็มแล้วนะ'], narr: 'ฟินยิงธนูลาดตระเวน — บันทึกทุกวันเพื่อให้เธอเห็นทุกรายจ่าย' },
 }
+/** the name of a move, over the one who casts it (looks only) */
+const MOVE_TH = { bless: 'คำอวยพร', spark: 'ประกายเวท', arrow: 'ศรลาดตระเวน', fireball: 'ลูกไฟทองคำ', meteor: 'อุกกาบาตกำไร', shield: 'โล่ศักดิ์สิทธิ์', heal: 'ฟื้นพลัง' }
+const castRing = (g, x, gy, t, now) => { if (t > 1100) return; const im = frame('fx_circle_anim', Math.floor(now / 70)) || still('fx_circle'); if (!im) return; g.save(); g.globalAlpha = Math.max(0, Math.min(1, t / 140, (1100 - t) / 260)); g.drawImage(im, Math.round(x - 32), gy - 16, 64, 30); g.restore() }
+function castName(g, name, x, gy, t) { if (!name || t > 1500) return; const u = t / 1500, z = u < 0.1 ? 0.6 + u * 5 : 1; g.save(); g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; g.translate(Math.round(x), gy - 64 - u * 8); g.scale(z, z); g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#1e1b4b'; g.strokeText(name, 0, 0); g.fillStyle = '#fef08a'; g.fillText(name, 0, 0); g.restore() }
 const tintCache = {}
 function hueRotate(data, deg) {
   const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)
@@ -582,6 +587,7 @@ export default function BattleScene({
         g.fillStyle = 'rgba(46,16,101,.3)'; g.beginPath(); g.ellipse(x + SZ / 2, gy - 9, 10, 2.5, 0, 0, Math.PI * 2); g.fill()
         g.globalAlpha = 0.8; g.drawImage(shadowTint(im, `${id}:${Math.floor(now / 200 + i) % 5}`), x - 2, gy - 9 - SZ - 2, SZ + 4, SZ + 4); g.globalAlpha = 1
       })
+      if (s.act?.member && pos[s.act.member] != null && motionOn().full) castRing(g, pos[s.act.member] + 27, gy, actT, now)
       // back row: healer, mage, ranger (smaller, behind the knight)
       for (let k = backRow.length - 1; k >= 0; k--) {
         const id = backRow[k]
@@ -592,6 +598,7 @@ export default function BattleScene({
         g.fillStyle = 'rgba(15,23,42,.16)'; g.beginPath(); g.ellipse(x + 27, gy - 1, 12, 2.5, 0, 0, Math.PI * 2); g.fill()
         if (img) g.drawImage(img, Math.round(x), gy - 54 + 1 + b, 54, 54)
       }
+      if (s.act?.member && pos[s.act.member] != null && motionOn().full) castName(g, MOVE_TH[s.act.skill], pos[s.act.member] + 27, gy, actT)
       if (s.dome > 0) { // PixelLab shield over the party
         const sh = still('fx_shield'), a = Math.min(1, s.dome / 600), cx = (heroBaseX - 34 * backRow.length + heroBaseX + 64) / 2, wd = 34 * backRow.length + 90
         if (sh) { g.globalAlpha = 0.55 * a + 0.1 * Math.sin(now / 90); g.drawImage(sh, Math.round(cx - wd / 2), gy - 76, wd, 80); g.globalAlpha = 1 }

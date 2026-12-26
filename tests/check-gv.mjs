@@ -23,5 +23,5 @@ for (const w of ['melt', 'crumble', 'soul', 'fling']) { ok(ways[w] >= 8, `only $
 // a show only: the rules in lib/play and lib/arcade know nothing of it, and the show writes nothing into the game
 for (const f of Object.keys(src).filter((x) => /src\/lib\/(play|arcade)\//.test(x))) ok(!/juice|gvSheets|components\//.test(src[f].replace(/\/\*[\s\S]*?\*\//g, '').match(/^import .*$/gm)?.join('\n') || ''), `${f} must not import the show`)
 const J = src['src/components/play/juice.js']; ok(!/\bs\.(hp|gate|score|coin|loot|life)\s*[-+*]?=/.test(J), 'juice.js writes no game state'); ok(/V\.calm/.test(J), 'calm mode is respected')
-for (const g of ['Ride', 'Delve', 'Fort', 'Keep', 'Brawl', 'Blade', 'Fling', 'Pot']) ok(/bossIn\(V/.test(src[`src/components/play/view${g}.js`]), `${g}: its boss has an entrance`)
+for (const g of ['Delve', 'Fort', 'Keep', 'Brawl', 'Blade', 'Fling', 'Pot']) ok(/bossIn\(V/.test(src[`src/components/play/view${g}.js`]), `${g}: its boss has an entrance`)
 console.log(`${n - bad}/${n}`, JSON.stringify(ways)); await vite.close(); process.exit(bad ? 1 : 0)

@@ -3,6 +3,7 @@
  * are the new games of lib/play (owner 24 Dec 2026). An activity still names its old game and gets the same { q, … } back.
  * What he brings into a run and what a run gives is counted here, in one place (lib/bench.js).
  */
+import { recKey } from '../../lib/gameNames'
 import { useRef, useState, lazy, Suspense } from 'react'
 import Arcade from './Arcade'
 import { NOW, PLAY, goalOf, gradeFree } from '../../lib/play'
@@ -26,7 +27,7 @@ export function settleRun(rpg, r) { const x = rpg.benchRun?.(r); return x ? { ro
 /** quiet = the hammering of a workshop order: no harvest of its own.
  * prep: { map, potion, pet, brew } = a stage chosen in ลานเกม; without it a free run, or a goal of an activity */
 export default function ArcadePlay({ rpg, game, onDone, prep = null, quiet = false, ...p }) {
-  const id = playId(game), rec = rpg.farm?.act?.arcade?.[id || game]
+  const id = playId(game), rec = rpg.farm?.act?.arcade?.[recKey(id || game)]
   const once = useRef({ at: 0, v: null }) // one potion a start, even if the frame is mounted twice in a row
   const brought = (g) => {
     if (Date.now() - once.current.at < 500) return once.current.v
@@ -39,7 +40,7 @@ export default function ArcadePlay({ rpg, game, onDone, prep = null, quiet = fal
   const look = { ...p.look, name: p.look?.name || MON_BY_ID[p.look?.boss]?.name }, st = prep?.map ? stageOf(id, prep.map) : null, free = !st && (p.practice || !NOW[game]), g = st || free ? null : goalOf(game, p.opt, look), land = prep?.map || landNow(rpg)
   const pick = benchOf(rpg.farm).team, team = pick.length === 4 ? pick.map((q) => { const m = mine(rpg.farm?.ring || {}, q); return m ? { id: m.id, glow: m.glow, ar: m.ar, el: m.el } : PLAY.fling.TEAM[q] ? q : null }).filter(Boolean) : ringLook(rpg.farm?.ring), lv = rpg.farm?.ring?.team?.length ? rpg.farm.ring.team.map((q) => mine(rpg.farm.ring, q)).filter(Boolean).reduce((a, f, _, l) => a + (f.lv * 0.006 + (f.aw || 0) * 0.05) / l.length, 0) : 0
   const opt = () => { const b = brought(id); more.current = POTIONS[b.potion]?.kit.more || 0; if (id === 'fling') b.kit.pow = Math.round((b.kit.pow + Math.min(0.6, lv)) * 100) / 100; return { ...(st ? st.opt : g ? g.opt : {}), ...(id === 'fling' ? { team } : {}), ...(id === 'fort' ? { guards: guardsOf(rpg) } : {}), kit: b.kit } }
-  const settle = (s, r) => { const x = r ? { q: r.q, won: !!s.won || r.q >= 0.6, grade: r.grade } : (({ q, won }) => ({ q, won, grade: gradeOf(q) }))(gradeFree(id, s)); return settleRun(rpg, { game: id, map: land, stage: !!st, ...x, won: st ? !!s.won : x.won, mission: st ? st.mission.done(s) : false, brew: prep?.brew || benchOf(rpg.farm).use.brew, more: more.current }) }
+  const settle = (s, r) => { const x = r ? { q: r.q, won: !!s.won || r.q >= 0.6, grade: r.grade } : (({ q, won }) => ({ q, won, grade: gradeOf(q) }))(gradeFree(id, s)); return settleRun(rpg, { game: id, map: land, stage: !!st, ...x, won: st ? !!s.won : x.won, mission: st ? st.mission.done(s) : false, made: s.made, brew: prep?.brew || benchOf(rpg.farm).use.brew, more: more.current }) }
   return <Suspense fallback={null}><PlayGame game={id} seed={p.seed} opt={opt} look={st ? { bg: `map_${prep.map}` } : free ? {} : look} best={rec?.best || 0} settle={quiet ? null : settle} brought={() => broughtOf(rpg.farm, id, { potion: once.current.v?.potion })} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })}
     goal={st ? { tx: st.tx, law: st.law, mission: st.mission, again: true, quit: 'เลิกเล่น (ไม่ได้ของรอบนี้)' } : g && { tx: g.tx, gain: p.gain, quit: p.quitText || 'ข้าม (ผลปกติ)' }} onRecord={(r) => rpg.arcadeRecord?.(id, r)} onDone={onDone} /></Suspense>
 }

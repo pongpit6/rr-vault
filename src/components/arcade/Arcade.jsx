@@ -15,7 +15,7 @@ import { HANDS } from './hands'
 import { makeGesture } from '../../lib/arcade/touch'
 import { makeFx, text, hand } from './paint'
 import { warmFx } from './paint'
-import { overlay, finale } from '../play/juice'
+import { overlay, finale, begin as opening, countUp, grey, starsIn } from '../play/juice'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
 import { calmNow, BEFORE } from '../../lib/arcade/calm'
@@ -77,8 +77,8 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d) }
       const v = { W, H, keys: mouse() }, L = ph.current === 'teach' ? les.current : null, s = L ? L.s : st.current.s, I = inp.current, auto = window.__arcAuto
       let dt = Math.min(0.05, (now - last) / 1000); last = now
-      J.w = W; J.h = H; J.t += dt; J.slow = Math.max(0, (J.slow || 0) - dt); if (J.of !== s) { J.of = s; freshShow(J) } if (window.__arcAuto) window.__arcJ = J; if (J.intro) { acc = 0; if (Object.keys(I.press).length && J.intro.t > 0.35) J.intro.t = Math.max(J.intro.t, J.intro.d - 0.15); I.press = {} }
-      if ((ph.current === 'play' || L) && !J.intro) {
+      J.w = W; J.h = H; J.t += dt; J.slow = Math.max(0, (J.slow || 0) - dt); if (J.of !== s) { J.of = s; freshShow(J); J.gain = null; J.sc = s.score || 0; J.pop = 0; opening(J, false) } { const to = s.score || 0, was = Math.round(J.sc ?? to); J.sc = calm || auto?.speed > 3 || to < J.sc ? to : J.sc + (to - J.sc) * Math.min(1, dt * 9); if (to - J.sc < 1) J.sc = to; if (Math.round(J.sc) - was > 0) J.pop = 1; J.pop = Math.max(0, (J.pop || 0) - dt * 5) } if (window.__arcAuto) window.__arcJ = J; if (J.intro) { acc = 0; if (Object.keys(I.press).length && J.intro.t > 0.35) J.intro.t = Math.max(J.intro.t, J.intro.d - 0.15); I.press = {} } if (J.gain && Object.keys(I.press).length && J.gain.t > 0.5) { J.gain.t = Math.max(J.gain.t, J.gain.d - 0.2); I.press = {} }
+      if ((ph.current === 'play' || L) && !J.intro && !J.gain) {
         if (fx.stop > 0) { fx.stop -= dt } else { if (ease.current > 0) ease.current -= dt; acc += dt * (L ? 0.72 : auto?.speed || (J.slow > 0 ? 0.3 : 1) * (ease.current > 0 ? 1 - 0.65 * (ease.current / 1.1) : 1)) } // back from a word or a pause: time picks up speed over a second
         let k = 0
         while (acc >= DT && k++ < 90) {
@@ -93,13 +93,13 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
           }
           s.touch = !!mem.current.hand; G.step(s, input, DT); I.press = {}
           if (L && !L.wait && HD.teach[L.i]) { const Q = HD.teach[L.i]; Q.tick?.(s); if (Q.ok && s.ev.some((e) => Q.ok(e, s))) L.hit = true; if (Q.done?.(s)) L.hit = true }
-          for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0; if (J.intro) break
+          for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0; if (J.intro || J.gain) break
           if (L) { lesson(L, s, DT); if (!les.current || L.fresh) { L.fresh = false; break } continue }
           if (s.over) break
           if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * (AT[st.current.asks] + WINDOW)) st.current.asks++ // no quiet moment came: no word this time
           if (worded && !auto && st.current.asks < AT.length && s.t > s.dur * AT[st.current.asks] && calmNow(game, s)) { const q = wordAt(pool, used.current, `${key}:${st.current.asks}`); st.current.asks++; if (q) { used.current.push(q.id); I.held = {}; gest.current.cancel(); act.current.ask(q); break } }
         }
-        if (!L && s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.1)) finish() } else ending = 0
+        if (!L && s.over) { ending += dt; if (ending > (auto ? 0.1 : 1.3) || (ending > 0.4 && Object.keys(I.press).length)) finish() } else ending = 0
       }
       setHeat(ph.current === 'play' && !s.over ? S.heat?.(s) ?? (s.combo >= 12 ? 1 : 0) : 0)
       fx.update(dt)
@@ -108,8 +108,9 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
       S.draw(g, s, v, fx, look); fx.draw(g); overlay(g, J, dt, ph.current === 'play' && !s.over ? S.low?.(s) : null)
       if (L && !L.wait && ph.current === 'teach' && HD.teach[L.i]) { const Q = HD.teach[L.i], at = Q.at?.(s, v), live = !Q.hint || Q.hint(s); if (at && Q.g && live) hand(g, at[0] * W, at[1] * H, Q.g, now / 1000); if (window.__arcDebug) window.__arcHand = at && live ? { x: at[0] * W, y: at[1] * H, g: Q.g, i: L.i } : null }
       g.restore()
+      grey(c, !L && !auto && s.over && !s.won, dt)
       if (fx.flash > 0) { g.globalAlpha = fx.flash; g.fillStyle = fx.fc; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
-      if (ph.current !== 'intro' && !L) { const top = g.createLinearGradient(0, 0, 0, W > 860 ? 145 : 100); top.addColorStop(0, 'rgba(8,12,28,.72)'); top.addColorStop(1, 'rgba(8,12,28,0)'); g.fillStyle = top; g.fillRect(0, 0, W, W > 860 ? 145 : 100); const hk = W > 860 ? 1.45 : 1; g.save(); g.scale(hk, hk); const hv = { ...v, W: W / hk, H: H / hk }; g.save(); if (hk === 1) g.translate(0, 14); S.hud(g, s, hv, look, fx); g.restore(); text(g, Math.round(s.score).toLocaleString(), hv.W / 2, 20, 22, '#fde047'); if (!S.free) { const left = Math.max(0, Math.ceil(s.dur - s.t)); text(g, `${left}`, 14, 20, 18, left < 10 ? '#fca5a5' : '#fff', { align: 'left' }) }; g.restore() }
+      if (ph.current !== 'intro' && !L) { const top = g.createLinearGradient(0, 0, 0, W > 860 ? 145 : 100); top.addColorStop(0, 'rgba(8,12,28,.72)'); top.addColorStop(1, 'rgba(8,12,28,0)'); g.fillStyle = top; g.fillRect(0, 0, W, W > 860 ? 145 : 100); const hk = W > 860 ? 1.45 : 1; g.save(); g.scale(hk, hk); const hv = { ...v, W: W / hk, H: H / hk }; g.save(); if (hk === 1) g.translate(0, 14); S.hud(g, s, hv, look, fx); g.restore(); text(g, Math.round(J.sc ?? s.score).toLocaleString(), hv.W / 2, 20, 22 + (J.pop || 0) * 5, (J.pop || 0) > 0.6 ? '#fff' : '#fde047'); if (!S.free) { const left = Math.max(0, Math.ceil(s.dur - s.t)); text(g, `${left}`, 14, 20, 18, left < 10 ? '#fca5a5' : '#fff', { align: 'left' }) }; g.restore() }
       // buttons: cooldown sweep and charge without a React render
       for (const b of S.btn) { const el = box.current?.querySelector(`[data-k="${b.k}"]`); if (!el) continue; const cd = b.cd?.(s), p = cd ? cd[0] / cd[1] : 0; el.style.setProperty('--cd', p.toFixed(3)); el.dataset.off = p > 0.02 || (b.n && !b.n(s)) || (b.fill && b.fill(s) < 1) ? 1 : 0; if (b.fill) el.style.setProperty('--fill', b.fill(s).toFixed(3)); if (b.show) el.style.visibility = b.show(s) ? 'visible' : 'hidden'; if (b.n) el.querySelector('i').textContent = b.n(s) }
     }
@@ -193,11 +194,11 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
         {phase === 'pause' && <div className="arc-card" data-testid="arc-paused"><h3>PAUSED</h3><div className="arc-snd in"><SoundBtns id="arc-snd" className="" size={24} /></div><div className="arc-row"><button type="button" className="px-btn" onClick={() => onDone(null)} data-testid="arc-quit">{practice ? 'เลิกเล่น' : quitText}</button><button type="button" className="px-btn ready" onClick={resume} data-testid="arc-resume">CONTINUE</button></div></div>}
         {phase === 'word' && word && <div className="arc-card arc-word" data-testid="arc-word"><small>ตอบถูกได้พลังพิเศษ</small><b lang={word.rev ? undefined : word.lang}>{word.show}</b>
           <div className="arc-opts">{word.opts.map((o, i) => <button key={o} type="button" data-word data-ok={o === word.ans ? 1 : 0} className={`px-btn ${word.pick ? (o === word.ans ? 'good' : o === word.pick ? 'bad' : '') : ''}`} onClick={() => answer(o)}><kbd>{i + 1}</kbd>{o}</button>)}</div></div>}
-        {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)} ref={(el) => { if (el && !el.dataset.fin) { el.dataset.fin = 1; finale(el, { won: res.won ?? res.q >= 0.35, calm }) } }}>
+        {phase === 'end' && res && <div className="arc-card arc-end" data-testid="arc-end" data-q={res.q.toFixed(3)} ref={(el) => { if (el && !el.dataset.fin) { el.dataset.fin = 1; const st = el.querySelector('.pl-star'); if (st) starsIn(st, 9, 0.7); const w8 = countUp(el, ':scope > p', calm); el.style.setProperty('--slam', `${w8}s`); finale(el, { wait: w8, won: res.won ?? res.q >= 0.35, calm }) } }}>
           <div className="arc-grade" style={{ color: TONE[res.grade] }}>{res.grade}</div><b className="arc-score">{res.score.toLocaleString()}{res.fresh && <em>NEW RECORD!</em>}</b>
           {res.lines.map((l) => <p key={l}>{l}</p>)}
           {stage && <p>{!(res.won ?? res.q >= 0.35) ? '★' : stage.mission.done(st.current.s) ? '✓' : '✗'} ภารกิจ: {stage.mission.th}{!(res.won ?? res.q >= 0.35) ? ' (นับเมื่อผ่านด่าน)' : ''}</p>}
-          {res.got && <div className="pl-got" data-testid="pl-got">{res.got.fresh > 0 && <p className="pl-star">{'★'.repeat(res.got.fresh)} ได้ดาวใหม่ {res.got.fresh} ดวง</p>}{res.got.shards != null && <div className={`pl-drop${res.got.shards ? ' on' : ''}`} data-testid="pl-drop" data-n={res.got.shards} data-t={res.got.shards >= 5 ? 3 : res.got.shards >= 3 ? 2 : res.got.shards ? 1 : 0}><Emo e="💠" size={40} /><div><b>{res.got.shards ? `+${res.got.shards}` : 'NO DROP'}</b><span>{res.got.shards ? `เศษอุปกรณ์ · มีทั้งหมด ${res.got.total.toLocaleString()}` : res.got.won ? 'รอบนี้เศษอุปกรณ์ไม่ดรอป เล่นอีกได้ไม่จำกัด' : 'ต้องผ่านก่อน เศษอุปกรณ์ถึงจะมีโอกาสดรอป'}</span></div></div>}<div className="pl-gots">{res.got.rows.map(([e, t]) => <span key={t}><Emo e={e} size={28} /><i>{t}</i></span>)}</div><small>{res.got.rows.length ? `ของอื่นวันนี้เก็บได้อีก ${res.got.left} รอบ · เศษอุปกรณ์ไม่จำกัด` : 'ของอื่นวันนี้เก็บครบแล้ว · เศษอุปกรณ์ยังได้ทุกรอบ'}</small></div>}
+          {res.got && <div className="pl-got" data-testid="pl-got">{res.got.fresh > 0 && <p className="pl-star"><span>{Array.from({ length: res.got.fresh }, (_, i) => <i key={i}>★</i>)}</span> ได้ดาวใหม่ {res.got.fresh} ดวง</p>}{res.got.shards != null && <div className={`pl-drop${res.got.shards ? ' on' : ''}`} data-testid="pl-drop" data-n={res.got.shards} data-t={res.got.shards >= 5 ? 3 : res.got.shards >= 3 ? 2 : res.got.shards ? 1 : 0}><Emo e="💠" size={40} /><div><b>{res.got.shards ? `+${res.got.shards}` : 'NO DROP'}</b><span>{res.got.shards ? `เศษอุปกรณ์ · มีทั้งหมด ${res.got.total.toLocaleString()}` : res.got.won ? 'รอบนี้เศษอุปกรณ์ไม่ดรอป เล่นอีกได้ไม่จำกัด' : 'ต้องผ่านก่อน เศษอุปกรณ์ถึงจะมีโอกาสดรอป'}</span></div></div>}<div className="pl-gots">{res.got.rows.map(([e, t]) => <span key={t}><Emo e={e} size={28} /><i>{t}</i></span>)}</div><small>{res.got.rows.length ? `ของอื่นวันนี้เก็บได้อีก ${res.got.left} รอบ · เศษอุปกรณ์ไม่จำกัด` : 'ของอื่นวันนี้เก็บครบแล้ว · เศษอุปกรณ์ยังได้ทุกรอบ'}</small></div>}
           <div className="arc-row">{practice ? <><button type="button" className="px-btn" onClick={() => onDone(res)} data-testid="arc-done">CLOSE</button><button type="button" className="px-btn ready" onClick={again} data-testid="arc-again">PLAY AGAIN</button></> : <button type="button" className="px-btn ready" onClick={() => onDone(res)} data-testid="arc-done">CLAIM</button>}</div>
         </div>}
       </div>

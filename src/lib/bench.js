@@ -17,9 +17,9 @@ export const GAMES = ['pot', 'blade', 'delve', 'brawl', 'fort', 'fling', 'ride',
 /* ---------- things ---------- */
 export const ITEMS = {
   core: { th: 'แก่นมอน', e: 'gv/i_core', from: 'fling', use: 'ปลุกพลังมอนที่เลี้ยง' }, ore: { th: 'แร่เงา', e: 'mat_iron', from: 'delve', use: 'ตีอาวุธ' }, rune: { th: 'รูนธาตุ', e: 'gv/i_rune', from: 'delve', use: 'ใส่ธาตุให้อาวุธ' },
-  steel: { th: 'เหล็กกล้า', e: 'gv/i_steel', from: 'blade', use: 'ตีอาวุธ เสริมเลื่อนและโต๊ะ Pinball' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
+  steel: { th: 'เหล็กกล้า', e: 'gv/i_steel', from: 'blade', use: 'ตีอาวุธ เสริมรถแข่งและโต๊ะ Pinball' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
   seed: { th: 'เมล็ดหายาก', e: 'pl_seed', from: 'ride', use: 'ปลูกสมุนไพรโดยไม่จ่ายค่าเมล็ด' }, bait: { th: 'เหยื่อวิเศษ', e: 'gv/i_bait', from: 'ride', use: 'เหวี่ยงครั้งนั้นมีโอกาสได้ปลาหายากขึ้น' }, oil: { th: 'น้ำมันปลา', e: 'rl_flask', from: 'angler', use: 'อาหารชั้นดีของมอน' },
-  scale: { th: 'เกล็ดมุก', e: 'gv/i_scale', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'gv/i_dust', from: 'sky', use: 'อัปอาคมอาวุธ แต่งเลื่อน เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูก Pinball' },
+  scale: { th: 'เกล็ดมุก', e: 'gv/i_scale', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'gv/i_dust', from: 'sky', use: 'อัปอาคมอาวุธ แต่งรถแข่ง เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูก Pinball' },
 }
 /** a thing of the game is drawn from this list, once for every one he gets (the pot brews what he chose) */
 export const GIVES = { pot: ['potion'], blade: ['steel'], delve: ['ore', 'ore', 'rune'], brawl: ['mark'], fort: ['plan'], fling: ['core'], ride: ['seed', 'bait'], angler: ['oil', 'scale'], sky: ['dust'], pinball: ['glass'] }
@@ -75,7 +75,7 @@ export const TOOLS = {
   blade: [tool('plain', 'ค้อนช่าง', 'ค้อนธรรมดา'), tool('light', 'ค้อนเบา', 'ช่องทองกว้าง ตีแม่นขึ้น', { zone: 1 }, {}, { oil: 4 }), tool('heavy', 'ค้อนหนัก', 'คมเริ่มต้นสูง เหล็กร้าวยาก', { edge: 1, cool: 1 }, {}, { ore: 6 })],
   fort: [tool('mayor', 'เจ้าเมือง', 'ไม่มีถนัดพิเศษ'), tool('mage', 'จอมเวทดาวตก', 'ดาวตกชาร์จไวและแรง', { star: 1 }, {}, { rune: 2 }), tool('smith', 'นายช่าง', 'อัปเกรดและรวมป้อมคุ้มขึ้น เหรียญดี', { twin: 1, coin: 1 }, {}, { steel: 5 })],
   fling: [tool('flag', 'ธงทีม', 'ไม่มีถนัดพิเศษ'), tool('wall', 'ธงกำแพง', 'ชิ่งกำแพงแล้วแรงขึ้น', { wall: 1 }, {}, { mark: 3 }), tool('pals', 'ธงเพื่อนซี้', 'ท่าของเพื่อนแรงขึ้น', { friend: 1 }, {}, { core: 5 })],
-  ride: [tool('wood', 'เลื่อนไม้', 'เลื่อนคู่ใจ'), tool('light', 'เลื่อนเบา', 'หมุนไว กระโดดสูง แต่ลังน้อยลง 1', { spin: 1, spring: 1 }, { life: -1 }, { steel: 4 }), tool('star', 'เลื่อนดาวตก', 'แต่งด้วยฝุ่นดาว ตีลังกาแล้วพุ่งแรงขึ้น ดูดเหรียญ', { flame: 1, magnet: 1 }, {}, { dust: 6 }), tool('cargo', 'เลื่อนบรรทุก', 'ลังเพิ่ม 2 ใบ แต่ลื่นน้อยลง', {}, { life: 2, pow: -0.08 }, { plan: 4 })],
+  ride: [tool('wood', 'รถไม้', 'รถคู่ใจ ขับง่าย'), tool('light', 'รถเบา', 'ดริฟต์ชาร์จไว ลงพื้นนุ่ม แต่เร็วสุดน้อยลงนิดหน่อย', { drift: 1, spring: 1 }, { pow: -0.06 }, { steel: 4 }), tool('star', 'รถดาวตก', 'แต่งด้วยฝุ่นดาว เทอร์โบอยู่นานขึ้น ดูดเหรียญ', { flame: 1, magnet: 1 }, {}, { dust: 6 }), tool('cargo', 'รถเกราะ', 'เริ่มแข่งพร้อมโล่ 2 ชั้น แต่เร็วสุดน้อยลง', {}, { life: 2, pow: -0.08 }, { plan: 4 })],
   sky: [tool('drake', 'มังกรน้อย', 'บินคล่อง ยิงตรง'), tool('wide', 'ปีกพัด', 'ยิงกระจายตั้งแต่เริ่ม', { fan: 1 }, {}, { glass: 4 }), tool('lance', 'หัวหอก', 'กระสุนทะลุและแรง แต่หัวใจน้อยลง 1', { pierce: 1, power: 1 }, { life: -1 }, { dust: 6 })],
   pinball: [tool('steel', 'ลูกเหล็ก', 'ลูกมาตรฐาน'), tool('fire', 'ลูกไฟ', 'ชนปุ่มมอนแรงเป็นสองเท่า', { fire: 1 }, {}, { glass: 5 }), tool('gem', 'ลูกผลึก', 'คะแนนทุกอย่าง +30%', { gem: 1 }, {}, { dust: 5 }), tool('moon', 'ลูกจันทร์', 'ตกช้าลง คุมง่าย', { moon: 1 }, {}, { scale: 5 })],
   angler: [tool('bamboo', 'คันไผ่', 'คันคู่บ้าน'), tool('strong', 'คันเหล็กกล้า', 'สายทนขึ้น ปลาดิ้นแรงก็ไม่ขาดง่าย', { strong: 1 }, {}, { steel: 4 }), tool('swift', 'รอกลม', 'กรอสายไวขึ้น', { swift: 1 }, {}, { plan: 4 })],
@@ -84,7 +84,7 @@ export const TOOLS = {
 /* ---------- upgrades that stay ---------- */
 export const UPS = {
   tower: { th: 'Strong Towers', e: 'em_tower', d: (l) => `ทุกป้อมแรงขึ้น ${l * 5}%`, it: 'plan', cost: [2, 4, 6, 9, 12], game: 'fort', kit: (l) => ({ pow: l * 0.05 }) }, gate: { th: 'Thick Gate', e: 'fin_vault', d: (l) => `ประตูเมือง +${l * 2}`, it: 'plan', cost: [2, 3, 5, 7, 10], game: 'fort', kit: (l) => ({ life: l }) },
-  sled: { th: 'Sled Frame', e: 'mat_wood', d: (l) => `ลังเพิ่ม ${Math.ceil(l / 2)} ใบ${l > 1 ? ` ลื่นขึ้น ${Math.floor(l / 2) * 6}%` : ''}`, it: 'steel', cost: [3, 4, 6, 9], game: 'ride', kit: (l) => ({ life: Math.ceil(l / 2), pow: Math.floor(l / 2) * 0.06 }) }, wing: { th: 'Wing Armor', e: 'mat_feather', d: (l) => `ฝูงเงา: เกราะเริ่มต้น ${l} · ยิงแรงขึ้น ${l * 5}%`, it: 'dust', cost: [4, 8], game: 'sky', kit: (l) => ({ guard: l, pow: l * 0.05 }) },
+  sled: { th: 'Kart Frame', e: 'gv/k_gear', d: (l) => `Kart Rush: เริ่มแข่งพร้อมโล่ ${Math.ceil(l / 2)} ชั้น${l > 1 ? ` เร็วสุดเพิ่ม ${(Math.floor(l / 2) * 1.3).toFixed(1)}%` : ''}`, it: 'steel', cost: [3, 4, 6, 9], game: 'ride', kit: (l) => ({ life: Math.ceil(l / 2), pow: Math.floor(l / 2) * 0.06 }) }, wing: { th: 'Wing Armor', e: 'mat_feather', d: (l) => `ฝูงเงา: เกราะเริ่มต้น ${l} · ยิงแรงขึ้น ${l * 5}%`, it: 'dust', cost: [4, 8], game: 'sky', kit: (l) => ({ guard: l, pow: l * 0.05 }) },
   table: { th: 'Steel Flippers', e: 'it_ball', d: (l) => `Pinball: ลูกเพิ่ม ${l}`, it: 'steel', cost: [5, 10], game: 'pinball', kit: (l) => ({ life: l }) }, tank: { th: 'Bigger Tank', e: 'em_splash', d: (l) => `ทุกตู้เลี้ยงปลาเพิ่ม ${l} ตัว`, it: 'plan', cost: [6, 12] }, cross: { th: 'Second Flower Table', e: 'pl_potbud', d: () => 'ผสมดอกไม้ได้พร้อมกัน 2 คู่', it: 'plan', cost: [10] },
 }
 export const costText = (c) => Object.entries(c || {}).map(([k, n]) => `${ITEMS[k].th} ${n}`).join(' + ')
@@ -112,10 +112,14 @@ export function harvestOf(r, rnd = Math.random) {
   for (let i = 0; i < n; i++) { const k = l[Math.floor(rnd() * l.length)]; if (k === 'potion') pot[r.brew in POTIONS ? r.brew : 'power'] = (pot[r.brew in POTIONS ? r.brew : 'power'] || 0) + 1; else it[k] = (it[k] || 0) + 1 }
   return { it, pot, part: parts && LANDS.includes(r.map) ? { [r.map]: parts } : {} }
 }
+/** the blades of Blade Forge that hang on the rack of the workshop: the best six, for the eye only */
+export const RACK = 6, RANK = { S: 5, A: 4, B: 3, C: 2, D: 1 }
+export const hang = (l, made) => [...(l || []), ...(made || []).map(({ wp, m, el, g, sharp, th }) => ({ wp, m, el, g, sharp, th }))].filter((x) => RANK[x.g]).sort((x, y) => RANK[y.g] - RANK[x.g] || y.sharp - x.sharp).slice(0, RACK)
 /** the end of a run: stars for a stage, a harvest while there is one left today, and the shards of every run → { f, gain, shards, total, left, fresh } */
 export function settle(f, r, { day, habits = 0, rnd = Math.random } = {}) {
   let b = benchOf(f), fresh = 0, gain = null; const left = runsLeft(f, day, habits)
   if (r.stage) { const old = starSet(f, r.game, r.map), now = { a: old.a || (r.won ? 1 : 0), b: old.b || (r.won && r.q >= STAR2 ? 1 : 0), c: old.c || (r.won && r.mission ? 1 : 0) }; fresh = now.a + now.b + now.c - (old.a || 0) - (old.b || 0) - (old.c || 0); b = { ...b, stars: { ...b.stars, [r.game]: { ...(b.stars[r.game] || {}), [r.map]: now } } } }
+  if (r.made?.length) b = { ...b, rack: hang(b.rack, r.made) }
   let out = { ...f, bench: b }
   if (left > 0) { gain = harvestOf(r, rnd); b = { ...b, day: { d: day, n: (b.day?.d === day ? b.day.n || 0 : 0) + 1 } }; out = giveAll({ ...out, bench: b }, gain) }
   const shards = shardsOf(r, rnd); if (shards) out = giveAll(out, { shards })

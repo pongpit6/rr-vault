@@ -21,7 +21,7 @@ import { todayBkk } from '../../lib/bkkDate'
 import { weekKey } from '../../lib/town'
 import { goGameTab } from '../GameHub'
 import { sfx } from '../../lib/sfx'
-import { ACT_LINE } from '../../lib/gameNames'
+import { ACT_LINE, recKey } from '../../lib/gameNames'
 
 const GameHall = lazy(() => import('./GameHall'))
 const ART = Object.fromEntries([...CARDS, ...MORE].map((x) => [x[0], x]))
@@ -58,7 +58,7 @@ export default function GameHome({ rpg }) {
     {retired && <div className="px-inner p-2 text-[13px] flex items-start gap-2" data-testid="legacy-retired"><span className="flex-1"><b>เปลี่ยนเป็นกิจกรรมแบบใหม่ทั้งหมดแล้ว</b> รอบแบบเดิมที่ค้างอยู่ถูกปิด รางวัลที่ได้ไปแล้วไม่หาย และเริ่มรอบใหม่ได้เลยสัปดาห์นี้</span><button type="button" className="px-tab min-h-[40px]" onClick={() => rpg.setFarm?.({ legacyRetiredSeen: true })} data-testid="legacy-ok">รับทราบ</button></div>}
     {hot.length > 0 && <section data-testid="continue-list"><h2><En t="WAITING FOR YOU" th="รออยู่วันนี้" /></h2><div className="gh-hot">{hot.slice(0, 6).map((s) => <button key={s.id} type="button" data-ph={s.phase} onClick={() => open({ act: s.id })} data-testid={`continue-${s.id}`}><Emo e={ACT_INFO[s.id].e} size={30} /><span><b>{ACT_INFO[s.id].th}</b><small>{ACT_LINE[s.id]}</small><small>{s.tx}</small></span><em>{s.phase === 'event' ? 'DECIDE' : s.phase === 'claim' ? 'CLAIM' : 'PLAY'}</em></button>)}</div></section>}
     <section><h2><En t="ALL GAMES" th="เลือกเกมที่อยากเล่น" /></h2><div className="hall gh-cards" ref={box} data-testid="hall">
-      {GAME_CARDS.map((c) => { const [, name, line, unit, art] = ART[c.g], pic = typeof art === 'string' ? art : null, n = starsIn(f, c.g), rec = f.act?.arcade?.[c.g], g = GIVES[c.g][0], acts = [...(c.acts || []), ...(c.full ? [c.full] : [])].map((id) => S[id]), r = chase.rows.find((x) => x.g === c.g), a = acts.find(isHot) || acts[0]
+      {GAME_CARDS.map((c) => { const [, name, line, unit, art] = ART[c.g], pic = typeof art === 'string' ? art : null, n = starsIn(f, c.g), rec = f.act?.arcade?.[recKey(c.g)], g = GIVES[c.g][0], acts = [...(c.acts || []), ...(c.full ? [c.full] : [])].map((id) => S[id]), r = chase.rows.find((x) => x.g === c.g), a = acts.find(isHot) || acts[0]
         return <button key={c.g} type="button" onClick={() => open(c.full ? { act: c.full } : { game: c.g })} data-testid={`hall-${c.g}`} data-hot={acts.some(isHot) ? 1 : 0} style={pic ? { backgroundImage: `url(./sprites/${pic}.png)`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
           {!pic && <canvas data-card={c.g} aria-hidden />}<em><Emo e="⭐" size={14} />{n}/24{r && <> · <Emo e="🏆" size={14} /><span className="lg">{beaten(r) ? 'Cleared' : 'Weekly'}</span></>}</em><em className="r" title={g === 'potion' ? 'ยาที่มี' : `${ITEMS[g].th}ที่มี`}><Emo e={ITEMS[g]?.e || 'rl_flask'} size={18} />{g === 'potion' ? Object.values(b.pot).reduce((x, y) => x + y, 0) : b.it[g] || 0}</em>
           <span><b>{c.th || name}</b><small className="line">{c.line || line}</small><small>{a ? <i data-ph={a.phase}>{c.full ? '' : `${ACT_INFO[a.id].th}: `}{a.tx}</i> : rec?.best ? <i>สถิติ {rec.best.toLocaleString()} {unit}</i> : null}</small></span></button> })}
