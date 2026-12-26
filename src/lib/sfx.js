@@ -79,6 +79,8 @@ export const SOUNDS = {
   rumble: () => { noise(0, 0.5, 0.08, { type: 'lowpass', f: 220, f2: 90 }); tone(55, 0, 0.5, 'sawtooth', 0.04, 40) },
   roar: () => { noise(0, 0.55, 0.07, { type: 'bandpass', f: 500, f2: 180, q: 0.8 }); tone(110, 0, 0.5, 'sawtooth', 0.05, 70) },
   shield: () => { tone(660, 0, 0.14, 'triangle', 0.045, 880); tone(990, 0.05, 0.14, 'triangle', 0.03, 1320) },
+  heart: () => { tone(58, 0, 0.1, 'sine', 0.16, 44); tone(52, 0.17, 0.12, 'sine', 0.11, 40) },
+  stamp: () => { tone(120, 0, 0.12, 'square', 0.09, 60); noise(0, 0.1, 0.1, { type: 'lowpass', f: 900, f2: 200 }); notes([784, 1047], 'triangle', 0.05, 0.05, 0.2) },
   heal: () => notes([523, 659, 784, 1047], 'triangle', 0.04, 0.05, 0.14),
   // fishing
   cast: () => { noise(0, 0.22, 0.05, { f: 500, f2: 3000, q: 0.7 }); tone(900, 0.05, 0.2, 'triangle', 0.02, 1600) },

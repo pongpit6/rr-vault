@@ -16,10 +16,10 @@ export const GAMES = ['pot', 'blade', 'delve', 'brawl', 'fort', 'fling', 'ride',
 
 /* ---------- things ---------- */
 export const ITEMS = {
-  core: { th: 'แก่นมอน', e: 'em_glow', from: 'fling', use: 'ปลุกพลังมอนที่เลี้ยง' }, ore: { th: 'แร่เงา', e: 'mat_iron', from: 'delve', use: 'ตีอาวุธ' }, rune: { th: 'รูนธาตุ', e: 'ev_blade', from: 'delve', use: 'ใส่ธาตุให้อาวุธ' },
-  steel: { th: 'เหล็กกล้า', e: 'it_hammer', from: 'blade', use: 'ตีอาวุธ เสริมเลื่อนและโต๊ะ Pinball' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
-  seed: { th: 'เมล็ดหายาก', e: 'pl_seed', from: 'ride', use: 'ปลูกสมุนไพรโดยไม่จ่ายค่าเมล็ด' }, bait: { th: 'เหยื่อวิเศษ', e: 'it_rod', from: 'ride', use: 'เหวี่ยงครั้งนั้นมีโอกาสได้ปลาหายากขึ้น' }, oil: { th: 'น้ำมันปลา', e: 'rl_flask', from: 'angler', use: 'อาหารชั้นดีของมอน' },
-  scale: { th: 'เกล็ดมุก', e: 'ch_pierce', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'mat_star', from: 'sky', use: 'อัปอาคมอาวุธ แต่งเลื่อน เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูก Pinball' },
+  core: { th: 'แก่นมอน', e: 'gv/i_core', from: 'fling', use: 'ปลุกพลังมอนที่เลี้ยง' }, ore: { th: 'แร่เงา', e: 'mat_iron', from: 'delve', use: 'ตีอาวุธ' }, rune: { th: 'รูนธาตุ', e: 'gv/i_rune', from: 'delve', use: 'ใส่ธาตุให้อาวุธ' },
+  steel: { th: 'เหล็กกล้า', e: 'gv/i_steel', from: 'blade', use: 'ตีอาวุธ เสริมเลื่อนและโต๊ะ Pinball' }, mark: { th: 'ตราบอส', e: 'rl_badge', from: 'brawl', use: 'ปลดท่าไม้ตาย เปิดช่องรูนที่สองของอาวุธ' }, plan: { th: 'แบบแปลน', e: 'rl_map', from: 'fort', use: 'เสริมป้อม ตู้ปลา เรือนกระจก' },
+  seed: { th: 'เมล็ดหายาก', e: 'pl_seed', from: 'ride', use: 'ปลูกสมุนไพรโดยไม่จ่ายค่าเมล็ด' }, bait: { th: 'เหยื่อวิเศษ', e: 'gv/i_bait', from: 'ride', use: 'เหวี่ยงครั้งนั้นมีโอกาสได้ปลาหายากขึ้น' }, oil: { th: 'น้ำมันปลา', e: 'rl_flask', from: 'angler', use: 'อาหารชั้นดีของมอน' },
+  scale: { th: 'เกล็ดมุก', e: 'gv/i_scale', from: 'angler', use: 'ขัดอาวุธ ปรุงยาที่เลือกเอง' }, dust: { th: 'ฝุ่นดาว', e: 'gv/i_dust', from: 'sky', use: 'อัปอาคมอาวุธ แต่งเลื่อน เสริมปีก' }, glass: { th: 'เศษผลึก', e: 'mat_crystal', from: 'pinball', use: 'สุ่มของขวัญใหม่ระหว่างเล่น ทำลูก Pinball' },
 }
 /** a thing of the game is drawn from this list, once for every one he gets (the pot brews what he chose) */
 export const GIVES = { pot: ['potion'], blade: ['steel'], delve: ['ore', 'ore', 'rune'], brawl: ['mark'], fort: ['plan'], fling: ['core'], ride: ['seed', 'bait'], angler: ['oil', 'scale'], sky: ['dust'], pinball: ['glass'] }
@@ -38,19 +38,19 @@ export const RUNS = { base: 3, max: 8 }
 
 /* ---------- potions: one a day in the hunt, or one before a run ---------- */
 export const POTIONS = {
-  power: { th: 'ยาแรงช้าง', e: 'hb_exercise', key: 'power', v: 5, hunt: 'พลังทีม +5%', kit: { pow: 0.15 }, game: 'แรงขึ้น 15%' }, guard: { th: 'ยาเกราะหิน', e: 'rl_shield', key: 'win', v: 1.5, hunt: 'โอกาสชนะ +1.5', kit: { life: 1 }, game: 'ชีวิตเพิ่ม 1 ขั้น' },
-  mat: { th: 'ยานักเก็บ', e: 'pl_basket', key: 'mat', v: 4, hunt: 'วัสดุดรอป +4%', kit: { more: 1 }, game: 'ผ่านแล้วได้ของเกมเพิ่ม 1' }, rare: { th: 'ยาตาเหยี่ยว', e: 'sk_eagle', key: 'rare', v: 2, hunt: 'ของหายาก +2', kit: { offer: 1 }, game: 'ของขวัญให้เลือกเพิ่ม 1 อย่าง' },
-  xp: { th: 'ยาปัญญา', e: 'hb_vocab', key: 'xp', v: 5, hunt: 'EXP การล่า +5%', kit: { first: 1 }, game: 'เริ่มเกมพร้อมของขวัญ 1 อย่าง' }, proc: { th: 'ยาใจนิ่ง', e: 'hb_meditate', key: 'proc', v: 3, hunt: 'สกิลทำงาน +3%', kit: { calm: 0.1 }, game: 'อันตรายมาช้าลง 10%' },
+  power: { th: 'ยาแรงช้าง', e: 'gv/p_power', key: 'power', v: 5, hunt: 'พลังทีม +5%', kit: { pow: 0.15 }, game: 'แรงขึ้น 15%' }, guard: { th: 'ยาเกราะหิน', e: 'gv/p_guard', key: 'win', v: 1.5, hunt: 'โอกาสชนะ +1.5', kit: { life: 1 }, game: 'ชีวิตเพิ่ม 1 ขั้น' },
+  mat: { th: 'ยานักเก็บ', e: 'gv/p_mat', key: 'mat', v: 4, hunt: 'วัสดุดรอป +4%', kit: { more: 1 }, game: 'ผ่านแล้วได้ของเกมเพิ่ม 1' }, rare: { th: 'ยาตาเหยี่ยว', e: 'gv/p_rare', key: 'rare', v: 2, hunt: 'ของหายาก +2', kit: { offer: 1 }, game: 'ของขวัญให้เลือกเพิ่ม 1 อย่าง' },
+  xp: { th: 'ยาปัญญา', e: 'gv/p_xp', key: 'xp', v: 5, hunt: 'EXP การล่า +5%', kit: { first: 1 }, game: 'เริ่มเกมพร้อมของขวัญ 1 อย่าง' }, proc: { th: 'ยาใจนิ่ง', e: 'gv/p_proc', key: 'proc', v: 3, hunt: 'สกิลทำงาน +3%', kit: { calm: 0.1 }, game: 'อันตรายมาช้าลง 10%' },
 }
 
 /* ---------- weapons ---------- */
 export const WEAPONS = {
-  sword: { th: 'ดาบ', e: 'gr_weapon1', d: 'สมดุล สวนกลับได้เมื่อหลบเฉียดฉิว' }, spear: { th: 'หอก', e: 'ch_pierce', d: 'แทงได้ไกล 2 ช่อง' }, hammer: { th: 'ค้อนศึก', e: 'it_hammer', d: 'หนัก ช้า ทุบการ์ดแตก ตีแล้วกระเด็น' },
-  twin: { th: 'มีดคู่', e: 'gr_weapon0', d: 'เร็ว ตีสองครั้ง แต่เบากว่า' }, staff: { th: 'คทา', e: 'gr_weapon4', d: 'เกจท่าใหญ่เต็มไว' },
+  sword: { th: 'ดาบ', e: 'gr_weapon1', d: 'สมดุล สวนกลับได้เมื่อหลบเฉียดฉิว' }, spear: { th: 'หอก', e: 'gv/i_spear', d: 'แทงได้ไกล 2 ช่อง' }, hammer: { th: 'ค้อนศึก', e: 'it_hammer', d: 'หนัก ช้า ทุบการ์ดแตก ตีแล้วกระเด็น' },
+  twin: { th: 'มีดคู่', e: 'gv/i_twin', d: 'เร็ว ตีสองครั้ง แต่เบากว่า' }, staff: { th: 'คทา', e: 'gv/i_staff', d: 'เกจท่าใหญ่เต็มไว' },
 }
 export const ELEMENTS = {
-  fire: { th: 'ไฟ', e: 'el_fire', key: 'power', v: 3, hunt: (v) => `พลังทีม +${v}%`, game: 'ศัตรูติดไฟ เจ็บต่อเนื่อง' }, ice: { th: 'น้ำแข็ง', e: 'sh_ice', key: 'win', v: 1, hunt: (v) => `โอกาสชนะ +${v}`, game: 'ศัตรูช้าลง' }, bolt: { th: 'สายฟ้า', e: 'sh_bolt', key: 'proc', v: 3, hunt: (v) => `สกิลทำงาน +${v}%`, game: 'มีโอกาสผ่าซ้ำ' },
-  light: { th: 'แสง', e: 'pl_sun', key: 'xp', v: 3, hunt: (v) => `EXP การล่า +${v}%`, game: 'ล้มศัตรูแล้วฟื้นชีวิต' }, wind: { th: 'ลม', e: 'el_leaf', key: 'mat', v: 2, hunt: (v) => `วัสดุดรอป +${v}%`, game: 'เคลื่อนไหวไวขึ้น' },
+  fire: { th: 'ไฟ', e: 'el_fire', key: 'power', v: 3, hunt: (v) => `พลังทีม +${v}%`, game: 'ศัตรูติดไฟ เจ็บต่อเนื่อง' }, ice: { th: 'น้ำแข็ง', e: 'gv/i_ice', key: 'win', v: 1, hunt: (v) => `โอกาสชนะ +${v}`, game: 'ศัตรูช้าลง' }, bolt: { th: 'สายฟ้า', e: 'gv/i_bolt', key: 'proc', v: 3, hunt: (v) => `สกิลทำงาน +${v}%`, game: 'มีโอกาสผ่าซ้ำ' },
+  light: { th: 'แสง', e: 'gv/i_light', key: 'xp', v: 3, hunt: (v) => `EXP การล่า +${v}%`, game: 'ล้มศัตรูแล้วฟื้นชีวิต' }, wind: { th: 'ลม', e: 'gv/i_wind', key: 'mat', v: 2, hunt: (v) => `วัสดุดรอป +${v}%`, game: 'เคลื่อนไหวไวขึ้น' },
 }
 export const WPN_COST = { ore: 5, steel: 3, rune: 1 }, WPN_MAX = 12, ENCH = [0, 0, 3, 5, 8, 12] /* dust to reach a level */, POLISH = [2, 4, 6] /* scales */
 export const QUAL = { C: 1, D: 1, B: 2, A: 3, S: 4 }, QUAL_TH = ['', 'พอใช้', 'ดี', 'ชั้นเลิศ', 'ชิ้นเอก']

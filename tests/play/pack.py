@@ -9,6 +9,7 @@ for w in words:
     if os.path.exists(S + w + '.png'): names.add(w)
     if os.path.exists(S + 'mon_' + w + '.png'): names |= {f'mon_{w}{x}' for x in ('', '_anim', '_atk', '_hurt')}
 names |= {f'buyer_{i}{s}' for i in range(8) for s in ('', '_idle', '_atk')} | {f'map_{l}' for l in 'meadow forest mine swamp desert snow volcano shadow'.split()} | {f'npc_{n}{s}' for n in ('alchemist', 'smith', 'merchant') for s in ('', '_idle', '_atk')} | {f'hero_{a}' for a in 'idle walk atk hurt jump roll faint'.split()}
+names |= {'gv/' + os.path.basename(f)[:-4] for f in glob.glob(S + 'gv/*.png')}
 I = [(n, Image.open(S + n + '.png').convert('RGBA')) for n in sorted(names) if os.path.exists(S + n + '.png')] + [('icons-px', Image.open(R + '/public/icons-px.png').convert('RGBA'))]
 I.sort(key=lambda a: (-a[1].height, -a[1].width)); W = max(2048, max(i.width for _, i in I)); x = y = h = 0; rects = {}
 for n, i in I:

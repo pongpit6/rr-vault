@@ -75,3 +75,13 @@
 .pl-drop.on{border-color:#22d3ee;background:#083344;animation:pl-drop .55s .45s cubic-bezier(.2,1.6,.4,1) both}.pl-drop.on canvas,.pl-drop.on img{filter:none;opacity:1}.pl-drop.on b{font-size:28px;color:#67e8f9}.pl-drop.on span{color:#e0f2fe}
 @keyframes pl-drop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1;box-shadow:0 0 26px #22d3ee}100%{transform:none;opacity:1;box-shadow:0 0 0 transparent}}
 .pl-drop.calm{animation:none}@media (prefers-reduced-motion:reduce){.pl-drop.on{animation:none}}
+
+/* the end card (juice.js finale): the grade is slammed on, paper rain on a win */
+.pl-slam{animation:pl-slam .34s cubic-bezier(.5,0,.9,.4) both}
+@keyframes pl-slam{0%{transform:scale(3.4) rotate(-14deg);opacity:0}80%{transform:scale(.92) rotate(-3deg);opacity:1}100%{transform:none;opacity:1}}
+.pl-thud{animation:pl-thud .22s linear!important}
+@keyframes pl-thud{25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
+.pl-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pl-rain i{position:absolute;top:-16px;width:9px;height:14px;animation:pl-rain 2.4s linear both}
+@keyframes pl-rain{0%{transform:none;opacity:1}85%{opacity:1}100%{transform:translate(var(--x),92vh) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){.pl-slam,.pl-thud{animation:none!important}.pl-rain{display:none}}

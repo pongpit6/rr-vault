@@ -567,3 +567,12 @@ Owner: "ปรับปรุงเรื่องนี้ให้เกิด
 - From Sunday 27 Dec 2026. 2, 3, 4 and 5 come on a quarter of the Sundays each. Still the same on every device and not to be rerolled by opening the page again.
 - Unchanged: 62/30/8, only maps with a 90% win chance, price 130 to 180% of the appraisal, no options. Which pieces come on a given Sunday is a new draw.
 - `tests/check-geartrader.mjs` (CI) measures 2,000 Sundays.
+
+## #110 Game juice in all ten games, and Pixel Grove pictures where we had none (26 Dec 2026)
+Owner, 09:09: pictures that already work are not replaced, only what is missing is filled with Pixel Grove; and the ideas of the "game juice" page are used in many places so the games feel more fun.
+- **Pictures:** 35 effect strips, with 19 workshop icons that had only been borrowed (things, potions, three weapons, three elements) and the five Town Projects. Files in `public/sprites/gv/`, sizes in `src/lib/gvSheets.js`. Source: github.com/goemon-labs/pixel-grove, CC0 1.0, made with AI; drawn once offline into PNG, their code is not in the app. Characters, monsters, stages and every icon with a picture of its own stay. An exception to "all art from PixelLab" (art/ART_STYLE.md), for these files only.
+- **What a player sees** (`components/play/juice.js`, `arcade/paint.js`): foes die in the way of their kind (melt, crumble, soul, thrown away; a boss shakes, cracks and falls apart); a boss walks on in a short scene that stops the clock (a tap or a key goes on); foes of a new room drop in; ROOM CLEAR and other words are stamped; foes on fire, poisoned, frozen, stunned or asleep carry a sign; a red edge with a heartbeat when he is nearly down; coins fly to the purse; every skill, parry, guard break and finisher has an effect of its own; the grade is slammed on the end card and the number runs up.
+- **Not changed:** rules, rewards, chances, difficulty, saves, Crystal Duel. The engines in `lib/play` and `lib/arcade` import nothing of it (`tests/check-gv.mjs`). During the entrance of a boss the game stands still, so no time is lost.
+- Reduced motion: a dying foe only fades, no drop, no rain, no shake; the entrance is shorter.
+- Tests: `tests/check-gv.mjs` (CI), `tests/juice-ui.py W H tag [games]` plays each game and waits for these moments.
+- On the way: FLOOR/ROUND ran into the score beside it since the headings became English (#104); the place is measured now. The sky shooter said "คลื่น" where the others say WAVE.

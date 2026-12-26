@@ -21,3 +21,6 @@ Every new picture must match these references, so the game looks like one world.
 ## Never
 - Asset brand logos (BTC, stocks, banks) stay as they are.
 - The PixelLab key is never committed.
+
+## Exception since 26 Dec 2026: `public/sprites/gv/`
+Effect strips, workshop icons and the five Town Projects come from Pixel Grove (github.com/goemon-labs/pixel-grove, CC0 1.0, made with AI). Owner's rule: only where we have no good picture of our own; never replace one that works. Not for heroes, monsters or townsfolk. Generic subjects only, no lookalikes of known characters.
