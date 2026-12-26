@@ -29,7 +29,7 @@ export default function CraftPage({ rpg }) {
   const make = () => {
     const ok = x.relic ? rpg.makeRelic(x.id) : rpg.craft(x.id)
     if (!ok) { sfx('error'); return setSay('วัสดุยังไม่พอนะ') }
-    setHit(Date.now()); sfx('clash'); strip('.tn-rc .tn-out', 'hammercrush', { size: 150 }); strip('.tn-rc .tn-out', 'levelupglow', { size: 130, life: 800, delay: 420 }); setTimeout(() => sfx('pickup'), 420); setSay(x.relic && x.tier ? `${x.r.name}ขึ้นขั้น ${x.tier + 1} แล้ว!` : `${x.r.name}เสร็จแล้ว ฝีมือใช้ได้ไหม`)
+    setHit(Date.now()); sfx('clash'); strip('.tn-rc .tn-out', 'hammercrush', { size: 104 }); strip('.tn-rc .tn-out', 'levelupglow', { size: 96, life: 800, delay: 420 }); setTimeout(() => sfx('pickup'), 420); setSay(x.relic && x.tier ? `${x.r.name}ขึ้นขั้น ${x.tier + 1} แล้ว!` : `${x.r.name}เสร็จแล้ว ฝีมือใช้ได้ไหม`)
   }
   const isWorn = x.relic && worn.includes(x.id), atk = `${npc}_atk`, decorN = all.filter((y) => y.r.decor)
   return <section className="tn-card" data-testid="npc-workshop">
