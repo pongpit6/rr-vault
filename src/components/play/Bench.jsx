@@ -58,7 +58,7 @@ function Weapons({ rpg, b }) {
 
 function Gear({ rpg, b }) {
   const lands = rpg.openLands || [], best = [...lands].sort((x, y) => (b.part[y] || 0) - (b.part[x] || 0))[0] || 'meadow', [map, setMap] = useState(best), [kind, setKind] = useState('sword'), [forge, setForge] = useState(null), n = b.part[map] || 0, fee = B.gearFiat(map), full = (rpg.farm.eq?.bag || []).length >= 60, can = n >= B.GEAR_PARTS && rpg.wallet.fiat >= fee && !full, item = EQ_ITEMS.find((x) => x.map === map && x.kind === kind), tenth = (b.made + 1) % B.GEAR_PITY === 0
-  const done = (grade) => { setForge(null); const r = rpg.benchGear(map, kind, grade); if (r) { const R = RARITY[r.it.r]; if (r.it.r < 3) rewardPop({ title: item.name, items: [{ e: 'gr_armor1', v: R.name }, { e: '🎒', v: 'อยู่ในกระเป๋าอุปกรณ์แล้ว' }] }) } }
+  const done = (grade) => { setForge(null); const r = rpg.benchGear(map, kind, grade); if (r) { const R = RARITY[r.it.r]; if (r.it.r < 3) rewardPop({ title: item.name, rare: r.it.r, items: [{ e: 'gr_armor1', v: R.name }, { e: '🎒', v: 'อยู่ในกระเป๋าอุปกรณ์แล้ว' }] }) } }
   return <section className="bn-box"><h3><En t="BUILD GEAR" th="ประกอบชุดเอง" /> <small>ชิ้นส่วน {B.GEAR_PARTS} ชิ้น = อุปกรณ์ 1 ชิ้นที่เลือกเอง</small></h3>
     <div className="bn-maps wide">{lands.map((m) => <button key={m} type="button" aria-pressed={map === m} onClick={() => { sfx('tap'); setMap(m) }} data-testid={`bn-gmap-${m}`}><Emo e={MAP_BY_ID[m].emoji} size={24} /><b>{b.part[m] || 0}</b></button>)}</div>
     <div className="bn-barw"><b>ชุด{MAP_BY_ID[map].name}</b><i><u style={{ width: `${Math.min(100, (n / B.GEAR_PARTS) * 100)}%` }} /></i><span>{n}/{B.GEAR_PARTS}</span></div>

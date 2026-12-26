@@ -586,3 +586,16 @@ Owner, 13:42, after his first play of the juice round: the kinds of monsters in 
 - **Towers:** one picture, one colour and one name for each kind, over its head, at the way in, on a card when he taps a monster (what to use, what does not work) and in the side panel or bag. Both the stages and the endless game. The ice picture no longer covers slowed monsters. The hero is he himself in his outfit; the monster he raised still lends its power, so the strength is unchanged.
 - **Unchanged:** rewards, chances, prices, saves, Crystal Duel. Stage difficulty measured with the same bots before and after: Blade Forge the same within a few points, the sled about the same on the whole, much easier in the desert (a good player without gear 19 → 94 of 100), harder in the forest (81 → 63).
 - Tests: `tests/check-feel.mjs` (CI) plays with a wobbling finger and compares the signs with the rules.
+
+## #112 Game juice, second part: six more shows (26 Dec 2026)
+
+His pick from the list ("Game Juice 1-6"). All of it lives in `components/play/show.js` and only draws; no rule, reward, chance, price or save is touched. Calm mode: no slow motion, no shaking, no weather, nobody leaps in.
+
+1. **Near miss:** a blow on the square he has just left (Delve), a rock or a chasm edge barely cleared and a bomb beside him (sled), six grazes in a row (sky): CLOSE!, a ring, and 0.2 s of slow motion, at most once in 1.4 s. The slow motion is the only thing here that a player can feel in his hands: it gives him a breath in the sled and the sky.
+2. **Life bars:** the part just lost stays pale for a quarter of a second, then runs down; the bar shakes with the blow, a boss's bar more. In all games that have a bar.
+3. **A boss at half its life:** its armour bursts, HALF DOWN! where the game had no word of its own, then it glows red in beats and smoulders. Once a boss.
+4. **Treasure:** the chest in Delve pops up with rays, by how much was in it (four steps); shards on the end card shine blue, purple or gold by how many; the daily chest and forged gear shine by rarity.
+5. **How a monster comes in:** a mark on the ground, then spirits step out of a portal, heavy ones break out of the ground, soft ones fall from above, the rest leaps in (Delve, Fling, Brawl). On the roads of the two tower games a portal stands open while more are to come.
+6. **Weather by land:** petals, leaves, dust, rain, blown sand, snow, embers, dark motes with far lightning. Not in the sky and the pinball (it would hide shots and the ball), not in the arena under a roof.
+
+Test: `tests/check-show.mjs` (CI), `tests/juice-ui.py`.

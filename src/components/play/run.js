@@ -14,6 +14,7 @@ import { sfx, sfxOn } from '../../lib/sfx'
 import { readMotionPref } from '../activity/motion'
 import { useStore } from '../../store'
 import { overlay, finale } from './juice'
+import { freshShow } from './show'
 import { warmFx } from '../arcade/paint'
 import { sectionsOf, sheetEl, keysEl, pips } from './side'
 
@@ -34,7 +35,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   if (onHome || goal) btn('x', pause ? 'พัก' : 'ออก', leave)
   const size = () => { const hw = host.getBoundingClientRect().width, w1 = hw >= 1000; if (w1 !== wide) { wide = w1; side.hidden = !w1; root.dataset.side = w1 ? 1 : 0; sig = '' } const r = root.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); V.w = Math.max(280, r.width); V.h = Math.max(320, r.height); cv.width = Math.round(V.w * d); cv.height = Math.round(V.h * d); V.d = d; view.fit(V) }
   const ro = new ResizeObserver(size); ro.observe(root); ro.observe(host)
-  const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.intro = V.stamp = null; V.bornT = null; V.beat = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.pressed = null; view.reset?.(V, s); close(); setHeat(0) }
+  const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.intro = V.stamp = null; freshShow(V); V.beat = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.pressed = null; view.reset?.(V, s); close(); setHeat(0) }
   const close = () => { ov?.remove(); ov = null }
   /** the pause card: also when the page is left for a moment */
   const hold = (list = false) => {
@@ -64,7 +65,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   /** what the run gave, as a row of pictures */
   const given = (h) => {
     if (!h) return null; const d = el('div', 'pl-got'); d.dataset.testid = 'pl-got'; if (h.fresh) d.append(el('p', 'pl-star', `${'★'.repeat(h.fresh)} ได้ดาวใหม่ ${h.fresh} ดวง`))
-    if (h.shards != null) { const n = h.shards, r = el('div', `pl-drop${n ? ' on' : ''}${calm ? ' calm' : ''}`); r.dataset.testid = 'pl-drop'; r.dataset.n = n; r.append(pic('💠'), el('div', '', n ? `<b>+${n}</b><span>เศษอุปกรณ์ · มีทั้งหมด ${h.total.toLocaleString()}</span>` : `<b>NO DROP</b><span>${h.won ? 'รอบนี้เศษอุปกรณ์ไม่ดรอป เล่นอีกได้ไม่จำกัด' : 'ต้องผ่านก่อน เศษอุปกรณ์ถึงจะมีโอกาสดรอป'}</span>`)); d.append(r); if (n) setTimeout(() => { if (!dead) sfx(n >= 4 ? 'levelup' : 'coin') }, 520) }
+    if (h.shards != null) { const n = h.shards, r = el('div', `pl-drop${n ? ' on' : ''}${calm ? ' calm' : ''}`); r.dataset.testid = 'pl-drop'; r.dataset.n = n; r.dataset.t = n >= 5 ? 3 : n >= 3 ? 2 : n ? 1 : 0; r.append(pic('💠'), el('div', '', n ? `<b>+${n}</b><span>เศษอุปกรณ์ · มีทั้งหมด ${h.total.toLocaleString()}</span>` : `<b>NO DROP</b><span>${h.won ? 'รอบนี้เศษอุปกรณ์ไม่ดรอป เล่นอีกได้ไม่จำกัด' : 'ต้องผ่านก่อน เศษอุปกรณ์ถึงจะมีโอกาสดรอป'}</span>`)); d.append(r); if (n) setTimeout(() => { if (!dead) sfx(n >= 4 ? 'levelup' : 'coin') }, 520) }
     if (h.rows?.length) { const r = el('div', 'pl-gots'); for (const [e, t] of h.rows) { const q = el('span'); q.append(pic(e), el('i', '', t)); r.append(q) } d.append(r) }
     d.append(el('small', '', h.rows?.length ? `ของอื่นวันนี้เก็บได้อีก ${h.left} รอบ · เศษอุปกรณ์ไม่จำกัด` : 'ของอื่นวันนี้เก็บครบแล้ว · เศษอุปกรณ์ยังได้ทุกรอบ')); return d
   }

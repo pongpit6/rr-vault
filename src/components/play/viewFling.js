@@ -5,6 +5,7 @@ import { panel } from './run'
 import { sfx, rise } from '../../lib/sfx'
 import { setHeat } from '../../lib/music'
 import { bossIn, stamp } from './juice'
+import { arriveOf, burstArmour, life, pose, sore, weather } from './show'
 import { edge } from '../../lib/play/elem'
 import { MON_BY_ID } from '../../lib/farmData'
 
@@ -41,7 +42,7 @@ export default {
   low: (s) => s.hp / s.maxHp, giftLine: (s) => `ผ่านชั้น ${s.floor} แล้ว`,
   result: (s) => ({ main: s.floor, unit: 'Floor Reached', title: 'DEFEATED', stats: [['Best Combo', s.best], ['Kills', s.kills], ['Score', s.score.toLocaleString()]] }),
   fit(V) { const topH = 52, botH = 76; V.k = Math.min(V.w / (F.W + 3), (V.h - topH - botH) / (F.H + 2)); V.ox = (V.w - F.W * V.k) / 2; V.oy = topH + Math.max(1, (V.h - topH - botH - F.H * V.k) / 2); V.by = V.oy + F.H * V.k; V.gk = null },
-  reset(V) { V.aim = null; V.trail = []; V.land = 'meadow'; V.banner = null; V.combo = 0; V.lean = {}; V.hpv = 1; V.tip = V.taught ? 9 : 0; V.fast = 0; V.told = {}; V.note = null },
+  reset(V) { V.aim = null; V.trail = []; V.land = 'meadow'; V.banner = null; V.combo = 0; V.lean = {}; V.tip = V.taught ? 9 : 0; V.fast = 0; V.told = {}; V.note = null },
   speed: (V, s) => (s.phase === 'fly' && s.pt > 7 ? 1.8 : 1),
   down(V, s, p) {
     if (s.phase !== 'aim') return
@@ -56,7 +57,7 @@ export default {
     const x = X(V, e.x), y = Y(V, e.y), fx = V.fx, k = V.k
     if (e.k === 'great') { V.cut = { t: 0, id: e.id, u: e.u }; sfx('ult'); fx.gv('starfall', x, y, 44 * k, { life: 0.7 }); fx.pow(14, 0.12); fx.light(col(s, e.id), 0.5); fx.ring(x, y, { r: 40 * k, c: col(s, e.id), w: 14, life: 0.5 }) } else if (e.k === 'warp') { sfx('magic'); for (const [a, b] of [[x, y], [X(V, e.tx), Y(V, e.ty)]]) { fx.ring(a, b, { r: 11 * k, c: '#c4b5fd', w: 8 }); fx.spark(a, b, { n: 9, sp: 200, colors: ['#c4b5fd', '#fff', '#67e8f9'] }) } }
     else if (e.k === 'bar') { rise(e.combo); fx.spark(x, y, { n: 6, sp: 180, colors: ['#67e8f9', '#fff'] }); fx.pow(3); V.combo = e.combo } else if (e.k === 'barbreak') { sfx('snap'); fx.gv('glassshatter', x, y, 26 * k, { life: 0.55 }); fx.spark(x, y, { n: 24, sp: 300, colors: ['#67e8f9', '#fff', '#a5f3fc'] }); fx.pow(8, 0.04) } else if (e.k === 'again') { sfx('el_shadow'); fx.ring(x, y, { r: 14 * k, c: '#c084fc', w: 8 }); fx.text(x, y - 24, 'ฟื้นแล้ว! ล้มพร้อมกันสิ', { c: '#e9d5ff', size: 15, life: 1.4 }) } else if (e.k === 'rain') { sfx('rumble'); fx.light('#fde047', 0.4) }
-    else if (e.k === 'form') { sfx('roar'); setHeat(2); fx.pow(20, 0.14); fx.light('#ef4444', 0.45); V.banner = { t: 0, a: 'PHASE 2!', c: '#fca5a5', boss: true } }
+    else if (e.k === 'form') { const b = s.foes.find((f) => f.t === 'boss'); if (b) burstArmour(V, X(V, b.x), Y(V, b.y), b.r * k * 2.2); sfx('roar'); setHeat(2); fx.pow(20, 0.14); fx.light('#ef4444', 0.45); V.banner = { t: 0, a: 'PHASE 2!', c: '#fca5a5', boss: true } }
     else if (e.k === 'floor') { V.land = e.land; V.banner = { t: 0, a: e.ring ? (e.last ? 'ตัวจริงมาแล้ว' : 'ลูกสมุนมาก่อน') : e.boss ? `FLOOR ${e.n} · BOSS` : `FLOOR ${e.n}`, c: e.boss ? '#fca5a5' : '#fff', boss: e.boss }; sfx(e.boss ? 'roar' : 'march'); setHeat(e.boss ? 2 : 0); if (e.boss) { const b = s.foes.find((f) => f.t === 'boss'); if (b && bossIn(V, who(e.land, b), null, `FLOOR ${e.n}`)) V.banner = null } }
     else if (e.k === 'turn') sfx('turn')
     else if (e.k === 'launch') { V.trail = []; V.combo = 0; sfx(e.rage ? 'ult' : 'dash'); fx.smoke(x, y, { n: 8, spread: 30 }); fx.ring(x, y, { r: 14 * k, c: col(s, e.id), w: 8 }); if (e.rage) fx.light('#fde047', 0.45); V.tip++; if (V.tip > TIP.length) V.taught = true }
@@ -108,15 +109,15 @@ export default {
     const L = [...s.foes.filter((f) => f.hp > 0).map((f) => ({ y: f.y + (f.t === 'boss' ? 4 : 0), f })), ...s.team.map((m, i) => ({ y: m.y, m, i }))].sort((a, b) => a.y - b.y)
     for (const o of L) {
       if (o.f) {
-        const f = o.f, x = X(V, f.x), y = Y(V, f.y), R = f.r * k, age = Math.min(1, Math.max(0, (s.t - f.born) / 0.4)), w = who(V.land, f), hot = f.n <= 1, dz = (1 - age) ** 2 * -140, ln = (V.lean[f.id] = Math.max(0, (V.lean[f.id] || 0) - dt * 6))
+        const f = o.f, x = X(V, f.x), y = Y(V, f.y), R = f.r * k, age = Math.min(1, Math.max(0, (s.t - f.born) / 0.4)), w = who(V.land, f), hot = f.n <= 1, dz = f.t === 'core' ? (1 - age) ** 2 * -140 : 0, ln = (V.lean[f.id] = Math.max(0, (V.lean[f.id] || 0) - dt * 6))
         if (age <= 0) continue
         if (f.t === 'core') { const z = R * (1 + Math.sin(V.t * 5 + f.id) * 0.06) * (1 + ln * 0.25); g.fillStyle = 'rgba(244,114,182,.3)'; g.beginPath(); g.arc(x, y, z * 1.25, 0, 7); g.fill(); g.strokeStyle = f.flash > 0 ? '#fff' : '#f472b6'; g.lineWidth = 3; g.stroke(); icon(g, 'mat_crystal', x, y + dz, z * 1.9); bar(g, x - R * 0.75, y + R * 1.05, R * 1.5, 5, f.hp / f.max, '#f472b6'); continue }
         const lu = f.lunge ? s.t - f.lunge : 9, hop = lu < 0.4 ? Math.sin((lu / 0.4) * Math.PI) * 22 : 0
         g.fillStyle = hot ? `rgba(220,38,38,${0.34 + Math.sin(V.t * 9) * 0.14})` : 'rgba(8,12,28,.36)'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.strokeStyle = hot ? '#fca5a5' : 'rgba(255,255,255,.38)'; g.lineWidth = 2; g.stroke()
-        const hz = f.t === 'boss' ? 2.25 : 2.15; actor(g, w, x + (hot ? Math.sin(V.t * 40) * 1.2 : 0), y + R * 0.78 + dz + hop, R * hz, { t: V.t + f.id, act: lu < 0.4 ? 'atk' : f.flash > 0 ? 'hurt' : 'idle', p: lu < 0.4 ? lu / 0.4 : f.flash > 0 ? 0.5 : null, face: f.x > 50 ? -1 : 1, flash: f.flash > 0.05 ? 1 : 0, sx: 1 + ln * 0.2, sy: 1 - ln * 0.16 })
+        const hz = f.t === 'boss' ? 2.25 : 2.15; pose(g, V, arriveOf(w.slice(4)), age, x, y + R * 0.78, R * hz, () => actor(g, w, x + (hot ? Math.sin(V.t * 40) * 1.2 : 0), y + R * 0.78 + hop, R * hz, { tint: f.t === 'boss' && f.hp <= f.max / 2 ? sore(V) : null, t: V.t + f.id, act: lu < 0.4 ? 'atk' : f.flash > 0 ? 'hurt' : 'idle', p: lu < 0.4 ? lu / 0.4 : f.flash > 0 ? 0.5 : null, face: f.x > 50 ? -1 : 1, flash: f.flash > 0.05 ? 1 : 0, sx: 1 + ln * 0.2, sy: 1 - ln * 0.16 }), f.x > 50 ? 1 : -1)
         const sp = F.SPOT * (1 + 0.22 * (s.boons.spot || 0)); g.lineCap = 'butt'; g.strokeStyle = '#7c2d12'; g.lineWidth = R * 0.27; g.beginPath(); g.arc(x, y, R * 0.98, f.spot - sp, f.spot + sp); g.stroke(); g.strokeStyle = Math.sin(V.t * 6) > 0 ? '#fef08a' : '#facc15'; g.lineWidth = R * 0.17; g.beginPath(); g.arc(x, y, R * 0.98, f.spot - sp + 0.05, f.spot + sp - 0.05); g.stroke()
         if (f.t === 'guard') { g.strokeStyle = '#0f172a'; g.lineWidth = R * 0.34; g.beginPath(); g.arc(x, y, R * 1.04, f.face - 1.05, f.face + 1.05); g.stroke(); g.strokeStyle = '#cbd5e1'; g.lineWidth = R * 0.2; g.beginPath(); g.arc(x, y, R * 1.04, f.face - 1, f.face + 1); g.stroke() }
-        const bw2 = R * 1.5; bar(g, x - bw2 / 2, y + R * 0.92, bw2, f.t === 'boss' ? 8 : 5, f.hp / f.max, hot ? '#f87171' : '#4ade80')
+        const bw2 = R * 1.5; life(g, V, f.id, x - bw2 / 2, y + R * 0.92, bw2, f.t === 'boss' ? 8 : 5, f.hp / f.max, hot ? '#f87171' : '#4ade80', { boss: f.t === 'boss' })
         const nx = x - R * 0.82, ny = y - R * 0.95, z = f.n <= 1 ? 12 + Math.sin(V.t * 9) * 1.5 : 11; g.fillStyle = '#050a18'; g.beginPath(); g.arc(nx, ny, z + 2, 0, 7); g.fill(); g.fillStyle = hot ? '#dc2626' : f.n === 2 ? '#d97706' : '#334155'; g.beginPath(); g.arc(nx, ny, z, 0, 7); g.fill(); text(g, Math.max(0, f.n), nx, ny + 1, 15, '#fff', { outline: false })
         if (f.el) { const m = s.team[s.turn], up = m?.el ? edge(m.el, f.el) : 1; g.fillStyle = '#050a18'; g.beginPath(); g.arc(x + R * 0.82, ny, 11, 0, 7); g.fill(); g.fillStyle = EL[f.el]; g.beginPath(); g.arc(x + R * 0.82, ny, 8.5, 0, 7); g.fill(); if (s.phase === 'aim' && up !== 1) text(g, up > 1 ? '▲' : '▼', x + R * 0.82, ny + 1, 13, '#fff') }
         if (f.t === 'bomb') icon(g, '💥', x + R * 0.85, y - R * 0.85, 20)
@@ -129,7 +130,7 @@ export default {
     }
     for (const m of s.run) if (m.ghost && !m.stop) actor(g, `mon:${s.team[m.i].spr}`, X(V, m.x), Y(V, m.y) + m.r * k * 0.8, m.r * k * 2.1, { t: V.t, alpha: 0.6, tint: '#a5f3fc', face: m.vx < 0 ? -1 : 1, shadow: false })
     for (const b of s.bul) { if (b.t < 0) continue; const f = s.foes.find((z) => z.id === b.f) || s.foes[0]; if (!f) continue; const u = b.t / b.d, mx = b.x + (f.x - b.x) * u + Math.sin(u * Math.PI) * b.a * 20, my = b.y + (f.y - b.y) * u - Math.sin(u * Math.PI) * 14; g.fillStyle = '#fff'; g.beginPath(); g.arc(X(V, mx), Y(V, my), 6, 0, 7); g.fill(); g.fillStyle = b.c; g.beginPath(); g.arc(X(V, mx), Y(V, my), 4, 0, 7); g.fill() }
-    V.fx.draw(g)
+    weather(g, V, V.land, dt, 0.8); V.fx.draw(g)
     // the count of touches in one flight
     V.pulse = Math.max(0, (V.pulse || 0) - dt * 5); if (V.combo > 1 && (s.phase === 'fly' || s.phase === 'foe')) { const z = Math.min(44, 30 + V.combo * 0.5) * (1 + V.pulse * 0.28), c = V.combo >= 25 ? '#fca5a5' : V.combo >= 10 ? '#fde047' : '#fff'; const cx = Math.min(V.w - 160, V.w / 2 + 34); if (V.w < 1000) { text(g, V.combo, V.w - 146, 22, z * 0.8, c); text(g, 'HITS', V.w - 146, 43, 13, c) } else { text(g, V.combo, cx, 28, z, c); text(g, 'HITS', cx + 14 + String(V.combo).length * z * 0.3, 36, 15, c, { align: 'left' }) } }
     if (V.banner) { const b = V.banner; b.t += dt; const u = b.t / 1.15; if (u >= 1) V.banner = null; else { const z = u < 0.18 ? 1.9 - u * 5 : 1, a = u > 0.75 ? (1 - u) * 4 : 1; g.globalAlpha = a * 0.6; g.fillStyle = b.boss ? '#7f1d1d' : '#050a18'; g.fillRect(0, by + bh * 0.38 - 34, V.w, 68); g.globalAlpha = 1; text(g, b.a, V.w / 2, by + bh * 0.38, 42 * z, b.c, { alpha: a }) } }
@@ -137,8 +138,8 @@ export default {
     // head line: floor and score
     const hl = Math.max(12, V.ox); const fl = s.real ? `ROUND ${s.floor}/${s.goal}` : `FLOOR ${s.floor}${s.goal ? `/${s.goal}` : ''}`; text(g, fl, hl, 25, 24, '#fff', { align: 'left' }); text(g, s.score.toLocaleString(), hl + wideOf(g, fl, 24) + 10, 26, 17, '#fde047', { align: 'left' })
     // foot: hearts, who is next, the rage button
-    const fy = V.by + 12, fw = Math.min(V.w, bw + 10), fx0 = (V.w - fw) / 2 + 8; V.hpv += (s.hp / s.maxHp - V.hpv) * Math.min(1, dt * 7); V.hpGlow = Math.max(0, (V.hpGlow || 0) - dt * 2); const hw = fw - 96
-    icon(g, '❤', fx0 + 12, fy + 11, 26); bar(g, fx0 + 30, fy + 2, hw - 34, 18, Math.max(V.hpv, s.hp / s.maxHp), '#fde68a'); g.fillStyle = s.hp / s.maxHp < 0.3 ? '#ef4444' : V.hpGlow > 0 ? '#bbf7d0' : '#22c55e'; g.fillRect(fx0 + 30, fy + 2, (hw - 34) * (s.hp / s.maxHp), 18); text(g, `${s.hp} / ${s.maxHp}`, fx0 + 30 + (hw - 34) / 2, fy + 12, 14)
+    const fy = V.by + 12, fw = Math.min(V.w, bw + 10), fx0 = (V.w - fw) / 2 + 8; V.hpGlow = Math.max(0, (V.hpGlow || 0) - dt * 2); const hw = fw - 96
+    icon(g, '❤', fx0 + 12, fy + 11, 26); life(g, V, 'me', fx0 + 30, fy + 2, hw - 34, 18, s.hp / s.maxHp, s.hp / s.maxHp < 0.3 ? '#ef4444' : V.hpGlow > 0 ? '#bbf7d0' : '#22c55e', { boss: true }); text(g, `${s.hp} / ${s.maxHp}`, fx0 + 30 + (hw - 34) / 2, fy + 12, 14)
     for (let i = 0; i < s.team.length; i++) { const m = s.team[(s.turn + i) % s.team.length], x = fx0 + 16 + i * 37, y = fy + 56; g.globalAlpha = i ? 0.6 : 1; actor(g, `mon:${m.spr}`, x, y, i ? 22 : 30, { t: V.t, shadow: false }); g.globalAlpha = 1 } Object.entries(s.boons).slice(-6).forEach(([b, n], i) => { const x = fx0 + 168 + i * 24; if (x > fx0 + hw - 6) return; icon(g, F.BOONS[b].e, x, fy + 43, 20); if (n > 1) text(g, n, x + 8, fy + 52, 12, '#fde047') })
     { const m = cur, U = F.ULT[m.friend], rx = fx0 + fw - 48, ry = fy + 24, full = m.ch >= m.need, rr = 30 + (full ? Math.sin(V.t * 7) * 1.6 : 0); V.rageBox = { x: rx, y: ry, r: 38 }; g.fillStyle = '#050a18'; g.beginPath(); g.arc(rx, ry, rr + 4, 0, 7); g.fill(); g.fillStyle = s.rage ? '#fde047' : full ? '#ea580c' : '#1e293b'; g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.fill(); g.strokeStyle = m.c; g.lineWidth = 6; g.beginPath(); g.arc(rx, ry, rr - 3, -1.57, -1.57 + 6.283 * (m.ch / m.need)); g.stroke(); actor(g, `mon:${m.spr}`, rx, ry + 13, 32, { t: V.t, shadow: false, alpha: full ? 1 : 0.55 }); text(g, full ? (s.rage ? 'READY!' : 'แตะ!') : `อีก ${m.need - m.ch}`, rx, ry + 21, 13, full ? '#fef08a' : '#fff'); if (full && !V.told.ult && s.phase === 'aim' && V.tip >= TIP.length) { V.told.ult = 1; V.note = { t: 0, s: NEW.ult } } text(g, U.th, Math.min(V.w, fx0 + fw) - 6, ry + rr + 11, 12, full ? '#fef08a' : '#94a3b8', { align: 'right' }) }
     // a new thing on the board is told once

@@ -128,7 +128,7 @@ function HubChest({ rpg, onAdd }) {
   const open = () => {
     if (!rpg.chestReady || opening) return
     setOpening(true); sfx('open')
-    setTimeout(() => { const r = rpg.openChest(); setRes(r); setOpening(false); sfx('coin'); if (r) rewardPop({ title: r.rare ? 'RARE CHEST!' : 'CHEST OPENED!', items: [{ k: 'em_fiat', v: `+${r.gain}` }], sound: 'win' }); fx.rays(box.current, { color: '#fde047', r: 220, life: 1500 }); fx.spark(box.current, { n: 34, colors: ['#fde047', '#22c55e', '#ffffff'], speed: 460 }); fx.sparkle(box.current, { n: 16, spread: 80 }) }, 700)
+    setTimeout(() => { const r = rpg.openChest(); setRes(r); setOpening(false); sfx('coin'); if (r) rewardPop({ title: r.rare ? 'RARE CHEST!' : 'CHEST OPENED!', items: [{ k: 'em_fiat', v: `+${r.gain}` }], sound: r.rare ? 'levelup' : 'win', rare: r.rare ? 3 : 1 }); fx.rays(box.current, { color: '#fde047', r: 220, life: 1500 }); fx.spark(box.current, { n: 34, colors: ['#fde047', '#22c55e', '#ffffff'], speed: 460 }); fx.sparkle(box.current, { n: 16, spread: 80 }) }, 700)
   }
   return (
     <section className={`lq-chest ${ready ? 'ready' : ''}`} id="daily-chest" data-testid="hub-chest">

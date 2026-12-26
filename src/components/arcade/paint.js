@@ -86,6 +86,10 @@ export function makeFx(calm = false) {
   F.text = (x, y, s, { c = '#fff', size = 18, life = 0.8, up = 60 } = {}) => add({ k: 'text', x, y, s, c, size, life, vy: -up })
   F.smoke = (x, y, { n = 6, c = '#e2e8f0', r = 10, spread = 40 } = {}) => { for (let i = 0; i < (calm ? 2 : n); i++) add({ k: 'smoke', x: x + (R() - 0.5) * spread, y, vx: (R() - 0.5) * 40, vy: -20 - R() * 30, r: r * (0.6 + R()), c, life: 0.5 + R() * 0.4 }) }
   F.sheet = (name, x, y, h, { life = 0.45, delay = 0, foot = false, alpha = 1 } = {}) => add({ k: 'sheet', name, x, y: foot ? y - h / 2 : y, h, life, t: -delay, a0: alpha })
+  /** a picture that pops up and stays for a moment */
+  F.still = (name, x, y, h, { life = 0.9 } = {}) => add({ k: 'still', name, x, y, h, life })
+  /** turning rays of light */
+  F.rays = (x, y, { c = '#fde68a', r = 60, n = 10, life = 0.8 } = {}) => add({ k: 'rays', x, y, c, r, n, life })
   /** a strip of the Pixel Grove set */
   F.gv = (name, x, y, h, o) => F.sheet(`gv/${name}`, x, y, h, o)
   /** the foe that stood at (x, y) dies in the way of its kind; big = a boss: it cracks, bursts and falls apart. dir = where the blow threw it */
@@ -112,6 +116,8 @@ export function makeFx(calm = false) {
       else if (p.k === 'text') text(g, p.s, p.x, p.y, p.size * (q < 0.15 ? 0.6 + q * 4 : 1.2 - q * 0.2), p.c)
       else if (p.k === 'smoke') { g.globalAlpha *= 0.55; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + q), 0, 7); g.fill() }
       else if (p.k === 'sheet') { const im = img(p.name), sp = SHEETS[p.name]; if (im && sp) { const f = Math.min(sp.n - 1, Math.floor(q * sp.n)); g.globalAlpha = p.a0 ?? 1; g.drawImage(im, f * sp.w, 0, sp.w, sp.h, p.x - p.h / 2, p.y - p.h / 2, p.h, p.h) } }
+      else if (p.k === 'still') { const z = q < 0.18 ? 0.6 + (q / 0.18) * 0.55 : q < 0.3 ? 1.15 - ((q - 0.18) / 0.12) * 0.15 : 1; g.globalAlpha = q > 0.75 ? (1 - q) * 4 : 1; pic(g, p.name, p.x, p.y, p.h * z) }
+      else if (p.k === 'rays') { g.globalAlpha = 0.5 * Math.min(1, q * 6) * (1 - q); g.translate(p.x, p.y); g.rotate(calm ? 0 : p.t * 0.9); g.fillStyle = p.c; const r = p.r * Math.min(1, 0.4 + q * 2.4); for (let i = 0; i < p.n; i++) { const a = (i * 6.2832) / p.n; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + 3 / p.n) * r, Math.sin(a + 3 / p.n) * r); g.fill() } }
       else if (p.k === 'die') dying(g, p, q)
       else if (p.k === 'coin') { const u = Math.max(0, (p.t - 0.24) / (p.life - 0.24)), e = u * u, a = Math.min(1, p.t / 0.24), bx = p.sx + p.jx * a, by = p.sy + p.jy * Math.sin(a * 1.57); g.globalAlpha = 1; icon(g, '🪙', bx + (p.to.x - bx) * e, by + (p.to.y - by) * e, 20 - 5 * u) }
       else if (p.k === 'beam') { g.strokeStyle = p.c; g.lineWidth = p.w * (1 - q); g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x2, p.y2); g.stroke() }
