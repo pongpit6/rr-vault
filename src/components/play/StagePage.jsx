@@ -40,6 +40,12 @@ function Quests({ rpg, game, states, onAct }) {
     {run && <ArcadePlay rpg={rpg} game={game} seed={`chase:${weekKey()}:${game}:${rpg.farm?.act?.arcade?.[recKey(game)]?.plays || 0}`} opt={sky ? { hard: 0, map: 'meadow' } : { hard: 1 }} look={game === 'angler' ? giantLook('z0') : sky ? flyLook('meadow', rpg.pet?.sprite) : {}} practice onDone={() => setRun(false)} />}
   </section>
 }
+/** the best blades he has made hang here; they are for the eye only */
+function BladeRack({ rack }) {
+  const box = useRef(null), l = rack || [], key = l.map((x) => x.th + x.sharp).join()
+  useEffect(() => { let on = true; import('./viewBlade').then(({ drawBlade }) => { if (on) box.current?.querySelectorAll('canvas').forEach((c, i) => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawBlade(g, l[i], l[i].wp === 'spear' ? 24 : 4, 32, 250) }) }); return () => { on = false } }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <section className="bn-rack" data-testid="bn-rack" ref={box}><h3><En t="MY BLADES" th="ดาบเล่มเอกที่เคยตี" /></h3>{l.length ? l.map((x, i) => <div key={i}><canvas width="300" height="64" aria-hidden /><span><b>{x.th}</b><small>เกรด {x.g} · คม {x.sharp}</small></span></div>) : <p>ยังไม่มีสักเล่ม ตีใน Blade Forge แล้วเล่มที่ดีที่สุด 6 เล่มจะแขวนไว้ตรงนี้</p>}</section>
+}
 /** ตำราป้อม as in the game itself */
 function TowerBook() { const box = useRef(null); useEffect(() => { let on = true; import('./viewKeep').then((m) => on && box.current?.replaceChildren(m.bookOf(null))); return () => { on = false } }, []); return <div className="bn-tree pl-sheet" ref={box} data-testid="bn-book" /> }
 
@@ -87,6 +93,7 @@ export default function StagePage({ rpg, game, name, unit, states = {}, onAct, o
       <p className="bn-note" data-testid="bn-shards"><Emo e="💠" size={18} /> ผ่านด่านนี้มีโอกาสได้ <b>เศษอุปกรณ์ {SHARD_N[shardTier(map)].join('–')}</b> ทุกรอบ ไม่จำกัด (เกรด A {SHARD_P.A * 100}% · S แน่นอน)</p>
       <p className="bn-note"><Emo e="⭐" size={18} /> {n}/24 ดวง {tier ? <b>{fx.th(fx.v[tier - 1])}</b> : null}{tier < 3 ? ` อีก ${[8, 16, 24][tier] - n} ดวง ได้${fx.th(fx.v[tier])} ถาวร` : ' ครบแล้ว'} <span>(โบนัสตอนล่านับจากดาวทั้งหมด ไม่หายเมื่อวางในผัง)</span></p>
       </div>
+      {game === 'blade' && <BladeRack rack={b.rack} />}
       <Upgrades f={f} game={game} onBench={onBench} />
       <div className="bn-go"><button type="button" className="px-btn ready" onClick={() => go({ map, potion: drink, pet, brew })} data-testid="bn-play">▶ PLAY</button><button type="button" className="px-btn" onClick={() => go({ potion: drink, pet, brew })} data-testid="bn-free">ENDLESS<small>{rec?.best ? `สถิติ ${rec.best.toLocaleString()} ${unit}` : 'เก็บสถิติ'}</small></button></div>
       {play && <ArcadePlay key={play.key} rpg={rpg} game={game} prep={play.prep} practice={!play.prep.map} seed={`${game}:${play.map}:${play.key % 1e7}`} opt={{ map: play.map, ...(game === 'pinball' ? { one } : {}), ...(game === 'angler' ? { hard: 1 } : {}) }} look={lookOf(play.map)} onDone={() => { setPlay(null); setPet(false) }} />}

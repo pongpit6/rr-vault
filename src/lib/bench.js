@@ -112,10 +112,14 @@ export function harvestOf(r, rnd = Math.random) {
   for (let i = 0; i < n; i++) { const k = l[Math.floor(rnd() * l.length)]; if (k === 'potion') pot[r.brew in POTIONS ? r.brew : 'power'] = (pot[r.brew in POTIONS ? r.brew : 'power'] || 0) + 1; else it[k] = (it[k] || 0) + 1 }
   return { it, pot, part: parts && LANDS.includes(r.map) ? { [r.map]: parts } : {} }
 }
+/** the blades of Blade Forge that hang on the rack of the workshop: the best six, for the eye only */
+export const RACK = 6, RANK = { S: 5, A: 4, B: 3, C: 2, D: 1 }
+export const hang = (l, made) => [...(l || []), ...(made || []).map(({ wp, m, el, g, sharp, th }) => ({ wp, m, el, g, sharp, th }))].filter((x) => RANK[x.g]).sort((x, y) => RANK[y.g] - RANK[x.g] || y.sharp - x.sharp).slice(0, RACK)
 /** the end of a run: stars for a stage, a harvest while there is one left today, and the shards of every run → { f, gain, shards, total, left, fresh } */
 export function settle(f, r, { day, habits = 0, rnd = Math.random } = {}) {
   let b = benchOf(f), fresh = 0, gain = null; const left = runsLeft(f, day, habits)
   if (r.stage) { const old = starSet(f, r.game, r.map), now = { a: old.a || (r.won ? 1 : 0), b: old.b || (r.won && r.q >= STAR2 ? 1 : 0), c: old.c || (r.won && r.mission ? 1 : 0) }; fresh = now.a + now.b + now.c - (old.a || 0) - (old.b || 0) - (old.c || 0); b = { ...b, stars: { ...b.stars, [r.game]: { ...(b.stars[r.game] || {}), [r.map]: now } } } }
+  if (r.made?.length) b = { ...b, rack: hang(b.rack, r.made) }
   let out = { ...f, bench: b }
   if (left > 0) { gain = harvestOf(r, rnd); b = { ...b, day: { d: day, n: (b.day?.d === day ? b.day.n || 0 : 0) + 1 } }; out = giveAll({ ...out, bench: b }, gain) }
   const shards = shardsOf(r, rnd); if (shards) out = giveAll(out, { shards })
