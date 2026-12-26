@@ -159,7 +159,7 @@ function hurt(s, a) { const B = s.boss; if (B.dead) return; B.heart--; s.score +
 /** one thing is cut; how = what did it, when it was not the blade itself */
 function cutOne(s, q, v, how = null, sc = 1) {
   q.cut = true; s.cuts++; if (!q.rock) s.done++; const was = s.done - (q.rock ? 0 : 1), pts = Math.round(q.h * 10 * sc); s.score += pts; fuel(s, how ? 0.03 : 0.062); emit(s, 'cut', { x: q.x, y: q.y, a: v, art: q.k, r: q.r, pts, combo: s.combo, multi: how ? 1 : s.multi, rot: q.rot, h: q.h, how }); if (!s.boss && was < s.quota && s.done >= s.quota) emit(s, 'quota')
-  if (q.powder) { emit(s, 'blast', { x: q.x, y: q.y }); for (const z of s.things) if (!z.cut && z !== q && Math.hypot(z.x - q.x, z.y - q.y) < 32) { if (z.k === 'bomb') z.cut = true; else if (z.h <= powerOf(s) + 3) cutOne(s, z, v, 'blast') } }
+  if (q.powder) { emit(s, 'pop', { x: q.x, y: q.y }); for (const z of s.things) if (!z.cut && z !== q && Math.hypot(z.x - q.x, z.y - q.y) < 32) { if (z.k === 'bomb') z.cut = true; else if (z.h <= powerOf(s) + 3) cutOne(s, z, v, 'pop') } }
 }
 /** what the bath gave to the blade */
 function power(s, q, v) {
