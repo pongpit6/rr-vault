@@ -6,7 +6,7 @@ const { chromium } = await import(process.env.LORE_PLAYWRIGHT_MODULE || 'playwri
 await mkdir('test-results', { recursive: true })
 // Export the existing reader only in an ignored test copy. Production exports and UI stay unchanged.
 const original = await readFile('src/components/FarmKit.jsx', 'utf8')
-const reader = original.replace(/(from\s+['"])(\.\.?\/[^'"]+)(['"])/g,
+const reader = original.replace(/((?:from\s+|import\()['"])(\.\.?\/[^'"]+)(['"])/g,
   (_, before, path, after) => before + posix.resolve('/src/components', path) + after)
 const files = ['test-results/monster-reader-module.jsx', 'test-results/monster-reader-preview.jsx', 'test-results/monster-reader.html']
 await writeFile(files[0], reader + '\nexport { MonSheet as MonsterReader }\n')
