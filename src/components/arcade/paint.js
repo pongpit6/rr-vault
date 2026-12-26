@@ -9,6 +9,9 @@ const IM = {}, WHITE = {}
 export function img(name) { let i = IM[name]; if (!i) { i = IM[name] = new Image(); i.src = `./sprites/${name}.png` } return i.complete && i.naturalWidth ? i : null }
 /** a one-colour copy of a sheet, for the hit flash and the silhouettes */
 function tinted(name, colour) { const k = `${name}|${colour}`; if (WHITE[k]) return WHITE[k]; const im = img(name); if (!im) return null; const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); return (WHITE[k] = c) }
+/** a still picture with a thick coloured edge, so it stands out from any backdrop */
+const EDGED = {}
+export function outlined(name, colour, w = 2) { const k = `${name}|${colour}|${w}`; if (EDGED[k]) return EDGED[k]; const im = img(name), W = tinted(name, colour), D = tinted(name, '#0b1220'); if (!im || !W || !D) return null; const p = w + 2, c = document.createElement('canvas'); c.width = im.naturalWidth + p * 2; c.height = im.naturalHeight + p * 2; const g = c.getContext('2d'); for (const [T, r] of [[D, w + 1], [W, w]]) for (let i = 0; i < 16; i++) g.drawImage(T, p + Math.round(Math.cos(i * 0.3927) * r), p + Math.round(Math.sin(i * 0.3927) * r)); g.drawImage(im, p, p); return (EDGED[k] = c) }
 /** name, frames and natural facing of an actor ('hero' | 'mage' | 'mon:<id>' | any still) */
 export function sheetOf(who, act = 'idle') {
   if (who.startsWith('mon:')) { const id = who.slice(4), pose = act !== 'idle' && SHEETS[`mon_${id}_${act}`] ? `mon_${id}_${act}` : null, an = pose || (SHEETS[`mon_${id}_anim`] ? `mon_${id}_anim` : null); return { name: an || `mon_${id}`, sp: an ? SHEETS[an] : null, left: !mirrorMon(id) } }
