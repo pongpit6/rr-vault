@@ -20,7 +20,7 @@ export const BOONS = {
   wheel: { th: 'Big Wheels', d: 'ลงนอกถนนแล้วช้าน้อยลง', e: 'gv/k_tire', max: 2 }, spring: { th: 'Soft Springs', d: 'ลงพื้นสวยง่ายขึ้น แรงส่งหลังลงพื้นมากขึ้น', e: 'gv/k_spring', max: 2 }, start: { th: 'Rocket Start', d: 'ออกตัวพุ่งทันทีทุกครั้ง', e: 'gv/k_rocket', max: 1 }, prize: { th: 'Prize Money', d: 'คะแนนทุกอย่าง +25%', e: '💰' },
   comet: { th: 'Comet Run', d: 'ระหว่างเทอร์โบ ชนคู่แข่งแล้วเขาหมุน', e: '☄️', max: 1, mix: ['drift', 'flame'] }, burst: { th: 'Star Rain', d: 'เทอร์โบทุกครั้งดูดเหรียญรอบ ๆ ทั้งหมด', e: '🌟', max: 1, mix: ['magnet', 'prize'] }, iron: { th: 'All Terrain', d: 'หญ้า โคลน และน้ำแข็งไม่มีผล', e: 'dw_boulder', max: 1, mix: ['wheel', 'tyre'] },
 }
-export const ITEMS = { turbo: { th: 'Turbo', d: 'พุ่งทันที', e: 'gv/k_rocket' }, shield: { th: 'Shield', d: 'กันของที่โดนได้ 1 ครั้ง', e: '🛡️' }, slime: { th: 'Slime', d: 'ปล่อยแอ่งสไลม์ไว้ข้างหลัง ใครเหยียบหมุน', e: 'mon:slime_g' }, spark: { th: 'Spark', d: 'สายฟ้าวิ่งไปหาคันข้างหน้า', e: '⚡' } }
+export const ITEMS = { turbo: { th: 'Turbo', d: 'พุ่งทันที', e: 'gv/k_rocket' }, shield: { th: 'Shield', d: 'กันของที่โดนได้ 1 ครั้ง', e: '🛡️' }, slime: { th: 'Slime', d: 'ปล่อยแอ่งสไลม์ไว้ข้างหลัง ใครเหยียบหมุน', e: 'mon_slime_g' }, spark: { th: 'Spark', d: 'สายฟ้าวิ่งไปหาคันข้างหน้า', e: '⚡' } }
 
 /* ---------- the tracks ---------- */
 const by = { meadow: 0, forest: 1, mine: 2, swamp: 3, desert: 4, snow: 5, volcano: 6, shadow: 7 }
