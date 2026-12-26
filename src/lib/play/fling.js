@@ -21,7 +21,9 @@ export const ULT = {
   quake: { th: 'Earth Split', d: 'ชนกำแพงทีไร แผ่นดินไหวทีนั้น', n: 7 }, roar: { th: 'Royal Roar', d: 'นัดนี้แรง 2 เท่า', n: 7 }, mist: { th: 'Death Mist', d: 'ทุกตัวโดนพิษ เลข +2', n: 8 },
 }
 /** what waits on the board of a land; an endless run brings them one after another */
-export const TRAPS = { meadow: [], forest: ['bar'], mine: ['warp'], swamp: ['tie'], desert: ['warp', 'bar'], snow: ['tie', 'bar'], volcano: ['bar', 'warp'], shadow: ['warp', 'tie'] }
+export const TRAPS = { meadow: [], forest: ['bar'], mine: ['warp', 'brick'], swamp: ['tie', 'brick'], desert: ['warp', 'bar'], snow: ['tie', 'brick'], volcano: ['bar', 'warp'], shadow: ['warp', 'tie', 'brick'] }
+/** a crystal: half its width and height. One touch breaks it; whoever pierces flies on, the rest bounce. One of the row hides something */
+export const BRICK = [4.6, 3.2]
 export const FRIEND = { shots: 'กระสุนไล่เป้า', push: 'ส่งแรงต่อ', spore: 'ระเบิดสปอร์', beam: 'ฟันกากบาท', heal: 'แสงเยียวยา', guard: 'โล่หมู่', quake: 'แผ่นดินไหว', roar: 'คำรามศึก', mist: 'หมอกพิษ' }
 /** how a raised monster flies and what it does when a friend touches it, by its fighting type (combatStats) */
 export const STYLE = { B: ['bounce', 'beam', '#93c5fd'], S: ['pierce', 'shots', '#fde047'], R: ['bounce', 'push', '#fb923c'], T: ['bounce', 'guard', '#cbd5e1'], C: ['pierce', 'spore', '#c084fc'], P: ['pierce', 'heal', '#86efac'], X: ['bounce', 'mist', '#a3e635'], E: ['pierce', 'push', '#818cf8'], G: ['bounce', 'quake', '#d6a26a'], H: ['bounce', 'roar', '#f9a8d4'] }
@@ -45,14 +47,14 @@ const has = (s, k) => s.boons[k] || 0
 export function init(seed, opt = {}) {
   const real = !!opt.foes, who = opt.team?.length ? opt.team : Object.keys(TEAM), sum = real ? Math.round(who.reduce((a, f) => a + f.max, 0) * (who.length < 4 ? 4 / who.length : 1)) : 100
   const s = { real, foeTeam: opt.foes || null, goal: real ? 2 : opt.floors || 0, land: opt.land || null, ward: 0, rs: seedOf(seed), t: 0, ev: [], floor: 0, hp: sum, maxHp: sum, turn: 0, phase: 'drop', pt: 0, foes: [], bumps: [], items: [], run: [], bul: [], q: [], combo: 0, best: 0, score: 0, kills: 0, shots: 0, rage: false, uk: null, un: 0, boons: {}, offer: null, over: false, id: 1,
-    team: who.slice(0, 4).map((f, i) => member(f, i, real)), up: opt.hard || 0, pads: [], bars: [], warps: [], ults: 0, ties: 0, bossAt: opt.boss || 0 }
+    team: who.slice(0, 4).map((f, i) => member(f, i, real)), up: opt.hard || 0, pads: [], bars: [], warps: [], bricks: [], broke: 0, ults: 0, ties: 0, bossAt: opt.boss || 0 }
   outfit(s, opt, BOONS, gain); if (s.kit.life) { s.maxHp = Math.round(s.maxHp * (1 + 0.12 * s.kit.life)); s.hp = s.maxHp } for (const m of s.team) { m.need = ULT[m.friend].n; m.ch = real && who.some((f) => f.start) ? 3 : s.kit.first ? 2 : 0 }
   nextFloor(s); return s
 }
-const clear = (s, x, y, r, gap = 3) => [...s.foes, ...s.bumps, ...s.items, ...s.warps, ...s.bars, ...s.team].every((o) => Math.hypot(o.x - x, o.y - y) > o.r + r + gap)
+const clear = (s, x, y, r, gap = 3) => [...s.foes, ...s.bumps, ...s.items, ...s.warps, ...s.bars, ...s.bricks, ...s.team].every((o) => Math.hypot(o.x - x, o.y - y) > o.r + r + gap)
 function place(s, r, y0, y1, gap) { for (let i = 0; i < 160; i++) { const x = between(s, r + 3, W - r - 3), y = between(s, y0, y1); if (clear(s, x, y, r, i > 90 ? 1 : gap)) return { x, y } } return null }
 export function nextFloor(s) {
-  s.floor++; const f = s.floor, boss = s.bossAt ? f === s.bossAt : f % 5 === 0, g = f + s.up, k = (s.map ? 1.12 : 1.17) ** (g - 1) * (s.map ? 1.12 : 1) * 1.011 ** ((g - 1) ** 2) * (1 + g * 0.05) * (s.bossAt && boss ? 0.8 : 1); s.pads = []; s.bars = []; s.warps = []; s.foes = []; s.bumps = []; s.items = []; s.combo = 0
+  s.floor++; const f = s.floor, boss = s.bossAt ? f === s.bossAt : f % 5 === 0, g = f + s.up, k = (s.map ? 1.12 : 1.17) ** (g - 1) * (s.map ? 1.12 : 1) * 1.011 ** ((g - 1) ** 2) * (1 + g * 0.05) * (s.bossAt && boss ? 0.8 : 1); s.pads = []; s.bars = []; s.warps = []; s.bricks = []; s.foes = []; s.bumps = []; s.items = []; s.combo = 0
   const add = (t, o, at) => { const p = at || place(s, o.r, 20, 104, 4); if (p) s.foes.push({ id: s.id++, t, ...p, ...o, max: o.hp, spot: between(s, 0, 6.283), n: Math.max(1, o.cd + law(s, 'cd') + (s.kit.calm ? 1 : 0)), last: -9, in: 0, flash: 0, born: s.t + s.foes.length * 0.07 }) }
   if (s.real) { ring(s, add); bits(s, f); s.phase = 'drop'; s.pt = 0; s.here = 0; emit(s, 'floor', { n: f, boss: false, land: s.land || 'meadow', ring: true, last: f >= s.goal }); return }
   if (boss) add('boss', { r: 17, hp: Math.round(420 * k), cd: 3, dmg: 13 + f * 1.6 }, { x: 50, y: 46 }); if (boss && s.map) { const B = s.foes[0]; for (const x of [20, 80]) add('core', { r: 8, hp: Math.round(120 * k), cd: 99, dmg: 0, of: B.id }, { x, y: 38 + int(s, 14) }) }
@@ -70,10 +72,11 @@ function ring(s, add) {
 }
 /** warps, bars of light and chains; nothing on the first floor of a stage */
 function traps(s, f, boss) {
-  const all = s.map ? (f < 2 ? [] : TRAPS[s.map] || []) : f < 4 ? [] : [['bar', 'warp', 'tie'][f % 3]]
+  const all = s.map ? (f < 2 ? [] : TRAPS[s.map] || []) : f < 4 ? [] : [['bar', 'warp', 'tie', 'brick'][f % 4]]
   for (const k of all) {
     if (k === 'warp') { const a = place(s, 6, 24, 60, 3), b = a && place(s, 6, 74, 112, 3); if (b) s.warps.push({ ...a, r: 6, to: 1 }, { ...b, r: 6, to: 0 }) }
     else if (k === 'bar') for (let i = 0; i < 2; i++) { const p = place(s, 9, 64, 110, 1); if (p) { const a = pick(s, [0, 0.5, -0.5, 1.57]); s.bars.push({ x: p.x, y: p.y, r: 9, a, hp: 4, hit: 0, x0: p.x - Math.cos(a) * 9, y0: p.y - Math.sin(a) * 9, x1: p.x + Math.cos(a) * 9, y1: p.y + Math.sin(a) * 9 }) } }
+    else if (k === 'brick') { const n = 4 + int(s, 2), row = boss ? 1 : 2; for (let r = 0; r < row; r++) for (let i = 0; i < 40; i++) { const x0 = between(s, 8, 92 - n * 9.6), y = between(s, 62, 112), l = Array.from({ length: n }, (_, j) => ({ x: x0 + j * 9.6 + 4.8, y, r: 5 })); if (!l.every((q) => clear(s, q.x, q.y, 4.4, 1))) continue; l[int(s, n)].in = rnd(s) < 0.5 ? 'heart' : 'sword'; s.bricks.push(...l); break } }
     else if (k === 'tie' && !boss) { const l = s.foes.filter((q) => q.t !== 'bomb'); if (l.length > 1) { l[0].tie = l[1].id; l[1].tie = l[0].id } }
   }
 }
@@ -145,6 +148,7 @@ function move(s, m, h, pierce, on) {
   if (m.y < m.r) { m.y = m.r; m.vy = Math.abs(m.vy); on?.('wall', m.x, 0) } else if (m.y > H - m.r) { m.y = H - m.r; m.vy = -Math.abs(m.vy); on?.('wall', m.x, H) }
   const back = (o, push = 1) => { const dx = m.x - o.x, dy = m.y - o.y, d = Math.hypot(dx, dy) || 0.01, R = o.r + m.r; if (d >= R) return null; const nx = dx / d, ny = dy / d, vn = m.vx * nx + m.vy * ny; m.x = o.x + nx * (R + 0.01); m.y = o.y + ny * (R + 0.01); if (vn < 0) { m.vx = (m.vx - 2 * vn * nx) * push; m.vy = (m.vy - 2 * vn * ny) * push } return [nx, ny] }
   for (const b of s.bars) { if (b.hp <= 0) continue; const ex = b.x1 - b.x0, ey = b.y1 - b.y0, u = clamp(((m.x - b.x0) * ex + (m.y - b.y0) * ey) / (ex * ex + ey * ey), 0, 1), n = back({ x: b.x0 + ex * u, y: b.y0 + ey * u, r: 1.6 }, 1); if (n) on?.('bar', b, n) }
+  for (const b of s.bricks) { if (b.gone) continue; const px = clamp(m.x, b.x - BRICK[0], b.x + BRICK[0]), py = clamp(m.y, b.y - BRICK[1], b.y + BRICK[1]); if (Math.hypot(m.x - px, m.y - py) >= m.r) continue; if (!pierce) back({ x: px, y: py, r: 0 }, 0.97); on?.('brick', b) }
   if (s.warps.length) { const w = s.warps.find((q) => Math.hypot(q.x - m.x, q.y - m.y) < q.r); if (!w) m.thru = null; else if (m.thru !== w) { const t = s.warps[w.to], from = [m.x, m.y]; m.x = t.x + (m.x - w.x) * 0.3; m.y = t.y + (m.y - w.y) * 0.3; m.thru = t; on?.('warp', w, t); void from } }
   for (const b of s.bumps) { const n = back(b, 1.06); if (n) on?.('bump', b, n) }
   for (const f of s.foes) { if (f.hp <= 0) continue; if (pierce) { const dx = m.x - f.x, dy = m.y - f.y, d = Math.hypot(dx, dy) || 0.01; if (d < f.r + m.r) on?.('through', f, [dx / d, dy / d]); else on?.('out', f) } else { const n = back(f, 0.985); if (n) on?.('foe', f, n) } }
@@ -153,7 +157,7 @@ function move(s, m, h, pierce, on) {
 export function path(s, ang, len0 = 150) {
   const len = Math.round(len0 * law(s, 'aim', 1))
   const m0 = s.team[s.turn], m = { x: m0.x, y: m0.y, vx: Math.cos(ang), vy: Math.sin(ang), r: m0.r * (1 + 0.22 * has(s, 'big')) }, o = [[m.x, m.y]], pierce = m0.move === 'pierce'; let hit = false, crit = null; const seen = (n, f) => { if (crit == null) crit = angleGap(Math.atan2(n[1], n[0]), f.spot) < SPOT * (1 + 0.22 * has(s, 'spot')) && !(f.t === 'guard' && angleGap(Math.atan2(n[1], n[0]), f.face) < 1.05) }
-  for (let i = 0; i < len; i++) { move(s, m, 1, pierce, (k, a, n) => { if (k === 'warp') { o.push([a.x, a.y], null, [n.x, n.y]); return } if (k === 'foe' || k === 'through') seen(n, a); if (k !== 'out' && k !== 'through') hit = true }); const v = Math.hypot(m.vx, m.vy) || 1; m.vx /= v; m.vy /= v; if (i % 5 === 4) o.push([m.x, m.y]) } return { pts: o, hit, crit }
+  for (let i = 0; i < len; i++) { move(s, m, 1, pierce, (k, a, n) => { if (k === 'warp') { o.push([a.x, a.y], null, [n.x, n.y]); return } if (k === 'foe' || k === 'through') seen(n, a); if (k === 'brick') return; if (k !== 'out' && k !== 'through') hit = true }); const v = Math.hypot(m.vx, m.vy) || 1; m.vx /= v; m.vy /= v; if (i % 5 === 4) o.push([m.x, m.y]) } return { pts: o, hit, crit }
 }
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; gain(s, k); emit(s, 'boon', { b: k }); s.offer = null; nextFloor(s) }
 function gain(s, k) { s.boons[k] = has(s, k) + 1; if (k === 'heart') { const n = part(s, 10); s.maxHp = Math.round(s.maxHp + n); heal(s, n * 4) } }
@@ -173,6 +177,7 @@ export function step(s, dt = DT) {
           if (k === 'wall') { m.sq = 0.12; if (!m.ghost) s.mul = Math.min(MUL, s.mul * (1 + 0.1 * has(s, 'wall'))); const v = Math.hypot(m.vx, m.vy) || 1, to = has(s, 'pinball') && !m.ghost && (m.kick = (m.kick || 0) + 1) < 9 ? Math.max(v, V0 * 0.86) : v * law(s, 'wall', 1); m.vx *= to / v; m.vy *= to / v; emit(s, 'wall', { x: a, y: b, v: Math.hypot(m.vx, m.vy) }); greatHit(s, m, true) }
           else if (k === 'warp') { emit(s, 'warp', { x: a.x, y: a.y, tx: b.x, ty: b.y }); if (!m.ghost) s.warped = (s.warped || 0) + 1 }
           else if (k === 'bar') { m.sq = 0.12; a.hit = 0.2; a.hp--; if (!m.ghost) s.combo++; emit(s, a.hp > 0 ? 'bar' : 'barbreak', { x: a.x, y: a.y, combo: s.combo }) }
+          else if (k === 'brick') { if (a.gone) return; a.gone = true; s.broke++; m.sq = 0.1; if (!m.ghost) s.combo++; if (a.in) s.items.push({ x: a.x, y: a.y, r: 4.5, k: a.in }); emit(s, 'brick', { x: a.x, y: a.y, combo: s.combo, i: a.in }) }
           else if (k === 'bump') { m.sq = 0.12; a.hit = 0.2; if (!m.ghost) s.combo++; emit(s, 'bump', { x: a.x, y: a.y, combo: s.combo }) }
           else if (k === 'foe') { if (s.t - a.last > 0.03) { a.last = s.t; m.sq = 0.12; touch(s, m, a, b[0], b[1]); greatHit(s, m, false) } }
           else if (k === 'through') { if (!(a.in & (m.ghost ? 2 : 1))) { a.in |= m.ghost ? 2 : 1; touch(s, m, a, b[0], b[1]); greatHit(s, m, false); m.vx *= 0.985; m.vy *= 0.985 } } else if (k === 'out') a.in &= ~(m.ghost ? 2 : 1)
@@ -186,7 +191,7 @@ export function step(s, dt = DT) {
     const left = s.foes.some((f) => f.hp > 0); if (!left && !s.done) { s.done = true; emit(s, 'last') }
     if (!left && s.run.some((m) => !m.stop)) for (const m of s.run) { m.vx *= 1 - 1.8 * dt; m.vy *= 1 - 1.8 * dt }
     if (s.run.every((m) => m.stop) && s.uk === 'shots' && left) { const T = s.team[s.run[0].i]; s.uk = null; emit(s, 'rain'); s.foes.filter((f) => f.hp > 0).forEach((f, i) => s.q.push({ at: s.t + 0.15 + i * 0.09, k: 'burst', x: f.x, y: f.y, r: 12, n: T.atk * mult(s) * T.pow * 2.6 })) }
-    if (s.run.every((m) => m.stop) && !s.bul.length && !s.q.length) { apart(s); untie(s); s.run = []; s.done = false; s.pt = 0; s.foes = s.foes.filter((f) => f.hp > 0); if (s.combo >= 10) s.score += s.combo * 5; const more = s.foes.length > 0; s.bars = s.bars.filter((b) => b.hp > 0); s.phase = more ? 'foe' : 'clear'; if (more) for (const f of s.foes) { if (f.t === 'core') { f.spot += 1; continue } if (!s.real && s.here > ANGRY) f.n = Math.min(f.n, 1); f.n--; f.spot += 1.1 + rnd(s) * 1.2 } else { s.score += 100 * s.floor; heal(s, part(s, 5)); emit(s, 'clear', { n: s.floor }) } }
+    if (s.run.every((m) => m.stop) && !s.bul.length && !s.q.length) { apart(s); untie(s); s.run = []; s.done = false; s.pt = 0; s.foes = s.foes.filter((f) => f.hp > 0); if (s.combo >= 10) s.score += s.combo * 5; const more = s.foes.length > 0; s.bars = s.bars.filter((b) => b.hp > 0); s.bricks = s.bricks.filter((b) => !b.gone); s.phase = more ? 'foe' : 'clear'; if (more) for (const f of s.foes) { if (f.t === 'core') { f.spot += 1; continue } if (!s.real && s.here > ANGRY) f.n = Math.min(f.n, 1); f.n--; f.spot += 1.1 + rnd(s) * 1.2 } else { s.score += 100 * s.floor; heal(s, part(s, 5)); emit(s, 'clear', { n: s.floor }) } }
   } else if (s.phase === 'foe') {
     const f = s.pt > 0.42 && s.foes.find((q) => q.n <= 0)
     if (f) { s.pt = 0; f.n = f.cd; f.lunge = s.t; const hit = Math.round(f.dmg * angry(s) * (1 - s.ward) * (f.el ? (s.team.reduce((a, m) => a + (m.el ? edge(f.el, m.el) : 1), 0) / s.team.length) : 1)); s.hp = Math.max(0, s.hp - hit); emit(s, 'strike', { x: f.x, y: f.y, n: hit, t: f.t, ward: s.ward > 0 }); if (f.t === 'bomb') { f.hp = 0; s.foes = s.foes.filter((q) => q !== f); emit(s, 'burst', { x: f.x, y: f.y, r: 34 }) } if (s.hp <= 0) { s.over = true; emit(s, 'over') } }

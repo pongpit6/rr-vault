@@ -12,7 +12,7 @@ const g = (th, d, e, max, x = {}) => ({ th, d, e, max, ...x })
 export const BOONS = {
   blade: g('Knight Slash', 'ฟันกวาดรอบตัว กว้างและแรงขึ้น', 'sk_slash', 5), fire: g('Mage: Fireball', 'ไพร์ยิงลูกไฟใส่ตัวใกล้สุด ระเบิดเป็นวง', 'sk_fireball', 5), arrow: g('Ranger: Arrow', 'พรานยิงศรทะลุทั้งแนว เพิ่มทีละดอก', 'sk_arrow', 5), holy: g('Healer: Holy Ring', 'ลูน่าปล่อยวงแสงรอบตัว และฟื้นพลังให้ทีละนิด', 'sk_heal', 5),
   orbit: g('Spirit Shields', 'โล่วิญญาณหมุนรอบตัว ชนอะไรก็เจ็บ', 'sk_shield', 5), bolt: g('Thunder', 'สายฟ้าฟาดตัวที่อยู่ไกล แล้วกระโดดต่อ', '⚡', 5),
-  might: g('Might', 'ทุกอย่างแรงขึ้น 15%', '💪', 4), haste: g('Haste', 'ทุกอย่างออกไวขึ้น 12%', '⏳', 4), boots: g('Boots', 'เดินไวขึ้น 9%', '👟', 3), magnet: g('Magnet', 'ดูดเพชรจากไกลขึ้น', '🧲', 3), heart: g('Big Heart', 'พลังชีวิต +25 และเติมให้ทันที', '❤', 4), dash: g('Quick Dash', 'พุ่งได้บ่อยขึ้น และชนแรงขึ้น', '💨', 3),
+  might: g('Might', 'ทุกอย่างแรงขึ้น 15%', '💪', 4), haste: g('Haste', 'ทุกอย่างออกไวขึ้น 12%', '⏳', 4), boots: g('Boots', 'เดินไวขึ้น 9%', '👟', 3), magnet: g('Magnet', 'ดูดเพชรจากไกลขึ้น', '🧲', 3), heart: g('Big Heart', 'HP +25 และเติมให้ทันที', '❤', 4), dash: g('Quick Dash', 'พุ่งได้บ่อยขึ้น และชนแรงขึ้น', '💨', 3),
   whirl: g('Whirlwind', 'ฟันแล้วเกิดพายุดาบวิ่งออกไปรอบตัว', 'ev_blade', 1, { mix: ['blade', 'haste'] }), inferno: g('Inferno', 'ลูกไฟทิ้งไฟลุกไว้บนพื้น', '🔥', 1, { mix: ['fire', 'might'] }), storm: g('Storm Call', 'พุ่งครั้งหนึ่ง สายฟ้าลงทั้งจอ', '⛈️', 1, { mix: ['bolt', 'dash'] }), rain: g('Arrow Rain', 'ศรบินกลับมาหาตัวอีกรอบ', '🏹', 1, { mix: ['arrow', 'magnet'] }),
 }
 export const ARMS = ['blade', 'fire', 'arrow', 'holy', 'orbit', 'bolt']

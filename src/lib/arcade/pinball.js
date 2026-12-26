@@ -40,6 +40,8 @@ const BONES = [
   [17.5, 119, 17.5, 133, 0.4], [17.5, 133, 27, 139.4, 0.4], [74.5, 119, 74.5, 133, 0.4], [74.5, 133, 65, 139.4, 0.4],
   ...POSTS.map((x) => [x, 27, x, 35, 0.5]),
 ]
+/** round three (26 Dec 2026): two small walls of crystal, three bricks a side. A ball breaks a brick, falling it bounces off; a whole wall down pays, and it grows again */
+export const BRICKS = [[21.5, 104, 26, 101], [26, 101, 30.5, 98], [30.5, 98, 35, 95], [70.5, 104, 66, 101], [66, 101, 61.5, 98], [61.5, 98, 57, 95]], GROW = 14
 const SLINGS = [[17.5, 119, 27, 139.4], [74.5, 119, 65, 139.4]]
 
 export const newBall = (o = {}) => ({ x: 92.5, y: 168, vx: 0, vy: 0, lane: true, still: 0, trail: [], ...o })
@@ -47,7 +49,7 @@ export function init(seed, { map = 'meadow', one = false, kit = {}, bosses = 0, 
   const T0 = TABLES[map] || TABLES.meadow, T = { ...T0, hp: Math.round(T0.hp * (1 + hard) * (1 - 0.15 * (kit.boons?.soft || 0))) }, B = kit.boons || {}, KICK = B.twokick ? 2 : 1
   const s = Object.assign(base(seed, 240), {
     map, one, T, balls: [newBall()], left: BALLS, saver: 0, charge: 0, flip: [{ a: REST, w: 0, on: false }, { a: REST, w: 0, on: false }],
-    bump: T.b.map(() => 0), sling: [0, 0], runes: [0, 0, 0], tg: [1, 1, 1], tgT: 0, spin: 0, spinV: 0, spins: 0, seals: [0, 0, 0], boss: null, bossN: 0, mult: 1, KICK, kick: [KICK, KICK], key: B.key ? 1 : 2, stay: B.stay ? 6 : 0, shakes: 0, shakeT: 0, tilt: 0, lanes: 0, jack: 0, slow: 0, drained: 0, hitsN: 0, wait: 0, walls: [...BONES, ...T.w.map((w) => [...w, 0.45])], goal: bosses, P: (1 + (kit.pow || 0)) * (B.gem ? 1.3 : 1), fire: !!B.fire, moon: B.moon ? 0.84 : 1, calm: kit.calm || 0, quest: null, quests: 0,
+    bump: T.b.map(() => 0), br: BRICKS.map(() => 0), broke: 0, walls3: 0, sling: [0, 0], runes: [0, 0, 0], tg: [1, 1, 1], tgT: 0, spin: 0, spinV: 0, spins: 0, seals: [0, 0, 0], boss: null, bossN: 0, mult: 1, KICK, kick: [KICK, KICK], key: B.key ? 1 : 2, stay: B.stay ? 6 : 0, shakes: 0, shakeT: 0, tilt: 0, lanes: 0, jack: 0, slow: 0, drained: 0, hitsN: 0, wait: 0, walls: [...BONES, ...T.w.map((w) => [...w, 0.45])], goal: bosses, P: (1 + (kit.pow || 0)) * (B.gem ? 1.3 : 1), fire: !!B.fire, moon: B.moon ? 0.84 : 1, calm: kit.calm || 0, quest: null, quests: 0,
   })
   const D = ROADS[map] || ROADS.meadow, rl = rampOf(map); s.ramp = { l: rl, len: LEN(rl), n: 0, glow: 0 }; s.road = D; s.open = false; s.room = null; s.rooms = 0; s.T0 = T
   if (D.up != null) { s.flip.push({ a: REST, w: 0, on: false }); s.up = { side: D.up, x: D.up ? 85.6 : 6.4, y: 107 }; s.walls = s.walls.filter((w) => !(w[1] >= 100 && w[1] <= 102.5 && (D.up ? w[0] === 88 : w[0] === 4) && w[3] < 112)) }
@@ -104,6 +106,8 @@ function sub(s, b, dt) {
   const B = s.boss; if (B && B.in <= 0) { const d = Math.hypot(b.x - B.x, b.y - B.y); if (d < B.r + R) { const nx = (b.x - B.x) / (d || 1), ny = (b.y - B.y) / (d || 1); bounce(b, nx, ny, B.r + R - d, 0.6); b.vx += nx * 60; b.vy += ny * 60; if (B.flash <= 0) hitBoss(s, 1) } }
   // crystal targets: three thin plates
   for (let i = 0; i < 3; i++) if (s.tg[i]) { const y = s.T.t.y + i * 8.2, c = seg(b, s.T.t.x, y, s.T.t.x, y + 6.6); if (c) { bounce(b, c.nx, c.ny, c.depth, 0.5); s.tg[i] = 0; add(s, 500, c.px + s.T.t.d * 6, c.py, 'target'); emit(s, 'target', { i, x: c.px, y: c.py }); if (!s.tg.some(Boolean)) { s.tgT = 2.2; add(s, 1500, c.px + s.T.t.d * 10, c.py, 'bank'); emit(s, 'bank'); seal(s, 1, c.px, c.py) } } }
+  // the crystal walls; 0 = whole, more = seconds until it has grown again
+  if (!s.room) BRICKS.forEach((q, i) => { if (s.br[i] > 0) return; const c = seg(b, ...q, 0.6); if (!c) return; if (b.vy > 0) bounce(b, c.nx, c.ny, c.depth, 0.62); /* a ball on its way up smashes through: the shots of the upper table stay open */ s.br[i] = GROW; s.broke++; add(s, 150, c.px, c.py, 'brick'); emit(s, 'brick', { i, x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2 }); const sd = i < 3 ? 0 : 3; if (s.br[sd] > 0 && s.br[sd + 1] > 0 && s.br[sd + 2] > 0) { s.walls3++; for (let j = sd; j < sd + 3; j++) s.br[j] = GROW; add(s, 1500, c.px, c.py - 4, 'wall'); emit(s, 'wall', { x: BRICKS[sd + 1][0], y: BRICKS[sd + 1][1] }) } })
   // rune lanes at the top and the spinner: crossed, not hit
   if (oy < 31 !== b.y < 31) RUNES.forEach((x, i) => { if (Math.abs(b.x - x) < 4.8) { if (!s.runes[i]) { s.runes[i] = 1; add(s, 300, x, 31, 'rune'); emit(s, 'rune', { i, x }) } runesFull(s) } })
   const [a1, a2, ay] = s.T.sp; if (oy < ay !== b.y < ay && b.x > a1 && b.x < a2) { s.spinV = Math.min(46, Math.abs(b.vy) * 0.22); emit(s, 'spin') }
@@ -128,6 +132,7 @@ export function step(s, inp, dt0) {
   s.slow = clamp(s.slow + (danger ? dt0 * 6 : -dt0 * 4), 0, 1); const dt = dt0 * (1 - 0.45 * s.slow)
   s.saver = Math.max(0, s.saver - dt); s.tilt = Math.max(0, s.tilt - dt); s.shakeT = Math.max(0, s.shakeT - dt); if (!s.shakeT) s.shakes = 0
   for (const l of [s.bump, s.sling]) for (let i = 0; i < l.length; i++) l[i] = Math.max(0, l[i] - dt)
+  s.br.forEach((t, i) => { if (t <= 0) return; const q = BRICKS[i], near = s.balls.some((b) => Math.hypot(b.x - (q[0] + q[2]) / 2, b.y - (q[1] + q[3]) / 2) < 8); s.br[i] = Math.max(near ? 0.1 : 0, t - dt) }) // never grows into a ball
   if (s.tgT) { s.tgT = Math.max(0, s.tgT - dt); if (!s.tgT) { s.tg = [1, 1, 1]; emit(s, 'reset') } }
   s.ramp.glow = Math.max(0, s.ramp.glow - dt); if (s.room && (s.room.t -= dt) <= 0) leave(s)
   if (s.boss) { const B = s.boss; B.t += dt; B.flash = Math.max(0, B.flash - dt); B.in = Math.max(0, B.in - dt); B.x = MID + Math.sin(B.t * (B.rage ? 1.5 : 0.9)) * (B.rage ? 19 : 15); B.y = 46 + Math.sin(B.t * 1.7) * 3 }
