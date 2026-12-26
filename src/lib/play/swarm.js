@@ -3,6 +3,8 @@
  * One thumb: he walks, the party strikes by itself. The monsters of the land come in swarms and leave gems; a full bar is a level and
  * one gift of three. A dash carries him through them. After two minutes the boss of the land comes, with its red places on the ground.
  * Nothing is won but the level he reached: no drop, no EXP, no shard.
+ * Round four (27 Dec 2026): on the way things turn up, in another order every time: powder barrels, a straw man the swarm runs to instead of him, a
+ * great wave that sweeps the field. None of them can hurt him.
  */
 import { DT, seedOf, rnd, between, int, pick, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -24,9 +26,11 @@ const has = (s, k) => s.boons[k] || 0
 export const need = (lv) => Math.round(3 + lv * 1.5 + (lv > 12 ? (lv - 12) * 1.2 : 0))
 const gain = (s, k) => { s.boons[k] = has(s, k) + 1; if (k === 'heart') { s.max += 25; s.hp = Math.min(s.max, s.hp + 45) } }
 /** opt.mons = how many pictures the land has for each kind · opt.hard 0…1 */
+/** what turns up: the first after so many seconds, then every GAP · how long it waits for him, the reach of a burst, how long the straw man lives */
+export const FIRST = 15, GAP = 19, WAIT = 24, BURST = 27, LURE = 6, TIDE = 1.7
 export function init(seed, opt = {}) {
   const s = { rs: seedOf(seed), t: 0, ev: [], over: false, won: false, phase: 'play', x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, in: { x: 0, y: 0, dash: false }, hp: HP, max: HP, inv: 0, dash: 0, dashT: 0, lv: 1, xp: 0, kills: 0, foes: [], shots: [], bad: [], gems: [], fires: [], zones: [], cd: {}, boons: {}, offer: null, id: 1, next: 0.4, wave: 0, hard: opt.hard || 0, boss: null, score: 1, streak: 0, st: 0 }
-  outfit(s, opt, BOONS, gain); gain(s, 'blade'); return s
+  s.things = []; s.tides = []; s.nextUp = FIRST; s.bagUp = []; s.ups = 0; outfit(s, opt, BOONS, gain); gain(s, 'blade'); return s
 }
 export const pow = (s) => (1 + has(s, 'might') * 0.15) * s.P, pace = (s) => 1 + has(s, 'haste') * 0.12
 export const speedOf = (s) => 27 * (1 + has(s, 'boots') * 0.09), reach = (s) => 17 + has(s, 'magnet') * 7, dashCd = (s) => DASH * (1 - has(s, 'dash') * 0.17)
@@ -34,7 +38,7 @@ export const bladeR = (s) => 13.5 + has(s, 'blade') * 1.7
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; gain(s, k); s.offer = null; s.phase = 'play'; s.inv = Math.max(s.inv, 0.9); emit(s, 'boon', { b: k, first: ARMS.includes(k) && has(s, k) === 1 }) }
 /** the ones close to him are pushed back a little when a level comes, so a choice never costs him life */
 function level(s) { s.xp -= need(s.lv); s.lv++; s.score = s.lv; emit(s, 'level', { n: s.lv }); offerNow(s, BOONS) }
-function spawn(s, k, a, extra = {}) { if (s.foes.length >= MAXFOE) return; const K = KINDS[k], m = s.t / 60, r = FAR + between(s, 0, 10), hp = K.hp * (1 + m * 0.5 + m * m * 0.55) * (1 + s.hard * 0.5) * (extra.elite ? 9 : 1); s.foes.push({ id: s.id++, k, p: int(s, 97), x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, vx: 0, vy: 0, hp, max: hp, r: K.r * (extra.elite ? 1.75 : 1), hit: 0, slow: 0, cd: between(s, 0.6, 2), ...extra }) }
+function spawn(s, k, a, extra = {}) { if (s.foes.length >= MAXFOE) return; const K = KINDS[k], m = s.t / 60, r = FAR + between(s, 0, 10), hp = K.hp * (1 + m * 0.8 + m * m * 1.0) * (1 + s.hard * 0.5) * (extra.elite ? 9 : 1); s.foes.push({ id: s.id++, k, p: int(s, 97), x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, vx: 0, vy: 0, hp, max: hp, r: K.r * (extra.elite ? 1.75 : 1), hit: 0, slow: 0, cd: between(s, 0.6, 2), ...extra }) }
 function hurt(s, f, d, kx, ky, how) {
   if (f.hp <= 0) return; f.hp -= d; f.hit = 0.12; const m = f.elite || f.boss ? 0.15 : 1; f.vx += kx * m; f.vy += ky * m; emit(s, 'hit', { x: f.x, y: f.y, d, how, big: f.elite || f.boss, id: f.id }); if (f.hp > 0) return
   s.kills++; s.st = 1.3; s.streak++; emit(s, 'die', { x: f.x, y: f.y, kd: f.k, p: f.p, id: f.id, elite: f.elite, boss: f.boss, how, dx: kx, dy: ky }); if (f.boss) { s.won = true; s.over = true; s.bad = []; s.zones = []; emit(s, 'won'); return } const n = f.elite ? 14 : KINDS[f.k].gem; if (f.elite) { for (let i = 0; i < n; i++) s.gems.push({ x: f.x + between(s, -8, 8), y: f.y + between(s, -8, 8), n: 2, t: 0 }); s.hp = Math.min(s.max, s.hp + 18); emit(s, 'food', { x: f.x, y: f.y }) } else s.gems.push({ x: f.x, y: f.y, n, t: 0 }); if (s.streak % 25 === 0) emit(s, 'streak', { n: s.streak })
@@ -57,7 +61,22 @@ function harm(s, d, x, y) { if (s.inv > 0 || s.over) return; s.hp -= d * (1 + s.
 function waves(s) {
   if (s.boss) return; s.next -= DT; const m = s.t / 60; if (s.next <= 0) { s.next = Math.max(0.19, 0.44 - m * 0.12) * (1 - s.hard * 0.18); const l = KINDS.map((k, i) => i).filter((i) => s.t >= KINDS[i].at), k = rnd(s) < 0.5 ? 0 : pick(s, l), a = Math.atan2(s.vy, s.vx), lead = Math.hypot(s.vx, s.vy) > 4 && rnd(s) < 0.5; spawn(s, k, lead ? a + between(s, -1, 1) : between(s, 0, 6.283)) }
   const w = Math.floor(s.t / 13); if (w > s.wave) { s.wave = w; if (w % 3 === 0) { spawn(s, 2, between(s, 0, 6.283), { elite: true }); emit(s, 'elite') } else if (w % 3 === 1) { const n = 12 + w * 2, k = w > 3 ? 1 : 0; for (let i = 0; i < n; i++) spawn(s, k, (i * 6.283) / n); emit(s, 'ring') } else { const a = between(s, 0, 6.283); for (let i = 0; i < 9 + w * 2; i++) spawn(s, i % 4 === 3 && s.t > 34 ? 2 : 0, a + between(s, -0.45, 0.45)); emit(s, 'wall') } }
-  if (s.t >= BOSS_AT) { const hp = (700 + s.lv * 92) * (1 + s.hard * 0.6), a = between(s, 0, 6.283); for (const f of s.foes) if (Math.hypot(f.x - s.x, f.y - s.y) > 60) f.hp = 0; s.foes = s.foes.filter((f) => f.hp > 0); s.boss = { id: s.id++, k: 2, p: 0, boss: true, x: s.x + Math.cos(a) * 62, y: s.y + Math.sin(a) * 62, vx: 0, vy: 0, hp, max: hp, r: 11, hit: 0, slow: 0, cd: 2.4, n: 0 }; s.foes.push(s.boss); emit(s, 'boss', { x: s.boss.x, y: s.boss.y }) }
+  if (s.t >= BOSS_AT) { const hp = 1.2 * (700 + s.lv * 92) * (1 + s.hard * 0.6), a = between(s, 0, 6.283); for (const f of s.foes) if (Math.hypot(f.x - s.x, f.y - s.y) > 60) f.hp = 0; s.foes = s.foes.filter((f) => f.hp > 0); s.boss = { id: s.id++, k: 2, p: 0, boss: true, x: s.x + Math.cos(a) * 62, y: s.y + Math.sin(a) * 62, vx: 0, vy: 0, hp, max: hp, r: 11, hit: 0, slow: 0, cd: 2.4, n: 0 }; s.foes.push(s.boss); emit(s, 'boss', { x: s.boss.x, y: s.boss.y }) }
+}
+/** barrels, the straw man, the great wave */
+export const lureOf = (s) => s.things.find((q) => q.k === 'doll' && q.on > 0) || null
+function turnUp(s) {
+  if (s.t >= s.nextUp) {
+    s.nextUp += GAP; if (!s.bagUp.length) { const l = ['keg', 'doll', 'tide']; while (l.length) s.bagUp.push(l.splice(int(s, l.length), 1)[0]) } const k = s.boss ? 'keg' : s.bagUp.pop(), a = between(s, 0, 6.283), at = (d, b) => ({ x: s.x + Math.cos(b) * d, y: s.y + Math.sin(b) * d }); s.ups++
+    if (k === 'tide') s.tides.push({ a, x: s.x, y: s.y, t: -TIDE, seen: [] }); else for (let i = 0; i < (k === 'keg' ? 3 : 1); i++) s.things.push({ id: s.id = (s.id || 0) + 1, k, ...at(30 + i * 7, a + i * 0.62), t: WAIT, fuse: 0, on: 0 }); emit(s, k === 'tide' ? 'tidecome' : 'thing', { x: s.x + Math.cos(a) * 30, y: s.y + Math.sin(a) * 30, t: k, a })
+  }
+  const bang = (q, r, d) => { q.gone = true; const n = s.kills; emit(s, 'bang', { x: q.x, y: q.y, r, t: q.k }); wave(s, q.x, q.y, r, d * pow(s), 46, 'keg'); if (s.kills - n > 3) emit(s, 'cleared', { x: q.x, y: q.y, n: s.kills - n }); for (const o of s.things) if (o.k === 'keg' && !o.gone && !o.fuse && Math.hypot(o.x - q.x, o.y - q.y) < r + 4) { o.fuse = 0.18 } }
+  for (const q of s.things) {
+    if (s.over) return; q.t -= DT; const d = Math.hypot(q.x - s.x, q.y - s.y); if (q.fuse > 0) { q.fuse -= DT; if (q.fuse <= 0) bang(q, BURST, 34 + s.t * 0.9); continue } if (q.on > 0) { q.on -= DT; if (q.on <= 0) bang(q, BURST * 0.8, 24 + s.t * 0.7); continue }
+    if (d < 6.5) { if (q.k === 'keg') { q.fuse = 1; emit(s, 'lit', { x: q.x, y: q.y }) } else { q.on = LURE; emit(s, 'lure', { x: q.x, y: q.y }) } s.used = (s.used || 0) + 1 } else if (q.t <= 0) q.gone = true
+  }
+  s.things = s.things.filter((q) => !q.gone)
+  for (const w of s.tides) { const b = w.t; w.t += DT; if (b < 0 && w.t >= 0) emit(s, 'tide', { a: w.a }); if (w.t < 0) continue; const p = -105 + w.t * 100, cx = Math.cos(w.a), cy = Math.sin(w.a); w.p = p; for (const f of s.foes) { if (f.hp <= 0 || w.seen.includes(f.id)) continue; const u = (f.x - w.x) * cx + (f.y - w.y) * cy; if (u < p && u > p - 14) { w.seen.push(f.id); hurt(s, f, (f.boss ? 60 : 20 + s.t * 0.75) * pow(s), cx * 90, cy * 90, 'tide'); if (s.over) return } } if (p > 110) w.gone = true } s.tides = s.tides.filter((w) => !w.gone)
 }
 /** a red place on the ground: it fills, then it strikes. c = circle, l = a line from (x, y) along a */
 const zone = (s, z) => { s.zones.push({ t: 0, d: 1.15, ...z }); emit(s, 'zone', { z: z.k, x: z.x, y: z.y }) }
@@ -73,14 +92,14 @@ export function step(s) {
   s.x += s.vx * DT; s.y += s.vy * DT; waves(s)
   // they: towards him, never all on one spot
   const F = s.foes, grid = new Map(), key = (x, y) => `${Math.floor(x / 10)},${Math.floor(y / 10)}`; for (const f of F) { const k = key(f.x, f.y), c = grid.get(k); if (c) c.push(f); else grid.set(k, [f]) }
-  for (const f of F) {
-    const K = KINDS[f.k], dx = s.x - f.x, dy = s.y - f.y, d = Math.hypot(dx, dy) || 1; f.hit = Math.max(0, f.hit - DT); let vv = K.v * (f.elite ? 0.95 : 1) * (1 + Math.min(0.35, s.t / 400)), ax = dx / d, ay = dy / d
+  const lure = lureOf(s); for (const f of F) {
+    const T = lure && !f.boss && Math.hypot(lure.x - f.x, lure.y - f.y) < 72 ? lure : s, K = KINDS[f.k], dx = T.x - f.x, dy = T.y - f.y, d = Math.hypot(dx, dy) || 1, hd = T === s ? d : Math.hypot(s.x - f.x, s.y - f.y); f.hit = Math.max(0, f.hit - DT); let vv = K.v * (f.elite ? 0.95 : 1) * (1 + Math.min(0.35, s.t / 400)), ax = dx / d, ay = dy / d
     if (f.boss) { mind(s, f); vv = f.wait > 0 ? 0 : 10; if (f.wait > 0) { f.wait -= DT; if (f.wait <= 0) f.dashT = 0.5 } if (f.dashT > 0) { f.dashT -= DT; ax = Math.cos(f.a); ay = Math.sin(f.a); vv = 170 } } else if (K.shoot) { if (d < 46) vv *= -0.3; f.cd -= DT; if (d < 62 && f.cd <= 0) { f.cd = 3; s.bad.push({ x: f.x, y: f.y, vx: ax * 28, vy: ay * 28, t: 3.4, r: 2.3, d: K.dmg }); emit(s, 'spit', { x: f.x, y: f.y }) } } else if (K.charge) { f.cd -= DT; if (f.dashT > 0) { f.dashT -= DT; ax = Math.cos(f.a); ay = Math.sin(f.a); vv = 58 } else if (f.wait > 0) { f.wait -= DT; vv = 0; if (f.wait <= 0) { f.dashT = 0.55; f.cd = 3 } } else if (d < 44 && f.cd <= 0) { f.wait = 0.6; f.a = Math.atan2(dy, dx) } }
     if (!f.boss) { const cx = Math.floor(f.x / 10), cy = Math.floor(f.y / 10); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of grid.get(`${cx + i},${cy + j}`) || []) { if (q === f) continue; const ex = f.x - q.x, ey = f.y - q.y, e = Math.hypot(ex, ey), m = (f.r + q.r) * 0.82; if (e < m) { const u = ((m - e) / m) * 0.45; f.x += (ex / (e || 1)) * u; f.y += (ey / (e || 1)) * u } } }
     f.vx *= 0.88; f.vy *= 0.88; f.x += (ax * vv + f.vx) * DT; f.y += (ay * vv + f.vy) * DT; f.left = dx < 0
-    if (d < f.r + 2.8) harm(s, f.boss ? 16 : K.dmg * (f.elite ? 1.5 : 1), f.x, f.y); else if (d > 135 && !f.boss) { const a = between(s, 0, 6.283); f.x = s.x + Math.cos(a) * FAR; f.y = s.y + Math.sin(a) * FAR } if (s.over) return
+    if (hd < f.r + 2.8) harm(s, f.boss ? 16 : K.dmg * (f.elite ? 1.5 : 1), f.x, f.y); else if (hd > 135 && !f.boss) { const a = between(s, 0, 6.283); f.x = s.x + Math.cos(a) * FAR; f.y = s.y + Math.sin(a) * FAR } if (s.over) return
   }
-  strike(s); if (s.over) return
+  strike(s); if (s.over) return; turnUp(s); if (s.over) return
   for (const b of s.shots) { b.t -= DT; if (b.k === 'arrow' && has(s, 'rain') && !b.back && b.t < 0.5) { b.back = true; b.seen = []; b.t = 1.1; b.hits = 6 } if (b.back) { const a = Math.atan2(s.y - b.y, s.x - b.x); b.vx = Math.cos(a) * 92; b.vy = Math.sin(a) * 92; if (Math.hypot(s.x - b.x, s.y - b.y) < 4) b.t = 0 } b.x += b.vx * DT; b.y += b.vy * DT; for (const f of F) { if (f.hp <= 0 || b.hits <= 0 || b.seen.includes(f.id) || Math.hypot(f.x - b.x, f.y - b.y) > f.r + b.r) continue; b.seen.push(f.id); b.hits--; if (b.boom) { emit(s, 'boom', { x: b.x, y: b.y, r: b.boom }); wave(s, b.x, b.y, b.boom, b.d, 26, 'fire'); if (has(s, 'inferno')) s.fires.push({ x: b.x, y: b.y, r: b.boom * 0.9, t: 2.6, k: 0 }); b.t = 0 } else { const q = Math.hypot(b.vx, b.vy); hurt(s, f, b.d, (b.vx / q) * 16, (b.vy / q) * 16, b.k) } if (s.over) return } } s.shots = s.shots.filter((b) => b.t > 0 && b.hits > 0)
   for (const z of s.fires) { z.t -= DT; z.k -= DT; if (z.k <= 0) { z.k = 0.4; wave(s, z.x, z.y, z.r, 4 * pow(s), 0, 'burn') } if (s.over) return } s.fires = s.fires.filter((z) => z.t > 0)
   for (const b of s.bad) { b.t -= DT; b.x += b.vx * DT; b.y += b.vy * DT; if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + 2.4) { if (s.dashT > 0) { b.t = 0; emit(s, 'broke', { x: b.x, y: b.y }) } else if (!s.inv) { harm(s, b.d, b.x, b.y); b.t = 0 } } } s.bad = s.bad.filter((b) => b.t > 0); if (s.over) return
@@ -91,6 +110,6 @@ export function step(s) {
 /** tests: away from the crowd, round it, towards gems, out of the red places */
 export function bot(s, skill = 0.8) {
   if (s.phase !== 'play') return; s.bt = (s.bt || 0) + 1; if (s.bt % Math.round(4 + (1 - skill) * 22)) return; let bx = 0, by = 0, best = -1e9
-  for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, dx = Math.cos(a), dy = Math.sin(a); let v = rnd(s) * (1 - skill) * 40; for (const q of [7, 16]) { const x = s.x + dx * q, y = s.y + dy * q; for (const f of s.foes) { const d = Math.hypot(f.x - x, f.y - y); if (d < 24) v -= ((24 - d) * (f.boss ? 3 : 1)) / 2 } for (const b of s.bad) if (Math.hypot(b.x + b.vx * 0.4 - x, b.y + b.vy * 0.4 - y) < 8) v -= 30 * skill; for (const z of s.zones) { const ex = x - z.x, ey = y - z.y; if (z.k === 'c' ? Math.hypot(ex, ey) < z.r + 4 : Math.abs(-ex * Math.sin(z.a) + ey * Math.cos(z.a)) < z.w + 4) v -= 90 * skill } } for (const q of s.gems) { const d = Math.hypot(q.x - s.x, q.y - s.y); if (d < 50) v += (((q.x - s.x) * dx + (q.y - s.y) * dy) / (d || 1)) * (1.6 * q.n * (1 - d / 60)) } if (v > best) { best = v; bx = dx; by = dy } }
+  for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, dx = Math.cos(a), dy = Math.sin(a); let v = rnd(s) * (1 - skill) * 40; for (const q of [7, 16]) { const x = s.x + dx * q, y = s.y + dy * q; for (const f of s.foes) { const d = Math.hypot(f.x - x, f.y - y); if (d < 24) v -= ((24 - d) * (f.boss ? 3 : 1)) / 2 } for (const b of s.bad) if (Math.hypot(b.x + b.vx * 0.4 - x, b.y + b.vy * 0.4 - y) < 8) v -= 30 * skill; for (const z of s.zones) { const ex = x - z.x, ey = y - z.y; if (z.k === 'c' ? Math.hypot(ex, ey) < z.r + 4 : Math.abs(-ex * Math.sin(z.a) + ey * Math.cos(z.a)) < z.w + 4) v -= 90 * skill } } for (const q of s.gems) { const d = Math.hypot(q.x - s.x, q.y - s.y); if (d < 50) v += (((q.x - s.x) * dx + (q.y - s.y) * dy) / (d || 1)) * (1.6 * q.n * (1 - d / 60)) } for (const q of s.things) if (!q.fuse && !q.on) v += (((q.x - s.x) * dx + (q.y - s.y) * dy) / (Math.hypot(q.x - s.x, q.y - s.y) || 1)) * 9 * skill; if (v > best) { best = v; bx = dx; by = dy } }
   s.in.x = bx; s.in.y = by; const close = s.foes.filter((f) => Math.hypot(f.x - s.x, f.y - s.y) < 13).length; if (close > 4 && rnd(s) < skill * 0.6) s.in.dash = true
 }

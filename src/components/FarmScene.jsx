@@ -7,6 +7,7 @@ import { MON_BY_ID, MAP_BY_ID, mirrorMon } from '../lib/farmData'
 import { itemName, TREE_BY_ID } from '../lib/farm'
 import { LEGEND_BY_ID } from '../lib/legend'
 import { popDmg, drawDmg, fmtDmg } from './dmgFx'
+import { flowerOf } from '../lib/mapLife'
 import { MAP_GROUND, camAt, drawPanned, drawFront } from '../lib/depth'
 import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
@@ -148,11 +149,18 @@ function armyRush(g, s, now, power, party) {
   })
   if (t > end && !A.last) { A.last = 1; s.flashUntil = now + 110; if (JM.full) kick(s, now, 11, 420); sfx('crit'); popDmg(s.dmg, fmtDmg(power * (2 + n * 0.4)), mx - 6, my - 58, 'gold'); s.fx.push({ kind: 'bloom', x: mx, y: my, r: 90, color: A.sh ? '#a855f7' : '#fde047', life: 480, max: 480 }, { kind: 'ring', x: mx, y: my, r: 110, color: '#ffffff', life: 460, max: 460 }) }
 }
-export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, wpn = null, play = false }) {
+/** a land whose colour is still coming back: pale behind the fighters, and a flower for every step; a new one springs up while he watches */
+function lifeBack(g, s, L, id, now, dt, cam) {
+  if (!L) return; const M = (s.life ??= {}), q = (M[id] ??= { p: L.p, n: L.n, at: {} }), full = motionOn().full; q.p += (L.p - q.p) * Math.min(1, dt / 900); if (L.n < q.n) q.n = L.n
+  if (q.p < 0.995) { const a = 1 - q.p; g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = a * 0.88; g.fillStyle = '#808080'; g.fillRect(0, 0, W, H); g.restore(); g.fillStyle = `rgba(51,65,85,${(a * 0.2).toFixed(3)})`; g.fillRect(0, 0, W, H) }
+  while (q.n < L.n) { q.at[q.n] = now; const b = flowerOf(id, q.n); s.fx.push({ kind: 'num', text: '✿', x: b.x * W, y: GY - 26, life: 1100, color: '#fbcfe8' }); q.n++ }
+  for (let i = 0; i < q.n; i++) { const b = flowerOf(id, i), im = still(b.s); if (!im) continue; const u = q.at[i] ? Math.min(1, (now - q.at[i]) / 700) : 1, pop = u < 1 ? 1 + Math.sin(u * 3.14) * 0.35 : 1, z = Math.round(17 * b.z * Math.min(1, u * 2) * pop); if (z < 2) continue; const x = b.x * W + cam * 0.6, y = GY - 12 + b.y * 12, sw = full ? Math.sin(now / 900 + i * 1.7) * 0.07 : 0; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(sw); g.drawImage(im, -z / 2, -z, z, z); g.restore() }
+}
+export default function FarmScene({ mapId, party = [], shadows = [], parallel = [], recent = [], live = false, hue = 0, idleMon, onMon, power = 50, skills = {}, pet = null, petStage = 1, nm = 0, aura = null, wpn = null, play = false, lives = null }) {
   const cv = useRef(null), [full, setFull] = useState(0) // the call gauge, 0..100
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, wpn, play }
+  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, wpn, play, lives }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -242,6 +250,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     if (JM.full) walkOn(s, dt, now, s.heroAt?.x || 180, !c && s.monId === null && now - (s.goneAt || now) < 2600); const road = JM.full ? Math.asin(Math.sin((s.road || 0) / 60)) * 9 : 0
     if (!drawPhased(g, `map_${bgId}`, still, (im) => { if (top > 0) g.drawImage(im, 0, 0, 200, 1, 0, 0, 400, top + 2); drawPanned(g, im, 0, top, 400, 240, cam + road) }, tod)) { g.fillStyle = '#bae6fd'; g.fillRect(0, 0, W, H) }
 
+    lifeBack(g, s, P.current.lives?.[bgId], bgId, now, dt, cam)
     drawAmbient(g, bgId, 'back', now, tod.id)
     // shadow soldiers: a back row on the far ground between the party members (smaller, purple aura); one lunges in now and then
     shadows.forEach((id, i) => {

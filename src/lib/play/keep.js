@@ -4,6 +4,7 @@
  * random towers that melt stays in fort.js.
  * Round three (owner 26 Dec 2026): the gate can be shielded at the right moment (nothing gets in and the enemy is thrown back), some dig and
  * cannot be hit until they come up, two mage towers side by side join by a current that burns what walks through.
+ * Round four (27 Dec 2026): three powder barrels stand beside the road. A tap lights the fuse, one burst can set off the next; new ones after every third wave.
  */
 import { DT, seedOf, rnd, clamp, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -30,6 +31,13 @@ export function near(map, x, y) { let b = null; LANES[map].forEach((L, li) => { 
 export const SPOTS = Object.fromEntries(Object.keys(ROADS).map((m) => {
   const c = []; for (let y = 8; y <= 128; y += 3) for (let x = 8; x <= 92; x += 3) { const n = near(m, x, y); if (n.d < 8.6 || n.d > 12.5) continue; let v = 0; LANES[m].forEach((L, li) => { for (let d = 0; d < L.long; d += 4) { const [a, b] = at(m, li, d); if (Math.hypot(a - x, b - y) < 24) v += 1 / LANES[m].length + 0.3 } }); c.push({ x, y, v }) }
   c.sort((a, b) => b.v - a.v || a.y - b.y || a.x - b.x); const o = []; for (const p of c) if (o.length < 12 && o.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= 15.5)) o.push({ x: p.x, y: p.y }); return [m, o.sort((a, b) => a.y - b.y || a.x - b.x)]
+}))
+
+/** barrels of powder: close to the road, away from the building places, the gate and each other. How far the burst goes, how long the fuse burns */
+export const KEG = { r: 15, fuse: 0.55, n: 3 }
+export const KEGS = Object.fromEntries(Object.keys(ROADS).map((m) => {
+  const c = []; for (let y = 14; y <= 118; y += 2) for (let x = 8; x <= 92; x += 2) { const n = near(m, x, y); if (n.d < 5.6 || n.d > 8 || n.at < 26 || longOf(m, n.lane) - n.at < 26 || SPOTS[m].some((q) => Math.hypot(q.x - x, q.y - y) < 11.5)) continue; let v = 0; LANES[m].forEach((L, li) => { for (let d = 0; d < L.long; d += 3) { const [a, b] = at(m, li, d); if (Math.hypot(a - x, b - y) < 15) v++ } }); c.push({ x, y, v, u: n.at / longOf(m, n.lane) }) }
+  c.sort((a, b) => b.v - a.v || a.y - b.y || a.x - b.x); const o = []; for (const far of [34, 26, 18]) for (const p of c) if (o.length < KEG.n && o.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= far)) o.push({ x: p.x, y: p.y }); return [m, o]
 }))
 
 /** ph = body, stopped by armour · mg = magic, stopped by resistance · air: can it shoot at what flies */
@@ -79,7 +87,7 @@ const law = (s, k, d = 0) => s.law?.[k] ?? d, has = (s, k) => s.boons[k] || 0
 /** opt.waves: hold that many · opt.hard 0…: tougher enemies · opt.guards: his raised monsters; the hero is he himself, the first of them lends him its power */
 export function init(seed, opt = {}) {
   const map = ROADS[opt.map] ? opt.map : 'meadow', hard = Math.max(0, opt.hard || 0)
-  const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, cdG: 0, wardT: -9, warded: 0, arc: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
+  const s = { keep: 1, road: map, goal: opt.waves || 10, hard, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 0, gate: 20, max: 20, coin: Math.round(210 + hard * 14 + (opt.waves < 8 ? 60 : 0)), bought: 0, tows: [], foes: [], men: [], shots: [], fires: [], queue: [], cdM: 0, cdR: 0, cdG: 0, kegs: KEGS[map].map((q) => ({ ...q, at: 0, on: true })), booms: 0, wardT: -9, warded: 0, arc: 0, score: 0, kills: 0, early: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }
   outfit(s, opt, BOONS, gain); s.gate += s.kit.life * 2; s.max = s.gate; const g = opt.guards?.[0], G = LANES[map][0], [hx, hy] = at(map, 0, G.long * 0.6), p = g?.pow || 1
   s.men.push(s.hero = { id: s.id++, hero: 1, pow: p, x: hx, y: hy, rx: hx, ry: hy, max: Math.round(150 * (0.7 + p * 0.3) * (1 + 0.3 * has(s, 'camp'))), hp: 0, dmg: 11 * (0.7 + p * 0.3), cd: 0, r: 11, sk: 8, foe: 0, down: 0 }); s.hero.hp = s.hero.max; s.hero = s.hero.id; return s
 }
@@ -115,6 +123,11 @@ export const LINK = 27
 export function linksOf(s) { const l = s.tows.filter((t) => t.k === 'bolt' && !(t.jam > s.t)), o = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) <= LINK) o.push([l[i], l[j]]); return o }
 function current(s, dt) { s.arc -= dt; if (s.arc > 0) return; s.arc = 0.4; for (const [a, b] of linksOf(s)) { const px = b.x - a.x, py = b.y - a.y, L = px * px + py * py, n = (dmgOf(s, a) + dmgOf(s, b)) * 0.1; for (const f of [...s.foes]) { if (f.hp <= 0 || f.hide > s.t) continue; const u = clamp(((f.x - a.x) * px + (f.y - a.y) * py) / L, 0, 1); if (Math.hypot(a.x + px * u - f.x, a.y + py * u - f.y) < 2.4 + f.r * 0.6) { hit(s, f, n, 'mg', '#c4b5fd'); emit(s, 'arc', { x: f.x, y: f.y }) } } } }
 export function meteor(s, x, y) { if (s.over || s.phase !== 'play' || s.cdM > 0) return false; s.cdM = CD.M / (1 + 0.25 * has(s, 'star')); const n = (70 + s.wave * 16) * hpMul(s) * (1 + 0.35 * has(s, 'star')); for (let i = 0; i < 1 + 2 * has(s, 'shower'); i++) s.shots.push({ k: 'meteor', x: x + (i ? (rnd(s) - 0.5) * 16 : 0), y: y + (i ? (rnd(s) - 0.5) * 16 : 0), t: -i * 0.22, d: 0.45, n: i ? n * 0.6 : n }); emit(s, 'cast', { x, y }); return true }
+/** a tap on a barrel: the fuse burns, then everybody near is hit, whatever armour he wears; a barrel in the burst goes up too */
+export function light(s, i, quick = false) { const q = s.kegs[i]; if (s.over || s.phase !== 'play' || !q?.on || q.at) return false; q.at = s.t + (quick ? 0.16 : KEG.fuse); if (!quick) emit(s, 'fuse', { x: q.x, y: q.y }); return true }
+/** how many stand in the reach of a barrel now */
+export const crowd = (s, q) => s.foes.filter((f) => f.hp > 0 && !(f.hide > s.t) && Math.hypot(f.x - q.x, f.y - q.y) < KEG.r).length
+function kegs(s) { s.kegs.forEach((q) => { if (!q.on || !q.at || q.at > s.t) return; q.on = false; q.at = 0; s.booms++; const n = s.kills; emit(s, 'keg', { x: q.x, y: q.y, r: KEG.r }); boom(s, q.x, q.y, KEG.r, (30 + s.wave * 6) * hpMul(s), '', '#fdba74', (f) => { f.stun = Math.max(f.stun, f.t === 'boss' ? 0.2 : 0.7) }); if (s.kills - n > 1) emit(s, 'many', { x: q.x, y: q.y, n: s.kills - n }); s.kegs.forEach((o, j) => { if (o.on && !o.at && Math.hypot(o.x - q.x, o.y - q.y) < KEG.r + 8) light(s, j, true) }) }) }
 /** two farmers with forks: they hold the road for a while */
 export function help(s, x, y) { if (s.over || s.phase !== 'play' || s.cdR > 0) return false; const n = near(s.road, x, y); s.cdR = CD.R; for (let i = 0; i < 2; i++) s.men.push({ id: s.id++, temp: s.t + 14, x: n.x + i * 4 - 2, y: n.y, rx: n.x + i * 4 - 2, ry: n.y, hp: 40 + s.wave * 5, max: 40 + s.wave * 5, dmg: 4 + s.wave * 0.5, cd: 0, r: 9, foe: 0, down: 0, i }); emit(s, 'help', { x: n.x, y: n.y }); return true }
 /** the hero strikes the ground */
@@ -126,7 +139,8 @@ export const upNext = (s) => (s.wave < s.goal ? waveOf(s.road, s.wave + 1, s.goa
 /* ---------- how it goes ---------- */
 /** measured with bots: a long road with one entrance gives more time than a short one with two */
 const ROAD_HP = { meadow: 1.55, forest: 1.5, mine: 1.35, swamp: 1.12, desert: 1.18, snow: 0.72, volcano: 1.25, shadow: 0.7 }
-const hpMul = (s) => ROAD_HP[s.road] * (1 + s.hard * 0.2) * (1 + Math.max(0, s.wave - 1) * 0.085)
+/** the barrels of round four, given back to the enemy */
+const TOUGH = 1.09, hpMul = (s) => TOUGH * ROAD_HP[s.road] * (1 + s.hard * 0.2) * (1 + Math.max(0, s.wave - 1) * 0.085)
 export const reachOf = (s, t) => KIND[t.k].r * (1 + (t.l - 1) * 0.05) * (t.br === 'snipe' || t.br === 'quake' ? 1.5 : 1) * (1 + 0.08 * has(s, 'reach')) * law(s, 'sight', 1)
 export const dmgOf = (s, t) => KIND[t.k].dmg * POW[t.l] * s.P * (1 + { bow: 0.25, bolt: 0.25, fire: 0.25, ice: 0.4 }[t.k] * has(s, t.k) || 1) * (s.law?.weak === t.k ? 1.35 : s.law?.firm === t.k ? 0.7 : 1)
 const statOf = (s, t) => { const k = KIND.camp, b = t.br; return { max: Math.round(k.hp * [0, 1, 1.7, 2.7, b === 'guard' ? 6 : 3.8][t.l] * (1 + 0.3 * has(s, 'camp')) * (1 + s.kit.pow)), dmg: k.dmg * [0, 1, 1.8, 3, b === 'blade' ? 7 : 4][t.l] * s.P * (1 + has(s, 'rally')) } }
@@ -163,11 +177,11 @@ export function step(s, dt = DT) {
   s.t += dt; s.cdM = Math.max(0, s.cdM - dt); s.cdR = Math.max(0, s.cdR - dt); s.cdG = Math.max(0, s.cdG - dt)
   if (s.wave >= s.goal && !s.queue.length && !s.foes.length) { s.won = true; s.over = true; emit(s, 'won'); return }
   if (s.wave) { // the first wave waits until he calls it
-    const calm = !s.queue.length && !s.foes.length; if (calm && s.wave % 3 === 0 && s.wave < s.goal && s.given !== s.wave) { s.given = s.wave; offerNow(s, BOONS, fits(s)); return }
+    const calm = !s.queue.length && !s.foes.length; if (calm && s.wave % 3 === 0 && s.wave < s.goal && s.given !== s.wave) { s.given = s.wave; for (const q of s.kegs) if (!q.on) { q.on = true; q.at = 0; emit(s, 'newkeg', { x: q.x, y: q.y }) } offerNow(s, BOONS, fits(s)); return }
     if (s.wave < s.goal && !s.queue.length) { s.gap -= dt; if (s.gap <= 0) send(s) }
   }
   for (const q of s.queue) if (s.t >= q.at) { q.in = true; enter(s, q) } if (s.queue.some((q) => q.in)) s.queue = s.queue.filter((q) => !q.in)
-  foes(s, dt); men(s, dt); towers(s, dt); current(s, dt); shots(s, dt)
+  foes(s, dt); men(s, dt); towers(s, dt); current(s, dt); shots(s, dt); kegs(s)
   if (law(s, 'quake') && (s.qk = (s.qk || 0) + dt) > law(s, 'quake')) { s.qk = 0; const l = s.tows.filter((t) => t.jam < s.t); if (l.length) { const t = l[Math.floor(rnd(s) * l.length)]; t.jam = s.t + 3; emit(s, 'boom', { x: t.x, y: t.y, r: 8 }); emit(s, 'jam', { x: t.x, y: t.y, th: 'หินถล่มใส่ป้อม' }) } }
   s.foes = s.foes.filter((f) => !f.gone); s.men = s.men.filter((m) => !(m.temp && (m.temp < s.t || m.down > 0)))
 }
@@ -236,6 +250,7 @@ function shots(s, dt) {
 /** a plain governor for tests: builds by a fixed taste, better players act more often, use the spells and call early */
 export function bot(s, skill = 1) {
   if (s.phase === 'play' && s.cdG <= 0 && s.foes.length && arrival(s) < 0.45 && rnd(s) < 0.02 + skill * 0.12) ward(s)
+  if (s.phase === 'play' && s.foes.length > 1) s.kegs.forEach((q, i) => { if (q.on && !q.at) { const n = crowd(s, q); if (n > 2 + (skill > 0.7 ? 1 : 0) && rnd(s) < 0.03 * skill) light(s, i) } })
   if (s.phase !== 'play' || rnd(s) > 0.05) return; const P = spotsOf(s), free = P.map((_, i) => i).filter((i) => !s.tows.some((t) => t.spot === i)); s.rank ??= P.map((p, i) => { let v = 0; LANES[s.road].forEach((_, li) => { for (let d = 0; d < longOf(s.road, li); d += 5) { const [x, y] = at(s.road, li, d); if (Math.hypot(x - p.x, y - p.y) < 24) v++ } }); return [v, i] }).sort((a, b) => b[0] - a[0]).map((q) => q[1])
   if (rnd(s) < 0.25 + skill * 0.75) {
     const want = ['bow', 'camp', 'bolt', 'bow', 'fire', 'ice', 'bolt', 'fire', 'camp', 'bow', 'bolt', 'ice'], n = s.tows.length, weak = s.tows.filter((t) => t.l < 4).sort((a, b) => a.l - b.l)[0], up = [...s.tows].sort((a, b) => nextCost(s, a) - nextCost(s, b)).find((t) => nextCost(s, t) > 0)

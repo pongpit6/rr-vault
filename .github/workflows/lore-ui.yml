@@ -64,6 +64,7 @@ jobs:
       - run: node tests/check-feel.mjs
       - run: node tests/check-show.mjs
       - run: node tests/check-swarm.mjs
+      - run: node tests/check-round4.mjs
       - run: node tests/check-v2-tickets.mjs
       - run: node tests/check-v2-view.mjs
       - run: node tests/check-v2-rest.mjs
