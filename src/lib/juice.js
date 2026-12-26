@@ -101,17 +101,17 @@ export function actFx(kind, { at = null, text = null, color = '#fde047', crit = 
  * reward popping in one by one, then it flies away. items: [{ k?: atlas key, e?: emoji, item?: bag item, v: '+120' }].
  * Presentation only: call it after the action already paid. Reduced motion = a short fade, motion off = nothing.
  */
-export function rewardPop({ title = 'ได้รับ!', items = [], tone = 'gold', sound = 'win', at = null, ms = 1900 } = {}) {
+export function rewardPop({ title = 'ได้รับ!', items = [], tone = 'gold', sound = 'win', at = null, ms = 1900, rare = null } = {}) {
   const m = motionOn(); if (!m.on) return
   if (sound) sfx(sound)
-  const c = { x: innerWidth / 2, y: innerHeight * 0.42 }
+  const c = { x: innerWidth / 2, y: innerHeight * 0.42 }, light = rare == null ? null : ['#e2e8f0', '#60a5fa', '#c084fc', '#fbbf24'][Math.min(3, rare)]; if (rare != null) ms += rare * 350 // the rarer, the brighter and the longer
   if (m.full) {
-    fx.rays(c, { color: tone === 'mana' ? '#c4b5fd' : '#fde68a', r: Math.min(innerWidth, 520) / 2, n: 16, life: ms })
-    fx.ring(c, { color: '#fde68a', r: 150, life: 520, width: 8 })
-    fx.spark(c, { n: 26, speed: 520, life: 760 })
+    fx.rays(c, { color: light || (tone === 'mana' ? '#c4b5fd' : '#fde68a'), r: Math.min(innerWidth, 520) / (rare === 0 ? 3 : 2), n: 16 + (rare || 0) * 4, life: ms })
+    fx.ring(c, { color: light || '#fde68a', r: 150, life: 520, width: 8 }); if (rare >= 2) setTimeout(() => fx.ring(c, { color: light, r: 230, life: 700, width: 10 }), 260)
+    fx.spark(c, { n: 26 + (rare || 0) * 14, speed: 520, life: 760 })
     if (at) fx.sparkle(pt(at), { n: 8 })
   }
-  emit({ id: ++seq, kind: 'reward', x: c.x, y: c.y, title, items: items.slice(0, 5), tone, ms: (m.full ? ms : 1100) / m.speed, reduced: !m.full })
+  emit({ id: ++seq, kind: 'reward', rare, x: c.x, y: c.y, title, items: items.slice(0, 5), tone, ms: (m.full ? ms : 1100) / m.speed, reduced: !m.full })
 }
 // dev builds only: lets the UI checks show a pop-up without claiming anything
 if (import.meta.env?.DEV && typeof window !== 'undefined') window.__rewardPop = rewardPop

@@ -960,6 +960,7 @@ html:has(body.lq-game) { background: #0d0a16; }
 .juice-reward.tone-mana { background: linear-gradient(180deg, #2e1a52, #140b26); border-color: #c4b5fd; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(167,139,250,.6), 0 18px 40px rgba(0,0,0,.6); }
 .juice-reward .jr-title { font-size: clamp(22px, 4vw, 34px); font-weight: 900; color: #fde047; letter-spacing: .03em; white-space: nowrap; text-shadow: 0 3px 0 #7c2d12, 0 0 18px rgba(253,224,71,.8); }
 .juice-reward.tone-mana .jr-title { color: #ede9fe; text-shadow: 0 3px 0 #4c1d95, 0 0 18px rgba(196,181,253,.9); }
+.juice-reward[data-rare='0'] { border-color: #cbd5e1 } .juice-reward[data-rare='1'] { border-color: #60a5fa; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(59,130,246,.6), 0 18px 40px rgba(0,0,0,.6) } .juice-reward[data-rare='2'] { border-color: #c084fc; box-shadow: 0 0 0 3px #000, 0 0 70px rgba(168,85,247,.75), 0 18px 40px rgba(0,0,0,.6) }
 .juice-reward .jr-items { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .juice-reward .jr-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; min-width: 64px; background: rgba(0,0,0,.35); border: 1px solid rgba(251,191,36,.5); border-radius: 10px; animation: jrItem .45s cubic-bezier(.2,1.6,.4,1) both; }
 .juice-reward .jr-item i { font-style: normal; font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #000; }

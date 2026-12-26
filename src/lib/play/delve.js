@@ -120,7 +120,7 @@ export function act(s, d) {
   after(s); return true
 }
 function after(s) {
-  s.turns++; if (s.turns % 4 === 0) fill(s, 1); if (has(s, 'keep') && s.turns % 8 === 0) s.guard = Math.max(1, s.guard); const it = s.items.find((q) => q.x === s.x && q.y === s.y); if (it) { if (it.k === 'spike') { harm(s, 1, null, 'spike') } else { s.items = s.items.filter((q) => q !== it); if (it.k === 'heart') heal(s, 1); else { const g = loot(s, 30 + int(s, 20)); emit(s, 'chest', { x: s.x, y: s.y, g }) } } }
+  s.turns++; if (s.turns % 4 === 0) fill(s, 1); if (has(s, 'keep') && s.turns % 8 === 0) s.guard = Math.max(1, s.guard); const it = s.items.find((q) => q.x === s.x && q.y === s.y); if (it) { if (it.k === 'spike') { harm(s, 1, null, 'spike') } else { s.items = s.items.filter((q) => q !== it); if (it.k === 'heart') heal(s, 1); else { const q = int(s, 20), g = loot(s, 30 + q); emit(s, 'chest', { x: s.x, y: s.y, g, q }) } } }
   if (s.over) return
   if (s.open && s.x === s.stairs.x && s.y === s.stairs.y) { s.phase = 'down'; s.pt = 0; emit(s, 'down'); return } s.phase = 'foe'; s.pt = 0
 }

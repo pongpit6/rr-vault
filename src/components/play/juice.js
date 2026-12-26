@@ -1,6 +1,6 @@
 /**
  * What every game of the hall shares on top of its own picture: the entrance of a boss, a stamp when a room or a wave is done, the red edge when he is
- * nearly down, foes that drop in one after another. Looks only: no rule, number or reward is read or changed here (DECISION_LOG #110).
+ * nearly down. Looks only: no rule, number or reward is read or changed here (DECISION_LOG #110).
  */
 import { actor, text, img } from '../arcade/paint'
 import { SHEETS } from '../../lib/spriteSheets'
@@ -12,10 +12,6 @@ const bot = () => typeof window !== 'undefined' && !window.__play?.show && !wind
 /** a boss comes: the game waits for a moment (a tap goes on). who = 'mon:<id>' */
 export function bossIn(V, who, name, sub = '', tag = 'BOSS') { if (bot()) return false; V.stamp = null; V.intro = { t: 0, who, name: name || MON_BY_ID[who.slice(4)]?.name || '', sub, tag, d: V.calm ? 1.1 : 1.7, hit: false }; return true }
 export const stamp = (V, a, c = '#86efac', b = '') => { V.stamp = { t: 0, a, b, c } }
-/** foe number i of a new room: 0..1 drop, then a small squash. Starts at V.bornT */
-export function drop(V, i, h) { if (V.calm || V.bornT == null) return null; const u = (V.t - V.bornT - 0.15 - i * 0.09) / 0.3; if (u >= 1.6) return null; if (u < 0) return { dy: 0, alpha: 0 }; if (u < 1) return { dy: -h * 2.2 * (1 - u * u), alpha: Math.min(1, u * 4), sx: 0.9, sy: 1.12 }; const q = Math.sin(((u - 1) / 0.6) * Math.PI) * 0.22; return { dy: 0, sx: 1 + q, sy: 1 - q } }
-export const born = (V) => { V.bornT = V.t }
-
 /** the end card: the grade is slammed on, the number runs up, paper rain when it is a win. node = .pl-big */
 export function finale(card, { n = null, won = false, calm = false } = {}) {
   const b = card.querySelector('.pl-big, .arc-grade'); if (calm || bot() || !b) return; b.classList.add('pl-slam'); const t = setTimeout(() => { if (b.isConnected) { sfx('stamp'); card.classList.add('pl-thud') } }, 300)

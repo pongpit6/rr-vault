@@ -20,7 +20,7 @@ function Fx({ e, done }) {
       <b style={{ animationDuration: `${e.ms}ms` }}>{e.text}</b>{e.sub && <small style={{ animationDuration: `${e.ms}ms` }}>{e.sub}</small>}
     </div>)
   if (e.kind === 'reward') return (
-    <div className={`juice-reward tone-${e.tone} ${e.reduced ? 'reduced' : ''}`} style={{ left: e.x, top: e.y, animationDuration: `${e.ms}ms` }} data-testid="reward-pop">
+    <div className={`juice-reward tone-${e.tone} ${e.reduced ? 'reduced' : ''}`} data-rare={e.rare ?? undefined} style={{ left: e.x, top: e.y, animationDuration: `${e.ms}ms` }} data-testid="reward-pop">
       <b className="jr-title">{e.title}</b>
       {e.items.length > 0 && <div className="jr-items">{e.items.map((it, i) => (
         <span key={i} className="jr-item" style={{ animationDelay: `${e.reduced ? 0 : 160 + i * 140}ms` }}>
