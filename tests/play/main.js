@@ -35,4 +35,6 @@ function home() {
   off = runCards(app, SHOW)
 }
 window.__K = KeepRules
+// the side panel and the cards use <img>: their pictures come from the same one file
+new MutationObserver(() => { for (const i of document.querySelectorAll('img[src^="./sprites/"]')) { const u = window.__art(i.getAttribute('src').slice(10, -4)); if (u) i.src = u } }).observe(document.body, { childList: true, subtree: true })
 artReady.then(home)
