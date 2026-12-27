@@ -68,6 +68,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
     if (!h) return null; const d = el('div', 'pl-got'); d.dataset.testid = 'pl-got'; if (h.fresh) { const p = el('p', 'pl-star', `<span>${'<i>★</i>'.repeat(h.fresh)}</span> ได้ดาวใหม่ ${h.fresh} ดวง`); d.append(p); starsIn(p, h.fresh, 0.9) }
     if (h.shards != null) { const n = h.shards, r = el('div', `pl-drop${n ? ' on' : ''}${calm ? ' calm' : ''}`); r.dataset.testid = 'pl-drop'; r.dataset.n = n; r.dataset.t = n >= 5 ? 3 : n >= 3 ? 2 : n ? 1 : 0; r.append(pic('💠'), el('div', '', n ? `<b>+${n}</b><span>เศษอุปกรณ์ · มีทั้งหมด ${h.total.toLocaleString()}</span>` : `<b>NO DROP</b><span>${h.won ? 'รอบนี้เศษอุปกรณ์ไม่ดรอป เล่นอีกได้ไม่จำกัด' : 'ต้องผ่านก่อน เศษอุปกรณ์ถึงจะมีโอกาสดรอป'}</span>`)); d.append(r); if (n) setTimeout(() => { if (!dead) sfx(n >= 4 ? 'levelup' : 'coin') }, 520) }
     if (h.rows?.length) { const r = el('div', 'pl-gots'); for (const [e, t] of h.rows) { const q = el('span'); q.append(pic(e), el('i', '', t)); r.append(q) } d.append(r) }
+    if (h.only) return d
     d.append(el('small', '', h.rows?.length ? `ของอื่นวันนี้เก็บได้อีก ${h.left} รอบ · เศษอุปกรณ์ไม่จำกัด` : 'ของอื่นวันนี้เก็บครบแล้ว · เศษอุปกรณ์ยังได้ทุกรอบ')); return d
   }
   const gifts = () => {
@@ -85,7 +86,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   const endGoal = () => {
     const r = goal.grade(s), got = settle?.(s, r) || null; ov = el('div', 'pl-ov', `<h2>${s.won ? 'STAGE CLEAR!' : 'NOT YET'}</h2><div class="pl-big" style="color:${TONE[r.grade] || '#fff'}">${r.grade}</div>${r.lines.map((l) => `<p class="sub">${l}</p>`).join('')}${goal.mission ? `<p class="sub">${!s.won ? '★' : goal.mission.done(s) ? '✓' : '✗'} Mission: ${goal.mission.th}${!s.won ? ' (นับเมื่อผ่านด่าน)' : ''}</p>` : ''}${goal.gain && !goal.again ? `<p class="pl-gain">${goal.gain}</p>` : ''}`); const gv = given(got); if (gv) ov.append(gv); ov.dataset.testid = 'pl-end'; ov.dataset.q = r.q.toFixed(3)
     if (goal.again) { const a = el('button', 'pl-go', s.won ? 'PLAY AGAIN' : 'TRY AGAIN'); a.dataset.testid = 'pl-again'; a.onclick = () => { sfx('click'); start() }; ov.append(a) }
-    const go = el('button', goal.again ? 'pl-back' : 'pl-go', goal.again ? 'STAGES' : 'CONTINUE'); go.dataset.testid = 'pl-done'; go.onclick = () => { sfx('click'); onEnd?.(r) }; ov.append(go); root.append(ov); const w8 = countUp(ov, ':scope > .sub', calm); ov.style.setProperty('--slam', `${w8}s`); finale(ov, { won: s.won, calm, wait: w8 }); sfx(r.q >= 0.6 ? 'win' : 'coin')
+    const go = el('button', goal.again ? 'pl-back' : 'pl-go', goal.back || (goal.again ? 'STAGES' : 'CONTINUE')); go.dataset.testid = 'pl-done'; go.onclick = () => { sfx('click'); onEnd?.(r) }; ov.append(go); root.append(ov); const w8 = countUp(ov, ':scope > .sub', calm); ov.style.setProperty('--slam', `${w8}s`); finale(ov, { won: s.won, calm, wait: w8 }); sfx(r.q >= 0.6 ? 'win' : 'coin')
   }
   const end = () => {
     if (goal) { endGoal(); return }

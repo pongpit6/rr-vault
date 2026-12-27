@@ -6,6 +6,7 @@ import { MAP_BY_ID } from '../lib/farmData'
 import { RESIDENTS, NPC_BY_ID, weekKey } from '../lib/town'
 import { todayBkk } from '../lib/bkkDate'
 import { shortDate } from '../lib/format'
+import { mail, unread, wayOf, KEEPS, KEEP_BY_ID, KEEP_LIST, LETTERS, WAYS, TEAM as FOLK } from '../lib/expedition'
 import { sfx } from '../lib/sfx'
 import { Emo } from './px'
 import { En } from './EnTitle'
@@ -45,22 +46,38 @@ function Scribe({ rpg, fiat, wk }) {
 }
 
 const TEAM = ['npc_guard', 'npc_fisher', 'npc_farmer']
+/** the letters that have come: the first unanswered one open, two answers, no wrong one */
+function Letters({ rpg, e, today }) {
+  const l = mail(e, today), wait = l.find((m) => m.ans == null), [at, setAt] = useState(null), cur = l.find((m) => m.i === at) || wait || l.at(-1), w = wayOf(e), own = rpg.town?.decor || []
+  const pick = (a) => { const i = cur.i; if (rpg.answerLetter(i, a)) setAt(i) }
+  return <div className="tn-mail" data-testid="exp-letters">
+    <div className="tn-mail-days" role="group" aria-label="จดหมายแต่ละวัน">{Array.from({ length: LETTERS }, (_, i) => { const m = l[i], o = m?.ans != null ? WAYS[m.letter.opts[m.ans].way] : null; return <button key={i} type="button" disabled={!m} aria-pressed={cur?.i === i} onClick={() => { sfx('page'); setAt(i) }} data-new={m && m.ans == null ? 1 : 0} data-testid={`letter-${i}`} aria-label={`จดหมายวันที่ ${i + 1}`}>{o ? <Emo e={o.e} size={22} /> : m ? <Emo e="📜" size={22} /> : i + 1}</button> })}</div>
+    {cur ? <div className="tn-letter" key={`${cur.i}${cur.ans}`}><img src={spr(FOLK[cur.letter.who][0])} alt="" width="52" /><div><small>{FOLK[cur.letter.who][1]} · วันที่ {cur.i + 1}</small><p>{cur.letter.tx}</p></div>
+      {cur.ans == null ? <div className="tn-letter-go">{cur.letter.opts.map((o, a) => <button key={a} type="button" style={{ '--c': WAYS[o.way].c }} onClick={() => pick(a)} data-testid={`letter-pick-${a}`}><Emo e={WAYS[o.way].e} size={24} /><span>{o.th}<small>{WAYS[o.way].th}</small></span></button>)}</div>
+        : <div className="tn-letter-re" style={{ '--c': WAYS[cur.letter.opts[cur.ans].way].c }} role="status" data-testid="letter-reply"><b><Emo e={WAYS[cur.letter.opts[cur.ans].way].e} size={18} /> {cur.letter.opts[cur.ans].th}</b><p>{cur.letter.opts[cur.ans].re}</p>{wait && <button type="button" onClick={() => { sfx('page'); setAt(wait.i) }} data-testid="letter-next">อ่านฉบับต่อไป ›</button>}</div>}</div>
+      : <p className="tn-hint">จดหมายฉบับแรกมาถึงพรุ่งนี้</p>}
+    <div className="tn-keep" role="group" aria-label="ของฝากที่จะได้">{Object.entries(WAYS).map(([k, x]) => { const q = KEEPS[e.map]?.[k], got = q && own.includes(q.id); return q && <span key={k} data-on={w.way === k && w.n[k] > 0 ? 1 : 0} style={{ '--c': x.c }} data-testid={`keep-${k}`}><img src={spr(q.art)} alt="" width="46" height="46" style={got || (w.way === k && w.n[k] > 0) ? undefined : { filter: 'brightness(0) opacity(.55)' }} /><b>{x.th} {w.n[k]}</b>{got && <small>มีแล้ว</small>}</span> })}</div>
+    <p className="tn-hint">ตอบแบบไหนมากที่สุด ได้ของฝากแบบนั้น ไม่ตอบก็ไม่เสียอะไร</p>
+  </div>
+}
 function Expedition({ rpg, fiat, today }) {
   const f = rpg.farm || {}, open = MAPS.filter((m) => mapUnlocked(m, { level: rpg.level, realmTier: rpg.realm.tier }).ok), e = f.expedition
   const [map, setMap] = useState(open[open.length - 1]?.id || 'meadow'), [mat, setMat] = useState(''), M = MAP_BY_ID[e?.map || map]
   const mats = (MAP_BY_ID[map]?.mats || []).filter((k) => EXPEDITION_MATS.includes(k)), pick = mats.includes(mat) ? mat : mats[0]
   const cost = withNpc(EXPEDITION.fiat, 'guard', rpg.town), cut = npcService('guard', rpg.town), ready = expeditionReady(f, today)
   const left = e ? Math.max(0, Math.round((Date.parse(e.back) - Date.parse(today)) / 864e5)) : 0, day = Math.max(0, Math.min(EXPEDITION.days, EXPEDITION.days - left))
+  const [got, setGot] = useState(null), K = got && KEEP_BY_ID[got.keep], own = KEEP_LIST.filter((k) => (rpg.town?.decor || []).includes(k.id)).length
   const [say, setSay] = useSay(null), line = say || (e ? (ready ? 'กลับมาแล้ว ของเต็มเกวียนเลย!' : `ออกเดินทางแล้ว อีก ${left} วันกลับ`) : 'จะให้ไปที่ไหนดี')
   const team = <Scene bg={`map_${M?.id || 'meadow'}`} pos="50% 100%" say={line} sayId="svc-msg"><div className={`tn-team ${e && !ready ? 'mv' : ''}`}>{TEAM.map((n) => <Sprite key={n} n={`${n}_idle`} w={66} />)}</div></Scene>
   if (e) return <Tn split testid="svc-exp"><Side>{team}
     <div className="tn-road" role="img" aria-label={`เดินทางมาแล้ว ${day} จาก ${EXPEDITION.days} วัน`}>{Array.from({ length: EXPEDITION.days + 1 }, (_, i) => <i key={i} className={i <= day ? 'f' : ''}>{i === day ? <img src={spr('npc_guard')} alt="" width="32" /> : i === EXPEDITION.days ? <Emo e="🏠" size={24} /> : null}</i>)}</div></Side>
-    <Side><Pick art={<ItemIcon k={e.mat} size={72} />} name={`${itemName(e.mat)} ×${EXPEDITION.qty}`} sub={`จาก${M?.name || ''}`} action={<Go ok={ready} why={`กลับ ${shortDate(e.back)}`} onClick={() => { const r = rpg.claimExpedition(); if (!r) { sfx('error'); return setSay(NO) } sfx('win'); setSay(`ได้${itemName(r.mat)} ${r.n} ชิ้น`) }} testid="exp-claim">รับของ</Go>} /></Side></Tn>
+    <Side><Pick art={<ItemIcon k={e.mat} size={72} />} name={`${itemName(e.mat)} ×${EXPEDITION.qty}`} sub={`จาก${M?.name || ''}`} action={<Go ok={ready} why={`กลับ ${shortDate(e.back)}`} onClick={() => { const r = rpg.claimExpedition(); if (!r) { sfx('error'); return setSay(NO) } sfx('win'); setGot(r); setSay(`ได้${itemName(r.mat)} ${r.n} ชิ้น${r.keep ? ` กับ${KEEP_BY_ID[r.keep].name}` : ''}`) }} testid="exp-claim">รับของ</Go>} /><Letters rpg={rpg} e={e} today={today} /></Side></Tn>
   return <Tn split testid="svc-exp"><Side>{team}
+    {K && <Pick testid="exp-keep" c={WAYS[K.way].c} art={<img src={spr(K.art)} alt="" width="76" />} name={K.name} sub={`ของฝากแบบ${WAYS[K.way].th} · ตั้งบนถนนหน้าเมืองแล้ว`}><p>{K.d}</p></Pick>}
     <div className="tn-maps" role="group" aria-label="เลือกแผนที่" data-testid="exp-map">{open.map((m) => <button key={m.id} type="button" aria-pressed={m.id === map} style={{ backgroundImage: `url(${spr(`map_${m.id}`)})` }} onClick={() => { sfx('tap'); setMap(m.id); setSay(null) }} data-testid={`exp-map-${m.id}`}><b>{m.name}</b></button>)}</div></Side>
     <Side><Rail label="เลือกวัสดุ" testid="exp-mat" on={pick} onPick={setMat} items={mats.map((k) => ({ id: k, art: <ItemIcon k={k} size={46} />, tag: itemName(k), label: `${itemName(k)} มี ${(f.bag || {})[k] || 0}`, testid: `exp-mat-${k}` }))} />
       <Go ok={fiat >= cost && !!pick} why={pick ? `ขาด ${(cost - fiat).toLocaleString()} FIAT` : 'แผนที่นี้ไม่มีวัสดุให้หา'} onClick={() => { if (!rpg.startExpedition(map, pick)) { sfx('error'); return setSay(NO) } sfx('march') }} testid="exp-go">ส่งไปหา{pick ? itemName(pick) : ''} ×{EXPEDITION.qty} <Fiat v={cost} /></Go>
-      <p className="tn-hint">กลับใน {EXPEDITION.days} วัน ไม่ใช้พลังกาย{cut ? ` · ทหารยามลด ${cut}%` : ''}</p></Side></Tn>
+      <p className="tn-hint">กลับใน {EXPEDITION.days} วัน ไม่ใช้พลังกาย · ส่งจดหมายมาถามวันละฉบับ · ของฝากในเมือง {own}/{KEEP_LIST.length}{cut ? ` · ทหารยามลด ${cut}%` : ''}</p></Side></Tn>
 }
 
 const CONF = ['#f472b6', '#fde047', '#34d399', '#60a5fa']
@@ -82,7 +99,7 @@ const PLACES = [['train', 'Training', 'โรงฝึก', 'npc_guard', Train],
  */
 export default function ServicesKit({ rpg }) {
   const f = rpg.farm || {}, fiat = rpg.wallet.fiat, today = todayBkk(), wk = weekKey()
-  const dots = { exp: expeditionReady(f, today), scribe: SCRIBE.some((r) => scribeLeft(f, r.id, wk) > 0 && fiat >= r.fiat && !shortOf(r.need, f.bag || {}).length) }
+  const dots = { exp: expeditionReady(f, today) || unread(f.expedition, today).length > 0, scribe: SCRIBE.some((r) => scribeLeft(f, r.id, wk) > 0 && fiat >= r.fiat && !shortOf(r.need, f.bag || {}).length) }
   const [at, setAt] = useState(dots.exp ? 'exp' : 'train'), Place = PLACES.find((p) => p[0] === at)[4]
   return <section className="tn-card" data-testid="services">
     <div className="tn-head"><b><En t="Town Services" th="บริการเมือง" /></b><Fiat v={fiat} /></div>

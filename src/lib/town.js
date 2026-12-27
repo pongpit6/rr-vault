@@ -4,6 +4,7 @@ import { policyNow } from './weekly'
 import { prosperPctOf, prosperTierOf } from './prosperity'
 import { townBonus } from './camp'
 import { EVENT_DECOR } from './festivals'
+import { KEEP_LIST } from './expedition'
 import { bkNow, ymdOf } from './bkkDate'
 /**
  * Town builder + in-game money.
@@ -138,6 +139,7 @@ export const DECOR = [
   { id: 'cr_icestatue', name: 'รูปสลักน้ำแข็งแมมมอธ', emoji: '🐘', cost: null, craft: true, happy: 12 },
   { id: 'cr_phoenixnest', name: 'รังไข่นกเพลิง', emoji: '🥚', cost: null, craft: true, happy: 14 },
   { id: 'cr_bookgolem', name: 'ตู้หนังสือมิมิค', emoji: '📚', cost: null, craft: true, happy: 15 },
+  ...KEEP_LIST.map((k) => ({ id: k.id, name: k.name, emoji: '🧭', cost: null, keep: true, happy: 0, looks: true, art: k.art })), // brought home by the expedition (expedition.js): never sold, for the eye only
   ...EVENT_DECOR, // festival-only pieces (sold while their festival is on, kept forever)
   // V2 (spec ch. 13): looks-only pieces, bought once, no buff and no happiness, never sold back, re-placing is free
   { id: 'v2_pot', name: 'กระถางหน้าบ้าน', emoji: '🪴', cost: [150, 0], happy: 0, looks: true },

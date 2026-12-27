@@ -2,6 +2,7 @@ import { moment } from '../lib/moments'
 import { motionOn } from '../lib/juice'
 import { EnTitle } from './EnTitle'
 import ServicesKit from './ServicesKit'
+import { RaidDoor } from './RaidKit'
 import DecorPage from './town/DecorPage'
 import { Street } from './town/BuildPage'
 import { routePatch } from '../lib/gameRoutes'
@@ -42,7 +43,7 @@ import { rewardPop } from '../lib/juice'
 
 export const Art = ({ name, size = 30, fallback }) => { const [ok, setOk] = useState(true); return ok ? <img src={`./sprites/${name}.png`} alt="" width={size} height={size} onError={() => setOk(false)} style={{ imageRendering: 'pixelated' }} className="mx-auto" /> : <span className="text-2xl">{fallback}</span> }
 
-export const DECOR_ART = { tree: 'dc_tree', bench: 'dc_bench', lamp: 'dc_lamp', flowers: 'dc_flowers', banner: 'dc_banner', well: 'dc_well', fountain: 'dc_fountain', statue: 'dc_statue' }
+export const DECOR_ART = { tree: 'dc_tree', bench: 'dc_bench', lamp: 'dc_lamp', flowers: 'dc_flowers', banner: 'dc_banner', well: 'dc_well', fountain: 'dc_fountain', statue: 'dc_statue', ...Object.fromEntries(DECOR.filter((d) => d.keep).map((d) => [d.id, d.art])) }
 /** the apprentice's story, one chapter per reading milestone */
 function TownStory({ rpg }) {
   const st = storyOf(rpg.habits)
@@ -128,9 +129,10 @@ function Section({ icon: I, title, right, children }) {
 const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:!bg-[#2a2138] disabled:!text-[#a99bc0] disabled:!border-[#4a3b66] min-h-[40px]'
 
 export const DECOR_GROUPS = [
-  { key: 'basic', tab: 'ทั่วไป', list: DECOR.filter((d) => !d.craft && !d.event) },
+  { key: 'basic', tab: 'ทั่วไป', list: DECOR.filter((d) => !d.craft && !d.event && !d.keep) },
   { key: 'craft', tab: 'งานช่าง', list: DECOR.filter((d) => d.craft) },
   { key: 'event', tab: 'เทศกาล', list: DECOR.filter((d) => d.event) },
+  { key: 'keep', tab: 'ของฝาก', list: DECOR.filter((d) => d.keep) },
 ]
 
 /** town income + the town story: under the hero on wide screens (VaultRpg left column), in the street tab on phones */
@@ -194,6 +196,7 @@ export default function TownTab({ rpg, view }) {
           <button onClick={() => setFull(true)} className="absolute right-2 top-2 px-2 py-1 text-xs font-bold bg-slate-900/80 text-white" data-testid="town-full-open">⛶ ดูเต็มจอ</button>
         </div>
         {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
+        <RaidDoor rpg={rpg} always />
         <TodayTraces rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800" />
         <TownTalk rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800/10" />
         <div className="grid grid-cols-4 text-center text-[11px] border-t-2 border-slate-800">

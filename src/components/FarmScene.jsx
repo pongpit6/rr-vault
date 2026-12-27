@@ -8,6 +8,7 @@ import { itemName, TREE_BY_ID } from '../lib/farm'
 import { LEGEND_BY_ID } from '../lib/legend'
 import { popDmg, drawDmg, fmtDmg } from './dmgFx'
 import { flowerOf } from '../lib/mapLife'
+import { NM_LAWS, nmLaw } from '../lib/nightmare'
 import { MAP_GROUND, camAt, drawPanned, drawFront } from '../lib/depth'
 import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
@@ -491,6 +492,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     drawFront(g, bgId, cam - (JM.full ? (s.road || 0) / 2.4 : 0), { W, base: H + 7, still })
     // night: a soft moonlight tint over the fighters so they sit in the scene
     if (tod.id === 'night') { g.fillStyle = 'rgba(30,41,90,.16)'; g.fillRect(0, 0, W, H) } else if (tod.id === 'evening') { g.fillStyle = 'rgba(251,146,60,.07)'; g.fillRect(0, 0, W, H) }
+    if (P.current.nm && mon0) { const L = NM_LAWS[nmLaw(P.current.nm, P.current.mapId)], im = L && still(`gv/${L.fx}`), n = im ? Math.max(1, Math.round(im.width / im.height)) : 0; if (n) { const z = 74, f0 = Math.floor(now / 95) % (n + 5); if (f0 < n) { g.globalAlpha = 0.75; g.drawImage(im, f0 * im.height, 0, im.height, im.height, mx - z / 2, GY - z + 6, z, z); g.globalAlpha = 1 } } } // the law of the star plays round the monster
     if (P.current.nm) { const v = g.createRadialGradient(W / 2, GY - 50, 60, W / 2, GY - 50, W * 0.62); v.addColorStop(0, 'rgba(88,28,135,.10)'); v.addColorStop(1, `rgba(46,8,84,${0.55 + 0.06 * P.current.nm})`); g.fillStyle = v; g.fillRect(0, 0, W, H) }
     drawAmbient(g, bgId, 'front', now, tod.id)
     if (JM.full) skyFx(g, bgId, dt, W, H, bgId === 'meadow' || bgId === 'forest' ? 0.35 : 0.7); const hero = party.find((p) => p.id === 'knight'); expBar(g, s, hero, now, dt)

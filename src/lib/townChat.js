@@ -17,6 +17,9 @@ import { MON_BY_ID, MAP_BY_ID } from './farmData'
 import { SPECIALS } from './specials'
 import { STATS, PT_MAX, ptsOf } from './combatStats'
 import { shortDate } from './format'
+import { mail, unread, keepsOn, KEEP_BY_ID, WAYS } from './expedition'
+import { liveRaid } from './raidDay'
+import { nmStar, nmLaw, NM_LAWS } from './nightmare'
 import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
 import { runeNext, shadowNext, petTier } from './drill'
 import { legacyInfo, legacyTotal } from './legacy'
@@ -162,6 +165,9 @@ export function townChats(rpg) {
     add(2, ['merchant'], [['merchant', `ได้ข่าวว่าทีมท่านปราบ${best.name}ที่${map?.name || 'นอกเมือง'}มา`], ['hero', 'ใช่ ได้ของมาขายด้วยนะ'], ['merchant', 'เอามาเลย ข้ารับซื้อ ราคามิตรภาพ!']])
     if (S.ranger) add(2, ['ranger'], [['ranger', `${best.name}ตัวนั้นวิ่งเร็วมาก แต่ลูกธนูข้าเร็วกว่า`], ['hero', 'ยิงแม่นจริง ๆ ฟิน'], ['ranger', "ข้าโตแถวชายป่า เคยตามจิ้งจอกไฟจนไปโผล่หน้าเหมือง ตั้งแต่นั้นจึงจำทั้งรอยเท้ากับหลักทาง"]])
   }
+  { const lr = liveRaid(f), hand = (f.raids || []).filter((r) => r.hand).at(-1), g = by('guard', 'farmer')
+    if (lr) add(4, [g], [[g, 'มอนยังป่วนอยู่ท้ายถนน ท่านจะลงไปกันเองไหม'], ['hero', 'ได้ เดี๋ยวจัดการให้ ตีระฆังไว้นะ'], [g, 'ถ้าไม่ว่างก็ไม่เป็นไร ข้ายันไว้ได้']])
+    if (hand && Date.now() - new Date(hand.at).getTime() < 26 * 3600e3) add(3, [g], [[g, `ข้าเห็นท่านฟันซ้ายทีขวาทีจนมอนหนีหมด ได้เกรด ${hand.hand} เลยนะ`], ['hero', 'ฟันตอนมันง้างนี่แหละ ได้ผลที่สุด'], [g, 'ข้าจะจำไปฝึก แต่ขอโล่ก่อนนะ']]) }
   const raid = (f.raids || []).filter((r) => Date.now() - new Date(r.at).getTime() < 26 * 3600e3).slice(-1)[0]
   if (raid) {
     const who = S.guard ? 'guard' : 'farmer'
@@ -210,7 +216,11 @@ export function townChats(rpg) {
     const tr = trainActive(rpg.farm || {})
     if (tr) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), `เห็นทีมท่านเข้าโรงฝึก${TRAIN[tr.stat].name}อยู่ ฝึกถึง ${shortDate(tr.until)} ใช่ไหม`], ['hero', 'ใช่ ลองดูว่าช่วยกับแผนที่ข้างหน้าได้แค่ไหน'], [by('guard', 'smith'), 'ฝึกทีละวิชาก็พอ เลือกให้ตรงกับมอนที่เจอบ่อย']])
     if (rpg.farm?.expedition && expeditionReady(rpg.farm)) add(3, [by('farmer', 'merchant')], [[by('farmer', 'merchant'), 'คณะสำรวจกลับมาแล้ว ของรออยู่ที่บริการเมืองนะ'], ['hero', 'ดีเลย ได้ของที่ขาดพอดี']])
-    else if (rpg.farm?.expedition) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
+    { const e = rpg.farm?.expedition, k = by('merchant', 'farmer', 'bard'), n = unread(e).length, last = mail(e).filter((m) => m.ans != null).at(-1), kp = KEEP_BY_ID[keepsOn(rpg.town?.town)[0]]
+      if (n) add(4, [k], [[k, `จดหมายจากคณะสำรวจมาถึงแล้ว ${n} ฉบับ เขาถามท่านว่าจะเอายังไงดี`], ['hero', 'เดี๋ยวไปอ่านที่บริการเมือง'], [k, 'ไม่ต้องรีบ เขาบอกว่าตอบแบบไหนก็ได้']])
+      if (last) add(2, [k], [[k, `ท่านตอบคณะสำรวจไปว่า “${last.letter.opts[last.ans].th}” ใช่ไหม`], ['hero', `ใช่ ข้าชอบทางที่${WAYS[last.letter.opts[last.ans].way].th}`], [k, last.letter.opts[last.ans].re]])
+      if (kp) add(2, [k], [[k, `${kp.name}ที่ตั้งบนถนนนั่นสวยดีนะ`], ['hero', 'คณะสำรวจเอากลับมาฝาก'], [k, kp.d]]) }
+    if (rpg.farm?.expedition && !expeditionReady(rpg.farm)) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
     const ready5 = Object.entries(rpg.farm?.skills || {}).filter(([, r]) => r >= 5).map(([id]) => id).filter((id) => !rpg.farm?.mastery?.[id])
     if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็นสกิลขั้นสูง (Mastery) ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])
     if ((rpg.freePts || 0) >= 25 && (rpg.level || 0) >= 20 && !Object.keys(rpg.farm?.academy?.learnt || {}).length) add(1, [by('banker', 'merchant')], [[by('banker', 'merchant'), 'ที่ Academy เปิดสอนวิชาขั้นสูงแล้ว แต้มอิสระของท่านพอเรียนสักวิชาแล้วนะ'], ['hero', 'ขอดูก่อนว่าวิชาไหนเข้ากับแผนที่ที่ไป']])
@@ -340,6 +350,7 @@ export function townChats(rpg) {
   const nmStars = nmTotal(f)
   if (!nmStars && rpg.level >= NM_LEVEL && Object.values(f.bossKills || {}).some((v) => v > 0)) add(3, [by('bard', 'mage', 'guard')], [[by('bard', 'mage', 'guard'), 'มีคนเล่าว่าบอสที่ท่านล้มไปแล้ว ยังตามมาในความฝันของแผนที่นั้น'], ['hero', 'แผนที่ฝันร้ายสินะ ตัวมันเก่งขึ้นตามจำนวนดาว'], [by('bard', 'mage', 'guard'), 'ของดรอปเหมือนเดิม แต่บันทึกกับแสงติดตัวหาที่อื่นไม่ได้']])
   if (nmStars > 0) add(2, [by('bard', 'mage')], [[by('bard', 'mage'), `ข้านับให้แล้ว ท่านเก็บดาวจากฝันร้ายได้ ${nmStars} ดวง`], ['hero', 'ตื่นมาทุกครั้งก็ยังจำทางได้ เพราะจดไว้'], [by('bard', 'mage'), 'หน้าใหม่ในบันทึกฝันร้าย ข้าขอยืมอ่านนะ']])
+  { const s0 = nmStar(f, MAP_BY_ID[f.map], rpg.level), L = NM_LAWS[nmLaw(s0, f.map)], k = by('bard', 'mage', 'guard'); if (L) add(3, [k], [[k, `ฝันร้าย ${s0} ดาวคืนนี้มีกฎ “${L.th}” นะ`], ['hero', 'ต้องเปลี่ยนท่าทีให้ตรงก่อนใช่ไหม'], [k, L.d]]) }
   { // monsters living with the hero, the sky and the pinball table
     const rg = f.ring, own = Object.keys(rg?.own || {}), t0 = MON_BY_ID[rg?.team?.[0]]?.name, sky = f.act?.arcade?.sky?.best || 0, pin = f.act?.arcade?.pinball?.best || 0
     if (own.length) add(2, [by('farmer', 'guard')], [[by('farmer', 'guard'), `เห็น${t0 || 'มอน'}เดินตามท่านต้อย ๆ ตอนแรกข้าตกใจ เดี๋ยวนี้มันมาขอผลไม้ข้าทุกเช้า`], ['hero', 'มันโตขึ้นทุกวันที่ข้าทำสิ่งที่ตั้งใจไว้'], [by('farmer', 'guard'), 'เลี้ยงมอนก็เหมือนปลูกข้าวสินะ ดูแลนิดเดียวแต่ทุกวัน']])

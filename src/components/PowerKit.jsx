@@ -4,7 +4,8 @@ import { Help } from './IconChips'
 import { useState } from 'react'
 import { Sheet } from './ui'
 import { winParts, nightPower, WIN_MIN, WIN_MAX, SOFT_FULL, SOFT_REST, SHADOW_CAP, PTS_FULL, PTS_REST } from '../lib/power'
-import { MON_BY_ID, monPower } from '../lib/farmData'
+import { MON_BY_ID, MAP_BY_ID, monPower } from '../lib/farmData'
+import { nmStar, nmChance, nmLaw } from '../lib/nightmare'
 import { NIGHT } from '../lib/timeOfDay'
 import { ARCH, MON_ARCH, MON_ABILITY, MON_STATS, MON_COUNTER, STANCE_BY_ID, STANCES, RESEARCH_KILLS, STANCE_RIGHT, STANCE_WRONG, STATS, STAT_TH, GROWTH, PT_MAX, PT_VALUE, ptsOf, memberStats } from '../lib/combatStats'
 
@@ -41,6 +42,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
   const parts = rpg.powerInfo
   const [night, setNight] = useState(false)
   const mon = mon0 || MON_BY_ID.slime_g
+  const nightmare = nmStar(rpg.farm, MAP_BY_ID[rpg.farm.map], rpg.level)
   const w = winParts(night ? nightPower(rpg.power) : rpg.power, mon, rpg.relicFx || {})
   return (
     <Sheet open={open} onClose={onClose} title="Power Breakdown · พลังมาจากไหน">
@@ -69,6 +71,7 @@ export function PowerSheet({ rpg, mon: mon0, open, onClose }) {
           <Row label="จากส่วนต่างพลัง" v={`${w.gap >= 0 ? '+' : ''}${Math.round(w.gap * 1000) / 10}`} unit=" แต้ม" />
           {WIN_PTS.map(([k, label]) => <Row key={k} label={label} v={`${w.ptsBy[k] < 0 ? '' : '+'}${w.ptsBy[k] ?? 0}`} unit=" แต้ม" muted={!w.ptsBy[k]} />)}
           {w.ptsRaw > PTS_FULL && <Row label={`แต้มรวม ${w.ptsRaw} → ใช้จริง (${PTS_FULL} แต้มแรกนับเต็ม ส่วนที่เกินนับ ${PTS_REST * 100}%)`} v={`+${Math.round(w.pts * 10) / 10}`} unit=" แต้ม" />}
+          {nightmare && <div className="text-[12px] text-violet-700 font-bold" data-testid="power-nm">นี่คือแผนที่ปกติ · ในฝันร้าย {nightmare}★ ตัวนี้เหลือ {pct(nmChance(night ? nightPower(rpg.power) : rpg.power, mon, rpg.relicFx || {}, nightmare, MAP_BY_ID[rpg.farm.map]?.tier, nmLaw(nightmare, MAP_BY_ID[rpg.farm.map])))}</div>}
           <Row label="รวมก่อนจำกัด" v={pct(w.raw)} strong />
           <Row label="โอกาสชนะจริง" v={pct(w.chance)} strong />
           <div className="text-[11px] text-slate-500 mt-1">ยังไม่รวมสกิลที่ช่วยพลิกผล (ฟื้นคืนชีพ พร อุกกาบาต ยา) ซึ่งทำงานตอนกำลังจะแพ้หรือเจอหัวหน้า/บอส</div>

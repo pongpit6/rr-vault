@@ -10,6 +10,7 @@ import { Suspense, lazy, useEffect, useState, useRef } from 'react'
 import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem, ChevronUp, ChevronDown, ChevronRight } from './px'
 import { Emo, PxIcon } from './px'
 import { Portrait } from './RpgBits'
+import { RaidDoor } from './RaidKit'
 import { SHEETS } from '../lib/spriteSheets'
 import FarmScene from './FarmScene'
 import { lifeOf, livesOf } from '../lib/mapLife'
@@ -32,7 +33,7 @@ import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
 import BagGrid from './BagGrid'
 import ItemIcon from './ItemIcon'
 import NightmareCard, { nmPower } from './Nightmare'
-import { nmStar, auraOf, nmOf, NM_BOSS_AFTER } from '../lib/nightmare'
+import { nmStar, auraOf, nmOf, NM_BOSS_AFTER, nmLaw, NM_LAWS } from '../lib/nightmare'
 import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf, loreOf } from '../lib/equip'
 import { EqIcon, EqInfoSheet } from './EquipKit'
 import { CampScene, CampCard, WorkGrid } from './CampKit'
@@ -205,7 +206,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           {inCore && <div className="text-[11px] text-slate-500" data-testid="core-stats"><Dots>{CORE.name}: เจอฝูงละ 2–5 ตัว ทุกตัวเป็นร่างเรืองแสงจากทุกถิ่น · ใช้พลังกาย 1 ต่อตัวที่สู้ · ฝูงที่เจอ {(f.core?.packs || 0).toLocaleString()} · ชนะ {(f.core?.wins || 0).toLocaleString()} ตัว · อัศวินเศษผลึกนำฝูงบางครั้ง · ผู้พิทักษ์แกนผลึกจะออกมาพร้อมผู้ติดตาม 2 ตัวเมื่อชนะครบ {BOSS_AFTER * ((f.core?.warden || 0) + 1)} ตัว (ล้มแล้ว {f.core?.warden || 0} ครั้ง)</Dots></div>}
           {inCore && <Bar pct={Math.min(1, ((f.core?.wins || 0) - BOSS_AFTER * (f.core?.warden || 0)) / BOSS_AFTER)} color="#22d3ee" />}
           {inCore ? null
-            : star ? <><div className="text-[11px] text-slate-500">ฝันร้าย {star} ดาว: บอส “{bossOf(map).name}” ออกหลังชนะครบ {NM_BOSS_AFTER} ตัว (ตอนนี้ {Math.min(NM_BOSS_AFTER, nmOf(f).k[map.id] || 0)})</div><Bar pct={(nmOf(f).k[map.id] || 0) / NM_BOSS_AFTER} color="#a855f7" /></>
+            : star ? <><div className="text-[11px] text-slate-500">ฝันร้าย {star} ดาว กฎ{NM_LAWS[nmLaw(star, map)].th}: บอส “{bossOf(map).name}” ออกหลังชนะครบ {NM_BOSS_AFTER} ตัว (ตอนนี้ {Math.min(NM_BOSS_AFTER, nmOf(f).k[map.id] || 0)})</div><Bar pct={(nmOf(f).k[map.id] || 0) / NM_BOSS_AFTER} color="#a855f7" /></>
             : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
           <Bar pct={kills / bossNext} color="#ef4444" />
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500" data-testid="map-life" data-pct={life.pct}><Emo e="🌸" size={16} /><b className="text-slate-700">Map Life {life.pct}%</b><span>{life.pct >= 100 ? 'แมพนี้บานเต็มที่แล้ว' : life.p < 1 ? 'ล่าต่อ สีของแมพจะค่อย ๆ กลับมา' : 'ล้มบอสอีก ดอกไม้จะเพิ่มขึ้น'}</span></div>
@@ -295,6 +296,7 @@ function RaidRow({ r, day = true }) {
         <Emo e={MAP_BY_ID[r.map]?.emoji} size={14} />
         <span className="flex -space-x-1 flex-1 min-w-0 overflow-hidden">{r.mons.map((m, i) => <Portrait key={i} sprite={`mon_${m}`} size={20} />)}</span>
         {n > 0 && <span className="text-[10px] text-slate-500 shrink-0 flex items-center gap-0.5"><Emo k="em_moneybag" size={12} />{n}</span>}
+        {r.hand && <span className="text-[10px] font-bold text-white bg-emerald-600 px-1 shrink-0" title="ลงไปกันเมืองเองแล้ว" data-testid="raid-hand">กันเอง {r.hand}</span>}
         <b className={`shrink-0 w-9 text-right ${tone}`}>{r.won}/{r.mons.length}</b>
       </div>
       {open && <div className="text-slate-600 mt-1">{n ? <>ได้: <DropList drops={r.drops} /></> : 'ไม่ได้ของ'}</div>}
@@ -310,7 +312,8 @@ function RaidLog({ rpg }) {
   for (const r of list) { const k = raidDay(r), last = days[days.length - 1]; if (last?.k === k) last.list.push(r); else days.push({ k, list: [r] }) }
   return (
     <Card icon={Castle2} title="RAIDS · มอนสเตอร์บุกเมือง" testid="raid-log" right={<span className="text-[11px] text-slate-500" data-testid="raid-today">วันนี้ {td.length} ครั้ง{tm ? ` · ชนะ ${tw}/${tm}` : ''}</span>}>
-      <Help className="mb-2">บุกเองวันละ 0–5 ครั้ง ไม่ใช้พลังกาย · ทหารยามใช้พลังทีม 70% (+10% ต่อระดับหอสังเกตการณ์) · แตะแถวเพื่อดูของที่ได้</Help>
+      <Help className="mb-2">บุกเองวันละ 0–5 ครั้ง ไม่ใช้พลังกาย · ยามสู้ให้เสมอ ลงไปกันเองได้ด้วย · ทหารยามใช้พลังทีม 70% (+10% ต่อระดับหอสังเกตการณ์) · แตะแถวเพื่อดูของที่ได้</Help>
+      <RaidDoor rpg={rpg} always className="mb-2" />
       {list.length ? <div className="space-y-1">{list.slice(0, 3).map((r) => <RaidRow key={r.id} r={r} />)}</div> : <div className="text-sm text-slate-400">ยังไม่มีมอนสเตอร์มาบุก</div>}
       {list.length > 3 && <button className="px-btn w-full justify-center text-xs mt-2" onClick={() => setAll(true)} data-testid="raid-history">ดูย้อนหลัง 7 วัน ({list.length} ครั้ง)</button>}
       {all && <Sheet open onClose={() => setAll(false)} title="ประวัติมอนสเตอร์บุกเมือง">
