@@ -165,7 +165,7 @@ export function townChats(rpg) {
     add(2, ['merchant'], [['merchant', `ได้ข่าวว่าทีมท่านปราบ${best.name}ที่${map?.name || 'นอกเมือง'}มา`], ['hero', 'ใช่ ได้ของมาขายด้วยนะ'], ['merchant', 'เอามาเลย ข้ารับซื้อ ราคามิตรภาพ!']])
     if (S.ranger) add(2, ['ranger'], [['ranger', `${best.name}ตัวนั้นวิ่งเร็วมาก แต่ลูกธนูข้าเร็วกว่า`], ['hero', 'ยิงแม่นจริง ๆ ฟิน'], ['ranger', "ข้าโตแถวชายป่า เคยตามจิ้งจอกไฟจนไปโผล่หน้าเหมือง ตั้งแต่นั้นจึงจำทั้งรอยเท้ากับหลักทาง"]])
   }
-  { const lr = liveRaid(f), hand = (f.raids || []).filter((r) => r.hand).at(-1), g = by('guard', 'farmer')
+  { const lr = liveRaid(f), hand = (f.raids || []).filter((r) => r.hand).at(-1), g = S.guard ? 'guard' : 'farmer'
     if (lr) add(4, [g], [[g, 'มอนยังป่วนอยู่ท้ายถนน ท่านจะลงไปกันเองไหม'], ['hero', 'ได้ เดี๋ยวจัดการให้ ตีระฆังไว้นะ'], [g, 'ถ้าไม่ว่างก็ไม่เป็นไร ข้ายันไว้ได้']])
     if (hand && Date.now() - new Date(hand.at).getTime() < 26 * 3600e3) add(3, [g], [[g, `ข้าเห็นท่านฟันซ้ายทีขวาทีจนมอนหนีหมด ได้เกรด ${hand.hand} เลยนะ`], ['hero', 'ฟันตอนมันง้างนี่แหละ ได้ผลที่สุด'], [g, 'ข้าจะจำไปฝึก แต่ขอโล่ก่อนนะ']]) }
   const raid = (f.raids || []).filter((r) => Date.now() - new Date(r.at).getTime() < 26 * 3600e3).slice(-1)[0]

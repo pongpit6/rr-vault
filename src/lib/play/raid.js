@@ -12,7 +12,7 @@ export const SPOTS = [118, 282, 48, 352] // the hall stands at 200, his houses t
 const g = (th, d, e, max, x = {}) => ({ th, d, e, max, ...x })
 export const BOONS = {
   edge: g('Sharp Edge', 'ฟันแรงขึ้น', 'sk_slash', 4), reach: g('Long Blade', 'ฟันถึงตัวที่อยู่ไกลขึ้น', 'gv/i_spear', 3), chain: g('Chain Slash', 'ฟันครั้งเดียว โดนตัวถัดไปด้วย', 'gr_weapon1', 3), heart: g('Big Heart', 'HP +25 และเติมให้ทันที', '❤', 3), feet: g('Swift Feet', 'พุ่งไกลและไวขึ้น', '👟', 2),
-  thorn: g('Counter Wave', 'สวนกลับแล้วเกิดคลื่นผลักทั้งแถว', 'gv/guardspark', 2), bell: g('Loud Bell', 'ระฆังเต็มไวขึ้น', '🔔', 3), archer: g('Roof Archers', 'พลธนูบนหลังคายิงช่วย', 'sk_arrow', 3), mason: g('Mason', 'ซ่อมบ้านทุกหลังให้เต็ม และทนขึ้น', '🧱', 2), rally: g('Rally', 'ยามและเงาหน้าด่านตีไวขึ้น', 'sk_shield', 3),
+  thorn: g('Counter Wave', 'สวนกลับแล้วเกิดคลื่นผลักทั้งแถว', 'gv/i_light', 2), bell: g('Loud Bell', 'ระฆังเต็มไวขึ้น', '🔔', 3), archer: g('Roof Archers', 'พลธนูบนหลังคายิงช่วย', 'sk_arrow', 3), mason: g('Mason', 'ซ่อมบ้านทุกหลังให้เต็ม และทนขึ้น', '🧱', 2), rally: g('Rally', 'ยามและเงาหน้าด่านตีไวขึ้น', 'sk_shield', 3),
   storm: g('Storm Bell', 'ตีระฆังแล้วสายฟ้าลงทั้งถนน', '⛈️', 1, { mix: ['bell', 'archer'] }), sweep: g('Whirl Cut', 'คอมโบครบทุก 8 ครั้ง ฟันกวาดสองด้าน', 'ev_blade', 1, { mix: ['reach', 'chain'] }), wall: g('Iron Street', 'บ้านติดไฟช้าลงครึ่งหนึ่ง', '🏰', 1, { mix: ['mason', 'rally'] }),
 }
 /** what a house does when the bell rings, as long as it stands */
