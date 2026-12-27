@@ -1,5 +1,5 @@
 /** The town card on the home page, and the small town pieces the full town page (TownTab.jsx) shares with it. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Emo, EmoText, PxIcon, MessageCircle } from './px'
 import { Portrait } from './RpgBits'
 import CoinBubbles from './CoinBubbles'
@@ -12,7 +12,10 @@ import { useActiveTheme } from '../lib/theme'
 import { visitorFor } from '../lib/festivals'
 import { storyOf, APPRENTICE } from '../lib/townTalk'
 import { townChats, speakers } from '../lib/townChat'
-import { rewardPop } from '../lib/juice'
+import { rewardPop, motionOn } from '../lib/juice'
+import { moodOf, MOODS, letters } from '../lib/mood'
+import { voice } from '../lib/sfx'
+import { FeastDoor } from './DayFeast'
 
 const btn = 'px-3 py-1.5 text-xs font-semibold border-2 border-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300'
 /** the living-world props every town scene gets */
@@ -36,11 +39,17 @@ export function TodayTraces({ rpg, className = '', compact = false }) {
 /** villagers who live in town but aren't hired (the apprentice arrives with the reading story) */
 export const sceneExtra = (rpg) => [...(storyOf(rpg.habits).arrived ? [APPRENTICE.sprite] : []), ...(visitorFor(rpg.world) ? [visitorFor(rpg.world).sprite] : [])]
 
+/** a line that is written letter by letter; the box has its full size from the start, so nothing jumps. all = show the rest at once */
+function Typed({ text, who, all, loud, onEnd }) {
+  const L = useMemo(() => letters(text), [text]), [n, setN] = useState(() => (motionOn().full ? 0 : L.length)), at = all ? L.length : n
+  useEffect(() => { if (at >= L.length) { onEnd?.(); return } const id = setTimeout(() => { if (loud && at % 3 === 0 && /\S/.test(L[at]) && document.visibilityState === 'visible') voice(who, 1, at); setN(at + 1) }, /[ ,.!?…]/.test(L[at - 1] || 'x') ? 90 : 34); return () => clearTimeout(id) }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
+  return at >= L.length ? <EmoText text={text} size={13} /> : <><EmoText text={L.slice(0, at).join('')} size={13} /><span className="opacity-0" aria-hidden><EmoText text={L.slice(at).join('')} size={13} /></span></>
+}
 /** town chat: villagers, the party and you talk back and forth, line by line, built from your real day; tap to move on */
 export function TownTalk({ rpg, className = '' }) {
   const setUi = useStore((s) => s.setUi)
   const R = useRef(rpg); R.current = rpg
-  const [st, setSt] = useState({ order: null, c: 0, l: 0 })
+  const [st, setSt] = useState({ order: null, c: 0, l: 0 }), [all, setAll] = useState(null), [end, setEnd] = useState(null), ear = useRef(true)
   const chats = townChats(rpg)
   const S = speakers(rpg)
   // a shuffled order, conversations from your real day first
@@ -51,20 +60,23 @@ export function TownTalk({ rpg, className = '' }) {
     const c = chats[o[s0.c % o.length]]
     return c && s0.l + 1 < c.lines.length ? { order: o, c: s0.c, l: s0.l + 1 } : { order: o, c: s0.c + 1, l: 0 }
   })
-  useEffect(() => { const done = cur && st.l + 1 >= cur.lines.length; const id = setTimeout(step, done ? 6000 : 2800); return () => clearTimeout(id) }, [st.c, st.l, chats.length]) // eslint-disable-line
-  const line = cur?.lines[Math.min(st.l, cur.lines.length - 1)]
+  const line = cur?.lines[Math.min(st.l, cur.lines.length - 1)], key = `${st.c}:${st.l}`
+  // the next line comes a moment after this one is written out; voices are heard in the first talk after coming in, and whenever he taps
+  useEffect(() => { const done = cur && st.l + 1 >= cur.lines.length, long = letters(line?.[1] || '').length * 38; const id = setTimeout(() => { if (done) ear.current = false; step() }, long + (done ? 5200 : 1700)); return () => clearTimeout(id) }, [st.c, st.l, chats.length]) // eslint-disable-line
+  const tap = () => { ear.current = true; if (end !== key && all !== key) setAll(key); else step() }
   useEffect(() => { if (line) setUi({ townTalk: { who: line[0], text: line[1], at: Date.now() } }) }, [line?.[1]]) // eslint-disable-line
   useEffect(() => () => setUi({ townTalk: null }), []) // eslint-disable-line
   if (!cur) return null
+  const full = motionOn().full
   const shown = cur.lines.slice(0, st.l + 1)
   return (
-    <button onClick={step} className={`w-full text-left space-y-1 ${className}`} data-testid="town-talk">
+    <button onClick={tap} className={`w-full text-left space-y-1 ${className}`} data-testid="town-talk" data-typed={end === key ? 1 : 0}>
       {shown.slice(-3).map(([who, text], i, arr) => {
         const sp = S[who] || S.hero, hero = who === 'hero', last = i === arr.length - 1
         return (
           <div key={`${st.c}:${shown.length - arr.length + i}`} className={`flex items-end gap-2 ${hero ? 'flex-row-reverse' : ''} ${last ? 'anim-pop' : 'opacity-60'}`}>
-            <Portrait sprite={sp.sprite} size={28} />
-            <div className={`max-w-[80%] px-2 py-1 text-[12px] leading-snug border-2 border-slate-800 ${hero ? 'bg-emerald-50' : 'bg-white'}`}><b className="text-[10px] text-teal-700 block">{sp.name}</b><EmoText text={text} size={13} /></div>
+            <span className={`relative shrink-0 ${last && full ? 'talk-face' : ''}`}><Portrait sprite={sp.sprite} size={34} />{last && <i key={key} className={`talk-mood ${hero ? 'l' : ''} ${full ? '' : 'still'}`} aria-hidden><Emo e={MOODS[moodOf(text)]} size={15} /></i>}</span>
+            <div className={`max-w-[80%] px-2 py-1 text-[12px] leading-snug border-2 border-slate-800 ${hero ? 'bg-emerald-50' : 'bg-white'}`}><b className="text-[10px] text-teal-700 block">{sp.name}</b>{last ? <Typed key={key} text={text} who={who} all={all === key} loud={ear.current} onEnd={() => setEnd(key)} /> : <EmoText text={text} size={13} />}</div>
           </div>
         )
       })}
@@ -100,6 +112,7 @@ export function TownHomeCard({ rpg, onOpen }) {
         <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} fill world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
       </div>
       <RaidDoor rpg={rpg} />
+      <FeastDoor rpg={rpg} />
       <TodayTraces rpg={rpg} compact className="px-3 py-1.5 border-t-2 border-slate-800" />
       <TownTalk rpg={rpg} className="px-3 py-1.5 border-t-2 border-slate-800/10" />
       <div className="px-3 py-2.5 flex items-center gap-2 border-t-2 border-slate-800 text-xs">

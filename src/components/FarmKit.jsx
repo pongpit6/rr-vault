@@ -37,6 +37,7 @@ import { nmStar, auraOf, nmOf, NM_BOSS_AFTER, nmLaw, NM_LAWS } from '../lib/nigh
 import { EQ_BY_ID, RARITY, EQ_ITEMS, EQ_DROP, KIND_NAME, powerOf, loreOf } from '../lib/equip'
 import { EqIcon, EqInfoSheet } from './EquipKit'
 import { CampScene, CampCard, WorkGrid } from './CampKit'
+import QuestRite, { Friends } from './QuestRite'
 import QuestWheel, { WheelOdds, givesText as givesTextOf } from './QuestWheel'
 import { WQ_SLOT_NAME, questBand, WQ_FIAT } from '../lib/npcQuest'
 import { QUEST_GIVERS, rewardText, missingN, masteryOf, MASTERY_NAME, MASTERY_FX, MASTERY, STORY_QUESTS, npcUpCost, NPC_MAPS } from '../lib/npcQuest'
@@ -51,7 +52,6 @@ import { UNISON } from '../lib/parallel'
 import { SPECIALS } from '../lib/specials'
 import { todOf, isFullMoon, NIGHT } from '../lib/timeOfDay'
 import { MON_GLOW_LORE, MAP_NIGHT, MOON_LEGEND } from '../lib/glowLore'
-import { rewardPop } from '../lib/juice'
 import { HuntLens } from './LangLens'
 import { Dots } from './Dots'
 const PlayGame = lazy(() => import('./play/PlayGame'))
@@ -492,7 +492,7 @@ export function ChestsAndBoard({ rpg, part = 'all' }) {
         )) : <div className="text-sm text-slate-400">ยังไม่มีหีบรอเปิด</div>}
       </Card>}
       {part !== 'chests' && <QuestBoard rpg={rpg} bag={bag} showToast={showToast} />}
-      {part !== 'chests' && <ContractCard rpg={rpg} showToast={showToast} />}
+      {part !== 'chests' && <ContractCard rpg={rpg} />}
     </div>
   )
 }
@@ -511,7 +511,7 @@ export function RewardIcons({ r, size = 16, extra = null, className = '' }) {
 /** workshop quests: hand in monster trophies (elite and boss ones above all) for rare rewards; weekly ones renew every Monday */
 function QuestBoard({ rpg, bag, showToast }) {
   const Q = rpg.npcQuests || { story: [], weekly: [] }
-  const [tab, setTab] = useState('weekly'), [sel, setSel] = useState(null), [wheel, setWheel] = useState(null)
+  const [tab, setTab] = useState('weekly'), [sel, setSel] = useState(null), [wheel, setWheel] = useState(null), [rite, setRite] = useState(null)
   const list = (tab === 'weekly' ? Q.weekly : Q.story).slice().sort((a, b) => (a.done ? 2 : a.ready ? 0 : 1) - (b.done ? 2 : b.ready ? 0 : 1))
   const ready = [...Q.weekly, ...Q.story].filter((q) => q.ready).length
   const q = sel && [...Q.weekly, ...Q.story].find((x) => x.id === sel)
@@ -520,6 +520,7 @@ function QuestBoard({ rpg, bag, showToast }) {
       <EffectTags hunt town note="ใช้ของจากมอนสเตอร์ (โดยเฉพาะหัวหน้าและบอส) แลกของหายาก" />
       <div className="flex gap-1.5 mb-2">{[['weekly', `ประจำสัปดาห์ ${Q.weekly.filter((x) => x.done).length}/${Q.weekly.length}`, 'qb_week'], ['story', `เนื้อเรื่อง ${Q.story.filter((x) => x.done).length}/${Q.story.length}`, 'qb_scroll']].map(([id, label, ic]) => (
         <button key={id} type="button" onClick={() => setTab(id)} className={`px-tab flex-1 justify-center !text-xs ${tab === id ? 'on' : ''}`} data-testid={`quest-tab-${id}`}><PxIcon name={ic} size={16} />{label}</button>))}</div>
+      <Friends rpg={rpg} onGift={(npc) => setRite({ giver: npc, gift: true })} />
       {tab === 'weekly' && <Help className="mb-1.5">เปลี่ยนชุดใหม่ทุกวันจันทร์ · แตะเควสต์เพื่อเลือกแผนที่เอง แผนที่ยากได้รางวัลมากกว่า · ส่งแล้วหมุนวงล้อนำโชค 1 ครั้ง</Help>}
       {tab === 'story' && !list.length && <div className="text-xs text-slate-400">ปลดแผนที่ก่อน แล้วชาวเมืองจะมีเรื่องขอให้ช่วย</div>}
       <div className="space-y-1.5">{list.map((x) => (
@@ -544,9 +545,11 @@ function QuestBoard({ rpg, bag, showToast }) {
           {q.slot && <WheelOdds q={q} />}
           {q.slot && q.done?.spin && <div className="text-[11px] text-emerald-700" data-testid="quest-spun">วงล้อออก: {givesTextOf(q.done.spin.gives)}</div>}
           {q.done ? <div className="text-amber-700 font-bold">ส่งแล้ว ✓</div>
-            : <button className={`px-btn w-full justify-center ${q.ready ? 'ready' : ''}`} disabled={!q.ready} data-testid="quest-go" onClick={() => { const r = rpg.turnInQuest(q); if (r) { if (r.spin) setWheel({ q, spin: r.spin }); else showToast(`ส่งเควสต์ “${q.name}” แล้ว · ${rewardText(q.reward)}`); setSel(null) } }}>{q.ready ? 'ส่งของ ✓' : `ขาดของอีก ${missingN(q.need, bag)} ชิ้น`}</button>}
+            : <button className={`px-btn w-full justify-center ${q.ready ? 'ready' : ''}`} disabled={!q.ready} data-testid="quest-go" onClick={() => { const r = rpg.turnInQuest(q); if (r) { setRite({ giver: r.heart, title: q.name, items: q.need, reward: q.reward, before: r.before, spin: r.spin, q }); setSel(null) } }}>{q.ready ? 'ส่งของ ✓' : `ขาดของอีก ${missingN(q.need, bag)} ชิ้น`}</button>}
         </div>
       </Sheet>}
+      {rite && <QuestRite rpg={rpg} giver={rite.giver} title={rite.title} items={rite.items} reward={rite.reward} before={rite.before} gift={rite.gift} spin={!!rite.spin}
+        next={rite.gift ? null : list.find((x) => !x.done && x.id !== rite.q?.id) || null} onDone={() => { const r = rite; setRite(null); if (r.spin) setWheel({ q: r.q, spin: r.spin }) }} />}
       {wheel && <QuestWheel q={wheel.q} spin={wheel.spin} onClose={() => { showToast(`ส่งเควสต์ “${wheel.q.name}” แล้ว · วงล้อออก ${givesTextOf(wheel.spin.gives)}`); setWheel(null) }} />}
     </Card>
   )
@@ -1252,13 +1255,14 @@ function EquipBook({ rpg }) {
 }
 
 /** สัญญากิลด์: 3 offers a week, one active contract, progress from the kill book since it was accepted */
-function ContractCard({ rpg, showToast }) {
+function ContractCard({ rpg }) {
+  const [rite, setRite] = useState(null)
   const f = rpg.farm, Q = rpg.npcQuests || {}
   const offers = contractOffers(Q.week || '', (Q.maps || []).map((id) => MAP_BY_ID[id]).filter(Boolean))
   const c = f.contract, got = contractProgress(c, f), taken = f.contractsTaken || {}
-  const reward = (o) => [`${o.fiat} FIAT`, ...Object.entries(o.items || {}).map(([k, v]) => `${itemName(k)} ×${v}`)].join(' · ')
   return (
     <Card icon={QBoardIco} title="GUILD CONTRACT · สัญญากิลด์" testid="contract-card" right={<span className="text-[11px]">สำเร็จแล้ว {f.contractsDone || 0}</span>}>
+      {rite && <QuestRite rpg={rpg} {...rite} onDone={() => setRite(null)} />}
       <Help className="mb-2">รับได้ทีละ 1 สัญญา ล่ามอนที่มีบุคลิกตามที่สัญญากำหนด จากแผนที่ไหนก็ได้ (ตัวเรืองแสงก็นับ) · รับแล้วไม่หมดอายุ มีสัญญาใหม่ทุกวันจันทร์ · บุคลิกของมอนดูได้ในสมุดภาพเมื่อล่าครบจำนวน</Help>
       {c ? (
         <div className="px-inner p-2 space-y-1.5" data-testid="contract-active">
@@ -1267,7 +1271,7 @@ function ContractCard({ rpg, showToast }) {
           <div className="text-[11px] text-slate-600 flex items-center gap-2 flex-wrap"><span>ได้แล้ว <b data-testid="contract-got">{got}</b>/{c.n}</span><RewardIcons r={{ fiat: c.fiat, ...(c.items || {}) }} /></div>
           <div className="flex items-center gap-0.5 flex-wrap" title={`มอนที่นับ: ${c.mons.map((id) => MON_BY_ID[id]?.name).filter(Boolean).join(', ')}`} data-testid="contract-mons">{c.mons.filter((id) => MON_BY_ID[id]).map((id) => <Portrait key={id} sprite={`mon_${id}`} size={24} />)}</div>
           <div className="flex gap-2">
-            <button className={`px-btn flex-1 justify-center ${got >= c.n ? 'ready' : ''}`} disabled={got < c.n} onClick={() => { if (rpg.claimContract()) { showToast(`ส่งสัญญาแล้ว · ${reward(c)}`); rewardPop({ title: 'ส่งสัญญาสำเร็จ!', items: [{ e: '📜', v: '✓' }], sound: null }) } }} data-testid="contract-claim">{got >= c.n ? 'ส่งสัญญา ✓' : `อีก ${c.n - got} ตัว`}</button>
+            <button className={`px-btn flex-1 justify-center ${got >= c.n ? 'ready' : ''}`} disabled={got < c.n} onClick={() => { const r = rpg.claimContract(); if (r) setRite({ giver: r.heart, title: c.name, art: 'pr_page', artTx: `ล่าครบ ${c.n} ตัว`, reward: { fiat: c.fiat, ...(c.items || {}) }, before: r.before }) }} data-testid="contract-claim">{got >= c.n ? 'ส่งสัญญา ✓' : `อีก ${c.n - got} ตัว`}</button>
             <button className="px-btn px-2 text-xs" onClick={() => rpg.dropContract()} data-testid="contract-drop">ยกเลิก</button>
           </div>
         </div>

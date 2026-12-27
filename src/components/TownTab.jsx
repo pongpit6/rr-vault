@@ -27,6 +27,7 @@ import { loadCycle, shareWithTown } from '../lib/btcCycle'
 import { visitorFor, nextDoubleDay, EVENT_DECOR } from '../lib/festivals'
 import { EVENTS } from '../lib/world'
 import { traceList } from './TownTraces'
+import { FeastDoor } from './DayFeast'
 import { townLines, storyOf, APPRENTICE } from '../lib/townTalk'
 import { townChats, speakers } from '../lib/townChat'
 import { happyBonusChance } from '../lib/farm'
@@ -197,6 +198,7 @@ export default function TownTab({ rpg, view }) {
         </div>
         {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
         <RaidDoor rpg={rpg} always />
+        <FeastDoor rpg={rpg} auto />
         <TodayTraces rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800" />
         <TownTalk rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800/10" />
         <div className="grid grid-cols-4 text-center text-[11px] border-t-2 border-slate-800">

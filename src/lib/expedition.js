@@ -97,7 +97,13 @@ export const KEEPS = {
   shadow: { brave: P('kp_shadow_b', 'ประตูเงา', 'fx_portal', 'เปิดไปที่ไหนไม่มีใครรู้ ตอนนี้ล็อกไว้ก่อน'), kind: P('kp_shadow_k', 'พุ่มปุยเงา', 'dw_n_wool', 'เพื่อนเงาที่มานั่งข้างกองไฟทิ้งไว้ให้'), wise: P('kp_shadow_w', 'โคมปราสาทเงา', 'dw_lamp0', 'ส่องแล้วเห็นเงาของสิ่งที่เคยอยู่ตรงนั้น') },
 }
 export const KEEP_LIST = Object.entries(KEEPS).flatMap(([map, w]) => Object.entries(w).map(([way, k]) => ({ ...k, map, way })))
-export const KEEP_BY_ID = Object.fromEntries(KEEP_LIST.map((k) => [k.id, k]))
+/** given by a villager whose heart is full (hearts.js): they stand on the street like the keepsakes, but no journey brings them */
+export const GIFTS = {
+  npc_farmer: P('hg_farmer', 'ต้นไม้ใบทอง', 'pr_gtree_l', 'ชาวนาปลูกจากเมล็ดที่เก็บไว้ตั้งแต่รุ่นพ่อ'), npc_smith: P('hg_smith', 'อัศวินหินเฝ้าเมือง', 'tk_statue', 'ช่างตีเหล็กสลักเองทุกคืนหลังปิดเตา หน้าคล้ายใครบางคน'), npc_guild: P('hg_guild', 'ซุ้มประตูกิลด์', 'pr_gate', 'คนที่กิลด์นับเป็นพี่น้องเท่านั้นที่มีซุ้มนี้หน้าบ้าน'),
+  npc_alchemist: P('hg_alchemist', 'หม้อควันหอม', 'pr_incense', 'ต้มไว้ทั้งวันทั้งคืน กลิ่นเปลี่ยนไปตามอารมณ์คนเดินผ่าน'), npc_shopgirl: P('hg_shopgirl', 'ราวพวงมาลัย', 'pr_flower_stand', 'ช่างตัดเสื้อร้อยใหม่ทุกเช้า ก่อนเปิดร้าน'), npc_teacher: P('hg_teacher', 'ตะเกียงห้องสมุด', 'pr_lamp_r', 'ครูจุดทิ้งไว้ให้ เผื่อคืนไหนท่านอยากอ่านหนังสือต่อ'),
+}
+export const GIFT_LIST = Object.entries(GIFTS).map(([giver, k]) => ({ ...k, giver }))
+export const KEEP_BY_ID = Object.fromEntries([...KEEP_LIST, ...GIFT_LIST].map((k) => [k.id, k]))
 export const keepFor = (e) => KEEPS[e?.map]?.[wayOf(e).way] || KEEPS.meadow[wayOf(e).way]
 /** the ones that stand on the street: those he chose, else the newest */
 export const KEEP_SHOW = 3

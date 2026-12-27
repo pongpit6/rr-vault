@@ -8,6 +8,8 @@ import { traceProps, traceNoSpend, heroForm, growthAura } from './TownTraces'
 import { drawLandBack, landTod, LW, LH, STREET } from './LandScene'
 import { bkkHour } from '../lib/bkkDate'
 import { liveRaid } from '../lib/raidDay'
+import { moodOf, idleMood, MOODS } from '../lib/mood'
+import { drawPxIcon, emoKey } from './px'
 import { KEEP_BY_ID, keepsOn } from '../lib/expedition'
 
 const MEMBER_COLOR = { knight: '#f97316', mage: '#6366f1', healer: '#14b8a6', ranger: '#f59e0b' }
@@ -136,11 +138,19 @@ export function drawTown(g, t, now, o = {}) {
     if (tk && !o.quiet && Date.now() - tk.at < 5000 && !useStore.getState().ui.noBubbles) {
       const sp = tk.who === 'hero' ? 'hero' : ['healer', 'mage', 'ranger'].includes(tk.who) ? tk.who : tk.who === 'apprentice' ? 'npc_apprentice' : tk.who === 'visitor' ? (o.extra || []).find((e) => e.startsWith('visitor_')) : (RESIDENTS.find((r) => r.id === tk.who) || NPC_BY_ID[tk.who])?.sprite
       const p = at[sp]
-      if (p) speech(g, tk.text, p[0], p[1], W2)
+      if (p) { speech(g, tk.text, p[0], p[1], W2); emote(g, moodOf(tk.text), p[0] + 24, p[1] + 20, (Date.now() - tk.at) / 5000) }
+    } else if (!o.quiet && !useStore.getState().ui.noBubbles) {
+      // nobody talks: now and then one of them feels something
+      const l = walkers.filter((sp) => at[sp]), n = Math.floor(now / 5200), u = (now % 5200) / 2600; if (l.length && u < 1) { const i = (n * 7) % l.length, p = at[l[i]]; emote(g, idleMood(n + i, { hour, weather: o.world?.weather }), p[0], p[1], u) }
     }
   }
 }
 
+/** a small round bubble with what somebody feels: it pops up, stays, and is gone; (x, y) = just over the head, u = 0…1 of its time */
+function emote(g, mood, x, y, u) {
+  const k = emoKey(MOODS[mood]) || MOODS[mood], z = 24 * (u < 0.08 ? 0.5 + u * 8 : u > 0.92 ? Math.max(0, (1 - u) * 12.5) : 1); if (z < 4) return
+  g.fillStyle = '#1e293b'; g.beginPath(); g.arc(x, y - 14, z * 0.62, 0, 7); g.fill(); g.fillRect(x - 3, y - 14 + z * 0.55, 6, 5); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 14, z * 0.53, 0, 7); g.fill(); drawPxIcon(g, k, x - z * 0.36, y - 14 - z * 0.36, z * 0.72)
+}
 /** a pixel speech bubble above (x, y): up to two lines, emoji stripped */
 function speech(g, text, x, y, W2) {
   if (!text) return
