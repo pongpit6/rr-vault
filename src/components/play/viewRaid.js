@@ -22,12 +22,14 @@ const who = (V, f) => (f.boss ? V.M.boss : V.M.by[f.k][f.p % 2])
 function street(g, V) {
   if (!V.bd) { V.bd = document.createElement('canvas'); V.bd.width = LW; V.bd.height = LH; V.bt = -9 } if (V.t - V.bt > 0.12) { const b = V.bd.getContext('2d'); b.imageSmoothingEnabled = false; V.okBd = drawLandBack(b, V.look.land || 1, performance.now(), { tod: V.look.tod || 'day' }); V.bt = V.t }
   const { w, h, k } = V, top = V.gy - STREET * k, x0 = X(V, 0); if (!V.okBd) { g.fillStyle = '#475569'; g.fillRect(-20, -20, w + 40, h + 40); return }
-  const tile = (i) => { const x = x0 + i * LW * k; if (x > w + 20 || x + LW * k < -20) return; g.save(); if (i % 2) { g.translate(x + LW * k, 0); g.scale(-1, 1) } else g.translate(x, 0); const flip = (y, sy, sh) => { g.save(); g.translate(0, y); g.scale(1, -1); g.drawImage(V.bd, 0, sy, LW, sh, 0, 0, LW * k, sh * k + 1); g.restore() }; if (top > -20) flip(top + 1, 0, 90); g.drawImage(V.bd, 0, top, LW * k, LH * k)
+  const tile = (i) => { const x = x0 + i * LW * k; if (x > w + 20 || x + LW * k < -20) return; g.save(); if (i % 2) { g.translate(x + LW * k, 0); g.scale(-1, 1) } else g.translate(x, 0); const flip = (y, sy, sh) => { g.save(); g.translate(0, y); g.scale(1, -1); g.drawImage(V.bd, 0, sy, LW, sh, 0, 0, LW * k, sh * k + 1); g.restore() }; g.drawImage(V.bd, 0, top, LW * k, LH * k)
     // the road goes on below the picture: its lower half, turned over and back again
     const S = LH - STREET - 8; for (let j = 0, y = top + LH * k - 1; y < h && j < 9; j++, y += S * k) if (j % 2) g.drawImage(V.bd, 0, STREET + 8, LW, S, 0, y, LW * k, S * k + 1); else flip(y + S * k, STREET + 8, S); g.restore() }
   for (const i of [-1, 0, 1]) tile(i); g.fillStyle = 'rgba(11,18,32,.16)'; g.fillRect(-20, -20, w + 40, h + 40) // a shade darker than the houses and people that count
   const q = g.createLinearGradient(0, V.gy + 14 * k, 0, h); q.addColorStop(0, 'rgba(11,18,32,0)'); q.addColorStop(1, 'rgba(11,18,32,.78)'); g.fillStyle = q; g.fillRect(-20, V.gy + 14 * k, w + 40, h)
 }
+/** the dark band on top: life, wave and the small map; the painted town begins right below it, so its upper edge never shows */
+const BAND = 102
 const feet = (V, f) => V.gy + (3 + (f.y || 0) * 2.6) * V.k
 const once = (V, n, gap) => { if (V.t - (V.snd[n] ?? -9) < gap) return false; V.snd[n] = V.t; return true }
 
@@ -36,7 +38,7 @@ export default {
   giftLine: (s) => (s.wave >= s.waves ? 'ต่อไปหัวหน้าบุก' : `ระลอกต่อไป ${s.wave + 1}/${s.waves}`), result: (s) => ({ main: s.kills, unit: 'ตัว', title: s.won ? 'TOWN SAVED!' : 'DEFEATED', stats: [] }),
   sheet: (s) => [{ t: 'My Town', rows: [...s.blds.map((b) => ({ art: `bld_${b.type}_${Math.min(3, b.lv)}`, th: `${V_NAME[b.type] || ''}${b.hp > 0 ? '' : ' (พังแล้ว)'}`, d: `ตีระฆังแล้ว${K.HELP_TH[K.HELP[b.type]]}`, lv: Math.max(0, b.hp), max: K.BHP + (s.boons.mason || 0) })), ...s.posts.map((p) => ({ e: 'sk_shield', th: p.th || 'ทหารยาม', d: 'ยืนหน้าด่าน ตีตัวที่เดินผ่าน' }))] }],
   book: () => [{ t: 'Monsters', rows: K.KINDS.slice(1).map((q) => ({ e: SIGN[q.id] || (q.id === 'quick' ? '💨' : '💪'), th: { quick: 'ตัวไว', brute: 'ตัวอึด', hopper: 'ตัวกระโดด', shell: 'ตัวมีโล่', slinger: 'ตัวปาหิน', torch: 'ตัวถือคบไฟ' }[q.id], d: NAME[q.id] })) }],
-  fit(V) { V.k = Math.max(1.6, Math.min(V.w / 148, V.h / 222)); V.gy = Math.round(V.h * (V.w > V.h ? 0.7 : 0.62)) },
+  fit(V) { V.k = Math.max(1.5, Math.min(V.w / 140, (V.h - BAND) / 186)); V.gy = Math.round(BAND - 2 + STREET * V.k) },
   reset(V, s) { V.M = cast(V.look); V.cx = s.x; V.snd = {}; V.ghost = []; V.sw = null; V.met = V.met || {}; V.tip = V.taught ? 9 : 0; V.note = null; V.shots = []; V.hitB = {}; V.bt = -9; V.press = 0 },
   side(V, s, p) { return p.x < X(V, s.x) ? -1 : 1 },
   down(V, s, p) { if (V.bb && Math.hypot(p.x - V.bb.x, p.y - V.bb.y) < V.bb.r + 8) { s.in.bell = true; return } const d = this.side(V, s, p); s.in.tap.push(d); s.in.hold = 0; V.want = d; V.t0 = V.t; V.pp = V.t; V.pd = d },
@@ -87,11 +89,11 @@ export default {
     fx.draw(g); this.hud(g, s, V, dt)
   },
   hud(g, s, V, dt) {
-    const { w, h, k } = V, bw = Math.min(210, w * 0.42); life(g, V, 'me', 10, 12, bw, 17, s.hp / s.max, s.hp / s.max > 0.35 ? '#4ade80' : '#f87171'); text(g, `${Math.ceil(s.hp)}`, 10 + bw / 2, 21, 14, '#fff'); text(g, s.wave > s.waves ? 'FINAL' : `WAVE ${Math.max(1, s.wave)}/${s.waves}`, 12, 46, 18, '#fde047', { align: 'left' })
+    const { w, h, k } = V, bw = Math.min(210, w * 0.42); g.fillStyle = '#0b1220'; g.fillRect(-20, -20, w + 40, BAND + 20); g.fillStyle = '#334155'; g.fillRect(-20, BAND, w + 40, 3); life(g, V, 'me', 10, 12, bw, 17, s.hp / s.max, s.hp / s.max > 0.35 ? '#4ade80' : '#f87171'); text(g, `${Math.ceil(s.hp)}`, 10 + bw / 2, 21, 14, '#fff'); text(g, s.wave > s.waves ? 'FINAL' : `WAVE ${Math.max(1, s.wave)}/${s.waves}`, 12, 46, 18, '#fde047', { align: 'left' })
     // the whole street, small: houses, foes, he
     const mw = Math.min(430, w - 24), mx = w / 2 - mw / 2, my = 66, m = (x) => mx + (Math.max(-8, Math.min(K.W + 8, x)) + 8) * (mw / (K.W + 16)); g.fillStyle = 'rgba(11,18,32,.78)'; g.fillRect(mx - 2, my, mw + 4, 30); g.fillStyle = '#475569'; g.fillRect(mx, my + 22, mw, 2); for (const b of s.blds) { const f = b.fire > 0 && Math.sin(V.t * 14) > 0; g.fillStyle = b.hp <= 0 ? '#334155' : f ? '#f97316' : '#94a3b8'; g.fillRect(m(b.x) - 7, my + 10, 14, 12); g.beginPath(); g.moveTo(m(b.x) - 9, my + 10); g.lineTo(m(b.x), my + 3); g.lineTo(m(b.x) + 9, my + 10); g.fill() }
     for (const f of s.foes) { g.fillStyle = f.boss ? '#f43f5e' : f.k === 6 ? '#fb923c' : '#fca5a5'; const r = f.boss ? 6 : 3.5; g.beginPath(); g.arc(m(f.x), my + 22, r, 0, 7); g.fill() } g.fillStyle = '#67e8f9'; g.beginPath(); g.moveTo(m(s.x), my + 16); g.lineTo(m(s.x) - 6, my + 28); g.lineTo(m(s.x) + 6, my + 28); g.fill()
-    if (s.boss && s.boss.hp > 0) { text(g, 'LEADER', w / 2, my + 44, 15, '#fca5a5'); life(g, V, 'rb', w / 2 - 95, my + 54, 190, 13, s.boss.hp / s.boss.max, '#f43f5e', { boss: true, seg: 2 }) } if (s.combo > 2) { const z = 1 + Math.max(0, s.comboT - 2.8) * 1.2; text(g, `${s.combo}`, w - 46, my + 58, 34 * z, s.combo >= 20 ? '#fde047' : s.combo >= 10 ? '#fdba74' : '#fff'); text(g, 'COMBO', w - 46, my + 82, 12, '#e2e8f0'); bar(g, w - 72, my + 92, 52, 5, Math.max(0, s.comboT / 3), '#67e8f9') }
+    if (s.boss && s.boss.hp > 0) { text(g, 'LEADER', w / 2, my + 54, 15, '#fca5a5'); life(g, V, 'rb', w / 2 - 95, my + 64, 190, 13, s.boss.hp / s.boss.max, '#f43f5e', { boss: true, seg: 2 }) } if (s.combo > 2) { const z = 1 + Math.max(0, s.comboT - 2.8) * 1.2; text(g, `${s.combo}`, w - 46, my + 58, 34 * z, s.combo >= 20 ? '#fde047' : s.combo >= 10 ? '#fdba74' : '#fff'); text(g, 'COMBO', w - 46, my + 82, 12, '#e2e8f0'); bar(g, w - 72, my + 92, 52, 5, Math.max(0, s.comboT / 3), '#67e8f9') }
     // what is coming from outside the picture
     for (const d of [-1, 1]) { const l = s.foes.filter((f) => (d < 0 ? X(V, f.x) < -4 : X(V, f.x) > w + 4)); if (!l.length) continue; const x = d < 0 ? 24 : w - 24, y = V.gy - 32 * k, t = l.some((f) => f.k === 6); g.fillStyle = 'rgba(11,18,32,.8)'; g.fillRect(x - 20, y - 20, 40, 40); text(g, l.length, x, y, 22, t ? '#fdba74' : '#fff'); g.fillStyle = t ? '#fdba74' : '#fca5a5'; g.beginPath(); g.moveTo(x + d * 14, y - 8 + 32); g.lineTo(x + d * 14 + d * 8, y + 32); g.lineTo(x + d * 14, y + 8 + 32); g.fill() }
     // bell
