@@ -19,6 +19,9 @@ import { STATS, PT_MAX, ptsOf } from './combatStats'
 import { shortDate } from './format'
 import { mail, unread, keepsOn, KEEP_BY_ID, WAYS } from './expedition'
 import { liveRaid } from './raidDay'
+import { heistOf, heartOpen, ownerOf, nextDen } from './heist'
+import { feastOpen, deedsOf } from './feast'
+import { QUEST_GIVERS } from './npcQuest'
 import { nmStar, nmLaw, NM_LAWS } from './nightmare'
 import { TRAIN, trainActive, expeditionReady, eventHappy } from './services'
 import { runeNext, shadowNext, petTier } from './drill'
@@ -212,6 +215,14 @@ export function townChats(rpg) {
     const left = (rpg.party || []).filter((p) => p.joined || p.id === 'knight').reduce((t, p) => t + Math.max(0, ptsOf(p.lv || 1) - STATS.reduce((u, k) => u + Math.min(PT_MAX, rpg.farm?.statPts?.[p.id]?.[k] || 0), 0)), 0)
     if (left > 0) add(2, [by('guard', 'merchant')], [[by('guard', 'merchant'), `ทีมท่านยังมีแต้มค่าสถานะต่อสู้ไม่ได้ลง ${left} แต้มนะ`], ['hero', 'อ๋อ ไว้ดูก่อนว่าแผนที่ข้างหน้ามอนแบบไหนเยอะ'], [by('guard', 'merchant'), 'ดีแล้ว เจอพวกเกราะหนาก็ลงปัญญา เจอพวกเกราะบางก็ลงพลังกาย']])
   }
+  { // hearts of the villagers, the dens, the evening feast, a land that has just opened (27 Dec 2026)
+    const ID = { npc_farmer: 'farmer', npc_smith: 'smith', npc_guild: 'guild', npc_alchemist: 'alchemist', npc_shopgirl: 'tailor', npc_teacher: 'teacher' }, H = (rpg.hearts || []).filter((x) => S[ID[x.npc]]), rdy = H.find((x) => x.ready), pal = H.filter((x) => x.n >= 3).sort((a, b) => b.pts - a.pts)[0], day0 = todayBkk(), open = rpg.openLands || ['meadow'], den = nextDen(f, open), ow = ownerOf(den), o = ID[ow]
+    if (rdy) add(5, [ID[rdy.npc]], [[ID[rdy.npc], 'ข้ามีของจะให้เจ้า ขอบคุณที่ช่วยกันมาตลอดนะ'], ['hero', 'จริงเหรอ! ไปรับได้ที่ไหน'], [ID[rdy.npc], 'ที่กระดานเควสต์ กดรูปข้าได้เลย']])
+    else if (pal) add(1.6, [ID[pal.npc]], [[ID[pal.npc], `พักนี้เจ้าช่วยข้าบ่อยจัง ดีใจที่มีเพื่อนอย่างเจ้า`], ['hero', 'เรื่องเล็กน้อย มีอะไรก็บอกได้'], [ID[pal.npc], 'งั้นวันนี้แวะมากินขนมด้วยกันนะ']])
+    if (S[o] && heartOpen(f, day0)) add(1.8, [o], [[o, `มอนแอบขนหีบของข้าไปไว้ในรังที่${MAP_BY_ID[den]?.name || 'ทุ่งหญ้า'}อีกแล้ว`], ['hero', 'คืนนี้ข้าจะย่องเข้าไปเอาคืนให้'], [o, 'ระวังนะ อย่าให้พวกมันเห็น ซ่อนใต้ตะกร้าก็ได้ ฮ่า ๆ']])
+    if (heistOf(f).day === day0) add(2, [by('farmer')], [['farmer', 'ได้ข่าวว่าเมื่อกี้เจ้าย่องเข้ารังมอนมา ไม่มีใครเห็นเลยเหรอ'], ['hero', 'ซ่อนใต้ตะกร้าอยู่ตั้งนาน ขาชาไปหมด'], ['farmer', 'ฮ่า ๆ งั้นตะกร้าใบนั้นข้ายกให้เลย']])
+    if (feastOpen()) { const n = deedsOf(rpg, day0).length; if (n) add(f.feastSeen === day0 ? 1.2 : 3, [by('farmer')], f.feastSeen === day0 ? [['farmer', 'งานเลี้ยงเย็นนี้สนุกมากเลยนะ อิ่มจนลุกไม่ขึ้น'], ['hero', 'พรุ่งนี้มากินด้วยกันอีก']] : [['farmer', `ตั้งโต๊ะเสร็จแล้ว วันนี้มีเรื่องให้ฉลองตั้ง ${n} เรื่อง`], ['hero', 'กำลังไป เก็บที่ไว้ให้ข้าด้วย']]) }
+  }
   { // Economy V2 town services (services.js): training, expedition back, celebration
     const tr = trainActive(rpg.farm || {})
     if (tr) add(2, [by('guard', 'smith')], [[by('guard', 'smith'), `เห็นทีมท่านเข้าโรงฝึก${TRAIN[tr.stat].name}อยู่ ฝึกถึง ${shortDate(tr.until)} ใช่ไหม`], ['hero', 'ใช่ ลองดูว่าช่วยกับแผนที่ข้างหน้าได้แค่ไหน'], [by('guard', 'smith'), 'ฝึกทีละวิชาก็พอ เลือกให้ตรงกับมอนที่เจอบ่อย']])
@@ -219,7 +230,7 @@ export function townChats(rpg) {
     { const e = rpg.farm?.expedition, k = by('merchant', 'farmer', 'bard'), n = unread(e).length, last = mail(e).filter((m) => m.ans != null).at(-1), kp = KEEP_BY_ID[keepsOn(rpg.town?.town)[0]]
       if (n) add(4, [k], [[k, `จดหมายจากคณะสำรวจมาถึงแล้ว ${n} ฉบับ เขาถามท่านว่าจะเอายังไงดี`], ['hero', 'เดี๋ยวไปอ่านที่บริการเมือง'], [k, 'ไม่ต้องรีบ เขาบอกว่าตอบแบบไหนก็ได้']])
       if (last) add(2, [k], [[k, `ท่านตอบคณะสำรวจไปว่า “${last.letter.opts[last.ans].th}” ใช่ไหม`], ['hero', `ใช่ ข้าชอบทางที่${WAYS[last.letter.opts[last.ans].way].th}`], [k, last.letter.opts[last.ans].re]])
-      if (kp) add(2, [k], [[k, `${kp.name}ที่ตั้งบนถนนนั่นสวยดีนะ`], ['hero', 'คณะสำรวจเอากลับมาฝาก'], [k, kp.d]]) }
+      if (kp) add(2, [k], [[k, `${kp.name}ที่ตั้งบนถนนนั่นสวยดีนะ`], ['hero', kp.giver ? `${QUEST_GIVERS[kp.giver]}ให้มา` : 'คณะสำรวจเอากลับมาฝาก'], [k, kp.d]]) }
     if (rpg.farm?.expedition && !expeditionReady(rpg.farm)) add(1, [by('farmer')], [['farmer', 'คณะสำรวจยังเดินทางอยู่ เดี๋ยวกลับมาจะบอกนะ'], ['hero', 'ขอบใจ ไม่ต้องรีบก็ได้']])
     const ready5 = Object.entries(rpg.farm?.skills || {}).filter(([, r]) => r >= 5).map(([id]) => id).filter((id) => !rpg.farm?.mastery?.[id])
     if (ready5.length && (rpg.skillPts || 0) >= 5) add(2, [by('merchant', 'guard')], [[by('merchant', 'guard'), 'สกิลที่อัปถึงขั้นสุดแล้วยังเรียนต่อเป็นสกิลขั้นสูง (Mastery) ได้นะ ได้ใช้แต้มที่เหลือด้วย'], ['hero', 'จริงเหรอ ไว้ไปดูที่หน้าสกิล'], [by('merchant', 'guard'), 'มีสองสาย เลือกใช้ทีละสาย สลับได้ไม่เสียอะไร']])

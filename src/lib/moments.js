@@ -6,6 +6,7 @@
  *   medal { items: [{ px, icon, name, sub }] }
  *   level { lv, name }                    the hero's own level
  *   rank  { name, sub }                   a new realm
+ *   land  { map, name }                  a land that may be hunted in from now on (LandReveal.jsx)
  *   goal  { name, icon, sub }             a savings goal reached · day = every habit of the day done
  */
 const queue = [], seen = new Set()

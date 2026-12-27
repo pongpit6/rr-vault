@@ -33,7 +33,7 @@ export function npcUpCost(id, to) {
 
 /* ---------------- 2. quests ---------------- */
 export const QUEST_GIVERS = { npc_smith: 'ช่างตีเหล็ก', npc_alchemist: 'นักเล่นแร่แปรธาตุ', npc_guild: 'หัวหน้ากิลด์นักล่า', npc_shopgirl: 'ช่างตัดเสื้อ', npc_farmer: 'ชาวนา', npc_teacher: 'ครูบรรณารักษ์' }
-const GIVER_BY_MAP = { meadow: 'npc_farmer', forest: 'npc_guild', mine: 'npc_smith', swamp: 'npc_alchemist', desert: 'npc_shopgirl', snow: 'npc_teacher', volcano: 'npc_smith', shadow: 'npc_guild' }
+export const GIVER_BY_MAP = { meadow: 'npc_farmer', forest: 'npc_guild', mine: 'npc_smith', swamp: 'npc_alchemist', desert: 'npc_shopgirl', snow: 'npc_teacher', volcano: 'npc_smith', shadow: 'npc_guild' }
 const WHY = {
   meadow: ['ชาวนาได้ยินตะปูบนหุ่นไล่กาสั่นในคืนลมสงบ เขาขอของประจำตัวกลับมาเทียบกับตะปูที่เหลืออยู่ตรงรั้ว', 'ชาวนาอยากรู้ว่าราชาสไลม์เก็บเมล็ดของแต่ละบ้านอย่างไร ของที่นำกลับมาจะช่วยให้เขาแยกรอยพืชจากเมือกที่คล้ายกัน'],
   forest: ['หัวหน้ากิลด์ขอร่องรอยของหัวหน้าโจรป่ามาเทียบกับคำให้การของคนคุมขบวน ก่อนปักจุดที่ควรอ้อมบนแผนที่', 'กิลด์จะใช้รอยจากพฤกษาโบราณทำแบบสัญลักษณ์สำหรับบันทึกป่า โดยให้เจ้าถิ่นช่วยแยกเครื่องหมายของต้นไม้จากเครื่องหมายที่คนเคยทิ้งไว้'],

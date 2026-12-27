@@ -10,6 +10,7 @@ import { ActBoard } from '../ActivitiesUI'
 import { DigitalGateTile, useDgOwner } from '../DigitalGateTile'
 import { CARDS, runCards } from './cards'
 import { MORE } from './GameHall'
+import { HeistPage, HEIST_CARD } from '../HeistKit'
 import { useMotionPref } from '../activity/motion'
 import { GAME_CARDS, ACT_INFO, HOT, openOf } from '../../lib/gameMap'
 import { actState, isHot } from '../../lib/actState'
@@ -30,7 +31,7 @@ export default function GameHome({ rpg }) {
   // owner 15 Dec 2026: play only the new boards — old-rule runs are closed once (nothing paid is taken back)
   const hasLegacy = ['siege', 'trail', 'craft', 'tourney', 'boss'].some((id) => f.camps?.[id]) || !!f.cpFight
   useEffect(() => { if (hasLegacy && rpg.retireLegacy) rpg.retireLegacy() }, [hasLegacy]) // eslint-disable-line react-hooks/exhaustive-deps
-  const covered = !!on; useEffect(() => (covered ? undefined : runCards(box.current, CARDS, calm)), [covered, calm])
+  const covered = !!on; useEffect(() => (covered ? undefined : runCards(box.current, [...CARDS, HEIST_CARD], calm)), [covered, calm])
   const ctx = rpg.benchCtx?.() || {}, b = benchOf(f), left = runsLeft(f, ctx.day, ctx.habits), claims = claimsOf(f, rpg.benchClaims?.() || {}).length, chase = chaseOf(f.act, weekKey()), t = f.tickets || {}, got = TICKET_WEEK - ticketsLeftWeek(t, weekKey()), late = ticketsPending(t)
   const j = f.act?.journal, days = j?.wk === weekKey() ? Object.keys(j.days || {}).length : 0
   const S = Object.fromEntries(['siege', 'boss', 'trail', 'tourney', 'craft', 'board', 'garden', 'fish', 'ring'].map((id) => [id, actState(f, id)])), hot = Object.values(S).filter(isHot).sort((x, y) => HOT[x.phase] - HOT[y.phase])
@@ -50,10 +51,12 @@ export default function GameHome({ rpg }) {
         return <button key={c.g} type="button" onClick={() => open(c.full ? { act: c.full } : { game: c.g })} data-testid={`hall-${c.g}`} data-hot={acts.some(isHot) ? 1 : 0} style={pic ? { backgroundImage: `url(./sprites/${pic}.png)`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
           {!pic && <canvas data-card={c.g} aria-hidden />}<em><Emo e="⭐" size={14} />{n}/24{r && <> · <Emo e="🏆" size={14} /><span className="lg">{beaten(r) ? 'Cleared' : 'Weekly'}</span></>}</em><em className="r" title={g === 'potion' ? 'ยาที่มี' : `${ITEMS[g].th}ที่มี`}><Emo e={ITEMS[g]?.e || 'rl_flask'} size={18} />{g === 'potion' ? Object.values(b.pot).reduce((x, y) => x + y, 0) : b.it[g] || 0}</em>
           <span><b>{c.th || name}</b><small className="line">{c.line || line}</small><small>{a ? <i data-ph={a.phase}>{c.full ? '' : `${ACT_INFO[a.id].th}: `}{a.tx}</i> : rec?.best ? <i>สถิติ {rec.best.toLocaleString()} {unit}</i> : null}</small></span></button> })}
+      <button type="button" onClick={() => open({ heist: true })} data-testid="hall-sneak"><canvas data-card="sneak" aria-hidden /><em><Emo e="🌙" size={14} />Stealth</em><em className="r"><Emo e="⭐" size={16} />{Object.keys(f.heist?.best || {}).length}/8</em><span><b>Moonlight Heist</b><small className="line">ย่องเข้ารังมอน เอาของชาวเมืองคืน</small></span></button>
       <button type="button" onClick={() => open({ act: 'duel' })} data-testid="game-tile-duel" style={{ backgroundImage: 'url(./sprites/st_cards.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}><em><Emo e="🎴" size={14} />Cards</em><span><b>Crystal Duel</b><small>เกมการ์ด 3 เลน มี Card Puzzle ข้างใน</small></span></button>
     </div></section>
     {gate && <DigitalGateTile onOpen={() => open({ act: 'gate' })} />}
     <p className="gh-foot">Merchant และ Ticket Shop อยู่ที่ <button type="button" onClick={() => goGameTab('market', 'stall')} data-testid="gh-stall">Town › Market Stall</button></p>
+    {on?.heist && <HeistPage rpg={rpg} onClose={() => setOn(null)} />}
     {on?.act && <ActBoard rpg={rpg} id={on.act} onClose={() => setOn(on.from ? { game: on.from } : null)} />}
     {(on?.game || on?.bench) && <Suspense fallback={null}><GameHall rpg={rpg} start={on.game || null} tab={on.bench || null} states={S} onAct={(id) => open({ act: id, from: on.game })} onClose={() => setOn(null)} /></Suspense>}
   </div>

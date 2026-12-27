@@ -149,6 +149,13 @@ const PENTA = [0, 2, 4, 7, 9]
 export function rise(n, v = 0.05) {
   try { if (useStore.getState().ui.sfx === false || !inGame()) return; const k = Math.min(19, Math.max(0, n - 1)), f = 440 * 2 ** ((PENTA[k % 5] + 12 * Math.floor(k / 5) - 9) / 12); tone(f, 0, 0.13, 'triangle', v); tone(f * 2, 0.012, 0.07, 'square', v * 0.22) } catch { /* audio blocked */ }
 }
+/** the voice of a villager: one short syllable; each has a pitch, a colour and a way of speaking of its own */
+const VOICE = { hero: [330, 'square', 0.05, 5], guard: [150, 'square', 0.07, 2], farmer: [190, 'triangle', 0.09, 3], smith: [120, 'sawtooth', 0.07, 2], fisher: [165, 'triangle', 0.1, 4], baker: [300, 'triangle', 0.07, 5], bard: [392, 'triangle', 0.09, 9], banker: [240, 'square', 0.05, 2], alchemist: [470, 'square', 0.05, 8], guild: [175, 'square', 0.06, 3], shopgirl: [520, 'triangle', 0.06, 7], teacher: [280, 'triangle', 0.08, 3], apprentice: [560, 'square', 0.045, 6], merchant: [210, 'sawtooth', 0.05, 6], healer: [440, 'triangle', 0.08, 4], mage: [260, 'sine', 0.09, 6], ranger: [230, 'square', 0.055, 4], visitor: [350, 'sine', 0.08, 7] }
+export function voiceOf(who) { const k = String(who).replace(/^npc_/, '').replace(/^tailor$/, 'shopgirl').replace(/^visitor.*/, 'visitor'); if (VOICE[k]) return VOICE[k]; let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 9973; return [180 + (h % 320), ['square', 'triangle', 'sine'][h % 3], 0.055 + (h % 4) * 0.01, 3 + (h % 5)] }
+/** n syllables, i = where in the line (the tune goes on instead of starting anew) */
+export function voice(who, n = 1, i = 0) {
+  try { const on = useStore.getState().ui.sfx; if (on === false || (on == null && !inGame())) return; const [f, type, d, sp] = voiceOf(who); for (let q = 0; q < n; q++) { const step = ((i + q) * 7 + (i + q) * (i + q) * 3) % (sp + 1); tone(f * 2 ** (step / 12), q * (d + 0.02), d, type, type === 'square' || type === 'sawtooth' ? 0.018 : 0.034, f * 2 ** ((step - 1) / 12)) } } catch { /* audio blocked */ }
+}
 /** Meditation bell: always plays (the user started the timer), soft sine with a long tail. */
 export function bell() {
   try { const a = ac(); if (!a) return; for (const [f, d, v] of [[528, 2.8, 0.09], [792, 2.2, 0.04], [1056, 1.6, 0.02]]) tone(f, 0, d, 'sine', v) } catch { /* */ }
