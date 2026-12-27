@@ -3,7 +3,7 @@
  * cheap town services that give a use for FIAT without printing power.
  * - โรงฝึก (training hall): one subject for the whole party, 7 Bangkok days, basic 150 / advanced 300 FIAT
  * - ห้องคัดลอกคัมภีร์ (scribe): page and ink from FIAT + common materials, limited per week (skill rank bottleneck)
- * - คณะสำรวจ (expedition): 300 FIAT, after 7 days 20 of one common material from an open map
+ * - คณะสำรวจ (expedition): 300 FIAT, after 7 days 20 of one common material from an open map; letters and keepsakes in expedition.js
  * - งานฉลอง / เทศกาลเมือง: town happiness +10 for 7 days (500) / +15 for 30 days (3,000); they do not stack (the bigger counts)
  * Everything new from Economy V2 shares ONE cap (V2_CAP), so stacking services, mastery, runes or training can never
  * exceed it. Card, equipment and gold-shard drop rates are never touched.

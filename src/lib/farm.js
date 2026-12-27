@@ -5,12 +5,12 @@ import { CARD_DROP, GLOW_CARD, addCard, pityCards } from './cards'
 import { glowBoosted } from './rarity'
 import { MAPS, MAP_BY_ID, MON_BY_ID, MATS, trophyPrice, BOSS_AFTER, bossOf, eliteOf, normalsOf, CORE_MAP, matOf } from './farmData'
 import { trophyArt } from './dropFit'
-import { nmStar, nmRatio, nmWin, nmBossReady } from './nightmare'
+import { nmStar, nmChance, nmLaw, nmWin, nmBossReady } from './nightmare'
 import { addDays } from './habits'
 import { partyPower, winChance, mapWinRate, coreWinChance, raidWinChance, comebackReach, nightPower, CORE_POW, CORE_FATIGUE } from './power'
 import { dropEquip } from './equip'
 import { STANCE_BY_ID } from './combatStats'
-import { bkNow } from './bkkDate'
+import { bkNow, todayBkk } from './bkkDate'
 
 /* ---------------- energy: real discipline is the fuel ---------------- */
 // points per habit done today; harder habits give more
@@ -358,7 +358,7 @@ export function fight(f, day, ctx, mapId = f.map) {
   // night hunt (19:00-05:00): monsters 10% tougher, rare drops ×1.5; some glow (trophies ×2); a full moon doubles both bonuses
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   const glow = night && rnd() < NIGHT.glow * nm * (1 + (cf.glow || 0) / 100)
-  let win = rnd() < winChance((night ? nightPower(ctx.power) : ctx.power) * (star ? nmRatio(mon, star, map.tier) : 1), mon, fx)
+  const pw = night ? nightPower(ctx.power) : ctx.power; let win = rnd() < (star ? nmChance(pw, mon, fx, star, map.tier, nmLaw(star, map, todayBkk(at))) : winChance(pw, mon, fx))
   let meteor = false
   if (mon.kind !== 'normal' && proc('meteor')) { win = true; meteor = true }
   if (!win && comeback(f, kit)) win = true

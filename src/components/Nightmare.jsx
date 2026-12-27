@@ -1,13 +1,28 @@
 /** แผนที่ฝันร้าย: pick a map whose boss has fallen, choose its stars, read the pages won, wear a hero light (rules: lib/nightmare.js). */
 import { useState } from 'react'
 import { MAPS, MAP_BY_ID, bossOf, eliteOf } from '../lib/farmData'
-import { NM_STARS, NM_LEVEL, NM_BOSS_AFTER, NM_PAGES, NM_TITLE, AURAS, auraOf, nmOf, nmOpen, nmTop, nmStar, nmTotal, nmTitles, nmChance, nmMapRate, nmCardBonus, nmPower } from '../lib/nightmare'
+import { NM_STARS, NM_LEVEL, NM_BOSS_AFTER, NM_PAGES, NM_TITLE, AURAS, auraOf, nmOf, nmOpen, nmTop, nmStar, nmTotal, nmTitles, nmChance, nmMapRate, nmCardBonus, nmPower, NM_LAWS, nmLaw, lawPts } from '../lib/nightmare'
+import { STANCE_BY_ID, STAT_TH } from '../lib/combatStats'
+import { routePatch } from '../lib/gameRoutes'
+import { useStore } from '../store'
+import { strip } from '../lib/fx'
 import { Emo, PxIcon } from './px'
 import { Sheet } from './ui'
 import { sfx } from '../lib/sfx'
 import { NM_PARTS } from '../lib/bench'
 
-const pct = (x) => `${Math.round(x * 100)}%`
+const pct = (x) => `${Math.round(x * 100)}%`, pm = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x)}`
+/** the law of the chosen star: what it asks, how he stands now, and one button that puts it right */
+function Law({ rpg, map, star, fx }) {
+  const id = nmLaw(star, map), L = NM_LAWS[id], p = lawPts(id, star, fx), cur = STANCE_BY_ID[rpg.farm.stance || 'balanced'], right = cur.id === L.stance, good = p.stat >= 1
+  const party = () => { const st = useStore.getState(); st.setUi(routePatch('party', 'members', st.ui.rpgSub || {})) }
+  return <div className="nm-law" data-law={id} data-testid="nm-law">
+    <div className="nm-law-top"><Emo e={L.e} size={34} /><span><b>{L.en}</b><small>{L.th}{star >= NM_STARS ? ' · กฎเปลี่ยนทุกวัน' : ''}</small></span><em data-testid="nm-law-pts" data-good={p.all > 0 ? 1 : 0}>{pm(p.all)}<small>โอกาสชนะ</small></em></div>
+    <p>{L.d}</p>
+    <div className="nm-law-row" data-ok={right ? 1 : 0}><i>{right ? '✓' : '✗'}</i><span>ท่าที <b>{STANCE_BY_ID[L.stance].name}</b>{!right && <small> ตอนนี้{cur.name}</small>}</span><b className="num">{pm(p.stance)}</b>{!right && <button type="button" onClick={() => { rpg.setFarm({ stance: L.stance }); sfx('shield'); strip('.nm-law', L.fx, { size: 150, life: 480 }) }} data-testid="nm-law-stance">CHANGE</button>}</div>
+    <div className="nm-law-row" data-ok={good ? 1 : 0}><i>{good ? '✓' : '✗'}</i><span>{STAT_TH[L.stat]}ของทีม <small>{good ? 'สูงพอแล้ว' : 'ยังไม่เด่นกว่าค่าอื่น'}</small></span><b className="num">{pm(p.stat)}</b>{!good && <button type="button" onClick={party} data-testid="nm-law-party">PARTY</button>}</div>
+  </div>
+}
 export const Stars = ({ n, of = NM_STARS, size = 14 }) => <span className="inline-flex" aria-label={`${n} จาก ${of} ดาว`}>{Array.from({ length: of }, (_, i) => <span key={i} style={{ opacity: i < n ? 1 : 0.22 }}><PxIcon name="Star" size={size} /></span>)}</span>
 
 export default function NightmareCard({ rpg, fx }) {
@@ -16,7 +31,7 @@ export default function NightmareCard({ rpg, fx }) {
   const map = MAP_BY_ID[sel] || (open.includes(MAP_BY_ID[f.map]) ? MAP_BY_ID[f.map] : open[0])
   const [pick, setPick] = useState({})
   if (!open.length) return <div className="nm-card" data-testid="nm-locked"><div className="nm-head"><Emo k="em_night" size={26} /><b>Nightmare Maps</b></div><p>เปิดที่เลเวล {NM_LEVEL} กับแผนที่ที่ปราบบอสได้แล้ว{rpg.level < NM_LEVEL ? ` (ตอนนี้เลเวล ${rpg.level})` : ''}</p></div>
-  const top = nmTop(f, map), best = n.best[map.id] || 0, star = Math.min(top, pick[map.id] || now || top), here = f.map === map.id && now === star, aura = auraOf(f)
+  const top = nmTop(f, map), best = n.best[map.id] || 0, star = Math.min(top, pick[map.id] || now || top), here = f.map === map.id && now === star, aura = auraOf(f), law = nmLaw(star, map)
   const go = (s) => { rpg.setFarm({ map: map.id, mapMode: 'pick', nm: { ...n, on: { ...n.on, [map.id]: s } } }); sfx(s ? 'roar' : 'close') }
   return (
     <section className="nm-card" data-testid="nightmare" data-star={now}>
@@ -25,7 +40,8 @@ export default function NightmareCard({ rpg, fx }) {
       <div className="nm-body">
         <b>{map.name}</b>
         <div className="nm-stars" role="radiogroup" aria-label="ระดับฝันร้าย">{Array.from({ length: NM_STARS }, (_, i) => i + 1).map((s) => <button key={s} type="button" role="radio" aria-checked={star === s} disabled={s > top} data-done={s <= best ? 1 : 0} onClick={() => setPick({ ...pick, [map.id]: s })} data-testid={`nm-star-${s}`}><PxIcon name="Star" size={24} /><span>{s}</span></button>)}</div>
-        <div className="nm-odds" data-testid="nm-odds"><span>ทั่วไป <b>{pct(nmMapRate(map, rpg.power, fx, star))}</b></span><span>หัวหน้า <b>{pct(nmChance(rpg.power, eliteOf(map), fx, star, map.tier))}</b></span><span>บอส <b>{pct(nmChance(rpg.power, bossOf(map), fx, star, map.tier))}</b></span></div>
+        <Law rpg={rpg} map={map} star={star} fx={fx} />
+        <div className="nm-odds" data-testid="nm-odds"><span>ทั่วไป <b>{pct(nmMapRate(map, rpg.power, fx, star, law))}</b></span><span>หัวหน้า <b>{pct(nmChance(rpg.power, eliteOf(map), fx, star, map.tier, law))}</b></span><span>บอส <b>{pct(nmChance(rpg.power, bossOf(map), fx, star, map.tier, law))}</b></span></div>
         <p>ชนะ 1 ตัว นับความคืบหน้าการ์ดเพิ่ม +{nmCardBonus(star)} · ของดรอป เงิน และ EXP เท่าแผนที่ปกติ</p>
         {now > 0 && f.map === map.id && <p data-testid="nm-boss">บอสฝันร้ายออกหลังชนะอีก {Math.max(0, NM_BOSS_AFTER - (n.k[map.id] || 0))} ตัว · ปราบได้ = ดาวดวงถัดไป และชิ้นส่วนชุดของแผนที่นี้ {NM_PARTS} ชิ้น (รับใน Workshop)</p>}
         {here ? <button type="button" className="px-btn w-full justify-center" onClick={() => go(0)} data-testid="nm-leave">ตื่นจากฝัน (กลับแผนที่ปกติ)</button>

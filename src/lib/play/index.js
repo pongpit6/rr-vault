@@ -11,6 +11,7 @@ import * as blade from './blade.js'
 import * as fling from './fling.js'
 import * as pot from './pot.js'
 import * as keep from './keep.js'
+import { gradeRaid } from './raid.js'
 import { clamp } from './kit.js'
 import { ACT_NAME } from '../gameNames.js'
 
@@ -45,6 +46,7 @@ export function gradeRun(id, s) {
   if (id === 'pot') { const n = s.served + s.lost, share = s.served / Math.max(1, n); return { q: w ? 0.45 + 0.25 * share + 0.3 * c(s.score / (s.goal * (s.map ? 1000 : 230))) : 0.5 * c(s.served / (s.goal || 8)), lines: [`ส่งได้ ${s.served} · รอไม่ไหว ${s.lost}`, `ต่อเนื่องสูงสุด x${s.bestChain}`] } }
   if (id === 'ride') { const r = s.done?.rank || s.rank || 6, k = s.ks[0]; return { q: w ? [0.92, 0.8, 0.64][r - 1] + 0.08 * c(s.coins / 40) : 0.45 * c(((k.lap - 1) / (s.laps || 3)) * (1 - (r - 4) * 0.08)), lines: [s.done ? `เข้าเส้นชัยอันดับ ${r} จาก 6` : 'ยังไม่ถึงเส้นชัย', `รอบเร็วสุด ${s.lapBest ? s.lapBest.toFixed(1) : '-'} วิ · เทอร์โบ ${s.turbos} · เหรียญ ${s.coins}`] } }
   if (id === 'fling') return { q: w ? 0.6 + 0.4 * c(s.hp / s.maxHp) : 0.5 * c((s.floor - 1) / Math.max(2, s.goal || 2)), win: w, hp: c(s.hp / s.maxHp), shots: s.shots, lines: [w ? 'YOU WIN!' : 'DEFEATED', `ดีด ${s.shots} ครั้ง · คอมโบ ${s.best}`] }
+  if (id === 'raid') return gradeRaid(s)
   return { q: 0, lines: [] }
 }
 /** a run without an end, measured against a good one: what a harvest from ลานเกม is graded by */

@@ -6,7 +6,9 @@ import { NEED as RING_NEED, FEEDS as RING_FEEDS, HABIT_XP as RING_HABIT, CHAMP_T
 import * as BN from '../lib/bench'
 import { TREES, NODE_COST } from '../lib/starTree'
 import { GAME_NAME } from '../lib/gameNames'
-import { NM_LEVEL, NM_STARS, NM_BOSS_AFTER } from '../lib/nightmare'
+import { NM_LEVEL, NM_STARS, NM_BOSS_AFTER, NM_LAWS, nmLaw } from '../lib/nightmare'
+import { STANCE_BY_ID as NM_ST, STAT_TH as NM_STAT } from '../lib/combatStats'
+import { WAYS, KEEP_LIST, LETTERS } from '../lib/expedition'
 import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { useGuide } from './guideStore'
@@ -127,7 +129,9 @@ export const GUIDE = [
       ['ผลึกเวท', pct(LOOT.mcrystal.normal), pct(LOOT.mcrystal.elite), pct(LOOT.mcrystal.boss)],
       ['เศษทองคำ', pct(LOOT.shard.normal, 2), pct(LOOT.shard.elite, 2), pct(LOOT.shard.boss, 2)],
       ['การ์ด', pct(CARD_DROP.normal), pct(CARD_DROP.elite), pct(CARD_DROP.boss)]]} /> },
-    { id: 'nightmare', h: 'Nightmare · แผนที่ฝันร้าย', kw: 'nightmare star ดาว ฝัน', body: () => <Ul items={[`เปิดที่เลเวล ${NM_LEVEL} กับแผนที่ที่ปราบบอสได้แล้ว เลือกได้ในหน้าออกล่า`, `มีแผนที่ละ ${NM_STARS} ดาว มอนสเตอร์ทุกแผนที่เก่งเท่าระดับท้ายเกม ชนะครบ ${NM_BOSS_AFTER} ตัวแล้วบอสจะออกมา ปราบบอสได้จึงเปิดดาวถัดไป`, 'การ์ดคืบหน้าเร็วกว่าแผนที่ปกติ และทุกดาวใหม่ได้หน้าบันทึก ฉายา แสงรอบตัวฮีโร่ กับชิ้นส่วนชุดของแผนที่นั้น', 'ของดรอป FIAT GOLD และ EXP เท่าแผนที่ปกติทุกอย่าง']} /> },
+    { id: 'raid', h: 'Town Raid · มอนบุกเมือง', kw: 'raid บุก กันเมือง ระฆัง ยาม หอสังเกตการณ์', body: () => <Ul items={['มอนบุกเมืองวันละ 0–5 ครั้ง ทหารยามสู้ให้เองเสมอ ของที่ได้จากยามไม่เปลี่ยน ไม่เล่นก็ไม่เสียอะไร', 'อยากลงไปกันเอง กด DEFEND ที่หน้า Town, หน้าแรก, หน้าออกล่า หรือ World Map วันที่ไม่มีมอนบุกก็กด PLAY ซ้อมได้', 'แตะซ้าย = ฟันซ้าย แตะขวา = ฟันขวา ไม่มีตัวในระยะจะพุ่งไปทางนั้น กดค้าง = วิ่ง (PC ใช้ A D และ Space)', 'รอวงเหนือหัวมอนเป็นสีเหลืองแล้วฟัน = COUNTER แรง 2 เท่า ตัวมีโล่ต้องฟันจังหวะนี้เท่านั้น', 'ตัวถือคบไฟจะไปเผาบ้าน วิ่งไปฟันก่อนไฟเต็ม บ้านในสนามคืออาคารจริงของคุณ แต่เมืองจริงไม่เสียหาย', 'ล้มมอนแล้วระฆังจะเต็ม ตีระฆัง บ้านทุกหลังที่ยังอยู่จะออกมาช่วย หอสังเกตการณ์ยิงให้ตลอด เงาที่ตั้งไว้หน้าด่านและทหารยามยืนสู้ด้วย', 'ชนะแล้วมีโอกาสได้เศษอุปกรณ์เหมือนเกมอื่น เล่นได้ไม่จำกัด']} /> },
+    { id: 'worldmap', h: 'World Map · แผนที่ทวีป', kw: 'แผนที่ ทางลัด ทวีป', body: () => <Ul items={['แผนที่แสดงสิ่งที่เกิดขึ้นตอนนี้ วงเขียวคือที่ที่ทีมกำลังล่า เส้นประคือทางของคณะสำรวจ หมอกคือที่ที่ยังไปไม่ถึง', 'ป้ายเด้งเหนือจุดคือมีอะไรรออยู่วันนี้ แตะจุดเพื่อดูรายการ แล้วกด GO เพื่อไปได้เลย', 'กด GO ที่ Hunt here = ย้ายทีมมาล่าที่นั่นและเปลี่ยนเป็นโหมดแผนที่ที่เลือก']} /> },
+    { id: 'nightmare', h: 'Nightmare · แผนที่ฝันร้าย', kw: 'nightmare star ดาว ฝัน กฎ ท่าที', body: () => <Ul items={[`แต่ละดาวมีกฎของตัวเอง ${[1, 2, 3, 4].map((s) => { const L = NM_LAWS[nmLaw(s, 'meadow')]; return `${s} ดาว ${L.th}: ใช้ท่าที${NM_ST[L.stance].name} และ${NM_STAT[L.stat]}` }).join(' · ')} · 5 ดาว กฎเปลี่ยนทุกวัน`, 'ใช้ท่าทีตรงกฎและมีค่าสถานะที่กฎต้องการสูง โอกาสชนะเพิ่ม ใช้ท่าทีผิดโอกาสชนะลดเล็กน้อย ดูได้ในการ์ดกฎก่อนเข้าฝัน', `เปิดที่เลเวล ${NM_LEVEL} กับแผนที่ที่ปราบบอสได้แล้ว เลือกได้ในหน้าออกล่า`, `มีแผนที่ละ ${NM_STARS} ดาว มอนสเตอร์ทุกแผนที่เก่งเท่าระดับท้ายเกม ชนะครบ ${NM_BOSS_AFTER} ตัวแล้วบอสจะออกมา ปราบบอสได้จึงเปิดดาวถัดไป`, 'การ์ดคืบหน้าเร็วกว่าแผนที่ปกติ และทุกดาวใหม่ได้หน้าบันทึก ฉายา แสงรอบตัวฮีโร่ กับชิ้นส่วนชุดของแผนที่นั้น', 'ของดรอป FIAT GOLD และ EXP เท่าแผนที่ปกติทุกอย่าง']} /> },
     { id: 'games-map', h: 'Games Page · หน้ารวมเกม และปุ่มบน PC', kw: 'กิจกรรม อยู่ตรงไหน หาเกม คีย์บอร์ด WASD ปุ่ม PC คอม', body: () => <>
       <P>หน้า Games มีการ์ดเกมละใบ ข้างในมีกิจกรรมประจำสัปดาห์หรือเดือน ด่าน ดาว และอัปเกรดของเกมนั้นครบในหน้าเดียว แถว “Waiting for You” ด้านบนคือสิ่งที่รอให้คุณรับหรือเล่นต่อ</P>
       <Tbl head={['เกม', 'กิจกรรมที่อยู่ข้างใน']} rows={GAME_CARDS.filter((c) => c.acts || c.full).map((c) => [GAME_TH[c.g], [...(c.acts || []), ...(c.full ? [c.full] : [])].map((a) => ACT_INFO[a].th).join(' · ')])} />
@@ -280,6 +284,7 @@ export const GUIDE = [
       `โรงฝึก ${TRAIN_DAYS} วัน พื้นฐาน ${TRAIN_PRICE.basic} / ขั้นสูง ${TRAIN_PRICE.adv} FIAT ฝึกได้ทีละ 1 วิชา: ${Object.values(TRAIN).map((t) => `${t.name} ${t.text(t.v[0])}`).join(' · ')} (ขั้นสูงได้ 1.5 เท่า)`,
       `ห้องคัดลอกคัมภีร์: ${SCRIBE.map((r) => `${r.name} ${r.fiat} FIAT + ${Object.entries(r.need).map(([k, v]) => `${itemName(k)} ${v}`).join(' ')} (สัปดาห์ละ ${r.week})`).join(' · ')}`,
       `คณะสำรวจ ${EXPEDITION.fiat} FIAT กลับใน ${EXPEDITION.days} วันพร้อมวัสดุทั่วไปที่เลือก ${EXPEDITION.qty} ชิ้นจากแผนที่ที่ไปได้ ส่งได้ทีละคณะ`,
+      `ระหว่างทางทีมส่งจดหมายมาถามวันละฉบับ รวม ${LETTERS} ฉบับ ตอบได้ 2 แบบ ไม่มีคำตอบผิด ไม่ตอบก็ไม่เสียอะไร · ตอบแบบ${Object.values(WAYS).map((w) => w.th).join(' ')} แบบไหนมากที่สุด ได้ของฝากแบบนั้นมาตั้งในเมือง มีทั้งหมด ${KEEP_LIST.length} ชิ้น เลือกตั้งบนถนนได้ที่ Decor › ของฝาก (เพื่อความสวยงาม ไม่มีโบนัส)`,
       `บริการ NPC: NPC ที่อัปถึงขั้น 3 และ 5 ทำให้บริการถูกลงหรือดีขึ้น · ${Object.entries(NPC_SERVICE).map(([id, x]) => `${NPC_NAME_TH[id]}: ${x.what} ${x.boost ? 'ดีขึ้น' : 'ถูกลง'} ${x.pct.join('/')}%`).join(' · ')} · ลดเฉพาะ FIAT ไม่ลดเศษหรือวัสดุ · จัดเทศกาลเมืองครั้งแรกได้ “${FESTIVAL_KEEPSAKE.name}” เป็นของที่ระลึก`,
       `${Object.values(EVENTS).map((e) => `${e.name} ${e.fiat.toLocaleString()} FIAT ความสุข +${e.happy} ${e.days} วัน`).join(' · ')} จัดสองงานพร้อมกันจะนับแค่งานที่ให้มากกว่า ความสุขที่เกิน 100 ไม่เพิ่มรายได้เมือง`,
     ]} /> },

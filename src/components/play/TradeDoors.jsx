@@ -2,7 +2,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { Emo } from '../px'
 import { ActBoard } from '../ActivitiesUI'
-import { actState, isHot } from './GameHome'
+import { actState, isHot } from '../../lib/actState'
 import { ACT_INFO } from '../../lib/gameMap'
 import { claimsOf, runsLeft } from '../../lib/bench'
 import { merchantLv } from '../../lib/merchant'

@@ -8,7 +8,8 @@
  *             card: { mon: extra milestone wins }, aura: chosen hero light }
  */
 import { MAPS, monPower } from './farmData'
-import { winChance, mapWinRate } from './power'
+import { winParts, mapWinRate, WIN_MIN, WIN_MAX } from './power'
+import { todayBkk } from './bkkDate'
 
 export const NM_STARS = 5, NM_LEVEL = 30, NM_BOSS_AFTER = 15
 const BASE = 500, KIND = { normal: 1, elite: 1.5, boss: 2.2 }
@@ -16,8 +17,28 @@ const BASE = 500, KIND = { normal: 1, elite: 1.5, boss: 2.2 }
 export const nmPower = (mon, star, tier) => Math.round(BASE * (1 + 0.28 * star) * (1 + 0.05 * (tier || 1)) * (KIND[mon.kind] || 1))
 /** how much of the party's power counts against a nightmare monster (the win formula itself is untouched) */
 export const nmRatio = (mon, star, tier) => monPower(mon) / nmPower(mon, star, tier)
-export const nmChance = (power, mon, fx, star, tier) => winChance(power * nmRatio(mon, star, tier), mon, fx)
-export const nmMapRate = (map, power, fx, star) => (star ? map.mons.filter((m) => m.kind === 'normal').reduce((a, m, _, l) => a + nmChance(power, m, fx, star, map.tier) / l.length, 0) : mapWinRate(map, power, fx))
+/**
+ * The law of a star (owner 27 Dec 2026): one to four stars have one law each, five stars change it every day. A law asks for one stance and one stat of
+ * the party. Whoever brings both wins more often than before, whoever ignores it a little less; a party that does neither right nor wrong is where it was.
+ */
+export const NM_LAWS = {
+  hide: { th: 'หนังหนา', en: 'Thick Hide', e: '🛡️', stat: 'int', stance: 'conserve', pts: 9, fx: 'guardspark', d: 'ดาบฟันไม่ค่อยเข้า ต้องถนอมแรงแล้วใช้เวท' },
+  swift: { th: 'ฝูงไว', en: 'Swift Pack', e: '💨', stat: 'dex', stance: 'burst', pts: 4, fx: 'windblades', d: 'มอนวิ่งไม่หยุด ต้องคล่องและบุกให้จบเร็ว' },
+  dark: { th: 'เวทมืด', en: 'Dark Magic', e: '🔮', stat: 'wis', stance: 'balanced', pts: 3, fx: 'darkvortex', d: 'มอนร่ายเวทใส่ใจ ต้องใจนิ่ง ไม่เอนไปทางไหน' },
+  heavy: { th: 'หมัดหนัก', en: 'Heavy Blows', e: '🔥', stat: 'vit', stance: 'guard', pts: 4, fx: 'flamepillar', d: 'โดนทีเดียวแทบล้ม ต้องอึดและตั้งรับ' },
+}
+const LAW_IDS = Object.keys(NM_LAWS), LAW_K = [0, 0.7, 0.8, 0.9, 1, 1.25]
+/** pts = for the right stance, more for the one that costs power (ถนอมแรง −10%), less for those that already help by themselves */
+export const LAW_AGAINST = -3, LAW_STAT = 16, LAW_MAX = 6, LAW_LOW = -4
+/** the law of a star on a map; five stars: another one every day, not the same on two neighbouring maps */
+export const nmLaw = (star, map, day = todayBkk()) => (star < 1 ? null : star < NM_STARS ? LAW_IDS[star - 1] : LAW_IDS[(Math.floor(Date.parse(day) / 864e5) + Math.max(0, MAPS.findIndex((m) => m.id === (map?.id || map)))) % LAW_IDS.length])
+/** win points of a law: { stance, stat, all } */
+export function lawPts(law, star, fx = {}) {
+  const L = NM_LAWS[law]; if (!L) return { stance: 0, stat: 0, all: 0 }; const k = LAW_K[star] || 1, r = (x) => Math.round(x * 10) / 10, st = fx.stance || 'balanced', p = fx.pstats, mean = p ? (p.str + p.vit + p.int + p.dex + p.wis) / 5 : 0
+  const stance = r((st === L.stance ? L.pts : st === 'balanced' ? 0 : LAW_AGAINST) * k), stat = mean > 0 ? r(Math.max(LAW_LOW, Math.min(LAW_MAX, (p[L.stat] / mean - 1) * LAW_STAT)) * k) : 0; return { stance, stat, all: r(stance + stat) }
+}
+export const nmChance = (power, mon, fx, star, tier, law = null) => { const w = winParts(power * nmRatio(mon, star, tier), mon, fx); return law ? Math.max(WIN_MIN, Math.min(WIN_MAX, w.raw + lawPts(law, star, fx).all / 100)) : w.chance }
+export const nmMapRate = (map, power, fx, star, law = null) => (star ? map.mons.filter((m) => m.kind === 'normal').reduce((a, m, _, l) => a + nmChance(power, m, fx, star, map.tier, law) / l.length, 0) : mapWinRate(map, power, fx))
 
 export const nmOf = (f) => ({ on: {}, best: {}, k: {}, card: {}, aura: null, ...(f?.nm || {}) })
 /** a map's nightmare opens at level 30, once its boss has fallen */

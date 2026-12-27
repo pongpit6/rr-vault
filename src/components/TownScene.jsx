@@ -7,6 +7,8 @@ import { worldBack, worldFront } from './WorldFx'
 import { traceProps, traceNoSpend, heroForm, growthAura } from './TownTraces'
 import { drawLandBack, landTod, LW, LH, STREET } from './LandScene'
 import { bkkHour } from '../lib/bkkDate'
+import { liveRaid } from '../lib/raidDay'
+import { KEEP_BY_ID, keepsOn } from '../lib/expedition'
 
 const MEMBER_COLOR = { knight: '#f97316', mage: '#6366f1', healer: '#14b8a6', ranger: '#f59e0b' }
 export { LW, LH, STREET }
@@ -82,6 +84,8 @@ export function drawTown(g, t, now, o = {}) {
     const walkers = [...new Set([...RESIDENTS.map((r) => r.sprite), ...Object.values(WORKSHOP), ...(o.extra || []), ...t.npcs.map((id) => NPC_BY_ID[id]?.sprite).filter(Boolean)])]
     // souvenirs of beaten bosses stand behind the walkers
     { const f = useStore.getState().items.rpg?.data?.farm; souvOn(f).forEach((s, i) => { const x = W2 - 86 - i * 84, z = 54, im = statue(s.id, souvGold(f, s)); g.fillStyle = '#475569'; g.fillRect(x - 4, GY + 8, z + 8, 10); g.fillStyle = '#94a3b8'; g.fillRect(x - 4, GY + 8, z + 8, 3); if (im) g.drawImage(im, x, GY + 10 - z, z, z) }) }
+    // what the expedition brought home, along the fence
+    if (!o.quiet) keepsOn(useStore.getState().items.rpg?.data?.town).forEach((id, i) => { const im = still(KEEP_BY_ID[id].art), z = 58, x = 326 + i * 74; if (!im) return; const w1 = (z * im.width) / im.height; g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + z / 2, GY + 11, z * 0.4, 5, 0, 0, 7); g.fill(); g.drawImage(im, x + (z - w1) / 2, GY + 14 - z, w1, z) })
     const at = {} // where each speaker stands this frame (for the chat bubble)
     const resting = (o.world && o.world.holiday) || (hour >= 22 || hour < 6)
     walkers.forEach((sp, k) => {
@@ -98,6 +102,15 @@ export function drawTown(g, t, now, o = {}) {
       const hop = Math.sin(now / 160 + k * 2) > 0.5 ? 2 : 0
       drawStill(g, sp, x, GY + 46 + (k % 2) * 6 - hop, 22, Math.cos(ph) < 0)
     })
+    // a raid of today he has not driven off himself: some of them still make trouble at the end of the street, the guard holds them
+    const rd = o.quiet ? null : liveRaid(useStore.getState().items.rpg?.data?.farm)
+    if (rd) {
+      const l = rd.mons.slice(0, 4), gx = W2 - 250 + Math.sin(now / 900) * 8, hit = (now / 1100) % 1
+      l.forEach((id, k) => { const x = W2 - 205 + k * 44 + Math.sin(now / 420 + k * 2) * 9 - (k === 0 && hit < 0.2 ? 14 : 0), y = GY + 34 + (k % 2) * 16 - Math.abs(Math.sin(now / 170 + k)) * 4; drawStill(g, `mon_${id}`, x, y, 46, false) })
+      drawStill(g, 'npc_guard', gx + (hit > 0.5 && hit < 0.7 ? 14 : 0), GY + 42, 44, false)
+      if (hit < 0.2 || (hit > 0.5 && hit < 0.7)) { const im = still('gv/impact'); if (im) { const n = Math.max(1, Math.round(im.width / im.height)), f = Math.min(n - 1, Math.floor(((hit % 0.5) / 0.2) * n)); g.drawImage(im, f * im.height, 0, im.height, im.height, gx + 30, GY - 6, 40, 40) } }
+      const by = GY - 44 + Math.sin(now / 200) * 3; g.fillStyle = '#0b1220'; g.fillRect(W2 - 172, by - 3, 92, 26); g.fillStyle = '#dc2626'; g.fillRect(W2 - 169, by, 86, 20); g.fillStyle = '#fff'; g.font = '700 13px sans-serif'; g.textBaseline = 'middle'; g.fillText('มอนบุกเมือง', W2 - 163, by + 10, 76); g.textBaseline = 'alphabetic'
+    }
     // ความรุ่งเรือง: bunting from ขั้น 1, gold lanterns and twinkling confetti at ขั้น 3 (นครตำนาน)
     if (pt >= 1) {
       const bu = still('pr_bunting'); if (bu) for (let x = 0; x < W2; x += 44) g.drawImage(bu, x, 2 + (Math.floor(x / 44) % 2) * 3, 44, 22)

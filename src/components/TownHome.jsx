@@ -4,6 +4,7 @@ import { Emo, EmoText, PxIcon, MessageCircle } from './px'
 import { Portrait } from './RpgBits'
 import CoinBubbles from './CoinBubbles'
 import TownScene from './TownScene'
+import { RaidDoor } from './RaidKit'
 import { traceList } from './TownTraces'
 import { useStore } from '../store'
 import { weatherTH } from '../lib/world'
@@ -98,6 +99,7 @@ export function TownHomeCard({ rpg, onOpen }) {
         <CoinBubbles rpg={rpg} />
         <TownScene town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} fill world={world} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />
       </div>
+      <RaidDoor rpg={rpg} />
       <TodayTraces rpg={rpg} compact className="px-3 py-1.5 border-t-2 border-slate-800" />
       <TownTalk rpg={rpg} className="px-3 py-1.5 border-t-2 border-slate-800/10" />
       <div className="px-3 py-2.5 flex items-center gap-2 border-t-2 border-slate-800 text-xs">

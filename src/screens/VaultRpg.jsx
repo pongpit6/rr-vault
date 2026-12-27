@@ -606,7 +606,7 @@ function MapTab({ rpg, onPreview, privacy }) {
   const R = sel != null && REALMS[sel]
   return (
     <div className="lq-cols space-y-3" data-testid="realm-tab">
-      <IslandAtlas open={(id) => id === 'town' || (id === 'core' ? coreOpen(rpg.farm) : !!MAP_BY_ID[id] && mapUnlocked(MAP_BY_ID[id], { level: rpg.level, realmTier: rpg.realm.tier }).ok)} />
+      <IslandAtlas rpg={rpg} open={(id) => id === 'town' || (id === 'core' ? coreOpen(rpg.farm) : !!MAP_BY_ID[id] && mapUnlocked(MAP_BY_ID[id], { level: rpg.level, realmTier: rpg.realm.tier }).ok)} />
       <section className="px-card p-3 space-y-2.5" data-testid="realm-ladder">
         <div className="flex items-center gap-2"><Castle size={16} /><b className="text-sm flex-1">Realms</b><span className="text-[10px] text-slate-500">ตามมูลค่าสุทธิสูงสุดที่เคยถึง · ได้แล้วไม่ลดลง</span></div>
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${REALMS.length}, minmax(0,1fr))` }}>{REALMS.map((r) => {

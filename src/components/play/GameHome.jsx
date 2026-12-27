@@ -12,12 +12,10 @@ import { CARDS, runCards } from './cards'
 import { MORE } from './GameHall'
 import { useMotionPref } from '../activity/motion'
 import { GAME_CARDS, ACT_INFO, HOT, openOf } from '../../lib/gameMap'
-import { getActivityView } from '../../lib/activities/view'
+import { actState, isHot } from '../../lib/actState'
 import { benchOf, claimsOf, runsLeft, runsMax, starsIn, ITEMS, GIVES } from '../../lib/bench'
 import { chaseOf, beaten, GAME_TH } from '../../lib/chase'
-import { plotState, POND_CASTS } from '../../lib/herbFish'
 import { TICKET_WEEK, ticketsLeftWeek, ticketsPending } from '../../lib/missions'
-import { todayBkk } from '../../lib/bkkDate'
 import { weekKey } from '../../lib/town'
 import { goGameTab } from '../GameHub'
 import { sfx } from '../../lib/sfx'
@@ -25,16 +23,6 @@ import { ACT_LINE, recKey } from '../../lib/gameNames'
 
 const GameHall = lazy(() => import('./GameHall'))
 const ART = Object.fromEntries([...CARDS, ...MORE].map((x) => [x[0], x]))
-/** where an activity stands, for a row or a card: { id, phase, tx, hot } */
-export function actState(f, id) {
-  const now = Date.now(), ctx = { loaded: !!f, today: todayBkk(), week: weekKey(), now }
-  if (id === 'garden') { const pl = Object.values(f?.herb?.plots || {}).filter(Boolean), st = pl.map((p) => plotState(p, now)), r = st.filter((x) => x.ready).length, c = st.filter((x) => x.care?.state === 'open').length; return { id, phase: r ? 'claim' : c ? 'play' : pl.length ? 'wait' : 'ready', tx: r ? `เก็บได้ ${r} แปลง` : c ? `ดูแลได้ ${c} แปลง` : pl.length ? `กำลังโต ${pl.length} แปลง` : 'แปลงว่าง ปลูกได้' } }
-  if (id === 'fish') { const d = f?.pond?.day, n = Math.max(0, POND_CASTS - (d?.d === ctx.today ? d.n : 0)); return { id, phase: n ? (n < POND_CASTS ? 'play' : 'ready') : 'wait', tx: n ? `วันนี้ตกได้อีก ${n} ครั้ง` : 'วันนี้ตกครบแล้ว' } }
-  if (id === 'ring') { const n = f?.ring?.team?.length || 0; return { id, phase: 'ready', tx: n ? `ทีม ${n} ตัวพร้อมสู้` : 'เริ่มเลี้ยงมอนได้เลย' } }
-  const v = getActivityView(id, f, ctx); return { id, phase: v.phase, tx: v.phase === 'ready' ? 'พร้อมเริ่ม' : [v.label?.replace(' • ', ' · '), v.detail].filter(Boolean).join(' · ') }
-}
-export const isHot = (s) => s.phase in HOT
-
 export default function GameHome({ rpg }) {
   const f = rpg.farm || {}, [on, setOn] = useState(null), box = useRef(null), [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced, gate = useDgOwner()
   const askOpen = useStore((s) => s.ui.actOpen)
