@@ -44,7 +44,7 @@ export default function IslandAtlas({ open: isOpen = () => true, rpg = null }) {
     <section className="px-card p-3 mb-3" data-testid="island-atlas">
       <div className="flex items-center gap-2 mb-1"><PxIcon name="Map" size={18} /><b className="text-sm flex-1"><En t="World Map" th="แผนที่ทวีป" /></b></div>
       <Help label="วิธีดูแผนที่" testid="atlas-how" className="mb-2">แตะจุดบนแผนที่เพื่อดูว่าวันนี้ที่นั้นทำอะไรได้ แล้วกดแถวเพื่อไปได้เลย · แตะจุดเดิมอีกครั้งเพื่ออ่านเรื่อง · วงเขียวคือที่ที่ทีมกำลังล่า เส้นประคือทางของคณะสำรวจ · ที่ที่ยังไปไม่ถึงมีหมอกปิดอยู่</Help>
-      <div className="relative border-2 border-slate-800 select-none overflow-hidden" style={{ aspectRatio: '384 / 240' }} data-testid="world-map">
+      <div className="relative border-2 border-slate-800 select-none" style={{ aspectRatio: '384 / 240' }} data-testid="world-map">
         <img src="./sprites/world_map.png" alt="แผนที่ทวีป" className="absolute inset-0 w-full h-full" style={{ imageRendering: 'pixelated' }} draggable={false} />
         <MapLife rpg={rpg} isOpen={isOpen} />
         {PLACES.map((p) => {
@@ -53,7 +53,7 @@ export default function IslandAtlas({ open: isOpen = () => true, rpg = null }) {
             <button type="button" key={p.id} onMouseEnter={() => setHover(p.id)} onFocus={(e) => { if (e.target.matches(':focus-visible')) setHover(p.id) }} onClick={() => tap(p)}
               className="absolute -translate-x-1/2 -translate-y-full tap-big flex flex-col items-center" style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: on ? 20 : 10 }} aria-label={`${p.name}${hot.length ? ` มีอะไรรออยู่ ${hot.length} อย่าง` : ''}`} data-testid={'atlas-' + p.id}>
               {hot.length > 0 && <span className="atlas-hot" data-testid={`atlas-hot-${p.id}`}><Emo e={hot[0].e} size={20} />{hot.length > 1 && <i>{hot.length}</i>}</span>}
-              <span className={`${on ? '' : 'hidden sm:block'} text-[11px] font-bold px-1 leading-tight border whitespace-nowrap ${on ? 'bg-amber-300 border-slate-900 text-slate-900' : ok ? 'bg-white/90 border-slate-800 text-slate-800' : 'bg-slate-300/90 border-slate-500 text-slate-500'}`}>{p.name}</span>
+              <span className={`${on ? '' : 'hidden sm:block'} text-[9px] sm:text-[10px] font-bold px-1 leading-tight border whitespace-nowrap ${on ? 'bg-amber-300 border-slate-900 text-slate-900' : ok ? 'bg-white/90 border-slate-800 text-slate-800' : 'bg-slate-300/90 border-slate-500 text-slate-500'}`}>{p.name}</span>
               <span className={`w-3 h-3 sm:w-2.5 sm:h-2.5 border-2 border-slate-900 mt-px ${on ? 'bg-amber-400 animate-pulse' : !ok ? 'bg-slate-400' : here.includes(p.id) ? 'bg-emerald-400' : 'bg-rose-500'}`} />
             </button>
           )
