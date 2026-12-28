@@ -656,4 +656,5 @@ Owner: "ใน Game Juice ยังมีอะไรที่ช่วยให
 - The poses are loaded when a glowing monster shows up, not with the other strips at the start.
 - `mirrorMon('goblin_glow')` answers like `mirrorMon('goblin', true)`. Before, the games that ask with one name drew some glowing monsters looking away from the party.
 - A glowing monster that wins stays glowing after the fight; before, it turned plain.
+- Town siege board: a wave of three large foes stood on the front slot and took the tap; taps pass through them now.
 - Claude and Codex share `PROJECT_STATE.md`. Codex reviews and does not write; only the owner merges.
