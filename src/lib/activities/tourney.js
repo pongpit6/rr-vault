@@ -259,11 +259,24 @@ export function autoFinish(run, ms) {
 /* ---------------- the real-time match (lib/play/brawl.js) ---------------- */
 /** what the fighter brings into the ring: the defensive track's HP, the offensive track's and style's hits */
 export const rtOpt = (run, k) => { const P = playerOf(run.tr, run.style); return { bracket: run.bracket, k, w: NPCS[run.roster[k]].w, hp: Math.round((100 * P.maxHp) / 20 / 2 + 50), atk: 1 + 0.04 * (P.offBonus || 0) + (run.style === 'offensive' ? 0.04 : 0) } }
+/** the styles and passives in the words of the ring */
+export const STYLE_RING = { offensive: 'หมัดแรงขึ้น 4%', defensive: 'โดนแล้วเจ็บน้อยลง 8%', counter: 'สวนกลับแรงขึ้น 10%', technical: 'แรงฟื้นไวขึ้น 8%' }
+export const PASSIVE_RING = { secondwind: 'HP ต่ำกว่า 30% ฟื้น 15 ครั้งเดียว', ironskin: 'โดนครั้งแรกเจ็บครึ่งเดียว', focusflow: 'เริ่มพร้อมเกจไม้ตาย 35%', steady: 'แรงฟื้นไวขึ้น 12%', keenedge: 'หมัดเบาแรงขึ้น 10%', payback: 'สวนกลับแรงขึ้น 25%' }
+/** the rest of what he brings: passives, style and the two tracks the numbers above leave out (brawl.js, s.pas) */
+export function pasOf(run) {
+  const o = { counter: 0.06 * (run.tr?.counter || 0), breath: 0.04 * (run.tr?.technical || 0) }, h = (id) => (run.passives || []).includes(id)
+  if (run.style === 'counter') o.counter += 0.1; if (run.style === 'technical') o.breath += 0.08; if (run.style === 'defensive') o.hurt = 0.08
+  if (h('secondwind')) o.wind = 15; if (h('ironskin')) o.iron = 0.5; if (h('focusflow')) o.meter = 35; if (h('steady')) o.breath += 0.12; if (h('keenedge')) o.light = 0.1; if (h('payback')) o.counter += 0.25
+  return o
+}
+/** the team goes instead of him: the odds of the bracket, fixed for the match */
+export const TEAM_ODDS = { beginner: 0.55, challenger: 0.4, master: 0.25, grand: 0.12 }
+export function teamMatch(run, k) { const w = U(run.seed, `team:${k}`) < TEAM_ODDS[run.bracket]; return { o: w ? 'win' : 'loss', me: w ? 0.3 : 0, npc: w ? 0 : 0.35, team: 1 } }
 /** a finished real-time match as a match record; me/npc = HP left as 0..1 */
 export function rtMatch(run, k, rt) {
   const m = newMatch(run, k), hp = (x, max) => Math.max(0, Math.min(max, Math.ceil(x * max)))
   const me = { ...m.me, hp: hp(rt.me, m.me.maxHp) }, npc = { ...m.npc, hp: hp(rt.npc, m.npc.maxHp) }
-  return { ...m, me: { ...me, dealt: m.npc.maxHp - npc.hp }, npc: { ...npc, dealt: m.me.maxHp - me.hp }, over: true, rt: true, result: ['win', 'draw'].includes(rt.o) ? rt.o : 'loss', how: rt.me <= 0 || rt.npc <= 0 ? 'ko' : 'time' }
+  return { ...m, me: { ...me, dealt: m.npc.maxHp - npc.hp }, npc: { ...npc, dealt: m.me.maxHp - me.hp }, over: true, rt: true, team: !!rt.team, result: ['win', 'draw'].includes(rt.o) ? rt.o : 'loss', how: rt.me <= 0 || rt.npc <= 0 ? 'ko' : 'time' }
 }
 
 /* ---------------- campaign ---------------- */

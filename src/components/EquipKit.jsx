@@ -1,5 +1,6 @@
 /* ชุดอุปกรณ์ (Ragnarok-style equipment) + พิพิธภัณฑ์อุปกรณ์อมตะ. Rules and numbers: lib/equip.js.
  * Item icons and the museum hall are PixelLab art; empty museum spots show the item's own icon as a dark silhouette. */
+import Turn3D, { eqDepth } from './Turn3D'
 import { En } from './EnTitle'
 import { stallExtra, merchantLv } from '../lib/merchant'
 import { useMemo, useState } from 'react'
@@ -30,6 +31,8 @@ export function EqIcon({ b, r = 0, size = 36, dark = false, className = '' }) {
     </span>
   )
 }
+/** the same piece where it is opened: it turns */
+export const EqTurn = ({ b, r = 0, size = 112 }) => <Turn3D src={`./sprites/eq/${b}.png`} kind={eqDepth(b)} size={size} color={RARITY[r].color} name={EQ_BY_ID[b]?.name} back={<EqIcon b={b} r={r} size={Math.round(size * 0.8)} />} testid="eq-turn" />
 const RarityTag = ({ r }) => <span className="text-[10px] font-bold px-1 rounded" style={{ color: RARITY[r].color, boxShadow: `inset 0 0 0 1px ${RARITY[r].color}` }}>{RARITY[r].name}</span>
 
 /** the equipment tab: member tabs, the 10 slots around the portrait, the bag */
@@ -132,7 +135,7 @@ function ItemSheet({ rpg, it, mem, worn, onClose }) {
     <Sheet open onClose={onClose} title={base.name}>
       <div className="space-y-3 text-sm" data-testid="eq-sheet">
         <div className="flex items-center gap-3">
-          <EqIcon b={it.b} r={it.r} size={64} />
+          <EqTurn b={it.b} r={it.r} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap"><RarityTag r={it.r} /><span className="text-[11px] text-slate-500">{KIND_NAME[base.kind]} · {MAP_BY_ID[base.map].name}</span></div>
             <div className="mt-1">พลัง <b className="num">+{powerOf(it)}</b> <span className="text-[11px] text-slate-500">(= พลังทีม +{(powerOf(it) * POWER_PER_PT).toFixed(2)}%)</span></div>
@@ -267,7 +270,7 @@ export function Museum({ rpg }) {
       {it && (
         <Sheet open onClose={() => setSel(null)} title={shown ? it.name : 'ยังไม่มีในพิพิธภัณฑ์'}>
           <div className="flex items-center gap-3 text-sm" data-testid="museum-sheet">
-            <EqIcon b={it.id} r={4} size={64} dark={!shown} />
+            {shown ? <EqTurn b={it.id} r={4} /> : <EqIcon b={it.id} r={4} size={64} dark />}
             <div className="flex-1 space-y-0.5">
               <div><b>{shown ? it.name : '???'}</b> · {KIND_NAME[it.kind]} · {MAP_BY_ID[it.map].name}</div>
               {shown ? <>
@@ -312,7 +315,7 @@ export function EqInfoSheet({ b, r = 0, onClose }) {
   return (
     <Sheet open onClose={onClose} title={x.name}>
       <div className="space-y-2 text-sm" data-testid="eq-info">
-        <div className="flex items-center gap-3"><EqIcon b={b} r={r} size={56} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออปชันสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
+        <div className="flex items-center gap-3"><EqTurn b={b} r={r} /><div><RarityTag r={r} /> <span className="text-[12px] text-slate-500">{KIND_NAME[x.kind]} · {MAP_BY_ID[x.map].name}</span><div className="text-[12px]">พลัง +{powerOf({ b, r })} · ออปชันสูงสุด {RARITY[r].lines} บรรทัด</div></div></div>
         <div className="text-[12px] text-slate-600" data-testid="eq-info-lore">{loreOf(b)}</div>
         <div className="text-[11px] text-slate-500">{originOf(b)}</div>
         <div className="text-[11px] text-slate-500">ดรอปจากมอนทุกตัวใน{MAP_BY_ID[x.map].name}: ธรรมดา {pct(EQ_DROP.normal)} · หัวหน้า {pct(EQ_DROP.elite)} · บอส {pct(EQ_DROP.boss)} · จัดการได้ที่ Party › Gear › Equipment</div>

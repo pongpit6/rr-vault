@@ -189,7 +189,7 @@ export function pairOf(week) {
 export function newExpedition({ week, tr = {}, pets = 0, mastery = 0, pair = null }) {
   const pr = pair || pairOf(week), vs = variantsOf(pr.map, pr.obj)
   const variant = vs.length ? vs[hash(`trail:v:${week}`) % vs.length].v : 0
-  return { v: 3, rv: 2, seed: `trail:v3:${week}`, week, map: pr.map, obj: pr.obj, variant, tr: { ...tr }, pets, mastery }
+  return { v: 3, rv: 3, seed: `trail:v3:${week}`, week, map: pr.map, obj: pr.obj, variant, tr: { ...tr }, pets, mastery }
 }
 export function paramsOf(run) {
   const r = (k) => run.tr?.[k] || 0
@@ -266,23 +266,53 @@ export function endDay(run, st) {
   if (st.done || st.failed) return st
   if (st.day >= DAYS - 1) return { ...st, failed: true, ap: 0, spare: 0 }
   // V2 (rv 2): up to 2 unused steps of today carry to tomorrow only (the old spare expires, never stacks)
-  return { ...st, day: st.day + 1, ap: paramsOf(run).ap, spare: (run.rv || 0) >= 2 ? Math.min(SPARE_MAX, st.ap) : 0 }
+  return { ...st, used: false, found: 0, wrongDoor: null, day: st.day + 1, ap: paramsOf(run).ap, spare: (run.rv || 0) >= 2 ? Math.min(SPARE_MAX, st.ap) : 0 }
 }
+/* ---------- a dive a day in Deep Dungeon (28 Dec 2026, ONE_GAME_PLAN.md) ----------
+ * Four doors, one of them right. A dive he comes back from finds a clue, a very good one (A or better) two; every clue shuts a wrong door.
+ * After the first clue he may go for a door instead: behind the right one waits its keeper, a wrong one costs the day. The team without him finds
+ * one clue a day, and opens a door only when it is the last one left. */
+export const DOORS = 4, FIND_A = 0.78
+/** which doors there are (places of the map) and which is right: fixed with the run */
+export function doorsOf(run) { const M = MAP_BY[run.map], l = shuffle(M.names.map((_, i) => i).slice(1), `${run.seed}:doors`, String).slice(0, DOORS); return { l, right: l[Math.floor(U(run.seed, 'right') * DOORS)] } }
+const wrongOf = (run) => { const D = doorsOf(run); return shuffle(D.l.filter((x) => x !== D.right), `${run.seed}:shut`, String) }
+/** what the clues say, in the order they are found: never a door he has already tried himself */
+const told = (run, st, n) => wrongOf(run).filter((x) => !(st.tried || []).includes(x)).slice(0, Math.min(3, n))
+/** the doors still open: as many wrong ones shut as clues are found, and those he has tried */
+export function openDoors(run, st) { const D = doorsOf(run), n = (st.clues || 0) + ((run.tr?.magnifier || 0) >= 5 ? 1 : 0); const shut = [...(st.tried || []), ...told(run, st, n)]; return D.l.filter((x) => !shut.includes(x)) }
+const HINT = { treasure: 'รอยขุดเก่าไม่ได้อยู่แถว', relic: 'เศษภาชนะไม่เคยผ่าน', cipher: 'อักขระบนผนังไม่พูดถึง', mystery: 'พยานยืนยันว่าไม่ใช่', tracking: 'รอยเท้าเลี้ยวออกจาก', temple: 'ผนึกไม่ได้หันไปทาง' }
+/** the clues in words, in the order they are found */
+export const cluesOf = (run, st) => told(run, st, (st.clues || 0) + ((run.tr?.magnifier || 0) >= 5 ? 1 : 0)).map((x) => `${HINT[run.obj] || HINT.treasure}${MAP_BY[run.map].names[x]}`)
+export const mayOpen = (st) => (st.clues || 0) >= 1
+export function applyDive(run, st, x) {
+  if (st.done || st.failed) return null
+  const D = doorsOf(run), n = { ...st, ap: 0, spare: 0, used: true, tried: [...(st.tried || [])], log: [...st.log, { day: st.day, a: x.a, won: !!x.won, team: !!x.team, ...(x.door != null ? { door: x.door } : {}) }] }
+  if (x.a === 'dive') { const k = x.team || x.won ? (x.team || (x.q || 0) < FIND_A ? 1 : 2) : (run.tr?.magnifier || 0) >= 3 && !st.pity ? 1 : 0; if (!x.team && !x.won && k) n.pity = true; n.clues = Math.min(3, (st.clues || 0) + k); n.found = k; return n }
+  if (!mayOpen(st) || !openDoors(run, st).includes(x.door) || (x.team && openDoors(run, st).length > 1)) return null
+  if (x.door !== D.right) { n.tried.push(x.door); n.wrongDoor = x.door } else if (x.won || x.team) n.done = true // a lost fight tells him nothing: the door stays as it was
+  return n
+}
+/** the game behind a day: { opt, tx }. A dive goes three floors down, behind a door waits the keeper of the land */
+const LAND_OF = { forest: 'forest', ghost: 'desert', ice: 'snow', desert: 'desert', island: 'meadow', ruins: 'mine', swamp: 'swamp', valley: 'meadow' }
+export const landOfMap = (id) => LAND_OF[id] || (MAP_BY[id]?.bg || '').replace('map_', '').replace(/_(morning|evening|night)$/, '').replace('core', 'mine')
+export function packOf(run) { const r = (k) => run.tr?.[k] || 0; return { sleep: r('compass') >= 5 ? 2 : r('compass') >= 2 ? 1 : 0, life: r('map') >= 5 ? 2 : r('map') >= 3 ? 1 : 0, pow: 0.04 * r('shovel'), first: r('bag') >= 5 ? 2 : r('bag') >= 2 ? 1 : 0, power: r('cipher') >= 5 ? 4 : r('cipher') >= 2 ? 2 : 0 } }
+export const diveOpt = (run, st, door = null) => ({ floors: door == null ? 3 : 2, hard: door == null ? Math.min(2, st.day >> 1) : 1, pack: packOf(run), ...(door == null ? { land: landOfMap(run.map) } : { map: landOfMap(run.map) }) })
 /** replay: actions [{ d, a, to?, fact?, answer? }]; today = Bangkok days since start */
 export function state(run, actions = [], today = 0) {
   const C = contentOf(run)
-  let st = startState(run, C)
+  let st = startState(run, C); const dives = actions.some((x) => x.a === 'dive' || x.a === 'door'); if ((run.rv || 0) >= 3 || dives) st.clues = 0
   for (let d = 0; d < DAYS && !st.done && !st.failed; d++) {
     if (d > today) break
-    for (const x of actions.filter((y) => y.d === d)) { const nx = apply(run, st, x, C); if (nx) st = nx; if (st.done) break }
+    for (const x of actions.filter((y) => y.d === d)) { const nx = x.a === 'dive' || x.a === 'door' ? (st.used ? null : applyDive(run, { ...st, clues: Math.min(3, Math.max(st.clues || 0, st.known.length)) }, x)) : apply(run, st, x, C); if (nx) st = nx; if (st.done) break }
     if (d < today && !st.done) st = endDay(run, st)
   }
-  if (today >= DAYS && !st.done) st = { ...st, failed: true }
-  return { ...st, C }
+  if (!st.done && (today >= DAYS || (st.used && st.day === DAYS - 1))) st = { ...st, failed: true } // the last day is played: nothing is left to wait for
+  return { ...st, clues: Math.min(3, Math.max(st.clues || 0, st.known.length)), C }
 }
-export const TICKETS = [7, 6, 5, 4, 3]
+export const TICKETS = [7, 6, 5, 4, 3], DOOR_TICKETS = [7, 7, 5, 4, 3]
 export function rewardOf(st) {
   if (!st.done) return (st.log || []).length ? { medal: null, tickets: 1, mats: 2 } : { medal: null, tickets: 0, mats: 0 } // V2: the fail ticket needs at least one action
+  if (st.log?.some((x) => x.a === 'door')) return { medal: st.day <= 1 ? 'gold' : st.day <= 3 ? 'silver' : 'bronze', tickets: DOOR_TICKETS[st.day], mats: 6 } // the door can be opened on the second day at the earliest
   return { medal: st.day <= 1 ? 'gold' : st.day <= 3 ? 'silver' : 'bronze', tickets: TICKETS[st.day], mats: 6 }
 }
 /** is the final action logically justified now (what a careful player can prove)? used by the solver and the UI hint */

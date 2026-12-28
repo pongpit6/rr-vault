@@ -195,6 +195,25 @@ export function raid(run, st0, d, list, base, gear, mastery = 0, sk = 0) {
   st.days.push(out)
   return { st, out }
 }
+/* ---------- one fight a day in Brawl (28 Dec 2026, ONE_GAME_PLAN.md) ----------
+ * q = how the fight went (0…1, gradeRun). The damage to the month's HP keeps the base, the weapon track, the floors and the cap. */
+export const FIGHT = { lo: 0.75, hi: 1.75, team: 0.3 }
+export const fightDmg = (x) => { const g = gearOf(x.tr); return round1(Math.min(g.cap, x.base * g.weapon * (FIGHT.lo + FIGHT.hi * clamp(+x.q || 0, 0, 1)) * (1 + 0.02 * clamp(x.mr || 0, 0, 3)))) }
+export function fight(run, st0, x) {
+  const dmg = fightDmg(x), before = st0.hp, hp = Math.max(0, round1(before - dmg)), out = { d: x.d, fight: true, q: x.q, team: !!x.team, dmg: round1(before - hp), before, hp, phase: phaseOf(before) }
+  return { st: { ...st0, hp, minHp: Math.min(st0.minHp, hp), raids: st0.raids + 1, bestDmg: Math.max(st0.bestDmg, dmg), days: [...st0.days, out] }, out }
+}
+/** how each boss of the month fights: his nature in one line, a trait of the ring (brawl.js TRAIT) and a law; the thirds of his HP make him harder */
+export const NATURE = {
+  iron: { say: 'เกราะหนา ตั้งการ์ดทุกครั้งที่ลุกขึ้น', trait: 'shell', law: { guard: 0.1 } }, arcane: { say: 'ซ่อนท่าไว้ แล้วเปลี่ยนใจกลางทาง', trait: 'riddle', law: { feint: 0.1 } }, beast: { say: 'ออกท่าต่อเนื่องยาว ตีแรง', trait: 'blaze', law: {} },
+  summoner: { say: 'ร่างเลือนราง ชอบหลอก', trait: 'shade', law: {} }, regen: { say: 'ฟื้นพลังทุกครั้งที่ได้พัก อย่าหยุดตี', trait: 'regrow', law: {} }, mirror: { say: 'หลอกเปลี่ยนท่าบ่อย', trait: 'riddle', law: { feint: 0.14 } },
+  frost: { say: 'หนาวจัด แรงของเราฟื้นช้า', trait: 'chill', law: {} }, thunder: { say: 'ออกท่าไวกว่าปกติ', trait: 'blaze', law: { tell: 0.94 } }, hydra: { say: 'โดนแล้วติดพิษ', trait: 'venom', law: {} },
+  phantom: { say: 'เลือนราง และออกท่าไว', trait: 'shade', law: { tell: 0.95 } }, time: { say: 'ท่าช้าลงแต่ยาวมาก', trait: 'riddle', law: { tell: 1.1, str: 2 } }, chaos: { say: 'เปลี่ยนนิสัยทุกครั้งที่ HP ลดไปหนึ่งส่วนสาม', trait: 'soft', law: {} },
+}
+const CHAOS = ['venom', 'shell', 'blaze']
+export const natureOf = (run, st) => { const n = NATURE[run.profile] || NATURE.iron; return run.profile === 'chaos' ? { ...n, trait: CHAOS[phaseOf(st.hp) - 1] } : n }
+/** what the upgrades do in the ring (the weapon counts in the damage to the month's HP) */
+export function ringGear(tr = {}) { const r = (k) => tr[k] || 0; return { hurt: 0.04 * r('armor'), fill: 0.05 * r('ring'), meter: 8 * r('necklace'), wear: 0.08 * r('crystal'), tell: 0.02 * r('tome') } }
 /** a day without a raid: fatigue falls by 1; charge, break and poison stay; a frost penalty expires */
 export const restDay = (st) => ({ ...st, fatigue: Math.max(0, st.fatigue - 1), mpPen: 0, lastDmg: [] })
 
@@ -204,7 +223,8 @@ export function state(run, actions = [], today = 0, mastery = 0) {
   const by = new Map(actions.map((a) => [a.d, a]))
   for (let d = 0; d <= today && st.hp > 0; d++) {
     const a = by.get(d)
-    if (a) st = raid(run, st, d, a.list, a.base, gearOf(a.tr), a.mr ?? mastery, a.sk || 0).st
+    if (a?.a === 'fight') st = fight(run, st, a).st
+    else if (a) st = raid(run, st, d, a.list, a.base, gearOf(a.tr), a.mr ?? mastery, a.sk || 0).st
     else if (d < today) st = restDay(st)
   }
   return st

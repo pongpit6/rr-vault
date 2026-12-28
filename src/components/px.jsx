@@ -173,6 +173,8 @@ export function drawPxIcon(g, name, x, y, size) {
   g.drawImage(ATLAS, (i % COLS) * 32, Math.floor(i / COLS) * 32, 32, 32, Math.round(x), Math.round(y), size, size)
   return true
 }
+/** where an icon lies: { src, box } (Turn3D makes a solid out of it) */
+export const atlasCell = (name) => { if (isGv(name)) return { src: `./sprites/${name}.png` }; const i = IDX[name]; return i == null ? null : { src: URL, box: { x: (i % COLS) * 32, y: Math.floor(i / COLS) * 32, w: 32, h: 32 } } }
 /** emoji used across the game → its PixelLab icon (keys in the atlas) */
 export const EMOJI_PX = {
   '🪙': 'em_gold', '💵': 'em_fiat', '💰': 'em_moneybag', '💸': 'em_moneybag', '🪷': 'em_lotus', '🧧': 'em_angpao', '🎆': 'em_fireworks', '💦': 'em_splash', '🎄': 'em_xmas',

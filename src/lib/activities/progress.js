@@ -38,27 +38,27 @@ export const PAY = {
 const t = (id, th, base, max, unit, what) => ({ id, th, base, max, unit, what })
 export const TRACKS = {
   siege: [
-    t('city', 'กำแพงเมือง (HP)', 20, 35, '', (r) => `HP เมือง ${Math.floor(value(20, 35, r))}`),
-    t('supply', 'คลังเสบียง', 2, 4, '/วัน', (r) => `เสบียง ${Math.floor(value(2, 4, r))} ต่อวัน`),
-    t('wall', 'กำแพงหิน', 2, 4, '', (r) => `กำแพง +${Math.floor(value(2, 4, r))} ป้องกันต่อระดับ`),
-    t('tower', 'หอธนู', 2, 4, '', (r) => `หอธนู +${Math.floor(value(2, 4, r))} ป้องกัน`),
-    t('command', 'กองบัญชาการ', 1, 2, '', (r) => (r >= 5 ? 'คำสั่งฉุกเฉิน 2 ครั้งต่อวัน' : 'คำสั่งฉุกเฉิน 1 ครั้งต่อวัน')),
+    t('city', 'กำแพงเมือง (HP)', 20, 35, '', (r) => `เมืองมี ${Math.floor(value(20, 35, r))} HP`),
+    t('supply', 'คลังเสบียง', 0, 75, '', (r) => `เริ่มทุกคืนพร้อมเหรียญเพิ่ม ${15 * r}`),
+    t('wall', 'โล่ประตู', 0, 25, '%', (r) => `โล่ประตูพร้อมไวขึ้น ${5 * r}%`),
+    t('tower', 'หอธนู', 0, 10, '%', (r) => `ทุกป้อมแรงขึ้น ${2 * r}%`),
+    t('command', 'กองบัญชาการ', 0, 25, '%', (r) => `ดาวตกและกำลังเสริมพร้อมไวขึ้น ${5 * r}%`),
   ],
   boss: [
-    t('weapon', 'อาวุธ', 1, 1.3, '×', (r) => `ดาเมจ ×${value(1, 1.3, r).toFixed(2)} · เพดาน ${12 + Math.floor((4 * r) / 5)}`),
-    t('armor', 'เกราะ', 0.08, 0.048, '', (r) => `ความล้าลดดาเมจ ${(value(0.08, 0.048, r) * 100).toFixed(1)}% ต่อขั้น`),
-    t('ring', 'แหวน', 0, 20, '%', (r) => `โบนัสคอมโบ +${Math.floor(value(0, 20, r))}%`),
-    t('necklace', 'สร้อย', 3, 5, '', (r) => `มานา ${Math.floor(value(3, 5, r))} ต่อวัน`),
-    t('crystal', 'ผลึกทำลาย', 1, 1.5, '×', (r) => `เกจ Break ×${value(1, 1.5, r).toFixed(1)}`),
-    t('tome', 'ตำราศึก', 0, 5, '', (r) => (r >= 5 ? 'เห็นท่าบอสทุกเฟส + ขัดจังหวะ/ฟาดกวาด +0.10' : r >= 3 ? 'เห็นท่าบอสพรุ่งนี้' : 'ยังไม่เปิดพยากรณ์')),
+    t('weapon', 'อาวุธ', 1, 1.3, '×', (r) => `ลด HP บอสได้ ×${value(1, 1.3, r).toFixed(2)} · วันละไม่เกิน ${12 + Math.floor((4 * r) / 5)}`),
+    t('armor', 'เกราะ', 0, 20, '%', (r) => `โดนบอสตีเจ็บน้อยลง ${4 * r}%`),
+    t('ring', 'แหวน', 0, 25, '%', (r) => `เกจไม้ตายเต็มไวขึ้น ${5 * r}%`),
+    t('necklace', 'สร้อย', 0, 40, '%', (r) => `เริ่มสู้พร้อมเกจไม้ตาย ${8 * r}%`),
+    t('crystal', 'ผลึกทำลาย', 0, 40, '%', (r) => `บอสเสียหลักไวขึ้น ${8 * r}%`),
+    t('tome', 'ตำราศึก', 0, 10, '%', (r) => `บอสออกท่าช้าลง ${2 * r}% อ่านทันขึ้น`),
   ],
   trail: [
-    t('compass', 'เข็มทิศ', 0, 2, '', (r) => (r >= 5 ? 'ตัดตัวเลือกผิด 2 จุด' : r >= 2 ? 'ตัดตัวเลือกผิด 1 จุด' : 'ยังไม่ตัดตัวเลือก')),
-    t('map', 'แผนที่', 0, 1, '', (r) => (r >= 5 ? 'ทางลัด + AP +1/วัน' : r >= 3 ? 'เปิดทางลัด 1 เส้น' : 'ยังไม่มีทางลัด')),
-    t('magnifier', 'แว่นขยาย', 0, 1, '', (r) => (r >= 5 ? 'เบาะแสฟรี 1 + AP +1/วัน' : r >= 3 ? 'เบาะแสฟรี 1 ต่อรอบ' : '—')),
-    t('shovel', 'พลั่ว', 2, 1, 'AP', (r) => `ขุดใช้ ${r >= 3 ? 1 : 2} AP`),
-    t('bag', 'กระเป๋าสัตว์เลี้ยง', 1, 3, '', (r) => `สัตว์ช่วย ${r >= 5 ? 3 : r >= 2 ? 2 : 1} ครั้ง`),
-    t('cipher', 'ตำรารหัส', 0, 2, '', (r) => `คำใบ้ ${r >= 5 ? 2 : r >= 2 ? 1 : 0} ครั้งต่อรอบ`),
+    t('compass', 'เข็มทิศ', 0, 2, '', (r) => (r >= 2 ? `เข้าชั้นใหม่ ศัตรูหลับ ${r >= 5 ? 4 : 2} ก้าว` : 'ขั้น 2: เข้าชั้นใหม่ ศัตรูหลับ 2 ก้าว')),
+    t('map', 'แผนที่', 0, 2, '', (r) => (r >= 3 ? `หัวใจสูงสุด +${r >= 5 ? 2 : 1}` : 'ขั้น 3: หัวใจสูงสุด +1')),
+    t('magnifier', 'แว่นขยาย', 0, 1, '', (r) => (r >= 5 ? 'ปิดประตูผิดให้ 1 บานตั้งแต่เริ่ม และแพ้ครั้งแรกก็ยังได้เบาะแส' : r >= 3 ? 'แพ้ครั้งแรกก็ยังได้เบาะแส 1 ข้อ' : 'ขั้น 3: แพ้ครั้งแรกก็ยังได้เบาะแส')),
+    t('shovel', 'พลั่ว', 0, 20, '%', (r) => `ตีแรงขึ้น ${4 * r}%`),
+    t('bag', 'กระเป๋าสัตว์เลี้ยง', 0, 2, '', (r) => (r >= 2 ? `เริ่มพร้อมของขวัญ ${r >= 5 ? 2 : 1} อย่าง` : 'ขั้น 2: เริ่มพร้อมของขวัญ 1 อย่าง')),
+    t('cipher', 'ตำรารหัส', 0, 4, '', (r) => (r >= 2 ? `เริ่มพร้อมพลังงานสกิล ${r >= 5 ? 4 : 2}` : 'ขั้น 2: เริ่มพร้อมพลังงานสกิล 2')),
   ],
   cp: [
     t('vitality', 'HP', 10, 15, 'HP', (r) => `HP ${Math.floor(value(10, 15, r))} (โหมดผจญภัย)`),
@@ -69,18 +69,18 @@ export const TRACKS = {
     t('hint', 'คำใบ้', 1, 3, '', (r) => `คำใบ้ ${1 + (r >= 5 ? 2 : r >= 2 ? 1 : 0)} ครั้ง`),
   ],
   tourney: [
-    t('offensive', 'สายบุก', 0, 2, '', (r) => `ท่าโจมตีแรก +${r >= 5 ? 2 : Math.floor(r / 2)} ดาเมจ${r >= 3 ? ' · ปลดท่าหลอกล่อ' : ''}${r >= 5 ? ' · ท่าทุบพลัง' : ''}`),
-    t('defensive', 'สายรับ', 20, 28, 'HP', (r) => `HP สูงสุด ${Math.floor(value(20, 28, r))}${r >= 3 ? ' · ปลดท่าตั้งมั่น' : ''}`),
-    t('counter', 'สายสวน', 0, 2, '', (r) => `สวนกลับ +${r >= 5 ? 2 : Math.floor(r / 2)}${r >= 3 ? ' · ปลดท่ารับแล้วสวน' : ''}`),
-    t('technical', 'สายเทคนิค', 5, 7, 'ST', (r) => `แรงสูงสุด (ST) ${Math.floor(value(5, 7, r))}${r >= 5 ? ' · สมาธิสูงสุด 4 · ปลดท่าฟื้นตัว' : ''}`),
+    t('offensive', 'สายบุก', 0, 8, '%', (r) => `หมัดแรงขึ้น ${4 * (r >= 5 ? 2 : Math.floor(r / 2))}%`),
+    t('defensive', 'สายรับ', 100, 120, 'HP', (r) => `HP เริ่มแมตช์ ${Math.round((100 * Math.floor(value(20, 28, r))) / 20 / 2 + 50)}`),
+    t('counter', 'สายสวน', 0, 30, '%', (r) => `สวนกลับแรงขึ้น ${6 * r}%`),
+    t('technical', 'สายเทคนิค', 0, 20, '%', (r) => `แรงฟื้นไวขึ้น ${4 * r}%`),
   ],
   craft: [
-    t('hammer', 'ค้อน', 3, 5, '', (r) => `ขึ้นรูป +${Math.floor(value(3, 5, r))} ความคืบหน้า`),
-    t('anvil', 'ทั่ง', 8, 12, '', (r) => `ความทนชิ้นงาน ${Math.floor(value(8, 12, r))}`),
-    t('forge', 'เตาหลอม', 0, 2, '', (r) => `ความร้อนข้ามวันลดน้อยลง ${r >= 5 ? 2 : r >= 3 ? 1 : 0}`),
-    t('polish', 'ผ้าขัด', 0, 2, '', (r) => `ขัดเงา +${Math.floor(value(0, 2, r))} คุณภาพ`),
-    t('precision', 'แว่นช่าง', 1, 1.5, '×', (r) => (r >= 5 ? 'ช่วงจังหวะกว้าง ×1.5 · งานละเอียด +2' : r >= 3 ? 'ช่วงจังหวะกว้าง ×1.25 · งานละเอียด +1' : 'ช่วงจังหวะปกติ')),
-    t('table', 'โต๊ะช่าง', 2, 3, '', (r) => `ทำได้ ${r >= 5 ? 3 : 2} ขั้นตอนต่อวัน`),
+    t('hammer', 'ค้อน', 0, 25, '%', (r) => `ช่องทองบนทั่งกว้างขึ้น ${5 * r}%`),
+    t('anvil', 'ทั่ง', 0, 2, '', (r) => (r >= 3 ? `ใบดาบทนขึ้น ${r >= 5 ? 2 : 1}` : 'ขั้น 3: ใบดาบทนขึ้น 1')),
+    t('forge', 'เตาหลอม', 0, 3, '', (r) => `ตีได้เพิ่ม ${r >= 5 ? 3 : r >= 3 ? 2 : r >= 1 ? 1 : 0} ทีก่อนเหล็กเย็น`),
+    t('polish', 'ผ้าขัด', 0, 0.8, '', (r) => `ความคม +${(0.16 * r).toFixed(1)}`),
+    t('precision', 'แว่นช่าง', 0, 10, '%', (r) => `เข็มบนทั่งแกว่งช้าลง ${2 * r}%`),
+    t('table', 'โต๊ะช่าง', 1, 2, '', (r) => `ตีได้วันละ ${r >= 5 ? 2 : 1} เล่ม`),
   ],
   board: [
     t('capacity', 'ช่องภารกิจ', 3, 5, '', (r) => `ช่อง ${r >= 5 ? 5 : r >= 3 ? 4 : 3} (ช่อง 4–5 ฝึกฝน)`),
@@ -122,6 +122,7 @@ export const rankOf = (prog, track) => prog.tracks?.[track] || 0
 
 /**
  * One progress receipt for a resolved paid unit. f = 1 success · .5 a played loss · 0 practice/skip.
+ * The receipt keeps what it paid, in which week and for how much of a success, so the days of two devices can be replayed together (gameMerge.js).
  * Returns the new act state plus what was granted and what the weekly cap cut. Idempotent by `key`.
  */
 export function grant(act = {}, game, key, f, wk) {
@@ -132,7 +133,7 @@ export function grant(act = {}, game, key, f, wk) {
   const wantXp = Math.floor(P.xp * f), wantTk = Math.floor(P.tk * f)
   const xp = Math.max(0, Math.min(wantXp, P.capXp - week.xp)), tk = Math.max(0, Math.min(wantTk, P.capTk - week.tk))
   const before = levelOf(prog.xp)
-  const next = { ...prog, xp: prog.xp + xp, tokens: prog.tokens + tk, paid: { ...prog.paid, [key]: 1 }, lifetimeStats: { ...prog.lifetimeStats, units: (prog.lifetimeStats.units || 0) + (f > 0 ? 1 : 0), wins: (prog.lifetimeStats.wins || 0) + (f >= 1 ? 1 : 0) } }
+  const next = { ...prog, xp: prog.xp + xp, tokens: prog.tokens + tk, paid: { ...prog.paid, [key]: [xp, tk, wk, f] }, lifetimeStats: { ...prog.lifetimeStats, units: (prog.lifetimeStats.units || 0) + (f > 0 ? 1 : 0), wins: (prog.lifetimeStats.wins || 0) + (f >= 1 ? 1 : 0) } }
   const after = levelOf(next.xp)
   const newMs = MILESTONES.filter((m) => m.lv > before && m.lv <= after).map((m) => `lv${m.lv}`)
   if (newMs.length) next.unlocks = [...new Set([...(next.unlocks || []), ...newMs])]
@@ -156,6 +157,8 @@ export function upgrade(act = {}, game, track) {
   const next = { ...prog, tokens: prog.tokens - c.need.tk, tracks: { ...prog.tracks, [track]: r + 1 } }
   return { ok: true, act: { ...act, progress: { ...(act.progress || {}), [game]: next } }, from: r, to: r + 1 }
 }
+/** tokens that went into the ranks somebody has */
+export const spentOn = (tracks = {}) => Object.values(tracks || {}).reduce((a, r) => a + RANK_COST.slice(0, r || 0).reduce((x, y) => x + y, 0), 0)
 /** ranks frozen at the start of a run */
 export const snapshot = (prog) => ({ tracks: { ...(prog.tracks || {}) }, content: { ...(prog.masteryByContent || {}) } })
 /** content mastery rank 0..3 at counts 0/3/7/10 (merchant relationships may lower the 10, see TRACKS) */

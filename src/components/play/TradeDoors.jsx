@@ -1,5 +1,6 @@
-/** Doors from the town to the boards that belong there: the trader, the ticket shop, คลังช่าง and the workshop order. */
-import { Suspense, lazy, useState } from 'react'
+/** Doors to the boards that live in a place, not in a game: the trader, the ticket shop, the workshop, the herb garden (town) and the mission board (camp). */
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { useStore } from '../../store'
 import { Emo } from '../px'
 import { ActBoard } from '../ActivitiesUI'
 import { actState, isHot } from '../../lib/actState'
@@ -11,6 +12,8 @@ import { sfx } from '../../lib/sfx'
 const GameHall = lazy(() => import('./GameHall'))
 export default function TradeDoors({ rpg, ids }) {
   const [on, setOn] = useState(null), f = rpg.farm || {}, ctx = rpg.benchCtx?.() || {}
+  const ask = useStore((s) => s.ui.placeOpen)
+  useEffect(() => { if (ask && ids.includes(ask)) { setOn(ask); useStore.getState().setUi({ placeOpen: null }) } }, [ask]) // eslint-disable-line react-hooks/exhaustive-deps
   const row = (id) => {
     if (id === 'bench') { const n = claimsOf(f, rpg.benchClaims?.() || {}).length; return { e: 'it_hammer', th: 'Workshop', tx: n ? `รอรับ ${n} อย่าง` : `ของจากเกม อาวุธ ยา และประกอบชุด · เก็บของได้อีก ${runsLeft(f, ctx.day, ctx.habits)} รอบ`, hot: n > 0 } }
     if (id === 'merchant') return { ...ACT_INFO[id], tx: `Lv ${merchantLv(f.merchant?.xp)} · ${ACT_INFO[id].when} · ได้${ACT_INFO[id].give}` }

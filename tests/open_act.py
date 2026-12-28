@@ -1,26 +1,34 @@
-"""Open an activity the way he does: กิจกรรม → the game's card → its job; the trader and the ticket shop from เมือง → แผงตลาด."""
-GAME = {'siege': 'fort', 'boss': 'brawl', 'tourney': 'brawl', 'trail': 'delve', 'craft': 'blade', 'board': 'ride', 'garden': 'pot'}
+"""Open an activity the way he does: the five weekly jobs are modes on their game's page; the garden is in the town, the missions in the camp,
+the trader and the ticket shop in Town › Market Stall."""
+MODE = {'siege': 'fort', 'boss': 'brawl', 'tourney': 'brawl', 'trail': 'delve', 'craft': 'blade'}
 FULL = {'fish': 'angler', 'ring': 'fling', 'sky': 'sky', 'pinball': 'pinball'}
+PLACE = {'merchant': 'gh-stall', 'shop': 'gh-stall', 'garden': 'gh-town', 'board': 'gh-camp'}
 
 
 def act(pg, i):
     T = lambda x: pg.locator(f'[data-testid="{x}"]:visible').first
-    # still on another game's page (a board closes back to it): leave it first
-    if pg.locator('[data-testid=hall-page]').count() and not (i in GAME and pg.locator(f'[data-testid="stage-{GAME[i]}"]').count()):
+    if pg.locator('[data-testid=hall-page]').count() and not (i in MODE and pg.locator(f'[data-testid="stage-{MODE[i]}"]').count()):
         T('hall-close').click()
         pg.wait_for_timeout(400)
-    if i in ('merchant', 'shop'):
-        if not pg.locator(f'[data-testid="door-{i}"]').count():
-            T('gh-stall').click()
+    if i in PLACE:
+        if not pg.locator(f'[data-testid="door-{i}"]:visible').count():
+            if not pg.locator(f'[data-testid="{PLACE[i]}"]:visible').count():
+                T('rpg-tab-play').click()
+                pg.wait_for_timeout(500)
+            T(PLACE[i]).click()
+            pg.wait_for_timeout(500)
         T(f'door-{i}').click()
     elif i == 'hall':
         pass  # the page itself is the hall now
     elif i in FULL:
         T(f'hall-{FULL[i]}').click()
-    elif i in GAME:
-        if not pg.locator(f'[data-testid="stage-{GAME[i]}"]').count():
-            T(f'hall-{GAME[i]}').click()
-        T(f'game-tile-{i}').click()
+    elif i in MODE:
+        if not pg.locator(f'[data-testid="stage-{MODE[i]}"]').count():
+            T(f'hall-{MODE[i]}').click()
+            pg.wait_for_timeout(400)
+        T('bn-tab-events').click()
+        pg.wait_for_timeout(200)
+        T(f'mode-{i}').scroll_into_view_if_needed()
     else:
         T(f'game-tile-{i}').click()
 
@@ -40,6 +48,8 @@ def stages(pg, g):
         T('rg-tab-stage').click()
     elif g == 'angler':
         T('door-angler').click()
+    elif pg.locator('[data-testid=bn-tab-stages]').count():
+        T('bn-tab-stages').click()
     pg.wait_for_timeout(300)
 
 

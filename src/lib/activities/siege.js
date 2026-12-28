@@ -73,6 +73,17 @@ export const EMERG = {
   repair: { th: 'ซ่อมกำแพง', icon: '🔧', what: 'กำแพง +1 ระดับฟรี (ต้องมีกำแพงอยู่แล้ว)' },
   shadow: { th: 'ทหารเงาสนับสนุน', icon: '👤', what: '+2 ป้องกัน หรือ −2 ภัย ในเลนเดียว' },
 }
+/** the army of the week as it fights in Tower Defense: { say, law } */
+export const ARMY_LAW = {
+  goblin: { say: 'ตัวเล็กมาเป็นฝูงใหญ่กว่าปกติ', law: { more: 'small' } }, orc: { say: 'เกราะหนามาเยอะ ใช้หอเวท', law: { more: 'tank' } }, beast: { say: 'ทุกตัววิ่งไวขึ้น', law: { more: 'fast', fast: 1.12 } },
+  undead: { say: 'ศัตรูค่อย ๆ ฟื้นพลังเอง', law: { mend: 0.015 } }, magel: { say: 'ตัวกันเวทมาเยอะ ใช้ธนูและปืนใหญ่', law: { more: 'mage' } }, dragon: { say: 'หัวหน้ามาทุกคืน ป้อมสะเทือนเป็นพัก ๆ', law: { quake: 16 } },
+  twin: { say: 'คืนสุดท้ายหัวหน้ามาสองตัว', law: { twin: 1 } }, night: { say: 'มืด ป้อมมองใกล้ลง', law: { sight: 0.88 } }, endless: { say: 'มาเยอะกว่าปกติทุกระลอก', law: { mob: 1.18 } },
+  frozen: { say: 'น้ำแข็งไม่ค่อยได้ผล ปืนใหญ่แรงขึ้น', law: { firm: 'ice', weak: 'fire' } }, broken: { say: 'ป้อมถูกลง แต่ศัตรูเยอะขึ้น', law: { cheap: 0.15, mob: 1.12 } }, final: { say: 'ระลอกสุดท้ายหนักกว่าปกติมาก', law: { last: 1.45 } },
+}
+/** what the upgrades of the city do in a night */
+export function cityOf(run) { const r = (k) => run.tr?.[k] || 0; return { coin: 15 * r('supply'), ward: 0.05 * r('wall'), tower: 0.02 * r('tower'), call: 0.05 * r('command') } }
+export const NIGHT_HARD = { normal: 3.2, hard: 5, expert: 7 }
+export function nightOpt(run, st, d) { return { waves: NIGHT.waves[d] || 6, hard: NIGHT_HARD[run.diff] + d * 0.7, map: run.mons?.map || 'meadow', law: { ...(ARMY_LAW[run.camp]?.law || {}), ...(run.camp === 'twin' && d < 2 ? { twin: 0 } : {}) }, city: { hp: st.town, max: st.max, ...cityOf(run) } } }
 export const DAYS = 3, SUBS = 2, MAX_BUILDS = 2
 /** V2 (rv 2, owner-approved spec 15 Dec 2026): the arrow tower costs 1 supply at every difficulty (it was 2) */
 export const costOf = (run, b) => (b === 'tower' && (run.rv || 0) >= 2 ? 1 : BUILD[b]?.cost ?? 1)
@@ -81,13 +92,18 @@ export const costOf = (run, b) => (b === 'tower' && (run.rv || 0) >= 2 ? 1 : BUI
  * hand (a skipped day is auto and does not count).
  */
 export const FLAGS = {
-  flawless: { th: 'ไร้รอยร้าว', icon: '🛡️', how: 'ผ่านครบ 6 ระลอกด้วยตัวเอง เมืองไม่เสีย HP เลย' },
-  nowall: { th: 'เมืองไร้กำแพง', icon: '🏳️', how: 'ชนะโดยไม่สร้างหรือซ่อมกำแพงเลย' },
-  thrift: { th: 'ประหยัดเสบียง', icon: '🌾', how: 'ชนะโดยใช้เสบียงรวมไม่เกิน 3' },
-  master: { th: 'แม่ทัพเชี่ยวชาญ', icon: '👑', how: 'ชนะระดับเชี่ยวชาญ' },
+  flawless: { th: 'ไร้รอยร้าว', icon: '🛡️', how: 'สู้เองครบ 3 คืน เมืองไม่เสีย HP เลย' },
+  nowall: { th: 'เมืองไร้กำแพง', icon: '🏳️', how: 'ชนะครบ 3 คืนโดยไม่กางโล่ประตูเลย' },
+  thrift: { th: 'ประหยัดเสบียง', icon: '🌾', how: 'ชนะครบ 3 คืน สร้างป้อมไม่เกินคืนละ 7 หลัง' },
+  master: { th: 'แม่ทัพเชี่ยวชาญ', icon: '👑', how: 'รอดครบ 3 คืนในระดับเชี่ยวชาญ' },
 }
 export function flagsOf(run, st) {
   if (!st.over || st.town <= 0) return []
+  const nights = st.log.filter((x) => x.a === 'night')
+  if (nights.length) { // the flags of the nights: all three fought by himself
+    if (nights.length < DAYS || nights.some((x) => x.team)) return []
+    const out = []; if (st.subs.every((x) => x.lost === 0)) out.push('flawless'); if (nights.every((x) => x.won && !x.x.ward)) out.push('nowall'); if (nights.every((x) => x.won && x.x.built <= 7)) out.push('thrift'); if (run.diff === 'expert') out.push('master'); return out
+  }
   const manual = st.subs.length === 6 && !st.log.some((x) => x.auto)
   if (!manual) return []
   const out = []
@@ -123,7 +139,7 @@ export function paramsOf(run) {
  * newCampaign({ week, diff, tr, um, shadow, mons }) — mons: { normal:[id,id,id], elite, boss } from an open map chosen
  * by the caller with the run seed; um: unit mastery ranks; shadow: a worn shadow is free to act as reserve.
  */
-export function newCampaign({ week, diff = 'normal', tr = {}, um = {}, shadow = false, mons = null, camp = null, rv = 2 }) {
+export function newCampaign({ week, diff = 'normal', tr = {}, um = {}, shadow = false, mons = null, camp = null, rv = 3 }) {
   const seed = `siege:v3:${week}`
   return { v: 3, rv, seed, week, camp: camp || campaignOf(week), diff, rot: I(0, 2, seed, 'rot'), mirror: I(0, 1, seed, 'mirror'), tr: { ...tr }, um: { ...um }, shadow: !!shadow, mons }
 }
@@ -273,6 +289,17 @@ export function applyMid(run, st, builds = [], em = [], volley = false, q = 0) {
   s.log = [...st.log, { d: st.day, a: 'mid', builds, em, ...(volley ? { volley: true } : {}) }]
   return endDay(run, s)
 }
+/* ---------- one night in Tower Defense (28 Dec 2026, ONE_GAME_PLAN.md) ----------
+ * The gate is the city. What it loses in a night is what the city loses, never more than CAP of its full strength: a lost night costs
+ * exactly that, a hard won night at most as much. The team without him loses TEAM of it. */
+export const NIGHT = { cap: 0.45, team: 0.2, waves: [6, 7, 8] }
+export function nightLoss(st, x) { const cap = Math.ceil(NIGHT.cap * st.max), half = st.phase === 'mid' ? 0.5 : 1; return Math.min(st.town, Math.ceil(half * (x.team ? NIGHT.team * st.max : x.won ? Math.min(cap, Math.max(0, x.lost || 0)) : cap))) }
+export function applyNight(run, st, x) {
+  if (st.over || st.phase === 'over') return null
+  const lost = nightLoss(st, x), town = st.town - lost
+  const n = { ...st, town, subs: [...st.subs, { w: st.day * 2 + 1, day: st.day, s: 1, lanes: [], lost, town, night: true, won: !!x.won, team: !!x.team }], log: [...st.log, { d: st.day, a: 'night', won: !!x.won, team: !!x.team, x: x.x || {} }] }
+  return endDay(run, n)
+}
 /** a day that passed without play: default formation (or the day's plan), no builds, no emergency */
 function autoDay(run, st) {
   let s = st
@@ -288,10 +315,10 @@ export function state(run, actions = [], today = 0) {
     if (d > today) break
     const mine = actions.filter((x) => x.d === d)
     for (const x of mine) {
-      const nx = x.a === 'plan' ? applyPlan(run, st, x.place, x.builds, x.q || 0) : x.a === 'mid' ? applyMid(run, st, x.builds, x.em, !!x.volley, x.q || 0) : null
+      const nx = x.a === 'night' ? (st.day === d ? applyNight(run, st, x) : null) : x.a === 'plan' ? applyPlan(run, st, x.place, x.builds, x.q || 0) : x.a === 'mid' ? applyMid(run, st, x.builds, x.em, !!x.volley, x.q || 0) : null
       if (nx) st = nx
     }
-    if (d < today && !st.over && st.day === d) st = autoDay(run, st)
+    if (d < today && !st.over && st.day === d) st = (run.rv || 0) >= 3 || actions.some((x) => x.a === 'night' && x.d < d) ? applyNight(run, st, { team: true }) : autoDay(run, st)
   }
   return st
 }

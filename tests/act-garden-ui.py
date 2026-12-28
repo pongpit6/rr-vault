@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.locator('[data-testid^=seed-h_]').first.click(); pg.wait_for_timeout(500); shot(pg, 'hand'); assert pg.locator('[data-testid=garden-hand]').get_attribute('data-kind') == 'plant'; pg.locator('[data-testid=ghand-skip]').click(); pg.wait_for_timeout(500); shot(pg, 'planted')
     sc0 = pg.locator('[data-testid=garden-score]').inner_text()
     pg.keyboard.press('KeyW'); pg.wait_for_timeout(100); shot(pg); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); shot(pg)
-    pg.locator('[data-testid=garden-rush]').click(); play(pg, f'garden_{tag}'); print('rushed', pg.locator('[data-testid=garden-rushed]').count(), pg.locator('[data-testid=garden-score]').inner_text())
+    print('help', pg.locator('[data-testid=garden-help]').inner_text()[:90])
     btns = pg.locator('[data-testid=care-buttons] button:not([disabled])')
     if btns.count(): btns.first.click(); pg.wait_for_timeout(300); pg.locator('[data-testid=ghand-skip]').click(); pg.wait_for_timeout(300)
     shot(pg, 'cared'); sc1 = pg.locator('[data-testid=garden-score]').inner_text()

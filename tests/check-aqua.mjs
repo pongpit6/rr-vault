@@ -31,7 +31,7 @@ try {
   ok(!AQ.crossReady({ at: 1000 }, 1000 + 86400000) && AQ.crossReady({ at: 0 }, 2 * 86400000), 'a cross takes two days')
 } finally { await s.close() }
 const R = src('lib/rpg.js'), body = (name) => { const i = R.indexOf(`const ${name} = `); return R.slice(i, R.indexOf('\n  const ', i + 10)) }
-for (const f of ['aqMove', 'aqDecor', 'aqFeed', 'pondGiant', 'herbCross', 'herbCrossTake', 'flowerShow', 'arcadeRecord', 'gardenV3Rush', 'merchV3Rush']) ok(body(f).length > 40 && !/pay\(|addTickets|claimTickets|gold/.test(body(f)), `${f}: pays nothing`)
+for (const f of ['aqMove', 'aqDecor', 'aqFeed', 'pondGiant', 'herbCross', 'herbCrossTake', 'flowerShow', 'arcadeRecord', 'placeHelp']) ok(body(f).length > 40 && !/pay\(|addTickets|claimTickets|gold/.test(body(f)), `${f}: pays nothing`)
 ok(/pay\(-cost/.test(body('aqUp')) && /pay\(-fee/.test(body('pondBreed')), 'bigger tanks and pens only cost')
 ok(/quotaLeft\(pd\.sold, wk, HF\.FISH_SELL_WEEK\)/.test(body('pondSell')), 'bred fish sell inside the same weekly quota')
 ok(!/FIAT_|localStorage/.test(src('lib/aqua.js')), 'rules are pure')

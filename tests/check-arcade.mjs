@@ -1,7 +1,7 @@
 // The arcade games (owner 22 Dec 2026): real-time games with their own mechanics. Bots of several skills play every one:
 // skill must matter, a good player must be able to do well, rounds stay 1–3 minutes, and a result can only add a small,
 // capped bonus on top of today's rules. Skipping = exactly the old result.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 let n = 0, fails = 0
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m) } }
@@ -63,7 +63,7 @@ ok(!/fiat|FIAT|gold|GOLD|ticket/i.test(A + P + Object.values({ a: src('lib/arcad
 ok(/\[seed\] = useState\(seedNow\)/.test(A), 'arcade: a re-render of the board never restarts the round')
 ok(/lensGrade\(/.test(A) && /G\.boost\(/.test(A), 'arcade: words of the chosen language give the boost and count as reviews')
 ok(/practice \? null|onDone\(null\)/.test(A) && /arc-skip/.test(A), 'arcade: every game can be skipped')
-{ const b = src('components/activity/BoardV3.jsx'); ok(/testid="gb-send"/.test(b) && /data-testid="gb-ride"/.test(b) && /game="caravan"/.test(b), 'guild board: sending is one tap, the ride is a choice') }
-for (const [f, g] of [['SiegeV3', 'siege'], ['BossV3', 'boss'], ['TourneyV3', 'duel'], ['TrailV3', 'dungeon'], ['CraftV3', 'forge'], ['GardenV3', 'garden'], ['MerchantV3', 'shop']]) ok(new RegExp(`<ArcadePlay rpg=\\{rpg\\} game="${g}"`).test(src(`components/activity/${f}.jsx`)) && !/PracticeBtn/.test(src(`components/activity/${f}.jsx`)), `${f}: has the game, free play is on the game's own page`)
+for (const f of ['BoardV3', 'GardenV3', 'MerchantV3']) ok(!/ArcadePlay/.test(src(`components/activity/${f}.jsx`)) && /(gb|garden|mk)-help/.test(src(`components/activity/${f}.jsx`)), `${f}: opens no game of its own, and says which game helps it`)
+for (const f of ['SiegeV3', 'BossV3', 'TourneyV3', 'TrailV3', 'CraftV3']) ok(!existsSync(new URL(`../src/components/activity/${f}.jsx`, import.meta.url)), `${f}: the old board is gone, it is a mode of its game`)
 console.log(`${n - fails}/${n} arcade checks passed`)
 process.exit(fails ? 1 : 0)

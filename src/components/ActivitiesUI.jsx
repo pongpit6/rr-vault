@@ -1,6 +1,6 @@
 /**
- * One activity's game on top of everything (the page that lists them is play/GameHome.jsx). Each activity has its own screen in
- * activity/*V3.jsx; Crystal Duel and the ticket shop sit on a stage. The first boards were removed on 25 Dec 2026.
+ * A board on top of everything: the places (garden, mission board, trader, pond) and Card Puzzle in activity/*V3.jsx; Crystal Duel and the ticket
+ * shop sit on a stage. Siege, Monthly Boss, Tournament, Treasure Trail and Craft Orders have no board since 28 Dec 2026: they are modes (play/ModeCard.jsx).
  */
 import { Suspense, useState } from 'react'
 import { useStore } from '../store'
@@ -13,11 +13,6 @@ import { itemName } from '../lib/farm'
 import { GameStage } from './GameStage'
 import FishV3 from './activity/FishV3'
 import GardenV3 from './activity/GardenV3'
-import CraftV3 from './activity/CraftV3'
-import SiegeV3 from './activity/SiegeV3'
-import BossV3 from './activity/BossV3'
-import TourneyV3 from './activity/TourneyV3'
-import TrailV3 from './activity/TrailV3'
 import BoardV3 from './activity/BoardV3'
 import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
@@ -27,8 +22,7 @@ import { Dots } from './Dots'
 const DuelPage = lazyPage(() => import('./DuelUI')), DigitalGate = lazyPage(() => import('./dg/DigitalGate')), RingGame = lazyPage(() => import('./ring/RingGame'))
 /** activity → its screen and the name on top */
 const SCREENS = {
-  siege: [SiegeV3, ACT_NAME.siege], boss: [BossV3, ACT_NAME.boss], trail: [TrailV3, ACT_NAME.trail], cp: [CardPuzzleV3, ACT_NAME.cp], tourney: [TourneyV3, ACT_NAME.tourney],
-  craft: [CraftV3, ACT_NAME.craft], board: [BoardV3, ACT_NAME.board], garden: [GardenV3, ACT_NAME.garden], fish: [FishV3, ACT_NAME.fish], merchant: [MerchantV3, ACT_NAME.merchant],
+  cp: [CardPuzzleV3, ACT_NAME.cp], board: [BoardV3, ACT_NAME.board], garden: [GardenV3, ACT_NAME.garden], fish: [FishV3, ACT_NAME.fish], merchant: [MerchantV3, ACT_NAME.merchant],
 }
 
 export function ActBoard({ rpg, id, onClose }) {

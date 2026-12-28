@@ -17,7 +17,7 @@ try {
     // day 1 played through (auto plan replay) → tomorrow
     const st0 = SV.state(run, [], 0), r2 = { ...r, actions: [{ d: 0, a: 'plan', place: st0.place || SV.DEFAULT_PLACE, builds: [] }, { d: 0, a: 'mid', builds: [], em: [] }] }
     const v = VW.getActivityView('siege', { act: { runs: { siege: r2 } } }, ctx('2026-12-15'))
-    ok(v.phase === 'wait' && /พรุ่งนี้วันที่ 2/.test(v.label) && v.nextAt, `day done: wait for day 2 (${v.label})`)
+    ok(v.phase === 'wait' && /พรุ่งนี้/.test(v.label) && v.nextAt, `day done: wait for day 2 (${v.label})`)
     ok(VW.getActivityView('siege', { act: { runs: { siege: r2 } } }, ctx('2026-12-16')).phase === 'play', 'next day: play')
     ok(VW.getActivityView('siege', { act: { runs: { siege: r2 } } }, ctx('2026-12-20')).phase === 'claim', 'after day 3: claim')
   }

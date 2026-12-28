@@ -1,3 +1,4 @@
+import Turn3D from '../components/Turn3D'
 import { usePageIn } from '../lib/pageFx'
 import { EnTitle, En } from '../components/EnTitle'
 import { StatPointsCard } from '../components/PowerKit'
@@ -47,6 +48,8 @@ import DebtDue from '../components/DebtDue'
 import { LifeStatsCard } from '../components/GrowthKit'
 import { MonthBossCard, MonthRecapCard, MonthEndSheet } from '../components/MonthKit'
 import { HeroCard, AlbumCard, BirthdayCard, ActCard } from '../components/HeroKit'
+import { openAct } from '../lib/openAct'
+import { GAME_OF, isMode } from '../lib/gameMap'
 import { getActivityView, PHASE_STYLE, PHASE_ICON } from '../lib/activities/view'
 import { freeSkin } from '../lib/hero'
 import ItemGrid, { DetailHead } from '../components/ItemGrid'
@@ -61,7 +64,7 @@ import { useGuide } from '../components/guideStore'
 import { WorkGrid } from '../components/CampKit'
 import { EquipPage, Museum } from '../components/EquipKit'
 import { bkNow } from '../lib/bkkDate'
-import { ACT_NAME } from '../lib/gameNames'
+import { ACT_NAME, GAME_NAME } from '../lib/gameNames'
 import { rewardPop, motionOn } from '../lib/juice'
 import { LensChip } from '../components/LangLens'
 
@@ -250,7 +253,7 @@ export default function VaultRpg({ onAdd, go }) {
           {townView === 'over' && !wide && <PolicyCard rpg={rpg} />}</div>}
           {tab === 'adv' && <div className="space-y-3" data-testid="farm-tab">
             {sub === 'hunt' && <Hunt rpg={rpg} route={<RouteStrip rpg={rpg} />} />}
-            {sub === 'camp' && <CampSub rpg={rpg} />}
+            {sub === 'camp' && <><TradeDoors rpg={rpg} ids={['board']} /><CampSub rpg={rpg} /></>}
             {sub === 'map' && <MapTab rpg={rpg} privacy={privacy} onPreview={(t) => { setPreview(t === rpg.realm.tier ? null : t); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
             {sub === 'log' && <AdventureLog rpg={rpg} />}
           </div>}
@@ -268,7 +271,7 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopPage rpg={rpg} />}
-            {sub === 'craft' && <><Workshop rpg={rpg} /><TradeDoors rpg={rpg} ids={['bench', 'craft']} /></>}
+            {sub === 'craft' && <><Workshop rpg={rpg} /><TradeDoors rpg={rpg} ids={['bench']} /></>}
             {sub === 'stall' && <StallPage rpg={rpg}><TradeDoors rpg={rpg} ids={['merchant', 'shop']} /></StallPage>}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
             {sub === 'economy' && <StatusTab rpg={rpg} go={go} view="economy" />}
@@ -518,7 +521,7 @@ function GearList({ rpg }) {
       {g && (
         <Sheet open onClose={() => setSel(null)} title={`${g.name} +${n}`}>
           <div className="space-y-2.5 text-xs" data-testid="gear-sheet">
-            <DetailHead art={<GearIcon slot={g.slot} tier={g.tier} size={64} />} lines={[`${g.label} · ขั้น ${g.tierName}`, <span key="v">{g.how}: <b>{g.valueText}</b></span>]} />
+            <DetailHead big art={<Turn3D px={`gr_${g.slot}${Math.max(0, Math.min(4, g.tier))}`} kind={/weapon|sword|ring|acc/.test(g.slot) ? 'thin' : 'soft'} size={112} color={GEAR_TIERS[g.tier].color} name={g.name} back={<GearIcon slot={g.slot} tier={g.tier} size={64} />} testid="gear-turn" />} lines={[`${g.label} · ขั้น ${g.tierName}`, <span key="v">{g.how}: <b>{g.valueText}</b></span>]} />
             <div className="flex gap-1">{GEAR_TIERS.map((t, i) => <div key={i} className="flex-1 h-2" style={{ background: i <= g.tier ? t.color : '#e2e8f0' }} title={t.name} />)}</div>
             {g.nextName ? <><Bar pct={g.pct} color={GEAR_TIERS[g.tier + 1].color} /><div className="text-slate-600">ขั้นถัดไป “{g.nextName}”: {g.toNext}</div></> : <div className="text-amber-700">ขั้นสูงสุดแล้ว!</div>}
             <div className="px-inner p-2 space-y-1">
@@ -777,12 +780,12 @@ function Achievements({ list }) {
  * V2 (spec ch. 14 "เหตุผลที่กลับมาเล่น"): at most two things to do now, from the shared activity status reader:
  * a waiting decision first, then a result to collect, then a run to continue. Nothing is shown when nothing waits.
  */
-const TODAY_GAMES = ['siege', 'boss', 'trail', 'tourney', 'craft', 'board'].map((id) => [id, ACT_NAME[id]])
+const TODAY_GAMES = ['siege', 'boss', 'trail', 'tourney', 'craft', 'board'].map((id) => [id, isMode(id) ? `${GAME_NAME[GAME_OF[id]]}: ${ACT_NAME[id]}` : ACT_NAME[id]])
 function TodayNext({ rpg, go }) {
   const RANK = { event: 0, claim: 1, play: 2 }, f = rpg.farm, ctx = { loaded: !!f, today: todayBkk(), week: weekKey(), now: Date.now() }
   const list = TODAY_GAMES.map(([id, th]) => ({ id, th, v: getActivityView(id, f, ctx) })).filter((x) => x.v.phase in RANK).sort((a, b) => RANK[a.v.phase] - RANK[b.v.phase]).slice(0, 2)
   if (!list.length) return null
-  return <section className="px-card p-3 space-y-1.5" data-testid="today-next"><b className="text-sm">ทำได้ทันที</b>{list.map((x) => <button key={x.id} type="button" onClick={() => { const st = useStore.getState(); st.setUi({ ...routePatch('play', 'all', st.ui.rpgSub || {}), actOpen: x.id }) }} data-testid={`today-next-${x.id}`} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`today-next-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[x.v.phase]}`}>{PHASE_ICON[x.v.phase]}</span><span className="flex-1 text-[13px]"><b>{x.th}</b> · {x.v.label}</span><span className="text-[12px] font-semibold text-amber-800">{x.v.primary} ›</span></button>)}</section>
+  return <section className="px-card p-3 space-y-1.5" data-testid="today-next"><b className="text-sm">ทำได้ทันที</b>{list.map((x) => <button key={x.id} type="button" onClick={() => openAct(x.id)} data-testid={`today-next-${x.id}`} className="w-full px-inner px-2.5 py-2 flex items-center gap-2 text-left min-h-[48px]" data-testid={`today-next-${x.id}`}><span className={`text-[11px] font-bold px-1 border border-slate-900 ${PHASE_STYLE[x.v.phase]}`}>{PHASE_ICON[x.v.phase]}</span><span className="flex-1 text-[13px]"><b>{x.th}</b> · {x.v.label}</span><span className="text-[12px] font-semibold text-amber-800">{x.v.primary} ›</span></button>)}</section>
 }
 function StatusTab({ rpg, go, view = 'today' }) {
   const unlocked = rpg.achievements.filter((a) => a.unlockedAt || a.ready).length

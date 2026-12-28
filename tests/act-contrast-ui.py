@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 import app, json
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from open_act import act  # noqa
 data = json.load(open('/tmp/fx/rpg.json')); data['farm'].pop('camps', None); data['farm']['campLast'] = {}; data['farm'].setdefault('act', {}).pop('runs', None); app.data = data
-JS = r'''() => { const root = document.querySelector('[data-testid=act-sheet]') || document.querySelector('[data-board]'); const out = []; if (!root) return out; const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',') }
+JS = r'''() => { const root = document.querySelector('[data-testid=act-sheet]') || document.querySelector('[data-board]') || document.querySelector('[data-testid=hall-page]'); const out = []; if (!root) return out; const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',') }
  root.querySelectorAll('*').forEach(el => { if (el.closest('svg') || el.closest('[aria-hidden=true]') || el.tagName === 'KBD') return; const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); const btn = el.tagName === 'BUTTON'; if (own.length < 2 && !btn) return
   const r = el.getBoundingClientRect(), s = getComputedStyle(el); if (r.width < 4 || r.height < 4 || s.visibility === 'hidden' || +s.opacity < .3) return
   let c = el; while ((c = c.parentElement) && c !== root) { const q = c.getBoundingClientRect(), o = getComputedStyle(c).overflowY; if (o !== 'visible' && (r.top < q.top || r.bottom > q.bottom)) return }
@@ -19,7 +19,7 @@ def cr(a, b): a, b = lum(a), lum(b); return (max(a, b) + .05) / (min(a, b) + .05
 bad = []
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]')
-    for g in ['siege', 'boss', 'tourney', 'trail', 'craft', 'garden', 'board', 'merchant', 'fish', 'cp']:
+    for g in ['siege', 'boss', 'tourney', 'trail', 'craft', 'garden', 'board', 'merchant', 'fish']:
         app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(400); act(pg, g); pg.wait_for_timeout(1500)
         for sheet in ['', 'upgrade', 'collection', 'howto']:
             if sheet:

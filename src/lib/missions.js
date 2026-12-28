@@ -24,21 +24,27 @@ export const TICKET_WEEK = 30
  */
 export function settleTickets(t = {}, week) {
   if (t.week === week) return t
-  const cur = { ...t, week, got: 0, bal: t.bal || 0 }, left = []
+  const cur = { ...t, week, got: 0, bal: t.bal || 0, wks: [...(t.wks || []), week].slice(-12) }, left = [] // wks = the weeks somebody opened: what waited was paid in one of them (receipts.js)
   for (const p of t.pend || []) { const a = Math.max(0, Math.min(p.n, TICKET_WEEK - cur.got)); cur.bal += a; cur.got += a; if (p.n > a) left.push({ ...p, n: p.n - a }) }
   cur.pend = left
   return cur
 }
-export function claimTickets(t = {}, n, week, key = null, keep = false) {
+const LOG_MAX = 300
+const note = (t, key, x) => ({ ...t, done: [...(t.done || []), key].slice(-LOG_MAX), amt: Object.fromEntries([...Object.entries(t.amt || {}), [key, x]].slice(-LOG_MAX)) })
+/** the receipt of a key: amt[key] = { n: worth (minus = spent), a: what it really brought (the cap cuts), k: keeps what is over the cap, w: week, b: things that came with it, g + u: group and its whole worth (a medal of a
+ *  puzzle pays only the step up), c: FIAT and GOLD, i + l + m: item of the shop, its period and how many it allows, s: cosmetic, no: undone by the merge }. gameMerge.js replays the receipts of two devices from their shared copy, so whatever changes the tickets must leave one */
+export function claimTickets(t = {}, n, week, key = null, keep = false, more = {}) {
   let cur = settleTickets(t, week)
   if (key && (cur.done || []).includes(key)) return { tickets: cur, added: 0, pending: 0, over: 0, dup: true }
   const added = Math.max(0, Math.min(n, TICKET_WEEK - (cur.got || 0))), rest = Math.max(0, n - added)
   cur = { ...cur, bal: (cur.bal || 0) + added, got: (cur.got || 0) + added }
   if (keep && rest > 0) cur.pend = [...(cur.pend || []), { key: key || `t${Date.now()}`, n: rest, at: Date.now() }]
-  if (key) cur.done = [...(cur.done || []), key].slice(-300)
+  if (key) cur = note(cur, key, { n, a: added + (keep ? rest : 0), ...(keep ? { k: 1 } : {}), w: week, ...more })
   return { tickets: cur, added, pending: keep ? rest : 0, over: keep ? 0 : rest }
 }
-export function addTickets(t = {}, n, week) { return claimTickets(t, n, week) }
+export const addTickets = (t = {}, n, week) => claimTickets(t, n, week)
+/** tickets spent: a receipt of its own for every purchase, with all it gave → { tickets, rid } */
+export function spendTickets(t = {}, cost, week, deal = {}) { const rid = `buy:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; return { rid, tickets: note({ ...t, bal: (t.bal || 0) - cost }, rid, { n: -cost, w: week, ...deal }) } }
 export const ticketsPending = (t = {}) => (t.pend || []).reduce((a, p) => a + p.n, 0)
 export const ticketsLeftWeek = (t = {}, week) => TICKET_WEEK - (settleTickets(t, week).got || 0)
 

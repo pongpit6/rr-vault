@@ -14,7 +14,6 @@ import * as keep from './keep.js'
 import { gradeRaid } from './raid.js'
 import { gradeSneak } from './sneak.js'
 import { clamp } from './kit.js'
-import { ACT_NAME } from '../gameNames.js'
 
 export const PLAY = { ride, delve, fort, brawl, blade, fling, pot }
 /** some games play by richer rules when there is something to reach (a stage, an activity); without an end they stay as they were */
@@ -22,19 +21,11 @@ export const STAGE_PLAY = { fort: keep }
 export const rulesOf = (id, goal) => (goal && STAGE_PLAY[id]) || PLAY[id]
 export const PLAY_IC = { ride: '🐫', delve: '🏮', fort: '🏰', brawl: '👑', blade: '🔨', fling: '🐾', pot: '🌿' }
 /** old arcade game → the one played now */
-export const NOW = { siege: 'fort', boss: 'brawl', duel: 'brawl', dungeon: 'delve', forge: 'blade', garden: 'pot', shop: 'pot', caravan: 'ride' }
-const LV = { beginner: 0, challenger: 1, master: 2, grand: 3 }
-/** the options an activity used to give, as a goal of the new game and one line that says it */
-export function goalOf(old, opt = {}, look = {}) {
+export const NOW = { siege: 'fort', boss: 'brawl', duel: 'brawl', dungeon: 'delve', forge: 'blade', garden: 'pot', shop: 'pot', caravan: 'ride' } // records under the old names; only the workshop still opens a game by one (forge)
+/** a short run for something else than a stage: the workshop's hammering. The modes of an activity are in lib/activities/modes.js */
+export function goalOf(old, opt = {}) {
   const hard = Math.max(0, Math.min(3, opt.hard || 0))
-  if (old === 'siege') return { opt: { waves: 5, hard: hard * 0.8, map: look.map }, tx: 'กันให้ครบ 5 ระลอก' }
-  if (old === 'boss') return { opt: { raid: { id: look.boss || 'king_slime', th: look.name || ACT_NAME.boss, phase: opt.phase || 1 } }, tx: 'ลด HP บอสให้มากที่สุด' }
-  if (old === 'duel') { const [q, h, g, e, c] = opt.w || [3, 3, 3, 3, 3], lv = (LV[opt.bracket] ?? 1) + (opt.k || 0) * 0.4; return { opt: { match: { th: look.name || 'คู่ต่อสู้', spr: look.npc || 'npc_guard', w: [2 + h, 1 + g * 0.6 + c, 1 + q * 0.6 + e], lv, hp: opt.hp || 100, atk: opt.atk || 1 } }, tx: `ล้ม${look.name || 'คู่ต่อสู้'}ให้ได้` } }
-  if (old === 'dungeon') return { opt: { floors: 3, hard }, tx: 'ลงให้ถึงชั้น 3 แล้วกลับออกมา' }
   if (old === 'forge') return { opt: { jobs: 1, hard, wp: opt.wp }, tx: 'ตีดาบให้คม แล้วฟันให้ครบ' }
-  if (old === 'garden') return { opt: { serve: 10, hard: 1 + Math.min(2, hard) }, tx: 'ปรุงให้ลูกค้าครบ 10 คน' }
-  if (old === 'shop') return { opt: { serve: 12, hard: 1 + Math.min(2, hard) }, tx: 'ขายให้ลูกค้าครบ 12 คน' }
-  if (old === 'caravan') return { opt: { laps: 2, hard }, tx: 'เข้าเส้นชัยใน 3 อันดับแรก' }
   return { opt, tx: '' }
 }
 /** how well a run with a goal went; an unfinished one counts for as far as it came */

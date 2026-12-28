@@ -1,5 +1,6 @@
 /* Opening a Crystal Duel pack (owner 23 Dec 2026): tear it, turn the five cards one by one. The cards are already in the
  * collection when this opens; closing or skipping loses nothing. Odds and contents: lib/duel/collection.js. */
+import Turn3D from './Turn3D'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DuelCard, CardFacts, C, nm } from './DuelCard'
@@ -55,6 +56,7 @@ export default function PackOpen({ line, got, coin, busy, onAgain, onClose }) {
       {ph !== 'cards' ? (
         <button type="button" ref={pack} className={`pk-pack ${ph}${packArt(line) ? ' art' : ''}`} style={packArt(line) ? { '--pk': cssUrl(packArt(line)) } : undefined} onClick={tear} data-testid="pk-tear" aria-label="ฉีกซอง"
           onPointerDown={(e) => { y0.current = e.clientX }} onPointerMove={(e) => { if (y0.current != null && Math.abs(e.clientX - y0.current) > 46) { y0.current = null; tear() } }} onPointerUp={() => { y0.current = null }}>
+          {ph === 'pack' && packArt(line) && !calm && <span className="pk-3d"><Turn3D plain free={false} src={packArt(line)} kind="slab" size={Math.round(Math.min(innerWidth * 0.62, 270, innerHeight * 0.44) * (88 / 60) / 0.8)} name={L.name} testid="pk-turn" /></span>}
           <span className="pk-top" /><span className="pk-body"><img src="./sprites/card/cb_a.png" alt="" draggable="false" /><i><Emo e={L.icon} size={46} /></i><b>{L.name}</b><small>5 ใบ</small></span>
           <em>แตะหรือปาดเพื่อฉีกซอง</em>
         </button>
