@@ -35,6 +35,7 @@ function merge3(base, local, remote, path, localNewer) {
   }
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
   if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
+  if (/^farm\.exch\.[^.]+$/.test(path) && local?.key && remote?.key && local.key !== remote.key) return local.key > remote.key ? local : remote // the count of another week or month is not this one's
   if (/^farm\.cpuz\.[^.]+$/.test(path)) return bestMedal(local, remote)
   if (path === 'farm.cpWeekly' && local && remote) return local.week !== remote.week ? (local.week > remote.week ? local : remote) : { ...local, medal: bestMedal(local.medal, remote.medal) }
   if (isObj(local) && isObj(remote)) {
