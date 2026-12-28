@@ -91,11 +91,15 @@ function earn(b, wins, week, min) {
   for (const [k, x] of wins) if (short > 0 && !x.k && got[k] < brought(x)) { const n = Math.min(short, brought(x) - got[k]), now = Math.min(n, Math.max(0, TICKET_WEEK - num(t.got))); got[k] += n; short -= n; t = { ...t, bal: num(t.bal) + now, got: num(t.got) + now, pend: n > now ? [...(t.pend || []), { key: k, n: n - now, at: Date.now() }] : t.pend } }
   return { t, got }
 }
+/** what a device could spend already does not wait, and what it counted this week is counted (an older app notes no weeks) */
+function lift(t, free, got) {
+  let miss = free - num(t.bal), now = 0; const pend = []; for (const p of t.pend || []) { const n = Math.max(0, Math.min(miss, p.n)); miss -= n; now += n; if (p.n > n) pend.push({ ...p, n: p.n - n }) }
+  return { ...t, bal: num(t.bal) + now, pend, got: Math.max(Math.min(TICKET_WEEK, num(t.got) + now), got) }
+}
 /** play receipts from the shared copy on. With `off` a purchase that the tickets do not pay or the shop does not allow is left out and noted there */
 function play(b, list, week, min, off = null) {
   const buys = list.filter(([, x]) => x.n < 0 && !x.no), wins = list.filter(([, x]) => x.n >= 0 && !x.no), cnt = {}
-  const e = earn(b, wins, week, min); let { t } = e; const pend = []; let miss = min.free - num(t.bal); for (const p of t.pend || []) { const n = Math.max(0, Math.min(miss, p.n)); miss -= n; t = { ...t, bal: num(t.bal) + n, got: Math.min(TICKET_WEEK, num(t.got) + n) }; if (p.n > n) pend.push({ ...p, n: p.n - n }) } // what a device could spend already does not wait
-  t = { ...t, pend, got: Math.max(num(t.got), min.got) }
+  const e = earn(b, wins, week, min); let t = lift(e.t, min.free, min.got)
   for (const [k, x] of buys) {
     if (x.l) cnt[slot(x)] ??= b?.farm?.exch?.[x.i]?.key === x.l ? num(b.farm.exch[x.i].n) : 0
     if (off && (num(t.bal) + x.n < 0 || (x.l && cnt[slot(x)] >= x.m))) { off.push(k); continue }
@@ -142,7 +146,7 @@ export function mergeDeals(b, l, r, out, deal) {
     return { ...out, farm }
   }
   const { week, EL, ER } = deal, E = union(EL, ER), min = floor(b, l, r, EL, ER, week), all = [[r, ER, EL], [l, EL, ER]].filter(([d, a, z]) => knows(a, z) && opened(b, d).length === min.wks.length).map(([d]) => T(d))[0], A = play(b, E, week, min); for (const [k, x] of E) amt[k] = all || x.no || x.n < 0 ? x : { ...x, a: A.got[k] }
-  if (all) A.t = { ...all, got: Math.max(num(all.got), min.got) }
+  if (all) A.t = lift(all, min.free - spent(E), min.got)
   farm.tickets = { ...farm.tickets, week, wks: [...new Set([...(tb.wks || []), ...min.wks])].slice(-12), done, amt, pend: A.t.pend || [], bal: Math.max(0, num(A.t.bal)), got: num(A.t.got) }
   // things: every receipt's things once; whatever else changed as before
   const goods = sumOf(E, 'b'), gl = sumOf(EL, 'b'), gr = sumOf(ER, 'b'), bag = { ...farm.bag }
