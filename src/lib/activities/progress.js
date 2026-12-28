@@ -157,6 +157,8 @@ export function upgrade(act = {}, game, track) {
   const next = { ...prog, tokens: prog.tokens - c.need.tk, tracks: { ...prog.tracks, [track]: r + 1 } }
   return { ok: true, act: { ...act, progress: { ...(act.progress || {}), [game]: next } }, from: r, to: r + 1 }
 }
+/** tokens that went into the ranks somebody has */
+export const spentOn = (tracks = {}) => Object.values(tracks || {}).reduce((a, r) => a + RANK_COST.slice(0, r || 0).reduce((x, y) => x + y, 0), 0)
 /** ranks frozen at the start of a run */
 export const snapshot = (prog) => ({ tracks: { ...(prog.tracks || {}) }, content: { ...(prog.masteryByContent || {}) } })
 /** content mastery rank 0..3 at counts 0/3/7/10 (merchant relationships may lower the 10, see TRACKS) */

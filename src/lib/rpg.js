@@ -15,7 +15,7 @@ import { researchNext } from './research'
 import { huntCase, huntClues, huntState, SPAR_BY, SPAR_PAID, MOVES, sparScore, bossPuzzle, bossResolve, scoutTrail, scoutRun } from './minigames'
 import { CP_BY_ID, CP_HAND, CP_TRIES, CP_TK, CP_TURNS, cpCard, cpPlay, cpReward, wsOrder, wsRun, WS_REWARD, ceTrip, ceRun, CE_REWARD, ceMat, kdSiege, kdRun, KD_REWARD, KD_MEMBER, KD_TOWN } from './games2'
 import { POLICY_BY_ID, merchantRequests, routeOfWeek, ROUTE_XP } from './weekly'
-import { KINDS as MS_KINDS, BOARD_SLOTS, GARDEN_PLOTS, PET_TALENT as MS_PET_TALENT, terrainOf, caravanFit, startDays, openEvents, isBack as msBack, resultOf as msResult, addTickets, claimTickets, settleTickets, EXCHANGE_BY_ID, chestRoll, limitKey, COMMON as MS_COMMON, TRADE_MAX } from './missions'
+import { KINDS as MS_KINDS, BOARD_SLOTS, GARDEN_PLOTS, PET_TALENT as MS_PET_TALENT, terrainOf, caravanFit, startDays, openEvents, isBack as msBack, resultOf as msResult, claimTickets, settleTickets, EXCHANGE_BY_ID, spendTickets, chestRoll, limitKey, COMMON as MS_COMMON, TRADE_MAX } from './missions'
 import { buildSlots, buildOf, applyBuild } from './legacy'
 import { PROJECT_BY_ID, projectRaw, researchDiscount, academyDiscount, stallBonus, discounted, GOLD_ITEM_BY_ID, legacyTotal, legacyWeekLeft, SHOWCASE_SLOTS } from './legacy'
 import { FRONT_SLOTS, frontBonus } from './drill'
@@ -1623,7 +1623,7 @@ export function useRpg() {
     if (!done) { saveFarm({ ...f, cpFight: { ...fight, turns } }); return { ...r, done: false } }
     const prev = f.cpuz?.[fight.sid], better = r.win && MEDAL_RANK[r.medal] > (MEDAL_RANK[prev] || 0)
     let tickets = f.tickets, added = 0
-    if (better) { const t = addTickets(f.tickets, CP_TK[r.medal] - (prev ? CP_TK[prev] : 0), weekKey()); tickets = t.tickets; added = t.added }
+    if (better) { const t = claimTickets(f.tickets, CP_TK[r.medal] - (prev ? CP_TK[prev] : 0), weekKey(), `cp:${fight.sid}:${r.medal}`, false, { g: `cp:${fight.sid}`, u: CP_TK[r.medal] }); tickets = t.tickets; added = t.added }
     saveFarm({ ...f, cpFight: null, tickets, ...(better ? { cpuz: { ...(f.cpuz || {}), [fight.sid]: r.medal } } : {}) }); sfx(r.win ? 'levelup' : 'hit')
     return { ...r, done: true, added, newBest: better }
   }
@@ -1811,7 +1811,7 @@ export function useRpg() {
     const f = F(), ms = f.missions?.[id]; if (!ms || !msBack(ms)) return null
     const r = msResult(ms), bag = { ...f.bag }
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
-    const t = addTickets(f.tickets, r.tickets, weekKey())
+    const t = claimTickets(f.tickets, r.tickets, weekKey(), `mission:${id}:${ms.startAt || ms.at || ''}`, false, { b: { ...r.items } })
     const missions = { ...f.missions }; delete missions[id]
     const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: r.failed, items: r.items, tickets: t.added, fiat: r.fiat || 0 }].slice(-20)
     const next = { ...f, bag, tickets: t.tickets, missions, msLog: log }
@@ -2115,7 +2115,7 @@ export function useRpg() {
       const st = campBossState(next), paid = run.paid || []
       const fresh = st.reached.filter((m) => !paid.includes(m.at))
       if (fresh.length) {
-        const t = addTickets(f.tickets, fresh.reduce((a, m) => a + m.tickets, 0), weekKey()); extra.tickets = t.tickets
+        const t = claimTickets(f.tickets, fresh.reduce((a, m) => a + m.tickets, 0), weekKey(), `camp:boss:${run.period || run.id || ''}:${fresh.map((m) => m.at).join('-')}`); extra.tickets = t.tickets
         const mats = fresh.reduce((a, m) => a + (m.mats || 0), 0)
         if (mats) { const k = campCommon(run); extra.bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + mats } }
         next.paid = [...paid, ...fresh.map((m) => m.at)]; next.gotTk = (run.gotTk || 0) + t.added
@@ -2129,7 +2129,7 @@ export function useRpg() {
     const r = campReward(run), camps = { ...f.camps }; delete camps[kind]
     let tickets = f.tickets, added = 0, bag = { ...f.bag }
     if (r) {
-      const t = addTickets(f.tickets, r.tickets, weekKey()); tickets = t.tickets; added = t.added
+      const t = claimTickets(f.tickets, r.tickets, weekKey(), `camp:${kind}:${run.period || run.id || ''}`); tickets = t.tickets; added = t.added
       const k = campCommon(run); bag[k] = (bag[k] || 0) + (r.mats || 0)
       for (const [i, v] of Object.entries(r.items || {})) bag[i] = (bag[i] || 0) + v
     }
@@ -2142,6 +2142,8 @@ export function useRpg() {
    * act.settled = receipts of what was paid, by run id (and boss milestone): only ever added, so a copy from another device can not be paid twice. */
   const modeCtx = () => ({ today: todayBkk(), week: weekKey() })
   const modeRun = (f, id) => MD.runOf(f, id)
+  /** the things of a reward, for its receipt */
+  const goodsOf = (k, rw) => { const o = { ...(rw.items || {}) }; if (rw.mats) o[k] = (o[k] || 0) + rw.mats; return o }
   const modeSave = (f, id, r, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), [id]: r } } })
   const settled = (act, keys) => ({ ...act, settled: { ...(act.settled || {}), ...Object.fromEntries(keys.map((k) => [k, 1])) } })
   const monName = (id) => MON_BY_ID[id]?.name || id
@@ -2155,7 +2157,7 @@ export function useRpg() {
   /** the steps of the boss's HP that are reached and not paid, one receipt each, and the mark of a beaten boss (once) */
   const bossPay = (f, act0, r, st) => {
     let act = act0, tickets = f.tickets, added = 0; const due = MD.owed(act, r, st), extra = {}, down = st.hp <= 0 && !act.settled?.[`${r.id}:down`], pf = r.run.profile; let mat = null
-    for (const x of due) { const t = claimTickets(tickets, x.tickets, weekKey(), `boss:${r.id}:${x.at}`, true); tickets = t.tickets; added += t.added } if (due.length) extra.tickets = tickets
+    for (const x of due) { const t = claimTickets(tickets, x.tickets, weekKey(), `boss:${r.id}:${x.at}`, true, x.mats ? { b: { [campCommon({ id: r.id })]: x.mats } } : {}); tickets = t.tickets; added += t.added } if (due.length) extra.tickets = tickets
     const mats = due.reduce((n, x) => n + (x.mats || 0), 0); if (mats) { mat = campCommon({ id: r.id }); extra.bag = { ...f.bag, [mat]: (f.bag?.[mat] || 0) + mats } }
     act = settled(act, [...due.map((x) => `${r.id}:${x.at}`), ...(down ? [`${r.id}:down`] : [])])
     if (down) { const pr = actProg(act, 'boss'); act = { ...act, progress: { ...act.progress, boss: { ...pr, best: { ...(pr.best || {}), [pf]: Math.min(pr.best?.[pf] || 99, st.raids) }, ...(r.run.mode === 'challenge' ? { badges: { ...(pr.badges || {}), [r.month]: pf } } : {}) } } }; extra.campLog = [...(f.campLog || []), { kind: 'boss', period: r.month, at: Date.now(), medal: 'gold', tickets: added, v: 3 }].slice(-30) }
@@ -2206,7 +2208,7 @@ export function useRpg() {
     const f = F(), cr = CR(f); if (!cr) return null
     const st = CV.orderState(cr.run, cr.actions, crDay(cr)); if (!st.over) return null
     const medal = CV.medalOf(cr.run, st), rw = CV.rewardOf(medal, cr.actions.some((a) => a.cmd !== 'rest')), O = CV.ORDER_BY[cr.run.order]
-    const t = claimTickets(f.tickets, rw.tickets, weekKey(), `craft:${cr.id}`, true), k = campCommon({ id: cr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const t = claimTickets(f.tickets, rw.tickets, weekKey(), `craft:${cr.id}`, true, { b: goodsOf(campCommon({ id: cr.id }), rw) }), k = campCommon({ id: cr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     for (const [i, v] of Object.entries(rw.items || {})) bag[i] = (bag[i] || 0) + v
     const played = cr.actions.some((a) => a.cmd !== 'submit')
     const g = actGrant(ACT(f), 'craft', `craft:${cr.id}:complete`, medal ? 1 : played ? 0.5 : 0, weekKey())
@@ -2239,7 +2241,7 @@ export function useRpg() {
     const f = F(), sg = SG(f); if (!sg) return null
     const st = SV.state(sg.run, sg.actions, sgDay(sg)); if (!st.over) return null
     const rw = SV.rewardOf(st), medal = rw.medal
-    const t = claimTickets(f.tickets, rw.tickets, weekKey(), `siege:${sg.id}`, true), k = campCommon({ id: sg.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const t = claimTickets(f.tickets, rw.tickets, weekKey(), `siege:${sg.id}`, true, { b: goodsOf(campCommon({ id: sg.id }), rw) }), k = campCommon({ id: sg.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     const played = sg.actions.length > 0
     const g = actGrant(ACT(f), 'siege', `siege:${sg.id}:complete`, played ? (medal ? 1 : 0.5) : 0, weekKey())
     const pr = g.act.progress.siege
@@ -2344,7 +2346,7 @@ export function useRpg() {
   const tourneyV3Claim = () => {
     const f = F(), tn = TN(f); if (!tn) return null
     const st = TV.state(tn.run, tn.actions, tnDay(tn)); if (!st.over) return null
-    const rw = TV.rewardOf(st), t = claimTickets(f.tickets, rw.tickets, weekKey(), `tourney:${tn.id}`, true), k = campCommon({ id: tn.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const rw = TV.rewardOf(st), t = claimTickets(f.tickets, rw.tickets, weekKey(), `tourney:${tn.id}`, true, { b: goodsOf(campCommon({ id: tn.id }), rw) }), k = campCommon({ id: tn.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     const runs = { ...(ACT(f).runs || {}) }; delete runs.tourney
     const champ = rw.medal === 'gold' ? (f.champ || 0) + 1 : f.champ
     const log = [...(f.campLog || []), { kind: 'tourney', period: tn.period, at: Date.now(), medal: rw.medal, tickets: t.added, v: 3 }].slice(-30)
@@ -2369,7 +2371,7 @@ export function useRpg() {
   const trailV3Claim = () => {
     const f = F(), tr = XP_(f); if (!tr) return null
     const st = XV.state(tr.run, tr.actions, xDay(tr)); if (!st.done && !st.failed) return null
-    const rw = XV.rewardOf(st), t = claimTickets(f.tickets, rw.tickets, weekKey(), `trail:${tr.id}`, true), k = campCommon({ id: tr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
+    const rw = XV.rewardOf(st), t = claimTickets(f.tickets, rw.tickets, weekKey(), `trail:${tr.id}`, true, { b: goodsOf(campCommon({ id: tr.id }), rw) }), k = campCommon({ id: tr.id }), bag = { ...f.bag, [k]: (f.bag?.[k] || 0) + rw.mats }
     const played = tr.actions.length > 0
     const g = actGrant(ACT(f), 'trail', `trail:${tr.id}:complete`, played ? (st.done ? 1 : 0.5) : 0, weekKey()), pr = g.act.progress.trail
     const used = st.day + 1, keyB = `${tr.run.map}:${tr.run.obj}`, days = st.done ? { ...(pr.days || {}), [keyB]: Math.min(pr.days?.[keyB] || 99, used) } : pr.days, best = pr.best // days it took; `best` keeps the steps of the old map
@@ -2432,7 +2434,7 @@ export function useRpg() {
     const r = GB.resultOf(ms), bag = { ...f.bag }
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
     if (r.returned) bag[ms.cargo.k] = (bag[ms.cargo.k] || 0) + r.returned
-    const t = addTickets(f.tickets, r.tickets, weekKey())
+    const t = claimTickets(f.tickets, r.tickets, weekKey(), `board:${ms.id}`, false, { b: { ...r.items, ...(r.returned ? { [ms.cargo.k]: (r.items[ms.cargo.k] || 0) + r.returned } : {}) } })
     const g = actGrant(ACT(f), 'board', `board:${ms.id}`, r.ok ? 1 : 0.5, weekKey()), pr = g.act.progress.board
     const mc = r.ok && ms.who ? { ...(pr.masteryByContent || {}), [ms.who]: (pr.masteryByContent?.[ms.who] || 0) + 1 } : pr.masteryByContent
     const best = r.ok ? { ...(pr.best || {}), [ms.sub]: (pr.best?.[ms.sub] || 0) + 1 } : pr.best
@@ -2475,8 +2477,8 @@ export function useRpg() {
     let tickets = f.tickets, added = 0, patch = {}, act = { ...ACT(f), runs }, g = null
     if (x.paid && !end.gaveUp) { g = actGrant(act, 'cp', `cp:${todayBkk()}:${f.cpTries?.n || 0}:${x.sid}`, medal ? 1 : 0.5, weekKey()); act = { ...g.act, runs } } // V2: giving up pays no EXP or tokens
     const pr = act.progress?.cp || actProg(act, 'cp')
-    if (x.paid && medal && !x.weekly && x.mode !== 'master') { const prev = f.cpuz?.[x.sid]; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cp:${x.sid}:${medal}`, true); tickets = t.tickets; added = t.added; patch.cpuz = { ...(f.cpuz || {}), [x.sid]: medal } } }
-    if (x.paid && medal && x.weekly) { const prev = f.cpWeekly?.week === x.week ? f.cpWeekly.medal : null; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cpw:${x.week}:${medal}`, true); tickets = t.tickets; added = t.added; patch.cpWeekly = { week: x.week, medal } } }
+    if (x.paid && medal && !x.weekly && x.mode !== 'master') { const prev = f.cpuz?.[x.sid]; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cp:${x.sid}:${medal}`, true, { g: `cp:${x.sid}`, u: CPV.CP_TK[medal] }); tickets = t.tickets; added = t.added; patch.cpuz = { ...(f.cpuz || {}), [x.sid]: medal } } }
+    if (x.paid && medal && x.weekly) { const prev = f.cpWeekly?.week === x.week ? f.cpWeekly.medal : null; if ((MEDAL_RANK[medal] || 0) > (MEDAL_RANK[prev] || 0)) { const t = claimTickets(f.tickets, CPV.CP_TK[medal] - (prev ? CPV.CP_TK[prev] : 0), weekKey(), `cpw:${x.week}:${medal}`, true, { g: `cpw:${x.week}`, u: CPV.CP_TK[medal] }); tickets = t.tickets; added = t.added; patch.cpWeekly = { week: x.week, medal } } }
     const bk = `${x.mode}:${x.sid}`, best = medal ? { ...(pr.best || {}), [bk]: Math.max(pr.best?.[bk] || 0, MEDAL_RANK[medal]) } : pr.best
     act = { ...act, progress: { ...(act.progress || {}), cp: { ...pr, best } } }
     saveFarm({ ...f, tickets, ...patch, act }); sfx(medal ? 'levelup' : 'hit')
@@ -2567,7 +2569,7 @@ export function useRpg() {
     if (give.pick) bag[pick] = (bag[pick] || 0) + give.pick
     const eq = give.eqShards ? { ...(f.eq || {}), shards: (f.eq?.shards || 0) + give.eqShards } : f.eq
     const exch = x.limit ? { ...(f.exch || {}), [xid]: { key: lk, n: used + 1 } } : f.exch
-    const nf = { ...f, bag, eq, exch, tickets: { ...t, bal: t.bal - x.cost } }
+    const nf = { ...f, bag, eq, exch, tickets: spendTickets(t, x.cost, weekKey(), { ...(give.items || {}), ...(give.pick ? { [pick]: give.pick } : {}), ...(give.eqShards ? { '#shards': give.eqShards } : {}) }) }
     const d = fresh(), cos = give.cosmetic ? { cosmetics: { ...(d.cosmetics || {}), [give.cosmetic]: now() } } : {}
     pay(give.fiat || 0, give.gold || 0, { icon: '🎟️', text: `แลกตั๋ว ${x.cost} ใบ: ${chest ? `หีบผจญภัย → ${chest.text}` : x.name}` }, { farm: nf, ...cos }); sfx(chest ? 'levelup' : 'coin')
     return { ok: true, chest }

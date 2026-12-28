@@ -29,16 +29,22 @@ export function settleTickets(t = {}, week) {
   cur.pend = left
   return cur
 }
-export function claimTickets(t = {}, n, week, key = null, keep = false) {
+const LOG_MAX = 300
+const note = (t, key, x) => ({ ...t, done: [...(t.done || []), key].slice(-LOG_MAX), amt: Object.fromEntries([...Object.entries(t.amt || {}), [key, x]].slice(-LOG_MAX)) })
+/** the receipt of a key: amt[key] = { n: worth (minus = spent), k: keeps what is over the cap, w: week, b: things that came with it, g + u: group and its whole worth (a medal of a
+ *  puzzle pays only the step up) }. gameMerge.js replays the receipts of two devices from their shared copy, so whatever changes the tickets must leave one */
+export function claimTickets(t = {}, n, week, key = null, keep = false, more = {}) {
   let cur = settleTickets(t, week)
   if (key && (cur.done || []).includes(key)) return { tickets: cur, added: 0, pending: 0, over: 0, dup: true }
   const added = Math.max(0, Math.min(n, TICKET_WEEK - (cur.got || 0))), rest = Math.max(0, n - added)
   cur = { ...cur, bal: (cur.bal || 0) + added, got: (cur.got || 0) + added }
   if (keep && rest > 0) cur.pend = [...(cur.pend || []), { key: key || `t${Date.now()}`, n: rest, at: Date.now() }]
-  if (key) { cur.done = [...(cur.done || []), key].slice(-300); cur.amt = Object.fromEntries([...Object.entries(cur.amt || {}), [key, [n, keep ? 1 : 0, week]]].slice(-60)) } // amt: what each late receipt was worth and its week: gameMerge.js replays the receipts of two devices with it
+  if (key) cur = note(cur, key, { n, ...(keep ? { k: 1 } : {}), w: week, ...more })
   return { tickets: cur, added, pending: keep ? rest : 0, over: keep ? 0 : rest }
 }
-export function addTickets(t = {}, n, week) { return claimTickets(t, n, week) }
+export const addTickets = (t = {}, n, week) => claimTickets(t, n, week)
+/** tickets spent: a receipt of its own for every purchase, with the things bought */
+export function spendTickets(t = {}, cost, week, b = null) { return note({ ...t, bal: (t.bal || 0) - cost }, `buy:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, { n: -cost, w: week, ...(b ? { b } : {}) }) }
 export const ticketsPending = (t = {}) => (t.pend || []).reduce((a, p) => a + p.n, 0)
 export const ticketsLeftWeek = (t = {}, week) => TICKET_WEEK - (settleTickets(t, week).got || 0)
 
