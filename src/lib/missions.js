@@ -24,7 +24,7 @@ export const TICKET_WEEK = 30
  */
 export function settleTickets(t = {}, week) {
   if (t.week === week) return t
-  const cur = { ...t, week, got: 0, bal: t.bal || 0 }, left = []
+  const cur = { ...t, week, got: 0, bal: t.bal || 0, wks: [...(t.wks || []), week].slice(-12) }, left = [] // wks = the weeks somebody opened: what waited was paid in one of them (receipts.js)
   for (const p of t.pend || []) { const a = Math.max(0, Math.min(p.n, TICKET_WEEK - cur.got)); cur.bal += a; cur.got += a; if (p.n > a) left.push({ ...p, n: p.n - a }) }
   cur.pend = left
   return cur
