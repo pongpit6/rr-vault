@@ -71,6 +71,7 @@ jobs:
       - run: node scripts/bake-px.mjs --check
       - run: node tests/check-blow.mjs
       - run: node tests/check-big.mjs
+      - run: node tests/check-rise.mjs
       - run: node tests/check-v2-tickets.mjs
       - run: node tests/check-v2-view.mjs
       - run: node tests/check-v2-rest.mjs

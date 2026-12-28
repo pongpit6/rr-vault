@@ -1909,3 +1909,9 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 @keyframes duHop { 0% { transform: translateY(8px) scale(.96); } 60% { transform: translateY(-3px) scale(1.02); } 100% { transform: none; } }
 @media (min-width: 900px) { .du-foes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .du-packs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .duel-face, .du-foe-top, .du-vs-row, .du-badge.hot i, .pk-pack.art .pk-body::after { animation: none !important; } }
+/* the guardian maiden behind the hero when a level is gained (28 Dec 2026, DECISION_LOG #123) */
+.mo-maiden { position: absolute; left: 50%; bottom: 92px; width: 276px; height: 276px; margin-left: -138px; background-size: 800% 100%; image-rendering: pixelated; animation: moMaidF 1.9s .25s steps(1) both, moMaidUp 1.9s .25s cubic-bezier(.2,.8,.3,1) both; } .mk-level .mo-hop { position: relative; z-index: 1; }
+.calm .mo-maiden { animation: none; background-position: 42.857% 0; }
+@keyframes moMaidF { 0% { background-position: 0 0; } 10% { background-position: 14.286% 0; } 20% { background-position: 28.571% 0; } 30% { background-position: 42.857% 0; } 46% { background-position: 57.143% 0; } 66% { background-position: 71.429% 0; } 78% { background-position: 85.714% 0; } 92%, 100% { background-position: 100% 0; } }
+@keyframes moMaidUp { 0% { opacity: 0; transform: translateY(110px); } 14% { opacity: 1; } 40% { transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-46px); } }
+@media (prefers-reduced-motion: reduce) { .mo-maiden { animation: none; background-position: 42.857% 0; } }

@@ -42,11 +42,8 @@ React 19, Vite, zustand, Tailwind v4, PWA, Supabase · `main` ขึ้นเว
 | ชุดทดสอบ | `tests/check-*.mjs` และ `.github/workflows/lore-ui.yml` |
 
 ## 6. Now
-- เว็บจริง: PR #138 เกมใหญ่ ชุด 1+2 (28 Dec 2026)
-- กำลังทำ: แผนเกมใหญ่ 4 ชุด เจ้าของอนุญาตให้ merge แต่ละชุดของแผนนี้เมื่อผ่านทดสอบและ Codex ตรวจแล้ว (28 Dec 2026)
-  - ชุด 1+2 (ขึ้นเว็บแล้ว): Monster Arena, Brawl, Tower Defense, Town Raid, บอสใหญ่, โต๊ะ Crystal Duel
-  - ชุด 3+4 `feat/big-three` (DECISION_LOG #122): Crystal Duel ส่วนที่เหลือ (ภาพเท่านั้น), Swarm, Deep Dungeon, Shadow Skies, Potion Pot
-  - และ Kart Rush, Blade Forge, Crystal Pinball, Moonlight Heist, Giant Catch
+- เว็บจริง: PR #139 เกมใหญ่ ชุด 3+4 (28 Dec 2026)
+- กำลังทำ: `feat/rise-fx` เอฟเฟกต์เลเวลอัพและอัพขั้นแบบใหม่ (DECISION_LOG #123) รอเจ้าของสั่ง merge
 
 ## 7. Review log
 | วันที่ | ส่วน | รอบ | ผล |

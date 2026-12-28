@@ -36,7 +36,7 @@ export default function Moments() {
       if (big) for (const k of [420, 780, 1140]) on(k, () => { sfx('clash'); const c = at(); if (!c) return; const r = c.getBoundingClientRect(); fx.spark({ x: r.left + r.width * 0.2, y: r.top + r.height * 0.72 }, { n: 12 }); fx.smoke({ x: r.left + r.width / 2, y: r.bottom - 14 }, { n: 4, spread: r.width * 0.5 }) })
       on(big ? HIT : 60, () => { const c = at(); sfx('boom'); sfx('levelup'); if (!c || !full) return; const r = c.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; fx.smoke({ x: p.x, y: r.bottom - 10 }, { n: m.small ? 8 : 20, r: 16, spread: r.width }); if (big) { fx.rays(p, { r: 250, n: 16, life: 1400 }); fx.ring(p, { r: 170, life: 520, width: 9 }); shake(box.current, 0.9) } fx.spark(p, { n: big ? 40 : 14, speed: 560 }) })
     } else if (m.kind === 'land' && big) { /* the picture has its own sounds */ } else {
-      on(big ? 520 : 140, () => { const c = at(); sfx(m.kind === 'medal' ? 'perfect' : 'levelup'); if (big) sfx('boom'); if (!c || !full) return; const r = c.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; fx.ring(p, { r: m.small ? 60 : 180, life: 520, width: m.small ? 4 : 9 }); fx.spark(p, { n: m.small ? 14 : 44, speed: m.small ? 260 : 620 }); if (big) { fx.rays(p, { r: 280, n: 18, life: 1700 }); shake(box.current, 0.7) } })
+      on(big ? 520 : 140, () => { const c = at(); sfx(m.kind === 'medal' ? 'perfect' : 'levelup'); if (big) sfx('boom'); if (!c || !full) return; const r = c.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; if (m.kind === 'level' && big) return /* the maiden tells it, nothing is laid over her */; fx.ring(p, { r: m.small ? 60 : 180, life: 520, width: m.small ? 4 : 9 }); fx.spark(p, { n: m.small ? 14 : 44, speed: m.small ? 260 : 620 }); if (big) { fx.rays(p, { r: 280, n: 18, life: 1700 }); shake(box.current, 0.7) } })
       if (big) on(900, () => { const c = at(); if (c) fx.sparkle(c, { n: 14, spread: 110 }) })
     }
     on((big ? MS[m.kind] : 2400) || 2600, end)
@@ -52,7 +52,7 @@ export default function Moments() {
     <span className="mo-scaf" aria-hidden><i /><i /><i /><i /><i /></span>
     <img className="mo-new" src={spr(m.to)} alt="" />
   </> : m.kind === 'medal' ? <span className="mo-medal"><MedalIcon m={one} size={m.small ? 30 : 62} /></span>
-    : m.kind === 'level' ? <><span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span><b className="mo-lv num">{m.lv}</b></>
+    : m.kind === 'level' ? <>{!m.small && <i className="mo-maiden" style={{ backgroundImage: 'url("./sprites/big/maiden.png")' }} data-testid="mo-maiden" />}<span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span><b className="mo-lv num">{m.lv}</b></>
     : m.kind === 'land' ? <img className="mo-landpic" src={spr(`map_${m.map}`)} alt="" /> : m.kind === 'day' ? <span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span> : <span className="mo-medal"><MedalIcon m={m} size={m.small ? 30 : 62} /></span>
   const title = { build: m.name, medal: m.items?.length > 1 ? `${m.items.length} ACHIEVEMENTS` : one?.name, level: `LEVEL ${m.lv}!`, rank: m.name, goal: m.name, day: 'PERFECT DAY!', land: m.name }[m.kind]
   const sub = { build: m.sub, medal: m.items?.length > 1 ? m.items.slice(0, 3).map((x) => x.name).join(' · ') : one?.sub, level: m.name, rank: m.sub, goal: m.sub, day: m.sub, land: 'เปิดให้ล่าแล้ว ใครอยู่ในนั้นบ้างนะ' }[m.kind]

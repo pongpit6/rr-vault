@@ -10,7 +10,7 @@ import { BUILDINGS, HALL } from '../../lib/town'
 import { PROJECTS, hasProject } from '../../lib/legacy'
 import { withNpc, npcService } from '../../lib/services'
 import { sfx } from '../../lib/sfx'
-import { strip } from '../../lib/fx'
+import { crew, smoke } from '../../lib/fx'
 
 export function Street({ rpg, sel, onSelect }) {
   const T = rpg.town, tap = (i) => { sfx('open'); onSelect(i) }, stars = (n) => <em aria-label={`ระดับ ${n}`}>{'★'.repeat(n)}</em>
@@ -30,6 +30,6 @@ export function Projects({ rpg }) {
   return <>
     <div className="tn-head"><b><En t="Town Projects" th="โครงการใหญ่ของเมือง" /></b><small>เมือง Lv {land}</small><Info label="โครงการเมือง">{`สร้างครั้งเดียว ไม่บังคับ ไม่จำเป็นต่อเนื้อเรื่องหลัก${cut ? ` · นายธนาคารลดราคาให้ ${cut}%` : ''}`}</Info></div>
     <Tn split className="mt-2"><Rail big label="โครงการเมือง" on={on} onPick={(i) => { setOn(i); setSay(null) }} items={PROJECTS.map((x) => { const b = hasProject(town, x.id); return { id: x.id, label: x.name, art: <img src={spr(PIC[x.id])} alt="" width="74" className={b ? '' : 'tn-shade'} />, done: b, tag: b ? '✓' : land < x.land ? <><Emo e="🔒" size={14} /> Lv {x.land}</> : cost(x).toLocaleString(), testid: `project-${x.id}` } })} />
-      <Pick k={p.id} art={<img src={spr(PIC[p.id])} alt="" width="84" className={built ? '' : 'tn-shade'} style={{ imageRendering: 'pixelated' }} />} name={p.name} sub={say} subColor="#6ee7b7" action={<Go ok={!built && land >= p.land && rpg.wallet.fiat >= price} why={why} onClick={() => { if (!rpg.buildProject(p.id)) return sfx('error'); sfx('build'); setTimeout(() => sfx('win'), 250); strip('.tn-pick-art', 'vanishpoof', { size: 150 }); strip('.tn-pick-art', 'levelupglow', { size: 150, life: 900, delay: 380 }); setSay('สร้างเสร็จแล้ว!') }} testid={`project-build-${p.id}`}>สร้าง <Fiat v={price} /></Go>}>{p.what.split(' · ').map((w) => <p key={w}>{w}</p>)}</Pick></Tn>
+      <Pick k={p.id} art={<img src={spr(PIC[p.id])} alt="" width="84" className={built ? '' : 'tn-shade'} style={{ imageRendering: 'pixelated' }} />} name={p.name} sub={say} subColor="#6ee7b7" action={<Go ok={!built && land >= p.land && rpg.wallet.fiat >= price} why={why} onClick={() => { if (!rpg.buildProject(p.id)) return sfx('error'); sfx('build'); crew('.tn-pick-art', { h: 120 }); for (const ms of [200, 370, 540, 710]) setTimeout(() => sfx('clash'), ms); setTimeout(() => { sfx('win'); smoke(document.querySelector('.tn-pick-art'), { n: 10 }) }, 850); setSay('สร้างเสร็จแล้ว!') }} testid={`project-build-${p.id}`}>สร้าง <Fiat v={price} /></Go>}>{p.what.split(' · ').map((w) => <p key={w}>{w}</p>)}</Pick></Tn>
   </>
 }

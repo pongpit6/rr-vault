@@ -15,6 +15,7 @@ import { drawAmbientList } from './ambient'
 import { bkkHour } from '../lib/bkkDate'
 import { motionOn } from '../lib/juice'
 import { blow, drawPx, nearColour, warmBlow } from './pixBlow'
+import { drawMaiden } from './riseFx'
 
 /* ambient creatures per realm (bt_0 graveyard … bt_4 golden palace) and time of day — same format as the hunt scene */
 const BT_AMBIENT = [
@@ -628,8 +629,7 @@ export default function BattleScene({
       drawStill(g, P.current.pet || 'pet_fox', s.petX - 12, gy + 9 - Math.round(hop) - (Math.floor(now / 400) % 2), 24)
       s.heroFlash = Math.max(0, s.heroFlash - dt)
       if (s.levelGlow > 0) {
-        g.fillStyle = `rgba(253,224,71,${(s.levelGlow / 1700) * 0.3})`
-        g.fillRect(Math.round(hx) + 8, 0, 48, gy)
+        drawMaiden(g, still('big/maiden'), 1 - s.levelGlow / 1700, Math.round(hx) + 32, gy + 8, 58)
         s.levelGlow -= dt
       }
       // slash arc on the hit frame, coloured by the weapon tier

@@ -9,9 +9,12 @@ import { still, frame } from './BattleScene'
 import { deathOf } from './arcade/paint'
 import { pose, weather, arriveOf } from './play/show'
 import { sfx } from '../lib/sfx'
+import { drawMaiden } from './riseFx'
 
-export const HUNT_FX = ['impact', 'parryflash', 'critflash', 'crossslash', 'multislash', 'hammercrush', 'windblades', 'firenova', 'starfall', 'thunderstrike', 'iceshatter', 'shieldshatter', 'vanishpoof', 'soulwisp', 'rockeruption', 'levelupglow', 'burnsparks', 'poisondrips', 'icecrystaltrap', 'stunbolts', 'blastwave']
+export const HUNT_FX = ['impact', 'parryflash', 'critflash', 'crossslash', 'multislash', 'hammercrush', 'windblades', 'firenova', 'starfall', 'thunderstrike', 'iceshatter', 'shieldshatter', 'vanishpoof', 'soulwisp', 'rockeruption', 'burnsparks', 'poisondrips', 'icecrystaltrap', 'stunbolts', 'blastwave']
 HUNT_FX.forEach((k) => still(`gv/${k}`))
+/** the maiden over the hero who has gained a level; loaded when she is first needed */
+export const maidenOver = (g, u, x, foot, h) => drawMaiden(g, still('big/maiden'), u, x, foot, h)
 /** one frame of a strip, middle at (x, y) */
 export function strip(g, name, u, x, y, z, alpha = 1) { const im = still(`gv/${name}`), sp = SHEETS[`gv/${name}`]; if (!im || !sp || u < 0 || u >= 1) return; g.save(); g.globalAlpha *= alpha; g.drawImage(im, Math.floor(u * sp.n) * sp.w, 0, sp.w, sp.h, Math.round(x - z / 2), Math.round(y - z / 2), z, z); g.restore() }
 export const gvFx = (name, x, y, z, life = 420, wait = 0) => ({ kind: 'gv', name, x, y, z, life: life + wait, max: life })
@@ -92,5 +95,5 @@ export function expBar(g, s, hero, now, dt) {
   const u = s.lvUp ? Math.min(1, (now - s.lvUp) / 700) : 1, { x, y, w } = BAR, pop = s.xpPop > 0 ? 1 : 0; g.save(); g.fillStyle = 'rgba(11,18,32,.82)'; g.fillRect(x - 4, y - 7 - pop, w + 8, 12 + pop * 2); g.fillStyle = '#1e293b'; g.fillRect(x + 32, y - 3, w - 34, 5); g.fillStyle = pop ? '#e0f2fe' : '#38bdf8'; g.fillRect(x + 32, y - 3, Math.round((w - 34) * s.xp), 5); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + 32, y - 3, Math.round((w - 34) * s.xp), 1)
   g.translate(x + 14, y + 3); g.scale(1, Math.abs(Math.cos(u * Math.PI * 2)) || 0.05); g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillStyle = u < 1 ? '#fde047' : '#fff'; g.fillText(`Lv ${s.lv}`, 0, 0); g.restore()
 }
-export const levelUp = (s, now) => s.lvUp && now - s.lvUp < 1500 ? (now - s.lvUp) / 1500 : null
+export const levelUp = (s, now) => s.lvUp && now - s.lvUp < 1700 ? (now - s.lvUp) / 1700 : null
 export { frame }
