@@ -18,8 +18,9 @@ import { Dots } from './Dots'
 
 const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
-/** frames of the PixelLab sit-down loops (64×64 strips) */
-const SIT = { hero: 5, healer: 5, mage: 5, ranger: 5 }
+/** sit-down loops, 5 frames of 64×64: four by PixelLab, the hero's other 30 outfits by GPT after our own pictures (28 Dec 2026) */
+const SIT = 5
+const sitOf = (sprite) => `camp_sit_${heroSheet(`${sprite}_idle`).slice(0, -5)}`
 /* the work scenes (PixelLab, one per routine, 4 times of day): feet row (of 120) and the spots that move.
    fx: [type, x, y, size/extra] with x, y as fractions of the picture. glow = lamp/fire/crystal light, spark = rising embers,
    smoke = rising puffs, twinkle = crystal glints, dust = motes in a light beam, shimmer = light on water.
@@ -101,8 +102,7 @@ export function CampScene({ rpg, mapId }) {
   const pose = (p) => {
     if (tod === 'night') return 'sleep'
     if (tod === 'morning') return 'idle'
-    // sitting poses exist for the four base looks; another outfit or skin stands by the fire instead
-    return SIT[p.sprite] && heroSheet(`${p.sprite}_idle`) === `${p.sprite}_idle` ? 'sit' : 'idle'
+    return ['hero', 'mage', 'ranger', 'healer'].includes(p.sprite) ? 'sit' : 'idle' // tests/check-blow.mjs: every outfit has its strip
   }
   const sleepers = resting.filter((p) => pose(p) === 'sleep').length
   const ground = MAP_GROUND[mapId] || 100, top = bgTop(ground)
@@ -120,7 +120,7 @@ export function CampScene({ rpg, mapId }) {
       {resting.map((p, i) => {
         const x = [140, 168, 235, 258][i], ps = pose(p)
         if (ps === 'sleep') return null
-        if (ps === 'sit') return <Strip key={p.id} src={`camp_sit_${p.sprite}`} n={SIT[p.sprite]} fps={3} x={x} now={now} flip={x > 200} />
+        if (ps === 'sit') return <Strip key={p.id} src={sitOf(p.sprite)} n={SIT} fps={3} x={x} now={now} flip={x > 200} />
         const nm = sheetOf(p.sprite, 'idle'), sp = SHEETS[nm] || SHEETS[`${p.sprite}_idle`]
         return <Strip key={p.id} src={nm} n={sp?.n || 5} seq={sp?.seq} fps={4} x={x} now={now} flip={x > 200} />
       })}

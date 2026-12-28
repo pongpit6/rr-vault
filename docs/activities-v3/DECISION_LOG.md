@@ -658,3 +658,10 @@ Owner: "ใน Game Juice ยังมีอะไรที่ช่วยให
 - A glowing monster that wins stays glowing after the fight; before, it turned plain.
 - Town siege board: a wave of three large foes stood on the front slot and took the tap; taps pass through them now.
 - Claude and Codex share `PROJECT_STATE.md`. Codex reviews and does not write; only the owner merges.
+
+## 120. A pixel blow, and everybody sits by the fire (owner 28 Dec 2026)
+- **The blow** of the hunt and the battle scene is drawn in hard pixels: sickle, star and splinters, ring and cracks in the ground, dust. Own painter `scripts/pixfx.mjs`, baked to 21 strips (`node scripts/bake-px.mjs`, 35 KB); the app only plays the strips. Codex advised strips over drawing live on the phone, not fetched at the start.
+- Colour: element of the weapon, else fire; mage fire, ranger jade, healer gold, shadows void; in the battle scene the colour nearest to the weapon tier. Weapons with a blow of their own (hammer, spear, twin, staff) keep it and get the burst, the ground and the dust.
+- Gone in full motion: soft light, thin ring, white screen at a critical hit, white squares at a kill. Reduced motion looks as before.
+- **Camp:** the hero sits in all 30 other outfits (ranks 2 to 6, 16 shop, 4 birthday, 5 graduation; before, he stood). Drawn by GPT in the owner's ChatGPT after our own strip and outfits, brought to 64 px in the colours of each outfit. A new outfit without a strip fails `tests/check-blow.mjs`.
+- Looks only: no rule, reward, chance or time of a fight changed.
