@@ -27,11 +27,11 @@ export const blow = (c, x, y, gy, h, { crit = false, own = false } = {}) => {
   return [px('quake', c, x, gy - 3, z, { under: true }), ...(own ? [] : [px('cut', c, x - 6 * z, y, z)]), px('burst', c, x, y, z), px('dust', null, x, gy - 20 * z, z)]
 }
 export const nick = (c, x, y, z = 1) => px('nick', c, x, y, z)
-/** false for a blow whose picture has not come yet */
-export const started = (p) => !(p.kind === 'px' && p.wait && p.life === p.max)
+/** false for a blow that was asked to draw and has shown nothing yet, however long it has waited */
+export const started = (p) => !(p.kind === 'px' && p.wait && !p.shown)
 /** one frame, hard pixels; p.life runs down outside. A picture still on its way holds the first frame, but not for ever */
 export function drawPx(g, p) {
   const im = still(p.name), sp = SHEETS[p.name]; if (!im && (p.wait = (p.wait || 0) + 1) < 20) p.life = p.max; if (!im || !sp || p.life <= 0) return
-  const f = Math.min(sp.n - 1, Math.floor((1 - p.life / p.max) * sp.n)), w = Math.round(sp.w * p.z), h = Math.round(sp.h * p.z), was = g.imageSmoothingEnabled
+  p.shown = 1; const f = Math.min(sp.n - 1, Math.floor((1 - p.life / p.max) * sp.n)), w = Math.round(sp.w * p.z), h = Math.round(sp.h * p.z), was = g.imageSmoothingEnabled
   g.imageSmoothingEnabled = false; g.drawImage(im, f * sp.w, 0, sp.w, sp.h, Math.round(p.x - w / 2), Math.round(p.y - h / 2), w, h); g.imageSmoothingEnabled = was
 }
