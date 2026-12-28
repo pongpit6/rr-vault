@@ -211,7 +211,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     } else s.idleSince = 0
     // the next real fight is still to come: they keep trading blows with the one in front of them, without a result
     if (s.cur?.spar && (s.queue.length || !live || !JM.full)) { s.cur = null; s.monId = s.queue.length ? null : s.monId }
-    if (!s.cur && !s.queue.length && live && JM.full && party.some((p) => p.joined)) { if (s.monId == null && now - (s.goneAt || 0) > 1700) { s.monId = s.nextMon || idleMon; s.spawn = now } if (s.monId != null && MON_BY_ID[s.monId] && now - (s.spawn || 0) > 640) s.cur = { spar: true, replay: true, mon: s.monId, win: false, drops: {}, t: 0, dur: 1e9, pre: 1e9, hp: 1, who: 'none', shadow: -1 } }
+    if (!s.cur && !s.queue.length && live && JM.full && party.some((p) => p.joined)) { if (s.monId == null && now - (s.goneAt || 0) > 1700) { s.monId = s.nextMon || idleMon; s.monGlow = false; s.spawn = now } if (s.monId != null && MON_BY_ID[s.monId] && now - (s.spawn || 0) > 640) s.cur = { spar: true, replay: true, mon: s.monId, win: false, drops: {}, t: 0, dur: 1e9, pre: 1e9, hp: 1, who: 'none', shadow: -1 } }
     // next fight from the queue; faster when several are waiting
     if (!s.cur && s.queue.length) {
       const e = s.queue.shift()
@@ -224,7 +224,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (!e.replay && !e.train) setTimeout(() => sfx(cast ? 'magic' : 'whoosh'), cast ? 0 : 180)
       if (s.monId === null) s.spawn = now // the board was empty after a kill: the next monster walks in
       if (!e.replay && !e.train) s.nextMon = e.mon
-      s.monId = e.mon; s.bg = e.map || s.bg
+      s.monId = e.mon; s.monGlow = !!e.glow; s.bg = e.map || s.bg
       P.current.onMon?.(e.mon)
     }
     const c = s.cur
@@ -396,7 +396,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     const mon = s.monId === null ? null : MON_BY_ID[s.monId] || MON_BY_ID[idleMon]
     if (mon) {
       // PixelLab idle animation (8-frame strip) when it exists, else the still; a glowing night monster has its own art
-      const g8 = Math.floor(now / 140) % 8, gl = c ? c.glow : mapId === 'core' // everything in the crystal core glows
+      const g8 = Math.floor(now / 140) % 8, gl = c && !c.spar ? c.glow : (s.monGlow && s.monId != null) || mapId === 'core' // everything in the crystal core glows
       const im = (gl && (frame(`mon_${mon.id}_glow_anim`, g8) || still(`mon_${mon.id}_glow`))) || frame(`mon_${mon.id}_anim`, g8) || still(`mon_${mon.id}`)
       const h = MON_H[mon.kind] || 64
       let x = W - h - 14, y = GY - h + (Math.floor(now / 400) % 2), alpha = 1, mode = false
@@ -421,9 +421,10 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       // the armour of a big one bursts half way through
       if (c && c.hp != null && mon.kind !== 'normal' && !c.broken && c.hpv < 0.62 && hold && JM.full) { c.broken = true; s.fx.push(gvFx('shieldshatter', x + h / 2, y + h / 2, h * 1.3, 560), { kind: 'num', text: 'ARMOR BREAK!', x: x + h / 2 - 20, y: y - 16, life: 1100, color: '#fca5a5' }); kick(s, now, 7, 260); if (!c.replay) { sfx('snap'); sfx('roar') } }
       if (im) {
-        const lk = !c || gl ? null : !c.win && k > 0.5 && k < 0.85 && !(k < 0.6 && mode) ? (k - 0.5) / 0.35 : hold && c.lunge && now - c.lunge < 560 ? (now - c.lunge) / 560 : null
-        const hk = !c || gl ? null : hold && c.flinch && now - c.flinch < 260 ? (now - c.flinch) / 260 : mode ? Math.min(0.99, Math.max(0, (k - 0.5) / 0.2)) : null
-        const hurtM = lk != null ? frame(`mon_${mon.id}_atk`, Math.floor(lk * 6.99)) : hk != null ? frame(`mon_${mon.id}_hurt`, Math.floor(hk * 3.99)) : null
+        const pose = `mon_${mon.id}${gl ? '_glow' : ''}`; if (c && gl && c.warm !== mon.id) { c.warm = mon.id; frame(`${pose}_atk`, 0); frame(`${pose}_hurt`, 0) }
+        const lk = !c ? null : !c.win && k > 0.5 && k < 0.85 && !(k < 0.6 && mode) ? (k - 0.5) / 0.35 : hold && c.lunge && now - c.lunge < 560 ? (now - c.lunge) / 560 : null
+        const hk = !c ? null : hold && c.flinch && now - c.flinch < 260 ? (now - c.flinch) / 260 : mode ? Math.min(0.99, Math.max(0, (k - 0.5) / 0.2)) : null
+        const hurtM = lk != null ? frame(`${pose}_atk`, Math.floor(lk * 6.99)) : hk != null ? frame(`${pose}_hurt`, Math.floor(hk * 3.99)) : null
         const show = () => {
         const pic = hurtM || (mode && Math.floor(now / 60) % 2 ? flashOf(im, `${mon.id}${gl ? '_g' : ''}:${g8}`) : im)
         g.globalAlpha = alpha
