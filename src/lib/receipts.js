@@ -27,6 +27,7 @@ function sideOf(id0, g, l, r, localNewer) {
   if (sl && !sr) return 'local'; if (sr && !sl) return 'remote'; if (sl && sr) return 'more'; if (a && z) return oneRun(L, R, localNewer); return a ? 'local' : z ? 'remote' : null
 }
 
+const RUNS = new Set(['siege', 'boss', 'tourney', 'trail', 'craft']) // their days hang together; a mission and a puzzle stand alone
 /** EXP and tokens of every activity */
 export function mergeProgress(b, l, r, out, localNewer) {
   for (const g of Object.keys(out.progress || {})) {
@@ -40,7 +41,13 @@ export function mergeProgress(b, l, r, out, localNewer) {
     for (const k of new Set([...nl, ...nr])) {
       const a = nl.includes(k) ? L.paid[k] : null, z = nr.includes(k) ? R.paid[k] : null, id = k.split(':')[1]; let side = sideOf(id, g, l, r, localNewer); if (side === 'more') side = total(L, id) >= total(R, id) ? 'local' : 'remote'
       if ((side === 'local' && !a) || (side === 'remote' && !z)) { whole = false; continue }
-      const x = [...(a && z ? ((side ? side === 'local' : localNewer) ? a : z) : a || z)]; if (a && z) { if (a[3] !== z[3]) whole = false; x[2] = more(a) === more(z) ? [a[2], z[2]].sort()[0] : more(a) > more(z) ? a[2] : z[2] } union.push([k, x]) // claimed on both sides of Monday: the week in which it brought more
+      let x = a || z; if (a && z) {
+        const one = (side ? side === 'local' : localNewer) ? a : z, best = more(a) === more(z) ? null : more(a) > more(z) ? a : z
+        if (a[3] === z[3]) x = best || (a[2] < z[2] ? a : z) // the same result claimed on both sides of Monday: the week in which it brought more
+        else if (a[2] !== z[2] || !RUNS.has(g)) x = best || one // two results in two weeks, or of a mission or a puzzle: one receipt as it is, never the result of one with the week of the other
+        else { x = one; whole = false } // two results in one week: the run that stays
+      }
+      union.push([k, x])
     }
     const all = run(union), A = all.progress[g] || {}, prog = { ...out.progress[g], paid: { ...out.progress[g].paid, ...(A.paid || {}) } }, cost = (x) => spentOn(x?.tracks) - spentOn(B?.tracks)
     const least = (f) => (whole ? Math.max(num(A[f]), num(ol[f]), num(or[f])) : num(A[f])), wks = [l.week?.[g], r.week?.[g]], now = [...wks.map((w) => w?.wk), all.week[g]?.wk].filter(Boolean).sort().at(-1), at = now ? (all.week[g]?.wk === now ? all.week[g] : { wk: now, xp: 0, tk: 0 }) : null // never less than one device alone had
