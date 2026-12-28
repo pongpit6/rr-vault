@@ -37,7 +37,7 @@ export function ActBoard({ rpg, id, onClose }) {
   if (id === 'shop') return <GameStage id="shop" title={ACT_NAME.shop} bg="st_ticket" actors={[['hero', 30], ['npc_merchant', 34, 'left']]} status={`🎟️ ${rpg.farm?.tickets?.bal || 0} ใบ`} onClose={close}><TicketShop rpg={rpg} /></GameStage>
   if (id === 'ring') return <Suspense fallback={null}><RingGame rpg={rpg} onClose={close} /></Suspense>
   if (id === 'gate') return <Suspense fallback={null}><DigitalGate onClose={close} /></Suspense>
-  if (id === 'duel') return <GameStage id="duel" title="Crystal Duel" bg="bt_1" actors={[['hero', 30], ['npc_teacher', 30, 'left']]} status="เกมการ์ด 3 เลน · ดวลกับคนในเมือง" onClose={close}><Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelPage rpg={rpg} /></Suspense></GameStage>
+  if (id === 'duel') return <GameStage id="duel" title="Crystal Duel" bg="big/duelroom" room="duel-room" actors={[['hero', 30], ['npc_teacher', 30, 'left']]} status="เกมการ์ด 3 เลน · ดวลกับคนในเมือง" onClose={close}><Suspense fallback={<div className="text-[12px] text-slate-500 p-4 text-center">กำลังสับการ์ด…</div>}><DuelPage rpg={rpg} /></Suspense></GameStage>
   return null
 }
 

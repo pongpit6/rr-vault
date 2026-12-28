@@ -17,12 +17,14 @@ export const coloursOf = (id) => { const [a, b] = COL[id] || ['#c084fc', '#fde68
 export const LEADER_SND = { buff: ['levelup', 'el_fire'], strike: ['slash', 'boom'], heal: ['heal', 'el_light'], shield: ['shield', 'block'], move: ['whoosh', 'whoosh'], draw: ['deal', 'perfect'], mana: ['el_gold', 'el_water'], revive: ['el_shadow', 'roar'], quest: ['page', 'perfect'], ready: ['el_thunder', 'levelup'], freeze: ['el_ice', 'el_ice'] }
 const BITS = { buff: 14, strike: 5, heal: 16, shield: 3, move: 3, draw: 5, mana: 12, revive: 9, quest: 4, ready: 5, freeze: 12 }
 
+/** the big entrance picture of a leader (public/sprites/big/lead_*.png) */
+export const leadArt = (id) => `./sprites/big/lead_${id}.png`
 const full = (u) => `url("${new URL(u, document.baseURI).href}")` // a url inside a CSS variable needs its whole address
 /** the whole scene as one element; CSS (.duel-cine.k-<kind>) moves it, and it removes itself */
 export function leaderScene(table, id, icon, foe, short) {
   const kind = kindOf(id), [a, b] = coloursOf(id), box = document.createElement('div'), ms = short ? 900 : 1900
   box.className = `duel-cine duel-lead k-${kind}${short ? ' short' : ''}`; box.dataset.testid = 'duel-cine'; box.dataset.kind = kind; box.dataset.leader = id
-  for (const [k, v] of [['--c', a], ['--c2', b], ['--d', foe ? -1 : 1], ['--ms', `${ms}ms`], ['--art', full(icon)], ['--back', full('./sprites/card/cb_a.png')]]) box.style.setProperty(k, v)
+  for (const [k, v] of [['--c', a], ['--c2', b], ['--d', foe ? -1 : 1], ['--ms', `${ms}ms`], ['--art', full(icon)], ['--back', full(`./sprites/card/cb_${foe ? 'b' : 'a'}.png`)]]) box.style.setProperty(k, v)
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x }
   const bits = el('div', 'lead-bits'), n = short ? Math.ceil(BITS[kind] / 2) : BITS[kind]
   for (let i = 0; i < n; i++) { const x = el('b'); x.style.setProperty('--i', i); x.style.setProperty('--n', n); x.style.setProperty('--x', `${(((i * 61.8) % 100) + 50 / n) % 100}%`); x.style.setProperty('--r', ((i * 37) % 17) / 17); bits.append(x) }

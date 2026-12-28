@@ -17,6 +17,7 @@ import { rewardPop } from '../lib/juice'
 import PackOpen from './PackOpen'
 import { duelFace } from '../lib/duel/cardArt'
 import { FbMatch } from './DuelBoard'
+import { FoeTile, Medal, Versus, packArt } from './DuelRoom'
 import CardPuzzleV3 from './activity/CardPuzzleV3'
 import * as CL from '../lib/duel/collection.js'
 import * as LG from '../lib/duel/league.js'
@@ -112,28 +113,25 @@ function Opponents({ rpg, d, onStart }) {
   const dayN = d.day?.d === todayBkk() ? d.day.n : 0
   return (
     <div className="space-y-2">
-      {visitors.length > 0 && <b className="text-[12px] block">ผู้มาเยือนวันนี้ (อยู่ถึงเที่ยงคืน)</b>}
-      {visitors.map((v) => { const st = d.vis?.[v.id]; return (
-        <div key={v.id} className={`px-inner p-1.5 flex items-center gap-1.5 ${foe === v.id ? 'ring-2 ring-amber-400 bg-amber-50' : ''}`} data-testid={`visitor-${v.id}`}>
-          <Actor who={v.sprite} size={36} />
-          <div className="flex-1 min-w-0 text-[10px]"><b className="text-[11px] block truncate">{v.name}</b>{CL.PRESET_INFO[v.deck]?.name} · ระดับ{LEVELS[v.level].name} · การ์ดประจำตัว: <span className="font-semibold" style={{ color: `color-mix(in srgb, ${CL.RARITY_COLOR[C[v.sig].rarity]} 60%, #1c1009)` }}>{nm(v.sig)}</span></div>
-          {st === 'won' ? <span className="text-[10px] font-bold text-emerald-700">✓ ชนะแล้ว</span> : st === 'no' ? <span className="text-[10px] text-slate-500">ปฏิเสธแล้ว</span> : (
-            <div className="flex flex-col gap-1"><button type="button" className="px-btn ready !py-0.5 text-[10px]" onClick={() => setFoe(v.id)} data-testid={`visit-accept-${v.id}`}>รับคำท้า</button><button type="button" className="px-btn !py-0.5 text-[10px]" onClick={() => { rpg.duelDecline(v.id); if (foe === v.id) setFoe(null) }} data-testid={`visit-decline-${v.id}`}>ไม่รับ</button></div>)}
+      {visitors.length > 0 && <h3 className="du-h">Visitors <small>ผู้มาเยือนวันนี้ อยู่ถึงเที่ยงคืน</small></h3>}
+      {visitors.map((v) => { const st = d.vis?.[v.id], open = st !== 'won' && st !== 'no'; return (
+        <div key={v.id} className="du-visit" data-testid={`visitor-${v.id}`}>
+          <FoeTile who={v.sprite} name={v.name} sub={CL.PRESET_INFO[v.deck]?.name} level={v.level} levelName={LEVELS[v.level].name} setup={{ live: { deck: v.deck } }} picked={foe === v.id} disabled={!open} onClick={() => setFoe(v.id)}
+            note={<>การ์ดประจำตัว: <b style={{ color: `color-mix(in srgb, ${CL.RARITY_COLOR[C[v.sig].rarity]} 45%, #fff)` }}>{nm(v.sig)}</b></>} />
+          {st === 'won' ? <span className="du-said good">✓ ชนะแล้ว</span> : st === 'no' ? <span className="du-said">ปฏิเสธแล้ว</span> : (
+            <div className="grid grid-cols-2 gap-1.5"><button type="button" className="px-btn ready justify-center min-h-[44px]" onClick={() => setFoe(v.id)} data-testid={`visit-accept-${v.id}`}>รับคำท้า</button><button type="button" className="px-btn justify-center min-h-[44px]" onClick={() => { rpg.duelDecline(v.id); if (foe === v.id) setFoe(null) }} data-testid={`visit-decline-${v.id}`}>ไม่รับ</button></div>)}
         </div>) })}
-      <b className="text-[12px] block">คนในเมือง</b>
-      <div className="grid grid-cols-2 gap-1.5">
+      <h3 className="du-h">Townsfolk <small>คนในเมือง แต่ละคนมีโต๊ะของตัวเอง</small></h3>
+      <div className="du-foes">
         {here.map((x) => { const r = rec(x.id); return (
-          <button key={x.id} type="button" onClick={() => setFoe(x.id)} data-testid={`duelist-${x.id}`}
-            className={`px-inner p-1.5 flex items-center gap-1.5 text-left ${foe === x.id ? 'ring-2 ring-amber-400 bg-amber-50' : ''}`}>
-            <Actor who={S[x.id].sprite} size={34} />
-            <span className="min-w-0"><b className="text-[11px] block truncate">{S[x.id].name}{x.tutor && !tutDone() ? ' · สอนเล่น' : ''}</b><span className="text-[10px] text-slate-500 block truncate">{CL.PRESET_INFO[x.deck]?.name} · {LEVELS[x.level].name}</span>{r.w + r.l + r.d > 0 && <span className="text-[9px] text-slate-500 block">ชนะ {r.w} แพ้ {r.l}{r.d ? ` เสมอ ${r.d}` : ''}</span>}{!r.w && <span className="text-[9px] text-amber-700 block">ชนะครั้งแรกได้การ์ดดีที่สุดของเขา</span>}</span>
-          </button>) })}
+          <FoeTile key={x.id} who={S[x.id].sprite} name={S[x.id].name} sub={CL.PRESET_INFO[x.deck]?.name} level={x.level} levelName={LEVELS[x.level].name} setup={{ foeKey: x.id }} picked={foe === x.id} onClick={() => setFoe(x.id)} data-testid={`duelist-${x.id}`}
+            note={x.tutor && !tutDone() ? 'สอนเล่น' : r.w + r.l + r.d > 0 ? `ชนะ ${r.w} แพ้ ${r.l}${r.d ? ` เสมอ ${r.d}` : ''}` : null} />) })}
       </div>
-      {pickedTown && <div className="text-[11px] bg-white border-2 border-slate-900 p-1.5 flex gap-1.5"><Actor who={S[pickedTown.id].sprite} size={28} /><span>“{pickedTown.hi}”</span></div>}
-      {pickedVisitor && <div className="text-[11px] bg-white border-2 border-slate-900 p-1.5 flex gap-1.5"><Actor who={pickedVisitor.sprite} size={28} /><span>“{VISIT_LINES.hi(pickedVisitor)}”</span></div>}
       <div className="text-[11px] px-inner p-1.5">เด็คที่ใช้: <b>{deck?.name || '—'}</b>{bad ? <span className="text-rose-600"> · {bad}</span> : ''} · แตะแท็บ "จัดเด็ค" เพื่อเปลี่ยน
         <div className="text-slate-500"><Dots>วันนี้เล่นไปแล้ว {dayN} เกม · ได้ COIN เต็ม {CL.FULL_MATCHES} เกมแรก ครึ่งเดียวถึงเกมที่ {CL.MAX_MATCHES} (การ์ดยังดรอปตามปกติ){d.day?.d === todayBkk() && d.day.won ? '' : ` · ชนะเกมแรกของวัน +${CL.COIN_FIRST_WIN}`}</Dots></div></div>
-      <button type="button" className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={!foe || !!bad} onClick={() => onStart(foe, pickedVisitor)} data-testid="duel-start"><EmoText text="⚔ เริ่มดวล" size={13} /></button>
+      <Versus foe={pickedVisitor || (pickedTown && S[pickedTown.id])} setup={pickedVisitor ? { live: { deck: pickedVisitor.deck } } : { foeKey: pickedTown?.id }} leader={deck?.leader} hi={pickedVisitor ? VISIT_LINES.hi(pickedVisitor) : pickedTown?.hi}>
+        <button type="button" className="px-btn ready w-full justify-center min-h-[50px] text-[16px]" disabled={!foe || !!bad} onClick={() => onStart(foe, pickedVisitor)} data-testid="duel-start"><EmoText text="⚔ เริ่มดวล" size={16} /></button>
+      </Versus>
     </div>
   )
 }
@@ -146,12 +144,12 @@ function Shop({ rpg, d }) {
     <div className="space-y-2">
       {opened && <PackOpen key={opened.n} line={opened.line} got={opened.got} coin={d.coin} busy={busy} onAgain={() => buy(opened.line)} onClose={() => setOpened(null)} />}
       <div className="text-[11px] text-slate-600">ซองละ {CL.PACK_SIZE} ใบ: Common 3 · Uncommon 1 (ลุ้น Rare {Math.round(CL.UNC_UP * 100)}%) · ช่องพิเศษ 1: {Object.entries(CL.TOP_ODDS).map(([r, p]) => `${CL.RARITY_TH[r]} ${+(p * 100).toFixed(1)}%`).join(' · ')} · ใบที่ {CL.KEEP + 1} ขึ้นไปของการ์ดเดียวกันกลายเป็นผงคริสตัล</div>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="du-packs">
         {CL.LINES.map((l) => (
           <button key={l.id} type="button" disabled={busy || d.coin < CL.PACK_PRICE} onClick={() => buy(l.id)} data-testid={`pack-${l.id}`}
-            className="px-inner p-1.5 text-left text-[10px] disabled:opacity-50">
-            <EmoText text={`${l.icon} `} size={12} /><b className="text-[11px]">{l.name}</b>
-            <span className="block text-slate-500">{l.pool.length} แบบ · {CL.PACK_PRICE} COIN</span>
+            className="du-pack">
+            {packArt(l.id) ? <img src={packArt(l.id)} alt="" loading="lazy" draggable="false" /> : <EmoText text={l.icon} size={46} />}<b>{l.name}</b>
+            <span>{l.pool.length} แบบ</span><em>{CL.PACK_PRICE} COIN</em>
           </button>))}
       </div>
       <b className="text-[12px] block pt-1">เด็คสำเร็จรูป ({CL.PRESET_PRICE.toLocaleString()} COIN · ได้การ์ด 20 ใบ + ผู้นำ · ซื้อได้แบบละครั้ง)</b>
@@ -383,7 +381,7 @@ function League({ rpg, d, onStart }) {
         </div>)}
       {claimed && <div className="px-inner p-1.5 text-[11px]"><EmoText text={`🎴 +${claimed.coin} COIN`} size={11} />{claimed.got.length > 0 && <div className="flex gap-1 flex-wrap mt-1">{claimed.got.map((x, k) => <DuelCard key={k} id={x.id} size={44} />)}</div>}</div>}
       <div className="px-inner p-2 flex items-center gap-2" data-testid="league-rank">
-        <span className="text-[28px] leading-none"><EmoText text={R.icon} size={30} /></span>
+        <Medal rank={L.rank} size={64} />
         <div className="flex-1 text-[11px]">
           <b className="text-[14px]">แรงก์{R.name}</b> · สัปดาห์นี้ {L.pts} แต้ม (ชนะ {L.w} แพ้ {L.l}{L.d ? ` เสมอ ${L.d}` : ''})
           {R.up != null && <div className="h-2 bg-slate-200 border border-slate-900 mt-1"><div className="h-full bg-amber-400" style={{ width: `${Math.min(100, L.pts / R.up * 100)}%` }} /></div>}
@@ -393,15 +391,14 @@ function League({ rpg, d, onStart }) {
       {LG.stakesOf(L) && <div className="px-inner p-1.5 text-[12px] font-semibold bg-sky-50" data-testid="league-stakes">{LG.stakesOf(L).line}</div>}
       <div className="text-[11px] text-slate-600">ชนะ +{LG.PTS.win} · เสมอ +{LG.PTS.draw} · แพ้ {LG.PTS.loss} (แต้มไม่ติดลบ) · วันละ {LG.LEAGUE_DAY} เกม · ใช้เด็คของเราเอง · สรุปผลทุกวันจันทร์</div>
       {next ? (
-        <div className="px-inner p-1.5 flex items-center gap-1.5 text-[11px]" data-testid="league-next">
-          <Actor who={next.sprite} size={34} />
-          <div className="flex-1 min-w-0"><b>{next.name}</b><div className="text-slate-500">{CL.PRESET_INFO[next.deck]?.name} · ระดับ{LEVELS[next.level].name} · วันนี้เหลือ {left}/{LG.LEAGUE_DAY} เกม</div></div>
+        <div className="text-[11px]" data-testid="league-next">
+          <Versus foe={next} setup={{ league: true }} leader={deck?.leader} info={`${CL.PRESET_INFO[next.deck]?.name} · ระดับ${LEVELS[next.level].name} · วันนี้เหลือ ${left}/${LG.LEAGUE_DAY} เกม`} />
         </div>) : <div className="text-[11px] text-slate-500 px-inner p-1.5">วันนี้แข่งลีกครบ {LG.LEAGUE_DAY} เกมแล้ว พรุ่งนี้มาใหม่นะ</div>}
       {bad && <div className="text-[11px] text-rose-600">เด็คที่ใช้อยู่: {bad}</div>}
       <button type="button" className="px-btn ready w-full justify-center !py-1.5 text-[13px]" disabled={!next || !!bad} onClick={() => onStart(next)} data-testid="league-start"><EmoText text="🏆 แข่งลีก" size={13} /></button>
       <table className="w-full text-[10px] border border-slate-900 bg-white">
         <thead><tr className="bg-slate-100"><th className="text-left px-1">แรงก์</th><th>คู่แข่ง</th><th>เลื่อนขึ้น</th><th>รางวัลสัปดาห์</th></tr></thead>
-        <tbody>{LG.RANKS.map((r, i) => <tr key={r.id} className={i === L.rank ? 'bg-amber-100 font-bold' : ''}><td className="px-1"><EmoText text={`${r.icon} ${r.name}`} size={10} /></td><td className="text-center">{LEVELS[r.level].name}</td><td className="text-center">{r.up ?? '—'}</td><td className="text-center">{r.coin} COIN{r.packs ? ` + ซอง ${r.packs}` : ''}{r.title ? ' + ฉายา' : ''}</td></tr>)}</tbody>
+        <tbody>{LG.RANKS.map((r, i) => <tr key={r.id} className={i === L.rank ? 'bg-amber-100 font-bold' : ''}><td className="px-1"><span className="inline-flex items-center gap-1"><Medal rank={i} size={24} />{r.name}</span></td><td className="text-center">{LEVELS[r.level].name}</td><td className="text-center">{r.up ?? '—'}</td><td className="text-center">{r.coin} COIN{r.packs ? ` + ซอง ${r.packs}` : ''}{r.title ? ' + ฉายา' : ''}</td></tr>)}</tbody>
       </table>
       {d.titles && Object.keys(d.titles).length > 0 && <div className="text-[11px]">ฉายาที่ได้: {Object.keys(d.titles).join(' · ')}</div>}
     </div>
@@ -469,7 +466,7 @@ export default function DuelPage({ rpg }) {
   if (!d.starter) return <><HowTo id="duel" make={duelHowTo} closed /><StarterPick rpg={rpg} /><div className="mt-2"><Lessons d={d} onStart={startLesson} /></div></>
   const TABS = [['play', '⚔ Duel'], ['league', '🏆 League'], ['coll', '🃏 Cards'], ['deck', '📚 Decks'], ['shop', '🛒 Shop']]
   return (
-    <div className="space-y-2" data-testid="duel-lobby">
+    <div className="space-y-2" data-testid="duel-lobby" data-room="1">
       <HowTo id="duel" make={duelHowTo} closed />
       <div className="flex items-center gap-2 text-[11px] px-inner p-1.5" data-testid="duel-wallet">
         <b><Coin n={d.coin} /></b><EmoText text={`✨ ผง ${d.dust}`} size={11} /><span className="flex-1" /><span className="text-slate-500">ชนะ {d.stats.w || 0} แพ้ {d.stats.l || 0}{d.stats.d ? ` เสมอ ${d.stats.d}` : ''}</span>

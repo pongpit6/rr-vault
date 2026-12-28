@@ -42,11 +42,11 @@ React 19, Vite, zustand, Tailwind v4, PWA, Supabase · `main` ขึ้นเว
 | ชุดทดสอบ | `tests/check-*.mjs` และ `.github/workflows/lore-ui.yml` |
 
 ## 6. Now
-- เว็บจริง: PR #137 (28 Dec 2026)
+- เว็บจริง: PR #138 เกมใหญ่ ชุด 1+2 (28 Dec 2026)
 - กำลังทำ: แผนเกมใหญ่ 4 ชุด เจ้าของอนุญาตให้ merge แต่ละชุดของแผนนี้เมื่อผ่านทดสอบและ Codex ตรวจแล้ว (28 Dec 2026)
-  - ชุด 1+2 `feat/big-games`: Monster Arena, Brawl, Tower Defense, Town Raid, บอสใหญ่, โต๊ะ Crystal Duel
-  - ชุด 3: Crystal Duel ส่วนที่เหลือ (ภาพเท่านั้น), Swarm, Deep Dungeon, Shadow Skies, Potion Pot
-  - ชุด 4: Kart Rush, Blade Forge, Crystal Pinball, Moonlight Heist, Giant Catch
+  - ชุด 1+2 (ขึ้นเว็บแล้ว): Monster Arena, Brawl, Tower Defense, Town Raid, บอสใหญ่, โต๊ะ Crystal Duel
+  - ชุด 3+4 `feat/big-three` (DECISION_LOG #122): Crystal Duel ส่วนที่เหลือ (ภาพเท่านั้น), Swarm, Deep Dungeon, Shadow Skies, Potion Pot
+  - และ Kart Rush, Blade Forge, Crystal Pinball, Moonlight Heist, Giant Catch
 
 ## 7. Review log
 | วันที่ | ส่วน | รอบ | ผล |
@@ -59,3 +59,4 @@ React 19, Vite, zustand, Tailwind v4, PWA, Supabase · `main` ขึ้นเว
 | 28 Dec 2026 | เอฟเฟกต์พิกเซลและท่านั่ง | 3 | เหลือ 1 ข้อเล็ก (ภาพที่โหลดช้าเกิน 20 เฟรม) แก้และเพิ่มชุดทดสอบแล้ว แต่ครบ 3 รอบ จึงไม่ได้ส่งตรวจซ้ำ รอเจ้าของตัดสิน |
 | 28 Dec 2026 | เกมใหญ่ ชุด 1+2 | 1 | พบ 2 ข้อ (CRUSH ใส่การ์ดใหม่ / การลากค้างเมื่อหน้าต่างเปิด) แก้แล้ว |
 | 28 Dec 2026 | เกมใหญ่ ชุด 1+2 | 2 | พบ 3 ข้อ (กลาง 2 ต่ำ 1) เห็นด้วยทั้งหมด แก้แล้ว |
+| 28 Dec 2026 | เกมใหญ่ ชุด 1+2 | 3 | PASS |

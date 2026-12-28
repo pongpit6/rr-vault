@@ -114,7 +114,7 @@ export function harvestOf(r, rnd = Math.random) {
 }
 /** the blades of Blade Forge that hang on the rack of the workshop: the best six, for the eye only */
 export const RACK = 6, RANK = { S: 5, A: 4, B: 3, C: 2, D: 1 }
-export const hang = (l, made) => [...(l || []), ...(made || []).map(({ wp, m, el, g, sharp, th }) => ({ wp, m, el, g, sharp, th }))].filter((x) => RANK[x.g]).sort((x, y) => RANK[y.g] - RANK[x.g] || y.sharp - x.sharp).slice(0, RACK)
+export const hang = (l, made) => [...(l || []), ...(made || []).map(({ wp, m, el, g, sharp, th, shape }) => ({ wp, m, el, g, sharp, th, ...(shape && shape !== 'even' ? { shape } : {}) }))].filter((x) => RANK[x.g]).sort((x, y) => RANK[y.g] - RANK[x.g] || y.sharp - x.sharp).slice(0, RACK)
 /** the end of a run: stars for a stage, a harvest while there is one left today, and the shards of every run → { f, gain, shards, total, left, fresh } */
 export function settle(f, r, { day, habits = 0, rnd = Math.random } = {}) {
   let b = benchOf(f), fresh = 0, gain = null; const left = runsLeft(f, day, habits)

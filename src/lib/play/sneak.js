@@ -2,6 +2,8 @@
  * ลอบเร้น, Moonlight Heist (owner 27 Dec 2026: "ลุยให้ครบ"). The monsters have carried goods of the town into their dens; he fetches them back at night.
  * One thumb: push a little = tiptoe, push far = run (fast, but it is heard), let go = crouch behind a crate. A guard sees only what stands in its cone of light.
  * Walk up behind one and it is knocked out. A tossed coin draws them away. Every fourth floor is a den: the boss sleeps on the sack, and once it is lifted he runs.
+ * Big round (28 Dec 2026): what he picks up weighs. A full bag makes him slower and louder, and half of it is lost when he is caught; a hollow in the ground takes it
+ * and keeps it safe. A golden figure stands on every floor for whoever dares to drag it.
  * Units: a tile is 10. A floor is nx × ny blocks (a phone gets 3 × 5, a wide screen 5 × 4), each inside a lattice of 4 × 4 tiles, so the ways between are always open.
  */
 import { DT, seedOf, rnd, between, int, emit, clamp } from './kit.js'
@@ -24,7 +26,10 @@ export const BOONS = {
   ghost: g('Ghost Walk', 'วิ่งไม่มีเสียงเลย', '👻', 1, { mix: ['shoes', 'swift'] }), charm: g('Golden Charm', 'เหรียญล่อทำให้ยามที่มาดูเคลิ้มหลับ', 'Music', 1, { mix: ['coin', 'bonk'] }), shade: g('Living Shadow', 'หมอบอยู่แล้วไม่มีใครมองเห็น', '🌙', 1, { mix: ['cloak', 'box'] }),
 }
 const has = (s, k) => s.boons[k] || 0
-export const sightOf = (s, q) => SIGHT * (q.boss ? 1.15 : 1) * (1 + (s.law.sight || 0)) * (1 + s.hard * 0.03), noiseOf = (s) => (has(s, 'ghost') ? 0 : 36 * (1 - has(s, 'shoes') * 0.24))
+/** weight of the bag: value in it for the 1st, 2nd, 3rd step · a figure counts two steps · each step costs pace and makes noise */
+export const BAG = { at: [3, 7, 12], figure: 6, slow: 0.055, loud: 0.13, max: 4 }
+export const loadOf = (s) => Math.min(BAG.max, BAG.at.filter((v) => s.bag - s.gold * BAG.figure >= v).length + s.gold * 2)
+export const sightOf = (s, q) => SIGHT * (q.boss ? 1.15 : 1) * (1 + (s.law.sight || 0)) * (1 + s.hard * 0.03), noiseOf = (s) => (has(s, 'ghost') ? 0 : 36 * (1 - has(s, 'shoes') * 0.24) * (1 + loadOf(s) * BAG.loud))
 const maxH = (s) => HEARTS + s.kit.life + has(s, 'heart')
 const gain = (s, k) => { s.boons[k] = has(s, k) + 1; if (k === 'heart') s.hp = Math.min(maxH(s), s.hp + 1); if (k === 'coin') s.coins += 2 }
 /* ---------- the floor ---------- */
@@ -63,11 +68,12 @@ function build(s) {
   for (const q of s.guards) if (Math.hypot(q.x - s.x, q.y - s.y) < 46) { const p = q.loop.reduce((a, b) => (dist(b, s) > dist(a, s) ? b : a)); q.x = p.x; q.y = p.y; q.k = (q.loop.indexOf(p) + 1) % q.loop.length; if (dist(q, s) < 46) { q.y -= 40; q.loop = [{ x: q.x, y: q.y }]; q.k = 0; q.kind = q.kind === 'round' ? 'post' : q.kind } }
   if (den) { const b = { id: 99, boss: true, kind: 'nap', loop: [{ x: lx, y: ly }], k: 0, x: lx, y: ly, a: 1.571, a0: 1.571, st: 'nap', t: 0, al: 0, v: 17, p: 0, at: null, hit: 0, look: 0 }; s.guards.push(b) }
   for (let i = 0; i < by(7 + Math.min(4, n)); i++) { const p = free(); if (dist(p, s.sack) > 10 && !s.gems.some((q) => dist(q, p) < 12)) s.gems.push({ ...p, n: rnd(s) < 0.14 ? 5 : 1 }) } s.all += s.gems.reduce((a, q) => a + q.n, 0)
+  s.pits = []; for (let i = 0; i < 30 && s.pits.length < by(den ? 1 : 2); i++) { const p = free(); if (dist(p, s.sack) > 22 && dist(p, s.start) > 30 && !s.pits.some((q) => dist(q, p) < 45)) s.pits.push(p) } s.figure = null; if (!den) for (let i = 0; i < 20 && !s.figure; i++) { const p = free(); if (p.y < H * 0.6 && dist(p, s.sack) > 26 && dist(p, s.door) > 34) s.figure = p }
   s.coins = Math.max(s.coins, DECOYS + has(s, 'coin') * 2); s.smoked = !(has(s, 'smoke') || (n === 1 && s.kit.guard)); emit(s, den ? 'den' : 'floor', { n })
 }
 /** opt: { floors (goal), hard 0…5, law, map, kit } */
 export function init(seed, opt = {}) {
-  const [nx, ny] = opt.size || [3, 4], s = { nx, ny, gw: nx * 4 + 1, gh: ny * 4 + 1, rs: seedOf(seed), t: 0, ev: [], over: false, won: false, phase: 'play', in: { x: 0, y: 0, toss: false }, floor: 0, goal: opt.floors || 0, hard: opt.hard || 0, hp: HEARTS, boons: {}, offer: null, x: 0, y: 0, a: 0, mv: 0, still: 0, coins: DECOYS, got: 0, all: 0, seen: 0, caught: 0, bonks: 0, tossed: 0, hot: 0, step0: 0, inv: 0, sacks: 0 }
+  const [nx, ny] = opt.size || [3, 4], s = { nx, ny, gw: nx * 4 + 1, gh: ny * 4 + 1, rs: seedOf(seed), t: 0, ev: [], over: false, won: false, phase: 'play', in: { x: 0, y: 0, toss: false }, floor: 0, goal: opt.floors || 0, hard: opt.hard || 0, hp: HEARTS, boons: {}, offer: null, x: 0, y: 0, a: 0, mv: 0, still: 0, coins: DECOYS, got: 0, all: 0, seen: 0, caught: 0, bonks: 0, tossed: 0, hot: 0, step0: 0, inv: 0, sacks: 0, bag: 0, gold: 0, figures: 0, stashed: 0, pits: [] }
   outfit(s, opt, BOONS, gain); s.hp = maxH(s); if (!s.goal) s.hard = opt.hard || 0; build(s); return s
 }
 export const hidden = (s) => s.still > STILL
@@ -101,14 +107,14 @@ function guard(s, q) {
 }
 function bonk(s, q) { q.st = 'out'; q.t = 8 + has(s, 'bonk') * 7; q.al = 0; q.hit = 0.2; q.wake = 0; q.nx = null; s.bonks++; emit(s, 'bonk', { x: q.x, y: q.y, id: q.id, nap: q.kind === 'nap' }) }
 function caught(s, q) {
-  s.caught++; const free = !s.smoked; if (free) s.smoked = true; else s.hp--; emit(s, free ? 'slip' : 'caught', { x: s.x, y: s.y, by: q.id }); if (s.hp <= 0) { s.over = true; emit(s, 'over'); return }
+  s.caught++; const free = !s.smoked; if (free) s.smoked = true; else s.hp--; const lost = Math.ceil(s.bag / 2); s.got -= lost; s.bag = 0; s.gold = 0; if (lost) emit(s, 'spill', { x: s.x, y: s.y, n: lost }); emit(s, free ? 'slip' : 'caught', { x: s.x, y: s.y, by: q.id }); if (s.hp <= 0) { s.over = true; emit(s, 'over'); return }
   s.x = s.start.x; s.y = s.start.y; s.still = 1; s.mv = 0; s.inv = 2.2; s.in.x = s.in.y = 0; for (const o of s.guards) { if (o.st === 'chase' || o.st === 'look') { o.st = o.boss && !s.has ? 'nap' : 'walk'; o.nx = null; o.al = 0; o.t = 0 } if (dist(o, s) < 48 && !o.boss) { const p = o.loop.reduce((a, b) => (dist(b, s) > dist(a, s) ? b : a)); o.x = p.x; o.y = p.y } if (o.boss) { o.x = o.loop[0].x; o.y = o.loop[0].y; if (s.has) { o.st = 'look'; o.at = { x: (s.gw * TILE) / 2, y: s.gh * TILE * 0.6 } } } }
 }
 /** a coin towards a point (or ahead of him): whoever hears it goes there */
 export function toss(s, x = null, y = null) { if (s.coins <= 0 || s.over || s.phase !== 'play') return false; let a = x == null ? s.a : Math.atan2(y - s.y, x - s.x), L = x == null ? 38 : Math.min(60, Math.hypot(x - s.x, y - s.y)), tx = s.x, ty = s.y; for (let d = 4; d <= L; d += 2) { const nx = s.x + Math.cos(a) * d, ny = s.y + Math.sin(a) * d; if (solid(s, at(nx), at(ny))) break; tx = nx; ty = ny } s.coins--; s.tossed++; s.lures.push({ x: tx, y: ty, x0: s.x, y0: s.y, t: 0, d: 0.42 }); emit(s, 'toss', { x: tx, y: ty }); return true }
 export function step(s) {
   if (s.over || s.phase !== 'play') return; s.t += DT; s.inv = Math.max(0, s.inv - DT); s.safe = Math.max(0, s.safe - DT); const ix = s.in.x, iy = s.in.y, m = Math.min(1, Math.hypot(ix, iy)); if (s.in.toss) { s.in.toss = false; toss(s) }
-  if (m > 0.12) { const was = s.still > STILL, run = m > 0.62, mud = s.mud.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 8), v = (run ? RUN : WALK * (1 + has(s, 'swift') * 0.12)) * (mud ? 0.6 : 1) * (s.has && s.den ? 0.97 : 1), a = Math.atan2(iy, ix); s.a = a; s.mv = m; s.still = 0; const px = s.x, py = s.y; slide(s, s, Math.cos(a) * v * DT, Math.sin(a) * v * DT, 3.1); const d = Math.hypot(s.x - px, s.y - py); s.step0 += d; if (was) emit(s, 'rise', { x: s.x, y: s.y })
+  if (m > 0.12) { const was = s.still > STILL, run = m > 0.62, mud = s.mud.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 8), v = (run ? RUN : WALK * (1 + has(s, 'swift') * 0.12)) * (mud ? 0.6 : 1) * (s.has && s.den ? 0.97 : 1) * (1 - loadOf(s) * BAG.slow), a = Math.atan2(iy, ix); s.a = a; s.mv = m; s.still = 0; const px = s.x, py = s.y; slide(s, s, Math.cos(a) * v * DT, Math.sin(a) * v * DT, 3.1); const d = Math.hypot(s.x - px, s.y - py); s.step0 += d; if (was) emit(s, 'rise', { x: s.x, y: s.y })
     if (s.step0 > (run ? 13 : 9)) { s.step0 = 0; emit(s, 'foot', { x: s.x, y: s.y, run, mud }); if (s.law.track) { s.prints.push({ x: s.x, y: s.y, a, t: s.t }); if (s.prints.length > 60) s.prints.shift() } if (run && !mud && noiseOf(s) > 0) noise(s, s.x, s.y, noiseOf(s), 'run') }
     const tw = s.twigs.find((q) => !q.used && Math.hypot(q.x - s.x, q.y - s.y) < 5.5); if (tw) { tw.used = true; emit(s, 'snap', { x: tw.x, y: tw.y }); noise(s, tw.x, tw.y, 46, 'snap') }
   } else { s.mv = 0; const was = s.still > STILL; s.still += DT; if (!was && s.still > STILL) emit(s, 'hide', { x: s.x, y: s.y }) }
@@ -116,11 +122,13 @@ export function step(s) {
   for (const b of s.beams) { b.a += b.v * DT; const d = Math.hypot(s.x - b.x, s.y - b.y), off = Math.abs(Math.atan2(Math.sin(Math.atan2(s.y - b.y, s.x - b.x) - b.a), Math.cos(Math.atan2(s.y - b.y, s.x - b.x) - b.a))); b.hot = Math.max(0, (b.hot || 0) - DT); if (d < 38 && off < 0.24 && s.inv <= 0 && !hidden(s) && b.hot <= 0 && clear(s, b.x, b.y, s.x, s.y)) { b.hot = 4; emit(s, 'eye', { x: b.x, y: b.y }); noise(s, s.x, s.y, 62, 'eye') } }
   for (const l of s.lures) { l.t += DT; if (!l.done && l.t >= l.d) { l.done = true; emit(s, 'clink', { x: l.x, y: l.y }); noise(s, l.x, l.y, 50, 'coin') } } s.lures = s.lures.filter((l) => l.t < 6)
   for (const q of s.guards) { guard(s, q); if (s.over) return } s.hot = Math.max(0, ...s.guards.map((q) => (q.st === 'chase' ? 1 : q.st === 'out' || q.st === 'nap' ? 0 : q.al)))
-  { const R = 6.5 + has(s, 'greed') * 5; for (const q of s.gems) if (Math.hypot(q.x - s.x, q.y - s.y) < R) { q.gone = true; const n = q.n * (1 + has(s, 'greed') * 0.25); s.got += n; emit(s, 'gem', { x: q.x, y: q.y, n: q.n }) } s.gems = s.gems.filter((q) => !q.gone) }
+  { const R = 6.5 + has(s, 'greed') * 5; for (const q of s.gems) if (Math.hypot(q.x - s.x, q.y - s.y) < R) { q.gone = true; const n = q.n * (1 + has(s, 'greed') * 0.25); s.got += n; const l0 = loadOf(s); s.bag += n; emit(s, 'gem', { x: q.x, y: q.y, n: q.n }); if (loadOf(s) > l0) emit(s, 'heavy', { n: loadOf(s) }) } s.gems = s.gems.filter((q) => !q.gone) }
+  if (s.figure && Math.hypot(s.figure.x - s.x, s.figure.y - s.y) < 6.5) { emit(s, 'figure', { x: s.figure.x, y: s.figure.y }); s.figure = null; s.figures++; s.gold++; s.bag += BAG.figure; s.got += BAG.figure }
+  if (s.bag > 0) { const p = s.pits.find((q) => Math.hypot(q.x - s.x, q.y - s.y) < 6.5); if (p) { s.stashed += s.bag; emit(s, 'stash', { x: p.x, y: p.y, n: Math.round(s.bag) }); s.bag = 0; s.gold = 0 } }
   if (!s.has && Math.hypot(s.sack.x - s.x, s.sack.y - s.y) < 8) { s.has = true; s.sacks++; emit(s, 'sack', { x: s.sack.x, y: s.sack.y, den: s.den }); if (s.den) { const b = s.guards.find((q) => q.boss); b.st = 'look'; b.at = { x: b.x, y: b.y }; b.t = 0.9; b.a0 = 1.571; b.al = 0.4; b.angry = true; emit(s, 'roar', { x: b.x, y: b.y }) } }
   if (s.den && s.has) { const b = s.guards.find((q) => q.boss); if (b.st === 'nap' || (b.st === 'walk')) { b.st = 'look'; b.at = { x: s.x, y: s.y }; b.t = 0 } }
   const tail = !s.den && s.guards.some((q) => q.st === 'chase'); if (tail && s.has && Math.hypot(s.door.x - s.x, s.door.y - s.y) < 9 && !(s.shut > s.t)) { s.shut = s.t + 1.6; emit(s, 'shut', { x: s.door.x, y: s.door.y }) }
-  if (s.has && !tail && Math.hypot(s.door.x - s.x, s.door.y - s.y) < 7.5) { if (s.seen === s.spot0) { s.ghosts = (s.ghosts || 0) + 1; emit(s, 'ghosted') } emit(s, 'exit', { n: s.floor }); if (s.goal && s.floor >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return } if (s.den) s.hp = Math.min(maxH(s), s.hp + 1); offerNow(s, BOONS); }
+  if (s.has && !tail && Math.hypot(s.door.x - s.x, s.door.y - s.y) < 7.5) { if (s.seen === s.spot0) { s.ghosts = (s.ghosts || 0) + 1; emit(s, 'ghosted') } emit(s, 'exit', { n: s.floor }); s.bag = 0; s.gold = 0; if (s.goal && s.floor >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return } if (s.den) s.hp = Math.min(maxH(s), s.hp + 1); offerNow(s, BOONS); }
 }
 /** where a guard will be after so many seconds, near enough for a plan */
 function ahead(q, T) { let x = q.x, y = q.y, a = q.a, k = q.k, w = q.look > 0 ? q.look : 0; if (q.st === 'walk' && q.kind === 'round') { let t = T; for (let n = 0; n < 12 && t > 0; n++) { if (w > 0) { const u = Math.min(w, t); t -= u; w -= u; a = q.a1 ?? a; if (t <= 0) break } const p = q.loop[k], d = Math.hypot(p.x - x, p.y - y), u = d / q.v; if (d > 0.5) a = Math.atan2(p.y - y, p.x - x); if (u >= t) { x += ((p.x - x) / (d || 1)) * q.v * t; y += ((p.y - y) / (d || 1)) * q.v * t; t = 0 } else { x = p.x; y = p.y; t -= u; k = (k + 1) % q.loop.length; const z = q.loop[k]; w = 0.75; q = { ...q, a1: Math.atan2(z.y - y, z.x - x) } } } } else if (q.st === 'walk' && q.kind === 'post') a = q.a0 + [0, 1.571, 0, -1.571][Math.floor((q.t + T) / 2.3) % 4]; return { x, y, a } }
@@ -138,4 +146,4 @@ export function bot(s, skill = 0.8) {
   if (!best) for (let k = 0; k < N; k++) if (F[k] < 1e5) { const v = F[k] + far[k] * 1.4; if (!best || v < best.v) best = { v, k: W1[k] } }
   if (!best || best.k === S0) { if (goal === S0) { go(T, 0.5); return } s.in.x = s.in.y = 0; s.idle = (s.idle || 0) + s.bt; if (s.idle > 6) { s.idle = 0; if (s.coins > 0) s.in.toss = true; else { const n = way(s, s.x, s.y, T.x, T.y); if (n) go(n, 0.5) } } return } s.idle = 0; go({ x: mid(best.k % GW), y: mid((best.k / GW) | 0) }, 0.5)
 }
-export const gradeSneak = (s) => ({ q: s.won ? 0.6 + 0.16 * clamp(s.hp / maxH(s), 0, 1) + 0.12 * clamp(s.got / Math.max(1, s.all * 0.75), 0, 1) + 0.12 * clamp(1 - s.seen / 6, 0, 1) : 0.5 * clamp((s.floor - 1 + (s.has ? 0.5 : 0)) / Math.max(1, s.goal || 4), 0, 1), lines: [s.won ? 'เอาของกลับเมืองได้ครบ' : `ได้ของคืน ${s.sacks} หีบ`, `ถูกเห็น ${s.seen} ครั้ง · น็อก ${s.bonks} · อัญมณี ${Math.round(s.got)}`] })
+export const gradeSneak = (s) => ({ q: s.won ? 0.6 + 0.16 * clamp(s.hp / maxH(s), 0, 1) + 0.12 * clamp(s.got / Math.max(1, s.all * 0.75), 0, 1) + 0.12 * clamp(1 - s.seen / 6, 0, 1) : 0.5 * clamp((s.floor - 1 + (s.has ? 0.5 : 0)) / Math.max(1, s.goal || 4), 0, 1), lines: [s.won ? 'เอาของกลับเมืองได้ครบ' : `ได้ของคืน ${s.sacks} หีบ`, `ถูกเห็น ${s.seen} ครั้ง · น็อก ${s.bonks} · อัญมณี ${Math.round(s.got)}${s.figures ? ` · รูปปั้นทอง ${s.figures}` : ''}`] })

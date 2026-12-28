@@ -19,7 +19,7 @@ function useView() {
 }
 
 /** actors: [[who, size, face]] — the first stands on the left (the player's side), the rest on the right */
-export function GameStage({ id, title, bg, sky, dark, actors = [], status, onClose, children }) {
+export function GameStage({ id, title, bg, sky, dark, room, actors = [], status, onClose, children }) {
   const { w, h } = useView(), land = w > h * 1.05
   const [help, setHelp] = useState(false)
   useEffect(() => {
@@ -31,7 +31,7 @@ export function GameStage({ id, title, bg, sky, dark, actors = [], status, onClo
   const band = land ? 0 : Math.round(h * 0.3)
   const unit = land ? Math.min(h * 0.26, 150) : Math.min(band * 0.55, 96)
   const [lead, ...rest] = actors
-  const pw = land ? Math.min(560, Math.round(w * 0.5)) : w - 12
+  const pw = land ? Math.min(room ? 860 : 560, Math.round(w * 0.5)) : w - 12
   const zoom = Math.max(1, Math.min(1.25, pw / 440)) // the games were laid out for ~400 px: grow them when there is room
   const panel = land
     ? { left: '50%', '--gx': '-50%', top: 58, bottom: 10, width: pw }
@@ -63,7 +63,7 @@ export function GameStage({ id, title, bg, sky, dark, actors = [], status, onClo
       </div>
       {/* the game */}
       <div className="absolute gs-rise" style={{ ...panel, zIndex: 4 }}>
-        <div className="h-full overflow-y-auto overscroll-contain rounded-lg border-2 border-slate-900 p-2.5 shadow-2xl" style={{ background: 'rgba(255,251,240,.95)' }} data-testid="stage-panel"><div style={{ zoom }}>{children}</div></div>
+        <div className={`h-full overflow-y-auto overscroll-contain rounded-lg border-2 border-slate-900 p-2.5 shadow-2xl${room ? ` ${room}` : ''}`} style={room ? undefined : { background: 'rgba(255,251,240,.95)' }} data-testid="stage-panel"><div style={{ zoom }}>{children}</div></div>
       </div>
       {help && (
         <div className="absolute inset-0 bg-black/60 grid place-items-center p-3" style={{ zIndex: 20 }} onClick={() => setHelp(false)}>

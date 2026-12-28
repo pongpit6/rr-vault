@@ -676,3 +676,17 @@ Aim: bosses no longer look alike everywhere, the scenes are not empty, and the w
 - **Crystal Duel, looks only:** eight tables, upright and wide: every townsman at his own, the league on its stage, visitors at the one that fits their deck. `src/lib/duel` untouched.
 - Pictures drawn by GPT in the owner's ChatGPT after our own sprites, brought to one pixel grid. PixelLab 0. Fetched when needed, not at start.
 
+## 122. Big games, part two (28 Dec 2026, same order)
+Every game got one thing to do that no other has. Rewards, drop odds and stars unchanged; bots reach about the same results as before.
+- **Swarm:** a dash lights his feet for 2.3 s; coming back to his own line closes a ring and all inside go up.
+- **Deep Dungeon:** a push sends a crate sliding: it strikes the foe in its way (3), fills a hole, or stands as cover against arrows and charges. Two to four empty crates a room, without gold. A crate that cannot slide breaks as before.
+- **Shadow Skies:** a boss carries four guns instead of two. Each one lost means fewer shots; all gone, he hangs open for 4 s and takes double. Mission parts 2 and 3 became 3 and 4.
+- **Potion Pot:** handles tilt the pot, everything slides to that side. One at the start, two at most, one back every six drops.
+- **Kart Rush:** five drivers with habits (ram, wall, dash, trick, ace), the shape of the kart shows which.
+- **Blade Forge:** where he hammers most gives the blade its form: Straight, Crescent, Cleaver, Leaf, each cuts in its own way.
+- **Crystal Pinball:** a held flipper catches a slow ball, letting go shoots along the swinging line. Once every 9 s.
+- **Moonlight Heist:** the bag weighs (slower, louder), half of it is lost when caught, a hollow in the ground keeps it. A golden figure a floor.
+- **Giant Catch:** the fish makes for a rock, a swipe the other way pulls it off; too late and the line tightens.
+- **Crystal Duel, looks only:** the menu is a card duel room (every opponent at his table, the start button between the two players), 15 packs, five rank medals, status badges, red backs for the opponent, faces that change with the match, 31 big leader pictures. `src/lib/duel` untouched.
+- Pictures by GPT in the owner's ChatGPT, one pixel grid. PixelLab 0. Fetched when needed.
+

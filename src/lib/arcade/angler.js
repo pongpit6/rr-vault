@@ -1,9 +1,11 @@
 /** Giant fishing: aim the cast at the big shadow, ignore the nibbles, strike the real bite, then a tug of war: let it run, lift the rod
- * when it dives, bow the rod when it jumps. Before the cast he picks a bait for the hour and the weather and a place and a depth to
+ * when it dives, bow the rod when it jumps, pull it the other way when it makes for a rock or a sunken branch (28 Dec 2026). Before the cast he picks a bait for the hour and the weather and a place and a depth to
  * throw to; in the fight the brake of the reel has three steps. */
 import { base, emit, clamp } from './kit.js'
 
 export const LINES = 3
+/** seconds to pull it away from the rock */
+export const SNAG = 1.05
 /** when each bait works: hours or weather. The right one is taken sooner and with fewer nibbles */
 export const BAITS = { worm: { th: 'ไส้เดือน', d: 'ฝนตก น้ำขุ่น', e: 'tro_worm' }, minnow: { th: 'ปลาซิว', d: 'กลางวันฟ้าใส', e: '🐟' }, spoon: { th: 'เหยื่อช้อน', d: 'เช้าตรู่ ลมแรง', e: '✨' }, glow: { th: 'เหยื่อเรืองแสง', d: 'กลางคืน หมอก', e: 'em_glow' } }
 export const TIME = { dawn: { th: 'เช้าตรู่', e: 'em_dawn', z: 0.25, mood: 'jump' }, day: { th: 'กลางวัน', e: 'em_day', z: 0.75, mood: 'run' }, night: { th: 'กลางคืน', e: 'em_night', z: 0.45, mood: 'dive' } }
@@ -46,8 +48,9 @@ export function step(s, inp, dt) {
       if (A.k === 'run' && on) { pull = (52 + 4 * s.hard) * s.strong * (s.law.pull || 1); s.dist += 6 * dt }
       if (A.k === 'dive' && on) { if (inp.press.up && !A.done) { A.done = true; s.jumps++; s.stam -= 15; s.score += 110; emit(s, 'lift') } pull = A.done ? 0 : (42 + 3 * s.hard) * s.strong * (s.law.pull || 1); if (!A.done && s.place === 0 && A.t > A.tell + 0.75 && !A.weed) { A.weed = true; s.T += 14; emit(s, 'weed') } if (!A.done) s.big.x = clamp(s.big.x + A.dir * 10 * dt, 14, 88) }
       if (A.k === 'jump' && on && !A.done) { const u = (A.t - A.tell) / 0.75; if (inp.press.b && u > 0.25 && u < 0.85) { A.done = true; s.jumps++; s.stam -= 17; s.T = 52; s.score += 120; emit(s, 'bow') } else if (u >= 1) { A.done = true; s.T += 38; emit(s, 'thrash') } }
+      if (A.k === 'snag' && on && !A.done) { const u = (A.t - A.tell) / SNAG, away = A.dir < 0 ? inp.press.sr || inp.x > 0.4 : inp.press.sl || inp.x < -0.4; s.big.x = clamp(s.big.x + A.dir * 16 * dt, 10, 94); if (away) { A.done = true; s.jumps++; s.steers = (s.steers || 0) + 1; s.stam -= 16; s.T = Math.min(s.T, 62); s.score += 120; emit(s, 'steer', { dir: -A.dir }) } else if (u >= 1) { A.done = true; s.T += 34; s.dist += 7; emit(s, 'rock', { dir: A.dir }) } }
       if (A.t > A.tell + A.d) { s.act = null; s.wait = s.r.range(0.7, 1.5) + tired * 0.8 }
-    } else if (s.wait <= 0) { const k = s.r.pick(s.law.moods || ['run', 'run', 'dive', 'jump']); { const own = TIME[s.time].mood; if (s.r() < 0.22) s.next = own } s.act = { k: s.next || k, t: 0, tell: Math.max(0.3, 0.6 - 0.05 * s.hard - (s.form > 1 ? 0.06 : 0)) * s.ease * (s.law.tell || 1), d: k === 'jump' ? 0.8 : s.r.range(1.2, 2.1), dir: s.r() < 0.5 ? -1 : 1 }; if (s.next === 'jump') s.act.d = 0.8; s.next = null; emit(s, 'tell', { a: s.act.k, dir: s.act.dir }) }
+    } else if (s.wait <= 0) { const k = s.r.pick(s.law.moods || ['run', 'run', 'dive', 'jump']); { const own = TIME[s.time].mood; if (s.r() < 0.22) s.next = own } const m = s.next || (s.r() < 0.2 ? 'snag' : k); s.act = { k: m, t: 0, tell: Math.max(0.3, 0.6 - 0.05 * s.hard - (s.form > 1 ? 0.06 : 0)) * s.ease * (s.law.tell || 1), d: m === 'jump' ? 0.8 : m === 'snag' ? SNAG + 0.1 : s.r.range(1.2, 2.1), dir: s.r() < 0.5 ? -1 : 1 }; if (s.next === 'jump') s.act.d = 0.8; s.next = null; emit(s, 'tell', { a: s.act.k, dir: s.act.dir }) }
     if (A?.k === 'run' && A.t > A.tell && s.drag === 0) s.dist += 3 * dt; s.T = clamp(s.T + ((h ? 44 : -52) + pull) * (((h ? 44 : -52) + pull) > 0 ? (s.drag === 2 && s.brake ? 1.08 : D.pull) : 1) * dt, 0, 100); const good = s.T > 32 && s.T < 80
     if (h) { s.dist -= (good ? 6.2 : 2.4) * D.reel * s.arm * (1 + tired * 0.8) * dt; if (s.stage && s.form === 1 && s.dist < 42) { s.form = 2; s.stam = Math.min(100, s.stam + 40); s.dist += 10; s.act = null; s.wait = 0.5; emit(s, 'rage') } if (good) { s.stam -= 3.4 * dt; s.score += 20 * dt } } if (s.dist < 100 && !h && s.T < 20) s.dist += 3 * dt; if (s.law.drift && s.dist < 100) s.dist += s.law.drift * dt
     s.stam = Math.max(0, s.stam); s.dist = Math.min(110, s.dist); s.snap = s.T >= 97 ? s.snap + dt : 0; s.slack = s.T <= 3 ? s.slack + dt : 0
@@ -62,6 +65,6 @@ export function bot(s, skill, rnd) {
   const press = {}, hold = {}; let x = 0; if (s.mode === 'aim' && s.bn !== s.lines) { s.bn = s.lines; if (rnd() < skill) press.bait = s.like } if (s.mode === 'fight' && rnd() < skill * 0.06) press.d = s.stam < 45 && !s.act ? 3 : s.act?.k === 'run' ? 1 : 2
   if (s.mode === 'aim') { const d = s.big.x - s.aim; if (Math.abs(d) > 3 + (1 - skill) * 20) x = Math.sign(d); else { press.a = 1; return { press, hold, x, castY: clamp(s.big.z + (rnd() - 0.5) * (1.1 - skill), 0.05, 0.95) } } }
   else if (s.mode === 'float') { const c = s.dips.find((d) => !d.done && d.on); if (c && c !== s.bc) { s.bc = c; s.bo = rnd() < (c.real ? 0.35 + skill * 0.63 : (1 - skill) * 0.35); s.bd = s.wait + 0.12 + (1 - skill) * 0.25 } if (c && s.bo && s.wait > s.bd) press.a = 1 }
-  else { const A = s.act; if (A && A !== s.ba) { s.ba = A; s.bok = rnd() < 0.25 + skill * 0.74 } const on = A && A.t > A.tell * 0.7, hi = 72 - (1 - skill) * -14; hold.a = s.T < (s.bh ? hi : 46) && !(on && A.k === 'run' && s.bok && s.T > 48); s.bh = hold.a; if (on && s.bok) { if (A.k === 'dive' && !A.done && A.t - A.tell > 0.3 - 0.2 * skill) press.up = 1; if (A.k === 'jump' && A.t - A.tell > 0.32) press.b = 1 } }
+  else { const A = s.act; if (A && A !== s.ba) { s.ba = A; s.bok = rnd() < 0.25 + skill * 0.74 } const on = A && A.t > A.tell * 0.7, hi = 72 - (1 - skill) * -14; hold.a = s.T < (s.bh ? hi : 46) && !(on && A.k === 'run' && s.bok && s.T > 48); s.bh = hold.a; if (on && s.bok) { if (A.k === 'dive' && !A.done && A.t - A.tell > 0.3 - 0.2 * skill) press.up = 1; if (A.k === 'jump' && A.t - A.tell > 0.32) press.b = 1; if (A.k === 'snag' && !A.done && A.t - A.tell > 0.35 - 0.2 * skill) press[A.dir < 0 ? 'sr' : 'sl'] = 1 } }
   return { press, hold, x }
 }

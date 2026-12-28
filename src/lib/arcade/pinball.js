@@ -2,11 +2,13 @@
  * พินบอลผลึกเวท: a real ball on a real table. Left half of the screen = left flipper, right half = right flipper (or one thumb
  * for both). Bumpers are the map's monsters. Three seals wake the map's boss: the rune lanes, the crystal targets, the spinner.
  * Every land's table has roads of its own: a ramp over the bumpers, a third flipper halfway up, a secret room behind a trapdoor.
- * Beating the boss drops two more balls. Small fixed steps, so the ball never slips through a wall. The table is 100 × 176.
+ * A raised flipper that is held catches a slow ball (28 Dec 2026): a line swings over the table, letting go shoots along it. Beating the boss drops two more balls. Small fixed steps, so the ball never slips through a wall. The table is 100 × 176.
  */
 import { base, emit, clamp } from './kit.js'
 
 export const W = 100, H = 176, R = 2.6, BALLS = 3, L = 4, RT = 88, MID = 46, FLEN = 14.6
+/** the catch: seconds it may be held, seconds until the next one, the fastest ball it takes, how far the line swings, how hard it shoots */
+export const GRIP = { t: 2.8, wait: 9, v: 170, swing: 0.95, p: 222 }
 const G = 96, REST = 0.46, UP = -0.5, SWING = 16, MAXV = 290, SUB = 8
 export const PIV = [[28.4, 150], [63.6, 150]]
 /** tables: same bones, other flesh. b = bumpers [x, y, r], t = target bank (x, first y, side), sp = spinner [x1, x2, y], w = extra walls */
@@ -112,7 +114,7 @@ function sub(s, b, dt) {
   if (oy < 31 !== b.y < 31) RUNES.forEach((x, i) => { if (Math.abs(b.x - x) < 4.8) { if (!s.runes[i]) { s.runes[i] = 1; add(s, 300, x, 31, 'rune'); emit(s, 'rune', { i, x }) } runesFull(s) } })
   const [a1, a2, ay] = s.T.sp; if (oy < ay !== b.y < ay && b.x > a1 && b.x < a2) { s.spinV = Math.min(46, Math.abs(b.vy) * 0.22); emit(s, 'spin') }
   // flippers
-  s.flip.forEach((f, i) => { const q = flipAt(s, i), [tx, ty] = tipAt(s, i, f.a), c = seg(b, q.x, q.y, tx, ty, i > 1 ? 1.2 : 1.5); if (!c) return; const rx = c.px - q.x, ry = c.py - q.y, w = (q.side ? -1 : 1) * f.w; const p = bounce(b, c.nx, c.ny, c.depth, f.w ? 0.35 : 0.28, -w * ry, w * rx); if (Math.abs(f.w) > 1 && p > 40) { s.lastFlip = i; emit(s, 'flipped', { x: c.px, y: c.py, i }) } })
+  s.flip.forEach((f, i) => { const q = flipAt(s, i), [tx, ty] = tipAt(s, i, f.a), c = seg(b, q.x, q.y, tx, ty, i > 1 ? 1.2 : 1.5); if (!c) return; if (i < 2 && f.on && Math.abs(f.w) < 0.5 && !s.grab && !s.tilt && !s.room && !(s.grip > 0) && c.ny < 0 && Math.hypot(b.vx, b.vy) < GRIP.v) { s.grab = { i, t: 0, b, a: -Math.PI / 2 }; s.grabs = (s.grabs || 0) + 1; b.vx = b.vy = 0; seat(s); emit(s, 'grab', { x: b.x, y: b.y, i }); return } const rx = c.px - q.x, ry = c.py - q.y, w = (q.side ? -1 : 1) * f.w; const p = bounce(b, c.nx, c.ny, c.depth, f.w ? 0.35 : 0.28, -w * ry, w * rx); if (Math.abs(f.w) > 1 && p > 40) { s.lastFlip = i; emit(s, 'flipped', { x: c.px, y: c.py, i }) } })
   // the two outlanes each hold one friendly spring
   if (b.y > 163 && b.vy > 0) { const i = b.x < 10 ? 0 : b.x > 82 ? 1 : -1; if (i >= 0 && s.kick[i]) { s.kick[i]--; b.vy = -205; b.vx = i ? -4 : 4; b.y = 162; b.x = i ? 85 : 7; emit(s, 'kick', { i, x: b.x, y: b.y }) } }
 }
@@ -124,6 +126,8 @@ function bossDown(s) {
   const B = s.boss; s.boss = null; s.bossN++; s.seals = [0, 0, 0]; s.jack = 20000 + s.bossN * 5000; add(s, s.jack, B.x, B.y, 'jackpot'); emit(s, 'bossdown', { x: B.x, y: B.y, n: s.jack * s.mult }); s.saver = 12; s.kick = [s.KICK, s.KICK]; if (s.goal && s.bossN >= s.goal) { s.won = true; s.over = true; emit(s, 'end'); return }
   while (s.balls.length < 3) s.balls.push(newBall({ x: B.x + (s.balls.length - 1.5) * 9, y: B.y, vx: s.r.range(-40, 40), vy: -30, lane: false }))
 }
+/** the caught ball rides on the flipper */
+function seat(s) { const { i, b } = s.grab, f = s.flip[i], q = flipAt(s, i), d = q.side ? -1 : 1, c = Math.cos(f.a), n = Math.sin(f.a), l = FLEN * 0.66; b.x = q.x + d * c * l + d * n * (R + 1.6); b.y = q.y + n * l - c * (R + 1.6); b.vx = b.vy = 0; b.still = 0 }
 export function step(s, inp, dt0) {
   if (s.over) return
   s.t += dt0; const h = inp.hold || {}, any = h.left || h.right || h.a || h.l || h.r
@@ -143,17 +147,18 @@ export function step(s, inp, dt0) {
   // flippers follow the thumbs
   const L1 = !wait && !s.tilt && (s.one ? any : h.left || h.l), R1 = !wait && !s.tilt && (s.one ? any : h.right || h.r)
   ;[L1, R1, ...(s.up ? [s.up.side ? R1 : L1] : [])].forEach((on, i) => { const f = s.flip[i]; if (i > 1) { f.on = !!on; return } if (on && !f.on) { emit(s, 'flip', { i }); if (s.runes.some(Boolean)) s.runes = i ? [s.runes[2], s.runes[0], s.runes[1]] : [s.runes[1], s.runes[2], s.runes[0]] } f.on = !!on })
+  s.grip = Math.max(0, (s.grip || 0) - dt); if (s.grab) { const q = s.grab; q.t += dt; q.a = -Math.PI / 2 + Math.sin(q.t * 2.5) * GRIP.swing * (q.i ? -1 : 1); if (!s.balls.includes(q.b) || q.b.gone) s.grab = null; else if (!s.flip[q.i].on || q.t > GRIP.t || s.tilt) { s.grab = null; s.grip = GRIP.wait; const p = s.tilt ? 60 : GRIP.p; q.b.vx = Math.cos(q.a) * p; q.b.vy = Math.sin(q.a) * p; q.b.y -= 0.6; emit(s, 'shoot', { x: q.b.x, y: q.b.y, a: q.a }) } else seat(s) }
   // a flick shakes the table; three in a row and it tilts
   if (inp.press.n && !s.tilt) { s.shakes++; s.shakeT = 2.4; for (const b of s.balls) if (!b.lane) { b.vx += (inp.press.n < 0 ? -1 : 1) * 34; b.vy -= 22 } emit(s, 'nudge', { d: inp.press.n }); if (s.shakes > 2) { s.tilt = 3; s.shakes = 0; emit(s, 'tilt') } }
   const d = dt / SUB
   for (let k = 0; k < SUB; k++) {
     for (const f of s.flip) { const to = f.on ? UP : REST, a = f.a; f.a = f.a < to ? Math.min(to, f.a + SWING * 0.6 * d) : Math.max(to, f.a - SWING * d); f.w = (f.a - a) / d }
-    for (const b of s.balls) if (!b.gone) sub(s, b, d)
-    for (let i = 0; i < s.balls.length; i++) for (let j = i + 1; j < s.balls.length; j++) { const a = s.balls[i], b = s.balls[j], dx = b.x - a.x, dy = b.y - a.y, q = Math.hypot(dx, dy); if (q && q < R * 2 && !a.lane && !b.lane) { const nx = dx / q, ny = dy / q, o = (R * 2 - q) / 2, vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o; if (vn < 0) { a.vx += vn * nx; a.vy += vn * ny; b.vx -= vn * nx; b.vy -= vn * ny } } }
+    for (const b of s.balls) if (!b.gone && s.grab?.b !== b) sub(s, b, d)
+    for (let i = 0; i < s.balls.length; i++) for (let j = i + 1; j < s.balls.length; j++) { const a = s.balls[i], b = s.balls[j], dx = b.x - a.x, dy = b.y - a.y, q = Math.hypot(dx, dy); if (q && q < R * 2 && !a.lane && !b.lane && s.grab?.b !== a && s.grab?.b !== b) { const nx = dx / q, ny = dy / q, o = (R * 2 - q) / 2, vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o; if (vn < 0) { a.vx += vn * nx; a.vy += vn * ny; b.vx -= vn * nx; b.vy -= vn * ny } } }
   }
   for (const b of s.balls) {
     b.trail.push([b.x, b.y]); if (b.trail.length > 9) b.trail.shift()
-    if (b.ramp != null) continue
+    if (b.ramp != null || s.grab?.b === b) continue
     b.still = !b.lane && Math.hypot(b.vx, b.vy) < 5 ? b.still + dt : 0; if (b.still > (b.y > 140 && s.flip.some((f) => f.on) ? 6 : 1.4)) { b.vx += s.r.range(-50, 50); b.vy -= 60; b.still = 0 } // never stuck
     if (b.y > H + 5 || b.x < -4 || b.x > 104 || b.y < -6 || !Number.isFinite(b.x)) b.gone = true
   }
@@ -168,7 +173,7 @@ export const boost = (s) => { s.saver = Math.max(s.saver, 15); s.kick = [s.KICK,
 export function result(s) { const q = s.goal ? (s.won ? 0.62 + 0.2 * clamp((s.left - 1) / 2, 0, 1) + 0.18 * clamp(s.score / 330000, 0, 1) : 0.5 * clamp(s.score / 100000, 0, 1)) : clamp(Math.log10(Math.max(1, s.score) / 6000) / Math.log10(100), 0, 1); return { q, ...(s.goal ? { won: !!s.won } : {}), score: Math.round(s.score), lines: [`ปราบบอสโต๊ะ ${s.bossN} ครั้ง · ชนมอน ${s.hitsN} · ทางลาด ${s.ramp.n}`, `ตัวคูณสุดท้าย ×${s.mult} · โดนลูกหล่น ${s.drained}`] } }
 /** the bot flips when a ball is over a flipper and coming down; a weak one is late or misses the beat */
 export function bot(s, skill, rnd) {
-  const hold = {}; if (s.balls.some((b) => b.lane && b.y > 160 && Math.abs(b.vy) < 5)) { if (s.charge < 0.55 + rnd() * 0.2) hold.left = 1; return { hold, press: {} } }
+  const hold = {}; if (s.grab) { const q = s.grab, T = s.boss && s.boss.in <= 0 ? s.boss : { x: MID, y: 60 }, w = Math.atan2(T.y - q.b.y, T.x - q.b.x); if (Math.abs(w - q.a) > 0.06 + (1 - skill) * 0.4 || q.t < 0.2) hold[q.i ? 'right' : 'left'] = 1; return { hold, press: {} } } if (s.balls.some((b) => b.lane && b.y > 160 && Math.abs(b.vy) < 5)) { if (s.charge < 0.55 + rnd() * 0.2) hold.left = 1; return { hold, press: {} } }
   for (const i of [0, 1]) {
     const k = `f${i}`, b = s.balls.find((q) => !q.lane && q.vy > -20 && q.y > 139 && q.y < 157 && (i ? q.x > MID - 1 && q.x < 63 : q.x < MID + 1 && q.x > 29)), c = (s.bm ||= {})
     if (b && !c[k]) c[k] = { t: s.t + (1 - skill) * rnd() * 0.16, x: rnd() < (1 - skill) * 0.35, till: 0 }
