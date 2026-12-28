@@ -42,8 +42,8 @@ React 19, Vite, zustand, Tailwind v4, PWA, Supabase · `main` ขึ้นเว
 | ชุดทดสอบ | `tests/check-*.mjs` และ `.github/workflows/lore-ui.yml` |
 
 ## 6. Now
-- เว็บจริง: PR #139 เกมใหญ่ ชุด 3+4 (28 Dec 2026)
-- กำลังทำ: `feat/rise-fx` เอฟเฟกต์เลเวลอัพและอัพขั้นแบบใหม่ (DECISION_LOG #123) รอเจ้าของสั่ง merge
+- เว็บจริง: PR #140 เอฟเฟกต์เลเวลอัพ (28 Dec 2026)
+- กำลังทำ: `feat/one-game` ยุบเกมซ้อนเกม การล่าแบบใหม่ และของ 3D (แผน docs/activities-v3/ONE_GAME_PLAN.md เจ้าของสั่งทำและ Merge Deploy แล้ว 28 Dec 18:35)
 
 ## 7. Review log
 | วันที่ | ส่วน | รอบ | ผล |
