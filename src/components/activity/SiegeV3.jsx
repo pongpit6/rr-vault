@@ -152,7 +152,7 @@ export default function SiegeV3({ rpg, onClose, title = 'Siege' }) {
             {u ? <span draggable={phase === 'plan'} onDragStart={() => setDrag(u)} className={`relative ${sel === u ? 'drop-shadow-[0_0_6px_#fbbf24]' : ''} ${clash && !back ? 'fx-pop' : ''}`}><Actor who={SV.UNIT_SPRITE[u]} size={spr} act={clash ? 'atk' : 'idle'} /><span className="absolute -top-1 -right-2 text-[10px] bg-white rounded px-0.5 border border-slate-900">{SV.UNIT_ICON[u]}</span></span>
               : <span className="text-white text-[10px] font-bold [text-shadow:0_1px_2px_#000]">{back ? 'หลัง' : 'หน้า'}</span>}
           </button> })}
-        {t && <div className="absolute bottom-0.5 flex items-end gap-0.5 transition-all" style={{ right: walking ? '-25%' : clash || anim?.step === 'sum' ? '22%' : '1%', transitionDuration: `${dur('walk', pref)}ms`, opacity: phase === 'wait' && !anim ? 0.55 : 1 }}>
+        {t && <div className="absolute bottom-0.5 flex items-end gap-0.5 transition-all pointer-events-none" style={{ right: walking ? '-25%' : clash || anim?.step === 'sum' ? '22%' : '1%', transitionDuration: `${dur('walk', pref)}ms`, opacity: phase === 'wait' && !anim ? 0.55 : 1 }}>
           {Array.from({ length: nShow }, (_, i) => <span key={i} style={{ marginLeft: i ? -Math.round(spr * 0.4) : 0 }}><Actor who={`mon:${monOf(run, t)}`} size={spr} face="left" /></span>)}
           <span className={`ml-0.5 text-[11px] font-black text-white rounded px-1 ${TYPE_BG[t]}`} data-testid={`sg-enemy-${lane}`}>{t}{nLabel}</span>
         </div>}

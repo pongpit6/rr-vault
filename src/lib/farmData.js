@@ -169,6 +169,7 @@ export const clearFaceFixes = () => { try { localStorage.removeItem(FACE_KEY) } 
 let ffCache = null, ffAt = 0
 /** true when a monster must be mirrored to face the party */
 export const mirrorMon = (id, glow = false) => {
+  if (id.endsWith('_glow')) { id = id.slice(0, -5); glow = true } // the games ask with one name, 'goblin_glow'
   const now = Date.now(); if (!ffCache || now - ffAt > 1000) { ffCache = faceFixes(); ffAt = now }
   return (FACES_RIGHT.has(id) !== (glow && GLOW_FACES_OTHER.has(id))) !== !!ffCache[glow ? id + '*' : id]
 }

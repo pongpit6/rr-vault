@@ -8,5 +8,6 @@ for (const [k, s] of Object.entries(S)) {
 }
 const mons = [...readFileSync('src/lib/farmData.js', 'utf8').matchAll(/\['(\w+)', '[^']+', '[^']+', '[^']+'\]/g)].map((m) => m[1]).filter((id) => existsSync(`public/sprites/mon_${id}.png`))
 ok(mons.length === 120, `120 monsters read (${mons.length})`); for (const id of [...mons, 'core_knight', 'core_warden', 'aran']) ok(S[`mon_${id}_atk`] && S[`mon_${id}_hurt`], `${id}: attack and hurt poses`)
+for (const id of [...mons, 'core_knight', 'core_warden', 'aran']) for (const p of ['atk', 'hurt']) { const a = S[`mon_${id}_${p}`], b = S[`mon_${id}_glow_${p}`]; ok(b && a && b.n === a.n, `${id}: the glowing form has its own ${p} pose, as long as the plain one`) } // 28 Dec 2026
 for (const id of ['hero', 'mage', 'ranger', 'healer']) ok(S[`${id}_hurt`] && S[`${id}_faint`], `${id}: hurt and faint poses`)
 console.log(`${n - fails}/${n} sprite sheet checks passed`); process.exit(fails ? 1 : 0)

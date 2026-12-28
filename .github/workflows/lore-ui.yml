@@ -67,6 +67,7 @@ jobs:
       - run: node tests/check-round4.mjs
       - run: node tests/check-systems.mjs
       - run: node tests/check-life.mjs
+      - run: node tests/check-glow.mjs
       - run: node tests/check-v2-tickets.mjs
       - run: node tests/check-v2-view.mjs
       - run: node tests/check-v2-rest.mjs
