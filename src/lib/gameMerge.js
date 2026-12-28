@@ -47,6 +47,12 @@ function merge3(base, local, remote, path, localNewer) {
     for (const e of [...remote, ...local]) seen.set(key(e), e)
     return [...seen.values()].sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-300)
   }
+  // the days of an activity (activities/modes.js): one entry a day. Both devices' days are kept; of the same day the newer device's
+  if (/^farm\.act\.runs\.\w+\.(actions|paid)$/.test(path) && Array.isArray(local) && Array.isArray(remote)) {
+    const [a, b] = localNewer ? [local, remote] : [remote, local], has = new Set(a.map((x) => x?.u ?? JSON.stringify(x)))
+    const l = [...a, ...b.filter((x) => (path.endsWith('.paid') || x?.u) && !has.has(x?.u ?? JSON.stringify(x)))]
+    return path.endsWith('.paid') ? l : l.map((x, i) => [x, i]).sort((x, y) => (x[0].d ?? x[0].k ?? 0) - (y[0].d ?? y[0].k ?? 0) || x[1] - y[1]).map((x) => x[0])
+  }
   if (local === undefined) return remote
   if (remote === undefined) return local
   return localNewer ? local : remote

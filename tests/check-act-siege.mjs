@@ -8,7 +8,7 @@ let n = 0, fails = 0
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m) } }
 try {
   const S = await s.ssrLoadModule('/src/lib/activities/siege.js')
-  const base = (o = {}) => ({ ...S.newCampaign({ week: '2026-12-14' }), camp: 'final', rot: 0, mirror: 0, ...o })
+  const base = (o = {}) => ({ ...S.newCampaign({ week: '2026-12-14' }), rv: 2, camp: 'final', rot: 0, mirror: 0, ...o })
   const st0 = (run, o = {}) => ({ ...S.startState(run), place: { ...S.DEFAULT_PLACE }, temp: { trap: [0, 0, 0], tower: [0, 0, 0], medic: [0, 0, 0], reinforce: [0, 0, 0], shadowDef: [0, 0, 0], shadowCut: [0, 0, 0], kind: [null, null, null] }, ...o })
   // fixtures: lane 0, a scout group n=6 gives threat 7
   { const run = base(), g = { t: 'S', n: 6 }

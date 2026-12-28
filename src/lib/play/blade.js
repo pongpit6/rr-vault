@@ -54,10 +54,10 @@ export const LAYERS = [{ k: 'straw', th: 'ฟาง', hp: 1.6 }, { k: 'wood', th
 export const RUSH = 3.4
 const BOSS = { meadow: 'king_slime', forest: 'ent', mine: 'iron_golem', swamp: 'turtle_s', desert: 'sand_golem', snow: 'frost_knight', volcano: 'magma_golem', shadow: 'death_knight' }
 /** opt.jobs: that many jobs (an activity) · opt.hard: harder things from the start · opt.wp: the weapon is already chosen */
-export function init(seed, opt = {}) { const s = { goal: opt.jobs || 0, up: opt.jobs ? 3 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], job: 0, life: 5, max: 5, sharp: 1, score: 0, cuts: 0, best: 0, strikes: 0, things: [], queue: [], done: 0, quota: 0, swipe: 0, boons: {}, offer: null, phase: 'play', part: 'forge', pt: 0, over: false, id: 1, metal: 'iron', wp: WP[opt.wp] ? opt.wp : 'sword', el: null, rush: 0, rushT: 0, chill: 0, zap: 0, made: [], parries: 0, rushes: 0, spn: 0, fixed: !!WP[opt.wp], seg: [0, 0, 0, 0, 0] }; outfit(s, opt, BOONS, gain); s.life = s.max = Math.max(2, s.max + s.kit.life); if (opt.up != null) s.up = opt.up; forge(s); return s }
+export function init(seed, opt = {}) { const s = { goal: opt.jobs || 0, up: opt.jobs ? 3 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], job: 0, life: 5, max: 5, sharp: 1, score: 0, cuts: 0, best: 0, strikes: 0, things: [], queue: [], done: 0, quota: 0, swipe: 0, boons: {}, offer: null, phase: 'play', part: 'forge', pt: 0, over: false, id: 1, metal: 'iron', wp: WP[opt.wp] ? opt.wp : 'sword', el: null, rush: 0, rushT: 0, chill: 0, zap: 0, made: [], parries: 0, rushes: 0, spn: 0, fixed: !!WP[opt.wp], seg: [0, 0, 0, 0, 0] }; outfit(s, opt, BOONS, gain); s.tb = opt.bench || {}; s.cracks = 0; s.life = s.max = Math.max(2, s.max + s.kit.life + (s.tb.life || 0)); if (opt.up != null) s.up = opt.up; forge(s); return s }
 const bossJob = (s) => (s.goal ? s.goal > 1 && s.job === s.goal : s.job % 4 === 0)
 function forge(s) {
-  s.job++; s.part = 'heat'; s.pt = 0; s.fire = 0.34; s.hot = 1; s.sp = null; s.rushT = 0; s.heat = HEAT + 2 + law(s, 'heat'); s.n = 0; s.m = 0; s.dir = 1; s.seg = Array(SEGS).fill(0); s.even = 0; s.boss = null; s.shield = has(s, 'guard'); s.want = wantOf(s); s.base = has(s, 'edge') + (has(s, 'ember') ? s.want * 0.35 : 0) + Math.min(s.want * 0.35, (s.keep || 0) * 0.12 * has(s, 'polish')); s.sharp = sharpOf(s); s.beast = bossJob(s); s.kind = kindOf(s); s.wish = Object.keys(WP)[int(s, 4)]
+  s.job++; s.part = 'heat'; s.pt = 0; s.fire = 0.34; s.hot = 1; s.sp = null; s.rushT = 0; s.heat = HEAT + 2 + (s.tb.heat || 0) + law(s, 'heat'); s.n = 0; s.m = 0; s.dir = 1; s.seg = Array(SEGS).fill(0); s.even = 0; s.boss = null; s.shield = has(s, 'guard'); s.want = wantOf(s); s.base = (s.tb.sharp || 0) + has(s, 'edge') + (has(s, 'ember') ? s.want * 0.35 : 0) + Math.min(s.want * 0.35, (s.keep || 0) * 0.12 * has(s, 'polish')); s.sharp = sharpOf(s); s.beast = bossJob(s); s.kind = kindOf(s); s.wish = Object.keys(WP)[int(s, 4)]
   if (!s.fixed) { const l = Object.keys(WP).filter((k) => k !== s.wish), o = [s.wish]; while (o.length < 3) o.push(l.splice(int(s, l.length), 1)[0]); s.ways = o; s.phase = 'fork'; emit(s, 'fork') } emit(s, 'forge', { n: s.job })
 }
 /** the second job of a stage is of another kind; without an end the third as well, later on */
@@ -72,8 +72,8 @@ export function chooseWay(s, i) { if (s.phase !== 'fork' || !s.ways?.[i]) return
 export function setMetal(s, k) { if ((s.part !== 'forge' && s.part !== 'heat') || s.n || !METAL[k] || s.phase !== 'play') return false; s.metal = k; s.sharp = sharpOf(s); emit(s, 'metal', { m: k }); return true }
 /** how sharp the blade should be to do this job in comfort */
 export const wantOf = (s) => Math.min(11, 1 + Math.floor((s.job + s.up) * 0.75))
-export const zoneW = (s) => 0.14 * (s.hot > 2 ? 1.1 : 1) * (1 + 0.25 * has(s, 'zone')) * 0.965 ** s.n
-export const speedOf = (s) => law(s, 'swing', 0) + 0.5 + s.n * 0.045 + Math.min(0.3, s.job * 0.02)
+export const zoneW = (s) => 0.14 * (1 + (s.tb?.zone || 0)) * (s.hot > 2 ? 1.1 : 1) * (1 + 0.25 * has(s, 'zone')) * 0.965 ** s.n
+export const speedOf = (s) => (law(s, 'swing', 0) + 0.5 + s.n * 0.045 + Math.min(0.3, s.job * 0.02)) * (1 - (s.tb?.swing || 0))
 /** the blade = what each part has been given; a part without a blow makes the whole blade weak */
 function sharpOf(s) { const M = METAL[s.metal], sum = s.seg.reduce((a, x) => a + x, 0), low = Math.min(...s.seg); return Math.round(Math.max(1, 0.9 + M.base + s.base + sum * 0.1 * M.g * s.P * s.want * 0.8 + (low >= 1 ? 0.5 : 0) + (low >= 2 ? 1 : 0)) * 10) / 10 }
 export const segAt = (m) => clamp(Math.floor(m * SEGS), 0, SEGS - 1)
@@ -82,7 +82,7 @@ export const riskOf = (s, i = segAt(s.m)) => Math.min(0.9, (Math.max(0, s.n - 4)
 export function strike(s) {
   if (s.phase !== 'play' || s.part !== 'forge' || s.pt < 0.18 || s.heat <= 0) return null
   const i = segAt(s.m), c = (i + 0.5) / SEGS, w = zoneW(s), d = Math.abs(s.m - c), q = d < w * 0.24 ? 2 : d < w * 0.5 ? 1 : 0, risk = riskOf(s, i) * (q === 2 ? 0.5 : q ? 1 : 1.6) + (q ? 0 : 0.03); s.n++; s.strikes++; s.heat--; s.pt = 0
-  if (!(q === 2 && has(s, 'hand')) && rnd(s) < risk) { s.seg[i] = Math.max(0, s.seg[i] - 1.5); s.sharp = sharpOf(s); emit(s, 'crack', { x: c, i }); chip(s, 'crack'); if (!s.over && s.heat <= 0) { s.part = 'bath'; s.pt = 0 } return 'crack' }
+  if (!(q === 2 && has(s, 'hand')) && rnd(s) < risk) { s.cracks++; s.seg[i] = Math.max(0, s.seg[i] - 1.5); s.sharp = sharpOf(s); emit(s, 'crack', { x: c, i }); chip(s, 'crack'); if (!s.over && s.heat <= 0) { s.part = 'bath'; s.pt = 0 } return 'crack' }
   const was = s.sharp, g = q === 2 ? 1 : q ? 0.62 : 0.22; if (q === 2) s.gold = (s.gold || 0) + 1; s.seg[i] = Math.min(FULL, s.seg[i] + g); s.sharp = sharpOf(s); const low = Math.min(...s.seg), e = low >= 2 ? 2 : low >= 1 ? 1 : 0; emit(s, 'strike', { q, i, x: c, g: Math.round((s.sharp - was) * 10) / 10 }); if (e > s.even) { s.even = e; if (e === 2) s.evens = (s.evens || 0) + 1; emit(s, 'even', { n: e }) } if (s.heat <= 0) { s.part = 'bath'; s.pt = 0; emit(s, 'cold') } return q
 }
 export function quench(s) { if (s.phase !== 'play' || s.part !== 'forge' || s.n < 1) return false; s.part = 'bath'; s.pt = 0; emit(s, 'quench'); return true }

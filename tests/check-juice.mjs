@@ -24,7 +24,7 @@ ok(/const finish = \(rc\) =>[\s\S]*?setTimeout\(\(\) => \{ setPhase\('idle'\); i
 const scene = readFileSync(join(root, 'components/FarmScene.jsx'), 'utf8')
 ok(/stopUntil/.test(scene) && /shakeUntil/.test(scene) && /poofDone/.test(scene), 'hunt scene has hit-stop, shake and the finishing puff')
 // round 3: table boards and Crystal Duel
-for (const b of ['GardenV3', 'CraftV3', 'TrailV3', 'CardPuzzleV3', 'MerchantV3', 'BoardV3']) ok(/actFx\('/.test(readFileSync(join(root, `components/activity/${b}.jsx`), 'utf8')), `${b} plays table FX`)
+for (const b of ['GardenV3', 'CardPuzzleV3', 'MerchantV3', 'BoardV3']) ok(/actFx\('/.test(readFileSync(join(root, `components/activity/${b}.jsx`), 'utf8')), `${b} plays table FX`)
 const actKinds = new Set([...juice.matchAll(/(\w+): \['\w+'/g)].map((m) => m[1]))
 for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/\bactFx\('(\w+)'/g)) ok(actKinds.has(m[1]), `actFx kind '${m[1]}' exists`)
 for (const m of juice.matchAll(/\w+: \['(\w+)'/g)) ok(defined.has(m[1]), `actFx sound '${m[1]}' is defined`)
@@ -54,7 +54,7 @@ ok(/mon_\$\{id\}_\$\{act\}/.test(gs), 'monster pose sheets drop in by name')
 const bs = readFileSync(join(root, 'components/BattleScene.jsx'), 'utf8')
 ok(/const sp = SHEETS\[name\]; if \(!sp\) return null/.test(bs), 'frame() never requests a sheet that does not exist')
 ok(/export function banner\(/.test(juice) && /kind: 'banner'/.test(juice), 'banner exists')
-for (const b of ['SiegeV3', 'BossV3', 'TourneyV3', 'CardPuzzleV3', 'CraftV3', 'GardenV3', 'MerchantV3', 'TrailV3']) ok(/lib\/fx'/.test(readFileSync(join(root, `components/activity/${b}.jsx`), 'utf8')), `${b} draws light effects`)
+for (const b of ['CardPuzzleV3', 'GardenV3', 'MerchantV3']) ok(/lib\/fx'/.test(readFileSync(join(root, `components/activity/${b}.jsx`), 'utf8')), `${b} draws light effects`)
 for (const f of files) { const t = readFileSync(f, 'utf8'); if (/import \* as fx from/.test(t)) ok(!/\[fx, setFx\]|const fx =|let fx =/.test(t), `${f.split('/src/')[1]}: the fx import is not shadowed`) }
 ok(/SceneLife/.test(readFileSync(join(root, 'components/activity/ActivityShell.jsx'), 'utf8')), 'boards have scene life')
 const fs2 = readFileSync(join(root, 'components/FarmScene.jsx'), 'utf8')

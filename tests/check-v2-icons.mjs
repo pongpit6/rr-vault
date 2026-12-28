@@ -20,10 +20,10 @@ try {
   ok(I.effectPart('เรื่อง · ผลผลิต FIAT ทุกวัน') === 'ผลผลิต FIAT ทุกวัน' && I.effectPart('แค่ผล') === 'แค่ผล', 'building effect part')
   ok(I.practiceChip('x').e === '🎯', 'practice chip')
   // one card a game: every activity is reached from exactly one place, and says how often and what it gives
-  const M = await sv.ssrLoadModule('/src/lib/gameMap.js'), inside = [...M.GAME_CARDS.flatMap((x) => [...(x.acts || []), ...(x.full ? [x.full] : [])]), ...M.TOWN_ACTS]
+  const M = await sv.ssrLoadModule('/src/lib/gameMap.js'), inside = [...M.GAME_CARDS.flatMap((x) => [...(x.modes || []), ...(x.full ? [x.full] : [])]), ...Object.keys(M.PLACE_ACTS)]
   for (const id of ['siege', 'boss', 'trail', 'tourney', 'craft', 'fish', 'board', 'garden', 'merchant', 'shop', 'ring']) ok(inside.filter((x) => x === id).length === 1 && M.ACT_INFO[id].th && M.ACT_INFO[id].when && M.ACT_INFO[id].give, `one place for ${id}`)
   ok(M.GAME_CARDS.length === 10 && new Set(M.GAME_CARDS.map((x) => x.g)).size === 10, 'ten games, ten cards')
-  ok(M.openOf('siege').act === 'siege' && M.openOf('fort').game === 'fort' && M.openOf('hall') === null && M.openOf('bench').bench === 'items' && M.openOf('zzz') === null, 'links open the right thing')
+  ok(M.openOf('siege').game === 'fort' && M.openOf('siege').mode === 'siege' && M.openOf('garden').act === 'garden' && M.openOf('fort').game === 'fort' && M.openOf('hall') === null && M.openOf('bench').bench === 'items' && M.openOf('zzz') === null, 'links open the right thing')
   // the result sheet keeps the full text behind ⓘ and shows caps as chips
   const S = src('src/components/activity/ActivityShell.jsx')
   ok(S.includes('act-reward-info') && S.includes('lineChips') && S.includes('เกินเพดานสัปดาห์: EXP'), 'result sheet: chips + full text')

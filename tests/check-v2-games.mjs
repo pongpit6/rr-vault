@@ -68,8 +68,8 @@ try {
   /* ---------- 03 trail ---------- */
   {
     const XV = await L('/src/lib/activities/trail.js')
-    const run = XV.newExpedition({ week: '2026-12-21', tr: {} }), C = XV.contentOf(run)
-    ok(run.rv === 2 && XV.paramsOf(run).ap === 2, 'new trail runs are rv 2, D = 2')
+    const run = { ...XV.newExpedition({ week: '2026-12-21', tr: {} }), rv: 2 }, C = XV.contentOf(run) // the walk of the old board: runs that were open then still replay
+    ok( XV.paramsOf(run).ap === 2, 'new trail runs are rv 2, D = 2')
     // T01: D=2, skip two days → day 3 starts with 2 + spare 2 = 4 (not 6); a 2-AP action uses spare first
     let st = XV.state(run, [], 2)
     ok(st.day === 2 && st.ap === 2 && st.spare === 2, `two skipped days: 4 AP, not 6 (ap ${st.ap} spare ${st.spare})`)

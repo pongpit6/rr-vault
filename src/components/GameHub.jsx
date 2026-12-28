@@ -4,11 +4,14 @@
  * a big hunt stage with chunky bars and one glowing "ออกล่า!" button, ready-to-play tiles, the chest with light rays,
  * a "รับได้เลย" list and the next goal. Presentation only: every button goes to an existing screen or action.
  */
+import Turn3D from './Turn3D'
 import { useEffect, useRef, useState } from 'react'
 import { useStore, useProfile } from '../store'
 import { routePatch, TAB_TH } from '../lib/gameRoutes'
-import { ACT_NAME, ACT_LINE } from '../lib/gameNames'
+import { ACT_NAME, GAME_NAME } from '../lib/gameNames'
 import { En } from './EnTitle'
+import { openAct } from '../lib/openAct'
+import { GAME_OF, isMode } from '../lib/gameMap'
 import { getActivityView } from '../lib/activities/view'
 import { todayBkk } from '../lib/bkkDate'
 import { weekKey } from '../lib/town'
@@ -95,7 +98,8 @@ function HeroStage({ rpg }) {
   )
 }
 
-const TILES = [['siege', 'stage_siege'], ['boss', 'bt_2'], ['trail', 'st_map'], ['tourney', 'st_arena'], ['craft', 'ws_smith'], ['board', 'st_guild']].map(([id, bg]) => [id, ACT_NAME[id], bg])
+/** the tile is the GAME (or the place); the job is its badge line, so nothing here looks like one more game */
+const TILES = [['siege', 'stage_siege'], ['boss', 'bt_2'], ['trail', 'big/ground_mine'], ['tourney', 'st_arena'], ['craft', 'ws_smith'], ['board', 'st_guild']].map(([id, bg]) => [id, isMode(id) ? GAME_NAME[GAME_OF[id]] : 'Camp', bg])
 const BADGE = { event: ['DECIDE', 'bg-amber-400 text-slate-900'], claim: ['CLAIM', 'bg-amber-400 text-slate-900'], play: ['PLAY', 'bg-emerald-400 text-slate-900'], ready: ['READY', 'bg-emerald-400 text-slate-900'], wait: ['WAIT', 'bg-slate-700 text-white'], done: ['DONE', 'bg-slate-700 text-white'] }
 function ActTiles({ rpg }) {
   const f = rpg.farm, ctx = { loaded: !!f, today: todayBkk(), week: weekKey(), now: Date.now() }
@@ -111,10 +115,10 @@ function ActTiles({ rpg }) {
       <div className="grid grid-cols-2 gap-3">
       {now.map((x) => { const b = BADGE[x.v.phase]
         return (
-          <button key={x.id} type="button" className="lq-tile hot" onClick={() => go('play', 'all', { actOpen: x.id })} data-testid={`today-next-${x.id}`} title={x.v.label}>
+          <button key={x.id} type="button" className="lq-tile hot" onClick={() => openAct(x.id)} data-testid={`today-next-${x.id}`} title={x.v.label}>
             <span className="lq-tile-bg" aria-hidden style={{ backgroundImage: `url(./sprites/${x.bg}.png)` }} />
             {b && <span className={`lq-ribbon ${b[1]}`}>{b[0]}</span>}
-            <span className="lq-tile-text"><b>{x.th}</b><small>{ACT_LINE[x.id]} · {x.v.label?.split('•')[0]?.trim()}</small></span>
+            <span className="lq-tile-text"><b>{x.th}</b><small><i>{ACT_NAME[x.id]}</i> {[x.v.label?.split('•')[0]?.trim(), x.v.detail].filter(Boolean).join(' · ')}</small></span>
           </button>) })}
       </div>
     </section>
@@ -135,7 +139,7 @@ function HubChest({ rpg, onAdd }) {
       {ready && <i aria-hidden className="lq-rays" />}
       <b className="relative text-[14px] text-amber-200"><En t="DAILY CHEST" th="หีบรายวัน" /></b>
       <div ref={box} className={`relative mx-auto my-1 w-24 h-24 ${ready && !opening ? 'lq-wobble' : ''} ${opening ? 'anim-shake' : ''}`}>
-        <img src={`./sprites/${res ? 'chest_open' : 'chest_closed'}.png`} alt="" className={`w-full h-full ${!rpg.chestReady && !res ? 'grayscale opacity-60' : ''}`} style={{ imageRendering: 'pixelated' }} />
+        {ready && !opening ? <Turn3D plain src="./sprites/chest_closed.png" kind="box" size={96} name="หีบรายวัน" back={<img src="./sprites/chest_closed.png" alt="" className="w-full h-full" style={{ imageRendering: 'pixelated' }} />} testid="chest-turn" /> : <img src={`./sprites/${res ? 'chest_open' : 'chest_closed'}.png`} alt="" className={`w-full h-full ${!rpg.chestReady && !res ? 'grayscale opacity-60' : ''}`} style={{ imageRendering: 'pixelated' }} />}
         {res && <b className="lq-gain">+{res.gain}</b>}
       </div>
       {res ? <div className="relative text-[13px] text-emerald-200 font-semibold">{res.rare ? 'หีบหายาก! ' : ''}+{res.gain} FIAT{res.bonus ? ` · โบนัส +${res.bonus}` : ''}</div>

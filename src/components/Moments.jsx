@@ -1,4 +1,5 @@
 /* The stage for lib/moments.js. In the game: full screen. On money and habit pages: a small card at the top, no dimming. */
+import Turn3D from './Turn3D'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { busyNow, nextMoment, onMoment } from '../lib/moments'
@@ -51,7 +52,7 @@ export default function Moments() {
     {m.from && <img className="mo-old" src={spr(m.from)} alt="" />}
     <span className="mo-scaf" aria-hidden><i /><i /><i /><i /><i /></span>
     <img className="mo-new" src={spr(m.to)} alt="" />
-  </> : m.kind === 'medal' ? <span className="mo-medal"><MedalIcon m={one} size={m.small ? 30 : 62} /></span>
+  </> : m.kind === 'medal' ? <span className="mo-medal">{!m.small && one?.px ? <Turn3D plain free={false} {...(/^(eq_|camp_)/.test(one.px) ? { src: `./sprites/${one.px.startsWith('eq_') ? 'eq/' : ''}${one.px}.png` } : { px: one.px })} size={96} name={one.name} back={<MedalIcon m={one} size={62} />} testid="mo-turn" /> : <MedalIcon m={one} size={m.small ? 30 : 62} />}</span>
     : m.kind === 'level' ? <>{!m.small && <i className="mo-maiden" style={{ backgroundImage: 'url("./sprites/big/maiden.png")' }} data-testid="mo-maiden" />}<span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span><b className="mo-lv num">{m.lv}</b></>
     : m.kind === 'land' ? <img className="mo-landpic" src={spr(`map_${m.map}`)} alt="" /> : m.kind === 'day' ? <span className="mo-hop"><Actor who="hero" size={m.small ? 50 : 132} /></span> : <span className="mo-medal"><MedalIcon m={m} size={m.small ? 30 : 62} /></span>
   const title = { build: m.name, medal: m.items?.length > 1 ? `${m.items.length} ACHIEVEMENTS` : one?.name, level: `LEVEL ${m.lv}!`, rank: m.name, goal: m.name, day: 'PERFECT DAY!', land: m.name }[m.kind]

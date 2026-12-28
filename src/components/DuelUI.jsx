@@ -2,6 +2,7 @@
  * Crystal Duel lobby (opponents, league, collection, decks, shop) + how-to. The match itself is DuelBoard.jsx
  * on the FB-01 engine (src/lib/duel/fb/engine.js · Approved A). Loaded lazily from the activities hub.
  */
+import Turn3D from './Turn3D'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CARDS from '../lib/duel/cards.json'
@@ -381,7 +382,7 @@ function League({ rpg, d, onStart }) {
         </div>)}
       {claimed && <div className="px-inner p-1.5 text-[11px]"><EmoText text={`🎴 +${claimed.coin} COIN`} size={11} />{claimed.got.length > 0 && <div className="flex gap-1 flex-wrap mt-1">{claimed.got.map((x, k) => <DuelCard key={k} id={x.id} size={44} />)}</div>}</div>}
       <div className="px-inner p-2 flex items-center gap-2" data-testid="league-rank">
-        <Medal rank={L.rank} size={64} />
+        <Turn3D src="./sprites/big/ranks.png" strip={{ n: 5, f: L.rank }} kind="coin" size={96} name={`เหรียญแรงก์${R.name}`} color="#fbbf24" back={<Medal rank={L.rank} size={64} />} testid="rank-turn" />
         <div className="flex-1 text-[11px]">
           <b className="text-[14px]">แรงก์{R.name}</b> · สัปดาห์นี้ {L.pts} แต้ม (ชนะ {L.w} แพ้ {L.l}{L.d ? ` เสมอ ${L.d}` : ''})
           {R.up != null && <div className="h-2 bg-slate-200 border border-slate-900 mt-1"><div className="h-full bg-amber-400" style={{ width: `${Math.min(100, L.pts / R.up * 100)}%` }} /></div>}

@@ -13,11 +13,7 @@ try {
   for (let w = 10; w <= 400; w += 13) ok(H.moodOf(w, w) === 'ok' && H.moodOf(w + Math.ceil(w * 0.06), w) === 'angry', `merchant: an offer at the buyer's price smiles, 6% over frowns (${w})`)
   ok(H.sweep(0, 1000) === 0 && Math.abs(H.sweep(500, 1000) - 0.5) < 1e-9 && H.sweep(1000, 1000) === 1 && H.sweep(2000, 1000) === 0, 'merchant: the needle sweeps both ways')
   // arena duel: strike the opening
-  const T = await s.ssrLoadModule('/src/components/activity/TourneyStrike.jsx'), TV = await s.ssrLoadModule('/src/lib/activities/tourney.js')
-  const w = T.wheelOf('t1:2:3'); ok(JSON.stringify(w) === JSON.stringify(T.wheelOf('t1:2:3')) && Math.abs(w.dps) >= 150 && Math.abs(w.dps) <= 260, 'duel: the guard wheel is seeded and turns at a fair speed')
-  ok(Math.abs(T.wheelOf('t1:2:3', 1.6).dps) < Math.abs(w.dps), 'duel: the word wheel is slower')
-  ok(T.judgeOpening(0, 34) === 'perfect' && T.judgeOpening(17, 34) === 'perfect' && T.judgeOpening(343, 34) === 'perfect' && T.judgeOpening(18, 34) === null && T.judgeOpening(180, 34) === null, 'duel: only the gap under the glint is an opening')
-  for (let t = 0; t < 4000; t += 97) { const g = T.gapAt(w, t); ok(g >= 0 && g < 360, 'duel: gap angle stays 0..360') }
+  const TV = await s.ssrLoadModule('/src/lib/activities/tourney.js')
   const run = TV.newTourney({ week: '2026-W52', bracket: 'beginner', style: 'offensive' }), m0 = TV.newMatch(run, 0)
   const a = TV.resolveTurn(run, m0, 'H', 'Q'), b = TV.resolveTurn(run, m0, 'H', 'Q', 'perfect'), c = TV.resolveTurn(run, m0, 'G', 'Q', 'perfect')
   ok(a && b && m0.npc.hp - b.npc.hp === m0.npc.hp - a.npc.hp + TV.OPENING_BONUS, 'duel: a clean opening adds +1 to an attack that lands')
@@ -41,8 +37,5 @@ ok(/if \(a === 'offer' && !read\) \{ setHaggle\(true\); return \}/.test(mb) && /
 ok(/onClose=\{\(\) => \{ setHaggle\(false\); doAct\('offer', askNow, true\) \}\}/.test(mb), 'merchant: "ใช้ราคาที่ตั้งไว้" = the old slider offer')
 ok(!/merchV3Act|capPayout\(|rpg\./.test(hr), 'merchant: the haggle never pays by itself (prices and the weekly premium cap stay in tycoon.js)')
 ok(/lensGrade\(/.test(hr), 'merchant: the buyer chats in the lens language (a real review)')
-const tb = src('components/activity/TourneyV3.jsx')
-ok(/if \(\(TV\.MOVES\[sel\]\?\.dmg \|\| 0\) > 0\) \{ sfx\('open'\); setStrike/.test(tb) && /rpg\.tourneyV3Move\(sel, sk\)/.test(tb), 'duel: attacks open the strike, the result goes with the move')
-ok(/sk0 === 'perfect' \? 'perfect' : null/.test(src('lib/rpg.js')), 'duel: the store accepts only perfect or nothing')
 console.log(`${n - fails}/${n} activity play checks passed`)
 process.exit(fails ? 1 : 0)

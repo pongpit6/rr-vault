@@ -7,6 +7,8 @@ import { recKey } from '../../lib/gameNames'
 import { useRef, useState, lazy, Suspense } from 'react'
 import Arcade from './Arcade'
 import { NOW, PLAY, goalOf, gradeFree } from '../../lib/play'
+import { MODES, factOf } from '../../lib/activities/modes'
+import { cityLoss } from '../../lib/play/keep'
 import { stageOf } from '../../lib/play/stages'
 import { gradeOf } from '../../lib/arcade/kit'
 import { MON_BY_ID } from '../../lib/farmData'
@@ -23,6 +25,28 @@ export const landNow = (rpg) => (rpg.openLands || []).filter((m) => LANDS.includ
 const guardsOf = (rpg) => { const r = rpg.farm?.ring; return (r?.team || []).slice(0, 2).map((id) => { const f = mine(r, id); return f && { id, spr: f.glow ? `${id}_glow` : id, pow: Math.min(3, (0.6 + powerOf(f) / 260) * (f.start ? 1.15 : 1)) } }).filter(Boolean) }
 /** one run counted: stars, today's harvest; returns the rows the end card shows */
 export function settleRun(rpg, r) { const x = rpg.benchRun?.(r); return x ? { rows: x.gain ? gainRows(x.gain) : [], left: x.left, fresh: x.fresh, won: !!r.won, shards: x.shards, total: x.total } : null }
+
+/** what a day of a mode did, for the end card: one or two lines */
+export function modeSay(x) {
+  const { id, was, st, d, due, added } = x
+  if (id === 'siege') { const n = was.town - st.town; return [`เมืองเหลือ ${st.town}/${st.max}${n ? ` (−${n})` : ' ไม่เสียเลย'}`, st.over ? (st.town > 0 ? 'ครบสามคืนแล้ว รับรางวัลได้เลย' : 'เมืองแตกแล้ว') : `อีก ${3 - st.day} คืน`] }
+  if (id === 'boss') return [`HP บอสของเดือน ${was.hp} เหลือ ${st.hp}`, st.hp <= 0 ? 'ปราบบอสของเดือนนี้ได้แล้ว!' : due.length ? `ถึงหลักชัย ${due.map((q) => `${q.at}%`).join(' ')} ได้ตั๋ว +${added}` : 'พรุ่งนี้มาสู้ต่อได้']
+  if (id === 'tourney') { const m = st.matches[d]; return [m?.result === 'win' ? `ผ่านแมตช์ ${d + 1} จาก 4` : 'ตกรอบแล้ว', st.over ? 'จบรายการ รับรางวัลได้เลย' : 'แมตช์ถัดไปพรุ่งนี้'] }
+  if (id === 'trail') return st.done ? ['พบสมบัติแล้ว!', 'รับรางวัลได้เลย'] : x.action.a === 'dive' ? [st.found ? `ได้เบาะแส ${st.found} ข้อ รวมเป็น ${st.clues}/3` : 'ไม่ได้เบาะแส', 'พรุ่งนี้ลงใหม่ หรือเลือกเปิดประตู'] : [st.wrongDoor != null ? 'ห้องว่างเปล่า ประตูนี้ไม่ใช่' : 'แพ้ผู้เฝ้า ยังไม่รู้ว่าประตูนี้ใช่ไหม', 'พรุ่งนี้ลองใหม่ได้']
+  const p = st.l?.at(-1); return [p?.please ? 'ลูกค้าถูกใจมาก' : p?.won ? 'ส่งของได้ แต่ยังไม่ตรงใจลูกค้า' : 'งานนี้ไม่ผ่านการลองฟัน', st.over ? 'ครบแล้ว รับรางวัลได้เลย' : `ได้ ${st.l.length} จาก 3 เล่ม`]
+}
+/** a day of an activity, played in its own game (activities/modes.js). run = rpg.modeLaunch(…); the result is saved the moment the game ends, before any card is shown */
+export function ModePlay({ rpg, run, onDone }) {
+  const id = MODES[run.id], out = useRef(null), once = useRef(null), rec = rpg.farm?.act?.arcade?.[recKey(id)]
+  const opt = () => { once.current ??= kitOf(rpg.farm, id, {}); return { ...run.opt, ...(id === 'fort' ? { guards: guardsOf(rpg) } : {}), kit: once.current } }
+  const settle = (s, r) => {
+    out.current = rpg.modeEnd(run.id, run, { ...factOf(run.id, s, r.q, run.id === 'siege' ? cityLoss(s) : 0), grade: r.grade })
+    const g = settleRun(rpg, { game: id, map: landNow(rpg), stage: false, q: r.q, won: !!s.won || r.q >= 0.6, grade: r.grade, made: s.made, more: 0 })
+    return { ...(g || { rows: [] }), say: out.current ? modeSay(out.current) : ['วันนี้บันทึกผลไปแล้วจากเครื่องอื่น'] }
+  }
+  return <Suspense fallback={null}><PlayGame game={id} seed={run.seed} opt={opt} look={run.look} best={rec?.best || 0} settle={settle} brought={() => broughtOf(rpg.farm, id, {})} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })}
+    goal={{ tx: run.tx, law: run.say, quit: run.left > 0 ? `ออก (วันนี้เริ่มใหม่ได้อีก ${run.left} ครั้ง)` : 'ออก (วันนี้เริ่มใหม่ไม่ได้แล้ว)' }} onDone={() => onDone?.(out.current)} /></Suspense>
+}
 
 /** quiet = the hammering of a workshop order: no harvest of its own.
  * prep: { map, potion, pet, brew } = a stage chosen in ลานเกม; without it a free run, or a goal of an activity */

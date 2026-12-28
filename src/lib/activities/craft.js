@@ -66,7 +66,7 @@ export function newOrder({ week, ordinal = 0, tr = {}, famMastery = {} }) {
   const days = order.days + (client === 'rush' ? 1 : 0)
   const maxD = Math.floor(value(8, 12, tr.anvil || 0))
   return {
-    v: 3, seed, order: order.id, client, days, apDay: (tr.table || 0) >= 5 ? 3 : 2, maxD, startD: maxD - 2,
+    v: 3, rv: 3, track: { ...tr }, seed, order: order.id, client, days, apDay: (tr.table || 0) >= 5 ? 3 : 2, maxD, startD: maxD - 2,
     tr: { hammer: tr.hammer || 0, forge: tr.forge || 0, polish: tr.polish || 0, precision: tr.precision || 0 },
     famRank: (n => (n >= 10 ? 3 : n >= 7 ? 2 : n >= 3 ? 1 : 0))(famMastery[order.fam] || 0),
   }
@@ -106,6 +106,31 @@ export function apply(run, st, cmd, timing = null, d = st.day, gIn = null) {
 }
 /** apply with a known material grade (solver/tests) */
 export const applyG = (run, st, cmd, g) => apply(run, st, cmd, null, st.day, g)
+/* ---------- three blades in Blade Forge (28 Dec 2026, ONE_GAME_PLAN.md) ----------
+ * The order: three blades in four days, one a day (two with the best table). The customer's wish is a condition on every blade; a blade counts when the job
+ * was finished (tested by cutting). Three that please = gold, two = silver, one, or three plain ones = bronze. */
+export const PIECES = 3, PIECE_DAYS = 4
+export const WISH = {
+  standard: { th: 'อยากได้ดาบเกรด A ขึ้นไป', ok: (x) => x.q >= 0.78 }, rush: { th: 'อยากได้เกรด B ขึ้นไป และครบ 3 เล่มภายใน 3 วัน', ok: (x) => x.q >= 0.6 }, perfection: { th: 'อยากได้คมตรงใจ และเกรด A ขึ้นไป', ok: (x) => x.q >= 0.78 && x.sharp >= x.want },
+  durable: { th: 'ใบดาบต้องเหลืออย่างน้อย 4', ok: (x) => x.life >= 4 }, careful: { th: 'ห้ามมีรอยร้าวตอนตี', ok: (x) => !x.cracks }, budget: { th: 'ตีไม่เกิน 9 ที', ok: (x) => x.strikes <= 9 },
+}
+export const pleases = (run, x) => !!x.won && !x.team && !!WISH[run.client].ok(x)
+/** what is ordered: always a blade, whatever the customer's trade */
+export const BLADE_TH = { sword: 'ดาบฝึกทหารใหม่', hammer: 'ค้อนศึกประจำด่าน', spear: 'หอกยามเฝ้าประตู', ishield: 'ดาบคู่โล่เหล็ก', helmet: 'ดาบอัศวินฝึกหัด', mail: 'ดาบแม่ทัพ', wshield: 'พร้าคนตัดไม้', orebox: 'ค้อนทุบแร่', wrod: 'หอกแทงปลา', gloves: 'มีดคู่ช่างหนัง', bag: 'มีดเดินป่า', strap: 'มีดคู่นักเดินทาง', ring: 'ดาบพิธีหมั้น', necklace: 'หอกเงินประดับ', srod: 'ดาบเงินนักสะสม', lamp: 'ดาบส่องทาง', staff: 'หอกรูน', charm: 'มีดคู่คุ้มภัย' }
+export const BLADE_WP = { hammer: 'hammer', orebox: 'hammer', spear: 'spear', wrod: 'spear', necklace: 'spear', staff: 'spear', gloves: 'twin', strap: 'twin', charm: 'twin' }
+export const wpOf = (run) => BLADE_WP[run.order] || 'sword'
+export const benchOf = (run) => { const t = run.track || {}, r = (k) => t[k] || 0; return { zone: 0.05 * r('hammer'), life: r('anvil') >= 5 ? 2 : r('anvil') >= 3 ? 1 : 0, heat: r('forge') >= 5 ? 3 : r('forge') >= 3 ? 2 : r('forge') >= 1 ? 1 : 0, sharp: 0.16 * r('polish'), swing: 0.02 * r('precision') } }
+export const perDay = (run) => ((run.track?.table || 0) >= 5 || run.apDay >= 3 ? 2 : 1)
+/** an order begun on the old bench: what was finished of the piece counts as blades that please, two at the most */
+const carried = (run, actions) => { const old = actions.filter((a) => a.cmd); if (!old.length) return []; const O = ORDER_BY[run.order], st = old.reduce((s, a) => (a.cmd === 'submit' || a.cmd === 'rest' ? s : (() => { while (s.day < a.d) s = nextDay(run, s); return apply(run, s, a.cmd, a.timing, a.d) || s })()), startState(run)); return Array.from({ length: Math.min(2, Math.floor((3 * st.P) / O.P)) }, () => ({ d: old[0].d, carried: true, please: true, grade: 'A' })) }
+export function pieces(run, actions = [], today = 0) {
+  const l = carried(run, actions); for (const a of actions) if (a.a === 'piece' && l.length < PIECES && a.d < PIECE_DAYS && l.filter((x) => x.d === a.d && !x.carried).length < perDay(run)) l.push({ ...a, please: pleases(run, a) })
+  const over = l.length >= PIECES || today >= PIECE_DAYS, good = l.filter((x) => x.please).length, late = run.client === 'rush' && !l.slice(0, PIECES).every((x) => x.d <= 2)
+  const left = over ? 0 : Math.max(0, Math.min(PIECES - l.length, perDay(run) - l.filter((x) => x.d === today && !x.carried).length))
+  return { mode: true, l, good, over, left, late, done: l.length > 0, medal: l.length >= PIECES && good >= 3 && !late ? 'gold' : good >= 2 ? 'silver' : good >= 1 || l.length >= PIECES ? 'bronze' : null, days: PIECE_DAYS }
+}
+/** where the order stands: the three blades; only a piece handed in on the old bench is judged by the old rules */
+export const orderState = (run, actions = [], today = 0) => (actions.some((a) => a.cmd === 'submit') ? state(run, actions, today) : { ...startState(run), ...pieces(run, actions, today), day: Math.min(today, PIECE_DAYS - 1) })
 /** replay committed actions: [{ d (day index), cmd, timing }] up to today (day index) */
 export function state(run, actions = [], today = 0) {
   const O = ORDER_BY[run.order]
@@ -125,6 +150,7 @@ export function state(run, actions = [], today = 0) {
 }
 /** medal for a finished piece */
 export function medalOf(run, st) {
+  if (st.mode) return st.medal
   const O = ORDER_BY[run.order]
   if (!st.done) return null
   const goldBase = st.Q >= O.Q + (run.client === 'perfection' ? 1 : 0) && st.D >= Math.max(O.D, run.client === 'durable' ? 4 : 0) && st.cp >= 3

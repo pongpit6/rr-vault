@@ -6,6 +6,7 @@ import { rowsAt, waiting, huntNow } from '../lib/worldLife'
 import { routePatch } from '../lib/gameRoutes'
 import { liveRaid } from '../lib/raidDay'
 import { useStore } from '../store'
+import { openAct } from '../lib/openAct'
 import { sfx } from '../lib/sfx'
 import { landTod } from './LandScene'
 import MapLife from './MapLife'
@@ -38,7 +39,7 @@ export default function IslandAtlas({ open: isOpen = () => true, rpg = null }) {
   const page = (tab, sub, extra) => { const st = useStore.getState(); st.setUi({ ...routePatch(tab, sub, st.ui.rpgSub || {}), ...(extra || {}) }); window.scrollTo?.(0, 0) }
   const goTo = (r) => {
     sfx('open'); const q = r.go
-    if (q.kind === 'raid') { const x = liveRaid(rpg.farm); if (x) setRaid({ raid: x, map: x.map, tod: landTod({}) }) } else if (q.kind === 'act') page('play', 'all', { actOpen: q.id }); else if (q.kind === 'hunt') { rpg.setFarm({ map: q.map, mapMode: 'pick' }); page('adv', 'hunt') } else page(q.tab, q.sub)
+    if (q.kind === 'raid') { const x = liveRaid(rpg.farm); if (x) setRaid({ raid: x, map: x.map, tod: landTod({}) }) } else if (q.kind === 'act') openAct(q.id); else if (q.kind === 'hunt') { rpg.setFarm({ map: q.map, mapMode: 'pick' }); page('adv', 'hunt') } else page(q.tab, q.sub)
   }
   return (
     <section className="px-card p-3 mb-3" data-testid="island-atlas">

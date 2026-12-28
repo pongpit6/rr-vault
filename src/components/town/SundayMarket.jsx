@@ -1,7 +1,7 @@
 /** Sunday Market: the gear trader and the card merchant in one street. Stock, prices and odds come from rpg.eqShop / rpg.cardShopToday. */
 import { useEffect, useState } from 'react'
 import { Tn, Side, Scene, Sprite, Tabs, Go, Fiat, Pick, spr, useSay } from './Stage'
-import { EqIcon } from '../EquipKit'
+import { EqIcon, EqTurn } from '../EquipKit'
 import { MonCard } from '../MonCard'
 import { Emo } from '../px'
 import { En } from '../EnTitle'
@@ -46,7 +46,7 @@ function Gear({ rpg }) {
     <Side><Scene bg="pg_market" npc="npc_merchant" say={say} counter />
       <div className="tn-shelf">{items.map((y, i) => <button key={y.i} type="button" className={`tn-it ${y.sold ? 'sold' : ''}`} aria-pressed={i === on} aria-label={`${EQ_BY_ID[y.item.b].name} ${RARITY[y.item.r].name} ${y.sold ? 'ขายแล้ว' : `${y.price} FIAT`}`} style={{ '--c': RARITY[y.item.r].color }} onClick={() => { sfx('tap'); setOn(i); setSay(y.sold ? 'ชิ้นนั้นเป็นของเจ้าแล้ว' : GEAR_SAY[i % GEAR_SAY.length]) }} data-testid="merchant-row">
         <span><EqIcon b={y.item.b} r={y.item.r} size={52} /></span>{y.sold ? <b className="tn-sold">SOLD</b> : <em>{y.price.toLocaleString()}</em>}{fly === i && <span className="tn-fly"><EqIcon b={y.item.b} r={y.item.r} size={52} /></span>}</button>)}</div></Side>
-    <Side><Pick k={x.i} c={R.color} art={<EqIcon b={x.item.b} r={x.item.r} size={84} />} name={EQ_BY_ID[x.item.b].name} sub={R.name} subColor={R.color}
+    <Side><Pick k={x.i} c={R.color} art={<EqTurn b={x.item.b} r={x.item.r} size={84} />} name={EQ_BY_ID[x.item.b].name} sub={R.name} subColor={R.color}
       info={<Info label="ของมาจากไหน" testid="eq-merchant-how">มาทุกวันอาทิตย์ 2–5 ชิ้น จากแผนที่ที่ทีมชนะได้ {Math.round(MERCHANT_WIN * 100)}% ขึ้นไป · สูงสุด Epic ({MERCHANT_RARITY.map((p, i) => `${RARITY[i].name} ${p}%`).join(' · ')}) · ราคาสูงกว่าราคาประเมิน 30–80% · ชิ้นนี้ประเมินไว้ {valueOf(x.item).toLocaleString()} FIAT</Info>}
       action={<Go ok={!x.sold && !full && !poor} why={x.sold ? 'ซื้อแล้ว' : full ? 'กระเป๋าอุปกรณ์เต็ม' : <>ราคา <Fiat v={x.price} /> ขาดอีก {(x.price - rpg.fiat).toLocaleString()}</>} onClick={buy} testid="merchant-buy">ซื้อ <Fiat v={x.price} /></Go>}>
       <p data-testid="merchant-compare">พลัง +{powerOf(x.item)} {x.sold ? null : g ? <><span className={g.d > 0 ? 'tn-up' : g.d < 0 ? 'tn-dn' : ''}>{g.d > 0 ? `▲ +${g.d}` : g.d < 0 ? `▼ ${g.d}` : 'เท่าเดิม'}</span> {g.empty ? `ช่องของ${g.name}ยังว่าง` : `เทียบกับที่${g.name}สวม`}</> : 'ยังไม่มีใครในทีมใช้ได้'}</p>

@@ -47,10 +47,10 @@ export default function ItemGrid({ items, detail, perPage: per0 = 12, cols: cols
 }
 
 /** the big art + lines block used at the top of most detail sheets */
-export function DetailHead({ art, lines }) {
+export function DetailHead({ art, lines, big = false }) {
   return (
     <div className="flex items-center gap-3 mb-3">
-      <div className="w-20 h-20 grid place-items-center px-inner shrink-0">{art}</div>
+      <div className={big ? 'shrink-0' : 'w-20 h-20 grid place-items-center px-inner shrink-0'}>{art}</div>
       <div className="text-xs space-y-0.5 min-w-0">{lines.filter(Boolean).map((l, i) => <div key={i}>{l}</div>)}</div>
     </div>
   )
