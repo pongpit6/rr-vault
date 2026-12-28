@@ -1884,7 +1884,7 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 .duel-room .px-inner { color: #2b1a08; background: #fff6e0; border: 2px solid #b98a3d; border-radius: 8px; }
 .duel-room :is(.bg-white, .bg-amber-50, .bg-amber-100, .bg-amber-300, .bg-sky-50, table, select, input):not(.px-btn) { color: #1c1009; }
 .duel-room :is(.text-slate-500, .text-slate-600):not(:is(.px-inner, .bg-white, table) *):not(.px-inner) { color: #d9cbe8; } .duel-room .px-inner .text-slate-500 { color: #5b4630; }
-.duel-room select, .duel-room input.border { min-height: 36px; background: #fff6e0; border-radius: 6px; }
+.duel-room select, .duel-room input.border { min-height: 44px; background: #fff6e0; border-radius: 6px; }
 .duel-room .text-rose-600:not(:is(.px-inner, .bg-white) *) { color: #fda4af; }
 .duel-room [data-testid^="duel-tab-"] { min-height: 44px; border-radius: 8px; } .duel-room [data-testid^="duel-tab-"].bg-white { color: #f5ead2; background: #3b2450; border-color: #7a5a9c; }
 .du-h { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 2px; font-size: 17px; font-weight: 900; color: #ffe9b0; text-shadow: 0 2px 0 #000; } .du-h small { font-size: 12px; font-weight: 600; color: #d9cbe8; text-shadow: none; }
@@ -1908,4 +1908,4 @@ html body.lq-game [data-testid=gear] { background: rgba(27,20,39,.92); border-co
 @keyframes duReady { 50% { filter: drop-shadow(0 0 6px #fde047) brightness(1.25); transform: scale(1.12); } }
 @keyframes duHop { 0% { transform: translateY(8px) scale(.96); } 60% { transform: translateY(-3px) scale(1.02); } 100% { transform: none; } }
 @media (min-width: 900px) { .du-foes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .du-packs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { .du-foe-top, .du-vs-row, .pk-pack.art .pk-body small { padding: 1px 8px; background: rgba(12,8,20,.72); border-radius: 6px; } .du-badge.hot i, .pk-pack.art .pk-body::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .duel-face, .du-foe-top, .du-vs-row, .du-badge.hot i, .pk-pack.art .pk-body::after { animation: none !important; } }

@@ -176,7 +176,7 @@ function Collection({ rpg, d }) {
     <div className="space-y-1.5">
       <div className="text-[11px] text-slate-600">มีแล้ว {owned}/{CARDS.length} แบบ · <EmoText text={`✨ ผงคริสตัล ${d.dust}`} size={11} /> (ใช้สร้างการ์ดที่ต้องการ: {Object.entries(CL.CRAFT).map(([r, v]) => `${CL.RARITY_TH[r]} ${v}`).join(' · ')})</div>
       <div className="flex flex-wrap gap-1 text-[10px]">
-        {[['own', 'Owned'], ['miss', 'Missing'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" onClick={() => { setShow(k); setLim(48) }} className={`px-1.5 py-0.5 border border-slate-900 ${show === k ? 'bg-amber-300' : 'bg-white'}`}>{l}</button>)}
+        {[['own', 'Owned'], ['miss', 'Missing'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" onClick={() => { setShow(k); setLim(48) }} className={`px-3 min-h-[44px] rounded border border-slate-900 ${show === k ? 'bg-amber-300' : 'bg-white'}`}>{l}</button>)}
         <select value={type} onChange={(e) => setType(e.target.value)} className="border border-slate-900 px-0.5"><option value="">ทุกประเภท</option>{TYPES.map((x) => <option key={x}>{x}</option>)}</select>
         <select value={rar} onChange={(e) => setRar(e.target.value)} className="border border-slate-900 px-0.5"><option value="">ทุกระดับ</option>{CL.RARITIES.map((r) => <option key={r} value={r}>{CL.RARITY_TH[r]}</option>)}</select>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นชื่อ" className="border border-slate-900 px-1 w-20" />
@@ -278,12 +278,12 @@ function DeckEditor({ rpg, d, editing, setEditing, msg, setMsg }) {
           </div>
           {/* filters */}
           <div className="space-y-1">
-            <div className="flex gap-1 overflow-x-auto pb-0.5" data-testid="deck-mana-filter">{MANA_CHIPS.map(([k, l]) => <button key={k} type="button" onClick={() => setMana(k)} className={`shrink-0 px-2 min-h-[36px] text-[12px] border border-slate-900 ${mana === k ? 'bg-blue-600 text-white font-bold' : 'bg-white'}`}>{l}</button>)}</div>
+            <div className="flex gap-1 overflow-x-auto pb-0.5" data-testid="deck-mana-filter">{MANA_CHIPS.map(([k, l]) => <button key={k} type="button" onClick={() => setMana(k)} className={`shrink-0 px-2 min-h-[44px] text-[12px] border border-slate-900 ${mana === k ? 'bg-blue-600 text-white font-bold' : 'bg-white'}`}>{l}</button>)}</div>
             <div className="flex flex-wrap gap-1 text-[12px] items-center">
-              <select value={type} onChange={(e) => setType(e.target.value)} className="border border-slate-900 min-h-[36px] px-1" aria-label="ประเภท"><option value="">ทุกประเภท</option>{TYPES.map((x) => <option key={x}>{x}</option>)}</select>
-              <select value={rar} onChange={(e) => setRar(e.target.value)} className="border border-slate-900 min-h-[36px] px-1" aria-label="ระดับ"><option value="">ทุกระดับ</option>{CL.RARITIES.map((r) => <option key={r} value={r}>{CL.RARITY_TH[r]}</option>)}</select>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นชื่อ" className="border border-slate-900 px-1.5 min-h-[36px] w-28" />
-              <label className="flex items-center gap-1 min-h-[36px]"><input type="checkbox" checked={onlyAdd} onChange={(e) => setOnlyAdd(e.target.checked)} data-testid="deck-only-add" />เฉพาะที่ใส่ได้</label>
+              <select value={type} onChange={(e) => setType(e.target.value)} className="border border-slate-900 min-h-[44px] px-1" aria-label="ประเภท"><option value="">ทุกประเภท</option>{TYPES.map((x) => <option key={x}>{x}</option>)}</select>
+              <select value={rar} onChange={(e) => setRar(e.target.value)} className="border border-slate-900 min-h-[44px] px-1" aria-label="ระดับ"><option value="">ทุกระดับ</option>{CL.RARITIES.map((r) => <option key={r} value={r}>{CL.RARITY_TH[r]}</option>)}</select>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นชื่อ" className="border border-slate-900 px-1.5 min-h-[44px] w-28" />
+              <label className="flex items-center gap-1 min-h-[44px]"><input type="checkbox" checked={onlyAdd} onChange={(e) => setOnlyAdd(e.target.checked)} data-testid="deck-only-add" />เฉพาะที่ใส่ได้</label>
             </div>
           </div>
           {/* pool: big cards; a tap opens the card */}

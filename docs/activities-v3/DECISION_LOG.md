@@ -685,7 +685,7 @@ Every game got one thing to do that no other has. Rewards, drop odds and stars u
 - **Kart Rush:** five drivers with habits (ram, wall, dash, trick, ace), the shape of the kart shows which.
 - **Blade Forge:** where he hammers most gives the blade its form: Straight, Crescent, Cleaver, Leaf, each cuts in its own way.
 - **Crystal Pinball:** a held flipper catches a slow ball, letting go shoots along the swinging line. Once every 9 s.
-- **Moonlight Heist:** the bag weighs (slower, louder), half of it is lost when caught, a hollow in the ground keeps it. A golden figure a floor.
+- **Moonlight Heist:** the bag weighs (slower, louder), half of it is lost when caught, a hollow in the ground keeps it. A golden figure on every floor but the den.
 - **Giant Catch:** the fish makes for a rock, a swipe the other way pulls it off; too late and the line tightens.
 - **Crystal Duel, looks only:** the menu is a card duel room (every opponent at his table, the start button between the two players), 15 packs, five rank medals, status badges, red backs for the opponent, faces that change with the match, 31 big leader pictures. `src/lib/duel` untouched.
 - Pictures by GPT in the owner's ChatGPT, one pixel grid. PixelLab 0. Fetched when needed.
