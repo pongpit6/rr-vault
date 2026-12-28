@@ -128,7 +128,8 @@ export function pieces(run, actions = [], today = 0) {
   const made = l.filter((x) => x.carried || x.won).length, dayLeft = perDay(run) - l.filter((x) => x.d === today && !x.carried).length
   const over = l.length >= PIECES || today >= PIECE_DAYS || (today === PIECE_DAYS - 1 && dayLeft <= 0),  good = l.filter((x) => x.please).length, late = run.client === 'rush' && !l.slice(0, PIECES).every((x) => x.d <= 2)
   const left = over ? 0 : Math.max(0, Math.min(PIECES - l.length, dayLeft))
-  return { mode: true, l, good, over, left, late, done: l.length > 0, medal: l.length >= PIECES && good >= 3 && !late ? 'gold' : good >= 2 ? 'silver' : good >= 1 || made >= PIECES ? 'bronze' : null, days: PIECE_DAYS }
+  const medal = l.length >= PIECES && good >= 3 && !late ? 'gold' : good >= 2 ? 'silver' : good >= 1 || made >= PIECES ? 'bronze' : null
+  return { mode: true, l, good, over, left, late, medal, done: !!medal, days: PIECE_DAYS } // done = an order was really delivered
 }
 /** where the order stands: the three blades; only a piece handed in on the old bench is judged by the old rules */
 /** … and an order that was already finished on the old bench when this came: it keeps the medal it had */

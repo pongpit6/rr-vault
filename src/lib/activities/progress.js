@@ -122,7 +122,7 @@ export const rankOf = (prog, track) => prog.tracks?.[track] || 0
 
 /**
  * One progress receipt for a resolved paid unit. f = 1 success · .5 a played loss · 0 practice/skip.
- * The receipt keeps what it paid, so two devices can be put together entry by entry (gameMerge.js).
+ * The receipt keeps what it paid, in which week and for how much of a success, so the days of two devices can be replayed together (gameMerge.js).
  * Returns the new act state plus what was granted and what the weekly cap cut. Idempotent by `key`.
  */
 export function grant(act = {}, game, key, f, wk) {
@@ -133,7 +133,7 @@ export function grant(act = {}, game, key, f, wk) {
   const wantXp = Math.floor(P.xp * f), wantTk = Math.floor(P.tk * f)
   const xp = Math.max(0, Math.min(wantXp, P.capXp - week.xp)), tk = Math.max(0, Math.min(wantTk, P.capTk - week.tk))
   const before = levelOf(prog.xp)
-  const next = { ...prog, xp: prog.xp + xp, tokens: prog.tokens + tk, paid: { ...prog.paid, [key]: [xp, tk] }, lifetimeStats: { ...prog.lifetimeStats, units: (prog.lifetimeStats.units || 0) + (f > 0 ? 1 : 0), wins: (prog.lifetimeStats.wins || 0) + (f >= 1 ? 1 : 0) } }
+  const next = { ...prog, xp: prog.xp + xp, tokens: prog.tokens + tk, paid: { ...prog.paid, [key]: [xp, tk, wk, f] }, lifetimeStats: { ...prog.lifetimeStats, units: (prog.lifetimeStats.units || 0) + (f > 0 ? 1 : 0), wins: (prog.lifetimeStats.wins || 0) + (f >= 1 ? 1 : 0) } }
   const after = levelOf(next.xp)
   const newMs = MILESTONES.filter((m) => m.lv > before && m.lv <= after).map((m) => `lv${m.lv}`)
   if (newMs.length) next.unlocks = [...new Set([...(next.unlocks || []), ...newMs])]

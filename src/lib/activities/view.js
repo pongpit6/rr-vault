@@ -22,7 +22,7 @@ const V = (phase, label, extra = {}) => ({ version: 2, runId: extra.runId || nul
 function mode(id, f, ctx) {
   const m = modeOf(f, id, { today: ctx.today, week: ctx.week }), { st, d, r } = m, x = { runId: r?.id }, tom = { ...x, nextAt: nextMidnight(ctx.now) }
   if (m.phase === 'new') return V('ready', id === 'boss' ? 'พร้อมเริ่ม • ตีวันละครั้งทั้งเดือน' : `พร้อมเริ่ม • ${{ siege: 'ป้องกัน 3 คืน', tourney: '4 แมตช์', trail: 'ไม่เกิน 5 วัน', craft: 'ดาบ 3 เล่ม' }[id]}`)
-  if (id === 'boss') { const pct = BV.pctOf(st); return m.phase === 'done' ? V('done', 'ปราบแล้ว • บอสใหม่เดือนหน้า', { ...x, detail: `${pct}%` }) : m.phase === 'wait' ? V('wait', 'วันนี้สู้แล้ว • พรุ่งนี้สู้ต่อ', { ...tom, detail: `ลดไป ${pct}%` }) : V('play', 'สู้ได้วันนี้', { ...x, detail: `ลดไป ${pct}%` }) }
+  if (id === 'boss') { const pct = BV.pctOf(st); return m.phase === 'claim' ? V('claim', 'รับรางวัลได้', { ...x, detail: `ลดไป ${pct}%` }) : m.phase === 'done' ? V('done', 'ปราบแล้ว • บอสใหม่เดือนหน้า', { ...x, detail: `${pct}%` }) : m.phase === 'wait' ? V('wait', 'วันนี้สู้แล้ว • พรุ่งนี้สู้ต่อ', { ...tom, detail: `ลดไป ${pct}%` }) : V('play', 'สู้ได้วันนี้', { ...x, detail: `ลดไป ${pct}%` }) }
   if (m.phase === 'done') return V('done', 'จบรอบแล้ว • รอบใหม่วันจันทร์', { nextAt: ctx.nextMonday })
   const say = { siege: () => [`คืนที่ ${d + 1}/${SV.DAYS}`, `เมือง ${Math.max(0, st.town)}/${st.max}`], tourney: () => [`แมตช์ ${d + 1}/4`, `ชนะ ${st.wins}`], trail: () => [`วันที่ ${d + 1}/${XV.DAYS}`, `เบาะแส ${st.clues}/3`], craft: () => [`วันที่ ${Math.min(d, 3) + 1}/4`, `ดาบ ${st.l?.length || 0}/3`] }[id]()
   if (m.phase === 'claim') return V('claim', 'รับรางวัลได้', { ...x, detail: say[1] })

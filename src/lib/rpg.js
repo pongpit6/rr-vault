@@ -2150,7 +2150,7 @@ export function useRpg() {
     const f = F(), m = MD.modeOf(f, id, modeCtx()); if (m.phase !== 'play' || m.tries >= MD.TRIES) return null
     if (door != null && (id !== 'trail' || !XV.mayOpen(m.st) || !XV.openDoors(m.r.run, m.st).includes(door))) return null
     const tr = actProg(ACT(f), id).tracks || {}, r = { ...m.r, tries: { ...(m.r.tries || {}), [m.d]: m.tries + 1 } }; modeSave(f, id, r); sfx('open')
-    return { id, d: m.d, run: m.r.id, door, n: id === 'craft' ? m.st.l.length : null, seed: `${m.r.id}:${m.d}:${id === 'craft' ? m.st.l.length : ''}:${door ?? ''}`, left: MD.TRIES - m.tries - 1, ...MD.launch(id, { ...m.r, tr }, m.d, { door, mon: monName, landOf: (x) => MON_BY_ID[x]?.map || 'meadow' }) }
+    return { id, d: m.d, run: m.r.id, cfg: JSON.stringify(m.r.run), door, n: id === 'craft' ? m.st.l.length : null, seed: `${m.r.id}:${m.d}:${id === 'craft' ? m.st.l.length : ''}:${door ?? ''}`, left: MD.TRIES - m.tries - 1, ...MD.launch(id, { ...m.r, tr }, m.d, { door, mon: monName, landOf: (x) => MON_BY_ID[x]?.map || 'meadow' }) }
   }
   /** the steps of the boss's HP that are reached and not paid, one receipt each, and the mark of a beaten boss (once) */
   const bossPay = (f, act0, r, st) => {
@@ -2164,8 +2164,9 @@ export function useRpg() {
   /** what two devices reached together and none of them was paid for */
   const bossClaim = () => { const f = F(), r = MD.runOf(f, 'boss'); if (!r) return null; const st = MD.stateOf('boss', r, 40), x = bossPay(f, ACT(f), r, st); if (!x.due.length) return null; modeSave(f, 'boss', { ...r, paid: x.paid }, { ...x.extra, act: x.act }); sfx('levelup'); return { ...x, medal: x.down ? 'gold' : null, st } }
   /** the result of a day: fact from the game, or null when the team went without him. Belongs to the day it was started on, also after midnight */
-  const modeEnd = (id, { d, run, door = null, n = null }, fact) => {
+  const modeEnd = (id, { d, run, cfg = null, door = null, n = null }, fact) => {
     const f = F(), r0 = modeRun(f, id); if (!r0 || (run && r0.id !== run)) return null
+    if (cfg && cfg !== JSON.stringify(r0.run)) return null // the week was begun with other choices on another device: this fight belonged to the one that went away
     const today = MD.dayOf(id, r0, todayBkk()); if (d > today || d < today - 1 || (!fact && d !== today)) return null
     if (d === today && MD.modeOf(f, id, modeCtx()).phase !== 'play') return null
     if (id === 'craft' && n != null && MD.stateOf(id, r0, d).l.length !== n) return null // the same blade was finished on another device

@@ -182,7 +182,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   const cv = useRef(null), [full, setFull] = useState(0) // the call gauge, 0..100
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef(null); S.current ??= (share && SHARE[share]) || ({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  useEffect(() => { if (!share) return undefined; const s = S.current; SHARE[share] = s; s.users = (s.users || 0) + 1; return () => { s.users--; if (!s.users && SHARE[share] === s) delete SHARE[share] } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!share) return undefined; const s = S.current; SHARE[share] = s; if (s.gauge) setFull(s.gauge); s.users = (s.users || 0) + 1; return () => { s.users--; if (!s.users && SHARE[share] === s) delete SHARE[share] } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const P = useRef({}); P.current = { mapId, idleMon, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, wpn, play, lives, way, folk, pad, reel, onReel, stats }
   // new fight results join the queue (newest last)
   useEffect(() => {
