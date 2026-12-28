@@ -14,7 +14,7 @@ import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { sfx } from '../lib/sfx'
 import { motionOn } from '../lib/juice'
-import { blow, blowColour, drawPx, nick, warmBlow } from './pixBlow'
+import { blow, blowColour, drawPx, nick, started, warmBlow } from './pixBlow'
 import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
 
 const W = 400, H = 180, GY = 168
@@ -225,7 +225,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const e = s.queue.shift()
       const members = party.filter((p) => p.joined).map((p) => p.id)
       const cast = CAST_ORDER.find((id) => (e.skills || []).includes(id) && members.includes(skillOf(id).member))
-      s.nf = (s.nf || 0) + 1
+      s.nf = (s.nf || 0) + 1; s.fx = s.fx.filter(started) // a picture that came too late does not play on the next one
       s.cur = { ...e, par: parallel.length ? parallel[s.nf % parallel.length] : null, unison: (e.skills || []).includes('unison') && parallel.length > 1, shadow: shadows.length && Math.random() < 0.35 ? Math.floor(Math.random() * shadows.length) : -1, t: 0, dur: cast ? 2200 : s.queue.length > 2 ? 650 : 1100, who: cast ? skillOf(cast).member : members[Math.floor(Math.random() * members.length)] || 'knight', cast, dmg: 0, hitDone: false }
       // a fight worth watching: the party and the monster trade blows first, then the decided blow lands (only when no other fight waits)
       if (!e.train && !e.pack && !s.queue.length && JM.full) { s.cur.pre = e.replay ? 2600 : 5400; s.cur.hp = 1; if (MON_BY_ID[e.mon]?.kind !== 'normal' && !e.replay) s.cur.ent = 1100 }
@@ -459,7 +459,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         }
         if (c.note && !c.cast) s.fx.push({ kind: 'num', text: `${c.note}!`, x: cx, y: y - 18, life: 1000, color: '#fde047' })
         // the pixel blow: cut, burst, ring and cracks in the ground, dust. A lost fight only leaves a nick; calm mode keeps the small light of before
-        const pic = lastBlow(c.who, P.current.wpn), own = !!c.cast || pic !== 'crossslash'
+        const pic = lastBlow(c.who, P.current.wpn), own = !!c.cast || (c.win && !c.train && pic !== 'crossslash') // a dummy is hit with the plain cut
         if (JM.full) s.fx.push(...(c.win || c.train ? blow(c.cast ? 'gold' : blowColour(c.who, P.current.wpn), cx, y + h / 2, GY, h, { crit, own }) : [nick(blowColour(c.who, P.current.wpn), cx, y + h / 2, 1.3)]))
         else { const im = still('fx_hit'); if (im) s.fx.push({ kind: 'img', im, x: cx, y: y + h / 2, life: 260 }) }
         // the blow of the weapon itself
