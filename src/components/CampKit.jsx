@@ -102,7 +102,7 @@ export function CampScene({ rpg, mapId }) {
   const pose = (p) => {
     if (tod === 'night') return 'sleep'
     if (tod === 'morning') return 'idle'
-    return ['hero', 'mage', 'ranger', 'healer'].includes(p.sprite) ? 'sit' : 'idle' // tests/check-sheets.mjs: every outfit has its strip
+    return ['hero', 'mage', 'ranger', 'healer'].includes(p.sprite) ? 'sit' : 'idle' // tests/check-blow.mjs: every outfit has its strip
   }
   const sleepers = resting.filter((p) => pose(p) === 'sleep').length
   const ground = MAP_GROUND[mapId] || 100, top = bgTop(ground)

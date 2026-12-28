@@ -132,11 +132,15 @@ function skirmish(s, c, now, members, power, wpn) {
   }
   foeTurn(s, c, now, members, s.pos || {}, (p) => popDmg(s.dmg, fmtDmg(Math.max(2, power * 0.06)), p.x, p.top, 'hurt', 30), c.replay)
 }
+/** the scene goes dark for the army; under the light of the blows, over everybody who only watches */
+function armyDark(g, s) {
+  const A = s.army, t = A.t, end = 700 + A.who.length * 190, dark = Math.min(1, t / 260) * (t > end ? Math.max(0, 1 - (t - end) / 500) : 1)
+  g.save(); g.fillStyle = A.sh ? `rgba(24,4,54,${0.68 * dark})` : `rgba(15,23,42,${0.55 * dark})`; g.fillRect(0, 0, W, H); g.restore()
+}
 /** the shadow army storms in: the scene goes dark, each one flies through the monster in turn, then one last blow together */
 function armyRush(g, s, now, power, party) {
   const A = s.army, t = A.t, n = A.who.length, end = 700 + n * 190, mx = W - 52, my = GY - 40
-  const dark = Math.min(1, t / 260) * (t > end ? Math.max(0, 1 - (t - end) / 500) : 1)
-  g.save(); g.fillStyle = A.sh ? `rgba(24,4,54,${0.68 * dark})` : `rgba(15,23,42,${0.55 * dark})`; g.fillRect(0, 0, W, H)
+  g.save()
   if (t < 760) { const a = Math.min(1, t / 160), z = 1 + (1 - a) * 1.4; g.globalAlpha = t > 560 ? (760 - t) / 200 : a; g.translate(W / 2, 74); g.scale(z, z); g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = A.sh ? '#2e1065' : '#1e3a8a'; g.fillStyle = A.sh ? '#e9d5ff' : '#fef9c3'; const w = A.sh ? 'กองทัพเงา' : 'บุกพร้อมกัน'; g.strokeText(w, 0, 0); g.fillText(w, 0, 0) }
   g.restore()
   A.who.forEach((id, i) => {
@@ -149,7 +153,7 @@ function armyRush(g, s, now, power, party) {
       popDmg(s.dmg, fmtDmg(power * (0.6 + Math.random() * 0.4)), mx + (Math.random() - 0.5) * 40, my - 34 - i * 9, 'crit'); if (JM.full) kick(s, now, 6, 200); sfx('slash')
     }
   })
-  if (t > end && !A.last) { A.last = 1; s.flashUntil = now + 110; if (JM.full) kick(s, now, 11, 420); sfx('crit'); popDmg(s.dmg, fmtDmg(power * (2 + n * 0.4)), mx - 6, my - 58, 'gold'); if (JM.full) s.fx.push(...blow(A.sh ? 'void' : 'gold', mx, my, GY, 96, { crit: true })); else s.fx.push({ kind: 'bloom', x: mx, y: my, r: 90, color: A.sh ? '#a855f7' : '#fde047', life: 480, max: 480 }, { kind: 'ring', x: mx, y: my, r: 110, color: '#ffffff', life: 460, max: 460 }) }
+  if (t > end && !A.last) { A.last = 1; if (JM.full) kick(s, now, 11, 420); sfx('crit'); popDmg(s.dmg, fmtDmg(power * (2 + n * 0.4)), mx - 6, my - 58, 'gold'); if (JM.full) s.fx.push(...blow(A.sh ? 'void' : 'gold', mx, my, GY, 96, { crit: true })); else s.flashUntil = now + 110, s.fx.push({ kind: 'bloom', x: mx, y: my, r: 90, color: A.sh ? '#a855f7' : '#fde047', life: 480, max: 480 }, { kind: 'ring', x: mx, y: my, r: 110, color: '#ffffff', life: 460, max: 460 }) }
 }
 /** a land whose colour is still coming back: pale behind the fighters, and a flower for every step; a new one springs up while he watches */
 function lifeBack(g, s, L, id, now, dt, cam) {
@@ -170,7 +174,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     if (recent.length) s.seen = Math.max(s.seen, ...recent.map((e) => e.seq))
     if (fresh.length) s.queue.push(...fresh.slice(-6))
   }, [recent])
-  useEffect(() => { for (const c of new Set(['gold', ...party.filter((p) => p.joined).map((p) => blowColour(p.id, wpn))])) warmBlow(c) }, [party.length, wpn?.el]) // before the first blow lands
+  const warm = [...new Set(['gold', ...(shadows.length ? ['void'] : []), ...party.filter((p) => p.joined).map((p) => blowColour(p.id, wpn))])].join()
+  useEffect(() => { warm.split(',').forEach(warmBlow) }, [warm]) // before the first blow lands
   useEffect(() => { const s = S.current; if (!s.cur && !s.queue.length) { s.monId = idleMon; s.monGlow = false } }, [idleMon])
 
   useEffect(() => {
@@ -357,7 +362,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (im) g.drawImage(im, Math.round(x - 12), Math.round(y - 12), 24, 24)
       if (JM.full && Math.random() < 0.8) s.fx.push({ kind: 'gl', x: x + (Math.random() - 0.5) * 4, y: y + (Math.random() - 0.5) * 4, vx: -0.02, vy: (Math.random() - 0.5) * 0.03, size: 5 + Math.random() * 4, color: c.who === 'mage' ? '#fb923c' : c.who === 'ranger' ? '#86efac' : '#fde68a', life: 260, max: 260 })
     }
-    if (c && !c.cast && c.who === 'knight' && k > 0.42 && k < 0.62) { const im = still('fx_slash'); if (im) { g.globalAlpha = 1 - (k - 0.42) / 0.2; g.drawImage(im, Math.round(mx - 30), Math.round(my - 30), 60, 60); g.globalAlpha = 1 } }
+    if (c && !JM.full && !c.cast && c.who === 'knight' && k > 0.42 && k < 0.62) { const im = still('fx_slash'); if (im) { g.globalAlpha = 1 - (k - 0.42) / 0.2; g.drawImage(im, Math.round(mx - 30), Math.round(my - 30), 60, 60); g.globalAlpha = 1 } }
     // chance-skill effects
     if (c && c.cast && !casting) {
       const fi = (a, n = 7) => Math.min(n - 1, Math.floor(a * n))
@@ -505,6 +510,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     drawAmbient(g, bgId, 'front', now, tod.id)
     if (JM.full) skyFx(g, bgId, dt, W, H, bgId === 'meadow' || bgId === 'forest' ? 0.35 : 0.7); const hero = party.find((p) => p.id === 'knight'); expBar(g, s, hero, now, dt)
     // effects
+    if (s.army) armyDark(g, s)
     const held = now < (s.stopUntil || 0) // the picture of the blow stands still with the fighters
     s.fx = s.fx.filter((p) => (held && p.kind === 'px' ? p.life : p.life -= dt) > 0)
     for (const p of s.fx) {

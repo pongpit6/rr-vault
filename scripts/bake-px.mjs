@@ -17,14 +17,15 @@ function board(W, H) { const px = new Uint32Array(W * H); let x0 = 0, x1 = W, co
 function png(px, W, H) { // indexed, one transparent colour
   const pal = [0, ...new Set(px)].filter((c, i, a) => a.indexOf(c) === i), at = new Map(pal.map((c, i) => [c, i])), raw = Buffer.alloc((W + 1) * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) raw[y * (W + 1) + 1 + x] = at.get(px[y * W + x])
   const chunk = (n, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length); b.write(n, 4, 'latin1'); d.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + d.length)), 8 + d.length); return b }, h = Buffer.alloc(13); h.writeUInt32BE(W); h.writeUInt32BE(H, 4); h[8] = 8; h[9] = 3
-  return { raw, file: Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('PLTE', Buffer.from(pal.flatMap((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]))), chunk('tRNS', Buffer.from([0])), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]) }
+  return { file: Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('PLTE', Buffer.from(pal.flatMap((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]))), chunk('tRNS', Buffer.from([0])), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]) }
 }
-const idat = (b) => { let p = 8; const d = []; while (p < b.length) { const n = b.readUInt32BE(p); if (b.toString('latin1', p + 4, p + 8) === 'IDAT') d.push(b.subarray(p + 8, p + 8 + n)); p += 12 + n } return inflateSync(Buffer.concat(d)) }
+/** size, colours, transparency and pixels of a strip, however it was packed */
+const shown = (b) => { let p = 8; const d = [], o = []; while (p < b.length) { const n = b.readUInt32BE(p), k = b.toString('latin1', p + 4, p + 8), v = b.subarray(p + 8, p + 8 + n); if (k === 'IDAT') d.push(v); else o.push(b.subarray(p, p + 8 + n)); p += 12 + n } return Buffer.concat([...o, inflateSync(Buffer.concat(d))]) }
 const check = process.argv.includes('--check'), out = {}; let bad = 0; mkdirSync('public/sprites/px', { recursive: true })
 for (const [name, k, pal] of jobs) {
   const n = k.at.length, W = k.w * n, b = board(W, k.h); k.at.forEach((t, i) => { b.clip(i * k.w, (i + 1) * k.w); k.draw(b, t, pal) })
-  const { raw, file } = png(b.px, W, k.h), f = `public/sprites/px/${name}.png`; out[`px/${name}`] = { w: k.w, h: k.h, n, seq: k.at.map((_, i) => i) }
-  if (check) { let same = false; try { same = Buffer.compare(idat(readFileSync(f)), raw) === 0 } catch { /* missing */ } if (!same) { bad++; console.log('FAIL', f, 'is not what scripts/pixfx.mjs draws') } } else writeFileSync(f, file)
+  const { file } = png(b.px, W, k.h), f = `public/sprites/px/${name}.png`; out[`px/${name}`] = { w: k.w, h: k.h, n, seq: k.at.map((_, i) => i) }
+  if (check) { let same = false; try { same = Buffer.compare(shown(readFileSync(f)), shown(file)) === 0 } catch { /* missing */ } if (!same) { bad++; console.log('FAIL', f, 'is not what scripts/pixfx.mjs draws') } } else writeFileSync(f, file)
 }
 const js = `/** Strips of the pixel blow, written by scripts/bake-px.mjs. Not fetched at the start: warmBlow() asks for the colour that is worn. */\nimport { SHEETS } from './spriteSheets'\nexport const PX = ${JSON.stringify(out)}\nObject.assign(SHEETS, PX)\n`
 if (check) { if (readFileSync('src/lib/pxSheets.js', 'utf8') !== js) { bad++; console.log('FAIL src/lib/pxSheets.js is out of date') } console.log(`${jobs.length - bad}/${jobs.length} pixel strips as drawn`); process.exit(bad ? 1 : 0) } else { writeFileSync('src/lib/pxSheets.js', js); console.log(jobs.length, 'strips') }
