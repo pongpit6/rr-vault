@@ -28,12 +28,12 @@ export function drawPennant(g, im, c, x, y, h, t) {
 /** seconds the builders need, how often each of them strikes */
 export const WORK = 0.85, BLOWS = 5
 /** the picture and the level a tower showed last; the view calls it every time it draws one */
-export const seen = (V, t, art) => { const W = V.works?.[t.id]; if (!W || W.t !== t || V.t - W.t0 >= WORK) (V.was ??= {})[t.id] = { art, l: t.l } }
+export const seen = (V, t, art) => { const W = V.works?.[t.id]; if (!W || W.t !== t || V.t - W.t0 >= WORK) (V.was ??= new WeakMap()).set(t, { art, l: t.l }) }
 /** the tower t has just gone up a step: they come, hammer, and done() is called when the cloth falls. A second step meanwhile only changes what will stand there */
 export function build(V, t, done) {
   const W = V.works?.[t.id]; if (W && W.t === t && V.t - W.t0 < WORK) { W.done = done; return } if (V.calm) { done(); return }
-  const was = V.was?.[t.id] || null; for (const id in V.works) if (V.t - V.works[id].t0 > 4) delete V.works[id]; if (V.was && Object.keys(V.was).length > 60) V.was = {}; // of towers that were sold or melted away meanwhile
-  (V.works ??= {})[t.id] = { t, t0: V.t, was, done, n: 0 }
+  const was = V.was?.get(t) || null; for (const id in V.works) if (V.t - V.works[id].t0 > 4) delete V.works[id]; // of towers that were sold or melted away meanwhile
+  V.works ??= {}; V.works[t.id] = { t, t0: V.t, was, done, n: 0 }
 }
 /** what a tower still looks like while they work, without driving the work on (the picture under his finger) */
 export const pending = (V, t) => { const W = V.works?.[t.id]; return W && W.t === t && V.t - W.t0 < WORK ? W.was : null }
