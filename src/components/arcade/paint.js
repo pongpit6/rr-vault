@@ -4,6 +4,8 @@ import { heroSheet, petSprite } from '../../lib/heroStage'
 import { mirrorMon } from '../../lib/farmData'
 import { drawPxIcon, emoKey } from '../px'
 import { GV } from '../../lib/gvSheets'
+import '../../lib/pxSheets'
+import { BIG_FROM, bigFrame, bigOf } from '../../lib/bigSheets'
 
 const IM = {}, WHITE = {}
 export function img(name) { let i = IM[name]; if (!i) { i = IM[name] = new Image(); i.src = `./sprites/${name}.png` } return i.complete && i.naturalWidth ? i : null }
@@ -29,13 +31,13 @@ export const deathOf = (id) => (/slime|ooze|leech|eel|frog|toad|lizard|jelly|sna
 export function aura(g, name, x, y, h, t, { alpha = 0.9, up = 0 } = {}) { const im = img(`gv/${name}`), sp = SHEETS[`gv/${name}`]; if (!im || !sp) return; const f = Math.floor(t * 9) % sp.n; g.save(); g.globalAlpha *= alpha; g.drawImage(im, f * sp.w, 0, sp.w, sp.h, x - h / 2, y - h - up, h, h); g.restore() }
 /** draw an actor standing on (x, y); p 0..1 = progress of a one-shot pose, else it loops */
 export function actor(g, who, x, y, h, { act = 'idle', t = 0, p = null, face = 1, flash = 0, alpha = 1, rot = 0, sx = 1, sy = 1, shadow = true, tint = null } = {}) {
-  const S = sheetOf(who, act), im = img(S.name); if (!im) return
+  let S = sheetOf(who, act), im = img(S.name), big = h >= BIG_FROM && who.startsWith('mon:') ? bigOf(who.slice(4)) : null; if (big) { const b = img(big); if (b) { S = { name: big, sp: SHEETS[big], left: S.left }; im = b; h *= 1.12 } else big = null } if (!im) return
   const n = S.sp?.n || 1, fw = S.sp ? im.naturalWidth / n : im.naturalWidth, fh = im.naturalHeight, w = (h * fw) / fh, seq = S.sp?.seq || [0]
-  const f = p != null ? Math.min(n - 1, Math.floor(p * n)) : seq[Math.floor(t * 7) % seq.length]
+  const f = big ? bigFrame(act, p) : p != null ? Math.min(n - 1, Math.floor(p * n)) : seq[Math.floor(t * 7) % seq.length]
   if (who.startsWith('mon:') && h > 16) { if (SEEN.length > 120) SEEN.splice(0, 60); SEEN.push({ x, y, h, w, name: S.name, id: who.slice(4), im, f, fw, fh, dir: S.left ? -face : face }) }
   if (shadow) { g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(x, y, w * 0.32, h * 0.07, 0, 0, 7); g.fill() }
   g.save(); g.globalAlpha *= alpha; g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot)
-  g.scale((S.left ? -face : face) * sx, sy * (n > 1 ? 1 : 1 + Math.sin(t * 4) * 0.02))
+  g.scale((S.left ? -face : face) * sx, sy * (big ? (act === 'idle' ? 1 + Math.sin(t * 3) * 0.018 : 1) : n > 1 ? 1 : 1 + Math.sin(t * 4) * 0.02))
   g.drawImage(im, f * fw, 0, fw, fh, -w / 2, -h, w, h)
   const c = flash > 0 ? '#ffffff' : tint; if (c) { const W = tinted(S.name, c); if (W) { g.globalAlpha *= flash > 0 ? 0.85 : 0.5; g.drawImage(W, f * fw, 0, fw, fh, -w / 2, -h, w, h) } }
   g.restore()
@@ -115,7 +117,7 @@ export function makeFx(calm = false) {
       else if (p.k === 'slash') { g.translate(p.x, p.y); g.scale(p.dir, 1); g.rotate(p.tilt); g.strokeStyle = p.c; g.lineCap = 'round'; g.lineWidth = p.w * (1 - q); g.beginPath(); g.arc(0, 0, p.r, -1.5 + q * 0.6, 0.2 + q * 1.6); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = p.w * 0.4 * (1 - q); g.beginPath(); g.arc(0, 0, p.r * 0.94, -1.2 + q * 0.6, 0.1 + q * 1.5); g.stroke() }
       else if (p.k === 'text') text(g, p.s, p.x, p.y, p.size * (q < 0.15 ? 0.6 + q * 4 : 1.2 - q * 0.2), p.c)
       else if (p.k === 'smoke') { g.globalAlpha *= 0.55; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + q), 0, 7); g.fill() }
-      else if (p.k === 'sheet') { const im = img(p.name), sp = SHEETS[p.name]; if (im && sp) { const f = Math.min(sp.n - 1, Math.floor(q * sp.n)); g.globalAlpha = p.a0 ?? 1; g.drawImage(im, f * sp.w, 0, sp.w, sp.h, p.x - p.h / 2, p.y - p.h / 2, p.h, p.h) } }
+      else if (p.k === 'sheet') { const im = img(p.name), sp = SHEETS[p.name]; if (im && sp) { const f = Math.min(sp.n - 1, Math.floor(q * sp.n)); g.globalAlpha = p.a0 ?? 1; const pw = (p.h * sp.w) / sp.h; g.drawImage(im, f * sp.w, 0, sp.w, sp.h, p.x - pw / 2, p.y - p.h / 2, pw, p.h) } }
       else if (p.k === 'still') { const z = q < 0.18 ? 0.6 + (q / 0.18) * 0.55 : q < 0.3 ? 1.15 - ((q - 0.18) / 0.12) * 0.15 : 1; g.globalAlpha = q > 0.75 ? (1 - q) * 4 : 1; pic(g, p.name, p.x, p.y, p.h * z) }
       else if (p.k === 'rays') { g.globalAlpha = 0.5 * Math.min(1, q * 6) * (1 - q); g.translate(p.x, p.y); g.rotate(calm ? 0 : p.t * 0.9); g.fillStyle = p.c; const r = p.r * Math.min(1, 0.4 + q * 2.4); for (let i = 0; i < p.n; i++) { const a = (i * 6.2832) / p.n; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + 3 / p.n) * r, Math.sin(a + 3 / p.n) * r); g.fill() } }
       else if (p.k === 'die') dying(g, p, q)

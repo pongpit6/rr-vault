@@ -107,14 +107,27 @@ function DiceRoll({ foe, seed, onStart, onExit }) {
     </div>)
 }
 
+/** everybody plays at a table of his own (looks only, DECISION_LOG #121): the townsfolk at home, the league on its stage, a visitor at the one that fits his deck */
+const TOWN_TABLE = { teacher: 'school', farmer: 'farm', tailor: 'silk', merchant: 'caravan', smith: 'forge', alchemist: 'lab', guild: 'guild' }
+const DECK_TABLE = { forge: 'forge', arcanaForge: 'forge', dragons: 'forge', spell: 'lab', arcana: 'lab', hybrid_swamp_burn: 'lab', materials: 'caravan', hybrid_desert_dragon: 'caravan', rush: 'caravan', quests: 'guild', r64_royal_crystal: 'guild', fort: 'guild', pets: 'farm', r64_tribal_pack: 'farm', field: 'farm', glow: 'silk' }
+export const tableOf = (s) => (s.lesson ? 'school' : s.league ? 'arena' : TOWN_TABLE[s.foeKey] || DECK_TABLE[s.live?.deck] || null)
+const tableArt = (s, tall) => { const t = tableOf(s); return t ? `./sprites/big/tab${tall ? 'p' : 'l'}_${t}.png` : './sprites/duel_board2.png' }
+/** the table itself; its frame lies a shade darker than the cards and the words on it */
+function TableArt({ setup, L }) {
+  const [x0, y0, x1, y1] = L.tall ? [12 / 540, 200 / 960, 528 / 540, 738 / 960] : [240 / 960, 92 / 540, 722 / 960, 416 / 540], p = (n) => `${n * 100}%`
+  return <><img src={tableArt(setup, L.tall)} alt="" data-testid="duel-table-art" data-table={tableOf(setup) || 'cave'} className="absolute inset-0 w-full h-full" style={PX} />{tableOf(setup) && <div className="absolute pointer-events-none" style={{ left: p(x0), top: p(y0), width: p(x1 - x0), height: p(y1 - y0), boxShadow: '0 0 0 2000px rgba(12,8,20,.4)' }} />}</>
+}
+/** a screen of another shape than the table: the same table, dark, instead of black bands */
+const backOf = (s, tall) => ({ background: `linear-gradient(rgba(12,8,20,.72), rgba(12,8,20,.72)), url("${tableArt(s, tall)}") center / cover, #140b1c`, imageRendering: 'pixelated' })
+
 /** the table before the match: the same playmat, decks and leaders as in play, with the dice in the middle, so nothing is swapped when it starts */
 function DiceTable({ setup, foeDeck, seed, onStart, onExit }) {
   const { L, k: scale } = useStage(), tall = L.tall
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none keep-day" style={{ background: '#140b1c' }} data-testid="duel-pre">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none keep-day" style={backOf(setup, L.tall)} data-testid="duel-pre">
       <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
         <div className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-          <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
+          <TableArt setup={setup} L={L} />
           <div className="absolute flex items-center gap-1.5 bg-black/55 rounded px-1.5 py-1" style={{ left: L.foeInfo.x, top: L.foeInfo.y, maxWidth: L.foeInfo.w }}><Actor who={setup.foe.sprite} size={40} face="left" /><b className="text-[14px] truncate">{setup.foe.name}</b></div>
           <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }}><DuelCard id={foeDeck.leader} size={52} as="div" /></div>
           <div className="absolute" style={{ left: L.leader.me.x, top: L.leader.me.y }}><DuelCard id={setup.live.my.leader} size={52} as="div" /></div>
@@ -200,7 +213,7 @@ const keysOf = (hand) => { const c = {}; return hand.map((id) => `${id}#${(c[id]
 
 function QuestTag({ q, x, y, w, onClick, testid }) {
   return (
-    <div onClick={onClick} role={q ? 'button' : undefined} data-testid={testid} className={`${q ? 'cursor-pointer ' : ''}absolute rounded border px-1 py-0.5 text-[11px] leading-tight truncate ${q ? 'bg-amber-100/95 border-amber-700 text-amber-950' : 'border-dashed border-white/25 text-white/45'}`} style={{ left: x, top: y, width: w }} title={q ? C[q.id]?.rules : 'ช่องภารกิจ'}>
+    <div onClick={onClick} role={q ? 'button' : undefined} data-testid={testid} className={`${q ? 'cursor-pointer ' : ''}absolute rounded border px-1 py-0.5 text-[11px] leading-tight truncate ${q ? 'bg-amber-100/95 border-amber-700 text-amber-950' : 'border-dashed border-white/35 bg-black/45 text-white/70'}`} style={{ left: x, top: y, width: w }} title={q ? C[q.id]?.rules : 'ช่องภารกิจ'}>
       {q ? <EmoText text={`📜 ${nm(q.id)} ${q.progress}/${q.target}`} size={11} /> : <EmoText text="📜 ภารกิจ (ว่าง)" size={11} />}
     </div>
   )
@@ -437,10 +450,10 @@ function Table({ g, setup, onExit, onDone, redraw }) {
   const showId = show && (show.type === 'leader' ? show.card : show.card)
 
   const table = (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none keep-day" style={{ background: '#140b1c' }} data-testid="duel-board" data-round={view.round} data-myturn={myTurn ? 1 : 0} data-layout={L.tall ? 'tall' : 'wide'}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center select-none keep-day" style={backOf(setup, L.tall)} data-testid="duel-board" data-round={view.round} data-myturn={myTurn ? 1 : 0} data-layout={L.tall ? 'tall' : 'wide'}>
       <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
         <div ref={stageRef} onDragStart={(e) => e.preventDefault()} className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }} data-testid="duel-playmat">
-          <img src="./sprites/duel_board2.png" alt="" className="absolute inset-0 w-full h-full" style={PX} />
+          <TableArt setup={setup} L={L} />
 
           {/* foe: info, face-down hand, leader, quests, deck, grave */}
           <div className="absolute flex items-center gap-1.5 bg-black/55 rounded px-1.5 py-1" style={{ left: L.foeInfo.x, top: L.foeInfo.y, maxWidth: L.foeInfo.w }}>

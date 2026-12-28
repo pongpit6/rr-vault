@@ -1,6 +1,6 @@
 /**
- * ป้อมกันเมือง — foes walk a winding road to the gate. Call a tower (a random kind on a free place), drag one onto its twin to melt both
- * into a stronger one, tap the road to throw a meteor. Waves never stop; every third one a gift out of three. Ends when the gate falls.
+ * ป้อมกันเมือง — foes walk a winding road to the gate. Two towers are on offer: he takes one and puts it where he wants (28 Dec 2026, before it was a
+ * random kind on a random place); put on its twin, or dragged onto it later, both melt into a stronger one, tap the road to throw a meteor. Waves never stop; every third one a gift out of three. Ends when the gate falls.
  */
 import { DT, seedOf, rnd, pick, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -11,13 +11,13 @@ export const SPOTS = [31, 65, 98].flatMap((y, r) => [0, 1, 2, 3, 4].map((i) => (
 const SEG = ROAD.slice(1).map((p, i) => ({ a: ROAD[i], b: p, l: Math.hypot(p[0] - ROAD[i][0], p[1] - ROAD[i][1]) })); export const LONG = SEG.reduce((a, q) => a + q.l, 0)
 export function at(d) { let q = Math.max(0, d); for (const e of SEG) { if (q <= e.l) return [e.a[0] + ((e.b[0] - e.a[0]) * q) / e.l, e.a[1] + ((e.b[1] - e.a[1]) * q) / e.l]; q -= e.l } return ROAD[ROAD.length - 1] }
 export const KIND = {
-  bow: { th: 'Bow', c: '#fde68a', dmg: 10, cd: 0.62, r: 32 }, fire: { th: 'Brazier', c: '#fb923c', dmg: 13, cd: 1.5, r: 26, splash: 13 }, ice: { th: 'Ice', c: '#7dd3fc', dmg: 6, cd: 1, r: 27, slow: 0.45 }, bolt: { th: 'Bolt', c: '#c4b5fd', dmg: 12, cd: 1.35, r: 30, chain: 3 }, spore: { th: 'Spore', c: '#86efac', dmg: 5, cd: 1.1, r: 25, dot: 9 }, drum: { th: 'War Drum', c: '#f9a8d4', dmg: 0, cd: 9, r: 18, aura: 0.3 },
+  bow: { th: 'Bow', c: '#fde68a', dmg: 10, cd: 0.62, r: 32 }, fire: { th: 'Cannon', c: '#fb923c', dmg: 13, cd: 1.5, r: 26, splash: 13 }, ice: { th: 'Ice', c: '#7dd3fc', dmg: 6, cd: 1, r: 27, slow: 0.45 }, bolt: { th: 'Bolt', c: '#c4b5fd', dmg: 12, cd: 1.35, r: 30, chain: 3 }, spore: { th: 'Spore', c: '#86efac', dmg: 5, cd: 1.1, r: 25, dot: 9 }, drum: { th: 'War Drum', c: '#f9a8d4', dmg: 0, cd: 9, r: 18, aura: 0.3 },
 }
 export const TOP = 7
 export const BOONS = {
-  bow: { th: 'Piercing Bow', d: 'ธนูแรงขึ้น 40%', e: '🏹', max: 4 }, fire: { th: 'Wildfire', d: 'เตาไฟแรงและกว้างขึ้น 30%', e: '🔥', max: 4 }, ice: { th: 'Deep Chill', d: 'น้ำแข็งแรงขึ้น 40% และช้านานขึ้น', e: '🧊', max: 4 }, bolt: { th: 'Forked Bolt', d: 'สายฟ้าแรงขึ้น 25% เด้งเพิ่ม 1 ตัว', e: '⚡', max: 4 }, spore: { th: 'Strong Poison', d: 'พิษแรงขึ้น 45%', e: '🍄', max: 4 }, drum: { th: 'Great Drum', d: 'กลองเร่งป้อมข้าง ๆ แรงขึ้น', e: '🔔', max: 3 },
+  bow: { th: 'Piercing Bow', d: 'ธนูแรงขึ้น 40%', e: '🏹', max: 4 }, fire: { th: 'Wildfire', d: 'ปืนใหญ่แรงและกว้างขึ้น 30%', e: '🔥', max: 4 }, ice: { th: 'Deep Chill', d: 'น้ำแข็งแรงขึ้น 40% และช้านานขึ้น', e: '🧊', max: 4 }, bolt: { th: 'Forked Bolt', d: 'สายฟ้าแรงขึ้น 25% เด้งเพิ่ม 1 ตัว', e: '⚡', max: 4 }, spore: { th: 'Strong Poison', d: 'พิษแรงขึ้น 45%', e: '🍄', max: 4 }, drum: { th: 'Great Drum', d: 'กลองเร่งป้อมข้าง ๆ แรงขึ้น', e: '🔔', max: 3 },
   coin: { th: 'City Bank', d: 'เหรียญจากศัตรู +20%', e: '🪙', max: 5 }, wall: { th: 'Gate Repair', d: 'ประตูเมือง +4', e: '🏰' }, star: { th: 'Rapid Meteor', d: 'ดาวตกชาร์จไวขึ้น 30% และแรงขึ้น', e: '☄️', max: 4 }, reach: { th: 'High Tower', d: 'ทุกป้อมยิงไกลขึ้น 10%', e: 'rl_glasses', max: 3 }, twin: { th: 'Craftsman', d: 'รวมป้อมแล้ว มีโอกาส 20% ข้ามไป 2 ขั้น', e: '🔨', max: 3 },
-  hail: { th: 'Blizzard', d: 'สายฟ้าฟาดตัวที่แข็งอยู่ แรงขึ้น 80%', e: 'em_storm', max: 1, mix: ['bolt', 'ice'] }, smog: { th: 'Toxic Smog', d: 'เตาไฟทิ้งพิษไว้กับทุกตัวที่โดน', e: 'em_fog', max: 1, mix: ['fire', 'spore'] }, eagle: { th: 'Heaven Bow', d: 'ธนูยิงสองเป้าพร้อมกัน', e: 'sk_eagle', max: 1, mix: ['bow', 'reach'] }, twinstar: { th: 'Twin Meteor', d: 'ดาวตกตกซ้ำอีกลูกข้างหน้า', e: '☄️', max: 1, mix: ['star', 'coin'] },
+  hail: { th: 'Blizzard', d: 'สายฟ้าฟาดตัวที่แข็งอยู่ แรงขึ้น 80%', e: 'em_storm', max: 1, mix: ['bolt', 'ice'] }, smog: { th: 'Toxic Smog', d: 'ปืนใหญ่ทิ้งพิษไว้กับทุกตัวที่โดน', e: 'em_fog', max: 1, mix: ['fire', 'spore'] }, eagle: { th: 'Heaven Bow', d: 'ธนูยิงสองเป้าพร้อมกัน', e: 'sk_eagle', max: 1, mix: ['bow', 'reach'] }, twinstar: { th: 'Twin Meteor', d: 'ดาวตกตกซ้ำอีกลูกข้างหน้า', e: '☄️', max: 1, mix: ['star', 'coin'] },
 }
 export const GUARDS = [[72, 65], [28, 98]] // where his raised monsters stand
 const LANDS = ['meadow', 'forest', 'desert', 'snow', 'volcano', 'shadow']
@@ -29,15 +29,25 @@ export const dmgOf = (s, t) => s.P * (s.law?.weak === t.k ? 1.6 : s.law?.firm ==
 export const reachOf = (s, t) => (KIND[t.k].r + (t.l - 1) * 1.5) * (1 + 0.1 * has(s, 'reach')) * law(s, 'sight', 1)
 
 /** opt.waves: hold that many (an activity) · opt.hard 0..3 */
-export function init(seed, opt = {}) { const s = { goal: opt.waves || 0, up: opt.waves ? 15 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 1.2, gate: 10, max: 10, coin: opt.waves ? Math.round(62 + (opt.hard || 0) * 12) : 32, bought: 0, tows: [], foes: [], shots: [], queue: [], mana: 2, score: 0, kills: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }; outfit(s, opt, BOONS, gain); s.gate = s.max = Math.max(4, s.max + 2 * s.kit.life); put(s, 'bow', 7); put(s, 'bow', 6)
+export function init(seed, opt = {}) { const s = { goal: opt.waves || 0, up: opt.waves ? 15 + (opt.hard || 0) * 2 : 0, rs: seedOf(seed), t: 0, ev: [], wave: 0, gap: 1.2, gate: 10, max: 10, coin: opt.waves ? Math.round(62 + (opt.hard || 0) * 12) : 32, bought: 0, tows: [], foes: [], shots: [], queue: [], mana: 2, score: 0, kills: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1 }; outfit(s, opt, BOONS, gain); s.gate = s.max = Math.max(4, s.max + 2 * s.kit.life); put(s, 'bow', 7); put(s, 'bow', 6); deal(s)
   s.guards = (opt.guards || []).slice(0, 2).map((g, i) => ({ ...g, x: GUARDS[i][0], y: GUARDS[i][1], cd: 1 + i })); return s }
 const put = (s, k, spot, l = 1) => { const t = { id: s.id++, k, l, spot, cd: 0.2, born: s.t }; s.tows.push(t); return t }
 export const freeSpots = (s) => SPOTS.map((_, i) => i).filter((i) => !s.tows.some((t) => t.spot === i))
-export function call(s) { const f = freeSpots(s), c = cost(s); if (s.phase !== 'play' || s.over || !f.length || s.coin < c) return null; s.coin -= c; s.bought++; const t = put(s, pick(s, Object.keys(KIND)), pick(s, f)); emit(s, 'call', { x: SPOTS[t.spot].x, y: SPOTS[t.spot].y, t: t.k }); return t }
+/** two different kinds on offer; the one he leaves goes too */
+function deal(s) { const l = Object.keys(KIND), a = pick(s, l); s.cards = [a, pick(s, l.filter((k) => k !== a))] }
+const melt = (s, o) => { o.l = Math.min(TOP, o.l + (rnd(s) < 0.2 * has(s, 'twin') ? 2 : 1)); o.cd = 0; o.born = s.t; emit(s, 'merge', { x: SPOTS[o.spot].x, y: SPOTS[o.spot].y, l: o.l, t: o.k }) }
+/** may this card go on this place: a free one, or a first-step tower of the same kind (melts at once) */
+export const fitsAt = (s, i, spot) => { const o = s.tows.find((q) => q.spot === spot); return spot >= 0 && spot < SPOTS.length && !!s.cards[i] && (!o || (o.k === s.cards[i] && o.l === 1)) }
+export function buy(s, i, spot) {
+  const c = cost(s); if (s.phase !== 'play' || s.over || s.coin < c || !fitsAt(s, i, spot)) return null; s.coin -= c; s.bought++; const k = s.cards[i], o = s.tows.find((q) => q.spot === spot); deal(s); if (o) { melt(s, o); return 'merge' }
+  put(s, k, spot); emit(s, 'call', { x: SPOTS[spot].x, y: SPOTS[spot].y, t: k }); return 'call'
+}
+/** how much of the road a place sees */
+const SIGHT = SPOTS.map((p) => { let n = 0; for (let d = 0; d < LONG; d += 3) { const [x, y] = at(d); if (Math.hypot(x - p.x, y - p.y) < 27) n++ } return n })
 /** drop a tower on a place: a twin melts, another one changes places, a free one takes it */
 export function move(s, id, spot) {
   const t = s.tows.find((q) => q.id === id); if (!t || spot < 0 || t.spot === spot) return null; const o = s.tows.find((q) => q.spot === spot), P = SPOTS[spot]
-  if (o && o.k === t.k && o.l === t.l && t.l < TOP) { s.tows = s.tows.filter((q) => q !== t); o.l = Math.min(TOP, o.l + (rnd(s) < 0.2 * has(s, 'twin') ? 2 : 1)); o.cd = 0; o.born = s.t; emit(s, 'merge', { x: P.x, y: P.y, l: o.l, t: o.k }); return 'merge' }
+  if (o && o.k === t.k && o.l === t.l && t.l < TOP) { s.tows = s.tows.filter((q) => q !== t); melt(s, o); return 'merge' }
   if (o) o.spot = t.spot; t.spot = spot; emit(s, 'move', { x: P.x, y: P.y }); return 'move'
 }
 export function meteor(s, x, y) { if (s.phase !== 'play' || s.over || s.mana < 1) return false; s.mana--; s.shots.push({ k: 'meteor', x, y, t: 0, d: 0.42, n: 26 * grow(Math.max(1, s.wave + s.up)) * (1 + 0.35 * has(s, 'star')) }); emit(s, 'cast', { x, y }); return true }
@@ -80,6 +90,6 @@ export function step(s, dt = DT) {
 }
 /** a plain governor for tests */
 export function bot(s, skill = 1) {
-  if (s.phase !== 'play' || rnd(s) > 0.06) return; if (rnd(s) < skill) for (const a of s.tows) { const b = s.tows.find((q) => q !== a && q.k === a.k && q.l === a.l && a.l < TOP); if (b) { move(s, a.id, b.spot); return } } if (freeSpots(s).length) { if (call(s)) return } else if (s.coin >= cost(s) && s.tows.length === SPOTS.length) { const t = [...s.tows].sort((a, b) => a.l - b.l)[0]; void t }
+  if (s.phase !== 'play' || rnd(s) > 0.06) return; if (rnd(s) < skill) for (const a of s.tows) { const b = s.tows.find((q) => q !== a && q.k === a.k && q.l === a.l && a.l < TOP); if (b) { move(s, a.id, b.spot); return } } if (s.coin >= cost(s)) { const f = freeSpots(s); let i = rnd(s) < 0.5 ? 0 : 1, spot = f.length ? pick(s, f) : -1; if (rnd(s) < skill) { for (const j of [0, 1]) { const o = s.tows.find((q) => q.k === s.cards[j] && q.l === 1); if (o) { i = j; spot = o.spot; break } } if (f.includes(spot)) for (let k = 0; k < 2; k++) { const q = pick(s, f); if (SIGHT[q] > SIGHT[spot]) spot = q } } if (buy(s, i, spot)) return }
   if (s.mana >= 1 && rnd(s) < skill) { const f = [...s.foes].sort((a, b) => b.d - a.d)[0]; if (f && f.d > LONG * 0.35) { const [x, y] = at(f.d + f.v * 0.42); meteor(s, x, y) } }
 }

@@ -2,12 +2,15 @@
  * มอนบุกเมือง, Town Raid by his own hand (owner 27 Dec 2026: "ทำให้ครบเลย"). The street of his own town, monsters from both ends.
  * Two moves only: go left, go right. A move that finds a foe in reach is a blow, one that does not is a dash. The skill is to read which side comes first, to
  * strike a foe while it lifts its arm (COUNTER) and to run to a house before it burns. His houses, tower, shadows and the guard help while they stand.
+ * Big round (28 Dec 2026): a counter in the last golden quarter second is PERFECT, the foe flies down the street and knocks over everybody on its way.
  * Nothing in the real town can burn: this is a picture of it. The guards fight every raid without him as before (farm.defendRaid).
  */
 import { DT, seedOf, rnd, between, int, pick, emit, clamp } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
 
 export const W = 400, HP = 100, REACH = 42, BELL = 15, BHP = 3, KEYT = 0.95
+/** the golden moment before the blow falls (s), how fast and how long the launched one flies, how hard it hits the others */
+export const GOLD = 0.27, FLY = { v: 300, t: 0.62, dmg: 1.6 }
 export const SPOTS = [118, 282, 48, 352] // the hall stands at 200, his houses to both sides of it
 const g = (th, d, e, max, x = {}) => ({ th, d, e, max, ...x })
 export const BOONS = {
@@ -49,7 +52,7 @@ function plan(s) {
 function kill(s, f, how, d) { s.kills++; s.bell = Math.min(bellNeed(s), s.bell + 1); if (f.at >= 0 && f.st === 'burn') { s.saved++; emit(s, 'saved', { x: s.blds[f.at].x }) } emit(s, 'die', { x: f.x, kd: f.k, p: f.p, id: f.id, boss: f.boss, how, d }); if (f.boss) { s.won = true; s.over = true; s.key = null; s.zones = []; s.stones = []; for (const q of s.foes) if (q.hp > 0) { q.hp = 0; emit(s, 'die', { x: q.x, kd: q.k, p: q.p, id: q.id, how: 'flee', d: q.x < 200 ? -1 : 1 }) } emit(s, 'won') } }
 /** a blow lands on f; d = where it is pushed */
 function wound(s, f, n, d, how) {
-  if (f.hp <= 0) return; f.hp -= n * (f.boss && f.stun > 0 ? 2 : 1); f.hit = 0.14; emit(s, 'hit', { x: f.x, id: f.id, n: n * (f.boss && f.stun > 0 ? 2 : 1), how, d, big: f.boss }); if (f.hp <= 0.001) { f.hp = 0; kill(s, f, how, d); return }
+  if (f.hp <= 0 || f.st === 'fly') return; f.hp -= n * (f.boss && f.stun > 0 ? 2 : 1); f.hit = 0.14; emit(s, 'hit', { x: f.x, id: f.id, n: n * (f.boss && f.stun > 0 ? 2 : 1), how, d, big: f.boss }); if (f.hp <= 0.001) { f.hp = 0; kill(s, f, how, d); return }
   if (f.boss) { f.x += d * 2; return } f.x += d * (f.k === 2 ? 5 : 15); if (f.k !== 2 || how === 'counter') { f.st = 'hurt'; f.t = 0.3; f.at = -1 }
   if (f.k === 3 && how !== 'arrow' && !f.hopped) { f.hopped = true; f.st = 'hop'; f.t = 0.34; f.x0 = f.x; f.x1 = clamp(s.x - d * 30, 6, W - 6); emit(s, 'hop', { x: f.x, id: f.id }) }
 }
@@ -59,13 +62,13 @@ const count = (s) => { s.combo++; s.comboT = 3; s.best = Math.max(s.best, s.comb
 function act(s, d) {
   s.dir = d; s.cd = 0.13; const R = reachOf(s), st = s.stones.filter((q) => !q.back && Math.sign(q.x - s.x) === d && Math.abs(q.x - s.x) < R * 0.95 && q.y < 34)[0]
   if (st) { st.back = true; st.x0 = st.x; st.t = 0; st.d = 0.3; count(s); s.go = { x0: s.x, x1: s.x + d * 6, t: 0, d: 0.08 }; emit(s, 'back', { x: st.x, y: st.y, d }); return }
-  const l = live(s).filter((f) => f.st !== 'hop' && (f.x - s.x) * d > -5 && Math.abs(f.x - s.x) - f.r < R).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x)), f = l[0]
+  const l = live(s).filter((f) => f.st !== 'hop' && f.st !== 'fly' && (f.x - s.x) * d > -5 && Math.abs(f.x - s.x) - f.r < R).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x)), f = l[0]
   if (!f) { s.go = { x0: s.x, x1: clamp(s.x + d * dash(s), 4, W - 4), t: 0, d: 0.12 }; emit(s, 'dash', { x: s.x, d }); return }
   const to = f.x - d * (f.r + 7); s.go = { x0: s.x, x1: d > 0 ? Math.max(s.x, to) : Math.min(s.x, to), t: 0, d: 0.06 }; s.inv = Math.max(s.inv, 0.1)
   const wind = f.st === 'wind' && !f.boss; if (f.k === 4 && !f.boss && !wind && !(f.stun > 0)) { f.x += d * 5; f.hit = 0.08; emit(s, 'clang', { x: f.x, d }); return }
-  const n = power(s); count(s); emit(s, 'strike', { x: f.x, d, n: s.combo, how: wind ? 'counter' : 'cut' }); if (wind) { s.counters++; s.bell = Math.min(bellNeed(s), s.bell + 1); emit(s, 'counter', { x: f.x, d }) }
-  wound(s, f, wind ? Math.max(2, n * 2) : n, d, wind ? 'counter' : 'cut'); for (const q of l.slice(1, 1 + has(s, 'chain'))) if (Math.abs(q.x - f.x) < 34) wound(s, q, n * 0.8, d, 'chain')
-  if (wind && has(s, 'thorn')) { emit(s, 'push', { x: s.x, r: 50 + has(s, 'thorn') * 14 }); for (const q of live(s)) if (q !== f && Math.abs(q.x - s.x) < 50 + has(s, 'thorn') * 14) { if (!q.boss) { q.x += Math.sign(q.x - s.x) * 24; q.st = 'hurt'; q.t = 0.5; q.at = -1 } wound(s, q, has(s, 'thorn') * 0.6, Math.sign(q.x - s.x) || 1, 'wave') } }
+  const n = power(s); count(s); emit(s, 'strike', { x: f.x, d, n: s.combo, how: wind ? 'counter' : 'cut' }); if (wind) { s.counters++; s.bell = Math.min(bellNeed(s), s.bell + 1); emit(s, 'counter', { x: f.x, d, p: f.t <= GOLD }) }
+  if (wind && f.t <= GOLD) { s.perfects = (s.perfects || 0) + 1; f.st = 'fly'; f.t = FLY.t; f.fd = d; f.fn = Math.max(3, n * 3); f.met = 0; f.at = -1; f.stun = 0; f.got = [f.id]; emit(s, 'launch', { x: f.x, d }) } else wound(s, f, wind ? Math.max(2, n * 2) : n, d, wind ? 'counter' : 'cut'); for (const q of l.slice(1, 1 + has(s, 'chain'))) if (Math.abs(q.x - f.x) < 34) wound(s, q, n * 0.8, d, 'chain')
+  if (wind && has(s, 'thorn')) { emit(s, 'push', { x: s.x, r: 50 + has(s, 'thorn') * 14 }); for (const q of live(s)) if (q !== f && Math.abs(q.x - s.x) < 50 + has(s, 'thorn') * 14) { if (!q.boss && q.st !== 'fly') { q.x += Math.sign(q.x - s.x) * 24; q.st = 'hurt'; q.t = 0.5; q.at = -1 } wound(s, q, has(s, 'thorn') * 0.6, Math.sign(q.x - s.x) || 1, 'wave') } }
   if (has(s, 'sweep') && s.combo % 8 === 0) { emit(s, 'sweep', { x: s.x }); for (const q of live(s)) if (Math.abs(q.x - s.x) < 62) wound(s, q, n * 1.5, Math.sign(q.x - s.x) || 1, 'chain') }
 }
 /** the bell: every house that still stands does what it can */
@@ -77,12 +80,16 @@ const near = (s, x, far, ok = () => true) => { let b = null, d = far; for (const
 /** who stands with him: the tower, the archers on the roofs, the shadows and the guard */
 function helpers(s) {
   s.shot -= DT; if ((s.tower || has(s, 'archer')) && s.shot <= 0) { const lv = s.tower + has(s, 'archer') * 1.5, from = s.blds.find((b) => b.type === 'tower' && b.hp > 0) || s.blds.find((b) => b.hp > 0), f = from && (near(s, from.x, 400, (q) => q.k === 6 && !q.boss) || near(s, from.x, 400, (q) => Math.abs(q.x - s.x) > 50)); s.shot = 3.7 - Math.min(2.2, lv * 0.42); if (f) { emit(s, 'bolt', { x0: from.x, x: f.x, t: 'tower' }); wound(s, f, 1 + (f.boss ? 0.2 : 0), Math.sign(f.x - from.x) || 1, 'arrow') } }
-  for (const p of s.posts) { p.cd -= DT * (1 + has(s, 'rally') * 0.4); p.hit = Math.max(0, p.hit - DT); if (p.cd > 0) continue; const f = near(s, p.x, 26, (q) => q.st !== 'hop'); if (!f) continue; p.cd = p.k === 'guard' ? 2.2 : 1.7; p.hit = 0.3; p.dir = Math.sign(f.x - p.x) || 1; emit(s, 'post', { x: p.x, d: p.dir, id: p.id }); if (f.k === 4 && !f.boss) f.stun = Math.max(f.stun, 1.4); else wound(s, f, 1, p.dir, 'arrow') }
+  for (const p of s.posts) { p.cd -= DT * (1 + has(s, 'rally') * 0.4); p.hit = Math.max(0, p.hit - DT); if (p.cd > 0) continue; const f = near(s, p.x, 26, (q) => q.st !== 'hop' && q.st !== 'fly'); if (!f) continue; p.cd = p.k === 'guard' ? 2.2 : 1.7; p.hit = 0.3; p.dir = Math.sign(f.x - p.x) || 1; emit(s, 'post', { x: p.x, d: p.dir, id: p.id }); if (f.k === 4 && !f.boss) f.stun = Math.max(f.stun, 1.4); else wound(s, f, 1, p.dir, 'arrow') }
 }
 function foes(s) {
   for (const f of s.foes) {
-    if (f.hp <= 0 || s.over) continue; f.hit = Math.max(0, f.hit - DT); if (f.stun > 0) { f.stun -= DT; if (!f.boss) continue } if (f.boss) { boss(s, f); continue }
+    if (f.hp <= 0 || s.over) continue; f.hit = Math.max(0, f.hit - DT); if (f.stun > 0 && f.st !== 'fly') { f.stun -= DT; if (!f.boss) continue } if (f.boss) { boss(s, f); continue }
     const dx = s.x - f.x, K = KINDS[f.k]; f.t = Math.max(0, f.t - DT)
+    if (f.st === 'fly') {
+      f.x += f.fd * FLY.v * DT; f.up = Math.sin((1 - f.t / FLY.t) * 3.14) * 20
+      for (const q of s.foes) if (q.hp > 0 && q.st !== 'fly' && !f.got.includes(q.id) && Math.abs(q.x - f.x) < q.r + f.r + 3) { f.got.push(q.id); f.met++; s.bowled = (s.bowled || 0) + 1; count(s); emit(s, 'bowl', { x: q.x, n: f.met }); if (!q.boss) { q.stun = Math.max(q.stun, 0.6); q.at = q.st === 'burn' ? q.at : -1 } wound(s, q, FLY.dmg * power(s), f.fd, 'bowl') }
+      if (f.t <= 0 || f.x < -24 || f.x > W + 24) { f.up = 0; f.st = 'hurt'; f.t = 0.5; if (f.met > 2) emit(s, 'strikeall', { x: f.x, n: f.met }); wound(s, f, f.x < -24 || f.x > W + 24 ? 99 : f.fn, f.fd, 'land') } continue }
     if (f.st === 'hop') { const u = 1 - f.t / 0.34; f.x = f.x0 + (f.x1 - f.x0) * u; f.up = Math.sin(u * 3.14) * 34; if (f.t <= 0) { f.st = 'hurt'; f.t = 0.28; f.up = 0 } continue }
     if (f.st === 'hurt' || f.st === 'rest') { if (f.t <= 0) f.st = 'walk'; continue }
     if (f.st === 'wind') { if (f.t <= 0) { f.st = 'rest'; f.t = 0.55; if (f.k === 5) { s.stones.push({ x: f.x, y: 18, x0: f.x, y0: 18, x1: s.x, t: 0, d: 0.95, by: f.id }); emit(s, 'sling', { x: f.x }) } else { emit(s, 'swing', { x: f.x, d: Math.sign(dx) }); if (Math.abs(dx) < f.r + 19) harm(s, K.dmg, f.x) } } continue }
@@ -120,10 +127,10 @@ export function step(s) {
 export function bot(s, skill = 0.8) {
   if (s.phase === 'pick') { choose(s, int(s, s.offer.length)); return } s.bt = (s.bt || 0) - DT; if (s.bt > 0 || s.over) return; const wrong = rnd(s) > 0.8 + skill * 0.19, go = (d) => { s.in.tap = [wrong ? -d : d]; s.bt = 0.47 - skill * 0.29 }
   if (s.key) { go(s.key.l[s.key.i]); s.bt = 0.62 - skill * 0.3; return } const z = s.zones[0]; if (z && Math.abs(s.x - z.x) < z.r + 3) { const d = s.x > 330 ? -1 : s.x < 70 ? 1 : Math.sign(s.x - z.x) || (s.boss && s.boss.x > s.x ? -1 : 1); go(d); return }
-  if (s.bell >= bellNeed(s) && (live(s).length > 4 || s.hp < s.max * 0.6 || s.boss)) { s.in.bell = true; s.bt = 0.3; return } const R = reachOf(s), l = live(s).filter((f) => f.st !== 'hop'), st = s.stones.find((q) => !q.back && Math.abs(q.x - s.x) < R * 0.8 && q.y < 34); if (st) return go(Math.sign(st.x - s.x) || 1)
+  if (s.bell >= bellNeed(s) && (live(s).length > 4 || s.hp < s.max * 0.6 || s.boss)) { s.in.bell = true; s.bt = 0.3; return } const R = reachOf(s), l = live(s).filter((f) => f.st !== 'hop' && f.st !== 'fly'), st = s.stones.find((q) => !q.back && Math.abs(q.x - s.x) < R * 0.8 && q.y < 34); if (st) return go(Math.sign(st.x - s.x) || 1)
   const rank = (f) => (f.st === 'wind' ? 0 : 60) + Math.abs(f.x - s.x) + (f.k === 4 && f.st !== 'wind' && !f.boss ? 200 : 0), c = l.filter((f) => Math.abs(f.x - s.x) - f.r < R && !(f.k === 4 && !f.boss && f.st !== 'wind' && !(f.stun > 0))).sort((a, b) => rank(a) - rank(b))[0]; if (c) return go(Math.sign(c.x - s.x) || 1)
   const t = l.filter((f) => f.k === 6 && !f.boss).sort((a, b) => (a.st === 'burn' ? 0 : 1) - (b.st === 'burn' ? 0 : 1) || Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0]; if (t && !l.some((f) => f.k !== 6 && Math.abs(f.x - s.x) < 34)) return go(Math.sign(t.x - s.x)); if (Math.abs(s.x - 200) > 90 && !l.length) go(Math.sign(200 - s.x))
 }
 /** how a run went: he and the houses that are left */
 export const townLeft = (s) => s.blds.reduce((a, b) => a + Math.max(0, b.hp), 0) / s.blds.reduce((a) => a + maxB(s), 0)
-export const gradeRaid = (s) => ({ q: s.won ? 0.6 + 0.2 * clamp(s.hp / s.max, 0, 1) + 0.2 * townLeft(s) : 0.5 * clamp((s.wave - 1) / (s.waves + 1), 0, 1), lines: [s.won ? 'กันเมืองไว้ได้' : s.blds.some((b) => b.hp > 0) ? `ต้านได้ ${Math.max(0, s.wave - 1)} ระลอก` : 'บ้านในสนามถูกเผาหมด', `ล้ม ${s.kills} · สวนกลับ ${s.counters} · คอมโบ ${s.best}`] })
+export const gradeRaid = (s) => ({ q: s.won ? 0.6 + 0.2 * clamp(s.hp / s.max, 0, 1) + 0.2 * townLeft(s) : 0.5 * clamp((s.wave - 1) / (s.waves + 1), 0, 1), lines: [s.won ? 'กันเมืองไว้ได้' : s.blds.some((b) => b.hp > 0) ? `ต้านได้ ${Math.max(0, s.wave - 1)} ระลอก` : 'บ้านในสนามถูกเผาหมด', `ล้ม ${s.kills} · สวนกลับ ${s.counters} · PERFECT ${s.perfects || 0} · คอมโบ ${s.best}`] })

@@ -665,3 +665,14 @@ Owner: "ใน Game Juice ยังมีอะไรที่ช่วยให
 - Gone in full motion: soft light, thin ring, white screen at a critical hit, white squares at a kill. Reduced motion looks as before.
 - **Camp:** the hero sits in all 30 other outfits (ranks 2 to 6, 16 shop, 4 birthday, 5 graduation; before, he stood). Drawn by GPT in the owner's ChatGPT after our own strip and outfits, brought to 64 px in the colours of each outfit. A new outfit without a strip fails `tests/check-blow.mjs`.
 - Looks only: no rule, reward, chance or time of a fight changed.
+
+## 121. Big games, part one (28 Dec 2026, owner: "ดำเนินการให้ครบได้เลยครับ")
+Aim: bosses no longer look alike everywhere, the scenes are not empty, and the world answers to a blow. Rewards, drop odds and stars unchanged.
+- **Big bosses:** eight, 128 px, five poses (stand, wind up, strike, stagger, beaten), `lib/bigSheets.js`. `paint.actor` takes them by itself from 84 px on, in every game.
+- **Monster Arena:** while one flies, a tap calls a friend: the flight turns to him and both go on (TEAM UP). Once a shot. Foe life x1.4 keeps the wins where they were. Painted floors for the eight lands.
+- **Brawl:** every foe has a BALANCE. Blows, broken guards, parries and close dodges wear it down; then he kneels for 2.8 s, taps are free, one swipe is the CRUSH. From the second round on he may gather power: quick taps stop him, or a blow falls that no guard holds. Life x1.4 against it (measured with 24 bouts a cell before and after). Sixteen painted stages, tall and wide.
+- **Tower Defense:** two towers on offer instead of a random one on a random place; he drags his choice where he wants, on a twin it melts at once. Same waves reached by the bot as before. 31 tower pictures, three steps of each kind and one for each of the ten branches, in both tower games.
+- **Town Raid:** a counter in the last 0.27 s (gold ring) launches the foe down the street and bowls over the row. A slow hand wins a little more often by luck (last land 1 % before, 12 % now without a town, the town lifts it to about half as before); prizes of the raid do not grow with it.
+- **Crystal Duel, looks only:** eight tables, upright and wide: every townsman at his own, the league on its stage, visitors at the one that fits their deck. `src/lib/duel` untouched.
+- Pictures drawn by GPT in the owner's ChatGPT after our own sprites, brought to one pixel grid. PixelLab 0. Fetched when needed, not at start.
+
