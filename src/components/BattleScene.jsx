@@ -14,6 +14,7 @@ import { todOf, drawPhased, phaseArt } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { bkkHour } from '../lib/bkkDate'
 import { motionOn } from '../lib/juice'
+import { blow, drawPx, nearColour, warmBlow } from './pixBlow'
 
 /* ambient creatures per realm (bt_0 graveyard … bt_4 golden palace) and time of day — same format as the hunt scene */
 const BT_AMBIENT = [
@@ -31,7 +32,7 @@ function sheet(name) {
   if (!imgs[name]) { const im = new Image(); im.src = `./sprites/${name}.png`; imgs[name] = im }
   return imgs[name]
 }
-Object.keys(SHEETS).forEach((n) => { if (!/_glow_(atk|hurt)$/.test(n)) sheet(n) }) // preload; the poses of the glowing ones come when one shows up
+Object.keys(SHEETS).forEach((n) => { if (!/_glow_(atk|hurt)$|^px\//.test(n)) sheet(n) }) // preload; the poses of the glowing ones come when one shows up
 const statics = {}
 const shTintCache = {}
 /** a shadow soldier's look: purple glow + dark tint (same as the hunt scene) */
@@ -246,7 +247,7 @@ export default function BattleScene({
 
   const alive = useMemo(() => bosses.filter((b) => b.active).sort((a, b) => b.hp - a.hp), [bosses])
   const backRow = useMemo(() => ['healer', 'mage', 'ranger'].filter((id) => party.some((p) => p.id === id && p.joined)), [party])
-  const S = useRef({ queue: [], fx: [], hpShown: {}, focus: null, focusUntil: 0, cycleStart: 0, cycle: 0, current: null, dying: 0, heal: 0, shake: 0, flash: 0, heroFlash: 0, levelGlow: 0, petX: 40, petHop: 0, heroJump: 0, poke: 0, nextTalk: 0, smoke: [], drops: [], bolt: 0, act: null, proj: [], dome: 0, glow: 0, dmg: [], anims: [] })
+  const S = useRef({ queue: [], fx: [], px: [], hpShown: {}, focus: null, focusUntil: 0, cycleStart: 0, cycle: 0, current: null, dying: 0, heal: 0, shake: 0, flash: 0, heroFlash: 0, levelGlow: 0, petX: 40, petHop: 0, heroJump: 0, poke: 0, nextTalk: 0, smoke: [], drops: [], bolt: 0, act: null, proj: [], dome: 0, glow: 0, dmg: [], anims: [] })
   const P = useRef({})
   P.current = { bosses, alive, tier: previewTier ?? tier, fog: previewTier != null ? (previewTier === 0 ? 0.4 : 0) : fog, privacy, weather, chest, backRow, gear, pet, skinHue, decos, storm, cheers, shadows }
 
@@ -265,6 +266,7 @@ export default function BattleScene({
   }, [events, bosses]) // eslint-disable-line
 
   // rotate the status captions when nothing is being narrated
+  useEffect(() => { warmBlow('gold'); warmBlow(nearColour(gear?.weapon?.color)) }, [gear?.weapon?.color])
   useEffect(() => { const iv = setInterval(() => setCapIdx((i) => i + 1), 6000); return () => clearInterval(iv) }, [])
 
   const addFloat = (text, x, y, cls) => {
@@ -405,8 +407,9 @@ export default function BattleScene({
             s.anims.push({ name: 'fx_whirl_anim', x: ecx, y: gy, w: 80, h: 84, t: 0, dur: 700, foot: true })
             setTimeout(() => addFloat('ฟันพายุ!', ecx - 30, etop - 10, 'gold'), 120)
           } else popDmg(s.dmg, txt, ecx, etop + 14, 'hit')
-          s.anims.push({ still: 'fx_hit', x: ecx - 8, y: gy - sp.h / 2, w: 44, h: 44, t: 0, dur: 260 })
-          for (let i = 0; i < 26; i++) s.fx.push({ x: ecx - 10, y: gy - sp.h / 2, vx: Math.random() * 4 - 1, vy: -Math.random() * 3.5, life: 700, c: i % 2 ? wcol : '#ffffff', z: 2 })
+          if (motionOn().full) s.px.push(...blow(crit ? 'gold' : nearColour(wcol), ecx - 4, gy - sp.h / 2, gy + 2, sp.h, { crit }))
+          else s.anims.push({ still: 'fx_hit', x: ecx - 8, y: gy - sp.h / 2, w: 44, h: 44, t: 0, dur: 260 })
+          if (!motionOn().full) for (let i = 0; i < 26; i++) s.fx.push({ x: ecx - 10, y: gy - sp.h / 2, vx: Math.random() * 4 - 1, vy: -Math.random() * 3.5, life: 700, c: i % 2 ? wcol : '#ffffff', z: 2 })
           buzz(ev.kill ? [40, 60, 40, 60, 120] : [25, 40, 50]); sfx('hit')
           tell(`⚔️ ฮีโร่ใช้${gear?.weapon?.name || 'ดาบ'}${crit ? ' ร่าย “ฟันพายุ”' : ''} ฟัน${enemy?.name || 'บอส'} −${M(ev.amount)} — มาจากการชำระ${enemy?.accName || 'หนี้'}จริง`)
           if (Math.random() < 0.6) say('hero', QUIPS[Math.floor(Math.random() * QUIPS.length)], hx + 34, gy - 74, 1400)
@@ -566,6 +569,7 @@ export default function BattleScene({
       g.beginPath(); g.ellipse(hx + 32, gy + 1, 16, 3, 0, 0, Math.PI * 2); g.fill()
       g.beginPath(); g.ellipse(ex + sp.w / 2, gy + 1, sp.w * 0.32, 4, 0, 0, Math.PI * 2); g.fill()
 
+      s.px = s.px.filter((p) => (p.life -= dt) > 0); for (const p of s.px) if (p.under) drawPx(g, p)
       let mode = 'normal'
       if (s.flash > 0) mode = Math.floor(s.flash / 70) % 2 ? 'flash' : 'normal'
       if (s.poke > 0) { mode = 'flash'; s.poke -= dt }
@@ -629,7 +633,8 @@ export default function BattleScene({
         s.levelGlow -= dt
       }
       // slash arc on the hit frame, coloured by the weapon tier
-      if (attacking && t > 980 && t < 1180) {
+      for (const p of s.px) if (!p.under) drawPx(g, p)
+      if (attacking && t > 980 && t < 1180 && !(motionOn().full && ev?.type === 'hit')) {
         const hit = ev && ev.type === 'hit'
         g.strokeStyle = hit ? wcol : 'rgba(255,255,255,.8)'
         g.lineWidth = hit ? 4 : 2
