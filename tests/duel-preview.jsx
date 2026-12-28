@@ -10,7 +10,7 @@ import DECKS from '../src/lib/duel/decks.json'
 const q = new URLSearchParams(location.search)
 const P = Object.fromEntries(DECKS.presets.map((d) => [d.id, d]))
 const me = P[q.get('me') || 'rush'], live = { id: 'test', deck: q.get('foe') || 'fort', level: +(q.get('level') || 4), seed: +(q.get('seed') || 7), my: { list: me.list, leader: me.leader } }
-const setup = { live, foe: { name: 'ครูทดสอบ', sprite: 'npc_teacher', win: 'ชนะแล้ว', lose: 'แพ้แล้ว' }, autoReact: q.get('auto') === '1' }
+const setup = { live, foe: { name: 'ครูทดสอบ', sprite: 'npc_teacher', win: 'ชนะแล้ว', lose: 'แพ้แล้ว' }, autoReact: q.get('auto') === '1', foeKey: q.get('key') || undefined, league: q.get('league') === '1' }
 window.__done = null
 const cards = Object.fromEntries([...me.list, me.leader].map((id) => [id, 2]))
 const rpg = { farm: { duel: { coin: 1500, dust: 120, cards, decks: [{ id: 'my_rush', name: me.name, list: me.list, leader: me.leader }], active: 'my_rush', presets: { [q.get('me') || 'rush']: true }, starter: 'rush', npc: {}, vis: {}, stats: { w: 3, l: 2, d: 0 } } },

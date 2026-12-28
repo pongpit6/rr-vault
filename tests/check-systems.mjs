@@ -6,7 +6,7 @@ let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FA
 { // Town Raid: the rules
   const G = await L('lib/play/raid.js'), run = (seed, o, sk) => { const s = G.init(seed, o); let k = 0; while (!s.over && k++ < 60 * 420) { s.ev.length = 0; G.bot(s, sk); G.step(s) } return s }
   { const a = run('a', { hard: 0.5 }, 0.7), b = run('a', { hard: 0.5 }, 0.7); ok(JSON.stringify(a) === JSON.stringify(b), 'raid: the same twice') }
-  const far = { waves: 4, hard: 1.2 }, rate = (o, sk, N = 24) => { let w = 0; for (let i = 0; i < N; i++) { const s = run(`r${i}`, o, sk); if (!s.over || !Number.isFinite(s.hp + s.x)) ok(false, `raid ${i} does not end`); w += s.won } return w / N }
+  const far = { waves: 4, hard: 1.2 }, rate = (o, sk, N = 60) => { let w = 0; for (let i = 0; i < N; i++) { const s = run(`r${i}`, o, sk); if (!s.over || !Number.isFinite(s.hp + s.x)) ok(false, `raid ${i} does not end`); w += s.won } return w / N }
   const easy = rate({ waves: 3, hard: 0.1 }, 0.3), bare = rate(far, 0.2), good = rate(far, 1), help = rate({ ...far, tower: 3, blds: [{ type: 'tower', lv: 3 }, { type: 'temple', lv: 3 }, { type: 'bank', lv: 2 }], posts: [{ id: 'a', k: 'shadow' }] }, 0.2)
   console.log(`     raid wins: first land slow hand ${easy}, last land slow ${bare} / sure ${good}, slow with his town ${help}`); ok(easy > 0.6 && bare < 0.6 && good > 0.8, 'raid: the hand decides'); ok(help > bare + 0.2, 'raid: his town helps')
   { const s = G.init('idle', {}); let k = 0; while (!s.over && k++ < 60 * 300) { s.ev.length = 0; if (s.phase === 'pick') G.choose(s, 0); G.step(s) } ok(s.over && !s.won, 'raid: whoever does nothing loses') }

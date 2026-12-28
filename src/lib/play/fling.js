@@ -3,6 +3,7 @@
  * Four monsters take turns. A foe's number counts down after each shot; at zero it strikes. The bright spot on a foe takes
  * far more. Every monster fills its own great move and lets it off when he says so. Boards of the lands hold warps, bars of light and
  * foes tied by a chain; the boss of a stage carries two cores and changes when he is half down. After every floor one gift out of three; every fifth floor a boss. The run ends when the hearts are gone.
+ * Big round (28 Dec 2026): once a shot he calls a friend in mid flight. The monster turns towards it, and the friend it reaches joins the flight.
  * Round four (27 Dec 2026): two touches of the bright spot in one flight and the foe is confused: at its next blow it strikes its nearest friend.
  */
 import { DT, clamp, seedOf, rnd, between, int, pick, emit } from './kit.js'
@@ -56,7 +57,7 @@ const clear = (s, x, y, r, gap = 3) => [...s.foes, ...s.bumps, ...s.items, ...s.
 function place(s, r, y0, y1, gap) { for (let i = 0; i < 160; i++) { const x = between(s, r + 3, W - r - 3), y = between(s, y0, y1); if (clear(s, x, y, r, i > 90 ? 1 : gap)) return { x, y } } return null }
 export function nextFloor(s) {
   s.floor++; const f = s.floor, boss = s.bossAt ? f === s.bossAt : f % 5 === 0, g = f + s.up, k = (s.map ? 1.12 : 1.17) ** (g - 1) * (s.map ? 1.12 : 1) * 1.011 ** ((g - 1) ** 2) * (1 + g * 0.05) * (s.bossAt && boss ? 0.8 : 1); s.pads = []; s.bars = []; s.warps = []; s.bricks = []; s.foes = []; s.bumps = []; s.items = []; s.combo = 0
-  const add = (t, o, at) => { const p = at || place(s, o.r, 20, 104, 4); if (p) s.foes.push({ id: s.id++, t, ...p, ...o, dmg: o.dmg * (s.real ? 1.1 : 1 + g * 0.055), max: o.hp, spot: between(s, 0, 6.283), n: Math.max(1, o.cd + law(s, 'cd') + (s.kit.calm ? 1 : 0)), last: -9, in: 0, flash: 0, born: s.t + s.foes.length * 0.07 }) }
+  const add = (t, o, at) => { o.hp = Math.round(o.hp * TOUGH); const p = at || place(s, o.r, 20, 104, 4); if (p) s.foes.push({ id: s.id++, t, ...p, ...o, dmg: o.dmg * (s.real ? 1.1 : 1 + g * 0.055), max: o.hp, spot: between(s, 0, 6.283), n: Math.max(1, o.cd + law(s, 'cd') + (s.kit.calm ? 1 : 0)), last: -9, in: 0, flash: 0, born: s.t + s.foes.length * 0.07 }) }
   if (s.real) { ring(s, add); bits(s, f); s.phase = 'drop'; s.pt = 0; s.here = 0; emit(s, 'floor', { n: f, boss: false, land: s.land || 'meadow', ring: true, last: f >= s.goal }); return }
   if (boss) add('boss', { r: 17, hp: Math.round(420 * k), cd: 3, dmg: 13 + f * 1.6 }, { x: 50, y: 46 }); if (boss && s.map) { const B = s.foes[0]; for (const x of [20, 80]) add('core', { r: 8, hp: Math.round(120 * k), cd: 99, dmg: 0, of: B.id }, { x, y: 38 + int(s, 14) }) }
   const n = boss ? (s.map ? 1 : 3) + Math.min(2, Math.floor(f / 10)) : 4 + Math.min(4, Math.floor(f / 2.5))
@@ -91,7 +92,21 @@ export function launch(s, ang, pow = 1) {
   if (s.phase !== 'aim') return false
   const m = s.team[s.turn], rage = s.rage && m.ch >= m.need, uk = rage ? m.friend : null, v = V0 * m.spd * clamp(pow, 0.35, 1) * (1 + 0.1 * has(s, 'fast')) * (rage ? 1.18 : 1), one = (a, ghost) => ({ i: s.turn, x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: m.r * (1 + 0.22 * has(s, 'big')), ghost, sq: 0 })
   s.run = [one(ang, false)]; for (let i = 0; i < has(s, 'twin'); i++) s.run.push(one(i ? ang + Math.PI * 0.5 : Math.PI - ang, true))
-  s.team.forEach((q) => { q.used = false; q.uses = 0; q.wait = 0 }); s.foes.forEach((f) => { f.in = 0; f.cold = false; f.gold = 0 }); s.combo = 0; s.mul = 1; s.sword = 1; s.steady = rage ? (uk === 'push' ? 2.5 : 1.3) : 0; s.team.forEach((q) => { q.ch = Math.min(q.need, q.ch + 1) }); if (rage) { m.ch = 0; s.ults++; great(s, m, uk) } s.rage = false; s.raging = rage; s.uk = uk; s.un = 0; s.shots++; if (++s.here === ANGRY + 1 && !s.real) emit(s, 'angry'); s.phase = 'fly'; s.pt = 0; emit(s, 'launch', { x: m.x, y: m.y, a: ang, rage, id: m.id }); return true
+  s.team.forEach((q) => { q.used = false; q.uses = 0; q.wait = 0 }); s.foes.forEach((f) => { f.in = 0; f.cold = false; f.gold = 0 }); s.combo = 0; s.mul = 1; s.sword = 1; s.tag = 1; s.team.forEach((q) => { q.call = false }); s.steady = rage ? (uk === 'push' ? 2.5 : 1.3) : 0; s.team.forEach((q) => { q.ch = Math.min(q.need, q.ch + 1) }); if (rage) { m.ch = 0; s.ults++; great(s, m, uk) } s.rage = false; s.raging = rage; s.uk = uk; s.un = 0; s.shots++; if (++s.here === ANGRY + 1 && !s.real) emit(s, 'angry'); s.phase = 'fly'; s.pt = 0; emit(s, 'launch', { x: m.x, y: m.y, a: ang, rage, id: m.id }); return true
+}
+/** how hard the friend hits that was called and joins, against its own shot */
+export const JOIN = 0.6, TOUGH = 1.4 // foes got this much more life with the call, so that a run is as hard as before (tests/play/stage-table.mjs)
+/** who can be called now: standing friends, not the ones that fly */
+export const callable = (s) => (s.phase === 'fly' && s.tag && !s.done && s.run.some((m) => !m.ghost && !m.stop) ? s.team.map((_, i) => i).filter((i) => !s.run.some((m) => m.i === i)) : [])
+/** once a shot: the flying monster turns towards friend j, fast again */
+export function tag(s, j) {
+  if (!callable(s).includes(j)) return false; const m = s.run.find((q) => !q.ghost && !q.stop), p = s.team[j], a = Math.atan2(p.y - m.y, p.x - m.x), v = Math.max(Math.hypot(m.vx, m.vy), V0 * 0.92)
+  m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; m.sq = 0.12; s.tag = 0; s.tags = (s.tags || 0) + 1; p.used = false; p.uses = 0; p.wait = 0; p.call = true; emit(s, 'tag', { x: m.x, y: m.y, tx: p.x, ty: p.y, id: p.id, i: j }); return true
+}
+/** the called friend is reached: its own help comes as always, then it flies at the nearest foe */
+function join(s, p, j) {
+  p.call = false; const f = s.foes.filter((q) => q.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!f) return
+  const a = Math.atan2(f.y - p.y, f.x - p.x), v = V0 * p.spd * 0.86; s.run.push({ i: j, x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: p.r * (1 + 0.22 * has(s, 'big')), ghost: false, sq: 0, join: true }); s.joins = (s.joins || 0) + 1; emit(s, 'join', { x: p.x, y: p.y, a, id: p.id })
 }
 /** what a great move does the moment it starts */
 function great(s, m, k) {
@@ -100,7 +115,7 @@ function great(s, m, k) {
 }
 /** and what it does again and again on the way */
 function greatHit(s, m, wall) {
-  const k = s.uk, T = s.team[m.i], n = T.atk * mult(s) * T.pow; if (!k || m.ghost || s.un >= 9) return
+  const k = s.uk, T = s.team[m.i], n = T.atk * mult(s) * T.pow; if (!k || m.ghost || m.join || s.un >= 9) return
   if (k === 'spore' && !wall) { s.un++; s.q.push({ at: s.t + 0.03, k: 'burst', x: m.x, y: m.y, r: 24, n: n * 0.9, spore: true }) }
   if (k === 'beam' && wall && s.un < 6) { s.un++; emit(s, 'beam', { x: m.x, y: m.y }); for (const f of s.foes) if (f.hp > 0 && (Math.abs(f.x - m.x) < f.r + 5 || Math.abs(f.y - m.y) < f.r + 5)) hurt(s, f, n * 1.3, { soft: true }) }
   if (k === 'quake' && wall && s.un < 5) { s.un++; emit(s, 'quake', { x: m.x, y: m.y }); for (const f of s.foes) if (f.hp > 0) hurt(s, f, n * 0.7, { soft: true }) }
@@ -128,7 +143,7 @@ function muddle(s, f) {
 /** one touch of the flying monster */
 function touch(s, m, f, nx, ny) { // nx, ny: from the foe to the monster
   s.combo++; s.best = Math.max(s.best, s.combo); const a = Math.atan2(ny, nx), T = s.team[m.i], crit = angleGap(a, f.spot) < SPOT * (1 + 0.22 * has(s, 'spot')), shield = f.t === 'guard' && angleGap(a, f.face) < 1.05
-  let n = T.atk * (T.el && f.el ? edge(T.el, f.el) : 1) * (T.crit && rnd(s) < T.crit ? 1.6 : 1) * mult(s) * s.mul * s.sword * (1 + Math.min(1.5, s.combo * 0.025)) * (m.ghost ? 0.55 : 1) * (s.raging ? 1.35 : 1) * (T.move === 'pierce' ? 1.25 : 1); if (shield) n *= 0.15; else if (crit) n *= 2.4 + 0.4 * has(s, 'spot')
+  let n = T.atk * (T.el && f.el ? edge(T.el, f.el) : 1) * (T.crit && rnd(s) < T.crit ? 1.6 : 1) * mult(s) * s.mul * s.sword * (1 + Math.min(1.5, s.combo * 0.025)) * (m.ghost ? 0.55 : m.join ? JOIN : 1) * (s.raging ? 1.35 : 1) * (T.move === 'pierce' ? 1.25 : 1); if (shield) n *= 0.15; else if (crit) n *= 2.4 + 0.4 * has(s, 'spot')
   if (crit && !shield && !m.ghost && f.t !== 'core' && !f.conf) { f.gold = (f.gold || 0) + 1; if (f.gold >= (f.t === 'boss' ? DAZE + 1 : DAZE) || (has(s, 'daze') && rnd(s) < 0.4 * has(s, 'daze') * (f.t === 'boss' ? 0.4 : 1))) { f.conf = true; s.dazed = (s.dazed || 0) + 1; emit(s, 'daze', { x: f.x, y: f.y, r: f.r, id: f.id }) } }
   if (has(s, 'ice') && !f.cold && rnd(s) < 0.35 * has(s, 'ice')) { f.n++; emit(s, 'cold', { x: f.x, y: f.y }) } if (has(s, 'titan') && !f.cold) { f.n++; emit(s, 'cold', { x: f.x, y: f.y }) } f.cold = true
   emit(s, 'touch', { x: f.x + nx * f.r, y: f.y + ny * f.r, crit: crit && !shield, shield, combo: s.combo, ghost: m.ghost }); hurt(s, f, n, { crit: crit && !shield, shield })
@@ -191,7 +206,7 @@ export function step(s, dt = DT) {
           else if (k === 'foe') { if (s.t - a.last > 0.03) { a.last = s.t; m.sq = 0.12; touch(s, m, a, b[0], b[1]); greatHit(s, m, false) } }
           else if (k === 'through') { if (!(a.in & (m.ghost ? 2 : 1))) { a.in |= m.ghost ? 2 : 1; touch(s, m, a, b[0], b[1]); greatHit(s, m, false); m.vx *= 0.985; m.vy *= 0.985 } } else if (k === 'out') a.in &= ~(m.ghost ? 2 : 1)
         })
-        if (!m.ghost) { for (const [j, p] of s.team.entries()) if (j !== m.i && !p.used && !(p.wait > s.t) && Math.hypot(p.x - m.x, p.y - m.y) < p.r + m.r) friend(s, m, p); for (const it of s.items) if (!it.got && Math.hypot(it.x - m.x, it.y - m.y) < it.r + m.r) { it.got = true; if (it.k === 'heart') heal(s, part(s, 18)); else s.sword *= 1.6; emit(s, 'item', { x: it.x, y: it.y, i: it.k }) } }
+        if (!m.ghost) { for (const [j, p] of s.team.entries()) if (j !== m.i && !p.used && !(p.wait > s.t) && !s.run.some((q) => q.i === j) && Math.hypot(p.x - m.x, p.y - m.y) < p.r + m.r) { friend(s, m, p); if (p.call) join(s, p, j) } for (const it of s.items) if (!it.got && Math.hypot(it.x - m.x, it.y - m.y) < it.r + m.r) { it.got = true; if (it.k === 'heart') heal(s, part(s, 18)); else s.sword *= 1.6; emit(s, 'item', { x: it.x, y: it.y, i: it.k }) } }
       }
       const v = Math.hypot(m.vx, m.vy), F = 1 - 0.13 * has(s, 'fast'), nv = s.steady > 0 ? v : Math.min(v - (20 + v * 0.21) * F * law(s, 'grip', 1) * (1 + Math.max(0, s.pt - 8) * 0.7) * (s.pads.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < p.r) ? 3.4 : 1) * dt, V0 * 1.6); if (nv < 9) m.stop = true; else { m.vx *= nv / v; m.vy *= nv / v }
       if (!m.ghost) { const p = s.team[m.i]; p.x = m.x; p.y = m.y }

@@ -32,7 +32,7 @@ function sheet(name) {
   if (!imgs[name]) { const im = new Image(); im.src = `./sprites/${name}.png`; imgs[name] = im }
   return imgs[name]
 }
-Object.keys(SHEETS).forEach((n) => { if (!/_glow_(atk|hurt)$|^px\//.test(n)) sheet(n) }) // preload; the poses of the glowing ones come when one shows up
+Object.keys(SHEETS).forEach((n) => { if (!/_glow_(atk|hurt)$|^(px|big)\//.test(n)) sheet(n) }) // preload; the poses of the glowing ones come when one shows up
 const statics = {}
 const shTintCache = {}
 /** a shadow soldier's look: purple glow + dark tint (same as the hunt scene) */

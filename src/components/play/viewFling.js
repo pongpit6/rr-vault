@@ -19,12 +19,13 @@ export const CAST = {
 }
 const GROUND = { meadow: ['dw_t_path', 3, 3, null, '#2f6b35'], forest: ['dw_t_deep', 3, 3, null, '#0c3f3a'], mine: ['dw_t_cave', 0, 0, null, '#20263a'], desert: ['dw_t_sand', 3, 3, 'rgba(180,110,40,.22)', '#a8743a'], snow: ['dw_t_snow', 3, 3, 'rgba(60,110,170,.28)', '#5f86ad'], volcano: ['dw_t_deep', 0, 0, 'rgba(170,30,10,.25)', '#3a0f0f'], shadow: ['dw_t_plaza', 0, 0, 'rgba(50,20,90,.5)', '#1c1030'], swamp: ['dw_t_deep', 3, 3, 'rgba(90,120,20,.3)', '#1f3a24'] }
 const who = (land, f) => { if (f.mon) return `mon:${f.mon}`; const c = CAST[land][f.t]; return `mon:${Array.isArray(c) ? c[f.id % c.length] : c}` }
-const TIP = ['ลากถอยหลัง แล้วปล่อย', 'จุดสีทองข้างตัว โดนแล้วเจ็บกว่ามาก', 'ผ่านเพื่อนเมื่อไร เพื่อนช่วยสู้', 'เลขบนหัว คืออีกกี่เทิร์นมันจะตีเรา']
-const NEW = { brick: 'กำแพงผลึก: ชนทีเดียวแตก ก้อนสีทองมีของข้างใน', warp: 'ประตูมิติ: พุ่งเข้าบานหนึ่ง โผล่อีกบาน', bar: 'กำแพงแสง: ชน 4 ครั้งแล้วแตก', tie: 'ล่ามโซ่: ต้องล้มคู่นี้ในนัดเดียวกัน ไม่งั้นฟื้น', core: 'แกนพลัง: ยังอยู่ บอสเจ็บแค่ครึ่งเดียว', daze: 'โดนจุดสีทอง 2 ครั้งในนัดเดียว = สับสน ตาหน้ามันจะตีพวกเดียวกัน', ult: 'ท่าไม้ตายเต็มแล้ว แตะปุ่มก่อนดีด' }
+const TIP = ['ลากถอยหลัง แล้วปล่อย', 'ระหว่างพุ่ง แตะเพื่อน 1 ตัว = เลี้ยวไปหา', 'จุดสีทองข้างตัว โดนแล้วเจ็บกว่ามาก', 'ผ่านเพื่อนเมื่อไร เพื่อนช่วยสู้', 'เลขบนหัว คืออีกกี่เทิร์นมันจะตีเรา']
+const NEW = { brick: 'กำแพงผลึก: ชนทีเดียวแตก ก้อนสีทองมีของข้างใน', warp: 'ประตูมิติ: พุ่งเข้าบานหนึ่ง โผล่อีกบาน', bar: 'กำแพงแสง: ชน 4 ครั้งแล้วแตก', tie: 'ล่ามโซ่: ต้องล้มคู่นี้ในนัดเดียวกัน ไม่งั้นฟื้น', core: 'แกนพลัง: ยังอยู่ บอสเจ็บแค่ครึ่งเดียว', daze: 'โดนจุดสีทอง 2 ครั้งในนัดเดียว = สับสน ตาหน้ามันจะตีพวกเดียวกัน', ult: 'ท่าไม้ตายเต็มแล้ว แตะปุ่มก่อนดีด', join: 'ถึงตัวเพื่อนที่เรียก เพื่อนจะพุ่งตามไปอีกตัว' }
 const EL = { leaf: '#22c55e', water: '#0ea5e9', fire: '#f97316' }, col = (s, id) => s.team.find((m) => m.id === id)?.c || '#fff'
 const X = (V, x) => V.ox + x * V.k, Y = (V, y) => V.oy + y * V.k
 
 function ground(V, land) {
+  { const im = img(`big/arena_${land}`); if (im) { V.edge = null; return im } } // the painted floor with its rim; the old tiles until it is here
   const key = `${land}|${Math.round(V.k * 100)}`; if (V.gk === key) return V.gc
   const [n, tx, ty, tint, edge] = GROUND[land], im = img(n); if (!im) return null
   const c = document.createElement('canvas'), z = 40; c.width = Math.ceil(F.W * 4); c.height = Math.ceil(F.H * 4); const g = c.getContext('2d'); g.imageSmoothingEnabled = false
@@ -39,22 +40,24 @@ function crystal(g, x, y, w, h, full, t) { const c = full ? ['#a16207', '#facc15
 const pickup = { heart: '❤', sword: '⚔️' }
 
 export default {
-  id: 'fling', theme: 'battle', keys: [['เมาส์', 'ลากถอยหลังแล้วปล่อย'], ['E', 'เปิดท่าไม้ตาย']],
+  id: 'fling', theme: 'battle', keys: [['เมาส์', 'ลากถอยหลังแล้วปล่อย'], ['1-4', 'เรียกเพื่อนระหว่างพุ่ง'], ['E', 'เปิดท่าไม้ตาย']],
   sheet: (s) => [{ t: 'Your Team', rows: s.team.map((m, i) => ({ art: `mon_${m.spr || m.id}`, th: `${i + 1}. ${m.th || MON_BY_ID[m.id]?.name || m.id}`, d: `${m.move === 'pierce' ? 'พุ่งทะลุศัตรู' : 'ชนแล้วเด้ง'} · เพื่อนแตะโดน: ${F.FRIEND[m.friend]}`, note: `ท่าไม้ตาย ${F.ULT[m.friend].th} (${Math.min(m.ch, m.need)}/${m.need} นัด): ${F.ULT[m.friend].d}`, tone: i === s.turn ? 'now' : '' })) }], boons: F.BOONS, fit0: F.fits, init: F.init, step: F.step, choose: F.choose,
   low: (s) => s.hp / s.maxHp, giftLine: (s) => `ผ่านชั้น ${s.floor} แล้ว`,
   result: (s) => ({ main: s.floor, unit: 'Floor Reached', title: 'DEFEATED', stats: [['Best Combo', s.best], ['Kills', s.kills], ['Score', s.score.toLocaleString()]] }),
-  fit(V) { const topH = 52, botH = 76; V.k = Math.min(V.w / (F.W + 3), (V.h - topH - botH) / (F.H + 2)); V.ox = (V.w - F.W * V.k) / 2; V.oy = topH + Math.max(1, (V.h - topH - botH - F.H * V.k) / 2); V.by = V.oy + F.H * V.k; V.gk = null },
+  fit(V) { const topH = 52, botH = 76; V.k = Math.min(V.w / (F.W + 8), (V.h - topH - botH) / (F.H + 8)); V.ox = (V.w - F.W * V.k) / 2; V.oy = topH + Math.max(4 * V.k, (V.h - topH - botH - F.H * V.k) / 2); V.by = V.oy + (F.H + 4) * V.k; V.gk = null },
   reset(V) { V.aim = null; V.trail = []; V.land = 'meadow'; V.banner = null; V.combo = 0; V.lean = {}; V.tip = V.taught ? 9 : 0; V.fast = 0; V.told = {}; V.note = null },
   speed: (V, s) => (s.phase === 'fly' && s.pt > 7 ? 1.8 : 1),
+  /** in flight a touch anywhere calls the free friend nearest to the finger */
+  call(V, s, p) { const l = F.callable(s); if (!l.length) return false; const j = l.sort((a, b) => Math.hypot(X(V, s.team[a].x) - p.x, Y(V, s.team[a].y) - p.y) - Math.hypot(X(V, s.team[b].x) - p.x, Y(V, s.team[b].y) - p.y))[0]; return F.tag(s, j) },
   down(V, s, p) {
-    if (s.phase !== 'aim') return
+    if (s.phase === 'fly') { this.call(V, s, p); return } if (s.phase !== 'aim') return
     const r = V.rageBox, c = s.team[s.turn]; if (r && Math.hypot(p.x - r.x, p.y - r.y) < r.r) { if (c.ch >= c.need) { s.rage = !s.rage; sfx(s.rage ? 'ult' : 'click'); if (s.rage) V.note = { t: 0, s: `${F.ULT[c.friend].th}: ${F.ULT[c.friend].d}` } } else { sfx('error'); V.note = { t: 1.5, s: `${F.ULT[c.friend].th} อีก ${c.need - c.ch} นัด` } } return }
     V.aim = { x0: p.x, y0: p.y, x: p.x, y: p.y, n: 0 }
   },
   move(V, s, p) { if (!V.aim || !V.pid) return; V.aim.x = p.x; V.aim.y = p.y; const n = Math.floor(pull(V).p * 5); if (n > V.aim.n) sfx('tick'); V.aim.n = n },
   up(V, s) { const q = pull(V); V.aim = null; if (!q?.ok || s.phase !== 'aim') return; F.launch(s, q.a, 0.45 + 0.55 * q.p) },
   cancel(V) { V.aim = null },
-  key(V, s, k, dn) { if (!dn || !/^(e|Enter)$/.test(k) || s.phase !== 'aim') return; const r = V.rageBox; if (r) { this.down(V, s, r); V.aim = null } },
+  key(V, s, k, dn) { if (dn && s.phase === 'fly' && /^[1-4]$/.test(k)) { F.tag(s, +k - 1); return } if (!dn || !/^(e|Enter)$/.test(k) || s.phase !== 'aim') return; const r = V.rageBox; if (r) { this.down(V, s, r); V.aim = null } },
   on(e, s, V) {
     const x = X(V, e.x), y = Y(V, e.y), fx = V.fx, k = V.k
     if (e.k === 'great') { V.cut = { t: 0, id: e.id, u: e.u }; sfx('ult'); fx.gv('starfall', x, y, 44 * k, { life: 0.7 }); fx.pow(14, 0.12); fx.light(col(s, e.id), 0.5); fx.ring(x, y, { r: 40 * k, c: col(s, e.id), w: 14, life: 0.5 }) } else if (e.k === 'warp') { sfx('magic'); for (const [a, b] of [[x, y], [X(V, e.tx), Y(V, e.ty)]]) { fx.ring(a, b, { r: 11 * k, c: '#c4b5fd', w: 8 }); fx.spark(a, b, { n: 9, sp: 200, colors: ['#c4b5fd', '#fff', '#67e8f9'] }) } }
@@ -74,6 +77,8 @@ export default {
     else if (e.k === 'kill') { sfx('kill'); fx.spark(x, y, { n: 20, sp: 300, colors: ['#fff', '#fca5a5', '#fde047'] }); fx.die(x, y, { big: e.t === 'boss', far: 20 * k }); fx.pow(e.t === 'boss' ? 22 : 9, e.t === 'boss' ? 0.2 : 0.06); if (e.t === 'boss') { fx.light('#fff', 0.7); sfx('boom') } }
     else if (e.k === 'last') { V.slow = 0.55; fx.light('#fff', 0.35); fx.pow(12, 0.14); sfx('gong') }
     else if (e.k === 'burst') { sfx('boom'); for (let i = 0; i < 7; i++) { const a = i * 0.9, d = i ? e.r * k * 0.62 : 0; fx.sheet('fx_boom_anim', x + Math.cos(a) * d, y + Math.sin(a) * d, i ? 72 : 110, { life: 0.38 + i * 0.035 }) } fx.ring(x, y, { r: e.r * k, c: e.spore ? '#fdba74' : '#fca5a5', w: 10 }); fx.pow(11, 0.04) }
+    else if (e.k === 'tag') { const a = X(V, e.tx), b = Y(V, e.ty), c = col(s, e.id); V.tagged = { t: 0, x, y, a, b, c }; V.calls = (V.calls || 0) + 1; sfx('dash'); sfx('magic'); fx.ring(x, y, { r: 15 * k, c, w: 9, life: 0.35 }); fx.ring(a, b, { r: 20 * k, c, w: 7, life: 0.45 }); fx.spark(x, y, { n: 14, sp: 280, colors: ['#fff', c] }); fx.pow(7, 0.05); if (!V.calm) V.slow = Math.max(V.slow || 0, 0.16) }
+    else if (e.k === 'join') { const c = col(s, e.id); sfx('ult'); fx.light(c, 0.35); fx.ring(x, y, { r: 26 * k, c, w: 12, life: 0.45 }); fx.smoke(x, y, { n: 10, spread: 34 }); fx.text(x, y - 13 * k, 'TEAM UP!', { c: '#fde047', size: 24, life: 1.1, up: 34 }); fx.pow(12, 0.07); if (!V.told.join) { V.told.join = 1; V.note = { t: 0, s: NEW.join } } }
     else if (e.k === 'friend') { sfx('magic'); fx.ring(x, y, { r: 16 * k, c: col(s, e.id), w: 9 }); fx.text(x, y - 11 * k, F.FRIEND[e.f], { c: col(s, e.id), size: 17, life: 1, up: 30 }); V.lean[`t${e.id}`] = 1; if (e.f === 'push') sfx('dash') }
     else if (e.k === 'beam') { sfx('el_light'); const o = { c: '#fef08a', w: 9 * k, life: 0.42 }, i = { c: '#fff', w: 4 * k, life: 0.34 }; for (const b of [o, i]) { fx.beam(X(V, 0), y, X(V, F.W), y, b); fx.beam(x, Y(V, 0), x, Y(V, F.H), b) } fx.pow(9, 0.05) }
     else if (e.k === 'quake') { sfx('rumble'); fx.gv('groundcrack', x, y, 70 * k, { life: 0.8 }); fx.pow(16, 0.06); fx.ring(x, y, { r: 80 * k, c: '#d6a26a', w: 14, life: 0.5 }) } else if (e.k === 'mist') { sfx('el_poison'); fx.smoke(x, y, { n: 20, r: 20, spread: 60 * k, c: '#a3e635' }) } else if (e.k === 'won') { sfx('win'); fx.light('#fde047', 0.4) }
@@ -91,7 +96,7 @@ export default {
   draw(g, s, V, dt) {
     const k = V.k, gr = ground(V, V.land); cover(g, `map_${V.land}`, -20, -20, V.w + 40, V.h + 40, { ay: 0.4, dark: 0.72 })
     const bx = X(V, 0), by = Y(V, 0), bw = F.W * k, bh = F.H * k
-    g.fillStyle = '#050a18'; g.fillRect(bx - 5, by - 5, bw + 10, bh + 12); g.fillStyle = V.edge || '#334155'; g.fillRect(bx - 3, by - 3, bw + 6, bh + 6); if (gr) g.drawImage(gr, bx, by, bw, bh)
+    if (gr && !gr.getContext) { const m = 4 * k; g.fillStyle = '#050a18'; g.fillRect(bx - m - 2, by - m - 2, bw + m * 2 + 4, bh + m * 2 + 6); g.drawImage(gr, bx - m, by - m, bw + m * 2, bh + m * 2) } else { g.fillStyle = '#050a18'; g.fillRect(bx - 5, by - 5, bw + 10, bh + 12); g.fillStyle = V.edge || '#334155'; g.fillRect(bx - 3, by - 3, bw + 6, bh + 6); if (gr) g.drawImage(gr, bx, by, bw, bh) }
     for (const p of s.pads || []) { g.fillStyle = V.land === 'shadow' ? 'rgba(76,29,149,.6)' : 'rgba(68,48,14,.62)'; g.beginPath(); g.ellipse(X(V, p.x), Y(V, p.y), p.r * k, p.r * k * 0.86, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3; g.stroke() }
     // warps, bars of light, chains
     for (const [i, w] of (s.warps || []).entries()) { const im = img('fx_portal'), x = X(V, w.x), y = Y(V, w.y), z = w.r * k * 2.5; g.fillStyle = i % 2 ? 'rgba(249,115,22,.35)' : 'rgba(99,102,241,.4)'; g.beginPath(); g.arc(x, y, w.r * k * (1.12 + Math.sin(V.t * 4) * 0.05), 0, 7); g.fill(); if (im) { g.save(); g.translate(x, y); g.rotate(V.t * (i % 2 ? -1.6 : 1.6)); g.drawImage(im, -z / 2, -z / 2, z, z); g.restore() } }
@@ -134,6 +139,9 @@ export default {
         const st = q?.ok && on ? q.p : 0, sq = fly?.sq > 0 ? fly.sq / 0.12 : 0; actor(g, `mon:${m.spr}`, x - (st ? Math.cos(q.a) * st * 8 : 0), y + R * 0.8 + hop - (st ? Math.sin(q.a) * st * 8 : 0), R * 2.2, { t: V.t + o.i, act: fly && !fly.stop ? 'atk' : 'idle', p: fly && !fly.stop ? Math.min(0.99, (s.pt * 3) % 1) : null, face: fly ? (fly.vx < 0 ? -1 : 1) : q?.ok && on ? (Math.cos(q.a) < 0 ? -1 : 1) : 1, sx: 1 + sq * 0.22 - st * 0.08, sy: 1 - sq * 0.2 + st * 0.06, tint: s.raging && fly ? '#fde047' : null })
       }
     }
+    // whom he can call: rings that breathe, a dotted way from the flying one
+    { const l = F.callable(s), m = l.length && s.run.find((q) => !q.ghost && !q.stop); if (m) for (const j of l) { const p = s.team[j], x = X(V, p.x), y = Y(V, p.y), u = (V.t * 2.4 + j * 0.2) % 1, r = p.r * k; g.strokeStyle = p.c; g.lineWidth = 3; g.setLineDash([3, 11]); g.globalAlpha = 0.5; g.beginPath(); g.moveTo(X(V, m.x), Y(V, m.y)); g.lineTo(x, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r + 3 + Math.sin(V.t * 12) * 1.5, 0, 7); g.stroke(); g.globalAlpha = 1 - u; g.strokeStyle = p.c; g.beginPath(); g.arc(x, y, r + 4 + u * 16, 0, 7); g.stroke(); g.globalAlpha = 1; if ((V.calls || 0) < 3) text(g, 'แตะ!', x, y - r - 13, 16, '#fde047') } }
+    if (V.tagged) { const q = V.tagged; q.t += dt; const u = q.t / 0.35; if (u >= 1) V.tagged = null; else { g.globalAlpha = 1 - u; g.lineCap = 'round'; for (const [w, c] of [[14, q.c], [5, '#fff']]) { g.strokeStyle = c; g.lineWidth = w * (1 - u * 0.6); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.a, q.b); g.stroke() } g.lineCap = 'butt'; g.globalAlpha = 1 } }
     for (const m of s.run) if (m.ghost && !m.stop) actor(g, `mon:${s.team[m.i].spr}`, X(V, m.x), Y(V, m.y) + m.r * k * 0.8, m.r * k * 2.1, { t: V.t, alpha: 0.6, tint: '#a5f3fc', face: m.vx < 0 ? -1 : 1, shadow: false })
     for (const b of s.bul) { if (b.t < 0) continue; const f = s.foes.find((z) => z.id === b.f) || s.foes[0]; if (!f) continue; const u = b.t / b.d, mx = b.x + (f.x - b.x) * u + Math.sin(u * Math.PI) * b.a * 20, my = b.y + (f.y - b.y) * u - Math.sin(u * Math.PI) * 14; g.fillStyle = '#fff'; g.beginPath(); g.arc(X(V, mx), Y(V, my), 6, 0, 7); g.fill(); g.fillStyle = b.c; g.beginPath(); g.arc(X(V, mx), Y(V, my), 4, 0, 7); g.fill() }
     weather(g, V, V.land, dt, 0.8); V.fx.draw(g)
