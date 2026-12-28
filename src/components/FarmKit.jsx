@@ -6,7 +6,7 @@ import { MasteryPanel, ResearchBox } from './ProgressionKit'
 import { ShadowTrainBox, FrontBox } from './DrillKit'
 import EffectTags from './EffectTags'
 import { CARD_BY_ID, cardArt, effectLines, LUCK_TEXT } from '../lib/fortune/tarot'
-import { useEffect, useMemo, useState, useRef } from 'react'
+import { useEffect, useId, useMemo, useState, useRef } from 'react'
 import { Swords, Backpack, Hammer, BookOpen, Zap, Lock, Gift, Sparkles, ScrollText, Castle as Castle2, Ghost, Gem, ChevronUp, ChevronDown, ChevronRight } from './px'
 import { Emo, PxIcon, hasPx } from './px'
 import { Portrait } from './RpgBits'
@@ -189,13 +189,13 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const lastL = recent[recent.length - 1]
   const inCore = f.map === 'core' && (f.mapMode || 'pick') === 'pick' && coreOpen(f)
   const map = inCore ? { ...CORE, mons: [] } : MAP_BY_ID[lastL?.map] || maps[0]
-  const [shown, setShown] = useState(null), [eqInfo, setEqInfo] = useState(null), [pw, setPw] = useState(false)
+  const uid = useId(), [shown, setShown] = useState(null), [eqInfo, setEqInfo] = useState(null), [pw, setPw] = useState(false)
   const last = MON_BY_ID[shown] || (lastL ? MON_BY_ID[lastL.mon] : map.mons[0] || MAPS[7].mons[14])
   const star = nmStar(f, map, rpg.level) // แผนที่ฝันร้าย
   const wpn = f.bench?.wp?.[f.bench.on] || null // the weapon he forged: only how the last blow looks
   const lives = livesOf(f, [...MAPS.map((m) => m.id), 'core']), life = lives[map.id]
   const bossAfter = fx.rl_badge || BOSS_AFTER, kills = f.kills[map.id] || 0, bossNext = bossAfter * ((f.bossKills?.[map.id] || 0) + 1)
-  const scene = { share: sceneOnly ? null : 'hunt', lives, nm: star, aura: auraOf(f)?.c, wpn, pet: rpg.pet.sprite, petStage: rpg.growth?.pet?.stage || 1, mapId: map.id, party: rpg.party, power: rpg.power, skills: f.skills || {}, shadows: (f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg), parallel: rpg.parallel?.on.map((p) => p.id) || [], recent, live: rpg.staminaLeft > 0, onMon: setShown, hue: rpg.skin?.hue || 0, idleMon: (map.mons[0] || MAPS[7].mons[14]).id, way: inCore ? null : star ? { kills: nmOf(f).k[map.id] || 0, next: NM_BOSS_AFTER } : { kills, next: bossNext }, folk: roadFolk(rpg) }
+  const scene = { share: sceneOnly ? `mini${uid}` : 'hunt', lives, nm: star, aura: auraOf(f)?.c, wpn, pet: rpg.pet.sprite, petStage: rpg.growth?.pet?.stage || 1, mapId: map.id, party: rpg.party, power: rpg.power, skills: f.skills || {}, shadows: (f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg), parallel: rpg.parallel?.on.map((p) => p.id) || [], recent, live: rpg.staminaLeft > 0, onMon: setShown, hue: rpg.skin?.hue || 0, idleMon: (map.mons[0] || MAPS[7].mons[14]).id, way: inCore ? null : star ? { kills: nmOf(f).k[map.id] || 0, next: NM_BOSS_AFTER } : { kills, next: bossNext }, folk: roadFolk(rpg) }
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative" ref={sceneBox}>

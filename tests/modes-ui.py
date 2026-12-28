@@ -41,6 +41,11 @@ with sync_playwright() as p:
     V('hunt-tap').scroll_into_view_if_needed(); V('hunt-tap').click(); pg.wait_for_timeout(1500); ok('AUTO' in V('hf-state').inner_text(), 'full screen: the team hunts by itself')
     for k in ('hf-hit', 'hf-jump', 'hf-hit', 'hf-hit'): V(k).click(); pg.wait_for_timeout(260)
     ok('YOU' in V('hf-state').inner_text(), 'full screen: a button and he leads the hero'); pg.wait_for_timeout(10500); ok('AUTO' in V('hf-state').inner_text(), 'full screen: hands off, the team goes on'); V('hunt-full-close').click(); pg.wait_for_timeout(400); ok(not vis('hunt-full'), 'full screen: closes')
+    # the small hunt of the home and its full screen are one hunt too: a fight that runs is not lost
+    app.goto(pg, 'status', 'today', 1500); m = V('hunt-mini'); ok(m.count() > 0, 'small hunt: it is on the home of the game')
+    if m.count():
+        STATE = "(box, set) => { const c = document.querySelector(`[data-testid=${box}] canvas`), k = Object.keys(c).find((x) => x.startsWith('__reactFiber')); let f = c[k]; while (f) { let h = f.memoizedState; while (h) { const v = h.memoizedState?.current; if (v && Array.isArray(v.dmg) && Array.isArray(v.queue)) { if (set) v.mark = set; return v.mark || 0 } h = h.next } f = f.return } return -1 }"
+        look = lambda box, n=0: pg.evaluate(f"([b, n]) => ({STATE})(b, n)", [box, n]); m.first.scroll_into_view_if_needed(); look('hunt-mini', 7); V('hunt-full-open').first.click(); pg.wait_for_timeout(700); a1 = look('hunt-full'); V('hunt-full-close').click(); pg.wait_for_timeout(500); ok(a1 == 7 and look('hunt-mini') == 7, f'small hunt: the same hunt in full screen and back ({a1}, {look("hunt-mini")})')
     # things that turn
     def turns(t, m): c = V(t).first; c.evaluate("(e) => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(1500); r = c.get_attribute('data-ready'); y0 = float(c.get_attribute('data-yaw') or 0); q = c.bounding_box(); pg.mouse.move(q['x'] + 20, q['y'] + q['height'] / 2); pg.mouse.down(); pg.mouse.move(q['x'] + q['width'] - 10, q['y'] + q['height'] / 2, steps=6); y1 = float(c.get_attribute('data-yaw') or 0); pg.mouse.up(); ok(r == '1' and abs(y1 - y0) > 0.6, f'{m}: turns under the finger ({y0} → {y1})')
     app.goto(pg, 'bag', 'items', 900); app.goto(pg, 'bag', 'items', 700); V('bag-trophies-t_ent').click(); turns('item-turn', 'a trophy')
