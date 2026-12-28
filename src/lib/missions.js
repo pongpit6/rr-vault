@@ -24,7 +24,7 @@ export const TICKET_WEEK = 30
  */
 export function settleTickets(t = {}, week) {
   if (t.week === week) return t
-  const cur = { ...t, week, got: 0, bal: t.bal || 0 }, left = []
+  const cur = { ...t, week, got: 0, bal: t.bal || 0, amt: {} }, left = []
   for (const p of t.pend || []) { const a = Math.max(0, Math.min(p.n, TICKET_WEEK - cur.got)); cur.bal += a; cur.got += a; if (p.n > a) left.push({ ...p, n: p.n - a }) }
   cur.pend = left
   return cur
@@ -35,7 +35,7 @@ export function claimTickets(t = {}, n, week, key = null, keep = false) {
   const added = Math.max(0, Math.min(n, TICKET_WEEK - (cur.got || 0))), rest = Math.max(0, n - added)
   cur = { ...cur, bal: (cur.bal || 0) + added, got: (cur.got || 0) + added }
   if (keep && rest > 0) cur.pend = [...(cur.pend || []), { key: key || `t${Date.now()}`, n: rest, at: Date.now() }]
-  if (key) cur.done = [...(cur.done || []), key].slice(-300)
+  if (key) { cur.done = [...(cur.done || []), key].slice(-300); cur.amt = { ...(cur.amt || {}), [key]: [added, keep ? 1 : 0] } } // amt: what each receipt of this week paid (gameMerge.js puts two devices together with it)
   return { tickets: cur, added, pending: keep ? rest : 0, over: keep ? 0 : rest }
 }
 export function addTickets(t = {}, n, week) { return claimTickets(t, n, week) }

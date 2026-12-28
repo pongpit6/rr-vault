@@ -306,7 +306,7 @@ export function state(run, actions = [], today = 0) {
     for (const x of actions.filter((y) => y.d === d)) { const nx = x.a === 'dive' || x.a === 'door' ? (st.used ? null : applyDive(run, { ...st, clues: Math.min(3, Math.max(st.clues || 0, st.known.length)) }, x)) : apply(run, st, x, C); if (nx) st = nx; if (st.done) break }
     if (d < today && !st.done) st = endDay(run, st)
   }
-  if (today >= DAYS && !st.done) st = { ...st, failed: true }
+  if (!st.done && (today >= DAYS || (st.used && st.day === DAYS - 1))) st = { ...st, failed: true } // the last day is played: nothing is left to wait for
   return { ...st, clues: Math.min(3, Math.max(st.clues || 0, st.known.length)), C }
 }
 export const TICKETS = [7, 6, 5, 4, 3], DOOR_TICKETS = [7, 7, 5, 4, 3]

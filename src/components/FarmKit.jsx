@@ -195,7 +195,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   const wpn = f.bench?.wp?.[f.bench.on] || null // the weapon he forged: only how the last blow looks
   const lives = livesOf(f, [...MAPS.map((m) => m.id), 'core']), life = lives[map.id]
   const bossAfter = fx.rl_badge || BOSS_AFTER, kills = f.kills[map.id] || 0, bossNext = bossAfter * ((f.bossKills?.[map.id] || 0) + 1)
-  const scene = { lives, nm: star, aura: auraOf(f)?.c, wpn, pet: rpg.pet.sprite, petStage: rpg.growth?.pet?.stage || 1, mapId: map.id, party: rpg.party, power: rpg.power, skills: f.skills || {}, shadows: (f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg), parallel: rpg.parallel?.on.map((p) => p.id) || [], recent, live: rpg.staminaLeft > 0, onMon: setShown, hue: rpg.skin?.hue || 0, idleMon: (map.mons[0] || MAPS[7].mons[14]).id, way: inCore ? null : star ? { kills: nmOf(f).k[map.id] || 0, next: NM_BOSS_AFTER } : { kills, next: bossNext }, folk: roadFolk(rpg) }
+  const scene = { share: sceneOnly ? null : 'hunt', lives, nm: star, aura: auraOf(f)?.c, wpn, pet: rpg.pet.sprite, petStage: rpg.growth?.pet?.stage || 1, mapId: map.id, party: rpg.party, power: rpg.power, skills: f.skills || {}, shadows: (f.shadowWorn || []).filter((id) => !SHADOW_BY_ID[id]?.deg), parallel: rpg.parallel?.on.map((p) => p.id) || [], recent, live: rpg.staminaLeft > 0, onMon: setShown, hue: rpg.skin?.hue || 0, idleMon: (map.mons[0] || MAPS[7].mons[14]).id, way: inCore ? null : star ? { kills: nmOf(f).k[map.id] || 0, next: NM_BOSS_AFTER } : { kills, next: bossNext }, folk: roadFolk(rpg) }
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative" ref={sceneBox}>

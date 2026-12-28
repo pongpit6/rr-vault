@@ -18,7 +18,7 @@ const word = (text, x, y, color, life = 800) => ({ kind: 'num', text, x, y, life
 
 /** once a frame. mx = middle of the monster, tools = { hit(big), kick, fill } from the scene. Returns true while he leads the hero */
 export function lead(s, c, now, dt, pad, mx, tools) {
-  const P = pad?.current; if (!P) return false; const ev = P.ev.splice(0); let m = s.me
+  const P = pad?.current; if (!P) { if (s.me) s.me.on = false; return false } const ev = P.ev.splice(0); let m = s.me
   if (ev.length || P.left || P.right || P.guard) { if (!m?.on) { const keep = m; m = s.me = { ...fresh(now, s.pos?.knight ? s.pos.knight.x - 32 : HOME), ...(keep ? { best: keep.best, foes: keep.foes, hits: keep.hits, parry: keep.parry } : {}) }; tools.say('คุณคุมฮีโร่แล้ว', '#fde047') } m.at = now }
   if (!m?.on) return false
   if (now - m.at > IDLE) { m.on = false; tools.say('ทีมล่าต่อเอง', '#bbf7d0'); return false }

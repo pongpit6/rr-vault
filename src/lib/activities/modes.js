@@ -19,6 +19,8 @@ export const runOf = (f, id) => { const r = f?.act?.runs?.[id]; return r && !isG
 export const dayOf = (id, r, today) => daysBetween(id === 'boss' ? `${r.month}-01` : r.startDay, today)
 export const triesOf = (r, d) => r?.tries?.[d] || 0
 
+/** steps of the boss's HP that are reached and not paid: only when the days of two devices were put together (gameMerge.js) */
+export const owed = (act, r, st) => BV.dueOf(st, r.paid || []).filter((x) => !act?.settled?.[`${r.id}:${x.at}`])
 /** the engine's state of a run today */
 export function stateOf(id, r, d) {
   if (id === 'siege') return SV.state(r.run, r.actions, d)
@@ -31,8 +33,8 @@ export function stateOf(id, r, d) {
 export function modeOf(f, id, { today, week }) {
   const r = runOf(f, id), month = today.slice(0, 7)
   if (id === 'boss') {
-    if (!r || r.month !== month) return { id, phase: 'new', r: null }
-    const d = dayOf(id, r, today), st = stateOf(id, r, d); return { id, r, d, st, tries: triesOf(r, d), phase: st.hp <= 0 ? 'done' : r.actions.some((a) => a.d === d) ? 'wait' : 'play' }
+    if (!r || (r.month !== month && !owed(f.act, r, stateOf(id, r, 40)).length)) return { id, phase: 'new', r: null }
+    const d = dayOf(id, r, today), st = stateOf(id, r, d); return { id, r, d, st, tries: triesOf(r, d), phase: owed(f.act, r, st).length ? 'claim' : st.hp <= 0 ? 'done' : r.actions.some((a) => a.d === d) ? 'wait' : 'play' }
   }
   if (!r) return { id, phase: f?.campLast?.[id] === week ? 'done' : 'new', r: null }
   const d = dayOf(id, r, today), st = stateOf(id, r, d), base = { id, r, d, st, tries: triesOf(r, d) }

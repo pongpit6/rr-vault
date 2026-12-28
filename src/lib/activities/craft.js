@@ -108,7 +108,7 @@ export function apply(run, st, cmd, timing = null, d = st.day, gIn = null) {
 export const applyG = (run, st, cmd, g) => apply(run, st, cmd, null, st.day, g)
 /* ---------- three blades in Blade Forge (28 Dec 2026, ONE_GAME_PLAN.md) ----------
  * The order: three blades in four days, one a day (two with the best table). The customer's wish is a condition on every blade; a blade counts when the job
- * was finished (tested by cutting). Three that please = gold, two = silver, one, or three plain ones = bronze. */
+ * was finished (tested by cutting). Three that please = gold, two = silver, one, or three that at least passed the test = bronze. */
 export const PIECES = 3, PIECE_DAYS = 4
 export const WISH = {
   standard: { th: 'อยากได้ดาบเกรด A ขึ้นไป', ok: (x) => x.q >= 0.78 }, rush: { th: 'อยากได้เกรด B ขึ้นไป และครบ 3 เล่มภายใน 3 วัน', ok: (x) => x.q >= 0.6 }, perfection: { th: 'อยากได้คมตรงใจ และเกรด A ขึ้นไป', ok: (x) => x.q >= 0.78 && x.sharp >= x.want },
@@ -125,9 +125,10 @@ export const perDay = (run) => ((run.track?.table || 0) >= 5 || run.apDay >= 3 ?
 const carried = (run, actions) => { const old = actions.filter((a) => a.cmd); if (!old.length) return []; const O = ORDER_BY[run.order], st = old.reduce((s, a) => (a.cmd === 'submit' || a.cmd === 'rest' ? s : (() => { while (s.day < a.d) s = nextDay(run, s); return apply(run, s, a.cmd, a.timing, a.d) || s })()), startState(run)); return Array.from({ length: Math.min(2, Math.floor((3 * st.P) / O.P)) }, () => ({ d: old[0].d, carried: true, please: true, grade: 'A' })) }
 export function pieces(run, actions = [], today = 0) {
   const l = carried(run, actions); for (const a of actions) if (a.a === 'piece' && l.length < PIECES && a.d < PIECE_DAYS && l.filter((x) => x.d === a.d && !x.carried).length < perDay(run)) l.push({ ...a, please: pleases(run, a) })
-  const over = l.length >= PIECES || today >= PIECE_DAYS, good = l.filter((x) => x.please).length, late = run.client === 'rush' && !l.slice(0, PIECES).every((x) => x.d <= 2)
-  const left = over ? 0 : Math.max(0, Math.min(PIECES - l.length, perDay(run) - l.filter((x) => x.d === today && !x.carried).length))
-  return { mode: true, l, good, over, left, late, done: l.length > 0, medal: l.length >= PIECES && good >= 3 && !late ? 'gold' : good >= 2 ? 'silver' : good >= 1 || l.length >= PIECES ? 'bronze' : null, days: PIECE_DAYS }
+  const made = l.filter((x) => x.carried || x.won).length, dayLeft = perDay(run) - l.filter((x) => x.d === today && !x.carried).length
+  const over = l.length >= PIECES || today >= PIECE_DAYS || (today === PIECE_DAYS - 1 && dayLeft <= 0),  good = l.filter((x) => x.please).length, late = run.client === 'rush' && !l.slice(0, PIECES).every((x) => x.d <= 2)
+  const left = over ? 0 : Math.max(0, Math.min(PIECES - l.length, dayLeft))
+  return { mode: true, l, good, over, left, late, done: l.length > 0, medal: l.length >= PIECES && good >= 3 && !late ? 'gold' : good >= 2 ? 'silver' : good >= 1 || made >= PIECES ? 'bronze' : null, days: PIECE_DAYS }
 }
 /** where the order stands: the three blades; only a piece handed in on the old bench is judged by the old rules */
 /** … and an order that was already finished on the old bench when this came: it keeps the medal it had */

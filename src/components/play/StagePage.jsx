@@ -55,7 +55,7 @@ function BladeRack({ rack }) {
 /** the towers as solid models: pick one, turn it round. Looks only, the numbers are in the book below */
 function TowerStand() {
   const [k, setK] = useState('bow'), [l, setL] = useState(1), T = KIND[k], steps = [1, 2, 3, ...T.br], at = steps.includes(l) ? l : 1, art = (q, n) => `./sprites/${typeof n === 'number' ? towerArt(q, n) : towerArt(null, 1, n)}.png`, th = typeof at === 'number' ? `${T.th} Lv ${at}` : BRANCH[at].th
-  return <div className="t3-stand" data-testid="tower-stand"><Turn3D src={art(k, at)} kind="round" size={168} name={th} color={T.c} testid="tower-turn" />
+  return <div className="t3-stand" data-testid="tower-stand"><Turn3D src={art(k, at)} kind="round" size={168} name={th} color={T.c} back={<img src={art(k, at)} alt="" style={{ height: 134, imageRendering: 'pixelated' }} />} testid="tower-turn" />
     <div><b>{th}</b><div className="t3-row">{Object.keys(KIND).map((id) => <button key={id} type="button" aria-pressed={k === id} aria-label={KIND[id].th} title={KIND[id].th} onClick={() => { sfx('click'); setK(id) }} data-testid={`tower-${id}`}><img src={art(id, 1)} alt="" /></button>)}</div>
       <div className="t3-row">{steps.map((n) => <button key={n} type="button" aria-pressed={at === n} aria-label={typeof n === 'number' ? `Lv ${n}` : BRANCH[n].th} onClick={() => { sfx('click'); setL(n) }} data-testid={`tower-lv-${n}`}><img src={art(k, n)} alt="" /></button>)}</div><small>ลากเพื่อหมุนดูรอบป้อม</small></div></div>
 }

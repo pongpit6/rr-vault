@@ -62,8 +62,8 @@ function Trail({ m, run, door, setDoor }) {
 function Craft({ m, run }) {
   const st = m?.st, l = st?.l || [], face = [...run.order].reduce((a, c) => a + c.charCodeAt(0), 0) % 8
   return <><div className="md-boss"><Big n={`face_buyer_${face}`} size={84} frames={4} /><div><b>{CV.BLADE_TH[run.order]} 3 เล่ม</b><small>{CV.CLIENTS[run.client].th}</small><small className="md-gold">“{CV.WISH[run.client].th}”</small></div></div>
-    <div className="md-steps">{[0, 1, 2].map((i) => { const x = l[i]; return <span key={i} data-st={x ? (x.please ? 'good' : 'hurt') : i === l.length && m?.phase === 'play' ? 'now' : ''}><Emo e={{ hammer: '🔨', spear: 'gv/i_spear', twin: 'gv/i_twin', sword: 'gr_weapon1' }[CV.wpOf(run)]} size={30} /><b>{x ? (x.please ? 'ถูกใจ' : 'ส่งได้') : `เล่มที่ ${i + 1}`}</b><small>{x ? (x.carried ? 'จากงานเดิม' : `เกรด ${x.grade}`) : '—'}</small></span> })}</div>
-    <small className="md-note">ถูกใจ 3 เล่มได้ Gold · 2 เล่มได้ Silver · มีเวลา {st ? Math.max(0, 4 - m.d) : 4} วัน ตีได้วันละ {CV.perDay(run)} เล่ม</small></>
+    <div className="md-steps">{[0, 1, 2].map((i) => { const x = l[i]; return <span key={i} data-st={x ? (x.please ? 'good' : 'hurt') : i === l.length && m?.phase === 'play' ? 'now' : ''}><Emo e={{ hammer: '🔨', spear: 'gv/i_spear', twin: 'gv/i_twin', sword: 'gr_weapon1' }[CV.wpOf(run)]} size={30} /><b>{x ? (x.please ? 'ถูกใจ' : x.won === false ? 'ไม่ผ่าน' : 'ส่งได้') : `เล่มที่ ${i + 1}`}</b><small>{x ? (x.carried ? 'จากงานเดิม' : `เกรด ${x.grade}`) : '—'}</small></span> })}</div>
+    <small className="md-note">ถูกใจ 3 เล่มได้ Gold{run.client === 'rush' ? ' (ครบใน 3 วัน)' : ''} · 2 เล่มได้ Silver · มีเวลา {st ? Math.max(0, 4 - m.d) : 4} วัน ตีได้วันละ {CV.perDay(run)} เล่ม</small></>
 }
 
 const START = { siege: (rpg, o) => rpg.siegeV3Start(o.diff), boss: (rpg, o) => rpg.bossV3Start(o.mode), tourney: (rpg, o) => rpg.tourneyV3Start(o.bracket, o.style, o.pas), trail: (rpg) => rpg.trailV3Start(), craft: (rpg) => rpg.craftV3Start() }
@@ -71,7 +71,7 @@ const START = { siege: (rpg, o) => rpg.siegeV3Start(o.diff), boss: (rpg, o) => r
 const peek = (id, f, o) => { const week = weekKey(), tr = progOf(f.act, id).tracks; return id === 'siege' ? SV.newCampaign({ week, diff: o.diff, tr }) : id === 'tourney' ? TV.newTourney({ week, bracket: o.bracket, style: o.style, tr }) : id === 'trail' ? XV.newExpedition({ week, tr }) : id === 'craft' ? CV.newOrder({ week, tr }) : null }
 const BODY = { siege: Siege, boss: Boss, tourney: Tourney, trail: Trail, craft: Craft }
 const GO = { siege: (m) => `DEFEND · NIGHT ${m.st.day + 1}`, boss: () => 'FIGHT THE BOSS', tourney: (m) => `MATCH ${m.d + 1}`, trail: () => 'DIVE FOR A CLUE', craft: (m) => `FORGE BLADE ${m.st.l.length + 1}` }
-const TEAM = { siege: 'ทีมเฝ้าแทน (เมืองเสีย 20%)', boss: 'ทีมสู้แทน (ดาเมจน้อย)', tourney: 'ทีมลงแข่งแทน (เสี่ยงดวง)', trail: 'ทีมหาเบาะแสแทน (ได้ 1 ข้อ)', craft: 'ให้ลูกมือตี (ส่งได้ แต่ไม่ถูกใจ)' }
+const TEAM = { siege: (m) => `ทีมเฝ้าแทน (เมืองเสีย ${SV.nightLoss(m.st, { team: true })} HP)`, boss: 'ทีมสู้แทน (ดาเมจน้อย)', tourney: 'ทีมลงแข่งแทน (เสี่ยงดวง)', trail: 'ทีมหาเบาะแสแทน (ได้ 1 ข้อ)', craft: 'ให้ลูกมือตี (ส่งได้ แต่ไม่ถูกใจ)' }
 
 export function ModeCard({ rpg, id }) {
   const f = rpg.farm || {}, A = ACT_INFO[id], ctx = { today: todayBkk(), week: weekKey() }, prog = progOf(f.act, id)
@@ -90,13 +90,13 @@ export function ModeCard({ rpg, id }) {
     {m.phase === 'claim' && <button type="button" className="px-btn ready md-go" onClick={claim} data-testid={`md-claim-${id}`}><Emo e="🎁" size={24} /> รับรางวัล</button>}
     {(fresh || m.phase === 'play') && !locked && <button type="button" className="px-btn ready md-go" onClick={() => go(door)} data-testid={`md-play-${id}`}>{fresh ? 'START' : door != null ? 'OPEN THIS DOOR' : GO[id](m)}</button>}
     {locked && <small className="md-note" data-testid="md-locked">วันนี้ออกกลางเกมครบ {MD.TRIES} ครั้งแล้ว ให้ทีมไปแทนได้</small>}
-    {m.phase === 'play' && teamDoor && <button type="button" className="md-team" onClick={() => (sure ? team() : setSure(true))} onBlur={() => setSure(false)} data-testid={`md-team-${id}`}>{sure ? 'แตะอีกครั้งเพื่อยืนยัน' : door != null ? 'ทีมเปิดประตูสุดท้ายแทน' : TEAM[id]}</button>}
+    {m.phase === 'play' && teamDoor && <button type="button" className="md-team" onClick={() => (sure ? team() : setSure(true))} onBlur={() => setSure(false)} data-testid={`md-team-${id}`}>{sure ? 'แตะอีกครั้งเพื่อยืนยัน' : door != null ? 'ทีมเปิดประตูสุดท้ายแทน' : typeof TEAM[id] === 'function' ? TEAM[id](m) : TEAM[id]}</button>}
     {m.phase === 'wait' && <small className="md-note" data-testid="md-wait"><Emo e="⏳" size={16} /> วันนี้เล่นแล้ว พรุ่งนี้มาต่อ</small>}
     {play && <ModePlay rpg={rpg} run={play} onDone={back} />}
     {won && <ModeReward id={id} r={won} onClose={() => setWon(null)} />}
   </section>
 }
-const WHY = { siege: (r) => [`เมืองเหลือ ${Math.max(0, r.st.town)}/${r.st.max}`, ...(r.flags || []).map((x) => `${SV.FLAGS[x].icon} ธงใหม่: ${SV.FLAGS[x].th}`)], tourney: (r) => [`ชนะ ${r.st.wins} จาก 4 แมตช์`, ...(r.flag ? [`ธงใหม่: แชมป์รุ่น${TV.BRACKETS[r.flag].th}`] : [])], trail: (r) => [r.st.done ? `พบสมบัติในวันที่ ${r.st.day + 1}` : 'หมดเวลาก่อนพบสมบัติ'], craft: (r) => [r.st.mode ? `ลูกค้าถูกใจ ${r.st.good} จาก 3 เล่ม${r.st.late ? ' แต่ส่งช้าไป' : ''}` : 'ส่งงานแล้ว'] }
+const WHY = { boss: (r) => [r.down ? 'ปราบบอสของเดือนนี้ได้แล้ว!' : 'ดาเมจจากทุกเครื่องรวมกันแล้ว', `ถึงหลักชัย ${r.due.map((x) => `${x.at}%`).join(' ')}`], siege: (r) => [`เมืองเหลือ ${Math.max(0, r.st.town)}/${r.st.max}`, ...(r.flags || []).map((x) => `${SV.FLAGS[x].icon} ธงใหม่: ${SV.FLAGS[x].th}`)], tourney: (r) => [`ชนะ ${r.st.wins} จาก 4 แมตช์`, ...(r.flag ? [`ธงใหม่: แชมป์รุ่น${TV.BRACKETS[r.flag].th}`] : [])], trail: (r) => [r.st.done ? `พบสมบัติในวันที่ ${r.st.day + 1}` : 'หมดเวลาก่อนพบสมบัติ'], craft: (r) => [r.st.mode ? `ลูกค้าถูกใจ ${r.st.good} จาก 3 เล่ม${r.st.late ? ' แต่ส่งช้าไป' : ''}` : 'ส่งงานแล้ว'] }
 function ModeReward({ id, r, onClose }) {
   return <div className="md-over"><ResultSheet outcome={r.medal ? 'win' : 'partial'} title={ACT_INFO[id].th} medal={r.medal && MEDAL_NAME[r.medal]} why={WHY[id](r)} reward={[`🎟️ ตั๋ว +${r.added}${r.over ? ` (เกินเพดานสัปดาห์ ${r.over})` : ''}`, `📦 วัสดุ +${r.mats}`]} progress={r.xp != null ? { xp: r.xp, tk: r.tk, over: r.xpOver, levelUp: r.levelUp } : undefined} onClose={onClose}>{id === 'craft' && r.medal && <RuneEngrave />}</ResultSheet></div>
 }

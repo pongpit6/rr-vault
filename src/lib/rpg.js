@@ -2152,6 +2152,17 @@ export function useRpg() {
     const tr = actProg(ACT(f), id).tracks || {}, r = { ...m.r, tries: { ...(m.r.tries || {}), [m.d]: m.tries + 1 } }; modeSave(f, id, r); sfx('open')
     return { id, d: m.d, run: m.r.id, door, n: id === 'craft' ? m.st.l.length : null, seed: `${m.r.id}:${m.d}:${id === 'craft' ? m.st.l.length : ''}:${door ?? ''}`, left: MD.TRIES - m.tries - 1, ...MD.launch(id, { ...m.r, tr }, m.d, { door, mon: monName, landOf: (x) => MON_BY_ID[x]?.map || 'meadow' }) }
   }
+  /** the steps of the boss's HP that are reached and not paid, one receipt each, and the mark of a beaten boss (once) */
+  const bossPay = (f, act0, r, st) => {
+    let act = act0, tickets = f.tickets, added = 0; const due = MD.owed(act, r, st), extra = {}, down = st.hp <= 0 && !act.settled?.[`${r.id}:down`], pf = r.run.profile; let mat = null
+    for (const x of due) { const t = claimTickets(tickets, x.tickets, weekKey(), `boss:${r.id}:${x.at}`, true); tickets = t.tickets; added += t.added } if (due.length) extra.tickets = tickets
+    const mats = due.reduce((n, x) => n + (x.mats || 0), 0); if (mats) { mat = campCommon({ id: r.id }); extra.bag = { ...f.bag, [mat]: (f.bag?.[mat] || 0) + mats } }
+    act = settled(act, [...due.map((x) => `${r.id}:${x.at}`), ...(down ? [`${r.id}:down`] : [])])
+    if (down) { const pr = actProg(act, 'boss'); act = { ...act, progress: { ...act.progress, boss: { ...pr, best: { ...(pr.best || {}), [pf]: Math.min(pr.best?.[pf] || 99, st.raids) }, ...(r.run.mode === 'challenge' ? { badges: { ...(pr.badges || {}), [r.month]: pf } } : {}) } } }; extra.campLog = [...(f.campLog || []), { kind: 'boss', period: r.month, at: Date.now(), medal: 'gold', tickets: added, v: 3 }].slice(-30) }
+    return { act, extra, due, added, mats, mat, down, paid: [...(r.paid || []), ...due.map((x) => x.at)] }
+  }
+  /** what two devices reached together and none of them was paid for */
+  const bossClaim = () => { const f = F(), r = MD.runOf(f, 'boss'); if (!r) return null; const st = MD.stateOf('boss', r, 40), x = bossPay(f, ACT(f), r, st); if (!x.due.length) return null; modeSave(f, 'boss', { ...r, paid: x.paid }, { ...x.extra, act: x.act }); sfx('levelup'); return { ...x, medal: x.down ? 'gold' : null, st } }
   /** the result of a day: fact from the game, or null when the team went without him. Belongs to the day it was started on, also after midnight */
   const modeEnd = (id, { d, run, door = null, n = null }, fact) => {
     const f = F(), r0 = modeRun(f, id); if (!r0 || (run && r0.id !== run)) return null
@@ -2168,11 +2179,9 @@ export function useRpg() {
       const pr = act.progress.tourney; act = { ...act, progress: { ...act.progress, tourney: { ...pr, best: won ? { ...(pr.best || {}), [npc]: (pr.best?.[npc] || 0) + 1 } : pr.best, masteryByContent: { ...(pr.masteryByContent || {}), [r.run.style]: (pr.masteryByContent?.[r.run.style] || 0) + 1 } } } }
     }
     if (id === 'boss') {
-      const key = (at) => `${r.id}:${at}`; due = BV.dueOf(st, r.paid).filter((x) => !act.settled?.[key(x.at)])
-      if (due.length) { const t = claimTickets(f.tickets, due.reduce((n, x) => n + x.tickets, 0), weekKey(), `boss:${r.id}:${due.map((x) => x.at).join('-')}`, true); extra.tickets = t.tickets; added = t.added; mats = due.reduce((n, x) => n + (x.mats || 0), 0); if (mats) { mat = campCommon({ id: r.id }); extra.bag = { ...f.bag, [mat]: (f.bag?.[mat] || 0) + mats } } act = settled(act, due.map((x) => key(x.at))); r.paid = [...r.paid, ...due.map((x) => x.at)] }
-      g = actGrant(act, id, `boss:${r.month}:${d}`, 1, weekKey()); act = g.act; const pr = act.progress.boss, pf = r.run.profile, down = st.hp <= 0
-      act = { ...act, progress: { ...act.progress, boss: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [pf]: (pr.masteryByContent?.[pf] || 0) + 1 }, best: down ? { ...(pr.best || {}), [pf]: Math.min(pr.best?.[pf] || 99, st.raids) } : pr.best, ...(down && r.run.mode === 'challenge' ? { badges: { ...(pr.badges || {}), [r.month]: pf } } : {}) } } }
-      if (down) extra.campLog = [...(f.campLog || []), { kind: 'boss', period: r.month, at: Date.now(), medal: 'gold', tickets: added, v: 3 }].slice(-30)
+      g = actGrant(act, id, `boss:${r.month}:${d}`, 1, weekKey()); act = g.act; const pr = act.progress.boss, pf = r.run.profile
+      act = { ...act, progress: { ...act.progress, boss: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [pf]: (pr.masteryByContent?.[pf] || 0) + 1 } } } }
+      const x = bossPay(f, act, r, st); ({ act, extra, due, added, mats, mat } = x); r.paid = x.paid
     }
     modeSave(f, id, r, { ...extra, act }); return { id, d, was, st, team: !fact, fact, action: a, due, added, mats, mat, xp: g?.xp || 0, tk: g?.tk || 0, xpOver: g?.over, levelUp: g?.levelUp }
   }
@@ -2180,7 +2189,7 @@ export function useRpg() {
   /** a run is paid here and nowhere else; an old copy of a paid run is only put away */
   const modeClaim = (id) => {
     const f = F(), raw = ACT(f).runs?.[id]; if (raw && MD.isGone(ACT(f), raw.id)) { const runs = { ...(ACT(f).runs || {}) }; delete runs[id]; saveFarm({ ...f, act: { ...ACT(f), runs } }); return null }
-    return { craft: craftV3Claim, siege: siegeV3Claim, tourney: tourneyV3Claim, trail: trailV3Claim }[id]?.() || null
+    return { boss: bossClaim, craft: craftV3Claim, siege: siegeV3Claim, tourney: tourneyV3Claim, trail: trailV3Claim }[id]?.() || null
   }
   /* ---- Craft V3 (activities/craft.js): one order a week (shares the week with the old commission), replayed from actions ---- */
   const CR = (f) => MD.runOf(f, 'craft')

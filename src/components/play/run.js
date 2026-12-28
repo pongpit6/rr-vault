@@ -36,7 +36,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   if (onHome || goal) btn('x', pause ? 'พัก' : 'ออก', leave)
   const size = () => { const hw = host.getBoundingClientRect().width, w1 = hw >= 1000; if (w1 !== wide) { wide = w1; side.hidden = !w1; root.dataset.side = w1 ? 1 : 0; sig = '' } const r = root.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); V.w = Math.max(280, r.width); V.h = Math.max(320, r.height); cv.width = Math.round(V.w * d); cv.height = Math.round(V.h * d); V.d = d; view.fit(V) }
   const ro = new ResizeObserver(size); ro.observe(root); ro.observe(host)
-  const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.intro = V.stamp = V.gain = null; cv.__grey = 0; begin(V, view.ready !== false && !goal?.law); freshShow(V); V.beat = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.pressed = null; view.reset?.(V, s); close(); close(); setHeat(0) }
+  const start = () => { s = view.init(seed ?? `${Date.now()}-${Math.random()}`, typeof opt === 'function' ? opt() : opt); V.words = 0; V.rolls = s.kit?.roll || 0; V.s = s; V.fx = makeFx(calm); V.slow = 0; V.ended = 0; V.intro = V.stamp = V.gain = null; cv.__grey = 0; begin(V, view.ready !== false && !goal?.law); freshShow(V); V.beat = 0; V.lawT = 0; V.lock = goal?.law ? (V.seenLaw ? 1.4 : 600) : 0; V.seenLaw = true; V.shown = false; V.kept = null; V.pressed = null; view.reset?.(V, s); close(); close(); setHeat(0) }
   const close = () => { ov?.remove(); ov = V.under || null; V.under = null }
   /** the pause card: also when the page is left for a moment */
   const hold = (list = false) => {
@@ -83,8 +83,10 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   }
   const TONE = { S: '#fde047', A: '#86efac', B: '#7dd3fc', C: '#fdba74', D: '#cbd5e1' }
   /** the end of a run with a goal: a grade and what it was for; one result, no second try */
+  /** the result is put away in the very frame the game ends; the card comes a second later (closing the app in between loses nothing) */
+  const keep = () => (V.kept ??= (() => { const r = goal.grade(s); return { r, got: settle?.(s, r) || null } })())
   const endGoal = () => {
-    const r = goal.grade(s), got = settle?.(s, r) || null; ov = el('div', 'pl-ov', `<h2>${s.won ? 'STAGE CLEAR!' : 'NOT YET'}</h2><div class="pl-big" style="color:${TONE[r.grade] || '#fff'}">${r.grade}</div>${r.lines.map((l) => `<p class="sub">${l}</p>`).join('')}${goal.mission ? `<p class="sub">${!s.won ? '★' : goal.mission.done(s) ? '✓' : '✗'} Mission: ${goal.mission.th}${!s.won ? ' (นับเมื่อผ่านด่าน)' : ''}</p>` : ''}${got?.say ? `<p class="pl-gain" data-testid="pl-say">${got.say.join('<br>')}</p>` : goal.gain && !goal.again ? `<p class="pl-gain">${goal.gain}</p>` : ''}`); const gv = given(got); if (gv) ov.append(gv); ov.dataset.testid = 'pl-end'; ov.dataset.q = r.q.toFixed(3)
+    const { r, got } = keep(); ov = el('div', 'pl-ov', `<h2>${s.won ? 'STAGE CLEAR!' : 'NOT YET'}</h2><div class="pl-big" style="color:${TONE[r.grade] || '#fff'}">${r.grade}</div>${r.lines.map((l) => `<p class="sub">${l}</p>`).join('')}${goal.mission ? `<p class="sub">${!s.won ? '★' : goal.mission.done(s) ? '✓' : '✗'} Mission: ${goal.mission.th}${!s.won ? ' (นับเมื่อผ่านด่าน)' : ''}</p>` : ''}${got?.say ? `<p class="pl-gain" data-testid="pl-say">${got.say.join('<br>')}</p>` : goal.gain && !goal.again ? `<p class="pl-gain">${goal.gain}</p>` : ''}`); const gv = given(got); if (gv) ov.append(gv); ov.dataset.testid = 'pl-end'; ov.dataset.q = r.q.toFixed(3)
     if (goal.again) { const a = el('button', 'pl-go', s.won ? 'PLAY AGAIN' : 'TRY AGAIN'); a.dataset.testid = 'pl-again'; a.onclick = () => { sfx('click'); start() }; ov.append(a) }
     const go = el('button', goal.again ? 'pl-back' : 'pl-go', goal.back || (goal.again ? 'STAGES' : 'CONTINUE')); go.dataset.testid = 'pl-done'; go.onclick = () => { sfx('click'); onEnd?.(r) }; ov.append(go); root.append(ov); const w8 = countUp(ov, ':scope > .sub', calm); ov.style.setProperty('--slam', `${w8}s`); finale(ov, { won: s.won, calm, wait: w8 }); sfx(r.q >= 0.6 ? 'win' : 'coin')
   }
@@ -120,6 +122,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
     words.pc = V.pc; refresh(); { const k = choosing() ? '1' : '0'; if (root.dataset.pick !== k) root.dataset.pick = k }
     if (s.phase === 'pick' && !ov && !s.over && !window.__play?.bot) gifts()
     if (s.phase === 'fork' && !(V.lock > 0) && !ov && !s.over && !window.__play?.bot) fork()
+    if (s.over && goal && !V.kept) keep()
     if (s.over && !V.shown) { V.ended += dt; if (V.ended > (s.won ? 1.1 : 1.5)) { V.shown = true; end() } }
   }
   size(); start(); raf = requestAnimationFrame(frame); window.__run = () => ({ s, V, view, start })

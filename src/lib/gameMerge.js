@@ -14,8 +14,8 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
-import { PAY } from './activities/progress'
-import { TICKET_WEEK } from './missions'
+import { MILESTONES, PAY, levelOf } from './activities/progress'
+import { TICKET_WEEK, settleTickets } from './missions'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** paths matched per level ('*' = any key) */
@@ -25,26 +25,42 @@ const hit = (list, path) => list.some((p) => { const a = p.split('.'), b = path.
 
 /** receipts one side added since the common copy */
 const added = (b, x) => Object.keys(x || {}).filter((k) => !(b || {})[k])
-const apart = (l, r) => l.length > 0 && r.length > 0 && !l.some((k) => r.includes(k))
 const num = (x) => (typeof x === 'number' ? x : 0)
-/** EXP and tokens of an activity: two devices that were paid for DIFFERENT days both keep what they earned (inside the week's cap); the same day counts once */
+/** EXP and tokens of an activity, put together receipt by receipt (progress.js grant: paid[key] = [xp, tokens]): a day both devices were paid for counts once,
+ *  every other day counts, inside the week's cap. What was spent or came without a receipt is added from both sides */
 function earned(b, l, r, out) {
   for (const g of Object.keys(out.progress || {})) {
-    const B = b.progress?.[g], L = l.progress?.[g], R = r.progress?.[g]; if (!L || !R || !apart(added(B?.paid, L.paid), added(B?.paid, R.paid))) continue
-    const wb = b.week?.[g], wl = l.week?.[g], wr = r.week?.[g], P = PAY[g], sameWk = wl && wr && wl.wk === wr.wk, wk0 = sameWk && wb?.wk === wl.wk ? wb : null, prog = { ...out.progress[g] }, week = sameWk ? { ...out.week[g] } : null
-    for (const [f, w, cap] of [['xp', 'xp', P?.capXp], ['tokens', 'tk', P?.capTk]]) {
-      let v = num(B?.[f]) + (num(L[f]) - num(B?.[f])) + (num(R[f]) - num(B?.[f])); if (sameWk) { const sum = num(wk0?.[w]) + (num(wl[w]) - num(wk0?.[w])) + (num(wr[w]) - num(wk0?.[w])), over = cap ? Math.max(0, sum - cap) : 0; v -= over; week[w] = sum - over } prog[f] = Math.max(0, v)
+    const B = b.progress?.[g], L = l.progress?.[g], R = r.progress?.[g]; if (!L || !R) continue
+    const nl = added(B?.paid, L.paid), nr = added(B?.paid, R.paid); if (!nl.length || !nr.length || [...nl, ...nr].some((k) => !Array.isArray((L.paid || {})[k] || (R.paid || {})[k]))) continue
+    const all = [...new Set([...nl, ...nr])], pay = (k) => L.paid?.[k] || R.paid[k], sum = (ks, i) => ks.reduce((a, k) => a + pay(k)[i], 0)
+    const wl = l.week?.[g], wr = r.week?.[g], same0 = wl && wr && wl.wk === wr.wk, wb = same0 && b.week?.[g]?.wk === wl.wk ? b.week[g] : null, prog = { ...out.progress[g] }, week = same0 ? { ...out.week[g] } : null
+    for (const [f, w, cap, i] of [['xp', 'xp', PAY[g]?.capXp, 0], ['tokens', 'tk', PAY[g]?.capTk, 1]]) {
+      const v0 = num(B?.[f]), rest = (x, ks) => num(x[f]) - v0 - sum(ks, i); let v = v0 + rest(L, nl) + rest(R, nr) + sum(all, i)
+      if (week) { const w0 = num(wb?.[w]), at = Math.max(w0 + sum(all, i), num(wl[w]), num(wr[w])), over = cap ? Math.max(0, at - cap) : 0; v -= over; week[w] = at - over } prog[f] = Math.max(0, v)
     }
+    prog.unlocks = [...new Set([...(L.unlocks || []), ...(R.unlocks || []), ...MILESTONES.filter((m) => m.lv <= levelOf(prog.xp)).map((m) => `lv${m.lv}`)])]
     out = { ...out, progress: { ...out.progress, [g]: prog }, ...(week ? { week: { ...out.week, [g]: week } } : {}) }
   }
   return out
 }
-/** tickets: every receipt is kept; two devices that were paid for different things both keep theirs, never more than the week allows */
-function ticketsOf(b, l, r, out) {
-  const set = (x) => Object.fromEntries((x?.done || []).map((k) => [k, 1])), B = set(b), al = added(B, set(l)), ar = added(B, set(r)); if (!al.length && !ar.length) return out
-  const done = [...new Set([...(b.done || []), ...(r.done || []), ...(l.done || [])])].slice(-300); if (!apart(al, ar) || l.week !== r.week) return { ...out, done }
-  const b0 = b.week === l.week ? b : {}, got = num(b0.got) + (num(l.got) - num(b0.got)) + (num(r.got) - num(b0.got)), over = Math.max(0, got - TICKET_WEEK), pend = new Map([...(r.pend || []), ...(l.pend || [])].map((x) => [x.key, x]))
-  return { ...out, done, got: got - over, bal: Math.max(0, num(b.bal) + (num(l.bal) - num(b.bal)) + (num(r.bal) - num(b.bal)) - over), ...(l.pend || r.pend ? { pend: [...pend.values()] } : {}) }
+/** tickets the same way (missions.js: amt[key] = [paid, keeps the rest?]): the shared copy is settled into the week first, each receipt is paid once, and what a
+ *  one-time reward has over the week's cap waits for the next week */
+function ticketsOf(b0, l0, r0, out) {
+  const week = [b0.week, l0.week, r0.week].filter(Boolean).sort().at(-1); if (!week) return out
+  const [b, l, r] = [b0, l0, r0].map((x) => settleTickets(x, week)), has = new Set(b.done || []), nl = (l.done || []).filter((k) => !has.has(k)), nr = (r.done || []).filter((k) => !has.has(k)), all = [...new Set([...nl, ...nr])], both = nl.filter((k) => nr.includes(k))
+  const done = [...new Set([...(b.done || []), ...all])].slice(-300), amt = (k) => l.amt?.[k] || r.amt?.[k]; if (both.some((k) => !amt(k))) return { ...out, done } // paid before receipts had amounts: the larger one, as before
+  const paid = (x, ks) => ks.reduce((a, k) => a + (x.amt?.[k]?.[0] || 0), 0), rest = (x, ks, f) => num(x[f]) - num(b[f]) - paid(x, ks); let bal = num(b.bal) + rest(l, nl, 'bal') + rest(r, nr, 'bal'), got = num(b.got) + rest(l, nl, 'got') + rest(r, nr, 'got')
+  const wait = new Map([...(b.pend || []), ...(l.pend || []), ...(r.pend || [])].map((p) => [p.key, p])), more = {}
+  for (const k of all) { const a = amt(k); if (!a) continue; const p = wait.get(k), owed = a[0] + (p?.n || 0), give = Math.max(0, Math.min(owed, TICKET_WEEK - got)); bal += give; got += give; more[k] = [give, a[1]]; if (owed > give && a[1]) wait.set(k, { key: k, at: p?.at || Date.now(), n: owed - give }); else wait.delete(k) }
+  if (got > TICKET_WEEK) { const n = got - TICKET_WEEK, k = `merge:${week}`; got -= n; bal -= n; wait.set(k, { key: k, at: Date.now(), n }); all.push(k) } // paid by an older version, without amounts
+  const left = [...wait.values()].filter((p) => all.includes(p.key) || (b.pend || []).some((q) => q.key === p.key) || !has.has(p.key))
+  return { ...out, week, done, amt: { ...(b.amt || {}), ...more }, bal: Math.max(0, bal), got: Math.max(0, got), pend: left }
+}
+/** one period of an activity on two devices: 'local' | 'remote' = take that one whole, null = the same run, put it together */
+function oneRun(l, r, localNewer) {
+  if (l.id !== r.id) return String(l.id) > String(r.id) ? 'local' : 'remote' // a new week or month here, the old one there
+  if (!l.run || !r.run || (same(l.run, r.run) && l.startDay === r.startDay)) return null
+  const n = (x) => (x.actions || []).length; return n(l) !== n(r) ? (n(l) > n(r) ? 'local' : 'remote') : localNewer ? 'local' : 'remote' // started twice with other choices: results of one never count in the other
 }
 function merge3(base, local, remote, path, localNewer) {
   if (same(local, remote)) return local
@@ -56,8 +72,8 @@ function merge3(base, local, remote, path, localNewer) {
     if (hit(STOCK, path)) return Math.max(0, b + (Math.sign(dl) === Math.sign(dr) ? (Math.abs(dl) > Math.abs(dr) ? dl : dr) : dl + dr))
     return Math.max(local, remote)
   }
-  // a new week or month on one device, the old run on the other: two different runs are never mixed, the later one stays
-  if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id && local.id !== remote.id) return String(local.id) > String(remote.id) ? local : remote
+  // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
+  if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
   if (isObj(local) && isObj(remote)) {
     const b = isObj(base) ? base : {}, out = {}
     for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) {
