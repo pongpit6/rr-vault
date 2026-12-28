@@ -56,7 +56,7 @@ function Trail({ m, run, door, setDoor }) {
   const st = m?.st, M = XV.MAP_BY[run.map], O = XV.OBJECTIVES[run.obj], D = XV.doorsOf(run), open = XV.openDoors(run, st || {}), may = m?.phase === 'play' && XV.mayOpen(st), clues = XV.cluesOf(run, st || {})
   return <><p className="md-say"><b>{M.th}</b>{O.icon} ตามหา{O.th}</p>
     <div className="md-doors">{D.l.map((x) => { const is = st?.done && x === D.right, shut = !open.includes(x) && !is; return <button key={x} type="button" disabled={!may || shut} aria-pressed={door === x} data-st={is ? 'open' : shut ? 'shut' : ''} onClick={() => { sfx('click'); setDoor(door === x ? null : x) }} data-testid={`tr-door-${x}`}><i style={{ backgroundImage: 'url(./sprites/big/doors.png)', backgroundPositionX: `${is ? 66.66 : shut ? 33.33 : door === x ? 100 : 0}%` }} /><b>{M.names[x]}</b></button> })}</div>
-    <ul className="md-clues" data-testid="tr-clues">{[0, 1, 2].map((i) => <li key={i} data-on={clues[i] ? 1 : 0}><Emo e="🔎" size={18} />{clues[i] || 'ยังไม่มีเบาะแส'}</li>)}</ul>
+    <ul className="md-clues" data-testid="tr-clues">{[0, 1, 2].map((i) => <li key={i} data-on={clues[i] ? 1 : 0}><Emo k="Search" size={18} />{clues[i] || 'ยังไม่มีเบาะแส'}</li>)}</ul>
     <small className="md-note">{!st ? 'ลงดันเจี้ยนวันละรอบเพื่อหาเบาะแส แต่ละข้อปิดประตูผิดหนึ่งบาน' : st.done ? 'พบแล้ว!' : may ? `แตะประตูที่คิดว่าใช่ หรือลงหาเบาะแสเพิ่ม · วันที่ ${Math.min(5, m.d + 1)}/5` : m.phase === 'play' ? `ต้องมีเบาะแสอย่างน้อย 1 ข้อก่อนเปิดประตู · วันที่ ${m.d + 1}/5` : `วันที่ ${Math.min(5, m.d + 1)}/5`}</small></>
 }
 function Craft({ m, run }) {
