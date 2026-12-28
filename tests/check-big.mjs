@@ -67,6 +67,7 @@ const many = (s, f, k) => { const l = []; for (let i = 0; i < k; i++) { f(); l.p
 { // Blade Forge: form
   const B = await import('../src/lib/play/blade.js'), f = (...seg) => B.shapeOf({ seg }); ok(f(2, 2, 2, 2, 2) === 'even' && f(1, 1, 2, 3, 3) === 'tip' && f(3, 3, 2, 1, 1) === 'root' && f(1, 1, 3, 1, 1) === 'mid', 'the blows give the form'); ok(Object.values(B.SHAPE).every((q) => q.seg.length === B.SEGS && q.d), 'every form is told and drawn')
   const p = (shape) => B.powerOf({ part: 'cut', wp: 'sword', sharp: 3, blade: { shape } }); ok(p('root') === p('even') + 1, 'a Cleaver cuts one step harder')
+  const e = (late) => { const s = B.init('m', {}); s.multi = 2; s.over = true; if (!late) B.lift(s); for (let i = 0; i < 5; i++) B.step(s); if (late) B.lift(s); return s.score }; ok(e(true) === e(false) && e(true) > 0, 'the score of a finished run does not hang on when the finger lifts')
 }
 { // Crystal Pinball: the catch
   const P = await import('../src/lib/arcade/pinball.js'), s = P.init('b', {}), inp = (on) => ({ press: {}, hold: on ? { left: 1 } : {}, x: 0, y: 0 }); s.balls = [P.newBall({ x: 34, y: 135, lane: false })]; const ev = []; for (let i = 0; i < 90 && !s.grab; i++) { P.step(s, inp(1), 1 / 60); ev.push(...s.ev.splice(0)) } ok(s.grab?.i === 0, 'a slow ball rests on the raised flipper')

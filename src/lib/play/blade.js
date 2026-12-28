@@ -144,7 +144,9 @@ function trace(s, x0, y0, x1, y1) { const l = (s.path ??= [[x0, y0]]); l.push([x
 /** the spear shoots out ahead of the finger, along the way the finger really went */
 function thrust(s, x, y, a) { const L = s.rushT > 0 ? 90 : 54; s.last = s.t; s.poke = s.swipe; const X = x + Math.cos(a) * L, Y = y + Math.sin(a) * L, x0 = x - Math.cos(a) * 6, y0 = y - Math.sin(a) * 6; s.th = { x: x0, y: y0, x2: X, y2: Y, a, till: s.t + 0.14 }; emit(s, 'thrust', { x: x0, y: y0, x2: X, y2: Y }); sweep(s, a, onSpear(s)) }
 const onSpear = (s) => { const q0 = s.th, pad = padOf(s); return (q) => near(q0.x, q0.y, q0.x2, q0.y2, q.x, q.y) <= q.r * 0.78 + pad }
-export const lift = (s) => { if (s.wp === 'spear' && s.path?.length > 1 && s.poke !== s.swipe && s.far >= 1.5 && s.part === 'cut' && s.phase === 'play' && !s.over) { const l = s.path, z = l[l.length - 1]; thrust(s, z[0], z[1], Math.atan2(z[1] - l[0][1], z[0] - l[0][0])) } s.path = null; s.far = 0; s.th = null; s.swipe++; if (s.multi > 1) { const pts = Math.round(s.multi * s.multi * 12 * (1 + has(s, 'swift'))); s.score += pts; emit(s, 'multi', { n: s.multi, pts, x: s.lx, y: s.ly }) } s.multi = 0 }
+/** several in one swipe: paid when the finger lifts, or at once when the run is over, so the score does not hang on when he lets go */
+const many = (s) => { if (s.multi > 1) { const pts = Math.round(s.multi * s.multi * 12 * (1 + has(s, 'swift'))); s.score += pts; emit(s, 'multi', { n: s.multi, pts, x: s.lx, y: s.ly }) } s.multi = 0 }
+export const lift = (s) => { if (s.wp === 'spear' && s.path?.length > 1 && s.poke !== s.swipe && s.far >= 1.5 && s.part === 'cut' && s.phase === 'play' && !s.over) { const l = s.path, z = l[l.length - 1]; thrust(s, z[0], z[1], Math.atan2(z[1] - l[0][1], z[0] - l[0][0])) } s.path = null; s.far = 0; s.th = null; s.swipe++; many(s) }
 /** a cut along the arrow, either way round */
 const along = (dir, a) => { let d = Math.abs(a - dir) % Math.PI; d = Math.min(d, Math.PI - d); return d < 0.68 }
 /** the finger went from a to b while down */
@@ -192,7 +194,7 @@ function sweep(s, a, hits, still = false) {
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; gain(s, k); s.offer = null; s.phase = 'play'; emit(s, 'boon', { b: k }); forge(s) }
 function gain(s, k) { s.boons[k] = has(s, k) + 1; if (k === 'life') { s.life++; s.max = Math.max(s.max, s.life) } }
 export function step(s, dt = DT) {
-  if (s.over || s.phase !== 'play') return; if (s.rushT > 0) { s.rushT = Math.max(0, s.rushT - dt); if (s.part === 'cut') dt *= 0.5; if (!s.rushT) emit(s, 'rushend') } s.t += dt; s.pt += dt
+  if (s.over) many(s); if (s.over || s.phase !== 'play') return; if (s.rushT > 0) { s.rushT = Math.max(0, s.rushT - dt); if (s.part === 'cut') dt *= 0.5; if (!s.rushT) emit(s, 'rushend') } s.t += dt; s.pt += dt
   if (s.part === 'heat') { s.fire = Math.max(0.2, s.fire - 0.11 * dt); if (s.pt > 5) take(s); return } if (s.part === 'bath') { if (s.pt > 5) dip(s, s.el || 'fire'); return } if (s.part === 'reveal') { if (s.pt > 2.1) toss(s); return }
   if (s.part === 'forge') { if (s.pt > 0.1) { s.m += s.dir * speedOf(s) * dt; if (s.m > 1) { s.m = 1; s.dir = -1 } if (s.m < 0) { s.m = 0; s.dir = 1 } } return }
   if (s.part === 'quench') { if (s.pt > 0.75) reveal(s); return } if (s.sp && !s.sp.fin) stepSp(s, dt)
