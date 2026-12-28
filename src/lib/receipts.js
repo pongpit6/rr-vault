@@ -36,14 +36,17 @@ export function mergeProgress(b, l, r, out, localNewer) {
     const base = { progress: B ? { [g]: B } : {}, week: b.week?.[g] ? { [g]: b.week[g] } : {} }, order = (a) => a.sort((p, q) => String(p[1][2]).localeCompare(String(q[1][2]))), run = (a) => order(a).reduce((act, [k, x]) => grant(act, g, k, x[3], x[2]).act, base)
     const ol = run(nl.map((k) => [k, L.paid[k]])).progress[g] || {}, or = run(nr.map((k) => [k, R.paid[k]])).progress[g] || {}; if (num(L.xp) !== num(ol.xp) || num(R.xp) !== num(or.xp)) continue
     // two claimed ends of one run: the better one, as a whole
-    const union = [], total = (x, id) => Object.entries(x.paid || {}).reduce((a, [k, v]) => a + (k.split(':')[1] === id && Array.isArray(v) ? v[3] : 0), 0)
+    const union = [], more = (v) => num(v[0]) * 1000 + num(v[1]); let whole = true; const total = (x, id) => Object.entries(x.paid || {}).reduce((a, [k, v]) => a + (k.split(':')[1] === id && Array.isArray(v) ? v[3] : 0), 0)
     for (const k of new Set([...nl, ...nr])) {
       const a = nl.includes(k) ? L.paid[k] : null, z = nr.includes(k) ? R.paid[k] : null, id = k.split(':')[1]; let side = sideOf(id, g, l, r, localNewer); if (side === 'more') side = total(L, id) >= total(R, id) ? 'local' : 'remote'
-      if ((side === 'local' && !a) || (side === 'remote' && !z)) continue
-      const x = [...(a && z ? ((side ? side === 'local' : localNewer) ? a : z) : a || z)]; if (a && z) x[2] = [a[2], z[2]].sort()[0]; union.push([k, x])
+      if ((side === 'local' && !a) || (side === 'remote' && !z)) { whole = false; continue }
+      const x = [...(a && z ? ((side ? side === 'local' : localNewer) ? a : z) : a || z)]; if (a && z) { if (a[3] !== z[3]) whole = false; x[2] = more(a) === more(z) ? [a[2], z[2]].sort()[0] : more(a) > more(z) ? a[2] : z[2] } union.push([k, x]) // claimed on both sides of Monday: the week in which it brought more
     }
     const all = run(union), A = all.progress[g] || {}, prog = { ...out.progress[g], paid: { ...out.progress[g].paid, ...(A.paid || {}) } }, cost = (x) => spentOn(x?.tracks) - spentOn(B?.tracks)
-    prog.xp = num(A.xp); prog.tokens = Math.max(0, num(A.tokens) + stock(num(L.tokens) - num(ol.tokens) + cost(L), num(R.tokens) - num(or.tokens) + cost(R)) - cost(out.progress[g])) // every rank that is there is paid for once
+    const least = (f) => (whole ? Math.max(num(A[f]), num(ol[f]), num(or[f])) : num(A[f])), wks = [l.week?.[g], r.week?.[g]], now = [...wks.map((w) => w?.wk), all.week[g]?.wk].filter(Boolean).sort().at(-1), at = now ? (all.week[g]?.wk === now ? all.week[g] : { wk: now, xp: 0, tk: 0 }) : null // never less than one device alone had
+    if (at) all.week = { ...all.week, [g]: at }
+    if (whole && at) for (const w of wks) if (w?.wk === at.wk) all.week[g] = { ...all.week[g], xp: Math.max(num(all.week[g].xp), num(w.xp)), tk: Math.max(num(all.week[g].tk), num(w.tk)) }
+    prog.xp = least('xp'); prog.tokens = Math.max(0, least('tokens') + stock(num(L.tokens) - num(ol.tokens) + cost(L), num(R.tokens) - num(or.tokens) + cost(R)) - cost(out.progress[g])) // every rank that is there is paid for once
     if (union.length) prog.lifetimeStats = { ...prog.lifetimeStats, ...(A.lifetimeStats || {}) }
     prog.unlocks = [...new Set([...(L.unlocks || []), ...(R.unlocks || []), ...MILESTONES.filter((m) => m.lv <= levelOf(prog.xp)).map((m) => `lv${m.lv}`)])]
     out = { ...out, progress: { ...out.progress, [g]: prog }, ...(all.week[g] ? { week: { ...out.week, [g]: all.week[g] } } : {}) }

@@ -23,10 +23,18 @@ export const SUM = ['fiat', 'gold']
 export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*', 'farm.herb.inv.*', 'farm.pond.pts', 'farm.bench.it.*', 'farm.bench.part.*', 'farm.bench.pot.*']
 const hit = (list, path) => list.some((p) => { const a = p.split('.'), b = path.split('.'); return a.length === b.length && a.every((x, i) => x === '*' || x === b[i]) })
 
+/** records of one day, week or month, and the field that says which */
+const PERIOD = [[/^farm\.(act\.help|merchant\.rush)$/, 'd'], [/^farm\.exch\.[^.]+$/, 'key'], [/^farm\.act\.(week\.\w+|journal)$/, 'wk']]
 function merge3(base, local, remote, path, localNewer) {
   if (same(local, remote)) return local
   if (same(base, local)) return remote
   if (same(base, remote)) return local
+  // two periods are never mixed: the newer record stays. In the same one, a number that equals last period's is still today's: the shared copy says nothing about it
+  const by = isObj(local) && isObj(remote) ? PERIOD.find(([re]) => re.test(path))?.[1] : null; if (by && local[by] && remote[by]) {
+    if (path === 'farm.act.journal') { const st = [...new Map([...(remote.stickers || []), ...(local.stickers || [])].map((x) => [x.wk, x])).values()].sort((a, b) => String(a.wk).localeCompare(String(b.wk))); if (!same(st, local.stickers || [])) local = { ...local, stickers: st }; if (!same(st, remote.stickers || [])) remote = { ...remote, stickers: st } }
+    if (local[by] !== remote[by]) return local[by] > remote[by] ? local : remote
+    if (base?.[by] !== local[by]) base = undefined
+  }
   if (typeof local === 'number' && typeof remote === 'number') {
     const b = typeof base === 'number' ? base : 0, dl = local - b, dr = remote - b
     if (hit(SUM, path)) return b + dl + dr
@@ -35,8 +43,6 @@ function merge3(base, local, remote, path, localNewer) {
   }
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
   if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
-  if (/^farm\.exch\.[^.]+$/.test(path) && local?.key && remote?.key && local.key !== remote.key) return local.key > remote.key ? local : remote // the count of another week or month is not this one's
-  if ((path === 'farm.act.help' || path === 'farm.merchant.rush') && local?.d && remote?.d && local.d !== remote.d) return local.d > remote.d ? local : remote // what a game of yesterday helped is over
   if (/^farm\.cpuz\.[^.]+$/.test(path)) return bestMedal(local, remote)
   if (path === 'farm.cpWeekly' && local && remote) return local.week !== remote.week ? (local.week > remote.week ? local : remote) : { ...local, medal: bestMedal(local.medal, remote.medal) }
   if (isObj(local) && isObj(remote)) {
