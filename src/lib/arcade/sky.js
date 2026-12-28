@@ -53,7 +53,7 @@ export function slot(f, i, n) {
 }
 function spawn(s) {
   s.wave++; const w = s.wave
-  if (w % 5 === 0) { const hp = Math.round((120 + s.bosses * 150 + s.bosses ** 2 * 45) * (1 + s.hard * 0.25)); s.foes.push({ id: s.id++, k: 'boss', x: 50, y: -20, hp, max: hp, r: 13, t: 0, act: null, wait: 2.2, n: 0, flash: 0, wings: [-1, 1].map((d) => ({ d, hp: Math.round(hp * 0.16), max: Math.round(hp * 0.16) })) }); emit(s, 'boss'); return }
+  if (w % 5 === 0) { const hp = Math.round((120 + s.bosses * 150 + s.bosses ** 2 * 45) * (1 + s.hard * 0.25)); s.foes.push({ id: s.id++, k: 'boss', x: 50, y: -20, hp, max: hp, r: 13, t: 0, act: null, wait: 2.2, n: 0, flash: 0, wings: GUNS.map(([d, y]) => ({ d, y, hp: Math.round(hp * GUNHP), max: Math.round(hp * GUNHP) })) }); emit(s, 'boss'); return }
   const T = tier(s), n = Math.max(4, Math.min(16, Math.round((6 + Math.floor(w * 0.55)) * (s.route === 'calm' ? 0.72 : s.route === 'dense' ? 1.35 : 1)))), jail = s.pals.length + s.falls.length < 2 && w > 1 && (s.route === 'rescue' ? !s.jailed : s.r() < (s.goal ? 0.3 : 0.18)), f = s.M.form[(w - 1) % s.M.form.length]
   for (let i = 0; i < n; i++) {
     const roll = s.r(), k = i === 0 && jail ? 'c' : w > 2 && roll < 0.08 + T * 0.03 ? 't' : roll < 0.34 + T * 0.03 ? 's' : roll < 0.52 + T * 0.02 ? 'd' : 'g', K = KINDS[k], hp = K.hp * (1.3 + T * 0.9 + T * T * 0.3), [hx, hy] = slot(f, i, n)
@@ -78,10 +78,13 @@ function kill(s, f) {
   const n = boss ? 14 : f.k === 't' ? 3 : 1; for (let i = 0; i < n; i++) s.gems.push({ x: f.x + s.r.range(-1, 1) * f.r, y: f.y, vx: s.r.range(-1, 1) * (boss ? 40 : 14), vy: s.r.range(-34, -8), t: 0 })
   if (boss) { s.bosses++; s.bombs = Math.min(3, s.bombs + 1); s.bul = []; s.beams = []; for (const o of s.foes) if (o !== f && !o.dead) kill(s, o) }
 }
-/** a boss carries two guns on its sides: shoot one off and it fires less, both and it takes a third more */
-function wing(s, b, f, n) { const w = f.wings?.find((q) => q.hp > 0 && Math.abs(b.x - (f.x + q.d * 11)) < 4.5); if (!w) return; w.hp -= n; if (w.hp <= 0) { s.parts++; s.score += 1500 * s.mult; emit(s, 'part', { x: f.x + w.d * 11, y: f.y, n: 1500 * s.mult }); for (let i = 0; i < 4; i++) s.gems.push({ x: f.x + w.d * 11, y: f.y, vx: s.r.range(-1, 1) * 30, vy: s.r.range(-34, -8), t: 0 }) } }
-const armed = (f) => (f.wings ? f.wings.filter((w) => w.hp > 0).length : 2)
-function hit(s, f, n) { if (f.k === 'boss' && !armed(f)) n *= 1.33; f.hp -= n; f.flash = 0.06; if (f.hp <= 0 && !f.dead) kill(s, f) }
+/** a boss carries four guns (28 Dec 2026, before two): the blows come from those that are left, each one shot off means fewer. All gone: he hangs open for a
+ * while, fires nothing and takes far more, afterwards a third more. [where they hang, from his middle] */
+export const GUNS = [[-19, 1], [-8.5, 8], [8.5, 8], [19, 1]], GUNHP = 0.1, OPEN = 4
+const live = (f) => (f.wings || []).filter((w) => w.hp > 0), muzzle = (f, i) => { const l = live(f); if (!l.length) return [f.x, f.y + 8]; const w = l[i % l.length]; return [f.x + w.d, f.y + w.y + 3] }
+function wing(s, b, f, n) { const w = f.wings?.filter((q) => q.hp > 0 && Math.abs(b.x - (f.x + q.d)) < 5).sort((p, q) => Math.abs(b.x - f.x - p.d) - Math.abs(b.x - f.x - q.d))[0]; if (!w) return; w.hp -= n; if (w.hp <= 0) { w.off = s.t; s.parts++; s.score += 750 * s.mult; emit(s, 'part', { x: f.x + w.d, y: f.y + w.y, n: 750 * s.mult, left: live(f).length }); if (!live(f).length) { f.open = OPEN; f.act = null; f.wait = 0.4; s.beams = []; s.bul = s.bul.filter((q) => q.y > 90); emit(s, 'stripped', { x: f.x, y: f.y }) } for (let i = 0; i < 2; i++) s.gems.push({ x: f.x + w.d, y: f.y, vx: s.r.range(-1, 1) * 30, vy: s.r.range(-34, -8), t: 0 }) } }
+const armed = (f) => (f.wings ? live(f).length : GUNS.length), less = (n, g) => Math.ceil(n * (0.5 + g / 8))
+function hit(s, f, n) { if (f.k === 'boss' && !armed(f)) n *= f.open > 0 ? 2 : 1.33; f.hp -= n; f.flash = 0.06; if (f.hp <= 0 && !f.dead) kill(s, f) }
 /** the level of a charm now and the highest it goes (hearts and shields fill up instead of levelling) */
 export const levelOf = (s, k) => (k === 'heart' ? [s.hearts, s.maxH] : k === 'shield' ? [s.shield, 2] : [s.up[k], CHARMS[k].max])
 /** three different charms still worth taking */
@@ -91,13 +94,14 @@ function take(s, k) { if (k === 'heart') s.hearts = Math.min(s.maxH, s.hearts + 
 function bossStep(s, b, dt) {
   b.t += dt; const T = tier(s), rage = b.hp < b.max * 0.5
   if (b.y < 36) { b.y = Math.min(36, b.y + 24 * dt); return }
+  if (b.open > 0) { b.open -= dt; b.t -= dt; return }
   b.x = 50 + Math.sin(b.t * (rage ? 0.75 : 0.5)) * 27
-  if (!b.act) { b.wait -= dt; if (b.wait <= 0) { const d = s.M.boss, k = d[b.n++ % d.length]; b.act = { k, t: 0, n: 0 }; if (k === 'beam') { const l = rage ? 3 : 2; for (let i = 0; i < l; i++) s.beams.push({ x: i ? s.r.range(8, 92) : s.x, t: 0, w: 1.05, d: 0.55, r: 5 }); emit(s, 'charge') } else emit(s, 'tell', { x: b.x, y: b.y }) } return }
+  if (!b.act) { b.wait -= dt; if (b.wait <= 0) { const d = s.M.boss, k = d[b.n++ % d.length]; b.act = { k, t: 0, n: 0 }; if (k === 'beam') { const l = (rage ? 3 : 2) - (armed(b) < 2 ? 1 : 0); for (let i = 0; i < l; i++) s.beams.push({ x: i ? s.r.range(8, 92) : s.x, t: 0, w: 1.05, d: 0.55, r: 5 }); emit(s, 'charge') } else emit(s, 'tell', { x: b.x, y: b.y }) } return }
   const a = b.act, guns = armed(b); a.t += dt; const fire = (every, max, fn) => { while (a.n < max && a.t > 0.35 + a.n * every) { fn(a.n); a.n++; emit(s, 'bshot') } if (a.n >= max) { b.act = null; b.wait = (rage ? 0.8 : 1.35) - Math.min(0.4, T * 0.06) } }, v = 40 + T * 5.5
-  if (a.k === 'fan') fire(0.55, rage ? 4 : 3, (i) => { const n = 3 + guns + Math.min(4, Math.floor(T)), g = aim(s, b.x, b.y); for (let j = 0; j < n; j++) shootAt(s, b.x, b.y + 8, v, g + (j - (n - 1) / 2) * 0.24 + (i % 2) * 0.12) })
-  if (a.k === 'aim') fire(0.17, rage ? 12 : 8, () => shootAt(s, b.x, b.y + 8, v * 1.35, aim(s, b.x, b.y + 8)))
-  if (a.k === 'ring') fire(0.7, rage ? 4 : 3, (i) => { const n = 8 + guns * 3 + Math.min(6, Math.floor(T * 2)); for (let j = 0; j < n; j++) shootAt(s, b.x, b.y, v * 0.85, (j / n) * 6.283 + i * 0.2) })
-  if (a.k === 'rain') fire(0.13, rage ? 26 : 18, () => s.bul.push({ x: s.r.range(4, 96), y: -3, vx: 0, vy: v * 1.15, r: 1.7 }))
+  if (a.k === 'fan') fire(0.55, rage ? 4 : 3, (i) => { const n = 1 + Math.max(1, guns) + Math.min(4, Math.floor(T)), g = aim(s, b.x, b.y); for (let j = 0; j < n; j++) shootAt(s, ...muzzle(b, i), v, g + (j - (n - 1) / 2) * 0.24 + (i % 2) * 0.12) })
+  if (a.k === 'aim') fire(0.17, less(rage ? 12 : 8, guns), (i) => { const [x, y] = muzzle(b, i); shootAt(s, x, y, v * 1.35, aim(s, x, y)) })
+  if (a.k === 'ring') fire(0.7, rage ? 4 : 3, (i) => { const n = 8 + Math.round(guns * 1.5) + Math.min(6, Math.floor(T * 2)); for (let j = 0; j < n; j++) shootAt(s, b.x, b.y, v * 0.85, (j / n) * 6.283 + i * 0.2) })
+  if (a.k === 'rain') fire(0.13, less(rage ? 26 : 18, guns), () => s.bul.push({ x: s.r.range(4, 96), y: -3, vx: 0, vy: v * 1.15, r: 1.7 }))
   if (a.k === 'summon') fire(0.25, 4, (i) => s.foes.push({ id: s.id++, k: 'd', m: i % 4, hx: 20 + i * 20, hy: 46, x: b.x, y: b.y, side: 1, f: 'row', t: 0.9, hp: 2, max: 2, r: 4.6, flash: 0, cd: 3, dive: null }))
   if (a.k === 'beam' && a.t > 1.8) { b.act = null; b.wait = rage ? 0.7 : 1.2 }
 }
@@ -123,7 +127,7 @@ export function step(s, inp, dt) {
   for (const b of s.shots) {
     if (b.home) { b.t += dt; const f = alive.reduce((m, q) => { const d = Math.hypot(q.x - b.x, q.y - b.y); return !m || d < m[0] ? [d, q] : m }, null); if (f && b.t > 0.15) { const a = Math.atan2(f[1].y - b.y, f[1].x - b.x), v = 120; b.vx += (Math.cos(a) * v - b.vx) * Math.min(1, dt * 7); b.vy += (Math.sin(a) * v - b.vy) * Math.min(1, dt * 7) } if (b.t > 3) b.gone = true }
     b.x += b.vx * dt; b.y += b.vy * dt
-    for (const f of alive) if (!f.dead && !b.gone && !b.h.includes(f.id) && Math.abs(b.x - f.x) < f.r + (f.wings ? 3.2 : 1.2) && Math.abs(b.y - f.y) < f.r + 2.5) { b.h.push(f.id); if (f.wings) wing(s, b, f, b.d); hit(s, f, b.d); emit(s, 'hit', { x: b.x, y: b.y, w: b.home ? 'home' : b.pet ? 'pet' : U.rail ? 'rail' : U.power > 2 ? 'fire' : 'bolt', big: f.k === 'boss' }); if (b.p-- <= 0) b.gone = true }
+    for (const f of alive) if (!f.dead && !b.gone && !b.h.includes(f.id) && Math.abs(b.x - f.x) < f.r + (f.wings && live(f).length ? 10 : 1.2) && Math.abs(b.y - f.y) < f.r + 2.5 && (!f.wings || Math.abs(b.x - f.x) < f.r + 1.2 || live(f).some((q) => Math.abs(b.x - f.x - q.d) < 5))) { b.h.push(f.id); if (f.wings) wing(s, b, f, b.d); hit(s, f, b.d); emit(s, 'hit', { x: b.x, y: b.y, w: b.home ? 'home' : b.pet ? 'pet' : U.rail ? 'rail' : U.power > 2 ? 'fire' : 'bolt', big: f.k === 'boss' }); if (b.p-- <= 0) b.gone = true }
   }
   s.shots = s.shots.filter((b) => !b.gone && b.y > -6 && b.x > -6 && b.x < 106 && b.y < 156)
   // the flock

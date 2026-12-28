@@ -91,7 +91,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
             if (!mem.current.hand && !S.auto) { delete hold.a; if (h.a) hold.a = 1 }
             input = { ...NOINPUT, ...m, press, hold, x: dir('left', 'right') || m.x || 0, y: dir('up', 'down') || m.y || 0, tap: m.tap || null }
           }
-          s.touch = !!mem.current.hand; G.step(s, input, DT); I.press = {}
+          s.touch = !!mem.current.hand; if (I.back) { input.back = true; I.back = false } G.step(s, input, DT); I.press = {}
           if (L && !L.wait && HD.teach[L.i]) { const Q = HD.teach[L.i]; Q.tick?.(s); if (Q.ok && s.ev.some((e) => Q.ok(e, s))) L.hit = true; if (Q.done?.(s)) L.hit = true }
           for (const e of s.ev) S.on(e, s, v, fx, look); s.ev.length = 0; if (J.intro || J.gain) break
           if (L) { lesson(L, s, DT); if (!les.current || L.fresh) { L.fresh = false; break } continue }
@@ -132,7 +132,7 @@ export default function Arcade({ game, seed: seedNow, opt = {}, look = {}, pract
   const ask = (q) => { setWord({ ...q, at: performance.now() }); setPhase('word'); sfx('magic') }
   const begin = (known) => { if (known !== true && !window.__arcAuto && !taught(game)) { teach(); return } inp.current = { held: {}, press: {} }; gest.current.cancel(); mem.current = { hand: mem.current.hand }; fx.l.length = 0; if (worded && BEFORE.includes(game) && !window.__arcAuto) { const q = wordAt(pool, used.current, `${key}:b`); if (q) { used.current.push(q.id); ask(q); return } } sfx('open'); setN(3); setPhase('count') }
   const again = () => { done.current = false; setRes(null); fx.l.length = 0; setRound((x) => x + 1); begin(true) }
-  const resume = () => { gest.current.cancel(); ease.current = 1.1; setN(3); setPhase('count') }
+  const resume = () => { gest.current.cancel(); inp.current.back = true; ease.current = 1.1; setN(3); setPhase('count') }
   const answer = (a) => { if (!word || word.pick || performance.now() - word.at < 350) return; // a finger still busy with the game never picks an answer
      const ok = a === word.ans; saveVocab(lensGrade(vocabNow(), word, ok)); setWord({ ...word, pick: a }); sfx(ok ? 'perfect' : 'error'); if (ok) { G.boost(st.current.s); fx.light('#fde047', 0.5) } setTimeout(() => { setWord(null); resume() }, ok ? 650 : 1500) }
 

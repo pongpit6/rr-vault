@@ -10,6 +10,7 @@ import { motionOn, shake, flashEl } from '../lib/juice'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
 import { Emo } from './px'
+import { cssUrl, packArt } from './DuelRoom'
 
 const TOP = { rare: 1, epic: 2, legendary: 3 }
 const fit = (n) => { const W = innerWidth, H = innerHeight, tall = H > W; return tall ? Math.min(118, (W - 44) / 3) : Math.min(272, (W - 120) / n - 12, (H - 250) * 0.7) }
@@ -52,7 +53,7 @@ export default function PackOpen({ line, got, coin, busy, onAgain, onClose }) {
     <div ref={box} className={`pk ${hot >= 0 ? 'dark' : ''}`} role="dialog" aria-modal="true" aria-label={`เปิดซอง ${L.name}`} data-testid="pack-open" data-ph={ph} data-all={all ? 1 : 0}>
       <button type="button" className="pk-x px-btn" onClick={onClose} data-testid="pk-close">{all ? 'ปิด' : 'ข้าม'}</button>
       {ph !== 'cards' ? (
-        <button type="button" ref={pack} className={`pk-pack ${ph}`} onClick={tear} data-testid="pk-tear" aria-label="ฉีกซอง"
+        <button type="button" ref={pack} className={`pk-pack ${ph}${packArt(line) ? ' art' : ''}`} style={packArt(line) ? { '--pk': cssUrl(packArt(line)) } : undefined} onClick={tear} data-testid="pk-tear" aria-label="ฉีกซอง"
           onPointerDown={(e) => { y0.current = e.clientX }} onPointerMove={(e) => { if (y0.current != null && Math.abs(e.clientX - y0.current) > 46) { y0.current = null; tear() } }} onPointerUp={() => { y0.current = null }}>
           <span className="pk-top" /><span className="pk-body"><img src="./sprites/card/cb_a.png" alt="" draggable="false" /><i><Emo e={L.icon} size={46} /></i><b>{L.name}</b><small>5 ใบ</small></span>
           <em>แตะหรือปาดเพื่อฉีกซอง</em>

@@ -8,6 +8,8 @@
  * a middling heat, never a loss), the blade is quenched in oil, ice water or storm water and takes that power into the cutting, it is
  * held up and gets a name, a full gauge gives the BLADE RUSH, one job of four is of another kind (great logs to be cut at the signal,
  * a bamboo row for one long stroke, a wall of four layers) and the beast strikes back: swipe against its red line.
+ *
+ * Big round (28 Dec 2026): where he hammers most gives the blade its form, and the form cuts in its own way (SHAPE).
  */
 import { DT, clamp, seedOf, rnd, between, int, pick, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -32,6 +34,14 @@ export const WP = {
 }
 export const METAL = { copper: { th: 'ทองแดง', d: 'ตีง่าย ร้าวยาก', c: '#f59e0b', g: 0.85, risk: 0.45, base: 1 }, iron: { th: 'เหล็ก', d: 'กลาง ๆ', c: '#cbd5e1', g: 1, risk: 1, base: 0.5 }, star: { th: 'เหล็กดาวตก', d: 'คมมาก แต่ร้าวง่าย', c: '#a78bfa', g: 1.35, risk: 1.7, base: 0 } }
 export const SEGS = 5, FULL = 3, WAYS = WP
+/** the form of the blade, read from the five parts between grip and point; seg = how it looks when it is finished */
+export const SHAPE = {
+  even: { th: 'Straight', d: 'เกจ BLADE RUSH เต็มไวขึ้น', seg: [3, 3, 3, 3, 3] }, tip: { th: 'Crescent', d: 'ปลายกว้าง รอยฟันกินพื้นที่มากขึ้น', seg: [1.6, 1.9, 2.4, 3.6, 4] },
+  root: { th: 'Cleaver', d: 'โคนหนา ฟันของแข็งขึ้นได้อีก 1 ขั้น', seg: [4, 3.7, 2.5, 1.9, 1.6] }, mid: { th: 'Leaf', d: 'กลางป่อง ของลอยช้าลง มีเวลาเล็ง', seg: [1.7, 2.7, 4.2, 2.7, 1.7] },
+}
+export function shapeOf(s) { const [a, b, m, c, d] = s.seg, r = (a + b) / 2, t = (c + d) / 2; return t - r > 0.55 ? 'tip' : r - t > 0.55 ? 'root' : m - Math.max(r, t) > 0.75 ? 'mid' : 'even' }
+const form = (s, k) => s.part === 'cut' && s.blade?.shape === k
+const padOf = (s) => 1 + 2.2 * has(s, 'long') + (form(s, 'tip') ? 2.6 : 0)
 /** the three baths and what the blade does afterwards */
 export const BATH = {
   fire: { th: 'น้ำมันเดือด', d: 'ไฟลามไปติดของข้าง ๆ', c: '#fb923c', e: '🔥', n: ['เพลิงอรุณ', 'ตะวันแดง', 'หงส์ไฟ', 'ถ่านคุ'] }, frost: { th: 'น้ำแข็งละลาย', d: 'ฟันแล้วทุกอย่างช้าลงครู่หนึ่ง', c: '#67e8f9', e: '❄️', n: ['หิมะแรก', 'จันทร์หนาว', 'ลมเหนือ', 'น้ำค้างแข็ง'] },
@@ -80,14 +90,14 @@ export function quench(s) { if (s.phase !== 'play' || s.part !== 'forge' || s.n 
 export function dip(s, el) { if (s.phase !== 'play' || s.part !== 'bath' || !BATH[el]) return false; s.el = el; s.part = 'quench'; s.pt = 0; emit(s, 'dip', { el }); return true }
 /** how good it became, and its name */
 export const gradeBlade = (s) => { const r = s.sharp / Math.max(1, s.want), e = Math.min(...s.seg); return r >= 1.25 && e >= 2 ? 'S' : r >= 1.12 ? 'A' : r >= 0.95 ? 'B' : r >= 0.75 ? 'C' : 'D' }
-function reveal(s) { const g = gradeBlade(s), B = BATH[s.el]; s.part = 'reveal'; s.pt = 0; s.blade = { wp: s.wp, m: s.metal, el: s.el, g, sharp: s.sharp, th: `${WP[s.wp].th}${pick(s, B.n)}${g === 'S' || g === 'A' ? pick(s, FAME) : ''}` }; s.made.push(s.blade); emit(s, 'reveal', { g }) }
+function reveal(s) { const g = gradeBlade(s), B = BATH[s.el]; s.part = 'reveal'; s.pt = 0; s.blade = { shape: shapeOf(s), wp: s.wp, m: s.metal, el: s.el, g, sharp: s.sharp, th: `${WP[s.wp].th}${pick(s, B.n)}${g === 'S' || g === 'A' ? pick(s, FAME) : ''}` }; s.made.push(s.blade); emit(s, 'reveal', { g }) }
 export function skip(s) { if (s.phase === 'play' && s.part === 'reveal' && s.pt > 0.3) { toss(s); return true } return false }
 function chip(s, why) { s.life--; s.combo = 0; emit(s, 'chip', { why }); if (s.life <= 0) { s.life = 0; s.over = true; emit(s, 'over') } }
 /** what the weapon in hand can go through */
-export const powerOf = (s) => Math.round((s.sharp + WP[s.wp].soft) * 10) / 10
+export const powerOf = (s) => Math.round((s.sharp + WP[s.wp].soft + (form(s, 'root') ? 1 : 0)) * 10) / 10
 /** the gauge is full: for a few seconds everything is slow and every stroke sends a wave across the field */
 export function rush(s) { if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.rush < 1) return false; s.rush = 0; s.rushT = RUSH; s.rushes++; emit(s, 'rush'); return true }
-const fuel = (s, n) => { if (s.rushT > 0) return; const w = s.rush; s.rush = Math.min(1, s.rush + n); if (w < 1 && s.rush >= 1) emit(s, 'full') }
+const fuel = (s, n) => { if (s.rushT > 0) return; const w = s.rush; s.rush = Math.min(1, s.rush + n * (form(s, 'even') ? 1.25 : 1)); if (w < 1 && s.rush >= 1) emit(s, 'full') }
 const DIRS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]
 function toss(s) {
   s.part = 'cut'; s.pt = 0; s.path = s.th = null; s.far = 0; s.done = 0; s.things = []; s.queue = []; s.combo = 0; s.keep = s.sharp; s.boss = null; if (s.beast) return beast(s); if (s.kind !== 'toss') return special(s)
@@ -133,13 +143,15 @@ const BACK = 7
 function trace(s, x0, y0, x1, y1) { const l = (s.path ??= [[x0, y0]]); l.push([x1, y1]); s.far = Math.max(s.far || 0, Math.hypot(x1 - l[0][0], y1 - l[0][1])); let i = l.length - 2; while (i > 0 && Math.hypot(x1 - l[i][0], y1 - l[i][1]) < BACK) i--; const p = l[i]; if (l.length > 16) l.shift(); return Math.atan2(y1 - p[1], x1 - p[0]) }
 /** the spear shoots out ahead of the finger, along the way the finger really went */
 function thrust(s, x, y, a) { const L = s.rushT > 0 ? 90 : 54; s.last = s.t; s.poke = s.swipe; const X = x + Math.cos(a) * L, Y = y + Math.sin(a) * L, x0 = x - Math.cos(a) * 6, y0 = y - Math.sin(a) * 6; s.th = { x: x0, y: y0, x2: X, y2: Y, a, till: s.t + 0.14 }; emit(s, 'thrust', { x: x0, y: y0, x2: X, y2: Y }); sweep(s, a, onSpear(s)) }
-const onSpear = (s) => { const q0 = s.th, pad = 1 + 2.2 * has(s, 'long'); return (q) => near(q0.x, q0.y, q0.x2, q0.y2, q.x, q.y) <= q.r * 0.78 + pad }
-export const lift = (s) => { if (s.wp === 'spear' && s.path?.length > 1 && s.poke !== s.swipe && s.far >= 1.5 && s.part === 'cut' && s.phase === 'play' && !s.over) { const l = s.path, z = l[l.length - 1]; thrust(s, z[0], z[1], Math.atan2(z[1] - l[0][1], z[0] - l[0][0])) } s.path = null; s.far = 0; s.th = null; s.swipe++; if (s.multi > 1) { const pts = Math.round(s.multi * s.multi * 12 * (1 + has(s, 'swift'))); s.score += pts; emit(s, 'multi', { n: s.multi, pts, x: s.lx, y: s.ly }) } s.multi = 0 }
+const onSpear = (s) => { const q0 = s.th, pad = padOf(s); return (q) => near(q0.x, q0.y, q0.x2, q0.y2, q.x, q.y) <= q.r * 0.78 + pad }
+/** several in one swipe: paid when the finger lifts, or at once when the run is over, so the score does not hang on when he lets go */
+const many = (s) => { if (s.multi > 1) { const pts = Math.round(s.multi * s.multi * 12 * (1 + has(s, 'swift'))); s.score += pts; emit(s, 'multi', { n: s.multi, pts, x: s.lx, y: s.ly }) } s.multi = 0 }
+export const lift = (s) => { if (s.wp === 'spear' && s.path?.length > 1 && s.poke !== s.swipe && s.far >= 1.5 && s.part === 'cut' && s.phase === 'play' && !s.over) { const l = s.path, z = l[l.length - 1]; thrust(s, z[0], z[1], Math.atan2(z[1] - l[0][1], z[0] - l[0][0])) } s.path = null; s.far = 0; s.th = null; s.swipe++; many(s) }
 /** a cut along the arrow, either way round */
 const along = (dir, a) => { let d = Math.abs(a - dir) % Math.PI; d = Math.min(d, Math.PI - d); return d < 0.68 }
 /** the finger went from a to b while down */
 export function slash(s, x0, y0, x1, y1) {
-  if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp === 'hammer') return; if (Math.hypot(x1 - x0, y1 - y0) < 1) return; const a = trace(s, x0, y0, x1, y1), pad = 1 + 2.2 * has(s, 'long'), nx = -Math.sin(a), ny = Math.cos(a); if (s.boss?.claw && s.far >= 8) parry(s, a, (q) => near(x0, y0, x1, y1, q.x, q.y) <= q.r); if (s.over || s.part !== 'cut') return
+  if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp === 'hammer') return; if (Math.hypot(x1 - x0, y1 - y0) < 1) return; const a = trace(s, x0, y0, x1, y1), pad = padOf(s), nx = -Math.sin(a), ny = Math.cos(a); if (s.boss?.claw && s.far >= 8) parry(s, a, (q) => near(x0, y0, x1, y1, q.x, q.y) <= q.r); if (s.over || s.part !== 'cut') return
   if (s.rushT > 0 && s.far >= 6) { const c = Math.cos(a) * 70, d = Math.sin(a) * 70; if (s.t - (s.wt ?? -9) > 0.1) { s.wt = s.t; emit(s, 'wave', { x: x1, y: y1, a }) } sweep(s, a, (q) => near(x1 - c, y1 - d, x1 + c, y1 + d, q.x, q.y) <= q.r + pad + 2); if (s.wp !== 'spear') return }
   // what the finger itself crosses is cut too: the trail he sees must be the trail that counts
   if (s.wp === 'spear') { if (s.far >= 5 && s.t - (s.last || -9) >= 0.24) thrust(s, x1, y1, a); if (!s.over && s.part === 'cut') sweep(s, a, (q) => near(x0, y0, x1, y1, q.x, q.y) <= q.r * 0.82 + pad); return }
@@ -147,7 +159,7 @@ export function slash(s, x0, y0, x1, y1) {
   sweep(s, a, (q) => near(x0, y0, x1, y1, q.x, q.y) <= q.r * 0.82 + pad)
 }
 /** the hammer comes down where he taps */
-export function smash(s, x, y) { if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp !== 'hammer' || s.t - (s.last || -9) < 0.2) return false; s.last = s.t; const r = (12 + 2.2 * has(s, 'long')) * (s.rushT > 0 ? 2 : 1); if (s.boss?.claw) parry(s, null, (q) => Math.hypot(q.x - x, q.y - y) < r + q.r * 0.5); if (s.over) return true; emit(s, 'smash', { x, y, r }); sweep(s, null, (q) => Math.hypot(q.x - x, q.y - y) < r + q.r * 0.4); lift(s); return true }
+export function smash(s, x, y) { if (s.phase !== 'play' || s.part !== 'cut' || s.over || s.wp !== 'hammer' || s.t - (s.last || -9) < 0.2) return false; s.last = s.t; const r = (11 + padOf(s)) * (s.rushT > 0 ? 2 : 1); if (s.boss?.claw) parry(s, null, (q) => Math.hypot(q.x - x, q.y - y) < r + q.r * 0.5); if (s.over) return true; emit(s, 'smash', { x, y, r }); sweep(s, null, (q) => Math.hypot(q.x - x, q.y - y) < r + q.r * 0.4); lift(s); return true }
 /** its claw comes along the red line: swipe against it and it reels, swipe with it and the blow is at least held off */
 export const CLAW = { x: 50, y: 110, r: 18 }
 function parry(s, a, hits) {
@@ -182,11 +194,11 @@ function sweep(s, a, hits, still = false) {
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; gain(s, k); s.offer = null; s.phase = 'play'; emit(s, 'boon', { b: k }); forge(s) }
 function gain(s, k) { s.boons[k] = has(s, k) + 1; if (k === 'life') { s.life++; s.max = Math.max(s.max, s.life) } }
 export function step(s, dt = DT) {
-  if (s.over || s.phase !== 'play') return; if (s.rushT > 0) { s.rushT = Math.max(0, s.rushT - dt); if (s.part === 'cut') dt *= 0.5; if (!s.rushT) emit(s, 'rushend') } s.t += dt; s.pt += dt
+  if (s.over) many(s); if (s.over || s.phase !== 'play') return; if (s.rushT > 0) { s.rushT = Math.max(0, s.rushT - dt); if (s.part === 'cut') dt *= 0.5; if (!s.rushT) emit(s, 'rushend') } s.t += dt; s.pt += dt
   if (s.part === 'heat') { s.fire = Math.max(0.2, s.fire - 0.11 * dt); if (s.pt > 5) take(s); return } if (s.part === 'bath') { if (s.pt > 5) dip(s, s.el || 'fire'); return } if (s.part === 'reveal') { if (s.pt > 2.1) toss(s); return }
   if (s.part === 'forge') { if (s.pt > 0.1) { s.m += s.dir * speedOf(s) * dt; if (s.m > 1) { s.m = 1; s.dir = -1 } if (s.m < 0) { s.m = 0; s.dir = 1 } } return }
   if (s.part === 'quench') { if (s.pt > 0.75) reveal(s); return } if (s.sp && !s.sp.fin) stepSp(s, dt)
-  s.chill = Math.max(0, s.chill - dt); const slow = (s.chill > 0 ? 0.7 : 1) * (1 - 0.09 * has(s, 'slow')) * (1 - s.kit.calm) * law(s, 'pace', 1) * (1 + Math.min(0.5, s.up * 0.042)), h = dt * slow, B = s.boss; for (const q of s.queue) if (s.pt >= q.at) { q.in = true; s.things.push({ ...q, id: s.id++, y: q.y ?? H + 8, rot: q.dir != null ? 0 : between(s, -0.5, 0.5), w: q.dir != null ? between(s, -0.35, 0.35) : between(s, -2.4, 2.4) }) } if (s.queue.some((q) => q.in)) s.queue = s.queue.filter((q) => !q.in)
+  s.chill = Math.max(0, s.chill - dt); const slow = (s.chill > 0 ? 0.7 : 1) * (form(s, 'mid') ? 0.88 : 1) * (1 - 0.09 * has(s, 'slow')) * (1 - s.kit.calm) * law(s, 'pace', 1) * (1 + Math.min(0.5, s.up * 0.042)), h = dt * slow, B = s.boss; for (const q of s.queue) if (s.pt >= q.at) { q.in = true; s.things.push({ ...q, id: s.id++, y: q.y ?? H + 8, rot: q.dir != null ? 0 : between(s, -0.5, 0.5), w: q.dir != null ? between(s, -0.35, 0.35) : between(s, -2.4, 2.4) }) } if (s.queue.some((q) => q.in)) s.queue = s.queue.filter((q) => !q.in)
   if (B && !B.dead) { B.left -= dt; B.x = 50 + Math.sin(s.t * 0.9) * 13; B.y = 56 + Math.sin(s.t * 1.7) * 5; B.stun = Math.max(0, B.stun - dt); if (B.claw) { B.claw.t += dt; if (B.claw.t >= B.claw.d) { const C = B.claw; B.claw = null; B.next = between(s, 3.8, 5.2) - Math.min(1.2, s.up * 0.07); emit(s, 'claw', { ...CLAW, a: C.a }); chip(s, 'claw'); if (s.over) return } } else if (!B.stun && !s.rushT) { B.next -= h; if (B.next <= 0 && !s.things.some((q) => q.rock)) { B.act = s.t; B.claw = { t: 0, d: Math.max(0.8, 1.35 - s.up * 0.045), a: pick(s, [0, Math.PI, Math.PI / 4, (Math.PI * 3) / 4, -Math.PI / 2]) }; emit(s, 'tell', { ...CLAW, a: B.claw.a }) } }
     if (!B.claw && !B.stun) B.throw -= h; if (B.throw <= 0) { const rage = B.plates.every((p) => p.hp <= 0); B.throw = Math.max(0.85, (rage ? 1.9 : 2.5) - s.up * 0.13); B.act = s.t; for (let i = 0; i < 1 + (rnd(s) < 0.25 + s.up * 0.07 ? 1 : 0); i++) s.queue.push({ k: rnd(s) < 0.16 + law(s, 'bomb') * 0.5 ? 'bomb' : 'dw_boulder', rock: true, h: 1, r: 7.5, at: s.pt + i * 0.35, x: B.x, y: B.y, vx: between(s, -26, 26), vy: -52 }); emit(s, 'throw', { x: B.x, y: B.y }) } if (B.left <= 0) { B.dead = -1; emit(s, 'away') } }
   for (const q of s.things) if (q.burn && !q.cut && (q.burn -= dt) <= 0) { q.burn = 0; cutOne(s, q, 0.8, 'fire') }

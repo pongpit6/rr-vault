@@ -20,6 +20,7 @@ import { sfx } from '../lib/sfx'
 import { burst } from '../lib/juice'
 import { pushTheme, setHeat } from '../lib/music'
 import * as stage from './duelFx'
+import { leadArt } from './duelLeader'
 
 const ENGINE_CARDS = Object.fromEntries(CARDS.map((c) => [c.id, c]))
 const PRESET = Object.fromEntries(DECKS.presets.map((d) => [d.id, d]))
@@ -84,7 +85,7 @@ function DiceRoll({ foe, seed, onStart, onExit }) {
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex flex-col items-center gap-2 p-3 select-none text-white text-center rounded-lg border-2 border-amber-300/70 bg-slate-950/85" data-testid="duel-dice">
-      <div className="text-[18px] font-black flex items-center gap-2"><Actor who="hero" size={32} />ทอยเต๋าเลือกคนเริ่ม<Actor who={foe.sprite} size={32} face="left" /></div>
+      <div className="text-[18px] font-black flex items-center gap-2"><Actor who="hero" size={32} />ทอยเต๋าเลือกคนเริ่ม<Face who={foe.sprite} size={40} /></div>
       <div className="h-[104px] grid place-items-center"><div key={phase} className={phase === 'roll' ? 'duel-die-roll' : phase === 'done' ? 'duel-die-land' : ''}><DieFace n={phase === 'guess' ? 6 : face} size={78} /></div></div>
       {phase === 'guess' && <>
         <div className="text-[15px]">ทายก่อนทอย: <b>คี่</b> หรือ <b>คู่</b>? ทายถูก = เราเลือกเล่นก่อน/หลัง</div>
@@ -112,6 +113,11 @@ const TOWN_TABLE = { teacher: 'school', farmer: 'farm', tailor: 'silk', merchant
 const DECK_TABLE = { forge: 'forge', arcanaForge: 'forge', dragons: 'forge', spell: 'lab', arcana: 'lab', hybrid_swamp_burn: 'lab', materials: 'caravan', hybrid_desert_dragon: 'caravan', rush: 'caravan', quests: 'guild', r64_royal_crystal: 'guild', fort: 'guild', pets: 'farm', r64_tribal_pack: 'farm', field: 'farm', glow: 'silk' }
 export const tableOf = (s) => (s.lesson ? 'school' : s.league ? 'arena' : TOWN_TABLE[s.foeKey] || DECK_TABLE[s.live?.deck] || null)
 const tableArt = (s, tall) => { const t = tableOf(s); return t ? `./sprites/big/tab${tall ? 'p' : 'l'}_${t}.png` : './sprites/duel_board2.png' }
+/** the opponent's face (looks only): 0 calm, 1 ahead, 2 behind, 3 beaten. Whoever has no portrait stands there as before */
+const FACES = new Set(['npc_teacher', 'npc_farmer', 'npc_shopgirl', 'npc_merchant', 'npc_smith', 'npc_alchemist', 'npc_guild', ...Array.from({ length: 8 }, (_, i) => `buyer_${i}`)])
+export const faceArt = (who) => (FACES.has(who) ? `./sprites/big/face_${who}.png` : null)
+function Face({ who, mood = 0, size = 46 }) { const a = faceArt(who); return a ? <span key={mood} className="duel-face shrink-0" data-testid="duel-face" data-mood={mood} style={{ width: size, height: size, backgroundImage: `url("${a}")`, backgroundPosition: `${(mood / 3) * 100}% 0` }} /> : <Actor who={who} size={size} face="left" /> }
+const moodOf = (g, H, cast) => (g.over ? (g.result?.winner === H ? 3 : g.result?.winner === -1 || g.result?.winner == null ? 0 : 1) : !cast ? 0 : cast.over === 'me' ? 2 : cast.over === 'foe' ? 1 : cast.tone === 'me' ? 2 : cast.tone === 'foe' ? 1 : 0)
 /** the table itself; its frame lies a shade darker than the cards and the words on it */
 function TableArt({ setup, L }) {
   const [x0, y0, x1, y1] = L.tall ? [12 / 540, 200 / 960, 528 / 540, 738 / 960] : [240 / 960, 92 / 540, 722 / 960, 416 / 540], p = (n) => `${n * 100}%`
@@ -128,10 +134,10 @@ function DiceTable({ setup, foeDeck, seed, onStart, onExit }) {
       <div style={{ width: L.W * scale, height: L.H * scale, position: 'relative', flexShrink: 0 }}>
         <div className="absolute left-0 top-0 overflow-hidden duel-nodrag text-white" style={{ width: L.W, height: L.H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
           <TableArt setup={setup} L={L} />
-          <div className="absolute flex items-center gap-1.5 bg-black/55 rounded px-1.5 py-1" style={{ left: L.foeInfo.x, top: L.foeInfo.y, maxWidth: L.foeInfo.w }}><Actor who={setup.foe.sprite} size={40} face="left" /><b className="text-[14px] truncate">{setup.foe.name}</b></div>
+          <div className="absolute flex items-center gap-1.5 bg-black/55 rounded px-1.5 py-1" style={{ left: L.foeInfo.x, top: L.foeInfo.y, maxWidth: L.foeInfo.w }}><Face who={setup.foe.sprite} /><b className="text-[14px] truncate">{setup.foe.name}</b></div>
           <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }}><DuelCard id={foeDeck.leader} size={52} as="div" /></div>
           <div className="absolute" style={{ left: L.leader.me.x, top: L.leader.me.y }}><DuelCard id={setup.live.my.leader} size={52} as="div" /></div>
-          <Pile x={L.deck.foe.x} y={L.deck.foe.y} n={20} label="เด็ค" /><Pile x={L.deck.me.x} y={L.deck.me.y} n={20} label="เด็ค" />
+          <Pile x={L.deck.foe.x} y={L.deck.foe.y} n={20} label="เด็ค" foe /><Pile x={L.deck.me.x} y={L.deck.me.y} n={20} label="เด็ค" />
           <div className="absolute" style={tall ? { left: 40, width: 460, top: 300 } : { left: 250, width: 460, top: 92 }}><DiceRoll foe={setup.foe} seed={seed} onStart={onStart} onExit={onExit} /></div>
           <div className="absolute flex gap-1" style={{ right: L.W - L.top.x, top: L.top.y, zIndex: 30 }}><SoundBtns className="bg-black/55 rounded px-1.5 py-1" id="duel-snd" /></div>
         </div>
@@ -147,6 +153,7 @@ export function FbMatch({ setup, onExit, onDone }) {
   const [first, setFirst] = useState(null)
   const [, force] = useReducer((x) => x + 1, 0)
   const foeDeck = PRESET[live.deck] ?? DECKS.presets[0]
+  useEffect(() => { for (const u of [faceArt(setup.foe.sprite), leadArt(live.my?.leader), leadArt(foeDeck.leader)]) if (u) new Image().src = u }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => pushTheme('duel'), []) // the duel's own tune, from the dice to the last card
   if (first == null) return <DiceTable setup={setup} foeDeck={foeDeck} seed={seedRef.current} onStart={setFirst} onExit={onExit} />
   if (!gRef.current) {
@@ -218,10 +225,10 @@ function QuestTag({ q, x, y, w, onClick, testid }) {
     </div>
   )
 }
-function Pile({ x, y, n, label, testid }) {
+function Pile({ x, y, n, label, testid, foe }) {
   return (
     <div className="absolute" style={{ left: x, top: y, width: 46 }} data-testid={testid} title={`${label} ${n} ใบ`}>
-      {Array.from({ length: Math.min(4, Math.ceil(n / 5)) }, (_, k) => <img key={k} src="./sprites/card/cb_a.png" alt="" className="absolute" style={{ width: 46, height: 61, left: k * 1.5, top: -k * 1.5 }} />)}
+      {Array.from({ length: Math.min(4, Math.ceil(n / 5)) }, (_, k) => <img key={k} src={`./sprites/card/cb_${foe ? 'b' : 'a'}.png`} alt="" className="absolute" style={{ width: 46, height: 61, left: k * 1.5, top: -k * 1.5 }} />)}
       {!n && <div className="absolute border-2 border-dashed border-amber-200/40 rounded" style={{ width: 46, height: 61 }} />}
       <div className="absolute text-center w-full" style={{ top: 63 }}><Ink className="text-[13px] leading-none whitespace-nowrap">{label} {n}</Ink></div>
     </div>
@@ -240,13 +247,12 @@ function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, onHover, flo
             <DuelCard id={u.id} size={L.card} as="div" live={{ atk: u.atk, hp: u.hp, up: u.atk > (c?.atk ?? 0), down: u.atk < (c?.atk ?? 0), hurt: u.hp < u.max, hpUp: u.max > (c?.hp ?? 0) && u.hp >= u.max }} />
           </div>
           <div className="absolute left-0.5 flex flex-col gap-0.5 items-start" style={{ top: L.tall ? 44 : 4 }}>
-            {u.ready && !u.attacked && side === 'me' && <span className="text-amber-300 text-[18px] leading-none" style={{ textShadow: '1px 1px 0 #000' }} title="พร้อมโจมตี">✦</span>}
-            {u.attacked && side === 'me' && <span className="text-[11px] font-black bg-slate-300 px-0.5 border border-slate-900 rounded" title="ตีไปแล้วรอบนี้">✓⚔</span>}
-            {u.shield > 0 && <span className="text-[12px] font-black bg-sky-200 px-0.5 border border-slate-900 rounded"><EmoText text={`🛡${u.shield}`} size={12} /></span>}
-            {u.armor > 0 && <span className="text-[11px] font-black bg-zinc-200 px-0.5 border border-slate-900 rounded" title="เกราะ">⛨{u.armor}</span>}
-            {u.frozen && <span title="ถูกตรึง (ย้ายไม่ได้)"><EmoText text="❄" size={14} /></span>}
-            {u.hp < u.max && <span className="text-[11px] font-black bg-rose-600 text-white px-0.5 border border-slate-900 rounded" title="บาดเจ็บ: HP ต่ำกว่าเต็ม">เจ็บ</span>}
-            {u.poison && <span className="text-[11px] font-black bg-violet-300 px-0.5 border border-slate-900 rounded" title="พิษ: เสีย 1 HP ตอนจบรอบ">☠</span>}
+            {side === 'me' && (u.attacked ? <Badge k="sword" dim title="ตีไปแล้วรอบนี้" /> : u.ready && <Badge k="sword" hot title="พร้อมโจมตี" />)}
+            {u.shield > 0 && <Badge k="shield" n={u.shield} title={`โล่ ${u.shield}`} />}
+            {u.armor > 0 && <Badge k="armor" n={u.armor} title={`เกราะ ${u.armor}`} />}
+            {u.frozen && <Badge k="ice" title="ถูกตรึง (ย้ายไม่ได้)" />}
+            {u.hp < u.max && <Badge k="hurt" title="บาดเจ็บ: HP ต่ำกว่าเต็ม" />}
+            {u.poison && <Badge k="poison" title="พิษ: เสีย 1 HP ตอนจบรอบ" />}
           </div>
           {u.att.length > 0 && <div className="absolute right-0.5 top-1 flex flex-col gap-0.5">{u.att.map((id, k) => <Art key={k} src={cardIcon(id)} title={`ติด: ${nm(id)}`} className="w-7 h-7 bg-amber-100 border border-slate-900 rounded" />)}</div>}
         </div>)}
@@ -255,6 +261,9 @@ function BoardUnit({ L, side, lane, u, hot, onClick, onPointerDown, onHover, flo
     </button>
   )
 }
+/** a status on a unit: its picture, and how much of it (public/sprites/big/status.png) */
+const BADGE = ['armor', 'shield', 'ice', 'poison', 'sword', 'hurt']
+const Badge = ({ k, n, title, hot, dim }) => <span className={`du-badge${hot ? ' hot' : ''}${dim ? ' dim' : ''}`} title={title} data-status={k}><i style={{ backgroundImage: 'url("./sprites/big/status.png")', backgroundPosition: `${BADGE.indexOf(k) * 20}% 0` }} />{n != null && <b>{n}</b>}</span>
 function FieldChip({ L, side, lane, id, hot, onClick }) {
   return (
     <button type="button" onClick={onClick} data-testid={`field-${side}-${lane}`} data-slot={`${side}-f-${lane}`}
@@ -457,18 +466,18 @@ function Table({ g, setup, onExit, onDone, redraw }) {
 
           {/* foe: info, face-down hand, leader, quests, deck, grave */}
           <div className="absolute flex items-center gap-1.5 bg-black/55 rounded px-1.5 py-1" style={{ left: L.foeInfo.x, top: L.foeInfo.y, maxWidth: L.foeInfo.w }}>
-            <Actor who={foe.sprite} size={40} face="left" />
+            <Face who={foe.sprite} mood={moodOf(g, H, cast)} />
             <div className="text-[14px] leading-tight min-w-0"><b className="block truncate">{foeName}</b>
               <span className="text-white/75 block truncate text-[11px]" data-testid="duel-policy">{LEVELS[setup.live.level]?.name ?? ''} · {POLICY_TH[g.policy].split(' — ')[0]}</span>
               <span className="text-[12px] flex items-center gap-1" data-testid="mana-foe"><img src="./sprites/duel_mana.png" alt="" className="w-3.5 h-3.5" style={PX} />{op.mana}{op.discount ? ` · ลด ${op.discount}` : ''} · ✋{op.handN}</span></div>
           </div>
           {foeKeys.map((key, k) => { const p = foeHandPos(L, k, op.handN); return (
             <div key={key} className="absolute" style={{ left: p.x, top: p.y, transform: `rotate(${p.r}deg)`, transition: 'left .3s, top .3s, transform .3s' }}>
-              <img src="./sprites/card/cb_a.png" alt="" style={{ width: 40, height: 53 }} />
+              <img src="./sprites/card/cb_b.png" alt="" style={{ width: 40, height: 53 }} />
             </div>) })}
           <div className="absolute" style={{ left: L.leader.foe.x, top: L.leader.foe.y }} onPointerEnter={hover(op.leader.id, L.leader.foe.x + 26, L.leader.foe.y + 74, { down: true })} onPointerLeave={hover()}><DuelCard id={op.leader.id} size={52} dim={op.leader.used} testid="leader-foe" onClick={() => setSel({ what: 'leader', side: 'foe' })} /><span className="absolute left-1/2 -translate-x-1/2 text-[11px] text-slate-950 bg-amber-300 border border-slate-900 px-0.5 font-bold whitespace-nowrap pointer-events-none" style={{ top: 50 }}><EmoText text={op.leader.used ? 'ใช้แล้ว' : '👑 ผู้นำ'} size={11} /></span></div>
           {[0, 1].map((k) => <QuestTag key={k} q={op.quests[k]} x={L.quests.foe.x} y={L.quests.foe.y + k * 23} w={L.tall ? 120 : 108} onClick={op.quests[k] ? () => setSel({ what: 'quest', side: 'foe', k }) : undefined} testid={`quest-foe-${k}`} />)}
-          <Pile x={L.deck.foe.x} y={L.deck.foe.y} n={op.deckN} label="เด็ค" testid="deck-foe" />
+          <Pile x={L.deck.foe.x} y={L.deck.foe.y} n={op.deckN} label="เด็ค" testid="deck-foe" foe />
           <button type="button" className="absolute flex flex-col items-center" style={{ left: L.grave.foe.x, top: L.grave.foe.y, width: 50 }} onClick={() => setSel({ what: 'grave', side: 'foe' })} data-testid="grave-foe" title="สุสาน (แตะเพื่อดู)">
             <img src="./sprites/duel_grave.png" alt="" style={{ ...PX, width: 40, height: 40 }} /><Ink className="text-[13px] leading-none whitespace-nowrap">สุสาน {op.grave.length}</Ink></button>
 
@@ -593,7 +602,7 @@ function Table({ g, setup, onExit, onDone, redraw }) {
         <div className="flex gap-2"><button type="button" className="px-btn" onClick={() => onExit(null, false)} data-testid="leave-yes">ออก</button><button type="button" className="px-btn ready" onClick={() => setLeave(false)}>เล่นต่อ</button></div></div></div>}
       {g.over && caught && <div className="absolute inset-0 bg-black/70 z-[7] grid place-items-center p-3" data-testid="duel-result">
         <div className="bg-amber-50 text-slate-900 border-2 border-slate-900 rounded p-3 text-[13px] space-y-2 max-w-[340px] text-center duel-pop">
-          <div className="flex justify-center"><Actor who={foe.sprite} size={48} /></div>
+          <div className="flex justify-center"><Face who={foe.sprite} mood={moodOf(g, H, cast)} size={96} /></div>
           <div className="text-[18px] font-black">{g.result.winner === H ? '🏆 ' : ''}{endText(g.result, H, foeName)}</div>
           <div>“{g.result.winner === H ? foe.win : foe.lose}”</div>
           {reward && !reward.none && <div className="text-[12px]"><EmoText text={`🎴 +${reward.coin} COIN`} size={12} />{reward.got?.length > 0 && <div className="flex gap-1 justify-center mt-1 flex-wrap">{reward.got.map((x, k) => <DuelCard key={k} id={x.id} size={44} as="div" />)}</div>}{reward.league && <div>ลีก: {reward.league.pts} แต้มสัปดาห์นี้</div>}</div>}

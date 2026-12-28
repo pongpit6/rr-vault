@@ -2,7 +2,8 @@
  * หม้อปรุงยา — drop herbs into the pot; two alike melt into a bigger one. Customers want a certain size: serve it (that makes room)
  * or keep it to grow. Someone who waited too long throws a burnt lump into the pot. A full stirring bar shakes everything up.
  * Every fifth customer a gift out of three. Some herbs have a nature: air ones rise, gum sticks where it touches, chilli bursts, ice
- * waits and then grows by itself. One drop can be put aside. Every land has a pot of its own shape, and its last customer is a hard one. The run ends when something stays above the brim.
+ * waits and then grows by itself. One drop can be put aside. The pot can be tilted by its handles (28 Dec 2026): everything slides to that side for a moment, so two
+ * that lie apart can meet. Every land has a pot of its own shape, and its last customer is a hard one. The run ends when something stays above the brim.
  */
 import { DT, clamp, seedOf, rnd, between, int, emit } from './kit.js'
 import { outfit, offerNow } from './outfit.js'
@@ -43,7 +44,7 @@ export const rushOf = (s) => Math.floor(s.served / 6) + s.up
 const lumpEvery = (s) => law(s, 'lump') || (rushOf(s) < 2 ? 0 : Math.max(5, 20 - rushOf(s) * 1.6 | 0))
 /** opt.serve: that many customers and the day is done (an activity) */
 export function init(seed, opt = {}) {
-  const s = { goal: opt.serve || 0, up: opt.hard || 0, rs: seedOf(seed), t: 0, ev: [], balls: [], x: 50, cur: 0, next: 1, curN: null, nextN: null, keep: null, kept: false, guest: null, thaws: 0, bursts: 0, wait: 0, drops: 0, served: 0, lost: 0, orders: [], score: 0, stir: 0, stirs: 1, swirl: 0, chain: 0, chainT: 0, bestChain: 0, top: 0, hot: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1, who: 0, brews: 0 }
+  const s = { goal: opt.serve || 0, up: opt.hard || 0, rs: seedOf(seed), t: 0, ev: [], balls: [], x: 50, cur: 0, next: 1, curN: null, nextN: null, keep: null, kept: false, guest: null, thaws: 0, bursts: 0, wait: 0, drops: 0, served: 0, lost: 0, orders: [], score: 0, stir: 0, tilts: 1, tilt: null, stirs: 1, swirl: 0, chain: 0, chainT: 0, bestChain: 0, top: 0, hot: 0, boons: {}, offer: null, phase: 'play', over: false, id: 1, who: 0, brews: 0 }
   outfit(s, opt, BOONS, gain); s.pot = POTS[s.map]?.l || []; s.mouth = s.map === 'desert' ? [15, 85] : [L, R]; recipe(s); s.cur = fresh(s); s.next = fresh(s); for (let i = 0; i < SLOTS; i++) s.orders.push(null); s.orders[0] = order(s); s.orders[1] = order(s); return s
 }
 const patience = (s, k) => Math.max(7, Math.round(11 + 2 ** k * 0.5) - rushOf(s) + law(s, 'patience')) + 5 * has(s, 'calm') + Math.round(s.kit.calm * 40)
@@ -51,11 +52,16 @@ const patience = (s, k) => Math.max(7, Math.round(11 + 2 ** k * 0.5) - rushOf(s)
 function recipe(s) { const n = Math.min(4, 3 + Math.floor(s.brews / 2)), lo = 2 + Math.min(2, Math.floor(s.brews / 2)); s.rec = { l: Array.from({ length: n }, () => lo + int(s, 3)), i: 0 }; for (let i = 1; i < n; i++) if (s.rec.l[i] === s.rec.l[i - 1]) s.rec.l[i] = lo + ((s.rec.l[i] - lo + 1) % 3) }
 function order(s) { const hi = clamp(3 + law(s, 'big') + Math.floor(s.served / 4), 3, 7), lo = clamp(hi - 3, 2, 4), l = lo + int(s, hi - lo + 1), used = s.orders.filter(Boolean).map((o) => o.l); let k = l; for (let i = 0; i < 6 && used.includes(k); i++) k = lo + int(s, hi - lo + 1); s.who = (s.who + 1 + int(s, 3)) % 8; return { id: s.id++, who: s.who, l: k, left: patience(s, k), max: patience(s, k), at: s.t } }
 export const aim = (s, x) => { const r = RAD[Math.max(0, s.cur)] || 7; s.x = clamp(x, s.mouth[0] + r + 0.2, s.mouth[1] - r - 0.2) }
+/** the handles: how many tilts at most, drops for a new one, seconds it stays, how far (radians) and how hard things slide */
+export const TILT = { max: 2, every: 6, t: 1.15, a: 0.4, pull: 1.9 }
+/** how far the pot leans right now: over quickly, held, softly back */
+export const leanOf = (s) => { const q = s.tilt; if (!q) return 0; const u = q.t / TILT.t; return q.d * TILT.a * (u < 0.2 ? Math.sin((u / 0.2) * 1.571) : u > 0.72 ? Math.cos(((u - 0.72) / 0.28) * 1.571) : 1) }
+export function tilt(s, d) { if (s.phase !== 'play' || s.over || s.tilt || s.tilts < 1 || s.swirl > 0) return false; s.tilts--; s.tilted = (s.tilted || 0) + 1; s.tilt = { d, t: 0 }; for (const b of s.balls) b.fix = 0; emit(s, 'tilt', { d }); return true }
 /** put the drop aside, or take the one that lies there: once per drop */
 export function hold(s) { if (s.phase !== 'play' || s.over || s.kept) return false; const k = s.keep; s.keep = { l: s.cur, n: s.curN }; if (k) { s.cur = k.l; s.curN = k.n } else { s.cur = s.next; s.curN = s.nextN; s.next = fresh(s); s.nextN = nature(s) } s.kept = true; aim(s, s.x); emit(s, 'keep'); return true }
 export function drop(s) {
   if (s.phase !== 'play' || s.over || s.wait > 0) return false
-  aim(s, s.x); { const b = ball(s, s.cur, s.x + (rnd(s) - 0.5) * 0.05, DROP); if (s.cur !== 99) b.n = s.curN; if (b.n === 'ice') b.ice = s.drops + 4; s.balls.push(b) } s.drops++; s.kept = false; s.wait = 0.42 + law(s, 'slow'); if (law(s, 'boil') && s.drops % law(s, 'boil') === 0) { s.swirl = 0.7; emit(s, 'boilup') } emit(s, 'drop', { x: s.x, l: s.cur }); s.cur = s.next; s.curN = s.nextN; s.nextN = nature(s); const n = has(s, 'rain'); s.next = n && (s.drops + 2) % (n > 1 ? 6 : 10) === 0 ? 99 : fresh(s)
+  aim(s, s.x); { const b = ball(s, s.cur, s.x + (rnd(s) - 0.5) * 0.05, DROP); if (s.cur !== 99) b.n = s.curN; if (b.n === 'ice') b.ice = s.drops + 4; s.balls.push(b) } s.drops++; if (s.drops % TILT.every === 0 && s.tilts < TILT.max) { s.tilts++; emit(s, 'handle') } s.kept = false; s.wait = 0.42 + law(s, 'slow'); if (law(s, 'boil') && s.drops % law(s, 'boil') === 0) { s.swirl = 0.7; emit(s, 'boilup') } emit(s, 'drop', { x: s.x, l: s.cur }); s.cur = s.next; s.curN = s.nextN; s.nextN = nature(s); const n = has(s, 'rain'); s.next = n && (s.drops + 2) % (n > 1 ? 6 : 10) === 0 ? 99 : fresh(s)
   s.orders.forEach((o, i) => { if (!o) { if (s.gap?.[i] > 0) s.gap[i]--; else if (s.guest) { if (i === 1) { s.orders[1] = wish(s); emit(s, 'come', { i }) } } else { s.orders[i] = order(s); emit(s, 'come', { i }) } return } o.left--; if (o.left <= 0) { s.orders[i] = null; (s.gap ??= {})[i] = 2; s.lost++; emit(s, 'angry', { i, who: o.who }); s.balls.push(Object.assign(ball(s, -1, between(s, 25, 75), 20), { hp: 2 })) } })
   for (const b of s.balls) { if (b.fix && s.drops >= b.fix) { b.fix = 0; b.n = null } if (b.ice && s.drops >= b.ice) thaw(s, b) } if (s.guest) tease(s)
   if (lumpEvery(s) && s.drops % lumpEvery(s) === 0) { s.balls.push(Object.assign(ball(s, -1, between(s, 25, 75), 20), { hp: 2 })); emit(s, 'lump') }
@@ -76,7 +82,7 @@ const ball = (s, l, x, y) => { const r = l === -1 ? 6 : l === 99 ? 7 : RAD[l]; r
 export const wantOf = (s, b) => s.orders.findIndex((o) => o && o.l === b.l)
 /** give a ball to whoever asked for it */
 export function serve(s, id) {
-  if (s.phase !== 'play') return false
+  if (s.phase !== 'play' || s.over) return false
   const b = s.balls.find((q) => q.id === id), i = b ? wantOf(s, b) : -1; if (i < 0) return false
   const o = s.orders[i], fast = o.left / o.max, vip = s.guest; if (vip) vip.i++; const more = vip && vip.i < vip.l.length; s.balls = s.balls.filter((q) => q !== b); s.orders[i] = null; (s.gap ??= {})[i] = more ? 0 : 3; if (!more) s.served++; const pay = Math.round(60 * (b.l + 1) * (1 + 0.5 * fast) * (1 + 0.4 * has(s, 'tip')) * (vip ? 1.8 : 1) * s.P); s.score += pay; charge(s, 24); emit(s, 'serve', { i, x: b.x, y: b.y, l: b.l, pay, who: o.who, fast: fast > 0.55 }); if (more) { s.orders[1] = wish(s); return true } if (vip) { s.guest = null; s.guests = (s.guests || 0) + 1; s.gap = {}; emit(s, 'bye') }
   if (s.goal && s.served >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return true }
@@ -85,7 +91,7 @@ export function serve(s, id) {
   if (s.served % 5 === 0 && Object.keys(BOONS).some((k) => has(s, k) < BOONS[k].max)) { s.phase = 'gift'; s.pt = s.t } if (s.served % 6 === 0) emit(s, 'rush', { n: rushOf(s) }); if (!s.over && (s.goal ? s.map && s.served === s.goal - 1 : s.served % 14 === 13)) invite(s); return true
 }
 const charge = (s, n) => { s.stir += n * (1 + 0.4 * has(s, 'spoon')) * s.P; if (s.stir >= 100) { s.stir -= 100; if (s.stirs < 3) { s.stirs++; emit(s, 'ready') } } }
-export function stir(s) { if (s.phase !== 'play' || s.stirs <= 0 || s.swirl > 0) return false; s.stirs--; s.swirl = 1.25; s.stirred = (s.stirred || 0) + 1; if (has(s, 'prism')) s.next = 99; emit(s, 'stir'); return true }
+export function stir(s) { if (s.phase !== 'play' || s.over || s.stirs <= 0 || s.swirl > 0) return false; s.stirs--; s.swirl = 1.25; s.stirred = (s.stirred || 0) + 1; if (has(s, 'prism')) s.next = 99; emit(s, 'stir'); return true }
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; gain(s, k); s.offer = null; s.phase = 'play'; emit(s, 'boon', { b: k }) }
 function gain(s, k) { s.boons[k] = has(s, k) + 1; if (k === 'spoon') s.stirs = Math.min(3, s.stirs + 1); if (k === 'small') { const lo = Math.min(2, has(s, 'small')); if (s.cur < lo) s.cur = lo; if (s.next < lo) s.next = lo } }
 const alike = (a, b) => !a.ice && !b.ice && a.l !== -1 && b.l !== -1 && (a.l === b.l ? a.l !== 99 && a.l < RAD.length - 1 : (a.l === 99 && b.l < RAD.length - 1) || (b.l === 99 && a.l < RAD.length - 1))
@@ -104,24 +110,24 @@ function iron(b, p) {
 export function step(s, dt = DT) {
   if (s.over) return
   if (s.phase === 'pick') return
-  s.t += dt; s.wait = Math.max(0, s.wait - dt); s.chainT = Math.max(0, s.chainT - dt); s.swirl = Math.max(0, s.swirl - dt)
+  s.t += dt; s.wait = Math.max(0, s.wait - dt); s.chainT = Math.max(0, s.chainT - dt); s.swirl = Math.max(0, s.swirl - dt); if (s.tilt && (s.tilt.t += dt) >= TILT.t) s.tilt = null; const lean = leanOf(s), side = Math.sin(lean) * 265 * TILT.pull
   const N = 4, h = dt / N, B = s.balls, top = brimOf(s) + 7; if (s.swirl > 0) for (const b of B) b.fix = 0
   for (const b of B) { b.age += dt; if (b.g < 1) { b.g = Math.min(1, b.g + dt * 4.5) } b.q = b.r * b.g }
   for (let k = 0; k < N; k++) {
     for (const b of B) {
       if (s.swirl > 0) { const cx = b.x - 50, cy = b.y - 108; b.vx += (-cy * 9 + Math.sin(s.t * 23 + b.id) * 260) * h; b.vy += (cx * 9 - 250 + Math.cos(s.t * 19 + b.id * 2) * 260) * h }
-      if (b.fix) { b.px = b.x; b.py = b.y; b.vx = b.vy = 0; continue } b.vy += (b.n === 'air' && b.age > 0.25 && s.swirl <= 0 ? (b.y - b.q > top ? -150 : 130 - b.vy * 6) : 265) * h; const v = Math.hypot(b.vx, b.vy); if (v > 190) { b.vx *= 190 / v; b.vy *= 190 / v } b.px = b.x; b.py = b.y; b.x += b.vx * h; b.y += b.vy * h
+      if (b.fix) { b.px = b.x; b.py = b.y; b.vx = b.vy = 0; continue } b.vy += (b.n === 'air' && b.age > 0.25 && s.swirl <= 0 ? (b.y - b.q > top ? -150 : 130 - b.vy * 6) : 265 * Math.cos(lean)) * h; if (lean) b.vx += side * h; const v = Math.hypot(b.vx, b.vy); if (v > 190) { b.vx *= 190 / v; b.vy *= 190 / v } b.px = b.x; b.py = b.y; b.x += b.vx * h; b.y += b.vy * h
     }
     for (let it = 0; it < 3; it++) {
       for (let i = 0; i < B.length; i++) { const a = B[i]; if (a.dead) continue
         for (let j = i + 1; j < B.length; j++) { const b = B[j]; if (b.dead) continue; const D = a.q + b.q, dx = b.x - a.x, dy = b.y - a.y; if (dx > D || dx < -D || dy > D || dy < -D) continue; const d = Math.hypot(dx, dy) || 0.001; if (d >= D) continue
           if (it === 0 && a.age > 0.05 && b.age > 0.05 && alike(a, b)) { melt(s, a, b); break }
-          if (it === 0) { if (a.n === 'gum' && !a.fix && a.age > 0.1) a.fix = s.drops + 4; if (b.n === 'gum' && !b.fix && b.age > 0.1) b.fix = s.drops + 4 } const ma = a.fix ? 1e6 : a.q * a.q * (a.n === 'air' ? 0.35 : 1), mb = b.fix ? 1e6 : b.q * b.q * (b.n === 'air' ? 0.35 : 1), o = (D - d) / d, ka = (o * mb) / (ma + mb), kb = (o * ma) / (ma + mb); a.x -= dx * ka; a.y -= dy * ka; b.x += dx * kb; b.y += dy * kb; a.c = b.c = 1 } }
+          if (it === 0 && !s.tilt) { if (a.n === 'gum' && !a.fix && a.age > 0.1) a.fix = s.drops + 4; if (b.n === 'gum' && !b.fix && b.age > 0.1) b.fix = s.drops + 4 } const ma = a.fix ? 1e6 : a.q * a.q * (a.n === 'air' ? 0.35 : 1), mb = b.fix ? 1e6 : b.q * b.q * (b.n === 'air' ? 0.35 : 1), o = (D - d) / d, ka = (o * mb) / (ma + mb), kb = (o * ma) / (ma + mb); a.x -= dx * ka; a.y -= dy * ka; b.x += dx * kb; b.y += dy * kb; a.c = b.c = 1 } }
       for (const b of B) { if (b.fix) continue; for (const p of s.pot) iron(b, p); if (b.x < L + b.q) { b.x = L + b.q; b.c = 1 } if (b.x > R - b.q) { b.x = R - b.q; b.c = 1 } if (b.y > FLOOR - b.q) { b.y = FLOOR - b.q; b.c = 1; b.f = 1 } }
     }
-    for (const b of B) { if (b.fix) continue; if (b.c && b.n === 'gum' && b.age > 0.1 && s.swirl <= 0) { b.fix = s.drops + 4; b.c = 0; emit(s, 'gum', { x: b.x, y: b.y }); continue } let vx = (b.x - b.px) / h, vy = (b.y - b.py) / h; if (b.c) { const hit = b.vy - vy; if (hit > 70 && b.age > 0.05 && !b.lit) { b.lit = 1; emit(s, 'land', { x: b.x, y: b.y + b.q, l: b.l, v: hit }) } const f = s.swirl > 0 ? 0.998 : 0.988; vx *= f; vy *= vy < 0 && s.swirl <= 0 ? 0.9 : f; if (Math.abs(vx) + Math.abs(vy) < 0.8) { vx *= 0.8; vy *= 0.8 } } b.vx = vx; b.vy = vy; b.a += (vx / Math.max(3, b.q)) * h * 0.8; b.c = 0 }
+    for (const b of B) { if (b.fix) continue; if (b.c && b.n === 'gum' && b.age > 0.1 && s.swirl <= 0 && !s.tilt) { b.fix = s.drops + 4; b.c = 0; emit(s, 'gum', { x: b.x, y: b.y }); continue } let vx = (b.x - b.px) / h, vy = (b.y - b.py) / h; if (b.c) { const hit = b.vy - vy; if (hit > 70 && b.age > 0.05 && !b.lit) { b.lit = 1; emit(s, 'land', { x: b.x, y: b.y + b.q, l: b.l, v: hit }) } const f = s.swirl > 0 ? 0.998 : 0.988; vx *= f; vy *= vy < 0 && s.swirl <= 0 ? 0.9 : f; if (Math.abs(vx) + Math.abs(vy) < 0.8) { vx *= 0.8; vy *= 0.8 } } b.vx = vx; b.vy = vy; b.a += (vx / Math.max(3, b.q)) * h * 0.8; b.c = 0 }
   }
   if (B.some((b) => b.dead)) s.balls = s.balls.filter((b) => !b.dead)
-  const y = brimOf(s), up = s.balls.some((b) => b.age > 1.1 && b.y - b.q < y && Math.abs(b.vy) < 40); s.hot = up && s.swirl <= 0 ? s.hot + dt : Math.max(0, s.hot - dt * 2.5); if (s.hot >= HOLD) { s.over = true; emit(s, 'over') }
+  const y = brimOf(s), up = s.balls.some((b) => b.age > 1.1 && b.y - b.q < y && Math.abs(b.vy) < 40); s.hot = up && s.swirl <= 0 && !s.tilt ? s.hot + dt : Math.max(0, s.hot - dt * 2.5); if (s.hot >= HOLD) { s.over = true; emit(s, 'over') }
   if (s.phase === 'gift' && s.t - s.pt > 0.75) { offerNow(s, BOONS) }
 }

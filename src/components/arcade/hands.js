@@ -10,6 +10,8 @@ import { skyView, tableView } from './scenesFly'
 
 const ev = (...k) => (e) => k.includes(e.k)
 const U = (x) => x * 100
+/** a lesson about the fight starts in the fight, the second try too */
+const fight = (s) => { s.mode = 'fight'; s.T = 50; s.dist = Math.min(s.dist, 80); s.stam = 100; s.snap = s.slack = 0; s.lines = 3 }
 
 export const HANDS = {
   angler: {
@@ -17,7 +19,7 @@ export const HANDS = {
       const press = {}, hold = {}; if (s.mode === 'aim') { if (!T.tap) return {}; const i = inRow(v, 4, T.tap.x * v.W, T.tap.y * v.H); if (i >= 0) return { press: { bait: Object.keys(BAITS)[i] } }; return T.tap.y > 0.3 ? { cast: U(T.tap.x), castY: zAt(v, T.tap.y * v.H) } : {} }
       if (s.mode === 'fight') { if (T.tap) { const i = inRow(v, 3, T.tap.x * v.W, T.tap.y * v.H); R.row = i >= 0; if (i >= 0) press.d = i + 1 } if (!T.on) R.row = false; if (R.row) return { press, hold } }
       if (s.mode === 'float') return T.tap ? { press: { a: 1 } } : {}
-      if (T.on) hold.a = 1; if (T.flick === 'up') press.up = 1; if (T.flick === 'down') press.b = 1
+      if (T.on) hold.a = 1; if (T.flick === 'up') press.up = 1; if (T.flick === 'down') press.b = 1; if (T.flick === 'left') press.sl = 1; if (T.flick === 'right') press.sr = 1
       return { press, hold }
     },
     teach: [
@@ -25,7 +27,8 @@ export const HANDS = {
       { t: 'แตะตรงเงาตัวใหญ่ = เหวี่ยงเบ็ดไปที่นั่น ลึกเท่านั้น', k: '← → ↑ ↓  Space', g: 'tap', at: (s) => [s.big.x / 100, 0.72], ok: ev('cast') },
       { t: 'ทุ่นกระตุกเบา ๆ รอก่อน จมแรงแล้วค่อยแตะ', k: 'Space', g: 'tap', at: (s) => [s.cast / 100, 0.5], hint: (s) => s.dips.some((d) => d.on && d.real && !d.done), ok: ev('hook') },
       { t: 'กดค้าง = ดึง · ปล่อย = ผ่อนสาย ให้เข็มอยู่ช่วงเขียว', k: 'Space', g: 'hold', at: () => [0.5, 0.8], set: (s) => { s.wait = 99; s.act = null }, done: (s) => s.mode === 'fight' && s.dist < 82 },
-      { t: 'ปลาดำน้ำ ปัดขึ้นงัดคัน · ปลากระโดด ปัดลง', k: '↑ · ↓', g: 'up', at: () => [0.5, 0.8], set: (s) => { s.act = { k: 'dive', t: 0, tell: 0.5, d: 6, dir: 1 }; s.lines = 3 }, ok: ev('lift') },
+      { t: 'ปลาดำน้ำ ปัดขึ้นงัดคัน · ปลากระโดด ปัดลง', k: '↑ · ↓', g: 'up', at: () => [0.5, 0.8], set: (s) => { fight(s); s.act = { k: 'dive', t: 0, tell: 0.5, d: 6, dir: 1 } }, ok: ev('lift') },
+      { t: 'ปลาพุ่งเข้าหาโขดหิน ปัดไปทางตรงข้าม', k: '← · →', g: 'side', at: () => [0.5, 0.8], set: (s) => { fight(s); s.act = { k: 'snag', t: 0, tell: 0.5, d: 6, dir: 1 } }, ok: ev('steer'), again: (s) => !s.act || s.act.done },
     ],
   },
   sky: {

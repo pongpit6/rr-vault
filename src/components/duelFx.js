@@ -8,7 +8,7 @@ import { C, cardIcon } from './DuelCard'
 import * as fx from '../lib/fx'
 import { sfx } from '../lib/sfx'
 import { shake, flashEl, motionOn } from '../lib/juice'
-import { leaderScene, kindOf, coloursOf, LEADER_SND } from './duelLeader'
+import { leadArt, leaderScene, kindOf, coloursOf, LEADER_SND } from './duelLeader'
 
 const KEY = 'duel:fx'
 export const LEVELS = ['full', 'fast', 'off'], LEVEL_TH = { full: 'เอฟเฟกต์เต็ม', fast: 'เอฟเฟกต์เร็ว', off: 'ปิดเอฟเฟกต์' }
@@ -124,7 +124,7 @@ export function play(ev, { H, table }) {
   if ((t === 'bounce' || t === 'withdraw') && S) { fx.smoke(S, { n: 10, r: 14 }); fx.ring(S, { color: '#e2e8f0', r: 70 }) }
   if (t === 'move' && ev.to != null) { const a = slot(me, ev.from), b = slot(me, ev.to); if (a && b) fx.projectile(a, b, { kind: 'orb', color: '#e2e8f0', ms: 200, arc: 0 }) }
   if (t === 'leader') {
-    const k = kindOf(ev.card), lc = coloursOf(ev.card), sc = leaderScene(table, ev.card, cardIcon(ev.card), me === 'foe', !full), p = mid(table), row = (sd) => [0, 1, 2].map((l) => slot(sd, l)).filter((x) => x?.querySelector('[data-duelcard]')).map(mid)
+    const k = kindOf(ev.card), lc = coloursOf(ev.card), sc = leaderScene(table, ev.card, leadArt(ev.card), me === 'foe', !full), p = mid(table), row = (sd) => [0, 1, 2].map((l) => slot(sd, l)).filter((x) => x?.querySelector('[data-duelcard]')).map(mid)
     source = { p, el: k === 'freeze' ? 'ice' : k === 'heal' ? 'light' : el, at: Date.now() + 1500 }
     after(full ? 800 : 300, () => { shake(table, k === 'strike' || k === 'buff' || k === 'ready' ? 2 : 1); flashEl(table, 'rgba(255,255,255,.4)'); fx.rays(p, { color: lc[1], r: 340, n: 18, life: 700 }) })
     after(sc.ms - 120, () => { // back at the table: the power lands where it works
