@@ -101,7 +101,7 @@ export const callable = (s) => (s.phase === 'fly' && s.tag && !s.done && s.run.s
 /** once a shot: the flying monster turns towards friend j, fast again */
 export function tag(s, j) {
   if (!callable(s).includes(j)) return false; const m = s.run.find((q) => !q.ghost && !q.stop), p = s.team[j], a = Math.atan2(p.y - m.y, p.x - m.x), v = Math.max(Math.hypot(m.vx, m.vy), V0 * 0.92)
-  m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; m.sq = 0.12; s.tag = 0; s.tags = (s.tags || 0) + 1; p.used = false; p.uses = 0; p.wait = 0; p.call = true; emit(s, 'tag', { x: m.x, y: m.y, tx: p.x, ty: p.y, id: p.id, i: j }); return true
+  m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; m.sq = 0.12; s.tag = 0; s.tags = (s.tags || 0) + 1; p.call = true; emit(s, 'tag', { x: m.x, y: m.y, tx: p.x, ty: p.y, id: p.id, i: j }); return true
 }
 /** the called friend is reached: its own help comes as always, then it flies at the nearest foe */
 function join(s, p, j) {
@@ -206,7 +206,7 @@ export function step(s, dt = DT) {
           else if (k === 'foe') { if (s.t - a.last > 0.03) { a.last = s.t; m.sq = 0.12; touch(s, m, a, b[0], b[1]); greatHit(s, m, false) } }
           else if (k === 'through') { if (!(a.in & (m.ghost ? 2 : 1))) { a.in |= m.ghost ? 2 : 1; touch(s, m, a, b[0], b[1]); greatHit(s, m, false); m.vx *= 0.985; m.vy *= 0.985 } } else if (k === 'out') a.in &= ~(m.ghost ? 2 : 1)
         })
-        if (!m.ghost) { for (const [j, p] of s.team.entries()) if (j !== m.i && !p.used && !(p.wait > s.t) && !s.run.some((q) => q.i === j) && Math.hypot(p.x - m.x, p.y - m.y) < p.r + m.r) { friend(s, m, p); if (p.call) join(s, p, j) } for (const it of s.items) if (!it.got && Math.hypot(it.x - m.x, it.y - m.y) < it.r + m.r) { it.got = true; if (it.k === 'heart') heal(s, part(s, 18)); else s.sword *= 1.6; emit(s, 'item', { x: it.x, y: it.y, i: it.k }) } }
+        if (!m.ghost) { for (const [j, p] of s.team.entries()) if (j !== m.i && (p.call || (!p.used && !(p.wait > s.t))) && !s.run.some((q) => q.i === j) && Math.hypot(p.x - m.x, p.y - m.y) < p.r + m.r) { if (!p.used && !(p.wait > s.t)) friend(s, m, p); if (p.call) join(s, p, j) } for (const it of s.items) if (!it.got && Math.hypot(it.x - m.x, it.y - m.y) < it.r + m.r) { it.got = true; if (it.k === 'heart') heal(s, part(s, 18)); else s.sword *= 1.6; emit(s, 'item', { x: it.x, y: it.y, i: it.k }) } }
       }
       const v = Math.hypot(m.vx, m.vy), F = 1 - 0.13 * has(s, 'fast'), nv = s.steady > 0 ? v : Math.min(v - (20 + v * 0.21) * F * law(s, 'grip', 1) * (1 + Math.max(0, s.pt - 8) * 0.7) * (s.pads.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < p.r) ? 3.4 : 1) * dt, V0 * 1.6); if (nv < 9) m.stop = true; else { m.vx *= nv / v; m.vy *= nv / v }
       if (!m.ghost) { const p = s.team[m.i]; p.x = m.x; p.y = m.y }
