@@ -15,10 +15,11 @@ const { frame } = await vite.ssrLoadModule('/src/components/BattleScene.jsx'); f
 // what the hunt draws, through a lost fight, sparring, an ordinary fight and another land
 const s = { queue: [], cur: null, monId: 'wolf' }, L = (map, idle = 'bee') => H.newLand(s, map, idle)
 ok(!L('meadow') && s.monId === 'wolf' && !H.glowNow(s, null, 'meadow'), 'the first land changes nothing'); ok(H.glowNow(s, null, 'core'), 'the core glows')
-s.cur = { mon: 'wolf', glow: true }; s.monGlow = true; s.bg = 'meadow'; s.nextMon = 'wolf'; ok(H.glowNow(s, s.cur, 'meadow'), 'a glowing fight glows')
+s.spawn = 99; s.cur = { mon: 'wolf', glow: true }; s.monGlow = true; s.bg = 'meadow'; s.nextMon = 'wolf'; ok(H.glowNow(s, s.cur, 'meadow'), 'a glowing fight glows')
 ok(!L('forest') && s.cur, 'a real fight is not cut short by another land'); s.cur = null; ok(H.glowNow(s, null, 'meadow'), 'the winner stays glowing')
 s.cur = { spar: true }; ok(H.glowNow(s, s.cur, 'meadow'), 'and while they spar'); s.queue = [{}]; ok(!L('forest'), 'a waiting fight goes first'); s.queue = []
-ok(L('forest') && !s.cur && s.monId === 'bee' && !H.glowNow(s, null, 'forest') && s.bg === null && s.nextMon === null, 'another land: its own monster, plain, on its own ground'); ok(!L('forest'), 'only once')
+ok(L('forest') && !s.cur && s.monId === 'bee' && !H.glowNow(s, null, 'forest') && s.bg === null && s.nextMon === null, 'another land: its own monster, plain, on its own ground'); ok(!L('forest'), 'only once'); ok(s.spawn === 0, 'it does not inherit the entrance of the one before')
+{ const r = { queue: [], cur: { mon: 'wolf', glow: false, replay: true }, monId: 'wolf', monGlow: false, bg: 'forest', land: 'core' }; ok(!H.glowNow(r, r.cur, 'core'), 'a plain replay is plain'); r.cur = null; ok(!H.newLand(r, 'core', 'bee') && !H.glowNow(r, null, 'core') && !H.glowNow(r, { spar: true }, 'core'), 'and stays plain on its own ground, also while the core is chosen'); r.bg = 'core'; ok(H.glowNow(r, null, 'core'), 'on the ground of the core it glows') }
 s.monGlow = true; s.cur = { mon: 'bee', glow: false }; ok(!H.glowNow(s, s.cur, 'forest'), 'an ordinary fight is plain'); s.cur = null; s.monId = null; ok(!H.glowNow(s, null, 'forest'), 'an empty spot does not glow')
 const src = readFileSync('src/components/FarmScene.jsx', 'utf8'); ok(!/glow[^\n]{0,60}\|\| still\(`mon_\$\{(mon\.)?id\}`\)/.test(src), 'the hunt never falls back from glowing to plain')
 console.log(`${n - bad}/${n} glowing form checks passed`); await vite.close(); process.exit(bad ? 1 : 0)
