@@ -141,6 +141,8 @@ export function roadShow(s, now, land, { folk = [], pet = null }) {
   const l = ['duel', 'rest', ...(folk.length ? ['folk'] : []), ...(pet ? ['pet'] : [])].filter((k) => k !== s.lastShow), k = l[Math.floor(Math.random() * l.length)], N = (MAPS.find((m) => m.id === land)?.mons || []).filter((m) => m.kind === 'normal'); if (k === 'duel' && N.length < 2) return false
   const i = Math.floor(Math.random() * N.length); s.lastShow = k; s.prop = null; s.show = { k, t: now, who: folk[Math.floor(Math.random() * folk.length)] || null, m: [N[i]?.id, N[(i + 1 + Math.floor(Math.random() * (N.length - 1))) % N.length]?.id], hit: 0 }; return true
 }
+/** a scene of the road ends by itself, and at once when a fight begins or he takes the lead */
+export function showOver(s, now, busy) { if (s.show && (busy || now - s.show.t > SHOWS[s.show.k])) { s.show = null; s.goneAt = busy ? now : now - 900 } }
 /** while they rest they sit; sit(sprite, frame) is asked by the scene */
 export const resting = (s) => s.show?.k === 'rest' && s.show
 export function drawShow(g, s, now, quiet, say, heroX, petName) {

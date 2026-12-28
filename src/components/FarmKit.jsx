@@ -199,7 +199,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
   return (
     <section className="px-card overflow-hidden" data-testid={sceneOnly ? 'hunt-mini' : 'farm-battle'}>
         <div className="relative" ref={sceneBox}>
-          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : <FarmScene {...scene} />}
+          {rpg.camp?.on ? <CampScene rpg={rpg} mapId={map.id === 'core' ? 'mine' : map.id} /> : full ? <div className="w-full" style={{ aspectRatio: '400 / 180', background: '#0b1220' }} aria-hidden /> : <FarmScene {...scene} />}
           {sceneOnly && !rpg.camp?.on && <button onClick={() => setFull(true)} className="absolute right-2 top-[30px] px-1.5 py-0.5 text-[10px] font-bold bg-slate-900/80 text-white" data-testid="hunt-full-open">⛶ Full Screen</button>}
           {full && <HuntFull {...scene} onClose={() => setFull(false)} title={`${map.name} · พลังทีม ${rpg.power}`} />}
           {!rpg.camp?.on && <button onClick={() => setPw(true)} className="absolute left-2 top-2 px-font text-[10px] bg-white/85 px-1.5 py-0.5 underline decoration-dotted" data-testid="power-open" title="ดูว่าพลังมาจากไหน">พลังทีม {rpg.power}</button>}

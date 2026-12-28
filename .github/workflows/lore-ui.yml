@@ -40,6 +40,7 @@ jobs:
       - run: node tests/check-act-board.mjs
       - run: node tests/check-act-cp.mjs
       - run: node tests/check-act-merchant.mjs
+      - run: node tests/check-modes.mjs
       - run: node tests/check-merge.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs

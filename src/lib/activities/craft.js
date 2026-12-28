@@ -130,7 +130,9 @@ export function pieces(run, actions = [], today = 0) {
   return { mode: true, l, good, over, left, late, done: l.length > 0, medal: l.length >= PIECES && good >= 3 && !late ? 'gold' : good >= 2 ? 'silver' : good >= 1 || l.length >= PIECES ? 'bronze' : null, days: PIECE_DAYS }
 }
 /** where the order stands: the three blades; only a piece handed in on the old bench is judged by the old rules */
-export const orderState = (run, actions = [], today = 0) => (actions.some((a) => a.cmd === 'submit') ? state(run, actions, today) : { ...startState(run), ...pieces(run, actions, today), day: Math.min(today, PIECE_DAYS - 1) })
+/** … and an order that was already finished on the old bench when this came: it keeps the medal it had */
+const oldOver = (run, actions, today) => { if (!actions.some((a) => a.cmd) || actions.some((a) => a.a === 'piece')) return null; const st = state(run, actions, today); return st.submitted != null || (st.over && (st.done || st.broken)) ? st : null }
+export const orderState = (run, actions = [], today = 0) => (oldOver(run, actions, today) || { ...startState(run), ...pieces(run, actions, today), day: Math.min(today, PIECE_DAYS - 1) })
 /** replay committed actions: [{ d (day index), cmd, timing }] up to today (day index) */
 export function state(run, actions = [], today = 0) {
   const O = ORDER_BY[run.order]

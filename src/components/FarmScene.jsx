@@ -16,7 +16,7 @@ import { sfx } from '../lib/sfx'
 import { motionOn } from '../lib/juice'
 import { blow, blowColour, drawPx, nick, started, warmBlow } from './pixBlow'
 import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, maidenOver, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
-import { BOSS_H, bigOf, brace, drawBig, drawShow, drawSpecial, drawWay, duoName, duoPose, duoTurn, faceIn, follow, placeOf, poseOf, resting, roadShow, shower, signpost, spOff, special, stalk } from './huntRoad'
+import { BOSS_H, bigOf, brace, drawBig, drawShow, drawSpecial, drawWay, duoName, duoPose, duoTurn, faceIn, follow, placeOf, poseOf, resting, roadShow, showOver, shower, signpost, spOff, special, stalk } from './huntRoad'
 import { foeSign, lead, meHud, mePose } from './huntPlay'
 import { heroSheet } from '../lib/heroStage'
 
@@ -237,6 +237,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     if (s.cur?.spar && (s.queue.length || !live || !JM.full)) { s.cur = null; s.monId = s.queue.length ? null : s.monId }
     // a long exchange without a result ends: it draws back, so the road and what happens on it get their turn
     if (s.cur?.spar && !s.me?.on && !s.queue.length && s.cur.pre < 1e9 - 26000) { s.cur = null; s.monId = null; s.goneAt = now; s.propped = false }
+    showOver(s, now, !!s.me?.on || !!s.cur)
     const pause = !s.cur && !s.queue.length && live && JM.full && !s.reelOn && s.monId == null && now - (s.goneAt || 0) > 1700
     if (s.trip || (pause && !s.me?.on && roadShow(s, now, s.bg || mapId, { folk: P.current.folk || [], pet: P.current.pet }))) { /* walking on, or something happens on the road */ }
     else if (!s.reelOn && !s.cur && !s.queue.length && live && JM.full && party.some((p) => p.joined)) { if (s.monId == null && now - (s.goneAt || 0) > 1700) { s.monId = s.nextMon || idleMon; s.monGlow = false; s.spawn = now } if (s.monId != null && MON_BY_ID[s.monId] && now - (s.spawn || 0) > 640) s.cur = { spar: true, replay: true, mon: s.monId, win: false, drops: {}, t: 0, dur: 1e9, pre: 1e9, hp: 1, who: 'none', shadow: -1 } }
@@ -270,7 +271,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     })
     if (led && c && hold && !(c.ent > 0) && c.hp <= (c.spar ? 0 : 0.31)) { if (c.spar) { s.me.foes++; s.fx.push({ kind: 'num', text: 'มันหนีไปแล้ว!', x: mid, y: GY - 80, life: 1300, color: '#86efac' }, gvFx('vanishpoof', mid, GY - 34, 84, 420)); sfx('win'); s.cur = null; s.monId = null; s.goneAt = now - 900; return } c.pre = 0; if (!c.cast) c.who = 'knight'; if (c.win) s.me.foes++ }
     if (P.current.stats && s.me) P.current.stats.current = { best: s.me.best, foes: s.me.foes, hits: s.me.hits, parry: s.me.parry, on: s.me.on, hp: s.me.hp, combo: s.me.combo }
-    if (c && !s.army && now >= (s.stopUntil || 0)) { if (c.ent > 0) c.ent -= dt; else if (c.pre > 0) { c.pre -= dt; skirmish(s, c, now, party.filter((p) => p.joined).map((p) => p.id), P.current.power || 50, P.current.wpn, led) } else c.t += dt * (slow ? 0.32 : c.win && c.t / c.dur > 0.72 && bigOf(c.mon) ? 0.26 : 1) } // a boss lies there for a moment before it is gone // juice: hit-stop freezes the fight for a few frames on impact
+    if (c && !s.army && now >= (s.stopUntil || 0)) { if (c.ent > 0) c.ent -= dt; else if (c.pre > 0) { c.pre -= dt; skirmish(s, c, now, party.filter((p) => p.joined).map((p) => p.id), P.current.power || 50, P.current.wpn, led) } else c.t += dt * (slow ? 0.32 : JM.full && c.win && c.t / c.dur > 0.72 && bigOf(c.mon) ? 0.26 : 1) } // a boss lies there for a moment before it is gone // juice: hit-stop freezes the fight for a few frames on impact
     const k0 = c ? c.t / c.dur : 0 // 0..1 progress of this fight
     // a fight with a chance skill opens with a cast (circle + banner); the attack timeline then runs on k
     const CP = 0.3, k = c && c.cast ? Math.max(0, (k0 - CP) / (1 - CP)) : k0, casting = c && !hold && c.cast && k0 < CP
@@ -463,7 +464,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
         if (Math.random() < dt / 90) s.fx.push({ kind: 'spark', x: x + Math.random() * h, y: y + Math.random() * h, vx: 0, vy: -0.03, life: 600 })
         if (!c.glowSaid) { c.glowSaid = true; s.fx.push({ kind: 'num', text: '✨ตัวเรืองแสง!', x: x + h / 2, y: y - 10, life: 1500, color: '#fde047' }) }
       }
-      if (c && BIG && c.win && k > 0.72 && !c.shattered) { c.shattered = true; kick(s, now, 10, 420); if (!c.replay) sfx('rumble'); s.fx.push(...gems(x + h / 2, y + h / 2, 14)) }
+      if (c && BIG && c.win && k > 0.72 && !c.shattered) { c.shattered = true; kick(s, now, 10, 420); if (!c.replay) sfx('rumble'); if (JM.full) s.fx.push(...gems(x + h / 2, y + h / 2, 14)) }
       if (c && c.win && !c.train && k > 0.75 && !c.shattered && JM.full && im) { c.shattered = true; const fl = mirrorMon(mon.id, !!gl), die = dieFx(mon.id, im, x, y, h, fl); if (die) { s.fx.push(die); if (die.st === 'fling') s.fx.push(gvFx('vanishpoof', x + h * 1.4, y + h * 0.2, h * 0.8, 380, 420)) } else s.fx.push(...pixelsOf(im, h, x, y, fl)); s.fx.push(...gems(x + h / 2, y + h / 2, mon.kind === 'normal' ? 5 : 11)) }
       // the armour of a big one bursts half way through
       if (c && c.hp != null && mon.kind !== 'normal' && !c.broken && c.hpv < 0.62 && hold && JM.full) { c.broken = true; s.fx.push(gvFx('shieldshatter', x + h / 2, y + h / 2, h * 1.3, 560), { kind: 'num', text: 'ARMOR BREAK!', x: x + h / 2 - 20, y: y - 16, life: 1100, color: '#fca5a5' }); kick(s, now, 7, 260); if (!c.replay) { sfx('snap'); sfx('roar') } }

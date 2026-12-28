@@ -16,7 +16,7 @@ export const MODE_IDS = Object.keys(MODES), TRIES = 3
 /** a run that was paid stays paid, whatever an older copy on another device says */
 export const isGone = (act, id) => !!(id && act?.settled?.[id])
 export const runOf = (f, id) => { const r = f?.act?.runs?.[id]; return r && !isGone(f.act, r.id) ? r : null }
-export const dayOf = (id, r, today) => (id === 'boss' ? Number(today.slice(8, 10)) - 1 : daysBetween(r.startDay, today))
+export const dayOf = (id, r, today) => daysBetween(id === 'boss' ? `${r.month}-01` : r.startDay, today)
 export const triesOf = (r, d) => r?.tries?.[d] || 0
 
 /** the engine's state of a run today */

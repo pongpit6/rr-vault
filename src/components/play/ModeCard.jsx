@@ -25,21 +25,21 @@ import { sfx } from '../../lib/sfx'
 
 /** the first picture of a strip (big/<name>: frames side by side) */
 const Big = ({ n, size, frames }) => <i className="md-big" aria-hidden style={{ width: size, height: size, backgroundImage: `url(./sprites/big/${n}.png)`, backgroundSize: `${frames * 100}% 100%` }} />
-const Bar = ({ v, max, c = '#22c55e', marks = [], children, testid }) => <div className="md-bar" data-testid={testid}><i style={{ width: `${Math.max(0, Math.min(100, (v / max) * 100))}%`, background: c }} />{marks.map((m) => <span key={m.at} className="md-mk" style={{ left: `${m.at}%` }} data-on={m.on ? 1 : 0} title={m.th}><Emo e="🎟️" size={18} /></span>)}<b>{children}</b></div>
+const Bar = ({ v, max, c = '#15803d', marks = [], children, testid }) => <div className="md-bar" data-testid={testid}><i style={{ width: `${Math.max(0, Math.min(100, (v / max) * 100))}%`, background: c }} />{marks.map((m) => <span key={m.at} className="md-mk" style={{ left: `${m.at}%` }} data-on={m.on ? 1 : 0} title={m.th}><Emo e="🎟️" size={18} /></span>)}<b>{children}</b></div>
 const Pick = ({ list, v, on, name, testid }) => <div className="md-pick" role="radiogroup" aria-label={name}>{list.map(([k, th, d]) => <button key={k} type="button" role="radio" aria-checked={v === k} onClick={() => { sfx('click'); on(k) }} data-testid={`${testid}-${k}`}><b>{th}</b>{d && <small>{d}</small>}</button>)}</div>
 
 /* ---------- what each one shows ---------- */
 function Siege({ m, run, opt, setOpt }) {
   const st = m?.st, C = SV.CAMP_BY[run.camp], A = SV.ARMY_LAW[run.camp]
   return <><p className="md-say"><b>{C.th}</b>{A.say}</p>
-    <Bar v={st ? st.town : 1} max={st ? st.max : 1} c={st && st.town < st.max * 0.5 ? '#ef4444' : '#22c55e'} testid="md-hp">{st ? `เมือง ${Math.max(0, st.town)}/${st.max}` : `เมือง ${SV.paramsOf(run).city} HP`}</Bar>
+    <Bar v={st ? st.town : 1} max={st ? st.max : 1} c={st && st.town < st.max * 0.5 ? '#b91c1c' : '#15803d'} testid="md-hp">{st ? `เมือง ${Math.max(0, st.town)}/${st.max}` : `เมือง ${SV.paramsOf(run).city} HP`}</Bar>
     <div className="md-steps">{[0, 1, 2].map((d) => { const x = st?.subs.filter((q) => q.day === d), done = x?.length > 0 && (st.day > d || st.over), n = done ? x.reduce((a, q) => a + q.lost, 0) : 0; return <span key={d} data-st={done ? (n ? 'hurt' : 'good') : st && st.day === d && !st.over ? 'now' : ''}><Emo e="pl_moon" size={26} /><b>คืนที่ {d + 1}</b><small>{done ? (n ? `−${n}` : 'ไม่เสียเลย') : `${SV.NIGHT.waves[d]} ระลอก`}</small></span> })}</div>
     {!st && <><Pick name="ความยาก" testid="sg-diff" v={opt.diff} on={(diff) => setOpt({ ...opt, diff })} list={Object.entries(SV.DIFF).map(([k, D]) => [k, D.th])} /><small className="md-note">รางวัลเท่ากันทุกระดับ ระดับเชี่ยวชาญมีธงให้เก็บเพิ่ม</small></>}</>
 }
 function Boss({ m, run, opt, setOpt }) {
   const st = m?.st, b = MON_BY_ID[run.boss], N = BV.natureOf(run, st || BV.startState()), hp = st ? st.hp : 100, paid = m?.r?.paid || [], left = BV.raidsLeft(todayBkk().slice(0, 7), todayBkk(), m?.phase === 'wait')
   return <><div className="md-boss"><Big n={run.boss} size={108} frames={5} /><div><b>{b?.name}</b><small>ฉายา {BV.PROF_BY[run.profile].th}</small><small className="md-gold">{N.say}</small></div></div>
-    <Bar v={hp} max={100} c="#ef4444" marks={BV.MILESTONES.map((x) => ({ at: 100 - x.at, on: paid.includes(x.at), th: `ลดครบ ${x.at}% ได้ตั๋ว ${x.tickets}` }))} testid="md-hp">HP {hp}/100</Bar>
+    <Bar v={hp} max={100} c="#b91c1c" marks={BV.MILESTONES.map((x) => ({ at: 100 - x.at, on: paid.includes(x.at), th: `ลดครบ ${x.at}% ได้ตั๋ว ${x.tickets}` }))} testid="md-hp">HP {hp}/100</Bar>
     <small className="md-note">ทุก 25% ที่ลดได้ รับตั๋ว · เดือนนี้เหลืออีก {left} วัน{st ? ` · สู้ไปแล้ว ${st.raids} ครั้ง` : ''}</small>
     {!st && <Pick name="โหมด" testid="bs-mode" v={opt.mode} on={(mode) => setOpt({ ...opt, mode })} list={Object.entries(BV.MODES).map(([k, M]) => [k, M.th, k === 'standard' ? 'ทีมพลังน้อยก็ตีได้พอสมควร' : 'ตามพลังจริง ปราบได้มีตราให้เก็บ'])} />}</>
 }

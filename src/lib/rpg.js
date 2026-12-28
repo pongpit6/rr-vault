@@ -2150,13 +2150,14 @@ export function useRpg() {
     const f = F(), m = MD.modeOf(f, id, modeCtx()); if (m.phase !== 'play' || m.tries >= MD.TRIES) return null
     if (door != null && (id !== 'trail' || !XV.mayOpen(m.st) || !XV.openDoors(m.r.run, m.st).includes(door))) return null
     const tr = actProg(ACT(f), id).tracks || {}, r = { ...m.r, tries: { ...(m.r.tries || {}), [m.d]: m.tries + 1 } }; modeSave(f, id, r); sfx('open')
-    return { id, d: m.d, run: m.r.id, door, seed: `${m.r.id}:${m.d}:${id === 'craft' ? m.st.l.length : ''}:${door ?? ''}`, left: MD.TRIES - m.tries - 1, ...MD.launch(id, { ...m.r, tr }, m.d, { door, mon: monName, landOf: (x) => MON_BY_ID[x]?.map || 'meadow' }) }
+    return { id, d: m.d, run: m.r.id, door, n: id === 'craft' ? m.st.l.length : null, seed: `${m.r.id}:${m.d}:${id === 'craft' ? m.st.l.length : ''}:${door ?? ''}`, left: MD.TRIES - m.tries - 1, ...MD.launch(id, { ...m.r, tr }, m.d, { door, mon: monName, landOf: (x) => MON_BY_ID[x]?.map || 'meadow' }) }
   }
   /** the result of a day: fact from the game, or null when the team went without him. Belongs to the day it was started on, also after midnight */
-  const modeEnd = (id, { d, run, door = null }, fact) => {
+  const modeEnd = (id, { d, run, door = null, n = null }, fact) => {
     const f = F(), r0 = modeRun(f, id); if (!r0 || (run && r0.id !== run)) return null
     const today = MD.dayOf(id, r0, todayBkk()); if (d > today || d < today - 1 || (!fact && d !== today)) return null
     if (d === today && MD.modeOf(f, id, modeCtx()).phase !== 'play') return null
+    if (id === 'craft' && n != null && MD.stateOf(id, r0, d).l.length !== n) return null // the same blade was finished on another device
     const prog = actProg(ACT(f), id), ctx = { door }
     if (id === 'boss') Object.assign(ctx, { base: BV.baseOf(rpg.power, r0.run.bossPower, BV.floorOf(r0.run)), tr: prog.tracks, mr: contentRankOf(prog.masteryByContent?.[r0.run.profile] || 0) })
     const a = MD.actionOf(id, r0, d, fact, ctx), r = MD.commit(id, r0, a); if (!r) return null

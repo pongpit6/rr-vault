@@ -36,7 +36,7 @@ with sync_playwright() as p:
             if q.count(): q.click(); pg.wait_for_timeout(200)
             if T('garden-plant').count(): break
     if T('garden-plant').count():
-        T('garden-plant').click(); pg.wait_for_timeout(300); T('seed-rare').click(); pg.wait_for_timeout(200); ok('a rare seed makes planting free', 'ฟรี' in T('seed-picker').inner_text()); shot('garden'); n = farm()['bench']['it']['seed']; pg.locator('[data-testid^="seed-"]:not([data-testid="seed-picker"]):not([data-testid="seed-rare"]):not([data-testid="seed-close"])').first.click(); pg.wait_for_timeout(500); ok('the seed is used', farm()['bench']['it']['seed'] == n - 1)
+        T('garden-plant').click(); pg.wait_for_timeout(300); T('seed-rare').click(); pg.wait_for_timeout(200); ok('a rare seed makes planting free', 'ฟรี' in T('seed-picker').inner_text()); shot('garden'); n = farm()['bench']['it']['seed']; pg.locator('[data-testid^="seed-"]:not([data-testid="seed-picker"]):not([data-testid="seed-rare"]):not([data-testid="seed-close"])').first.click(); pg.wait_for_timeout(500); (T('ghand-skip').click(), pg.wait_for_timeout(500)) if T('ghand-skip').count() else None; ok('the seed is used', farm()['bench']['it']['seed'] == n - 1)
     else: ok('an empty bed to plant', False)
     T('garden-green').click(); pg.wait_for_timeout(600); pg.locator('[data-testid="green"] >> text=ผสมพันธุ์').first.click(); pg.wait_for_timeout(400); ok('two crossing tables', T('gh-t-1').count() == 1)
     for t in (0, 1):

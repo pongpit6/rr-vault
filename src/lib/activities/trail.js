@@ -276,11 +276,13 @@ export const DOORS = 4, FIND_A = 0.78
 /** which doors there are (places of the map) and which is right: fixed with the run */
 export function doorsOf(run) { const M = MAP_BY[run.map], l = shuffle(M.names.map((_, i) => i).slice(1), `${run.seed}:doors`, String).slice(0, DOORS); return { l, right: l[Math.floor(U(run.seed, 'right') * DOORS)] } }
 const wrongOf = (run) => { const D = doorsOf(run); return shuffle(D.l.filter((x) => x !== D.right), `${run.seed}:shut`, String) }
+/** what the clues say, in the order they are found: never a door he has already tried himself */
+const told = (run, st, n) => wrongOf(run).filter((x) => !(st.tried || []).includes(x)).slice(0, Math.min(3, n))
 /** the doors still open: as many wrong ones shut as clues are found, and those he has tried */
-export function openDoors(run, st) { const D = doorsOf(run), n = (st.clues || 0) + ((run.tr?.magnifier || 0) >= 5 ? 1 : 0); let shut = [...(st.tried || [])]; for (const x of wrongOf(run)) if (shut.length < 3 && !shut.includes(x) && wrongOf(run).indexOf(x) < n) shut.push(x); return D.l.filter((x) => !shut.includes(x)) }
+export function openDoors(run, st) { const D = doorsOf(run), n = (st.clues || 0) + ((run.tr?.magnifier || 0) >= 5 ? 1 : 0); const shut = [...(st.tried || []), ...told(run, st, n)]; return D.l.filter((x) => !shut.includes(x)) }
 const HINT = { treasure: 'รอยขุดเก่าไม่ได้อยู่แถว', relic: 'เศษภาชนะไม่เคยผ่าน', cipher: 'อักขระบนผนังไม่พูดถึง', mystery: 'พยานยืนยันว่าไม่ใช่', tracking: 'รอยเท้าเลี้ยวออกจาก', temple: 'ผนึกไม่ได้หันไปทาง' }
 /** the clues in words, in the order they are found */
-export const cluesOf = (run, st) => wrongOf(run).slice(0, Math.min(3, (st.clues || 0) + ((run.tr?.magnifier || 0) >= 5 ? 1 : 0))).map((x) => `${HINT[run.obj] || HINT.treasure}${MAP_BY[run.map].names[x]}`)
+export const cluesOf = (run, st) => told(run, st, (st.clues || 0) + ((run.tr?.magnifier || 0) >= 5 ? 1 : 0)).map((x) => `${HINT[run.obj] || HINT.treasure}${MAP_BY[run.map].names[x]}`)
 export const mayOpen = (st) => (st.clues || 0) >= 1
 export function applyDive(run, st, x) {
   if (st.done || st.failed) return null
