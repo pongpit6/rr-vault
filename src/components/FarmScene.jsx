@@ -15,7 +15,7 @@ import { drawAmbientList } from './ambient'
 import { sfx } from '../lib/sfx'
 import { motionOn } from '../lib/juice'
 import { blow, blowColour, drawPx, nick, started, warmBlow } from './pixBlow'
-import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
+import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, maidenOver, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
 
 const W = 400, H = 180, GY = 168
 const shadowCache = {}
@@ -541,7 +541,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       else if (p.kind === 'pix') { p.vy += 0.0009 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > p.floor) { p.y = p.floor; p.vy *= -0.35; p.vx *= 0.6 } g.globalAlpha = Math.min(1, p.life / 300); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); g.globalAlpha = 1 }
       else { p.y -= dt * 0.025; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0f172a'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y); g.textAlign = 'left' }
     }
-    { const u = levelUp(s, now); if (u != null) { const q = pos.knight || { x: 180, top: 100 }; strip(g, 'levelupglow', u, q.x, q.top + 22, 96); const z = 1 + Math.max(0, 1 - u * 6) * 1.2; g.save(); g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; g.translate(W / 2, 62); g.scale(z, z); g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; g.strokeText('LEVEL UP!', 0, 0); g.fillStyle = '#fde047'; g.fillText('LEVEL UP!', 0, 0); g.restore(); if (!s.lvSaid) { s.lvSaid = true; sfx('levelup') } } else s.lvSaid = false }
+    { const u = levelUp(s, now); if (u != null) { const q = pos.knight || { x: 180, top: 100 }; maidenOver(g, u, q.x, GY, GY - q.top, !JM.full); const z = 1 + Math.max(0, 1 - u * 6) * 1.2; g.save(); g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; g.translate(q.x - 86, 92); g.scale(z, z); g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; g.strokeText('LEVEL UP!', 0, 0); g.fillStyle = '#fde047'; g.fillText('LEVEL UP!', 0, 0); g.restore(); if (!s.lvSaid) { s.lvSaid = true; sfx('levelup') } } else s.lvSaid = false }
     if (s.army) armyRush(g, s, now, P.current.power || 50, party)
     drawDmg(g, s.dmg, dt)
     if (JM.full && casting) cutIn(g, k0 / CP, members.find((p) => p.id === c.who), skillOf(c.cast).name, now) // the caster's face crosses the screen

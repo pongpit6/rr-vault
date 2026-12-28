@@ -1,5 +1,6 @@
 /** Canvas helpers of the arcade games: pixel sprites, particles, bars and text. Game rules live in lib/arcade/*. */
 import { SHEETS } from '../../lib/spriteSheets'
+import { drawMaiden } from '../riseFx'
 import { heroSheet, petSprite } from '../../lib/heroStage'
 import { mirrorMon } from '../../lib/farmData'
 import { drawPxIcon, emoKey } from '../px'
@@ -45,7 +46,7 @@ export function actor(g, who, x, y, h, { act = 'idle', t = 0, p = null, face = 1
 export function pic(g, name, x, y, h, { alpha = 1, flip = false, rot = 0 } = {}) { const im = img(name); if (!im) return; const w = (h * im.naturalWidth) / im.naturalHeight; g.save(); g.globalAlpha *= alpha; g.translate(x, y); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore() }
 /** fill a box with a backdrop, cropped like object-fit: cover; ay 0..1 = which part of the height stays */
 export function cover(g, name, x, y, w, h, { ay = 1, dark = 0, ox = 0 } = {}) { const im = img(name); if (!im) { g.fillStyle = '#1e293b'; g.fillRect(x, y, w, h) } else { const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / k, sh = h / k; g.drawImage(im, (im.naturalWidth - sw) * (0.5 + ox), (im.naturalHeight - sh) * ay, sw, sh, x, y, w, h) } if (dark) { g.fillStyle = `rgba(8,12,28,${dark})`; g.fillRect(x, y, w, h) } }
-export const icon = (g, e, x, y, s) => { const k = emoKey(e) || e; if (String(k).startsWith('gv/')) { const im = img(k); if (im) { const m = s / Math.max(im.naturalWidth, im.naturalHeight), a = im.naturalWidth * m, b = im.naturalHeight * m; g.drawImage(im, x - a / 2, y - b / 2, a, b) } return } if (!drawPxIcon(g, k, x - s / 2, y - s / 2, s)) { if (/^[a-z]\w+$/.test(k)) { pic(g, k, x, y + s / 2, s); return } g.font = `${s * 0.8}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y) } }
+export const icon = (g, e, x, y, s) => { const k = emoKey(e) || e; if (/^(gv|big)\//.test(k)) { const im = img(k); if (im) { const m = s / Math.max(im.naturalWidth, im.naturalHeight), a = im.naturalWidth * m, b = im.naturalHeight * m; g.drawImage(im, x - a / 2, y - b / 2, a, b) } return } if (!drawPxIcon(g, k, x - s / 2, y - s / 2, s)) { if (/^[a-z]\w+$/.test(k)) { pic(g, k, x, y + s / 2, s); return } g.font = `${s * 0.8}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y) } }
 /** what he plays with: with a mouse nobody is told to tap */
 export const words = { pc: false }
 /** how wide a line of text() is, to put the next thing beside it */
@@ -94,6 +95,14 @@ export function makeFx(calm = false) {
   F.rays = (x, y, { c = '#fde68a', r = 60, n = 10, life = 0.8 } = {}) => add({ k: 'rays', x, y, c, r, n, life })
   /** a strip of the Pixel Grove set */
   F.gv = (name, x, y, h, o) => F.sheet(`gv/${name}`, x, y, h, o)
+  /** a level gained, or back on his feet: the maiden rises over him. (x, y) = his feet, h = his height, at() = where he stands now */
+  F.maiden = (x, y, h, { life = 1.3, at = null } = {}) => add({ k: 'maiden', x, y, h, at, life: calm ? 0.8 : life })
+  /** something he now has: it rises from where it lay, turns once and stays over his head for a moment */
+  F.gain = (name, x, y, h, { life = 1 } = {}) => add({ k: 'gain', name, x, y, h, life })
+  /** light falls out of an open door onto the floor before it */
+  F.door = (x, y, h, { life = 1.4, c = '#fef3c7' } = {}) => add({ k: 'door', x, y, h, c, life })
+  /** petals or leaves, blown up and sinking */
+  F.petals = (x, y, { n = 18, colors = ['#fbcfe8', '#fda4af', '#fff'], w = 160, life = 1.2 } = {}) => { for (let i = 0; i < (calm ? n / 3 : n); i++) add({ k: 'petal', x: x + (R() - 0.5) * w, y, vx: (R() - 0.5) * 70, vy: -120 - R() * 130, g: 190, c: colors[i % colors.length], size: 4 + R() * 4, w: R() * 6, life: life * (0.7 + R() * 0.5) }) }
   /** the foe that stood at (x, y) dies in the way of its kind; big = a boss: it cracks, bursts and falls apart. dir = where the blow threw it */
   F.die = (x, y, { big = false, dir = 0, far = 90, style = null, air = false } = {}) => {
     const q = lastSeen(x, y, big ? far * 2 : far); if (!q) return null; const st = style || (big ? 'boss' : deathOf(q.id)); if (calm) { add({ k: 'die', q, st: 'fade', x: q.x, y: q.y, life: 0.35 }); return st }
@@ -121,6 +130,10 @@ export function makeFx(calm = false) {
       else if (p.k === 'still') { const z = q < 0.18 ? 0.6 + (q / 0.18) * 0.55 : q < 0.3 ? 1.15 - ((q - 0.18) / 0.12) * 0.15 : 1; g.globalAlpha = q > 0.75 ? (1 - q) * 4 : 1; pic(g, p.name, p.x, p.y, p.h * z) }
       else if (p.k === 'rays') { g.globalAlpha = 0.5 * Math.min(1, q * 6) * (1 - q); g.translate(p.x, p.y); g.rotate(calm ? 0 : p.t * 0.9); g.fillStyle = p.c; const r = p.r * Math.min(1, 0.4 + q * 2.4); for (let i = 0; i < p.n; i++) { const a = (i * 6.2832) / p.n; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + 3 / p.n) * r, Math.sin(a + 3 / p.n) * r); g.fill() } }
       else if (p.k === 'die') dying(g, p, q)
+      else if (p.k === 'maiden') { const [x, y] = p.at?.() || [p.x, p.y]; g.globalAlpha = 1; drawMaiden(g, img('big/maiden'), q, x, y, p.h, calm) }
+      else if (p.k === 'gain') { const u = Math.min(1, q / 0.35), e = 1 - (1 - u) ** 3, turn = calm ? 1 : Math.cos(u * 6.283); g.globalAlpha = Math.min(1, (1 - q) * 5); g.translate(p.x, p.y - e * p.h * 0.9); g.scale(Math.abs(turn) < 0.12 ? 0.12 : turn, 1); icon(g, p.name, 0, 0, p.h) }
+      else if (p.k === 'door') { const a = Math.min(1, q * 7) * Math.min(1, (1 - q) * 2.5), l = p.h * (calm ? 1 : Math.min(1, q * 4)); g.fillStyle = p.c; for (const [z, o] of [[1, 0.16], [0.62, 0.22], [0.3, 0.3]]) { g.globalAlpha = a * o; g.beginPath(); g.moveTo(p.x - p.h * 0.18, p.y); g.lineTo(p.x + p.h * 0.18, p.y); g.lineTo(p.x + p.h * (0.18 + 0.5 * z), p.y + l * 1.6); g.lineTo(p.x - p.h * (0.18 + 0.5 * z), p.y + l * 1.6); g.fill() } }
+      else if (p.k === 'petal') { g.globalAlpha = Math.min(1, (1 - q) * 3); g.fillStyle = p.c; g.translate(p.x + Math.sin(p.t * 6 + p.w) * 9, p.y); g.rotate(p.t * 3 + p.w); g.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2) }
       else if (p.k === 'coin') { const u = Math.max(0, (p.t - 0.24) / (p.life - 0.24)), e = u * u, a = Math.min(1, p.t / 0.24), bx = p.sx + p.jx * a, by = p.sy + p.jy * Math.sin(a * 1.57); g.globalAlpha = 1; icon(g, '🪙', bx + (p.to.x - bx) * e, by + (p.to.y - by) * e, 20 - 5 * u) }
       else if (p.k === 'beam') { g.strokeStyle = p.c; g.lineWidth = p.w * (1 - q); g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x2, p.y2); g.stroke() }
       else if (p.k === 'fall') { g.globalAlpha = 1; pic(g, p.name, p.x, p.y - p.from * (1 - q), p.h) }

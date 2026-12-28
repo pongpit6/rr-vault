@@ -9,6 +9,7 @@
  *   dissolve(el, { dir })   break an element (Actor / img) into pixels
  * `at` is an element or { x, y } in viewport pixels.
  */
+import { BLOWS, drawWork } from '../components/riseFx'
 import { GV } from './gvSheets'
 import { motionOn } from './juice'
 
@@ -125,6 +126,10 @@ function tick(now) {
     } else if (p.kind === 'strip') {
       const im = p.img; if (p.age < 0 || !im.complete || !im.naturalWidth) continue
       const f = Math.min(p.n - 1, Math.floor(k * p.n)), z = p.size; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(im, f * p.w, 0, p.w, p.w, Math.round(p.x - z / 2), Math.round(p.y - z / 2), z, z)
+    } else if (p.kind === 'heart') {
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, fade * 3); const z = Math.round(p.size), x = Math.round(p.x), y = Math.round(p.y); g.fillStyle = '#fb7185'; for (const [a, b, w] of [[-2, -1, 2], [1, -1, 2], [-3, 0, 7], [-2, 1, 5], [-1, 2, 3], [0, 3, 1]]) g.fillRect(x + a * z, y + b * z, w * z, z)
+    } else if (p.kind === 'crew') {
+      if (!p.el.isConnected) { p.life = 0; continue } const u = Math.min(1, p.age / 850); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; drawWork(g, pimg, { u, up: Math.max(0, p.age - 850) / 1000, hit: u < 1 && (u * BLOWS) % 1 < 0.2 }, p.x, p.y, p.size, p.size * 0.5)
     } else if (p.kind === 'plus') {
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.max(0, fade)
       g.fillStyle = p.color; const z = p.size; g.fillRect(p.x - z / 2, p.y - z / 6, z, z / 3); g.fillRect(p.x - z / 6, p.y - z / 2, z / 3, z)
@@ -145,7 +150,12 @@ export function sheet(at, name, { size = 120, life = 560, flip = false, dx = 0, 
 }
 
 const strips = {}
-/** one of the Pixel Grove strips (lib/gvSheets.js) over the page: strip('.tn-out', 'levelupglow'); at = an element, a point or a selector */
+const pimg = (n) => { const im = strips[n] || (strips[n] = Object.assign(new Image(), { src: `./sprites/${n}.png` })); return im.complete && im.naturalWidth ? im : null }
+/** builders at work in front of an element for .85 s, then the cloth falls (components/riseFx.js) */
+export function crew(at, { h = 110 } = {}) { const el = typeof at === 'string' ? document.querySelector(at) : at; if (!el || !motionOn().full || !ok()) return; pimg('big/scaffold'); pimg('big/mason'); const r = el.getBoundingClientRect(); add({ kind: 'crew', el, x: r.left + r.width / 2, y: r.bottom, size: h, life: 1550, vx: 0, vy: 0 }) }
+/** hearts for a new friend */
+export function hearts(at, { n = 7 } = {}) { if (!ok() || at === null) return; const c = pt(at); for (let i = 0; i < n; i++) add({ kind: 'heart', x: c.x + rnd(-52, 52), y: c.y + rnd(-26, 22), vx: rnd(-14, 14), vy: rnd(-90, -45), life: rnd(800, 1300), size: rnd(1.8, 3) }) }
+/** one of the Pixel Grove strips (lib/gvSheets.js) over the page: strip('.tn-out', 'hammercrush'); at = an element, a point or a selector */
 export function strip(at, name, { size = 130, life = 620, delay = 0, dx = 0, dy = 0 } = {}) {
   const S = GV[`gv/${name}`]; if (!S || !motionOn().full) return; const img = strips[name] || (strips[name] = Object.assign(new Image(), { src: `./sprites/gv/${name}.png` }))
   setTimeout(() => { const el = typeof at === 'string' ? document.querySelector(at) : at; if (!el || !ok()) return; const p = pt(el); add({ kind: 'strip', img, n: S.n, w: S.w, size, life, x: p.x + dx, y: p.y + dy, vx: 0, vy: 0 }) }, delay + (img.complete ? 0 : 60))

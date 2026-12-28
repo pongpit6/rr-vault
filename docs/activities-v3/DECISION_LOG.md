@@ -690,3 +690,10 @@ Every game got one thing to do that no other has. Rewards, drop odds and stars u
 - **Crystal Duel, looks only:** the menu is a card duel room (every opponent at his table, the start button between the two players), 15 packs, five rank medals, status badges, red backs for the opponent, faces that change with the match, 31 big leader pictures. `src/lib/duel` untouched.
 - Pictures by GPT in the owner's ChatGPT, one pixel grid. PixelLab 0. Fetched when needed.
 
+## 123. A step up is told by somebody, not by gold rings (owner 28 Dec 2026, 16:10)
+The owner disliked one effect we had used in fifteen places: a gold column with rings (`gv/levelupglow`). It is gone, picture and all. One event, one clear picture:
+- **A level gained** (hunt, battle scene, the full screen level card, Swarm): a guardian maiden of our own design rises over the hero, rings her bell and flies off in feathers. She also comes when he gets up again in Brawl and in the towers. No rings or rays are laid over her.
+- **A tower goes up** (both tower games): two builders hammer in front of a covered scaffold for .85 s, the old tower stands meanwhile, then the cloth falls and the new one shows. The rules do not wait: it keeps shooting. In the endless game the picture changes with every second step; a pennant marks the steps between, and each step is a little larger.
+- **Other places:** key rises over his head, light falls out of the open door, coins for a rich chest, a splash for the largest herb, the gift itself in Town Raid, petals in the garden, hammer sparks in Crafting, builders for Town Projects, hearts for a new pet, small stars for new clothes.
+- Reduced motion: one still picture of the maiden, no builders. Codex advised on layering, steps that follow quickly and calm mode. Pictures by GPT, PixelLab 0. Looks only. `tests/check-rise.mjs`.
+
