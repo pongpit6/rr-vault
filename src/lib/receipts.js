@@ -1,7 +1,8 @@
 /**
  * Two devices earned and spent while they could not see each other (gameMerge.js). Numbers alone cannot tell "the same reward twice" from "two rewards", receipts can:
  * the receipts both sides added since their shared copy are put into one list, each once, and paid again from the shared copy by the same rules as in play
- * (progress.js grant, missions.js claimTickets). What a side changed without a receipt (an older version of the app) goes on top, by the old rule (stock).
+ * (progress.js grant, missions.js claimTickets). Only when a side has nothing but receipts since the shared copy: one that an older version of the app wrote on
+ * (tickets or EXP that no receipt explains) is merged by the old rules of gameMerge.js as a whole, never half and half.
  */
 import { MILESTONES, PAY, grant, levelOf, spentOn } from './activities/progress'
 import { TICKET_WEEK, claimTickets, settleTickets } from './missions'
@@ -30,83 +31,87 @@ function sideOf(id0, g, l, r, localNewer) {
 export function mergeProgress(b, l, r, out, localNewer) {
   for (const g of Object.keys(out.progress || {})) {
     const B = b.progress?.[g], L = l.progress?.[g], R = r.progress?.[g]; if (!L || !R) continue
-    const fresh = (x) => Object.keys(x.paid || {}).filter((k) => !(B?.paid || {})[k]), full = (v) => (Array.isArray(v) && v.length > 3 ? v : null), nl = fresh(L), nr = fresh(R), al = (k) => full(L.paid?.[k]) || (L.paid?.[k] ? full(R.paid?.[k]) : null), ar = (k) => full(R.paid?.[k]) || (R.paid?.[k] ? full(L.paid?.[k]) : null) // the same day written by an older app: it was paid the same
+    const fresh = (x) => Object.keys(x.paid || {}).filter((k) => !(B?.paid || {})[k]), full = (v) => (Array.isArray(v) && v.length > 3 ? v : null), nl = fresh(L), nr = fresh(R)
+    if (![...nl.map((k) => L.paid[k]), ...nr.map((k) => R.paid[k])].every(full)) continue // an older app was here
     const base = { progress: B ? { [g]: B } : {}, week: b.week?.[g] ? { [g]: b.week[g] } : {} }, order = (a) => a.sort((p, q) => String(p[1][2]).localeCompare(String(q[1][2]))), run = (a) => order(a).reduce((act, [k, x]) => grant(act, g, k, x[3], x[2]).act, base)
-    const own = (at, ks) => run(ks.filter(at).map((k) => [k, at(k)])), union = []
+    const ol = run(nl.map((k) => [k, L.paid[k]])).progress[g] || {}, or = run(nr.map((k) => [k, R.paid[k]])).progress[g] || {}; if (num(L.xp) !== num(ol.xp) || num(R.xp) !== num(or.xp)) continue
     // two claimed ends of one run: the better one, as a whole
-    const total = (x, id) => Object.entries(x.paid || {}).reduce((a, [k, v]) => a + (k.split(':')[1] === id && Array.isArray(v) ? v[3] : 0), 0)
+    const union = [], total = (x, id) => Object.entries(x.paid || {}).reduce((a, [k, v]) => a + (k.split(':')[1] === id && Array.isArray(v) ? v[3] : 0), 0)
     for (const k of new Set([...nl, ...nr])) {
-      const a = nl.includes(k) ? al(k) : null, z = nr.includes(k) ? ar(k) : null, id = k.split(':')[1]; let side = sideOf(id, g, l, r, localNewer); if (side === 'more') side = total(L, id) >= total(R, id) ? 'local' : 'remote'
-      const gone = side && ((side === 'local' && !nl.includes(k)) || (side === 'remote' && !nr.includes(k))); if (gone) continue
-      const x = a && z ? [...(side ? (side === 'local' ? a : z) : localNewer ? a : z)] : a || z; if (!x) continue; if (a && z) x[2] = [a[2], z[2]].sort()[0]; union.push([k, x])
+      const a = nl.includes(k) ? L.paid[k] : null, z = nr.includes(k) ? R.paid[k] : null, id = k.split(':')[1]; let side = sideOf(id, g, l, r, localNewer); if (side === 'more') side = total(L, id) >= total(R, id) ? 'local' : 'remote'
+      if ((side === 'local' && !a) || (side === 'remote' && !z)) continue
+      const x = [...(a && z ? ((side ? side === 'local' : localNewer) ? a : z) : a || z)]; if (a && z) x[2] = [a[2], z[2]].sort()[0]; union.push([k, x])
     }
-    const all = run(union), A = all.progress[g] || {}, OL = own(al, nl), OR = own(ar, nr), ol = OL.progress[g] || {}, or = OR.progress[g] || {}, prog = { ...out.progress[g], paid: { ...out.progress[g].paid, ...(A.paid || {}) } }
-    const cost = (x) => spentOn(x?.tracks) - spentOn(B?.tracks)
-    // the newest week: what older apps earned in it without amounts goes under the same cap
-    const W = [l.week?.[g]?.wk, r.week?.[g]?.wk, all.week[g]?.wk].filter(Boolean).sort().at(-1), wk = (act, f) => (act.week?.[g]?.wk === W ? num(act.week[g][f]) : 0), over = {}
-    if (W) { const now = { wk: W }; for (const [f, cap] of [['xp', PAY[g]?.capXp], ['tk', PAY[g]?.capTk]]) { const v = wk(all, f) + stock(Math.max(0, wk(l, f) - wk(OL, f)), Math.max(0, wk(r, f) - wk(OR, f))); over[f] = cap ? Math.max(0, v - cap) : 0; now[f] = v - over[f] } out = { ...out, week: { ...out.week, [g]: now } } }
-    prog.xp = Math.max(0, num(A.xp) + stock(num(L.xp) - num(ol.xp), num(R.xp) - num(or.xp)) - (over.xp || 0))
-    prog.tokens = Math.max(0, num(A.tokens) + stock(num(L.tokens) - num(ol.tokens) + cost(L), num(R.tokens) - num(or.tokens) + cost(R)) - (over.tk || 0) - cost(out.progress[g])) // every rank that is there is paid for once
+    const all = run(union), A = all.progress[g] || {}, prog = { ...out.progress[g], paid: { ...out.progress[g].paid, ...(A.paid || {}) } }, cost = (x) => spentOn(x?.tracks) - spentOn(B?.tracks)
+    prog.xp = num(A.xp); prog.tokens = Math.max(0, num(A.tokens) + stock(num(L.tokens) - num(ol.tokens) + cost(L), num(R.tokens) - num(or.tokens) + cost(R)) - cost(out.progress[g])) // every rank that is there is paid for once
     if (union.length) prog.lifetimeStats = { ...prog.lifetimeStats, ...(A.lifetimeStats || {}) }
     prog.unlocks = [...new Set([...(L.unlocks || []), ...(R.unlocks || []), ...MILESTONES.filter((m) => m.lv <= levelOf(prog.xp)).map((m) => `lv${m.lv}`)])]
-    out = { ...out, progress: { ...out.progress, [g]: prog } }
+    out = { ...out, progress: { ...out.progress, [g]: prog }, ...(all.week[g] ? { week: { ...out.week, [g]: all.week[g] } } : {}) }
   }
   return out
 }
 
-/** the ticket receipts both sides added: each once; one that both have in different sizes: the larger. A side whose older app wrote no amounts for a receipt the other side has too was paid the same.
- *  Order: the oldest week, then what is earned (rewards without a second chance last, so they are the ones that wait over the cap), then purchases in the order they were made */
-function events(b, l, r) {
-  const has = new Set(b?.done || []), fresh = (x) => (x?.done || []).filter((k) => !has.has(k)), nl = fresh(l), nr = fresh(r), sl = new Set(nl), sr = new Set(nr), at = (x, k) => (x?.amt?.[k]?.w ? x.amt[k] : null)
-  const cls = (x) => (x.n < 0 || x.no ? 2 : x.k ? 1 : 0), order = (a) => a.sort((p, q) => String(p[1].w).localeCompare(String(q[1].w)) || cls(p[1]) - cls(q[1]) || (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0))
-  const L = order(nl.map((k) => [k, at(l, k) || (sr.has(k) ? at(r, k) : null)]).filter((e) => e[1])), R = order(nr.map((k) => [k, at(r, k) || (sl.has(k) ? at(l, k) : null)]).filter((e) => e[1])), all = new Map(L)
-  for (const [k, z] of R) { const a = all.get(k); all.set(k, !a ? z : { ...(z.no || (!a.no && z.n > a.n) ? z : a), w: [a.w, z.w].sort()[0] }) }
-  return { L, R, all: order([...all]), keys: [...new Set([...nl, ...nr])] }
-}
+// ---- tickets and everything that came or went with them: the balance, things in the bag, equipment shards, FIAT and GOLD, cosmetics, the limits of the shop, the ledger
+const T = (x) => x?.farm?.tickets || {}, owes = (t) => num(t.bal) + (t.pend || []).reduce((a, p) => a + num(p.n), 0), slot = (x) => `${x.i}|${x.l}`
 const sumOf = (a, f) => { const o = {}; for (const [, x] of a) for (const [k, n] of Object.entries(x[f] || {})) o[k] = (o[k] || 0) + n; return o }
+/** Order: the oldest week, then what is earned (rewards without a second chance last, so they are the ones that wait over the cap), then purchases in the order they were made */
+const cls = (x) => (x.n < 0 || x.no ? 2 : x.k ? 1 : 0), order = (a) => a.sort((p, q) => String(p[1].w).localeCompare(String(q[1].w)) || cls(p[1]) - cls(q[1]) || (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0))
+/** the receipts a document has that the shared copy has not; null = one without its amount: an older app */
+function freshOf(b, x) { const has = new Set(T(b).done || []), t = T(x), a = []; for (const k of t.done || []) if (!has.has(k)) { const e = t.amt?.[k]; if (!e?.w) return null; a.push([k, e]) } return order(a) }
+/** the receipts of both sides, each once; one that both have in different sizes: the larger */
+function union(L, R) { const all = new Map(L); for (const [k, z] of R) { const a = all.get(k); all.set(k, !a ? z : { ...(!a.no && z.n > a.n ? z : a), w: [a.w, z.w].sort()[0] }) } return order([...all]) }
+/** play receipts from the shared copy on. With `off` a purchase that the tickets do not pay or the shop does not allow is left out and noted there */
+function play(b, list, week, off = null) {
+  const paid = {}, cnt = {}; for (const [, x] of list) if (x.g) paid[x.g] = Math.min(paid[x.g] ?? Infinity, x.u - x.n)
+  let t = { ...T(b) }; for (const [k, x] of list) {
+    if (x.no) continue; t = settleTickets(t, x.w) // a purchase of a new week can be paid with what waited for it
+    if (x.n < 0) { if (x.l) cnt[slot(x)] ??= b?.farm?.exch?.[x.i]?.key === x.l ? num(b.farm.exch[x.i].n) : 0; if (off && (num(t.bal) + x.n < 0 || (x.l && cnt[slot(x)] >= x.m))) { off.push(k); continue } if (x.l) cnt[slot(x)]++; t = { ...t, bal: num(t.bal) + x.n }; continue }
+    let n = x.n; if (x.g) { n = Math.max(0, x.u - paid[x.g]); paid[x.g] = Math.max(paid[x.g], x.u) } t = claimTickets(t, n, x.w, k, !!x.k).tickets
+  }
+  return { t: settleTickets(t, week), cnt }
+}
+/** a purchase taken back as a whole: the tickets return, what it gave goes, and the receipt says so for good */
+function undo(d, k) {
+  const x = T(d).amt?.[k]; if (!x || x.no || !(x.n < 0)) return d
+  const t = T(d), amt = { ...t.amt, [k]: { n: 0, w: x.w, no: 1 } }, farm = { ...d.farm, tickets: { ...t, bal: num(t.bal) - x.n, amt } }, o = { ...d, farm }
+  if (x.b) { farm.bag = { ...farm.bag }; for (const [i, n] of Object.entries(x.b)) if (i === '#shards') farm.eq = { ...farm.eq, shards: Math.max(0, num(farm.eq?.shards) - n) }; else { const v = num(farm.bag[i]) - n; if (v > 0) farm.bag[i] = v; else delete farm.bag[i] } }
+  for (const [f, n] of Object.entries(x.c || {})) o[f] = num(o[f]) - n
+  if (x.l && farm.exch?.[x.i]?.key === x.l) farm.exch = { ...farm.exch, [x.i]: { ...farm.exch[x.i], n: Math.max(0, num(farm.exch[x.i].n) - 1) } }
+  if (x.s && o.cosmetics?.[x.s] && !Object.values(amt).some((y) => y.s === x.s)) { o.cosmetics = { ...o.cosmetics }; delete o.cosmetics[x.s] }
+  if (Array.isArray(o.econLog)) o.econLog = o.econLog.filter((e) => e.rid !== k)
+  return o
+}
 /**
- * Tickets and everything that came or went with them: the balance, the things in the bag, equipment shards, FIAT and GOLD, cosmetics, the limits of the shop, the ledger. A purchase is one deal:
- * it stands when the tickets of both devices together can pay it and the shop still allows it, else all of it is undone (the ticket stays, the thing does not come).
+ * Before anything is merged: a purchase is one deal. It stands when the tickets of both devices together can pay it and the shop still allows it, else all of it is undone, on every copy.
+ * → { b, l, r, deal }: deal = the receipts to play (mergeDeals), or null when an older app changed tickets on one side.
  */
-export function mergeDeals(b, l, r, out) {
-  const T = (x) => x?.farm?.tickets || {}, tb = T(b), tl = T(l), tr = T(r), week = [tb.week, tl.week, tr.week].filter(Boolean).sort().at(-1); if (!week || !out.farm || (same(tb, tl) && same(tb, tr))) return out
-  const E = events(tb, tl, tr), farm = { ...out.farm }
-  // the shop's limits: what is used up already, and what older versions bought without a receipt
-  const lim = (x) => `${x.i}|${x.l}`, used = (x, e) => (x?.farm?.exch?.[e.i]?.key === e.l ? num(x.farm.exch[e.i].n) : 0), n0 = {}; for (const [, x] of E.all) if (x.l && n0[lim(x)] == null) { const c0 = used(b, x), own = (s) => s.filter(([, y]) => y.l && !y.no && lim(y) === lim(x)).length; n0[lim(x)] = c0 + Math.max(0, used(l, x) - c0 - own(E.L)) + Math.max(0, used(r, x) - c0 - own(E.R)) }
-  const run = (a, start, strict) => {
-    const paid = {}, cnt = { ...n0 }, ok = []; for (const [, x] of a) if (x.g) paid[x.g] = Math.min(paid[x.g] ?? Infinity, x.u - x.n)
-    let t = { ...tb, bal: num(tb.bal) + start.bal, got: num(tb.got) + start.got }
-    for (const [k, x] of a) {
-      if (x.no) { ok.push([k, x]); continue }
-      if (x.n < 0) { if (strict && (num(t.bal) + x.n < 0 || (x.l && cnt[lim(x)] >= x.m))) { ok.push([k, { n: 0, w: x.w, no: 1 }]); continue } if (x.l) cnt[lim(x)]++; t = { ...t, bal: num(t.bal) + x.n }; ok.push([k, x]); continue }
-      let n = x.n; if (x.g) { n = Math.max(0, x.u - paid[x.g]); paid[x.g] = Math.max(paid[x.g], x.u) } t = claimTickets(t, n, x.w, k, !!x.k).tickets; ok.push([k, x])
-    }
-    return { t: settleTickets(t, week), ok, cnt }
+export function agree(b, l, r) {
+  const gone = (d) => Object.entries(T(d).amt || {}).filter(([, x]) => x.no).map(([k]) => k), all = (ks) => { for (const k of new Set(ks)) { b = undo(b, k); l = undo(l, k); r = undo(r, k) } }
+  all([...gone(l), ...gone(r)])
+  const week = [b, l, r].map((x) => T(x).week).filter(Boolean).sort().at(-1), EL = freshOf(b, l), ER = freshOf(b, r); if (!week || !EL || !ER) return { b, l, r, deal: null }
+  const mine = (x, E) => owes(play(b, E, week).t) === owes(settleTickets(T(x), week)); if (!mine(l, EL) || !mine(r, ER)) return { b, l, r, deal: null }
+  const off = []; if (EL.length && ER.length) play(b, union(EL, ER), week, off); if (!off.length) return { b, l, r, deal: { week, EL, ER } }
+  all(off); return { b, l, r, deal: { week, EL: freshOf(b, l), ER: freshOf(b, r) } }
+}
+/** out = the documents merged field by field; tickets and what the receipts explain are played again from the shared copy */
+export function mergeDeals(b, l, r, out, deal) {
+  const tb = T(b), tl = T(l), tr = T(r); if (!out.farm?.tickets || same(tl, tr)) return out
+  const done = [...new Set([...(tb.done || []), ...(tl.done || []), ...(tr.done || [])])].slice(-300), amt = Object.fromEntries(Object.entries({ ...tb.amt, ...tl.amt, ...tr.amt }).slice(-300)), farm = { ...out.farm }
+  if (!deal) { // the old rule: the larger change of the balance; no receipt and nothing that waits for next week is forgotten
+    const week = [tb.week, tl.week, tr.week].filter(Boolean).sort().at(-1); if (!week) return out
+    const L = settleTickets(tl, week), R = settleTickets(tr, week), pend = new Map([...(L.pend || []), ...(R.pend || [])].map((p) => [p.key, p]))
+    farm.tickets = { ...farm.tickets, week, done, ...(tl.amt || tr.amt ? { amt } : {}), pend: [...pend.values()], bal: Math.max(0, num(tb.bal) + stock(num(L.bal) - num(tb.bal), num(R.bal) - num(tb.bal))), got: Math.max(num(L.got), num(R.got)) }
+    return { ...out, farm }
   }
-  const zero = { bal: 0, got: 0 }, L = settleTickets(tl, week), R = settleTickets(tr, week), ol = run(E.L, zero).t, or = run(E.R, zero).t, rest = (f) => stock(num(L[f]) - num(ol[f]), num(R[f]) - num(or[f])), more = { bal: rest('bal'), got: 0 }
-  const A = run(E.all, more, E.L.length > 0 && E.R.length > 0), pend = new Map((A.t.pend || []).map((p) => [p.key, p])); let bal = num(A.t.bal), got = num(A.t.got) + rest('got')
-  // what waits for next week, by its sum (which reward waits depends on the order it was claimed in): an older app wrote no amounts
-  const wait = (t) => (t.pend || []).reduce((a, p) => a + num(p.n), 0); let left = stock(wait(L) - wait(ol), wait(R) - wait(or))
-  for (const p of [...(L.pend || []), ...(R.pend || [])]) if (left > 0 && !E.all.some(([k]) => k === p.key) && !pend.has(p.key)) { const n = Math.min(left, p.n); left -= n; pend.set(p.key, { ...p, n }) }
-  for (const [k, p] of [...pend]) if (left < 0) { const n = Math.min(-left, p.n); left += n; if (p.n > n) pend.set(k, { ...p, n: p.n - n }); else pend.delete(k) }
-  if (left > 0) pend.set(`merge:${week}:wait`, { key: `merge:${week}:wait`, at: Date.now(), n: left })
-  if (got > TICKET_WEEK) { const n = Math.min(bal, got - TICKET_WEEK), k = `merge:${week}:${E.keys.length}`; got = TICKET_WEEK; bal -= n; if (n > 0) pend.set(k, { key: k, at: Date.now(), n }) }
-  const amt = { ...(tb.amt || {}) }; for (const [k, x] of A.ok) amt[k] = x
-  for (const t of [tl, tr]) for (const [k, x] of Object.entries(t.amt || {})) if (x.no) amt[k] = x // undone in an earlier merge stays undone
-  farm.tickets = { ...farm.tickets, week, done: [...(tb.done || []), ...E.keys].slice(-300), amt: Object.fromEntries(Object.entries(amt).slice(-300)), pend: [...pend.values()], bal: Math.max(0, bal), got: Math.max(0, got) }
+  const { week, EL, ER } = deal, E = union(EL, ER), A = play(b, E, week); for (const [k, x] of E) amt[k] = x
+  farm.tickets = { ...farm.tickets, week, done, amt, pend: A.t.pend || [], bal: Math.max(0, num(A.t.bal)), got: num(A.t.got) }
   // things: every receipt's things once; whatever else changed as before
-  const goods = sumOf(A.ok, 'b'), gl = sumOf(E.L, 'b'), gr = sumOf(E.R, 'b'), bag = { ...(farm.bag || {}) }
-  for (const k of new Set([...Object.keys(goods), ...Object.keys(gl), ...Object.keys(gr)])) { const get = k === '#shards' ? (x) => num(x?.farm?.eq?.shards) : (x) => num(x?.farm?.bag?.[k]), b0 = get(b), v = Math.max(0, b0 + (goods[k] || 0) + stock(get(l) - b0 - (gl[k] || 0), get(r) - b0 - (gr[k] || 0))); if (k === '#shards') farm.eq = { ...(farm.eq || {}), shards: v }; else if (v) bag[k] = v; else delete bag[k] }
+  const goods = sumOf(E, 'b'), gl = sumOf(EL, 'b'), gr = sumOf(ER, 'b'), bag = { ...farm.bag }
+  for (const k of Object.keys(goods)) { const get = k === '#shards' ? (x) => num(x?.farm?.eq?.shards) : (x) => num(x?.farm?.bag?.[k]), b0 = get(b), v = Math.max(0, b0 + goods[k] + stock(get(l) - b0 - (gl[k] || 0), get(r) - b0 - (gr[k] || 0))); if (k === '#shards') farm.eq = { ...farm.eq, shards: v }; else if (v) bag[k] = v; else delete bag[k] }
   farm.bag = bag
-  // the shop's counters
-  for (const [, x] of A.ok) if (x.l) { const c = farm.exch?.[x.i]; if (!c || c.key <= x.l || !c.key) farm.exch = { ...(farm.exch || {}), [x.i]: { key: x.l, n: A.cnt[lim(x)] } } }
-  // money of the game, cosmetics, ledger
-  const o = { ...out, farm }, cash = sumOf(A.ok, 'c'), cl = sumOf(E.L, 'c'), cr = sumOf(E.R, 'c')
-  for (const f of ['fiat', 'gold']) if (cl[f] || cr[f]) { const b0 = num(b?.[f]), x = num(l[f]) - b0 - (cl[f] || 0), y = num(r[f]) - b0 - (cr[f] || 0); o[f] = b0 + (cash[f] || 0) + (Math.abs(x - y) < 1e-9 ? x : x + y) }
-  const off = new Set(Object.entries(amt).filter(([, x]) => x.no).map(([k]) => k)); if (off.size) {
-    if (Array.isArray(o.econLog)) o.econLog = o.econLog.filter((e) => !off.has(e.rid))
-    const gives = (a, c) => a.some(([, x]) => x.s === c); for (const c of new Set([...E.L, ...E.R].map(([, x]) => x.s).filter(Boolean))) if (!gives(A.ok, c) && !b?.cosmetics?.[c] && !(l.cosmetics?.[c] && !gives(E.L, c)) && !(r.cosmetics?.[c] && !gives(E.R, c))) { o.cosmetics = { ...(o.cosmetics || {}) }; delete o.cosmetics[c] }
-  }
+  for (const [, x] of E) if (x.l && !(farm.exch?.[x.i]?.key > x.l)) farm.exch = { ...farm.exch, [x.i]: { key: x.l, n: A.cnt[slot(x)] } } // the shop's counters
+  const o = { ...out, farm }, cash = sumOf(E, 'c'), cl = sumOf(EL, 'c'), cr = sumOf(ER, 'c'), keys = (a) => a.filter(([, x]) => x.c).map(([k]) => k).sort().join()
+  if (keys(EL) !== keys(ER)) for (const f of ['fiat', 'gold']) if (cash[f]) { const b0 = num(b?.[f]); o[f] = b0 + cash[f] + (num(l[f]) - b0 - (cl[f] || 0)) + (num(r[f]) - b0 - (cr[f] || 0)) } // the same receipts on both sides: field by field was right
   return o
 }
 const RANK = { bronze: 1, silver: 2, gold: 3 }
