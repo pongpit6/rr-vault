@@ -17,6 +17,14 @@ export function strip(g, name, u, x, y, z, alpha = 1) { const im = still(`gv/${n
 export const gvFx = (name, x, y, z, life = 420, wait = 0) => ({ kind: 'gv', name, x, y, z, life: life + wait, max: life })
 const word = (text, x, y, color, life = 700) => ({ kind: 'num', text, x, y, life, color })
 
+/** does the one in front glow? In a fight the fight says so; before and after it, the last one keeps its form; in the crystal core everything glows */
+export const glowNow = (s, c, mapId) => (c && !c.spar ? !!c.glow : (!!s.monGlow && s.monId != null) || mapId === 'core')
+/** another land is chosen: once no real fight is left, the one from the old land goes, with its glow and its backdrop. true = changed */
+export function newLand(s, mapId, idleMon) {
+  if (s.land === mapId || s.queue.length || (s.cur && !s.cur.spar)) return false
+  const first = s.land == null; s.land = mapId; if (first) return false
+  s.cur = null; s.monId = idleMon; s.monGlow = false; s.nextMon = null; s.bg = null; return true
+}
 /** what a blow leaves on the monster */
 const MARKS = { fire: ['burnsparks', '#fb923c'], ice: ['icecrystaltrap', '#a5f3fc'], bolt: ['stunbolts', '#fde047'], poison: ['poisondrips', '#86efac'], light: ['stunbolts', '#fef9c3'], wind: ['poisondrips', '#bbf7d0'] }
 export const markOf = (who, wpn) => (who === 'knight' ? wpn?.el || null : who === 'mage' ? 'fire' : who === 'ranger' ? 'poison' : null)

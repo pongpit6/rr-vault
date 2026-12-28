@@ -14,7 +14,7 @@ import { todOf, drawPhased } from '../lib/timeOfDay'
 import { drawAmbientList } from './ambient'
 import { sfx } from '../lib/sfx'
 import { motionOn } from '../lib/juice'
-import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, gvFx, lastBlow, levelUp, markOf, marks, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
+import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
 
 const W = 400, H = 180, GY = 168
 const shadowCache = {}
@@ -161,7 +161,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   const cv = useRef(null), [full, setFull] = useState(0) // the call gauge, 0..100
   // fights already on record when the scene opens are not replayed as new; they feed the replay loop
   const S = useRef({ dmg: [], queue: [], cur: null, seen: recent.length ? recent[recent.length - 1].seq : -1, fx: [], monId: idleMon, idleSince: 0, rp: 0, bg: null })
-  const P = useRef({}); P.current = { mapId, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, wpn, play, lives }
+  const P = useRef({}); P.current = { mapId, idleMon, party, hue, shadows, parallel, recent, live, onMon, power, skills, pet, petStage, nm, aura, wpn, play, lives }
   // new fight results join the queue (newest last)
   useEffect(() => {
     const s = S.current
@@ -169,7 +169,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     if (recent.length) s.seen = Math.max(s.seen, ...recent.map((e) => e.seq))
     if (fresh.length) s.queue.push(...fresh.slice(-6))
   }, [recent])
-  useEffect(() => { if (!S.current.cur && !S.current.queue.length) S.current.monId = idleMon }, [idleMon])
+  useEffect(() => { const s = S.current; if (!s.cur && !s.queue.length) { s.monId = idleMon; s.monGlow = false } }, [idleMon])
 
   useEffect(() => {
     const g = cv.current.getContext('2d'); g.imageSmoothingEnabled = false
@@ -200,7 +200,8 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
   }
   function draw(g, now, dt) {
     JM = motionOn()
-    const s = S.current, { mapId, party, hue, shadows, parallel = [], recent, live } = P.current
+    const s = S.current, { mapId, idleMon, party, hue, shadows, parallel = [], recent, live } = P.current // the loop outlives a render: always the newest props
+    newLand(s, mapId, idleMon)
     // nothing new and no stamina: replay the last fights (or train on a dummy) so the party never just stands there
     if (!s.cur && !s.queue.length) {
       if (!s.idleSince) s.idleSince = now
@@ -224,7 +225,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       if (!e.replay && !e.train) setTimeout(() => sfx(cast ? 'magic' : 'whoosh'), cast ? 0 : 180)
       if (s.monId === null) s.spawn = now // the board was empty after a kill: the next monster walks in
       if (!e.replay && !e.train) s.nextMon = e.mon
-      s.monId = e.mon; s.monGlow = !!e.glow; s.bg = e.map || s.bg
+      s.monId = e.mon; s.monGlow = !!e.glow; s.bg = e.map || s.bg; if (e.map === mapId) s.land = mapId
       P.current.onMon?.(e.mon)
     }
     const c = s.cur
@@ -379,7 +380,7 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const rest = pk.ids.slice(pk.from), g8w = Math.floor(now / 140) % 8
       rest.forEach((id, j) => {
         const m2 = MON_BY_ID[id]; if (!m2) return
-        const im2 = frame(`mon_${id}_glow_anim`, (g8w + j * 3) % 8) || still(`mon_${id}_glow`) || still(`mon_${id}`)
+        const im2 = frame(`mon_${id}_glow_anim`, (g8w + j * 3) % 8) || still(`mon_${id}_glow`) // never the plain one: it walks in when its picture is here
         const h2 = Math.round(Math.min(56, (MON_H[m2.kind] || 64) * 0.75)), x2 = W - h2 + 4 - j * 28, y2 = GY - h2 - 34 - (j % 2) * 8
         if (!im2) return
         g.save(); g.globalAlpha = 0.8; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(103,232,249,.16)'; g.beginPath(); g.ellipse(x2 + h2 / 2, y2 + h2 / 2, h2 * 0.6, h2 * 0.55, 0, 0, 7); g.fill(); g.restore()
@@ -396,8 +397,9 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
     const mon = s.monId === null ? null : MON_BY_ID[s.monId] || MON_BY_ID[idleMon]
     if (mon) {
       // PixelLab idle animation (8-frame strip) when it exists, else the still; a glowing night monster has its own art
-      const g8 = Math.floor(now / 140) % 8, gl = c && !c.spar ? c.glow : (s.monGlow && s.monId != null) || mapId === 'core' // everything in the crystal core glows
-      const im = (gl && (frame(`mon_${mon.id}_glow_anim`, g8) || still(`mon_${mon.id}_glow`))) || frame(`mon_${mon.id}_anim`, g8) || still(`mon_${mon.id}`)
+      const g8 = Math.floor(now / 140) % 8, gl = glowNow(s, c, mapId), pose = `mon_${mon.id}${gl ? '_glow' : ''}`
+      const im = frame(`${pose}_anim`, g8) || still(pose) // the asked form or nothing yet: a glowing one never flashes up plain
+      if (c && gl && c.warm !== mon.id) { c.warm = mon.id; frame(`${pose}_atk`, 0); frame(`${pose}_hurt`, 0) } // its poses are fetched as the fight begins
       const h = MON_H[mon.kind] || 64
       let x = W - h - 14, y = GY - h + (Math.floor(now / 400) % 2), alpha = 1, mode = false
       const inU = s.spawn && JM.full && now - s.spawn < 620 ? (now - s.spawn) / 620 : 1; if (inU === 1 && s.spawn && now - s.spawn < 450) { const a = (now - s.spawn) / 450; x += (1 - a) * 140; alpha = a }
@@ -421,7 +423,6 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       // the armour of a big one bursts half way through
       if (c && c.hp != null && mon.kind !== 'normal' && !c.broken && c.hpv < 0.62 && hold && JM.full) { c.broken = true; s.fx.push(gvFx('shieldshatter', x + h / 2, y + h / 2, h * 1.3, 560), { kind: 'num', text: 'ARMOR BREAK!', x: x + h / 2 - 20, y: y - 16, life: 1100, color: '#fca5a5' }); kick(s, now, 7, 260); if (!c.replay) { sfx('snap'); sfx('roar') } }
       if (im) {
-        const pose = `mon_${mon.id}${gl ? '_glow' : ''}`; if (c && gl && c.warm !== mon.id) { c.warm = mon.id; frame(`${pose}_atk`, 0); frame(`${pose}_hurt`, 0) }
         const lk = !c ? null : !c.win && k > 0.5 && k < 0.85 && !(k < 0.6 && mode) ? (k - 0.5) / 0.35 : hold && c.lunge && now - c.lunge < 560 ? (now - c.lunge) / 560 : null
         const hk = !c ? null : hold && c.flinch && now - c.flinch < 260 ? (now - c.flinch) / 260 : mode ? Math.min(0.99, Math.max(0, (k - 0.5) / 0.2)) : null
         const hurtM = lk != null ? frame(`${pose}_atk`, Math.floor(lk * 6.99)) : hk != null ? frame(`${pose}_hurt`, Math.floor(hk * 3.99)) : null
