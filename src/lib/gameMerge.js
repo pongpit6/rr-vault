@@ -54,6 +54,8 @@ function merge3(base, local, remote, path, localNewer) {
     for (const e of [...remote, ...local]) seen.set(key(e), e)
     return [...seen.values()].sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-300)
   }
+  // missions brought home: both devices' entries, the same one once (receipts.js tells an older app by an entry without a receipt)
+  if (path === 'farm.msLog' && Array.isArray(local) && Array.isArray(remote)) return [...new Map([...remote, ...local].map((e) => [e.rid || e.at, e])).values()].sort((a, b) => a.at - b.at).slice(-20)
   // the days of an activity (activities/modes.js): one entry a day. Both devices' days are kept; of the same day the newer device's
   if (/^farm\.act\.runs\.\w+\.(actions|paid)$/.test(path) && Array.isArray(local) && Array.isArray(remote)) {
     const [a, b] = localNewer ? [local, remote] : [remote, local], has = new Set(a.map((x) => x?.u ?? JSON.stringify(x)))

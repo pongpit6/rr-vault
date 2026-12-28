@@ -1813,7 +1813,7 @@ export function useRpg() {
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
     const t = claimTickets(f.tickets, r.tickets, weekKey(), `mission:${id}:${ms.startAt || ms.at || ''}`, false, { b: { ...r.items }, ...(r.fiat ? { c: { fiat: r.fiat } } : {}) })
     const missions = { ...f.missions }; delete missions[id]
-    const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: r.failed, items: r.items, tickets: t.added, fiat: r.fiat || 0 }].slice(-20)
+    const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: r.failed, items: r.items, tickets: t.added, fiat: r.fiat || 0, rid: `mission:${id}` }].slice(-20)
     const next = { ...f, bag, tickets: t.tickets, missions, msLog: log }
     if (r.fiat) { next.merchant = mxp(f, r.fiat); pay(r.fiat, 0, { icon: '🛒', text: `คาราวานค้าขายขาย${itemName(ms.cargo.k)} ${ms.cargo.n} ชิ้น` }, { farm: next }) }
     else saveFarm(next)
@@ -2440,7 +2440,7 @@ export function useRpg() {
     const best = r.ok ? { ...(pr.best || {}), [ms.sub]: (pr.best?.[ms.sub] || 0) + 1 } : pr.best
     const missions = { ...b.missions }; delete missions[id]
     const act2 = { ...g.act, runs: { ...(g.act.runs || {}), board: { ...b, missions } }, progress: { ...g.act.progress, board: { ...pr, masteryByContent: mc, best } } }
-    const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: !r.ok, items: r.items, tickets: t.added, fiat: r.fiat || 0, v: 3, sub: ms.sub }].slice(-20)
+    const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: !r.ok, items: r.items, tickets: t.added, fiat: r.fiat || 0, v: 3, sub: ms.sub, rid: `board:${ms.id}` }].slice(-20)
     const next = { ...f, bag, tickets: t.tickets, msLog: log, act: act2 }
     if (r.fiat) { next.merchant = mxp(f, r.fiat); pay(r.fiat, 0, { icon: '🛒', text: `คาราวานค้าขายขาย${itemName(ms.cargo.k)} ${ms.cargo.n} ชิ้น` }, { farm: next }) } else saveFarm(next)
     sfx(r.ok ? 'coin' : 'hit')

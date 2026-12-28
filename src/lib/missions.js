@@ -31,7 +31,7 @@ export function settleTickets(t = {}, week) {
 }
 const LOG_MAX = 300
 const note = (t, key, x) => ({ ...t, done: [...(t.done || []), key].slice(-LOG_MAX), amt: Object.fromEntries([...Object.entries(t.amt || {}), [key, x]].slice(-LOG_MAX)) })
-/** the receipt of a key: amt[key] = { n: worth (minus = spent), k: keeps what is over the cap, w: week, b: things that came with it, g + u: group and its whole worth (a medal of a
+/** the receipt of a key: amt[key] = { n: worth (minus = spent), a: what it really brought (the cap cuts), k: keeps what is over the cap, w: week, b: things that came with it, g + u: group and its whole worth (a medal of a
  *  puzzle pays only the step up), c: FIAT and GOLD, i + l + m: item of the shop, its period and how many it allows, s: cosmetic, no: undone by the merge }. gameMerge.js replays the receipts of two devices from their shared copy, so whatever changes the tickets must leave one */
 export function claimTickets(t = {}, n, week, key = null, keep = false, more = {}) {
   let cur = settleTickets(t, week)
@@ -39,7 +39,7 @@ export function claimTickets(t = {}, n, week, key = null, keep = false, more = {
   const added = Math.max(0, Math.min(n, TICKET_WEEK - (cur.got || 0))), rest = Math.max(0, n - added)
   cur = { ...cur, bal: (cur.bal || 0) + added, got: (cur.got || 0) + added }
   if (keep && rest > 0) cur.pend = [...(cur.pend || []), { key: key || `t${Date.now()}`, n: rest, at: Date.now() }]
-  if (key) cur = note(cur, key, { n, ...(keep ? { k: 1 } : {}), w: week, ...more })
+  if (key) cur = note(cur, key, { n, a: added + (keep ? rest : 0), ...(keep ? { k: 1 } : {}), w: week, ...more })
   return { tickets: cur, added, pending: keep ? rest : 0, over: keep ? 0 : rest }
 }
 export const addTickets = (t = {}, n, week) => claimTickets(t, n, week)
