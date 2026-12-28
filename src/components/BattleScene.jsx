@@ -629,7 +629,7 @@ export default function BattleScene({
       drawStill(g, P.current.pet || 'pet_fox', s.petX - 12, gy + 9 - Math.round(hop) - (Math.floor(now / 400) % 2), 24)
       s.heroFlash = Math.max(0, s.heroFlash - dt)
       if (s.levelGlow > 0) {
-        drawMaiden(g, still('big/maiden'), 1 - s.levelGlow / 1700, Math.round(hx) + 32, gy + 8, 58)
+        drawMaiden(g, still('big/maiden'), 1 - s.levelGlow / 1700, Math.round(hx) + 32, gy + 8, 58, !motionOn().full)
         s.levelGlow -= dt
       }
       // slash arc on the hit frame, coloured by the weapon tier

@@ -14,7 +14,7 @@ import { drawMaiden } from './riseFx'
 export const HUNT_FX = ['impact', 'parryflash', 'critflash', 'crossslash', 'multislash', 'hammercrush', 'windblades', 'firenova', 'starfall', 'thunderstrike', 'iceshatter', 'shieldshatter', 'vanishpoof', 'soulwisp', 'rockeruption', 'burnsparks', 'poisondrips', 'icecrystaltrap', 'stunbolts', 'blastwave']
 HUNT_FX.forEach((k) => still(`gv/${k}`))
 /** the maiden over the hero who has gained a level; loaded when she is first needed */
-export const maidenOver = (g, u, x, foot, h) => drawMaiden(g, still('big/maiden'), u, x, foot, h)
+export const maidenOver = (g, u, x, foot, h, calm) => drawMaiden(g, still('big/maiden'), u, x, foot, h, calm)
 /** one frame of a strip, middle at (x, y) */
 export function strip(g, name, u, x, y, z, alpha = 1) { const im = still(`gv/${name}`), sp = SHEETS[`gv/${name}`]; if (!im || !sp || u < 0 || u >= 1) return; g.save(); g.globalAlpha *= alpha; g.drawImage(im, Math.floor(u * sp.n) * sp.w, 0, sp.w, sp.h, Math.round(x - z / 2), Math.round(y - z / 2), z, z); g.restore() }
 export const gvFx = (name, x, y, z, life = 420, wait = 0) => ({ kind: 'gv', name, x, y, z, life: life + wait, max: life })

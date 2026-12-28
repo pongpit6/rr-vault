@@ -32,11 +32,15 @@ export const seen = (V, t, art) => { if (!V.works?.[t.id]) (V.was ??= {})[t.id] 
 /** the tower t has just gone up a step: they come, hammer, and done() is called when the cloth falls. A second step meanwhile only changes what will stand there */
 export function build(V, t, done) {
   const W = V.works?.[t.id]; if (W && W.t === t && V.t - W.t0 < WORK) { W.done = done; return } if (V.calm) { done(); return }
+  for (const id in V.works) if (V.t - V.works[id].t0 > 4) delete V.works[id]; if (V.was && Object.keys(V.was).length > 60) V.was = {}; // of towers that were sold or melted away meanwhile
   (V.works ??= {})[t.id] = { t, t0: V.t, was: V.was?.[t.id] || null, done, n: 0 }
 }
+/** what a tower still looks like while they work, without driving the work on (the picture under his finger) */
+export const pending = (V, t) => { const W = V.works?.[t.id]; return W && W.t === t && V.t - W.t0 < WORK ? W.was : null }
 /** the work at t now: u = 0..1 while they hammer (the old picture shows), then up = seconds since the cloth fell */
 export function workOf(V, t, sfx) {
-  const W = V.works?.[t.id]; if (!W) return null; if (W.t !== t) { delete V.works[t.id]; return null } /* a new run may use the number again */ const u = (V.t - W.t0) / WORK
+  const W = V.works?.[t.id]; if (!W) return null; if (W.t !== t) { delete V.works[t.id]; return null } /* a new run may use the number again */ if (V.gain && !W.first) W.t0 = V.t // a new tower is being shown: they start when he looks again
+  const u = (V.t - W.t0) / WORK
   if (u < 1) { const n = Math.floor(u * BLOWS); W.hit = n > W.n || (u > 0.04 && !W.first); if (W.hit) { W.n = n; W.first = 1; if (!(V.t - (V.hamT ?? -9) < 0.07)) { V.hamT = V.t; sfx('clash') } } return { u, was: W.was, hit: W.hit, n: W.n } }
   if (W.done) { const f = W.done; W.done = null; f() } const up = V.t - W.t0 - WORK; if (up > 0.7) { delete V.works[t.id]; return null } return { u: 1, up, was: null }
 }

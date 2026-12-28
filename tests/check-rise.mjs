@@ -1,6 +1,6 @@
 // What a step up looks like (28 Dec 2026, DECISION_LOG #123): the maiden, the builders, and nothing of the gold rings left.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { BLOWS, WORK, build, maidenAt, seen, workOf } from '../src/components/riseFx.js'
+import { BLOWS, WORK, build, maidenAt, pending, seen, workOf } from '../src/components/riseFx.js'
 let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m) } }, size = (f) => { try { const b = readFileSync(`public/sprites/big/${f}.png`); return [b.readUInt32BE(16), b.readUInt32BE(20)].join('x') } catch { return 'none' } }
 ok(size('maiden') === '736x92' && size('mason') === '288x48' && size('pennant') === '96x24' && size('scaffold') !== 'none', 'the pictures are there')
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? walk(p) : /\.(jsx?|css)$/.test(f) ? [p] : [] }); for (const p of walk('src')) ok(!/levelupglow/.test(readFileSync(p, 'utf8')), `${p}: no gold rings`)
@@ -11,6 +11,9 @@ const snd = () => { snd.n++ }; snd.n = 0
   const hits = []; for (let i = 0; i < 50; i++) { V.t += WORK / 50; w = workOf(V, t, snd); if (w?.hit) hits.push(w.u) } ok(hits.length >= BLOWS - 1 && hits.length <= BLOWS + 1 && snd.n >= BLOWS - 1, `they strike ${hits.length} times`); V.t += 0.02; w = workOf(V, t, snd); ok(done === 1 && w.u === 1 && w.was === null, 'the cloth falls once, the new one shows'); V.t += 0.3; workOf(V, t, snd); ok(done === 1, 'told once'); V.t += 1; ok(workOf(V, t, snd) === null && !V.works[3], 'and they go home') }
 { const V = { t: 0 }, t = { id: 1, l: 1 }; const l = []; seen(V, t, 'a'); t.l = 2; build(V, t, () => l.push(2)); V.t = 0.4; workOf(V, t, snd); t.l = 3; build(V, t, () => l.push(3)); ok(V.works[1].t0 === 0 && V.works[1].was.art === 'a', 'a second step does not start them again'); V.t = WORK + 0.01; workOf(V, t, snd); ok(l.join() === '3', 'the newest step is told') }
 { const V = { t: 0, calm: true }; let d = 0; build(V, { id: 1, l: 2 }, () => d++); ok(d === 1 && !V.works, 'calm: at once, nobody hammers') }
+{ const V = { t: 0 }, t = { id: 1, l: 1 }; seen(V, t, 'a'); t.l = 2; build(V, t, () => {}); ok(pending(V, t)?.art === 'a' && !V.works[1].first, 'under his finger it still looks as before, and nobody strikes'); V.t = 9; build(V, { id: 2, l: 2 }, () => {}); ok(!V.works[1], 'the work at a tower that is gone is forgotten') }
+{ const V = { t: 0, gain: {} }, t = { id: 1, l: 4 }; let d = 0; build(V, t, () => d++); for (let i = 0; i < 120; i++) { V.t += 1 / 60; workOf(V, t, snd) } ok(!d, 'they wait while a new tower is shown'); V.gain = null; for (let i = 0; i < 60; i++) { V.t += 1 / 60; workOf(V, t, snd) } ok(d === 1, 'and then do their work') }
 { const V = { t: 0 }, a = { id: 1, l: 1 }; let d = 0; build(V, a, () => d++); V.t = 5; ok(workOf(V, { id: 1, l: 1 }, snd) === null && !d, 'a tower of a new run with the same number has no builders') }
 { const V = { t: 0 }; snd.n = 0; const T = Array.from({ length: 15 }, (_, i) => ({ id: i, l: 1 })); for (const t of T) build(V, t, () => {}); for (let i = 0; i < 60; i++) { V.t += 1 / 60; for (const t of T) workOf(V, t, snd) } ok(snd.n <= 14, `fifteen at once are not louder (${snd.n} blows heard)`) }
+ok(/\^\(gv\|big\)/.test(readFileSync('src/components/arcade/paint.js', 'utf8').match(/export const icon = .*/)[0]), 'a picture of the big set is drawn, not its file name written')
 console.log(`${n - bad}/${n} step up checks passed`); process.exit(bad ? 1 : 0)
