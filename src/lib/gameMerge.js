@@ -15,7 +15,7 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
-import { bestMedal, mergeGoods, mergeProgress, mergeTickets, oneRun, stock } from './receipts'
+import { bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** paths matched per level ('*' = any key) */
@@ -46,8 +46,7 @@ function merge3(base, local, remote, path, localNewer) {
       out[k] = merge3(b[k], local[k], remote[k], p, localNewer)
     }
     if (path === 'farm.act') return mergeProgress(b, local, remote, out, localNewer)
-    if (path === 'farm.tickets') return mergeTickets(b, local, remote, out)
-    if (path === 'farm') return mergeGoods(b, local, remote, out)
+    if (path === '') return mergeDeals(b, local, remote, out)
     return out
   }
   // the game ledger: keep every entry from both devices (by id, or time+text for old entries), oldest first

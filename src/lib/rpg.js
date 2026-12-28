@@ -1811,7 +1811,7 @@ export function useRpg() {
     const f = F(), ms = f.missions?.[id]; if (!ms || !msBack(ms)) return null
     const r = msResult(ms), bag = { ...f.bag }
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
-    const t = claimTickets(f.tickets, r.tickets, weekKey(), `mission:${id}:${ms.startAt || ms.at || ''}`, false, { b: { ...r.items } })
+    const t = claimTickets(f.tickets, r.tickets, weekKey(), `mission:${id}:${ms.startAt || ms.at || ''}`, false, { b: { ...r.items }, ...(r.fiat ? { c: { fiat: r.fiat } } : {}) })
     const missions = { ...f.missions }; delete missions[id]
     const log = [...(f.msLog || []), { kind: ms.kind, plan: ms.plan, at: Date.now(), failed: r.failed, items: r.items, tickets: t.added, fiat: r.fiat || 0 }].slice(-20)
     const next = { ...f, bag, tickets: t.tickets, missions, msLog: log }
@@ -2434,7 +2434,7 @@ export function useRpg() {
     const r = GB.resultOf(ms), bag = { ...f.bag }
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
     if (r.returned) bag[ms.cargo.k] = (bag[ms.cargo.k] || 0) + r.returned
-    const t = claimTickets(f.tickets, r.tickets, weekKey(), `board:${ms.id}`, false, { b: { ...r.items, ...(r.returned ? { [ms.cargo.k]: (r.items[ms.cargo.k] || 0) + r.returned } : {}) } })
+    const t = claimTickets(f.tickets, r.tickets, weekKey(), `board:${ms.id}`, false, { b: { ...r.items, ...(r.returned ? { [ms.cargo.k]: (r.items[ms.cargo.k] || 0) + r.returned } : {}) }, ...(r.fiat ? { c: { fiat: r.fiat } } : {}) })
     const g = actGrant(ACT(f), 'board', `board:${ms.id}`, r.ok ? 1 : 0.5, weekKey()), pr = g.act.progress.board
     const mc = r.ok && ms.who ? { ...(pr.masteryByContent || {}), [ms.who]: (pr.masteryByContent?.[ms.who] || 0) + 1 } : pr.masteryByContent
     const best = r.ok ? { ...(pr.best || {}), [ms.sub]: (pr.best?.[ms.sub] || 0) + 1 } : pr.best
@@ -2569,9 +2569,11 @@ export function useRpg() {
     if (give.pick) bag[pick] = (bag[pick] || 0) + give.pick
     const eq = give.eqShards ? { ...(f.eq || {}), shards: (f.eq?.shards || 0) + give.eqShards } : f.eq
     const exch = x.limit ? { ...(f.exch || {}), [xid]: { key: lk, n: used + 1 } } : f.exch
-    const nf = { ...f, bag, eq, exch, tickets: spendTickets(t, x.cost, weekKey(), { ...(give.items || {}), ...(give.pick ? { [pick]: give.pick } : {}), ...(give.eqShards ? { '#shards': give.eqShards } : {}) }) }
+    const b = { ...(give.items || {}), ...(give.pick ? { [pick]: give.pick } : {}), ...(give.eqShards ? { '#shards': give.eqShards } : {}) }, c = { ...(give.fiat ? { fiat: give.fiat } : {}), ...(give.gold ? { gold: give.gold } : {}) }
+    const deal = spendTickets(t, x.cost, weekKey(), { i: xid, ...(lk ? { l: lk, m: x.limit.n } : {}), ...(Object.keys(b).length ? { b } : {}), ...(Object.keys(c).length ? { c } : {}), ...(give.cosmetic ? { s: give.cosmetic } : {}) })
+    const nf = { ...f, bag, eq, exch, tickets: deal.tickets }
     const d = fresh(), cos = give.cosmetic ? { cosmetics: { ...(d.cosmetics || {}), [give.cosmetic]: now() } } : {}
-    pay(give.fiat || 0, give.gold || 0, { icon: '🎟️', text: `แลกตั๋ว ${x.cost} ใบ: ${chest ? `หีบผจญภัย → ${chest.text}` : x.name}` }, { farm: nf, ...cos }); sfx(chest ? 'levelup' : 'coin')
+    pay(give.fiat || 0, give.gold || 0, { rid: deal.rid, icon: '🎟️', text: `แลกตั๋ว ${x.cost} ใบ: ${chest ? `หีบผจญภัย → ${chest.text}` : x.name}` }, { farm: nf, ...cos }); sfx(chest ? 'levelup' : 'coin')
     return { ok: true, chest }
   }
   /** grow a hired NPC one level with monster trophies + a little FIAT (npcQuest.js npcUpCost) */

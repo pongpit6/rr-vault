@@ -32,7 +32,7 @@ export function settleTickets(t = {}, week) {
 const LOG_MAX = 300
 const note = (t, key, x) => ({ ...t, done: [...(t.done || []), key].slice(-LOG_MAX), amt: Object.fromEntries([...Object.entries(t.amt || {}), [key, x]].slice(-LOG_MAX)) })
 /** the receipt of a key: amt[key] = { n: worth (minus = spent), k: keeps what is over the cap, w: week, b: things that came with it, g + u: group and its whole worth (a medal of a
- *  puzzle pays only the step up) }. gameMerge.js replays the receipts of two devices from their shared copy, so whatever changes the tickets must leave one */
+ *  puzzle pays only the step up), c: FIAT and GOLD, i + l + m: item of the shop, its period and how many it allows, s: cosmetic, no: undone by the merge }. gameMerge.js replays the receipts of two devices from their shared copy, so whatever changes the tickets must leave one */
 export function claimTickets(t = {}, n, week, key = null, keep = false, more = {}) {
   let cur = settleTickets(t, week)
   if (key && (cur.done || []).includes(key)) return { tickets: cur, added: 0, pending: 0, over: 0, dup: true }
@@ -43,8 +43,8 @@ export function claimTickets(t = {}, n, week, key = null, keep = false, more = {
   return { tickets: cur, added, pending: keep ? rest : 0, over: keep ? 0 : rest }
 }
 export const addTickets = (t = {}, n, week) => claimTickets(t, n, week)
-/** tickets spent: a receipt of its own for every purchase, with the things bought */
-export function spendTickets(t = {}, cost, week, b = null) { return note({ ...t, bal: (t.bal || 0) - cost }, `buy:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, { n: -cost, w: week, ...(b ? { b } : {}) }) }
+/** tickets spent: a receipt of its own for every purchase, with all it gave → { tickets, rid } */
+export function spendTickets(t = {}, cost, week, deal = {}) { const rid = `buy:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; return { rid, tickets: note({ ...t, bal: (t.bal || 0) - cost }, rid, { n: -cost, w: week, ...deal }) } }
 export const ticketsPending = (t = {}) => (t.pend || []).reduce((a, p) => a + p.n, 0)
 export const ticketsLeftWeek = (t = {}, week) => TICKET_WEEK - (settleTickets(t, week).got || 0)
 
