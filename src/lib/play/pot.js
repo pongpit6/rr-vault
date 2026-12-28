@@ -82,7 +82,7 @@ const ball = (s, l, x, y) => { const r = l === -1 ? 6 : l === 99 ? 7 : RAD[l]; r
 export const wantOf = (s, b) => s.orders.findIndex((o) => o && o.l === b.l)
 /** give a ball to whoever asked for it */
 export function serve(s, id) {
-  if (s.phase !== 'play') return false
+  if (s.phase !== 'play' || s.over) return false
   const b = s.balls.find((q) => q.id === id), i = b ? wantOf(s, b) : -1; if (i < 0) return false
   const o = s.orders[i], fast = o.left / o.max, vip = s.guest; if (vip) vip.i++; const more = vip && vip.i < vip.l.length; s.balls = s.balls.filter((q) => q !== b); s.orders[i] = null; (s.gap ??= {})[i] = more ? 0 : 3; if (!more) s.served++; const pay = Math.round(60 * (b.l + 1) * (1 + 0.5 * fast) * (1 + 0.4 * has(s, 'tip')) * (vip ? 1.8 : 1) * s.P); s.score += pay; charge(s, 24); emit(s, 'serve', { i, x: b.x, y: b.y, l: b.l, pay, who: o.who, fast: fast > 0.55 }); if (more) { s.orders[1] = wish(s); return true } if (vip) { s.guest = null; s.guests = (s.guests || 0) + 1; s.gap = {}; emit(s, 'bye') }
   if (s.goal && s.served >= s.goal) { s.won = true; s.over = true; emit(s, 'won'); return true }
@@ -91,7 +91,7 @@ export function serve(s, id) {
   if (s.served % 5 === 0 && Object.keys(BOONS).some((k) => has(s, k) < BOONS[k].max)) { s.phase = 'gift'; s.pt = s.t } if (s.served % 6 === 0) emit(s, 'rush', { n: rushOf(s) }); if (!s.over && (s.goal ? s.map && s.served === s.goal - 1 : s.served % 14 === 13)) invite(s); return true
 }
 const charge = (s, n) => { s.stir += n * (1 + 0.4 * has(s, 'spoon')) * s.P; if (s.stir >= 100) { s.stir -= 100; if (s.stirs < 3) { s.stirs++; emit(s, 'ready') } } }
-export function stir(s) { if (s.phase !== 'play' || s.stirs <= 0 || s.swirl > 0) return false; s.stirs--; s.swirl = 1.25; s.stirred = (s.stirred || 0) + 1; if (has(s, 'prism')) s.next = 99; emit(s, 'stir'); return true }
+export function stir(s) { if (s.phase !== 'play' || s.over || s.stirs <= 0 || s.swirl > 0) return false; s.stirs--; s.swirl = 1.25; s.stirred = (s.stirred || 0) + 1; if (has(s, 'prism')) s.next = 99; emit(s, 'stir'); return true }
 export function choose(s, i) { if (s.phase !== 'pick' || !s.offer?.[i]) return; const k = s.offer[i]; gain(s, k); s.offer = null; s.phase = 'play'; emit(s, 'boon', { b: k }) }
 function gain(s, k) { s.boons[k] = has(s, k) + 1; if (k === 'spoon') s.stirs = Math.min(3, s.stirs + 1); if (k === 'small') { const lo = Math.min(2, has(s, 'small')); if (s.cur < lo) s.cur = lo; if (s.next < lo) s.next = lo } }
 const alike = (a, b) => !a.ice && !b.ice && a.l !== -1 && b.l !== -1 && (a.l === b.l ? a.l !== 99 && a.l < RAD.length - 1 : (a.l === 99 && b.l < RAD.length - 1) || (b.l === 99 && a.l < RAD.length - 1))

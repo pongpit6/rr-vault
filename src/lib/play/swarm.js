@@ -25,7 +25,7 @@ export const KINDS = [
   { id: 'crowd', hp: 7, v: 13, dmg: 6, r: 4.2, gem: 1, at: 0 }, { id: 'quick', hp: 5, v: 22, dmg: 5, r: 3.8, gem: 1, at: 16 }, { id: 'big', hp: 26, v: 9.5, dmg: 11, r: 6, gem: 3, at: 34 }, { id: 'spit', hp: 12, v: 11, dmg: 6, r: 4.4, gem: 2, at: 52, shoot: true }, { id: 'rush', hp: 14, v: 12, dmg: 9, r: 4.8, gem: 2, at: 72, charge: true },
 ]
 /** the fiery line: how long his feet burn after a dash, how long the line lies, how near he must come to close it, how long it must be */
-export const TRAIL = { hot: 2.3, life: 4.2, near: 6, min: 46, step: 2.4 }
+export const TRAIL = { hot: 2.3, life: 4.2, near: 6, min: 46, step: 2.4, round: 0.035 }
 const has = (s, k) => s.boons[k] || 0
 export const need = (lv) => Math.round(3 + lv * 1.5 + (lv > 12 ? (lv - 12) * 1.2 : 0))
 const gain = (s, k) => { s.boons[k] = has(s, k) + 1; if (k === 'heart') { s.max += 25; s.hp = Math.min(s.max, s.hp + 45) } }
@@ -84,10 +84,12 @@ function turnUp(s) {
 }
 /** is (x, y) inside the ring of points */
 const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i].y > y !== p[j].y > y && x < ((p[j].x - p[i].x) * (y - p[i].y)) / (p[j].y - p[i].y) + p[i].x) c = !c; return c }
+/** how round the line is from point i on: area by length squared (a circle .08, there and back again 0) */
+const round = (T, i) => { let a = 0; for (let k = i, j = T.length - 1; k < T.length; j = k++) a += T[j].x * T[k].y - T[k].x * T[j].y; return Math.abs(a) / 2 / (T[T.length - 1].w - T[i].w) ** 2 }
 function trail(s) {
   const T = s.trail; if (s.hot > 0) { s.hot -= DT; const l = T[T.length - 1]; if (!l || Math.hypot(l.x - s.x, l.y - s.y) >= TRAIL.step) T.push({ x: s.x, y: s.y, t: TRAIL.life, w: (l?.w || 0) + (l ? Math.hypot(l.x - s.x, l.y - s.y) : 0) }) } if (!T.length) return
   for (const p of T) p.t -= DT; while (T.length && T[0].t <= 0) T.shift(); if (!T.length) return
-  const z = T[T.length - 1]; if (s.hot > 0) for (let i = 0; i < T.length; i++) { const p = T[i]; if (z.w - p.w < TRAIL.min) break; if (Math.hypot(p.x - s.x, p.y - s.y) < TRAIL.near) { close(s, T.slice(i)); return } }
+  const z = T[T.length - 1]; if (s.hot > 0) for (let i = 0; i < T.length; i++) { const p = T[i]; if (z.w - p.w < TRAIL.min) break; if (Math.hypot(p.x - s.x, p.y - s.y) < TRAIL.near && round(T, i) > TRAIL.round) { close(s, T.slice(i)); return } }
   s.burnT = (s.burnT || 0) - DT; if (s.burnT > 0) return; s.burnT = 0.35; for (const f of s.foes) if (f.hp > 0 && T.some((p) => Math.hypot(p.x - f.x, p.y - f.y) < f.r + 2.6)) { hurt(s, f, (3.5 + s.t * 0.05) * pow(s), 0, 0, 'burn'); if (s.over) return }
 }
 /** the ring is closed: all that stand inside go up together */
