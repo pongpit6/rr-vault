@@ -122,7 +122,7 @@ export function step(s, dt = DT) {
   else if (s.ph === 'power' && s.pt > s.len) { s.seq = [{ k: ['high', 'low', 'push'][int(s, 3)], t: tellOf(s) * 0.9, big: true }]; s.i = 0; s.clean = true; s.perf = 0; s.ph = 'tell'; s.pt = 0; emit(s, 'unleash'); emit(s, 'tell', s.seq[0]) }
   else if (s.ph === 'guard' && s.pt > s.len) plan(s)
   else if (s.ph === 'tell') { const m = s.seq[s.i]; if (m.to && s.pt > m.t * 0.42) { m.k = m.to; m.to = null; emit(s, 'feint', { b: m.k }) } if (s.pt >= m.t) impact(s) }
-  else if (s.ph === 'open' && s.pt > s.len) { s.chain = ''; if (s.foe.trait === 'shell') { s.ph = 'guard'; s.pt = 0; s.len = 1.1; emit(s, 'guard'); return } s.ph = 'idle'; s.pt = 0; s.len = between(s, 0.35, 0.8) * Math.max(0.6, 1 - s.n * 0.02) }
+  else if (s.ph === 'open' && s.pt > s.len) { s.stag = false; s.chain = ''; if (s.foe.trait === 'shell') { s.ph = 'guard'; s.pt = 0; s.len = 1.1; emit(s, 'guard'); return } s.ph = 'idle'; s.pt = 0; s.len = between(s, 0.35, 0.8) * Math.max(0.6, 1 - s.n * 0.02) }
   else if (s.ph === 'ko' && s.pt > 1.25) { if ((s.match || s.raid || (s.line && s.n >= s.line.length)) && s.foe.hp <= 0) { s.won = true; s.over = true; emit(s, 'won'); return } heal(s, 14); offerNow(s, BOONS) }
 }
 /** tests: skill = chance to answer rightly; reaction about a quarter second; better players know the finishers */

@@ -96,7 +96,7 @@ export function play(host, view, { best = 0, onEnd, onHome, opt = {}, seed = nul
   const at = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * V.w) / r.width, y: ((e.clientY - r.top) * V.h) / r.height, mouse: e.pointerType === 'mouse' } }
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') V.pc = false; if (ov) return; if (V.lock > 0) { V.lock = Math.min(V.lock, 0.01); sfx('click'); return } if (V.intro) { if (V.intro.t > 0.35) V.intro.t = Math.max(V.intro.t, V.intro.d - 0.15); return } if (V.gain) { if (V.gain.t > 0.5) V.gain.t = Math.max(V.gain.t, V.gain.d - 0.2); return } if (s.over) { if (V.ended > 0.35 && !V.shown) V.ended = 9; return } if (V.pid != null && V.pid !== e.pointerId && view.second) { view.second(V, s, at(e)); return } try { cv.setPointerCapture(e.pointerId) } catch { /* old browser */ } V.pid = e.pointerId; view.down(V, s, at(e)) })
   cv.addEventListener('pointermove', (e) => { if (!ov && (V.pid == null || V.pid === e.pointerId)) view.move(V, s, at(e)) })
-  cv.addEventListener('pointerup', (e) => { if (V.pid !== e.pointerId) return; V.pid = null; if (!ov) view.up(V, s, at(e)) })
+  cv.addEventListener('pointerup', (e) => { if (V.pid !== e.pointerId) return; V.pid = null; if (!ov) view.up(V, s, at(e)); else view.cancel?.(V, s) })
   cv.addEventListener('pointercancel', () => { V.pid = null; view.cancel?.(V, s) })
   cv.addEventListener('contextmenu', (e) => e.preventDefault())
   // the place of a key counts, not the letter: WASD works with a Thai keyboard too, and means the same as the arrows
