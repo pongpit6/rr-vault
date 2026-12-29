@@ -24,7 +24,7 @@ export function mergeW(a, b) {
   w.at = Math.max(a.at || 0, b.at || 0); g.w = w; return join(A, B, g) // what can be counted, and every choice by its own time
 }
 /** one action of this page, noted so that another device's save can be joined later */
-export const act = (a, b, me, key, now = Date.now()) => track(a, b, me, { key, now, breakGives })
+export const act = (a, b, me, key, now = Date.now()) => track(a, b, me, { key, now, breakGives, rounds })
 
 /* ---------- things ---------- */
 /** icons in public/sprites/dw_icons.png, 8 a row */
@@ -230,6 +230,12 @@ export function peopleOn(g, map) {
   return out
 }
 export const stepOn = (g0, to) => { const g = copy(g0); if (to > g.w.step) g.w.step = Math.min(END, to); return g }
+/** the last mark of a trail and the step that follows it are one deed: whoever leaves during the talk has not lost it */
+export const trailOn = (g0, k, n, last) => { const g = flag(g0, `${k}_${n}`); return last && STEPS[g.w.step].trail === k ? stepOn(g, g.w.step + 1) : g }
+/** pay for a way and open it, in one */
+export const payOn = (g0, need, step) => { const g = handIn(g0, need); return g && g.w.step === step ? stepOn(g, step + 1) : null }
+/** saves from before that stopped between the two: all marks found, or paid, and the story still waits */
+export function mend(g, trails) { const s = STEPS[g.w.step], t = s.trail && trails[s.trail]; if (t && t[1].every((_, i) => g.w.done[`${s.trail}_${i}`])) return stepOn(g, g.w.step + 1); const k = { 4: 'bridge', 15: 'wheel', 25: 'stove' }[g.w.step]; if (k && g.w.led?.ev?.[`need:${k}`]) { const n = stepOn(g, g.w.step + 1); if (k === 'wheel') n.w.tide = 0; return n } return null }
 export const flag = (g0, k) => { const g = copy(g0); g.w.done[k] = 1; return g }
 export function recruit(g, id, now = Date.now()) { if (!id || g.w.res[id]) return false; g.w.res[id] = now; if (!g.w.jobsAt) g.w.jobsAt = now; return true }
 /** hand over what a step or side story asks for */
@@ -294,6 +300,12 @@ export const roundMs = (g) => (g.w.lots.clock ? 3 * 3600e3 : ROUND), roundMax = 
 export const jobRounds = (g, now = Date.now()) => (g.w.jobsAt ? Math.max(0, Math.min(roundMax(g), Math.floor((now - g.w.jobsAt) / roundMs(g)))) : 0)
 export const JOB = { R1: 'm_rail', R2: 'm_vine', R3: 'm_vine', R4: 'coins', R5: 'm_chip', R6: 'm_dew', R7: 'm_shard', R8: 'm_dew', R9: 'm_bell', R10: 'm_rail', R11: 'm_shell', R12: 'm_drift', R13: 'm_salt', R14: 'm_cog', R15: 'm_wool', R16: 'm_frost', R17: 'm_coal', R18: 'm_frost', R19: 'm_plate' }, FIND = ['m_chip', 'm_vine', 'm_dew', 'm_rail']
 export function jobGives(g, rounds) { const out = {}; for (const r in g.w.res) if (JOB[r]) add(out, JOB[r], rounds); G.residents(g).slice(0, 10).forEach((id, i) => add(out, FIND[(i + id.charCodeAt(0)) % 4], rounds)); for (const k of ['m_bell', 'm_cog', 'm_plate']) if (out[k]) out[k] = Math.ceil(out[k] / 3); return out }
+/** what a collection brought, round by round: each round is an event of its own in the ledger, named by its start and length */
+export function rounds(a, b) {
+  const ms = roundMs(a), n = Math.min(roundMax(a), Math.round((b.w.jobsAt - a.w.jobsAt) / ms)), out = []; let had = {}
+  for (let i = 0; i < n; i++) { const all = jobGives(a, i + 1), v = {}; for (const k in all) if (all[k] !== (had[k] || 0)) v[k === 'coins' ? k : `bag.${k}`] = all[k] - (had[k] || 0); had = all; out.push([`job:${a.w.jobsAt + i * ms}:${ms}`, v]) }
+  return out
+}
 export function collect(g0, now = Date.now()) { const n = jobRounds(g0, now); if (!n) return null; const g = copy(g0), got = jobGives(g, n); if (!Object.keys(got).length) return null; for (const k in got) if (k === 'coins') g.coins += got[k]; else add(g.bag, k, got[k]); g.w.jobsAt = now - ((now - g.w.jobsAt) % roundMs(g)); return { g, got } }
 export const MEALS = { hp: { th: 'ข้าวต้มราก', d: 'HP +8%', cost: { m_vine: 2, m_dew: 1 } }, atk: { th: 'ปิ้งย่างรางเหล็ก', d: 'ATK +6%', cost: { m_chip: 2, m_rail: 1 } }, xp: { th: 'ข้าวกล่องนักเดินทาง', d: 'EXP +25%', cost: { m_vine: 2, m_chip: 2 } }, sea: { th: 'ซุปหอยริมทะเล', d: 'HP +6% และ SPD +2%', cost: { m_shell: 2, m_salt: 1 }, part: 2 }, hot: { th: 'ช็อกโกแลตร้อน', d: 'HP +5% และ ATK +5%', cost: { m_coal: 1, m_wool: 1, m_dew: 2 }, part: 3 } }
 export function cook(g0, k) { const g = copy(g0); if (!can(g, MEALS[k].cost)) return null; pay(g, MEALS[k].cost); g.w.meal = { k, n: g.w.look.head === 'h_straw' ? 8 : 6 }; return g }

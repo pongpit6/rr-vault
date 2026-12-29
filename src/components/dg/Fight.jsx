@@ -11,6 +11,7 @@ import Field, { halfOf } from './Field'
 import { artOf } from './art'
 import { step, morphs, forecast, queue } from '../../lib/dg/game'
 import { layerW, FOES, HAND } from '../../lib/dg/world'
+import { legal, isVoid, bare, paysFor } from '../../lib/dg/orders'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { moveOf, burst, barrage } from './moves'
@@ -35,7 +36,7 @@ const AT = 0.68, PERFECT = 72, GOOD = 172, FROM = 0.3, OVER = 0.8 // of a beat: 
 const STRIKE = 950
 
 /** at, z: where on the map and how big a map pixel is · hud: element for the bars and buttons · size: the visible area */
-export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, book, img, wait, tough = null, sneak = false, onWait, onEnd, onTiming, phones, punch = () => {} }) {
+export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, book, img, wait, tough = null, sneak = false, onWait, onWin, onEnd, onTiming, phones, punch = () => {} }) {
   const { gate, prof, cast: C } = world
   const enemies = useMemo(() => ids.map((id) => C[id]), [ids, C]), enemy = enemies[0], boss = enemy.kind === 'Boss'
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6))
@@ -44,10 +45,11 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   const [beat, setBeat] = useState(null), [target, setTarget] = useState(0), [help, setHelp] = useState(false), [more, setMore] = useState(false), [orders, setOrders] = useState({}), [fast, setFast] = useState(false), [bell, setBell] = useState(null), [cut, setCut] = useState(null), [combo, setCombo] = useState(0), [drag, setDrag] = useState(null)
   const freeze = useRef(0), chain = useRef(0)
   const picks = useRef([]), shown = useRef(0), running = useRef(false), alive = useRef(true), flags = useRef({}), pend = useRef({})
-  const timing = g.timing !== false
-  flags.current = { fast, timing, wait, target }
+  const timing = g.timing !== false, hand = useMemo(() => timing, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
+  // `hand`: with or without the timing is settled when a fight begins, the foes are as strong as that
+  flags.current = { fast, timing: hand, wait, target }
   const allies = useRef([]), foe = useRef([]), stage = useRef(null), hero = useRef(null), walkA = useRef([]), walkF = useRef([]), under = useRef(null), over = useRef(null), field = useRef(null), mark = useRef(null), now = useRef(null), came = useRef(null)
-  const nameOf = (k) => prof[k]?.name || k
+  const nameOf = (k) => prof[k]?.name || k, win = useRef(null); win.current = onWin // what is won is written the moment it is won; the button only closes the scene
   const T = (ms) => (motionOn().on ? ms / (flags.current.fast ? 2.2 : 1.15) : 40)
 
   /* ---------- the ground: everybody inside the frame, whatever the screen ---------- */
@@ -129,16 +131,18 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   /** one word for the partner (A) and one for himself (T) can wait at the same time */
   const give = (t, o = null) => { pend.current = t ? { ...pend.current, [t]: o } : {}; setOrders(pend.current) }
   /** can the partner pay for a move now? */
-  const pays = (s, move) => move === 'guard' || s.team[0][3] + prof[s.team[0][0]][move].energy >= 0
+  const pays = (s, move) => paysFor(s, move, prof)
   const advance = useCallback(async (pick) => {
     if (running.current) return
     running.current = true; setChoice(null); setBeat(null); setBell(null)
     if (pick !== undefined) picks.current.push(pick)
     for (;;) {
-      const r = step(gate, opt, picks.current, shown.current); shown.current = r.shown
+      let r; try { r = step(gate, opt, picks.current, shown.current) } catch (e) { // the engine refused a word: the fight goes on without it
+        const i = picks.current.length - 1; if (i < 0 || picks.current[i] == null) { running.current = false; throw e } picks.current[i] = null; give(); continue }
+      shown.current = r.shown
       for (const f of r.frames) { if (!alive.current) return; await playFrame(f) }
       if (!alive.current) return
-      if (r.result) { setEnd(r.result); give(); sfx(r.result.won ? 'win' : 'fail'); if (r.result.won) allies.current.forEach((el) => hop(el, { n: 2 })); break }
+      if (r.result) { if (r.result.won) win.current?.(); setEnd(r.result); give(); sfx(r.result.won ? 'win' : 'fail'); if (r.result.won) allies.current.forEach((el) => hop(el, { n: 2 })); break }
       const s = r.choice, { A, T: mine } = pend.current, F = flags.current; setView(s)
       if (s.who === 'foe') {
         const how = s.x.foes[s.actor]?.intent
@@ -147,7 +151,8 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       }
       if (s.who === 'T') {
         if (s.charged) { setBell({ n: picks.current.length }); setChoice(s); break }
-        if (mine && legal(s, mine)) { give('T'); picks.current.push(bare(mine)); continue }
+        if (mine && isVoid(s, mine)) give('T')
+        else if (mine && legal(s, mine)) { give('T'); picks.current.push(bare(mine)); continue }
         if (F.wait) { setChoice(s); break }
         picks.current.push(null); continue
       }
@@ -284,10 +289,10 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
             <button type="button" className={`dg-chip ${orders.T?.move === 'heal' ? 'on' : ''}`} disabled={link < 2} onClick={() => send({ t: 'T', move: 'heal' })} data-testid="dg-heal" aria-label="รักษา ใช้ Link 2">💚<small>2</small></button>
             <button type="button" className={`dg-chip ${more ? 'on' : ''}`} onClick={() => setMore(!more)} data-testid="dw-more" aria-expanded={more} aria-label="คำสั่งอื่น">⋯</button></span>}</div>
         {!end && <>
-          {evo.length > 0 && link >= evo[0].price && <div className="dw-evo">{evo.map(({ k, price }) => <button key={k} type="button" className={orders.T?.key === k ? 'on' : ''} disabled={link < price} onClick={() => send({ t: 'T', move: 'form', slot: 0, key: k, price })} data-testid="dg-evo"><Mon sha={book.art(k)} img={img} size={34} right still /><b>EVOLVE</b><small>{nameOf(k)} · Link {price}</small></button>)}</div>}
+          {evo.length > 0 && link >= evo[0].price && <div className="dw-evo">{evo.map(({ k, price }) => <button key={k} type="button" className={orders.T?.key === k ? 'on' : ''} disabled={link < price} onClick={() => send({ t: 'T', move: 'form', slot: 0, key: k, price, cost: prof[k].cost, from: tm[0][0] })} data-testid="dg-evo"><Mon sha={book.art(k)} img={img} size={34} right still /><b>EVOLVE</b><small>{nameOf(k)} · Link {price}</small></button>)}</div>}
           {more && <div className="dw-tam">
-            {bench.map(({ x, j }) => <button key={j} type="button" className={`dg-chip ${orders.T?.move === 'swap' && orders.T.reserve === j ? 'on' : ''}`} onClick={() => send({ t: 'T', move: 'swap', slot: 0, reserve: j })} data-testid="dg-swap">⇄ {nameOf(x[0])}</button>)}
-            <button type="button" className={`dg-chip ${wait ? 'on' : ''}`} onClick={() => onWait(!wait)} data-testid="dw-wait">⏸ รอคำสั่ง</button><button type="button" className={`dg-chip ${fast ? 'on' : ''}`} onClick={() => setFast(!fast)} data-testid="dg-fast">×2</button><button type="button" className={`dg-chip ${timing ? 'on' : ''}`} onClick={() => onTiming(!timing)} data-testid="dg-timing-on">จังหวะ</button><button type="button" className="dg-chip" onClick={() => setHelp(true)} data-testid="dg-help">?</button><button type="button" className="dg-chip" onClick={() => onEnd(null)} data-testid="dg-flee">ถอย</button></div>}
+            {bench.map(({ x, j }) => <button key={j} type="button" className={`dg-chip ${orders.T?.move === 'swap' && orders.T.reserve === j ? 'on' : ''}`} onClick={() => send({ t: 'T', move: 'swap', slot: 0, reserve: j, who: x[0] })} data-testid="dg-swap">⇄ {nameOf(x[0])}</button>)}
+            <button type="button" className={`dg-chip ${wait ? 'on' : ''}`} onClick={() => onWait(!wait)} data-testid="dw-wait">⏸ รอคำสั่ง</button><button type="button" className={`dg-chip ${fast ? 'on' : ''}`} onClick={() => setFast(!fast)} data-testid="dg-fast">×2</button><button type="button" className={`dg-chip ${timing ? 'on' : ''}`} onClick={(e) => { onTiming(!timing); floatText(e.currentTarget, 'มีผลศึกหน้า', { size: 14 }) }} data-testid="dg-timing-on">จังหวะ</button><button type="button" className="dg-chip" onClick={() => setHelp(true)} data-testid="dg-help">?</button><button type="button" className="dg-chip" onClick={() => onEnd(null)} data-testid="dg-flee">ถอย</button></div>}
           {choice?.who === 'T' && !bell && <div className="dw-tam"><span className="dg-muted">ตาของคุณ</span><button type="button" className="dg-chip on" onClick={() => advance({ move: 'feed' })} data-testid="dg-feed">✨ ส่งแรง</button></div>}
           <div className={`dw-ords ${open ? 'open' : ''}`}>{btn('normal', 'โจมตี', 1)}{btn('special', null, 2)}{btn('ultimate', null, 3)}<button type="button" className={`dw-ord guard ${coming ? 'now' : ''} ${orders.A?.move === 'guard' ? 'on' : ''}`} onPointerDown={(e) => { e.preventDefault(); guard() }} onClick={(e) => { if (e.detail === 0) guard() }} onContextMenu={(e) => e.preventDefault()} data-testid="dg-guard"><i className="shield" style={{ backgroundImage: 'url(./sprites/dg_bits.png)' }} /><b>GUARD</b><kbd>Space</kbd></button></div></>}
         {end && <div className="dg-actions" data-testid="dg-battle-end"><b className={end.won ? 'dg-ok' : ''}>{end.won ? 'ชนะแล้ว!' : 'แพ้รอบนี้ ไม่เสียอะไรเลย'}</b>{end.won ? <button type="button" className="dg-btn gold" onClick={() => onEnd(true)} data-testid="dg-claim">รับของ</button> : <><button type="button" className="dg-btn gold" onClick={() => setSeed(Math.floor(Math.random() * 1e6))} data-testid="dg-retry">สู้อีกครั้ง</button><button type="button" className="dg-btn" onClick={() => onEnd(false)} data-testid="dg-leave">กลับเมือง</button></>}</div>}
@@ -296,8 +301,6 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     </div>, hud)}
   </>
 }
-const bare = (o) => { const p = { ...o }; delete p.t; return p }
-const legal = (s, o) => (o.move === 'heal' ? s.link >= 2 : o.move === 'swap' ? s.bench[o.reserve]?.[1] > 0 : o.move === 'form' ? s.link >= (o.price || 1) && !s.x.team[0].used && !s.x.team[0].ttl : true)
 
 /** the bell's own rhythm: short, short, long. Tap twice, then hold. */
 function Bell({ text, still, onDone }) {

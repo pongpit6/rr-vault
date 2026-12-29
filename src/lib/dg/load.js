@@ -2,7 +2,7 @@
  * Digital Gate loader: private packs and images from Supabase (owner-only dg_* functions), cached on this
  * device by sha256 so they download once. The save lives in dg_game.saves (revisioned, cross-device).
  */
-import { createStore, get as idbGet, set as idbSet, getMany, setMany } from 'idb-keyval'
+import { createStore, get as idbGet, set as idbSet, getMany, setMany, update as idbUpdate } from 'idb-keyval'
 import { supabase } from '../supabase'
 
 const files = createStore('dg-cache', 'files')
@@ -67,24 +67,27 @@ export async function getSave() {
 }
 /**
  * Write the game over the revision we last saw. When another device saved first, its game is merged with ours
- * (merge(theirs, mine): progress never goes back) and written again. Offline: kept on this device, sent next time.
+ * (merge(theirs, mine): progress never goes back) and written again. Offline: the caller keeps it, sent next time.
  * `data` keeps whatever else is in the row (the old V42 slot is never deleted).
  */
-export const keepGame = (game) => idbSet(pendingKey, game, files)
+const box = (o) => (o?.box ? o : { box: o ? { $: { id: '$', game: o } } : {} }) // before 29 Dec one save without a name
+/** what is not on the server yet, one place for each open page. Returns the mark of this copy */
+export async function keepGame(me, game) { const id = uuid(); await idbUpdate(pendingKey, (o) => ({ box: { ...box(o).box, [me]: { id, game } } }), files); return id }
+/** the server has these copies now: { page: mark }. A newer copy, or another page's, stays */
+export const sentGame = (had) => idbUpdate(pendingKey, (o) => ({ box: Object.fromEntries(Object.entries(box(o).box).filter(([k, v]) => had[k] !== v.id)) }), files)
 export async function putGame(game, base, merge) {
   let cur = base
   try {
     for (let i = 0; i < 3; i++) {
       const data = { ...cur.data, game, v: 42, at: new Date().toISOString() }
       const r = await rpc('dg_save_put', { p_data: data, p_rev: cur.rev })
-      if (r != null) { await idbSet(pendingKey, null, files); return { ok: true, base: { data, rev: Number(r) }, game } }
+      if (r != null) return { ok: true, base: { data, rev: Number(r) }, game }
       cur = await getSave(); game = merge(cur.data.game, game)
     }
   } catch (e) { if (e.code === '42501') throw e }
-  await idbSet(pendingKey, game, files)
   return { offline: true, base: cur, game }
 }
-export const pendingGame = () => idbGet(pendingKey, files)
+export const pendingGames = async () => box(await idbGet(pendingKey, files)).box
 
 /* ---------- collection (dg_game.devices / lives / life_events), owner-only functions ---------- */
 export const uuid = () => crypto.randomUUID()

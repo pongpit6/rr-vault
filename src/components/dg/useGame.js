@@ -1,26 +1,27 @@
 /** The Digital Gate game state: loads the save, keeps it in step with the book, saves after each change. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadPacks, getSave, putGame, keepGame, pendingGame } from '../../lib/dg/load'
+import { loadPacks, getSave, putGame, keepGame, sentGame, pendingGames } from '../../lib/dg/load'
 import { createGate } from '../../lib/dg/engine'
 import { prune, makeWeek, weekOf } from '../../lib/dg/game'
 import { normW as norm, mergeW as merge, act, castOf, joinPack } from '../../lib/dg/world'
-import { rowOf } from '../../lib/dg/ledger'
+import { rowOf, tidy } from '../../lib/dg/ledger'
 
 const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json', 'lq/part3.json']
 
 export function useGame({ mine, models }) {
   const [world, setWorld] = useState(null), [game, setGame] = useState(null), [err, setErr] = useState(''), [sync, setSync] = useState('ok')
-  const base = useRef({ data: {}, rev: 0 }), cur = useRef(null), dirty = useRef(false), busy = useRef(false), timer = useRef(null), me = useRef('$')
+  const base = useRef({ data: {}, rev: 0 }), cur = useRef(null), dirty = useRef(false), busy = useRef(false), timer = useRef(null), me = useRef('$'), had = useRef({}), drawn = useRef(null); drawn.current = game
 
   const flush = useCallback(async () => {
     if (busy.current || !dirty.current) return
     busy.current = true; dirty.current = false; setSync('saving')
     try {
-      const sent = cur.current; await keepGame(sent); const r = await putGame(sent, base.current, merge)
+      const sent = cur.current; had.current[me.current] = await keepGame(me.current, sent); const r = await putGame(sent, base.current, merge)
       base.current = r.base
       // another device had saved: take the merged game, and anything done here while it was being written
       if (r.game !== sent) { cur.current = cur.current === sent ? r.game : merge(r.game, cur.current); setGame(cur.current) }
-      if (!r.ok) dirty.current = true // kept on this device and sent again when the net is back
+      if (!r.ok) dirty.current = true // kept on this device (its own place, no other page can clear it) and sent again when the net is back
+      else { const q = had.current; had.current = {}; await sentGame(q); if (cur.current === r.game) { cur.current = tidy(r.game, me.current); setGame(cur.current) } }
       setSync(r.ok ? 'ok' : 'offline'); if (!r.ok) return
     } catch { dirty.current = true; setSync('offline'); return } finally { busy.current = false }
     if (dirty.current) timer.current = setTimeout(flush, 800)
@@ -28,8 +29,14 @@ export function useGame({ mine, models }) {
 
   /** update((g) => newGame, key): key names something that happens once and does not show in the save (materials handed in) */
   const update = useCallback((fn, key) => {
-    const to = fn(cur.current); if (!to || to === cur.current) return cur.current
-    const g = act(cur.current, to, me.current, key)
+    let from = cur.current, late = false
+    if (!fn.length && from !== drawn.current && drawn.current) { // a button that worked out its result from what was on the screen, and another device's save has come in since
+      const mine = (g) => `${g.w.led?.sh[me.current]?.n || 0}:${Object.values(g.w.led?.ev || {}).filter((e) => e.d === me.current).length}`
+      if (mine(from) !== mine(drawn.current)) return from // pressed twice before the screen followed: once is enough
+      from = drawn.current; late = true
+    }
+    const to = fn(from); if (!to || to === from) return cur.current
+    const g = late ? merge(cur.current, act(from, to, me.current, key)) : act(from, to, me.current, key)
     cur.current = g; setGame(g); dirty.current = true
     clearTimeout(timer.current); timer.current = setTimeout(flush, 800)
     return g
@@ -43,11 +50,11 @@ export function useGame({ mine, models }) {
         const rows = j('catalog/combat.json'), pack = joinPack(j('lq/world1.json'), j('lq/part3.json')), cast = castOf(pack)
         const w = { prof: Object.fromEntries(rows.map((r) => [r.key, r])), cast: Object.fromEntries(cast.map((c) => [c.id, c])), gate: createGate(rows, cast), items: j('game/items.json'), labels: j('catalog/labels.th.json'), pack }
         me.current = await rowOf()
-        const s = await getSave(), pend = await pendingGame()
+        const s = await getSave(), left = Object.entries(await pendingGames())
         if (!live) return
         base.current = s
-        cur.current = pend ? merge(s.data.game, pend) : norm(s.data.game)
-        if (pend) { dirty.current = true; timer.current = setTimeout(flush, 500) }
+        had.current = Object.fromEntries(left.map(([k, v]) => [k, v.id])); cur.current = left.reduce((g, [, v]) => merge(g, v.game), norm(s.data.game))
+        if (left.length) { dirty.current = true; timer.current = setTimeout(flush, 500) }
         setWorld(w); setGame(cur.current)
       } catch (e) { if (live) setErr(e.message || String(e)) }
     })()
