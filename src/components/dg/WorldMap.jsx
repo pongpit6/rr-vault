@@ -11,7 +11,7 @@ import { artTop } from './art'
 import Life from './Life'
 import Hero from './Hero'
 import { CELL, PROP, build, tile, walkable, exitAt, exitSpot, findPath, tidal, icy, slide, cellAt, midOf, iceReach } from '../../lib/dg/maps'
-import { lanesOf, takeOff, atEdge, begin, glide, follow, lean, trip, fanHint, roofAt } from '../../lib/dg/wind'
+import { lanesOf, takeOff, atEdge, begin, glide, follow, lean, trip, wayBy, fanHint, roofAt } from '../../lib/dg/wind'
 import { zoomOf, halfOf } from './Field'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
@@ -124,7 +124,8 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     if (m.voids && L.current.kite) { // another roof: by the wind, if it blows that way
       const to = [e.x, e.y + (e.key ? (e.type === 'person' ? 3 : e.reachY ?? 14) : 0)], list = roofAt(m, ...to) ? trip(m, L.current.turned, [a.x, a.y], to) : null
       if (list?.length) { a.fly = { list: [...list], e }; hopOn(); return }
-      if (!list) { L.current.onEdge?.('no'); if (!roofAt(m, ...to)) walkOn(e); return }
+      const by = !list && !e.key && !roofAt(m, ...to) && wayBy(m, L.current.turned, [a.x, a.y], to); if (by) { a.fly = { list: [by], e: null }; hopOn(); return } // a tap into the wind itself
+      if (!list) { L.current.onEdge?.('no'); return }
     }
     if (m.ice && icy(m, a.x, a.y)) { a.go = null; a.push = [e.x - a.x, e.y - a.y]; return }
     if (m.ice && !e.key && icy(m, e.x, e.y)) { // a tap on the ice: to the shore next to it, then on
@@ -175,7 +176,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
         a.step += mv; if (a.step > 26) { a.step = 0; if (full) fx.smoke(scr(a.x - q.vx * 0.06, a.y - 20 - q.vy * 0.06), { n: 2, r: 3, life: 420, spread: 14, alpha: 0.5, rise: 0, color: '#ffffff' }) }
         if (q.bump) { sfx('bump'); punchIn(1.05, 160); if (full) fx.debris(scr(a.x, a.y - 16), { n: 6, colors: ['#94a3b8', '#e2e8f0'], speed: 150, size: 3, floor: 60 * z }) }
         if (q.swap) { sfx('whoosh'); punchIn(1.06, 220) }
-        if (r === 'land') { a.air = null; a.v = 90; sfx('step_wood'); if (full) fx.smoke(scr(a.x, a.y), { n: 9, r: 6, life: 460, spread: 60, alpha: 0.6, rise: 8, color: '#cbd5c8' }); const f = a.fly; if (f) { f.list.shift(); if (f.list.length) hopOn(); else { a.fly = null; walkOn(f.e) } } C.onLand?.() }
+        if (r === 'land') { a.air = null; a.v = 90; sfx('step_wood'); if (full) fx.smoke(scr(a.x, a.y), { n: 9, r: 6, life: 460, spread: 60, alpha: 0.6, rise: 8, color: '#cbd5c8' }); const f = a.fly; if (f) { f.list.shift(); if (f.list.length) hopOn(); else { a.fly = null; if (f.e) walkOn(f.e) } } C.onLand?.() }
         else if (r === 'fall') { a.air = null; a.fly = null; a.hold = null; a.path = null; a.push = null; a.fall = { from: q.from, t }; sfx('sink'); if (full) fx.smoke(scr(a.x, a.y - 12), { n: 8, r: 7, life: 600, spread: 40, alpha: 0.6, rise: -10, color: '#c7d2fe' }) }
         const nd = Math.abs(q.vx) > 20 ? (q.vx < 0 ? 'left' : 'right') : wasDir; if (nd !== wasDir) { wasDir = nd; setDir(nd) }
         a.safe = Math.max(a.safe, 0.9)
@@ -220,7 +221,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
             }
           } else if (a.path && (a.stuck = (a.stuck || 0) + dt) > 0.5) { a.path = null; a.stuck = 0 }
           const nd = Math.abs(dx) > 4 || Math.abs(dx) > Math.abs(dy) * 0.4 ? (dx < 0 ? 'left' : 'right') : wasDir; if (nd !== wasDir) { wasDir = nd; setDir(nd) }
-          const e = exitAt(m, a.x, a.y); if (e && !out) { out = true; C.onLeave(e) }
+          const e = exitAt(m, a.x, a.y); if (e && !out) { if (C.onLeave(e) === false) { a.path = null; a.go = null; a.push = null; a.hold = null; a.fly = null; a.x -= mx * 2; a.y -= my * 2 } else out = true }
           for (const k in soft.current) { const q = soft.current[k]; if (!q?.el) continue; const hit = Math.abs(q.o.x - a.x) < 24 && a.y > q.o.y - 22 && a.y < q.o.y + 10; if (hit && !q.on) { q.on = true; q.el.classList.remove('rus'); void q.el.offsetWidth; q.el.classList.add('rus'); sfx('rustle'); if (full) fx.debris(scr(q.o.x, q.o.y - 14), { n: 4, colors: m.set === 'sand' ? ['#d8b45c', '#a98238'] : ['#7fd06b', '#3f9a47', '#f6b7d2'], speed: 90, size: 3, floor: 24 * z }) } else if (!hit) q.on = false }
         }
         for (const e of C.ents) if (e.pass && Math.hypot(e.x - a.x, e.y - a.y) < 30) C.onPass?.(e)

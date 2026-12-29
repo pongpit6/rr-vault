@@ -10,14 +10,16 @@ import { join, track } from './ledger.js'
 
 const copy = (g) => structuredClone(g)
 const add = (o, k, n) => { o[k] = (o[k] || 0) + n }
-export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {}, pity: {}, gear: {}, gone: {}, eq: {}, lots: {}, look: { suit: 'auto', head: null, hue: 0 }, suits: [], heads: [], jobsAt: 0, yard: null, meal: null, shopDay: null, nodes: {}, wait: false, seen: {}, tide: 1, hunt: null, song: 0, soak: 0, mail: 0, pos: null })
+export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {}, pity: {}, gear: {}, gone: {}, eq: {}, lots: {}, look: { suit: 'auto', head: null, hue: 0 }, suits: [], heads: [], jobsAt: 0, yard: null, meal: null, shopDay: null, nodes: {}, wait: false, seen: {}, tide: 1, hunt: null, song: 0, soak: 0, mail: 0, pos: null, app: 0 })
 export const normW = (g) => { const n = { ...G.norm(g) }; n.w = { ...freshW(), ...(n.w || {}) }; return n }
+/** what this app can read: raised with every part that brings new things. A save a newer app wrote on is not opened by an older page (useGame) */
+export const READS = 4
 /** two devices: the further story, everything owned on either side, nothing broken down comes back */
 export function mergeW(a, b) {
   const A = normW(a), B = normW(b), g = structuredClone(G.merge(A, B)); a = A.w; b = B.w
   const first = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.min(o[k] || Infinity, y[k]); return o }
   const max = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.max(o[k] || 0, y[k]); return o }, uni = (x, y) => [...new Set([...x, ...y])], late = (b.at || 0) >= (a.at || 0) ? b : a
-  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: first(a.res, b.res), done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, pos: late.pos || null, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), soak: Math.max(a.soak || 0, b.soak || 0), mail: Math.max(a.mail || 0, b.mail || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
+  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: first(a.res, b.res), done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, app: Math.max(a.app || 0, b.app || 0), pos: late.pos || null, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), soak: Math.max(a.soak || 0, b.soak || 0), mail: Math.max(a.mail || 0, b.mail || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
   for (const k in b.q) { const x = a.q[k], y = b.q[k]; if (!x) { w.q[k] = y; continue } const got = uni(x.got || [], y.got || []).sort(); w.q[k] = { ...x, ...y, s: Math.max(x.s, y.s), n: got.length || Math.max(x.n, y.n), ...(got.length ? { got } : {}) } }
   for (const k in b.gear) { const x = w.gear[k], y = b.gear[k]; w.gear[k] = !x || y.u >= x.u ? y : x }
   for (const k in w.gone) delete w.gear[k]
@@ -25,7 +27,7 @@ export function mergeW(a, b) {
   w.at = Math.max(a.at || 0, b.at || 0); g.w = w; return join(A, B, g) // what can be counted, and every choice by its own time
 }
 /** one action of this page, noted so that another device's save can be joined later */
-export const act = (a, b, me, key, now = Date.now()) => track(a, b, me, { key, now, breakGives, rounds })
+export const act = (a, b, me, key, now = Date.now()) => { const t = track(a, b, me, { key, now, breakGives, rounds }); if ((t.w.app || 0) < READS) t.w = { ...t.w, app: READS }; return t }
 
 /* ---------- things ---------- */
 /** icons in public/sprites/dw_icons.png, 8 a row */
@@ -81,7 +83,7 @@ const RATE = [1, 1.6, 2.3, 3.2] // by rarity
 export const maxUp = (r) => 3 + r * 2
 /** one line of luck on every piece: which stat, and how good the roll was (60% to 100% of the best) */
 const LUCK = [['hp', 0.03], ['atk', 0.025], ['def', 0.03], ['spd', 0.012]]
-export const statOf = (p) => { const b = GEAR[p.b].base, k = RATE[p.r] * (1 + 0.1 * p.u), o = {}; for (const s in b) if (b[s]) o[s] = b[s] * k; if (p.s) o[p.s[0]] = (o[p.s[0]] || 0) + p.s[1] * (1 + 0.05 * p.u); return o }
+export const statOf = (p) => { const b = GEAR[p.b]?.base || {}, k = RATE[p.r] * (1 + 0.1 * p.u), o = {}; for (const s in b) if (b[s]) o[s] = b[s] * k; if (p.s) o[p.s[0]] = (o[p.s[0]] || 0) + p.s[1] * (1 + 0.05 * p.u); return o }
 export const STAT_TH = { hp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' }
 export const statText = (o) => Object.entries(o).filter(([k, v]) => STAT_TH[k] && v).map(([k, v]) => `${STAT_TH[k]} +${(v * 100).toFixed(1).replace(/\.0$/, '')}%`).join(' · ')
 export function roll(b, r, rnd = Math.random) { const [k, v] = LUCK[Math.floor(rnd() * LUCK.length)]; return { b, r, u: 0, s: [k, +(v * RATE[r] * (0.6 + 0.4 * rnd())).toFixed(4)] } }
@@ -91,7 +93,7 @@ const newId = (now) => `${now.toString(36)}${(uid++ % 1296).toString(36)}${Math.
 export const give = (g, p, now = Date.now()) => { const id = newId(now); g.w.gear[id] = { ...p, t: now }; return id }
 /** everything a Digimon wears, added up for the engine: { hp, atk, def, spd, fx } */
 export function wearOf(g, life) {
-  const e = g.w?.eq?.[life] || {}, on = Object.values(e).map((id) => g.w.gear[id]).filter(Boolean), out = { hp: 0, atk: 0, def: 0, spd: 0, fx: {}, n: on.length, sets: [] }, count = {}
+  const e = g.w?.eq?.[life] || {}, on = Object.values(e).map((id) => g.w.gear[id]).filter((p) => p && GEAR[p.b]), out = { hp: 0, atk: 0, def: 0, spd: 0, fx: {}, n: on.length, sets: [] }, count = {}
   for (const p of on) { const s = statOf(p); for (const k in s) out[k] += s[k]; add(count, GEAR[p.b].set, 1) }
   for (const [k, n] of Object.entries(count)) { const S = SETS[k]; for (const [need, x] of [[2, S.two], [3, S.three]]) if (n >= need) { for (const s in x[1]) if (s === 'fx') for (const f in x[1].fx) out.fx[f] = Math.max(out.fx[f] || 0, x[1].fx[f]); else out[s] += x[1][s]; out.sets.push(`${S.th} ${need}: ${x[0]}`) } }
   return out

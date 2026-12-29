@@ -28,7 +28,7 @@ export const MAPS = {
     th: 'เมืองชุมทาง', w: 34, h: 26, set: 'path', seed: 5, safe: true, music: 'town',
     plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 23]], [[0, 12], [11, 12]], [[31, 11], [31, 0]], [[7, 23], [27, 23]]],
     border: ['oak', 'pine'], scatter: { oak: 5, pine: 4, bush: 7, flowers: 14 },
-    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }, { side: 'N', at: 31, to: 'eaves', x: 5, y: 20.4 }],
+    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }, { side: 'N', at: 31, to: 'eaves', x: 5, y: 20.4, step: 31 }],
     gates: [{ id: 'g_snow', prop: 'drift', k: 1.35, x: 1.3, y: 13.4, w: 2.4, h: 4, step: 21, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะกองสูงปิดรางสายเหนือไว้ ทั้งที่ในเมืองไม่มีหิมะตกเลยสักวัน', 'มีรอยเท้าเล็ก ๆ เดินเข้าไป แต่ไม่มีรอยเดินออก'] }, { id: 'g_roof', prop: 'ladder', k: 1.2, x: 32, y: 3.2, w: 2.6, h: 2.4, step: 31, th: 'บันไดเชือก', act: 'ดูบันไดเชือก', say: ['บันไดเชือกห้อยลงมาจากชายคาสูงลิบ แต่ยังม้วนค้างอยู่ เอื้อมไม่ถึง', 'ข้างบนมีว่าวสีแดงลอยนิ่งอยู่ตัวหนึ่ง ทั้งที่ไม่มีลมเลย'] }],
     props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3], onsen: [11.2, 20.2], lost: [23, 20.4], post: [28.4, 23.6], loft: [5.6, 23.8] },
     lamps: [[12.5, 7.6], [21.5, 7.6], [12.5, 15.4], [21.5, 15.4]],
@@ -50,7 +50,7 @@ export const MAPS = {
   stream: {
     th: 'ธารสองฝั่ง', w: 32, h: 20, set: 'path', seed: 31,
     roads: [[[0, 9], [32, 10]], [[24, 10], [25, 20]]], water: [[[16, 0], [15, 6], [16, 13], [15, 20]]], bridge: [13, 8, 6, 4], gates: [{ id: 'g_bridge', prop: null, x: 15.6, y: 10, w: 4, h: 4, step: 4 }, { id: 'g_sea', prop: 'fence', x: 26, y: 17.4, w: 3.4, step: 12 }], border: ['pine', 'oak'], scatter: { oak: 6, pine: 11, bush: 8, flowers: 12, reeds: 0 },
-    exits: [{ side: 'W', at: 9, to: 'edge', x: 29.8, y: 8.8 }, { side: 'E', at: 10, to: 'fork', x: 2, y: 11 }, { side: 'S', at: 25, to: 'dune', x: 17, y: 2.8 }],
+    exits: [{ side: 'W', at: 9, to: 'edge', x: 29.8, y: 8.8 }, { side: 'E', at: 10, to: 'fork', x: 2, y: 11 }, { side: 'S', at: 25, to: 'dune', x: 17, y: 2.8, step: 12 }],
     props: [['reeds', 12.6, 5], ['reeds', 19, 14], ['reeds', 13, 15]], nodes: [['stump', 6, 5], ['stump', 9, 14], ['vine', 4, 14], ['vine', 11, 4], ['dew', 24, 5], ['scrap', 29.4, 15]],
     wild: [['F3', 7, 12, 3], ['F4', 10, 6, 3], ['F4', 22, 13, 3]], chests: [['c3', 28.4, 3.4]],
   },
@@ -70,7 +70,7 @@ export const MAPS = {
   deep: {
     th: 'ป่าลึกไร้แดด', w: 34, h: 22, set: 'deep', seed: 71, dim: true,
     roads: [[[0, 13], [10, 11], [19, 14], [26, 8], [25, 0]], [[19, 14], [21, 22]], [[10, 11], [8, 4]]], border: ['deeptree'], scatter: { deeptree: 9, bush: 4 },
-    exits: [{ side: 'W', at: 13, to: 'fork', x: 29.8, y: 12.6 }, { side: 'N', at: 25, to: 'tower', x: 13.5, y: 16 }],
+    exits: [{ side: 'W', at: 13, to: 'fork', x: 29.8, y: 12.6 }, { side: 'N', at: 25, to: 'tower', x: 13.5, y: 16, step: 10 }],
     gates: [{ id: 'g_deep', prop: null, x: 25.9, y: 3.8, w: 5, step: 10, foe: ['F7', 'F9'] }],
     nodes: [['stump', 13, 7], ['stump', 28, 13], ['vine', 5, 16], ['scrap', 30, 6]], wild: [['F7', 14, 13, 3], ['F9', 22, 18, 3, 'night'], ['F8', 7, 5, 1, 'boss']], chests: [['c6', 21, 19]],
   },
@@ -179,7 +179,7 @@ export const MAPS = {
   lines: {
     th: 'ถนนสายลม', w: 36, h: 26, set: 'roof', seed: 331, region: 4,
     voids: [[0, 0, 36, 26]], roofs: [[12, 20, 12, 6], [1, 14, 7, 10], [28, 14, 7, 10], [14, 11, 8, 6], [2, 2, 8, 7], [26, 2, 8, 7], [14, 0, 8, 6]], roads: [[[17, 26], [17, 23]], [[17, 0], [17, 3]], [[3, 17], [3, 21]], [[31, 17], [31, 21]]],
-    exits: [{ side: 'S', at: 17, to: 'roofs', x: 17, y: 1.8 }, { side: 'N', at: 17, to: 'tanks', x: 15, y: 21.2 }],
+    exits: [{ side: 'S', at: 17, to: 'roofs', x: 17, y: 1.8 }, { side: 'N', at: 17, to: 'tanks', x: 15, y: 21.2, step: 37 }],
     fans: [{ at: [18, 21.9], lanes: [{ d: [0, -1], r: [16, 17, 4, 3] }, { d: [-1, 0], r: [8, 20, 4, 3] }, { d: [1, 0], r: [24, 20, 4, 3] }] }, { at: [4.5, 15.9], lanes: [{ d: [1, 0], r: [8, 14, 6, 3] }, { d: [0, -1], r: [3, 9, 3, 5] }] }, { at: [32.4, 15.9], lanes: [{ d: [-1, 0], r: [22, 14, 6, 3] }, { d: [0, -1], r: [31, 9, 3, 5] }] }, { at: [7, 4.9], lanes: [{ d: [0, 1], r: [6, 9, 3, 5] }, { d: [1, 0], r: [10, 3, 4, 3] }] }, { at: [28.9, 4.9], lanes: [{ d: [0, 1], r: [28, 9, 3, 5] }, { d: [-1, 0], r: [22, 3, 4, 3] }] }, { at: [18.6, 12.9], lanes: [{ d: [-1, 0], r: [1, 11, 13, 3] }, { d: [1, 0], r: [22, 11, 13, 3] }] }],
     vents: [{ at: [21, 15.8], d: [0, 1], r: [20, 17, 2, 3] }, { at: [15.7, 3.3], d: [0, 1], r: [14, 6, 3, 5] }], posts: [[11.2, 12.4], [25.6, 12.4], [11.6, 15], [24.6, 16.2]],
     props: [['chimney', 13, 23], ['antenna', 22.6, 21.4], ['watertank', 2.4, 16.6], ['skylight', 5.8, 22.6], ['cloth', 30.4, 22.8], ['chimney', 29.4, 16.4], ['dish', 15, 12.6], ['loftbox', 3.6, 4.6], ['vents', 27.4, 8], ['signframe', 31, 3.8], ['antenna', 20.8, 2.8]],
@@ -189,7 +189,7 @@ export const MAPS = {
   tanks: {
     th: 'ดงแท็งก์น้ำ', w: 30, h: 23, set: 'roof', seed: 347, region: 4, dim: true,
     voids: [[0, 0, 30, 23]], roofs: [[9, 18, 12, 5], [12, 9, 6, 6], [1, 8, 7, 8], [22, 8, 7, 8], [9, 0, 12, 6], [0, 1, 1, 4]], roads: [[[14, 23], [14, 20]], [[14, 0], [14, 3]], [[13, 11], [16, 11]]],
-    exits: [{ side: 'S', at: 14, to: 'lines', x: 18, y: 2.2 }, { side: 'N', at: 14, to: 'mast', x: 14, y: 18.4 }],
+    exits: [{ side: 'S', at: 14, to: 'lines', x: 18, y: 2.2 }, { side: 'N', at: 14, to: 'mast', x: 14, y: 18.4, step: 38 }],
     fans: [{ at: [15, 11.9], lanes: [{ d: [1, 0], r: [18, 9, 4, 3] }, { d: [-1, 0], r: [8, 9, 4, 3] }] }, { at: [4.5, 9.9], lanes: [{ d: [1, 0], r: [8, 12, 4, 3] }, { d: [0, -1], r: [3, 0, 3, 8] }] }],
     vents: [{ at: [16.4, 19.8], d: [0, -1], r: [15, 15, 3, 3] }, { at: [13, 13.8], d: [0, 1], r: [12, 15, 3, 3] }, { at: [22.8, 13.9], d: [-1, 0], r: [18, 12, 4, 3] }, { at: [13, 4.7], d: [0, 1], r: [12, 6, 3, 3] }, { at: [0.6, 3.6], d: [1, 0], r: [1, 1, 8, 4] }], posts: [[7.6, 2.8]],
     gates: [{ id: 'g_tank', prop: null, x: 15, y: 3.2, w: 6, h: 1.6, step: 38, foe: ['F31', 'F32'] }],
@@ -262,9 +262,11 @@ export function walkable(m, x, y, extra = []) {
   for (const [dx, dy] of [[-9, -1], [9, -1], [-9, -9], [9, -9]]) if (m.block[Math.floor((y + dy) / 16)]?.[Math.floor((x + dx) / 16)] !== 0) return false
   return !extra.some((g) => Math.abs(x - g.x * 32) < (g.w * 32) / 2 && Math.abs(y - g.y * 32) < (g.h || 1.1) * 16)
 }
+/** an exit that a step of the story still keeps shut, however one gets to it (a roof has no trees beside the gate) */
+export const exitShut = (e, w) => e.step != null && w.step <= e.step
 /** the exit under a foot that leaves the map, or null */
 export function exitAt(m, x, y) {
-  return m.exits.find((e) => (e.side === 'E' && x > m.px - 20) || (e.side === 'W' && x < 20) || (e.side === 'N' && y < 30) || (e.side === 'S' && y > m.py - 12)) || null
+  return m.exits.find((e) => (!m.voids || Math.abs((e.side === 'E' || e.side === 'W' ? y : x) - (e.at + 1) * 32) < 52) && ((e.side === 'E' && x > m.px - 20) || (e.side === 'W' && x < 20) || (e.side === 'N' && y < 30) || (e.side === 'S' && y > m.py - 12))) || null
 }
 export const exitSpot = (m, e) => (e.side === 'E' ? [m.px - 30, (e.at + 1) * 32] : e.side === 'W' ? [30, (e.at + 1) * 32] : e.side === 'N' ? [(e.at + 1) * 32, 40] : [(e.at + 1) * 32, m.py - 24])
 

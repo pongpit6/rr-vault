@@ -3,9 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadPacks, getSave, putGame, keepGame, sentGame, pendingGames } from '../../lib/dg/load'
 import { createGate } from '../../lib/dg/engine'
 import { prune, makeWeek, weekOf } from '../../lib/dg/game'
-import { normW as norm, mergeW as merge, act, castOf, joinPack } from '../../lib/dg/world'
+import { READS, normW as norm, mergeW, act, castOf, joinPack } from '../../lib/dg/world'
 import { rowOf, tidy } from '../../lib/dg/ledger'
 
+/** another device already runs a newer app: this page must not read or write what it does not know */
+const NEWER = 'อีกเครื่องใช้แอปรุ่นใหม่กว่าแล้ว ปิดแล้วเปิดแอปใหม่เพื่อเล่นต่อ', tooNew = (g) => (g?.w?.app || 0) > READS
+const merge = (a, b) => { if (tooNew(a) || tooNew(b)) throw new Error(NEWER); return mergeW(a, b) }
 const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json', 'lq/part3.json', 'lq/part4.json']
 
 export function useGame({ mine, models }) {
@@ -23,7 +26,7 @@ export function useGame({ mine, models }) {
       if (!r.ok) dirty.current = true // kept on this device (its own place, no other page can clear it) and sent again when the net is back
       else { const q = had.current; had.current = {}; await sentGame(q); if (cur.current === r.game) { cur.current = tidy(r.game, me.current); setGame(cur.current) } }
       setSync(r.ok ? 'ok' : 'offline'); if (!r.ok) return
-    } catch { dirty.current = true; setSync('offline'); return } finally { busy.current = false }
+    } catch (e) { dirty.current = true; if (e?.message === NEWER) setErr(NEWER); setSync('offline'); return } finally { busy.current = false }
     if (dirty.current) timer.current = setTimeout(flush, 800)
   }, [])
 
@@ -52,6 +55,7 @@ export function useGame({ mine, models }) {
         me.current = await rowOf()
         const s = await getSave(), left = Object.entries(await pendingGames())
         if (!live) return
+        if (tooNew(s.data.game)) throw new Error(NEWER)
         base.current = s
         had.current = Object.fromEntries(left.map(([k, v]) => [k, v.id])); cur.current = left.reduce((g, [, v]) => merge(g, v.game), norm(s.data.game))
         if (left.length) { dirty.current = true; timer.current = setTimeout(flush, 500) }

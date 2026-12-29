@@ -111,4 +111,5 @@ export function dig(g0, map, rnd = Math.random, now = Date.now()) {
   for (const k in got) if (k === 'coins') g.coins += got[k]; else add(g.bag, k, got[k])
   g.w.nodes.dig = (Math.floor(now / DIG) + 1) * DIG; return { g, got }
 }
-export const openDeeds = (g, now = Date.now()) => Object.keys(DEEDS).filter((k) => DEEDS[k].region <= partOf(g) && deedReady(g, k, now)).map((k) => ({ k, ...DEEDS[k], map: k === 'hunt' ? huntMap(g, now) : k === 'crate' ? crateAt(now)[0] : k === 'tail' ? tailsAt(now).map : 'lake' }))
+/** what waits where. `at`: when a deed already begun was begun (it stays where it was) */
+export const openDeeds = (g, now = Date.now(), at = {}) => Object.keys(DEEDS).map((k) => [k, at[k] ?? now]).filter(([k, t]) => DEEDS[k].region <= partOf(g) && deedReady(g, k, t)).map(([k, t]) => ({ k, ...DEEDS[k], map: k === 'hunt' ? huntMap(g, t) : k === 'crate' ? crateAt(t)[0] : k === 'tail' ? tailsAt(t).map : 'lake' }))

@@ -82,14 +82,16 @@ const nameL = (l) => `${l.key}:${l.d}:${l.r}`
  * The ways through the air as the wind blows now: [{ from, to, at, d, aim: points to lean to, s: seconds }]. Only those that
  * work from most places along the edge. `full` (the tests) tries every place and a slow phone as well; the game three places.
  */
-export function ways(m, turned = {}, full = false) {
+export function ways(m, turned = {}, full = false) { const it = reckon(m, turned, full); let r; do r = it.next(); while (!r.done); return r.value }
+/** the same, lane by lane, so that a phone can do it between two pictures */
+function* reckon(m, turned, full) {
   const lanes = lanesOf(m, turned), store = (m.waysOf ??= {}), id = `${full}|${lanes.map(nameL).join('|')}`; if (store[id]) return store[id]
   const no = roofsOf(m), W = m.w * 2, H = m.h * 2, out = []
   // the edges where one can step into each lane, by roof and direction: found once for each lane
   const edges = (l) => (store[`e${nameL(l)}`] ??= (() => { const G = new Map(), [a, b, w, h] = l.r; for (let y = Math.max(0, b * 2 - 3); y < Math.min(H, (b + h) * 2 + 3); y++) for (let x = Math.max(0, a * 2 - 3); x < Math.min(W, (a + w) * 2 + 3); x++) { const r = no[y][x]; if (!r) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (no[y + dy]?.[x + dx] === r || !takeOff(m, [l], x * S + 8, y * S + 12, dx, dy)) continue; const k = `${r}:${dx},${dy}`; if (!G.has(k)) G.set(k, { from: r, d: [dx, dy], at: [] }); G.get(k).at.push([x * S + 8, y * S + 12]) } } return [...G.values()] })())
   const mids = (store.mids ??= [...new Set(no.flat().filter(Boolean))].map((r) => { let sx = 0, sy = 0, c = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (no[y][x] === r) { sx += x; sy += y; c++ } return [r, [(sx / c) * S + 8, (sy / c) * S + 12], c] }).filter((q) => q[2] > 12))
-  lanes.forEach((l0, i) => {
-    const K = kin(lanes, i), key = `${full}#${K.map(nameL).join('|')}`
+  for (let i = 0; i < lanes.length; i++) {
+    const l0 = lanes[i], K = kin(lanes, i), key = `${full}#${K.map(nameL).join('|')}`
     out.push(...(store[key] ??= (() => {
       // where to lean: the edge a lane points at, straight or by the place where two winds cross; and roofs it only passes by
       const aims = [], res = []
@@ -102,8 +104,16 @@ export function ways(m, turned = {}, full = false) {
       }
       return res
     })()))
-  })
+    yield
+  }
   return (store[id] = out)
+}
+/** work out all positions of the fans a little at a time: call until it says true. The hint is asked for only then */
+export function prime(m, ms = 5) {
+  if (m.primed) return true
+  m.primer ??= (function* () { let all = [[]]; for (const f of m.fans || []) all = all.flatMap((t) => f.lanes.map((_, k) => [...t, k])); for (const t of all) yield* reckon(m, t, false) })()
+  const t = performance.now(); while (performance.now() - t < ms) if (m.primer.next().done) return (m.primed = true)
+  return false
 }
 /** the flights from one place to another as the wind blows now: [] on the same roof, null = not this way */
 export function trip(m, turned, from, to) {
@@ -111,6 +121,12 @@ export function trip(m, turned, from, to) {
   const W = ways(m, turned), was = new Map([[a, null]]), q = [a]
   while (q.length) { const r = q.shift(); if (r === b) { const out = []; let k = b; while (was.get(k)) { out.unshift(was.get(k)); k = was.get(k).from } return out } for (const w of W) if (w.from === r && !was.has(w.to)) { was.set(w.to, w); q.push(w.to) } }
   return null
+}
+/** he pointed into the air: the flight from his roof that passes there, or null */
+export function wayBy(m, turned, from, to) {
+  const a = roofAt(m, ...from); let best = null
+  for (const w of ways(m, turned)) { if (w.from !== a) continue; let p = w.at; for (const q of w.aim) { const x = q[0] - p[0], y = q[1] - p[1], k = Math.max(0, Math.min(1, ((to[0] - p[0]) * x + (to[1] - p[1]) * y) / (x * x + y * y || 1))), d = Math.hypot(to[0] - p[0] - x * k, to[1] - p[1] - y * k); if (d < 62 && (!best || d + w.s < best[1])) best = [w, d + w.s]; p = q } }
+  return best?.[0] || null
 }
 /** which fan to turn next to get there: the fewest turns and flights over all positions of the fans. { fan } or null */
 export function fanHint(m, turned, from, to) {
