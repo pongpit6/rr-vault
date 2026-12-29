@@ -24,7 +24,7 @@ export default class Field {
   warm(color) { warmBlow(nearColour(color)) }
   /** one frame: ms since the last, t = clock */
   tick(t) {
-    const dt = Math.min(50, t - (this.last || t)) / 1000; this.last = t; const { u, o, W, H } = this; if (!this.busy && !this.dirty) return
+    const dt = this.dt = Math.min(50, t - (this.last || t)) / 1000; this.last = t; const { u, o, W, H } = this; if (!this.busy && !this.dirty) return
     u.clearRect(0, 0, W, H); o.clearRect(0, 0, W, H); this.dirty = this.busy
     const mk = pic('dg_marks'), bt = pic('dg_bits')
     this.marks = this.marks.filter((m) => (m.t += dt) < m.d); if (ready(mk)) for (const m of this.marks) { const a = Math.min(1, (m.d - m.t) / 0.8), k = m.t < 0.09 ? 0.55 : m.t < 0.16 ? 1.12 : 1, w = Math.round(m.w * k), h = Math.round((w * 48) / 92); u.globalAlpha = a > 0.5 ? 1 : a; u.drawImage(mk, m.i * 92, 0, 92, 48, Math.round(m.x - w / 2), Math.round(m.y - h * 0.56), w, h) } u.globalAlpha = 1
@@ -55,7 +55,7 @@ export default class Field {
   /** something flies from a to b; u is set from outside (0 to 1), so that a guard at the right moment can turn it */
   shot(kind, a, b, z = 1) { const s = { kind, a: { ...a }, b: { ...b }, u: 0, z, trail: [] }; this.shots.push(s); this.dirty = true; return s }
   drawShot(o, s, t) {
-    if (s.auto) { s.u += (1 / 60) / s.auto; if (s.u >= 1) { s.gone = true; s.done?.(); return } }
+    if (s.auto) { s.u += this.dt / s.auto; if (s.u >= 1) { s.gone = true; s.done?.(); return } }
     const c = TONE[s.kind] || TONE.rock, u = Math.min(1, s.u), x = s.a.x + (s.b.x - s.a.x) * u, y = s.a.y + (s.b.y - s.a.y) * u - Math.sin(u * Math.PI) * (s.arc ?? 12), r = Math.round(5 * s.z), P = (q, a, w, h) => { o.fillStyle = q; o.fillRect(Math.round(x + a), Math.round(y + w), h, h) }
     if (s.trail.at(-1)?.[0] !== Math.round(x)) s.trail.push([Math.round(x), Math.round(y)]); if (s.trail.length > 9) s.trail.shift()
     s.trail.forEach(([a, b], i) => { const n = Math.max(1, Math.round((i / s.trail.length) * r)); o.fillStyle = c[i > 6 ? 1 : 0]; o.fillRect(a - (n >> 1), b - (n >> 1) + ((i * 7) % 3) - 1, n, n) })
@@ -70,11 +70,12 @@ export default class Field {
     const cut = (im, s) => { const n = Math.max(8, Math.round(s)), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; if (im?.naturalWidth) { g.translate(n, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, n, n) } return c }, load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
     Promise.all([load(from), load(to)]).then(([a, b]) => { const A = cut(a, size[0]), B = cut(b, size[1]), flat = (c) => { const f = document.createElement('canvas'); f.width = c.width; f.height = c.height; const g = f.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, f.width, f.height); return f }; this.evo = { at, A, B, Af: flat(A), Bf: flat(B), color, t: 0, onSwap, onDone }; this.dirty = true })
   }
+  evoOver() { this.evo = null; this.dirty = true }
   drawEvo(o, dt) {
     const e = this.evo; e.t += dt; const t = e.t, { x, y } = e.at, { A, B, Af, Bf } = e, L = (w) => Math.round(x - w / 2), T = (h) => Math.round(y - h)
     if (!e.off) { e.off = 1; e.onSwap() }
     // columns of numbers run up behind it the whole time
     const W = Math.max(A.width, B.width) + 16; if (t < 2) for (let i = 0; i < W; i += 4) { const h = (i * 37) % 23, v = ((t * (90 + h * 5) + h * 9) % 120), on = t < 0.25 ? t * 4 : t > 1.7 ? Math.max(0, (2 - t) * 3.3) : 1; if ((i / 4) % 1 === 0 && on > ((i * 13) % 10) / 10) { o.fillStyle = (i >> 2) % 3 ? e.color : '#ffffff'; o.fillRect(L(W) + i, Math.round(y - v), 2, 2 + ((i * 7) % 5)); o.fillRect(L(W) + i, Math.round(y - ((v + 57) % 120)), 2, 3) } }
-    if (t < 0.55) { const k = t / 0.55; o.drawImage(t < 0.12 || Math.floor(t * 16) % 2 ? Af : A, L(A.width) + (Math.floor(t * 30) % 2 ? 1 : -1), T(A.height)); if (k > 0.5) { o.globalAlpha = (k - 0.5) * 2; o.drawImage(Af, L(A.width), T(A.height)); o.globalAlpha = 1 } } else if (t < 1.05) { const k = (t - 0.55) / 0.5; for (let i = 0; i < A.width; i += 2) { const up = Math.max(0, k * 1.5 - ((i * 29) % 50) / 100) ** 2 * 120; if (up < 110) o.drawImage(Af, i, 0, 2, A.height, L(A.width) + i, T(A.height) - Math.round(up), 2, A.height) } } else if (t < 1.75) { const k = Math.min(1, (t - 1.05) / 0.6), h = Math.round(B.height * k); o.drawImage(Bf, 0, B.height - h, B.width, h, L(B.width), Math.round(y - h), B.width, h); if (h < B.height) { o.fillStyle = e.color; o.fillRect(L(B.width) - 3, Math.round(y - h) - 1, B.width + 6, 2) } } else if (t < 2.05) { const k = (t - 1.75) / 0.3, h = Math.round(B.height * k); o.drawImage(Bf, L(B.width), T(B.height)); o.drawImage(B, 0, B.height - h, B.width, h, L(B.width), Math.round(y - h), B.width, h) } else { this.evo = null; this.dirty = true; e.onDone() }
+    if (t < 0.55) { const k = t / 0.55; o.drawImage(t < 0.12 || Math.floor(t * 16) % 2 ? Af : A, L(A.width) + (Math.floor(t * 30) % 2 ? 1 : -1), T(A.height)); if (k > 0.5) { o.globalAlpha = (k - 0.5) * 2; o.drawImage(Af, L(A.width), T(A.height)); o.globalAlpha = 1 } } else if (t < 1.05) { const k = (t - 0.55) / 0.5; for (let i = 0; i < A.width; i += 2) { const up = Math.max(0, k * 1.5 - ((i * 29) % 50) / 100) ** 2 * 120; if (up < 110) o.drawImage(Af, i, 0, 2, A.height, L(A.width) + i, T(A.height) - Math.round(up), 2, A.height) } } else if (t < 1.75) { const k = Math.min(1, (t - 1.05) / 0.6), h = Math.round(B.height * k); o.drawImage(Bf, 0, B.height - h, B.width, h, L(B.width), Math.round(y - h), B.width, h); if (h < B.height) { o.fillStyle = e.color; o.fillRect(L(B.width) - 3, Math.round(y - h) - 1, B.width + 6, 2) } } else if (t < 2.05) { const k = (t - 1.75) / 0.3, h = Math.round(B.height * k); o.drawImage(Bf, L(B.width), T(B.height)); o.drawImage(B, 0, B.height - h, B.width, h, L(B.width), Math.round(y - h), B.width, h) } else { o.drawImage(B, L(B.width), T(B.height)); if (!e.told) { e.told = true; e.onDone() } if (t > 3) this.evoOver() } // it stands there until the figure itself has its new picture
   }
 }
