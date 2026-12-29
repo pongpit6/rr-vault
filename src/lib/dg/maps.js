@@ -4,6 +4,7 @@
  * A map is cells of 32 px. Ground types: '.' upper (grass, moss, cave wall), ',' lower (path, soil, cave floor), '#' stone
  * plaza, '~' water, '=' bridge. Tiles are corner sets (public/sprites/dw_t_*.png, index NW8 NE4 SW2 SE1, 1 = upper).
  */
+import { all } from './lands/index.js'
 export const CELL = 32
 const rng = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296 } }
 /** what stands on a map: [width, height, half width of the foot, depth of the foot] in px; foot 0 = walk through */
@@ -17,21 +18,22 @@ export const PROP = {
   n_ribbon: [57, 39, 0, 0], n_wire: [56, 43, 18, 9], n_feather: [57, 44, 18, 9], b_lift: [123, 119, 48, 34], b_post: [126, 116, 50, 34], b_loft: [123, 154, 46, 34], b_mast: [82, 172, 34, 26],
   wheel: [32, 49, 12, 8], oldclock: [51, 42, 20, 10], duneg: [48, 52, 0, 0], buoy: [32, 54, 0, 0], raft: [58, 44, 0, 0], palm: [72, 109, 9, 9], b_light: [60, 153, 26, 24], b_port: [98, 95, 44, 30], b_clock: [114, 120, 44, 34], b_stage: [119, 100, 48, 32],
   b_smith: [115, 98, 42, 34], b_kitchen: [106, 106, 40, 34], b_tailor: [118, 91, 48, 26], b_shop: [116, 100, 42, 34], b_yard: [124, 98, 54, 46], b_ruin: [120, 94, 46, 30], b_station: [126, 110, 52, 40], b_tower: [92, 150, 34, 30], b_hut: [108, 119, 42, 36],
+  ...all('props'),
 }
 /** things to gather: what they give and how long until they grow again (ms) */
-export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' }, ribbon: { give: 'm_ribbon', n: [1, 2], th: 'กองริบบิ้น' }, wire: { give: 'm_wire', n: [1, 2], th: 'ขดลวดทองแดง' }, feather: { give: 'm_feather', n: [1, 2], th: 'รังนกเก่า' } }
+export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' }, ribbon: { give: 'm_ribbon', n: [1, 2], th: 'กองริบบิ้น' }, wire: { give: 'm_wire', n: [1, 2], th: 'ขดลวดทองแดง' }, feather: { give: 'm_feather', n: [1, 2], th: 'รังนกเก่า' }, ...all('nodes') }
 export const REGROW = 4 * 60e3
 
 /* ---------- region 1: the junction town and the old rail forest ---------- */
 export const MAPS = {
   town: {
-    th: 'เมืองชุมทาง', w: 34, h: 26, set: 'path', seed: 5, safe: true, music: 'town',
-    plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 23]], [[0, 12], [11, 12]], [[31, 11], [31, 0]], [[7, 23], [27, 23]]],
+    th: 'เมืองชุมทาง', w: 34, h: 42, set: 'path', seed: 5, safe: true, music: 'town',
+    plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 42]], [[0, 12], [11, 12]], [[31, 11], [31, 0]], [[7, 23], [27, 23]], [[17, 26], [34, 26]], [[0, 32], [34, 32]], [[5, 38], [28, 38]]],
     border: ['oak', 'pine'], scatter: { oak: 5, pine: 4, bush: 7, flowers: 14 },
-    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }, { side: 'N', at: 31, to: 'eaves', x: 5, y: 20.4, step: 31 }],
-    gates: [{ id: 'g_snow', prop: 'drift', k: 1.35, x: 1.3, y: 13.4, w: 2.4, h: 4, step: 21, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะกองสูงปิดรางสายเหนือไว้ ทั้งที่ในเมืองไม่มีหิมะตกเลยสักวัน', 'มีรอยเท้าเล็ก ๆ เดินเข้าไป แต่ไม่มีรอยเดินออก'] }, { id: 'g_roof', prop: 'ladder', k: 1.2, x: 32, y: 3.2, w: 2.6, h: 2.4, step: 31, th: 'บันไดเชือก', act: 'ดูบันไดเชือก', say: ['บันไดเชือกห้อยลงมาจากชายคาสูงลิบ แต่ยังม้วนค้างอยู่ เอื้อมไม่ถึง', 'ข้างบนมีว่าวสีแดงลอยนิ่งอยู่ตัวหนึ่ง ทั้งที่ไม่มีลมเลย'] }],
-    props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3], onsen: [11.2, 20.2], lost: [23, 20.4], post: [28.4, 23.6], loft: [5.6, 23.8] },
-    lamps: [[12.5, 7.6], [21.5, 7.6], [12.5, 15.4], [21.5, 15.4]],
+    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }, { side: 'N', at: 31, to: 'eaves', x: 5, y: 20.4, step: 31 }, { side: 'S', at: 17, to: 'dock', x: 6, y: 3.8, step: 40 }, { side: 'W', at: 32, to: 'lane', x: 31.8, y: 11.4, step: 49 }, { side: 'E', at: 32, to: 'porch', x: 2, y: 13.4, step: 58 }, { side: 'E', at: 26, to: 'coach', x: 20, y: 12.6, step: 67 }],
+    gates: [{ id: 'g_snow', prop: 'drift', k: 1.35, x: 1.3, y: 13.4, w: 2.4, h: 4, step: 21, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะกองสูงปิดรางสายเหนือไว้ ทั้งที่ในเมืองไม่มีหิมะตกเลยสักวัน', 'มีรอยเท้าเล็ก ๆ เดินเข้าไป แต่ไม่มีรอยเดินออก'] }, { id: 'g_roof', prop: 'ladder', k: 1.2, x: 32, y: 3.2, w: 2.6, h: 2.4, step: 31, th: 'บันไดเชือก', act: 'ดูบันไดเชือก', say: ['บันไดเชือกห้อยลงมาจากชายคาสูงลิบ แต่ยังม้วนค้างอยู่ เอื้อมไม่ถึง', 'ข้างบนมีว่าวสีแดงลอยนิ่งอยู่ตัวหนึ่ง ทั้งที่ไม่มีลมเลย'] }, { id: 'g_works', prop: 'pipes', k: 1.4, x: 18, y: 40.6, w: 3.4, h: 2.4, step: 40, th: 'ท่อเหล็กล้มขวาง', act: 'ดูท่อเหล็ก', say: ['ท่อเหล็กหนาล้มพาดขวางถนนไว้ จับแล้วอุ่นและสั่นเบา ๆ', 'เหมือนมีเครื่องจักรใหญ่มากเดินอยู่ไกล ๆ ไม่เคยหยุด'] }, { id: 'g_lane', prop: 'bramble', k: 1.5, x: 1.4, y: 33.8, w: 2.4, h: 4, step: 49, th: 'พงหนาม', act: 'ดูพงหนาม', say: ['พงหนามรกทึบ มีป้ายไม้ผุ ๆ จมอยู่ข้างใน อ่านไม่ออกแล้ว', 'ลมที่ลอดออกมามีกลิ่นขนมงานวัด ทั้งที่ไม่มีใครอยู่ตรงนั้น'] }, { id: 'g_porch', prop: 'bookdoor', k: 1.1, x: 32.6, y: 33.8, w: 2.4, h: 4, step: 58, th: 'ชั้นหนังสือกลางถนน', act: 'ดูชั้นหนังสือ', say: ['ชั้นหนังสือสูงตั้งขวางถนนอยู่เฉย ๆ ดันเท่าไรก็ไม่ขยับ', 'สันหนังสือทุกเล่มไม่มีชื่อ'] }, { id: 'g_plat', prop: 'fence', k: 1.3, x: 32.6, y: 27.6, w: 2.4, h: 4, step: 67, th: 'รั้วชานชาลา', act: 'ดูชานชาลา', say: ['ชานชาลาใหม่เอี่ยมที่ไม่มีใครจำได้ว่าสร้างเมื่อไร รางเงาวับเหมือนมีรถวิ่งทุกคืน', 'ตารางเวลาว่างเปล่า มีแค่คำว่า “เร็ว ๆ นี้”'] }],
+    props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3], onsen: [11.2, 20.2], lost: [23, 20.4], post: [28.4, 23.6], loft: [5.6, 23.8], rest: [5.6, 31], lab: [11.8, 31], photo: [22.8, 31], tea: [28.4, 31.2], obs: [5.6, 37.6], books: [11.8, 37.6], diner: [22.8, 37.4], home: [28.4, 37.8] },
+    lamps: [[12.5, 7.6], [21.5, 7.6], [12.5, 15.4], [21.5, 15.4], [15.6, 26.6], [20.4, 31.6], [15.6, 31.6], [20.4, 37.6], [15.6, 37.6]],
   },
   edge: {
     th: 'ชายป่ารางเก่า', w: 32, h: 20, set: 'path', seed: 11,
@@ -203,19 +205,23 @@ export const MAPS = {
     props: [['b_mast', 14, 8], ['dish', 9.6, 7.4], ['dish', 18.4, 7.4], ['mail', 6.4, 8.6], ['antenna', 5.4, 15.6], ['paperlamp', 9.6, 14.4], ['paperlamp', 18.6, 14.4]],
     nodes: [['feather', 5.6, 12], ['wire', 21.6, 15.6], ['ribbon', 20.6, 6]], wild: [['F33', 6.6, 13.8, 1], ['F33', 20.4, 13, 1]], chests: [['c24', 27, 9]],
   },
+  ...all('maps'),
 }
-/** maps whose ground changes with the tide */
-export const tidal = (id) => !!(MAPS[id].flats || MAPS[id].rafts)
+/** maps whose ground changes: with the tide, or with the time (region 6: 1 = now, 0 = long ago) */
+export const tidal = (id) => !!(MAPS[id].flats || MAPS[id].rafts || MAPS[id].twin)
+/** what is there at this time: whatever ends in 'now' or 'then' belongs to one of the two only */
+const ERA = ['then', 'now']
+export const inEra = (q, high = 1) => { const e = q.at(-1); return !ERA.includes(e) || e === ERA[high ? 1 : 0] }
 
 /** ground cells, things on it and where one can walk (16 px squares) */
 const cache = {}
 export function build(id, high = 1) {
   const ck = tidal(id) ? `${id}:${high ? 1 : 0}` : id; if (cache[ck]) return cache[ck]
-  const m = MAPS[id], { w, h } = m, g = Array.from({ length: h }, () => Array(w).fill('.')), r = rng(m.seed * 7919)
+  const M0 = MAPS[id], of = (l) => l && l.filter((q) => inEra(q, high)), m = M0.twin ? { ...M0, props: of(M0.props), hedges: of(M0.hedges), planks: of(M0.planks), fields: of(M0.fields) } : M0, { w, h } = m, g = Array.from({ length: h }, () => Array(w).fill(m.base || '.')), r = rng(m.seed * 7919)
   const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g[y][x] = c }
   const line = (pts, wide, c) => { for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [e, f] = pts[i], n = Math.max(Math.abs(e - a), Math.abs(f - b)) * 2 || 1; for (let k = 0; k <= n; k++) { const x = Math.floor(a + ((e - a) * k) / n), y = Math.floor(b + ((f - b) * k) / n); for (let i2 = 0; i2 < wide; i2++) for (let j = 0; j < wide; j++) put(x + i2, y + j, c) } } }
   const rect = (list, c) => { for (const [x, y, a, b] of list || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) put(x + i, y + j, c) }
-  rect(m.voids, 'v'); rect(m.roofs, '.')
+  rect(m.voids, 'v'); rect(m.roofs, '.'); rect(m.halls, '.'); rect(m.nights, 'n'); rect(m.pits, 'v'); rect(m.walls, 'w'); rect(m.blocks, 'h')
   for (const p of m.roads || []) line(p, 2, ',')
   rect(m.rooms, ','); rect(m.seas, '~'); rect(m.pools, '~'); rect(m.isles, '.')
   rect(m.ice, 'i'); rect(m.floes, '.'); if (m.set === 'cave') rect(m.floes, ',')
@@ -225,19 +231,28 @@ export function build(id, high = 1) {
   for (const p of m.water || []) line(p, 2, '~')
   for (const [x, y, a, b] of m.plaza || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) put(x + i, y + j, '#')
   if (m.bridge) { const [x, y, a, b] = m.bridge; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) if (g[y + j]?.[x + i] === '~') g[y + j][x + i] = '=' }
+  rect(m.fields, ','); rect(m.planks, '='); rect(m.hedges, 'h'); rect(m.panes, 'p'); for (const d of m.doors || []) rect([d.r], ',')
+  const belt = Array.from({ length: h }, () => Array(w).fill(-1)); (m.belts || []).forEach((b, i) => { rect([b.r], 'b'); const [x, y, a, c] = b.r; for (let j = 0; j < c; j++) for (let k = 0; k < a; k++) if (belt[y + j]) belt[y + j][x + k] = i })
   const at = (x, y) => g[Math.max(0, Math.min(h - 1, y))][Math.max(0, Math.min(w - 1, x))]
   // corners: a corner belongs to the lower ground when any cell around it does
   const corner = (test) => Array.from({ length: h + 1 }, (_, y) => Array.from({ length: w + 1 }, (_, x) => ([[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => test(at(a, b))) ? 0 : 1)))
   const low = corner((c) => c === ',' || (m.set === 'cave' && c === 'i')), wet = corner((c) => c === '~' || c === '='), deep = corner((c) => c === '~'), stone = corner((c) => c === '#')
-  const block = Array.from({ length: h * 2 }, (_, y) => Array.from({ length: w * 2 }, (_, x) => { const v = [(y + 1) >> 1, (x + 1) >> 1], c = at(x >> 1, y >> 1); return m.set === 'cave' && !(m.seas && deep[v[0]][v[1]] === 0) && c !== '=' ? low[v[0]][v[1]] === 1 : c === 'v' || (deep[v[0]][v[1]] === 0 && c !== '=') ? 1 : 0 }).map((v) => (v ? 1 : 0)))
+  const block = Array.from({ length: h * 2 }, (_, y) => Array.from({ length: w * 2 }, (_, x) => { const v = [(y + 1) >> 1, (x + 1) >> 1], c = at(x >> 1, y >> 1); return m.set === 'cave' && !(m.seas && deep[v[0]][v[1]] === 0) && c !== '=' ? low[v[0]][v[1]] === 1 : 'vwhp'.includes(c) || (deep[v[0]][v[1]] === 0 && c !== '=') ? 1 : 0 }).map((v) => (v ? 1 : 0)))
   const things = [], foot = (k, x, y) => { const [, , hw, d] = PROP[k]; if (!hw) return; for (let b = Math.floor((y * 32 - d) / 16); b <= Math.floor((y * 32 - 1) / 16); b++) for (let a = Math.floor((x * 32 - hw) / 16); a <= Math.floor((x * 32 + hw - 1) / 16); a++) if (block[b]?.[a] != null) block[b][a] = 1 }
   const add = (k, x, y, extra) => { things.push({ k, x: x * 32, y: y * 32, ...extra }); foot(k, x, y) }
   for (const [k, x, y] of m.props || []) add(k, x, y)
   for (const v of m.vents || []) add('vents', v.at[0], v.at[1])
   for (const [x, y] of m.posts || []) things.push({ k: 'antenna', x: x * 32, y: y * 32 + 10 })
   for (const [x, y] of m.rocks || []) { things.push({ k: 'icerock', x: x * 32 + 16, y: y * 32 + 31 }); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) block[y * 2 + b][x * 2 + a] = 1 }
+  // machines and mirrors have a foot; closed rows are filled with what grows or stands there
+  for (const l of m.levers || []) foot('lever0', ...l.at)
+  for (const q of m.rays || []) foot('rayr', q.at[0] + 0.5, q.at[1] + 0.9)
+  for (const [x, y] of m.mirrors || []) foot('mirror0', x + 0.5, y + 0.9)
+  for (const [x, y] of m.stars || []) foot('star0', x + 0.5, y + 0.85)
+  const rows = (list, kinds, step) => { for (const [x, y, a, b] of list || []) for (let j = 0.98; j <= b + 0.5; j += 1) for (let i = 0; i < Math.max(1, Math.round(a / step)); i++) { const n = Math.max(1, Math.round(a / step)); things.push({ k: kinds[Math.floor(x + y + i * 3 + j) % kinds.length], x: (x + ((i + 0.5) * a) / n + (j % 2 > 1 ? 0.2 : 0)) * 32, y: (y + j) * 32, row: 1 }) } }
+  if (m.set === 'train') { rows(m.hedges, high ? ['trunk'] : ['flowerbed'], 1.9); rows(m.blocks, ['trunk'], 1.9) } else rows(m.hedges, high ? ['bramble'] : ['flowerbed'], 1.75)
   // keep trees off the ways, the water and everything placed by hand
-  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...(m.fans || []).map((f) => f.at), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
+  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...(m.fans || []).map((f) => f.at), ...(m.levers || []).map((f) => f.at), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
   const free = (x, y, d) => { for (let j = -d; j <= Math.max(1, d - 1); j++) for (let i = -d; i <= d; i++) if (at(Math.floor(x) + i, Math.floor(y) + j) !== '.') return false; return true }
   if (m.border) {
     const ring = []; for (let x = 0; x <= w; x += 1.7) ring.push([x, 1.5], [x, h + 0.4]); for (let y = 2.6; y < h; y += 1.7) ring.push([0.5, y], [w - 0.5, y])
@@ -249,12 +264,12 @@ export function build(id, high = 1) {
     if (!free(x, y, k === 'flowers' ? 1 : 2) || spots.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.2) < (big ? 2.6 : 1.8)) || things.some((o) => !o.wall && Math.hypot(o.x / 32 - x, o.y / 32 - y) < (big && PROP[o.k][0] > 70 ? 2.4 : 1.5))) continue
     add(k, x, y); i++
   }
-  return (cache[ck] = { id, high, ...m, g, low, wet, stone, block, things, px: w * 32, py: h * 32 })
+  return (cache[ck] = { id, high, ...m, air: !!(m.fans || m.vents), g, belt, low, wet, stone, block, things, px: w * 32, py: h * 32 })
 }
 export const tile = (v, x, y) => v[y][x] * 8 + v[y][x + 1] * 4 + v[y + 1][x] * 2 + v[y + 1][x + 1]
 
 /** where people may stand (kept clear of trees) */
-export const PEOPLE_AT = { town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4], [30, 13.6], [13.4, 22], [21.6, 22.2]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], eaves: [[3.6, 19.6], [16.4, 3]], roofs: [[14, 12], [18.4, 12.4], [16.4, 13.8], [7, 11.6], [24, 11.4], [13.4, 13.6]], lines: [[21.6, 23.8]], tanks: [[17, 21.4]], mast: [], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
+export const PEOPLE_AT = { ...all('peopleAt'), town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4], [30, 13.6], [13.4, 22], [21.6, 22.2], [21.4, 28.2], [14.4, 28.4], [9, 34.6], [24.6, 34.8], [20.8, 34.6]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], eaves: [[3.6, 19.6], [16.4, 3]], roofs: [[14, 12], [18.4, 12.4], [16.4, 13.8], [7, 11.6], [24, 11.4], [13.4, 13.6]], lines: [[21.6, 23.8]], tanks: [[17, 21.4]], mast: [], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
 
 /** can a foot (half width a, depth b) stand at x, y? `extra` = closed gates */
 export function walkable(m, x, y, extra = []) {
@@ -266,13 +281,14 @@ export function walkable(m, x, y, extra = []) {
 export const exitShut = (e, w) => e.step != null && w.step <= e.step
 /** the exit under a foot that leaves the map, or null */
 export function exitAt(m, x, y) {
-  return m.exits.find((e) => (!m.voids || Math.abs((e.side === 'E' || e.side === 'W' ? y : x) - (e.at + 1) * 32) < 52) && ((e.side === 'E' && x > m.px - 20) || (e.side === 'W' && x < 20) || (e.side === 'N' && y < 30) || (e.side === 'S' && y > m.py - 12))) || null
+  return m.exits.find((e) => (!(m.voids || m.base || m.exits.some((o) => o !== e && o.side === e.side)) || Math.abs((e.side === 'E' || e.side === 'W' ? y : x) - (e.at + 1) * 32) < 52) && ((e.side === 'E' && x > m.px - 20) || (e.side === 'W' && x < 20) || (e.side === 'N' && y < 30) || (e.side === 'S' && y > m.py - 12))) || null
 }
 export const exitSpot = (m, e) => (e.side === 'E' ? [m.px - 30, (e.at + 1) * 32] : e.side === 'W' ? [30, (e.at + 1) * 32] : e.side === 'N' ? [(e.at + 1) * 32, 40] : [(e.at + 1) * 32, m.py - 24])
 
+const fastCell = (m, x, y) => { const [a, b] = cellAt(x, y), i = m.belt[b]?.[a] ?? -1; return i >= 0 && !!m.belts[i].fast }
 /** a way around things on the 16 px squares (A*), as points; null when there is none */
 export function findPath(m, from, to, extra = [], max = 2600) {
-  const S = 16, W = m.w * 2, H = m.h * 2, c = (v) => Math.floor(v / S), ok = (x, y) => walkable(m, x * S + 8, y * S + 12, extra) && !(m.ice && icy(m, x * S + 8, y * S + 12)) // nobody plans a walk over ice
+  const S = 16, W = m.w * 2, H = m.h * 2, c = (v) => Math.floor(v / S), ok = (x, y) => walkable(m, x * S + 8, y * S + 12, extra) && !(m.ice && icy(m, x * S + 8, y * S + 12)) && !(m.belts && fastCell(m, x * S + 8, y * S + 12)) // nobody plans a walk over ice or onto a fast belt
   const s = [c(from[0]), c(from[1] - 4)]; let t = [c(to[0]), c(to[1] - 4)]
   if (!ok(...t)) { let best = null; for (let d = 1; d < 7 && !best; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (ok(t[0] + i, t[1] + j) && (!best || Math.hypot(i, j) < best[2])) best = [t[0] + i, t[1] + j, Math.hypot(i, j)]; if (!best) return null; t = best }
   const id = (x, y) => y * W + x, G = new Map([[id(...s), 0]]), prev = new Map(), open = [[0, ...s]], h = (x, y) => Math.hypot(x - t[0], y - t[1])
@@ -300,14 +316,14 @@ let spread = null
 export function homes() {
   if (spread) return spread
   const m = build('town'), busy = [...Object.values(m.lots).map(([x, y]) => [x, y - 0.6, 3.2]), ...m.lamps.map(([x, y]) => [x, y, 1.2]), ...PEOPLE_AT.town.map(([x, y]) => [x, y, 1.7]), ...m.exits.map((e) => [e.side === 'E' ? m.w : 0, e.at, 3]), [17, 5, 3.4], [20.6, 9.4, 1.4], [13.4, 9.2, 1.4], [17.5, 13, 1.6]], r = rng(977), out = []
-  for (let t = 0; t < 4000 && out.length < 30; t++) { const x = 3.5 + r() * (m.w - 7), y = 5 + r() * (m.h - 8), near = Math.hypot(x - 17, (y - 11) * 1.2); if (near > 6 + t / 160 || !walkable(m, x * 32, y * 32) || busy.some(([a, b, d]) => Math.hypot(a - x, (b - y) * 1.2) < d) || out.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.3) < 3)) continue; out.push([+x.toFixed(2), +y.toFixed(2)]) }
+  for (let t = 0; t < 12000 && out.length < 62; t++) { const x = 3.5 + r() * (m.w - 7), y = 5 + r() * (m.h - 8), near = Math.hypot(x - 17, (y - 11) * 1.2); if (near > 6 + t / 160 || !walkable(m, x * 32, y * 32) || busy.some(([a, b, d]) => Math.hypot(a - x, (b - y) * 1.2) < d) || out.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.3) < 3)) continue; out.push([+x.toFixed(2), +y.toFixed(2)]) }
   return (spread = out)
 }
 
 /** the ways still shut on a map: a story step opens it, or it is broken open once */
 export const shutGates = (map, w) => (MAPS[map].gates || []).filter((g) => (g.step != null ? w.step <= g.step : !w.done[g.id]))
 /** footprints to follow, in order */
-export const TRAILS = { t1: ['stream', [[21, 11.6], [24, 7.4], [28.6, 11.8]]], t2: ['fork', [[6, 13.8], [21, 13.8], [28, 11.4]]], t3: ['flats', [[14.6, 11.4], [22.8, 12], [29.6, 13]]], t4: ['pass', [[24.4, 8.4], [21.5, 15.4], [6.6, 10.8]]], t5: ['lake', [[9, 10.8], [23, 10.8], [13.4, 3.8]]], t6: ['lines', [[5.4, 20.4], [30.4, 20.6], [7.6, 6.2]]] }
+export const TRAILS = { t1: ['stream', [[21, 11.6], [24, 7.4], [28.6, 11.8]]], t2: ['fork', [[6, 13.8], [21, 13.8], [28, 11.4]]], t3: ['flats', [[14.6, 11.4], [22.8, 12], [29.6, 13]]], t4: ['pass', [[24.4, 8.4], [21.5, 15.4], [6.6, 10.8]]], t5: ['lake', [[9, 10.8], [23, 10.8], [13.4, 3.8]]], t6: ['lines', [[5.4, 20.4], [30.4, 20.6], [7.6, 6.2]]], ...all('trails') }
 
 /* ---------- ice ---------- */
 /** the cell under a foot, and the middle of a cell for a foot */

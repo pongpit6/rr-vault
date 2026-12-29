@@ -1,12 +1,17 @@
 /**
  * What each land asks of him (owner 29 Dec 2026: every land plays its own way). Forest: read the tracks of a beast to its
  * den and come from behind. Coast: fetch a crate the sea left, turning the tide to get there and back. Snow: carry fire
- * over the ice before the torch burns down. Roofs: catch the tail of a lost kite out of the wind while he glides. One of each waits every four hours, nothing piles up, nothing is owed: it is
+ * over the ice before the torch burns down. Roofs: catch the tail of a lost kite out of the wind while he glides. Factory:
+ * pick gear parts off a running belt before the furnace has them. Village: find the place of an old photograph and take it
+ * again, in its own time. Library: one beam through three crystals. Train: three suitcases to the lamp of their colour
+ * while the car leans. One of each waits every four hours, nothing piles up, nothing is owed: it is
  * there when he walks by. Now and then the partner digs something up. Everything stays inside the Gate (no FIAT, no GOLD).
  * What a deed brings is written once (its key goes into the ledger: two devices, one reward).
  */
 import { build, walkable, findPath, midOf, iceReach, MAPS, PEOPLE_AT } from './maps.js'
 import { lanesOf, isVoid } from './wind.js'
+import { light, way } from './light.js'
+import { LANDS } from './lands/index.js'
 import { FOES, roll, pickRare, give, gearChance, partOf } from './world.js'
 
 export const SPAN = 4 * 3600e3, DIG = 20 * 60e3
@@ -17,6 +22,10 @@ export const DEEDS = {
   crate: { from: 16, region: 2, th: 'ลังลอยน้ำ', icon: '📦' },
   fire: { from: 28, region: 3, th: 'โคมน้ำแข็ง', icon: '🔥' },
   tail: { from: 35, region: 4, th: 'หางว่าวที่หลุดลอย', icon: '🪁' },
+  parts: { from: 46, region: 5, th: 'ชิ้นส่วนบนสายพาน', icon: '⚙️' },
+  photo: { from: 53, region: 6, th: 'รูปถ่ายใบเก่า', icon: '📷' },
+  stars: { from: 62, region: 7, th: 'ดาวสามดวง', icon: '⭐' },
+  bags: { from: 71, region: 8, th: 'กระเป๋าสามสี', icon: '🧳' },
 }
 export const deedReady = (g, k, now = Date.now()) => g.w.step >= DEEDS[k].from && !((g.w.nodes[`deed:${k}`] || 0) > now)
 export const deedKey = (k, now = Date.now()) => `deed:${k}:${slot(now)}`
@@ -91,7 +100,40 @@ export function tailsAt(now = Date.now()) {
 }
 /** is this piece in a wind that blows now? */
 export const tailUp = (m, turned, [x, y]) => lanesOf(m, turned).some((l) => x >= l.r[0] && x < l.r[0] + l.r[2] && y >= l.r[1] && y < l.r[1] + l.r[3])
-const PAYS = { crate: { coins: 10, mats: [['m_shell', 2], ['m_drift', 2], ['m_salt', 2]], shard: 4, gear: ['w_tide', 'a_tide', 'c_tide'] }, fire: { coins: 12, mats: [['m_frost', 2], ['m_wool', 2], ['m_coal', 2]], shard: 5, gear: ['w_snow', 'a_snow', 'c_snow', 'c_ember'] }, tail: { coins: 14, mats: [['m_ribbon', 2], ['m_wire', 2], ['m_feather', 2]], shard: 6, gear: ['w_kite', 'a_kite', 'c_kite', 'c_post'] } }
+/* ---------- factory: parts on the belt ---------- */
+export const PARTS = 5, PART_MAP = 'dock'
+/** where part i is when the clock of the map says clk: it rides one of the two slow belts, falls, comes again. null = in the furnace */
+export function partAt(i, clk, now = Date.now()) {
+  const m = MAPS[PART_MAP], n = slot(now), b = m.belts[(i + n) % 2], [x, y, w] = b.r, t = (clk + i * 1.37 + (n % 5) * 0.4) % 6.2, u = t * 84; if (u > w * 32 - 10) return null
+  return { x: (b.d[0] > 0 ? x * 32 + 6 + u : (x + w) * 32 - 6 - u), y: (y + 0.72 + ((i * 7 + n) % 3) * 0.42) * 32 }
+}
+/* ---------- village: the photograph ---------- */
+/** places somebody took a picture of, long ago: map, then where he stood */
+export const VIEWS = [['lane', 27, 8.4], ['lane', 17.4, 16.2], ['square', 11.4, 9.6], ['square', 26.4, 9.2], ['paddy', 5, 17.6], ['paddy', 31, 8.2], ['school', 13.4, 14.4], ['school', 26, 22]]
+export const viewAt = (now = Date.now()) => VIEWS[Math.floor(rng(slot(now) + 41)() * VIEWS.length)]
+/* ---------- library: one beam, three crystals ---------- */
+export const STAR_MAP = 'hall', skies = new Map()
+/** three cells one beam can touch all at once, but does not as the mirrors stand at first */
+export function starsAt(now = Date.now()) {
+  const n = slot(now); if (skies.has(n)) return skies.get(n)
+  const m = build(STAR_MAP), r = rng(n + 53), R = m.rays[1], one = { ...m, rays: [R], stars: [], doors: [] }; let out = null
+  const path = (st) => { const L = light({ ...one }, st), turns = L.hit.size, C = [...L.cells].map((c) => c.split(',').map(Number)).filter(([x, y]) => !m.mirrors.some((q) => q[0] === x && q[1] === y)); return { turns, C } }
+  for (let t = 0; t < 300 && !out; t++) {
+    const st = Object.fromEntries(m.wing.map((i) => [i, r() < 0.5 ? 1 : 0])), { turns, C } = path(st); if (turns < 3) continue
+    const far = C.filter(([x, y]) => m.g[y][x] === '.' && Math.hypot(x - R.at[0], y - R.at[1]) > 3), pts = []; for (let k = 0; k < 60 && pts.length < 3; k++) { const c = far[Math.floor(r() * far.length)]; if (c && pts.every((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) > 2.4 && p[0] !== c[0] || (Math.hypot(p[0] - c[0], p[1] - c[1]) > 2.4 && p[1] !== c[1]))) pts.push(c) }
+    if (pts.length < 3) continue
+    if (light({ ...one }, {}, pts).lit.size === 3) continue
+    out = pts
+  }
+  skies.set(n, out); return out
+}
+export const wayOf = way
+/* ---------- train: three suitcases ---------- */
+export const CASE_MAP = 'bags', CASES = [[6.4, 9.4], [21, 11], [36.6, 5.8]], LAMPS = [[12.8, 11.4], [29, 11.2], [46, 9.2]]
+/** which lamp belongs to which colour tonight: red, blue, yellow */
+export const lampsAt = (now = Date.now()) => { const r = rng(slot(now) + 67), L = [0, 1, 2]; for (let i = 2; i; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]] } return L.map((k) => LAMPS[k]) }
+const PAYS = { crate: { coins: 10, mats: [['m_shell', 2], ['m_drift', 2], ['m_salt', 2]], shard: 4, gear: ['w_tide', 'a_tide', 'c_tide'] }, fire: { coins: 12, mats: [['m_frost', 2], ['m_wool', 2], ['m_coal', 2]], shard: 5, gear: ['w_snow', 'a_snow', 'c_snow', 'c_ember'] }, tail: { coins: 14, mats: [['m_ribbon', 2], ['m_wire', 2], ['m_feather', 2]], shard: 6, gear: ['w_kite', 'a_kite', 'c_kite', 'c_post'] },
+  ...Object.fromEntries(['parts', 'photo', 'stars', 'bags'].map((k, i) => { const l = LANDS[i], [a, b] = Object.keys(l.sets); return [k, { coins: 16 + i * 2, mats: Object.values(l.nodes).map((n) => [n.give, 2]), shard: 7 + i, gear: [`w_${a}`, `a_${a}`, `c_${a}`, `c_${b}`] }] })) }
 /** the crate is opened, the lanterns burn: { g, got } */
 export function deedDone(g0, k, rnd = Math.random, now = Date.now()) {
   if (!deedReady(g0, k, now)) return null
@@ -102,7 +144,7 @@ export function deedDone(g0, k, rnd = Math.random, now = Date.now()) {
 }
 
 /* ---------- the partner digs ---------- */
-const UNDER = [['m_chip', 'm_vine', 'm_dew', 'm_rail'], ['m_drift', 'm_shell', 'm_salt'], ['m_coal', 'm_frost', 'm_wool'], ['m_ribbon', 'm_wire', 'm_feather']]
+const UNDER = [['m_chip', 'm_vine', 'm_dew', 'm_rail'], ['m_drift', 'm_shell', 'm_salt'], ['m_coal', 'm_frost', 'm_wool'], ['m_ribbon', 'm_wire', 'm_feather'], ...LANDS.map((l) => Object.values(l.nodes).map((n) => n.give))]
 export const digReady = (g, now = Date.now()) => g.w.step >= 5 && !((g.w.nodes.dig || 0) > now)
 export const digKey = (now = Date.now()) => `dig:${Math.floor(now / DIG)}`
 export function dig(g0, map, rnd = Math.random, now = Date.now()) {
@@ -112,4 +154,4 @@ export function dig(g0, map, rnd = Math.random, now = Date.now()) {
   g.w.nodes.dig = (Math.floor(now / DIG) + 1) * DIG; return { g, got }
 }
 /** what waits where. `at`: when a deed already begun was begun (it stays where it was) */
-export const openDeeds = (g, now = Date.now(), at = {}) => Object.keys(DEEDS).map((k) => [k, at[k] ?? now]).filter(([k, t]) => DEEDS[k].region <= partOf(g) && deedReady(g, k, t)).map(([k, t]) => ({ k, ...DEEDS[k], map: k === 'hunt' ? huntMap(g, t) : k === 'crate' ? crateAt(t)[0] : k === 'tail' ? tailsAt(t).map : 'lake' }))
+export const openDeeds = (g, now = Date.now(), at = {}) => Object.keys(DEEDS).map((k) => [k, at[k] ?? now]).filter(([k, t]) => DEEDS[k].region <= partOf(g) && deedReady(g, k, t)).map(([k, t]) => ({ k, ...DEEDS[k], map: k === 'hunt' ? huntMap(g, t) : k === 'crate' ? crateAt(t)[0] : k === 'tail' ? tailsAt(t).map : k === 'parts' ? PART_MAP : k === 'photo' ? 'square' : k === 'stars' ? STAR_MAP : k === 'bags' ? CASE_MAP : 'lake' }))

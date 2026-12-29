@@ -9,7 +9,7 @@ import { rowOf, tidy } from '../../lib/dg/ledger'
 /** another device already runs a newer app: this page must not read or write what it does not know */
 const NEWER = 'อีกเครื่องใช้แอปรุ่นใหม่กว่าแล้ว ปิดแล้วเปิดแอปใหม่เพื่อเล่นต่อ', tooNew = (g) => (g?.w?.app || 0) > READS
 const merge = (a, b) => { if (tooNew(a) || tooNew(b)) throw Object.assign(new Error(NEWER), { newer: true }); return mergeW(a, b) }
-const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json', 'lq/part3.json', 'lq/part4.json']
+const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json', 'lq/part3.json', 'lq/part4.json', 'lq/part5.json', 'lq/part6.json', 'lq/part7.json', 'lq/part8.json']
 
 export function useGame({ mine, models }) {
   const [world, setWorld] = useState(null), [game, setGame] = useState(null), [err, setErr] = useState(''), [sync, setSync] = useState('ok')
@@ -50,7 +50,7 @@ export function useGame({ mine, models }) {
     ;(async () => {
       try {
         const p = await loadPacks(undefined, PACKS), j = (n) => JSON.parse(p[n].replace(/^\ufeff/, ''))
-        const rows = j('catalog/combat.json'), pack = joinPack(j('lq/world1.json'), j('lq/part3.json'), j('lq/part4.json')), cast = castOf(pack)
+        const rows = j('catalog/combat.json'), pack = joinPack(j('lq/world1.json'), ...PACKS.filter((k) => k.startsWith('lq/part')).map(j)), cast = castOf(pack)
         const w = { prof: Object.fromEntries(rows.map((r) => [r.key, r])), cast: Object.fromEntries(cast.map((c) => [c.id, c])), gate: createGate(rows, cast), items: j('game/items.json'), labels: j('catalog/labels.th.json'), pack }
         me.current = await rowOf()
         const s = await getSave(), left = Object.entries(await pendingGames())
