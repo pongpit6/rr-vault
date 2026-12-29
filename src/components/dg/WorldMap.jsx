@@ -11,7 +11,7 @@ import { artTop } from './art'
 import Life from './Life'
 import Hero from './Hero'
 import { CELL, PROP, MAPS, build, tile, walkable, exitAt, exitSpot, findPath, tidal, icy, slide, cellAt, midOf, iceReach } from '../../lib/dg/maps'
-import { beltAt, beltDir, isFast, firm, struck, hammerAt, clear, ridePath, rideStep, sway, trunkBox, inTrunk, SLOW, FAST, LEAN } from '../../lib/dg/works'
+import { beltAt, beltDir, isFast, firm, struck, hammerAt, clear, PACE, rideStep, sway, trunkBox, inTrunk, SLOW, FAST, LEAN } from '../../lib/dg/works'
 import { zones, ridePlan, hint } from '../../lib/dg/zones'
 import { inLight } from '../../lib/dg/light'
 import { lanesOf, takeOff, atEdge, begin, glide, follow, lean, trip, wayBy, ready, isVoid, fanHint, roofAt } from '../../lib/dg/wind'
@@ -20,7 +20,7 @@ import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { motionOn } from '../../lib/juice'
 
-const WALK = 138, RUN = 214, img0 = {}
+const WALK = 138, RUN = PACE, img0 = {}
 const pic = (n) => (img0[n] ??= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `./sprites/${n}.png` }))
 
 /** grounds of the later lands: public/sprites/dw_g_*.png, four textures of 64 px side by side */
@@ -272,7 +272,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
         }
         if (m.hammers && !a.flat && !a.fall && struck(m, a.x, a.y, a.clk)) crush()
         if (m.trunks && !a.flat) { const i = inTrunk(m, a.x, a.y, a.clk); if (i >= 0) { const b = trunkBox(m.trunks[i], a.clk), S = sway(a.clk), y = S.moving ? (S.lean > 0 ? b.y1 + 0.5 : b.y0 - 0.5) : Math.abs(a.y - b.y1) < Math.abs(a.y - b.y0) ? b.y1 + 0.5 : b.y0 - 0.5; if (walkable(m, a.x, y, C.gates)) { a.y = y; if (S.moving) { a.path = null; if (!a.shoved) { a.shoved = t; sfx('bump') } } } else crush() } else if (a.shoved && t - a.shoved > 500) a.shoved = 0 }
-        if (m.sway && !a.flat) { const S = sway(a.clk); if (S.warn && a.rung !== S.warn) { a.rung = S.warn; sfx('alert'); C.onEdge?.('curve', S.warn) } if (!S.warn && !S.lean) a.rung = 0; if (S.lean) { const n = a.y + S.lean * LEAN * dt; if (walkable(m, a.x, n, C.solid) && inTrunk(m, a.x, n, a.clk) < 0) a.y = n } if (S.lean && !a.roll) { a.roll = 1; sfx('rumble') } if (!S.lean) a.roll = 0; if (full) root.current.style.transform = S.tilt ? `rotate(${(S.tilt * 1.3).toFixed(2)}deg) scale(1.035)` : '' }
+        if (m.sway && !a.flat) { const S = sway(a.clk); if (S.warn && a.rung !== S.warn) { a.rung = S.warn; sfx('alert'); C.onEdge?.('curve', S.warn) } if (!S.warn && !S.lean) a.rung = 0; if (S.lean) { const n = a.y + S.lean * LEAN * dt; if (walkable(m, a.x, n, C.solid) && inTrunk(m, a.x, n, a.clk) < 0) a.y = n } if (S.lean && !a.roll) { a.roll = 1; sfx('rumble') } if (!S.lean) a.roll = 0; root.current.style.transform = full && S.tilt ? `rotate(${(S.tilt * 1.3).toFixed(2)}deg) scale(1.035)` : '' }
         if (!a.ride && !a.flat && !a.fall && firm(m, a.x, a.y) && walkable(m, a.x, a.y, C.gates)) a.firm = [a.x, a.y]
       }
       // the machines themselves
@@ -283,15 +283,16 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
         if (dx || dy) since = t - Math.min(...['l', 'r', 'u', 'd'].map((k) => a.keys[k] || t))
         if (!dx && !dy && a.hold && t - a.hold.t > 160) { const p = spot(a.hold.c), vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) > 10) { dx = vx; dy = vy; a.path = null; since = Math.hypot(vx, vy) * z > 130 ? t - a.hold.t : 0 } } // the finger stays, the land moves under it
         if (a.lock && !(m.ice && icy(m, a.x, a.y))) { if (!dx && !dy) a.lock = null; else { const h = Math.abs(dx) >= Math.abs(dy); if ((h ? [Math.sign(dx), 0] : [0, Math.sign(dy)]).join() === a.lock) dx = dy = 0; else a.lock = null } } // ashore: he stands until the key is let go
-        if (!dx && !dy && a.path) { const p = a.path[0], vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) < 6) { a.path.shift(); if (!a.path.length) { a.path = null; if (a.fly) { a.push = a.fly.list[0].d; a.pushT = 0 } const g = a.go; a.go = null; if (g) { const e = C.ents.find((q) => q.key === g.key); if (e) C.onUse(e) } } } else { dx = vx; dy = vy; since = a.path.length > 9 ? 9999 : 0 } }
+        if (!dx && !dy && a.path) { const nigh = Math.max(6, a.v * dt * 0.6); while (a.path.length > 1 && Math.hypot(a.path[0][0] - a.x, a.path[0][1] - a.y) < nigh) a.path.shift(); const p = a.path[0], vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) < nigh) { a.path.shift(); if (!a.path.length) { a.path = null; if (a.fly) { a.push = a.fly.list[0].d; a.pushT = 0 } const g = a.go; a.go = null; if (g) { const e = C.ents.find((q) => q.key === g.key); if (e) C.onUse(e) } } } else { dx = vx; dy = vy; since = a.path.length > 9 ? 9999 : 0 } }
         if (!dx && !dy && !a.path && a.push) { const w = a.fly?.list[0]; [dx, dy] = w?.to ? [w.d[0] * 14 + (w.d[0] ? 0 : w.at[0] - a.x), w.d[1] * 14 + (w.d[1] ? 0 : w.at[1] - a.y)] : a.push; a.pushT = (a.pushT || 0) + dt; if (a.pushT > 1.3) { a.push = null; a.pushT = 0; a.fly = null } }
         const cold = m.ice && !a.sl && icy(m, a.x, a.y)
         if (a.air || a.fall || a.ride || a.flat) dx = dy = 0
         // on a way he was sent he waits in front of a hammer or a trunk instead of walking under it
         if ((dx || dy) && (m.hammers || m.trunks) && (a.path || (a.push && a.fly?.list[0]?.to))) {
-          const up = (d) => { const i = beltAt(m, a.x, a.y); return i >= 0 ? d[1] * beltDir(m, C.turned, i)[1] * SLOW : 0 }, q = a.fly?.list[0]?.to && !a.path ? [ridePath(a.fly.list[0]), FAST] : [a.path.slice(0, 11), Math.max(50, RUN * 0.88 * C.swift + up([Math.sign(dx), Math.sign(dy)]))]
-          if (a.path && m.hammers) since = 9999 // he hurries under a hammer
-          if (firm(m, a.x, a.y) && ![0.82, 1].every((k) => clear(m, [a.x, a.y], q[0], q[1] * (q[1] === FAST ? 1 : k), a.clk || 0, 0.16))) { dx = dy = 0; since = 0; a.pushT = 0; a.held = (a.held || 0) + dt; if (a.held > 0.35 && !a.dots) { a.dots = 1; C.onEdge?.('wait') } if (a.held > 14) { a.path = null; a.push = null; a.fly = null; a.held = 0 } } else { a.held = 0; a.dots = 0 }
+          const w = !a.path && a.fly?.list[0]?.to ? a.fly.list[0] : null, on1 = w ? 0 : a.path.findIndex((p) => !firm(m, ...p)), off1 = w ? -1 : a.path.findIndex((p, i) => i > on1 && firm(m, ...p)), way = w ? [] : a.path.slice(0, off1 > 0 ? off1 + 1 : 60)
+          const near = firm(m, a.x, a.y) && on1 >= 0 && (w || Math.hypot(a.path[on1][0] - a.x, a.path[on1][1] - a.y) < 60), slow = C.load?.slow ? (WALK * C.load.slow) / RUN : 1
+          if (a.path) since = 9999 // he runs where something may come down
+          if (near && !clear(m, C.turned, [a.x, a.y], way, { ride: w?.d, swift: C.swift * slow, v: a.v, margin: a.going ? 0.06 : 0.14 }, a.clk || 0)) { dx = dy = 0; since = 0; a.pushT = 0; a.going = false; a.held = (a.held || 0) + dt; if (a.held > 0.35 && !a.dots) { a.dots = 1; C.onEdge?.('wait') } if (a.held > 14) { a.path = null; a.push = null; a.fly = null; a.held = 0 } } else { a.going = near; a.held = 0; a.dots = 0 }
         }
         // at the edge of a roof: pushing on takes him into the wind, if there is one
         if (m.air && !a.air && !a.fall) {
@@ -383,7 +384,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       if (arrow.current) { const g = C.target; if (!g || C.fightAt) arrow.current.style.display = 'none'; else { const X = g.x * K + a.ox, Y = (g.y - (g.up || 56)) * K + a.oy, inside = X > 24 && X < W - 24 && Y > 96 && Y < H - 60, cx = Math.max(26, Math.min(W - 26, X)), cy = Math.max(104, Math.min(H - 74, Y)); arrow.current.style.display = ''; arrow.current.style.transform = `translate(${cx}px, ${cy}px)`; arrow.current.dataset.in = inside ? 1 : 0; arrow.current.firstChild.style.rotate = inside ? '90deg' : `${Math.atan2(Y - cy, X - cx)}rad` } }
       raf = requestAnimationFrame(loop)
     }
-    raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(loop); const box = root.current; return () => { cancelAnimationFrame(raf); if (box) box.style.transform = '' }
   }, [m, z, size.w, size.h, start.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** somebody of the town with a load: from his place to the wagon and back, by a way that exists. True while he is on it */

@@ -45,15 +45,31 @@ export const under = (h, x, y, more = 0) => Math.abs(x - h[0] * 32) < PLATE[0] +
 /** up, shaking, or down; and how long until it strikes */
 export function hammerAt(h, clk) { const t = (((clk + h[2]) % BEAT) + BEAT) % BEAT; return { s: t < STRIKE - WARN ? 'up' : t < STRIKE ? 'shake' : 'down', left: t < STRIKE ? STRIKE - t : 0, t } }
 export const struck = (m, x, y, clk) => (m.hammers || []).find((h) => under(h, x, y) && hammerAt(h, clk).s === 'down') || null
-/** may he set out on this stretch now? pts: px, v: px/s; `margin` seconds to spare. Looks at every hammer he will pass, and at the trunks */
-export function clear(m, from, pts, v, clk, margin = 0.12) {
+/** px/s on foot; how fast he comes to it; up and down the picture he covers a little less */
+export const PACE = 214, PICK = 9, DOWN = 0.88
+/**
+ * May he set out now? The whole way is walked in advance, as the loop of the map walks it: from his speed now (`v`) to a run,
+ * against or with the slow belts, then along a fast one if `ride` (the step onto it) is given. Nothing may come down on him,
+ * with `margin` seconds to spare on both sides.
+ */
+export function clear(m, st, from, pts, { ride = null, swift = 1, v: v0 = 0, margin = 0.14, dt = 1 / 30 } = {}, clk = 0) {
   if (!m.hammers && !m.trunks) return true
-  let [x, y] = from, t = 0
-  for (const [a, b] of pts) { const d = Math.hypot(a - x, b - y), n = Math.max(1, Math.ceil(d / 8)); for (let i = 1; i <= n; i++) { const px = x + ((a - x) * i) / n, py = y + ((b - y) * i) / n, T = t + (d * i) / n / v; for (const e of [-margin, 0, margin]) { const c = clk + Math.max(0, T + e); if (struck(m, px, py, c) || (m.trunks && inTrunk(m, px, py, c) >= 0)) return false } } t += d / v; x = a; y = b }
+  const hit = (x, y, c) => [-margin, 0, margin].some((e) => c + e >= clk && (struck(m, x, y, c + e) || (m.trunks && inTrunk(m, x, y, c + e) >= 0)))
+  let [x, y] = from, v = v0, t = 0, i = 0, d = null, was = [0, 0]
+  const target = pts.map((p) => [...p]); if (ride && !target.length) target.push([from[0] + ride[0] * 40, from[1] + ride[1] * 40])
+  while (t < 9) {
+    t += dt
+    if (ride && isFast(m, x, y)) { const q = rideStep(m, st, x, y, dt, was); if (q.end) return true; ({ x, y } = q); was = q.d } else if (was[0] || was[1]) return true
+    else {
+      const p = target[i]; if (!p) return true
+      const vx = p[0] - x, vy = p[1] - y, l = Math.hypot(vx, vy); if (l < 6) { i++; if (i >= target.length && !ride) return true; if (i >= target.length) target.push([x + ride[0] * 40, y + ride[1] * 40]); t -= dt; continue }
+      v += (PACE * swift - v) * Math.min(1, dt * PICK); x += (vx / l) * v * dt; y += (vy / l) * v * DOWN * dt
+      const b = beltAt(m, x, y); if (b >= 0 && !m.belts[b].fast) { d = beltDir(m, st, b); x += d[0] * SLOW * dt; y += d[1] * SLOW * dt }
+    }
+    if (hit(x, y, clk + t)) return false
+  }
   return true
 }
-/** the points of a ride, for `clear` */
-export const ridePath = (r) => [[r.at[0] + r.d[0] * 32, r.at[1] + r.d[1] * 32], r.to]
 
 /* ---------- the car leans ---------- */
 export const CURVE = 11, LEAN = 74, TW = 27

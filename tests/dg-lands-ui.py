@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 T, ok, Game, owner = w.T, w.ok, w.Game, w.owner; W, H = int(sys.argv[1]), int(sys.argv[2])
 LOTS = ['smith', 'kitchen', 'tailor', 'shop', 'yard', 'clock', 'stage', 'onsen', 'lost', 'post', 'loft']
 GEAR = {5: ('post', 'kite'), 6: ('core', 'steam'), 7: ('fest', 'straw'), 8: ('star', 'ink')}
-HINT = "async ([x,y])=>{const X=await import('/src/lib/dg/wind.js'),M=await import('/src/lib/dg/maps.js'),W=await import('/src/lib/dg/world.js');const m=M.build(document.querySelector('[data-testid=dw-map]').dataset.map),t=window.__dw.fans(),h=window.__dw.at();if(X.roofAt(m,h.x,h.y)===X.roofAt(m,x*32,y*32+12))return {here:1};X.prime(m,1e9);const o=X.fanHint(m,t,[h.x,h.y],[x*32,y*32+12]);return o&&(o.way?{way:[x,y]}:{fan:o.fan})}"
+HINT = "async ([x,y])=>{const X=await import('/src/lib/dg/wind.js'),M=await import('/src/lib/dg/maps.js'),W=await import('/src/lib/dg/world.js');const m=M.build(document.querySelector('[data-testid=dw-map]').dataset.map),t=window.__dw.fans(),h=window.__dw.at();if(X.roofAt(m,h.x,h.y)===X.roofAt(m,x*32,y*32+12))return {here:1};X.prime(m,1e9);const o=X.fanHint(m,t,[h.x,h.y],[x*32,y*32+12]);return o&&(o.way?{way:[o.way.aim.at(-1)[0]/32,o.way.aim.at(-1)[1]/32]}:{fan:o.fan})}"
 def land(p, n):
     from_ = {5: 41, 6: 50, 7: 59, 8: 68}[n]; own = [('rest', 'lab'), ('photo', 'tea'), ('obs', 'books'), ('diner', 'home')]
     m = owner(step=from_, res=[f'R{i}' for i in range(1, 25 + (n - 5) * 5)], lots=LOTS + [k for q in own[:n - 5] for k in q]); sv = m.save['game']; xp = 9000 + (n - 5) * 7000; sv['xp']['0life-aaaa'] = xp; sv['xp']['3life-aaaa'] = xp; a, b = GEAR[n]
@@ -15,7 +15,7 @@ def land(p, n):
     def calm():
         for _ in range(4):
             if pg.locator(T('dg-battle')).count(): g.fight(); pg.wait_for_timeout(300)
-            g.talk()
+            g.talk(); b = pg.get_by_role('button', name='เก็บเข้ากระเป๋า'); b.count() and (b.first.click(), pg.wait_for_timeout(300))
     def still(t=9):
         for _ in range(int(t * 5)):
             pg.wait_for_timeout(200)
@@ -68,7 +68,7 @@ def land(p, n):
             key = S['who']
             if s == from_: # look at the picture that opens the land
                 e = J("(k)=>window.__dw.guide(k)", key); g.tap(key, 16); pg.wait_for_timeout(700); shot('pic'); ok(pg.locator(T('dw-pic')).count() == 1, f'{s}: a wide picture opens the land'); g.talk()
-            ok(do(key, then), f'{s}: talk to {key}')
+            pos = next(([*L['peopleAt'][S['at']][q_[1]], q_[4]] for q_ in L['people'].get(S['at'], []) if q_[0] == key and len(q_) > 4), None); goal = J('()=>JSON.stringify(window.__dw.goal())'); ok(not pos or goal != 'null', f'{s}: the arrow knows the other time {goal}'); ok(do(key, then, at=pos), f'{s}: talk to {key}')
             if s + 1 == L['end']: ok(L['suitEnd'] in st()['suits'], f'part {n} ends with its costume')
         elif S.get('trail'):
             for i in range(3): ok(do(f't{i}', lambda: then() or st()['done'].get(f"{S['trail']}_{i}")), f'{s}: mark {i + 1}'); i == 1 and shot('trail')
