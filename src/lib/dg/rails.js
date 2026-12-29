@@ -32,7 +32,7 @@ export function ways(T, n, from, dir, step = 99) { return T.E.map((g, e) => ({ e
 /** the way he points at, or straight on */
 export function choose(list, want) { if (!list.length) return null; if (!want) return list[0]; const n = Math.hypot(...want) || 1; return list.reduce((a, b) => (b.d[0] * want[0] + b.d[1] * want[1] > a.d[0] * want[0] + a.d[1] * want[1] + 0.12 * n ? b : a)) }
 /** on at the place where the car stands; from a dead end it can only go one way */
-export function board(T, at) { const g = T.E[at.e]; return { e: at.e, u: at.u, s: at.u > g.len - 4 ? -1 : 1, v: 0, b: BEATS } }
+export function board(T, at, step = 99) { const g = T.E[at.e]; if (shut(T, at.e, step)) return null; return { e: at.e, u: at.u, s: at.u > g.len - 4 ? -1 : 1, v: 0, b: BEATS } }
 /** one push of the handle: better on the beat. Returns 'good' | 'ok' */
 export function pump(c) { if (c.back) return 'early'; const good = Math.abs(c.b - BEATS) < GOOD, early = c.b < BEATS * 0.45; c.b = 0; if (early) return 'early'; c.v = Math.min(TOP, c.v + (good ? BEST : PUSH) * (c.v > 300 ? 0.7 : 1)); return good ? 'good' : 'ok' }
 /** is `want` (a direction) against the way the car runs? */
@@ -43,6 +43,7 @@ export const turnBack = (c) => { c.s *= -1; c.v = 0; c.b = BEATS; c.back = 0 }
  * { smash: heap } | { bump: heap } | { end: point } | { turn: point } | {}
  */
 export function roll(T, c, dt, { heaps = [], want = null, step = 99, brake = false } = {}) {
+  if (shut(T, c.e, step)) return {} // never over a bridge that is not there
   c.b += dt; c.v = Math.max(0, c.v - (brake ? BRAKE : c.back ? 190 : 28 + c.v * 0.14) * dt)
   if (c.back && !c.v) { c.back = 0; c.s *= -1; c.b = 0 } // thrown back he has room for another run
   let left = c.v * dt, out = {}

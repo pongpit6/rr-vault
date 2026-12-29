@@ -175,7 +175,7 @@ ok(g1.w.step === 0 && W.normW({ clear: 3, area: 12, quests: ['q'] }).clear === 3
     ok(closed.every((n) => foot(n).every((p) => { const q = S1.startAt(g, [{ m: id, x: p[0], y: p[1], t: 1 }]); return q && near(m, s0, q.x, q.y) })), `${id}: opened again in the clearing he stands at a way in`)
     ok(R.heaps.every((h) => R.E[h.e].len > 60 && Math.min(h.u, R.E[h.e].len - h.u) > 40), `${id}: heaps lie on the rails`)
   }
-  const st = T.railsOf(M.build('stream')), c = T.board(st, { e: 0, u: 0 }); let end = null; for (let i = 0; i < 3000 && end == null; i++) { if (i % 37 === 0) T.pump(c); const r = T.roll(st, c, 1 / 60, { step: 4 }); if (r.end != null) end = r.end } ok(T.shut(st, 0, 4) && !T.shut(st, 0, 5), 'the rails over the river open with the bridge')
+  const st = T.railsOf(M.build('stream')), c = T.board(st, { e: 0, u: 0 }); let end = null; ok(T.board(st, { e: 0, u: 0 }, 4) === null && T.board(st, { e: 0, u: 0 }, 5), 'nobody gets on while the bridge is broken'); for (let i = 0; i < 3000 && end == null; i++) { if (i % 37 === 0) T.pump(c); const r = T.roll(st, c, 1 / 60, { step: 4 }); if (r.end != null) end = r.end } ok(c.u === 0 && end == null, 'and a car on that line does not move'); ok(T.shut(st, 0, 4) && !T.shut(st, 0, 5), 'the rails over the river open with the bridge')
 }
 { // the snowball of region 3, and the wet sand of region 2
   const B = await import('../src/lib/dg/snowball.js'); let hits = 0, all = 0, len = []

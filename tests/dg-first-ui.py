@@ -25,8 +25,11 @@ with sync_playwright() as p:
     a = J('()=>window.__dw.at()'); ok(a['x'] > 25 * 32 and a['y'] > 14 * 32, f'he comes out in the clearing {a}'); S('clearing')
     # ---- the snowball
     jump('pass', 25.4, 17.4); act = pg.locator(T('dw-use')); ok(act.count() and 'หิมะ' in act.inner_text(), 'at the snowball the button offers it'); act.click(); pg.wait_for_timeout(300); ok(pg.locator('.dw-aimhint').count() == 1, 'he aims')
-    z = pg.locator('.dw-ball, [data-key=ball0]').first; vb = {'width': W, 'height': H}; cx, cy = W / 2, H / 2
+    z = pg.locator('.dw-ball, [data-key=ball0]').first; vb = {'width': W, 'height': H}; b9 = pg.locator('.dw-ent.ball').first.bounding_box(); cx, cy = b9['x'] + b9['width'] / 2, b9['y'] + b9['height'] / 2 # the finger lands on the ball itself
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 40, cy - 5, steps=4); pg.mouse.move(cx + 110, cy - 12, steps=6); pg.wait_for_timeout(200); ok(pg.locator('.dw-aim i').count() >= 4, 'dots show the way'); S('aim'); pg.mouse.up(); pg.wait_for_timeout(420); S('roll'); ok(J('()=>!!window.__dw.ball()'), 'the ball rolls'); pg.wait_for_timeout(3500); ok(not J('()=>!!window.__dw.ball()'), 'and comes to rest')
+    pg.wait_for_timeout(1200); jump('pass', 25.4, 17.4); act.click(); pg.wait_for_timeout(250)
+    for k in ['ArrowLeft'] * 6 + ['ArrowUp'] * 3: pg.keyboard.press(k)
+    pg.wait_for_timeout(150); ok(pg.locator('.dw-aim i').count() >= 4, 'aimed with the keys'); pg.keyboard.press('Space'); pg.wait_for_timeout(250); ok(J('()=>!!window.__dw.ball()'), 'space lets it go'); pg.wait_for_timeout(2500)
     # ---- the bubbles
     jump('flats', 15, 12); act = pg.locator(T('dw-use'))
     for _ in range(2):
@@ -38,16 +41,19 @@ with sync_playwright() as p:
         for i in range(len(r['list'])):
             for _ in range(20):
                 q = J('()=>window.__dw.rush()')
-                if not q or (q['i'] == i and q['t'] < J('()=>Date.now()')): break
+                if not q or (q['i'] == i and q['t'] < J('()=>window.__dw.clk()')): break
                 pg.wait_for_timeout(100)
             q = J('()=>window.__dw.rush()')
             if not q: break
-            x, y = q['list'][q['i']]; J('(a)=>window.__dw.walk(...a)', [x, y]); 
+            x, y = q['list'][q['i']][:2]; J('(a)=>window.__dw.walk(...a)', [x, y]); 
             for _ in range(30):
                 pg.wait_for_timeout(130); q2 = J('()=>window.__dw.rush()')
                 if not q2 or q2['i'] != i: break
             got = max(got, len(q2['got']) if q2 else len(q['got']) + 1)
         ok(got >= 3, f'on foot he is there in time ({got})'); S('dug')
+        # up and down again at once: nothing starts while the sea is in; the next round holds only what is there
+        pg.wait_for_timeout(1500); J("()=>window.__dw.jump('flats', 15, 12)"); pg.wait_for_timeout(900); J('()=>window.__dw.rest()'); act.click(); pg.wait_for_timeout(500); ok(not J('()=>window.__dw.rush()'), 'none at high tide'); act.click(); pg.wait_for_timeout(200); act.click(); pg.wait_for_timeout(1500); ok(not J('()=>window.__dw.rush()'), 'down and up in a moment: none under water')
+        act.click(); pg.wait_for_timeout(1500); r2 = J('()=>window.__dw.rush()'); ok(not r2 or all(q[2] not in [r['list'][n][2] for n in range(got)] for q in r2['list']), 'what was dug does not come twice')
     ok(not g.errs, f'no errors {g.errs[:3]}')
     g.b.close()
     # ---- the wide pictures
