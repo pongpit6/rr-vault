@@ -179,6 +179,8 @@ export function teamW(g, lives, prof, guestKey) {
 /** the player's own challenge, 0 to 5, open after part 1: foes 22% tougher a step, gear 20% likelier a step */
 export const HEAT = (h = 0) => 1.22 ** (h || 0)
 export const gearChance = (g, id, now = Date.now()) => Math.min(100, Math.round(FOES[id].gear[0] * (1 + 0.2 * (g.w.heat || 0)) * (huntOf(g, now) === id ? 1.5 : 1) * (g.w.look?.head === 'h_sail' ? 1.1 : 1)))
+/** every blow of theirs can be answered by hand now, so they hit harder; without the timing they do not. Simulated: a boss is won as often as before */
+export const HAND = { hp: 1.06, atk: 1.22 }
 export const layerW = (g, team, prof, foes) => { const X = G.layerOf(g, team, prof), a = foes.map((f) => FOES[f].m), hot = HEAT(g.w.heat); return { ...X, hp: X.hp * a.reduce((s, m) => s + m[0], 0) / a.length * hot, atk: X.atk * a.reduce((s, m) => s + m[1], 0) / a.length * hot } }
 
 /* ---------- story and quests ---------- */

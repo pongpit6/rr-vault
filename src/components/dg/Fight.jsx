@@ -10,7 +10,7 @@ import Hero, { Ico } from './Hero'
 import Field, { halfOf } from './Field'
 import { artOf } from './art'
 import { step, morphs, forecast, queue } from '../../lib/dg/game'
-import { layerW, FOES } from '../../lib/dg/world'
+import { layerW, FOES, HAND } from '../../lib/dg/world'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { moveOf, burst, barrage } from './moves'
@@ -39,11 +39,11 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   const { gate, prof, cast: C } = world
   const enemies = useMemo(() => ids.map((id) => C[id]), [ids, C]), enemy = enemies[0], boss = enemy.kind === 'Boss'
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6))
-  const opt = useMemo(() => { const x = layerW(g, team, prof, ids); if (tough) { x.hp *= tough.hp; x.atk *= tough.atk } return { team, ids, chapter: FOES[ids[0]].ch, mode: 'story', seed, x: sneak ? { ...x, team: { ...x.team, energy: (x.team?.energy || 0) + 1 } } : x } }, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const opt = useMemo(() => { const x = layerW(g, team, prof, ids); for (const k of [tough, g.timing !== false && HAND]) if (k) { x.hp *= k.hp; x.atk *= k.atk } return { team, ids, chapter: FOES[ids[0]].ch, mode: 'story', seed, x: sneak ? { ...x, team: { ...x.team, energy: (x.team?.energy || 0) + 1 } } : x } }, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState(null), [choice, setChoice] = useState(null), [end, setEnd] = useState(null), [line, setLine] = useState('')
-  const [beat, setBeat] = useState(null), [target, setTarget] = useState(0), [help, setHelp] = useState(false), [more, setMore] = useState(false), [order, setOrder] = useState(null), [fast, setFast] = useState(false), [bell, setBell] = useState(null), [cut, setCut] = useState(null), [combo, setCombo] = useState(0), [drag, setDrag] = useState(null)
+  const [beat, setBeat] = useState(null), [target, setTarget] = useState(0), [help, setHelp] = useState(false), [more, setMore] = useState(false), [orders, setOrders] = useState({}), [fast, setFast] = useState(false), [bell, setBell] = useState(null), [cut, setCut] = useState(null), [combo, setCombo] = useState(0), [drag, setDrag] = useState(null)
   const freeze = useRef(0), chain = useRef(0)
-  const picks = useRef([]), shown = useRef(0), running = useRef(false), alive = useRef(true), flags = useRef({}), pend = useRef(null)
+  const picks = useRef([]), shown = useRef(0), running = useRef(false), alive = useRef(true), flags = useRef({}), pend = useRef({})
   const timing = g.timing !== false
   flags.current = { fast, timing, wait, target }
   const allies = useRef([]), foe = useRef([]), stage = useRef(null), hero = useRef(null), walkA = useRef([]), walkF = useRef([]), under = useRef(null), over = useRef(null), field = useRef(null), mark = useRef(null), now = useRef(null), came = useRef(null)
@@ -93,7 +93,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       else if (k === 'feed') { sfx('magic'); const a = pos(hero.current?.querySelector('.dw-hero')), low = state.team.findIndex((x, i) => x[3] > before.team[i]?.[3]), b = allies.current[low < 0 ? 0 : low]; if (b) { const s = F.shot('light', mid(a), mid(pos(b)), 0.7); s.auto = 0.26; s.arc = 26 } }
       else if (k === 'form') {
         const i = Math.max(0, state.team.findIndex((x, j) => x[0] !== before.team[j]?.[0])), el = allies.current[i], from = artOf(book.art(before.team[i][0])), to = artOf(book.art(state.team[i][0])), nm = nameOf(state.team[i][0]), c = moveOf(prof[state.team[i][0]]).color
-        sfx('ult'); punch(1.3, 2500); setCut({ evo: true, k: Math.random() }); const p = pos(el), S = (key) => wide(key, book.art(key)) * (i ? 0.85 : 1)
+        sfx('ult'); punch(1.16, 2500); setCut({ evo: true, k: Math.random() }); const p = pos(el), S = (key) => wide(key, book.art(key)) * (i ? 0.85 : 1)
         await new Promise((ok) => { const t = setTimeout(ok, 3200); F.evolve(p, from, to, [S(before.team[i][0]), S(state.team[i][0])], c, () => { el.style.visibility = 'hidden' }, () => { clearTimeout(t); ok() }); setTimeout(() => sfx('levelup'), T(1050)) })
         setView(state); el.style.visibility = ''; setCut(null); hop(el, { h: 26 }); sfx('roar'); setTimeout(() => { sfx('boom'); shake(hud, 1.8); const q = pos(el); F.mark('rock', q.x, q.y, 104); F.crumbs('rock', q.x, q.y, 22, q.y + 8, 190); foe.current.forEach((x) => x && hurt(x, { dir: 1, power: 0.7 })) }, 260); banner(nm, { sub: 'วิวัฒนาการ 3 จังหวะ', at: hud, ms: 1200 }); await nap(T(1000)); return
       }
@@ -126,7 +126,8 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     await nap(T(300)); await after()
   }, [enemy, gate, prof, FW]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const give = (o) => { pend.current = o; setOrder(o) }
+  /** one word for the partner (A) and one for himself (T) can wait at the same time */
+  const give = (t, o = null) => { pend.current = t ? { ...pend.current, [t]: o } : {}; setOrders(pend.current) }
   /** can the partner pay for a move now? */
   const pays = (s, move) => move === 'guard' || s.team[0][3] + prof[s.team[0][0]][move].energy >= 0
   const advance = useCallback(async (pick) => {
@@ -137,8 +138,8 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       const r = step(gate, opt, picks.current, shown.current); shown.current = r.shown
       for (const f of r.frames) { if (!alive.current) return; await playFrame(f) }
       if (!alive.current) return
-      if (r.result) { setEnd(r.result); give(null); sfx(r.result.won ? 'win' : 'fail'); if (r.result.won) allies.current.forEach((el) => hop(el, { n: 2 })); break }
-      const s = r.choice, o = pend.current, F = flags.current; setView(s)
+      if (r.result) { setEnd(r.result); give(); sfx(r.result.won ? 'win' : 'fail'); if (r.result.won) allies.current.forEach((el) => hop(el, { n: 2 })); break }
+      const s = r.choice, { A, T: mine } = pend.current, F = flags.current; setView(s)
       if (s.who === 'foe') {
         const how = s.x.foes[s.actor]?.intent
         if (!F.timing || !COMES.includes(how)) { picks.current.push(null); continue }
@@ -146,18 +147,18 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       }
       if (s.who === 'T') {
         if (s.charged) { setBell({ n: picks.current.length }); setChoice(s); break }
-        if (o?.t === 'T' && legal(s, o)) { give(null); picks.current.push(bare(o)); continue }
+        if (mine && legal(s, mine)) { give('T'); picks.current.push(bare(mine)); continue }
         if (F.wait) { setChoice(s); break }
         picks.current.push(null); continue
       }
       const tg = s.targets[F.target]?.[1] > 0 ? F.target : s.targets.findIndex((x) => x[1] > 0); if (tg !== F.target) setTarget(tg)
       if (s.actor === 0) {
-        const set = o?.t === 'A' && pays(s, o.move) ? o : null // not enough energy yet: the partner builds it up and the order stays
-        if (set?.move === 'guard') { give(null); picks.current.push({ move: 'guard' }); continue }
-        if (F.wait) { if (set) { give(null); picks.current.push({ move: set.move, target: tg, q: 'good' }); continue } setChoice(s); break }
+        const set = A && pays(s, A.move) ? A : null // not enough energy yet: the partner builds it up and the order stays
+        if (set?.move === 'guard') { give('A'); picks.current.push({ move: 'guard' }); continue }
+        if (F.wait) { if (set) { give('A'); picks.current.push({ move: set.move, target: tg, q: 'good' }); continue } setChoice(s); break }
         if (F.timing) { setBeat({ kind: 'strike', foe: tg, set: set?.move || null, s, n: picks.current.length }); break }
-        if (set) { give(null); picks.current.push({ move: set.move, target: tg }); continue }
-      } else if (F.wait) { setChoice(s); break }
+        if (set) { give('A'); picks.current.push({ move: set.move, target: tg }); continue }
+      } // the helpers always act on their own
       picks.current.push(null)
     }
     running.current = false
@@ -165,7 +166,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; running.current = false } }, [])
   useEffect(() => {
-    picks.current = []; shown.current = 0; running.current = false; came.current = null; setEnd(null); setChoice(null); setView(null); setCut(null); setCombo(0); chain.current = 0; setBeat(null); setBell(null); setTarget(0); give(null)
+    picks.current = []; shown.current = 0; running.current = false; came.current = null; setEnd(null); setChoice(null); setView(null); setCut(null); setCombo(0); chain.current = 0; setBeat(null); setBell(null); setTarget(0); give()
     ;[...allies.current, ...foe.current].forEach(revive)
     setLine(enemy.intro || ''); sfx(boss ? 'roar' : 'strain')
     if (sneak) setTimeout(() => { banner('AMBUSH!', { sub: 'เข้าถึงตัวก่อน เริ่มด้วยพลังงาน +1', tone: 'gold', at: hud, ms: 900 }); hurt(foe.current[0], { dir: 1, power: 1.4 }) }, 260)
@@ -187,7 +188,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       if (q === 'perfect' || q === 'good') { field.current.shield(p.x + p.w * 0.46, p.y - p.h * 0.45, q === 'perfect' ? 1.25 : 1); sfx(q === 'perfect' ? 'perfect' : 'block'); if (q === 'perfect') { freeze.current = performance.now() + 90; shake(hud, 0.8) } }
       if (q) say(a, q); settle(B); advance({ parry: out })
     } else {
-      const mv = move || B.set, ok = mv && pays(B.s, mv); if (ok && q) { say(allies.current[0], q); sfx(q === 'perfect' ? 'perfect' : q === 'good' ? 'tap' : 'error') } settle(B); if (ok) give(null)
+      const mv = move || B.set, ok = mv && pays(B.s, mv); if (ok && q) { say(allies.current[0], q); sfx(q === 'perfect' ? 'perfect' : q === 'good' ? 'tap' : 'error') } settle(B); if (ok) give('A')
       advance(ok ? (mv === 'guard' ? { move: 'guard' } : { move: mv, target: flags.current.target, ...(q ? { q } : {}) }) : null)
     }
   }
@@ -234,15 +235,15 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     if (o.t === 'A' && B?.kind === 'strike') { if (!pays(B.s, o.move)) { sfx('error'); floatText(allies.current[0], `ต้องมีพลัง ${-pf[o.move].energy}`, { color: '#fca5a5', size: 15 }); return } hero.current?.animate?.([{ translate: '0 0' }, { translate: '8px -3px' }, { translate: '0 0' }], { duration: 220 }); return over1(grade(B), o.move) }
     sfx('tap')
     if (choice && !bell) { const mine = (choice.who === 'T') === (o.t === 'T'); if (mine && (o.t === 'T' ? legal(choice, o) : pays(choice, o.move))) { advance(o.t === 'A' && o.move !== 'guard' ? { ...bare(o), target: tgt, q: 'good' } : bare(o)); return } if (mine && o.t === 'A') { sfx('error'); floatText(allies.current[0], `ต้องมีพลัง ${-pf[o.move].energy}`, { color: '#fca5a5', size: 15 }); return } }
-    give(order && order.move === o.move && order.key === o.key && tgt === target ? null : o)
+    const was = pend.current[o.t]; give(o.t, was && was.move === o.move && was.key === o.key && was.reserve === o.reserve && tgt === target ? null : o)
   }
   /** GUARD: the shield against what is coming; with nothing coming it is an order like the others */
   const guard = () => { if (now.current?.kind === 'parry') answer(); else send({ t: 'A', move: 'guard' }) }
   const keys = useRef(null); keys.current = (e) => {
     if (e.repeat || help || bell || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return; const m = { Digit1: 'normal', Digit2: 'special', Digit3: 'ultimate' }[e.code], B = now.current
-    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (end) return; if (B?.kind === 'strike') return B.set ? over1(grade(B), B.set) : send({ t: 'A', move: pays(B.s, 'special') ? 'special' : 'normal' }); guard() } else if (m) { e.preventDefault(); send({ t: 'A', move: m }) } else if (e.code === 'KeyQ' && link >= 2) send({ t: 'T', move: 'heal' })
+    if (e.code === 'Space' || e.code === 'Enter') { if (end) return; e.preventDefault(); document.activeElement?.blur?.(); if (B?.kind === 'strike') return B.set ? over1(grade(B), B.set) : send({ t: 'A', move: pays(B.s, 'special') ? 'special' : 'normal' }); guard() } else if (m) { e.preventDefault(); send({ t: 'A', move: m }) } else if (e.code === 'KeyQ' && link >= 2) send({ t: 'T', move: 'heal' })
   }
-  useEffect(() => { const k = (e) => keys.current(e); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [])
+  useEffect(() => { const k = (e) => keys.current(e); const u = (e) => { if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) e.preventDefault() }; window.addEventListener('keydown', k); window.addEventListener('keyup', u); return () => { window.removeEventListener('keydown', k); window.removeEventListener('keyup', u) } }, []) // a button that was clicked before must not be pressed again by the space bar
 
   /* ---------- dragging a move onto the field ---------- */
   const hold = useRef(null)
@@ -253,7 +254,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
 
   const evo = me && tm[0][1] > 0 && !me.used && !me.ttl ? morphs({ ...team[view.slots[0]], key: tm[0][0] }, prof).filter((k) => me.cap + Math.max(me.cost, prof[k].cost) <= 25).map((k) => ({ k, price: pf.stage === 'IV' ? 1 : 2 })) : []
   const bench = (view?.bench || []).map((x, j) => ({ x, j })).filter(({ x }) => x[1] > 0)
-  const btn = (k, th, key) => { const mv = pf[k], c = me && f0 ? forecast(me, f0, pf, k) : null, need = Math.max(0, -mv.energy - en), on = order?.t === 'A' && order.move === k; return (
+  const btn = (k, th, key) => { const mv = pf[k], c = me && f0 ? forecast(me, f0, pf, k) : null, need = Math.max(0, -mv.energy - en), on = orders.A?.move === k; return (
     <button key={k} type="button" className={`dw-ord ${k} ${on ? 'on' : ''} ${need ? 'need' : ''} ${c?.lit.some((t) => !/เรา|บัง/.test(t)) ? 'lit' : ''}`} onPointerDown={(e) => down(e, k)} onPointerMove={pull} onPointerUp={(e) => drop(e, k)} onPointerCancel={(e) => drop(e, k)} onClick={(e) => { if (e.detail === 0) send({ t: 'A', move: k }) }} onContextMenu={(e) => e.preventDefault()} data-testid={`dg-${k}`}>
       <b>{th || short(mv.name)}</b><span>{c ? `~${c.dmg}` : ''} {c?.af > 1 ? <i className="up">▲</i> : c?.af < 1 ? <i className="down">▼</i> : null}</span><small aria-label={mv.energy > 0 ? `ได้พลังงาน ${mv.energy}` : `ใช้พลังงาน ${-mv.energy}`}>{mv.energy > 0 ? <em>⚡+{mv.energy}</em> : Array.from({ length: -mv.energy }, (_, i) => <i key={i} className={`pip ${i < en ? 'on' : ''}`} />)}</small><kbd>{key}</kbd></button>) }
   const tags = (v) => <span className="dg-tags">{v && <>{Object.entries(v.st).map(([k, n]) => <i key={k} title={STATUS[k]?.[1]}>{STATUS[k]?.[0]}{n}</i>)}{v.mark && <i>👁️</i>}{v.ward > 0 && <i className="ward">🛡{v.ward}</i>}{v.block && <i>⛨</i>}</>}</span>
@@ -262,10 +263,10 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
     <div className="dw-arena" ref={stage} style={{ left: at.x * z, top: at.y * z }} data-testid="dw-fight" data-boss={boss ? 1 : 0} data-half={half}>
       <canvas ref={under} className="dw-field" style={sheet} aria-hidden="true" />
       {cut && <i className="dw-ultdark" aria-hidden="true" />}
-      <span ref={hero} className="dw-u" style={px([-half + 17, 26])}><Hero look={g.w.look} stage={stage3} size={64 * z} act={order || open || drag ? 'atk' : 'idle'} /></span>
+      <span ref={hero} className="dw-u" style={px([-half + 21, 26])}><Hero look={g.w.look} stage={stage3} size={64 * z} act={orders.A || orders.T || open || drag ? 'atk' : 'idle'} /></span>
       {tm.map((x, i) => <span key={i} className={`dw-u ${choice?.who === 'ally' && choice.actor === i ? 'turn' : ''} ${cut?.evo ? 'front' : ''}`} style={px(homeA(i))}><span ref={(e) => { walkA.current[i] = e }}><Mon innerRef={(e) => { allies.current[i] = e }} sha={book.art(x[0])} img={img} size={wide(x[0], book.art(x[0])) * (i ? 0.85 : 1) * z} right /></span></span>)}
       {tg.map((x, i) => { const v = X?.foes[i], it = v && INTENT[v.intent]; return <button key={i} type="button" className={`dw-u foe ${tg.length > 1 && target === i ? 'aim' : ''}`} style={px(homeF(i, tg.length))} onClick={() => x[1] > 0 && setTarget(i)} data-testid="dg-foe" aria-label={nameOf(x[0])}>
-        <span className="dw-tag">{it && x[1] > 0 && !coming && <em className={`dg-intent ${v.intent}`} data-testid="dg-intent">{it[0]} {it[1]}</em>}</span>
+        <span className="dw-tag">{it && x[1] > 0 && !coming && !cut && <em className={`dg-intent ${v.intent}`} data-testid="dg-intent">{it[0]} {it[1]}</em>}</span>
         <span ref={(e) => { walkF.current[i] = e }}><Mon innerRef={(e) => { foe.current[i] = e }} sha={enemies[i]?.sha256} img={img} size={wide(x[0], enemies[i]?.sha256, boss) * z} /></span></button> })}
       <canvas ref={over} className="dw-field" style={sheet} aria-hidden="true" />
     </div>
@@ -280,15 +281,15 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       <div className="dw-fbot">
         <div className="dw-mine">{tm.map((x, i) => <div key={i} className={i ? 'help' : ''}><small><b>{nameOf(x[0])}</b> {x[1]}/{x[2]}</small><Bar v={x[1]} max={x[2]} h={i ? 6 : 10} />{!i && <span className="dw-en" title="พลังงาน">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= x[3] ? 'on' : ''} />)}</span>}{!i && tags(me)}</div>)}
           {!end && <span className="dw-quick"><span className="dg-link" title="Link: แรงผูกพันที่ใช้สั่งการ">Link <b>{link}</b></span>
-            <button type="button" className={`dg-chip ${order?.move === 'heal' ? 'on' : ''}`} disabled={link < 2} onClick={() => send({ t: 'T', move: 'heal' })} data-testid="dg-heal" aria-label="รักษา ใช้ Link 2">💚<small>2</small></button>
+            <button type="button" className={`dg-chip ${orders.T?.move === 'heal' ? 'on' : ''}`} disabled={link < 2} onClick={() => send({ t: 'T', move: 'heal' })} data-testid="dg-heal" aria-label="รักษา ใช้ Link 2">💚<small>2</small></button>
             <button type="button" className={`dg-chip ${more ? 'on' : ''}`} onClick={() => setMore(!more)} data-testid="dw-more" aria-expanded={more} aria-label="คำสั่งอื่น">⋯</button></span>}</div>
         {!end && <>
-          {evo.length > 0 && link >= evo[0].price && <div className="dw-evo">{evo.map(({ k, price }) => <button key={k} type="button" className={order?.key === k ? 'on' : ''} disabled={link < price} onClick={() => send({ t: 'T', move: 'form', slot: 0, key: k })} data-testid="dg-evo"><Mon sha={book.art(k)} img={img} size={34} right still /><b>EVOLVE</b><small>{nameOf(k)} · Link {price}</small></button>)}</div>}
+          {evo.length > 0 && link >= evo[0].price && <div className="dw-evo">{evo.map(({ k, price }) => <button key={k} type="button" className={orders.T?.key === k ? 'on' : ''} disabled={link < price} onClick={() => send({ t: 'T', move: 'form', slot: 0, key: k, price })} data-testid="dg-evo"><Mon sha={book.art(k)} img={img} size={34} right still /><b>EVOLVE</b><small>{nameOf(k)} · Link {price}</small></button>)}</div>}
           {more && <div className="dw-tam">
-            {bench.map(({ x, j }) => <button key={j} type="button" className={`dg-chip ${order?.move === 'swap' && order.reserve === j ? 'on' : ''}`} onClick={() => send({ t: 'T', move: 'swap', slot: 0, reserve: j })} data-testid="dg-swap">⇄ {nameOf(x[0])}</button>)}
+            {bench.map(({ x, j }) => <button key={j} type="button" className={`dg-chip ${orders.T?.move === 'swap' && orders.T.reserve === j ? 'on' : ''}`} onClick={() => send({ t: 'T', move: 'swap', slot: 0, reserve: j })} data-testid="dg-swap">⇄ {nameOf(x[0])}</button>)}
             <button type="button" className={`dg-chip ${wait ? 'on' : ''}`} onClick={() => onWait(!wait)} data-testid="dw-wait">⏸ รอคำสั่ง</button><button type="button" className={`dg-chip ${fast ? 'on' : ''}`} onClick={() => setFast(!fast)} data-testid="dg-fast">×2</button><button type="button" className={`dg-chip ${timing ? 'on' : ''}`} onClick={() => onTiming(!timing)} data-testid="dg-timing-on">จังหวะ</button><button type="button" className="dg-chip" onClick={() => setHelp(true)} data-testid="dg-help">?</button><button type="button" className="dg-chip" onClick={() => onEnd(null)} data-testid="dg-flee">ถอย</button></div>}
           {choice?.who === 'T' && !bell && <div className="dw-tam"><span className="dg-muted">ตาของคุณ</span><button type="button" className="dg-chip on" onClick={() => advance({ move: 'feed' })} data-testid="dg-feed">✨ ส่งแรง</button></div>}
-          <div className={`dw-ords ${open ? 'open' : ''}`}>{btn('normal', 'โจมตี', 1)}{btn('special', null, 2)}{btn('ultimate', null, 3)}<button type="button" className={`dw-ord guard ${coming ? 'now' : ''} ${order?.move === 'guard' ? 'on' : ''}`} onPointerDown={(e) => { e.preventDefault(); guard() }} onClick={(e) => { if (e.detail === 0) guard() }} onContextMenu={(e) => e.preventDefault()} data-testid="dg-guard"><i className="shield" style={{ backgroundImage: 'url(./sprites/dg_bits.png)' }} /><b>GUARD</b><kbd>Space</kbd></button></div></>}
+          <div className={`dw-ords ${open ? 'open' : ''}`}>{btn('normal', 'โจมตี', 1)}{btn('special', null, 2)}{btn('ultimate', null, 3)}<button type="button" className={`dw-ord guard ${coming ? 'now' : ''} ${orders.A?.move === 'guard' ? 'on' : ''}`} onPointerDown={(e) => { e.preventDefault(); guard() }} onClick={(e) => { if (e.detail === 0) guard() }} onContextMenu={(e) => e.preventDefault()} data-testid="dg-guard"><i className="shield" style={{ backgroundImage: 'url(./sprites/dg_bits.png)' }} /><b>GUARD</b><kbd>Space</kbd></button></div></>}
         {end && <div className="dg-actions" data-testid="dg-battle-end"><b className={end.won ? 'dg-ok' : ''}>{end.won ? 'ชนะแล้ว!' : 'แพ้รอบนี้ ไม่เสียอะไรเลย'}</b>{end.won ? <button type="button" className="dg-btn gold" onClick={() => onEnd(true)} data-testid="dg-claim">รับของ</button> : <><button type="button" className="dg-btn gold" onClick={() => setSeed(Math.floor(Math.random() * 1e6))} data-testid="dg-retry">สู้อีกครั้ง</button><button type="button" className="dg-btn" onClick={() => onEnd(false)} data-testid="dg-leave">กลับเมือง</button></>}</div>}
       </div>
       {help && <Rules onClose={() => setHelp(false)} />}
@@ -296,7 +297,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   </>
 }
 const bare = (o) => { const p = { ...o }; delete p.t; return p }
-const legal = (s, o) => (o.move === 'heal' ? s.link >= 2 : o.move === 'swap' ? s.bench[o.reserve]?.[1] > 0 : o.move === 'form' ? s.link >= 1 && !s.x.team[0].used && !s.x.team[0].ttl : true)
+const legal = (s, o) => (o.move === 'heal' ? s.link >= 2 : o.move === 'swap' ? s.bench[o.reserve]?.[1] > 0 : o.move === 'form' ? s.link >= (o.price || 1) && !s.x.team[0].used && !s.x.team[0].ttl : true)
 
 /** the bell's own rhythm: short, short, long. Tap twice, then hold. */
 function Bell({ text, still, onDone }) {
