@@ -92,22 +92,25 @@ function* reckon(m, turned, full) {
   const mids = (store.mids ??= [...new Set(no.flat().filter(Boolean))].map((r) => { let sx = 0, sy = 0, c = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (no[y][x] === r) { sx += x; sy += y; c++ } return [r, [(sx / c) * S + 8, (sy / c) * S + 12], c] }).filter((q) => q[2] > 12))
   for (let i = 0; i < lanes.length; i++) {
     const l0 = lanes[i], K = kin(lanes, i), key = `${full}#${K.map(nameL).join('|')}`
-    out.push(...(store[key] ??= (() => {
+    if (!store[key]) {
       // where to lean: the edge a lane points at, straight or by the place where two winds cross; and roofs it only passes by
       const aims = [], res = []
       for (const l of K) { const [a, b, w, h] = l.r, ex = (a + w / 2) * 32 + l.d[0] * (w * 16 + 26), ey = (b + h / 2) * 32 + 5 + l.d[1] * (h * 16 + 26), r = !off(m, ex, ey) && roofAt(m, ex, ey); if (!r) continue; aims.push([r, [[ex, ey]]]); for (const o of K) { if (o === l) continue; const x0 = Math.max(a, o.r[0]), x1 = Math.min(a + w, o.r[0] + o.r[2]), y0 = Math.max(b, o.r[1]), y1 = Math.min(b + h, o.r[1] + o.r[3]); if (x1 > x0 && y1 > y0) aims.push([r, [[(x0 + x1) * 16, (y0 + y1) * 16 + 5], [ex, ey]]]) } }
       for (const [r, p] of mids) if (K.some((l) => p[0] / 32 > l.r[0] - 7 && p[0] / 32 < l.r[0] + l.r[2] + 7 && p[1] / 32 > l.r[1] - 7 && p[1] / 32 < l.r[1] + l.r[3] + 7)) aims.push([r, [p]])
       for (const st of edges(l0)) {
         const n = st.at.length, tries = full || n < 4 ? st.at : [st.at[Math.floor(n * 0.2)], st.at[Math.floor(n / 2)], st.at[Math.floor(n * 0.8)]], best = new Map(), go = (p, aim, dt) => { const f = fly(m, K, ...p, ...st.d, aim, dt); return f?.end === 'land' ? [roofAt(m, f.x, f.y), f.t] : [0, 0] }
-        for (const [r, aim] of aims) { if (r === st.from) continue; let ok = 0, all = 0, t = 0, at = null; for (const p of [st.at[Math.floor(n / 2)], ...tries]) for (const dt of full ? [1 / 60, 0.05] : [1 / 30]) { all++; const [q, s] = go(p, aim, dt); if (q === r) { ok++; t += s; at ??= p } } if (at && ok / all >= 0.6 && (!best.has(r) || best.get(r).s > t / ok)) best.set(r, { from: st.from, to: r, at, d: st.d, aim, s: t / ok }) }
+        for (const [r, aim] of aims) { if (r === st.from) continue; let ok = 0, all = 0, t = 0, at = null; for (const p of [st.at[Math.floor(n / 2)], ...tries]) for (const dt of full ? [1 / 60, 0.05] : [1 / 30]) { yield; all++; const [q, s] = go(p, aim, dt); if (q === r) { ok++; t += s; at ??= p } } if (at && ok / all >= 0.6 && (!best.has(r) || best.get(r).s > t / ok)) best.set(r, { from: st.from, to: r, at, d: st.d, aim, s: t / ok }) }
         res.push(...best.values())
       }
-      return res
-    })()))
+      store[key] = res
+    }
+    out.push(...store[key])
     yield
   }
   return (store[id] = out)
 }
+/** are the ways known as the fans stand now? */
+export const ready = (m, turned = {}) => !!m.primed || !!m.waysOf?.[`false|${lanesOf(m, turned).map(nameL).join('|')}`]
 /** work out all positions of the fans a little at a time: call until it says true. The hint is asked for only then */
 export function prime(m, ms = 5) {
   if (m.primed) return true

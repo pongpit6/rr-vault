@@ -11,7 +11,7 @@ import { artTop } from './art'
 import Life from './Life'
 import Hero from './Hero'
 import { CELL, PROP, build, tile, walkable, exitAt, exitSpot, findPath, tidal, icy, slide, cellAt, midOf, iceReach } from '../../lib/dg/maps'
-import { lanesOf, takeOff, atEdge, begin, glide, follow, lean, trip, wayBy, fanHint, roofAt } from '../../lib/dg/wind'
+import { lanesOf, takeOff, atEdge, begin, glide, follow, lean, trip, wayBy, ready, isVoid, fanHint, roofAt } from '../../lib/dg/wind'
 import { zoomOf, halfOf } from './Field'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
@@ -120,11 +120,13 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
   /** back to the last snow he stood on */
   const goBack = () => { const a = s.current; if (!a.shore || a.sl) return; a.path = null; a.go = null; a.hold = null; a.sl = { x: a.shore[0], y: a.shore[1], v: 420, back: true }; sfx('whoosh') }
   const walkTo = (e) => {
-    const a = s.current; a.fly = null; if (a.air || a.fall) return
+    const a = s.current; a.fly = null; a.wait = null; if (a.air || a.fall) return
+    if (m.voids && L.current.kite && !ready(m, L.current.turned)) { a.wait = e; return } // the ways are still being worked out: a moment
     if (m.voids && L.current.kite) { // another roof: by the wind, if it blows that way
+      const air = !e.key && isVoid(m, e.x, e.y + 5), pass = air && wayBy(m, L.current.turned, [a.x, a.y], [e.x, e.y]); if (pass) { a.fly = { list: [pass], e: null }; hopOn(); return } // a tap into the wind itself
+      if (air) { L.current.onEdge?.('no'); return }
       const to = [e.x, e.y + (e.key ? (e.type === 'person' ? 3 : e.reachY ?? 14) : 0)], list = roofAt(m, ...to) ? trip(m, L.current.turned, [a.x, a.y], to) : null
       if (list?.length) { a.fly = { list: [...list], e }; hopOn(); return }
-      const by = !list && !e.key && !roofAt(m, ...to) && wayBy(m, L.current.turned, [a.x, a.y], to); if (by) { a.fly = { list: [by], e: null }; hopOn(); return } // a tap into the wind itself
       if (!list) { L.current.onEdge?.('no'); return }
     }
     if (m.ice && icy(m, a.x, a.y)) { a.go = null; a.push = [e.x - a.x, e.y - a.y]; return }
@@ -137,13 +139,13 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
   const hopOn = () => { const a = s.current, w = a.fly.list[0], p = findPath(m, [a.x, a.y], w.at, L.current.solid, 5000); if (!p) { a.fly = null; L.current.onStuck?.(); return } a.go = null; a.push = null; a.path = p.length ? p : null; if (!p.length) { a.push = w.d; a.pushT = 0 } }
   const walkOn = (e) => { const a = s.current, by = e.type === 'person' || e.type === 'folk' || e.type === 'rematch' ? (a.x < e.x ? -34 : 34) : 0, p = findPath(m, [a.x, a.y], [e.x + by, e.y + (by ? 3 : e.reachY ?? 14)], L.current.solid); if (!p && (tidal(id) || m.ice)) L.current.onStuck?.(); a.go = e.key ? e : null; a.path = p?.length ? p : null; if (!p?.length && e.key && Math.hypot(e.x - a.x, e.y - a.y) < 70) { a.go = null; L.current.onUse(e) } }
   const spot = (ev) => { const r = root.current.getBoundingClientRect(), a = s.current, q = z * a.k; return [(ev.clientX - r.left - a.ox) / q, (ev.clientY - r.top - a.oy) / q] }
-  const down = (ev) => { if (paused || ev.button > 0) return; s.current.fly = null; s.current.hold = { c: { clientX: ev.clientX, clientY: ev.clientY }, t: performance.now(), id: ev.pointerId }; s.current.go = null; root.current.setPointerCapture?.(ev.pointerId) }
+  const down = (ev) => { if (paused || ev.button > 0) return; s.current.fly = null; s.current.wait = null; s.current.hold = { c: { clientX: ev.clientX, clientY: ev.clientY }, t: performance.now(), id: ev.pointerId }; s.current.go = null; root.current.setPointerCapture?.(ev.pointerId) }
   const move = (ev) => { const h = s.current.hold; if (h && h.id === ev.pointerId) h.c = { clientX: ev.clientX, clientY: ev.clientY } }
   const up = (ev) => { const a = s.current, h = a.hold; if (!h || h.id !== ev.pointerId) return; a.hold = null; if (performance.now() - h.t < 220 && !paused) { const p = spot(h.c); walkTo({ x: p[0], y: p[1], reachY: 0 }); fx.ring({ x: ev.clientX, y: ev.clientY }, { color: '#fde68a', r: 20, life: 320, width: 4, flat: 0.5 }) } }
 
   useEffect(() => {
     const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'run', ShiftRight: 'run' }
-    const dn = (e) => { if (L.current.paused || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = KEY[e.code]; if (k) { if (!s.current.keys[k]) s.current.keys[k] = performance.now(); if (k !== 'run') { s.current.path = null; s.current.go = null; s.current.fly = null; s.current.push = null } e.preventDefault() } else if (['KeyE', 'Space', 'Enter'].includes(e.code) && !e.repeat && L.current.near) { e.preventDefault(); L.current.onUse(L.current.near) } }
+    const dn = (e) => { if (L.current.paused || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = KEY[e.code]; if (k) { if (!s.current.keys[k]) s.current.keys[k] = performance.now(); if (k !== 'run') { s.current.path = null; s.current.go = null; s.current.fly = null; s.current.wait = null; s.current.push = null } e.preventDefault() } else if (['KeyE', 'Space', 'Enter'].includes(e.code) && !e.repeat && L.current.near) { e.preventDefault(); L.current.onUse(L.current.near) } }
     const upk = (e) => { const k = KEY[e.code]; if (k) delete s.current.keys[k] }, off = () => { s.current.keys = {}; s.current.hold = null }
     window.addEventListener('keydown', dn); window.addEventListener('keyup', upk); window.addEventListener('blur', off)
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', upk); window.removeEventListener('blur', off) }
@@ -181,6 +183,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
         const nd = Math.abs(q.vx) > 20 ? (q.vx < 0 ? 'left' : 'right') : wasDir; if (nd !== wasDir) { wasDir = nd; setDir(nd) }
         a.safe = Math.max(a.safe, 0.9)
       }
+      if (a.wait && !C.paused && ready(m, C.turned)) { const e = a.wait; a.wait = null; walkTo(e) }
       if (a.fall && t - a.fall.t > (full ? 520 : 120)) { [a.x, a.y] = a.fall.from; a.fall = null; a.v = 0; a.brink = -0.35; a.trail = a.trail.map(() => [a.x, a.y]); sfx('pickup'); if (full) fx.smoke(scr(a.x, a.y - 8), { n: 10, r: 7, life: 420, spread: 60, alpha: 0.7, color: '#ffffff' }); C.onEdge?.('fall') }
       if (!C.paused && !C.fightAt) {
         let dx = (a.keys.r ? 1 : 0) - (a.keys.l ? 1 : 0), dy = (a.keys.d ? 1 : 0) - (a.keys.u ? 1 : 0), since = 0
