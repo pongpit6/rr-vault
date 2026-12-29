@@ -15,20 +15,41 @@ function cloud() {
   for (let j = 0; j < 30; j++) for (let i = 0; i < 60; i++) { const d = Math.min(Math.hypot((i - 20) / 18, (j - 17) / 11), Math.hypot((i - 38) / 20, (j - 14) / 13)); if (d < 1) { x.globalAlpha = d > 0.82 ? 0.45 : 1; x.fillRect(i, j, 1, 1) } }
   return puff
 }
-export default function Life({ m, size, night, api, storm }) {
-  const cv = useRef(null)
+export default function Life({ m, size, night, api, storm, lanes = null }) {
+  const cv = useRef(null), W0 = useRef(null); W0.current = lanes
   useEffect(() => {
     const c = cv.current, g = c.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a), sea = m.set === 'sand', snow = m.set === 'snow', dark = m.dark || m.dim || night, open = !m.dark && !m.dim, mk = (n, f) => Array.from({ length: n }, (_, i) => f(i))
     const clouds = open && !night ? mk(3, (i) => ({ x: rnd(0, m.px), y: (i + 0.5) * m.py / 3, v: rnd(9, 15), k: rnd(5, 8) })) : []
-    const flies = !sea && !snow && open && !night ? mk(6, (i) => ({ x: rnd(80, m.px - 80), y: rnd(80, m.py - 80), a: rnd(0, 6), c: WING[i % 4], p: rnd(0, 9) })) : []
-    const leaves = !sea && !snow && m.id !== 'tunnel' && !m.dark ? mk(9, () => ({ x: rnd(0, m.px), y: rnd(0, m.py), h: rnd(20, 150), p: rnd(0, 9), c: m.set === 'deep' ? '#5eead4' : ['#a3e635', '#65a30d', '#facc15'][Math.floor(Math.random() * 3)] })) : []
+    const flies = m.set !== 'roof' && !sea && !snow && open && !night ? mk(6, (i) => ({ x: rnd(80, m.px - 80), y: rnd(80, m.py - 80), a: rnd(0, 6), c: WING[i % 4], p: rnd(0, 9) })) : []
+    const roof = m.set === 'roof', leaves = !roof && !sea && !snow && m.id !== 'tunnel' && !m.dark ? mk(9, () => ({ x: rnd(0, m.px), y: rnd(0, m.py), h: rnd(20, 150), p: rnd(0, 9), c: m.set === 'deep' ? '#5eead4' : ['#a3e635', '#65a30d', '#facc15'][Math.floor(Math.random() * 3)] })) : []
+    const lights = roof ? mk(26, () => ({ x: rnd(0, m.px), y: rnd(0, m.py), p: rnd(0, 9), c: Math.random() < 0.8 ? '#fde68a' : '#fca5a5' })).filter((o) => m.g[o.y >> 5]?.[o.x >> 5] === 'v' && m.g[(o.y >> 5) - 1]?.[o.x >> 5] === 'v' && m.g[(o.y >> 5) - 2]?.[o.x >> 5] === 'v') : []
+    const puffs = new Map() // the streaks of every lane, kept while it blows
     const gulls = sea ? mk(3, (i) => ({ x: rnd(0, m.px), y: rnd(60, m.py - 40), v: rnd(46, 70) * (i % 2 ? -1 : 1), p: rnd(0, 9) })) : []
     const flakes = snow ? mk(storm ? 230 : 80, (i) => ({ x: Math.random(), y: Math.random(), s: i % 7 === 0 ? 3 : i % 3 === 0 ? 2 : 1, p: rnd(0, 9) })) : []; let gust = 0
     const glows = dark && !snow ? mk(m.dark ? 16 : 12, () => ({ x: rnd(20, m.px - 20), y: rnd(20, m.py - 20), p: rnd(0, 9), a: rnd(0, 6) })) : []
     api.current = (t, dt, { ox, oy, K, fight, hx, hy }) => {
-      g.clearRect(0, 0, c.width, c.height); if (!motionOn().full) return
+      g.clearRect(0, 0, c.width, c.height); const calm = !motionOn().full; if (calm && !W0.current) return
       const W = c.width, H = c.height, X = (x) => Math.round(x * K + ox), Y = (y) => Math.round(y * K + oy), q = Math.max(2, Math.round(K)), dot = (x, y, w, h, col) => { if (x > -40 && y > -40 && x < W + 40 && y < H + 40) { g.fillStyle = col; g.fillRect(x, y, w * q, h * q) } }
       g.imageSmoothingEnabled = false
+      if (W0.current && !fight) {
+        // the wind: streaks that run the way it blows; with motion off, arrows that stand still
+        for (const o of lights) { if (Math.sin(t / 900 + o.p * 5) < -0.86) continue; dot(X(o.x), Y(o.y), 1, 1, o.c) }
+        const live = new Set()
+        for (const l of W0.current) {
+          const [a, b, w, h] = l.r, [dx, dy] = l.d, id = `${l.key}${dx},${dy}`, len = (dx ? w : h) * 32, wide = (dx ? h : w) * 32, x0 = a * 32, y0 = b * 32; live.add(id)
+          if (X(x0 + w * 32) < -20 || Y(y0 + h * 32) < -20 || X(x0) > W + 20 || Y(y0) > H + 20) continue
+          const at = (u, v) => [x0 + (dx ? (dx > 0 ? u : len - u) : v), y0 + (dy ? (dy > 0 ? u : len - u) : v)]
+          if (calm) { g.globalAlpha = 0.7; for (let u = 14; u < len; u += 26) for (let v = 16; v < wide; v += 32) { const [x, y] = at(u, v); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const px = dx ? x - dx * i * 2 : x + s * i * 2, py = dy ? y - dy * i * 2 : y + s * i * 2; dot(X(px), Y(py), 1, 1, '#e0f2fe') } } g.globalAlpha = 1; continue }
+          let P = puffs.get(id); if (!P) puffs.set(id, (P = Array.from({ length: Math.round((len * wide) / 900) + 4 }, () => ({ u: rnd(-20, len), v: rnd(5, wide - 5), n: rnd(12, 34), k: rnd(0.8, 1.35), p: rnd(0, 9), c: 0, b: Math.random() < 0.4 }))))
+          for (const o of P) {
+            o.u += 150 * o.k * dt; o.c = Math.min(1, o.c + dt * 2); if (o.u > len + 6) { o.u = -o.n; o.v = rnd(5, wide - 5); o.c = 0 }
+            for (let i = 0; i < o.n; i += 3) { const u = o.u - i; if (u < 0 || u > len) continue; const v = o.v + Math.sin((u + o.p * 30) / 17) * 2.6, [x, y] = at(u, v), f = Math.min(1, u / 14, (len + 10 - u) / 14); g.globalAlpha = Math.max(0, f * o.c * (1 - (i / o.n) * 0.8)); dot(X(x), Y(y), dx ? 2 : o.b ? 1.5 : 1, dy ? 2 : o.b ? 1.5 : 1, '#f0f9ff') }
+          }
+          g.globalAlpha = 1
+        }
+        for (const k of puffs.keys()) if (!live.has(k)) puffs.delete(k)
+      }
+      if (calm) return
       if (!fight) { g.globalAlpha = snow ? 0.05 : 0.11; for (const o of clouds) { o.x += o.v * dt; if (o.x > m.px + 60) { o.x = -520; o.y = rnd(0, m.py) } g.drawImage(cloud(), X(o.x), Y(o.y), 60 * o.k * K, 30 * o.k * K) } g.globalAlpha = 1 }
       for (const o of leaves) { o.h -= 15 * dt; o.x += (Math.sin(t / 700 + o.p) * 15 + 9) * dt; if (o.h < 0) { if (o.h < -26) { o.h = rnd(90, 170); o.x = rnd(0, m.px); o.y = rnd(0, m.py) } } const flat = o.h <= 0, sway = Math.sin(t / 260 + o.p) > 0; g.globalAlpha = flat ? Math.max(0, 1 + o.h / 26) * 0.8 : 0.95; if (!flat) { dot(X(o.x), Y(o.y), 1, 1, 'rgba(0,0,0,.22)') } dot(X(o.x), Y(o.y - Math.max(0, o.h)), sway || flat ? 2 : 1, sway || flat ? 1 : 2, o.c) }
       g.globalAlpha = 1

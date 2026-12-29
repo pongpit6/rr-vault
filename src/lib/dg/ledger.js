@@ -38,7 +38,7 @@ export function open(g) {
 
 /* ---------- writing ---------- */
 const CHOICE = ['look', 'meal', 'yard', 'wait', 'tide', 'pos', 'hunt', 'heat'], EACH = ['pity'], EACH0 = ['worn', 'focus', 'inherit'], CHOICE0 = ['squad', 'hard', 'timing']
-const DAILY = /^(job|talk|song|soak|yard|up|break|shop|dig|deed):/, KEEP = 30 * 864e5
+const DAILY = /^(job|talk|song|soak|mail|yard|up|break|shop|dig|deed):/, KEEP = 30 * 864e5
 const dayOf = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10)
 /** the things of a change that can happen only once: [key, what it brought] (null = all of it) */
 function once(a, b, { breakGives = () => 0, rounds = () => [] } = {}) {
@@ -57,6 +57,7 @@ function once(a, b, { breakGives = () => 0, rounds = () => [] } = {}) {
   for (const m of ['train', 'gear', 'chips']) for (const k in b[m]) if (b[m][k] === (a[m][k] || 0) + 1) add(`rank:${m}:${k}:${b[m][k]}`)
   if (B.song !== A.song && B.song) add(`song:${dayOf(B.song)}`)
   if (B.soak !== A.soak && B.soak) add(`soak:${dayOf(B.soak)}`)
+  if (B.mail !== A.mail && B.mail) add(`mail:${dayOf(B.mail)}`)
   if (A.yard && !B.yard) add(`yard:${A.yard.at}`)
   for (const k in b.bondDay) if (b.bondDay[k] !== a.bondDay[k]) add(`talk:${k}:${b.bondDay[k]}`)
   for (const k of [...B.suits.filter((x) => !A.suits.includes(x)), ...B.heads.filter((x) => !A.heads.includes(x))]) add(`sew:${k}`)

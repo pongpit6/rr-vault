@@ -1,11 +1,12 @@
 /**
  * What each land asks of him (owner 29 Dec 2026: every land plays its own way). Forest: read the tracks of a beast to its
  * den and come from behind. Coast: fetch a crate the sea left, turning the tide to get there and back. Snow: carry fire
- * over the ice before the torch burns down. One of each waits every four hours, nothing piles up, nothing is owed: it is
+ * over the ice before the torch burns down. Roofs: catch the tail of a lost kite out of the wind while he glides. One of each waits every four hours, nothing piles up, nothing is owed: it is
  * there when he walks by. Now and then the partner digs something up. Everything stays inside the Gate (no FIAT, no GOLD).
  * What a deed brings is written once (its key goes into the ledger: two devices, one reward).
  */
 import { build, walkable, findPath, midOf, iceReach, MAPS, PEOPLE_AT } from './maps.js'
+import { lanesOf, isVoid } from './wind.js'
 import { FOES, roll, pickRare, give, gearChance, partOf } from './world.js'
 
 export const SPAN = 4 * 3600e3, DIG = 20 * 60e3
@@ -15,6 +16,7 @@ export const DEEDS = {
   hunt: { from: 6, region: 1, th: 'รอยเท้าใหม่', icon: '🐾' },
   crate: { from: 16, region: 2, th: 'ลังลอยน้ำ', icon: '📦' },
   fire: { from: 28, region: 3, th: 'โคมน้ำแข็ง', icon: '🔥' },
+  tail: { from: 35, region: 4, th: 'หางว่าวที่หลุดลอย', icon: '🪁' },
 }
 export const deedReady = (g, k, now = Date.now()) => g.w.step >= DEEDS[k].from && !((g.w.nodes[`deed:${k}`] || 0) > now)
 export const deedKey = (k, now = Date.now()) => `deed:${k}:${slot(now)}`
@@ -76,7 +78,20 @@ export function torchLasts(list, extra = []) {
   const m = build('lake'), B = BOWL.slice(1), [a, b] = list.map((i) => LANTERNS[i]), way = (p, q) => { const x = slidesTo(m, B, p, extra), y = slidesTo(m, p, q, extra); return x == null || y == null ? null : x + y }
   const n = [way(a, b), way(b, a)].filter((v) => v != null); return n.length ? Math.min(...n) + 2 : null
 }
-const PAYS = { crate: { coins: 10, mats: [['m_shell', 2], ['m_drift', 2], ['m_salt', 2]], shard: 4, gear: ['w_tide', 'a_tide', 'c_tide'] }, fire: { coins: 12, mats: [['m_frost', 2], ['m_wool', 2], ['m_coal', 2]], shard: 5, gear: ['w_snow', 'a_snow', 'c_snow', 'c_ember'] } }
+/* ---------- roofs: the tail of a kite ---------- */
+/** where the wind may carry a piece: map, then cells in the lanes. Five are out, of these, every four hours */
+export const TAIL_MAPS = ['eaves', 'lines'], TAILS = 5
+const airs = new Map()
+/** five places in the air of tonight's map, spread over its winds. [x, y] in cells */
+export function tailsAt(now = Date.now()) {
+  const n = slot(now); if (airs.has(n)) return airs.get(n)
+  const r = rng(n + 37), id = TAIL_MAPS[Math.floor(r() * TAIL_MAPS.length)], m = build(id), all = [...(m.fans || []).flatMap((f) => f.lanes), ...m.vents], pts = []
+  for (let t = 0; pts.length < TAILS && t < 400; t++) { const l = all[Math.floor(r() * all.length)], [a, b, w, h] = l.r, x = +(a + 0.7 + r() * (w - 1.4)).toFixed(1), y = +(b + 0.7 + r() * (h - 1.4)).toFixed(1); if (isVoid(m, x * 32, y * 32 + 5) && !pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < 2.4) && !(m.posts || []).some((p) => Math.hypot(p[0] - x, p[1] - y) < 1.4)) pts.push([x, y]) }
+  const out = { map: id, pts }; airs.set(n, out); return out
+}
+/** is this piece in a wind that blows now? */
+export const tailUp = (m, turned, [x, y]) => lanesOf(m, turned).some((l) => x >= l.r[0] && x < l.r[0] + l.r[2] && y >= l.r[1] && y < l.r[1] + l.r[3])
+const PAYS = { crate: { coins: 10, mats: [['m_shell', 2], ['m_drift', 2], ['m_salt', 2]], shard: 4, gear: ['w_tide', 'a_tide', 'c_tide'] }, fire: { coins: 12, mats: [['m_frost', 2], ['m_wool', 2], ['m_coal', 2]], shard: 5, gear: ['w_snow', 'a_snow', 'c_snow', 'c_ember'] }, tail: { coins: 14, mats: [['m_ribbon', 2], ['m_wire', 2], ['m_feather', 2]], shard: 6, gear: ['w_kite', 'a_kite', 'c_kite', 'c_post'] } }
 /** the crate is opened, the lanterns burn: { g, got } */
 export function deedDone(g0, k, rnd = Math.random, now = Date.now()) {
   if (!deedReady(g0, k, now)) return null
@@ -87,7 +102,7 @@ export function deedDone(g0, k, rnd = Math.random, now = Date.now()) {
 }
 
 /* ---------- the partner digs ---------- */
-const UNDER = [['m_chip', 'm_vine', 'm_dew', 'm_rail'], ['m_drift', 'm_shell', 'm_salt'], ['m_coal', 'm_frost', 'm_wool']]
+const UNDER = [['m_chip', 'm_vine', 'm_dew', 'm_rail'], ['m_drift', 'm_shell', 'm_salt'], ['m_coal', 'm_frost', 'm_wool'], ['m_ribbon', 'm_wire', 'm_feather']]
 export const digReady = (g, now = Date.now()) => g.w.step >= 5 && !((g.w.nodes.dig || 0) > now)
 export const digKey = (now = Date.now()) => `dig:${Math.floor(now / DIG)}`
 export function dig(g0, map, rnd = Math.random, now = Date.now()) {
@@ -96,4 +111,4 @@ export function dig(g0, map, rnd = Math.random, now = Date.now()) {
   for (const k in got) if (k === 'coins') g.coins += got[k]; else add(g.bag, k, got[k])
   g.w.nodes.dig = (Math.floor(now / DIG) + 1) * DIG; return { g, got }
 }
-export const openDeeds = (g, now = Date.now()) => Object.keys(DEEDS).filter((k) => DEEDS[k].region <= partOf(g) && deedReady(g, k, now)).map((k) => ({ k, ...DEEDS[k], map: k === 'hunt' ? huntMap(g, now) : k === 'crate' ? crateAt(now)[0] : 'lake' }))
+export const openDeeds = (g, now = Date.now()) => Object.keys(DEEDS).filter((k) => DEEDS[k].region <= partOf(g) && deedReady(g, k, now)).map((k) => ({ k, ...DEEDS[k], map: k === 'hunt' ? huntMap(g, now) : k === 'crate' ? crateAt(now)[0] : k === 'tail' ? tailsAt(now).map : 'lake' }))

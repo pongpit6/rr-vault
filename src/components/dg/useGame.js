@@ -6,7 +6,7 @@ import { prune, makeWeek, weekOf } from '../../lib/dg/game'
 import { normW as norm, mergeW as merge, act, castOf, joinPack } from '../../lib/dg/world'
 import { rowOf, tidy } from '../../lib/dg/ledger'
 
-const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json', 'lq/part3.json']
+const PACKS = ['catalog/combat.json', 'game/items.json', 'catalog/labels.th.json', 'lq/world1.json', 'lq/part3.json', 'lq/part4.json']
 
 export function useGame({ mine, models }) {
   const [world, setWorld] = useState(null), [game, setGame] = useState(null), [err, setErr] = useState(''), [sync, setSync] = useState('ok')
@@ -47,7 +47,7 @@ export function useGame({ mine, models }) {
     ;(async () => {
       try {
         const p = await loadPacks(undefined, PACKS), j = (n) => JSON.parse(p[n].replace(/^\ufeff/, ''))
-        const rows = j('catalog/combat.json'), pack = joinPack(j('lq/world1.json'), j('lq/part3.json')), cast = castOf(pack)
+        const rows = j('catalog/combat.json'), pack = joinPack(j('lq/world1.json'), j('lq/part3.json'), j('lq/part4.json')), cast = castOf(pack)
         const w = { prof: Object.fromEntries(rows.map((r) => [r.key, r])), cast: Object.fromEntries(cast.map((c) => [c.id, c])), gate: createGate(rows, cast), items: j('game/items.json'), labels: j('catalog/labels.th.json'), pack }
         me.current = await rowOf()
         const s = await getSave(), left = Object.entries(await pendingGames())

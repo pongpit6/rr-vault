@@ -13,22 +13,24 @@ export const PROP = {
   n_stump: [52, 46, 16, 9], n_vine: [57, 40, 0, 0], n_dew: [39, 46, 14, 8], n_scrap: [56, 51, 18, 10],
   n_drift: [51, 38, 16, 8], n_shell: [45, 34, 0, 0], n_salt: [46, 43, 14, 8], kelp: [49, 52, 0, 0], coral: [52, 51, 16, 10], tiderock: [50, 39, 20, 12], crate: [57, 47, 22, 14], anchor: [47, 50, 16, 8], rowboat: [56, 47, 24, 14], lifebuoy: [37, 53, 8, 6], post: [26, 47, 8, 6],
   n_coal: [51, 40, 16, 10], n_frost: [41, 49, 14, 9], n_wool: [52, 48, 14, 9], drift: [54, 45, 26, 18], icerock: [43, 47, 0, 0], brazier0: [34, 46, 11, 8], brazier1: [34, 54, 11, 8], snowman: [46, 47, 13, 9], sled: [52, 38, 22, 10], signal: [34, 53, 8, 6], sfence: [51, 35, 24, 8], rflag: [37, 44, 0, 0], plate: [48, 40, 0, 0], cases: [55, 46, 22, 12], slog: [55, 43, 24, 10], bench: [54, 51, 24, 10], snowpine: [57, 97, 10, 10], b_snowst: [130, 117, 52, 40], b_onsen: [118, 99, 50, 40], b_lost: [119, 91, 46, 32], b_vault: [118, 114, 54, 42],
+  watertank: [58, 91, 24, 16], antenna: [60, 84, 7, 6], chimney: [45, 71, 18, 14], skylight: [78, 52, 34, 22], dish: [45, 57, 12, 8], loftbox: [69, 74, 28, 14], pots: [66, 40, 26, 9], cloth: [86, 59, 38, 6], hut: [78, 85, 34, 26], vents: [51, 66, 20, 14], mail: [70, 53, 30, 14], signframe: [80, 70, 34, 10], letterbox: [32, 70, 10, 8], paperlamp: [44, 71, 7, 6], ladder: [51, 66, 18, 8], cabin: [72, 84, 26, 16], pinned: [45, 68, 8, 6], windjar: [27, 35, 8, 6], kite: [49, 81, 0, 0], fan0: [60, 75, 15, 9], fan1: [60, 75, 15, 9],
+  n_ribbon: [57, 39, 0, 0], n_wire: [56, 43, 18, 9], n_feather: [57, 44, 18, 9], b_lift: [123, 119, 48, 34], b_post: [126, 116, 50, 34], b_loft: [123, 154, 46, 34], b_mast: [82, 172, 34, 26],
   wheel: [32, 49, 12, 8], oldclock: [51, 42, 20, 10], duneg: [48, 52, 0, 0], buoy: [32, 54, 0, 0], raft: [58, 44, 0, 0], palm: [72, 109, 9, 9], b_light: [60, 153, 26, 24], b_port: [98, 95, 44, 30], b_clock: [114, 120, 44, 34], b_stage: [119, 100, 48, 32],
   b_smith: [115, 98, 42, 34], b_kitchen: [106, 106, 40, 34], b_tailor: [118, 91, 48, 26], b_shop: [116, 100, 42, 34], b_yard: [124, 98, 54, 46], b_ruin: [120, 94, 46, 30], b_station: [126, 110, 52, 40], b_tower: [92, 150, 34, 30], b_hut: [108, 119, 42, 36],
 }
 /** things to gather: what they give and how long until they grow again (ms) */
-export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' } }
+export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' }, ribbon: { give: 'm_ribbon', n: [1, 2], th: 'กองริบบิ้น' }, wire: { give: 'm_wire', n: [1, 2], th: 'ขดลวดทองแดง' }, feather: { give: 'm_feather', n: [1, 2], th: 'รังนกเก่า' } }
 export const REGROW = 4 * 60e3
 
 /* ---------- region 1: the junction town and the old rail forest ---------- */
 export const MAPS = {
   town: {
-    th: 'เมืองชุมทาง', w: 34, h: 22, set: 'path', seed: 5, safe: true, music: 'town',
-    plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 20]], [[0, 12], [11, 12]]],
+    th: 'เมืองชุมทาง', w: 34, h: 26, set: 'path', seed: 5, safe: true, music: 'town',
+    plaza: [[11, 6, 12, 10]], roads: [[[22, 11], [34, 11]], [[11, 9], [6, 9]], [[22, 8], [28, 8]], [[11, 14], [6, 17]], [[22, 15], [28, 18]], [[17, 15], [17, 23]], [[0, 12], [11, 12]], [[31, 11], [31, 0]], [[7, 23], [27, 23]]],
     border: ['oak', 'pine'], scatter: { oak: 5, pine: 4, bush: 7, flowers: 14 },
-    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }],
-    gates: [{ id: 'g_snow', prop: 'drift', k: 1.35, x: 1.3, y: 13.4, w: 2.4, h: 4, step: 21, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะกองสูงปิดรางสายเหนือไว้ ทั้งที่ในเมืองไม่มีหิมะตกเลยสักวัน', 'มีรอยเท้าเล็ก ๆ เดินเข้าไป แต่ไม่มีรอยเดินออก'] }],
-    props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3], onsen: [11.2, 20.2], lost: [23, 20.4] },
+    exits: [{ side: 'E', at: 11, to: 'edge', x: 2, y: 9 }, { side: 'W', at: 12, to: 'pass', x: 31.6, y: 11.2 }, { side: 'N', at: 31, to: 'eaves', x: 5, y: 20.4 }],
+    gates: [{ id: 'g_snow', prop: 'drift', k: 1.35, x: 1.3, y: 13.4, w: 2.4, h: 4, step: 21, th: 'กองหิมะ', act: 'ดูกองหิมะ', say: ['หิมะกองสูงปิดรางสายเหนือไว้ ทั้งที่ในเมืองไม่มีหิมะตกเลยสักวัน', 'มีรอยเท้าเล็ก ๆ เดินเข้าไป แต่ไม่มีรอยเดินออก'] }, { id: 'g_roof', prop: 'ladder', k: 1.2, x: 32, y: 3.2, w: 2.6, h: 2.4, step: 31, th: 'บันไดเชือก', act: 'ดูบันไดเชือก', say: ['บันไดเชือกห้อยลงมาจากชายคาสูงลิบ แต่ยังม้วนค้างอยู่ เอื้อมไม่ถึง', 'ข้างบนมีว่าวสีแดงลอยนิ่งอยู่ตัวหนึ่ง ทั้งที่ไม่มีลมเลย'] }],
+    props: [['b_station', 17, 6.4]], lots: { smith: [6, 9], kitchen: [28, 8], tailor: [6, 17], shop: [28, 18], yard: [17, 20.4], clock: [10.6, 5.5], stage: [23.4, 5.3], onsen: [11.2, 20.2], lost: [23, 20.4], post: [28.4, 23.6], loft: [5.6, 23.8] },
     lamps: [[12.5, 7.6], [21.5, 7.6], [12.5, 15.4], [21.5, 15.4]],
   },
   edge: {
@@ -155,6 +157,52 @@ export const MAPS = {
     exits: [{ side: 'S', at: 14, to: 'tunnel', x: 15, y: 2.8 }], props: [['b_vault', 15, 8.4], ['cases', 11, 9.8], ['signal', 19.4, 9.8], ['brazier1', 11.4, 14.6], ['brazier1', 18.8, 14.6]],
     nodes: [['wool', 5, 7], ['coal', 25, 7], ['frost', 24, 17]], wild: [['F26', 5.6, 14, 1], ['F20', 25, 13, 2]], chests: [['c17', 4.4, 5]],
   },
+  /* ---------- region 4: the city on the roofs ----------
+   * voids: air · roofs: put back in it · fans, vents, posts: the wind (lib/dg/wind.js) · roads over air are planks. */
+  eaves: {
+    th: 'ชายคาเมืองเก่า', w: 32, h: 22, set: 'roof', seed: 307, region: 4,
+    voids: [[0, 0, 32, 22]], roofs: [[1, 13, 9, 9], [14, 12, 9, 7], [14, 1, 9, 7], [27, 1, 5, 10], [1, 1, 8, 7], [28, 13, 4, 6]], roads: [[[4, 22], [4, 17]], [[29, 5], [32, 5]], [[16, 14], [21, 14]], [[16, 4], [21, 4]]],
+    exits: [{ side: 'S', at: 4, to: 'town', x: 32, y: 5.4 }, { side: 'E', at: 5, to: 'roofs', x: 2, y: 10.4 }],
+    fans: [{ at: [6.5, 14.9], lanes: [{ d: [1, 0], r: [10, 13, 4, 3] }, { d: [0, -1], r: [5, 8, 3, 5] }] }, { at: [20.5, 15], lanes: [{ d: [0, -1], r: [19, 8, 3, 4] }, { d: [1, 0], r: [23, 14, 5, 3] }] }, { at: [20.4, 3.9], lanes: [{ d: [1, 0], r: [23, 2, 4, 3] }, { d: [-1, 0], r: [9, 2, 5, 3] }] }],
+    vents: [{ at: [14.8, 17.9], d: [-1, 0], r: [10, 16, 4, 3] }, { at: [16.5, 6.3], d: [0, 1], r: [15, 8, 3, 4] }, { at: [27.8, 7.2], d: [-1, 0], r: [23, 5, 4, 3] }, { at: [2.5, 6.3], d: [0, 1], r: [1, 8, 3, 5] }, { at: [28.9, 18.6], d: [-1, 0], r: [23, 17, 5, 2] }], posts: [],
+    props: [['hut', 2.6, 16], ['cloth', 8, 18.8], ['watertank', 21.6, 13.8], ['skylight', 18, 17.8], ['chimney', 22, 7.4], ['dish', 14.8, 3], ['antenna', 30.6, 4], ['pots', 29.2, 9.8], ['loftbox', 3, 3.6]],
+    nodes: [['ribbon', 8.6, 20.8], ['wire', 15.2, 13.6], ['feather', 18.6, 2.8], ['feather', 6.6, 2.6], ['ribbon', 30.8, 14.6]], wild: [['F27', 18, 16.2, 2], ['F27', 18, 5.6, 2]], chests: [['c18', 5.6, 5.8], ['c19', 30.6, 17.4]],
+  },
+  roofs: {
+    th: 'ลานดาดฟ้า', w: 34, h: 22, set: 'roof', seed: 311, region: 4, safe: true, music: 'town',
+    voids: [[0, 0, 34, 22]], roofs: [[4, 5, 23, 13], [30, 8, 4, 6]], plaza: [[11, 9, 10, 6]], roads: [[[0, 9], [11, 9]], [[16, 0], [16, 9]]],
+    exits: [{ side: 'W', at: 9, to: 'eaves', x: 29.6, y: 6.6 }, { side: 'N', at: 16, to: 'lines', x: 18, y: 24.2 }],
+    fans: [{ at: [25, 9.9], lanes: [{ d: [1, 0], r: [27, 8, 3, 3] }] }], vents: [{ at: [31, 12.9], d: [-1, 0], r: [27, 11, 3, 3] }], posts: [],
+    props: [['b_lift', 9, 9], ['mail', 20.4, 9.8], ['letterbox', 12.4, 9.8], ['watertank', 24.6, 8], ['loftbox', 6, 15.4], ['cloth', 10, 17.2], ['pots', 14.6, 17.4], ['pots', 21.4, 17.4], ['skylight', 24, 14.8], ['signframe', 21.6, 7.4], ['paperlamp', 11.4, 14.6], ['paperlamp', 20.6, 14.6]],
+    nodes: [['ribbon', 6, 12.6], ['wire', 23, 17], ['feather', 32.8, 9.4]], chests: [['c20', 32.6, 12]],
+  },
+  lines: {
+    th: 'ถนนสายลม', w: 36, h: 26, set: 'roof', seed: 331, region: 4,
+    voids: [[0, 0, 36, 26]], roofs: [[12, 20, 12, 6], [1, 14, 7, 10], [28, 14, 7, 10], [14, 11, 8, 6], [2, 2, 8, 7], [26, 2, 8, 7], [14, 0, 8, 6]], roads: [[[17, 26], [17, 23]], [[17, 0], [17, 3]], [[3, 17], [3, 21]], [[31, 17], [31, 21]]],
+    exits: [{ side: 'S', at: 17, to: 'roofs', x: 17, y: 1.8 }, { side: 'N', at: 17, to: 'tanks', x: 15, y: 21.2 }],
+    fans: [{ at: [18, 21.9], lanes: [{ d: [0, -1], r: [16, 17, 4, 3] }, { d: [-1, 0], r: [8, 20, 4, 3] }, { d: [1, 0], r: [24, 20, 4, 3] }] }, { at: [4.5, 15.9], lanes: [{ d: [1, 0], r: [8, 14, 6, 3] }, { d: [0, -1], r: [3, 9, 3, 5] }] }, { at: [32.4, 15.9], lanes: [{ d: [-1, 0], r: [22, 14, 6, 3] }, { d: [0, -1], r: [31, 9, 3, 5] }] }, { at: [7, 4.9], lanes: [{ d: [0, 1], r: [6, 9, 3, 5] }, { d: [1, 0], r: [10, 3, 4, 3] }] }, { at: [28.9, 4.9], lanes: [{ d: [0, 1], r: [28, 9, 3, 5] }, { d: [-1, 0], r: [22, 3, 4, 3] }] }, { at: [18.6, 12.9], lanes: [{ d: [-1, 0], r: [1, 11, 13, 3] }, { d: [1, 0], r: [22, 11, 13, 3] }] }],
+    vents: [{ at: [21, 15.8], d: [0, 1], r: [20, 17, 2, 3] }, { at: [15.7, 3.3], d: [0, 1], r: [14, 6, 3, 5] }], posts: [[11.2, 12.4], [25.6, 12.4], [11.6, 15], [24.6, 16.2]],
+    props: [['chimney', 13, 23], ['antenna', 22.6, 21.4], ['watertank', 2.4, 16.6], ['skylight', 5.8, 22.6], ['cloth', 30.4, 22.8], ['chimney', 29.4, 16.4], ['dish', 15, 12.6], ['loftbox', 3.6, 4.6], ['vents', 27.4, 8], ['signframe', 31, 3.8], ['antenna', 20.8, 2.8]],
+    gates: [{ id: 'g_line', prop: 'ladder', k: 1.2, x: 18, y: 2.2, w: 3.4, h: 2.4, step: 37, th: 'บันไดเชือก', act: 'ดูบันไดเชือก', say: ['บันไดเชือกถูกดึงขึ้นไปครึ่งหนึ่ง ข้างบนมีเสียงเปียกแฉะของแท็งก์น้ำ', 'น่าจะมีคนที่ลานดาดฟ้ารู้ว่าใครดึงมันขึ้นไป'] }],
+    nodes: [['ribbon', 14.2, 24.6], ['wire', 6.6, 18.6], ['feather', 2.4, 22.8], ['wire', 33.6, 21.6], ['ribbon', 29.6, 19], ['feather', 8.6, 7.6], ['feather', 32.6, 7.6]], wild: [['F27', 4.6, 19.4, 2], ['F28', 31.8, 18.6, 2], ['F28', 5.6, 6.6, 1], ['F30', 30.4, 6.4, 1, 'night'], ['F29', 18, 4.4, 1, 'boss']], chests: [['c21', 3, 7.8], ['c22', 32.8, 4.8]],
+  },
+  tanks: {
+    th: 'ดงแท็งก์น้ำ', w: 30, h: 23, set: 'roof', seed: 347, region: 4, dim: true,
+    voids: [[0, 0, 30, 23]], roofs: [[9, 18, 12, 5], [12, 9, 6, 6], [1, 8, 7, 8], [22, 8, 7, 8], [9, 0, 12, 6], [0, 1, 1, 4]], roads: [[[14, 23], [14, 20]], [[14, 0], [14, 3]], [[13, 11], [16, 11]]],
+    exits: [{ side: 'S', at: 14, to: 'lines', x: 18, y: 2.2 }, { side: 'N', at: 14, to: 'mast', x: 14, y: 18.4 }],
+    fans: [{ at: [15, 11.9], lanes: [{ d: [1, 0], r: [18, 9, 4, 3] }, { d: [-1, 0], r: [8, 9, 4, 3] }] }, { at: [4.5, 9.9], lanes: [{ d: [1, 0], r: [8, 12, 4, 3] }, { d: [0, -1], r: [3, 0, 3, 8] }] }],
+    vents: [{ at: [16.4, 19.8], d: [0, -1], r: [15, 15, 3, 3] }, { at: [13, 13.8], d: [0, 1], r: [12, 15, 3, 3] }, { at: [22.8, 13.9], d: [-1, 0], r: [18, 12, 4, 3] }, { at: [13, 4.7], d: [0, 1], r: [12, 6, 3, 3] }, { at: [0.6, 3.6], d: [1, 0], r: [1, 1, 8, 4] }], posts: [[7.6, 2.8]],
+    gates: [{ id: 'g_tank', prop: null, x: 15, y: 3.2, w: 6, h: 1.6, step: 38, foe: ['F31', 'F32'] }],
+    props: [['watertank', 10.2, 20.4], ['watertank', 19.6, 20.4], ['watertank', 2.4, 10.4], ['watertank', 6.6, 15.4], ['watertank', 23.4, 10.2], ['watertank', 27.6, 10.6], ['watertank', 27.4, 15.2], ['watertank', 10.2, 2.8], ['watertank', 19.8, 2.8], ['paperlamp', 17.2, 10.6], ['paperlamp', 12.4, 22], ['vents', 24.4, 15.2]],
+    nodes: [['wire', 18.6, 22], ['wire', 2.4, 14.6], ['feather', 25.6, 9.6], ['ribbon', 13, 10.2]], wild: [['F31', 5, 12.4, 1], ['F30', 25.4, 12.8, 1]], chests: [['c23', 25.8, 15]],
+  },
+  mast: {
+    th: 'ยอดเสาสัญญาณ', w: 28, h: 21, set: 'roof', seed: 353, region: 4, dim: true, music: 'battle',
+    voids: [[0, 0, 28, 21]], roofs: [[4, 4, 19, 13], [26, 7, 2, 6]], plaza: [[9, 8, 10, 7]], roads: [[[13, 21], [13, 14]]],
+    exits: [{ side: 'S', at: 13, to: 'tanks', x: 15, y: 1.8 }], fans: [{ at: [20.6, 9], lanes: [{ d: [1, 0], r: [23, 7, 3, 3] }] }], vents: [{ at: [27, 12.6], d: [-1, 0], r: [23, 10, 3, 3] }], posts: [],
+    props: [['b_mast', 14, 8], ['dish', 9.6, 7.4], ['dish', 18.4, 7.4], ['mail', 6.4, 8.6], ['antenna', 5.4, 15.6], ['paperlamp', 9.6, 14.4], ['paperlamp', 18.6, 14.4]],
+    nodes: [['feather', 5.6, 12], ['wire', 21.6, 15.6], ['ribbon', 20.6, 6]], wild: [['F33', 6.6, 13.8, 1], ['F33', 20.4, 13, 1]], chests: [['c24', 27, 9]],
+  },
 }
 /** maps whose ground changes with the tide */
 export const tidal = (id) => !!(MAPS[id].flats || MAPS[id].rafts)
@@ -167,6 +215,7 @@ export function build(id, high = 1) {
   const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g[y][x] = c }
   const line = (pts, wide, c) => { for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [e, f] = pts[i], n = Math.max(Math.abs(e - a), Math.abs(f - b)) * 2 || 1; for (let k = 0; k <= n; k++) { const x = Math.floor(a + ((e - a) * k) / n), y = Math.floor(b + ((f - b) * k) / n); for (let i2 = 0; i2 < wide; i2++) for (let j = 0; j < wide; j++) put(x + i2, y + j, c) } } }
   const rect = (list, c) => { for (const [x, y, a, b] of list || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) put(x + i, y + j, c) }
+  rect(m.voids, 'v'); rect(m.roofs, '.')
   for (const p of m.roads || []) line(p, 2, ',')
   rect(m.rooms, ','); rect(m.seas, '~'); rect(m.pools, '~'); rect(m.isles, '.')
   rect(m.ice, 'i'); rect(m.floes, '.'); if (m.set === 'cave') rect(m.floes, ',')
@@ -180,13 +229,15 @@ export function build(id, high = 1) {
   // corners: a corner belongs to the lower ground when any cell around it does
   const corner = (test) => Array.from({ length: h + 1 }, (_, y) => Array.from({ length: w + 1 }, (_, x) => ([[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => test(at(a, b))) ? 0 : 1)))
   const low = corner((c) => c === ',' || (m.set === 'cave' && c === 'i')), wet = corner((c) => c === '~' || c === '='), deep = corner((c) => c === '~'), stone = corner((c) => c === '#')
-  const block = Array.from({ length: h * 2 }, (_, y) => Array.from({ length: w * 2 }, (_, x) => { const v = [(y + 1) >> 1, (x + 1) >> 1], c = at(x >> 1, y >> 1); return m.set === 'cave' && !(m.seas && deep[v[0]][v[1]] === 0) && c !== '=' ? low[v[0]][v[1]] === 1 : deep[v[0]][v[1]] === 0 && c !== '=' ? 1 : 0 }).map((v) => (v ? 1 : 0)))
+  const block = Array.from({ length: h * 2 }, (_, y) => Array.from({ length: w * 2 }, (_, x) => { const v = [(y + 1) >> 1, (x + 1) >> 1], c = at(x >> 1, y >> 1); return m.set === 'cave' && !(m.seas && deep[v[0]][v[1]] === 0) && c !== '=' ? low[v[0]][v[1]] === 1 : c === 'v' || (deep[v[0]][v[1]] === 0 && c !== '=') ? 1 : 0 }).map((v) => (v ? 1 : 0)))
   const things = [], foot = (k, x, y) => { const [, , hw, d] = PROP[k]; if (!hw) return; for (let b = Math.floor((y * 32 - d) / 16); b <= Math.floor((y * 32 - 1) / 16); b++) for (let a = Math.floor((x * 32 - hw) / 16); a <= Math.floor((x * 32 + hw - 1) / 16); a++) if (block[b]?.[a] != null) block[b][a] = 1 }
   const add = (k, x, y, extra) => { things.push({ k, x: x * 32, y: y * 32, ...extra }); foot(k, x, y) }
   for (const [k, x, y] of m.props || []) add(k, x, y)
+  for (const v of m.vents || []) add('vents', v.at[0], v.at[1])
+  for (const [x, y] of m.posts || []) things.push({ k: 'antenna', x: x * 32, y: y * 32 + 10 })
   for (const [x, y] of m.rocks || []) { things.push({ k: 'icerock', x: x * 32 + 16, y: y * 32 + 31 }); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) block[y * 2 + b][x * 2 + a] = 1 }
   // keep trees off the ways, the water and everything placed by hand
-  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
+  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...(m.fans || []).map((f) => f.at), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
   const free = (x, y, d) => { for (let j = -d; j <= Math.max(1, d - 1); j++) for (let i = -d; i <= d; i++) if (at(Math.floor(x) + i, Math.floor(y) + j) !== '.') return false; return true }
   if (m.border) {
     const ring = []; for (let x = 0; x <= w; x += 1.7) ring.push([x, 1.5], [x, h + 0.4]); for (let y = 2.6; y < h; y += 1.7) ring.push([0.5, y], [w - 0.5, y])
@@ -203,7 +254,7 @@ export function build(id, high = 1) {
 export const tile = (v, x, y) => v[y][x] * 8 + v[y][x + 1] * 4 + v[y + 1][x] * 2 + v[y + 1][x + 1]
 
 /** where people may stand (kept clear of trees) */
-export const PEOPLE_AT = { town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
+export const PEOPLE_AT = { town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4], [30, 13.6], [13.4, 22], [21.6, 22.2]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], eaves: [[3.6, 19.6], [16.4, 3]], roofs: [[14, 12], [18.4, 12.4], [16.4, 13.8], [7, 11.6], [24, 11.4], [13.4, 13.6]], lines: [[21.6, 23.8]], tanks: [[17, 21.4]], mast: [], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
 
 /** can a foot (half width a, depth b) stand at x, y? `extra` = closed gates */
 export function walkable(m, x, y, extra = []) {
@@ -254,7 +305,7 @@ export function homes() {
 /** the ways still shut on a map: a story step opens it, or it is broken open once */
 export const shutGates = (map, w) => (MAPS[map].gates || []).filter((g) => (g.step != null ? w.step <= g.step : !w.done[g.id]))
 /** footprints to follow, in order */
-export const TRAILS = { t1: ['stream', [[21, 11.6], [24, 7.4], [28.6, 11.8]]], t2: ['fork', [[6, 13.8], [21, 13.8], [28, 11.4]]], t3: ['flats', [[14.6, 11.4], [22.8, 12], [29.6, 13]]], t4: ['pass', [[24.4, 8.4], [21.5, 15.4], [6.6, 10.8]]], t5: ['lake', [[9, 10.8], [23, 10.8], [13.4, 3.8]]] }
+export const TRAILS = { t1: ['stream', [[21, 11.6], [24, 7.4], [28.6, 11.8]]], t2: ['fork', [[6, 13.8], [21, 13.8], [28, 11.4]]], t3: ['flats', [[14.6, 11.4], [22.8, 12], [29.6, 13]]], t4: ['pass', [[24.4, 8.4], [21.5, 15.4], [6.6, 10.8]]], t5: ['lake', [[9, 10.8], [23, 10.8], [13.4, 3.8]]], t6: ['lines', [[5.4, 20.4], [30.4, 20.6], [7.6, 6.2]]] }
 
 /* ---------- ice ---------- */
 /** the cell under a foot, and the middle of a cell for a foot */

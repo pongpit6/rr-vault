@@ -720,3 +720,12 @@ Owner: "ทีนี้ Digital Gate … คุณจะทำและแก้
 - **Loot** is his at the win; it only falls, bounces and flies into the bag (`Loot.jsx`). New gear shows what gets better or worse against what is worn; a rare piece turns as a solid.
 - **The town**: people carry what they found to the wagon (three at a time), old partners come in through the gate with a load when a round is ready, two of them hammer before a house opens. Shows never decide a number.
 - Pictures (marks, shield and plates, loads, wagon, tracks, fire): GPT, our own designs. No Digimon was drawn or sent. PixelLab 0. `tests/dg-deeds-ui.py` (needs the private packs), `tests/check-dg.mjs`.
+
+## 126 · Digital Gate: the city on the roofs (region 4, 29 Dec 2026)
+- Owner: "ตรวจให้ผ่านและ Merge Deploy เลย จากนั้นดำเนินการภูมิภาคถัด ๆ ไปได้เลย". Every land plays its own way; this one is **gliding**.
+- **The wind** (`src/lib/dg/wind.js`, pure): between the roofs is only air. Fans blow a straight lane; pushing on at the edge steps into it, he hangs on his kite, is carried along and steers sideways. Out of the wind he sinks and stands again where he stepped off: nothing is lost. A hand wheel turns a fan to its next lane; where two winds cross, leaning into the other one changes over. A tap on another roof flies there if the wind goes that way.
+- The positions of the fans are not saved (asked Codex): a map starts as it was drawn. `tests/check-dg.mjs` proves for every map and every position of the fans that no roof is a trap, that everything can be reached, and that from every landing the whole roof can be walked. Flights in the test are real ones, at 60 and at 20 pictures a second.
+- Five maps, steps 32–41, three side stories (one a race over the roofs), a deed every four hours (`tail`: five pieces of a kite's tail, caught in the air), two houses (post office: a letter a day; kite loft: 12% faster on foot), two sets of gear, three hats, a costume, seven wild ones and a boss.
+- Numbers from the simulation (real engine): the boss is won 77% of the time with a middling hand (part 3: 53%, average of all bosses 83%), never without touching anything.
+- A later part shows only what this app knows: the step is read through `stepOf` / `END`, a save from a newer app no longer breaks the page.
+- Pictures (roofs, props, fans, houses, icons, costume, hats): GPT, our own designs. PixelLab 0. Story, names and letters stay in the private pack (`lq/part4.json`).
