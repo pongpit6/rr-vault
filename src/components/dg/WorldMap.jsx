@@ -155,7 +155,10 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     // the tide turns: the old shore fades over the new one, and nobody is left standing in the water
     const turned = was.current && was.current.id === m.id && was.current.high !== m.high; was.current = m
     if (turned) {
-      const o = ghost.current, c = cv.current; o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); o.classList.remove('go', 'wipe'); void o.offsetWidth; const a = s.current; o.style.setProperty('--cx', `${a.x * z}px`); o.style.setProperty('--cy', `${(a.y - 16) * z}px`); o.classList.add(m.twin ? 'wipe' : 'go')
+      const o = ghost.current, c = cv.current, a = s.current, r = c.width / m.px, q = z * (a.k || 1), M9 = 72 // only what is on the screen, and a little more
+      const x0 = Math.max(0, Math.floor(-a.ox / q - M9)), y0 = Math.max(0, Math.floor(-a.oy / q - M9)), x1 = Math.min(m.px, Math.ceil((size.w - a.ox) / q + M9)), y1 = Math.min(m.py, Math.ceil((size.h - a.oy) / q + M9)), w9 = Math.max(1, x1 - x0), h9 = Math.max(1, y1 - y0)
+      o.width = Math.round(w9 * r); o.height = Math.round(h9 * r); o.getContext('2d').drawImage(c, Math.round(x0 * r), Math.round(y0 * r), o.width, o.height, 0, 0, o.width, o.height); o.style.left = `${x0 * z}px`; o.style.top = `${y0 * z}px`; o.style.width = `${w9 * z}px`; o.style.height = `${h9 * z}px`
+      o.classList.remove('go', 'wipe'); void o.offsetWidth; o.style.setProperty('--cx', `${(a.x - x0) * z}px`); o.style.setProperty('--cy', `${(a.y - 16 - y0) * z}px`); o.classList.add(m.twin ? 'wipe' : 'go')
       a.path = null; a.hold = null; for (const k in a.wild) if (!walkable(m, a.wild[k].x, a.wild[k].y)) delete a.wild[k]
       for (let d = 0; d < 90 && !walkable(m, a.x, a.y); d += 6) for (let i = 0; i < 12; i++) { const x = a.x + Math.cos(i / 1.91) * d, y = a.y + Math.sin(i / 1.91) * d; if (walkable(m, x, y)) { a.x = x; a.y = y; break } }
     }
@@ -410,7 +413,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       {m.set === 'train' && <i className="dw-rails" aria-hidden="true" style={{ backgroundSize: `${64 * z}px ${64 * z}px`, '--l': `${-192 * z}px`, animation: motionOn().full ? undefined : 'none' }} />}
       <canvas ref={cv} width={m.px} height={m.py} style={{ width: m.px * z, height: m.py * z }} />
       {wet && <i className="dw-waves" aria-hidden="true" style={{ maskImage: `url(${wet})`, WebkitMaskImage: `url(${wet})`, backgroundSize: `${96 * z}px ${64 * z}px` }} />}
-      <canvas ref={ghost} className="ghost" aria-hidden="true" style={{ width: m.px * z, height: m.py * z }} />
+      <canvas ref={ghost} className="ghost" aria-hidden="true" />
       <canvas ref={trace} width={m.px} height={m.py} aria-hidden="true" style={{ width: m.px * z, height: m.py * z }} />
       {(m.belts || []).map((b, i) => { const [x, y, w, h] = b.r, [dx, dy] = beltDir(m, turned || {}, i), wide = (dx ? h : w) * 32, long = (dx ? w : h) * 32; return <i key={`b${i}`} className="dw-belt" aria-hidden="true" style={{ left: (x + w / 2) * 32 * z, top: (y + h / 2) * 32 * z, width: wide * z, height: long * z, margin: `${(-long / 2) * z}px 0 0 ${(-wide / 2) * z}px`, rotate: `${dx > 0 ? 90 : dx < 0 ? -90 : dy > 0 ? 180 : 0}deg`, backgroundImage: `url(./sprites/dw_belt${b.fast ? 1 : 0}.png)`, backgroundSize: `${wide * z}px ${64 * z}px`, '--l': `${-64 * z}px`, '--t': `${64 / (b.fast ? FAST : SLOW)}s` }} /> })}
       {beams && <svg className="dw-beams" width={m.px * z} height={m.py * z} viewBox={`0 0 ${m.px} ${m.py}`} aria-hidden="true">{beams.segs.map(([a, b, c, d], i) => <g key={`${a},${b},${c},${d},${i}`}><line x1={a} y1={b - 8} x2={c} y2={d - 8} className="o" /><line x1={a} y1={b - 8} x2={c} y2={d - 8} className="i" /></g>)}</svg>}
