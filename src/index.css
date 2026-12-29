@@ -999,15 +999,12 @@ html:has(body.lq-game) { background: #0d0a16; }
 .lq.lq .bag-slot:hover { filter: brightness(1.25); }
 .lq.lq .lq-card { transition: translate .15s, filter .15s; }
 .lq.lq .lq-card:hover { translate: 0 -4px; filter: drop-shadow(0 6px 10px rgba(251,191,36,.35)); }
-.juice-reward { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 26px 16px; min-width: 220px;
-  background: linear-gradient(180deg, #3a2410, #1c1009); border: 3px solid #fbbf24; border-radius: 16px; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(251,191,36,.6), 0 18px 40px rgba(0,0,0,.6);
+.juice-reward { --fr: url(./sprites/big/frame3.png); --rb: url(./sprites/big/ribbon3.png); position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; min-width: 240px; max-width: calc(100vw - 16px); border: 34px solid transparent; border-image: var(--fr) 17 fill / 34px stretch; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.4));
   animation: jrLife ease-out both; }
-.juice-reward.tone-mana { background: linear-gradient(180deg, #2e1a52, #140b26); border-color: #c4b5fd; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(167,139,250,.6), 0 18px 40px rgba(0,0,0,.6); }
-.juice-reward .jr-title { font-size: clamp(22px, 4vw, 34px); font-weight: 900; color: #fde047; letter-spacing: .03em; white-space: nowrap; text-shadow: 0 3px 0 #7c2d12, 0 0 18px rgba(253,224,71,.8); }
-.juice-reward.tone-mana .jr-title { color: #ede9fe; text-shadow: 0 3px 0 #4c1d95, 0 0 18px rgba(196,181,253,.9); }
-.juice-reward[data-rare='0'] { border-color: #cbd5e1 } .juice-reward[data-rare='1'] { border-color: #60a5fa; box-shadow: 0 0 0 3px #000, 0 0 50px rgba(59,130,246,.6), 0 18px 40px rgba(0,0,0,.6) } .juice-reward[data-rare='2'] { border-color: #c084fc; box-shadow: 0 0 0 3px #000, 0 0 70px rgba(168,85,247,.75), 0 18px 40px rgba(0,0,0,.6) }
+.juice-reward.tone-mana, .juice-reward[data-rare='2'] { --fr: url(./sprites/big/frame2.png); --rb: url(./sprites/big/ribbon2.png); } .juice-reward[data-rare='1'] { --fr: url(./sprites/big/frame1.png); --rb: url(./sprites/big/ribbon1.png); } .juice-reward[data-rare='0'] { --fr: url(./sprites/big/frame0.png); --rb: url(./sprites/big/ribbon0.png); }
+.juice-reward .jr-title { box-sizing: border-box; height: 54px; margin: -58px -40px 0; padding: 0 2px; border: 0 solid transparent; border-width: 0 54px; border-image: var(--rb) 0 27 fill / 0 54px stretch; font-size: clamp(19px, 3.4vw, 28px); line-height: 45px; font-weight: 900; color: #fff7d6; letter-spacing: .02em; white-space: nowrap; text-shadow: 0 2px 0 #1c1030, 2px 0 0 #1c1030, -2px 0 0 #1c1030, 0 -2px 0 #1c1030; }
 .juice-reward .jr-items { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.juice-reward .jr-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; min-width: 64px; background: rgba(0,0,0,.35); border: 1px solid rgba(251,191,36,.5); border-radius: 10px; animation: jrItem .45s cubic-bezier(.2,1.6,.4,1) both; }
+.juice-reward .jr-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; min-width: 64px; background: rgba(255,255,255,.07); border-radius: 6px; animation: jrItem .45s cubic-bezier(.2,1.6,.4,1) both; }
 .juice-reward .jr-item i { font-style: normal; font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #000; }
 @keyframes jrLife { 0% { opacity: 0; scale: .3; rotate: -6deg } 14% { opacity: 1; scale: 1.08; rotate: 1deg } 22% { scale: 1; rotate: 0deg } 82% { opacity: 1; translate: 0 0; scale: 1 } 100% { opacity: 0; translate: 0 -60px; scale: .9 } }
 @keyframes jrItem { 0% { opacity: 0; scale: 0; translate: 0 16px } 100% { opacity: 1; scale: 1; translate: 0 0 } }
