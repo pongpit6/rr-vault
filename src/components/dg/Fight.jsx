@@ -11,7 +11,7 @@ import Field, { halfOf } from './Field'
 import { artOf } from './art'
 import { step, morphs, forecast, queue } from '../../lib/dg/game'
 import { layerW, FOES, HAND } from '../../lib/dg/world'
-import { legal, isVoid, bare, paysFor } from '../../lib/dg/orders'
+import { legal, isVoid, bare, paysFor, incoming } from '../../lib/dg/orders'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { moveOf, burst, barrage } from './moves'
@@ -30,8 +30,8 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms))
 const short = (n) => n.split(' • ').pop()
 
 const TELLS = ['heavy', 'burst', 'M1', 'M6', 'M9', 'M10']
-/** what comes across the field: all of these can be guarded · those that come running instead of shooting · how long the wind-up is (ms) */
-const COMES = [...TELLS, 'attack', 'M3', 'M4', 'tell'], RUNS = ['M6', 'M9', 'heavy'], LONG = { attack: 880, M4: 880, heavy: 1200, burst: 1200, tell: 1100 }
+/** every hit of a foe comes across the field and can be guarded · those that come running instead of shooting · how long the wind-up is (ms) */
+const RUNS = ['M6', 'M9', 'heavy'], LONG = { attack: 880, M4: 880, heavy: 1200, burst: 1200, tell: 1100 }
 /** the first few times on this device the line on top says what to do */
 const hints = { n: null, left() { if (this.n == null) try { this.n = +localStorage.getItem('lq.dg.hints') || 0 } catch { this.n = 0 } return this.n < 8 }, used() { this.n = (this.n || 0) + 1; try { localStorage.setItem('lq.dg.hints', this.n) } catch { /* private mode */ } } }
 const AT = 0.68, PERFECT = 72, GOOD = 172, FROM = 0.3, OVER = 0.8 // of a beat: when to answer · ms around it · the shot leaves · the shot is there
@@ -50,7 +50,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   const timing = g.timing !== false, hand = useMemo(() => timing, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
   // `hand`: with or without the timing is settled when a fight begins, the foes are as strong as that
   flags.current = { fast, timing: hand, wait, target }
-  const allies = useRef([]), foe = useRef([]), stage = useRef(null), hero = useRef(null), walkA = useRef([]), walkF = useRef([]), under = useRef(null), over = useRef(null), field = useRef(null), mark = useRef(null), now = useRef(null), came = useRef(null)
+  const allies = useRef([]), foe = useRef([]), stage = useRef(null), hero = useRef(null), walkA = useRef([]), walkF = useRef([]), under = useRef(null), over = useRef(null), field = useRef(null), mark = useRef(null), now = useRef(null), came = useRef(null), last = useRef(null)
   const nameOf = (k) => prof[k]?.name || k, win = useRef(null); win.current = onWin // what is won is written the moment it is won; the button only closes the scene
   const T = (ms) => (motionOn().on ? ms / (flags.current.fast ? 2.2 : 1.15) : 40)
 
@@ -145,10 +145,11 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       for (const f of r.frames) { if (!alive.current) return; await playFrame(f) }
       if (!alive.current) return
       if (r.result) { if (r.result.won) win.current?.(); setEnd(r.result); give(); sfx(r.result.won ? 'win' : 'fail'); if (r.result.won) allies.current.forEach((el) => hop(el, { n: 2 })); break }
+      if (r.frames.length) last.current = r.frames.at(-1).state; else if (r.choice.who !== 'foe') last.current = r.choice
       const s = r.choice, { A, T: mine } = pend.current, F = flags.current; setView(s)
       if (s.who === 'foe') {
-        const how = s.x.foes[s.actor]?.intent
-        if (!F.timing || !COMES.includes(how)) { picks.current.push(null); continue }
+        const how = incoming(last.current, s)
+        if (!F.timing) { picks.current.push(null); continue }
         setBeat({ kind: 'parry', how, foe: s.actor, ally: s.aim, n: picks.current.length }); break
       }
       if (s.who === 'T') {
@@ -173,7 +174,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; running.current = false } }, [])
   useEffect(() => {
-    picks.current = []; shown.current = 0; running.current = false; came.current = null; setEnd(null); setChoice(null); setView(null); setCut(null); setCombo(0); chain.current = 0; setBeat(null); setBell(null); setTarget(0); give()
+    picks.current = []; shown.current = 0; running.current = false; came.current = null; last.current = null; setEnd(null); setChoice(null); setView(null); setCut(null); setCombo(0); chain.current = 0; setBeat(null); setBell(null); setTarget(0); give()
     ;[...allies.current, ...foe.current].forEach(revive)
     setLine(enemy.intro || ''); sfx(boss ? 'roar' : 'strain')
     if (sneak) setTimeout(() => { banner('AMBUSH!', { sub: 'เข้าถึงตัวก่อน เริ่มด้วยพลังงาน +1', tone: 'gold', at: hud, ms: 900 }); hurt(foe.current[0], { dir: 1, power: 1.4 }) }, 260)
@@ -343,7 +344,7 @@ const Signal = (p) => (p.kind === 'BY' ? <Clock {...p} /> : <Bell {...p} />)
 export function Rules({ onClose }) {
   return <div className="dg-sheet" role="dialog" aria-label="กลไกการต่อสู้" data-testid="dg-rules" onClick={(e) => e.target === e.currentTarget && onClose()}><div className="dg-sheet-in dg-rules">
     <div className="dg-sheet-head"><b>กลไกการต่อสู้</b><button type="button" className="dg-close" onClick={onClose} aria-label="ปิด">✕</button></div>
-    <h4>วิธีสู้</h4><p><b>ศัตรูเข้ามา:</b> กด GUARD (หรือแตะสนาม หรือ Space) ตอนมันถึงเส้นขาวหน้าคู่หู ตรงพอดีคือสะท้อนกลับ กดเร็วไปโล่จะตกก่อน<br /><b>ตาคู่หู:</b> กรอบสี่มุมหดเข้าหาศัตรู ปัดท่าใส่ศัตรูหรือแตะท่าตอนกรอบพอดีตัว สั่งไว้ก่อนก็ได้ คู่หูจะรอจนพลังงานพอ<br /><b>ไม่กดอะไรเลย</b> คู่หูสู้เองได้ แต่บอสจะยากกว่ามาก</p>
+    <h4>วิธีสู้</h4><p><b>ศัตรูเข้ามา:</b> กด GUARD (หรือแตะสนาม หรือ Space) ตอนมันถึงเส้นขาวหน้าคู่หู ตรงพอดีเราเจ็บน้อยลงมาก ได้พลังงาน +1 และท่าที่สะท้อนกลับไปกระแทกเกราะศัตรู (ไม่ลด HP) กดเร็วไปโล่จะตกก่อน<br /><b>ตาคู่หู:</b> กรอบสี่มุมหดเข้าหาศัตรู ปัดท่าใส่ศัตรูหรือแตะท่าตอนกรอบพอดีตัว สั่งไว้ก่อนก็ได้ คู่หูจะรอจนพลังงานพอ<br /><b>ไม่กดอะไรเลย</b> คู่หูสู้เองได้ แต่บอสจะยากกว่ามาก</p>
     <h4>แพ้ทาง</h4><p><b style={{ color: ELEMENT.Vaccine }}>Vaccine</b> ▶ <b style={{ color: ELEMENT.Virus }}>Virus</b> ▶ <b style={{ color: ELEMENT.Data }}>Data</b> ▶ <b style={{ color: ELEMENT.Vaccine }}>Vaccine</b> · ได้เปรียบ ×1.15 และตีเกราะแรง 2 เท่า · เสียเปรียบ ×0.87</p>
     <h4>เกจเกราะ</h4><p>โจมตี 1 · ท่าประจำ 2 · ท่าไม้ตาย 3 · จังหวะเป๊ะ +1 · ปัดป้องเป๊ะ −2 ถึง −3 เมื่อหมดเกจศัตรูหยุด 2 จังหวะ รับดาเมจ ×1.3 และคลื่นที่ชาร์จไว้ถูกยกเลิก</p>
     <h4>จังหวะ</h4><p>ตี: เป๊ะ ×1.15 และคริ +6% · ดี ×1.05 · พลาด ×0.9 &nbsp;|&nbsp; ปัดป้อง: เป๊ะ รับ 45% และพลังงาน +1 · ดี รับ 75% · ปิดปุ่ม "จังหวะ" ได้ถ้าอยากเล่นสบาย ๆ (ศัตรูจะเบาลงด้วย มีผลศึกหน้า)</p>

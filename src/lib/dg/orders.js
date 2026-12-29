@@ -10,5 +10,11 @@ export const legal = (s, o) => { const u = s.x?.team[0]; return o.move === 'heal
 export const isVoid = (s, o) => (o.move === 'form' ? s.team[0][0] !== o.from || s.team[0][1] <= 0 || !!s.x?.team[0].used : o.move === 'swap' && s.bench[o.reserve]?.[0] !== o.who)
 /** can the partner pay for a move now? */
 export const paysFor = (s, move, prof) => move === 'guard' || s.team[0][3] + prof[s.team[0][0]][move].energy >= 0
+/**
+ * What comes now. When the engine asks for the guard it has counted the foe's turn already, so the intent it shows is of
+ * the turn after: the blow in the air is the one that was announced before it (last: the state before this turn).
+ * It asks for real hits only, so every question can be answered.
+ */
+export const incoming = (last, s) => { const k = last?.x?.foes[s.actor]?.intent; return !k || k === 'broken' ? 'attack' : k }
 /** what the engine is told */
 export const bare = (o) => { const p = { ...o }; for (const k of ['t', 'price', 'cost', 'from', 'who']) delete p[k]; return p }
