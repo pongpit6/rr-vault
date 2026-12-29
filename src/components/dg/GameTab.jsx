@@ -208,14 +208,14 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   const wheel = (e) => {
     const el = api.current.el(e.key)
-    if (!W.wheelsWork(g)) { if (e.gate !== 'wheel') return setTalk({ lines: [['-', 'กังหันคุมน้ำฝืดจนหมุนไม่ไป ต้องซ่อมตัวหลักที่ท่าเรือก่อน']] }); const need = goal.need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'ซ่อมกังหันคุมน้ำ', cost: need }); update(() => n); sfx('build'); fx.debris(el, { n: 12 }); return say('wheel', () => next(16, (x) => { x.w.tide = 0 })) }
+    if (!W.wheelsWork(g)) { if (e.gate !== 'wheel') return setTalk({ lines: [['-', 'กังหันคุมน้ำฝืดจนหมุนไม่ไป ต้องซ่อมตัวหลักที่ท่าเรือก่อน']] }); const need = goal.need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'ซ่อมกังหันคุมน้ำ', cost: need }); update(() => n, 'need:wheel'); sfx('build'); fx.debris(el, { n: 12 }); return say('wheel', () => next(16, (x) => { x.w.tide = 0 })) }
     const up = !w.tide; update((x) => W.turnTide(x)); sfx('whoosh'); setTimeout(() => sfx('splash'), 160); fx.sparkle(el, { color: '#67e8f9', n: 12 }); floatText(api.current.hero(), up ? 'น้ำขึ้น! แพลอยแล้ว' : 'น้ำลง! มีทางทรายโผล่', { size: 17, color: '#a5f3fc' })
   }
   const stuck = () => { const t = Date.now(); if (t < (gone.stuck || 0)) return; gone.stuck = t + 2500; floatText(api.current.hero(), MAPS[map].ice ? 'น้ำแข็งขวางอยู่ เดินลงไปแล้วจะไถลจนชนอะไรสักอย่าง' : W.wheelsWork(g) ? 'น้ำขวางอยู่ ลองหมุนกังหัน' : 'น้ำขวางอยู่ ข้ามไม่ได้', { size: 15, color: '#a5f3fc' }) }
   const gate = (e) => {
     if (e.gate === 'g_sea') return setTalk({ lines: [['-', 'ป้ายเก่าเขียนว่า “ชายหาดปิดจนถึงพรุ่งนี้” มองข้ามรั้วไปเห็นฟ้าโล่ง ๆ'], ['me', 'พรุ่งนี้… ของวันไหนนะ']] })
-    if (e.gate === 'g_bridge') { if (step < 4) return setTalk({ lines: [['-', 'สะพานขาดครึ่ง น้ำเชี่ยวเกินกว่าจะเดินลุยไป']] }); const need = W.STEPS[4].need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'ซ่อมสะพาน', cost: need }); update(() => n); sfx('build'); return say('bridge', () => next(5)) }
-    if (e.gate === 'stove') { const need = goal.need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'จุดเตาสถานี', cost: need }); update(() => n); const el = api.current.el(e.key); sfx('el_fire'); fx.sheet(el, 'fire', { size: 190 }); api.current.punch(1.14, 600); return later(650, () => say('stove', () => next(26))) }
+    if (e.gate === 'g_bridge') { if (step < 4) return setTalk({ lines: [['-', 'สะพานขาดครึ่ง น้ำเชี่ยวเกินกว่าจะเดินลุยไป']] }); const need = W.STEPS[4].need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'ซ่อมสะพาน', cost: need }); update(() => n, 'need:bridge'); sfx('build'); return say('bridge', () => next(5)) }
+    if (e.gate === 'stove') { const need = goal.need, n = W.handIn(g, need); if (!n) return setPanel({ id: 'need', title: 'จุดเตาสถานี', cost: need }); update(() => n, 'need:stove'); const el = api.current.el(e.key); sfx('el_fire'); fx.sheet(el, 'fire', { size: 190 }); api.current.punch(1.14, 600); return later(650, () => say('stove', () => next(26))) }
     if (e.q?.say) return setTalk({ lines: e.q.say.map((t) => ['-', t]) })
     const q = e.q, ok = W.skillOf(team, prof, q, g.bag)
     if (!ok) return setTalk({ lines: [['-', 'หินก้อนใหญ่ปิดปากทาง ข้างหลังมีลมเย็นพัดออกมา'], ['-', 'ต้องใช้คู่หูสายจู่โจมหรือป้องกัน หรือพลั่วช่างราง (มีขายที่ช่างตีเหล็ก)']] })

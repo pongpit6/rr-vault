@@ -70,6 +70,7 @@ export async function getSave() {
  * (merge(theirs, mine): progress never goes back) and written again. Offline: kept on this device, sent next time.
  * `data` keeps whatever else is in the row (the old V42 slot is never deleted).
  */
+export const keepGame = (game) => idbSet(pendingKey, game, files)
 export async function putGame(game, base, merge) {
   let cur = base
   try {
