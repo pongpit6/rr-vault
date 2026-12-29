@@ -27,7 +27,7 @@ import { isNight } from '../../lib/timeOfDay'
 import { sfx } from '../../lib/sfx'
 import { LANDS, all } from '../../lib/dg/lands'
 import { startAt } from '../../lib/dg/start.js'
-import { hint as machineHint, canFlipAt, hasMachines } from '../../lib/dg/zones'
+import { hint as machineHint, flipSpot, hasMachines } from '../../lib/dg/zones'
 import { light, way, doorGates } from '../../lib/dg/light'
 import Photo from './Photo'
 import { pushTheme } from '../../lib/music'
@@ -375,7 +375,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   /** the watch: the same place, long ago or now */
   const flip = () => {
     if (!M.twin || !W.canFlip(g) || busy || fight || !api.current || api.current.busy()) return
-    const h = api.current.at(), to = era ? 0 : 1; if (!canFlipAt(map, era, h.x, h.y, shutGates(map, w))) { sfx('error'); floatText(api.current.hero(), to ? 'ตรงนี้ในตอนนี้มีของขวางอยู่' : 'ตรงนี้เมื่อก่อนมีของขวางอยู่', { size: 15, color: '#fecaca' }); return }
+    const h = api.current.at(), to = era ? 0 : 1, by = flipSpot(map, era, h.x, h.y, shutGates(map, w)); if (by && (by[0] !== h.x || by[1] !== h.y)) api.current.hop(...by); if (!by) { sfx('error'); floatText(api.current.hero(), to ? 'ตรงนี้ในตอนนี้มีของขวางอยู่' : 'ตรงนี้เมื่อก่อนมีของขวางอยู่', { size: 15, color: '#fecaca' }); return }
     sfx('clash'); setTimeout(() => sfx(to ? 'wind' : 'magic'), 90); setToast(null); setDug(null); setDrop(null); if (load?.kind) setLoad(null); setEra(to); api.current.punch(1.08, 500); floatText(api.current.hero(), to ? 'ตอนนี้' : 'เมื่อก่อน', { size: 20, color: to ? '#cbd5e1' : '#fde68a' })
   }
   flipRef.current = flip
@@ -432,7 +432,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const onPlug = (id) => { const had = g.partner && g.partner !== id ? nameOf(timeline(byId[g.partner] || {}).at(-1)?.data.key) : null; update((x) => G.plugIn(x, id)); setPlug(false); setPanel(null); clearPlug(); sfx('levelup'); fx.rays({ x: innerWidth / 2, y: innerHeight * 0.4 }, { color: '#7ff3e0', r: 320, life: 1500 }); banner('ประตูเปิดแล้ว', { sub: had ? `${had} ย้ายไปอยู่ในเมือง เดินไปคุยได้เสมอ` : 'คู่หูของคุณก้าวเข้ามาแล้ว', tone: 'blue', at: hud.current || document.body, ms: 1900 }) }
   // for the play-through test only (dev server): take the next exit, look into the bag, let everything grow again
   if (import.meta.env.DEV) window.__dw = { leave: (k) => { const e = map === k ? null : wayTo(map, k); if (e) go(e.to, e.x, e.y) }, bag: () => g.bag, at: () => api.current.at(), reach: (free) => api.current.reach(free), solids: () => api.current.solids(), slide: (dx, dy) => api.current.slideTo(dx, dy), hop: (x, y) => api.current.hop(x * 32, y * 32), done: (k) => update((x) => W.flag(x, k)), turn: () => update((x) => W.turnTide(x) || x), fan: (i, n) => setTurned((t) => ({ ...t, [i]: n })), fans: () => turned, air: () => api.current.air(), walk: (x, y) => api.current.goTo({ x: x * 32, y: y * 32 }), tails: () => tailOn, era: () => era, flip: () => flipRef.current(), lever: (i) => setTurned((t) => ({ ...t, [i]: M.mirrors ? (way(m9, t, i) + 1) % 2 : t[i] ? 0 : 1 })), clk: (v) => api.current.clk(v), light: () => L9 && { lit: [...L9.lit], open: [...L9.open] }, view: () => viewOn, stars: () => more, busy: () => api.current.busy(), rest: (n = 999) => api.current.rest(n), goal: () => goalPoint, ents: () => ents.map((e) => ({ key: e.key, type: e.type, mark: e.mark, x: e.x, y: e.y, act: e.act })), guide: (key, x, y, want = null) => { const e = ents.find((q) => q.key === key), h = api.current.at(), o = machineHint(map, { era, st: turned, from: [h.x, h.y], to: e ? [e.x, e.y + (e.type === 'person' ? 3 : e.reachY ?? 14)] : [x * 32, y * 32], gates: gates.filter((q) => q.door == null), can: { turn: turns, flip: W.canFlip(g) }, want }); return o && { kind: o.kind, i: o.i, at: o.at, far: o.far } }, step: (n) => update((x) => { const y = structuredClone(x); y.w.step = n; return y }), jump: (k, x, y) => go(k, x, y), give: (o) => update((x) => { const n = structuredClone(x); for (const k in o) n.bag[k] = (n.bag[k] || 0) + o[k]; return n }), w: () => g.w, tool: () => update((x) => { const n = structuredClone(x); n.bag.k_pick = 1; return n }), regrow: () => update((x) => { const n = structuredClone(x); n.w.nodes = {}; return n }) }
-  const busy = !!(talk || panel || won || plug || pause || fade?.way === 'out'), partnerKey = me?.key || timeline(byId[g.partner] || {}).at(-1)?.data.key
+  const busy = !!(talk || (panel && (panel.id !== 'view' || viewOn)) || won || plug || pause || fade?.way === 'out'), partnerKey = me?.key || timeline(byId[g.partner] || {}).at(-1)?.data.key
   const forged = (id) => { const p = g.w.gear[id]; if (step === 3) next(4); setPanel((x) => ({ ...x, got: id, then: x.then || (step === 3 && 's4') })); return p }
   const lot = panel?.lot && W.LOTS[panel.lot]
 
@@ -453,7 +453,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     </div>}
     {M.twin && W.canFlip(g) && !fight && !busy && !race && <button type="button" className={`dw-flip ${era ? '' : 'then'} ${goalPoint?.flip ? 'hint' : ''}`} onClick={flip} data-testid="dw-flip" data-era={era ? 'now' : 'then'} aria-label={era ? 'ไปเมื่อก่อน' : 'กลับมาตอนนี้'}><Ico id="k_watch" size={50} /><small>{era ? 'ไปเมื่อก่อน' : 'กลับตอนนี้'}</small></button>}
     {flash9 > 0 && <i key={flash9} className="dw-snapflash" aria-hidden="true" />}
-    {sky.photo && viewOn && !fight && !busy && <button type="button" className="dw-carry tap" onClick={() => setPanel({ id: 'view' })} data-testid="dw-viewbtn"><span>📷 ดูรูปอีกครั้ง</span></button>}
+    {sky.photo && viewOn && !fight && !busy && <button type="button" className="dw-carry tap photo" onClick={() => setPanel({ id: 'view' })} data-testid="dw-viewbtn"><span>📷 ดูรูปอีกครั้ง</span></button>}
     {parts && pGot.length > 0 && !load && !fight && !busy && <div className="dw-carry" data-testid="dw-parts"><span>ชิ้นส่วน</span><span className="pips tail">{Array.from({ length: D.PARTS }, (_, i) => <i key={i} className={i < pGot.length ? 'on' : ''} />)}</span></div>}
     {race && !fight && <RaceClock race={race} secs={W.SIDE[race.k].secs} of={W.SIDE[race.k].spots.length} onOut={() => { lap.current = null; setRace(null); sfx('error'); banner('หมดเวลา', { sub: 'คุยกับเจ้าของสนามเพื่อลองใหม่ วิ่งยาว ๆ จะเร็วขึ้น', tone: 'red', at: hud.current || document.body, ms: 1700 }) }} />}
     {tl.got.length > 0 && tailOn && !load && !fight && !busy && <div className="dw-carry" data-testid="dw-tails"><span>หางว่าว</span><span className="pips tail">{Array.from({ length: D.TAILS }, (_, i) => <i key={i} className={i < tl.got.length ? 'on' : ''} />)}</span></div>}

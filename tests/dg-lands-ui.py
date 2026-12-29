@@ -40,7 +40,7 @@ def land(p, n):
         """the one thing the arrow asks for"""
         if h['kind'] == 'turn': was = J("()=>JSON.stringify(window.__dw.fans())"); k = ('mir' if L['id'] == 7 else 'lev') + str(h['i']); pg.locator(f'[data-testid="dw-e-{k}"]').first.evaluate('e=>e.click()'); any(pg.wait_for_timeout(250) or J("()=>JSON.stringify(window.__dw.fans())") != was or pg.locator(T('dg-battle')).count() for _ in range(44))
         elif h['kind'] == 'flip':
-            if h['far'] > 12: J("(a)=>window.__dw.walk(a[0]/32,(a[1])/32)", h['at']); any(pg.wait_for_timeout(200) or pg.locator(T('dg-battle')).count() or ((lambda a: abs(a['x'] - h['at'][0]) + abs(a['y'] - h['at'][1]) < 14)(J("()=>window.__dw.at()"))) for _ in range(40)); pg.wait_for_timeout(250)
+            if h['far'] > 12: J("(a)=>window.__dw.walk(a[0]/32,(a[1]-14)/32)", h['at']); any(pg.wait_for_timeout(200) or pg.locator(T('dg-battle')).count() or ((lambda a: abs(a['x'] - h['at'][0]) + abs(a['y'] - h['at'][1]) < 14)(J("()=>window.__dw.at()"))) for _ in range(40)); pg.wait_for_timeout(250)
             calm(); e = J("()=>window.__dw.era()"); pg.locator(T('dw-flip')).count() and pg.locator(T('dw-flip')).evaluate('e=>e.click()'); pg.wait_for_timeout(700); e == J("()=>window.__dw.era()") and J("()=>window.__dw.hop(window.__dw.at().x/32,window.__dw.at().y/32)")
     def do(k, done, n=14, wait=22, at=None):
         for _ in range(n):

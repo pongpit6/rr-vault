@@ -60,5 +60,9 @@ export function ridePlan(id, { era = 1, st = {}, from, to, gates = [] }) {
   const r = explore(id, { era, st, from, gates, can: {}, stop: (n) => n.zone === b }); if (!r.hit) return null
   const out = []; for (let n = r.hit; n.from; n = n.from) out.unshift({ at: n.act.at, d: n.act.d, to: n.act.to }); return out
 }
-/** can the time be changed where he stands? Not into a wall, a hedge or the water */
-export const canFlipAt = (id, era, x, y, gates = []) => walkable(build(id, era ? 0 : 1), x, y, gates)
+/** where he stands after the change: here, or a step beside (at most `r` px) that is free in both times and that he can reach; null = no */
+export function flipSpot(id, era, x, y, gates = [], r = 30) {
+  const a = build(id, era), b = build(id, era ? 0 : 1), ok = (p, q) => walkable(b, p, q, gates); if (ok(x, y)) return [x, y]
+  for (let d = 4; d <= r; d += 2) for (let k = 0; k < 16; k++) { const i = Math.cos((k * Math.PI) / 8), j = Math.sin((k * Math.PI) / 8), p = x + i * d, q = y + j * d; if (!ok(p, q)) continue; let free = true; for (let n = 2; n <= d && free; n += 2) free = walkable(a, x + i * n, y + j * n, gates); if (free) return [p, q] }
+  return null
+}
