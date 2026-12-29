@@ -45,14 +45,16 @@ with sync_playwright() as p:
     if pg.locator(T('dg-battle')).count(): g.fight(); jump(k, x + 1, y + .3); use().click()
     jump('port', 13, 12); ok('ส่งลัง' in use().inner_text(), 'the port takes it'); a = bag().get('m_shard', 0); use().click(); pg.wait_for_timeout(2300); g.keep(); ok(bag().get('m_shard', 0) >= a + 4 and ev('deed:crate') == 1, 'the crate pays once')
     # snow
-    jump('lake', P['b'][1] + .6, P['b'][2] + .8); use().click(); pg.wait_for_timeout(500); met = lambda: (g.fight(), g.keep()) if pg.locator(T('dg-battle')).count() else None; left = lambda: int(pg.locator(T('dw-torch')).get_attribute('data-left')) if pg.locator(T('dw-torch')).count() else None; n = left(); ok(n and n >= 4, f'the torch lasts {n} slides'); hop(16.2, 21.2); met(); key = lambda k: (pg.keyboard.press(k, delay=60), pg.wait_for_timeout(1500)); key('ArrowUp'); ok(left() == n - 1, f'one slide, one breath ({left()})'); g.shot('torch')
+    jump('lake', P['b'][1] + .6, P['b'][2] + .8); use().click(); pg.wait_for_timeout(500); met = lambda: (g.fight(), g.keep()) if pg.locator(T('dg-battle')).count() else None; left = lambda: int(pg.locator(T('dw-torch')).get_attribute('data-left')) if pg.locator(T('dw-torch')).count() else None; n = left(); ok(n and n >= 4, f'the torch lasts {n} slides'); hop(16.2, 21.2); met(); key = lambda k: (pg.keyboard.press(k, delay=260), pg.wait_for_timeout(1400)); key('ArrowUp'); ok(left() == n - 1, f'one slide, one breath ({left()})'); g.shot('torch')
     for i in range(16):
         if left() is None: break
         key(['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'][i % 4]); (g.fight(), g.keep()) if pg.locator(T('dg-battle')).count() else None
     ok(left() is None, 'and then it is out'); jump('lake', P['b'][1] + .6, P['b'][2] + .8); use().click(); pg.wait_for_timeout(400)
     for i, (x, y) in enumerate(P['l']):
-        hop(x + .7, y + .3)
-        if pg.locator(T('dg-battle')).count(): g.fight(); g.keep(); hop(x + .7, y + .3)
+        for _ in range(6): # somebody may guard it
+            hop(x + .7, y + .3); pg.wait_for_timeout(500)
+            if pg.locator(T('dg-battle')).count(): g.fight(); g.keep(); continue
+            if use().count() and 'จุดโคม' in use().inner_text(): break
         ok('จุดโคม' in use().inner_text(), f'lantern {i + 1}'); use().click(); pg.wait_for_timeout(500)
     pg.wait_for_timeout(2300); g.keep(); ok(ev('deed:fire') == 1, 'both burn: paid once'); ok(not g.errs, f'no errors {g.errs[:3]}'); g.b.close()
 print('FAILS', len(w.fails)); sys.exit(1 if w.fails else 0)
