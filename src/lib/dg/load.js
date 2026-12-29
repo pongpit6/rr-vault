@@ -82,9 +82,9 @@ export async function putGame(game, base, merge) {
       const data = { ...cur.data, game, v: 42, at: new Date().toISOString() }
       const r = await rpc('dg_save_put', { p_data: data, p_rev: cur.rev })
       if (r != null) return { ok: true, base: { data, rev: Number(r) }, game }
-      cur = await getSave(); game = merge(cur.data.game, game)
+      const theirs = await getSave(); game = merge(theirs.data.game, game); cur = theirs // their number is ours only once their game is in ours
     }
-  } catch (e) { if (e.code === '42501') throw e }
+  } catch (e) { if (e.code === '42501' || e.newer) throw e }
   return { offline: true, base: cur, game }
 }
 export const pendingGames = async () => box(await idbGet(pendingKey, files)).box
