@@ -230,6 +230,9 @@ export function peopleOn(g, map) {
   return out
 }
 export const stepOn = (g0, to) => { const g = copy(g0); if (to > g.w.step) g.w.step = Math.min(END, to); return g }
+/** what a won story fight changes: the next step and who moves in. Written with the win, the words come after */
+export const AFTER = { F1: [2, 'R1', 'w1'], F8: [9, 'R2', 'w8'], g_deep: [11, null, 'w10'], BX: [12, 'R9', 'w11'], F14: [18, 'R10', 'w17'], g_grot: [20, null, 'w19'], BY: [21, 'R14', 'w20'], F22: [28, 'R15', 'w27'], g_tun: [30, null, 'w29'], BZ: [31, 'R19', 'w30'] }
+export function storyWin(g0, id, now = Date.now()) { const s = AFTER[id]; if (!s) return g0; const g = stepOn(g0, s[0]); recruit(g, s[1], now); return g }
 /** the last mark of a trail and the step that follows it are one deed: whoever leaves during the talk has not lost it */
 export const trailOn = (g0, k, n, last) => { const g = flag(g0, `${k}_${n}`); return last && STEPS[g.w.step].trail === k ? stepOn(g, g.w.step + 1) : g }
 /** pay for a way and open it, in one */

@@ -144,7 +144,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   if (dug && dug.m === map) ents.push({ key: 'dig', type: 'dig', x: dug.x, y: dug.y, node: <Cel sheet="marks" i={7} k={Z * 0.5} />, act: 'ขุดดู', mark: 'wait', name: me && !guest ? `${nameOf(me.key)} เจออะไรบางอย่าง` : 'มีอะไรอยู่ข้างใต้', th: 'ดินที่ถูกคุ้ย', top: 26, wide: 14 })
   // the partner sniffs about while they walk
-  beatOf.current = () => { if (!talk && !fight && !pause) { const n = W.mend(g, TRAILS); if (n) { update((x) => W.mend(x, TRAILS)); return } } if (dug || talk || panel || fight || won || pause || load || MAPS[map].safe || !team.length || !D.digReady(g) || Math.random() > 0.3) return; const m = api.current?.map(), h = api.current?.at(); if (!m) return; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.3, x = h.x + Math.cos(a) * 58, y = h.y + Math.sin(a) * 46; if (!walkable(m, x, y, api.current.solids()) || m.g[Math.floor(y / 32)]?.[Math.floor(x / 32)] === 'i') continue; setDug({ m: map, x, y }); const el = api.current.pet(); sfx('alert'); floatText(el || api.current.hero(), '!', { size: 26, color: '#fde047' }); el?.firstChild?.animate?.([{ translate: '-50% 0' }, { translate: '-50% -14px' }, { translate: '-50% 0' }], { duration: 240, iterations: 2 }); return } }
+  beatOf.current = () => { if (D.expired(load) && !fight) { setLoad(null); setLit(null); floatText(api.current?.hero(), load.kind === 'crate' ? 'ลังลูกเก่าลอยไปแล้ว ลองดูที่ชายฝั่งใหม่' : 'คบไฟมอดแล้ว', { size: 15, color: '#cbd5e1' }); return } if (!talk && !fight && !pause) { const n = W.mend(g, TRAILS); if (n) { update((x) => W.mend(x, TRAILS)); return } } if (dug || talk || panel || fight || won || pause || load || MAPS[map].safe || !team.length || !D.digReady(g) || Math.random() > 0.3) return; const m = api.current?.map(), h = api.current?.at(); if (!m) return; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.3, x = h.x + Math.cos(a) * 58, y = h.y + Math.sin(a) * 46; if (!walkable(m, x, y, api.current.solids()) || m.g[Math.floor(y / 32)]?.[Math.floor(x / 32)] === 'i') continue; setDug({ m: map, x, y }); const el = api.current.pet(); sfx('alert'); floatText(el || api.current.hero(), '!', { size: 26, color: '#fde047' }); el?.firstChild?.animate?.([{ translate: '-50% 0' }, { translate: '-50% -14px' }, { translate: '-50% 0' }], { duration: 240, iterations: 2 }); return } }
   const T = W.STEPS[step].trail && TRAILS[W.STEPS[step].trail]
   if (T && T[0] === map) { const n = T[1].findIndex((_, i) => !w.done[`${W.STEPS[step].trail}_${i}`]); if (n >= 0) ents.push({ key: `t${n}`, type: 'trail', n, last: n === T[1].length - 1, ...px(T[1][n]), ...(W.STEPS[step].trail === 't3' ? { node: <Ico id="m_cog" size={26 * (api.current?.z || 1.6)} />, act: 'เก็บเฟือง', th: 'เฟืองที่ตกอยู่' } : W.STEPS[step].trail === 't4' ? { prop: 'brazier0', act: 'จุดไฟ', th: 'กระถางไฟที่ดับอยู่', reachY: 12 } : W.STEPS[step].trail === 't5' ? { prop: 'plate', act: 'เก็บป้ายชื่อ', th: 'ป้ายชื่อที่จมหิมะ', reachY: 10 } : { prop: 'flowers', k: 0.62, act: 'ดูกลีบดอกไม้', th: 'รอยกลีบดอกไม้' }), mark: 'ask', reachY: 4, top: 30 }) }
   if (step >= W.SIDE.flags.from && w.q.flags) W.SIDE.flags.spots.forEach(([m, x, y], i) => { if (m === map) { const has = w.q.flags.got?.includes(i); ents.push({ key: `fl${i}`, type: 'spot', side: 'flags', i, x: x * 32, y: y * 32, prop: 'flag', off: !has, act: has ? null : 'ปักธง', th: 'ที่ปักธง', mark: has ? null : 'ask', top: 52 }) } })
@@ -173,7 +173,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     if (load?.kind === 'crate' && load.held) { const h = api.current.at(); setLoad({ ...load, held: false, m: map, x: h.x / 32, y: h.y / 32 }); sfx('place') }
     if (!team.length) { sfx('error'); api.current.rest(2.5); banner('ยังไม่มีคู่หู', { sub: 'คุยกับคนในเมืองก่อน หรือเสียบตัวจากเครื่องของคุณ', tone: 'red', at: hud.current || document.body, ms: 1500 }); return }
     const a = api.current.at(), Z = api.current.size, mm = build(map, w.tide), hw = Z.w / 2 / (api.current.z * zoomOf(Z.w)), hh = Z.h / (api.current.z * zoomOf(Z.w)), fit = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v))) // the field lies where the camera can show all of it
-    sfx('strain'); setPanel(null); setToast(null); setDug(null); setDrop(null); setEnc((n) => n + 1); setFight({ ids, key: at.key, sneak: !!at.sneak, x: fit((a.x + at.x) / 2, hw, mm.px - hw), y: fit((a.y + at.y) / 2 + 6, Math.min(150, hh * 0.42), mm.py - 60), ...opt }); banner(ids.map((f) => prof[cast[f].key].name).join(' · '), { sub: W.FOES[ids[0]].boss ? 'BOSS' : W.FOES[ids[0]].elite ? 'ตัวเก่งประจำถิ่น' : '', tone: 'red', at: hud.current || document.body, ms: 900, y: 0.2 })
+    sfx('strain'); setPanel(null); setToast(null); setDug(null); setDrop(null); setEnc((n) => n + 1); setFight({ ids, team, key: at.key, sneak: !!at.sneak, x: fit((a.x + at.x) / 2, hw, mm.px - hw), y: fit((a.y + at.y) / 2 + 6, Math.min(150, hh * 0.42), mm.py - 60), ...opt }); banner(ids.map((f) => prof[cast[f].key].name).join(' · '), { sub: W.FOES[ids[0]].boss ? 'BOSS' : W.FOES[ids[0]].elite ? 'ตัวเก่งประจำถิ่น' : '', tone: 'red', at: hud.current || document.body, ms: 900, y: 0.2 })
   }
   const touch = (e) => {
     if (W.BOSS[e.foe]?.step === step || W.STORY_FOE[e.foe] === step) { say(`p${step}`, () => fightNow([e.foe], e, { story: e.foe })); return }
@@ -225,6 +225,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   }
   const use = (e) => {
     if (talk || fight || pause) return
+    if (D.expired(load) && ['depot', 'lantern', 'crate'].includes(e.type)) return beatOf.current()
     if (e.type === 'person' || e.type === 'folk') api.current.el(e.key)?.querySelector('.sp')?.animate?.([{ translate: '-50% 0' }, { translate: '-50% -12px' }, { translate: '-50% 0' }], { duration: 230, easing: 'ease-out' })
     if (e.type === 'person') { sfx('tap'); return e.side ? sideTalk(e.side) : persons(e.id) }
     if (e.type === 'folk') { sfx('tap'); if (e.life) setPanel({ id: 'resident', life: e.life }); else setTalk({ lines: [[e.res, talkTo(e.res, 0)]] }); return }
@@ -284,9 +285,10 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
   const commit = () => {
     const f = fight; if (!f || f.res) return f?.res
     const t = f.den || 0, res = doIt((x) => {
-      const q = W.winW(x, { ids: f.ids, team, prof, night }), id = f.ids[0], den = t && D.deedReady(q.g, 'hunt', t) ? D.denMore(q.g, id, Math.random, t) : null
+      const q = W.winW(x, { ids: f.ids, team: f.team, prof, night }), was = q.g, id = f.ids[0], den = t && D.deedReady(q.g, 'hunt', t) ? D.denMore(q.g, id, Math.random, t) : null
       if (den) { q.den = true; for (const k in den.got) if (k === 'coins') q.coins += den.got[k]; else q.mats[k] = (q.mats[k] || 0) + den.got[k]; if (den.gear) q.gear.push(den.gear) }
       if (W.FOES[id].boss) { const h = W.BOSS[id].head; if (!q.g.w.heads.includes(h) && q.g.w.kills[id] >= 3) { q.g.w.heads.push(h); q.newHead = h } }
+      q.g = W.storyWin(was, f.story); if (f.side) { const d = W.sideDone(q.g, f.side); if (d) { q.g = d.g; q.side = d.got } }
       return q
     }, t ? D.deedKey('hunt', t) : undefined)
     if (t) setTrail(null); f.res = res; return res
@@ -297,15 +299,9 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     const res = res0, boss = W.FOES[f.ids[0]].boss, first = res.first, den = res.den
     away.current[boss ? `boss:${f.ids[0]}` : `${map}:${f.key}`] = Date.now() + (boss ? 20e3 : W.FOES[f.ids[0]].elite ? 180e3 : AWAY)
     const after = () => {
-      if (f.story === 'F1') say('w1', () => { next(2, (n) => W.recruit(n, 'R1')); moved('R1') })
-      else if (f.story === 'F8') say('w8', () => { next(9, (n) => W.recruit(n, 'R2')); moved('R2') })
-      else if (f.story === 'g_deep') say('w10', () => next(11))
-      else if (f.story === 'g_grot') say('w19', () => next(20))
-      else if (f.story === 'F14') say('w17', () => { next(18, (n) => W.recruit(n, 'R10')); moved('R10') })
-      else if (f.story === 'g_tun') say('w29', () => next(30))
-      else if (f.story === 'F22') say('w27', () => { next(28, (n) => W.recruit(n, 'R15')); moved('R15') })
-      else if (W.BOSS[f.story]) { const [sc, to, r] = { BX: ['w11', 12, 'R9'], BY: ['w20', 21, 'R14'], BZ: ['w30', 31, 'R19'] }[f.story], names = old.slice(0, 3).map((o) => nameOf(o.key)).join(', '); say(sc, () => { next(to, (n) => W.recruit(n, r)); moved(r) }, { old: names ? pack.old[0].replace('{names}', names) : pack.old[1] }) }
-      else if (f.side) { const d = pack.side[f.side]; setTalk({ lines: d.done, title: d.title, after: () => { let got; update((x) => { const s = W.sideDone(x, f.side); got = s?.got; return s ? s.g : x }); if (got) { sfx('win'); setTimeout(() => moved(W.SIDE[f.side].res), 300) } } }) }
+      const A = W.AFTER[f.story], names = old.slice(0, 3).map((o) => nameOf(o.key)).join(', ')
+      if (A) say(A[2], () => { if (A[1]) moved(A[1]) }, W.BOSS[f.story] ? { old: names ? pack.old[0].replace('{names}', names) : pack.old[1] } : undefined)
+      else if (f.side) { const d = pack.side[f.side]; setTalk({ lines: d.done, title: d.title, after: () => { if (res.side) { sfx('win'); setTimeout(() => moved(W.SIDE[f.side].res), 300) } } }) }
     }
     if (res.ups.length) setTimeout(() => { sfx('levelup'); const u = res.ups[0]; banner('LEVEL UP', { sub: res.ups.map((q) => `${nameOf(G.fieldForm(byId[q.id] || {}, prof))} Lv.${q.to}`).join(' · ') + ` · แต้มฝึก +${u.to - u.from}`, tone: 'gold', at: hud.current || document.body, ms: 1700 }) }, 700)
     pour({ x: f.x + halfOf(api.current.size.w, api.current.z) * 0.5, y: f.y + 8 }, den ? 'ตามรอยสำเร็จ!' : guest ? 'ชนะ!' : `ชนะ! EXP +${res.xp}`, { ...res.mats, coins: res.coins }, res.g, { gear: res.gear, note: res.requests?.length ? '📮 คำขอครบแล้ว ไปรับที่กระดานในเมือง' : null, sure: W.FOES[f.ids[0]].gear ? W.toSure(res.g, f.ids[0]) : null, then: f.story || f.side ? after : null, more: boss || res.newHead ? { ids: f.ids, xp: res.xp, newHead: res.newHead, first, boss } : null })
@@ -321,7 +317,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     <WorldMap id={map} start={start} ents={ents} team={team} book={book} img={img} look={w.look} stage={stage} paused={busy || !!fight} fightAt={fight} grown={W.townLevel(g)} night={night} tick={tick} gates={gates} tide={w.tide} onStuck={stuck} api={api} target={busy ? null : goalPoint}
       load={carry} onSlide={slid} floor={drop ? <Loot key={drop.k} at={drop.at} z={Z} got={drop.got} gear={drop.gear} bag={drop.bag} to={() => menuBtn.current} /> : null}
       storm={!!MAPS[map].storm && step < MAPS[map].storm} onPass={pass} onUse={use} onTouch={touch} onLeave={(e) => go(e.to, e.x, e.y)}>
-      {fight && hudEl && <Fight world={world} g={g} team={team} ids={fight.ids} at={fight} z={api.current?.z || 1.6} hud={hudEl} size={api.current?.size || { w: 390, h: 640 }} stage3={stage} book={book} img={img} wait={w.wait} phones={w.look.head === 'h_phones'} sneak={!!fight.sneak} tough={fight.den ? D.DEN : null} punch={(k, ms) => api.current?.punch(k, ms)} onWait={(v) => update((x) => { const n = structuredClone(x); n.w.wait = v; return n })} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onWin={commit} onEnd={ended} />}
+      {fight && hudEl && <Fight world={world} g={g} team={fight.team} ids={fight.ids} at={fight} z={api.current?.z || 1.6} hud={hudEl} size={api.current?.size || { w: 390, h: 640 }} stage3={stage} book={book} img={img} wait={w.wait} phones={w.look.head === 'h_phones'} sneak={!!fight.sneak} tough={fight.den ? D.DEN : null} punch={(k, ms) => api.current?.punch(k, ms)} onWait={(v) => update((x) => { const n = structuredClone(x); n.w.wait = v; return n })} onTiming={(v) => update((x) => ({ ...x, timing: v }))} onWin={commit} onEnd={ended} />}
     </WorldMap>
     {fade && <div className={`dw-iris ${fade.way}`} style={{ '--x': `${fade.x}px`, '--y': `${fade.y}px` }} />}
     {enc > 0 && fight && <div key={enc} className="dw-enc" aria-hidden="true" />}

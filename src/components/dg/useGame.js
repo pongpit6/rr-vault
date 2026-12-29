@@ -37,7 +37,7 @@ export function useGame({ mine, models }) {
     }
     const to = fn(from); if (!to || to === from) return cur.current
     const g = late ? merge(cur.current, act(from, to, me.current, key)) : act(from, to, me.current, key)
-    cur.current = g; setGame(g); dirty.current = true
+    cur.current = g; setGame(g); dirty.current = true; keepGame(me.current, g).catch(() => {}) // on this device at once, whatever the net is doing
     clearTimeout(timer.current); timer.current = setTimeout(flush, 800)
     return g
   }, [flush])

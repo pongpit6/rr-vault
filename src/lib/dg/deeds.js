@@ -21,6 +21,8 @@ export const deedKey = (k, now = Date.now()) => `deed:${k}:${slot(now)}`
 const close = (g, k, now) => { g.w.nodes[`deed:${k}`] = Math.max(g.w.nodes[`deed:${k}`] || 0, (slot(now) + 1) * SPAN) }
 /** a deed begun is finished as the one it was, also when the next four hours have started: `t` = when he began. It waits as long again, then the land has moved on */
 export const since = (x, now = Date.now()) => (x?.t && now - x.t < SPAN && slot(now) !== slot(x.t) ? x.t : now)
+/** too old to be finished: what he carries is gone, the land has something new */
+export const expired = (x, now = Date.now()) => !!x?.t && slot(now) !== slot(x.t) && now - x.t >= SPAN
 const rng = (seed) => { let s = (Math.imul(seed, 2654435761) ^ 0x9e3779b9) >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296 } }
 
 /* ---------- forest: tracks ---------- */

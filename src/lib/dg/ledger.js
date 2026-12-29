@@ -16,8 +16,10 @@ const plus = (o, v, s = 1) => { for (const k in v) { o[k] = +(((o[k] || 0) + s *
 const size = (v) => Object.values(v).reduce((a, n) => a + Math.abs(n), 0), same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** rounds of work that lie over each other (the clock tower shortened them on one device): the earlier one counts */
 const jobOf = (k) => { const m = /^job:(\d+):(\d+)$/.exec(k); return m && [+m[1], +m[1] + +m[2]] }
-function idle(ev) { const out = new Set(); let end = 0; for (const k of Object.keys(ev).filter(jobOf).sort((x, y) => jobOf(x)[0] - jobOf(y)[0] || jobOf(x)[1] - jobOf(y)[1])) { const [a, b] = jobOf(k); if (a < end) out.add(k); else end = b } return out }
-const total = (led) => { const o = {}, no = idle(led.ev); for (const d in led.sh) plus(o, led.sh[d].v); for (const k in led.ev) if (!no.has(k)) plus(o, led.ev[k].v); return o }
+function idle({ ev, did = [] }) { const out = new Set(); let end = 0; for (const k of Object.keys(ev).filter(jobOf).sort((x, y) => jobOf(x)[0] - jobOf(y)[0] || jobOf(x)[1] - jobOf(y)[1])) { const [a, b] = jobOf(k); if (a < end || did.some(([p, q]) => a < q && b > p)) out.add(k); else end = b } return out }
+/** hours of work already folded away, as a few stretches: whatever lies over them is a twin */
+const joinHours = (l) => l.map((x) => [...x]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).reduce((o, x) => { const p = o.at(-1); if (p && x[0] <= p[1]) p[1] = Math.max(p[1], x[1]); else o.push(x); return o }, [])
+const total = (led) => { const o = {}, no = idle(led); for (const d in led.sh) plus(o, led.sh[d].v); for (const k in led.ev) if (!no.has(k)) plus(o, led.ev[k].v); return o }
 /** what is worn, from who wrote which slot when: a piece sits in the slot that took it last */
 const slots = (eq) => { const o = {}; for (const l in eq || {}) for (const s in eq[l]) if (eq[l][s]) o[`${l}|${s}`] = eq[l][s]; return o }
 function worn(wr, gear) { const at = {}, eq = {}; for (const k of Object.keys(wr).sort()) { const [t, id] = wr[k]; if (id && gear[id] && (!at[id] || t >= at[id][0])) at[id] = [t, k] } for (const id in at) { const [l, s] = at[id][1].split('|'); (eq[l] ??= {})[s] = id } return eq }
@@ -27,7 +29,7 @@ const view = (g, t) => { for (const k of COUNT) g[k] = t[k] || 0; for (const m i
 
 /** a save from before, or one an older app wrote on since: what no row explains goes into the row "$0" */
 export function open(g) {
-  const led = g.w.led ? { sh: { ...g.w.led.sh }, ev: { ...g.w.led.ev }, ts: { ...g.w.led.ts }, wr: { ...g.w.led.wr }, no: { ...g.w.led.no } } : { sh: {}, ev: {}, ts: {}, wr: {}, no: {} }, t = total(led), now = flat(g), d = {}
+  const led = g.w.led ? { sh: { ...g.w.led.sh }, ev: { ...g.w.led.ev }, ts: { ...g.w.led.ts }, wr: { ...g.w.led.wr }, no: { ...g.w.led.no }, did: g.w.led.did || [] } : { sh: {}, ev: {}, ts: {}, wr: {}, no: {}, did: [] }, t = total(led), now = flat(g), d = {}
   for (const k of new Set([...Object.keys(t), ...Object.keys(now)])) { const n = (now[k] || 0) - cap(k, t[k] || 0); if (Math.abs(n) > 1e-3) d[k] = n }
   if (!led.sh.$0 || size(d)) led.sh.$0 = { n: (led.sh.$0?.n || 0) + 1, v: plus({ ...led.sh.$0?.v }, d) }
   const a = slots(worn(led.wr, g.w.gear)), b = slots(g.w.eq); for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) led.wr[k] = [g.w.led ? Math.max(g.w.at || 0, (led.wr[k]?.[0] || 0) + 1) : 0, b[k] || null]
@@ -65,7 +67,7 @@ function once(a, b, { breakGives = () => 0, rounds = () => [] } = {}) {
 /** a → b was one action of the page `me`: note it. `key` names something that happens once and cannot be read from the two states */
 export function track(a, b, me, { key = null, now = Date.now(), ...how } = {}) {
   if (a === b || !b) return b
-  a = open(a); const led = { sh: { ...a.w.led.sh }, ev: { ...a.w.led.ev }, ts: { ...a.w.led.ts }, wr: { ...a.w.led.wr }, no: a.w.led.no }, d = plus(flat(b), flat(a), -1), t = Math.max(now, 1)
+  a = open(a); const led = { sh: { ...a.w.led.sh }, ev: { ...a.w.led.ev }, ts: { ...a.w.led.ts }, wr: { ...a.w.led.wr }, no: a.w.led.no, did: a.w.led.did }, d = plus(flat(b), flat(a), -1), t = Math.max(now, 1)
   const list = key ? [[key, null]] : once(a, b, how), born = Object.keys(b.w.gear).filter((k) => !a.w.gear[k])
   for (const [k, v] of list) { const mine = v || { ...d }, g = !v && born.length ? { g: born } : {}; if (!v && !size(d) && !born.length) continue; if (led.ev[k]) continue; led.ev[k] = { d: me, t, v: mine, ...g }; plus(d, mine, -1); if (!v) break }
   const row = led.sh[me] || { n: 0, v: {} }; if (size(d)) led.sh[me] = { n: row.n + 1, v: plus({ ...row.v }, d) }
@@ -79,11 +81,12 @@ export function track(a, b, me, { key = null, now = Date.now(), ...how } = {}) {
 /** after the server took this save: what is a month old and of a daily kind goes into the row of its writer, a mark of its name stays for a year */
 export function tidy(g, me, now = Date.now()) {
   const led = g.w.led; if (!led) return g
-  const f = dayOf(now - KEEP), over = idle(led.ev), old = Object.keys(led.ev).filter((k) => led.ev[k].d === me && !led.ev[k].g && DAILY.test(k) && dayOf(led.ev[k].t) < f).filter((k) => { const j = jobOf(k); return !j || ![...over].some((q) => { const [a, b] = jobOf(q); return a < j[1] && b > j[0] }) }); if (!old.length) return g
+  const f = dayOf(now - KEEP), over = idle(led), old = Object.keys(led.ev).filter((k) => led.ev[k].d === me && !led.ev[k].g && !over.has(k) && DAILY.test(k) && dayOf(led.ev[k].t) < f); if (!old.length) return g
   const ev = { ...led.ev }, no = { ...led.no }, v = { ...led.sh[me]?.v }
-  for (const k of old) { const d = dayOf(ev[k].t); plus(v, ev[k].v); no[d] = [...new Set([...(no[d] || '').split(' ').filter(Boolean), mark(k)])].sort().join(' '); delete ev[k] }
+  const did = joinHours([...(led.did || []), ...old.map(jobOf).filter(Boolean)])
+  for (const k of old) { const d = dayOf(ev[k].t); plus(v, ev[k].v); if (!jobOf(k)) no[d] = [...new Set([...(no[d] || '').split(' ').filter(Boolean), mark(k)])].sort().join(' '); delete ev[k] }
   const last = dayOf(now - 370 * 864e5); for (const d in no) if (d < last) delete no[d]
-  return { ...g, w: { ...g.w, led: { ...led, ev, no, sh: { ...led.sh, [me]: { n: (led.sh[me]?.n || 0) + 1, v } } } } }
+  return { ...g, w: { ...g.w, led: { ...led, ev, no, did, sh: { ...led.sh, [me]: { n: (led.sh[me]?.n || 0) + 1, v } } } } }
 }
 
 /* ---------- joining ---------- */
@@ -99,6 +102,7 @@ export function join(a, b, out) {
     ev[k] = c[0]; for (const e of c.slice(1)) for (const id of e.g || []) if (!c[0].g?.includes(id)) lost.push(id) // one chest, one piece
   }
   for (const id of lost) { delete out.w.gear[id]; out.w.gone[id] = 1 }
+  for (const k in ev) if (/^(break|up):/.test(k) && lost.includes(k.split(':')[1])) delete ev[k] // what was done with a piece that never was
   const later = (k, get) => { const p = x.ts[k] || 0, q = y.ts[k] || 0; if (q > p) ts[k] = q; return p !== q ? (q > p ? b : a) : !p ? null : String(JSON.stringify(get(a))) < String(JSON.stringify(get(b))) ? a : b }
   for (const k of CHOICE) { const s = later(k, (g) => g.w[k]); if (s) out.w[k] = s.w[k] } for (const k of CHOICE0) { const s = later(k, (g) => g[k]); if (s) out[k] = s[k] }
   for (const [L, at] of [[EACH, (g) => g.w], [EACH0, (g) => g]]) for (const m of L) for (const k of new Set([...Object.keys(at(a)[m] || {}), ...Object.keys(at(b)[m] || {})])) { const s = later(`${m}.${k}`, (g) => at(g)[m]?.[k]); if (!s) continue; const v = at(s)[m]?.[k]; at(out)[m] = { ...at(out)[m] }; if (v === undefined) delete at(out)[m][k]; else at(out)[m][k] = v }
@@ -109,7 +113,7 @@ export function join(a, b, out) {
     out.week = { ...W, list, bonus }; const k = `week:${W.id}:bonus`; if (bonus && !ev[k] && !(a.week.bonus || b.week.bonus)) ev[k] = { d: '$', t: 0, v: { 'bag.RX': 1 } }
   }
   const wr = { ...x.wr }; for (const k in y.wr) { const p = wr[k], q = y.wr[k]; if (!p || q[0] > p[0] || (q[0] === p[0] && String(q[1]) > String(p[1]))) wr[k] = q }
-  const led = { sh, ev, ts, wr, no }; out.w.led = led; out.w.eq = worn(wr, out.w.gear)
+  const led = { sh, ev, ts, wr, no, did: joinHours([...(x.did || []), ...(y.did || [])]) }; out.w.led = led; out.w.eq = worn(wr, out.w.gear)
   for (const m in MAPS) { const t = {}; for (const g of [a, b]) for (const k in MAPS[m](g)) t[k] = 0; if (m === 'kills') out.w.kills = t; else out[m] = t }
   return view(out, total(led))
 }
