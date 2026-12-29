@@ -41,7 +41,7 @@ export function AcademyCard({ rpg }) {
   const f = rpg.farm || {}, ac = f.academy || {}, joined = (rpg.party || []).filter((p) => p.joined).map((p) => p.id)
   return (
     <section className="px-card p-3" data-testid="academy">
-      <div className="text-sm font-bold">Academy</div>
+      <div className="ac-top"><img src="./sprites/b_academy.png" alt="" /><b className="text-[16px]"><En t="Academy" th="โรงเรียนวิชาของทีม" /></b></div>
       <Help label="เรียนยังไง" testid="academy-how" className="mb-2">เรียนด้วยแต้มสกิลอิสระ {rpg.freePts} แต้ม + FIAT · เรียนเก็บไว้ได้ทุกวิชา แต่เปิดใช้พร้อมกันได้ วิชาขั้นสูง 1 + สกิลประสาน 1 · รวมกับระบบเสริมอื่นแล้วไม่เกิน พลัง +{V2_CAP.power}% และโอกาสชนะเฉพาะประเภท +{V2_CAP.kind} แต้ม</Help>
       {['adv', 'combo'].map((kind) => (
         <div key={kind} className="mb-2">

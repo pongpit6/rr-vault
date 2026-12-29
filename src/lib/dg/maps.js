@@ -5,6 +5,8 @@
  * plaza, '~' water, '=' bridge. Tiles are corner sets (public/sprites/dw_t_*.png, index NW8 NE4 SW2 SE1, 1 = upper).
  */
 import { all } from './lands/index.js'
+import { DPROP, DECOR, RAILS, BALLS } from './decor.js'
+import { railsOf, nearRail, leave } from './rails.js'
 export const CELL = 32
 const rng = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296 } }
 /** what stands on a map: [width, height, half width of the foot, depth of the foot] in px; foot 0 = walk through */
@@ -18,10 +20,10 @@ export const PROP = {
   n_ribbon: [57, 39, 0, 0], n_wire: [56, 43, 18, 9], n_feather: [57, 44, 18, 9], b_lift: [123, 119, 48, 34], b_post: [126, 116, 50, 34], b_loft: [123, 154, 46, 34], b_mast: [82, 172, 34, 26],
   wheel: [32, 49, 12, 8], oldclock: [51, 42, 20, 10], duneg: [48, 52, 0, 0], buoy: [32, 54, 0, 0], raft: [58, 44, 0, 0], palm: [72, 109, 9, 9], b_light: [60, 153, 26, 24], b_port: [98, 95, 44, 30], b_clock: [114, 120, 44, 34], b_stage: [119, 100, 48, 32],
   b_smith: [115, 98, 42, 34], b_kitchen: [106, 106, 40, 34], b_tailor: [118, 91, 48, 26], b_shop: [116, 100, 42, 34], b_yard: [124, 98, 54, 46], b_ruin: [120, 94, 46, 30], b_station: [126, 110, 52, 40], b_tower: [92, 150, 34, 30], b_hut: [108, 119, 42, 36],
-  ...all('props'),
+  ...all('props'), ...DPROP,
 }
 /** things to gather: what they give and how long until they grow again (ms) */
-export const NODES = { stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' }, ribbon: { give: 'm_ribbon', n: [1, 2], th: 'กองริบบิ้น' }, wire: { give: 'm_wire', n: [1, 2], th: 'ขดลวดทองแดง' }, feather: { give: 'm_feather', n: [1, 2], th: 'รังนกเก่า' }, ...all('nodes') }
+export const NODES = { logs: { give: 'm_chip', n: [2, 3], th: 'กองกิ่งไม้ขวางราง' }, rubble: { give: 'm_rail', n: [2, 3], th: 'กองหินขวางราง' }, pillar: { give: 'm_frost', n: [1, 2], th: 'เสาน้ำแข็ง' }, target: { give: 'm_wool', n: [1, 2], th: 'ตุ๊กตาเป้า' }, clam: { give: 'm_shell', n: [1, 2], th: 'ฟองในทราย' }, clam2: { give: 'm_salt', n: [1, 2], th: 'ฟองในทราย' }, stump: { give: 'm_chip', n: [1, 2], th: 'ตอไม้เรืองแสง' }, vine: { give: 'm_vine', n: [1, 2], th: 'กอเถาวัลย์' }, dew: { give: 'm_dew', n: [1, 2], th: 'หินน้ำค้าง' }, scrap: { give: 'm_rail', n: [1, 2], th: 'กองเศษราง' }, drift: { give: 'm_drift', n: [1, 2], th: 'ท่อนไม้ลอยน้ำ' }, shell: { give: 'm_shell', n: [1, 2], th: 'กองเปลือกหอย' }, salt: { give: 'm_salt', n: [1, 2], th: 'ผลึกเกลือ' }, coal: { give: 'm_coal', n: [1, 2], th: 'กองถ่านเก่า' }, frost: { give: 'm_frost', n: [1, 2], th: 'ผลึกน้ำแข็ง' }, wool: { give: 'm_wool', n: [1, 2], th: 'พุ่มขนปุย' }, ribbon: { give: 'm_ribbon', n: [1, 2], th: 'กองริบบิ้น' }, wire: { give: 'm_wire', n: [1, 2], th: 'ขดลวดทองแดง' }, feather: { give: 'm_feather', n: [1, 2], th: 'รังนกเก่า' }, ...all('nodes') }
 export const REGROW = 4 * 60e3
 
 /* ---------- region 1: the junction town and the old rail forest ---------- */
@@ -40,7 +42,7 @@ export const MAPS = {
     roads: [[[0, 9], [10, 9], [17, 7], [32, 8]], [[17, 7], [18, 0]], [[10, 9], [12, 15]]], border: ['oak', 'pine'], scatter: { oak: 9, pine: 8, bush: 9, flowers: 16 },
     exits: [{ side: 'W', at: 9, to: 'town', x: 31.5, y: 11.5 }, { side: 'E', at: 8, to: 'stream', x: 2, y: 9.5 }, { side: 'N', at: 18, to: 'village', x: 14.5, y: 16 }],
     props: [['sign', 15, 9.6], ['fence', 5, 7.6], ['fence', 6.6, 7.6]],
-    nodes: [['scrap', 7, 12], ['scrap', 13, 16], ['scrap', 26, 5], ['stump', 23, 12], ['vine', 27, 14]],
+    nodes: [['scrap', 7, 12], ['scrap', 13, 16], ['scrap', 26, 6], ['stump', 23, 12], ['vine', 27, 14]],
     wild: [['F2', 14, 13, 3], ['F2', 25, 11, 3], ['F3', 22, 5, 3]], chests: [['c1', 12, 17.2]],
   },
   village: {
@@ -53,7 +55,7 @@ export const MAPS = {
     th: 'ธารสองฝั่ง', w: 32, h: 20, set: 'path', seed: 31,
     roads: [[[0, 9], [32, 10]], [[24, 10], [25, 20]]], water: [[[16, 0], [15, 6], [16, 13], [15, 20]]], bridge: [13, 8, 6, 4], gates: [{ id: 'g_bridge', prop: null, x: 15.6, y: 10, w: 4, h: 4, step: 4 }, { id: 'g_sea', prop: 'fence', x: 26, y: 17.4, w: 3.4, step: 12 }], border: ['pine', 'oak'], scatter: { oak: 6, pine: 11, bush: 8, flowers: 12, reeds: 0 },
     exits: [{ side: 'W', at: 9, to: 'edge', x: 29.8, y: 8.8 }, { side: 'E', at: 10, to: 'fork', x: 2, y: 11 }, { side: 'S', at: 25, to: 'dune', x: 17, y: 2.8, step: 12 }],
-    props: [['reeds', 12.6, 5], ['reeds', 19, 14], ['reeds', 13, 15]], nodes: [['stump', 6, 5], ['stump', 9, 14], ['vine', 4, 14], ['vine', 11, 4], ['dew', 24, 5], ['scrap', 29.4, 15]],
+    props: [['reeds', 12.6, 5], ['reeds', 19, 14], ['reeds', 13, 15]], nodes: [['stump', 6, 5], ['stump', 9, 14], ['vine', 4, 14], ['vine', 11, 4], ['dew', 24, 5], ['scrap', 29.4, 15.8]],
     wild: [['F3', 7, 12, 3], ['F4', 10, 6, 3], ['F4', 22, 13, 3]], chests: [['c3', 28.4, 3.4]],
   },
   fork: {
@@ -61,7 +63,7 @@ export const MAPS = {
     roads: [[[0, 11], [15, 11], [32, 12]], [[15, 11], [14, 0]], [[15, 11], [18, 18]]], border: ['pine', 'oak', 'oak'], scatter: { oak: 11, pine: 6, bush: 9, flowers: 10 },
     exits: [{ side: 'W', at: 11, to: 'stream', x: 29.8, y: 10.6 }, { side: 'E', at: 12, to: 'deep', x: 2, y: 13 }, { side: 'N', at: 14, to: 'cave', x: 12, y: 15.4, dark: true }],
     props: [['sign', 12.4, 9.8]], gates: [{ id: 'g_rock', prop: 'boulder', x: 14.5, y: 4.4, w: 3, skill: ['strike', 'wall'], tool: 'k_pick' }],
-    nodes: [['dew', 5, 5], ['dew', 27, 6], ['stump', 8, 16], ['scrap', 24, 17], ['vine', 20, 6]], wild: [['F5', 9, 8, 2], ['F5', 22, 8, 3], ['F2', 24, 15, 3]], chests: [['c4', 18.4, 19]],
+    nodes: [['dew', 5, 5], ['dew', 27, 6], ['stump', 8, 16], ['scrap', 25, 16], ['vine', 20, 6]], wild: [['F5', 9, 8, 2], ['F5', 22, 8, 3], ['F2', 24, 15, 3]], chests: [['c4', 18.4, 19.7]],
   },
   cave: {
     th: 'ถ้ำหิ่งห้อย', w: 26, h: 19, set: 'cave', seed: 57, dark: true,
@@ -74,7 +76,7 @@ export const MAPS = {
     roads: [[[0, 13], [10, 11], [19, 14], [26, 8], [25, 0]], [[19, 14], [21, 22]], [[10, 11], [8, 4]]], border: ['deeptree'], scatter: { deeptree: 9, bush: 4 },
     exits: [{ side: 'W', at: 13, to: 'fork', x: 29.8, y: 12.6 }, { side: 'N', at: 25, to: 'tower', x: 13.5, y: 16, step: 10 }],
     gates: [{ id: 'g_deep', prop: null, x: 25.9, y: 3.8, w: 5, step: 10, foe: ['F7', 'F9'] }],
-    nodes: [['stump', 13, 7], ['stump', 28, 13], ['vine', 5, 16], ['scrap', 30, 6]], wild: [['F7', 14, 13, 3], ['F9', 22, 18, 3, 'night'], ['F8', 7, 5, 1, 'boss']], chests: [['c6', 21, 19]],
+    nodes: [['stump', 13, 7], ['stump', 28, 13], ['vine', 5, 16], ['scrap', 30, 6]], wild: [['F7', 14, 13, 3], ['F9', 22, 18, 3, 'night'], ['F8', 7, 5, 1, 'boss']], chests: [['c6', 21, 19.7]],
   },
   tower: {
     th: 'หอระฆังเก่า', w: 26, h: 19, set: 'deep', seed: 83, dim: true, music: 'battle',
@@ -207,6 +209,9 @@ export const MAPS = {
   },
   ...all('maps'),
 }
+// the rails of the forest: heaps to run into, clearings that only the car reaches
+for (const [id, q] of Object.entries(RAILS)) { const M = MAPS[id]; M.old = [M.nodes.length, M.chests.length]; M.rails = q; M.nodes = [...M.nodes, ...q.heaps]; if (q.chests) M.chests = [...M.chests, ...q.chests]; if (q.hedges) M.hedges = q.hedges; M.hk = 'thorns' }
+for (const [id, q] of Object.entries(BALLS)) { const M = MAPS[id]; M.old = [M.nodes.length, M.chests?.length ?? 0]; M.balls = q.at; M.nodes = [...M.nodes, ...q.hit] }
 /** maps whose ground changes: with the tide, or with the time (region 6: 1 = now, 0 = long ago) */
 export const tidal = (id) => !!(MAPS[id].flats || MAPS[id].rafts || MAPS[id].twin)
 /** what is there at this time: whatever ends in 'now' or 'then' belongs to one of the two only */
@@ -250,10 +255,13 @@ export function build(id, high = 1) {
   for (const [x, y] of m.mirrors || []) foot('mirror0', x + 0.5, y + 0.9)
   for (const [x, y] of m.stars || []) foot('star0', x + 0.5, y + 0.85)
   const rows = (list, kinds, step) => { for (const [x, y, a, b] of list || []) for (let j = 0.98; j <= b + 0.5; j += 1) for (let i = 0; i < Math.max(1, Math.round(a / step)); i++) { const n = Math.max(1, Math.round(a / step)); things.push({ k: kinds[Math.floor(x + y + i * 3 + j) % kinds.length], x: (x + ((i + 0.5) * a) / n + (j % 2 > 1 ? 0.2 : 0)) * 32, y: (y + j) * 32, row: 1 }) } }
-  if (m.set === 'train') { rows(m.hedges, high ? ['trunk'] : ['flowerbed'], 1.9); rows(m.blocks, ['trunk'], 1.9) } else rows(m.hedges, high ? ['bramble'] : ['flowerbed'], 1.75)
+  if (m.set === 'train') { rows(m.hedges, high ? ['trunk'] : ['flowerbed'], 1.9); rows(m.blocks, ['trunk'], 1.9) } else rows(m.hedges, m.hk ? [m.hk] : high ? ['bramble'] : ['flowerbed'], 1.75)
   // keep trees off the ways, the water and everything placed by hand
-  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...(m.fans || []).map((f) => f.at), ...(m.levers || []).map((f) => f.at), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
+  const spots = [...(m.props || []).map((p) => [p[1], p[2]]), ...(m.nodes || []).slice(0, m.old?.[0]).map((p) => [p[1], p[2]]), ...(m.wild || []).map((p) => [p[1], p[2]]), ...(m.chests || []).slice(0, m.old?.[1]).map((p) => [p[1], p[2]]), ...(m.gates || []).map((p) => [p.x, p.y]), ...(m.wheels || []), ...(m.fans || []).map((f) => f.at), ...(m.levers || []).map((f) => f.at), ...Object.values(m.lots || {}), ...(m.lamps || []), ...(m.clear || []), ...(PEOPLE_AT[id] || [])]
   const free = (x, y, d) => { for (let j = -d; j <= Math.max(1, d - 1); j++) for (let i = -d; i <= d; i++) if (at(Math.floor(x) + i, Math.floor(y) + j) !== '.') return false; return true }
+  // rails and what was set by hand go before a tree that grew there by chance
+  const T = m.rails && railsOf({ id, rails: m.rails }), dec = DECOR[id] || [], late = [...(m.nodes || []).slice(m.old?.[0] ?? 99), ...(m.chests || []).slice(m.old?.[1] ?? 99)]
+  const taken = (k, x, y) => { const f = PROP[k][2] / 32; return (T && nearRail(T, x * 32, (y - 0.2) * 32)[2] < 26 + f * 26) || late.some((q) => Math.hypot(q[1] - x, q[2] - y) < 1 + f) || dec.some(([q, a, b]) => { const w = (PROP[q][0] + PROP[k][0]) / 64; return Math.abs(a - x) < w * 0.72 && Math.abs(b - y) < 0.95 + (b < y && PROP[k][1] > 70 ? 0.9 : 0) }) }
   if (m.border) {
     const ring = []; for (let x = 0; x <= w; x += 1.7) ring.push([x, 1.5], [x, h + 0.4]); for (let y = 2.6; y < h; y += 1.7) ring.push([0.5, y], [w - 0.5, y])
     for (const [x, y] of ring) { const jx = x + (r() - 0.5) * 0.5, jy = y + (r() - 0.5) * 0.5, gap = at(Math.floor(jx), Math.min(h - 1, Math.floor(jy))) !== '.' || at(Math.floor(jx + 0.9), Math.min(h - 1, Math.floor(jy))) !== '.' || at(Math.floor(jx - 0.9), Math.min(h - 1, Math.floor(jy))) !== '.'; if (!gap) things.push({ k: m.border[Math.floor(r() * m.border.length)], x: jx * 32, y: jy * 32, wall: 1 }) }
@@ -262,14 +270,18 @@ export function build(id, high = 1) {
   for (const [k, n] of Object.entries(m.scatter || {})) for (let i = 0, t = 0; i < n && t < 400; t++) {
     const x = 2.5 + r() * (w - 5), y = 3.5 + r() * (h - 5.5), big = PROP[k][0] > 70
     if (!free(x, y, k === 'flowers' ? 1 : 2) || spots.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.2) < (big ? 2.6 : 1.8)) || things.some((o) => !o.wall && Math.hypot(o.x / 32 - x, o.y / 32 - y) < (big && PROP[o.k][0] > 70 ? 2.4 : 1.5))) continue
-    add(k, x, y); i++
+    if (taken(k, x, y)) things.push({ k, x: x * 32, y: y * 32, gone: 1 }); else add(k, x, y)
+    i++
   }
+  for (const [k, x, y] of dec) add(k, x, y, { dec: 1 })
+  if (T) for (const n of T.N.keys()) { const on = T.E.map((e, i) => [e, i]).filter(([e]) => e.a === n || e.b === n), [x, y] = T.N[n]; if (on.length > 1) { things.push({ k: 'switch', x: x - 6, y: y - 20 }); continue } const [i, j] = leave(T, on[0][1], n); things.push({ k: 'buffer', x: x - i * 34, y: y - j * 30 + 9 }); if (T.halts.includes(n)) things.push({ k: 'halt', x: x + i * 26, y: y + j * 40 - 16 }) }
+  if (things.some((o) => o.gone)) things.splice(0, things.length, ...things.filter((o) => !o.gone))
   return (cache[ck] = { id, high, ...m, air: !!(m.fans || m.vents), g, belt, low, wet, stone, block, things, px: w * 32, py: h * 32 })
 }
 export const tile = (v, x, y) => v[y][x] * 8 + v[y][x + 1] * 4 + v[y + 1][x] * 2 + v[y + 1][x + 1]
 
 /** where people may stand (kept clear of trees) */
-export const PEOPLE_AT = { ...all('peopleAt'), town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4], [30, 13.6], [13.4, 22], [21.6, 22.2], [21.4, 28.2], [14.4, 28.4], [9, 34.6], [24.6, 34.8], [20.8, 34.6]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], eaves: [[3.6, 19.6], [16.4, 3]], roofs: [[14, 12], [18.4, 12.4], [16.4, 13.8], [7, 11.6], [24, 11.4], [13.4, 13.6]], lines: [[21.6, 23.8]], tanks: [[17, 21.4]], mast: [], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [20, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
+export const PEOPLE_AT = { ...all('peopleAt'), town: [[15.4, 10.4], [20, 12], [14.5, 13], [9, 12], [24, 13], [19, 9], [22.6, 8], [23.4, 11], [15.4, 17.4], [30, 13.6], [13.4, 22], [21.6, 22.2], [21.4, 28.2], [14.4, 28.4], [9, 34.6], [24.6, 34.8], [20.8, 34.6]], dune: [[18.6, 5], [12, 10.6]], port: [[18.6, 12.4], [20.6, 11.6], [12, 12.4]], flats: [[3.4, 9.6]], pass: [[31, 13.4]], snowst: [[20, 13], [14, 13.6], [12.6, 15.2], [22.6, 14.6], [28.6, 13.4]], lake: [[13.6, 24.6]], eaves: [[3.6, 19.6], [16.4, 3]], roofs: [[14, 12], [18.4, 12.4], [16.4, 13.8], [7, 11.6], [24, 11.4], [13.4, 13.6]], lines: [[21.6, 23.8]], tanks: [[17, 21.4]], mast: [], tunnel: [], peak: [], grotto: [], cape: [[7, 9.6]], edge: [[13, 8]], stream: [[5, 8], [11.4, 8], [18.6, 8.6]], village: [[11, 11], [17, 12], [22, 8]], fork: [[17, 9], [19, 16]], cave: [[6, 4.4], [19, 12.8]], deep: [[8.6, 5], [29, 10]], tower: [[13, 9.4], [10, 15]] }
 
 /** can a foot (half width a, depth b) stand at x, y? `extra` = closed gates */
 export function walkable(m, x, y, extra = []) {

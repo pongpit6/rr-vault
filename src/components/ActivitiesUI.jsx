@@ -49,13 +49,13 @@ function TicketShop({ rpg }) {
     <div className="space-y-2" data-testid="ticket-shop">
       <TicketBar rpg={rpg} />
       <div className="text-[13px] leading-relaxed text-slate-700"><Dots>ตั๋วได้จากกิจกรรม รวมกันไม่เกินสัปดาห์ละ {TICKET_WEEK} ใบ · แลกเป็น FIAT ได้น้อย เพื่อให้ของที่ได้จากมอนยังมีค่า · วัสดุที่เลือกได้: <select className="border border-slate-500 bg-white rounded px-1.5 min-h-[36px]" value={pick} onChange={(e) => setPick(e.target.value)} data-testid="pick-mat">{COMMON.map((k) => <option key={k} value={k}>{itemName(k)}</option>)}</select></Dots></div>
-      {opened && <div className="px-inner p-2 flex items-center gap-2 bg-amber-50"><img src="./sprites/chest_open.png" alt="" width={40} height={40} className="fx-pop" style={{ imageRendering: 'pixelated', animationIterationCount: 1, animationFillMode: 'none' }} /><b className="text-[13px]">หีบผจญภัย: {opened}</b></div>}
+      {opened && <div className="px-inner p-2 flex items-center gap-2 bg-amber-50"><i key={opened.n} className="big-chest opening sm" aria-hidden="true" /><b className="text-[13px]">หีบผจญภัย: {opened.t}</b></div>}
       <div className="grid grid-cols-2 gap-1.5">{EXCHANGE.map((x) => {
         const used = x.limit && f.exch?.[x.id]?.key === limitKey(x.limit.per, wk, mo) ? f.exch[x.id].n : 0, owned = x.give.cosmetic && rpg.cosmetics?.[x.give.cosmetic]
         const can = (t.bal || 0) >= x.cost && (!x.limit || used < x.limit.n) && !owned
         return (
           <button key={x.id} disabled={!can} className={`px-inner p-2 text-left text-[13px] min-h-[56px] ${can ? 'active:scale-[.98]' : 'opacity-85'} ${x.id === 'chest' ? 'col-span-2' : ''} ${x.id === 'gold' ? 'bg-amber-50' : ''}`} data-testid={`ex-${x.id}`}
-            onClick={() => { const r = rpg.exchangeTickets(x.id, pick); if (r?.chest) setOpened(r.chest.text); else if (r) showToast(`แลก${x.name}แล้ว`) }}>
+            onClick={() => { const r = rpg.exchangeTickets(x.id, pick); if (r?.chest) setOpened((o) => ({ t: r.chest.text, n: (o?.n || 0) + 1 })); else if (r) showToast(`แลก${x.name}แล้ว`) }}>
             <b>{x.id === 'chest' ? '🎁 ' : x.id === 'gold' ? '🪙 ' : ''}{x.name}</b><span className="block text-[12px] text-slate-600">🎟️ {x.cost}{x.limit ? ` · ${x.limit.per === 'week' ? 'สัปดาห์ละ' : x.limit.per === 'month' ? 'เดือนละ' : 'ได้'} ${x.limit.n} ครั้ง${x.limit.per !== 'ever' ? ` (แลกแล้ว ${used})` : ''}` : ''}{owned ? ' · มีแล้ว' : (t.bal || 0) < x.cost ? ` · ขาด ${x.cost - (t.bal || 0)} ใบ` : ''}</span>
             {x.id === 'chest' && <span className="block text-[12px] text-slate-600">{CHEST.map((c) => `${Math.round(c.p * 100)}% ${c.text}`).join(' · ')}</span>}</button>)
       })}</div>

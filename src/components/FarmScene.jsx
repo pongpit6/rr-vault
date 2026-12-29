@@ -16,9 +16,9 @@ import { sfx } from '../lib/sfx'
 import { motionOn } from '../lib/juice'
 import { blow, blowColour, drawPx, nick, started, warmBlow } from './pixBlow'
 import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, maidenOver, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
-import { BOSS_H, bigOf, brace, drawBig, drawShow, drawSpecial, drawWay, duoName, duoPose, duoTurn, faceIn, follow, placeOf, poseOf, resting, roadShow, showOver, shower, signpost, spOff, special, stalk } from './huntRoad'
+import { BOSS_H, bigOf, brace, drawBig, drawShow, drawSpecial, drawWay, duoName, duoPose, duoTurn, faceIn, follow, placeOf, poseOf, resting, roadShow, showOver, shower, signpost, SP, spOff, special, stalk } from './huntRoad'
 import { foeSign, lead, meHud, mePose } from './huntPlay'
-import { heroSheet } from '../lib/heroStage'
+import { heroSheet, heroPic } from '../lib/heroStage'
 
 const W = 400, H = 180, GY = 168
 const shadowCache = {}
@@ -103,8 +103,10 @@ function banner(g, text, x, y, a) {
 function cutIn(g, a, who, name, now) {
   if (!who || a > 1) return; const e = a < 0.2 ? a / 0.2 : a > 0.8 ? (1 - a) / 0.2 : 1, y = 56, h = 60 * e, C = { knight: ['#b45309', '#fde047'], healer: ['#15803d', '#bbf7d0'], mage: ['#6d28d9', '#ddd6fe'], ranger: ['#0369a1', '#bae6fd'] }[who.id] || ['#334155', '#fff']
   g.save(); g.beginPath(); g.moveTo(0, y + 30 - h / 2 + 10); g.lineTo(W, y + 30 - h / 2 - 10); g.lineTo(W, y + 30 + h / 2 - 10); g.lineTo(0, y + 30 + h / 2 + 10); g.closePath(); g.fillStyle = C[0]; g.fill(); g.clip(); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 12; i++) g.fillRect(((i * 71 - now * 0.9) % (W + 90) + W + 90) % (W + 90) - 60, y - 20 + ((i * 37) % 100), 60, 2)
-  const im = frame(`${who.sprite}_idle`, Math.floor(now / 140) % 6, 'normal', 0); if (im) g.drawImage(im, Math.round(26 + (1 - e) * -60 + a * 14), y - 34, 128, 128)
-  g.font = 'bold 25px sans-serif'; g.textAlign = 'left'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; const x = 168 + (1 - e) * 120 - a * 12; g.strokeText(name, x, y + 38); g.fillStyle = C[1]; g.fillText(name, x, y + 38); g.restore()
+  // the big picture of the caster leans out over the band; without one the small sprite is drawn larger
+  const key = who.id === 'knight' ? heroPic() : `big/mate_${who.id}`, big = key && still(key), x0 = Math.round(18 + (1 - e) * -70 + a * 16), im = !big && frame(`${who.sprite}_idle`, Math.floor(now / 140) % 6, 'normal', 0)
+  if (big) { g.restore(); g.save(); g.beginPath(); g.rect(0, 0, W, y + 30 + h / 2 + 4); g.clip(); g.globalAlpha = Math.min(1, e * 1.4); g.drawImage(big, x0 - 6, y - 40, 160, 160); g.globalAlpha = 1 } else if (im) g.drawImage(im, x0 + 8, y - 34, 128, 128)
+  g.font = 'bold 25px sans-serif'; g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; const x = 168 + (1 - e) * 120 - a * 12; g.strokeText(name, x, y + 38); g.fillStyle = C[1]; g.fillText(name, x, y + 38); g.restore()
 }
 /** an elite or a boss walks in: black bars, its name, a rumble */
 function entrance(g, a, mon, now, c, s) {
@@ -302,10 +304,12 @@ export default function FarmScene({ mapId, party = [], shadows = [], parallel = 
       const x0 = 40 + i * 46, mx0 = W - 120
       const a = lunge ? (k - 0.2) / 0.4 : 0
       const x = x0 + (lunge ? Math.sin(a * Math.PI) * (mx0 - x0) : 0), y = GY - 8 - SZ
-      const fi = lunge ? Math.floor(a * 8.99) : Math.floor(now / 200 + i) % 6
+      // the blow that gets through shakes one of them; a boss's great blow shakes them all
+      const hit = lunge || !c ? null : c.sp?.hit && now - c.sp.t - SP * 0.46 < 420 ? (now - c.sp.t - SP * 0.46) / 420 : c.hurt && now - c.hurt.at < 320 && Math.floor(c.hurt.at / 97) % shadows.length === i ? (now - c.hurt.at) / 320 : !c.win && k > 0.56 + i * 0.03 && k < 0.8 + i * 0.03 ? (k - 0.56 - i * 0.03) / 0.24 : null
+      const fi = lunge ? Math.floor(a * 8.99) : hit != null ? Math.floor(Math.max(0, Math.min(0.99, hit)) * 4) : Math.floor(now / 200 + i) % 6, kd = lunge ? 'atk' : hit != null ? 'hurt' : 'idle'
       g.fillStyle = 'rgba(46,16,101,.35)'; g.beginPath(); g.ellipse(x + SZ / 2, GY - 9, SZ * 0.32, 3, 0, 0, 7); g.fill() // a dark pool under its feet
-      const im = frame(lunge ? `${id}_atk` : `${id}_idle`, fi, 'normal', 0)
-      if (im) { g.globalAlpha = lunge ? 0.9 : 0.72; g.drawImage(shadowOf(im, `${id}:${lunge ? 'a' : 'i'}:${fi}`), Math.round(x - 2), y - 2, SZ + 4, SZ + 4); g.globalAlpha = 1 }
+      const im = frame(`${id}_${kd}`, fi, 'normal', 0) || frame(`${id}_idle`, 0, 'normal', 0)
+      if (im) { g.globalAlpha = lunge ? 0.9 : 0.72; g.drawImage(shadowOf(im, `${id}:${kd}:${fi}`), Math.round(x - 2), y - 2, SZ + 4, SZ + 4); g.globalAlpha = 1 }
       if (lunge && !c.shadowHit && a > 0.45) {
         c.shadowHit = true
         const sl = still('fx_slash'); if (JM.full) s.fx.push(nick('void', mx0 + 40, GY - 40, 1.5)); else if (sl) s.fx.push({ kind: 'img', im: sl, x: mx0 + 40, y: GY - 40, life: 260 })

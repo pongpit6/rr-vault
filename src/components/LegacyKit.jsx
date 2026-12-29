@@ -54,8 +54,8 @@ export function GoldCollectCard({ rpg }) {
         return (
           <button key={x.id} type="button" disabled={has || rpg.wallet.gold < x.gold} data-testid={`gold-item-${x.id}`}
             onClick={() => showToast(rpg.buyGoldItem(x.id) ? `ได้${x.name}แล้ว` : 'GOLD ไม่พอ')}
-            className={`px-inner p-1.5 flex items-center gap-1.5 text-left text-[11px] ${has ? 'bg-amber-50' : ''}`}>
-            <span className={`text-lg ${has ? '' : 'grayscale opacity-60'}`}>{x.icon}</span>
+            className={`px-inner p-1.5 flex items-center gap-2 text-left text-[12px] ${has ? 'bg-amber-50' : ''}`}>
+            <img src={`./sprites/gold_${x.id}.png`} alt="" className={`gc-pic ${has ? '' : 'dim'}`} />
             <span className="flex-1 min-w-0"><b>{x.name}</b><span className="block text-slate-500">{has ? 'สะสมแล้ว' : `${x.gold} GOLD`}</span></span>
           </button>)
       })}</div>
