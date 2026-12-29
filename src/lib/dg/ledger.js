@@ -81,7 +81,7 @@ export function track(a, b, me, { key = null, now = Date.now(), ...how } = {}) {
 /** after the server took this save: what is a month old and of a daily kind goes into the row of its writer, a mark of its name stays for a year */
 export function tidy(g, me, now = Date.now()) {
   const led = g.w.led; if (!led) return g
-  const f = dayOf(now - KEEP), over = idle(led), old = Object.keys(led.ev).filter((k) => led.ev[k].d === me && !led.ev[k].g && !over.has(k) && DAILY.test(k) && dayOf(led.ev[k].t) < f); if (!old.length) return g
+  const f = dayOf(now - KEEP), over = idle(led), given = new Set(Object.values(led.ev).flatMap((e) => e.g || [])), old = Object.keys(led.ev).filter((k) => led.ev[k].d === me && !led.ev[k].g && !over.has(k) && !(/^(break|up):/.test(k) && given.has(k.split(':')[1])) && DAILY.test(k) && dayOf(led.ev[k].t) < f); if (!old.length) return g
   const ev = { ...led.ev }, no = { ...led.no }, v = { ...led.sh[me]?.v }
   const did = joinHours([...(led.did || []), ...old.map(jobOf).filter(Boolean)])
   for (const k of old) { const d = dayOf(ev[k].t); plus(v, ev[k].v); if (!jobOf(k)) no[d] = [...new Set([...(no[d] || '').split(' ').filter(Boolean), mark(k)])].sort().join(' '); delete ev[k] }

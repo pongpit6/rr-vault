@@ -43,7 +43,7 @@ with sync_playwright() as p:
     if pg.locator(T('dg-battle')).count(): g.fight(); jump(k, x + 1, y + .3); use().click()
     jump('port', 13, 12); ok('ส่งลัง' in use().inner_text(), 'the port takes it'); a = bag().get('m_shard', 0); use().click(); pg.wait_for_timeout(2300); g.keep(); ok(bag().get('m_shard', 0) >= a + 4 and ev('deed:crate') == 1, 'the crate pays once')
     # snow
-    jump('lake', P['b'][1] + .6, P['b'][2] + .8); use().click(); pg.wait_for_timeout(500); left = lambda: int(pg.locator(T('dw-torch')).get_attribute('data-left')) if pg.locator(T('dw-torch')).count() else None; n = left(); ok(n and n >= 4, f'the torch lasts {n} slides'); hop(16.2, 21.2); key = lambda k: (pg.keyboard.press(k, delay=60), pg.wait_for_timeout(1500)); key('ArrowUp'); ok(left() == n - 1, f'one slide, one breath ({left()})'); g.shot('torch')
+    jump('lake', P['b'][1] + .6, P['b'][2] + .8); use().click(); pg.wait_for_timeout(500); met = lambda: (g.fight(), g.keep()) if pg.locator(T('dg-battle')).count() else None; left = lambda: int(pg.locator(T('dw-torch')).get_attribute('data-left')) if pg.locator(T('dw-torch')).count() else None; n = left(); ok(n and n >= 4, f'the torch lasts {n} slides'); hop(16.2, 21.2); met(); key = lambda k: (pg.keyboard.press(k, delay=60), pg.wait_for_timeout(1500)); key('ArrowUp'); ok(left() == n - 1, f'one slide, one breath ({left()})'); g.shot('torch')
     for i in range(16):
         if left() is None: break
         key(['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'][i % 4]); (g.fight(), g.keep()) if pg.locator(T('dg-battle')).count() else None

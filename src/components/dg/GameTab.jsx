@@ -236,7 +236,7 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
     if (e.type === 'bowl') { if (!D.deedReady(g, 'fire', tFire)) { sfx('heal'); fx.heal(api.current.hero()); floatText(api.current.hero(), 'อุ่นจัง', { size: 15, color: '#fdba74' }); return } const n = D.torchLasts(D.lanternsAt(tFire), api.current.solids()) ?? 9; setLoad({ kind: 'fire', held: true, left: n, of: n, t: tFire }); sfx('el_fire'); fx.spark(api.current.hero(), { n: 12, colors: ['#fdba74', '#fef08a'] }); floatText(api.current.hero(), `คบไฟทนได้ ${n} ไถล จุดโคมให้ครบ 2 ดวง`, { size: 15, color: '#fdba74' }); return }
     if (e.type === 'lantern') {
       if (load?.kind !== 'fire') return setTalk({ lines: [['-', 'โคมหินมีน้ำแข็งเกาะจนมิด ต้องหาไฟมาละลายก่อน'], ['-', 'ที่ฝั่งใต้ของทะเลสาบมีกระถางไฟอยู่ใบหนึ่ง คบไฟดับได้ถ้าไถลไกลเกินไป']] })
-      const k = D.deedKey('fire', tFire), on = [...(lit?.key === k ? lit.on : []), e.i], el = api.current.el(e.key); setLit({ key: k, on, t: tFire }); sfx('el_fire'); fx.spark(el, { n: 16, colors: ['#fdba74', '#fef08a', '#bfeaff'] }); fx.debris(el, { n: 10, colors: ['#ffffff', '#a5e3ff'], speed: 200, size: 4 })
+      const k = D.deedKey('fire', tFire), was = lit?.key === k ? lit.on : [], on = [...was, e.i], el = api.current.el(e.key); if (was.includes(e.i) || !D.lanternsAt(tFire).includes(e.i) || !D.deedReady(g, 'fire', tFire)) return; setLit({ key: k, on, t: tFire }); sfx('el_fire'); fx.spark(el, { n: 16, colors: ['#fdba74', '#fef08a', '#bfeaff'] }); fx.debris(el, { n: 10, colors: ['#ffffff', '#a5e3ff'], speed: 200, size: 4 })
       if (on.length < 2) { floatText(el, 'โคม 1/2', { size: 17, color: '#fdba74' }); return }
       const r = doIt((x) => D.deedDone(x, 'fire', Math.random, tFire), k); setLoad(null); setLit(null); if (!r) return; api.current.punch(1.14, 600); pour({ x: e.x + 26, y: e.y + 12 }, 'โคมติดครบแล้ว!', r.got, r.g); return
     }
@@ -288,9 +288,9 @@ export default function GameTab({ ctx, goDevices, plugDevice, clearPlug }) {
       const q = W.winW(x, { ids: f.ids, team: f.team, prof, night }), was = q.g, id = f.ids[0], den = t && D.deedReady(q.g, 'hunt', t) ? D.denMore(q.g, id, Math.random, t) : null
       if (den) { q.den = true; for (const k in den.got) if (k === 'coins') q.coins += den.got[k]; else q.mats[k] = (q.mats[k] || 0) + den.got[k]; if (den.gear) q.gear.push(den.gear) }
       if (W.FOES[id].boss) { const h = W.BOSS[id].head; if (!q.g.w.heads.includes(h) && q.g.w.kills[id] >= 3) { q.g.w.heads.push(h); q.newHead = h } }
-      q.g = W.storyWin(was, f.story); if (f.side) { const d = W.sideDone(q.g, f.side); if (d) { q.g = d.g; q.side = d.got } }
-      return q
+      q.g = W.storyWin(was, f.story); return q
     }, t ? D.deedKey('hunt', t) : undefined)
+    if (res && f.side) { const d = doIt((x) => W.sideDone(x, f.side)); if (d) { res.side = d.got; res.g = d.g } } // its prize is a receipt of its own: two devices, one prize
     if (t) setTrail(null); f.res = res; return res
   }
   const ended = (r) => {

@@ -63,7 +63,7 @@ export function denMore(g, id, rnd = Math.random, now = Date.now()) {
 export const CRATES = [['flats', 22.6, 12.4], ['flats', 14.4, 19.2], ['dune', 6.4, 18.4]], DEPOT = ['port', 12, 11.6]
 export const crateAt = (now = Date.now()) => CRATES[Math.floor(rng(slot(now) + 11)() * CRATES.length)]
 /* ---------- snow: the fire ---------- */
-export const BOWL = ['lake', 16.9, 22.6], LANTERNS = [[8.8, 10.9], [23.2, 10.9], [3.6, 11.8], [28.4, 17.8], [16.6, 14.7]]
+export const BOWL = ['lake', 14.9, 22.2], LANTERNS = [[8.8, 10.9], [23.2, 10.9], [3.6, 11.8], [28.4, 17.8], [16.6, 14.7]]
 export const lanternsAt = (now = Date.now()) => { const r = rng(slot(now) + 23), a = Math.floor(r() * LANTERNS.length); return [a, (a + 1 + Math.floor(r() * (LANTERNS.length - 1))) % LANTERNS.length] }
 /** the fewest slides from one place to within reach of another; null = no way */
 export function slidesTo(m, from, to, extra = []) {
