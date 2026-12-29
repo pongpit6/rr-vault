@@ -41,3 +41,6 @@ export function Loot({ got, items }) {
 export function Bar({ v, max, color = '#4ade80', h = 8 }) {
   return <span className="dg-meterbar" style={{ height: h }}><i style={{ width: `${Math.max(0, Math.min(100, (100 * v) / Math.max(1, max)))}%`, background: color }} /></span>
 }
+/** one frame of a sheet of our own pictures (dg_*.png), k = size of a map pixel */
+const SHEET = { bits: [8, 44, 44], loads: [8, 36, 34], cart: [3, 116, 80], tracks: [6, 64, 52], fire: [6, 44, 56], marks: [9, 92, 48] }
+export const Cel = ({ sheet, i, k = 1, className = '', style }) => { const [n, w, h] = SHEET[sheet]; return <i className={`dg-cel ${className}`} style={{ width: w * k, height: h * k, backgroundImage: `url(./sprites/dg_${sheet}.png)`, backgroundSize: `${n * w * k}px ${h * k}px`, backgroundPosition: `${-i * w * k}px 0`, ...style }} aria-hidden="true" /> }

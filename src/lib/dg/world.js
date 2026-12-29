@@ -6,6 +6,7 @@
  */
 import * as G from './game.js'
 import { NODES, REGROW, MAPS } from './maps.js'
+import { join, track } from './ledger.js'
 
 const copy = (g) => structuredClone(g)
 const add = (o, k, n) => { o[k] = (o[k] || 0) + n }
@@ -13,14 +14,18 @@ export const freshW = () => ({ v: 1, step: 0, q: {}, res: {}, done: {}, kills: {
 export const normW = (g) => { const n = { ...G.norm(g) }; n.w = { ...freshW(), ...(n.w || {}) }; return n }
 /** two devices: the further story, everything owned on either side, nothing broken down comes back */
 export function mergeW(a, b) {
-  const g = G.merge(a, b); a = normW(a).w; b = normW(b).w
+  const A = normW(a), B = normW(b), g = structuredClone(G.merge(A, B)); a = A.w; b = B.w
+  const first = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.min(o[k] || Infinity, y[k]); return o }
   const max = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.max(o[k] || 0, y[k]); return o }, uni = (x, y) => [...new Set([...x, ...y])], late = (b.at || 0) >= (a.at || 0) ? b : a
-  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: { ...b.res, ...a.res }, done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, pos: late.pos || null, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), soak: Math.max(a.soak || 0, b.soak || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
-  for (const k in b.q) { const x = a.q[k], y = b.q[k]; w.q[k] = !x || y.s > x.s || (y.s === x.s && y.n >= x.n) ? y : x }
+  const w = { ...a, ...b, step: Math.max(a.step, b.step), res: first(a.res, b.res), done: max(a.done, b.done), kills: max(a.kills, b.kills), pity: { ...a.pity, ...late.pity }, seen: max(a.seen, b.seen), nodes: max(a.nodes, b.nodes), gone: { ...a.gone, ...b.gone }, gear: { ...a.gear }, eq: { ...a.eq, ...b.eq, ...late.eq }, lots: max(a.lots, b.lots), suits: uni(a.suits, b.suits), heads: uni(a.heads, b.heads), look: late.look, meal: late.meal, yard: late.yard, wait: late.wait, tide: late.tide ?? 1, pos: late.pos || null, hunt: late.hunt || null, song: Math.max(a.song || 0, b.song || 0), soak: Math.max(a.soak || 0, b.soak || 0), jobsAt: Math.max(a.jobsAt, b.jobsAt), q: { ...a.q } }
+  for (const k in b.q) { const x = a.q[k], y = b.q[k]; if (!x) { w.q[k] = y; continue } const got = uni(x.got || [], y.got || []).sort(); w.q[k] = { ...x, ...y, s: Math.max(x.s, y.s), n: got.length || Math.max(x.n, y.n), ...(got.length ? { got } : {}) } }
   for (const k in b.gear) { const x = w.gear[k], y = b.gear[k]; w.gear[k] = !x || y.u >= x.u ? y : x }
   for (const k in w.gone) delete w.gear[k]
-  g.w = w; return g
+  if (a.shopDay && b.shopDay) w.shopDay = a.shopDay.d === b.shopDay.d ? { d: a.shopDay.d, sold: uni(a.shopDay.sold, b.shopDay.sold).sort() } : a.shopDay.d > b.shopDay.d ? a.shopDay : b.shopDay; else w.shopDay = a.shopDay || b.shopDay
+  w.at = Math.max(a.at || 0, b.at || 0); g.w = w; return join(A, B, g) // what can be counted, and every choice by its own time
 }
+/** one action of this page, noted so that another device's save can be joined later */
+export const act = (a, b, me, key, now = Date.now()) => track(a, b, me, { key, now, breakGives, rounds })
 
 /* ---------- things ---------- */
 /** icons in public/sprites/dw_icons.png, 8 a row */
@@ -175,6 +180,8 @@ export function teamW(g, lives, prof, guestKey) {
 /** the player's own challenge, 0 to 5, open after part 1: foes 22% tougher a step, gear 20% likelier a step */
 export const HEAT = (h = 0) => 1.22 ** (h || 0)
 export const gearChance = (g, id, now = Date.now()) => Math.min(100, Math.round(FOES[id].gear[0] * (1 + 0.2 * (g.w.heat || 0)) * (huntOf(g, now) === id ? 1.5 : 1) * (g.w.look?.head === 'h_sail' ? 1.1 : 1)))
+/** every blow of theirs can be answered by hand now, so they hit harder; without the timing they do not. Simulated: a boss is won as often as before */
+export const HAND = { hp: 1.06, atk: 1.22 }
 export const layerW = (g, team, prof, foes) => { const X = G.layerOf(g, team, prof), a = foes.map((f) => FOES[f].m), hot = HEAT(g.w.heat); return { ...X, hp: X.hp * a.reduce((s, m) => s + m[0], 0) / a.length * hot, atk: X.atk * a.reduce((s, m) => s + m[1], 0) / a.length * hot } }
 
 /* ---------- story and quests ---------- */
@@ -224,6 +231,15 @@ export function peopleOn(g, map) {
   return out
 }
 export const stepOn = (g0, to) => { const g = copy(g0); if (to > g.w.step) g.w.step = Math.min(END, to); return g }
+/** what a won story fight changes: the next step and who moves in. Written with the win, the words come after */
+export const AFTER = { F1: [2, 'R1', 'w1'], F8: [9, 'R2', 'w8'], g_deep: [11, null, 'w10'], BX: [12, 'R9', 'w11'], F14: [18, 'R10', 'w17'], g_grot: [20, null, 'w19'], BY: [21, 'R14', 'w20'], F22: [28, 'R15', 'w27'], g_tun: [30, null, 'w29'], BZ: [31, 'R19', 'w30'] }
+export function storyWin(g0, id, now = Date.now()) { const s = AFTER[id]; if (!s) return g0; const g = stepOn(g0, s[0]); recruit(g, s[1], now); return g }
+/** the last mark of a trail and the step that follows it are one deed: whoever leaves during the talk has not lost it */
+export const trailOn = (g0, k, n, last) => { const g = flag(g0, `${k}_${n}`); return last && STEPS[g.w.step].trail === k ? stepOn(g, g.w.step + 1) : g }
+/** pay for a way and open it, in one */
+export const payOn = (g0, need, step) => { const g = handIn(g0, need); return g && g.w.step === step ? stepOn(g, step + 1) : null }
+/** saves from before that stopped between the two: all marks found, or paid, and the story still waits */
+export function mend(g, trails) { const s = STEPS[g.w.step], t = s.trail && trails[s.trail]; if (t && t[1].every((_, i) => g.w.done[`${s.trail}_${i}`])) return stepOn(g, g.w.step + 1); const k = { 4: 'bridge', 15: 'wheel', 25: 'stove' }[g.w.step]; if (k && g.w.led?.ev?.[`need:${k}`]) { const n = stepOn(g, g.w.step + 1); if (k === 'wheel') n.w.tide = 0; return n } return null }
 export const flag = (g0, k) => { const g = copy(g0); g.w.done[k] = 1; return g }
 export function recruit(g, id, now = Date.now()) { if (!id || g.w.res[id]) return false; g.w.res[id] = now; if (!g.w.jobsAt) g.w.jobsAt = now; return true }
 /** hand over what a step or side story asks for */
@@ -286,8 +302,14 @@ export const townLevel = (g) => TOWN_LV.filter((n) => townPoints(g) >= n).length
 export const ROUND = 4 * 3600e3
 export const roundMs = (g) => (g.w.lots.clock ? 3 * 3600e3 : ROUND), roundMax = (g) => (g.w.lots.clock ? 4 : 3)
 export const jobRounds = (g, now = Date.now()) => (g.w.jobsAt ? Math.max(0, Math.min(roundMax(g), Math.floor((now - g.w.jobsAt) / roundMs(g)))) : 0)
-const JOB = { R1: 'm_rail', R2: 'm_vine', R3: 'm_vine', R4: 'coins', R5: 'm_chip', R6: 'm_dew', R7: 'm_shard', R8: 'm_dew', R9: 'm_bell', R10: 'm_rail', R11: 'm_shell', R12: 'm_drift', R13: 'm_salt', R14: 'm_cog', R15: 'm_wool', R16: 'm_frost', R17: 'm_coal', R18: 'm_frost', R19: 'm_plate' }, FIND = ['m_chip', 'm_vine', 'm_dew', 'm_rail']
+export const JOB = { R1: 'm_rail', R2: 'm_vine', R3: 'm_vine', R4: 'coins', R5: 'm_chip', R6: 'm_dew', R7: 'm_shard', R8: 'm_dew', R9: 'm_bell', R10: 'm_rail', R11: 'm_shell', R12: 'm_drift', R13: 'm_salt', R14: 'm_cog', R15: 'm_wool', R16: 'm_frost', R17: 'm_coal', R18: 'm_frost', R19: 'm_plate' }, FIND = ['m_chip', 'm_vine', 'm_dew', 'm_rail']
 export function jobGives(g, rounds) { const out = {}; for (const r in g.w.res) if (JOB[r]) add(out, JOB[r], rounds); G.residents(g).slice(0, 10).forEach((id, i) => add(out, FIND[(i + id.charCodeAt(0)) % 4], rounds)); for (const k of ['m_bell', 'm_cog', 'm_plate']) if (out[k]) out[k] = Math.ceil(out[k] / 3); return out }
+/** what a collection brought, round by round: each round is an event of its own in the ledger, named by its start and length */
+export function rounds(a, b) {
+  const ms = roundMs(a), n = Math.min(roundMax(a), Math.round((b.w.jobsAt - a.w.jobsAt) / ms)), out = []; let had = {}
+  for (let i = 0; i < n; i++) { const all = jobGives(a, i + 1), v = {}; for (const k in all) if (all[k] !== (had[k] || 0)) v[k === 'coins' ? k : `bag.${k}`] = all[k] - (had[k] || 0); had = all; out.push([`job:${a.w.jobsAt + i * ms}:${ms}`, v]) }
+  return out
+}
 export function collect(g0, now = Date.now()) { const n = jobRounds(g0, now); if (!n) return null; const g = copy(g0), got = jobGives(g, n); if (!Object.keys(got).length) return null; for (const k in got) if (k === 'coins') g.coins += got[k]; else add(g.bag, k, got[k]); g.w.jobsAt = now - ((now - g.w.jobsAt) % roundMs(g)); return { g, got } }
 export const MEALS = { hp: { th: 'ข้าวต้มราก', d: 'HP +8%', cost: { m_vine: 2, m_dew: 1 } }, atk: { th: 'ปิ้งย่างรางเหล็ก', d: 'ATK +6%', cost: { m_chip: 2, m_rail: 1 } }, xp: { th: 'ข้าวกล่องนักเดินทาง', d: 'EXP +25%', cost: { m_vine: 2, m_chip: 2 } }, sea: { th: 'ซุปหอยริมทะเล', d: 'HP +6% และ SPD +2%', cost: { m_shell: 2, m_salt: 1 }, part: 2 }, hot: { th: 'ช็อกโกแลตร้อน', d: 'HP +5% และ ATK +5%', cost: { m_coal: 1, m_wool: 1, m_dew: 2 }, part: 3 } }
 export function cook(g0, k) { const g = copy(g0); if (!can(g, MEALS[k].cost)) return null; pay(g, MEALS[k].cost); g.w.meal = { k, n: g.w.look.head === 'h_straw' ? 8 : 6 }; return g }
@@ -297,7 +319,7 @@ export function shopList(g, now = Date.now()) {
   const d = G.day(now), h = (n, m) => hash(`${d}:${n}`) % m, sold = g.w.shopDay?.d === d ? g.w.shopDay.sold : [], list = openGear(g).filter((b) => !['cog', 'ember'].includes(GEAR[b].set)), base = list[h('g', list.length)], mats = ['m_chip', 'm_vine', 'm_dew', 'm_rail', ...(partOf(g) > 1 ? ['m_drift', 'm_shell', 'm_salt'] : []), ...(partOf(g) > 2 ? ['m_coal', 'm_frost', 'm_wool'] : [])]
   return [{ id: 'gear', b: base, r: h('r', 10) < 2 ? 2 : 1, c: h('r', 10) < 2 ? 45 : 20 }, { id: 'mat', item: mats[h('m', mats.length)], n: 5, c: 10 }, { id: 'care', item: ['U1', 'U2', 'U4', 'U3'][h('u', 4)], n: 1, c: 12 }, { id: 'shard', item: 'm_shard', n: 6, c: 14 }].map((x) => ({ ...x, sold: sold.includes(x.id) }))
 }
-export function shopBuy(g0, id, now = Date.now()) { const x = shopList(g0, now).find((y) => y.id === id); if (!x || x.sold || g0.coins < x.c) return null; const g = copy(g0), d = G.day(now); g.coins -= x.c; g.w.shopDay = { d, sold: [...(g.w.shopDay?.d === d ? g.w.shopDay.sold : []), id] }; let gear = null; if (x.b) gear = give(g, roll(x.b, x.r), now); else add(g.bag, x.item, x.n); return { g, gear } }
+export function shopBuy(g0, id, now = Date.now()) { const x = shopList(g0, now).find((y) => y.id === id); if (!x || x.sold || g0.coins < x.c) return null; const g = copy(g0), d = G.day(now); g.coins -= x.c; g.w.shopDay = { d, sold: [...(g.w.shopDay?.d === d ? g.w.shopDay.sold : []), id].sort() }; let gear = null; if (x.b) gear = give(g, roll(x.b, x.r), now); else add(g.bag, x.item, x.n); return { g, gear } }
 /** training while away: 15 EXP an hour, eight hours at most */
 export const yardXp = (g, now = Date.now()) => (g.w.yard ? Math.min(8, Math.floor((now - g.w.yard.at) / 3600e3)) * 15 : 0)
 export function yardSend(g0, id, now = Date.now()) { const g = copy(g0); if (g.w.yard || !g.gated[id] || id === g.partner) return null; g.w.yard = { id, at: now }; return g }
