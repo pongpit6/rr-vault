@@ -139,7 +139,7 @@ function HubChest({ rpg, onAdd }) {
       {ready && <i aria-hidden className="lq-rays" />}
       <b className="relative text-[14px] text-amber-200"><En t="DAILY CHEST" th="หีบรายวัน" /></b>
       <div ref={box} className={`relative mx-auto my-1 w-24 h-24 ${ready && !opening ? 'lq-wobble' : ''} ${opening ? 'anim-shake' : ''}`}>
-        {ready && !opening ? <Turn3D plain src="./sprites/chest_closed.png" kind="box" size={96} name="หีบรายวัน" back={<img src="./sprites/chest_closed.png" alt="" className="w-full h-full" style={{ imageRendering: 'pixelated' }} />} testid="chest-turn" /> : <img src={`./sprites/${res ? 'chest_open' : 'chest_closed'}.png`} alt="" className={`w-full h-full ${!rpg.chestReady && !res ? 'grayscale opacity-60' : ''}`} style={{ imageRendering: 'pixelated' }} />}
+        {ready && !opening ? <Turn3D plain src="./sprites/big/chest_0.png" kind="box" size={96} name="หีบรายวัน" back={<img src="./sprites/big/chest_0.png" alt="" className="w-full h-full" style={{ imageRendering: 'pixelated' }} />} testid="chest-turn" /> : <i className={`big-chest ${opening ? 'opening' : res ? 'open' : 'shut'}`} data-testid="hub-chest-pic" aria-hidden="true" />}
         {res && <b className="lq-gain">+{res.gain}</b>}
       </div>
       {res ? <div className="relative text-[13px] text-emerald-200 font-semibold">{res.rare ? 'หีบหายาก! ' : ''}+{res.gain} FIAT{res.bonus ? ` · โบนัส +${res.bonus}` : ''}</div>

@@ -3,7 +3,7 @@
  * reload they are as at first. So a place behind a shut door, in a wall of this time, on a belt or cut off from every way
  * out is no place to begin; then it is the first way in of the same map that is. Pure.
  */
-import { MAPS, build, walkable, exitSpot, shutGates } from './maps.js'
+import { MAPS, build, walkable, exitSpot, shutGates, findPath } from './maps.js'
 import { doorGates } from './light.js'
 import { isFast, firm } from './works.js'
 import { explore, zones, hasMachines } from './zones.js'
@@ -14,6 +14,7 @@ export const firstEra = (map, w) => (MAPS[map].twin ? 1 : w.tide)
 export function canStart(g, p) {
   const M = MAPS[p.m], era = firstEra(p.m, g.w), m = build(p.m, era), gates = shutGates(p.m, g.w)
   if (!walkable(m, p.x, p.y, [...gates, ...(M.doors ? doorGates(m, {}) : [])]) || (m.belts && isFast(m, p.x, p.y)) || ((m.hammers || m.trunks) && !firm(m, p.x, p.y))) return false
+  if (m.rails && !m.exits.some((e) => findPath(m, [p.x, p.y], exitSpot(m, e), gates, 9000))) return false // a clearing that only the hand car reaches
   if (!hasMachines(p.m)) return true
   const outs = m.exits.map((e) => exitSpot(m, e)), can = { turn: M.mirrors ? mirrorsTurn(g) : leversTurn(g), flip: canFlip(g) }
   return !!explore(p.m, { era, from: [p.x, p.y], gates, can, stop: (n) => { const Z = zones(p.m, n.era, n.st, gates); return outs.some((o) => Z.of(...o) === n.zone) } }).hit

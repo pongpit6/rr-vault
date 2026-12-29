@@ -42,8 +42,8 @@ React 19, Vite, zustand, Tailwind v4, PWA, Supabase · `main` ขึ้นเว
 | ชุดทดสอบ | `tests/check-*.mjs` และ `.github/workflows/lore-ui.yml` |
 
 ## 6. Now
-- เว็บจริง: PR #142 Digital Gate รอบความรู้สึก (DECISION_LOG #125) Codex ผ่านรอบ 5
-- กำลังขึ้นเว็บ (feat/gate-roofs, PR #143): ภูมิภาค 4 ถึง 8 ครบทุกภูมิภาค (DECISION_LOG #126, #127) เจ้าของสั่ง "ทำให้ครบและ Merge Deploy ทีเดียว" 29 ธ.ค. 14:00 เนื้อเรื่องและชื่ออยู่ในฐานข้อมูลส่วนตัว (`lq/part4` ถึง `lq/part8`)
+- เว็บจริง: PR #143 Digital Gate ครบ 8 ภูมิภาค (DECISION_LOG #126, #127)
+- กำลังทำ (feat/gate-first-lands): ภูมิภาค 1 ถึง 3 กับเมืองให้ถึงระดับเดียวกับ 4 ถึง 8 (รถโยก ฟองในทราย ก้อนหิมะ ของตกแต่ง ภาพกว้าง) และภาพที่ค้างของเกมอื่น (DECISION_LOG #128) เจ้าของสั่งทำแล้ว **ยังไม่ได้สั่ง Merge Deploy**
 
 ## 7. Review log
 | วันที่ | ส่วน | รอบ | ผล |

@@ -65,5 +65,11 @@ for (const f of gameFiles) { let t = ''; try { t = src(f) } catch { continue }
 ok(/return createPortal\(<>\s*<div className="lq-bg"/.test(hub), 'the game backdrop sits on <body>, under the app sidebar (it hid the PC menu)')
 // owner 21 Dec 2026: equipment icons sat far apart on PC (10 stretched columns); icon grids use fixed cells that fill from the left
 ok(/grid-cols-\[repeat\(auto-fill,44px\)\][^"]*" data-testid="eq-grid"/.test(src('components/EquipKit.jsx')), 'equipment bag: fixed 44px cells, no stretched gaps on wide screens')
+{ // the pictures that were still missing (29 Dec): all there, and every look of the hero has its big one or falls back
+  const { existsSync } = await import('node:fs'), S = await import('../src/lib/spriteSheets.js'), H = await import('../src/lib/heroStage.js'), G = await import('../src/lib/legacy.js'), has = (n) => existsSync(new URL(`../public/sprites/${n}.png`, import.meta.url))
+  const sh = Object.keys(S.SHEETS).filter((k) => /^sh_.*_idle$/.test(k)); ok(sh.length === 20 && sh.every((k) => S.SHEETS[k.replace('_idle', '_hurt')]?.n === 4 && has(k.replace('_idle', '_hurt'))), 'every shadow soldier has a hurt pose')
+  ok(G.GOLD_ITEMS.every((x) => has(`gold_${x.id}`)) && G.PROJECTS.every((x) => has(`gv/b_${x.id}`)) && ['gv/b_academy', 'big/chest', 'big/chest_0', 'big/mate_mage', 'big/mate_healer', 'big/mate_ranger'].every(has), 'collectibles, buildings, the chest and the three mates have pictures')
+  const looks = Object.keys(S.SHEETS).filter((k) => /^(skin|grad)_.*_idle$|^bday\d_idle$/.test(k)).map((k) => k.slice(0, -5)); for (const k of looks) { H.setHeroSkin(k); ok(!H.heroPic() || has(H.heroPic()), `big picture of ${k}`) } H.setHeroSkin(null); for (let i = 1; i <= 6; i++) { H.setHeroStage(i); ok(i === 1 ? H.heroPic() === null : has(H.heroPic()), `big picture of stage ${i}`) } H.setHeroStage(1)
+}
 console.log(`${n - fails}/${n} game UI checks passed`)
 process.exit(fails ? 1 : 0)
