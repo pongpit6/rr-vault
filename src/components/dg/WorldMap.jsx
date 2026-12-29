@@ -6,11 +6,12 @@
  * draws what changes. On ice he slides until something stops him (lib/dg/maps.js slide); a button takes him back to the shore. What the things do is the parent's business (GameTab): onUse(ent), onTouch(ent), onLeave(exit).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Mon, standSize } from './shared'
+import { Mon, Cel, standSize } from './shared'
 import { artTop } from './art'
 import Life from './Life'
 import Hero from './Hero'
 import { CELL, PROP, build, tile, walkable, exitAt, exitSpot, findPath, tidal, icy, slide, cellAt, midOf, iceReach } from '../../lib/dg/maps'
+import { zoomOf, halfOf } from './Field'
 import { sfx } from '../../lib/sfx'
 import * as fx from '../../lib/fx'
 import { motionOn } from '../../lib/juice'
@@ -50,7 +51,7 @@ const SWAY = { oak: 1, pine: 1, palm: 1, deeptree: 1, snowpine: 1, bush: 2, dune
 const solidOf = (e) => {
   let f = null
   if (e.prop && !e.low && PROP[e.prop]?.[2]) f = [PROP[e.prop][2] * (e.k || 1), PROP[e.prop][3] * (e.k || 1)]
-  else if (e.chest) f = [13, 10]; else if (e.type === 'person') f = [9, 6]
+  else if (e.solid) f = e.solid; else if (e.chest) f = [13, 10]; else if (e.type === 'person') f = [9, 6]
   return f && { x: e.x / 32, y: (e.y - f[1] / 2 + 4.5) / 32, w: (f[0] * 2 + 14) / 32, h: (f[1] + 9) / 32 }
 }
 /** order from back to front, two steps a pixel: a house counts from the middle of its base */
@@ -58,13 +59,13 @@ const depth = (y, prop, k = 1) => Math.round((y - (prop ? PROP[prop][3] * k * 0.
 const groundOf = (m, x, y) => { const c = m.g[Math.floor(y / 32)]?.[Math.floor(x / 32)]; return c === '=' ? 'wood' : c === 'i' ? 'ice' : m.set === 'snow' && c !== '#' ? 'snow' : c === '#' || m.set === 'cave' ? 'stone' : m.set === 'sand' ? 'sand' : c === ',' ? 'dirt' : 'grass' }
 const DUST = { grass: '#86c06c', dirt: '#c9a27a', sand: '#f3dfa8', stone: '#a8b0bd', wood: '#b98a55', snow: '#ffffff', ice: '#d8f3ff' }
 
-export default function WorldMap({ id, start, ents, team, book, img, look, stage, paused, fightAt, grown = 0, night, tick, gates, tide = 1, storm = false, onUse, onPass, onTouch, onLeave, onStuck, api, target, children }) {
-  const m = useMemo(() => build(id, tide), [id, tide]), ghost = useRef(null), was = useRef(null), root = useRef(null), world = useRef(null), cv = useRef(null), trace = useRef(null), heroEl = useRef(null), pets = useRef([]), els = useRef({}), tags = useRef({}), big = useRef({}), soft = useRef({}), darkEl = useRef(null), arrow = useRef(null), life = useRef(null)
+export default function WorldMap({ id, start, ents, team, book, img, look, stage, paused, fightAt, grown = 0, night, tick, gates, tide = 1, storm = false, load = null, floor = null, onSlide, onUse, onPass, onTouch, onLeave, onStuck, api, target, children }) {
+  const m = useMemo(() => build(id, tide), [id, tide]), ghost = useRef(null), was = useRef(null), root = useRef(null), world = useRef(null), cv = useRef(null), trace = useRef(null), heroEl = useRef(null), pets = useRef([]), els = useRef({}), tags = useRef({}), big = useRef({}), soft = useRef({}), all = useRef([]), darkEl = useRef(null), arrow = useRef(null), life = useRef(null)
   const [size, setSize] = useState({ w: 390, h: 640 }), [walk, setWalk] = useState(''), [dir, setDir] = useState('right'), [near0, setNear] = useState(null), near = near0 && ents.find((e) => e.key === near0.key && e.act), [adrift, setAdrift] = useState(false)
   const z = size.w < 700 ? 1.4 : size.h < 620 ? 1.6 : 2
   const s = useRef(null); if (!s.current || s.current.id !== id || s.current.key !== start.key) s.current = { id, key: start.key, x: start.x, y: start.y, trail: Array.from({ length: 60 }, (_, i) => [start.x - Math.min(i * 4, 90), start.y]), run: 0, keys: {}, path: null, go: null, hold: null, wild: {}, safe: 1.4, cx: null, step: 0, v: 0, k: 1, punch: null, foot: 1 }
   const solid = useMemo(() => [...(gates || []), ...ents.map(solidOf).filter(Boolean)], [gates, ents])
-  const L = useRef({}); L.current = { ents, paused, near, gates, solid, onUse, onPass, onTouch, onLeave, onStuck, fightAt, target }
+  const L = useRef({}); L.current = { ents, paused, near, gates, solid, onUse, onPass, onTouch, onLeave, onStuck, onSlide, load, fightAt, target }
   useEffect(() => { const el = root.current, f = () => el.clientWidth && setSize({ w: el.clientWidth, h: el.clientHeight }); f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [])
   useEffect(() => {
     // the tide turns: the old shore fades over the new one, and nobody is left standing in the water
@@ -76,8 +77,16 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     }
     paint(cv.current, m, grown)
   }, [m, grown])
+  // a fight has a floor of its own: what stands on it, or in front of it, steps back
+  useEffect(() => {
+    if (!fightAt) return; const half = halfOf(size.w, z) + 14, on = []
+    const hide = (el, o) => { if (!el) return; el.dataset.fade = String(o); el.style.opacity = o; on.push(el) }
+    m.things.forEach((o, i) => { const el = all.current[i], h = PROP[o.k][1], w = PROP[o.k][0] / 2; if (Math.abs(o.x - fightAt.x) > half + w || o.y < fightAt.y - 74 || o.y - h > fightAt.y + 58) return; hide(el, o.y > fightAt.y + 34 ? 0.16 : 0) })
+    for (const e of L.current.ents) { if (e.key === fightAt.key) continue; const q = s.current.wild[e.key] || e; if (Math.abs(q.x - fightAt.x) < half + 20 && q.y > fightAt.y - 80 && q.y < fightAt.y + 90) hide(els.current[e.key], 0) }
+    return () => on.forEach((el) => { delete el.dataset.fade; el.style.opacity = '' })
+  }, [fightAt, m, size.w, z])
   /** punch: the camera leans in for a moment (big hits, finds) */
-  api.current = { z, size, hero: () => heroEl.current, el: (k) => els.current[k], at: () => ({ x: s.current.x, y: s.current.y }), rest: (t = 1.6) => { s.current.safe = t; s.current.path = null; s.current.hold = null }, goTo: (e) => walkTo(e), punch: (k = 1.12, ms = 320) => { s.current.punch = { k, t: performance.now(), ms } }, solids: () => L.current.solid, slideTo: (dx, dy) => { s.current.push = [dx, dy] }, home: () => goBack(), hop: (x, y) => { const a = s.current; a.x = x; a.y = y; a.sl = null; a.path = null; a.cx = null }, reach: (free) => [...L.current.ents.filter((e) => (e.act || e.type === 'person') && e.type !== 'deco'), ...m.exits.map((e) => { const [x, y] = exitSpot(m, e); return { key: `exit_${e.to}`, x, y } })].filter((e) => { if (m.ice) { const S = iceReach(m, s.current.x, s.current.y, free ? L.current.gates : L.current.solid); return ![...S.keys()].some((j) => { const [x, y] = midOf(j % m.w, Math.floor(j / m.w)); return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) < 48 + (e.wide || 0) }) } const p = findPath(m, [s.current.x, s.current.y], [e.x, e.y + (e.type === 'person' ? 3 : e.reachY ?? 14)], free ? L.current.gates : L.current.solid, 9000); if (!p) return true; const [x, y] = p.at(-1) || [s.current.x, s.current.y]; return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) > 50 + (e.wide || 0) }).map((e) => e.key) }
+  api.current = { z, size, pet: () => pets.current[0], map: () => m, hidden: () => !!s.current.hid, hero: () => heroEl.current, el: (k) => els.current[k], at: () => ({ x: s.current.x, y: s.current.y }), rest: (t = 1.6) => { s.current.safe = t; s.current.path = null; s.current.hold = null }, goTo: (e) => walkTo(e), punch: (k = 1.12, ms = 320) => { s.current.punch = { k, t: performance.now(), ms } }, solids: () => L.current.solid, slideTo: (dx, dy) => { s.current.push = [dx, dy] }, home: () => goBack(), hop: (x, y) => { const a = s.current; a.x = x; a.y = y; a.sl = null; a.path = null; a.cx = null }, reach: (free) => [...L.current.ents.filter((e) => (e.act || e.type === 'person') && e.type !== 'deco'), ...m.exits.map((e) => { const [x, y] = exitSpot(m, e); return { key: `exit_${e.to}`, x, y } })].filter((e) => { if (m.ice) { const S = iceReach(m, s.current.x, s.current.y, free ? L.current.gates : L.current.solid); return ![...S.keys()].some((j) => { const [x, y] = midOf(j % m.w, Math.floor(j / m.w)); return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) < 48 + (e.wide || 0) }) } const p = findPath(m, [s.current.x, s.current.y], [e.x, e.y + (e.type === 'person' ? 3 : e.reachY ?? 14)], free ? L.current.gates : L.current.solid, 9000); if (!p) return true; const [x, y] = p.at(-1) || [s.current.x, s.current.y]; return Math.hypot(e.x - x, (e.y - y) * 0.9 + (e.deep || 0)) > 50 + (e.wide || 0) }).map((e) => e.key) }
 
   /** back to the last snow he stood on */
   const goBack = () => { const a = s.current; if (!a.shore || a.sl) return; a.path = null; a.go = null; a.hold = null; a.sl = { x: a.shore[0], y: a.shore[1], v: 420, back: true }; sfx('whoosh') }
@@ -107,7 +116,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
   useEffect(() => {
     let raf, last = performance.now(), wasWalk = '', wasDir = 'right', wasNear = null, out = false; setNear(null)
     const place = (el, x, y, zz = 0) => { if (!el) return; el.style.transform = `translate3d(${(x * z).toFixed(1)}px, ${(y * z).toFixed(1)}px, 0)`; el.style.zIndex = Math.round(y * 2) + zz }
-    const tracks = trace.current.getContext('2d'); let wash = 0
+    const tracks = trace.current.getContext('2d'), wood = (m.region || 1) === 1 && !m.safe; let wash = 0
     const loop = (t) => {
       const dt = Math.min(0.05, (t - last) / 1000), a = s.current, C = L.current, full = motionOn().full; last = t
       const scr = (x, y) => { const r = root.current.getBoundingClientRect(), q = z * a.k; return { x: r.left + a.ox + x * q, y: r.top + a.oy + y * q } }
@@ -134,16 +143,16 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
           if (!dir) a.lock = null
           else if (a.lock !== dir.join() && !(a.hold && !a.push && a.slEnd && a.hold.t < a.slEnd)) { // after a stop: a new key or a new touch
             const [cx, cy] = cellAt(a.x, a.y), r = slide(m, cx, cy, dir[0], dir[1], C.solid); a.push = null; a.pushT = 0; a.path = null
-            if (r.n) { const [x, y] = midOf(r.x, r.y); a.sl = { x, y, dir, hit: r.hit, v: 150 }; sfx('slide') } else { a.lock = dir.join(); sfx('bump') }
+            if (r.n) { const [x, y] = midOf(r.x, r.y); a.sl = { x, y, dir, hit: r.hit, v: 150 }; sfx('slide'); C.onSlide?.() } else { a.lock = dir.join(); sfx('bump') }
           }
           dx = dy = 0
         }
-        const d = Math.hypot(dx, dy), on = d > 0, run = on && (a.keys.run || since > 650); a.v += ((on ? (run ? RUN : WALK) : 0) - a.v) * Math.min(1, dt * (on ? 9 : 16))
+        const d = Math.hypot(dx, dy), on = d > 0, run = on && !C.load?.slow && (a.keys.run || since > 650); a.v += ((on ? (run ? RUN : WALK * (C.load?.slow || 1)) : 0) - a.v) * Math.min(1, dt * (on ? 9 : 16))
         if (on) {
           const v = a.v * dt, mx = (dx / d) * v, my = (dy / d) * v * 0.88, wall = walkable(m, a.x, a.y, C.solid) ? C.solid : C.gates, ok = (x, y) => walkable(m, x, y, wall); let moved = false
           if (ok(a.x + mx, a.y + my)) { a.x += mx; a.y += my; moved = true } else if (ok(a.x + mx, a.y) && Math.abs(mx) > 0.2) { a.x += mx; moved = true } else if (ok(a.x, a.y + my) && Math.abs(my) > 0.2) { a.y += my; moved = true }
           if (moved) {
-            a.stuck = 0; if (m.ice) { if (icy(m, a.x, a.y)) { const h = Math.abs(dx) >= Math.abs(dy), dir = h ? [Math.sign(dx), 0] : [0, Math.sign(dy)], [cx, cy] = cellAt(a.x, a.y), r = slide(m, cx, cy, dir[0], dir[1], C.solid), [x, y] = midOf(r.x, r.y); a.sl = { x, y, dir, hit: r.hit, v: 170 }; a.path = null; a.push = null; a.pushT = 0; sfx('slide') } else a.shore = midOf(...cellAt(a.x, a.y)) }
+            a.stuck = 0; if (m.ice) { if (icy(m, a.x, a.y)) { const h = Math.abs(dx) >= Math.abs(dy), dir = h ? [Math.sign(dx), 0] : [0, Math.sign(dy)], [cx, cy] = cellAt(a.x, a.y), r = slide(m, cx, cy, dir[0], dir[1], C.solid), [x, y] = midOf(r.x, r.y); a.sl = { x, y, dir, hit: r.hit, v: 170 }; a.path = null; a.push = null; a.pushT = 0; sfx('slide'); C.onSlide?.() } else a.shore = midOf(...cellAt(a.x, a.y)) }
             a.run += v; while (a.run >= 4) { a.run -= 4; a.trail.unshift([a.x, a.y]); a.trail.length = 60 }
             a.step += v; if (a.step > (run ? 40 : 30)) {
               a.step = 0; a.foot *= -1; const gr = groundOf(m, a.x, a.y); sfx(`step_${gr}`)
@@ -158,12 +167,18 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
         for (const e of C.ents) if (e.pass && Math.hypot(e.x - a.x, e.y - a.y) < 30) C.onPass?.(e)
         const w = a.sl ? 'slide' : on ? (run ? 'run' : 'walk') : ''; if (w !== wasWalk) { wasWalk = w; setWalk(w) }
         a.safe = Math.max(0, a.safe - dt)
+        // the forest: standing in the grass he is hard to see, and nobody has eyes in the back
+        const hid = wood && a.v < RUN - 20 && Object.values(soft.current).some((q) => q?.el && Math.abs(q.o.x - a.x) < 24 && a.y > q.o.y - 26 && a.y < q.o.y + 12); if (hid !== a.hid) { a.hid = hid; heroEl.current?.classList.toggle('hid', hid) }
         // the wild ones wander about their place; those who saw him come closer; townsfolk keep a little distance to each other
         const bodies = C.ents.filter((e) => e.type === 'person' || e.type === 'folk')
         for (const e of C.ents) {
           if (e.type !== 'wild' && e.type !== 'folk') continue
-          const q = (a.wild[e.key] ??= { x: e.x, y: e.y, d: 1, t: Math.random() * 2, vx: 0, vy: 0 }), far = Math.hypot(a.x - q.x, a.y - q.y)
-          const seen = e.type === 'wild' && !e.calm && a.safe <= 0 && far < 104 && Math.hypot(q.x - e.x, q.y - e.y) < 170; if (seen && !q.seen) { q.seen = true; q.t = 0.45; q.vx = q.vy = 0; els.current[e.key]?.classList.add('saw'); sfx('alert') } if (!seen && q.seen) { q.seen = false; els.current[e.key]?.classList.remove('saw') }
+          const q = (a.wild[e.key] ??= { x: e.from?.[0] ?? e.x, y: e.from?.[1] ?? e.y, d: Math.random() < 0.5 ? 1 : -1, t: Math.random() * 2, vx: 0, vy: 0, full: !!e.from, ht: e.from ? 0 : 3 + Math.random() * 16 }), far = Math.hypot(a.x - q.x, a.y - q.y)
+          if (e.haul && haul(e, q, dt, C)) continue
+          if (e.watch && (q.lt = (q.lt ?? 1.6) - dt) <= 0) { q.d *= -1; q.lt = 1.9 }
+          const face = q.d < 0 ? 1 : -1, front = (a.x - q.x) * face > -8, sight = !wood ? 104 : e.asleep ? 0 : hid ? (q.seen ? 60 : 30) : q.seen ? 150 : front ? 116 : a.v > WALK + 20 ? 84 : 42, look = wood && e.type === 'wild' && !e.asleep && !e.calm && far < 190; q.sneak = wood && !q.seen && (e.asleep || hid || !front)
+          if (look !== q.look) { q.look = look; els.current[e.key]?.classList.toggle('look', look) }
+          const seen = e.type === 'wild' && !e.calm && a.safe <= 0 && far < sight && Math.hypot(q.x - e.x, q.y - e.y) < 170; if (seen && !q.seen) { q.seen = true; q.t = 0.45; q.vx = q.vy = 0; els.current[e.key]?.classList.add('saw'); sfx('alert') } if (!seen && q.seen) { q.seen = false; els.current[e.key]?.classList.remove('saw') }
           q.t -= dt
           if (seen && q.t <= 0) { q.vx = (a.x - q.x) / far * 84; q.vy = (a.y - q.y) / far * 72 }
           else if (q.t <= 0) { const home = Math.hypot(e.x - q.x, e.y - q.y) > e.r * CELL, an = home ? Math.atan2(e.y - q.y, e.x - q.x) : Math.random() * 6.3, rest = Math.random() < 0.5; q.vx = rest ? 0 : Math.cos(an) * 28; q.vy = rest ? 0 : Math.sin(an) * 22; q.t = 0.8 + Math.random() * 1.8 }
@@ -171,9 +186,9 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
           const nx = q.x + (q.vx + px) * dt, ny = q.y + (q.vy + py) * dt, block = e.type === 'wild' ? C.solid : walkable(m, q.x, q.y, C.solid) ? C.solid : []; if (!e.boss && walkable(m, nx, ny, block) && !(m.ice && icy(m, nx, ny))) { q.x = nx; q.y = ny } else if (!seen) q.t = 0
           if (e.type === 'folk' && !q.vx && far < 60) q.d = a.x > q.x ? -1 : 1; else if (Math.abs(q.vx) > 4) q.d = q.vx > 0 ? -1 : 1
           q.go = q.vx || q.vy ? 1 : 0
-          if (e.type === 'wild' && a.safe <= 0 && far < 32) { a.safe = 9; a.path = null; a.hold = null; C.onTouch({ ...e, x: q.x, y: q.y }) }
+          if (e.type === 'wild' && a.safe <= 0 && far < 32) { a.safe = 9; a.path = null; a.hold = null; C.onTouch({ ...e, x: q.x, y: q.y, sneak: !!q.sneak }) }
         }
-        let best = null, bd = 50; for (const e of C.ents) { if (e.type === 'wild' || !e.act) continue; const q = e.type === 'folk' ? a.wild[e.key] || e : e, dd = Math.hypot(q.x - a.x, (q.y - a.y) * 0.9 + (e.deep || 0)); if (dd < bd + (e.wide || 0)) { bd = dd - (e.wide || 0); best = e } }
+        let best = null, bd = 50; for (const e of C.ents) { if (e.type === 'wild' || !e.act) continue; const q = e.type === 'folk' ? a.wild[e.key] || e : e, dd = Math.hypot(q.x - a.x, (q.y - a.y) * 0.9 + (e.deep || 0)) - (e.wide || 0), far = dd - (e.prio || 0); if (dd < 50 && far < bd) { bd = far; best = e } }
         if ((best?.key || null) !== wasNear) { els.current[wasNear]?.classList.remove('hot'); wasNear = best?.key || null; els.current[wasNear]?.classList.add('hot'); setNear(best) }
       } else a.v = 0
       place(heroEl.current, a.x, a.y)
@@ -181,11 +196,11 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       pets.current.forEach((el, i) => { if (!el) return; let [x, y] = a.trail[Math.min(59, 13 + i * 15)]; for (const [px, py] of taken) if (Math.hypot(x - px, (y - py) * 1.5) < 42) { const sd = (Math.abs(px - a.x) > 6 ? px > a.x : wasDir === 'left') ? 1 : -1, nx = [px + sd * 46, px - sd * (px === a.x ? 46 : 92)].find((v) => walkable(m, v, y, C.solid)); if (nx != null) x = nx } taken.push([x, y]); const q = (el._p ??= { x, y }); const ox = q.x; q.x += (x - q.x) * Math.min(1, dt * 10); q.y += (y - q.y) * Math.min(1, dt * 10); place(el, q.x, q.y, -1); const go = Math.hypot(x - q.x, y - q.y) > 0.6; if (go !== el._go) { el._go = go; el.classList.toggle('go', go) } const f = el.firstChild, dl = Math.abs(q.x - ox) > 0.2 ? q.x - ox : a.x - q.x; if (Math.abs(q.x - ox) > 0.2 || Math.abs(dl) > 8) f.style.transform = dl < 0 ? 'scaleX(-1)' : '' })
       for (const e of C.ents) {
         const mov = e.type === 'wild' || e.type === 'folk', q = mov ? a.wild[e.key] || e : e, tag = tags.current[e.key]
-        if (mov && a.wild[e.key]) { const el = els.current[e.key]; place(el, q.x, q.y); if (el && el._go !== q.go) { el._go = q.go; el.classList.toggle('go', !!q.go) } const f = el?.querySelector('.flip'); if (f) f.style.transform = q.d < 0 ? 'scaleX(-1)' : '' }
+        if (mov && a.wild[e.key]) { const el = els.current[e.key]; place(el, q.x, q.y); if (el && el._go !== q.go) { el._go = q.go; el.classList.toggle('go', !!q.go) } if (el && el._d !== q.d) { el._d = q.d; el.style.setProperty('--face', q.d < 0 ? 1 : -1) } const f = el?.querySelector('.flip'); if (f) f.style.transform = q.d < 0 ? 'scaleX(-1)' : '' }
         if (tag) { const h = e.sha ? (e.size || 56) * (1 - artTop(e.sha)) + 5 : e.top || 56, dd = Math.hypot(q.x - a.x, q.y - a.y), show = e.mark || dd < (e.type === 'lot' ? 150 : 84) || (e.boss && dd < 190); tag.style.transform = `translate3d(${(q.x * z).toFixed(1)}px, ${((q.y - h) * z).toFixed(1)}px, 0)`; if (tag._s !== !!show) { tag._s = !!show; tag.classList.toggle('on', !!show) } const nm = dd < (e.type === 'lot' ? 150 : 84) || e.boss; if (tag._n !== nm) { tag._n = nm; tag.classList.toggle('full', !!nm) } }
       }
       // camera: the hero in the middle, a little ahead of him, never past the edge of the land; in a fight close to the fight
-      const f = C.fightAt; let want = f ? (size.w < 700 ? 1.06 : 1.2) : 1; if (a.punch) { const p = (t - a.punch.t) / a.punch.ms; if (p >= 1) a.punch = null; else want *= 1 + (a.punch.k - 1) * Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (1 - p) * 1.6 }
+      const f = C.fightAt; let want = f ? zoomOf(size.w) : 1; if (a.punch) { const p = (t - a.punch.t) / a.punch.ms; if (p >= 1) a.punch = null; else want *= 1 + (a.punch.k - 1) * Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (1 - p) * 1.6 }
       a.k += (want - a.k) * (1 - Math.exp(-dt * (a.punch ? 24 : 5))); if (Math.abs(a.k - 1) < 0.002 && want === 1) a.k = 1
       const K = z * a.k, lead = a.v > 60 && !f ? (wasDir === 'left' ? -1 : 1) * Math.min(26, a.v / 7) : 0; a.lead = (a.lead || 0) + (lead - (a.lead || 0)) * Math.min(1, dt * 2.2)
       const gx = f ? f.x : a.x + a.lead, gy = (f ? f.y : a.y) - (f ? -10 : 18), W = size.w, H = size.h, lim = (g, whole, view) => (whole * K <= view ? (view - whole * K) / 2 : Math.max(view - whole * K, Math.min(0, view / 2 - g * K)))
@@ -193,7 +208,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       if (world.current) world.current.style.transform = `translate3d(${a.ox}px, ${a.oy}px, 0)${a.k === 1 ? '' : ` scale(${a.k.toFixed(4)})`}`
       if (darkEl.current) { darkEl.current.style.setProperty('--x', `${(gx * K + a.ox).toFixed(0)}px`); darkEl.current.style.setProperty('--y', `${((gy - 10) * K + a.oy).toFixed(0)}px`) }
       // a tree in front of him turns thin
-      for (const k in big.current) { const b = big.current[k]; if (!b?.el) continue; const o = b.o, hid = !f && a.y < o.y - PROP[o.k][3] && a.y > o.y - PROP[o.k][1] - 6 && Math.abs(a.x - o.x) < PROP[o.k][0] / 2 + 6; if (hid !== b.hid) { b.hid = hid; b.el.style.opacity = hid ? 0.42 : 1 } }
+      for (const k in big.current) { const b = big.current[k]; if (!b?.el) continue; const o = b.o, hid = !f && a.y < o.y - PROP[o.k][3] && a.y > o.y - PROP[o.k][1] - 6 && Math.abs(a.x - o.x) < PROP[o.k][0] / 2 + 6; if (hid !== b.hid && !b.el.dataset.fade) { b.hid = hid; b.el.style.opacity = hid ? 0.42 : 1 } }
       // breath in the cold
       if (m.set === 'snow' && full && t - (a.breath || 0) > 2600 && !f) { a.breath = t; fx.smoke(scr(a.x + (wasDir === 'left' ? -13 : 13), a.y - 34), { n: 3, r: 4, life: 900, spread: 10, alpha: 0.55, rise: 12, color: '#ffffff' }) }
       // footprints fade
@@ -206,7 +221,14 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf)
   }, [m, z, size.w, size.h, start.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const thing = (o, i) => { const [w, h, foot0] = PROP[o.k], foot = o.k === 'icerock' ? 15 : foot0, hit = h > 80 ? big : SOFT.has(o.k) ? soft : null; return <span key={i} ref={hit ? (e) => { hit.current[i] = e ? { el: e, o } : null } : undefined} className={`dw-th ${SWAY[o.k] ? `sway s${SWAY[o.k]}` : ''}`} style={{ left: (o.x - w / 2) * z, top: (o.y - h + 4) * z, width: w * z, height: h * z, zIndex: depth(o.y, o.k) + (o.k === 'flowers' || o.k === 'buoy' ? -800 : 0), '--d': `${-((o.x * 7 + o.y * 13) % 50) / 10}s` }}>{foot > 0 && <i className="sh" style={{ '--w': `${Math.max(40, (foot * 2.5 * 100) / w)}%` }} />}<img src={`./sprites/dw_${o.k}.png`} alt="" draggable="false" /></span> }
+  /** somebody of the town with a load: from his place to the wagon and back, by a way that exists. True while he is on it */
+  const haul = (e, q, dt, C) => {
+    if (!q.way) { q.ht -= dt; if (q.ht > 0) return false; if (!q.went && !q.full && Object.values(s.current.wild).filter((o) => o.way || o.went).length > 2) { q.ht = 3 + Math.random() * 9; return false } const to = q.full || !q.went ? e.haul : [e.x, e.y]; q.full = !q.went; q.way = findPath(m, [q.x, q.y], to, C.solid, 1800); if (!q.way?.length) { q.way = null; q.went = false; q.full = false; q.ht = 20; els.current[e.key]?.classList.remove('full'); return false } els.current[e.key]?.classList.toggle('full', q.full) }
+    const p = q.way[0], vx = p[0] - q.x, vy = p[1] - q.y, d = Math.hypot(vx, vy), v = (q.full ? 44 : 62) * dt; if (Math.hypot(s.current.x - q.x, s.current.y - q.y) < 30) { q.go = 0; return true }
+    if (d <= v + 1) { q.x = p[0]; q.y = p[1]; q.way.shift(); if (!q.way.length) { q.way = null; if (q.full) { q.full = false; q.went = true; q.ht = 1.2; els.current[e.key]?.classList.remove('full') } else { q.went = false; q.ht = 14 + Math.random() * 26 } } } else { q.x += (vx / d) * v; q.y += (vy / d) * v }
+    if (Math.abs(vx) > 3) q.d = vx > 0 ? -1 : 1; q.go = 1; q.vx = q.vy = 0; q.t = 1; return true
+  }
+  const thing = (o, i) => { const [w, h, foot0] = PROP[o.k], foot = o.k === 'icerock' ? 15 : foot0, hit = h > 80 ? big : SOFT.has(o.k) ? soft : null; return <span key={i} ref={(e) => { all.current[i] = e; if (hit) hit.current[i] = e ? { el: e, o } : null }} className={`dw-th ${SWAY[o.k] ? `sway s${SWAY[o.k]}` : ''}`} style={{ left: (o.x - w / 2) * z, top: (o.y - h + 4) * z, width: w * z, height: h * z, zIndex: depth(o.y, o.k) + (o.k === 'flowers' || o.k === 'buoy' ? -800 : 0), '--d': `${-((o.x * 7 + o.y * 13) % 50) / 10}s` }}>{foot > 0 && <i className="sh" style={{ '--w': `${Math.max(40, (foot * 2.5 * 100) / w)}%` }} />}<img src={`./sprites/dw_${o.k}.png`} alt="" draggable="false" /></span> }
   const sprite = (e) => {
     if (e.sha !== undefined) return <span className="flip"><Mon sha={e.sha} img={img} size={(e.size || 56) * z} right={e.right} /></span>
     if (e.prop) { const [w, h, foot] = PROP[e.prop]; return <>{foot > 0 && !e.low && <i className="sh" style={{ '--w': `${Math.max(40, (foot * 2.5 * 100) / w)}%` }} />}<img src={`./sprites/dw_${e.prop}.png`} alt="" draggable="false" className={e.off ? 'off' : ''} style={{ width: w * z * (e.k || 1), height: h * z * (e.k || 1), rotate: e.turn ? '90deg' : undefined }} /></> }
@@ -214,6 +236,7 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
     return e.node || null
   }
   const wet = useMemo(() => waves(m), [m])
+  useEffect(() => { heroEl.current?.classList.toggle('hid', false); s.current.hid = false }, [id])
   return <div className="dw-map" ref={root} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { s.current.hold = null }} data-testid="dw-map" data-map={id}>
     <div className="dw-world" ref={world} style={{ width: m.px * z, height: m.py * z }}>
       <canvas ref={cv} width={m.px} height={m.py} style={{ width: m.px * z, height: m.py * z }} />
@@ -223,9 +246,10 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
       {(m.rafts || []).flatMap(([x, y, a]) => Array.from({ length: Math.ceil(a / 2) }, (_, i) => <img key={`r${x}${y}${i}`} src="./sprites/dw_raft.png" alt="" draggable="false" className={`dw-raft ${tide ? '' : 'sunk'}`} style={{ left: ((x + i * 2 + 1) * 32 - 34) * z, top: (y * 32 + 4) * z, width: 68 * z, height: 52 * z, '--n': i }} />))}
       {m.things.map(thing)}
       {ents.map((e) => <button key={e.key} type="button" ref={(el) => { els.current[e.key] = el }} className={`dw-ent ${e.type} ${e.off ? 'spent' : ''}`} style={e.type === 'wild' || e.type === 'folk' ? { display: fightAt?.key === e.key ? 'none' : undefined } : { visibility: fightAt?.key === e.key ? 'hidden' : undefined, transform: `translate3d(${e.x * z}px, ${e.y * z}px, 0)`, zIndex: depth(e.y, e.prop, e.k) + (e.low ? -600 : 0) }} onPointerDown={(v) => v.stopPropagation()} onClick={() => { if (!paused) { const q = s.current.wild[e.key]; walkTo(q ? { ...e, x: q.x, y: q.y } : e) } }} data-testid={`dw-e-${e.key}`} aria-label={e.th}>
-        <span className="sp">{sprite(e)}</span></button>)}
+        <span className="sp">{e.type === 'wild' && (m.region || 1) === 1 && !m.safe && <i className="dw-sight" />}{sprite(e)}{e.asleep && <i className="dw-zz">z</i>}{e.load != null && <Cel sheet="loads" i={e.load} k={z * 0.8} className="ld" />}</span></button>)}
       {!fightAt && team.map((u, i) => <span key={u.life.id} className="dw-pet" ref={(el) => { pets.current[i] = el }}><span><Mon sha={book.art(u.key)} img={img} size={standSize(img[book.art(u.key)] || '', i ? 0.9 : 1) * z} right /></span></span>)}
-      <span className="dw-me" ref={heroEl} data-testid="dw-hero" data-dir={dir} style={fightAt ? { visibility: 'hidden' } : undefined}><Hero look={look} stage={stage} size={64 * z} act={walk && walk !== 'slide' ? 'walk' : 'idle'} fast={walk === 'run'} className={walk === 'slide' ? 'sliding' : ''} face={dir} /></span>
+      <span className="dw-me" ref={heroEl} data-testid="dw-hero" data-dir={dir} style={fightAt ? { visibility: 'hidden' } : undefined}><Hero look={look} stage={stage} size={64 * z} act={walk && walk !== 'slide' ? 'walk' : 'idle'} fast={walk === 'run'} className={walk === 'slide' ? 'sliding' : ''} face={dir} />{load && <span className={`dw-load ${load.kind}`} style={{ bottom: (load.kind === 'crate' ? 49 : 10) * z }} data-testid="dw-load">{load.node}</span>}</span>
+      {floor}
       {!fightAt && <div className="dw-names" aria-hidden="true">{ents.filter((e) => e.name || e.mark).map((e) => <span key={e.key} ref={(el) => { tags.current[e.key] = el }} className="dw-nm">{e.mark && <em className={e.mark}>{e.mark === 'ask' ? '!' : e.mark === 'done' ? '✓' : '…'}</em>}{e.name && <b>{e.name}</b>}</span>)}</div>}
       {fightAt && <i className="dw-dim" />}{children}
     </div>

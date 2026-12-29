@@ -25,5 +25,5 @@ export async function barrage(at, mv, size, T, onEnd) {
   if (!motionOn().full) { onEnd(); return }
   const S = [[-0.32, -0.1], [0.3, 0.06], [-0.12, 0.14], [0.1, -0.16]]
   for (let i = 0; i < 4; i++) { sfx(mv.sound); burst(at, mv, size * (0.62 + i * 0.08), { dx: S[i][0] * size, dy: S[i][1] * size, flip: i % 2 === 1 }); at?.animate?.([{ translate: '0 0' }, { translate: `${i % 2 ? 7 : -7}px -5px` }, { translate: '0 0' }], { duration: T(110) }); await nap(T(120)) }
-  await nap(T(90)); burst(at, mv, size * 1.5); fx.sheet(at, 'boom', { size: size * 1.35, life: 640 }); fx.ring(at, { color: '#ffffff', r: size, life: 520, width: 14 }); fx.ring(at, { color: mv.color, r: size * 1.4, life: 760, width: 9 }); fx.debris(at, { n: 22, speed: 520, colors: [mv.color, '#ffffff', '#57534e'], floor: size * 0.4 }); sfx('boom'); onEnd()
+  await nap(T(90)); burst(at, mv, size * 1.5); fx.sheet(at, 'boom', { size: size * 1.35, life: 640 }); fx.debris(at, { n: 22, speed: 520, colors: [mv.color, '#ffffff', '#57534e'], floor: size * 0.4 }); sfx('boom'); onEnd()
 }

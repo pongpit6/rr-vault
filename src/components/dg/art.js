@@ -38,6 +38,8 @@ async function cut(sha, b64) {
   tops.set(sha, top / c.height)
   if (sheet) { x.putImageData(px, 0, 0); done.set(sha, c.toDataURL()) } else done.set(sha, raw(b64))
 }
+/** the picture of a sha that a screen has already shown, or null */
+export const artOf = (sha) => done.get(sha) || null
 /** the image to show for a sha (undefined while it is being prepared) */
 export function useArt(sha, img) {
   const [, again] = useState(0), b64 = sha && img[sha]
