@@ -145,12 +145,12 @@ export default function WorldMap({ id, start, ents, team, book, img, look, stage
 
   useEffect(() => {
     const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'run', ShiftRight: 'run' }
-    const dn = (e) => { if (L.current.paused || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = KEY[e.code]; if (k) { if (!s.current.keys[k]) s.current.keys[k] = performance.now(); if (k !== 'run') { s.current.path = null; s.current.go = null; s.current.fly = null; s.current.wait = null; s.current.push = null } e.preventDefault() } else if (['KeyE', 'Space', 'Enter'].includes(e.code) && !e.repeat && L.current.near) { e.preventDefault(); L.current.onUse(L.current.near) } }
+    const dn = (e) => { if (L.current.paused || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = KEY[e.code]; if (k) { if (!s.current.keys[k]) s.current.keys[k] = performance.now(); if (k !== 'run') { s.current.path = null; s.current.go = null; s.current.fly = null; s.current.wait = null; s.current.push = null } e.preventDefault() } else if (['KeyE', 'Space', 'Enter'].includes(e.code) && !e.repeat && L.current.near) { e.preventDefault(); s.current.wait = null; L.current.onUse(L.current.near) } }
     const upk = (e) => { const k = KEY[e.code]; if (k) delete s.current.keys[k] }, off = () => { s.current.keys = {}; s.current.hold = null }
     window.addEventListener('keydown', dn); window.addEventListener('keyup', upk); window.addEventListener('blur', off)
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', upk); window.removeEventListener('blur', off) }
   }, [])
-  useEffect(() => { if (paused) { s.current.hold = null; s.current.path = null; s.current.keys = {} } }, [paused])
+  useEffect(() => { if (paused) { s.current.wait = null; s.current.hold = null; s.current.path = null; s.current.keys = {} } }, [paused])
 
   useEffect(() => {
     let raf, last = performance.now(), wasWalk = '', wasDir = 'right', wasNear = null, out = false; setNear(null)
