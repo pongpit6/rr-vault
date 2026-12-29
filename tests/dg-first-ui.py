@@ -31,8 +31,9 @@ with sync_playwright() as p:
     for k in ['ArrowLeft'] * 6 + ['ArrowUp'] * 3: pg.keyboard.press(k)
     pg.wait_for_timeout(150); ok(pg.locator('.dw-aim i').count() >= 4, 'aimed with the keys'); pg.keyboard.press('Space'); pg.wait_for_timeout(250); ok(J('()=>!!window.__dw.ball()'), 'space lets it go'); pg.wait_for_timeout(2500)
     # ---- the bubbles
-    jump('flats', 15, 12); act = pg.locator(T('dw-use'))
-    for _ in range(2):
+    act = pg.locator(T('dw-use')); r = None
+    for _ in range(4): # now and then a find of his partner lies nearer than the wheel
+        jump('flats', 15.4 + _ * 0.2, 12)
         if act.count() and 'น้ำ' in act.inner_text(): act.click(); pg.wait_for_timeout(900); r = J('()=>window.__dw.rush()')
         if r: break
     r = J('()=>window.__dw.rush()'); ok(bool(r) and len(r['list']) >= 3, f"the sea goes out and bubbles come up ({r and len(r['list'])})"); S('bubbles')
