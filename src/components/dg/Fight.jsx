@@ -32,6 +32,8 @@ const short = (n) => n.split(' • ').pop()
 const TELLS = ['heavy', 'burst', 'M1', 'M6', 'M9', 'M10']
 /** what comes across the field: all of these can be guarded · those that come running instead of shooting · how long the wind-up is (ms) */
 const COMES = [...TELLS, 'attack', 'M3', 'M4', 'tell'], RUNS = ['M6', 'M9', 'heavy'], LONG = { attack: 880, M4: 880, heavy: 1200, burst: 1200, tell: 1100 }
+/** the first few times on this device the line on top says what to do */
+const hints = { n: null, left() { if (this.n == null) try { this.n = +localStorage.getItem('lq.dg.hints') || 0 } catch { this.n = 0 } return this.n < 8 }, used() { this.n = (this.n || 0) + 1; try { localStorage.setItem('lq.dg.hints', this.n) } catch { /* private mode */ } } }
 const AT = 0.68, PERFECT = 72, GOOD = 172, FROM = 0.3, OVER = 0.8 // of a beat: when to answer · ms around it · the shot leaves · the shot is there
 const STRIKE = 950
 
@@ -188,6 +190,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
   /** the beat is over. q = how well, null = nothing was done */
   const over1 = (q, move) => {
     const B = now.current; if (!B || B.over) return; B.over = true; now.current = null
+    if (q && q !== 'miss') hints.used()
     if (B.kind === 'parry') {
       const a = allies.current[B.ally], p = pos(a), out = q || (TELLS.includes(B.how) ? 'miss' : 'auto'); came.current = { q: q || 'miss', body: B.body, aim: B.ally, x: p.x + p.w * 0.5, y: p.y - p.h * 0.45 }
       if (q === 'perfect' || q === 'good') { field.current.shield(p.x + p.w * 0.46, p.y - p.h * 0.45, q === 'perfect' ? 1.25 : 1); sfx(q === 'perfect' ? 'perfect' : 'block'); if (q === 'perfect') { freeze.current = performance.now() + 90; shake(hud, 0.8) } }
@@ -281,7 +284,7 @@ export default function Fight({ world, g, team, ids, at, z, hud, size, stage3, b
       {combo > 1 && <div key={combo} className="dw-combo" data-testid="dw-combo"><b>{combo}</b> HIT</div>}
       {drag && <span className="dw-drag" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.k === 'normal' ? 'โจมตี' : short(pf[drag.k].name)}</span>}
       <div className="dw-ftop">{tg.map((x, i) => { const v = X?.foes[i]; return <div key={i} className={`dw-fbar ${tg.length > 1 && target === i ? 'aim' : ''}`} onClick={() => x[1] > 0 && setTarget(i)}><small><b>{nameOf(x[0])}</b>{boss && <b className="dg-tag">BOSS</b>} <i style={{ color: ELEMENT[prof[x[0]]?.element] }}>{prof[x[0]]?.element}</i> <span data-testid="dg-foe-hp">{x[1]}/{x[2]}</span></small><Bar v={x[1]} max={x[2]} color="#f87171" h={11} />{v?.poiseMax ? <Bar v={v.broken ? v.poiseMax : v.poise} max={v.poiseMax} color={v.broken ? '#fde047' : '#e2e8f0'} h={5} /> : null}{tags(v)}</div> })}
-        <div className="dw-fline"><p className="dg-lineout" data-testid="dg-line">{line}</p><div className="dg-order" data-testid="dg-order">{orderQ.map((o, i) => <span key={i} className={`${o.who} ${i ? '' : 'first'}`}>{o.who === 'T' ? <Hero look={g.w.look} stage={stage3} size={24} still /> : <Mon sha={o.who === 'ally' ? book.art(tm[o.i][0]) : enemies[o.i]?.sha256} img={img} size={24} right={o.who === 'ally'} still />}</span>)}</div></div></div>
+        <div className="dw-fline"><p className="dg-lineout" data-testid="dg-line">{beat && hints.left() ? (beat.kind === 'parry' ? 'กด GUARD ตอนมันถึงเส้นขาว' : 'ปัดท่าใส่ศัตรูตอนกรอบหดพอดีตัว') : line}</p><div className="dg-order" data-testid="dg-order">{orderQ.map((o, i) => <span key={i} className={`${o.who} ${i ? '' : 'first'}`}>{o.who === 'T' ? <Hero look={g.w.look} stage={stage3} size={24} still /> : <Mon sha={o.who === 'ally' ? book.art(tm[o.i][0]) : enemies[o.i]?.sha256} img={img} size={24} right={o.who === 'ally'} still />}</span>)}</div></div></div>
       {bell && <Signal key={bell.n} kind={enemy.id} text={enemy.tell} still={wait} wide={phones} onDone={(ok) => { if (ok) banner('ตอบถูกจังหวะ!', { tone: 'blue', at: hud, ms: 800 }); else { sfx('error'); banner('จังหวะไม่ตรง', { tone: 'red', at: hud, ms: 700 }) } advance({ move: ok ? 'counter' : 'feed' }) }} />}
       <div className="dw-fbot">
         <div className="dw-mine">{tm.map((x, i) => <div key={i} className={i ? 'help' : ''}><small><b>{nameOf(x[0])}</b> {x[1]}/{x[2]}</small><Bar v={x[1]} max={x[2]} h={i ? 6 : 10} />{!i && <span className="dw-en" title="พลังงาน">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= x[3] ? 'on' : ''} />)}</span>}{!i && tags(me)}</div>)}
@@ -340,9 +343,10 @@ const Signal = (p) => (p.kind === 'BY' ? <Clock {...p} /> : <Bell {...p} />)
 export function Rules({ onClose }) {
   return <div className="dg-sheet" role="dialog" aria-label="กลไกการต่อสู้" data-testid="dg-rules" onClick={(e) => e.target === e.currentTarget && onClose()}><div className="dg-sheet-in dg-rules">
     <div className="dg-sheet-head"><b>กลไกการต่อสู้</b><button type="button" className="dg-close" onClick={onClose} aria-label="ปิด">✕</button></div>
+    <h4>วิธีสู้</h4><p><b>ศัตรูเข้ามา:</b> กด GUARD (หรือแตะสนาม หรือ Space) ตอนมันถึงเส้นขาวหน้าคู่หู ตรงพอดีคือสะท้อนกลับ กดเร็วไปโล่จะตกก่อน<br /><b>ตาคู่หู:</b> กรอบสี่มุมหดเข้าหาศัตรู ปัดท่าใส่ศัตรูหรือแตะท่าตอนกรอบพอดีตัว สั่งไว้ก่อนก็ได้ คู่หูจะรอจนพลังงานพอ<br /><b>ไม่กดอะไรเลย</b> คู่หูสู้เองได้ แต่บอสจะยากกว่ามาก</p>
     <h4>แพ้ทาง</h4><p><b style={{ color: ELEMENT.Vaccine }}>Vaccine</b> ▶ <b style={{ color: ELEMENT.Virus }}>Virus</b> ▶ <b style={{ color: ELEMENT.Data }}>Data</b> ▶ <b style={{ color: ELEMENT.Vaccine }}>Vaccine</b> · ได้เปรียบ ×1.15 และตีเกราะแรง 2 เท่า · เสียเปรียบ ×0.87</p>
     <h4>เกจเกราะ</h4><p>โจมตี 1 · ท่าประจำ 2 · ท่าไม้ตาย 3 · จังหวะเป๊ะ +1 · ปัดป้องเป๊ะ −2 ถึง −3 เมื่อหมดเกจศัตรูหยุด 2 จังหวะ รับดาเมจ ×1.3 และคลื่นที่ชาร์จไว้ถูกยกเลิก</p>
-    <h4>จังหวะ</h4><p>ตี: เป๊ะ ×1.15 และคริ +6% · ดี ×1.05 · พลาด ×0.9 &nbsp;|&nbsp; ปัดป้อง: เป๊ะ รับ 45% และพลังงาน +1 · ดี รับ 75% · ปิดปุ่ม "จังหวะ" ได้ถ้าอยากเล่นสบาย ๆ</p>
+    <h4>จังหวะ</h4><p>ตี: เป๊ะ ×1.15 และคริ +6% · ดี ×1.05 · พลาด ×0.9 &nbsp;|&nbsp; ปัดป้อง: เป๊ะ รับ 45% และพลังงาน +1 · ดี รับ 75% · ปิดปุ่ม "จังหวะ" ได้ถ้าอยากเล่นสบาย ๆ (ศัตรูจะเบาลงด้วย มีผลศึกหน้า)</p>
     <h4>คอมโบ</h4><p>ท่าที่ปุ่มเรืองแสงคือท่าที่ได้โบนัสตอนนี้ เช่น ติดไฟแล้วใช้ท่าจุดระเบิด ×1.25, มีเครื่องหมาย ×1.2, เป้าเหลือน้อยแล้วปิดฉาก ×1.2</p>
     <h4>สถานะ</h4><p>{Object.values(STATUS).map(([e, t]) => <span key={t} className="dg-lootchip">{e} {t}</span>)}</p>
     <h4>สูตรดาเมจ</h4><p className="dg-formula">ATK × 100 ÷ (100 + DEF) × ท่า% × แพ้ทาง × คอมโบ × จังหวะ × คริ 1.35<br />HP = 145 + P×0.41 + Lv×7 · ATK = 23 + P×0.12 + Lv×1.9 · DEF = 14 + P×0.07 + Lv×1.1 (คูณบทบาทและโบนัส)</p>

@@ -33,7 +33,9 @@ with sync_playwright() as p:
         if pg.locator(T('dg-feed')).count(): pg.locator(T('dg-feed')).click(); turns += 1
         else:
             for k in ('dg-ultimate', 'dg-special', 'dg-normal'):
-                if pg.locator(T(k)).count(): pg.locator(T(k)).click(timeout=2000); pg.wait_for_timeout(60)
+                try: pg.locator(T(k)).click(timeout=1200) # the fight may end between two of them
+                except Exception: pass
+                pg.wait_for_timeout(60)
         pg.wait_for_timeout(300)
     ok(turns >= 3 or not pg.locator(T('dg-battle')).count(), f'waiting for his word: orders without energy never stop the fight ({turns} turns)')
     if pg.locator(T('dg-battle')).count(): g.more('dw-wait'); (g.fight() if pg.locator(T('dg-battle')).count() else None)
