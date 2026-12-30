@@ -17,12 +17,13 @@ export const walkOf = (f) => ({ camps: { town: 1 }, open: {}, sp: {}, gt: {}, ki
 export const backAt = (rec, key, kind) => { if (!rec) return 0; const [a, b] = BACK[kind]; return rec.t + (a + ((hash(key + rec.g) % 1000) / 1000) * (b - a)) * MIN }
 export const genOf = (w, key) => w.sp[key]?.g || 0
 
+/** more = what cards add to the chance of glowing ones, percent, the same as in the idle hunt */
 /** everything that stands on a map now: packs, the elite on its round, the boss in his den */
-export function standing(f, id, now = Date.now()) {
-  const m = MAPS[id], w = walkOf(f), out = []; if (!m.land) return out; const night = isNight(new Date(now)), odds = NIGHT.glow * (night && isFullMoon(new Date(now)) ? NIGHT.moonMult : 1), glows = (key, n) => night && hash(`${key}glow${n}`) % 10000 < odds * 10000
+export function standing(f, id, now = Date.now(), more = 0) {
+  const m = MAPS[id], w = walkOf(f), out = []; if (!m.land) return out; const night = isNight(new Date(now)), odds = NIGHT.glow * (night && isFullMoon(new Date(now)) ? NIGHT.moonMult : 1) * (1 + more / 100), glows = (key, n) => night && hash(`${key}glow${n}`) % 10000 < odds * 10000
   for (const p of m.packs) { const key = `${id}:${p[0]}`, g = genOf(w, key); if (backAt(w.sp[key], key, 'pack') > now) continue; const mons = packOf(id, p[0], g); out.push({ key, id: `w:${key}:${g}`, x: p[1], y: p[2], r: p[3], mons, glow: mons.map((_, i) => glows(key + g, i)), sleeps: p[5] === 'sleeps', kind: 'pack' }) }
   if (m.elite) { const key = `${id}:elite`, g = genOf(w, key); if (backAt(w.sp[key], key, 'elite') <= now) out.push({ key, id: `w:${key}:${g}`, x: m.elite[1][0][0], y: m.elite[1][0][1], round: m.elite[1], mons: [eliteOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'elite' }) }
-  if (m.boss) { const key = `${id}:boss`, g = genOf(w, key); if (backAt(w.sp[key], key, 'boss') <= now && bossUp(f, m.land)) out.push({ key, id: `w:${key}:${g}`, x: m.boss[1], y: m.boss[2], r: 0, mons: [bossOf(MAP_BY_ID[m.land]).id], glow: [false], kind: 'boss' }) }
+  if (m.boss) { const key = `${id}:boss`, g = genOf(w, key); if (backAt(w.sp[key], key, 'boss') <= now && bossUp(f, m.land)) out.push({ key, id: `w:${key}:${g}`, x: m.boss[1], y: m.boss[2], r: 0, mons: [bossOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'boss' }) }
   return out
 }
 /** the next moment at which something comes back on a map, or null */

@@ -1,5 +1,5 @@
 import { usePageIn } from './lib/pageFx'
-import { startAppSounds } from './lib/appSounds'
+import { startAppSounds, quietly } from './lib/appSounds'
 import { useEffect, useRef, useState, Suspense } from 'react'
 import Moments from './components/Moments'
 import JuiceLayer from './components/JuiceLayer'
@@ -121,7 +121,7 @@ function SnapshotWriter() {
       const st = useStore.getState()
       const prev = st.items[`snap-${date}`]?.data
       if (prev && Math.abs(prev.net - summary.net) < 1) return
-      st.put('snap', { id: `snap-${date}`, date, net: summary.net, assets: summary.assets, debts: summary.debts, portfolio: summary.portfolio })
+      quietly(() => st.put('snap', { id: `snap-${date}`, date, net: summary.net, assets: summary.assets, debts: summary.debts, portfolio: summary.portfolio }))
     }, 4000)
     return () => clearTimeout(t)
   }, [summary.net]) // eslint-disable-line
@@ -139,7 +139,7 @@ function AlertWatcher() {
       const p = assetPrice(asset, quotes)
       if (p == null) continue
       if ((al.op === '>=' && p >= al.price) || (al.op === '<=' && p <= al.price)) {
-        st.put('alert', { ...al, triggeredAt: new Date().toISOString() })
+        quietly(() => st.put('alert', { ...al, triggeredAt: new Date().toISOString() }))
         const name = assetLabel(asset)
         const msg = `${name} ${al.op === '>=' ? 'ขึ้นถึง' : 'ลงถึง'} ${al.price.toLocaleString()} แล้ว (ตอนนี้ ${p.toLocaleString(undefined, { maximumFractionDigits: 4 })})`
         st.showToast('🔔 ' + msg)
@@ -200,7 +200,7 @@ export default function App() {
   useSlipReminder(ready)
   useEffect(() => {
     if (!ready) return
-    const run = () => { processDueSubs(); processInstallments() }
+    const run = () => quietly(() => { processDueSubs(); processInstallments() })
     const t = setTimeout(run, 1500)
     const iv = setInterval(run, 30 * 60_000)
     return () => { clearTimeout(t); clearInterval(iv) }

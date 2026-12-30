@@ -36,7 +36,9 @@ export function soundOfChange(old, now, dirty = {}) {
 }
 export const DENY = /ไม่สำเร็จ|ไม่ได้|ผิดพลาด|ไม่พอ|ไม่ถูกต้อง|ไม่ตรง|เต็มแล้ว|(ใส่|เลือก|กรอก).*ก่อน/
 
-let on = false, touched = 0, last = 0, queued = null, timer = 0
+let on = false, touched = -1e9, last = -1e9, queued = null, timer = 0, light = null, muted = false
+/** what the app writes down by itself (the day's snapshot, a due bill, a price reached) has no sound, whatever he touched just before */
+export const quietly = (fn) => { muted = true; try { return fn() } finally { muted = false } }
 const mine = () => performance.now() - touched < 1600
 /** acts are gathered for a breath, so saving a bill with its notice is one sound */
 function say(name) {
@@ -44,7 +46,11 @@ function say(name) {
   if (!timer) timer = setTimeout(() => { const s = queued; queued = null; timer = 0; if (inGame()) return; last = performance.now(); sfx(s) }, 40)
 }
 /** the light touches: a page, a sheet, a switch. They wait a moment and stay out of the way of a real sound */
-function touch(name) { const at = performance.now(); setTimeout(() => { if (inGame() || queued || last > at - 60) return; sfx(name) }, 70) }
+const LIGHT = ['a_key', 'a_switch', 'a_nav', 'a_sheet'] // a button that opens a sheet is one touch: the later one says more
+function touch(name) {
+  if (light) { if (LIGHT.indexOf(name) > LIGHT.indexOf(light.name)) light.name = name; return }
+  light = { name, at: performance.now() }; setTimeout(() => { const l = light; light = null; if (inGame() || queued || last > l.at - 60) return; last = performance.now(); sfx(l.name) }, 70)
+}
 
 /** a sheet that slides up (components/ui.jsx) */
 export const sheetSound = () => { if (on && mine()) touch('a_sheet') }
@@ -60,7 +66,7 @@ export function startAppSounds() {
     else touch('a_key')
   }, { passive: true })
   useStore.subscribe((s, p) => {
-    if (s.items !== p.items && p.ready && mine()) say(soundOfChange(p.items, s.items, s.dirty))
+    if (s.items !== p.items && p.ready && !muted && mine()) say(soundOfChange(p.items, s.items, s.dirty))
     if (s.toast && s.toast !== p.toast && mine()) say(DENY.test(s.toast.text) ? 'a_deny' : 'a_note')
   })
 }

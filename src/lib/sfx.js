@@ -21,7 +21,7 @@ function ac() {
     const n = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2 }
     const cv = ctx.createConvolver(), wet = ctx.createGain(); cv.buffer = ir; wet.gain.value = 0.5; room = ctx.createGain(); room.connect(cv).connect(wet).connect(master)
   }
-  if (ctx.state === 'suspended') ctx.resume()
+  if (ctx.state === 'suspended') ctx.resume()?.catch?.(() => { /* the browser wants a touch first */ })
   return ctx
 }
 const vol = () => { try { const v = useStore.getState().ui.sfxVol; return v == null ? 0.7 : Math.max(0, Math.min(1, +v)) } catch { return 0.8 } }

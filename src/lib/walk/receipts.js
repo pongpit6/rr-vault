@@ -38,10 +38,10 @@ export const lengthen = (cur, i, t) => ({ id: i.id, to: (cur?.id === i.id && cur
  * apply a receipt: → new farm, or null when it was paid before or would take what is not there.
  * add = numbers by path · x, w, day = EXP of every monster, who gets it, the day · eq = the pieces of equipment that came · fiat = paid at once for pieces sold (lib/rpg.js pays it) · i = something that works for days · c = cards ('n:wolf', glowing 'g:wolf', for the hundredth win 'pn:', 'pg:')
  */
-export function settle(f, id, { add = {}, eq = null, day = null, x = null, w = null, fiat = 0, i = null, c = null, t = Date.now() }) {
+export function settle(f, id, { add = {}, eq = null, day = null, x = null, w = null, fiat = 0, i = null, c = null, q = null, t = Date.now() }) {
   if (paid(f, id)) return null; let out = f
   for (const [p, n] of Object.entries(add)) { if (n < 0 && num(at(out, p)) + n < 0) return null; out = addTo(out, p, n) }
-  const st = stOf(f), rec = { t, add, ...(eq?.length ? { eq } : {}), ...(x ? { x, w, day, n0: st.d === day ? st.n : 0 } : {}), ...(fiat ? { fiat } : {}), ...(i ? { i } : {}), ...(c?.length ? { c } : {}) }
+  const st = stOf(f), rec = { t, add, ...(eq?.length ? { eq } : {}), ...(x ? { x, w, day, n0: st.d === day ? st.n : 0 } : {}), ...(fiat ? { fiat } : {}), ...(i ? { i } : {}), ...(c?.length ? { c } : {}), ...(q ? { q } : {}) }
   if (x) {
     const c = count(st, [rec]), h = out.huntXp, xp = Math.floor(c.raw + 1e-6); out = put(put(out, 'walk.day', { d: c.d, n: c.n }), 'walk.xr', rnd4(c.raw - xp)); if (xp) for (const k of w || []) out = addTo(out, `mxp.${k}`, xp)
     out = { ...out, huntXp: { date: day, day: (h?.date === day ? num(h.day) : 0) + xp, total: num(h?.total) + xp } }
@@ -80,7 +80,8 @@ export function mergeWalk(base, local, remote, out) {
   const shut = new Set(all0.filter(closed)), ids = all0.filter((k) => !rl[k]?.no && !rr[k]?.no && !shut.has(k)), byTime = (a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1), all = ids.map((k) => [k, one(k)]).sort(byTime); let f = { ...out.farm }
   const recs = [...moved.map((k) => rb[k]), ...fl.map((k) => rl[k]), ...fr.map((k) => rr[k])], paths = new Set(recs.flatMap((x) => Object.keys(x.add))), sum = (l, rc, p) => l.reduce((a, k) => a + num(rc[k].add[p]), 0), run = {}, off = [], e6 = (v) => (Math.abs(v) < 1e-6 ? 0 : v)
   for (const p of paths) { const b = num(at(B, p)) - sum(moved, rb, p), dl = e6(num(at(L, p)) - b - sum(fl, rl, p)), dr = e6(num(at(R, p)) - b - sum(fr, rr, p)); run[p] = b + (STOCK.test(p) ? stock(dl, dr) : Math.max(dl, dr)) }
-  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0)) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
+  // a hand-in for something counted (q: [counter, goal]) stands only as long as the counter still reaches it: the win that filled it may be the one that does not count
+  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || (x.q && num(run[x.q[0]] ?? at(out.farm, x.q[0])) < x.q[1])) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
   for (const p of paths) f = put(f, p, Math.max(0, Math.round(run[p] * 1000) / 1000))
   const rc = { ...rb, ...r0, ...l0 }; for (const k of shut) delete rc[k]; for (const [k, x] of all) rc[k] = x
   for (const k of new Set([...off, ...Object.keys(rc).filter((q) => rl[q]?.no || rr[q]?.no)])) rc[k] = { t: (one(k) || rc[k]).t, add: {}, no: 1 }

@@ -79,7 +79,7 @@ export function hand(f, id, week, now = Date.now()) {
   const q = Q_BY_ID[id]; if (!q || !stateOf(q, f, week).ready) return null
   const add = { ...(q.need ? takeOf(q.need, f.bag || {}) : {}), [`hearts.${q.npc}`]: 1, [`walk.q.${q.rep === 'R' ? `n:${q.id}` : q.rep === 'W' ? `d:${q.id}@${week}` : `d:${q.id}`}`]: 1 }
   if (q.get.shards) add['eq.shards'] = q.get.shards; for (const [k, n] of Object.entries(q.get.kit || {})) add[`walk.kit.${k}`] = n; if (q.opens) add[`walk.open.${q.opens}`] = 1
-  return settle(f, rid(q, f, week), { add, t: now })
+  return settle(f, rid(q, f, week), { add, t: now, q: q.kind !== 'count' || q.key === 'kinds' ? null : q.key === 'chron' ? ['walk.q.entEver', 1] : [`walk.q.${key(q, week)}`, q.goal] })
 }
 export function gift(f, land, now = Date.now()) {
   const need = giftNeed(land), n = giftsOf(f); if (n >= WORKS.at(-1).at || !canGive(need, f.bag || {})) return null

@@ -66,6 +66,7 @@ with sync_playwright() as p:
         elif k: pg.wait_for_timeout(330); pg.mouse.click(W/2,H-60); n+=1
         pg.wait_for_timeout(120)
     pg.wait_for_timeout(900); ok(n>=5 and not pg.evaluate("()=>window.__walk.s.paused"),'the training post gives five beats and lets go')
+    put(12.9,18.9); T('walk-use').click(); pg.wait_for_timeout(420); T('walk-map').click(); pg.wait_for_timeout(300); ok(T('walk-practice').count()==0 and T('walk-here').count()==1,'opening the map ends the practice'); T('walk-sheet-x').click(); pg.wait_for_timeout(200); ok(not pg.evaluate("()=>window.__walk.s.paused"),'and he can walk on'); pg.wait_for_timeout(900); ok(T('walk-practice').count()==0,'nothing goes on behind it')
     go(m0,16,30)
     T('walk-close').click(); pg.wait_for_timeout(700); ok(T('walk').count()==0,'closed'); T('walk-go').click(); pg.wait_for_timeout(2200); ok(T('walk').get_attribute('data-map')=='f3','and he goes on where he stood'); T('walk-close').click(); pg.wait_for_timeout(500)
     over=pg.evaluate("()=>document.documentElement.scrollWidth-innerWidth"); ok(over<=0,f'no sideways scroll {over}')

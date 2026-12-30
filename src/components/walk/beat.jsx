@@ -16,18 +16,19 @@ export function makeJudge() {
   const J = { on: null, last: 0 }
   J.go = (kind, hold = false, o = {}) => new Promise((done) => {
     const [ms, p0, g0] = BEATS[kind], k = tapMode() === 'wide' ? 1.5 : 1, b = { ms, p: p0 * k, g: g0 * k, hold, t0: performance.now(), s: null, r: null, ...o }; J.on = b
-    const end = (r) => { J.on = null; done(r) }
+    let raf = 0; const end = (r) => { if (J.on !== b) return; J.on = null; cancelAnimationFrame(raf); done(r) }; b.end = end
     const f = () => {
-      if (b.stop) return end(0); const now = performance.now(), e = now - b.t0
+      const now = performance.now(), e = now - b.t0
       if (hold) { const h = b.s == null ? 0 : now - b.s; if (b.r != null) return end(b.r); if (b.s != null && h > ms + b.g + 160) return end(0); if (b.s == null && e > 3600) return end(0) }
       else if (e >= ms + (b.r == null ? b.g + LAG : 0)) return end(Math.max(0, b.r || 0))
-      requestAnimationFrame(f)
-    }; requestAnimationFrame(f)
+      raf = requestAnimationFrame(f)
+    }; raf = requestAnimationFrame(f)
   })
   const grade = (d, b) => (Math.abs(d) <= b.p ? 2 : Math.abs(d) <= b.g ? 1 : d < 0 ? -1 : 0)
-  J.down = (t = performance.now()) => { const b = J.on; if (!b || b.r != null) return; if (b.hold) { if (b.s == null) { b.s = t; b.held?.() } } else { b.r = grade(t - b.t0 - LAG - b.ms, b); if (b.r < 0) b.early?.() } }
-  J.up = (t = performance.now()) => { const b = J.on; if (b?.hold && b.s != null && b.r == null) b.r = Math.max(0, grade(t - b.s - b.ms, b)) }
-  J.stop = () => { if (J.on) J.on.stop = true }
+  J.down = (t = performance.now(), id = 0) => { const b = J.on; if (!b || b.r != null) return; if (b.hold) { if (b.s == null) { b.s = t; b.id = id; b.held?.() } } else { b.r = grade(t - b.t0 - LAG - b.ms, b); if (b.r < 0) b.early?.() } }
+  /** only the finger that holds may let go; a touch taken away by the phone is a miss, not a shot */
+  J.up = (t = performance.now(), id = 0, lost = false) => { const b = J.on; if (b?.hold && b.s != null && b.r == null && b.id === id) b.r = lost ? 0 : Math.max(0, grade(t - b.s - b.ms, b)) }
+  J.stop = () => J.on?.end(0)
   /** 0 to 1 and a little over: how near the marks are */
   J.at = () => { const b = J.on; return !b ? null : (b.hold ? (b.s == null ? 0 : performance.now() - b.s) : performance.now() - b.t0) / b.ms }
   return J
