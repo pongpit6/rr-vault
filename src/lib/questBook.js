@@ -54,10 +54,11 @@ export const giftsOf = (f) => f.walk?.q?.gifts || 0
 export const worksStage = (f) => WORKS.filter((w) => giftsOf(f) >= w.at).length
 
 const key = (q, week) => (q.rep === 'W' ? `${q.key || q.id}@${week}` : q.key || q.id)
-const nth = (q, f, week) => (q.rep === 'S' ? 0 : q.rep === 'W' ? week : f.walk?.q?.[`n:${q.id}`] || 0)
 /** the number of a hand-in. One that was undone when two devices came together (receipts.js) stays undone; the next try has a number of its own */
 const free = (f, id) => { while (f.walk?.rc?.[id]?.no) id += 'x'; return id }
-const rid = (q, f, week) => free(f, `q:${q.id}:${nth(q, f, week)}`)
+/** what he may do as often as he likes gets a number nobody else has: two devices that both gave their own things are both right */
+const uid = (now) => `u${now.toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`
+const rid = (q, f, week, now) => (q.rep === 'R' ? `q:${q.id}:${uid(now)}` : free(f, `q:${q.id}:${q.rep === 'W' ? week : 0}`))
 const doneAt = (q, f, week) => (q.rep === 'S' ? !!f.walk?.q?.[`d:${q.id}`] : q.rep === 'W' ? !!f.walk?.q?.[`d:${q.id}@${week}`] : false)
 /** where a quest stands: { p, goal, done, ready, locked } */
 export function stateOf(q, f, week) {
@@ -79,11 +80,11 @@ export function hand(f, id, week, now = Date.now()) {
   const q = Q_BY_ID[id]; if (!q || !stateOf(q, f, week).ready) return null
   const add = { ...(q.need ? takeOf(q.need, f.bag || {}) : {}), [`hearts.${q.npc}`]: 1, [`walk.q.${q.rep === 'R' ? `n:${q.id}` : q.rep === 'W' ? `d:${q.id}@${week}` : `d:${q.id}`}`]: 1 }
   if (q.get.shards) add['eq.shards'] = q.get.shards; for (const [k, n] of Object.entries(q.get.kit || {})) add[`walk.kit.${k}`] = n; if (q.opens) add[`walk.open.${q.opens}`] = 1
-  return settle(f, rid(q, f, week), { add, t: now })
+  return settle(f, rid(q, f, week, now), { add, t: now })
 }
 export function gift(f, land, now = Date.now()) {
   const need = giftNeed(land), n = giftsOf(f); if (n >= WORKS.at(-1).at || !canGive(need, f.bag || {})) return null
-  return settle(f, free(f, `gift:${n}`), { add: { ...takeOf(need, f.bag), 'walk.q.gifts': 1, 'eq.shards': GIFT_GET.shards }, t: now })
+  return settle(f, `gift:${uid(now)}`, { add: { ...takeOf(need, f.bag), 'walk.q.gifts': 1, 'eq.shards': GIFT_GET.shards }, t: now })
 }
-/** counters of weeks long gone are dropped; that a weekly quest was handed in is remembered for ten weeks longer, for a device that was away */
-export const tidy = (q = {}, week) => { const old = [...new Set(Object.keys(q).filter((k) => /^d:.*@/.test(k)).map((k) => k.split('@')[1]))].filter((w) => w < week).sort().slice(0, -10); return Object.fromEntries(Object.entries(q).filter(([k]) => !k.includes('@') || k.endsWith(`@${week}`) || (k.startsWith('d:') && !old.includes(k.split('@')[1])))) }
+/** counters of weeks long gone are dropped; that a weekly quest was handed in (a few bytes) is never forgotten, for a device that was away */
+export const tidy = (q = {}, week) => Object.fromEntries(Object.entries(q).filter(([k]) => !k.includes('@') || k.endsWith(`@${week}`) || k.startsWith('d:')))
