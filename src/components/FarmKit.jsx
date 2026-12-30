@@ -18,7 +18,7 @@ import { lifeOf, livesOf } from '../lib/mapLife'
 import CardAlbum, { PityBar } from './CardAlbum'
 import * as HA from '../lib/huntAdvice'
 import HuntFull from './HuntFull'
-import { WalkDoor } from './walk/Door'
+import { WalkDoor, HuntMode } from './walk/Door'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct, pityNeed } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
 import { CORE_LORE, CORE_STORY, CORE_STEPS, CORE_CAST } from '../lib/crystalLore'
@@ -27,7 +27,7 @@ import { useStore } from '../store'
 import { LANG_TH } from '../lib/course'
 import ItemGrid, { DetailHead } from './ItemGrid'
 import CraftPage from './town/CraftPage'
-import { SHADOW_BY_ID, STAMINA_BASE, STAMINA_BONUS_MAX, CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND, dayKey } from '../lib/farm'
+import { bossesUp, keepsBoss, SHADOW_BY_ID, STAMINA_BASE, STAMINA_BONUS_MAX, CORE, coreOpen, coreWinRate, aranOpen, ARAN_COST, winChance, MAPS, MAP_BY_ID, MON_BY_ID, MATS, TREE, rankCost, mapUnlocked, itemName, itemPrice, itemIcon, RELICS, RELIC_BY_ID, NPC_INFO, SHADOWS, SHADOW_SLOT_LV, enhStep, ENH_FX, SHARDS_PER_GOLD, MAP_MODES, huntMaps, mapWinRate, LOOT, RARE_ODDS, rareOf, matUse, happyBonusChance, HUNT_XP_KIND, dayKey } from '../lib/farm'
 import { monPower, BOSS_AFTER, trophyPrice, bossOf, eliteOf, normalsOf, mirrorMon, toggleFaceFix, faceFixes, clearFaceFixes } from '../lib/farmData'
 import { MAP_LORE, MON_LORE, STORY, STORY_STEPS } from '../lib/farmLore'
 import { TROPHY_LORE, MAT_LORE } from '../lib/itemLore'
@@ -215,7 +215,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           {inCore && <Bar pct={Math.min(1, ((f.core?.wins || 0) - BOSS_AFTER * (f.core?.warden || 0)) / BOSS_AFTER)} color="#22d3ee" />}
           {inCore ? null
             : star ? <><div className="text-[11px] text-slate-500">ฝันร้าย {star} ดาว กฎ{NM_LAWS[nmLaw(star, map)].th}: บอส “{bossOf(map).name}” ออกหลังชนะครบ {NM_BOSS_AFTER} ตัว (ตอนนี้ {Math.min(NM_BOSS_AFTER, nmOf(f).k[map.id] || 0)})</div><Bar pct={(nmOf(f).k[map.id] || 0) / NM_BOSS_AFTER} color="#a855f7" /></>
-            : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</div>
+            : <><div className="text-[11px] text-slate-500">{map.name}: บอส “{bossOf(map).name}” {bossesUp(f, map.id) > 0 && keepsBoss(f) ? <>ตื่นแล้ว รอคุณไปสู้เอง{bossesUp(f, map.id) > 1 ? ` ×${bossesUp(f, map.id)}` : ''}</> : <>จะออกมาเมื่อล่าครบ {bossNext} ตัว (ตอนนี้ {kills})</>}</div>
           <Bar pct={kills / bossNext} color="#ef4444" />
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500" data-testid="map-life" data-pct={life.pct}><Emo e="🌸" size={16} /><b className="text-slate-700">Map Life {life.pct}%</b><span>{life.pct >= 100 ? 'แมพนี้บานเต็มที่แล้ว' : life.p < 1 ? 'ล่าต่อ สีของแมพจะค่อย ๆ กลับมา' : 'ล้มบอสอีก ดอกไม้จะเพิ่มขึ้น'}</span></div>
           <Bar pct={life.pct / 100} color="#ec4899" /></>}
@@ -259,6 +259,7 @@ export function Hunt({ rpg, route = null }) {
       <AwayCard rpg={rpg} />
       {!wide && <HuntBattleCard rpg={rpg} />}
       <WalkDoor rpg={rpg} />
+      <HuntMode rpg={rpg} />
       <Energy rpg={rpg} />
       {route}
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}

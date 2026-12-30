@@ -11,8 +11,12 @@ import { diff, settle, put, packId } from './receipts'
 export { STEPS, stepOf } from './receipts'
 
 export const MIN = 6e4, BACK = { pack: [25, 35], elite: [40, 50], boss: [40, 40], gather: [360, 360] }
+/** an elite he beat comes back sooner to one who goes on hunting: after so many kills of his own in that land, but not before ten minutes */
+export const ELITE_AFTER = 15, ELITE_MIN = 10 * MIN
+export const eliteLeft = (w, land, key) => (w.sp[key] ? Math.max(0, ELITE_AFTER - ((w.ek?.[land] || 0) - (w.sp[key].k || 0))) : 0)
+export const eliteAt = (w, land, key) => { const r = w.sp[key]; if (!r) return 0; const t = backAt(r, key, 'elite'); return eliteLeft(w, land, key) ? t : Math.min(t, r.t + ELITE_MIN) }
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
-export const walkOf = (f) => ({ camps: { town: 1 }, open: {}, sp: {}, gt: {}, kit: {}, up: {}, miss: {}, q: {}, seen: {}, ...(f?.walk || {}) })
+export const walkOf = (f) => ({ camps: { town: 1 }, open: {}, sp: {}, gt: {}, kit: {}, up: {}, miss: {}, q: {}, seen: {}, ek: {}, ...(f?.walk || {}) })
 /** when something beaten or picked is back: a fixed moment, a little different for each time */
 export const backAt = (rec, key, kind) => { if (!rec) return 0; const [a, b] = BACK[kind]; return rec.t + (a + ((hash(key + rec.g) % 1000) / 1000) * (b - a)) * MIN }
 export const genOf = (w, key) => w.sp[key]?.g || 0
@@ -22,7 +26,7 @@ export const genOf = (w, key) => w.sp[key]?.g || 0
 export function standing(f, id, now = Date.now(), more = 0) {
   const m = MAPS[id], w = walkOf(f), out = []; if (!m.land) return out; const night = isNight(new Date(now)), odds = NIGHT.glow * (night && isFullMoon(new Date(now)) ? NIGHT.moonMult : 1) * (1 + more / 100), glows = (key, n) => night && hash(`${key}glow${n}`) % 10000 < odds * 10000
   for (const p of m.packs) { const key = `${id}:${p[0]}`, g = genOf(w, key); if (backAt(w.sp[key], key, 'pack') > now) continue; const mons = packOf(id, p[0], g); out.push({ key, id: `w:${key}:${g}`, x: p[1], y: p[2], r: p[3], mons, glow: mons.map((_, i) => glows(key + g, i)), sleeps: p[5] === 'sleeps', kind: 'pack' }) }
-  if (m.elite) { const key = `${id}:elite`, g = genOf(w, key); if (backAt(w.sp[key], key, 'elite') <= now) out.push({ key, id: `w:${key}:${g}`, x: m.elite[1][0][0], y: m.elite[1][0][1], round: m.elite[1], mons: [eliteOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'elite' }) }
+  if (m.elite) { const key = `${id}:elite`, g = genOf(w, key); if (eliteAt(w, m.land, key) <= now) out.push({ key, id: `w:${key}:${g}`, x: m.elite[1][0][0], y: m.elite[1][0][1], round: m.elite[1], mons: [eliteOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'elite' }) }
   if (m.boss) { const key = `${id}:boss`, g = genOf(w, key); if (backAt(w.sp[key], key, 'boss') <= now && bossUp(f, m.land)) out.push({ key, id: `w:${key}:${g}`, x: m.boss[1], y: m.boss[2], r: 0, mons: [bossOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'boss' }) }
   return out
 }
@@ -51,12 +55,12 @@ export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks 
     if (l.eq) { const u = `w${hash(`${enc.id}+${i}`).toString(36)}`; if (l.eq.act === 'keep') { const e = { ...g.eq.bag.find((q) => q.u === l.eq.u), u }; g.eq = { ...g.eq, bag: g.eq.bag.map((q) => (q.u === l.eq.u ? e : q)) }; eq.push(e) } l.eq = { ...l.eq, u } }
     x.push(huntXpOf(mon, m.glow) * (ctx.xpOf?.(mon.id) || 1) * (ctx.xpPct || 1) * (even ? EVEN_XP : 1)); loot.push({ mon: mon.id, glow: m.glow, ...l })
   })); if (!loot.length) return null
-  const add = { ...diff(f0, g), ...(marks ? marks(loot) : {}), [`walk.sp.${enc.key}.g`]: 1 }, fiat = g.eq?.pend || 0, sold = g.eq?.sold || 0
+  const add = { ...diff(f0, g), ...(marks ? marks(loot) : {}), [`walk.sp.${enc.key}.g`]: 1, [`walk.ek.${MON_BY_ID[mons[0].id].map}`]: loot.length }, fiat = g.eq?.pend || 0, sold = g.eq?.sold || 0
   // pieces, cards and books come with the copy; the numbers with the receipt
   let out = { ...f0, eq: g.eq && { ...g.eq, shards: f0.eq?.shards || 0, pend: f0.eq?.pend || 0, sold: f0.eq?.sold || 0 } }; for (const k of ['cards', 'glowCards', 'cardSpare', 'glowSpare', 'cardPity', 'glowPity']) if (g[k] !== f0[k]) out[k] = g[k]
   out = settle(out, enc.id, { add, eq, day, x, w: [...new Set(['knight', ...(ctx.joined || [])])], fiat, c: loot.flatMap((l) => [l.card && `n:${l.card.id}`, l.glowCard && `g:${l.glowCard.id}`, ...(l.pity || []).map((q) => `p${q.glow ? 'g' : 'n'}:${q.id}`)].filter(Boolean)), t: now }); if (!out) return null
   const W = out.walk, seen = { ...(W.seen || {}) }; for (const l of loot) seen[l.mon] = 1
-  return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
+  return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now, ...(enc.key.endsWith(':elite') ? { k: W.ek?.[MON_BY_ID[mons[0].id].map] || 0 } : {}) } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
 }
 /** a pack that ran away to the last one: gone, nothing paid */
 export const ranAway = (f, enc, now = Date.now()) => { const out = gone(walkOf(f), enc) ? null : settle({ ...f, walk: walkOf(f) }, enc.id, { add: { [`walk.sp.${enc.key}.g`]: 1 }, t: now }); return out && put(out, `walk.sp.${enc.key}.t`, now) }

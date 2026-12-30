@@ -71,6 +71,7 @@ import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import * as FI from './walk/field'
 import * as WC from './walk/craft'
+import * as LS from './walk/lease'
 import * as QB from './questBook'
 import { settle as settleWalk } from './walk/receipts'
 import { nmTotal, NM_STARS, nmOf } from './nightmare'
@@ -1000,6 +1001,7 @@ export function useRpg() {
   const huntXpOne = (fx) => { const route = routeOfWeek(weekKey()), routeXp = Math.max(0, Math.min(ROUTE_XP, V2_CAP.xp - (fx.econXp || 0))); return (id) => 1 + ((fx.mastery?.[id]?.xp || 0) + (fx.research?.[id]?.xp || 0) + (MON_BY_ID[id]?.map === route ? routeXp : 0)) / 100 }
   /** n idle fights: today's discipline stamina first, then the hourly bank. away = a catch-up after time away (kept as a summary) */
   const farmFight = (n = 1, away = null, opt = {}) => {
+    if (!opt.aran && (LS.walking(F()) || F().walk?.on)) return [] // he hunts himself: nothing else moves (lib/walk/lease.js)
     const f = F(); f.bag = { ...f.bag }; f.kills = { ...f.kills }; f.dex = { ...f.dex }
     const day = dayOf(f), logs = [], nowMs = Date.now()
     const fortune = useStore.getState().items.fortune?.data || null
@@ -1139,6 +1141,10 @@ export function useRpg() {
   }
   /** where he stands, wounds, camps, choices: nothing that is paid */
   const walkSave = (patch) => { const f = F(), w = WK(f), wk = weekKey(); saveFarm({ ...f, walk: { ...w, q: QB.tidy(w.q, wk), ...patch, ...(patch.at ? { at: { ...w.at, ...patch.at, t: Date.now() } } : {}) } }); return true }
+  /** he walks: the clocks of the idle hunt and the camp stand still until he is home (lib/walk/lease.js) */
+  const leaseSave = (g, f) => { if (g !== f) saveFarm(g) }, stamNow = () => ({ stamina: rpg.energy.stamina, runs: dayOf(F()).runs })
+  const walkTake = (id) => { const f = F(); leaseSave(LS.take(f, id, Date.now(), stamNow()), f) }, walkAway = (id) => { const f = F(); leaseSave(LS.away(f, id), f) }, walkLeave = (id) => { const f = F(); leaseSave(LS.leave(f, id, Date.now(), rpg.energy.stamina), f) }, walkSettle = () => { const f = F(); leaseSave(LS.settle(f, Date.now(), rpg.energy.stamina), f) }
+  const keepBoss = (on) => setFarm({ keepBoss: !!on })
   const walkWin = (enc, mons, o = {}) => {
     const wk = weekKey(), r = FI.win(F(), enc, mons, handCtx(), { even: o.even, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
     const f = tally({ ...r.farm, walk: { ...r.farm.walk, at: { ...r.farm.walk.at, ...(o.at || {}), t: Date.now() }, hold: null } }, 'games', todayBkk())
@@ -1158,14 +1164,14 @@ export function useRpg() {
   const questGift = (land) => { const f = QB.gift({ ...F(), walk: WK(F()) }, land); if (!f) return null; const a = QB.worksStage(F()); saveFarm(f); sfx('build'); return { stage: QB.worksStage(f) > a ? QB.WORKS[QB.worksStage(f) - 1] : null, n: QB.giftsOf(f) } }
   /* ---- camp (camp.js) ---- */
   const campToggle = () => {
-    const f = F(), c = f.camp || {}, day = dayOf(f)
+    const f = LS.settle(F(), Date.now(), rpg.energy.stamina, Date.now()), c = f.camp || {}, day = dayOf(f)
     const on = !c.on
     const nc = on ? { ...c, on: true, since: new Date().toISOString(), restAt: new Date().toISOString(), restAcc: 0, wt: {}, rec: { date: day.date, stam: rpg.energy.stamina, runs: day.runs } } : { ...c, on: false, rec: null, away: null }
     // breaking camp restarts the idle clock, so the hours spent camping are not replayed as catch-up hunts
     saveFarm({ ...f, camp: nc, ...(on ? {} : { idleAt: new Date().toISOString() }) }); sfx('click'); return on
   }
   const campWork = (member, rid) => {
-    const f = F(), c = f.camp || {}, ws = { ...(c.wses || {}) }
+    const f = LS.settle(F(), Date.now(), rpg.energy.stamina, Date.now()), c = f.camp || {}, ws = { ...(c.wses || {}) }
     ws[member] = rid ? { rid, since: new Date().toISOString(), n: 0, xp: 0, got: {} } : null
     saveFarm({ ...f, camp: { ...c, work: { ...(c.work || {}), [member]: rid || null }, wses: ws } }); return true
   }
@@ -2700,6 +2706,7 @@ export function useRpg() {
       if (!r.farm.hourly?.at) { r.setFarm({ hourly: { at: new Date(nowMs).toISOString(), bank: 0 } }); return } // the hourly clock starts now
       if (r.eqMarketDue()) r.eqMarketRun() // the stall sells by the hour, even with no stamina
       if (r.boostDue()) r.syncBoost() // a gym/outfit change boosts habit FIAT from today on
+      if (r.farm.walk?.on) { if (nowMs >= r.farm.walk.on.to) r.walkSettle(); return } // he is out himself (or was: his time is taken out of the clocks first)
       if (r.farm.camp?.on) { if (nowMs - CAMP_TICK.t >= 60e3) { CAMP_TICK.t = nowMs; IDLE_LOCK.t = nowMs; r.farmFight(1) } return } // camping: rest and work run on the clock, not on stamina
       if (r.staminaLeft <= 0) return
       IDLE_LOCK.t = nowMs
@@ -2794,7 +2801,7 @@ export function useRpg() {
     equip, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, handCtx, requestFiat, heartLv, walkSave, walkWin, walkRan, walkUse, walkHold, walkGather, walkFind, walkEscort, walkCraft, walkIdle, questHand, questGift, ringAwake, benchDo, benchCtx, benchRun, raidRun, heistRun, claimGift, feastSeen, answerLetter, keepShow, benchDrink, benchClaims, benchClaim, benchGear, petRunUse, petWant, petHappy, petSnack, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, modeLaunch, modeEnd, modeTeam, modeClaim, bossPeek, craftV3Start, siegeV3Start, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, tourneyV3Start, trailV3Start, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, album: data.album || {}, farmFight, setFarm, handCtx, requestFiat, heartLv, walkSave, walkTake, walkAway, walkLeave, walkSettle, keepBoss, walkWin, walkRan, walkUse, walkHold, walkGather, walkFind, walkEscort, walkCraft, walkIdle, questHand, questGift, ringAwake, benchDo, benchCtx, benchRun, raidRun, heistRun, claimGift, feastSeen, answerLetter, keepShow, benchDrink, benchClaims, benchClaim, benchGear, petRunUse, petWant, petHappy, petSnack, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, modeLaunch, modeEnd, modeTeam, modeClaim, bossPeek, craftV3Start, siegeV3Start, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, tourneyV3Start, trailV3Start, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbBuy, herbCare, herbHarvest, gardenV3Plant, gardenV3Care, gardenV3Harvest, herbSell, herbEquip, pondZone, pondCast, fishV3Start, fishV3Bite, fishV3Hook, fishV3Reel, fishV3Quit, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

@@ -350,6 +350,11 @@ const potionTick = (f, kit) => { f.runs = (f.runs || 0) + 1; if (kit.fx.rl_flask
 /** is the boss of a map there for the hunt by hand (the same count as idle: every BOSS_AFTER kills, fewer with the badge) */
 export const bossAfterOf = (f) => relicFx(f).rl_badge || BOSS_AFTER
 export const bossUp = (f, mapId) => (f.kills?.[mapId] || 0) >= bossAfterOf(f) * ((f.bossKills?.[mapId] || 0) + 1)
+/** bosses that are awake: every BOSS_AFTER kills one, whoever did them */
+export const bossesUp = (f, mapId) => Math.max(0, Math.floor((f.kills?.[mapId] || 0) / bossAfterOf(f)) - (f.bossKills?.[mapId] || 0))
+/** "เก็บบอสไว้ให้ผม" (owner 30 Dec 2026): the idle hunt leaves up to this many awake bosses of a land to him. Untouched = on from his first fight by hand; a player who never walks notices nothing */
+export const BOSS_KEEP = 2
+export const keepsBoss = (f) => f.keepBoss ?? !!f.walk?.day
 /**
  * One monster beaten by hand (lib/walk): the same tables and odds as an idle win, with three differences agreed with the owner (30 Dec 2026):
  * no gold shards, no idle mana spent (so no storm, hawk or meteor), no stamina. f = a mutated copy. EXP is counted in lib/walk/field.js.
@@ -367,7 +372,7 @@ export function fight(f, day, ctx, mapId = f.map) {
   const norm = normalsOf(map)
   const star = nmStar(f, map, ctx.level ?? 0) // แผนที่ฝันร้าย: stronger monsters, the same drops
   const held = f.walk?.hold?.map === map.id && f.walk.hold.to > Date.now() // he stands before this boss himself (lib/walk): it waits for him
-  const mon = !held && (star ? nmBossReady(f, map) : kills >= bossAfter * (bossKills + 1)) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
+  const mon = !held && (star ? nmBossReady(f, map) : kills >= bossAfter * (bossKills + 1 + (keepsBoss(f) ? BOSS_KEEP : 0))) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
   // night hunt (19:00-05:00): monsters 10% tougher, rare drops ×1.5; some glow (trophies ×2); a full moon doubles both bonuses
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   const glow = night && rnd() < NIGHT.glow * nm * (1 + (cf.glow || 0) / 100)

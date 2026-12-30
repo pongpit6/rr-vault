@@ -15,6 +15,7 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
+import { mergeOn } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -44,6 +45,7 @@ function merge3(base, local, remote, path, localNewer) {
   }
   // where the party stands and how it is: one record, the newer one as a whole, never a place from here with the wounds from there
   if (/^farm\.walk\.(at|idle|hold)$/.test(path) && local && remote) return (local.t || local.to || 0) >= (remote.t || remote.to || 0) ? local : remote
+  if (path === 'farm.walk.on') return mergeOn(base, local, remote)
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
   if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
   if (/^farm\.cpuz\.[^.]+$/.test(path)) return bestMedal(local, remote)

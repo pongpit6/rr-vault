@@ -15,7 +15,7 @@ import { SHORT } from '../../lib/walk/need'
 import { chart, doorAt } from './radar'
 import { CRAFTS, FIGHT_ITEMS, FIELD_ITEMS, MAKERS, lasts } from '../../lib/walk/craft'
 import { WORKS, worksStage } from '../../lib/questBook'
-import { MON_BY_ID, itemName, NPC_INFO, mapUnlocked, MAP_BY_ID, bossUp, bossAfterOf } from '../../lib/farm'
+import { MON_BY_ID, itemName, NPC_INFO, mapUnlocked, MAP_BY_ID, bossUp, bossesUp, bossAfterOf } from '../../lib/farm'
 import { normalsOf, bossOf, MAPS as LANDS } from '../../lib/farmData'
 import { STANCES, MON_COUNTER, STANCE_BY_ID } from '../../lib/combatStats'
 import { NPC_BY_ID, RESIDENTS } from '../../lib/town'
@@ -98,7 +98,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   const R = useRef(rpg); R.current = rpg
   const cv = useRef(null), box = useRef(null), st = useRef(null), F = useRef(null), foot = useRef(null), mini = useRef(null), top = useRef(null), J = useRef(null); J.current ??= makeJudge()
   const [, redraw] = useReducer((n) => n + 1, 0), [map, setMap] = useState(null), [near, setNear] = useState(null), [hud, setHud] = useState(null), [panel, setPanel] = useState(null), [toasts, setToasts] = useState([]), [fade, setFade] = useState(false), [title, setTitle] = useState(null), [pad, setPad] = useState(null), [won, setWon] = useState(null), [drill, setDrill] = useState(false), [cut, setCut] = useState(null), [tab, setTab] = useState('main'), [peek, setPeek] = useState(null), [aimFor, setAimFor] = useState(null), [relay, setRelay] = useState(null), [end, setEnd] = useState(null), [fast, setFast] = useState(() => { try { return localStorage.getItem('wk_fast') === '1' } catch { return false } })
-  const hp = useRef(null), lastDo = useRef({}), whoRef = useRef('knight'), alive = useRef(true), busy = useRef(false), toastN = useRef(0), mapRef = useRef(null)
+  const leaseId = useRef(null), hp = useRef(null), lastDo = useRef({}), whoRef = useRef('knight'), alive = useRef(true), busy = useRef(false), toastN = useRef(0), mapRef = useRef(null)
   const W = () => FI.walkOf(R.current.farm), joined = () => R.current.party.filter((p) => p.joined).map((p) => p.id)
   const say = (text, o = {}) => { const id = ++toastN.current; setToasts((l) => [...l.slice(-4), { id, text, ...o }]); setTimeout(() => alive.current && setToasts((l) => l.filter((x) => x.id !== id)), o.ms || 2600) }
   const save = (patch) => R.current.walkSave(patch)
@@ -127,6 +127,11 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   }
   const packsOf = (id) => FI.standing(R.current.farm, id, Date.now(), R.current.handCtx().fx.card?.glow || 0).map((p) => ({ ...p, name: p.kind === 'pack' ? null : MON_BY_ID[p.mons[0]].name }))
   /** the ways out of a map with the names of the places behind them, and what still closes them */
+  /** how many more until the boss and the elite of this land are there, for the round map */
+  const countOf = (id) => {
+    const land = MAPS[id]?.land, f = R.current.farm, w = W(); if (!land) return null; const after = bossAfterOf(f), up = bossesUp(f, land), bk = `${mapsOf(land).find((k) => MAPS[k].boss)}:boss`, bt = FI.backAt(w.sp[bk], bk, 'boss') - Date.now(), ek = `${mapsOf(land).find((k) => MAPS[k].elite)}:elite`, er = w.sp[ek], el = er ? FI.eliteAt(w, land, ek) - Date.now() : 0
+    return { boss: up ? (bt > 0 ? `บอสกลับใน ${Math.ceil(bt / 6e4)} นาที` : `บอสพร้อมสู้${up > 1 ? ` ×${up}` : ''}`) : `บอสอีก ${Math.max(1, after * ((f.bossKills?.[land] || 0) + 1) - (f.kills?.[land] || 0))} ตัว`, up: up > 0 && bt <= 0, elite: el > 0 ? (FI.eliteLeft(w, land, ek) ? `หัวหน้าอีก ${FI.eliteLeft(w, land, ek)} ตัว` : `หัวหน้าใน ${Math.ceil(el / 6e4)} นาที`) : 'หัวหน้าเดินอยู่' }
+  }
   const doorsOf = (id) => MAPS[id].exits.map((e) => { const l = MAPS[e.to].land, u = l ? mapUnlocked(MAP_BY_ID[l], { level: R.current.level, realmTier: R.current.realm.tier }) : { ok: true }; return { e, th: MAPS[e.to].th, lock: u.ok ? null : `เปิดเมื่อถึง${u.why}` } })
   const fresh = () => { const s = st.current, id = mapRef.current; if (!s || !id) return; s.doors = doorsOf(id); s.gear = W().up; s.setEnts(entsOf(id), folkOf(id), extraOf(id), shutOf(id, W().open)); if (!s.fight) s.setPacks(packsOf(id)); s.night = isNight() ? 1 : 0; aim() }
   /** the arrow points to where the open walk leads: his own aim on the map sheet, else nothing */
@@ -143,9 +148,10 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     const land = start && Object.keys(MAPS).find((k) => MAPS[k].land === start || k === start), open = !land || !MAPS[land].land || mapUnlocked(MAP_BY_ID[MAPS[land].land], { level: rpg.level, realmTier: rpg.realm.tier }).ok
     if (land && open && MAPS[at0.map].land !== MAPS[land].land) { enter(land, MAPS[land].land ? arrive(land) : { x: 18, y: 15.6 }, true) } else enter(at0.map, at0, true)
     const key = (on) => (e) => { if (e.target.closest?.('input,textarea')) return; if (KEYS[e.code]) { if (!on) s.key(KEYS[e.code], false); else if (!s.fight && !s.paused) { e.preventDefault(); s.key(KEYS[e.code], on) } return } if (!on || e.repeat) return; if (e.code === 'Escape') { e.preventDefault(); esc.current(); return } if (['Space', 'KeyE', 'Enter'].includes(e.code)) { if (e.target.closest?.('button') && e.code !== 'KeyE' && !busy.current && !J.current.on) return; e.preventDefault(); if (J.current.on) J.current.down(e.timeStamp || performance.now(), e.code); else if (s.fight) skip.current?.(); else if (nearR.current && !s.paused) use.current(nearR.current) } else if (s.fight && /^Digit[1-5]$/.test(e.code)) hot.current(+e.code.slice(5) - 1) }
-    const dn = key(true), up = (e) => { if (['Space', 'KeyE', 'Enter'].includes(e.code) && J.current.on) J.current.up(e.timeStamp || performance.now(), e.code); key(false)(e) }, off = () => s.let(), vis = () => { if (document.hidden) { s.let(); away.current?.(); if (mapRef.current && !s.fight) save({ at: here() }) } }; addEventListener('keydown', dn); addEventListener('keyup', up); addEventListener('blur', off); document.addEventListener('visibilitychange', vis); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    const dn = key(true), up = (e) => { if (['Space', 'KeyE', 'Enter'].includes(e.code) && J.current.on) J.current.up(e.timeStamp || performance.now(), e.code); key(false)(e) }, off = () => s.let(), vis = () => { if (document.hidden) { s.let(); away.current?.(); if (mapRef.current && !s.fight) save({ at: here() }); R.current.walkAway(leaseId.current) } else R.current.walkTake(leaseId.current) }; addEventListener('keydown', dn); addEventListener('keyup', up); addEventListener('blur', off); document.addEventListener('visibilitychange', vis); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    const me = (leaseId.current = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`); R.current.walkTake(me); const keep = setInterval(() => { if (!document.hidden) R.current.walkTake(me) }, 6e4)
     const id = setInterval(() => { if (!s.fight && !s.paused) fresh() }, 20e3)
-    return () => { alive.current = false; clearInterval(id); if (mapRef.current && !s.fight) save({ at: here() }); if (s.fight) R.current.walkHold(null); s.stop(); o.disconnect(); removeEventListener('keydown', dn); removeEventListener('keyup', up); removeEventListener('blur', off); document.removeEventListener('visibilitychange', vis); document.body.style.overflow = prev; setHeat(0) }
+    return () => { alive.current = false; clearInterval(id); clearInterval(keep); setTimeout(() => R.current.walkLeave(me), 0); if (mapRef.current && !s.fight) save({ at: here() }); if (s.fight) R.current.walkHold(null); s.stop(); o.disconnect(); removeEventListener('keydown', dn); removeEventListener('keyup', up); removeEventListener('blur', off); document.removeEventListener('visibilitychange', vis); document.body.style.overflow = prev; setHeat(0) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const s = st.current, el = top.current; if (!s || !el) return; s.mini = mini.current; const f = () => { s.brow = el.getBoundingClientRect().height; s.sill = window.innerWidth < 900 ? 64 : 0 }; f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [map, hud === null]) // eslint-disable-line react-hooks/exhaustive-deps
   const inFight = !!hud, big = hud?.big; useEffect(() => { if (!map) return; const off = pushTheme(inFight ? (big ? 'boss' : 'battle') : map === 'town' ? 'town' : MAPS[map].land); setHeat(big ? 2 : 0); return off }, [map, inFight, big])
@@ -356,7 +362,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
       <SoundBtns /><button type="button" className="x" aria-label="ปิด" onClick={() => (hud ? say('ถอยก่อนแล้วค่อยออก') : onClose())} data-testid="walk-close"><X size={18} /></button>
     </header>
 
-    {!hud && map && <button type="button" className="wk-mini" aria-label="แผนที่รอบตัว กดเพื่อดูเส้นทาง" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'map' }) }} data-testid="walk-mini"><canvas ref={mini} />{isNight() && <i aria-hidden="true" />}</button>}
+    {!hud && map && <button type="button" className="wk-mini" aria-label="แผนที่รอบตัว กดเพื่อดูเส้นทาง" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'map' }) }} data-testid="walk-mini"><canvas ref={mini} />{isNight() && <i aria-hidden="true" />}{MAPS[map].land && ((c) => <span className="wk-count" data-up={c.up ? 1 : undefined} data-testid="walk-count"><b>{c.boss}</b><small>{c.elite}</small></span>)(countOf(map))}</button>}
     {title && !hud && <div className="wk-title" key={title.n} aria-hidden="true"><b>{MAPS[title.id].en}</b><span>{MAPS[title.id].th}</span></div>}
     {!hud && map && <div className="wk-hp" aria-label="HP ของทีม">{joined().map((m) => <span key={m}><Face id={m} size={34} /><i><b style={{ width: `${(hp.current?.[m] ?? 1) * 100}%` }} data-low={(hp.current?.[m] ?? 1) < 0.35 ? 1 : 0} /></i></span>)}</div>}
     {near?.act && !panel && !hud && !end && <button type="button" className="wk-use" onClick={() => use.current(near)} data-testid="walk-use">{near.act}<kbd>E</kbd></button>}
