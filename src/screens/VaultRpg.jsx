@@ -40,6 +40,7 @@ import TradeDoors from '../components/play/TradeDoors'
 import { powerOf as powerOfEq, POWER_PER_PT } from '../lib/equip'
 import { PolicyCard, RequestsCard, RouteStrip, QuestHistory } from '../components/WeeklyKit'
 import ShopPage from '../components/town/ShopPage'
+import CostumePage from '../components/town/CostumePage'
 import StallPage from '../components/town/StallPage'
 import { ProjectsCard, GoldCollectCard, LegacyCard, BuildsCard } from '../components/LegacyKit'
 import { SHOP, GEAR_TIERS, PET_PERK, PET_DEFAULT, petPerkOf } from '../lib/party'
@@ -273,6 +274,7 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopPage rpg={rpg} />}
+            {sub === 'costumes' && <CostumePage rpg={rpg} />}
             {sub === 'craft' && <><MakersCard rpg={rpg} /><WorksCard rpg={rpg} /><Workshop rpg={rpg} /><TradeDoors rpg={rpg} ids={['bench']} /></>}
             {sub === 'stall' && <StallPage rpg={rpg}><TradeDoors rpg={rpg} ids={['merchant', 'shop']} /></StallPage>}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}

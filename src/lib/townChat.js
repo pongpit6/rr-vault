@@ -3,6 +3,8 @@
  * Every conversation is a few lines back and forth, picked from what really happened today
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
+import { rainAt } from './walk/sky'
+import { SETS as COSTUMES, teamSet } from './costumes'
 import { nmTotal, NM_LEVEL } from './nightmare'
 import * as BN from './bench'
 import { MAPS } from './farmData'
@@ -294,10 +296,22 @@ export function townChats(rpg) {
     add(0.7, ['smith'], [['smith', 'ข้าตั้งเสาฝึกไว้กลางลาน มีระฆังด้วย'], ['hero', 'ไว้ซ้อมจังหวะใช่ไหม'], ['smith', 'ใช่ กดตอนขีดขาวเข้าแถบเหลือง พลาดก็ไม่เจ็บ']])
     if (far('n')) add(0.7, ['smith'], [['smith', 'ในเหมืองมีของที่ข้าทำหายไว้ตั้งแต่หนุ่ม'], ['hero', 'อะไรหรือ จะได้ช่วยมองหา'], ['smith', 'ความกล้าไง แต่ดูท่านแล้วไม่ต้องหาก็มี']])
     if (far('s')) add(0.7, ['alchemist'], [['alchemist', 'กลับจากหนองน้ำแล้วรองเท้าหนักขึ้นใช่ไหม'], ['hero', 'โคลนติดมาครึ่งกิโล'], ['alchemist', 'ดีเลย ฝากโคลนไว้ที่หน้าร้านนะ ข้าใช้ได้จริง']])
-    if (far('d')) add(0.7, ['shopgirl'], [['shopgirl', 'ทะเลทรายลมแรงไหม ผ้าคลุมผืนนั้นเย็บสองชั้นเลยนะ'], ['hero', 'เดินทวนลมได้สบาย แต่ผมข้าไม่รอด']])
+    if (far('d')) add(0.7, ['tailor'], [['tailor', 'ทะเลทรายลมแรงไหม ผ้าคลุมผืนนั้นเย็บสองชั้นเลยนะ'], ['hero', 'เดินทวนลมได้สบาย แต่ผมข้าไม่รอด']])
     if (far('w')) add(0.7, ['farmer'], [['farmer', 'บนภูเขาหิมะลื่นไหม'], ['hero', 'ลื่นจนไปถึงที่ก่อนตั้งใจจะไป'], ['farmer', 'กลับมากินซุปร้อนก่อนนะ หม้อใหญ่เลย']])
     if (far('v')) add(0.7, ['smith'], [['smith', 'ปล่องไฟมันเตือนก่อนพ่นทุกครั้ง ดูแสงที่พื้นให้ดี'], ['hero', 'เหมือนบิลปลายเดือนเลย มีวันบอกล่วงหน้าเสมอ']])
     if (far('h')) add(0.7, ['teacher'], [['teacher', 'ในปราสาทเงามีประตูที่พาไปโผล่อีกห้องจริงไหม'], ['hero', 'จริง ก้าวเดียวข้ามได้ครึ่งแมพ'], ['teacher', 'เดี๋ยวครูวาดลงแผนที่ให้ ขอสีม่วงเยอะ ๆ']])
+    // the tailor's costumes for the whole party (costumes.js)
+    const cosN = Object.keys(rpg.farm?.cos?.own || {}).length, cosT = teamSet(rpg.farm, (rpg.party || []).filter((p) => p.joined).map((p) => p.id))
+    if (cosT) add(2, ['tailor'], [['tailor', `ใส่ชุด${COSTUMES[cosT].th}พร้อมกันทั้งทีมเลยหรือ น่ารักจัง`], ['hero', 'ชนะแล้วเรามีท่าฉลองประจำชุดด้วยนะ'], ['tailor', 'อย่าลืมมาเล่าให้ฟังล่ะ']])
+    else if (cosN) add(1.2, ['tailor'], [['tailor', `ชุดที่ตัดให้ไปแล้ว ${cosN} ตัว ใส่สบายไหม`], ['hero', 'สบายมาก มอนยังหยุดมองเลย'], ['tailor', 'ถ้าครบทีมเมื่อไร ภาพจะสวยกว่านี้อีก']])
+    else add(1.5, ['tailor'], [['tailor', 'ซากมอนที่เหลือใช้ เอามาตัดชุดให้ทั้งทีมได้นะ มีให้เลือกยี่สิบสี่แบบ'], ['hero', 'ใส่แล้วเก่งขึ้นไหม'], ['tailor', 'ไม่เลย แต่ถ่ายรูปออกมาแล้วดีมาก']])
+    if (rpg.camp?.on) add(1.5, ['guild'], [['guild', 'ตั้งแคมป์อยู่ก็เดินออกล่าเองได้นะ ไม่ต้องเก็บเต็นท์'], ['hero', 'แล้วเวลาพักล่ะ'], ['guild', 'หยุดรอไว้ก่อน กลับมาแล้วพักต่อจากเดิม']])
+    const hr = todOf().id, wet = rainAt('town') > 0.3
+    if (wet) add(2, ['farmer'], [['farmer', 'ฝนมาแล้ว ผักไม่ต้องรดน้ำวันนี้'], ['hero', 'รองเท้าข้าเปียกหมดเลย'], ['farmer', 'ยืนใต้กันสาดก่อน เดี๋ยวก็ซา']])
+    else if (hr === 'morning') add(0.9, ['farmer'], [['farmer', 'เช้านี้หมอกลงบาง ๆ แม่ไก่ออกมาเดินกันแล้ว'], ['hero', 'เดินเข้าไปใกล้ทีไร วิ่งหนีทุกที']])
+    else if (hr === 'evening') add(0.9, ['guild'], [['guild', 'เย็นแล้วโคมในเมืองจะติดเอง เดินกลับบ้านไม่หลงแน่'], ['hero', 'แดดส้มแบบนี้ เดินช้าลงหน่อยก็ดี']])
+    else if (hr === 'night') add(0.9, ['teacher'], [['teacher', 'คืนนี้หิ่งห้อยเต็มสนามเลย ลองปิดไฟแล้วมองดูสิ'], ['hero', 'ในป่ามีเยอะกว่านี้อีก']])
+    add(0.9, ['alchemist'], [['alchemist', 'ของที่มอนทำตก เก็บให้หมดนะ ชิ้นเล็ก ๆ ก็มีค่า'], ['hero', 'แค่เดินผ่านก็เด้งเข้ากระเป๋าเอง'], ['alchemist', 'เหมือนเศษเหรียญในลิ้นชัก รวมกันแล้วไม่น้อยเลย']])
     if (wk?.q?.lordEver) add(1, ['guild'], [['guild', 'คนทั้งกิลด์พูดเรื่องที่ท่านล้มราชันเงาด้วยมือตัวเอง'], ['hero', 'ฟินกับไพร์กับลูน่าอยู่ตรงนั้นด้วยนะ'], ['guild', 'ข้าถึงเขียนชื่อครบทั้งสี่คนไง']])
     if (wk?.kit?.octo) add(0.8, ['teacher'], [['teacher', 'โคมแปดดินแดนสวยที่สุดตอนพลบค่ำ'], ['hero', 'แต่ละช่องคือดินแดนที่เราเดินผ่านมา']])
     const mlv = merchantLvC(rpg.farm?.merchant?.xp)

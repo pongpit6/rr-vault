@@ -45,7 +45,11 @@ with sync_playwright() as p:
                 a+=1; pg.wait_for_timeout(100)
             if pg.locator('.wk-team button[data-aim]').count(): pg.locator('.wk-team button[data-aim]').first.click()
         return a
-    go('f1',15.6,30); k0=farm()['kills']['forest']; meet('us'); shot('fight'); T('walk-fast').click(); a=fight(); pg.wait_for_timeout(300); shot('win'); ok(not T('walk-lose').count() and farm()['kills']['forest']>k0,f'a fight is won with {a} presses'); T('walk-ok').click() if T('walk-ok').count() else None; pg.wait_for_timeout(400); ok(not farm()['walk'].get('up',{}).get('notes'),'the notebook is used up')
+    go('f1',15.6,30); k0=farm()['kills']['forest']; meet('us'); shot('fight'); T('walk-fast').click(); a=fight(); pg.wait_for_timeout(300); shot('win'); ok(not T('walk-lose').count() and farm()['kills']['forest']>k0,f'a fight is won with {a} presses'); L=pg.evaluate('()=>window.__walk.s.loot.l.length'); shot('ground'); pg.evaluate("()=>{const s=window.__walk.s;s.safe=99}")
+    for _ in range(16):
+        if not pg.evaluate("()=>{const s=window.__walk.s,p=s.loot.l.find(p=>p.st==='lie');if(p) s.me.path=[[p.x,p.y]];return s.loot.l.length}"): break
+        pg.wait_for_timeout(450)
+    ok(pg.evaluate('()=>window.__walk.s.loot.l.length')==0,f'{L} things lay on the ground and were walked over'); T('walk-ok').click() if T('walk-ok').count() else None; pg.wait_for_timeout(400); ok(not farm()['walk'].get('up',{}).get('notes'),'the notebook is used up')
     # a lost one costs nothing
     bag=json.dumps(farm()['bag'],sort_keys=True); meet('foe',0.1); pg.evaluate("()=>{const S=window.__walk.F.current;for(const u of S.units) if(u.side==='us') u.hp=Math.min(u.hp,3); else {u.hp=u.max=u.max*50}}"); fight(True); ok(T('walk-lose').count()==1,'a fight can be lost'); nb=farm()['bag']; ob=json.loads(bag); df={k:(ob.get(k,0),nb.get(k,0)) for k in {*ob,*nb} if ob.get(k,0)>nb.get(k,0)}; ok(not df,f'and nothing is taken {df}'); shot('lose'); T('walk-back').click(); pg.wait_for_timeout(1500); ok(pg.evaluate("()=>Math.min(...Object.values(window.__walk.hp.current))")>.99,'he wakes at the camp fire, healed '+pg.evaluate("()=>JSON.stringify([window.__walk.hp.current,document.querySelector('.wk').dataset.map])"))
     T('walk-map').click(); pg.wait_for_timeout(200); shot('road'); T('go-town').click(); pg.wait_for_timeout(1500); ok(T('walk').get_attribute('data-map')=='town','the road map leads home')

@@ -11,6 +11,10 @@ import { diff, settle, put, packId } from './receipts'
 export { STEPS, stepOf } from './receipts'
 
 export const MIN = 6e4, BACK = { pack: [25, 35], elite: [40, 50], boss: [40, 40], gather: [360, 360] }
+/** an elite he beat comes back sooner to one who goes on hunting: after so many wins in that land, by hand and idle together, but not before ten minutes. sp[key].k = the count of the land when it fell */
+export const ELITE_AFTER = 15, ELITE_MIN = 10 * MIN
+export const eliteLeft = (f, land, key) => { const r = f.walk?.sp?.[key]; return r ? Math.max(0, ELITE_AFTER - ((f.kills?.[land] || 0) - (r.k || 0))) : 0 }
+export const eliteAt = (f, land, key) => { const r = f.walk?.sp?.[key]; if (!r) return 0; const t = backAt(r, key, 'elite'); return eliteLeft(f, land, key) ? t : Math.min(t, r.t + ELITE_MIN) }
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 export const walkOf = (f) => ({ camps: { town: 1 }, open: {}, sp: {}, gt: {}, kit: {}, up: {}, miss: {}, q: {}, seen: {}, ...(f?.walk || {}) })
 /** when something beaten or picked is back: a fixed moment, a little different for each time */
@@ -22,7 +26,7 @@ export const genOf = (w, key) => w.sp[key]?.g || 0
 export function standing(f, id, now = Date.now(), more = 0) {
   const m = MAPS[id], w = walkOf(f), out = []; if (!m.land) return out; const night = isNight(new Date(now)), odds = NIGHT.glow * (night && isFullMoon(new Date(now)) ? NIGHT.moonMult : 1) * (1 + more / 100), glows = (key, n) => night && hash(`${key}glow${n}`) % 10000 < odds * 10000
   for (const p of m.packs) { const key = `${id}:${p[0]}`, g = genOf(w, key); if (backAt(w.sp[key], key, 'pack') > now) continue; const mons = packOf(id, p[0], g); out.push({ key, id: `w:${key}:${g}`, x: p[1], y: p[2], r: p[3], mons, glow: mons.map((_, i) => glows(key + g, i)), sleeps: p[5] === 'sleeps', kind: 'pack' }) }
-  if (m.elite) { const key = `${id}:elite`, g = genOf(w, key); if (backAt(w.sp[key], key, 'elite') <= now) out.push({ key, id: `w:${key}:${g}`, x: m.elite[1][0][0], y: m.elite[1][0][1], round: m.elite[1], mons: [eliteOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'elite' }) }
+  if (m.elite) { const key = `${id}:elite`, g = genOf(w, key); if (eliteAt(f, m.land, key) <= now) out.push({ key, id: `w:${key}:${g}`, x: m.elite[1][0][0], y: m.elite[1][0][1], round: m.elite[1], mons: [eliteOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'elite' }) }
   if (m.boss) { const key = `${id}:boss`, g = genOf(w, key); if (backAt(w.sp[key], key, 'boss') <= now && bossUp(f, m.land)) out.push({ key, id: `w:${key}:${g}`, x: m.boss[1], y: m.boss[2], r: 0, mons: [bossOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'boss' }) }
   return out
 }
@@ -56,7 +60,7 @@ export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks 
   let out = { ...f0, eq: g.eq && { ...g.eq, shards: f0.eq?.shards || 0, pend: f0.eq?.pend || 0, sold: f0.eq?.sold || 0 } }; for (const k of ['cards', 'glowCards', 'cardSpare', 'glowSpare', 'cardPity', 'glowPity']) if (g[k] !== f0[k]) out[k] = g[k]
   out = settle(out, enc.id, { add, eq, day, x, w: [...new Set(['knight', ...(ctx.joined || [])])], fiat, c: loot.flatMap((l) => [l.card && `n:${l.card.id}`, l.glowCard && `g:${l.glowCard.id}`, ...(l.pity || []).map((q) => `p${q.glow ? 'g' : 'n'}:${q.id}`)].filter(Boolean)), t: now }); if (!out) return null
   const W = out.walk, seen = { ...(W.seen || {}) }; for (const l of loot) seen[l.mon] = 1
-  return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
+  return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now, ...(enc.key.endsWith(':elite') ? { k: out.kills?.[MON_BY_ID[mons[0].id].map] || 0, l: MON_BY_ID[mons[0].id].map } : {}) } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
 }
 /** a pack that ran away to the last one: gone, nothing paid */
 export const ranAway = (f, enc, now = Date.now()) => { const out = gone(walkOf(f), enc) ? null : settle({ ...f, walk: walkOf(f) }, enc.id, { add: { [`walk.sp.${enc.key}.g`]: 1 }, t: now }); return out && put(out, `walk.sp.${enc.key}.t`, now) }

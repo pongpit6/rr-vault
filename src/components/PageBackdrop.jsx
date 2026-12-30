@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useActiveTheme } from '../lib/theme'
 import { useStore } from '../store'
 import { frame, drawStill, drawRealm, skyFor, mix, GROUND, still, setHeroStage } from './BattleScene'
-import { setHeroSkin } from '../lib/heroStage'
+import { setHeroSkin, setDress } from '../lib/heroStage'
+import { wornOf } from '../lib/costumes'
 import { outfitOf, freeSkin } from '../lib/hero'
 import { drawTown, LW } from './TownScene'
 import { computeTown } from '../lib/town'
@@ -233,6 +234,7 @@ export function BackdropHost({ tab }) {
   const pet = (data.owned || {})[data.equip?.pet] ? data.equip.pet : 'pet_fox'
   const worn = (data.owned || {})[data.equip?.skin] ? data.equip.skin : null
   setHeroSkin(worn && worn.startsWith('skin_') ? worn : worn && freeSkin(worn) ? freeSkin(worn).sheet : null)
+  const cos = wornOf(data.farm); setDress({ hero: cos.knight, healer: cos.healer, mage: cos.mage, ranger: cos.ranger })
   const hue = 0
   const tier = data.tier ?? (net == null ? 1 : net < 0 ? 0 : net < 10000 ? 1 : net < 100000 ? 2 : net < 1000000 ? 3 : 4)
   const town = data.town ? computeTown(data, { realmTier: tier }) : null

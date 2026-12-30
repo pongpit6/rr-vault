@@ -22,7 +22,7 @@ export function moment(m) {
 export const nextMoment = () => queue.shift() || null
 export const onMoment = (fn) => { wake = fn; return () => { if (wake === fn) wake = null } }
 /** something is being played or filled in right now: a moment waits */
-export const busyNow = () => !!document.querySelector('.arc, .fg, [data-board], [data-testid=duel-pre], [data-testid=duel-board], [data-testid=pack-open], [data-testid=battle-full], .fixed.inset-0.z-\\[57\\]')
+export const busyNow = () => !!document.querySelector('.arc, .fg, [data-board], [data-testid=duel-pre], [data-testid=duel-board], [data-testid=pack-open], [data-testid=battle-full], .wk[data-fight], .wk-end, .fixed.inset-0.z-\\[57\\]')
 /** run once nothing covers the page any more (a sheet closing after its save), or give up after a while */
 export function whenClear(fn, tries = 60) { if (typeof window === 'undefined') return; if (!busyNow()) fn(); else if (tries > 0) setTimeout(() => whenClear(fn, tries - 1), 250) }
 if (import.meta.env?.DEV && typeof window !== 'undefined') window.__moment = moment

@@ -1,9 +1,9 @@
 /**
  * The walking hunt (owner 30 Dec 2026): he walks the town and the lands himself, meets the monsters where they live and fights on the spot, turn by turn.
- * The idle hunt goes on beside it, unchanged. This file joins four things: the canvas (stage.js), the rules (lib/walk/fight.js), what stands where and what is
+ * The idle hunt and the camp wait meanwhile (lib/walk/lease.js). This file joins four things: the canvas (stage.js), the rules (lib/walk/fight.js), what stands where and what is
  * paid (rpg.walk…, lib/walk/field.js) and the panels. Positions and wounds are saved at every change of map, camp fire and fight.
  */
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Stage, blow, nick, fmtDmg, COLOUR } from './stage'
 import { AIL_ICON, EL_ICON, PAS_ICON, MakerCrafts, QuestRows, SkillIcon, ThingIcon, TownWorks, questList } from './bits'
@@ -15,25 +15,28 @@ import { SHORT } from '../../lib/walk/need'
 import { chart, doorAt } from './radar'
 import { CRAFTS, FIGHT_ITEMS, FIELD_ITEMS, MAKERS, lasts } from '../../lib/walk/craft'
 import { WORKS, worksStage } from '../../lib/questBook'
-import { MON_BY_ID, itemName, NPC_INFO, mapUnlocked, MAP_BY_ID, bossUp, bossAfterOf } from '../../lib/farm'
+import { MATS, MON_BY_ID, itemName, NPC_INFO, mapUnlocked, MAP_BY_ID, bossUp, bossesUp, bossAfterOf } from '../../lib/farm'
 import { normalsOf, bossOf, MAPS as LANDS } from '../../lib/farmData'
 import { STANCES, MON_COUNTER, STANCE_BY_ID } from '../../lib/combatStats'
 import { NPC_BY_ID, RESIDENTS } from '../../lib/town'
 import { QUEST_GIVERS } from '../../lib/npcQuest'
 import { heartsAt, HEARTS } from '../../lib/hearts'
 import { isNight } from '../../lib/timeOfDay'
-import { heroPic } from '../../lib/heroStage'
+import { bigPic } from '../../lib/heroStage'
+import { SETS, teamSet } from '../../lib/costumes'
 import { bigOf } from '../../lib/bigSheets'
+import { levelFromXp } from '../../lib/levels'
 import { sfx, voice } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
 import { motionOn } from '../../lib/juice'
 import ItemIcon from '../ItemIcon'
 import SoundBtns from '../SoundBtns'
-import { Emo, X } from '../px'
+import { Emo, PxIcon, X } from '../px'
+import { lazyPage } from '../../lib/lazyPage'
 import { makeJudge, Pad, tapMode, setTapMode, TAPS } from './beat'
 import './walk.css'
 
-const TH = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }, PIC = { knight: heroPic, healer: () => 'big/mate_healer', mage: () => 'big/mate_mage', ranger: () => 'big/mate_ranger' }
+const TH = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }, PIC = Object.fromEntries(['knight', 'healer', 'mage', 'ranger'].map((k) => [k, () => bigPic(k)]))
 const SPR = { knight: 'hero_idle', healer: 'healer_idle', mage: 'mage_idle', ranger: 'ranger_idle' }
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'run', ShiftRight: 'run' }
 const Face = ({ id, size = 30, src = null }) => { const c = useRef(null); useEffect(() => { const im = new Image(), g = c.current?.getContext('2d'); if (!g) return; im.onload = () => { g.clearRect(0, 0, 30, 30); g.imageSmoothingEnabled = false; if (src) { const s = Math.min(im.width, im.height, 64); g.drawImage(im, 0, 0, s, s, 1, 1, 28, 28) } else g.drawImage(im, 17, 4, 30, 30, 0, 0, 30, 30) }; im.src = `./sprites/${src || faceOf(id)}.png` }, [id, src]); return <canvas ref={c} width="30" height="30" style={{ width: size, height: size }} aria-hidden="true" /> }
@@ -97,8 +100,8 @@ const DEN = {
 export default function WalkHunt({ rpg, start = null, onClose }) {
   const R = useRef(rpg); R.current = rpg
   const cv = useRef(null), box = useRef(null), st = useRef(null), F = useRef(null), foot = useRef(null), mini = useRef(null), top = useRef(null), J = useRef(null); J.current ??= makeJudge()
-  const [, redraw] = useReducer((n) => n + 1, 0), [map, setMap] = useState(null), [near, setNear] = useState(null), [hud, setHud] = useState(null), [panel, setPanel] = useState(null), [toasts, setToasts] = useState([]), [fade, setFade] = useState(false), [title, setTitle] = useState(null), [pad, setPad] = useState(null), [won, setWon] = useState(null), [drill, setDrill] = useState(false), [cut, setCut] = useState(null), [tab, setTab] = useState('main'), [peek, setPeek] = useState(null), [aimFor, setAimFor] = useState(null), [relay, setRelay] = useState(null), [end, setEnd] = useState(null), [fast, setFast] = useState(() => { try { return localStorage.getItem('wk_fast') === '1' } catch { return false } })
-  const hp = useRef(null), lastDo = useRef({}), whoRef = useRef('knight'), alive = useRef(true), busy = useRef(false), toastN = useRef(0), mapRef = useRef(null)
+  const [, redraw] = useReducer((n) => n + 1, 0), [map, setMap] = useState(null), [near, setNear] = useState(null), [hud, setHud] = useState(null), [panel, setPanel] = useState(null), [toasts, setToasts] = useState([]), [fade, setFade] = useState(false), [title, setTitle] = useState(null), [pad, setPad] = useState(null), [won, setWon] = useState(null), [drill, setDrill] = useState(false), [cut, setCut] = useState(null), [tab, setTab] = useState('main'), [peek, setPeek] = useState(null), [aimFor, setAimFor] = useState(null), [relay, setRelay] = useState(null), [end, setEnd] = useState(null), [bump, setBump] = useState(0), [fast, setFast] = useState(() => { try { return localStorage.getItem('wk_fast') === '1' } catch { return false } })
+  const told = useRef({}), leaseId = useRef(null), hp = useRef(null), lastDo = useRef({}), whoRef = useRef('knight'), alive = useRef(true), busy = useRef(false), toastN = useRef(0), mapRef = useRef(null)
   const W = () => FI.walkOf(R.current.farm), joined = () => R.current.party.filter((p) => p.joined).map((p) => p.id)
   const say = (text, o = {}) => { const id = ++toastN.current; setToasts((l) => [...l.slice(-4), { id, text, ...o }]); setTimeout(() => alive.current && setToasts((l) => l.filter((x) => x.id !== id)), o.ms || 2600) }
   const save = (patch) => R.current.walkSave(patch)
@@ -127,6 +130,11 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   }
   const packsOf = (id) => FI.standing(R.current.farm, id, Date.now(), R.current.handCtx().fx.card?.glow || 0).map((p) => ({ ...p, name: p.kind === 'pack' ? null : MON_BY_ID[p.mons[0]].name }))
   /** the ways out of a map with the names of the places behind them, and what still closes them */
+  /** how many more until the boss and the elite of this land are there, for the round map */
+  const countOf = (id) => {
+    const land = MAPS[id]?.land, f = R.current.farm, w = W(); if (!land) return null; const after = bossAfterOf(f), up = bossesUp(f, land), bk = `${mapsOf(land).find((k) => MAPS[k].boss)}:boss`, bt = FI.backAt(w.sp[bk], bk, 'boss') - Date.now(), ek = `${mapsOf(land).find((k) => MAPS[k].elite)}:elite`, er = w.sp[ek], el = er ? FI.eliteAt(f, land, ek) - Date.now() : 0
+    return { boss: up ? (bt > 0 ? `บอสกลับใน ${Math.ceil(bt / 6e4)} นาที` : `บอสพร้อมสู้${up > 1 ? ` ×${up}` : ''}`) : `บอสอีก ${Math.max(1, after * ((f.bossKills?.[land] || 0) + 1) - (f.kills?.[land] || 0))} ตัว`, up: up > 0 && bt <= 0, elite: el > 0 ? (FI.eliteLeft(f, land, ek) ? `หัวหน้าอีก ${FI.eliteLeft(f, land, ek)} ตัว` : `หัวหน้าใน ${Math.ceil(el / 6e4)} นาที`) : 'หัวหน้าเดินอยู่' }
+  }
   const doorsOf = (id) => MAPS[id].exits.map((e) => { const l = MAPS[e.to].land, u = l ? mapUnlocked(MAP_BY_ID[l], { level: R.current.level, realmTier: R.current.realm.tier }) : { ok: true }; return { e, th: MAPS[e.to].th, lock: u.ok ? null : `เปิดเมื่อถึง${u.why}` } })
   const fresh = () => { const s = st.current, id = mapRef.current; if (!s || !id) return; s.doors = doorsOf(id); s.gear = W().up; s.setEnts(entsOf(id), folkOf(id), extraOf(id), shutOf(id, W().open)); if (!s.fight) s.setPacks(packsOf(id)); s.night = isNight() ? 1 : 0; aim() }
   /** the arrow points to where the open walk leads: his own aim on the map sheet, else nothing */
@@ -139,13 +147,14 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   /* ---------- start and stop ---------- */
   useEffect(() => {
     alive.current = true; const w = W(), at0 = w.at?.map && MAPS[w.at.map] ? w.at : { map: 'town', x: 18, y: 15.6 }, saved = at0.hp || {}; hp.current = Object.fromEntries(joined().map((m) => [m, saved[m] > 0 ? saved[m] : 1]))
-    const s = (st.current = new Stage(cv.current, { onTouch: (p, first) => meet.current(p, first), onUse: (e) => use.current(e), onNear: (e) => setNear(e), onExit: (e, tell) => leave.current(e, tell), onUnit: (id) => pick.current(id), onGround: (k) => tellGround.current(k), onVent: () => burned.current() })), fit = () => { const r = box.current.getBoundingClientRect(); s.size(r.width, r.height, Math.min(3, window.devicePixelRatio || 1)) }; fit(); const o = new ResizeObserver(fit); o.observe(box.current); if (import.meta.env.DEV) window.__walk = { J, s, F, FT, meet, use, enter, hp, R } // for the browser tests
+    const s = (st.current = new Stage(cv.current, { onTouch: (p, first) => meet.current(p, first), onUse: (e) => use.current(e), onNear: (e) => setNear(e), onExit: (e, tell) => leave.current(e, tell), onUnit: (id) => pick.current(id), onGround: (k) => tellGround.current(k), onVent: () => burned.current(), onPick: (p) => picked.current(p), onRest: (l) => say(`เก็บที่เหลือให้แล้ว ${l.reduce((a, p) => a + p.n, 0)} ชิ้น`, { e: '🎒' }) })), fit = () => { const r = box.current.getBoundingClientRect(); s.size(r.width, r.height, Math.min(3, window.devicePixelRatio || 1)) }; fit(); const o = new ResizeObserver(fit); o.observe(box.current); if (import.meta.env.DEV) window.__walk = { J, s, F, FT, meet, use, enter, hp, R } // for the browser tests
     const land = start && Object.keys(MAPS).find((k) => MAPS[k].land === start || k === start), open = !land || !MAPS[land].land || mapUnlocked(MAP_BY_ID[MAPS[land].land], { level: rpg.level, realmTier: rpg.realm.tier }).ok
     if (land && open && MAPS[at0.map].land !== MAPS[land].land) { enter(land, MAPS[land].land ? arrive(land) : { x: 18, y: 15.6 }, true) } else enter(at0.map, at0, true)
     const key = (on) => (e) => { if (e.target.closest?.('input,textarea')) return; if (KEYS[e.code]) { if (!on) s.key(KEYS[e.code], false); else if (!s.fight && !s.paused) { e.preventDefault(); s.key(KEYS[e.code], on) } return } if (!on || e.repeat) return; if (e.code === 'Escape') { e.preventDefault(); esc.current(); return } if (['Space', 'KeyE', 'Enter'].includes(e.code)) { if (e.target.closest?.('button') && e.code !== 'KeyE' && !busy.current && !J.current.on) return; e.preventDefault(); if (J.current.on) J.current.down(e.timeStamp || performance.now(), e.code); else if (s.fight) skip.current?.(); else if (nearR.current && !s.paused) use.current(nearR.current) } else if (s.fight && /^Digit[1-5]$/.test(e.code)) hot.current(+e.code.slice(5) - 1) }
-    const dn = key(true), up = (e) => { if (['Space', 'KeyE', 'Enter'].includes(e.code) && J.current.on) J.current.up(e.timeStamp || performance.now(), e.code); key(false)(e) }, off = () => s.let(), vis = () => { if (document.hidden) { s.let(); away.current?.(); if (mapRef.current && !s.fight) save({ at: here() }) } }; addEventListener('keydown', dn); addEventListener('keyup', up); addEventListener('blur', off); document.addEventListener('visibilitychange', vis); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    const dn = key(true), up = (e) => { if (['Space', 'KeyE', 'Enter'].includes(e.code) && J.current.on) J.current.up(e.timeStamp || performance.now(), e.code); key(false)(e) }, off = () => s.let(), vis = () => { if (document.hidden) { s.let(); away.current?.(); if (mapRef.current && !s.fight) save({ at: here() }); R.current.walkAway(leaseId.current) } else R.current.walkTake(leaseId.current) }; addEventListener('keydown', dn); addEventListener('keyup', up); addEventListener('blur', off); document.addEventListener('visibilitychange', vis); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    const me = (leaseId.current = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`); R.current.walkTake(me); const keep = setInterval(() => { if (!document.hidden) R.current.walkTake(me) }, 6e4)
     const id = setInterval(() => { if (!s.fight && !s.paused) fresh() }, 20e3)
-    return () => { alive.current = false; clearInterval(id); if (mapRef.current && !s.fight) save({ at: here() }); if (s.fight) R.current.walkHold(null); s.stop(); o.disconnect(); removeEventListener('keydown', dn); removeEventListener('keyup', up); removeEventListener('blur', off); document.removeEventListener('visibilitychange', vis); document.body.style.overflow = prev; setHeat(0) }
+    return () => { alive.current = false; clearInterval(id); clearInterval(keep); setTimeout(() => R.current.walkLeave(me), 0); if (mapRef.current && !s.fight) save({ at: here() }); if (s.fight) R.current.walkHold(null); s.stop(); o.disconnect(); removeEventListener('keydown', dn); removeEventListener('keyup', up); removeEventListener('blur', off); document.removeEventListener('visibilitychange', vis); document.body.style.overflow = prev; setHeat(0) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const s = st.current, el = top.current; if (!s || !el) return; s.mini = mini.current; const f = () => { s.brow = el.getBoundingClientRect().height; s.sill = window.innerWidth < 900 ? 64 : 0 }; f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [map, hud === null]) // eslint-disable-line react-hooks/exhaustive-deps
   const inFight = !!hud, big = hud?.big; useEffect(() => { if (!map) return; const off = pushTheme(inFight ? (big ? 'boss' : 'battle') : map === 'town' ? 'town' : MAPS[map].land); setHeat(big ? 2 : 0); return off }, [map, inFight, big])
@@ -156,7 +165,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
 
   /* ---------- in the field ---------- */
   /** the first time in a visit that a ground behaves in its own way it says so once */
-  const told = useRef({}), tellGround = useRef(null); tellGround.current = (k) => { const t = { mud: 'โคลน เดินช้าลง อ้อมได้ก็อ้อม', ice: 'น้ำแข็งลื่น ปล่อยปุ่มแล้วยังไถลต่อ', storm: 'พายุทรายมา มอนมองไม่ค่อยเห็นเรา ย่องได้ง่าย' }[k]; if (k === 'storm') sfx('wind'); else if (k === 'ice') sfx('slide'); if (!t || told.current[k]) return; told.current[k] = 1; say(t, { ms: 3400 }) }
+  const tellGround = useRef(null); tellGround.current = (k) => { const t = { mud: 'โคลน เดินช้าลง อ้อมได้ก็อ้อม', ice: 'น้ำแข็งลื่น ปล่อยปุ่มแล้วยังไถลต่อ', storm: 'พายุทรายมา มอนมองไม่ค่อยเห็นเรา ย่องได้ง่าย' }[k]; if (k === 'storm') sfx('wind'); else if (k === 'ice') sfx('slide'); if (!t || told.current[k]) return; told.current[k] = 1; say(t, { ms: 3400 }) }
   const burned = useRef(null); burned.current = () => { hp.current = Object.fromEntries(Object.entries(hp.current).map(([k, v]) => [k, Math.max(Math.min(v, 0.1), v - VENT.hurt)])); sfx('hurt'); say('โดนปล่องไฟ HP ลด 5% ดูแสงเตือนก่อนเดินผ่าน', { e: '🔥' }); redraw() }
   const nearR = useRef(null); nearR.current = near && !panel && !hud ? near : null
   const leave = useRef(null); leave.current = (e, tell = true) => {
@@ -166,8 +175,8 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     if (!e?.act || st.current?.fight || st.current?.paused) return; const s = st.current; s.let()
     if (e.npc) { sfx('open'); voice(e.npc, 4); setPanel({ k: 'talk', npc: e.npc }) } else if (e.dummy) practise.current(e); else if (e.board) { sfx('open'); setPanel({ k: 'quests' }) } else if (e.works) { sfx('open'); setPanel({ k: 'works' }) }
     else if (e.camp) { const first = !W().camps[e.camp]; hp.current = Object.fromEntries(joined().map((m) => [m, 1])); sfx(first ? 'el_fire' : 'heal'); s.strip('flamepillar', e.x, e.y - 26, 54, 700); for (const id of joined()) { const p = s.spotOf(id); s.strip('healburst', p.x, p.y - 24, 40, 700) } save({ at: { ...here(), camp: e.camp }, camps: { ...W().camps, [e.camp]: 1 } }); say(first ? 'จุดไฟแล้ว กลับมาที่นี่ได้เสมอ HP เต็มทุกคน' : 'พักแล้ว HP เต็มทุกคน', { e: '🔥' }); if (e.camp === 'f3a' && W().escort) { R.current.walkEscort(); s.mates = s.mates.filter((m) => m !== 'scout'); say('ส่งหน่วยสอดแนมถึงกองไฟแล้ว กลับไปรับรางวัลที่หัวหน้ากิลด์', { e: '📜', ms: 4200 }) } setTimeout(fresh, 60) }
-    else if (e.gather != null) { const r = R.current.walkGather(mapRef.current, e.gather); if (r) { sfx('pickup'); s.leaf(e.x, e.y - 14, 8, ['#4ade80', '#166534']); say(`${itemName(r.k)} +${r.n}`, { k: r.k }) } setTimeout(fresh, 60) }
-    else if (e.chest) { const r = R.current.walkFind(e.chest); if (r) { sfx('perfect'); s.chips(e.x, e.y - 18, 22, ['#fde047', '#f59e0b', '#fff7ad']); for (const [k, n] of Object.entries(r)) say(`${CRAFTS[k].th} ${n}`, { thing: k }) } setTimeout(fresh, 60) }
+    else if (e.gather != null) { const r = R.current.walkGather(mapRef.current, e.gather); if (r) { sfx('pickup'); s.leaf(e.x, e.y - 14, 8, ['#4ade80', '#166534']); s.loot.toss(s, { k: 'item', id: r.k, n: r.n }, e.x, e.y) } setTimeout(fresh, 60) }
+    else if (e.chest) { const r = R.current.walkFind(e.chest); if (r) { sfx('perfect'); s.chips(e.x, e.y - 18, 22, ['#fde047', '#f59e0b', '#fff7ad']); s.loot.spill(s, Object.entries(r).map(([k, n]) => ({ k: 'thing', id: k, n, rare: 1 })), e.x, e.y, 0.9) } setTimeout(fresh, 60) }
     else if (e.find) { if (R.current.walkFind(e.find)) { sfx('perfect'); s.chips(e.x, e.y - 14, 14, ['#bbf7d0', '#4ade80', '#fff']); say(e.sight ? `จำภาพ${e.sight}ไว้แล้ว` : 'เก็บต้นกล้าเรืองแสงแล้ว', { e: e.sight ? '👁️' : '🌱' }) } setTimeout(fresh, 60) }
     else if (e.gate) { if (e.gate.by && joined().includes(e.gate.by)) { sfx('el_fire'); s.strip('flamepillar', e.x, e.y - 22, 80, 900); s.strip('firenova', e.x, e.y - 20, 90, 700); R.current.walkFind(e.gate.id); say('หนามไหม้หมดแล้ว ทางลัดเปิด', { e: '🔥' }); setTimeout(fresh, 420) } else setPanel({ k: 'say', title: e.gate.th, text: e.gate.say }) }
     else if (e.den) { const f = R.current.farm, land = MAPS[mapRef.current].land, left = Math.max(1, bossAfterOf(f) * ((f.bossKills?.[land] || 0) + 1) - (f.kills?.[land] || 0)); setPanel({ k: 'say', title: DEN[land][0], text: `${DEN[land][2]} ล่าใน${SHORT[land]}อีก ${left} ตัว ${D_BOSS(land)}ถึงจะตื่น นับทั้งที่ล่าเองและที่ทีมล่าให้` }) }
@@ -196,11 +205,11 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     const even = (w.level || 'even') === 'even', ids = mons.map((m) => m.id), base = FT.strength(c.power, normalsOf(MAP_BY_ID[MAPS[mapRef.current].land])[0], c.fx).them, power = even ? FI.evenPower(c.power, base, p.kind) : c.power
     s.me.v = 0; s.safe = 99; const enc = { id: p.id, key: p.key }, meta = { pack: p, enc, mons, even: power < c.power }
     if (!even && first === 'us' && FT.outclassed(c.power, ids, c.fx)) { // one stroke, no fight
-      s.paused = true; for (const m of p.mobs) { s.px(blow('fire', m.x, m.y - 24, m.y, 64, { crit: true })); s.num(m.x, m.y - 44, fmtDmg(c.power * 12), 'crit', 1.3) } sfx('crit'); s.shake = 0.7; await s.wait(380); if (!alive.current || st.current !== s) return; for (const m of p.mobs) s.strip('vanishpoof', m.x, m.y - 24, 60, 420); s.packs = s.packs.filter((q) => q !== p); s.paused = false; s.safe = 1.6; payOut(meta); return
+      s.paused = true; for (const m of p.mobs) { s.px(blow('fire', m.x, m.y - 24, m.y, 64, { crit: true })); s.num(m.x, m.y - 44, fmtDmg(c.power * 12), 'crit', 1.3) } sfx('crit'); s.shake = 0.7; await s.wait(380); if (!alive.current || st.current !== s) return; for (const m of p.mobs) s.strip('vanishpoof', m.x, m.y - 24, 60, 420); s.packs = s.packs.filter((q) => q !== p); s.paused = false; s.safe = 1.6; const res = payOut(meta); after(meta, res); if (res.xp > 0 && p.kind === 'pack') say(`EXP +${res.xp}`, { e: '✨', ms: 1900 }); return
     }
     const S = FT.begin({ power, fx: c.fx, party: c.party.map((m) => ({ ...m, hp: hp.current[m.id] ?? 1 })), foes: ids, stance: c.stance, first, ranks: c.skills, loadout: w.load || {}, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, shadow: c.shadow, notes: !!up.notes, known: R.current.farm.dex || {}, glow: mons.map((m) => m.glow), whet: up.whet > 0, warm: lasts(w, 'cloak') }); lastDo.current = {}; setPeek(null); S.ups = up.stew > 0 ? 0.2 : 0
     if (up.notes || up.stew || up.whet) { if (up.whet && --up.whet < 1) delete up.whet; if (up.notes) delete up.notes; if (up.stew) { up.stew--; if (!up.stew) delete up.stew } save({ up }) }
-    if (p.kind === 'boss') R.current.walkHold(MAPS[mapRef.current].land); F.current = S; S.meta = meta; busy.current = true; setTab('main'); setAimFor(null); s.begin(S, p); mons.forEach((m, i) => { s.fight.V[`f${i}`].glow = m.glow }); sfx(p.kind === 'boss' ? 'roar' : 'clash'); s.shake = 0.5; look()
+    if (p.kind === 'boss') R.current.walkHold(MAPS[mapRef.current].land); F.current = S; S.meta = meta; setTitle(null); busy.current = true; setTab('main'); setAimFor(null); s.begin(S, p); mons.forEach((m, i) => { s.fight.V[`f${i}`].glow = m.glow }); sfx(p.kind === 'boss' ? 'roar' : 'clash'); s.shake = 0.5; look()
     s.quiet = true; const B = bigOf(ids[0]); if (p.kind !== 'pack') { setCut({ k: 'foe', pic: B ? null : `mon_${ids[0]}`, big: B, name: MON_BY_ID[ids[0]].name, sub: p.kind === 'boss' ? 'BOSS' : 'ELITE' }); await s.wait(1250); setCut(null) } else if (first) { s.word(s.fight.cx, s.fight.cy - 60, first === 'us' ? 'ย่องหลังสำเร็จ ได้ตีก่อน!' : 'โดนล้อม มอนได้ตีก่อน!', first === 'us' ? '#86efac' : '#fca5a5'); await s.wait(760) } else await s.wait(420)
     s.quiet = false; run()
   }
@@ -295,6 +304,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     const s = st.current, V = () => s.fight?.V || {}, S = F.current; let hits = 0
     for (const x of ev || []) {
       if (!alive.current || !s.fight) return; const v = V()[x.to], at = v && s.mid(x.to)
+      if (x.e === 'hit' && x.from && x.from !== 'fall' && S && FT.unit(S, x.to)?.side === 'foe') { const tl = (S.meta.tl ??= { best: 0, breaks: 0 }); if (x.n > tl.best) { tl.best = x.n; tl.by = x.from } } else if (x.e === 'break' && S) (S.meta.tl ??= { best: 0, breaks: 0 }).breaks++; if (S) { (S.meta.tl ??= { best: 0, breaks: 0 }).turns = S.turns; S.meta.tl.perfects = S.perfects || 0 }
       if (x.e === 'hit') {
         const k = o.key, [X, Y] = at, big = v.big ? 96 : 60; s.pose(x.to, 'hurt', 420); const big1 = x.crit || k === 'last' || k === 'heart' ? 1 : 0; if (!hits) s.impact(x.good || 0, big1); if (o.by === x.from && !o.fin) { v.x += [4, 9, 18][x.good || 0] }
         if (o.fin) s.px(blow(COLOUR[x.from] || 'fire', X, Y, v.y, big + 8, { crit: true })); else if (x.from === 'shadow') { s.strip('darkvortex', X, Y, big, 460); s.px(blow('void', X, Y, v.y, 64)) } else if (k === 'bash') s.strip('hammercrush', X, Y, big * 1.15, 420); else if (k === 'storm') s.strip('multislash', X, Y, big * 1.2, 460); else if (k === 'bolt') { s.strip('thunderstrike', X, Y - 14, big * 1.4, 420); sfx('el_thunder') } else if (k === 'heart') { s.strip('crossslash', X, Y, big * 1.3, 420); s.chips(X, Y, 14, ['#f87171', '#fecaca', '#fde047'], 120); sfx('crit') } else if (k === 'ash') { s.strip('firenova', X, Y, big * 1.3, 560); s.dust(X, Y + 10, 10, '#94a3b8'); sfx('boom') } else if (k === 'leap') { s.strip('thunderstrike', X, Y - 14, big * 1.3, 420); sfx('el_thunder') } else if (k === 'last') { s.strip('impact', X, Y, big * 1.2, 420); s.chips(X, Y, 12, ['#fde047', '#ef4444'], 130); sfx('crit') } else if (k === 'ember') { s.strip('flamepillar', X, Y, big * 1.1, 520); sfx('el_fire') } else if (k === 'frost') { s.strip('icepillar', X, Y, big, 560); sfx('el_ice') } else if (k === 'rain') { s.strip('starfall', X, Y - 10, big * 1.2, 520) } else if (k === 'pierce') s.px([nick('jade', X, Y, 1.6)]); else s.px(x.from === 'knight' || x.crit ? blow(COLOUR[x.from] || 'fire', X, Y, v.y, v.big ? 100 : 60, { crit: x.crit }) : [nick(COLOUR[x.from] || 'fire', X, Y, 1.3)])
@@ -323,27 +333,45 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   const flee = () => { const S = F.current, s = st.current; if (busy.current || !S) return; hp.current = FT.left(S); if (S.meta.pack.kind === 'boss') R.current.walkHold(null); s.end(false); F.current = null; setHud(null); sfx('dash'); say('ถอยออกมาแล้ว'); save({ at: here() }) }
   const over = async () => {
     const S = F.current, s = st.current, m = S.meta, win = S.end === 'win'; s.lean(null); setPad(null); await s.wait(win ? 380 : 700); if (!alive.current || !s.fight) return; hp.current = FT.left(S)
-    if (win) await cheer(S, m)
-    if (!alive.current || !s.fight) return
-    if (win) { hp.current = Object.fromEntries(Object.entries(hp.current).map(([k, v]) => [k, Math.min(1, v + FI.BREATH)])); sfx('win'); s.end(true); F.current = null; setHud(null); m.mons.forEach((x, i) => { x.gone = !!S.units.find((u) => u.id === `f${i}`)?.gone }); payOut(m); return }
+    if (win) {
+      // paid at once, whatever he does next; the cheer, the bars and the things on the ground are the show of it
+      hp.current = Object.fromEntries(Object.entries(hp.current).map(([k, v]) => [k, Math.min(1, v + FI.BREATH)])); m.mons.forEach((x, i) => { x.gone = !!S.units.find((u) => u.id === `f${i}`)?.gone }); const res = payOut(m, S); await cheer(S, m, res)
+      if (!alive.current || !s.fight) return; s.end(true); F.current = null; setHud(null); after(m, res); return
+    }
     if (m.pack.kind === 'boss') R.current.walkHold(null); F.current = null; setHud(null); s.end(false); hp.current = Object.fromEntries(joined().map((x) => [x, 1])); if (W().escort) { save({ escort: 0 }); s.mates = s.mates.filter((x) => x !== 'scout') } setEnd({ k: 'lose', name: m.mons.map((x) => MON_BY_ID[x.id].name)[0], camp: FI.homeCamp(W()) })
   }
-  /** the four cheer, a march of their own; a tap goes on at once */
-  const skip = useRef(null), cheer = async (S, m) => {
-    const s = st.current, big = m.pack.kind !== 'pack', ms = big ? 3600 : 1900; s.fight.won = s.t; for (const u of FT.alive(S, 'us')) { s.home(u.id); s.pose(u.id, 'win', 9e6) } const alive1 = FT.alive(S, 'us').map((u) => s.fight.V[u.id]); s.push = motionOn().full ? { z: 1.16, x: alive1.reduce((a, v) => a + v.hx - s.fight.cx, 0) / alive1.length * 0.7, y: 4 } : null
-    setWon({ big, best: S.perfects || 0 }); sfx(big ? 'fanfare_big' : 'fanfare'); const off = pushTheme(null); for (let i = 0; i < 3; i++) setTimeout(() => s.fight && s.chips(s.fight.cx - 50 + i * 30, s.fight.cy - 60, 16, ['#fde047', '#f87171', '#60a5fa', '#4ade80'], 130), 300 + i * 260)
+  /** the four cheer, a march of their own, EXP runs into the bars; a tap goes on at once */
+  const skip = useRef(null), cheer = async (S, m, res) => {
+    const s = st.current, big = m.pack.kind !== 'pack', set = SETS[teamSet(R.current.farm, S.units.filter((u) => u.side === 'us').map((u) => u.id))], ms = big ? 3600 : 2400; s.fight.won = s.t; for (const u of FT.alive(S, 'us')) { s.home(u.id); s.pose(u.id, 'win', 9e6) } const alive1 = FT.alive(S, 'us').map((u) => s.fight.V[u.id]); s.push = motionOn().full ? { z: 1.16, x: alive1.reduce((a, v) => a + v.hx - s.fight.cx, 0) / alive1.length * 0.7, y: 4 } : null
+    setWon({ big, best: S.perfects || 0, set, rows: res?.rows, xp: res?.xp }); sfx(big ? 'fanfare_big' : set ? `team_${set.tune}` : 'fanfare'); const off = pushTheme(null); for (let i = 0; i < 3; i++) setTimeout(() => s.fight && s.chips(s.fight.cx - 50 + i * 30, s.fight.cy - 60, 16, set ? set.c : ['#fde047', '#f87171', '#60a5fa', '#4ade80'], 130), 300 + i * 260)
+    if (res?.xp > 0) s.orbs(res.spots, S.units.filter((u) => u.side === 'us').map((u) => [s.fight.V[u.id].hx, s.fight.V[u.id].hy - 26]))
     await new Promise((ok) => { skip.current = ok; setTimeout(ok, ms) }); skip.current = null; off?.(); setWon(null); s.push = null
   }
-  const payOut = (m) => {
-    const s = st.current, all = m.mons.every((x) => x.gone), r = R.current.walkWin(m.enc, m.mons, { even: m.even, at: here() }); if (!r) { if (m.pack.kind === 'boss') R.current.walkHold(null); if (all) { say('มันหนีไปหมด'); R.current.walkRan(m.enc) } return }
-    const drops = {}; for (const l of r.loot) for (const [k, n] of Object.entries(l.drops)) drops[k] = (drops[k] || 0) + n; const eq = r.loot.filter((l) => l.eq).map((l) => l.eq), cards = r.loot.flatMap((l) => [l.card, l.glowCard && { ...l.glowCard, glow: 1 }, ...(l.pity || [])].filter(Boolean))
-    if (m.pack.kind !== 'pack' || cards.length || eq.length) setEnd({ k: 'win', kind: m.pack.kind, mon: m.mons[0].id, drops, eq, cards, xp: r.xp }); else { for (const [k, n] of Object.entries(drops)) say(`${itemName(k)} +${n}`, { k }); if (r.xp > 0) say(`EXP +${r.xp}`, { e: '✨', ms: 1900 }); if (!Object.keys(drops).length && !r.xp) say('ชนะแล้ว') }
-    s.chips(s.me.x + 30, s.me.y - 10, 14, ['#fde047', '#fff7ad', '#f59e0b']); setTimeout(fresh, 80); redraw()
+  /** the receipt, and what there is to show of it (S = the fight, none when one stroke was enough): bars of the four, quests that moved, the pieces and where they fall */
+  const payOut = (m, S) => {
+    const s = st.current, f0 = R.current.farm, q0 = Object.fromEntries(questList(R.current).map((q) => [q.id, q])), ids = S ? S.units.filter((u) => u.side === 'us').map((u) => u.id) : joined(), alls = m.mons.every((x) => x.gone), r = R.current.walkWin(m.enc, m.mons, { even: m.even, at: here() }); if (!r) { if (m.pack.kind === 'boss') R.current.walkHold(null); return { none: 1, ran: alls } }
+    const base = f0.lvBase || R.current.lvBase || {}, at = (f, id) => levelFromXp((base[id] || 0) + (f.mxp?.[id] || 0)), rows = ids.map((id) => { const a = at(f0, id), b = at(r.farm, id); return { id, l0: a.level, p0: a.into / a.need, l1: b.level, p1: b.into / b.need, xp: (r.farm.mxp?.[id] || 0) - (f0.mxp?.[id] || 0), left: b.need - b.into } })
+    const stay = m.mons.map((x, i) => [x, i]).filter(([x]) => !x.gone), spots = stay.map(([, i]) => { const v = s.fight?.V[`f${i}`], o = m.pack.mobs[i] || m.pack.mobs[0]; return v ? [v.hx, v.hy] : [o.x, o.y] }), piles = r.loot.map((l, i) => ({ at: spots[i] || spots[0], l: [
+      ...Object.entries(l.drops).map(([k, n]) => ({ k: 'item', id: k, n, rare: k.startsWith('t:') ? MON_BY_ID[k.slice(2)]?.kind !== 'normal' : !!MATS[k]?.rare })), ...(l.eq ? [{ k: 'eq', id: l.eq, n: 1, rare: 1 }] : []), ...[l.card, l.glowCard && { ...l.glowCard, glow: 1 }, ...(l.pity || [])].filter(Boolean).map((c) => ({ k: 'card', id: c.id, glow: c.glow, n: 1, rare: 1 }))] }))
+    const quests = questList({ ...R.current, farm: r.farm }).filter((q) => !q.done && q.goal && (q.p ?? 0) > (q0[q.id]?.p ?? 0)).map((q) => ({ id: q.id, name: q.name, p: q.p, goal: q.goal, ready: q.ready && !q0[q.id]?.ready })); redraw(); return { rows, xp: r.xp, spots, piles, quests }
+  }
+  /** back in the field: the things lie where the monsters stood. An elite or a boss gets a page of its own first */
+  const after = (m, res) => {
+    const s = st.current; if (!res || res.none) { if (res?.ran) { say('มันหนีไปหมด'); R.current.walkRan(m.enc) } fresh(); return }
+    const pour = () => { for (const p of res.piles) st.current?.loot.spill(st.current, p.l, p.at[0], p.at[1], m.pack.kind === 'boss' ? 1.7 : m.pack.kind === 'elite' ? 1.3 : 1); if (res.piles.some((p) => p.l.length) && !told.current.loot) { told.current.loot = 1; say('ของตกอยู่บนพื้น เดินชนเพื่อเก็บ', { ms: 3600 }) } }
+    for (const q of res.quests) if (q.ready) say(`เควสต์ “${q.name}” ครบแล้ว กลับไปส่งได้`, { e: '📜', ms: 4200 })
+    s.safe = Math.max(s.safe, 2.4); setTimeout(fresh, 80); redraw(); if (m.pack.kind === 'pack') pour(); else setEnd({ k: 'win', kind: m.pack.kind, mon: m.mons[0].id, ...res, tl: m.tl || {}, pour })
+  }
+  /** one piece came into the bag: the same thing twice in a row is one line that counts up */
+  const picked = useRef(null); picked.current = (p) => {
+    sfx(p.rare ? 'perfect' : 'bag_in'); setBump((n) => n + 1); const key = `${p.k}:${p.k === 'eq' ? p.id.u : p.id}${p.glow || ''}`, name = p.k === 'thing' ? CRAFTS[p.id]?.th || 'ยาฟื้นพลัง' : p.k === 'card' ? `การ์ด${MON_BY_ID[p.id].name}${p.glow ? ' เรืองแสง' : ''}` : p.k === 'eq' ? null : itemName(p.id)
+    const id = ++toastN.current; setTimeout(() => alive.current && setToasts((q) => q.filter((x) => x.id !== id)), p.rare ? 4200 : 2800)
+    setToasts((l) => { const o = l.find((x) => x.key === key); if (o) return l.map((x) => (x === o ? { ...x, n: x.n + p.n, text: `${name} +${x.n + p.n}` } : x)); return [...l.slice(-4), { id, key, n: p.n, rare: p.rare, text: name && `${name} +${p.n}`, ...(p.k === 'item' ? { k: p.id } : p.k === 'thing' ? { thing: p.id } : p.k === 'card' ? { px: p.glow ? 'em_cardglow' : 'em_card' } : { eq: p.id }) }] })
   }
 
   /* ---------- panels ---------- */
   const esc = useRef(null); esc.current = () => { if (aimFor) setAimFor(null); else if (hud && tab !== 'main') setTab('main'); else if (panel) setPanel(null); else if (end) closeEnd(); else if (!hud) onClose() }
-  const closeEnd = () => { const e = end; setEnd(null); if (e?.k === 'lose') enter(e.camp.map, { x: e.camp.x, y: e.camp.y }) }
+  const closeEnd = () => { const e = end; setEnd(null); if (e?.k === 'win') e.pour?.(); if (e?.k === 'lose') enter(e.camp.map, { x: e.camp.x, y: e.camp.y }) }
   const S = F.current, uTurn = hud && S && FT.unit(S, hud.turn), mine = uTurn?.side === 'us' && !hud.busy && !relay, tgt = hud && S && st.current?.fight && FT.unit(S, st.current.fight.target), kills = FI.killsToday(W()), step = FI.stepOf(kills), alert = useMemo(() => questList(rpg).filter((q) => q.ready).length, [rpg.farm, rpg.npcQuests]) // eslint-disable-line react-hooks/exhaustive-deps
   const level = W().level || 'even', land = map && MAPS[map]
   const touch = { onPointerDown: (e) => { if (e.button) return; if (won) { skip.current?.(); return } e.currentTarget.setPointerCapture?.(e.pointerId); const r = box.current.getBoundingClientRect(); st.current?.down(e.clientX - r.left, e.clientY - r.top) }, onPointerMove: (e) => { const r = box.current.getBoundingClientRect(); st.current?.move(e.clientX - r.left, e.clientY - r.top) }, onPointerUp: (e) => { const r = box.current.getBoundingClientRect(); st.current?.up(e.clientX - r.left, e.clientY - r.top) }, onPointerCancel: () => st.current?.let() }
@@ -351,21 +379,21 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     <div className="wk-box" ref={box} {...touch}><canvas ref={cv} data-testid="walk-canvas" /></div>
     <header className="wk-top" ref={top}>
       <div className="wk-name"><b>{land?.en || 'Field Hunt'}</b><span>{land?.land ? `${SHORT[land.land]} · ${land.th}` : land?.th || 'ออกล่าเอง'}</span></div>
-      {!hud && <><button type="button" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'map' }) }} data-testid="walk-map">MAP</button><button type="button" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'quests' }) }} data-testid="walk-quests">QUEST{alert > 0 && <i>{alert}</i>}</button><button type="button" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'bag' }) }} data-testid="walk-bag">BAG</button></>}
+      {!hud && <><button type="button" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'map' }) }} data-testid="walk-map">MAP</button><button type="button" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'quests' }) }} data-testid="walk-quests">QUEST{alert > 0 && <i>{alert}</i>}</button><button type="button" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'bag' }) }} data-testid="walk-bag"><span key={bump} className={bump ? 'bump' : ''}>BAG</span></button></>}
       {hud && <button type="button" className={fast ? 'on' : ''} onClick={() => setFast(!fast)} data-testid="walk-fast">×2</button>}
       <SoundBtns /><button type="button" className="x" aria-label="ปิด" onClick={() => (hud ? say('ถอยก่อนแล้วค่อยออก') : onClose())} data-testid="walk-close"><X size={18} /></button>
     </header>
 
-    {!hud && map && <button type="button" className="wk-mini" aria-label="แผนที่รอบตัว กดเพื่อดูเส้นทาง" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'map' }) }} data-testid="walk-mini"><canvas ref={mini} />{isNight() && <i aria-hidden="true" />}</button>}
+    {!hud && map && <button type="button" className="wk-mini" aria-label="แผนที่รอบตัว กดเพื่อดูเส้นทาง" onClick={() => { sfx('open'); st.current?.let(); setPanel({ k: 'map' }) }} data-testid="walk-mini"><canvas ref={mini} />{isNight() && <i aria-hidden="true" />}{MAPS[map].land && ((c) => <span className="wk-count" data-up={c.up ? 1 : undefined} data-testid="walk-count"><b>{c.boss}</b><small>{c.elite}</small></span>)(countOf(map))}</button>}
     {title && !hud && <div className="wk-title" key={title.n} aria-hidden="true"><b>{MAPS[title.id].en}</b><span>{MAPS[title.id].th}</span></div>}
     {!hud && map && <div className="wk-hp" aria-label="HP ของทีม">{joined().map((m) => <span key={m}><Face id={m} size={34} /><i><b style={{ width: `${(hp.current?.[m] ?? 1) * 100}%` }} data-low={(hp.current?.[m] ?? 1) < 0.35 ? 1 : 0} /></i></span>)}</div>}
     {near?.act && !panel && !hud && !end && <button type="button" className="wk-use" onClick={() => use.current(near)} data-testid="walk-use">{near.act}<kbd>E</kbd></button>}
-    <div className="wk-toasts" aria-live="polite" data-low={hud ? 1 : undefined}>{toasts.map((t) => <span key={t.id}>{t.k ? <ItemIcon k={t.k} size={24} /> : t.thing ? <ThingIcon id={t.thing} size={24} /> : t.e ? <Emo e={t.e} size={20} /> : null}{t.text}</span>)}</div>
+    <div className="wk-toasts" aria-live="polite" data-low={hud ? 1 : undefined}>{toasts.map((t) => <span key={t.id} data-rare={t.rare ? 1 : undefined}>{t.eq ? <EqLine q={t.eq} /> : t.px ? <PxIcon name={t.px} size={24} /> : t.k ? <ItemIcon k={t.k} size={24} /> : t.thing ? <ThingIcon id={t.thing} size={24} /> : t.e ? <Emo e={t.e} size={20} /> : null}{t.text}</span>)}</div>
 
     {!hud && pad && <section className="wk-panel" data-testid="walk-practice"><div style={{ minHeight: 230 }} /><Pad judge={J.current} pad={pad} /></section>}
     {hud && S && <>
       <div className="wk-line" data-peek={peek ? 1 : undefined} data-testid="walk-line">{(peek?.line || hud.line).map((id, i) => { const u = FT.unit(S, id); return <span key={i} data-side={u ? u.side : 'us'} data-now={i === 0 ? 1 : undefined}>{id === 'fall' ? <SkillIcon id="meteor" size={30} /> : u.side === 'us' ? <Face id={id} size={30} /> : <Face src={`mon_${u.mon}`} id={id} size={30} />}{u?.side === 'foe' && S.units.filter((q) => q.mon === u.mon).length > 1 && <em>{'ABC'[S.units.filter((q) => q.mon === u.mon).indexOf(u)]}</em>}</span> })}</div>
-      <section className="wk-panel" ref={foot} data-testid="walk-panel" onPointerDown={won ? () => skip.current?.() : undefined}>{pad && <Pad judge={J.current} pad={pad} />}{won && <div className="wk-pad" data-k="song"><div className="say"><b>ไปต่อ</b><small>แตะตรงไหนก็ได้</small></div></div>}
+      <section className="wk-panel" ref={foot} data-testid="walk-panel" onPointerDown={won ? () => skip.current?.() : undefined}>{pad && <Pad judge={J.current} pad={pad} />}{won && <div className="wk-pad" data-k="song"><div className="say">{won.rows && <XpRows rows={won.rows} />}<b>ไปต่อ</b><small>แตะตรงไหนก็ได้</small></div></div>}
         {hud.trial && <div className="wk-riddle" data-testid="walk-riddle"><b>ตอบให้ตรงลำดับ</b>{hud.trial.seq.map((q, i) => <span key={i} data-k={q} data-on={i < hud.trial.i ? 1 : i === hud.trial.i ? 'now' : undefined}>{{ p: 'ตีดาบ/ธนู', m: 'ตีเวท', d: 'DEFEND' }[q]}</span>)}<em>เหลือ {hud.trial.left} คำสั่ง</em></div>}
         {mine && !hud.trial && tgt && tgt.hp > 0 && <p className="wk-tip" data-testid="walk-tip"><b>{tgt.name}{tgt.glow ? ' เรืองแสง' : ''}</b>{[[tgt.wp && 4, 'แพ้ดาบ'], [tgt.wm && 10, 'แพ้เวท'], [FT.elKnown(S, tgt) && EL_ICON[tgt.el], 'แพ้ธาตุ'], [PAS_ICON[tgt.pas], PASSIVE_TH[tgt.pas]]].filter(([n]) => n).map(([n, t]) => <SkillIcon key={n} id={n} size={18} title={t} />)} {tgt.under ? 'มุดดินอยู่ ตีไม่โดนจนกว่ามันจะโผล่ วางกับดักได้' : FT.screenOf(S, tgt) ? `${FT.screenOf(S, tgt).name}ยืนบังอยู่ ดาเมจจะเข้าตัวบังแทน` : !tgt.seen ? 'ซ่อนท่าอยู่ ชนะครบ 10 ตัวจะอ่านออก หรือใช้ศรสอดแนม' : TIPS[tgt.mon] && (tgt.plan?.sig || HOLDS.some((k) => tgt[k]) || (S.turns + tgt.id.charCodeAt(1)) % 2) ? TIPS[tgt.mon] : tgt.pas ? PASSIVE_TH[tgt.pas] : `${BRAINS[tgt.brain].th} ${BRAINS[tgt.brain].txt}`}</p>}
         <div className="wk-team">{S.units.filter((u) => u.side === 'us').map((u) => { const [h, max, , ward, def, bomb, ails] = hud.hp[u.id], can = aimFor?.ids?.includes(u.id); return <button key={u.id} type="button" disabled={!can} data-turn={mine && hud.turn === u.id ? 1 : undefined} data-aim={can ? 1 : undefined} data-best={aimFor?.best === u.id ? 1 : undefined} data-down={h <= 0 ? 1 : undefined} data-testid={`ally-${u.id}`} onClick={() => pick.current(u.id)}><Face id={u.id} size={34} /><span><b>{TH[u.id]}</b><i><u style={{ width: `${(h / max) * 100}%` }} data-low={h / max < 0.35 ? 1 : 0} /></i><small>{h}{bomb ? ` ไฟหลอก ${bomb}` : ''}{ward ? ' เกราะ' : def ? ' กัน' : ''}</small></span>{ails.length > 0 && <span className="wk-ails">{ails.map((k) => <SkillIcon key={k} id={AIL_ICON[k]} size={18} />)}</span>}</button> })}</div>
@@ -386,7 +414,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
         {!relay.only && <div>{S.units.filter((u) => u.side === 'us' && u.hp > 0 && u.id !== relay.from).map((u) => <button key={u.id} type="button" onClick={() => choose(u.id)} data-testid={`relay-${u.id}`}><span className="pic"><img src={`./sprites/${PIC[u.id]?.() || 'big/mate_mage'}.png`} alt="" /></span><b>{TH[u.id]}</b><small>{FT.relayTxt(S, u.id)}</small></button>)}</div>}
         <button type="button" className="keep" onClick={() => choose('keep')} data-testid="relay-keep">เก็บจังหวะไว้ ได้มานา {FT.KEEP}</button></div>}
     </>}
-    {won && <div className="wk-win" data-testid="walk-won"><b>VICTORY!</b><span>{won.big ? 'ชนะศึกใหญ่!' : 'ชนะแล้ว'}{won.best > 0 ? ` · PERFECT ${won.best} ครั้ง` : ''}</span></div>}
+    {won && <div className="wk-win" data-testid="walk-won" data-set={won.set ? 1 : undefined}><b>VICTORY!</b>{won.set && <q style={{ '--c': won.set.c[0] }} data-testid="walk-team">{won.set.cry}</q>}<span>{won.big ? 'ชนะศึกใหญ่!' : 'ชนะแล้ว'}{won.best > 0 ? ` · PERFECT ${won.best} ครั้ง` : ''}</span></div>}
     {cut?.four && <div className="wk-four" data-k={cut.k} aria-hidden="true">{cut.four.map(([id, pic], i) => <span key={id} data-who={id} style={{ animationDelay: `${i * 70}ms` }}>{pic && <img src={`./sprites/${pic}.png`} alt="" />}</span>)}<b>{cut.k === 'fin' ? 'TEAM FINISH' : 'RALLY'}</b></div>}
     {cut && !cut.four && <div className="wk-cut" data-side={cut.k} aria-hidden="true">{cut.big ? <i style={{ backgroundImage: `url(./sprites/${cut.big}.png)` }} /> : cut.pic ? <img src={`./sprites/${cut.pic}.png`} alt="" className={cut.k === 'foe' ? 'mon' : ''} /> : null}<div><b>{cut.name}</b><small>{cut.sub}</small></div></div>}
 
@@ -400,19 +428,32 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     </div></div>}
     {end && <div className="wk-end" data-testid={`walk-${end.k}`} onClick={closeEnd}><div className="wk-card">
       {end.k === 'lose' ? <><h2>ทีมล้ม<small>ไม่เสียของอะไร กลับไปตั้งหลักที่{end.camp.id === 'town' ? 'เมือง' : 'กองไฟล่าสุด'}</small></h2><button type="button" className="wk-go wide" onClick={closeEnd} data-testid="walk-back">กลับไปพัก</button></>
-        : <><h2>{end.kind === 'boss' ? 'BOSS DOWN' : end.kind === 'elite' ? 'ELITE DOWN' : 'NICE FIND'}<small>ชนะ{MON_BY_ID[end.mon].name}{end.xp > 0 ? ` · EXP +${end.xp}` : ''}</small></h2><div className="loot">{end.cards.map((c, i) => <span key={`c${i}`} className="rare"><Emo k={c.glow ? 'em_cardglow' : 'em_card'} size={32} /><b>การ์ด{MON_BY_ID[c.id].name}</b></span>)}{end.eq.map((q, i) => <EqLine key={`e${i}`} q={q} />)}{Object.entries(end.drops).map(([k, n]) => <span key={k}><ItemIcon k={k} size={32} /><b>{itemName(k)}</b><em>{n}</em></span>)}</div><button type="button" className="wk-go wide" onClick={closeEnd} data-testid="walk-ok">เดินต่อ</button></>}
+        : <><h2>{end.kind === 'boss' ? 'BOSS DOWN' : 'ELITE DOWN'}<small>ชนะ{MON_BY_ID[end.mon].name}{end.xp > 0 ? ` · EXP +${end.xp}` : ''}</small></h2>
+          <XpRows rows={end.rows} />
+          {end.tl.turns > 0 && <dl className="wk-tally" data-testid="walk-tally">{[['ใช้', `${end.tl.turns || 0} เทิร์น`], ['PERFECT', `${end.tl.perfects || 0} ครั้ง`], ['โล่แตก', `${end.tl.breaks || 0} ครั้ง`], ['แรงสุด', end.tl.best ? `${fmtDmg(end.tl.best)} ${TH[end.tl.by] || ''}` : '-']].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
+          {end.quests.length > 0 && <div className="wk-moved">{end.quests.slice(0, 4).map((q) => <p key={q.id} data-ready={q.ready ? 1 : undefined}><span>{q.name}</span><i><b style={{ width: `${Math.min(100, (q.p / q.goal) * 100)}%` }} /></i><em>{q.ready ? 'ครบแล้ว' : `${q.p}/${q.goal}`}</em></p>)}</div>}
+          <div className="loot">{end.piles.flatMap((p) => p.l).map((p, i) => (p.k === 'eq' ? <EqLine key={i} q={p.id} /> : <span key={i} className={p.rare ? 'rare' : ''}>{p.k === 'card' ? <PxIcon name={p.glow ? 'em_cardglow' : 'em_card'} size={32} /> : <ItemIcon k={p.id} size={32} />}<b>{p.k === 'card' ? `การ์ด${MON_BY_ID[p.id].name}` : itemName(p.id)}</b><em>{p.n}</em></span>))}</div><button type="button" className="wk-go wide" onClick={closeEnd} data-testid="walk-ok">{end.piles.some((p) => p.l.length) ? 'ไปเก็บของบนพื้น' : 'เดินต่อ'}</button></>}
     </div></div>}
     <div className="wk-fade" data-on={fade ? 1 : 0} aria-hidden="true" />
   </div>, document.body)
 }
+/** EXP running into the bars of the four, level by level */
+function XpRows({ rows }) {
+  const [u, setU] = useState(motionOn().on ? 0 : 1), rang = useRef(0)
+  useEffect(() => { if (!motionOn().on) return; let id = 0; const t0 = performance.now() + 380, f = (now) => { const v = Math.max(0, Math.min(1, (now - t0) / 1000)), e = 1 - (1 - v) ** 2; setU(e); if (v < 1) id = requestAnimationFrame(f) }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id) }, [])
+  const L = rows.map((r) => { const c = r.p0 + (r.l1 - r.l0 + r.p1 - r.p0) * u, lv = Math.min(r.l1, r.l0 + Math.floor(c + 1e-9)); return { ...r, lv, pct: lv === r.l1 && u === 1 ? r.p1 : c - Math.floor(c), up: lv > r.l0 } }), ups = L.reduce((a, r) => a + r.lv - r.l0, 0)
+  useEffect(() => { if (ups > rang.current) { rang.current = ups; sfx('levelup') } }, [ups])
+  return <div className="wk-xp" data-testid="walk-xp">{L.map((r) => <div key={r.id} data-up={r.up ? 1 : undefined}><Face id={r.id} size={32} /><span><b>{TH[r.id]} <small>Lv {r.lv}</small>{r.up && <em>LEVEL UP</em>}</b><i><u style={{ width: `${r.pct * 100}%` }} /></i></span><strong>{r.xp > 0 ? `+${Math.round(r.xp * u)}` : '+0'}</strong></div>)}</div>
+}
 function EqLine({ q }) { const [E, setE] = useState(null); useEffect(() => { let on = true; import('../../lib/equip').then((m) => on && setE({ it: m.EQ_BY_ID[q.b], r: m.RARITY[q.r] })); return () => { on = false } }, [q]); return <span className="rare"><b>{E?.it.name || 'อุปกรณ์'}</b><em>{E?.r.name}{q.act === 'salvage' ? ' แยกเป็นเศษ' : q.act === 'sell' ? ' ขายแล้ว' : ''}</em></span> }
 
+const CostumePage = lazyPage(() => import('../town/CostumePage'))
 /** somebody of the town: his line, his heart, what he asks, what he makes */
 function Talk({ rpg, npc, onStart }) {
   const who = npc.slice(4), maker = MAKERS.includes(npc), n = QUEST_GIVERS[npc] ? heartsAt((rpg.hearts || []).find((h) => h.npc === npc)?.pts || 0) : 0, quests = questList(rpg, npc), [tab, setTab] = useState(quests.some((q) => !q.done) || !maker ? 'quest' : 'craft'), line = NPC_INFO[npc]?.line || NPC_BY_ID[who]?.line || RESIDENTS.find((r) => r.sprite === npc)?.line, face = ['alchemist', 'farmer', 'guild', 'merchant', 'shopgirl', 'smith', 'teacher'].includes(who)
   return <div className="wk-talk"><div className="who">{face ? <i className="face" style={{ backgroundImage: `url(./sprites/big/face_${npc}.png)` }} aria-hidden="true" /> : <img src={`./sprites/${npc}.png`} alt="" className="small" />}<div><p>{line}</p>{maker && <span className="hearts" aria-label={`หัวใจ ${n} จาก ${HEARTS}`}>{Array.from({ length: HEARTS }, (_, i) => <Emo key={i} e="💗" size={18} className={i < n ? '' : 'off'} />)}</span>}</div></div>
-    {maker && <nav><button type="button" className={tab === 'quest' ? 'on' : ''} onClick={() => setTab('quest')} data-testid="talk-quest">เควสต์{quests.some((q) => q.ready) && <i />}</button><button type="button" className={tab === 'craft' ? 'on' : ''} onClick={() => setTab('craft')} data-testid="talk-craft">คราฟ</button></nav>}
-    {tab === 'craft' && maker ? <MakerCrafts rpg={rpg} npc={npc} /> : quests.length > 0 ? <QuestRows rpg={rpg} giver={npc} onStart={onStart} /> : null}</div>
+    {maker && <nav><button type="button" className={tab === 'quest' ? 'on' : ''} onClick={() => setTab('quest')} data-testid="talk-quest">เควสต์{quests.some((q) => q.ready) && <i />}</button><button type="button" className={tab === 'craft' ? 'on' : ''} onClick={() => setTab('craft')} data-testid="talk-craft">คราฟ</button>{npc === 'npc_shopgirl' && <button type="button" className={tab === 'wear' ? 'on' : ''} onClick={() => setTab('wear')} data-testid="talk-wear">ลองชุด</button>}</nav>}
+    {tab === 'wear' ? <Suspense fallback={null}><CostumePage rpg={rpg} onItem={null} /></Suspense> : tab === 'craft' && maker ? <MakerCrafts rpg={rpg} npc={npc} /> : quests.length > 0 ? <QuestRows rpg={rpg} giver={npc} onStart={onStart} /> : null}</div>
 }
 /** what he carries, how hard the land is, which moves the four take along */
 function Bag({ rpg, hp, useThing, level, onLevel, kills, step, load, onLoad, team }) {
