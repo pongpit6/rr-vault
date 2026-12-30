@@ -3,6 +3,7 @@
  * Every conversation is a few lines back and forth, picked from what really happened today
  * (habits, money, hunting, raids, festivals, weather, time of day). Friendly only, never a scolding.
  */
+import { rainAt } from './walk/sky'
 import { SETS as COSTUMES, teamSet } from './costumes'
 import { nmTotal, NM_LEVEL } from './nightmare'
 import * as BN from './bench'
@@ -305,6 +306,12 @@ export function townChats(rpg) {
     else if (cosN) add(1.2, ['tailor'], [['tailor', `ชุดที่ตัดให้ไปแล้ว ${cosN} ตัว ใส่สบายไหม`], ['hero', 'สบายมาก มอนยังหยุดมองเลย'], ['tailor', 'ถ้าครบทีมเมื่อไร ภาพจะสวยกว่านี้อีก']])
     else add(1.5, ['tailor'], [['tailor', 'ซากมอนที่เหลือใช้ เอามาตัดชุดให้ทั้งทีมได้นะ มีให้เลือกยี่สิบสี่แบบ'], ['hero', 'ใส่แล้วเก่งขึ้นไหม'], ['tailor', 'ไม่เลย แต่ถ่ายรูปออกมาแล้วดีมาก']])
     if (rpg.camp?.on) add(1.5, ['guild'], [['guild', 'ตั้งแคมป์อยู่ก็เดินออกล่าเองได้นะ ไม่ต้องเก็บเต็นท์'], ['hero', 'แล้วเวลาพักล่ะ'], ['guild', 'หยุดรอไว้ก่อน กลับมาแล้วพักต่อจากเดิม']])
+    const hr = todOf().id, wet = rainAt('town') > 0.3
+    if (wet) add(2, ['farmer'], [['farmer', 'ฝนมาแล้ว ผักไม่ต้องรดน้ำวันนี้'], ['hero', 'รองเท้าข้าเปียกหมดเลย'], ['farmer', 'ยืนใต้กันสาดก่อน เดี๋ยวก็ซา']])
+    else if (hr === 'morning') add(0.9, ['farmer'], [['farmer', 'เช้านี้หมอกลงบาง ๆ แม่ไก่ออกมาเดินกันแล้ว'], ['hero', 'เดินเข้าไปใกล้ทีไร วิ่งหนีทุกที']])
+    else if (hr === 'evening') add(0.9, ['guild'], [['guild', 'เย็นแล้วโคมในเมืองจะติดเอง เดินกลับบ้านไม่หลงแน่'], ['hero', 'แดดส้มแบบนี้ เดินช้าลงหน่อยก็ดี']])
+    else if (hr === 'night') add(0.9, ['teacher'], [['teacher', 'คืนนี้หิ่งห้อยเต็มสนามเลย ลองปิดไฟแล้วมองดูสิ'], ['hero', 'ในป่ามีเยอะกว่านี้อีก']])
+    add(0.9, ['alchemist'], [['alchemist', 'ของที่มอนทำตก เก็บให้หมดนะ ชิ้นเล็ก ๆ ก็มีค่า'], ['hero', 'แค่เดินผ่านก็เด้งเข้ากระเป๋าเอง'], ['alchemist', 'เหมือนเศษเหรียญในลิ้นชัก รวมกันแล้วไม่น้อยเลย']])
     if (wk?.q?.lordEver) add(1, ['guild'], [['guild', 'คนทั้งกิลด์พูดเรื่องที่ท่านล้มราชันเงาด้วยมือตัวเอง'], ['hero', 'ฟินกับไพร์กับลูน่าอยู่ตรงนั้นด้วยนะ'], ['guild', 'ข้าถึงเขียนชื่อครบทั้งสี่คนไง']])
     if (wk?.kit?.octo) add(0.8, ['teacher'], [['teacher', 'โคมแปดดินแดนสวยที่สุดตอนพลบค่ำ'], ['hero', 'แต่ละช่องคือดินแดนที่เราเดินผ่านมา']])
     const mlv = merchantLvC(rpg.farm?.merchant?.xp)

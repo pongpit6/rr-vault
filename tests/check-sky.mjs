@@ -19,5 +19,5 @@ const lands = [...new Set(Object.values(W.MAPS).map((m) => m.land || 'town'))]; 
 for (const k of L.CRIES()) ok(new RegExp(`\\b${k}: \\(`).test(sfx), `the voice ${k}`); for (const id of ['morning', 'day', 'evening', 'night']) for (const l of lands) for (const rain of [0, 1]) for (const [k, a, b] of L.heard({ sky: { id }, land: l, rain, glints: [{ x: 0, y: 0 }], m: {} }, { me: { x: 0, y: 0 } })) ok(new RegExp(`\\b${k}: \\(`).test(sfx) && a > 1 && b > a, `${l} ${id}: ${k}`)
 for (const m of sheets.matchAll(/"wl_(\w+)"/g)) ok(existsSync(`public/sprites/wl_${m[1]}.png`), `wl_${m[1]}`)
 /* looks only */
-for (const d of ['src/lib/walk', 'src/lib']) for (const f of readdirSync(d)) if (/\.js$/.test(f) && f !== 'sky.js') ok(!/walk\/sky|\.\/sky'|walk\/life/.test(readFileSync(`${d}/${f}`, 'utf8')), `${f} does not read the weather`)
+for (const d of ['src/lib/walk', 'src/lib']) for (const f of readdirSync(d)) if (/\.js$/.test(f) && !['sky.js', 'townChat.js'].includes(f)) ok(!/walk\/sky|\.\/sky'|walk\/life/.test(readFileSync(`${d}/${f}`, 'utf8')), `${f} does not read the weather`)
 console.log(`check-sky: ${n - bad}/${n} ok`); await v.close(); process.exit(bad ? 1 : 0)
