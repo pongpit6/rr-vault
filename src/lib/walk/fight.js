@@ -126,7 +126,7 @@ export function begin({ power, fx = {}, party, foes, stance = 'balanced', first 
   for (const p of party) S.units.push(member(p.id, { ...p, power: eq.us, rank: ranks }))
   foes.forEach((id, i) => S.units.push(foe(id, i, foes.length, strength(power, MON_BY_ID[id], { ...fx, stance: 'balanced' }).them)))
   for (const u of S.units) u.at = step(u) * (0.55 + 0.25 * rnd(S)) + (first === 'us' && u.side === 'foe' ? 0.9 : 0) + (first === 'foe' && u.side === 'us' ? 0.6 : 0)
-  for (const u of alive(S, 'foe')) u.seen = u.brain !== 'sly' || u.kind !== 'normal' || notes || (known[u.mon] || 0) >= KNOWN
+  S.known = known; for (const u of alive(S, 'foe')) u.seen = sight(S, u)
   if (big.id === 'bandit' && first !== 'us' && stance !== 'guard') unit(S, 'f0').at = 0.05 // he strikes from the dark, unless they expect it
   for (const u of alive(S, 'foe')) plan(S, u)
   next(S, []); return S
@@ -135,6 +135,8 @@ export function begin({ power, fx = {}, party, foes, stance = 'balanced', first 
 /* ---------- the monsters think ---------- */
 const reads = (S, u) => u.kind !== 'normal' && MON_COUNTER[u.mon] === S.stance
 /** the moves he may choose from now; a forced one (w 99) leaves no choice */
+/** is its next move read from the start? the sly ones hide it until he knows them, the notebook reads everybody, helpers too */
+const sight = (S, u) => u.brain !== 'sly' || u.kind !== 'normal' || !!S.notes || (S.known?.[u.mon] || 0) >= KNOWN
 /** what it may do after the move p: it is told from how things stand once p is done, as far as p itself changes them */
 const soon = (S, u, p) => { const v = { ...u, acts: u.acts + 1, last: p.i, did: p.once ? [...(u.did || []), p.i] : u.did }; if (p.k === 'steal') v.bagged = true; else if (p.k === 'horn') v.horn = true; else if (p.k === 'copy') v.ape = u.lastT || 'p'; else if (p.k === 'root') v.rooted = true; else if (p.k === 'mana' && p.keep) v.loot = (u.loot || 0) + Math.min(S.mana, p.take); const T = p.k === 'mana' ? { ...S, mana: Math.max(0, S.mana - p.take) } : S; return mayDo(T, v) }
 const mayDo = (S, u, last = u.last) => { const list = (movesOf(u.mon) || BY_ARCH[MON_ARCH[u.mon] || 'B']).map((m, i) => ({ ...m, i })).filter((m) => (!m.when || m.when(S, u)) && !(m.once && u.did?.includes(m.i))), force = list.filter((m) => m.w >= 99); return (force.length ? force : list).filter((m, _, a) => a.length < 2 || m.i !== last || m.w >= 99) }
@@ -387,7 +389,7 @@ export function foeTurn(S, good = false) {
     else if (p.k === 'mend') { const w = lowest(alive(S, 'foe')), n = Math.min(w.max - w.hp, Math.round(w.max * p.v)); w.hp += n; ev.push({ e: 'heal', to: w.id, n }) }
     else if (p.k === 'rush') { for (const o of alive(S, 'foe')) if (o.id !== u.id) o.at = Math.max(S.t, o.at - step(o) * 0.4); ev.push({ e: 'rush', by: u.id }) }
     else if (p.k === 'root') { u.rooted = true; u.sh = u.shMax; ev.push({ e: 'root', to: u.id }) }
-    else if (p.k === 'call') for (const id of p.call) { if (alive(S, 'foe').length >= 3) break; const o = { ...foe(id, S.units.length, 3, S.them * (u.kind === 'boss' ? 0.3 : 0.5)), helper: true }; o.at = S.t + step(o) * 0.8; S.units.push(o); plan(S, o); ev.push({ e: 'call', id: o.id, n: alive(S, 'foe').indexOf(o) }) }
+    else if (p.k === 'call') for (const id of p.call) { if (alive(S, 'foe').length >= 3) break; const o = { ...foe(id, S.units.length, 3, S.them * (u.kind === 'boss' ? 0.3 : 0.5)), helper: true }; o.seen = sight(S, o); o.at = S.t + step(o) * 0.8; S.units.push(o); plan(S, o); ev.push({ e: 'call', id: o.id, n: alive(S, 'foe').indexOf(o) }) }
   }
   if (S.victim && u.kind === 'normal' && !--S.victim.n) S.victim = null
   if (u.open && !fresh) { u.open = false; u.sh = u.shMax; ev.push({ e: 'up', to: u.id }) }
@@ -406,7 +408,7 @@ export function item(S, id, to = null) {
   else if (id === 'bandage') { const f = o?.side === 'us' && o.hp > 0 ? o : lowest(us); if (f.hp >= f.max) return null; heal(S, null, f, 0.35, ev) }
   else if (id === 'antidote') { if (!us.some((q) => q.poison > 0 || q.bomb)) return null; us.forEach((q) => cleanse(q, ev)) }
   else if (id === 'tonic') { if (S.mana >= MANA.max) return null; gain(S, 3, ev) }
-  else if (id === 'smoke') { for (const f of alive(S, 'foe')) if (f.plan?.m) f.plan = { ...f.plan, m: f.plan.m * 0.5, say: `${f.plan.say} (เบาลง)` }; ev.push({ e: 'smoke' }) }
+  else if (id === 'smoke') { const hot = alive(S, 'foe').filter((f) => f.plan && !f.halt && !f.plan.soft && (f.plan.m || f.plan.k === 'bomb')); if (!hot.length) return null; for (const f of hot) f.plan = { ...f.plan, soft: 1, ...(f.plan.m ? { m: f.plan.m * 0.5 } : {}), ...(f.plan.k === 'bomb' ? { x: f.plan.x * 0.5 } : {}), say: `${f.plan.say} (เบาลง)` }; ev.push({ e: 'smoke' }) }
   else if (id === 'potion') { const d = S.units.filter((q) => q.side === 'us' && q.hp <= 0)[0]; if (d) { d.hp = Math.round(d.max * 0.5); d.at = S.t + step(d) * 0.5; d.waited = false; ev.push({ e: 'rise', to: d.id }) } else heal(S, null, lowest(us), 0.6, ev) }
   else return null
   S.items++; ev.unshift({ e: 'item', id, to }); return ev
