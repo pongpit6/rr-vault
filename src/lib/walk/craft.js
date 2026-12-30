@@ -11,7 +11,7 @@ export const CRAFTS = {
   trap: { e: 1, npc: 'npc_smith', th: 'กับดักเหล็ก', need: { iron: 3, wood: 2, 'forest:N': 3 }, p: 100, use: 'fight', txt: 'มอน 1 ตัวได้เล่นช้าลงเกือบหนึ่งเทิร์น', on: 'foe' },
   plate: { e: 2, npc: 'npc_smith', th: 'แผ่นโล่', need: { iron: 5, hide: 3, 'mine:E': 2 }, p: 85, lv: 1, use: 'fight', txt: 'กันดาเมจให้ 1 คนเท่ากับ HP 25%', on: 'us' },
   mist: { e: 3, npc: 'npc_alchemist', th: 'หมอกรักษา', need: { herb: 4, fruit: 2, 'meadow:N': 2 }, p: 100, use: 'both', txt: 'ฟื้น HP ทุกคน 20%' },
-  antidote: { e: 4, npc: 'npc_alchemist', th: 'ยาแก้พิษ', need: { herb: 3, 'forest:N': 2 }, p: 100, use: 'fight', txt: 'ล้างพิษให้ทุกคน' },
+  antidote: { e: 4, npc: 'npc_alchemist', th: 'ยาแก้พิษ', need: { herb: 3, 'forest:N': 2 }, p: 100, use: 'fight', txt: 'ล้างพิษกับไฟหลอกให้ทุกคน' },
   tonic: { e: 5, npc: 'npc_alchemist', th: 'ยามานา', need: { herb: 5, ink: 2, 'forest:E': 2 }, p: 85, lv: 1, use: 'fight', txt: 'ได้มานา 3' },
   bait: { e: 6, npc: 'npc_guild', th: 'เหยื่อล่อ', need: { fruit: 3, 'forest:N': 3 }, p: 100, use: 'field', txt: 'มอนฝูงใกล้สุดเดินมากิน เปิดหลังให้เราตีก่อน' },
   whistle: { e: 7, npc: 'npc_guild', th: 'นกหวีดแยกฝูง', need: { wood: 3, fiber: 2, 'meadow:N': 3 }, p: 100, use: 'field', txt: 'ไฟต์ถัดไปมอนในฝูงหายไป 1 ตัว' },

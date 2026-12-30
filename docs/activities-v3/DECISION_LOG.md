@@ -768,3 +768,12 @@ Owner: "ทีนี้ Digital Gate … คุณจะทำและแก้
 - Pictures: houses, landmarks, plants, icons by GPT in the style of the game; ground, trees and people were there. PixelLab 0.
 - Two devices, also for the idle hunt: bag and stall of equipment merge piece by piece (`mergeGear`): gone on either is gone, found on either stays, a piece one device moved or worked on is as that one left it. Before, the newer device's whole bag won.
 - The full screen of the idle hunt is now called "ดูทีมล่าเต็มจอ", so it is not mistaken for the hunt by hand.
+
+## 130. The fight by hand, second round: four commands, moves of their own, monsters that think (30 Dec 2026, the owner: "เวลาถึงเทิร์นใคร คนนั้นก็จะมี Attack Defend Skill Item", "ปรับเมคานิกการคิดคำนวณให้มอนฉลาดขึ้น", "มอนแต่ละตัวก็ควรจะมีสกิลเฉพาะตัว … คอยปั่นป่วนเรา", "ลอง 1 กับ 2 และ Merge Deploy ก่อน")
+- Commands: ATTACK, SKILL, DEFEND, ITEM at one fixed place, below them wait, same again, stance, retreat. A finger resting on a command shows the line of turns as it would be (`preview`). Things from the bag still cost no turn, two a fight.
+- 32 skills (16 new), learned at level 1, 3, 5, 8, 12; one carries 3, from level 4 four, from 8 five. Own mechanics: courage (hero), a song that lasts until she is hurt (Luna), changing the element (Pyre), one trap (Finn). DEFEND is half damage and a gift of his own, not twice in a row. What protects never multiplies: the best one counts.
+- Habits (`points` in fight.js): beast, pack, sly, commander. Points, then chance in proportion, so nothing is sure. The target is always shown; the sly ones hide their move until ten of them were beaten, a scouting arrow or the notebook.
+- 15 moves that are only theirs, each with an answer told on the screen. Being slowed twice before a turn hardly counts; nobody loses two turns.
+- Team finish once a fight: two monsters open at once, or a lone elite or boss broken for the second time. The relay can be kept as two mana.
+- Balance: monsters got a little more life for the new tools. Boss at even strength, simulated without timing: strikes only about 5%, the strongest blow every turn about 30%, guarding and healing about 70%, looking one step ahead nearly always; defending all the time wins nothing. Drops, EXP, kills an hour (about 100 at most) unchanged.
+- Not in it, planned third: elements against weak sides, the other seven lands. PixelLab 0, icons by GPT.

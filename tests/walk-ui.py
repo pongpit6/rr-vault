@@ -32,8 +32,13 @@ with sync_playwright() as p:
             if T('walk-win').count() or T('walk-lose').count() or not T('walk-panel').count(): break
             if T('walk-relay').count(): pg.locator('[data-testid^="relay-"]').first.click(); pg.wait_for_timeout(150); continue
             if pg.evaluate("()=>document.querySelector('.wk').dataset.busy")=='1': pg.wait_for_timeout(50); continue
-            q=pg.locator('.wk-acts button:not([disabled])')
-            if q.count(): (q.first if lazy else q.last).click(); a+=1; pg.wait_for_timeout(100)
+            if T('cmd-attack').count() and T('cmd-attack').is_enabled():
+                if lazy or a%2: T('cmd-attack').click()
+                else:
+                    T('cmd-skill').click(); pg.wait_for_timeout(60); q=pg.locator('.wk-acts button:not([data-off]):not(.back)')
+                    if q.count(): q.nth(a//2%q.count()).click()
+                    else: T('cmd-back').click(); T('cmd-defend').click()
+                a+=1; pg.wait_for_timeout(100)
             if pg.locator('.wk-team button[data-aim]').count(): pg.locator('.wk-team button[data-aim]').first.click()
         return a
     go('f1',15.6,30); k0=farm()['kills']['forest']; meet('us'); shot('fight'); T('walk-fast').click(); a=fight(); pg.wait_for_timeout(300); shot('win'); ok(not T('walk-lose').count() and farm()['kills']['forest']>k0,f'a fight is won with {a} presses'); T('walk-ok').click() if T('walk-ok').count() else None; pg.wait_for_timeout(400); ok(not farm()['walk'].get('up',{}).get('notes'),'the notebook is used up')
