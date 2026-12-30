@@ -7,7 +7,7 @@ import { handWin, huntXpOf, bossUp } from '../farm'
 import { isNight, isFullMoon, NIGHT } from '../timeOfDay'
 import { todayBkk } from '../bkkDate'
 import { MAPS, packOf } from './lands'
-import { diff, settle, put } from './receipts'
+import { diff, settle, put, packId } from './receipts'
 export { STEPS, stepOf } from './receipts'
 
 export const MIN = 6e4, BACK = { pack: [25, 35], elite: [40, 50], boss: [40, 40], gather: [360, 360] }
@@ -34,6 +34,8 @@ export const EVEN = { pack: 0.82, elite: 1.05, boss: 1.4 }, EVEN_XP = 1.5
 /** land = the strength of an everyday monster of that land; the numbers come from the simulation (tests/check-walk.mjs) */
 export const evenPower = (power, land, kind = 'pack') => Math.min(power, land * EVEN[kind])
 
+/** a pack that has come back since, beaten on another device meanwhile: this one was paid */
+const gone = (w, enc) => { const p = packId(enc.id); return !!p && p[0] === enc.key && genOf(w, p[0]) > p[1] }
 /** the same pack gives the same things on every device: chance is drawn from its number */
 function seeded(id, go) { const was = Math.random; let a = hash(id); Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }; try { return go() } finally { Math.random = was } }
 /**
@@ -41,7 +43,7 @@ function seeded(id, go) { const was = Math.random; let a = hash(id); Math.random
  * The whole pack is one receipt: things, EXP of every monster, pieces of equipment, FIAT for pieces sold by his rules. → { farm, loot: [{ mon, drops, card, eq … }], xp, fiat, sold } or null when it was paid before.
  */
 export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks = null } = {}) {
-  const w = walkOf(f0), day = todayBkk(new Date(now)), at = new Date(now), night = isNight(at), nm = night && isFullMoon(at) ? NIGHT.moonMult : 1; if (w.rc?.[enc.id]) return null
+  const w = walkOf(f0), day = todayBkk(new Date(now)), at = new Date(now), night = isNight(at), nm = night && isFullMoon(at) ? NIGHT.moonMult : 1; if (w.rc?.[enc.id] || gone(w, enc)) return null
   const g = { ...f0, bag: { ...f0.bag }, dex: { ...f0.dex }, eq: f0.eq && { ...f0.eq, pend: 0, sold: 0 } }, loot = [], x = [], eq = []
   seeded(enc.id, () => mons.forEach((m, i) => {
     const mon = MON_BY_ID[m.id]; if (m.gone) return; const l = handWin(g, mon, ctx, { glow: m.glow, night, nm })
@@ -56,7 +58,7 @@ export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks 
   return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
 }
 /** a pack that ran away to the last one: gone, nothing paid */
-export const ranAway = (f, enc, now = Date.now()) => { const out = settle({ ...f, walk: walkOf(f) }, enc.id, { add: { [`walk.sp.${enc.key}.g`]: 1 }, t: now }); return out && put(out, `walk.sp.${enc.key}.t`, now) }
+export const ranAway = (f, enc, now = Date.now()) => { const out = gone(walkOf(f), enc) ? null : settle({ ...f, walk: walkOf(f) }, enc.id, { add: { [`walk.sp.${enc.key}.g`]: 1 }, t: now }); return out && put(out, `walk.sp.${enc.key}.t`, now) }
 /** pick something up in the wild: 1 to 2 of a common material, back after six hours */
 export function gather(f, map, i, now = Date.now(), marks = {}) {
   const node = MAPS[map].gather?.[i], w = walkOf(f), key = `${map}:${i}`; if (!node || backAt(w.gt[key], key, 'gather') > now) return null
