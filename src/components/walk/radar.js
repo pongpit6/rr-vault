@@ -20,6 +20,7 @@ export function radar(cv, s) {
   const [ox, oy] = P(0, 10); g.drawImage(chart(m), ox, oy, m.px * k, m.py * k); if (s.night) { g.fillStyle = 'rgba(14,16,60,.34)'; g.fillRect(0, 0, px, px) }
   const dot = (x, y, r, c, line = '#160c26') => { const [X, Y] = P(x, y); if (Math.hypot(X - R, Y - R) > R - 2 * D) return; g.fillStyle = line; g.fillRect(Math.round(X - r - D), Math.round(Y - r - D), Math.round(2 * r + 2 * D), Math.round(2 * r + 2 * D)); g.fillStyle = c; g.fillRect(Math.round(X - r), Math.round(Y - r), Math.round(2 * r), Math.round(2 * r)) }
   for (const e of s.ents) { if (e.gather != null) dot(e.x, e.y, 1.6 * D, '#86efac'); else if (e.camp) dot(e.x, e.y, 2.6 * D, e.glow ? '#fb923c' : '#a8a29e'); else if (e.chest && e.act) dot(e.x, e.y, 2 * D, '#fde047'); else if (e.board) dot(e.x, e.y, 2.4 * D, '#fcd34d') }
+  if (s.gear?.survey > Date.now()) for (const e of s.ents) if (e.chest && e.act) { const [X, Y] = P(e.x, e.y), d = Math.hypot(X - R, Y - R), far = R - 9 * D; if (d > far) { g.fillStyle = '#160c26'; const x = R + ((X - R) / d) * far, y = R + ((Y - R) / d) * far; g.fillRect(x - 4 * D, y - 4 * D, 8 * D, 8 * D); g.fillStyle = '#fde047'; g.fillRect(x - 2.6 * D, y - 2.6 * D, 5.2 * D, 5.2 * D) } }
   for (const f of s.folk) dot(f.x, f.y, (f.mark ? 2.6 : 1.8) * D, f.mark ? '#fde047' : '#93c5fd')
   for (const p of s.packs) { const gl = p.glow?.some(Boolean); dot(p.px, p.py, (p.kind === 'boss' ? 4 : p.kind === 'elite' ? 3.2 : 2.3) * D, gl ? '#67e8f9' : p.kind === 'boss' ? '#dc2626' : p.kind === 'elite' ? '#f97316' : '#f87171') }
   g.restore()

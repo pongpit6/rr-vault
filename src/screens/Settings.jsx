@@ -347,7 +347,7 @@ function ThemePicker() {
         <span className="flex-1">สั่นเบา ๆ ในเกม<span className="block text-[11px] text-slate-500">ตอนโจมตี โดนตี และได้รางวัล</span></span>
         <span className={`w-10 h-[22px] rounded-full p-0.5 shrink-0 ${buzzOn ? 'bg-ac' : 'bg-slate-900/10'}`}><span className={`block w-[18px] h-[18px] rounded-full bg-white transition ${buzzOn ? 'translate-x-[18px]' : ''}`} /></span></button>}
       <button onClick={() => { const v = !sfxOn; setUi({ sfx: v }); if (v) previewSfx('levelup') }} className="w-full flex items-center gap-3 text-left text-sm py-1" data-testid="sfx-toggle">
-        <span className="flex-1">เสียงเอฟเฟกต์ 8-bit<span className="block text-[11px] text-slate-500">ตอนบันทึกรายการ เปิดหีบ และเลเวลอัป</span></span>
+        <span className="flex-1">เสียงเอฟเฟกต์ 8-bit<span className="block text-[11px] text-slate-500">บันทึกรายการ ติ๊กนิสัย เปลี่ยนหน้า และทุกเกม เสียงเพลงมีปุ่มแยก</span></span>
         <span className={`w-10 h-[22px] rounded-full p-0.5 shrink-0 ${sfxOn ? 'bg-ac' : 'bg-slate-900/10'}`}><span className={`block w-[18px] h-[18px] rounded-full bg-white transition ${sfxOn ? 'translate-x-[18px]' : ''}`} /></span>
       </button>
     </section>

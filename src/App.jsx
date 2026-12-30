@@ -1,4 +1,5 @@
 import { usePageIn } from './lib/pageFx'
+import { startAppSounds } from './lib/appSounds'
 import { useEffect, useRef, useState, Suspense } from 'react'
 import Moments from './components/Moments'
 import JuiceLayer from './components/JuiceLayer'
@@ -173,7 +174,7 @@ export default function App() {
   const [tabOpt, setTabOpt] = useState(() => (ALIAS[location.hash.slice(1)] || [])[1] || null)
   const go = (t, o = null) => { if (ALIAS[t]) { o = o || ALIAS[t][1]; t = ALIAS[t][0] } setTabOpt(o); setTab(t) }
 
-  useEffect(() => { useStore.getState().init() }, [])
+  useEffect(() => { useStore.getState().init(); startAppSounds() }, [])
   useMarketData(ready)
   useWarmPages(ready)
   // ?share=1 (images shared from the gallery) or ?slip=1 (tapped the 20:00 reminder) → open the slip importer

@@ -7,7 +7,7 @@
  */
 import { canGive, haveOf, takeOf } from './walk/need'
 import { settle } from './walk/receipts'
-import { MAPS } from './farmData'
+import { MAPS, MON_BY_ID } from './farmData'
 
 const POISON = ['spider', 'mushroom_p']
 export const QUESTS = [
@@ -28,6 +28,22 @@ export const QUESTS = [
   { id: 'te1', npc: 'npc_teacher', kind: 'give', rep: 'R', name: 'กระดาษกับหมึก', why: 'เด็ก ๆ กำลังทำสมุดภาพสัตว์ป่า หมึกหมดเร็วกว่าที่คิด', need: { ink: 3, fiber: 6 }, get: { shards: 1 } },
   { id: 'te2', npc: 'npc_teacher', kind: 'count', rep: 'S', key: 'kinds', goal: 8, name: 'บันทึกท่าของมอน', why: 'หนังสือบอกแค่รูปร่าง ไม่ได้บอกว่ามันขยับยังไง เล่าให้ครูฟังแปดชนิดนะ', tip: 'ชนะมอนต่างชนิดกันในไฟต์ที่เล่นเอง', get: { shards: 3, kit: { notes: 3 } } },
   { id: 'te3', npc: 'npc_teacher', kind: 'count', rep: 'S', key: 'chron', goal: 1, name: 'บทสุดท้ายของทางเก่า', why: 'สะพานกลับมาแล้ว มีคนเดินถึงกองไฟใต้ต้นไม้ใหญ่แล้ว เหลือแค่เรื่องของพฤกษาโบราณ มาเล่าให้ครูจดเถอะ', tip: 'ซ่อมสะพาน พาหน่วยสอดแนมถึงที่ และชนะพฤกษาโบราณ', get: { shards: 8, kit: { recall: 2, tonic: 2 } } },
+  // the lands beyond the forest (30 Dec 2026); land = shown once that land is open
+  { id: 'sm3', npc: 'npc_smith', land: 'mine', kind: 'give', rep: 'R', name: 'แร่จากเหมืองร้าง', why: 'แร่ที่มอนในเหมืองคาบไว้เนื้อแน่นกว่าที่ขุดเอง เอามาหลอมรวมกับเหล็กแล้วตีได้คมมาก', need: { iron: 6, 'mine:N': 10 }, get: { shards: 2 } },
+  { id: 'sm4', npc: 'npc_smith', land: 'mine', kind: 'count', rep: 'W', key: 'golem', goal: 2, name: 'โกเลมที่เดินไม่หยุด', why: 'ข้าได้ยินเสียงมันเดินทั้งคืน อยากรู้ว่าข้อต่อมันทำจากอะไร ไปทุบเกราะมันดูให้หน่อย', tip: 'ชนะโกเลมเหล็กตอนออกล่าเอง', get: { shards: 5 } },
+  { id: 'sm5', npc: 'npc_smith', land: 'volcano', kind: 'give', rep: 'S', name: 'จุดเตาหลอมใหม่', why: 'ไฟจากมังกรไม่ดับง่าย ถ้าได้มาจุดเตา ข้าจะลับของให้เจ้าได้ดีกว่าเดิมอีกขั้น', need: { stone: 20, 'volcano:B': 2 }, get: { shards: 8, kit: { whet: 2 } }, after: 'เตาของช่างตีเหล็กติดไฟมังกรแล้ว' },
+  { id: 'al3', npc: 'npc_alchemist', land: 'swamp', kind: 'give', rep: 'R', name: 'ตัวอย่างจากหนองน้ำ', why: 'หมอกม่วงมาจากอะไรกันแน่ ข้ามีสามคำตอบ ขอตัวอย่างอีกชุดจะได้ตัดทิ้งสักข้อ', need: { herb: 8, 'swamp:N': 12 }, get: { shards: 2 } },
+  { id: 'al4', npc: 'npc_alchemist', land: 'snow', kind: 'give', rep: 'R', name: 'ผลึกที่ไม่ยอมละลาย', why: 'วางข้างเตาทั้งวันก็ยังเย็น ข้าจะลองบดผสมน้ำมันดู', need: { crystal: 8, 'snow:N': 8 }, get: { shards: 2 } },
+  { id: 'gu6', npc: 'npc_guild', kind: 'count', rep: 'W', key: 'bosses', goal: 3, name: 'บอสสามตัวในสัปดาห์', why: 'ถ้าบอสหลับพร้อมกันสามที่ พ่อค้าจะกล้าเดินทางไกลขึ้น', tip: 'ชนะบอสของดินแดนไหนก็ได้ตอนออกล่าเอง', get: { shards: 8, kit: { plate: 2, tonic: 1 } } },
+  { id: 'gu7', npc: 'npc_guild', kind: 'count', rep: 'W', key: 'glow', goal: 3, name: 'แสงกลางคืน', why: 'คนเฝ้ายามเห็นแสงเดินอยู่ตามแมพตอนดึก ตัวพวกนั้นแรงกว่าปกติ ไปด้วยความระวังนะ', tip: 'ชนะตัวเรืองแสง 3 ตัวตอนออกล่าเองกลางคืน จุดสีฟ้าบนมินิแมพคือตัวเรืองแสง', get: { shards: 6, kit: { lure: 1, tonic: 1 } } },
+  { id: 'gu8', npc: 'npc_guild', land: 'mine', kind: 'count', rep: 'W', key: 'elites', goal: 4, name: 'หัวหน้าสี่ตัว', why: 'ลูกน้องจะแตกฝูงถ้าหัวหน้าไม่อยู่ เลือกดินแดนไหนก่อนก็ได้', tip: 'ชนะหัวหน้ามอนตอนออกล่าเอง', get: { shards: 5, kit: { trap: 1 } } },
+  { id: 'ta3', npc: 'npc_shopgirl', land: 'snow', kind: 'give', rep: 'R', name: 'ขนนกจากภูเขาหิมะ', why: 'เสื้อกันหนาวของเด็ก ๆ ต้องใช้ขนที่เบาและอุ่น ข้ารับไม่อั้นเลย', need: { feather: 6, 'snow:N': 10 }, get: { shards: 2 } },
+  { id: 'ta4', npc: 'npc_shopgirl', land: 'desert', kind: 'find', rep: 'S', keys: ['v_oasis', 'v_temple'], name: 'ลายจากทะเลทราย', why: 'ข้าอยากเห็นเงาน้ำในโอเอซิสกับลายบนประตูสิงห์ ไปหยุดดูแล้วกลับมาเล่าให้ฟังนะ', tip: 'ไปหยุดดูโอเอซิสกับประตูวิหารสิงห์คู่', get: { shards: 3, kit: { veil: 2, ration: 1 } } },
+  { id: 'ta5', npc: 'npc_shopgirl', land: 'desert', kind: 'give', rep: 'R', name: 'ผ้าทนแดด', why: 'ผ้าจากทางใต้ซักกี่ทีสีก็ไม่ตก ข้าเอามาทำผ้าใบให้ตลาด', need: { cloth: 6, 'desert:N': 10 }, get: { shards: 2 } },
+  { id: 'fa4', npc: 'npc_farmer', kind: 'count', rep: 'W', key: 'meadow', goal: 20, name: 'คืนทุ่งให้ฝูงแกะ', why: 'มอนลงมาถึงรั้วแล้ว ช่วยไล่ให้หน่อย แกะจะได้กลับไปกินหญ้า', tip: 'ล้มมอนในทุ่งหญ้า 20 ตัวตอนออกล่าเอง', get: { shards: 3, kit: { bread: 2 } } },
+  { id: 'te4', npc: 'npc_teacher', kind: 'find', rep: 'S', keys: ['v_mill', 'v_heart', 'v_lift', 'v_hall', 'v_ship', 'v_oasis', 'v_temple', 'v_ice', 'v_forge', 'v_moon'], name: 'สมุดเดินทางแปดดินแดน', why: 'ครูสอนเรื่องแปดดินแดนมานาน แต่ไม่เคยได้ไป ช่วยไปยืนดูแทนครูที เล่ามาทีละแห่งก็ได้', tip: 'หยุดดูสถานที่สำคัญ 10 แห่งใน 8 ดินแดน', get: { shards: 12, kit: { recall: 2, survey: 2 } } },
+  { id: 'te5', npc: 'npc_teacher', kind: 'count', rep: 'S', key: 'kinds', goal: 40, need1: 'te2', name: 'สมุดภาพสี่สิบหน้า', why: 'แปดหน้าแรกเด็ก ๆ อ่านจนขอบเปื่อยแล้ว อยากได้อีก', tip: 'ชนะมอนต่างชนิดกัน 40 ชนิดในไฟต์ที่เล่นเอง', get: { shards: 8, kit: { notes: 4 } } },
+  { id: 'te6', npc: 'npc_teacher', land: 'shadow', kind: 'count', rep: 'S', key: 'lordEver', goal: 1, need1: 'te3', name: 'คนที่กลับมาจากปราสาท', why: 'ไม่มีหนังสือเล่มไหนเขียนถึงห้องบัลลังก์ เพราะยังไม่มีใครกลับมาเล่า', tip: 'ชนะราชันเงาตอนออกล่าเอง', get: { shards: 12, kit: { mantle: 2, tonic: 2 } } },
 ]
 export const Q_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]))
 /** gifts for the square: what every stage needs in all, and what stands there then */
@@ -53,7 +69,9 @@ export function stateOf(q, f, week) {
 /** what a won fight, a gathered plant … counts for (lines of a receipt) */
 export function marksOf(week, { won = null, gathered = 0, escort = 0 }) {
   const out = {}, up = (k, n = 1) => { out[`walk.q.${k}`] = (out[`walk.q.${k}`] || 0) + n }
-  if (won) { up(`patrol@${week}`); const n = won.filter((l) => POISON.includes(l.mon)).length; if (n) up(`poison@${week}`, n); if (won.some((l) => l.mon === 'bandit')) up(`bandit@${week}`); if (won.some((l) => l.mon === 'ent')) { up(`ent@${week}`); up('entEver') } }
+  if (won) { up(`patrol@${week}`); const n = won.filter((l) => POISON.includes(l.mon)).length; if (n) up(`poison@${week}`, n); if (won.some((l) => l.mon === 'bandit')) up(`bandit@${week}`); if (won.some((l) => l.mon === 'ent')) { up(`ent@${week}`); up('entEver') }
+    const M = won.map((l) => ({ ...MON_BY_ID[l.mon], glow: l.glow })), c = (k, fn) => { const n = M.filter(fn).length; if (n) up(k, n) }
+    c(`golem@${week}`, (m) => m.id === 'iron_golem'); c(`bosses@${week}`, (m) => m.kind === 'boss'); c(`elites@${week}`, (m) => m.kind === 'elite'); c(`glow@${week}`, (m) => m.glow); c(`meadow@${week}`, (m) => m.map === 'meadow'); c('lordEver', (m) => m.id === 'shadow_lord') }
   if (gathered) up(`gather@${week}`, gathered); if (escort) up('escort'); return out
 }
 /** hand in: → new farm or null. The heart of the giver warms (lib/hearts.js), things and shards arrive, a way opens */

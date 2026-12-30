@@ -1,7 +1,7 @@
 /**
  * 8-bit / chiptune sound effects made with Web Audio (no files, nothing to download).
- * On from the start inside the game (owner 23 Dec 2026: every action should be heard); the 🔊 button of any game turns it
- * off. The money pages stay silent until he turns sound on himself. Volume in ui.sfxVol (0–1).
+ * On from the start, in the game (owner 23 Dec 2026) and around it (owner 30 Dec 2026: sounds for many actions of the
+ * whole app, see lib/appSounds.js); the 🔊 button of any game or the switch in Settings turns it off. Volume in ui.sfxVol (0–1).
  * Juice round (owner 18 Dec 2026): a fuller set — taps, whooshes, slashes, hits, crits, coins, splashes,
  * fishing cues and short jingles. Every sound is synthesised: square/triangle/saw tones and filtered noise.
  */
@@ -9,7 +9,7 @@ import { buzz } from './haptic'
 import { useStore } from '../store'
 import { inGame } from './music'
 
-/** the switch: untouched (undefined) = on inside the game only */
+/** the switch: untouched (undefined) = on */
 export const sfxOn = (ui) => ui?.sfx ?? true
 
 let ctx = null, master = null, noiseBuf = null, room = null
@@ -188,7 +188,7 @@ const lastAt = {}
 export function sfx(name) {
   try { buzz(name, inGame() && useStore.getState().ui.buzz !== false) } catch { /* no haptics */ }
   try {
-    const on = useStore.getState().ui.sfx; if (on === false || (on == null && !inGame())) return
+    if (!sfxOn(useStore.getState().ui)) return
     const t = performance.now(); if (t - (lastAt[name] || 0) < 35) return; lastAt[name] = t
     SOUNDS[name]?.()
   } catch { /* audio blocked */ }
@@ -203,7 +203,7 @@ const VOICE = { hero: [330, 'square', 0.05, 5], guard: [150, 'square', 0.07, 2],
 export function voiceOf(who) { const k = String(who).replace(/^npc_/, '').replace(/^tailor$/, 'shopgirl').replace(/^visitor.*/, 'visitor'); if (VOICE[k]) return VOICE[k]; let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 9973; return [180 + (h % 320), ['square', 'triangle', 'sine'][h % 3], 0.055 + (h % 4) * 0.01, 3 + (h % 5)] }
 /** n syllables, i = where in the line (the tune goes on instead of starting anew) */
 export function voice(who, n = 1, i = 0) {
-  try { const on = useStore.getState().ui.sfx; if (on === false || (on == null && !inGame())) return; const [f, type, d, sp] = voiceOf(who); for (let q = 0; q < n; q++) { const step = ((i + q) * 7 + (i + q) * (i + q) * 3) % (sp + 1); tone(f * 2 ** (step / 12), q * (d + 0.02), d, type, type === 'square' || type === 'sawtooth' ? 0.018 : 0.034, f * 2 ** ((step - 1) / 12)) } } catch { /* audio blocked */ }
+  try { if (!sfxOn(useStore.getState().ui)) return; const [f, type, d, sp] = voiceOf(who); for (let q = 0; q < n; q++) { const step = ((i + q) * 7 + (i + q) * (i + q) * 3) % (sp + 1); tone(f * 2 ** (step / 12), q * (d + 0.02), d, type, type === 'square' || type === 'sawtooth' ? 0.018 : 0.034, f * 2 ** ((step - 1) / 12)) } } catch { /* audio blocked */ }
 }
 /** Meditation bell: always plays (the user started the timer), soft sine with a long tail. */
 export function bell() {
