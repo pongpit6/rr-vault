@@ -11,6 +11,10 @@ import { STANCE_BY_ID as NM_ST, STAT_TH as NM_STAT } from '../lib/combatStats'
 import { WAYS, KEEP_LIST, LETTERS } from '../lib/expedition'
 import { LAWS as HEIST_LAWS, LANDS as HEIST_LANDS } from '../lib/play/sneak'
 import { HEART_AT } from '../lib/hearts'
+import * as WFI from '../lib/walk/field'
+import * as WFT from '../lib/walk/fight'
+import { CRAFTS as WCRAFTS } from '../lib/walk/craft'
+import { WORKS } from '../lib/questBook'
 import { FEAST_FROM, FEAST_AUTO } from '../lib/feast'
 import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
@@ -127,6 +131,21 @@ export const GUIDE = [
       <Tbl head={['โหมด', 'ทำอะไร']} rows={MAP_MODES.map((m) => [m.name, m.text])} />
       <P>แผนที่เปิดตามเลเวลปาร์ตี้ (เลเวลมาจากชีวิตจริง) · ดินแดน (ตามมูลค่าสุทธิ) ช่วยเปิดหนองน้ำและภูเขาหิมะได้เร็วขึ้น และเพิ่มที่ดินให้สร้างเมือง</P>
       <Tbl head={['แผนที่', 'ระดับ', 'เปิดที่เลเวล']} rows={MAPS_G.map((m) => [m.name, m.tier, `${m.unlock.level || 1}${m.unlock.orRealm ? ` (หรือถึงดินแดน${REALMS.find((r) => r.tier === m.unlock.orRealm)?.name || ''})` : ''}`])} />
+    </> },
+    { id: 'walk', h: 'Field Hunt · ออกล่าเอง', kw: 'เดิน ล่าเอง manual turn based เทิร์น ป่าลึก สะพาน แคมป์', body: () => <>
+      <P>เข้าจากหน้า Hunt หรือ World Map แล้วเดินในแมพจริง ตอนนี้มีเมืองกับป่าลึก 3 แมพ ไม่ใช้พลังกายและไม่จำกัดจำนวนไฟต์ ล่าแบบ Idle ทำงานต่อเหมือนเดิม ไม่เล่นก็ไม่เสียอะไร</P>
+      <P>มอนมองเห็นเราได้ เข้าหาจากข้างหลังหรือซ่อนในพงหญ้าแล้วเราได้ตีก่อน ถ้ามันวิ่งมาชนข้างหลังเรา มันได้ตีก่อน ฝูงที่ล้มแล้วกลับมาใน {WFI.BACK.pack[0]} ถึง {WFI.BACK.pack[1]} นาที</P>
+      <P>สู้ทีละเทิร์น แถวบนบอกว่าใครเล่นก่อนหลัง เหนือหัวมอนบอกท่าถัดไปของมัน ท่าพื้นฐานได้มานา 1 ท่าใหญ่ใช้มานา (มีได้ {WFT.MANA.max}) ตีจุดอ่อนให้โล่มอนแตก มันจะเจ็บขึ้น {Math.round((WFT.OPEN - 1) * 100)}% และเราส่งไม้ต่อให้เพื่อนเล่นแทรกได้ 1 เทิร์น</P>
+      <Tbl head={['มอนติดสถานะ', 'คนตีต่อ', 'ท่าผสาน']} rows={Object.entries(WFT.COMBOS).map(([k, c]) => { const [st, who] = k.split('+'); return [WFT.STATES[st].th, { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }[who], `${c.th} ${c.txt}`] })} />
+      <P>พลังมาจากพลังทีมชุดเดียวกับที่ล่า Idle ใช้ แตะจอตอนวงบรรจบช่วยให้ตีแรงขึ้นหรือกันได้ จะไม่แตะก็ชนะได้ เลือกความยากในกระเป๋าได้: สมน้ำสมเนื้อจะลดพลังทีมที่แรงเกินให้พอดีกับมอน แล้วได้ EXP ×{WFI.EVEN_XP}</P>
+      <Tbl head={['ล่าเองวันนี้', 'EXP ที่ได้']} rows={WFI.STEPS.map(([to, p], i) => [to === Infinity ? `เกิน ${WFI.STEPS[i - 1][0]} ตัว` : `ตัวที่ ${(WFI.STEPS[i - 1]?.[0] || 0) + 1} ถึง ${to}`, `${p * 100}%`])} />
+      <P>ของดรอปใช้โอกาสเดียวกับล่าแบบ Idle ยกเว้นเศษทองคำที่ไม่ดรอป ทีมล้มไม่เสียของ กลับไปเริ่มที่กองไฟล่าสุด</P>
+    </> },
+    { id: 'book', h: 'Quest Book & Field Craft · สมุดเควสต์และของใช้ออกล่า', kw: 'เควสต์ ส่งของ คราฟ โอกาสสำเร็จ หัวใจ งานสร้างเมือง ซากมอน', body: () => <>
+      <P>เควสต์ของคนในเมืองอยู่ในสมุดเล่มเดียว จะเดินไปส่งกับเขาหรือกดส่งที่หน้า Quests ก็ได้ รางวัลเท่ากัน ทุกครั้งที่ส่งได้หัวใจของคนนั้น 1 แต้ม หัวใจเปิดสูตรใหม่และเพิ่มโอกาสคราฟดวงละ 2%</P>
+      <P>ของที่คราฟใช้ตอนออกล่า ขายไม่ได้ บางอย่างมีโอกาสไม่สำเร็จ ถ้าพลาดเสียวัสดุทั่วไปบางส่วน ซากมอนไม่หาย ครั้งต่อไปโอกาสเพิ่ม 15% และครั้งที่ 4 สำเร็จแน่นอน</P>
+      <Tbl head={['ของ', 'ผล', 'โอกาส']} rows={Object.values(WCRAFTS).map((c) => [c.th, c.txt, `${c.p}%`])} />
+      <P>งานสร้างลานเมืองรับวัสดุกับซากมอนของแมพไหนก็ได้ สร้างครบ {WORKS.at(-1).at} ครั้งจะได้ {WORKS.map((w) => w.th).join(' ')} ตั้งอยู่ในเมืองที่เดินได้</P>
     </> },
     { id: 'drops', h: 'Drops · ของดรอปและโอกาส', kw: 'loot ดรอป หายาก ผลึก การ์ด', body: () => <Tbl head={['ของ', 'ธรรมดา', 'หัวหน้า', 'บอส']} rows={[
       ['ของประจำตัว', pct(LOOT.trophy, 0), 'ทุกครั้ง', 'ทุกครั้ง'], ['วัสดุ', pct(LOOT.mat, 0), pct(LOOT.mat, 0), pct(LOOT.mat, 0)],

@@ -12,6 +12,8 @@ import { landTod } from './LandScene'
 import MapLife from './MapLife'
 import { Help } from './IconChips'
 import { En } from './EnTitle'
+import { openWalk } from '../lib/walk/open'
+import { LANDS_OPEN } from '../lib/walk/lands'
 
 const PLACES = [
   { id: 'town', name: 'หมู่บ้านเริ่มต้น', location: 'หุบเขาตอนใต้', image: 'town_bg_morning' },
@@ -64,6 +66,7 @@ export default function IslandAtlas({ open: isOpen = () => true, rpg = null }) {
         {cur ? <>
           <img src={art(cur)} alt="" className="w-24 h-14 object-cover border-2 border-slate-900 shrink-0" style={{ imageRendering: 'pixelated', filter: isOpen(cur.id) ? 'none' : 'grayscale(1) brightness(.75)' }} />
           <div className="flex-1 min-w-0"><div className="text-[14px] font-bold leading-tight">{cur.name}{!isOpen(cur.id) && <span className="text-slate-400 font-normal"> · ยังไปไม่ถึง</span>}</div><div className="text-[12px] text-slate-500 leading-tight line-clamp-2">{cur.location}</div></div>
+          {rpg && isOpen(cur.id) && (cur.id === 'town' || LANDS_OPEN.includes(cur.id)) && <button type="button" className="wk-go shrink-0" onClick={() => openWalk(cur.id)} disabled={!!rpg.farm.camp?.on} data-testid="atlas-walk">เดินเข้าไป</button>}
           <button type="button" className="px-more shrink-0" onClick={() => setSelected(cur)} data-testid="atlas-read">อ่านเรื่อง</button>
         </> : <div className="text-[13px] text-slate-500 px-1">{wait.length ? `วันนี้มีอะไรรออยู่ ${wait.length} อย่าง แตะแถวเพื่อไปได้เลย` : 'แตะจุดบนแผนที่เพื่อดูว่าที่นั้นทำอะไรได้'}</div>}
       </div>

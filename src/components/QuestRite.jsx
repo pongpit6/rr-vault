@@ -23,9 +23,9 @@ export function Friends({ rpg, onGift }) {
   return <div className="rite-friends" data-testid="friends">{l.map((x) => <button key={x.npc} type="button" disabled={!x.ready} data-ready={x.ready ? 1 : 0} onClick={() => { sfx('open'); onGift(x.npc) }} title={x.ready ? `${x.name}มีของจะให้` : x.next ? `ช่วยอีก ${x.next} ครั้ง หัวใจดวงต่อไป` : 'หัวใจเต็มแล้ว'} data-testid={`friend-${x.npc}`}>
     <img src={`./sprites/${x.npc}.png`} alt="" /><b>{x.name}</b><span><Emo e="💗" size={15} />{x.n}/{HEARTS}</span>{x.ready ? <em>GIFT</em> : x.own ? <small>เพื่อนแท้</small> : <small>อีก {x.next} ครั้ง</small>}</button>)}</div>
 }
-export default function QuestRite({ rpg, giver, title = '', items = null, art = null, artTx = 'เอากลับมาครบ', reward = null, before = 0, next = null, spin = false, gift = false, onDone }) {
+export default function QuestRite({ rpg, giver, title = '', items = null, art = null, artTx = 'เอากลับมาครบ', reward = null, before = 0, next = null, spin = false, gift = false, quick = false, extra = null, onDone }) {
   const mo = motionOn(), rows = Object.entries(items || {}), N = art ? 1 : rows.length, n0 = heartsAt(before), n1 = gift ? HEARTS : heartsAt(before + 1), row = (rpg.hearts || []).find((x) => x.npc === giver)
-  const [say] = useState(() => (gift ? HEART_SAY[4] : n1 > n0 ? HEART_SAY[n1 - 1] : THANKS[giver]?.[before % 3] || 'ขอบคุณมากนะ')), END = N + 4, [k, setK] = useState(() => (gift ? END : mo.full ? 0 : END)), [got, setGot] = useState(null), box = useRef(null), t0 = useRef(performance.now())
+  const [say] = useState(() => (gift ? HEART_SAY[4] : n1 > n0 ? HEART_SAY[n1 - 1] : THANKS[giver]?.[before % 3] || 'ขอบคุณมากนะ')), END = N + 4, [k, setK] = useState(() => (gift || (quick && n1 === n0) ? END : mo.full ? 0 : END)), [got, setGot] = useState(null), box = useRef(null), t0 = useRef(performance.now())
   // k: 0..N things taken · N+1 stamp · N+2 heart · N+3 reward · N+4 the next sheet and the button
   useEffect(() => { if (k >= END) return; const id = setTimeout(() => setK((x) => x + 1), (k === 0 ? 650 : k < N ? 330 : k === N ? 620 : k === N + 1 ? 720 : k === N + 2 ? 760 : 620) / (mo.speed || 1)); return () => clearTimeout(id) }, [k]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -50,6 +50,7 @@ export default function QuestRite({ rpg, giver, title = '', items = null, art = 
             {k > N && <span className="rite-stamp" data-testid="rite-stamp">DONE</span>}</div>}
           <div className="rite-hearts" data-testid="rite-hearts" data-n={shown}>{Array.from({ length: HEARTS }, (_, i) => <Emo key={i} e="💗" size={34} className={i < shown ? (i === n1 - 1 && n1 > n0 && !gift ? 'new' : '') : 'off'} />)}<small>{shown >= HEARTS ? 'หัวใจเต็มแล้ว' : `ช่วยอีก ${k >= N + 2 ? left : toNext(before)} ครั้ง ได้ดวงต่อไป`}</small></div>
           {reward && k >= N + 3 && <div className="rite-get" data-testid="rite-get">{Object.entries(reward).map(([id, v]) => <span key={id}>{PX[id] ? <PxIcon name={PX[id]} size={26} /> : <ItemIcon k={id} size={26} />}<b>{v.toLocaleString()}</b><small>{WORD[id] || itemName(id)}</small></span>)}</div>}
+          {extra && k >= N + 3 && <div className="rite-get" data-testid="rite-extra">{extra}</div>}
           {next && k >= END && <div className="rite-next" data-testid="rite-next"><img src={`./sprites/${next.giver}.png`} alt="" /><span><small>NEXT QUEST</small><b>{next.name}</b><small>{QUEST_GIVERS[next.giver]} · {MAP_BY_ID[next.map]?.name}</small></span></div>}
         </>}
       <div className="rite-foot">{k < END ? <small>แตะเพื่อข้าม</small> : canGift ? <button type="button" onClick={open} data-testid="rite-open">OPEN GIFT</button> : <button type="button" onClick={() => { sfx('click'); onDone() }} data-testid="rite-ok">{spin && !got ? 'SPIN THE WHEEL' : 'OK'}</button>}</div>

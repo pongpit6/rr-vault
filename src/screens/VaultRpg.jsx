@@ -18,6 +18,7 @@ import { MAP_BY_ID, MAPS } from '../lib/farmData'
 import { Emo, EmoText, PxIcon } from '../components/px'
 import { LoreBlock, LoreButton } from '../components/Lore'
 import IslandAtlas from '../components/IslandAtlas'
+import { WalkRoot, QuestBookCard, MakersCard, WorksCard } from '../components/walk/Door'
 import { useEffect, useRef, useState } from 'react'
 import { Flame, Swords, Check, Lock, Trophy, ScrollText, Sparkles, MapPin, Backpack, Users, Shield, Store, Map as MapIcon, BookOpen, Eye, Castle, Gem, Gift, ChevronUp, ChevronDown } from '../components/px'
 import { ItemSprite, AssetIcon } from '../components/Logos'
@@ -208,6 +209,7 @@ export default function VaultRpg({ onAdd, go }) {
 
   return (
     <GameSkin.Provider value={true}><div className="space-y-4 game-read lq" data-tab={tab}>
+      <WalkRoot rpg={rpg} />
       <GameBackdrop />
       <GameHeader rpg={rpg} tools={<>
         {rpg.cheatOn && <span className="px-chip text-rose-600" title="เปิดสูตรโกงไว้ในตั้งค่า → เกม" data-testid="cheat-badge">ใช้สูตรอยู่</span>}
@@ -271,14 +273,14 @@ export default function VaultRpg({ onAdd, go }) {
           </>}
           {tab === 'market' && <>
             {sub === 'shop' && <ShopPage rpg={rpg} />}
-            {sub === 'craft' && <><Workshop rpg={rpg} /><TradeDoors rpg={rpg} ids={['bench']} /></>}
+            {sub === 'craft' && <><MakersCard rpg={rpg} /><WorksCard rpg={rpg} /><Workshop rpg={rpg} /><TradeDoors rpg={rpg} ids={['bench']} /></>}
             {sub === 'stall' && <StallPage rpg={rpg}><TradeDoors rpg={rpg} ids={['merchant', 'shop']} /></StallPage>}
             {sub === 'exchange' && <ExchangeBox rpg={rpg} />}
             {sub === 'economy' && <StatusTab rpg={rpg} go={go} view="economy" />}
           </>}
           {tab === 'quests' && <>
             {sub === 'daily' && <div className="lq-cols space-y-4"><ChestsAndBoard rpg={rpg} part="chests" /><QuestsTab rpg={rpg} onAdd={onAdd} view="daily" /></div>}
-            {sub === 'weekly' && <div className="lq-cols space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
+            {sub === 'weekly' && <div className="lq-cols space-y-4"><QuestsTab rpg={rpg} onAdd={onAdd} view="weekly" /><QuestBookCard rpg={rpg} /><ChestsAndBoard rpg={rpg} part="board" /><QuestHistory rpg={rpg} /></div>}
             {sub === 'monthly' && <div className="lq-cols"><QuestsTab rpg={rpg} onAdd={onAdd} view="monthly" /></div>}
             {sub === 'story' && <QuestsTab rpg={rpg} onAdd={onAdd} view="story" />}
           </>}

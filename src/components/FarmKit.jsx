@@ -18,6 +18,7 @@ import { lifeOf, livesOf } from '../lib/mapLife'
 import CardAlbum, { PityBar } from './CardAlbum'
 import * as HA from '../lib/huntAdvice'
 import HuntFull from './HuntFull'
+import { WalkDoor } from './walk/Door'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct, pityNeed } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
 import { CORE_LORE, CORE_STORY, CORE_STEPS, CORE_CAST } from '../lib/crystalLore'
@@ -257,6 +258,7 @@ export function Hunt({ rpg, route = null }) {
       <PityNote rpg={rpg} />
       <AwayCard rpg={rpg} />
       {!wide && <HuntBattleCard rpg={rpg} />}
+      <WalkDoor rpg={rpg} />
       <Energy rpg={rpg} />
       {route}
       {rpg.camp?.on && <button type="button" className="px-inner w-full p-2 text-[12px] text-left" onClick={() => useStore.getState().setUi({ rpgTab: 'adv', rpgSub: { ...(useStore.getState().ui.rpgSub || {}), adv: 'camp' } })} data-testid="hunt-camp-link">ตั้งแคมป์อยู่ · ทีมหยุดล่าและพักฟื้น แตะเพื่อดูแคมป์</button>}
