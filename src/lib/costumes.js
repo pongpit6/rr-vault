@@ -58,7 +58,8 @@ export const needAll = (set, n) => Object.fromEntries(Object.entries(needOf(set)
 /** cut one piece: → { farm, fiat } (fiat = to be paid) or null: not there, had already, not enough */
 export function tailor(f, fiat, set, who, now = Date.now()) {
   if (!SETS[set] || !WHO.includes(who) || owns(f, set, who) || fiat < fiatOf(set) || !canGive(needOf(set), f.bag || {})) return null
-  const n = settle(f, `cos:${set}:${who}`, { add: { ...takeEven(needOf(set), f.bag), [`cos.own.${key(set, who)}`]: 1 }, fiat: -fiatOf(set), t: now }); return n && { farm: wear(n, { [who]: set }), fiat: fiatOf(set) }
+  let id = `cos:${set}:${who}`; while (f.walk?.rc?.[id]?.no) id += 'x' // undone when two devices spent the same things: may be cut again
+  const n = settle(f, id, { add: { ...takeEven(needOf(set), f.bag), [`cos.own.${key(set, who)}`]: 1 }, fiat: -fiatOf(set), t: now }); return n && { farm: wear(n, { [who]: set }), fiat: fiatOf(set) }
 }
 /** put on or take off (null); what he does not have is left out */
 export const wear = (f, patch) => ({ ...f, cos: { ...(f.cos || {}), worn: { ...(f.cos?.worn || {}), ...Object.fromEntries(Object.entries(patch).filter(([w, s]) => WHO.includes(w) && (s == null || owns(f, s, w)))) } } })

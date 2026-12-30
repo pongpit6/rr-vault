@@ -12,6 +12,7 @@ import { WAYS, KEEP_LIST, LETTERS } from '../lib/expedition'
 import { LAWS as HEIST_LAWS, LANDS as HEIST_LANDS } from '../lib/play/sneak'
 import { HEART_AT } from '../lib/hearts'
 import * as WFI from '../lib/walk/field'
+import { SETS as COSTUMES, SET_IDS as COS_IDS, PRICE as COS_PRICE } from '../lib/costumes'
 import * as WFT from '../lib/walk/fight'
 import { MAPS as WMAPS, VENT as WVENT } from '../lib/walk/lands'
 import { BRAINS as WBR, TIPS as WTIPS } from '../lib/walk/mons'
@@ -23,7 +24,7 @@ import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { useGuide } from './guideStore'
 import { useRpg, PHASE_STAMINA, LIFE_ACH, REALMS } from '../lib/rpg'
-import { LUCK_PP, ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost } from '../lib/farm'
+import { LUCK_PP, ENERGY_PTS, STAMINA_BASE, happyBonusChance, IDLE_LIVE_MS, IDLE_AWAY_MS, MAP_MODES, RARE_ODDS, LOOT, SHARDS_PER_GOLD, HUNT_XP_KIND, TREE, ENH, ENH_FX, SHADOW_SLOT_LV, relicSlots, rankCost, BOSS_KEEP } from '../lib/farm'
 import { INFLATION, INFLATION_CAP, BUILDINGS, HALL, NPCS, LAND, EXCHANGE_WEEKLY, COLLECT_DAYS_MAX, HOUSE_RENT, NPC_MAX_LV, GEM_TO_FIAT } from '../lib/town'
 import { PROSPER_TIERS, PROSPER_STEP, PROSPER_MAX_PCT, LEGEND_STAMINA } from '../lib/prosperity'
 import { LIFE_BUFF, AREAS, PART_NAME } from '../lib/growth'
@@ -136,7 +137,9 @@ export const GUIDE = [
       <Tbl head={['แผนที่', 'ระดับ', 'เปิดที่เลเวล']} rows={MAPS_G.map((m) => [m.name, m.tier, `${m.unlock.level || 1}${m.unlock.orRealm ? ` (หรือถึงดินแดน${REALMS.find((r) => r.tier === m.unlock.orRealm)?.name || ''})` : ''}`])} />
     </> },
     { id: 'walk', h: 'Field Hunt · ออกล่าเอง', kw: 'เดิน ล่าเอง manual turn based เทิร์น ป่าลึก สะพาน แคมป์ มินิแมพ ทางออก วาร์ป โคลน น้ำแข็ง ปล่องไฟ', body: () => <>
-      <P>เข้าจากหน้า Hunt หรือ World Map แล้วเดินในแมพจริง มีเมืองกับ 8 ดินแดน รวม {Object.keys(WMAPS).length} แมพเดินต่อถึงกัน ไม่ใช้พลังกายและไม่จำกัดจำนวนไฟต์ ล่าแบบ Idle ทำงานต่อเหมือนเดิม ไม่เล่นก็ไม่เสียอะไร</P>
+      <P>เข้าจากหน้า Hunt หรือ World Map แล้วเดินในแมพจริง มีเมืองกับ 8 ดินแดน รวม {Object.keys(WMAPS).length} แมพเดินต่อถึงกัน ไม่ใช้พลังกายและไม่จำกัดจำนวนไฟต์ เข้าได้แม้ตั้งแคมป์อยู่</P>
+      <P>ตอนคุณเดินล่าเอง ทีมชุดเดียวกันออกไปกับคุณ ล่า Idle กับการพักในแคมป์จึงหยุดรอ กลับออกมาแล้วทำงานต่อจากจุดเดิม ไม่มีของฟรีและไม่มีอะไรหาย หน้า Hunt เลือกได้ว่าพอกลับมาแล้วให้ทีมล่า Idle หรือพักที่แคมป์</P>
+      <P>บอสและหัวหน้าเกิดจากจำนวนที่ล่าเหมือน Idle และนับรวมกัน บอสมาเมื่อชนะครบ {BOSS_AFTER} ตัวในดินแดนนั้น หัวหน้ากลับมาหลังชนะอีก {WFI.ELITE_AFTER} ตัว ตัวเลขที่เหลืออยู่ใต้มินิแมพ เปิด “เก็บบอสไว้ให้ผม” แล้วทีม Idle จะเว้นบอสไว้ให้คุณ {BOSS_KEEP} ตัว</P>
       <P>ออกจากเมืองได้ 3 ทาง ซ้ายไปทุ่งหญ้าแล้วต่อถึงทะเลทราย บนไปป่าลึก หนองน้ำ และปราสาทเงา ขวาไปเหมือง ภูเขาหิมะ และภูเขาไฟ ทางออกมีลูกศรเขียวกับป้ายชื่อที่ขอบแมพ แตะป้ายแล้วฮีโร่เดินไปเอง ป้ายสีเทาคือยังไม่เปิด</P>
       <P>มินิแมพวงกลมมุมขวาบน: สามเหลี่ยมเขียวที่ขอบคือทางออก จุดแดงคือมอน ส้มคือหัวหน้า แดงเข้มใหญ่คือบอส ฟ้าคือตัวเรืองแสง เหลืองคือหีบหรือคนที่มีเควสต์รอส่ง กดเพื่อเปิดแผนที่ใหญ่</P>
       <Tbl head={['พื้นแบบนี้', 'เกิดอะไรขึ้น', 'ของที่ช่วย']} rows={[['โคลนในหนองน้ำ', 'เดินช้าลงเกือบครึ่ง', WCRAFTS.boots.th], ['ลมในทะเลทราย', 'ทวนลมช้าลง 25% ตามลมเร็วขึ้น 35%', WCRAFTS.veil.th], ['น้ำแข็ง', 'ลื่น หยุดไม่ทันที เดินด้วยการแตะปลายทางจะไม่ลื่น', WCRAFTS.cloak.th], ['ปล่องไฟ', `มีแสงเตือนก่อนพ่น โดนแล้ว HP ลด ${Math.round(WVENT.hurt * 100)}%`, WCRAFTS.ration.th], ['ประตูเงาในปราสาท', 'ก้าวเข้าไปแล้วโผล่อีกบานในแมพเดียวกัน', '']]} />
@@ -390,8 +393,16 @@ export const GUIDE = [
       <P>บันทึกวิจัย: บุคลิกการต่อสู้ของมอนในสมุดภาพจะเปิดเมื่อล่าครบ {RESEARCH_KILLS.normal} ตัว (หัวหน้าและบอส {RESEARCH_KILLS.boss} ตัว) พร้อมบอกความสามารถของมันและท่าทีที่ควรใช้</P>
       {rpg?.powerInfo && <Me>พลังทีม {rpg.power.toLocaleString()} · โบนัส +{Math.round(rpg.powerInfo.pctRaw ?? rpg.powerInfo.pct)}% (ใช้จริง +{Math.round(rpg.powerInfo.pct)}%)</Me>}
     </> },
+    { id: 'costumes', h: 'Costumes · ชุดของทั้งทีม', kw: 'ชุด คอสตูม แต่งตัว ช่างตัดชุด อนิเมะ ซามูไร ชุดไทย จอมยุทธ ฮีโร่ costume skin', body: ({ rpg }) => <>
+      <P>มี {COS_IDS.length} เซ็ต เซ็ตละ 4 คน รวม {COS_IDS.length * 4} ชุด ตัดได้ที่ Town › Costumes ลองดูก่อนได้ทุกชุด ตัดสำเร็จทุกครั้ง</P>
+      <P>ชุดเปลี่ยนแค่หน้าตา ไม่เพิ่มและไม่ลดพลัง ใส่ทับชุดตามยศหรือชุดที่ซื้อด้วย GOLD ได้ โบนัสของชุดนั้นยังอยู่ครบ ใส่คนละเซ็ตก็ได้</P>
+      <P>จ่ายด้วยซากมอนกับวัสดุของดินแดนเดียวกัน และ FIAT ระบบหยิบซากชนิดที่มีมากที่สุดก่อน ตัวสุดท้ายของแต่ละชนิดจึงไปทีหลังสุด</P>
+      <P>ทุกคนที่ออกล่าใส่เซ็ตเดียวกันแล้วชนะตอนล่าเอง จะได้คำพูดและเพลงฉลองของเซ็ตนั้น</P>
+      <Tbl head={['ของจาก', 'เซ็ต', 'ต่อ 1 ชุด']} rows={FARM_MAPS.filter((m) => COS_PRICE[m.id]).map((m) => { const [a, b, c, d, e] = COS_PRICE[m.id]; return [m.name, COS_IDS.filter((k) => COSTUMES[k].land === m.id).map((k) => COSTUMES[k].th).join(', '), `ซากมอน ${a} ซากหัวหน้า ${b} ซากบอส ${c} วัสดุ 2 อย่าง อย่างละ ${d} และ ${e} FIAT`] })} />
+      {rpg?.farm && <Me>มีแล้ว {Object.keys(rpg.farm.cos?.own || {}).length}/{COS_IDS.length * 4} ชุด</Me>}
+    </> },
     { id: 'camp', h: 'Camp · ตั้งแคมป์และงานในแคมป์', kw: 'camp แคมป์ พัก เสบียง ทำงาน ทักษะชีวิต ตีเหล็ก ทำไร่ ขุดเหมือง ทำอาหาร', body: ({ rpg }) => <>
-      <P>เมื่อตั้งแคมป์ ปาร์ตี้จะหยุดล่าเพื่อพักฟื้น ถ้าพักกันครบทีมจะได้พลังกาย +1 ทุก {REST_H} ชั่วโมง และ +1 ทุก {REST_SLEEP_H} ชั่วโมงในช่วงที่กด “เข้านอน” ในหน้านิสัย สูงสุดวันละ {REST_DAY_MAX} แต้ม (คนพักน้อยลงก็ได้น้อยลงตามส่วน) พลังที่ได้เก็บในคลังรายชั่วโมง ส่วนพลังกายรายวันที่ใช้ไม่หมดตอนเที่ยงคืนจะเก็บเป็นเสบียง สูงสุด {CAMP_SUP_DAYS} เท่าของพลังกายรายวัน (ถึงเพดานแล้วไม่เพิ่ม แต่ของเดิมไม่หาย)</P>
+      <P>เมื่อตั้งแคมป์ ปาร์ตี้จะหยุดล่า Idle เพื่อพักฟื้น (คุณยังเดินออกล่าเองได้ ระหว่างนั้นการพักหยุดรอ) ถ้าพักกันครบทีมจะได้พลังกาย +1 ทุก {REST_H} ชั่วโมง และ +1 ทุก {REST_SLEEP_H} ชั่วโมงในช่วงที่กด “เข้านอน” ในหน้านิสัย สูงสุดวันละ {REST_DAY_MAX} แต้ม (คนพักน้อยลงก็ได้น้อยลงตามส่วน) พลังที่ได้เก็บในคลังรายชั่วโมง ส่วนพลังกายรายวันที่ใช้ไม่หมดตอนเที่ยงคืนจะเก็บเป็นเสบียง สูงสุด {CAMP_SUP_DAYS} เท่าของพลังกายรายวัน (ถึงเพดานแล้วไม่เพิ่ม แต่ของเดิมไม่หาย)</P>
       <P>เก็บแคมป์เมื่อพร้อมลุย ทีมใช้พลังกายรายวันก่อน ตามด้วยเสบียงและคลังรายชั่วโมง เหมาะกับการเก็บแรงไว้ล่าแผนที่ที่อยากได้ของ หรือไว้ล่ารวดเดียวตอนที่ว่าง</P>
       <P>ระหว่างตั้งแคมป์ ให้สมาชิกทำงานได้โดยไม่เสียพลังกาย แต่ละคนทำ 1 ครั้งทุก 1.5 ชั่วโมง วันละไม่เกิน {WORK_DAY} ครั้ง ได้ของเล็กน้อยและ EXP ทักษะ {LS_XP} (ทำนิสัยจริงวันนั้น ×2) คนที่ทำงานไม่นับเป็นคนพัก · เลเวล 1→{LS_MAX} ใช้ EXP รวม {n(LS_TOTAL)} ใช้เวลาราว 6–9 เดือนต่อทักษะ</P>
       <Tbl head={['งาน', 'ได้ของ', 'ผลที่เลเวล ' + LS_MAX, 'EXP ×2 เมื่อ']} rows={ROUTINES.map((r) => [r.name, r.out.map(([k, p]) => `${k === 'meal' ? 'อาหาร' : k === 'eqshard' ? 'เศษอุปกรณ์' : MATS_[k]?.name || k} ${Math.round(p * 100)}%`).join(', ') || '—', r.perk(perkAt(r, LS_MAX)), r.habitName])} />

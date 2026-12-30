@@ -64,7 +64,7 @@ export const packId = (k) => { const m = /^w:(.+):(\d+)$/.exec(k); return m && [
 /** receipts are kept for a while only; the lasting numbers of a copy tell whether something was paid all the same */
 const paidLong = (k, f) => {
   const w = f.walk || {}, p = packId(k) || /^g:(.+):(\d+)$/.exec(k)?.slice(1); if (p) return num((k[0] === 'w' ? w.sp : w.gt)?.[p[0]]?.g) > +p[1]
-  const g = /^gift:(\d+)x*$/.exec(k); if (g) return num(w.q?.gifts) > +g[1]; if (k === 'escort') return !!w.q?.escort; if (k.startsWith('c:')) return !!w.open?.[k.slice(2)]; if (k.startsWith('cos:')) return !!f.cos?.own?.[k.slice(4).replace(':', '_')]
+  const g = /^gift:(\d+)x*$/.exec(k); if (g) return num(w.q?.gifts) > +g[1]; if (k === 'escort') return !!w.q?.escort; if (k.startsWith('c:')) return !!w.open?.[k.slice(2)]; if (k.startsWith('cos:')) return !!f.cos?.own?.[stem(k).slice(4).replace(':', '_')]
   const q = /^q:([^:]+):(.+?)x*$/.exec(k); return !!q && (!!w.q?.[`d:${q[1]}`] || !!w.q?.[`d:${q[1]}@${q[2]}`] || num(w.q?.[`n:${q[1]}`]) > +q[2])
 }
 const stem = (k) => k.replace(/x+$/, '')
@@ -86,7 +86,7 @@ export function mergeWalk(base, local, remote, out) {
   for (const p of paths) { const b = num(at(B, p)) - sum(moved, rb, p), dl = e6(num(at(L, p)) - b - sum(fl, rl, p)), dr = e6(num(at(R, p)) - b - sum(fr, rr, p)); run[p] = b + (STOCK.test(p) ? stock(dl, dr) : Math.max(dl, dr)) }
   // one hand-in is one hand-in, whatever number its second try got ('q:gu7:W1' here, 'q:gu7:W1x' there): the earlier one counts.
   // A quest for something counted that he handed in stays his, even if the win that filled it turns out to be the later result of a pack both devices beat: he did win it, and nothing honest is ever taken back.
-  const had = new Map(Object.keys(rb).filter((k) => /^(q|gift):/.test(k) && !rb[k].no && !old[k] && !rl[k]?.no && !rr[k]?.no).map((k) => [stem(k), k])), once = (k) => { if (!/^(q|gift):/.test(k)) return false; const s = stem(k), h = had.get(s); if (h && h !== k) return true; had.set(s, k); return false }
+  const had = new Map(Object.keys(rb).filter((k) => /^(q|gift|cos):/.test(k) && !rb[k].no && !old[k] && !rl[k]?.no && !rr[k]?.no).map((k) => [stem(k), k])), once = (k) => { if (!/^(q|gift|cos):/.test(k)) return false; const s = stem(k), h = had.get(s); if (h && h !== k) return true; had.set(s, k); return false }
   for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || (x.add['walk.q.gifts'] && run['walk.q.gifts'] >= limit.gifts) || once(k)) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
   for (const p of paths) f = put(f, p, Math.max(0, Math.round(run[p] * 1000) / 1000))
   const rc = { ...rb, ...r0, ...l0 }; for (const k of shut) delete rc[k]; for (const [k, x] of all) rc[k] = x
@@ -102,7 +102,7 @@ export function mergeWalk(base, local, remote, out) {
   // what follows is counted for receipts that are new to the shared copy only
   const news = (l) => l.filter((k) => !old[k]), nl = news(fl), nr = news(fr), na = all.filter(([k]) => !old[k])
   // money for pieces sold at once: taken out of what gameMerge.js added up, and put back once for every pack
-  const cash = (l, r) => l.reduce((a, k) => a + num(r[k].fiat), 0), ml = cash(nl, rl), mr = cash(nr, rr), add2 = (a, b) => (a === b ? a : a + b), dfl = num(local?.fiat) - num(base?.fiat), dfr = num(remote?.fiat) - num(base?.fiat), fiat = ml || mr ? num(out.fiat) - add2(dfl, dfr) + add2(dfl - ml, dfr - mr) + na.reduce((a, [, x]) => a + num(x.fiat), 0) : out.fiat
+  const cash = (l, r) => l.reduce((a, k) => a + num(r[k].fiat), 0), ml = cash(nl, rl), mr = cash(nr, rr), add2 = (a, b) => (a === b ? a : a + b), dfl = num(local?.fiat) - num(base?.fiat), dfr = num(remote?.fiat) - num(base?.fiat), fiat = ml || mr ? num(out.fiat) - add2(dfl, dfr) + add2(dfl - ml, dfr - mr) + na.reduce((a, [k, x]) => a + (off.includes(k) ? 0 : num(x.fiat)), 0) : out.fiat
   // cards: gameMerge.js keeps the larger number of the two; the ones the other device found in packs of its own are added. The card for so many wins comes once in all
   const cardsOf = (l, r, o) => { const n = {}; for (const k of l) if (!shut.has(k) && !(o[k] && !o[k].no)) for (const c of r[k].c || []) n[c] = num(n[c]) + 1; return n }, cl = cardsOf(nl, rl, rr), cr = cardsOf(nr, rr, rl)
   for (const key of new Set([...Object.keys(cl), ...Object.keys(cr)].map((c) => c.replace(/^p/, '')))) { const [a, b] = [cl, cr].map((c) => num(c[key])), [p, q] = [cl, cr].map((c) => num(c[`p${key}`])), more = a + b + Math.max(p, q) - Math.max(a + p, b + q); for (let i = 0; i < more; i++) addCard(f, key.slice(2), key[0] === 'g') }
