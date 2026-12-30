@@ -99,13 +99,13 @@ function mergeGear(b, l, r, out, localNewer) {
 }
 /**
  * the clocks of the idle hunt and the camp only go forward: of two copies the one further on counts, whichever device is newer, so what was hunted, rested or worked and paid is not done again.
- * The clock of a worker belongs to his work: never the work of one device with the clock of the other, nor a clock of a camp that was broken since.
+ * The clock of a worker belongs to his work: never the work of one device with the clock of the other, nor a clock of a camp that was broken since or of work that was given before (wses = since when he is at it).
  */
 function clocks(out, l, r) {
   const f = out?.farm, two = [l?.farm, r?.farm], far = (a, b, k) => (a && b ? (new Date(b[k]) > new Date(a[k]) ? b : a) : a || b); if (!f) return out; const c = f.camp, o = { ...f }
   if (f.idleAt) o.idleAt = far(...two.map((x) => x?.idleAt && { t: x.idleAt }), 't')?.t || f.idleAt
   if (c?.on) { const same0 = two.filter((x) => x?.camp?.on && x.camp.since === c.since).map((x) => x.camp), q = far(same0[0], same0[1], 'restAt'), wt = {}
-    for (const m of Object.keys(c.work || {})) { const w = far(...[0, 1].map((i) => (same0[i]?.wt?.[m]?.rid === c.work[m] ? same0[i].wt[m] : null)), 'next'); if (w) wt[m] = w }
+    for (const m of Object.keys(c.work || {})) { const w = far(...[0, 1].map((i) => (same0[i]?.wt?.[m]?.rid === c.work[m] && same0[i].wses?.[m]?.since === c.wses?.[m]?.since ? same0[i].wt[m] : null)), 'next'); if (w) wt[m] = w }
     o.camp = { ...c, ...(q?.restAt ? { restAt: q.restAt, ...(q.restAcc != null ? { restAcc: q.restAcc } : {}), ...(q.restDay ? { restDay: q.restDay } : {}) } : {}), ...(c.wt ? { wt } : {}) } }
   return same(o, f) ? out : { ...out, farm: o }
 }
