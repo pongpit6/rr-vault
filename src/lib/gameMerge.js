@@ -15,7 +15,7 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
-import { mergeLast, mergeOn, settleBoth } from './walk/lease'
+import { agreed, mergeLast, mergeOn } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -97,17 +97,23 @@ function mergeGear(b, l, r, out, localNewer) {
   }
   return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
 }
-/** the clock of a worker belongs to his work: both from one device, never the work of the one with the clock of the other. The same work on both: the one that moved on, or the newer device */
-function crew(out, b, l, r, localNewer) {
-  const c = out?.farm?.camp; if (!c?.wt) return out
-  const two = (localNewer ? [l, r] : [r, l]).map((d) => d?.farm?.camp?.wt || {}), was = b?.farm?.camp?.wt || {}, wt = {}
-  for (const m of new Set(two.flatMap((w) => Object.keys(w)))) { const have = two.map((w) => w[m]).filter((w) => w && w.rid === c.work?.[m]); if (have.length) wt[m] = have.length > 1 && same(have[0], was[m]) ? have[1] : have[0] }
-  return same(wt, c.wt) ? out : { ...out, farm: { ...out.farm, camp: { ...c, wt } } }
+/**
+ * the clocks of the idle hunt and the camp only go forward: of two copies the one further on counts, whichever device is newer, so what was hunted, rested or worked and paid is not done again.
+ * The clock of a worker belongs to his work: never the work of one device with the clock of the other.
+ */
+function clocks(out, l, r) {
+  const f = out?.farm, two = [l?.farm, r?.farm], far = (a, b, k) => (a && b ? (new Date(b[k]) > new Date(a[k]) ? b : a) : a || b); if (!f) return out; const c = f.camp, o = { ...f }
+  if (f.idleAt) o.idleAt = far(...two.map((x) => x?.idleAt && { t: x.idleAt }), 't')?.t || f.idleAt
+  if (c?.on) { const same0 = two.filter((x) => x?.camp?.on && x.camp.since === c.since).map((x) => x.camp), q = far(same0[0], same0[1], 'restAt'), wt = {}
+    for (const m of Object.keys(c.work || {})) { const w = far(...two.map((x) => (x?.camp?.wt?.[m]?.rid === c.work[m] ? x.camp.wt[m] : null)), 'next'); if (w) wt[m] = w }
+    o.camp = { ...c, ...(q?.restAt ? { restAt: q.restAt, ...(q.restAcc != null ? { restAcc: q.restAcc } : {}), ...(q.restDay ? { restDay: q.restDay } : {}) } : {}), ...(c.wt ? { wt } : {}) } }
+  return same(o, f) ? out : { ...out, farm: o }
 }
-const home = (d, l, r, b) => { const f = d?.farm && settleBoth(d.farm, l.farm, r.farm, b?.farm); return f && f !== d.farm ? { ...d, farm: f } : d }
+/** both copies with their clocks as the walks that ended say */
+const told = (l, r) => { const last = mergeLast(l?.farm?.walk?.last, r?.farm?.walk?.last); return last.length ? [l, r].map((d) => { const f = agreed(d?.farm, last); return f === d?.farm ? d : { ...d, farm: f } }) : [l, r] }
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
-  const { b, l, r, deal } = agree(base, local.data, remote.data), newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? home(crew(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), b, l, r, newer), l, r, b) : out
+  const { b, l: l0, r: r0, deal } = agree(base, local.data, remote.data), both = isObj(l0) && isObj(r0) && !same(b, l0) && !same(b, r0), [l, r] = both ? told(l0, r0) : [l0, r0], newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
+  const data = both ? clocks(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r) : out
   return { data, push: !same(data, remote.data) }
 }

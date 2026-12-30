@@ -41,11 +41,11 @@ export const leave = (f, id, now = Date.now(), stamina = 0) => (f.walk?.on?.id =
 /** walk.last = the last walks that ended, [{ id, from, end, t, was }], oldest first. Both devices may end the same walk, each at its own time: the one that heard of him last (t) is right, a copy that only ran out is not */
 const KEEP = 8, same = (a, b) => a.id === b.id && a.from === b.from, knows = (a, b) => (a.t || 0) - (b.t || 0) || a.end - b.end
 export function mergeLast(l, r) { const out = [...(l || [])]; for (const x of r || []) { const i = out.findIndex((y) => same(x, y)); if (i < 0) out.push(x); else if (knows(x, out[i]) > 0) out[i] = x } return out.sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : 1)).slice(-KEEP) }
-/** the merge may have taken the clocks of the device that knew less of the walks: they go through every walk that is news to one of the two, in order. Counted from the clocks at each start, so a clock that is right already stays */
-export function settleBoth(out, l, r, base = null) {
-  const end = (f, x) => f?.walk?.last?.find((y) => same(x, y))?.end
-  for (const x of out?.walk?.last || []) if (x.was && end(base, x) !== x.end && !(end(l, x) === x.end && end(r, x) === x.end)) out = shift(out, x.from, x.end, x.was, [end(l, x), end(r, x)].find((e) => e > x.end) ?? null)
-  return out
+/** before two copies come together: the clocks of each go through every walk the other one knows better, in order. Counted from the clocks at each start, so a clock that is right already stays. → farm (the same one when there is nothing to do) */
+export function agreed(f, last) {
+  const old = f?.walk?.last || []; if (!f) return f; let g = f
+  for (const x of last || []) { const mine = old.find((y) => same(x, y)); if (x.was && mine?.end !== x.end) g = shift(g, x.from, x.end, x.was, mine && mine.end > x.end ? mine.end : null) }
+  return g
 }
 /** two copies: the walk that was touched last. An ended one (null) counts when the other knows nothing newer than what was shared */
 export const mergeOn = (base, l, r) => { if (l && r) return (l.t || 0) >= (r.t || 0) ? l : r; const x = l || r; return x && base && x.id === base.id && (x.t || 0) <= (base.t || 0) ? null : x || null }
