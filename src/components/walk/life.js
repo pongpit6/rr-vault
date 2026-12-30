@@ -28,7 +28,7 @@ export function shineOf(img, k) {
 }
 
 /* ---------- who lives where: [picture, how many on a map, how it lives, hours, height] ---------- */
-const WHO = {
+export const WHO = {
   town: [['chicken', 4, 'hop', 'mde', 19], ['chick', 5, 'hop', 'mde', 11], ['rooster', 1, 'hop', 'md', 21], ['cat', 2, 'cat', 'mden', 21], ['pigeon', 6, 'peck', 'mde', 17], ['dove', 3, 'peck', 'md', 17], ['duck', 3, 'swim', 'mde', 19], ['butterfly', 7, 'flit', 'md', 15], ['bee', 5, 'flit', 'd', 10], ['bird', 4, 'peck', 'md', 16], ['firefly', 14, 'glow', 'n', 10], ['firefly', 6, 'glow', 'e', 10], ['moth', 6, 'flit', 'n', 13], ['owl', 1, 'pass', 'n', 22], ['bird', 2, 'pass', 'md', 18], ['crow', 2, 'pass', 'e', 22]],
   meadow: [['bunny', 7, 'hop', 'mde', 20], ['sheep', 6, 'graze', 'mden', 32], ['butterfly', 16, 'flit', 'md', 15], ['bee', 9, 'flit', 'd', 10], ['bird', 9, 'peck', 'md', 16], ['dandelion', 8, 'float', 'mde', 12], ['dragonfly', 5, 'flit', 'e', 17], ['duck', 3, 'swim', 'mde', 19], ['crow', 5, 'peck', 'e', 21], ['firefly', 24, 'glow', 'n', 10], ['moth', 7, 'flit', 'n', 13], ['owl', 2, 'pass', 'n', 22], ['bird', 2, 'pass', 'md', 18], ['eagle', 1, 'soar', 'd', 30]],
   forest: [['squirrel', 7, 'hop', 'md', 18], ['bunny', 4, 'hop', 'me', 20], ['bird', 9, 'peck', 'md', 16], ['butterfly', 9, 'flit', 'd', 15], ['duck', 3, 'swim', 'mde', 19], ['dragonfly', 5, 'flit', 'mde', 17], ['crow', 5, 'peck', 'e', 21], ['firefly', 12, 'glow', 'e', 10], ['firefly', 24, 'glow', 'n', 10], ['mushglow', 8, 'root', 'n', 16], ['eyes', 7, 'eyes', 'n', 17], ['owl', 2, 'pass', 'n', 22], ['bird', 2, 'pass', 'md', 18], ['frog', 4, 'hop', 'men', 14]],
@@ -39,6 +39,7 @@ const WHO = {
   volcano: [['lizard', 8, 'hop', 'mden', 17], ['bat', 7, 'bat', 'en', 19], ['crow', 5, 'peck', 'mde', 21], ['ember', 10, 'twinkle', 'mden', 10], ['vulture', 1, 'soar', 'md', 32]],
   shadow: [['wisp', 12, 'glow', 'mden', 17], ['bat', 9, 'bat', 'mden', 19], ['rat', 7, 'hop', 'mden', 15], ['ghost', 3, 'ghost', 'en', 24], ['eyes', 6, 'eyes', 'mden', 17], ['candle', 5, 'root', 'mden', 15]],
 }
+export const CRIES = () => Object.values(CRY)
 const LEFT = new Set(['bunny', 'frog', 'lizard', 'scorpion', 'squirrel', 'heron', 'vulture']), SHY = { bunny: 78, squirrel: 74, frog: 46, chicken: 40, chick: 34, rooster: 40, rat: 60, lizard: 58, scorpion: 34, snowfox: 92, pigeon: 58, dove: 62, bird: 70, crow: 66, heron: 96, duck: 0, sheep: 0 }
 const CRY = { chicken: 'cluck', chick: 'cheep', rooster: 'cluck', frog: 'ribbit', sheep: 'baa', duck: 'quack', cat: 'meow', pigeon: 'flap', dove: 'flap', bird: 'flap', crow: 'flap', heron: 'flap' }
 const SHINE = new Set(['glow', 'eyes', 'root', 'twinkle'])
@@ -100,7 +101,6 @@ export class Life {
   /** those that stand on the ground, sorted with everybody else */
   /** what shines by itself is drawn over the dark: fireflies, eyes, glowing mushrooms, sparks */
   glow(g, S, x0, y0, x1, y1) {
-    if (this.lava.length && this.sky?.dark > 0.02) { g.globalCompositeOperation = 'lighter'; for (const [x, y] of this.lava) if (x > x0 - 32 && x < x1 && y > y0 - 32 && y < y1) { g.fillStyle = `rgba(255,104,24,${this.sky.dark * (0.62 + 0.14 * Math.sin(S.t * 1.1 + x * 0.02 + y * 0.03))})`; g.fillRect(x, y, 32, 32) } g.globalCompositeOperation = 'source-over' }
     if (!this.full) return; for (const o of this.all) if (SHINE.has(o.how) && o.a > 0.02 && o.x > x0 - 20 && o.x < x1 + 20 && o.y > y0 - 10 && o.y < y1 + 40) { if (o.how === 'glow') { const a = o.a * (0.45 + 0.55 * Math.max(0, Math.sin(S.t * (1.6 + o.s) + o.c * 3))), X = Math.round(o.x), Y = Math.round(o.y - 14 - Math.sin(S.t * 1.3 + o.s * 9) * 8), c = o.k === 'wisp' ? '178,132,255' : '214,240,110'; if (a > 0.3) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${c},${a * 0.13})`; g.fillRect(X - 6, Y - 3, 12, 6); g.fillRect(X - 3, Y - 6, 6, 12); g.fillRect(X - 4, Y - 4, 8, 8); g.globalCompositeOperation = 'source-over' } } this.one(g, o, S) }
   }
   actors(L, g, S, x0, y0, x1, y1) { if (this.full) for (const o of this.all) if (!SHINE.has(o.how) && o.a > 0.02 && o.how !== 'pass' && o.how !== 'soar' && o.x > x0 - 30 && o.x < x1 + 30 && o.y > y0 - 10 && o.y < y1 + 130) L.push([o.y + (o.how === 'flit' || o.how === 'glow' || o.how === 'bat' ? 26 : 0), () => this.one(g, o, S)]) }
@@ -118,7 +118,7 @@ export class Life {
   }
   /** over everybody: smoke, birds high up, falling and rising things, clouds, mist, rays, rain */
   over(g, S, x0, y0, x1, y1) {
-    const s = this.sky, t = S.t, f = S.fight; if (!s) return; const w = x1 - x0, h = y1 - y0, land = this.land, k = Math.min(3, w * h / 130000), calm = f ? 0.4 : 1, open = this.solid ? 0 : OPEN[land] || 0
+    const s = this.sky, t = S.t, f = S.fight; if (!s) return; const w = x1 - x0, h = y1 - y0, land = this.land, k = Math.min(3, w * h / 130000) * (this.lite ? 0.5 : 1), calm = f ? 0.4 : 1
     if (this.full) {
       for (const o of this.stacks) { const [dx, dy, big] = SMOKE[o.k], X = o.x + dx, Y = o.y - dy; if (X < x0 - 60 || X > x1 + 40 || Y < y0 - 20 || Y - 70 > y1) continue; for (let i = 0; i < 6; i++) { const u = mod(t * 0.17 + i / 6, 1), z = Math.round((5 + u * 13) * big), a = 0.5 * Math.min(1, u * 6) * (1 - u); g.fillStyle = rgb(s.id === 'night' ? [148, 160, 196] : s.id === 'evening' ? [236, 206, 190] : [236, 238, 244], a); const px = Math.round(X + u * (16 + Math.sin(t * 0.3) * 12) + Math.sin(t + i * 2) * 2 - z / 2), py = Math.round(Y - u * 62 - z / 2); g.fillRect(px + 1, py, z - 2, z); g.fillRect(px, py + 1, z, z - 2) } }
       for (const o of this.all) if (o.a > 0.02 && (o.how === 'pass' || o.how === 'soar')) {
@@ -136,15 +136,31 @@ export class Life {
       else if (land === 'desert') { g.fillStyle = 'rgba(255,240,205,.5)'; fly(12, 74, 5, (X, Y, i, q) => g.fillRect(Math.round(X), Math.round(Y), Math.round(4 * q), 1)) } else if (land === 'swamp') { g.fillStyle = 'rgba(196,220,160,.42)'; fly(12, 5, -4, (X, Y, i) => g.fillRect(Math.round(X + Math.sin(t * 0.8 + i) * 10), Math.round(Y), 1, 1)) }
       g.globalAlpha = 1
     }
-    /* shadows of clouds, mist, rays: they lie over the land, not over the glass of the screen */
-    const lay = (tex, z, vx, vy, al) => { const W = tex.width * z, H = tex.height * z, ox = x0 - mod(x0 - vx * t, W), oy = y0 - mod(y0 - vy * t, H); g.globalAlpha = al; for (let y = oy; y < y1; y += H) for (let x = ox; x < x1; x += W) g.drawImage(tex, Math.round(x), Math.round(y), W, H); g.globalAlpha = 1 }, still0 = this.full ? 1 : 0
-    const cl = open * (s.cloud + this.rain * 0.6) * 0.17 * calm; if (cl > 0.01) lay(this.clouds, 4, 13 * still0, 5 * still0, Math.min(0.3, cl)); const mi = (MIST[land] || 0) * (this.solid ? 0.55 : Math.min(1, s.mist + this.rain * 0.4)) * 0.26 * calm; if (mi > 0.012) { lay(this.mist, 2, 8 * still0, 1.5 * still0, mi); lay(this.mist, 3, -5 * still0, 1 * still0, mi * 0.7) }
-    const su = (SUN[land] || 0) * s.sun * (1 - this.rain * 0.85) * calm; if (su > 0.012) { g.save(); g.globalCompositeOperation = 'lighter'; const c = s.id === 'evening' ? [255, 150, 70] : s.id === 'night' ? [150, 180, 255] : this.solid ? [150, 190, 255] : [255, 226, 150], gap = this.solid ? 260 : 150, sl = s.slant * h, G = g.createLinearGradient(0, y0, 0, y1); G.addColorStop(0, rgb(c, su)); G.addColorStop(0.75, rgb(c, su * 0.45)); G.addColorStop(1, rgb(c, 0)); g.fillStyle = G; for (let i = Math.floor((x0 - Math.abs(sl) * 1.2) / gap) - 1; i * gap < x1 + Math.abs(sl) * 1.2; i++) { const q = mod(Math.sin(i * 12.9898) * 43758.5, 1), a = 0.45 + 0.55 * Math.sin(t * 0.25 * still0 + i * 2.1), x = i * gap + q * 70 - sl * 0.5, b = 22 + q * 46; if (a <= 0.05) continue; for (const [e, al] of [[0, 0.6], [b * 0.26, 0.5]]) { g.globalAlpha = a * al; g.beginPath(); g.moveTo(x + e, y0); g.lineTo(x + b - e, y0); g.lineTo(x + b * 1.3 - e + sl, y1); g.lineTo(x - b * 0.3 + e + sl, y1); g.fill() } } g.restore() }
     if (this.rain > 0.03 && this.full && !this.solid) { g.strokeStyle = `rgba(204,224,255,${0.2 + 0.34 * this.rain})`; g.lineWidth = 1; g.beginPath(); const n = Math.round(80 * this.rain * k * calm); for (let i = 0; i < n; i++) { const a = mod(i * 0.754877, 1), b = mod(i * 0.569841, 1), q = 0.8 + mod(i * 0.3719, 1) * 0.5, X = x0 - 30 + mod(a * 977 - 74 * q * t - x0, w + 60), Y = y0 - 30 + mod(b * 1123 + 430 * q * t - y0, h + 60); g.moveTo(X, Y); g.lineTo(X - 1.7, Y + 9 * q) } g.stroke() }
   }
-  /** the colour of the hour over the whole picture (g in screen px) */
-  tint(g, W, H) {
-    const s = this.sky; if (!s) return; const f = this.solid ? 0.3 : this.land === 'volcano' ? 0.6 : 1, r = this.rain * 0.16, c = s.mul.map((v, i) => 255 - (255 - v) * f - r * [90, 66, 30][i] * f); if (Math.min(...c) < 252) { g.globalCompositeOperation = 'multiply'; g.fillStyle = rgb(c, 1); g.fillRect(0, 0, W, H) } const a = s.warm[3] * f; if (a > 0.004) { g.globalCompositeOperation = 'lighter'; g.fillStyle = rgb(s.warm.slice(0, 3), a); g.fillRect(0, 0, W, H) } g.globalCompositeOperation = 'source-over'
+  /**
+   * All light in two small pictures of 2×2 art px: one that is multiplied (hour, clouds, night with holes where lamps are) and one that is added (rays, mist, warm light on the ground).
+   * Two layers over the screen instead of eight, and everything stays in blocks like the rest of the art. holes: [x, y, r, how much], warms: [x, y, r, how much]
+   */
+  light(g, S, c, dim, darkCol, holes, warms) {
+    const s = this.sky; if (!s) return; const Z = 2, X0 = Math.floor(-c.x / c.k / Z) * Z - Z, Y0 = Math.floor(-c.y / c.k / Z) * Z - Z, w = Math.ceil(S.W / c.k / Z) + 3, h = Math.ceil(S.H / c.k / Z) + 3, x1 = X0 + w * Z, y1 = Y0 + h * Z, land = this.land, t = this.full ? S.t : 0, calm = S.fight ? 0.4 : 1, mk = (k) => { const o = (this[k] ??= document.createElement('canvas')); if (o.width !== w || o.height !== h) { o.width = w; o.height = h } const q = o.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, w, h); return q }
+    const lay = (q, tex, z, vx, vy, al) => { const W = tex.width * z / Z, H = tex.height * z / Z, ox = -mod(X0 / Z - vx * t / Z, W), oy = -mod(Y0 / Z - vy * t / Z, H); q.globalAlpha = al; for (let y = oy; y < h; y += H) for (let x = ox; x < w; x += W) q.drawImage(tex, Math.round(x), Math.round(y), W, H); q.globalAlpha = 1 }
+    /* times */
+    const part = this.solid ? 0.3 : land === 'volcano' ? 0.6 : 1, r = this.rain * 0.16, col = s.mul.map((v, i) => 255 - (255 - v) * part - r * [90, 66, 30][i] * part), al = Math.min(0.62, dim + s.dark * (this.solid ? 0.33 : 1) + this.rain * 0.08), cl = (this.solid ? 0 : OPEN[land] || 0) * (s.cloud + this.rain * 0.6) * 0.2 * calm
+    if (al > 0.02 || cl > 0.01 || Math.min(...col) < 252) {
+      const q = mk('mulC'); q.fillStyle = rgb(col, 1); q.fillRect(0, 0, w, h); if (cl > 0.01) lay(q, this.clouds, 4, 13, 5, Math.min(0.34, cl))
+      if (al > 0.02) { const d = mk('darkC'); d.fillStyle = `rgba(${darkCol},${al})`; d.fillRect(0, 0, w, h); d.globalCompositeOperation = 'destination-out'; for (const [x, y, rad, v] of holes) { const X = (x - X0) / Z, Y = (y - Y0) / Z, R0 = rad / Z; if (X < -R0 || Y < -R0 || X > w + R0 || Y > h + R0) continue; const G = d.createRadialGradient(X, Y, 0, X, Y, R0); G.addColorStop(0, `rgba(0,0,0,${v})`); G.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = G; d.fillRect(X - R0, Y - R0, R0 * 2, R0 * 2) } q.drawImage(this.darkC, 0, 0) }
+      g.globalCompositeOperation = 'multiply'; g.drawImage(this.mulC, X0, Y0, w * Z, h * Z)
+    }
+    /* plus */
+    const q = mk('addC'), warm = s.warm[3] * part, mi = (MIST[land] || 0) * (this.solid ? 0.55 : Math.min(1, s.mist + this.rain * 0.4)) * 0.2 * calm * (s.id === 'night' ? 0.6 : 1), su = (SUN[land] || 0) * s.sun * (1 - this.rain * 0.85) * calm; let any = false
+    if (warm > 0.004) { any = true; q.fillStyle = rgb(s.warm.slice(0, 3), warm); q.fillRect(0, 0, w, h) } if (mi > 0.012) { any = true; lay(q, this.mist, 2, 8, 1.5, mi); lay(q, this.mist, 4, -5, 1, mi * 0.7) }
+    if (su > 0.012) {
+      any = true; q.globalCompositeOperation = 'lighter'; const ray = s.id === 'evening' ? [255, 150, 70] : s.id === 'night' ? [150, 180, 255] : this.solid ? [150, 190, 255] : [255, 226, 150], gap = this.solid ? 260 : 150, H = y1 - Y0, sl = s.slant * H, G = q.createLinearGradient(0, 0, 0, h); G.addColorStop(0, rgb(ray, su)); G.addColorStop(0.75, rgb(ray, su * 0.45)); G.addColorStop(1, rgb(ray, 0)); q.fillStyle = G
+      for (let i = Math.floor((X0 - Math.abs(sl) * 1.2) / gap) - 1; i * gap < x1 + Math.abs(sl) * 1.2; i++) { const v = mod(Math.sin(i * 12.9898) * 43758.5, 1), a = 0.45 + 0.55 * Math.sin(t * 0.25 + i * 2.1), x = (i * gap + v * 70 - sl * 0.5 - X0) / Z, b = (22 + v * 46) / Z, k = sl / Z; if (a <= 0.05) continue; for (const [e, a2] of [[0, 0.6], [b * 0.26, 0.5]]) { q.globalAlpha = a * a2; q.beginPath(); q.moveTo(x + e, 0); q.lineTo(x + b - e, 0); q.lineTo(x + b * 1.3 - e + k, h); q.lineTo(x - b * 0.3 + e + k, h); q.fill() } } q.globalAlpha = 1
+    }
+    for (const [x, y, rad, v] of warms) { const X = (x - X0) / Z, Y = (y - Y0) / Z, R0 = rad / Z; if (X < -R0 || Y < -R0 || X > w + R0 || Y > h + R0) continue; any = true; q.globalCompositeOperation = 'lighter'; const G = q.createRadialGradient(X, Y, 2, X, Y, R0); G.addColorStop(0, `rgba(255,178,92,${v})`); G.addColorStop(0.5, `rgba(255,156,78,${v * 0.45})`); G.addColorStop(1, 'rgba(255,140,60,0)'); q.fillStyle = G; q.fillRect(X - R0, Y - R0 * 0.85, R0 * 2, R0 * 1.7) }
+    if (any) { g.globalCompositeOperation = 'lighter'; g.drawImage(this.addC, X0, Y0, w * Z, h * Z) } g.globalCompositeOperation = 'source-over'
   }
 }
 export { HOURS }
