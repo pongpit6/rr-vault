@@ -78,17 +78,19 @@ function merge3(base, local, remote, path, localNewer) {
   return localNewer ? local : remote
 }
 /** where every piece of equipment is: in the bag or on the stall, by its number */
-const places = (d) => new Map([...(d?.farm?.eq?.bag || []).map((x) => [x.u, { in: 'bag', x }]), ...(d?.farm?.eq?.stall || []).map((x) => [x.item?.u, { in: 'stall', x }])])
+const places = (d) => new Map([...(d?.farm?.eq?.bag || []).map((x) => [x.u, { in: 'bag', it: x }]), ...(d?.farm?.eq?.stall || []).map((x) => [x.item?.u, { in: 'stall', it: x.item, x }])])
 /**
  * Bag and stall together, piece by piece, so a piece is in one place only: what either device sold or took apart is gone, what either one found stays,
- * and a piece one of them moved (listed, taken back) is where that one put it. When both moved it, the newer device has the word.
+ * and a piece one of them moved (listed, taken back) or worked on (made better, locked) is as that one left it. When both did, the newer device has the word.
  */
 function mergeGear(b, l, r, out, localNewer) {
   if (!out?.farm?.eq || same(b?.farm?.eq, l?.farm?.eq) || same(b?.farm?.eq, r?.farm?.eq) || same(l?.farm?.eq, r?.farm?.eq)) return out
   const B = places(b), [N, O] = (localNewer ? [l, r] : [r, l]).map(places), bag = [], stall = []
   for (const u of new Set([...N.keys(), ...O.keys()])) {
     const n = N.get(u), o = O.get(u), was = B.get(u); if (was && (!n || !o)) continue
-    const at = !n ? o : !o || n.in === o.in || n.in !== was?.in ? n : o; (at.in === 'bag' ? bag : stall).push(at.x)
+    const change = (k) => (!n ? o[k] : !o ? n[k] : was && same(n[k], was[k]) ? o[k] : n[k]), it = change('it') // of two, the one that changed
+    if (change('in') === 'bag') { bag.push(it); continue }
+    const x = n?.x && o?.x ? change('x') : n?.x || o?.x, seen = [n, o].map((q) => (q?.x?.at === x.at ? q.x.checked || '' : '')).sort().at(-1); stall.push({ ...x, item: it, ...(seen ? { checked: seen } : {}) })
   }
   return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
 }
