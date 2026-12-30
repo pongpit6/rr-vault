@@ -6,7 +6,7 @@
  */
 import { addCard } from '../cards'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' ? x : 0)
-export const KEEP = 260, limit = { keep: KEEP, quests: 400 }
+export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50 }
 /** 'bag.t:wolf' → its value; ids may hold dots nowhere, so a plain split is enough */
 export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), f)
 /** a copy of farm with a number put at a path */
@@ -15,7 +15,7 @@ const addTo = (f, path, n) => { const v = num(at(f, path)) + n; return put(f, pa
 export const paid = (f, id) => !!f.walk?.rc?.[id]
 /** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0') never */
 const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
-const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], quest = [], hunt = []; for (const e of l) (/^q:[^:]+:0x*$/.test(e[0]) ? ever : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
+const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^q:[^:]+:0x*$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-W\d\dx*$/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
@@ -87,7 +87,7 @@ export function mergeWalk(base, local, remote, out) {
   // one hand-in is one hand-in, whatever number its second try got ('q:gu7:W1' here, 'q:gu7:W1x' there): the earlier one counts.
   // A quest for something counted that he handed in stays his, even if the win that filled it turns out to be the later result of a pack both devices beat: he did win it, and nothing honest is ever taken back.
   const had = new Map(Object.keys(rb).filter((k) => /^(q|gift):/.test(k) && !rb[k].no && !old[k] && !rl[k]?.no && !rr[k]?.no).map((k) => [stem(k), k])), once = (k) => { if (!/^(q|gift):/.test(k)) return false; const s = stem(k), h = had.get(s); if (h && h !== k) return true; had.set(s, k); return false }
-  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || once(k)) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
+  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || (x.add['walk.q.gifts'] && run['walk.q.gifts'] >= limit.gifts) || once(k)) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
   for (const p of paths) f = put(f, p, Math.max(0, Math.round(run[p] * 1000) / 1000))
   const rc = { ...rb, ...r0, ...l0 }; for (const k of shut) delete rc[k]; for (const [k, x] of all) rc[k] = x
   for (const k of new Set([...off, ...Object.keys(rc).filter((q) => rl[q]?.no || rr[q]?.no)])) rc[k] = { t: (one(k) || rc[k]).t, add: {}, no: 1 }
