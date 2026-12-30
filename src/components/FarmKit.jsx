@@ -219,7 +219,7 @@ export function HuntBattleCard({ rpg, sceneOnly = false }) {
           <Bar pct={kills / bossNext} color="#ef4444" />
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500" data-testid="map-life" data-pct={life.pct}><Emo e="🌸" size={16} /><b className="text-slate-700">Map Life {life.pct}%</b><span>{life.pct >= 100 ? 'แมพนี้บานเต็มที่แล้ว' : life.p < 1 ? 'ล่าต่อ สีของแมพจะค่อย ๆ กลับมา' : 'ล้มบอสอีก ดอกไม้จะเพิ่มขึ้น'}</span></div>
           <Bar pct={life.pct / 100} color="#ec4899" /></>}
-          {!rpg.camp?.on && <button type="button" onClick={() => setFull(true)} className="px-btn ready w-full justify-center min-h-[52px] font-bold" data-testid="hunt-tap"><Emo e="⚔️" size={20} /> เข้าไปสู้เองแบบเต็มจอ</button>}
+          {!rpg.camp?.on && <button type="button" onClick={() => setFull(true)} className="px-btn ready w-full justify-center min-h-[52px] font-bold" data-testid="hunt-tap"><Emo e="⚔️" size={20} /> ดูทีมล่าเต็มจอ</button>}
           <TarotStrip t={rpg.tarot} />
           <div className="flex gap-1 flex-wrap text-[10px]" data-testid="farm-passives">
             {TREE.filter((t) => (f.skills?.[t.id] || 0) > 0).map((t) => <span key={t.id} className="px-inner px-1.5 py-0.5 flex items-center gap-1"><Emo k={t.icon} size={14} />{t.name} {t.kind === 'chance' ? `${Math.round(t.chance(f.skills[t.id]) * 100)}%` : `ขั้น ${f.skills[t.id]}`}</span>)}
