@@ -17,7 +17,7 @@ const NAME = { knight: 'คุณ', healer: 'ลูน่า', mage: 'ไพร�
 /** a still of one frame, for the rails (24 moving pictures at once would be too much) */
 const Doll = ({ set, who, size = 58, dim }) => <i aria-hidden className="cos-doll" data-dim={dim ? 1 : undefined} style={{ width: size, height: size, backgroundImage: `url(${spr(`cos/${set}_${SPRITE[who]}_idle`)})`, backgroundSize: `${size * 5}px ${size}px` }} />
 
-export default function CostumePage({ rpg }) {
+export default function CostumePage({ rpg, onItem = openItem }) {
   const f = rpg.farm || {}, worn = wornOf(f), bag = f.bag || {}, joined = WHO.filter((w) => rpg.party.some((p) => p.id === w && p.joined)), team = teamSet(f, joined), lands = MAPS.filter((m) => SET_IDS.some((s) => SETS[s].land === m.id))
   const first = team || SET_IDS.find((s) => joined.some((w) => !owns(f, s, w)) && canGive(needOf(s), bag) && rpg.fiat >= fiatOf(s)) || SET_IDS.find((s) => countOf(f, s) < joined.length) || SET_IDS[0]
   const [set, setSet] = useState(first), [who, setWho] = useState('knight'), [pose, setPose] = useState('idle'), [land, setLand] = useState(null), [joy, setJoy] = useState(null), S = SETS[set], ref = useRef(null), tm = useRef(null)
@@ -41,7 +41,7 @@ export default function CostumePage({ rpg }) {
       <Side className="cos-pick"><div className="tn-pick cos-card" style={{ '--c': S.c[0] }} key={set} data-testid="cos-card">
         <div className="cos-name"><b>{S.en}<small>{S.th}</small></b><p>{S.txt}</p></div>
         <Tabs label="ใครจะใส่" className="four cos-who" on={who} onPick={setWho} items={WHO.map((w) => ({ id: w, t: NAME[w], th: worn[w] === set ? 'ใส่อยู่' : owns(f, set, w) ? 'มีแล้ว' : joined.includes(w) ? 'ยังไม่มี' : 'ยังไม่ร่วม', art: <Doll set={set} who={w} size={46} dim={!owns(f, set, w)} />, testid: `cos-who-${w}` }))} />
-        {!mine && <div className="cos-need" data-testid="cos-need">{Object.entries(need).map(([k, v]) => { const h = haveOf(k, bag), ic = needIcon(k, bag); return <button key={k} type="button" data-ok={h >= v ? 1 : 0} onClick={() => openItem(ic)} aria-label={`${needName(k)} มี ${h} ใช้ ${v} กดเพื่อดูว่าหาได้ที่ไหน`} data-testid={`cos-need-${k}`}><ItemIcon k={ic} size={34} /><b>{Math.min(h, 999)}/{v}</b><small>{isTrophy(k) ? needName(k).split(' ')[0] : needName(k)}</small></button> })}</div>}
+        {!mine && <div className="cos-need" data-testid="cos-need">{Object.entries(need).map(([k, v]) => { const h = haveOf(k, bag), ic = needIcon(k, bag); return <button key={k} type="button" data-ok={h >= v ? 1 : 0} disabled={!onItem} onClick={() => onItem?.(ic)} aria-label={`${needName(k)} มี ${h} ใช้ ${v} ${onItem ? 'กดเพื่อดูว่าหาได้ที่ไหน' : ''}`} data-testid={`cos-need-${k}`}><ItemIcon k={ic} size={34} /><b>{Math.min(h, 999)}/{v}</b><small>{isTrophy(k) ? needName(k).split(' ')[0] : needName(k)}</small></button> })}</div>}
         {mine ? <Go className={on ? 'alt' : ''} onClick={() => wear([who], on ? null : set)} testid="cos-go">{on ? `ถอดชุดของ${NAME[who]}` : `ให้${NAME[who]}ใส่`}</Go> : <Go ok={here && can && rpg.fiat >= fiat} why={why} onClick={() => cut([who])} testid="cos-go">ตัดให้{NAME[who]} <Fiat v={fiat} /></Go>}
         {affordAll && <Go className="alt" onClick={() => cut(left)} testid="cos-all">ตัดให้ครบทีม {left.length} คน <Fiat v={fiat * left.length} /></Go>}
         {have.length > 1 && !allOn && <Go className="alt" onClick={() => wear(have, set)} testid="cos-wear-all">ใส่พร้อมกัน {have.length} คน</Go>}

@@ -14,3 +14,5 @@
 @media (min-width:1024px){.cos{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:14px}.cos>.cos-pick{grid-column:2;grid-row:1/3;position:sticky;top:12px;align-self:start}.cos>.cos-sets{grid-column:1}.cos-line button{flex-basis:128px}.cos-line .tn-sp{zoom:1.25}.cos .tn-scene{height:270px}.cos-rail{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));overflow:visible;margin:0;padding:0}}
 @media (max-width:1023px){.cos-top{position:sticky;top:0;z-index:8}.cos .tn-scene{height:196px}}
 .cos[data-motion=off] *{animation:none!important;transition:none!important}
+[data-testid=costume-page]{color:#f3e8d0;text-align:left}.wk .cos-top{top:58px;z-index:1}.wk .cos{grid-template-columns:minmax(0,1fr)}.wk .cos>.cos-pick,.wk .cos>.cos-sets{grid-column:1;grid-row:auto;position:static}
+.wk .cos .tn-scene{scroll-margin-top:60px}.wk .cos-rail{grid-auto-flow:column;grid-template:repeat(2,auto)/none;grid-auto-columns:92px;overflow-x:auto}.wk .cos-top{position:sticky}.wk .cos .tn-scene{height:196px}.wk .cos-line .tn-sp{zoom:1}

@@ -1,9 +1,9 @@
 /**
  * The walking hunt (owner 30 Dec 2026): he walks the town and the lands himself, meets the monsters where they live and fights on the spot, turn by turn.
- * The idle hunt goes on beside it, unchanged. This file joins four things: the canvas (stage.js), the rules (lib/walk/fight.js), what stands where and what is
+ * The idle hunt and the camp wait meanwhile (lib/walk/lease.js). This file joins four things: the canvas (stage.js), the rules (lib/walk/fight.js), what stands where and what is
  * paid (rpg.walk…, lib/walk/field.js) and the panels. Positions and wounds are saved at every change of map, camp fire and fight.
  */
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Stage, blow, nick, fmtDmg, COLOUR } from './stage'
 import { AIL_ICON, EL_ICON, PAS_ICON, MakerCrafts, QuestRows, SkillIcon, ThingIcon, TownWorks, questList } from './bits'
@@ -31,6 +31,7 @@ import { motionOn } from '../../lib/juice'
 import ItemIcon from '../ItemIcon'
 import SoundBtns from '../SoundBtns'
 import { Emo, X } from '../px'
+import { lazyPage } from '../../lib/lazyPage'
 import { makeJudge, Pad, tapMode, setTapMode, TAPS } from './beat'
 import './walk.css'
 
@@ -414,12 +415,13 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
 }
 function EqLine({ q }) { const [E, setE] = useState(null); useEffect(() => { let on = true; import('../../lib/equip').then((m) => on && setE({ it: m.EQ_BY_ID[q.b], r: m.RARITY[q.r] })); return () => { on = false } }, [q]); return <span className="rare"><b>{E?.it.name || 'อุปกรณ์'}</b><em>{E?.r.name}{q.act === 'salvage' ? ' แยกเป็นเศษ' : q.act === 'sell' ? ' ขายแล้ว' : ''}</em></span> }
 
+const CostumePage = lazyPage(() => import('../town/CostumePage'))
 /** somebody of the town: his line, his heart, what he asks, what he makes */
 function Talk({ rpg, npc, onStart }) {
   const who = npc.slice(4), maker = MAKERS.includes(npc), n = QUEST_GIVERS[npc] ? heartsAt((rpg.hearts || []).find((h) => h.npc === npc)?.pts || 0) : 0, quests = questList(rpg, npc), [tab, setTab] = useState(quests.some((q) => !q.done) || !maker ? 'quest' : 'craft'), line = NPC_INFO[npc]?.line || NPC_BY_ID[who]?.line || RESIDENTS.find((r) => r.sprite === npc)?.line, face = ['alchemist', 'farmer', 'guild', 'merchant', 'shopgirl', 'smith', 'teacher'].includes(who)
   return <div className="wk-talk"><div className="who">{face ? <i className="face" style={{ backgroundImage: `url(./sprites/big/face_${npc}.png)` }} aria-hidden="true" /> : <img src={`./sprites/${npc}.png`} alt="" className="small" />}<div><p>{line}</p>{maker && <span className="hearts" aria-label={`หัวใจ ${n} จาก ${HEARTS}`}>{Array.from({ length: HEARTS }, (_, i) => <Emo key={i} e="💗" size={18} className={i < n ? '' : 'off'} />)}</span>}</div></div>
-    {maker && <nav><button type="button" className={tab === 'quest' ? 'on' : ''} onClick={() => setTab('quest')} data-testid="talk-quest">เควสต์{quests.some((q) => q.ready) && <i />}</button><button type="button" className={tab === 'craft' ? 'on' : ''} onClick={() => setTab('craft')} data-testid="talk-craft">คราฟ</button></nav>}
-    {tab === 'craft' && maker ? <MakerCrafts rpg={rpg} npc={npc} /> : quests.length > 0 ? <QuestRows rpg={rpg} giver={npc} onStart={onStart} /> : null}</div>
+    {maker && <nav><button type="button" className={tab === 'quest' ? 'on' : ''} onClick={() => setTab('quest')} data-testid="talk-quest">เควสต์{quests.some((q) => q.ready) && <i />}</button><button type="button" className={tab === 'craft' ? 'on' : ''} onClick={() => setTab('craft')} data-testid="talk-craft">คราฟ</button>{npc === 'npc_shopgirl' && <button type="button" className={tab === 'wear' ? 'on' : ''} onClick={() => setTab('wear')} data-testid="talk-wear">ลองชุด</button>}</nav>}
+    {tab === 'wear' ? <Suspense fallback={null}><CostumePage rpg={rpg} onItem={null} /></Suspense> : tab === 'craft' && maker ? <MakerCrafts rpg={rpg} npc={npc} /> : quests.length > 0 ? <QuestRows rpg={rpg} giver={npc} onStart={onStart} /> : null}</div>
 }
 /** what he carries, how hard the land is, which moves the four take along */
 function Bag({ rpg, hp, useThing, level, onLevel, kills, step, load, onLoad, team }) {
