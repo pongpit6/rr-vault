@@ -65,11 +65,6 @@ function merge3(base, local, remote, path, localNewer) {
     for (const e of [...remote, ...local]) seen.set(key(e), e)
     return [...seen.values()].sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-300)
   }
-  // the bag of equipment, piece by piece: what either device sold or took apart is gone, what either one found stays; a piece both hold is the newer device's
-  if (path === 'farm.eq.bag' && Array.isArray(local) && Array.isArray(remote)) {
-    const [a, b] = localNewer ? [local, remote] : [remote, local], was = new Set((Array.isArray(base) ? base : []).map((x) => x.u)), inA = new Set(a.map((x) => x.u)), inB = new Set(b.map((x) => x.u))
-    return [...a.filter((x) => !was.has(x.u) || inB.has(x.u)), ...b.filter((x) => !inA.has(x.u) && !was.has(x.u))]
-  }
   // missions brought home: both devices' entries, the same one once (receipts.js tells an older app by an entry without a receipt)
   if (path === 'farm.msLog' && Array.isArray(local) && Array.isArray(remote)) return [...new Map([...remote, ...local].map((e) => [e.rid || e.at, e])).values()].sort((a, b) => a.at - b.at).slice(-20)
   // the days of an activity (activities/modes.js): one entry a day. Both devices' days are kept; of the same day the newer device's
@@ -82,9 +77,24 @@ function merge3(base, local, remote, path, localNewer) {
   if (remote === undefined) return local
   return localNewer ? local : remote
 }
+/** where every piece of equipment is: in the bag or on the stall, by its number */
+const places = (d) => new Map([...(d?.farm?.eq?.bag || []).map((x) => [x.u, { in: 'bag', x }]), ...(d?.farm?.eq?.stall || []).map((x) => [x.item?.u, { in: 'stall', x }])])
+/**
+ * Bag and stall together, piece by piece, so a piece is in one place only: what either device sold or took apart is gone, what either one found stays,
+ * and a piece one of them moved (listed, taken back) is where that one put it. When both moved it, the newer device has the word.
+ */
+function mergeGear(b, l, r, out, localNewer) {
+  if (!out?.farm?.eq || same(b?.farm?.eq, l?.farm?.eq) || same(b?.farm?.eq, r?.farm?.eq) || same(l?.farm?.eq, r?.farm?.eq)) return out
+  const B = places(b), [N, O] = (localNewer ? [l, r] : [r, l]).map(places), bag = [], stall = []
+  for (const u of new Set([...N.keys(), ...O.keys()])) {
+    const n = N.get(u), o = O.get(u), was = B.get(u); if (was && (!n || !o)) continue
+    const at = !n ? o : !o || n.in === o.in || n.in !== was?.in ? n : o; (at.in === 'bag' ? bag : stall).push(at.x)
+  }
+  return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
+}
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
-  const { b, l, r, deal } = agree(base, local.data, remote.data), out = merge3(b, l, r, '', local.rev > remote.rev)
+  const { b, l, r, deal } = agree(base, local.data, remote.data), newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
   const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)) : out
   return { data, push: !same(data, remote.data) }
 }

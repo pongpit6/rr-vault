@@ -56,6 +56,8 @@ export function diff(a, b, roots = ['bag', 'dex', 'glowDex', 'kills', 'bossKills
 const e3 = (v) => (Math.abs(v) < 1.5e-3 ? 0 : v)
 const STOCK = /^(bag\.|walk\.kit\.|eq\.shards$)/
 const stock = (l, r) => (Math.sign(l) === Math.sign(r) ? (Math.abs(l) > Math.abs(r) ? l : r) : l + r)
+/** has a copy the piece still, in the bag or on the stall? */
+const holds = (f, u) => !!(f.eq?.bag?.some((y) => y.u === u) || f.eq?.stall?.some((y) => y.item?.u === u))
 /** a pack of the field: 'w:f1:a:3' → its place and which time it stood there */
 export const packId = (k) => { const m = /^w:(.+):(\d+)$/.exec(k); return m && [m[1], +m[2]] }
 /** receipts are kept for a while only; the lasting numbers of a copy tell whether something was paid all the same */
@@ -85,10 +87,10 @@ export function mergeWalk(base, local, remote, out) {
   // pieces of equipment: those that one device found stay, whichever bag was taken; those of a result that does not count go
   const kept = new Set(all.flatMap(([, x]) => (x.eq || []).map((e) => e.u))), gone = new Set(ids.flatMap((k) => [rl[k], rr[k]]).flatMap((x) => (x?.eq || []).map((e) => e.u)).filter((u) => !kept.has(u))), bag = f.eq?.bag
   // of a pack paid long ago the copy that was paid says whether the piece is still there
-  for (const k of shut) { const [x, d] = rl[k] ? [rl[k], R] : [rr[k], L]; for (const e of x.eq || []) if (!d.eq?.bag?.some((y) => y.u === e.u)) gone.add(e.u) }
+  for (const k of shut) { const [x, d] = rl[k] ? [rl[k], R] : [rr[k], L]; for (const e of x.eq || []) if (!holds(d, e.u)) gone.add(e.u) }
   if (Array.isArray(bag)) {
-    const has = new Set(bag.map((x) => x.u)), had = (r, k, e) => r[k]?.eq?.some((y) => y.u === e.u), more = all.flatMap(([k, x]) => (x.eq || []).filter((e) => !has.has(e.u) && isNew(k) && !old[k] && [[rl, L], [rr, R]].every(([r, d]) => !had(r, k, e) || d.eq?.bag?.some((y) => y.u === e.u))))
-    if (more.length || bag.some((x) => gone.has(x.u))) f = { ...f, eq: { ...f.eq, bag: [...bag.filter((x) => !gone.has(x.u)), ...more], worn: Object.fromEntries(Object.entries(f.eq.worn || {}).map(([m, l]) => [m, Object.fromEntries(Object.entries(l || {}).filter(([, u]) => !gone.has(u)))])) } }
+    const has = new Set([...bag.map((x) => x.u), ...(f.eq.stall || []).map((x) => x.item?.u)]), had = (r, k, e) => r[k]?.eq?.some((y) => y.u === e.u), more = all.flatMap(([k, x]) => (x.eq || []).filter((e) => !has.has(e.u) && isNew(k) && !old[k] && [[rl, L], [rr, R]].every(([r, d]) => !had(r, k, e) || holds(d, e.u))))
+    if (more.length || [...gone].some((u) => has.has(u))) f = { ...f, eq: { ...f.eq, ...(f.eq.stall ? { stall: f.eq.stall.filter((x) => !gone.has(x.item?.u)) } : {}), bag: [...bag.filter((x) => !gone.has(x.u)), ...more], worn: Object.fromEntries(Object.entries(f.eq.worn || {}).map(([m, l]) => [m, Object.fromEntries(Object.entries(l || {}).filter(([, u]) => !gone.has(u)))])) } }
   }
   // what follows is counted for receipts that are new to the shared copy only
   const news = (l) => l.filter((k) => !old[k]), nl = news(fl), nr = news(fr), na = all.filter(([k]) => !old[k])
