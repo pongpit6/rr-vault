@@ -15,12 +15,13 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
+import { mergeWalk } from './walk/receipts'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** paths matched per level ('*' = any key) */
 export const SUM = ['fiat', 'gold']
-export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*', 'farm.herb.inv.*', 'farm.pond.pts', 'farm.bench.it.*', 'farm.bench.part.*', 'farm.bench.pot.*']
+export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*', 'farm.herb.inv.*', 'farm.pond.pts', 'farm.bench.it.*', 'farm.bench.part.*', 'farm.bench.pot.*', 'farm.walk.kit.*']
 const hit = (list, path) => list.some((p) => { const a = p.split('.'), b = path.split('.'); return a.length === b.length && a.every((x, i) => x === '*' || x === b[i]) })
 
 /** records of one day, week or month, and the field that says which */
@@ -41,6 +42,8 @@ function merge3(base, local, remote, path, localNewer) {
     if (hit(STOCK, path)) return Math.max(0, b + stock(dl, dr))
     return Math.max(local, remote)
   }
+  // where the party stands and how it is: one record, the newer one as a whole, never a place from here with the wounds from there
+  if (/^farm\.walk\.(at|idle|hold)$/.test(path) && local && remote) return (local.t || local.to || 0) >= (remote.t || remote.to || 0) ? local : remote
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
   if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
   if (/^farm\.cpuz\.[^.]+$/.test(path)) return bestMedal(local, remote)
@@ -74,9 +77,26 @@ function merge3(base, local, remote, path, localNewer) {
   if (remote === undefined) return local
   return localNewer ? local : remote
 }
+/** where every piece of equipment is: in the bag or on the stall, by its number */
+const places = (d) => new Map([...(d?.farm?.eq?.bag || []).map((x) => [x.u, { in: 'bag', it: x }]), ...(d?.farm?.eq?.stall || []).map((x) => [x.item?.u, { in: 'stall', it: x.item, x }])])
+/**
+ * Bag and stall together, piece by piece, so a piece is in one place only: what either device sold or took apart is gone, what either one found stays,
+ * and a piece one of them moved (listed, taken back) or worked on (made better, locked) is as that one left it. When both did, the newer device has the word.
+ */
+function mergeGear(b, l, r, out, localNewer) {
+  if (!out?.farm?.eq || same(b?.farm?.eq, l?.farm?.eq) || same(b?.farm?.eq, r?.farm?.eq) || same(l?.farm?.eq, r?.farm?.eq)) return out
+  const B = places(b), [N, O] = (localNewer ? [l, r] : [r, l]).map(places), bag = [], stall = []
+  for (const u of new Set([...N.keys(), ...O.keys()])) {
+    const n = N.get(u), o = O.get(u), was = B.get(u); if (was && (!n || !o)) continue
+    const change = (k) => (!n ? o[k] : !o ? n[k] : was && same(n[k], was[k]) ? o[k] : n[k]), it = change('it') // of two, the one that changed
+    if (change('in') === 'bag') { bag.push(it); continue }
+    const x = n?.x && o?.x ? change('x') : n?.x || o?.x, seen = [n, o].map((q) => (q?.x?.at === x.at ? q.x.checked || '' : '')).sort().at(-1); stall.push({ ...x, item: it, ...(seen ? { checked: seen } : {}) })
+  }
+  return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
+}
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
-  const { b, l, r, deal } = agree(base, local.data, remote.data), out = merge3(b, l, r, '', local.rev > remote.rev)
-  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? mergeDeals(b, l, r, out, deal) : out
+  const { b, l, r, deal } = agree(base, local.data, remote.data), newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
+  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)) : out
   return { data, push: !same(data, remote.data) }
 }

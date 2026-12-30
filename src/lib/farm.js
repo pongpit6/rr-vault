@@ -330,7 +330,7 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
   const rare = (RARE_ODDS[mon.kind] + ((fx.rl_map || 0) + (fx.enh?.ring || 0) + (fx.shadowRare || 0) + (fx.eqRare || 0) + (fx.econRare || 0)) / 100) * (night ? (1 + (NIGHT.rare - 1) * nm) * (1 + (cf.night || 0) / 100) : 1) * (1 + ((cf.rare || 0) + (fx.legendRare || 0)) / 100)
   if (rnd() < rare) add(rnd() < 0.5 ? rareOf(map)[0] : rareOf(map)[1], 1)
   // gold shards (very rare) and magic crystals for enhancing gear
-  if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards
+  if (!ctx.free && !ctx.hand && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // neither the free strike of ปฐพีสะท้าน nor a hunt by hand drops gold shards
   if (rnd() < LOOT.mcrystal[mon.kind] * (1 + ((cf.crystal || 0) + (fx.eqCrystal || 0)) / 100)) add('mcrystal', 1)
   // collector cards: the same small chance from every monster; a glowing one may also drop its glowing card
   if (mon.map !== 'core' && rnd() < CARD_DROP[mon.kind]) { card = { id: mon.id, res: addCard(f, mon.id) } } // the core's own monsters have no cards
@@ -347,6 +347,18 @@ function lootFor(f, mon, map, kit, ctx, { glow, night, nm, meteor }) {
 }
 const potionTick = (f, kit) => { f.runs = (f.runs || 0) + 1; if (kit.fx.rl_flask && f.runs % kit.fx.rl_flask === 0) { f.potions = (f.potions || 0) + 1; kit.procs.push('ได้ยาใหม่') } }
 
+/** is the boss of a map there for the hunt by hand (the same count as idle: every BOSS_AFTER kills, fewer with the badge) */
+export const bossAfterOf = (f) => relicFx(f).rl_badge || BOSS_AFTER
+export const bossUp = (f, mapId) => (f.kills?.[mapId] || 0) >= bossAfterOf(f) * ((f.bossKills?.[mapId] || 0) + 1)
+/**
+ * One monster beaten by hand (lib/walk): the same tables and odds as an idle win, with three differences agreed with the owner (30 Dec 2026):
+ * no gold shards, no idle mana spent (so no storm, hawk or meteor), no stamina. f = a mutated copy. EXP is counted in lib/walk/field.js.
+ */
+export function handWin(f, mon, ctx, { glow = false, night = false, nm = 1 } = {}) {
+  const map = MAP_BY_ID[mon.map], kit = { ...combatKit({ mana: 0 }, ctx), proc: () => false }
+  f.kills = { ...f.kills, [map.id]: (f.kills?.[map.id] || 0) + 1 }; if (mon.kind === 'boss') f.bossKills = { ...(f.bossKills || {}), [map.id]: (f.bossKills?.[map.id] || 0) + 1 }
+  return lootFor(f, mon, map, kit, { ...ctx, hand: true }, { glow, night, nm, meteor: false })
+}
 /** one fight. f = data.farm (mutated copy), day = today's usage (mana is spent here). returns a log entry */
 export function fight(f, day, ctx, mapId = f.map) {
   const map = MAP_BY_ID[mapId] || MAP_BY_ID[f.map], kit = combatKit(day, ctx), { fx, cf, procs, used, proc } = kit
@@ -354,7 +366,8 @@ export function fight(f, day, ctx, mapId = f.map) {
   const bossAfter = fx.rl_badge || BOSS_AFTER
   const norm = normalsOf(map)
   const star = nmStar(f, map, ctx.level ?? 0) // แผนที่ฝันร้าย: stronger monsters, the same drops
-  const mon = (star ? nmBossReady(f, map) : kills >= bossAfter * (bossKills + 1)) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
+  const held = f.walk?.hold?.map === map.id && f.walk.hold.to > Date.now() // he stands before this boss himself (lib/walk): it waits for him
+  const mon = !held && (star ? nmBossReady(f, map) : kills >= bossAfter * (bossKills + 1)) ? bossOf(map) : rnd() < (0.1 + ((fx.rl_cloak || 0) + (fx.enh?.boots || 0) + (fx.shadowElite || 0)) / 100) * (1 + (cf.elite || 0) / 100) ? eliteOf(map) : norm[Math.floor(rnd() * norm.length)]
   // night hunt (19:00-05:00): monsters 10% tougher, rare drops ×1.5; some glow (trophies ×2); a full moon doubles both bonuses
   const at = ctx.at || new Date(), night = isNight(at), moon = night && isFullMoon(at), nm = moon ? NIGHT.moonMult : 1
   const glow = night && rnd() < NIGHT.glow * nm * (1 + (cf.glow || 0) / 100)
@@ -471,7 +484,7 @@ export function defendRaid(f, raid, ctx) {
     const add = (k, n) => { res.drops[k] = (res.drops[k] || 0) + n; f.bag[k] = (f.bag[k] || 0) + n }
     if (mon.kind !== 'normal' || rnd() < LOOT.trophy) add(`t:${mon.id}`, 1)
     if (rnd() < LOOT.mat) add(matOf(mon, rnd()), 1)
-    if (!ctx.free && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // the free strike of ปฐพีสะท้าน never drops gold shards
+    if (!ctx.free && !ctx.hand && rnd() < LOOT.shard[mon.kind]) add('shard', 1) // neither the free strike of ปฐพีสะท้าน nor a hunt by hand drops gold shards
     if (rnd() < LOOT.mcrystal[mon.kind]) add('mcrystal', 1)
   }
   return res
