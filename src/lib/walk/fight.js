@@ -61,7 +61,7 @@ export const SKILLS = {
   pierce: { who: 'ranger', th: 'ศรทะลวง', mp: 2, m: 1.65, t: 'p', pure: 1, on: 'foe', txt: 'ทะลุเกราะ' },
   cut: { who: 'ranger', lv: 5, th: 'ศรตัดบท', mp: 2, m: 0.9, t: 'p', on: 'foe', txt: 'ยกเลิกท่ารักษา ขโมย หนี' },
   rain: { who: 'ranger', th: 'ฝนศร', mp: 3, m: 0.75, t: 'p', all: 1, on: 'foe', tree: 'hawk', up: 0.05, txt: 'โดนทุกตัว' },
-  scout: { who: 'ranger', lv: 8, th: 'ศรสอดแนม', mp: 1, m: 0.8, t: 'p', sh: 1, on: 'foe', txt: 'โล่หายเพิ่ม 1 เห็น 2 ท่าถัดไป' },
+  scout: { who: 'ranger', lv: 8, th: 'ศรสอดแนม', mp: 1, m: 0.8, t: 'p', sh: 1, on: 'foe', txt: 'โล่หายเพิ่ม 1 เห็นท่านี้และท่าที่น่าจะตามมา' },
   last: { who: 'ranger', lv: 12, th: 'ศรพิพากษา', mp: 3, m: 1.3, t: 'p', on: 'foe', txt: 'แรง 240% ถ้า HP ไม่ถึง 30%' },
 }
 export const BASE = { knight: 'slash', healer: 'ray', mage: 'spark', ranger: 'shot' }
@@ -135,6 +135,8 @@ export function begin({ power, fx = {}, party, foes, stance = 'balanced', first 
 /* ---------- the monsters think ---------- */
 const reads = (S, u) => u.kind !== 'normal' && MON_COUNTER[u.mon] === S.stance
 /** the moves he may choose from now; a forced one (w 99) leaves no choice */
+/** what it may do after the move p: it is told from how things stand once p is done, as far as p itself changes them */
+const soon = (S, u, p) => { const v = { ...u, acts: u.acts + 1, last: p.i, did: p.once ? [...(u.did || []), p.i] : u.did }; if (p.k === 'steal') v.bagged = true; else if (p.k === 'horn') v.horn = true; else if (p.k === 'copy') v.ape = u.lastT || 'p'; else if (p.k === 'root') v.rooted = true; else if (p.k === 'mana' && p.keep) v.loot = (u.loot || 0) + Math.min(S.mana, p.take); const T = p.k === 'mana' ? { ...S, mana: Math.max(0, S.mana - p.take) } : S; return mayDo(T, v) }
 const mayDo = (S, u, last = u.last) => { const list = (movesOf(u.mon) || BY_ARCH[MON_ARCH[u.mon] || 'B']).map((m, i) => ({ ...m, i })).filter((m) => (!m.when || m.when(S, u)) && !(m.once && u.did?.includes(m.i))), force = list.filter((m) => m.w >= 99); return (force.length ? force : list).filter((m, _, a) => a.length < 2 || m.i !== last || m.w >= 99) }
 const draw = (S, pool) => { let r = rnd(S) * pool.reduce((a, m) => a + m.w, 0); for (const m of pool) { r -= m.w; if (r <= 0) return m } return pool[0] }
 /**
@@ -153,7 +155,7 @@ export function points(S, u, q, mv = {}) {
 function choose(S, u, mv, us) { const k = us.find((q) => q.id === 'knight'); if (u.taunt > 0 && k) return k; const l = us.map((q) => [q, points(S, u, q, mv)]); let r = rnd(S) * l.reduce((a, [, n]) => a + n, 0); for (const [q, n] of l) { r -= n; if (r <= 0) return q } return l[0][0] }
 /** the next move of a monster, always shown; with the notebook (S.notes) the one after it is known too, unless something forces another */
 export function plan(S, u) {
-  const pool = mayDo(S, u), known = (S.notes || u.sure) && pool.find((m) => m.i === u.after), mv = known || draw(S, pool); if (S.notes) { const q = mayDo(S, u, mv.i).filter((m) => !(m.once && m.i === mv.i)); u.after = (q.length ? draw(S, q) : mv).i; u.then = (movesOf(u.mon) || BY_ARCH[MON_ARCH[u.mon] || 'B'])[u.after].say }
+  const pool = mayDo(S, u), known = (S.notes || u.sure) && pool.find((m) => m.i === u.after), mv = known || draw(S, pool); if (S.notes) { const q = soon(S, u, mv); u.after = (q.length ? draw(S, q) : mv).i; u.then = (movesOf(u.mon) || BY_ARCH[MON_ARCH[u.mon] || 'B'])[u.after].say }
   else { u.sure = false; u.after = u.then = null }
   const us = alive(S, 'us'); if (!us.length) return
   const m = { ...mv }; delete m.when; u.plan = { ...m, to: mv.all || !['hit', 'pack', 'bomb', 'name'].includes(mv.k) ? null : choose(S, u, mv, us).id }; if (mv.slow) u.at += step(u) * mv.slow
@@ -334,14 +336,16 @@ export function preview(S, what, to = null, n = 8) {
 const cleanse = (o, ev) => { if (o.poison || o.bomb) ev.push({ e: 'cured', to: o.id }); o.poison = 0; o.bomb = null; o.lated = false }
 const douse = (S, ev) => { for (const q of alive(S, 'us')) if (q.bomb) { q.bomb = null; ev.push({ e: 'doused', to: q.id }) } }
 /** seen through: nothing hidden, and the move after the next is known */
-function look2(S, f, ev) { f.seen = true; f.sure = true; if (!f.then) { const q = mayDo(S, f, f.plan?.i); const m = q.length ? draw(S, q) : f.plan; f.after = m.i; f.then = m.say } ev.push({ e: 'seen', to: f.id }) }
+function look2(S, f, ev) { f.seen = true; f.sure = true; if (!f.then) { const q = f.plan ? soon(S, f, f.plan) : mayDo(S, f); const m = q.length ? draw(S, q) : f.plan; f.after = m.i; f.then = m.say } ev.push({ e: 'seen', to: f.id }) }
+/** what the friend would do with this opening: the knight says so when the move cannot be stopped */
+export const relayTxt = (S, id, f = S.relay && unit(S, S.relay.foe)) => id !== 'knight' || !f ? RELAY[id] : f.halt ? 'มันถูกหยุดอยู่แล้ว ได้ตีอีกเทิร์น' : f.plan?.once && f.firm ? 'ได้ตีอีกเทิร์น แต่หยุดท่านี้ไม่ได้' : RELAY.knight
 /** hand the opening to a friend, let all four strike ('fin') or rally ('rally'), keep it as mana ('keep') or let it go (null) */
 export function pass(S, id) {
   const r = S.relay, ev = []; if (!r) return null
   if (id === 'fin' || id === 'rally') { if (!r.fin) return null; S.relay = null; S.fin = true; ev.push({ e: 'finish', k: id }); if (id === 'rally') for (const q of alive(S, 'us')) heal(S, null, q, FINISH.heal, ev); else for (const q of alive(S, 'us')) for (const f of alive(S, 'foe')) strike(S, q, f, { m: FINISH.m, t: q.id === 'mage' || q.id === 'healer' ? 'm' : 'p', pure: 1 }, ev, { quiet: true, noShield: true }); return over(S, ev) ? ev : next(S, ev) }
   if (id === 'keep') { S.relay = null; gain(S, KEEP, ev); return next(S, ev) }
   const u = id && !r.only && alive(S, 'us').find((q) => q.id === id && q.id !== r.from); if (id && !u) return null; S.relay = null; if (!u) return next(S, ev)
-  const f = unit(S, r.foe); S.turn = u.id; S.extra = { x: u.id === 'mage' ? 1.6 : 1, foe: f.id }; ev.push({ e: 'pass', to: u.id, foe: f.id })
+  const f = unit(S, r.foe), txt = relayTxt(S, u.id, f); S.turn = u.id; S.extra = { x: u.id === 'mage' ? 1.6 : 1, foe: f.id }; ev.push({ e: 'pass', to: u.id, foe: f.id, txt })
   if (u.id === 'knight' && !f.halt) stop(f, ev)
   if (u.id === 'healer') { for (const q of alive(S, 'us')) heal(S, null, q, 0.12, ev); gain(S, 1, ev) }
   if (u.id === 'ranger') for (const q of alive(S, 'foe')) if (q.id !== f.id && !q.open) { q.sh = Math.max(1, q.sh - 2); ev.push({ e: 'shield', to: q.id, n: 2, left: q.sh }) }
