@@ -1174,7 +1174,7 @@ export function useRpg() {
   /** nothing about the camp changes while he walks, here or on another device: his time out would be counted wrongly. → true = refused, and told */
   const outNow = () => { const o = F().walk?.on, left = LS.walking(F()) ? Math.ceil((o.to - Date.now()) / 6e4) : 0; if (left > 0) useStore.getState().showToast(`คุณกำลังเดินล่าเองอยู่ กลับมาก่อนแล้วค่อยเปลี่ยน (ถ้าปิดไปแล้ว รออีกไม่เกิน ${left} นาที)`); return left > 0 }
   const campToggle = () => {
-    if (outNow()) return null; const f = LS.settle(F(), Date.now(), rpg.energy.stamina), c = f.camp || {}, day = dayOf(f)
+    if (outNow()) return null; const f = LS.settle(F(), Date.now(), rpg.energy.stamina), day = dayOf(f), c = f.camp?.on ? rollSupplies(f.camp, day.date, rpg.energy.stamina, day.runs) : f.camp || {} // what was left at midnight goes into the supplies before the tents come down
     const on = !c.on
     const nc = on ? { ...c, on: true, since: new Date().toISOString(), restAt: new Date().toISOString(), restAcc: 0, wt: {}, rec: { date: day.date, stam: rpg.energy.stamina, runs: day.runs } } : { ...c, on: false, rec: null, away: null }
     // breaking camp restarts the idle clock, so the hours spent camping are not replayed as catch-up hunts

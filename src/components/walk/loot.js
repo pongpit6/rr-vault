@@ -32,7 +32,7 @@ export class Loot {
   step(dt, S, pick) {
     for (const p of this.l) {
       p.t += dt; if (p.st === 'air') { if (p.t > 0 && !p.out) { p.out = 1; sfx(p.rare ? 'drop_rare' : 'drop') } if (p.t > 0.62) { p.st = 'lie'; p.t = 0; if (p.rare) S.chips(p.x, p.y - 4, 8, ['#fde047', '#fff7ad', '#f0abfc'], 60) } }
-      else if (p.st === 'lie') { if (!S.fight && p.t > 0.12 && (Math.hypot(p.x - S.me.x, (p.y - S.me.y) * 1.1) < REACH || S.mates.some((id) => { const q = S.ms?.[id]; return q && Math.hypot(p.x - q.x, p.y - q.y) < 20 }))) { p.st = 'fly'; p.t = 0; p.fx = p.x; p.fy = p.y } }
+      else if (p.st === 'lie') { if (!S.fight && p.t > 0.12 && (Math.hypot(p.x - S.me.x, (p.y - S.me.y) * 1.1) < REACH || (S.me.v > 14 && S.mates.some((id) => { const q = S.ms?.[id]; return q && Math.hypot(p.x - q.x, p.y - q.y) < 20 })))) { p.st = 'fly'; p.t = 0; p.fx = p.x; p.fy = p.y } }
       else if (p.t > 0.3) { p.st = 'off'; pick(p) }
     }
     if (this.l.length) this.l = this.l.filter((p) => p.st !== 'off')

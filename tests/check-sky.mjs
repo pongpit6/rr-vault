@@ -5,7 +5,7 @@ globalThis.Image ??= class { set src(_) {} }
 const v = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 const S = await v.ssrLoadModule('/src/lib/walk/sky.js'), L = await v.ssrLoadModule('/src/components/walk/life.js'), W = await v.ssrLoadModule('/src/lib/walk/lands.js')
 let n = 0, bad = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('✗', t) } }
-const bk = (h, m = 0) => new Date(Date.UTC(2026, 11, 30, h - 7, m)), sfx = readFileSync('src/lib/sfx.js', 'utf8'), sheets = readFileSync('src/lib/spriteSheets.js', 'utf8')
+const bk = (h, m = 0) => new Date(Date.UTC(2026, 11, 30, h - 7, m)), sfx = readFileSync('src/lib/sfx.js', 'utf8')
 /* four hours, flowing into one another, dark only at night */
 for (const [h, id] of [[6, 'morning'], [12, 'day'], [18, 'evening'], [22, 'night'], [2, 'night']]) ok(S.skyAt(bk(h)).id === id, `${h}:00 is ${id}`)
 const keys = Object.keys(S.HOURS.day); for (const h of Object.values(S.HOURS)) ok(keys.every((k) => h[k] !== undefined && [].concat(h[k]).every(Number.isFinite)), 'every hour has every part')
@@ -17,7 +17,7 @@ ok(S.rainAt('mine') === 0 && S.rainAt('desert') === 0 && S.rainAt('forest', T0) 
 /* everybody has a picture, every land somebody at every hour, every cry a sound */
 const lands = [...new Set(Object.values(W.MAPS).map((m) => m.land || 'town'))]; for (const l of lands) { ok(L.WHO[l]?.length > 3, `${l} is alive`); for (const h of 'mden') ok(L.WHO[l].some((w) => w[3].includes(h)), `${l} at ${h}`); for (const [k] of L.WHO[l]) ok(existsSync(`public/sprites/am_${k}.png`), `am_${k}`) }
 for (const k of L.CRIES()) ok(new RegExp(`\\b${k}: \\(`).test(sfx), `the voice ${k}`); for (const id of ['morning', 'day', 'evening', 'night']) for (const l of lands) for (const rain of [0, 1]) for (const [k, a, b] of L.heard({ sky: { id }, land: l, rain, glints: [{ x: 0, y: 0 }], m: {} }, { me: { x: 0, y: 0 } })) ok(new RegExp(`\\b${k}: \\(`).test(sfx) && a > 1 && b > a, `${l} ${id}: ${k}`)
-for (const m of sheets.matchAll(/"wl_(\w+)"/g)) ok(existsSync(`public/sprites/wl_${m[1]}.png`), `wl_${m[1]}`)
+for (const k of L.STRIPS) { const f = `public/sprites/wl_${k}.png`; ok(existsSync(f) && readFileSync(f).readUInt32BE(16) === 160 && readFileSync(f).readUInt32BE(20) === 40, `wl_${k}`) }
 /* looks only */
 for (const d of ['src/lib/walk', 'src/lib']) for (const f of readdirSync(d)) if (/\.js$/.test(f) && !['sky.js', 'townChat.js'].includes(f)) ok(!/walk\/sky|\.\/sky'|walk\/life/.test(readFileSync(`${d}/${f}`, 'utf8')), `${f} does not read the weather`)
 console.log(`check-sky: ${n - bad}/${n} ok`); await v.close(); process.exit(bad ? 1 : 0)

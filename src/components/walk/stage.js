@@ -46,7 +46,7 @@ export class Stage {
 
   /* ---------- a map ---------- */
   load(id, at, { shut = [], packs = [], ents = [], folk = [], mates = [], extra = [] } = {}) {
-    const left = this.m ? this.loot.rest() : []; if (left.length) this.cb.onRest?.(left); const m = build(id); this.m = m; this.life.load(m); this.ear = {}; this.shut0 = shut; this.mates = mates; this.fight = null; this.parts = []; this.nums = []; this.out = false
+    const left = this.m ? this.loot.rest() : []; if (left.length) this.cb.onRest?.(left); const m = build(id); this.m = m; this.life.load(m); this.ear = {}; this.nearKey = undefined; this.shut0 = shut; this.mates = mates; this.fight = null; this.parts = []; this.nums = []; this.out = false
     this.setEnts(ents, folk, extra, shut); const p = near(m, at.x, at.y, this.shut) || [at.x, at.y]; Object.assign(this.me, { x: p[0], y: p[1], v: 0, path: null, go: null, hold: null }); this.trail = Array.from({ length: 80 }, () => [p[0], p[1]]); this.cam = null; this.safe = 1.6; this.setPacks(packs); this.paint(m)
     this.tr = Object.assign(document.createElement('canvas'), { width: m.px, height: m.py }); this.tg = this.tr.getContext('2d')
   }

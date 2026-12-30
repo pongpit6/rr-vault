@@ -120,5 +120,7 @@ export function mergeWalk(base, local, remote, out) {
     f = { ...f, walk: { ...f.walk, day: c.d === d ? { d, n: c.n } : { d, n: rest[d] }, xr: part } }
   }
   const days = na.filter(([k, x]) => x.i && !off.includes(k)); if (days.length) f = { ...f, walk: { ...f.walk, idle: days.reduce((cur, [, x]) => lengthen(cur, x.i, x.t), B.walk?.idle) } }
+  // the elite counts the wins after its fall: those the other device had before it are not among them
+  for (const [k, e] of Object.entries(f.walk?.sp || {})) if (e.l && k.endsWith(':elite')) { const mine = L.walk?.sp?.[k]?.t === e.t ? [L, l0] : [R, r0], own = num(mine[0].kills?.[e.l]) - num(mine[0].walk?.sp?.[k]?.k), other = all.reduce((a, [id, x]) => a + (!mine[1][id] && x.t > e.t && !off.includes(id) ? num(x.add[`kills.${e.l}`]) : 0), 0), n = Math.max(0, num(f.kills?.[e.l]) - own - other); if (n !== e.k) f = put(f, 'walk.sp', { ...f.walk.sp, [k]: { ...e, k: n } }) }
   return { ...out, ...(fiat !== out.fiat ? { fiat } : {}), farm: { ...f, walk: { ...f.walk, rc: trim(rc) } } }
 }

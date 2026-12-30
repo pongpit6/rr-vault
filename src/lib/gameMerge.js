@@ -15,7 +15,7 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
-import { mergeOn } from './walk/lease'
+import { mergeLast, mergeOn, settleBoth } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -46,6 +46,7 @@ function merge3(base, local, remote, path, localNewer) {
   // where the party stands and how it is: one record, the newer one as a whole, never a place from here with the wounds from there
   if (/^farm\.walk\.(at|idle|hold)$/.test(path) && local && remote) return (local.t || local.to || 0) >= (remote.t || remote.to || 0) ? local : remote
   if (path === 'farm.walk.on') return mergeOn(base, local, remote)
+  if (path === 'farm.walk.last') return mergeLast(local, remote)
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
   if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
   if (/^farm\.cpuz\.[^.]+$/.test(path)) return bestMedal(local, remote)
@@ -96,9 +97,10 @@ function mergeGear(b, l, r, out, localNewer) {
   }
   return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
 }
+const home = (d, l, r) => { const f = d?.farm && settleBoth(d.farm, l.farm, r.farm); return f && f !== d.farm ? { ...d, farm: f } : d }
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
   const { b, l, r, deal } = agree(base, local.data, remote.data), newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)) : out
+  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? home(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r) : out
   return { data, push: !same(data, remote.data) }
 }

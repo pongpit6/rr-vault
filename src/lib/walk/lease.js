@@ -26,7 +26,7 @@ export function settle(f, now = Date.now(), stamina = 0, end = null) {
   const o = f?.walk?.on; if (!o) return f; const at = Math.min(now, end ?? o.to); if (end == null && now < o.to) return f
   let g = shift(f, o.from, Math.max(o.from, at), o.was); const day = bkkDayOf(at)
   if (!g.camp?.on && o.rec && o.rec.date < day && g.walk.rolled !== day) { const c = rollSupplies({ sup: g.camp?.sup || 0, rec: o.rec }, day, stamina || o.rec.stam, 0); if (c.sup > (g.camp?.sup || 0)) g = { ...g, camp: { ...(g.camp || {}), sup: c.sup } }; g = { ...g, walk: { ...g.walk, rolled: day } } }
-  return { ...g, walk: { ...g.walk, on: null } }
+  return { ...g, walk: { ...g.walk, on: null, last: { id: o.id, from: o.from, end: Math.max(o.from, at), was: o.was || null } } }
 }
 /** begin or go on. Somebody else's lease that still runs is ended first: only one walks, the one who came last */
 export function take(f, id, now = Date.now(), { stamina = 0, runs = 0 } = {}) {
@@ -37,5 +37,9 @@ export function take(f, id, now = Date.now(), { stamina = 0, runs = 0 } = {}) {
 export const away = (f, id, now = Date.now()) => { const o = f.walk?.on; return o?.id === id && o.to > now + AWAY ? { ...f, walk: { ...f.walk, on: { ...o, to: now + AWAY, t: now } } } : f }
 /** he has come home; an old page never ends the walk of a newer one */
 export const leave = (f, id, now = Date.now(), stamina = 0) => (f.walk?.on?.id === id ? settle(f, now, stamina, Math.min(now, f.walk.on.to)) : f)
+/** both devices ended the same walk, each at its own time: the longer time out counts, whichever clocks the merge took. Same id = same start, so moving them again from the start is safe */
+export const longer = (l, r) => (l && r && l.id === r.id ? (l.end >= r.end ? l : r) : null)
+export const mergeLast = (l, r) => longer(l, r) || (!l ? r : !r || l.end >= r.end ? l : r)
+export function settleBoth(out, l, r) { const x = longer(l?.walk?.last, r?.walk?.last); return x?.was && !out.walk?.on ? shift(out, x.from, x.end, x.was) : out }
 /** two copies: the walk that was touched last. An ended one (null) counts when the other knows nothing newer than what was shared */
 export const mergeOn = (base, l, r) => { if (l && r) return (l.t || 0) >= (r.t || 0) ? l : r; const x = l || r; return x && base && x.id === base.id && (x.t || 0) <= (base.t || 0) ? null : x || null }
