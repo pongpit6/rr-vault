@@ -42,8 +42,8 @@ export function craft(f, id, uid, lv = 0, rnd = Math.random, now = Date.now()) {
 }
 /** use up something that works for days (one at a time; the same thing again makes it longer) */
 export function useIdle(f, id, uid, now = Date.now()) {
-  const c = CRAFTS[id], cur = f.walk?.idle; if (c?.use !== 'idle' || !(f.walk?.kit?.[id] > 0)) return null
-  const from = cur?.id === id && cur.to > now ? cur.to : now, n = settle(f, uid, { add: { [`walk.kit.${id}`]: -1 }, t: now }); return n && { ...n, walk: { ...n.walk, idle: { id, to: from + c.days * 864e5 } } }
+  const c = CRAFTS[id]; if (c?.use !== 'idle' || !(f.walk?.kit?.[id] > 0)) return null
+  return settle(f, uid, { add: { [`walk.kit.${id}`]: -1 }, i: { id, days: c.days }, t: now })
 }
 /** raw bonus for the one ceiling of services.econFx */
 export const walkRaw = (f, now = Date.now()) => { const i = f?.walk?.idle; return i && i.to > now && CRAFTS[i.id]?.raw ? CRAFTS[i.id].raw : {} }

@@ -46,7 +46,7 @@ export class Stage {
   }
   /** the packs that stand here now; those that are there already keep their place */
   setPacks(list) {
-    const old = Object.fromEntries(this.packs.map((p) => [p.id, p])); this.packs = list.map((p) => { if (old[p.id]) return Object.assign(old[p.id], { shy: old[p.id].shy }); const s = near(this.m, p.x * 32, p.y * 32, this.shut) || [p.x * 32, p.y * 32]; return { ...p, px: s[0], py: s[1], hx: s[0], hy: s[1], d: Math.random() < 0.5 ? 1 : -1, t: Math.random() * 2, vx: 0, vy: 0, leg: 0, seen: false, born: this.t, mobs: p.mons.map((id, i) => ({ id, glow: p.glow?.[i], x: s[0] + [0, 26, -24][i], y: s[1] + [0, 12, 16][i], d: 1, f: Math.random() * 8 })) } })
+    const old = Object.fromEntries(this.packs.map((p) => [p.id, p])); this.packs = list.map((p) => { if (old[p.id]) { const o = old[p.id]; o.glow = p.glow; o.mobs.forEach((q, i) => { q.glow = p.glow?.[i] }); return o }; const s = near(this.m, p.x * 32, p.y * 32, this.shut) || [p.x * 32, p.y * 32]; return { ...p, px: s[0], py: s[1], hx: s[0], hy: s[1], d: Math.random() < 0.5 ? 1 : -1, t: Math.random() * 2, vx: 0, vy: 0, leg: 0, seen: false, born: this.t, mobs: p.mons.map((id, i) => ({ id, glow: p.glow?.[i], x: s[0] + [0, 26, -24][i], y: s[1] + [0, 12, 16][i], d: 1, f: Math.random() * 8 })) } })
   }
   async paint(m) {
     const c = document.createElement('canvas'); c.width = m.px; c.height = m.py; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const [base, water, stone, marks, bridge, broke] = await Promise.all([pic(`dw_t_${m.set}`), pic('dw_t_water'), pic('dw_t_plaza'), pic('dw_marks16'), pic('wk_bridge'), pic('wk_bridge0')]); if (!this.live || !base) return
@@ -123,6 +123,7 @@ export class Stage {
 
   /* ---------- the fight on the spot ---------- */
   begin(S, pack) {
+    this.let()
     const a = this.me, m = this.m, big = pack?.kind === 'boss'; let cx = a.x + 24, cy = a.y; if (big) { cx = a.x + 14; cy = Math.max(a.y, pack.py + 34) } cx = cl(118, m.px - 118, cx); cy = cl(96, m.py - 96, cy)
     // nobody fights in the water or in a tree: the nearest middle whose places are free
     const foes = S.units.filter((u) => u.side === 'foe').length, spots = [...S.units.filter((u) => u.side === 'us').map((u) => US[u.id]), ...(big ? [[58, 16]] : THEM[Math.min(3, foes)])], cost = (x, y) => spots.reduce((n, q) => { const px = x + q[0], py = y + q[1]; return n + (walkable(m, px, py, this.shut) ? 0 : m.g[Math.floor((py - 4) / 32)]?.[Math.floor(px / 32)] === '~' ? 3 : 1) }, 0)

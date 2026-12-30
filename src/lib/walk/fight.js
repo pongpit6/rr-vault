@@ -61,7 +61,7 @@ export const COMBOS = {
   'snare+mage': { th: 'กรงสายฟ้า', x: 1.2, late: 0.35, txt: 'แรงขึ้น 20% มอนช้าลงอีก' },
   'snare+healer': { th: 'สายลมย้อน', x: 1, mana: 2, txt: 'ได้มานา 2' },
 }
-export const RELAY = { knight: 'หยุดท่าที่มอนกำลังจะใช้', healer: 'ฟื้นทุกคน 12% ได้มานา 1', mage: 'ตีแรงขึ้น 60%', ranger: 'โล่ตัวอื่นหายตัวละ 2' }
+export const RELAY = { knight: 'หยุดท่าที่มอนกำลังจะใช้', healer: 'ฟื้นทุกคน 12% ได้มานา 1', mage: 'ตีแรงขึ้น 60%', ranger: 'ลดโล่ตัวอื่นตัวละ 2 เหลือ 1 เป็นอย่างน้อย' }
 
 /* ---------- small tools ---------- */
 const rnd = (S) => { S.seed = (Math.imul(S.seed, 1664525) + 1013904223) >>> 0; return S.seed / 4294967296 }
@@ -172,7 +172,8 @@ const gain = (S, n, ev) => { const w = S.mana; S.mana = cl(0, MANA.max, S.mana +
 export function barred(S, key) {
   const k = SKILLS[key], u = unit(S, S.turn); if (!k || !u || k.who !== u.id) return 'who'
   if (!k.base && !carried(S.loadout, u.id).includes(key)) return 'away'
-  return k.mp > S.mana ? 'mana' : null
+  if (k.mp > S.mana) return 'mana'
+  return aims(S, key).length ? null : 'none'
 }
 /** targets a move may be aimed at */
 export const aims = (S, key) => { const k = SKILLS[key]; return k.on === 'foe' ? alive(S, 'foe') : k.on === 'ally' ? alive(S, 'us').filter((u) => (key === 'guard' || key === 'haste' ? u.id !== k.who : true)) : [unit(S, k.who)] }
