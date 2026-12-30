@@ -261,7 +261,7 @@ function fell(S, o, ev, k = {}) {
   const cold = o.st === 'chill' || k.el === 'ice'; o.st = null; o.trap = o.screen = o.under = false; o.link = null; if (S.trial?.by === o.id) S.trial = null
   ev.push({ e: 'down', to: o.id }); if (o.bagged) ev.push({ e: 'back', to: o.id }); if (o.loot) { gain(S, o.loot, ev); ev.push({ e: 'refund', to: o.id, n: o.loot }); o.loot = 0 }
   if (o.pas === 'spore' && o.sh > 0 && !o.open) { ev.push({ e: 'spore', to: o.id }); for (const q of alive(S, 'us')) { q.poison = 3; ev.push({ e: 'poisoned', to: q.id }) } }
-  if (o.pas === 'ember' && !cold) { ev.push({ e: 'blast', to: o.id }); for (const q of alive(S, 'us')) wound(S, q, Math.max(1, Math.round(o.atk * 0.6 * q.dm * (q.def ? 0.5 : 1 - (q.blessed || 0)))), ev, { from: o.id, t: 'm' }) }
+  if (o.pas === 'ember' && !cold) { ev.push({ e: 'burst', to: o.id }); for (const q of alive(S, 'us')) wound(S, q, Math.max(1, Math.round(o.atk * 0.6 * q.dm * (q.def ? 0.5 : 1 - (q.blessed || 0)))), ev, { from: o.id, t: 'm' }) }
 }
 /** it falls into two smaller ones: together they have what it had left */
 function part(S, o, ev) {
