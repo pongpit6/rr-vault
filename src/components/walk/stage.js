@@ -136,7 +136,7 @@ export class Stage {
   }
   spotOf(id) { if (id === 'knight') return { x: this.me.x, y: this.me.y }; const i = this.mates.indexOf(id), p = this.trail[Math.min(79, 9 + i * 9)] || [this.me.x, this.me.y]; return { x: p[0], y: p[1] } }
   /** over: the party walks on, the pack that lost is gone */
-  end(win) { const f = this.fight; if (!f) return; const h = f.V.knight; if (h && walkable(this.m, h.x, h.y, this.shut)) { this.me.x = h.x; this.me.y = h.y } this.trail = Array.from({ length: 80 }, (_, i) => { const id = this.mates[Math.floor((i - 5) / 9)], v = id && f.V[id]; return v ? [v.x, v.y] : [this.me.x, this.me.y] }); if (win) this.packs = this.packs.filter((p) => p !== f.pack); else if (f.pack) { f.pack.calm = 4; f.pack.seen = false; f.pack.lure = null } this.fight = null; this.safe = 2.4 }
+  end(win) { const f = this.fight; if (!f) return; const h = f.V.knight; if (h && walkable(this.m, h.x, h.y, this.shut)) { this.me.x = h.x; this.me.y = h.y } this.trail = Array.from({ length: 80 }, (_, i) => { const id = this.mates[Math.floor((i - 5) / 9)], v = id && f.V[id]; return v ? [v.x, v.y] : [this.me.x, this.me.y] }); if (win) this.packs = this.packs.filter((p) => p !== f.pack); else if (f.pack) { if (f.pack.all) { f.pack.mobs = f.pack.all; delete f.pack.all } f.pack.calm = 4; f.pack.seen = false; f.pack.lure = null } this.fight = null; this.safe = 2.4 }
   wait(ms) { return new Promise((ok) => setTimeout(ok, ms / this.speed)) }
   pose(id, act, ms = 520) { const v = this.fight?.V[id]; if (v) { v.act = act; v.at = this.t; v.dur = ms / 1000 / this.speed } }
   head(id) { const v = this.fight?.V[id]; return v ? this.toScreen(v.x, v.y - (v.big ? 96 : 50)) : null }

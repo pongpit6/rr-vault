@@ -126,7 +126,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   const look = () => { const S = F.current; if (!S) return; setHud({ S, turn: S.turn, mana: S.mana, line: FT.order(S, 8), hp: Object.fromEntries(S.units.filter((u) => u.side === 'us').map((u) => [u.id, [u.hp, u.max, u.poison > 0, u.ward > 0]])), big: S.units.some((u) => u.kind === 'boss'), busy: busy.current, items: S.items, n: S.turns }); const s = st.current; s.busy = busy.current; s.nextFoe = FT.order(S, 8).find((id) => id.startsWith('f') && id !== 'fall' && FT.unit(S, id)?.side === 'foe') }
   const meet = useRef(null); meet.current = async (p, first) => {
     const s = st.current, c = R.current.handCtx(), w = W(), up = { ...(w.up || {}) }; let mons = p.mons.map((id, i) => ({ id, glow: !!p.glow?.[i] }));
-    if (up.whistle && p.kind === 'pack' && mons.length > 1) { mons = mons.slice(0, -1); p.mobs = p.mobs.slice(0, -1); delete up.whistle; save({ up }); say('นกหวีดแยกออกไปได้ 1 ตัว', { thing: 'whistle' }) }
+    if (up.whistle && p.kind === 'pack' && mons.length > 1) { mons = mons.slice(0, -1); p.all = p.mobs; p.mobs = p.mobs.slice(0, -1); delete up.whistle; save({ up }); say('นกหวีดแยกออกไปได้ 1 ตัว', { thing: 'whistle' }) }
     const even = (w.level || 'even') === 'even', ids = mons.map((m) => m.id), base = FT.strength(c.power, normalsOf(MAP_BY_ID[MAPS[mapRef.current].land])[0], c.fx).them, power = even ? FI.evenPower(c.power, base, p.kind) : c.power
     s.me.v = 0; s.safe = 99; const enc = { id: p.id, key: p.key }, meta = { pack: p, enc, mons, even: power < c.power }
     if (!even && first === 'us' && FT.outclassed(c.power, ids, c.fx)) { // one stroke, no fight
@@ -144,7 +144,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
       const S = F.current; if (!alive.current || !S || !s.fight) return; if (S.end) { busy.current = true; look(); await over(); return }
       if (S.relay) { busy.current = false; look(); const f = FT.unit(S, S.relay.foe); s.speed = fastR.current ? 1.4 : 1; setRelay({ from: S.relay.from, foe: f.name }); sfx('ult'); return }
       const u = FT.unit(S, S.turn); if (u.side === 'us') { busy.current = false; const t = FT.unit(S, s.fight.target); if (!t || t.hp <= 0 || t.gone) s.fight.target = [...FT.alive(S, 'foe')].sort((a, b) => a.hp - b.hp)[0]?.id; if (S.extra) s.fight.target = FT.unit(S, S.extra.foe)?.hp > 0 ? S.extra.foe : s.fight.target; setTab('act'); setAimFor(null); look(); sfx('turn'); return }
-      busy.current = true; look(); const p = u.plan, to = u.halt ? [] : p.all ? FT.alive(S, 'us').map((q) => q.id) : p.to && FT.unit(S, p.to)?.hp > 0 ? [p.to] : [], ms = u.halt ? 300 : p.big ? 860 : 620; if (to.length && p.m) { const h = FT.unit(S, 'knight'), aim2 = !p.all && h?.hp > 0 && h.cover === to[0] ? ['knight'] : to; s.pose(u.id, 'wind', ms); s.ring(aim2, ms); tap.current = 0; if (p.big) sfx('rumble') } await s.wait(ms); const good = to.length > 0 && hit(ms)
+      busy.current = true; look(); const p = u.plan, to = FT.aimOf(S, u), ms = u.halt ? 300 : p.big ? 860 : 620; if (to.length && p.m) { const h = FT.unit(S, 'knight'), aim2 = !p.all && h?.hp > 0 && h.cover === to[0] ? ['knight'] : to; s.pose(u.id, 'wind', ms); s.ring(aim2, ms); tap.current = 0; if (p.big) sfx('rumble') } await s.wait(ms); const good = to.length > 0 && hit(ms)
       if (!alive.current || !s.fight) return; const ev = FT.foeTurn(S, good); await play(ev, { by: u.id, good }); await s.wait(130)
     }
   }
@@ -207,7 +207,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
     if (m.pack.kind === 'boss') R.current.walkHold(null); F.current = null; setHud(null); s.end(false); hp.current = Object.fromEntries(joined().map((x) => [x, 1])); if (W().escort) { save({ escort: 0 }); s.mates = s.mates.filter((x) => x !== 'scout') } setEnd({ k: 'lose', name: m.mons.map((x) => MON_BY_ID[x.id].name)[0], camp: FI.homeCamp(W()) })
   }
   const payOut = (m) => {
-    const s = st.current, all = m.mons.every((x) => x.gone), r = R.current.walkWin(m.enc, m.mons, { even: m.even, at: here() }); if (!r) { if (all) { say('มันหนีไปหมด'); save({ sp: { ...W().sp, [m.enc.key]: { g: FI.genOf(W(), m.enc.key) + 1, t: Date.now() } } }) } return }
+    const s = st.current, all = m.mons.every((x) => x.gone), r = R.current.walkWin(m.enc, m.mons, { even: m.even, at: here() }); if (!r) { if (m.pack.kind === 'boss') R.current.walkHold(null); if (all) { say('มันหนีไปหมด'); R.current.walkRan(m.enc) } return }
     const drops = {}; for (const l of r.loot) for (const [k, n] of Object.entries(l.drops)) drops[k] = (drops[k] || 0) + n; const eq = r.loot.filter((l) => l.eq).map((l) => l.eq), cards = r.loot.flatMap((l) => [l.card, l.glowCard && { ...l.glowCard, glow: 1 }, ...(l.pity || [])].filter(Boolean))
     if (m.pack.kind !== 'pack' || cards.length || eq.length) setEnd({ k: 'win', kind: m.pack.kind, mon: m.mons[0].id, drops, eq, cards, xp: r.xp }); else { for (const [k, n] of Object.entries(drops)) say(`${itemName(k)} +${n}`, { k }); if (r.xp > 0) say(`EXP +${r.xp}`, { e: '✨', ms: 1900 }); if (!Object.keys(drops).length && !r.xp) say('ชนะแล้ว') }
     s.chips(s.me.x + 30, s.me.y - 10, 14, ['#fde047', '#fff7ad', '#f59e0b']); setTimeout(fresh, 80); redraw()

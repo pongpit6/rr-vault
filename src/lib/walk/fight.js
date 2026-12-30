@@ -217,6 +217,8 @@ export function pass(S, id) {
   return ev
 }
 
+/** whom the next move of a monster falls on, as things stand now (the one it wanted may lie on the ground) */
+export const aimOf = (S, u) => { const p = u.plan, us = alive(S, 'us'); return u.halt || !p ? [] : p.all ? us.map((q) => q.id) : p.to ? [(us.find((q) => q.id === p.to) || lowest(us))?.id].filter(Boolean) : [] }
 /** a monster acts. good = the four braced in time (−35%) */
 export function foeTurn(S, good = false) {
   const u = unit(S, S.turn), ev = []; if (!u || u.side !== 'foe') return null
@@ -236,7 +238,7 @@ export function foeTurn(S, good = false) {
       if (p.drain && n) { const g = Math.min(u.max - u.hp, Math.round(n * 0.8)); u.hp += g; if (g) ev.push({ e: 'heal', to: u.id, n: g }) }
       if (to.hp <= 0) { to.cover = null; to.ripo = false; to.poison = 0; ev.push({ e: 'fallen', to: to.id }) } else if (to.ripo && u.hp > 0) strike(S, to, u, { m: 1.8, t: 'p' }, ev, { quiet: true, noShield: u.open })
     }
-    const us = alive(S, 'us'); let aim = us.find((q) => q.id === p.to) || (p.to && lowest(us))
+    const us = alive(S, 'us'); let aim = unit(S, aimOf(S, u)[0])
     if (p.k === 'hit' || p.k === 'pack') { if (p.all) us.forEach(blow); else for (let i = 0; i < (p.n || 1); i++) { if (aim.hp <= 0) aim = alive(S, 'us')[0]; if (aim && u.hp > 0) blow(aim) } }
     else if (p.k === 'guard') { u.shut = true; if (!u.open) u.sh = Math.min(u.shMax + 1, u.sh + 1); ev.push({ e: 'shut', to: u.id }) }
     else if (p.k === 'mana') gain(S, -p.take, ev)

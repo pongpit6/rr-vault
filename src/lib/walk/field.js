@@ -7,7 +7,7 @@ import { handWin, huntXpOf, bossUp } from '../farm'
 import { isNight, isFullMoon, NIGHT } from '../timeOfDay'
 import { todayBkk } from '../bkkDate'
 import { MAPS, packOf } from './lands'
-import { diff, settle, put, stepOf } from './receipts'
+import { diff, settle, put } from './receipts'
 export { STEPS, stepOf } from './receipts'
 
 export const MIN = 6e4, BACK = { pack: [25, 35], elite: [40, 50], boss: [40, 40], gather: [360, 360] }
@@ -51,10 +51,12 @@ export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks 
   const add = { ...diff(f0, g), ...(marks ? marks(loot) : {}), [`walk.sp.${enc.key}.g`]: 1 }, fiat = g.eq?.pend || 0, sold = g.eq?.sold || 0
   // pieces, cards and books come with the copy; the numbers with the receipt
   let out = { ...f0, eq: g.eq && { ...g.eq, shards: f0.eq?.shards || 0, pend: f0.eq?.pend || 0, sold: f0.eq?.sold || 0 } }; for (const k of ['cards', 'glowCards', 'cardSpare', 'glowSpare', 'cardPity', 'glowPity']) if (g[k] !== f0[k]) out[k] = g[k]
-  out = settle(out, enc.id, { add, eq, day, x, w: [...new Set(['knight', ...(ctx.joined || [])])], fiat, t: now }); if (!out) return null
+  out = settle(out, enc.id, { add, eq, day, x, w: [...new Set(['knight', ...(ctx.joined || [])])], fiat, c: loot.flatMap((l) => [l.card && `n:${l.card.id}`, l.glowCard && `g:${l.glowCard.id}`, ...(l.pity || []).map((q) => `p${q.glow ? 'g' : 'n'}:${q.id}`)].filter(Boolean)), t: now }); if (!out) return null
   const W = out.walk, seen = { ...(W.seen || {}) }; for (const l of loot) seen[l.mon] = 1
   return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
 }
+/** a pack that ran away to the last one: gone, nothing paid */
+export const ranAway = (f, enc, now = Date.now()) => { const out = settle({ ...f, walk: walkOf(f) }, enc.id, { add: { [`walk.sp.${enc.key}.g`]: 1 }, t: now }); return out && put(out, `walk.sp.${enc.key}.t`, now) }
 /** pick something up in the wild: 1 to 2 of a common material, back after six hours */
 export function gather(f, map, i, now = Date.now(), marks = {}) {
   const node = MAPS[map].gather?.[i], w = walkOf(f), key = `${map}:${i}`; if (!node || backAt(w.gt[key], key, 'gather') > now) return null
