@@ -189,7 +189,7 @@ export function CampCard({ rpg }) {
     <section className="px-card p-3 space-y-2" data-testid="camp-card">
       <div className="flex items-center gap-2">
         <b className="flex-1 text-sm"><En t="Camp" th="ตั้งแคมป์พักทีม" /></b>
-        <button className={`px-btn !py-1 text-xs ${c.on ? '' : 'grad-bg text-white'}`} onClick={() => { const on = rpg.campToggle(); showToast(on ? 'ตั้งแคมป์แล้ว ทีมหยุดล่า' : 'เก็บแคมป์แล้ว ทีมออกล่า Idle') }} data-testid="camp-toggle">{c.on ? 'เก็บแคมป์ ให้ทีมล่า Idle' : 'ตั้งแคมป์'}</button>
+        <button className={`px-btn !py-1 text-xs ${c.on ? '' : 'grad-bg text-white'}`} onClick={() => { const on = rpg.campToggle(); if (on != null) showToast(on ? 'ตั้งแคมป์แล้ว ทีมหยุดล่า' : 'เก็บแคมป์แล้ว ทีมออกล่า Idle') }} data-testid="camp-toggle">{c.on ? 'เก็บแคมป์ ให้ทีมล่า Idle' : 'ตั้งแคมป์'}</button>
       </div>
       <Help label="แคมป์ทำงานยังไง" testid="camp-how">ตั้งแคมป์แล้วทีมหยุดล่า Idle และพักฟื้น (ออกล่าเองได้ ไม่ต้องเก็บแคมป์ ระหว่างนั้นการพักหยุดรอ): ได้พลังกาย +1 ทุก {REST_H} ชม. (+1 ทุกชั่วโมงถ้ากด “เข้านอน” ในหน้านิสัย) สูงสุดวันละ {REST_DAY_MAX} ตามสัดส่วนคนที่พัก · พลังรายวันที่เหลือตอนเที่ยงคืนเก็บเป็นเสบียง (สูงสุด {CAMP_SUP_DAYS} วัน) · ส่งคนไปทำงานไม่ใช้พลังกาย ทำทุก 1.5 ชม. วันละ {WORK_DAY} ครั้งต่อคน · เก็บแคมป์เมื่อไหร่ ทีมลุยด้วยพลังที่เก็บไว้</Help>
       {c.on && <CampProgress rpg={rpg} />}

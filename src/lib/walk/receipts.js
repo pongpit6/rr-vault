@@ -13,9 +13,9 @@ export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k]
 export function put(f, path, v) { const [k, ...r] = path.split('.'); return { ...f, [k]: r.length ? put(isObj(f?.[k]) ? f[k] : {}, r.join('.'), v) : v } }
 const addTo = (f, path, n) => { const v = num(at(f, path)) + n; return put(f, path, Math.round(v * 1000) / 1000) }
 export const paid = (f, id) => !!f.walk?.rc?.[id]
-/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0') never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
+/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0', the 96 costumes) never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
 const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
-const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^q:[^:]+:0x*$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
+const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^(q:[^:]+:0x*|cos:.+)$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
@@ -102,7 +102,7 @@ export function mergeWalk(base, local, remote, out) {
   // what follows is counted for receipts that are new to the shared copy only
   const news = (l) => l.filter((k) => !old[k]), nl = news(fl), nr = news(fr), na = all.filter(([k]) => !old[k])
   // money for pieces sold at once: taken out of what gameMerge.js added up, and put back once for every pack
-  const cash = (l, r) => l.reduce((a, k) => a + num(r[k].fiat), 0), ml = cash(nl, rl), mr = cash(nr, rr), add2 = (a, b) => (a === b ? a : a + b), dfl = num(local?.fiat) - num(base?.fiat), dfr = num(remote?.fiat) - num(base?.fiat), fiat = ml || mr ? num(out.fiat) - add2(dfl, dfr) + add2(dfl - ml, dfr - mr) + na.reduce((a, [k, x]) => a + (off.includes(k) ? 0 : num(x.fiat)), 0) : out.fiat
+  const cash = (l, r) => l.reduce((a, k) => a + num(r[k].fiat), 0), ml = cash(nl, rl), mr = cash(nr, rr), add2 = (a, b) => (a === b ? a : a + b), dfl = num(local?.fiat) - num(base?.fiat), dfr = num(remote?.fiat) - num(base?.fiat), fiat = nl.some((k) => rl[k].fiat) || nr.some((k) => rr[k].fiat) ? num(out.fiat) - add2(dfl, dfr) + add2(dfl - ml, dfr - mr) + na.reduce((a, [k, x]) => a + (off.includes(k) ? 0 : num(x.fiat)), 0) : out.fiat
   // cards: gameMerge.js keeps the larger number of the two; the ones the other device found in packs of its own are added. The card for so many wins comes once in all
   const cardsOf = (l, r, o) => { const n = {}; for (const k of l) if (!shut.has(k) && !(o[k] && !o[k].no)) for (const c of r[k].c || []) n[c] = num(n[c]) + 1; return n }, cl = cardsOf(nl, rl, rr), cr = cardsOf(nr, rr, rl)
   for (const key of new Set([...Object.keys(cl), ...Object.keys(cr)].map((c) => c.replace(/^p/, '')))) { const [a, b] = [cl, cr].map((c) => num(c[key])), [p, q] = [cl, cr].map((c) => num(c[`p${key}`])), more = a + b + Math.max(p, q) - Math.max(a + p, b + q); for (let i = 0; i < more; i++) addCard(f, key.slice(2), key[0] === 'g') }

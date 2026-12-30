@@ -6,7 +6,7 @@ import { still } from '../BattleScene'
 import { drawPxIcon, hasPx } from '../px'
 import { itemIcon } from '../../lib/farm'
 import { CRAFTS } from '../../lib/walk/craft'
-import { near, walkable, findPath } from '../../lib/walk/grid'
+import { walkable, findPath } from '../../lib/walk/grid'
 import { sfx } from '../../lib/sfx'
 export const REACH = 40
 const SIZE = 25
@@ -18,10 +18,13 @@ export class Loot {
   constructor() { this.l = [] }
   /** up to three pieces for many of one kind, each lands on ground one can walk to */
   spill(S, list, x, y, wide = 1) {
+    const good = (X, Y) => walkable(S.m, X, Y, S.shut) && Math.hypot(X - S.me.x, (Y - S.me.y) * 1.1) > REACH + 6 && !!findPath(S.m, [S.me.x, S.me.y], [X, Y], S.shut)
     let i = 0; for (const it of list) { const parts = it.k === 'item' ? Math.min(3, it.n) : 1; for (let q = 0; q < parts; q++) {
       const n = Math.floor(it.n / parts) + (q < it.n % parts ? 1 : 0); let at = null
-      for (let t = 0; t < 12 && !at; t++) { const an = i * 2.4 + t * 1.7, d = (16 + (i % 5) * 9 + t * 3) * wide, X = x + Math.cos(an) * d, Y = y + Math.sin(an) * d * 0.72; if (walkable(S.m, X, Y, S.shut) && Math.hypot(X - S.me.x, Y - S.me.y) > REACH + 6 && findPath(S.m, [S.me.x, S.me.y], [X, Y], S.shut)) at = [X, Y] }
-      at ??= near(S.m, S.me.x + S.me.d * 52, S.me.y + (i % 3) * 8 - 8, S.shut) || [S.me.x, S.me.y]; this.l.push({ ...it, n, x0: x, y0: y - 18, x: at[0], y: at[1], t: -i * 0.055, st: 'air', up: 34 + (it.rare ? 26 : 0) + (i % 3) * 7, s: Math.random() * 9 }); i++
+      for (let t = 0; t < 12 && !at; t++) { const an = i * 2.4 + t * 1.7, d = (16 + (i % 5) * 9 + t * 3) * wide, X = x + Math.cos(an) * d, Y = y + Math.sin(an) * d * 0.72; if (good(X, Y)) at = [X, Y] }
+      // no room where it stood: rings around him, always out of reach of his hand and where he can walk to
+      for (let d = REACH + 12; d <= 200 && !at; d += 14) for (let a = 0; a < 12 && !at; a++) { const an = i * 0.7 + a * 0.5236, X = S.me.x + Math.cos(an) * d, Y = S.me.y + Math.sin(an) * d * 0.9; if (good(X, Y)) at = [X, Y] }
+      at ??= [S.me.x, S.me.y]; this.l.push({ ...it, n, x0: x, y0: y - 18, x: at[0], y: at[1], t: -i * 0.055, st: 'air', up: 34 + (it.rare ? 26 : 0) + (i % 3) * 7, s: Math.random() * 9 }); i++
     } }
   }
   /** straight into the bag: a plant he picked */

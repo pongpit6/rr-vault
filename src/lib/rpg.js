@@ -1163,7 +1163,7 @@ export function useRpg() {
   const walkCraft = (id) => { const r = WC.craft({ ...F(), walk: WK(F()) }, id, walkId(`k:${id}`), heartLv(WC.CRAFTS[id]?.npc)); if (!r) return null; saveFarm(r.farm); return r }
   /** the tailor: one receipt per piece, things and FIAT together, never twice (lib/costumes.js). → who got one */
   const costumeCut = (set, whos) => {
-    let f = { ...F(), walk: WK(F()) }, cost = 0; const got = []; for (const w of whos) { const r = CO.tailor(f, (fresh().fiat || 0) - cost, set, w); if (r) { f = r.farm; cost += r.fiat; got.push(w) } } if (!got.length) return got
+    let f = { ...F(), walk: WK(F()) }, cost = 0; const got = [], purse = fiat + (fresh().fiat || 0) - (data.fiat || 0); for (const w of whos) { const r = CO.tailor(f, purse - cost, set, w); if (r) { f = r.farm; cost += r.fiat; got.push(w) } } if (!got.length) return got
     pay(-cost, 0, { id: `cos${set}${got.join('')}`, icon: '🧵', text: `ตัดชุด “${CO.SETS[set].th}” ${got.length} คน` }, { farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } }); return got
   }
   const costumeWear = (patch) => saveFarm(CO.wear(F(), patch))
@@ -1171,15 +1171,17 @@ export function useRpg() {
   const questHand = (id) => { const q = QB.Q_BY_ID[id], before = q && heartsNow(q.npc), f = q && QB.hand({ ...F(), walk: WK(F()) }, id, weekKey()); if (!f) return null; saveFarm(tally(f, 'quests', todayBkk())); sfx('levelup'); return { before, heart: q.npc, q } }
   const questGift = (land) => { const f = QB.gift({ ...F(), walk: WK(F()) }, land); if (!f) return null; const a = QB.worksStage(F()); saveFarm(f); sfx('build'); return { stage: QB.worksStage(f) > a ? QB.WORKS[QB.worksStage(f) - 1] : null, n: QB.giftsOf(f) } }
   /* ---- camp (camp.js) ---- */
+  /** nothing about the camp changes while he walks, here or on another device: his time out would be counted wrongly. → true = refused, and told */
+  const outNow = () => { const o = F().walk?.on, left = LS.walking(F()) ? Math.ceil((o.to - Date.now()) / 6e4) : 0; if (left > 0) useStore.getState().showToast(`คุณกำลังเดินล่าเองอยู่ กลับมาก่อนแล้วค่อยเปลี่ยน (ถ้าปิดไปแล้ว รออีกไม่เกิน ${left} นาที)`); return left > 0 }
   const campToggle = () => {
-    const f = LS.settle(F(), Date.now(), rpg.energy.stamina, Date.now()), c = f.camp || {}, day = dayOf(f)
+    if (outNow()) return null; const f = LS.settle(F(), Date.now(), rpg.energy.stamina), c = f.camp || {}, day = dayOf(f)
     const on = !c.on
     const nc = on ? { ...c, on: true, since: new Date().toISOString(), restAt: new Date().toISOString(), restAcc: 0, wt: {}, rec: { date: day.date, stam: rpg.energy.stamina, runs: day.runs } } : { ...c, on: false, rec: null, away: null }
     // breaking camp restarts the idle clock, so the hours spent camping are not replayed as catch-up hunts
     saveFarm({ ...f, camp: nc, ...(on ? {} : { idleAt: new Date().toISOString() }) }); sfx('click'); return on
   }
   const campWork = (member, rid) => {
-    const f = LS.settle(F(), Date.now(), rpg.energy.stamina, Date.now()), c = f.camp || {}, ws = { ...(c.wses || {}) }
+    if (outNow()) return false; const f = LS.settle(F(), Date.now(), rpg.energy.stamina), c = f.camp || {}, ws = { ...(c.wses || {}) }
     ws[member] = rid ? { rid, since: new Date().toISOString(), n: 0, xp: 0, got: {} } : null
     saveFarm({ ...f, camp: { ...c, work: { ...(c.work || {}), [member]: rid || null }, wses: ws } }); return true
   }
