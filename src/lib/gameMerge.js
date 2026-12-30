@@ -97,10 +97,10 @@ function mergeGear(b, l, r, out, localNewer) {
   }
   return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
 }
-const home = (d, l, r) => { const f = d?.farm && settleBoth(d.farm, l.farm, r.farm); return f && f !== d.farm ? { ...d, farm: f } : d }
+const home = (d, l, r, b) => { const f = d?.farm && settleBoth(d.farm, l.farm, r.farm, b?.farm); return f && f !== d.farm ? { ...d, farm: f } : d }
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
   const { b, l, r, deal } = agree(base, local.data, remote.data), newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? home(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r) : out
+  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? home(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r, b) : out
   return { data, push: !same(data, remote.data) }
 }
