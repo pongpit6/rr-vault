@@ -13,9 +13,9 @@ export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k]
 export function put(f, path, v) { const [k, ...r] = path.split('.'); return { ...f, [k]: r.length ? put(isObj(f?.[k]) ? f[k] : {}, r.join('.'), v) : v } }
 const addTo = (f, path, n) => { const v = num(at(f, path)) + n; return put(f, path, Math.round(v * 1000) / 1000) }
 export const paid = (f, id) => !!f.walk?.rc?.[id]
-/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0') never */
+/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0') never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
 const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
-const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^q:[^:]+:0x*$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-W\d\dx*$/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
+const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^q:[^:]+:0x*$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
