@@ -75,10 +75,12 @@ export class Stage {
   move(cx, cy) { if (this.me.hold) { this.me.hold.x = cx; this.me.hold.y = cy } }
   up(cx, cy) {
     const h = this.me.hold; this.me.hold = null; if (!h || this.paused || this.fight || performance.now() - h.t > 240) return
-    const [x, y] = this.toWorld(cx, cy), out = this.doorNear(x, y); if (out) { this.toDoor(out); return } const hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
+    const [x, y] = this.toWorld(cx, cy), out = this.boardAt(cx * this.dpr, cy * this.dpr) || this.doorNear(x, y); if (out) { this.toDoor(out); return } const hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
     if (hit) { this.goTo(hit); return } const p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t }
   }
   goTo(e) { if (Math.hypot(e.x - this.me.x, e.y - this.me.y) < 44) { this.me.path = null; this.cb.onUse?.(e); return } const p = findPath(this.m, [this.me.x, this.me.y], [e.x, e.y + (e.reach ?? 14)], this.shut); this.me.path = p?.length ? p : null; this.me.go = p ? e.key : null }
+  /** the board as it was last drawn (it is pushed into the picture at the edges) */
+  boardAt(X, Y) { return (this.doors || []).find((o) => o.box && X >= o.box[0] && X <= o.box[2] && Y >= o.box[1] && Y <= o.box[3]) || null }
   /** a way out is large to the finger: its board and the ground before it */
   doorNear(x, y) { for (const o of this.doors || []) { const [a, b] = doorAt(this.m, o.e), v = o.e.side === 'N' || o.e.side === 'S'; if (Math.abs(x - a) < (v ? 72 : 46) && Math.abs(y - b) < (v ? 46 : 72)) return o } return null }
   toDoor(o) { const [x, y] = doorAt(this.m, o.e), p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t } }
@@ -145,7 +147,7 @@ export class Stage {
     const V = {}; S.units.forEach((u) => { const from = u.side === 'us' ? this.spotOf(u.id) : pack?.mobs[+u.id.slice(1)] || { x: cx + 60, y: cy }; V[u.id] = this.view(u, from, S, cx, cy) }); this.fight = { S, V, cx, cy, pack, t: this.t, target: S.units.find((u) => u.side === 'foe')?.id, dim: 0 }; a.v = 0; for (const id in V) V[id].in = this.t
   }
   view(u, from, S, cx, cy, i = null) {
-    const foes = S.units.filter((x) => x.side === 'foe' && !x.gone && (x.hp > 0 || x === u)), n = foes.findIndex((x) => x.id === u.id), big = !!bigOf(u.mon), at = cl(0, 2, i ?? n), P = u.side === 'us' ? US[u.id] : big && foes.length === 1 ? [58, 16] : foes[0] && bigOf(foes[0].mon) ? [[62, 4], [18, -34], [24, 46]][at] : THEM[cl(at + 1, 3, foes.length)][at]
+    const foes = S.units.filter((x) => x.side === 'foe' && !x.gone && (x.hp > 0 || x === u)), n = foes.findIndex((x) => x.id === u.id), big = !!bigOf(u.mon), at = cl(0, 2, u.slot ?? i ?? n), P = u.side === 'us' ? US[u.id] : big && foes.length === 1 ? [58, 16] : foes[0] && bigOf(foes[0].mon) ? [[62, 4], [18, -34], [24, 46]][at] : THEM[cl(at + 1, 3, foes.length)][at]
     return { u, x: from.x, y: from.y, fx: from.x, fy: from.y, tx: cx + P[0], ty: cy + P[1], hx: cx + P[0], hy: cy + P[1], act: 'idle', at: 0, hp: u.hp, sh: u.sh, a: 1, big, dz: Math.random() * 4 }
   }
   spotOf(id) { if (id === 'knight') return { x: this.me.x, y: this.me.y }; const i = this.mates.indexOf(id), p = this.trail[Math.min(79, 9 + i * 9)] || [this.me.x, this.me.y]; return { x: p[0], y: p[1] } }
@@ -220,8 +222,9 @@ export class Stage {
   /** and a board with the name of the place behind it */
   boards(g, c) {
     const D = this.dpr * this.ui; g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'
-    for (const o of this.doors || []) { const [x, y] = doorAt(this.m, o.e), X0 = x * c.k + c.x, Y0 = y * c.k + c.y; if (X0 < -90 * D || Y0 < -60 * D || X0 > this.W + 90 * D || Y0 > this.H + 60 * D) continue
+    for (const o of this.doors || []) { o.box = null; const [x, y] = doorAt(this.m, o.e), X0 = x * c.k + c.x, Y0 = y * c.k + c.y; if (X0 < -90 * D || Y0 < -60 * D || X0 > this.W + 90 * D || Y0 > this.H + 60 * D) continue
       g.font = `700 ${13 * D}px "IBM Plex Sans Thai", system-ui, sans-serif`; const t = `ไป${o.th}`, w = Math.max(g.measureText(t).width, o.lock ? g.measureText(o.lock).width : 0) + 22 * D, h = (o.lock ? 40 : 26) * D, top = ((this.brow || 0) + 6) * this.dpr, X = cl(w / 2 + 6 * D, this.W - w / 2 - 6 * D, X0), Y = cl(top + h / 2, this.H - ((this.sill || 0) + 6) * this.dpr - h / 2, Y0 + { N: 46, S: -56, W: -46, E: -46 }[o.e.side] * c.k * 0.8)
+      o.box = [X - w / 2 - 6 * D, Y - h / 2 - 6 * D, X + w / 2 + 6 * D, Y + h / 2 + 6 * D]
       g.fillStyle = '#1b1030'; g.fillRect(Math.round(X - w / 2 - 2 * D), Math.round(Y - h / 2 - 2 * D), Math.round(w + 4 * D), Math.round(h + 4 * D)); g.fillStyle = o.lock ? '#475569' : '#7c4a1e'; g.fillRect(Math.round(X - w / 2), Math.round(Y - h / 2), Math.round(w), Math.round(h)); g.fillStyle = o.lock ? '#64748b' : '#a16232'; g.fillRect(Math.round(X - w / 2), Math.round(Y - h / 2), Math.round(w), Math.round(3 * D)); g.fillStyle = '#fff7ed'; g.fillText(t, X, Y + D - (o.lock ? 8 * D : 0)); if (o.lock) { g.font = `600 ${11 * D}px "IBM Plex Sans Thai", system-ui, sans-serif`; g.fillStyle = '#fde68a'; g.fillText(o.lock, X, Y + 10 * D) } }
     g.textBaseline = 'alphabetic'
   }

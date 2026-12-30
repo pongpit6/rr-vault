@@ -142,7 +142,7 @@ function AlertWatcher() {
         quietly(() => st.put('alert', { ...al, triggeredAt: new Date().toISOString() }))
         const name = assetLabel(asset)
         const msg = `${name} ${al.op === '>=' ? 'ขึ้นถึง' : 'ลงถึง'} ${al.price.toLocaleString()} แล้ว (ตอนนี้ ${p.toLocaleString(undefined, { maximumFractionDigits: 4 })})`
-        st.showToast('🔔 ' + msg)
+        st.showToast('🔔 ' + msg, undefined, true)
         try { if (Notification.permission === 'granted') new Notification('LifeQuest · แจ้งเตือนราคา', { body: msg, icon: './icon-192.png' }) } catch { /* not supported */ }
       }
     }

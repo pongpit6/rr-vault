@@ -67,6 +67,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(120)
     pg.wait_for_timeout(900); ok(n>=5 and not pg.evaluate("()=>window.__walk.s.paused"),'the training post gives five beats and lets go')
     put(12.9,18.9); T('walk-use').click(); pg.wait_for_timeout(420); T('walk-map').click(); pg.wait_for_timeout(300); ok(T('walk-practice').count()==0 and T('walk-here').count()==1,'opening the map ends the practice'); T('walk-sheet-x').click(); pg.wait_for_timeout(200); ok(not pg.evaluate("()=>window.__walk.s.paused"),'and he can walk on'); pg.wait_for_timeout(900); ok(T('walk-practice').count()==0,'nothing goes on behind it')
+    # the same by keyboard: E begins, Space keeps the beat and lets go of the long one; a page put away ends it
+    put(12.9,18.9); pg.keyboard.press('KeyE'); got=pg.evaluate("()=>{window.__g=[];const j=window.__walk.J.current,f=j.down;j.down=(...a)=>{const b=j.on;f(...a);if(b)window.__g.push(b.hold?'hold':b.r)};return 1}"); t=time.time()
+    while time.time()-t<16 and (pg.evaluate("()=>window.__walk.s.paused") or time.time()-t<2):
+        k=pg.evaluate("()=>document.querySelector('[data-testid=walk-pad]')?.dataset.k||null")
+        if k: pg.wait_for_timeout(300); pg.keyboard.down('Space'); pg.wait_for_timeout(520 if k=='hold' else 30); pg.keyboard.up('Space')
+        pg.wait_for_timeout(120)
+    g=pg.evaluate("()=>window.__g"); ok(len(g)>=5 and 'hold' in g,f'Space keeps the beat {g}')
+    put(12.9,18.9); pg.keyboard.press('KeyE'); pg.wait_for_timeout(500); pg.evaluate("()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden}"); pg.wait_for_timeout(300); ok(T('walk-practice').count()==0 and not pg.evaluate("()=>window.__walk.s.paused||!!window.__walk.J.current.on"),'a page put away ends the practice')
     go(m0,16,30)
     T('walk-close').click(); pg.wait_for_timeout(700); ok(T('walk').count()==0,'closed'); T('walk-go').click(); pg.wait_for_timeout(2200); ok(T('walk').get_attribute('data-map')=='f3','and he goes on where he stood'); T('walk-close').click(); pg.wait_for_timeout(500)
     over=pg.evaluate("()=>document.documentElement.scrollWidth-innerWidth"); ok(over<=0,f'no sideways scroll {over}')

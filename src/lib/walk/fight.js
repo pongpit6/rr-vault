@@ -120,7 +120,7 @@ const toughOf = (m) => (TOUGH[m.map] || [[1, 1], [1, 1], [1, 1]])[m.kind === 'no
 export const GLOW = { hp: 1.25, atk: 1.12, sh: 1.2 }, GLOW_BIG = { hp: 1.12, atk: 1.05, sh: 1 }
 export function foe(mon, i, n, mp, glow = false) {
   const m = MON_BY_ID[mon] || mon, st = monStats(m.id), [h0, a0] = m.kind === 'normal' ? PACK[Math.min(3, n)] : BIG[m.kind], [th, ta] = toughOf(m), h = h0 * th, a = a0 * ta, g = glow ? (m.kind === 'normal' ? GLOW : GLOW_BIG) : { hp: 1, atk: 1, sh: 1 }, max = Math.round(mp * SCALE * h * g.hp), sh = Math.ceil((Math.ceil(st.ten / 2) + (m.kind === 'elite' ? 2 : m.kind === 'boss' ? 4 : 0)) * g.sh), pas = passiveOf(m.id), [el, res] = elOf(m.id)
-  return { id: `f${i}`, side: 'foe', mon: m.id, kind: m.kind, name: m.name, max, hp: max, glow: !!glow, pas, el, res, slip: pas === 'dodge', atk: mp * SCALE * a * g.atk, dp: 1.24 - 0.08 * st.def, dm: 1.24 - 0.08 * st.res, spd: [0.8, 0.88, 0.96, 1.06, 1.18][st.spd - 1], sh, shMax: sh, wp: st.def <= 2, wm: st.res <= 2, acts: 0, dl: 0, st: null, open: false, rg: st.atk, mg: st.mag, brain: brainOf(m.id), breaks: 0 }
+  return { id: `f${i}`, slot: Math.min(2, i), side: 'foe', mon: m.id, kind: m.kind, name: m.name, max, hp: max, glow: !!glow, pas, el, res, slip: pas === 'dodge', atk: mp * SCALE * a * g.atk, dp: 1.24 - 0.08 * st.def, dm: 1.24 - 0.08 * st.res, spd: [0.8, 0.88, 0.96, 1.06, 1.18][st.spd - 1], sh, shMax: sh, wp: st.def <= 2, wm: st.res <= 2, acts: 0, dl: 0, st: null, open: false, rg: st.atk, mg: st.mag, brain: brainOf(m.id), breaks: 0 }
 }
 /** power against this pack: win points count as power, as in winChance */
 export function strength(power, mon, fx) { const w = winParts(power, mon, fx); return { us: w.power + (2 * Math.max(-20, w.pts) / 100) * w.mp, them: w.mp } }
@@ -198,11 +198,11 @@ function next(S, ev) {
   S.extra = null
   for (;;) {
     const l = S.units.filter((u) => u.hp > 0 && !u.gone).sort((a, b) => a.at - b.at || (a.side === 'us' ? -1 : 1)), f = S.falls.sort((a, b) => a.at - b.at)[0]
-    if (f && f.at <= l[0].at) { S.falls.shift(); S.t = Math.max(S.t, f.at); const from = unit(S, f.from), l = open(S), to = l.find((q) => q.id === f.to) || l[0]; if (!to) { ev.push({ e: 'fizzle' }); continue } ev.push({ e: 'fall', to: to.id }); strike(S, from, to, { m: f.m, t: 'm', sh: 1, el: 'fire' }, ev, { quiet: true }); for (const o of l) if (o.id !== to.id && o.hp > 0) strike(S, from, o, { m: f.m * 0.35, t: 'm', el: 'fire' }, ev, { quiet: true, noShield: true }); if (over(S, ev)) return ev; continue }
+    if (f && f.at <= l[0].at) { S.falls.shift(); S.t = Math.max(S.t, f.at); const from = unit(S, f.from), l = open(S), to = l.find((q) => q.id === f.to) || l[0]; if (!to) { ev.push({ e: 'fizzle' }); continue } ev.push({ e: 'fall', to: to.id }); strike(S, from, to, { m: f.m, t: 'm', sh: 1, el: 'fire' }, ev, { quiet: true, good: f.good }); for (const o of l) if (o.id !== to.id && o.hp > 0) strike(S, from, o, { m: f.m * 0.35, t: 'm', el: 'fire' }, ev, { quiet: true, noShield: true, good: f.good }); if (over(S, ev)) return ev; continue }
     const u = l[0]; S.t = u.at; S.turn = u.id; S.turns++
     if (u.side === 'us' && !u.waited) { // a new turn of his: what he held up ends, poison bites, the song goes on
       u.cover = null; u.ripo = false; u.def = false; u.lated = false; if (u.id === 'healer') { for (const o of S.units) o.blessed = 0; if (S.song && !--S.song) ev.push({ e: 'hush' }) }
-      if (S.song) heal(S, unit(S, 'healer'), u, SKILLS.dawn.heal, ev)
+      if (S.song) heal(S, unit(S, 'healer'), u, SKILLS.dawn.heal * (S.tune || 1), ev)
       if (u.ctl) u.ctl--; if (u.curse) u.curse--; if (u.scald > 0) { u.scald--; const n = Math.min(u.hp - 1, Math.round(u.max * 0.04)); if (n > 0) { u.hp -= n; ev.push({ e: 'scald', to: u.id, n }) } }
       if (u.poison > 0) { u.poison--; const n = Math.min(u.hp - 1, Math.round(u.max * 0.045)); if (n > 0) { u.hp -= n; ev.push({ e: 'poison', to: u.id, n }) } }
     }
@@ -263,9 +263,11 @@ function fell(S, o, ev, k = {}) {
   if (o.pas === 'spore' && o.sh > 0 && !o.open) { ev.push({ e: 'spore', to: o.id }); for (const q of alive(S, 'us')) { q.poison = 3; ev.push({ e: 'poisoned', to: q.id }) } }
   if (o.pas === 'ember' && !cold) { ev.push({ e: 'burst', to: o.id }); for (const q of alive(S, 'us')) wound(S, q, Math.max(1, Math.round(o.atk * 0.6 * q.dm * (q.def ? 0.5 : 1 - (q.blessed || 0)))), ev, { from: o.id, t: 'm' }) }
 }
+/** the lowest place of the three that nobody stands on */
+const place = (S) => { const l = alive(S, 'foe').map((q) => q.slot); return [0, 1, 2].find((i) => !l.includes(i)) ?? 2 }
 /** it falls into two smaller ones: together they have what it had left */
 function part(S, o, ev) {
-  o.parted = true; const hp = Math.max(1, Math.round(o.hp * 0.6)), q = { ...structuredClone(o), id: `f${S.units.length}`, helper: true, hp, max: Math.round(o.max / 2), atk: o.atk * 0.6, sh: Math.max(1, Math.ceil(o.shMax / 2)), shMax: Math.max(1, Math.ceil(o.shMax / 2)), open: false, st: null, loot: 0, bagged: false, link: null, trap: false, aura: false, halt: false, next: null }
+  o.parted = true; const hp = Math.max(1, Math.round(o.hp * 0.6)), q = { ...structuredClone(o), id: `f${S.units.length}`, slot: place(S), helper: true, hp, max: Math.round(o.max / 2), atk: o.atk * 0.6, sh: Math.max(1, Math.ceil(o.shMax / 2)), shMax: Math.max(1, Math.ceil(o.shMax / 2)), open: false, st: null, loot: 0, bagged: false, link: null, trap: false, aura: false, halt: false, next: null }
   Object.assign(o, { hp, atk: o.atk * 0.6, small: true, max: q.max, shMax: q.shMax, sh: Math.min(o.sh, q.shMax) }); q.small = true; q.at = S.t + step(q) * 0.7; S.units.push(q); plan(S, q); ev.push({ e: 'split', to: o.id, id: q.id, n: alive(S, 'foe').indexOf(q) })
 }
 /** its next move is stopped. A move that changes the fight (once) can be stopped one time only */
@@ -331,13 +333,14 @@ export function act(S, key, to = null, good = false) {
   const k = SKILLS[key], u = unit(S, S.turn), gift = S.extra, list = aims(S, key); let o = list.find((x) => x.id === to) || list[0], said = null; if (!o) return null
   const K = coat(u, k); /* the move as the weapon is now: with oil on it, it has an element */
   const cost = costOf(S, key); S.mana -= cost; if (cost) { ev.push({ e: 'mana', n: -cost }); u.cold = false } const chain = chainOf(u, k); ev.push({ e: 'use', by: u.id, k: key, to: k.all ? null : o.id, gift: !!gift, chain })
+  const well = TAP[+good || 0] // a song sung in time heals more, by the same share as a blow
   if (k.once) S.done = [...(S.done || []), key]; if (k.brave) brave(u, -k.brave, ev)
   u.rep = u.lastKey === key && !k.base ? (u.rep || 1) + 1 : 1; u.lastKey = key; let broke = null
   if (K.el === 'ice') douse(S, ev)
   if (k.on === 'foe' && k.m) {
     const wall = !k.fall && screenOf(S, o); if (wall) { ev.push({ e: 'blocked', by: wall.id, for: o.id }); if (!k.all) o = wall }
     if (u.blind && !k.fall) { good = 0; u.blind = false; if (rnd(S) < 0.3) { ev.push({ e: 'missed', by: u.id, to: o.id }); if (u.focus) u.focus = 0; if (k.base) gain(S, 1, ev); reply(S, 'x', ev); return done(S, u, ev, null, !!gift) } }
-    if (k.fall) { S.falls.push({ at: S.t + k.fall, from: u.id, to: o.id, m: force(u, o, k) * (gift?.x || 1) * (u.focus || 1) * (chain ? CHAIN : 1) * (o.st === 'mark' ? COMBOS['mark+mage'].x : 1) }); if (o.st === 'mark') { o.st = null; ev.push({ e: 'combo', c: 'mark+mage', to: o.id }) } }
+    if (k.fall) { S.falls.push({ at: S.t + k.fall, good: +good || 0, from: u.id, to: o.id, m: force(u, o, k) * (gift?.x || 1) * (u.focus || 1) * (chain ? CHAIN : 1) * (o.st === 'mark' ? COMBOS['mark+mage'].x : 1) }); if (o.st === 'mark') { o.st = null; ev.push({ e: 'combo', c: 'mark+mage', to: o.id }) } }
     else for (const f of k.all ? struck(S) : [o]) {
       const c = comboOf(S, u, f), ck = c && `${f.st}+${u.id}`, iced = f.st === 'chill', ash = key === 'ash' && f.st === 'chill', m = force(u, f, k); if (c) { f.st = null; ev.push({ e: 'combo', c: ck, to: f.id }) } if (ash) f.st = null
       const x = strike(S, u, f, { ...K, m, iced }, ev, { combo: c, gift: gift?.x, good, key, chain, sh: (chain ? 1 : 0) + (ash ? 2 : 0) }); if (x.broke) broke ??= f.id; if (x.miss) continue; if (S.trial?.by === f.id) said = k.t
@@ -357,14 +360,14 @@ export function act(S, key, to = null, good = false) {
   else if (key === 'guard') { u.cover = o.id; ev.push({ e: 'cover', by: u.id, to: o.id }) } else if (key === 'ripo') { u.ripo = true; ev.push({ e: 'stance', to: u.id }) }
   else if (key === 'twin') for (const q of [u, o]) { q.ward = Math.max(q.ward || 0, Math.round(q.max * 0.2)); ev.push({ e: 'ward', to: q.id }) }
   else if (key === 'stand') { u.stand = true; ev.push({ e: 'stance', to: u.id }) }
-  else if (key === 'mend') heal(S, u, o, k.heal, ev)
-  else if (key === 'dawn') { S.song = 3; ev.push({ e: 'song' }) }
-  else if (key === 'clean') { cleanse(o, ev); heal(S, u, o, k.heal, ev) }
+  else if (key === 'mend') heal(S, u, o, k.heal * well, ev)
+  else if (key === 'dawn') { S.song = 3; S.tune = TAP[+good || 0]; ev.push({ e: 'song' }) }
+  else if (key === 'clean') { cleanse(o, ev); heal(S, u, o, k.heal * well, ev) }
   else if (key === 'share') { const w = alive(S, 'us').filter((q) => q.id !== o.id).sort((a, b) => b.hp / b.max - a.hp / a.max)[0]; if (w) { const m = (o.hp / o.max + w.hp / w.max) / 2; for (const q of [o, w]) { const n = Math.max(1, Math.round(q.max * m)) - q.hp; q.hp += n; ev.push({ e: n >= 0 ? 'heal' : 'give', to: q.id, n: Math.abs(n) }) } } }
   else if (key === 'still') { for (const f of alive(S, 'foe')) { push(S, f, 0.5); ev.push({ e: 'late', to: f.id }) } }
   else if (key === 'haste') { o.at = S.t; ev.push({ e: 'hasten', to: o.id }) }
-  else if (key === 'bless') { for (const q of alive(S, 'us')) { q.blessed = 0.35 + (u.rank.bless || 0) * k.up; heal(S, u, q, k.heal, ev) } ev.push({ e: 'bless' }) }
-  else if (key === 'revive') { const up = (u.rank.revive || 0) * k.up, d = S.units.filter((q) => q.side === 'us' && q.hp <= 0); if (d.length) { for (const q of d) { q.hp = Math.round(q.max * (0.35 + up)); q.at = S.t + step(q) * 0.6; q.poison = 0; q.waited = false; ev.push({ e: 'rise', to: q.id }) } } else for (const q of alive(S, 'us')) heal(S, u, q, k.heal + up, ev) }
+  else if (key === 'bless') { for (const q of alive(S, 'us')) { q.blessed = 0.35 + (u.rank.bless || 0) * k.up; heal(S, u, q, k.heal * well, ev) } ev.push({ e: 'bless' }) }
+  else if (key === 'revive') { const up = (u.rank.revive || 0) * k.up, d = S.units.filter((q) => q.side === 'us' && q.hp <= 0); if (d.length) { for (const q of d) { q.hp = Math.round(q.max * (0.35 + up)); q.at = S.t + step(q) * 0.6; q.poison = 0; q.waited = false; ev.push({ e: 'rise', to: q.id }) } } else for (const q of alive(S, 'us')) heal(S, u, q, (k.heal + up) * well, ev) }
   else if (key === 'wall') { o.ward = Math.max(o.ward || 0, Math.round(o.max * 0.25)); o.icy = true; ev.push({ e: 'ward', to: o.id }, { e: 'icy', to: o.id }) }
   else if (key === 'seal') { u.focus = 1.6; ev.push({ e: 'seal', to: u.id }) }
   if (k.heal) u.healed = S.turns; if (k.el) u.el = k.el; if (k.base) gain(S, 1, ev)
@@ -472,7 +475,7 @@ export function foeTurn(S, good = false) {
     else if (p.k === 'mend') { const w = lowest(alive(S, 'foe')), n = Math.min(w.max - w.hp, Math.round(w.max * p.v)); w.hp += n; ev.push({ e: 'heal', to: w.id, n }) }
     else if (p.k === 'rush') { for (const o of alive(S, 'foe')) if (o.id !== u.id) o.at = Math.max(S.t, o.at - step(o) * 0.4); ev.push({ e: 'rush', by: u.id }) }
     else if (p.k === 'root') { u.rooted = true; u.sh = u.shMax; ev.push({ e: 'root', to: u.id }) }
-    else if (p.k === 'call') for (const id of p.call) { if (alive(S, 'foe').length >= 3) break; const o = { ...foe(id, S.units.length, 3, S.them * (u.kind === 'boss' ? 0.3 : 0.5)), helper: true }; o.seen = sight(S, o); o.at = S.t + step(o) * 0.8; S.units.push(o); plan(S, o); ev.push({ e: 'call', id: o.id, n: alive(S, 'foe').indexOf(o) }) }
+    else if (p.k === 'call') for (const id of p.call) { if (alive(S, 'foe').length >= 3) break; const o = { ...foe(id, S.units.length, 3, S.them * (u.kind === 'boss' ? 0.3 : 0.5)), helper: true, slot: place(S) }; o.seen = sight(S, o); o.at = S.t + step(o) * 0.8; S.units.push(o); plan(S, o); ev.push({ e: 'call', id: o.id, n: alive(S, 'foe').indexOf(o) }) }
   }
   if (S.victim && u.kind === 'normal' && !--S.victim.n) S.victim = null
   if (u.open && !fresh && u.hp > 0) { u.open = false; u.sh = u.shMax; ev.push({ e: 'up', to: u.id }) }

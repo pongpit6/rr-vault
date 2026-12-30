@@ -67,6 +67,6 @@ export function startAppSounds() {
   }, { passive: true })
   useStore.subscribe((s, p) => {
     if (s.items !== p.items && p.ready && !muted && mine()) say(soundOfChange(p.items, s.items, s.dirty))
-    if (s.toast && s.toast !== p.toast && mine()) say(DENY.test(s.toast.text) ? 'a_deny' : 'a_note')
+    if (s.toast && s.toast !== p.toast && !s.toast.auto && mine()) say(DENY.test(s.toast.text) ? 'a_deny' : 'a_note')
   })
 }

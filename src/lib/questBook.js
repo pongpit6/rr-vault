@@ -79,11 +79,11 @@ export function hand(f, id, week, now = Date.now()) {
   const q = Q_BY_ID[id]; if (!q || !stateOf(q, f, week).ready) return null
   const add = { ...(q.need ? takeOf(q.need, f.bag || {}) : {}), [`hearts.${q.npc}`]: 1, [`walk.q.${q.rep === 'R' ? `n:${q.id}` : q.rep === 'W' ? `d:${q.id}@${week}` : `d:${q.id}`}`]: 1 }
   if (q.get.shards) add['eq.shards'] = q.get.shards; for (const [k, n] of Object.entries(q.get.kit || {})) add[`walk.kit.${k}`] = n; if (q.opens) add[`walk.open.${q.opens}`] = 1
-  return settle(f, rid(q, f, week), { add, t: now, q: q.kind !== 'count' || q.key === 'kinds' ? null : q.key === 'chron' ? ['walk.q.entEver', 1] : [`walk.q.${key(q, week)}`, q.goal] })
+  return settle(f, rid(q, f, week), { add, t: now })
 }
 export function gift(f, land, now = Date.now()) {
   const need = giftNeed(land), n = giftsOf(f); if (n >= WORKS.at(-1).at || !canGive(need, f.bag || {})) return null
   return settle(f, free(f, `gift:${n}`), { add: { ...takeOf(need, f.bag), 'walk.q.gifts': 1, 'eq.shards': GIFT_GET.shards }, t: now })
 }
-/** counters of weeks long gone are dropped */
-export const tidy = (q = {}, week) => Object.fromEntries(Object.entries(q).filter(([k]) => !k.includes('@') || k.endsWith(`@${week}`)))
+/** counters of weeks long gone are dropped; that a weekly quest was handed in is remembered for ten weeks longer, for a device that was away */
+export const tidy = (q = {}, week) => { const old = [...new Set(Object.keys(q).filter((k) => /^d:.*@/.test(k)).map((k) => k.split('@')[1]))].filter((w) => w < week).sort().slice(0, -10); return Object.fromEntries(Object.entries(q).filter(([k]) => !k.includes('@') || k.endsWith(`@${week}`) || (k.startsWith('d:') && !old.includes(k.split('@')[1])))) }

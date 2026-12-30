@@ -31,7 +31,7 @@ export const CRAFTS = {
   veil: { e2: 5, npc: 'npc_shopgirl', th: 'ผ้าคลุมกันทราย', need: { cloth: 4, dye: 2, 'desert:N': 3 }, p: 100, use: 'field', txt: 'ลมกับพายุทรายไม่ต้านเดิน 15 นาที', mins: 15 },
   cloak: { e2: 6, npc: 'npc_shopgirl', th: 'เสื้อคลุมขนหิมะ', need: { hide: 4, feather: 4, 'snow:N': 4 }, p: 85, use: 'field', txt: 'ไม่ลื่นบนน้ำแข็ง และไม่ติดหนาวในไฟต์ 15 นาที', mins: 15 },
   ration: { e2: 7, npc: 'npc_farmer', th: 'เสบียงเค็มเย็น', need: { fruit: 3, hide: 2, 'desert:N': 3 }, p: 100, use: 'field', txt: 'ปล่องไฟทำอะไรไม่ได้ 15 นาที', mins: 15 },
-  mantle: { e2: 8, npc: 'npc_shopgirl', th: 'ผ้าคลุมเงา', need: { cloth: 4, ink: 3, 'shadow:N': 4, 'shadow:E': 2 }, p: 75, lv: 2, use: 'field', txt: '3 ไฟต์ถัดไป เข้าหาทางไหนก็ได้ตีก่อน (ไม่รวมบอส)' },
+  mantle: { e2: 8, npc: 'npc_shopgirl', th: 'ผ้าคลุมเงา', need: { cloth: 4, ink: 3, 'shadow:N': 4, 'shadow:E': 2 }, p: 75, lv: 2, use: 'field', txt: 'พลาดตอนย่องก็ยังได้ตีก่อน ช่วยได้ 3 ครั้ง (ไม่รวมบอส)' },
   survey: { e2: 9, npc: 'npc_teacher', th: 'ม้วนสำรวจ', need: { ink: 2, stone: 2, 'mine:N': 3 }, p: 100, use: 'field', txt: 'มินิแมพชี้ทางไปหีบที่ยังไม่เปิด 15 นาที', mins: 15 },
   lure: { e2: 10, npc: 'npc_guild', th: 'โคมหิ่งห้อย', need: { iron: 2, crystal: 2, 'swamp:N': 3 }, p: 100, use: 'fight', txt: 'มอนที่มุดดิน ลอยฟ้า หรือบังเพื่อนอยู่ ออกมาให้ตีได้' },
   octo: { e2: 11, npc: 'npc_smith', th: 'โคมแปดดินแดน', need: { iron: 20, crystal: 12, 'swamp:B': 2, 'desert:B': 2, 'snow:B': 2, 'volcano:B': 2, 'shadow:B': 2 }, p: 60, lv: 3, use: 'look', once: 1, txt: 'ตั้งถาวรที่ลานเมือง' },
