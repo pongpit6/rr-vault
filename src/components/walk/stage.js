@@ -138,10 +138,10 @@ export class Stage {
   /* ---------- the fight on the spot ---------- */
   begin(S, pack) {
     this.let()
-    const a = this.me, m = this.m, big = pack?.kind === 'boss'; let cx = a.x + 24, cy = a.y; if (big) { cx = a.x + 14; cy = Math.max(a.y, pack.py + 34) } cx = cl(118, m.px - 118, cx); cy = cl(96, m.py - 96, cy)
+    const a = this.me, m = this.m, big = pack?.kind === 'boss'; let cx = a.x + 24, cy = a.y; if (big) { cx = a.x + 14; cy = Math.max(a.y, pack.py + 34) } const rim = Math.max(118 + (this.W * 0.05) / this.kf, Math.min((this.W * 0.3) / this.kf, m.px / 2 - 20)); /* leaning in must not push anybody over the edge of the picture */ cx = cl(rim, m.px - rim, cx); cy = cl(96, m.py - 96, cy)
     // nobody fights in the water or in a tree: the nearest middle whose places are free
     const foes = S.units.filter((u) => u.side === 'foe').length, spots = [...S.units.filter((u) => u.side === 'us').map((u) => US[u.id]), ...(big ? [[58, 16]] : THEM[Math.min(3, foes)])], cost = (x, y) => spots.reduce((n, q) => { const px = x + q[0], py = y + q[1]; return n + (walkable(m, px, py, this.shut) ? 0 : m.g[Math.floor((py - 4) / 32)]?.[Math.floor(px / 32)] === '~' ? 3 : 1) }, 0)
-    let best = [cost(cx, cy) * 26, cx, cy]; for (let dy = -96; dy <= 96; dy += 16) for (let dx = -112; dx <= 112; dx += 16) { const x = cx + dx, y = cy + dy; if (x < 118 || x > m.px - 118 || y < 96 || y > m.py - 96) continue; const q = cost(x, y) * 26 + Math.hypot(dx, dy); if (q < best[0]) best = [q, x, y] } [, cx, cy] = best
+    let best = [cost(cx, cy) * 26, cx, cy]; for (let dy = -96; dy <= 96; dy += 16) for (let dx = -112; dx <= 112; dx += 16) { const x = cx + dx, y = cy + dy; if (x < rim || x > m.px - rim || y < 96 || y > m.py - 96) continue; const q = cost(x, y) * 26 + Math.hypot(dx, dy); if (q < best[0]) best = [q, x, y] } [, cx, cy] = best
     const V = {}; S.units.forEach((u) => { const from = u.side === 'us' ? this.spotOf(u.id) : pack?.mobs[+u.id.slice(1)] || { x: cx + 60, y: cy }; V[u.id] = this.view(u, from, S, cx, cy) }); this.fight = { S, V, cx, cy, pack, t: this.t, target: S.units.find((u) => u.side === 'foe')?.id, dim: 0 }; a.v = 0; for (const id in V) V[id].in = this.t
   }
   view(u, from, S, cx, cy, i = null) {
