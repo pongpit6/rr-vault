@@ -21,7 +21,9 @@ import './walk.css'
 const sheet = (src, cols, rows, i, s) => ({ width: s, height: s, backgroundImage: `url(./sprites/${src}.png)`, backgroundSize: `${s * cols}px ${s * rows}px`, backgroundPosition: `${-(i % cols) * s}px ${-Math.floor(i / cols) * s}px` })
 export const ThingIcon = ({ id, size = 32 }) => (id === 'potion' ? <PxIcon name="rl_flask" size={size} /> : <i className="wk-ic" style={sheet('walk_items', 5, 4, CRAFTS[id].e, size)} aria-hidden="true" />)
 export const SKILL_ICON = { guard: 0, bash: 1, storm: 2, ripo: 3, slash: 4, mend: 6, haste: 7, revive: 8, bless: 9, ray: 10, ember: 12, frost: 13, bolt: 14, meteor: 15, spark: 16, mark: 18, snare: 19, pierce: 20, rain: 21, shot: 22, taunt: 24, twin: 25, heart: 26, stand: 27, defend: 28, wait: 29, dawn: 30, clean: 31, share: 32, still: 33, finish: 34, same: 35, ash: 36, wall: 37, leap: 38, seal: 39, bomb: 40, bark: 41, scout: 42, thorn: 43, cut: 44, last: 45, spore: 46, horn: 47 }
-export const SkillIcon = ({ id, size = 32 }) => { const n = typeof id === 'number' ? id : SKILL_ICON[id] ?? 4; return <i className="wk-ic" style={sheet(n < 24 ? 'walk_skills' : 'walk_skills2', 6, 4, n % 24, size)} aria-hidden="true" /> }
+/** pictures of what clings to one of ours, of what a monster holds up, and of the elements */
+export const AIL_ICON = { poison: 46, scald: 48, cold: 49, hushed: 50, weak: 51, curse: 52, blind: 53 }, HOLD_ICON = { air: 54, glass: 55, screen: 56, charged: 57, under: 58, next: 59, link: 62 }, PAS_ICON = { dodge: 64, 'rise:magic': 65, 'rise:fire': 65, split: 66, ember: 67, thick: 68, spore: 46 }, EL_ICON = { fire: 69, ice: 70, bolt: 71 }
+export const SkillIcon = ({ id, size = 32 }) => { const n = typeof id === 'number' ? id : SKILL_ICON[id] ?? 4; return <i className="wk-ic" style={sheet(n < 24 ? 'walk_skills' : n < 48 ? 'walk_skills2' : 'walk_skills3', 6, 4, n % 24, size)} aria-hidden="true" /> }
 export const skillName = (k) => SKILLS[k].th
 
 /** what is asked for, with what he has */

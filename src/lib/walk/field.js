@@ -65,7 +65,9 @@ export function gather(f, map, i, now = Date.now(), marks = {}) {
   const g = w.gt[key]?.g || 0, n = 1 + (hash(`${key}${g}`) % 2), out = settle(f, `g:${key}:${g}`, { add: { [`bag.${node[1]}`]: n, [`walk.gt.${key}.g`]: 1, ...marks }, t: now }); return out && { farm: put(out, `walk.gt.${key}.t`, now), k: node[1], n }
 }
 /** a chest of the forest: once in a life, crafted things */
-export const CHESTS = { c1: { mist: 2, trap: 1 }, c2: { bandage: 2, tonic: 1, smoke: 1 }, c3: { plate: 1, bread: 2, recall: 1 } }
+export const CHESTS = { c1: { mist: 2, trap: 1 }, c2: { bandage: 2, tonic: 1, smoke: 1 }, c3: { plate: 1, bread: 2, recall: 1 },
+  c4: { bread: 2, bandage: 1 }, c5: { mist: 1, bait: 2 }, c6: { trap: 1, stew: 1, whistle: 1 }, c7: { bandage: 2, notes: 1 }, c8: { plate: 1, trap: 2 }, c9: { tonic: 1, smoke: 1, recall: 1 }, c10: { antidote: 2, bread: 2 }, c11: { antidote: 2, tonic: 1 }, c12: { mist: 2, plate: 1 },
+  c13: { bread: 3, frame: 1 }, c14: { tonic: 2, whistle: 1 }, c15: { smoke: 2, notes: 2 }, c16: { stew: 2, bandage: 2 }, c17: { trap: 2, frame: 1 }, c18: { plate: 2, tonic: 1 }, c19: { mist: 2, bait: 2 }, c20: { smoke: 2, plate: 1 }, c21: { tonic: 2, recall: 1 }, c22: { notes: 2, antidote: 2 }, c23: { tonic: 2, plate: 1 }, c24: { banner: 1, feast: 1 } }
 export function openChest(f, id, now = Date.now()) { if (!CHESTS[id] || walkOf(f).open[id]) return null; const out = settle(f, `c:${id}`, { add: Object.fromEntries(Object.entries(CHESTS[id]).map(([k, n]) => [`walk.kit.${k}`, n])), t: now }); return out && { farm: put(out, `walk.open.${id}`, 1), got: CHESTS[id] } }
 export const useKit = (f, id, uid, now = Date.now()) => (walkOf(f).kit[id] > 0 ? settle(f, uid, { add: { [`walk.kit.${id}`]: -1 }, t: now }) : null)
 /** a won fight gives everybody a breath: this share of HP back */
