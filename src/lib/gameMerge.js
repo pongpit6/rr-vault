@@ -97,10 +97,17 @@ function mergeGear(b, l, r, out, localNewer) {
   }
   return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, bag, ...(stall.length || out.farm.eq.stall ? { stall } : {}) } } }
 }
+/** the clock of a worker belongs to his work: both from one device, never the work of the one with the clock of the other. The same work on both: the one that moved on, or the newer device */
+function crew(out, b, l, r, localNewer) {
+  const c = out?.farm?.camp; if (!c?.wt) return out
+  const two = (localNewer ? [l, r] : [r, l]).map((d) => d?.farm?.camp?.wt || {}), was = b?.farm?.camp?.wt || {}, wt = {}
+  for (const m of new Set(two.flatMap((w) => Object.keys(w)))) { const have = two.map((w) => w[m]).filter((w) => w && w.rid === c.work?.[m]); if (have.length) wt[m] = have.length > 1 && same(have[0], was[m]) ? have[1] : have[0] }
+  return same(wt, c.wt) ? out : { ...out, farm: { ...out.farm, camp: { ...c, wt } } }
+}
 const home = (d, l, r, b) => { const f = d?.farm && settleBoth(d.farm, l.farm, r.farm, b?.farm); return f && f !== d.farm ? { ...d, farm: f } : d }
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
   const { b, l, r, deal } = agree(base, local.data, remote.data), newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? home(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r, b) : out
+  const data = isObj(l) && isObj(r) && !same(b, l) && !same(b, r) ? home(crew(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), b, l, r, newer), l, r, b) : out
   return { data, push: !same(data, remote.data) }
 }
