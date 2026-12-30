@@ -13,7 +13,7 @@ export const GAME_SUBS = {
   play: [['all', 'Games']],
   party: [['members', 'Members'], ['identity', 'Identity'], ['skills', 'Skills'], ['gear', 'Gear'], ['shadows', 'Shadows'], ['pets', 'Pets']],
   bag: [['items', 'Items']],
-  market: [['shop', 'Shop'], ['craft', 'Crafting'], ['stall', 'Market Stall'], ['exchange', 'Exchange'], ['town', 'Overview'], ['buildings', 'Buildings'], ['npcs', 'NPCs'], ['decor', 'Decor'], ['economy', 'Economy']],
+  market: [['shop', 'Shop'], ['costumes', 'Costumes'], ['craft', 'Crafting'], ['stall', 'Market Stall'], ['exchange', 'Exchange'], ['town', 'Overview'], ['buildings', 'Buildings'], ['npcs', 'NPCs'], ['decor', 'Decor'], ['economy', 'Economy']],
   quests: [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['story', 'Story']],
   collection: [['dex', 'Monsters'], ['cards', 'Cards'], ['museum', 'Museum'], ['appearance', 'Skins'], ['achievements', 'Achievements'], ['story', 'Lore']],
 }
@@ -21,12 +21,12 @@ export const GAME_SUBS = {
 export const SUB_TH = {
   'status.today': 'สิ่งที่ทำได้วันนี้', 'adv.hunt': 'ส่งทีมออกล่ามอนสเตอร์และเก็บของ', 'adv.map': 'เลือกดินแดนและดูว่าเปิดเมื่อไร', 'adv.camp': 'พักทีม ทำงาน และฝึกทักษะชีวิต', 'adv.log': 'ผลการล่าย้อนหลัง',
   'play.all': 'เลือกเกมที่อยากเล่น', 'party.members': 'เพื่อนร่วมทีมและค่าสถานะ', 'party.identity': 'ตัวคุณในเกม เทียบกับชีวิตจริง', 'party.skills': 'ใช้แต้มสกิลให้ทีมเก่งขึ้น', 'party.gear': 'สวม ตีบวก และจัดชุดอุปกรณ์', 'party.shadows': 'กองทัพทหารเงาที่ช่วยรบ', 'party.pets': 'เลี้ยงและเล่นกับสัตว์เลี้ยง',
-  'bag.items': 'ของทุกชิ้นที่มี ใช้หรือขายได้จากตรงนี้', 'market.shop': 'ซื้อของด้วย FIAT และ GOLD', 'market.craft': 'ใช้วัสดุทำของชิ้นใหม่', 'market.stall': 'แผงของคุณ ตลาดนัดวันอาทิตย์ และแลกตั๋ว', 'market.exchange': 'แลก FIAT กับ GOLD', 'market.town': 'รายได้ ความสุข และเทศกาลของเมือง', 'market.buildings': 'สร้างและอัปเกรดอาคาร', 'market.npcs': 'จ้างชาวเมืองและใช้บริการ', 'market.decor': 'ตกแต่งเมืองเพื่อเพิ่มความสุข', 'market.economy': 'เงินในเกมเข้าออกทางไหน',
+  'bag.items': 'ของทุกชิ้นที่มี ใช้หรือขายได้จากตรงนี้', 'market.shop': 'ซื้อของด้วย FIAT และ GOLD', 'market.costumes': 'ชุดของทั้งทีม ตัดจากของที่มอนดรอป', 'market.craft': 'ใช้วัสดุทำของชิ้นใหม่', 'market.stall': 'แผงของคุณ ตลาดนัดวันอาทิตย์ และแลกตั๋ว', 'market.exchange': 'แลก FIAT กับ GOLD', 'market.town': 'รายได้ ความสุข และเทศกาลของเมือง', 'market.buildings': 'สร้างและอัปเกรดอาคาร', 'market.npcs': 'จ้างชาวเมืองและใช้บริการ', 'market.decor': 'ตกแต่งเมืองเพื่อเพิ่มความสุข', 'market.economy': 'เงินในเกมเข้าออกทางไหน',
   'quests.daily': 'งานวันนี้ เริ่มใหม่ทุกเที่ยงคืน', 'quests.weekly': 'งานของสัปดาห์นี้', 'quests.monthly': 'เป้าใหญ่ของเดือนนี้', 'quests.story': 'บอสหนี้และเป้าหมายระยะยาว',
   'collection.dex': 'สมุดมอนสเตอร์และไอเทม', 'collection.cards': 'อัลบั้มการ์ดมอนสเตอร์', 'collection.museum': 'อุปกรณ์ที่เคยได้และตู้โชว์', 'collection.appearance': 'ชุดและสัตว์เลี้ยงที่ปลดล็อก', 'collection.achievements': 'ถ้วยจากชีวิตจริงและในเกม', 'collection.story': 'เรื่องราวของดินแดนต่าง ๆ',
 }
 /** long tab rows are split by meaning, so no tab hides off the screen */
-export const SUB_GROUPS = { market: [['Market', ['shop', 'craft', 'stall', 'exchange']], ['Town', ['town', 'buildings', 'npcs', 'decor', 'economy']]] }
+export const SUB_GROUPS = { market: [['Market', ['shop', 'costumes', 'craft', 'stall', 'exchange']], ['Town', ['town', 'buildings', 'npcs', 'decor', 'economy']]] }
 /** sub-tabs of the market that belong to the town (the old เมือง tab) */
 export const TOWN_SUBS = ['town', 'buildings', 'npcs', 'decor']
 /** old tab ids (links, saved state) → [tab, sub]; town keeps its saved sub through TOWN_OLD */

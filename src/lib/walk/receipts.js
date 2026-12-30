@@ -64,7 +64,7 @@ export const packId = (k) => { const m = /^w:(.+):(\d+)$/.exec(k); return m && [
 /** receipts are kept for a while only; the lasting numbers of a copy tell whether something was paid all the same */
 const paidLong = (k, f) => {
   const w = f.walk || {}, p = packId(k) || /^g:(.+):(\d+)$/.exec(k)?.slice(1); if (p) return num((k[0] === 'w' ? w.sp : w.gt)?.[p[0]]?.g) > +p[1]
-  const g = /^gift:(\d+)x*$/.exec(k); if (g) return num(w.q?.gifts) > +g[1]; if (k === 'escort') return !!w.q?.escort; if (k.startsWith('c:')) return !!w.open?.[k.slice(2)]
+  const g = /^gift:(\d+)x*$/.exec(k); if (g) return num(w.q?.gifts) > +g[1]; if (k === 'escort') return !!w.q?.escort; if (k.startsWith('c:')) return !!w.open?.[k.slice(2)]; if (k.startsWith('cos:')) return !!f.cos?.own?.[k.slice(4).replace(':', '_')]
   const q = /^q:([^:]+):(.+?)x*$/.exec(k); return !!q && (!!w.q?.[`d:${q[1]}`] || !!w.q?.[`d:${q[1]}@${q[2]}`] || num(w.q?.[`n:${q[1]}`]) > +q[2])
 }
 const stem = (k) => k.replace(/x+$/, '')

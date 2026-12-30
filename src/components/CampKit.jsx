@@ -4,7 +4,7 @@ import { En } from './EnTitle'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { SHEETS } from '../lib/spriteSheets'
-import { heroSheet } from '../lib/heroStage'
+import { heroSheet, sitSheet } from '../lib/heroStage'
 import { todOf, phaseArt } from '../lib/timeOfDay'
 import { ROUTINES, ROUTINE_BY_ID, perkAt, LS_MAX, CAMP_SUP_DAYS, LS_XP, WORK_MS, WORK_DAY, REST_H, REST_SLEEP_H, REST_DAY_MAX, workingNow } from '../lib/camp'
 import { MATS } from '../lib/farmData'
@@ -20,7 +20,7 @@ const W = 400, H = 180, GY = 168
 const MAP_GROUND = { meadow: 93, forest: 82, mine: 88, swamp: 95, desert: 95, snow: 112, volcano: 100, shadow: 102, core: 88 }
 /** sit-down loops, 5 frames of 64×64: four by PixelLab, the hero's other 30 outfits by GPT after our own pictures (28 Dec 2026) */
 const SIT = 5
-const sitOf = (sprite) => `camp_sit_${heroSheet(`${sprite}_idle`).slice(0, -5)}`
+const sitOf = sitSheet
 /* the work scenes (PixelLab, one per routine, 4 times of day): feet row (of 120) and the spots that move.
    fx: [type, x, y, size/extra] with x, y as fractions of the picture. glow = lamp/fire/crystal light, spark = rising embers,
    smoke = rising puffs, twinkle = crystal glints, dust = motes in a light beam, shimmer = light on water.

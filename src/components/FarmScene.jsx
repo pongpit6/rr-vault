@@ -18,7 +18,7 @@ import { blow, blowColour, drawPx, nick, started, warmBlow } from './pixBlow'
 import { BAR, WIND, comeIn, dieFx, drawDie, drawGem, drawProp, expBar, foeTurn, gems, glowNow, gvFx, lastBlow, levelUp, maidenOver, markOf, marks, newLand, offOf, skyFx, strip, wade, walkOn, warn } from './huntShow'
 import { BOSS_H, bigOf, brace, drawBig, drawShow, drawSpecial, drawWay, duoName, duoPose, duoTurn, faceIn, follow, placeOf, poseOf, resting, roadShow, showOver, shower, signpost, SP, spOff, special, stalk } from './huntRoad'
 import { foeSign, lead, meHud, mePose } from './huntPlay'
-import { heroSheet, heroPic } from '../lib/heroStage'
+import { bigPic, sitSheet } from '../lib/heroStage'
 
 const W = 400, H = 180, GY = 168
 const shadowCache = {}
@@ -104,7 +104,7 @@ function cutIn(g, a, who, name, now) {
   if (!who || a > 1) return; const e = a < 0.2 ? a / 0.2 : a > 0.8 ? (1 - a) / 0.2 : 1, y = 56, h = 60 * e, C = { knight: ['#b45309', '#fde047'], healer: ['#15803d', '#bbf7d0'], mage: ['#6d28d9', '#ddd6fe'], ranger: ['#0369a1', '#bae6fd'] }[who.id] || ['#334155', '#fff']
   g.save(); g.beginPath(); g.moveTo(0, y + 30 - h / 2 + 10); g.lineTo(W, y + 30 - h / 2 - 10); g.lineTo(W, y + 30 + h / 2 - 10); g.lineTo(0, y + 30 + h / 2 + 10); g.closePath(); g.fillStyle = C[0]; g.fill(); g.clip(); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 12; i++) g.fillRect(((i * 71 - now * 0.9) % (W + 90) + W + 90) % (W + 90) - 60, y - 20 + ((i * 37) % 100), 60, 2)
   // the big picture of the caster leans out over the band; without one the small sprite is drawn larger
-  const key = who.id === 'knight' ? heroPic() : `big/mate_${who.id}`, big = key && still(key), x0 = Math.round(18 + (1 - e) * -70 + a * 16), im = !big && frame(`${who.sprite}_idle`, Math.floor(now / 140) % 6, 'normal', 0)
+  const key = bigPic(who.id), big = key && still(key), x0 = Math.round(18 + (1 - e) * -70 + a * 16), im = !big && frame(`${who.sprite}_idle`, Math.floor(now / 140) % 6, 'normal', 0)
   if (big) { g.restore(); g.save(); g.beginPath(); g.rect(0, 0, W, y + 30 + h / 2 + 4); g.clip(); g.globalAlpha = Math.min(1, e * 1.4); g.drawImage(big, x0 - 6, y - 40, 160, 160); g.globalAlpha = 1 } else if (im) g.drawImage(im, x0 + 8, y - 34, 128, 128)
   g.font = 'bold 25px sans-serif'; g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#0b1220'; const x = 168 + (1 - e) * 120 - a * 12; g.strokeText(name, x, y + 38); g.fillStyle = C[1]; g.fillText(name, x, y + 38); g.restore()
 }
@@ -174,7 +174,7 @@ function lifeBack(g, s, L, id, now, dt, cam) {
   for (let i = 0; i < q.n; i++) { const b = flowerOf(id, i), im = still(b.s); if (!im) continue; const u = q.at[i] ? Math.min(1, (now - q.at[i]) / 700) : 1, pop = u < 1 ? 1 + Math.sin(u * 3.14) * 0.35 : 1, z = Math.round(17 * b.z * Math.min(1, u * 2) * pop); if (z < 2) continue; const x = b.x * W + cam * 0.6, y = GY - 12 + b.y * 12, sw = full ? Math.sin(now / 900 + i * 1.7) * 0.07 : 0; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(sw); g.drawImage(im, -z / 2, -z, z, z); g.restore() }
 }
 /** where the hero stands, for words over his head */
-const sitName = (sprite) => `camp_sit_${heroSheet(`${sprite}_idle`).slice(0, -5)}`
+const sitName = sitSheet
 /** one of the five frames of the sit-down strip (64 a frame) */
 const sitFrame = (g, sprite, f, x, y, h) => { const im = still(sitName(sprite)); if (!im) return false; g.drawImage(im, (f % 5) * 64, 0, 64, 64, Math.round(x), y, h, h); return true }
 /** the hunt page and the whole screen show ONE hunt: the state is handed over, so a fight that is running goes on where it was */

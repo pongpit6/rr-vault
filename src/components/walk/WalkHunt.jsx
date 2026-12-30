@@ -22,7 +22,8 @@ import { NPC_BY_ID, RESIDENTS } from '../../lib/town'
 import { QUEST_GIVERS } from '../../lib/npcQuest'
 import { heartsAt, HEARTS } from '../../lib/hearts'
 import { isNight } from '../../lib/timeOfDay'
-import { heroPic } from '../../lib/heroStage'
+import { bigPic } from '../../lib/heroStage'
+import { SETS, teamSet } from '../../lib/costumes'
 import { bigOf } from '../../lib/bigSheets'
 import { sfx, voice } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
@@ -33,7 +34,7 @@ import { Emo, X } from '../px'
 import { makeJudge, Pad, tapMode, setTapMode, TAPS } from './beat'
 import './walk.css'
 
-const TH = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }, PIC = { knight: heroPic, healer: () => 'big/mate_healer', mage: () => 'big/mate_mage', ranger: () => 'big/mate_ranger' }
+const TH = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }, PIC = Object.fromEntries(['knight', 'healer', 'mage', 'ranger'].map((k) => [k, () => bigPic(k)]))
 const SPR = { knight: 'hero_idle', healer: 'healer_idle', mage: 'mage_idle', ranger: 'ranger_idle' }
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'run', ShiftRight: 'run' }
 const Face = ({ id, size = 30, src = null }) => { const c = useRef(null); useEffect(() => { const im = new Image(), g = c.current?.getContext('2d'); if (!g) return; im.onload = () => { g.clearRect(0, 0, 30, 30); g.imageSmoothingEnabled = false; if (src) { const s = Math.min(im.width, im.height, 64); g.drawImage(im, 0, 0, s, s, 1, 1, 28, 28) } else g.drawImage(im, 17, 4, 30, 30, 0, 0, 30, 30) }; im.src = `./sprites/${src || faceOf(id)}.png` }, [id, src]); return <canvas ref={c} width="30" height="30" style={{ width: size, height: size }} aria-hidden="true" /> }
@@ -336,8 +337,8 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   }
   /** the four cheer, a march of their own; a tap goes on at once */
   const skip = useRef(null), cheer = async (S, m) => {
-    const s = st.current, big = m.pack.kind !== 'pack', ms = big ? 3600 : 1900; s.fight.won = s.t; for (const u of FT.alive(S, 'us')) { s.home(u.id); s.pose(u.id, 'win', 9e6) } const alive1 = FT.alive(S, 'us').map((u) => s.fight.V[u.id]); s.push = motionOn().full ? { z: 1.16, x: alive1.reduce((a, v) => a + v.hx - s.fight.cx, 0) / alive1.length * 0.7, y: 4 } : null
-    setWon({ big, best: S.perfects || 0 }); sfx(big ? 'fanfare_big' : 'fanfare'); const off = pushTheme(null); for (let i = 0; i < 3; i++) setTimeout(() => s.fight && s.chips(s.fight.cx - 50 + i * 30, s.fight.cy - 60, 16, ['#fde047', '#f87171', '#60a5fa', '#4ade80'], 130), 300 + i * 260)
+    const s = st.current, big = m.pack.kind !== 'pack', set = SETS[teamSet(R.current.farm, S.units.filter((u) => u.side === 'us').map((u) => u.id))], ms = big ? 3600 : set ? 2400 : 1900; s.fight.won = s.t; for (const u of FT.alive(S, 'us')) { s.home(u.id); s.pose(u.id, 'win', 9e6) } const alive1 = FT.alive(S, 'us').map((u) => s.fight.V[u.id]); s.push = motionOn().full ? { z: 1.16, x: alive1.reduce((a, v) => a + v.hx - s.fight.cx, 0) / alive1.length * 0.7, y: 4 } : null
+    setWon({ big, best: S.perfects || 0, set }); sfx(big ? 'fanfare_big' : set ? `team_${set.tune}` : 'fanfare'); const off = pushTheme(null); for (let i = 0; i < 3; i++) setTimeout(() => s.fight && s.chips(s.fight.cx - 50 + i * 30, s.fight.cy - 60, 16, set ? set.c : ['#fde047', '#f87171', '#60a5fa', '#4ade80'], 130), 300 + i * 260)
     await new Promise((ok) => { skip.current = ok; setTimeout(ok, ms) }); skip.current = null; off?.(); setWon(null); s.push = null
   }
   const payOut = (m) => {
@@ -392,7 +393,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
         {!relay.only && <div>{S.units.filter((u) => u.side === 'us' && u.hp > 0 && u.id !== relay.from).map((u) => <button key={u.id} type="button" onClick={() => choose(u.id)} data-testid={`relay-${u.id}`}><span className="pic"><img src={`./sprites/${PIC[u.id]?.() || 'big/mate_mage'}.png`} alt="" /></span><b>{TH[u.id]}</b><small>{FT.relayTxt(S, u.id)}</small></button>)}</div>}
         <button type="button" className="keep" onClick={() => choose('keep')} data-testid="relay-keep">เก็บจังหวะไว้ ได้มานา {FT.KEEP}</button></div>}
     </>}
-    {won && <div className="wk-win" data-testid="walk-won"><b>VICTORY!</b><span>{won.big ? 'ชนะศึกใหญ่!' : 'ชนะแล้ว'}{won.best > 0 ? ` · PERFECT ${won.best} ครั้ง` : ''}</span></div>}
+    {won && <div className="wk-win" data-testid="walk-won" data-set={won.set ? 1 : undefined}><b>VICTORY!</b>{won.set && <q style={{ '--c': won.set.c[0] }} data-testid="walk-team">{won.set.cry}</q>}<span>{won.big ? 'ชนะศึกใหญ่!' : 'ชนะแล้ว'}{won.best > 0 ? ` · PERFECT ${won.best} ครั้ง` : ''}</span></div>}
     {cut?.four && <div className="wk-four" data-k={cut.k} aria-hidden="true">{cut.four.map(([id, pic], i) => <span key={id} data-who={id} style={{ animationDelay: `${i * 70}ms` }}>{pic && <img src={`./sprites/${pic}.png`} alt="" />}</span>)}<b>{cut.k === 'fin' ? 'TEAM FINISH' : 'RALLY'}</b></div>}
     {cut && !cut.four && <div className="wk-cut" data-side={cut.k} aria-hidden="true">{cut.big ? <i style={{ backgroundImage: `url(./sprites/${cut.big}.png)` }} /> : cut.pic ? <img src={`./sprites/${cut.pic}.png`} alt="" className={cut.k === 'foe' ? 'mon' : ''} /> : null}<div><b>{cut.name}</b><small>{cut.sub}</small></div></div>}
 

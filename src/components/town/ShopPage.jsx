@@ -42,7 +42,7 @@ export default function ShopPage({ rpg }) {
         <Pick k={x.id} art={x.type === 'pet' ? <Portrait sprite={x.sprite} size={76} /> : <Portrait sprite={hero} size={84} />} name={x.name} sub={own(x) ? (using(x) ? 'ใช้อยู่' : 'มีแล้ว') : null} subColor="#6ee7b7"
           info={<LoreButton category={x.type === 'pet' ? 'pets' : x.id === 'rank' ? 'outfits' : 'skins'} id={x.id === 'rank' ? rpg.outfit.lv : x.id} title={x.name} icon />}
           action={<Go ok={!done && ok} why={done ? 'ใช้อยู่ตอนนี้' : <><Cost p={price || {}} /> ขาด {lack(rpg, price || {})}</>} onClick={act} testid="shop-go" className={price ? '' : 'alt'}>{price ? <>ซื้อ <Cost p={price} /></> : using(x) ? 'ถอด' : 'ใช้'}</Go>}>{lines(x.desc).map((t) => <p key={t}>{t}</p>)}</Pick>
-        <button type="button" className="tn-go alt" onClick={() => goGame('party', 'shadows')} data-testid="shop-shadow-link">ทหารเงาอยู่ที่ Party › Shadows ›</button></Side>
+        {type === 'skin' && <button type="button" className="tn-go alt" onClick={() => goGame('market', 'costumes')} data-testid="shop-costumes">ชุดทั้งทีม 24 เซ็ต ›</button>}<button type="button" className="tn-go alt" onClick={() => goGame('party', 'shadows')} data-testid="shop-shadow-link">ทหารเงาอยู่ที่ Party › Shadows ›</button></Side>
     </Tn>
   </section>
 }

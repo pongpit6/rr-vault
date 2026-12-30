@@ -3,6 +3,7 @@
  * It knows no rules: lib/walk/fight.js hands it lists of events, WalkHunt.jsx tells it who stands where. Positions are in px of the art; k = screen pixels for one of them.
  */
 import { frame, still, heroSheet } from '../BattleScene'
+import { dressNow } from '../../lib/heroStage'
 import { SHEETS } from '../../lib/spriteSheets'
 import '../../lib/gvSheets'
 import '../../lib/pxSheets'
@@ -253,7 +254,8 @@ export class Stage {
   /** a won fight: everybody in his own way, he throws up his sword and catches it */
   cheer(g, u, x, y) {
     const t = this.t - (this.fight.won || this.t), full = motionOn().full
-    if (u.id !== 'knight') { this.actor(g, u.id, 'win', full ? Math.min(5, t < 1.5 ? t * 4 : 4 + (Math.floor(t * 2.4) % 2)) : 4, x, y, 1); return }
+    // in a costume he cheers in its own pose like the others; all four in one set do it together
+    if (u.id !== 'knight' || dressNow().hero) { this.actor(g, u.id, 'win', full ? Math.min(5, t < 1.5 ? t * 4 : 4 + (Math.floor(t * 2.4) % 2)) : 4, x, y, 1); return }
     const up = Math.max(0, Math.sin(Math.min(1, t / 0.5) * Math.PI)) * 16, hop = t > 0.95 ? Math.abs(Math.sin((t - 0.95) * 4.4)) * 6 * Math.max(0, 1 - (t - 0.95) / 2.4) : 0, base = heroSheet('hero_atk'), im = SHEETS[base] && frame('hero_atk', t < 0.12 ? 3 : 5); if (im) { g.save(); g.translate(Math.round(x), Math.round(y + 3 - (full ? up * 0.5 + hop : 0))); g.drawImage(im, -32, -60); g.restore() }
     if (full) { const fl = Math.min(1, t / 0.95), Y = y - 58 - Math.sin(fl * Math.PI) * 34, im2 = still('walk_skills'); if (im2) { g.save(); g.translate(Math.round(x + 13), Math.round(Y - hop)); g.rotate(fl < 1 ? fl * TAU * 2 : 0); g.drawImage(im2, (4 % 6) * 32, 0, 32, 32, -14, -14, 28, 28); g.restore() } }
   }

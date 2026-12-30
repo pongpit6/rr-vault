@@ -12,6 +12,7 @@ import { Emo } from '../px'
 import ItemIcon from '../ItemIcon'
 import { openItem } from '../FarmKit'
 import { sfx } from '../../lib/sfx'
+import { wornOf } from '../../lib/costumes'
 import { todOf, phaseArt } from '../../lib/timeOfDay'
 
 export const spr = (n) => `./sprites/${n}.png`
@@ -25,7 +26,7 @@ export const Side = ({ children, className = '' }) => <div className={`tn-side $
 /** what the person in the scene says: the first line, or what just happened */
 export const useSay = (first) => { const [m, set] = useState(null); return [m ?? first, set] }
 /** the hero in the clothes he wears now: strip name without _idle/_atk */
-export const heroName = (rpg, skin = rpg.skin) => { const n = skin ? skin.sheet || skin.id : `hero${rpg.outfit?.stage ?? 1}`; return SHEETS[`${n}_idle`] ? n : 'hero' }
+export const heroName = (rpg, skin = undefined) => { if (skin === undefined) { const c = wornOf(rpg.farm).knight; if (c) return `cos/${c}_hero`; skin = rpg.skin } const n = skin ? skin.sheet || skin.id : `hero${rpg.outfit?.stage ?? 1}`; return SHEETS[`${n}_idle`] ? n : 'hero' }
 /** one animated strip (npc_smith_idle, hero_atk …); a still when there is no strip or motion is off */
 export function Sprite({ n, w = 96, className = '', style, ms = 1100 }) {
   const s = SHEETS[n], f = s?.n || 1, still = !motionOn().on || f < 2
