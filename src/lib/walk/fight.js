@@ -318,7 +318,7 @@ export const coat = (u, k) => (k.m && !k.el && !k.fall && u?.oil?.n > 0 ? { ...k
 /** everything a button can tell about a move against a target: { n: damage, combo, chain, weak } */
 export function hint(S, key, to) {
   const k = SKILLS[key], u = unit(S, S.turn), o = unit(S, to); if (k.on !== 'foe' || !o || !u) return {}
-  const c = k.m && !k.fall ? comboOf(S, u, o) : k.fall && o.st === 'mark' ? COMBOS['mark+mage'] : null; return { n: k.m ? Math.round(reckon(S, u, o, { ...k, m: force(u, o, k) }, { combo: c, gift: S.extra?.x, key, chain: chainOf(u, k) })) : 0, combo: c, chain: chainOf(u, k), weak: (k.t === 'p' ? o.wp : k.t === 'm' ? o.wm : false) || (!!k.el && k.el === o.el && elKnown(S, o)), bad: !!k.el && k.el === o.res && elKnown(S, o), dodge: !!o.slip && !k.all && !o.open && o.st !== 'snare' && o.st !== 'chill', screen: k.all ? null : screenOf(S, o)?.id || null }
+  const K = coat(u, k), c = k.m && !k.fall ? comboOf(S, u, o) : k.fall && o.st === 'mark' ? COMBOS['mark+mage'] : null; return { n: k.m ? Math.round(reckon(S, u, o, { ...K, m: force(u, o, k) }, { combo: c, gift: S.extra?.x, key, chain: chainOf(u, k) })) : 0, combo: c, chain: chainOf(u, k), weak: (k.t === 'p' ? o.wp : k.t === 'm' ? o.wm : false) || (!!K.el && K.el === o.el && elKnown(S, o)), bad: !!K.el && K.el === o.res && elKnown(S, o), dodge: !!o.slip && !k.all && !o.open && o.st !== 'snare' && o.st !== 'chill', screen: k.all ? null : screenOf(S, o)?.id || null }
 }
 /** the damage of a move with what its owner has saved up */
 const force = (u, o, k) => (k.m + (k.tree ? (u.rank[k.tree] || 0) * k.up : 0)) * (k === SKILLS.heart ? 1 + 0.45 * u.courage : 1) * (k === SKILLS.last && o.hp < o.max * 0.3 ? 2.4 / 1.3 : 1) * (k === SKILLS.ash && o.st === 'chill' ? 1.3 : 1)

@@ -195,7 +195,7 @@ export const WORLD = {
     m: [{ k: 'hit', say: 'หน้ากระดาษบาด', m: 1, t: 'm', w: 4 }, { k: 'copy', say: 'จำชนิดที่โดน', w: 4, sig: 1, if: 'lastT&&!ape' }, { k: 'hit', say: 'หมึกดำบังตา', m: 0.85, t: 'm', blind: 1, w: 2 }] },
   chest_mimic: { b: 'beast', el: 'bolt', res: null, p: null, tip: 'เคาะฝาด้วยตีเบา แล้วทุบโล่เอามานาคืนก่อนใช้เวทใหญ่',
     m: [{ k: 'hit', say: 'ฝาหีบงับ', m: 1.15, t: 'p', w: 4 }, { k: 'mana', say: 'งับขโมยมานา 3', take: 3, keep: 1, w: 4, sig: 1, if: 'mana>0&&noLoot&&shield' }, { k: 'horn', say: 'ปิดฝารับคมแรก', w: 2, if: '!horn' }] },
-  wraith: { b: 'sly', el: 'fire', res: 'ice', p: null, tip: 'ทุบโล่ด้วยท่าที่เบาแต่ลดโล่มาก ก่อนทุ่มความเสียหาย',
+  wraith: { b: 'sly', el: 'fire', res: 'ice', p: null, tip: 'ทุบโล่ด้วยท่าที่เบาแต่ลดโล่มาก ก่อนทุ่มดาเมจ',
     m: [{ k: 'hit', say: 'โซ่ฟาด', m: 1, t: 'm', w: 4 }, { k: 'link', say: 'โซ่แบ่งเจ็บ', w: 4, sig: 1, frail: 1, if: 'shield&&!linked' }, { k: 'hit', say: 'โซ่รั้งถ่วงคิว', m: 0.85, t: 'm', late: 0.3, w: 2 }] },
   banshee: { b: 'pack', el: 'bolt', res: 'ice', p: null, tip: 'ใช้สกิลรักษาก่อนท่อนปิดเสียง สำรองของให้คนที่ถูกสาป',
     m: [{ k: 'hit', say: 'เสียงร้องทั่วหอ', m: 0.5, t: 'm', all: 1, w: 3 }, { k: 'hit', say: 'เพลงปิดสกิลคนสาป', m: 0.8, t: 'm', hushed: 1, want: 'curse', w: 4, sig: 1, if: 'noHushed' }, { k: 'hit', say: 'ท่อนแรกฝากคำสาป', m: 0.85, t: 'm', curse: 1, w: 2 }] },

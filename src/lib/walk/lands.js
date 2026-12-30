@@ -91,7 +91,7 @@ export const MAPS = {
     exits: [{ side: 'S', at: 15, to: 'f2', x: 18, y: 2.6 }, { side: 'E', at: 13, to: 's1', x: 2.8, y: 21.3 }],
     props: [['heart', 16, 14.8], ['altar', 11.4, 18], ['rune', 20.8, 16.4], ['rune', 11.2, 15.8], ['den', 15.8, 5.4], ['deadtree', 9.6, 4.8], ['root', 22.4, 5], ['web', 28.8, 21.4], ['goblin', 3.6, 20.4], ['grass', 12, 29.4], ['grass', 13, 30.2], ['grass', 19.4, 29], ['grass', 8, 20], ['grass', 8.4, 18.8], ['grass', 23.6, 17], ['grass', 23.4, 18.4], ['grass', 12, 10.4], ['grass', 20.4, 10.6], ['stumplamp', 18.4, 25], ['log', 20.6, 23.6]],
     camps: [['f3a', 13, 24.4]],
-    packs: [['a', 9.4, 29.4, 2.2, ['fox_fire', 'fox_fire']], ['b', 23, 29.6, 2.4, ['deer', 'deer', 'small']], ['c', 4.4, 17, 2, ['goblin', 'raccoon']], ['d', 27.4, 23.4, 1.6, ['spider', 'spider']], ['e', 27.6, 16.4, 2, ['owlbear', 'small']], ['f', 6.6, 10.6, 2, ['wolf', 'wolf', 'wolf']], ['g', 25.6, 9.6, 2, ['beetle', 'pixie']], ['h', 18.4, 11.4, 0, ['treant'], 'sleeps'], ['i', 12.4, 11.6, 0, ['treant'], 'sleeps']],
+    packs: [['a', 9.4, 29.4, 2.2, ['fox_fire', 'fox_fire']], ['b', 23, 29.6, 2.4, ['deer', 'deer', 'small']], ['c', 4.4, 17, 2, ['goblin', 'raccoon']], ['d', 27.4, 23.4, 1.6, ['spider', 'spider']], ['e', 25.4, 17.2, 2, ['owlbear', 'small']], ['f', 6.6, 10.6, 2, ['wolf', 'wolf', 'wolf']], ['g', 25.6, 9.6, 2, ['beetle', 'pixie']], ['h', 18.4, 11.4, 0, ['treant'], 'sleeps'], ['i', 12.4, 11.6, 0, ['treant'], 'sleeps']],
     boss: ['ent', 15.8, 7.4],
     gather: [['herb', 'herb', 2.8, 31], ['fruit', 'fruit', 29, 30.4], ['sticks', 'wood', 28.8, 5.6], ['fruit', 'fruit', 3, 6.6]], chests: [['c3', 29.2, 27.4]], seeds: [['s4', 28.8, 12], ['s5', 2.8, 25.8]], sights: [['v_heart', 16, 16.4, 'ต้นไม้หัวใจป่า']],
   },
