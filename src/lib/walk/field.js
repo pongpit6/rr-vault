@@ -17,12 +17,13 @@ export const walkOf = (f) => ({ camps: { town: 1 }, open: {}, sp: {}, gt: {}, ki
 export const backAt = (rec, key, kind) => { if (!rec) return 0; const [a, b] = BACK[kind]; return rec.t + (a + ((hash(key + rec.g) % 1000) / 1000) * (b - a)) * MIN }
 export const genOf = (w, key) => w.sp[key]?.g || 0
 
+/** more = what cards add to the chance of glowing ones, percent, the same as in the idle hunt */
 /** everything that stands on a map now: packs, the elite on its round, the boss in his den */
-export function standing(f, id, now = Date.now()) {
-  const m = MAPS[id], w = walkOf(f), out = []; if (!m.land) return out; const night = isNight(new Date(now)), odds = NIGHT.glow * (night && isFullMoon(new Date(now)) ? NIGHT.moonMult : 1), glows = (key, n) => night && hash(`${key}glow${n}`) % 10000 < odds * 10000
+export function standing(f, id, now = Date.now(), more = 0) {
+  const m = MAPS[id], w = walkOf(f), out = []; if (!m.land) return out; const night = isNight(new Date(now)), odds = NIGHT.glow * (night && isFullMoon(new Date(now)) ? NIGHT.moonMult : 1) * (1 + more / 100), glows = (key, n) => night && hash(`${key}glow${n}`) % 10000 < odds * 10000
   for (const p of m.packs) { const key = `${id}:${p[0]}`, g = genOf(w, key); if (backAt(w.sp[key], key, 'pack') > now) continue; const mons = packOf(id, p[0], g); out.push({ key, id: `w:${key}:${g}`, x: p[1], y: p[2], r: p[3], mons, glow: mons.map((_, i) => glows(key + g, i)), sleeps: p[5] === 'sleeps', kind: 'pack' }) }
   if (m.elite) { const key = `${id}:elite`, g = genOf(w, key); if (backAt(w.sp[key], key, 'elite') <= now) out.push({ key, id: `w:${key}:${g}`, x: m.elite[1][0][0], y: m.elite[1][0][1], round: m.elite[1], mons: [eliteOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'elite' }) }
-  if (m.boss) { const key = `${id}:boss`, g = genOf(w, key); if (backAt(w.sp[key], key, 'boss') <= now && bossUp(f, m.land)) out.push({ key, id: `w:${key}:${g}`, x: m.boss[1], y: m.boss[2], r: 0, mons: [bossOf(MAP_BY_ID[m.land]).id], glow: [false], kind: 'boss' }) }
+  if (m.boss) { const key = `${id}:boss`, g = genOf(w, key); if (backAt(w.sp[key], key, 'boss') <= now && bossUp(f, m.land)) out.push({ key, id: `w:${key}:${g}`, x: m.boss[1], y: m.boss[2], r: 0, mons: [bossOf(MAP_BY_ID[m.land]).id], glow: [glows(key + g, 0)], kind: 'boss' }) }
   return out
 }
 /** the next moment at which something comes back on a map, or null */
@@ -65,7 +66,9 @@ export function gather(f, map, i, now = Date.now(), marks = {}) {
   const g = w.gt[key]?.g || 0, n = 1 + (hash(`${key}${g}`) % 2), out = settle(f, `g:${key}:${g}`, { add: { [`bag.${node[1]}`]: n, [`walk.gt.${key}.g`]: 1, ...marks }, t: now }); return out && { farm: put(out, `walk.gt.${key}.t`, now), k: node[1], n }
 }
 /** a chest of the forest: once in a life, crafted things */
-export const CHESTS = { c1: { mist: 2, trap: 1 }, c2: { bandage: 2, tonic: 1, smoke: 1 }, c3: { plate: 1, bread: 2, recall: 1 } }
+export const CHESTS = { c1: { mist: 2, trap: 1 }, c2: { bandage: 2, tonic: 1, smoke: 1 }, c3: { plate: 1, bread: 2, recall: 1 },
+  c4: { bread: 2, bandage: 1 }, c5: { mist: 1, bait: 2 }, c6: { trap: 1, stew: 1, whistle: 1 }, c7: { bandage: 2, notes: 1 }, c8: { plate: 1, trap: 2 }, c9: { tonic: 1, smoke: 1, recall: 1 }, c10: { antidote: 2, bread: 2 }, c11: { antidote: 2, tonic: 1 }, c12: { mist: 2, plate: 1 },
+  c13: { bread: 3, frame: 1 }, c14: { tonic: 2, whistle: 1 }, c15: { smoke: 2, notes: 2 }, c16: { stew: 2, bandage: 2 }, c17: { trap: 2, frame: 1 }, c18: { plate: 2, tonic: 1 }, c19: { mist: 2, bait: 2 }, c20: { smoke: 2, plate: 1 }, c21: { tonic: 2, recall: 1 }, c22: { notes: 2, antidote: 2 }, c23: { tonic: 2, plate: 1 }, c24: { banner: 1, feast: 1 } }
 export function openChest(f, id, now = Date.now()) { if (!CHESTS[id] || walkOf(f).open[id]) return null; const out = settle(f, `c:${id}`, { add: Object.fromEntries(Object.entries(CHESTS[id]).map(([k, n]) => [`walk.kit.${k}`, n])), t: now }); return out && { farm: put(out, `walk.open.${id}`, 1), got: CHESTS[id] } }
 export const useKit = (f, id, uid, now = Date.now()) => (walkOf(f).kit[id] > 0 ? settle(f, uid, { add: { [`walk.kit.${id}`]: -1 }, t: now }) : null)
 /** a won fight gives everybody a breath: this share of HP back */

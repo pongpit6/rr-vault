@@ -50,5 +50,5 @@ export function processInstallments() {
       }
     }
   }
-  if (posted) st.showToast(`ลงค่างวดผ่อนเข้าบิลบัตรอัตโนมัติ ${posted} งวด`)
+  if (posted) st.showToast(`ลงค่างวดผ่อนเข้าบิลบัตรอัตโนมัติ ${posted} งวด`, undefined, true)
 }

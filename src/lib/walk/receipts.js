@@ -6,15 +6,16 @@
  */
 import { addCard } from '../cards'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' ? x : 0)
-export const KEEP = 260, limit = { keep: KEEP }
+export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50 }
 /** 'bag.t:wolf' → its value; ids may hold dots nowhere, so a plain split is enough */
 export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), f)
 /** a copy of farm with a number put at a path */
 export function put(f, path, v) { const [k, ...r] = path.split('.'); return { ...f, [k]: r.length ? put(isObj(f?.[k]) ? f[k] : {}, r.join('.'), v) : v } }
 const addTo = (f, path, n) => { const v = num(at(f, path)) + n; return put(f, path, Math.round(v * 1000) / 1000) }
 export const paid = (f, id) => !!f.walk?.rc?.[id]
-/** newest first out, the rest forgotten */
-const trim = (rc) => { const l = Object.entries(rc); return l.length <= limit.keep ? rc : Object.fromEntries(l.sort((a, b) => b[1].t - a[1].t).slice(0, limit.keep)) }
+/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0') never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
+const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
+const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^q:[^:]+:0x*$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
@@ -68,19 +69,25 @@ const paidLong = (k, f) => {
 }
 const stem = (k) => k.replace(/x+$/, '')
 export function mergeWalk(base, local, remote, out) {
-  const B = base?.farm || {}, L = local?.farm || {}, R = remote?.farm || {}, rb = B.walk?.rc || {}, l0 = L.walk?.rc || {}, r0 = R.walk?.rc || {}
+  const B = base?.farm || {}, L = local?.farm || {}, R = remote?.farm || {}; let rb = B.walk?.rc || {}, l0 = L.walk?.rc || {}, r0 = R.walk?.rc || {}
   if (!out?.farm || (!L.walk && !R.walk)) return out
+  // undone in the shared copy, forgotten by one device and done anew under the same number: the old mark says nothing any more
+  const anew = Object.keys(rb).filter((k) => rb[k].no && [l0[k], r0[k]].some((x) => x && !x.no)), less = (rc, same) => Object.fromEntries(Object.entries(rc).filter(([k, x]) => !(anew.includes(k) && (same || (x.no && x.t === rb[k].t)))))
+  if (anew.length) { [l0, r0] = [less(l0), less(r0)]; rb = less(rb, true) }
   // receipts all copies shared, that one device has undone or settled differently since: taken out of the shared copy and counted like new ones
   const moved = Object.keys(rb).filter((k) => !rb[k].no && [l0[k], r0[k]].some((x) => x && (x.no || x.t !== rb[k].t))), old = Object.fromEntries(moved.map((k) => [k, rb[k]])), rl = { ...old, ...l0 }, rr = { ...old, ...r0 }, isNew = (k) => !rb[k] || !!old[k]
   const fresh = (rc) => Object.keys(rc).filter((k) => isNew(k) && !rc[k].no), fl = fresh(rl), fr = fresh(rr), all0 = [...new Set([...fl, ...fr])]
   // of the same pack the earlier result counts, but a piece of equipment he kept goes before one that was sold at once
   const one = (k) => { const a = rl[k], b = rr[k]; if (!a || !b) return a || b; if (!!a.eq !== !!b.eq && a.x) return a.eq ? a : b; return a.t <= b.t ? a : b }
   // what the other device has long paid (its receipt is no longer kept) is not paid again
-  const stems = [rl, rr].map((rc) => new Set(Object.keys(rc).map(stem))), closed = (k) => [[rl, L, 0], [rr, R, 1]].some(([rc, d, i]) => !rc[k] && !stems[i].has(stem(k)) && paidLong(k, d))
+  const stems = [rl, rr].map((rc) => new Set(Object.keys(rc).filter((k) => !rc[k].no).map(stem))), closed = (k) => [[rl, L, 0], [rr, R, 1]].some(([rc, d, i]) => !rc[k] && !stems[i].has(stem(k)) && paidLong(k, d))
   const shut = new Set(all0.filter(closed)), ids = all0.filter((k) => !rl[k]?.no && !rr[k]?.no && !shut.has(k)), byTime = (a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1), all = ids.map((k) => [k, one(k)]).sort(byTime); let f = { ...out.farm }
   const recs = [...moved.map((k) => rb[k]), ...fl.map((k) => rl[k]), ...fr.map((k) => rr[k])], paths = new Set(recs.flatMap((x) => Object.keys(x.add))), sum = (l, rc, p) => l.reduce((a, k) => a + num(rc[k].add[p]), 0), run = {}, off = [], e6 = (v) => (Math.abs(v) < 1e-6 ? 0 : v)
   for (const p of paths) { const b = num(at(B, p)) - sum(moved, rb, p), dl = e6(num(at(L, p)) - b - sum(fl, rl, p)), dr = e6(num(at(R, p)) - b - sum(fr, rr, p)); run[p] = b + (STOCK.test(p) ? stock(dl, dr) : Math.max(dl, dr)) }
-  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0)) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
+  // one hand-in is one hand-in, whatever number its second try got ('q:gu7:W1' here, 'q:gu7:W1x' there): the earlier one counts.
+  // A quest for something counted that he handed in stays his, even if the win that filled it turns out to be the later result of a pack both devices beat: he did win it, and nothing honest is ever taken back.
+  const had = new Map(Object.keys(rb).filter((k) => /^(q|gift):/.test(k) && !rb[k].no && !old[k] && !rl[k]?.no && !rr[k]?.no).map((k) => [stem(k), k])), once = (k) => { if (!/^(q|gift):/.test(k)) return false; const s = stem(k), h = had.get(s); if (h && h !== k) return true; had.set(s, k); return false }
+  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || (x.add['walk.q.gifts'] && run['walk.q.gifts'] >= limit.gifts) || once(k)) { off.push(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
   for (const p of paths) f = put(f, p, Math.max(0, Math.round(run[p] * 1000) / 1000))
   const rc = { ...rb, ...r0, ...l0 }; for (const k of shut) delete rc[k]; for (const [k, x] of all) rc[k] = x
   for (const k of new Set([...off, ...Object.keys(rc).filter((q) => rl[q]?.no || rr[q]?.no)])) rc[k] = { t: (one(k) || rc[k]).t, add: {}, no: 1 }

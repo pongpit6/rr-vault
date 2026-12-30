@@ -30,6 +30,10 @@ with sync_playwright() as p:
         t=time.time(); a=0
         while time.time()-t<150:
             if T('walk-win').count() or T('walk-lose').count() or not T('walk-panel').count(): break
+            if T('walk-won').count(): pg.wait_for_timeout(500); shot('won'); pg.mouse.click(W/2,H-60); pg.wait_for_timeout(400); continue
+            k=pg.evaluate("()=>document.querySelector('[data-testid=walk-pad]')?.dataset.k||null")
+            if k=='hold': pg.mouse.move(W/2,H-60); pg.mouse.down(); pg.wait_for_timeout(560); pg.mouse.up(); pg.wait_for_timeout(80); continue
+            if k: pg.wait_for_timeout(330); pg.mouse.click(W/2,H-60); pg.wait_for_timeout(80); continue
             if T('walk-relay').count(): pg.locator('[data-testid^="relay-"]').first.click(); pg.wait_for_timeout(150); continue
             if pg.evaluate("()=>document.querySelector('.wk').dataset.busy")=='1': pg.wait_for_timeout(50); continue
             if T('cmd-attack').count() and T('cmd-attack').is_enabled():
@@ -47,6 +51,31 @@ with sync_playwright() as p:
     T('walk-map').click(); pg.wait_for_timeout(200); shot('road'); T('go-town').click(); pg.wait_for_timeout(1500); ok(T('walk').get_attribute('data-map')=='town','the road map leads home')
     put(14.2,11.7); T('walk-use').click(); pg.wait_for_timeout(300); T('talk-quest').click() if T('talk-quest').count() else None; T('q-start-gu3').click(); pg.wait_for_timeout(500); ok(pg.evaluate("()=>window.__walk.s.mates.includes('scout')"),'the scout walks along'); T('walk-sheet-x').click() if T('walk-sheet-x').count() else None
     go('f3',16,30); quiet(); shot('escort'); ok(pg.evaluate("()=>{const m=window.__walk.s.ms.scout;return !!m && isFinite(m.x+m.y)}"),'and is seen'); k=pg.evaluate("()=>window.__walk.s.ents.find(e=>e.camp)"); put(k['x']/32,k['y']/32+1); T('walk-use').click(); pg.wait_for_timeout(500); ok(farm()['walk']['q'].get('escort')==1 and not pg.evaluate("()=>window.__walk.s.mates.includes('scout')"),'the scout arrives')
+    # the ways out: seen on the round map, walked through with the arrows, by a tap on the sign, back again; a closed land says why
+    m0=T('walk').get_attribute('data-map'); go('town',18,15); ok(T('walk-mini').count()==1,'the round map is there'); shot('mini'); bb=T('walk-mini').bounding_box(); ok(bb['x']+bb['width']>W-30 and bb['y']<200,'at the top right')
+    pg.keyboard.down('ArrowLeft'); t=time.time()
+    while time.time()-t<9 and T('walk').get_attribute('data-map')=='town': pg.wait_for_timeout(100)
+    pg.keyboard.up('ArrowLeft'); pg.wait_for_timeout(1500); ok(T('walk').get_attribute('data-map')=='m1','walking left leads to the meadow'); quiet(); shot('m1'); ok(pg.evaluate("()=>window.__walk.s.doors.length")==2,'its ways out are named')
+    pg.evaluate("()=>{const s=window.__walk.s;s.toDoor(s.doors.find(d=>d.e.to==='town'))}"); t=time.time()
+    while time.time()-t<9 and T('walk').get_attribute('data-map')!='town': pg.wait_for_timeout(100)
+    pg.wait_for_timeout(1300); ok(T('walk').get_attribute('data-map')=='town','a tap on the sign leads home'); T('walk-mini').click(); pg.wait_for_timeout(300); ok(T('walk-here').count()==1,'the round map opens the big one'); shot('here'); T('walk-sheet-x').click()
+    put(12.9,18.9); T('walk-use').click(); n=0; t=time.time()
+    while time.time()-t<16 and (n<5 or pg.evaluate("()=>window.__walk.s.paused")):
+        k=pg.evaluate("()=>document.querySelector('[data-testid=walk-pad]')?.dataset.k||null")
+        if k=='hold': pg.mouse.move(W/2,H-60); pg.mouse.down(); pg.wait_for_timeout(560); pg.mouse.up(); n+=1
+        elif k: pg.wait_for_timeout(330); pg.mouse.click(W/2,H-60); n+=1
+        pg.wait_for_timeout(120)
+    pg.wait_for_timeout(900); ok(n>=5 and not pg.evaluate("()=>window.__walk.s.paused"),'the training post gives five beats and lets go')
+    put(12.9,18.9); T('walk-use').click(); pg.wait_for_timeout(420); T('walk-map').click(); pg.wait_for_timeout(300); ok(T('walk-practice').count()==0 and T('walk-here').count()==1,'opening the map ends the practice'); T('walk-sheet-x').click(); pg.wait_for_timeout(200); ok(not pg.evaluate("()=>window.__walk.s.paused"),'and he can walk on'); pg.wait_for_timeout(900); ok(T('walk-practice').count()==0,'nothing goes on behind it')
+    # the same by keyboard: E begins, Space keeps the beat and lets go of the long one; a page put away ends it
+    put(12.9,18.9); pg.keyboard.press('KeyE'); got=pg.evaluate("()=>{window.__g=[];const j=window.__walk.J.current,f=j.down;j.down=(...a)=>{const b=j.on;f(...a);if(b)window.__g.push(b.hold?'hold':b.r)};return 1}"); t=time.time()
+    while time.time()-t<16 and (pg.evaluate("()=>window.__walk.s.paused") or time.time()-t<2):
+        k=pg.evaluate("()=>document.querySelector('[data-testid=walk-pad]')?.dataset.k||null")
+        if k: pg.wait_for_timeout(300); pg.keyboard.down('Space'); pg.wait_for_timeout(520 if k=='hold' else 30); pg.keyboard.up('Space')
+        pg.wait_for_timeout(120)
+    g=pg.evaluate("()=>window.__g"); ok(len(g)>=5 and 'hold' in g,f'Space keeps the beat {g}')
+    put(12.9,18.9); pg.keyboard.press('KeyE'); pg.wait_for_timeout(500); pg.evaluate("()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden}"); pg.wait_for_timeout(300); ok(T('walk-practice').count()==0 and not pg.evaluate("()=>window.__walk.s.paused||!!window.__walk.J.current.on"),'a page put away ends the practice')
+    go(m0,16,30)
     T('walk-close').click(); pg.wait_for_timeout(700); ok(T('walk').count()==0,'closed'); T('walk-go').click(); pg.wait_for_timeout(2200); ok(T('walk').get_attribute('data-map')=='f3','and he goes on where he stood'); T('walk-close').click(); pg.wait_for_timeout(500)
     over=pg.evaluate("()=>document.documentElement.scrollWidth-innerWidth"); ok(over<=0,f'no sideways scroll {over}')
     for t,s,n in (('quests','weekly','questbook'),('market','craft','makers')):

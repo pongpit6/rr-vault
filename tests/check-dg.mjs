@@ -14,8 +14,8 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
 
 // 2. privacy: no Digimon or cast names in public files (hashed list, so the names are not in this repo either)
 const guard = new Set(JSON.parse(read('tests/dg-name-guard.json'))), leaks = new Set()
-// plain words the battle rules need (an attribute and two status names), not names of anyone
-const PLAIN = new Set(['vaccine', 'grace', 'venom'])
+// plain words the battle rules and headings need (an attribute, two status names, the word over a won fight), not names of anyone
+const PLAIN = new Set(['vaccine', 'grace', 'venom', 'victory'])
 const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d))) { const p = path.join(d, f), st = fs.statSync(path.join(root, p)); if (st.isDirectory()) walk(p); else if (/\.(jsx?|mjs|css|json|html|md|sql)$/.test(f)) for (const w of read(p).toLowerCase().match(/[a-z]{5,}/g) || []) if (!PLAIN.has(w) && guard.has(crypto.createHash('sha256').update(w).digest('hex').slice(0, 16))) leaks.add(p) } }
 for (const d of ['src', 'supabase', 'public', 'docs']) if (fs.existsSync(path.join(root, d))) walk(d)
 ok(guard.size > 500 && leaks.size === 0, `no Digimon/cast names in public files ${[...leaks].join(', ')}`)

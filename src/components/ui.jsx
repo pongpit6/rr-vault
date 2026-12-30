@@ -1,3 +1,4 @@
+import { sheetSound } from '../lib/appSounds'
 import { EnTitle } from './EnTitle'
 import { useGrowIn } from '../lib/pageFx'
 import { EmoText } from './px'
@@ -46,6 +47,7 @@ export function Sheet({ open, onClose, title, children, footer, wide = false }) 
   const panel = useRef(null)
   useGrowIn(panel, open)
   const game = useContext(GameSkin)
+  useEffect(() => { if (open) sheetSound() }, [open])
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()

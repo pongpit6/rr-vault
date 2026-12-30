@@ -4,6 +4,7 @@
  * on the next open. Only incomes landing in the main email wallet are split (a bank account mapped to its own wallet stays whole),
  * and not while the owner still has to check a possible duplicate (review).
  */
+import { quietly } from './appSounds'
 import { useEffect } from 'react'
 import { computeBalances, summarize, computeReceivables, rebalanceReserve } from './ledger'
 import { financeState, splitIncome } from './waterfall'
@@ -37,6 +38,6 @@ export function useAutoSplitEmail({ accounts, txns, settings, catById, portfolio
   const key = txns.filter((t) => t.splitPending).map((t) => t.id).join(',')
   useEffect(() => {
     if (!key || !settings?.allocation) return
-    for (const t of planEmailSplits({ accounts, txns, settings, catById, portfolioValue })) put('txn', t)
+    quietly(() => { for (const t of planEmailSplits({ accounts, txns, settings, catById, portfolioValue })) put('txn', t) })
   }, [key]) // eslint-disable-line
 }

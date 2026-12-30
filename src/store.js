@@ -132,12 +132,13 @@ export const useStore = create((set, get) => ({
     set({ items, dirty }); get().persist(); get().scheduleSync()
   },
 
-  showToast(text, onUndo) {
+  /** auto = the app says it by itself (a due bill, a price reached): no sound */
+  showToast(text, onUndo, auto = false) {
     // two notices at the same moment: the second waits until the first could be read
     const last = get().toast, wait = last && last.text !== text ? 1300 - (Date.now() - last.at) : 0
-    if (wait > 0) { if (toastLine.length < 4) toastLine.push([text, onUndo]); clearTimeout(toastTimer); toastTimer = setTimeout(() => { const q = toastLine.shift(); if (q) get().showToast(...q) }, wait); return }
+    if (wait > 0) { if (toastLine.length < 4) toastLine.push([text, onUndo, auto]); clearTimeout(toastTimer); toastTimer = setTimeout(() => { const q = toastLine.shift(); if (q) get().showToast(...q) }, wait); return }
     const id = now()
-    set({ toast: { id, text, onUndo, at: Date.now() } })
+    set({ toast: { id, text, onUndo, auto, at: Date.now() } })
     if (toastLine.length) { clearTimeout(toastTimer); toastTimer = setTimeout(() => { const q = toastLine.shift(); if (q) get().showToast(...q) }, 1300) }
     setTimeout(() => { if (get().toast?.id === id) set({ toast: null }) }, 5000)
   },
