@@ -766,3 +766,5 @@ Owner: "ทีนี้ Digital Gate … คุณจะทำและแก้
 - Saving (`lib/walk/receipts.js`): everything paid or taken is one receipt with an id. Two devices that hunted apart keep both hunts, the same pack is paid once, a craft both together cannot pay is undone as a whole. 4,000 random stories of three devices agree.
 - He who stands before the boss himself holds it back from the idle team for that time.
 - Pictures: houses, landmarks, plants, icons by GPT in the style of the game; ground, trees and people were there. PixelLab 0.
+- Two devices, also for the idle hunt: bag and stall of equipment merge piece by piece (`mergeGear`): gone on either is gone, found on either stays, a piece one device moved or worked on is as that one left it. Before, the newer device's whole bag won.
+- The full screen of the idle hunt is now called "ดูทีมล่าเต็มจอ", so it is not mistaken for the hunt by hand.
