@@ -19,7 +19,8 @@
 .wk-hp { position: absolute; left: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); display: flex; gap: 6px; pointer-events: none; }
 .wk-hp span { width: 44px; padding: 3px; background: rgba(27, 16, 48, .88); border: 2px solid #4c3a6e; }
 .wk-hp canvas { display: block; margin: 0 auto; }
-.wk-hp i, .wk-load button.lock { opacity: .55; filter: grayscale(.8); }
+.wk-load button.lock { opacity: .55; filter: grayscale(.8); }
+.wk-hp i { display: block; height: 6px; margin-top: 2px; background: #3b1522; }
 .wk-bagp .team i { display: block; height: 6px; margin-top: 2px; background: #3b1522; }
 .wk-hp i b, .wk-bagp .team i b { display: block; height: 100%; background: #4ade80; transition: width .3s; }
 .wk-hp i b[data-low="1"] { background: #f87171; }
@@ -191,3 +192,14 @@
 /* a big screen reads from further away */
 @media (min-width: 1400px) and (min-height: 760px) { .wk-panel, .wk-line, .wk-card, .wk-toasts, .wk-hp, .wk-top, .wk-use, .wk-rel, .wk-relay { zoom: 1.28; } .wk-card { max-height: 66dvh; } }
 @media (prefers-reduced-motion: reduce) { .wk * { animation: none !important; transition: none !important; } }
+
+/* the round map in the corner, and the name of a place one comes to */
+.wk .wk-mini { position: absolute; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 62px); width: 104px; height: 104px; padding: 0; background: none; border: 0; border-radius: 50%; }
+.wk-mini canvas { width: 100%; height: 100%; display: block; }
+.wk-mini i { position: absolute; left: 4px; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: #fef3c7; border: 2px solid #160c26; box-shadow: inset -5px -2px 0 #475569; }
+@media (min-width: 900px) { .wk .wk-mini { width: 148px; height: 148px; right: 16px; top: 74px; } }
+.wk-title { position: absolute; left: 0; right: 0; top: 24%; display: grid; justify-items: center; gap: 2px; pointer-events: none; animation: wkTitle 2.4s ease-out both; }
+.wk-title b { font-size: 30px; line-height: 1.1; letter-spacing: 1px; color: #fff7ed; text-shadow: 0 3px 0 #1b1030, 0 0 2px #1b1030, 2px 0 0 #1b1030, -2px 0 0 #1b1030; }
+.wk-title span { padding: 1px 14px; background: #1b1030; border: 2px solid #d9c38a; font-size: 14px; font-weight: 600; }
+@keyframes wkTitle { 0% { opacity: 0; transform: translateY(10px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (min-width: 900px) { .wk-title b { font-size: 44px; } }

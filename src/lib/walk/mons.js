@@ -5,6 +5,7 @@
  */
 import { MON_BY_ID } from '../farmData'
 import { MON_ARCH } from '../combatStats'
+import { WORLD } from './monsWorld'
 const hit = (say, x = {}) => ({ k: 'hit', say, m: 1, t: 'p', w: 3, ...x })
 /** by personality: for every monster that has no list of its own (later lands) */
 export const BY_ARCH = {
@@ -40,14 +41,38 @@ export const MOVES = {
   // the boss: roots, one great blow, leaves for all; under 60% he takes root, steel no longer bites, and stumps help him heal
   ent: [hit('รากรัด ทำให้ช้า', { m: 0.8, late: 0.45, w: 2 }), hit('กิ่งยักษ์ฟาด', { m: 2.4, slow: 0.45, big: 1, w: 2 }), hit('พายุใบไม้ใส่ทุกคน', { t: 'm', m: 0.72, all: 1, w: 2 }), { k: 'root', say: 'รากหัวใจป่า', w: 99, once: 1, sig: 1, when: (S, u) => u.hp < u.max * 0.6 }, { k: 'call', say: 'ปลุกตอไม้ขึ้นมา', call: ['treant', 'treant'], w: 99, once: 1, when: (S, u) => u.hp < u.max * 0.5 }],
 }
-/** what a monster does without a move of its own: the mushroom bursts when it falls with a shield left */
-export const PASSIVE = { mushroom_p: 'spore' }
+/* ---------- the words a condition may use (monsWorld.js) ---------- */
+const mates = (S, u) => S.units.filter((o) => o.side === 'foe' && o.id !== u.id && o.hp > 0 && !o.gone), ours = (S) => S.units.filter((q) => q.side === 'us' && q.hp > 0)
+/** one of ours suffers from this */
+export const has = (q, s) => (s === 'late' ? !!q.lated : s === 'courage' ? q.courage > 0 : !!q[s])
+/** how many changes of phase it has been through */
+export const phaseOf = (u) => (u.did || []).filter((i) => MOVES[u.mon]?.[i]?.w >= 99).length
+const NUM = { acts: (S, u) => u.acts, shield: (S, u) => (u.open ? 0 : u.sh), mana: (S) => S.mana, foes: (S, u) => mates(S, u).length + 1, hp: (S, u) => u.hp / u.max, mateHp: (S, u) => Math.min(1, ...mates(S, u).map((o) => o.hp / o.max)), heroCourage: (S) => ours(S).find((q) => q.id === 'knight')?.courage || 0 }
+const WORD = {
+  shield: (S, u) => u.sh > 0 && !u.open, alone: (S, u) => !mates(S, u).length, mates: (S, u) => mates(S, u).length > 0, bagged: (S, u) => !!u.bagged, loot: (S, u) => !!u.loot, noLoot: (S, u) => !u.loot, gathered: (S, u) => !!u.charged, horn: (S, u) => !!u.horn, ape: (S, u) => !!u.ape, linked: (S, u) => !!u.link, open: (S, u) => !!u.open, lastT: (S, u) => !!u.lastT,
+  trialActive: (S) => !!S.trial, victim: (S) => !!S.victim, hurtMate: (S, u) => mates(S, u).some((o) => o.hp < o.max * 0.65), notCharging: (S, u) => !u.next, phase2: (S, u) => phaseOf(u) >= 1, phase3: (S, u) => phaseOf(u) >= 2, every3: (S, u) => u.acts % 3 === 2, nextIsThird: (S, u) => u.acts % 3 === 1,
+}
+const OPS = { '<': (a, b) => a < b, '>': (a, b) => a > b, '>=': (a, b) => a >= b, '==': (a, b) => a === b }
+function word(t) {
+  if (t[0] === '!') { const f = word(t.slice(1)); return (S, u) => !f(S, u) }
+  const n = /^(\w+)(>=|==|<|>)([\d.]+)$/.exec(t); if (n) return (S, u) => OPS[n[2]](NUM[n[1]](S, u), +n[3])
+  if (WORD[t]) return WORD[t]; const h = /^(has|no)([A-Z]\w+)$/.exec(t); if (h) { const s = h[2].toLowerCase(); return (S) => ours(S).some((q) => has(q, s)) === (h[1] === 'has') }
+  throw new Error(`monsWorld: ${t}`)
+}
+export const whenOf = (text) => { const l = text.split('&&').map(word); return (S, u) => l.every((f) => f(S, u)) }
+for (const [id, m] of Object.entries(WORLD)) MOVES[id] = m.m.map(({ if: c, ...q }) => (c ? { ...q, when: whenOf(c) } : q))
+/** the element of Pyre that hurts a monster of the forest, and the one it resists; the others are in monsWorld.js */
+const EL = { wolf: ['fire', null], spider: ['fire', null], treant: ['fire', 'bolt'], owlbear: ['bolt', null], goblin: ['bolt', null], fox_fire: ['ice', 'fire'], beetle: ['bolt', null], bat: ['bolt', null], deer: ['ice', null], mushroom_p: ['fire', 'ice'], monkey: ['ice', null], raccoon: ['bolt', null], pixie: ['fire', null], bandit: ['bolt', null], ent: ['fire', 'bolt'] }
+export const elOf = (id) => (WORLD[id] ? [WORLD[id].el, WORLD[id].res] : EL[id] || [null, null])
+/** what a monster does by itself: spore = bursts into poison if it falls with a shield left · split = falls into two at half life · rise:magic, rise:fire = gets up once unless the last blow was of that kind · ember = blows up when it dies unless frozen · dodge = the first single blow of a round misses unless it is snared, chilled or open · thick = a shield grows back every turn */
+export const passiveOf = (id) => (id === 'mushroom_p' ? 'spore' : WORLD[id]?.p || null)
+export const PASSIVE_TH = { spore: 'ล้มตอนมีโล่ พิษแตกทั้งทีม', split: 'HP ครึ่งหนึ่งแล้วแตกเป็นสองตัว', 'rise:magic': 'ลุกได้อีกครั้ง ถ้าไม่ปิดด้วยเวท', 'rise:fire': 'ลุกได้อีกครั้ง ถ้าไม่ปิดด้วยไฟ', ember: 'ระเบิดตอนตาย ถ้าไม่ถูกแช่แข็ง', dodge: 'หลบทีแรกของรอบ ถ้าไม่ติดบ่วงหรือหนาว', thick: 'โล่งอกคืนทีละ 1 ทุกเทิร์น' }
 /** how a monster chooses whom it hits, see points() in fight.js */
 export const BRAINS = {
   beast: { th: 'สัตว์ร้าย', txt: 'กัดคนที่ตีมันล่าสุด' }, pack: { th: 'ฝูง', txt: 'รุมเป้าเดียวกัน' }, sly: { th: 'เจ้าเล่ห์', txt: 'เล็งคนเจ็บและคนที่เพิ่งรักษา' }, chief: { th: 'ผู้บัญชาการ', txt: 'เล็งคนที่ทุบโล่และคนที่ใช้ท่าซ้ำ' },
 }
 const BRAIN = { wolf: 'pack', deer: 'pack', bat: 'beast', monkey: 'sly', raccoon: 'sly', goblin: 'sly', fox_fire: 'sly', spider: 'sly', pixie: 'pack', mushroom_p: 'beast', bandit: 'chief', ent: 'chief' }, BY = { B: 'beast', S: 'pack', R: 'beast', T: 'beast', C: 'sly', P: 'pack', X: 'sly', E: 'sly', G: 'beast', H: 'pack' }
-export const brainOf = (id) => BRAIN[id] || (MON_BY_ID[id]?.kind === 'boss' ? 'chief' : BY[MON_ARCH[id]] || 'beast')
+export const brainOf = (id) => WORLD[id]?.b || BRAIN[id] || (MON_BY_ID[id]?.kind === 'boss' ? 'chief' : BY[MON_ARCH[id]] || 'beast')
 /** how to answer the move that is only his */
 export const TIPS = {
   wolf: 'ขย้ำประสาน: ตัวที่สองกัดคนเดิมแรงขึ้น ให้ฮีโร่ยืนขวาง', spider: 'ใยมรณะ: คนติดพิษโดนแล้วช้ามาก ล้างพิษก่อน', treant: 'เปลือกสะท้อน: ตีด้วยดาบหรือธนูแล้วเจ็บเอง ใช้เวทแทน', owlbear: 'HP ต่ำกว่าครึ่งแล้วคลั่ง เก็บท่าทุบโล่ไว้',
@@ -55,4 +80,5 @@ export const TIPS = {
   deer: 'เสียงนำฝูง: เร่งเพื่อนทั้งฝูง ทุบโล่ก่อนมันร้อง', mushroom_p: 'สปอร์แตก: ล้มตอนยังมีโล่จะพ่นพิษทั้งทีม ทุบโล่ก่อน', monkey: 'เลียนแบบ: ต้านดาบหรือเวทแบบที่โดนล่าสุด สลับแบบตี', raccoon: 'ซ่อนมานา: ทุบโล่แตกแล้วได้คืน', pixie: 'สายใยชีวิต: รักษาเพื่อน 25% ทุบโล่ให้แตกหรือใช้ศรตัดบท',
   bandit: 'ชี้เป้าสังหาร: ลูกน้องตีคนนั้นแรงขึ้น 40% รับแทนหรือล้มลูกน้องก่อน', ent: 'รากหัวใจป่า: ดาบเข้าน้อยและฟื้นตัว ใช้ไฟ ล้มตอไม้ หรือทุบโล่ให้แตก',
 }
+for (const [id, m] of Object.entries(WORLD)) TIPS[id] = m.tip
 export const movesOf = (id) => MOVES[id]

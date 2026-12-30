@@ -14,6 +14,8 @@ export const PROP = {
   heart: P('wk_heart', 165, 166, 62, 30), den: P('wk_den', 138, 94, 62, 30), wagon: P('wk_wagon', 88, 65, 38, 20), pots: P('wk_pots', 122, 121, 30, 16), altar: P('wk_altar', 56, 42, 22, 14), tent: P('wk_tent', 93, 56, 40, 20), web: P('wk_web', 79, 92, 20, 12), goblin: P('wk_goblin', 63, 64, 22, 14),
   fire0: P('wk_fire0', 46, 35, 18, 12), fire1: P('wk_fire1', 51, 50, 18, 12), herb: P('wk_herb', 40, 38), fruit: P('wk_fruit', 48, 41, 18, 10), sticks: P('wk_sticks', 44, 33), seed: P('wk_seed', 31, 32), mushbig: P('wk_mushbig', 62, 62, 14, 10), mush: P('wk_mush', 44, 36), log: P('wk_log', 74, 47, 34, 14), rune: P('wk_rune', 47, 50, 18, 12), thorn: P('wk_thorn', 74, 55, 36, 16), lamp: P('wk_lamp', 36, 56, 7, 6), sign: P('wk_sign', 41, 50, 6, 6), grass: P('wk_grass', 48, 46), hides: P('wk_hides', 60, 54, 26, 6), seedbed: P('wk_seedbed', 72, 38),
 }
+/** things that shine at night and in the dark: how far */
+export const LIT = { stumplamp: 74, lamp: 74, heart: 120, altar: 74, rune: 74, smith: 74, bake: 74, lib: 74, guild: 74 }
 /** plants that move in the wind, and those that rustle and hide who stands in them */
 export const SWAY = { oak: 1, pine: 1, deeptree: 1, pots: 1, bush: 2, fern: 2, flowers: 2, grass: 3, herb: 2, fruit: 1 }, SOFT = new Set(['grass', 'fern', 'flowers', 'herb', 'mush'])
 
@@ -110,7 +112,7 @@ export function build(id) {
   return (cache[id] = { id, ...m, g, low, wet, stone, block, things, px: w * CELL, py: h * CELL })
 }
 /** the exit under a foot */
-export const exitAt = (m, x, y) => m.exits.find((e) => Math.abs((e.side === 'E' || e.side === 'W' ? y : x) - (e.at + 1) * 32) < 56 && ((e.side === 'E' && x > m.px - 22) || (e.side === 'W' && x < 22) || (e.side === 'N' && y < 32) || (e.side === 'S' && y > m.py - 14))) || null
+export const exitAt = (m, x, y) => m.exits.find((e) => Math.abs((e.side === 'E' || e.side === 'W' ? y : x) - (e.at + 1) * 32) < 62 && ((e.side === 'E' && x > m.px - 34) || (e.side === 'W' && x < 34) || (e.side === 'N' && y < 46) || (e.side === 'S' && y > m.py - 38))) || null
 /** the exit that leads from one map to another, along the chain */
 export function exitTo(from, to) { const q = [[from, null]], seen = new Set([from]); while (q.length) { const [m, f] = q.shift(); if (m === to) return f; for (const e of MAPS[m].exits) if (!seen.has(e.to)) { seen.add(e.to); q.push([e.to, f || e]) } } return null }
 /** the closed places of a map */

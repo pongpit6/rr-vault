@@ -10,9 +10,11 @@ import { bigOf, bigFrame } from '../../lib/bigSheets'
 import { mirrorMon } from '../../lib/farmData'
 import { blow, nick, drawPx } from '../pixBlow'
 import { dmgText, fmtDmg } from '../dmgFx'
-import { build, PROP, SWAY, SOFT, exitAt } from '../../lib/walk/lands'
+import { build, PROP, SWAY, SOFT, LIT, exitAt } from '../../lib/walk/lands'
 import { aimOf } from '../../lib/walk/fight'
 import { walkable, findPath, near, tile } from '../../lib/walk/grid'
+import { groundOf } from './ground'
+import { radar, doorAt } from './radar'
 import { sfx } from '../../lib/sfx'
 import { motionOn } from '../../lib/juice'
 
@@ -50,11 +52,11 @@ export class Stage {
     const old = Object.fromEntries(this.packs.map((p) => [p.id, p])); this.packs = list.map((p) => { if (old[p.id]) { const o = old[p.id]; o.glow = p.glow; o.mobs.forEach((q, i) => { q.glow = p.glow?.[i] }); return o }; const s = near(this.m, p.x * 32, p.y * 32, this.shut) || [p.x * 32, p.y * 32]; return { ...p, px: s[0], py: s[1], hx: s[0], hy: s[1], d: Math.random() < 0.5 ? 1 : -1, t: Math.random() * 2, vx: 0, vy: 0, leg: 0, seen: false, born: this.t, mobs: p.mons.map((id, i) => ({ id, glow: p.glow?.[i], x: s[0] + [0, 26, -24][i], y: s[1] + [0, 12, 16][i], d: 1, f: Math.random() * 8 })) } })
   }
   async paint(m) {
-    const c = document.createElement('canvas'); c.width = m.px; c.height = m.py; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const [base, water, stone, marks, bridge, broke] = await Promise.all([pic(`dw_t_${m.set}`), pic('dw_t_water'), pic('dw_t_plaza'), pic('dw_marks16'), pic('wk_bridge'), pic('wk_bridge0')]); if (!this.live || !base) return
+    const c = document.createElement('canvas'); c.width = m.px; c.height = m.py; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const [base, water, stone, marks, bridge, broke] = await Promise.all([pic(groundOf(m).tile), pic(groundOf(m).liquid), pic('dw_t_plaza'), pic('dw_marks16'), pic('wk_bridge'), pic('wk_bridge0')]); if (!this.live || !base) return
     const put = (t, i, x, y) => g.drawImage(t, (i % 4) * 32, (i >> 2) * 32, 32, 32, x * 32, y * 32, 32, 32); let s = m.seed * 131; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { put(base, tile(m.low, x, y), x, y); const q = tile(m.stone, x, y), w = tile(m.wet, x, y); if (q < 15) put(stone, q, x, y); if (w < 15) put(water, w, x, y) }
-    const col = m.set === 'deep' ? ['#167a68', '#0b3f3b'] : ['#5fbf56', '#2f7d3a']; for (let i = 0; i < m.w * m.h * 0.9; i++) { const x = Math.floor(r() * m.px), y = Math.floor(r() * m.py); if (m.g[y >> 5]?.[x >> 5] !== '.') continue; g.fillStyle = col[i % 2]; g.fillRect(x, y, 1, 3); g.fillRect(x + 2, y + 1, 1, 2) }
-    const K = m.set === 'deep' ? { '.': [16, 17, 18, 19], ',': [20, 4, 17] } : { '.': [0, 2, 3, 7], ',': [4], '#': [6] }, was = []
+    const col = groundOf(m).blades; if (col) for (let i = 0; i < m.w * m.h * 0.9; i++) { const x = Math.floor(r() * m.px), y = Math.floor(r() * m.py); if (m.g[y >> 5]?.[x >> 5] !== '.') continue; g.fillStyle = col[i % 2]; g.fillRect(x, y, 1, 3); g.fillRect(x + 2, y + 1, 1, 2) }
+    const K = groundOf(m).marks, was = []
     for (let i = 0; i < (m.w * m.h) / 3; i++) { const x = r() * m.px, y = r() * m.py, q = r(), at = (a, b) => m.g[Math.floor((y + b) / 32)]?.[Math.floor((x + a) / 32)], L = K[at(0, 0)]; if (!L || was.some(([a, b]) => Math.abs(a - x) < 74 && Math.abs(b - y) < 46) || ![[-24, -17], [24, -17], [-24, 17], [24, 17]].every(([a, b]) => at(a, b) === at(0, 0))) continue; const n = L[Math.floor(q * L.length)]; was.push([x, y]); g.globalAlpha = 0.85; g.drawImage(marks, (n % 8) * 48, (n >> 3) * 34, 48, 34, Math.round(x) - 24, Math.round(y) - 17, 48, 34); g.globalAlpha = 1 }
     if (bridge && broke) (m.bridge || []).forEach(([x, y, a, b], i) => { const im = i && this.broken ? broke : bridge; g.drawImage(im, Math.round(x * 32 + a * 16 - im.width / 2), Math.round(y * 32 + b * 16 - im.height / 2)) })
     if (this.m === m) this.ground = c
@@ -70,10 +72,13 @@ export class Stage {
   move(cx, cy) { if (this.me.hold) { this.me.hold.x = cx; this.me.hold.y = cy } }
   up(cx, cy) {
     const h = this.me.hold; this.me.hold = null; if (!h || this.paused || this.fight || performance.now() - h.t > 240) return
-    const [x, y] = this.toWorld(cx, cy), hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
+    const [x, y] = this.toWorld(cx, cy), out = this.doorNear(x, y); if (out) { this.toDoor(out); return } const hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
     if (hit) { this.goTo(hit); return } const p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t }
   }
   goTo(e) { if (Math.hypot(e.x - this.me.x, e.y - this.me.y) < 44) { this.me.path = null; this.cb.onUse?.(e); return } const p = findPath(this.m, [this.me.x, this.me.y], [e.x, e.y + (e.reach ?? 14)], this.shut); this.me.path = p?.length ? p : null; this.me.go = p ? e.key : null }
+  /** a way out is large to the finger: its board and the ground before it */
+  doorNear(x, y) { for (const o of this.doors || []) { const [a, b] = doorAt(this.m, o.e), v = o.e.side === 'N' || o.e.side === 'S'; if (Math.abs(x - a) < (v ? 72 : 46) && Math.abs(y - b) < (v ? 46 : 72)) return o } return null }
+  toDoor(o) { const [x, y] = doorAt(this.m, o.e), p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t } }
   key(k, on) { this.keys[k] = on; if (on) { this.me.path = null; this.me.go = null } }
   let() { this.keys = {}; this.me.hold = null; this.me.path = null; this.me.v = 0 }
 
@@ -87,10 +92,10 @@ export class Stage {
       const v = a.v * dt, mx = (dx / d) * v, my = (dy / d) * v * 0.88, ok = (x, y) => walkable(m, x, y, this.shut); let moved = false
       if (ok(a.x + mx, a.y + my)) { a.x += mx; a.y += my; moved = true } else if (ok(a.x + mx, a.y) && Math.abs(mx) > 0.15) { a.x += mx; moved = true } else if (ok(a.x, a.y + my) && Math.abs(my) > 0.15) { a.y += my; moved = true }
       else for (const o of [4, -4, 8, -8, 12, -12]) { const h = Math.abs(dx) > Math.abs(dy); if (h ? ok(a.x + Math.sign(dx) * 10, a.y + o) && ok(a.x, a.y + Math.sign(o) * v * 0.7) : ok(a.x + o, a.y + Math.sign(dy) * 10) && ok(a.x + Math.sign(o) * v * 0.7, a.y)) { if (h) a.y += Math.sign(o) * v * 0.7; else a.x += Math.sign(o) * v * 0.7; moved = true; break } }
-      if (moved) { a.stuck = 0; const l = this.trail[0]; if (Math.hypot(a.x - l[0], a.y - l[1]) > 4) { this.trail.unshift([a.x, a.y]); this.trail.length = 80 } a.leg = (a.leg || 0) + v; a.step += v; if (a.step > (a.run ? 40 : 30)) { a.step = 0; a.foot *= -1; const q = m.g[Math.floor(a.y / 32)]?.[Math.floor(a.x / 32)], gr = q === '#' ? 'stone' : q === '=' ? 'wood' : q === ',' ? 'dirt' : 'grass'; sfx(`step_${gr}`); if (gr === 'dirt') { this.tg.fillStyle = 'rgba(30,14,10,.32)'; this.tg.fillRect(Math.round(a.x + a.foot * 3) - 2, Math.round(a.y) - 3, 3, 3) } if (a.run && full) this.dust(a.x - Math.sign(dx) * 6, a.y - 1, 2, gr === 'grass' ? '#5fae7a' : '#b79a80') } } else if ((a.stuck = (a.stuck || 0) + dt) > 0.5) { a.path = null; a.stuck = 0 }
-      if (Math.abs(dx) > Math.abs(dy) * 0.35) a.d = dx < 0 ? -1 : 1
-      const e = exitAt(m, a.x, a.y); if (e && !this.out) { if (this.cb.onExit?.(e) === false) { a.path = null; a.x -= mx * 3; a.y -= my * 3 } else this.out = true }
-      for (const o of m.things) if (SOFT.has(o.k)) { const on = Math.abs(o.x - a.x) < 22 && a.y > o.y - 20 && a.y < o.y + 10; if (on && !o.on) { o.rus = this.t; sfx('rustle'); if (full) this.leaf(o.x, o.y - 16, 4, m.set === 'deep' ? ['#2f8f6f', '#1f6f57'] : ['#6fbf4f', '#4c9440']) } o.on = on }
+      if (moved) { a.stuck = 0; const l = this.trail[0]; if (Math.hypot(a.x - l[0], a.y - l[1]) > 4) { this.trail.unshift([a.x, a.y]); this.trail.length = 80 } a.leg = (a.leg || 0) + v; a.step += v; if (a.step > (a.run ? 40 : 30)) { a.step = 0; a.foot *= -1; const q = m.g[Math.floor(a.y / 32)]?.[Math.floor(a.x / 32)], gr = q === '#' ? 'stone' : q === '=' ? 'wood' : groundOf(m).foot === 'stone' ? 'stone' : q === ',' ? 'dirt' : groundOf(m).foot; sfx(`step_${gr}`); if (gr === 'dirt') { this.tg.fillStyle = 'rgba(30,14,10,.32)'; this.tg.fillRect(Math.round(a.x + a.foot * 3) - 2, Math.round(a.y) - 3, 3, 3) } if (a.run && full) this.dust(a.x - Math.sign(dx) * 6, a.y - 1, 2, gr === 'grass' ? '#5fae7a' : '#b79a80') } } else if ((a.stuck = (a.stuck || 0) + dt) > 0.5) { a.path = null; a.stuck = 0 }
+      if (Math.abs(dx) > Math.abs(dy) * 0.35) a.d = dx < 0 ? -1 : 1; a.face = Math.atan2(dy, dx)
+      const e = exitAt(m, a.x, a.y); if (e && !this.out) { if (this.cb.onExit?.(e, this.t - (this.no || -9) > 2.6) === false) { a.path = null; a.go = null; if (this.t - (this.no || -9) > 2.6) this.no = this.t; const [qx, qy] = doorAt(m, e), l = near(m, e.side === 'W' ? qx + 40 : e.side === 'E' ? qx - 40 : a.x, e.side === 'N' ? qy + 34 : e.side === 'S' ? qy - 34 : a.y, this.shut); if (l) { a.x = l[0]; a.y = l[1] } a.v = 0 } else this.out = true }
+      for (const o of m.things) if (SOFT.has(o.k)) { const on = Math.abs(o.x - a.x) < 22 && a.y > o.y - 20 && a.y < o.y + 10; if (on && !o.on) { o.rus = this.t; sfx('rustle'); if (full) this.leaf(o.x, o.y - 16, 4, groundOf(m).leaves) } o.on = on }
     }
     a.hid = !a.run && m.things.some((o) => o.k === 'grass' && Math.abs(o.x - a.x) < 24 && a.y > o.y - 24 && a.y < o.y + 10)
     for (const p of this.packs) this.roam(p, dt)
@@ -152,12 +157,12 @@ export class Stage {
     if (!this.live) return; this.raf = requestAnimationFrame(this.loop); const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; if (this.m && this.W) { if (!this.paused && !this.fight && !document.hidden) this.step(dt); this.draw(dt) }
   }
   camera(dt) {
-    const f = this.fight, a = this.me, k1 = f ? this.kf : this.k0, gx = f ? f.cx : a.x + a.d * 14 * Math.min(1, a.v / WALK), gy = f ? f.cy - 6 : a.y - 20, low = (f ? this.low || 0 : 0) * this.dpr, up = f ? 100 * this.ui * this.dpr : 0, H = this.H - low - up, m = this.m, lim = (g, whole, view, k) => (whole * k <= view ? (view - whole * k) / 2 : Math.max(view - whole * k, Math.min(0, view / 2 - g * k)))
+    const f = this.fight, a = this.me, k1 = f ? this.kf : this.k0, gx = f ? f.cx : a.x + a.d * 14 * Math.min(1, a.v / WALK), gy = f ? f.cy - 6 : a.y - 20, low = (f ? this.low || 0 : this.sill || 0) * this.dpr, up = f ? 100 * this.ui * this.dpr : (this.brow || 0) * this.dpr, H = this.H - low - up, m = this.m, lim = (g, whole, view, k) => (whole * k <= view ? (view - whole * k) / 2 : Math.max(view - whole * k, Math.min(0, view / 2 - g * k)))
     if (!this.cam) this.cam = { k: k1, x: lim(gx, m.px, this.W, k1), y: up + lim(gy, m.py, H, k1) }; const c = this.cam, e = 1 - Math.exp(-dt * (f ? 6 : 9)), k = Math.abs(c.k - k1) < 0.02 ? k1 : c.k + (k1 - c.k) * e; if (k !== c.k) { const wx = (this.W / 2 - c.x) / c.k, wy = (up + H / 2 - c.y) / c.k; c.x = this.W / 2 - wx * k; c.y = up + H / 2 - wy * k; c.k = k } c.x += (lim(gx, m.px, this.W, k1) - c.x) * e; c.y += (up + lim(gy, m.py, H, k1) - c.y) * e
     this.shake = Math.max(0, this.shake - dt * 3.4); const s = motionOn().full ? this.shake * this.shake * 7 * this.dpr : 0; return { k: c.k, x: Math.round(c.x + (Math.random() - 0.5) * s), y: Math.round(c.y + (Math.random() - 0.5) * s) }
   }
   draw(dt) {
-    const g = this.g, m = this.m, c = this.camera(dt), f = this.fight, t = this.t, a = this.me; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = m.set === 'deep' ? '#0b2f2c' : '#2f6b36'; g.fillRect(0, 0, this.W, this.H); g.setTransform(c.k, 0, 0, c.k, c.x, c.y)
+    const g = this.g, m = this.m, c = this.camera(dt), f = this.fight, t = this.t, a = this.me; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = groundOf(m).back; g.fillRect(0, 0, this.W, this.H); g.setTransform(c.k, 0, 0, c.k, c.x, c.y)
     const x0 = -c.x / c.k, y0 = -c.y / c.k, x1 = x0 + this.W / c.k, y1 = y0 + this.H / c.k, seen = (x, y, w, h) => x + w > x0 && x - w < x1 && y > y0 - 6 && y - h < y1
     if (this.ground) g.drawImage(this.ground, 0, 0); if (this.tr) g.drawImage(this.tr, 0, 0)
     if (this.ping && t - this.ping.t < 0.5) { const u = (t - this.ping.t) / 0.5; g.fillStyle = `rgba(253,230,138,${1 - u})`; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(Math.round(this.ping.x + i * (4 + u * 6)) - 1, Math.round(this.ping.y + j * (3 + u * 4)) - 1, 3, 2) }
@@ -174,9 +179,23 @@ export class Stage {
       L.push([a.y + 0.1, () => { this.shadow(g, a.x, a.y, 14); g.globalAlpha = a.hid ? 0.6 : 1; this.actor(g, 'knight', a.v > 14 ? 'walk' : 'idle', a.v > 14 ? a.leg / 11 : t * 5, a.x, a.y, a.d); g.globalAlpha = 1 }])
     } else for (const u of f.S.units) { const v = f.V[u.id]; if (v) L.push([v.y, () => this.fighter(g, u, v, dt)]) }
     if (f) { L.push([f.cy - 62, () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,8,22,${0.34 * f.dim})`; g.fillRect(0, 0, this.W, this.H); g.setTransform(c.k, 0, 0, c.k, c.x, c.y) }]) }
-    L.sort((p, q) => p[0] - q[0]); for (const [, d] of L) d()
+    L.sort((p, q) => p[0] - q[0]); for (const [, d] of L) d(); if (!f) for (const o of this.doors || []) this.door(g, o)
     for (const p of this.parts) if (!p.under) this.part(g, p); this.parts = this.parts.filter((p) => { p.life -= dt; if (p.k === 'px') p.ms -= dt * 1000; if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt } return p.life > 0 && !(p.k === 'px' && p.ms <= 0) })
-    this.light(g, c, m); if (f) this.signs(g, c, f); else this.marks(g, c); this.numbers(g, c)
+    this.light(g, c, m); if (f) this.signs(g, c, f); else { this.boards(g, c); this.marks(g, c) } this.numbers(g, c); if (this.mini && !f && (this.mt = (this.mt || 0) + 1) % 3 === 0) radar(this.mini, this)
+  }
+  /** the ground before a way out: arrows that run to the edge */
+  door(g, o) {
+    const [x, y] = doorAt(this.m, o.e), v = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[o.e.side], full = motionOn().full
+    for (let i = 0; i < 3; i++) { const u = full ? ((this.t * 0.8 + i / 3) % 1) : i / 3, q = 34 - u * 44, X = Math.round(x - v[0] * q), Y = Math.round(y - v[1] * q * 0.9); g.globalAlpha = Math.sin(Math.min(1, u + 0.12) * Math.PI) * 0.95; for (const [c, d] of [['#1b1030', 2], [o.lock ? '#94a3b8' : '#fde047', 0]]) { g.fillStyle = c; for (let j = 0; j < 7; j++) { const w = 4 + d, a = j * 3; if (v[1]) { g.fillRect(X - a - 3 - d / 2, Y - v[1] * a * 0.6 - d / 2, 4 + d, w); g.fillRect(X + a - d / 2, Y - v[1] * a * 0.6 - d / 2, 4 + d, w) } else { g.fillRect(X - v[0] * a * 0.6 - d / 2, Y - a - 3 - d / 2, w, 4 + d); g.fillRect(X - v[0] * a * 0.6 - d / 2, Y + a - d / 2, w, 4 + d) } } } }
+    g.globalAlpha = 1
+  }
+  /** and a board with the name of the place behind it */
+  boards(g, c) {
+    const D = this.dpr * this.ui; g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'
+    for (const o of this.doors || []) { const [x, y] = doorAt(this.m, o.e), X0 = x * c.k + c.x, Y0 = y * c.k + c.y; if (X0 < -90 * D || Y0 < -60 * D || X0 > this.W + 90 * D || Y0 > this.H + 60 * D) continue
+      g.font = `700 ${13 * D}px "IBM Plex Sans Thai", system-ui, sans-serif`; const t = `ไป${o.th}`, w = Math.max(g.measureText(t).width, o.lock ? g.measureText(o.lock).width : 0) + 22 * D, h = (o.lock ? 40 : 26) * D, top = ((this.brow || 0) + 6) * this.dpr, X = cl(w / 2 + 6 * D, this.W - w / 2 - 6 * D, X0), Y = cl(top + h / 2, this.H - ((this.sill || 0) + 6) * this.dpr - h / 2, Y0 + { N: 46, S: -56, W: -46, E: -46 }[o.e.side] * c.k * 0.8)
+      g.fillStyle = '#1b1030'; g.fillRect(Math.round(X - w / 2 - 2 * D), Math.round(Y - h / 2 - 2 * D), Math.round(w + 4 * D), Math.round(h + 4 * D)); g.fillStyle = o.lock ? '#475569' : '#7c4a1e'; g.fillRect(Math.round(X - w / 2), Math.round(Y - h / 2), Math.round(w), Math.round(h)); g.fillStyle = o.lock ? '#64748b' : '#a16232'; g.fillRect(Math.round(X - w / 2), Math.round(Y - h / 2), Math.round(w), Math.round(3 * D)); g.fillStyle = '#fff7ed'; g.fillText(t, X, Y + D - (o.lock ? 8 * D : 0)); if (o.lock) { g.font = `600 ${11 * D}px "IBM Plex Sans Thai", system-ui, sans-serif`; g.fillStyle = '#fde68a'; g.fillText(o.lock, X, Y + 10 * D) } }
+    g.textBaseline = 'alphabetic'
   }
   shadow(g, x, y, r) { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), r, r * 0.38, 0, 0, TAU); g.fill() }
   /** one of the four (64 px cells, feet near the lower edge) */
@@ -213,9 +232,9 @@ export class Stage {
   shot(a, b, ms, o = {}) { const [x0, y0] = a, [x1, y1] = b; this.parts.push({ k: 'shot', x0, y0, x1, y1, arc: 8, z: 26, life: ms / 1000 / this.speed, max: ms / 1000 / this.speed, ...o }) }
   /** the forest is dim, the night darker; the party carries its own light */
   light(g, c, m) {
-    const night = this.night || 0, al = Math.min(0.62, (m.dim || 0) + night * 0.4); if (al <= 0.02) return; const s = 4, w = Math.ceil(this.W / s / 4), h = Math.ceil(this.H / s / 4), l = (this.lc ??= document.createElement('canvas')); if (l.width !== w || l.height !== h) { l.width = w; l.height = h } const q = l.getContext('2d'), sc = 1 / (s * 4); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.fillStyle = m.set === 'deep' ? `rgba(4,16,34,${al})` : `rgba(14,16,52,${al})`; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-out'
+    const night = this.night || 0, al = Math.min(0.62, (m.dim || 0) + night * 0.4); if (al <= 0.02) return; const s = 4, w = Math.ceil(this.W / s / 4), h = Math.ceil(this.H / s / 4), l = (this.lc ??= document.createElement('canvas')); if (l.width !== w || l.height !== h) { l.width = w; l.height = h } const q = l.getContext('2d'), sc = 1 / (s * 4); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.fillStyle = `rgba(${groundOf(m).dark},${al})`; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-out'
     const hole = (x, y, r, p) => { const X = (x * c.k + c.x) * sc, Y = (y * c.k + c.y) * sc, R = r * c.k * sc; if (X < -R || Y < -R || X > w + R || Y > h + R) return; const G = q.createRadialGradient(X, Y, 0, X, Y, R); G.addColorStop(0, `rgba(0,0,0,${p})`); G.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = G; q.fillRect(X - R, Y - R, R * 2, R * 2) }
-    const f = this.fight; if (f) hole(f.cx, f.cy - 10, 170, 0.95); else hole(this.me.x, this.me.y - 18, 118, 0.85); const fl = 1 + Math.sin(this.t * 7) * 0.04; for (const o of m.things) if (['stumplamp', 'lamp', 'heart', 'altar', 'rune', 'smith', 'bake', 'lib', 'guild'].includes(o.k)) hole(o.x, o.y - 24, (o.k === 'heart' ? 120 : 74) * fl, 0.8); for (const e of this.ents) if (e.glow) hole(e.x, e.y - 14, e.glow * fl, 0.95); for (const p of this.packs) p.mobs.forEach((o) => o.glow && hole(o.x, o.y - 24, 60, 0.9))
+    const f = this.fight; if (f) hole(f.cx, f.cy - 10, 170, 0.95); else hole(this.me.x, this.me.y - 18, 118, 0.85); const fl = 1 + Math.sin(this.t * 7) * 0.04; for (const o of m.things) if (LIT[o.k]) hole(o.x, o.y - 24, LIT[o.k] * fl, 0.8); for (const e of this.ents) if (e.glow) hole(e.x, e.y - 14, e.glow * fl, 0.95); for (const p of this.packs) p.mobs.forEach((o) => o.glow && hole(o.x, o.y - 24, 60, 0.9))
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(l, 0, 0, this.W, this.H); g.imageSmoothingEnabled = false
   }
   /** signs over heads out in the field: ! when seen, z when asleep, names of who is near */
