@@ -30,11 +30,11 @@ const landOf = (camp) => Object.values(MAPS).find((m) => (m.camps || []).some((c
 /** what lights it again: wood, or everyday remains of the land */
 export const fuel = (camp) => { const l = landOf(camp); return l ? [{ wood: 2 }, { [`${l}:N`]: 3 }] : [] }
 export const known = (w, camp) => camp === 'town' || !!w?.camps?.[camp]
-/** milliseconds it still burns (the fire of the town always does); a clock that was set back makes no longer fire */
-export const burns = (w, camp, now = Date.now()) => (camp === 'town' ? Infinity : cl(0, BURNS, (w?.lit?.[camp] || 0) - now))
+/** milliseconds it still burns (the fire of the town always does). walk.lit = { camp: [until, receipt of the fuel] }: a fire whose fuel two devices could not both pay is out. A clock that was set back makes no longer fire */
+export const burns = (w, camp, now = Date.now()) => { if (camp === 'town') return Infinity; const [to, id] = w?.lit?.[camp] || [0]; return id && w.rc?.[id]?.no ? 0 : cl(0, BURNS, to - now) }
 /** light it: the first time on a map is free. → farm, or null when there is nothing to burn or it burns already */
 export function light(f, camp, need, uid, now = Date.now()) {
   const w = f.walk || {}; if (!landOf(camp) || burns(w, camp, now) > 0) return null; let out = f
   if (known(w, camp)) { if (!need || !fuel(camp).some((q) => JSON.stringify(q) === JSON.stringify(need)) || !canGive(need, f.bag || {})) return null; const add = takeOf(need, f.bag || {}); out = add && settle(f, uid, { add, t: now }); if (!out) return null }
-  const lit = Object.fromEntries(Object.entries(out.walk?.lit || {}).filter(([, t]) => t > now)); return { ...out, walk: { ...out.walk, camps: { ...out.walk?.camps, [camp]: 1 }, lit: { ...lit, [camp]: now + BURNS } } }
+  const lit = Object.fromEntries(Object.entries(out.walk?.lit || {}).filter(([, t]) => t[0] > now)); return { ...out, walk: { ...out.walk, camps: { ...out.walk?.camps, [camp]: 1 }, lit: { ...lit, [camp]: [now + BURNS, known(w, camp) ? uid : null] } } }
 }

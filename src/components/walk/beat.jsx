@@ -12,11 +12,11 @@ export const TAPS = { normal: ['ปกติ', 'ช่วง PERFECT และ G
 export const tapMode = () => { try { const v = localStorage.getItem('wk_tap'); return TAPS[v] ? v : 'normal' } catch { return 'normal' } }
 export const setTapMode = (v) => { try { localStorage.setItem('wk_tap', v) } catch { /* private window */ } }
 
-/** one blow at a time. go() → 0 missed, 1 GOOD, 2 PERFECT. o.told(grade, side) comes the moment it is decided, long before the blow lands (owner 31 Dec 2026: "มันดูไม่ออก … ว่าเรากดดีไม่ดี เพราะเราต้องโฟกัสที่เกจ"); side -1 = too early, 1 = too late, at = where the marks stood */
+/** one blow at a time. go() → 0 missed, 1 GOOD, 2 PERFECT. o.told(grade, side) comes the moment it is decided, long before the blow lands (owner 31 Dec 2026: "มันดูไม่ออก … ว่าเรากดดีไม่ดี เพราะเราต้องโฟกัสที่เกจ"); side -1 = too early, 1 = too late, u = where the marks stood at the press by the same clock as the grade, 1 = in the middle */
 export function makeJudge() {
   const J = { on: null, last: 0 }
   J.go = (kind, hold = false, o = {}) => new Promise((done) => {
-    const [ms, p0, g0] = BEATS[kind], k = tapMode() === 'wide' ? 1.5 : 1, b = { ms, p: p0 * k, g: g0 * k, hold, t0: performance.now(), s: null, r: null, ...o }; J.on = b; b.tell = (g, side = 1) => { if (b.said) return; b.said = 1; b.told?.(g, side, J.at()) }
+    const [ms, p0, g0] = BEATS[kind], k = tapMode() === 'wide' ? 1.5 : 1, b = { ms, p: p0 * k, g: g0 * k, hold, t0: performance.now(), s: null, r: null, ...o }; J.on = b; b.tell = (g, side = 1, u = 1.3) => { if (b.said) return; b.said = 1; b.told?.(g, side, u) }
     let raf = 0; const end = (r) => { if (J.on !== b) return; J.on = null; cancelAnimationFrame(raf); done(r) }; b.end = end
     const f = () => {
       const now = performance.now(), e = now - b.t0
@@ -26,9 +26,9 @@ export function makeJudge() {
     }; raf = requestAnimationFrame(f)
   })
   const grade = (d, b) => (Math.abs(d) <= b.p ? 2 : Math.abs(d) <= b.g ? 1 : d < 0 ? -1 : 0)
-  J.down = (t = performance.now(), id = 0) => { const b = J.on; if (!b || b.r != null) return; if (b.hold) { if (b.s == null) { b.s = t; b.id = id; b.held?.() } } else { b.r = grade(t - b.t0 - LAG - b.ms, b); b.tell(Math.max(0, b.r), b.r < 0 ? -1 : 1) } }
+  J.down = (t = performance.now(), id = 0) => { const b = J.on; if (!b || b.r != null) return; if (b.hold) { if (b.s == null) { b.s = t; b.id = id; b.held?.() } } else { b.r = grade(t - b.t0 - LAG - b.ms, b); b.tell(Math.max(0, b.r), t - b.t0 - LAG < b.ms ? -1 : 1, (t - b.t0 - LAG) / b.ms) } }
   /** only the finger that holds may let go; a touch taken away by the phone is a miss, not a shot */
-  J.up = (t = performance.now(), id = 0, lost = false) => { const b = J.on; if (b?.hold && b.s != null && b.r == null && b.id === id) { const q = lost ? 0 : grade(t - b.s - b.ms, b); b.r = Math.max(0, q); b.tell(b.r, q < 0 ? -1 : 1) } }
+  J.up = (t = performance.now(), id = 0, lost = false) => { const b = J.on; if (b?.hold && b.s != null && b.r == null && b.id === id) { const q = lost ? 0 : grade(t - b.s - b.ms, b); b.r = Math.max(0, q); b.tell(b.r, t - b.s < b.ms ? -1 : 1, (t - b.s) / b.ms) } }
   J.stop = () => J.on?.end(0)
   /** 0 to 1 and a little over: how near the marks are */
   J.at = () => { const b = J.on; return !b ? null : (b.hold ? (b.s == null ? 0 : performance.now() - b.s) : performance.now() - b.t0) / b.ms }
@@ -45,7 +45,7 @@ export function Pad({ judge, pad }) {
 /** how the press was, at the thumb, where his eyes are: colour, word, the marks frozen where he pressed. It outlives the pad and never holds up the fight */
 export const SHOWN = 520
 export function Stamp({ at }) {
-  const [ms, p, g] = BEATS[at.kind], k = tapMode() === 'wide' ? 1.5 : 1, x = Math.max(0, Math.min(50, at.u * 50))
+  const [ms, p, g] = BEATS[at.kind], k = tapMode() === 'wide' ? 1.5 : 1, x = Math.max(0, Math.min(94, at.u * 50)) // past the middle they have crossed: too late
   return <div className="wk-stamp" data-g={at.g} data-testid="walk-stamp" aria-live="polite"><div className="bar"><i style={{ width: `${(g * k / ms) * 100}%` }} /><i className="p" style={{ width: `${(p * k / ms) * 100}%` }} /><b style={{ left: `${x}%` }} /><b style={{ left: `${100 - x}%` }} /></div><div className="say"><b>{at.g === 2 ? 'PERFECT' : at.g ? 'GOOD' : at.side < 0 ? 'เร็วไป' : 'ช้าไป'}</b></div></div>
 }
 /** the whole screen takes the knock: hard for PERFECT, light for GOOD, none for a miss. Android phones shake in the hand too, iPhone browsers cannot */

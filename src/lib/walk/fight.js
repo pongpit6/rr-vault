@@ -368,7 +368,7 @@ export function act(S, key, to = null, good = false) {
   else if (key === 'mend') heal(S, u, o, k.heal * well, ev)
   else if (key === 'dawn') { S.song = 3; S.tune = TAP[+good || 0]; ev.push({ e: 'song' }) }
   else if (key === 'clean') { cleanse(o, ev); heal(S, u, o, k.heal * well, ev) }
-  else if (key === 'share') { const w = alive(S, 'us').filter((q) => q.id !== o.id).sort((a, b) => b.hp / b.max - a.hp / a.max)[0]; if (w) { const m = (o.hp / o.max + w.hp / w.max) / 2, up = Math.min(m, top(o) / o.max) - o.hp / o.max /* no more is given than he can take */; for (const [q, d] of [[o, up], [w, -up]]) { const n = Math.max(1, Math.round(q.hp + q.max * d)) - q.hp; q.hp += n; ev.push({ e: n >= 0 ? 'heal' : 'give', to: q.id, n: Math.abs(n) }) } } }
+  else if (key === 'share') { const w = alive(S, 'us').filter((q) => q.id !== o.id).sort((a, b) => b.hp / b.max - a.hp / a.max)[0]; if (w) { const m = (o.hp / o.max + w.hp / w.max) / 2, up = Math.max((w.hp - top(w)) / w.max, Math.min(m, top(o) / o.max) - o.hp / o.max) /* neither gets more than his wound leaves room for */; for (const [q, d] of [[o, up], [w, -up]]) { const n = Math.max(1, Math.round(q.hp + q.max * d)) - q.hp; q.hp += n; ev.push({ e: n >= 0 ? 'heal' : 'give', to: q.id, n: Math.abs(n) }) } } }
   else if (key === 'still') { for (const f of alive(S, 'foe')) { push(S, f, 0.5); ev.push({ e: 'late', to: f.id }) } }
   else if (key === 'haste') { o.at = S.t; ev.push({ e: 'hasten', to: o.id }) }
   else if (key === 'bless') { for (const q of alive(S, 'us')) { q.blessed = 0.35 + (u.rank.bless || 0) * k.up; heal(S, u, q, k.heal * well, ev) } ev.push({ e: 'bless' }) }
@@ -495,7 +495,7 @@ export function item(S, id, to = null) {
   const us = alive(S, 'us'), o = unit(S, to)
   if (id === 'trap') { const f = o?.side === 'foe' && o.hp > 0 ? o : null; if (!f) return null; push(S, f, 0.9); ev.push({ e: 'late', to: f.id }) }
   else if (id === 'plate') { const f = o?.side === 'us' && o.hp > 0 ? o : u; f.ward = Math.max(f.ward || 0, Math.round(f.max * 0.25)); ev.push({ e: 'ward', to: f.id }) }
-  else if (id === 'mist') us.forEach((q) => { mends(q, 0.2); heal(S, null, q, 0.2, ev) })
+  else if (id === 'mist') { if (us.every((q) => q.hp >= q.max)) return null; us.forEach((q) => { mends(q, 0.2); heal(S, null, q, 0.2, ev) }) }
   else if (id === 'bandage') { const f = o?.side === 'us' && o.hp > 0 ? o : worst(us); if (f.hp >= f.max) return null; mends(f, 0.35); heal(S, null, f, 0.35, ev) }
   else if (id === 'antidote') { if (!us.some(sick)) return null; us.forEach((q) => cleanse(q, ev)) }
   else if (id === 'soup') { if (!us.some((q) => q.cold || q.hp < q.max)) return null; for (const q of us) if (q.cold) { q.cold = false; ev.push({ e: 'cured', to: q.id }) } us.forEach((q) => { mends(q, 0.2); heal(S, null, q, 0.2, ev) }) }
@@ -503,7 +503,7 @@ export function item(S, id, to = null) {
   else if (id === 'frostoil' || id === 'fireoil') { const f = o?.side === 'us' && o.hp > 0 ? o : u, el = id === 'fireoil' ? 'fire' : 'ice'; f.oil = { el, n: 3 }; ev.push({ e: 'oil', to: f.id, el }) }
   else if (id === 'tonic') { if (S.mana >= MANA.max) return null; gain(S, 3, ev) }
   else if (id === 'smoke') { const hot = alive(S, 'foe').filter((f) => f.plan && !f.halt && !f.plan.soft && (f.plan.m || f.plan.k === 'bomb')); if (!hot.length) return null; for (const f of hot) f.plan = { ...f.plan, soft: 1, ...(f.plan.m ? { m: f.plan.m * 0.5 } : {}), ...(f.plan.k === 'bomb' ? { x: f.plan.x * 0.5 } : {}), say: `${f.plan.say} (เบาลง)` }; ev.push({ e: 'smoke' }) }
-  else if (id === 'potion') { const d = S.units.filter((q) => q.side === 'us' && q.hp <= 0)[0]; if (d) { mends(d, 0.6); d.hp = Math.min(top(d), Math.round(d.max * 0.5)); d.at = S.t + step(d) * 0.5; d.waited = false; ev.push({ e: 'rise', to: d.id }) } else { const f = worst(us); mends(f, 0.6); heal(S, null, f, 0.6, ev) } }
+  else if (id === 'potion') { const d = S.units.filter((q) => q.side === 'us' && q.hp <= 0)[0]; if (d) { mends(d, 0.6); d.hp = Math.min(top(d), Math.round(d.max * 0.5)); d.at = S.t + step(d) * 0.5; d.waited = false; ev.push({ e: 'rise', to: d.id }) } else { const f = worst(us); if (f.hp >= f.max) return null; mends(f, 0.6); heal(S, null, f, 0.6, ev) } }
   else return null
   S.items++; ev.unshift({ e: 'item', id, to }); return ev
 }
