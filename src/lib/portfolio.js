@@ -82,7 +82,7 @@ export function logoCandidates(asset) {
 /** the calendar day the shown change belongs to: a New York day for what is traded there, else a Bangkok day; at = the same moment in Bangkok */
 export function sessionOf(a, quotes, today = todayBkk()) {
   const t = quotes[a.source === 'thaigold' ? 'GC=F' : a.symbol]?.time, at = t > 0 ? todayBkk(new Date(t)) : today
-  return { at, day: t > 0 && a.currency === 'USD' && a.type !== 'crypto' ? new Date(t).toLocaleDateString('sv-SE', { timeZone: 'America/New_York' }) : at }
+  return { t, at, day: t > 0 && a.currency === 'USD' && a.type !== 'crypto' ? new Date(t).toLocaleDateString('sv-SE', { timeZone: 'America/New_York' }) : at }
 }
 export function computePortfolio(assets, txns, quotes) {
   const fxNow = fxUSDTHB(quotes)
@@ -132,7 +132,8 @@ export function computePortfolio(assets, txns, quotes) {
       const c = l.costTHB * frac
       let v, pricePnl, fxPnl
       // from which price today's move counts for this lot: yesterday's close; what he paid when he bought it during that day; nothing when he bought it after the price was made
-      const d = l.txn.date, from = prevP == null || d > ses.at ? null : d >= ses.day ? l.price : prevP
+      // (a New York price of the small hours: what is noted twelve hours later belongs to the next evening)
+      const d = l.txn.date, late = d > ses.day && Date.parse(l.txn.createdAt) > ses.t + 432e5, from = prevP == null || d > ses.at || late ? null : d >= ses.day ? l.price : prevP
       if (a.type === 'derivative') {
         // value = margin still posted + unrealized P/L on the open contracts
         const sign = l.side === 'short' ? -1 : 1

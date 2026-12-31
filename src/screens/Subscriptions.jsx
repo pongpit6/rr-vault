@@ -104,7 +104,7 @@ export function SubForm({ open, initial, onClose }) {
   const remove = useStore((s) => s.remove)
   const { accounts, balances, settings, quotes } = useVault()
   const [f, setF] = useState(null)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(''), privacy = useStore((s) => s.ui.privacy)
   const editing = !!initial?.id
 
   useEffect(() => {
@@ -170,7 +170,7 @@ export function SubForm({ open, initial, onClose }) {
       <div className="grid grid-cols-[1fr_auto] gap-2 mt-4">
         <div>
           <Label>ราคาต่อรอบ</Label>
-          <input className="field num text-lg" inputMode="decimal" placeholder="0" value={f.amountStr} onChange={(e) => set({ amountStr: e.target.value })} />
+          <input className="field num text-lg" inputMode="decimal" placeholder="0" value={f.amountStr} onChange={(e) => set({ amountStr: e.target.value })} style={privacy ? { WebkitTextSecurity: 'disc' } : undefined} data-testid="sub-amount" />
         </div>
         <div>
           <Label>สกุลเงิน</Label>

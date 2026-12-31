@@ -46,7 +46,7 @@ try {
     // each bracket, against the sum written out by hand
     for (const [net, tax] of [[150000, 0], [300000, 7500], [500000, 27500], [750000, 65000], [1000000, 115000], [2000000, 365000], [5000000, 1265000], [6000000, 1615000]]) ok(X.taxOn(net).tax === tax, `bracket ${net}`)
     // 7: whose insurance
-    for (const [w, id] of [['ประกันสุขภาพแม่', 'parents'], ['ประกันสุขภาพคุณพ่อ', 'parents'], ['ประกันพ่อแม่', 'parents'], ['ประกันสุขภาพมารดา', 'parents'], ['ประกันชีวิตแม่', undefined], ['ประกันสุขภาพ', 'health'], ['ประกันชีวิต', 'life'], ['ประกันสังคม', 'ss'], ['ข้าวกับแม่', undefined]]) ok(X.deductionOf(w)?.id === id, `${w} → ${X.deductionOf(w)?.id}`)
+    for (const [w, id] of [['ประกันสุขภาพแม่', 'parents'], ['ประกันสุขภาพคุณพ่อ', 'parents'], ['ประกันพ่อแม่', 'parents'], ['ประกันสุขภาพมารดา', 'parents'], ['ประกันชีวิตแม่', undefined], ['ประกันสุขภาพ', 'health'], ['ประกันชีวิต', 'life'], ['ประกันสังคม', 'ss'], ['ข้าวกับแม่', undefined], ['ประกันรถยนต์พ่อ', undefined], ['ประกันอัคคีภัยบ้านแม่', undefined], ['life insurance พ่อ', undefined], ['AIA แม่', undefined], ['health insurance mother', 'parents'], ['ประกันสุขภาพ แม่นยำ', 'health'], ['ประกันสังคมแม่บ้าน', 'ss']]) ok(X.deductionOf(w)?.id === id, `${w} → ${X.deductionOf(w)?.id}`)
     // 4: the 31st stays the 31st
     const walk = (sub, n) => { const out = []; let d = sub.nextDate; for (let i = 0; i < n; i++) { d = S.nextOf(sub, d); out.push(d) } return out.join(' ') }
     ok(walk({ cycle: 'monthly', nextDate: '2027-01-31' }, 4) === '2027-02-28 2027-03-31 2027-04-30 2027-05-31', walk({ cycle: 'monthly', nextDate: '2027-01-31' }, 4))
@@ -59,6 +59,12 @@ try {
     R.usePrices.setState({ quotes: {} }); S.processDueSubs(); ok(put.length === 0, 'written with a guessed rate')
     R.usePrices.setState({ quotes: { 'THB=X': { price: 32.5 } } }); S.processDueSubs()
     ok(put.filter(([k]) => k === 'txn').every(([, d]) => d.amount === 650) && put.find(([k]) => k === 'txn')[1].date === '2026-01-31' && put.at(-1)[0] === 'sub' && put.at(-1)[1].day === 31, 'the real rate, or the day is not kept')
+    // the day lost by an older version comes back, and a payment another device wrote in the same short month is not written again
+    ok(S.withDay({ cycle: 'monthly', nextDate: '2026-02-28' }, ['2025-12-31', '2026-01-31']).day === 31 && !S.withDay({ cycle: 'monthly', nextDate: '2026-02-28' }, ['2026-01-28']).day && !S.withDay({ cycle: 'monthly', nextDate: '2026-03-15' }, ['2026-01-31']).day, 'the lost day')
+    const run2 = (sub2, ids) => { const got = []; Q.useStore.setState({ items: { u: { id: 'u', kind: 'sub', data: { ...sub, ...sub2 } }, ...Object.fromEntries(ids.map((d) => [`sub-u-${d}`, { id: `sub-u-${d}`, kind: 'txn', data: {} }])) }, put: (k, d) => k === 'txn' && got.push(d.date) }); S.processDueSubs(); return got.filter((d) => d < '2026-06').join(' ') }
+    ok(run2({ nextDate: '2026-02-28' }, ['2026-01-31']) === '2026-02-28 2026-03-31 2026-04-30 2026-05-31', `lost day ${run2({ nextDate: '2026-02-28' }, ['2026-01-31'])}`)
+    ok(run2({ nextDate: '2026-03-31', day: 31 }, ['2026-02-28', '2026-03-28', '2026-04-28']) === '2026-05-31', `twice ${run2({ nextDate: '2026-03-31', day: 31 }, ['2026-02-28', '2026-03-28', '2026-04-28'])}`)
+    ok(run2({ nextDate: '2026-02-20' }, ['2026-02-03']).startsWith('2026-02-20 2026-03-20'), 'a new date in the same month is a payment of its own')
     Q.useStore.setState(old, true)
     // 5: a lot bought during the day counts from what was paid
     const a = [{ id: 'x', type: 'stock', currency: 'THB', symbol: 'A.BK' }], lot = (date, price) => ({ kind: 'trade', side: 'buy', assetId: 'x', qty: 10, price, amount: 10 * price, fx: 1, date, createdAt: date }), at = Date.parse('2026-12-30T16:30:00+07:00'), q = { 'A.BK': { price: 110, changePct: 10, time: at } }
@@ -66,6 +72,7 @@ try {
     ok(day(lot('2026-12-29', 90)) === 100 && day(lot('2026-12-30', 108)) === 20 && day(lot('2026-12-31', 110)) === 0 && day(lot('2026-12-29', 90), lot('2026-12-30', 108)) === 120, `today ${day(lot('2026-12-30', 108))}`)
     const us = [{ id: 'x', type: 'stock', currency: 'USD', symbol: 'US' }], uq = { US: { price: 110, changePct: 10, time: Date.parse('2026-12-31T04:00:00+07:00') }, 'THB=X': { price: 30 } }, ud = (d) => P.computePortfolio(us, [{ ...lot(d, 108), fx: 30, amount: 32400 }], uq).dayPnl
     ok(ud('2026-12-29') === 3000 && ud('2026-12-30') === 600 && ud('2026-12-31') === 600, `New York evening ${ud('2026-12-30')}`)
+    ok(P.computePortfolio(us, [{ ...lot('2026-12-31', 108), fx: 30, amount: 32400, createdAt: '2026-12-31T22:00:00+07:00' }], uq).dayPnl === 0, 'bought after the price was made')
     const dv = [{ id: 'x', type: 'derivative', currency: 'THB', symbol: 'A.BK', multiplier: 200 }], ds = (d, dir) => P.computePortfolio(dv, [{ ...lot(d, 108), dir }], q).dayPnl
     ok(ds('2026-12-29', 'long') === 20000 && ds('2026-12-30', 'short') === -4000, 'contracts')
   }
