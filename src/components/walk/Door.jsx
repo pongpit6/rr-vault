@@ -1,7 +1,9 @@
 /** The doors to the walking hunt on the ordinary pages, and the same quests and crafts for him who would rather press than walk. */
 import { Suspense, useEffect, useState } from 'react'
 import { lazyPage } from '../../lib/lazyPage'
-import { onWalk, openWalk } from '../../lib/walk/open'
+import { onWalk, openLand, openWalk } from '../../lib/walk/open'
+import { landOf, look, propOf, xy } from '../../lib/land/land'
+import { span } from '../../lib/land/crops'
 import { useStore } from '../../store'
 import { MAP_BY_ID, mapUnlocked, keepsBoss, BOSS_KEEP } from '../../lib/farm'
 import { walking } from '../../lib/walk/lease'
@@ -16,11 +18,12 @@ import { ScrollText, Hammer, Emo } from '../px'
 import './walk.css'
 
 function Card({ icon: I, title, right, children, testid }) { return <section className="px-card p-3" data-testid={testid}><div className="flex items-center gap-2 mb-2"><I size={18} /><h3 className="lq-h2 flex-1"><EnTitle t={title} /></h3>{right}</div>{children}</section> }
-const WalkHunt = lazyPage(() => import('./WalkHunt'))
+const WalkHunt = lazyPage(() => import('./WalkHunt')), LandPlay = lazyPage(() => import('../land/LandPlay'))
 export function WalkRoot({ rpg }) {
   const [at, setAt] = useState(null), setUi = useStore((s) => s.setUi)
   useEffect(() => onWalk((x) => { sfx('open'); setAt(x) }), []); useEffect(() => { setUi({ walkOpen: !!at }) }, [!!at]) // eslint-disable-line react-hooks/exhaustive-deps
-  return at ? <Suspense fallback={<div className="wk wk-load">กำลังเปิดแผนที่</div>}><WalkHunt rpg={rpg} start={at.start} onClose={() => setAt(null)} /></Suspense> : null
+  const shut = () => setAt((x) => (x === at ? null : x)) // one page may open the other while it closes
+  return at ? <Suspense fallback={<div className="wk wk-load">กำลังเปิดแผนที่</div>}>{at.land ? <LandPlay key="land" rpg={rpg} spot={at.spot} onClose={shut} /> : <WalkHunt key="walk" rpg={rpg} start={at.start} at={at.at} onClose={shut} />}</Suspense> : null
 }
 /** the card on the hunt page */
 export function WalkDoor({ rpg }) {
@@ -31,6 +34,13 @@ export function WalkDoor({ rpg }) {
       <div>{open.length ? <button type="button" className="wk-go" onClick={() => openWalk(last?.land ? null : open[0])} data-testid="walk-go">{last?.land ? `กลับไป${last.th}` : `เข้า${MAP_BY_ID[open[0]].name}`}</button> : <span className="sm">ยังไม่มีดินแดนที่เปิด</span>}<button type="button" className="wk-go alt" onClick={() => openWalk('town')} data-testid="walk-town">เดินในเมือง</button></div>
       {camping && <p className="sm">แคมป์ยังตั้งอยู่ กลับจากเดินแล้วทีมพักต่อเอง</p>}</div>
   </section>
+}
+/** the way to his own land (components/land), on the hunt page and in the town */
+export function LandDoor({ rpg }) {
+  const L = landOf(rpg.farm), now = Date.now(), beds = Object.entries(L.c).filter(([, c]) => c.p).map(([k]) => look(L, ...xy(k), now)), ripe = beds.filter((v) => v.ripe).length, dry = beds.filter((v) => v.dry).length, next = beds.filter((v) => !v.ripe).sort((a, b) => a.left - b.left)[0]
+  return <section className="wk-door ld-door" data-testid="land-door-card"><div className="pic" aria-hidden="true"><img src={`./sprites/${propOf(L, 'house')}.png`} alt="" /><img src="./sprites/ld_apple.png" alt="" /></div>
+    <div className="tx"><h3>Homestead<small>ที่ดินของเรา</small></h3><p>ปลูกผัก ตกปลา สร้างบ้านและจัดที่ดินเอง ทำอาหารไว้รักษาแผลตอนล่า ระหว่างนั้นทีมยังล่า Idle ต่อ</p><p className="sm" data-testid="land-now">{!L.t ? 'ผืนแรกได้ฟรี สวนกับปลาเดิมย้ายมาครบ' : ripe ? `เก็บได้ ${ripe} แปลง` : dry ? `ดินแห้ง ${dry} แปลง` : next ? `${next.crop.th}โตในอีก ${span(next.left)}` : 'แปลงว่างอยู่'}</p>
+      <div><button type="button" className="wk-go" onClick={() => openLand()} data-testid="land-door">ไปที่ดินของเรา</button><button type="button" className="wk-go alt" onClick={() => openLand('fish')} data-testid="land-door-fish">ตกปลา</button></div></div></section>
 }
 /** what the party does while he is away: one switch, never a surprise (owner 30 Dec 2026: "พอปลดตั้งแคมป์ Idle มันก็ออกล่าทันที") */
 export function HuntMode({ rpg }) {

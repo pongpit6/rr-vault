@@ -18,7 +18,7 @@ import { lifeOf, livesOf } from '../lib/mapLife'
 import CardAlbum, { PityBar } from './CardAlbum'
 import * as HA from '../lib/huntAdvice'
 import HuntFull from './HuntFull'
-import { WalkDoor, HuntMode } from './walk/Door'
+import { WalkDoor, HuntMode, LandDoor } from './walk/Door'
 import { GLOW_CARD, CARD_DROP, abilityOf, cardPct, pityNeed } from '../lib/cards'
 import { glowBoosted } from '../lib/rarity'
 import { CORE_LORE, CORE_STORY, CORE_STEPS, CORE_CAST } from '../lib/crystalLore'
@@ -259,6 +259,7 @@ export function Hunt({ rpg, route = null }) {
       <AwayCard rpg={rpg} />
       {!wide && <HuntBattleCard rpg={rpg} />}
       <WalkDoor rpg={rpg} />
+      <LandDoor rpg={rpg} />
       <HuntMode rpg={rpg} />
       <Energy rpg={rpg} />
       {route}

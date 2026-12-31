@@ -37,11 +37,13 @@ export const PROP = {
   ravenfount: P('wk_ravenfount', 110, 116, 46, 25), portal: P('wk_portal', 118, 115, 49, 25), curtain: P('wk_curtain', 59, 54), candlestand: P('wk_candlestand', 47, 64, 16, 14), grave: P('wk_grave', 46, 40, 16, 8), blackrose: P('wk_blackrose', 50, 39, 18, 8), gargstone: P('wk_gargstone', 66, 76, 23, 16), marble: P('wk_marble', 61, 70, 21, 15),
   bookpile: P('wk_bookpile', 44, 37, 15, 8), inktable: P('wk_inktable', 43, 48, 15, 10), coffinup: P('wk_coffinup', 58, 72, 20, 15), darkshard: P('wk_darkshard', 46, 45, 16, 9), ironfence: P('wk_ironfence', 52, 46, 18, 10), violetbowl: P('wk_violetbowl', 31, 64, 11, 14), dyedcloth: P('wk_dyedcloth', 46, 35), brokenmirror: P('wk_brokenmirror', 41, 62, 14, 13),
   cage: P('wk_cage', 44, 61, 15, 13),
+  // his own land (GPT, own designs): foot = what one bumps into
+  ...Object.fromEntries([['house1', 108, 108, 48, 34], ['house2', 122, 110, 54, 34], ['house3', 142, 135, 60, 36], ['kitchen', 96, 83, 42, 26], ['tank', 104, 103, 46, 34], ['green', 104, 104, 46, 34], ['cart', 96, 85, 38, 16], ['board', 63, 66, 26, 8], ['fence', 33, 23, 16, 7], ['fencev', 10, 40, 6, 30], ['bed', 34, 26, 15, 14], ['box', 33, 31, 15, 10], ['bench', 42, 31, 17, 9], ['scarecrow', 43, 56, 7, 6], ['lantern', 30, 56, 6, 5], ['bath', 31, 42, 9, 7], ['bin', 38, 33, 16, 12], ['arch', 66, 65], ['apple', 66, 72, 9, 8], ['picnic', 50, 29, 22, 10], ['toymill', 32, 58, 4, 4], ['well', 44, 58, 17, 13], ['pots', 40, 35, 15, 9], ['weed', 32, 27], ['thistle', 34, 30], ['stump', 38, 30, 14, 10], ['rock', 40, 29, 16, 11], ['pebbles', 28, 19], ['branch', 38, 24], ['bramble', 38, 31, 14, 9], ['sale', 34, 46, 5, 5]].map(([k, w, h, a, b]) => [`ld_${k}`, P(`ld_${k}`, w, h, a, b)])),
 }
 /** things that shine at night and in the dark: how far */
-export const LIT = { octo: 130, stumplamp: 74, lamp: 74, heart: 120, altar: 74, rune: 74, smith: 74, bake: 74, lib: 74, guild: 74, mill: 80, minelight: 118, bigcrystal: 120, blueshard: 44, violetshard: 44, caveshroom: 40, crookedlamp: 96, greenshroom: 40, witchhut: 90, firebowl: 90, cabin: 100, snowlight: 96, icecave: 90, icecluster: 40, ironbowl: 96, lavarock: 44, lavafount: 100, firepit: 130, firealtar: 96, blacktower: 110, ashtree: 90, firenest: 60, violetbowl: 104, candlestand: 92, darkshard: 44, blackthrone: 100, ravenfount: 90, moonwindow: 104, books: 70, castlegate: 100 }
+export const LIT = { ld_lantern: 84, ld_kitchen: 74, ld_house1: 60, ld_house2: 90, ld_house3: 110, octo: 130, stumplamp: 74, lamp: 74, heart: 120, altar: 74, rune: 74, smith: 74, bake: 74, lib: 74, guild: 74, mill: 80, minelight: 118, bigcrystal: 120, blueshard: 44, violetshard: 44, caveshroom: 40, crookedlamp: 96, greenshroom: 40, witchhut: 90, firebowl: 90, cabin: 100, snowlight: 96, icecave: 90, icecluster: 40, ironbowl: 96, lavarock: 44, lavafount: 100, firepit: 130, firealtar: 96, blacktower: 110, ashtree: 90, firenest: 60, violetbowl: 104, candlestand: 92, darkshard: 44, blackthrone: 100, ravenfount: 90, moonwindow: 104, books: 70, castlegate: 100 }
 /** plants that move in the wind, and those that rustle and hide who stands in them */
-export const SWAY = { oak: 1, pine: 1, deeptree: 1, pots: 1, bush: 2, fern: 2, flowers: 2, grass: 3, herb: 2, fruit: 1, mgrass: 3, reedtuft: 3, drygrass: 3, snowgrass: 3, ashgrass: 3, curtain: 3, birch: 1, blossom: 1, willow: 1, datepalm: 1, firsnow: 1, smallfir: 1, whitebush: 2, poppy: 3, cornflower: 3, dandelion: 3, wheat: 2, fireflower: 2, aloe: 2, blackrose: 2 }, HIDE = new Set(['grass', 'mgrass', 'reedtuft', 'drygrass', 'snowgrass', 'ashgrass', 'curtain']), SOFT = new Set(['grass', 'fern', 'flowers', 'herb', 'mush', 'mgrass', 'reedtuft', 'drygrass', 'snowgrass', 'ashgrass', 'curtain', 'poppy', 'cornflower', 'dandelion', 'aloe', 'fireflower'])
+export const SWAY = { ld_weed: 2, ld_thistle: 2, ld_bramble: 1, ld_apple: 1, oak: 1, pine: 1, deeptree: 1, pots: 1, bush: 2, fern: 2, flowers: 2, grass: 3, herb: 2, fruit: 1, mgrass: 3, reedtuft: 3, drygrass: 3, snowgrass: 3, ashgrass: 3, curtain: 3, birch: 1, blossom: 1, willow: 1, datepalm: 1, firsnow: 1, smallfir: 1, whitebush: 2, poppy: 3, cornflower: 3, dandelion: 3, wheat: 2, fireflower: 2, aloe: 2, blackrose: 2 }, HIDE = new Set(['grass', 'mgrass', 'reedtuft', 'drygrass', 'snowgrass', 'ashgrass', 'curtain']), SOFT = new Set(['grass', 'fern', 'flowers', 'herb', 'mush', 'mgrass', 'reedtuft', 'drygrass', 'snowgrass', 'ashgrass', 'curtain', 'poppy', 'cornflower', 'dandelion', 'aloe', 'fireflower'])
 
 /** where the makers and the others of the town stand; the shop belongs to the maker */
 export const FOLK = {
@@ -54,15 +56,15 @@ export const FOLK = {
  */
 export const MAPS = {
   town: {
-    th: 'เมืองของเรา', en: 'Town', land: null, w: 36, h: 34, set: 'path', seed: 9, safe: true,
-    plaza: [[12, 11, 12, 10]], roads: [[[17, 11], [17, 0]], [[12, 14], [6, 14]], [[24, 14], [30, 14]], [[12, 15], [0, 15]], [[24, 15], [36, 15]], [[12, 19], [6, 20]], [[24, 19], [30, 20]], [[17, 21], [17, 29]], [[17, 27], [8, 27]], [[18, 27], [27, 27]]], water: [[[20, 31], [36, 30]]],
+    fish: [22, 28, [20, 30, 5, 2]], th: 'เมืองของเรา', en: 'Town', land: null, w: 36, h: 34, set: 'path', seed: 9, safe: true,
+    plaza: [[12, 11, 12, 10]], roads: [[[17, 11], [17, 0]], [[12, 14], [6, 14]], [[24, 14], [30, 14]], [[12, 15], [0, 15]], [[24, 15], [36, 15]], [[12, 19], [6, 20]], [[24, 19], [30, 20]], [[17, 21], [17, 34]], [[17, 27], [8, 27]], [[18, 27], [27, 27]]], water: [[[20, 31], [36, 30]]],
     border: ['oak', 'pine', 'oak'], scatter: { oak: 6, bush: 8, flowers: 20 },
-    exits: [{ side: 'N', at: 17, to: 'f1', x: 15.6, y: 32.4 }, { side: 'W', at: 15, to: 'm1', x: 31.2, y: 15.3 }, { side: 'E', at: 15, to: 'n1', x: 2.8, y: 15.3 }],
+    exits: [{ side: 'N', at: 17, to: 'f1', x: 15.6, y: 32.4 }, { side: 'W', at: 15, to: 'm1', x: 31.2, y: 15.3 }, { side: 'E', at: 15, to: 'n1', x: 2.8, y: 15.3 }, { side: 'S', at: 17, to: 'home', x: 21, y: 2.8 }],
     props: [['gate', 18, 4.4], ['gateL', 16.55, 4.3], ['gateL', 19.45, 4.3], ['smith', 5, 13.4], ['alch', 5, 19.6], ['guild', 11.4, 9.9], ['tailor', 31, 13.4], ['lib', 31, 19.8], ['farm', 6.4, 26.4], ['bake', 28.8, 26.4], ['board', 21.4, 12.6], ['market', 23.6, 19.6], ['well', 13.4, 25.2], ['veg', 3.4, 29.6], ['hay', 10.4, 30], ['fence', 5.6, 30.2], ['lamp', 12.8, 12], ['lamp', 23.8, 15.8], ['lamp', 15.8, 22.6], ['lamp', 20.4, 8.4]],
     camps: [['town', 18, 14.6]], board: [21.4, 13.6], works: [18, 17.4],
   },
   f1: {
-    th: 'ชายป่า', en: 'Forest Edge', land: 'forest', w: 30, h: 34, set: 'deep', seed: 21,
+    fish: [16, 21, [14, 18, 5, 2]], th: 'ชายป่า', en: 'Forest Edge', land: 'forest', w: 30, h: 34, set: 'deep', seed: 21,
     roads: [[[15, 34], [15, 28], [8, 24], [8, 13], [17, 9], [17, 0]], [[15, 28], [22, 25], [22, 12], [17, 9]]], water: [[[0, 18], [12, 19], [18, 18], [30, 19]]], bridge: [[8, 17, 2, 4], [22, 17, 2, 4]],
     border: ['deeptree', 'pine'], scatter: { deeptree: 5, pine: 4, fern: 10, bluemush: 3 }, dim: 0.16,
     exits: [{ side: 'S', at: 15, to: 'town', x: 18, y: 3 }, { side: 'N', at: 17, to: 'f2', x: 14.6, y: 34.4 }],
@@ -96,6 +98,8 @@ export const MAPS = {
     gather: [['herb', 'herb', 2.8, 31], ['fruit', 'fruit', 29, 30.4], ['sticks', 'wood', 28.8, 5.6], ['fruit', 'fruit', 3, 6.6]], chests: [['c3', 29.2, 27.4]], seeds: [['s4', 28.8, 12], ['s5', 2.8, 25.8]], sights: [['v_heart', 16, 16.4, 'ต้นไม้หัวใจป่า']],
   },
   ...WORLD_MAPS,
+  // his own land (lib/land): everything on it is his, the map gives the ground, the river, the pond and the landing. Nobody hunts here and the idle hunt goes on
+  home: { th: 'ที่ดินของเรา', en: 'Homestead', land: null, own: 1, w: 44, h: 35, set: 'path', seed: 77, safe: true, roads: [[[20, 0], [20, 5]]], pools: [[37, 0, 7, 35], [5, 19, 6, 5]], deck: [[36, 10, 4, 1]], border: ['oak', 'pine', 'oak'], scatter: {}, exits: [{ side: 'N', at: 20, to: 'town', x: 18, y: 31.6 }], props: [] },
 }
 export const CHAIN = Object.keys(MAPS)
 /** the maps of a land, in the order they are walked */
@@ -121,6 +125,7 @@ export function build(id) {
   const rect = (l, c) => { for (const [x, y, a, b] of l || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) if (c !== '~' || a < 4 || b < 4 || (i && i < a - 1) || (j && j < b - 1)) put(x + i, y + j, c) }
   for (const p of m.roads) line(p, ','); rect(m.rooms, ','); rect(m.pools, '~'); for (const p of m.water || []) line(p, '~'); rect(m.plaza, '#')
   for (const [x, y, a, b] of m.bridge || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) if (g[y + j]?.[x + i] === '~') g[y + j][x + i] = '='
+  for (const [x, y, a, b] of m.deck || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) put(x + i, y + j, '=')
   const at = (x, y) => g[Math.max(0, Math.min(h - 1, y))][Math.max(0, Math.min(w - 1, x))]
   const corner = (t) => Array.from({ length: h + 1 }, (_, y) => Array.from({ length: w + 1 }, (_, x) => ([[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => t(at(a, b))) ? 0 : 1)))
   const low = corner((c) => c === ','), wet = corner((c) => c === '~' || c === '='), deep = corner((c) => c === '~'), stone = corner((c) => c === '#'), bog = (m.mud || []).length ? Array.from({ length: h + 1 }, (_, y) => Array.from({ length: w + 1 }, (_, x) => (m.mud.some(([a, b, c, d]) => x >= a && x <= a + c && y >= b && y <= b + d) ? 0 : 1))) : null

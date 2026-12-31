@@ -136,6 +136,11 @@ export const SOUNDS = {
   sink: () => { noise(0, 0.42, 0.045, { f: 1500, f2: 260, q: 0.7 }); tone(520, 0, 0.36, 'triangle', 0.035, 150) },
   slide: () => { noise(0, 0.5, 0.05, { type: 'bandpass', f: 2600, f2: 5200, q: 1.4 }); tone(320, 0, 0.35, 'sine', 0.02, 620) },
   bump: () => { tone(150, 0, 0.09, 'triangle', 0.09, 70); noise(0, 0.05, 0.05, { type: 'lowpass', f: 900, f2: 300 }) },
+  // his own land
+  dig: () => { noise(0, 0.09, 0.1, { type: 'lowpass', f: 900, f2: 260 }); noise(0.07, 0.1, 0.05, { type: 'bandpass', f: 1500, f2: 700, q: 1 }) },
+  pour: () => { noise(0, 0.26, 0.05, { type: 'bandpass', f: 2600, f2: 1500, q: 1.2 }); tone(880, 0.06, 0.05, 'sine', 0.02, 1200); tone(990, 0.15, 0.05, 'sine', 0.018, 1400) },
+  chop: () => { noise(0, 0.05, 0.12, { type: 'lowpass', f: 1600, f2: 400 }); tone(180, 0, 0.09, 'triangle', 0.09, 90) },
+  cook: () => { noise(0, 0.5, 0.05, { type: 'highpass', f: 4200, f2: 6000 }); tone(660, 0.36, 0.09, 'triangle', 0.05); tone(880, 0.46, 0.14, 'triangle', 0.05) },
   rustle: () => { noise(0, 0.12, 0.03, { type: 'highpass', f: 3400, f2: 5600 }); noise(0.07, 0.1, 0.02, { type: 'highpass', f: 4200, f2: 3000 }) },
   alert: () => { tone(880, 0, 0.06, 'square', 0.045); tone(1320, 0.06, 0.14, 'square', 0.045) },
   blip: () => tone(520 + Math.random() * 90, 0, 0.022, 'square', 0.012),

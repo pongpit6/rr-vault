@@ -5,6 +5,7 @@
  */
 import { COMMON, canGive, takeOf } from './need'
 import { settle } from './receipts'
+import { DISHES } from '../land/kitchen'
 /** e = place in public/sprites/walk_items.png (5 a row), e2 = in walk_items2.png (4 a row); need of a land that is still closed keeps a recipe hidden (landsOf); use: fight, field, both, idle (days), look */
 export const CRAFTS = {
   frame: { e: 0, npc: 'npc_smith', th: 'กองไฟพกพา', need: { wood: 4, stone: 3, 'meadow:N': 2 }, p: 100, use: 'field', txt: 'ก่อไฟตรงไหนก็ได้ ฟื้น HP ทุกคน 35%' },
@@ -37,6 +38,8 @@ export const CRAFTS = {
   octo: { e2: 11, npc: 'npc_smith', th: 'โคมแปดดินแดน', need: { iron: 20, crystal: 12, 'swamp:B': 2, 'desert:B': 2, 'snow:B': 2, 'volcano:B': 2, 'shadow:B': 2 }, p: 60, lv: 3, use: 'look', once: 1, txt: 'ตั้งถาวรที่ลานเมือง' },
   arch: { e: 16, npc: 'npc_guild', th: 'ซุ้มเขานักล่า', need: { wood: 20, hide: 12, 'forest:B': 4 }, p: 60, lv: 3, use: 'look', once: 1, txt: 'ตั้งถาวรที่ทางเข้าลานเมือง' },
 }
+/** dishes from the kitchen on his land: the same bag, the same use; cooked there (lib/land/kitchen.js), so no maker sells them */
+for (const d of DISHES) CRAFTS[d.id] = { d: d.i, npc: 'kitchen', th: d.th, need: {}, p: 100, use: d.days ? 'idle' : 'field', txt: d.fx, ...(d.days ? { days: d.days, raw: d.raw } : {}), ...(d.heal?.[1] === 'one' ? { on: 'us' } : {}) }
 export const MAKERS = ['npc_smith', 'npc_alchemist', 'npc_guild', 'npc_shopgirl', 'npc_farmer', 'npc_teacher']
 export const FIGHT_ITEMS = Object.keys(CRAFTS).filter((k) => ['fight', 'both'].includes(CRAFTS[k].use)), FIELD_ITEMS = Object.keys(CRAFTS).filter((k) => ['field', 'both'].includes(CRAFTS[k].use))
 /** friendship = the hearts of the townsfolk (lib/hearts.js): lv(npc) gives 0 to 5. Hearts open recipes and add 2 points each to every craft of that maker */
@@ -52,7 +55,7 @@ export const open = (id, lv = 0) => lv >= (CRAFTS[id].lv || 0)
 export const made = (w, id) => !!(CRAFTS[id].once && w?.kit?.[id])
 /** craft once: → { farm, ok } or null (not open, not enough) */
 export function craft(f, id, uid, lv = 0, rnd = Math.random, now = Date.now()) {
-  const c = CRAFTS[id], w = f.walk || {}; if (!c || !open(id, lv) || made(w, id) || !canGive(c.need, f.bag || {})) return null
+  const c = CRAFTS[id], w = f.walk || {}; if (!c || c.npc === 'kitchen' || !open(id, lv) || made(w, id) || !canGive(c.need, f.bag || {})) return null
   const ok = rnd() * 100 < chance(w, id, lv), add = ok ? takeOf(c.need, f.bag) : takeOf(lossOf(id), f.bag); if (ok) add[`walk.kit.${id}`] = 1
   const n = settle(f, uid, { add, t: now }); return n && { ok, farm: { ...n, walk: { ...n.walk, miss: { ...(n.walk.miss || {}), [id]: ok ? 0 : (w.miss?.[id] || 0) + 1 } } } }
 }

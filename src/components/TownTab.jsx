@@ -3,7 +3,7 @@ import { motionOn } from '../lib/juice'
 import { EnTitle } from './EnTitle'
 import ServicesKit from './ServicesKit'
 import { RaidDoor } from './RaidKit'
-import TradeDoors from './play/TradeDoors'
+import { LandDoor } from './walk/Door'
 import DecorPage from './town/DecorPage'
 import { Street } from './town/BuildPage'
 import { routePatch } from '../lib/gameRoutes'
@@ -199,7 +199,7 @@ export default function TownTab({ rpg, view }) {
         </div>
         {full && <TownFull onClose={() => setFull(false)} town={T} party={party} pet={rpg.pet.sprite} pets={rpg.idlePets} hue={rpg.skin?.hue || 0} dark={theme === 'pixel-night'} world={sceneWorld(rpg)} traces={rpg.traces} extra={sceneExtra(rpg)} growth={rpg.growth} />}
         <RaidDoor rpg={rpg} always />
-        <TradeDoors rpg={rpg} ids={['garden']} />
+        <LandDoor rpg={rpg} />
         <FeastDoor rpg={rpg} auto />
         <TodayTraces rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800" />
         <TownTalk rpg={rpg} className="px-3 py-2 border-t-2 border-slate-800/10" />

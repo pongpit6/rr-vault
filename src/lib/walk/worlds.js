@@ -18,7 +18,7 @@ export const WORLD_MAPS = {
     gather: [['herb', 'herb', 31, 5.6], ['wheat', 'fiber', 10.4, 24.8], ['sticks', 'wood', 3.4, 8.4], ['wheat', 'fiber', 21.4, 16.4]], chests: [['c4', 31.4, 26]], sights: [],
   },
   m2: {
-    th: 'สะพานกังหันลม', en: 'Windmill Bridge', land: 'meadow', w: 34, h: 30, set: 'meadow', seed: 67, wind: 1,
+    fish: [19, 10, [16, 8, 2, 5]], th: 'สะพานกังหันลม', en: 'Windmill Bridge', land: 'meadow', w: 34, h: 30, set: 'meadow', seed: 67, wind: 1,
     roads: [[[34, 14], [26, 14], [21, 14], [8, 14], [5, 18], [5, 30]], [[26, 14], [26, 6], [12, 6], [8, 14]], [[26, 14], [25, 23], [12, 24], [5, 24]]], water: [[[17, 0], [16, 10], [17, 20], [16, 30]]], bridge: [[15, 5, 5, 3], [15, 13, 5, 3], [15, 22, 5, 3]],
     border: ['oak', 'birch'], scatter: { birch: 4, whitebush: 5, poppy: 6, cornflower: 6, dandelion: 5, flatstone: 2 },
     exits: [{ side: 'E', at: 14, to: 'm1', x: 2.8, y: 13.3 }, { side: 'S', at: 5, to: 'm3', x: 18, y: 3 }],
@@ -84,7 +84,7 @@ export const WORLD_MAPS = {
     gather: [['swampherb', 'ink', 3.2, 4.6], ['herb', 'herb', 29.4, 5.6], ['hides', 'hide', 23.4, 30.4], ['swampherb', 'ink', 12.8, 29.6]], chests: [['c10', 13.4, 13.6]], sights: [],
   },
   s2: {
-    th: 'เรือจม', en: 'Sunken Ship', land: 'swamp', w: 34, h: 34, set: 'swamp', seed: 97, dim: 0.2, mist: 1,
+    fish: [16, 24, [14, 20, 5, 3]], th: 'เรือจม', en: 'Sunken Ship', land: 'swamp', w: 34, h: 34, set: 'swamp', seed: 97, dim: 0.2, mist: 1,
     roads: [[[15, 34], [15, 27], [7, 24], [6, 14], [14, 9], [18, 0]], [[15, 27], [26, 26], [28, 15], [22, 8], [18, 5]]], pools: [[11, 13, 12, 10], [2, 28, 6, 4], [28, 4, 4, 5]], bridge: [[9, 17, 4, 2], [21, 17, 5, 2]],
     mud: [[5, 18, 4, 4], [24, 20, 4, 4], [12, 24, 6, 2]], border: ['benttree', 'deadtree'], scatter: { benttree: 5, greenshroom: 6, mossrock: 4, reedtuft: 6, rotlog: 2 },
     exits: [{ side: 'S', at: 15, to: 's1', x: 18, y: 3 }, { side: 'N', at: 18, to: 's3', x: 16, y: 31.2 }],
@@ -117,7 +117,7 @@ export const WORLD_MAPS = {
     gather: [['sandrock', 'stone', 30.4, 29.6], ['clothroll', 'cloth', 3.4, 12.6], ['dyebowls', 'dye', 30.6, 6], ['sandrock', 'stone', 4, 29.4]], chests: [['c13', 16.6, 18.6]], sights: [],
   },
   d2: {
-    th: 'โอเอซิส', en: 'Oasis', land: 'desert', w: 36, h: 32, set: 'desert', seed: 107, storm: 1,
+    fish: [17, 10, [15, 12, 5, 3]], th: 'โอเอซิส', en: 'Oasis', land: 'desert', w: 36, h: 32, set: 'desert', seed: 107, storm: 1,
     roads: [[[16, 0], [16, 6], [8, 10], [7, 22], [18, 27], [28, 23], [36, 23]], [[16, 6], [27, 9], [28, 23]]], pools: [[14, 12, 8, 6], [13, 14, 10, 3]],
     border: ['datepalm', 'cactus', 'sandrock'], scatter: { cactus: 4, ballcactus: 5, sandrock: 4, ridge: 4, aloe: 5, datepalm: 3 },
     exits: [{ side: 'N', at: 16, to: 'd1', x: 18, y: 29.4 }, { side: 'E', at: 23, to: 'd3', x: 2.8, y: 17.3 }],
@@ -150,7 +150,7 @@ export const WORLD_MAPS = {
     gather: [['icecluster', 'crystal', 29.6, 30.6], ['feathernest', 'feather', 3.6, 5.4], ['hides', 'hide', 23.6, 9.6], ['feathernest', 'feather', 29.4, 5]], chests: [['c16', 16, 17]], sights: [],
   },
   w2: {
-    th: 'ทะเลสาบน้ำแข็ง', en: 'Frozen Lake', land: 'snow', w: 34, h: 34, set: 'snow', seed: 127,
+    fish: [17, 27, [15, 23, 5, 3]], th: 'ทะเลสาบน้ำแข็ง', en: 'Frozen Lake', land: 'snow', w: 34, h: 34, set: 'snow', seed: 127,
     roads: [[[16, 34], [16, 30], [6, 27], [5, 12], [13, 5], [18, 0]], [[16, 30], [28, 27], [29, 12], [20, 5], [13, 5]]], pools: [[9, 9, 16, 16], [11, 8, 12, 18], [8, 12, 18, 10]], ice: 1,
     border: ['firsnow', 'smallfir'], scatter: { firsnow: 5, smallfir: 4, snowrock: 4, snowpile: 4, icecluster: 3 },
     exits: [{ side: 'S', at: 16, to: 'w1', x: 18, y: 3 }, { side: 'N', at: 18, to: 'w3', x: 16, y: 30.4 }],

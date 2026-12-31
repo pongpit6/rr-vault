@@ -6,7 +6,7 @@
  */
 import { addCard } from '../cards'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' ? x : 0)
-export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50 }
+export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 160 }
 /** 'bag.t:wolf' → its value; ids may hold dots nowhere, so a plain split is enough */
 export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), f)
 /** a copy of farm with a number put at a path */
@@ -15,7 +15,7 @@ const addTo = (f, path, n) => { const v = num(at(f, path)) + n; return put(f, pa
 export const paid = (f, id) => !!f.walk?.rc?.[id]
 /** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0', the 96 costumes) never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
 const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
-const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = []; for (const e of l) (/^(q:[^:]+:0x*|cos:.+)$/.test(e[0]) ? ever : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep)]) }
+const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = [], land = []; for (const e of l) (/^(q:[^:]+:0x*|cos:.+|ld:f:.+)$/.test(e[0]) ? ever : e[0].startsWith('ld:') ? land : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep), ...last(land, limit.land)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
@@ -55,7 +55,7 @@ export function diff(a, b, roots = ['bag', 'dex', 'glowDex', 'kills', 'bossKills
   const out = {}; for (const r of roots) { const x = at(a, r), y = at(b, r); if (typeof y === 'number') { if (y !== num(x)) out[r] = y - num(x) } else for (const k of Object.keys(y || {})) if (typeof y[k] === 'number' && y[k] !== num(x?.[k])) out[`${r}.${k}`] = y[k] - num(x?.[k]) } return out
 }
 const e3 = (v) => (Math.abs(v) < 1.5e-3 ? 0 : v)
-const STOCK = /^(bag\.|walk\.kit\.|eq\.shards$)/
+const STOCK = /^(bag\.|walk\.kit\.|eq\.shards$|herb\.inv\.)/
 const stock = (l, r) => (Math.sign(l) === Math.sign(r) ? (Math.abs(l) > Math.abs(r) ? l : r) : l + r)
 /** has a copy the piece still, in the bag or on the stall? */
 const holds = (f, u) => !!(f.eq?.bag?.some((y) => y.u === u) || f.eq?.stall?.some((y) => y.item?.u === u))
@@ -65,6 +65,8 @@ export const packId = (k) => { const m = /^w:(.+):(\d+)$/.exec(k); return m && [
 const paidLong = (k, f) => {
   const w = f.walk || {}, p = packId(k) || /^g:(.+):(\d+)$/.exec(k)?.slice(1); if (p) return num((k[0] === 'w' ? w.sp : w.gt)?.[p[0]]?.g) > +p[1]
   const g = /^gift:(\d+)x*$/.exec(k); if (g) return num(w.q?.gifts) > +g[1]; if (k === 'escort') return !!w.q?.escort; if (k.startsWith('c:')) return !!w.open?.[k.slice(2)]; if (k.startsWith('cos:')) return !!f.cos?.own?.[stem(k).slice(4).replace(':', '_')]
+  // his land: a square that was cleared, a plant that no longer stands there, a wish that was granted, a gift of a day that is over
+  if (k.startsWith('ld:')) { const [, t, a, b, i] = k.split(':'), l = f.land || {}, c = l.c?.[`${a}:${b}`]; return t === 'c' ? !!c : t === 'h' ? !!c && c.t > +i && c.p?.id !== +i : t === 'o' ? num(l.o?.[a]?.n) > +b : t === 'g' ? (l.day?.d || '') > a : t === 'f' ? (a[0] === 'h' ? num(l.lv) >= +a[1] : !!l.lots?.[a]) : false }
   const q = /^q:([^:]+):(.+?)x*$/.exec(k); return !!q && (!!w.q?.[`d:${q[1]}`] || !!w.q?.[`d:${q[1]}@${q[2]}`] || num(w.q?.[`n:${q[1]}`]) > +q[2])
 }
 const stem = (k) => k.replace(/x+$/, '')

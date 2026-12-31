@@ -18,6 +18,7 @@
 import { meet } from './walk/hurt'
 import { agreed, mergeLast, mergeOn } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
+import { mergeLand, newer as landNewer, WHOLE } from './land/merge'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -46,6 +47,7 @@ function merge3(base, local, remote, path, localNewer) {
   }
   // where the party stands and how it is: one record, the newer one as a whole, never a place from here with the wounds from there
   if (/^farm\.walk\.(at|idle|hold)$/.test(path) && local && remote) return (local.t || local.to || 0) >= (remote.t || remote.to || 0) ? local : remote
+  if (WHOLE.test(path) && isObj(local) && isObj(remote)) return landNewer(path, local, remote) // a square of his land, a thing on it: never half from here and half from there
   if (path === 'farm.walk.on') return mergeOn(base, local, remote)
   if (path === 'farm.walk.last') return mergeLast(local, remote)
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
@@ -122,6 +124,6 @@ const told = (l, r) => { const last = mergeLast(l?.farm?.walk?.last, r?.farm?.wa
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
   const { b, l: l0, r: r0, deal } = agree(base, local.data, remote.data), both = isObj(l0) && isObj(r0) && !same(b, l0) && !same(b, r0), [l, r] = both ? told(l0, r0) : [l0, r0], newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = both ? field(once(clocks(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r), l, r, newer), l, r) : out
+  const data = both ? field(once(clocks(mergeLand(b, l, r, mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal))), l, r), l, r, newer), l, r) : out
   return { data, push: !same(data, remote.data) }
 }

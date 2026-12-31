@@ -14,7 +14,7 @@ import { Emo, EmoText } from '../px'
 import { useMotionPref } from '../activity/motion'
 import { floatText, burst } from '../../lib/juice'
 import { sfx } from '../../lib/sfx'
-import { Grill } from '../activity/Pier'
+import { Grill } from './Grill'
 
 const left = (ms) => (ms >= 86400000 ? `${Math.floor(ms / 86400000)} วัน ${Math.floor((ms % 86400000) / 3600000)} ชม.` : `${Math.max(1, Math.ceil(ms / 3600000))} ชม.`)
 export const ZIC = ['🌾', '💧', '🌲', '🏜', '🍂']

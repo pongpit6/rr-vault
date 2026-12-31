@@ -10,7 +10,7 @@ let sd = 11; Math.random = () => (sd = (sd * 48271) % 2147483647) / 2147483647
 const LANDS = ['meadow', 'forest', 'mine', 'swamp', 'desert', 'snow', 'volcano', 'shadow']
 
 /* ---------- the ways out ---------- */
-ok(L.CHAIN.length === 25, `town and 24 maps: ${L.CHAIN.length}`); for (const l of LANDS) ok(L.mapsOf(l).length === 3, `${l} has three maps`)
+ok(L.CHAIN.filter((id) => !L.MAPS[id].own).length === 25, `town and 24 maps: ${L.CHAIN.length}`); for (const l of LANDS) ok(L.mapsOf(l).length === 3, `${l} has three maps`)
 { const seen = new Set(['town']), go = ['town']; while (go.length) for (const e of L.MAPS[go.pop()].exits) if (!seen.has(e.to)) { seen.add(e.to); go.push(e.to) } ok(L.CHAIN.every((k) => seen.has(k)), 'every map can be walked to from the town') }
 const met = new Set()
 for (const id of L.CHAIN) {

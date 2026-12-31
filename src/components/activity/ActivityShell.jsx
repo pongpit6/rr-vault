@@ -24,16 +24,13 @@ import { burst, floatText } from '../../lib/juice'
 import { pushTheme, musicOn } from '../../lib/music'
 import SceneLife from '../SceneLife'
 import * as fx from '../../lib/fx'
-import { HAND_MAX } from '../../lib/activities/garden'
 import { DRIVE_SAFE } from '../../lib/activities/board'
-const BOARD_THEME = { fish: 'chill', garden: 'chill', cp: 'work', merchant: 'work', board: 'work', shop: 'town' }
+const BOARD_THEME = { cp: 'work', merchant: 'work', board: 'work', shop: 'town' }
 
 /** what helps each place, and by how much (numbers from the engines' own constants) */
 const PLAY_HOW = {
-  garden: [`รอบที่ดีที่สุดของ Potion Pot วันนี้ช่วยบำรุงสวน: เกรด A ทุกต้นที่กำลังโตได้คุณภาพ +2 · เกรด B +1 (ต้นละไม่เกิน +${HAND_MAX}) · ไม่เล่นก็ไม่เสียอะไร`, 'เรือนกระจก: ผสมสมุนไพร 2 ต้นเป็นดอกไม้สีใหม่ใน 2 วัน เก็บลงสมุดและวางโชว์'],
   board: ['เลือกสัญญา จัดคน แล้วกดส่งได้เลย', `รอบที่ดีที่สุดของ Kart Rush วันนี้จะนำทางให้ ภารกิจเสี่ยงพลาดน้อยลงสูงสุด ${Math.round(DRIVE_SAFE * 100)}%`],
   merchant: ['รอบที่ดีที่สุดของ Potion Pot วันนี้ทำให้ร้านคึกคัก', 'เกรด B ขึ้นไป ลูกค้าวันนั้นอดทนขึ้น 1 รอบ · เกรด A ขึ้นไป ยอมจ่ายเพิ่ม 3% (ไม่เกินเพดานรายได้เดิม)'],
-  fish: ['แตะน้ำเพื่อเลือกจุดเหวี่ยง ใกล้เงาตัวใหญ่ปลากินไวขึ้น (ชนิดปลาไม่เปลี่ยน)', 'พบปลา 5 ชนิดในน้ำนั้นแล้วจะสู้ปลายักษ์ได้ไม่จำกัด ได้ถ้วยและสถิติ ไม่มีรางวัลเงิน', 'อควาเรียม: เลี้ยงปลาแยกตามน้ำ ให้อาหาร ตกแต่ง และเพาะพันธุ์ ปลาไม่มีวันตาย'],
 }
 const PX = { imageRendering: 'pixelated' }
 function useView() {

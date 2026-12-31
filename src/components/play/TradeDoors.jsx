@@ -1,4 +1,4 @@
-/** Doors to the boards that live in a place, not in a game: the trader, the ticket shop, the workshop, the herb garden (town) and the mission board (camp). */
+/** Doors to the boards that live in a place, not in a game: the trader, the ticket shop, the workshop and the mission board (camp). */
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { useStore } from '../../store'
 import { Emo } from '../px'
