@@ -155,8 +155,9 @@ export function begin(now) {
  * A plot of three pieces stays three pieces. The number of the plant is the time it was planted, so two devices that move in apart get the same plant.
  */
 export function moveIn(f, now, state) {
-  const L = begin(now), hb = f.herb || {}, pd = f.pond || {}; let i = 0
-  for (const [pk, pl] of Object.entries(hb.plots || {}).sort()) { if (!pl || !isHerb(pl.herb) || i > 5) continue; const { left, n } = state(pk, pl), ms = cropOf(pl.herb).ms, k = key(15 + (i % 3), 10 + Math.floor(i / 3)); L.c[k] = { t: now, s: 1, p: { k: pl.herb, id: pl.at, g: Math.max(0, ms - left), gt: now, w: now + WET, e: 2, q: 0, n } }; i++ }
+  const L = begin(now), hb = f.herb || {}, pd = f.pond || {}
+  for (const [pk, pl] of Object.entries(hb.plots || {})) { const i = +pk.slice(1); if (!pl || !isHerb(pl.herb) || !(i >= 0 && i <= 5)) continue; const { // plot 1 is always the same square: two devices that moved apart mean the same plant by it
+    left, n } = state(pk, pl), ms = cropOf(pl.herb).ms, k = key(15 + (i % 3), 10 + Math.floor(i / 3)); L.c[k] = { t: now, s: 1, p: { k: pl.herb, id: pl.at, g: Math.max(0, ms - left), gt: now, w: now + WET, e: 2, q: 0, n } } }
   if (Object.keys(pd.fish || {}).length || Object.keys(pd.dex || {}).length) L.b.tank = { k: 'tank', x: 23, y: 11, t: now }
   if (Object.keys(hb.flowers || {}).length || hb.cross || hb.cross2) L.b.green = { k: 'green', x: 19, y: 11, t: now }
   return L

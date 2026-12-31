@@ -71,7 +71,8 @@ export const standing = (L, k) => Object.values(L.b).some((b) => b.k === k && b.
 /** the first step on his land: what the old garden still grows comes along, what he had already brought home (fresh fish) stays, the first seeds are given once, on whichever device */
 export function arriveOn(f, now, state) {
   // a plot with a broken time still moves: from now, or with the hours its herb needs
-  if (Object.values(f.herb?.plots || {}).some((p) => p && !(p.at > 0 && (p.v !== 3 || p.readyAt > 0)))) f = { ...f, herb: { ...f.herb, plots: Object.fromEntries(Object.entries(f.herb.plots).map(([k, p]) => { if (!p || !HERB[p.herb]) return [k, null]; const at = p.at > 0 ? p.at : now; return [k, { ...p, at, ...(p.v === 3 && !(p.readyAt > 0) ? { readyAt: at + HERB[p.herb].hours * 36e5 } : {}) }] })) } }
+  const time = (t) => (+t > 1e12 && +t < 4e12 ? +t : null), fix = (p) => { if (!p || !HERB[p.herb]) return null; const at = time(p.at) || now; return { ...p, at, ...(p.v === 3 ? { readyAt: time(p.readyAt) || at + HERB[p.herb].hours * 36e5 } : {}) } }
+  if (f.herb?.plots) f = { ...f, herb: { ...f.herb, plots: Object.fromEntries(Object.entries(f.herb.plots).map(([k, p]) => [k, fix(p)])) } }
   const plots = Object.values(f.herb?.plots || {}).filter((p) => p?.at && HERB[p.herb]), old = { ...(f.land?.old || {}), ...Object.fromEntries(plots.map((p) => [p.at, 1])) }, empty = { inv: {}, found: {}, ...f.herb, plots: {} }
   // sown in the old garden by a phone that still had the app of before: the seed comes to him
   if (f.land?.t) { if (!Object.keys(f.herb?.plots || {}).length) return null; let g = f; for (const p of plots) if (!f.land.old?.[p.at]) g = settle(g, `ld:i:${p.at}`, { add: { [`land.g.s:${p.herb}`]: 1 }, t: now }) || g; return { ...g, herb: empty, land: { ...g.land, old } } }
