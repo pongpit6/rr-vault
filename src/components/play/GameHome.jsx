@@ -3,14 +3,14 @@
  * page of their game (ModeCard.jsx). His land, the mission board and the trader are places and open where they live (lib/openAct.js).
  */
 import { En } from '../EnTitle'
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store'
 import { Emo } from '../px'
-import { ActBoard } from '../ActivitiesUI'
+import GameView from './GameView'
 import { DigitalGateTile, useDgOwner } from '../DigitalGateTile'
 import { CARDS, runCards } from './cards'
 import { MORE } from './GameHall'
-import { HeistPage, HEIST_CARD } from '../HeistKit'
+import { HEIST_CARD } from '../HeistKit'
 import { swarmCard } from './viewSwarm'
 import { landNow } from '../arcade/Play'
 import { MAP_BY_ID } from '../../lib/farmData'
@@ -26,7 +26,6 @@ import { goGameTab } from '../GameHub'
 import { sfx } from '../../lib/sfx'
 import { ACT_LINE, recKey } from '../../lib/gameNames'
 
-const GameHall = lazy(() => import('./GameHall')), PlayGame = lazy(() => import('./PlayGame'))
 const ART = Object.fromEntries([...CARDS, ...MORE].map((x) => [x[0], x]))
 export default function GameHome({ rpg }) {
   const f = rpg.farm || {}, [on, setOn] = useState(null), box = useRef(null), [pref] = useMotionPref(), calm = pref.speed === 0 || pref.reduced, gate = useDgOwner()
@@ -61,9 +60,6 @@ export default function GameHome({ rpg }) {
     </div></section>
     {gate && <DigitalGateTile onOpen={() => open({ act: 'gate' })} />}
     <p className="gh-foot">ปลูกผักและตกปลาอยู่ใน <button type="button" onClick={() => openAct('garden')} data-testid="gh-land">Homestead</button> · Mission Board อยู่ใน <button type="button" onClick={() => goGameTab('adv', 'camp')} data-testid="gh-camp">Adventure › Camp</button> · Merchant และ Ticket Shop อยู่ใน <button type="button" onClick={() => goGameTab('market', 'stall')} data-testid="gh-stall">Town › Market Stall</button></p>
-    {on?.heist && <HeistPage rpg={rpg} onClose={() => setOn(null)} />}
-    {on?.swarm && <Suspense fallback={null}><PlayGame game="swarm" opt={{ map: on.swarm, hard: Math.round((Math.max(0, (MAP_BY_ID[on.swarm]?.tier || 8) - 1) / 7) * 60) / 100 }} best={f.act?.arcade?.swarm?.best || 0} onRecord={(r) => rpg.arcadeRecord('swarm', r)} onDone={() => setOn(null)} /></Suspense>}
-    {on?.act && <ActBoard rpg={rpg} id={on.act} onClose={() => setOn(null)} />}
-    {(on?.game || on?.bench) && <Suspense fallback={null}><GameHall rpg={rpg} start={on.game || null} mode={on.mode || null} tab={on.bench || null} onClose={() => setOn(null)} /></Suspense>}
+    <GameView rpg={rpg} on={on} onClose={() => setOn(null)} />
   </div>
 }

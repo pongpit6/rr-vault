@@ -9,7 +9,7 @@ export function walkable(m, x, y, shut = []) {
 /** the nearest place to stand around a point */
 export function near(m, x, y, shut = [], far = 120) { if (walkable(m, x, y, shut)) return [x, y]; for (let d = 8; d <= far; d += 8) for (let i = 0; i < 16; i++) { const a = x + Math.cos(i / 2.55) * d, b = y + Math.sin(i / 2.55) * d; if (walkable(m, a, b, shut)) return [a, b] } return null }
 /** a way on the 16 px squares (A* with a heap), as points; null when there is none */
-export function findPath(m, from, to, shut = [], max = 6000) {
+export function findPath(m, from, to, shut = [], max = Math.max(6000, m.w * m.h * 4)) {
   const S = 16, W = m.w * 2, H = m.h * 2, c = (v) => Math.floor(v / S), ok = (x, y) => walkable(m, x * S + 8, y * S + 12, shut), id = (x, y) => y * W + x
   const s = [c(from[0]), c(from[1] - 4)]; let t = [c(to[0]), c(to[1] - 4)]
   if (!ok(...t)) { let b = null; for (let d = 1; d < 7 && !b; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (ok(t[0] + i, t[1] + j) && (!b || Math.hypot(i, j) < b[2])) b = [t[0] + i, t[1] + j, Math.hypot(i, j)]; if (!b) return null; t = b }
