@@ -108,6 +108,7 @@ jobs:
       - run: node tests/check-walk.mjs
       - run: node tests/check-walk-world.mjs
       - run: node tests/check-lease.mjs
+      - run: node tests/check-hurt.mjs
       - run: node tests/check-costumes.mjs
       - run: node tests/check-sky.mjs
       - run: npm run build

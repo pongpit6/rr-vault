@@ -15,6 +15,7 @@
  * - both changed a string/boolean/array (choices, logs, settings) → the side with the newer rev.
  * A key is removed only if one side removed it and the other did not change it.
  */
+import { meet } from './walk/hurt'
 import { agreed, mergeLast, mergeOn } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
@@ -109,11 +110,18 @@ function clocks(out, l, r) {
     o.camp = { ...c, ...(q?.restAt ? { restAt: q.restAt, ...(q.restAcc != null ? { restAcc: q.restAcc } : {}), ...(q.restDay ? { restDay: q.restDay } : {}) } : {}), ...(c.wt ? { wt } : {}) } }
   return same(o, f) ? out : { ...out, farm: o }
 }
+const field = (d, l, r) => { const f = d?.farm && meet(d.farm, l?.farm, r?.farm); return !f || f === d.farm ? d : { ...d, farm: f } }
+/** a piece of equipment is worn once: two devices gave it to two of the four, the newer one is right */
+function once(out, l, r, localNewer) {
+  const worn = out?.farm?.eq?.worn; if (!worn) return out; const all = Object.entries(worn).flatMap(([m, s]) => Object.entries(s || {}).filter(([, u]) => u).map(([k, u]) => ({ m, k, u }))), first = {}, drop = []
+  const [a, b] = (localNewer ? [l, r] : [r, l]).map((d) => d?.farm?.eq?.worn || {}); for (const x of all.sort((p, q) => (b[q.m]?.[q.k] === q.u) - (b[p.m]?.[p.k] === p.u)).sort((p, q) => (a[q.m]?.[q.k] === q.u) - (a[p.m]?.[p.k] === p.u))) if (first[x.u]) drop.push(x); else first[x.u] = x
+  if (!drop.length) return out; const w = { ...worn }; for (const x of drop) { w[x.m] = { ...w[x.m] }; delete w[x.m][x.k] } return { ...out, farm: { ...out.farm, eq: { ...out.farm.eq, worn: w } } }
+}
 /** both copies with their clocks as the walks that ended say */
 const told = (l, r) => { const last = mergeLast(l?.farm?.walk?.last, r?.farm?.walk?.last); return last.length ? [l, r].map((d) => { const f = agreed(d?.farm, last); return f === d?.farm ? d : { ...d, farm: f } }) : [l, r] }
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
   const { b, l: l0, r: r0, deal } = agree(base, local.data, remote.data), both = isObj(l0) && isObj(r0) && !same(b, l0) && !same(b, r0), [l, r] = both ? told(l0, r0) : [l0, r0], newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = both ? clocks(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r) : out
+  const data = both ? field(once(clocks(mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal)), l, r), l, r, newer), l, r) : out
   return { data, push: !same(data, remote.data) }
 }

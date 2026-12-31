@@ -98,17 +98,18 @@ export const unit = (S, id) => S.units.find((u) => u.id === id)
 /** those of them that can be hit: not the ones under the ground */
 export const open = (S) => alive(S, 'foe').filter((u) => !u.under)
 export const alive = (S, side) => S.units.filter((u) => u.side === side && u.hp > 0 && !u.gone)
-const lowest = (l) => l.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a))
+const top = (u) => u.cap ?? u.max // as far as he can be healed: a wound of an earlier fight stays open (lib/walk/hurt.js)
+const lowest = (l) => l.reduce((a, b) => (b.hp / top(b) < a.hp / top(a) ? b : a))
 const step = (u) => 1 / u.spd // length of a turn on the line
 const cl = (a, b, x) => Math.max(a, Math.min(b, x))
 
-/** one of the four, from the same numbers as the idle hunt. hp = the share he has left */
+/** one of the four, from the same numbers as the idle hunt. hp = the share he has left, wd = the share that is wounded */
 /** fewer than four share the strength of the whole party: each of them stands for more */
 const FEW = (n) => 4 / Math.max(1, Math.min(4, n))
-export function member(id, { power, lv, pts, hp = 1, rank = {}, n = 4 }) {
+export function member(id, { power, lv, pts, hp = 1, wd = 0, rank = {}, n = 4 }) {
   const s = memberStats(id, lv, pts), mid = STAT_BASE + lv, r = (k) => s[k] / mid // 1 = what an average stat has at this level
   const main = id === 'mage' || id === 'healer' ? r('int') : Math.max(r('str'), r('dex')), few = FEW(n), max = Math.round(power * SCALE * (0.5 + 0.25 * r('vit')) * few ** 0.9)
-  return { id, side: 'us', lv, courage: 0, dealt: 0, max, hp: hp > 0 ? Math.max(1, Math.round(max * Math.min(1, hp))) : 0, atk: power * SCALE * 0.1 * (0.6 + 0.2 * main) * few ** 0.95, heal: 0.7 + 0.15 * r('wis'), dp: 1 / (0.8 + 0.1 * r('vit')), dm: 1 / (0.8 + 0.1 * r('wis')), spd: cl(0.8, 1.45, 0.8 + 0.2 * r('dex')), crit: cl(0.03, 0.3, 0.03 + 0.03 * r('luk')), rank }
+  return { id, side: 'us', lv, courage: 0, dealt: 0, max, wd, took: 0, cap: Math.round(max * (1 - wd)), hp: hp > 0 ? Math.max(1, Math.round(max * Math.min(1 - wd, hp))) : 0, atk: power * SCALE * 0.1 * (0.6 + 0.2 * main) * few ** 0.95, heal: 0.7 + 0.15 * r('wis'), dp: 1 / (0.8 + 0.1 * r('vit')), dm: 1 / (0.8 + 0.1 * r('wis')), spd: cl(0.8, 1.45, 0.8 + 0.2 * r('dex')), crit: cl(0.03, 0.3, 0.03 + 0.03 * r('luk')), rank }
 }
 /** how hard the lands are, [life, blow] for everyday ones, elite and boss: later lands ask for better answers (tests/check-walk.mjs holds the shares of won fights) */
 export const TOUGH = {
@@ -276,7 +277,7 @@ function stop(o, ev) { if (o.plan?.once && o.firm) { ev.push({ e: 'firm', to: o.
 function wound(S, to, n0, ev, x = {}) {
   let n = n0; if (to.ward) { const a = Math.min(to.ward, n); to.ward -= a; n -= a; if (a) ev.push({ e: 'ward', to: to.id, n: a }) }
   if (n >= to.hp && to.stand) { n = to.hp - 1; to.stand = false; ev.push({ e: 'stood', to: to.id }) }
-  to.hp = Math.max(0, to.hp - n); ev.push({ e: 'hurt', from: x.from, to: to.id, n, good: x.good, t: x.t })
+  to.took += Math.min(n, to.hp) / to.max; to.hp = Math.max(0, to.hp - n); ev.push({ e: 'hurt', from: x.from, to: to.id, n, good: x.good, t: x.t })
   if (to.id === 'knight' && to.hp > 0) brave(to, 1, ev)
   if (n > 0) { if (to.id === 'healer' && S.song) { S.song = 0; ev.push({ e: 'hush' }) } if (to.focus > 1.2) to.focus = 1.2 }
   if (to.hp <= 0) { to.cover = null; to.ripo = false; to.poison = 0; to.bomb = null; to.def = false; to.focus = 0; to.scald = to.curse = to.weak = 0; to.cold = to.hushed = to.blind = false; ev.push({ e: 'fallen', to: to.id }) }
@@ -295,7 +296,10 @@ function ail(S, q, p, ev) {
 }
 /** pushed back on the line; again and again helps less */
 function push(S, o, share) { o.at = Math.max(o.at, S.t) + (step(o) * share) / (1 + o.dl * (o.kind === 'normal' ? 0.6 : 1.2)); o.dl++ }
-function heal(S, u, o, share, ev) { if (o.hp <= 0) return; const n = Math.min(o.max - o.hp, Math.round(o.max * share * (o.curse ? 0.5 : 1) * (u?.heal ?? 1) * (1 + S.ups))); o.hp += n; ev.push({ e: 'heal', to: o.id, n }) }
+function heal(S, u, o, share, ev) { if (o.hp <= 0) return; const n = Math.max(0, Math.min(top(o) - o.hp, Math.round(o.max * share * (o.curse ? 0.5 : 1) * (u?.heal ?? 1) * (1 + S.ups)))); o.hp += n; ev.push({ e: 'heal', to: o.id, n }) }
+const worst = (l) => l.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a))
+/** a thing of the bag closes the wound too */
+const mends = (o, share) => { if (o.wd > 0) { o.wd = Math.max(0, o.wd - share); o.cap = Math.round(o.max * (1 - o.wd)) } }
 const gain = (S, n, ev) => { const w = S.mana; S.mana = cl(0, MANA.max, S.mana + n); if (S.mana !== w) ev.push({ e: 'mana', n: S.mana - w }) }
 
 /** mana a skill takes now: one more for who is cold */
@@ -364,11 +368,11 @@ export function act(S, key, to = null, good = false) {
   else if (key === 'mend') heal(S, u, o, k.heal * well, ev)
   else if (key === 'dawn') { S.song = 3; S.tune = TAP[+good || 0]; ev.push({ e: 'song' }) }
   else if (key === 'clean') { cleanse(o, ev); heal(S, u, o, k.heal * well, ev) }
-  else if (key === 'share') { const w = alive(S, 'us').filter((q) => q.id !== o.id).sort((a, b) => b.hp / b.max - a.hp / a.max)[0]; if (w) { const m = (o.hp / o.max + w.hp / w.max) / 2; for (const q of [o, w]) { const n = Math.max(1, Math.round(q.max * m)) - q.hp; q.hp += n; ev.push({ e: n >= 0 ? 'heal' : 'give', to: q.id, n: Math.abs(n) }) } } }
+  else if (key === 'share') { const w = alive(S, 'us').filter((q) => q.id !== o.id).sort((a, b) => b.hp / b.max - a.hp / a.max)[0]; if (w) { const m = (o.hp / o.max + w.hp / w.max) / 2, up = Math.max((w.hp - top(w)) / w.max, Math.min(m, top(o) / o.max) - o.hp / o.max) /* neither gets more than his wound leaves room for */; for (const [q, d] of [[o, up], [w, -up]]) { const n = Math.max(1, Math.round(q.hp + q.max * d)) - q.hp; q.hp += n; ev.push({ e: n >= 0 ? 'heal' : 'give', to: q.id, n: Math.abs(n) }) } } }
   else if (key === 'still') { for (const f of alive(S, 'foe')) { push(S, f, 0.5); ev.push({ e: 'late', to: f.id }) } }
   else if (key === 'haste') { o.at = S.t; ev.push({ e: 'hasten', to: o.id }) }
   else if (key === 'bless') { for (const q of alive(S, 'us')) { q.blessed = 0.35 + (u.rank.bless || 0) * k.up; heal(S, u, q, k.heal * well, ev) } ev.push({ e: 'bless' }) }
-  else if (key === 'revive') { const up = (u.rank.revive || 0) * k.up, d = S.units.filter((q) => q.side === 'us' && q.hp <= 0); if (d.length) { for (const q of d) { q.hp = Math.min(q.max, Math.round(q.max * (0.35 + up) * well)); q.at = S.t + step(q) * 0.6; q.poison = 0; q.waited = false; ev.push({ e: 'rise', to: q.id }) } } else for (const q of alive(S, 'us')) heal(S, u, q, (k.heal + up) * well, ev) }
+  else if (key === 'revive') { const up = (u.rank.revive || 0) * k.up, d = S.units.filter((q) => q.side === 'us' && q.hp <= 0); if (d.length) { for (const q of d) { q.hp = Math.min(top(q), Math.round(q.max * (0.35 + up) * well)); q.at = S.t + step(q) * 0.6; q.poison = 0; q.waited = false; ev.push({ e: 'rise', to: q.id }) } } else for (const q of alive(S, 'us')) heal(S, u, q, (k.heal + up) * well, ev) }
   else if (key === 'wall') { o.ward = Math.max(o.ward || 0, Math.round(o.max * 0.25)); o.icy = true; ev.push({ e: 'ward', to: o.id }, { e: 'icy', to: o.id }) }
   else if (key === 'seal') { u.focus = 1.6; ev.push({ e: 'seal', to: u.id }) }
   if (k.heal) u.healed = S.turns; if (k.el) u.el = k.el; if (k.base) gain(S, 1, ev)
@@ -491,21 +495,21 @@ export function item(S, id, to = null) {
   const us = alive(S, 'us'), o = unit(S, to)
   if (id === 'trap') { const f = o?.side === 'foe' && o.hp > 0 ? o : null; if (!f) return null; push(S, f, 0.9); ev.push({ e: 'late', to: f.id }) }
   else if (id === 'plate') { const f = o?.side === 'us' && o.hp > 0 ? o : u; f.ward = Math.max(f.ward || 0, Math.round(f.max * 0.25)); ev.push({ e: 'ward', to: f.id }) }
-  else if (id === 'mist') us.forEach((q) => heal(S, null, q, 0.2, ev))
-  else if (id === 'bandage') { const f = o?.side === 'us' && o.hp > 0 ? o : lowest(us); if (f.hp >= f.max) return null; heal(S, null, f, 0.35, ev) }
+  else if (id === 'mist') { if (us.every((q) => q.hp >= q.max)) return null; us.forEach((q) => { mends(q, 0.2); heal(S, null, q, 0.2, ev) }) }
+  else if (id === 'bandage') { const f = o?.side === 'us' && o.hp > 0 ? o : worst(us); if (f.hp >= f.max) return null; mends(f, 0.35); heal(S, null, f, 0.35, ev) }
   else if (id === 'antidote') { if (!us.some(sick)) return null; us.forEach((q) => cleanse(q, ev)) }
-  else if (id === 'soup') { if (!us.some((q) => q.cold || q.hp < q.max)) return null; for (const q of us) if (q.cold) { q.cold = false; ev.push({ e: 'cured', to: q.id }) } us.forEach((q) => heal(S, null, q, 0.2, ev)) }
+  else if (id === 'soup') { if (!us.some((q) => q.cold || q.hp < q.max)) return null; for (const q of us) if (q.cold) { q.cold = false; ev.push({ e: 'cured', to: q.id }) } us.forEach((q) => { mends(q, 0.2); heal(S, null, q, 0.2, ev) }) }
   else if (id === 'lure') { const l = alive(S, 'foe').filter((f) => f.under || f.air || f.screen); if (!l.length) return null; for (const f of l) { f.under = f.air = f.screen = false; ev.push({ e: 'lit', to: f.id }) } }
   else if (id === 'frostoil' || id === 'fireoil') { const f = o?.side === 'us' && o.hp > 0 ? o : u, el = id === 'fireoil' ? 'fire' : 'ice'; f.oil = { el, n: 3 }; ev.push({ e: 'oil', to: f.id, el }) }
   else if (id === 'tonic') { if (S.mana >= MANA.max) return null; gain(S, 3, ev) }
   else if (id === 'smoke') { const hot = alive(S, 'foe').filter((f) => f.plan && !f.halt && !f.plan.soft && (f.plan.m || f.plan.k === 'bomb')); if (!hot.length) return null; for (const f of hot) f.plan = { ...f.plan, soft: 1, ...(f.plan.m ? { m: f.plan.m * 0.5 } : {}), ...(f.plan.k === 'bomb' ? { x: f.plan.x * 0.5 } : {}), say: `${f.plan.say} (เบาลง)` }; ev.push({ e: 'smoke' }) }
-  else if (id === 'potion') { const d = S.units.filter((q) => q.side === 'us' && q.hp <= 0)[0]; if (d) { d.hp = Math.round(d.max * 0.5); d.at = S.t + step(d) * 0.5; d.waited = false; ev.push({ e: 'rise', to: d.id }) } else heal(S, null, lowest(us), 0.6, ev) }
+  else if (id === 'potion') { const d = S.units.filter((q) => q.side === 'us' && q.hp <= 0)[0]; if (d) { mends(d, 0.6); d.hp = Math.min(top(d), Math.round(d.max * 0.5)); d.at = S.t + step(d) * 0.5; d.waited = false; ev.push({ e: 'rise', to: d.id }) } else { const f = worst(us); if (f.hp >= f.max) return null; mends(f, 0.6); heal(S, null, f, 0.6, ev) } }
   else return null
   S.items++; ev.unshift({ e: 'item', id, to }); return ev
 }
 /** another stance, once a fight, free */
 export function setStance(S, id) { if (S.end || !S.swaps || S.stance === id || !STANCE_BY_ID[id]) return false; S.swaps--; S.stance = id; return true }
-/** what is left of each member after the fight (a fallen one gets up with a tenth) */
-export const left = (S) => Object.fromEntries(S.units.filter((u) => u.side === 'us').map((u) => [u.id, Math.max(0.1, +(u.hp / u.max).toFixed(3))]))
+/** what is left of each member after the fight: [HP (a fallen one gets up with a tenth), wound he carries, blows he took], shares of his whole bar */
+export const left = (S) => Object.fromEntries(S.units.filter((u) => u.side === 'us').map((u) => [u.id, [u.hp > 0 ? Math.max(0.01, +(u.hp / u.max).toFixed(3)) : 0.1, u.wd, +u.took.toFixed(3)]]))
 /** three times as strong and unseen: the whole pack falls to one stroke */
 export const outclassed = (power, foes, fx) => foes.every((id) => { const m = MON_BY_ID[id], q = strength(power, m, fx); return m.kind === 'normal' && q.us >= q.them * 3 })
