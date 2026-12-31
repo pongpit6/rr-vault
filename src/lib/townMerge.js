@@ -14,7 +14,8 @@ export const bidOf = (p, i) => p.u || `${i}:${p.type}:${p.at || ''}`
 export const goneWith = (town, p, i, r, x) => ({ ...(town.gone || {}), [bidOf(p, i)]: { f: num(p.f), g: num(p.g), r: num(r), x } })
 const later = (p, q) => String(p.x || '').localeCompare(String(q.x || '')) || num(p.f) - num(q.f) || num(p.r) - num(q.r)
 const close = (p, q) => (!p ? q : !q ? p : p.v ? q : q.v ? p : later(p, q) >= 0 ? p : q)
-const sum = (plots, gone, k) => plots.reduce((s, p) => s + num(p?.[k]), 0) + Object.values(gone).reduce((s, q) => s + (q.v ? 0 : num(q[k]) - (k === 'f' ? num(q.r) : 0)), 0)
+/** what all houses of a copy have cost. The app of PR #154 may leave a house standing that is closed as well: that one is paid as it stands */
+const sum = (plots, gone, k) => { const stand = new Set(plots.map((p, i) => p && bidOf(p, i))); return plots.reduce((s, p) => s + num(p?.[k]), 0) + Object.entries(gone).reduce((s, [id, q]) => s + (q.v || stand.has(id) ? 0 : num(q[k]) - (k === 'f' ? num(q.r) : 0)), 0) }
 const logKey = (q) => q.b || JSON.stringify(q)
 export function plotMoney(base, l, r) {
   const B = base?.town?.plots || [], a = l?.town?.plots, b = r?.town?.plots; if (!Array.isArray(a) || !Array.isArray(b)) return null

@@ -17,6 +17,8 @@ for (const f of [true, false]) for (const old of [false, true]) {
   { const b = doc([null]), A = raze(build(b, 0, 'house'), 0), B = raze(build(b, 0, 'house'), 0); ok(meet(b, A, B, f).fiat === 790, 'also on the same plot') }
   { const b = doc([{ type: 'house', lv: 1, at: 'a', f: 150, g: 0 }]), S = meet(b, raise(b, 0), raze(b, 0, old), f); ok(!all(S).length && S.fiat === 1045, `pulled down here and raised there: down, the raising is free: ${S.fiat}`) }
   { const b = doc([{ type: 'house', lv: 1, at: 'a', f: 150, g: 0 }]), S = meet(b, build(raze(b, 0), 0, 'farm'), raise(b, 0), f); ok(all(S)[0]?.type === 'farm' && S.fiat === 845, `a farm in its place: ${S.fiat}`) }
+  // a device with the app of PR #154 wins a meeting and leaves a closed house standing
+  { const b = doc([{ type: 'house', lv: 1, at: 'a', f: 150, g: 0 }, null]), N1 = raze(b, 0), up = raise({ ...b }, 0), O = { ...up, fiat: b.fiat - 300, town: { ...up.town, gone: N1.town.gone } }, S = meet(b, build(N1, 1, 'house'), O, f); ok(S.fiat === 895 && all(S).length === 1, `a closed house that still stood: ${S.fiat}`) }
   { const b = doc([{ type: 'house', lv: 1 }]), S = meet(b, raze(b, 0), build({ ...b, town: { ...b.town, plots: [b.town.plots[0], null] } }, 1, 'farm'), f); ok(S.fiat === 845 && all(S).length === 1, `a house from long ago: ${S.fiat}`) }
 }
 // any story: devices play apart, meet the server in any order, and an answer of the server may get lost (the device comes again with what is there already)
