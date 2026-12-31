@@ -7,6 +7,7 @@ import Full from './Full'
 import { FishPic, HerbPic, FlowerPic } from './Pic'
 import * as HF from '../../lib/herbFish'
 import * as AQ from '../../lib/aqua'
+import { cropOf } from '../../lib/land/crops'
 import { Emo } from '../px'
 import { sfx } from '../../lib/sfx'
 
@@ -55,7 +56,7 @@ export function HerbBook({ hb, onClose }) {
   const detail = (x, P) => {
     if (P.id === 'flower') { const d = hb.flowers?.[x.id], [c, f] = x.id.split('|'), mix = { pink: 'แดง + ขาว', orange: 'แดง + เหลือง', purple: 'น้ำเงิน + แดง' }[c]; return <div className="bk-detail"><div className="bk-art"><FlowerPic k={x.id} size={190} dim={!d} /></div><h3>{d ? AQ.flowerTh(x.id) : '???'}</h3>{d ? <><Row l="ได้ครั้งแรก" v={d.at} /><Row l="ผสมได้" v={`${d.n} ต้น`} /></> : <div className="bk-hint"><b>คำใบ้</b><p>{c === 'rainbow' ? 'ผสมสองสีที่รวมกันไม่ได้ มีโอกาสน้อยมาก' : mix ? `ลองผสมสี ${mix}` : `ใช้สมุนไพรที่มีดอกสี${AQ.FLOWER_C[c]}เป็นพ่อแม่`}</p>{f !== 'single' && <p>{AQ.FLOWER_F[f]}เกิดเองบางครั้ง แล้วส่งต่อให้ลูกได้</p>}</div>}</div> }
     const H = HF.HERB[x.id], d = hb.found?.[x.id], h = AQ.herbHint(x.id)
-    return <div className="bk-detail" data-testid="herb-entry"><div className="bk-art"><HerbPic id={x.id} size={190} dim={!x.seen} /></div><h3>{x.seen ? H.name : '???'} <Rar r={H.rarity} /></h3>{x.seen ? <><em>{H.sci}</em><p>{H.fact}</p><Row l="เก็บครั้งแรก" v={d.at} /><Row l="เก็บแล้ว" v={`${d.harvested} ครั้ง`} /><Row l="คุณภาพสูงสุด" v={d.bestQ || null} /><Row l="ใช้ในไฟต์" v={HF.HERB_EFFECT[H.eff].text} /><Row l="สีดอกสำหรับผสม" v={AQ.FLOWER_C[AQ.parentLook(x.id).c]} /><Refs refs={H.refs} /></> : <div className="bk-hint"><b>คำใบ้</b><p>ปลูกจาก{h.mat} ราคา {h.buy} FIAT</p>{h.need ? <p>ร้านเปิดขายเมื่อเก็บเกี่ยวครบ {h.need} ชนิด</p> : <p>มีขายในร้านเมล็ดแล้ว</p>}</div>}</div>
+    return <div className="bk-detail" data-testid="herb-entry"><div className="bk-art"><HerbPic id={x.id} size={190} dim={!x.seen} /></div><h3>{x.seen ? H.name : '???'} <Rar r={H.rarity} /></h3>{x.seen ? <><em>{H.sci}</em><p>{H.fact}</p><Row l="เก็บครั้งแรก" v={d.at} /><Row l="เก็บแล้ว" v={`${d.harvested} ครั้ง`} /><Row l="คุณภาพสูงสุด" v={d.bestQ || null} /><Row l="ใช้ในไฟต์" v={HF.HERB_EFFECT[H.eff].text} /><Row l="สีดอกสำหรับผสม" v={AQ.FLOWER_C[AQ.parentLook(x.id).c]} /><Refs refs={H.refs} /></> : <div className="bk-hint"><b>คำใบ้</b><p>ปลูกจาก{h.mat} ราคา {h.buy} FIAT</p>{h.need ? <p>เมล็ดเปิดเมื่อเก็บผักและสมุนไพรบนที่ดินรวม {cropOf(x.id).at} ชิ้น</p> : <p>ปลูกได้ที่ที่ดินของเรา เมล็ดเปิดเมื่อเก็บรวม {cropOf(x.id).at} ชิ้น</p>}</div>}</div>
   }
   return <BookFrame title="Herb Book" testid="herb-book" pages={pages} detail={detail} onClose={onClose} />
 }

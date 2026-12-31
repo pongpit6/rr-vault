@@ -117,7 +117,7 @@ export function packOf(map, id, gen) {
 }
 
 /** the warp stone of each map (lib/walk/warps.js), its foot in squares: near the way in, clear of roads, packs and people (tests/check-walk-world) */
-export const WARP = { town: [15.3, 9.2], f1: [15, 25.5], f2: [12.5, 33], f3: [18.5, 32], m1: [29, 13.5], m2: [25, 13.5], m3: [15.5, 4.5], n1: [8.5, 12.5], n2: [4, 7], n3: [7, 15.5], s1: [5, 17], s2: [18.5, 32], s3: [17.5, 29], d1: [14.5, 5], d2: [14.5, 3.5], d3: [5, 15.5], w1: [13.5, 31], w2: [14.5, 32], w3: [18.5, 30], v1: [5.5, 10.5], v2: [5, 13], v3: [14.5, 3], h1: [17, 30.5], h2: [19.5, 31], h3: [15, 29], home: [23.4, 4.1] }
+export const WARP = { town: [23, 22], f1: [15, 25.5], f2: [14.5, 28.5], f3: [17.5, 29.5], m1: [29, 13.5], m2: [25, 13.5], m3: [15.5, 4.5], n1: [8.5, 12.5], n2: [4, 7], n3: [7, 15.5], s1: [9.5, 18.5], s2: [15, 29.5], s3: [17.5, 29], d1: [14.5, 5], d2: [14.5, 3.5], d3: [5, 15.5], w1: [18.5, 29], w2: [12.5, 26.5], w3: [13.5, 27.5], v1: [7, 17.5], v2: [5, 13], v3: [14.5, 3], h1: [17, 30.5], h2: [19.5, 31], h3: [15, 29], home: [23.4, 4.1] }
 const cache = {}
 /** a map made walkable: ground letters, corners for the tiles, closed squares, everything that stands on it. open = gates already opened, stage = how far the square of the town is built */
 export function build(id) {

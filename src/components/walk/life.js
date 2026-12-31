@@ -60,7 +60,7 @@ export class Life {
     this.lava = m.set === 'volcano' ? cells['~'].map(([x, y]) => [x * 32, y * 32]) : []
     /* who lives here */
     const ground = this.solid ? [...cells[','], ...cells['#']] : [...cells['.'], ...cells[','], ...cells['#']], shore = cells['~'].filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => '.,'.includes(G[y + b]?.[x + a]))), inner = cells['~'].filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => G[y + b]?.[x + a] === '~'))
-    this.all = []; for (const [k, n, how, ph, z] of WHO[this.land] || []) for (let i = 0; i < n; i++) {
+    this.all = []; for (const [k, n, how, ph, z] of (WHO[this.land] || []).filter(([x]) => !m.own || !['chicken', 'chick', 'rooster', 'duck'].includes(x))) for (let i = 0; i < n; i++) {
       const swim = how === 'swim' || how === 'bubble'; if (swim && (inner.length < 3 || m.ice || this.land === 'volcano')) break
       for (let q = 0; q < 14; q++) { const c = pick(swim ? inner : k === 'frog' && shore.length ? shore : ['.', 'hop', 'graze', 'peck', 'root'].includes(how) && cells['.'].length && !this.solid && r() < 0.8 ? cells['.'] : ground), x = c[0] * 32 + 4 + r() * 24, y = c[1] * 32 + 6 + r() * 24, foot = !['flit', 'glow', 'pass', 'soar', 'bat', 'float', 'ghost'].includes(how); if (foot && !swim && !walkable(m, x, y, [])) continue; this.all.push({ k, how, ph, z: Math.round(z * (z < 12 ? 1.15 : 1.3)), x, y, hx: x, hy: y, a: 0, d: r() < 0.5 ? 1 : -1, t: r() * 5, st: 'idle', h: 0, s: r(), c: r() * TAU }); break }
     }

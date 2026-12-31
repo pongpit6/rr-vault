@@ -4,7 +4,7 @@ import { chart } from './radar'
 import { build, LANDS_OPEN, MAPS, WARP } from '../../lib/walk/lands'
 import { places } from '../../lib/walk/warps'
 import { standing } from '../../lib/walk/field'
-import { MAP_BY_ID, mapUnlocked } from '../../lib/farm'
+import { MAP_BY_ID, MAPS as LANDS, mapUnlocked } from '../../lib/farm'
 import { SHORT } from '../../lib/walk/need'
 import { sfx } from '../../lib/sfx'
 
@@ -19,5 +19,5 @@ export default function Warp({ rpg, now, onGo }) {
   const n = all.filter((p) => p.been).length
   return <div className="wk-warp" data-testid="warp-page"><p className="wk-note">เหยียบแมพไหนครั้งแรก แท่นของแมพนั้นตื่นทันที ตื่นแล้ว {n}/{all.length} แท่น วาร์ปฟรี ไม่จำกัดครั้ง</p>
     <div className="row two">{cell('town')}{by.home.been ? cell('home') : <button type="button" className="wk-stone" onClick={() => { sfx('tap'); onGo('home') }} data-testid="warp-home"><Plot id="home" /><b>{by.home.th}</b><em className="h">ผืนแรกฟรี</em></button>}</div>
-    {LANDS_OPEN.map((l) => { const u = open(l); return <section key={l}><h3>{SHORT[l]}{!u.ok && <small>เปิดเมื่อถึง{u.why}</small>}</h3><div className="row">{Object.keys(MAPS).filter((k) => MAPS[k].land === l).map(cell)}</div></section> })}</div>
+    {LANDS.filter((l) => LANDS_OPEN.includes(l.id)).map(({ id: l }) => { const u = open(l); return <section key={l}><h3>{SHORT[l]}{!u.ok && <small>เปิดเมื่อถึง{u.why}</small>}</h3>{u.ok && <div className="row">{Object.keys(MAPS).filter((k) => MAPS[k].land === l).map(cell)}</div>}</section> })}</div>
 }

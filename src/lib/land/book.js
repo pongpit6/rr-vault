@@ -7,7 +7,7 @@ import { VEG } from './crops'
 import { BEASTS } from './herd'
 import { DISHES } from './kitchen'
 export const PAGES = [
-  { id: 'fish', th: 'ปลา', en: 'Fish', list: FISHES.map((f) => f.id), statue: 'st_fish' }, { id: 'veg', th: 'ผัก', en: 'Vegetables', list: VEG.map((v) => v.id), statue: 'st_veg' }, { id: 'herb', th: 'สมุนไพร', en: 'Herbs', list: HERBS.map((h) => h.id), statue: 'st_herb' },
+  { id: 'fish', th: 'ปลา', en: 'Fish', list: FISHES.map((f) => f.id), statue: 'st_fish' }, { id: 'veg', th: 'ผัก', en: 'Crops', list: VEG.map((v) => v.id), statue: 'st_veg' }, { id: 'herb', th: 'สมุนไพร', en: 'Herbs', list: HERBS.map((h) => h.id), statue: 'st_herb' },
   { id: 'beast', th: 'สัตว์', en: 'Animals', list: BEASTS.map((b) => b.id), statue: 'st_hen' }, { id: 'dish', th: 'อาหาร', en: 'Dishes', list: DISHES.map((d) => d.id), statue: 'st_cook' },
 ]
 export const PAGE = Object.fromEntries(PAGES.map((p) => [p.id, p]))
