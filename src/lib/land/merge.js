@@ -42,7 +42,7 @@ export function landRules(b, l, r, out) {
     if (zs.some((z) => z.length)) {
       C = clean(out0.c, (L) => L.c, (x, d) => void1(d, x.t) || void1(d, x.p?.id), (x) => (x.s ? { t: x.t, s: 1, ...(x.m ? { m: x.m } : {}) } : null))
       // what a counting soldier has sown stands, whatever the other device did to the empty bed meanwhile: a seed sown there by hand comes back, compost spread there stays
-      for (const [k, x] of Object.entries(lands[win].c)) if (x.p && x.p.id % 1 && x.p.id > (base.z?.t || 0) && zs[win].some((z) => counts(z) && (x.p.id - 0.25) / STEP >= from(z[0]) && (x.p.id - 0.25) / STEP <= z[1].e.to) && C[k]?.p?.id !== x.p.id) C = { ...C, [k]: { ...x, t: Math.max(x.t, C[k]?.t || 0), ...(x.m || C[k]?.m ? { m: x.m || C[k].m } : {}) } }
+      for (const [k, x] of Object.entries(lands[win].c)) if (x.p && x.p.id % 1 && x.p.id > (base.z?.t || 0) && zs[win].some((z) => counts(z) && (x.p.id - 0.25) / STEP >= from(z[0]) && (x.p.id - 0.25) / STEP <= z[1].e.to)) { const o = lands[1 - win].c[k]?.m, m = x.m || (o && o !== base.c[k]?.m ? o : 0); C = { ...C, [k]: { ...x, t: Math.max(x.t, C[k]?.t || 0), ...(m ? { m } : {}) } } }
     } else C = out0.c
     R.c = C; R.spent = spent; const mineLost = zs[0].filter((z) => !counts(z)), Z = lands.map((L) => L.z?.t || 0), one = mineLost.length === 1 && mineLost[0][1].e.to * STEP === Z[0] // one long shift that falls away is worked again; of several the hours are gone, for in between he may have sent the soldiers to fight
     const zt = Math.max(Z[1], one ? (from(mineLost[0][0]) - 1) * STEP : Z[0]); R.z = zt ? { t: zt } : out0.z; R.free = lists(); for (const z of zs.flat()) if (!counts(z)) fill(R.free, z[1]) // what only those had taken
@@ -66,7 +66,7 @@ export function landRules(b, l, r, out) {
     if (x.q) { const [cat, wk, got] = x.q, k = `${cat}|${wk}`; if (sold[k] + got > CAP[cat]) return true; sold[k] += got; return false }
     const m = /^ld:([phml]):(\d+:\d+):([\d.]+)/.exec(id); if (!m) return false; const [, t, k, i] = m, c = C[k]
     if (t === 'p' && c?.p?.id !== +i && !picked(k, i)) return true
-    if (t === 'l') return sour.has(`${k}:${i}`) || rcs.some((rc) => rc[`ld:m:${k}:${i}`]?.no) // the sack was never there
+    if (t === 'l') return c?.m === +i || sour.has(`${k}:${i}`) || rcs.some((rc) => rc[`ld:m:${k}:${i}`]?.no) // the sack was never there
     if (t === 'h' && (bad.has(`${k}:${i}`) || orphan(id, i) || rcs.some((rc) => rc[`ld:p:${k}:${i}`]?.no))) return true
     return t === 'm' && !!c?.m && c.m !== +i && !rb[`ld:m:${k}:${c.m}`] && rcs.some((rc) => rc[`ld:m:${k}:${c.m}`])
   }
