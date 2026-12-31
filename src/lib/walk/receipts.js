@@ -6,7 +6,7 @@
  */
 import { addCard } from '../cards'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' ? x : 0)
-export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 220, sales: 200, finds: 60, shifts: 140 }
+export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 220, sales: 200, finds: 60, shifts: 240 }
 /** 'bag.t:wolf' → its value; ids may hold dots nowhere, so a plain split is enough */
 export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), f)
 /** a copy of farm with a number put at a path */
