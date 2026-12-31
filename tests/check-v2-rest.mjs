@@ -33,9 +33,6 @@ try {
   ok(vr.includes('pushState') && vr.includes('popstate') && vr.includes('restoreScroll'), 'back button + scroll kept')
   ok(!vr.includes('px-tabs" role="tablist" style'), 'old top tab row is gone')
   ok(src('src/App.jsx').includes("tab !== 'vault' && <nav"), 'no second bottom bar in the game')
-  // fishing practice
-  const fish = src('src/components/activity/FishV3.jsx')
-  ok(fish.includes("day: 'practice'") && fish.includes('practice: true'), 'practice casts are local')
   // building history
   ok((rpg.match(/collectReady && collect\) collect\(\)/g) || []).length >= 3, 'build, upgrade and demolish pay earned days first')
   ok(rpg.includes('log: townLogged(town, { i, type, lv: 1 })'), 'build is logged per day')

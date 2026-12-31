@@ -37,7 +37,7 @@ try {
 
 
   // ---- what a result may change, and by how much ----
-  const SV = await s.ssrLoadModule('/src/lib/activities/siege.js'), BV = await s.ssrLoadModule('/src/lib/activities/boss.js'), TV = await s.ssrLoadModule('/src/lib/activities/tourney.js'), GV = await s.ssrLoadModule('/src/lib/activities/garden.js'), XV = await s.ssrLoadModule('/src/lib/activities/trail.js'), GB = await s.ssrLoadModule('/src/lib/activities/board.js'), MV = await s.ssrLoadModule('/src/lib/activities/tycoon.js')
+  const SV = await s.ssrLoadModule('/src/lib/activities/siege.js'), BV = await s.ssrLoadModule('/src/lib/activities/boss.js'), TV = await s.ssrLoadModule('/src/lib/activities/tourney.js'), XV = await s.ssrLoadModule('/src/lib/activities/trail.js'), GB = await s.ssrLoadModule('/src/lib/activities/board.js'), MV = await s.ssrLoadModule('/src/lib/activities/tycoon.js')
   ok(SV.saveOf(0) === 0 && SV.saveOf(0.7) === 1 && SV.saveOf(1) === 2, 'siege: at most 2 leaks a subwave')
   const place = { knight: 0, healer: 1, mage: 2, ranger: 3 }
   for (const wk of ['2026-W50', '2026-W51', '2026-W52', '2027-W01']) for (const diff of ['normal', 'hard', 'expert']) {
@@ -51,8 +51,6 @@ try {
   ok(TV.state(run, [{ k: 0, rtx: 1 }, { k: 0, m: 'H' }], 0).matches[0].hist.length === 1, 'duel: leaving the ring falls back to the turn-based match')
   ok(TV.state(run, [{ k: 0, rtx: 1 }, { k: 0, rt: { o: 'loss', me: 0, npc: 0.5 } }], 0).out, 'duel: a loss is a loss')
   ok(TV.worstTurn(run, [{ k: 0, rtx: 1 }, { k: 0, rt: { o: 'loss', me: 0, npc: 0.5 } }], 0) == null, 'duel: no turn review for a real-time match')
-  ok(GV.handOf(1) === 2 && GV.handOf(0.5) === 1 && GV.handOf(0.4) === 0 && GV.HAND_MAX === 6, 'garden: +2 a day, +6 at most')
-  const HF = await s.ssrLoadModule('/src/lib/herbFish.js'), p0 = GV.plant(HF.HERBS[0].id, Date.now(), 0, {}, 0) || {}; if (p0.herb) { const a = GV.quality(p0, true).score, b = GV.quality({ ...p0, hand: 99 }, true).score; ok(b - a <= 6 && b >= a, 'garden: the cap holds') }
   ok(XV.LAMP_MAX === 2, 'trail: at most two spare steps an expedition')
   const deal = MV.startDeal({ buyer: MV.BUYER_IDS[0], B: 10, qty: 3, demand: 1 }), good = MV.rushDeal(deal, 1)
   ok(MV.rushDeal(deal, 0) === deal && good.patience === deal.patience + 1 && good.willing <= Math.floor(deal.reference * 1.2) && good.maxAsk === deal.maxAsk, 'merchant: a rush only helps inside the old limits')
@@ -63,7 +61,7 @@ ok(!/fiat|FIAT|gold|GOLD|ticket/i.test(A + P + Object.values({ a: src('lib/arcad
 ok(/\[seed\] = useState\(seedNow\)/.test(A), 'arcade: a re-render of the board never restarts the round')
 ok(/lensGrade\(/.test(A) && /G\.boost\(/.test(A), 'arcade: words of the chosen language give the boost and count as reviews')
 ok(/practice \? null|onDone\(null\)/.test(A) && /arc-skip/.test(A), 'arcade: every game can be skipped')
-for (const f of ['BoardV3', 'GardenV3', 'MerchantV3']) ok(!/ArcadePlay/.test(src(`components/activity/${f}.jsx`)) && /(gb|garden|mk)-help/.test(src(`components/activity/${f}.jsx`)), `${f}: opens no game of its own, and says which game helps it`)
+for (const f of ['BoardV3', 'MerchantV3']) ok(!/ArcadePlay/.test(src(`components/activity/${f}.jsx`)) && /(gb|mk)-help/.test(src(`components/activity/${f}.jsx`)), `${f}: opens no game of its own, and says which game helps it`)
 for (const f of ['SiegeV3', 'BossV3', 'TourneyV3', 'TrailV3', 'CraftV3']) ok(!existsSync(new URL(`../src/components/activity/${f}.jsx`, import.meta.url)), `${f}: the old board is gone, it is a mode of its game`)
 console.log(`${n - fails}/${n} arcade checks passed`)
 process.exit(fails ? 1 : 0)

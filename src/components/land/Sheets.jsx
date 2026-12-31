@@ -15,19 +15,22 @@ import { heartPts, heartsAt } from '../../lib/hearts'
 import { UpgradeTree } from '../activity/MasteryKit'
 import { progOf } from '../../lib/activities/progress'
 import ItemIcon from '../ItemIcon'
+import { Emo } from '../px'
+import { benchOf } from '../../lib/bench'
 import { sfx } from '../../lib/sfx'
 import { Cost, Good, nameOf, payable } from './bits'
 
 const min = (ms) => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)} ชม. ${m % 60} นาที` }
 /** which seed: vegetables first, the herbs of the old garden beside them */
-export function Seeds({ L, farm, purse, onPick, sel }) {
+export function Seeds({ L, farm, purse, onPick, sel, rare, onRare }) {
+  const magic = benchOf(farm).it.seed || 0
   const [tab, setTab] = useState(cropOf(sel)?.herb ? 'herb' : 'veg'), [eff, setEff] = useState('all'), n = LD.picked(L), hb = farm.herb || {}, row = (c, lock) => {
     const own = L.g[`s:${c.id}`] || 0, pal = cropOf(c.friend); return <button key={c.id} type="button" className="ld-seed" disabled={!!lock} data-on={sel === c.id ? 1 : undefined} onClick={() => { sfx('tap'); onPick(c.id) }} data-testid={`seed-${c.id}`}>
       <Good k={c.id} size={40} /><span><b>{c.th}{c.herb && <em style={{ color: RARITY_COLOR[c.rarity] }}>{RARITY_TH[c.rarity]}</em>}</b><small>{lock || <>โต {span(c.ms)}{c.again ? ` · เก็บได้ ${c.again + 1} รอบ` : ''}</>}</small>{!lock && <small>{c.herb ? HERB_EFFECT[c.eff].text : `เพื่อนปลูก ${pal?.th}`}</small>}</span><strong data-poor={!own && purse < c.seed ? 1 : undefined}>{own ? `มี ${own}` : `${c.seed} FIAT`}</strong></button> }
   const herbs = HERBS.filter((h) => tierOpen(hb, h.rarity) && (eff === 'all' || h.eff === eff)), next = Object.entries(HERB_TIER).find(([r]) => !tierOpen(hb, r))
   return <div data-testid="land-seeds"><nav className="ld-tabs">{[['veg', 'ผัก'], ['herb', 'สมุนไพร']].map(([k, t]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)} data-testid={`seeds-${k}`}>{t}</button>)}</nav>
     {tab === 'veg' ? <div className="ld-list">{VEG.map((v) => (n >= v.at ? row(cropOf(v.id)) : row(cropOf(v.id), `เปิดเมื่อเก็บผักรวม ${v.at} ชิ้น ตอนนี้ ${n}`)))}</div>
-      : <><nav className="ld-tabs s">{['all', ...Object.keys(HERB_EFFECT)].map((k) => <button key={k} type="button" className={eff === k ? 'on' : ''} onClick={() => setEff(k)}>{k === 'all' ? 'ทั้งหมด' : HERB_EFFECT[k].th}</button>)}</nav><div className="ld-list">{herbs.map((h) => row({ ...cropOf(h.id), eff: h.eff }))}</div>{next && <p className="wk-note">ชั้น {RARITY_TH[next[0]]} เปิดเมื่อเก็บสมุนไพรครบ {next[1].open} ชนิด ตอนนี้ {harvestedKinds(hb)}</p>}</>}
+      : <>{magic > 0 && <button type="button" className="ld-magic" aria-pressed={!!rare} onClick={() => { sfx('tap'); onRare(!rare) }} data-testid="seed-rare"><Emo e="pl_seed" size={24} /><span><b>ใช้เมล็ดหายาก {rare ? 'อยู่' : ''}</b><small>มี {magic} เมล็ด ปลูกสมุนไพรชนิดใดก็ได้โดยไม่เสีย FIAT</small></span><i>{rare ? 'เปิด' : 'ปิด'}</i></button>}<nav className="ld-tabs s">{['all', ...Object.keys(HERB_EFFECT)].map((k) => <button key={k} type="button" className={eff === k ? 'on' : ''} onClick={() => setEff(k)}>{k === 'all' ? 'ทั้งหมด' : HERB_EFFECT[k].th}</button>)}</nav><div className="ld-list">{herbs.map((h) => row({ ...cropOf(h.id), eff: h.eff }))}</div>{next && <p className="wk-note">ชั้น {RARITY_TH[next[0]]} เปิดเมื่อเก็บสมุนไพรครบ {next[1].open} ชนิด ตอนนี้ {harvestedKinds(hb)}</p>}</>}
     <p className="wk-note">ปลูกติดกับเพื่อนของมัน ได้คุณภาพเพิ่มทั้งคู่ ดินแห้งโตช้าลงครึ่งหนึ่ง แต่ไม่มีอะไรตาย</p></div>
 }
 /** what can be built; choosing hands it to him, he sets it down himself */

@@ -2296,13 +2296,11 @@ export function useRpg() {
   const benchCtx = () => ({ day: todayBkk(), habits: rpg.energy.parts.filter((p) => p.done).length })
   /** the end of a run: stars and today's harvest */
   const benchRun = (r) => { const x = benchDo('settle', [r, benchCtx()], { sound: null }); if (r && (r.game === 'pot' || r.game === 'ride') && r.q > 0) placeHelp(r.game, r.q); return x }
-  /** the day's best Potion Pot run feeds the garden and brings customers to the stall, the best Kart Rush run rides ahead of the next mission
+  /** the day's best Potion Pot run (half or better) composts what he sows on his land that day (landCtx fed) and brings customers to the stall, the best Kart Rush run rides ahead of the next mission
    * (28 Dec 2026: these places no longer open a game of their own). act.help = { d, pot, ride }; a better run adds only the difference */
   const placeHelp = (game, q0) => {
     const f = F(), day = todayBkk(), H = ACT(f).help?.d === day ? ACT(f).help : { d: day }, was = H[game] || 0, q = skill01(q0); if (q <= was) return
-    const add = game === 'pot' ? GV.handOf(q) - GV.handOf(was) : 0, now = Date.now(), hb = HB(f), plots = { ...hb.plots }
-    if (add > 0) for (const [k, p] of Object.entries(plots)) if (p?.v === 3 && now < p.readyAt) plots[k] = { ...p, hand: Math.min(GV.HAND_MAX, (p.hand || 0) + add) }
-    saveFarm({ ...f, act: { ...ACT(f), help: { ...H, [game]: q } }, ...(add > 0 ? { herb: { ...hb, plots } } : {}), ...(game === 'pot' ? { merchant: { ...(f.merchant || {}), rush: { d: day, q } } } : {}) })
+    saveFarm({ ...f, act: { ...ACT(f), help: { ...H, [game]: q } }, ...(game === 'pot' ? { merchant: { ...(f.merchant || {}), rush: { d: day, q } } } : {}) })
   }
   /** a town raid he fought himself (lib/raidDay.js): shards by the rule of every game, a mark on the raid */
   const raidRun = (r) => { const x = raidDone(F(), r); saveFarm(tally(x.f, 'games', todayBkk())); return x }

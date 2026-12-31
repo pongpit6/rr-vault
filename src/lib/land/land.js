@@ -11,7 +11,7 @@
  * Nothing dies. Dry soil: it grows at half the pace. Rain wets everything for an hour.
  */
 import { cropOf, isHerb, friends, VEG } from './crops'
-import { HOUSE, LOTS, ROUGH, THING } from './things'
+import { HOUSE, LOTS, THING } from './things'
 import { RAIN, SPELL, rainAt } from '../walk/sky'
 export const WET = 24 * 36e5, RAINWET = 36e5, CARES = [1 / 3, 2 / 3], CELLS_W = 44, CELLS_H = 35
 export const key = (x, y) => `${x}:${y}`, xy = (k) => k.split(':').map(Number)

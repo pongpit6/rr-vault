@@ -9,6 +9,7 @@ import * as L0 from './land'
 import { VEG_BY_ID } from './crops'
 import { HOUSE, LOTS, ROUGH, THING } from './things'
 import { DISH, cook } from './kitchen'
+import { useItem } from '../bench'
 import { canHand, orderOf, REST } from './orders'
 export const COMPOST_OF = 4 // vegetables, fish or everyday remains for two sacks
 const bagAdd = (m) => Object.fromEntries(Object.entries(m).map(([k, n]) => [`bag.${k}`, n]))
@@ -24,7 +25,7 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'till' || o.k === 'level' || o.k === 'compost') { const n = L0[o.k](L, o.x, o.y, now); if (n) { land(n); r = {} } }
     else if (o.k === 'water') { const n = L0.water(L, o.x, o.y, now, c.B); if (n) { land(n); r = {} } }
     else if (o.k === 'care') { const n = L0.care(L, o.x, o.y, now, c.B); if (n) { land(n); r = {} } }
-    else if (o.k === 'plant') { const n = L0.seedOpen(L, o.s) && (!HERB[o.s] || c.tier(HERB[o.s].rarity)) && L0.plant(L, o.x, o.y, o.s, now, c.fed); if (n && (!n.fiat || can(n.fiat))) { land(n.L); if (n.fiat) pay(-n.fiat, 'seed'); r = { friend: n.friend, fiat: n.fiat } } }
+    else if (o.k === 'plant') { const n = L0.seedOpen(L, o.s) && (!HERB[o.s] || c.tier(HERB[o.s].rarity)) && L0.plant(L, o.x, o.y, o.s, now, c.fed), rare = n?.fiat && o.rare && HERB[o.s] ? useItem(f, 'seed') : null; if (n && (rare || !n.fiat || can(n.fiat))) { if (rare) f = rare.f; land(n.L); if (n.fiat && !rare) pay(-n.fiat, 'seed'); r = { friend: n.friend, fiat: rare ? 0 : n.fiat, rare: !!rare } } }
     else if (o.k === 'pick') { const n = L0.harvest(L, o.x, o.y, now, c.B); if (n) { land(n.L); r = n; if (n.herb) { const id = n.k, fd = f.herb?.found?.[id] || { at: null, planted: 1, harvested: 0, best: 0 }; r = { ...n, first: !fd.at }; if (box(`ld:h:${n.id}`, { [`herb.inv.${id}`]: n.n })) f = { ...f, herb: { plots: {}, inv: {}, ...f.herb, found: { ...(f.herb?.found || {}), [id]: { ...fd, at: fd.at || c.today, harvested: (fd.harvested || 0) + 1, best: Math.max(fd.best || 0, n.n) } } } } } delete r.L } }
     else if (o.k === 'gift') { const n = L0.takeGift(L, o.d, o.i); if (n) { land(n.L); if (Object.keys(n.bag).length) box(`ld:g:${o.d}:${o.i}`, bagAdd(n.bag)); r = { give: n.bag, seed: n.seed } } }
     else if (o.k === 'lot') { const q = LOTS[o.id]; if (q && !L.lots[o.id] && can(q.fiat)) { land({ ...L, lots: { ...L.lots, [o.id]: 1 } }); if (settleFiat(o.id, -q.fiat)) { pay(-q.fiat, 'lot'); r = {} } } }
