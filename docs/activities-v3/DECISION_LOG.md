@@ -867,5 +867,5 @@ The owner agreed to the audit of 29 Dec ("แก้ให้เรียบร�
 - **Regular payments:** a dollar payment waits until this device has a real rate, then it is written by itself. The chosen day is kept (`day`), so the 31st goes to 28 Feb and back to 31 Mar; the 30-day line follows. A payment that has already slipped to the 28th stays there until he picks the day again.
 - **Portfolio, today:** a lot bought during the day counts from the price paid, one bought after the price was made counts nothing yet. The day is New York's for what is traded there.
 - **Hidden balances:** dollar amounts, brackets, typed fields.
-- Known and left for his answer: the ceiling of social security (9,000 here; 10,500 is reported for tax year 2569).
+- **Social security:** the ceiling is 10,500 from tax year 2569 on (wage ceiling 17,500), 9,000 before (his yes, 31 Dec 17:14).
 - Tests: `tests/check-money.mjs`, `tests/money-pages-ui.py`.

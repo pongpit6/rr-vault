@@ -12,8 +12,10 @@ export const BRACKETS = [
 ]
 export const FILE_THRESHOLD_SALARY = 120000 // single, salary-only income: must file above this
 
+/** the most one pays as an employee (section 33) in a year: the wage ceiling is 15,000 until tax year 2568 and 17,500 from 2569 on (agreed by the owner, 31 Dec 2026) */
+const SS_CAP = (year) => (+year >= 2026 ? 10500 : 9000)
 export const DEDUCTIONS = [
-  { id: 'ss', name: 'ประกันสังคม', cap: () => 9000, words: ['ประกันสังคม', 'social security', 'สปส'], tip: 'หักตามที่จ่ายจริง' },
+  { id: 'ss', name: 'ประกันสังคม', cap: (inc, net, year) => SS_CAP(year), words: ['ประกันสังคม', 'social security', 'สปส'], tip: 'หักตามที่จ่ายจริง' },
   { id: 'life', name: 'เบี้ยประกันชีวิต', cap: () => 100000, words: ['ประกันชีวิต', 'life insurance', 'aia', 'เมืองไทยประกัน', 'ไทยประกันชีวิต', 'fwd', 'allianz', 'กรุงเทพประกันชีวิต'], tip: 'กรมธรรม์ 10 ปีขึ้นไป' },
   { id: 'health', name: 'เบี้ยประกันสุขภาพตนเอง', cap: () => 25000, words: ['ประกันสุขภาพ', 'health insurance'], tip: 'รวมกับประกันชีวิตไม่เกิน 100,000' },
   { id: 'parents', name: 'ประกันสุขภาพพ่อแม่', cap: () => 15000, words: ['ประกันสุขภาพพ่อ', 'ประกันสุขภาพแม่', 'ประกันพ่อแม่'] },
@@ -102,7 +104,7 @@ export function computeTax({ year, txns, catById = {}, assetById = {}, manual = 
     let lifeHealth = 0
     for (const d of DEDUCTIONS) {
       if (d.id === 'donate') continue
-      let v = Math.min(raw[d.id], d.cap(G))
+      let v = Math.min(raw[d.id], d.cap(G, 0, year))
       if (d.id === 'life' || d.id === 'health') { v = Math.min(v, 100000 - lifeHealth); lifeHealth += v }
       used[d.id] = Math.max(0, v)
     }

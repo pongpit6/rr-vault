@@ -43,6 +43,7 @@ try {
       const m = { life: (i * 7919) % 120000, health: (i * 104729) % 30000, rmf: (i * 1299709) % 200000, donate: (i * 15485863) % 50000, parentCount: i % 5 }, g = 200000 + ((i * 32452843) % 7000000), v = pay(g, m)
       for (const x of v.room) { const w = pay(g, { ...m, [x.id]: (m[x.id] || 0) + x.left }); if (x.id === 'life' || x.id === 'health') { if (m[x.id] > x.cap(g)) continue } else if (m[x.id] > x.cap(g)) continue; ok(v.proj.tax - w.proj.tax === x.saves && x.saves <= v.proj.tax, `room ${x.id} at ${g}`) }
     }
+    ok(pay(600000, { ss: 12000 }).proj.used.ss === 9000 && X.computeTax({ year: '2026', txns: [{ id: 's', kind: 'income', category: 'cat-salary', amount: 600000, date: '2026-06-01' }], manual: { ss: 12000 } }).proj.used.ss === 10500, 'ceiling of social security by year')
     // each bracket, against the sum written out by hand
     for (const [net, tax] of [[150000, 0], [300000, 7500], [500000, 27500], [750000, 65000], [1000000, 115000], [2000000, 365000], [5000000, 1265000], [6000000, 1615000]]) ok(X.taxOn(net).tax === tax, `bracket ${net}`)
     // 7: whose insurance
