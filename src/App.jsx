@@ -18,7 +18,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { InsightsRunner } from './components/Insights'
 import SlipScanner from './components/SlipScanner'
 import { useVault } from './lib/useVault'
-import { usePrices, assetPrice } from './lib/prices'
+import { usePrices, assetPrice, hasUsdRate } from './lib/prices'
 import { todayISO } from './lib/format'
 import TxnForm from './components/TxnForm'
 import TradeForm from './components/TradeForm'
@@ -203,7 +203,8 @@ export default function App() {
     const run = () => quietly(() => { processDueSubs(); processInstallments() })
     const t = setTimeout(run, 1500)
     const iv = setInterval(run, 30 * 60_000)
-    return () => { clearTimeout(t); clearInterval(iv) }
+    const off = usePrices.subscribe((s, was) => { if (hasUsdRate(s.quotes) && !hasUsdRate(was.quotes)) run() }) // the first dollar rate of this device: what waited for it is written now
+    return () => { clearTimeout(t); clearInterval(iv); off() }
   }, [ready, session?.user?.id])
   useEffect(() => {
     const vis = () => {

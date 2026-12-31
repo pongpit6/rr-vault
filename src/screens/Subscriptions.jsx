@@ -5,8 +5,8 @@ import { SubLogo } from '../components/Logos'
 import { AccountChips } from '../components/TxnForm'
 import { useStore, selectList } from '../store'
 import { useVault } from '../lib/useVault'
-import { SUB_PRESETS, monthlyOf, thbOf, processDueSubs, addCycle } from '../lib/subs'
-import { fxUSDTHB } from '../lib/prices'
+import { SUB_PRESETS, monthlyOf, thbOf, processDueSubs, nextOf, dayOf } from '../lib/subs'
+import { fxUSDTHB, hasUsdRate } from '../lib/prices'
 import { evalAmount, shortDate, todayISO, round2, pmoney } from '../lib/format'
 import { isDebt } from '../lib/defaults'
 import { bkNow } from '../lib/bkkDate'
@@ -24,6 +24,7 @@ export default function Subscriptions() {
   const { quotes, accById } = useVault()
   const fx = fxUSDTHB(quotes)
   const [edit, setEdit] = useState(null)
+  const privacy = useStore((s) => s.ui.privacy), waits = !hasUsdRate(quotes) && subs.some((s) => s.active && s.currency === 'USD')
   const active = subs.filter((s) => s.active)
   const monthly = round2(active.reduce((t, s) => t + monthlyOf(s, fx), 0))
 
@@ -43,6 +44,8 @@ export default function Subscriptions() {
         </div>
       </section>
 
+      {waits && <p className="card p-3 text-xs text-slate-600" data-testid="sub-norate">เครื่องนี้ยังไม่มีเรตดอลลาร์ ยอดรวมด้านบนจึงเป็นการประมาณที่ 34 บาท ส่วนรายการที่ถึงกำหนดจะรอเรตจริงก่อนค่อยจดให้</p>}
+
       {subs.length === 0 ? (
         <Empty icon="repeat" title="ยังไม่มีรายจ่ายประจำ" text="เพิ่ม Netflix, Spotify, YouTube ฯลฯ แล้วระบบจะตัดเงินให้อัตโนมัติเมื่อถึงรอบ"
           action={<Button onClick={() => setEdit({})}><Plus size={18} /> เพิ่มรายจ่ายประจำ</Button>} />
@@ -60,10 +63,10 @@ export default function Subscriptions() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-semibold num">{s.currency === 'USD' ? `$${s.amount}` : <Money value={s.amount} decimals={false} />}</div>
+                  <div className="font-semibold num">{s.currency === 'USD' ? (privacy ? '$ ••••' : `$${s.amount}`) : <Money value={s.amount} decimals={false} />}</div>
                   {s.active && d !== null && (
                     <div className={`text-[11px] ${d <= 3 ? 'text-amber-600 font-semibold' : 'text-slate-500'}`}>
-                      {d === 0 ? 'ตัดวันนี้' : d === 1 ? 'ตัดพรุ่งนี้' : d < 0 ? 'เลยกำหนด' : `อีก ${d} วัน · ${shortDate(s.nextDate)}`}
+                      {d === 0 && !(waits && s.auto && s.currency === 'USD') ? 'ตัดวันนี้' : d === 1 ? 'ตัดพรุ่งนี้' : s.auto && s.currency === 'USD' && !hasUsdRate(quotes) && d <= 0 ? 'รอเรต' : d < 0 ? 'เลยกำหนด' : `อีก ${d} วัน · ${shortDate(s.nextDate)}`}
                     </div>
                   )}
                 </div>
@@ -82,12 +85,13 @@ export function nextWords(f, today = todayISO()) {
   const full = (d) => `${shortDate(d)} ${+d.slice(0, 4) + 543}`, n = daysUntil(f.nextDate)
   if (f.active === false) return { now: false, head: 'หยุดชั่วคราวอยู่ จะยังไม่จดรายการ', tail: null }
   if (!f.auto) return { now: false, head: 'แอปจะไม่จดให้ เป็นแค่การเตือนวันตัดเงิน', tail: `ครั้งถัดไป ${full(f.nextDate)}` }
-  if (f.nextDate > today) return { now: false, head: `ยังไม่จดตอนนี้ จะจดวันที่ ${full(f.nextDate)} (อีก ${n} วัน)`, tail: `รอบต่อไป ${full(addCycle(f.nextDate, f.cycle))}` }
-  let d = f.nextDate, k = 0; while (d <= today && k < 60) { d = addCycle(d, f.cycle); k++ }
+  if (f.nextDate > today) return { now: false, head: `ยังไม่จดตอนนี้ จะจดวันที่ ${full(f.nextDate)} (อีก ${n} วัน)`, tail: `รอบต่อไป ${full(nextOf(f, f.nextDate))}` }
+  let d = f.nextDate, k = 0; while (d <= today && k < 60) { d = nextOf(f, d); k++ }
   return { now: true, head: k > 1 ? `กดบันทึกแล้วจดทันที ${k} รายการ (รอบที่ผ่านมาแล้ว)` : 'กดบันทึกแล้วจดเป็นรายจ่ายทันที', tail: `รอบต่อไป ${full(d)}` }
 }
 function WhatNext({ f, acc }) {
-  const w = nextWords(f), card = acc?.type === 'credit'
+  const { quotes } = useVault(), said = nextWords(f), card = acc?.type === 'credit'
+  const w = said.now && f.currency === 'USD' && !hasUsdRate(quotes) ? { now: false, head: 'รอเรตดอลลาร์ก่อน แล้วจะจดให้เอง', tail: said.tail } : said
   return <div className={`mt-3 p-3 rounded-2xl border text-sm ${w.now ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`} data-testid="sub-next" data-now={w.now ? 1 : 0}>
     <div className="font-semibold flex items-start gap-2"><CalendarClock size={18} className="shrink-0 mt-0.5" /> {w.head}</div>
     {f.auto && f.active !== false && <div className="mt-1 text-slate-600">{card ? (w.now ? `วงเงิน ${acc.name} ในแอปลดลงทันที` : `วงเงิน ${acc.name} ในแอปลดลงวันนั้น วันนี้ยังเท่าเดิม`) : acc ? `หักจาก ${acc.name}${w.now ? 'ทันที' : 'วันนั้น'}` : ''}</div>}
@@ -120,7 +124,7 @@ export function SubForm({ open, initial, onClose }) {
 
   const save = () => {
     if (!f.name.trim() || !(amount > 0)) return
-    const data = { id: initial?.id, name: f.name.trim(), domain: f.domain.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''), amount, currency: f.currency, cycle: f.cycle, nextDate: f.nextDate, account: f.account, auto: f.auto, active: f.active, category: 'cat-sub' }
+    const data = { id: initial?.id, name: f.name.trim(), domain: f.domain.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''), amount, currency: f.currency, cycle: f.cycle, nextDate: f.nextDate, day: dayOf(f), account: f.account, auto: f.auto, active: f.active, category: 'cat-sub' }
     if (!data.id) delete data.id
     put('sub', data)
     setTimeout(processDueSubs, 50)
@@ -173,13 +177,14 @@ export function SubForm({ open, initial, onClose }) {
           <Segmented className="h-[50px]" value={f.currency} onChange={(currency) => set({ currency })} options={[{ value: 'THB', label: '฿ THB' }, { value: 'USD', label: '$ USD' }]} />
         </div>
       </div>
-      {f.currency === 'USD' && amount > 0 && <div className="text-xs text-slate-500 mt-1">≈ {pmoney(amount * fx)} (เรต {fx.toFixed(2)})</div>}
+      {f.currency === 'USD' && amount > 0 && <div className="text-xs text-slate-500 mt-1">≈ {pmoney(amount * fx)} ({hasUsdRate(quotes) ? 'เรต' : 'ยังไม่มีเรตจริง ประมาณที่'} {fx.toFixed(2)})</div>}
 
       <Label className="mt-4">รอบการชำระ</Label>
       <Segmented value={f.cycle} onChange={(cycle) => set({ cycle })} options={Object.entries(CYCLES).map(([value, label]) => ({ value, label }))} />
 
       <Label className="mt-4">ตัดเงินครั้งถัดไป</Label>
-      <input type="date" className="field" value={f.nextDate} onChange={(e) => set({ nextDate: e.target.value || todayISO() })} />
+      <input type="date" className="field" value={f.nextDate} onChange={(e) => { const d = e.target.value || todayISO(); set({ nextDate: d, day: +d.slice(8, 10) }) }} data-testid="sub-date" />
+      {f.cycle === 'monthly' && dayOf(f) > 28 && <div className="text-xs text-slate-500 mt-1" data-testid="sub-day">ตัดทุกวันที่ {dayOf(f)} เดือนที่ไม่มีวันนี้จะตัดวันสุดท้ายของเดือน แล้วกลับมาวันที่ {dayOf(f)} เหมือนเดิม</div>}
 
       <Label className="mt-4">ตัดจาก</Label>
       <AccountChips accounts={accounts} balances={balances} value={f.account} onChange={(account) => set({ account })} filter={(a) => a.type !== 'loan' && a.type !== 'invest'} />

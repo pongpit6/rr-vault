@@ -11,7 +11,7 @@
  */
 import { round2, todayISO } from './format'
 import { postingsOf } from './ledger'
-import { addCycle, thbOf } from './subs'
+import { addCycle, nextOf, thbOf } from './subs'
 import { schedule } from './installments'
 import { daysToPayday, finSettings, REGULAR_INCOME } from './waterfall'
 
@@ -38,7 +38,7 @@ export function knownPayments({ accounts, accById, balances, subs, cycles = {}, 
   const end = addDays(today, days), out = [], add = (date, name, amount, kind, ref) => { if (amount > 0.005 && date <= end) out.push({ date: date < today ? today : date, name, amount: round2(amount), kind, ref }) }
   for (const s of subs) {
     if (!s.active || !s.nextDate || !s.amount) continue
-    for (let d = s.nextDate, i = 0; d <= end && i < 60; d = addCycle(d, s.cycle), i++) add(d, s.name, cashOut({ kind: 'expense', amount: thbOf(s, fx), account: s.account }, accById, settings), 'sub', s)
+    for (let d = s.nextDate, i = 0; d <= end && i < 60; d = nextOf(s, d), i++) add(d, s.name, cashOut({ kind: 'expense', amount: thbOf(s, fx), account: s.account }, accById, settings), 'sub', s)
   }
   for (const a of accounts) {
     if (a.archived || a.type !== 'loan' || !a.viaCard || !accById[a.viaCard]) continue

@@ -23,6 +23,52 @@ try {
     const inst = { kind: 'transfer', amount: 500, account: 'cc', to: 'r', earmark: true, earmarkFrom: 'c1' }
     ok(L.postingsOf(inst, accById, set2).some((p) => p.acc === 'c1' && p.amt === -500), 'installment ignores stamped earmarkFrom')
   }
+  // the eight repairs of 31 Dec 2026 (project doc claude/app-audit-1229.md)
+  {
+    const X = await s.ssrLoadModule('/src/lib/tax.js'), S = await s.ssrLoadModule('/src/lib/subs.js'), R = await s.ssrLoadModule('/src/lib/prices.js'), Q = await s.ssrLoadModule('/src/store.js'), C = await s.ssrLoadModule('/src/lib/cashflow.js')
+    const pay = (amount, manual = {}, more = []) => X.computeTax({ year: '2025', txns: [{ id: 's', kind: 'income', category: 'cat-salary', amount, date: '2025-06-01' }, ...more], manual })
+    // 1: the premium for the parents and their number are two fields
+    const t0 = pay(600000).proj.tax
+    ok(pay(600000, { parents: 2 }).proj.personal === 120000, 'an old number of parents is lost')
+    ok(pay(600000, { parents: 12000 }).proj.tax === t0 && pay(600000, { parents: 12000 }).folks.oldPremium === 12000, 'an old premium still counts as people, or he is not asked')
+    ok(pay(600000, { parents: 12000, parentsPremium: 12000 }).proj.used.parents === 12000 && pay(600000, { parents: 12000, parentsPremium: 12000 }).proj.personal === 60000, 'confirmed premium')
+    ok(pay(600000, { parents: 12000, parentsPremium: 0 }).folks.oldPremium === 0, 'asked again after no')
+    ok(pay(600000, { parentCount: 1, parentsPremium: 40000 }).proj.used.parents === 15000 && pay(600000, { parents: 2, parentCount: 0 }).proj.personal === 60000, 'cap of the premium, or the new number does not win')
+    // 2: what can still be saved is the difference of two calculations and never more than the tax itself
+    const r = pay(600000, { life: 100000 }), by = Object.fromEntries(r.room.map((x) => [x.id, x]))
+    ok(r.proj.tax === 11500 && !by.life && !by.health, `life at its cap leaves no health (${JSON.stringify(Object.keys(by))})`)
+    ok(by.rmf.left === 180000 && by.rmf.saves === 11000, `rmf saves ${by.rmf?.saves}`)
+    ok(pay(600000, { life: 90000 }).room.find((x) => x.id === 'health').left === 10000, 'the shared 100,000')
+    for (let i = 0; i < 400; i++) {
+      const m = { life: (i * 7919) % 120000, health: (i * 104729) % 30000, rmf: (i * 1299709) % 200000, donate: (i * 15485863) % 50000, parentCount: i % 5 }, g = 200000 + ((i * 32452843) % 7000000), v = pay(g, m)
+      for (const x of v.room) { const w = pay(g, { ...m, [x.id]: (m[x.id] || 0) + x.left }); if (x.id === 'life' || x.id === 'health') { if (m[x.id] > x.cap(g)) continue } else if (m[x.id] > x.cap(g)) continue; ok(v.proj.tax - w.proj.tax === x.saves && x.saves <= v.proj.tax, `room ${x.id} at ${g}`) }
+    }
+    // each bracket, against the sum written out by hand
+    for (const [net, tax] of [[150000, 0], [300000, 7500], [500000, 27500], [750000, 65000], [1000000, 115000], [2000000, 365000], [5000000, 1265000], [6000000, 1615000]]) ok(X.taxOn(net).tax === tax, `bracket ${net}`)
+    // 7: whose insurance
+    for (const [w, id] of [['ประกันสุขภาพแม่', 'parents'], ['ประกันสุขภาพคุณพ่อ', 'parents'], ['ประกันพ่อแม่', 'parents'], ['ประกันสุขภาพมารดา', 'parents'], ['ประกันชีวิตแม่', undefined], ['ประกันสุขภาพ', 'health'], ['ประกันชีวิต', 'life'], ['ประกันสังคม', 'ss'], ['ข้าวกับแม่', undefined]]) ok(X.deductionOf(w)?.id === id, `${w} → ${X.deductionOf(w)?.id}`)
+    // 4: the 31st stays the 31st
+    const walk = (sub, n) => { const out = []; let d = sub.nextDate; for (let i = 0; i < n; i++) { d = S.nextOf(sub, d); out.push(d) } return out.join(' ') }
+    ok(walk({ cycle: 'monthly', nextDate: '2027-01-31' }, 4) === '2027-02-28 2027-03-31 2027-04-30 2027-05-31', walk({ cycle: 'monthly', nextDate: '2027-01-31' }, 4))
+    ok(walk({ cycle: 'monthly', nextDate: '2027-02-28', day: 31 }, 2) === '2027-03-31 2027-04-30' && walk({ cycle: 'monthly', nextDate: '2027-02-28' }, 2) === '2027-03-28 2027-04-28', 'saved day')
+    ok(walk({ cycle: 'yearly', nextDate: '2028-02-29' }, 4) === '2029-02-28 2030-02-28 2031-02-28 2032-02-29' && walk({ cycle: 'weekly', nextDate: '2027-01-31' }, 1) === '2027-02-07', 'year and week')
+    ok(C.knownPayments({ accounts: [{ id: 'c', type: 'cash' }], accById: { c: { id: 'c', type: 'cash' } }, balances: {}, subs: [{ id: 'q', active: true, amount: 10, cycle: 'monthly', nextDate: '2027-02-28', day: 31, account: 'c' }], settings: {}, fx: 34, days: 35, today: '2027-02-27' }).list.map((p) => p.date).join(' ') === '2027-02-28 2027-03-31', 'the 30-day line follows the same days')
+    // 3: a dollar payment waits for a real rate
+    const put = [], old = Q.useStore.getState(), sub = { id: 'u', name: 'x', active: true, auto: true, currency: 'USD', amount: 20, cycle: 'monthly', nextDate: '2026-01-31', account: 'c' }
+    Q.useStore.setState({ items: { u: { id: 'u', kind: 'sub', data: sub } }, put: (k, d) => put.push([k, d]), showToast: () => {} })
+    R.usePrices.setState({ quotes: {} }); S.processDueSubs(); ok(put.length === 0, 'written with a guessed rate')
+    R.usePrices.setState({ quotes: { 'THB=X': { price: 32.5 } } }); S.processDueSubs()
+    ok(put.filter(([k]) => k === 'txn').every(([, d]) => d.amount === 650) && put.find(([k]) => k === 'txn')[1].date === '2026-01-31' && put.at(-1)[0] === 'sub' && put.at(-1)[1].day === 31, 'the real rate, or the day is not kept')
+    Q.useStore.setState(old, true)
+    // 5: a lot bought during the day counts from what was paid
+    const a = [{ id: 'x', type: 'stock', currency: 'THB', symbol: 'A.BK' }], lot = (date, price) => ({ kind: 'trade', side: 'buy', assetId: 'x', qty: 10, price, amount: 10 * price, fx: 1, date, createdAt: date }), at = Date.parse('2026-12-30T16:30:00+07:00'), q = { 'A.BK': { price: 110, changePct: 10, time: at } }
+    const day = (...l) => P.computePortfolio(a, l, q).dayPnl
+    ok(day(lot('2026-12-29', 90)) === 100 && day(lot('2026-12-30', 108)) === 20 && day(lot('2026-12-31', 110)) === 0 && day(lot('2026-12-29', 90), lot('2026-12-30', 108)) === 120, `today ${day(lot('2026-12-30', 108))}`)
+    const us = [{ id: 'x', type: 'stock', currency: 'USD', symbol: 'US' }], uq = { US: { price: 110, changePct: 10, time: Date.parse('2026-12-31T04:00:00+07:00') }, 'THB=X': { price: 30 } }, ud = (d) => P.computePortfolio(us, [{ ...lot(d, 108), fx: 30, amount: 32400 }], uq).dayPnl
+    ok(ud('2026-12-29') === 3000 && ud('2026-12-30') === 600 && ud('2026-12-31') === 600, `New York evening ${ud('2026-12-30')}`)
+    const dv = [{ id: 'x', type: 'derivative', currency: 'THB', symbol: 'A.BK', multiplier: 200 }], ds = (d, dir) => P.computePortfolio(dv, [{ ...lot(d, 108), dir }], q).dayPnl
+    ok(ds('2026-12-29', 'long') === 20000 && ds('2026-12-30', 'short') === -4000, 'contracts')
+  }
   // FIFO: a back-dated sale beyond what was held is flagged and not counted as profit
   {
     const assets = [{ id: 'x', type: 'stock', currency: 'THB' }]

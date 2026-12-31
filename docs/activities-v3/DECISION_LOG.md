@@ -858,3 +858,14 @@ Owner (12:37 to 12:42): herbs are to be grown exactly like the vegetables, what 
 - **On purpose:** soldiers collecting do not raise an animal's hearts, only his own hands do.
 - **Indirect income, said plainly:** orders and the soldiers bring materials, and materials can be sold at their old prices in the bag as before. Each neighbour rests 15 minutes between two orders. No new source of FIAT or GOLD.
 - Drops, odds and prices of the hunt: unchanged. Pictures: OpenAI (15 orders), PixelLab none.
+
+## 138. Eight repairs of the money pages (31 Dec 2026)
+The owner agreed to the audit of 29 Dec ("แก้ให้เรียบร้อย", 31 Dec 16:22). No record is changed by the update; old answers are asked about, not overwritten.
+- **Tax, parents:** their number (`parentCount`) and their health premium (`parentsPremium`) are two fields. An old value of 1 to 4 stays the number; a larger one counts for nothing until he says what it is.
+- **Tax, what is left:** life and own health share 100,000, and the saving is the difference of two whole calculations, bracket by bracket. It says that the lines cannot be added up.
+- **Tax, whose insurance:** a health premium of a parent goes to the parents' line, a life premium of theirs deducts nothing. The table shows all eight steps.
+- **Regular payments:** a dollar payment waits until this device has a real rate, then it is written by itself. The chosen day is kept (`day`), so the 31st goes to 28 Feb and back to 31 Mar; the 30-day line follows. A payment that has already slipped to the 28th stays there until he picks the day again.
+- **Portfolio, today:** a lot bought during the day counts from the price paid, one bought after the price was made counts nothing yet. The day is New York's for what is traded there.
+- **Hidden balances:** dollar amounts, brackets, typed fields.
+- Known and left for his answer: the ceiling of social security (9,000 here; 10,500 is reported for tax year 2569).
+- Tests: `tests/check-money.mjs`, `tests/money-pages-ui.py`.

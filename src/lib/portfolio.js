@@ -1,5 +1,6 @@
 import { round2 } from './format'
 import { assetPrice, assetChange, fxUSDTHB, fxOf, fxSym } from './prices'
+import { todayBkk } from './bkkDate'
 
 export const ASSET_TYPES = {
   stock: { label: 'หุ้น / ETF', item: 'stock', unit: 'หุ้น', color: '#3b82f6', desc: 'หุ้นไทย หุ้นต่างประเทศ ETF ดัชนี' },
@@ -78,6 +79,11 @@ export function logoCandidates(asset) {
  * FIFO lots per asset. Trades are txns { kind:'trade', side:'buy'|'sell', assetId, qty, price, fee, fx, amount(THB), date }.
  * price/fee are in the asset's quote currency; fx = THB per 1 unit of quote currency at trade time (1 for THB).
  */
+/** the calendar day the shown change belongs to: a New York day for what is traded there, else a Bangkok day; at = the same moment in Bangkok */
+export function sessionOf(a, quotes, today = todayBkk()) {
+  const t = quotes[a.source === 'thaigold' ? 'GC=F' : a.symbol]?.time, at = t > 0 ? todayBkk(new Date(t)) : today
+  return { at, day: t > 0 && a.currency === 'USD' && a.type !== 'crypto' ? new Date(t).toLocaleDateString('sv-SE', { timeZone: 'America/New_York' }) : at }
+}
 export function computePortfolio(assets, txns, quotes) {
   const fxNow = fxUSDTHB(quotes)
   const trades = txns.filter((t) => t.kind === 'trade').sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')))
@@ -117,38 +123,41 @@ export function computePortfolio(assets, txns, quotes) {
     const p = assetPrice(a, quotes)
     const chg = assetChange(a, quotes)
     const mult = a.type === 'derivative' ? Number(a.multiplier) || 1 : 1
-    let hv = 0, hc = 0, qty = 0, dayDeriv = 0
+    let hv = 0, hc = 0, qty = 0, day = 0
+    const ses = sessionOf(a, quotes)
     const prevP = p != null && chg != null ? p / (1 + chg / 100) : null
     const lots = h.lots.map((l) => {
       const frac = l.qtyOpen / l.qty
       const ccyFx = ccyFxLive ?? l.fx
       const c = l.costTHB * frac
       let v, pricePnl, fxPnl
+      // from which price today's move counts for this lot: yesterday's close; what he paid when he bought it during that day; nothing when he bought it after the price was made
+      const d = l.txn.date, from = prevP == null || d > ses.at ? null : d >= ses.day ? l.price : prevP
       if (a.type === 'derivative') {
         // value = margin still posted + unrealized P/L on the open contracts
         const sign = l.side === 'short' ? -1 : 1
         const pnlQ = p != null ? (p - l.price) * l.qtyOpen * mult * sign : 0
         v = c + pnlQ * ccyFx
         pricePnl = pnlQ * l.fx; fxPnl = pnlQ * (ccyFx - l.fx)
-        if (prevP != null) dayDeriv += (p - prevP) * l.qtyOpen * mult * sign * ccyFx // today's move on the contracts, not on the margin
+        if (from != null) day += (p - from) * l.qtyOpen * mult * sign * ccyFx // today's move on the contracts, not on the margin
       } else {
         v = p != null ? l.qtyOpen * p * ccyFx : c
         pricePnl = p != null ? l.qtyOpen * (p - l.price) * l.fx : 0
         fxPnl = p != null ? l.qtyOpen * p * (ccyFx - l.fx) : 0
+        if (from != null) day += (p - from) * l.qtyOpen * ccyFx
       }
       hv += v; hc += c; qty += l.qtyOpen
       return { ...l, open: l.qtyOpen > 0, costOpen: round2(c), value: round2(v), pnl: round2(v - c), pnlPct: c > 0 ? (v - c) / c : 0, pricePnl: round2(pricePnl), fxPnl: round2(fxPnl) }
     })
     if (qty <= 0 && !h.sells.length && !h.lots.length) continue
     const avgPrice = qty > 0 ? lots.filter((l) => l.open).reduce((s, l) => s + l.price * l.qtyOpen, 0) / qty : 0
-    const prevValue = chg != null && hv ? hv / (1 + chg / 100) : hv
     holdings.push({
       asset: a, qty: Math.round(qty * 1e8) / 1e8, price: p, changePct: chg, avgPrice,
       value: round2(hv), cost: round2(hc), pnl: round2(hv - hc), pnlPct: hc > 0 ? (hv - hc) / hc : 0,
       realized: h.realized, lots: lots.reverse(), sells: h.sells, live: !!quotes[a.symbol]?.live, ...(h.oversold ? { oversold: h.oversold } : {}),
     })
     value += hv; cost += hc; realized += h.realized
-    if (qty > 0) dayPnl += a.type === 'derivative' ? dayDeriv : hv - prevValue
+    if (qty > 0) dayPnl += day
   }
   holdings.sort((x, y) => y.value - x.value)
   const byType = {}
