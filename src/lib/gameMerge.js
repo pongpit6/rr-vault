@@ -18,7 +18,7 @@
 import { meet } from './walk/hurt'
 import { agreed, mergeLast, mergeOn } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
-import { mergePlots } from './townMerge'
+import { plotMoney } from './townMerge'
 import { landRules, mergeLand, newer as landNewer, WHOLE } from './land/merge'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -126,9 +126,9 @@ function once(out, l, r, localNewer) {
 const told = (l, r) => { const last = mergeLast(l?.farm?.walk?.last, r?.farm?.walk?.last); return last.length ? [l, r].map((d) => { const f = agreed(d?.farm, last); return f === d?.farm ? d : { ...d, farm: f } }) : [l, r] }
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
-  const { b, l: l0, r: r0, deal } = agree(base, local.data, remote.data), both = isObj(l0) && isObj(r0) && !same(b, l0) && !same(b, r0), [l, r] = both ? told(l0, r0) : [l0, r0], newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
+  const { b, l: l0, r: r0, deal } = agree(base, local.data, remote.data), both = isObj(l0) && isObj(r0) && !same(b, l0) && !same(b, r0), T = both ? plotMoney(b, l0, r0) : null, [l, r] = both ? told(T?.l || l0, T?.r || r0) : [l0, r0], newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
   // the walk and the land: every receipt once, with what the land has to say about it
   const landed = (o) => { const rules = landRules(b, l, r, o); return mergeLand(b, l, r, mergeWalk(b, l, r, o, rules), rules) }
-  const data = both ? field(once(clocks(landed(mergePlots(b, l, r, mergeDeals(b, l, r, out, deal), newer)), l, r), l, r, newer), l, r) : out
-  return { data, push: !same(data, remote.data) }
+  const whole = both ? field(once(clocks(landed(mergeDeals(b, l, r, out, deal)), l, r), l, r, newer), l, r) : out
+  const data = T ? T.settle(whole, newer) : whole; return { data, push: !same(data, remote.data) }
 }

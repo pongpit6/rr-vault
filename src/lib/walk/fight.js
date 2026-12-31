@@ -447,10 +447,11 @@ export function wait(S) {
   const u = unit(S, S.turn); if (!canWait(S)) return null; const l = S.units.filter((q) => q.id !== u.id && q.hp > 0 && !q.gone).sort((a, b) => a.at - b.at)[0]; u.at = Math.max(S.t, l.at) + 1e-4; u.waited = true; return next(S, [{ e: 'wait', by: u.id }])
 }
 export const canWait = (S) => { const u = unit(S, S.turn); return !!(u && !S.end && !S.relay && !S.extra && u.side === 'us' && !u.waited && S.units.some((q) => q.id !== u.id && q.hp > 0 && !q.gone)) }
-/** the line as it would be after a move, for the look before the press. what = a skill, 'defend' or 'wait' */
+/** the line as it would be after a move, for the look before the press. what = a skill, 'defend' or 'wait'. A blow can part a monster in two
+ *  in the thought-out copy: the new half does not stand on the field yet, so it is left out (the screen has no picture of it) */
 export function preview(S, what, to = null, n = 8) {
   const c = clone(S), id = c.turn, ev = what === 'defend' ? defend(c) : what === 'wait' ? wait(c) : act(c, what, to); if (!ev) return order(S, n); if (c.end) return [id]
-  if (c.relay) { c.relay = null; c.turn = null } return [id, ...order(c, n - 1)]
+  if (c.relay) { c.relay = null; c.turn = null } return [id, ...order(c, n + 6).filter((q) => q === 'fall' || unit(S, q))].slice(0, n)
 }
 export const sick = (o) => !!(o.poison > 0 || o.bomb || o.scald || o.cold || o.hushed || o.weak || o.curse || o.blind)
 const cleanse = (o, ev) => { if (sick(o)) ev.push({ e: 'cured', to: o.id }); o.poison = o.scald = o.weak = o.curse = 0; o.cold = o.hushed = o.blind = false; o.bomb = null; o.lated = false }

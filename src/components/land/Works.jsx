@@ -43,7 +43,7 @@ const EMPTY = { veg: 'ยังไม่มีผักหรือสมุน�
 export function Fair({ L, farm, act }) {
   const day = todayBkk(), kind = fairOf(day), F = FAIR[kind], me = todayOf(L, day, kind), foes = rivals(day), list = entriesOf(farm, L, kind), [res, setRes] = useState(null), [run, setRun] = useState(0)
   const next = KINDS[(KINDS.indexOf(kind) + 1) % 4], still = res && run < res.s
-  useEffect(() => { if (!res) return; if (!motionOn()) { setRun(res.s); return } let v = 0; const t = setInterval(() => { v = Math.min(res.s, v + 2); setRun(v); sfx('tick'); if (v >= res.s) { clearInterval(t); sfx(res.p ? 'fanfare' : 'ding') } }, 45); return () => clearInterval(t) }, [res])
+  useEffect(() => { if (!res) return; if (!motionOn()) { setRun(res.s); return } let v = 0; const t = setInterval(() => { v = Math.min(res.s, v + 2); setRun(v); sfx('tick'); if (v >= res.s) { clearInterval(t); sfx(res.p ? 'fanfare' : 'click') } }, 45); return () => clearInterval(t) }, [res])
   const enter = (e) => { const r = act([{ k: 'fair', s: e.id, d: day }], 'open')?.out[0]; if (r) { setRun(0); setRes({ ...r, e, n: Date.now() }) } }
   const row = [...foes.map((f) => ({ ...f })), { me: 1, th: 'เรา', s: res ? Math.max(still ? 0 : me.s, 0) : me.s }].sort((a, b) => b.s - a.s)
   return <div className="ld-fair" data-testid="town-fair"><div className="tw-who"><img src={`./sprites/${F.judge}.png`} alt="" /><p><b>{QUEST_GIVERS[F.judge]} กรรมการวันนี้</b>{F.say}</p></div>
