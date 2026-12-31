@@ -4,7 +4,7 @@
  * with seeds of the land and two things of the field on top. Its name stays in the hunter's book. Everything here follows from the day, so two devices see the same.
  * walk.qr = { land: 'day:clues read' }, walk.qn = { id: times }
  */
-import { MAPS, WARP, CHAIN, build } from './lands'
+import { MAPS, PROP, WARP, CHAIN, build } from './lands'
 import { findPath, walkable } from './grid'
 const Q = (id, land, mon, th, tale) => ({ id, land, mon, th, tale })
 export const QUARRY = [
@@ -28,7 +28,7 @@ const memo = new Map()
 /** quiet places of a map: room around them, a way from the warp stone, away from everything that stands there. n-th of the day */
 export function spotOf(id, seed, room = 1.1) {
   const key = `${id}:${seed}`; if (memo.has(key)) return memo.get(key); const M = MAPS[id], m = build(id), far = [...M.packs.map((p) => [p[1], p[2], 3]), ...(M.gather || []).map((g) => [g[2], g[3], 2]), ...(M.camps || []).map((c) => [c[1], c[2], 2.6]), ...(M.boss ? [[M.boss[1], M.boss[2], 5]] : []), ...(M.elite ? M.elite[1].map((q) => [q[0], q[1], 2.4]) : []), ...[...(M.chests || []), ...(M.seeds || []), ...(M.sights || [])].map((q) => [q[1], q[2], 2]), ...(M.gates || []).map((g) => [g.x, g.y, 3]), [...WARP[id], 3.4], ...(RUIN_AT[M.land]?.[0] === id ? [[RUIN_AT[M.land][1], RUIN_AT[M.land][2], 5]] : [])]
-  const free = (x, y) => [[0, 0], [room, 0], [-room, 0], [0, -room], [0, room * 0.6]].every(([i, j]) => walkable(m, (x + i) * 32, (y + j) * 32, [])); let out = null
+  const free = (x, y) => [[0, 0], [room, 0], [-room, 0], [0, -room], [0, room * 0.6]].every(([i, j]) => walkable(m, (x + i) * 32, (y + j) * 32, [])) && !m.things.some((o) => { const q = PROP[o.k]; return q?.h > 60 && Math.abs(o.x - x * 32) < q.w / 2 + 18 && o.y > y * 32 - 8 && o.y - q.h < y * 32 + 4 }) /* no crown of a tree over it */; let out = null
   for (let i = 0; i < 400 && !out; i++) { const h = hash(`${key}:${i}`), x = 3 + ((h % 1000) / 1000) * (M.w - 6), y = 4 + ((Math.floor(h / 1000) % 1000) / 1000) * (M.h - 7), r = i < 260 ? 1 : 0.6; if (free(x, y) && far.every(([a, b, d]) => Math.hypot(a - x, b - y) > d * r) && findPath(m, [WARP[id][0] * 32, (WARP[id][1] + 1) * 32], [x * 32, y * 32])) out = [Math.round(x * 100) / 100, Math.round(y * 100) / 100] }
   if (memo.size > 60) memo.delete(memo.keys().next().value); memo.set(key, out); return out
 }

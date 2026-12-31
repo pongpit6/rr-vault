@@ -11,7 +11,7 @@ import { movedOf, paid, refused, trim } from '../walk/receipts'
 const STEP = 45e3 // crew.js, also the quarter in void1 (MARK)
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 /** paths of the save that belong to it: a whole record by its time */
-export const WHOLE = /^farm\.land\.(c|b|o|a|s|d|v)\.[^.]+$|^farm\.land\.(w|z|sb)$|^farm\.land\.day$/
+export const WHOLE = /^farm\.land\.(c|b|o|a|s|d|v)\.[^.]+$|^farm\.land\.(w|z|sb|sd)$|^farm\.land\.day$/
 /** the best of the fair: of the later day, of the same day the higher; the best ever stays */
 const show = (l, r) => { const [a, b] = (l.d || '') === (r.d || '') ? [{ ...l, s: Math.max(l.s || 0, r.s || 0), p: Math.max(l.p || 0, r.p || 0) }, r] : (l.d || '') > (r.d || '') ? [l, r] : [r, l]; return { ...a, m: Math.max(a.m || 0, b.m || 0) } }
 export const newer = (path, l, r) => (path.startsWith('farm.land.v.') ? show(l, r) : path === 'farm.land.day' ? (l.d === r.d ? { d: l.d, i: { ...r.i, ...l.i }, ...(l.p || r.p ? { p: { ...r.p, ...l.p } } : {}) } : l.d > r.d ? l : r) : path.startsWith('farm.land.o.') && (l.n || 0) !== (r.n || 0) ? ((l.n || 0) > (r.n || 0) ? l : r) : path.startsWith('farm.land.d.') ? { ...((l.t || 0) >= (r.t || 0) ? l : r), ...(l.d || r.d ? { d: [l.d || '', r.d || ''].sort()[1] } : {}) } : (l.t || 0) >= (r.t || 0) ? l : r)

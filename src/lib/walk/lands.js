@@ -39,6 +39,8 @@ export const PROP = {
   ravenfount: P('wk_ravenfount', 110, 116, 46, 25), portal: P('wk_portal', 118, 115, 49, 25), warp: P('wk_warp', 80, 78, 34, 18), curtain: P('wk_curtain', 59, 54), candlestand: P('wk_candlestand', 47, 64, 16, 14), grave: P('wk_grave', 46, 40, 16, 8), blackrose: P('wk_blackrose', 50, 39, 18, 8), gargstone: P('wk_gargstone', 66, 76, 23, 16), marble: P('wk_marble', 61, 70, 21, 15),
   bookpile: P('wk_bookpile', 44, 37, 15, 8), inktable: P('wk_inktable', 43, 48, 15, 10), coffinup: P('wk_coffinup', 58, 72, 20, 15), darkshard: P('wk_darkshard', 46, 45, 16, 9), ironfence: P('wk_ironfence', 52, 46, 18, 10), violetbowl: P('wk_violetbowl', 31, 64, 11, 14), dyedcloth: P('wk_dyedcloth', 46, 35), brokenmirror: P('wk_brokenmirror', 41, 62, 14, 13),
   cage: P('wk_cage', 44, 61, 15, 13),
+  // tracks of a marked quarry, the old stones (lib/walk/quarry.js, ruins.js)
+  paws: P('qr_paws', 46, 43), claws: P('qr_claws', 44, 36, 15, 9), tornbush: P('qr_tornbush', 46, 41), ruingate: P('qr_ruingate', 122, 104, 52, 26), tablet: P('qr_tablet', 50, 50, 18, 10), gl_sun0: P('qr_gl_sun0', 43, 52, 15, 9), gl_sun1: P('qr_gl_sun1', 43, 52, 15, 9), gl_moon0: P('qr_gl_moon0', 43, 52, 15, 9), gl_moon1: P('qr_gl_moon1', 43, 52, 15, 9), gl_leaf0: P('qr_gl_leaf0', 43, 52, 15, 9), gl_leaf1: P('qr_gl_leaf1', 43, 52, 15, 9), gl_wave0: P('qr_gl_wave0', 43, 52, 15, 9), gl_wave1: P('qr_gl_wave1', 43, 52, 15, 9),
   // the town that grows: its houses in three levels, walls, homes, places of play (gateB = the closed sides of a gate)
   ...Object.fromEntries(Object.entries(TOWN_ART).map(([k, v]) => [k, P(...v)])), gateB: P(null, 0, 0, 22, 26),
   // his own land (GPT, own designs): foot = what one bumps into

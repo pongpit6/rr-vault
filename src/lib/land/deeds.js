@@ -16,6 +16,8 @@ import { fairOf, judge, placeOf, prizeOf, todayOf } from './fair'
 import { beastOpen, BEAST, DEN, GOODS, ROOM, STROKE, beastNow, denOf, giveOf, herdOf, pondNow } from './herd'
 import { PAGE, PRIZES, prizesOf } from './book'
 import { CROPS } from './crops'
+/** a saddle for the monsters of the den: he sews it once */
+export const SADDLE = { yarn: 4, hide: 4 }
 export const COMPOST_OF = 4 // vegetables, fish or everyday remains for two sacks
 const bagAdd = (m) => Object.fromEntries(Object.entries(m).map(([k, n]) => [`bag.${k}`, n]))
 /** everyday remains of any land, the most plentiful first: { 't:wolf': n } */
@@ -102,6 +104,8 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'scoop') { const q = pondNow(L, f.pond, now); if (q.ready && deal(`ld:j:pond:${L.w.r || 0}`, L, L0.add({ ...L, w: { f: 0, r: (L.w.r || 0) + 1, t: now } }, { fish: q.gives }))) r = { good: 'fish', n: q.gives } }
     else if (o.k === 'den') { const own = f.ring?.own?.[o.s], on = !!L.d[o.s]?.on; if (own && (on || (standing(L, 'den') && denOf(L, f.ring).length < DEN))) { land({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], on: on ? 0 : 1, t: now } } }); r = { on: !on } } }
     else if (o.k === 'pat') { if (o.d === c.today && denOf(L, f.ring).includes(o.s) && (L.g.feed || 0) >= 1 && !(f.walk?.rc || {})[`ld:y:${o.d}:${o.s}`] && !((L.d[o.s].d || '') >= o.d) && deal(`ld:y:${o.d}:${o.s}`, L, L0.add({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], d: o.d, t: now } } }, { feed: -1 }), { [`ring.own.${o.s}.bond`]: 3 })) r = {} }
+    else if (o.k === 'saddle') { const got = L.n.saddle > 0; if (!got && standing(L, 'den') && (L.g.yarn || 0) >= SADDLE.yarn && (f.bag?.hide || 0) >= SADDLE.hide && deal('ld:q:saddle:0', L, L0.add({ ...L, q: { ...L.q, saddle0: 1 }, n: { ...L.n, saddle: 1 } }, { yarn: -SADDLE.yarn }), { 'bag.hide': -SADDLE.hide })) r = {} }
+    else if (o.k === 'mount') { if (L.n.saddle > 0 && f.ring?.own?.[o.s]) { land({ ...L, sd: { k: L.sd?.k === o.s ? '' : o.s, t: now } }); r = { on: L.sd?.k !== o.s } } }
     else if (o.k === 'crew') { if (standing(L, 'barracks') && (!o.j || c.idle?.(o.s))) { land({ ...L, s: { ...L.s, [o.s]: { j: o.j || '', t: now } }, z: Object.values(L.s).some((q) => q.j) && L.z ? L.z : { t: now } }); r = {} } }
     else if (o.k === 'crewbuy') { land({ ...L, sb: { on: o.on ? 1 : 0, t: now } }); r = {} }
     else if (o.k === 'prize') {
