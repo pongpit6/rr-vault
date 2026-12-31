@@ -10,19 +10,20 @@
  * plant p = { k, id, g, gt, w, e, q, a }: kind, its number (when it was planted), milliseconds grown at the time gt, wet until w, cares taken, quality points, how often it has borne.
  * Nothing dies. Dry soil: it grows at half the pace. Rain wets everything for an hour.
  */
-import { cropOf, isHerb, friends, VEG } from './crops'
+import { cropOf, friends, CROPS } from './crops'
+import { DIG, DIGS } from './herd'
 import { HOUSE, LOTS, THING } from './things'
 import { RAIN, SPELL, rainAt } from '../walk/sky'
 export const WET = 24 * 36e5, RAINWET = 36e5, CARES = [1 / 3, 2 / 3], CELLS_W = 44, CELLS_H = 35
 export const key = (x, y) => `${x}:${y}`, xy = (k) => k.split(':').map(Number)
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0 }
 export const roll = (s) => hash(s) / 4294967296
-const PARTS = ['lots', 'c', 'b', 'g', 'n', 'o']
+const PARTS = ['lots', 'c', 'b', 'g', 'n', 'o', 'a', 's', 'd', 'q']
 /** the land of a save; what is missing or broken in an old save is empty, never a crash */
 export const landOf = (f) => { const L = f?.land && typeof f.land === 'object' ? f.land : {}, o = { ...L }; for (const k of PARTS) if (!o[k] || typeof o[k] !== 'object') o[k] = {}; if (Object.values(o.c).some((c) => !c || typeof c !== 'object')) o.c = Object.fromEntries(Object.entries(o.c).filter(([, c]) => c && typeof c === 'object')); if (Object.values(o.b).some((b) => !b || typeof b !== 'object')) o.b = Object.fromEntries(Object.entries(o.b).filter(([, b]) => b && typeof b === 'object')); return o }
 export const lotAt = (x, y) => Object.keys(LOTS).find((k) => { const [a, b, w, h] = LOTS[k].r; return x >= a && y >= b && x < a + w && y < b + h }) || null
 export const mine = (L, x, y) => { const l = lotAt(x, y); return !!l && !!L.lots[l] }
-export const picked = (L) => VEG.reduce((a, v) => a + (L.n[v.id] || 0), 0)
+export const picked = (L) => CROPS.reduce((a, v) => a + (L.n[v.id] || 0), 0)
 export const add = (L, g) => { const o = { ...L.g }; for (const [k, n] of Object.entries(g)) { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k] } return { ...L, g: o } }
 export const holds = (L, need, n = 1) => Object.entries(need).every(([k, v]) => (L.g[k] || 0) >= v * n)
 
@@ -83,7 +84,8 @@ export const till = (L, x, y, now) => (canTill(L, x, y) ? cell(L, x, y, { t: now
 /** a bed becomes grass again; only an empty one */
 export const level = (L, x, y, now) => { const c = L.c[key(x, y)]; return c?.s && !c.p ? { ...cell(L, x, y, { t: now }), ...(c.m > 1 ? { g: add(L, { compost: 1 }).g } : {}) } : null }
 export const clear = (L, x, y, now) => (mine(L, x, y) && roughAt(L, x, y) ? cell(L, x, y, { t: now }) : null)
-export const seedOpen = (L, k) => { const K = cropOf(k); return !!K && (K.herb || picked(L) >= K.at) }
+/** may it be sown? found = herbs he has picked before (they stay open) */
+export const seedOpen = (L, k, found = null) => { const K = cropOf(k); return !!K && (picked(L) >= K.at || !!found?.[k]) }
 /** → { L, fiat: price of the seed when none is left } */
 export function plant(L, x, y, k, now, fed = false) {
   const c = L.c[key(x, y)], K = cropOf(k); if (!K || !c?.s || c.p || !mine(L, x, y)) return null
@@ -108,9 +110,9 @@ export function care(L, x, y, now, B = boons()) {
 export function harvest(L, x, y, now, B = boons()) {
   const kk = key(x, y), c = L.c[kk], v = look(L, x, y, now, B); if (!v.ripe) return null
   const p = c.p, K = v.crop, a = p.a || 0, id = `${kk}:${p.id}:${a}`, stars = v.stars, n = p.n || stars + (roll(`rich:${id}`) < B.rich ? 1 : 0), seed = roll(`seed:${id}`) < (stars === 3 ? 1 : B.seed) ? 1 : 0, keep = c.m && roll(`thrift:${id}`) < B.thrift
-  const next = a < K.again ? { t: now, s: 1, ...(c.m ? { m: c.m } : {}), p: { ...p, a: a + 1, g: K.ms * 0.55, gt: now, e: 1, q: 1 } } : { t: now, s: 1, ...(keep ? { m: c.m } : {}) }
+  const next = a < K.again ? { t: now, s: 1, ...(c.m ? { m: c.m } : {}), p: { ...p, a: a + 1, g: K.ms * 0.55, gt: now, e: 1, q: 1 } } : { t: now, s: 1, l: p.k, ...(keep ? { m: c.m } : {}) } // l = what grew here, for who sows again
   let out = cell(L, x, y, next); const again = a < K.again, g = { ...(K.herb ? {} : { [p.k]: n }), ...(seed && !again ? { [`s:${p.k}`]: 1 } : {}) }
-  out = add(out, g); out = { ...out, n: { ...out.n, ...(K.herb ? {} : { [p.k]: (out.n[p.k] || 0) + n }) } }
+  out = add(out, g); out = { ...out, n: { ...out.n, [p.k]: (out.n[p.k] || 0) + n } }
   return { L: out, k: p.k, n, stars, seed: seed && !again ? 1 : 0, herb: !!K.herb, id, again }
 }
 
@@ -123,7 +125,7 @@ export function fits(L, k, x, y, id = null) {
 }
 export const shed = (L) => Object.entries(L.b).filter(([, b]) => b.x == null && THING[b.k])
 export const countOf = (L, k) => Object.values(L.b).filter((b) => b.k === k).length
-export const offered = (L, k) => { const T = THING[k]; return picked(L) >= T.at && !T.given && !(T.one && countOf(L, k)) }
+export const offered = (L, k) => { const T = THING[k]; return picked(L) >= T.at && !T.given && !T.prize && !(T.one && countOf(L, k)) }
 export const put = (L, id, x, y, now) => { const b = L.b[id]; return b && fits(L, b.k, x, y, id) ? { ...L, b: { ...L.b, [id]: { k: b.k, x, y, t: now } } } : null }
 export const store = (L, id, now) => { const b = L.b[id]; return b && b.x != null && THING[b.k] && !THING[b.k].given ? { ...L, b: { ...L.b, [id]: { k: b.k, t: now } } } : null }
 /** how pretty the land is: every kind of decoration that stands, counted once */
@@ -139,25 +141,27 @@ export function gifts(L, day) {
 }
 /** take one: → { L, bag: materials, seed: kind } */
 export function takeGift(L, day, i) {
-  const q = gifts(L, day).find((x) => x.i === i); if (!q) return null; const was = L.day?.d === day ? L.day.i || {} : {}, open = VEG.filter((v) => picked(L) >= v.at), k = open[Math.floor(roll(`gs:${day}:${i}`) * open.length)].id
-  const out = { ...L, day: { d: day, i: { ...was, [i]: 1 } } }; return q.k === 'seedbag' ? { L: add(out, { [`s:${k}`]: 3 }), seed: k, bag: {} } : { L: out, bag: GIFT[q.k] }
+  const q = gifts(L, day).find((x) => x.i === i); if (!q) return null; const was = L.day?.d === day ? L.day.i || {} : {}, open = CROPS.filter((v) => picked(L) >= v.at), k = open[Math.floor(roll(`gs:${day}:${i}`) * open.length)].id
+  const out = { ...L, day: { ...(L.day?.d === day ? L.day : {}), d: day, i: { ...was, [i]: 1 } } }; return q.k === 'seedbag' ? { L: add(out, { [`s:${k}`]: 3 }), seed: k, bag: {} } : { L: out, bag: GIFT[q.k] }
 }
 
-/* ---------- the first day, and what comes along from the old garden ---------- */
+/** what his pet dug up, the i-th time today: → { L, bag, g, seed: kind } or null */
+export function takeDig(L, day, i) {
+  if (!(i >= 0 && i < DIGS) || (L.day?.d || '') > day) return null; const D = L.day?.d === day ? L.day : { d: day, i: {} }; if (D.p?.[i]) return null
+  const q = DIG[Math.floor(roll(`dig:${day}:${i}`) * DIG.length)], open = CROPS.filter((v) => picked(L) >= v.at), out = { ...L, day: { ...D, p: { ...D.p, [i]: 1 } } }
+  if (q.seed) { const k = open[Math.floor(roll(`ds:${day}:${i}`) * open.length)].id; return { L: add(out, { [`s:${k}`]: q.seed }), bag: {}, g: {}, seed: k, n: q.seed } } return { L: q.g ? add(out, q.g) : out, bag: q.bag || {}, g: q.g || {} }
+}
+
+/* ---------- the first day ---------- */
 export const START = { house: ['house', 13, 7], board: ['board', 18, 7], stall: ['stall', 23, 7] }
 export const FIRST = { 's:radish': 6, 's:lettuce': 3 }
 export function begin(now) {
   const c = {}; for (let y = 10; y <= 11; y++) for (let x = 15; x <= 17; x++) c[key(x, y)] = { t: now, s: 1 }
   return { lots: { a: 1 }, c, b: Object.fromEntries(Object.entries(START).map(([id, [k, x, y]]) => [id, { k, x, y, t: now }])), g: {}, n: {}, o: {}, lv: 1, t: now }
 }
-/**
- * plots of the old garden move over with the time they still need: { p0: plot } → land. Tank house and greenhouse stand already for who has fish or flowers.
- * A plot of three pieces stays three pieces. The number of the plant is the time it was planted, so two devices that move in apart get the same plant.
- */
-export function moveIn(f, now, state) {
+/** the first land. What still grew in the old garden stays behind (owner 31 Dec 2026: "อันที่เล่นค้างไว้เอาออกไปได้เลย"); tank house and greenhouse stand already for who has fish or flowers */
+export function moveIn(f, now) {
   const L = begin(now), hb = f.herb || {}, pd = f.pond || {}
-  for (const [pk, pl] of Object.entries(hb.plots || {})) { const i = +pk.slice(1); if (!pl || !isHerb(pl.herb) || !(i >= 0 && i <= 5)) continue; const { // plot 1 is always the same square: two devices that moved apart mean the same plant by it
-    left, n } = state(pk, pl), ms = cropOf(pl.herb).ms, k = key(15 + (i % 3), 10 + Math.floor(i / 3)); L.c[k] = { t: now, s: 1, p: { k: pl.herb, id: pl.at, g: Math.max(0, ms - left), gt: now, w: now + WET, e: 2, q: 0, n } } }
   if (Object.keys(pd.fish || {}).length || Object.keys(pd.dex || {}).length) L.b.tank = { k: 'tank', x: 23, y: 11, t: now }
   if (Object.keys(hb.flowers || {}).length || hb.cross || hb.cross2) L.b.green = { k: 'green', x: 19, y: 11, t: now }
   return L

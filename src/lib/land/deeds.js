@@ -4,13 +4,16 @@
  */
 import { anewId, settle } from '../walk/receipts'
 import { takeOf } from '../walk/need'
-import { HERB, HERB_SELL_WEEK, FISH_SELL_WEEK, quotaLeft, soldMore } from '../herbFish'
+import { HERB, HERB_SELL_WEEK, HERB_TIER, FISH_SELL_WEEK, quotaLeft, soldMore } from '../herbFish'
 import * as L0 from './land'
 import { VEG_BY_ID } from './crops'
 import { HOUSE, LOTS, ROUGH, THING } from './things'
 import { DISH, cook } from './kitchen'
 import { benchOf } from '../bench'
-import { canHand, orderOf, REST } from './orders'
+import { canHand, knows, orderOf, REST } from './orders'
+import { BEAST, DEN, GOODS, ROOM, STROKE, beastNow, denOf, giveOf, herdOf, pondNow } from './herd'
+import { PAGE, PRIZES, prizesOf } from './book'
+import { CROPS } from './crops'
 export const COMPOST_OF = 4 // vegetables, fish or everyday remains for two sacks
 const bagAdd = (m) => Object.fromEntries(Object.entries(m).map(([k, n]) => [`bag.${k}`, n]))
 /** everyday remains of any land, the most plentiful first: { 't:wolf': n } */
@@ -34,7 +37,7 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'water') { const n = L0.water(L, o.x, o.y, now, c.B); if (n) { land(n); r = {} } }
     else if (o.k === 'care') { const n = L0.care(L, o.x, o.y, now, c.B); if (n) { land(n); r = {} } }
     else if (o.k === 'plant') {
-      const n = L0.seedOpen(L, o.s) && (!HERB[o.s] || c.tier(HERB[o.s].rarity)) && L0.plant(L, o.x, o.y, o.s, now, c.fed), rare = !!(n?.fiat && o.rare && HERB[o.s] && benchOf(f).it.seed > 0), cost = rare ? 0 : n?.fiat || 0
+      const n = L0.seedOpen(L, o.s, f.herb?.found) && L0.plant(L, o.x, o.y, o.s, now, c.fed), rare = !!(n?.fiat && o.rare && HERB[o.s] && benchOf(f).it.seed > 0), cost = rare ? 0 : n?.fiat || 0
       if (n && (!cost || can(cost)) && deal(`ld:p:${at}:${now}`, L, n.L, rare ? { 'bench.it.seed': -1 } : {}, cost ? { fiat: -cost } : {})) { if (cost) pay(-cost, 'seed'); r = { friend: n.friend, fiat: cost, rare } }
     }
     else if (o.k === 'pick') { const n = L0.harvest(L, o.x, o.y, now, c.B); if (n && deal(`ld:h:${n.id}`, L, n.L, n.herb ? { [`herb.inv.${n.k}`]: n.n } : {})) { r = { ...n }; delete r.L; if (n.herb) { const id = n.k, fd = f.herb?.found?.[id] || { at: null, planted: 1, harvested: 0, best: 0 }; r.first = !fd.at; f = { ...f, herb: { plots: {}, inv: {}, ...f.herb, found: { ...(f.herb?.found || {}), [id]: { ...fd, at: fd.at || c.today, harvested: (fd.harvested || 0) + 1, best: Math.max(fd.best || 0, n.n) } } } } } } }
@@ -44,38 +47,56 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'move') { const n = L0.put(L, o.id, o.x, o.y, now); if (n) { land(n); r = {} } }
     else if (o.k === 'store') { const n = L0.store(L, o.id, now); if (n) { land(n); r = {} } }
     else if (o.k === 'house') { const lv = L0.lvOf(L), H = HOUSE[lv + 1], need = H && takeOf(H.need, f.bag || {}); if (need && can(H.fiat) && deal(`ld:f:h${lv + 1}`, L, { ...L, lv: lv + 1 }, need, { fiat: -H.fiat })) { pay(-H.fiat, 'house'); r = { lv: lv + 1 } } }
-    else if (o.k === 'cook') { const n = cook(f, L, o.s, o.n, L0.lvOf(L) >= 2 ? 2 : 1); if (n && standing(L, 'kitchen') && deal(c.uid('ld:k'), L, { ...n.L, n: { ...n.L.n, dishes: (n.L.n.dishes || 0) + n.kit } }, { ...Object.fromEntries(Object.entries(n.herbs).map(([k, v]) => [`herb.inv.${k}`, v])), [`walk.kit.${o.s}`]: n.kit })) r = { n: n.kit } }
+    else if (o.k === 'cook') { const n = cook(f, L, o.s, o.n, L0.lvOf(L) >= 2 ? 2 : 1); if (n && standing(L, 'kitchen') && deal(c.uid('ld:k'), L, { ...n.L, n: { ...n.L.n, dishes: (n.L.n.dishes || 0) + n.kit, [`d:${o.s}`]: (n.L.n[`d:${o.s}`] || 0) + n.kit } }, { ...Object.fromEntries(Object.entries(n.herbs).map(([k, v]) => [`herb.inv.${k}`, v])), [`walk.kit.${o.s}`]: n.kit })) r = { n: n.kit } }
     else if (o.k === 'rot') {
       const n = Math.max(1, Math.floor(o.n || 1)), need = COMPOST_OF * n, add = {}; let from = null
       if (!standing(L, 'bin')) from = null
       else if (o.s === 'scrap') { let left = need; for (const [k, v] of scraps(f, c.normal)) { const t = Math.min(left, v); if (t) { add[`bag.${k}`] = -t; left -= t } } if (!left) from = L }
+      else if (HERB[o.s]) { if ((f.herb?.inv?.[o.s] || 0) >= need) { add[`herb.inv.${o.s}`] = -need; from = L } }
       else if ((VEG_BY_ID[o.s] || o.s === 'fish') && (L.g[o.s] || 0) >= need) from = L0.add(L, { [o.s]: -need })
       if (from && deal(c.uid('ld:r'), L, L0.add(from, { compost: 2 * n }), add)) r = { n: 2 * n }
     }
     else if (o.k === 'sell') {
-      const price = VEG_BY_ID[o.s]?.sell || (o.s === 'fish' ? 4 : 0), fish = o.s === 'fish', cat = fish ? 'pond' : 'herb', S = f[cat]?.sold, left = quotaLeft(S, c.wk, fish ? FISH_SELL_WEEK : HERB_SELL_WEEK), n = price ? Math.min(Math.max(1, Math.floor(o.n || 1)), L.g[o.s] || 0, Math.floor(left / price)) : 0, got = n * price
-      if (n > 0 && deal(c.uid('ld:s'), L, L0.add(L, { [o.s]: -n }), {}, { fiat: got, q: [cat, c.wk, got] })) { f = { ...f, [cat]: { ...(fish ? { fish: {}, dex: {}, pity: {} } : { plots: {}, inv: {}, found: {} }), ...f[cat], sold: soldMore(S, c.wk, got) } }; pay(got, 'sell'); r = { n, got } }
+      const hb = HERB[o.s], price = hb ? HERB_TIER[hb.rarity].sell : VEG_BY_ID[o.s]?.sell || (o.s === 'fish' ? 4 : 0), fish = o.s === 'fish', have = hb ? f.herb?.inv?.[o.s] || 0 : L.g[o.s] || 0, cat = fish ? 'pond' : 'herb', S = f[cat]?.sold, left = quotaLeft(S, c.wk, fish ? FISH_SELL_WEEK : HERB_SELL_WEEK), n = price ? Math.min(Math.max(1, Math.floor(o.n || 1)), have, Math.floor(left / price)) : 0, got = n * price
+      if (n > 0 && deal(c.uid('ld:s'), L, hb ? L : L0.add(L, { [o.s]: -n }), hb ? { [`herb.inv.${o.s}`]: -n } : {}, { fiat: got, q: [cat, c.wk, got] })) { f = { ...f, [cat]: { ...(fish ? { fish: {}, dex: {}, pity: {} } : { plots: {}, inv: {}, found: {} }), ...f[cat], sold: soldMore(S, c.wk, got) } }; pay(got, 'sell'); r = { n, got } }
     }
     else if (o.k === 'hand') {
       const w = orderOf(L, o.npc), w0 = L.o[o.npc] || { n: 0 }; if (w0.n === o.n && canHand(f, L, w)) {
-        const g = {}, kit = {}; for (const [k, v] of Object.entries(w.need)) if (DISH[k]) kit[`walk.kit.${k}`] = -v; else g[k] = -v
-        const M = L0.add(L, { ...g, [`s:${w.seeds[0]}`]: w.seeds[1], compost: w.compost }); if (deal(`ld:o:${o.npc}:${w.n}`, L, { ...M, o: { ...M.o, [o.npc]: { n: w.n + 1, t: now, at: now + REST } } }, { ...kit, ...bagAdd(w.give), ...(w.heart ? { [`hearts.${o.npc}`]: 1 } : {}) })) r = { ...w }
+        const g = {}, kit = {}; for (const [k, v] of Object.entries(w.need)) if (DISH[k]) kit[`walk.kit.${k}`] = -v; else if (HERB[k]) kit[`herb.inv.${k}`] = -v; else g[k] = -v
+        const M = L0.add(L, { ...g, [`s:${w.seeds[0]}`]: w.seeds[1], compost: w.compost }); if (deal(`ld:o:${o.npc}:${w.n}`, L, { ...M, o: { ...M.o, [o.npc]: { n: w.n + 1, t: now, at: now + REST, ...knows(f, L) } } }, { ...kit, ...bagAdd(w.give), ...(w.heart ? { [`hearts.${o.npc}`]: 1 } : {}) })) r = { ...w }
       }
     }
-    else if (o.k === 'swap') { const w0 = L.o[o.npc] || { n: 0 }; if (w0.n === o.n && !((w0.sw || 0) > now)) { land({ ...L, o: { ...L.o, [o.npc]: { ...w0, k: (w0.k || 0) + 1, t: now, sw: now + REST } } }); r = {} } }
+    else if (o.k === 'swap') { const w0 = L.o[o.npc] || { n: 0 }; if (w0.n === o.n && !((w0.sw || 0) > now)) { land({ ...L, o: { ...L.o, [o.npc]: { ...w0, k: (w0.k || 0) + 1, t: now, sw: now + REST, ...knows(f, L) } } }); r = {} } }
+    /* ---- animals, the pond, the den, the pet, the soldiers, the book ---- */
+    else if (o.k === 'dig') { const n = o.d === c.today ? L0.takeDig(L, o.d, o.i) : null; if (n && deal(`ld:g:${o.d}:p${o.i}`, L, n.L, bagAdd(n.bag))) r = { give: n.bag, goods: n.g, seed: n.seed, n: n.n } }
+    else if (o.k === 'beast') { const K = BEAST[o.s]; if (K && !L.a[o.id] && standing(L, K.home) && L0.picked(L) >= K.at && herdOf(L, K.home).length < ROOM && can(K.fiat) && deal(`ld:a:${o.id}`, L, { ...L, a: { ...L.a, [o.id]: { k: o.s, nm: o.nm, b: 0, f: 0, p: 0, t: now } } }, {}, { fiat: -K.fiat })) { pay(-K.fiat, 'beast'); r = { k: o.s } } }
+    else if (o.k === 'feed') { const a = L.a[o.id]; if (a && !a.f && L.g.feed > 0 && deal(`ld:e:${o.id}:${now}`, L, L0.add({ ...L, a: { ...L.a, [o.id]: { ...a, f: now, t: now } } }, { feed: -1 }))) r = {} }
+    else if (o.k === 'gather') { const a = L.a[o.id], K = a && BEAST[a.k]; if (K && beastNow(a, now).ready) { const n = giveOf(a, L0.roll(`gv:${o.id}:${a.f}`)), nk = `a:${a.k}`; if (deal(`ld:j:${o.id}:${a.f}`, L, L0.add({ ...L, a: { ...L.a, [o.id]: { ...a, f: 0, b: (a.b || 0) + 1, t: now } }, n: { ...L.n, [nk]: (L.n[nk] || 0) + n } }, { [K.good]: n }))) r = { good: K.good, n } } }
+    else if (o.k === 'stroke') { const a = L.a[o.id]; if (a && (a.p || 0) + STROKE <= now) { land({ ...L, a: { ...L.a, [o.id]: { ...a, p: now, b: (a.b || 0) + 2, t: now } } }); r = {} } }
+    else if (o.k === 'mash') { const n = Math.max(1, Math.floor(o.n || 1)), hb = HERB[o.s], fib = o.s === 'fiber', have = fib ? f.bag?.fiber || 0 : hb ? f.herb?.inv?.[o.s] || 0 : VEG_BY_ID[o.s] ? L.g[o.s] || 0 : 0; if (have >= n && deal(c.uid('ld:r'), L, L0.add(fib || hb ? L : L0.add(L, { [o.s]: -n }), { feed: fib ? n : 2 * n }), fib ? { 'bag.fiber': -n } : hb ? { [`herb.inv.${o.s}`]: -n } : {})) r = { n: fib ? n : 2 * n } }
+    else if (o.k === 'weave') { const n = Math.max(1, Math.floor(o.n || 1)); if (standing(L, 'barn') && (L.g.wool || 0) >= 2 * n && deal(c.uid('ld:r'), L, L0.add(L, { wool: -2 * n }), { 'bag.cloth': n })) r = { n } }
+    else if (o.k === 'pondfeed') { const q = pondNow(L, f.pond, now); if (standing(L, 'pond') && q.n && q.hungry && (L.g.feed || 0) >= q.eats && deal(`ld:e:pond:${now}`, L, L0.add({ ...L, w: { f: now, t: now } }, { feed: -q.eats }))) r = {} }
+    else if (o.k === 'scoop') { const q = pondNow(L, f.pond, now); if (q.ready && deal(`ld:j:pond:${L.w.f}`, L, L0.add({ ...L, w: { f: 0, t: now } }, { fish: q.gives }))) r = { good: 'fish', n: q.gives } }
+    else if (o.k === 'den') { const own = f.ring?.own?.[o.s], on = !!L.d[o.s]?.on; if (own && (on || (standing(L, 'den') && denOf(L, f.ring).length < DEN))) { land({ ...L, d: { ...L.d, [o.s]: { on: on ? 0 : 1, t: now } } }); r = { on: !on } } }
+    else if (o.k === 'pat') { if (o.d === c.today && denOf(L, f.ring).includes(o.s) && (L.g.feed || 0) >= 1 && !(f.walk?.rc || {})[`ld:y:${o.d}:${o.s}`] && L.d[o.s].d !== o.d && deal(`ld:y:${o.d}:${o.s}`, L, L0.add({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], d: o.d, t: now } } }, { feed: -1 }), { [`ring.own.${o.s}.bond`]: 3 })) r = {} }
+    else if (o.k === 'crew') { if (standing(L, 'barracks') && (!o.j || c.idle?.(o.s))) { land({ ...L, s: { ...L.s, [o.s]: { j: o.j || '', t: now } }, z: Object.values(L.s).some((q) => q.j) && L.z ? L.z : { t: now } }); r = {} } }
+    else if (o.k === 'crewbuy') { land({ ...L, sb: { on: o.on ? 1 : 0, t: now } }); r = {} }
+    else if (o.k === 'prize') {
+      const p = PAGE[o.s] && prizesOf(f, o.s)[o.i], P = PRIZES[o.i]; if (p?.ok) {
+        const tops = CROPS.filter((v) => L0.picked(L) >= v.at).slice(-3), g = { ...(P.g || {}) }; if (P.seeds) for (let i = 0; i < P.seeds; i++) { const s = `s:${tops[i % tops.length].id}`; g[s] = (g[s] || 0) + 1 }
+        const st = P.statue && PAGE[o.s].statue; if (deal(`ld:q:${o.s}:${o.i}`, L, L0.add({ ...L, q: { ...L.q, [`${o.s}${o.i}`]: 1 }, ...(st ? { b: { ...L.b, [st]: { k: st, t: now } } } : {}) }, g), Object.fromEntries(Object.entries(P.it || {}).map(([k, v]) => [`bench.it.${k}`, v])))) r = { g, it: P.it, statue: st }
+      }
+    }
     out.push(r)
   }
   return { f, fiat, out, bill }
 }
 export const standing = (L, k) => Object.values(L.b).some((b) => b.k === k && b.x != null)
-/** the first step on his land: what the old garden still grows comes along, what he had already brought home (fresh fish) stays, the first seeds are given once, on whichever device */
-export function arriveOn(f, now, state) {
-  // a plot with a broken time still moves: from now, or with the hours its herb needs
-  const time = (t) => (+t > 1e12 && +t < 4e12 ? +t : null), fix = (p) => { if (!p || !HERB[p.herb]) return null; const at = time(p.at) || now; return { ...p, at, ...(p.v === 3 ? { readyAt: time(p.readyAt) || at + HERB[p.herb].hours * 36e5 } : {}) } }
-  if (f.herb?.plots) f = { ...f, herb: { ...f.herb, plots: Object.fromEntries(Object.entries(f.herb.plots).map(([k, p]) => [k, fix(p)])) } }
-  const plots = Object.values(f.herb?.plots || {}).filter((p) => p?.at && HERB[p.herb]), old = { ...(f.land?.old || {}), ...Object.fromEntries(plots.map((p) => [p.at, 1])) }, empty = { inv: {}, found: {}, ...f.herb, plots: {} }
-  // sown in the old garden by a phone that still had the app of before: the seed comes to him
-  if (f.land?.t) { if (!Object.keys(f.herb?.plots || {}).length) return null; let g = f; for (const p of plots) if (!f.land.old?.[p.at]) g = settle(g, `ld:i:${p.at}`, { add: { [`land.g.s:${p.herb}`]: 1 }, t: now }) || g; return { ...g, herb: empty, land: { ...g.land, old } } }
-  const was = L0.landOf(f), L = { ...L0.moveIn(f, now, state), g: was.g, n: was.n, old }
-  const n = settle({ ...f, land: L, herb: empty }, 'ld:i:0', { add: Object.fromEntries(Object.entries(L0.FIRST).map(([k, v]) => [`land.g.${k}`, v])), t: now }); return n || { ...f, land: L }
+/** the first step on his land: what he had already brought home (fresh fish) stays, the first seeds are given once, on whichever device. What an old plot still grew is gone, also when a phone with the app of before sows one later */
+export function arriveOn(f, now) {
+  const plots = Object.keys(f.herb?.plots || {}).length, clean = plots ? { ...f, herb: { inv: {}, found: {}, ...f.herb, plots: {} } } : f
+  if (f.land?.t) return plots ? clean : null
+  const was = L0.landOf(f), L = { ...L0.moveIn(f, now), g: was.g, n: was.n }
+  return settle({ ...clean, land: L }, 'ld:i:0', { add: Object.fromEntries(Object.entries(L0.FIRST).map(([k, v]) => [`land.g.${k}`, v])), t: now }) || { ...clean, land: L }
 }
+export { GOODS }

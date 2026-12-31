@@ -1,5 +1,5 @@
 /**
- * What can stand on the land. w, h = squares it takes (its foot is the lower middle), need = materials of the bag, fiat = what the carpenter gets, at = vegetables picked before it is offered.
+ * What can stand on the land. w, h = squares it takes (its foot is the lower middle), need = materials of the bag, fiat = what the carpenter gets, at = pieces picked before it is offered.
  * use = the page or deed it opens, one = there is only one of it. Decoration counts for how pretty the land is: every kind once (see grace()).
  */
 const T = (id, th, en, prop, w, h, need, fiat, o = {}) => ({ id, th, en, prop, w, h, need, fiat, at: 0, ...o })
@@ -13,6 +13,11 @@ export const THINGS = [
   T('green', 'เรือนกระจก', 'Greenhouse', 'ld_green', 3, 2, { wood: 8, stone: 6, iron: 4 }, 120, { use: 'green', one: 1, fx: 'ผสมดอกไม้และชั้นโชว์ดอกไม้' }),
   T('well', 'บ่อน้ำ', 'Well', 'ld_well', 1, 1, { stone: 16, wood: 4 }, 150, { at: 25, reach: 4, fx: 'แปลงในระยะ 4 ช่องไม่แห้งเลย' }),
   T('scarecrow', 'หุ่นไล่กา', 'Scarecrow', 'ld_scarecrow', 1, 1, { wood: 4, fiber: 4, cloth: 1 }, 60, { at: 15, reach: 4, fx: 'ดูแลพืชครั้งแรกให้เอง ในระยะ 4 ช่อง' }),
+  T('pond', 'บ่อเลี้ยงปลา', 'Fish Pond', 'ld_pond', 5, 3, { stone: 20, fiber: 6 }, 160, { use: 'pond', one: 1, at: 15, fx: 'ปล่อยปลาของเราให้ว่ายที่นี่ ให้อาหารแล้วได้ปลาสด' }),
+  T('coop', 'เล้าไก่และเป็ด', 'Hen House', 'ld_coop', 3, 2, { wood: 12, stone: 4, fiber: 8 }, 120, { use: 'coop', one: 1, at: 10, fx: 'เลี้ยงไก่และเป็ดได้ 6 ตัว ได้ไข่' }),
+  T('barn', 'โรงนา', 'Barn', 'ld_barn', 4, 2, { wood: 24, stone: 12, fiber: 10 }, 320, { use: 'barn', one: 1, at: 40, fx: 'เลี้ยงแกะและวัวได้ 6 ตัว ได้ขนแกะและนม' }),
+  T('barracks', 'โรงทหารเงา', 'Barracks', 'ld_barracks', 4, 2, { wood: 20, stone: 20, iron: 4 }, 300, { use: 'barracks', one: 1, at: 30, fx: 'ทหารเงาที่ไม่ได้ออกรบมาช่วยงาน แม้คุณไม่อยู่' }),
+  T('den', 'รังมอน', 'Monster Den', 'ld_den', 3, 2, { wood: 8, stone: 14, hide: 4 }, 180, { use: 'den', one: 1, at: 20, fx: 'มอนจาก Monster Arena มาอยู่ได้ 3 ตัว ดูแลแล้วหัวใจเพิ่ม' }),
   T('path', 'ทางหิน', 'Stone Path', 'ld_path', 1, 1, { stone: 1 }, 0, { flat: 1, many: 1 }),
   T('fence', 'รั้วไม้', 'Fence', 'ld_fence', 1, 1, { wood: 1 }, 0, { many: 1 }),
   T('fencev', 'รั้วไม้แนวตั้ง', 'Side Fence', 'ld_fencev', 1, 1, { wood: 1 }, 0, { many: 1 }),
@@ -25,6 +30,13 @@ export const THINGS = [
   T('picnic', 'โต๊ะปิกนิก', 'Picnic Table', 'ld_picnic', 2, 1, { wood: 6, cloth: 2 }, 45, { deco: 1, at: 15 }),
   T('toymill', 'กังหันลมสี', 'Pinwheel', 'ld_toymill', 1, 1, { wood: 3, dye: 2 }, 40, { deco: 1, at: 25 }),
   T('arch', 'ซุ้มกุหลาบ', 'Rose Arch', 'ld_arch', 2, 1, { wood: 6, fruit: 4, fiber: 4 }, 60, { deco: 1, at: 40, open: 1 }),
+  T('trough', 'รางหญ้า', 'Trough', 'ld_trough', 2, 1, { wood: 5, fiber: 5 }, 35, { deco: 1, at: 10 }),
+  // from the Collection only (lib/land/book.js)
+  T('st_fish', 'รูปปั้นปลาทอง', 'Carp Statue', 'ld_stfish', 1, 1, {}, 0, { deco: 1, prize: 'สะสมปลาครบทุกชนิด' }),
+  T('st_veg', 'รูปปั้นราชาผัก', 'Harvest Statue', 'ld_stveg', 1, 1, {}, 0, { deco: 1, prize: 'สะสมผักครบทุกชนิด' }),
+  T('st_herb', 'เสาสมุนไพร', 'Herb Pillar', 'ld_stherb', 1, 1, {}, 0, { deco: 1, prize: 'สะสมสมุนไพรครบทุกชนิด' }),
+  T('st_hen', 'กังหันไก่ทองแดง', 'Weather Vane', 'ld_sthen', 1, 1, {}, 0, { deco: 1, prize: 'สะสมสัตว์ครบทุกชนิด' }),
+  T('st_cook', 'ป้ายครัวทอง', 'Golden Pan', 'ld_stcook', 1, 1, {}, 0, { deco: 1, prize: 'ทำอาหารครบทุกจาน' }),
   T('apple', 'ต้นแอปเปิล', 'Apple Tree', 'ld_apple', 1, 1, { wood: 6, fruit: 8 }, 80, { deco: 1, at: 40, daily: { fruit: 2 }, fx: 'เก็บผลไม้ได้วันละ 2' }),
 ]
 export const THING = Object.fromEntries(THINGS.map((t) => [t.id, t]))

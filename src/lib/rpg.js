@@ -55,7 +55,8 @@ import * as BN from './bench'
 import * as LD from './land/land'
 import * as WT from './land/water'
 import { arriveOn, deeds } from './land/deeds'
-import * as GV from './activities/garden'
+import { shift } from './land/crew'
+import { YARD } from './land/herd'
 import * as CV from './activities/craft'
 import * as SV from './activities/siege'
 import * as MD from './activities/modes'
@@ -1420,6 +1421,7 @@ export function useRpg() {
     pay(-x.fiat, -x.gold, { icon: '👤', text: `ทหารเงา “${x.name}” เข้าร่วมทีม` }, { farm: { ...f, shadows: { ...(f.shadows || {}), [id]: now() }, shadowWorn: worn.length < rpg.shadowSlots ? [...worn, id] : worn } }); sfx('levelup'); return true
   }
   const wearShadow = (id) => {
+    crewUp()
     const f = F(), worn = f.shadowWorn || []
     if (worn.includes(id)) { saveFarm({ ...f, shadowWorn: worn.filter((x) => x !== id) }); return true }
     if (!(f.shadows || {})[id] || worn.length >= rpg.shadowSlots) return false
@@ -1848,6 +1850,7 @@ export function useRpg() {
   const busyWho = (f) => new Set([...Object.values(f.missions || {}), ...Object.values(f.act?.runs?.board?.missions || {})].map((m) => m.who).filter(Boolean))
   /** send a mission: kind forage (who = pet), caravan (who = owned shadow), garden (no one) */
   const startMission = (kind, plan, who = null) => {
+    crewUp()
     const K = MS_KINDS[kind], f = F(); if (!K || !K.plans[plan]) return null
     const all = Object.values(f.missions || {}), inPool = all.filter((m) => MS_KINDS[m.kind].pool === K.pool).length + (K.pool === 'board' ? Object.values(f.act?.runs?.board?.missions || {}).filter((m) => !m.training).length : 0)
     if (inPool >= (K.pool === 'garden' ? GARDEN_PLOTS : BOARD_SLOTS)) return null
@@ -1872,6 +1875,7 @@ export function useRpg() {
   }
   /** bring a mission home: materials into the bag, tickets within this week's cap */
   const claimMission = (id) => {
+    crewUp()
     const f = F(), ms = f.missions?.[id]; if (!ms || !msBack(ms)) return null
     const r = msResult(ms), bag = { ...f.bag }
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
@@ -1915,7 +1919,6 @@ export function useRpg() {
   /* ---- herb garden 50 + fish book 50 (herbFish.js, Work 9 Dec 2026) ---- */
   const HB = (f) => ({ plots: {}, inv: {}, found: {}, ...(f.herb || {}) })
   const skill01 = (q) => Math.round(Math.max(0, Math.min(1, +q || 0)) * 100) / 100 // how well a hands-on game went; 0 = skipped
-  const gvNeighbours = (hb, i) => [hb.plots?.[`p${i - 1}`]?.herb, hb.plots?.[`p${i + 1}`]?.herb]
   /** sell herbs to the garden buyer (weekly quota in FIAT; what does not fit stays in the bag) */
   const herbSell = (id, n) => {
     const f = F(), hb = HB(f), H = HF.HERB[id], wk = weekKey(); if (!H) return null
@@ -1942,20 +1945,28 @@ export function useRpg() {
   const landRanks = (f) => actProg(ACT(f), 'garden').tracks || {}
   /** what the upgrades of the garden do on the land */
   const landBoons = () => { const f = F(); return LD.boons(landRanks(f), LD.lvOf(LD.landOf(f))) }
-  /** the first time he comes: plots that still grow move over with the hours they need, whoever has fish or flowers finds the houses for them */
+  /** the first time he comes (lib/land/deeds.js): whoever has fish or flowers finds the houses for them; what still grew in the old garden is gone */
   const landIn = () => {
     const f = F(), hb = HB(f), now = Date.now(); if (f.land?.t && !Object.keys(hb.plots).length) return false
-    const g = arriveOn(f, now, (pk, pl) => { if (pl.v !== 3) { const st = HF.plotState(pl, now); return { left: st.left, n: st.yield } } const i = +pk.slice(1), q = GV.advance(pl, now, gvNeighbours(hb, i)); return { left: Math.max(0, q.readyAt - now), n: q.nursery ? 1 : GV.quality(q).score >= 75 ? 3 : 2 } })
+    const g = arriveOn(f, now)
     if (!g) return false; saveFarm({ ...g, ...(f.pond?.v3 ? { pond: { ...f.pond, v3: null } } : {}) }); return true
   }
   /** a week's practice counts until its ceiling, then nothing more is written down */
   const landGrant = (f, game, id, share) => { const wk = weekKey(), w = ACT(f).week?.[game], P = ACT_PAY[game]; if (w?.wk === wk && w.xp >= P.capXp && w.tk >= P.capTk) return { f, xp: 0, tk: 0 }; const g = actGrant(ACT(f), game, id, share, wk); return { f: { ...f, act: g.act }, xp: g.xp, tk: g.tk, levelUp: g.levelUp } }
   /** everything he did in the last second (lib/land/deeds.js), in one save. → { out: what each deed gave, xp, tk, levelUp } */
-  const landCtx = () => { const f = F(), help = ACT(f).help, day = todayBkk(); return { now: Date.now(), B: landBoons(), purse: fiat + (fresh().fiat || 0) - (data.fiat || 0), uid: walkId, wk: weekKey(), today: day, tier: (q) => HF.tierOpen(HB(f), q), normal: (id) => MON_BY_ID[id]?.kind === 'normal', fed: help?.d === day && (help.pot || 0) >= 0.5 } }
+  const landCtx = () => { const f = F(), help = ACT(f).help, day = todayBkk(); return { now: Date.now(), B: landBoons(), purse: fiat + (fresh().fiat || 0) - (data.fiat || 0), uid: walkId, wk: weekKey(), today: day, idle: landIdle(f), normal: (id) => MON_BY_ID[id]?.kind === 'normal', fed: help?.d === day && (help.pot || 0) >= 0.5 } }
+  /** soldiers who may work on the land: his own, in no hunting slot, on no mission */
+  const landIdle = (f) => { const busy = busyWho(f), worn = new Set(f.shadowWorn || []); return (id) => !!(f.shadows || {})[id] && !worn.has(id) && !busy.has(id) }
+  /** what the soldiers did since the last time (lib/land/crew.js). → { did, fiat } or null */
+  /** before a soldier changes his duty (hunting slot, mission) the hours he has worked on the land are written down */
+  const crewUp = () => { if (F().land?.z) landShift() }
+  const landShift = () => { const f = F(), r = shift(f, Date.now(), landCtx()); if (!r) return null; if (r.fiat) pay(r.fiat, 0, { icon: '🌱', text: 'ทหารเงาซื้อเมล็ดพันธุ์' }, { farm: r.f }); else saveFarm(r.f); return r }
+  /** fish of the box into the garden pond and back */
+  const landYard = (uid, on) => { const f = F(), pd = PD(f), y = { ...(pd.yard || {}) }; for (const u of Object.keys(y)) if (!pd.fish[u]) delete y[u]; if (on) { if (!pd.fish[uid] || AQ.inTank(pd).has(uid) || Object.keys(y).length >= YARD) return false; y[uid] = 1 } else { if (!y[uid]) return false; delete y[uid] } pondSave(f, { ...pd, yard: y }); sfx(on ? 'splash' : 'click'); return true }
   const landDo = (ops) => {
     const f0 = F(), r = deeds(f0, ops, landCtx()); let f = r.f, xp = 0, tk = 0, levelUp = null
-    for (const x of r.out) if (x?.id && x.n && x.stars) { const g = landGrant(f, 'garden', `land:${x.id}`, x.herb ? 1 : 0.2); f = g.f; xp += g.xp; tk += g.tk; levelUp = g.levelUp || levelUp; if (x.herb) { const a = ACT(f), pr = actProg(a, 'garden'); f = { ...f, act: { ...a, progress: { ...a.progress, garden: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [x.k]: (pr.masteryByContent?.[x.k] || 0) + 1 } } } } } } }
-    if (f !== f0) { f = f.lvBase ? f : { ...f, lvBase: rpg.lvBase }; const b = r.bill, tx = [b.seed && 'เมล็ดพันธุ์', b.lot && 'ที่ดิน', b.house && 'ต่อเติมบ้าน', b.build && 'ของแต่งที่ดิน'].filter(Boolean).join(' และ')
+    for (const x of r.out) if (x?.id && x.n && x.stars) { const g = landGrant(f, 'garden', `land:${x.id}`, 0.2); f = g.f; xp += g.xp; tk += g.tk; levelUp = g.levelUp || levelUp; if (x.herb) { const a = ACT(f), pr = actProg(a, 'garden'); f = { ...f, act: { ...a, progress: { ...a.progress, garden: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [x.k]: (pr.masteryByContent?.[x.k] || 0) + 1 } } } } } } }
+    if (f !== f0) { f = f.lvBase ? f : { ...f, lvBase: rpg.lvBase }; const b = r.bill, tx = [b.seed && 'เมล็ดพันธุ์', b.lot && 'ที่ดิน', b.house && 'ต่อเติมบ้าน', b.build && 'ของแต่งที่ดิน', b.beast && 'สัตว์เลี้ยงในฟาร์ม'].filter(Boolean).join(' และ')
       if (b.sell) f = { ...f, merchant: mxp(f, b.sell) }; if (r.fiat) pay(r.fiat, 0, { icon: b.sell ? '🧺' : '🌱', text: b.sell ? 'ขายผลผลิตจากที่ดิน' : `ซื้อ${tx}` }, { farm: f }); else saveFarm(f) }
     return { out: r.out, xp, tk, levelUp }
   }
@@ -2377,6 +2388,7 @@ export function useRpg() {
   const GBR = (f) => ACT(f).runs?.board || { missions: {}, n: 0 }
   const gbSave = (f, b, extra = {}) => saveFarm({ ...f, ...extra, act: { ...ACT(f), ...(extra.act || {}), runs: { ...(ACT(f).runs || {}), board: b } } })
   const boardV3Start = ({ contract, plan, who = null, kits = [], cargo = null, training = false }) => {
+    crewUp()
     const f = F(), b = GBR(f), today = todayBkk(), c = GB.contractsOf(today).find((x) => x.id === contract)
     if (!c || !GB.PLANS[GB.SUBTYPES[c.sub].kind][plan]) return null
     const kind = GB.SUBTYPES[c.sub].kind, prog = actProg(ACT(f), 'board'), P = GB.paramsOf(prog.tracks)
@@ -2403,6 +2415,7 @@ export function useRpg() {
     gbSave(f, { ...b, missions: { ...b.missions, [id]: { ...ms, emerg: (ms.emerg || 0) + 1 } } }); sfx('click'); return true
   }
   const boardV3Claim = (id) => {
+    crewUp()
     const f = F(), b = GBR(f), ms = b.missions[id]; if (!ms || !GB.isBack(ms, Date.now())) return null
     const r = GB.resultOf(ms), bag = { ...f.bag }
     for (const [k, v] of Object.entries(r.items)) bag[k] = (bag[k] || 0) + v
@@ -2731,7 +2744,7 @@ export function useRpg() {
     equip, equipMany, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, landIn, landDo, landCtx, landFish, landFillet, landKeep, landLure, album: data.album || {}, farmFight, setFarm, handCtx, requestFiat, heartLv, walkSave, walkTake, walkAway, walkLeave, walkSettle, keepBoss, walkWin, walkRan, walkUse, walkFire, walkHold, walkGather, walkFind, walkEscort, walkCraft, costumeCut, costumeWear, walkIdle, questHand, questGift, ringAwake, benchDo, benchCtx, benchRun, raidRun, heistRun, claimGift, feastSeen, answerLetter, keepShow, benchDrink, benchClaims, benchClaim, benchGear, petRunUse, petWant, petHappy, petSnack, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, modeLaunch, modeEnd, modeTeam, modeClaim, bossPeek, craftV3Start, siegeV3Start, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, tourneyV3Start, trailV3Start, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbSell, herbEquip, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, landIn, landDo, landCtx, landFish, landFillet, landKeep, landLure, landShift, landYard, landIdle: () => landIdle(rpg.farm), album: data.album || {}, farmFight, setFarm, handCtx, requestFiat, heartLv, walkSave, walkTake, walkAway, walkLeave, walkSettle, keepBoss, walkWin, walkRan, walkUse, walkFire, walkHold, walkGather, walkFind, walkEscort, walkCraft, costumeCut, costumeWear, walkIdle, questHand, questGift, ringAwake, benchDo, benchCtx, benchRun, raidRun, heistRun, claimGift, feastSeen, answerLetter, keepShow, benchDrink, benchClaims, benchClaim, benchGear, petRunUse, petWant, petHappy, petSnack, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, modeLaunch, modeEnd, modeTeam, modeClaim, bossPeek, craftV3Start, siegeV3Start, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, tourneyV3Start, trailV3Start, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbSell, herbEquip, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

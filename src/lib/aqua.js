@@ -59,7 +59,8 @@ export function tanksOf(pd) {
     return [z.id, { id: z.id, name: z.name, lv, cap: TANK_CAP[lv] + (pd.more || 0), fish: own.filter((u) => pd.fish?.[u]).slice(0, TANK_CAP[lv] + (pd.more || 0)), decor: (t?.decor || []).filter((d) => DECOR[d.k]).slice(0, DECOR_MAX) }]
   }))
 }
-export const inTank = (pd) => new Set(Object.values(tanksOf(pd)).flatMap((t) => t.fish))
+/** fish that swim somewhere, in a tank or in the pond on his land: not in the box, never sold or eaten by mistake */
+export const inTank = (pd) => new Set([...Object.values(tanksOf(pd)).flatMap((t) => t.fish), ...Object.keys(pd.yard || {}).filter((u) => pd.fish?.[u])])
 
 /* ---------------- collection pages ---------------- */
 export const fishPage = (pd, zid) => ZONE[zid].fish.filter((sp) => pd.dex?.[sp]).length
