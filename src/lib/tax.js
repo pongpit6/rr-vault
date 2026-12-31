@@ -12,8 +12,10 @@ export const BRACKETS = [
 ]
 export const FILE_THRESHOLD_SALARY = 120000 // single, salary-only income: must file above this
 
+/** the most one pays as an employee (section 33) in a year: the wage ceiling is 15,000 until tax year 2568 and 17,500 from 2569 on (agreed by the owner, 31 Dec 2026) */
+const SS_CAP = (year) => (+year >= 2026 ? 10500 : 9000)
 export const DEDUCTIONS = [
-  { id: 'ss', name: 'ประกันสังคม', cap: () => 9000, words: ['ประกันสังคม', 'social security', 'สปส'], tip: 'หักตามที่จ่ายจริง' },
+  { id: 'ss', name: 'ประกันสังคม', cap: (inc, net, year) => SS_CAP(year), words: ['ประกันสังคม', 'social security', 'สปส'], tip: 'หักตามที่จ่ายจริง' },
   { id: 'life', name: 'เบี้ยประกันชีวิต', cap: () => 100000, words: ['ประกันชีวิต', 'life insurance', 'aia', 'เมืองไทยประกัน', 'ไทยประกันชีวิต', 'fwd', 'allianz', 'กรุงเทพประกันชีวิต'], tip: 'กรมธรรม์ 10 ปีขึ้นไป' },
   { id: 'health', name: 'เบี้ยประกันสุขภาพตนเอง', cap: () => 25000, words: ['ประกันสุขภาพ', 'health insurance'], tip: 'รวมกับประกันชีวิตไม่เกิน 100,000' },
   { id: 'parents', name: 'ประกันสุขภาพพ่อแม่', cap: () => 15000, words: ['ประกันสุขภาพพ่อ', 'ประกันสุขภาพแม่', 'ประกันพ่อแม่'] },
@@ -28,8 +30,19 @@ export const DED_BY_ID = Object.fromEntries(DEDUCTIONS.map((d) => [d.id, d]))
 export function deductionOf(text = '', fundCode = '') {
   if (fundCode) { for (const d of DEDUCTIONS) if (d.fund?.test(fundCode)) return d }
   const s = String(text).toLowerCase()
+  // insurance for a parent is looked at first: only a health premium has a line of its own (the parents'), a parent's life, car or fire insurance deducts nothing
+  if (/ประกัน(?!สังคม)|insurance|aia|fwd|allianz/.test(s) && /พ่อ(?!ค้า|บ้าน|ครัว)|แม่(?!น|ค้า|บ้าน|ครัว)|บิดา|มารดา|parent|mother|father/.test(s)) return /สุขภาพ|health/.test(s) || (/ประกันพ่อแม่/.test(s) && !/ประกัน(?=\S)|insurance|ชีวิต|รถ|ภัย|บ้าน|ทรัพย์|เดินทาง|อุบัติเหตุ|บำนาญ|life|car|motor|travel|fire|accident|property|home|pension/.test(s.replaceAll('ประกันพ่อแม่', ' '))) ? DED_BY_ID.parents : null
   for (const d of DEDUCTIONS) if (d.words.some((w) => s.includes(w))) return d
   return null
+}
+
+/**
+ * manual.parents used to be written by two fields, the number of parents (0 to 4) and their premium. New answers have a field each: parentCount and
+ * parentsPremium. An old value of 1 to 4 can only be the number; a larger one is a premium he is asked to confirm (oldPremium) and counts for nothing until then.
+ */
+export function parentsOf(manual = {}) {
+  const old = +manual.parents || 0, people = manual.parentCount ?? (Number.isInteger(old) && old > 0 && old <= 4 ? old : 0)
+  return { count: Math.max(0, Math.min(4, Math.floor(+people || 0))), premium: Math.max(0, +manual.parentsPremium || 0), oldPremium: old > 4 && manual.parentsPremium == null ? old : 0 }
 }
 
 export function taxOn(net) {
@@ -81,16 +94,17 @@ export function computeTax({ year, txns, catById = {}, assetById = {}, manual = 
     if (d) { found[d.id] = (found[d.id] || 0) + amt; hits.push({ id: t.id, date: t.date, ded: d.id, amount: amt, note: t.note || catById[t.category]?.name || '' }) }
   }
 
-  const calc = (G) => {
+  const folks = parentsOf(manual)
+  const calc = (G, more = {}) => {
     const expense = Math.min(100000, (G - income.other) * 0.5) // salary-type income only; other income is taken as-is
-    const personal = 60000 + (manual.spouse ? 60000 : 0) + (+manual.parents || 0) * 30000
+    const personal = 60000 + (manual.spouse ? 60000 : 0) + folks.count * 30000
     const raw = {}
-    for (const d of DEDUCTIONS) raw[d.id] = (found[d.id] || 0) + (+manual[d.id] || 0)
+    for (const d of DEDUCTIONS) raw[d.id] = (found[d.id] || 0) + (d.id === 'parents' ? folks.premium : +manual[d.id] || 0) + (more[d.id] || 0)
     const used = {}
     let lifeHealth = 0
     for (const d of DEDUCTIONS) {
       if (d.id === 'donate') continue
-      let v = Math.min(raw[d.id], d.cap(G))
+      let v = Math.min(raw[d.id], d.cap(G, 0, year))
       if (d.id === 'life' || d.id === 'health') { v = Math.min(v, 100000 - lifeHealth); lifeHealth += v }
       used[d.id] = Math.max(0, v)
     }
@@ -103,15 +117,15 @@ export function computeTax({ year, txns, catById = {}, assetById = {}, manual = 
   const now = calc(gross)
   const proj = calc(projGross)
   const withheld = +manual.withheld || 0
-  // room left that would still lower tax at the projected marginal rate
-  const room = proj.topRate > 0 ? DEDUCTIONS.filter((d) => ['rmf', 'esg', 'life', 'health'].includes(d.id)).map((d) => {
-    const capLeft = Math.max(0, d.cap(projGross) - (proj.used[d.id] || 0))
-    const useful = Math.min(capLeft, proj.net) // can't save more than the taxable base
-    return { ...d, left: capLeft, saves: Math.round(useful * proj.topRate) }
-  }).filter((x) => x.left > 0) : []
+  // room left, each line on its own: life and own health share 100,000, and what it saves is the difference of two whole calculations, bracket by bracket
+  const shared = 100000 - (proj.used.life || 0) - (proj.used.health || 0)
+  const room = proj.tax > 0 ? DEDUCTIONS.filter((d) => ['rmf', 'esg', 'life', 'health'].includes(d.id)).map((d) => {
+    const own = d.cap(projGross) - (proj.used[d.id] || 0), left = Math.max(0, d.id === 'life' || d.id === 'health' ? Math.min(own, shared) : own)
+    return { ...d, left, saves: left > 0 ? proj.tax - calc(projGross, { [d.id]: left }).tax : 0 }
+  }).filter((x) => x.left > 0 && x.saves > 0) : []
 
   return {
     year, income, gross, salaryLike, projGross, months, now, proj, withheld,
-    refund: withheld - proj.tax, mustFile: projGross > FILE_THRESHOLD_SALARY, found, hits, room,
+    refund: withheld - proj.tax, mustFile: projGross > FILE_THRESHOLD_SALARY, found, hits, room, folks,
   }
 }

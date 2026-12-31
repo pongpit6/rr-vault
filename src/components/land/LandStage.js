@@ -33,6 +33,8 @@ export class LandStage extends Stage {
     const p = this.paint0; if (!p) { super.move(cx, cy); this.hot = [x, y]; return } if (p.x === x && p.y === y) return
     const n = Math.max(Math.abs(x - p.x), Math.abs(y - p.y)), ox = p.x, oy = p.y; for (let i = 1; i <= n; i++) { const a = Math.round(ox + ((x - ox) * i) / n), b = Math.round(oy + ((y - oy) * i) / n), q = this.cb.actAt?.(a, b); if (q && q.act === p.act && q.s === p.s) this.queue(q, a, b) } p.x = x; p.y = y
   }
+  /** while a finger draws a row the picture stands still: he may walk, but the square under the finger stays the same */
+  camera(dt) { return this.paint0 && this.cam ? { k: this.cam.k, x: Math.round(this.cam.x), y: Math.round(this.cam.y) } : super.camera(dt) }
   up(cx, cy) { if (this.rod) return super.up(cx, cy); this.drag = 0; if (this.paint0) { this.paint0 = null; return } if (this.ghost) return; super.up(cx, cy) }
   queue(act, x, y) { if (this.jobs.some((j) => j.x === x && j.y === y)) return; this.jobs.push({ ...act, x, y }); if (this.jobs.length > 1) sfx('tick') }
   /** a whole bed at once: row by row, to and fro, from the side he stands on */

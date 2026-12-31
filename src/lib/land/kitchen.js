@@ -33,6 +33,15 @@ export const DISHES = [
   D('spicestew', 21, 'สตูว์เครื่องเทศ', { h_illicium_verum: 1, h_cinnamomum_verum: 1, tomato: 2, fish: 2 }, 'พลังทีม +3% นาน 3 วัน มีผลกับ Idle ด้วย', { days: 3, raw: { power: 3 } }),
   D('creambun', 22, 'ขนมปังครีมสด', { milk: 2, egg: 2, h_pandanus_amaryllifolius: 1 }, 'EXP การล่า +3% นาน 3 วัน มีผลกับ Idle ด้วย', { days: 3, raw: { xp: 3 } }),
   D('rosebread', 23, 'ขนมปังโรสแมรี', { h_salvia_rosmarinus: 2, egg: 1 }, '5 ไฟต์ถัดไป การรักษาแรงขึ้น 20%', { up: { stew: 5 } }),
+  // with what the workshop makes and the lands give
+  D('pizza', 24, 'พิซซ่าเตาถ่าน', { flour: 1, cheesew: 1, tomato: 2 }, 'ฟื้น HP ทุกคน 60%', { heal: [0.6, 'all'] }),
+  D('herbloaf', 25, 'ขนมปังน้ำมันสมุนไพร', { flour: 2, oil: 1 }, 'ฟื้น HP ทุกคน 46%', { heal: [0.46, 'all'] }),
+  D('smokesand', 26, 'แซนด์วิชปลารมควัน', { flour: 1, smoked: 1, lettuce: 1 }, 'ฟื้น HP 85% ให้ 1 คน', { heal: [0.85, 'one'] }),
+  D('fondue', 27, 'ชีสหม้อไฟ', { cheesew: 2, flour: 1, oil: 1 }, 'ฟื้น HP ทุกคน 70%', { heal: [0.7, 'all'] }),
+  D('lotussoup', 28, 'แกงสายบัว', { lotus: 2, smoked: 1 }, 'ฟื้น HP ทุกคน 52%', { heal: [0.52, 'all'] }),
+  D('glowpasta', 29, 'พาสต้าเห็ดเรืองแสง', { flour: 1, glowmush: 2, oil: 1 }, 'ไฟต์ถัดไปเห็นท่ามอนล่วงหน้า 2 ท่า', { up: { notes: 1 } }),
+  D('icesorbet', 30, 'ซอร์เบต์เบอร์รีน้ำแข็ง', { iceberry: 3, milk: 1 }, 'ฟื้น HP 100% ให้ 1 คน', { heal: [1, 'one'] }),
+  D('firestew', 31, 'สตูว์พริกเพลิง', { firepepper: 2, smoked: 1, tomato: 1 }, 'พลังทีม +3% นาน 3 วัน มีผลกับ Idle ด้วย', { days: 3, raw: { power: 3 } }),
 ]
 export const DISH = Object.fromEntries(DISHES.map((d) => [d.id, d]))
 export const partTh = (k) => VEG_BY_ID[k]?.th || HERB[k]?.name || GOODS[k]?.th || { fish: 'ปลาสด', herb: 'สมุนไพรอะไรก็ได้' }[k] || k

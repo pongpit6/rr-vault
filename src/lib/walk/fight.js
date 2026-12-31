@@ -18,6 +18,7 @@ import { winParts } from '../power'
 import { MON_BY_ID } from '../farmData'
 import { movesOf, BY_ARCH, brainOf, passiveOf, elOf, has } from './mons'
 import { MON_ARCH } from '../combatStats'
+import { BODY, partsOf } from './parts'
 
 export const MANA = { max: 10, start: 4 }, SCALE = 10, OPEN = 1.4
 export const TEAM = ['knight', 'healer', 'mage', 'ranger']
@@ -91,6 +92,23 @@ export const COMBOS = {
 export const FINISH = { m: 0.5, heal: 0.15 }, KEEP = 2
 export const RELAY = { knight: 'หยุดท่าที่มอนกำลังจะใช้', healer: 'ฟื้นทุกคน 12% ได้มานา 1', mage: 'ตีแรงขึ้น 60%', ranger: 'ลดโล่ตัวอื่นตัวละ 2 เหลือ 1 เป็นอย่างน้อย' }
 
+/**
+ * Two at once (owner 31 Dec 2026: "ท่าประสานของทีม"): every team move above, every opening handed on and every part broken off ties the four closer, up to TIE.
+ * Then the one whose turn it is may call a friend: both strike, the tie is used up and the friend's next turn comes half a turn later. trust = how well they
+ * know each other from the evenings at the fire (lib/walk/fireside.js): 5% stronger for each of three steps.
+ */
+export const TIE = 3, TRUST = 0.05
+export const DUOS = {
+  'knight+healer': { th: 'ดาบแสงสองใจ', m: 1.2, heal: 0.16, txt: 'ตีคู่ แล้วฟื้นคนที่เจ็บสุด 16%' }, 'knight+mage': { th: 'ดาบเพลิงดาวตก', m: 1.3, el: 'fire', sh: 1, set: 'burn', txt: 'ตีคู่ธาตุไฟ โล่หายเพิ่ม และติดไฟ' },
+  'knight+ranger': { th: 'สายลมผ่าโล่', m: 1.1, sh: 2, txt: 'ตีคู่ โล่หายเพิ่มครั้งละ 2' }, 'healer+mage': { th: 'วงเวทแสงดาว', m: 0.75, all: 1, mana: 2, txt: 'โดนทุกตัว แล้วได้มานา 2' },
+  'healer+ranger': { th: 'ศรพรจันทร์', m: 1.1, ward: 0.1, txt: 'ตีคู่ แล้วทุกคนได้เกราะ 10%' }, 'mage+ranger': { th: 'ฝนศรสายฟ้า', m: 0.8, all: 1, el: 'bolt', late: 0.25, txt: 'โดนทุกตัวธาตุสายฟ้า แล้วมอนช้าลง' },
+}
+const duoKey = (a, b) => [a, b].sort((x, y) => TEAM.indexOf(x) - TEAM.indexOf(y)).join('+')
+export const duoOf = (a, b) => DUOS[duoKey(a, b)] || null
+/** the friends he may call now */
+export const pals = (S) => { const u = unit(S, S.turn); return !u || u.side !== 'us' || S.end || S.relay || S.extra || (S.tie || 0) < TIE || !open(S).length ? [] : alive(S, 'us').filter((q) => q.id !== u.id && duoOf(u.id, q.id)).map((q) => q.id) }
+const tie = (S, ev, n = 1) => { const w = S.tie || 0; S.tie = Math.min(TIE, w + n); if (S.tie !== w) ev.push({ e: 'tie', n: S.tie }) }
+
 /* ---------- small tools ---------- */
 const rnd = (S) => { S.seed = (Math.imul(S.seed, 1664525) + 1013904223) >>> 0; return S.seed / 4294967296 }
 export const clone = (S) => structuredClone(S)
@@ -121,7 +139,7 @@ const toughOf = (m) => (TOUGH[m.map] || [[1, 1], [1, 1], [1, 1]])[m.kind === 'no
 export const GLOW = { hp: 1.25, atk: 1.12, sh: 1.2 }, GLOW_BIG = { hp: 1.12, atk: 1.05, sh: 1 }
 export function foe(mon, i, n, mp, glow = false) {
   const m = MON_BY_ID[mon] || mon, st = monStats(m.id), [h0, a0] = m.kind === 'normal' ? PACK[Math.min(3, n)] : BIG[m.kind], [th, ta] = toughOf(m), h = h0 * th, a = a0 * ta, g = glow ? (m.kind === 'normal' ? GLOW : GLOW_BIG) : { hp: 1, atk: 1, sh: 1 }, max = Math.round(mp * SCALE * h * g.hp), sh = Math.ceil((Math.ceil(st.ten / 2) + (m.kind === 'elite' ? 2 : m.kind === 'boss' ? 4 : 0)) * g.sh), pas = passiveOf(m.id), [el, res] = elOf(m.id)
-  return { id: `f${i}`, slot: Math.min(2, i), side: 'foe', mon: m.id, kind: m.kind, name: m.name, max, hp: max, glow: !!glow, pas, el, res, slip: pas === 'dodge', atk: mp * SCALE * a * g.atk, dp: 1.24 - 0.08 * st.def, dm: 1.24 - 0.08 * st.res, spd: [0.8, 0.88, 0.96, 1.06, 1.18][st.spd - 1], sh, shMax: sh, wp: st.def <= 2, wm: st.res <= 2, acts: 0, dl: 0, st: null, open: false, rg: st.atk, mg: st.mag, brain: brainOf(m.id), breaks: 0 }
+  return { id: `f${i}`, slot: Math.min(2, i), side: 'foe', mon: m.id, kind: m.kind, name: m.name, max, hp: max, glow: !!glow, pas, el, res, slip: pas === 'dodge', atk: mp * SCALE * a * g.atk, dp: 1.24 - 0.08 * st.def, dm: 1.24 - 0.08 * st.res, spd: [0.8, 0.88, 0.96, 1.06, 1.18][st.spd - 1], sh, shMax: sh, wp: st.def <= 2, wm: st.res <= 2, acts: 0, dl: 0, st: null, open: false, rg: st.atk, mg: st.mag, brain: brainOf(m.id), breaks: 0, ...(m.kind === 'normal' ? {} : { parts: partsOf(m.id, m.kind, max) }) }
 }
 /** power against this pack: win points count as power, as in winChance */
 export function strength(power, mon, fx) { const w = winParts(power, mon, fx); return { us: w.power + (2 * Math.max(-20, w.pts) / 100) * w.mp, them: w.mp } }
@@ -132,12 +150,14 @@ export function strength(power, mon, fx) { const w = winParts(power, mon, fx); r
  * One strength for the whole fight: that of the first (strongest) monster.
  */
 export const KNOWN = 10
-export function begin({ power, fx = {}, party, foes, stance = 'balanced', first = null, ranks = {}, loadout = {}, seed = 1, shadow = null, notes = false, known = {}, glow = [], whet = false, warm = false }) {
+export function begin({ power, fx = {}, party, foes, stance = 'balanced', first = null, ranks = {}, loadout = {}, seed = 1, shadow = null, notes = false, known = {}, glow = [], whet = false, warm = false, named = null, trust = {} }) {
   const big = foes.map((id) => MON_BY_ID[id]).sort((a, b) => ['normal', 'elite', 'boss'].indexOf(b.kind) - ['normal', 'elite', 'boss'].indexOf(a.kind))[0]
   const eq = strength(power, big, { ...fx, stance: 'balanced' }), S = { seed: (seed >>> 0) || 1, t: 0, mana: MANA.start, stance, swaps: 1, units: [], falls: [], items: 0, turns: 0, shadow, notes, relay: null, extra: null, turn: null, end: null, same: null, sameN: 0, loadout, us: eq.us, them: eq.them, ups: 0, fin: false, song: 0, victim: null, trial: null, whet, warm }
   if (stance === 'conserve') S.mana += 2; if (stance === 'burst') S.mana -= 1
   for (const p of party) S.units.push(member(p.id, { ...p, power: eq.us, rank: ranks, n: party.length }))
   foes.forEach((id, i) => S.units.push(foe(id, i, foes.length, strength(power, MON_BY_ID[id], { ...fx, stance: 'balanced' }).them, glow[i])))
+  if (named) { const f = unit(S, 'f0'); f.name = named.name; f.named = true; f.max = f.hp = Math.round(f.max * named.hp); f.atk *= named.atk; f.sh = f.shMax = f.shMax + named.sh }
+  S.tie = 0; S.trust = trust; S.snaps = []
   for (const u of S.units) u.at = step(u) * (0.55 + 0.25 * rnd(S)) + (first === 'us' && u.side === 'foe' ? 0.9 : 0) + (first === 'foe' && u.side === 'us' ? 0.6 : 0)
   S.known = known; for (const u of alive(S, 'foe')) u.seen = sight(S, u)
   if (big.id === 'bandit' && first !== 'us' && stance !== 'guard') unit(S, 'f0').at = 0.05 // he strikes from the dark, unless they expect it
@@ -237,8 +257,8 @@ export const comboOf = (S, u, o) => (o?.st && COMBOS[`${o.st}+${u.id}`]) || null
 function strike(S, u, o, k, ev, x = {}) {
   const ours = u.side === 'us'; if (o.under || o.hp <= 0) return { n: 0 }
   if (o.slip && ours && !x.quiet && !k.all && !o.open && o.st !== 'snare' && o.st !== 'chill') { o.slip = false; ev.push({ e: 'dodged', to: o.id }); return { n: 0, miss: true } }
-  const crit = !x.quiet && rnd(S) < u.crit, n = Math.max(1, Math.round(reckon(S, u, o, k, x) * (crit ? 1.5 : 1) * (0.95 + 0.1 * rnd(S)) * TAP[+x.good || 0])), hurts = k.el && o.el === k.el, weak = hurts || (k.t === 'p' ? o.wp : o.wm), us = ours && u.id !== 'shadow'
-  o.hp = Math.max(0, o.hp - n); ev.push({ e: 'hit', from: u.id, to: o.id, n, crit, weak, el: hurts || undefined, res: (k.el && o.res === k.el) || undefined, good: +x.good || 0, t: k.t }); if (k.el) o.elSeen = true
+  const crit = !x.quiet && rnd(S) < u.crit, n0 = Math.max(1, Math.round(reckon(S, u, o, k, x) * (crit ? 1.5 : 1) * (0.95 + 0.1 * rnd(S)) * TAP[+x.good || 0])), hurts = k.el && o.el === k.el, weak = hurts || (k.t === 'p' ? o.wp : o.wm), us = ours && u.id !== 'shadow', pt = us && !x.quiet && !k.all ? aimedPart(S, o) : null, n = pt ? Math.max(1, Math.round(n0 * BODY)) : n0
+  o.hp = Math.max(0, o.hp - n); ev.push({ e: 'hit', from: u.id, to: o.id, n, crit, weak, el: hurts || undefined, res: (k.el && o.res === k.el) || undefined, good: +x.good || 0, t: k.t, ...(pt ? { part: pt.id } : {}) }); if (k.el) o.elSeen = true; if (pt && o.hp > 0) { pt.hp = Math.max(0, pt.hp - n0); if (!pt.hp) snap(S, o, pt, ev) }
   if (o.horn) { o.horn = false; ev.push({ e: 'horned', to: o.id }) } if (o.ape) { const same = o.ape === k.t; ev.push({ e: same ? 'aped' : 'fooled', to: o.id }); o.ape = null }
   o.lastT = k.t; if (us) { o.hit = u.id; u.dealt = (u.dealt || 0) + n }
   if ((o.bark && k.t === 'p') || (o.glass && k.t === 'm')) if (us && o.hp > 0) { const b = Math.min(u.hp - 1, Math.round(n * 0.3)); if (b > 0) { u.hp -= b; ev.push({ e: 'thorns', from: o.id, to: u.id, n: b }) } }
@@ -250,6 +270,14 @@ function strike(S, u, o, k, ev, x = {}) {
   }
   if (o.hp <= 0) fell(S, o, ev, k); else if (o.pas === 'split' && !o.parted && o.hp <= o.max / 2 && alive(S, 'foe').length < 3) part(S, o, ev)
   return { n, broke: broke && o.hp > 0 }
+}
+/** the part he aims at, if it is still on */
+export const aimedPart = (S, o) => (S.aim?.foe === o?.id && o?.parts?.find((p) => p.id === S.aim.part && p.hp > 0)) || null
+export function aimAt(S, foe, part) { const o = unit(S, foe); S.aim = part && o?.parts?.some((p) => p.id === part && p.hp > 0) ? { foe, part } : null; return S.aim }
+/** a part comes off: it is less from now on */
+function snap(S, o, p, ev) {
+  if (p.fx === 'blow') o.atk *= 0.82; else if (p.fx === 'leg') o.spd *= 0.85; else if (p.fx === 'hide') { o.dp *= 1.12; o.dm *= 1.12 } else { o.shMax = Math.max(1, o.shMax - 2); o.sh = Math.min(o.sh, o.shMax) }
+  S.aim = null; S.snaps.push(p.id); ev.push({ e: 'snap', to: o.id, part: p.id, th: p.th, fx: p.fx }); push(S, o, 0.25); gain(S, 1, ev); tie(S, ev)
 }
 /** the last shield is gone: whatever it held up falls, it is pushed back and stands open */
 function shatter(S, o, ev, by) {
@@ -268,7 +296,7 @@ function fell(S, o, ev, k = {}) {
 const place = (S) => { const l = alive(S, 'foe').map((q) => q.slot); return [0, 1, 2].find((i) => !l.includes(i)) ?? 2 }
 /** it falls into two smaller ones: together they have what it had left */
 function part(S, o, ev) {
-  o.parted = true; const hp = Math.max(1, Math.round(o.hp * 0.6)), q = { ...structuredClone(o), id: `f${S.units.length}`, slot: place(S), helper: true, hp, max: Math.round(o.max / 2), atk: o.atk * 0.6, sh: Math.max(1, Math.ceil(o.shMax / 2)), shMax: Math.max(1, Math.ceil(o.shMax / 2)), open: false, st: null, loot: 0, bagged: false, link: null, trap: false, aura: false, halt: false, next: null }
+  o.parted = true; const hp = Math.max(1, Math.round(o.hp * 0.6)), q = { ...structuredClone(o), id: `f${S.units.length}`, slot: place(S), helper: true, parts: null, hp, max: Math.round(o.max / 2), atk: o.atk * 0.6, sh: Math.max(1, Math.ceil(o.shMax / 2)), shMax: Math.max(1, Math.ceil(o.shMax / 2)), open: false, st: null, loot: 0, bagged: false, link: null, trap: false, aura: false, halt: false, next: null }
   Object.assign(o, { hp, atk: o.atk * 0.6, small: true, max: q.max, shMax: q.shMax, sh: Math.min(o.sh, q.shMax) }); q.small = true; q.at = S.t + step(q) * 0.7; S.units.push(q); plan(S, q); ev.push({ e: 'split', to: o.id, id: q.id, n: alive(S, 'foe').indexOf(q) })
 }
 /** its next move is stopped. A move that changes the fight (once) can be stopped one time only */
@@ -326,7 +354,7 @@ export const coat = (u, k) => (k.m && !k.el && !k.fall && u?.oil?.n > 0 ? { ...k
 /** everything a button can tell about a move against a target: { n: damage, combo, chain, weak } */
 export function hint(S, key, to) {
   const k = SKILLS[key], u = unit(S, S.turn), o = unit(S, to); if (k.on !== 'foe' || !o || !u) return {}
-  const K = coat(u, k), c = k.m && !k.fall ? comboOf(S, u, o) : k.fall && o.st === 'mark' ? COMBOS['mark+mage'] : null; return { n: k.m ? Math.round(reckon(S, u, o, { ...K, m: force(u, o, k) }, { combo: c, gift: S.extra?.x, key, chain: chainOf(u, k) })) : 0, combo: c, chain: chainOf(u, k), weak: (k.t === 'p' ? o.wp : k.t === 'm' ? o.wm : false) || (!!K.el && K.el === o.el && elKnown(S, o)), bad: !!K.el && K.el === o.res && elKnown(S, o), dodge: !!o.slip && !k.all && !o.open && o.st !== 'snare' && o.st !== 'chill', screen: k.all && o.screen ? null : screenOf(S, o)?.id || null }
+  const K = coat(u, k), c = k.m && !k.fall ? comboOf(S, u, o) : k.fall && o.st === 'mark' ? COMBOS['mark+mage'] : null; return { n: k.m ? Math.round(reckon(S, u, o, { ...K, m: force(u, o, k) }, { combo: c, gift: S.extra?.x, key, chain: chainOf(u, k) }) * (!k.all && !k.fall && aimedPart(S, o) ? BODY : 1)) : 0, combo: c, chain: chainOf(u, k), weak: (k.t === 'p' ? o.wp : k.t === 'm' ? o.wm : false) || (!!K.el && K.el === o.el && elKnown(S, o)), bad: !!K.el && K.el === o.res && elKnown(S, o), dodge: !!o.slip && !k.all && !o.open && o.st !== 'snare' && o.st !== 'chill', screen: k.all && o.screen ? null : screenOf(S, o)?.id || null }
 }
 /** the damage of a move with what its owner has saved up */
 const force = (u, o, k) => (k.m + (k.tree ? (u.rank[k.tree] || 0) * k.up : 0)) * (k === SKILLS.heart ? 1 + 0.45 * u.courage : 1) * (k === SKILLS.last && o.hp < o.max * 0.3 ? 2.4 / 1.3 : 1) * (k === SKILLS.ash && o.st === 'chill' ? 1.3 : 1)
@@ -347,7 +375,7 @@ export function act(S, key, to = null, good = false) {
     if (u.blind) { good = 0; u.blind = false; if (rnd(S) < 0.3) { ev.push({ e: 'missed', by: u.id, to: o.id }); if (u.focus) u.focus = 0; if (k.base) gain(S, 1, ev); reply(S, 'x', ev); return done(S, u, ev, null, !!gift) } }
     if (k.fall) { S.falls.push({ at: S.t + k.fall, good: +good || 0, from: u.id, to: o.id, m: force(u, o, k) * (gift?.x || 1) * (u.focus || 1) * (chain ? CHAIN : 1) * (o.st === 'mark' ? COMBOS['mark+mage'].x : 1) }); if (o.st === 'mark') { o.st = null; ev.push({ e: 'combo', c: 'mark+mage', to: o.id }) } }
     else for (const f of k.all ? struck(S) : [o]) {
-      const c = comboOf(S, u, f), ck = c && `${f.st}+${u.id}`, iced = f.st === 'chill', ash = key === 'ash' && f.st === 'chill', m = force(u, f, k); if (c) { f.st = null; ev.push({ e: 'combo', c: ck, to: f.id }) } if (ash) f.st = null
+      const c = comboOf(S, u, f), ck = c && `${f.st}+${u.id}`, iced = f.st === 'chill', ash = key === 'ash' && f.st === 'chill', m = force(u, f, k); if (c) { f.st = null; ev.push({ e: 'combo', c: ck, to: f.id }); tie(S, ev) } if (ash) f.st = null
       const x = strike(S, u, f, { ...K, m, iced }, ev, { combo: c, gift: gift?.x, good, key, chain, sh: (chain ? 1 : 0) + (ash ? 2 : 0) }); if (x.broke) broke ??= f.id; if (x.miss) continue; if (S.trial?.by === f.id) said = k.t
       if (c) { if (c.splash) for (const q of open(S)) if (q.id !== f.id) strike(S, u, q, { m: k.m * c.splash, t: 'm' }, ev, { quiet: true, noShield: true }); if (c.ward) { u.ward = Math.max(u.ward || 0, Math.round(u.max * c.ward)); ev.push({ e: 'ward', to: u.id }) } if (c.mend && alive(S, 'us').length) heal(S, u, lowest(alive(S, 'us')), c.mend, ev); if (c.mana) gain(S, c.mana, ev); if (c.late && f.hp > 0) { push(S, f, c.late); ev.push({ e: 'late', to: f.id }) } }
       if (f.hp > 0 && k.set) { f.st = k.set; ev.push({ e: 'state', to: f.id, s: k.set }) }
@@ -405,15 +433,25 @@ export function defend(S) {
   if (!twice) { if (u.id === 'knight') brave(u, 1, ev); if (u.id === 'healer') heal(S, null, u, 0.1, ev); if (u.id === 'mage') gain(S, 2, ev) }
   return done(S, u, ev, reply(S, 'd', ev), false, !twice && u.id === 'ranger' ? 0.75 : 1)
 }
+/** he and a friend strike together. good = how well the tap came */
+export function duo(S, pal, to = null, good = 0) {
+  if (!pals(S).includes(pal)) return null; const u = unit(S, S.turn), q = unit(S, pal), D = duoOf(u.id, pal), list = open(S), ev = [{ e: 'duo', by: u.id, pal, th: D.th }], more = 1 + TRUST * Math.min(3, (S.trust?.[u.id === 'knight' ? pal : u.id] || 0)); let o = list.find((x) => x.id === to) || list[0], broke = null, said = null
+  const wall = !D.all && screenOf(S, o); if (wall) { ev.push({ e: 'blocked', by: wall.id, for: o.id }); o = wall }
+  S.tie = 0; u.rep = 1; u.lastKey = 'duo'; if (D.el === 'ice') douse(S, ev)
+  for (const w of [u, q]) for (const f of D.all ? struck(S) : [o]) { if (f.hp <= 0) continue; const t = w.id === 'mage' || w.id === 'healer' ? 'm' : 'p', x = strike(S, w, f, { m: D.m * more, t, el: D.el, sh: D.sh, all: D.all }, ev, { good, key: 'duo' }); if (x.broke) broke ??= f.id; if (!x.miss && S.trial?.by === f.id) said ??= t; if (f.hp > 0 && D.set && !f.st) { f.st = D.set; ev.push({ e: 'state', to: f.id, s: D.set }) } if (f.hp > 0 && D.late && w === q) { push(S, f, D.late); ev.push({ e: 'late', to: f.id }) } }
+  if (D.heal && alive(S, 'us').length) heal(S, null, lowest(alive(S, 'us')), D.heal * more, ev); if (D.mana) gain(S, D.mana, ev); if (D.ward) for (const a of alive(S, 'us')) { a.ward = Math.max(a.ward || 0, Math.round(a.max * D.ward)); ev.push({ e: 'ward', to: a.id }) }
+  q.at = Math.max(q.at, S.t) + step(q) * 0.5; const solved = reply(S, said || 'x', ev); return done(S, u, ev, broke ?? solved)
+}
 /** he lets the next one go first; once a turn */
 export function wait(S) {
   const u = unit(S, S.turn); if (!canWait(S)) return null; const l = S.units.filter((q) => q.id !== u.id && q.hp > 0 && !q.gone).sort((a, b) => a.at - b.at)[0]; u.at = Math.max(S.t, l.at) + 1e-4; u.waited = true; return next(S, [{ e: 'wait', by: u.id }])
 }
 export const canWait = (S) => { const u = unit(S, S.turn); return !!(u && !S.end && !S.relay && !S.extra && u.side === 'us' && !u.waited && S.units.some((q) => q.id !== u.id && q.hp > 0 && !q.gone)) }
-/** the line as it would be after a move, for the look before the press. what = a skill, 'defend' or 'wait' */
+/** the line as it would be after a move, for the look before the press. what = a skill, 'defend' or 'wait'. A blow can part a monster in two
+ *  in the thought-out copy: the new half does not stand on the field yet, so it is left out (the screen has no picture of it) */
 export function preview(S, what, to = null, n = 8) {
   const c = clone(S), id = c.turn, ev = what === 'defend' ? defend(c) : what === 'wait' ? wait(c) : act(c, what, to); if (!ev) return order(S, n); if (c.end) return [id]
-  if (c.relay) { c.relay = null; c.turn = null } return [id, ...order(c, n - 1)]
+  if (c.relay) { c.relay = null; c.turn = null } return [id, ...order(c, n + 6).filter((q) => q === 'fall' || unit(S, q))].slice(0, n)
 }
 export const sick = (o) => !!(o.poison > 0 || o.bomb || o.scald || o.cold || o.hushed || o.weak || o.curse || o.blind)
 const cleanse = (o, ev) => { if (sick(o)) ev.push({ e: 'cured', to: o.id }); o.poison = o.scald = o.weak = o.curse = 0; o.cold = o.hushed = o.blind = false; o.bomb = null; o.lated = false }
@@ -428,7 +466,7 @@ export function pass(S, id) {
   if (id === 'fin' || id === 'rally') { if (!r.fin) return null; S.relay = null; S.fin = true; ev.push({ e: 'finish', k: id }); if (id === 'rally') for (const q of alive(S, 'us')) heal(S, null, q, FINISH.heal, ev); else for (const q of alive(S, 'us')) for (const f of open(S)) strike(S, q, f, { m: FINISH.m, all: 1, t: q.id === 'mage' || q.id === 'healer' ? 'm' : 'p', pure: 1 }, ev, { quiet: true, noShield: true }); return over(S, ev) ? ev : next(S, ev) }
   if (id === 'keep') { S.relay = null; gain(S, KEEP, ev); return next(S, ev) }
   const u = id && !r.only && alive(S, 'us').find((q) => q.id === id && q.id !== r.from); if (id && !u) return null; S.relay = null; if (!u) return next(S, ev)
-  const f = unit(S, r.foe), txt = relayTxt(S, u.id, f); S.turn = u.id; S.extra = { x: u.id === 'mage' ? 1.6 : 1, foe: f.id }; ev.push({ e: 'pass', to: u.id, foe: f.id, txt })
+  const f = unit(S, r.foe), txt = relayTxt(S, u.id, f); S.turn = u.id; S.extra = { x: u.id === 'mage' ? 1.6 : 1, foe: f.id }; ev.push({ e: 'pass', to: u.id, foe: f.id, txt }); tie(S, ev)
   if (u.id === 'knight' && !f.halt) stop(f, ev)
   if (u.id === 'healer') { for (const q of alive(S, 'us')) heal(S, null, q, 0.12, ev); gain(S, 1, ev) }
   if (u.id === 'ranger') for (const q of alive(S, 'foe')) if (q.id !== f.id && !q.open) { q.sh = Math.max(1, q.sh - 2); ev.push({ e: 'shield', to: q.id, n: 2, left: q.sh }) }

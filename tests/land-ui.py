@@ -38,13 +38,13 @@ with sync_playwright() as p:
     wait(600); shot('fish4'); ok(T('fish-card').count()==1,'caught'); q=saved()['farm']['pond']; ok(q['day']['n']==n0+1 and len(q['dex'])>=1,'in the book'); T('fish-again').click(); wait(500); T('fish-bookbtn').focus(); pg.keyboard.press('Enter'); wait(900); ok(J("()=>window.__land.s.rod.mode")=='look' and pg.locator('.bk').count()>0,'Enter on the book button opens the book, no cast'); pg.keyboard.press('Space'); wait(300); ok(J("()=>window.__land.s.rod.mode")=='look','no cast under the book'); pg.keyboard.press('Escape'); wait(600); ok(pg.locator('.bk').count()==0 and T('fishing').count()==1,'Escape closes the book only'); T('fish-leave').click(); wait(500); ok(J("()=>window.__land.s.rod")==None,'and home again')
     # the waters of the walked lands
     def water():
-        for m,x,y in (('town',22,28),('f1',16,21),('m2',19,10),('s2',16,24),('d2',17,10),('w2',17,27)):
+        for m,x,y in (('town',44,44.6),('f1',16,21),('m2',19,10),('s2',16,24),('d2',17,10),('w2',17,27)):
             J("([m,x,y])=>window.__walk.enter?.(m,{x:x+.5,y:y+.6},true)",[m,x,y]); wait(2600); J("()=>{const s=window.__walk.s;s.packs=[];s.mons=[]}"); wait(400); u=T('walk-use'); t=u.inner_text() if u.count() else ''; ok('ตกปลา' in t,f'{m}: a place to fish ({t!r})')
             if 'ตกปลา' not in t: shot(f'w_{m}'); continue
             u.click(); wait(1500)
             if T('fishing').count(): shot(f'w_{m}'); ok(J("()=>window.__walk.s.rod.fish.length")==3,f'{m}: three shadows'); T('fish-leave').click(); wait(600); ok(J("()=>!window.__walk.s.rod"),f'{m}: and on he walks')
             else: shot(f'w_{m}'); print('     ',m,'not open yet')
-        J("()=>window.__walk.enter('town',{x:18,y:29},true)"); wait(2600)
+        J("()=>window.__walk.enter('town',{x:30,y:46},true)"); wait(2600)
     # out to the town and back, and closing keeps everything
-    put(21,2.2); pg.keyboard.down('ArrowUp'); wait(900); pg.keyboard.up('ArrowUp'); wait(2600); ok(T('walk').count()==1 and T('walk').get_attribute('data-map')=='town','the gate leads to the town'); shot('town'); water(); J("()=>{const a=window.__walk.s.me;a.x=18*32;a.y=31.4*32;a.path=null}"); wait(500); pg.keyboard.down('ArrowDown'); wait(1600); pg.keyboard.up('ArrowDown'); wait(2500); ok(T('land').count()==1,'and back'); T('land-close').click(); wait(700); ok(T('land').count()==0,'closed'); ok(not errs,f'no page errors {errs[:3]}'); b.close()
+    put(21,2.2); pg.keyboard.down('ArrowUp'); wait(900); pg.keyboard.up('ArrowUp'); wait(2600); ok(T('walk').count()==1 and T('walk').get_attribute('data-map')=='town','the gate leads to the town'); shot('town'); water(); J("()=>{const a=window.__walk.s.me;a.x=30*32;a.y=48.9*32;a.path=null}"); wait(500); pg.keyboard.down('ArrowDown'); wait(1600); pg.keyboard.up('ArrowDown'); wait(2500); ok(T('land').count()==1,'and back'); T('land-close').click(); wait(700); ok(T('land').count()==0,'closed'); ok(not errs,f'no page errors {errs[:3]}'); b.close()
 print('all fine' if not bad else f'{len(bad)} FAILED: {bad}')

@@ -64,7 +64,8 @@ export async function searchFunds(q) {
   return j.results || []
 }
 
-export const fxUSDTHB = (quotes) => quotes['THB=X']?.price || 34
+export const fxUSDTHB = (quotes) => quotes['THB=X']?.price || 34 // the 34 is a guess for showing about how much; subs.js never records with it
+export const hasUsdRate = (quotes) => quotes['THB=X']?.price > 0
 /** Yahoo symbol for THB per 1 unit of a currency (null for THB). */
 export const fxSym = (c) => (!c || c === 'THB' ? null : c === 'USD' ? 'THB=X' : `${c}THB=X`)
 /** THB per 1 unit of a currency (null when the rate isn't loaded yet). */

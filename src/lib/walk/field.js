@@ -2,6 +2,7 @@
  * Out in the field: which packs stand where, who comes back when, wounds, camp fires, and what a won fight pays. Saved in farm.walk:
  * { at: { map, x, y, hp: { member: share }, camp, t }, camps, open (gates, chests, finds), sp: { 'f1:a': { g: how often beaten, t: when } }, gt (gathered), day: { d, n }, kit, up, miss, q (counters of quests),  idle, hold, load (moves taken along), easy, seen, rc (receipts.js) }
  */
+import { LAND_CROP } from '../land/crops'
 import { MAP_BY_ID, MON_BY_ID, eliteOf, bossOf } from '../farmData'
 import { handWin, huntXpOf, bossUp } from '../farm'
 import { isNight, isFullMoon, NIGHT } from '../timeOfDay'
@@ -47,6 +48,14 @@ function seeded(id, go) { const was = Math.random; let a = hash(id); Math.random
  * A won fight. ctx: as for idle fight() plus xpPct and xpOf(mon id) (the same percentages idle uses) and joined. mons: [{ id, glow, gone }] without helpers.
  * The whole pack is one receipt: things, EXP of every monster, pieces of equipment, FIAT for pieces sold by his rules. → { farm, loot: [{ mon, drops, card, eq … }], xp, fiat, sold } or null when it was paid before.
  */
+/** what a land gives for his own (lib/land/crops.js, herd.js): seeds of its plant now and then, always from an elite or a boss; the first elite of the forest and of the snow is followed home by an animal. The same on every device */
+const FOLLOWS = { forest: 'pheasant', snow: 'goat' }
+export function farFinds(f, enc, mons) {
+  const land = MON_BY_ID[mons[0]?.id]?.map, crop = LAND_CROP[land], kind = enc.key.split(':')[1], add = {}, got = []; if (!crop) return { add, got }
+  const n = kind === 'boss' ? 3 : kind === 'elite' ? 2 : hash(`far:${enc.id}`) % 100 < (f.land?.n?.[crop] > 0 ? 8 : 16) ? 1 : 0; if (n) { add[`land.g.s:${crop}`] = n; got.push({ seed: crop, n }) }
+  const pet = kind === 'elite' && FOLLOWS[land]; if (pet && !(f.land?.n?.[`f:${pet}`] > 0)) { add[`land.n.f:${pet}`] = 1; got.push({ beast: pet, n: 1 }) }
+  return { add, got }
+}
 export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks = null } = {}) {
   const w = walkOf(f0), day = todayBkk(new Date(now)), at = new Date(now), night = isNight(at), nm = night && isFullMoon(at) ? NIGHT.moonMult : 1; if (w.rc?.[enc.id] || gone(w, enc)) return null
   const g = { ...f0, bag: { ...f0.bag }, dex: { ...f0.dex }, eq: f0.eq && { ...f0.eq, pend: 0, sold: 0 } }, loot = [], x = [], eq = []
@@ -55,12 +64,12 @@ export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks 
     if (l.eq) { const u = `w${hash(`${enc.id}+${i}`).toString(36)}`; if (l.eq.act === 'keep') { const e = { ...g.eq.bag.find((q) => q.u === l.eq.u), u }; g.eq = { ...g.eq, bag: g.eq.bag.map((q) => (q.u === l.eq.u ? e : q)) }; eq.push(e) } l.eq = { ...l.eq, u } }
     x.push(huntXpOf(mon, m.glow) * (ctx.xpOf?.(mon.id) || 1) * (ctx.xpPct || 1) * (even ? EVEN_XP : 1)); loot.push({ mon: mon.id, glow: m.glow, ...l })
   })); if (!loot.length) return null
-  const add = { ...diff(f0, g), ...(marks ? marks(loot) : {}), [`walk.sp.${enc.key}.g`]: 1 }, fiat = g.eq?.pend || 0, sold = g.eq?.sold || 0
+  const far = farFinds(f0, enc, mons), add = { ...diff(f0, g), ...(marks ? marks(loot) : {}), ...far.add, [`walk.sp.${enc.key}.g`]: 1 }, fiat = g.eq?.pend || 0, sold = g.eq?.sold || 0
   // pieces, cards and books come with the copy; the numbers with the receipt
   let out = { ...f0, eq: g.eq && { ...g.eq, shards: f0.eq?.shards || 0, pend: f0.eq?.pend || 0, sold: f0.eq?.sold || 0 } }; for (const k of ['cards', 'glowCards', 'cardSpare', 'glowSpare', 'cardPity', 'glowPity']) if (g[k] !== f0[k]) out[k] = g[k]
   out = settle(out, enc.id, { add, eq, day, x, w: [...new Set(['knight', ...(ctx.joined || [])])], fiat, c: loot.flatMap((l) => [l.card && `n:${l.card.id}`, l.glowCard && `g:${l.glowCard.id}`, ...(l.pity || []).map((q) => `p${q.glow ? 'g' : 'n'}:${q.id}`)].filter(Boolean)), t: now }); if (!out) return null
   const W = out.walk, seen = { ...(W.seen || {}) }; for (const l of loot) seen[l.mon] = 1
-  return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now, ...(enc.key.endsWith(':elite') ? { k: out.kills?.[MON_BY_ID[mons[0].id].map] || 0, l: MON_BY_ID[mons[0].id].map } : {}) } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold }
+  return { farm: { ...out, walk: { ...W, seen, sp: { ...W.sp, [enc.key]: { ...W.sp[enc.key], t: now, ...(enc.key.endsWith(':elite') ? { k: out.kills?.[MON_BY_ID[mons[0].id].map] || 0, l: MON_BY_ID[mons[0].id].map } : {}) } } } }, loot, xp: (out.huntXp?.total || 0) - (f0.huntXp?.total || 0), fiat, sold, far: far.got }
 }
 /** a pack that ran away to the last one: gone, nothing paid */
 export const ranAway = (f, enc, now = Date.now()) => { const out = gone(walkOf(f), enc) ? null : settle({ ...f, walk: walkOf(f) }, enc.id, { add: { [`walk.sp.${enc.key}.g`]: 1 }, t: now }); return out && put(out, `walk.sp.${enc.key}.t`, now) }

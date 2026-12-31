@@ -5,6 +5,8 @@
  */
 import { CELL } from './grid'
 import { WORLD_MAPS, SMALL_OF } from './worlds'
+import { FOLK, townMap } from './town'
+import { TOWN_ART } from './townArt'
 const rng = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296 } }
 /** what stands on a map: picture, width, height, half width and depth of the foot (0 = walk through) */
 const P = (img, w, h, a = 0, b = 0) => ({ img, w, h, a, b })
@@ -37,37 +39,30 @@ export const PROP = {
   ravenfount: P('wk_ravenfount', 110, 116, 46, 25), portal: P('wk_portal', 118, 115, 49, 25), warp: P('wk_warp', 80, 78, 34, 18), curtain: P('wk_curtain', 59, 54), candlestand: P('wk_candlestand', 47, 64, 16, 14), grave: P('wk_grave', 46, 40, 16, 8), blackrose: P('wk_blackrose', 50, 39, 18, 8), gargstone: P('wk_gargstone', 66, 76, 23, 16), marble: P('wk_marble', 61, 70, 21, 15),
   bookpile: P('wk_bookpile', 44, 37, 15, 8), inktable: P('wk_inktable', 43, 48, 15, 10), coffinup: P('wk_coffinup', 58, 72, 20, 15), darkshard: P('wk_darkshard', 46, 45, 16, 9), ironfence: P('wk_ironfence', 52, 46, 18, 10), violetbowl: P('wk_violetbowl', 31, 64, 11, 14), dyedcloth: P('wk_dyedcloth', 46, 35), brokenmirror: P('wk_brokenmirror', 41, 62, 14, 13),
   cage: P('wk_cage', 44, 61, 15, 13),
+  // tracks of a marked quarry, the old stones (lib/walk/quarry.js, ruins.js)
+  paws: P('qr_paws', 46, 43), claws: P('qr_claws', 44, 36, 15, 9), tornbush: P('qr_tornbush', 46, 41), ruingate: P('qr_ruingate', 122, 104, 52, 26), tablet: P('qr_tablet', 50, 50, 18, 10), gl_sun0: P('qr_gl_sun0', 43, 52, 15, 9), gl_sun1: P('qr_gl_sun1', 43, 52, 15, 9), gl_moon0: P('qr_gl_moon0', 43, 52, 15, 9), gl_moon1: P('qr_gl_moon1', 43, 52, 15, 9), gl_leaf0: P('qr_gl_leaf0', 43, 52, 15, 9), gl_leaf1: P('qr_gl_leaf1', 43, 52, 15, 9), gl_wave0: P('qr_gl_wave0', 43, 52, 15, 9), gl_wave1: P('qr_gl_wave1', 43, 52, 15, 9),
+  // the town that grows: its houses in three levels, walls, homes, places of play (gateB = the closed sides of a gate)
+  ...Object.fromEntries(Object.entries(TOWN_ART).map(([k, v]) => [k, P(...v)])), gateB: P(null, 0, 0, 22, 26),
   // his own land (GPT, own designs): foot = what one bumps into
-  ...Object.fromEntries([['house1', 108, 108, 48, 34], ['house2', 122, 110, 54, 34], ['house3', 142, 135, 60, 36], ['kitchen', 96, 83, 42, 26], ['tank', 104, 103, 46, 34], ['green', 104, 104, 46, 34], ['cart', 96, 85, 38, 16], ['board', 63, 66, 26, 8], ['fence', 33, 23, 16, 7], ['fencev', 10, 40, 6, 30], ['bed', 34, 26, 15, 14], ['box', 33, 31, 15, 10], ['bench', 42, 31, 17, 9], ['scarecrow', 43, 56, 7, 6], ['lantern', 30, 56, 6, 5], ['bath', 31, 42, 9, 7], ['bin', 38, 33, 16, 12], ['arch', 66, 65], ['apple', 66, 72, 9, 8], ['picnic', 50, 29, 22, 10], ['toymill', 32, 58, 4, 4], ['well', 44, 58, 17, 13], ['pots', 40, 35, 15, 9], ['weed', 32, 27], ['thistle', 34, 30], ['stump', 38, 30, 14, 10], ['rock', 40, 29, 16, 11], ['pebbles', 28, 19], ['branch', 38, 24], ['bramble', 38, 31, 14, 9], ['sale', 34, 46, 5, 5], ['barracks', 130, 76, 60, 34], ['coop', 92, 88, 42, 28], ['barn', 128, 102, 58, 36], ['den', 106, 62, 48, 30], ['pond', 160, 84, 76, 74], ['trough', 58, 33, 26, 12], ['stfish', 37, 62, 13, 10], ['stveg', 50, 56, 15, 12], ['stherb', 44, 68, 12, 10], ['sthen', 40, 70, 10, 10], ['stcook', 55, 60, 16, 10]].map(([k, w, h, a, b]) => [`ld_${k}`, P(`ld_${k}`, w, h, a, b)])),
+  ...Object.fromEntries([['house1', 108, 108, 48, 34], ['house2', 122, 110, 54, 34], ['house3', 142, 135, 60, 36], ['kitchen', 96, 83, 42, 26], ['tank', 104, 103, 46, 34], ['green', 104, 104, 46, 34], ['cart', 96, 85, 38, 16], ['board', 63, 66, 26, 8], ['fence', 33, 23, 16, 7], ['fencev', 10, 40, 6, 30], ['bed', 34, 26, 15, 14], ['box', 33, 31, 15, 10], ['bench', 42, 31, 17, 9], ['scarecrow', 43, 56, 7, 6], ['lantern', 30, 56, 6, 5], ['bath', 31, 42, 9, 7], ['bin', 38, 33, 16, 12], ['arch', 66, 65], ['apple', 66, 72, 9, 8], ['picnic', 50, 29, 22, 10], ['toymill', 32, 58, 4, 4], ['well', 44, 58, 17, 13], ['pots', 40, 35, 15, 9], ['weed', 32, 27], ['thistle', 34, 30], ['stump', 38, 30, 14, 10], ['rock', 40, 29, 16, 11], ['pebbles', 28, 19], ['branch', 38, 24], ['bramble', 38, 31, 14, 9], ['sale', 34, 46, 5, 5], ['barracks', 130, 76, 60, 34], ['coop', 92, 88, 42, 28], ['barn', 128, 102, 58, 36], ['den', 106, 62, 48, 30], ['pond', 160, 84, 76, 74], ['trough', 58, 33, 26, 12], ['stfish', 37, 62, 13, 10], ['stveg', 50, 56, 15, 12], ['stherb', 44, 68, 12, 10], ['sthen', 40, 70, 10, 10], ['stcook', 55, 60, 16, 10], ['works', 134, 101, 60, 34], ['rosette', 44, 56, 16, 10], ['hive', 46, 45, 14, 10]].map(([k, w, h, a, b]) => [`ld_${k}`, P(`ld_${k}`, w, h, a, b)])),
 }
 /** things that shine at night and in the dark: how far */
-export const LIT = { ld_barracks: 76, ld_coop: 40, ld_barn: 70, ld_den: 66, ld_lantern: 84, ld_kitchen: 74, ld_house1: 60, ld_house2: 90, ld_house3: 110, octo: 130, stumplamp: 74, lamp: 74, heart: 120, altar: 74, rune: 74, smith: 74, bake: 74, lib: 74, guild: 74, mill: 80, minelight: 118, bigcrystal: 120, blueshard: 44, violetshard: 44, caveshroom: 40, crookedlamp: 96, greenshroom: 40, witchhut: 90, firebowl: 90, cabin: 100, snowlight: 96, icecave: 90, icecluster: 40, ironbowl: 96, lavarock: 44, lavafount: 100, firepit: 130, firealtar: 96, blacktower: 110, ashtree: 90, firenest: 60, violetbowl: 104, candlestand: 92, darkshard: 44, blackthrone: 100, ravenfount: 90, moonwindow: 104, books: 70, castlegate: 100 }
+export const LIT = { ...Object.fromEntries(Object.keys(TOWN_ART).filter((k) => /^(wb_|pl_|home)/.test(k)).map((k) => [k, 74])), clamp: 84, flamp: 76, clock: 80, cfountain: 110, canalbridge: 70, ld_barracks: 76, ld_coop: 40, ld_barn: 70, ld_den: 66, ld_lantern: 84, ld_kitchen: 74, ld_house1: 60, ld_house2: 90, ld_house3: 110, octo: 130, stumplamp: 74, lamp: 74, heart: 120, altar: 74, rune: 74, smith: 74, bake: 74, lib: 74, guild: 74, mill: 80, minelight: 118, bigcrystal: 120, blueshard: 44, violetshard: 44, caveshroom: 40, crookedlamp: 96, greenshroom: 40, witchhut: 90, firebowl: 90, cabin: 100, snowlight: 96, icecave: 90, icecluster: 40, ironbowl: 96, lavarock: 44, lavafount: 100, firepit: 130, firealtar: 96, blacktower: 110, ashtree: 90, firenest: 60, violetbowl: 104, candlestand: 92, darkshard: 44, blackthrone: 100, ravenfount: 90, moonwindow: 104, books: 70, castlegate: 100 }
 /** plants that move in the wind, and those that rustle and hide who stands in them */
 export const SWAY = { ld_weed: 2, ld_thistle: 2, ld_bramble: 1, ld_apple: 1, oak: 1, pine: 1, deeptree: 1, pots: 1, bush: 2, fern: 2, flowers: 2, grass: 3, herb: 2, fruit: 1, mgrass: 3, reedtuft: 3, drygrass: 3, snowgrass: 3, ashgrass: 3, curtain: 3, birch: 1, blossom: 1, willow: 1, datepalm: 1, firsnow: 1, smallfir: 1, whitebush: 2, poppy: 3, cornflower: 3, dandelion: 3, wheat: 2, fireflower: 2, aloe: 2, blackrose: 2 }, HIDE = new Set(['grass', 'mgrass', 'reedtuft', 'drygrass', 'snowgrass', 'ashgrass', 'curtain']), SOFT = new Set(['grass', 'fern', 'flowers', 'herb', 'mush', 'mgrass', 'reedtuft', 'drygrass', 'snowgrass', 'ashgrass', 'curtain', 'poppy', 'cornflower', 'dandelion', 'aloe', 'fireflower'])
 
-/** where the makers and the others of the town stand; the shop belongs to the maker */
-export const FOLK = {
-  npc_smith: { x: 7.6, y: 14.4, shop: 'smith' }, npc_alchemist: { x: 7.4, y: 20.6, shop: 'alch' }, npc_guild: { x: 14.2, y: 10.7, shop: 'guild' }, npc_shopgirl: { x: 28.2, y: 14.4, shop: 'tailor' }, npc_farmer: { x: 9.4, y: 27.4, shop: 'farm' }, npc_teacher: { x: 28.4, y: 20.8, shop: 'lib' },
-  npc_merchant: { x: 21.6, y: 19.6, shop: 'market' }, npc_guard: { x: 16, y: 5.2, hired: 'guard' }, npc_baker: { x: 26.4, y: 27.4, hired: 'baker' }, npc_bard: { x: 14.6, y: 17.4, hired: 'bard' }, npc_fisher: { x: 21.4, y: 29.6, hired: 'fisher' }, npc_banker: { x: 24, y: 11.6, hired: 'banker' },
-}
+export { FOLK }
 /**
  * packs: [id, x, y, how far they wander, who]. who: a list of kinds to draw from, see packOf. sleeps = it does not wander and has to be found out.
  * seeds and sights belong to quests (lib/questBook.js). gates are closed until something is done.
  */
 export const MAPS = {
-  town: {
-    fish: [22, 28, [20, 30, 5, 2]], th: 'เมืองของเรา', en: 'Town', land: null, w: 36, h: 34, set: 'path', seed: 9, safe: true,
-    plaza: [[12, 11, 12, 10]], roads: [[[17, 11], [17, 0]], [[12, 14], [6, 14]], [[24, 14], [30, 14]], [[12, 15], [0, 15]], [[24, 15], [36, 15]], [[12, 19], [6, 20]], [[24, 19], [30, 20]], [[17, 21], [17, 34]], [[17, 27], [8, 27]], [[18, 27], [27, 27]]], water: [[[20, 31], [36, 30]]],
-    border: ['oak', 'pine', 'oak'], scatter: { oak: 6, bush: 8, flowers: 20 },
-    exits: [{ side: 'N', at: 17, to: 'f1', x: 15.6, y: 32.4 }, { side: 'W', at: 15, to: 'm1', x: 31.2, y: 15.3 }, { side: 'E', at: 15, to: 'n1', x: 2.8, y: 15.3 }, { side: 'S', at: 17, to: 'home', x: 21, y: 2.8 }],
-    props: [['gate', 18, 4.4], ['gateL', 16.55, 4.3], ['gateL', 19.45, 4.3], ['smith', 5, 13.4], ['alch', 5, 19.6], ['guild', 11.4, 9.9], ['tailor', 31, 13.4], ['lib', 31, 19.8], ['farm', 6.4, 26.4], ['bake', 28.8, 26.4], ['board', 21.4, 12.6], ['market', 23.6, 19.6], ['well', 13.4, 25.2], ['veg', 3.4, 29.6], ['hay', 10.4, 30], ['fence', 5.6, 30.2], ['lamp', 12.8, 12], ['lamp', 23.8, 15.8], ['lamp', 15.8, 22.6], ['lamp', 20.4, 8.4]],
-    camps: [['town', 18, 14.6]], board: [21.4, 13.6], works: [18, 17.4],
-  },
+  town: townMap(1), // the four sides, the streets and the places are the same at every level of Land; build('town', level) gives the look
   f1: {
     fish: [16, 21, [14, 18, 5, 2]], th: 'ชายป่า', en: 'Forest Edge', land: 'forest', w: 30, h: 34, set: 'deep', seed: 21,
     roads: [[[15, 34], [15, 28], [8, 24], [8, 13], [17, 9], [17, 0]], [[15, 28], [22, 25], [22, 12], [17, 9]]], water: [[[0, 18], [12, 19], [18, 18], [30, 19]]], bridge: [[8, 17, 2, 4], [22, 17, 2, 4]],
     border: ['deeptree', 'pine'], scatter: { deeptree: 5, pine: 4, fern: 10, bluemush: 3 }, dim: 0.16,
-    exits: [{ side: 'S', at: 15, to: 'town', x: 18, y: 3 }, { side: 'N', at: 17, to: 'f2', x: 14.6, y: 34.4 }],
+    exits: [{ side: 'S', at: 15, to: 'town', x: 30, y: 6.2 }, { side: 'N', at: 17, to: 'f2', x: 14.6, y: 34.4 }],
     gates: [{ id: 'g_bridge', x: 23, y: 19, w: 2.4, h: 2.2, look: 'gap', th: 'สะพานขาด', say: 'ไม้สะพานหายไปครึ่งหนึ่ง ถ้าช่างตีเหล็กได้ไม้กับหินคงซ่อมได้ ตอนนี้อ้อมไปข้ามทางซ้ายก่อน' }],
     props: [['sign', 13.4, 30], ['wagon', 25.6, 23.4], ['grass', 11, 30.4], ['grass', 12.2, 31], ['grass', 19.6, 27.6], ['grass', 5.4, 25.4], ['grass', 5.8, 22.8], ['grass', 11, 14.8], ['grass', 12.2, 15.6], ['grass', 20, 14], ['grass', 19.6, 21.6], ['mush', 24.8, 15], ['stumplamp', 6.6, 15.8], ['hollow', 26, 9.4], ['log', 12.6, 23.6]],
     camps: [['f1a', 11.6, 10.4]],
@@ -99,13 +94,13 @@ export const MAPS = {
   },
   ...WORLD_MAPS,
   // his own land (lib/land): everything on it is his, the map gives the ground, the river, the pond and the landing. Nobody hunts here and the idle hunt goes on
-  home: { th: 'ที่ดินของเรา', en: 'Homestead', land: null, own: 1, w: 44, h: 35, set: 'path', seed: 77, safe: true, roads: [[[20, 0], [20, 5]]], pools: [[37, 0, 7, 35], [5, 19, 6, 5]], deck: [[36, 10, 4, 1]], border: ['oak', 'pine', 'oak'], scatter: {}, exits: [{ side: 'N', at: 20, to: 'town', x: 18, y: 31.6 }], props: [] },
+  home: { th: 'ที่ดินของเรา', en: 'Homestead', land: null, own: 1, w: 44, h: 35, set: 'path', seed: 77, safe: true, roads: [[[20, 0], [20, 5]]], pools: [[37, 0, 7, 35], [5, 19, 6, 5]], deck: [[36, 10, 4, 1]], border: ['oak', 'pine', 'oak'], scatter: {}, exits: [{ side: 'N', at: 20, to: 'town', x: 30, y: 48.9 }], props: [] },
 }
 export const CHAIN = Object.keys(MAPS)
 /** the maps of a land, in the order they are walked */
 export const mapsOf = (land) => CHAIN.filter((k) => MAPS[k].land === land)
 /** where one stands when one comes to a map: by the first road that leads there */
-export const arrive = (map) => { for (const m of Object.values(MAPS)) for (const e of m.exits) if (e.to === map) return { x: e.x, y: e.y }; return { x: 18, y: 15.6 } }
+export const arrive = (map) => { for (const m of Object.values(MAPS)) for (const e of m.exits) if (e.to === map) return { x: e.x, y: e.y }; return { x: 30, y: 24.8 } }
 /** the first walking map of a land (the World Map sends him there) */
 export const entryOf = (land) => Object.keys(MAPS).find((k) => MAPS[k].land === land) || null
 export const LANDS_OPEN = [...new Set(Object.values(MAPS).map((m) => m.land).filter(Boolean))]
@@ -117,12 +112,13 @@ export function packOf(map, id, gen) {
 }
 
 /** the warp stone of each map (lib/walk/warps.js), its foot in squares: near the way in, clear of roads, packs and people (tests/check-walk-world) */
-export const WARP = { town: [23, 22], f1: [15, 25.5], f2: [14.5, 28.5], f3: [17.5, 29.5], m1: [29, 13.5], m2: [25, 13.5], m3: [15.5, 4.5], n1: [8.5, 12.5], n2: [4, 7], n3: [7, 15.5], s1: [9.5, 18.5], s2: [15, 29.5], s3: [17.5, 29], d1: [14.5, 5], d2: [14.5, 3.5], d3: [5, 15.5], w1: [18.5, 29], w2: [12.5, 26.5], w3: [13.5, 27.5], v1: [7, 17.5], v2: [5, 13], v3: [14.5, 3], h1: [17, 30.5], h2: [19.5, 31], h3: [15, 29], home: [23.4, 4.1] }
+export const WARP = { town: [33.6, 28.4], f1: [15, 25.5], f2: [14.5, 28.5], f3: [17.5, 29.5], m1: [29, 13.5], m2: [25, 13.5], m3: [15.5, 4.5], n1: [8.5, 12.5], n2: [4, 7], n3: [7, 15.5], s1: [9.5, 18.5], s2: [15, 29.5], s3: [17.5, 29], d1: [14.5, 5], d2: [14.5, 3.5], d3: [5, 15.5], w1: [18.5, 29], w2: [12.5, 26.5], w3: [13.5, 27.5], v1: [7, 17.5], v2: [5, 13], v3: [14.5, 3], h1: [17, 30.5], h2: [19.5, 31], h3: [15, 29], home: [23.4, 4.1] }
 const cache = {}
+/** look = the level of Land, for the town only */
 /** a map made walkable: ground letters, corners for the tiles, closed squares, everything that stands on it. open = gates already opened, stage = how far the square of the town is built */
-export function build(id) {
-  if (cache[id]) return cache[id]
-  const m = MAPS[id], { w, h } = m, g = Array.from({ length: h }, () => Array(w).fill('.')), r = rng(m.seed * 7919), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g[y][x] = c }
+export function build(id, look = 1) {
+  const key = id === 'town' ? `town${Math.max(1, Math.min(5, look || 1))}` : id; if (cache[key]) return cache[key]
+  const m = id === 'town' ? townMap(look) : MAPS[id], { w, h } = m, g = Array.from({ length: h }, () => Array(w).fill('.')), r = rng(m.seed * 7919), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g[y][x] = c }
   const line = (pts, c) => { for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [e, f] = pts[i], n = Math.max(Math.abs(e - a), Math.abs(f - b)) * 2 || 1; for (let k = 0; k <= n; k++) for (let q = 0; q < 4; q++) put(Math.floor(a + ((e - a) * k) / n) + (q & 1), Math.floor(b + ((f - b) * k) / n) + (q >> 1), c) } }
   const rect = (l, c) => { for (const [x, y, a, b] of l || []) for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) if (c !== '~' || a < 4 || b < 4 || (i && i < a - 1) || (j && j < b - 1)) put(x + i, y + j, c) }
   for (const p of m.roads) line(p, ','); rect(m.rooms, ','); rect(m.pools, '~'); for (const p of m.water || []) line(p, '~'); rect(m.plaza, '#')
@@ -135,7 +131,7 @@ export function build(id) {
   const things = [], foot = (k, x, y) => { const { a: hw, b: d } = PROP[k]; if (!hw) return; for (let b = Math.floor((y * 32 - d) / 16); b <= Math.floor((y * 32 - 1) / 16); b++) for (let a = Math.floor((x * 32 - hw) / 16); a <= Math.floor((x * 32 + hw - 1) / 16); a++) if (block[b]?.[a] != null) block[b][a] = 1 }
   const add = (k, x, y, o) => { if (PROP[k].img) things.push({ k, x: x * 32, y: y * 32, ...o }); foot(k, x, y) }
   for (const [k, x, y] of m.props) add(k, x, y)
-  const spots = [...m.props.map((p) => [p[1], p[2], (PROP[p[0]].w || 60) / 64 + 0.6]), ...(m.packs || []).map((p) => [p[1], p[2], 1.8]), ...(m.elite?.[1] || []).map(([x, y]) => [x, y, 1.8]), ...(m.boss ? [[m.boss[1], m.boss[2], 4]] : []), ...['camps', 'chests', 'seeds', 'sights'].flatMap((k) => (m[k] || []).map((p) => [p[1], p[2], 1.8])), ...(m.gather || []).map((p) => [p[2], p[3], 1.6]), ...(m.gates || []).map((p) => [p.x, p.y, 2.4]), ...(m.vents || []).map((p) => [p[0], p[1], 1.6]), ...(m.doors2 || []).flatMap((p) => [[p[0], p[1], 2], [p[2], p[3], 2]]), ...m.exits.map((e) => [e.side === 'W' ? 1 : e.side === 'E' ? w - 1 : e.at + 1, e.side === 'N' ? 1 : e.side === 'S' ? h - 1 : e.at + 1, 3]), ...(id === 'town' ? [...Object.values(FOLK).map((f) => [f.x, f.y, 1.6]), [18, 17.4, 4]] : [])]
+  const spots = [...m.props.map((p) => [p[1], p[2], (PROP[p[0]].w || 60) / 64 + 0.6]), ...(m.packs || []).map((p) => [p[1], p[2], 1.8]), ...(m.elite?.[1] || []).map(([x, y]) => [x, y, 1.8]), ...(m.boss ? [[m.boss[1], m.boss[2], 4]] : []), ...['camps', 'chests', 'seeds', 'sights'].flatMap((k) => (m[k] || []).map((p) => [p[1], p[2], 1.8])), ...(m.gather || []).map((p) => [p[2], p[3], 1.6]), ...(m.gates || []).map((p) => [p.x, p.y, 2.4]), ...(m.vents || []).map((p) => [p[0], p[1], 1.6]), ...(m.doors2 || []).flatMap((p) => [[p[0], p[1], 2], [p[2], p[3], 2]]), ...m.exits.map((e) => [e.side === 'W' ? 1 : e.side === 'E' ? w - 1 : e.at + 1, e.side === 'N' ? 1 : e.side === 'S' ? h - 1 : e.at + 1, 3]), ...(m.keep || [])]
   const free = (x, y, d) => { for (let j = -d; j <= Math.max(1, d - 1); j++) for (let i = -d; i <= d; i++) if (at(Math.floor(x) + i, Math.floor(y) + j) !== '.') return false; return true }
   const ring = []; for (let x = 0; x <= w; x += 1.7) ring.push([x, 1.5], [x, h + 0.5]); for (let y = 2.6; y < h; y += 1.7) ring.push([0.4, y], [w - 0.4, y])
   for (const [x, y] of ring) { const a = x + (r() - 0.5) * 0.5, b = y + (r() - 0.5) * 0.5, c = (d) => at(Math.floor(a + d), Math.min(h - 1, Math.floor(b))); if (m.border.length && [0, 0.9, -0.9].every((d) => c(d) === '.')) things.push({ k: m.border[Math.floor(r() * m.border.length)], x: a * 32, y: b * 32, wall: 1 }) }
@@ -148,7 +144,7 @@ export function build(id) {
   // small things on the floor of a cave or a hall, nothing one can bump into
   for (const [k, n] of Object.entries(m.litter || {})) for (let i = 0, t = 0; i < n && t < 300; t++) { const x = 2 + r() * (w - 4), y = 2.6 + r() * (h - 4), all = (d) => [[-d, 0], [d, 0], [0, -d], [0, d * 0.4]].every(([a, b]) => at(Math.floor(x + a), Math.floor(y + b)) === ','); if (!all(1.2) || spots.some(([a, b, d]) => Math.hypot(a - x, b - y) < d * 0.8) || things.some((o) => Math.hypot(o.x / 32 - x, o.y / 32 - y) < 1.4)) continue; things.push({ k, x: x * 32, y: y * 32 }); i++ }
   if (WARP[id]) foot('warp', ...WARP[id])
-  return (cache[id] = { id, ...m, g, low, wet, stone, bog, block, things, px: w * CELL, py: h * CELL })
+  return (cache[key] = { id, key, ...m, g, low, wet, stone, bog, block, things, px: w * CELL, py: h * CELL })
 }
 /** the ground of a land under a foot: 'mud' slows, 'ice' slides */
 export const underfoot = (m, x, y) => { const X = x / 32, Y = (y - 4) / 32; if (m.ice && m.g[Math.floor(Y)]?.[Math.floor(X)] === '~') return 'ice'; return (m.mud || []).some(([a, b, c, d]) => X > a && X < a + c && Y > b && Y < b + d) ? 'mud' : null }

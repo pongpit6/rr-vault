@@ -8,10 +8,12 @@ import { itemIcon } from '../../lib/farm'
 import { CRAFTS } from '../../lib/walk/craft'
 import { walkable, findPath } from '../../lib/walk/grid'
 import { sfx } from '../../lib/sfx'
+import { rowOf } from '../land/art'
 export const REACH = 40
 const SIZE = 25
 export function drawPiece(g, p, x, y, z) {
   if (p.k === 'thing') { const c = CRAFTS[p.id]; if (!c) return drawPxIcon(g, 'rl_flask', x, y, z); const two = c.e2 != null, im = still(two ? 'walk_items2' : 'walk_items'), cols = two ? 4 : 5, rows = two ? 3 : 4, i = two ? c.e2 : c.e; if (im) g.drawImage(im, (i % cols) * im.width / cols, Math.floor(i / cols) * im.height / rows, im.width / cols, im.height / rows, x, y, z, z); return }
+  if (p.k === 'seed') { const im = still('land_crops'); if (im) g.drawImage(im, 163, rowOf(p.id) * 44 + 5, 34, 34, x, y, z, z); return }
   const key = p.k === 'card' ? (p.glow ? 'em_cardglow' : 'em_card') : p.k === 'eq' ? 'it_hammer' : itemIcon(p.id); if (hasPx(key)) drawPxIcon(g, key, x, y, z); else { const im = still(p.id?.startsWith?.('t:') ? `mon_${p.id.slice(2)}` : 'em_card'); if (im) g.drawImage(im, 0, 0, Math.min(im.width, im.height), im.height, x, y, z, z) }
 }
 export class Loot {

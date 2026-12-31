@@ -74,6 +74,7 @@ import { moment } from './moments'
 import { hash as hashStr } from './activities/core'
 import { acceptRecord, contractProgress } from './contracts'
 import * as HU from './walk/hurt'
+import * as DP from './walk/deep'
 import * as FI from './walk/field'
 import * as WC from './walk/craft'
 import * as LS from './walk/lease'
@@ -886,7 +887,7 @@ export function useRpg() {
     if (collectReady && collect) collect() // V2: a new building never pays for days before it stood
     if (!B || T.plots[i] || T.count(type) >= B.max || !afford(p) || (B.req && !B.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
-    plots[i] = { type, lv: 1, at: now() }
+    plots[i] = { type, lv: 1, at: now(), f: p.fiat, g: p.gold }
     sfx('levelup')
     pay(-p.fiat, -p.gold, { icon: B.emoji, text: `สร้าง${B.name}ในแปลงที่ ${i + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type, lv: 1 }) } }))
     return true
@@ -898,7 +899,7 @@ export function useRpg() {
     const lr = LEVEL_REQ[b.type]?.[b.lv + 1]
     if (!afford(p) || (lr && !lr.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
-    plots[i] = { ...b, lv: b.lv + 1 }
+    plots[i] = { ...b, lv: b.lv + 1, up: now(), f: (b.f || 0) + p.fiat, g: (b.g || 0) + p.gold } // what it has cost, for two devices that build apart (townMerge.js)
     sfx('levelup')
     pay(-p.fiat, -p.gold, { icon: '⬆️', text: `อัปเกรด${B.name}เป็นระดับ ${b.lv + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: b.lv + 1 }) } }))
     return true
@@ -909,7 +910,7 @@ export function useRpg() {
     if (collectReady && collect) collect() // V2: the days it stood are paid before it goes
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = null
-    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: 0 }) } })
+    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: 0, r: refund, at: now() }) } })
     return true
   }
   const hallPrice = () => (T.town.hall < 3 ? priceOf(HALL.cost[T.town.hall], data, { discount: T.buildDiscount }) : null)
@@ -1163,6 +1164,15 @@ export function useRpg() {
   const walkFire = (camp, need, at) => { const id = walkId(`fire:${camp}`), n = HU.light({ ...F(), walk: WK(F()) }, camp, need, id); if (!n) return false; saveFarm({ ...n, walk: { ...n.walk, at: { ...n.walk.at, ...at, camp, t: Date.now() } } }); return true }
   const walkHold = (map) => { const f = F(); saveFarm({ ...f, walk: { ...WK(f), hold: map ? { map, to: Date.now() + 20 * 60e3 } : null } }) }
   const walkGather = (map, i) => { const r = FI.gather({ ...F(), walk: WK(F()) }, map, i, Date.now(), QB.marksOf(weekKey(), { gathered: 1 })); if (r) saveFarm(r.farm); return r }
+  /** the deep of the hunt (lib/walk/deep.js): a track, the marked quarry, an old gate, an evening at the fire */
+  const walkTrack = (land, clue, day) => { const n = day === todayBkk() ? DP.readTrack(F(), land, day, clue) : null; if (n) saveFarm(n); return !!n }
+  const walkQuarry = (land, mons, o = {}) => {
+    const wk = weekKey(), r = DP.winQuarry(F(), land, o.day || todayBkk(), mons, handCtx(), { even: o.even, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
+    const f = tally({ ...r.farm, walk: { ...r.farm.walk, at: { ...r.farm.walk.at, ...(o.at || {}), t: Date.now() }, hold: null } }, 'games', todayBkk())
+    if (r.fiat) pay(r.fiat, 0, { id: `ecqr${land}${o.day || todayBkk()}`, icon: '🛒', text: `ขายอุปกรณ์อัตโนมัติ ${r.sold} ชิ้น` }, { farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } }); else saveFarm(f); return r
+  }
+  const walkRuin = (map, day = todayBkk()) => { const r = DP.openRuin(F(), map, day); if (r) saveFarm(r.farm); return r }
+  const walkTalk = (id) => { const n = DP.talked(F(), id, todayBkk()); if (n) saveFarm(n); return !!n }
   const walkRan = (enc) => { const n = FI.ranAway(F(), enc); if (n) saveFarm(n); return !!n }
   const walkFind = (id) => { const f = F(), w = WK(f); if (w.open[id]) return false; const c = FI.openChest({ ...f, walk: w }, id); saveFarm(c ? c.farm : { ...f, walk: { ...w, open: { ...w.open, [id]: 1 } } }); return c ? c.got : true }
   const walkEscort = () => { const f = F(), n = settleWalk({ ...f, walk: { ...WK(f), escort: 0 } }, 'escort', { add: QB.marksOf(weekKey(), { escort: 1 }) }); if (n) saveFarm(n); return !!n }
@@ -2744,7 +2754,7 @@ export function useRpg() {
     equip, equipMany, unequip, eqLock, eqLockLine, eqReroll, eqUpgrade, eqImmortal, eqSalvage, eqSell, eqMuseum, eqAuto,
     setQuestMap, inflation: inflationMult(data), afford, buildPrice, build, upgrade, demolish, hallPrice, upgradeHall, landPrice, upgradeLand, setCheat: (patch) => save({ cheat: { ...(fresh().cheat || {}), ...patch } }), landReady: (() => { const p = landPrice(); return !!p && afford(p) })(), hire, dismiss, upgradeNpc, turnInQuest, acceptContract, dropContract, claimContract, buyDecor,
     collectReady, collect, collectDays, collectAmount, claim, exchange, exchangeRate: exchangeRate(data), exchangedThisWeek, econData: data,
-    bdayReady, claimBirthday, landIn, landDo, landCtx, landFish, landFillet, landKeep, landLure, landShift, landYard, landIdle: () => landIdle(rpg.farm), album: data.album || {}, farmFight, setFarm, handCtx, requestFiat, heartLv, walkSave, walkTake, walkAway, walkLeave, walkSettle, keepBoss, walkWin, walkRan, walkUse, walkFire, walkHold, walkGather, walkFind, walkEscort, walkCraft, costumeCut, costumeWear, walkIdle, questHand, questGift, ringAwake, benchDo, benchCtx, benchRun, raidRun, heistRun, claimGift, feastSeen, answerLetter, keepShow, benchDrink, benchClaims, benchClaim, benchGear, petRunUse, petWant, petHappy, petSnack, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, modeLaunch, modeEnd, modeTeam, modeClaim, bossPeek, craftV3Start, siegeV3Start, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, tourneyV3Start, trailV3Start, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbSell, herbEquip, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
+    bdayReady, claimBirthday, landIn, landDo, landCtx, landFish, landFillet, landKeep, landLure, landShift, landYard, landIdle: () => landIdle(rpg.farm), album: data.album || {}, farmFight, setFarm, handCtx, requestFiat, heartLv, walkSave, walkTrack, walkQuarry, walkRuin, walkTalk, walkTake, walkAway, walkLeave, walkSettle, keepBoss, walkWin, walkRan, walkUse, walkFire, walkHold, walkGather, walkFind, walkEscort, walkCraft, costumeCut, costumeWear, walkIdle, questHand, questGift, ringAwake, benchDo, benchCtx, benchRun, raidRun, heistRun, claimGift, feastSeen, answerLetter, keepShow, benchDrink, benchClaims, benchClaim, benchGear, petRunUse, petWant, petHappy, petSnack, learnMastery, setMasteryBranch, learnCourse, setCourse, researchUp, startMission, answerEvent, claimMission, campStart, campMove, campClaim, modeLaunch, modeEnd, modeTeam, modeClaim, bossPeek, craftV3Start, siegeV3Start, arcadeRecord, ringStart, ringInvite, ringTeam, ringFeed, ringHabit, ringGlow, ringFight, aqMove, aqUp, aqDecor, aqFeed, pondGiant, herbCross, herbCrossTake, flowerShow, bossV3Start, tourneyV3Start, trailV3Start, retireLegacy, claimMission, boardV3Start, boardV3Answer, boardV3Emergency, boardV3Claim, cpV3Start, cpV3Leave, cpV3Turn, reviewToday, cpV3Rewind, cpV3Hint, cpV3GiveUp, merchV3Start, merchV3Act, merchV3Settle, shopV3Open, merchPremLeft: () => MV.PREMIUM_WEEK - mPrem(F()), merchQuote: (k) => ({ B: mB(F(), k), tag: mTag(k) }), cpV3State: () => cpV3State(), openMapIds: () => openMapsNow().map((m) => m.id), ownedPets: ownedPetsNow, busyAgents: () => busyWho(F()), shopSell, fishCast, cookFish, herbSell, herbEquip, actUpgradeTrack, pondSell, pondRelease, pondTank, pondCook, pondBreed, pondNursery, exchangeTickets, saveBuild, loadBuild, huntOpen, huntGuess, bossTry, scoutGo, cardPuzzle, cpStart, cpTurn, cpGiveUp, duelStarter, duelBegin, duelFinish, duelDecline, duelLeagueClaim, duelBuyPack, duelBuyPreset, duelCraft, duelSaveDeck, duelSetActive, duelDeleteDeck, workshopSubmit, campExpedition, kingdomDefend, sparStart, sparMove, setPolicy, fulfillRequest, buildProject, buyGoldItem, legacyGive, setShowcase, openRune, recarveRune, trainShadow, trainPet, buyTraining, scribe, startExpedition, claimExpedition, holdEvent, makeRelic, wearRelic, rankUp, enhance, combineShards, buyShadow, wearShadow, setFront, sellItems, craft, cardShopToday, buyCard, sellCard, cardFx: cardFx(rpg.farm), openDiscipline,
     markNoSpend, noSpendReward, canNoSpendOn, markNoSpendOn, spentOn, markStorySeen, chooseMonthBoss, markMonthSeen,
   }
   R.current = api

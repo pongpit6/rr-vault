@@ -6,7 +6,7 @@
  */
 import { addCard } from '../cards'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' ? x : 0)
-export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 220, sales: 200, finds: 60, shifts: 240 }
+export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 220, sales: 200, finds: 60, shifts: 240, deep: 200 }
 /** 'bag.t:wolf' → its value; ids may hold dots nowhere, so a plain split is enough */
 export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), f)
 /** a copy of farm with a number put at a path */
@@ -18,7 +18,7 @@ export const refused = (rc, id) => { let no = false; for (; rc[id]; id += 'x') {
 export const anewId = (f, id) => { while (f.walk?.rc?.[id]?.no) id += 'x'; return id }
 /** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); sales under a weekly ceiling outlast their week (never more than 170 fit into one); what is done once in a life ('q:sm1:0', the 96 costumes) never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
 const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
-export const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = [], land = [], sale = [], shift = [], find = []; for (const e of l) (e[1].q ? sale : e[0].startsWith('ld:z:') ? shift : /^ld:[gy]:/.test(e[0]) ? find : /^(q:[^:]+:0x*|cos:.+|ld:[fiq]:.+)$/.test(e[0]) ? ever : e[0].startsWith('ld:') ? land : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep), ...last(land, limit.land), ...last(sale, limit.sales), ...last(find, limit.finds), ...last(shift, limit.shifts)]) }
+export const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = [], land = [], sale = [], shift = [], find = [], deep = []; for (const e of l) (e[1].q ? sale : e[0].startsWith('ld:z:') ? shift : /^ld:[gyv]:/.test(e[0]) ? find : /^(q:[^:]+:0x*|cos:.+|ld:[fiq]:.+|fs:.+)$/.test(e[0]) ? ever : /^(qr|ru):/.test(e[0]) ? deep : e[0].startsWith('ld:') ? land : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep), ...last(land, limit.land), ...last(sale, limit.sales), ...last(find, limit.finds), ...last(deep, limit.deep), ...last(shift, limit.shifts)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
@@ -40,12 +40,13 @@ const stOf = (f) => ({ d: f.walk?.day?.d || '', n: num(f.walk?.day?.n), raw: num
 export const lengthen = (cur, i, t) => ({ id: i.id, to: (cur?.id === i.id && cur.to > t ? cur.to : t) + i.days * 864e5 })
 /**
  * apply a receipt: → new farm, or null when it was paid before or would take what is not there.
+ * m = size of a batch of the workshop, u = the receipt this one hangs on: if that does not count, neither does this (land/merge.js)
  * add = numbers by path · x, w, day = EXP of every monster, who gets it, the day · eq = the pieces of equipment that came · fiat = paid at once for pieces sold (lib/rpg.js pays it) · i = something that works for days · q = [what is sold, week, FIAT] for the weekly ceilings · y = [number, fish] that left the box, z = number of a fish that went back into it · e = what a shift of the soldiers used up first (land/crew.js, land/merge.js) · c = cards ('n:wolf', glowing 'g:wolf', for the hundredth win 'pn:', 'pg:')
  */
-export function settle(f, id, { add = {}, eq = null, day = null, x = null, w = null, fiat = 0, i = null, c = null, q = null, y = null, z = null, e = null, t = Date.now() }) {
+export function settle(f, id, { add = {}, eq = null, day = null, x = null, w = null, fiat = 0, i = null, c = null, q = null, y = null, z = null, e = null, m = null, u = null, t = Date.now() }) {
   if (paid(f, id)) return null; let out = f
   for (const [p, n] of Object.entries(add)) { if (n < 0 && num(at(out, p)) + n < 0) return null; out = addTo(out, p, n) }
-  const st = stOf(f), rec = { t, add, ...(eq?.length ? { eq } : {}), ...(x ? { x, w, day, n0: st.d === day ? st.n : 0 } : {}), ...(fiat ? { fiat } : {}), ...(i ? { i } : {}), ...(c?.length ? { c } : {}), ...(q ? { q } : {}), ...(y ? { y } : {}), ...(z ? { z } : {}), ...(e ? { e } : {}) }
+  const st = stOf(f), rec = { t, add, ...(eq?.length ? { eq } : {}), ...(x ? { x, w, day, n0: st.d === day ? st.n : 0 } : {}), ...(fiat ? { fiat } : {}), ...(i ? { i } : {}), ...(c?.length ? { c } : {}), ...(q ? { q } : {}), ...(y ? { y } : {}), ...(z ? { z } : {}), ...(e ? { e } : {}), ...(m ? { m } : {}), ...(u ? { u } : {}) }
   if (x) {
     const c = count(st, [rec]), h = out.huntXp, xp = Math.floor(c.raw + 1e-6); out = put(put(out, 'walk.day', { d: c.d, n: c.n }), 'walk.xr', rnd4(c.raw - xp)); if (xp) for (const k of w || []) out = addTo(out, `mxp.${k}`, xp)
     out = { ...out, huntXp: { date: day, day: (h?.date === day ? num(h.day) : 0) + xp, total: num(h?.total) + xp } }
@@ -72,6 +73,7 @@ const paidLong = (k, f, B) => {
   // his land: a square that was cleared, a plant that no longer stands there, a wish that was granted, a gift of a day that is over
   // (only what the shared copy still had can be gone on the other device because it was used there)
   if (k.startsWith('ld:')) { const [, t, a, b, i] = k.split(':'), l = f.land || {}, c = l.c?.[`${a}:${b}`], c0 = B.land?.c?.[`${a}:${b}`]; return t === 'c' ? !!c : t === 'h' ? c0?.p?.id === +i && !!c && c.t > c0.t && c.p?.id !== +i : t === 'l' ? c0?.m === +i && !!c && c.m !== +i : t === 'o' ? num(l.o?.[a]?.n) > +b : t === 'f' ? (a[0] === 'h' ? num(l.lv) >= +a[1] : !!l.lots?.[a]) : t === 'b' ? !!(l.b?.[a] || l.b?.[stem(a)]) : t === 'g' ? l.day?.d === a && !!(b[0] === 'p' ? l.day.p?.[b[1]] : l.day.i?.[b]) : t === 'x' ? [k.slice(5), stem(k.slice(5))].some((u) => B.pond?.fish?.[u] && !f.pond?.fish?.[u]) : t === 'i' ? !!l.t : t === 'a' ? !!l.a?.[a] : t === 'q' ? !!l.q?.[`${a}${b}`] : t === 'j' ? num((a === 'pond' ? l.w : l.a?.[a])?.r) > +stem(b) : t === 'e' ? ((q) => num(q?.r) > +stem(b) || (num(q?.r) === +stem(b) && !!q?.f))(a === 'pond' ? l.w : l.a?.[a]) : false }
+  const p2 = /^(qr|ru|fs):([^:]+):([^:]+)/.exec(k); if (p2) { const [, t, a, b] = p2; return t === 'fs' ? num(w.bd?.[a]) > +stem(b) : t === 'ru' ? String(w.ru?.[a] || '') === stem(b) : String(w.qr?.[a] || '') === `${stem(b)}:4` } // only of that very day: another day says nothing
   const q = /^q:([^:]+):(.+?)x*$/.exec(k); return !!q && (!!w.q?.[`d:${q[1]}`] || !!w.q?.[`d:${q[1]}@${q[2]}`] || num(w.q?.[`n:${q[1]}`]) > +q[2])
 }
 /** receipts of the shared copy that one device has undone or settled differently since */
@@ -87,7 +89,7 @@ export function mergeWalk(base, local, remote, out, rules = null) {
   const moved = movedOf(rb, l0, r0), old = Object.fromEntries(moved.map((k) => [k, rb[k]])), rl = { ...old, ...l0 }, rr = { ...old, ...r0 }, isNew = (k) => !rb[k] || !!old[k]
   const fresh = (rc) => Object.keys(rc).filter((k) => isNew(k) && !rc[k].no), fl = fresh(rl), fr = fresh(rr), all0 = [...new Set([...fl, ...fr])]
   // of the same pack the earlier result counts, but a piece of equipment he kept goes before one that was sold at once
-  const one = (k) => { const a = rl[k], b = rr[k]; if (!a || !b) return a || b; if (a.e || b.e) return rules?.version?.(k) || a; if (!!a.eq !== !!b.eq && a.x) return a.eq ? a : b; return a.t <= b.t ? a : b }
+  const one = (k) => { const a = rl[k], b = rr[k]; if (!a || !b) return a || b; if (a.e || b.e) return rules?.version?.(k) || a; if (a.m && b.m && a.m !== b.m && k.startsWith('ld:j:')) { const e = one(k.replace('ld:j', 'ld:e').replace(/x+$/, '')); if (e?.m) return e.m === b.m ? b : a } /* what was taken out goes with what was filled in */ if (!!a.eq !== !!b.eq && a.x) return a.eq ? a : b; return a.t <= b.t ? a : b }
   // what the other device has long paid (its receipt is no longer kept) is not paid again
   const stems = [rl, rr].map((rc) => new Set(Object.keys(rc).filter((k) => !rc[k].no).map(stem))), closed = (k) => !rules?.told?.(k) && [[rl, L, 0], [rr, R, 1]].some(([rc, d, i]) => !rc[k] && !stems[i].has(stem(k)) && paidLong(k, d, B))
   const shut = new Set(all0.filter(closed)), undone = (k) => (rules?.version && k.startsWith('ld:z:') ? !rules.version(k) && (rl[k]?.no || rr[k]?.no) : rl[k]?.no || rr[k]?.no), ids = all0.filter((k) => !undone(k) && !shut.has(k)), byTime = (a, b) => a[1].t - b[1].t || (a[0] < b[0] ? -1 : 1), first = rules?.server ? new Set(fr) : null, all = ids.map((k) => [k, one(k)]).sort(first ? (a, b) => first.has(b[0]) - first.has(a[0]) || byTime(a, b) : byTime); /* with shifts of the soldiers on the server, all it has taken goes first */ let f = { ...out.farm }

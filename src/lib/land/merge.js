@@ -11,8 +11,10 @@ import { movedOf, paid, refused, trim } from '../walk/receipts'
 const STEP = 45e3 // crew.js, also the quarter in void1 (MARK)
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 /** paths of the save that belong to it: a whole record by its time */
-export const WHOLE = /^farm\.land\.(c|b|o|a|s|d)\.[^.]+$|^farm\.land\.(w|z|sb)$|^farm\.land\.day$/
-export const newer = (path, l, r) => (path === 'farm.land.day' ? (l.d === r.d ? { d: l.d, i: { ...r.i, ...l.i }, ...(l.p || r.p ? { p: { ...r.p, ...l.p } } : {}) } : l.d > r.d ? l : r) : path.startsWith('farm.land.o.') && (l.n || 0) !== (r.n || 0) ? ((l.n || 0) > (r.n || 0) ? l : r) : path.startsWith('farm.land.d.') ? { ...((l.t || 0) >= (r.t || 0) ? l : r), ...(l.d || r.d ? { d: [l.d || '', r.d || ''].sort()[1] } : {}) } : (l.t || 0) >= (r.t || 0) ? l : r)
+export const WHOLE = /^farm\.land\.(c|b|o|a|s|d|v)\.[^.]+$|^farm\.land\.(w|z|sb|sd)$|^farm\.land\.day$/
+/** the best of the fair: of the later day, of the same day the higher; the best ever stays */
+const show = (l, r) => { const [a, b] = (l.d || '') === (r.d || '') ? [{ ...l, s: Math.max(l.s || 0, r.s || 0), p: Math.max(l.p || 0, r.p || 0) }, r] : (l.d || '') > (r.d || '') ? [l, r] : [r, l]; return { ...a, m: Math.max(a.m || 0, b.m || 0) } }
+export const newer = (path, l, r) => (path.startsWith('farm.land.v.') ? show(l, r) : path === 'farm.land.day' ? (l.d === r.d ? { d: l.d, i: { ...r.i, ...l.i }, ...(l.p || r.p ? { p: { ...r.p, ...l.p } } : {}) } : l.d > r.d ? l : r) : path.startsWith('farm.land.o.') && (l.n || 0) !== (r.n || 0) ? ((l.n || 0) > (r.n || 0) ? l : r) : path.startsWith('farm.land.d.') ? { ...((l.t || 0) >= (r.t || 0) ? l : r), ...(l.d || r.d ? { d: [l.d || '', r.d || ''].sort()[1] } : {}) } : (l.t || 0) >= (r.t || 0) ? l : r)
 const CAP = { herb: HERB_SELL_WEEK, pond: FISH_SELL_WEEK }, rcOf = (d) => d?.farm?.walk?.rc || {}
 /**
  * what the land says to receipts that are new to the shared copy, one after the other in the order of the clock:
@@ -53,15 +55,20 @@ export function landRules(b, l, r, out) {
   /** it lives on something that a shift which does not count had sown */
   const orphan = (id, t) => { const l = rcs.map((rc, d) => rc[id] && void1(d, +t)); return l.some((x) => x === true) && !l.some((x) => x === false) }
   /** the rounds of the animals and the pond ('hen:3'): each is fed once and collected once, whoever does it. meals, eggs = by hand, counted so far; had = in the shared copy */
+  const batch = new Map(), fell = new Set(), prized = new Set(), had3 = Object.entries(rb).filter(([k, x]) => !x.no && !moved[k] && k.startsWith('ld:v:')).map(([k]) => k.split(':').slice(2, 5).join(':')), madeOf = (v) => (batch.has(v) ? batch.get(v) : Object.entries(rb).find(([k, x]) => !x.no && !moved[k] && k.replace(/x+$/, '') === `ld:e:${v}`)?.[1].m) // how much was filled in, by the filling that counts
   const meals = new Set(), eggs = new Set(), had = lists(); for (const [k, x] of Object.entries(rb)) if (!x.no && !moved[k]) { const m = /^ld:([ej]):(.+?)x*$/.exec(k); if (m) had[m[1] === 'e' ? 'f' : 'j'].add(m[2]); if (x.e) fill(had, x) }
-  const baseFed = (v) => { const [id, n] = v.split(':'), x = id === 'pond' ? base.w : base.a[id]; return !!x?.f && (x.r || 0) === +n && !void1(2, x.f) }, isFed = (v) => meals.has(v) || spent.f.has(v) || had.f.has(v) || baseFed(v), isDone = (v) => eggs.has(v) || spent.j.has(v) || had.j.has(v), may = (v) => { const [id, n] = v.split(':'), x = id === 'pond' ? base.w : base.a[id]; return !+n || isDone(`${id}:${n - 1}`) || (x && (x.r || 0) >= +n && !void1(2, x.t)) } // the round before must have been collected
+  const baseFed = (v) => { const [id, n] = v.split(':'), x = id === 'pond' ? base.w : base.a[id]; return !!x?.f && (x.r || 0) === +n && !void1(2, x.f) && !Object.keys(moved).some((k) => k.replace(/x+$/, '') === `ld:e:${v}`) /* undone since: then only the filling that is counted anew says so */ }, isFed = (v) => meals.has(v) || spent.f.has(v) || had.f.has(v) || baseFed(v), isDone = (v) => eggs.has(v) || spent.j.has(v) || had.j.has(v), may = (v) => { const [id, n] = v.split(':'), x = id === 'pond' ? base.w : base.a[id]; return !+n || isDone(`${id}:${n - 1}`) || (x && (x.r || 0) >= +n && !void1(2, x.t)) } // the round before must have been collected
+  /** when a round was fed, told by the receipts that count: no record of the ground is left that says so */
+  const fedAt = (id, v, q) => Math.min(...q.map(([x]) => (x.f && (x.r || 0) === +v.split(':')[1] ? x.f : Infinity)), ...rcs.flatMap((rc) => Object.entries(rc).filter(([k, x]) => !x.no && (k.replace(/x+$/, '') === `ld:e:${v}` || (x.e?.f || '').split(',').includes(v))).map(([, x]) => x.t)))
   /** an animal as the deeds that count have left it: the record that has come furthest among those they explain */
-  const settled = (id, of, m) => { const q = [...lands.map((L, d) => [of(L), d]), [of(base), 2]].filter(([x]) => x), right = ([x, d]) => !void1(d, x.t) && !void1(d, x.f) && (!x.f || isFed(`${id}:${x.r || 0}`)) && !(R.free.j.has(`${id}:${(x.r || 0) - 1}`) && !isDone(`${id}:${(x.r || 0) - 1}`)), l = q.filter(right).map(([x]) => x).sort((a, b) => (b.r || 0) - (a.r || 0) || !!b.f - !!a.f || (a.f || 0) - (b.f || 0)), top = (k) => Math.max(0, ...q.map(([x]) => x[k] || 0))
-    let x = l[0] || { ...(of(base) || m), f: 0 }; if (x.f && isDone(`${id}:${x.r || 0}`)) x = { ...x, f: 0, r: (x.r || 0) + 1 }; return { ...m, r: x.r || 0, f: x.f || 0, ...(x.n ? { n: x.n } : {}), ...(m.b != null || m.p != null ? { b: top('b'), p: top('p') } : {}) } }
+  const settled = (id, of, m) => { const q = [...lands.map((L, d) => [of(L), d]), [of(base), 2]].filter(([x]) => x), right = ([x, d]) => (x.k !== 'work' || ((!(x.r > (of(base)?.r || 0)) || isDone(`${id}:${x.r - 1}`)) && (!x.f || madeOf(`${id}:${x.r || 0}`) == null || madeOf(`${id}:${x.r || 0}`) === x.n))) && !void1(d, x.t) && !void1(d, x.f) && (!x.f || isFed(`${id}:${x.r || 0}`)) && !(R.free.j.has(`${id}:${(x.r || 0) - 1}`) && !isDone(`${id}:${(x.r || 0) - 1}`)), l = q.filter(right).map(([x]) => x).sort((a, b) => (b.r || 0) - (a.r || 0) || !!b.f - !!a.f || (a.f || 0) - (b.f || 0)), top = (k) => Math.max(0, ...q.map(([x]) => x[k] || 0))
+    let x = l[0] || { ...(of(base) || (m.k === 'work' ? { ...m, r: 0 } : m)), f: 0 }; if (x.f && isDone(`${id}:${x.r || 0}`)) x = { ...x, f: 0, r: (x.r || 0) + 1 }; const v = `${id}:${x.r || 0}`; if (!x.f && isFed(v)) { const f = fedAt(id, v, q); if (isDone(v)) x = { ...x, r: (x.r || 0) + 1 }; else if (f < Infinity) x = { ...x, f, ...(m.k === 'work' ? { n: madeOf(v) || x.n || 1 } : {}) } } return { ...m, r: x.r || 0, f: x.f || 0, ...(x.n ? { n: x.n } : {}), ...(m.b != null || m.p != null ? { b: top('b'), p: top('p') } : {}) } }
   R.beasts = () => Object.fromEntries(Object.entries(out0.a).map(([id, a]) => [id, settled(id, (L) => L.a[id], a)])); R.pond = () => (out0.w ? settled('pond', (L) => L.w, out0.w) : out0.w)
   const no = (id, x) => {
+    if (x.u && fell.has(x.u)) return true // a prize of the fair without its entry
+    const pz = /^ld:v:([^:]+:[^:]+:\d)/.exec(id); if (pz) { if (prized.has(pz[1])) return true; prized.add(pz[1]); return false } // every medal once a day, whoever won it first
     if (id.startsWith('ld:z:')) return good.get(id) !== x.t
-    if (taken(id)) return true; const f = /^ld:([ej]):(.+?)x*$/.exec(id); if (f?.[1] === 'e') { if (!may(f[2])) return true; meals.add(f[2]); return false } if (f) { if (!isFed(f[2])) return true; eggs.add(f[2]); return false }
+    if (taken(id)) return true; const f = /^ld:([ej]):(.+?)x*$/.exec(id); if (f?.[1] === 'e') { if (!may(f[2])) return true; meals.add(f[2]); if (x.m) batch.set(f[2], x.m); return false } if (f) { if (!isFed(f[2]) || (x.m && madeOf(f[2]) != null && madeOf(f[2]) !== x.m)) return true; eggs.add(f[2]); return false }
     if (id.startsWith('ld:x:') && x.y && lost.has(x.y[0])) return true // sold or filleted, but it had never gone back into the box
     if (x.q) { const [cat, wk, got] = x.q, k = `${cat}|${wk}`; if (sold[k] + got > CAP[cat]) return true; sold[k] += got; return false }
     const m = /^ld:([phml]):(\d+:\d+):([\d.]+)/.exec(id); if (!m) return false; const [, t, k, i] = m, c = C[k]
@@ -70,10 +77,10 @@ export function landRules(b, l, r, out) {
     if (t === 'h' && (bad.has(`${k}:${i}`) || orphan(id, i) || rcs.some((rc) => rc[`ld:p:${k}:${i}`]?.no))) return true
     return t === 'm' && !!c?.m && c.m !== +i && !rb[`ld:m:${k}:${c.m}`] && rcs.some((rc) => rc[`ld:m:${k}:${c.m}`])
   }
-  const begin = () => { for (const l of [bad, sour, lost, meals, eggs]) l.clear(); choose(); for (const [, x] of rcs.flatMap(fresh)) if (x.q) sold[`${x.q[0]}|${x.q[1]}`] = start(x.q[0], x.q[1]) }; choose()
+  const begin = () => { for (const l of [bad, sour, lost, meals, eggs, batch, fell, prized]) l.clear(); for (const k of had3) prized.add(k); choose(); for (const [, x] of rcs.flatMap(fresh)) if (x.q) sold[`${x.q[0]}|${x.q[1]}`] = start(x.q[0], x.q[1]) }; choose()
   /** a shift that picked what grew from a seed nobody had, or an egg of a hen that was never fed */
   const sick = (x) => !!x.e?.h?.split(',').some((v) => { const p = v.split(':').slice(0, 3).join(':'); return bad.has(p) || rcs.some((rc) => rc[`ld:p:${p}`]?.no) }) || !!x.e?.j?.split(',').some((v) => !isFed(v)) || !!x.e?.f?.split(',').some((v) => !may(v))
-  return Object.assign(R, { no, told, sick, start: begin, ban: (k) => banned.add(k), lost: (id, x) => { const p = /^ld:([pm]):(\d+:\d+:[\d.]+)/.exec(id); if (p) (p[1] === 'p' ? bad : sour).add(p[2]); if (x?.z) lost.add(x.z) } })
+  return Object.assign(R, { no, told, sick, start: begin, ban: (k) => banned.add(k), lost: (id, x) => { fell.add(id); const p = /^ld:([pm]):(\d+:\d+:[\d.]+)/.exec(id); if (p) (p[1] === 'p' ? bad : sour).add(p[2]); if (x?.z) lost.add(x.z) } })
 }
 export function mergeLand(b, l, r, out, rules) {
   if (!isObj(out?.farm)) return out; let F = out.farm; const rc = F.walk?.rc || {}, off = (id) => refused(rc, id), docs = [l, r]
@@ -100,6 +107,11 @@ export function mergeLand(b, l, r, out, rules) {
   L = { ...L, a: Object.fromEntries(Object.entries(L.a).filter(([id]) => !off(`ld:a:${id}`))) }
   // the pond of the save holds what is shown: tank fish and those above the ceiling are in the box
   if (F.pond?.yard) { const y = yardOf(F.pond); if (y.length !== Object.keys(F.pond.yard).length) F = { ...F, pond: { ...F.pond, yard: Object.fromEntries(y.map((u) => [u, 1])) } } }
+  // a place at the fair whose prize does not count, and the stand for four of them
+  if (L.v) { const at = (t, k, d) => Object.entries(rc).filter(([id, x]) => !x.no && id.startsWith(`ld:${t}:${k}:${d}`)); L = { ...L, v: Object.fromEntries(Object.entries(L.v).map(([k, q]) => {
+    const w = base.v?.[k], day = w?.d === q.d ? w : null, top = at('v', k, `${q.d}:`).reduce((a, [id]) => Math.max(a, +id.split(':')[4] || 0), 0), s = Math.max(day?.s || 0, ...at('u', k, `${q.d}:`).map(([, x]) => x.m || 0)), m = Math.max(w?.m || 0, s, ...at('u', k, '').map(([, x]) => x.m || 0)); return [k, { ...q, p: Math.max(top, day?.p || 0), s, m }]
+  })) } }
+  if (L.b.st_fair && !['veg', 'fish', 'dish', 'beast'].every((k) => L.n[`fair:${k}`] > 0)) { const { st_fair: _, ...bs } = L.b, { fair0: _q, ...qs } = L.q || {}; L = { ...L, b: bs, q: qs } }
   // things, floors, pieces of land and wishes whose price could not be paid any more
   const gone = Object.keys(L.b).filter((id) => off(`ld:b:${id}`)); if (gone.length) L = { ...L, b: Object.fromEntries(Object.entries(L.b).filter(([id]) => !gone.includes(id))) }
   let lv = L.lv || 1; while (lv > 1 && off(`ld:f:h${lv}`)) lv--; if (lv !== (L.lv || 1)) L = { ...L, lv }

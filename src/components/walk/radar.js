@@ -1,32 +1,36 @@
-/** The round map in the corner (owner 30 Dec 2026: "ควรทำมินิแมพวงกลมไว้ด้านบนขวา"): the ground as it lies, north up, he in the middle; ways out on the rim, monsters, camp fires, things to pick, people with a sign. */
+/** The round map in the corner (owner 30 Dec 2026: "ควรทำมินิแมพวงกลมไว้ด้านบนขวา", 31 Dec: true pictures instead of coloured squares): the place as it
+ *  stands today (mappic.js), north up, he in the middle; ways out on the rim, monsters, people and things as pins, by night the windows shine. */
 import { groundOf } from './ground'
-import { PROP } from '../../lib/walk/lands'
-const Z = 4, REACH = 13.5 // pixels of the sheet for a cell; how many cells from the middle to the rim
-const sheets = {}
-/** the ground of a map in small: one square a cell, darker where something big stands */
-export function chart(m) {
-  if (sheets[m.id]) return sheets[m.id]; const c = document.createElement('canvas'), g = c.getContext('2d'), col = groundOf(m).map; c.width = m.w * Z; c.height = m.h * Z
-  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { g.fillStyle = col[m.g[y][x]] || col['.']; g.fillRect(x * Z, y * Z, Z, Z) }
-  for (const o of m.things) { const p = PROP[o.k]; if (!p.a) continue; const w = Math.max(2, Math.round(p.a / 6)), h = Math.max(2, Math.round((p.b || 8) / 6)); g.fillStyle = 'rgba(10,6,24,.5)'; g.fillRect(Math.round((o.x / 32) * Z - w / 2), Math.round((o.y / 32) * Z - h), w, h) }
-  return (sheets[m.id] = c)
-}
+import { still } from '../BattleScene'
+import { picNow, sigOf, lights, pinsOf, PIN } from './mappic'
+const REACH = 12.5, Z = 12 // how many cells from the middle to the rim; pixels of the small picture for a cell
 /** the middle of a way out, in px of the map */
 export const doorAt = (m, e) => (e.side === 'N' ? [(e.at + 1) * 32, 30] : e.side === 'S' ? [(e.at + 1) * 32, m.py - 18] : e.side === 'W' ? [20, (e.at + 1) * 32] : [m.px - 20, (e.at + 1) * 32])
 const TURN = { N: -Math.PI / 2, S: Math.PI / 2, W: Math.PI, E: 0 }
+/** a pin of the sheet, sharp: whole screen pixels for each of its own */
+export function pin(g, i, x, y, k) { const im = still('map_pins'); if (im) g.drawImage(im, (i % 6) * 28, Math.floor(i / 6) * 28, 28, 28, Math.round(x - 14 * k), Math.round(y - 14 * k), 28 * k, 28 * k) }
+export const wedge = (g, X, Y, an, c, z, D) => { g.save(); g.translate(X, Y); g.rotate(an); for (const [col, e] of [['#160c26', 2 * D], [c, 0]]) { g.fillStyle = col; g.beginPath(); g.moveTo(z + e, 0); g.lineTo(-z * 0.8 - e * 0.6, -z - e * 0.8); g.lineTo(-z * 0.35, 0); g.lineTo(-z * 0.8 - e * 0.6, z + e * 0.8); g.closePath(); g.fill() } g.restore() }
 export function radar(cv, s) {
   const m = s.m, D = s.dpr, px = Math.round(cv.clientWidth * D); if (!m || !px) return; if (cv.width !== px) { cv.width = px; cv.height = px }
-  const g = cv.getContext('2d'), R = px / 2, k = (R - 5 * D) / (REACH * 32), a = s.me, P = (x, y) => [R + (x - a.x) * k, R + (y - 10 - a.y) * k]
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); g.save(); g.beginPath(); g.arc(R, R, R - 3 * D, 0, 7); g.clip(); g.fillStyle = groundOf(m).back; g.fillRect(0, 0, px, px); g.imageSmoothingEnabled = false
-  const [ox, oy] = P(0, 10); g.drawImage(chart(m), ox, oy, m.px * k, m.py * k); if (s.night) { g.fillStyle = 'rgba(14,16,60,.34)'; g.fillRect(0, 0, px, px) }
-  const dot = (x, y, r, c, line = '#160c26') => { const [X, Y] = P(x, y); if (Math.hypot(X - R, Y - R) > R - 2 * D) return; g.fillStyle = line; g.fillRect(Math.round(X - r - D), Math.round(Y - r - D), Math.round(2 * r + 2 * D), Math.round(2 * r + 2 * D)); g.fillStyle = c; g.fillRect(Math.round(X - r), Math.round(Y - r), Math.round(2 * r), Math.round(2 * r)) }
-  for (const e of s.ents) { if (e.gather != null) dot(e.x, e.y, 1.6 * D, '#86efac'); else if (e.camp) dot(e.x, e.y, 2.6 * D, e.glow ? '#fb923c' : '#a8a29e'); else if (e.chest && e.act) dot(e.x, e.y, 2 * D, '#fde047'); else if (e.board) dot(e.x, e.y, 2.4 * D, '#fcd34d'); else if (e.warp) { dot(e.x, e.y, 3 * D, e.awake ? '#2dd4bf' : '#a8a29e'); dot(e.x, e.y, 1 * D, '#f0fdfa', '#0f766e') } }
-  if (s.gear?.survey > Date.now()) for (const e of s.ents) if (e.chest && e.act) { const [X, Y] = P(e.x, e.y), d = Math.hypot(X - R, Y - R), far = R - 9 * D; if (d > far) { g.fillStyle = '#160c26'; const x = R + ((X - R) / d) * far, y = R + ((Y - R) / d) * far; g.fillRect(x - 4 * D, y - 4 * D, 8 * D, 8 * D); g.fillStyle = '#fde047'; g.fillRect(x - 2.6 * D, y - 2.6 * D, 5.2 * D, 5.2 * D) } }
-  for (const f of s.folk) dot(f.x, f.y, (f.mark ? 2.6 : 1.8) * D, f.mark ? '#fde047' : '#93c5fd')
-  for (const p of s.packs) { const gl = p.glow?.some(Boolean); dot(p.px, p.py, (p.kind === 'boss' ? 4 : p.kind === 'elite' ? 3.2 : 2.3) * D, gl ? '#67e8f9' : p.kind === 'boss' ? '#dc2626' : p.kind === 'elite' ? '#f97316' : '#f87171') }
+  const g = cv.getContext('2d'), R = px / 2, rim = px * 0.41, k = rim / (REACH * 32), a = s.me, P = (x, y) => [R + (x - a.x) * k, R + (y - 10 - a.y) * k], t = performance.now() / 1000
+  if (s.sigOf !== s.extra || s.sigEnts !== s.ents || s.sigBeds !== s.beds) { s.sigOf = s.extra; s.sigEnts = s.ents; s.sigBeds = s.beds; s.sig = sigOf(s) } // a new text only when a list is new
+  const things = [...(s.extra || []), ...(s.ents || []).filter((e) => e.prop).map((e) => ({ k: e.prop, x: e.x, y: e.y }))], pic = picNow(m, Z, { things, beds: s.beds, flat: s.flat }, s.sig) || (s.lastMap === m.key ? s.lastPic : null); if (pic) { s.lastPic = pic; s.lastMap = m.key }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); g.save(); g.beginPath(); g.arc(R, R, rim + 2 * D, 0, 7); g.clip(); g.fillStyle = groundOf(m).back; g.fillRect(0, 0, px, px); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+  const [ox, oy] = P(0, 10); if (pic) g.drawImage(pic, ox, oy, m.px * k, m.py * k)
+  if (s.night) { g.fillStyle = 'rgba(12,14,66,.5)'; g.fillRect(0, 0, px, px); for (const o of lights(m, things)) { const [X, Y] = P(o.x, o.y - 12); if (Math.hypot(X - R, Y - R) > rim) continue; g.fillStyle = 'rgba(253,186,80,.3)'; g.fillRect(Math.round(X - 4 * D), Math.round(Y - 3 * D), 8 * D, 6 * D); g.fillStyle = '#fde68a'; g.fillRect(Math.round(X - 1.5 * D), Math.round(Y - D), 3 * D, 2 * D) } }
+  const dot = (x, y, r, c) => { const [X, Y] = P(x, y); if (Math.hypot(X - R, Y - R) > rim) return; g.fillStyle = '#160c26'; g.fillRect(Math.round(X - r - D), Math.round(Y - r - D), Math.round(2 * r + 2 * D), Math.round(2 * r + 2 * D)); g.fillStyle = c; g.fillRect(Math.round(X - r), Math.round(Y - r), Math.round(2 * r), Math.round(2 * r)) }
+  for (const e of s.ents) if (e.gather != null) dot(e.x, e.y, 1.6 * D, '#86efac')
+  for (const p of s.packs) if (p.kind === 'pack') dot(p.px, p.py, 2.3 * D, p.glow?.some(Boolean) ? '#67e8f9' : p.seen ? '#fb7185' : '#ef4444')
+  for (const f of s.folk) if (PIN[f.place || f.npc] == null) dot(f.x, f.y, (f.mark ? 2.6 : 1.8) * D, f.mark ? '#fde047' : '#93c5fd')
+  // pins: the ones that call are never covered, and those far away wait on the rim; the others only when they are near
+  g.imageSmoothingEnabled = false; const z = Math.max(1, Math.round((14 * D) / 28 * (px / D > 130 ? 1.25 : 1))), l = pinsOf(s).sort((p, q) => !!p.hot - !!q.hot), survey = s.gear?.survey > Date.now()
+  // people and houses are small marks here (the large map has their pins): green = ready, yellow = asks, red = waits to be played, gold = the rest
+  const big = new Set([PIN.warp, PIN.camp, PIN.chest, PIN.boss, PIN.elite]), tone = { '✓': '#4ade80', '!': '#fde047', '★': '#f43f5e' }
+  for (const p of l) if (!big.has(p.i) && !p.foe) { const r = (p.hot ? 3 : 1.8) * D, [X, Y] = P(p.x, p.y - 8), d = Math.hypot(X - R, Y - R), far = rim - 5 * D; if (d > far && (!p.hot || m.id === 'home')) continue; const q = d > far ? far / d : 1; g.fillStyle = '#160c26'; g.fillRect(Math.round(R + (X - R) * q - r - D), Math.round(R + (Y - R) * q - r - D), Math.round(2 * r + 2 * D), Math.round(2 * r + 2 * D)); g.fillStyle = tone[p.hot] || '#fbbf24'; g.fillRect(Math.round(R + (X - R) * q - r), Math.round(R + (Y - R) * q - r), Math.round(2 * r), Math.round(2 * r)) }
+  for (const p of l) if (big.has(p.i) || p.foe) { const [X, Y] = P(p.x, p.y - 14), d = Math.hypot(X - R, Y - R), far = rim - 9 * D; if (d > far && !(survey && p.found) && !p.foe) continue; const q = d > far ? far / d : 1; g.globalAlpha = d > far ? 0.92 : 1; pin(g, p.i, R + (X - R) * q, R + (Y - R) * q, z); g.globalAlpha = 1 }
   g.restore()
-  g.lineWidth = 3 * D; g.strokeStyle = '#160c26'; g.beginPath(); g.arc(R, R, R - 2 * D, 0, 7); g.stroke(); g.lineWidth = 1.5 * D; g.strokeStyle = s.night ? '#93a5e8' : '#d9c38a'; g.beginPath(); g.arc(R, R, R - 3 * D, 0, 7); g.stroke()
-  const wedge = (X, Y, an, c, z) => { g.save(); g.translate(X, Y); g.rotate(an); g.fillStyle = '#160c26'; g.beginPath(); g.moveTo(z + 2 * D, 0); g.lineTo(-z * 0.8 - D, -z - 1.5 * D); g.lineTo(-z * 0.8 - D, z + 1.5 * D); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(z, 0); g.lineTo(-z * 0.6, -z * 0.85); g.lineTo(-z * 0.6, z * 0.85); g.fill(); g.restore() }
-  for (const o of s.doors || []) { const [x, y] = doorAt(m, o.e), [X, Y] = P(x, y), d = Math.hypot(X - R, Y - R), far = R - 8 * D, q = d > far ? far / d : 1; wedge(R + (X - R) * q, R + (Y - R) * q, d > far ? Math.atan2(Y - R, X - R) : TURN[o.e.side], o.lock ? '#94a3b8' : '#4ade80', 6 * D) }
-  if (s.aim) { const [X, Y] = P(s.aim.x, s.aim.y), d = Math.hypot(X - R, Y - R), far = R - 8 * D, q = d > far ? far / d : 1; g.fillStyle = '#160c26'; const x = R + (X - R) * q, y = R + (Y - R) * q; g.beginPath(); g.arc(x, y, 5 * D, 0, 7); g.fill(); g.fillStyle = '#fde047'; g.beginPath(); g.arc(x, y, 3.4 * D, 0, 7); g.fill() }
-  wedge(R, R, a.face ?? (a.d < 0 ? Math.PI : 0), '#fff7ed', 5.4 * D)
+  for (const o of s.doors || []) { const [x, y] = doorAt(m, o.e), [X, Y] = P(x, y), d = Math.hypot(X - R, Y - R), far = rim - 3 * D, q = d > far ? far / d : 1; wedge(g, R + (X - R) * q, R + (Y - R) * q, d > far ? Math.atan2(Y - R, X - R) : TURN[o.e.side], o.lock ? '#94a3b8' : '#4ade80', 5 * D, D) }
+  const ring = still('map_ring'); if (ring) g.drawImage(ring, 0, 0, px, px)
+  if (s.aim) { const [X, Y] = P(s.aim.x, s.aim.y), d = Math.hypot(X - R, Y - R), far = rim - 7 * D, q = d > far ? far / d : 1, x = R + (X - R) * q, y = R + (Y - R) * q - Math.abs(Math.sin(t * 3)) * 3 * D; g.fillStyle = '#160c26'; g.fillRect(Math.round(x - 5 * D), Math.round(y - 5 * D), 10 * D, 10 * D); g.fillStyle = '#fde047'; g.fillRect(Math.round(x - 3.5 * D), Math.round(y - 3.5 * D), 7 * D, 7 * D) }
+  wedge(g, R, R, a.face ?? (a.d < 0 ? Math.PI : 0), '#fff7ed', 6.4 * D, D)
 }

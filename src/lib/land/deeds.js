@@ -11,9 +11,13 @@ import { HOUSE, LOTS, ROUGH, THING } from './things'
 import { DISH, cook } from './kitchen'
 import { benchOf } from '../bench'
 import { canHand, knows, orderOf, REST } from './orders'
-import { BEAST, DEN, GOODS, ROOM, STROKE, beastNow, denOf, giveOf, herdOf, pondNow } from './herd'
+import { RECIPE, BATCH, workNow } from './works'
+import { fairOf, judge, placeOf, prizeOf, todayOf } from './fair'
+import { beastOpen, BEAST, DEN, GOODS, ROOM, STROKE, beastNow, denOf, giveOf, herdOf, pondNow } from './herd'
 import { PAGE, PRIZES, prizesOf } from './book'
 import { CROPS } from './crops'
+/** a saddle for the monsters of the den: he sews it once */
+export const SADDLE = { yarn: 4, hide: 4 }
 export const COMPOST_OF = 4 // vegetables, fish or everyday remains for two sacks
 const bagAdd = (m) => Object.fromEntries(Object.entries(m).map(([k, n]) => [`bag.${k}`, n]))
 /** everyday remains of any land, the most plentiful first: { 't:wolf': n } */
@@ -47,7 +51,7 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'move') { let n = L0.put(L, o.id, o.x, o.y, now); if (n) { if (n.z && L.b[o.id].k === 'barracks' && L.b[o.id].x == null) n = { ...n, z: { t: now } } /* hours in the shed are not worked */; land(n); r = {} } }
     else if (o.k === 'store') { const n = L0.store(L, o.id, now); if (n) { land(n); r = {} } }
     else if (o.k === 'house') { const lv = L0.lvOf(L), H = HOUSE[lv + 1], need = H && takeOf(H.need, f.bag || {}); if (need && can(H.fiat) && deal(`ld:f:h${lv + 1}`, L, { ...L, lv: lv + 1 }, need, { fiat: -H.fiat })) { pay(-H.fiat, 'house'); r = { lv: lv + 1 } } }
-    else if (o.k === 'cook') { const n = cook(f, L, o.s, o.n, L0.lvOf(L) >= 2 ? 2 : 1); if (n && standing(L, 'kitchen') && deal(c.uid('ld:k'), L, { ...n.L, n: { ...n.L.n, dishes: (n.L.n.dishes || 0) + n.kit, [`d:${o.s}`]: (n.L.n[`d:${o.s}`] || 0) + n.kit } }, { ...Object.fromEntries(Object.entries(n.herbs).map(([k, v]) => [`herb.inv.${k}`, v])), [`walk.kit.${o.s}`]: n.kit })) r = { n: n.kit } }
+    else if (o.k === 'cook') { const n = cook(f, L, o.s, o.n, L0.lvOf(L) >= 2 ? 2 : 1); if (n && (standing(L, 'kitchen') || o.oven) && deal(c.uid('ld:k'), L, { ...n.L, n: { ...n.L.n, dishes: (n.L.n.dishes || 0) + n.kit, [`d:${o.s}`]: (n.L.n[`d:${o.s}`] || 0) + n.kit } }, { ...Object.fromEntries(Object.entries(n.herbs).map(([k, v]) => [`herb.inv.${k}`, v])), [`walk.kit.${o.s}`]: n.kit })) r = { n: n.kit } }
     else if (o.k === 'rot') {
       const n = Math.max(1, Math.floor(o.n || 1)), need = COMPOST_OF * n, add = {}; let from = null
       if (!standing(L, 'bin')) from = null
@@ -69,16 +73,39 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'swap') { const w0 = L.o[o.npc] || { n: 0 }; if (w0.n === o.n && !((w0.sw || 0) > now)) { land({ ...L, o: { ...L.o, [o.npc]: { ...w0, k: (w0.k || 0) + 1, t: now, sw: now + REST, ...knows(f, L) } } }); r = {} } }
     /* ---- animals, the pond, the den, the pet, the soldiers, the book ---- */
     else if (o.k === 'dig') { const n = o.d === c.today ? L0.takeDig(L, o.d, o.i) : null; if (n && deal(`ld:g:${o.d}:p${o.i}`, L, n.L, bagAdd(n.bag))) r = { give: n.bag, goods: n.g, seed: n.seed, n: n.n } }
-    else if (o.k === 'beast') { const K = BEAST[o.s]; if (K && !L.a[o.id] && standing(L, K.home) && L0.picked(L) >= K.at && herdOf(L, K.home).length < ROOM && can(K.fiat) && deal(`ld:a:${o.id}`, L, { ...L, a: { ...L.a, [o.id]: { k: o.s, nm: o.nm, b: 0, f: 0, p: 0, t: now } } }, {}, { fiat: -K.fiat })) { pay(-K.fiat, 'beast'); r = { k: o.s } } }
+    else if (o.k === 'beast') { const K = BEAST[o.s]; if (K && !L.a[o.id] && standing(L, K.home) && beastOpen(L, K, L0.picked(L)) && herdOf(L, K.home).length < ROOM && can(K.fiat) && deal(`ld:a:${o.id}`, L, { ...L, a: { ...L.a, [o.id]: { k: o.s, nm: o.nm, b: 0, f: 0, p: 0, t: now } } }, {}, { fiat: -K.fiat })) { pay(-K.fiat, 'beast'); r = { k: o.s } } }
     else if (o.k === 'feed') { const a = L.a[o.id]; if (a && !a.f && L.g.feed > 0 && deal(`ld:e:${o.id}:${a.r || 0}`, L, L0.add({ ...L, a: { ...L.a, [o.id]: { ...a, f: now, t: now } } }, { feed: -1 }))) r = {} }
     else if (o.k === 'gather') { const a = L.a[o.id], K = a && BEAST[a.k]; if (K && beastNow(a, now).ready) { const n = giveOf(a, L0.roll(`gv:${o.id}:${a.r || 0}`)), nk = `a:${a.k}`; if (deal(`ld:j:${o.id}:${a.r || 0}`, L, L0.add({ ...L, a: { ...L.a, [o.id]: { ...a, f: 0, r: (a.r || 0) + 1, b: (a.b || 0) + 1, t: now } }, n: { ...L.n, [nk]: (L.n[nk] || 0) + n } }, { [K.good]: n }))) r = { good: K.good, n } } }
     else if (o.k === 'stroke') { const a = L.a[o.id]; if (a && (a.p || 0) + STROKE <= now) { land({ ...L, a: { ...L.a, [o.id]: { ...a, p: now, b: (a.b || 0) + 2, t: now } } }); r = {} } }
     else if (o.k === 'mash') { const n = Math.max(1, Math.floor(o.n || 1)), hb = HERB[o.s], fib = o.s === 'fiber', have = fib ? f.bag?.fiber || 0 : hb ? f.herb?.inv?.[o.s] || 0 : VEG_BY_ID[o.s] ? L.g[o.s] || 0 : 0; if (have >= n && deal(c.uid('ld:r'), L, L0.add(fib || hb ? L : L0.add(L, { [o.s]: -n }), { feed: fib ? n : 2 * n }), fib ? { 'bag.fiber': -n } : hb ? { [`herb.inv.${o.s}`]: -n } : {})) r = { n: fib ? n : 2 * n } }
     else if (o.k === 'weave') { const n = Math.max(1, Math.floor(o.n || 1)); if (standing(L, 'barn') && (L.g.wool || 0) >= 2 * n && deal(c.uid('ld:r'), L, L0.add(L, { wool: -2 * n }), { 'bag.cloth': n })) r = { n } }
+    /* ---- the workshop: filled once, emptied once, like an animal (land.a) ---- */
+    else if (o.k === 'brew') {
+      const R = RECIPE[o.s], q = R && workNow(L, o.s, now), n = Math.max(1, Math.min(BATCH, Math.floor(o.n || 1))); if (R && !q.busy && standing(L, 'works')) {
+        const rd = L.a[o.s]?.r || 0, herbs = {}, g = {}; let left = 0; for (const [k, v] of Object.entries(R.need)) if (k === 'herb') { left = v * n; for (const [h, have] of Object.entries(f.herb?.inv || {}).filter(([x, y]) => HERB[x] && y > 0).sort((a, b) => b[1] - a[1])) { const t = Math.min(left, have); if (t) { herbs[`herb.inv.${h}`] = -t; left -= t } } } else { g[k] = -v * n; if ((L.g[k] || 0) < v * n) left = 1 }
+        if (!left && deal(`ld:e:${o.s}:${rd}`, L, L0.add({ ...L, a: { ...L.a, [o.s]: { k: 'work', f: now, n, r: rd, t: now } } }, g), herbs, { m: n })) r = { n }
+      }
+    }
+    else if (o.k === 'brewed') { const q = RECIPE[o.s] && workNow(L, o.s, now), a = L.a[o.s], nk = `w:${o.s}`; if (q?.ready && deal(`ld:j:${o.s}:${a.r || 0}`, L, L0.add({ ...L, a: { ...L.a, [o.s]: { ...a, f: 0, r: (a.r || 0) + 1, t: now } }, n: { ...L.n, [nk]: (L.n[nk] || 0) + q.gives } }, { [q.r.out]: q.gives }), {}, { m: q.n })) r = { good: q.r.out, n: q.gives } }
+    /* ---- the fair in the town ---- */
+    else if (o.k === 'fair') {
+      const kind = o.d === c.today ? fairOf(o.d) : null, was = kind && todayOf(L, o.d, kind), key = `${o.d}:${kind === 'beast' || kind === 'fish' ? o.s : c.uid('v')}`, hb = HERB[o.s]
+      const pays = !kind ? null : kind === 'veg' ? (hb ? { more: { [`herb.inv.${o.s}`]: -3 }, ok: (f.herb?.inv?.[o.s] || 0) >= 3 } : { g: { [o.s]: -3 }, ok: !!VEG_BY_ID[o.s] && (L.g[o.s] || 0) >= 3 }) : kind === 'dish' ? { more: { [`walk.kit.${o.s}`]: -1 }, ok: !!DISH[o.s] && (f.walk?.kit?.[o.s] || 0) >= 1 } : kind === 'fish' ? { ok: !!f.pond?.fish?.[o.s] } : { ok: !!L.a[o.s]?.nm }
+      if (pays?.ok) {
+        const s = judge(f, L, kind, o.s, key), p = placeOf(s), next = { ...L, v: { ...L.v, [kind]: { d: o.d, s: Math.max(was.s, s), p: Math.max(was.p, p), m: Math.max(was.m || 0, s), t: now } } }, won = []
+        const eid = c.uid(`ld:u:${kind}:${o.d}`); if (deal(eid, L, pays.g ? L0.add(next, pays.g) : next, { ...pays.more, 'land.n.shows': 1 }, { m: Math.max(1, s) })) {
+          for (let i = was.p + 1; i <= p; i++) { const P = prizeOf(L, o.d, kind, i), M = L0.landOf(f), gold = i === 3, first = gold && !(M.n[`fair:${kind}`] > 0), n = L0.add(gold ? { ...M, n: { ...M.n, [`fair:${kind}`]: (M.n[`fair:${kind}`] || 0) + 1 } } : M, P.g); if (deal(c.uid(`ld:v:${kind}:${o.d}:${i}`), M, n, P.heart ? { [`hearts.${P.heart}`]: 1 } : {}, { u: eid, t: c.now + i })) won.push({ i, ...P, first }) }
+          const M = L0.landOf(f); if (!M.b.st_fair && ['veg', 'fish', 'dish', 'beast'].every((k) => M.n[`fair:${k}`] > 0) && deal('ld:q:fair:0', M, { ...M, q: { ...M.q, fair0: 1 }, b: { ...M.b, st_fair: { k: 'st_fair', t: now } } }, {}, {})) won.push({ stand: 1 })
+          r = { s, p, best: s > was.s, won }
+        }
+      }
+    }
     else if (o.k === 'pondfeed') { const q = pondNow(L, f.pond, now); if (standing(L, 'pond') && q.n && q.hungry && (L.g.feed || 0) >= q.eats && deal(`ld:e:pond:${L.w?.r || 0}`, L, L0.add({ ...L, w: { f: now, n: q.gives, r: L.w?.r || 0, t: now } }, { feed: -q.eats }))) r = {} }
     else if (o.k === 'scoop') { const q = pondNow(L, f.pond, now); if (q.ready && deal(`ld:j:pond:${L.w.r || 0}`, L, L0.add({ ...L, w: { f: 0, r: (L.w.r || 0) + 1, t: now } }, { fish: q.gives }))) r = { good: 'fish', n: q.gives } }
     else if (o.k === 'den') { const own = f.ring?.own?.[o.s], on = !!L.d[o.s]?.on; if (own && (on || (standing(L, 'den') && denOf(L, f.ring).length < DEN))) { land({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], on: on ? 0 : 1, t: now } } }); r = { on: !on } } }
     else if (o.k === 'pat') { if (o.d === c.today && denOf(L, f.ring).includes(o.s) && (L.g.feed || 0) >= 1 && !(f.walk?.rc || {})[`ld:y:${o.d}:${o.s}`] && !((L.d[o.s].d || '') >= o.d) && deal(`ld:y:${o.d}:${o.s}`, L, L0.add({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], d: o.d, t: now } } }, { feed: -1 }), { [`ring.own.${o.s}.bond`]: 3 })) r = {} }
+    else if (o.k === 'saddle') { const got = L.n.saddle > 0; if (!got && standing(L, 'den') && (L.g.yarn || 0) >= SADDLE.yarn && (f.bag?.hide || 0) >= SADDLE.hide && deal('ld:q:saddle:0', L, L0.add({ ...L, q: { ...L.q, saddle0: 1 }, n: { ...L.n, saddle: 1 } }, { yarn: -SADDLE.yarn }), { 'bag.hide': -SADDLE.hide })) r = {} }
+    else if (o.k === 'mount') { if (L.n.saddle > 0 && f.ring?.own?.[o.s]) { land({ ...L, sd: { k: L.sd?.k === o.s ? '' : o.s, t: now } }); r = { on: L.sd?.k !== o.s } } }
     else if (o.k === 'crew') { if (standing(L, 'barracks') && (!o.j || c.idle?.(o.s))) { land({ ...L, s: { ...L.s, [o.s]: { j: o.j || '', t: now } }, z: Object.values(L.s).some((q) => q.j) && L.z ? L.z : { t: now } }); r = {} } }
     else if (o.k === 'crewbuy') { land({ ...L, sb: { on: o.on ? 1 : 0, t: now } }); r = {} }
     else if (o.k === 'prize') {

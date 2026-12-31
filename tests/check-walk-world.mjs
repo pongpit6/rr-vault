@@ -1,6 +1,7 @@
 /** The eight lands of the walking hunt (30 Dec 2026): the ways out can be seen and walked through, every monster lives somewhere, fights with every one end, the new holds and ails have answers,
  *  grades of the tap, glowing ones are stronger, every land is fair, the things of the new lands work, every sound exists. node tests/check-walk-world.mjs */
 import { readFileSync, readdirSync } from 'node:fs'
+globalThis.Image ??= class { set src(_) {} } // the round map shares its pictures with the scenes
 import { createServer } from 'vite'
 import { bots } from './walk-bots.mjs'
 const v = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' }), X = (f) => v.ssrLoadModule(`/src/${f}`)

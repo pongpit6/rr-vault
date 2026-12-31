@@ -98,6 +98,8 @@ export const SOUNDS = {
   rumble: () => { noise(0, 0.5, 0.08, { type: 'lowpass', f: 220, f2: 90 }); tone(55, 0, 0.5, 'sawtooth', 0.04, 40) },
   roar: () => { noise(0, 0.55, 0.07, { type: 'bandpass', f: 500, f2: 180, q: 0.8 }); tone(110, 0, 0.5, 'sawtooth', 0.05, 70) },
   shield: () => { tone(660, 0, 0.14, 'triangle', 0.045, 880); tone(990, 0.05, 0.14, 'triangle', 0.03, 1320) },
+  // three stones that wake, each a step higher
+  note1: () => { tone(392, 0, 0.5, 'sine', 0.16); tone(784, 0.02, 0.3, 'triangle', 0.05) }, note2: () => { tone(494, 0, 0.5, 'sine', 0.16); tone(988, 0.02, 0.3, 'triangle', 0.05) }, note3: () => { tone(587, 0, 0.55, 'sine', 0.16); tone(1175, 0.02, 0.32, 'triangle', 0.05) },
   heart: () => { tone(58, 0, 0.1, 'sine', 0.16, 44); tone(52, 0.17, 0.12, 'sine', 0.11, 40) },
   stamp: () => { tone(120, 0, 0.12, 'square', 0.09, 60); noise(0, 0.1, 0.1, { type: 'lowpass', f: 900, f2: 200 }); notes([784, 1047], 'triangle', 0.05, 0.05, 0.2) },
   heal: () => notes([523, 659, 784, 1047], 'triangle', 0.04, 0.05, 0.14),

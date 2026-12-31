@@ -18,6 +18,7 @@ export const THINGS = [
   T('barn', 'โรงนา', 'Barn', 'ld_barn', 4, 2, { wood: 24, stone: 12, fiber: 10 }, 320, { use: 'barn', one: 1, at: 40, fx: 'เลี้ยงแกะและวัวได้ 6 ตัว ได้ขนแกะและนม' }),
   T('barracks', 'โรงทหารเงา', 'Barracks', 'ld_barracks', 4, 2, { wood: 20, stone: 20, iron: 4 }, 300, { use: 'barracks', one: 1, at: 30, fx: 'ทหารเงาที่ไม่ได้ออกรบมาช่วยงาน แม้คุณไม่อยู่' }),
   T('den', 'รังมอน', 'Monster Den', 'ld_den', 3, 2, { wood: 8, stone: 14, hide: 4 }, 180, { use: 'den', one: 1, at: 20, fx: 'มอนจาก Monster Arena มาอยู่ได้ 3 ตัว ดูแลแล้วหัวใจเพิ่ม' }),
+  T('works', 'โรงแปรรูป', 'Workshop', 'ld_works', 4, 2, { wood: 24, stone: 16, iron: 6 }, 340, { use: 'works', one: 1, at: 50, fx: 'โม่แป้ง บ่มชีส ทอไหม รมควันปลา และหีบน้ำมัน' }),
   T('path', 'ทางหิน', 'Stone Path', 'ld_path', 1, 1, { stone: 1 }, 0, { flat: 1, many: 1 }),
   T('fence', 'รั้วไม้', 'Fence', 'ld_fence', 1, 1, { wood: 1 }, 0, { many: 1 }),
   T('fencev', 'รั้วไม้แนวตั้ง', 'Side Fence', 'ld_fencev', 1, 1, { wood: 1 }, 0, { many: 1 }),
@@ -31,12 +32,14 @@ export const THINGS = [
   T('toymill', 'กังหันลมสี', 'Pinwheel', 'ld_toymill', 1, 1, { wood: 3, dye: 2 }, 40, { deco: 1, at: 25 }),
   T('arch', 'ซุ้มกุหลาบ', 'Rose Arch', 'ld_arch', 2, 1, { wood: 6, fruit: 4, fiber: 4 }, 60, { deco: 1, at: 40, open: 1 }),
   T('trough', 'รางหญ้า', 'Trough', 'ld_trough', 2, 1, { wood: 5, fiber: 5 }, 35, { deco: 1, at: 10 }),
+  T('hive', 'กล่องผึ้ง', 'Bee Box', 'ld_hive', 1, 1, { wood: 5, fiber: 4, fruit: 4 }, 45, { deco: 1, at: 30 }),
   // from the Collection only (lib/land/book.js)
   T('st_fish', 'รูปปั้นปลาทอง', 'Carp Statue', 'ld_stfish', 1, 1, {}, 0, { deco: 1, prize: 'สะสมปลาครบทุกชนิด' }),
   T('st_veg', 'รูปปั้นราชาผัก', 'Harvest Statue', 'ld_stveg', 1, 1, {}, 0, { deco: 1, prize: 'สะสมผักครบทุกชนิด' }),
   T('st_herb', 'เสาสมุนไพร', 'Herb Pillar', 'ld_stherb', 1, 1, {}, 0, { deco: 1, prize: 'สะสมสมุนไพรครบทุกชนิด' }),
   T('st_hen', 'กังหันไก่ทองแดง', 'Weather Vane', 'ld_sthen', 1, 1, {}, 0, { deco: 1, prize: 'สะสมสัตว์ครบทุกชนิด' }),
   T('st_cook', 'ป้ายครัวทอง', 'Golden Pan', 'ld_stcook', 1, 1, {}, 0, { deco: 1, prize: 'ทำอาหารครบทุกจาน' }),
+  T('st_fair', 'ตู้โบว์รางวัล', 'Rosette Stand', 'ld_rosette', 1, 1, {}, 0, { deco: 1, prize: 'ชนะเหรียญทองครบ 4 ประเภทที่งานประกวดในเมือง' }),
   T('apple', 'ต้นแอปเปิล', 'Apple Tree', 'ld_apple', 1, 1, { wood: 6, fruit: 8 }, 80, { deco: 1, at: 40, daily: { fruit: 2 }, fx: 'เก็บผลไม้ได้วันละ 2' }),
 ]
 export const THING = Object.fromEntries(THINGS.map((t) => [t.id, t]))

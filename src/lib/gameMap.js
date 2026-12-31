@@ -27,7 +27,8 @@ export const HOT = { event: 0, claim: 1, play: 2 }
 export function openOf(id) {
   if (!id) return null; if (id === 'hall') return null; if (id === 'bench') return { bench: 'items' }
   if (isMode(id)) return { game: GAME_OF[id], mode: id }
-  if (ACT_INFO[id] || id === 'duel' || id === 'cp' || id === 'gate') return { act: id }
+  if (id === 'cp') return { act: 'duel' } // the puzzles are a page of Crystal Duel
+  if (ACT_INFO[id] || id === 'duel' || id === 'gate') return { act: id }
   if (id === 'sneak') return { heist: true }
   return GAME_CARDS.some((c) => c.g === id) ? { game: id } : null
 }
