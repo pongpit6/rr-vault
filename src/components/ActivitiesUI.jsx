@@ -1,5 +1,5 @@
 /**
- * A board on top of everything: the places (garden, mission board, trader, pond) and Card Puzzle in activity/*V3.jsx; Crystal Duel and the ticket
+ * A board on top of everything: the places (mission board, trader) and Card Puzzle in activity/*V3.jsx; Crystal Duel and the ticket
  * shop sit on a stage. Siege, Monthly Boss, Tournament, Treasure Trail and Craft Orders have no board since 28 Dec 2026: they are modes (play/ModeCard.jsx).
  */
 import { Suspense, useState } from 'react'
@@ -11,8 +11,6 @@ import { ACT_NAME } from '../lib/gameNames'
 import { TICKET_WEEK, EXCHANGE, CHEST, COMMON, ticketsLeftWeek, ticketsPending, limitKey } from '../lib/missions'
 import { itemName } from '../lib/farm'
 import { GameStage } from './GameStage'
-import FishV3 from './activity/FishV3'
-import GardenV3 from './activity/GardenV3'
 import BoardV3 from './activity/BoardV3'
 import CardPuzzleV3 from './activity/CardPuzzleV3'
 import MerchantV3 from './activity/MerchantV3'
@@ -22,7 +20,7 @@ import { Dots } from './Dots'
 const DuelPage = lazyPage(() => import('./DuelUI')), DigitalGate = lazyPage(() => import('./dg/DigitalGate')), RingGame = lazyPage(() => import('./ring/RingGame'))
 /** activity → its screen and the name on top */
 const SCREENS = {
-  cp: [CardPuzzleV3, ACT_NAME.cp], board: [BoardV3, ACT_NAME.board], garden: [GardenV3, ACT_NAME.garden], fish: [FishV3, ACT_NAME.fish], merchant: [MerchantV3, ACT_NAME.merchant],
+  cp: [CardPuzzleV3, ACT_NAME.cp], board: [BoardV3, ACT_NAME.board], merchant: [MerchantV3, ACT_NAME.merchant],
 }
 
 export function ActBoard({ rpg, id, onClose }) {

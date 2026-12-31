@@ -6,6 +6,7 @@
 import { MAPS } from './lands'
 import { canGive, takeOf } from './need'
 import { settle } from './receipts'
+import { DISHES } from '../land/kitchen'
 /** how much of the blows stays, land by land: for who heals and guards a rest is due after seven or eight packs in the first three lands, after four or five in the later ones (tests/check-hurt.mjs) */
 export const WOUND = { meadow: 0.28, forest: 0.24, mine: 0.2, swamp: 0.12, desert: 0.14, snow: 0.07, volcano: 0.05, shadow: 0.05 }, WD_MAX = 0.6
 const r3 = (v) => Math.round(v * 1e3) / 1e3, cl = (a, b, x) => Math.max(a, Math.min(b, x))
@@ -22,7 +23,7 @@ export const risen = (ids, wd = {}) => ({ hp: Object.fromEntries(ids.map((m) => 
 /** put away for an hour or longer: slept well */
 export const SLEPT = 36e5
 /** what things of the bag give out here: [share, for one or for all] */
-export const HEALS = { bread: [0.12, 'all'], mist: [0.2, 'all'], frame: [0.35, 'all'], bandage: [0.35, 'one'], soup: [0.2, 'all'], potion: [0.6, 'one'] }
+export const HEALS = { bread: [0.12, 'all'], mist: [0.2, 'all'], frame: [0.35, 'all'], bandage: [0.35, 'one'], soup: [0.2, 'all'], potion: [0.6, 'one'], ...Object.fromEntries(DISHES.filter((d) => d.heal).map((d) => [d.id, d.heal])) }
 
 /** two devices walked apart: where he stands, his HP and wounds are of the one that walked last, never mixed. Of two fires at one camp the paid one that burns longer.
  * Fuel that both devices spent: the unpaid fire goes out, but health once given is not taken back (it is worth two pieces of wood, and taking back could eat a medicine he used since) */

@@ -6,12 +6,12 @@
 export const recKey = (g) => (g === 'ride' ? 'kart' : g)
 export const GAME_NAME = { ride: 'Kart Rush', delve: 'Deep Dungeon', fort: 'Tower Defense', brawl: 'Brawl', blade: 'Blade Forge', fling: 'Monster Arena', pot: 'Potion Pot', angler: 'Giant Catch', sky: 'Shadow Skies', pinball: 'Crystal Pinball' }
 export const ACT_NAME = {
-  siege: 'Siege', boss: 'Monthly Boss', trail: 'Treasure Trail', tourney: 'Tournament', craft: 'Craft Orders', board: 'Mission Board', garden: 'Herb Garden', fish: 'Fishing',
+  siege: 'Siege', boss: 'Monthly Boss', trail: 'Treasure Trail', tourney: 'Tournament', craft: 'Craft Orders', board: 'Mission Board', garden: 'Homestead', fish: 'Fishing',
   ring: 'Monster Arena', merchant: 'Merchant', shop: 'Ticket Shop', cp: 'Card Puzzle', duel: 'Crystal Duel', gate: 'Digital Gate', bench: 'Workshop',
 }
 /** what each activity is, in one short Thai line under its name */
 export const ACT_LINE = {
-  siege: 'ป้องกันเมือง 3 คืนติด', boss: 'รุมบอสตัวเดียวทั้งเดือน', trail: 'หาเบาะแส แล้วเลือกประตูให้ถูก', tourney: 'แข่งแบบแพ้คัดออก', craft: 'ตีดาบ 3 เล่มให้ถูกใจลูกค้า', board: 'ส่งทีมออกไปทำภารกิจ', garden: 'ปลูกและดูแลสมุนไพร', fish: 'ตกปลาและสมุดปลา',
+  siege: 'ป้องกันเมือง 3 คืนติด', boss: 'รุมบอสตัวเดียวทั้งเดือน', trail: 'หาเบาะแส แล้วเลือกประตูให้ถูก', tourney: 'แข่งแบบแพ้คัดออก', craft: 'ตีดาบ 3 เล่มให้ถูกใจลูกค้า', board: 'ส่งทีมออกไปทำภารกิจ', garden: 'ที่ดินของเรา ปลูกผักและสร้างบ้าน', fish: 'ตกปลาที่ท่าน้ำของเรา',
   ring: 'เลี้ยงมอนแล้วพาไปสู้', merchant: 'ต่อรองราคาและเปิดร้าน', shop: 'ใช้ตั๋วแลกของ', cp: 'ใช้การ์ดผ่านด่านให้ทันเทิร์น', bench: 'ใช้ของที่ได้จากเกม',
 }
 /** rarity by step, the same words everywhere */

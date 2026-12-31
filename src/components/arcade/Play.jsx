@@ -14,9 +14,8 @@ import { gradeOf } from '../../lib/arcade/kit'
 import { MON_BY_ID } from '../../lib/farmData'
 import { ringLook, mine, powerOf } from '../../lib/ring'
 import { kitOf, broughtOf, gainRows, LANDS, POTIONS, benchOf } from '../../lib/bench'
-import { EmoText } from '../px'
 
-const PlayGame = lazy(() => import('../play/PlayGame')), GameHall = lazy(() => import('../play/GameHall'))
+const PlayGame = lazy(() => import('../play/PlayGame'))
 /** which game a name means today */
 export const playId = (game) => NOW[game] || (PLAY[game] ? game : null)
 /** where the gear parts of a run without a land of its own come from: the furthest land he may hunt in */
@@ -67,12 +66,4 @@ export default function ArcadePlay({ rpg, game, onDone, prep = null, quiet = fal
   const settle = (s, r) => { const x = r ? { q: r.q, won: !!s.won || r.q >= 0.6, grade: r.grade } : (({ q, won }) => ({ q, won, grade: gradeOf(q) }))(gradeFree(id, s)); return settleRun(rpg, { game: id, map: land, stage: !!st, ...x, won: st ? !!s.won : x.won, mission: st ? st.mission.done(s) : false, made: s.made, brew: prep?.brew || benchOf(rpg.farm).use.brew, more: more.current }) }
   return <Suspense fallback={null}><PlayGame game={id} seed={p.seed} opt={opt} look={st ? { bg: `map_${prep.map}` } : free ? {} : look} best={rec?.best || 0} settle={quiet ? null : settle} brought={() => broughtOf(rpg.farm, id, { potion: once.current.v?.potion })} onRoll={() => rpg.benchDo('useItem', ['glass', 1], { sound: null })}
     goal={st ? { tx: st.tx, law: st.law, mission: st.mission, again: true, quit: 'เลิกเล่น (ไม่ได้ของรอบนี้)' } : g && { tx: g.tx, gain: p.gain, quit: p.quitText || 'ข้าม (ผลปกติ)' }} onRecord={(r) => rpg.arcadeRecord?.(id, r)} onDone={onDone} /></Suspense>
-}
-/** from a board to the stages of its game (the pond → the giant fish) */
-export function StageDoor({ rpg, game, e, th }) {
-  const [on, setOn] = useState(false)
-  return <>
-    <button type="button" className="tbl-token" onClick={() => setOn(true)} data-testid={`door-${game}`}><EmoText text={e} size={22} /><span>{th}</span></button>
-    {on && <Suspense fallback={null}><GameHall rpg={rpg} start={game} onClose={() => setOn(false)} /></Suspense>}
-  </>
 }

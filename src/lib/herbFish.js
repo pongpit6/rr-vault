@@ -104,7 +104,6 @@ export const ZONES = DATA.zones.map((z, i) => ({ ...z, id: `z${i}`, fish: FISHES
 export const ZONE = Object.fromEntries(ZONES.map((z) => [z.id, z]))
 export const ZONE_BG = ['map_swamp', 'map_forest', 'map_meadow', 'map_desert', 'map_snow']
 export const FISH_TABLE_V = 1
-export const POND_CASTS = 5 // casts a Bangkok day, all waters together
 export const FISH_W = { common: 0.45, uncommon: 0.32, rare: 0.18, epic: 0.05 }
 /** the line: zone width and marker speed by rarity (as the old pond) */
 export const FISH_LINE = { common: { zone: 0.26, speed: 1.0 }, uncommon: { zone: 0.18, speed: 1.3 }, rare: { zone: 0.13, speed: 1.6 }, epic: { zone: 0.09, speed: 2.0 } }
@@ -170,4 +169,5 @@ export function penState(pen, now) {
 }
 
 /** weekly buyer quota left (same week key the rest of the game uses) */
-export const quotaLeft = (sold, wk, cap) => cap - (sold?.wk === wk ? sold.fiat : 0)
+export const quotaLeft = (sold, wk, cap) => ((sold?.wk || '') > wk ? 0 : Math.max(0, cap - (sold?.wk === wk ? sold.fiat || 0 : 0))) // a clock set back opens nothing again
+export const soldMore = (sold, wk, got) => ({ wk, fiat: (sold?.wk === wk ? sold.fiat || 0 : 0) + got })

@@ -1,6 +1,6 @@
 /**
  * กิจกรรม: one page, one card a game. What waits for him today stands on top, then the games; the jobs of the week and month are modes on the
- * page of their game (ModeCard.jsx). The garden, the mission board and the trader are places and open where they live (lib/openAct.js).
+ * page of their game (ModeCard.jsx). His land, the mission board and the trader are places and open where they live (lib/openAct.js).
  */
 import { En } from '../EnTitle'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
@@ -60,7 +60,7 @@ export default function GameHome({ rpg }) {
       <button type="button" onClick={() => open({ act: 'duel' })} data-testid="game-tile-duel" style={{ backgroundImage: 'url(./sprites/st_cards.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}><em><Emo e="🎴" size={14} />Cards</em><span><b>Crystal Duel</b><small>เกมการ์ด 3 เลน มี Card Puzzle ข้างใน</small></span></button>
     </div></section>
     {gate && <DigitalGateTile onOpen={() => open({ act: 'gate' })} />}
-    <p className="gh-foot">Herb Garden อยู่ใน <button type="button" onClick={() => goGameTab('market', 'town')} data-testid="gh-town">Town</button> · Mission Board อยู่ใน <button type="button" onClick={() => goGameTab('adv', 'camp')} data-testid="gh-camp">Adventure › Camp</button> · Merchant และ Ticket Shop อยู่ใน <button type="button" onClick={() => goGameTab('market', 'stall')} data-testid="gh-stall">Town › Market Stall</button></p>
+    <p className="gh-foot">ปลูกผักและตกปลาอยู่ใน <button type="button" onClick={() => openAct('garden')} data-testid="gh-land">Homestead</button> · Mission Board อยู่ใน <button type="button" onClick={() => goGameTab('adv', 'camp')} data-testid="gh-camp">Adventure › Camp</button> · Merchant และ Ticket Shop อยู่ใน <button type="button" onClick={() => goGameTab('market', 'stall')} data-testid="gh-stall">Town › Market Stall</button></p>
     {on?.heist && <HeistPage rpg={rpg} onClose={() => setOn(null)} />}
     {on?.swarm && <Suspense fallback={null}><PlayGame game="swarm" opt={{ map: on.swarm, hard: Math.round((Math.max(0, (MAP_BY_ID[on.swarm]?.tier || 8) - 1) / 7) * 60) / 100 }} best={f.act?.arcade?.swarm?.best || 0} onRecord={(r) => rpg.arcadeRecord('swarm', r)} onDone={() => setOn(null)} /></Suspense>}
     {on?.act && <ActBoard rpg={rpg} id={on.act} onClose={() => setOn(null)} />}

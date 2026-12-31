@@ -92,6 +92,7 @@ const emptyF = () => ({ ...F.emptyFarm(), bag: {} }), ctx = { power: land * 3, s
 /* ---------- crafts ---------- */
 const rich = () => { const b = {}; for (const m of Object.keys(D.MATS)) b[m] = 400; for (const l of Object.keys(D.MAP_BY_ID)) for (const m of D.MAP_BY_ID[l].mons || []) b[`t:${m.id}`] = 200; return { ...emptyF(), bag: b } }
 for (const [id, c] of Object.entries(C.CRAFTS)) {
+  if (c.npc === 'kitchen') { ok(C.craft(rich(), id, 'k', 5) === null, `${id} comes from his kitchen, no maker gives it away`); continue }
   ok(C.MAKERS.includes(c.npc) && L.FOLK[c.npc] && !L.FOLK[c.npc].hired, `${id}: its maker always lives in the town`); ok(Object.keys(c.need).every((k) => /:/.test(k) ? ['N', 'E', 'B'].includes(k.split(':')[1]) : D.MATS[k]), `${id}: known things`)
   const lost = C.lossOf(id); ok(Object.keys(lost).every((k) => N.COMMON(k) && lost[k] <= Math.ceil(c.need[k] / 2)), `${id}: a miss eats at most half, common things only`)
   let f = rich(), tries = 0; while (tries < 9) { tries++; const r = C.craft(f, id, `t${tries}`, 5, () => 0.9999); ok(r, `${id} can be tried`); f = r.farm; if (r.ok) break } ok(tries <= 4 && f.walk.kit[id] === 1, `${id}: made at the latest with the fourth try (${tries})`); ok((f.fiat || 0) === 0 && !Object.keys(f.bag).some((k) => k === id), `${id} is no thing of the bag that could be sold`)

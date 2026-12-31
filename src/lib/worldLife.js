@@ -26,7 +26,7 @@ export function teamAt(e, now = Date.now(), days = 7) {
   if (!e) return null; const t = (now - Date.parse(`${e.from}T00:00:00+07:00`)) / 864e5 / days, u = Math.max(0, Math.min(1, t)), road = ROADS[e.map] || ROADS.meadow, back = u > 0.62, k = u < 0.4 ? u / 0.4 : back ? 1 - (u - 0.62) / 0.38 : 1, p = along(road, k); return { ...p, dir: back ? -p.dir : p.dir, k, home: u >= 1, there: k === 1 && !back, back, u }
 }
 /** which activity lives where on the island */
-export const PLACE_ACTS = { town: ['siege', 'tourney', 'craft', 'garden'], meadow: ['fish'], forest: ['ring'], mine: ['trail'], desert: ['board'], shadow: ['boss'] }
+export const PLACE_ACTS = { town: ['siege', 'tourney', 'craft', 'garden', 'fish'], forest: ['ring'], mine: ['trail'], desert: ['board'], shadow: ['boss'] }
 /** everything that can be done at a place today: [{ id, e, th, tx, hot, go: { kind, … } }] */
 export function rowsAt(rpg, place) {
   if (!rpg) return []; const f = rpg.farm || {}, out = [], M = MAP_BY_ID[place]

@@ -30,8 +30,6 @@ jobs:
       - run: node tests/check-cardsplit.mjs
       - run: node tests/check-clock.mjs
       - run: node tests/check-act-core.mjs
-      - run: node tests/check-act-fish.mjs
-      - run: node tests/check-act-garden.mjs
       - run: node tests/check-act-craft.mjs
       - run: node tests/check-act-siege.mjs
       - run: node tests/check-act-boss.mjs
@@ -109,6 +107,7 @@ jobs:
       - run: node tests/check-walk-world.mjs
       - run: node tests/check-lease.mjs
       - run: node tests/check-hurt.mjs
+      - run: node tests/check-land.mjs
       - run: node tests/check-costumes.mjs
       - run: node tests/check-sky.mjs
       - run: npm run build

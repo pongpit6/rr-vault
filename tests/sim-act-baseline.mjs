@@ -116,7 +116,7 @@ try {
 
   // ---- garden / fish / merchant: fixed weekly ceilings today
   out.games.garden = { buyerCapFiatWeek: HF.HERB_SELL_WEEK, yield: [HF.HERB_YIELD, HF.HERB_YIELD_CARED], buffsPerDay: HF.HERB_USE_DAY }
-  out.games.fish = { castsPerDay: HF.POND_CASTS, buyerCapFiatWeek: HF.FISH_SELL_WEEK, cookPerDay: HF.COOK_DAY }
+  out.games.fish = { buyerCapFiatWeek: HF.FISH_SELL_WEEK, cookPerDay: HF.COOK_DAY }
   out.games.merchant = { shopPct: MR.SHOP_PCT, shopMax: MR.SHOP_MAX, note: 'Lv10 shop has no weekly cap today; V3 caps the premium at 100 FIAT/week (owner chose ก)' }
   out.games.cp = { storyStages: 24, triesPerDay: 3, ticketsByMedal: { gold: 3, silver: 2, bronze: 1 }, note: 'paid once per better medal per stage' }
   const tw = (g, pol) => out.games[g][pol]?.tk?.mean || 0
