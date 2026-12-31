@@ -7,7 +7,7 @@ import { MAPS } from './lands'
 import { canGive, takeOf } from './need'
 import { settle } from './receipts'
 /** how much of the blows stays, land by land: a rest is due after five to eight packs for who heals and guards (tests/check-hurt.mjs) */
-export const WOUND = { meadow: 0.28, forest: 0.24, mine: 0.2, swamp: 0.14, desert: 0.14, snow: 0.1, volcano: 0.09, shadow: 0.08 }, WD_MAX = 0.6
+export const WOUND = { meadow: 0.28, forest: 0.24, mine: 0.2, swamp: 0.12, desert: 0.14, snow: 0.07, volcano: 0.05, shadow: 0.05 }, WD_MAX = 0.6
 const r3 = (v) => Math.round(v * 1e3) / 1e3, cl = (a, b, x) => Math.max(a, Math.min(b, x))
 /** after a fight. now = { id: [share of HP left, wound he carries, blows taken in this fight as a share] } */
 export function after(now, land) {
