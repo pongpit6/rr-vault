@@ -435,12 +435,12 @@ export function defend(S) {
 }
 /** he and a friend strike together. good = how well the tap came */
 export function duo(S, pal, to = null, good = 0) {
-  if (!pals(S).includes(pal)) return null; const u = unit(S, S.turn), q = unit(S, pal), D = duoOf(u.id, pal), list = open(S), ev = [{ e: 'duo', by: u.id, pal, th: D.th }], more = 1 + TRUST * Math.min(3, (S.trust?.[u.id === 'knight' ? pal : u.id] || 0)); let o = list.find((x) => x.id === to) || list[0], broke = null
+  if (!pals(S).includes(pal)) return null; const u = unit(S, S.turn), q = unit(S, pal), D = duoOf(u.id, pal), list = open(S), ev = [{ e: 'duo', by: u.id, pal, th: D.th }], more = 1 + TRUST * Math.min(3, (S.trust?.[u.id === 'knight' ? pal : u.id] || 0)); let o = list.find((x) => x.id === to) || list[0], broke = null, said = null
   const wall = !D.all && screenOf(S, o); if (wall) { ev.push({ e: 'blocked', by: wall.id, for: o.id }); o = wall }
   S.tie = 0; u.rep = 1; u.lastKey = 'duo'; if (D.el === 'ice') douse(S, ev)
-  for (const w of [u, q]) for (const f of D.all ? struck(S) : [o]) { if (f.hp <= 0) continue; const t = w.id === 'mage' || w.id === 'healer' ? 'm' : 'p', x = strike(S, w, f, { m: D.m * more, t, el: D.el, sh: D.sh, all: D.all }, ev, { good, key: 'duo' }); if (x.broke) broke ??= f.id; if (f.hp > 0 && D.set && !f.st) { f.st = D.set; ev.push({ e: 'state', to: f.id, s: D.set }) } if (f.hp > 0 && D.late && w === q) { push(S, f, D.late); ev.push({ e: 'late', to: f.id }) } }
+  for (const w of [u, q]) for (const f of D.all ? struck(S) : [o]) { if (f.hp <= 0) continue; const t = w.id === 'mage' || w.id === 'healer' ? 'm' : 'p', x = strike(S, w, f, { m: D.m * more, t, el: D.el, sh: D.sh, all: D.all }, ev, { good, key: 'duo' }); if (x.broke) broke ??= f.id; if (!x.miss && S.trial?.by === f.id) said ??= t; if (f.hp > 0 && D.set && !f.st) { f.st = D.set; ev.push({ e: 'state', to: f.id, s: D.set }) } if (f.hp > 0 && D.late && w === q) { push(S, f, D.late); ev.push({ e: 'late', to: f.id }) } }
   if (D.heal && alive(S, 'us').length) heal(S, null, lowest(alive(S, 'us')), D.heal * more, ev); if (D.mana) gain(S, D.mana, ev); if (D.ward) for (const a of alive(S, 'us')) { a.ward = Math.max(a.ward || 0, Math.round(a.max * D.ward)); ev.push({ e: 'ward', to: a.id }) }
-  q.at = Math.max(q.at, S.t) + step(q) * 0.5; const solved = reply(S, u.id === 'mage' || u.id === 'healer' ? 'm' : 'p', ev); return done(S, u, ev, broke ?? solved)
+  q.at = Math.max(q.at, S.t) + step(q) * 0.5; const solved = reply(S, said || 'x', ev); return done(S, u, ev, broke ?? solved)
 }
 /** he lets the next one go first; once a turn */
 export function wait(S) {

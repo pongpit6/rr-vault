@@ -22,7 +22,7 @@ const SIGHT = ['qr_paws', 'qr_claws', 'qr_tornbush'], FOUND = ['รอยเท�
 
 /** a track: three of them tell who it is, what hurts it, how it fights and where it lies */
 export function Track({ t, onFollow }) {
-  const { q } = t, M = MON_BY_ID[q.mon], w = weakOf(q.mon), T = trail(t.land, todayBkk()), to = t.clue < 2 ? T.clues[t.clue + 1].map : T.lair.map, B = BRAINS[brainOf(q.mon)]
+  const { q } = t, M = MON_BY_ID[q.mon], w = weakOf(q.mon), T = trail(t.land, t.day), to = t.clue < 2 ? T.clues[t.clue + 1].map : T.lair.map, B = BRAINS[brainOf(q.mon)]
   return <div className="dp-track" data-testid="deep-track"><div className="dp-scene"><Pic k={SIGHT[t.clue]} w={110} /></div>
     <p className="wk-say">{t.clue === 0 ? <><b>{FOUND[0]}</b> ใหญ่กว่า{M.name}ทั่วไปเกือบเท่าตัว คนแถวนี้เรียกมันว่า <b>{q.th}</b> {q.tale}</> : t.clue === 1 ? <><b>{FOUND[1]}</b> ฟินลูบแล้วพยักหน้า รอยนี้บอกว่ามันกลัวอะไร</> : <><b>{FOUND[2]}</b> ยังอุ่นอยู่เลย มันอยู่ไม่ไกลแล้ว และนิสัยมันก็ชัดขึ้น</>}</p>
     {t.clue === 1 && <p className="dp-know">แพ้ {w.l.length ? w.l.map(([i, th]) => <span key={th}><SkillIcon id={i} size={24} />{th}</span>) : <span>ไม่มีจุดอ่อนชัด ต้องอ่านท่าให้ดี</span>}</p>}{t.clue === 2 && <p className="dp-know"><span>{B.th}</span>{B.txt}</p>}

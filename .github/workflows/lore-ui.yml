@@ -108,6 +108,9 @@ jobs:
       - run: node tests/check-lease.mjs
       - run: node tests/check-hurt.mjs
       - run: node tests/check-land.mjs
+      - run: node tests/check-land-town.mjs
+      - run: node tests/check-town-walk.mjs
+      - run: node tests/check-deep.mjs
       - run: node tests/check-costumes.mjs
       - run: node tests/check-sky.mjs
       - run: npm run build

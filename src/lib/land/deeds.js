@@ -93,8 +93,8 @@ export function deeds(f0, ops, c) {
       const pays = !kind ? null : kind === 'veg' ? (hb ? { more: { [`herb.inv.${o.s}`]: -3 }, ok: (f.herb?.inv?.[o.s] || 0) >= 3 } : { g: { [o.s]: -3 }, ok: !!VEG_BY_ID[o.s] && (L.g[o.s] || 0) >= 3 }) : kind === 'dish' ? { more: { [`walk.kit.${o.s}`]: -1 }, ok: !!DISH[o.s] && (f.walk?.kit?.[o.s] || 0) >= 1 } : kind === 'fish' ? { ok: !!f.pond?.fish?.[o.s] } : { ok: !!L.a[o.s]?.nm }
       if (pays?.ok) {
         const s = judge(f, L, kind, o.s, key), p = placeOf(s), next = { ...L, v: { ...L.v, [kind]: { d: o.d, s: Math.max(was.s, s), p: Math.max(was.p, p), m: Math.max(was.m || 0, s), t: now } } }, won = []
-        const eid = c.uid('ld:u'); if (deal(eid, L, pays.g ? L0.add(next, pays.g) : next, pays.more || {})) {
-          for (let i = was.p + 1; i <= p; i++) { const P = prizeOf(L, o.d, kind, i), M = L0.landOf(f), gold = i === 3, first = gold && !(M.n[`fair:${kind}`] > 0), n = L0.add(gold ? { ...M, n: { ...M.n, [`fair:${kind}`]: (M.n[`fair:${kind}`] || 0) + 1 } } : M, P.g); const pid = anewId(f, `ld:v:${kind}:${o.d}:${i}`); if (deal(pid, M, n, P.heart ? { [`hearts.${P.heart}`]: 1 } : {}, { u: eid, t: c.now + i })) won.push({ i, ...P, first }) }
+        const eid = c.uid(`ld:u:${kind}:${o.d}`); if (deal(eid, L, pays.g ? L0.add(next, pays.g) : next, { ...pays.more, 'land.n.shows': 1 }, { m: Math.max(1, s) })) {
+          for (let i = was.p + 1; i <= p; i++) { const P = prizeOf(L, o.d, kind, i), M = L0.landOf(f), gold = i === 3, first = gold && !(M.n[`fair:${kind}`] > 0), n = L0.add(gold ? { ...M, n: { ...M.n, [`fair:${kind}`]: (M.n[`fair:${kind}`] || 0) + 1 } } : M, P.g); if (deal(c.uid(`ld:v:${kind}:${o.d}:${i}`), M, n, P.heart ? { [`hearts.${P.heart}`]: 1 } : {}, { u: eid, t: c.now + i })) won.push({ i, ...P, first }) }
           const M = L0.landOf(f); if (!M.b.st_fair && ['veg', 'fish', 'dish', 'beast'].every((k) => M.n[`fair:${k}`] > 0) && deal('ld:q:fair:0', M, { ...M, q: { ...M.q, fair0: 1 }, b: { ...M.b, st_fair: { k: 'st_fair', t: now } } }, {}, {})) won.push({ stand: 1 })
           r = { s, p, best: s > was.s, won }
         }

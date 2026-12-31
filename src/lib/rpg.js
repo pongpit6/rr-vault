@@ -910,7 +910,7 @@ export function useRpg() {
     if (collectReady && collect) collect() // V2: the days it stood are paid before it goes
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = null
-    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: 0 }) } })
+    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: 0, r: refund, at: now() }) } })
     return true
   }
   const hallPrice = () => (T.town.hall < 3 ? priceOf(HALL.cost[T.town.hall], data, { discount: T.buildDiscount }) : null)
@@ -1165,13 +1165,13 @@ export function useRpg() {
   const walkHold = (map) => { const f = F(); saveFarm({ ...f, walk: { ...WK(f), hold: map ? { map, to: Date.now() + 20 * 60e3 } : null } }) }
   const walkGather = (map, i) => { const r = FI.gather({ ...F(), walk: WK(F()) }, map, i, Date.now(), QB.marksOf(weekKey(), { gathered: 1 })); if (r) saveFarm(r.farm); return r }
   /** the deep of the hunt (lib/walk/deep.js): a track, the marked quarry, an old gate, an evening at the fire */
-  const walkTrack = (land) => { const n = DP.readTrack(F(), land, todayBkk()); if (n) saveFarm(n); return !!n }
+  const walkTrack = (land, clue, day) => { const n = day === todayBkk() ? DP.readTrack(F(), land, day, clue) : null; if (n) saveFarm(n); return !!n }
   const walkQuarry = (land, mons, o = {}) => {
-    const wk = weekKey(), r = DP.winQuarry(F(), land, todayBkk(), mons, handCtx(), { even: o.even, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
+    const wk = weekKey(), r = DP.winQuarry(F(), land, o.day || todayBkk(), mons, handCtx(), { even: o.even, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
     const f = tally({ ...r.farm, walk: { ...r.farm.walk, at: { ...r.farm.walk.at, ...(o.at || {}), t: Date.now() }, hold: null } }, 'games', todayBkk())
-    if (r.fiat) pay(r.fiat, 0, { id: `ecqr${land}${todayBkk()}`, icon: '🛒', text: `ขายอุปกรณ์อัตโนมัติ ${r.sold} ชิ้น` }, { farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } }); else saveFarm(f); return r
+    if (r.fiat) pay(r.fiat, 0, { id: `ecqr${land}${o.day || todayBkk()}`, icon: '🛒', text: `ขายอุปกรณ์อัตโนมัติ ${r.sold} ชิ้น` }, { farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } }); else saveFarm(f); return r
   }
-  const walkRuin = (map) => { const r = DP.openRuin(F(), map, todayBkk()); if (r) saveFarm(r.farm); return r }
+  const walkRuin = (map, day = todayBkk()) => { const r = DP.openRuin(F(), map, day); if (r) saveFarm(r.farm); return r }
   const walkTalk = (id) => { const n = DP.talked(F(), id, todayBkk()); if (n) saveFarm(n); return !!n }
   const walkRan = (enc) => { const n = FI.ranAway(F(), enc); if (n) saveFarm(n); return !!n }
   const walkFind = (id) => { const f = F(), w = WK(f); if (w.open[id]) return false; const c = FI.openChest({ ...f, walk: w }, id); saveFarm(c ? c.farm : { ...f, walk: { ...w, open: { ...w.open, [id]: 1 } } }); return c ? c.got : true }
