@@ -69,7 +69,7 @@ export function processDueSubs() {
     if (!raw.active || !raw.auto || !raw.nextDate) continue
     const paid = paidOf(st.items, raw.id), s = withDay(raw, paid)
     // an older version carried the last day of a short month on (28 Feb, 28 Mar): that is the payment of this month, not one more
-    const slid = (q) => { const e = paid.filter((x) => x < q).sort().at(-1); return !!e && e.slice(8) === q.slice(8) && (+e.slice(8) === new Date(+e.slice(0, 4), +e.slice(5, 7), 0).getDate() || slid(e)) }
+    const slid = (q) => { const e = paid.filter((x) => x < q).sort().at(-1); return !!e && e.slice(0, 7) === addCycle(q, 'monthly', -1).slice(0, 7) && e.slice(8) === q.slice(8) && (+e.slice(8) === new Date(+e.slice(0, 4), +e.slice(5, 7), 0).getDate() || slid(e)) }
     const written = (d) => s.cycle === 'monthly' && dayOf(s) > 28 && paid.some((q) => q.slice(0, 7) === d.slice(0, 7) && q < d && +q.slice(8) >= 28 && slid(q))
     if (!s.active || !s.auto || !s.nextDate || !s.amount) continue
     if (s.currency === 'USD' && !rated) continue // no dollar rate on this device yet: it waits and is written with a real one, never with a guess
