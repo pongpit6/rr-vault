@@ -11,8 +11,10 @@ import { movedOf, paid, refused, trim } from '../walk/receipts'
 const STEP = 45e3 // crew.js, also the quarter in void1 (MARK)
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 /** paths of the save that belong to it: a whole record by its time */
-export const WHOLE = /^farm\.land\.(c|b|o|a|s|d)\.[^.]+$|^farm\.land\.(w|z|sb)$|^farm\.land\.day$/
-export const newer = (path, l, r) => (path === 'farm.land.day' ? (l.d === r.d ? { d: l.d, i: { ...r.i, ...l.i }, ...(l.p || r.p ? { p: { ...r.p, ...l.p } } : {}) } : l.d > r.d ? l : r) : path.startsWith('farm.land.o.') && (l.n || 0) !== (r.n || 0) ? ((l.n || 0) > (r.n || 0) ? l : r) : path.startsWith('farm.land.d.') ? { ...((l.t || 0) >= (r.t || 0) ? l : r), ...(l.d || r.d ? { d: [l.d || '', r.d || ''].sort()[1] } : {}) } : (l.t || 0) >= (r.t || 0) ? l : r)
+export const WHOLE = /^farm\.land\.(c|b|o|a|s|d|v)\.[^.]+$|^farm\.land\.(w|z|sb)$|^farm\.land\.day$/
+/** the best of the fair: of the later day, of the same day the higher; the best ever stays */
+const show = (l, r) => { const [a, b] = (l.d || '') === (r.d || '') ? [{ ...l, s: Math.max(l.s || 0, r.s || 0), p: Math.max(l.p || 0, r.p || 0) }, r] : (l.d || '') > (r.d || '') ? [l, r] : [r, l]; return { ...a, m: Math.max(a.m || 0, b.m || 0) } }
+export const newer = (path, l, r) => (path.startsWith('farm.land.v.') ? show(l, r) : path === 'farm.land.day' ? (l.d === r.d ? { d: l.d, i: { ...r.i, ...l.i }, ...(l.p || r.p ? { p: { ...r.p, ...l.p } } : {}) } : l.d > r.d ? l : r) : path.startsWith('farm.land.o.') && (l.n || 0) !== (r.n || 0) ? ((l.n || 0) > (r.n || 0) ? l : r) : path.startsWith('farm.land.d.') ? { ...((l.t || 0) >= (r.t || 0) ? l : r), ...(l.d || r.d ? { d: [l.d || '', r.d || ''].sort()[1] } : {}) } : (l.t || 0) >= (r.t || 0) ? l : r)
 const CAP = { herb: HERB_SELL_WEEK, pond: FISH_SELL_WEEK }, rcOf = (d) => d?.farm?.walk?.rc || {}
 /**
  * what the land says to receipts that are new to the shared copy, one after the other in the order of the clock:
@@ -55,9 +57,11 @@ export function landRules(b, l, r, out) {
   /** the rounds of the animals and the pond ('hen:3'): each is fed once and collected once, whoever does it. meals, eggs = by hand, counted so far; had = in the shared copy */
   const meals = new Set(), eggs = new Set(), had = lists(); for (const [k, x] of Object.entries(rb)) if (!x.no && !moved[k]) { const m = /^ld:([ej]):(.+?)x*$/.exec(k); if (m) had[m[1] === 'e' ? 'f' : 'j'].add(m[2]); if (x.e) fill(had, x) }
   const baseFed = (v) => { const [id, n] = v.split(':'), x = id === 'pond' ? base.w : base.a[id]; return !!x?.f && (x.r || 0) === +n && !void1(2, x.f) }, isFed = (v) => meals.has(v) || spent.f.has(v) || had.f.has(v) || baseFed(v), isDone = (v) => eggs.has(v) || spent.j.has(v) || had.j.has(v), may = (v) => { const [id, n] = v.split(':'), x = id === 'pond' ? base.w : base.a[id]; return !+n || isDone(`${id}:${n - 1}`) || (x && (x.r || 0) >= +n && !void1(2, x.t)) } // the round before must have been collected
+  /** when a round was fed, told by the receipts that count: no record of the ground is left that says so */
+  const fedAt = (id, v, q) => Math.min(...q.map(([x]) => (x.f && (x.r || 0) === +v.split(':')[1] ? x.f : Infinity)), ...rcs.flatMap((rc) => Object.entries(rc).filter(([k, x]) => !x.no && (k.replace(/x+$/, '') === `ld:e:${v}` || (x.e?.f || '').split(',').includes(v))).map(([, x]) => x.t)))
   /** an animal as the deeds that count have left it: the record that has come furthest among those they explain */
   const settled = (id, of, m) => { const q = [...lands.map((L, d) => [of(L), d]), [of(base), 2]].filter(([x]) => x), right = ([x, d]) => !void1(d, x.t) && !void1(d, x.f) && (!x.f || isFed(`${id}:${x.r || 0}`)) && !(R.free.j.has(`${id}:${(x.r || 0) - 1}`) && !isDone(`${id}:${(x.r || 0) - 1}`)), l = q.filter(right).map(([x]) => x).sort((a, b) => (b.r || 0) - (a.r || 0) || !!b.f - !!a.f || (a.f || 0) - (b.f || 0)), top = (k) => Math.max(0, ...q.map(([x]) => x[k] || 0))
-    let x = l[0] || { ...(of(base) || m), f: 0 }; if (x.f && isDone(`${id}:${x.r || 0}`)) x = { ...x, f: 0, r: (x.r || 0) + 1 }; return { ...m, r: x.r || 0, f: x.f || 0, ...(x.n ? { n: x.n } : {}), ...(m.b != null || m.p != null ? { b: top('b'), p: top('p') } : {}) } }
+    let x = l[0] || { ...(of(base) || m), f: 0 }; if (x.f && isDone(`${id}:${x.r || 0}`)) x = { ...x, f: 0, r: (x.r || 0) + 1 }; const v = `${id}:${x.r || 0}`; if (!x.f && isFed(v)) { const f = fedAt(id, v, q); if (isDone(v)) x = { ...x, r: (x.r || 0) + 1 }; else if (f < Infinity) x = { ...x, f } } return { ...m, r: x.r || 0, f: x.f || 0, ...(x.n ? { n: x.n } : {}), ...(m.b != null || m.p != null ? { b: top('b'), p: top('p') } : {}) } }
   R.beasts = () => Object.fromEntries(Object.entries(out0.a).map(([id, a]) => [id, settled(id, (L) => L.a[id], a)])); R.pond = () => (out0.w ? settled('pond', (L) => L.w, out0.w) : out0.w)
   const no = (id, x) => {
     if (id.startsWith('ld:z:')) return good.get(id) !== x.t

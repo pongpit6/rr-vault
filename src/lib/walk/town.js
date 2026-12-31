@@ -12,7 +12,7 @@ export const FOLK = {
   npc_merchant: { x: 33.7, y: 31.4, shop: 'market' }, npc_guard: { x: 27.6, y: 6.2, hired: 'guard' }, npc_baker: { x: 41.4, y: 40.7, hired: 'baker' }, npc_bard: { x: 26.4, y: 29.8, hired: 'bard' }, npc_fisher: { x: 40.6, y: 45.2, hired: 'fisher' }, npc_banker: { x: 27.9, y: 20.7, hired: 'banker' },
 }
 /** houses of the townspeople: [x, y, picture, from which level]; before that the place is green */
-export const HOMES = [[20.4, 39.6, 'home1', 1], [43.9, 39.6, 'home2', 1], [55, 32.3, 'home1', 2], [50.6, 39.6, 'home2', 2], [4.9, 19.5, 'home3', 3], [55.1, 19.5, 'home4', 3], [4.9, 32.3, 'home4', 3], [55.1, 25.7, 'home5', 4], [4.9, 25.7, 'home5', 4], [35, 8.9, 'home3', 4], [9.4, 8.9, 'home6', 5], [50.6, 8.9, 'home6', 5], [55.1, 39.6, 'home6', 5], [4.9, 39.6, 'home6', 5]]
+export const HOMES = [[43.9, 39.6, 'home2', 1], [55, 32.3, 'home1', 2], [50.6, 39.6, 'home2', 2], [4.9, 19.5, 'home3', 3], [55.1, 19.5, 'home4', 3], [4.9, 32.3, 'home4', 3], [55.1, 25.7, 'home5', 4], [4.9, 25.7, 'home5', 4], [35, 8.9, 'home3', 4], [9.4, 8.9, 'home6', 5], [50.6, 8.9, 'home6', 5], [55.1, 39.6, 'home6', 5], [4.9, 39.6, 'home6', 5]]
 /** where bought and crafted decorations stand, the first ones around the square */
 export const DECOR_AT = [[24, 22], [36, 22.4], [24, 32.6], [36, 32.9], [27.6, 33.4], [32.4, 33.4], [27.7, 36.4], [22.4, 44.6], [27.7, 41], [27.8, 17.4], [32.3, 17.4], [26.3, 11.4], [33.7, 11.4], [22.9, 28.8], [37.2, 28.8], [18.3, 28.8], [41.8, 28.8], [14.6, 28.8], [45.4, 28.8], [8, 28.8], [52, 28.8], [18.2, 22.8], [41.8, 22.8], [7, 22.8], [53, 22.8], [14.7, 35.6], [45.3, 35.6], [18, 35.6], [42, 35.6], [7.4, 35.6], [52.6, 35.6], [27.6, 44], [33.4, 43.4], [27.4, 47], [22, 42.8], [17, 42.8], [48.4, 42.8], [14.7, 15.4], [45.3, 15.4], [23, 15.4], [37, 15.4], [7, 15.4], [53, 15.4]]
 /** public works of the square (lib/questBook.js) */
@@ -29,7 +29,7 @@ export function townMap(lv = 1) {
   // the fields of the farmer
   put(['veg', 4.4, 48.6], ['hay', 11.6, 45]); if (L >= 2) { put(['mill', 16.4, 48.4], ...every(6.6, 12.6, 2, (x) => [['wheatbed', x, 47.6], ['wheatbed', x, 48.9]]), ['cartveg', 19.6, 46]) } else put(['well', 24.2, 29.4], ['fence', 6.8, 49.4])
   // lamps along the main ways
-  put(...mirror([[lamp, 27.9, 8.4], [lamp, 23.6, 21], [lamp, 23.6, 33.6], [lamp, 27.9, 38.4], [lamp, 27.9, 45.4]])); if (L >= 2) put(...mirror([[lamp, 14.6, 25.6], [lamp, 8, 25.7], [lamp, 14.6, 32.4], [lamp, 11.4, 20]]), ['stallb', 24.6, 24], ['barrels', 37.4, 22.4]); if (L >= 3) put(...mirror([[lamp, 14.6, 39.4], [lamp, 7.2, 32.4], [lamp, 18.3, 8.8], [lamp, 7.2, 8.6]]))
+  put(...mirror([[lamp, 27.9, 8.4], [lamp, 23.6, 21], [lamp, 23.6, 33.6], [lamp, 27.9, 38.4], [lamp, 27.9, 45.4]])); if (L >= 2) put(...mirror([[lamp, 14.6, 25.6], [lamp, 8, 25.7], [lamp, 14.6, 32.4], [lamp, 11.4, 20]]), ['stallb', 24.6, 24], ['barrels', 37.4, 22.4]); if (L >= 3) put(...mirror([[lamp, 7.2, 32.4], [lamp, 18.3, 8.8], [lamp, 7.2, 8.6]]))
   // walls and gates
   if (L < 3) put(['gate', 30, 4.4], ['gateL', 28.55, 4.3], ['gateL', 31.45, 4.3])
   else {
@@ -52,6 +52,8 @@ export function townMap(lv = 1) {
   }
 }
 /** what one can play with the makers themselves: beside their quests and crafts */
+/** the oven of the bakery is open to everybody who grows something */
+export const OVEN_AT = [39.7, 39.6]
 export const PLAY_WITH = { npc_smith: ['blade', 'craft'], npc_alchemist: ['pot'], npc_guild: ['board'], npc_merchant: ['merchant'] }
 /**
  * Places of play: one walks up and plays the game that the Games page opens (lib/gameMap.js openOf). who = the person who stands there, one of the
@@ -61,7 +63,8 @@ export const PLACES = [
   { id: 'tower', k: 'pl_defence', x: 25.2, y: 8.9, th: 'หอป้องกันเมือง', who: ['kp_captain', 'กัปตันหอ', 1.9], say: 'คืนนี้เงียบไปหน่อย เงียบแบบนี้แหละที่ข้าไม่ชอบ ช่วยดูแนวป้องกันกับข้าทีไหม', what: ['fort', 'siege'] },
   { id: 'dungeon', k: 'pl_dungeon', x: 4.9, y: 8.9, th: 'ปากดันเจี้ยน', who: ['kp_guide', 'ไกด์ดันเจี้ยน', 2.2], say: 'ข้างล่างมีทางใหม่ทุกครั้งที่ลงไป เชือกพร้อม ตะเกียงพร้อม เหลือแค่เจ้า', what: ['delve', 'trail'] },
   { id: 'oldgate', k: 'pl_oldgate', x: 55.1, y: 8.9, th: 'ประตูหินเก่า', who: ['kp_oldgate', 'ผู้เฝ้าประตูเก่า', -1.9], say: 'ประตูนี้เก่ากว่าเมืองเสียอีก แสงข้างในเพิ่งกลับมาไม่นาน อยากลองส่องดูไหม', what: ['gate'] },
-  { id: 'arena', k: 'pl_arena', x: 15.7, y: 39.6, th: 'สังเวียน', who: ['kp_arena', 'เจ้าสังเวียน', 2.7], say: 'ใครแพ้ก็ลุกขึ้นใหม่ได้ทั้งนั้น นั่นคือกฎข้อแรกของสังเวียนนี้', what: ['ring', 'brawl', 'boss', 'tourney', 'swarm'] },
+  { id: 'arena', k: 'pl_arena', x: 15.7, y: 39.6, th: 'สังเวียน', who: ['kp_arena', 'เจ้าสังเวียน', -2.9], say: 'ใครแพ้ก็ลุกขึ้นใหม่ได้ทั้งนั้น นั่นคือกฎข้อแรกของสังเวียนนี้', what: ['ring', 'brawl', 'boss', 'tourney', 'swarm'] },
+  { id: 'fair', k: 'pl_fair', x: 20.6, y: 39.6, th: 'ลานประกวด', act: 'เข้างานประกวด', what: [] },
   { id: 'garage', k: 'pl_garage', x: 9.4, y: 39.6, th: 'อู่รถแข่ง', who: ['kp_mechanic', 'ช่างอู่', 2.2], say: 'เครื่องอุ่นแล้ว ยางใหม่ด้วย ขอแค่อย่าเลี้ยวหน้าร้านขนมปังอีกนะ', what: ['ride'] },
   { id: 'cards', k: 'pl_cards', x: 25.2, y: 39.6, th: 'บ้านการ์ด', who: ['kp_dealer', 'นักแจกไพ่', 1.9], say: 'นั่งก่อนสิ สามเลน ไพ่ในมือ แล้วค่อยดูว่าใครใจเย็นกว่ากัน', what: ['duel'] },
   { id: 'tent', k: 'pl_tent', x: 35.2, y: 39.6, th: 'เต็นท์คาราวาน', who: ['kp_showman', 'เจ้าของคาราวาน', -2.1], say: 'เชิญ ๆ ลูกเหล็กขัดเงาแล้ว ส่วนงานตอนพระจันทร์ขึ้น เบาเสียงหน่อย เดี๋ยวใครได้ยิน', what: ['pinball', 'sneak'] },

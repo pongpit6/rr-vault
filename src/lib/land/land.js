@@ -14,11 +14,12 @@ import { cropOf, friends, CROPS } from './crops'
 import { DIG, DIGS } from './herd'
 import { HOUSE, LOTS, THING } from './things'
 import { RAIN, SPELL, rainAt } from '../walk/sky'
+import { paceOf } from './season'
 export const WET = 24 * 36e5, RAINWET = 36e5, CARES = [1 / 3, 2 / 3], CELLS_W = 44, CELLS_H = 35
 export const key = (x, y) => `${x}:${y}`, xy = (k) => k.split(':').map(Number)
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0 }
 export const roll = (s) => hash(s) / 4294967296
-const PARTS = ['lots', 'c', 'b', 'g', 'n', 'o', 'a', 's', 'd', 'q']
+const PARTS = ['lots', 'c', 'b', 'g', 'n', 'o', 'a', 's', 'd', 'q', 'v']
 /** the land of a save; what is missing or broken in an old save is empty, never a crash */
 export const landOf = (f) => { const L = f?.land && typeof f.land === 'object' ? f.land : {}, o = { ...L }; for (const k of PARTS) if (!o[k] || typeof o[k] !== 'object') o[k] = {}; if (Object.values(o.c).some((c) => !c || typeof c !== 'object')) o.c = Object.fromEntries(Object.entries(o.c).filter(([, c]) => c && typeof c === 'object')); if (Object.values(o.b).some((b) => !b || typeof b !== 'object')) o.b = Object.fromEntries(Object.entries(o.b).filter(([, b]) => b && typeof b === 'object')); return o }
 export const lotAt = (x, y) => Object.keys(LOTS).find((k) => { const [a, b, w, h] = LOTS[k].r; return x >= a && y >= b && x < a + w && y < b + h }) || null
@@ -68,8 +69,8 @@ export function look(L, x, y, now, B = boons()) {
   const c = L.c[key(x, y)]; if (!c) { const r = wildAt(x, y); return { rough: r } } if (!c.s) return {}
   const p = c.p; if (!p) return { soil: 1, m: c.m }
   const K = cropOf(p.k); if (!K) return {} // sown by a newer version of the app: left alone, never a crash
-  const need = K.ms, well = helped(L, 'well', x, y), g = grown(well ? { ...p, w: now + 1 } : p, now, need, B.fast), pct = g / need, ripe = g >= need, dry = !ripe && !well && !wetNow(p, now), crow = !p.e && helped(L, 'scarecrow', x, y), e = crow && pct >= CARES[0] ? 1 : p.e || 0
-  return { soil: 1, m: c.m, crop: K, p, pct, ripe, dry, want: !ripe && e < 2 && pct >= CARES[e] && !(crow && !e) ? WANT[Math.floor(roll(`${p.id}:${x}:${y}:${e}`) * 3)] : null, left: ripe ? 0 : (need - g) / (dry ? 0.5 : 1) / B.fast, stage: ripe ? 3 : pct < 0.22 ? 0 : pct < 0.6 ? 1 : 2, stars: starsOf((p.q || 0) + (c.m ? 1 : 0) + (p.f ? 1 : 0) + (crow ? 1 : 0)), e, crow }
+  const need = K.ms, fast = B.fast * paceOf(p.k, now), well = helped(L, 'well', x, y), g = grown(well ? { ...p, w: now + 1 } : p, now, need, fast), pct = g / need, ripe = g >= need, dry = !ripe && !well && !wetNow(p, now), crow = !p.e && helped(L, 'scarecrow', x, y), e = crow && pct >= CARES[0] ? 1 : p.e || 0
+  return { soil: 1, m: c.m, crop: K, p, pct, ripe, dry, want: !ripe && e < 2 && pct >= CARES[e] && !(crow && !e) ? WANT[Math.floor(roll(`${p.id}:${x}:${y}:${e}`) * 3)] : null, left: ripe ? 0 : (need - g) / (dry ? 0.5 : 1) / fast, stage: ripe ? 3 : pct < 0.22 ? 0 : pct < 0.6 ? 1 : 2, stars: starsOf((p.q || 0) + (c.m ? 1 : 0) + (p.f ? 1 : 0) + (crow ? 1 : 0)), e, crow }
 }
 /** quality: compost, a friend beside it, two cares (the first may be the scarecrow's). 0–1 one, 2–3 two, 4 three pieces */
 export const starsOf = (q) => (q >= 4 ? 3 : q >= 2 ? 2 : 1)
@@ -85,7 +86,7 @@ export const till = (L, x, y, now) => (canTill(L, x, y) ? cell(L, x, y, { t: now
 export const level = (L, x, y, now) => { const c = L.c[key(x, y)]; return c?.s && !c.p ? { ...cell(L, x, y, { t: now }), ...(c.m > 1 ? { g: add(L, { compost: 1 }).g } : {}) } : null }
 export const clear = (L, x, y, now) => (mine(L, x, y) && roughAt(L, x, y) ? cell(L, x, y, { t: now }) : null)
 /** may it be sown? found = herbs he has picked before (they stay open) */
-export const seedOpen = (L, k, found = null) => { const K = cropOf(k); return !!K && (picked(L) >= K.at || !!found?.[k]) }
+export const seedOpen = (L, k, found = null) => { const K = cropOf(k); return !!K && (picked(L) >= K.at || !!found?.[k] || (!!K.land && ((L.n[k] || 0) > 0 || (L.g[`s:${k}`] || 0) > 0))) }
 /** → { L, fiat: price of the seed when none is left } */
 export function plant(L, x, y, k, now, fed = false) {
   const c = L.c[key(x, y)], K = cropOf(k); if (!K || !c?.s || c.p || !mine(L, x, y)) return null
@@ -95,7 +96,7 @@ export function plant(L, x, y, k, now, fed = false) {
 }
 /** water: the square, and with better irrigation those around it */
 export function water(L, x, y, now, B = boons()) {
-  const one = (l, i, j) => { const c = l.c[key(i, j)], p = c?.p; if (!p) return null; const v = look(l, i, j, now, B); if (!v.crop || v.ripe || (p.w || 0) > now + B.wet * 0.75) return null; return cell(l, i, j, { ...c, t: now, p: { ...p, g: grown(p, now, v.crop.ms, B.fast), gt: now, w: now + B.wet } }) }
+  const one = (l, i, j) => { const c = l.c[key(i, j)], p = c?.p; if (!p) return null; const v = look(l, i, j, now, B); if (!v.crop || v.ripe || (p.w || 0) > now + B.wet * 0.75) return null; return cell(l, i, j, { ...c, t: now, p: { ...p, g: grown(p, now, v.crop.ms, B.fast * paceOf(p.k, now)), gt: now, w: now + B.wet } }) }
   let out = one(L, x, y); if (!out) return null
   if (B.wide) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && (B.wide > 1 || !i || !j)) out = one(out, x + i, y + j) || out
   return out
@@ -103,7 +104,7 @@ export function water(L, x, y, now, B = boons()) {
 export const compost = (L, x, y, now) => { const c = L.c[key(x, y)]; return c?.s && !c.m && (L.g.compost || 0) > 0 && !(c.p && look(L, x, y, now).ripe) ? cell(add(L, { compost: -1 }), x, y, { ...c, t: now, m: now }) : null }
 /** what a plant asks for: a point of quality, and it shoots up a little */
 export function care(L, x, y, now, B = boons()) {
-  const c = L.c[key(x, y)], v = look(L, x, y, now, B); if (!v.want) return null; const p = c.p, g = Math.min(v.crop.ms, grown(p, now, v.crop.ms, B.fast) + v.crop.ms * B.care)
+  const c = L.c[key(x, y)], v = look(L, x, y, now, B); if (!v.want) return null; const p = c.p, g = Math.min(v.crop.ms, grown(p, now, v.crop.ms, B.fast * paceOf(p.k, now)) + v.crop.ms * B.care)
   return cell(L, x, y, { ...c, t: now, p: { ...p, g, gt: now, e: v.e + 1, q: (p.q || 0) + (v.crow ? 2 : 1) } })
 }
 /** pick it. → { L, k, n, stars, seed, herb, id }: herbs go into the herb bag of the game (lib/rpg.js pays them by receipt) */

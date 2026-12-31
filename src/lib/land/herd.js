@@ -4,17 +4,21 @@
  * L.a = { id: { k: kind, b: affection, f: fed at (0 = hungry), p: stroked at, t } } · L.w = { f, t } the pond · L.d = { monster: { on, t } }
  */
 import { MON_BY_ID } from '../farmData'
-const H = 36e5
+const H = 36e5, FAR = 1e9 // FAR: it is met out in its land (walk), not opened by picking
 const A = (id, th, home, fiat, h, good, at, o) => ({ id, th, home, fiat, ms: h * H, good, at, ...o })
 export const BEASTS = [
   A('hen', 'ไก่', 'coop', 60, 1, 'egg', 10, { names: ['ข้าวโพด', 'ทองหยิบ', 'ถั่วแระ', 'งาขาว', 'จุ๊บแจง', 'ไข่ตุ๋น'] }),
   A('duck', 'เป็ด', 'coop', 110, 1.5, 'duckegg', 25, { names: ['บัวลอย', 'น้ำค้าง', 'ลูกชุบ', 'ข้าวเม่า', 'ปุยฝ้าย', 'เต้าฮวย'] }),
+  A('pheasant', 'ไก่ฟ้าทอง', 'coop', 180, 2, 'duckegg', FAR, { from: 'forest', names: ['แพรทอง', 'รุ้ง', 'สายไหม', 'ชบา', 'ทองพูน', 'จันทร์ฉาย'] }),
   A('sheep', 'แกะ', 'barn', 260, 3, 'wool', 40, { names: ['ปุยนุ่น', 'เมฆน้อย', 'มะพร้าว', 'สำลี', 'หมอก', 'นมข้น'] }),
+  A('goat', 'แพะภูเขา', 'barn', 340, 2, 'milk', FAR, { from: 'snow', names: ['เกล็ดหิมะ', 'ภูผา', 'ขนุน', 'สายหมอก', 'ลมหนาว', 'ข้าวตู'] }),
   A('cow', 'วัว', 'barn', 420, 2.5, 'milk', 60, { names: ['ลำดวน', 'ใบเตย', 'กะทิ', 'ชาเย็น', 'โกโก้', 'น้ำผึ้ง'] }),
 ]
 export const BEAST = Object.fromEntries(BEASTS.map((b) => [b.id, b])), ROOM = 6, DEN = 3, YARD = 16, POND_MS = 2 * H, STROKE = 3 * H, HEART = 8
 /** things of the land that are neither plant nor fish: i = its picture (land_goods) */
-export const GOODS = { egg: { th: 'ไข่ไก่', i: 0 }, duckegg: { th: 'ไข่เป็ด', i: 1 }, milk: { th: 'นมสด', i: 2 }, wool: { th: 'ขนแกะ', i: 3 }, feed: { th: 'อาหารสัตว์', i: 4 } }
+export const GOODS = { egg: { th: 'ไข่ไก่', i: 0 }, duckegg: { th: 'ไข่เป็ด', i: 1 }, milk: { th: 'นมสด', i: 2 }, wool: { th: 'ขนแกะ', i: 3 }, feed: { th: 'อาหารสัตว์', i: 4 }, flour: { th: 'แป้งข้าวโพด', i: 5 }, cheesew: { th: 'ชีสก้อน', i: 6 }, yarn: { th: 'ไหมพรม', i: 7 }, smoked: { th: 'ปลารมควัน', i: 8 }, oil: { th: 'น้ำมันสมุนไพร', i: 9 } }
+/** may he take one in? an animal of a far land after it was met there: land.n['f:goat'] */
+export const beastOpen = (L, K, n) => (K.from ? (L.n[`f:${K.id}`] || 0) > 0 : n >= K.at)
 export const herdOf = (L, home) => Object.entries(L.a).filter(([, a]) => BEAST[a.k] && (!home || BEAST[a.k].home === home)).sort((p, q) => (p[0] < q[0] ? -1 : 1))
 export const heartsOf = (a) => Math.min(5, Math.floor((a.b || 0) / HEART))
 /** how one of them is doing now */

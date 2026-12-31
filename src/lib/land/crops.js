@@ -5,6 +5,8 @@
  */
 import { HERB, HERBS, HERB_TIER } from '../herbFish'
 const MIN = 6e4
+/** never on sale by itself, however much he picks */
+export const FAR = 1e9
 const V = (id, th, en, min, seed, sell, at, friend, art, o = {}) => ({ id, th, en, min, seed, sell, at, friend, art, ...o })
 /** at = how many pieces he has picked in all before the seed is on sale */
 export const VEG = [
@@ -20,6 +22,15 @@ export const VEG = [
   V('corn', 'ข้าวโพด', 'Corn', 120, 4, 4, 100, 'cucumber', [2, 1]),
   V('strawberry', 'สตรอว์เบอร์รี', 'Strawberry', 150, 5, 3, 130, 'eggplant', [2, 2], { again: 3 }),
   V('pumpkin', 'ฟักทอง', 'Pumpkin', 180, 5, 5, 170, 'corn', [2, 3]),
+  // one from each land he hunts in by hand (land = where the first seeds are found); once it has been picked the seed can be bought like the others
+  V('sunflower', 'ทานตะวัน', 'Sunflower', 80, 5, 4, FAR, 'corn', [3, 0], { land: 'meadow' }),
+  V('glowmush', 'เห็ดเรืองแสง', 'Glow Mushroom', 95, 5, 4, FAR, 'lettuce', [3, 1], { land: 'forest' }),
+  V('crystalbean', 'ถั่วผลึก', 'Crystal Bean', 110, 5, 4, FAR, 'carrot', [3, 2], { land: 'mine', again: 2 }),
+  V('lotus', 'บัวหลวง', 'Lotus', 100, 5, 5, FAR, 'kangkong', [3, 3], { land: 'swamp' }),
+  V('cactuspear', 'ลูกแพร์ทราย', 'Desert Pear', 140, 6, 5, FAR, 'chili', [4, 0], { land: 'desert' }),
+  V('iceberry', 'เบอร์รีน้ำแข็ง', 'Ice Berry', 130, 6, 4, FAR, 'strawberry', [4, 1], { land: 'snow', again: 2 }),
+  V('firepepper', 'พริกเพลิง', 'Fire Pepper', 150, 6, 5, FAR, 'tomato', [4, 2], { land: 'volcano', again: 1 }),
+  V('moonmelon', 'เมลอนจันทรา', 'Moon Melon', 200, 7, 6, FAR, 'pumpkin', [4, 3], { land: 'shadow' }),
 ]
 /** herbs by rarity: [shortest, longest minutes], [picked in all before the first and the last of them is on sale] */
 const GROW = { common: [5, 20, 0, 80], uncommon: [25, 60, 60, 260], rare: [90, 150, 240, 520], epic: [180, 240, 500, 900] }
@@ -32,6 +43,8 @@ export function cropOf(k) {
   const v = VEG_BY_ID[k]; if (v) return { ...v, ms: v.min * MIN, again: v.again || 0 }
   const h = HERB[k], c = HERB_CROP[k]; return h ? { id: k, th: h.name, en: h.sci, min: c.min, ms: c.min * MIN, at: c.at, eff: h.eff, seed: Math.max(HERB_TIER[h.rarity].sell, Math.ceil(HERB_TIER[h.rarity].buy / 3)), sell: HERB_TIER[h.rarity].sell, friend: PAL[k], again: 0, herb: 1, rarity: h.rarity } : null
 }
+/** the plant of each land */
+export const LAND_CROP = Object.fromEntries(VEG.filter((v) => v.land).map((v) => [v.land, v.id]))
 export const friends = (a, b) => cropOf(a)?.friend === b || cropOf(b)?.friend === a
 export const span = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)); return m < 60 ? `${m} นาที` : m < 48 * 60 ? `${Math.floor(m / 60)} ชม.${m % 60 ? ` ${m % 60} นาที` : ''}` : `${Math.floor(m / 1440)} วัน${Math.floor((m % 1440) / 60) ? ` ${Math.floor((m % 1440) / 60)} ชม.` : ''}` }
 /** everything that can be sown, quickest to open first */

@@ -6,15 +6,18 @@ import { CROPS, VEG_BY_ID, cropOf } from './crops'
 import { HERB } from '../herbFish'
 import { BEASTS, GOODS } from './herd'
 import { DISHES, DISH } from './kitchen'
+import { RECIPES } from './works'
 import { grace, lvOf, picked, roll } from './land'
 export const ASKERS = ['npc_farmer', 'npc_alchemist', 'npc_shopgirl', 'npc_teacher'], REST = 15 * 6e4
-export const activeOf = (L) => ASKERS.slice(0, lvOf(L) + 1)
-const LIKES = { npc_farmer: ['cabbage', 'corn', 'pumpkin', 'carrot', 'radish'], npc_alchemist: ['chili', 'eggplant', 'kangkong', 'fish'], npc_shopgirl: ['strawberry', 'tomato', 'cucumber', 'lettuce'], npc_teacher: ['carrot', 'corn', 'lettuce', 'fish', 'tomato'] }
-const PAYS = { npc_farmer: ['fiber', 'fruit', 'wood'], npc_alchemist: ['herb', 'ink', 'crystal'], npc_shopgirl: ['cloth', 'dye', 'hide'], npc_teacher: ['ink', 'feather', 'iron'] }
+/** the town grows, more people hear of his land: the smith from Land 3 on, the guild from Land 5 */
+export const MORE = [['npc_smith', 3], ['npc_guild', 5]]
+export const activeOf = (L, town = 1) => [...ASKERS.slice(0, lvOf(L) + 1), ...MORE.filter(([, l]) => town >= l).map(([k]) => k)]
+const LIKES = { npc_farmer: ['cabbage', 'corn', 'pumpkin', 'carrot', 'radish'], npc_alchemist: ['chili', 'eggplant', 'kangkong', 'fish'], npc_shopgirl: ['strawberry', 'tomato', 'cucumber', 'lettuce'], npc_teacher: ['carrot', 'corn', 'lettuce', 'fish', 'tomato'], npc_smith: ['corn', 'pumpkin', 'chili', 'carrot'], npc_guild: ['pumpkin', 'corn', 'strawberry', 'fish'] }
+const PAYS = { npc_farmer: ['fiber', 'fruit', 'wood'], npc_alchemist: ['herb', 'ink', 'crystal'], npc_shopgirl: ['cloth', 'dye', 'hide'], npc_teacher: ['ink', 'feather', 'iron'], npc_smith: ['iron', 'stone', 'hide'], npc_guild: ['hide', 'feather', 'crystal'] }
 /** worth of one piece, to weigh wish against thanks: about how long it takes to grow */
 const worth = (k) => (k === 'fish' ? 2.2 : GOODS[k] ? 2.6 : DISH[k] ? 1 + Object.entries(DISH[k].need).reduce((a, [q, n]) => a + n * (q === 'herb' ? 2 : worth(q)), 0) : 1 + Math.sqrt(cropOf(k).min) / 5)
 /** what the next wish may ask for: fixed when the last one ends, so a wish never changes under his hands. fi = he has caught fish */
-export const knows = (f, L) => ({ pk: picked(L), own: BEASTS.filter((b) => L.n[`a:${b.id}`] > 0).map((b) => b.good), ...(Object.keys(f.pond?.dex || {}).length ? { fi: 1 } : {}) })
+export const knows = (f, L) => ({ pk: picked(L), own: [...new Set([...BEASTS.filter((b) => L.n[`a:${b.id}`] > 0).map((b) => b.good), ...RECIPES.filter((r) => L.n[`w:${r.id}`] > 0).map((r) => r.out)])], ...(Object.keys(f.pond?.dex || {}).length ? { fi: 1 } : {}) })
 /** the n-th wish of a neighbour: { need: { carrot: 4 }, dish, give: { cloth: 2 }, seeds: [kind, n], compost, heart } */
 export function orderOf(L, npc) {
   const z = L.o[npc] || {}, n = z.n || 0, s = `ord:${npc}:${n}:${z.k || 0}`, fished = !!z.fi, crops = CROPS.filter((v) => (z.pk || 0) >= v.at), open = crops.filter((v) => !v.herb).map((v) => v.id), herbs = crops.filter((v) => v.herb).map((v) => v.id), own = z.own || [], dish = n % 4 === 3 && L.b.kitchen ? DISHES.filter((d) => d.heal && Object.keys(d.need).every((k) => open.includes(k) || herbs.includes(k) || own.includes(k) || k === 'herb' || (k === 'fish' && fished))) : []

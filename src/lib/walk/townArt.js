@@ -82,4 +82,5 @@ export const TOWN_ART = {
   pl_defence: ['pl_defence', 113, 124, 49, 34],
   pl_ticket: ['pl_ticket', 59, 84, 26, 18],
   pl_bench: ['pl_bench', 120, 98, 52, 34],
+  pl_fair: ['pl_fair', 156, 125, 67, 34],
 }
