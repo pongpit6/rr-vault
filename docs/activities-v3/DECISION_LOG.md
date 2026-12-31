@@ -885,3 +885,11 @@ Owner (16:22): the minimap and the map look poor, the land must be joined with t
 **After the third look (31 Dec, evening).** The third review ended early at the reviewer's usage limit. It had found two points about the money of a town plot when two devices meet: a house could stand for free when its payment met a farm sale, and the check read the saved adjustment as if it were the balance. Both are repaired: the money of plots is taken out of both sides, settled once per plot, and put back (`plotMoney` in `townMerge.js`). Tested, not reviewed again.
 
 **Two faults found in play.** (1) Holding a button over a monster that parts in two (ice slime, lava slime and others) broke the page: the look ahead named the new half on the turn line before it stood on the field. The look ahead now names only who is there, and the line skips a stranger. (2) On a wide screen the picture followed the hero while a finger drew a row of path stones, so the row ended one square short. The picture now stands still during a drag.
+
+## 140. One account for every house of the town (31 Dec 2026)
+
+Codex's closing check of #139 found two more ways in which two devices could disagree about the money of town plots: the same house pulled down on two devices could give its stones back twice (the log of the demolition was lost at the meeting before), and two houses built and pulled down again on two devices were paid once. Reason: the money was worked out from the change since the shared copy, and a plot that is empty again shows no change.
+
+Now every building has a number (`u`) and one account. While it stands the account is on the plot (`f`, `g`); pulled down, it is closed and kept in `town.gone`. Two closings of one house are one closing. Pulled down on one device and raised on the other means pulled down, and the raising is not charged. Two houses on one plot: the later one stands, the other was never built and costs nothing (`v`). No rule asks which device is newer, so the order of the meetings does not matter. Prices, the 30% that comes back and the limits are unchanged. An app from before is understood (its log says what was pulled down).
+
+Tests: `tests/check-town-plots.mjs`, 4,000 random stories of two to four devices, also with answers of the server that get lost.
