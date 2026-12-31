@@ -11,8 +11,8 @@ const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 /** paths of the save that belong to it: a whole record by its time */
 export const WHOLE = /^farm\.land\.(c|b|o)\.[^.]+$|^farm\.land\.day$/
 export const newer = (path, l, r) => (path === 'farm.land.day' ? (l.d === r.d ? { d: l.d, i: { ...r.i, ...l.i } } : l.d > r.d ? l : r) : path.startsWith('farm.land.o.') && (l.n || 0) !== (r.n || 0) ? ((l.n || 0) > (r.n || 0) ? l : r) : (l.t || 0) >= (r.t || 0) ? l : r)
-/** plants of the old garden that a device with the app of before has picked there, while the other one had moved them here: by the time they were planted */
-const legacy = (b, docs) => { const o = new Set(), P = b?.farm?.herb?.plots || {}; if (docs.some((d) => d?.farm?.land?.t)) for (const d of docs) if (!d?.farm?.land?.t) for (const [k, p] of Object.entries(P)) if (p?.at && d?.farm && d.farm.herb?.plots?.[k]?.at !== p.at) o.add(p.at); return o }
+/** plants of the old garden that a device with the app of before has picked there, while the other one had moved them here: by the time they were planted. What a device moved itself stands in its land.old, also when it moved in after picking */
+const legacy = (b, docs) => { const o = new Set(), P = b?.farm?.herb?.plots || {}; if (docs.some((d) => d?.farm?.land?.t)) for (const d of docs) for (const [k, p] of Object.entries(P)) if (p?.at && d?.farm && d.farm.herb?.plots?.[k]?.at !== p.at && !d.farm.land?.old?.[p.at]) o.add(p.at); return o }
 const CAP = { herb: HERB_SELL_WEEK, pond: FISH_SELL_WEEK }, rcOf = (d) => d?.farm?.walk?.rc || {}
 /**
  * what the land says to receipts that are new to the shared copy, one after the other in the order of the clock:
