@@ -90,7 +90,7 @@ export function CardSheet({ open, onClose, id, rev = false, both = false, day })
             <div className="text-slate-500">ภาพบนไพ่: {c.img}</div>
           </div>
         </div>
-        {all && <div className="flex gap-2">{[false, true].map((v) => <button key={String(v)} onClick={() => setR(v)} className={`px-btn flex-1 justify-center text-xs ${r === v ? '' : 'opacity-50'}`}>{v ? 'กลับหัว' : 'ตั้งตรง'}</button>)}</div>}
+        {all && <div className="flex gap-2">{[false, true].map((v) => <button key={String(v)} onClick={() => setR(v)} className={`px-btn flex-1 justify-center text-xs ${r === v ? '' : 'is-off'}`}>{v ? 'กลับหัว' : 'ตั้งตรง'}</button>)}</div>}
         <Reading id={cur} rev={showRev} />
         {lore && (
           <div className="space-y-2" data-testid="tarot-lore">

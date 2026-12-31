@@ -92,6 +92,7 @@ import { lifeStats, growthOf, lifeBuffs } from './growth'
 import { financeState, finSettings, dcaStatus, ammoCapOf } from './waterfall'
 import { monthStats, monthChapter, CHALLENGE_BY_ID, challengeTarget, suggestChallenges, prevMonth } from './chronicle'
 import { pendingDays, computeTown, computeWallet, priceOf, inflationMult, exchangeRate, EXCHANGE_WEEKLY, BUILDINGS, LEVEL_REQ, HALL, NPC_BY_ID, DECOR_BY_ID, GEM_TO_FIAT, weekKey, NPC_MAX_LV, LAND, LAND_MAX } from './town'
+import { bidOf, goneWith } from './townMerge'
 
 /**
  * Everything RPG is derived from real data, so it syncs with no extra storage.
@@ -887,9 +888,9 @@ export function useRpg() {
     if (collectReady && collect) collect() // V2: a new building never pays for days before it stood
     if (!B || T.plots[i] || T.count(type) >= B.max || !afford(p) || (B.req && !B.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
-    plots[i] = { type, lv: 1, at: now(), f: p.fiat, g: p.gold }
+    const u = `h${Date.now().toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`; plots[i] = { type, lv: 1, at: now(), f: p.fiat, g: p.gold, u }
     sfx('levelup')
-    pay(-p.fiat, -p.gold, { icon: B.emoji, text: `สร้าง${B.name}ในแปลงที่ ${i + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type, lv: 1 }) } }))
+    pay(-p.fiat, -p.gold, { icon: B.emoji, text: `สร้าง${B.name}ในแปลงที่ ${i + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type, lv: 1, b: u }) } }))
     return true
   }
   const upgrade = (i) => {
@@ -901,16 +902,16 @@ export function useRpg() {
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = { ...b, lv: b.lv + 1, up: now(), f: (b.f || 0) + p.fiat, g: (b.g || 0) + p.gold } // what it has cost, for two devices that build apart (townMerge.js)
     sfx('levelup')
-    pay(-p.fiat, -p.gold, { icon: '⬆️', text: `อัปเกรด${B.name}เป็นระดับ ${b.lv + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: b.lv + 1 }) } }))
+    pay(-p.fiat, -p.gold, { icon: '⬆️', text: `อัปเกรด${B.name}เป็นระดับ ${b.lv + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: b.lv + 1, b: bidOf(b, i) }) } }))
     return true
   }
   const demolish = (i) => {
     const b = T.plots[i]; if (!b) return false
-    const refund = Math.round(buildPrice(b.type, 1).fiat * 0.3)
+    const x = now(), refund = Math.round(buildPrice(b.type, 1).fiat * 0.3)
     if (collectReady && collect) collect() // V2: the days it stood are paid before it goes
     const d = fresh(), town = townOf(d), plots = [...town.plots]
     plots[i] = null
-    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: 0, r: refund, at: now() }) } })
+    pay(refund, 0, { icon: '🪓', text: `รื้อ${BUILDINGS[b.type].name} ได้วัสดุคืน` }, { town: { ...town, plots, gone: goneWith(town, b, i, refund, x), log: townLogged(town, { i, type: b.type, lv: 0, r: refund, at: x, b: bidOf(b, i) }) } })
     return true
   }
   const hallPrice = () => (T.town.hall < 3 ? priceOf(HALL.cost[T.town.hall], data, { discount: T.buildDiscount }) : null)

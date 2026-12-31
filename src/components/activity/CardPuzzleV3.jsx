@@ -128,7 +128,7 @@ export default function CardPuzzleV3({ rpg, onClose, title = 'Card Puzzle' }) {
     return <button key={c} type="button" disabled={!!w && inQ < 0} onClick={() => (inQ >= 0 ? setQ(q.filter((x) => x.c !== c)) : add(c))} title={w || undefined} data-testid={`cp-card-${c}`}
       className={`relative rounded-lg border-2 p-1 text-left min-h-[64px] ${T_COL[C.t]} ${selCard === c ? 'ring-2 ring-amber-500' : ''} ${w && inQ < 0 ? 'opacity-45' : ''}`}>
       <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-black grid place-items-center">{C.cost}</span>
-      {inQ >= 0 && <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-black grid place-items-center">{inQ + 1}</span>}
+      {inQ >= 0 && <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-[#2b1a08] text-[11px] font-black grid place-items-center">{inQ + 1}</span>}
       <b className="block text-[12px] leading-tight pl-3">{C.th}</b><span className="block text-[10px] leading-tight">{CP.cardText(c)}</span>
       <span className="block text-[9px] text-slate-600">{C.basic ? 'พื้นฐาน · ทุกเทิร์น' : C.lib ? 'คลังการ์ด · ครั้งเดียว' : 'ยืม · ครั้งเดียว'}{w && inQ < 0 ? ` · ${w}` : ''} <kbd className="hidden md:inline font-mono">{i + 1}</kbd></span></button> }
   const fightPanel = fight && <div className="space-y-2">

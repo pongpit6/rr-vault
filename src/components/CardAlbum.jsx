@@ -43,8 +43,8 @@ function CardSheet({ rpg, sel, onClose, onSwitch }) {
   const sell = () => { const g = rpg.sellCard(mon.id, glow); if (g) showToast(`ขายการ์ดซ้ำได้ ${g.toLocaleString()} FIAT`) }
   const info = <>
         <div className="flex gap-1 text-xs justify-center">
-          <button onClick={() => onSwitch({ id: mon.id, glow: false })} className={`px-btn px-2 py-1 ${!glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-normal">Normal</button>
-          <button onClick={() => onSwitch({ id: mon.id, glow: true })} className={`px-btn px-2 py-1 flex items-center gap-1 ${glow ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="card-glow"><Emo k="em_glow" size={14} /> Glowing</button>
+          <button onClick={() => onSwitch({ id: mon.id, glow: false })} className={`px-btn px-2 py-1 ${!glow ? 'ring-2 ring-slate-900' : 'is-off'}`} data-testid="card-normal">Normal</button>
+          <button onClick={() => onSwitch({ id: mon.id, glow: true })} className={`px-btn px-2 py-1 flex items-center gap-1 ${glow ? 'ring-2 ring-slate-900' : 'is-off'}`} data-testid="card-glow"><Emo k="em_glow" size={14} /> Glowing</button>
         </div>
         <PityBar f={f} mon={mon} glow={glow} />
         <div className="px-inner p-3 text-sm space-y-1">

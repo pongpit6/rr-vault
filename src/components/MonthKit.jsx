@@ -126,7 +126,7 @@ export function MonthEndSheet({ rpg }) {
       {step === 0 ? (
         <>
           <MonthChapter stats={C.prev} prev={null} chapter={C.prevChapter} label="บทที่เพิ่งจบ" />
-          <button className={`${btn} mt-4 w-full bg-teal-500 text-white`} onClick={() => (rpg.monthBoss.chosen ? close() : setStep(1))} data-testid="recap-next">{rpg.monthBoss.chosen ? 'ปิด' : 'ต่อไป: เลือกปีศาจนิสัยเดือนนี้'}</button>
+          <button className={`${btn} mt-4 w-full bg-teal-600 text-white`} onClick={() => (rpg.monthBoss.chosen ? close() : setStep(1))} data-testid="recap-next">{rpg.monthBoss.chosen ? 'ปิด' : 'ต่อไป: เลือกปีศาจนิสัยเดือนนี้'}</button>
         </>
       ) : (
         <>

@@ -560,7 +560,7 @@ function ReimbToggle({ f, set, amount, people, onNewPerson }) {
             {people.map((p) => <button key={p.id} onClick={() => set({ reimbWho: p.id })} className={`text-xs px-3 py-1.5 rounded-xl border ${f.reimbWho === p.id ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200'}`} data-testid="reimb-person">{p.name}</button>)}
             {adding ? (
               <span className="flex gap-1"><input autoFocus className="field !py-1 !w-28 text-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="ชื่อ เช่น ภรรยา" data-testid="reimb-name" />
-                <button className="text-xs px-2 rounded-xl bg-amber-500 text-white" disabled={!name.trim()} onClick={() => { onNewPerson(name); setName(''); setAdding(false) }} data-testid="reimb-add">เพิ่ม</button></span>
+                <button className="text-xs px-2 rounded-xl bg-amber-500 text-[#2b1a08]" disabled={!name.trim()} onClick={() => { onNewPerson(name); setName(''); setAdding(false) }} data-testid="reimb-add">เพิ่ม</button></span>
             ) : <button onClick={() => setAdding(true)} className="text-xs px-3 py-1.5 rounded-xl border border-dashed border-slate-300 text-slate-500">+ เพิ่มคน</button>}
           </div>
           <div className="flex items-center gap-2 text-xs">

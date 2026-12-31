@@ -541,7 +541,7 @@ function QuestBoard({ rpg, bag, showToast }) {
             <div className="flex items-center gap-1 flex-wrap mt-0.5">{Object.entries(x.need).map(([k, v]) => <ItemLink key={k} k={k} className={`inline-flex items-center gap-0.5 text-[10px] !no-underline ${(bag[k] || 0) >= v ? 'text-emerald-700' : 'text-slate-500'}`}><ItemIcon k={k} size={16} />{Math.min(bag[k] || 0, v)}/{v}</ItemLink>)}</div>
             {x.slot && <div className="text-[10px] text-slate-500 truncate" data-testid="quest-map">{WQ_SLOT_NAME[x.slot]} · {MAP_BY_ID[x.map]?.name} · ขั้น {x.band}{x.win != null && !x.done ? <> · ชนะ <WinPct v={x.win} /></> : null}</div>}
             <RewardIcons r={x.reward} className="text-[11px] text-amber-800 mt-0.5" extra={x.slot ? <span className="inline-flex items-center gap-0.5"><Emo e="🎯" size={14} />+วงล้อ</span> : null} /></div>
-          <span className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${x.done ? 'bg-amber-400 text-white' : x.ready ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{x.done ? <><PxIcon name="qb_stamp" size={12} /> ส่งแล้ว</> : x.ready ? 'ส่งได้ ✓' : `ขาด ${missingN(x.need, bag)}`}</span>
+          <span className={`text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${x.done ? 'bg-amber-400 text-[#2b1a08]' : x.ready ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}`}>{x.done ? <><PxIcon name="qb_stamp" size={12} /> ส่งแล้ว</> : x.ready ? 'ส่งได้ ✓' : `ขาด ${missingN(x.need, bag)}`}</span>
         </button>))}</div>
       {q && <Sheet open onClose={() => setSel(null)} title={q.name}>
         <div className="space-y-2 text-xs" data-testid="quest-sheet">
@@ -894,8 +894,8 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <button className="px-btn px-3 py-1 text-xs" onClick={() => onNav(1)} aria-label="ตัวถัดไป" data-testid="mon-next">▶</button>
         </div>}
         <div className="flex gap-1 text-xs" data-testid="mon-form">
-          <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'opacity-50'}`}>Normal</button>
-          <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'opacity-50'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> Glowing Form</button>
+          <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'is-off'}`}>Normal</button>
+          <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'is-off'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> Glowing Form</button>
         </div>
         <div className="flex gap-3 items-center flex-wrap">
           <div className="w-28 h-28 grid place-items-center border-2 border-slate-800 shrink-0" style={{ backgroundImage: `url(./sprites/map_${map.id}${g && NIGHT_BG.includes(map.id) ? '_night' : ''}.png)`, backgroundSize: 'cover', backgroundPosition: 'center bottom', imageRendering: 'pixelated' }}><MonAnim id={mon.id} glow={g} size={92} dim={g ? !gKnown : !known} /></div>

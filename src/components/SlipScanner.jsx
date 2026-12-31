@@ -235,7 +235,7 @@ export default function SlipScanner({ open, onClose, shared }) {
                 </div>
               </div>
               <button onClick={() => upd(r.key, { include: !r.include })} aria-label="เลือก"
-                className={`self-start w-8 h-8 rounded-full grid place-items-center border shrink-0 ${r.include ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-slate-300'}`}>
+                className={`self-start w-8 h-8 rounded-full grid place-items-center border shrink-0 ${r.include ? 'bg-emerald-600 border-emerald-500 text-white' : 'border-slate-300 text-slate-300'}`}>
                 {r.include ? <Check size={16} /> : <X size={15} />}
               </button>
             </div>
@@ -249,7 +249,7 @@ export default function SlipScanner({ open, onClose, shared }) {
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-3 px-3 mt-2.5 pb-0.5">
                 {r.direction === 'in' && owers.map((p) => (
                   <button key={p.who} onClick={() => upd(r.key, { category: `repay:${p.who}` })} data-testid="slip-repay"
-                    className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs ${r.category === `repay:${p.who}` ? 'border-amber-600 bg-amber-500 text-white' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
+                    className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs ${r.category === `repay:${p.who}` ? 'border-amber-600 bg-amber-500 text-[#2b1a08]' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
                     🤝 เงินคืนจาก{nameOf(p.who)} ({p.owed.toLocaleString()})
                   </button>
                 ))}
