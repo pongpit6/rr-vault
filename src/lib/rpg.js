@@ -1944,9 +1944,9 @@ export function useRpg() {
   const landBoons = () => { const f = F(); return LD.boons(landRanks(f), LD.lvOf(LD.landOf(f))) }
   /** the first time he comes: plots that still grow move over with the hours they need, whoever has fish or flowers finds the houses for them */
   const landIn = () => {
-    const f = F(); if (f.land?.t) return false; const hb = HB(f), now = Date.now()
+    const f = F(), hb = HB(f), now = Date.now(); if (f.land?.t && !Object.keys(hb.plots).length) return false
     const g = arriveOn(f, now, (pk, pl) => { if (pl.v !== 3) { const st = HF.plotState(pl, now); return { left: st.left, n: st.yield } } const i = +pk.slice(1), q = GV.advance(pl, now, gvNeighbours(hb, i)); return { left: Math.max(0, q.readyAt - now), n: q.nursery ? 1 : GV.quality(q).score >= 75 ? 3 : 2 } })
-    saveFarm({ ...g, ...(f.pond?.v3 ? { pond: { ...f.pond, v3: null } } : {}) }); return true
+    if (!g) return false; saveFarm({ ...g, ...(f.pond?.v3 ? { pond: { ...f.pond, v3: null } } : {}) }); return true
   }
   /** a week's practice counts until its ceiling, then nothing more is written down */
   const landGrant = (f, game, id, share) => { const wk = weekKey(), w = ACT(f).week?.[game], P = ACT_PAY[game]; if (w?.wk === wk && w.xp >= P.capXp && w.tk >= P.capTk) return { f, xp: 0, tk: 0 }; const g = actGrant(ACT(f), game, id, share, wk); return { f: { ...f, act: g.act }, xp: g.xp, tk: g.tk, levelUp: g.levelUp } }
@@ -1973,7 +1973,7 @@ export function useRpg() {
   /** a fish of the box becomes fresh fish for the kitchen, those in the tanks stay */
   const landFillet = (uids) => { const f = F(), pd = PD(f), list = [...new Set(uids)].filter((u) => pd.fish[u] && !AQ.inTank(pd).has(u)); if (!list.length) return 0; const n = list.reduce((a, u) => a + WT.MEAT[HF.FISH_SP[pd.fish[u].sp].rarity], 0); let g = { ...f, pond: takeFish(pd, list) }; for (const u of list) g = settleWalk(g, anewId(g, `ld:x:${u}`), { add: { 'land.g.fish': WT.MEAT[HF.FISH_SP[pd.fish[u].sp].rarity] }, y: [u, pd.fish[u]] }) || g; saveFarm(g); sfx('bag_in'); return n }
   /** fresh fish back into the box: he would rather keep the one he has just caught */
-  const landKeep = (res) => { const f = F(), pd = PD(f), L = LD.landOf(f), n = WT.MEAT[HF.FISH_SP[res.sp].rarity]; if ((L.g.fish || 0) < n) return null; const uid = walkId(todayBkk()), g = settleWalk(f, `ld:w:${uid}`, { add: { 'land.g.fish': -n } }); if (!g) return null; saveFarm({ ...g, pond: { ...pd, fish: { ...pd.fish, [uid]: { sp: res.sp, grade: res.grade, day: todayBkk(), zone: res.zone, src: 'wild', weightG: res.g } } } }); return uid }
+  const landKeep = (res) => { const f = F(), pd = PD(f), L = LD.landOf(f), n = WT.MEAT[HF.FISH_SP[res.sp].rarity]; if ((L.g.fish || 0) < n) return null; const uid = walkId(todayBkk()), g = settleWalk(f, `ld:w:${uid}`, { add: { 'land.g.fish': -n }, z: uid }); if (!g) return null; saveFarm({ ...g, pond: { ...pd, fish: { ...pd.fish, [uid]: { sp: res.sp, grade: res.grade, day: todayBkk(), zone: res.zone, src: 'wild', weightG: res.g } } } }); return uid }
   /** the magic bait of the race game, for the next look into the water */
   const landLure = () => { const f = F(), pd = PD(f); if (pd.lure === todayBkk()) return false; const l = BN.useItem(f, 'bait'); if (!l) return false; saveFarm({ ...l.f, pond: { ...pd, lure: todayBkk() } }); return true }
   const pondSell = (uids) => {

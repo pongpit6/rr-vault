@@ -123,7 +123,7 @@ export default function LandPlay({ rpg, spot = null, onClose }) {
 
   /* ---------- start and stop ---------- */
   useEffect(() => {
-    alive.current = true; const first = !rpg.farm.land?.t; if (first) { rpg.landIn(); V.current.f = useStore.getState().items.rpg?.data?.farm || rpg.farm; setPanel({ k: 'hello' }) }
+    alive.current = true; const first = !rpg.farm.land?.t; if (!first && Object.keys(rpg.farm.herb?.plots || {}).length) rpg.landIn(); if (first) { rpg.landIn(); V.current.f = useStore.getState().items.rpg?.data?.farm || rpg.farm; setPanel({ k: 'hello' }) }
     const s = (st.current = new LandStage(cv.current, { actAt: (x, y) => { const a = actAt.current(x, y); if (a?.now) { setTimeout(() => work.current({ ...a, x, y }), 0) } return a }, work: (j) => work.current(j), onGhost: (x, y) => T.current.ghost && ghostAt(T.current.ghost, x, y), onUse: (e) => use.current(e), onNear: (e) => setNear(e), onExit: () => { flush(); onClose(); openWalk('town', { x: 18, y: 31.4 }); return true }, onStuck: () => say('ไปตรงนั้นไม่ได้ มีของขวางอยู่'), onTouch: () => {}, onPick: () => {}, onRest: () => {} }))
     const fit = () => { const r = box.current?.getBoundingClientRect(); if (!r) return; s.size(r.width, r.height, Math.min(3, window.devicePixelRatio || 1)) }; s.zoom = zoomN; fit(); const o = new ResizeObserver(fit); o.observe(box.current); if (import.meta.env.DEV) window.__land = { full: setFull, s, V, R, run, flush, land, LD } // for the browser tests
     let at = { x: 21, y: 6.4 }; try { const q = JSON.parse(localStorage.getItem('ld_at') || 'null'); if (q && spot !== 'gate') at = q } catch { /* none */ } if (spot === 'fish') at = { x: 39, y: 10.95 }; if (spot === 'bed') at = { x: 16.5, y: 12.6 }; if (spot === 'gate') at = { x: 21, y: 2.8 }

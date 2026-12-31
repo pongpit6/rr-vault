@@ -70,6 +70,9 @@ export function deeds(f0, ops, c) {
 export const standing = (L, k) => Object.values(L.b).some((b) => b.k === k && b.x != null)
 /** the first step on his land: what the old garden still grows comes along, what he had already brought home (fresh fish) stays, the first seeds are given once, on whichever device */
 export function arriveOn(f, now, state) {
-  if (f.land?.t) return null; const was = L0.landOf(f), L = { ...L0.moveIn(f, now, state), g: was.g, n: was.n }
-  const n = settle({ ...f, land: L, herb: { inv: {}, found: {}, ...f.herb, plots: {} } }, 'ld:i:0', { add: Object.fromEntries(Object.entries(L0.FIRST).map(([k, v]) => [`land.g.${k}`, v])), t: now }); return n || { ...f, land: L }
+  const plots = Object.values(f.herb?.plots || {}).filter((p) => p?.at && HERB[p.herb]), old = { ...(f.land?.old || {}), ...Object.fromEntries(plots.map((p) => [p.at, 1])) }, empty = { inv: {}, found: {}, ...f.herb, plots: {} }
+  // sown in the old garden by a phone that still had the app of before: the seed comes to him
+  if (f.land?.t) { if (!Object.keys(f.herb?.plots || {}).length) return null; let g = f; for (const p of plots) if (!f.land.old?.[p.at]) g = settle(g, `ld:i:${p.at}`, { add: { [`land.g.s:${p.herb}`]: 1 }, t: now }) || g; return { ...g, herb: empty, land: { ...g.land, old } } }
+  const was = L0.landOf(f), L = { ...L0.moveIn(f, now, state), g: was.g, n: was.n, old }
+  const n = settle({ ...f, land: L, herb: empty }, 'ld:i:0', { add: Object.fromEntries(Object.entries(L0.FIRST).map(([k, v]) => [`land.g.${k}`, v])), t: now }); return n || { ...f, land: L }
 }

@@ -6,7 +6,7 @@
  */
 import { addCard } from '../cards'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' ? x : 0)
-export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 220 }
+export const KEEP = 260, limit = { keep: KEEP, quests: 400, weekly: 120, gifts: 50, land: 220, sales: 200, finds: 60 }
 /** 'bag.t:wolf' → its value; ids may hold dots nowhere, so a plain split is enough */
 export const at = (f, path) => path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), f)
 /** a copy of farm with a number put at a path */
@@ -16,9 +16,9 @@ export const paid = (f, id) => !!f.walk?.rc?.[id]
 /** the last try of a receipt was undone when two devices met (each new try carries one x more: anewId) */
 export const refused = (rc, id) => { let no = false; for (; rc[id]; id += 'x') { if (!rc[id].no) return false; no = true } return no }
 export const anewId = (f, id) => { while (f.walk?.rc?.[id]?.no) id += 'x'; return id }
-/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); what is done once in a life ('q:sm1:0', the 96 costumes) never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
+/** the oldest are forgotten: of hand-ins and gifts far later than of hunts (there are few, and they pay more); sales under a weekly ceiling outlast their week (never more than 170 fit into one); what is done once in a life ('q:sm1:0', the 96 costumes) never. Of weekly ones ('q:gu7:2026-12-28') the last 120: three months of all of them on a device that is away */
 const last = (l, n) => (l.length <= n ? l : l.sort((a, b) => b[1].t - a[1].t).slice(0, n))
-const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = [], land = []; for (const e of l) (/^(q:[^:]+:0x*|cos:.+|ld:[fi]:.+)$/.test(e[0]) ? ever : e[0].startsWith('ld:') ? land : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep), ...last(land, limit.land)]) }
+export const trim = (rc) => { const l = Object.entries(rc); if (l.length <= limit.keep) return rc; const ever = [], week = [], quest = [], hunt = [], land = [], sale = [], find = []; for (const e of l) (e[1].q ? sale : e[0].startsWith('ld:g:') ? find : /^(q:[^:]+:0x*|cos:.+|ld:[fi]:.+)$/.test(e[0]) ? ever : e[0].startsWith('ld:') ? land : /^q:[^:]+:\d{4}-/.test(e[0]) ? week : /^(q|gift):/.test(e[0]) ? quest : hunt).push(e); return Object.fromEntries([...ever, ...last(week, limit.weekly), ...last(quest, limit.quests), ...last(hunt, limit.keep), ...last(land, limit.land), ...last(sale, limit.sales), ...last(find, limit.finds)]) }
 /** EXP by hand gets less the longer the day (owner 30 Dec 2026): kills of the day so far → share */
 export const STEPS = [[60, 0.5], [150, 0.25], [Infinity, 0.1]]
 export const stepOf = (n) => STEPS.find(([to]) => n < to)[1]
@@ -40,12 +40,12 @@ const stOf = (f) => ({ d: f.walk?.day?.d || '', n: num(f.walk?.day?.n), raw: num
 export const lengthen = (cur, i, t) => ({ id: i.id, to: (cur?.id === i.id && cur.to > t ? cur.to : t) + i.days * 864e5 })
 /**
  * apply a receipt: → new farm, or null when it was paid before or would take what is not there.
- * add = numbers by path · x, w, day = EXP of every monster, who gets it, the day · eq = the pieces of equipment that came · fiat = paid at once for pieces sold (lib/rpg.js pays it) · i = something that works for days · q = [what is sold, week, FIAT] for the weekly ceilings · y = [number, fish] that left the box (land/merge.js) · c = cards ('n:wolf', glowing 'g:wolf', for the hundredth win 'pn:', 'pg:')
+ * add = numbers by path · x, w, day = EXP of every monster, who gets it, the day · eq = the pieces of equipment that came · fiat = paid at once for pieces sold (lib/rpg.js pays it) · i = something that works for days · q = [what is sold, week, FIAT] for the weekly ceilings · y = [number, fish] that left the box, z = number of a fish that went back into it (land/merge.js) · c = cards ('n:wolf', glowing 'g:wolf', for the hundredth win 'pn:', 'pg:')
  */
-export function settle(f, id, { add = {}, eq = null, day = null, x = null, w = null, fiat = 0, i = null, c = null, q = null, y = null, t = Date.now() }) {
+export function settle(f, id, { add = {}, eq = null, day = null, x = null, w = null, fiat = 0, i = null, c = null, q = null, y = null, z = null, t = Date.now() }) {
   if (paid(f, id)) return null; let out = f
   for (const [p, n] of Object.entries(add)) { if (n < 0 && num(at(out, p)) + n < 0) return null; out = addTo(out, p, n) }
-  const st = stOf(f), rec = { t, add, ...(eq?.length ? { eq } : {}), ...(x ? { x, w, day, n0: st.d === day ? st.n : 0 } : {}), ...(fiat ? { fiat } : {}), ...(i ? { i } : {}), ...(c?.length ? { c } : {}), ...(q ? { q } : {}), ...(y ? { y } : {}) }
+  const st = stOf(f), rec = { t, add, ...(eq?.length ? { eq } : {}), ...(x ? { x, w, day, n0: st.d === day ? st.n : 0 } : {}), ...(fiat ? { fiat } : {}), ...(i ? { i } : {}), ...(c?.length ? { c } : {}), ...(q ? { q } : {}), ...(y ? { y } : {}), ...(z ? { z } : {}) }
   if (x) {
     const c = count(st, [rec]), h = out.huntXp, xp = Math.floor(c.raw + 1e-6); out = put(put(out, 'walk.day', { d: c.d, n: c.n }), 'walk.xr', rnd4(c.raw - xp)); if (xp) for (const k of w || []) out = addTo(out, `mxp.${k}`, xp)
     out = { ...out, huntXp: { date: day, day: (h?.date === day ? num(h.day) : 0) + xp, total: num(h?.total) + xp } }
@@ -71,7 +71,7 @@ const paidLong = (k, f, B) => {
   const g = /^gift:(\d+)x*$/.exec(k); if (g) return num(w.q?.gifts) > +g[1]; if (k === 'escort') return !!w.q?.escort; if (k.startsWith('c:')) return !!w.open?.[k.slice(2)]; if (k.startsWith('cos:')) return !!f.cos?.own?.[stem(k).slice(4).replace(':', '_')]
   // his land: a square that was cleared, a plant that no longer stands there, a wish that was granted, a gift of a day that is over
   // (only what the shared copy still had can be gone on the other device because it was used there)
-  if (k.startsWith('ld:')) { const [, t, a, b, i] = k.split(':'), l = f.land || {}, c = l.c?.[`${a}:${b}`], c0 = B.land?.c?.[`${a}:${b}`]; return t === 'c' ? !!c : t === 'h' ? c0?.p?.id === +i && !!c && c.t > c0.t && c.p?.id !== +i : t === 'l' ? c0?.m === +i && !!c && c.m !== +i : t === 'o' ? num(l.o?.[a]?.n) > +b : t === 'f' ? (a[0] === 'h' ? num(l.lv) >= +a[1] : !!l.lots?.[a]) : t === 'b' ? !!(l.b?.[a] || l.b?.[stem(a)]) : t === 'x' ? [a, stem(a)].some((u) => B.pond?.fish?.[u] && !f.pond?.fish?.[u]) : t === 'i' ? !!l.t : false }
+  if (k.startsWith('ld:')) { const [, t, a, b, i] = k.split(':'), l = f.land || {}, c = l.c?.[`${a}:${b}`], c0 = B.land?.c?.[`${a}:${b}`]; return t === 'c' ? !!c : t === 'h' ? c0?.p?.id === +i && !!c && c.t > c0.t && c.p?.id !== +i : t === 'l' ? c0?.m === +i && !!c && c.m !== +i : t === 'o' ? num(l.o?.[a]?.n) > +b : t === 'f' ? (a[0] === 'h' ? num(l.lv) >= +a[1] : !!l.lots?.[a]) : t === 'b' ? !!(l.b?.[a] || l.b?.[stem(a)]) : t === 'g' ? l.day?.d === a && !!l.day.i?.[b] : t === 'x' ? [k.slice(5), stem(k.slice(5))].some((u) => B.pond?.fish?.[u] && !f.pond?.fish?.[u]) : t === 'i' ? !!l.t : false }
   const q = /^q:([^:]+):(.+?)x*$/.exec(k); return !!q && (!!w.q?.[`d:${q[1]}`] || !!w.q?.[`d:${q[1]}@${q[2]}`] || num(w.q?.[`n:${q[1]}`]) > +q[2])
 }
 /** rules = what the land has to say (land/merge.js): no(id, receipt) → true when it cannot count, lost(id) tells it of every one that does not */
@@ -94,7 +94,7 @@ export function mergeWalk(base, local, remote, out, rules = null) {
   // one hand-in is one hand-in, whatever number its second try got ('q:gu7:W1' here, 'q:gu7:W1x' there): the earlier one counts.
   // A quest for something counted that he handed in stays his, even if the win that filled it turns out to be the later result of a pack both devices beat: he did win it, and nothing honest is ever taken back.
   const had = new Map(Object.keys(rb).filter((k) => /^(q|gift|cos):/.test(k) && !rb[k].no && !old[k] && !rl[k]?.no && !rr[k]?.no).map((k) => [stem(k), k])), once = (k) => { if (!/^(q|gift|cos):/.test(k)) return false; const s = stem(k), h = had.get(s); if (h && h !== k) return true; had.set(s, k); return false }
-  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || (x.add['walk.q.gifts'] && run['walk.q.gifts'] >= limit.gifts) || once(k) || rules?.no(k, x)) { off.push(k); rules?.lost(k); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
+  for (const [k, x] of all) { if (Object.entries(x.add).some(([p, n]) => n < 0 && run[p] + n < 0) || (x.add['walk.q.gifts'] && run['walk.q.gifts'] >= limit.gifts) || once(k) || rules?.no(k, x)) { off.push(k); rules?.lost(k, x); continue } for (const [p, n] of Object.entries(x.add)) run[p] += n }
   for (const p of paths) f = put(f, p, Math.max(0, Math.round(run[p] * 1000) / 1000))
   const rc = { ...rb, ...r0, ...l0 }; for (const k of shut) delete rc[k]; for (const [k, x] of all) rc[k] = x
   for (const k of new Set([...off, ...Object.keys(rc).filter((q) => rl[q]?.no || rr[q]?.no)])) rc[k] = { t: (one(k) || rc[k]).t, add: {}, no: 1 }
@@ -109,7 +109,8 @@ export function mergeWalk(base, local, remote, out, rules = null) {
   // what follows is counted for receipts that are new to the shared copy only
   const news = (l) => l.filter((k) => !old[k]), nl = news(fl), nr = news(fr), na = all.filter(([k]) => !old[k])
   // money for pieces sold at once: taken out of what gameMerge.js added up, and put back once for every pack
-  const cash = (l, r) => l.reduce((a, k) => a + num(r[k].fiat), 0), ml = cash(nl, rl), mr = cash(nr, rr), add2 = (a, b) => (a === b ? a : a + b), dfl = num(local?.fiat) - num(base?.fiat), dfr = num(remote?.fiat) - num(base?.fiat), fiat = nl.some((k) => rl[k].fiat) || nr.some((k) => rr[k].fiat) ? num(out.fiat) - add2(dfl, dfr) + add2(dfl - ml, dfr - mr) + na.reduce((a, [k, x]) => a + (off.includes(k) ? 0 : num(x.fiat)), 0) : out.fiat
+  // (one of the shared copy that was undone since is taken out of that too, and counted anew like the things of the bag)
+  const cash = (l, r) => l.reduce((a, k) => a + num(r[k].fiat), 0), mb = cash(moved, rb), ml = cash(fl, rl), mr = cash(fr, rr), add2 = (a, b) => (a === b ? a : a + b), dfl = num(local?.fiat) - num(base?.fiat), dfr = num(remote?.fiat) - num(base?.fiat), fiat = [[moved, rb], [fl, rl], [fr, rr]].some(([l, r]) => l.some((k) => r[k].fiat)) ? num(out.fiat) - add2(dfl, dfr) - mb + add2(dfl + mb - ml, dfr + mb - mr) + all.reduce((a, [k, x]) => a + (off.includes(k) ? 0 : num(x.fiat)), 0) : out.fiat
   // cards: gameMerge.js keeps the larger number of the two; the ones the other device found in packs of its own are added. The card for so many wins comes once in all
   const cardsOf = (l, r, o) => { const n = {}; for (const k of l) if (!shut.has(k) && !(o[k] && !o[k].no)) for (const c of r[k].c || []) n[c] = num(n[c]) + 1; return n }, cl = cardsOf(nl, rl, rr), cr = cardsOf(nr, rr, rl)
   for (const key of new Set([...Object.keys(cl), ...Object.keys(cr)].map((c) => c.replace(/^p/, '')))) { const [a, b] = [cl, cr].map((c) => num(c[key])), [p, q] = [cl, cr].map((c) => num(c[`p${key}`])), more = a + b + Math.max(p, q) - Math.max(a + p, b + q); for (let i = 0; i < more; i++) addCard(f, key.slice(2), key[0] === 'g') }
@@ -129,5 +130,5 @@ export function mergeWalk(base, local, remote, out, rules = null) {
   const days = na.filter(([k, x]) => x.i && !off.includes(k)); if (days.length) f = { ...f, walk: { ...f.walk, idle: days.reduce((cur, [, x]) => lengthen(cur, x.i, x.t), B.walk?.idle) } }
   // the elite counts the wins after its fall: those the other device had before it are not among them. One that fell before the two parted keeps its count
   for (const [k, e] of Object.entries(f.walk?.sp || {})) if (e.l && k.endsWith(':elite')) { const mine = L.walk?.sp?.[k]?.t === e.t ? [L, l0] : [R, r0], own = num(mine[0].kills?.[e.l]) - num(mine[0].walk?.sp?.[k]?.k), other = all.reduce((a, [id, x]) => a + (!mine[1][id] && x.t > e.t && !off.includes(id) ? num(x.add[`kills.${e.l}`]) : 0), 0), b0 = B.walk?.sp?.[k], n = b0?.t === e.t ? num(b0.k) : Math.max(0, num(f.kills?.[e.l]) - own - other); if (n !== e.k) f = put(f, 'walk.sp', { ...f.walk.sp, [k]: { ...e, k: n } }) }
-  return { ...out, ...(fiat !== out.fiat ? { fiat } : {}), farm: { ...f, walk: { ...f.walk, rc: trim(rc) } } }
+  return { ...out, ...(fiat !== out.fiat ? { fiat } : {}), farm: { ...f, walk: { ...f.walk, rc: rules ? rc : trim(rc) } } } // with the land to come, it forgets the oldest only after it has read them
 }
