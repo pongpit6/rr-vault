@@ -35,7 +35,7 @@ try {
   ok(src('src/App.jsx').includes("tab !== 'vault' && <nav"), 'no second bottom bar in the game')
   // building history
   ok((rpg.match(/collectReady && collect\) collect\(\)/g) || []).length >= 3, 'build, upgrade and demolish pay earned days first')
-  ok(rpg.includes('log: townLogged(town, { i, type, lv: 1 })'), 'build is logged per day')
+  ok(rpg.includes('log: townLogged(town, { i, type, lv: 1, b: u })'), 'build is logged per day')
 } finally { await sv.close() }
 console.log(`${n - fails}/${n} V2 remaining-item checks passed`)
 process.exit(fails ? 1 : 0)
