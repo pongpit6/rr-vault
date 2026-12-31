@@ -5,7 +5,7 @@ import { SubLogo } from '../components/Logos'
 import { AccountChips } from '../components/TxnForm'
 import { useStore, selectList } from '../store'
 import { useVault } from '../lib/useVault'
-import { SUB_PRESETS, monthlyOf, thbOf, processDueSubs, nextOf, dayOf } from '../lib/subs'
+import { SUB_PRESETS, monthlyOf, thbOf, processDueSubs, nextOf, dayOf, withDay, paidOf } from '../lib/subs'
 import { fxUSDTHB, hasUsdRate } from '../lib/prices'
 import { evalAmount, shortDate, todayISO, round2, pmoney } from '../lib/format'
 import { isDebt } from '../lib/defaults'
@@ -112,7 +112,7 @@ export function SubForm({ open, initial, onClose }) {
     const card = accounts.find((a) => a.type === 'credit' && !a.archived)
     setF({
       name: '', domain: '', amountStr: '', currency: 'THB', cycle: 'monthly', nextDate: todayISO(), account: card?.id || settings.allocation.targets.cash,
-      auto: true, active: true, ...initial, ...(initial?.amount ? { amountStr: String(initial.amount) } : {}),
+      auto: true, active: true, ...(initial?.id ? withDay(initial, paidOf(useStore.getState().items, initial.id)) : initial), ...(initial?.amount ? { amountStr: String(initial.amount) } : {}),
       step: initial?.id ? 'form' : 'pick',
     })
   }, [open]) // eslint-disable-line

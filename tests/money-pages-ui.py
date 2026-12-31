@@ -11,6 +11,7 @@ SEED = """()=>new Promise(res=>{const r=indexedDB.open('keyval-store');r.onsucce
  put('txn',{id:'tp',kind:'expense',amount:7777,note:'ประกันสุขภาพแม่',date:y+'-02-02'});
  put('settings',{id:'settings',tax:{[y]:{parents:12000,withheld:43210,life:30000}}});
  put('sub',{id:'su',name:'Dollar',active:true,auto:true,currency:'USD',amount:23,cycle:'monthly',nextDate:y+'-01-31',account:'x'});
+ put('sub',{id:'sb',name:'Baht',active:true,auto:false,currency:'THB',amount:55,cycle:'monthly',nextDate:(y+1)+'-02-28',account:'x'});put('txn',{id:'sub-sb-'+(y+1)+'-01-31',kind:'expense',amount:55,date:(y+1)+'-01-31',subId:'sb'});
  st.put(i,'vault:items')};tx.oncomplete=()=>res(1)}})"""
 READ = """()=>new Promise(res=>{const r=indexedDB.open('keyval-store');r.onsuccess=()=>{const g=r.result.transaction('keyval').objectStore('keyval').get('vault:items');g.onsuccess=()=>res(g.result)}})"""
 with sync_playwright() as p:
@@ -38,6 +39,7 @@ with sync_playwright() as p:
     pg.get_by_text('Dollar').click(); w(600); ok(T('sub-amount').evaluate('e=>getComputedStyle(e).webkitTextSecurity') == 'disc', 'the editor shows the amount')
     page('tax'); pg.get_by_text('กรอกเพิ่มเอง').click(); w(300); t = T('tax').inner_text(); leak = [x for x in ('43,210', '91,234', '1,094', '7,777', '12,000') if x in t]; ok(not leak, f'hidden page shows {leak}')
     ok(pg.evaluate("()=>[...document.querySelectorAll('[data-testid=tax] input[type=number]')].every(e=>getComputedStyle(e).webkitTextSecurity==='disc')"), 'typed amounts show'); ok(pg.evaluate("()=>[...document.querySelectorAll('[data-testid=tax-calc] .bg-ac')].every(e=>e.style.width==='0%')"), 'the bars tell'); pg.screenshot(path=f'/tmp/wk/taxh{W}.png', full_page=True)
+    page('subs'); pg.get_by_text('Baht').click(); w(500); ok('31' in T('sub-day').inner_text(), 'the lost day is not in the editor'); pg.get_by_role('button', name='บันทึก', exact=True).click(); w(700); ok(pg.evaluate(READ)['sb']['data']['day'] == 31, 'saved without its day')
     rate['on'] = True; page(here); w(3500); its = pg.evaluate(READ); got = [v['data']['amount'] for k, v in its.items() if k.startswith('sub-su-')]; ok(got and set(got) == {747.5}, f'after the rate {got}')
     d = its['su']['data']; ok(d['day'] == 31, f'day {d.get("day")}')
     ok(not er, f'errors {er[:2]}'); b.close()

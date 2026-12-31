@@ -46,7 +46,7 @@ try {
     // each bracket, against the sum written out by hand
     for (const [net, tax] of [[150000, 0], [300000, 7500], [500000, 27500], [750000, 65000], [1000000, 115000], [2000000, 365000], [5000000, 1265000], [6000000, 1615000]]) ok(X.taxOn(net).tax === tax, `bracket ${net}`)
     // 7: whose insurance
-    for (const [w, id] of [['ประกันสุขภาพแม่', 'parents'], ['ประกันสุขภาพคุณพ่อ', 'parents'], ['ประกันพ่อแม่', 'parents'], ['ประกันสุขภาพมารดา', 'parents'], ['ประกันชีวิตแม่', undefined], ['ประกันสุขภาพ', 'health'], ['ประกันชีวิต', 'life'], ['ประกันสังคม', 'ss'], ['ข้าวกับแม่', undefined], ['ประกันรถยนต์พ่อ', undefined], ['ประกันอัคคีภัยบ้านแม่', undefined], ['life insurance พ่อ', undefined], ['AIA แม่', undefined], ['health insurance mother', 'parents'], ['ประกันสุขภาพ แม่นยำ', 'health'], ['ประกันสังคมแม่บ้าน', 'ss']]) ok(X.deductionOf(w)?.id === id, `${w} → ${X.deductionOf(w)?.id}`)
+    for (const [w, id] of [['ประกันสุขภาพแม่', 'parents'], ['ประกันสุขภาพคุณพ่อ', 'parents'], ['ประกันพ่อแม่', 'parents'], ['ประกันสุขภาพมารดา', 'parents'], ['ประกันชีวิตแม่', undefined], ['ประกันสุขภาพ', 'health'], ['ประกันชีวิต', 'life'], ['ประกันสังคม', 'ss'], ['ข้าวกับแม่', undefined], ['ประกันรถยนต์พ่อ', undefined], ['ประกันอัคคีภัยบ้านแม่', undefined], ['life insurance พ่อ', undefined], ['AIA แม่', undefined], ['ประกันพ่อแม่ (ประกันชีวิต)', undefined], ['ประกันพ่อแม่ รถยนต์', undefined], ['health insurance mother', 'parents'], ['ประกันสุขภาพ แม่นยำ', 'health'], ['ประกันสังคมแม่บ้าน', 'ss']]) ok(X.deductionOf(w)?.id === id, `${w} → ${X.deductionOf(w)?.id}`)
     // 4: the 31st stays the 31st
     const walk = (sub, n) => { const out = []; let d = sub.nextDate; for (let i = 0; i < n; i++) { d = S.nextOf(sub, d); out.push(d) } return out.join(' ') }
     ok(walk({ cycle: 'monthly', nextDate: '2027-01-31' }, 4) === '2027-02-28 2027-03-31 2027-04-30 2027-05-31', walk({ cycle: 'monthly', nextDate: '2027-01-31' }, 4))
@@ -64,6 +64,7 @@ try {
     const run2 = (sub2, ids) => { const got = []; Q.useStore.setState({ items: { u: { id: 'u', kind: 'sub', data: { ...sub, ...sub2 } }, ...Object.fromEntries(ids.map((d) => [`sub-u-${d}`, { id: `sub-u-${d}`, kind: 'txn', data: {} }])) }, put: (k, d) => k === 'txn' && got.push(d.date) }); S.processDueSubs(); return got.filter((d) => d < '2026-06').join(' ') }
     ok(run2({ nextDate: '2026-02-28' }, ['2026-01-31']) === '2026-02-28 2026-03-31 2026-04-30 2026-05-31', `lost day ${run2({ nextDate: '2026-02-28' }, ['2026-01-31'])}`)
     ok(run2({ nextDate: '2026-03-31', day: 31 }, ['2026-02-28', '2026-03-28', '2026-04-28']) === '2026-05-31', `twice ${run2({ nextDate: '2026-03-31', day: 31 }, ['2026-02-28', '2026-03-28', '2026-04-28'])}`)
+    ok(run2({ nextDate: '2026-03-28', day: 28 }, ['2026-03-25']).startsWith('2026-03-28') && run2({ nextDate: '2026-03-31', day: 31 }, ['2026-03-28']).startsWith('2026-03-31'), 'a changed date is skipped')
     ok(run2({ nextDate: '2026-02-20' }, ['2026-02-03']).startsWith('2026-02-20 2026-03-20'), 'a new date in the same month is a payment of its own')
     Q.useStore.setState(old, true)
     // 5: a lot bought during the day counts from what was paid

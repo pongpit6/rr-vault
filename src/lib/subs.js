@@ -36,6 +36,8 @@ export function addCycle(iso, cycle, n = 1, day = 0) {
 
 /** the day of the month a payment belongs to; one saved before 31 Dec 2026 has none and takes the day of its next date */
 export const dayOf = (s) => Math.max(+s.day || 0, +String(s.nextDate || '').slice(8, 10) || 0)
+/** the dates already written for a sub, deleted ones too */
+export const paidOf = (items, id) => { const p = `sub-${id}-`; return Object.keys(items).filter((k) => k.startsWith(p) && k.length === p.length + 10).map((k) => k.slice(-10)) }
 /**
  * A sub without its day (saved before, or by a device that still runs an older version) gets it back from its last payment: 28 Feb after 31 Jan is
  * the short month of a 31st. paid = the dates already written for it.
@@ -63,12 +65,12 @@ export function processDueSubs() {
   const subs = selectList(st.items, 'sub')
   const today = todayISO()
   let posted = 0
-  const paidOf = (id) => { const p = `sub-${id}-`; return Object.keys(st.items).filter((k) => k.startsWith(p) && k.length === p.length + 10).map((k) => k.slice(-10)) }
   for (const raw of subs) {
     if (!raw.active || !raw.auto || !raw.nextDate) continue
-    const paid = paidOf(raw.id), s = withDay(raw, paid)
-    // another device may have written the same payment a day or three earlier in a short month: one month, one payment
-    const written = (d) => s.cycle !== 'weekly' && paid.some((q) => q.slice(0, 7) === d.slice(0, 7) && Math.abs(+q.slice(8) - +d.slice(8)) <= 3 && +d.slice(8) >= 28)
+    const paid = paidOf(st.items, raw.id), s = withDay(raw, paid)
+    // an older version carried the last day of a short month on (28 Feb, 28 Mar): that is the payment of this month, not one more
+    const slid = (q) => paid.some((e) => e < q && e.slice(8) === q.slice(8) && +e.slice(8) === new Date(+e.slice(0, 4), +e.slice(5, 7), 0).getDate())
+    const written = (d) => s.cycle === 'monthly' && dayOf(s) > 28 && paid.some((q) => q.slice(0, 7) === d.slice(0, 7) && q < d && +q.slice(8) >= 28 && slid(q))
     if (!s.active || !s.auto || !s.nextDate || !s.amount) continue
     if (s.currency === 'USD' && !rated) continue // no dollar rate on this device yet: it waits and is written with a real one, never with a guess
     let next = s.nextDate, guard = 0
