@@ -18,17 +18,17 @@
 import { meet } from './walk/hurt'
 import { agreed, mergeLast, mergeOn } from './walk/lease'
 import { mergeWalk } from './walk/receipts'
-import { mergeLand, newer as landNewer, WHOLE } from './land/merge'
+import { landRules, mergeLand, newer as landNewer, WHOLE } from './land/merge'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** paths matched per level ('*' = any key) */
 export const SUM = ['fiat', 'gold']
-export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*', 'farm.herb.inv.*', 'farm.pond.pts', 'farm.bench.it.*', 'farm.bench.part.*', 'farm.bench.pot.*', 'farm.walk.kit.*']
+export const STOCK = ['farm.bag.*', 'farm.potions', 'farm.eq.shards', 'farm.camp.sup', 'farm.hourly.bank', 'farm.meals', 'farm.tickets.bal', 'farm.fishing.pts', 'farm.duel.coin', 'farm.duel.dust', 'farm.duel.cards.*', 'farm.herb.inv.*', 'farm.pond.pts', 'farm.bench.it.*', 'farm.bench.part.*', 'farm.bench.pot.*', 'farm.walk.kit.*', 'farm.land.g.*']
 const hit = (list, path) => list.some((p) => { const a = p.split('.'), b = path.split('.'); return a.length === b.length && a.every((x, i) => x === '*' || x === b[i]) })
 
 /** records of one day, week or month, and the field that says which */
-const PERIOD = [[/^farm\.(act\.help|merchant\.rush)$/, 'd'], [/^farm\.exch\.[^.]+$/, 'key'], [/^farm\.act\.(week\.\w+|journal)$/, 'wk']]
+const PERIOD = [[/^farm\.(act\.help|merchant\.rush)$/, 'd'], [/^farm\.exch\.[^.]+$/, 'key'], [/^farm\.act\.(week\.\w+|journal)$/, 'wk'], [/^farm\.(herb|pond)\.sold$/, 'wk']]
 function merge3(base, local, remote, path, localNewer) {
   if (same(local, remote)) return local
   if (same(base, local)) return remote
@@ -124,6 +124,8 @@ const told = (l, r) => { const last = mergeLast(l?.farm?.walk?.last, r?.farm?.wa
 /** merged data + whether it differs from what the server has (then it must be pushed) */
 export function mergeGame3(base, local, remote) {
   const { b, l: l0, r: r0, deal } = agree(base, local.data, remote.data), both = isObj(l0) && isObj(r0) && !same(b, l0) && !same(b, r0), [l, r] = both ? told(l0, r0) : [l0, r0], newer = local.rev > remote.rev, out = isObj(l) && isObj(r) ? mergeGear(b, l, r, merge3(b, l, r, '', newer), newer) : merge3(b, l, r, '', newer)
-  const data = both ? field(once(clocks(mergeLand(b, l, r, mergeWalk(b, l, r, mergeDeals(b, l, r, out, deal))), l, r), l, r, newer), l, r) : out
+  // the walk and the land: every receipt once, with what the land has to say about it
+  const landed = (o) => { const rules = landRules(b, l, r, o); return mergeLand(b, l, r, mergeWalk(b, l, r, o, rules), rules) }
+  const data = both ? field(once(clocks(landed(mergeDeals(b, l, r, out, deal)), l, r), l, r, newer), l, r) : out
   return { data, push: !same(data, remote.data) }
 }

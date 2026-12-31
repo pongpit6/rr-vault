@@ -169,4 +169,5 @@ export function penState(pen, now) {
 }
 
 /** weekly buyer quota left (same week key the rest of the game uses) */
-export const quotaLeft = (sold, wk, cap) => cap - (sold?.wk === wk ? sold.fiat : 0)
+export const quotaLeft = (sold, wk, cap) => ((sold?.wk || '') > wk ? 0 : Math.max(0, cap - (sold?.wk === wk ? sold.fiat || 0 : 0))) // a clock set back opens nothing again
+export const soldMore = (sold, wk, got) => ({ wk, fiat: (sold?.wk === wk ? sold.fiat || 0 : 0) + got })

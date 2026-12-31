@@ -35,7 +35,7 @@ with sync_playwright() as p:
     for i in range(400):
         if T('fishing').get_attribute('data-say')=='done': break
         wait(100)
-    wait(600); shot('fish4'); ok(T('fish-card').count()==1,'caught'); q=saved()['farm']['pond']; ok(q['day']['n']==n0+1 and len(q['dex'])>=1,'in the book'); T('fish-again').click(); wait(500); T('fish-leave').click(); wait(500); ok(J("()=>window.__land.s.rod")==None,'and home again')
+    wait(600); shot('fish4'); ok(T('fish-card').count()==1,'caught'); q=saved()['farm']['pond']; ok(q['day']['n']==n0+1 and len(q['dex'])>=1,'in the book'); T('fish-again').click(); wait(500); T('fish-bookbtn').focus(); pg.keyboard.press('Enter'); wait(900); ok(J("()=>window.__land.s.rod.mode")=='look' and pg.locator('.bk').count()>0,'Enter on the book button opens the book, no cast'); pg.keyboard.press('Space'); wait(300); ok(J("()=>window.__land.s.rod.mode")=='look','no cast under the book'); pg.keyboard.press('Escape'); wait(600); ok(pg.locator('.bk').count()==0 and T('fishing').count()==1,'Escape closes the book only'); T('fish-leave').click(); wait(500); ok(J("()=>window.__land.s.rod")==None,'and home again')
     # the waters of the walked lands
     def water():
         for m,x,y in (('town',22,28),('f1',16,21),('m2',19,10),('s2',16,24),('d2',17,10),('w2',17,27)):

@@ -54,7 +54,7 @@ import * as RM from './ring'
 import * as BN from './bench'
 import * as LD from './land/land'
 import * as WT from './land/water'
-import { deeds } from './land/deeds'
+import { arriveOn, deeds } from './land/deeds'
 import * as GV from './activities/garden'
 import * as CV from './activities/craft'
 import * as SV from './activities/siege'
@@ -77,7 +77,7 @@ import * as FI from './walk/field'
 import * as WC from './walk/craft'
 import * as LS from './walk/lease'
 import * as QB from './questBook'
-import { settle as settleWalk } from './walk/receipts'
+import { anewId, settle as settleWalk } from './walk/receipts'
 import { nmTotal, NM_STARS, nmOf } from './nightmare'
 import { chaseOf, chaseScore } from './chase'
 import { winChance, mapWinRate, MAP_BY_ID, mapUnlocked, MAPS, MON_BY_ID, energyOf, partyPower, fight, emptyFarm, chestsDue, chestLoot, rankCost, RECIPES, CRAFT_DECOR, itemPrice, SKILLS_V, RELIC_BY_ID, relicFx, relicSlots, shadowFx, shadowSlots, SHADOW_BY_ID, enhStep, enhLuck, SHARDS_PER_GOLD, raidsOf, defendRaid, hourlyOf, huntMaps, IDLE_AWAY_MS, IDLE_LIVE_MS, TREE_BY_ID, huntXpOf, itemName, MEMBERS as MEMBER_IDS, fightPack, coreOpen, fightAran, aranOpen, ARAN_COST, dayKey } from './farm'
@@ -1921,9 +1921,9 @@ export function useRpg() {
     const f = F(), hb = HB(f), H = HF.HERB[id], wk = weekKey(); if (!H) return null
     const left = HF.quotaLeft(hb.sold, wk, HF.HERB_SELL_WEEK), k = Math.min(Math.floor(n), hb.inv[id] || 0, Math.floor(left / H.sell))
     if (k < 1) return null
-    const got = k * H.sell, inv = { ...hb.inv, [id]: hb.inv[id] - k }; if (!inv[id]) delete inv[id]
-    const herb = { ...hb, inv, sold: { wk, fiat: (hb.sold?.wk === wk ? hb.sold.fiat : 0) + got } }
-    pay(got, 0, { icon: '🌿', text: `ขาย${H.name} ${k} ชิ้น` }, { farm: { ...f, herb, merchant: mxp(f, got) } }); sfx('coin'); return { k, got }
+    const got = k * H.sell, g = settleWalk({ ...f, herb: { ...hb, sold: HF.soldMore(hb.sold, wk, got) } }, walkId('ld:s'), { add: { [`herb.inv.${id}`]: -k }, fiat: got, q: ['herb', wk, got] }); if (!g) return null
+    if (!g.herb.inv[id]) { g.herb = { ...g.herb, inv: { ...g.herb.inv } }; delete g.herb.inv[id] }
+    pay(got, 0, { icon: '🌿', text: `ขาย${H.name} ${k} ชิ้น` }, { farm: { ...g, merchant: mxp(f, got) } }); sfx('coin'); return { k, got }
   }
   const herbEquip = (id) => { const f = F(), hb = HB(f); if (id && !HF.HERB[id]) return false; saveFarm({ ...f, herb: { ...hb, equip: id || null } }); sfx('click'); return true }
   // ---- the pond (5 waters, one fish per catch, aquarium and breeding) ----
@@ -1945,8 +1945,8 @@ export function useRpg() {
   /** the first time he comes: plots that still grow move over with the hours they need, whoever has fish or flowers finds the houses for them */
   const landIn = () => {
     const f = F(); if (f.land?.t) return false; const hb = HB(f), now = Date.now()
-    const land = LD.moveIn(f, now, (pk, pl) => { if (pl.v !== 3) { const st = HF.plotState(pl, now); return { left: st.left, n: st.yield } } const i = +pk.slice(1), q = GV.advance(pl, now, gvNeighbours(hb, i)); return { left: Math.max(0, q.readyAt - now), n: q.nursery ? 1 : GV.quality(q).score >= 75 ? 3 : 2 } })
-    saveFarm({ ...f, land, herb: { ...hb, plots: {} }, ...(f.pond?.v3 ? { pond: { ...f.pond, v3: null } } : {}) }); return true
+    const g = arriveOn(f, now, (pk, pl) => { if (pl.v !== 3) { const st = HF.plotState(pl, now); return { left: st.left, n: st.yield } } const i = +pk.slice(1), q = GV.advance(pl, now, gvNeighbours(hb, i)); return { left: Math.max(0, q.readyAt - now), n: q.nursery ? 1 : GV.quality(q).score >= 75 ? 3 : 2 } })
+    saveFarm({ ...g, ...(f.pond?.v3 ? { pond: { ...f.pond, v3: null } } : {}) }); return true
   }
   /** a week's practice counts until its ceiling, then nothing more is written down */
   const landGrant = (f, game, id, share) => { const wk = weekKey(), w = ACT(f).week?.[game], P = ACT_PAY[game]; if (w?.wk === wk && w.xp >= P.capXp && w.tk >= P.capTk) return { f, xp: 0, tk: 0 }; const g = actGrant(ACT(f), game, id, share, wk); return { f: { ...f, act: g.act }, xp: g.xp, tk: g.tk, levelUp: g.levelUp } }
@@ -1965,15 +1965,15 @@ export function useRpg() {
     const isNew = res.caught && !pd.dex[res.sp], old = pd.dex[res.sp] || { at: day, n: 0, perfect: 0, good: 0 }, record = res.caught && res.g > (old.maxG || 0), box = Object.keys(pd.fish).length, kept = res.caught && (keep || isNew || (record && box < 60))
     const next = { ...pd, day: { d: day, n: dd.n + 1 }, lure: null, pity: { ...pd.pity, [res.zone]: HF.pityAfter(pd, res.zone, res.sp, res.caught, isNew) } }; let uid = null, meat = 0
     if (res.caught) { next.dex = { ...pd.dex, [res.sp]: { ...old, n: old.n + 1, [res.grade]: (old[res.grade] || 0) + 1, maxG: Math.max(old.maxG || 0, res.g) } }; if (kept) { uid = walkId(day); next.fish = { ...pd.fish, [uid]: { sp: res.sp, grade: res.grade, day, zone: res.zone, src: 'wild', weightG: res.g } } } else meat = WT.MEAT[S.rarity] }
-    f = { ...f, pond: next }; if (meat) f = { ...f, land: LD.add(LD.landOf(f), { fish: meat }) }
+    f = { ...f, pond: next }; if (meat) f = settleWalk(f, `ld:w:${walkId(day)}`, { add: { 'land.g.fish': meat } }) || f
     const g = landGrant(f, 'fish', walkId('fish'), res.caught ? 1 : res.played ? 0.5 : 0); f = g.f
     if (res.caught) { const a = ACT(f), pr = actProg(a, 'fish'); f = { ...f, act: { ...a, progress: { ...a.progress, fish: { ...pr, masteryByContent: { ...(pr.masteryByContent || {}), [res.sp]: (pr.masteryByContent?.[res.sp] || 0) + 1 }, best: { ...(pr.best || {}), [res.sp]: Math.max(pr.best?.[res.sp] || 0, res.g) } } } } } }
     saveFarm(f); return { isNew, record, kept, uid, meat, xp: g.xp, tk: g.tk, levelUp: g.levelUp }
   }
   /** a fish of the box becomes fresh fish for the kitchen, those in the tanks stay */
-  const landFillet = (uids) => { const f = F(), pd = PD(f), list = [...new Set(uids)].filter((u) => pd.fish[u] && !AQ.inTank(pd).has(u)); if (!list.length) return 0; const n = list.reduce((a, u) => a + WT.MEAT[HF.FISH_SP[pd.fish[u].sp].rarity], 0); saveFarm({ ...f, pond: takeFish(pd, list), land: LD.add(LD.landOf(f), { fish: n }) }); sfx('bag_in'); return n }
+  const landFillet = (uids) => { const f = F(), pd = PD(f), list = [...new Set(uids)].filter((u) => pd.fish[u] && !AQ.inTank(pd).has(u)); if (!list.length) return 0; const n = list.reduce((a, u) => a + WT.MEAT[HF.FISH_SP[pd.fish[u].sp].rarity], 0); let g = { ...f, pond: takeFish(pd, list) }; for (const u of list) g = settleWalk(g, anewId(g, `ld:x:${u}`), { add: { 'land.g.fish': WT.MEAT[HF.FISH_SP[pd.fish[u].sp].rarity] }, y: [u, pd.fish[u]] }) || g; saveFarm(g); sfx('bag_in'); return n }
   /** fresh fish back into the box: he would rather keep the one he has just caught */
-  const landKeep = (res) => { const f = F(), pd = PD(f), L = LD.landOf(f), n = WT.MEAT[HF.FISH_SP[res.sp].rarity]; if ((L.g.fish || 0) < n) return null; const uid = walkId(todayBkk()); saveFarm({ ...f, land: LD.add(L, { fish: -n }), pond: { ...pd, fish: { ...pd.fish, [uid]: { sp: res.sp, grade: res.grade, day: todayBkk(), zone: res.zone, src: 'wild', weightG: res.g } } } }); return uid }
+  const landKeep = (res) => { const f = F(), pd = PD(f), L = LD.landOf(f), n = WT.MEAT[HF.FISH_SP[res.sp].rarity]; if ((L.g.fish || 0) < n) return null; const uid = walkId(todayBkk()), g = settleWalk(f, `ld:w:${uid}`, { add: { 'land.g.fish': -n } }); if (!g) return null; saveFarm({ ...g, pond: { ...pd, fish: { ...pd.fish, [uid]: { sp: res.sp, grade: res.grade, day: todayBkk(), zone: res.zone, src: 'wild', weightG: res.g } } } }); return uid }
   /** the magic bait of the race game, for the next look into the water */
   const landLure = () => { const f = F(), pd = PD(f); if (pd.lure === todayBkk()) return false; const l = BN.useItem(f, 'bait'); if (!l) return false; saveFarm({ ...l.f, pond: { ...pd, lure: todayBkk() } }); return true }
   const pondSell = (uids) => {
@@ -1982,8 +1982,9 @@ export function useRpg() {
     const sold = []
     for (const u of list) { const pr = HF.FISH_SELL[HF.FISH_SP[pd.fish[u].sp].rarity]; if (pr > left) continue; left -= pr; got += pr; sold.push(u) }
     if (!sold.length) return null
-    const next = { ...takeFish(pd, sold), sold: { wk, fiat: (pd.sold?.wk === wk ? pd.sold.fiat : 0) + got } }
-    pay(got, 0, { icon: '🐟', text: `ขายปลา ${sold.length} ตัว` }, { farm: { ...f, pond: next, merchant: mxp(f, got) } }); sfx('coin'); return { n: sold.length, got }
+    const next = { ...takeFish(pd, sold), sold: HF.soldMore(pd.sold, wk, got) }
+    let g = { ...f, pond: next, merchant: mxp(f, got) }; for (const u of sold) { const pr = HF.FISH_SELL[HF.FISH_SP[pd.fish[u].sp].rarity]; g = settleWalk(g, anewId(g, `ld:x:${u}`), { fiat: pr, q: ['pond', wk, pr], y: [u, pd.fish[u]] }) || g }
+    pay(got, 0, { icon: '🐟', text: `ขายปลา ${sold.length} ตัว` }, { farm: g }); sfx('coin'); return { n: sold.length, got }
   }
   const pondRelease = (uids) => { const f = F(), pd = PD(f), list = uids.filter((u) => pd.fish[u]); if (!list.length) return 0; pondSave(f, takeFish(pd, list)); sfx('click'); return list.length }
   const pondTank = (uid, on) => {

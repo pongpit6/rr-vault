@@ -73,6 +73,7 @@ export function scoreOf(p, firstCareToday = false) {
  * neighbours = herb ids on the adjacent plots (for companion pest protection).
  */
 export function advance(p, now, neighbours = []) {
+  p = { sum: 0, n: 0, day: p.plantDay || bkkDay(p.at), plantDay: bkkDay(p.at), water: 2, light: 2, nutrients: 2, pest: 0, ...p, tr: p.tr || {} }
   const ready = bkkDay(p.readyAt), today = bkkDay(now), q = { ...p, log: [...(p.log || [])] }
   const comp = neighbours.some((h) => h && (PROFILE[HERB[h]?.eff]?.comp === HERB[p.herb]?.eff || (HERB_TRAITS[h] || []).includes('companion')))
   while (q.day < today && q.day < ready) {
