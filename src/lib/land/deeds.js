@@ -81,19 +81,19 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'brew') {
       const R = RECIPE[o.s], q = R && workNow(L, o.s, now), n = Math.max(1, Math.min(BATCH, Math.floor(o.n || 1))); if (R && !q.busy && standing(L, 'works')) {
         const rd = L.a[o.s]?.r || 0, herbs = {}, g = {}; let left = 0; for (const [k, v] of Object.entries(R.need)) if (k === 'herb') { left = v * n; for (const [h, have] of Object.entries(f.herb?.inv || {}).filter(([x, y]) => HERB[x] && y > 0).sort((a, b) => b[1] - a[1])) { const t = Math.min(left, have); if (t) { herbs[`herb.inv.${h}`] = -t; left -= t } } } else { g[k] = -v * n; if ((L.g[k] || 0) < v * n) left = 1 }
-        if (!left && deal(`ld:e:${o.s}:${rd}`, L, L0.add({ ...L, a: { ...L.a, [o.s]: { k: 'work', f: now, n, r: rd, t: now } } }, g), herbs)) r = { n }
+        if (!left && deal(`ld:e:${o.s}:${rd}`, L, L0.add({ ...L, a: { ...L.a, [o.s]: { k: 'work', f: now, n, r: rd, t: now } } }, g), herbs, { m: n })) r = { n }
       }
     }
-    else if (o.k === 'brewed') { const q = RECIPE[o.s] && workNow(L, o.s, now), a = L.a[o.s], nk = `w:${o.s}`; if (q?.ready && deal(`ld:j:${o.s}:${a.r || 0}`, L, L0.add({ ...L, a: { ...L.a, [o.s]: { ...a, f: 0, r: (a.r || 0) + 1, t: now } }, n: { ...L.n, [nk]: (L.n[nk] || 0) + q.gives } }, { [q.r.out]: q.gives }))) r = { good: q.r.out, n: q.gives } }
+    else if (o.k === 'brewed') { const q = RECIPE[o.s] && workNow(L, o.s, now), a = L.a[o.s], nk = `w:${o.s}`; if (q?.ready && deal(`ld:j:${o.s}:${a.r || 0}`, L, L0.add({ ...L, a: { ...L.a, [o.s]: { ...a, f: 0, r: (a.r || 0) + 1, t: now } }, n: { ...L.n, [nk]: (L.n[nk] || 0) + q.gives } }, { [q.r.out]: q.gives }), {}, { m: q.n })) r = { good: q.r.out, n: q.gives } }
     /* ---- the fair in the town ---- */
     else if (o.k === 'fair') {
       const kind = o.d === c.today ? fairOf(o.d) : null, was = kind && todayOf(L, o.d, kind), key = `${o.d}:${kind === 'beast' || kind === 'fish' ? o.s : c.uid('v')}`, hb = HERB[o.s]
       const pays = !kind ? null : kind === 'veg' ? (hb ? { more: { [`herb.inv.${o.s}`]: -3 }, ok: (f.herb?.inv?.[o.s] || 0) >= 3 } : { g: { [o.s]: -3 }, ok: !!VEG_BY_ID[o.s] && (L.g[o.s] || 0) >= 3 }) : kind === 'dish' ? { more: { [`walk.kit.${o.s}`]: -1 }, ok: !!DISH[o.s] && (f.walk?.kit?.[o.s] || 0) >= 1 } : kind === 'fish' ? { ok: !!f.pond?.fish?.[o.s] } : { ok: !!L.a[o.s]?.nm }
       if (pays?.ok) {
         const s = judge(f, L, kind, o.s, key), p = placeOf(s), next = { ...L, v: { ...L.v, [kind]: { d: o.d, s: Math.max(was.s, s), p: Math.max(was.p, p), m: Math.max(was.m || 0, s), t: now } } }, won = []
-        if (deal(c.uid('ld:u'), L, pays.g ? L0.add(next, pays.g) : next, pays.more || {})) {
-          for (let i = was.p + 1; i <= p; i++) { const P = prizeOf(L, o.d, kind, i), M = L0.landOf(f), gold = i === 3, first = gold && !(M.n[`fair:${kind}`] > 0), n = L0.add(gold ? { ...M, n: { ...M.n, [`fair:${kind}`]: (M.n[`fair:${kind}`] || 0) + 1 } } : M, P.g); if (deal(`ld:v:${kind}:${o.d}:${i}`, M, n, P.heart ? { [`hearts.${P.heart}`]: 1 } : {})) won.push({ i, ...P, first }) }
-          const M = L0.landOf(f); if (!M.b.st_fair && ['veg', 'fish', 'dish', 'beast'].every((k) => M.n[`fair:${k}`] > 0) && deal('ld:q:fair:0', M, { ...M, q: { ...M.q, fair0: 1 }, b: { ...M.b, st_fair: { k: 'st_fair', t: now } } })) won.push({ stand: 1 })
+        const eid = c.uid('ld:u'); if (deal(eid, L, pays.g ? L0.add(next, pays.g) : next, pays.more || {})) {
+          for (let i = was.p + 1; i <= p; i++) { const P = prizeOf(L, o.d, kind, i), M = L0.landOf(f), gold = i === 3, first = gold && !(M.n[`fair:${kind}`] > 0), n = L0.add(gold ? { ...M, n: { ...M.n, [`fair:${kind}`]: (M.n[`fair:${kind}`] || 0) + 1 } } : M, P.g); const pid = anewId(f, `ld:v:${kind}:${o.d}:${i}`); if (deal(pid, M, n, P.heart ? { [`hearts.${P.heart}`]: 1 } : {}, { u: eid, t: c.now + i })) won.push({ i, ...P, first }) }
+          const M = L0.landOf(f); if (!M.b.st_fair && ['veg', 'fish', 'dish', 'beast'].every((k) => M.n[`fair:${k}`] > 0) && deal('ld:q:fair:0', M, { ...M, q: { ...M.q, fair0: 1 }, b: { ...M.b, st_fair: { k: 'st_fair', t: now } } }, {}, {})) won.push({ stand: 1 })
           r = { s, p, best: s > was.s, won }
         }
       }

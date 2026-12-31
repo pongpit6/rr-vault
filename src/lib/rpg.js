@@ -886,7 +886,7 @@ export function useRpg() {
     if (collectReady && collect) collect() // V2: a new building never pays for days before it stood
     if (!B || T.plots[i] || T.count(type) >= B.max || !afford(p) || (B.req && !B.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
-    plots[i] = { type, lv: 1, at: now() }
+    plots[i] = { type, lv: 1, at: now(), f: p.fiat, g: p.gold }
     sfx('levelup')
     pay(-p.fiat, -p.gold, { icon: B.emoji, text: `สร้าง${B.name}ในแปลงที่ ${i + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type, lv: 1 }) } }))
     return true
@@ -898,7 +898,7 @@ export function useRpg() {
     const lr = LEVEL_REQ[b.type]?.[b.lv + 1]
     if (!afford(p) || (lr && !lr.req(habits))) return false
     const d = fresh(), town = townOf(d), plots = [...town.plots]
-    plots[i] = { ...b, lv: b.lv + 1 }
+    plots[i] = { ...b, lv: b.lv + 1, up: now(), f: (b.f || 0) + p.fiat, g: (b.g || 0) + p.gold } // what it has cost, for two devices that build apart (townMerge.js)
     sfx('levelup')
     pay(-p.fiat, -p.gold, { icon: '⬆️', text: `อัปเกรด${B.name}เป็นระดับ ${b.lv + 1}` }, useKit({ town: { ...town, plots, log: townLogged(town, { i, type: b.type, lv: b.lv + 1 }) } }))
     return true

@@ -6,5 +6,5 @@ export const seasonAt = (t) => { const m = new Date(+t + 7 * 36e5).getUTCMonth()
 const VEG = { radish: 'cool', lettuce: 'cool', kangkong: 'rain', carrot: 'cool', cucumber: 'rain', cabbage: 'cool', tomato: 'cool', chili: 'hot', eggplant: 'rain', corn: 'hot', strawberry: 'cool', pumpkin: 'rain', sunflower: 'hot', glowmush: 'rain', crystalbean: 'hot', lotus: 'rain', cactuspear: 'hot', iceberry: 'cool', firepepper: 'hot', moonmelon: 'cool' }
 const HERB_IN = Object.fromEntries(HERBS.map((h, i) => [h.id, ['hot', 'rain', 'cool'][i % 3]]))
 export const likes = (k) => VEG[k] || HERB_IN[k] || 'rain'
-/** how fast a plant grows at a moment */
+/** how fast a plant grows that was sown at a moment: the season of its sowing stays with it, so nothing ripe is ever unripe again */
 export const paceOf = (k, t) => (likes(k) === seasonAt(t) ? FAST : 1)

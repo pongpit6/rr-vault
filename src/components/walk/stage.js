@@ -59,8 +59,11 @@ export class Stage {
     this.tr = Object.assign(document.createElement('canvas'), { width: m.px, height: m.py }); this.tg = this.tr.getContext('2d')
   }
   setEnts(ents, folk, extra, shut) {
+    const was = this.shut
     this.ents = ents; const old = Object.fromEntries(this.folk.map((f) => [f.id, f])); this.folk = folk.map((f) => ({ ...f, t: old[f.id]?.t ?? Math.random() * 5, ox: old[f.id]?.ox || 0, emo: old[f.id]?.emo })); this.extra = extra
     this.shut = [...shut, ...folk.map((f) => ({ x: f.x / 32, y: f.y / 32 - 0.1, w: 0.7, h: 0.35 })), ...ents.filter((e) => e.solid).map((e) => ({ x: e.x / 32, y: (e.y - 6) / 32, w: e.solid / 16, h: 0.5 })), ...extra.filter((e) => PROP[e.k]?.a).map((e) => ({ x: e.x / 32, y: (e.y - PROP[e.k].b / 2) / 32 - 0.1, w: (PROP[e.k].a * 2) / 32, h: PROP[e.k].b / 32 }))]
+    // a house that has just gone up where he stands: he steps aside
+    const a = this.me; if (was && this.m && !this.fight && walkable(this.m, a.x, a.y, was) && !walkable(this.m, a.x, a.y, this.shut)) { const p = near(this.m, a.x, a.y + 24, this.shut, 200) || near(this.m, a.x, a.y, this.shut, 320); if (p) { a.x = p[0]; a.y = p[1]; a.path = null; a.hold = null } }
   }
   /** the packs that stand here now; those that are there already keep their place */
   setPacks(list) {
@@ -189,7 +192,7 @@ export class Stage {
 
   /* ---------- drawing ---------- */
   loop(now) {
-    if (!this.live) return; this.raf = requestAnimationFrame(this.loop); let dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; const slow = this.fight && now < (this.stopTo || 0) ? 0 : this.fight && now < (this.slowTo || 0) ? 0.3 : 1; dt *= slow; this.t += dt; this.ema = (this.ema ?? 0.016) * 0.97 + dt * 0.03; if (this.ema > 0.026) this.life.lite = true; else if (this.ema < 0.019) this.life.lite = false; if (this.m && this.W) { if (!this.paused && !this.fight && !document.hidden) this.step(dt); if (!this.paused) this.loot.step(dt, this, (p) => { this.cb.onPick?.(p) }); this.life.step(this.paused ? 0 : dt, this); this.listen(); this.draw(dt) }
+    if (!this.live) return; this.raf = requestAnimationFrame(this.loop); let dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; const slow = this.fight && now < (this.stopTo || 0) ? 0 : this.fight && now < (this.slowTo || 0) ? 0.3 : 1; dt *= slow; this.t += dt; this.ema = (this.ema ?? 0.016) * 0.97 + dt * 0.03; if (this.ema > 0.026) this.life.lite = true; else if (this.ema < 0.019) this.life.lite = false; if (this.m && this.W && !this.asleep) { if (!this.paused && !this.fight && !document.hidden) this.step(dt); if (!this.paused) this.loot.step(dt, this, (p) => { this.cb.onPick?.(p) }); this.life.step(this.paused ? 0 : dt, this); this.listen(); this.draw(dt) }
   }
   /** birds, water, wind: one sound of the place now and then, softer in a fight */
   listen() {
