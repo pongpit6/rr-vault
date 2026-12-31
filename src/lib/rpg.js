@@ -2060,7 +2060,7 @@ export function useRpg() {
   /** breeding: two fish of a breedable kind (caught or bred, their looks pass on, aqua.js); the parents come back after hatching, the young grows in the nursery */
   const pondBreed = (a, b) => {
     const f = F(), pd = PD(f), A = pd.fish[a], Bf = pd.fish[b], now = Date.now()
-    if (!A || !Bf || a === b || A.sp !== Bf.sp || !HF.BREED[A.sp] || pd.pen || pd.nursery) return null
+    if (!A || !Bf || a === b || pd.yard?.[a] || pd.yard?.[b] || A.sp !== Bf.sp || !HF.BREED[A.sp] || pd.pen || pd.nursery) return null
     const fee = HF.BREED[A.sp].fee; if (fiat < fee) return null
     const next = { ...takeFish(pd, [a, b]), pen: { sp: A.sp, at: now, parents: { [a]: A, [b]: Bf } }, nursery: { sp: A.sp, reserved: true } }
     pay(-fee, 0, { icon: '🐠', text: `ค่าดูแลคอกเพาะ${HF.FISH_SP[A.sp].name}` }, { farm: { ...f, pond: next } }); sfx('click'); return next.pen
