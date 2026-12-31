@@ -1157,7 +1157,7 @@ export function useRpg() {
   /** things used up, in a fight (at the moment he uses them) or out in the field. false = no longer there */
   const walkUse = (ids, patch = {}) => { let f = F(); for (const id of ids) { const n = id === 'potion' ? (f.potions > 0 ? { ...f, potions: f.potions - 1 } : null) : FI.useKit(f, id, walkId('u')); if (!n) return false; f = n } const w = WK(f); saveFarm({ ...f, walk: { ...w, ...patch, ...(patch.at ? { at: { ...w.at, ...patch.at, t: Date.now() } } : {}) } }); return true }
   /** the camp fire: what it burns is paid, it is lit and they are well, in one step */
-  const walkFire = (camp, need, at, hurt = {}) => { const id = walkId(`fire:${camp}`), n = HU.light({ ...F(), walk: WK(F()) }, camp, need, id); if (!n) return false; const was = n.walk.at || {}; saveFarm({ ...n, walk: { ...n.walk, at: { ...was, ...at, camp, t: Date.now(), by: need ? id : null, was: need ? { hp: hurt.hp, wd: hurt.wd, camp: was.camp } : null } } }); return true }
+  const walkFire = (camp, need, at) => { const id = walkId(`fire:${camp}`), n = HU.light({ ...F(), walk: WK(F()) }, camp, need, id); if (!n) return false; saveFarm({ ...n, walk: { ...n.walk, at: { ...n.walk.at, ...at, camp, t: Date.now() } } }); return true }
   const walkHold = (map) => { const f = F(); saveFarm({ ...f, walk: { ...WK(f), hold: map ? { map, to: Date.now() + 20 * 60e3 } : null } }) }
   const walkGather = (map, i) => { const r = FI.gather({ ...F(), walk: WK(F()) }, map, i, Date.now(), QB.marksOf(weekKey(), { gathered: 1 })); if (r) saveFarm(r.farm); return r }
   const walkRan = (enc) => { const n = FI.ranAway(F(), enc); if (n) saveFarm(n); return !!n }

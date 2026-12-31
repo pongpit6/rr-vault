@@ -24,10 +24,10 @@ export const SLEPT = 36e5
 /** what things of the bag give out here: [share, for one or for all] */
 export const HEALS = { bread: [0.12, 'all'], mist: [0.2, 'all'], frame: [0.35, 'all'], bandage: [0.35, 'one'], soup: [0.2, 'all'], potion: [0.6, 'one'] }
 
-/** two devices walked apart: where he stands, his HP and wounds are of the one that walked last, never mixed. Of two fires at one camp the paid one that burns longer; and where the fuel turned out not to be there (its receipt undone), the healing of that fire is taken back too */
+/** two devices walked apart: where he stands, his HP and wounds are of the one that walked last, never mixed. Of two fires at one camp the paid one that burns longer.
+ * Fuel that both devices spent: the unpaid fire goes out, but health once given is not taken back (it is worth two pieces of wood, and taking back could eat a medicine he used since) */
 export function meet(f, l, r) {
-  const w = f?.walk; if (!w) return f; const L = l?.walk || {}, R = r?.walk || {}, void0 = (id) => id && w.rc?.[id]?.no; let at = L.at && R.at ? ((R.at.t || 0) > (L.at.t || 0) ? R.at : L.at) : w.at, lit = w.lit
-  if (at?.by && void0(at.by)) { const o = at.was || {}, ids = Object.keys(at.hp || {}); at = { ...at, camp: o.camp, hp: Object.fromEntries(ids.map((m) => [m, Math.min(at.hp[m], o.hp?.[m] ?? 1)])), wd: Object.fromEntries(ids.map((m) => [m, Math.max(at.wd?.[m] || 0, o.wd?.[m] || 0)])), by: null, was: null } }
+  const w = f?.walk; if (!w) return f; const L = l?.walk || {}, R = r?.walk || {}, void0 = (id) => id && w.rc?.[id]?.no ; const at = L.at && R.at ? ((R.at.t || 0) > (L.at.t || 0) ? R.at : L.at) : w.at; let lit = w.lit
   if (L.lit || R.lit) { lit = {}; for (const c of new Set([...Object.keys(L.lit || {}), ...Object.keys(R.lit || {})])) { const q = [L.lit?.[c], R.lit?.[c]].filter((x) => x && !void0(x[1])).sort((a, b) => b[0] - a[0])[0]; if (q) lit[c] = q } }
   const o = { ...w, ...(at ? { at } : {}), ...(lit ? { lit } : {}) }; return JSON.stringify(o) === JSON.stringify(w) ? f : { ...f, walk: o }
 }
