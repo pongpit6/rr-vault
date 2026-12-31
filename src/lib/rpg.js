@@ -1988,7 +1988,7 @@ export function useRpg() {
   /** the magic bait of the race game, for the next look into the water */
   const landLure = () => { const f = F(), pd = PD(f); if (pd.lure === todayBkk()) return false; const l = BN.useItem(f, 'bait'); if (!l) return false; saveFarm({ ...l.f, pond: { ...pd, lure: todayBkk() } }); return true }
   const pondSell = (uids) => {
-    const f = F(), pd = PD(f), wk = weekKey(), list = [...new Set(uids)].filter((u) => pd.fish[u])
+    const f = F(), pd = PD(f), wk = weekKey(), list = [...new Set(uids)].filter((u) => pd.fish[u] && !pd.yard?.[u])
     let left = HF.quotaLeft(pd.sold, wk, HF.FISH_SELL_WEEK), got = 0
     const sold = []
     for (const u of list) { const pr = HF.FISH_SELL[HF.FISH_SP[pd.fish[u].sp].rarity]; if (pr > left) continue; left -= pr; got += pr; sold.push(u) }
@@ -1997,7 +1997,7 @@ export function useRpg() {
     let g = { ...f, pond: next, merchant: mxp(f, got) }; for (const u of sold) { const pr = HF.FISH_SELL[HF.FISH_SP[pd.fish[u].sp].rarity]; g = settleWalk(g, anewId(g, `ld:x:${u}`), { fiat: pr, q: ['pond', wk, pr], y: [u, pd.fish[u]] }) || g }
     pay(got, 0, { icon: '🐟', text: `ขายปลา ${sold.length} ตัว` }, { farm: g }); sfx('coin'); return { n: sold.length, got }
   }
-  const pondRelease = (uids) => { const f = F(), pd = PD(f), list = uids.filter((u) => pd.fish[u]); if (!list.length) return 0; pondSave(f, takeFish(pd, list)); sfx('click'); return list.length }
+  const pondRelease = (uids) => { const f = F(), pd = PD(f), list = uids.filter((u) => pd.fish[u] && !pd.yard?.[u]); if (!list.length) return 0; pondSave(f, takeFish(pd, list)); sfx('click'); return list.length }
   const pondTank = (uid, on) => {
     const f = F(), pd = PD(f); if (!pd.fish[uid]) return false
     const tank = (pd.tank || []).filter((u) => u !== uid && pd.fish[u])
@@ -2007,7 +2007,7 @@ export function useRpg() {
   // ---- aquarium (aqua.js): five tanks, decorations opened by collecting, feeding just for fun; nothing dies, nothing pays ----
   const aqWith = (pd, zid, patch) => { const T = AQ.tanksOf(pd), aq = Object.fromEntries(Object.values(T).map((t) => [t.id, { fish: t.fish, lv: t.lv, decor: t.decor }])); aq[zid] = { ...aq[zid], ...patch }; return { ...pd, aq, tank: Object.values(aq).flatMap((t) => t.fish) } }
   const aqMove = (uid, on) => {
-    const f = F(), pd = PD(f), x = pd.fish[uid]; if (!x) return false
+    const f = F(), pd = PD(f), x = pd.fish[uid]; if (!x || (on && pd.yard?.[uid])) return false
     const zid = AQ.zoneOf(x.sp), t = AQ.tanksOf(pd)[zid], list = t.fish.filter((u) => u !== uid)
     if (on && list.length >= t.cap) return false
     pondSave(f, aqWith(pd, zid, { fish: on ? [...list, uid] : list })); sfx(on ? 'splash' : 'click'); return true

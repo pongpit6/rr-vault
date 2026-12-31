@@ -25,8 +25,9 @@ export const giveOf = (a, roll) => 1 + (roll < heartsOf(a) * 0.16 ? 1 : 0) + (he
 export const nameFor = (L, k) => { const used = new Set(Object.values(L.a).map((a) => a.nm)); return BEAST[k].names.find((n) => !used.has(n)) || `${BEAST[k].th} ${Object.values(L.a).filter((a) => a.k === k).length + 1}` }
 
 /* ---------- the garden pond: fish of the box that swim outside (farm.pond.yard = { uid: 1 }) ---------- */
-export const yardOf = (pd) => Object.keys(pd?.yard || {}).filter((u) => pd.yard[u] && pd.fish?.[u])
-export function pondNow(L, pd, now) { const n = yardOf(pd).length, w = L.w || {}, left = w.f ? Math.max(0, w.f + POND_MS - now) : POND_MS; return { n, eats: Math.max(1, Math.ceil(n / 4)), hungry: !w.f, ready: !!w.f && !left && n > 0, left, gives: Math.min(8, Math.ceil(n / 2)) } }
+/** a fish that another device put into a tank meanwhile lives there */
+export const yardOf = (pd) => { const tank = new Set([...(pd?.tank || []), ...Object.values(pd?.aq || {}).flatMap((t) => t.fish || [])]); return Object.keys(pd?.yard || {}).filter((u) => pd.yard[u] && pd.fish?.[u] && !tank.has(u)).sort().slice(0, YARD) }
+export function pondNow(L, pd, now) { const n = yardOf(pd).length, w = L.w || {}, left = w.f ? Math.max(0, w.f + POND_MS - now) : POND_MS, gives = w.f && w.n ? w.n : Math.min(8, Math.ceil(n / 2)); return { n, eats: Math.max(1, Math.ceil(n / 4)), hungry: !w.f, ready: !!w.f && !left && gives > 0, left, gives } } // what it gives is settled when they are fed
 
 /* ---------- the den ---------- */
 export const denOf = (L, ring) => Object.entries(L.d).filter(([id, d]) => d.on && ring?.own?.[id] && MON_BY_ID[id]).map(([id]) => id).sort().slice(0, DEN)

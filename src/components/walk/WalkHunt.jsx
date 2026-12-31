@@ -155,8 +155,8 @@ export default function WalkHunt({ rpg, start = null, at: startAt = null, onClos
   }
 
   /** from stone to stone: the party goes up here and comes down there */
-  const warping = useRef(false), warpTo = async (id) => {
-    if (warping.current || id === mapRef.current) return; warping.current = true; setPanel(null); goal.current = null; const s = st.current; await s.beamUp(true); warping.current = false; if (!alive.current) return
+  const warping = useRef(false), [going, setGoing] = useState(false), warpTo = async (id) => {
+    if (warping.current || id === mapRef.current) return; warping.current = true; setGoing(true); setPanel(null); goal.current = null; const s = st.current; await s.beamUp(true); warping.current = false; if (!alive.current) return; setGoing(false); setPanel(null); if (s.fight) return
     if (id === 'home') { body(HU.full(joined())); save({ at: { ...here(), map: 'town', x: 18, y: 31.4 } }); lost.current = { map: 'town', x: 18, y: 31.4 }; onClose(); openLand('warp'); return } // at home they rest, as in the town
     enter(id, { ...WP.stepOut(id), warp: 1 })
   }
@@ -178,7 +178,7 @@ export default function WalkHunt({ rpg, start = null, at: startAt = null, onClos
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const s = st.current, el = top.current; if (!s || !el) return; s.mini = mini.current; const f = () => { s.brow = el.getBoundingClientRect().height; s.sill = window.innerWidth < 900 ? 64 : 0 }; f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [map, hud === null]) // eslint-disable-line react-hooks/exhaustive-deps
   const inFight = !!hud, big = hud?.big; useEffect(() => { if (!map) return; const off = pushTheme(inFight ? (big ? 'boss' : 'battle') : map === 'town' ? 'town' : MAPS[map].land); setHeat(big ? 2 : 0); return off }, [map, inFight, big])
-  useEffect(() => { if (st.current) st.current.paused = !!panel || !!end || fade || drill }, [panel, end, fade, drill]); useEffect(() => { if (root.current) root.current.dataset.fish = fishing ? 1 : '' }, [fishing])
+  useEffect(() => { if (st.current) st.current.paused = !!panel || !!end || fade || drill || going }, [panel, end, fade, drill, going]); useEffect(() => { if (root.current) root.current.dataset.fish = fishing ? 1 : '' }, [fishing])
   useEffect(() => { if (st.current) st.current.speed = fast ? 2 : 1; try { localStorage.setItem('wk_fast', fast ? '1' : '0') } catch { /* private */ } }, [fast, map])
   useEffect(() => { const el = foot.current; if (!el || !st.current) return; const f = () => st.current?.panel(el.getBoundingClientRect().height + (window.innerWidth >= 900 ? 34 : 26)); f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect() }, [inFight])
   const sig = JSON.stringify([rpg.farm.walk?.open, rpg.farm.walk?.camps, rpg.farm.walk?.q, rpg.farm.kills, rpg.farm.walk?.sp, rpg.farm.walk?.kit?.arch, rpg.farm.walk?.kit?.octo]); useEffect(() => { const s = st.current; if (!s?.m) return; const b = !W().open.g_bridge; if (b !== s.broken) { s.broken = b; s.paint(s.m) } fresh() }, [sig]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -193,7 +193,7 @@ export default function WalkHunt({ rpg, start = null, at: startAt = null, onClos
     if (MAPS[e.to].land) { const u = mapUnlocked(MAP_BY_ID[MAPS[e.to].land], { level: R.current.level, realmTier: R.current.realm.tier }); if (!u.ok) { if (tell) say(`ทางนี้เปิดเมื่อถึง${u.why}`, { e: '🔒' }); return false } } enter(e.to, { x: e.x, y: e.y }); return true
   }
   const use = useRef(null); use.current = (e) => {
-    if (!e?.act || st.current?.fight || st.current?.paused) return; const s = st.current; s.let()
+    if (!e?.act || warping.current || st.current?.fight || st.current?.paused) return; const s = st.current; s.let()
     if (e.npc) { sfx('open'); voice(e.npc, 4); setPanel({ k: 'talk', npc: e.npc }) } else if (e.dummy) practise.current(e); else if (e.board) { sfx('open'); setPanel({ k: 'quests' }) } else if (e.works) { sfx('open'); setPanel({ k: 'works' }) } else if (e.warp) { sfx('open'); setPanel({ k: 'warp' }) }
     else if (e.camp) { const left = HU.burns(W(), e.camp); if (left > 0) rest0(e); else if (!HU.known(W(), e.camp)) kindle(e, null); else { sfx('open'); setPanel({ k: 'fire', ent: e }) } }
     else if (e.water) { const z = ZONE_OF[MAPS[mapRef.current].land || 'town'], pd = R.current.farm.pond || {}; if (!zoneOpen(pd, z)) { say(`น้ำนี้ตกได้เมื่อพบปลาครบ ${ZONE[z].need} ชนิด ตอนนี้ ${kindsFound(pd)}`, { ms: 3400 }); return } sfx('open'); setFishing({ x: e.x, y: e.y, area: MAPS[mapRef.current].fish[2].map((v) => v * 32), place: MAPS[mapRef.current].land || 'town' }) }

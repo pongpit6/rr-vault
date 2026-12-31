@@ -28,7 +28,7 @@ export function deeds(f0, ops, c) {
   const deal = (id, L, next, more = {}, o = {}) => {
     const add = { ...more }; for (const r of ['g', 'n']) for (const k of new Set([...Object.keys(L[r]), ...Object.keys(next[r])])) { const d = (next[r][k] || 0) - (L[r][k] || 0); if (d) add[`land.${r}.${k}`] = d }
     if (!Object.keys(add).length && !o.fiat) { land(next); return true }
-    const n = settle(f, anewId(f, id), { add, t: c.now, ...o }); if (!n) return false
+    const n = settle(f, anewId(f, id), { add, t: c.now, ...o }); if (!n) return false; if (next.z?.r) next = { ...next, z: { t: next.z.t } } // the soldiers begin a new sheet after a deed of his
     f = { ...n, land: { ...next, g: Object.fromEntries(Object.entries(n.land?.g || {}).filter(([, q]) => q > 0)), n: n.land?.n || {} } }; return true
   }
   for (const o of ops) { const L = L0.landOf(f), now = o.t, at = `${o.x}:${o.y}`; let r = null
@@ -44,7 +44,7 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'gift') { const n = o.d === c.today ? L0.takeGift(L, o.d, o.i) : null; if (n && deal(`ld:g:${o.d}:${o.i}`, L, n.L, bagAdd(n.bag))) r = { give: n.bag, seed: n.seed } }
     else if (o.k === 'lot') { const q = LOTS[o.id]; if (q && !L.lots[o.id] && can(q.fiat) && deal(`ld:f:${o.id}`, L, { ...L, lots: { ...L.lots, [o.id]: 1 } }, {}, { fiat: -q.fiat })) { pay(-q.fiat, 'lot'); r = {} } }
     else if (o.k === 'build') { const T = THING[o.s]; if (T && L0.offered(L, o.s) && can(T.fiat) && !L.b[o.id]) { const id = T.one ? T.id : o.id, need = takeOf(T.need, f.bag || {}), n = { ...L, b: { ...L.b, [id]: { k: o.s, t: now } } }, next = o.x == null ? n : L0.put(n, id, o.x, o.y, now); if (need && next && deal(`ld:b:${id}`, L, next, need, T.fiat ? { fiat: -T.fiat } : {})) { if (T.fiat) pay(-T.fiat, 'build'); r = { id } } } }
-    else if (o.k === 'move') { const n = L0.put(L, o.id, o.x, o.y, now); if (n) { land(n); r = {} } }
+    else if (o.k === 'move') { let n = L0.put(L, o.id, o.x, o.y, now); if (n) { if (n.z && L.b[o.id].k === 'barracks' && L.b[o.id].x == null) n = { ...n, z: { t: now } } /* hours in the shed are not worked */; land(n); r = {} } }
     else if (o.k === 'store') { const n = L0.store(L, o.id, now); if (n) { land(n); r = {} } }
     else if (o.k === 'house') { const lv = L0.lvOf(L), H = HOUSE[lv + 1], need = H && takeOf(H.need, f.bag || {}); if (need && can(H.fiat) && deal(`ld:f:h${lv + 1}`, L, { ...L, lv: lv + 1 }, need, { fiat: -H.fiat })) { pay(-H.fiat, 'house'); r = { lv: lv + 1 } } }
     else if (o.k === 'cook') { const n = cook(f, L, o.s, o.n, L0.lvOf(L) >= 2 ? 2 : 1); if (n && standing(L, 'kitchen') && deal(c.uid('ld:k'), L, { ...n.L, n: { ...n.L.n, dishes: (n.L.n.dishes || 0) + n.kit, [`d:${o.s}`]: (n.L.n[`d:${o.s}`] || 0) + n.kit } }, { ...Object.fromEntries(Object.entries(n.herbs).map(([k, v]) => [`herb.inv.${k}`, v])), [`walk.kit.${o.s}`]: n.kit })) r = { n: n.kit } }
@@ -75,10 +75,10 @@ export function deeds(f0, ops, c) {
     else if (o.k === 'stroke') { const a = L.a[o.id]; if (a && (a.p || 0) + STROKE <= now) { land({ ...L, a: { ...L.a, [o.id]: { ...a, p: now, b: (a.b || 0) + 2, t: now } } }); r = {} } }
     else if (o.k === 'mash') { const n = Math.max(1, Math.floor(o.n || 1)), hb = HERB[o.s], fib = o.s === 'fiber', have = fib ? f.bag?.fiber || 0 : hb ? f.herb?.inv?.[o.s] || 0 : VEG_BY_ID[o.s] ? L.g[o.s] || 0 : 0; if (have >= n && deal(c.uid('ld:r'), L, L0.add(fib || hb ? L : L0.add(L, { [o.s]: -n }), { feed: fib ? n : 2 * n }), fib ? { 'bag.fiber': -n } : hb ? { [`herb.inv.${o.s}`]: -n } : {})) r = { n: fib ? n : 2 * n } }
     else if (o.k === 'weave') { const n = Math.max(1, Math.floor(o.n || 1)); if (standing(L, 'barn') && (L.g.wool || 0) >= 2 * n && deal(c.uid('ld:r'), L, L0.add(L, { wool: -2 * n }), { 'bag.cloth': n })) r = { n } }
-    else if (o.k === 'pondfeed') { const q = pondNow(L, f.pond, now); if (standing(L, 'pond') && q.n && q.hungry && (L.g.feed || 0) >= q.eats && deal(`ld:e:pond:${now}`, L, L0.add({ ...L, w: { f: now, t: now } }, { feed: -q.eats }))) r = {} }
+    else if (o.k === 'pondfeed') { const q = pondNow(L, f.pond, now); if (standing(L, 'pond') && q.n && q.hungry && (L.g.feed || 0) >= q.eats && deal(`ld:e:pond:${now}`, L, L0.add({ ...L, w: { f: now, n: q.gives, t: now } }, { feed: -q.eats }))) r = {} }
     else if (o.k === 'scoop') { const q = pondNow(L, f.pond, now); if (q.ready && deal(`ld:j:pond:${L.w.f}`, L, L0.add({ ...L, w: { f: 0, t: now } }, { fish: q.gives }))) r = { good: 'fish', n: q.gives } }
-    else if (o.k === 'den') { const own = f.ring?.own?.[o.s], on = !!L.d[o.s]?.on; if (own && (on || (standing(L, 'den') && denOf(L, f.ring).length < DEN))) { land({ ...L, d: { ...L.d, [o.s]: { on: on ? 0 : 1, t: now } } }); r = { on: !on } } }
-    else if (o.k === 'pat') { if (o.d === c.today && denOf(L, f.ring).includes(o.s) && (L.g.feed || 0) >= 1 && !(f.walk?.rc || {})[`ld:y:${o.d}:${o.s}`] && L.d[o.s].d !== o.d && deal(`ld:y:${o.d}:${o.s}`, L, L0.add({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], d: o.d, t: now } } }, { feed: -1 }), { [`ring.own.${o.s}.bond`]: 3 })) r = {} }
+    else if (o.k === 'den') { const own = f.ring?.own?.[o.s], on = !!L.d[o.s]?.on; if (own && (on || (standing(L, 'den') && denOf(L, f.ring).length < DEN))) { land({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], on: on ? 0 : 1, t: now } } }); r = { on: !on } } }
+    else if (o.k === 'pat') { if (o.d === c.today && denOf(L, f.ring).includes(o.s) && (L.g.feed || 0) >= 1 && !(f.walk?.rc || {})[`ld:y:${o.d}:${o.s}`] && !((L.d[o.s].d || '') >= o.d) && deal(`ld:y:${o.d}:${o.s}`, L, L0.add({ ...L, d: { ...L.d, [o.s]: { ...L.d[o.s], d: o.d, t: now } } }, { feed: -1 }), { [`ring.own.${o.s}.bond`]: 3 })) r = {} }
     else if (o.k === 'crew') { if (standing(L, 'barracks') && (!o.j || c.idle?.(o.s))) { land({ ...L, s: { ...L.s, [o.s]: { j: o.j || '', t: now } }, z: Object.values(L.s).some((q) => q.j) && L.z ? L.z : { t: now } }); r = {} } }
     else if (o.k === 'crewbuy') { land({ ...L, sb: { on: o.on ? 1 : 0, t: now } }); r = {} }
     else if (o.k === 'prize') {
