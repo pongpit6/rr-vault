@@ -1,8 +1,8 @@
-"""Open an activity the way he does: the five weekly jobs are modes on their game's page; the garden is in the town, the missions in the camp,
+"""Open an activity the way he does: the five weekly jobs are modes on their game's page; garden and fishing are his land (a full page, the hall closes first), the missions in the camp,
 the trader and the ticket shop in Town › Market Stall."""
 MODE = {'siege': 'fort', 'boss': 'brawl', 'tourney': 'brawl', 'trail': 'delve', 'craft': 'blade'}
-FULL = {'fish': 'angler', 'ring': 'fling', 'sky': 'sky', 'pinball': 'pinball'}
-PLACE = {'merchant': 'gh-stall', 'shop': 'gh-stall', 'garden': 'gh-town', 'board': 'gh-camp'}
+FULL = {'ring': 'fling', 'sky': 'sky', 'pinball': 'pinball'}
+PLACE = {'merchant': 'gh-stall', 'shop': 'gh-stall', 'board': 'gh-camp'}
 
 
 def act(pg, i):
@@ -10,7 +10,10 @@ def act(pg, i):
     if pg.locator('[data-testid=hall-page]').count() and not (i in MODE and pg.locator(f'[data-testid="stage-{MODE[i]}"]').count()):
         T('hall-close').click()
         pg.wait_for_timeout(400)
-    if i in PLACE:
+    if i in ('garden', 'fish'):
+        pg.evaluate("(i) => import('/src/lib/openAct.js').then((m) => m.openAct(i))", i)
+        pg.wait_for_timeout(2500)
+    elif i in PLACE:
         if not pg.locator(f'[data-testid="door-{i}"]:visible').count():
             if not pg.locator(f'[data-testid="{PLACE[i]}"]:visible').count():
                 T('rpg-tab-play').click()
@@ -46,8 +49,6 @@ def stages(pg, g):
             pg.locator('[data-testid=rg-start] button').last.click()
         pg.wait_for_timeout(500)
         T('rg-tab-stage').click()
-    elif g == 'angler':
-        T('door-angler').click()
     elif pg.locator('[data-testid=bn-tab-stages]').count():
         T('bn-tab-stages').click()
     pg.wait_for_timeout(300)

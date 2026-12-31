@@ -63,7 +63,7 @@ def duel(pg, th):
         pg.locator(f'[data-testid=duel-tab-{t}]').click(); pg.wait_for_timeout(500); scan(pg, 'duel.' + t, th)
         if t == 'deck' and pg.locator('button:has-text("แก้"):visible').count(): pg.locator('button:has-text("แก้"):visible').first.click(); pg.wait_for_timeout(700); scan(pg, 'duel.deck-edit', th); pg.locator('[data-testid^=deck-close], button:has-text("✕ ปิด")').first.click(); pg.wait_for_timeout(300)
 def acts(pg, th):
-    for i in ('siege', 'boss', 'tourney', 'trail', 'craft', 'board', 'garden', 'fish', 'merchant', 'shop'):
+    for i in ('siege', 'boss', 'tourney', 'trail', 'craft', 'board', 'merchant', 'shop'):
         play(pg)
         try: act(pg, i)
         except Exception as e: print('skip', i, str(e)[:60]); continue

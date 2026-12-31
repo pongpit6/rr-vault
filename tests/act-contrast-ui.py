@@ -19,7 +19,7 @@ def cr(a, b): a, b = lum(a), lum(b); return (max(a, b) + .05) / (min(a, b) + .05
 bad = []
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H); T = lambda x: pg.locator(f'[data-testid="{x}"]')
-    for g in ['siege', 'boss', 'tourney', 'trail', 'craft', 'garden', 'board', 'merchant', 'fish']:
+    for g in ['siege', 'boss', 'tourney', 'trail', 'craft', 'board', 'merchant']:
         app.goto(pg, 'play', 'all'); pg.locator('[data-testid=rpg-tab-play]').click(); pg.wait_for_timeout(400); act(pg, g); pg.wait_for_timeout(1500)
         for sheet in ['', 'upgrade', 'collection', 'howto']:
             if sheet:

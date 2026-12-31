@@ -10,6 +10,7 @@ import { FishPic } from '../aqua/Pic'
 import { sfx } from '../../lib/sfx'
 import { X } from '../px'
 import { TILE } from './bits'
+import { near } from '../../lib/walk/grid'
 import './land.css'
 const SAY = { look: ['แตะน้ำตรงหน้าเงาปลา', 'ลงใกล้หัวมันแต่อย่าให้โดน'], fly: ['เหวี่ยงแล้ว', ''], float: ['รอปลาเห็นเหยื่อ', 'ยังไม่ต้องกด'], swim: ['มันมาแล้ว', 'ยังไม่ต้องกด'], wait: ['รอทุ่นจมก่อน', 'กระตุกเบา ๆ ยังไม่นับ'], dive: ['กดเลย!', 'ทุ่นจมแล้ว'], rest: ['กดค้างเพื่อดึง', 'ปลาเหนื่อย ดึงเข้ามา'], soon: ['เตรียมปล่อย', 'มันกำลังจะวิ่ง'], run: ['ปล่อย!', 'ปลากำลังวิ่ง'] }
 export const kg = (g) => (g >= 1000 ? `${(g / 1000).toFixed(g >= 1e4 ? 0 : 1)} กก.` : `${g} กรัม`)
@@ -20,6 +21,8 @@ export default function Fishing({ rpg, stage, spot, place, onClose, onBook }) {
   const look = () => { const p = { dex: {}, pity: {}, ...(R.current.farm.pond || {}) }, day = todayBkk(), was = p.day?.d === day ? p.day.n : 0; n.current = n.current == null ? was : Math.max(was, n.current + 1); return { key: `${day}:${n.current}:${place}`, list: WT.shadows(p, day, n.current, place, p.lure === day) } }
   useEffect(() => {
     const s = stage, f = new FishShow(spot, { look, say: (m) => { mode.current = m; setSay(m === 'reel' ? 'rest' : m) }, end: (r) => { const g = R.current.landFish(r); setGain(g); setRes(r); if (g?.isNew) setTimeout(() => sfx('perfect'), 350) } }, progOf(R.current.farm.act || {}, 'fish').tracks || {}); show.current = f; s.let(); s.rod = f
+    // the others stand on the land behind him, out of the line
+    s.me.d = f.d; s.trail = s.trail.map((_, i) => { const k = Math.max(0, Math.round((i - 9) / 9)), x = spot.x - f.d * (30 + k * 24); return near(s.m, x, spot.y + [-9, 9, -2, 12][k % 4], s.shut, 40) || [spot.x, spot.y] })
     let raf; const tick = () => { raf = requestAnimationFrame(tick); const S = f.S; if (S && bar.current) { bar.current.style.transform = `scaleX(${S.T})`; bar.current.dataset.hot = S.T > 0.86 ? 2 : S.T > 0.62 ? 1 : 0; fish.current.style.left = `${Math.max(2, Math.min(94, 94 - (S.d / 100) * 88))}%` } }; tick()
     const key = (on) => (e) => { if (!['Space', 'KeyE', 'Enter'].includes(e.code)) { if (on && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!f.S) onClose() } else if (on && f.mode === 'look' && /^Arrow(Left|Right)$/.test(e.code)) f.pickN = ((f.pickN || 0) + 1) % 3; return } e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (!on) f.up(); else if (f.mode === 'done' || f.mode === 'gone') again.current?.(); else f.down() }, dn = key(true), up = key(false); addEventListener('keydown', dn, true); addEventListener('keyup', up, true); const off = () => f.up(); addEventListener('blur', off); addEventListener('pointerup', off); addEventListener('pointercancel', off)
     return () => { cancelAnimationFrame(raf); removeEventListener('keydown', dn, true); removeEventListener('keyup', up, true); removeEventListener('blur', off); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); if (s.rod === f) s.rod = null; s.low = 0; s.trail = s.trail.map(() => [s.me.x, s.me.y]) }

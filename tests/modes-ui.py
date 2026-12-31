@@ -29,7 +29,7 @@ with sync_playwright() as p:
         if V(f'md-claim-{i}').count():
             V(f'md-claim-{i}').click(); pg.wait_for_timeout(700); ok(pg.locator('[data-testid=act-result]').count() == 1, f'{i}: the reward is shown'); pg.locator('[data-testid=act-result] button').last.click(); pg.wait_for_timeout(500); ok(V(f'md-claim-{i}').count() == 0, f'{i}: paid once')
         V('hall-close').click(); pg.wait_for_timeout(400)
-    for i in ('garden', 'board', 'merchant', 'shop'):
+    for i in ('board', 'merchant', 'shop'):
         app.goto(pg, 'play', 'all', 700); act(pg, i); pg.wait_for_timeout(900); ok(pg.locator('[data-board], [data-testid=act-board], .act-room, [role=dialog], [data-testid^=ex-], [data-testid=ticket-shop]').count() > 0, f'{i}: opens from its place'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # today: the tiles carry the game's name
     app.goto(pg, 'status', 'today', 900); n = pg.locator('[data-testid^=today-next-]'); ok(n.count() > 0, f'today: {n.count()} tiles')

@@ -1,4 +1,4 @@
-"""คลังช่าง and everywhere its things are used: garden, pond, greenhouse, tank, workshop, guide. Run: python3 tests/bench-ui.py 390 844 phone"""
+"""คลังช่าง and everywhere its things are used: workshop, guide (seed, bait, tank and crossing: tests/land-ui.py). Run: python3 tests/bench-ui.py 390 844 phone"""
 import sys, json; sys.path[:0] = ['/tmp/pw', 'tests']
 import app
 from playwright.sync_api import sync_playwright
@@ -25,25 +25,6 @@ with sync_playwright() as p:
     T('bench-ups').click(); pg.wait_for_timeout(300); T('bn-up-tower').click(); pg.wait_for_timeout(300); T('bn-up-tank').click(); pg.wait_for_timeout(300); fm = farm(); ok('upgrades', fm['bench']['up']['tower'] == 1 and fm['pond']['more'] == 1); ok('what helps the hunt is listed', 'พลังทีม' in T('bn-buffs').inner_text()); shot('ups')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     if T('hall-page').count(): pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    # garden: a rare seed pays
-    pg.reload(); pg.wait_for_timeout(2500); app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500)
-    # the harness keeps its data in memory only: the farm is as at the start again
-    act(pg, 'garden'); pg.wait_for_timeout(1200); keys = set((farm().get('herb') or {}).get('plots', {})); fiat = pg.evaluate("import('/src/store.js').then((m) => JSON.stringify((m.useStore || m.default).getState().items.rpg.data.wallet || {}))")
-    beds = T('garden-plant')
-    if not beds.count():
-        for i in range(3):
-            q = T(f'bed-{i}')
-            if q.count(): q.click(); pg.wait_for_timeout(200)
-            if T('garden-plant').count(): break
-    if T('garden-plant').count():
-        T('garden-plant').click(); pg.wait_for_timeout(300); T('seed-rare').click(); pg.wait_for_timeout(200); ok('a rare seed makes planting free', 'ฟรี' in T('seed-picker').inner_text()); shot('garden'); n = farm()['bench']['it']['seed']; pg.locator('[data-testid^="seed-"]:not([data-testid="seed-picker"]):not([data-testid="seed-rare"]):not([data-testid="seed-close"])').first.click(); pg.wait_for_timeout(500); (T('ghand-skip').click(), pg.wait_for_timeout(500)) if T('ghand-skip').count() else None; ok('the seed is used', farm()['bench']['it']['seed'] == n - 1)
-    else: ok('an empty bed to plant', False)
-    T('garden-green').click(); pg.wait_for_timeout(600); pg.locator('[data-testid="green"] >> text=ผสมพันธุ์').first.click(); pg.wait_for_timeout(400); ok('two crossing tables', T('gh-t-1').count() == 1)
-    for t in (0, 1):
-        T(f'gh-t-{t}').click(); pg.wait_for_timeout(200); c = pg.locator('[data-testid^="gh-p-"]'); c.nth(0).click(); c.nth(1).click(); T('gh-go').click(); pg.wait_for_timeout(300)
-    h = farm()['herb']; ok('both grow at once', bool(h.get('cross')) and bool(h.get('cross2'))); shot('green')
-    pg.reload(); pg.wait_for_timeout(2500); app.goto(pg, 'play', 'all'); T('rpg-tab-play').click(); pg.wait_for_timeout(500); act(pg, 'fish'); pg.wait_for_timeout(1200)
-    T('bait-magic').scroll_into_view_if_needed(); T('bait-magic').click(); pg.wait_for_timeout(200); shot('fish'); n = farm()['bench']['it']['bait']; T('fish-cast').first.click(); pg.wait_for_timeout(700); fm = farm(); ok('magic bait is used', fm['bench']['it']['bait'] == n - 1 or bool((fm['pond'].get('pity') or {}).get('z0', {}).get('on')))
     pg.reload(); pg.wait_for_timeout(2500)
     pg.evaluate("import('/src/components/guideStore.jsx').then((m) => Object.values(m).find((x) => x.setState).setState({ open: true }))"); pg.wait_for_timeout(1500); i = T('game-guide').locator('input').first; i.fill('คลังช่าง'); pg.wait_for_timeout(500); shot('guide'); ok('the guide knows the workshop', 'Workshop' in T('guide-body').inner_text())
     ok(f'no page errors {errs[:3]}', not errs); b.close()

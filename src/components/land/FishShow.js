@@ -56,6 +56,9 @@ export class FishShow {
   /* ---------- the picture ---------- */
   draw(L, g, stage) {
     const s = this.spot, t = this.t, F = this.fl, S = this.S, T = S?.T || 0
+    // on a frozen lake he opens the ice first: dark water with a broken rim
+    if (stage.m?.ice) { const [a, b, w, h] = s.area, k = Math.min(1, t / 0.5), cx = a + w / 2, cy = b + h / 2, ring = (q) => { g.beginPath(); for (let i = 0; i < 18; i++) { const u = (i / 18) * Math.PI * 2, r = q * k * (1 + 0.07 * Math.sin(i * 2.7) + 0.05 * Math.cos(i * 5.1)); g.lineTo(Math.round(cx + Math.cos(u) * (w / 2) * r), Math.round(cy + Math.sin(u) * (h / 2) * r)) } g.closePath() }
+      L.push([-101, () => { for (const [q, c] of [[1.1, '#f8fdff'], [1.05, '#8fc7e8'], [1, '#1f5f93'], [0.86, '#174b7a']]) { ring(q); g.fillStyle = c; g.fill() } g.fillStyle = 'rgba(224,242,254,.5)'; for (let i = 0; i < 6; i++) g.fillRect(Math.round(cx + Math.cos(i * 2.1) * w * 0.3), Math.round(cy + Math.sin(i * 1.7 + 1) * h * 0.28 + Math.sin(t * 1.5 + i)), 8, 1) }]) }
     // shadows lie on the water, under everything that stands
     L.push([-99, () => { for (const r of this.rip || []) { const u = (t - r.t) / 1.1; if (u > 1) continue; g.strokeStyle = `rgba(224,242,254,${0.7 * (1 - u)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(r.x), Math.round(r.y), 4 + u * 14, 2 + u * 6, 0, 0, 7); g.stroke() }
       for (const f of this.fish) { if (f.a <= 0) continue; const im = still(`ld_sh${f.size}`); if (!im) continue; g.save(); g.globalAlpha = f.a * (f === this.goal ? 0.85 : 0.62); g.translate(Math.round(f.x), Math.round(f.y)); g.rotate(f.an); g.scale(1, 1 + Math.sin(t * (f.shy ? 16 : 5) + f.sp0) * 0.12); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore() } }])
