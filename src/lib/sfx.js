@@ -160,6 +160,10 @@ export const SOUNDS = {
   hum: () => { horn(N(67), 0, 0.5, 0.018, 3); horn(N(71), 0.06, 0.5, 0.014, 3) },
   twang: () => { pluck(196, 0, 0.09, 0.16); noise(0.01, 0.12, 0.07, { type: 'highpass', f: 2400, f2: 5200 }) },
   swing: () => noise(0, 0.15, 0.1, { f: 1500, f2: 4200, q: 1.4 }),
+  /* the press itself, at once: two bright notes, one note, a dull knock */
+  tap_perfect: () => { tone(988, 0, 0.09, 'square', 0.07); tone(1480, 0.06, 0.22, 'square', 0.065); tone(2960, 0.06, 0.16, 'triangle', 0.03); tone(110, 0, 0.16, 'sine', 0.2, 55) },
+  tap_good: () => { tone(740, 0, 0.1, 'square', 0.055); tone(1480, 0, 0.07, 'triangle', 0.025) },
+  tap_miss: () => { tone(165, 0, 0.14, 'sawtooth', 0.045, 105); noise(0, 0.05, 0.05, { type: 'lowpass', f: 700 }) },
   early: () => tone(300, 0, 0.08, 'square', 0.03, 190),
   hit_good: () => { noise(0, 0.13, 0.17, { type: 'lowpass', f: 2400, f2: 200 }); tone(170, 0, 0.16, 'square', 0.09, 48); chime(1175, 0.01, 0.22, 0.03) },
   hit_perfect: () => { noise(0, 0.2, 0.24, { type: 'lowpass', f: 3600, f2: 140 }); tone(150, 0, 0.3, 'square', 0.13, 34); tone(62, 0.01, 0.42, 'sine', 0.2, 28); chime(1760, 0.015, 0.55, 0.05); chime(2637, 0.05, 0.5, 0.028) },

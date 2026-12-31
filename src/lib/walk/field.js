@@ -75,8 +75,6 @@ export const CHESTS = { c1: { mist: 2, trap: 1 }, c2: { bandage: 2, tonic: 1, sm
   c13: { bread: 3, frame: 1 }, c14: { tonic: 2, whistle: 1 }, c15: { smoke: 2, notes: 2 }, c16: { stew: 2, bandage: 2 }, c17: { trap: 2, frame: 1 }, c18: { plate: 2, tonic: 1 }, c19: { mist: 2, bait: 2 }, c20: { smoke: 2, plate: 1 }, c21: { tonic: 2, recall: 1 }, c22: { notes: 2, antidote: 2 }, c23: { tonic: 2, plate: 1 }, c24: { banner: 1, feast: 1 } }
 export function openChest(f, id, now = Date.now()) { if (!CHESTS[id] || walkOf(f).open[id]) return null; const out = settle(f, `c:${id}`, { add: Object.fromEntries(Object.entries(CHESTS[id]).map(([k, n]) => [`walk.kit.${k}`, n])), t: now }); return out && { farm: put(out, `walk.open.${id}`, 1), got: CHESTS[id] } }
 export const useKit = (f, id, uid, now = Date.now()) => (walkOf(f).kit[id] > 0 ? settle(f, uid, { add: { [`walk.kit.${id}`]: -1 }, t: now }) : null)
-/** a won fight gives everybody a breath: this share of HP back */
-export const BREATH = 0.12
 /** the last camp fire he lit; the town is always one */
 export const homeCamp = (w) => { const id = w.at?.camp || 'town'; for (const [map, m] of Object.entries(MAPS)) for (const c of m.camps || []) if (c[0] === id) return { id, map, x: c[1], y: c[2] + 1 }; return { id: 'town', map: 'town', x: 18, y: 15.6 } }
 export const allCamps = () => Object.entries(MAPS).flatMap(([map, m]) => (m.camps || []).map((c) => ({ id: c[0], map, x: c[1], y: c[2] + 1, th: m.th })))

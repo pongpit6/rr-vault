@@ -1,4 +1,5 @@
 // Players of the turn-based fights (lib/walk/fight.js) for tests and simulations: basic only strikes, greedy takes the most damage, shield breaks shields, careful heals, guards and defends, stall defends whenever it may, one presses the same skill, ahead tries everything one step.
+const CAP = (u) => u.cap ?? u.max // a wound of an earlier fight cannot be healed
 export function bots(F) {
   const { clone, alive, unit, aims, barred, SKILLS, carried, BASE, hint } = F
   const skills = (S) => { const u = unit(S, S.turn), o = []; for (const k of [BASE[u.id], ...carried(S.loadout, u.id, u.lv)].filter((q) => !barred(S, q))) { const s = SKILLS[k]; if (s.all || s.on === 'self' || s.on === 'team') o.push([k, null]); else for (const t of aims(S, k)) o.push([k, t.id]) } return o }
@@ -15,9 +16,9 @@ export function bots(F) {
   const shield = (S) => { const f = ([k, t]) => { const s = SKILLS[k], o = t && unit(S, t); return dmg(S, [k, t]) / S.us + (o?.side === 'foe' && !o.open && s.m ? (((s.t === 'p' ? o.wp : o.wm) ? 2 : 1) + (s.sh || 0)) * 3 + (o.sh <= 2 ? 4 : 0) : 0) }; return can(S) ? skills(S).sort((a, b) => f(b) - f(a))[0] : none(S) }
   const aimed = (S, id) => alive(S, 'foe').some((f) => !f.halt && f.plan?.m && F.aimOf(S, f).includes(id) && f.plan.m * (f.plan.n || 1) >= 1.3)
   const careful = (S) => {
-    const u = unit(S, S.turn), us = S.units.filter((x) => x.side === 'us'), low = alive(S, 'us').sort((a, b) => a.hp / a.max - b.hp / b.max)[0], o = skills(S), has = (k) => o.find((x) => x[0] === k)
+    const u = unit(S, S.turn), us = S.units.filter((x) => x.side === 'us'), low = alive(S, 'us').sort((a, b) => a.hp / CAP(a) - b.hp / CAP(b))[0], o = skills(S), has = (k) => o.find((x) => x[0] === k)
     if (S.trial && !S.extra) { const need = S.trial.seq[S.trial.i]; if (need === 'd') return ['defend', null]; const l = o.filter(([k, t]) => SKILLS[k].m && !SKILLS[k].fall && SKILLS[k].t === need && (SKILLS[k].all || t === S.trial.by)); if (l.length) return l.sort((a, b) => dmg(S, b) - dmg(S, a))[0] }
-    if (u.id === 'healer') { if (us.some((x) => x.hp <= 0) && has('revive')) return has('revive'); if (low.hp < low.max * 0.55 && has('mend')) return ['mend', low.id]; if (low.hp < low.max * 0.85 && !S.song && has('dawn') && alive(S, 'foe').length) return has('dawn') }
+    if (u.id === 'healer') { if (us.some((x) => x.hp <= 0) && has('revive')) return has('revive'); if (low.hp < CAP(low) * 0.55 && has('mend')) return ['mend', low.id]; if (low.hp < CAP(low) * 0.85 && !S.song && has('dawn') && alive(S, 'foe').length) return has('dawn') }
     if (u.id === 'knight') { const h = alive(S, 'foe').find((f) => f.plan?.big && f.plan.to && f.plan.to !== 'knight'); if (h && has('guard')) return ['guard', h.plan.to] }
     if (u.id === 'mage' && us.some((q) => q.bomb || q.scald > 1) && has('frost')) return has('frost')
     if (u.id === 'healer' && has('clean')) { const q = us.find((x) => x.hp > 0 && (x.curse > 1 && x.hp < x.max * 0.7 || x.poison > 1 && x.scald > 1 || x.bomb)); if (q) return ['clean', q.id] }

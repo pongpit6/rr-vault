@@ -143,6 +143,27 @@ export function eqFx(f, joined = null) {
   }
 }
 export const eqPoints = (f) => Math.round(Object.keys(f.eq?.worn || {}).reduce((t, m) => { const own = wornOf(f, m); return t + own.reduce((a, it) => a + powerOf(it), 0) * (1 + setOf(own).bonus) }, 0))
+/* ---------- the best things he owns (owner 31 Dec 2026: gear in the walk needs less searching) ---------- */
+const put1 = (f, m, slot, u) => ({ ...f, eq: { ...f.eq, worn: { ...f.eq.worn, [m]: { ...(f.eq.worn?.[m] || {}), [slot]: u } } } })
+/** points of the whole party, sets counted, not rounded */
+const total = (f) => Object.keys(f.eq?.worn || {}).reduce((t, m) => { const own = wornOf(f, m); return t + own.reduce((a, it) => a + powerOf(it), 0) * (1 + setOf(own).bonus) }, 0)
+/** where a piece that nobody wears would help most: { id, slot, gain, old } or null. Runes stay on the piece, so one that carries runes is not pushed out by a slightly better one */
+export function bestPlace(f, it, members) {
+  const base = EQ_BY_ID[it?.b]; if (!base) return null; const now = total(f), by = Object.fromEntries((f.eq?.bag || []).map((x) => [x.u, x])); let best = null
+  for (const id of members) if (canWear(id, base.kind)) for (const slot of slotsFor(base.kind)) { const old = by[f.eq?.worn?.[id]?.[slot]] || null, gain = total(put1(f, id, slot, it.u)) - now - (old?.rn?.length ? 3 : 0); if (gain > 0.01 && (!best || gain > best.gain + 0.01)) best = { id, slot, gain, old } }
+  return best
+}
+/** step by step the change that helps most, until none is left. → { list: [{ id, slot, u, old }], gain } */
+export function bestGear(f0, members) {
+  let f = f0; const first = total(f0), list = []
+  for (let n = 0; n < 60; n++) {
+    const on = new Set(Object.values(f.eq?.worn || {}).flatMap((s) => Object.values(s || {})).filter(Boolean)); let b = null
+    const seen = {}; for (const it of (f.eq?.bag || []).filter((x) => !on.has(x.u)).sort((a, c) => powerOf(c) - powerOf(a))) { const k = EQ_BY_ID[it.b].kind, key = `${k}${EQ_BY_ID[it.b].map}`; if (seen[key]) continue; seen[key] = 1; const q = bestPlace(f, it, members); if (q && (!b || q.gain > b.gain)) b = { ...q, u: it.u } }
+    if (!b) break; f = put1(f, b.id, b.slot, b.u); list.push(b)
+  }
+  const last = new Map(list.map((x) => [`${x.id}.${x.slot}`, x])), out = [...last.values()].map((x) => ({ id: x.id, slot: x.slot, u: x.u, old: f0.eq?.worn?.[x.id]?.[x.slot] || null })).filter((x) => x.old !== x.u)
+  return { list: out, gain: total(f) - first }
+}
 
 /* ---- lore: one line per map theme + one per kind (every item gets both) ---- */
 export const MAP_EQ_LORE = {
