@@ -24,6 +24,14 @@ export const SLEPT = 36e5
 /** what things of the bag give out here: [share, for one or for all] */
 export const HEALS = { bread: [0.12, 'all'], mist: [0.2, 'all'], frame: [0.35, 'all'], bandage: [0.35, 'one'], soup: [0.2, 'all'], potion: [0.6, 'one'] }
 
+/** two devices walked apart: where he stands, his HP and wounds are of the one that walked last, never mixed. Of two fires at one camp the paid one that burns longer; and where the fuel turned out not to be there (its receipt undone), the healing of that fire is taken back too */
+export function meet(f, l, r) {
+  const w = f?.walk; if (!w) return f; const L = l?.walk || {}, R = r?.walk || {}, void0 = (id) => id && w.rc?.[id]?.no; let at = L.at && R.at ? ((R.at.t || 0) > (L.at.t || 0) ? R.at : L.at) : w.at, lit = w.lit
+  if (at?.by && void0(at.by)) { const o = at.was || {}, ids = Object.keys(at.hp || {}); at = { ...at, camp: o.camp, hp: Object.fromEntries(ids.map((m) => [m, Math.min(at.hp[m], o.hp?.[m] ?? 1)])), wd: Object.fromEntries(ids.map((m) => [m, Math.max(at.wd?.[m] || 0, o.wd?.[m] || 0)])), by: null, was: null } }
+  if (L.lit || R.lit) { lit = {}; for (const c of new Set([...Object.keys(L.lit || {}), ...Object.keys(R.lit || {})])) { const q = [L.lit?.[c], R.lit?.[c]].filter((x) => x && !void0(x[1])).sort((a, b) => b[0] - a[0])[0]; if (q) lit[c] = q } }
+  const o = { ...w, ...(at ? { at } : {}), ...(lit ? { lit } : {}) }; return JSON.stringify(o) === JSON.stringify(w) ? f : { ...f, walk: o }
+}
+
 /* ---------- camp fires ---------- */
 export const BURNS = 3 * 60e3
 const landOf = (camp) => Object.values(MAPS).find((m) => (m.camps || []).some((c) => c[0] === camp))?.land
@@ -31,7 +39,7 @@ const landOf = (camp) => Object.values(MAPS).find((m) => (m.camps || []).some((c
 export const fuel = (camp) => { const l = landOf(camp); return l ? [{ wood: 2 }, { [`${l}:N`]: 3 }] : [] }
 export const known = (w, camp) => camp === 'town' || !!w?.camps?.[camp]
 /** milliseconds it still burns (the fire of the town always does). walk.lit = { camp: [until, receipt of the fuel] }: a fire whose fuel two devices could not both pay is out. A clock that was set back makes no longer fire */
-export const burns = (w, camp, now = Date.now()) => { if (camp === 'town') return Infinity; const [to, id] = w?.lit?.[camp] || [0]; return id && w.rc?.[id]?.no ? 0 : cl(0, BURNS, to - now) }
+export const burns = (w, camp, now = Date.now()) => { if (camp === 'town') return Infinity; const q = w?.lit?.[camp], [to, id] = Array.isArray(q) ? q : [0]; return id && w.rc?.[id]?.no ? 0 : cl(0, BURNS, to - now) }
 /** light it: the first time on a map is free. → farm, or null when there is nothing to burn or it burns already */
 export function light(f, camp, need, uid, now = Date.now()) {
   const w = f.walk || {}; if (!landOf(camp) || burns(w, camp, now) > 0) return null; let out = f

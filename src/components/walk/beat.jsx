@@ -16,7 +16,7 @@ export const setTapMode = (v) => { try { localStorage.setItem('wk_tap', v) } cat
 export function makeJudge() {
   const J = { on: null, last: 0 }
   J.go = (kind, hold = false, o = {}) => new Promise((done) => {
-    const [ms, p0, g0] = BEATS[kind], k = tapMode() === 'wide' ? 1.5 : 1, b = { ms, p: p0 * k, g: g0 * k, hold, t0: performance.now(), s: null, r: null, ...o }; J.on = b; b.tell = (g, side = 1, u = 1.3) => { if (b.said) return; b.said = 1; b.told?.(g, side, u) }
+    const [ms, p0, g0] = BEATS[kind], k = tapMode() === 'wide' ? 1.5 : 1, b = { ms, p: p0 * k, g: g0 * k, hold, t0: performance.now(), s: null, r: null, ...o }; J.on = b; b.tell = (g, side = 1, u = 1 + (b.g + LAG) / b.ms) => { if (b.said) return; b.said = 1; b.told?.(g, side, u) }
     let raf = 0; const end = (r) => { if (J.on !== b) return; J.on = null; cancelAnimationFrame(raf); done(r) }; b.end = end
     const f = () => {
       const now = performance.now(), e = now - b.t0

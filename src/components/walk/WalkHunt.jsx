@@ -104,9 +104,10 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   const W = () => FI.walkOf(R.current.farm), joined = () => R.current.party.filter((p) => p.joined).map((p) => p.id)
   const say = (text, o = {}) => { const id = ++toastN.current; setToasts((l) => [...l.slice(-4), { id, text, ...o }]); setTimeout(() => alive.current && setToasts((l) => l.filter((x) => x.id !== id)), o.ms || 2600) }
   const save = (patch) => R.current.walkSave(patch)
-  const here = () => { const a = st.current?.me; return { map: mapRef.current, x: +(a.x / 32).toFixed(2), y: +(a.y / 32).toFixed(2), hp: hp.current, wd: wd.current } }
+  const lost = useRef(null), here = () => { const c = lost.current; if (c) return { map: c.map, x: c.x, y: c.y, hp: hp.current, wd: wd.current } /* they fell: from that moment they are at the camp, whatever becomes of this page */; const a = st.current?.me; return { map: mapRef.current, x: +(a.x / 32).toFixed(2), y: +(a.y / 32).toFixed(2), hp: hp.current, wd: wd.current } }
   /** HP and wounds of the four, always together (lib/walk/hurt.js) */
   const hid = useRef(0), keepAt = () => { const s = st.current; if (!mapRef.current) return; save({ at: s?.fight && F.current ? { ...here(), ...HU.after(FT.left(F.current), landNow()) } : here() }) } // put away in the middle of a fight: he is as hurt as he was at that moment
+  const gone0 = () => save({ at: { by: null, was: null } }) // well for another reason than the last fire
   const body = (b) => { hp.current = b.hp; wd.current = b.wd }, well = () => HU.whole(hp.current, wd.current, joined())
 
   /* ---------- what stands on the map ---------- */
@@ -142,7 +143,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   /** the arrow points to where the open walk leads: his own aim on the map sheet, else nothing */
   const goal = useRef(null), aim = () => { const s = st.current, g = goal.current; if (!s) return; if (!g) { s.aim = null; return } if (g.map === mapRef.current) { s.aim = { x: g.x * 32, y: g.y * 32 }; return } const e = exitTo(mapRef.current, g.map); const q = e && doorAt(st.current.m || build(mapRef.current), e); s.aim = q ? { x: q[0], y: q[1] } : null }
   const enter = (id, at, quick = false) => {
-    const go = () => { if (!alive.current) return; mapRef.current = id; setMap(id); st.current.doors = doorsOf(id); setTitle({ id, n: Date.now() }); setNear(null); const mates = joined().filter((m) => m !== 'knight'); if (W().escort) mates.push('scout'); st.current.broken = !W().open.g_bridge; st.current.load(id, { x: at.x * 32, y: at.y * 32 }, { shut: shutOf(id, W().open), packs: packsOf(id), ents: entsOf(id), folk: folkOf(id), extra: extraOf(id), mates }); st.current.night = isNight() ? 1 : 0; if (id === 'town' && !well()) { body(HU.full(joined())); say('กลับถึงเมือง พักจน HP เต็ม แผลหายหมดแล้ว', { e: '💗' }) } save({ at: { ...here(), x: at.x, y: at.y }, camps: { ...W().camps, town: 1 } }); aim(); setFade(false); redraw() }
+    const go = () => { if (!alive.current) return; lost.current = null; mapRef.current = id; setMap(id); st.current.doors = doorsOf(id); setTitle({ id, n: Date.now() }); setNear(null); const mates = joined().filter((m) => m !== 'knight'); if (W().escort) mates.push('scout'); st.current.broken = !W().open.g_bridge; st.current.load(id, { x: at.x * 32, y: at.y * 32 }, { shut: shutOf(id, W().open), packs: packsOf(id), ents: entsOf(id), folk: folkOf(id), extra: extraOf(id), mates }); st.current.night = isNight() ? 1 : 0; if (id === 'town' && !well()) { gone0(); body(HU.full(joined())); say('กลับถึงเมือง พักจน HP เต็ม แผลหายหมดแล้ว', { e: '💗' }) } save({ at: { ...here(), x: at.x, y: at.y }, camps: { ...W().camps, town: 1 } }); aim(); setFade(false); redraw() }
     if (quick) return go(); st.current?.let(); setFade(true); sfx('dash'); setTimeout(go, 260)
   }
 
@@ -191,7 +192,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
   const arrived = (s) => { R.current.walkEscort(); s.mates = s.mates.filter((m) => m !== 'scout'); say('ส่งหน่วยสอดแนมถึงกองไฟแล้ว กลับไปรับรางวัลที่หัวหน้ากิลด์', { e: '📜', ms: 4200 }) }
   /** light it (the first time on a map with what lies there): three minutes, and everybody is well */
   const kindle = (e, need) => {
-    const s = st.current, b = HU.full(joined()); if (!R.current.walkFire(e.camp, need, { ...here(), ...b })) { sfx('error'); say('ของไม่พอจุดไฟ'); return }
+    const s = st.current, b = HU.full(joined()); if (!R.current.walkFire(e.camp, need, { ...here(), ...b }, { hp: hp.current, wd: wd.current })) { sfx('error'); say('ของไม่พอจุดไฟ'); return }
     body(b); setPanel(null); sfx('el_fire'); warm(e); say(need ? 'ไฟติดแล้ว HP เต็ม อยู่ได้ 3 นาที' : 'จุดไฟแล้ว HP เต็ม อยู่ได้ 3 นาที ดับแล้วต้องหาของมาจุดใหม่ แต่กลับมาที่นี่ได้เสมอ', { e: '🔥', ms: need ? 2600 : 4600 }); if (e.camp === 'f3a' && W().escort) arrived(s); setTimeout(fresh, 60); redraw()
   }
   useEffect(() => { if (!found) return; const id = setTimeout(() => setFound(null), 12e3); return () => clearTimeout(id) }, [found])
@@ -357,7 +358,7 @@ export default function WalkHunt({ rpg, start = null, onClose }) {
       m.mons.forEach((x, i) => { x.gone = !!S.units.find((u) => u.id === `f${i}`)?.gone }); const res = payOut(m, S); await cheer(S, m, res)
       if (!alive.current || !s.fight) return; s.end(true); F.current = null; setHud(null); after(m, res); if (!bled && !told.current.wound && joined().some((k) => (wd.current[k] || 0) > 0.05)) { told.current.wound = 1; say('แถบแดงเข้มในหลอดคือบาดแผล สกิลรักษาไม่ได้ ใช้อาหาร ยา หรือกองไฟ', { ms: 5200 }) } return
     }
-    if (m.pack.kind === 'boss') R.current.walkHold(null); F.current = null; setHud(null); s.end(false); { const c = FI.homeCamp(W()); body(c.id === 'town' ? HU.full(joined()) : HU.risen(joined(), wd.current)) } if (W().escort) { save({ escort: 0 }); s.mates = s.mates.filter((x) => x !== 'scout') } setEnd({ k: 'lose', name: m.mons.map((x) => MON_BY_ID[x.id].name)[0], camp: FI.homeCamp(W()) })
+    if (m.pack.kind === 'boss') R.current.walkHold(null); F.current = null; setHud(null); s.end(false); { const c = FI.homeCamp(W()); body(c.id === 'town' ? HU.full(joined()) : HU.risen(joined(), wd.current)); lost.current = c; save({ at: here() }) } if (W().escort) { save({ escort: 0 }); s.mates = s.mates.filter((x) => x !== 'scout') } setEnd({ k: 'lose', name: m.mons.map((x) => MON_BY_ID[x.id].name)[0], camp: FI.homeCamp(W()) })
   }
   /** the four cheer, a march of their own, EXP runs into the bars; a tap goes on at once */
   const skip = useRef(null), cheer = async (S, m, res) => {
