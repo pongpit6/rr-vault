@@ -29,7 +29,7 @@ export function deductionOf(text = '', fundCode = '') {
   if (fundCode) { for (const d of DEDUCTIONS) if (d.fund?.test(fundCode)) return d }
   const s = String(text).toLowerCase()
   // insurance for a parent is looked at first: only a health premium has a line of its own (the parents'), a parent's life, car or fire insurance deducts nothing
-  if (/ประกัน(?!สังคม)|insurance|aia|fwd|allianz/.test(s) && /พ่อ(?!ค้า|บ้าน|ครัว)|แม่(?!น|ค้า|บ้าน|ครัว)|บิดา|มารดา|parent|mother|father/.test(s)) return /สุขภาพ|health/.test(s) || (/ประกันพ่อแม่/.test(s) && !/ชีวิต|รถ|อัคคี|บ้าน|เดินทาง|อุบัติเหตุ|life|car|travel|fire/.test(s)) ? DED_BY_ID.parents : null
+  if (/ประกัน(?!สังคม)|insurance|aia|fwd|allianz/.test(s) && /พ่อ(?!ค้า|บ้าน|ครัว)|แม่(?!น|ค้า|บ้าน|ครัว)|บิดา|มารดา|parent|mother|father/.test(s)) return /สุขภาพ|health/.test(s) || (/ประกันพ่อแม่/.test(s) && !/ชีวิต|รถ|ภัย|บ้าน|ทรัพย์|เดินทาง|อุบัติเหตุ|บำนาญ|life|car|motor|travel|fire|accident|property|home|pension/.test(s)) ? DED_BY_ID.parents : null
   for (const d of DEDUCTIONS) if (d.words.some((w) => s.includes(w))) return d
   return null
 }
