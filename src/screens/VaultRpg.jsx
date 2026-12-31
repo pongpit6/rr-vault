@@ -592,7 +592,7 @@ function Wardrobe({ rpg, only }) {
           ].map((x) => ({ ...x, owned: true, badge: <span className="text-teal-700">{x.on ? 'ใช้อยู่' : 'มีแล้ว'}</span> }))} detail={(x, close) => (
             <div className="space-y-2">
               <DetailHead art={x.big} lines={[x.desc]} />
-              <button className={`w-full py-2 text-sm font-semibold border-2 border-slate-800 ${x.on ? 'bg-teal-500 text-white' : 'bg-white'}`} onClick={() => { x.use(); close() }}>{x.on ? (x.id === 'rank' || x.id === 'pet_fox' ? 'ใช้อยู่ ✓' : 'ใช้อยู่ ✓ · แตะเพื่อถอด') : 'ใช้'}</button>
+              <button className={`w-full py-2 text-sm font-semibold border-2 border-slate-800 ${x.on ? 'bg-teal-600 text-white' : 'bg-white'}`} onClick={() => { x.use(); close() }}>{x.on ? (x.id === 'rank' || x.id === 'pet_fox' ? 'ใช้อยู่ ✓' : 'ใช้อยู่ ✓ · แตะเพื่อถอด') : 'ใช้'}</button>
               <LoreBlock category={type === 'pet' ? 'pets' : x.id === 'rank' ? 'outfits' : 'skins'} id={x.id === 'rank' ? rpg.outfit.lv : x.id} />
             </div>
           )} />
@@ -620,12 +620,12 @@ function MapTab({ rpg, onPreview, privacy }) {
           const here = r.tier === cur, done = r.tier < cur
           return <button key={r.tier} type="button" onClick={() => setSel(r.tier)} data-testid={`realm-step-${r.tier}`}
             className={`px-inner p-1 text-center min-w-0 ${here ? 'ring-2 ring-teal-500 bg-teal-50' : done ? 'bg-teal-50/40' : 'bg-slate-50'}`}>
-            <div className={`w-6 h-6 mx-auto grid place-items-center border-2 border-slate-800 ${here ? 'bg-teal-500 text-white' : done ? 'bg-teal-100' : 'bg-slate-200 text-slate-500'}`}>{here ? <MapPin size={12} /> : done ? <Check size={12} /> : <Lock size={11} />}</div>
+            <div className={`w-6 h-6 mx-auto grid place-items-center border-2 border-slate-800 ${here ? 'bg-teal-600 text-white' : done ? 'bg-teal-100' : 'bg-slate-200 text-slate-500'}`}>{here ? <MapPin size={12} /> : done ? <Check size={12} /> : <Lock size={11} />}</div>
             <div className={`text-[9px] leading-tight mt-0.5 truncate ${here ? 'font-bold' : 'text-slate-500'}`}>{r.name}</div>
           </button>
         })}</div>
         <div className="px-inner p-2.5" data-testid="realm-current">
-          <div className="flex items-center gap-2"><b>{REALMS[cur].name}</b><span className="px-font text-[8px] text-slate-400">{REALMS[cur].en.toUpperCase()}</span><span className="ml-auto text-[10px] bg-teal-500 text-white px-1.5">คุณอยู่ที่นี่</span></div>
+          <div className="flex items-center gap-2"><b>{REALMS[cur].name}</b><span className="px-font text-[8px] text-slate-400">{REALMS[cur].en.toUpperCase()}</span><span className="ml-auto text-[10px] bg-teal-600 text-white px-1.5">คุณอยู่ที่นี่</span></div>
           <div className="text-xs text-slate-600 mt-1">{REALM_INFO[cur]}</div>
           {next ? <div className="mt-2"><Bar pct={pct} /><div className="text-[11px] text-slate-500 mt-1">อีก {left(next)} จะถึง “{next.name}”</div></div> : <div className="text-[11px] text-amber-700 mt-1">ถึงดินแดนสูงสุดแล้ว</div>}
           <LoreBlock category="realms" id={cur} />
@@ -698,7 +698,7 @@ function QuestsTab({ rpg, onAdd, view = 'story' }) {
               <div className="space-y-1.5">
                 {rpg.quests.filter((q) => q.tier === gname).map((q) => (
                   <div key={q.name} className={`px-inner p-2 flex items-center gap-2.5 ${q.done ? 'bg-emerald-50' : ''}`}>
-                    <div className={`w-6 h-6 grid place-items-center shrink-0 ${q.done ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}`}>{q.done ? <Check size={14} strokeWidth={3} /> : <span className="w-1.5 h-1.5 bg-current" />}</div>
+                    <div className={`w-6 h-6 grid place-items-center shrink-0 ${q.done ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'}`}>{q.done ? <Check size={14} strokeWidth={3} /> : <span className="w-1.5 h-1.5 bg-current" />}</div>
                     <div className="flex-1 min-w-0">
                       <div className={`text-sm ${q.done ? 'text-emerald-700' : ''}`}><EmoText text={q.name} size={14} /></div>
                       {q.hint && <div className="text-[10px] text-slate-400">{q.hint}</div>}
@@ -742,7 +742,7 @@ function Achievements({ list }) {
   const items = all.slice(page * PER, page * PER + PER)
   return (
     <div className="space-y-3">
-      <div className="flex gap-1.5 overflow-x-auto">{ACH_GROUPS.map(([k, t]) => { const all = list.filter((a) => achGroup(a) === k), n = all.filter((a) => a.unlockedAt || a.ready).length; return <button key={k} onClick={() => { setG(k); setPg(0) }} className={`px-btn !py-1 text-xs shrink-0 ${g === k ? '' : 'opacity-50'}`} data-testid={`ach-tab-${k}`}>{t} {n}/{all.length}</button> })}</div>
+      <div className="flex gap-1.5 overflow-x-auto">{ACH_GROUPS.map(([k, t]) => { const all = list.filter((a) => achGroup(a) === k), n = all.filter((a) => a.unlockedAt || a.ready).length; return <button key={k} onClick={() => { setG(k); setPg(0) }} className={`px-btn !py-1 text-xs shrink-0 ${g === k ? '' : 'is-off'}`} data-testid={`ach-tab-${k}`}>{t} {n}/{all.length}</button> })}</div>
       <div className="grid grid-cols-4 gap-1.5">
         {items.map((a) => {
           const on = a.unlockedAt || a.ready

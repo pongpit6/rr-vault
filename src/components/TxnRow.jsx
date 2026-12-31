@@ -70,7 +70,7 @@ export default function TxnRow({ t, catById, accById, onClick, showDate = false 
   return (
     <div className="relative overflow-hidden rounded-2xl">
       {dx < 0 && <div className="absolute inset-y-0 right-0 flex" style={{ width: W }}>
-        {t.kind !== 'adjust' && <button onClick={act(dup)} className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-sky-500 text-white text-[11px]"><Copy size={17} /> ทำซ้ำ</button>}
+        {t.kind !== 'adjust' && <button onClick={act(dup)} className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-sky-600 text-white text-[11px]"><Copy size={17} /> ทำซ้ำ</button>}
         <button onClick={act(del)} className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-rose-500 text-white text-[11px]"><Trash2 size={17} /> ลบ</button>
       </div>}
       <button onClick={() => (dx ? close() : onClick())} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd} onTouchCancel={onEnd}

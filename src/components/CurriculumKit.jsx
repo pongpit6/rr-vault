@@ -323,7 +323,7 @@ function SpeakPart({ lang, speak: sp, onDone }) {
           <button type="button" onClick={() => say(t, lang, true)} className="shrink-0 text-[10px] font-semibold border border-slate-300 px-1" data-testid={`say-slow-${i}`}>ช้า</button>
           <span className="flex-1 min-w-0"><Tx t={t} /></span>
           <button type="button" onClick={() => setDone((d) => ({ ...d, [t]: !d[t] }))} aria-pressed={!!done[t]} data-testid={`said-${i}`}
-            className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 border-2 ${done[t] ? 'bg-emerald-500 border-emerald-700 text-white' : 'border-slate-300 text-slate-500'}`}>{done[t] ? 'พูดแล้ว ✓' : 'พูดแล้ว'}</button>
+            className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 border-2 ${done[t] ? 'bg-emerald-600 border-emerald-700 text-white' : 'border-slate-300 text-slate-500'}`}>{done[t] ? 'พูดแล้ว ✓' : 'พูดแล้ว'}</button>
         </div>
       ))}
       <div className="text-[11px] text-slate-500">พูดตามแล้ว {n}/{sp.repeat.length}</div>

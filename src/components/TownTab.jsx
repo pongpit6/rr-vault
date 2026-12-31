@@ -150,7 +150,7 @@ export function TownSide({ rpg }) {
             : rpg.collectReady ? <div className="flex items-center gap-1.5 flex-wrap"><Chips size={14} items={[{ e: '💵', v: `+${rpg.collectAmount}`, tip: `รายได้เมืองสะสม ${rpg.collectDays} วัน`, tone: 'gain' }, { e: '📅', v: `${rpg.collectDays} วัน`, tip: 'วันที่สะสม (เก็บไว้ได้สูงสุด 7 วัน)' }, T.wages ? { e: '👥', v: `−${T.wages * rpg.collectDays}`, tip: 'ค่าจ้าง NPC', tone: 'cost' } : null]} /><Info label="รายได้เมือง">{`ฟาร์ม ตลาด NPC${T.bankRate ? ' + ดอกเบี้ยธนาคาร' : ''} · เก็บไว้ได้สูงสุด 7 วัน ไม่หายไปไหน`}</Info></div>
             : <div className="text-slate-500">{T.dailyFiat || T.bankRate ? 'เก็บครบแล้ว รายได้จะสะสมทุกวันที่คุณทำอะไรสักอย่าง' : 'สร้างฟาร์ม ตลาด หรือจ้าง NPC เพื่อมีรายได้รายวัน'}</div>}
         </div>
-        <button className={`${btn} bg-emerald-500 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); setRes(r); if (r) rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) }}>เก็บ</button>
+        <button className={`${btn} bg-emerald-600 text-white`} disabled={!rpg.collectReady} onClick={() => { const r = rpg.collect(); setRes(r); if (r) rewardPop({ title: 'เก็บรายได้เมือง!', items: [{ k: 'em_fiat', v: `+${r.fiat}` }], sound: 'win' }) }}>เก็บ</button>
       </section>
       {T.incomeParts && T.dailyFiat > 0 && (() => { const P = T.incomeParts, pct = (v) => (v ? ` ${v > 0 ? '+' : ''}${v}%` : '')
         return <div className="px-inner px-3 py-2 text-[11px] text-slate-600 -mt-2 flex items-center gap-1 flex-wrap" data-testid="town-income-parts" title="รายได้ต่อวัน"><Emo e="📅" size={14} /><Chips size={13} items={[{ e: '💵', v: P.base, tip: 'ฐานรายได้ต่อวัน' }, { e: '😊', v: `×${P.happyMult.toFixed(2)}`, tip: 'ตัวคูณความสุข' }, P.landPct ? { e: '🏘', v: pct(P.landPct).trim(), tip: 'ระดับเมือง' } : null, P.prosperPct ? { e: '✨', v: pct(P.prosperPct).trim(), tip: 'ความรุ่งเรือง' } : null, P.skinPct ? { e: '👕', v: pct(P.skinPct).trim(), tip: 'ชุดสะสม' } : null, P.lifePct ? { e: '🌱', v: pct(P.lifePct).trim(), tip: 'ทักษะชีวิต' } : null, P.policyPct ? { e: '📜', v: pct(P.policyPct).trim(), tip: 'นโยบายเมือง' } : null]} />=<Chip e="💵" v={T.dailyFiat} tip="รายได้ต่อวัน" tone="gain" />{T.wages ? <><Chip e="👥" v={`−${T.wages}`} tip="ค่าจ้าง NPC ต่อวัน" tone="cost" />=<Chip e="💰" v={T.dailyFiat - T.wages} tip="สุทธิต่อวัน" tone="gain" /></> : null}</div> })()}
@@ -357,7 +357,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
         {p ? (
           <div className="mt-3 px-inner p-3">
             <div className="text-sm font-semibold">อัปเกรดเป็นระดับ {lv + 1}: ที่ดิน {HALL.plots[lv]} แปลง</div>
-            <div className="mt-2 flex items-center justify-between"><Price p={p} rpg={rpg} /><button className={`${btn} bg-teal-500 text-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.upgradeHall(), 'ขยายศาลากลางแล้ว!', { from: `bld_hall_${lv}`, to: `bld_hall_${Math.min(3, lv + 1)}`, name: `${HALL.name} ระดับ ${lv + 1}`, sub: `ที่ดิน ${HALL.plots[lv]} แปลง` }); close() }}><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button></div>
+            <div className="mt-2 flex items-center justify-between"><Price p={p} rpg={rpg} /><button className={`${btn} bg-teal-600 text-white`} disabled={!rpg.afford(p)} onClick={() => { ok(rpg.upgradeHall(), 'ขยายศาลากลางแล้ว!', { from: `bld_hall_${lv}`, to: `bld_hall_${Math.min(3, lv + 1)}`, name: `${HALL.name} ระดับ ${lv + 1}`, sub: `ที่ดิน ${HALL.plots[lv]} แปลง` }); close() }}><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button></div>
           </div>
         ) : <div className="mt-3 text-sm text-teal-700 font-semibold">ระดับสูงสุดแล้ว 👑</div>}
         <LoreBlock category="buildings" id="hall" />
@@ -383,7 +383,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
                   <LoreBlock category="buildings" id={type} />
                 </div>
                 <div className="flex flex-col items-end gap-1"><Price p={p} rpg={rpg} />
-                  <button className={`${btn} bg-teal-500 text-white`} disabled={full || locked || !rpg.afford(p)} onClick={() => { ok(rpg.build(sel, type), `สร้าง${B.name}แล้ว!`, { to: `bld_${type}_1`, name: B.name, sub: B.perkText(B.perk[0]) }); close() }}>{full ? 'ครบแล้ว' : 'สร้าง'}</button>
+                  <button className={`${btn} bg-teal-600 text-white`} disabled={full || locked || !rpg.afford(p)} onClick={() => { ok(rpg.build(sel, type), `สร้าง${B.name}แล้ว!`, { to: `bld_${type}_1`, name: B.name, sub: B.perkText(B.perk[0]) }); close() }}>{full ? 'ครบแล้ว' : 'สร้าง'}</button>
                 </div>
               </div>
             )
@@ -407,7 +407,7 @@ function PlotSheet({ rpg, sel, onClose, ok }) {
       {next ? (
         <div className="mt-3 px-inner p-3 flex items-center justify-between gap-2">
           <div className="text-sm">อัปเกรดเป็น {'★'.repeat(b.lv + 1)}<div><Price p={next} rpg={rpg} /></div>{LEVEL_REQ[b.type]?.[b.lv + 1] && !LEVEL_REQ[b.type][b.lv + 1].req(rpg.habits) && <div className="text-[11px] text-amber-700">🔒 ต้อง: {LEVEL_REQ[b.type][b.lv + 1].text}</div>}</div>
-          <button className={`${btn} bg-teal-500 text-white`} disabled={!rpg.afford(next) || (LEVEL_REQ[b.type]?.[b.lv + 1] && !LEVEL_REQ[b.type][b.lv + 1].req(rpg.habits))} onClick={() => { ok(rpg.upgrade(sel), `อัปเกรด${B.name}แล้ว!`, { from: `bld_${b.type}_${b.lv}`, to: `bld_${b.type}_${b.lv + 1}`, name: `${B.name} ${'★'.repeat(b.lv + 1)}`, sub: B.perkText(B.perk[b.lv]) }); close() }} data-testid="upgrade-btn"><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button>
+          <button className={`${btn} bg-teal-600 text-white`} disabled={!rpg.afford(next) || (LEVEL_REQ[b.type]?.[b.lv + 1] && !LEVEL_REQ[b.type][b.lv + 1].req(rpg.habits))} onClick={() => { ok(rpg.upgrade(sel), `อัปเกรด${B.name}แล้ว!`, { from: `bld_${b.type}_${b.lv}`, to: `bld_${b.type}_${b.lv + 1}`, name: `${B.name} ${'★'.repeat(b.lv + 1)}`, sub: B.perkText(B.perk[b.lv]) }); close() }} data-testid="upgrade-btn"><ArrowUpCircle size={13} className="inline -mt-0.5" /> อัปเกรด</button>
         </div>
       ) : <div className="mt-3 text-sm text-teal-700 font-semibold">ระดับสูงสุดแล้ว ✨</div>}
       <button className="mt-4 text-xs text-rose flex items-center gap-1" onClick={() => { if (!confirm) return setConfirm(true); ok(rpg.demolish(sel), `รื้อ${B.name}แล้ว`); close() }}>

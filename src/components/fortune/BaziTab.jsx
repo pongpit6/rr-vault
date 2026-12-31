@@ -328,7 +328,7 @@ export default function BaziTab({ birth, onEdit, go }) {
       <section className="px-card p-4 space-y-3" data-testid="bazi-react">
         <div className="flex items-center gap-2"><PxIcon name="ev_triad" size={22} /><b className="text-sm">ปฏิกิริยาในดวง</b><span className="ml-auto text-[11px] text-slate-500">ช่องประ = ยังไม่พบในผัง</span></div>
         <div className="text-[11px] text-slate-600"><T k="คลัง" /> · <T k="สามประสาน" /> · <T k="รวมทิศ" /> · <T k="ชง" /> · <T k="ลงโทษ" /> · <T k="หกประสาน" /> · <T k="ว่าง" /> (แตะคำเพื่อดูความหมาย)</div>
-        <div className="flex gap-1 overflow-x-auto">{GROUPS.map(([k, t, kinds]) => { const n = reacts.filter((c) => kinds.includes(c.kind)).length; return <button key={k} onClick={() => setGrp(k)} className={`px-btn text-xs shrink-0 ${grp === k ? '' : 'opacity-50'}`} data-testid={`react-tab-${k}`}>{t} {n}</button> })}</div>
+        <div className="flex gap-1 overflow-x-auto">{GROUPS.map(([k, t, kinds]) => { const n = reacts.filter((c) => kinds.includes(c.kind)).length; return <button key={k} onClick={() => setGrp(k)} className={`px-btn text-xs shrink-0 ${grp === k ? '' : 'is-off'}`} data-testid={`react-tab-${k}`}>{t} {n}</button> })}</div>
         <div className="space-y-2">{reacts.filter((c) => GROUPS.find((g) => g[0] === grp)[2].includes(c.kind)).map((c, i) => <ReactionCard key={i} c={c} nextDay={nextDay} nextYear={nextYear} />)}
           {!reacts.some((c) => GROUPS.find((g) => g[0] === grp)[2].includes(c.kind)) && <div className="text-xs text-slate-500">ไม่มีในดวงเดิม</div>}</div>
       </section>

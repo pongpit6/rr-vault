@@ -102,7 +102,7 @@ export default function TaksaTab({ birth, onEdit, go, w = null }) {
       <section className="px-card p-4 space-y-2">
         <div className="flex items-center gap-2"><Pl p={bp} size={28} /><div className="text-sm"><b>ดาวประจำวันเกิด: {PLANET[bp].name}</b><div className="text-[11px] text-slate-500">เกิดวัน{WD[wd]}ตามปฏิทิน{opts ? ' · ไม่ทราบเวลาเกิด' : ` เวลา ${birth.time} น.`} (วันโหรเปลี่ยนตอน 06:00 · พุธหลัง 18:00 เป็นราหู)</div></div></div>
         {opts && opts.length > 1 && <div className="text-xs space-y-1"><div className="text-slate-500">ไม่ทราบเวลาเกิด ดาวเริ่มต้นเป็นได้ {opts.length} แบบ เลือกแบบที่ใช้:</div>
-          <div className="flex gap-2">{opts.map((p) => <button key={p} onClick={() => saveFortune((c) => ({ birth: { ...c.birth, planet: p } }))} className={`px-btn text-xs ${p === bp ? '' : 'opacity-50'}`}><Pl p={p} size={16} /> {PLANET[p].name}</button>)}</div></div>}
+          <div className="flex gap-2">{opts.map((p) => <button key={p} onClick={() => saveFortune((c) => ({ birth: { ...c.birth, planet: p } }))} className={`px-btn text-xs ${p === bp ? '' : 'is-off'}`}><Pl p={p} size={16} /> {PLANET[p].name}</button>)}</div></div>}
       </section>
 
       <section className="px-card p-4 space-y-2" data-testid="taksa-chart10">

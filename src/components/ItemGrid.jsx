@@ -26,7 +26,7 @@ export default function ItemGrid({ items, detail, perPage: per0 = 12, cols: cols
             <div className="h-10 grid place-items-center" style={it.dim && it.foot ? { filter: 'grayscale(1)', opacity: 0.6 } : undefined}>{it.art}</div>
             <div className="text-[11px] font-semibold leading-tight mt-0.5 w-full min-h-[2.4em] grid place-items-center"><span className="line-clamp-2">{it.name}</span></div>
             {it.badge != null && <div className="text-[11px] leading-tight w-full">{it.badge}</div>}
-            {it.foot && <div className={`text-[11px] font-bold leading-tight w-full mt-0.5 px-0.5 py-0.5 ${it.tone === 'ready' ? 'bg-emerald-500 text-white' : it.tone === 'done' ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-600'}`}>{it.foot}</div>}
+            {it.foot && <div className={`text-[11px] font-bold leading-tight w-full mt-0.5 px-0.5 py-0.5 ${it.tone === 'ready' ? 'bg-emerald-600 text-white' : it.tone === 'done' ? 'bg-amber-400 text-[#2b1a08]' : 'bg-slate-200 text-slate-600'}`}>{it.foot}</div>}
           </button>
         ))}
       </div>

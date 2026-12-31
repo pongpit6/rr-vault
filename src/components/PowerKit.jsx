@@ -103,7 +103,7 @@ export function StatPointsCard({ rpg, setFarm, weekKey }) {
       <div className="text-sm font-bold"><En t="Battle Stats" th="ค่าสถานะต่อสู้" /></div>
       <Help className="mb-2" label="ค่าสถานะคืออะไร" testid="stat-how"><div className="text-[11px] text-slate-500 mt-1">โตตามบทบาททุกเลเวล และได้แต้มลงเอง 1 แต้มทุก 2 เลเวล (แต้มละ +{PT_VALUE} ค่าละไม่เกิน {PT_MAX} แต้ม) แยกจากแต้มสกิล · ทีมที่ค่าตรงจุดอ่อนมอนได้เปรียบ (ดูได้ที่ “พลังทีม” ในฉากล่า)</div></Help>
       <div className="flex gap-1 mb-2 flex-wrap">
-        {members.map((x) => <button key={x.id} onClick={() => setWho(x.id)} className={`px-btn px-2 py-1 text-xs ${x.id === m.id ? 'ring-2 ring-slate-900' : 'opacity-60'}`} data-testid={`stat-who-${x.id}`}>{MEMBER_TH[x.id]} Lv{x.lv || 1}</button>)}
+        {members.map((x) => <button key={x.id} onClick={() => setWho(x.id)} className={`px-btn px-2 py-1 text-xs ${x.id === m.id ? 'ring-2 ring-slate-900' : 'is-off'}`} data-testid={`stat-who-${x.id}`}>{MEMBER_TH[x.id]} Lv{x.lv || 1}</button>)}
       </div>
       <div className="flex justify-center mb-1">
         <RadarChart labels={STATS.map((k) => k.toUpperCase())} values={STATS.map((k) => st[k])} sub={STATS.map((k) => Math.round(st[k]))} info={STATS.map((k) => `${STAT_TH[k]} · บทบาท ${Math.round(roleOnly[k])}${st[k] > roleOnly[k] ? ` + ลงเอง ${Math.round(st[k] - roleOnly[k])}` : ''} · ${STAT_HELP[k]}`)} max={Math.max(10, Math.ceil(Math.max(...STATS.map((k) => st[k])) / 10) * 10)} size={190} testid="member-radar" />

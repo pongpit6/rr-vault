@@ -895,3 +895,12 @@ Now every building has a number (`u`) and one account. While it stands the accou
 Tests: `tests/check-town-plots.mjs`, 4,000 random stories of two to four devices, also with answers of the server that get lost.
 
 Codex's look at this: the two stories are settled; three more, all with one device still on the app of PR #154 (live for about two hours). One is repaired (a closed house left standing by the older app is paid as it stands). Two stay as known limits, because the older app does not write what is needed to tell: both devices raise **and** pull down the same house, one of them on the older app (the raising is charged twice); and a house built on the older app whose upload lost its answer and which is pulled down before the next meeting (it may come back). Both end as soon as every device has opened the app once.
+
+## 141. Letters that can be read in every theme (31 Dec 2026)
+
+His report, with a picture: in the house of his land the names of the skills were dark on dark cards. Reason: the windows of the land and the walk are always cream with dark letters, and the skill cards are borrowed from the game pages, which turn dark in the night theme. The night theme can come by itself in the evening; the windows had only been looked at in the day theme.
+
+- The skill cards stay in daylight on the land (`keep-day`).
+- `tests/contrast.py` reads the real pixels behind every text, on light and on dark ground, through the whole length of a window. The older check only looked for light patches, so dark on dark passed. All windows of the land, the walked town, field and fight, every page of the game and the money pages were read with it at night, the game also in the day and minimal themes, the land and the walk also at 1920.
+- Also repaired: white letters on pale green and amber labels, choices not taken that faded too far (`is-off`), ways out on the big map that lay under the pins, the button of the Collection in the house.
+- Rule: a new window is looked at in the night theme as well. `tests/land-contrast-ui.py` is the lasting test for the land.
