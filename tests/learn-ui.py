@@ -43,12 +43,12 @@ with sync_playwright() as p:
     pg.add_init_script('''(()=>{const l=['en-US','ja-JP','zh-CN','ko-KR'].map((x)=>({name:'V '+x,lang:x}));const s=new EventTarget();s.getVoices=()=>l;s.cancel=()=>{};s.resume=()=>{};s.speak=(u)=>{setTimeout(()=>{if(window.__dumb){u.onerror?.({error:'synthesis-failed'});return}u.onstart?.({});setTimeout(()=>u.onend?.({}),30)},10)};Object.defineProperty(window,'speechSynthesis',{value:s,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}})()''')
     pg.goto('http://127.0.0.1:4173/#habits'); pg.reload(); w(2500); J("t=>{document.documentElement.dataset.theme=t}", TH); T('habit-vocab').first.click(); w(1500); S('langs'); T(f'pick-{LG}').click(); w(1800); S('start')
     # placement first: somebody who knows half of it
-    T('start-test').click(); w(700); S('place'); k = 0
+    T('start-test').click(); w(900); S('place_ear'); ok(T('place-hear').is_enabled(), 'he hears it'); T('place-hear').click(); w(500); S('place'); k = 0
     while T('test-run').count() and k < 24: answer(k % 2 == 0); k += 1; w(520)
     ok(T('place-result').count() == 1 and k <= 20, f'the placement ends in {k}'); S('place_end'); T('place-pick').click(); w(500); S('levels'); T('learn-back').click(); w(300)
     if T('start-page').count() == 0: T('learn-back').click(); w(300)
     # he cannot listen now: what is to be heard is shown, the ear is not measured
-    T('start-test').click(); w(700); k = 0
+    T('start-test').click(); w(900); T('place-hear').click(); w(500); k = 0
     while T('test-run').count() and not T('no-ear').count() and k < 6: answer(True); k += 1; w(520)
     ok(T('no-ear').count() == 1, 'a way out of listening'); T('no-ear').click() if T('no-ear').count() else None; w(400); k = 0
     while T('test-run').count() and k < 24: ok(T('step-q').get_attribute('data-k') != 'listen', 'the ear is still asked'); answer(True); k += 1; w(520)
@@ -74,8 +74,9 @@ with sync_playwright() as p:
         T('exam-2').first.click(); w(900); T('exam-go').click(); w(300)
         for _ in range(3): answer(True); w(330)
         T('test-x').click(); w(300); J('()=>{window.__dumb=1}'); T('exam-2').first.click(); w(700); T('exam-resume').click(); w(300); J('()=>0'); k = 0
-        while T('test-run').count() and T('step-q').get_attribute('data-k') != 'listen' and k < 32: answer(True); w(330); k += 1
-        w(700); n2 = T('test-run').locator('small').first.inner_text() if T('test-run').count() else ''; ok(T('step-q').count() == 0 or T('step-q').get_attribute('data-k') != 'listen', 'the ear is asked though nothing is heard'); 
+        kd = lambda: J("()=>document.querySelector('[data-testid=test-run] [data-testid=step-q]')?.dataset.k||'end'")
+        while kd() not in ('end', 'listen') and k < 32: answer(True); w(330); k += 1
+        w(700); n2 = T('test-run').locator('small').first.inner_text() if T('test-run').count() else ''; ok(kd() != 'listen', 'the ear is asked though nothing is heard'); 
         while T('test-run').count() and k < 40: answer(True); w(330); k += 1
         ok(T('exam-result').locator('.ln-side').count() == 3, f'three sides measured {n2}'); S('exam_deaf'); pg.locator('button:has-text("กลับหน้าเรียน")').last.click(); w(500)
     else: ok(False, 'no exam of the second step')

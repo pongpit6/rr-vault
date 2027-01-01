@@ -16,6 +16,8 @@ export function voicesOf(lang) { const want = (LANGS[lang]?.voice || 'en-US').to
 const proof = {}, told = new Set()
 export const onProof = (f) => { told.add(f); return () => told.delete(f) }
 const prove = (lang, ok) => { if (proof[lang] === ok) return; proof[lang] = ok; told.forEach((f) => f(lang, ok)) }
+/** it was heard to begin in this language: only then listening is measured */
+export const spoke = (lang) => proof[lang] === true
 /** the place is opened again: a refusal from before is tried once more */
 export const tryAgain = () => { for (const k of Object.keys(proof)) if (!proof[k]) delete proof[k] }
 /** is there a voice: true, false, or null when the device does not tell (then it is tried, and nothing is measured until it was heard to begin) */
@@ -27,18 +29,19 @@ let round = 0
 export const hush = () => { round++; try { S()?.cancel() } catch { /* nothing to stop */ } }
 /** read lines one after the other. who = which of two voices for each line; at = told the line that begins; ends true when all were read, false when stopped or when the device would not speak */
 export function readAloud(lines, lang, { slow = false, who = null, at = null, gap = 260 } = {}) {
-  hush(); let spoke = false; const me = round, s = S(), vs = voicesOf(lang); if (!s) return Promise.resolve(false)
+  hush(); let began = false; const me = round, s = S(), vs = voicesOf(lang); if (!s) return Promise.resolve(false)
   return (async () => {
     for (let i = 0; i < lines.length; i++) {
       if (me !== round) return false; at?.(i)
       await new Promise((done) => {
         const u = new SpeechSynthesisUtterance(spoken(lines[i], lang)), k = who ? who[i] || 0 : 0; u.lang = LANGS[lang]?.voice || 'en-US'; const v = vs[k] || vs[0]; if (v) u.voice = v; if (k && !vs[1]) u.pitch = 1.25
-        u.rate = (RATE[lang] || 0.9) * (slow ? 0.62 : 1); let over = false; const end = () => { if (!over) { over = true; clearTimeout(t); done() } }; u.onstart = () => { spoke = true; prove(lang, true) }; u.onend = end; u.onerror = (e) => { if (!['canceled', 'interrupted', 'not-allowed'].includes(e?.error) && !spoke) prove(lang, false); end() }
+        u.rate = (RATE[lang] || 0.9) * (slow ? 0.62 : 1); let over = false; const end = () => { if (!over) { over = true; clearTimeout(t); done() } }; u.onstart = () => { began = true; prove(lang, true) }; u.onend = end; u.onerror = (e) => { if (!['canceled', 'interrupted', 'not-allowed'].includes(e?.error) && !began) prove(lang, false); end() }
         const t = setTimeout(end, 1800 + spoken(lines[i], lang).length * (slow ? 420 : 260)) // some phones never say that they are done
         try { s.speak(u); s.resume?.() } catch { prove(lang, false); end() }
       })
       if (me !== round) return false; if (i < lines.length - 1) await new Promise((r) => setTimeout(r, slow ? gap * 2 : gap))
     }
-    at?.(-1); return spoke
+    at?.(-1); if (!began && proof[lang]) prove(lang, undefined) // it ended without a sound: not sure any more
+    return began
   })()
 }

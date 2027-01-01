@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { PxIcon } from '../px'
-import { useStore } from '../../store'
+import { liveVocab } from '../../store'
 import { sfx } from '../../lib/sfx'
 import { todayISO } from '../../lib/format'
 import { grade } from '../../lib/vocab'
@@ -11,7 +11,7 @@ import { Ctx, KeyOf, LetterStep, NoEar, Question, Rule, Story, Talk, Tx, WordSte
 
 /* One sitting: step after step, the answer told at once, what was wrong asked again at the end. Every answer is saved as it is given. */
 
-const V = () => useStore.getState().items.vocab?.data || {}
+const V = () => liveVocab()
 const KEY = 'lq-learn-sitting'
 /** a short mark of what a thing was made from: lessons or an exam that were corrected meanwhile do not go on with old questions */
 export const sigOf = (x) => { let h = 5381; const s = JSON.stringify(x) || ''; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return `${s.length}.${h >>> 0}` }

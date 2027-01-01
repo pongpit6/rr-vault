@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2, X, Plus } from './px'
 import { Button, Segmented } from './ui'
 import CourseView from './CourseKit'
-import { useStore } from '../store'
+import { liveVocab, useStore } from '../store'
 import { sfx } from '../lib/sfx'
 import { hasVoice } from '../lib/learn/voice'
 import { LANGS, CATS, LEVELS, MODES, modesFor, loadBank, bankNow, pickRound, grade, sameWord, statsFor, customOf, speak, canSpeak, LEARNT_BOX } from '../lib/vocab'
@@ -25,7 +25,7 @@ export default function VocabSheet({ H }) {
   const st = useMemo(() => statsFor(v, prefs.lang, bank || []), [v, prefs.lang, bank])
 
   const start = () => {
-    const qs = pickRound(useStore.getState().items.vocab?.data || {}, { lang: prefs.lang, bank: bank || [], lvs: prefs.lvs, cats: prefs.cats, mode: prefs.mode, ear: hasVoice(prefs.lang) !== false, n: ROUND })
+    const qs = pickRound(liveVocab(), { lang: prefs.lang, bank: bank || [], lvs: prefs.lvs, cats: prefs.cats, mode: prefs.mode, ear: hasVoice(prefs.lang) !== false, n: ROUND })
     if (!qs.length) { useStore.getState().showToast('หมวดนี้ทำครบแล้ววันนี้ ลองเลือกหมวดหรือระดับอื่น'); return }
     setRound({ qs, i: 0, score: 0, graded: {}, again: 0 })
   }
@@ -125,7 +125,7 @@ function Quiz({ round, setRound, H, lang, onAgain }) {
     if (picked) return
     sfx(ok ? 'coin' : 'hit')
     const first = !round.graded[w.id]
-    if (first) H.saveVocab(grade(useStore.getState().items.vocab?.data || {}, w.id, ok, undefined, w.mode))
+    if (first) H.saveVocab(grade(liveVocab(), w.id, ok, undefined, w.mode))
     setRound((r) => {
       const graded = { ...r.graded, [w.id]: true }
       // a wrong word comes back at the end of this round (up to 2 more times)

@@ -20,10 +20,10 @@ import { gradeRun } from '../../lib/play'
 import { gradeOf, rng } from '../../lib/arcade/kit'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
-import { useStore } from '../../store'
+import { liveVocab, useStore } from '../../store'
 
 const VIEW = { ride, delve, fort, brawl, blade, fling, pot, swarm, raid, sneak }, STAGE_VIEW = { fort: keep }
-const vocabNow = () => useStore.getState().items.vocab?.data || {}
+const vocabNow = () => liveVocab()
 
 /** settle(run) → what the run gave (Play.jsx) · onRoll() pays a crystal shard · opt may be a function: asked again for every new run
  * goal { tx, quit } = a run for an activity: onDone(result | null) · without it onDone() when he leaves, onRecord after every run */

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { useStore, selectList } from '../store'
+import { liveVocab, useStore, selectList } from '../store'
 import { todayISO } from './format'
-import { isWordId, LEARNT_BOX, wordKey } from './vocab'
+import { learntOf } from './vocab'
 import { pathStats } from './course'
 import { bkkDayOf, bkNow, addDaysISO as addBkk } from './bkkDate'
 
@@ -134,7 +134,7 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
   const avgSleep = last7.length ? last7.reduce((s, x) => s + x.hours, 0) / last7.length : null
   // vocab
   const cards = vocab.cards || {}
-  const learnt = new Set(Object.entries(cards).filter(([id, c]) => isWordId(id) && (c.box || 0) >= LEARNT_BOX).map(([id]) => wordKey(id))).size
+  const learnt = learntOf({ ...vocab, cards })
 
   // weekly quest: any habit on ≥5 days of a week (Mon–Sun) → 1 GOLD; each rest day lowers the bar by one (never below 3)
   const weeks = new Map(), pauses = new Map()
@@ -271,7 +271,7 @@ export function useHabits() {
       return { delta, done }
     },
     // vocab
-    saveVocab: (v) => put('vocab', { ...(useStore.getState().items.vocab?.data || {}), ...v, id: 'vocab' }),
+    saveVocab: (v) => put('vocab', { ...(useStore.getState().items.vocab?.deleted ? { born: Date.now() } : liveVocab()), ...v, id: 'vocab' }),
     vocabRound: (correct, total, d = today) => patchDay((c) => ({ vocab: { rounds: (c.vocab?.rounds || 0) + 1, correct: (c.vocab?.correct || 0) + correct, total: (c.vocab?.total || 0) + total } }), d),
   }
 }

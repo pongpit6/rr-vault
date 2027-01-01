@@ -42,6 +42,11 @@ export const nextDue = (box, from = todayISO()) => addDays(from, BOX_DAYS[Math.m
 export const isWordId = (id) => !id.includes(':char:')
 /** a word under two writings of its id ({月曜日|げつようび} and 月曜日) is one word */
 export const wordKey = (id) => id.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1').toLowerCase()
+const learntKeys = (cards) => Object.entries(cards || {}).filter(([id, c]) => isWordId(id) && (c.box || 0) >= LEARNT_BOX).map(([id]) => wordKey(id))
+/** words that stood twice, both learned, when the two writings became one: they were counted twice, and GOLD that was earned is not taken back */
+export const twiceOf = (cards) => { const seen = new Set(), two = new Set(); for (const k of learntKeys(cards)) { if (seen.has(k)) two.add(k); seen.add(k) } return [...two].sort() }
+/** how many words are learned (GOLD for every 100). Until twice is written down the count is the old one */
+export function learntOf(v) { const ks = learntKeys(v?.cards), one = new Set(ks); return v?.twice ? one.size + v.twice.filter((k) => one.has(k)).length : ks.length }
 
 /* ---------- banks ---------- */
 // a bank can span several files; they are joined in order

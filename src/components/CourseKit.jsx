@@ -2,7 +2,7 @@ import { WritePad } from './WriteKit'
 import { useEffect, useMemo, useState } from 'react'
 import { Lock, Check, Volume2 } from './px'
 import { Button } from './ui'
-import { useStore } from '../store'
+import { liveVocab, useStore } from '../store'
 import { sfx } from '../lib/sfx'
 import { loadCourse, speak, canSpeak, grade } from '../lib/vocab'
 import { todayISO } from '../lib/format'
@@ -116,13 +116,13 @@ function LessonQuiz({ H, lang, items, pool, lesson, course, title, onDone, revie
     const ok = o === q[q.key]
     sfx(ok ? 'coin' : 'hit')
     if (ok) setScore((s) => s + 1)
-    if (review) H.saveVocab(grade(useStore.getState().items.vocab?.data || {}, charId(lang, q.ch), ok))
+    if (review) H.saveVocab(grade(liveVocab(), charId(lang, q.ch), ok))
   }
   const next = () => {
     if (i + 1 < qs.length) { setI(i + 1); setPicked(null); return }
     const pct = score / qs.length
     if (!review && lesson) {
-      const cur = useStore.getState().items.vocab?.data || {}
+      const cur = liveVocab()
       const course0 = cur.course || {}, mine = course0[lang] || {}
       const best = Math.max(pct, mine[lesson.id]?.best || 0)
       let next = { ...cur, course: { ...course0, [lang]: { ...mine, [lesson.id]: { best, at: todayISO() } } } }

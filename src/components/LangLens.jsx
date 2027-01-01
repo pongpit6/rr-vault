@@ -4,7 +4,7 @@
  * Answers are real reviews of the vocab boxes; nothing here pays FIAT, GOLD, tickets or drops.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useStore } from '../store'
+import { liveVocab, useStore } from '../store'
 import { LANGS, speak, canSpeak, sameWord } from '../lib/vocab'
 import { lensOf, lensLabel, lensPool, lensQuestion, lensGrade, lensStats, canWrite, LENS_LANGS } from '../lib/langLens'
 import { Sheet } from './ui'
@@ -16,12 +16,12 @@ import * as FX from '../lib/fx'
 import { Dots } from './Dots'
 
 const FLAG = { en: '🇬🇧', ja: '🇯🇵', zh: '🇨🇳', ko: '🇰🇷' }
-const vocabNow = () => useStore.getState().items.vocab?.data || {}
+const vocabNow = () => liveVocab()
 const saveVocab = (v) => v !== vocabNow() && useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
 
 /** the chosen lens, its pool (loaded once per language and kind) and the vocab data */
 export function useLens() {
-  const vocab = useStore((s) => s.items.vocab?.data) || {}
+  const vocab = useStore((s) => (s.items.vocab?.deleted ? null : s.items.vocab?.data)) || {}
   const lens = lensOf(vocab)
   const [pool, setPool] = useState([])
   const key = `${lens.lang}:${lens.kind}`, passedKey = lens.kind === 'char' ? JSON.stringify(vocab.course?.[lens.lang] || {}).length : Object.keys(vocab.cards || {}).length // a lesson just finished: its words join at once

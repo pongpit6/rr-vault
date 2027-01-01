@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FlagImg, PxIcon } from '../px'
-import { useStore } from '../../store'
+import { liveVocab, useStore } from '../../store'
 import { todayISO } from '../../lib/format'
 import { LANGS, loadBank, loadCourse } from '../../lib/vocab'
 import { COURSE_LANGS, loadPath } from '../../lib/course'
@@ -10,31 +10,32 @@ import { daysBetween } from '../../lib/learn/memory'
 import { CAN, MINUTES, PART_NAME, SECS, SKILLS, known, lastDay, learnOf, missed, nowOf, open as isOpen, partsOf, secCount, setOf, startIdx, started, studied, weakOf, week, withLearn } from '../../lib/learn/state'
 import { examOf, keepDue } from '../../lib/learn/test'
 import { loadStories } from '../../lib/learn/stories'
-import { hasVoice, hush, onProof, readAloud, tryAgain, voicesReady } from '../../lib/learn/voice'
+import { hasVoice, hush, onProof, readAloud, spoke, tryAgain, voicesReady } from '../../lib/learn/voice'
 import { zeroGoal, zeroSession } from '../../lib/learn/zero'
 import { Ctx, Tx } from './Steps'
 import Run, { Done, keepSitting, keptSitting, sigOf } from './Run'
 import { oneId } from '../../lib/learn/merge'
+import { twiceOf } from '../../lib/vocab'
 import { beginAt, Exam, Place } from './Exam'
 import './learn.css'
 const Free = lazy(() => import('../VocabKit'))
 
 /* The place to learn a language. It opens on one button; everything else stands below it. */
 
-const V = () => useStore.getState().items.vocab?.data || {}
+const V = () => liveVocab()
 let here = 0 // how many of these windows are open (one, or none)
 export default function Learn({ H: H0, onClose }) {
-  const v = H0.vocab || {}, set = setOf(v), lang = set.lang, [data, setData] = useState({}), [at, setAt] = useState(() => (started(v, lang) ? { k: 'home' } : Object.keys(v.learn || {}).length || Object.keys(v.path || {}).length ? { k: 'lang' } : { k: 'lang', first: 1 })), [voice, setVoice] = useState(() => { tryAgain(); return hasVoice(lang) }), [muted, setMuted] = useState(false), D = data[lang]
+  const v = H0.vocab || {}, set = setOf(v), lang = set.lang, [data, setData] = useState({}), [at, setAt] = useState(() => (started(v, lang) ? { k: 'home' } : Object.keys(v.learn || {}).length || Object.keys(v.path || {}).length ? { k: 'lang' } : { k: 'lang', first: 1 })), [voice, setVoice] = useState(() => { tryAgain(); return hasVoice(lang) }), [proven, setProven] = useState(() => spoke(lang)), [muted, setMuted] = useState(false), D = data[lang]
   useEffect(() => { let on = true; if (!data[lang]) Promise.all([loadPath(lang), loadBank(lang), loadCourse(lang).catch(() => null), loadStories(lang)]).then(([path, bank, course, stories]) => on && setData((d) => ({ ...d, [lang]: { path, bank, course: course?.COURSE?.length ? course : null, stories } }))); return () => { on = false } }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => onProof((l) => l === lang && setVoice(hasVoice(lang))), [lang])
+  useEffect(() => { setProven(spoke(lang)); return onProof((l) => { if (l === lang) { setVoice(hasVoice(lang)); setProven(spoke(lang)) } }) }, [lang])
   useEffect(() => { let on = true; voicesReady().then(() => on && setVoice(hasVoice(lang))); return () => { on = false; hush() } }, [lang])
   // words learned under another id of the same word (an older app) count here too
-  useEffect(() => { const cards = D && oneId(V(), D.path, lang); if (cards) H0.saveVocab({ cards }) }, [D]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!D) return; const old = V(), cards = oneId(old, D.path, lang), twice = old.twice ? null : twiceOf(old.cards); if (cards || (twice && Object.keys(old.cards || {}).length)) H0.saveVocab({ ...(cards ? { cards } : {}), ...(twice ? { twice } : {}) }) }, [D]) // eslint-disable-line react-hooks/exhaustive-deps
   // the keyboard and the screen reader stay in this window, and go back to where they were
   const root = useRef(null); useEffect(() => { const was = document.activeElement, app = document.getElementById('root'); app?.setAttribute('inert', ''); root.current?.focus(); return () => { app?.removeAttribute('inert'); was?.focus?.() } }, [])
   useEffect(() => { const t = setTimeout(() => { if (document.activeElement === document.body) root.current?.focus({ preventScroll: true }) }, 30); return () => clearTimeout(t) })
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o } }, [])
-  const sig = useMemo(() => D && sigOf(D.path.LESSONS), [D]), H = useMemo(() => ({ ...H0, path: D?.path, sig }), [H0, D, sig]), ear = voice !== false && !muted, ctx = useMemo(() => ({ set, lang, voice: ear, heard: voice === true && !muted, muted, mute: () => { hush(); setMuted(true) } }), [JSON.stringify(set), lang, ear, voice, muted]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sig = useMemo(() => D && sigOf(D.path.LESSONS), [D]), H = useMemo(() => ({ ...H0, path: D?.path, sig }), [H0, D, sig]), ear = voice !== false && !muted, ctx = useMemo(() => ({ set, lang, voice: ear, heard: voice !== false && proven && !muted, muted, mute: () => { hush(); setMuted(true) } }), [JSON.stringify(set), lang, ear, voice, proven, muted]) // eslint-disable-line react-hooks/exhaustive-deps
   const put = (p) => H.saveVocab({ learnSet: { ...(V().learnSet || {}), ...p } }), home = () => setAt({ k: 'home' }), run = (ses) => (ses.steps.length ? setAt({ k: 'run', ses }) : useStore.getState().showToast('ตอนนี้ยังไม่มีอะไรให้ฝึกตรงนี้'))
   const day = (size) => run(daySession(V(), lang, D, { size, voice: ear })), pickLang = (l) => { put({ lang: l }); H.saveVocab({ pathPrefs: { ...(V().pathPrefs || {}), main: l }, prefs: { ...(V().prefs || {}), lang: l } }); setAt(started(V(), l) ? { k: 'home' } : { k: 'start' }) }
   const begin = (sec, how, prof) => { keepSitting(null); H.saveVocab(beginAt(V(), lang, sec, how, prof)); if (how === 'zero' && !learnOf(V(), lang).zero) setAt({ k: 'run', ses: zeroSession(lang, { voice: ear }) }); else home() }

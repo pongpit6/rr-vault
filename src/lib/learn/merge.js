@@ -2,6 +2,7 @@
  * The words and lessons of two devices that both learned something before they met. Nothing learned is lost: of every word the later answer counts, of every lesson the
  * marks of both, of every day and exam the larger. Settings come from the device that saved last. It needs no shared copy, and meeting twice changes nothing. Pure.
  */
+import { twiceOf } from '../vocab'
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x), J = JSON.stringify
 const first = (a, b) => (!a ? b : !b ? a : String(a) <= String(b) ? a : b), keys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])]
 const each = (a, b, f) => Object.fromEntries(keys(a, b).map((k) => [k, a?.[k] === undefined ? b[k] : b?.[k] === undefined ? a[k] : J(a[k]) === J(b[k]) ? a[k] : f(a[k], b[k], k)]))
@@ -34,10 +35,13 @@ const language = (n, o) => {
 const list = (n, o, id) => { const seen = new Set((n || []).map(id)); return [...(n || []), ...(o || []).filter((x) => !seen.has(id(x)))] }
 export function mergeVocab(local, remote) {
   const [n, o] = local.rev >= remote.rev ? [local.data || {}, remote.data || {}] : [remote.data || {}, local.data || {}], out = { ...o, ...n }
+  // one of them began again from nothing after a reset: what was before is gone by his own wish
+  if ((n.born || 0) !== (o.born || 0)) { const w = (local.data?.born || 0) > (remote.data?.born || 0); return { data: w ? local.data : remote.data, push: w } }
+  if (n.twice || o.twice) out.twice = [...new Set([...(n.twice || twiceOf(n.cards)), ...(o.twice || twiceOf(o.cards))])].sort()
   const put = (k, x) => { if (n[k] !== undefined || o[k] !== undefined) out[k] = x }
   put('cards', each(n.cards, o.cards, card)); put('path', each(n.path, o.path, (x, y) => each(x, y, lesson))); put('course', each(n.course, o.course, (x, y) => each(x, y, (p, q) => order(p, q, [(z) => z.best || 0])))); put('courseSets', each(n.courseSets, o.courseSets, first)); put('learn', each(n.learn, o.learn, language))
   // a word of his own that he threw away stays away: its id is kept with the moment (gone), and a word written again later is newer
-  const gone = each(n.gone, o.gone, (x, y) => Math.max(x, y)); put('gone', gone); put('custom', list(n.custom, o.custom, (x) => x.id).filter((x) => !(gone[x.id] > (x.t || 0)))); put('customCats', list(n.customCats, o.customCats, (x) => x.id)); put('pathLog', list(n.pathLog, o.pathLog, J).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 300))
+  const gone = each(n.gone, o.gone, (x, y) => Math.max(x, y)); put('gone', gone); const own = (x) => { const y = (o.custom || []).find((q) => q.id === x.id); return y && (y.t || 0) > (x.t || 0) ? y : x }; put('custom', list(n.custom, o.custom, (x) => x.id).map(own).filter((x) => !(gone[x.id] > (x.t || 0)))); put('customCats', list(n.customCats, o.customCats, (x) => x.id)); put('pathLog', list(n.pathLog, o.pathLog, J).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 300))
   for (const k of ['learnSet', 'prefs', 'pathPrefs']) if (isObj(n[k]) || isObj(o[k])) out[k] = { ...(o[k] || {}), ...(n[k] || {}) }
   const same = J(sort(out)) === J(sort(remote.data)); return { data: out, push: !same }
 }
@@ -47,6 +51,7 @@ const sort = (x) => (Array.isArray(x) ? x.map(sort) : isObj(x) ? Object.fromEntr
  * two devices can have done equally much and not the same. Settings and the book of mistakes may shrink, so they do not count.
  */
 export function behind(local, remote) {
+  if ((local?.born || 0) !== (remote?.born || 0)) return (local?.born || 0) > (remote?.born || 0)
   const L = local || {}, R = remote || {}, some = (a, f) => Object.entries(a || {}).some(([k, x]) => f(x, k))
   return some(L.cards, (c, k) => { const r = R.cards?.[k]; return !r || (r.seen || 0) < (c.seen || 0) || (r.last || '') < (c.last || '') })
     || some(L.path, (ps, g) => some(ps, (p, id) => { const r = R.path?.[g]?.[id] || {}; return ['s1', 's2', 's3', 'passed', 're'].some((m) => p[m] && !r[m]) || (p.skip && !r.skip && !r.passed) || (p.pt || []).some((x, i) => x && !r.pt?.[i]) }))
