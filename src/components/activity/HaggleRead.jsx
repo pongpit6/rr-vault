@@ -9,13 +9,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
-import { useStore } from '../../store'
+import { liveVocab, useStore } from '../../store'
 import { sfx } from '../../lib/sfx'
 import { Actor } from '../GameScene'
 import { Emo } from '../px'
 import { Dots } from '../Dots'
 
-const vocabNow = () => useStore.getState().items.vocab?.data || {}
+const vocabNow = () => liveVocab()
 const saveVocab = (v) => v !== vocabNow() && useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
 /** the face for a price, as a pure function (tests): relative to what the buyer would pay */
 export function moodOf(price, willing) {

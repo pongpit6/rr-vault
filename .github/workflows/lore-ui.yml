@@ -41,6 +41,8 @@ jobs:
       - run: node tests/check-modes.mjs
       - run: node tests/check-devices.mjs
       - run: node tests/check-merge.mjs
+      - run: node tests/check-learn.mjs
+      - run: node tests/check-vocab-sync.mjs
       - run: node tests/check-econ.mjs
       - run: node tests/check-services.mjs
       - run: node tests/check-progression.mjs

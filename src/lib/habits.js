@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { useStore, selectList } from '../store'
+import { liveVocab, useStore, selectList } from '../store'
 import { todayISO } from './format'
-import { isWordId, LEARNT_BOX } from './vocab'
+import { learntOf } from './vocab'
 import { pathStats } from './course'
 import { bkkDayOf, bkNow, addDaysISO as addBkk } from './bkkDate'
 
@@ -20,7 +20,7 @@ export const HABITS = [
   { id: 'meditate', name: 'นั่งสมาธิ', short: 'สมาธิ', emoji: '🧘', color: '#0d9488' },
   { id: 'sleep', name: 'นอนหลับ', short: 'นอน', emoji: '😴', color: '#7c3aed' },
   { id: 'nocarb', name: 'ไม่กินแป้ง/น้ำตาล', short: 'ไม่แป้ง', emoji: '🥗', color: '#16a34a' },
-  { id: 'vocab', name: 'ท่องศัพท์', short: 'ศัพท์', emoji: '🔤', color: '#0284c7' },
+  { id: 'vocab', name: 'เรียนภาษา', short: 'ภาษา', emoji: '🔤', color: '#0284c7' },
   { id: 'nospend', name: 'ไม่ใช้เงิน', short: 'ไม่ใช้เงิน', emoji: '✨', color: '#d97706' },
 ]
 export const HABIT_BY_ID = Object.fromEntries(HABITS.map((h) => [h.id, h]))
@@ -134,7 +134,7 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
   const avgSleep = last7.length ? last7.reduce((s, x) => s + x.hours, 0) / last7.length : null
   // vocab
   const cards = vocab.cards || {}
-  const learnt = Object.entries(cards).filter(([id, c]) => isWordId(id) && (c.box || 0) >= LEARNT_BOX).length
+  const learnt = learntOf({ ...vocab, cards })
 
   // weekly quest: any habit on ≥5 days of a week (Mon–Sun) → 1 GOLD; each rest day lowers the bar by one (never below 3)
   const weeks = new Map(), pauses = new Map()
@@ -271,11 +271,13 @@ export function useHabits() {
       return { delta, done }
     },
     // vocab
-    saveVocab: (v) => put('vocab', { ...(useStore.getState().items.vocab?.data || {}), ...v, id: 'vocab' }),
+    saveVocab: (v) => put('vocab', { ...vocabBase(), ...v, id: 'vocab' }),
     vocabRound: (correct, total, d = today) => patchDay((c) => ({ vocab: { rounds: (c.vocab?.rounds || 0) + 1, correct: (c.vocab?.correct || 0) + correct, total: (c.vocab?.total || 0) + total } }), d),
   }
 }
 
+/** what a save of the lessons builds on. After a reset: nothing, marked with the moment of that reset, which is the same on every device */
+export const vocabBase = () => { const i = useStore.getState().items.vocab; return i?.deleted ? { born: i.rev } : liveVocab() }
 /** a stored meal: { start, end } or (older saves) a bare end time */
 export const mealOf = (x) => (typeof x === 'string' ? { start: null, end: x } : x)
 /** every meal in date order, each with how long it took and how long you had fasted before it */
@@ -306,7 +308,7 @@ export function dayDetail(h, date, day = {}, ctx = {}) {
     case 'meditate': return day.meditate ? `นั่งสมาธิ ${day.meditate} นาที` : 'ไม่ได้นั่งสมาธิ'
     case 'sleep': { const s = day.sleep; return s?.hours ? `${s.bed ? `เข้านอน ${t(s.bed)} · ` : ''}${s.wake ? `ตื่น ${t(s.wake)} · ` : ''}${s.hours} ชม.${s.onTime ? ' · นอนตรงเวลา' : ''}` : 'ไม่มีบันทึกการนอน' }
     case 'nocarb': { const n = (day.meals || []).length; return `${day.nocarb ? 'ไม่กินแป้ง/น้ำตาล ✓' : 'ไม่ได้กด “ไม่กินแป้ง”'}${n ? ` · กิน ${n} มื้อ` : ''}` }
-    case 'vocab': return day.vocab?.rounds ? `ท่องศัพท์ ${day.vocab.rounds} รอบ` : 'ไม่ได้ท่องศัพท์'
+    case 'vocab': return day.vocab?.rounds ? `เรียนภาษา ${day.vocab.rounds} รอบ` : 'ไม่ได้เรียนภาษา'
     case 'nospend': return ctx.noSpend?.[date] ? 'วันไม่ใช้เงิน ✓' : 'ไม่ได้บันทึกเป็นวันไม่ใช้เงิน'
     default: return ''
   }

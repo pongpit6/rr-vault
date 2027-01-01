@@ -10,6 +10,10 @@ import { uid, setPrivacyFlag } from './lib/format'
  */
 const K_ITEMS = 'vault:items', K_DIRTY = 'vault:dirty', K_CURSOR = 'vault:cursor', K_UI = 'vault:ui'
 const K_RESYNC = 'vault:resync-2026-11-23', K_BACKUP = 'vault:rpg-backup', K_BASE = 'vault:rpg-base' // K_BASE: the game copy last agreed with the server (gameMerge.js)
+/** what the lessons keep on this device only: an unfinished sitting and exam */
+const dropKept = () => { try { localStorage.removeItem('lq-learn-sitting'); localStorage.removeItem('lq-learn-exam') } catch { /* private window */ } }
+let epoch = 0 // counts who is signed in: a sync that began for somebody else ends without writing
+const K_VREV = 'vault:vocab-rev' // the last copy of the lessons this device and the server agreed on
 
 /** how "played" a game document is: a built town outweighs everything else */
 const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 : 0) + (d.econLog?.length || 0) * 10 + Object.keys(d.owned || {}).length * 50 + Object.keys(d.noSpend || {}).length * 20 + Object.keys(d).length
@@ -19,6 +23,7 @@ const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 :
  * Ties fall back to last-write-wins by rev.
  */
 import { mergeGame3 } from './lib/gameMerge'
+import { behind, mergeVocab } from './lib/learn/merge'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function mergeGame(local, remote) {
   const pl = played(local.data), pr = played(remote.data)
@@ -63,6 +68,7 @@ export const useStore = create((set, get) => ({
     set({ session: data.session, ready: true })
     supabase.auth.onAuthStateChange((_e, session) => {
       const had = get().session?.user?.id
+      if (session?.user?.id !== had) { epoch++; set({ sync: { ...get().sync, state: 'idle' } }) }
       set({ session })
       if (session && session.user.id !== had) get().syncNow()
     })
@@ -148,7 +154,7 @@ export const useStore = create((set, get) => ({
   scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => get().syncNow(), 1200) },
 
   async syncNow(round = 0) {
-    const { session, sync } = get()
+    const { session, sync } = get(), me = epoch // somebody signed out or in meanwhile: what is under way is dropped, nothing of it is written
     if (!session || sync.state === 'syncing') return
     if (!navigator.onLine) { set({ sync: { ...sync, state: 'offline' } }); return }
     set({ sync: { ...sync, state: 'syncing' } })
@@ -161,8 +167,12 @@ export const useStore = create((set, get) => ({
       if (get().cursor && !full) q = q.gt('server_ts', get().cursor)
       const { data: rows, error } = await q
       if (error) throw error
-      const items = { ...get().items }, dirty = { ...get().dirty }
-      let cursor = get().cursor, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
+      if (me !== epoch) return
+      // the words this device has not yet agreed on with the server (the first time after that update): its copy is read, whatever the cursor says
+      if (!(await idbGet(K_VREV)) && !rows.some((r) => r.id === 'vocab')) { const { data: w, error: e0 } = await supabase.from('vault_items').select('id,kind,data,rev,deleted,server_ts').eq('id', 'vocab'); if (e0) throw e0; rows.push(...w) }
+      let vrev = (await idbGet(K_VREV)) || 0, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
+      if (me !== epoch) return
+      const items = { ...get().items }, dirty = { ...get().dirty }; let cursor = get().cursor // taken after the last wait: an answer given meanwhile is in it
       for (const r of rows) {
         const local = items[r.id]
         if (r.id === 'rpg' && local && !local.deleted && !r.deleted && dirty.rpg && rpgBase) {
@@ -186,14 +196,24 @@ export const useStore = create((set, get) => ({
           if (!local || Number(r.rev) >= local.rev) { items.rpg = { id: 'rpg', kind: 'rpg', data: r.data, rev: Number(r.rev), deleted: false }; delete dirty.rpg }
           else dirty.rpg = true
           rpgBase = { rev: Number(r.rev), data: r.data }
+        } else if (r.id === 'vocab' && local && !local.deleted && !r.deleted && Number(r.rev) !== vrev && !same(local.data, r.data) && (dirty.vocab || Number(r.rev) < local.rev || behind(local.data, r.data))) {
+          // both devices learned something: nothing learned is lost (learn/merge.js)
+          const m = mergeVocab(local, { ...r, rev: Number(r.rev) })
+          items.vocab = { id: 'vocab', kind: 'vocab', data: m.data, rev: m.push ? Math.max(local.rev, Number(r.rev)) + 1 : Number(r.rev), deleted: false }
+          if (m.push) dirty.vocab = true; else delete dirty.vocab
+          vrev = Number(r.rev)
+        } else if (r.id === 'vocab' && local && !local.deleted && !r.deleted && dirty.vocab && Number(r.rev) === vrev) {
+          if (local.rev <= vrev) items.vocab = { ...local, rev: vrev + 1 } // our own copy comes back while something newer waits here (a clock that runs behind): keep what is newer
         } else if (!local || r.rev >= local.rev) {
           items[r.id] = { id: r.id, kind: r.kind, data: r.data, rev: Number(r.rev), deleted: r.deleted }
           if (local && Number(r.rev) >= local.rev) delete dirty[r.id]
-        } else if (Number(r.rev) < local.rev) dirty[r.id] = true // this device has the newer copy: send it
+          if (r.id === 'vocab') vrev = Number(r.rev)
+        } else if (Number(r.rev) < local.rev) { dirty[r.id] = true; if (r.id === 'vocab') vrev = Number(r.rev) } // this device has the newer copy: send it
         if (!cursor || r.server_ts > cursor) cursor = r.server_ts
       }
       set({ items, dirty, cursor, pulled: true })
       if (rpgBase) idbSet(K_BASE, rpgBase)
+      if (vrev) idbSet(K_VREV, vrev)
       if (full) idbSet(K_RESYNC, now())
       // 2) push — the game goes first, only over the exact server copy it was merged with
       let conflict = false
@@ -201,17 +221,26 @@ export const useStore = create((set, get) => ({
         const it = items.rpg
         const { data: done, error: e1 } = await supabase.from('vault_items').update({ data: it.data, rev: it.rev, deleted: it.deleted }).eq('user_id', userId).eq('id', 'rpg').eq('rev', rpgBase.rev).select('rev')
         if (e1) throw e1
+        if (me !== epoch) return
         if (done?.length) {
           idbSet(K_BASE, { rev: Number(done[0].rev), data: it.data })
           const d = { ...get().dirty }; if (get().items.rpg?.rev === it.rev) delete d.rpg; set({ dirty: d })
         } else conflict = true // the other device saved in between: pull its copy and merge again
       }
-      const ids = Object.keys(dirty).filter((id) => !(id === 'rpg' && rpgBase)) // the game was handled above
+      // the words the same way: only over the copy they were merged with, and the first save of all only where nothing stands yet
+      if (dirty.vocab && items.vocab) {
+        const it = items.vocab, T = supabase.from('vault_items'), { data: done, error: e1 } = await (vrev ? T.update({ data: it.data, rev: it.rev, deleted: it.deleted }).eq('user_id', userId).eq('id', 'vocab').eq('rev', vrev) : T.upsert([{ user_id: userId, id: 'vocab', kind: 'vocab', data: it.data, rev: it.rev, deleted: it.deleted }], { onConflict: 'user_id,id', ignoreDuplicates: true })).select('rev')
+        if (e1) throw e1
+        if (me !== epoch) return
+        if (done?.length) { idbSet(K_VREV, Number(done[0].rev)); const d = { ...get().dirty }; if (get().items.vocab?.rev === it.rev) delete d.vocab; set({ dirty: d }) } else { conflict = true; await idbSet(K_VREV, 0) } // saved in between: read that copy and merge again
+      }
+      const ids = Object.keys(dirty).filter((id) => !(id === 'rpg' && rpgBase) && id !== 'vocab') // these two were handled above
       for (let i = 0; i < ids.length; i += 200) {
         const chunk = ids.slice(i, i + 200).map((id) => items[id]).filter(Boolean)
         const payload = chunk.map((it) => ({ user_id: userId, id: it.id, kind: it.kind, data: it.data, rev: it.rev, deleted: it.deleted }))
         const { error: e2 } = await supabase.from('vault_items').upsert(payload, { onConflict: 'user_id,id' })
         if (e2) throw e2
+        if (me !== epoch) return
         const d = { ...get().dirty }
         chunk.forEach((it) => { if (get().items[it.id]?.rev === it.rev) delete d[it.id] })
         const g = chunk.find((it) => it.id === 'rpg' && !it.deleted)
@@ -222,22 +251,24 @@ export const useStore = create((set, get) => ({
       get().persist()
       if (conflict && round < 3) return get().syncNow(round + 1)
     } catch (e) {
+      if (me !== epoch) return
       console.error(e)
       set({ sync: { state: 'error', at: get().sync.at, error: e.message || String(e) } })
     }
   },
 
   async signOut() {
-    await supabase.auth.signOut()
-    await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR), idbDel(K_BASE)])
-    set({ items: {}, dirty: {}, cursor: null, session: null, pulled: false })
+    epoch++; await supabase.auth.signOut(); epoch++; dropKept()
+    await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR), idbDel(K_BASE), idbDel(K_VREV)])
+    set({ items: {}, dirty: {}, cursor: null, session: null, pulled: false, sync: { state: 'idle', at: null, error: null } })
     get().seedDefaults()
   },
 
   async resetAll() {
+    dropKept()
     const all = Object.values(get().items).filter((i) => !i.deleted)
     const items = { ...get().items }, dirty = { ...get().dirty }
-    all.forEach((i) => { items[i.id] = { ...i, deleted: true, rev: now() }; dirty[i.id] = true })
+    all.forEach((i) => { items[i.id] = { ...i, deleted: true, rev: Math.max(now(), i.rev + 1) }; dirty[i.id] = true })
     set({ items, dirty })
     get().seedDefaults()
     get().persist(); get().scheduleSync()
@@ -245,6 +276,10 @@ export const useStore = create((set, get) => ({
 }))
 
 // ---------- selectors ----------
+/** whose lessons these are, and since which reset: a sitting or an exam kept on the device belongs to nobody else */
+export const ownerOf = () => { const s = useStore.getState(); return `${s.session?.user?.id || 'here'}:${liveVocab().born || 0}` }
+/** the lessons and words as they stand (nothing after a reset) */
+export const liveVocab = () => { const i = useStore.getState().items.vocab; return i && !i.deleted ? i.data || {} : {} }
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0)
 export function selectList(items, kind) {
   return Object.values(items).filter((i) => i.kind === kind && !i.deleted).map((i) => i.data)

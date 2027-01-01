@@ -15,7 +15,7 @@ import { bkNow, todayBkk } from './bkkDate'
 /* ---------------- energy: real discipline is the fuel ---------------- */
 // points per habit done today; harder habits give more
 export const ENERGY_PTS = [
-  ['logged', 'จดบัญชี', 2], ['read', 'อ่านหนังสือ', 2], ['vocab', 'ท่องศัพท์', 2],
+  ['logged', 'จดบัญชี', 2], ['read', 'อ่านหนังสือ', 2], ['vocab', 'เรียนภาษา', 2],
   ['meditate', 'นั่งสมาธิ', 3], ['nospend', 'วันไม่ใช้เงิน', 3], ['budget', 'ใช้จ่ายอยู่ในงบ', 3], ['ontime', 'นอนตรงเวลา', 4],
   ['nocarb', 'ไม่กินแป้ง/น้ำตาล', 4], ['exercise', 'ออกกำลังกายครบ', 5], ['paid', 'จ่ายหนี้', 5], ['saved', 'ออม/ลงทุน', 5],
 ]

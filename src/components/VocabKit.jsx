@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2, X, Plus } from './px'
 import { Button, Segmented } from './ui'
 import CourseView from './CourseKit'
-import CurriculumView from './CurriculumKit'
-import { useStore } from '../store'
+import { liveVocab, useStore } from '../store'
 import { sfx } from '../lib/sfx'
+import { hasVoice } from '../lib/learn/voice'
 import { LANGS, CATS, LEVELS, MODES, modesFor, loadBank, bankNow, pickRound, grade, sameWord, statsFor, customOf, speak, canSpeak, LEARNT_BOX } from '../lib/vocab'
 import { Dots } from './Dots'
 
@@ -25,7 +25,7 @@ export default function VocabSheet({ H }) {
   const st = useMemo(() => statsFor(v, prefs.lang, bank || []), [v, prefs.lang, bank])
 
   const start = () => {
-    const qs = pickRound(useStore.getState().items.vocab?.data || {}, { lang: prefs.lang, bank: bank || [], lvs: prefs.lvs, cats: prefs.cats, mode: prefs.mode, n: ROUND })
+    const qs = pickRound(liveVocab(), { lang: prefs.lang, bank: bank || [], lvs: prefs.lvs, cats: prefs.cats, mode: prefs.mode, ear: hasVoice(prefs.lang) !== false, n: ROUND })
     if (!qs.length) { useStore.getState().showToast('หมวดนี้ทำครบแล้ววันนี้ ลองเลือกหมวดหรือระดับอื่น'); return }
     setRound({ qs, i: 0, score: 0, graded: {}, again: 0 })
   }
@@ -41,9 +41,9 @@ export default function VocabSheet({ H }) {
           </button>
         ))}
       </div>
-      <Segmented value={lang.course ? tab : tab === 'script' ? 'quiz' : tab} onChange={setTab} options={[{ value: 'path', label: 'หลักสูตร' }, ...(lang.course ? [{ value: 'script', label: 'ตัวอักษร' }] : []), { value: 'quiz', label: 'ฝึกคำศัพท์' }, { value: 'words', label: 'คำศัพท์' }]} />
+      <Segmented value={lang.course ? tab : tab === 'script' ? 'quiz' : tab} onChange={setTab} options={[...(lang.course ? [{ value: 'script', label: 'ตัวอักษร' }] : []), { value: 'quiz', label: 'ฝึกคำศัพท์' }, { value: 'words', label: 'คำศัพท์' }]} />
 
-      {tab === 'path' ? <CurriculumView H={H} lang={prefs.lang} setLang={(k) => setPrefs({ lang: k, cats: [] })} onScript={() => setTab('script')} /> : lang.course && tab === 'script' && lang.ready ? <CourseView H={H} lang={prefs.lang} /> : !lang.ready ? (
+      {lang.course && tab === 'script' && lang.ready ? <CourseView H={H} lang={prefs.lang} /> : !lang.ready ? (
         <div className="px-inner p-5 text-center text-sm text-slate-600">ภาษา{lang.name}กำลังจะมา พร้อมหลักสูตรตัวอักษร 🛠️</div>
       ) : !bank ? <div className="text-center text-sm text-slate-500 py-6">กำลังโหลดคำศัพท์…</div> : tab === 'quiz' ? (
         <>
@@ -62,7 +62,7 @@ export default function VocabSheet({ H }) {
             </select>
           </div>
           <Button className="w-full" onClick={start} data-testid="vocab-start">เริ่มรอบละ {ROUND} คำ</Button>
-          <div className="text-[11px] text-slate-500"><Dots>คำที่ตอบถูกจะเว้นไปทบทวน 1 → 3 → 7 → 21 → 60 วัน · ตอบผิดกลับไปเริ่มใหม่และวนกลับมาในรอบเดิมอีกได้ 2 ครั้ง · ถูกครบ {LEARNT_BOX} ครั้งนับว่าจำได้ · คำที่ทำแล้ววันนี้จะไม่ขึ้นซ้ำ</Dots></div>
+          <div className="text-[11px] text-slate-500"><Dots>คำที่จำได้ดีจะเว้นนานขึ้นเรื่อย ๆ · คำที่ตอบผิดกลับมาพรุ่งนี้ และวนกลับมาในรอบเดิมอีกได้ 2 ครั้ง · ถูกครบ {LEARNT_BOX} ครั้งนับว่าจำได้ · คำที่ทำแล้ววันนี้จะไม่ขึ้นซ้ำ</Dots></div>
         </>
       ) : <WordList H={H} lang={prefs.lang} bank={bank} />}
     </div>
@@ -125,7 +125,7 @@ function Quiz({ round, setRound, H, lang, onAgain }) {
     if (picked) return
     sfx(ok ? 'coin' : 'hit')
     const first = !round.graded[w.id]
-    if (first) H.saveVocab(grade(useStore.getState().items.vocab?.data || {}, w.id, ok, undefined, w.mode))
+    if (first) H.saveVocab(grade(liveVocab(), w.id, ok, undefined, w.mode))
     setRound((r) => {
       const graded = { ...r.graded, [w.id]: true }
       // a wrong word comes back at the end of this round (up to 2 more times)
@@ -211,7 +211,7 @@ function WordList({ H, lang, bank }) {
   const add = () => {
     const w = form.w.trim(), th = form.th.trim()
     if (!w || !th) return
-    H.saveVocab({ custom: [...(v.custom || []), { id: `my:${lang}:${w.toLowerCase()}`, lang, w, th, read: form.read.trim(), cat: form.cat || 'mine', lv: 1 }] })
+    H.saveVocab({ custom: [...(v.custom || []), { id: `my:${lang}:${w.toLowerCase()}`, lang, w, th, read: form.read.trim(), cat: form.cat || 'mine', lv: 1, t: Date.now() }] })
     setForm({ w: '', th: '', read: '', cat: form.cat }); sfx('save')
   }
   const boxDot = (id) => { const b = cards[id]?.box || 0; return b >= LEARNT_BOX ? '🟢' : b > 0 ? '🟡' : '⚪' }
@@ -253,7 +253,7 @@ function WordList({ H, lang, bank }) {
               <div className="text-xs text-slate-500 truncate">{w.th}{w.mine ? (myCats.find((c) => c.id === w.cat) ? ` · 🏷️ ${myCats.find((c) => c.id === w.cat).name}` : '') : ` · ${CATS[w.cat]?.emoji || ''} ${LEVELS[w.lv]}`}</div>
             </div>
             <SpeakBtn text={w.w} lang={lang} />
-            {w.mine && <button onClick={() => H.saveVocab({ custom: (v.custom || []).filter((x) => x.id !== w.id) })} className="text-slate-400 hover:text-rose-600"><X size={14} /></button>}
+            {w.mine && <button onClick={() => H.saveVocab({ custom: (v.custom || []).filter((x) => x.id !== w.id), gone: { ...(v.gone || {}), [w.id]: Date.now() } })} className="text-slate-400 hover:text-rose-600"><X size={14} /></button>}
           </div>
         ))}
       </div>

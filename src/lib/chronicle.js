@@ -53,7 +53,7 @@ export function monthChapter(cur, prev) {
   if (cur.medMin) lines.push({ icon: '🧘', text: `สมาธิรวม ${cur.medMin} นาที`, good: true })
   if (cur.habit.ontime) lines.push({ icon: '😴', text: `เข้านอนตรงเวลา ${cur.habit.ontime} คืน`, good: true })
   if (cur.habit.nocarb) lines.push({ icon: '🥗', text: `ไม่กินแป้ง/น้ำตาล ${cur.habit.nocarb} วัน`, good: true })
-  if (cur.habit.vocab) lines.push({ icon: '🔤', text: `ท่องศัพท์ ${cur.habit.vocab} วัน`, good: true })
+  if (cur.habit.vocab) lines.push({ icon: '🔤', text: `เรียนภาษา ${cur.habit.vocab} วัน`, good: true })
   // title of the chapter: the strongest area of the month
   const score = { saver: (cur.saveRate || 0) * 100 + cur.noSpendDays * 2, slayer: cur.payN * 10, scholar: cur.habit.read + cur.finished.length * 10 + cur.habit.vocab, warrior: cur.habit.exercise + cur.habit.nocarb, monk: cur.habit.meditate + cur.habit.ontime }
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0]
@@ -71,7 +71,7 @@ export const CHALLENGES = [
   { id: 'meditate', boss: 'วิญญาณว้าวุ่น', emoji: '🌀', unit: 'วัน', name: (n) => `นั่งสมาธิ ${n} วัน`, last: (p) => p.habit.meditate, step: 3, min: 8, max: 25, cur: (c) => c.habit.meditate },
   { id: 'ontime', boss: 'ค้างคาวนอนดึก', emoji: '🦇', unit: 'คืน', name: (n) => `เข้านอนตรงเวลา ${n} คืน`, last: (p) => p.habit.ontime, step: 3, min: 6, max: 22, cur: (c) => c.habit.ontime },
   { id: 'nocarb', boss: 'สไลม์น้ำตาล', emoji: '🍩', unit: 'วัน', name: (n) => `ไม่กินแป้ง/น้ำตาล ${n} วัน`, last: (p) => p.habit.nocarb, step: 3, min: 6, max: 22, cur: (c) => c.habit.nocarb },
-  { id: 'vocab', boss: 'นกแก้วลืมคำ', emoji: '🦜', unit: 'วัน', name: (n) => `ท่องศัพท์ ${n} วัน`, last: (p) => p.habit.vocab, step: 3, min: 8, max: 25, cur: (c) => c.habit.vocab },
+  { id: 'vocab', boss: 'นกแก้วลืมคำ', emoji: '🦜', unit: 'วัน', name: (n) => `เรียนภาษา ${n} วัน`, last: (p) => p.habit.vocab, step: 3, min: 8, max: 25, cur: (c) => c.habit.vocab },
   { id: 'save', boss: 'หนูแทะกระเป๋า', emoji: '🐀', unit: '%', name: (n) => `ออม ลงทุน และกันเงินจ่ายหนี้ ${n}% ของรายรับ`, last: (p) => Math.round((p.saveRate || 0) * 100), step: 3, min: 5, max: 30, cur: (c) => Math.round((c.saveRate || 0) * 100) },
 ]
 export const CHALLENGE_BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]))

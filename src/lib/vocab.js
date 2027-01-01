@@ -5,11 +5,12 @@
  *   word | alt | reading | meaning | cat | level | example | example meaning
  *   alt = kana (ja) or pinyin (zh), empty for en/ko · reading = how to say it in Thai letters · level 1 easy, 2 mid, 3 hard
  *
- * Progress (item "vocab"): cards[id] = { box, due, last, seen, right, wrong }. Boxes 1–5 are review gaps of
- * 1 / 3 / 7 / 21 / 60 days; a word in box 3+ counts as learnt. Answering right moves a box up, wrong drops to box 1.
+ * Progress (item "vocab"): cards[id] = { box, due, last, seen, right, wrong, s, f, bd }. When a word comes back is worked out
+ * in learn/memory.js from how it goes for him; a word in box 3+ counts as learnt. Right moves a box up, wrong drops to box 1.
  * A word seen today never comes back the same day (wrong answers are repeated inside the round instead).
  */
 import { todayISO } from './format'
+import { BOX_DAYS, addDays, answer } from './learn/memory'
 
 export const LANGS = {
   en: { name: 'อังกฤษ', flag: '🇬🇧', voice: 'en-US', ready: true },
@@ -36,11 +37,16 @@ export const MODES = {
 // typing the word only makes sense with a Latin keyboard
 export const modesFor = (lang) => Object.keys(MODES).filter((m) => lang === 'en' || m !== 'spell')
 
-const BOX_DAYS = [0, 1, 3, 7, 21, 60]
 export const LEARNT_BOX = 3
-const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE') }
 export const nextDue = (box, from = todayISO()) => addDays(from, BOX_DAYS[Math.min(5, Math.max(1, box))])
 export const isWordId = (id) => !id.includes(':char:')
+/** a word under two writings of its id ({月曜日|げつようび} and 月曜日) is one word */
+export const wordKey = (id) => id.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1').toLowerCase()
+const learntKeys = (cards) => Object.entries(cards || {}).filter(([id, c]) => isWordId(id) && (c.box || 0) >= LEARNT_BOX).map(([id]) => wordKey(id))
+/** words that stood twice, both learned, when the two writings became one: they were counted twice, and GOLD that was earned is not taken back */
+export const twiceOf = (cards) => { const seen = new Set(), two = new Set(); for (const k of learntKeys(cards)) { if (seen.has(k)) two.add(k); seen.add(k) } return [...two].sort() }
+/** how many words are learned (GOLD for every 100). Until twice is written down the count is the old one */
+export function learntOf(v) { const ks = learntKeys(v?.cards), one = new Set(ks); return v?.twice ? one.size + v.twice.filter((k) => one.has(k)).length : ks.length }
 
 /* ---------- banks ---------- */
 // a bank can span several files; they are joined in order
@@ -57,6 +63,7 @@ const courseLoaders = {
   zh: () => import('../data/vocab/zh-course.js'),
   ko: () => import('../data/vocab/ko-course.js'),
 }
+const exLoaders = import.meta.glob('../data/vocab/*-ex.js')
 const courses = {}
 export async function loadCourse(lang) {
   if (courses[lang]) return courses[lang]
@@ -75,16 +82,19 @@ export async function loadBank(lang) {
   if (!LANGS[lang]?.ready) return (banks[lang] = [])
   const m = await loaders[lang]()
   const bank = parseBank(lang, m.default)
+  // example sentences with their readings stand in files of their own
+  try { const x = exLoaders[`../data/vocab/${lang}-ex.js`]; if (x) { const E = new Map((await x()).default.trim().split('\n').map((l) => l.split('|||')).map(([w, ...r]) => [w, r])); for (const w of bank) { const e = !w.ex && E.get(w.w); if (e) { [w.exr, w.exTh] = e; w.ex = w.exr.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1') } } } } catch { /* words without an example still work */ }
   // curriculum words: tag the bank words a lesson teaches, add the ones the bank doesn't have yet
   try {
     const { loadPath } = await import('./course')
     const path = await loadPath(lang), byW = new Map(bank.map((w) => [w.w.toLowerCase(), w]))
-    for (const l of path.LESSONS) for (const [w, read, th, ex0, exTh, col, alt = ''] of l.body?.words || []) {
+    for (const l of path.LESSONS) for (const row of l.body?.words || []) { const [w, read, th, ex0, exTh, col, alt = ''] = row
       const ex = String(ex0 || '').replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1')
       // words written with ruby markup ({何|なん}) show the plain word; the id keeps the markup so saved progress still matches
       const plain = String(w).replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1'), kana = String(w).replace(/\{[^|{}]+\|([^{}]+)\}/g, '$1')
       const hit = byW.get(plain.toLowerCase())
-      if (hit) { hit.lesson ||= l.id; if (col && !hit.col) hit.col = col; continue }
+      if (hit) { row[7] = hit.id; hit.lesson ||= l.id; // the lesson grades the word under the id the bank knows, so one word is never two
+        if (col && !hit.col) hit.col = col; continue }
       const x = { id: `${lang}:${w}`, lang, w: plain, alt: alt || (kana !== plain ? kana : ''), read, th, cat: 'talk', lv: 1, ex, exTh, col, lesson: l.id }
       bank.push(x); byW.set(plain.toLowerCase(), x)
     }
@@ -100,10 +110,13 @@ export const customOf = (vocab, lang) => (vocab.custom || []).filter((c) => (c.l
 /* ---------- picking a round ---------- */
 const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]] } return x }
 
-function modeFor(card, pref, w) {
-  if (pref !== 'auto') return pref === 'sentence' && !w.ex ? 'choose' : pref
+/** the word stands in its example as it is (a Korean verb is conjugated there: no blank can be made of it) */
+export const hasWord = (ex = '', word = '') => !!ex && (/^[a-z' -]+$/i.test(word) ? new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(ex) : ex.includes(word))
+function modeFor(card, pref, w, ear = true) {
+  const ex = hasWord(w.ex, w.w); if (pref !== 'auto') return pref === 'sentence' && !ex || pref === 'listen' && !ear ? 'choose' : pref
   const box = card?.box || 0
-  const pool = box <= 1 ? ['choose'] : box === 2 ? ['reverse', 'listen'] : box === 3 ? ['listen', 'reverse', w.ex ? 'sentence' : 'choose'] : [w.lang === 'en' ? 'spell' : 'reverse', w.ex ? 'sentence' : 'listen', 'flash']
+  const pool = box <= 1 ? ['choose'] : box === 2 ? ['reverse', 'listen'] : box === 3 ? ['listen', 'reverse', ex ? 'sentence' : 'choose'] : [w.lang === 'en' ? 'spell' : 'reverse', ex ? 'sentence' : 'listen', 'flash']
+  if (!ear) pool.forEach((m, i) => { if (m === 'listen') pool[i] = 'choose' })
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
@@ -120,7 +133,7 @@ function optionsFor(w, all, key) {
  * 10 questions: due reviews first (lowest box first), then new words from the easiest level.
  * Filters: lvs (levels), cats (categories, 'mine' = own words). Words answered today are skipped.
  */
-export function pickRound(vocab, { lang = 'en', bank = [], lvs = [], cats = [], mode = 'auto', n = 10, today = todayISO() } = {}) {
+export function pickRound(vocab, { lang = 'en', bank = [], lvs = [], cats = [], mode = 'auto', ear = true, n = 10, today = todayISO() } = {}) {
   const cards = vocab.cards || {}
   const all = [...bank, ...customOf(vocab, lang)]
   const fits = (w) => (!lvs.length || lvs.includes(w.lv) || w.mine) && (!cats.length || cats.includes(w.cat) || (cats.includes('lesson') && w.lesson))
@@ -129,7 +142,7 @@ export function pickRound(vocab, { lang = 'en', bank = [], lvs = [], cats = [], 
   const fresh = shuffle(list.filter((w) => !cards[w.id])).sort((a, b) => a.lv - b.lv)
   const pick = [...due.slice(0, n), ...fresh].slice(0, n)
   return pick.map((w) => {
-    const m = modeFor(cards[w.id], mode, w)
+    const m = modeFor(cards[w.id], mode, w, ear)
     const q = { ...w, mode: m }
     if (m === 'choose' || m === 'listen') q.options = optionsFor(w, all, 'th')
     if (m === 'reverse' || m === 'sentence') q.options = optionsFor(w, all, 'w')
@@ -151,9 +164,8 @@ export const USE_N = 2
 export function grade(vocab, id, ok, today = todayISO(), mode = null) {
   const cards = { ...(vocab.cards || {}) }
   const c = cards[id] || { box: 0, seen: 0, right: 0, wrong: 0 }
-  const box = ok ? Math.min(5, (c.box || 0) + 1) : 1
   const use = (c.use || 0) + (ok && USE_MODES.includes(mode) ? 1 : 0)
-  cards[id] = { box, seen: (c.seen || 0) + 1, right: (c.right || 0) + (ok ? 1 : 0), wrong: (c.wrong || 0) + (ok ? 0 : 1), due: nextDue(box, today), last: today, ...(use ? { use } : {}) }
+  cards[id] = { ...answer(cards[id], ok ? (ok === 'help' ? 2 : 3) : 1, today), seen: (c.seen || 0) + 1, right: (c.right || 0) + (ok ? 1 : 0), wrong: (c.wrong || 0) + (ok ? 0 : 1), last: today, ...(use ? { use } : {}) }
   return { ...vocab, cards }
 }
 

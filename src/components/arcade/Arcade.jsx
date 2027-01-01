@@ -19,7 +19,7 @@ import { overlay, finale, begin as opening, countUp, grey, starsIn } from '../pl
 import { useLens } from '../LangLens'
 import { lensQuestion, lensGrade } from '../../lib/langLens'
 import { calmNow, BEFORE } from '../../lib/arcade/calm'
-import { useStore } from '../../store'
+import { liveVocab, useStore } from '../../store'
 import { useMotionPref } from '../activity/motion'
 import { Emo } from '../px'
 import '../play/play.css'
@@ -28,7 +28,7 @@ import { sfx } from '../../lib/sfx'
 import { pushTheme, setHeat } from '../../lib/music'
 import { Dots } from '../Dots'
 
-const vocabNow = () => useStore.getState().items.vocab?.data || {}
+const vocabNow = () => liveVocab()
 const saveVocab = (v) => v !== vocabNow() && useStore.getState().put('vocab', { ...vocabNow(), ...v, id: 'vocab' })
 const AT = [0.3, 0.62], WINDOW = 0.2 // a word may come from these points of the run on, within WINDOW of it, and only while the game rests (lib/arcade/calm.js)
 const TAUGHT = 'arc:taught:'

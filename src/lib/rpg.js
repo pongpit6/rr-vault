@@ -215,9 +215,9 @@ export const ACHIEVEMENTS = [
   // degrees from the language curriculum (these do pay XP and GOLD like habit trophies: real study)
   ...COURSE_LANGS.flatMap((lang) => [1, 2, 3, 4].map((k) => ({
     id: `deg_${lang}${k}`, name: `${DEGREES[k]}ภาษา${LANG_TH[lang]}`, group: 'degree', px: 'GraduationCap', lang, lv: k,
-    desc: `จบช่วง 1${k > 1 ? `–${k}` : ''} (บท 1–${k * 8}) ของหลักสูตรภาษา${LANG_TH[lang]}${k === 1 ? ' · ได้ชุดบัณฑิตฟรี' : k === 3 ? ' · ได้ทหารเงาประจำภาษาฟรี' : ''}`,
+    desc: `รางวัลในเมืองนี้เมื่อจบขั้น 1${k > 1 ? `–${k}` : ''} ภาษา${LANG_TH[lang]} (เรียนครบ ${k * 8} บท หรือสอบจบขั้นผ่าน)${k === 1 ? ' · ได้ชุดบัณฑิตฟรี' : k === 3 ? ' · ได้ทหารเงาประจำภาษาฟรี' : ''}`,
   }))),
-  { id: 'deg_doctor', name: `${DOCTOR}สี่ภาษา`, desc: 'จบหลักสูตรครบ 32 บททั้ง 4 ภาษา · ได้ชุดดุษฎีบัณฑิตฟรี', group: 'degree', px: 'Award' },
+  { id: 'deg_doctor', name: `${DOCTOR}สี่ภาษา`, desc: 'รางวัลในเมืองนี้เมื่อจบครบ 4 ขั้นทั้ง 4 ภาษา · ได้ชุดดุษฎีบัณฑิตฟรี', group: 'degree', px: 'Award' },
 ]
 setAchNames(Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.name])))
 
@@ -517,7 +517,7 @@ function computeRpg({ accounts, txns, settings, balances, summary, unlocked, por
   }
   if (habits?.path) {
     add('บทเรียนภาษาที่ผ่าน', habits.path.lessons * LESSON_XP)
-    add('จุดตรวจหลักสูตรภาษา', habits.path.checkpoints.length * CHECKPOINT_XP)
+    add('บทปิดท้ายขั้นของภาษา', habits.path.checkpoints.length * CHECKPOINT_XP)
   }
   add('Achievement', achievements.filter((a) => (a.unlockedAt || a.ready) && (!a.group || a.group === 'degree')).length * 50) // game & fortune trophies: honour only
   add('ล่ามอนสเตอร์ (ชนะตัวละ 1 สูงสุดวันละ 30)', data.farm?.huntXp?.total || 0)
