@@ -14,7 +14,8 @@ export const PART_NAME = ['คำแรก', 'คำต่อ', 'รูปปร
 export const SET0 = { lang: 'en', min: 15, th: true, ro: true, tr: true, sc: true, wr: false }
 export const MINUTES = [3, 15, 30]
 export const CAN = { 1: ['อ่านตัวอักษรและเสียงพื้นฐาน', 'ทักทาย บอกชื่อ บอกว่ามาจากไหน'], 2: ['บอกเวลา ครอบครัว และที่อยู่', 'เล่ากิจวัตรในหนึ่งวัน'], 3: ['สั่งอาหาร ซื้อของ ถามทาง', 'นัดเพื่อนและขอความช่วยเหลือ'], 4: ['เล่าเรื่องที่ผ่านมาและบอกแผน', 'อ่านข้อความ ป้าย และแบบฟอร์มสั้น ๆ'] }
-export const setOf = (v) => ({ ...SET0, lang: v?.pathPrefs?.main || v?.prefs?.lang || 'en', ...(v?.learnSet || {}) })
+/** his switches. Letters belong to the language: taught from the first when he begins at step 1, not when he begins later (he reads them), until he says otherwise */
+export const setOf = (v) => { const s = { ...SET0, lang: v?.pathPrefs?.main || v?.prefs?.lang || 'en', ...(v?.learnSet || {}) }, L = v?.learn?.[s.lang]; return { ...s, sc: L?.sc ?? (L?.sec || 1) === 1 } }
 export const learnOf = (v, lang) => v?.learn?.[lang] || {}
 export const started = (v, lang) => !!learnOf(v, lang).on || Object.keys(v?.path?.[lang] || {}).length > 0
 export const secOf = (id) => Math.ceil(+String(id).split('-')[1] / 8)

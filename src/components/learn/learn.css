@@ -53,3 +53,5 @@ html[data-theme="minimal"] .ln { --bg: #f7f7f8; --card: #fff; --line: #e1e1e6; -
 @media (prefers-reduced-motion: reduce) { .ln-run > main { animation: none; } .ln * { transition: none !important; } }
 /* a large screen on a desk: everything a size up, so it reads from a chair */
 @media (min-width: 1440px) and (min-height: 800px) { .ln > * { zoom: 1.25; } }
+
+.ln-center .ln-ex { width: auto; max-width: 100%; text-align: left; }
