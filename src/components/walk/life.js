@@ -15,7 +15,7 @@ const rng = (seed) => { let s = seed * 48271 % 2147483647 || 1; return () => (s 
 /* ---------- soft shapes made once: clouds and mist in blocks as large as the art ---------- */
 const texs = {}
 function blot(key, w, h, cut, col, steps) {
-  if (texs[key]) return texs[key]; const c = (texs[key] = Object.assign(document.createElement('canvas'), { width: w, height: h })), g = c.getContext('2d'), r = rng(w * 7 + h), N = [[4, 0.6], [9, 0.28], [18, 0.12]].map(([n, a]) => ({ n, a, v: Array.from({ length: n * n }, r) })), im = g.createImageData(w, h)
+  if (texs[key]) return texs[key]; const c = (texs[key] = Object.assign(globalThis.document.createElement('canvas'), { width: w, height: h })), g = c.getContext('2d'), r = rng(w * 7 + h), N = [[4, 0.6], [9, 0.28], [18, 0.12]].map(([n, a]) => ({ n, a, v: Array.from({ length: n * n }, r) })), im = g.createImageData(w, h)
   const at = (o, x, y) => { const X = x * o.n, Y = y * o.n, a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, s = (q) => q * q * (3 - 2 * q), V = (i, j) => o.v[mod(j, o.n) * o.n + mod(i, o.n)]; return (V(a, b) * (1 - s(u)) + V(a + 1, b) * s(u)) * (1 - s(v)) + (V(a, b + 1) * (1 - s(u)) + V(a + 1, b + 1) * s(u)) * s(v) }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (const o of N) v += at(o, x / w, y / h) * o.a; const q = Math.max(0, Math.min(1, (v - cut) / (1 - cut) * 2.6)), i = (y * w + x) * 4; im.data[i] = col[0]; im.data[i + 1] = col[1]; im.data[i + 2] = col[2]; im.data[i + 3] = Math.round((Math.floor(q * steps) / steps) * 255) }
   g.putImageData(im, 0, 0); return c
@@ -23,7 +23,7 @@ function blot(key, w, h, cut, col, steps) {
 /** the parts of a picture that shine by themselves: flames, lit windows, crystals. Drawn over the dark */
 const lits = {}
 export function shineOf(img, k) {
-  if (lits[k] !== undefined) return lits[k]; if (!img?.width) return null; const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; let n = 0
+  if (lits[k] !== undefined) return lits[k]; if (!img?.width) return null; const c = Object.assign(globalThis.document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; let n = 0
   for (let i = 0; i < p.length; i += 4) { const a = Math.max(p[i], p[i + 1], p[i + 2]), b = Math.min(p[i], p[i + 1], p[i + 2]); if (p[i + 3] > 200 && a > 214 && a - b > 78 && !(p[i] > 190 && p[i + 1] < 120)) n++; else p[i + 3] = 0 } g.putImageData(d, 0, 0); return (lits[k] = n > 6 ? c : null)
 }
 
@@ -147,7 +147,7 @@ export class Life {
    * Two layers over the screen instead of eight, and everything stays in blocks like the rest of the art. holes: [x, y, r, how much], warms: [x, y, r, how much]
    */
   light(g, S, c, dim, darkCol, holes, warms) {
-    const s = this.sky; if (!s) return; const Z = 2, X0 = Math.floor(-c.x / c.k / Z) * Z - Z, Y0 = Math.floor(-c.y / c.k / Z) * Z - Z, w = Math.ceil(S.W / c.k / Z) + 3, h = Math.ceil(S.H / c.k / Z) + 3, x1 = X0 + w * Z, y1 = Y0 + h * Z, land = this.land, t = this.full ? S.t : 0, calm = S.fight ? 0.4 : 1, mk = (k) => { const o = (this[k] ??= document.createElement('canvas')); if (o.width !== w || o.height !== h) { o.width = w; o.height = h } const q = o.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, w, h); return q }
+    const s = this.sky; if (!s) return; const Z = 2, X0 = Math.floor(-c.x / c.k / Z) * Z - Z, Y0 = Math.floor(-c.y / c.k / Z) * Z - Z, w = Math.ceil(S.W / c.k / Z) + 3, h = Math.ceil(S.H / c.k / Z) + 3, x1 = X0 + w * Z, y1 = Y0 + h * Z, land = this.land, t = this.full ? S.t : 0, calm = S.fight ? 0.4 : 1, mk = (k) => { const o = (this[k] ??= globalThis.document.createElement('canvas')); if (o.width !== w || o.height !== h) { o.width = w; o.height = h } const q = o.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, w, h); return q }
     const lay = (q, tex, z, vx, vy, al) => { const W = tex.width * z / Z, H = tex.height * z / Z, ox = -mod(X0 / Z - vx * t / Z, W), oy = -mod(Y0 / Z - vy * t / Z, H); q.globalAlpha = al; for (let y = oy; y < h; y += H) for (let x = ox; x < w; x += W) q.drawImage(tex, Math.round(x), Math.round(y), W, H); q.globalAlpha = 1 }
     /* times */
     const part = this.solid ? 0.3 : land === 'volcano' ? 0.6 : 1, r = this.rain * 0.16, col = s.mul.map((v, i) => 255 - (255 - v) * part - r * [90, 66, 30][i] * part), al = Math.min(0.62, dim + s.dark * (this.solid ? 0.33 : 1) + this.rain * 0.08), cl = (this.solid ? 0 : OPEN[land] || 0) * (s.cloud + this.rain * 0.6) * 0.2 * calm

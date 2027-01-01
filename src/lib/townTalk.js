@@ -47,6 +47,7 @@ export function townLines(rpg) {
   // farmer: the rhythm of logging
   if (rpg.streak >= 3) say('farmer', `บันทึกติดกัน ${rpg.streak} วันแล้ว เหมือนรดน้ำต้นข้าวทุกเช้า ปีนี้รวงคงงาม`)
   else if (tr.logged) say('farmer', "เห็นท่านจดบัญชีแล้ว ข้าก็ต้องลงสมุดเมล็ดบ้าง เผ่าสไลม์ชอบเอาใบหญ้ามาวางแทนลายเซ็น ข้าต้องจำให้ได้ว่าใบไหนเป็นครอบครัวไหน")
+  else if (rpg.petId && rpg.farm?.walk) say('farmer', rpg.farm.petTrain?.[rpg.petId] ? 'พอฝึกแล้ว เพื่อนตัวน้อยของท่านคาบของกลับมาได้หลายชิ้นในเที่ยวเดียวเลยนะ' : 'เจอสมุนไพรข้างทาง ลองพาเพื่อนตัวน้อยเดินเข้าไปใกล้ ๆ ดูสิ เดี๋ยวเขาเก็บมาฝาก')
   else say('farmer', "วันนี้ข้าจะซ่อมรั้วฝั่งทุ่ง เป็ดโจรยกพวกมาสำรวจอีกแล้ว ถ้าช่วยเฝ้าขนมปังให้ก่อน ข้าจะได้ไม่ต้องเริ่มมื้อเช้าใหม่")
 
   // festival guest: walks in for the day and says one line
@@ -75,7 +76,7 @@ export function townLines(rpg) {
 
   if (hired.has('guard')) {
     const hit = rpg.bosses.filter((b) => !b.isGoal && b.damage > 0).sort((a, b) => b.damage - a.damage)[0]
-    say('guard', tr.paid ? 'ข้าเห็นท่านจดรายการชำระหนี้แล้ว พอเช็กยอดครั้งถัดไปก็จะเห็นว่าพลังบอสลดลงเท่าไร' : hit ? `บันทึกเวรระบุว่าท่านลดพลัง${hit.name}ไปแล้ว ฿${fmt(hit.damage)} ข้าขีดไว้ข้างยอดเดิม จะได้เห็นว่ามาไกลแค่ไหน` : NPC_BY_ID.guard.line)
+    say('guard', tr.paid ? 'ข้าเห็นท่านจดรายการชำระหนี้แล้ว พอเช็กยอดครั้งถัดไปก็จะเห็นว่าพลังบอสลดลงเท่าไร' : hit ? `บันทึกเวรระบุว่าท่านลดพลัง${hit.name}ไปแล้ว ฿${fmt(hit.damage)} ข้าขีดไว้ข้างยอดเดิม จะได้เห็นว่ามาไกลแค่ไหน` : rpg.farm?.walk ? 'เจอกระต่ายกับผึ้งใช้ป้ายเดียวกัน ลองหยุดตัวใดตัวหนึ่งก่อน ทั้งคู่จะรุมท่านไม่ได้' : NPC_BY_ID.guard.line)
   }
   if (hired.has('fisher')) say('fisher', tr.saved ? 'วันนี้จดเงินออมเพิ่มแล้วหรือ ข้าก็เพิ่งจดว่าซ่อมอวนเสร็จไปอีกผืน ไว้พรุ่งนี้ค่อยทำส่วนที่ยังเหลือ' : `ป้ายหน้าเรือเขียนว่าท่านได้ยศ “${rpg.rank.name}” แล้วนะ แวะมาเล่าได้ว่าคราวนี้ท่านเริ่มจากอะไร`)
   if (hired.has('baker')) {
@@ -84,7 +85,7 @@ export function townLines(rpg) {
   }
   if (hired.has('smith')) {
     const reps = h ? h.reps.push + h.reps.squat + h.reps.sit : 0
-    say('smith', reps ? `ท่านฝึกสะสมมา ${fmt(reps)} ครั้งแล้ว ข้าจำรอยค้อนแรกของตัวเองได้ดี งานเล็ก ๆ ที่ทำจริงฝากรอยไว้เสมอ` : NPC_BY_ID.smith.line)
+    say('smith', reps ? `ท่านฝึกสะสมมา ${fmt(reps)} ครั้งแล้ว ข้าจำรอยค้อนแรกของตัวเองได้ดี งานเล็ก ๆ ที่ทำจริงฝากรอยไว้เสมอ` : rpg.farm?.walk ? 'ตอนหุ่นไล่กาง้างคราด ให้ตีตรงคราดเลย หักทันก็ไม่โดนตะปู ชนะแล้วเอาคราดกลับมาเก็บไว้ดูได้ด้วย' : NPC_BY_ID.smith.line)
   }
   if (hired.has('bard')) {
     const ach = [...rpg.achievements].filter((a) => a.unlockedAt).sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt))[0]

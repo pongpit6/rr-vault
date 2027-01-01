@@ -21,10 +21,20 @@ export function PlaceMap({ s, th, doors, aim, onAim, onDoor }) {
   const move = (e) => { const d = drag.current; if (!d?.p.has(e.pointerId)) return; const was = d.p.get(e.pointerId), now = [e.clientX, e.clientY]; if (d.p.size === 1) { d.far += Math.hypot(now[0] - was[0], now[1] - was[1]); if (d.far > 6) { if (!box.current.hasPointerCapture(e.pointerId)) box.current.setPointerCapture(e.pointerId); setV((o) => clamp({ ...o, x: o.x + now[0] - was[0], y: o.y + now[1] - was[1] })) } } else { const o = [...d.p.entries()].find(([id]) => id !== e.pointerId)[1], a = Math.hypot(was[0] - o[0], was[1] - o[1]), b = Math.hypot(now[0] - o[0], now[1] - o[1]), r = box.current.getBoundingClientRect(); if (a > 8) zoom(b / a, (now[0] + o[0]) / 2 - r.left, (now[1] + o[1]) / 2 - r.top) } d.p.set(e.pointerId, now) }
   const up = (e) => drag.current?.p.delete(e.pointerId)
   const show = (q) => { sfx('tap'); setSel(q); setV((o) => at(Math.max(o.k, fit.current * 1.7), q.x, q.y)) }, X = (x) => (v ? v.x + x * v.k : 0), Y = (y) => (v ? v.y + y * v.k : 0), aimed = sel && aim && Math.hypot(aim.x - sel.x, aim.y - sel.y) < 40
+  // Pan the label along its edge when the player stands at that exit.
+  const doorStyle = (e, x, y) => {
+    const { clientWidth: w, clientHeight: h } = box.current
+    const side = 'WE'.includes(e.side), mx = X(s.me.x), my = Y(s.me.y)
+    let left = side ? Math.max(2, Math.min(w - 2, X(x))) : Math.max(64, Math.min(w - 64, X(x)))
+    let top = side ? Math.max(56, Math.min(h - 56, Y(y))) : Math.max(2, Math.min(h - 2, Y(y)))
+    if (side && Math.abs(mx - left) < 132 && Math.abs(my - top) < 40) top += top < h / 2 ? 80 : -80
+    if (!side && Math.abs(mx - left) < 78 && Math.abs(my - top) < 58) left = mx < w / 2 ? Math.min(w - 64, mx + 82) : Math.max(64, mx - 82)
+    return { left, top }
+  }
   return <div className="mp">
     <div className="mp-view" style={{ borderImageSource: 'url(./sprites/map_sheet.png)' }} ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-testid="walk-here" role="group" aria-label={`แผนที่${th} ทางออก ${doors.map((d) => d.th).join(' ')}`}>
       <canvas ref={cv} style={v ? { transform: `translate(${v.x}px,${v.y}px)`, width: m.px * v.k, height: m.py * v.k } : { opacity: 0 }} aria-hidden="true" />{s.night ? <em className="mp-night" aria-hidden="true" /> : null}
-      {v && doors.map((o) => { const [x, y] = doorAt(m, o.e); return <button key={o.e.side + o.e.to} type="button" className="mp-door" data-side={o.e.side} data-lock={o.lock ? 1 : undefined} style={{ left: 'NS'.includes(o.e.side) ? Math.max(64, Math.min(box.current.clientWidth - 64, X(x))) : Math.max(2, Math.min(box.current.clientWidth - 2, X(x))), top: 'WE'.includes(o.e.side) ? Math.max(56, Math.min(box.current.clientHeight - 56, Y(y))) : Math.max(2, Math.min(box.current.clientHeight - 2, Y(y))) }} onClick={() => { sfx('tap'); setSel({ key: `d${o.e.to}`, door: o, x, y, i: 12, th: `ทางไป${o.th}`, lock: o.lock }) }}>{{ N: '▲ ', W: '◀ ' }[o.e.side]}{o.th}{{ S: ' ▼', E: ' ▶' }[o.e.side]}</button> })}
+      {v && doors.map((o) => { const [x, y] = doorAt(m, o.e); return <button key={o.e.side + o.e.to} type="button" className="mp-door" data-side={o.e.side} data-lock={o.lock ? 1 : undefined} style={doorStyle(o.e, x, y)} onClick={() => { sfx('tap'); setSel({ key: `d${o.e.to}`, door: o, x, y, i: 12, th: `ทางไป${o.th}`, lock: o.lock }) }}>{{ N: '▲ ', W: '◀ ' }[o.e.side]}{o.th}{{ S: ' ▼', E: ' ▶' }[o.e.side]}</button> })}
       {v && pins.map((q) => <button key={q.key} type="button" className="mp-at" data-on={sel?.key === q.key ? 1 : undefined} data-hot={q.hot || undefined} style={{ left: X(q.x), top: Y(q.y) }} onClick={() => show(q)} aria-label={q.th} data-testid={`pin-${q.key}`}><PinIcon i={q.i} size={v.k > fit.current * 1.6 ? 34 : 26} /></button>)}
       {v && aim && <span className="mp-aim" style={{ left: X(aim.x), top: Y(aim.y) }} aria-hidden="true">▼</span>}
       {v && <span className="mp-me" style={{ left: X(s.me.x), top: Y(s.me.y), transform: `translate(-50%,-50%) rotate(${s.me.face ?? (s.me.d < 0 ? Math.PI : 0)}rad)` }} aria-label="เราอยู่ตรงนี้" role="img" />}

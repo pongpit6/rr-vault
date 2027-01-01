@@ -2,6 +2,8 @@
  * Out in the field: which packs stand where, who comes back when, wounds, camp fires, and what a won fight pays. Saved in farm.walk:
  * { at: { map, x, y, hp: { member: share }, camp, t }, camps, open (gates, chests, finds), sp: { 'f1:a': { g: how often beaten, t: when } }, gt (gathered), day: { d, n }, kit, up, miss, q (counters of quests),  idle, hold, load (moves taken along), easy, seen, rc (receipts.js) }
  */
+import { SIGN, STAMP } from './mons'
+import { PIECES } from './parts'
 import { LAND_CROP } from '../land/crops'
 import { MAP_BY_ID, MON_BY_ID, eliteOf, bossOf } from '../farmData'
 import { handWin, huntXpOf, bossUp } from '../farm'
@@ -56,7 +58,7 @@ export function farFinds(f, enc, mons) {
   const pet = kind === 'elite' && FOLLOWS[land]; if (pet && !(f.land?.n?.[`f:${pet}`] > 0)) { add[`land.n.f:${pet}`] = 1; got.push({ beast: pet, n: 1 }) }
   return { add, got }
 }
-export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks = null } = {}) {
+export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks = null, keeps = [], right = {} } = {}) {
   const w = walkOf(f0), day = todayBkk(new Date(now)), at = new Date(now), night = isNight(at), nm = night && isFullMoon(at) ? NIGHT.moonMult : 1; if (w.rc?.[enc.id] || gone(w, enc)) return null
   const g = { ...f0, bag: { ...f0.bag }, dex: { ...f0.dex }, eq: f0.eq && { ...f0.eq, pend: 0, sold: 0 } }, loot = [], x = [], eq = []
   seeded(enc.id, () => mons.forEach((m, i) => {
@@ -65,6 +67,12 @@ export function win(f0, enc, mons, ctx, { now = Date.now(), even = false, marks 
     x.push(huntXpOf(mon, m.glow) * (ctx.xpOf?.(mon.id) || 1) * (ctx.xpPct || 1) * (even ? EVEN_XP : 1)); loot.push({ mon: mon.id, glow: m.glow, ...l })
   })); if (!loot.length) return null
   const far = farFinds(f0, enc, mons), add = { ...diff(f0, g), ...(marks ? marks(loot) : {}), ...far.add, [`walk.sp.${enc.key}.g`]: 1 }, fiat = g.eq?.pend || 0, sold = g.eq?.sold || 0
+  for (const key of keeps) if (!w.keeps?.[key] && loot.some((l) => l.mon === PIECES[key]?.mon)) add[`walk.keeps.${key}`] = 1
+  // A page holds at most three distinct answers. Two copies of one encounter have the same keys.
+  for (const [mon, n] of Object.entries(right)) if (SIGN[mon] && mons.some((m) => m.id === mon)) {
+    const left = STAMP - Object.keys(w.reads?.[mon] || {}).length
+    for (let j = 0; j < Math.min(n, left); j++) add[`walk.reads.${mon}.${enc.id}:${j}`] = 1
+  }
   // pieces, cards and books come with the copy; the numbers with the receipt
   let out = { ...f0, eq: g.eq && { ...g.eq, shards: f0.eq?.shards || 0, pend: f0.eq?.pend || 0, sold: f0.eq?.sold || 0 } }; for (const k of ['cards', 'glowCards', 'cardSpare', 'glowSpare', 'cardPity', 'glowPity']) if (g[k] !== f0[k]) out[k] = g[k]
   out = settle(out, enc.id, { add, eq, day, x, w: [...new Set(['knight', ...(ctx.joined || [])])], fiat, c: loot.flatMap((l) => [l.card && `n:${l.card.id}`, l.glowCard && `g:${l.glowCard.id}`, ...(l.pity || []).map((q) => `p${q.glow ? 'g' : 'n'}:${q.id}`)].filter(Boolean)), t: now }); if (!out) return null

@@ -82,3 +82,43 @@ export const TIPS = {
 }
 for (const [id, m] of Object.entries(WORLD)) TIPS[id] = m.tip
 export const movesOf = (id) => MOVES[id]
+
+/** A single sign for both friends. Either can be interrupted. Each pair lives together in a real pack. */
+export const PAIRS = [
+  ['rabbit', 'bee', 'เขากับเหล็กใน'], ['bat_g', 'cave_bat', 'ปีกไขว้'], ['frog', 'leech', 'พิษริมบึง'],
+  ['tumble', 'cactus', 'หนามกลิ้ง'], ['snowman', 'ice_imp', 'ป้อมหิมะ'], ['ember', 'imp', 'ถ่านติดไฟ'],
+]
+export const STAMP = 3, ANSWER = {
+  defend: ['กัน', 'กด DEFEND', 28], shield: ['ทุบโล่', 'ใช้ทุบโล่หรือตีจนโล่แตก', 0],
+  p: ['ดาบ', 'ตีด้วยดาบหรือธนู', 4], m: ['เวท', 'ตีด้วยเวท', 10], el: ['ธาตุ', 'ตีด้วยธาตุไหนก็ได้', 11],
+  heal: ['รักษา', 'ใช้ท่าหรือของฟื้น HP', 30], finish: ['ปิดงาน', 'ล้มตัวที่มีป้าย', 18],
+}
+const main = (m) => {
+  if (['shell', 'rush', 'name', 'gather', 'screen', 'mend', 'call'].includes(m.k)) return 'shield'
+  if (['bark', 'fly', 'horn'].includes(m.k)) return 'm'
+  if (['mirror', 'mana', 'copy', 'swap', 'link'].includes(m.k)) return 'p'
+  if (['dig', 'bomb'].includes(m.k) || m.cold || m.scald) return 'el'
+  if (m.curse || m.poison || m.drain) return 'heal'
+  return 'defend'
+}
+// After the sign lands the player needs the remedy for the active effect.
+export const HELD = { ...TIPS }, SIGN = {}
+const followUp = { screen: 'กระแทกจากแนวหน้า', fly: 'โฉบลงจิก', gather: 'ปล่อยแรงสะสม' }
+for (const [id, moves] of Object.entries(MOVES)) if (MON_BY_ID[id]?.kind === 'normal') {
+  const sig = moves.find((m) => m.sig) || moves[0]
+  sig.sig = 1; sig.answer = main(sig); SIGN[id] = sig
+  TIPS[id] = `${sig.say} · ${ANSWER[sig.answer][1]} ถ้าป้ายเปลี่ยนให้ทำตามป้าย`
+  // The damage budget is per action. A two-turn move reserves a plain hit for its second turn.
+  for (const m of moves) {
+    if (followUp[m.k]) m.next = hit(followUp[m.k], { big: 1 })
+    if (!m.sig) continue
+    const setup = !!m.next, extra = m.poison || m.scald || m.drain || m.k === 'mend' || m.k === 'link' || m.k === 'call'
+    m.value = m.all ? 1.8 : 1.5
+    if (m.k === 'bomb') { m.x = m.value; continue }
+    if (setup) {
+      m.next = { ...m.next, m: m.k === 'gather' ? 1 : 1.6, slow: 0 }
+      m.m = m.k === 'gather' ? 0.5 : 0.9
+    } else m.m = (m.value - (extra ? 0.35 : 0)) / (m.n || 1)
+    m.t ||= 'p'; m.slow = 0
+  }
+}

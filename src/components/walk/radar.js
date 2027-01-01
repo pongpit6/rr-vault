@@ -12,7 +12,7 @@ export function pin(g, i, x, y, k) { const im = still('map_pins'); if (im) g.dra
 export const wedge = (g, X, Y, an, c, z, D) => { g.save(); g.translate(X, Y); g.rotate(an); for (const [col, e] of [['#160c26', 2 * D], [c, 0]]) { g.fillStyle = col; g.beginPath(); g.moveTo(z + e, 0); g.lineTo(-z * 0.8 - e * 0.6, -z - e * 0.8); g.lineTo(-z * 0.35, 0); g.lineTo(-z * 0.8 - e * 0.6, z + e * 0.8); g.closePath(); g.fill() } g.restore() }
 export function radar(cv, s) {
   const m = s.m, D = s.dpr, px = Math.round(cv.clientWidth * D); if (!m || !px) return; if (cv.width !== px) { cv.width = px; cv.height = px }
-  const g = cv.getContext('2d'), R = px / 2, rim = px * 0.41, k = rim / (REACH * 32), a = s.me, P = (x, y) => [R + (x - a.x) * k, R + (y - 10 - a.y) * k], t = performance.now() / 1000
+  const g = cv.getContext('2d'), R = px / 2, rim = px * 0.41, k = rim / (REACH * 32), a = s.me, P = (x, y) => [R + (x - a.x) * k, R + (y - 10 - a.y) * k], t = globalThis.performance.now() / 1000
   if (s.sigOf !== s.extra || s.sigEnts !== s.ents || s.sigBeds !== s.beds) { s.sigOf = s.extra; s.sigEnts = s.ents; s.sigBeds = s.beds; s.sig = sigOf(s) } // a new text only when a list is new
   const things = [...(s.extra || []), ...(s.ents || []).filter((e) => e.prop).map((e) => ({ k: e.prop, x: e.x, y: e.y }))], pic = picNow(m, Z, { things, beds: s.beds, flat: s.flat }, s.sig) || (s.lastMap === m.key ? s.lastPic : null); if (pic) { s.lastPic = pic; s.lastMap = m.key }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); g.save(); g.beginPath(); g.arc(R, R, rim + 2 * D, 0, 7); g.clip(); g.fillStyle = groundOf(m).back; g.fillRect(0, 0, px, px); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'

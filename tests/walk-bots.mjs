@@ -16,6 +16,12 @@ export function bots(F) {
   const shield = (S) => { const f = ([k, t]) => { const s = SKILLS[k], o = t && unit(S, t); return dmg(S, [k, t]) / S.us + (o?.side === 'foe' && !o.open && s.m ? (((s.t === 'p' ? o.wp : o.wm) ? 2 : 1) + (s.sh || 0)) * 3 + (o.sh <= 2 ? 4 : 0) : 0) }; return can(S) ? skills(S).sort((a, b) => f(b) - f(a))[0] : none(S) }
   const aimed = (S, id) => alive(S, 'foe').some((f) => !f.halt && f.plan?.m && F.aimOf(S, f).includes(id) && f.plan.m * (f.plan.n || 1) >= 1.3)
   const careful = (S) => {
+    // Commit to the first lit target. A player who already picked a part keeps aiming at it.
+    const boss = alive(S, 'foe').find((f) => f.parts)
+    if (boss && !S.aim && !S.snaps.length) {
+      const p = boss.parts.find((q) => F.lit(boss, q))
+      if (p) F.aimAt(S, boss.id, p.id)
+    }
     const u = unit(S, S.turn), us = S.units.filter((x) => x.side === 'us'), low = alive(S, 'us').sort((a, b) => a.hp / CAP(a) - b.hp / CAP(b))[0], o = skills(S), has = (k) => o.find((x) => x[0] === k)
     if (S.trial && !S.extra) { const need = S.trial.seq[S.trial.i]; if (need === 'd') return ['defend', null]; const l = o.filter(([k, t]) => SKILLS[k].m && !SKILLS[k].fall && SKILLS[k].t === need && (SKILLS[k].all || t === S.trial.by)); if (l.length) return l.sort((a, b) => dmg(S, b) - dmg(S, a))[0] }
     if (u.id === 'healer') { if (us.some((x) => x.hp <= 0) && has('revive')) return has('revive'); if (low.hp < CAP(low) * 0.55 && has('mend')) return ['mend', low.id]; if (low.hp < CAP(low) * 0.85 && !S.song && has('dawn') && alive(S, 'foe').length) return has('dawn') }
@@ -27,7 +33,20 @@ export function bots(F) {
     return shield(S)
   }
   const stall = (S) => (S.extra ? basic(S) : S.turns % 3 || !can(S) ? ['defend', null] : greedy(S)), one = (S) => { const o = skills(S).filter(([k]) => !SKILLS[k].base && SKILLS[k].m); return o[0] || basic(S) }
+  const reader = (S) => {
+    const f = F.signOf(S); if (!f) return careful(S)
+    const k = f.plan.answer
+    if (k === 'defend') return ['defend', null]
+    if (k === 'heal') return ['mend', alive(S, 'us').sort((a, b) => a.hp / CAP(a) - b.hp / CAP(b))[0].id]
+    const moves = skills(S).filter(([id, t]) => t === f.id && SKILLS[id].m && !SKILLS[id].fall && (k === 'shield' ? id === 'bash' || (f.sh <= 1 && SKILLS[id].base) : k === 'finish' || (k === 'el' ? F.coat(unit(S, S.turn), SKILLS[id]).el : SKILLS[id].t === k)))
+    return moves.sort((a, b) => dmg(S, b) - dmg(S, a))[0] || careful(S)
+  }
+  const aim = (index) => (S) => {
+    const f = alive(S, 'foe').find((q) => q.parts)
+    if (f && !S.snaps.length) F.aimAt(S, f.id, f.parts[index].id)
+    return careful(S)
+  }
   const ahead = (S) => { let b = null; for (const o of opts(S)) { const c = clone(S); press(c, o); if (c.relay) F.pass(c, settle(c, 0)); const v = val(run(c)) - (o[0] === 'wait' ? 1 : 0); if (!b || v > b[0]) b = [v, o] } return b[1] }
   const play = (S, bot, parry = 0, rnd = Math.random, seen = null) => { let n = 0, acts = 0; while (!S.end && n++ < 500) { if (S.relay) { const q = S.relay.fin ? 'fin' : settle(S, bot === ahead ? 1 : 0); seen?.('relay', q); F.pass(S, q); continue } const u = unit(S, S.turn); if (u.side === 'foe') { seen?.('foe', u); F.foeTurn(S, rnd() < parry ? (rnd() < 0.4 ? 2 : 1) : 0); continue } acts++; const o = bot(S); seen?.('us', o); if (!press(S, o, rnd() < parry ? (rnd() < 0.4 ? 2 : 1) : 0)) throw new Error('refused ' + o) } return { win: S.end === 'win', acts, n, S } }
-  return { basic, greedy, shield, careful, stall, one, ahead, play, opts, skills, press }
+  return { reader, safe: aim(0), fast: aim(1), basic, greedy, shield, careful, stall, one, ahead, play, opts, skills, press }
 }

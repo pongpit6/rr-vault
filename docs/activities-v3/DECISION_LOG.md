@@ -921,3 +921,23 @@ Owner's wish of 1 January 2027: usable for real learning, as easy as for somebod
 - The academic names stay as prizes of the town; the texts say so.
 - Listening is measured only after the device was heard to begin to speak; when it refuses in the middle of an exam, the ear leaves the paper.
 - Tests: `tests/check-learn.mjs` (116,000 checks with simulated learners), `tests/check-vocab-sync.mjs` (the saving itself, a server and three devices), `tests/learn-ui.py` (the whole walk with every screen read by the pixel).
+
+## 143. Reading a fight and playing with one hand (1 Jan 2027)
+
+- The owner assigned this branch to GPT, including edits, with the release script to merge and deploy after checks. The even cap, EXP multiplier, full power and one-stroke win stay as they were. No new difficulty badge.
+- Each leader and boss has a protective target and a faster way to finish. Aimed blows deal 65% to the body. A lit part takes ×1.5. Breaking it in time interrupts the move, pushes the turn back and opens one +30% hit. A phase move can be interrupted once and returns weaker. Breaks queue their follow-up blows behind phases. A shield lost with a part still opens a relay. Cuts follow the original sprites through their poses. The same 32 pixel icons appear on the buttons, monster sheet and shelf.
+- Six pairs share signs. Other packs rotate the lead and favour missing stamps so every species can be read. DEFEND stays available when the sign asks for it, even on a relay. A correct answer gives one mana or one +25% hit. Two other actions separate signatures. The sphinx allows five commands.
+- Wins record keepsakes and up to three distinct answers per species. Both books merge by union, including saves from older clients. They give no prizes or power.
+- Read above the controls, hold to preview, choose targets on the field or by button. Short landscape screens put commands to one side. The device remembers the chosen hand. The timing bar replaces the sign at the measured top of the field. Summons get space for their HP bars beside the leader. The caller starts under the sign with its target selected. Letters match the turn order, HP bars and buttons. The available answer is highlighted.
+- Across 412 packs on 24 maps, basic attacks left 46.5% HP, rising to 52.1% without signatures. Careful play kept 77.5% HP and won 95.6% of packs and 90.6% of bosses. Reading signs kept 85.6% HP. Safety first gained 9.9 win points. Median commands matched main at 22 basic and 17 careful, an estimated 24.9 and 20.8 seconds at double speed.
+- The part check in `check-deep` now verifies changed moves without the old stat penalties. The notebook check in `check-walk` samples four seeds because the new opener sometimes leaves only two wolf actions. Its accuracy threshold stays the same. `fight-hud-ui.py` checks both hands and themes at four sizes.
+
+## 144. Pet pickup on the walk (1 Jan 2027, 21:54)
+
+- Use the equipped pet and its existing growth pictures. Forage missions reserve a pet for the mission board only. Its walking role continues. Pickup starts on and the device remembers the switch.
+- Training raises speed, carrying capacity from one to four pieces, and reach for nearby gathering nodes. Use the same gather action and cooldown. Chests, seedlings and discoveries still need a press.
+- The win already put the drops in the bag. The hero and pet share one list of pictures. The pet takes the nearest first, saves rare pieces for last and skips the run under reduced motion. Leaving never pays again.
+- The existing screen walk switches pickup off to keep testing manual collection. The new walk checks the default, a trained cat, the run and return, the bag and reduced motion. No reward or test threshold changed.
+- Keep the pet to one side of the party’s trail and route both legs around obstacles. Wait for the nearest ordinary piece if it lands later. Path checks cover six directions and all 96 gathering sites.
+- The first medal hid the entire pickup on both screens. Use the existing board signal to queue celebrations through delivery, the count and the open bag. The screen walk checks the medal still appears afterwards.
+- Keep the pet clear of trees at the south edge. The bag icon marks the delivery point. A visible exit carries its own direction arrow and its tap area moves with the label to clear the hero.

@@ -17,6 +17,7 @@
  */
 import { meet } from './walk/hurt'
 import { agreed, mergeLast, mergeOn } from './walk/lease'
+import { STAMP } from './walk/mons'
 import { mergeWalk } from './walk/receipts'
 import { plotMoney } from './townMerge'
 import { landRules, mergeLand, newer as landNewer, WHOLE } from './land/merge'
@@ -130,5 +131,20 @@ export function mergeGame3(base, local, remote) {
   // the walk and the land: every receipt once, with what the land has to say about it
   const landed = (o) => { const rules = landRules(b, l, r, o); return mergeLand(b, l, r, mergeWalk(b, l, r, o, rules), rules) }
   const whole = both ? field(once(clocks(landed(mergeDeals(b, l, r, out, deal)), l, r), l, r, newer), l, r) : out
-  const data = T ? T.settle(whole) : whole; return { data, push: !same(data, remote.data) }
+  let data = T ? T.settle(whole) : whole
+  // Pages are permanent, even if an older client omits them or both hands won the same encounter differently.
+  if (data?.farm) {
+    const books = [b, l, r].map((d) => d?.farm?.walk), keys = Object.keys(Object.assign({}, ...books.map((w) => w?.keeps)))
+    const mons = Object.keys(Object.assign({}, ...books.map((w) => w?.reads)))
+    if (mons.length) {
+      const reads = {}
+      for (const mon of mons) {
+        const ids = Object.keys(Object.assign({}, ...books.map((w) => w?.reads?.[mon]))).sort().slice(0, STAMP)
+        reads[mon] = Object.fromEntries(ids.map((id) => [id, 1]))
+      }
+      data = { ...data, farm: { ...data.farm, walk: { ...data.farm.walk, reads } } }
+    }
+    if (keys.length) data = { ...data, farm: { ...data.farm, walk: { ...data.farm.walk, keeps: Object.fromEntries(keys.map((k) => [k, 1])) } } }
+  }
+  return { data, push: !same(data, remote.data) }
 }
