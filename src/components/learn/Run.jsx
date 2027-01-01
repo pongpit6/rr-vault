@@ -7,7 +7,7 @@ import { grade } from '../../lib/vocab'
 import { BLOCK } from '../../lib/learn/day'
 import { finishCheck, finishPart, logDay, noteAnswer, week, withLearn, learnOf } from '../../lib/learn/state'
 import { hush } from '../../lib/learn/voice'
-import { Ctx, KeyOf, LetterStep, Question, Rule, Story, Talk, Tx, WordStep } from './Steps'
+import { Ctx, KeyOf, LetterStep, NoEar, Question, Rule, Story, Talk, Tx, WordStep } from './Steps'
 
 /* One sitting: step after step, the answer told at once, what was wrong asked again at the end. Every answer is saved as it is given. */
 
@@ -51,7 +51,7 @@ export default function Run({ H, ses, onClose, onDone }) {
     <main ref={box} key={i}>{s.t === 'word' ? <WordStep w={s.w} /> : s.t === 'letter' ? <LetterStep it={s.it} /> : s.t === 'rule' ? <Rule g={s.g} /> : s.t === 'talk' ? <Talk lines={s.lines} quiet={s.quiet} /> : s.t === 'story' ? <Story st={s.st} /> : <Question q={s.q} done={done} onAnswer={answer} />}</main>
     <footer data-r={done ? (done.ok ? 'yes' : 'no') : undefined}>
       {s.t === 'q' ? done ? <><div className="ln-tell" data-testid="tell" aria-live="polite"><b>{done.ok ? 'ถูกต้อง' : 'คำตอบที่ถูก'}</b>{!done.ok && <p><KeyOf q={s.q} /></p>}{(s.q.th || s.q.line) && s.q.k !== 'choose' && <p className="th">{s.q.line ? <><Tx t={s.q.line} /> · </> : null}{s.q.th}</p>}{s.q.word?.ex && <p className="th"><Tx t={s.q.word.ex} />{s.q.word.exTh ? ` · ${s.q.word.exTh}` : ''}</p>}{s.q.why && <p>{s.q.why}</p>}{!done.ok && src && <button type="button" className="ln-link" onClick={() => setRules(src)} data-testid="see-rules">ดูหลักของเรื่องนี้</button>}</div><button type="button" className="ln-go" onClick={next} data-testid="run-next">ต่อไป</button></>
-        : <button type="button" className="ln-link" onClick={() => answer(false, null)} data-testid="dont-know">ยังไม่รู้ ขอดูคำตอบ</button>
+        : <div className="ln-row"><button type="button" className="ln-link" onClick={() => answer(false, null)} data-testid="dont-know">ยังไม่รู้ ขอดูคำตอบ</button><NoEar q={s.q} /></div>
         : <button type="button" className="ln-go" onClick={next} data-testid="run-next">{s.t === 'talk' ? 'พร้อมตอบแล้ว' : s.t === 'story' ? 'อ่านจบแล้ว' : 'เข้าใจแล้ว'}</button>}
     </footer>
     {rules && <div className="ln-over" role="dialog" aria-modal="true" data-testid="rules"><div><header><b>{rules.title}</b><button type="button" onClick={() => setRules(null)} aria-label="ปิด"><PxIcon name="X" size={20} /></button></header>{rules.body.grammar.map((g, k) => <Rule key={k} g={g} />)}</div></div>}

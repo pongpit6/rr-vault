@@ -21,12 +21,14 @@ const isTh = (s) => /[\u0e00-\u0e7f]/.test(String(s))
 const Face = ({ t, lang }) => <span lang={isTh(t) ? 'th' : lang}><Tx t={t} /></span>
 
 export function Ear({ lines, who = null, auto = false, big = false, at = null, id = 'ear' }) {
-  const { lang, voice } = useContext(Ctx), [on, setOn] = useState(false), key = JSON.stringify(lines)
+  const { lang, voice, muted } = useContext(Ctx), [on, setOn] = useState(false), key = JSON.stringify(lines)
   const play = (slow) => { setOn(true); readAloud(lines, lang, { slow, who, at }).then(() => setOn(false)) }
   useEffect(() => { if (auto && voice) { const t = setTimeout(() => play(false), 260); return () => { clearTimeout(t); hush() } } return () => hush() }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!voice) return <p className="ln-note" data-testid="ear-none">เครื่องนี้ไม่มีเสียงภาษานี้ อ่านแทนได้เลย</p>
+  if (!voice) return <p className="ln-note" data-testid="ear-none">{muted ? 'ตอนนี้อ่านแทนการฟังอยู่' : 'เครื่องนี้ไม่มีเสียงภาษานี้ อ่านแทนได้เลย'}</p>
   return <div className={`ln-ear ${big ? 'big' : ''}`}><button type="button" className={on ? 'on' : ''} onClick={() => play(false)} data-testid={id}><PxIcon name="Volume2" size={big ? 34 : 22} /><b>ฟัง</b></button><button type="button" onClick={() => play(true)} data-testid={`${id}-slow`}><b>ฟังช้า</b></button></div>
 }
+/** on a train, or the sound does not come: what is to be heard is shown instead, until he says that he can listen again */
+export const NoEar = ({ q, onMute }) => { const { voice, mute } = useContext(Ctx); return voice && mute && q && (q.k === 'listen' || (q.k === 'order' && q.say)) ? <button type="button" className="ln-link" onClick={() => { mute(); onMute?.() }} data-testid="no-ear">ตอนนี้ฟังไม่ได้</button> : null }
 /** a meaning he can keep covered until he wants it */
 function Mean({ children, k }) { const { set } = useContext(Ctx), [open, setOpen] = useState(false); useEffect(() => setOpen(false), [k]); return set.tr !== false || open ? <div className="ln-mean" data-testid="mean">{children}</div> : <button type="button" className="ln-cover" onClick={() => setOpen(true)} data-testid="mean-show">แตะดูคำแปล</button> }
 
@@ -63,10 +65,11 @@ export function Question({ q, done, onAnswer, feedback = true, soft = false }) {
   const { lang, voice } = useContext(Ctx), listen = q.k === 'listen' || (q.k === 'order' && q.say), says = q.say ? many(q.say) : q.show || !q.lines ? null : q.lines.map((l) => l[1]), who = q.say ? (Array.isArray(q.say) ? q.say.map((_, i) => i % 2) : null) : q.lines ? voicesFor(q.lines) : null
   const open = done && feedback, [lay, setLay] = useState(false); useEffect(() => setLay(q.k === 'type' && lang !== 'en' && !!q.toks), [q, lang])
   return <div className="ln-q" data-testid="step-q" data-k={q.k} data-key={q.key} data-t={q.toks?.length}>
-    <Ctxt q={q} voice={voice} />{says && (listen || done || q.lines) && <Ear lines={says} who={who} auto={!done} big={listen} id="q-play" />}
+    <Ctxt q={q} voice={voice} />{says && (listen || q.lines) && <Ear lines={says} who={who} auto={!done} big={listen} id="q-play" />}
     <h2 className={`ln-h ${q.big === 2 ? 'huge' : q.big || !isTh(q.q) ? 'big' : ''}`}><Face t={lay && q.qt ? q.qt : q.q} lang={lang} /></h2>{q.sub && <p className="ln-sub"><Face t={Array.isArray(q.sub) ? q.sub.join(' / ') : q.sub} lang={lang} /></p>}
     {q.k === 'order' ? <Tiles q={q} done={done} open={open} onAnswer={onAnswer} say={feedback ? 'ตรวจ' : 'ใช้คำตอบนี้'} /> : q.k === 'type' ? <Typed q={q} done={done} open={open} onAnswer={onAnswer} lay={lay} setLay={setLay} say={feedback ? 'ตรวจ' : 'ใช้คำตอบนี้'} /> : <Options q={q} done={done} open={open} onAnswer={onAnswer} lang={lang} soft={soft} />}
-    {!voice && q.k === 'listen' && !done && <p className="ln-paper"><Tx t={many(q.say).join('\n')} /></p>}
+    {says && done && !listen && !q.lines && <Ear lines={says} who={who} id="q-play" />}
+    {!voice && listen && !done && <p className="ln-paper"><Tx t={many(q.say).join('\n')} /></p>}
   </div>
 }
 /** soft: the choice may still be changed (an exam asks "next" before it counts) */

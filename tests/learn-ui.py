@@ -45,7 +45,14 @@ with sync_playwright() as p:
     while T('test-run').count() and k < 24: answer(k % 2 == 0); k += 1; w(520)
     ok(T('place-result').count() == 1 and k <= 20, f'the placement ends in {k}'); S('place_end'); T('place-pick').click(); w(500); S('levels'); T('learn-back').click(); w(300)
     if T('start-page').count() == 0: T('learn-back').click(); w(300)
-    T('start-zero').click(); w(700); print('first five minutes', walk('zero', (3,))); S('zero_done'); T('done-ok').click(); w(700); S('home')
+    # he cannot listen now: what is to be heard is shown, the ear is not measured
+    T('start-test').click(); w(700); k = 0
+    while T('test-run').count() and not T('no-ear').count() and k < 6: answer(True); k += 1; w(520)
+    ok(T('no-ear').count() == 1, 'a way out of listening'); T('no-ear').click() if T('no-ear').count() else None; w(400); k = 0
+    while T('test-run').count() and k < 24: ok(T('step-q').get_attribute('data-k') != 'listen', 'the ear is still asked'); answer(True); k += 1; w(520)
+    S('place_quiet'); ok('ฟัง' in T('place-result').inner_text() and T('place-result').locator('.ln-side').count() == 3, 'three sides measured'); T('place-pick').click(); w(300); T('learn-back').click(); w(300)
+    if T('start-page').count() == 0: T('learn-back').click(); w(300)
+    T('start-zero').click(); w(700); print('first five minutes', walk('zero', (3,))); S('zero_done'); T('done-ok').click(); w(700); S('home'); ok(T('sound-on').count() == 1, 'the way back to listening'); T('sound-on').click(); w(200)
     T('learn-go').click(); w(600); n = int(T('learn-run').get_attribute('data-n')); w(300); [T('run-next').last.click() or w(300) for _ in range(1) if T('run-next').count()]; pos = T('learn-run').get_attribute('data-i'); T('run-x').click(); w(500); S('left'); T('learn-go').click(); w(500); ok(pos is None or T('learn-run').get_attribute('data-i') == pos, 'the sitting goes on where he left it'); print('a day', n, 'steps', walk('day', (6, 12))); S('day_done'); T('done-ok').click(); w(700); S('home2')
     # the book of mistakes, a story, the switches
     T('go-stories').click(); w(900); S('stories'); x = pg.locator('[data-testid^=story-]:not([data-testid=story-line])'); ok(x.count() == 16, f'sixteen stories {x.count()}')
