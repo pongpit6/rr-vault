@@ -36,7 +36,7 @@ export function nowOf(path, v, lang) {
 }
 export const secCount = (path, v, lang, sec) => path.LESSONS.filter((l) => l.sec === sec && (studied(v?.path?.[lang]?.[l.id]) || known(v, lang, l.id))).length
 /** lessons used to the end on an earlier day that wait for their check (the check gives the lesson its EXP, as before) */
-export function toCheck(path, v, lang, today = todayISO()) { const prog = v?.path?.[lang] || {}; return path.LESSONS.filter((l) => { const p = prog[l.id]; return l.body && p && !p.passed && !p.skip && studied(p) && (p.s3 || '') < today && (p.re?.date || '') < today }) }
+export function toCheck(path, v, lang, today = todayISO()) { const prog = v?.path?.[lang] || {}; return path.LESSONS.filter((l) => { const p = prog[l.id]; return l.body && p && !p.passed && !p.skip && studied(p) && (p.s3 || [...(p.pt || [])].filter(Boolean).sort().pop() || '') < today && (p.re?.date || '') < today }) }
 /** a part is finished. The old marks are written too, so an older app and the rest of the game go on reading them */
 export function finishPart(v, lang, l, part, score, today = todayISO()) {
   const path = v.path || {}, lp = path[lang] || {}, p = lp[l.id] || {}, pt = partsOf(p); pt[part] ||= today; const c = { ...(p.sc || {}), [part]: score }

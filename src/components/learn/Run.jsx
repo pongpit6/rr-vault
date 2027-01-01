@@ -13,24 +13,29 @@ import { Ctx, KeyOf, LetterStep, NoEar, Question, Rule, Story, Talk, Tx, WordSte
 
 const V = () => useStore.getState().items.vocab?.data || {}
 const KEY = 'lq-learn-sitting'
-/** a sitting that was left in the middle waits on this device until the end of the day */
+/** a short mark of what a thing was made from: lessons or an exam that were corrected meanwhile do not go on with old questions */
+export const sigOf = (x) => { let h = 5381; const s = JSON.stringify(x) || ''; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return `${s.length}.${h >>> 0}` }
+/** a sitting that was left in the middle waits on this device until the end of the day; it is gone when he begins at another step or the lessons changed (sig) */
 export const keepSitting = (x) => { try { if (x) localStorage.setItem(KEY, JSON.stringify(x)); else localStorage.removeItem(KEY) } catch { /* private window */ } }
-export const keptSitting = (lang) => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && x.lang === lang && x.d === todayISO() && x.steps?.length > x.i ? x : null } catch { return null } }
+export const keptSitting = (lang, sig) => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && x.lang === lang && x.sig === sig && x.d === todayISO() && x.steps?.length > x.i ? x : null } catch { return null } }
 
+/** a button that has the focus answers Enter and Space by itself */
+export const onControl = (e) => !!e.target.closest?.('button:not(:disabled), a[href], summary, select, [role=button]')
 export default function Run({ H, ses, onClose, onDone }) {
   const { lang } = useContext(Ctx), [i, setI] = useState(ses.i || 0), [steps, setSteps] = useState(ses.steps), [done, setDone] = useState(null), [rules, setRules] = useState(null), score = useRef(ses.score || { right: 0, total: 0, words: [], t0: Date.now(), check: {} }), box = useRef(null)
   const s = steps[i]
   const save = (v) => H.saveVocab(v)
   useEffect(() => { const w = s?.t === 'word' ? s.w.wid : null; if (w && !score.current.words.includes(w)) score.current.words.push(w) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { box.current?.scrollTo?.(0, 0); if (ses.kind !== 'zero') keepSitting({ ...ses, steps, i, d: todayISO(), score: score.current }) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { box.current?.scrollTo?.(0, 0); if (ses.kind !== 'zero') keepSitting({ ...ses, sig: H.sig, steps, i, d: todayISO(), score: score.current }) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hush(), [])
+  useEffect(() => { const t = setTimeout(() => { if (document.activeElement === document.body) document.querySelector('.ln')?.focus({ preventScroll: true }) }, 30); return () => clearTimeout(t) }, [i, done]) // the button that had the focus is gone: the window keeps it
   const born = useRef(0); useEffect(() => { born.current = Date.now() }, [i, done]) // a double tap must not run into the next button, which stands in the same place
   const answer = (ok, given) => {
     if (done || Date.now() - born.current < 260) return; hush(); setDone({ ok, given }); sfx(ok ? 'note1' : 'tap_miss'); const q = s.q, c = score.current
     if (!s.again) { c.total++; if (ok) c.right++; let v = V(); if (q.wid && !q.wid.includes(':zero-')) { v = grade(v, q.wid, ok, todayISO(), q.k === 'choose' && q.big === 2 || q.k === 'listen' ? null : 'use'); if (!c.words.includes(q.wid) && !q.wid.includes(':char:')) c.words.push(q.wid) } v = noteAnswer(v, lang, q, ok)
       if (s.check) { const k = (c.check[s.check] ||= { r: 0, n: 0 }); k.n++; if (ok) k.r++; if (!steps.slice(i + 1).some((x) => x.check === s.check && !x.again)) v = finishCheck(v, lang, s.check, k.r, k.n) } save(v) }
     const all = !ok && (s.again || 0) < 2 ? [...steps, { ...s, again: (s.again || 0) + 1, ends: undefined, check: undefined }] : steps; if (all !== steps) setSteps(all)
-    if (ses.kind !== 'zero' && !s.ends && i + 1 < all.length) keepSitting({ ...ses, steps: all, i: i + 1, d: todayISO(), score: score.current }) // left now: the answer given is not asked again
+    if (ses.kind !== 'zero' && !s.ends && i + 1 < all.length) keepSitting({ ...ses, sig: H.sig, steps: all, i: i + 1, d: todayISO(), score: score.current }) // left now: the answer given is not asked again
   }
   const next = () => {
     if (Date.now() - born.current < 260) return; hush(); setRules(null)
@@ -43,7 +48,7 @@ export default function Run({ H, ses, onClose, onDone }) {
     sfx('levelup'); onDone({ ...c, min, ses })
   }
   // Enter goes on, Space hears again
-  useEffect(() => { const f = (e) => { if (e.target.tagName === 'INPUT' && !e.target.disabled) return; if (e.key === 'Enter' && (s?.t !== 'q' || done)) { e.preventDefault(); next() } else if (e.key === ' ') { const p = box.current?.querySelector('[data-testid=q-play],[data-testid=ear],[data-testid=talk-play],[data-testid=story-play]'); if (p) { e.preventDefault(); p.click() } } }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = (e) => { if (e.target.tagName === 'INPUT' && !e.target.disabled) return; if (onControl(e)) return; if (e.key === 'Enter' && (s?.t !== 'q' || done)) { e.preventDefault(); next() } else if (e.key === ' ') { const p = box.current?.querySelector('[data-testid=q-play],[data-testid=ear],[data-testid=talk-play],[data-testid=story-play]'); if (p) { e.preventDefault(); p.click() } } }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }) // eslint-disable-line react-hooks/exhaustive-deps
   const src = s?.q?.src && H.path?.LESSONS.find((l) => l.id === s.q.src)
   if (!s) return null
   return <div className="ln-run" data-testid="learn-run" data-i={i} data-n={steps.length}>

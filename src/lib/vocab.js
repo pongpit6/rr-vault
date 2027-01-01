@@ -40,6 +40,8 @@ export const modesFor = (lang) => Object.keys(MODES).filter((m) => lang === 'en'
 export const LEARNT_BOX = 3
 export const nextDue = (box, from = todayISO()) => addDays(from, BOX_DAYS[Math.min(5, Math.max(1, box))])
 export const isWordId = (id) => !id.includes(':char:')
+/** a word under two writings of its id ({月曜日|げつようび} and 月曜日) is one word */
+export const wordKey = (id) => id.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1').toLowerCase()
 
 /* ---------- banks ---------- */
 // a bank can span several files; they are joined in order
@@ -81,12 +83,13 @@ export async function loadBank(lang) {
   try {
     const { loadPath } = await import('./course')
     const path = await loadPath(lang), byW = new Map(bank.map((w) => [w.w.toLowerCase(), w]))
-    for (const l of path.LESSONS) for (const [w, read, th, ex0, exTh, col, alt = ''] of l.body?.words || []) {
+    for (const l of path.LESSONS) for (const row of l.body?.words || []) { const [w, read, th, ex0, exTh, col, alt = ''] = row
       const ex = String(ex0 || '').replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1')
       // words written with ruby markup ({何|なん}) show the plain word; the id keeps the markup so saved progress still matches
       const plain = String(w).replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1'), kana = String(w).replace(/\{[^|{}]+\|([^{}]+)\}/g, '$1')
       const hit = byW.get(plain.toLowerCase())
-      if (hit) { hit.lesson ||= l.id; if (col && !hit.col) hit.col = col; continue }
+      if (hit) { row[7] = hit.id; hit.lesson ||= l.id; // the lesson grades the word under the id the bank knows, so one word is never two
+        if (col && !hit.col) hit.col = col; continue }
       const x = { id: `${lang}:${w}`, lang, w: plain, alt: alt || (kana !== plain ? kana : ''), read, th, cat: 'talk', lv: 1, ex, exTh, col, lesson: l.id }
       bank.push(x); byW.set(plain.toLowerCase(), x)
     }
@@ -102,10 +105,13 @@ export const customOf = (vocab, lang) => (vocab.custom || []).filter((c) => (c.l
 /* ---------- picking a round ---------- */
 const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]] } return x }
 
-function modeFor(card, pref, w) {
-  if (pref !== 'auto') return pref === 'sentence' && !w.ex ? 'choose' : pref
+/** the word stands in its example as it is (a Korean verb is conjugated there: no blank can be made of it) */
+export const hasWord = (ex = '', word = '') => !!ex && (/^[a-z' -]+$/i.test(word) ? new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(ex) : ex.includes(word))
+function modeFor(card, pref, w, ear = true) {
+  const ex = hasWord(w.ex, w.w); if (pref !== 'auto') return pref === 'sentence' && !ex || pref === 'listen' && !ear ? 'choose' : pref
   const box = card?.box || 0
-  const pool = box <= 1 ? ['choose'] : box === 2 ? ['reverse', 'listen'] : box === 3 ? ['listen', 'reverse', w.ex ? 'sentence' : 'choose'] : [w.lang === 'en' ? 'spell' : 'reverse', w.ex ? 'sentence' : 'listen', 'flash']
+  const pool = box <= 1 ? ['choose'] : box === 2 ? ['reverse', 'listen'] : box === 3 ? ['listen', 'reverse', ex ? 'sentence' : 'choose'] : [w.lang === 'en' ? 'spell' : 'reverse', ex ? 'sentence' : 'listen', 'flash']
+  if (!ear) pool.forEach((m, i) => { if (m === 'listen') pool[i] = 'choose' })
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
@@ -122,7 +128,7 @@ function optionsFor(w, all, key) {
  * 10 questions: due reviews first (lowest box first), then new words from the easiest level.
  * Filters: lvs (levels), cats (categories, 'mine' = own words). Words answered today are skipped.
  */
-export function pickRound(vocab, { lang = 'en', bank = [], lvs = [], cats = [], mode = 'auto', n = 10, today = todayISO() } = {}) {
+export function pickRound(vocab, { lang = 'en', bank = [], lvs = [], cats = [], mode = 'auto', ear = true, n = 10, today = todayISO() } = {}) {
   const cards = vocab.cards || {}
   const all = [...bank, ...customOf(vocab, lang)]
   const fits = (w) => (!lvs.length || lvs.includes(w.lv) || w.mine) && (!cats.length || cats.includes(w.cat) || (cats.includes('lesson') && w.lesson))
@@ -131,7 +137,7 @@ export function pickRound(vocab, { lang = 'en', bank = [], lvs = [], cats = [], 
   const fresh = shuffle(list.filter((w) => !cards[w.id])).sort((a, b) => a.lv - b.lv)
   const pick = [...due.slice(0, n), ...fresh].slice(0, n)
   return pick.map((w) => {
-    const m = modeFor(cards[w.id], mode, w)
+    const m = modeFor(cards[w.id], mode, w, ear)
     const q = { ...w, mode: m }
     if (m === 'choose' || m === 'listen') q.options = optionsFor(w, all, 'th')
     if (m === 'reverse' || m === 'sentence') q.options = optionsFor(w, all, 'w')

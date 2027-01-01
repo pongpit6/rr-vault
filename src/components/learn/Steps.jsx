@@ -2,7 +2,7 @@ import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, 
 import { PxIcon } from '../px'
 import { rubyParts, rubyPlain, isRight, keyOf } from '../../lib/course'
 import { hush, readAloud } from '../../lib/learn/voice'
-import { laid, sound } from '../../lib/learn/ask'
+import { face, laid, sound } from '../../lib/learn/ask'
 import { sfx } from '../../lib/sfx'
 const WritePad = lazy(() => import('../WriteKit').then((m) => ({ default: m.WritePad })))
 
@@ -33,8 +33,8 @@ export const NoEar = ({ q, onMute }) => { const { voice, mute } = useContext(Ctx
 function Mean({ children, k }) { const { set } = useContext(Ctx), [open, setOpen] = useState(false); useEffect(() => setOpen(false), [k]); return set.tr !== false || open ? <div className="ln-mean" data-testid="mean">{children}</div> : <button type="button" className="ln-cover" onClick={() => setOpen(true)} data-testid="mean-show">แตะดูคำแปล</button> }
 
 export function WordStep({ w }) {
-  const { set, lang } = useContext(Ctx), face = w.alt ? `{${w.w}|${w.alt}}` : w.w
-  return <div className="ln-center" data-testid="step-word"><span className="ln-tag">คำใหม่</span><div className="ln-face" lang={lang}><Tx t={face} /></div>{set.th !== false && w.read && <div className="ln-read" data-testid="thai-read">{w.read}</div>}
+  const { set, lang } = useContext(Ctx), front = face(w)
+  return <div className="ln-center" data-testid="step-word"><span className="ln-tag">คำใหม่</span><div className="ln-face" lang={lang}><Tx t={front} /></div>{set.th !== false && w.read && <div className="ln-read" data-testid="thai-read">{w.read}</div>}
     <Ear lines={[w.sayAs || sound(w)]} auto /><Mean k={w.wid}>{w.th}</Mean>
     {w.ex && <div className="ln-ex"><Line t={w.ex} th={w.exTh} /></div>}{w.col && !isTh(w.col) && <p className="ln-note">มักใช้: {w.col}</p>}</div>
 }

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useStore, selectList } from '../store'
 import { todayISO } from './format'
-import { isWordId, LEARNT_BOX } from './vocab'
+import { isWordId, LEARNT_BOX, wordKey } from './vocab'
 import { pathStats } from './course'
 import { bkkDayOf, bkNow, addDaysISO as addBkk } from './bkkDate'
 
@@ -134,7 +134,7 @@ export function computeHabits({ days = {}, books = [], vocab = {}, state = {}, n
   const avgSleep = last7.length ? last7.reduce((s, x) => s + x.hours, 0) / last7.length : null
   // vocab
   const cards = vocab.cards || {}
-  const learnt = Object.entries(cards).filter(([id, c]) => isWordId(id) && (c.box || 0) >= LEARNT_BOX).length
+  const learnt = new Set(Object.entries(cards).filter(([id, c]) => isWordId(id) && (c.box || 0) >= LEARNT_BOX).map(([id]) => wordKey(id))).size
 
   // weekly quest: any habit on ≥5 days of a week (Mon–Sun) → 1 GOLD; each rest day lowers the bar by one (never below 3)
   const weeks = new Map(), pauses = new Map()

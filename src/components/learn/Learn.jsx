@@ -10,10 +10,11 @@ import { daysBetween } from '../../lib/learn/memory'
 import { CAN, MINUTES, PART_NAME, SECS, SKILLS, known, lastDay, learnOf, missed, nowOf, open as isOpen, partsOf, secCount, setOf, startIdx, started, studied, weakOf, week, withLearn } from '../../lib/learn/state'
 import { examOf, keepDue } from '../../lib/learn/test'
 import { loadStories } from '../../lib/learn/stories'
-import { hasVoice, hush, readAloud, voicesReady } from '../../lib/learn/voice'
+import { hasVoice, hush, onProof, readAloud, tryAgain, voicesReady } from '../../lib/learn/voice'
 import { zeroGoal, zeroSession } from '../../lib/learn/zero'
 import { Ctx, Tx } from './Steps'
-import Run, { Done, keepSitting, keptSitting } from './Run'
+import Run, { Done, keepSitting, keptSitting, sigOf } from './Run'
+import { oneId } from '../../lib/learn/merge'
 import { beginAt, Exam, Place } from './Exam'
 import './learn.css'
 const Free = lazy(() => import('../VocabKit'))
@@ -23,14 +24,20 @@ const Free = lazy(() => import('../VocabKit'))
 const V = () => useStore.getState().items.vocab?.data || {}
 let here = 0 // how many of these windows are open (one, or none)
 export default function Learn({ H: H0, onClose }) {
-  const v = H0.vocab || {}, set = setOf(v), lang = set.lang, [data, setData] = useState({}), [at, setAt] = useState(() => (started(v, lang) ? { k: 'home' } : Object.keys(v.learn || {}).length || Object.keys(v.path || {}).length ? { k: 'lang' } : { k: 'lang', first: 1 })), [voice, setVoice] = useState(() => hasVoice(lang)), [muted, setMuted] = useState(false), D = data[lang]
+  const v = H0.vocab || {}, set = setOf(v), lang = set.lang, [data, setData] = useState({}), [at, setAt] = useState(() => (started(v, lang) ? { k: 'home' } : Object.keys(v.learn || {}).length || Object.keys(v.path || {}).length ? { k: 'lang' } : { k: 'lang', first: 1 })), [voice, setVoice] = useState(() => { tryAgain(); return hasVoice(lang) }), [muted, setMuted] = useState(false), D = data[lang]
   useEffect(() => { let on = true; if (!data[lang]) Promise.all([loadPath(lang), loadBank(lang), loadCourse(lang).catch(() => null), loadStories(lang)]).then(([path, bank, course, stories]) => on && setData((d) => ({ ...d, [lang]: { path, bank, course: course?.COURSE?.length ? course : null, stories } }))); return () => { on = false } }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onProof((l) => l === lang && setVoice(hasVoice(lang))), [lang])
   useEffect(() => { let on = true; voicesReady().then(() => on && setVoice(hasVoice(lang))); return () => { on = false; hush() } }, [lang])
+  // words learned under another id of the same word (an older app) count here too
+  useEffect(() => { const cards = D && oneId(V(), D.path, lang); if (cards) H0.saveVocab({ cards }) }, [D]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the keyboard and the screen reader stay in this window, and go back to where they were
+  const root = useRef(null); useEffect(() => { const was = document.activeElement, app = document.getElementById('root'); app?.setAttribute('inert', ''); root.current?.focus(); return () => { app?.removeAttribute('inert'); was?.focus?.() } }, [])
+  useEffect(() => { const t = setTimeout(() => { if (document.activeElement === document.body) root.current?.focus({ preventScroll: true }) }, 30); return () => clearTimeout(t) })
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o } }, [])
-  const H = useMemo(() => ({ ...H0, path: D?.path }), [H0, D]), ear = voice !== false && !muted, ctx = useMemo(() => ({ set, lang, voice: ear, muted, mute: () => { hush(); setMuted(true) } }), [JSON.stringify(set), lang, ear, muted]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sig = useMemo(() => D && sigOf(D.path.LESSONS), [D]), H = useMemo(() => ({ ...H0, path: D?.path, sig }), [H0, D, sig]), ear = voice !== false && !muted, ctx = useMemo(() => ({ set, lang, voice: ear, heard: voice === true && !muted, muted, mute: () => { hush(); setMuted(true) } }), [JSON.stringify(set), lang, ear, voice, muted]) // eslint-disable-line react-hooks/exhaustive-deps
   const put = (p) => H.saveVocab({ learnSet: { ...(V().learnSet || {}), ...p } }), home = () => setAt({ k: 'home' }), run = (ses) => (ses.steps.length ? setAt({ k: 'run', ses }) : useStore.getState().showToast('ตอนนี้ยังไม่มีอะไรให้ฝึกตรงนี้'))
   const day = (size) => run(daySession(V(), lang, D, { size, voice: ear })), pickLang = (l) => { put({ lang: l }); H.saveVocab({ pathPrefs: { ...(V().pathPrefs || {}), main: l }, prefs: { ...(V().prefs || {}), lang: l } }); setAt(started(V(), l) ? { k: 'home' } : { k: 'start' }) }
-  const begin = (sec, how, prof) => { H.saveVocab(beginAt(V(), lang, sec, how, prof)); if (how === 'zero' && !learnOf(V(), lang).zero) setAt({ k: 'run', ses: zeroSession(lang, { voice: ear }) }); else home() }
+  const begin = (sec, how, prof) => { keepSitting(null); H.saveVocab(beginAt(V(), lang, sec, how, prof)); if (how === 'zero' && !learnOf(V(), lang).zero) setAt({ k: 'run', ses: zeroSession(lang, { voice: ear }) }); else home() }
   const back = at.k === 'home' ? onClose : at.k === 'lang' && !started(v, lang) ? onClose : at.k === 'start' ? () => setAt({ k: 'lang' }) : ['level'].includes(at.k) ? () => setAt(started(v, lang) ? { k: 'set' } : { k: 'start' }) : home
   // the phone's own back button walks back through the place, and leaves it from the first page
   const step = useRef(null); step.current = () => { if (at.k === 'home' || (at.k === 'lang' && !started(v, lang))) return false; if (at.k === 'run' || at.k === 'done' || at.k === 'exam') home(); else if (at.k === 'place') setAt(started(v, lang) ? { k: 'set' } : { k: 'start' }); else back(); return true }
@@ -45,7 +52,7 @@ export default function Learn({ H: H0, onClose }) {
     : at.k === 'set' ? <Settings v={v} set={set} put={put} saveLetters={(sc) => H.saveVocab(withLearn(V(), lang, { sc }))} voice={voice} onLevel={() => setAt({ k: 'level' })} onTest={() => setAt({ k: 'place' })} onLang={() => setAt({ k: 'lang' })} /> : at.k === 'stories' ? <Stories v={v} D={D} lang={lang} onRead={(st) => run({ kind: 'story', lang, steps: [{ t: 'story', b: 'story', st }, ...st.qs.map((x, i) => ({ t: 'q', b: 'story', q: { ...x, k: 'choose', key: `s:${st.id}:${i}`, skill: 'r' } }))] })} />
     : at.k === 'free' ? <div className="ln-free"><Suspense fallback={<p>กำลังเปิด…</p>}><Free H={H0} /></Suspense></div>
     : <Home H={H} v={v} D={D} set={set} lang={lang} voice={voice} go={setAt} day={day} run={run} ear={ear} muted={muted} onSound={() => setMuted(false)} />
-  return createPortal(<Ctx.Provider value={ctx}><div className="ln" role="dialog" aria-modal="true" aria-label="เรียนภาษา" data-testid="learn" data-at={at.k} data-lang={lang}>
+  return createPortal(<Ctx.Provider value={ctx}><div ref={root} tabIndex={-1} className="ln" role="dialog" aria-modal="true" aria-label="เรียนภาษา" data-testid="learn" data-at={at.k} data-lang={lang}>
     {!bare && <header className="ln-top"><button type="button" onClick={back} aria-label={at.k === 'home' ? 'ปิด' : 'กลับ'} data-testid="learn-back">{at.k === 'home' ? <PxIcon name="X" size={22} /> : <u className="ln-arr" aria-hidden="true">‹</u>}</button><b>{title}</b>{at.k === 'home' && <><button type="button" onClick={() => setAt({ k: 'lang' })} aria-label="เปลี่ยนภาษา" data-testid="learn-lang"><FlagImg e={LANGS[lang].flag} size={24} /></button><button type="button" onClick={() => setAt({ k: 'set' })} aria-label="ตั้งค่า" data-testid="learn-set"><PxIcon name="Settings" size={22} /></button></>}</header>}
     {bare ? page : <div className="ln-scroll">{page}</div>}</div></Ctx.Provider>, document.body)
 }
@@ -64,7 +71,7 @@ function Level({ path, now, onPick }) {
 }
 
 function Home({ H, v, D, set, lang, voice, go, day, run, ear, muted, onSound }) {
-  const now = nowOf(D.path, v, lang), L = learnOf(v, lang), today = todayISO(), did = !!L.days?.[today], kept = keptSitting(lang), last = lastDay(v, lang), away = last ? daysBetween(last, today) : 0, W = week(v, lang), due = dueWords(v, D.path, D.bank, lang).length, miss = missed(v, lang, '9999').length, keep = keepDue(v, lang), weak = weakOf(v, lang)
+  const now = nowOf(D.path, v, lang), L = learnOf(v, lang), today = todayISO(), did = !!L.days?.[today], kept = keptSitting(lang, H.sig), last = lastDay(v, lang), away = last ? daysBetween(last, today) : 0, W = week(v, lang), due = dueWords(v, D.path, D.bank, lang).length, miss = missed(v, lang, '9999').length, keep = keepDue(v, lang), weak = weakOf(v, lang)
   const plan = useMemo(() => (kept ? null : daySession(v, lang, D, { voice: ear, rnd: () => 0.5 })), [v.cards, v.path, v.learn, lang, set.min, set.sc, ear]) // eslint-disable-line react-hooks/exhaustive-deps
   const sec = now.sec || 4, secDone = SECS.find((s) => secCount(D.path, v, lang, s) >= 8 && !examOf(v, lang, s).ok), p = v.path?.[lang]?.[now.lesson?.id], pt = partsOf(p), l = now.lesson
   const main = kept ? { t: 'เรียนต่อจากที่ค้างไว้', s: `อีก ${kept.steps.length - kept.i} ข้อ`, f: () => run({ ...kept }) } : { t: did ? 'เรียนต่ออีกหน่อย' : 'เรียนต่อวันนี้', s: plan?.steps.length ? `ราว ${minutes(plan.steps)} นาที` : 'ทวนคำเก่า', f: () => (plan?.steps.length ? day() : run(backSession(v, lang, D, { voice: ear }))) }

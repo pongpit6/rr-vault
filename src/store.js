@@ -163,8 +163,10 @@ export const useStore = create((set, get) => ({
       if (get().cursor && !full) q = q.gt('server_ts', get().cursor)
       const { data: rows, error } = await q
       if (error) throw error
-      const items = { ...get().items }, dirty = { ...get().dirty }
-      let cursor = get().cursor, vrev = (await idbGet(K_VREV)) || 0, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
+      // the words this device has not yet agreed on with the server (the first time after that update): its copy is read, whatever the cursor says
+      if (!(await idbGet(K_VREV)) && get().items.vocab && !rows.some((r) => r.id === 'vocab')) { const { data: w, error: e0 } = await supabase.from('vault_items').select('id,kind,data,rev,deleted,server_ts').eq('id', 'vocab'); if (e0) throw e0; rows.push(...w) }
+      let vrev = (await idbGet(K_VREV)) || 0, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
+      const items = { ...get().items }, dirty = { ...get().dirty }; let cursor = get().cursor // taken after the last wait: an answer given meanwhile is in it
       for (const r of rows) {
         const local = items[r.id]
         if (r.id === 'rpg' && local && !local.deleted && !r.deleted && dirty.rpg && rpgBase) {
@@ -194,11 +196,13 @@ export const useStore = create((set, get) => ({
           items.vocab = { id: 'vocab', kind: 'vocab', data: m.data, rev: m.push ? Math.max(local.rev, Number(r.rev)) + 1 : Number(r.rev), deleted: false }
           if (m.push) dirty.vocab = true; else delete dirty.vocab
           vrev = Number(r.rev)
+        } else if (r.id === 'vocab' && local && !local.deleted && !r.deleted && dirty.vocab && Number(r.rev) === vrev) {
+          if (local.rev <= vrev) items.vocab = { ...local, rev: vrev + 1 } // our own copy comes back while something newer waits here (a clock that runs behind): keep what is newer
         } else if (!local || r.rev >= local.rev) {
           items[r.id] = { id: r.id, kind: r.kind, data: r.data, rev: Number(r.rev), deleted: r.deleted }
           if (local && Number(r.rev) >= local.rev) delete dirty[r.id]
           if (r.id === 'vocab') vrev = Number(r.rev)
-        } else if (Number(r.rev) < local.rev) dirty[r.id] = true // this device has the newer copy: send it
+        } else if (Number(r.rev) < local.rev) { dirty[r.id] = true; if (r.id === 'vocab') vrev = Number(r.rev) } // this device has the newer copy: send it
         if (!cursor || r.server_ts > cursor) cursor = r.server_ts
       }
       set({ items, dirty, cursor, pulled: true })
@@ -216,13 +220,18 @@ export const useStore = create((set, get) => ({
           const d = { ...get().dirty }; if (get().items.rpg?.rev === it.rev) delete d.rpg; set({ dirty: d })
         } else conflict = true // the other device saved in between: pull its copy and merge again
       }
-      const ids = Object.keys(dirty).filter((id) => !(id === 'rpg' && rpgBase)) // the game was handled above
+      // the words the same way: only over the copy they were merged with, and the first save of all only where nothing stands yet
+      if (dirty.vocab && items.vocab) {
+        const it = items.vocab, T = supabase.from('vault_items'), { data: done, error: e1 } = await (vrev ? T.update({ data: it.data, rev: it.rev, deleted: it.deleted }).eq('user_id', userId).eq('id', 'vocab').eq('rev', vrev) : T.upsert([{ user_id: userId, id: 'vocab', kind: 'vocab', data: it.data, rev: it.rev, deleted: it.deleted }], { onConflict: 'user_id,id', ignoreDuplicates: true })).select('rev')
+        if (e1) throw e1
+        if (done?.length) { idbSet(K_VREV, Number(done[0].rev)); const d = { ...get().dirty }; if (get().items.vocab?.rev === it.rev) delete d.vocab; set({ dirty: d }) } else { conflict = true; await idbSet(K_VREV, 0) } // saved in between: read that copy and merge again
+      }
+      const ids = Object.keys(dirty).filter((id) => !(id === 'rpg' && rpgBase) && id !== 'vocab') // these two were handled above
       for (let i = 0; i < ids.length; i += 200) {
         const chunk = ids.slice(i, i + 200).map((id) => items[id]).filter(Boolean)
         const payload = chunk.map((it) => ({ user_id: userId, id: it.id, kind: it.kind, data: it.data, rev: it.rev, deleted: it.deleted }))
         const { error: e2 } = await supabase.from('vault_items').upsert(payload, { onConflict: 'user_id,id' })
         if (e2) throw e2
-        const sent = chunk.find((it) => it.id === 'vocab'); if (sent) idbSet(K_VREV, sent.rev)
         const d = { ...get().dirty }
         chunk.forEach((it) => { if (get().items[it.id]?.rev === it.rev) delete d[it.id] })
         const g = chunk.find((it) => it.id === 'rpg' && !it.deleted)
@@ -240,7 +249,7 @@ export const useStore = create((set, get) => ({
 
   async signOut() {
     await supabase.auth.signOut()
-    await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR), idbDel(K_BASE)])
+    await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR), idbDel(K_BASE), idbDel(K_VREV)])
     set({ items: {}, dirty: {}, cursor: null, session: null, pulled: false })
     get().seedDefaults()
   },

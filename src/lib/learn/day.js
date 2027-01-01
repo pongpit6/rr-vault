@@ -4,7 +4,7 @@
  */
 import { todayISO } from '../format'
 import { customOf } from '../vocab'
-import { recheckSet } from '../course'
+import { recheckSet, rubyPlain } from '../course'
 import { chance } from './memory'
 import { askLine, askWord, fitsTiles, fromLesson, linesOf, mix, open as isOpenQ, wordOf } from './ask'
 import { missed, nowOf, partsOf, setOf, studied, toCheck, weakOf } from './state'
@@ -100,9 +100,9 @@ export function backSession(v, lang, { path, bank = [] }, { n = 12, rnd = Math.r
 /** ten minutes on one weak side, from the lessons of a step: explained first, then asked */
 export function repairSession(v, lang, { path }, { sec, skill, rnd = Math.random, voice = true, today = todayISO() } = {}) {
   const ls = path.LESSONS.filter((l) => l.body && l.sec === sec), b = 'miss', steps = missed(v, lang, '9999', skill).slice(0, 5).map((x) => q(b, x)), all = ls.flatMap((l) => l.body.drills.map((d, i) => fromLesson(d, l, `d${i}`, lang, voice)).filter((x) => !isOpenQ(x))), lines = ls.flatMap(linesOf), W = ls.flatMap((l) => words(l, lang))
-  if (skill === 'v') { const C = v.cards || {}; W.sort((x, y) => (C[x.wid] ? chance(C[x.wid], today) : 0) - (C[y.wid] ? chance(C[y.wid], today) : 0)); W.slice(0, 5).forEach((w) => steps.push({ t: 'word', b, w })); mix(W.slice(0, 10), rnd).forEach((w, i) => steps.push(q(b, askWord(w, ['gap', 'rev'][i % 2], W, rnd, voice)))) }
-  else if (skill === 'l') mix(lines, rnd).slice(0, 10).forEach((x, i) => steps.push(q(b, askLine(x, i % 3 === 2 ? 'dict' : 'mean', lang, lines, rnd, voice) || askLine(x, 'mean', lang, lines, rnd, voice))))
-  else if (skill === 'g') { const l2 = mix(ls, rnd).slice(0, 3); l2.forEach((l) => { const g = mix(l.body.grammar, rnd)[0]; steps.push({ t: 'rule', b, g, src: l.id }); all.filter((x) => x.src === l.id && x.k !== 'listen').slice(0, 3).forEach((x) => steps.push(q(b, x))) }); mix(lines.filter((x) => fitsTiles(x.t, lang)), rnd).slice(0, 3).forEach((x) => steps.push(q(b, askLine(x, 'build', lang, lines, rnd, voice)))) }
+  if (skill === 'v') { const C = v.cards || {}; W.sort((x, y) => (C[x.wid] ? chance(C[x.wid], today) : 0) - (C[y.wid] ? chance(C[y.wid], today) : 0)); const unk = W.filter((w) => !C[w.wid]).slice(0, 6), kn = W.filter((w) => C[w.wid]).slice(0, 10 - unk.length), ten = [...unk, ...kn]; [...unk, ...kn.slice(0, Math.max(0, 5 - unk.length))].forEach((w) => steps.push({ t: 'word', b, w })); mix(ten, rnd).forEach((w, i) => steps.push(q(b, askWord(w, ['gap', 'rev'][i % 2], W, rnd, voice)))) }
+  else if (skill === 'l') mix(ls, rnd).slice(0, 3).forEach((l) => { const T = l.body.dialog.lines.map(([, t]) => rubyPlain(t)), mine = linesOf(l).filter((x) => T.includes(rubyPlain(x.t))); steps.push({ t: 'talk', b, lines: l.body.dialog.lines, src: l.id }); mix(mine, rnd).slice(0, 4).forEach((x, i) => steps.push(q(b, askLine(x, i % 3 === 2 ? 'dict' : 'mean', lang, lines, rnd, voice) || askLine(x, 'mean', lang, lines, rnd, voice) || askLine(x, 'build', lang, lines, rnd, voice)))) })
+  else if (skill === 'g') { const l2 = mix(ls, rnd).slice(0, 3); l2.forEach((l) => { const g = mix(l.body.grammar, rnd)[0], E = g.ex.map(([t]) => rubyPlain(t)); steps.push({ t: 'rule', b, g, src: l.id }); all.filter((x) => x.src === l.id && x.k !== 'listen').slice(0, 3).forEach((x) => steps.push(q(b, x))); linesOf(l).filter((x) => E.includes(rubyPlain(x.t)) && fitsTiles(x.t, lang)).slice(0, 1).forEach((x) => steps.push(q(b, askLine(x, 'build', lang, lines, rnd, voice)))) }) }
   else mix(ls, rnd).slice(0, 3).forEach((l) => { steps.push({ t: 'talk', b, lines: l.body.dialog.lines, src: l.id, quiet: 1 }); l.body.dialog.qs.forEach((d, k) => steps.push(q(b, { ...fromLesson(d, l, `q${k}`, lang, voice), lines: l.body.dialog.lines, show: 1 }))) })
   return { kind: 'repair', lang, skill, sec, steps: yes(steps) }
 }

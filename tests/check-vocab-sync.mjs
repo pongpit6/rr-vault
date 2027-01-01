@@ -1,0 +1,31 @@
+/** The saving itself (src/store.js) with a server and three devices that learn, throw words away, go offline and save in the same moment; one of them may still run the app from before.
+ *  At the end nothing learned is missing anywhere and all devices agree. node tests/check-vocab-sync.mjs [stories] [seed] */
+import { createServer } from 'vite'
+const N = +(process.argv[2] || 120); let s = +(process.argv[3] || 5); const rn = () => (s = (s * 48271) % 2147483647) / 2147483647, pick = (n) => Math.floor(rn() * n), J = JSON.stringify
+Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, userAgent: 'x' }, configurable: true }); console.error = (e) => { throw e }
+const tick = async () => { for (let i = pick(6); i > 0; i--) await new Promise((r) => setImmediate(r)) }
+const W = (globalThis.__W = { row: null, ts: 0, idb: {} })
+const stamp = () => String(++W.ts).padStart(8, '0'), copy = (x) => (x === undefined ? undefined : JSON.parse(J(x)))
+W.db = { auth: { getSession: async () => ({ data: {} }), onAuthStateChange() {} }, channel: () => ({ on() { return this }, subscribe() { return this } }), from: () => { const q = { f: [] }; const run = async () => { await tick(); let out
+  if (q.up) { const it = q.up.find((x) => x.id === 'vocab'), put = it && !(q.op?.ignoreDuplicates && W.row); if (put) W.row = { ...copy(it), server_ts: stamp() }; out = { data: put ? [{ rev: it.rev }] : [], error: null } }
+  else { const hit = W.row && q.f.every(([op, k, x]) => (k === 'user_id' ? true : op === 'gt' ? W.row[k] > x : W.row[k] === x)); if (q.set) { if (hit) W.row = { ...W.row, ...copy(q.set), server_ts: stamp() }; out = { data: hit ? [{ rev: W.row.rev }] : [], error: null } } else out = { data: hit ? [copy(W.row)] : [], error: null } }
+  await tick(); return out }
+  const o = { select: () => o, order: () => o, limit: () => o, gt: (k, x) => (q.f.push(['gt', k, x]), o), eq: (k, x) => (q.f.push(['eq', k, x]), o), update: (x) => ((q.set = x), o), upsert: (x, op) => ((q.up = x), (q.op = op), o), then: (a, b) => run().then(a, b) }; return o } }
+const fake = (d) => ({ name: 'fake', enforce: 'pre', resolveId: (id) => (id === 'idb-keyval' ? '\0idb' : /lib\/supabase$/.test(id) ? '\0sb' : null), load: (id) => (id === '\0sb' ? 'export const supabase = globalThis.__W.db' : id === '\0idb' ? `const S = () => (globalThis.__W.idb[${d}] ||= {}); const c = (x) => x === undefined ? undefined : JSON.parse(JSON.stringify(x))\nexport const get = async (k) => c(S()[k]); export const set = async (k, v) => { S()[k] = c(v) }; export const del = async (k) => { delete S()[k] }; export const setMany = async (l) => l.forEach(([k, v]) => { S()[k] = c(v) }); export const getMany = async (l) => l.map((k) => c(S()[k]))` : null) })
+const dev = []; for (let d = 0; d < 3; d++) { const v = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', plugins: [fake(d)], ssr: { noExternal: ['idb-keyval'] }, optimizeDeps: { noDiscovery: true } }); dev.push({ v, S: (await v.ssrLoadModule('/src/store.js')).useStore, V: await v.ssrLoadModule('/src/lib/vocab.js'), L: await v.ssrLoadModule('/src/lib/learn/state.js') }) }
+const data = (q) => q.S.getState().items.vocab?.data || {}, bad = {}, ex = {}, c = (k, i, x) => { bad[k] = (bad[k] || 0) + 1; ex[k] ??= [i, x] }
+/** the app from before: takes what is newer, then saves over whatever is there */
+const oldSync = async (q) => { const r = copy(W.row), st = q.S.getState(), l = st.items.vocab; await tick(); if (r && (!l || r.rev >= l.rev)) { q.S.setState({ items: { ...st.items, vocab: r }, dirty: {} }); return } if (l && st.dirty.vocab) { await tick(); W.row = { ...copy(l), server_ts: stamp() }; q.S.setState({ dirty: {} }) } }
+for (let i = 0; i < N; i++) {
+  W.row = null; W.idb = {}; const old = rn() < .3 ? pick(3) : -1, did = [], lost = new Set(); let day = 1
+  for (const q of dev) q.S.setState({ items: {}, dirty: {}, cursor: null, session: { user: { id: 'u' } }, sync: { state: 'ok' }, scheduleSync() {}, persist() {}, showToast() {} })
+  const save = (q, x) => q.S.getState().put('vocab', { ...data(q), ...x, id: 'vocab' }), sync = (q, k) => (k === old ? oldSync(q) : q.S.getState().syncNow())
+  const play = (q, k) => { const t = `2027-01-${String(day).padStart(2, '0')}`, u = rn(); if (u < .5) { const w = `en:w${pick(30)}`; save(q, q.V.grade(data(q), w, rn() < .8, t)); did.push(['card', w, t]) } else if (u < .75) { const l = { id: `EN-0${1 + pick(8)}` }, p = pick(4); save(q, q.L.finishPart(data(q), 'en', l, p, 80, t)); did.push(['part', l.id, p]) } else if (u < .88) { const id = `my:en:x${did.length}`; save(q, { custom: [...(data(q).custom || []), { id, lang: 'en', w: id, th: 'ก', t: Date.now() }] }); did.push(['own', id]) } else if (k !== old && data(q).custom?.length) { const id = data(q).custom[0].id; save(q, { custom: data(q).custom.slice(1), gone: { ...(data(q).gone || {}), [id]: Date.now() + 1 } }); lost.add(id) } }
+  for (let n = 0; n < 24; n++) { if (rn() < .2) day = Math.min(28, day + 1); const k = pick(3); for (let m = 1 + pick(3); m > 0; m--) play(dev[k], k); if (rn() < .45) { const two = pick(3), a = [sync(dev[k], k)]; if (two !== k) a.push(sync(dev[two], two)); if (rn() < .4) { await tick(); play(dev[k], k) } await Promise.all(a) } }
+  // everybody has the new app now, and is online
+  for (let r = 0; r < 3; r++) for (const q of dev) await q.S.getState().syncNow()
+  const fin = dev.map((q) => data(q)), key = (x) => J(x, (_, y) => (y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort()) : y)); if (new Set(fin.map(key)).size > 1) c('AGREE', i, old); if (dev.some((q) => q.S.getState().dirty.vocab)) c('WAITS', i, old)
+  const F = fin[0]; if (old < 0) for (const [t, a, b] of did) { if (t === 'card' && !((F.cards?.[a]?.last || '') >= b)) c('CARD', i, a); if (t === 'part' && !dev[0].L.partsOf(F.path?.en?.[a])[b]) c('PART', i, [a, b]); if (t === 'own' && !lost.has(a) && !F.custom?.some((x) => x.id === a)) c('OWN', i, a) }
+  if (old < 0) for (const id of lost) if (F.custom?.some((x) => x.id === id)) c('GONE', i, id)
+}
+console.log(Object.keys(bad).length ? `FAIL ${J(bad)} ${J(ex)}` : `ok: ${N} stories of three devices, nothing learned was lost`); for (const q of dev) await q.v.close(); process.exit(Object.keys(bad).length ? 1 : 0)

@@ -14,10 +14,11 @@ export function tiles(t, lang) {
 }
 export const fitsTiles = (t, lang, lo = 3, hi = 9) => { const n = tiles(t, lang).length; return n >= lo && n <= hi }
 /** a word of a lesson as an object: [word, thai reading, meaning, example, its meaning, goes with, other writing] */
-export const wordOf = (lang, row, src) => { const [w, read, th, ex, exTh, col, alt] = row; return { wid: `${lang}:${w}`, w, read, th, ex: ex || '', exTh: exTh || '', col: col || '', alt: alt && alt !== w ? alt : '', src } }
+export const wordOf = (lang, row, src) => { const [w, read, th, ex, exTh, col, alt, id] = row; return { wid: id || `${lang}:${w}`, w, read, th, ex: ex || '', exTh: exTh || '', col: col || '', alt: alt && alt !== w ? alt : '', src } }
 /** what is read aloud for a word: the first form, by its reading */
-export const sound = (x) => (x.alt ? `{${String(x.w).split(' / ')[0]}|${x.alt}}` : String(x.w).split(' / ')[0])
-const face = (x) => (x.alt ? `{${x.w}|${x.alt}}` : x.w)
+const marked = (x) => x.alt && !String(x.w).includes('{')
+export const sound = (x) => (marked(x) ? `{${String(x.w).split(' / ')[0]}|${x.alt}}` : String(x.w).split(' / ')[0])
+export const face = (x) => (marked(x) ? `{${x.w}|${x.alt}}` : x.w)
 /** wrong options that could be right ones: other words of the same lesson first, never one with the same meaning */
 /** letters stand beside letters, words beside words, and about as long as the right one: nothing is out at a glance */
 const letterish = (w) => /^(เสียง|ตัว|สระ|พยัญชนะ)/.test(w.th || ''), far = (x, p) => (letterish(x) !== letterish(p) ? 9 : 0) + Math.min(3, Math.floor(Math.abs(rubyPlain(x.w).length - rubyPlain(p.w).length) / 2))
