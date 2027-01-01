@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FlagImg, PxIcon } from '../px'
-import { liveVocab, useStore } from '../../store'
+import { liveVocab, ownerOf, useStore } from '../../store'
 import { todayISO } from '../../lib/format'
 import { LANGS, loadBank, loadCourse } from '../../lib/vocab'
 import { COURSE_LANGS, loadPath } from '../../lib/course'
@@ -35,7 +35,7 @@ export default function Learn({ H: H0, onClose }) {
   const root = useRef(null); useEffect(() => { const was = document.activeElement, app = document.getElementById('root'); app?.setAttribute('inert', ''); root.current?.focus(); return () => { app?.removeAttribute('inert'); was?.focus?.() } }, [])
   useEffect(() => { const t = setTimeout(() => { if (document.activeElement === document.body) root.current?.focus({ preventScroll: true }) }, 30); return () => clearTimeout(t) })
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o } }, [])
-  const sig = useMemo(() => D && sigOf(D.path.LESSONS), [D]), H = useMemo(() => ({ ...H0, path: D?.path, sig }), [H0, D, sig]), ear = voice !== false && !muted, ctx = useMemo(() => ({ set, lang, voice: ear, heard: voice !== false && proven && !muted, muted, mute: () => { hush(); setMuted(true) } }), [JSON.stringify(set), lang, ear, voice, proven, muted]) // eslint-disable-line react-hooks/exhaustive-deps
+  const owner = ownerOf(), sig = useMemo(() => D && `${owner}|${sigOf(D.path.LESSONS)}`, [D, owner]), H = useMemo(() => ({ ...H0, path: D?.path, sig }), [H0, D, sig]), ear = voice !== false && !muted, ctx = useMemo(() => ({ set, lang, voice: ear, heard: voice !== false && proven && !muted, muted, mute: () => { hush(); setMuted(true) } }), [JSON.stringify(set), lang, ear, voice, proven, muted]) // eslint-disable-line react-hooks/exhaustive-deps
   const put = (p) => H.saveVocab({ learnSet: { ...(V().learnSet || {}), ...p } }), home = () => setAt({ k: 'home' }), run = (ses) => (ses.steps.length ? setAt({ k: 'run', ses }) : useStore.getState().showToast('ตอนนี้ยังไม่มีอะไรให้ฝึกตรงนี้'))
   const day = (size) => run(daySession(V(), lang, D, { size, voice: ear })), pickLang = (l) => { put({ lang: l }); H.saveVocab({ pathPrefs: { ...(V().pathPrefs || {}), main: l }, prefs: { ...(V().prefs || {}), lang: l } }); setAt(started(V(), l) ? { k: 'home' } : { k: 'start' }) }
   const begin = (sec, how, prof) => { keepSitting(null); H.saveVocab(beginAt(V(), lang, sec, how, prof)); if (how === 'zero' && !learnOf(V(), lang).zero) setAt({ k: 'run', ses: zeroSession(lang, { voice: ear }) }); else home() }

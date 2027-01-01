@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { PxIcon } from '../px'
-import { liveVocab } from '../../store'
+import { liveVocab, ownerOf } from '../../store'
 import { sfx } from '../../lib/sfx'
 import { todayISO } from '../../lib/format'
 import { CAN, SKILLS, withLearn } from '../../lib/learn/state'
@@ -44,7 +44,7 @@ const put = (x) => { try { if (x) localStorage.setItem(KEEP, JSON.stringify(x));
 export function Exam({ H, sec, keep = false, onClose, onRepair, onNext }) {
   const { lang, heard: voice, voice: may, mute, muted } = useContext(Ctx), [bank, setBank] = useState(null), [run, setRun] = useState(null), [res, setRes] = useState(null), [see, setSee] = useState(false)
   useEffect(() => { let on = true; loadExam(lang, sec).then((b) => on && setBank(b)); return () => { on = false } }, [lang, sec])
-  const sig = useMemo(() => bank && sigOf(bank), [bank]), kp = useMemo(() => sig && kept(lang, sec, keep, sig), [lang, sec, keep, sig]), old = kp && !voice ? noEar(kp) : kp, E = examOf(H.vocab || {}, lang, sec)
+  const owner = ownerOf(), sig = useMemo(() => bank && `${owner}|${sigOf(bank)}`, [bank, owner]), kp = useMemo(() => sig && kept(lang, sec, keep, sig), [lang, sec, keep, sig]), old = kp && !voice ? noEar(kp) : kp, E = examOf(H.vocab || {}, lang, sec)
   const finish = (r) => { put(null); const { v, R } = finishExam(V(), lang, sec, r.a.map(({ k, ok: o, key }) => ({ k, ok: o, key })), { keep, path: H.path }); H.saveVocab(v); H.vocabRound(R.total, R.n); sfx(R.ok ? 'fanfare' : 'heal'); setRes({ R, run: r }) }
   const go = (r) => (r.a.length >= r.qs.length ? finish(r) : setRun(r)) // all that is left was for the ear: then it is over
   useEffect(() => { if (run && !res && !voice && run.qs.some((x) => x.skill === 'l')) go(noEar(run)) }, [run, voice, res]) // eslint-disable-line react-hooks/exhaustive-deps

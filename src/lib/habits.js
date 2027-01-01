@@ -271,11 +271,13 @@ export function useHabits() {
       return { delta, done }
     },
     // vocab
-    saveVocab: (v) => put('vocab', { ...(useStore.getState().items.vocab?.deleted ? { born: Date.now() } : liveVocab()), ...v, id: 'vocab' }),
+    saveVocab: (v) => put('vocab', { ...vocabBase(), ...v, id: 'vocab' }),
     vocabRound: (correct, total, d = today) => patchDay((c) => ({ vocab: { rounds: (c.vocab?.rounds || 0) + 1, correct: (c.vocab?.correct || 0) + correct, total: (c.vocab?.total || 0) + total } }), d),
   }
 }
 
+/** what a save of the lessons builds on. After a reset: nothing, marked with the moment of that reset, which is the same on every device */
+export const vocabBase = () => { const i = useStore.getState().items.vocab; return i?.deleted ? { born: i.rev } : liveVocab() }
 /** a stored meal: { start, end } or (older saves) a bare end time */
 export const mealOf = (x) => (typeof x === 'string' ? { start: null, end: x } : x)
 /** every meal in date order, each with how long it took and how long you had fasted before it */

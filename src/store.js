@@ -10,6 +10,8 @@ import { uid, setPrivacyFlag } from './lib/format'
  */
 const K_ITEMS = 'vault:items', K_DIRTY = 'vault:dirty', K_CURSOR = 'vault:cursor', K_UI = 'vault:ui'
 const K_RESYNC = 'vault:resync-2026-11-23', K_BACKUP = 'vault:rpg-backup', K_BASE = 'vault:rpg-base' // K_BASE: the game copy last agreed with the server (gameMerge.js)
+/** what the lessons keep on this device only: an unfinished sitting and exam */
+const dropKept = () => { try { localStorage.removeItem('lq-learn-sitting'); localStorage.removeItem('lq-learn-exam') } catch { /* private window */ } }
 let epoch = 0 // counts who is signed in: a sync that began for somebody else ends without writing
 const K_VREV = 'vault:vocab-rev' // the last copy of the lessons this device and the server agreed on
 
@@ -256,13 +258,14 @@ export const useStore = create((set, get) => ({
   },
 
   async signOut() {
-    epoch++; await supabase.auth.signOut(); epoch++
+    epoch++; await supabase.auth.signOut(); epoch++; dropKept()
     await Promise.all([idbDel(K_ITEMS), idbDel(K_DIRTY), idbDel(K_CURSOR), idbDel(K_BASE), idbDel(K_VREV)])
     set({ items: {}, dirty: {}, cursor: null, session: null, pulled: false, sync: { state: 'idle', at: null, error: null } })
     get().seedDefaults()
   },
 
   async resetAll() {
+    dropKept()
     const all = Object.values(get().items).filter((i) => !i.deleted)
     const items = { ...get().items }, dirty = { ...get().dirty }
     all.forEach((i) => { items[i.id] = { ...i, deleted: true, rev: Math.max(now(), i.rev + 1) }; dirty[i.id] = true })
@@ -273,6 +276,8 @@ export const useStore = create((set, get) => ({
 }))
 
 // ---------- selectors ----------
+/** whose lessons these are, and since which reset: a sitting or an exam kept on the device belongs to nobody else */
+export const ownerOf = () => { const s = useStore.getState(); return `${s.session?.user?.id || 'here'}:${liveVocab().born || 0}` }
 /** the lessons and words as they stand (nothing after a reset) */
 export const liveVocab = () => { const i = useStore.getState().items.vocab; return i && !i.deleted ? i.data || {} : {} }
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0)

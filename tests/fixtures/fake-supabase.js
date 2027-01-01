@@ -6,9 +6,10 @@ function query() {
   const run = () => {
     let rows = [...db.rows.values()].sort((a, b) => a.server_ts.localeCompare(b.server_ts))
     if (f.gt) rows = rows.filter((r) => r.server_ts > f.gt)
+    for (const [c, v] of Object.entries(f.eq)) rows = rows.filter((r) => r[c] === v)
     return { data: structuredClone(rows), error: null }
   }
-  const q = { order: () => q, limit: () => q, gt: (_c, v) => { f.gt = v; return q }, then: (res, rej) => Promise.resolve(run()).then(res, rej) }
+  const q = { order: () => q, limit: () => q, gt: (_c, v) => { f.gt = v; return q }, eq: (c, v) => { f.eq[c] = v; return q }, then: (res, rej) => Promise.resolve(run()).then(res, rej) }
   return q
 }
 export const supabase = {
