@@ -55,7 +55,7 @@ export default function CourseView({ H, lang }) {
             <div key={l.id}>
               {setStart && <div className="text-xs font-bold text-slate-500 mt-3 mb-1 -ml-6">{course.SETS[l.set]?.name}</div>}
               <button disabled={!can} onClick={() => setOpen(i)} className={`relative w-full text-left flex items-center gap-3 my-1.5 p-2.5 border-2 ${can ? 'bg-white border-slate-800' : 'bg-slate-50 border-slate-200 opacity-60'}`} data-testid={`lesson-${l.id}`}>
-                <span className={`absolute -left-[19px] w-7 h-7 grid place-items-center text-xs font-bold border-2 ${ok ? 'bg-emerald-600 text-white border-emerald-700' : can ? 'bg-amber-300 border-amber-600' : 'bg-slate-200 border-slate-300'}`}>{ok ? <Check size={14} /> : can ? i + 1 : <Lock size={12} />}</span>
+                <span className={`absolute -left-[19px] w-7 h-7 grid place-items-center text-xs font-bold border-2 ${ok ? 'bg-emerald-600 text-white border-emerald-700' : can ? 'bg-amber-300 border-amber-600 keep-day' : 'bg-slate-200 border-slate-300'}`}>{ok ? <Check size={14} /> : can ? i + 1 : <Lock size={12} />}</span>
                 <div className="flex-1 min-w-0 pl-2">
                   <div className="text-sm font-semibold truncate">{l.title}</div>
                   <div className="text-lg tracking-wider truncate">{l.items.slice(0, 10).map((x) => x.ch).join(' ')}</div>

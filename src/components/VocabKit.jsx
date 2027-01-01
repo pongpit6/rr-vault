@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2, X, Plus } from './px'
 import { Button, Segmented } from './ui'
 import CourseView from './CourseKit'
-import CurriculumView from './CurriculumKit'
 import { useStore } from '../store'
 import { sfx } from '../lib/sfx'
 import { LANGS, CATS, LEVELS, MODES, modesFor, loadBank, bankNow, pickRound, grade, sameWord, statsFor, customOf, speak, canSpeak, LEARNT_BOX } from '../lib/vocab'
@@ -41,9 +40,9 @@ export default function VocabSheet({ H }) {
           </button>
         ))}
       </div>
-      <Segmented value={lang.course ? tab : tab === 'script' ? 'quiz' : tab} onChange={setTab} options={[{ value: 'path', label: 'หลักสูตร' }, ...(lang.course ? [{ value: 'script', label: 'ตัวอักษร' }] : []), { value: 'quiz', label: 'ฝึกคำศัพท์' }, { value: 'words', label: 'คำศัพท์' }]} />
+      <Segmented value={lang.course ? tab : tab === 'script' ? 'quiz' : tab} onChange={setTab} options={[...(lang.course ? [{ value: 'script', label: 'ตัวอักษร' }] : []), { value: 'quiz', label: 'ฝึกคำศัพท์' }, { value: 'words', label: 'คำศัพท์' }]} />
 
-      {tab === 'path' ? <CurriculumView H={H} lang={prefs.lang} setLang={(k) => setPrefs({ lang: k, cats: [] })} onScript={() => setTab('script')} /> : lang.course && tab === 'script' && lang.ready ? <CourseView H={H} lang={prefs.lang} /> : !lang.ready ? (
+      {lang.course && tab === 'script' && lang.ready ? <CourseView H={H} lang={prefs.lang} /> : !lang.ready ? (
         <div className="px-inner p-5 text-center text-sm text-slate-600">ภาษา{lang.name}กำลังจะมา พร้อมหลักสูตรตัวอักษร 🛠️</div>
       ) : !bank ? <div className="text-center text-sm text-slate-500 py-6">กำลังโหลดคำศัพท์…</div> : tab === 'quiz' ? (
         <>
@@ -62,7 +61,7 @@ export default function VocabSheet({ H }) {
             </select>
           </div>
           <Button className="w-full" onClick={start} data-testid="vocab-start">เริ่มรอบละ {ROUND} คำ</Button>
-          <div className="text-[11px] text-slate-500"><Dots>คำที่ตอบถูกจะเว้นไปทบทวน 1 → 3 → 7 → 21 → 60 วัน · ตอบผิดกลับไปเริ่มใหม่และวนกลับมาในรอบเดิมอีกได้ 2 ครั้ง · ถูกครบ {LEARNT_BOX} ครั้งนับว่าจำได้ · คำที่ทำแล้ววันนี้จะไม่ขึ้นซ้ำ</Dots></div>
+          <div className="text-[11px] text-slate-500"><Dots>คำที่จำได้ดีจะเว้นนานขึ้นเรื่อย ๆ · คำที่ตอบผิดกลับมาพรุ่งนี้ และวนกลับมาในรอบเดิมอีกได้ 2 ครั้ง · ถูกครบ {LEARNT_BOX} ครั้งนับว่าจำได้ · คำที่ทำแล้ววันนี้จะไม่ขึ้นซ้ำ</Dots></div>
         </>
       ) : <WordList H={H} lang={prefs.lang} bank={bank} />}
     </div>

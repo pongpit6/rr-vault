@@ -10,6 +10,7 @@ import { uid, setPrivacyFlag } from './lib/format'
  */
 const K_ITEMS = 'vault:items', K_DIRTY = 'vault:dirty', K_CURSOR = 'vault:cursor', K_UI = 'vault:ui'
 const K_RESYNC = 'vault:resync-2026-11-23', K_BACKUP = 'vault:rpg-backup', K_BASE = 'vault:rpg-base' // K_BASE: the game copy last agreed with the server (gameMerge.js)
+const K_VREV = 'vault:vocab-rev' // the last copy of the lessons this device and the server agreed on
 
 /** how "played" a game document is: a built town outweighs everything else */
 const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 : 0) + (d.econLog?.length || 0) * 10 + Object.keys(d.owned || {}).length * 50 + Object.keys(d.noSpend || {}).length * 20 + Object.keys(d).length
@@ -19,6 +20,7 @@ const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 :
  * Ties fall back to last-write-wins by rev.
  */
 import { mergeGame3 } from './lib/gameMerge'
+import { behind, mergeVocab } from './lib/learn/merge'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function mergeGame(local, remote) {
   const pl = played(local.data), pr = played(remote.data)
@@ -162,7 +164,7 @@ export const useStore = create((set, get) => ({
       const { data: rows, error } = await q
       if (error) throw error
       const items = { ...get().items }, dirty = { ...get().dirty }
-      let cursor = get().cursor, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
+      let cursor = get().cursor, vrev = (await idbGet(K_VREV)) || 0, rpgBase = (await idbGet(K_BASE)) || null // { rev, data } of the last game copy seen on the server
       for (const r of rows) {
         const local = items[r.id]
         if (r.id === 'rpg' && local && !local.deleted && !r.deleted && dirty.rpg && rpgBase) {
@@ -186,14 +188,22 @@ export const useStore = create((set, get) => ({
           if (!local || Number(r.rev) >= local.rev) { items.rpg = { id: 'rpg', kind: 'rpg', data: r.data, rev: Number(r.rev), deleted: false }; delete dirty.rpg }
           else dirty.rpg = true
           rpgBase = { rev: Number(r.rev), data: r.data }
+        } else if (r.id === 'vocab' && local && !local.deleted && !r.deleted && Number(r.rev) !== vrev && !same(local.data, r.data) && (dirty.vocab || behind(local.data, r.data))) {
+          // both devices learned something: nothing learned is lost (learn/merge.js)
+          const m = mergeVocab(local, { ...r, rev: Number(r.rev) })
+          items.vocab = { id: 'vocab', kind: 'vocab', data: m.data, rev: m.push ? Math.max(local.rev, Number(r.rev)) + 1 : Number(r.rev), deleted: false }
+          if (m.push) dirty.vocab = true; else delete dirty.vocab
+          vrev = Number(r.rev)
         } else if (!local || r.rev >= local.rev) {
           items[r.id] = { id: r.id, kind: r.kind, data: r.data, rev: Number(r.rev), deleted: r.deleted }
           if (local && Number(r.rev) >= local.rev) delete dirty[r.id]
+          if (r.id === 'vocab') vrev = Number(r.rev)
         } else if (Number(r.rev) < local.rev) dirty[r.id] = true // this device has the newer copy: send it
         if (!cursor || r.server_ts > cursor) cursor = r.server_ts
       }
       set({ items, dirty, cursor, pulled: true })
       if (rpgBase) idbSet(K_BASE, rpgBase)
+      if (vrev) idbSet(K_VREV, vrev)
       if (full) idbSet(K_RESYNC, now())
       // 2) push — the game goes first, only over the exact server copy it was merged with
       let conflict = false
@@ -212,6 +222,7 @@ export const useStore = create((set, get) => ({
         const payload = chunk.map((it) => ({ user_id: userId, id: it.id, kind: it.kind, data: it.data, rev: it.rev, deleted: it.deleted }))
         const { error: e2 } = await supabase.from('vault_items').upsert(payload, { onConflict: 'user_id,id' })
         if (e2) throw e2
+        const sent = chunk.find((it) => it.id === 'vocab'); if (sent) idbSet(K_VREV, sent.rev)
         const d = { ...get().dirty }
         chunk.forEach((it) => { if (get().items[it.id]?.rev === it.rev) delete d[it.id] })
         const g = chunk.find((it) => it.id === 'rpg' && !it.deleted)

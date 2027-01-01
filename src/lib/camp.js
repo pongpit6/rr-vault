@@ -34,7 +34,7 @@ export const ROUTINES = [
   { id: 'cook', name: 'ทำอาหาร', prop: 'pot', scene: 'ws_cook', habit: 'nocarb', habitName: 'ไม่กินแป้ง', out: [['meal', 1]], per: 4 / 9, base: 2, perk: (v) => `อาหาร 1 จาน = พลัง +${v}% ใน 1 การล่า` },
   { id: 'train', name: 'ฝึกยิงธนู / ฝึกเวท', prop: 'target', scene: 'ws_train', habit: 'read', habitName: 'อ่านหนังสือ', out: [], per: 3 / 9, perk: (v) => `สกิลทำงาน +${v}%` },
   { id: 'pray', name: 'สวดมนต์ / สมาธิ', prop: 'altar', scene: 'ws_pray', habit: 'meditate', habitName: 'นั่งสมาธิ', out: [], per: 2 / 9, floor: true, perk: (v) => `มานา +${v}` },
-  { id: 'study', name: 'อ่านคัมภีร์', prop: 'lectern', scene: 'ws_study', habit: 'vocab', habitName: 'ท่องศัพท์', out: [['ink', 0.04]], per: 5 / 9, perk: (v) => `EXP การล่า +${v}%` },
+  { id: 'study', name: 'อ่านคัมภีร์', prop: 'lectern', scene: 'ws_study', habit: 'vocab', habitName: 'เรียนภาษา', out: [['ink', 0.04]], per: 5 / 9, perk: (v) => `EXP การล่า +${v}%` },
 ]
 export const ROUTINE_BY_ID = Object.fromEntries(ROUTINES.map((r) => [r.id, r]))
 /** the perk value of a routine at a level: nothing at level 1, the full value at level 10 (cook: power of one meal, 2% to start) */

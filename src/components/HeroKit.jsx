@@ -242,7 +242,7 @@ export function BirthdayCard({ rpg }) {
 const SAGA_ROWS = [
   ['inc', 'รายรับ', true], ['exp', 'รายจ่าย', true, true], ['saved', 'ออม ลงทุน และกันเงินจ่ายหนี้', true], ['paid', 'จ่ายหนี้', true],
   ['noSpendDays', 'วันไม่ใช้เงิน'], ['books', 'หนังสือที่อ่านจบ'], ['pages', 'หน้าที่อ่าน'],
-  ['habit.exercise', 'วันออกกำลังกาย'], ['habit.meditate', 'วันนั่งสมาธิ'], ['habit.vocab', 'วันท่องศัพท์'], ['habit.ontime', 'คืนที่นอนตรงเวลา'], ['active', 'วันที่ทำนิสัย'],
+  ['habit.exercise', 'วันออกกำลังกาย'], ['habit.meditate', 'วันนั่งสมาธิ'], ['habit.vocab', 'วันเรียนภาษา'], ['habit.ontime', 'คืนที่นอนตรงเวลา'], ['active', 'วันที่ทำนิสัย'],
 ]
 const pick = (o, path) => path.split('.').reduce((x, k) => x?.[k], o)
 function YearSaga({ rpg, b }) {

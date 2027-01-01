@@ -20,7 +20,7 @@ export const HABITS = [
   { id: 'meditate', name: 'นั่งสมาธิ', short: 'สมาธิ', emoji: '🧘', color: '#0d9488' },
   { id: 'sleep', name: 'นอนหลับ', short: 'นอน', emoji: '😴', color: '#7c3aed' },
   { id: 'nocarb', name: 'ไม่กินแป้ง/น้ำตาล', short: 'ไม่แป้ง', emoji: '🥗', color: '#16a34a' },
-  { id: 'vocab', name: 'ท่องศัพท์', short: 'ศัพท์', emoji: '🔤', color: '#0284c7' },
+  { id: 'vocab', name: 'เรียนภาษา', short: 'ภาษา', emoji: '🔤', color: '#0284c7' },
   { id: 'nospend', name: 'ไม่ใช้เงิน', short: 'ไม่ใช้เงิน', emoji: '✨', color: '#d97706' },
 ]
 export const HABIT_BY_ID = Object.fromEntries(HABITS.map((h) => [h.id, h]))
@@ -306,7 +306,7 @@ export function dayDetail(h, date, day = {}, ctx = {}) {
     case 'meditate': return day.meditate ? `นั่งสมาธิ ${day.meditate} นาที` : 'ไม่ได้นั่งสมาธิ'
     case 'sleep': { const s = day.sleep; return s?.hours ? `${s.bed ? `เข้านอน ${t(s.bed)} · ` : ''}${s.wake ? `ตื่น ${t(s.wake)} · ` : ''}${s.hours} ชม.${s.onTime ? ' · นอนตรงเวลา' : ''}` : 'ไม่มีบันทึกการนอน' }
     case 'nocarb': { const n = (day.meals || []).length; return `${day.nocarb ? 'ไม่กินแป้ง/น้ำตาล ✓' : 'ไม่ได้กด “ไม่กินแป้ง”'}${n ? ` · กิน ${n} มื้อ` : ''}` }
-    case 'vocab': return day.vocab?.rounds ? `ท่องศัพท์ ${day.vocab.rounds} รอบ` : 'ไม่ได้ท่องศัพท์'
+    case 'vocab': return day.vocab?.rounds ? `เรียนภาษา ${day.vocab.rounds} รอบ` : 'ไม่ได้เรียนภาษา'
     case 'nospend': return ctx.noSpend?.[date] ? 'วันไม่ใช้เงิน ✓' : 'ไม่ได้บันทึกเป็นวันไม่ใช้เงิน'
     default: return ''
   }

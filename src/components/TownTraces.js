@@ -12,7 +12,7 @@ export const TRACE_INFO = {
   read: { emoji: '📖', text: 'อ่านหนังสือ' },
   exercise: { emoji: '💪', text: 'ออกกำลังกาย' },
   meditate: { emoji: '🧘', text: 'นั่งสมาธิ' },
-  vocab: { emoji: '🔤', text: 'ท่องศัพท์' },
+  vocab: { emoji: '🔤', text: 'เรียนภาษา' },
   nocarb: { emoji: '🥗', text: 'ไม่กินแป้ง' },
   sleep: { emoji: '😴', text: 'นอนพอ' },
   nospend: { emoji: '✨', text: 'ไม่ใช้เงิน' },

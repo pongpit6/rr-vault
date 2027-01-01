@@ -69,7 +69,7 @@ function compareRows(cur, prev) {
     ['🧘 วันทำสมาธิ', `${cur.habit.meditate} วัน`, cur.habit.meditate, prev?.habit.meditate],
     ['😴 นอนตรงเวลา', `${cur.habit.ontime} คืน`, cur.habit.ontime, prev?.habit.ontime],
     ['🥗 ไม่กินแป้ง', `${cur.habit.nocarb} วัน`, cur.habit.nocarb, prev?.habit.nocarb],
-    ['🔤 ท่องศัพท์', `${cur.habit.vocab} วัน`, cur.habit.vocab, prev?.habit.vocab],
+    ['🔤 เรียนภาษา', `${cur.habit.vocab} วัน`, cur.habit.vocab, prev?.habit.vocab],
   ]
 }
 

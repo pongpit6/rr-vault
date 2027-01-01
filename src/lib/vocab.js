@@ -5,11 +5,12 @@
  *   word | alt | reading | meaning | cat | level | example | example meaning
  *   alt = kana (ja) or pinyin (zh), empty for en/ko · reading = how to say it in Thai letters · level 1 easy, 2 mid, 3 hard
  *
- * Progress (item "vocab"): cards[id] = { box, due, last, seen, right, wrong }. Boxes 1–5 are review gaps of
- * 1 / 3 / 7 / 21 / 60 days; a word in box 3+ counts as learnt. Answering right moves a box up, wrong drops to box 1.
+ * Progress (item "vocab"): cards[id] = { box, due, last, seen, right, wrong, s, f, bd }. When a word comes back is worked out
+ * in learn/memory.js from how it goes for him; a word in box 3+ counts as learnt. Right moves a box up, wrong drops to box 1.
  * A word seen today never comes back the same day (wrong answers are repeated inside the round instead).
  */
 import { todayISO } from './format'
+import { BOX_DAYS, addDays, answer } from './learn/memory'
 
 export const LANGS = {
   en: { name: 'อังกฤษ', flag: '🇬🇧', voice: 'en-US', ready: true },
@@ -36,9 +37,7 @@ export const MODES = {
 // typing the word only makes sense with a Latin keyboard
 export const modesFor = (lang) => Object.keys(MODES).filter((m) => lang === 'en' || m !== 'spell')
 
-const BOX_DAYS = [0, 1, 3, 7, 21, 60]
 export const LEARNT_BOX = 3
-const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE') }
 export const nextDue = (box, from = todayISO()) => addDays(from, BOX_DAYS[Math.min(5, Math.max(1, box))])
 export const isWordId = (id) => !id.includes(':char:')
 
@@ -57,6 +56,7 @@ const courseLoaders = {
   zh: () => import('../data/vocab/zh-course.js'),
   ko: () => import('../data/vocab/ko-course.js'),
 }
+const exLoaders = import.meta.glob('../data/vocab/*-ex.js')
 const courses = {}
 export async function loadCourse(lang) {
   if (courses[lang]) return courses[lang]
@@ -75,6 +75,8 @@ export async function loadBank(lang) {
   if (!LANGS[lang]?.ready) return (banks[lang] = [])
   const m = await loaders[lang]()
   const bank = parseBank(lang, m.default)
+  // example sentences with their readings stand in files of their own
+  try { const x = exLoaders[`../data/vocab/${lang}-ex.js`]; if (x) { const E = new Map((await x()).default.trim().split('\n').map((l) => l.split('|||')).map(([w, ...r]) => [w, r])); for (const w of bank) { const e = !w.ex && E.get(w.w); if (e) { [w.exr, w.exTh] = e; w.ex = w.exr.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1') } } } } catch { /* words without an example still work */ }
   // curriculum words: tag the bank words a lesson teaches, add the ones the bank doesn't have yet
   try {
     const { loadPath } = await import('./course')
@@ -151,9 +153,8 @@ export const USE_N = 2
 export function grade(vocab, id, ok, today = todayISO(), mode = null) {
   const cards = { ...(vocab.cards || {}) }
   const c = cards[id] || { box: 0, seen: 0, right: 0, wrong: 0 }
-  const box = ok ? Math.min(5, (c.box || 0) + 1) : 1
   const use = (c.use || 0) + (ok && USE_MODES.includes(mode) ? 1 : 0)
-  cards[id] = { box, seen: (c.seen || 0) + 1, right: (c.right || 0) + (ok ? 1 : 0), wrong: (c.wrong || 0) + (ok ? 0 : 1), due: nextDue(box, today), last: today, ...(use ? { use } : {}) }
+  cards[id] = { ...answer(cards[id], ok ? (ok === 'help' ? 2 : 3) : 1, today), seen: (c.seen || 0) + 1, right: (c.right || 0) + (ok ? 1 : 0), wrong: (c.wrong || 0) + (ok ? 0 : 1), last: today, ...(use ? { use } : {}) }
   return { ...vocab, cards }
 }
 

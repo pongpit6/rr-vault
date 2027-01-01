@@ -4,6 +4,8 @@ import { Check, Plus, Moon, Sun, Play, Pause, RotateCcw, BookOpen, Trash2, Utens
 import { Sheet, Button } from './ui'
 import { useStore } from '../store'
 import { useRpg } from '../lib/rpg'
+import { LANG_TH } from '../lib/course'
+import { learnOf, setOf as learnSetOf, started as learnStarted } from '../lib/learn/state'
 import { HABITS, HABIT_BY_ID, MOVES, SETS, REPS, SLEEP_TARGET, BACKFILL_DAYS, useHabits, fastingOf, addDays, doneOf, mealsOf, EX_STREAK_MIN, dayDetail } from '../lib/habits'
 import { lazyPage } from '../lib/lazyPage'
 import { habitLight } from '../lib/lifeFx'
@@ -12,7 +14,7 @@ import { Actor } from './GameScene'
 import { sfx, bell } from '../lib/sfx'
 import { todayISO } from '../lib/format'
 import { bkNow, bkkDayOf, bkkHour, BKK } from '../lib/bkkDate'
-const VocabSheet = lazyPage(() => import('./VocabKit'))
+const Learn = lazyPage(() => import('./learn/Learn'))
 
 const tTime = (iso) => new Date(iso).toLocaleTimeString('th-TH', { timeZone: BKK, hour: '2-digit', minute: '2-digit' })
 const tDate = (iso) => new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
@@ -62,7 +64,7 @@ export function HabitRow({ h, H, rpg, big = false }) {
       if (!done) action = <MiniBtn onClick={quick(() => H.toggleNoCarb(), '🥗 ไม่กินแป้ง/น้ำตาล สุดยอด!')} label="ไม่กิน" testid="q-nocarb" />
       break
     }
-    case 'vocab': status = H.dayOf().vocab?.rounds ? `วันนี้ ${H.dayOf().vocab.rounds} รอบ · จำได้ ${H.learnt} คำ` : `จำได้แล้ว ${H.learnt} คำ`; break
+    case 'vocab': { const set = learnSetOf(H.vocab), min = Math.round(learnOf(H.vocab, set.lang).days?.[todayISO()]?.m || 0); status = H.dayOf().vocab?.rounds ? `วันนี้${min ? ` ${min} นาที` : 'เรียนแล้ว'} · จำได้ ${H.learnt} คำ` : learnStarted(H.vocab, set.lang) ? `${LANG_TH[set.lang]} · ชุดวันนี้ราว ${set.min} นาที` : 'อังกฤษ ญี่ปุ่น จีน เกาหลี · เริ่มจาก 0 ได้'; break }
     case 'nospend': {
       status = rpg.spentToday ? 'วันนี้มีรายจ่ายแล้ว' : done ? 'วันนี้ไม่ใช้เงิน' : `+${rpg.noSpendReward.fiat} FIAT${rpg.noSpendReward.gold ? ` +${rpg.noSpendReward.gold} GOLD (วันเลขเบิ้ล ${rpg.noSpendReward.sale})` : ''} ถ้าวันนี้ไม่ใช้เงิน`
       if (!done && !rpg.spentToday) action = <MiniBtn onClick={quick(() => { const r = rpg.markNoSpend(); if (r) showToast(`✨ วันไม่ใช้เงิน · +${r.fiat} FIAT${r.gold ? ` +${r.gold} GOLD 🛍️` : ''}`) })} label="ยืนยัน" testid="q-nospend" />
@@ -196,7 +198,7 @@ function DayFix({ id, d, H, rpg, on, close }) {
     {id === 'meditate' && <div className="flex items-center gap-2">นั่งสมาธิ <input className={inp} inputMode="numeric" value={min} onChange={(e) => setMin(+e.target.value.replace(/\D/g, '') || 0)} /> นาที</div>}
     {id === 'sleep' && <div className="flex flex-wrap items-center gap-2">เข้านอน <input type="time" className="field !py-1.5 !w-auto" value={bed} onChange={(e) => setBed(e.target.value)} /> ตื่น <input type="time" className="field !py-1.5 !w-auto" value={wake} onChange={(e) => setWake(e.target.value)} /></div>}
     <div className="flex gap-2">
-      <Button className="flex-1 !py-2" onClick={() => done({ pages, min, bed, wake })} data-testid="fix-done">{on ? 'บันทึกใหม่' : { exercise: '💪 ออกกำลังกายครบแล้ว', nocarb: '🥗 ไม่กินแป้งวันนั้น', vocab: '🔤 ท่องศัพท์แล้ว' }[id] || '✓ ทำแล้ว'}</Button>
+      <Button className="flex-1 !py-2" onClick={() => done({ pages, min, bed, wake })} data-testid="fix-done">{on ? 'บันทึกใหม่' : { exercise: '💪 ออกกำลังกายครบแล้ว', nocarb: '🥗 ไม่กินแป้งวันนั้น', vocab: '🔤 เรียนภาษาแล้ว' }[id] || '✓ ทำแล้ว'}</Button>
       {on && <Button variant="ghost" className="!py-2" onClick={undo} data-testid="fix-undo">ยกเลิกวันนั้น</Button>}
     </div>
   </>)
@@ -209,13 +211,16 @@ export function HabitHost() {
   const close = () => setUi({ habitOpen: null })
   const h = open && HABIT_BY_ID[open]
   if (!open) return null
+  if (open === 'vocab') return <LearnHost close={close} />
   return (
-    <Sheet open={!!open} onClose={close} title={h ? `${h.emoji} ${h.name}` : ''} wide={open === 'read' || open === 'vocab'}>
-      <HabitSheetBody id={open} close={close} />
+    <Sheet open={!!open} onClose={close} title={h ? `${h.emoji} ${h.name}` : ''} wide={open === 'read'}>
+      <HabitSheetBody id={open} />
     </Sheet>
   )
 }
-function HabitSheetBody({ id, close }) {
+/** languages have a place of their own, the whole screen */
+function LearnHost({ close }) { const H = useHabits(); return <Suspense fallback={null}><Learn H={H} onClose={close} /></Suspense> }
+function HabitSheetBody({ id }) {
   const H = useHabits()
   return (
     <div className="space-y-5" data-testid={`sheet-${id}`}>
@@ -224,8 +229,7 @@ function HabitSheetBody({ id, close }) {
       {id === 'meditate' && <MeditateSheet H={H} />}
       {id === 'sleep' && <SleepSheet H={H} />}
       {id === 'nocarb' && <NoCarbSheet H={H} />}
-      {id === 'vocab' && <Suspense fallback={null}><VocabSheet H={H} close={close} /></Suspense>}
-      {id !== 'vocab' && <MonthDots id={id} H={H} />}
+      <MonthDots id={id} H={H} />
     </div>
   )
 }

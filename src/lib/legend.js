@@ -26,7 +26,7 @@ export const LEGENDS = [
     text: (v) => `แพ้ ${v} ครั้งแรกของแต่ละวัน ลูน่าพาทีมลุกขึ้นมาชนะ`,
   },
   {
-    id: 'lg_tome', member: 'mage', name: 'คัมภีร์พันหน้า', from: 'อ่านหนังสือ หรือ ท่องศัพท์',
+    id: 'lg_tome', member: 'mage', name: 'คัมภีร์พันหน้า', from: 'อ่านหนังสือ หรือ เรียนภาษา',
     day: (d, x) => doneOf('read', x.days[d] || {}) > 0 || doneOf('vocab', x.days[d] || {}) > 0,
     full: [10, 20, 30], half: [5, 10, 15],
     fx: (v) => ({ xpPct: v, shadowMana: Math.round(v / 10) }),
