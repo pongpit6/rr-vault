@@ -53,6 +53,12 @@ function merge3(base, local, remote, path, localNewer) {
   if (path === 'farm.walk.on') return mergeOn(base, local, remote)
   // the deep of the hunt: tracks read today ('day:n'), gates opened, evenings had: the later and further one
   if (/^farm\.walk\.(qr|ru|fd)\.[^.]+$/.test(path) && typeof local === 'string' && typeof remote === 'string') return local > remote ? local : remote
+  if (path === 'farm.walk.trailRun' && local && remote) {
+    const latest = local.t > remote.t ? local : remote
+    return {...latest, best: Math.max(local.best||0,remote.best||0)}
+  }
+  if (path === 'farm.walk.questTrail') return localNewer ? local : remote
+  if (/^farm\.walk\.visits\.[^.]+$/.test(path) && local && remote) return local.day===remote.day ? (local.done>remote.done?local:remote) : (local.day>remote.day?local:remote)
   if (path === 'farm.walk.last') return mergeLast(local, remote)
   // a new week or month on one device, the old run on the other: or the same week begun twice with other choices: two runs are never mixed
   if (/^farm\.act\.runs\.\w+$/.test(path) && isObj(local) && isObj(remote) && local.id && remote.id) { const w = oneRun(local, remote, localNewer); if (w) return w === 'local' ? local : remote }
@@ -147,9 +153,13 @@ export function firstWalkBooks(data, other) {
 export function withWalkBooks(data, ...copies) {
   if (!isObj(data)) return data
   const w = data.farm?.walk, books = [w, ...copies.map((d) => d?.farm?.walk)].filter(Boolean)
-  let keeps = w?.keeps, reads = w?.reads
+  let keeps = w?.keeps, reads = w?.reads, atlas = w?.atlas
   // Different spawns can both have a first break. Their receipts add, the shelf is a set.
   for (const book of books) {
+    for (const id of Object.keys(book.atlas || {})) if (book.atlas[id] && atlas?.[id] !== 1) {
+      if (atlas === w?.atlas) atlas = {...atlas}
+      atlas[id] = 1
+    }
     for (const id of Object.keys(book.keeps || {})) if (book.keeps[id] && keeps?.[id] !== 1) {
       if (keeps === w?.keeps) keeps = { ...keeps }
       keeps[id] = 1
@@ -161,6 +171,6 @@ export function withWalkBooks(data, ...copies) {
       reads[mon] = Object.fromEntries(ids.map((id) => [id, 1]))
     }
   }
-  if (keeps === w?.keeps && reads === w?.reads) return data
-  return { ...data, farm: { ...data.farm, walk: { ...w, ...(keeps && { keeps }), ...(reads && { reads }) } } }
+  if (atlas === w?.atlas && keeps === w?.keeps && reads === w?.reads) return data
+  return { ...data, farm: { ...data.farm, walk: { ...w, ...(atlas && { atlas }), ...(keeps && { keeps }), ...(reads && { reads }) } } }
 }

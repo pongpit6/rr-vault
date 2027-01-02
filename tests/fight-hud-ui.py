@@ -25,7 +25,7 @@ measure = """() => {
        Math.min(r.bottom,b.bottom)-Math.max(r.y,b.y)> .6-gap) problems.push(['collision',r,b])
    }
  }
- const hud=list('.wk-top,.wk-info,.wk-panel,.wk-pad[data-testid],.wk-stamp,.wk-hp,.wk-shortcuts,.wk-floating-weak,.wk-zoom,.wk-mini,.wk-count,.wk-quick,.wk-use,.wk-sit,.wk-found,.wk-toasts > span').map(rect)
+ const hud=list('.wk-top,.wk-info,.wk-panel,.wk-pad[data-testid],.wk-stamp,.wk-hp,.wk-shortcuts,.wk-focus,.wk-zoom,.wk-mini,.wk-count,.wk-quick,.wk-use,.wk-sit,.wk-found,.wk-toasts > span').map(rect)
  if (s.fight && s.signBox) {
    const {x,y,w,h}=s.signBox, c=rect(root.querySelector('.wk-box')), left=c.x+x, top=c.y+y
    hud.push({name:'sign',x:left,y:top,right:left+w,bottom:top+h})
