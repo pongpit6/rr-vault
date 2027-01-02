@@ -558,3 +558,87 @@ body:has(> .wk) .ui-sheet-wrap { z-index: 95; }
 @media (min-width: 900px) and (min-height: 521px) {
   .wk-info .wk-xp { grid-template-columns: 1fr; }
 }
+
+/* Keep one thumb free. The controls move together with the saved hand. */
+.wk .wk-controls {
+  position: absolute; right: calc(var(--east) + 6px); bottom: calc(var(--south) + 16px);
+  display: grid; gap: 10px; justify-items: end; pointer-events: none;
+}
+.wk[data-left] .wk-controls { right: auto; left: calc(var(--west) + 6px); justify-items: start; }
+.wk .wk-controls > * { pointer-events: auto; }
+.wk .wk-controls .wk-shortcuts {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 104px; height: 46px; background: #21133aef; border: 2px solid #ac93d6; font-size: 14px; font-weight: 700;
+}
+.wk .wk-shortcuts[aria-expanded=true] { border-color: #ffe26b; color: #ffe26b; }
+.wk[data-testid] .wk-controls :is(.wk-use,.wk-sit) {
+  position: static; width: fit-content; min-width: 104px; max-width: min(42vw,196px);
+  height: auto; padding: 6px 10px; font-size: 15px; overflow-wrap: anywhere; line-height: 1.25;
+}
+.wk .wk-rack { display: grid; gap: 10px; padding: 10px; border: 2px solid #987bc5; background: #1b1030f5; justify-items: center; }
+.wk[data-testid] .wk-rack :is(.wk-quick,.wk-zoom) { position: static; width: auto; flex-wrap: nowrap; gap: 8px; }
+.wk .wk-rack .wk-quick button { background: #33234f; }
+.wk[data-testid] .wk-rack .wk-zoom .wk-ride { width: 54px; }
+.wk .wk-rack .wk-zoom .wk-ride img { margin-inline: auto; }
+.wk[data-testid] .wk-mini .wk-count { left: auto; right: 0; transform: none; max-width: 128px; }
+.wk:not([data-fight]):has(.wk-box canvas[data-moving]) :is(.wk-mini,.wk-hp,.wk-shortcuts) { opacity: .74; }
+@media (max-width: 899px), (pointer: coarse) {
+  .wk[data-testid="walk"] .wk-mini { width: 88px; height: 88px; right: var(--east); }
+  .wk[data-testid="walk"] .wk-mini .wk-count { padding: 3px 5px; max-width: 112px; }
+}
+@media (max-height: 520px) and (min-width: 700px) {
+  .wk[data-testid="walk"] .wk-hp { flex-direction: row; }
+  .wk[data-testid="walk"]:not([data-fight]) :is(.wk-toasts,.wk-found) { left: calc(var(--west) + 192px); }
+  .wk .wk-controls { bottom: calc(var(--south) + 10px); }
+  .wk .wk-rack { position: absolute; bottom: 0; right: calc(100% + 10px); }
+  .wk[data-left] .wk-rack { right: auto; left: calc(100% + 10px); }
+  .wk[data-testid] .wk-mini .wk-count small { display: none; }
+}
+
+/* Only the selected foe gets a label. Stage keeps it clear of tells, sprites and bars. */
+.wk .wk-floating-weak { display: none; position: absolute; top: 0; left: 0; width: 180px; justify-content: center; pointer-events: none; }
+.wk .wk-floating-weak[data-placed] { display: flex; }
+.wk .wk-weak-chip { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; color: #fff7ed; font-size: 13px; font-weight: 700; direction: ltr; }
+.wk .wk-floating-weak .wk-weak-chip { background: #21172f; padding: 4px 7px; border: 2px solid #ffe26b; height: 30px; }
+.wk .wk-weak-chip > b { font: 900 12px/16px system-ui; color: #221532; background: #ffe26b; padding-inline: 3px; }
+.wk:has(.wk-floating-weak[data-placed]) :is(.wk-who,.wk-targets) .wk-weak-chip { display: none; }
+.wk .wk-targets > button .wk-weak-chip { flex-direction: column; font-size: 12px; gap: 2px; }
+.wk .wk-who > .wk-weak-chip { flex: none; font-size: 12px; padding-right: 5px; border-right: 1px solid #8972a4; }
+.wk .wk-targets > button[data-watch] .wk-weak-chip { background: transparent; color: #fff7ed; padding: 0; }
+@media (max-width: 899px), (max-height: 520px) {
+  .wk:not(:has(.wk-floating-weak[data-placed])) .wk-targets > button:has(.wk-weak-chip) canvas { display: none; }
+  .wk:not(:has(.wk-floating-weak[data-placed])) .wk-who:has(.wk-weak-chip) > span:nth-of-type(2) small { display: none; }
+}
+.wk[data-fight] .wk-panel .wk-hit-note {
+  display: flex; flex: none; flex-wrap: wrap; gap: 1px 3px; align-items: center; justify-content: center;
+  font: 700 12px/13px system-ui; color: #fff; direction: ltr; margin-top: 1px;
+}
+.wk[data-fight] .wk-panel .wk-hit-note em { display: inline-block; background: #ffe26b; color: #221532; font: 900 12px/14px Arial,sans-serif; margin: 0; padding: 0 2px; }
+.wk[data-fight] .wk-panel .wk-hit-note .wk-hit-resist { background: #942f4d; color: white; }
+.wk[data-fight] .wk-panel .wk-estimate { flex: none; white-space: nowrap; }
+.wk[data-fight] .wk-panel .wk-cmds > .a:has(.wk-hit-note) .wk-ic { display: none; }
+.wk[data-fight] .wk-panel .wk-acts button:has(.wk-hit-note) .wk-ic { display: none; }
+.wk[data-fight] .wk-panel .wk-acts button:has(.wk-hit-note) { padding: 0 2px; }
+.wk[data-fight] .wk-panel .wk-acts button:has(.wk-hit-note) b { font-size: 12px; line-height: 15px; }
+.wk[data-fight] .wk-panel .wk-acts button:has(.wk-hit-note) > span { min-width: 0; }
+.wk[data-fight] .wk-panel .wk-acts .wk-hit-note { width: calc(100% + 18px); }
+.wk[data-fight] .wk-panel .wk-acts button:has(.wk-hit-note) strong { align-self: flex-start; padding-top: 2px; }
+.wk[data-fight] .wk-panel .wk-acts button:has(.wk-hit-note) u { line-height: 16px; }
+
+/* Keep the lowest shield strip clear of the commands even on short portrait screens. */
+@media (max-height: 610px) and (max-width: 699px) {
+  .wk[data-testid="walk"][data-fight] { --head: calc(var(--north) + 50px); }
+  .wk[data-testid="walk"][data-fight] .wk-top { padding-block: calc(var(--north) + 1px) 2px; }
+  .wk[data-fight] .wk-info { padding-block: 1px; gap: 2px; }
+  .wk .wk-info .wk-team button { height: 44px; }
+  .wk .wk-info .wk-who { height: 18px; }
+  .wk .wk-info .wk-who > span small, .wk .wk-info .mp p { display: none; }
+  .wk[data-fight] .wk-read { height: 36px; }
+  .wk[data-fight] .wk-read .wk-tip { padding-block: 1px; line-height: 17px; max-height: 36px; }
+  .wk[data-fight] .wk-panel { padding-block: 2px calc(2px + var(--south)); grid-template-rows: 44px 104px; }
+  .wk[data-fight] .wk-cmds { grid-template-rows: 44px 52px; }
+  .wk[data-fight] .wk-acts { grid-auto-rows: 48px; }
+}
+@media (max-width: 354px) {
+  .wk[data-fight] .wk-line span:nth-child(n+5) { display: none; }
+}

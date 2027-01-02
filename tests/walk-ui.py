@@ -25,6 +25,7 @@ with sync_playwright() as p:
     k=pg.evaluate("()=>window.__walk.s.ents.find(e=>e.chest)"); put(k['x']/32,k['y']/32+.9); T('walk-use').click(); pg.wait_for_timeout(400); ok(farm()['walk']['open'].get(k['chest'])==1,'a chest opens')
     k=pg.evaluate("()=>window.__walk.s.ents.find(e=>e.camp)"); put(k['x']/32,k['y']/32+1); T('walk-use').click(); pg.wait_for_timeout(700); ok(farm()['walk']['camps'].get(k['camp'])==1,'a camp fire is lit'); shot('camp')
     pg.evaluate("(c)=>{const R=window.__walk.R.current;window.__walk.hp.current={knight:.3,healer:.3,mage:.3,ranger:.3};R.walkSave({lit:{[c]:[Date.now()+1200,null]}})}",k['camp']); pg.wait_for_timeout(2600); w0=farm()['bag'].get('wood',0); T('walk-use').click(); pg.wait_for_timeout(400); ok(T('fire-choice').count()==1 and farm()['bag'].get('wood',0)==w0,'the fire is out: he chooses what to burn'); T('fire-wood').click(); pg.wait_for_timeout(600); ok(farm()['bag'].get('wood',0)==w0-2 and min(pg.evaluate("()=>Object.values(window.__walk.hp.current)"))==1,'two pieces of wood, and all are well')
+    T('walk-shortcuts').click(); T('walk-rack').wait_for()
     T('zoom-out').click(); ok(pg.evaluate("()=>window.__walk.s.zoom")==0,'farther'); T('zoom-in').click(); ok(pg.evaluate("()=>window.__walk.s.zoom")==1,'nearer'); T('walk-bag').click(); pg.wait_for_timeout(500)
     for t in ('menu-gear','menu-growth','bag-battle','menu-bag'): T(t).click(); pg.wait_for_timeout(700); ok(T(t).get_attribute('aria-selected')=='true',f'menu: {t}')
     T('walk-sheet-x').click(); pg.wait_for_timeout(200)

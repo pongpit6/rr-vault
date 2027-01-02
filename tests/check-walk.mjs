@@ -474,6 +474,21 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
 {
   globalThis.Image = class {}
   const { Stage, signCommand, openingLine } = await v.ssrLoadModule('/src/components/walk/stage.js'), field = L.build('m1')
+  {
+    const s = Object.assign(Object.create(Stage.prototype), { me: {}, cv: {} })
+    s.down(60, 510, true)
+    s.move(62, 514)
+    ok(!s.me.hold.drag, 'thumb jitter leaves tap-to-walk available')
+    s.move(91, 485)
+    ok(s.me.hold.drag && s.me.hold.ox === 60 && s.me.hold.oy === 510, 'stick keeps its touch origin')
+    s.up(91, 485)
+    ok(!s.me.hold && !s.me.path, 'release a short drag without a stray destination')
+    s.down(300, 510)
+    s.move(250, 450)
+    ok(!s.me.hold.drag, 'ordinary map input stays independent of the stick')
+    s.let()
+    ok(!s.me.hold && !s.moving, 'pinch or cancel clears movement')
+  }
   for (const foes of [['spider'], ['spider', 'wolf']]) {
     const s = FT.begin({ power: land, party: team, foes, first: 'foe', seed: 7 })
     const ours = FT.unit(s, s.turn).side === 'us', [line] = openingLine(s, 'foe')
