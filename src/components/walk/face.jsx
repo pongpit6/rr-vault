@@ -1,6 +1,7 @@
 /** faces, names and life bars of the four, for the walk and its menu */
 import { useEffect, useRef } from 'react'
 import { CRAFTS } from '../../lib/walk/craft'
+const { Image } = globalThis
 export const TH = { knight: 'ฮีโร่', healer: 'ลูน่า', mage: 'ไพร์', ranger: 'ฟิน' }
 export const thingTh = (id) => (id === 'potion' ? 'ยาฟื้นพลัง' : CRAFTS[id].th)
 const SPR = { knight: 'hero_idle', healer: 'healer_idle', mage: 'mage_idle', ranger: 'ranger_idle' }

@@ -76,6 +76,37 @@ const paidLong = (k, f, B) => {
   const p2 = /^(qr|ru|fs):([^:]+):([^:]+)/.exec(k); if (p2) { const [, t, a, b] = p2; return t === 'fs' ? num(w.bd?.[a]) > +stem(b) : t === 'ru' ? String(w.ru?.[a] || '') === stem(b) : String(w.qr?.[a] || '') === `${stem(b)}:4` } // only of that very day: another day says nothing
   const q = /^q:([^:]+):(.+?)x*$/.exec(k); return !!q && (!!w.q?.[`d:${q[1]}`] || !!w.q?.[`d:${q[1]}@${q[2]}`] || num(w.q?.[`n:${q[1]}`]) > +q[2])
 }
+/** First contact has no common save to subtract. Only unmatched hunts and gathers
+ * can establish new rewards. A later generation also proves an old receipt was paid. */
+export function firstWalk(main, other) {
+  if (!main || !other?.walk?.rc || main === other) return main
+  const apart = (a, b) => Object.fromEntries(Object.entries(a.walk?.rc || {}).filter(([id, r]) =>
+    /^(w|g|qr):/.test(id) && !r.no && !b.walk?.rc?.[id] && !paidLong(id, b, {})))
+  const right = apart(other, main)
+  if (!Object.keys(right).length) return main
+  const left = apart(main, other), walk = { ...main.walk }, out = { ...main, walk }
+  for (const key of ['sp', 'gt', 'seen', 'qr']) {
+    if (!other.walk[key]) continue
+    const map = walk[key] = { ...walk[key] }
+    for (const [id, v] of Object.entries(other.walk[key])) {
+      const prev = map[id]
+      if (!prev || (key === 'qr' ? v > prev : v.g > prev.g || (v.g === prev.g && v.t > prev.t))) map[id] = v
+    }
+  }
+  if (Object.values(right).some((r) => r.eq?.length) && !out.eq?.bag) out.eq = { ...out.eq, bag: [] }
+  // Only card pages named in incoming wins belong to this repair.
+  for (const code of new Set(Object.values(right).flatMap((r) => r.c || []))) {
+    const [kind, id] = code.split(':'), keys = kind.endsWith('g') ? ['glowCards', 'glowSpare', 'glowPity'] : ['cards', 'cardSpare', 'cardPity']
+    for (const key of keys) if (num(other[key]?.[id]) > num(out[key]?.[id])) {
+      if (out[key] === main[key]) out[key] = { ...main[key] }
+      out[key][id] = other[key][id]
+    }
+  }
+  const side = (f, rc) => ({ farm: { ...f, walk: { ...f.walk, rc } } })
+  const { farm } = mergeWalk({}, side(main, left), side(other, right), { farm: out })
+  farm.walk = { ...farm.walk, rc: trim({ ...main.walk?.rc, ...farm.walk.rc }) }
+  return farm
+}
 /** receipts of the shared copy that one device has undone or settled differently since */
 export const movedOf = (rb, ...rcs) => Object.keys(rb).filter((k) => !rb[k].no && rcs.some((rc) => rc[k] && (rc[k].no || rc[k].t !== rb[k].t)))
 /** rules = what the land has to say (land/merge.js): no(id, receipt) → true when it cannot count, lost(id) tells it of every one that does not */

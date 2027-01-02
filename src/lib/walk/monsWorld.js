@@ -1,5 +1,6 @@
 /** What each monster of the seven other lands does: designed with Codex on 30 Dec 2026 (owner: "ปรึกษา Codex ให้ดีเรื่องนิสัยของมอน รวมถึงพลังและสกิล"). Data only; the rules of every kind are in fight.js, the words of `if` in mons.js. */
 /** brain, element that hurts it (el) and that it resists (res), what it does by itself (p), how to answer it, its moves */
+export const COMMANDS = 5, RECOVER = 0.2
 export const WORLD = {
   slime_g: { b: 'beast', el: 'fire', res: 'bolt', p: null, tip: 'รีบทุบโล่ก่อนมันห่อใบไม้เพิ่ม ไฟช่วยเจาะได้เร็ว',
     m: [{ k: 'hit', say: 'เด้งชน', m: 0.9, t: 'p', w: 4 }, { k: 'shell', say: 'ห่อเมล็ดด้วยใบไม้', to0: 'self', w: 2, sig: 1, if: 'shield<2' }] },
@@ -27,10 +28,10 @@ export const WORLD = {
     m: [{ k: 'hit', say: 'จิกขนม', m: 0.9, t: 'p', w: 3 }, { k: 'mana', say: 'คาบมานาหนึ่งหน่วย', take: 1, keep: 1, w: 4, sig: 1, if: 'mana>0&&!loot' }, { k: 'guard', say: 'ซุกของใต้ปีก', w: 2, if: 'loot' }] },
   worm_m: { b: 'beast', el: 'ice', res: 'bolt', p: null, tip: 'ลงมือสำคัญก่อนพื้นพลิก เตรียมส่งไม้ต่อชดเชยคิวที่ช้า',
     m: [{ k: 'hit', say: 'สะบัดหาง', m: 1, t: 'p', w: 3 }, { k: 'hit', say: 'พลิกดินทั้งแปลง', m: 0.45, t: 'p', all: 1, late: 0.2, w: 2, sig: 1, slow: 0.35 }] },
-  scarecrow: { b: 'chief', el: 'fire', res: null, p: null, tip: 'เก็บไฟไว้ตอนอีกามา ทุบโล่หุ่นหยุดเร่งฝูงก่อนตามของคืน',
+  scarecrow: { b: 'chief', el: 'fire', res: null, p: null, tip: 'คราดหักแล้วตะปูไม่ปลิวใส่ทั้งทีม เสาหักแล้วอีกายังมาแต่คิวเท่าเดิม',
     m: [{ k: 'hit', say: 'ฟางบาด', m: 0.9, t: 'm', w: 3 }, { k: 'hit', say: 'ตะปูเก่าปลิวทั่ว', m: 0.5, t: 'm', all: 1, w: 2 }, { k: 'call', say: 'ปลุกฝูงอีกา', call: ['crow', 'crow'], w: 99, once: 1, if: 'hp<.6' }, { k: 'rush', say: 'สั่นเสาเร่งฝูงกา', w: 5, sig: 1, frail: 1, if: 'phase2&&mates' }, { k: 'hit', say: 'ฟางพันแขน', m: 0.8, t: 'm', weak: 1, w: 2, if: 'phase2' }] },
-  king_slime: { b: 'chief', el: 'fire', res: 'bolt', p: null, tip: 'กำจัดร่างเล็กก่อน 35% เก็บไฟเจาะโล่ขัดการรวมร่างและท่าทับ',
-    m: [{ k: 'hit', say: 'มงกุฎกระแทก', m: 1, t: 'p', w: 3 }, { k: 'hit', say: 'คลื่นเมือกทั่วทุ่ง', m: 0.5, t: 'p', all: 1, w: 2 }, { k: 'call', say: 'แบ่งร่างเฝ้าเมล็ด', call: ['slime_g', 'slime_g'], w: 99, once: 1, if: 'hp<.65' }, { k: 'shell', say: 'หุ้มเกราะให้ลูก', to0: 'mate', w: 3, if: 'phase2&&mates' }, { k: 'mend', say: 'รวมเมือกคืนชีวิต', v: 0.2, w: 99, once: 1, frail: 1, sig: 1, if: 'hp<.35' }, { k: 'gather', say: 'อุ้มน้ำเต็มร่าง', w: 3, frail: 1, if: 'phase3&&!gathered' }, { k: 'hit', say: 'ทิ้งตัวทับ', m: 1.2, t: 'p', w: 4, if: 'phase3' }] },
+  king_slime: { b: 'chief', el: 'fire', res: 'bolt', p: null, tip: `หักมงกุฎแล้วลูกไม่มีโล่ บอสอดฟื้น HP ${RECOVER * 100}% ถ้ารีบปิดงานให้หักผิววุ้น`,
+    m: [{ k: 'hit', say: 'มงกุฎกระแทก', m: 1, t: 'p', w: 3 }, { k: 'hit', say: 'คลื่นเมือกทั่วทุ่ง', m: 0.5, t: 'p', all: 1, w: 2 }, { k: 'call', say: 'แบ่งร่างเฝ้าเมล็ด', call: ['slime_g', 'slime_g'], w: 99, once: 1, if: 'hp<.65' }, { k: 'shell', say: 'หุ้มเกราะให้ลูก', to0: 'mate', w: 3, if: 'phase2&&mates' }, { k: 'mend', say: 'รวมเมือกคืนชีวิต', v: RECOVER, w: 99, once: 1, frail: 1, sig: 1, if: 'hp<.35' }, { k: 'gather', say: 'อุ้มน้ำเต็มร่าง', w: 3, frail: 1, if: 'phase3&&!gathered' }, { k: 'hit', say: 'ทิ้งตัวทับ', m: 1.2, t: 'p', w: 4, if: 'phase3' }] },
   mole: { b: 'chief', el: 'ice', res: 'bolt', p: null, tip: 'วางกับดักระหว่างมันขุด ให้คนเลือดน้อยเตรียมรับตอนโผล่',
     m: [{ k: 'hit', say: 'กรงเล็บนักขุด', m: 1, t: 'p', w: 3 }, { k: 'hit', say: 'ไฟหมวกแยงตา', m: 0.8, t: 'm', blind: 1, w: 2 }, { k: 'dig', say: 'ขุดทางลัดใต้ทีม', w: 3, sig: 1, next: { k: 'hit', say: 'งัดแนวหลัง', m: 1.8, t: 'p', big: 1, slow: 0.35, weakest: 1 } }] },
   rockling: { b: 'beast', el: 'bolt', res: 'fire', p: 'thick', tip: 'ใช้สายฟ้าเร่งเจาะตัวนี้ก่อนมันเติมโล่ให้เพื่อนทุกช่วงพัก',
@@ -119,7 +120,7 @@ export const WORLD = {
     m: [{ k: 'hit', say: 'หมัดทรายอัดแน่น', m: 1.2, t: 'p', w: 3 }, { k: 'swap', say: 'กลับชั้นทรายแก้ว', w: 3, sig: 1 }, { k: 'gather', say: 'ดูดทรายเข้ากำปั้น', w: 3, frail: 1, if: '!gathered' }] },
   pharaoh: { b: 'chief', el: 'fire', res: 'bolt', p: null, tip: 'รักษาก่อนคำสาปลง เก็บล้างหมู่ไว้เฟสสอง ใช้ไฟปิดมัมมี่แล้วทุบโล่',
     m: [{ k: 'hit', say: 'คทาพิพากษา', m: 1.05, t: 'm', w: 3 }, { k: 'hit', say: 'คำสาปสุสานทั้งทีม', m: 0.45, t: 'm', all: 1, curse: 1, slow: 0.4, w: 3, sig: 1 }, { k: 'mana', say: 'เก็บภาษีมานาสอง', take: 2, keep: 1, w: 2, if: 'mana>=2&&!loot' }, { k: 'call', say: 'เปิดประชุมผู้เฝ้าบ่อ', call: ['mummy', 'jackal'], w: 99, once: 1, if: 'hp<.55' }, { k: 'hit', say: 'ตัดสินผู้ต้องสาป', m: 1.8, t: 'm', big: 1, slow: 0.4, want: 'curse', w: 4, if: 'phase2&&hasCurse' }] },
-  sphinx: { b: 'chief', el: null, res: null, p: null, tip: 'เก็บมานาและคิวไว้ตอบ ดาบเวทรับ แล้วรับเวทดาบ ให้ครบในสี่คำสั่ง',
+  sphinx: { b: 'chief', el: null, res: null, p: null, tip: `ตอบตามลำดับใน ${COMMANDS} คำสั่ง รอบแรกดาบ เวท กัน รอบต่อไปกัน เวท ดาบ`,
     m: [{ k: 'hit', say: 'อุ้งเท้าผู้เฝ้าหอ', m: 1.1, t: 'p', w: 3 }, { k: 'hit', say: 'ทรายลบชื่อบ่อ', m: 0.85, t: 'm', blind: 1, w: 2 }, { k: 'swap', say: 'สลับด้านศิลาจารึก', w: 3, if: '!trialActive' }, { k: 'signal', say: 'บ่อแรก ดาบ เวท รับ', seq: ['p', 'm', 'd'], m: 0.55, t: 'm', all: 1, w: 99, once: 1, sig: 1, if: 'hp<.7&&!trialActive' }, { k: 'mana', say: 'ยึดมานาค่าผ่านทาง', take: 2, keep: 1, w: 3, if: 'phase2&&mana>=2&&!loot&&!trialActive' }, { k: 'signal', say: 'บ่อท้าย รับ เวท ดาบ', seq: ['d', 'm', 'p'], m: 0.7, t: 'm', all: 1, w: 99, once: 1, if: 'hp<.35&&!trialActive' }, { k: 'hit', say: 'คำตัดสินแห่งหอแผนที่', m: 1.9, t: 'm', big: 1, slow: 0.45, w: 3, if: 'phase3&&!trialActive' }] },
   yeti_jr: { b: 'beast', el: 'fire', res: 'ice', p: null, tip: 'ให้คนที่เล่นไปแล้วรับเชือก จะเสียจังหวะน้อยกว่า',
     m: [{ k: 'hit', say: 'เหวี่ยงกำปั้น', m: 1.1, t: 'p', w: 4 }, { k: 'hit', say: 'ผูกปมถ่วงเท้า', m: 0.85, t: 'p', late: 0.4, w: 3, sig: 1 }, { k: 'hit', say: 'ทุบหิมะเต็มแรง', m: 1.9, t: 'p', big: 1, slow: 0.4, w: 2 }] },

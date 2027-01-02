@@ -1154,7 +1154,7 @@ export function useRpg() {
   const walkTake = (id) => { const f = F(); leaseSave(LS.take(f, id, Date.now(), stamNow()), f) }, walkAway = (id) => { const f = F(); leaseSave(LS.away(f, id), f) }, walkLeave = (id) => { const f = F(); leaseSave(LS.leave(f, id, Date.now(), rpg.energy.stamina), f) }, walkSettle = () => { const f = F(); leaseSave(LS.settle(f, Date.now(), rpg.energy.stamina), f) }
   const keepBoss = (on) => setFarm({ keepBoss: !!on })
   const walkWin = (enc, mons, o = {}) => {
-    const wk = weekKey(), r = FI.win(F(), enc, mons, handCtx(), { even: o.even, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
+    const wk = weekKey(), r = FI.win(F(), enc, mons, handCtx(), { even: o.even, keeps: o.keeps, right: o.right, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
     const f = tally({ ...r.farm, walk: { ...r.farm.walk, at: { ...r.farm.walk.at, ...(o.at || {}), t: Date.now() }, hold: null } }, 'games', todayBkk())
     if (r.fiat) pay(r.fiat, 0, { id: `ec${enc.id}`, icon: '🛒', text: `ขายอุปกรณ์อัตโนมัติ ${r.sold} ชิ้น` }, { farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } }); else saveFarm(f)
     return r
@@ -1168,7 +1168,7 @@ export function useRpg() {
   /** the deep of the hunt (lib/walk/deep.js): a track, the marked quarry, an old gate, an evening at the fire */
   const walkTrack = (land, clue, day) => { const n = day === todayBkk() ? DP.readTrack(F(), land, day, clue) : null; if (n) saveFarm(n); return !!n }
   const walkQuarry = (land, mons, o = {}) => {
-    const wk = weekKey(), r = DP.winQuarry(F(), land, o.day || todayBkk(), mons, handCtx(), { even: o.even, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
+    const wk = weekKey(), r = DP.winQuarry(F(), land, o.day || todayBkk(), mons, handCtx(), { even: o.even, keeps: o.keeps, right: o.right, marks: (loot) => QB.marksOf(wk, { won: loot }) }); if (!r) return null
     const f = tally({ ...r.farm, walk: { ...r.farm.walk, at: { ...r.farm.walk.at, ...(o.at || {}), t: Date.now() }, hold: null } }, 'games', todayBkk())
     if (r.fiat) pay(r.fiat, 0, { id: `ecqr${land}${o.day || todayBkk()}`, icon: '🛒', text: `ขายอุปกรณ์อัตโนมัติ ${r.sold} ชิ้น` }, { farm: f.lvBase ? f : { ...f, lvBase: rpg.lvBase } }); else saveFarm(f); return r
   }

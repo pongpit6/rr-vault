@@ -18,6 +18,7 @@ import { GameSkin } from '../ui'
 import { lazyPage } from '../../lib/lazyPage'
 import ItemIcon from '../ItemIcon'
 import { tapMode, setTapMode, TAPS } from './beat'
+const { clearInterval, setInterval } = globalThis
 
 const EquipPage = lazyPage(() => import('../EquipKit').then((m) => ({ default: m.EquipPage })))
 const StatPointsCard = lazyPage(() => import('../PowerKit').then((m) => ({ default: m.StatPointsCard })))
@@ -29,20 +30,26 @@ export const pointsOf = (rpg) => Object.fromEntries((rpg.party || []).filter((p)
 export const healsOf = (farm) => Object.keys(HU.HEALS).filter((k) => k === 'potion' || FIELD_ITEMS.includes(k) || k === 'soup').map((k) => [k, k === 'potion' ? farm.potions || 0 : farm.walk?.kit?.[k] || 0]).filter(([, n]) => n > 0)
 
 const TABS = [['bag', 'Bag', 'ของใช้'], ['gear', 'Gear', 'ของสวมใส่'], ['growth', 'Growth', 'แต้มและสกิล'], ['battle', 'Battle', 'การต่อสู้']]
-export default function Menu({ rpg, hp, wd, useThing, level, onLevel, load, onLoad, team, quick, onQuick, tab0 = 'bag' }) {
+export default function Menu({ pet, pickup, togglePickup, leftHand, switchHand, rpg, hp, wd, applyThing, level, onLevel, load, onLoad, team, quick, onQuick, tab0 = 'bag' }) {
   const [tab, setTab] = useState(tab0), [who, setWho] = useState(team[0]), pts = pointsOf(rpg), best = useMemo(() => bestGear(rpg.farm, team), [rpg.farm.eq, team.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const dot = { gear: best.list.length > 0, growth: Object.values(pts).some(([a, b]) => a + b > 0) || rpg.freePts > 0 }
   return <div className="wk-menu" data-tab={tab}>
     <nav className="m-tabs" role="tablist">{TABS.map(([k, en, th]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx('tap'); setTab(k) }} data-testid={k === 'battle' ? 'bag-battle' : `menu-${k}`}><b>{en}</b><small>{th}</small>{dot[k] && <i aria-label="มีอะไรให้ทำ" />}</button>)}</nav>
-    {tab === 'bag' && <Things rpg={rpg} hp={hp} wd={wd} team={team} useThing={useThing} quick={quick} onQuick={onQuick} />}
+    {tab === 'bag' && <Things rpg={rpg} hp={hp} wd={wd} team={team} applyThing={applyThing} quick={quick} onQuick={onQuick} />}
     {tab === 'gear' && <Gear rpg={rpg} team={team} who={who} setWho={setWho} best={best} />}
     {tab === 'growth' && <Growth rpg={rpg} pts={pts} />}
+    {tab === 'battle' && <button className="wk-go wide" type="button" aria-pressed={leftHand} onClick={switchHand} data-testid="walk-hand">Hand · {leftHand ? 'มือซ้าย' : 'มือขวา'} กดเพื่อสลับข้าง</button>}
+    {tab === 'battle' && <button type="button" className={`wk-go wide wk-pickup${pickup ? '' : ' alt'}`} aria-pressed={pickup} data-testid="walk-pet-pickup" onClick={togglePickup}>
+      {pet && <img alt="" width="48" height="48" src={`./sprites/${pet.id}${rpg.petStage > 1 ? '_' + rpg.petStage : ''}.png`} />}
+      <span>Pet pickup<i>{!pet ? 'เลือกเพื่อนที่ Party › Pets' : pickup ? `${rpg.pet?.name || 'เพื่อน'} · เที่ยวละ ${pet.load} ชิ้น` : 'เดินไปด้วยกัน เราเก็บของเอง'}</i></span>
+      <b>{pickup ? 'เปิด' : 'ปิด'}</b>
+    </button>}
     {tab === 'battle' && <Battle rpg={rpg} team={team} level={level} onLevel={onLevel} load={load} onLoad={onLoad} />}
   </div>
 }
 
 /* ---------------- Bag ---------------- */
-function Things({ rpg, hp, wd, team, useThing, quick, onQuick }) {
+function Things({ rpg, hp, wd, team, applyThing, quick, onQuick }) {
   const [, tick] = useReducer((n) => n + 1, 0); useEffect(() => { const id = setInterval(tick, 15e3); return () => clearInterval(id) }, []) // minutes that run out while the bag is open
   const [part, setPart] = useState('use'), [pick, setPick] = useState(null), w = rpg.farm.walk || {}, kit = w.kit || {}, up = w.up || {}, idle = w.idle?.to > Date.now() ? w.idle : null, boost = up.stew > 0 ? 1.2 : 1
   const heals = healsOf(rpg.farm), has = (k) => kit[k] > 0, ready = FIELD_ITEMS.filter((k) => has(k) && !HU.HEALS[k]), fight = FIGHT_ITEMS.filter((k) => has(k) && !HU.HEALS[k]), days = Object.keys(CRAFTS).filter((k) => has(k) && CRAFTS[k].use === 'idle')
@@ -50,12 +57,12 @@ function Things({ rpg, hp, wd, team, useThing, quick, onQuick }) {
   const on = Object.keys(up).filter((k) => CRAFTS[k] && up[k] && (!CRAFTS[k].mins || lasts(w, k))).map((k) => (CRAFTS[k].mins ? `${CRAFTS[k].th} อีก ${Math.ceil((up[k] - Date.now()) / 6e4)} นาที` : ['stew', 'whet', 'mantle'].includes(k) ? `${CRAFTS[k].th} อีก ${up[k]} ไฟต์` : CRAFTS[k].th))
   const row = (k, n, act) => <div key={k} className="wk-craft" data-on={pick === k ? 1 : undefined} data-testid={`bag-${k}`}><span className="wk-slot"><ThingIcon id={k} size={40} /><em>{n}</em></span><div className="min-w-0 flex-1"><b>{thingTh(k)}</b><small>{k === 'potion' ? 'ฟื้น HP 60% ให้ 1 คน ปลุกคนล้มในไฟต์ได้' : CRAFTS[k].txt}</small></div>{act}</div>
   return <>
-    <div className="m-team" data-pick={cure && one ? 1 : undefined}>{team.map((m) => { const now = [hp[m] ?? 1, wd[m] || 0], next = cure && !gone ? to(m) : null, gets = next ? Math.round((next.hp - now[0]) * 100) : 0; return <button key={m} type="button" disabled={!cure || gone || !one || HU.whole(hp, wd, [m])} onClick={() => useThing(pick, m)} data-testid={`heal-${m}`}><Face id={m} size={40} /><span><b>{TH[m]}</b><Life hp={next ? next.hp : now[0]} wd={next ? next.wd : now[1]} from={next ? now[0] : null} /><small>{Math.round(now[0] * 100)}%{gets > 0 ? <em> +{gets}</em> : now[1] > 0.004 ? ` แผล ${Math.round(now[1] * 100)}` : ''}</small></span></button> })}</div>
+    <div className="m-team" data-pick={cure && one ? 1 : undefined}>{team.map((m) => { const now = [hp[m] ?? 1, wd[m] || 0], next = cure && !gone ? to(m) : null, gets = next ? Math.round((next.hp - now[0]) * 100) : 0; return <button key={m} type="button" disabled={!cure || gone || !one || HU.whole(hp, wd, [m])} onClick={() => applyThing(pick, m)} data-testid={`heal-${m}`}><Face id={m} size={40} /><span><b>{TH[m]}</b><Life hp={next ? next.hp : now[0]} wd={next ? next.wd : now[1]} from={next ? now[0] : null} /><small>{Math.round(now[0] * 100)}%{gets > 0 ? <em> +{gets}</em> : now[1] > 0.004 ? ` แผล ${Math.round(now[1] * 100)}` : ''}</small></span></button> })}</div>
     <p className="wk-note" data-testid="bag-say">{cure && !gone ? (one ? `${thingTh(pick)}: แตะคนที่จะให้ใช้` : `${thingTh(pick)}: แถบสว่างคือที่จะฟื้น`) : on.length || idle ? <span data-testid="bag-ready">เตรียมไว้แล้ว: {[...on, ...(idle ? [`${CRAFTS[idle.id].th} อีก ${Math.ceil((idle.to - Date.now()) / 36e5)} ชั่วโมง`] : [])].join(' · ')}</span> : 'แถบแดงเข้มคือแผล ใช้อาหาร ยา หรือกองไฟ'}</p>
     <nav className="m-sub">{[['use', 'ของใช้'], ['mat', 'วัสดุและซาก']].map(([k, t]) => <button key={k} type="button" className={part === k ? 'on' : ''} onClick={() => { sfx('tap'); setPart(k); setPick(null) }} data-testid={`bag-part-${k}`}>{t}</button>)}</nav>
     {part === 'mat' ? <Mats rpg={rpg} /> : <>
-      {heals.length > 0 && <><h3>รักษา <small>กดดาวเพื่อวางช่องลัดบนจอ ได้ {QUICK} ช่อง</small></h3>{heals.map(([k, n]) => row(k, n, <span className="m-acts"><button type="button" className="m-pin" aria-pressed={quick.includes(k)} aria-label="ช่องลัด" onClick={() => { sfx('tap'); onQuick(quick.includes(k) ? quick.filter((x) => x !== k) : [...quick, k].slice(-QUICK)) }} data-testid={`pin-${k}`}>{quick.includes(k) ? '★' : '☆'}</button>{pick === k && !(HU.HEALS[k][1] === 'one') ? <button type="button" className="wk-go" onClick={() => useThing(k)} data-testid={`use-${k}`}>ยืนยัน</button> : <button type="button" className="wk-go" aria-pressed={pick === k} onClick={() => { sfx('tap'); setPick(pick === k ? null : k) }} data-testid={`use-${k}`}>{pick === k ? 'เลือกคน' : 'ใช้'}</button>}</span>))}</>}
-      {ready.length > 0 && <><h3>เตรียมตัว</h3>{ready.map((k) => row(k, kit[k], <button type="button" className="wk-go" onClick={() => useThing(k)} data-testid={`use-${k}`}>ใช้</button>))}</>}
+      {heals.length > 0 && <><h3>รักษา <small>กดดาวเพื่อวางช่องลัดบนจอ ได้ {QUICK} ช่อง</small></h3>{heals.map(([k, n]) => row(k, n, <span className="m-acts"><button type="button" className="m-pin" aria-pressed={quick.includes(k)} aria-label="ช่องลัด" onClick={() => { sfx('tap'); onQuick(quick.includes(k) ? quick.filter((x) => x !== k) : [...quick, k].slice(-QUICK)) }} data-testid={`pin-${k}`}>{quick.includes(k) ? '★' : '☆'}</button>{pick === k && !(HU.HEALS[k][1] === 'one') ? <button type="button" className="wk-go" onClick={() => applyThing(k)} data-testid={`use-${k}`}>ยืนยัน</button> : <button type="button" className="wk-go" aria-pressed={pick === k} onClick={() => { sfx('tap'); setPick(pick === k ? null : k) }} data-testid={`use-${k}`}>{pick === k ? 'เลือกคน' : 'ใช้'}</button>}</span>))}</>}
+      {ready.length > 0 && <><h3>เตรียมตัว</h3>{ready.map((k) => row(k, kit[k], <button type="button" className="wk-go" onClick={() => applyThing(k)} data-testid={`use-${k}`}>ใช้</button>))}</>}
       {days.length > 0 && <><h3>มีผลหลายวัน</h3>{days.map((k) => row(k, kit[k], <button type="button" className="wk-go" onClick={() => { if (rpg.walkIdle(k)) sfx('perfect') }} data-testid={`use-${k}`}>ใช้</button>))}</>}
       {fight.length > 0 && <><h3>ใช้ตอนสู้ <small>กด ITEM ในไฟต์</small></h3>{fight.map((k) => row(k, kit[k], null))}</>}
       {!heals.length && !ready.length && !days.length && !fight.length && <p className="wk-note">ยังไม่มีของ ให้ช่างในเมืองคราฟจากของที่ล่าได้ หรือหาจากหีบตามแมพ</p>}</>}
@@ -66,7 +73,7 @@ function Mats({ rpg }) {
   const [sel, setSel] = useState(null), bag = rpg.farm.bag || {}, rank = (k) => (k.startsWith('t:') ? { boss: 1, elite: 2 }[MON_BY_ID[k.slice(2)]?.kind] || 4 : MATS[k]?.rare ? 0 : 3), list = Object.entries(bag).filter(([k, n]) => n > 0 && (k.startsWith('t:') ? MON_BY_ID[k.slice(2)] : MATS[k])).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1])
   const makes = (k) => { const m = k.startsWith('t:') && MON_BY_ID[k.slice(2)], key = m ? `${m.map}:${{ normal: 'N', elite: 'E', boss: 'B' }[m.kind]}` : k; return Object.values(CRAFTS).filter((c) => c.need[key]).map((c) => c.th) }
   if (!list.length) return <p className="wk-note">ยังไม่มีวัสดุ เก็บตามทางหรือล่ามอน</p>
-  return <><div className="m-mats">{list.map(([k, n]) => <button key={k} type="button" aria-pressed={sel === k} onClick={() => { sfx('tap'); setSel(sel === k ? null : k) }} title={itemName(k)} data-testid="mat"><ItemIcon k={k} size={34} /><em>{n > 999 ? '999+' : n}</em></button>)}</div>
+  return <><div className="m-mats">{list.map(([k, n]) => <button key={k} type="button" aria-pressed={sel === k} onClick={() => { sfx('tap'); setSel(sel === k ? null : k) }} title={itemName(k)} data-item={k} data-testid="mat"><ItemIcon k={k} size={34} /><em>{n > 999 ? '999+' : n}</em></button>)}</div>
     {sel && bag[sel] > 0 && <div className="wk-craft m-what" data-testid="mat-what"><span className="wk-slot"><ItemIcon k={sel} size={40} /></span><div><b>{itemName(sel)} ×{bag[sel]}</b>{!sel.startsWith('t:') && <small>{matUse(sel)}</small>}{sel.startsWith('t:') && <small>ขายได้ชิ้นละ {itemPrice(sel)} FIAT</small>}{makes(sel).length > 0 && <small>ช่างในเมืองใช้คราฟ: {makes(sel).join(' ')}</small>}{sel.startsWith('t:') && MON_BY_ID[sel.slice(2)].kind === 'normal' && <small>3 ชิ้นใช้จุดกองไฟในดินแดนที่มันอยู่</small>}</div></div>}</>
 }
 

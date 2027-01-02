@@ -7,6 +7,7 @@ import { standing } from '../../lib/walk/field'
 import { MAP_BY_ID, MAPS as LANDS, mapUnlocked } from '../../lib/farm'
 import { SHORT } from '../../lib/walk/need'
 import { sfx } from '../../lib/sfx'
+const { Image } = globalThis
 
 /** the surroundings of the stone, from the true picture of the place. lv = the level of Land for the town */
 function Plot({ id, lv }) {

@@ -3,6 +3,7 @@
 import { groundOf } from './ground'
 import { still } from '../BattleScene'
 import { picNow, sigOf, lights, pinsOf, PIN } from './mappic'
+const { performance } = globalThis
 const REACH = 12.5, Z = 12 // how many cells from the middle to the rim; pixels of the small picture for a cell
 /** the middle of a way out, in px of the map */
 export const doorAt = (m, e) => (e.side === 'N' ? [(e.at + 1) * 32, 30] : e.side === 'S' ? [(e.at + 1) * 32, m.py - 18] : e.side === 'W' ? [20, (e.at + 1) * 32] : [m.px - 20, (e.at + 1) * 32])

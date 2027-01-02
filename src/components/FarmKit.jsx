@@ -1,3 +1,6 @@
+import { ANSWER, SIGN, STAMP } from '../lib/walk/mons'
+import { PartPic } from './walk/PartPic'
+import { PARTS, FX } from '../lib/walk/parts'
 import { EnTitle, En } from './EnTitle'
 import { bkNow } from '../lib/bkkDate'
 import { Help, Info } from './IconChips'
@@ -884,6 +887,7 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
   const [form, setForm] = useState('normal')
   useEffect(() => setForm('normal'), [mon?.id])
   if (!mon) return null
+  const count = Object.keys(rpg?.farm?.walk?.reads?.[mon.id] || {}).length, sig = SIGN[mon.id]
   const map = MAP_BY_ID[mon.map], known = seen > 0, g = form === 'glow', gKnown = glow > 0
   return (
     <Sheet open onClose={onClose} title={g ? (gKnown ? `${mon.name} (เรืองแสง)` : '??? (ร่างเรืองแสง)') : known ? mon.name : '??? (ยังไม่เคยเจอ)'}>
@@ -893,6 +897,8 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <div className="flex-1 text-center text-[11px] text-slate-500">{pos}</div>
           <button className="px-btn px-3 py-1 text-xs" onClick={() => onNav(1)} aria-label="ตัวถัดไป" data-testid="mon-next">▶</button>
         </div>}
+        {known && sig && <div className="text-sm" data-testid="mon-answers"><b>{sig.say} · {count}/{STAMP}</b> {count >= STAMP ? <strong className="px-btn inline-block px-2" data-testid="mon-stamp">READ · {ANSWER[sig.answer][1]}</strong> : 'แก้ท่าให้ครบเพื่อรับตรา'}</div>}
+        {known && PARTS[mon.id]?.map(([, th, fx]) => <p key={fx} className="text-sm"><PartPic id={fx} /> <b>{th} · {rpg?.farm?.walk?.keeps?.[fx] ? 'เก็บแล้ว' : 'ยังไม่เคยหัก'}</b> {FX[fx]}</p>)}
         <div className="flex gap-1 text-xs" data-testid="mon-form">
           <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'is-off'}`}>Normal</button>
           <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'is-off'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> Glowing Form</button>

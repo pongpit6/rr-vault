@@ -5,12 +5,13 @@
  */
 import { useEffect, useRef } from 'react'
 import { motionOn } from '../../lib/juice'
+const { cancelAnimationFrame, navigator, performance, requestAnimationFrame, window } = globalThis
 /** [ms to the blow, ± PERFECT, ± GOOD] */
 export const BEATS = { base: [480, 55, 130], skill: [620, 60, 145], song: [760, 75, 170], light: [580, 60, 145], heavy: [850, 70, 165], boss: [1050, 75, 180] }
 const LAG = 35 // a screen shows a picture and takes a touch a little late
 export const TAPS = { normal: ['ปกติ', 'ช่วง PERFECT และ GOOD ตามปกติ'], wide: ['ช่วงกว้าง', 'ช่วงกดกว้างขึ้นครึ่งหนึ่ง'], off: ['ไม่ใช้จังหวะ', 'ทุกท่าออกผลปกติเอง ไม่ต้องกด'] }
-export const tapMode = () => { try { const v = localStorage.getItem('wk_tap'); return TAPS[v] ? v : 'normal' } catch { return 'normal' } }
-export const setTapMode = (v) => { try { localStorage.setItem('wk_tap', v) } catch { /* private window */ } }
+export const tapMode = () => { try { const v = window.localStorage.getItem('wk_tap'); return TAPS[v] ? v : 'normal' } catch { return 'normal' } }
+export const setTapMode = (v) => { try { window.localStorage.setItem('wk_tap', v) } catch { /* private window */ } }
 
 /** one blow at a time. go() → 0 missed, 1 GOOD, 2 PERFECT. o.told(grade, side) comes the moment it is decided, long before the blow lands (owner 31 Dec 2026: "มันดูไม่ออก … ว่าเรากดดีไม่ดี เพราะเราต้องโฟกัสที่เกจ"); side -1 = too early, 1 = too late, u = where the marks stood at the press by the same clock as the grade, 1 = in the middle */
 export function makeJudge() {

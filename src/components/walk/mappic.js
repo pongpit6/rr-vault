@@ -5,6 +5,7 @@
 import { groundOf } from './ground'
 import { PROP, LIT } from '../../lib/walk/lands'
 import { tile } from '../../lib/walk/grid'
+const { Image, document } = globalThis
 const imgs = {}, img = (n) => (imgs[n] ??= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `./sprites/${n}.png` }))
 /** what else than the map itself stands there: a short text that changes when it changes */
 export const sigOf = (s) => [...(s.extra || []), ...(s.ents || []).filter((e) => e.prop)].map((o) => `${o.k || o.prop}${o.img || ''}${Math.round(o.x)},${Math.round(o.y)}`).join('|') + (s.beds?.length || s.flat?.length ? `b${s.beds.map((b) => `${b.x},${b.y}${b.v.crop ? 1 : 0}`).join('')}f${s.flat.map((b) => `${b.x},${b.y}`).join('')}` : '')

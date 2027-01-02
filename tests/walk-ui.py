@@ -11,7 +11,10 @@ with sync_playwright() as p:
     farm=lambda: pg.evaluate("()=>window.__walk.R.current.farm"); put=lambda x,y: (pg.evaluate("([x,y])=>{const a=window.__walk.s.me;a.x=x*32;a.y=y*32;a.path=null;a.hold=null}",[x,y]),pg.wait_for_timeout(800))
     def go(m,x,y): pg.evaluate("([m,x,y])=>window.__walk.enter(m,{x,y})",[m,x,y]); pg.wait_for_timeout(1300)
     def quiet(): pg.evaluate("()=>{const s=window.__walk.s;s.packs=[];s.safe=99}")
-    app.goto(pg,'adv','hunt',1500); app.goto(pg,'adv','hunt',2000); T('walk-town').click(); pg.wait_for_timeout(2300); ok(T('walk').get_attribute('data-map')=='town','the door leads to the town')
+    app.goto(pg,'adv','hunt',1500); app.goto(pg,'adv','hunt',2000)
+    # Keep this walk manual. pet-pickup-ui covers the default. check-walk covers races with the hero.
+    pg.evaluate("()=>localStorage.setItem('wk_pet_pickup','0')")
+    T('walk-town').click(); pg.wait_for_timeout(2300); ok(T('walk').get_attribute('data-map')=='town','the door leads to the town')
     x0=pg.evaluate("()=>window.__walk.s.me.x"); pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(600); pg.keyboard.up('ArrowRight'); ok(pg.evaluate("()=>window.__walk.s.me.x")>x0+30,'arrows walk')
     y0=pg.evaluate("()=>window.__walk.s.me.y"); bx=T('walk-canvas').bounding_box(); (pg.touchscreen.tap if W<700 else pg.mouse.click)(bx['x']+bx['width']*.5,bx['y']+bx['height']*.5-150); pg.wait_for_timeout(900); ok(pg.evaluate("()=>window.__walk.s.me.y")<y0-20,'a tap on the ground walks there')
     T('walk-sheet-x').click() if T('walk-sheet-x').count() else None; put(22,27.8); pg.wait_for_timeout(600); shot('smith'); ok(T('walk-use').count()==1,'the smith can be spoken to'); T('walk-use').click(); pg.wait_for_timeout(300); shot('talk'); T('talk-quest').click() if T('talk-quest').count() else None; w=farm()['bag']['wood']; T('q-go-sm1').click(); pg.wait_for_timeout(500); g=farm(); ok(g['walk']['open'].get('g_bridge') and g['bag']['wood']==w-12,'handing in repairs the bridge'); ok(T('q-go-sm1').count()==0,'and only once'); shot('handed')
@@ -27,6 +30,14 @@ with sync_playwright() as p:
     T('walk-sheet-x').click(); pg.wait_for_timeout(200)
     T('walk-bag').click(); T('use-notes').click(); pg.wait_for_timeout(200); ok(farm()['walk']['up'].get('notes')==1,'the notebook is ready for the next fight'); T('walk-sheet-x').click() if T('walk-sheet-x').count() else None
     go('f2',27.6,13.8); quiet(); T('walk-use').click(); pg.wait_for_timeout(900); ok(farm()['walk']['open'].get('g_thorn')==1,'Pyre burns the thorns'); shot('thorn')
+    ok(pg.evaluate("""() => {
+        const s = window.__walk.s, c = s.cv.getBoundingClientRect()
+        const messages = [...document.querySelectorAll('.wk-toasts > span')].map(e => e.getBoundingClientRect()).filter(r => r.height)
+        return s.doors.filter(o => o.box).every(o => {
+            const [l,t,r,b] = o.box.map(n => n / s.dpr)
+            return messages.every(m => c.left+r <= m.left || c.left+l >= m.right || c.top+b <= m.top || c.top+t >= m.bottom)
+        })
+    }"""),'the thorn message leaves the exit and its tap area clear')
     # a won fight
     def meet(first,hp=None):
         pg.evaluate("([first,hp])=>{const w=window.__walk; if(hp) w.hp.current={knight:hp,healer:hp,mage:hp,ranger:hp}; const p=w.s.packs.filter(q=>q.kind==='pack').sort((a,b)=>a.mons.length-b.mons.length)[0]; w.s.me.x=p.px-60; w.s.me.y=p.py; w.meet.current(p,first)}",[first,hp]); pg.wait_for_timeout(700)

@@ -9,6 +9,7 @@ import { motionOn } from '../../lib/juice'
 import { walkable } from '../../lib/walk/grid'
 import { HOURS, rainAt, skyAt, snowAt } from '../../lib/walk/sky'
 import { sfx } from '../../lib/sfx'
+const { document } = globalThis
 const TAU = Math.PI * 2, R = Math.random, mod = (a, n) => ((a % n) + n) % n, PH = { morning: 'm', day: 'd', evening: 'e', night: 'n' }, rgb = (c, a) => `rgba(${c.map(Math.round).join(',')},${a})`
 const rng = (seed) => { let s = seed * 48271 % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647 }
 
