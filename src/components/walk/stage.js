@@ -124,7 +124,7 @@ export class Stage {
   /* ---------- hands ---------- */
   toWorld(cx, cy) { const c = this.cam || { x: 0, y: 0, k: 1 }; return [(cx * this.dpr - c.x) / c.k, (cy * this.dpr - c.y) / c.k] }
   toScreen(x, y) { const c = this.cam || { x: 0, y: 0, k: 1 }; return { x: (x * c.k + c.x) / this.dpr, y: (y * c.k + c.y) / this.dpr } }
-  down(cx, cy) {
+  down(cx, cy, stick = false) {
     if (this.rod) { this.rod.down(...this.toWorld(cx, cy)); return }
     if (this.fight) {
       const [x, y] = this.toWorld(cx, cy); let b = null
@@ -142,12 +142,27 @@ export class Stage {
       }
       this.cb.onUnit?.(b?.[0] || null); return
     }
-    if (this.paused) return; this.me.hold = { x: cx, y: cy, t: performance.now() }; this.me.go = null
+    if (this.paused) return; this.me.hold = { x: cx, y: cy, t: performance.now(), stick, ox: cx, oy: cy }; this.me.go = null
   }
-  move(cx, cy) { if (this.me.hold) { this.me.hold.x = cx; this.me.hold.y = cy } }
+  move(cx, cy) {
+    const h = this.me.hold
+    if (!h) return
+    h.x = cx; h.y = cy
+    if (h.stick && Math.hypot(cx - h.ox, cy - h.oy) >= 9) h.drag = true
+  }
+  drawStick(g) {
+    const h = this.me.hold
+    if (!h?.drag || this.paused || this.rod || this.fight) return
+    const dx = h.x - h.ox, dy = h.y - h.oy, k = 1 / Math.max(1, Math.hypot(dx, dy) / 32)
+    g.save(); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.translate(h.ox, h.oy)
+    g.lineWidth = 2; g.strokeStyle = '#ffffffdd'
+    g.fillStyle = '#18102c55'; g.beginPath(); g.arc(0, 0, 51, 0, TAU); g.fill(); g.stroke()
+    g.fillStyle = '#ffffff88'; g.beginPath(); g.arc(dx * k, dy * k, 20, 0, TAU); g.fill(); g.stroke()
+    g.restore()
+  }
   up(cx, cy) {
     if (this.rod) { this.rod.up(); return }
-    const h = this.me.hold; this.me.hold = null; if (!h || this.paused || this.fight || performance.now() - h.t > 240) return
+    const h = this.me.hold; this.me.hold = null; if (!h || h.drag || this.paused || this.fight || performance.now() - h.t > 240) return
     const [x, y] = this.toWorld(cx, cy), out = this.boardAt(cx * this.dpr, cy * this.dpr) || this.doorNear(x, y); if (out) { this.toDoor(out); return } const hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
     if (hit) { this.goTo(hit); return } const p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t }
   }
@@ -158,14 +173,22 @@ export class Stage {
   doorNear(x, y) { for (const o of this.doors || []) { const [a, b] = doorAt(this.m, o.e), v = o.e.side === 'N' || o.e.side === 'S'; if (Math.abs(x - a) < (v ? 72 : 46) && Math.abs(y - b) < (v ? 46 : 72)) return o } return null }
   toDoor(o) { const [x, y] = doorAt(this.m, o.e), p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t } }
   key(k, on) { this.keys[k] = on; if (on) { this.me.path = null; this.me.go = null } }
-  let() { this.keys = {}; this.me.hold = null; this.me.path = null; this.me.v = 0 }
+  let() { this.keys = {}; this.me.hold = null; this.me.path = null; this.me.v = 0; this.moving = false; this.cv.removeAttribute?.('data-moving') }
 
   /* ---------- the walk ---------- */
   step(dt) {
     if (this.rod) { this.rod.step(dt, this); return }
     const a = this.me, m = this.m, full = motionOn().full; this.safe = Math.max(0, this.safe - dt); let dx = (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), dy = (this.keys.d ? 1 : 0) - (this.keys.u ? 1 : 0), run = !!this.keys.run || (dx || dy ? (a.kt = (a.kt || 0) + dt) > 0.7 : (a.kt = 0, false))
-    if (!dx && !dy && a.hold && performance.now() - a.hold.t > 150) { const [x, y] = this.toWorld(a.hold.x, a.hold.y), vx = x - a.x, vy = y - (a.y - 14); if (Math.hypot(vx, vy) > 12) { dx = vx; dy = vy; a.path = null; a.go = null; run = Math.hypot(vx, vy) > 74 } }
+    // A short tap still goes to a world point. A thumb drag is relative to its origin.
+    const hold = a.hold
+    if (!dx && !dy && hold?.stick && (hold.drag || performance.now() - hold.t > 240)) {
+      hold.drag = true; a.path = null
+      const vx = hold.x - hold.ox, vy = hold.y - hold.oy, length = Math.hypot(vx, vy)
+      if (length > 7) { dx = vx; dy = vy; run = length >= 32 }
+    } else if (!dx && !dy && a.hold && !hold.stick && performance.now() - a.hold.t > 150) { const [x, y] = this.toWorld(a.hold.x, a.hold.y), vx = x - a.x, vy = y - (a.y - 14); if (Math.hypot(vx, vy) > 12) { dx = vx; dy = vy; a.path = null; a.go = null; run = Math.hypot(vx, vy) > 74 } }
     if (!dx && !dy && a.path) { while (a.path.length > 1 && Math.hypot(a.path[0][0] - a.x, a.path[0][1] - a.y) < 9) a.path.shift(); const p = a.path[0], vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) < 5) { a.path.shift(); if (!a.path.length) { a.path = null; if (a.go) { const e = [...this.ents, ...this.folk].find((q) => q.key === a.go); a.go = null; if (e && Math.hypot(e.x - a.x, e.y - a.y) < 70) this.cb.onUse?.(e) } } } else { dx = vx; dy = vy; run = a.path.length > 5 } }
+    const moving = !!(dx || dy)
+    if (this.moving !== moving) { this.moving = moving; this.cv.toggleAttribute?.('data-moving', moving) }
     const now = Date.now(), G = this.gear || {}, on0 = underfoot(m, a.x, a.y), on = (on0 === 'mud' && G.boots > now) || (on0 === 'ice' && G.cloak > now) ? null : on0, wind = G.veil > now ? 0 : windAt(m, this.t), hand = !a.path; if (on !== a.on) { a.on = on; if (on) this.cb.onGround?.(on) }
     if (on === 'ice' && hand) { const l = Math.hypot(dx, dy) || 1, e = Math.min(1, dt * 2.1); a.gx = (a.gx || 0) + (dx / l - (a.gx || 0)) * (dx || dy ? e : e * 0.35); a.gy = (a.gy || 0) + (dy / l - (a.gy || 0)) * (dx || dy ? e : e * 0.35); if (Math.hypot(a.gx, a.gy) > 0.12) { dx = a.gx; dy = a.gy; run = true } } else { const l = Math.hypot(dx, dy) || 1; a.gx = dx / l; a.gy = dy / l }
     const d = Math.hypot(dx, dy), to = d ? (run ? RUN : WALK) * (a.ride ? 1.42 : 1) * (on === 'mud' ? 0.55 : on === 'ice' ? Math.min(1.15, hand ? 0.4 + Math.hypot(a.gx, a.gy) * 0.75 : 1) : 1) * (wind && Math.abs(dx) > Math.abs(dy) * 0.5 ? (Math.sign(dx) === wind ? 1.35 : 0.75) : 1) : 0; a.v += (to - a.v) * Math.min(1, dt * (d ? 10 : 18)); a.run = a.v > WALK + 18
@@ -315,7 +338,7 @@ export class Stage {
     if (f) { L.push([f.cy - 62, () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,8,22,${0.34 * f.dim})`; g.fillRect(0, 0, this.W, this.H); g.setTransform(c.k, 0, 0, c.k, c.x, c.y) }]) }
     L.sort((p, q) => p[0] - q[0]); for (const [, d] of L) d(); if (!f) for (const o of this.doors || []) this.door(g, o)
     for (const p of this.parts) if (!p.under) this.part(g, p); this.parts = this.parts.filter((p) => { p.life -= dt; if (p.k === 'px') p.ms -= dt * 1000; if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt } return p.life > 0 && !(p.k === 'px' && p.ms <= 0) })
-    if (m.vents || m.doors2) this.holes(g, m, t); this.weather(g, m, t, f); F0.over(g, this, x0, y0, x1, y1); if (this.flash > performance.now()) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, this.W, this.H); g.globalCompositeOperation = 'source-over'; g.setTransform(c.k, 0, 0, c.k, c.x, c.y) } this.light(g, c, m); g.setTransform(c.k, 0, 0, c.k, c.x, c.y); F0.glow(g, this, x0, y0, x1, y1); if (!f) this.loot.draw(g, this); if (f) this.signs(g, c, f); else if (!this.rod) { this.boards(g, c); this.marks(g, c) } this.above?.(g, c); this.numbers(g, c); if (m.lv >= 5 && !f) this.airship(g, c, m); if (this.swap) this.turn(g); if (this.mini && !f && (this.mt = (this.mt || 0) + 1) % 3 === 0) radar(this.mini, this)
+    if (m.vents || m.doors2) this.holes(g, m, t); this.weather(g, m, t, f); F0.over(g, this, x0, y0, x1, y1); if (this.flash > performance.now()) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, this.W, this.H); g.globalCompositeOperation = 'source-over'; g.setTransform(c.k, 0, 0, c.k, c.x, c.y) } this.light(g, c, m); g.setTransform(c.k, 0, 0, c.k, c.x, c.y); F0.glow(g, this, x0, y0, x1, y1); if (!f) this.loot.draw(g, this); if (f) this.signs(g, c, f); else if (!this.rod) { this.boards(g, c); this.marks(g, c) } this.above?.(g, c); this.numbers(g, c); if (m.lv >= 5 && !f) this.airship(g, c, m); if (this.swap) this.turn(g); if (this.me.hold?.drag) this.drawStick(g); if (this.mini && !f && (this.mt = (this.mt || 0) + 1) % 3 === 0) radar(this.mini, this)
   }
   /** the airship of the crystal city; it grows pale over the party, never in the way */
   airship(g, c, m) {
@@ -373,7 +396,9 @@ export class Stage {
       const hit = Math.max(22 * D, h / 2 + 6 * D)
       const msg = this.notice, under = msg?.height && X + w / 2 + 6 * D > msg.left * this.dpr && X - w / 2 - 6 * D < msg.right * this.dpr
       const lo = Math.max((this.brow || 0) * this.dpr + pad * D, under ? (msg.bottom + 6) * this.dpr : 0) + hit
-      const hi = this.H - ((this.sill || 0) + 10) * this.dpr - hit
+      const tools = this.tools
+      const aboveTools = tools && X + w / 2 + hit > tools.left * this.dpr && X - w / 2 - hit < tools.right * this.dpr
+      const hi = Math.min(this.H - ((this.sill || 0) + 10) * this.dpr, aboveTools ? (tools.top - 6) * this.dpr : Infinity) - hit
       let Y = cl(lo, hi, Y0 + { N: 46, S: -56, W: -46, E: -46 }[side] * c.k * 0.8)
       const mx = this.me.x * c.k + c.x, my = this.me.y * c.k + c.y
       if (Math.abs(mx - X) < w / 2 + 26 * c.k && Y + hit > my - 54 * c.k && Y - hit < my + 8 * c.k) {
@@ -460,6 +485,24 @@ export class Stage {
         txt(e.th, x, across ? Math.min(my - 53 * c.k, S(e.x, e.y - (e.h || 50))[1] - (e.mark || e.emo ? 34 : 8) * D) : y, 13, '#fff7ed') } }
     if (this.aim && !this.aimBoard) { const e = this.aim, [x, y] = S(e.x, e.y - 40), M = 34 * D, in0 = x > M && x < this.W - M && y > 90 * D && y < this.H - 60 * D; if (!in0) { const X = cl(M, this.W - M, x), Y = cl(100 * D, this.H - 90 * D, y), an = Math.atan2(y - Y, x - X); g.save(); g.translate(X, Y); g.rotate(an); const b = Math.sin(this.t * 5) * 3 * D; g.fillStyle = '#1b1030'; g.beginPath(); g.moveTo(16 * D + b, 0); g.lineTo(-8 * D + b, -12 * D); g.lineTo(-8 * D + b, 12 * D); g.fill(); g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(11 * D + b, 0); g.lineTo(-5 * D + b, -8 * D); g.lineTo(-5 * D + b, 8 * D); g.fill(); g.restore() } }
   }
+  // Prefer a clear space above the chosen enemy. A crowded field keeps the label in the controls.
+  placeWeak(c, f) {
+    const el = this.weakTag, v = f.V[f.target], d = this.dpr, full = this.H / d >= 730
+    const x = v && cl(92, this.W / d - 92, (v.hx * c.k + c.x) / d)
+    const head = (q) => ((q.hy - (q.big ? 113 : q.u.parts ? 97 : 68)) * c.k + c.y) / d
+    const sign = this.signBox
+    let y = v && head(v) - 36
+    // The intent sign can already occupy the headroom. Stack only over this foe's own sign.
+    if (sign && (signOf(f.S)?.id || f.target) === f.target && y < sign.y + sign.h + 4) y = Math.min(y, sign.y - 36)
+    const clear = full && v && !this.busy && !this.quiet && !v.gone && !v.dead &&
+      y >= (this.signTop || 58) + 4 && y + 32 < this.H / d - (this.low || 0) &&
+      (!sign || y + 34 <= sign.y || y >= sign.y + sign.h + 4 || x + 90 < sign.x || x - 90 > sign.x + sign.w) &&
+      !Object.values(f.V).some((q) => q !== v && !q.gone && !q.dead &&
+        Math.abs((q.hx * c.k + c.x) / d - x) < 90 + (q.big ? 66 : 44) * c.k / d &&
+        y < (q.hy * c.k + c.y) / d + 28 * this.ui && y + 34 > head(q))
+    el.toggleAttribute('data-placed', !!clear)
+    if (clear) el.style.transform = `translate(${Math.round(x - 90)}px,${Math.round(y)}px)`
+  }
   /** over the monsters in a fight: name, life, shields, and what they will do next */
   signs(g, c, f) {
     const D = this.dpr * this.ui, S = f.S, watch = signOf(S), lane = (this.signTop || 58) * this.dpr + 6 * D; this.signBox = null; g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle'; const next = this.nextFoe
@@ -506,6 +549,7 @@ export class Stage {
         this.signBox = { x: x0 / this.dpr, y: high / this.dpr, w: (Math.max(left + width, x3 + w3) - x0) / this.dpr, h: 50 * this.ui }
       }
     }
+    if (this.weakTag) this.placeWeak(c, f)
     g.textBaseline = 'alphabetic'
     // The bar and the ring share the judge's clock, including a delayed press on a held skill.
     const r = this.rg, b = r?.judge.on, v = r && f.V[r.id]

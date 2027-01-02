@@ -25,7 +25,7 @@ measure = """() => {
        Math.min(r.bottom,b.bottom)-Math.max(r.y,b.y)> .6-gap) problems.push(['collision',r,b])
    }
  }
- const hud=list('.wk-top,.wk-info,.wk-panel,.wk-pad[data-testid],.wk-stamp,.wk-hp,.wk-zoom,.wk-mini,.wk-count,.wk-quick,.wk-use,.wk-sit,.wk-found,.wk-toasts > span').map(rect)
+ const hud=list('.wk-top,.wk-info,.wk-panel,.wk-pad[data-testid],.wk-stamp,.wk-hp,.wk-shortcuts,.wk-floating-weak,.wk-zoom,.wk-mini,.wk-count,.wk-quick,.wk-use,.wk-sit,.wk-found,.wk-toasts > span').map(rect)
  if (s.fight && s.signBox) {
    const {x,y,w,h}=s.signBox, c=rect(root.querySelector('.wk-box')), left=c.x+x, top=c.y+y
    hud.push({name:'sign',x:left,y:top,right:left+w,bottom:top+h})
@@ -131,7 +131,16 @@ with sync_playwright() as p:
                 assert pg.locator('.wk-targets [data-watch]').count() == 1
                 assert pg.locator('.wk-targets [data-watch][aria-pressed="true"]').count() == 1
                 assert T('cmd-defend').get_attribute('data-answer') == 'true'
+                pg.evaluate("""()=>{const w=window.__walk, f=w.FT.unit(w.F.current,'f1')
+                  f.wp=f.wm=true; f.elSeen=true; f.slip=false
+                }""")
                 T('target-f1').click()
+                assert pg.locator('.wk-weak-chip:visible').count() == 1
+                assert T('cmd-attack').locator('.wk-hit-weak').is_visible()
+                expected=pg.evaluate("""()=>{const w=window.__walk,S=w.F.current
+                  return w.FT.hint(S,w.FT.BASE[S.turn],'f1').n
+                }""")
+                assert T('cmd-attack').locator('[data-damage]').get_attribute('data-damage') == str(expected)
                 assert T('target-f1').get_attribute('aria-pressed') == 'true'
                 T('cmd-skill').click()
                 check('skills')
