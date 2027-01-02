@@ -268,6 +268,8 @@ export default function WalkHunt({ rpg, start = null, at: startAt = null, onClos
       say('เลือกเพื่อนมาช่วยเก็บของได้ที่ Party › Pets', { ms: 4800 })
     }
   }, [pet?.id, pet?.tier, pickup]) // eslint-disable-line react-hooks/exhaustive-deps
+  const canWalk = !!map && !hud && !panel && !end && !fishing && !drill && !game && !fade && !going
+  if (shortcuts && !canWalk) setShortcuts(false)
   useEffect(() => { const s = st.current, el = top.current; if (!s || !el) return; s.mini = mini.current
     const controls = root.current.querySelector('.wk-controls')
     const notice = root.current.querySelector(showFound ? '.wk-found' : '.wk-toasts')
@@ -280,11 +282,7 @@ export default function WalkHunt({ rpg, start = null, at: startAt = null, onClos
     }
     f(); const o = new ResizeObserver(f); o.observe(el); if (notice) o.observe(notice); if (controls) o.observe(controls)
     return () => o.disconnect()
-  }, [map, hud === null, showFound, panel, end, fishing, drill, leftHand, near]) // eslint-disable-line react-hooks/exhaustive-deps
-  const canWalk = !!map && !hud && !panel && !end && !fishing && !drill && !game && !fade && !going
-  useEffect(() => {
-    if (!canWalk) setShortcuts(false)
-  }, [map, canWalk])
+  }, [map, canWalk, showFound, leftHand, near]) // eslint-disable-line react-hooks/exhaustive-deps
   const inFight = !!hud, big = hud?.big; useEffect(() => { if (!map) return; const off = pushTheme(inFight ? (big ? 'boss' : 'battle') : map === 'town' ? 'town' : MAPS[map].land); setHeat(big ? 2 : 0); return off }, [map, inFight, big])
   useEffect(() => { if (st.current) st.current.paused = !!panel || !!end || fade || drill || going || !!game || growing }, [panel, end, fade, drill, going, game, growing]); useEffect(() => { if (st.current) st.current.asleep = !!game }, [game]); useEffect(() => { if (root.current) root.current.dataset.fish = fishing ? 1 : '' }, [fishing])
   useEffect(() => { if (st.current) st.current.speed = fast ? 2 : 1; try { window.localStorage.setItem('wk_fast', fast ? '1' : '0') } catch { /* private */ } }, [fast, map])
