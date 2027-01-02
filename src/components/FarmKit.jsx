@@ -177,8 +177,8 @@ function CoreCard({ rpg, on, fx }) {
 
 /** wide screens: true at the desktop breakpoint, where the hunt scene moves to the left column beside the tabs */
 export function useWide(q = '(min-width: 1024px)') {
-  const [m, setM] = useState(() => !!globalThis.matchMedia?.(q).matches)
-  useEffect(() => { const mq = globalThis.matchMedia?.(q); if (!mq) return; const on = () => setM(mq.matches); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on) }, [q])
+  const [m, setM] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches)
+  useEffect(() => { const mq = window.matchMedia?.(q); if (!mq) return; const on = () => setM(mq.matches); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on) }, [q])
   return m
 }
 /** the live hunt: scene, boss progress, today's card, buffs and the latest fights (left column on desktop, inside the hunt tab on phones) */
@@ -351,8 +351,8 @@ function matSource(k) {
   return [as.length && `วัสดุจาก ${as.join(', ')}`, rare.length && `ของหายากจาก ${rare.join(', ')}`].filter(Boolean).join(' · ') || '—'
 }
 function useBagSort() {
-  const [sort, setSort] = useState(() => { try { return globalThis.localStorage.getItem('lq_bag_sort') || 'type' } catch { return 'type' } })
-  const next = () => { const i = SORTS.findIndex((x) => x[0] === sort), v = SORTS[(i + 1) % SORTS.length][0]; setSort(v); try { globalThis.localStorage.setItem('lq_bag_sort', v) } catch { /* */ } }
+  const [sort, setSort] = useState(() => { try { return localStorage.getItem('lq_bag_sort') || 'type' } catch { return 'type' } })
+  const next = () => { const i = SORTS.findIndex((x) => x[0] === sort), v = SORTS[(i + 1) % SORTS.length][0]; setSort(v); try { localStorage.setItem('lq_bag_sort', v) } catch { /* */ } }
   return [sort, next]
 }
 function sortBag(list, sort, price) {
@@ -823,7 +823,7 @@ function FacingCheck({ onClose }) {
     <Sheet open wide onClose={onClose} title="Facing Check · ตรวจทิศหน้ามอนสเตอร์">
       <div className="text-[12px] text-slate-600 mb-2">ทีมของเราอยู่ทาง <b className="text-amber-600">ซ้าย ◀</b> มอนสเตอร์ทุกตัวต้องมองมาทางซ้าย แตะตัวที่หันผิดเพื่อกลับด้าน (กรอบส้ม = แก้แล้ว) ใช้ในหน้าล่าทันที แล้วกดคัดลอกรายการส่งให้ Claude เพื่อบันทึกถาวร</div>
       <div className="flex gap-2 mb-2">
-        <button className="px-btn flex-1 text-[12px]" onClick={() => { try { globalThis.navigator.clipboard.writeText(list || '(ไม่มี)'); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'คัดลอกแล้ว' : `คัดลอกรายการ (${Object.keys(fix).length})`}</button>
+        <button className="px-btn flex-1 text-[12px]" onClick={() => { try { navigator.clipboard.writeText(list || '(ไม่มี)'); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'คัดลอกแล้ว' : `คัดลอกรายการ (${Object.keys(fix).length})`}</button>
         <button className="px-btn text-[12px]" onClick={() => { clearFaceFixes(); setFix({}) }}>ล้าง</button>
       </div>
       {list && <div className="px-inner p-2 text-[11px] text-amber-700 mb-2 break-words select-all" data-testid="face-list">{list}</div>}
@@ -852,8 +852,8 @@ function TarotStrip({ t }) {
 
 function PhaseBadge() {
   const [, tick] = useState(0), [open, setOpen] = useState(false) // a short chip over the fight; a tap shows the numbers for a while
-  useEffect(() => { if (!open) return; const t = globalThis.setTimeout(() => setOpen(false), 5000); return () => globalThis.clearTimeout(t) }, [open])
-  useEffect(() => { const iv = globalThis.setInterval(() => tick((x) => x + 1), 60000); return () => globalThis.clearInterval(iv) }, [])
+  useEffect(() => { if (!open) return; const t = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(t) }, [open])
+  useEffect(() => { const iv = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(iv) }, [])
   const tod = todOf(), moon = tod.id === 'night' && isFullMoon()
   const icon = tod.id === 'night' ? (moon ? 'em_fullmoon' : 'em_nighthunt') : { morning: 'em_dawn', day: 'em_day', evening: 'em_dusk' }[tod.id]
   const text = tod.id === 'night'
@@ -887,7 +887,7 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
   const [form, setForm] = useState('normal')
   useEffect(() => setForm('normal'), [mon?.id])
   if (!mon) return null
-  const count = Object.keys(rpg.farm.walk?.reads?.[mon.id] || {}).length, sig = SIGN[mon.id]
+  const count = Object.keys(rpg?.farm?.walk?.reads?.[mon.id] || {}).length, sig = SIGN[mon.id]
   const map = MAP_BY_ID[mon.map], known = seen > 0, g = form === 'glow', gKnown = glow > 0
   return (
     <Sheet open onClose={onClose} title={g ? (gKnown ? `${mon.name} (เรืองแสง)` : '??? (ร่างเรืองแสง)') : known ? mon.name : '??? (ยังไม่เคยเจอ)'}>
@@ -898,7 +898,7 @@ function MonSheet({ rpg, mon, seen, glow = 0, onClose, onNav, pos, onItem }) {
           <button className="px-btn px-3 py-1 text-xs" onClick={() => onNav(1)} aria-label="ตัวถัดไป" data-testid="mon-next">▶</button>
         </div>}
         {known && sig && <div className="text-sm" data-testid="mon-answers"><b>{sig.say} · {count}/{STAMP}</b> {count >= STAMP ? <strong className="px-btn inline-block px-2" data-testid="mon-stamp">READ · {ANSWER[sig.answer][1]}</strong> : 'แก้ท่าให้ครบเพื่อรับตรา'}</div>}
-        {known && PARTS[mon.id]?.map(([, th, fx]) => <p key={fx} className="text-sm"><PartPic id={fx} /> <b>{th} · {rpg.farm.walk?.keeps?.[fx] ? 'เก็บแล้ว' : 'ยังไม่เคยหัก'}</b> {FX[fx]}</p>)}
+        {known && PARTS[mon.id]?.map(([, th, fx]) => <p key={fx} className="text-sm"><PartPic id={fx} /> <b>{th} · {rpg?.farm?.walk?.keeps?.[fx] ? 'เก็บแล้ว' : 'ยังไม่เคยหัก'}</b> {FX[fx]}</p>)}
         <div className="flex gap-1 text-xs" data-testid="mon-form">
           <button onClick={() => setForm('normal')} className={`px-btn px-2 py-1 ${!g ? 'ring-2 ring-slate-900' : 'is-off'}`}>Normal</button>
           <button onClick={() => setForm('glow')} className={`px-btn px-2 py-1 flex items-center gap-1 ${g ? 'ring-2 ring-slate-900' : 'is-off'}`} data-testid="mon-form-glow"><Emo k="em_glow" size={14} /> Glowing Form</button>

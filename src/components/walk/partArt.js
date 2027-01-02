@@ -1,5 +1,6 @@
 import { PIECES, lit } from '../../lib/walk/parts'
 import { motionOn } from '../../lib/juice'
+const { document } = globalThis
 
 // Boss sheets move individual pieces between wind-up, strike, stagger and defeat.
 // Standing positions also drive the touch targets in Stage.
@@ -80,7 +81,7 @@ let layer
 export function drawParts(g, u, v, im, frame, size, aim, time) {
   // Do the cuts on a small transparent layer so the chipped edge only colours opaque pixels.
   if (!layer) {
-    const c = globalThis.document.createElement('canvas'); c.width = c.height = 128
+    const c = document.createElement('canvas'); c.width = c.height = 128
     layer = c.getContext('2d'); layer.imageSmoothingEnabled = false
   }
   const a = layer, paint = (ctx) => ctx.drawImage(im, frame * im.height, 0, im.height, im.height, 0, 0, 128, 128)

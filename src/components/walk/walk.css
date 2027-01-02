@@ -464,7 +464,8 @@ body:has(> .wk) .ui-sheet-wrap { z-index: 95; }
 .wk[data-testid="walk"] .wk-toasts, .wk[data-testid="walk"] .wk-found { top: calc(var(--head) + 70px); bottom: auto; left: var(--west); right: calc(var(--east) + 136px); width: auto; transform: none; justify-items: start; }
 .wk[data-testid="walk"] .wk-toasts span { max-width: 100%; padding: 4px 6px; line-height: 1.4; }
 .wk[data-testid="walk"] .wk-toasts span:nth-last-child(n+3) { display: none; }
-.wk[data-testid="walk"] .wk-found ~ .wk-toasts { display: none; }
+.wk[data-testid="walk"] .wk-toasts > span[data-pickup] { background-color: #211334; }
+.wk[data-testid="walk"] .wk-toasts > span[data-rare] { background-color: #4a2c0a; }
 .wk[data-fight] .wk-toasts { display: none; }
 .wk[data-testid="walk"] .wk-found { display: grid; grid-template-columns: 40px minmax(0,1fr) 44px 44px; gap: 8px; }
 .wk[data-testid="walk"] .wk-found button { min-width: 44px; min-height: 44px; }

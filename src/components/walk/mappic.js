@@ -5,12 +5,13 @@
 import { groundOf } from './ground'
 import { PROP, LIT } from '../../lib/walk/lands'
 import { tile } from '../../lib/walk/grid'
-const imgs = {}, img = (n) => (imgs[n] ??= new Promise((ok) => { const i = new globalThis.Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `./sprites/${n}.png` }))
+const { Image, document } = globalThis
+const imgs = {}, img = (n) => (imgs[n] ??= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `./sprites/${n}.png` }))
 /** what else than the map itself stands there: a short text that changes when it changes */
 export const sigOf = (s) => [...(s.extra || []), ...(s.ents || []).filter((e) => e.prop)].map((o) => `${o.k || o.prop}${o.img || ''}${Math.round(o.x)},${Math.round(o.y)}`).join('|') + (s.beds?.length || s.flat?.length ? `b${s.beds.map((b) => `${b.x},${b.y}${b.v.crop ? 1 : 0}`).join('')}f${s.flat.map((b) => `${b.x},${b.y}`).join('')}` : '')
 /** z = pixels of a cell. things = more things in px of the map [{ k, img, x, y }] */
 export async function paintMap(m, z, { things = [], beds = [], flat = [] } = {}) {
-  const G = groundOf(m), q = z / 32, c = Object.assign(globalThis.document.createElement('canvas'), { width: m.w * z, height: m.h * z }), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+  const G = groundOf(m), q = z / 32, c = Object.assign(document.createElement('canvas'), { width: m.w * z, height: m.h * z }), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
   const all = [...m.things, ...things].filter((o) => o.k === 'decor' || (PROP[o.k]?.img && (PROP[o.k].w > 40 || PROP[o.k].h > 90 || things.includes(o)))), names = [...new Set(all.map((o) => (o.k === 'decor' ? o.img : PROP[o.k].img)))]
   const [base, water, stone, mud, bridge, soil, path, ...pics] = await Promise.all([img(G.tile), img(G.liquid), img('dw_t_plaza'), m.bog ? img('dw_t_mud') : null, m.bridge?.length ? img(m.bridgePic || 'wk_bridge') : null, beds.length ? img('land_soil') : null, flat.length ? img('ld_path') : null, ...names.map(img)]), P = Object.fromEntries(names.map((n, i) => [n, pics[i]])); if (!base) return c
   const put = (t, i, x, y) => g.drawImage(t, (i % 4) * 32 + 0.5, (i >> 2) * 32 + 0.5, 31, 31, x * z, y * z, z + 0.4, z + 0.4)

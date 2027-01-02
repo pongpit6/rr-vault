@@ -941,3 +941,27 @@ Owner's wish of 1 January 2027: usable for real learning, as easy as for somebod
 - Keep the pet to one side of the party’s trail and route both legs around obstacles. Wait for the nearest ordinary piece if it lands later. Path checks cover six directions and all 96 gathering sites.
 - The first medal hid the entire pickup on both screens. Use the existing board signal to queue celebrations through delivery, the count and the open bag. The screen walk checks the medal still appears afterwards.
 - Keep the pet clear of trees at the south edge. The bag icon marks the delivery point. A visible exit carries its own direction arrow and its tap area moves with the label to clear the hero.
+
+## 145. Walk review after the screen tests (1 Jan 2027)
+
+- A fatal counter ends the monster’s action before any follow-up effect. A stopped phase retries its own move with the current part damage. A relay can answer a guard step in the Sphinx trial. The ambush message uses the first turn on the line.
+- On first sync and clean pulls, keep the permanent pages from every available copy. Repair missing pages through the existing revision check. The rest of a clean pull stays exactly as the server sent it.
+- Use the bag’s rarity for drops. Show each pickup count before the equipment offer, merging matching pieces. The offer gets its full time when visible. Tests cover all seven reports without changing any balance thresholds.
+
+## 146. Closing after victory and reading the next move (2 Jan 2027)
+
+- Flush a pending local save on hidden or pagehide. Both use the usual write for all items. A second event with no pending save does nothing.
+- Two different wins can record the same first break. Keep both receipts and one entry on the shelf.
+- Toad King waits two actions after a stopped call. A broken claw or horn weakens an open trial too. Refresh the answer after a stance or item change. Use the fight's move order for the next line on the HUD.
+- Added regressions for all six reports, including canvas text at four sizes. No balance thresholds changed.
+
+## 147. Walk lint and screen edges (2 Jan 2027)
+
+- Phone screenshots showed a clipped weakness label at victory and a message over the Red Ring exit. Keep hit text within the field and measure the message with the existing observer so the exit and its tap area move together.
+
+## 148. First sync and the last blow (2 Jan 2027)
+
+- On first contact, reconcile unmatched hunt and gather receipts and their rewards. Keep the existing save choice for everything else. Write a win and the party’s condition before playing the last hit, including one-stroke wins.
+- A trial keeps five commands. If one attack type is gone, use the remaining basic attack for unanswered steps. A skeleton’s return replaces its shield, so the blow that felled it still answers the original shield. Draw the extra shield on glowing monsters.
+- Keep the pet’s unfinished deliveries in the pickup queue through a fight or map change. Common gear goes with ordinary drops. Use the requested pitchfork sentence in the book and a short version during combat.
+- Restored the original lint configuration. Bind browser APIs in the walk modules that use them. Added regressions for the eight reports, including a screen check during the last boss hit.

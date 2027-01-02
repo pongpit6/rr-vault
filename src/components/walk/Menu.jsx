@@ -18,6 +18,7 @@ import { GameSkin } from '../ui'
 import { lazyPage } from '../../lib/lazyPage'
 import ItemIcon from '../ItemIcon'
 import { tapMode, setTapMode, TAPS } from './beat'
+const { clearInterval, setInterval } = globalThis
 
 const EquipPage = lazyPage(() => import('../EquipKit').then((m) => ({ default: m.EquipPage })))
 const StatPointsCard = lazyPage(() => import('../PowerKit').then((m) => ({ default: m.StatPointsCard })))
@@ -49,7 +50,7 @@ export default function Menu({ pet, pickup, togglePickup, leftHand, switchHand, 
 
 /* ---------------- Bag ---------------- */
 function Things({ rpg, hp, wd, team, applyThing, quick, onQuick }) {
-  const [, tick] = useReducer((n) => n + 1, 0); useEffect(() => { const id = globalThis.setInterval(tick, 15e3); return () => globalThis.clearInterval(id) }, []) // minutes that run out while the bag is open
+  const [, tick] = useReducer((n) => n + 1, 0); useEffect(() => { const id = setInterval(tick, 15e3); return () => clearInterval(id) }, []) // minutes that run out while the bag is open
   const [part, setPart] = useState('use'), [pick, setPick] = useState(null), w = rpg.farm.walk || {}, kit = w.kit || {}, up = w.up || {}, idle = w.idle?.to > Date.now() ? w.idle : null, boost = up.stew > 0 ? 1.2 : 1
   const heals = healsOf(rpg.farm), has = (k) => kit[k] > 0, ready = FIELD_ITEMS.filter((k) => has(k) && !HU.HEALS[k]), fight = FIGHT_ITEMS.filter((k) => has(k) && !HU.HEALS[k]), days = Object.keys(CRAFTS).filter((k) => has(k) && CRAFTS[k].use === 'idle')
   const cure = pick && HU.HEALS[pick], one = cure?.[1] === 'one', to = (m) => HU.heal(hp, wd, m, cure[0] * boost), gone = cure && !heals.some(([k]) => k === pick)

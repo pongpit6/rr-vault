@@ -7,11 +7,21 @@ import { motionOn } from '../../lib/juice'
 import { Fetcher, send } from '../../lib/walk/pet'
 import { drawPxIcon, hasPx } from '../px'
 import { itemIcon } from '../../lib/farm'
+import { tierInfo, TIERS } from '../../lib/rarity'
 import { CRAFTS } from '../../lib/walk/craft'
 import { walkable, findPath } from '../../lib/walk/grid'
 import { sfx } from '../../lib/sfx'
 import { rowOf } from '../land/art'
 export const REACH = 40
+export const bagDrop = (id, n) => ({ k: 'item', id, n, rare: tierInfo(id).rank >= TIERS.rare.rank })
+// Equipment uses its own zero-based scale, starting with Common, Rare, Epic.
+export const gearDrop = (id) => ({ k: 'eq', id, n: 1, rare: id.r > 0 })
+// Several pieces of the same drop share one place in the queue, even behind other deliveries.
+export function queuePickup(lines, line) {
+  const old = lines.find((x) => x.key === line.key)
+  if (!old) return [...lines, line]
+  return lines.map((x) => x === old ? { ...line, n: x.n + line.n } : x)
+}
 const SIZE = 25, GRIP = 17
 const flies = (id) => id === 'pet_owl' || id === 'pet_drake' || id === 'pet_phoenix'
 export function drawPiece(g, p, x, y, z) {

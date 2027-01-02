@@ -18,7 +18,7 @@
 import { meet } from './walk/hurt'
 import { agreed, mergeLast, mergeOn } from './walk/lease'
 import { STAMP } from './walk/mons'
-import { mergeWalk } from './walk/receipts'
+import { firstWalk, mergeWalk } from './walk/receipts'
 import { plotMoney } from './townMerge'
 import { landRules, mergeLand, newer as landNewer, WHOLE } from './land/merge'
 import { agree, bestMedal, mergeDeals, mergeProgress, oneRun, stock } from './receipts'
@@ -131,20 +131,36 @@ export function mergeGame3(base, local, remote) {
   // the walk and the land: every receipt once, with what the land has to say about it
   const landed = (o) => { const rules = landRules(b, l, r, o); return mergeLand(b, l, r, mergeWalk(b, l, r, o, rules), rules) }
   const whole = both ? field(once(clocks(landed(mergeDeals(b, l, r, out, deal)), l, r), l, r, newer), l, r) : out
-  let data = T ? T.settle(whole) : whole
-  // Pages are permanent, even if an older client omits them or both hands won the same encounter differently.
-  if (data?.farm) {
-    const books = [b, l, r].map((d) => d?.farm?.walk), keys = Object.keys(Object.assign({}, ...books.map((w) => w?.keeps)))
-    const mons = Object.keys(Object.assign({}, ...books.map((w) => w?.reads)))
-    if (mons.length) {
-      const reads = {}
-      for (const mon of mons) {
-        const ids = Object.keys(Object.assign({}, ...books.map((w) => w?.reads?.[mon]))).sort().slice(0, STAMP)
-        reads[mon] = Object.fromEntries(ids.map((id) => [id, 1]))
-      }
-      data = { ...data, farm: { ...data.farm, walk: { ...data.farm.walk, reads } } }
-    }
-    if (keys.length) data = { ...data, farm: { ...data.farm, walk: { ...data.farm.walk, keeps: Object.fromEntries(keys.map((k) => [k, 1])) } } }
-  }
+  const data = withWalkBooks(T ? T.settle(whole) : whole, b, l, r)
   return { data, push: !same(data, remote.data) }
+}
+
+/** On first sync the usual winner keeps its settings. Its walk book also includes
+ * the other device's unpaid encounters, before normalizing the permanent pages. */
+export function firstWalkBooks(data, other) {
+  const farm = firstWalk(data.farm, other.farm)
+  return withWalkBooks(farm === data.farm ? data : { ...data, farm }, other)
+}
+
+/** Permanent pages survive even a clean pull from an older app. Keep the input object when
+ * nothing is missing so a different server key order never triggers another upload. */
+export function withWalkBooks(data, ...copies) {
+  if (!isObj(data)) return data
+  const w = data.farm?.walk, books = [w, ...copies.map((d) => d?.farm?.walk)].filter(Boolean)
+  let keeps = w?.keeps, reads = w?.reads
+  // Different spawns can both have a first break. Their receipts add, the shelf is a set.
+  for (const book of books) {
+    for (const id of Object.keys(book.keeps || {})) if (book.keeps[id] && keeps?.[id] !== 1) {
+      if (keeps === w?.keeps) keeps = { ...keeps }
+      keeps[id] = 1
+    }
+    for (const [mon, page] of Object.entries(book.reads || {})) {
+      const old = reads?.[mon] || {}, ids = Object.keys({ ...old, ...page }).sort().slice(0, STAMP)
+      if (ids.length === Object.keys(old).length && ids.every((id) => old[id])) continue
+      if (reads === w?.reads) reads = { ...reads }
+      reads[mon] = Object.fromEntries(ids.map((id) => [id, 1]))
+    }
+  }
+  if (keeps === w?.keeps && reads === w?.reads) return data
+  return { ...data, farm: { ...data.farm, walk: { ...w, ...(keeps && { keeps }), ...(reads && { reads }) } } }
 }

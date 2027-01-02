@@ -33,7 +33,96 @@ for (const foes of [['deer'], ['bat', 'monkey'], ['wolf', 'wolf', 'wolf']]) { co
 { const mk = (foes, o = {}) => FT.begin({ power: land * 1.4, party: team, foes, seed: 9, ...o }), turn = (s, id, mana = 10) => { const u = FT.unit(s, id); u.at = s.t; s.turn = id; s.mana = mana; s.extra = null; s.relay = null; return u }, has = (ev, e, to) => ev?.some((x) => x.e === e && (!to || x.to === to)), foeGo = (s, u, plan) => { u.plan = { say: 'x', ...plan }; u.halt = false; u.at = s.t; s.turn = u.id; return FT.foeTurn(s) }
   for (const w of FT.TEAM) { ok(FT.LEARN[w].length === 8, `${w} has eight skills`); ok(FT.carried({}, w, 1).length === 3 && FT.carried({}, w, 4).length === 4 && FT.carried({}, w, 8).length === 5, `${w}: three, four, five by level`); ok(FT.carried({ [w]: [FT.LEARN[w].at(-1)] }, w, 1).every((k) => !FT.SKILLS[k].lv), `${w}: nothing above his level`); ok(FT.DEFEND[w], `${w} defends in his own way`) }
   for (const [k, q] of Object.entries(FT.SKILLS)) ok(q.txt.length <= 44 && q.th && pic('walk_skills2'), `${k}: a text that fits`)
+  {
+    const s = mk(['toad_king'], { first: 'us', seed: 1, power: P.monPower(D.MON_BY_ID.toad_king) }), f = FT.unit(s, 'f0')
+    ok(f.plan.k === 'call' && has(FT.act(s, 'bash', f.id), 'read') && f.halt, 'Bash interrupts the frog call')
+    FT.pass(s, 'keep')
+    let blows = 0
+    for (let i = 0; i < 40 && f.acts < 1 + FT.COOLDOWN; i++) {
+      if (s.turn !== f.id) FT.defend(s)
+      else if (has(FT.foeTurn(s), 'hurt')) blows++
+    }
+    ok(blows === 2 && s.right.toad_king === 1 && f.plan.k === 'call', 'Toad King attacks twice before DEFEND can answer another call')
+  }
+  {
+    const s = mk(['bat'], { first: 'us', stance: 'burst', seed: 32, power: P.monPower(D.MON_BY_ID.bat) * 1.5 }), f = FT.unit(s, 'f0')
+    f.hp = 59; FT.wait(s)
+    ok(f.plan.answer === 'finish' && FT.setStance(s, 'conserve'), 'Burst can finish the bat in one hit')
+    const copy = FT.clone(s)
+    ok(FT.act(copy, FT.BASE[copy.turn], f.id).some((e) => e.e === 'hit' && e.n === 58), 'the same attack falls one HP short in Conserve')
+    ok(f.plan.answer === 'heal' && has(FT.act(s, 'mend', 'knight'), 'read'), 'the sign changes to a working answer with the stance')
+  }
+  for (const [mon, part] of [['sphinx', 'claw'], ['ice_dragon', 'horn']]) {
+    const s = mk([mon], { first: 'us' }), f = FT.unit(s, 'f0')
+    f.sh = 100; f.max = 1e9; f.hp = 6e8; FT.plan(s, f)
+    const damage = f.plan.m
+    foeGo(s, f, f.plan)
+    for (let i = 1; i <= 5; i++) {
+      turn(s, 'mage')
+      if (i === 4) { f.parts.find((p) => p.id === part).hp = 1; FT.aimAt(s, f.id, part) }
+      const ev = FT.act(s, 'spark', f.id)
+      if (i === 4) ok(has(ev, 'snap') && s.trial?.left === 1, mon + ' loses the part on trial command four')
+      if (i === 5) ok(has(ev, 'failed') && f.plan.k === 'hit' && f.plan.m === damage / 2, mon + ' halves the pending punishment on failure')
+    }
+  }
+  for (const [pair, attack] of [[['knight', 'ranger'], 'p'], [['healer', 'mage'], 'm']]) {
+    const s = mk(['sphinx'], { seed: 7 }), f = FT.unit(s, 'f0')
+    f.sh = 100; f.max = 1e9; f.hp = 6e8
+    FT.plan(s, f)
+    for (const u of FT.alive(s, 'us')) if (!pair.includes(u.id)) u.hp = 0
+    const ev = foeGo(s, f, f.plan)
+    ok(s.trial.left === 5 && s.trial.seq.join() === [attack, attack, 'd'].join() && ev.find((x) => x.e === 'signal').seq === s.trial.seq, 'only the two surviving attacks are asked for ' + pair)
+    for (const id of pair) { turn(s, id, 0); FT.act(s, FT.BASE[id], f.id) }
+    turn(s, pair[0], 0)
+    ok(has(FT.defend(s), 'solved') && !s.trial, 'riddle can be solved without a potion or mana ' + pair)
+  }
+  {
+    const s = mk(['skeleton'], { first: 'us', seed: 1, power: P.monPower(D.MON_BY_ID.skeleton) }), f = FT.unit(s, 'f0')
+    f.sh = 1; f.hp = 103
+    const hand = FT.unit(s, 'ranger')
+    hand.at = s.t; hand.atk = 250
+    FT.wait(s)
+    ok(s.turn === hand.id && f.plan.answer === 'shield', 'ATTACK is offered on the last shield before a skeleton rises')
+    const ev = FT.act(s, FT.BASE[hand.id], f.id)
+    ok(has(ev, 'getup') && has(ev, 'read') && f.hp > 0 && f.halt && s.right.skeleton === 1, 'a lethal hit answers the old shield even when the skeleton revives')
+    turn(s, f.id)
+    ok(has(FT.foeTurn(s), 'halted') && !f.screen, 'revival cannot restore the interrupted move')
+  }
   // DEFEND: half, its gift not twice in a row
+  { // The extra command is the last chance to answer the first riddle.
+    const s = mk(['sphinx'], { seed: 7, power: P.monPower(D.MON_BY_ID.sphinx) }), f = FT.unit(s, 'f0')
+    f.hp = f.max * 0.6; FT.plan(s, f); foeGo(s, f, f.plan)
+    turn(s, 'healer'); FT.defend(s); turn(s, 'ranger'); FT.defend(s)
+    turn(s, 'knight'); FT.act(s, 'slash', f.id)
+    f.sh = 1; turn(s, 'mage'); FT.act(s, 'spark', f.id)
+    ok(s.trial.left === 1 && s.trial.i === 2 && s.relay?.from === 'mage', 'the fourth command broke the shield')
+    FT.pass(s, 'knight')
+    const at = FT.unit(s, 'knight').at
+    ok(FT.canDefend(s) && has(FT.defend(s), 'solved') && !s.trial && !s.extra && FT.unit(s, 'knight').at === at, 'Sphinx accepts the last DEFEND on a relay without spending the next turn')
+  }
+  {
+    const s = mk(['frost_knight'], { first: 'us', power: P.monPower(D.MON_BY_ID.frost_knight) }), f = FT.unit(s, 'f0')
+    f.parts.find((p) => p.id === 'shield').hp = 1
+    FT.aimAt(s, f.id, 'shield')
+    ok(f.plan.k === 'horn' && FT.act(s, FT.BASE[s.turn], f.id).some((e) => e.e === 'snap' && e.timed), 'Frost Knight loses the lit shield')
+    turn(s, f.id); FT.foeTurn(s)
+    ok(f.plan.i === 0 && f.plan.k === 'hit' && f.plan.m < 1 && f.firm, 'shield opener retries in weakened form')
+    f.hp = f.max * 0.5; turn(s, f.id); FT.foeTurn(s)
+    ok(f.did?.includes(0) && !f.firm && !f.horn && f.plan.k === 'call', 'only the opener has used its interruption')
+    s.relay = { from: 'mage', foe: f.id }
+    ok(has(FT.pass(s, 'knight'), 'halt'), 'a knight can still stop the penguin summon')
+    turn(s, f.id); FT.foeTurn(s)
+    ok(f.plan.k === 'call' && f.firm && !FT.alive(s, 'foe').some((q) => q.mon === 'penguin'), 'the call waits one turn')
+    turn(s, f.id); FT.foeTurn(s)
+    ok(FT.alive(s, 'foe').filter((q) => q.mon === 'penguin').length === 1, 'one penguin arrives after the interruption')
+  }
+  {
+    const s = mk(L.packOf('s1', 'f', 0), { seed: 134, first: 'foe', party: [team[0]], power: P.monPower(D.MON_BY_ID.turtle_s), loadout: { knight: ['ripo'] } }), f = FT.unit(s, 'f0')
+    f.hp = 1; FT.act(s, 'ripo')
+    ok(f.mon === 'turtle_s' && f.plan.k === 'mend' && s.turn === f.id && FT.unit(s, 'knight').ripo, 'swamp turtle announces a healing blow against riposte')
+    const ev = FT.foeTurn(s)
+    ok(has(ev, 'down', f.id) && !has(ev, 'heal') && s.end === 'win' && ev.filter((e) => e.e === 'end').length === 1, 'riposte ends the healing blow before it can heal')
+  }
   { const s = mk(['bat']), k = turn(s, 'knight'); FT.defend(s); ok(k.def && k.courage === 1, 'the hero defends and gains courage'); turn(s, 'knight'); FT.defend(s); ok(k.courage === 1, 'not twice in a row'); const a = mk(['bat'], { seed: 4 }), b = mk(['bat'], { seed: 4 }), hurt = (z, d) => { const m = FT.unit(z, 'mage'); m.def = d; return foeGo(z, FT.unit(z, 'f0'), { k: 'hit', m: 1, t: 'p', to: 'mage' }).find((e) => e.e === 'hurt').n }; const full = hurt(a, false), half = hurt(b, true); ok(Math.abs(half / full - 0.5) < 0.03, `half the damage: ${half} of ${full}`) }
   { const s = mk(['bat']), u = turn(s, 'mage', 3); FT.defend(s); ok(s.mana === 5 && u.lastKey === 'defend', 'Pyre gathers two mana') } { const s = mk(['bat']), u = turn(s, 'ranger'); const t = s.t; FT.defend(s); ok(Math.abs(u.at - t - 0.75 / u.spd) < 1e-6, 'Finn comes sooner') }
   // waiting: once, behind the next, nothing ends or begins anew
@@ -188,6 +277,7 @@ const emptyF = () => ({ ...F.emptyFarm(), bag: {} }), ctx = { power: land * 3, s
   ok(seconds >= 15 && seconds <= 25 && med('careful', 'turns') <= 18 && med('basic', 'turns') <= 23, 'the field stays quick')
 }
 { const P0 = await X('walk/parts.js')
+  ok(P0.FX['scarecrow:pitch'] === 'คราดหักแล้ว หุ่นจะใช้ท่าฟางบาดใส่คนเดียวแทนการซัดตะปูใส่ทั้งทีม', 'pitchfork explains the change from the whole team to one target')
   const { PartPic } = await v.ssrLoadModule('/src/components/walk/PartPic.jsx')
   const tiles = new Set(Object.keys(P0.PIECES).map((id) => PartPic({ id })?.props.style.background))
   const sheet = readFileSync('public/sprites/wk_parts.png')
@@ -256,6 +346,12 @@ const emptyF = () => ({ ...F.emptyFarm(), bag: {} }), ctx = { power: land * 3, s
   const join = (b, l, r) => GM.mergeGame3({ farm: b }, { data: { farm: l }, rev: 2 }, { data: { farm: r }, rev: 1 }).data.farm
   const a = win('king_slime:crown'), b = win('king_slime:jelly'), both = join(f, a, b), old = structuredClone(both); delete old.walk.keeps
   ok(Object.keys(both.walk.keeps).length === 2 && Object.keys(join(both, both, old).walk.keeps).length === 2 && both.kills.meadow === a.kills.meadow, 'two keepsakes even on one pack, one payment, older client')
+  const intact = FI.win(f, enc, [{ id: 'king_slime' }], ctx, { now: t0 }).farm
+  const later = FI.win(intact, { ...enc, id: 'w:m3:boss:1' }, [{ id: 'king_slime' }], ctx, { keeps: ['king_slime:crown'], now: FI.backAt(intact.walk.sp[enc.key], enc.key, 'boss') }).farm
+  for (const merged of [join(f, a, later), join(f, later, a)]) {
+    ok(merged.walk.keeps['king_slime:crown'] === 1 && merged.kills.meadow === later.kills.meadow && merged.huntXp.total === later.huntXp.total, 'different spawns pay both wins but keep only one crown')
+    ok(join(a, merged, a).walk.keeps['king_slime:crown'] === 1, 'the crown remains unique on the next sync')
+  }
 }
 { const f = emptyF(), l = FI.standing(f, 'f1', t0), e = l.find((x) => x.mons.length === 2), r = FI.win(f, e, e.mons.map((id) => ({ id })), ctx, { now: t0 }); ok(r && r.farm.kills.forest === 2, 'every monster of a pack is a kill'); ok(FI.win(r.farm, e, [{ id: 'wolf' }], ctx, { now: t0 }) === null, 'the same pack pays once')
   ok(!FI.standing(r.farm, 'f1', t0 + 20 * 6e4).some((x) => x.key === e.key) && FI.standing(r.farm, 'f1', t0 + 36 * 6e4).some((x) => x.key === e.key && x.id !== e.id), 'it comes back after 25 to 35 minutes with a new number') }
@@ -377,9 +473,22 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
 // Exercise the real camera and callout layout without loading bitmap sheets in Node.
 {
   globalThis.Image = class {}
-  const { Stage, signCommand } = await v.ssrLoadModule('/src/components/walk/stage.js'), field = L.build('m1')
+  const { Stage, signCommand, openingLine } = await v.ssrLoadModule('/src/components/walk/stage.js'), field = L.build('m1')
+  for (const foes of [['spider'], ['spider', 'wolf']]) {
+    const s = FT.begin({ power: land, party: team, foes, first: 'foe', seed: 7 })
+    const ours = FT.unit(s, s.turn).side === 'us', [line] = openingLine(s, 'foe')
+    ok(ours === (foes.length === 1) && (ours ? line.includes('เราได้ออกท่าก่อน') : line.includes('ได้ตีก่อนเรา')), 'ambush describes the actual first hand ' + foes)
+  }
   const { doorAt } = await v.ssrLoadModule('/src/components/walk/radar.js')
   for (const [width, height, signTop, low] of [[360, 640, 203, 179], [390, 844, 203, 179], [844, 390, 58, 0], [1920, 950, 58, 154]]) {
+    { // A finishing blow can put the label past the edge of the camera.
+      const s = Object.create(Stage.prototype), d = width < 900 ? 2 : 1, draws = []
+      Object.assign(s, { W: width * d, dpr: d, nums: [], t: 0 })
+      for (const x of [-12, width + 12]) s.word(x, 150, 'WEAK')
+      s.t = 0.14
+      s.numbers({ setTransform() {}, measureText: () => ({ width: 60 * d }), strokeText() {}, fillText: (_, x) => draws.push(x / d) }, { k: d, x: 0, y: 0 })
+      ok(draws.length === 2 && draws[0] >= 36 && draws[1] <= width - 36 && draws[1] > draws[0], width + ' both weakness labels stay on screen')
+    }
     for (const side of ['N','E','S','W']) {
       const s = Object.create(Stage.prototype), d = width < 900 ? 2 : 1, door = { e: { side, at: 29 }, th: 'เมืองของเรา' }
       Object.assign(s, { cv: {}, brow: 58, sill: width < 900 ? 64 : 0, m: { px: 1920, py: 1920 }, shake: 0, doors: [door] })
@@ -391,6 +500,15 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
       const [l,t,r,b] = door.box
       ok(s.aimBoard && words[0]?.includes('เมืองของเรา') && l >= 0 && r <= s.W && t >= 58 * d && b <= s.H && b - t >= 44 * d && s.boardAt((l+r)/2,(t+b)/2) === door, width + ' one readable tappable exit ' + side)
       ok(X < l - 20 * c.k || X > r + 20 * c.k || Y < t || Y - 50 * c.k > b, width + ' exit clears the hero ' + side)
+      if (side === 'W' && width < 700) {
+        s.notice = { left: 8, right: width - 136, bottom: 180, height: 52 }
+        s.me = { x: x + 240, y: y + 240 }
+        const draw = () => s.boards({ setTransform() {}, fillRect() {}, fillText() {}, measureText: () => ({ width: 98 * d }) }, { k: d, x: -x * d, y: (150 - y) * d })
+        draw()
+        ok(door.box[1] >= 186 * d && !s.boardAt(50 * d, 150 * d), width + ' message clears exit and its tap area')
+        s.notice = null; draw()
+        ok(s.boardAt(50 * d, 150 * d) === door, width + ' exit returns when the message fades')
+      }
     }
     for (const edge of [10, 1990]) {
       const s = Object.create(Stage.prototype), d = width < 900 ? 2 : 1
@@ -399,7 +517,7 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
       const c = s.camera(0.016), x = (edge * c.k + c.x) / d, y = (edge * c.k + c.y) / d
       ok(width < 700 ? y > 250 && y <= height - 140 : x >= 240 && x <= width - 240, width + ' walker clear at map edge')
     }
-    for (const foes of [['wolf', 'spider', 'wolf'], ['scarecrow'], ['king_slime', 'slime_g', 'slime_g'], ['scarecrow', 'crow', 'crow']]) {
+    for (const foes of [['wolf', 'spider', 'wolf'], ['scarecrow'], ['king_slime', 'slime_g', 'slime_g'], ['scarecrow', 'crow', 'crow'], ['sphinx']]) {
       const s = Object.create(Stage.prototype), S = FT.begin({ power: land, foes, party: team, first: 'us', notes: true })
       Object.assign(s, { cv: {}, signTop, low, me: { x: 500, y: 500 }, mates: [], trail: [], m: field, shake: 0, icon: () => {} })
       s.size(width === 844 ? width - 364 : width, height, width < 900 ? 2 : 1)
@@ -407,9 +525,19 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
       s.begin(S, { kind, py: 500, mobs: [] })
       for (const u of calls) { S.units.push(u); s.join(u, s.me) }
       const V = s.fight.V
+      if (foes[0] === 'sphinx') {
+        const f = V.f0.u
+        f.sh = 100; f.max = 1e9; f.hp = 6e8; f.parts[0].hp = 1
+        FT.plan(S, f); FT.aimAt(S, f.id, 'claw'); FT.act(S, FT.BASE[S.turn], f.id)
+      }
       const c = s.camera(0.016), words = [], g = new Proxy({ fillText: (t) => words.push(t), measureText: (t) => ({ width: t.length * 14 * s.dpr }) }, { get: (o, k) => o[k] || (() => {}) })
       s.signs(g, c, s.fight)
       const b = s.signBox, label = width + ' ' + foes[0]
+      if (foes[0] === 'sphinx') {
+        const f = V.f0.u
+        S.turn = f.id; FT.foeTurn(S)
+        ok(f.plan.k === 'signal' && words.includes('ต่อไป · ' + f.plan.say), label + ' predicts the riddle retry before the weak swipe')
+      }
       const watch = FT.signOf(S)
       if (watch) {
         const key = signCommand(S, watch), letter = 'ABC'[watch.slot]
@@ -431,7 +559,7 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
   }
   // Both the hero and the pet operate on the very same pieces. Only the win or gather creates a receipt.
   {
-    const { Loot } = await v.ssrLoadModule('/src/components/walk/loot.js'), { FETCH, companion } = await X('walk/pet.js')
+    const { Loot, bagDrop, gearDrop, queuePickup } = await v.ssrLoadModule('/src/components/walk/loot.js'), { FETCH, companion } = await X('walk/pet.js')
     const { PET_DEFAULT, SHOP } = await X('party.js')
     for (const p of [PET_DEFAULT, ...SHOP.filter((q) => q.type === 'pet')]) {
       ok(companion(p.id, {})?.id === p.id && ['', '_2', '_3'].every((suffix) => pic(p.sprite + suffix + '_run')), p.id + ' has all run poses')
@@ -445,6 +573,52 @@ R.limit.keep = R.KEEP; for (const k of ['order', 'goods', 'kit', 'kills', 'shard
       return s
     }
     const ids = (s) => s.got.map((p) => p.id).join()
+    {
+      const s = make(2), pet = s.loot.pet, sword = { b: 'eq_meadow_sword', r: 0 }
+      Object.assign(s.lie('ink', 195), bagDrop('ink', 2))
+      Object.assign(s.lie('sword', 390), gearDrop(sword))
+      let celebrated = false
+      for (let i = 0; i < 360; i++) {
+        s.tick()
+        if (pet.phase === 'take' && pet.wait > 0.3 && pet.cargo.at(-1)?.id === sword) celebrated = true
+      }
+      ok(!celebrated && s.got[0]?.id === sword && s.got[1]?.id === 'ink' && gearDrop({ r: 1 }).rare, 'the Common sword goes before the nearer Rare ink without a celebration')
+    }
+    {
+      const s = Object.assign(Object.create(Stage.prototype), make(2), { cv: {}, trail: [] })
+      const lines = []
+      s.cb.onPick = (p) => lines.push([p.id, p.n])
+      Object.assign(s.lie('wood', 180), bagDrop('wood', 3))
+      Object.assign(s.lie('ink', 370), bagDrop('ink', 2))
+      for (let i = 0; i < 300 && s.loot.pet.cargo.length < 2; i++) s.tick()
+      ok(s.loot.pet.cargo.length === 2, 'the pet is carrying both drops as the next fight starts')
+      s.size(390, 844, 2)
+      const S = FT.begin({ power: land, party: team, foes: ['wolf'], glow: [true], first: 'us' })
+      s.begin(S, { kind: 'pack', mobs: [] })
+      s.finishDrops(); s.tick(120)
+      ok(JSON.stringify(lines) === '[["wood",3],["ink",2]]' && !s.got.length && !s.loot.collecting, 'interrupted flight queues both names and counts exactly once')
+      const f = FT.unit(S, 'f0'), c = s.camera(0.016)
+      let shields = 0
+      const g = new Proxy({ fillRect() { if (this.fillStyle === '#7dd3fc') shields++ }, measureText: () => ({ width: 50 }) }, { get: (o, k) => o[k] || (() => {}) })
+      s.icon = () => {}
+      s.signs(g, c, s.fight)
+      ok(f.aura && f.sh === 4 && shields === 4, 'glowing wolf shows all four shields')
+      shields = 0; f.sh--; s.signs(g, c, s.fight)
+      ok(shields === 3, 'the very first shield loss is visible')
+    }
+    for (const id of ['ink', 'crystal', 'page', 't:king_slime']) {
+      const s = make(2), p = s.loot.pet
+      Object.assign(s.lie(id, 195), bagDrop(id, 1))
+      Object.assign(s.lie('wood', 390), bagDrop('wood', 1))
+      let joy = false
+      for (let i = 0; i < 300; i++) {
+        s.tick()
+        if (p.phase === 'take' && p.wait > 0.3 && p.cargo.at(-1)?.id === id) joy = true
+      }
+      ok(joy && ids(s) === 'wood,' + id, id + ' is celebrated after the farther common drop')
+    }
+    const lines = ['eq:gear', 'ink', 'wood', 'stone', 'fruit', 'herb', 'ink'].reduce((q, key) => queuePickup(q, { key, n: 1 }), [])
+    ok(lines.length === 6 && lines[1].n === 2 && lines.map((l) => l.key).join() === 'eq:gear,ink,wood,stone,fruit,herb', 'all counts stay queued behind equipment, matching pieces share one line')
     for (const s of [make(null), make(2, false)]) {
       s.lie('wood', 370); s.tick(180)
       ok(!s.got.length && s.loot.l[0].st === 'lie', 'no pet or switched off waits for the hero')

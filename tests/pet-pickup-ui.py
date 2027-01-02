@@ -16,6 +16,7 @@ app.data.setdefault('unlocked', {}).pop('glow_first', None)
 farm['glowDex'] = {}
 farm.update(mxp={k:40000 for k in ('knight','mage','ranger','healer')}, walk={'level':'even'}, petTrain={'pet_cat':2})
 farm['bag'] = {}
+farm['eq'] = dict(bag=[dict(u='test-sword', b='eq_forest_sword', r=1, o=[])], worn={})
 Path('/tmp/wk').mkdir(exist_ok=True)
 with sync_playwright() as p:
     b, pg, errs = app.boot(p, W, H)
@@ -109,6 +110,20 @@ with sync_playwright() as p:
       return !w.s.loot.pet.moving && w.s.loot.pet.y<w.s.me.y &&
         Object.keys(w.R.current.farm.walk.rc).filter(k=>k.startsWith('g:f1:0:')).length===1}""")
     shot('gather')
+    # Replay delivery pictures for an upgrade and two stacks, without touching the paid bag.
+    pg.evaluate("""()=>{const w=window.__walk,s=w.s
+      const sword=w.R.current.farm.eq.bag.find(q=>q.u==='test-sword')
+      s.cb.onPick({k:'eq',id:sword,n:1,rare:true})}""")
+    T('walk-found').wait_for(state='visible')
+    pg.evaluate("""()=>{const s=window.__walk.s
+      s.loot.spill(s,[{k:'item',id:'wood',n:2},{k:'item',id:'ink',n:1,rare:true}],s.me.x+80,s.me.y)}""")
+    for item, count in [('wood',2),('ink',1)]:
+        line=pg.locator(f'[data-pickup="item:{item}"]')
+        line.filter(has_text=f'+{count}').wait_for(state='visible')
+        assert not T('walk-found').count() and len(line.inner_text().strip())>2
+        shot('after-gear-'+item)
+    T('walk-found').wait_for(state='visible')
+    shot('wear')
     b.close()
     assert not errs, errs
     print('pet pickup, receipt, bag, switch and reduced motion ok', W, H)

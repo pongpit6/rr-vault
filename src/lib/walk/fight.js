@@ -20,6 +20,7 @@ import { COMMANDS } from './monsWorld'
 import { movesOf, BY_ARCH, brainOf, passiveOf, elOf, has, PAIRS, STAMP } from './mons'
 import { MON_ARCH } from '../combatStats'
 import { BODY, partsOf, LIT, EXPOSE, PEEL, SOFT, BARE, PIECES, lit, broken, weaker } from './parts'
+const { structuredClone } = globalThis
 
 export { lit } from './parts'
 export const COOLDOWN = 2, COUNTER = 1.25, MANA = { max: 10, start: 4 }, SCALE = 10, OPEN = 1.4
@@ -113,7 +114,7 @@ const tie = (S, ev, n = 1) => { const w = S.tie || 0; S.tie = Math.min(TIE, w + 
 
 /* ---------- small tools ---------- */
 const rnd = (S) => { S.seed = (Math.imul(S.seed, 1664525) + 1013904223) >>> 0; return S.seed / 4294967296 }
-export const clone = (S) => globalThis.structuredClone(S)
+export const clone = (S) => structuredClone(S)
 export const unit = (S, id) => S.units.find((u) => u.id === id)
 /** those of them that can be hit: not the ones under the ground */
 export const open = (S) => alive(S, 'foe').filter((u) => !u.under)
@@ -227,8 +228,9 @@ function answerSign(S, ev, item = false) {
   const by = (e) => ev.some((x) => x.e === e && (x.to === f.id || (p.pair && x.to === p.pair)))
   const hit = ev.find((x) => x.e === 'hit' && x.to === f.id && x.from === S.turn)
   const k = ev.find((x) => x.e === 'use')?.k, need = p.answer
+  // A lethal hit skips the shield step. Revival gives a new shield, but the old one is gone.
   const right = need === 'defend' ? k === 'defend' : need === 'heal' ? ev.some((x) => x.e === 'heal') :
-    need === 'shield' ? (hit && k === 'bash') || by('break') || by('down') : need === 'finish' ? by('down') :
+    need === 'shield' ? (hit && (k === 'bash' || by('getup'))) || by('break') || by('down') : need === 'finish' ? by('down') :
     hit && (need === 'el' ? hit.element : hit.t === need)
   if (!item) p.offered = true
   if (right || (item && p.need === 'heal' && ev.some((x) => x.e === 'heal')) || by('halt') || (p.pair && by('down'))) {
@@ -242,11 +244,21 @@ function answerSign(S, ev, item = false) {
 }
 const mayDo = (S, u, last = u.last) => {
   const raw = (movesOf(u.mon) || BY_ARCH[MON_ARCH[u.mon] || 'B']).map((m, i) => ({ ...m, i })).filter((m) => !(m.once && u.did?.includes(m.i)))
+  // The condition admits a phase once. Its retry still belongs to that phase, even after acts==0 expires.
+  const retry = u.firm && u.plan?.once && raw.find((m) => m.i === u.plan.i)
+  if (retry) return [weaker(u, retry)]
   const list = u.kind === 'normal' ? normalMoves(S, u, raw) : raw.filter((m) => !m.when || m.when(S, u)).map((m) => weaker(u, m))
   const force = list.find((m) => m.w >= 99)
   if (force) return [force]
   if (u.follow) return [u.follow]
   return list.length ? list.filter((m) => list.length < 2 || m.i !== last || (u.sure || S.notes) && m.i === u.after) : [{ i: -3, w: 1, k: 'hit', say: 'กระแทก', m: 1, t: 'p' }]
+}
+/** A broken part queues a blow for the next free turn. A retry or a new phase can go first. */
+export function nextMoveName(S, u) {
+  if (!u.follow) return u.halt ? null : u.then
+  if (S.trial?.by === u.id || (!u.halt && u.plan.k === 'signal')) return null
+  const pool = u.halt ? mayDo(S, u) : soon(S, u, u.plan)
+  return pool.length === 1 ? pool[0].say : null
 }
 const draw = (S, pool) => { let r = rnd(S) * pool.reduce((a, m) => a + m.w, 0); for (const m of pool) { r -= m.w; if (r <= 0) return m } return pool[0] }
 /**
@@ -263,6 +275,16 @@ export function points(S, u, q, mv = {}) {
   if (q.def || q.blessed) n -= 20; return Math.max(5, n)
 }
 function choose(S, u, mv, us) { const k = us.find((q) => q.id === 'knight'); if (u.taunt > 0 && k) return k; const l = us.map((q) => [q, points(S, u, q, mv)]); let r = rnd(S) * l.reduce((a, [, n]) => a + n, 0); for (const [q, n] of l) { r -= n; if (r <= 0) return q } return l[0][0] }
+/** Keep the guard steps and every answer already given. When a whole attack
+ * type is missing, ask for the surviving party's basic attack in its place. */
+function fitSignal(S, p, start = 0) {
+  const types = new Set(alive(S, 'us').map((q) => SKILLS[BASE[q.id]].t))
+  if (types.size !== 1) return
+  const [only] = types, seq = p.seq.map((k, i) => i < start || k === 'd' ? k : only)
+  if (seq.every((k, i) => p.seq[i] === k)) return
+  p.seq = seq
+  p.say = 'ปริศนา ' + seq.map((k) => ({ d: 'กัน', p: 'ดาบ', m: 'เวท' })[k]).join(' ') + (p.say.includes('(เบา)') ? ' (เบา)' : '')
+}
 /** the next move of a monster, always shown; with the notebook (S.notes) the one after it is known too, unless something forces another */
 export function plan(S, u) {
   let mv; if (S.trial?.by === u.id) mv = { k: 'watch', say: 'รอดูคำตอบ', i: -2 }; else if (u.next) { mv = { ...u.next, i: -1 }; u.next = null; u.after = u.then = null; u.sure = false }
@@ -283,6 +305,7 @@ export function plan(S, u) {
   }
   if (u.kind === 'normal' && !m.sig && ['swap', 'shell', 'name', 'rush'].includes(m.k)) Object.assign(m, { m: 0.85, t: 'p', withHit: true })
   u.plan = { ...m, to: m.all || (!m.answer && !m.withHit && !AIMED.includes(m.k)) ? null : m.locked || choose(S, u, m, us).id }
+  if (m.k === 'signal') fitSignal(S, u.plan)
   if (m.pair && u.plan.to && !S.plain) {
     const mate = unit(S, m.pair)
     if (mate.plan?.to) mate.plan.to = u.plan.to
@@ -382,6 +405,12 @@ export function aimAt(S, foe, part) { const o = unit(S, foe); S.aim = part && o?
 function snap(S, o, p, ev) {
   const timed = !o.halt && PIECES[p.fx].moves.includes(o.plan?.i), fast = PIECES[p.fx].fast
   S.aim = null; S.snaps.push(p.id); S.keeps.push(p.fx)
+  // While the boss watches the answers, the pending blow belongs to the original signal.
+  const r = S.trial
+  if (r?.by === o.id && PIECES[p.fx].moves.includes(r.move)) {
+    const light = weaker(o, { k: 'signal', i: r.move, m: r.m, say: r.say })
+    r.m = light.m; r.say = light.say
+  }
   if (fast) {
     if (p.id === 'jelly') o.peel = PEEL
     else if (PIECES[p.fx].cracksShield) o.sh = Math.min(o.sh, 1)
@@ -405,7 +434,7 @@ function snap(S, o, p, ev) {
   // A phase still goes first. The next free turn is always the same weak blow.
   const follow = { k: 'hit', i: -3, w: 1, say: PIECES[p.fx].say, m: 0.65, t: 'p' }
   if (o.follow) o.follow2 = follow; else o.follow = follow
-  o.sure = false; o.after = null; o.then = o.follow.say
+  o.sure = false; o.after = null; o.then = nextMoveName(S, o)
   ev.push({ e: 'snap', to: o.id, part: p.id, th: p.th, fx: p.fx, timed })
   gain(S, timed && p.id === 'crown' ? 2 : 1, ev); tie(S, ev)
 }
@@ -426,11 +455,17 @@ function fell(S, o, ev, k = {}) {
 const place = (S) => { const l = alive(S, 'foe').map((q) => q.slot); return [0, 1, 2].find((i) => !l.includes(i)) ?? 2 }
 /** it falls into two smaller ones: together they have what it had left */
 function part(S, o, ev) {
-  o.parted = true; const hp = Math.max(1, Math.round(o.hp * 0.6)), q = { ...globalThis.structuredClone(o), id: `f${S.units.length}`, slot: place(S), helper: true, parts: null, hp, max: Math.round(o.max / 2), atk: o.atk * 0.6, sh: Math.max(1, Math.ceil(o.shMax / 2)), shMax: Math.max(1, Math.ceil(o.shMax / 2)), open: false, st: null, loot: 0, bagged: false, link: null, trap: false, aura: false, halt: false, next: null }
+  o.parted = true; const hp = Math.max(1, Math.round(o.hp * 0.6)), q = { ...structuredClone(o), id: `f${S.units.length}`, slot: place(S), helper: true, parts: null, hp, max: Math.round(o.max / 2), atk: o.atk * 0.6, sh: Math.max(1, Math.ceil(o.shMax / 2)), shMax: Math.max(1, Math.ceil(o.shMax / 2)), open: false, st: null, loot: 0, bagged: false, link: null, trap: false, aura: false, halt: false, next: null }
   Object.assign(o, { hp, atk: o.atk * 0.6, small: true, max: q.max, shMax: q.shMax, sh: Math.min(o.sh, q.shMax) }); q.small = true; q.at = S.t + step(q) * 0.7; S.units.push(q); plan(S, q); ev.push({ e: 'split', to: o.id, id: q.id, n: alive(S, 'foe').indexOf(q) })
 }
-/** its next move is stopped. A move that changes the fight (once) can be stopped one time only */
-function stop(o, ev) { if (o.plan?.once && o.firm) { ev.push({ e: 'firm', to: o.id }); return false } if (o.plan?.once) o.firm = true; o.halt = true; ev.push({ e: 'halt', to: o.id }); return true }
+/** Only a phase gets a protected retry. A pack signature goes through its normal cooldown. */
+function stop(o, ev) {
+  if (o.plan?.once && !o.plan.answer) {
+    if (o.firm) { ev.push({ e: 'firm', to: o.id }); return false }
+    o.firm = true
+  }
+  o.halt = true; ev.push({ e: 'halt', to: o.id }); return true
+}
 /** one of ours is hurt: armour first, then HP; courage, song, the seal and standing fast hang on it */
 function wound(S, to, n0, ev, x = {}) {
   let n = n0; if (to.ward) { const a = Math.min(to.ward, n); to.ward -= a; n -= a; if (a) ev.push({ e: 'ward', to: to.id, n: a }) }
@@ -438,7 +473,10 @@ function wound(S, to, n0, ev, x = {}) {
   to.took += Math.min(n, to.hp) / to.max; to.hp = Math.max(0, to.hp - n); ev.push({ e: 'hurt', from: x.from, to: to.id, n, good: x.good, t: x.t })
   if (to.id === 'knight' && to.hp > 0) brave(to, 1, ev)
   if (n > 0) { if (to.id === 'healer' && S.song) { S.song = 0; ev.push({ e: 'hush' }) } if (to.focus > 1.2) to.focus = 1.2 }
-  if (to.hp <= 0) { to.cover = null; to.ripo = false; to.poison = 0; to.bomb = null; to.def = false; to.focus = 0; to.scald = to.curse = to.weak = 0; to.cold = to.hushed = to.blind = false; ev.push({ e: 'fallen', to: to.id }) }
+  if (to.hp <= 0) { to.cover = null; to.ripo = false; to.poison = 0; to.bomb = null; to.def = false; to.focus = 0; to.scald = to.curse = to.weak = 0; to.cold = to.hushed = to.blind = false; ev.push({ e: 'fallen', to: to.id })
+    if (S.trial) fitSignal(S, S.trial, S.trial.i)
+    for (const f of alive(S, 'foe')) if (f.plan?.k === 'signal') fitSignal(S, f.plan)
+  }
   return n
 }
 const brave = (u, n, ev) => { const w = u.courage; u.courage = cl(0, COURAGE, w + n); if (u.courage !== w) ev.push({ e: 'brave', to: u.id, n: u.courage - w }) }
@@ -558,7 +596,8 @@ function reply(S, what, ev) {
   return null
 }
 /** A relay does not take away a displayed DEFEND answer or spend the friend's regular turn. */
-export const canDefend = (S) => !S.extra || signOf(S)?.plan.answer === 'defend'
+export const needsGuard = (S) => S.trial?.seq[S.trial.i] === 'd'
+export const canDefend = (S) => !S.extra || needsGuard(S) || signOf(S)?.plan.answer === 'defend'
 /** DEFEND: half the damage until his next turn and something of his own, which does not come twice in a row */
 export function defend(S) {
   const u = unit(S, S.turn), ev = []; if (S.end || S.relay || !canDefend(S) || !u || u.side !== 'us') return null
@@ -619,7 +658,7 @@ export function foeTurn(S, good = false) {
     const empty = p.k === 'mend' ? !alive(S, 'foe').some((q) => q.hp < q.max) : p.k === 'mana' ? !S.mana || (p.keep && u.loot) : p.k === 'steal' ? u.bagged || u.helper || !S.mana : p.k === 'copy' ? !u.lastT || u.ape : false
     if (empty) p = { ...plainHit(p), to: p.to || alive(S, 'us')[0]?.id }
   }
-  u.dl = Math.max(0, u.dl - 1); u.shut = u.bark = u.glass = u.air = u.screen = u.under = false; u.slip = u.pas === 'dodge'; if (u.aura) { u.aura = false; u.sh = Math.min(u.sh, u.shMax) } if (u.pas === 'thick' && !u.open && u.sh < u.shMax && u.acts > 1) { u.sh++; ev.push({ e: 'regrow', to: u.id }) } let gone = false, fresh = false
+  u.dl = Math.max(0, u.dl - 1); u.shut = u.bark = u.glass = u.air = u.screen = u.under = false; u.slip = u.pas === 'dodge'; if (u.aura) { u.aura = false; u.sh = Math.min(u.sh, u.shMax) } if (u.pas === 'thick' && !u.open && u.sh < u.shMax && u.acts > 1) { u.sh++; ev.push({ e: 'regrow', to: u.id }) } let fresh = false
   if (u.trap) { u.trap = false; const f = unit(S, 'ranger'); ev.push({ e: 'sprung', to: u.id }); fresh = strike(S, f, u, { m: 1.2, t: 'p' }, ev, { quiet: true }).broke; if (fresh && u.hp > 0 && !u.halt) stop(u, ev) }
   if (u.st === 'burn' && u.hp > 0) { const n = Math.max(1, Math.round(u.max * (u.kind === 'normal' ? 0.05 : 0.018))); u.hp = Math.max(0, u.hp - n); ev.push({ e: 'burn', to: u.id, n }); if (!u.hp) fell(S, u, ev, { t: 'm', el: 'fire' }) }
   if (ev.some((x) => x.e === 'halt' || x.e === 'down')) answerSign(S, ev, true)
@@ -628,6 +667,7 @@ export function foeTurn(S, good = false) {
     ev.push({ e: 'foe', by: u.id, k: p.k, say: p.say, to: p.to, all: p.all, big: p.big }); u.last = p.i; if (u.taunt) u.taunt--; if (p.once) u.firm = false; if (p.once) u.did = [...(u.did || []), p.i]
     const soft = reads(S, u) ? 0.7 : 1 // the stance that answers him
     const blow = (to0) => {
+      if (u.hp <= 0) return
       let to = to0, k = 1; const h = unit(S, 'knight'); if (!p.all && h?.hp > 0 && h.cover === to0.id) { to = h; k = 0.5; ev.push({ e: 'covered', by: h.id, for: to0.id }) }
       const guard = Math.min(k, to.ripo ? 0.5 : 1, to.def && !p.pure ? 0.5 : 1, 1 - (to.blessed || 0)) // the best of what protects him, never one on top of the other
       const n0 = Math.max(1, Math.round(u.atk * (p.m + (p.tandem || 0) / (p.all ? alive(S, 'us').length : 1)) * guard * soft * (p.t === 'm' ? to.dm : to.dp) * (stanceIn[S.stance] || 1) * (S.victim?.id === to0.id && u.kind === 'normal' ? 1.4 : 1) * (u.charged ? 2 : 1) * BRACE[+good || 0] * (0.94 + 0.12 * rnd(S)))), n = wound(S, to, n0, ev, { from: u.id, good, t: p.t })
@@ -639,6 +679,8 @@ export function foeTurn(S, good = false) {
     const us = alive(S, 'us'); let aim = unit(S, aimOf(S, u)[0])
     if (p.k === 'hit' || p.k === 'pack') { if (p.all) us.forEach(blow); else for (let i = 0; i < (p.n || 1); i++) { if (!aim || aim.hp <= 0) aim = alive(S, 'us').length ? lowest(alive(S, 'us')) : null; if (aim && u.hp > 0) blow(aim) } u.charged = false }
     else if (p.m && (p.answer || p.withHit) && aim) blow(aim)
+    // A riposte can fell the caller during its blow. No healing, theft or other effect follows it.
+    if (u.hp <= 0) return finishFoe(S, u, ev, fresh)
     if (p.next && u.kind === 'normal') u.next = { ...p.next, locked: p.to }
     if (p.k === 'watch') ev.push({ e: 'watch', by: u.id })
     else if (p.k === 'fly') { u.air = true; ev.push({ e: 'fly', by: u.id }) }
@@ -649,7 +691,7 @@ export function foeTurn(S, good = false) {
     else if (p.k === 'swap') { if (p.cracked) u.wp = u.wm = true; else if (u.wp === u.wm) { u.wp = true; u.wm = false } else { u.wp = !u.wp; u.wm = !u.wm } ev.push({ e: 'swap', by: u.id, t: u.wp ? 'p' : 'm' }) }
     else if (p.k === 'shell') { const l = alive(S, 'foe').filter((q) => q.id !== u.id && !q.open).sort((a, b) => a.sh - b.sh), q = (p.to0 === 'mate' && l[0]) || u; if (!q.open && q.shMax) q.sh = Math.min(q.shMax + 2, q.sh + (p.cracked ? 1 : 2)); ev.push({ e: 'shell', by: u.id, to: q.id }) }
     else if (p.k === 'link') { if (aim) { u.link = aim.id; ev.push({ e: 'linked', by: u.id, to: aim.id }) } }
-    else if (p.k === 'signal') { S.trial = { by: u.id, seq: p.seq, i: 0, left: COMMANDS, m: p.m, t: p.t, say: p.say }; ev.push({ e: 'signal', by: u.id, seq: p.seq }) }
+    else if (p.k === 'signal') { fitSignal(S, p); S.trial = { by: u.id, move: p.i, seq: p.seq, i: 0, left: COMMANDS, m: p.m, t: p.t, say: p.say }; ev.push({ e: 'signal', by: u.id, seq: p.seq }) }
     else if (p.k === 'guard') { u.shut = true; if (!u.open) u.sh = Math.min(u.shMax + 1, u.sh + 1); ev.push({ e: 'shut', to: u.id }) }
     else if (p.k === 'mana') { const n = Math.min(S.mana, p.take); gain(S, -n, ev); if (p.keep) u.loot = (u.loot || 0) + n; ev.push({ e: 'drain', by: u.id, n }) }
     else if (p.k === 'bark') { u.bark = true; ev.push({ e: 'shut', to: u.id }) }
@@ -658,15 +700,18 @@ export function foeTurn(S, good = false) {
     else if (p.k === 'bomb') { const q = aim; if (q) { q.bomb = { n: 3, m: u.atk * p.x }; ev.push({ e: 'bomb', to: q.id }) } }
     else if (p.k === 'name') { if (aim) { S.victim = { id: aim.id, n: 3 }; ev.push({ e: 'named', to: aim.id }) } }
     else if (p.k === 'steal') { u.bagged = true; ev.push({ e: 'steal', by: u.id }) }
-    else if (p.k === 'flee') { u.gone = true; gone = true; ev.push({ e: 'flee', by: u.id }) }
+    else if (p.k === 'flee') { u.gone = true; ev.push({ e: 'flee', by: u.id }) }
     else if (p.k === 'mend') { const w = lowest(alive(S, 'foe')), n = Math.min(w.max - w.hp, Math.round(w.max * p.v)); w.hp += n; ev.push({ e: 'heal', to: w.id, n }) }
     else if (p.k === 'rush') { for (const o of alive(S, 'foe')) if (o.id !== u.id) o.at = Math.max(S.t, o.at - step(o) * 0.4); ev.push({ e: 'rush', by: u.id }) }
     else if (p.k === 'root') { u.rooted = true; if (!p.cracked) u.sh = u.shMax; ev.push({ e: 'root', to: u.id }) }
     else if (p.k === 'call') for (const id of p.call) { if (alive(S, 'foe').length >= 3) break; const o = { ...foe(id, S.units.length, 3, S.them * (u.kind === 'boss' ? 0.3 : 0.5)), helper: true, slot: place(S) }; if (broken(u, 'crown') && id === 'slime_g') o.sh = o.shMax = 0; o.seen = sight(S, o); o.at = S.t + step(o) * 0.8; S.units.push(o); plan(S, o); ev.push({ e: 'call', id: o.id, n: alive(S, 'foe').indexOf(o) }) }
   }
+  return finishFoe(S, u, ev, fresh)
+}
+function finishFoe(S, u, ev, fresh) {
   if (S.victim && u.kind === 'normal' && !--S.victim.n) S.victim = null
   if (u.open && !fresh && u.hp > 0) { u.open = false; u.sh = u.shMax; ev.push({ e: 'up', to: u.id }) }
-  if (!gone && u.hp > 0) { u.at = S.t + step(u); if (alive(S, 'us').length) plan(S, u) }
+  if (!u.gone && u.hp > 0) { u.at = S.t + step(u); if (alive(S, 'us').length) plan(S, u) }
   S.extra = null; return next(S, ev)
 }
 
@@ -687,11 +732,17 @@ export function item(S, id, to = null) {
   else if (id === 'smoke') { const hot = alive(S, 'foe').filter((f) => f.plan && !f.halt && !f.plan.soft && (f.plan.m || f.plan.k === 'bomb')); if (!hot.length) return null; for (const f of hot) f.plan = { ...f.plan, soft: 1, ...(f.plan.m ? { m: f.plan.m * 0.5 } : {}), ...(f.plan.k === 'bomb' ? { x: f.plan.x * 0.5 } : {}), say: `${f.plan.say} (เบาลง)` }; ev.push({ e: 'smoke' }) }
   else if (id === 'potion') { const d = S.units.filter((q) => q.side === 'us' && q.hp <= 0)[0]; if (d) { mends(d, 0.6); d.hp = Math.min(top(d), Math.round(d.max * 0.5)); d.at = S.t + step(d) * 0.5; d.waited = false; ev.push({ e: 'rise', to: d.id }) } else { const f = worst(us); if (f.hp >= f.max) return null; mends(f, 0.6); heal(S, null, f, 0.6, ev) } }
   else return null
-  answerSign(S, ev, true)
+  answerSign(S, ev, true); showSign(S, u)
   S.items++; ev.unshift({ e: 'item', id, to }); return ev
 }
 /** another stance, once a fight, free */
-export function setStance(S, id) { if (S.end || !S.swaps || S.stance === id || !STANCE_BY_ID[id]) return false; S.swaps--; S.stance = id; return true }
+export function setStance(S, id) {
+  if (S.end || !S.swaps || S.stance === id || !STANCE_BY_ID[id]) return false
+  S.swaps--; S.stance = id
+  const u = unit(S, S.turn)
+  if (u?.side === 'us') showSign(S, u)
+  return true
+}
 /** what is left of each member after the fight: [HP (a fallen one gets up with a tenth), wound he carries, blows he took], shares of his whole bar */
 export const left = (S) => Object.fromEntries(S.units.filter((u) => u.side === 'us').map((u) => [u.id, [u.hp > 0 ? Math.max(0.01, +(u.hp / u.max).toFixed(3)) : 0.1, u.wd, +u.took.toFixed(3)]]))
 /** three times as strong and unseen: the whole pack falls to one stroke */

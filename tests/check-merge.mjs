@@ -76,6 +76,55 @@ try {
   SC.setState({ session, items: { rpg: { id: 'rpg', kind: 'rpg', data: { fiat: 0 }, rev: Date.now() * 2, deleted: false } }, dirty: { rpg: true } })
   await SC.getState().syncNow()
   ok(row().data.farm?.kills === 50 && row().data.town?.hall === 2, 'fresh empty install does not erase the played game')
+  // An older app saves the game without either collection. A clean reader must repair the row.
+  play(SA, (d) => { d.farm.walk = { keeps: { 'king_slime:crown': 1 }, reads: { spider: { a: 1, b: 1, c: 1 } } } })
+  await SA.getState().syncNow(); await SB.getState().syncNow()
+  const saved = clone(row()), old = clone(saved)
+  old.data.farm.walk = { level: 'full' }; old.data.farm.bag.wood = 2; old.rev++
+  old.server_ts = String(++globalThis.__fakeVault.ts).padStart(12, '0')
+  globalThis.__fakeVault.rows.set('rpg', old)
+  const restored = (d) => d.farm.walk.keeps?.['king_slime:crown'] && Object.keys(d.farm.walk.reads?.spider || {}).length === 3 && d.farm.walk.level === 'full' && d.farm.bag.wood === 2
+  ok(!SB.getState().dirty.rpg && restored((await A.ssrLoadModule('/src/store.js')).mergeGame(saved, old).item.data), 'first sync without a base keeps both books')
+  await SB.getState().syncNow()
+  ok(restored(SB.getState().items.rpg.data) && restored(row().data) && row().rev > old.rev, 'clean pull repairs the server without rolling back other changes')
+  const revision = row().rev
+  await SA.getState().syncNow(); await SB.getState().syncNow(); await SC.getState().syncNow()
+  ok([SA, SB, SC].every((q) => !q.getState().dirty.rpg && restored(q.getState().items.rpg.data)) && row().rev === revision, 'all readers agree and the repair is uploaded once')
+
+  // Closing immediately after victory must start the local write in the event handler.
+  const offline = await device(), store = (await offline.ssrLoadModule('/src/store.js')).useStore
+  const db = await offline.ssrLoadModule('/tests/fixtures/fake-idb.js'), events = {}
+  window.addEventListener = document.addEventListener = (name, fn) => { events[name] = fn }
+  await store.getState().init()
+  const { win, gather } = await offline.ssrLoadModule('/src/lib/walk/field.js'), { emptyFarm } = await offline.ssrLoadModule('/src/lib/farm.js')
+  const ctx = { power: 200, skills: {}, joined: [], hard: 0, traces: {}, mana: 0, fx: {}, today: '2026-12-30' }
+  let farm = emptyFarm()
+  {
+    const { mergeGame } = await offline.ssrLoadModule('/src/store.js')
+    const enc = { key: 'm3:boss', id: 'w:m3:boss:0' }, now = Date.parse(ctx.today) + 5 * 3600000
+    const a = win(farm, enc, [{ id: 'king_slime' }], ctx, { now, keeps: ['king_slime:crown'] }).farm
+    const b = gather(farm, 'f1', 0, now + 1), hunt = { data: { farm: a }, rev: 1 }, plant = { data: { farm: b.farm, title: 'plant' }, rev: 2 }
+    const paid = (f) => f.walk.keeps['king_slime:crown'] === 1 && f.walk.rc[enc.id] && f.walk.rc['g:f1:0:0'] &&
+      f.bag['t:king_slime'] === 1 && f.bag.herb === b.farm.bag.herb && f.huntXp.total === 10 && f.mxp.knight === a.mxp.knight &&
+      !gather(f, 'f1', 0, now + 2) && !win(f, enc, [{ id: 'king_slime' }], ctx, { now })
+    for (const [l, r] of [[hunt, plant], [plant, hunt]]) {
+      const first = mergeGame(l, r).item
+      ok(paid(first.data.farm) && first.data.title === 'plant', 'first sync keeps both rewards and the chosen save')
+      ok(paid(mergeGame(first, hunt).item.data.farm) && paid(mergeGame(first, plant).item.data.farm), 'repeated first contact cannot replay either reward')
+    }
+  }
+  for (const [i, event] of ['visibilitychange', 'pagehide'].entries()) {
+    const enc = { key: 'm3:boss', id: 'w:m3:boss:' + i }
+    farm = win(farm, enc, [{ id: 'king_slime' }], ctx, { now: Date.parse(ctx.today) + (5 + i * 6) * 3600000 }).farm
+    store.getState().put('rpg', { id: 'rpg', farm })
+    ok(!(await db.get('vault:items'))?.rpg?.data.farm.walk.rc[enc.id], event + ' starts with the latest receipt still pending')
+    document.visibilityState = 'hidden'
+    events[event]()
+    const local = (await db.get('vault:items')).rpg.data.farm
+    ok(local.walk.rc[enc.id] && local.huntXp.total === farm.huntXp.total && local.huntXp.total > 0 &&
+      local.bag['t:king_slime'] === farm.bag['t:king_slime'] && local.bag['t:king_slime'] > 0 && (await db.get('vault:dirty')).rpg,
+    event + ' saves receipt, loot, EXP and pending sync offline before the timer fires')
+  }
 } finally { for (const s of servers) await s.close() }
 console.log(`${n - fails}/${n} game-merge checks passed`)
 process.exit(fails ? 1 : 0)

@@ -14,7 +14,7 @@ import { blow, nick, drawPx } from '../pixBlow'
 import { dmgText, fmtDmg } from '../dmgFx'
 import { build, PROP, SWAY, SOFT, HIDE, LIT, exitAt, underfoot, windAt, stormAt, ventAt, VENT } from '../../lib/walk/lands'
 import { ANSWER } from '../../lib/walk/mons'
-import { aimOf, signOf, unit, barred } from '../../lib/walk/fight'
+import { aimOf, signOf, unit, barred, nextMoveName } from '../../lib/walk/fight'
 import { walkable, findPath, near, tile } from '../../lib/walk/grid'
 import { groundOf } from './ground'
 import { radar, doorAt } from './radar'
@@ -22,12 +22,13 @@ import { Life, shineOf, heard } from './life'
 import { Loot } from './loot'
 import { sfx } from '../../lib/sfx'
 import { motionOn } from '../../lib/juice'
+const { Image, cancelAnimationFrame, document, performance, requestAnimationFrame, setTimeout } = globalThis
 
 for (const k of ['hero', 'hero2', 'hero3', 'hero4', 'hero5', 'hero6']) SHEETS[`${k}_walk`] ??= { w: 64, h: 64, n: 8, seq: [0, 1, 2, 3, 4, 5, 6, 7] }
 for (const k of ['healer', 'mage', 'ranger']) SHEETS[`${k}_win`] ??= { w: 64, h: 64, n: 6, seq: [0, 1, 2, 3, 4, 5] }
 for (const k of ['healer', 'mage', 'ranger']) SHEETS[`${k}_walk`] ??= { w: 64, h: 64, n: 6, seq: [0, 1, 2, 3, 4, 5] }
 const WALK = 132, RUN = 186, TAU = Math.PI * 2, cl = (a, b, x) => Math.max(a, Math.min(b, x)), pics = {}
-const pic = (n) => (pics[n] ??= new Promise((ok) => { const i = new globalThis.Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `./sprites/${n}.png` }))
+const pic = (n) => (pics[n] ??= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `./sprites/${n}.png` }))
 /** how each of them behaves in the wild: see = how far it looks, v = how fast it comes, shy = runs away */
 const WAY = { wolf: { see: 136, v: 98 }, goblin: { see: 124, v: 112, shy: 1 }, deer: { see: 124, v: 124, shy: 1 }, spider: { see: 80, v: 132 }, owlbear: { see: 126, v: 78 }, bandit: { see: 130, v: 100 }, ent: { see: 0, v: 0 },
   rabbit: { see: 120, v: 132, shy: 1 }, crow: { see: 130, v: 122, shy: 1 }, duck: { see: 112, v: 104, shy: 1 }, snail: { see: 70, v: 34 }, sprout: { see: 84, v: 60 }, ladybug: { see: 90, v: 76 }, bee: { see: 128, v: 112 }, boar: { see: 132, v: 118 }, frog_g: { see: 100, v: 104 }, scarecrow: { see: 130, v: 72 }, cave_bat: { see: 120, v: 118 }, bat_g: { see: 120, v: 118 }, kobold: { see: 122, v: 104 }, skeleton: { see: 100, v: 64 }, rockling: { see: 84, v: 56 }, gem_crab: { see: 84, v: 62 }, drill: { see: 104, v: 70 }, iron_golem: { see: 120, v: 62 }, dwarf: { see: 120, v: 90 }, spider_c: { see: 84, v: 126 }, leech: { see: 76, v: 46 }, croc: { see: 96, v: 112 }, dragonfly: { see: 126, v: 128 }, mosquito: { see: 124, v: 116 }, turtle_s: { see: 76, v: 40 }, bog_zombie: { see: 110, v: 56 }, hag: { see: 124, v: 74 }, eel: { see: 90, v: 110 }, snake_s: { see: 84, v: 120 }, hydra_jr: { see: 134, v: 88 }, jackal: { see: 138, v: 116 }, vulture: { see: 130, v: 112 }, sandworm: { see: 96, v: 120 }, mummy: { see: 112, v: 58 }, sand_golem: { see: 104, v: 60 }, tumble: { see: 110, v: 124 }, scorpion: { see: 88, v: 96 }, cobra: { see: 84, v: 122 }, camel: { see: 118, v: 92 }, pharaoh: { see: 138, v: 78 }, snow_wolf: { see: 142, v: 116 }, fox_s: { see: 124, v: 126, shy: 1 }, owl_s: { see: 132, v: 112 }, penguin: { see: 108, v: 82 }, mammoth: { see: 112, v: 76 }, walrus: { see: 84, v: 56 }, ice_golem: { see: 100, v: 56 }, seal: { see: 96, v: 92 }, frost_knight: { see: 140, v: 92 }, hellhound: { see: 146, v: 122 }, ash_wolf: { see: 140, v: 116 }, fire_bat: { see: 126, v: 120 }, magma_golem: { see: 104, v: 56 }, rock_turtle: { see: 78, v: 40 }, fire_crab: { see: 86, v: 66 }, imp: { see: 120, v: 110 }, efreet: { see: 142, v: 94 }, shadow_cat: { see: 128, v: 130 }, ghost: { see: 118, v: 74 }, wraith: { see: 126, v: 92 }, armor: { see: 110, v: 66 }, chest_mimic: { see: 52, v: 128 }, book_mimic: { see: 56, v: 122 }, gargoyle: { see: 88, v: 108 }, vampire_bat: { see: 128, v: 120 }, banshee: { see: 124, v: 80 }, death_knight: { see: 146, v: 92 } }, way = (id) => WAY[id] || { see: 104, v: 84 }
@@ -35,6 +36,13 @@ const WAY = { wolf: { see: 136, v: 98 }, goblin: { see: 124, v: 112, shy: 1 }, d
 const WARM = new Set(['lamp', 'smith', 'bake', 'lib', 'guild', 'mill', 'minelight', 'crookedlamp', 'witchhut', 'firebowl', 'cabin', 'snowlight', 'ironbowl', 'firepit', 'firealtar', 'candlestand', 'fire1', 'blacktower'])
 const FACE = { knight: 'hero', healer: 'healer', mage: 'mage', ranger: 'ranger' }
 export const COLOUR = { knight: 'fire', healer: 'gold', mage: 'ice', ranger: 'jade' }
+// An ambush shifts the line, but the announced signature must still allow an answer.
+export function openingLine(S, first) {
+  const ours = unit(S, S.turn)?.side === 'us'
+  const text = first === 'us' ? (ours ? 'ย่องหลังสำเร็จ ได้ตีก่อน!' : 'มอนรู้ตัว ได้ตีก่อนเรา!') :
+    (ours ? 'มอนซุ่มโจมตี เราได้ออกท่าก่อน!' : 'มอนซุ่มโจมตี ได้ตีก่อนเรา!')
+  return [text, ours ? '#86efac' : '#fca5a5']
+}
 /** The sign, command key and skill page point to the same available action. */
 export function signCommand(S, watch) {
   const u = unit(S, S.turn), need = watch?.plan.answer
@@ -71,12 +79,12 @@ function formation(S) {
 const SAILS = { mill: ['wk_mill0', 'wk_millsail', 48, 52, 0.42], farm: ['wk_farm0', 'wk_farmsail', 99, 26, 0.6] }
 const AFLOAT = new Set(['boat', 'flatboat'])
 /** the paving of the crystal city: the same stones, pale and cool */
-const marble = (im) => { if (!im) return im; const c = Object.assign(globalThis.document.createElement('canvas'), { width: im.width, height: im.height }), g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = p[i], q = p[i + 1], b = p[i + 2]; if (!p[i + 3] || q > b + 12 || r > b + 14) continue; const l = Math.min(1, (r * 0.3 + q * 0.5 + b * 0.2) / 150); p[i] = 92 + l * 112; p[i + 1] = 106 + l * 112; p[i + 2] = 146 + l * 98 } g.putImageData(d, 0, 0); return c }
+const marble = (im) => { if (!im) return im; const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = p[i], q = p[i + 1], b = p[i + 2]; if (!p[i + 3] || q > b + 12 || r > b + 14) continue; const l = Math.min(1, (r * 0.3 + q * 0.5 + b * 0.2) / 150); p[i] = 92 + l * 112; p[i + 1] = 106 + l * 112; p[i + 2] = 146 + l * 98 } g.putImageData(d, 0, 0); return c }
 const turning = (k) => { const T = SAILS[k]; if (!T || !motionOn().full) return null; const base = still(T[0]), sail = still(T[1]); return base && sail ? { base, sail, x: T[2], y: T[3], v: T[4] } : null }
 export class Stage {
   constructor(cv, cb) { this.cv = cv; this.g = cv.getContext('2d'); this.cb = cb; this.t = 0; this.keys = {}; this.parts = []; this.nums = []; this.fl = []; this.speed = 1; this.shake = 0; this.me = { x: 0, y: 0, d: 1, v: 0, step: 0, foot: 1 }; this.trail = []; this.cam = null; this.packs = []; this.ents = []; this.folk = []; this.mates = []; this.fight = null; this.paused = false; this.safe = 1; this.raf = 0; this.last = 0; this.live = true; this.life = new Life(); this.loot = new Loot(); this.ear = {}
-    this.loop = this.loop.bind(this); this.raf = globalThis.requestAnimationFrame(this.loop) }
-  stop() { this.live = false; globalThis.cancelAnimationFrame(this.raf); this.wake?.() }
+    this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop) }
+  stop() { this.live = false; cancelAnimationFrame(this.raf); this.wake?.() }
   size(w, h, dpr) { this.W = Math.round(w * dpr); this.H = Math.round(h * dpr); this.dpr = dpr; this.ui = w >= 1400 && h >= 760 ? 1.28 : 1; this.cv.width = this.W; this.cv.height = this.H; const z = w < 700 ? 1.45 : h < 640 ? 1.6 : 2; const n = Math.max(1, Math.round(z * dpr)); this.steps = [n >= 4 ? Math.round(n / 2) : n > 1 ? n / 2 : 0.75, n >= 3 ? Math.round(n * 0.7) : n > 1 ? 1.5 : 1, n > 1 ? n : 1.5]; this.k0 = this.steps[this.zoom ?? 1]; this.kf = Math.max(1, Math.min(Math.round(n * 1.4), Math.floor(this.W / 214))); this.cam = null }
   /** the walk seen from farther or nearer: 0 far, 1 middle, 2 near (as it was until 31 Dec 2026). A fight frames itself */
   nearer(d) { this.zoom = cl(0, 2, (this.zoom ?? 1) + d); if (this.steps) this.k0 = this.steps[this.zoom]; return this.zoom }
@@ -85,9 +93,9 @@ export class Stage {
 
   /* ---------- a map ---------- */
   load(id, at, { look = 1, shut = [], packs = [], ents = [], folk = [], mates = [], extra = [] } = {}) {
-    const left = this.m ? this.loot.rest() : []; if (left.length) this.cb.onRest?.(left); const m = build(id, look); this.m = m; this.life.load(m); this.ear = {}; this.nearKey = undefined; this.shut0 = shut; this.mates = mates; this.fight = null; this.parts = []; this.nums = []; this.out = false
+    if (this.m) this.finishDrops(); const m = build(id, look); this.m = m; this.life.load(m); this.ear = {}; this.nearKey = undefined; this.shut0 = shut; this.mates = mates; this.fight = null; this.parts = []; this.nums = []; this.out = false
     this.setEnts(ents, folk, extra, shut); const p = near(m, at.x, at.y, this.shut) || [at.x, at.y]; Object.assign(this.me, { x: p[0], y: p[1], v: 0, path: null, go: null, hold: null }); this.trail = Array.from({ length: 80 }, () => [p[0], p[1]]); this.cam = null; this.safe = 1.6; this.setPacks(packs); this.paint(m)
-    this.tr = Object.assign(globalThis.document.createElement('canvas'), { width: m.px, height: m.py }); this.tg = this.tr.getContext('2d')
+    this.tr = Object.assign(document.createElement('canvas'), { width: m.px, height: m.py }); this.tg = this.tr.getContext('2d')
   }
   setEnts(ents, folk, extra, shut) {
     const was = this.shut
@@ -101,7 +109,7 @@ export class Stage {
     const old = Object.fromEntries(this.packs.map((p) => [p.id, p])); this.packs = list.map((p) => { if (old[p.id]) { const o = old[p.id]; o.glow = p.glow; o.mobs.forEach((q, i) => { q.glow = p.glow?.[i] }); return o }; const s = near(this.m, p.x * 32, p.y * 32, this.shut) || [p.x * 32, p.y * 32]; return { ...p, px: s[0], py: s[1], hx: s[0], hy: s[1], d: Math.random() < 0.5 ? 1 : -1, t: Math.random() * 2, vx: 0, vy: 0, leg: 0, seen: false, born: this.t, mobs: p.mons.map((id, i) => ({ id, glow: p.glow?.[i], x: s[0] + [0, 26, -24][i], y: s[1] + [0, 12, 16][i], d: 1, f: Math.random() * 8 })) } })
   }
   async paint(m) {
-    const c = globalThis.document.createElement('canvas'); c.width = m.px; c.height = m.py; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const [base, water, stone, marks, bridge, broke, mud] = await Promise.all([pic(groundOf(m).tile), pic(groundOf(m).liquid), pic('dw_t_plaza'), pic('dw_marks16'), pic(m.bridgePic || 'wk_bridge'), pic('wk_bridge0'), m.bog ? pic('dw_t_mud') : null]); if (!this.live || !base) return; const paving = m.tint ? marble(stone) : stone
+    const c = document.createElement('canvas'); c.width = m.px; c.height = m.py; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const [base, water, stone, marks, bridge, broke, mud] = await Promise.all([pic(groundOf(m).tile), pic(groundOf(m).liquid), pic('dw_t_plaza'), pic('dw_marks16'), pic(m.bridgePic || 'wk_bridge'), pic('wk_bridge0'), m.bog ? pic('dw_t_mud') : null]); if (!this.live || !base) return; const paving = m.tint ? marble(stone) : stone
     const put = (t, i, x, y) => g.drawImage(t, (i % 4) * 32, (i >> 2) * 32, 32, 32, x * 32, y * 32, 32, 32); let s = m.seed * 131; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { put(base, tile(m.low, x, y), x, y); const q = tile(m.stone, x, y), w = tile(m.wet, x, y); if (q < 15) put(paving, q, x, y); if (mud && m.bog && w === 15) { const b = tile(m.bog, x, y); if (b < 15) put(mud, b, x, y) } if (w < 15) put(water, w, x, y) }
     const grit = groundOf(m).grit; if (grit) for (let i = 0; i < m.w * m.h * 0.7; i++) { const x = Math.floor(r() * m.px), y = Math.floor(r() * m.py); if (m.g[y >> 5]?.[x >> 5] !== ',') continue; g.fillStyle = grit[i % 2]; g.fillRect(x, y, 2 + (i % 3), 1); if (i % 4 === 0) g.fillRect(x + 1, y + 1, 2, 1) }
@@ -134,12 +142,12 @@ export class Stage {
       }
       this.cb.onUnit?.(b?.[0] || null); return
     }
-    if (this.paused) return; this.me.hold = { x: cx, y: cy, t: globalThis.performance.now() }; this.me.go = null
+    if (this.paused) return; this.me.hold = { x: cx, y: cy, t: performance.now() }; this.me.go = null
   }
   move(cx, cy) { if (this.me.hold) { this.me.hold.x = cx; this.me.hold.y = cy } }
   up(cx, cy) {
     if (this.rod) { this.rod.up(); return }
-    const h = this.me.hold; this.me.hold = null; if (!h || this.paused || this.fight || globalThis.performance.now() - h.t > 240) return
+    const h = this.me.hold; this.me.hold = null; if (!h || this.paused || this.fight || performance.now() - h.t > 240) return
     const [x, y] = this.toWorld(cx, cy), out = this.boardAt(cx * this.dpr, cy * this.dpr) || this.doorNear(x, y); if (out) { this.toDoor(out); return } const hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
     if (hit) { this.goTo(hit); return } const p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t }
   }
@@ -156,7 +164,7 @@ export class Stage {
   step(dt) {
     if (this.rod) { this.rod.step(dt, this); return }
     const a = this.me, m = this.m, full = motionOn().full; this.safe = Math.max(0, this.safe - dt); let dx = (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), dy = (this.keys.d ? 1 : 0) - (this.keys.u ? 1 : 0), run = !!this.keys.run || (dx || dy ? (a.kt = (a.kt || 0) + dt) > 0.7 : (a.kt = 0, false))
-    if (!dx && !dy && a.hold && globalThis.performance.now() - a.hold.t > 150) { const [x, y] = this.toWorld(a.hold.x, a.hold.y), vx = x - a.x, vy = y - (a.y - 14); if (Math.hypot(vx, vy) > 12) { dx = vx; dy = vy; a.path = null; a.go = null; run = Math.hypot(vx, vy) > 74 } }
+    if (!dx && !dy && a.hold && performance.now() - a.hold.t > 150) { const [x, y] = this.toWorld(a.hold.x, a.hold.y), vx = x - a.x, vy = y - (a.y - 14); if (Math.hypot(vx, vy) > 12) { dx = vx; dy = vy; a.path = null; a.go = null; run = Math.hypot(vx, vy) > 74 } }
     if (!dx && !dy && a.path) { while (a.path.length > 1 && Math.hypot(a.path[0][0] - a.x, a.path[0][1] - a.y) < 9) a.path.shift(); const p = a.path[0], vx = p[0] - a.x, vy = p[1] - a.y; if (Math.hypot(vx, vy) < 5) { a.path.shift(); if (!a.path.length) { a.path = null; if (a.go) { const e = [...this.ents, ...this.folk].find((q) => q.key === a.go); a.go = null; if (e && Math.hypot(e.x - a.x, e.y - a.y) < 70) this.cb.onUse?.(e) } } } else { dx = vx; dy = vy; run = a.path.length > 5 } }
     const now = Date.now(), G = this.gear || {}, on0 = underfoot(m, a.x, a.y), on = (on0 === 'mud' && G.boots > now) || (on0 === 'ice' && G.cloak > now) ? null : on0, wind = G.veil > now ? 0 : windAt(m, this.t), hand = !a.path; if (on !== a.on) { a.on = on; if (on) this.cb.onGround?.(on) }
     if (on === 'ice' && hand) { const l = Math.hypot(dx, dy) || 1, e = Math.min(1, dt * 2.1); a.gx = (a.gx || 0) + (dx / l - (a.gx || 0)) * (dx || dy ? e : e * 0.35); a.gy = (a.gy || 0) + (dy / l - (a.gy || 0)) * (dx || dy ? e : e * 0.35); if (Math.hypot(a.gx, a.gy) > 0.12) { dx = a.gx; dy = a.gy; run = true } } else { const l = Math.hypot(dx, dy) || 1; a.gx = dx / l; a.gy = dy / l }
@@ -203,13 +211,19 @@ export class Stage {
   num(x, y, text, kind = 'hit', big = 1) { this.nums.push({ x: x + (Math.random() - 0.5) * 8, y, text: String(text), kind, big, t: this.t }) }
   word(x, y, text, c = '#fde68a', big = 1) { this.nums.push({ x, y, word: text, c, big, t: this.t, intro: this.quiet }) }
 
+  // Drain the same pieces that would have arrived by flight. The pickup queue
+  // pauses behind fights and sheets, unlike a temporary message.
+  finishDrops() {
+    const pet = this.loot.pet?.enabled, left = this.loot.rest()
+    this.loot.activity(this)
+    if (pet) { for (const p of left.sort((a, b) => Number(!!a.rare) - Number(!!b.rare))) this.cb.onPick(p) }
+    else if (left.length) this.cb.onRest?.(left)
+  }
+
   /* ---------- the fight on the spot ---------- */
   begin(S, pack) {
     this.let()
-    if (this.loot?.pet?.enabled) {
-      const left = this.loot.rest()
-      if (left.length) this.cb.onRest?.(left)
-    }
+    if (this.loot?.pet?.enabled) this.finishDrops()
     const a = this.me, m = this.m, big = pack?.kind === 'boss'; let cx = a.x + 24, cy = a.y; if (big) { cx = a.x + 14; cy = Math.max(a.y, pack.py + 34) } const rim = Math.max(118 + (this.W * 0.05) / this.kf, Math.min((this.W * 0.3) / this.kf, m.px / 2 - 20)); /* leaning in must not push anybody over the edge of the picture */ cx = cl(rim, m.px - rim, cx); cy = cl(96, m.py - 96, cy)
     // nobody fights in the water or in a tree: the nearest middle whose places are free
     const layout = formation(S), spots = S.units.map(layout.spot), cost = (x, y) => spots.reduce((n, q) => { const px = x + q[0], py = y + q[1]; return n + (walkable(m, px, py, this.shut) ? 0 : m.g[Math.floor((py - 4) / 32)]?.[Math.floor(px / 32)] === '~' ? 3 : 1) }, 0)
@@ -236,12 +250,12 @@ export class Stage {
   /** the camera leans in to somebody while a blow is on its way; null = back */
   lean(id, z = 1.1) { const v = id && this.fight?.V[id]; this.push = v ? { z, x: (v.hx - this.fight.cx) * 0.34, y: (v.hy - this.fight.cy) * 0.2 } : null }
   /** the moment of the blow: the picture stands still, then goes on; heavier and better hits stand longer */
-  impact(grade = 0, heavy = 0) { if (!motionOn().full) return; const now = globalThis.performance.now(), ms = [45, 70, 105][grade] + heavy * 25; this.stopTo = now + ms; if (this.lens) this.lens.z += [0.01, 0.035, 0.07][grade]; this.shake = Math.max(this.shake, [0.35, 0.6, 0.95][grade] + heavy * 0.2); if (grade === 2) { this.slowTo = now + ms + 150; this.flash = now + 55 } }
+  impact(grade = 0, heavy = 0) { if (!motionOn().full) return; const now = performance.now(), ms = [45, 70, 105][grade] + heavy * 25; this.stopTo = now + ms; if (this.lens) this.lens.z += [0.01, 0.035, 0.07][grade]; this.shake = Math.max(this.shake, [0.35, 0.6, 0.95][grade] + heavy * 0.2); if (grade === 2) { this.slowTo = now + ms + 150; this.flash = now + 55 } }
   /** poses for the beat, on the real clock */
   windup(id, ms) { const v = this.fight?.V[id]; if (v) { v.act = 'wind'; v.at = this.t; v.dur = ms / 1000 } }
-  dashTo(id, x, y, ms = 0) { const go = () => { const v = this.fight?.V[id]; if (v) { v.tx = x; v.ty = y; v.back = 0 } }; ms ? globalThis.setTimeout(go, ms) : go() }
+  dashTo(id, x, y, ms = 0) { const go = () => { const v = this.fight?.V[id]; if (v) { v.tx = x; v.ty = y; v.back = 0 } }; ms ? setTimeout(go, ms) : go() }
   home(id) { const v = this.fight?.V[id]; if (v) { v.tx = v.hx; v.ty = v.hy; v.back = 0 } }
-  wait(ms) { return new Promise((ok) => globalThis.setTimeout(ok, ms / this.speed)) }
+  wait(ms) { return new Promise((ok) => setTimeout(ok, ms / this.speed)) }
   pose(id, act, ms = 520) { const v = this.fight?.V[id]; if (v) { v.act = act; v.at = this.t; v.dur = ms / 1000 / this.speed } }
   head(id) { const v = this.fight?.V[id]; return v ? this.toScreen(v.x, v.y - (v.big ? 96 : 50)) : null }
   mid(id) { const v = this.fight.V[id]; return [v.x, v.y - (v.big ? 44 : 24)] }
@@ -252,11 +266,11 @@ export class Stage {
 
   /* ---------- drawing ---------- */
   loop(now) {
-    if (!this.live) return; this.raf = globalThis.requestAnimationFrame(this.loop); let dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; const slow = this.fight && now < (this.stopTo || 0) ? 0 : this.fight && now < (this.slowTo || 0) ? 0.3 : 1; dt *= slow; this.t += dt; this.ema = (this.ema ?? 0.016) * 0.97 + dt * 0.03; if (this.ema > 0.026) this.life.lite = true; else if (this.ema < 0.019) this.life.lite = false; if (this.m && this.W && !this.asleep) { if (!this.paused && !this.fight && !globalThis.document.hidden) this.step(dt); if (!this.paused) this.loot.step(dt, this, (p) => { this.cb.onPick?.(p) }); this.life.step(this.paused ? 0 : dt, this); this.listen(); this.draw(dt) }
+    if (!this.live) return; this.raf = requestAnimationFrame(this.loop); let dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; const slow = this.fight && now < (this.stopTo || 0) ? 0 : this.fight && now < (this.slowTo || 0) ? 0.3 : 1; dt *= slow; this.t += dt; this.ema = (this.ema ?? 0.016) * 0.97 + dt * 0.03; if (this.ema > 0.026) this.life.lite = true; else if (this.ema < 0.019) this.life.lite = false; if (this.m && this.W && !this.asleep) { if (!this.paused && !this.fight && !document.hidden) this.step(dt); if (!this.paused) this.loot.step(dt, this, (p) => { this.cb.onPick?.(p) }); this.life.step(this.paused ? 0 : dt, this); this.listen(); this.draw(dt) }
   }
   /** birds, water, wind: one sound of the place now and then, softer in a fight */
   listen() {
-    if (this.t - (this.earT ?? 0) < 0.3 || this.paused || globalThis.document.hidden) return; this.earT = this.t; const l = heard(this.life, this), on = new Set(l.map((x) => x[0])); for (const k of Object.keys(this.ear)) if (!on.has(k)) delete this.ear[k]
+    if (this.t - (this.earT ?? 0) < 0.3 || this.paused || document.hidden) return; this.earT = this.t; const l = heard(this.life, this), on = new Set(l.map((x) => x[0])); for (const k of Object.keys(this.ear)) if (!on.has(k)) delete this.ear[k]
     for (const [k, a, b] of l) { this.ear[k] ??= this.t + (b > 6 ? Math.random() * a : 0.2); if (this.t >= this.ear[k]) { this.ear[k] = this.t + a + Math.random() * (b - a); if (!this.fight || k === 'amb_rain') sfx(k) } }
   }
   hearts(x, y) { this.word(x, y, '♥', '#fb7185') }
@@ -301,7 +315,7 @@ export class Stage {
     if (f) { L.push([f.cy - 62, () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,8,22,${0.34 * f.dim})`; g.fillRect(0, 0, this.W, this.H); g.setTransform(c.k, 0, 0, c.k, c.x, c.y) }]) }
     L.sort((p, q) => p[0] - q[0]); for (const [, d] of L) d(); if (!f) for (const o of this.doors || []) this.door(g, o)
     for (const p of this.parts) if (!p.under) this.part(g, p); this.parts = this.parts.filter((p) => { p.life -= dt; if (p.k === 'px') p.ms -= dt * 1000; if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt } return p.life > 0 && !(p.k === 'px' && p.ms <= 0) })
-    if (m.vents || m.doors2) this.holes(g, m, t); this.weather(g, m, t, f); F0.over(g, this, x0, y0, x1, y1); if (this.flash > globalThis.performance.now()) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, this.W, this.H); g.globalCompositeOperation = 'source-over'; g.setTransform(c.k, 0, 0, c.k, c.x, c.y) } this.light(g, c, m); g.setTransform(c.k, 0, 0, c.k, c.x, c.y); F0.glow(g, this, x0, y0, x1, y1); if (!f) this.loot.draw(g, this); if (f) this.signs(g, c, f); else if (!this.rod) { this.boards(g, c); this.marks(g, c) } this.above?.(g, c); this.numbers(g, c); if (m.lv >= 5 && !f) this.airship(g, c, m); if (this.swap) this.turn(g); if (this.mini && !f && (this.mt = (this.mt || 0) + 1) % 3 === 0) radar(this.mini, this)
+    if (m.vents || m.doors2) this.holes(g, m, t); this.weather(g, m, t, f); F0.over(g, this, x0, y0, x1, y1); if (this.flash > performance.now()) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, this.W, this.H); g.globalCompositeOperation = 'source-over'; g.setTransform(c.k, 0, 0, c.k, c.x, c.y) } this.light(g, c, m); g.setTransform(c.k, 0, 0, c.k, c.x, c.y); F0.glow(g, this, x0, y0, x1, y1); if (!f) this.loot.draw(g, this); if (f) this.signs(g, c, f); else if (!this.rod) { this.boards(g, c); this.marks(g, c) } this.above?.(g, c); this.numbers(g, c); if (m.lv >= 5 && !f) this.airship(g, c, m); if (this.swap) this.turn(g); if (this.mini && !f && (this.mt = (this.mt || 0) + 1) % 3 === 0) radar(this.mini, this)
   }
   /** the airship of the crystal city; it grows pale over the party, never in the way */
   airship(g, c, m) {
@@ -310,8 +324,8 @@ export class Stage {
   }
   /** the town turns into its next look: the old picture falls away block by block from the middle outwards */
   grow(id, o) {
-    const old = Object.assign(globalThis.document.createElement('canvas'), { width: this.W, height: this.H }); old.getContext('2d').drawImage(this.cv, 0, 0); const cam = this.cam, a = { x: this.me.x, y: this.me.y }; this.load(id, a, o); this.cam = cam; this.swap = { im: old, t: this.t, ms: motionOn().full ? 2.1 : 0.3, n: 0 }; this.shake = motionOn().full ? 0.9 : 0
-    return new Promise((r) => globalThis.setTimeout(() => { this.swap = null; r() }, this.swap.ms * 1000 + 60))
+    const old = Object.assign(document.createElement('canvas'), { width: this.W, height: this.H }); old.getContext('2d').drawImage(this.cv, 0, 0); const cam = this.cam, a = { x: this.me.x, y: this.me.y }; this.load(id, a, o); this.cam = cam; this.swap = { im: old, t: this.t, ms: motionOn().full ? 2.1 : 0.3, n: 0 }; this.shake = motionOn().full ? 0.9 : 0
+    return new Promise((r) => setTimeout(() => { this.swap = null; r() }, this.swap.ms * 1000 + 60))
   }
   turn(g) {
     const s = this.swap, u = (this.t - s.t) / s.ms, B = Math.round(20 * this.dpr), R = Math.hypot(this.W, this.H) / 2, r = u * u * (R + B * 5); g.setTransform(1, 0, 0, 1, 0, 0)
@@ -337,7 +351,7 @@ export class Stage {
   /** a warp stone: asleep while nobody has been here, awake its crystal turns */
   stone(g, e) { const im = still('wk_warp'); if (!im) return; const n = e.awake ? 1 + (motionOn().full ? Math.floor(this.t * 5) % 4 : 0) : 0, w = im.width / 5; g.drawImage(im, n * w, 0, w, 78, Math.round(e.x - w / 2), Math.round(e.y - 75), w, 78) }
   /** the party turns into light and goes up, or comes down; resolves when it is over */
-  beamUp(out, x = this.me.x, y = this.me.y) { const full = motionOn().full, ms = full ? 0.46 : 0.16; this.let(); this.beam = { t: this.t, ms, out }; sfx('warp'); if (full) for (let i = 0; i < 34; i++) { const a = (i / 34) * TAU; this.parts.push({ k: 'dot', x: x + Math.cos(a) * (10 + (i % 5) * 7), y: y + Math.sin(a) * (5 + (i % 4) * 3), vx: 0, vy: -50 - (i % 7) * 26, g: -60, s: 2 + (i % 3), c: ['#5eead4', '#99f6e4', '#0d9488', '#f0fdfa'][i % 4], life: 0.42 + (i % 5) * 0.07, max: 0.6 }) } return new Promise((r) => globalThis.setTimeout(() => { this.beam = null; r() }, ms * 1000 / (this.speed || 1))) }
+  beamUp(out, x = this.me.x, y = this.me.y) { const full = motionOn().full, ms = full ? 0.46 : 0.16; this.let(); this.beam = { t: this.t, ms, out }; sfx('warp'); if (full) for (let i = 0; i < 34; i++) { const a = (i / 34) * TAU; this.parts.push({ k: 'dot', x: x + Math.cos(a) * (10 + (i % 5) * 7), y: y + Math.sin(a) * (5 + (i % 4) * 3), vx: 0, vy: -50 - (i % 7) * 26, g: -60, s: 2 + (i % 3), c: ['#5eead4', '#99f6e4', '#0d9488', '#f0fdfa'][i % 4], life: 0.42 + (i % 5) * 0.07, max: 0.6 }) } return new Promise((r) => setTimeout(() => { this.beam = null; r() }, ms * 1000 / (this.speed || 1))) }
   /** and a board with the name of the place behind it */
   boards(g, c) {
     const D = this.dpr * this.ui; g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'
@@ -357,7 +371,8 @@ export class Stage {
       const atLeft = X - w / 2 < (short ? 56 : 214) * D, atRight = X + w / 2 > this.W - (wide ? 188 : 136) * D
       const pad = atRight ? (short ? 154 : 188) : atLeft ? (short ? 174 : 70) : 8
       const hit = Math.max(22 * D, h / 2 + 6 * D)
-      const lo = (this.brow || 0) * this.dpr + pad * D + hit
+      const msg = this.notice, under = msg?.height && X + w / 2 + 6 * D > msg.left * this.dpr && X - w / 2 - 6 * D < msg.right * this.dpr
+      const lo = Math.max((this.brow || 0) * this.dpr + pad * D, under ? (msg.bottom + 6) * this.dpr : 0) + hit
       const hi = this.H - ((this.sill || 0) + 10) * this.dpr - hit
       let Y = cl(lo, hi, Y0 + { N: 46, S: -56, W: -46, E: -46 }[side] * c.k * 0.8)
       const mx = this.me.x * c.k + c.x, my = this.me.y * c.k + c.y
@@ -419,7 +434,7 @@ export class Stage {
     else if (p.k === 'pic') { const im = still(p.name); if (im) { g.globalAlpha = Math.min(1, p.life / p.max * 3); const y = p.y - (p.up || 0) * u; g.drawImage(im, p.sx || 0, p.sy || 0, p.sw || im.width, p.sh || im.height, Math.round(p.x - p.z / 2), Math.round(y - p.z / 2), p.z, p.z); g.globalAlpha = 1 } }
   }
   /** EXP on its way: small lights from where the monsters stood to each of the four */
-  orbs(from, to) { if (!motionOn().full) return; let i = 0; for (const [x1, y1] of to) for (let j = 0; j < 5; j++) { const [x0, y0] = from[j % from.length]; this.parts.push({ k: 'orb', x0, y0: y0 - 14, x1, y1, arc: 24 + (i % 4) * 11, wait: 0.12 + i * 0.03, life: 0.62, max: 0.62 }); i++ } for (let q = 0; q < 6; q++) globalThis.setTimeout(() => this.live && sfx('exp_in'), 600 + q * 90) }
+  orbs(from, to) { if (!motionOn().full) return; let i = 0; for (const [x1, y1] of to) for (let j = 0; j < 5; j++) { const [x0, y0] = from[j % from.length]; this.parts.push({ k: 'orb', x0, y0: y0 - 14, x1, y1, arc: 24 + (i % 4) * 11, wait: 0.12 + i * 0.03, life: 0.62, max: 0.62 }); i++ } for (let q = 0; q < 6; q++) setTimeout(() => this.live && sfx('exp_in'), 600 + q * 90) }
   shot(a, b, ms, o = {}) { const [x0, y0] = a, [x1, y1] = b; this.parts.push({ k: 'shot', x0, y0, x1, y1, arc: 8, z: 26, life: ms / 1000 / this.speed, max: ms / 1000 / this.speed, ...o }) }
   /** the forest is dim, the night darker; the party carries its own light. Drawn by life.js in two small layers */
   light(g, c, m) {
@@ -462,7 +477,7 @@ export class Stage {
         g.fillText('ABC'[u.slot], x - id / 2 - D, y + 8 * D)
       }
       g.fillStyle = '#160c26'; g.fillRect(x - 2 * D, y - 2 * D, w + 4 * D, 9 * D); g.fillStyle = '#3b1522'; g.fillRect(x, y, w, 5 * D); g.fillStyle = u.hp / u.max > 0.5 ? '#f87171' : '#ef4444'; g.fillRect(x, y, Math.round((w * Math.max(0, v.hp)) / u.max), 5 * D)
-      const n = u.shMax, s = Math.min(7 * D, w / Math.max(1, n) - 2 * D), sx = x + (w - n * (s + 2 * D)) / 2 + D; for (let i = 0; i < n; i++) { const a = sx + i * (s + 2 * D), b = y + 10 * D; g.fillStyle = '#160c26'; g.fillRect(a - D, b - D, s + 2 * D, s + 2 * D); g.fillStyle = u.open ? '#7f1d1d' : i < u.sh ? '#7dd3fc' : '#334155'; g.fillRect(a, b, s, s); if (i < u.sh && !u.open) { g.fillStyle = '#e0f2fe'; g.fillRect(a, b, s, 2 * D) } }
+      const n = Math.max(u.sh, u.shMax + (u.aura ? 1 : 0)), s = Math.min(7 * D, w / Math.max(1, n) - 2 * D), sx = x + (w - n * (s + 2 * D)) / 2 + D; for (let i = 0; i < n; i++) { const a = sx + i * (s + 2 * D), b = y + 10 * D; g.fillStyle = '#160c26'; g.fillRect(a - D, b - D, s + 2 * D, s + 2 * D); g.fillStyle = u.open ? '#7f1d1d' : i < u.sh ? '#7dd3fc' : '#334155'; g.fillRect(a, b, s, s); if (i < u.sh && !u.open) { g.fillStyle = '#e0f2fe'; g.fillRect(a, b, s, 2 * D) } }
       if (on && !S.aim?.part) { g.strokeStyle = '#fde047'; g.lineWidth = 2.5 * D; const r = (v.big ? 50 : u.parts ? 43 : 27) * c.k, q = 9 * D, cy = Y - (v.big ? 44 : u.parts ? 41 : 26) * c.k, hh = (v.big ? 50 : u.parts ? 44 : 30) * c.k; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.moveTo(X + i * r - i * q, cy + j * hh); g.lineTo(X + i * r, cy + j * hh); g.lineTo(X + i * r, cy + j * hh - j * q); g.stroke() } }
       // A single reserved lane keeps callouts off companions, parts and bars even with three monsters.
       if (u.id !== (watch?.id || f.target) || !u.plan || this.quiet || this.busy) continue
@@ -481,8 +496,9 @@ export class Stage {
       else if (im) g.drawImage(im, 20, 6, 26, 26, left + 5 * D, high + 2 * D, 27 * D, 27 * D)
       g.fillStyle = response ? '#ffda91' : '#fff4d6'; g.fillText(say, left + icon + 9 * D, high + height / 2, 210 * D)
       this.signBox = { x: left / this.dpr, y: high / this.dpr, w: width / this.dpr, h: height / this.dpr }
-      if (!response && (u.follow || (u.then && !halt))) {
-        const note = 'ต่อไป · ' + (u.follow ? u.follow.say : u.then)
+      const following = !response && nextMoveName(S, u)
+      if (following) {
+        const note = 'ต่อไป · ' + following
         g.font = `600 ${12 * D}px "IBM Plex Sans Thai", system-ui`
         const w3 = Math.min(g.measureText(note).width, 210 * D) + 10 * D, x3 = cl(4 * D, this.W - w3 - 4 * D, X - w3 / 2)
         g.fillStyle = '#21122f'; g.fillRect(x3, high + 32 * D, w3, 18 * D); g.fillStyle = '#eee2ff'; g.fillText(note, x3 + 5 * D, high + 41 * D, 210 * D)
@@ -505,7 +521,18 @@ export class Stage {
   numbers(g, c) {
     g.setTransform(1, 0, 0, 1, 0, 0); const D = this.dpr; this.nums = this.nums.filter((n) => (!n.intro || this.quiet) && this.t - n.t < (n.word ? 1.1 : 0.95)); for (const n of this.nums) {
       const u = (this.t - n.t) / (n.word ? 1.1 : 0.95), pop = u < 0.12 ? 0.6 + u * 5 : 1.2 - Math.min(0.2, (u - 0.12) * 1.4), x = n.x * c.k + c.x, y = (n.y - 26 * Math.min(1, u * 1.5)) * c.k + c.y; g.globalAlpha = u > 0.75 ? (1 - u) * 4 : 1
-      if (n.word) { g.font = `800 ${15 * D * pop * (n.big || 1)}px "IBM Plex Sans Thai", system-ui, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5 * D; g.strokeStyle = '#1b1030'; g.strokeText(n.word, x, y); g.fillStyle = n.c; g.fillText(n.word, x, y) } else { const im = dmgText(n.text, n.kind), s = ((n.big * 22 * D) / im.height) * pop; g.drawImage(im, Math.round(x - (im.width * s) / 2), Math.round(y - (im.height * s) / 2), im.width * s, im.height * s) } g.globalAlpha = 1 }
+      // The last hit can push a monster against the edge during the victory zoom.
+      const pad = 6 * D, room = this.W - 2 * pad
+      if (n.word) {
+        g.font = `800 ${15 * D * pop * (n.big || 1)}px "IBM Plex Sans Thai", system-ui, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5 * D
+        const edge = pad + Math.min(room, g.measureText(n.word).width) / 2, X = cl(edge, this.W - edge, x)
+        g.strokeStyle = '#1b1030'; g.strokeText(n.word, X, y, room); g.fillStyle = n.c; g.fillText(n.word, X, y, room)
+      } else {
+        const im = dmgText(n.text, n.kind), s = Math.min(room / im.width, ((n.big * 22 * D) / im.height) * pop), w = im.width * s
+        g.drawImage(im, Math.round(cl(pad, this.W - pad - w, x - w / 2)), Math.round(y - (im.height * s) / 2), w, im.height * s)
+      }
+      g.globalAlpha = 1
+    }
   }
 }
 export { blow, nick, fmtDmg }

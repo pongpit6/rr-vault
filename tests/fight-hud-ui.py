@@ -169,6 +169,22 @@ with sync_playwright() as p:
             check(kind+'-after')
             if kind!='pack':
                 assert pg.locator('.wk-parts [data-broken]:disabled').count() == 1
+            if kind=='boss' and hand:
+                # Finish the last boss. Check the save while the final blow is still playing.
+                T('part-body').click()
+                pg.evaluate("""()=>{
+                  const w=window.__walk, S=w.F.current
+                  for(const f of w.FT.alive(S,'foe')) f.hp=f.id==='f0'?1:0
+                  w.FT.unit(S,S.turn).blind=false
+                }""")
+                T('cmd-attack').click()
+                pg.wait_for_function("""()=>{
+                  const w=window.__walk, S=w.F.current, f=w.R.current.farm
+                  return S?.end==='win' && !w.s.fight.won && f.walk.rc?.[S.meta.enc.id] &&
+                    f.walk.keeps?.[S.keeps[0]] && f.bag['t:king_slime'] && !f.walk.hold
+                }""", timeout=6000)
+                T('walk-won').wait_for()
+                continue
             T('walk-flee').click()
             T('walk-panel').wait_for(state='detached')
             wait(350)

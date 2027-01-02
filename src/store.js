@@ -22,14 +22,14 @@ const played = (d = {}) => (d.town?.plots?.some(Boolean) || d.town?.hall ? 1e6 :
  * keys only the other copy has are kept, and chest progress takes the furthest of the two.
  * Ties fall back to last-write-wins by rev.
  */
-import { mergeGame3 } from './lib/gameMerge'
+import { firstWalkBooks, mergeGame3, withWalkBooks } from './lib/gameMerge'
 import { behind, mergeVocab } from './lib/learn/merge'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function mergeGame(local, remote) {
   const pl = played(local.data), pr = played(remote.data)
   const localWins = pl > pr + 100 || (Math.abs(pl - pr) <= 100 && local.rev > remote.rev)
   const [base, other] = localWins ? [local.data, remote.data] : [remote.data, local.data]
-  const data = { ...other, ...base }
+  const data = firstWalkBooks({ ...other, ...base }, other)
   const cc = Math.max(local.data.chestCount || 0, remote.data.chestCount || 0)
   if (cc) data.chestCount = cc
   const cl = [local.data.chestLast, remote.data.chestLast].filter(Boolean).sort().pop()
@@ -74,7 +74,11 @@ export const useStore = create((set, get) => ({
     })
     if (data.session) get().syncNow()
     window.addEventListener('online', () => get().syncNow())
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') get().syncNow() })
+    window.addEventListener('pagehide', get().flushPending)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') get().flushPending()
+      if (document.visibilityState === 'visible') get().syncNow()
+    })
     setInterval(() => get().syncNow(), 60_000)
   },
 
@@ -103,10 +107,16 @@ export const useStore = create((set, get) => ({
 
   persist() {
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => {
-      const { items, dirty, cursor } = get()
-      idbSet(K_ITEMS, items); idbSet(K_DIRTY, dirty); idbSet(K_CURSOR, cursor)
-    }, 150)
+    saveTimer = setTimeout(get().flushPending, 150)
+  },
+
+  // A phone can freeze the page before the debounce timer runs.
+  flushPending() {
+    if (saveTimer == null) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    const { items, dirty, cursor } = get()
+    idbSet(K_ITEMS, items); idbSet(K_DIRTY, dirty); idbSet(K_CURSOR, cursor)
   },
 
   setUi(patch) {
@@ -183,7 +193,10 @@ export const useStore = create((set, get) => ({
           if (m.push) dirty.rpg = true; else delete dirty.rpg
           rpgBase = { rev: Number(r.rev), data: r.data } // this copy now holds the server's changes too
         } else if (r.id === 'rpg' && local && !local.deleted && !r.deleted && !dirty.rpg && rpgBase) {
-          items.rpg = { id: 'rpg', kind: 'rpg', data: r.data, rev: Number(r.rev), deleted: false } // nothing changed here: take the server copy
+          // Keep the server's play, repairing only permanent pages omitted by an older client.
+          const data = withWalkBooks(r.data, local.data, rpgBase.data), repair = data !== r.data
+          items.rpg = { id: 'rpg', kind: 'rpg', data, rev: repair ? Math.max(local.rev, Number(r.rev)) + 1 : Number(r.rev), deleted: false }
+          if (repair) dirty.rpg = true
           rpgBase = { rev: Number(r.rev), data: r.data }
         } else if (r.id === 'rpg' && local && !local.deleted && !r.deleted) {
           // no shared copy yet (first sync after this update): the old rule — never let an empty/fresh copy replace a played one
