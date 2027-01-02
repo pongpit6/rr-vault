@@ -1,3 +1,4 @@
+import { dash, observe, fieldAI, fieldTarget, ambush, hazards, paintField } from './fieldSkills'
 import { drawParts, partPosition } from './partArt'
 /**
  * The picture of the walking hunt: one canvas for the ground, everything that stands on it, the party, the monsters and the fight on the spot.
@@ -60,7 +61,7 @@ function formation(S) {
   const foes = S.units.filter((u) => u.side === 'foe' && !u.gone && u.hp > 0)
   const leader = foes.find((u) => u.parts), wide = !!leader && foes.length > 1
   const count = cl(1, 3, Math.max(foes.length, ...foes.map((u) => u.slot + 1)))
-  const places = wide ? [[90, 4], [-14, -34], [-14, 46]] : bigOf(leader?.mon) ? [[58, 16]] : THEM[count]
+  const places = wide ? [[94, 4], [-22, -34], [-22, 46]] : bigOf(leader?.mon) ? [[58, 16]] : THEM[count]
   // Put the caller immediately below the sign and keep those places between announcements.
   const first = foes.find((u) => u.id === S.watch)?.slot || 0
   const spot = (u) => {
@@ -93,7 +94,7 @@ export class Stage {
 
   /* ---------- a map ---------- */
   load(id, at, { look = 1, shut = [], packs = [], ents = [], folk = [], mates = [], extra = [] } = {}) {
-    if (this.m) this.finishDrops(); const m = build(id, look); this.m = m; this.life.load(m); this.ear = {}; this.nearKey = undefined; this.shut0 = shut; this.mates = mates; this.fight = null; this.parts = []; this.nums = []; this.out = false
+    if (this.m) this.finishDrops(); const m = build(id, look); this.m = m; this.sniff = this.dashFrom = null; this.slow = this.nextDash = 0; this.life.load(m); this.ear = {}; this.nearKey = undefined; this.shut0 = shut; this.mates = mates; this.fight = null; this.parts = []; this.nums = []; this.out = false
     this.setEnts(ents, folk, extra, shut); const p = near(m, at.x, at.y, this.shut) || [at.x, at.y]; Object.assign(this.me, { x: p[0], y: p[1], v: 0, path: null, go: null, hold: null }); this.trail = Array.from({ length: 80 }, () => [p[0], p[1]]); this.cam = null; this.safe = 1.6; this.setPacks(packs); this.paint(m)
     this.tr = Object.assign(document.createElement('canvas'), { width: m.px, height: m.py }); this.tg = this.tr.getContext('2d')
   }
@@ -160,9 +161,15 @@ export class Stage {
     g.fillStyle = '#ffffff88'; g.beginPath(); g.arc(dx * k, dy * k, 20, 0, TAU); g.fill(); g.stroke()
     g.restore()
   }
+  dash() {
+    const a = this.me, dx = +!!this.keys.r - +!!this.keys.l, dy = +!!this.keys.d - +!!this.keys.u
+    return dash(this, dx || dy ? dx : Math.cos(a.face ?? (a.d < 0 ? Math.PI : 0)), dx || dy ? dy : Math.sin(a.face || 0))
+  }
   up(cx, cy) {
     if (this.rod) { this.rod.up(); return }
-    const h = this.me.hold; this.me.hold = null; if (!h || h.drag || this.paused || this.fight || performance.now() - h.t > 240) return
+    const h = this.me.hold; this.me.hold = null
+    if (h?.drag && performance.now()-h.t<210 && Math.hypot(cx-h.ox,cy-h.oy)>66) dash(this,cx-h.ox,cy-h.oy)
+    if (!h || h.drag || this.paused || this.fight || performance.now() - h.t > 240) return
     const [x, y] = this.toWorld(cx, cy), out = this.boardAt(cx * this.dpr, cy * this.dpr) || this.doorNear(x, y); if (out) { this.toDoor(out); return } const hit = [...this.ents, ...this.folk].map((e) => [e, Math.hypot(e.x - x, (e.y - (e.h || 40) / 2 - y) * 0.8)]).filter(([e, d]) => d < (e.wide || 34)).sort((a, b) => a[1] - b[1])[0]?.[0]
     if (hit) { this.goTo(hit); return } const p = findPath(this.m, [this.me.x, this.me.y], [x, y], this.shut); this.me.path = p?.length ? p : null; this.me.go = null; if (p) this.ping = { x, y, t: this.t }
   }
@@ -191,7 +198,8 @@ export class Stage {
     if (this.moving !== moving) { this.moving = moving; this.cv.toggleAttribute?.('data-moving', moving) }
     const now = Date.now(), G = this.gear || {}, on0 = underfoot(m, a.x, a.y), on = (on0 === 'mud' && G.boots > now) || (on0 === 'ice' && G.cloak > now) ? null : on0, wind = G.veil > now ? 0 : windAt(m, this.t), hand = !a.path; if (on !== a.on) { a.on = on; if (on) this.cb.onGround?.(on) }
     if (on === 'ice' && hand) { const l = Math.hypot(dx, dy) || 1, e = Math.min(1, dt * 2.1); a.gx = (a.gx || 0) + (dx / l - (a.gx || 0)) * (dx || dy ? e : e * 0.35); a.gy = (a.gy || 0) + (dy / l - (a.gy || 0)) * (dx || dy ? e : e * 0.35); if (Math.hypot(a.gx, a.gy) > 0.12) { dx = a.gx; dy = a.gy; run = true } } else { const l = Math.hypot(dx, dy) || 1; a.gx = dx / l; a.gy = dy / l }
-    const d = Math.hypot(dx, dy), to = d ? (run ? RUN : WALK) * (a.ride ? 1.42 : 1) * (on === 'mud' ? 0.55 : on === 'ice' ? Math.min(1.15, hand ? 0.4 + Math.hypot(a.gx, a.gy) * 0.75 : 1) : 1) * (wind && Math.abs(dx) > Math.abs(dy) * 0.5 ? (Math.sign(dx) === wind ? 1.35 : 0.75) : 1) : 0; a.v += (to - a.v) * Math.min(1, dt * (d ? 10 : 18)); a.run = a.v > WALK + 18
+    observe(this); hazards(this)
+    const d = Math.hypot(dx, dy), to = d ? (this.slow>this.t ? .52 : 1) * (this.sneak ? WALK*.64 : run ? RUN : WALK) * (a.ride ? 1.42 : 1) * (on === 'mud' ? 0.55 : on === 'ice' ? Math.min(1.15, hand ? 0.4 + Math.hypot(a.gx, a.gy) * 0.75 : 1) : 1) * (wind && Math.abs(dx) > Math.abs(dy) * 0.5 ? (Math.sign(dx) === wind ? 1.35 : 0.75) : 1) : 0; a.v += (to - a.v) * Math.min(1, dt * (d ? 10 : 18)); a.run = a.v > WALK + 18
     if (d) {
       const v = a.v * dt, mx = (dx / d) * v, my = (dy / d) * v * 0.88, ok = (x, y) => walkable(m, x, y, this.shut); let moved = false
       if (ok(a.x + mx, a.y + my)) { a.x += mx; a.y += my; moved = true } else if (ok(a.x + mx, a.y) && Math.abs(mx) > 0.15) { a.x += mx; moved = true } else if (ok(a.x, a.y + my) && Math.abs(my) > 0.15) { a.y += my; moved = true }
@@ -206,22 +214,26 @@ export class Stage {
     if (m.vents) m.vents.forEach(([x, y], i) => { const v = ventAt(i, this.t), o = (this.vs ??= {}), X = x * 32, Y = y * 32; if (v !== o[i]) { o[i] = v; const near0 = Math.hypot(X - a.x, Y - a.y) < 260; if (v === 'warn' && near0) sfx('hiss'); if (v === 'fire') { this.strip('flamepillar', X, Y - 26, 64, 620); if (near0) sfx('flare'); this.burnt = null } } if (v === 'fire' && !this.burnt && !(this.gear?.ration > Date.now()) && this.safe <= 1 && Math.hypot(X - a.x, (Y - a.y) * 1.2) < VENT.near) { this.burnt = 1; this.shake = 0.6; const n = near(m, a.x + (a.x < X ? -30 : 30), a.y + 14, this.shut, 40); if (n) { a.x = n[0]; a.y = n[1] } a.path = null; this.cb.onVent?.() } })
     if (m.doors2 && this.t - (this.gone || -9) > 1.4) for (const [x, y, u, v] of m.doors2) for (const [p, q, X, Y] of [[x, y, u, v], [u, v, x, y]]) if (Math.hypot(p * 32 - a.x, q * 32 + 8 - a.y) < 17) { const n = near(m, X * 32, Y * 32 + 44, this.shut) || [X * 32, Y * 32 + 44]; this.strip('teleportcircle', a.x, a.y - 18, 70, 520); a.x = n[0]; a.y = n[1]; a.path = null; a.hold = null; this.trail = Array.from({ length: 80 }, () => [n[0], n[1]]); this.ms = {}; this.cam = null; this.gone = this.t; this.safe = Math.max(this.safe, 1.2); this.strip('teleportcircle', a.x, a.y - 18, 70, 620); sfx('warp') }
     for (const p of this.packs) this.roam(p, dt)
-    const list = [...this.ents.filter((e) => e.act), ...this.folk]; let best = null, bd = 48; for (const e of list) { const q = Math.hypot(e.x - a.x, (e.y - a.y) * 0.9) - (e.near || 0); if (q < bd) { bd = q; best = e } } if ((best?.key || null) !== this.nearKey) { this.nearKey = best?.key || null; this.cb.onNear?.(best) }
+    const list = [...this.ents.filter((e) => e.act), ...this.folk]; let best = null, bd = 48; for (const e of list) { const q = Math.hypot(e.x - a.x, (e.y - a.y) * 0.9) - (e.near || 0); if (q < bd) { bd = q; best = e } }
+    const pack = !best && fieldTarget(this)
+    if (pack) { const act=ambush(this,pack)?'ซุ่มโจมตี':'ชิงโจมตี'; best={key:pack.id+act,strike:pack.id,act} }
+    if ((best?.key || null) !== this.nearKey) { this.nearKey = best?.key || null; this.cb.onNear?.(best) }
     for (const e of this.ents) if (e.pass && Math.hypot(e.x - a.x, e.y - a.y) < 34) this.cb.onPass?.(e)
   }
   roam(p, dt) {
-    const a = this.me, w = way(p.mons[0]), far = Math.hypot(a.x - p.px, a.y - p.py), front = (a.x - p.px) * p.d > -10, tired = p.calm > 0; if (tired) p.calm -= dt; if (p.lure) { p.seen = false; const vx = p.lure[0] - p.px, vy = p.lure[1] - p.py, l = Math.hypot(vx, vy); p.vx = l > 14 ? (vx / l) * 90 : 0; p.vy = l > 14 ? (vy / l) * 78 : 0; if (l < 16) p.d = a.x > p.px ? -1 : 1 }
-    const sight = p.kind === 'boss' || p.sleeps || tired || p.lure ? 0 : a.hid ? (p.seen ? 64 : 34) : p.seen ? w.see * 1.35 : front ? w.see : a.run ? 86 : 44, blur = 1 - 0.6 * (this.sand || 0), sees = this.safe <= 0 && far < sight * blur && Math.hypot(p.px - p.hx, p.py - p.hy) < 210
-    if (sees && !p.seen) { p.seen = true; p.t = w.shy ? 0.3 : 0.42; p.vx = p.vy = 0; p.saw = this.t; sfx('alert') } if (!sees && p.seen) { p.seen = false; p.t = 0.6 }
+    const a = this.me, w = way(p.mons[0]), far = Math.hypot(a.x - p.px, a.y - p.py), front = (a.x - p.px) * p.d > -10, tired = p.calm > 0; if (tired) p.calm -= dt; if (p.lure) { p.rush=null; p.cloud=null; p.seen = false; const vx = p.lure[0] - p.px, vy = p.lure[1] - p.py, l = Math.hypot(vx, vy); p.vx = l > 14 ? (vx / l) * 90 : 0; p.vy = l > 14 ? (vy / l) * 78 : 0; if (l < 16) p.d = a.x > p.px ? -1 : 1 }
+    const sight = p.kind === 'boss' || p.sleeps || tired || p.lure ? 0 : a.hid ? (p.seen ? 64 : 34) : p.seen ? w.see * 1.35 : front ? w.see : a.run ? 86 : 44, blur = 1 - 0.6 * (this.sand || 0), sees = this.safe <= 0 && far < sight * blur * (this.air?.sight || 1) * (this.sneak ? .62 : 1) * (p.style === "ambush" && !p.seen ? .64 : 1) && Math.hypot(p.px - p.hx, p.py - p.hy) < 210
+    if (sees && !p.seen) { p.seen = true; p.t = (w.shy ? 0.3 : 0.42) + (this.air?.delay || 0); p.vx = p.vy = 0; p.saw = this.t; sfx('alert') } if (!sees && p.seen) { p.seen = false; p.t = 0.6 }
     p.t -= dt
     if (!p.lure) {
       if (p.seen && p.t <= 0) { const s = w.shy ? -1 : 1; p.vx = (s * (a.x - p.px) / (far || 1)) * w.v; p.vy = (s * (a.y - p.py) / (far || 1)) * w.v * 0.88 }
       else if (p.t <= 0 && !p.sleeps && p.kind !== 'boss') { if (p.round && Math.random() < 0.8) { p.at = ((p.at || 0) + (Math.hypot(p.round[p.at || 0][0] * 32 - p.px, p.round[p.at || 0][1] * 32 - p.py) < 30 ? 1 : 0)) % p.round.length; const q = p.round[p.at], vx = q[0] * 32 - p.px, vy = q[1] * 32 - p.py, l = Math.hypot(vx, vy) || 1; p.vx = (vx / l) * 40; p.vy = (vy / l) * 34; p.t = 0.7 } else { const home = Math.hypot(p.hx - p.px, p.hy - p.py) > (p.r || 2) * 32, an = home && !p.round ? Math.atan2(p.hy - p.py, p.hx - p.px) : Math.random() * TAU, rest = !home && Math.random() < 0.5; p.vx = rest ? 0 : Math.cos(an) * 30; p.vy = rest ? 0 : Math.sin(an) * 24; p.t = 0.8 + Math.random() * 1.8 } }
     }
+    fieldAI(this,p,dt,far)
     const nx = p.px + p.vx * dt, ny = p.py + p.vy * dt; if (walkable(this.m, nx, ny, this.shut)) { p.px = nx; p.py = ny } else if (walkable(this.m, nx, p.py, this.shut)) p.px = nx; else if (walkable(this.m, p.px, ny, this.shut)) p.py = ny; else { p.vx = p.vy = 0; if (!p.seen) p.t = 0 }
     if (Math.abs(p.vx) > 4) p.d = p.vx > 0 ? 1 : -1; const mv = Math.hypot(p.vx, p.vy); p.leg += mv * dt
     p.mobs.forEach((o, i) => { const tx = p.px + [0, -p.d * 24, p.d * 6][i], ty = p.py + [0, 13, 20][i], vx = tx - o.x, vy = ty - o.y, l = Math.hypot(vx, vy), s = i ? Math.min(l, Math.max(46, mv * 1.05) * dt) : l; if (l > 0.5) { const x = o.x + (vx / l) * s, y = o.y + (vy / l) * s; if (!i || walkable(this.m, x, y, [])) { o.x = x; o.y = y } } o.d = p.d; o.on = mv > 5 || l > 4 })
-    if (this.safe <= 0 && p.mobs.some((o) => Math.hypot(o.x - a.x, (o.y - a.y) * 1.15) < (p.kind === 'boss' ? 58 : 25))) { this.safe = 99; this.me.path = null; this.me.hold = null; const back = !p.seen && (p.sleeps || p.lure || a.hid || !front || w.shy); this.cb.onTouch?.(p, p.kind === 'boss' ? null : back ? 'us' : p.seen && !w.shy && !front ? null : p.seen && !w.shy ? (a.v < 30 ? 'foe' : null) : 'us') }
+    if (this.safe <= 0 && !(p.stun>this.t) && p.mobs.some((o) => Math.hypot(o.x - a.x, (o.y - a.y) * 1.15) < (p.kind === 'boss' ? 58 : 25))) { this.safe = 99; this.me.path = null; this.me.hold = null; const back = !p.seen && (p.sleeps || p.lure || a.hid || !front || w.shy); this.cb.onTouch?.(p, p.kind === 'boss' ? null : back ? 'us' : p.seen && !w.shy && !front ? null : p.seen && !w.shy ? (a.v < 30 ? 'foe' : null) : 'us') }
   }
   lure(p) { const d = this.me.d; p.lure = near(this.m, this.me.x + d * 74, this.me.y, this.shut) || [this.me.x, this.me.y]; p.sleeps = false }
 
@@ -321,6 +333,7 @@ export class Stage {
     if (this.ping && t - this.ping.t < 0.5) { const u = (t - this.ping.t) / 0.5; g.fillStyle = `rgba(253,230,138,${1 - u})`; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(Math.round(this.ping.x + i * (4 + u * 6)) - 1, Math.round(this.ping.y + j * (3 + u * 4)) - 1, 3, 2) }
     if (f) f.dim = Math.min(1, f.dim + dt * 3)
     for (const p of this.parts) if (p.under) this.part(g, p)
+    if (!f && !this.rod) paintField(g,this)
     const L = [], fade = (o, w, h) => (!f || Math.abs(o.x - f.cx) > 128 + w / 2 || o.y < f.cy - 62 || o.y - h > f.cy + 74 ? 1 : 1 - (o.y > f.cy - 20 ? 0.88 : 0.62) * f.dim)
     const pet = !f && !this.rod && this.loot.pet
     const behind = (q, o, p) => q && q.x != null && q.y < o.y - p.b * 0.5 && q.y > o.y - p.h - 4 && Math.abs(q.x - o.x) < p.w / 2 + 7
@@ -332,6 +345,10 @@ export class Stage {
       for (const p of this.packs) for (const o of p.mobs) if (seen(o.x, o.y, 90, 130)) L.push([o.y, () => this.mob(g, p, o)])
       const bob = (x, y, id, w, i, d) => L.push([y, () => { this.shadow(g, x, y, 13); this.actor(g, id, w ? 'walk' : 'idle', w ? (a.leg / 12) + i * 2 : t * 5 + i, x, y, d) }])
       this.mates.forEach((id, i) => { const p = this.trail[Math.min(79, 9 + i * 9)], q = this.trail[Math.min(79, 11 + i * 9)], o = (this.md ??= {}), dx = p[0] - (q?.[0] ?? p[0]); if (Math.abs(dx) > 0.6) o[id] = dx > 0 ? 1 : -1; const s = (this.ms ??= {})[id] ??= { x: p[0], y: p[1] }; const still0 = a.v < 12; let gx = p[0], gy = p[1]; if (still0 && Math.hypot(p[0] - a.x, p[1] - a.y) < 34 + i * 18) { gx = a.x - a.d * [30, 26, 54, 66][i]; gy = a.y + [13, -11, 2, 20][i] } if (Math.hypot(gx - s.x, gy - s.y) > 160) { s.x = gx; s.y = gy } const e = 1 - Math.exp(-dt * 12), ox = s.x, oy = s.y; s.x += (gx - s.x) * e; s.y += (gy - s.y) * e; bob(s.x, s.y, id, Math.hypot(s.x - ox, s.y - oy) > dt * 24, i + 1, still0 ? a.d : o[id] || a.d) })
+      if (this.escortTrail && this.trail[42]) {
+        const [x,y]=this.trail[42]
+        bob(x,y,'scout',a.v>14,4,a.d)
+      }
       this.loot.companion(L, g, this)
       if (!this.rod) L.push([a.y + 0.1, () => { this.shadow(g, a.x, a.y, 14); g.globalAlpha = a.hid ? 0.6 : 1; if (a.ride) this.rider(g, a); else this.actor(g, 'knight', a.v > 14 ? 'walk' : 'idle', a.v > 14 ? a.leg / 11 : t * 5, a.x, a.y, a.d); g.globalAlpha = 1 }])
     } else for (const u of f.S.units) { const v = f.V[u.id]; if (v) L.push([v.y, () => this.fighter(g, u, v, dt)]) }
@@ -485,24 +502,6 @@ export class Stage {
         txt(e.th, x, across ? Math.min(my - 53 * c.k, S(e.x, e.y - (e.h || 50))[1] - (e.mark || e.emo ? 34 : 8) * D) : y, 13, '#fff7ed') } }
     if (this.aim && !this.aimBoard) { const e = this.aim, [x, y] = S(e.x, e.y - 40), M = 34 * D, in0 = x > M && x < this.W - M && y > 90 * D && y < this.H - 60 * D; if (!in0) { const X = cl(M, this.W - M, x), Y = cl(100 * D, this.H - 90 * D, y), an = Math.atan2(y - Y, x - X); g.save(); g.translate(X, Y); g.rotate(an); const b = Math.sin(this.t * 5) * 3 * D; g.fillStyle = '#1b1030'; g.beginPath(); g.moveTo(16 * D + b, 0); g.lineTo(-8 * D + b, -12 * D); g.lineTo(-8 * D + b, 12 * D); g.fill(); g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(11 * D + b, 0); g.lineTo(-5 * D + b, -8 * D); g.lineTo(-5 * D + b, 8 * D); g.fill(); g.restore() } }
   }
-  // Prefer a clear space above the chosen enemy. A crowded field keeps the label in the controls.
-  placeWeak(c, f) {
-    const el = this.weakTag, v = f.V[f.target], d = this.dpr, full = this.H / d >= 730
-    const x = v && cl(92, this.W / d - 92, (v.hx * c.k + c.x) / d)
-    const head = (q) => ((q.hy - (q.big ? 113 : q.u.parts ? 97 : 68)) * c.k + c.y) / d
-    const sign = this.signBox
-    let y = v && head(v) - 36
-    // The intent sign can already occupy the headroom. Stack only over this foe's own sign.
-    if (sign && (signOf(f.S)?.id || f.target) === f.target && y < sign.y + sign.h + 4) y = Math.min(y, sign.y - 36)
-    const clear = full && v && !this.busy && !this.quiet && !v.gone && !v.dead &&
-      y >= (this.signTop || 58) + 4 && y + 32 < this.H / d - (this.low || 0) &&
-      (!sign || y + 34 <= sign.y || y >= sign.y + sign.h + 4 || x + 90 < sign.x || x - 90 > sign.x + sign.w) &&
-      !Object.values(f.V).some((q) => q !== v && !q.gone && !q.dead &&
-        Math.abs((q.hx * c.k + c.x) / d - x) < 90 + (q.big ? 66 : 44) * c.k / d &&
-        y < (q.hy * c.k + c.y) / d + 28 * this.ui && y + 34 > head(q))
-    el.toggleAttribute('data-placed', !!clear)
-    if (clear) el.style.transform = `translate(${Math.round(x - 90)}px,${Math.round(y)}px)`
-  }
   /** over the monsters in a fight: name, life, shields, and what they will do next */
   signs(g, c, f) {
     const D = this.dpr * this.ui, S = f.S, watch = signOf(S), lane = (this.signTop || 58) * this.dpr + 6 * D; this.signBox = null; g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle'; const next = this.nextFoe
@@ -549,7 +548,6 @@ export class Stage {
         this.signBox = { x: x0 / this.dpr, y: high / this.dpr, w: (Math.max(left + width, x3 + w3) - x0) / this.dpr, h: 50 * this.ui }
       }
     }
-    if (this.weakTag) this.placeWeak(c, f)
     g.textBaseline = 'alphabetic'
     // The bar and the ring share the judge's clock, including a delayed press on a held skill.
     const r = this.rg, b = r?.judge.on, v = r && f.V[r.id]

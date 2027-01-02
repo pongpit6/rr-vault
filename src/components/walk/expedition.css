@@ -1,0 +1,104 @@
+.wk .ex-book {display:grid;gap:10px;color:#f7f4ff;font-size:15px;line-height:1.45;text-align:left}
+.wk .ex-book h3,.wk .ex-book p {margin:0}
+.wk .ex-book small {color:#c6bedc;font-size:13px}
+.wk .ex-book summary {min-height:44px;padding:11px 0;cursor:pointer;color:#bddefb}
+.wk .ex-book details {border-top:1px solid #5f507f}
+.wk .ex-book details p {margin:0 0 10px}
+.wk .ex-summary,.wk .ex-tier,.wk .ex-code,.wk .ex-keys,.wk .ex-utility {display:flex;align-items:center;gap:10px}
+.wk .ex-summary strong {color:#6ee7ce;font-size:28px}
+.wk .ex-summary b,.wk .ex-summary small {display:block}
+.wk .ex-book progress {accent-color:#6ee7ce;height:12px;width:100%}
+.wk .ex-book button,.wk .ex-action,.wk .ex-utility button {border:2px solid #816ca9;background:#392851;min-height:44px;padding:6px 9px;color:#fff;font-weight:700;font-size:14px}
+.wk .ex-action {width:100%;background:#194c51;border-color:#62cabb;margin-bottom:6px}
+.wk .ex-utility {gap:6px}
+.wk .ex-utility button {font-size:13px;padding:4px 6px}
+.wk .wk-controls[data-sneak] .wk-shortcuts {border-color:#78dbba;color:#78dbba}
+.wk .ex-list {display:grid;gap:7px}
+.wk .ex-list button {display:flex;align-items:center;gap:7px;text-align:left}
+.wk .ex-list button b,.wk .ex-tier b {color:#86f5d1}
+.wk .ex-list button span,.wk .ex-tier span {flex:1}
+.wk .ex-list button small {color:#ffdb78}
+.wk .ex-list button:disabled {opacity:.8;background:#281e40}
+.wk .ex-tier {min-height:26px}
+.wk .ex-code,.wk .ex-keys {justify-content:center;font:700 22px system-ui}
+.wk .ex-code b {padding:4px 8px}
+.wk .ex-code [data-state=now]{color:#201328;background:#ffdb78}
+.wk .ex-code [data-state=done]{color:#86f5d1}
+.wk .ex-keys button {min-width:46px;font-size:22px}
+.wk .wk-focus {position:absolute;bottom:calc(179px + var(--south));left:0;right:0;background:#1b1030f7;padding:3px var(--east) 1px var(--west);border-top:2px solid #8065ac;direction:ltr}
+.wk .wk-focus .wk-who {margin:0;height:36px;gap:6px;line-height:1.1}
+.wk .wk-focus .wk-who canvas,.wk .wk-focus .wk-who .mp p,.wk .wk-focus .wk-who > span small {display:none}
+.wk .wk-focus .wk-who > span {flex:0 1 auto;order:-1}
+.wk .wk-focus .wk-who > span b {font-size:14px}
+.wk .wk-focus .wk-who strong {color:#e9ccff;font-size:12px;flex:none}
+.wk .wk-focus .wk-who .mp small {color:#a2dfff;font-size:13px;font-weight:700}
+.wk .wk-focus .wk-selected {flex:1;min-width:0;border-left:1px solid #665588;padding-left:7px}
+.wk .wk-focus .wk-selected > b {color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:17px}
+.wk .wk-focus .wk-selected .wk-weak-chip {justify-content:start;font-size:12px;gap:4px}
+.wk .wk-focus .wk-selected .wk-weak-chip b {font-size:12px;line-height:14px}
+.wk .wk-focus .wk-read {height:38px}
+.wk .wk-focus .wk-read .wk-tip {line-height:17px;max-height:38px;padding:2px 6px}
+.wk[data-fight] .wk-info:not(:has(.wk-xp)) {padding-block:3px}
+@media (max-width:359px) {
+  .wk .wk-focus .wk-who {gap:4px}
+  .wk .wk-focus .wk-who .mp small,.wk .wk-focus .wk-who > span b {font-size:12px}
+  .wk .wk-focus .wk-who em {display:block;margin:1px 0 0;padding:1px 2px}
+}
+@media (max-height:610px) and (max-width:699px) {
+  .wk[data-fight] .wk-info:not(:has(.wk-xp)) {padding-block:1px}
+  .wk .wk-focus {padding-block:0;border:0}
+  .wk .wk-focus .wk-who {height:32px}
+  .wk .wk-focus .wk-read {height:34px}
+  .wk .wk-focus .wk-read .wk-tip {line-height:16px;max-height:34px;padding-block:1px}
+}
+@media (min-width:620px) and (max-height:520px) {
+  .wk[data-fight] .wk-focus {left:auto;width:calc(var(--rail) + var(--east));padding-left:8px}
+  .wk[data-fight][data-left] .wk-focus {left:0;right:auto;width:calc(var(--rail) + var(--west));padding-right:8px}
+  .wk[data-fight] .wk-info:not(:has(.wk-xp)) {height:auto}
+  .wk .wk-focus {border:0;padding-block:0}
+  .wk .wk-focus .wk-who {height:34px}
+  .wk .wk-focus .wk-read {height:36px}
+  .wk .wk-focus .wk-read .wk-tip {padding-block:1px;line-height:17px;max-height:36px}
+}
+@media (min-width:900px) and (min-height:521px) {
+  .wk .wk-focus {margin:auto;width:min(96vw,1380px);display:flex;align-items:center;gap:14px;padding:6px 12px;border:3px solid #59457d;border-bottom:0}
+  .wk .wk-focus[hidden] {display:none}
+  .wk .wk-focus .wk-who {flex:1}
+  .wk .wk-focus .wk-read {flex:1}
+  .wk .wk-focus .wk-who > span {flex:1}
+  .wk .wk-focus .wk-who > span small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+.wk .wk-sheet[data-k="survey"] .wk-card {background:#1a122c;color:#fff8ef;border-color:#8476a9;overflow-y:auto}
+.wk .wk-sheet[data-k="survey"] header {border-bottom:1px solid #524168;background:#241a39;margin-bottom:14px}
+.wk .ex-book {flex-shrink:0}
+.wk .ex-book h3 {font-size:17px;font-weight:700;color:#fff4d1}
+.wk .ex-book p {font-size:14px;color:#dfd8ee}
+.wk .ex-book progress {appearance:none;display:block;border:0;height:7px;margin:0 0 4px;background:#453356}
+.wk .ex-book progress::-webkit-progress-bar {background:#453356}
+.wk .ex-book progress::-webkit-progress-value {background:#79ebc5}
+.wk .ex-book progress::-moz-progress-bar {background:#79ebc5}
+.wk .ex-book .ex-action, .wk .wk-sheet[data-k="map"] .ex-action {flex:none;min-height:46px;background:#17514e;border-color:#5eb89b;color:#fff}
+.wk .ex-list button:disabled {opacity:1;color:#c9c0d9}
+.wk .ex-list button:disabled small {color:#91d9be}
+.wk .ex-list button:not(:disabled):hover,.wk .ex-keys button:hover {border-color:#ffe9a4}
+.wk .ex-tier {border-bottom:1px solid #392a52;padding-bottom:5px}
+.wk .ex-tier b {min-width:24px}
+.wk .ex-code b {color:#faf2e6}
+.wk .ex-book summary {color:#a5dcff}
+.wk.ld button.wk-mini {cursor:pointer;pointer-events:auto; padding:0}
+
+/* Short landscape phones need the party row and turn order side by side. */
+@media (min-width:620px) and (max-width:709px) and (max-height:520px) {
+  .wk[data-testid="walk"][data-fight] {--rail:308px}
+}
+@media (min-width:620px) and (max-height:368px) {
+  .wk[data-testid="walk"][data-fight] .wk-top {right:calc(var(--rail) + var(--east));gap:4px}
+  .wk[data-testid="walk"][data-left][data-fight] .wk-top {right:0;left:calc(var(--rail) + var(--west))}
+  .wk[data-fight] .wk-info {top:var(--north)}
+  .wk[data-fight] .wk-line span:nth-child(n+4) {display:none}
+  .wk[data-fight] .wk-line span canvas {width:22px !important;height:22px !important}
+  .wk[data-fight] .wk-panel {padding-block:2px calc(2px + var(--south));grid-template-rows:44px 104px}
+  .wk[data-fight] .wk-cmds {grid-template-rows:44px 52px}
+  .wk[data-fight] .wk-acts {grid-auto-rows:48px}
+}

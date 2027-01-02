@@ -20,6 +20,7 @@ export function radar(cv, s) {
   const [ox, oy] = P(0, 10); if (pic) g.drawImage(pic, ox, oy, m.px * k, m.py * k)
   if (s.night) { g.fillStyle = 'rgba(12,14,66,.5)'; g.fillRect(0, 0, px, px); for (const o of lights(m, things)) { const [X, Y] = P(o.x, o.y - 12); if (Math.hypot(X - R, Y - R) > rim) continue; g.fillStyle = 'rgba(253,186,80,.3)'; g.fillRect(Math.round(X - 4 * D), Math.round(Y - 3 * D), 8 * D, 6 * D); g.fillStyle = '#fde68a'; g.fillRect(Math.round(X - 1.5 * D), Math.round(Y - D), 3 * D, 2 * D) } }
   const dot = (x, y, r, c) => { const [X, Y] = P(x, y); if (Math.hypot(X - R, Y - R) > rim) return; g.fillStyle = '#160c26'; g.fillRect(Math.round(X - r - D), Math.round(Y - r - D), Math.round(2 * r + 2 * D), Math.round(2 * r + 2 * D)); g.fillStyle = c; g.fillRect(Math.round(X - r), Math.round(Y - r), Math.round(2 * r), Math.round(2 * r)) }
+  for (const e of s.ents) if (e.route && e.mark) dot(e.x,e.y,2*D,e.route==='event'?'#ffe474':'#77ebdb')
   for (const e of s.ents) if (e.gather != null) dot(e.x, e.y, 1.6 * D, '#86efac')
   for (const p of s.packs) if (p.kind === 'pack') dot(p.px, p.py, 2.3 * D, p.glow?.some(Boolean) ? '#67e8f9' : p.seen ? '#fb7185' : '#ef4444')
   for (const f of s.folk) if (PIN[f.place || f.npc] == null) dot(f.x, f.y, (f.mark ? 2.6 : 1.8) * D, f.mark ? '#fde047' : '#93c5fd')

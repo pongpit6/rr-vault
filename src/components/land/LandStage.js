@@ -21,12 +21,12 @@ export class LandStage extends Stage {
 
   /* ---------- hands ---------- */
   cellAt(cx, cy) { const [x, y] = this.toWorld(cx, cy); return [Math.floor(x / C), Math.floor(y / C)] }
-  down(cx, cy) {
+  down(cx, cy, stick = false) {
     if (this.rod) return super.down(cx, cy); if (this.paused) return; const [x, y] = this.cellAt(cx, cy)
     if (this.ghost) { this.drag = 1; this.cb.onGhost?.(x, y); return }
     const pal = this.cb.onPal && this.whoAt(cx, cy); if (pal && this.cb.onPal(pal)) { this.drop(); this.me.hold = null; this.me.path = null; return }
     const act = this.cb.actAt?.(x, y); if (act) { this.jobs = this.jobs.filter((j) => j.act === act.act && j.s === act.s); this.paint0 = { ...act, x, y }; this.queue(act, x, y); this.me.hold = null; this.me.path = null; return }
-    this.drop(); super.down(cx, cy)
+    this.drop(); super.down(cx, cy, stick)
   }
   move(cx, cy) {
     if (this.rod) return; const [x, y] = this.cellAt(cx, cy); if (this.ghost) { if (this.drag) this.cb.onGhost?.(x, y); return }
