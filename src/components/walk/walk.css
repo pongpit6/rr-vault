@@ -635,7 +635,9 @@ body:has(> .wk) .ui-sheet-wrap { z-index: 95; }
   .wk .wk-info .wk-who > span small, .wk .wk-info .mp p { display: none; }
   .wk[data-fight] .wk-read { height: 36px; }
   .wk[data-fight] .wk-read .wk-tip { padding-block: 1px; line-height: 17px; max-height: 36px; }
-  .wk[data-fight] .wk-panel { padding-block: 2px calc(2px + var(--south)); }
+  .wk[data-fight] .wk-panel { padding-block: 2px calc(2px + var(--south)); grid-template-rows: 44px 104px; }
+  .wk[data-fight] .wk-cmds { grid-template-rows: 44px 52px; }
+  .wk[data-fight] .wk-acts { grid-auto-rows: 48px; }
 }
 @media (max-width: 354px) {
   .wk[data-fight] .wk-line span:nth-child(n+5) { display: none; }
